@@ -4,6 +4,7 @@
 import { formatDate } from "@/lib/format";
 import {
   confirmationAge,
+  kindFieldsOf,
   ownAttributesOf,
   listingsOfUnit,
   type CatalogAttributes,
@@ -91,6 +92,8 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
     if (!unit || upi === undefined) continue;
     records[l.id] = {
       unit: {
+        // DT-7: the fields of the unit's kind (stack, low-rise, lot and road) as the catalog has them.
+        ...kindFieldsOf(unit),
         unitNumber: unit.unitNumber,
         bedroomsTotal: unit.bedroomsTotal ?? null,
         livingArea: unit.livingArea ?? null,

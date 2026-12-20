@@ -11,6 +11,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 import { readCatalogUnitsByKey } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
+import { guessPendingSubTypes } from "./subtype-guess-read";
 import { latestClosedOnPlace, openListingsOf } from "./unit-search-place";
 import {
   SEARCH_CODE_LIMIT,
@@ -30,6 +31,11 @@ interface PendingRow {
   unit_text: string | null;
   catalog_project: string | null;
   company_project: string | null;
+  subdivision_key: string | null;
+  /** The catalog unit the pending unit was matched to, if any. */
+  unit_key: string | null;
+  /** Row DT-7: the subtype the machine fills for it (Hỏi-4 a), when its project or building tells one. */
+  guess?: string;
 }
 
 /** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
@@ -46,7 +52,7 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text,
+    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key,
             (select n.name from catalog_nodes n where n.slug = company_pending_units.subdivision_key) as catalog_project,
             (select s.name from company_pending_subdivisions s
               where s.id = company_pending_units.pending_subdivision_id) as company_project
@@ -54,7 +60,19 @@ async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<Pendin
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
-  const byId = new Map((rows as PendingRow[]).map((r) => [r.id, r]));
+  const read = rows as PendingRow[];
+  const guesses = await guessPendingSubTypes(
+    c,
+    read.map((r) => ({
+      id: r.id,
+      project: r.subdivision_key,
+      building: r.building_text,
+      unitKey: r.unit_key,
+    })),
+  );
+  const byId = new Map(
+    read.map((r) => [r.id, guesses.has(r.id) ? { ...r, guess: guesses.get(r.id)! } : r]),
+  );
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
@@ -85,6 +103,7 @@ const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   ...(p.building_text ? { buildingText: p.building_text } : {}),
   ...(p.unit_text ? { unitText: p.unit_text } : {}),
   ...(projectOf(p) ? { project: projectOf(p)! } : {}),
+  ...(p.guess ? { propertySubType: p.guess } : {}),
   ...(open ? { openListingId: open } : {}),
 });
 
@@ -149,26 +168,57 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
     c,
     near.flatMap((n) => (n.kind === "pending" ? [n.pendingId] : [])),
   );
+  // Row DT-7 (AC-2): a pending unit matched to the catalog reads as its catalog unit, as the exact lookup gives it, so the
+  // draft shows the catalog's values and the fields of its kind.
+  const matchedUnits = await catalogUnits(
+    c,
+    pending.flatMap((p) => (p.unit_key ? [p.unit_key] : [])),
+  );
   const open = await openListingsOf(
     c,
-    units.map((u) => u.upi),
+    [...units, ...matchedUnits].map((u) => u.upi),
     pending.map((p) => p.id),
   );
   const unitOf = new Map(units.map((u) => [u.unitKey, u]));
+  const matchedOf = new Map(matchedUnits.map((u) => [u.unitKey, u]));
   const pendingOf = new Map(pending.map((p) => [p.id, p]));
+  const nearItem = (n: (typeof near)[number]): NearUnit[] => {
+    if (n.kind === "pending") {
+      const p = pendingOf.get(n.pendingId);
+      if (!p) return [];
+      const m = p.unit_key ? matchedOf.get(p.unit_key) : undefined;
+      if (m) {
+        const listing = open.onUnit.get(m.upi) ?? open.onPending.get(p.id);
+        return [
+          {
+            kind: "unit",
+            ...m,
+            pendingId: p.id,
+            ...(listing ? { openListingId: listing } : {}),
+            code: n.code,
+          },
+        ];
+      }
+      return [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }];
+    }
+    const u = unitOf.get(n.unitKey);
+    if (!u) return [];
+    const listing = open.onUnit.get(u.upi);
+    return [{ kind: "unit", ...u, ...(listing ? { openListingId: listing } : {}), code: n.code }];
+  };
+  // Row DT-7, S4 round 4: a matched pending unit names its catalog unit's place; when that unit is near too, the place
+  // is given once, at the first of the two, so the draft's list has one row (one key) for it.
+  const seen = new Set<string>();
+  const once = (item: NearUnit): NearUnit[] => {
+    const place = item.kind === "unit" ? `unit:${item.upi}` : `pending:${item.pendingId}`;
+    if (seen.has(place)) return [];
+    seen.add(place);
+    return [item];
+  };
   return {
     code,
     units: [],
-    near: near.flatMap((n): NearUnit[] => {
-      if (n.kind === "pending") {
-        const p = pendingOf.get(n.pendingId);
-        return p ? [{ ...pendingItem(p, open.onPending.get(p.id)), code: n.code }] : [];
-      }
-      const u = unitOf.get(n.unitKey);
-      if (!u) return [];
-      const listing = open.onUnit.get(u.upi);
-      return [{ kind: "unit", ...u, ...(listing ? { openListingId: listing } : {}), code: n.code }];
-    }),
+    near: near.flatMap((n): NearUnit[] => nearItem(n).flatMap(once)),
   };
 }
 

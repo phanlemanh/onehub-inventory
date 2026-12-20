@@ -13,6 +13,21 @@ export const PRICE_TYPED_LIMIT = 40;
 /** The project of a pending unit (row DT-5); a catalog unit has its own and takes none. */
 const project = z.custom<ProjectChoice>(isProjectChoice).optional();
 const typed = z.string().trim().min(1).max(TYPED_LIMIT);
+
+/**
+ * Row DT-7 (Hỏi-5 a): the unit values typed in the draft that a listing can keep today, each to become an own value
+ * typed by the company. The values' rules are the save door's (attributeFits, checked by the add door); a field the
+ * unit's kind does not show is dropped there, not refused (Hỏi-2 a).
+ */
+export const AddUnitAttributesSchema = z
+  .object({
+    livingArea: z.number().optional(),
+    floor: z.string().max(TYPED_LIMIT).optional(),
+    bedroomsTotal: z.number().optional(),
+    directionFaces: z.string().max(TYPED_LIMIT).optional(),
+    propertySubType: z.string().max(TYPED_LIMIT).optional(),
+  })
+  .strict();
 export const AddListingBodySchema = z
   .object({
     unit: z.union([
@@ -36,6 +51,7 @@ export const AddListingBodySchema = z
      * typed, the four details, custom values and own unit values. Absent or false, nothing of it comes along.
      */
     reuse: z.boolean().optional(),
+    unitAttributes: AddUnitAttributesSchema.optional(),
   })
   .strict();
 export type AddListingBody = z.infer<typeof AddListingBodySchema>;

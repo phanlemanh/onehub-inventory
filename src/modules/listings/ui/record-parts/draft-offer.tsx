@@ -8,7 +8,7 @@
 // under it (T8). The last line of the part says why the whole save did not go through, or that the device has no
 // network: the frame's foot draws only its button, so this is the nearest place above it the draft can write.
 import { useRouter } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { RecordField } from "@/components/candidate/record-field";
 import { Button } from "@/components/ui/button";
@@ -110,14 +110,27 @@ function KeeperRow({ draft }: { draft: DraftState }) {
   );
 }
 
-/** The line above the foot button: no network, or why the last save did not go through with «Thử lại». */
+/**
+ * The line above the foot button: no network, or why the last save did not go through with «Thử lại». It closes the
+ * draft's body, so once the draft is taller than the panel (row DT-7 draws the unit's inputs) a new message is brought
+ * into view; otherwise it would wait under the foot button, unseen.
+ */
 function SubmitLine({ draft }: { draft: DraftState }) {
   const router = useRouter();
   const keeperRequired = useKeeperRequired();
   const offline = offlineRefusal(useOnline());
   const message = offline ?? draft.submitError?.message ?? null;
+  const line = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (message) line.current?.scrollIntoView?.({ block: "nearest" });
+  }, [message]);
   return (
-    <div role="alert" data-slot="draft-submit-error" className="flex flex-col gap-1 empty:hidden">
+    <div
+      ref={line}
+      role="alert"
+      data-slot="draft-submit-error"
+      className="flex flex-col gap-1 empty:hidden"
+    >
       {message ? <p className="text-sm text-destructive">{message}</p> : null}
       {!offline && draft.submitError?.retry ? (
         <Button

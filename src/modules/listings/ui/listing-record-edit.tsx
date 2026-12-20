@@ -60,6 +60,8 @@ import {
   type UnitAttributeField,
 } from "../unit-attributes";
 
+import { fieldsFor, keepOnSave, subtypeOf, type UnitSubtype } from "../field-set";
+
 import { CELL_EDIT_COPY } from "./cell-edit-copy";
 import {
   DETAILS_NONE,
@@ -99,15 +101,22 @@ const FIELD_OF: Record<EditKey, string> = {
   occupantType: "Listing.occupantType",
 };
 
+/** Whether a part «Còn thiếu» names has an input in the edit state: the kind's own fields (stories, lot size) have none. */
+export const isEditKey = (key: string): key is EditKey => key in FIELD_OF;
+
 /** The inputs of each part a record change names, in the record's order (the server names the part it refused). */
 const KEYS_OF: Record<RecordPart, readonly EditKey[]> = {
   listPrice: ["listPrice"],
-  unitAttributes: ["bedroomsTotal", "livingArea", "floor", "directionFaces", "propertySubType"],
+  unitAttributes: UNIT_ATTRIBUTE_FIELDS,
   details: ["legalStatus", "furnished", "financing", "occupantType"],
 };
-const ORDER: readonly EditKey[] = [
+
+/** The inputs in the order the record draws them for a unit of `kind`: the unit's in the model's order (DT-7). */
+const orderOf = (kind: UnitSubtype | null): readonly EditKey[] => [
   ...KEYS_OF.listPrice,
-  ...KEYS_OF.unitAttributes,
+  ...fieldsFor(kind).filter((f): f is UnitAttributeField =>
+    (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(f),
+  ),
   ...KEYS_OF.details,
 ];
 
@@ -170,6 +179,11 @@ export interface RecordEdit {
   foot: ReactNode;
   /** Ctrl or Cmd+Enter saves (design.md §4: Enter alone does not, many fields share one «Lưu»). */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  /**
+   * DT-7: the property subtype the edit state draws and saves by, the chosen one or, when it follows the catalog, the
+   * catalog's (null: no kind); undefined when nothing is edited. One value for the rows and the save (S4 round 2).
+   */
+  subType: string | null | undefined;
 }
 
 /**
@@ -218,6 +232,11 @@ export function useRecordEdit({
     if (want !== "edit") el?.scrollIntoView?.({ block: "nearest" });
   });
 
+  // DT-7: the kind the edit state shows, the chosen one or the catalog's; the inputs and the save follow it.
+  const chosenSubType =
+    draft.propertySubType !== ATTRIBUTE_NONE ? draft.propertySubType : undefined;
+  const kind = subtypeOf(chosenSubType ?? target.catalog?.propertySubType ?? null);
+  const ORDER = orderOf(kind);
   const dirty = editing && ORDER.some((k) => draft[k] !== start[k]);
   const stop = () => {
     setEditFor(null);
@@ -268,7 +287,9 @@ export function useRecordEdit({
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
       change.listPrice = price.value;
     const attributes = touchedOnly(attributesChangeOf(target.own, draft), draft, start);
-    if (attributes) change.unitAttributes = partOf(attributes);
+    // Hỏi-2 (a): a field the chosen kind does not show keeps its typed value in the draft but is not saved.
+    const kept = attributes ? keepOnSave(partOf(attributes), kind) : {};
+    if (Object.keys(kept).length > 0) change.unitAttributes = kept;
     const details = touchedOnly(detailsChangeOf(target.details, draft), draft, start);
     if (details) change.details = partOf(details);
     return CHANGE_PARTS.some((p) => change[p] !== undefined) ? change : null;
@@ -568,5 +589,14 @@ export function useRecordEdit({
     void save();
   };
 
-  return { editing, field, start: begin, leave, head, foot, onKeyDown };
+  return {
+    editing,
+    field,
+    start: begin,
+    leave,
+    head,
+    foot,
+    onKeyDown,
+    subType: editing ? (chosenSubType ?? target.catalog?.propertySubType ?? null) : undefined,
+  };
 }

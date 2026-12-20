@@ -4,18 +4,45 @@
 // the shared catalog with readCatalog.
 import type { Unit } from "../../generated/ontology";
 
+/**
+ * The fields of a unit's kind beyond the first ones (row DT-7): stack and the kind's group, the low-rise fields (NT-G) and
+ * the lot and road fields (DT-4). Each is read from its catalog column; an empty column is an absent field.
+ */
+const KIND_COLUMNS = {
+  stack: ["stack", "text"],
+  propertyType: ["property_type", "text"],
+  stories: ["stories", "number"],
+  finishLevel: ["finish_level", "text"],
+  lotPosition: ["lot_position", "text"],
+  lowRiseType: ["low_rise_type", "text"],
+  lotSizeArea: ["lot_size_area", "number"],
+  buildingAreaTotal: ["building_area_total", "number"],
+  lotWidth: ["lot_width", "number"],
+  lotDepth: ["lot_depth", "number"],
+  lotShape: ["lot_shape", "text"],
+  streetName: ["street_name", "text"],
+  roadFrontageType: ["road_frontage_type", "text"],
+  roadWidth: ["road_width", "number"],
+  openSides: ["open_sides", "number"],
+  streetNumber: ["street_number", "text"],
+} as const satisfies Partial<Record<keyof Unit, readonly [string, "text" | "number"]>>;
+type KindField = keyof typeof KIND_COLUMNS;
+
 /** A catalog unit with the names of its project and complex, as a listing of it shows them. */
-export interface CatalogUnitRead extends Pick<
-  Unit,
-  | "upi"
-  | "unitNumber"
-  | "buildingName"
-  | "floor"
-  | "livingArea"
-  | "bedroomsTotal"
-  | "directionFaces"
-  | "propertySubType"
-> {
+export interface CatalogUnitRead
+  extends
+    Partial<Pick<Unit, KindField>>,
+    Pick<
+      Unit,
+      | "upi"
+      | "unitNumber"
+      | "buildingName"
+      | "floor"
+      | "livingArea"
+      | "bedroomsTotal"
+      | "directionFaces"
+      | "propertySubType"
+    > {
   subdivisionName: string;
   complexName?: string;
   /** Row BH-2: the active codes the reading company gave the unit, newest first; absent when it has none. */
@@ -42,11 +69,15 @@ interface Row {
   complex_name: string | null;
   company_codes?: string[] | null;
   catalog_codes?: string[] | null;
+  [column: string]: unknown;
 }
 
 const READ_UNITS = `
   select u.upi, u.unit_number, u.building_name, u.floor, u.living_area, u.bedrooms_total, u.direction_faces,
          u.property_sub_type, p.name as subdivision_name, c.name as complex_name,
+         ${Object.values(KIND_COLUMNS)
+           .map(([column]) => `u.${column}`)
+           .join(", ")},
          -- Row BH-2: the unit's active codes. Company codes are read under the caller's withCompany, so row level
          -- security keeps them to the reading company.
          array(select ca.value from company_catalog_aliases ca
@@ -104,7 +135,49 @@ function toRead(r: Row): CatalogUnitRead {
     ...(r.bedrooms_total !== null ? { bedroomsTotal: r.bedrooms_total } : {}),
     ...(r.direction_faces !== null ? { directionFaces: r.direction_faces } : {}),
     propertySubType: r.property_sub_type,
+    ...kindFields(r),
     ...(r.company_codes?.length ? { companyCodes: r.company_codes } : {}),
     ...(r.catalog_codes?.length ? { catalogCodes: r.catalog_codes } : {}),
   };
+}
+
+/** The kind fields of a row that have a value (numeric columns come back as text from Postgres). */
+function kindFields(r: Row): Partial<Pick<Unit, KindField>> {
+  const out: Record<string, string | number> = {};
+  for (const [field, [column, kind]] of Object.entries(KIND_COLUMNS)) {
+    const value = r[column];
+    if (value === null || value === undefined) continue;
+    out[field] = kind === "number" ? Number(value) : String(value);
+  }
+  return out as Partial<Pick<Unit, KindField>>;
+}
+
+/** A catalog unit as the subtype guess reads it: its project, its building and its subtype. */
+export interface UnitAround {
+  subdivisionKey: string;
+  buildingName: string;
+  propertySubType: string | null;
+}
+
+/**
+ * Row DT-7 (rule unit-subtype-guess, Hỏi-4 a): every catalog unit of these projects, read once, so the guess for a unit
+ * that waits for the catalog can look at its building and its project.
+ */
+export async function readUnitsAround(
+  client: QueryClient,
+  projects: readonly string[],
+): Promise<UnitAround[]> {
+  if (projects.length === 0) return [];
+  const { rows } = await client.query(
+    `select subdivision_key, building_name, property_sub_type
+       from catalog_units where subdivision_key = any($1::text[])`,
+    [[...new Set(projects)]],
+  );
+  return (
+    rows as { subdivision_key: string; building_name: string; property_sub_type: string | null }[]
+  ).map((r) => ({
+    subdivisionKey: r.subdivision_key,
+    buildingName: r.building_name,
+    propertySubType: r.property_sub_type,
+  }));
 }
