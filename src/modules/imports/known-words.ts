@@ -154,8 +154,8 @@ export const NUMBER_FIELD_WORDS: readonly string[] = [
 ];
 
 /**
- * Plain words a column name may keep after an honorific, folded: «chú» of the note column «… chú / Note» and «mo» of
- * «Rent/mo (USD)» read as honorifics, and the word after them as a name. Each word is one a fixture's column name was
- * masked by, and none is a given name or a surname (tests/nap-tep-ai-cho-qua.test.ts (b5)).
+ * Plain words a column name may keep after an honorific, folded: «chú» of the note column and «mo» of «Rent/mo (USD)»
+ * read as honorifics, and the word after them as a name. Each word is one a fixture's column name was masked by, and
+ * none is a given name or a surname (tests/nap-tep-ai-cho-qua.test.ts (b5)).
  */
 export const HEADER_PLAIN_WORDS: readonly string[] = ["note", "notes", "usd"];
