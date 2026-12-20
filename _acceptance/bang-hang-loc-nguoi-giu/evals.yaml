@@ -1,0 +1,218 @@
+schema_version: 1
+feature_slug: bang-hang-loc-nguoi-giu
+# NHÁP soạn ngoài hồ sơ trên origin/main fe0605834. Mọi lệnh chạy qua bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E>,
+# từ gốc kho. Mỗi bước đỏ khi lọc không ra ca nào (dem-ca.mjs như 18b, 18d).
+#
+# Bài đơn vị tests/bang-hang-loc-nguoi-giu.test.ts (và .test.tsx cho lưới), mỗi ca một `it` mang đúng tên dưới đây:
+#   o-nguoi-giu · dan-qua-cot-nguoi-giu · luoi-khac-giu-nguyen · loc-mot-gia-tri · loc-ket-hop · dia-chi-khong-mang-ten · dia-chi-quay-vong
+# Bài trình duyệt có cơ sở dữ liệu tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts, bốn khổ 360 · 414 · 1024 · 1440:
+#   tai-lai-giu-loc · bon-vai · sau-khi-nhan
+# Bài trình duyệt trên bảng mẫu tests/e2e/bang-hang-loc-nguoi-giu.spec.ts:
+#   bon-kho-sang-toi · axe (light) · axe (dark)
+# Bảng viết trước của ca 'bon-vai': một tập mã căn chưa ai giữ, chung cho 4 vai (P Đầu chủ, K Đầu khách, T Trưởng nhóm,
+# S Quản trị sàn; mọi vai xem căn ở phạm vi sàn, migration 013), rút từ cửa đọc thật dưới đúng vai; người sàn khác B: rỗng.
+# Fixture qua cửa thật: người qua app.member_invite, căn qua cửa thêm căn, căn chưa ai giữ qua app.change_list_agent (18d)
+# về «Chưa ai giữ».
+evals:
+- id: E1
+  criterion: AC-1
+  executor: script
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E1
+  paths:
+  - src/modules/listings/ui/inventory-rows.ts
+  - src/app/(app)/inventory-view.ts
+  - src/modules/listings/inventory-data.ts
+  - src/modules/listings/sample.ts
+  - src/modules/listings/ui/add-row-paste.ts
+  - tests/bang-hang-loc-nguoi-giu.test.ts
+  expected: 'exit 0; ca ''o-nguoi-giu'': inventoryRows trên ba tin (người khác giữ, chính người xem giữ, chưa ai giữ) cho giá trị ô lần lượt mã người giữ, mã người xem, ''nobody'', và chữ hiện lần lượt tên người giữ, tên người xem, label(''NoListAgent''); khoá cột là Listing.listAgentKey, không có khoá custom.* nào mới; inventoryColumns đặt cột ngay sau Listing.standardStatus (theo Hỏi-2) và tiêu đề là nhãn theo Hỏi-1; INVENTORY_FIELDS vẫn tám mục; bảng mẫu: mọi tin mẫu có người giữ mang mã mờ cố định. Ca ''dan-qua-cot-nguoi-giu'': pasteColumnsOf với cột người giữ đang hiện trả cột ấy không mang ''custom'', nên hộp xem trước bỏ nó theo tên. Chiều đỏ: ô của tin chưa ai giữ để trống thì ca in ''o-nguoi-giu: căn chưa ai giữ có ô trống'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+  covers:
+  - AC-1
+  - AC-9
+- id: E2
+  criterion: AC-2
+  covers:
+  - AC-2
+  - AC-3
+  executor: script
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E2
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - tests/bang-hang-loc-nguoi-giu.test.tsx
+  expected: 'exit 0; ca ''loc-mot-gia-tri'' và ''loc-ket-hop'' trên lưới thật (jsdom) với bảng sáu căn viết trước (X, V chưa ai giữ; Y của P; W của Q; hai căn của P): danh sách giá trị gồm «Chưa ai giữ», tên P, tên Q, mỗi tên một lần; chọn «Chưa ai giữ» → đúng {X, V}, dải lọc ghi 2; thêm lọc Trạng thái Đang bán → đúng {X}; chọn P và Q → đúng bốn căn của hai người; bỏ chọn → đủ sáu. Chiều đỏ: một căn có người giữ lọt vào lọc «Chưa ai giữ» thì ca in ''loc-mot-gia-tri: lọc chưa ai giữ còn căn <mã>'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E3
+  criterion: AC-4
+  covers:
+  - AC-4
+  - AC-5
+  executor: script
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E3
+  paths:
+  - src/modules/listings/ui/filter-address.ts
+  - src/modules/listings/ui/use-filter-address.ts
+  - src/modules/listings/ui/filter-words.ts
+  - src/components/candidate/**
+  - tests/bang-hang-loc-nguoi-giu.test.ts
+  expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, bất kể kiểu cột. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E4
+  criterion: AC-4
+  covers:
+  - AC-4
+  - AC-5
+  - AC-7
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E4
+  paths:
+  - src/modules/listings/**
+  - src/app/(app)/inventory/**
+  - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
+  expected: 'exit 0; ca ''tai-lai-giu-loc'' ở bốn khổ: P bật lọc «Chưa ai giữ» rồi lọc tên Q, tải lại → lọc còn nguyên, bảng đúng tập viết trước; mở địa chỉ ấy ở trang thứ hai của T → cùng lọc, cùng tập; page.url() ở mọi bước không chứa tên P hay Q. Ca ''sau-khi-nhan'': P bật «Chưa ai giữ», nhận X qua hồ sơ (18d) → X rời bảng đang lọc, ô người giữ của X trên bảng không lọc ghi tên P. Chiều đỏ: lọc mất sau tải lại thì ca in ''tai-lai-giu-loc: lọc người giữ mất sau tải lại'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E5
+  criterion: AC-6
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E5
+  paths:
+  - src/modules/listings/**
+  - src/app/(app)/inventory/**
+  - src/modules/sharing/**
+  - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
+  expected: 'exit 0; ca ''bon-vai'' ở 1440 và 360: bốn vai (P, K, T, S) bật lọc «Chưa ai giữ» → cả bốn thấy đúng cùng tập mã căn viết trước và cùng chữ ở ô người giữ của mỗi căn; người sàn khác B không thấy căn nào của sàn này; trang khách của Y không có tên người giữ nào của bảng viết trước. Chiều đỏ: một vai thấy tập khác thì ca in ''bon-vai: <vai> thấy <mã căn> khác ba vai còn lại'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E6
+  criterion: AC-8
+  executor: script
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E6
+  paths:
+  - src/modules/listings/ui/**
+  - src/app/(app)/inventory/**
+  - tests/e2e/bang-hang-loc-nguoi-giu.spec.ts
+  - src/modules/listings/ui/listing-record.tsx
+  expected: 'exit 0; ca ''bon-kho-sang-toi'' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: cột và lọc mở không làm trang cuộn ngang ngoài vùng lưới, ô và nhãn không tràn khung; thẻ căn trên điện thoại theo Hỏi-3 (lối (a): dòng người giữ dưới bộ ba thông tin, đầu hồ sơ không có dòng ấy); ca ''axe (light)'' và ''axe (dark)'' không lỗi nặng mới. Ảnh chỉ ghi khi đặt BANG_HANG_NGUOI_GIU_ANH, vào evidence/inventory-<khổ>-<sang|toi>-loc-nguoi-giu.png'
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E7
+  criterion: AC-8
+  executor: script
+  long_running: 50
+  cmd: config:executors.script.e2e
+  paths:
+  - src/**
+  - tests/e2e/**
+  expected: exit 0; trọn bộ e2e không cơ sở dữ liệu như CI; mỗi kỳ vọng cũ đổi vì có thêm một cột có tên ở Notes của hợp đồng
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E8
+  criterion: AC-8
+  covers:
+  - AC-1
+  - AC-8
+  executor: script
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E8
+  paths:
+  - tests/**
+  expected: 'exit 0; make check xanh (gồm tests/language.test.ts và tests/inventory.test.tsx với bài ghim tám cột); bước soát kỳ vọng (rang/chi-mot-ky-vong.mjs, dựng như 18d) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn: chỉ những dòng ghi trước ở Notes được đổi. Đối chứng dương: bản phá thử đổi một tiêu đề trong APPROVED_HEADERS → bước soát đỏ và in ''chi-mot-ky-vong: tests/inventory.test.tsx › … đổi ngoài hợp đồng'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E9
+  criterion: AC-1
+  covers:
+  - AC-1
+  - AC-8
+  executor: script
+  cmd: config:executors.design.khuon
+  paths:
+  - design/patterns/luoi.md
+  - src/modules/listings/ui/inventory-grid.tsx
+  - src/modules/listings/ui/inventory-rows.ts
+  expected: 'exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi. Chiều đỏ: cột mới tự vẽ ô ngoài thành phần lưới thì bước chấm in «lệch:» kèm tên tệp'
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E10
+  criterion: AC-1
+  covers:
+  - AC-1
+  - AC-2
+  - AC-8
+  executor: ui-check
+  layer: ui-observed
+  paths:
+  - src/modules/listings/ui/**
+  - src/app/(app)/inventory/**
+  - src/modules/listings/ui/listing-record.tsx
+  steps:
+  - 'Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, server do bộ chạy spec của kho dựng trên Postgres của lượt (playwright.db.config.ts), cổng riêng của lượt, không phải 3470.'
+  - Đầu chủ P đăng nhập; mở Bảng hàng ở 1440 rồi 360, sáng rồi tối; chụp đầu bảng có cột người giữ
+  - Mở lọc của cột người giữ; chụp danh sách giá trị
+  - Chọn «Chưa ai giữ»; chụp bảng và dải lọc
+  expected: cột người giữ đứng sau Trạng thái, đọc được ở cả hai khổ; «Chưa ai giữ» phân biệt được với một tên người; danh sách lọc không bị che, chọn được bằng bàn phím; dải lọc nói đúng số căn; sáng và tối
+  evidence_required:
+  - run_id
+  - screenshot
+  - observed
+  - verifier
+  - verified_at
+- id: E11
+  criterion: AC-10
+  executor: script
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E11
+  paths:
+  - src/components/candidate/**
+  - tests/bang-hang-loc-nguoi-giu.test.tsx
+  expected: 'exit 0; ca ''luoi-khac-giu-nguyen'': chụp trước trên đỉnh main lúc mở hàng (bảng ghi trước trong tệp bài kiểm) rồi so sau thay đổi, cho ba lưới không khai valueLabels (cột cũ của Bảng hàng, lưới Liên hệ, một cột trường riêng của sàn kiểu chọn): cellText, danh sách filterOptions và thứ tự, widthCh, chữ chip, chuỗi filter= của writeFilterAddress đều bằng bảng chụp trước; thêm trọn các bài cũ của src/components/candidate/ xanh, không dòng kỳ vọng nào đổi. Chiều đỏ: bản phá thử cho cellText đọc nhãn cả khi cột không khai valueLabels thì ca in ''luoi-khac-giu-nguyen: <lưới> › <cột> đổi <thuộc tính>'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
