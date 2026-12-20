@@ -21,7 +21,8 @@ chỉ có một ô «Diện tích». Hàng `DT-8` của `docs/plan/lo-trinh.json
 trường đất và đường của căn thấp tầng ở «Thêm căn» và hồ sơ, dựng trên DT-4 (cột danh mục) và DT-7 (bộ trường theo loại).
 
 Source input: `_acceptance/dat-va-duong-thap-tang/the-cong-1.md` — bản nháp chủ kho duyệt ở Cổng Phạm vi
-2026-12-18T15:17:12Z; phần Tiêu chí, Phép đo, Hỏi, Ngoài phạm vi dưới đây chép trùng từng chữ bản ấy.
+2026-12-18T15:17:12Z; phần Tiêu chí, Phép đo, Hỏi, Ngoài phạm vi dưới đây chép trùng từng chữ bản ấy, trừ một
+dòng thêm ngày 20/12 ở Ngoài phạm vi (đường của dãy ở bản nháp «Thêm căn»), chờ chủ kho xem ở Cổng Bằng chứng.
 
 ## Criteria
 
@@ -117,7 +118,8 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
 - Thước: tám trường nhập và xem ở Thêm căn và hồ sơ · số từ: E1, E2, E3, E4 · bảo đảm bởi: AC-1, AC-2, AC-3
 - Thước: «Diện tích» giữ nghĩa cũ · số từ: E6 · bảo đảm bởi: AC-6
-- Thước: giá trị riêng kèm nguồn đứng trên danh mục; đường của dãy áp khi căn trống · số từ: E5 · bảo đảm bởi: AC-4, AC-5
+- Thước: giá trị riêng kèm nguồn đứng trên danh mục; đường của dãy áp khi căn trống · số từ: E5 · bảo đảm bởi: AC-4, AC-5 ·
+  trừ bản nháp «Thêm căn»: ở đó đường của dãy chưa hiện (Out of scope, dòng cuối)
 - Thước: căn hộ không đổi · số từ: E1, E2 · bảo đảm bởi: AC-1
 - Thước: bộ kiểm cách ly xanh · số từ: E8 · bảo đảm bởi: AC-8
 - bỏ đường-đo phần UAT — UAT một lần khi hết lộ trình MVP, như các hàng BH và DT khác (sổ: dòng `descope` «bỏ đường-đo»)
@@ -147,7 +149,11 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   — cửa công khai của module, trường kiểu đường của dãy, hoàn tác của hồ sơ cho tám trường.
 - Known limits — chọn ở giám sát 2026-12-20 (04:58Z), trình lại ở Cổng Bằng chứng:
   - Đường của dãy ở bản nháp «Thêm căn»: căn tìm được không mang đường của dãy, nên bản nháp không hiện loại đường và độ
-    rộng của dãy; hồ sơ sau khi lưu thì hiện.
+    rộng của dãy; hồ sơ sau khi lưu thì hiện. Hệ quả: người thêm căn có thể gõ tay đường đã có ở dãy; giá trị gõ thành
+    giá trị riêng, nên lần danh mục sửa đường của dãy sau này không tới căn ấy.
+
+- Chữ máy tự chọn, chờ chủ kho xem ở Cổng Bằng chứng: nhà phố chưa có dữ liệu đất và đường thì hồ sơ giữ đủ tám dòng,
+  mỗi dòng «—». Bảng đã duyệt không nói dòng trống hiện ra sao.
 
 ### Bài cũ đổi — cặp cũ→mới (E10, `rang/doi-bai-cu.mjs`)
 

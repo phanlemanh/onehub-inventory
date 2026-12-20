@@ -43,7 +43,10 @@ case "${1:-}" in
     pinned 22 vt tests/dat-va-duong-thap-tang-do-dai.test.ts
     ;;
   E2) pwdb -g "E2" ;;
-  E3) pinned 4 vdb "E3" ;;
+  E3)
+    pinned 4 vdb "E3"
+    pwdb -g "E3"
+    ;;
   E4)
     pinned 9 vt tests/dat-va-duong-thap-tang-lich-su.test.ts -t "E4"
     pinned 3 vdb "E4"
@@ -74,6 +77,7 @@ case "${1:-}" in
     pinned 139 vt tests/grid.test.tsx tests/behavior.test.tsx tests/loc-loi-thuong.test.ts \
       src/modules/listings/listings-http.test.ts tests/language.test.ts
     ;;
+  E15) pinned 2 vdb "E5" ;;
   anh) DAT_DUONG_ANH=1 pwdb -g "anh ·" --project=360 --project=1440 ;;
   *)
     echo "unknown eval: ${1:-}" >&2

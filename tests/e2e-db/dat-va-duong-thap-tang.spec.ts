@@ -4,6 +4,10 @@
 //     eight land and road lines with the catalog's values, read from the sample file before any page opens (never
 //     written by hand here); an apartment's record has none of the eight; a pending unit matched to the town house shows
 //     the same eight lines as the catalog unit (the shape of DT-7 round 3).
+//     axe finds nothing serious on the town house's record, light and dark.
+//   AC-2 (E3) at the four sizes: the eight values typed in the Add-unit draft, on a catalog town house and on a unit made
+//     by hand as a town house, reach the saved listing and read back on its record with the source «typed»; axe finds
+//     nothing serious on the filled draft, light and dark.
 //   AC-3 (E4) at 1440 and 360: on a town house's record the lot shape is changed, saved and reloaded: the new value with
 //     the source «typed»; taken back to the catalog and reloaded: the catalog's value. On a unit whose catalog has no lot
 //     shape, the own value taken back reads «—».
@@ -14,6 +18,7 @@
 // and removed in afterAll; everything the person does goes through the screen and /api/v1.
 import { mkdirSync } from "node:fs";
 
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import pg from "pg";
 
@@ -23,11 +28,20 @@ import type { Role } from "../../src/generated/ontology";
 import { EMPTY, formatArea, formatLength } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import { LAND_ROAD_FIELDS, type LandRoadField } from "../../src/modules/listings";
+import { LAND_COLUMN } from "../../src/modules/listings/land-road";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { lowRiseSampleLand, seedLowRiseSample, type SampleLand } from "../db/can-mau";
 import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
-import { codeInput, dropDraft, openDraft } from "./them-can-ban-nhap";
+import {
+  buildingInput,
+  codeInput,
+  dropDraft,
+  openDraft,
+  recordPanel,
+  saveButton,
+  startByHand,
+} from "./them-can-ban-nhap";
 import { openInventory } from "./them-can-san";
 
 // ---- the answers, from the sample file -------------------------------------------------------------------------------
@@ -37,6 +51,8 @@ const LOW_RISE_PROJECT = "mau-thap-tang";
 const TOWN_CODE = "LK01-02";
 const VILLA_CODE = "BT01-01";
 const NO_SHAPE_CODE = "LK01-03";
+/** A town house whose catalog has none of the eight. */
+const EMPTY_CODE = "LK01-04";
 
 const LAND = lowRiseSampleLand();
 const AREAS: ReadonlySet<LandRoadField> = new Set(["lotSizeArea", "buildingAreaTotal"]);
@@ -89,6 +105,17 @@ function valuesWrong(
     if (text === null || text === undefined || !text.startsWith(want[f]))
       return `${code} lot field ${f} reads ${text ?? "nothing"}, expected ${want[f]}`;
   }
+  return null;
+}
+
+/** E3: the first typed value the saved listing or its record lost or altered, or that has no «typed» source; null when none. */
+function draftWrong(
+  want: Readonly<Record<string, string>>,
+  got: Readonly<Record<string, string | null>>,
+): string | null {
+  for (const f of LAND_ROAD_FIELDS)
+    if (got[f] !== want[f])
+      return `draft dropped lot field ${f}: reads ${got[f] ?? "nothing"}, expected ${want[f]}`;
   return null;
 }
 
@@ -304,6 +331,71 @@ async function editShape(page: Page, r: Locator, name: string): Promise<void> {
 const sourceAfter = async (r: Locator, field: LandRoadField): Promise<string> =>
   (await line(r, field).locator('[data-slot="attribute-source"]').allInnerTexts()).join(" ").trim();
 
+/** What a person types in the draft's eight inputs; the two choices by their words. */
+const TYPED: Readonly<Record<LandRoadField, string>> = {
+  lotSizeArea: "72,5",
+  buildingAreaTotal: "280",
+  lotWidth: "5,5",
+  lotDepth: "18",
+  lotShape: label("LotShapeIrregular"),
+  roadFrontageType: label("RoadFrontagePrivateRoad"),
+  roadWidth: "12,25",
+  openSides: "2",
+};
+
+/** The same eight as the database keeps them, written by hand beside what was typed. */
+const STORED: Readonly<Record<LandRoadField, number | string>> = {
+  lotSizeArea: 72.5,
+  buildingAreaTotal: 280,
+  lotWidth: 5.5,
+  lotDepth: 18,
+  lotShape: "Irregular",
+  roadFrontageType: "Private Road",
+  roadWidth: 12.25,
+  openSides: 2,
+};
+
+const draftInput = (page: Page, f: LandRoadField): Locator => page.locator(`#draft-unit-${f}`);
+
+/** Types the eight values in the open draft. */
+async function typeLand(page: Page): Promise<void> {
+  await expect(draftInput(page, "lotWidth")).toBeVisible();
+  for (const f of LAND_ROAD_FIELDS)
+    if (f === "lotShape" || f === "roadFrontageType")
+      await choose(page, draftInput(page, f), TYPED[f]);
+    else await draftInput(page, f).fill(TYPED[f]);
+}
+
+/** Chooses LK01-03 in the draft from the near codes of a neighbour in its row, `<unit> · <row> · <complex>` (DT-7). */
+async function chooseTownHouse(page: Page): Promise<void> {
+  await codeInput(page).fill("LK01-01");
+  await page.getByRole("option", { name: /^03 · LK01 · / }).click();
+}
+
+/** Nothing on the page moves. */
+async function still(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+}
+
+/** axe finds nothing serious on the page as it stands, light and dark. */
+async function axeLightAndDark(page: Page, where: string): Promise<void> {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await still(page);
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .exclude("nextjs-portal")
+      .analyze();
+    const bad = violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+    expect(bad, `axe ${where} ${scheme}`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
 // ---- AC-1 · E2 -------------------------------------------------------------------------------------------------------
 
 test("AC-1 · E2 · a low-rise record shows the eight land and road lines of its catalog unit", async ({
@@ -326,6 +418,7 @@ test("AC-1 · E2 · a low-rise record shows the eight land and road lines of its
   ] as const) {
     const r = await openRecord(page, id);
     expect(valuesWrong(code, await landTexts(r), answersFor(code))).toBeNull();
+    if (code === TOWN_CODE) await axeLightAndDark(page, `town house record ${info.project.name}`);
   }
   expect(condominiumWrong(await keysIn(await openRecord(page, flat)))).toBeNull();
   const matched = await openRecord(page, pending);
@@ -347,6 +440,69 @@ test("AC-1 · E2 · a low-rise record shows the eight land and road lines of its
       answersFor(TOWN_CODE),
     ),
   ).toMatch(/^LK01-02 lot field lotWidth reads /);
+});
+
+// ---- AC-2 · E3 -------------------------------------------------------------------------------------------------------
+
+test("AC-2 · E3 · the eight values typed in the draft reach the saved listing and its record", async ({
+  page,
+}, info) => {
+  only(info, ["360", "414", "1024", "1440"]);
+  test.setTimeout(240_000);
+  const w = await makeWorld(info, "e3");
+  await signInWithCode(page, w.agent.email);
+  const shown = Object.fromEntries(
+    LAND_ROAD_FIELDS.map((f) => [f, `${wordOf(f, STORED[f])} ${label("SourceTyped")}`]),
+  );
+  const stored = Object.fromEntries(LAND_ROAD_FIELDS.map((f) => [f, `${STORED[f]} Typed`]));
+
+  for (const way of ["catalog", "by hand"] as const) {
+    await openInventory(page);
+    await openDraft(page);
+    if (way === "catalog") await chooseTownHouse(page);
+    else {
+      await startByHand(page, `ZZ-${w.stamp}-TAY`);
+      await buildingInput(page).fill("[Dãy] ZZ");
+      await choose(
+        page,
+        page.locator('[data-draft-field="propertySubType"]'),
+        label("SubTypeTownhouse"),
+      );
+    }
+    await typeLand(page);
+    if (way === "catalog") await axeLightAndDark(page, `town house draft ${info.project.name}`);
+    await saveButton(page).click();
+    await expect(recordPanel(page), `${way}: saved`).toBeVisible();
+    const id = (await recordPanel(page).getAttribute("data-record-id"))!;
+
+    const row = await one<Record<string, string | null>>(
+      `select ${LAND_ROAD_FIELDS.map((f) => `${LAND_COLUMN[f]} as "${f}", ${LAND_COLUMN[f]}_source as "${f}Source"`).join(", ")}
+         from listings where id = $1::uuid`,
+      [id],
+    );
+    const kept = Object.fromEntries(
+      LAND_ROAD_FIELDS.map((f) => {
+        const v = row[f] ?? null;
+        const value = v !== null && typeof STORED[f] === "number" ? Number(v) : v;
+        return [f, `${value} ${row[`${f}Source`]}`];
+      }),
+    );
+    expect(draftWrong(stored, kept), `${way}: stored`).toBeNull();
+
+    const r = await openRecord(page, id);
+    const read: Record<string, string> = {};
+    for (const f of LAND_ROAD_FIELDS) {
+      const text = (await line(r, f).locator("dd").first().innerText()).trim();
+      const word = wordOf(f, STORED[f]);
+      read[f] = `${text.startsWith(word) ? word : text} ${await sourceAfter(r, f)}`;
+    }
+    expect(draftWrong(shown, read), `${way}: record`).toBeNull();
+  }
+
+  // Break: the open sides left out of the request.
+  expect(draftWrong(stored, { ...stored, openSides: null })).toBe(
+    "draft dropped lot field openSides: reads nothing, expected 2 Typed",
+  );
 });
 
 // ---- AC-3 · E4 -------------------------------------------------------------------------------------------------------
@@ -407,30 +563,17 @@ type Scheme = "light" | "dark";
 /** Each picture E11 opens: the widths it is taken at, and in which schemes. */
 const PICTURES: Readonly<Record<string, Readonly<Partial<Record<string, readonly Scheme[]>>>>> = {
   "ho-so-nha-pho": { "360": ["light", "dark"], "1440": ["light", "dark"] },
-  "ban-nhap-nha-pho": { "360": ["light"], "1440": ["light"] },
+  "ho-so-nha-pho-trong": { "360": ["light"], "1440": ["light"] },
+  "ban-nhap-nha-pho": { "360": ["light", "dark"], "1440": ["light", "dark"] },
   "ho-so-can-ho": { "1440": ["light"] },
 };
 /** Tall enough for the whole unit section in one picture: the eight lines stand low in the panel. */
 const PICTURE_HEIGHT = 2000;
-/** What the draft of the picture types in the eight inputs; the two choices by their words. */
-const TYPED: Readonly<Record<LandRoadField, string>> = {
-  lotSizeArea: "72,5",
-  buildingAreaTotal: "280",
-  lotWidth: "5,5",
-  lotDepth: "18",
-  lotShape: label("LotShapeIrregular"),
-  roadFrontageType: label("RoadFrontagePrivateRoad"),
-  roadWidth: "12,25",
-  openSides: "2",
-};
-
 /** Takes `<name>-<width>-<sang|toi>.png` in each scheme this width has, once nothing on the page moves. */
 async function picture(page: Page, info: TestInfo, dir: string, name: string): Promise<void> {
   for (const scheme of PICTURES[name]?.[info.project.name] ?? []) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== "running"),
-    );
+    await still(page);
     const tail = scheme === "dark" ? "toi" : "sang";
     await chupAnh(page, { path: `${dir}/${name}-${info.project.name}-${tail}.png` });
   }
@@ -447,6 +590,7 @@ test("anh · pictures of the records and the draft with the eight land and road 
   mkdirSync(dir, { recursive: true });
   const w = await makeWorld(info, "anh");
   const town = await openListing(w, { upi: await lowRiseUpi(TOWN_CODE) });
+  const bare = await openListing(w, { upi: await lowRiseUpi(EMPTY_CODE) });
   const flat = await openListing(w, { upi: await apartmentUpi() });
   // An own lot size, so the picture shows the source and the mark of a value that differs from the catalog.
   await owner.query(
@@ -459,6 +603,10 @@ test("anh · pictures of the records and the draft with the eight land and road 
   const r = await openRecord(page, town);
   await expect(line(r, "lotSizeArea").locator("dd")).toContainText(formatArea(72.5));
   await picture(page, info, dir, "ho-so-nha-pho");
+  // A town house nobody typed a land value for: the eight lines stand, each «—».
+  const empty = await openRecord(page, bare);
+  for (const f of LAND_ROAD_FIELDS) await expect(line(empty, f).locator("dd")).toHaveText(EMPTY);
+  await picture(page, info, dir, "ho-so-nha-pho-trong");
   if (PICTURES["ho-so-can-ho"]?.[info.project.name]) {
     await expect(unitPart(await openRecord(page, flat))).toBeVisible();
     await picture(page, info, dir, "ho-so-can-ho");
@@ -466,15 +614,9 @@ test("anh · pictures of the records and the draft with the eight land and road 
 
   await openInventory(page);
   await openDraft(page);
-  // A low-rise unit is chosen from the near codes of a neighbour in its row, `<unit> · <row> · <complex>` (DT-7); LK01-03
-  // has no open listing, so no refusal stands in the picture.
-  await codeInput(page).fill("LK01-01");
-  await page.getByRole("option", { name: /^03 · LK01 · / }).click();
-  const input = (f: LandRoadField) => page.locator(`#draft-unit-${f}`);
-  await expect(input("lotWidth")).toBeVisible();
-  for (const f of LAND_ROAD_FIELDS)
-    if (f === "lotShape" || f === "roadFrontageType") await choose(page, input(f), TYPED[f]);
-    else await input(f).fill(TYPED[f]);
+  // LK01-03 has no open listing, so no refusal stands in the picture.
+  await chooseTownHouse(page);
+  await typeLand(page);
   await picture(page, info, dir, "ban-nhap-nha-pho");
   await dropDraft(page);
 });
