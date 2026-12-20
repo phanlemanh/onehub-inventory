@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Grading commands of bang-hang-loc-nguoi-giu (row BH-6), one step per eval id of evals.yaml; E7 and E9 run through
 # config:executors and E10 is looked at by a person or an agent, so they have no step here. From anywhere in the repository:
-#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E11|anh>
+#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E11|E12|anh>
 # Every step writes down beforehand how many cases it must see pass; dem-ca.mjs is red when one is missing, skipped,
 # retried or failed, and when a name of the filter has no case. Each case carries its own red twin. Only `anh` writes into
-# the record. E4, E5 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
+# the record. E4, E5, E12 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}"
@@ -53,7 +53,19 @@ case "${1:-}" in
   # The grids with no labels per value, then every test the shared grid parts already had (no fixed count: the folder
   # belongs to every row; at least one, none skipped).
   E11) dem 2 "luoi-khac-giu-nguyen" "tests/$T.test.ts" && dem + "" src/components/candidate ;;
+  # AC-8 «không chữ bị cắt»: short unit codes whole at 1024 and 1440 on this machine's letters and on Linux's, then the
+  # code's place, ring and press area on the three grids at four widths.
+  E12)
+    pwdem 2 "khong-cat" npx playwright test -c playwright.db.config.ts tests/e2e-db/ma-can-khong-cat.spec.ts \
+      --project=1024 --project=1440
+    out="$(mktemp "$RUNS/dem-ca-XXXXXX")"
+    PLAYWRIGHT_JSON_OUTPUT_NAME="$out" LINUX_REPORTER=list,json \
+      bash "$HERE/linux.sh" db tests/e2e-db/ma-can-khong-cat.spec.ts khong-cat 1024 1440
+    node "$HERE/dem-ca.mjs" playwright "$out" 2 "khong-cat"
+    rm -f "$out"
+    pwdem 12 "ma-thang-le" env DATABASE_URL= npx playwright test tests/e2e/ma-can-khong-cat.spec.ts --workers=2
+    ;;
   # The eight pictures of the state, into evidence/: inventory-<width>-<sang|toi>-loc-nguoi-giu.png.
   anh) BANG_HANG_NGUOI_GIU_ANH=1 pwdem 4 "bon-kho-sang-toi" "${SAMPLE[@]}" ;;
-  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | anh" >&2; exit 2 ;;
+  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | E12 | anh" >&2; exit 2 ;;
 esac

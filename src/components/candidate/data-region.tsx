@@ -705,7 +705,14 @@ function RecordCodeLink({
     // A link, read as one: the kit's link look on a real anchor (a Base UI button on an anchor reads as a button).
     <a
       href={href(id)}
-      className={cn(buttonVariants({ variant: "link", size: "sm" }), "w-full")}
+      // No side padding, no side border: they took 22 px of a column as wide as its longest code, so a company of short
+      // codes read «LK05-…» (row BH-6). The code stands on the column's edge like every other word. The room after it
+      // keeps the press area as wide as it was, and is given up before a letter is; none before it, where a press selects
+      // the cell.
+      className={cn(
+        buttonVariants({ variant: "link", size: "sm" }),
+        "w-full gap-0 border-x-0 px-0 after:w-5 after:shrink-99999",
+      )}
       data-slot="record-code"
       data-record-open={id}
       data-cell-interactive=""
