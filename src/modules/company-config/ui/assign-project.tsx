@@ -15,10 +15,10 @@ import { PermittedAction } from "@/modules/identity/ui";
 
 import { ASSIGN_AT_ONCE } from "../rules";
 
-import { LAYER_COPY as C, PROJECT_COPY } from "./copy";
+import { LAYER_COPY as C } from "./copy";
 import { LayerForm, Row } from "./layer-dialogs";
 import { ProjectField } from "./project-field";
-import { NO_PROJECT, projectToSend } from "./project-suggest";
+import { NO_PROJECT, projectRefusal, projectToSend } from "./project-suggest";
 
 /** What the server answered: the counts after the match it ran, or the sentence to show and whether it refused. */
 export type Assigned =
@@ -33,14 +33,8 @@ async function assignedFrom(res: Response): Promise<Assigned> {
   if (res.status === 403) return { ok: false, error: FRAME_COPY.refusedAction, refused: true };
   if (!res.ok) {
     const code = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
-    return code && Object.hasOwn(PROJECT_COPY.refused, code)
-      ? {
-          ok: false,
-          error: PROJECT_COPY.refused[code as keyof typeof PROJECT_COPY.refused],
-          refused: false,
-          at: "project",
-        }
-      : FAILED;
+    const error = projectRefusal(code);
+    return error ? { ok: false, error, refused: false, at: "project" } : FAILED;
   }
   try {
     const r = (await res.json()) as { matched: number; waiting: number };

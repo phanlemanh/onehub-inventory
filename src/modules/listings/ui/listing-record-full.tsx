@@ -32,7 +32,7 @@ import type {
 } from "@/generated/ontology";
 
 import { detailsLocked } from "../edit-rules";
-import type { KindFieldsRead, Keeper } from "../inventory-data";
+import type { KindFieldsRead, Keeper, WaitingUnitRead } from "../inventory-data";
 import {
   completeness,
   isListingPart,
@@ -69,6 +69,7 @@ import {
   useCallModeOf,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
+import { CompanyMadeMark, ProjectText } from "./project-text";
 import { shownValue, unitFieldRows } from "./unit-fields";
 import type { RecordPartProps } from "./record-parts/types";
 import type { RecordWords } from "./record-parts/types";
@@ -112,6 +113,8 @@ export interface ListingRecordData {
     buildingName: string;
     subdivisionName: string | null;
     propertySubType: string | null;
+    /** Row DT-5: the unit waits for the catalog, with the project it has now; absent for a catalog unit. */
+    waiting?: WaitingUnitRead;
   } & KindFieldsRead;
   listings: readonly RecordListing[];
 }
@@ -371,6 +374,8 @@ export function ListingRecordFull({
       own,
       catalog: data.unit,
       details,
+      subdivisionName: data.unit.subdivisionName,
+      ...(data.unit.waiting ? { waiting: data.unit.waiting } : {}),
     },
     labels,
     editable,
@@ -622,8 +627,10 @@ export function ListingRecordFull({
       </div>
     </>
   );
-  /** A line the edit state keeps as read text (T4): the building, the project, the kind of unit. */
-  const readText = (key: string, label: string, value: string) => (
+  // Row DT-5 (AC-4): the unit's project is one the company made.
+  const companyMade = "pendingSubdivisionId" in (data.unit.waiting?.project ?? {});
+  /** A line the edit state keeps as read text (T4): the building, a catalog unit's project, the kind of unit. */
+  const readText = (key: string, label: string, value: ReactNode) => (
     <RecordField key={key} label={label} mode="edit" field={key} readOnly>
       {value}
     </RecordField>
@@ -656,7 +663,12 @@ export function ListingRecordFull({
               : ((isAttribute(row.field) ? edit.field(row.field) : null) ??
                 readText(row.key, row.label, shownValue(row))),
           )}
-          {readText("Listing.subdivisionName", labels.subdivision, shown(unit.subdivisionName))}
+          {edit.project ??
+            readText(
+              "Listing.subdivisionName",
+              labels.subdivision,
+              <ProjectText name={shown(unit.subdivisionName)} companyMade={companyMade} />,
+            )}
         </div>
       ) : (
         <Rows
@@ -676,6 +688,7 @@ export function ListingRecordFull({
               key: "Listing.subdivisionName",
               label: labels.subdivision,
               value: shown(unit.subdivisionName),
+              ...(companyMade ? { after: <CompanyMadeMark /> } : {}),
             },
           ]}
         />

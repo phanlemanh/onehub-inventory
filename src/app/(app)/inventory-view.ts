@@ -103,6 +103,8 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         subdivisionName: unit.subdivisionName ?? null,
         propertySubType: (unit.propertySubType ??
           null) as ListingRecordData["unit"]["propertySubType"],
+        // Row DT-5: the unit waits for the catalog, so its project may change.
+        ...(data.waiting?.[upi] ? { waiting: data.waiting[upi] } : {}),
       },
       listings: listingsOfUnit(upi, all, data.listingUnits).map(({ listing: x, number }) => ({
         id: x.id,

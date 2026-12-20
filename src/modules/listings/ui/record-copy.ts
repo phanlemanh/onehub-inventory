@@ -77,6 +77,9 @@ export const RECORD_COPY = {
           : "Chưa lưu được — máy chủ báo lỗi. Chữ đã gõ còn nguyên; thử lại sau ít phút.",
   /** VP10-4: the server would not take one part of a «Lưu», said right under that part's input (T8). */
   editPartRefused: "Máy chủ không nhận giá trị này — sửa lại rồi bấm «Lưu».",
+  /** Row DT-5: the unit was matched to the catalog meanwhile, so its project is the catalog's to say. */
+  projectLocked: (unit: string, catalog: string, project: string) =>
+    `${unit} vừa khớp ${catalog.toLocaleLowerCase("vi")}, không đổi ${project.toLocaleLowerCase("vi")} được nữa.`,
   /** VP10-4: an asking price is changed, never cleared (save-door.ts, undoRecord). */
   priceNeeded: (price: string) => `${price} không để trống được — gõ như 4,65 tỷ hoặc 950 triệu.`,
   detailsUndoFailed: (

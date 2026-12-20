@@ -122,6 +122,17 @@ export function projectToSend(
   }
 }
 
+/** Whether two drafts of the field stand for the same thing: an answer of the search alone is no change by the person. */
+export const sameProjectDraft = (a: ProjectDraft, b: ProjectDraft): boolean =>
+  a.typed === b.typed && a.pick === b.pick;
+
+/** Why the server would not take the project sent, in the person's words; null for any other reason. */
+export function projectRefusal(why: unknown): string | null {
+  return typeof why === "string" && Object.hasOwn(PROJECT_COPY.refused, why)
+    ? PROJECT_COPY.refused[why as keyof typeof PROJECT_COPY.refused]
+    : null;
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
 /** Whether an answer of the search has its shape; anything else reads as a failed search. */
