@@ -8,7 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { fold, groupKey } from "@/modules/company-config";
+import { catalogAttributesOf } from "@/app/(app)/inventory-view";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+import { fold, groupKey, label } from "@/modules/company-config";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { NO_CHOICES, readTable, type Choices, type MarkedTable } from "@/modules/imports";
@@ -21,9 +23,11 @@ import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { publicUnit, publicUnitText } from "@/modules/sharing";
 import { withCompany } from "@/modules/identity/with-company";
 
-import { dropWorld, world, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -475,5 +479,39 @@ describe("undo (E5)", () => {
     ).toEqual([edited]);
     expect((await liveFields(e, e.w.A)).length, "note field left after undo").toBe(fieldsBefore);
     expect(await listingsOf(e, b.id), "undo in one company changed the other").toEqual(bBefore);
+  });
+});
+
+// Row NT-C3, E6 (AC-6, PRODUCT-INVARIANTS SP-4): a note cut out of a cell, written through the real import door, stays
+// inside company A. The customer's data and text are built from the listing as the inventory reads it, by the
+// redaction rule; company B, reading its own inventory, never sees it.
+describe("customer page (E6)", () => {
+  it("a split note reaches the listing's own field, never the customer's data, and company B reads none of it", async () => {
+    const e = await setUp("e6");
+    const cookie = await e.cookieOf(e.w.A);
+    const SEED = "CANH-e6-ghi-chu-tach-o";
+    const t = {
+      headers: ["Mã căn", "Pháp lý", label("ListPrice"), NOTE_HEADER],
+      rows: [
+        [e.codes[0]!, `Sổ hồng, ${SEED}`, "4,65 tỷ", "khách đã xem"],
+        [e.codes[1]!, "Sổ hồng", "3,2 tỷ", ""],
+      ],
+    };
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.rows[0]!.note, "the seed is not a split note").toBe(SEED);
+    const a = await asPerson(e.w, "LA", e.w.A, (c) => readInventory(c, e.w.id.LA));
+    const mine = [...a.current, ...a.earlier].find((l) => l.id === listingIdOf(id, 0));
+    // Positive control: the note did reach company A's own data, so its absence below means something.
+    expect(
+      JSON.stringify(mine?.customFields ?? {}),
+      "the note never reached the listing",
+    ).toContain(SEED);
+    const unit = publicUnit(mine!, catalogAttributesOf(a)[mine!.id]);
+    const text = publicUnitText(unit, PUBLIC_UNIT_WORDS);
+    for (const out of [JSON.stringify(unit), text])
+      expect(out.includes(SEED), "internal note on customer page").toBe(false);
+    expect(text, "the public price did not reach the customer's text").toContain("4,65 tỷ");
+    const b = await asPerson(e.w, "LA", e.w.B, (c) => readInventory(c, e.w.id.LA));
+    expect(JSON.stringify(b).includes(SEED), "company B read company A's note").toBe(false);
   });
 });
