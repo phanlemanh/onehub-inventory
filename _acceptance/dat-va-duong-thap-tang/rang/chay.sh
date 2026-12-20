@@ -37,9 +37,9 @@ pwdb() {
 
 case "${1:-}" in
   E1)
-    pinned 11 vt tests/dat-va-duong-thap-tang-hang.test.ts -t "E1"
+    pinned 12 vt tests/dat-va-duong-thap-tang-hang.test.ts -t "E1"
     pinned 3 vt tests/dat-va-duong-thap-tang-ho-so.test.ts -t "E1"
-    pinned 8 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E1"
+    pinned 74 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E1"
     pinned 22 vt tests/dat-va-duong-thap-tang-do-dai.test.ts
     ;;
   E2) pwdb -g "E2" ;;
@@ -53,18 +53,18 @@ case "${1:-}" in
     pwdb -g "E4" --project=1440 --project=360
     ;;
   E5)
-    pinned 40 vt tests/dat-va-duong-thap-tang.test.ts -t "E5"
-    pinned 2 vdb "E5"
+    pinned 101 vt tests/dat-va-duong-thap-tang.test.ts -t "E5"
+    pinned 3 vdb "E5"
     ;;
   E6)
     pinned 5 vt tests/dat-va-duong-thap-tang-hang.test.ts -t "E6"
-    pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E6"
+    pinned 7 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E6"
     ;;
   E7)
-    pinned 51 vt tests/dat-va-duong-thap-tang.test.ts -t "E7"
+    pinned 83 vt tests/dat-va-duong-thap-tang.test.ts -t "E7"
     pinned 12 vt tests/dat-va-duong-thap-tang-cua.test.ts -t "E7"
-    pinned 2 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E7"
-    pinned 9 vdb "E7"
+    pinned 41 vt tests/dat-va-duong-thap-tang-man.test.tsx -t "E7"
+    pinned 11 vdb "E7"
     ;;
   E8) pinned 3 vdb "E8" ;;
   E9)
@@ -74,10 +74,13 @@ case "${1:-}" in
   E10)
     node "$R/doi-bai-cu.mjs" --thu
     node "$R/doi-bai-cu.mjs"
-    pinned 139 vt tests/grid.test.tsx tests/behavior.test.tsx tests/loc-loi-thuong.test.ts \
-      src/modules/listings/listings-http.test.ts tests/language.test.ts
+    node "$R/quet-loi-hua.mjs" --thu
+    node "$R/quet-loi-hua.mjs"
+    node "$R/bai-cu.mjs" unit --thu
+    node "$R/bai-cu.mjs" unit
+    DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5617}" DATABASE_URL= node "$R/bai-cu.mjs" db
     ;;
-  E15) pinned 2 vdb "E5" ;;
+  E15) pinned 3 vdb "E5" ;;
   anh) DAT_DUONG_ANH=1 pwdb -g "anh ·" --project=360 --project=1440 ;;
   *)
     echo "unknown eval: ${1:-}" >&2

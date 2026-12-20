@@ -163,6 +163,8 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 | `tests/grid.test.tsx` | 78–79, 158, 160–161 | chú thích «11 kinds × … = 24 cells», `CELLS_EXPECTED = 24`; tên ca «aligns money, area and count right…»; `KINDS.length` 11, canh phải `["money", "area", "count"]` | «12 kinds × … = 26 cells», 26; «aligns money, area, length and count right…»; 12, `["money", "area", "length", "count"]`; thêm dòng mẫu của `length` |
 | `tests/loc-loi-thuong.test.ts` | — | — | chỉ thêm: ca lọc cột độ dài «4-6» như mọi kiểu số |
 | `tests/column-resize-cell.test.tsx` | — | — | chỉ thêm: dòng mẫu `["length", 12.5]` trong `CELLS` — kiểu `length` mới (bài của BH-5 vào main sau khi hàng này mở) |
+| `src/modules/listings/unit-attributes.test.ts` | — | — | chỉ thêm: hai ca «Diện tích» đọc «1.250», gõ lại chữ của chính nó, và từ chối dấu chấm từ 10.000 m² (sau lượt chấm 1) |
+| `tests/tin-rao-gia-tri-rieng.test.ts` | — | — | chỉ thêm: ca dán «Diện tích» ở các giá trị biên của dấu chấm (sau lượt chấm 1) |
 | `src/modules/listings/listings-http.test.ts` | 125 | hàm phụ `written`: `slice(14)` | `slice(14, 24)` — giữ nghĩa «10 tham số của 5 giá trị riêng»; 16 tham số đất và đường đi sau; không kỳ vọng nào đổi |
 | `tests/db/lich-su-muc-thue-phi.db.test.ts` | — | — | chỉ thêm: khối 16 cột của 059 (null trên dòng cũ), theo tiền lệ 044; chốt canh giữ nguyên |
 | `tests/db/can-mau.ts` | 113–117, 132 | `readCatalogFile(JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")), …)`; `return writeCatalog(owner, lowRiseSampleCatalog());` | `readCatalogFile(withoutLand(lowRiseSampleFile()), …)` — bỏ khoá `land` trước bộ đọc; ghi danh mục rồi ghi giá trị đất vào cột của migration 055, trả kết quả ghi như cũ |
@@ -179,3 +181,17 @@ Số dòng là số dòng ở gốc so (merge-base với main 0c9e523afc7f, 20/1
 - Bảng hàng: bỏ `...landRoadOf(r)` khỏi phần đọc → «keeps all sixteen» đỏ «wrote over a land value»; thêm
   "Unit.lotWidth" vào `INVENTORY_FIELDS` → cả hai bài lưới đỏ.
 - Kiểu độ dài: `sortKey` trả chữ → ca «sorts 9 before 10 and 2,25 before 2,3» đỏ: [2.3, 2.25, …] ≠ [2.25, 2.3, …].
+
+### Sửa sau lượt chấm 1
+
+- Căn chờ đã khớp mang đường của dãy (AC-5); ca đỏ trước: «matched pending unit lost rowRoad».
+- Diện tích đất và diện tích sàn đọc dấu chấm hàng nghìn; mười một ca của E7 đỏ trước.
+- Bảng quét cả lớp và phần siết phép đo: `quet-phep-do.md`.
+- «Diện tích» của căn (hàng 3h) đọc cùng luật: một hàm chung cho ô hồ sơ, ô trên lưới và dán từ Sheet. Dấu chấm nhóm ba
+  số ra dưới 10.000 m² là hàng nghìn («1.250», «9.999»); từ 10.000 m² trở lên thì từ chối và có câu dưới ô, vì «72.125»
+  có hai cách hiểu (G-1912-248). Trước đây ô «Diện tích» nhận «72.125» là 72,125; nay người gõ dùng dấu phẩy.
+- Cách đọc AC-7 về trường đang ẩn, nêu trên thẻ: người dùng không bị chặn vì bản nháp và hồ sơ không gửi trường ẩn, kể cả
+  khi ô ấy còn giữ giá trị sai (hai ca E7 «a wrong width the chosen kind hides…»); cửa `/api/v1` vẫn trả 400 nếu ai gửi
+  thẳng một giá trị sai, theo thiết kế DT-7.
+- Nới vùng lần thứ tám (G-1912-246): `design/behaviors.md`, một chữ ở dòng «Canh cột»; ba dòng mô tả trong ontology và
+  ba trang wiki của căn, lần chào, lịch sử.
