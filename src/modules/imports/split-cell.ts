@@ -199,9 +199,16 @@ export function twinsOf(cells: readonly string[]): (raw: string) => boolean {
  * choices are made of, so «Thô, đã bán» gives the choice «Thô». A cell that stays whole reads as written.
  */
 export function fieldReadsOf(cells: readonly string[]): string[] {
+  // Only a cell of several parts with a sale part changes; a column with none is read as it is, with no look for names
+  // (the guess reads every cell of a column: 1200 random files took three times as long without this).
+  const sold = cells.map((raw) => {
+    const parts = splitCell(raw);
+    return parts.length >= 2 && parts.some((p) => saleSignalOf(p.text) !== null);
+  });
+  if (!sold.includes(true)) return [...cells];
   const twin = twinsOf(cells);
-  return cells.map((raw) => {
-    if (holdsPersonalPart(raw) || twin(raw)) return raw;
+  return cells.map((raw, i) => {
+    if (!sold[i] || holdsPersonalPart(raw) || twin(raw)) return raw;
     const plan = planSplit(raw, "field", () => false);
     return plan.split ? plan.read : raw;
   });
