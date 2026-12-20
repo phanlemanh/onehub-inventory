@@ -75,8 +75,15 @@ case "${1:-}" in
     ;;
   E11) pwdb -g "AC-6" --project=1440 --project=360 ;;
   E12)
+    # DOI_BAI_CU_BASE: the tree this record was pinned on, when it holds other pull requests not yet in the main branch
+    # (decision line of 2026-12-20, rule 44). Unset, the base is the merge base with the main branch, as before.
     node "$R/doi-bai-cu.mjs" --thu
-    node "$R/doi-bai-cu.mjs"
+    if [ -n "${DOI_BAI_CU_BASE:-}" ]; then
+      echo "chay.sh E12: base $(git rev-parse "$DOI_BAI_CU_BASE") tree $(git rev-parse "$DOI_BAI_CU_BASE^{tree}")"
+      node "$R/doi-bai-cu.mjs" --base "$DOI_BAI_CU_BASE"
+    else
+      node "$R/doi-bai-cu.mjs"
+    fi
     pinned 384 vt "${OLD_UNIT[@]}"
     ;;
   E13)
