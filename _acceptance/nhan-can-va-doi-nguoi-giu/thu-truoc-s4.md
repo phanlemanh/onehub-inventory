@@ -1,0 +1,37 @@
+# Thử trước s4 vòng 3 (luật 42)
+
+Đỉnh đem chấm: `a41bedfc0`. Lane DB `ntg` (5640), `DATABASE_URL=` rỗng.
+
+## Vì sao kết quả ở các đỉnh trước vẫn tính
+
+- `9e0be83f1` → `9e888157c`: chỉ đổi nhánh E11 của `rang/chay.sh` (thêm `derived.mjs` trước `proof_gate`, sổ
+  `d-20261220T032724Z-46`). Không eval nào khác dùng đoạn ấy, nên E15 chạy ở `9e0be83f1` vẫn tính cho `9e888157c`
+  (G, 20/12).
+- `9e888157c` → `a41bedfc0`: chỉ đổi thứ tự hai mục của 18d trong `design/release-notes.md`, đưa lên trên các mục của
+  main như luật `ledger-shapes` đòi. Không eval nào có đường dẫn tới tệp này, nên chỉ chạy lại `make check` và build
+  (G đồng ý, 20/12).
+
+## Kết quả từng eval
+
+| Eval | Đỉnh | Máy | Kết quả |
+|---|---|---|---|
+| E1, E3, E7 | `9e0be83f1` | Studio | xanh |
+| E5, E8, E13 | `9e0be83f1` | Studio, từng cái một | xanh |
+| E2, E4, E6, E9, E10, E12 | `9e0be83f1` | Mini M6, tối đa 4 việc nặng một lúc | xanh |
+| E14 (`make e2e`) | `9e0be83f1` | Mini M6 | xanh |
+| E11, E17 | `9e888157c` | Mini M6, worktree mới chưa từng chạy e2e | xanh |
+| E15 | `9e0be83f1` | Mini M6 | tests/db 931/931; e2e-db 1834 đạt, 2 đỏ (xem đối chứng) |
+| E16 (ui-check) | — | — | không chạy thử; bên chấm chạy |
+| `make check`, build | `a41bedfc0` | Mini M6, sau đối chứng | xanh (265s, 15s; tải 1′ 1.85 / 2.64) |
+
+## Đối chứng hai ca đỏ của E15
+
+Chạy trên Mini M6, nối tiếp nhau, sau khi lượt thử xong và không có việc nặng nào khác. Mỗi ca chạy cùng khổ, cùng số
+lần trên 18d (`9e0be83f1`) và main (`eb6aa942e`).
+
+- busy-save `tests/e2e-db/khung-luoi-3.spec.ts:734` [1440] ×3: 18d 3/3, main 3/3; tải 1′ trước lượt 3.05 / 2.79. Lần
+  đỏ trong E15 («Lưu · chủ nhà» không gửi lệnh ghi trong 20s) rơi vào lúc máy tải trên 7; đó là do tải, không phải do
+  18d.
+- mo-khoa `tests/e2e-db/khoa-ban-giao.spec.ts:274` [414] ×5: 18d 4/5, main 4/5; tải 2.77 / 2.13. Cả hai bên đều đỏ
+  đúng lần lặp thứ 3, cùng 20.9s, cùng lỗi (bấm Escape mà menu vẫn mở). Đây là lỗi của main, lặp lại được, nằm ngoài
+  vùng 18d; G ghi nó thành việc riêng. Nếu ca này đỏ trong lượt chấm, đây là chứng A/B.
