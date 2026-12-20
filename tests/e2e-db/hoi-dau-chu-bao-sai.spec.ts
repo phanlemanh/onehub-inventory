@@ -260,6 +260,9 @@ test("E5b · no bar on the viewer's own unit; «Sau» to someone else's brings i
       .locator('[data-slot="record-footer"]')
       .filter({ hasNot: page.locator('[data-slot="record-call-open"]') }),
   ).toHaveCount(0);
+  // Nor inside the foot that holds the call button.
+  await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="ask-locked-reason"]')).toHaveCount(0);
   await frame(page, info, "minh-giu", "light");
   await page.getByRole("button", { name: /Sau/ }).click();
   await expect(

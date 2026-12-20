@@ -60,3 +60,20 @@ Ca mới trên main `ea4860b8b` (worktree tạm, đã gỡ), ×2: xanh 2/2.
 - Các chỗ còn lại chỉ bấm `record-call-open`, không đếm.
 
 Khớp với kết quả chạy ở DT-3: `make e2e` (M6-01) và ci-db (Studio) chỉ đỏ đúng E5b.
+
+## Chốt thêm: thanh hỏi trong chính chân có nút gọi (G 20/12)
+
+Bộ lọc `hasNot` bỏ qua chân hồ sơ chứa nút gọi, nên một lỗi vẽ thanh hỏi vào cùng chân ấy sẽ lọt. Ca thêm hai assert trực
+tiếp trên căn mình giữ: `[data-slot="ask-list-agent"]` = 0 và `[data-slot="ask-locked-reason"]` = 0. Chạy lại cả bốn
+cặp phá ở worktree tạm từ `fae681646` (Studio, lane c, [1440], `--retries=0`):
+
+| Lượt | Thay đổi tạm | Assert đỏ |
+|---|---|---|
+| 1 | không | xanh (31.0s) |
+| 2 | (a) thanh hỏi riêng, nút hỏi, trên căn mình giữ | bộ lọc `record-footer` không chứa nút gọi |
+| 3 | (b) thanh hỏi riêng, dòng khoá, trên căn mình giữ | bộ lọc `record-footer` không chứa nút gọi |
+| 4 | (c) nút hỏi vẽ trong chân có nút gọi (`call-footer.tsx`) | `ask-list-agent` = 0 |
+| 5 | (d) dòng khoá vẽ trong chân có nút gọi (`call-footer.tsx`) | `ask-locked-reason` = 0 |
+| 6 | gỡ hết | xanh (32.2s) |
+
+Mỗi lượt đỏ đúng ở assert nhắm nó. Cây trả lại bằng `git checkout` sau mỗi lượt.
