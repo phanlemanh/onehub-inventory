@@ -115,5 +115,7 @@
    "i": 7,
    "p": "Bản thiết kế nói nhẹ chỗ chồng với một PR cũ và chưa có ảnh. Đã sửa lời; ảnh chụp trước khi trình."
   }
- ]
+ ],
+ "scope_plain": "Phần chưa làm trong hàng này, đúng như anh đã duyệt ở Cổng Phạm vi.",
+ "analyst_plain": "Phép kiểm khuôn của Bảng hàng xanh cả trước và sau hàng này. Nó chỉ canh để bảng không bị vẽ lệch, không chứng minh tên dự án hiện đúng; việc ấy do các phép đo khác làm."
 }
