@@ -2,7 +2,7 @@
 // its parts, and the words of a part that say the unit is sold or holds a deposit. Pure and safe in the browser. The cut
 // runs before the group key of row NT-C2 (company-config groupKey), which reads «-», «,» and «/» as spaces and would leave
 // nothing to cut. Every character that is not a separator stays in exactly one part, in order (AC-2).
-import { fold } from "@/modules/company-config";
+import { groupKey } from "@/modules/company-config";
 
 /** One part of a cell: its text, trimmed, and where that text sits in the cell (`raw.slice(start, end) === text`). */
 export interface SplitPart {
@@ -15,18 +15,23 @@ export interface SplitPart {
 export type SaleSignal = "sold";
 
 /** Marks that always cut a cell. «+» never does: «2+1 PN» is one value (Hỏi-4). */
-const CUTS = new Set([",", ";", "/", "\n", "\r"]);
+const CUTS = new Set([",", ";", "\n", "\r"]);
+/** Dashes that cut with a space on both sides: «-», and the long dashes a word processor writes (d-20261220T091049Z-12). */
+const DASHES = new Set(["-", "–", "—"]);
 /** The word «và» as Vietnamese writes it, composed or decomposed. */
 const AND_WORDS = ["và", "va\u0300"];
 
 const isSpace = (ch: string | undefined): boolean => ch !== undefined && /\s/.test(ch);
+const isDigit = (ch: string | undefined): boolean => ch !== undefined && /\d/.test(ch);
 
 /** The length of a separator that starts at `i`, or 0 when the character there belongs to a part. */
 function separatorAt(raw: string, i: number): number {
   const ch = raw[i]!;
   if (CUTS.has(ch)) return 1;
+  // A slash between two digits is a date, «T12/24» or «11/2024», and never cuts (d-20261220T091049Z-12).
+  if (ch === "/") return isDigit(raw[i - 1]) && isDigit(raw[i + 1]) ? 0 : 1;
   // A dash cuts only with a space on both sides: «Sổ-hồng» and «LK-XK» are one value, and so is a lone «-».
-  if (ch === "-") return isSpace(raw[i - 1]) && isSpace(raw[i + 1]) ? 1 : 0;
+  if (DASHES.has(ch)) return isSpace(raw[i - 1]) && isSpace(raw[i + 1]) ? 1 : 0;
   // «và» cuts only as a word of its own, between spaces or at an edge of the cell: «vào» does not.
   if (i > 0 && !isSpace(raw[i - 1])) return 0;
   for (const word of AND_WORDS) {
@@ -47,8 +52,8 @@ function partOf(raw: string, from: number, to: number): SplitPart | null {
 }
 
 /**
- * The parts of a cell, in order: cut at «,» «;» «/», a line break, a «-» with a space on both sides and the word «và»
- * standing alone; never at «+» nor at a «-» touching a letter. Empty parts are dropped, so a cell of one value gives one
+ * The parts of a cell, in order: cut at «,» «;», «/» unless between two digits, a line break, a «-», «–» or «—» with a
+ * space on both sides and the word «và» standing alone; never at «+» nor at a dash touching a letter. Empty parts are dropped, so a cell of one value gives one
  * part and a blank cell none.
  */
 export function splitCell(raw: string): SplitPart[] {
@@ -70,20 +75,20 @@ export function splitCell(raw: string): SplitPart[] {
   return last ? [...parts, last] : parts;
 }
 
-/** Folded sale words (Hỏi-2): «đã bán», «bán rồi», «sold». */
+/** Sale words by their group key (Hỏi-2): «đã bán», «bán rồi», «sold»; marks at an edge, «đã bán.», change nothing. */
 const SOLD_WORDS = new Set(["da ban", "ban roi", "sold"]);
-/** «đã bán» and the month it was sold: «đã bán T11», «đã bán tháng 5». */
-const SOLD_IN_MONTH = /^da ban (?:t ?|thang )(?:[1-9]|1[0-2])$/;
-/** Folded deposit words: they go to the note as written and only count (Cổng 1.5, d-20261220T084447Z-9). */
+/** «đã bán» and the month it was sold, the year may follow: «đã bán T11», «đã bán tháng 5», «đã bán T11/2024». */
+const SOLD_IN_MONTH = /^da ban (?:t ?|thang )(?:[1-9]|1[0-2])(?: (?:\d{2}|\d{4}))?$/;
+/** Deposit words by their group key: they go to the note as written and only count (Cổng 1.5, d-20261220T084447Z-9). */
 const DEPOSIT_WORDS = new Set(["da coc", "coc roi"]);
 
-/** Whether a part says the unit is sold, read by its folded form; anything else, a deposit included, is null. */
+/** Whether a part says the unit is sold, read by its group key; anything else, a deposit included, is null. */
 export function saleSignalOf(part: string): SaleSignal | null {
-  const f = fold(part);
+  const f = groupKey(part);
   return SOLD_WORDS.has(f) || SOLD_IN_MONTH.test(f) ? "sold" : null;
 }
 
 /** Whether a part says the unit holds a deposit («đã cọc», «cọc rồi»): counted by the preview, never a proposal. */
 export function depositOf(part: string): boolean {
-  return DEPOSIT_WORDS.has(fold(part));
+  return DEPOSIT_WORDS.has(groupKey(part));
 }

@@ -13,10 +13,13 @@ import { depositOf, saleSignalOf, splitCell, type SplitPart } from "@/modules/im
 const texts = (raw: string) => splitCell(raw).map((p) => p.text);
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The independent counter (E2). It knows the separators from the plan, not from the code: «,» «;» «/» anywhere, a line
-// break, a «-» with a space on both sides, the word «và» standing alone. Spaces are not counted on either side.
+// The independent counter (E2). It knows the separators from the plan and the S3 ledger line d-20261220T091049Z-12, not
+// from the code: «,» «;» anywhere, «/» unless it sits between two digits, a line break, a «-», «–» or «—» with a space on
+// both sides, the word «và» standing alone. Spaces are not counted on either side.
 
 const SPACE = /\s/;
+const DIGIT = /^\d$/;
+const DASHES = new Set(["-", "–", "—"]);
 
 /** The characters of a cell that are not separators, in order, read token by token between spaces. */
 function contentOf(raw: string): string[] {
@@ -25,8 +28,12 @@ function contentOf(raw: string): string[] {
     const token = m[0];
     const at = m.index;
     if (token.normalize("NFC").toLowerCase() === "và") continue;
-    if (token === "-" && at > 0 && at + token.length < raw.length) continue;
-    for (const ch of token) if (!",;/".includes(ch)) out.push(ch);
+    if (DASHES.has(token) && at > 0 && at + token.length < raw.length) continue;
+    const chars = [...token];
+    chars.forEach((ch, k) => {
+      const inDate = ch === "/" && DIGIT.test(chars[k - 1] ?? "") && DIGIT.test(chars[k + 1] ?? "");
+      if (inDate || !",;/".includes(ch)) out.push(ch);
+    });
   }
   return out;
 }
@@ -74,6 +81,8 @@ const SEPARATORS = [
   { name: "slash", sep: " / " },
   { name: "slash tight", sep: "/" },
   { name: "dash spaced", sep: " - " },
+  { name: "en dash spaced", sep: " – " },
+  { name: "em dash spaced", sep: " — " },
   { name: "line break", sep: "\n" },
   { name: "CRLF", sep: "\r\n" },
   { name: "và", sep: " và " },
@@ -109,6 +118,11 @@ const NO_SPLIT = [
   { raw: "chủ vào Nam", why: "split inside vào" },
   { raw: "Vạn Phúc", why: "split on a word that is not và" },
   { raw: "Sổ hồng (riêng)", why: "split on brackets" },
+  { raw: "Đang làm sổ T12/24", why: "split inside a date T12/24" },
+  { raw: "đã bán 11/2024", why: "split inside a date 11/2024" },
+  { raw: "bàn giao 1/1/2025", why: "split inside a date 1/1/2025" },
+  { raw: "Sổ hồng–đã bán", why: "split on a long dash touching letters" },
+  { raw: "Sổ hồng —đã bán", why: "split on a long dash touching letters" },
   { raw: "chủ [Tên] 0900 000 001", why: "split on spaces" },
 ] as const;
 
@@ -119,6 +133,15 @@ describe("splitCell: separator × position (AC-1)", () => {
 
   it.each(NO_SPLIT)("no split: $raw", ({ raw, why }) => {
     expect(texts(raw), why).toEqual([raw.trim()]);
+  });
+
+  it.each([
+    { raw: "Sổ hồng, đã bán T11/2024", parts: ["Sổ hồng", "đã bán T11/2024"] },
+    { raw: "HĐMB / bàn giao 12/2025", parts: ["HĐMB", "bàn giao 12/2025"] },
+    { raw: "T12/ 24", parts: ["T12", "24"] },
+    { raw: "Căn hộ/2PN", parts: ["Căn hộ", "2PN"] },
+  ])("a slash cuts unless it sits between two digits: $raw", ({ raw, parts }) => {
+    expect(texts(raw), `date cut or slash kept: ${raw}`).toEqual(parts);
   });
 
   it.each(["", "   ", ", ;", " / ", "\n"])("nothing but separators gives no part: %j", (raw) => {
@@ -156,6 +179,13 @@ describe("the sale and deposit words (AC-3, Cổng 1.5)", () => {
     "đã bán t3",
     "Đã bán T 12",
     "đã bán tháng 5",
+    "đã bán.",
+    "Đã bán!",
+    "(đã bán)",
+    "bán rồi.",
+    "sold.",
+    "đã bán T11/2024",
+    "đã bán T11/24",
     "sold",
     "SOLD",
     "Sold",
@@ -176,7 +206,16 @@ describe("the sale and deposit words (AC-3, Cổng 1.5)", () => {
     "sold out",
     "",
   ];
-  const DEPOSIT = ["đã cọc", "Đã cọc", "ĐÃ CỌC", "da coc", "cọc rồi", "Cọc rồi", "coc roi"];
+  const DEPOSIT = [
+    "đã cọc",
+    "Đã cọc",
+    "ĐÃ CỌC",
+    "da coc",
+    "cọc rồi",
+    "Cọc rồi",
+    "coc roi",
+    "đã cọc.",
+  ];
   const NOT_DEPOSIT = ["đã bán", "cọc", "chưa cọc", "Sổ hồng", "đã cọc?", ""];
 
   it.each(SOLD)("sold: %j", (part) => {
