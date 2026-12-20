@@ -30,6 +30,7 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, suaTrang, themKieu } from "../e2e/sua-trang";
 import { ROLES, signInWithCode } from "./dang-nhap-vai";
 import { laneVar } from "../support/lane";
+import { DISPLAY, openDisplay, tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 
 const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
 // Read when a test connects, not when the file loads: `playwright --list` loads this file with no lane set.
@@ -330,14 +331,10 @@ const FEE_HEAD = 'th[data-col-id="Listing.feeInclusion"]';
  */
 async function feeColumnProblems(page: Page): Promise<string[]> {
   if ((await page.locator(FEE_HEAD).count()) > 0) return ["fee inclusion shown at first"];
-  await page
-    .locator('[data-slot="data-region"]')
-    .first()
-    .getByRole("button", { name: "Cột", exact: true })
-    .click();
-  await page.getByRole("menuitemcheckbox").first().waitFor();
+  // Row BH-4: the column ticks are in «Hiển thị».
+  await openDisplay(page);
   const item = page.getByRole("menuitemcheckbox", { name: label("FeeInclusion") });
-  if ((await item.count()) === 0) return ["fee inclusion not in the Cột menu"];
+  if ((await item.count()) === 0) return [`fee inclusion not in the ${DISPLAY} menu`];
   if ((await item.getAttribute("aria-checked")) === "true")
     return ["fee inclusion ticked at first"];
   await item.click();
@@ -692,12 +689,7 @@ test.describe("thue phi", () => {
     await netCell(agent);
     await frame(agent, `E6-${size}`, true);
     if (size !== "1440") return;
-    await agent
-      .locator('[data-slot="data-region"]')
-      .first()
-      .getByRole("button", { name: "Cột", exact: true })
-      .click();
-    await agent.getByRole("menuitemcheckbox", { name: label("FeeInclusion") }).click();
+    await tickDisplay(agent, label("FeeInclusion"));
     await agent.keyboard.press("Escape");
     await agent.locator('th[data-col-id="Listing.feeInclusion"]').scrollIntoViewIfNeeded();
     await frame(agent, "E6-dieu-kien");

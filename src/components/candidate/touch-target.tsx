@@ -16,8 +16,9 @@ const KIND_CLASS = {
   // has no control of its own under it, so a tap there is the same tap. The control stands above that box (`*:z-[1]`):
   // a positioned box is otherwise painted over its in-flow sibling, and a press on the control itself would land on the
   // wrapper — no hover, no focus ring, and a browser test that waits for the control to take the pointer never ends.
+  // `max-w-full`: in a toolbar held to one line the box may be narrower than the control's words (row BH-4, AC-1).
   spill:
-    "relative inline-flex min-w-11 shrink-0 items-center justify-center md:min-w-0 *:relative *:z-[1] before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 md:before:hidden",
+    "relative inline-flex max-w-full min-w-11 shrink-0 items-center justify-center md:min-w-0 *:relative *:z-[1] before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 md:before:hidden",
 } as const;
 
 export function TouchTarget({

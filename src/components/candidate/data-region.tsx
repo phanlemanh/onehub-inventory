@@ -49,6 +49,8 @@ import { DataGridTableVirtual } from "@/components/reui/data-grid/data-grid-tabl
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { useShellFocus } from "@/components/templates/shell-focus";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { DisplayMenu } from "./display-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -902,6 +904,7 @@ export function DataRegion({
   action,
   headAction,
   lead,
+  toolbarFilter,
   rowActions,
   record,
   editable = false,
@@ -941,6 +944,13 @@ export function DataRegion({
    * draws and measures as before.
    */
   lead?: ReactNode;
+  /**
+   * Row BH-4: a filter control that heads the toolbar's one line — the line then holds it at its left, the views and
+   * «Hiển thị» together in one group at its right, then «Toàn màn hình»; «Hiển thị» takes the place of the grouping and
+   * columns buttons. `told` names the column whose filter the control says, so its chip leaves the «Đang lọc» strip.
+   * On a phone `node` stands where `lead` would.
+   */
+  toolbarFilter?: { node: ReactNode; told?: FieldKey };
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
   /** Rows open in the record panel. */
@@ -2058,10 +2068,13 @@ export function DataRegion({
         }
       : undefined;
   // With no row left the no-match block offers «Xoá lọc» itself: the strip keeps its chips only, one button, not two.
+  const untold = toolbarFilter?.told
+    ? chips.filter((chip) => chip.field !== toolbarFilter.told)
+    : chips;
   const strip =
-    chips.length > 0 || note ? (
+    untold.length > 0 || note ? (
       <FilterStrip
-        chips={chips}
+        chips={untold}
         note={note}
         onClearAll={hasClearable && shown.length > 0 ? clearAll : undefined}
         onEmptied={focusFilterOf}
@@ -2093,6 +2106,24 @@ export function DataRegion({
       showCount={false}
     />
   );
+  const displayMenu =
+    toolbarFilter && showsRows && rows.length > 0 ? (
+      <DisplayMenu
+        table={table}
+        group={
+          groupColumn
+            ? {
+                label: GRID_COPY.sheet.groupBy(groupColumn.header),
+                on: isGrouped,
+                set: (on) => {
+                  setGrouped(on);
+                  setExpanded(true);
+                },
+              }
+            : undefined
+        }
+      />
+    ) : null;
   const sheetTools =
     showsRows && rows.length > 0 ? (
       <div data-slot="sheet-tools" className="flex flex-wrap items-center gap-2">
@@ -2161,9 +2192,9 @@ export function DataRegion({
   /** The phone list (row 2b): the same table, drawn as the screen's cards. */
   const phoneGrid = (list: RegionPhoneList<GridRow>) => (
     <DataGrid table={table} recordCount={shown.length} i18n={GRID_I18N}>
-      {lead ? (
+      {lead || toolbarFilter ? (
         <div data-slot="region-lead" className="min-w-0 px-4 pb-2">
-          {lead}
+          {toolbarFilter ? toolbarFilter.node : lead}
         </div>
       ) : null}
       <PhoneList
@@ -2173,7 +2204,7 @@ export function DataRegion({
         column={(field) => table.getColumn(field)}
         options={options}
         strip={strip}
-        filterCount={chips.length}
+        filterCount={untold.length}
         count={
           narrowed
             ? GRID_COPY.filteredCount(shown.length, rows.length)
@@ -2344,7 +2375,21 @@ export function DataRegion({
             data-slot="toolbar-box"
             className="@container/toolbar empty:hidden"
           >
-            {toolbar(sheetTools, fullScreenTool)}
+            {toolbarFilter ? (
+              <div
+                data-slot="region-toolbar"
+                className="flex flex-wrap items-center gap-2 in-data-record-beside:flex-nowrap in-data-record-float:mr-(--record-float-clear)"
+              >
+                <div className="mr-auto min-w-0">{toolbarFilter.node}</div>
+                <ButtonGroup aria-label={GRID_COPY.sheet.look}>
+                  {toolbarAction}
+                  {displayMenu}
+                </ButtonGroup>
+                {fullScreenTool}
+              </div>
+            ) : (
+              toolbar(sheetTools, fullScreenTool)
+            )}
           </div>
           <div ref={stripBoxRef} data-slot="strip-box" className="empty:hidden">
             {strip}
@@ -2357,7 +2402,7 @@ export function DataRegion({
           data-slot="data-region-grid"
           data-edge-overflow={edge.overflow || undefined}
           data-edge-fade={edge.fade || undefined}
-          className={GRID_EDGE_CLASS}
+          className={cn(GRID_EDGE_CLASS, toolbarFilter && "-mt-px border-t")}
           style={GRID_EDGE_STYLE}
         >
           <DataGridContainer>
@@ -2544,6 +2589,7 @@ export {
   openSeededDraftAddress,
   seededDraftHref,
   useDraftSeed,
+  useLeaveAsk,
   useRecordAsk,
   useRecordLeave,
   type RecordLeave,

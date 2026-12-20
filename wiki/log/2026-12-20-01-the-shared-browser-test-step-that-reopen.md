@@ -1,0 +1,1 @@
+The shared browser-test step that reopens «Hiển thị» and the status list reads the page once: a menu gone between its two questions read as open, so nobody opened it (one red of 2,418 on main, run 50499129399)

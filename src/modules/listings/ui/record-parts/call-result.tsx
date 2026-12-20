@@ -2,12 +2,17 @@
 // Row 14 (hom-nay), AC-3 – AC-6, AC-9: the panel «Kết quả cuộc gọi», opened from Today and from the record's foot. Four
 // choices by mouse or by H G B K; Esc closes without a write; «no answer» writes nothing; every write is the one
 // change of call-rules.ts through the listing save door (PATCH /api/v1/listings/{id}). A save that does not go through
-// keeps the choice and what was typed, and says why. On a phone the panel is the kit's bottom sheet, from 768 a side sheet.
+// keeps the choice and what was typed, and says why. Row NQ-A (ngan-goi-hoi-truoc-khi-bo): every way out asks first when
+// something is typed (decision:leave-unsaved-asks), and «Lưu» says what is missing instead of standing grey
+// (decision:submit-not-disabled), both as the record's call mode does. On a phone the panel is the kit's bottom sheet,
+// from 768 a side sheet.
 // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
 // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+import { useLeaveAsk } from "@/components/candidate/data-region";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,7 +89,9 @@ const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
 
-type Problem = { kind: "message"; text: string } | { kind: "ask"; text: string } | null;
+/** A problem to show under the panel; `field` is the input the focus goes to (NQ-A). */
+type Problem =
+  { kind: "message"; text: string; field?: string } | { kind: "ask"; text: string } | null;
 
 export function CallResultPanel(props: CallResultPanelProps) {
   const { listing, unitName, words, open, onClose, onDone, side = "right", onChoice } = props;
@@ -98,10 +105,35 @@ export function CallResultPanel(props: CallResultPanelProps) {
   const [deal, setDeal] = useState<DealPath | null>(null);
   const [priceText, setPriceText] = useState("");
   const [closePriceText, setClosePriceText] = useState("");
-  const [closeDate, setCloseDate] = useState(() => vnDay(new Date()));
+  const [startDate] = useState(() => vnDay(new Date()));
+  const [closeDate, setCloseDate] = useState(startDate);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
+  /** The server said this role may not save: nothing typed here can be kept. */
+  const [refused, setRefused] = useState(false);
+  /** The person left while the save ran: the screen may show another unit by the time the answer comes. */
+  const left = useRef(false);
   const ids = { price: useId(), closePrice: useId(), closeDate: useId() };
+  // `nested`: the question stands inside this panel, with a backdrop of its own above it.
+  const { ask, noteField, dialog, asking } = useLeaveAsk(true);
+
+  const typed = priceText.trim() !== "" || closePriceText.trim() !== "" || closeDate !== startDate;
+  /** Every way out goes through here: typed input that is neither on its way nor refused is asked about first. */
+  const leave = (go: () => void) =>
+    ask(
+      () => {
+        left.current = busy;
+        go();
+      },
+      {
+        dirty: typed && !busy && !refused,
+        question: FRAME_COPY.discard.title,
+        why: FRAME_COPY.discard.why,
+        confirm: FRAME_COPY.discard.discard,
+        stay: FRAME_COPY.discard.stay,
+      },
+    );
+  const close = () => leave(onClose);
 
   const setChoice = (next: CallPick | null) => {
     setChoiceState(next);
@@ -117,14 +149,21 @@ export function CallResultPanel(props: CallResultPanelProps) {
   };
 
   const pick = (next: CallPick) =>
-    next === "no-answer" && writes === "change" ? noAnswer() : setChoice(next);
+    next === "no-answer" && writes === "change" ? leave(noAnswer) : setChoice(next);
 
-  /** What a pick needs before it is sent, or the problem to show under it. */
+  /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
+  const show = (next: NonNullable<Problem>) => {
+    setProblem(next);
+    if (next.kind === "message" && next.field) document.getElementById(next.field)?.focus();
+  };
+
+  /** What a pick needs before it is sent, or the problem to show under it (with the field to put the focus on). */
   const inputOf = (confirmed: boolean): CallInput | NonNullable<Problem> => {
     let input: CallInput = {};
     if (choice === "lower") {
       const read = readPrice(priceText);
-      if (!read.ok) return { kind: "message", text: C.notUnderstood(priceText) };
+      if (!read.ok)
+        return { kind: "message", text: M.problem("price", words, priceText), field: ids.price };
       if (priceUnchanged(listing.listPrice, read.value))
         return { kind: "message", text: C.unchanged };
       if (
@@ -136,21 +175,30 @@ export function CallResultPanel(props: CallResultPanelProps) {
       input = { price: read.value };
     }
     if (choice === "deal") {
-      if (!deal) return { kind: "message", text: C.dealAsk };
+      if (!deal) return { kind: "message", text: M.problem("deal", words, "") };
       input = { deal };
     }
     if (choice !== null && outcomeOf(choice, deal) === "SoldHere") {
       const read = readPrice(closePriceText);
-      if (!read.ok) return { kind: "message", text: C.closePriceNeeded(words) };
+      if (!read.ok)
+        return { kind: "message", text: C.closePriceNeeded(words), field: ids.closePrice };
+      if (closeDate === "")
+        return { kind: "message", text: C.closeDateNeeded(words), field: ids.closeDate };
       input = { ...input, closePrice: read.value, closeDate };
     }
     return input;
   };
 
   const save = async (confirmed = false) => {
-    if (!choice || busy) return;
+    if (busy) return;
+    // NQ-A (decision:submit-not-disabled): «Lưu» says what is missing; the one-row keys are 1…n, row 14's H G B K.
+    if (!choice)
+      return show({
+        kind: "message",
+        text: M.problem("no-outcome", words, "", oneRow ? options.length : undefined),
+      });
     const input = inputOf(confirmed);
-    if ("kind" in input) return setProblem(input);
+    if ("kind" in input) return show(input);
     const change =
       writes === "call"
         ? sheetCall(choice, input)
@@ -159,6 +207,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           : null;
     if (!change) return;
     setBusy(true);
+    setRefused(false);
     setProblem(null);
     const out = await door.save({
       id: listing.id,
@@ -172,6 +221,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
       // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
       if (out.kind === "invalid" && out.why.rule === "not-ready")
         return setProblem({ kind: "message", text: C.notReady(out.why.missing, tx) });
+      setRefused(why === "refused");
       return setProblem({ kind: "message", text: C.failed(why, words) });
     }
     if (change.field === "call") {
@@ -182,12 +232,14 @@ export function CallResultPanel(props: CallResultPanelProps) {
       onChoice?.(null);
       onDone({ kind: "saved", choice, listing: out.listing });
     }
-    onClose();
+    if (!left.current) onClose();
   };
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // Under the question the panel's keys are quiet: they would change what the person is asked about.
+      if (asking) return;
       if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase();
       const option = keyOption(options, oneRow, key);
@@ -214,7 +266,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
   });
 
   const body = (
-    <div data-slot="call-result" className="flex flex-col gap-4 px-4">
+    <div
+      data-slot="call-result"
+      className="flex flex-col gap-4 px-4"
+      onFocusCapture={(e) => noteField(e.target)}
+    >
       {oneRow ? null : (
         <div className="grid grid-cols-2 gap-2">
           {CALL_CHOICES.map((c) => (
@@ -317,14 +373,17 @@ export function CallResultPanel(props: CallResultPanelProps) {
               id={ids.closeDate}
               type="date"
               value={closeDate}
-              onChange={(e) => setCloseDate(e.target.value)}
+              onChange={(e) => {
+                setCloseDate(e.target.value);
+                setProblem(null);
+              }}
             />
           </Field>
         </div>
       ) : null}
 
       {problem ? (
-        <p role="status" className="text-sm text-destructive" data-slot="call-problem">
+        <p role="alert" className="text-sm text-destructive" data-slot="call-problem">
           {problem.text}
         </p>
       ) : null}
@@ -333,7 +392,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   const foot = (
     <>
-      <Button type="button" variant="outline" onClick={onClose}>
+      <Button type="button" variant="outline" onClick={close}>
         {C.cancel}
       </Button>
       {problem?.kind === "ask" ? (
@@ -341,7 +400,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
           {busy ? C.busy : C.confirmPrice}
         </Button>
       ) : (
-        <Button type="button" disabled={busy || !choice} onClick={() => void save()}>
+        <Button type="button" disabled={busy} onClick={() => void save()}>
           {busy ? C.busy : C.save}
         </Button>
       )}
@@ -350,9 +409,10 @@ export function CallResultPanel(props: CallResultPanelProps) {
 
   const title = C.title(unitName);
   return (
-    <BottomSheet open={open} onClose={onClose} title={title} side={side}>
+    <BottomSheet open={open} onClose={close} title={title} side={side}>
       {body}
       <BottomSheetFoot>{foot}</BottomSheetFoot>
+      {dialog}
     </BottomSheet>
   );
 }
