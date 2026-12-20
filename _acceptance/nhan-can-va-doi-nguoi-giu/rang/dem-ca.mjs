@@ -40,11 +40,19 @@ export function passedByFile(results, args) {
  * Every name a step's filter alternates (`-t "a|b|c"`, `--grep "a|b"`) with at least one passed case whose full name
  * holds it (row 18d, S4-r2 #3): a file with one passed case no longer hides a renamed or deleted case of the same step.
  * `passedNames` are the full names of the passed cases.
+ *
+ * The name must stand whole in a title (row 18d, S4-r4 t3): it starts the full name or follows a space, and the title
+ * goes on with «:», « (», a space or nothing. A longer name that only begins with it («nhan-can-tren-man» for
+ * «nhan-can-tre») does not count.
  */
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const holdsWhole = (full, name) =>
+  new RegExp(`(?:^|\\s)${escapeRe(name.replace(/:$/, ""))}(?=$|[:\\s(])`).test(full);
+
 export function missingNames(passedNames, args) {
   const at = args.findIndex((a) => a === "-t" || a === "--grep" || a === "-g");
   if (at === -1 || at + 1 >= args.length) return [];
-  return args[at + 1].split("|").filter((name) => !passedNames.some((full) => full.includes(name)));
+  return args[at + 1].split("|").filter((name) => !passedNames.some((full) => holdsWhole(full, name)));
 }
 
 const vitestPassed = (results) =>

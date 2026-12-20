@@ -50,7 +50,7 @@ case "${1:-}" in
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-nhan-de-nguoi-giu" ;;
   E2) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tren-man" ;;
   E3) $VDB tests/db/$F.db.test.ts -t "hai-nguoi-cung-nhan" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-khong-khoa-dong" ;;
-  E4) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre" ;;
+  E4) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "nhan-can-tre:" ;;
   E5) $V src/modules/listings/keeper.test.ts -t "doi-nguoi-giu" \
       && $VDB tests/db/$F.db.test.ts -t "doi-nguoi-giu|doi-tu-ban-cu" && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-doi-bo-from" ;;
   E6) pwdem $PWDB tests/e2e-db/$F.spec.ts --grep "doi-nguoi-giu-tren-man|doi-nguoi-giu-xung-dot|doi-nguoi-giu-tu-choi|het-dau-chu" ;;
@@ -68,6 +68,10 @@ case "${1:-}" in
   E13) make ontology && $V src/modules/identity/permission-table.test.ts tests/boundaries.test.ts \
       && snap tests/vai-man-nut-sinh.test.ts tests/vong-doi-thao-tac.test.ts && $VDB tests/db/bang-quyen.db.test.ts tests/db/bang-quyen-api.db.test.ts \
       tests/db/khoa-ban-giao.db.test.ts tests/db/khoa-ban-giao-pha.db.test.ts ;;
-  E15) mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
+  # E15 compares with a base: GOC_18D=<commit> when the row is pinned on a tree with other rows merged in (G 20/12,
+  # rule 44, as DT-7: the lines those rows changed are not 18d's); unset keeps merge-base with origin/main.
+  E15) if [ -n "${GOC_18D:-}" ]; then export BASE="$GOC_18D"; fi
+      echo "E15 gốc: $(git rev-parse "${BASE:-$(git merge-base HEAD origin/main)}")"
+      mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
   *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
 esac
