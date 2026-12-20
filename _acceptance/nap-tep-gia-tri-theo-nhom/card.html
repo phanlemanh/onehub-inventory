@@ -1,13 +1,17 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px"><section style="border:2px solid #b42318;border-radius:10px;padding:16px 18px;margin:0 0 20px;font-family:system-ui,sans-serif;max-width:900px">
-<h2 style="margin:0 0 8px;font-size:18px">Vòng 4 không đạt — cần anh chọn lối ra (luật chấm L2 áp dụng)</h2>
-<p style="margin:0 0 8px">Mọi eval máy của vòng 4 đều xanh. Hai thứ làm vòng không đạt:</p>
-<ul style="margin:0 0 8px;padding-left:20px">
-<li><b>Lỗi hạ tầng, không phải lỗi mã:</b> lệnh kiểm tổng <code>make check</code> hỏng trên máy phụ M6-01 vì đọc phải tệp kiểu cũ của nhánh khác (<code>feat/cwv-nguoi-dung-that</code>, route <code>web-vitals</code>) còn sót trong thư mục chấm dùng chung. Lượt thử cùng mã lúc 05:36Z: <code>make check</code> đạt.</li>
-<li><b>Một mục trong hợp đồng, chạm dữ liệu cá nhân (AC-3):</b> tên viết hoa nằm ở dòng bị bỏ ra (trùng mã căn, hoặc căn đã có), nên không có câu hỏi riêng; bản viết thường của cùng tên thì có, và câu ấy mang cách viết thường — nếu dòng viết hoa ở lô trước thì tên vẫn vào từ điển của sàn, nơi bốn vai trong công ty đọc được. Cùng lớp lỗi vòng 3, qua một lối nhát sửa vòng 4 chưa đóng. Sửa hẹp: nhớ cách viết bị che theo khoá và gán cho câu hỏi mọi lúc khoá ấy bị che, kèm ca thử cả lớp (không dấu, «đ», khoảng trắng thừa).</li>
-</ul>
-<p style="margin:0 0 8px">Lối 1 «thu phạm vi» <b>không phải lối sạch</b>: nó ship một lỗi lộ tên người trong nội bộ công ty. Máy khuyên <b>lối 2 — sửa rồi chấm thêm một lượt (vòng 5)</b>: mỗi lượt hỏng một chỗ khác, nhát sửa nhỏ, khoảng 35 phút máy; hạ tầng cần dọn <code>.next</code> ở thư mục chấm dùng chung trước lượt ấy.</p>
-<p style="margin:0 0 4px"><b>Trả lời điền sẵn khuyến nghị</b> (chưa có gì được quyết cho tới khi anh gửi):</p>
-<pre style="white-space:pre-wrap;background:#f6f6f6;padding:10px;border-radius:6px;margin:0">Lối ra nap-tep-gia-tri-theo-nhom: 2 — sửa rồi chấm vòng 5</pre>
+<h2 style="margin:0 0 8px;font-size:18px">Vòng 4 không đạt — cần anh chọn lối ra (luật chấm L2, L3 áp dụng)</h2>
+<p style="margin:0 0 8px">Mọi eval máy của vòng 4 đều xanh (E9 e2e thoát 0). Hai thứ làm vòng không đạt:</p>
+<p style="margin:0 0 4px"><b>1. Lệnh kiểm tổng <code>make check</code> thoát 2.</b> Dòng thoát nguyên văn:</p>
+<pre style="white-space:pre-wrap;background:#f6f6f6;padding:10px;border-radius:6px;margin:0 0 6px">lint: 0 lỗi, 3 cảnh báo (biến không dùng)
+.next/types/validator.ts(834,39): error TS2307: Cannot find module '../../src/app/api/v1/web-vitals/route.js' or its corresponding type declarations.
+make: *** [typecheck] Error 2
+may-phu-xuat-xu: Mini M6-01 phu-2</pre>
+<p style="margin:0 0 8px"><b>Phân loại: lỗi hạ tầng của máy chấm, không phải tải và không phải lỗi mã.</b> Route <code>web-vitals</code> không có ở nhánh này lẫn nhánh chính; nó chỉ có ở nhánh <code>feat/cwv-nguoi-dung-that</code>. Thư mục chấm dùng chung trên M6-01 không dọn <code>.next</code>, nên bước kiểm kiểu (chạy trước build) đọc phải tệp kiểu cũ của nhánh kia; build của chính lượt này vẽ lại tệp lúc 06:36Z và tệp không còn <code>web-vitals</code>. Bản ghi vòng này không có dòng guard <code>gac-*</code> nào; các guard ấy chỉ thuộc bộ e2e, còn đây là bước kiểm kiểu. Lượt thử cùng mã lúc 05:36Z ở thư mục riêng: <code>make check</code> đạt — đó chỉ là chẩn đoán, không tính là chấm.</p>
+<p style="margin:0 0 4px"><b>2. Một mục trong hợp đồng chạm dữ liệu cá nhân (AC-3) — cùng dáng lỗi lần thứ ba</b> (vòng 2 t3, vòng 3 t1/t4, vòng 4 t1).</p>
+<p style="margin:0 0 8px">Tên viết hoa nằm ở dòng bị bỏ ra (trùng mã căn, hoặc căn đã có) nên không có câu hỏi riêng; bản viết thường của cùng tên thì có, và câu ấy mang cách viết thường — nếu dòng viết hoa ở lô trước thì tên vẫn vào từ điển của sàn, nơi bốn vai trong công ty đọc được. <b>L2:</b> đây vẫn là lỗi dữ liệu cá nhân, nên «ký với Known limits» (lối 1) không phải lối sạch. <b>L3:</b> cách sửa phải là quét cả lớp «mọi nơi đọc cách viết của ô bị che» — câu hỏi, đường nhớ cách viết, gợi ý trường mới — với ca thử cho cả lớp biến thể (viết thường, không dấu, «đ», khoảng trắng thừa, dòng bị bỏ ra), không vá riêng lối này.</p>
+<p style="margin:0 0 8px">Máy khuyên <b>lối 2 — sửa rồi chấm thêm một lượt (vòng 5)</b>: quét cả lớp như trên, và máy chấm dọn <code>.next</code> ở thư mục chung trước lượt ấy; khoảng 35 phút máy. Lối 3 (dừng vòng, giữ nhánh và hồ sơ) đảo được.</p>
+<p style="margin:0 0 4px"><b>Câu trả lời</b> (ô quyết để trống — anh điền):</p>
+<pre style="white-space:pre-wrap;background:#f6f6f6;padding:10px;border-radius:6px;margin:0">Lối ra nap-tep-gia-tri-theo-nhom: ___</pre>
 </section><style>
 .gc{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto;color:#1f1f1d;line-height:1.5}
 .gc .card{background:#fff;border:1px solid #e6e4de;border-radius:14px;padding:16px 18px}
