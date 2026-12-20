@@ -342,7 +342,11 @@ describe("split thresholds (E8)", () => {
     { header: "Số đo riêng", raw: "90, đã bán", read: 90 },
     { header: "Ngày hẹn riêng", raw: "12/11/2026, đã bán", read: "2026-11-12" },
     { header: "Hạng riêng", raw: "Loại A, chủ k nghe máy", read: "Loại A", answer: "Loại A" },
+    { header: "Hạng riêng", raw: "Loại B, đã bán", read: "Loại B" },
+    // A yes-or-no field reads by its first word (readYesNo, row 11), split or not: the rest is not kept — known before
+    // NT-C3, Ngoài-A of the sweep evidence.
     { header: "Có sổ riêng", raw: "Có, chủ k nghe máy", read: true, answer: "true" },
+    { header: "Có sổ riêng", raw: "Không, đã bán", read: false },
   ];
   const SWEEP_NEW: Record<
     string,
@@ -354,6 +358,13 @@ describe("split thresholds (E8)", () => {
     "Hạng riêng": { kind: "single_select", options: ["Loại A", "Loại B"] },
     "Có sổ riêng": { kind: "boolean", options: [] },
   };
+  /** The kind splitKindOf gives the cell's column: the two standard columns, or a new field of its kind. */
+  const kindOf = (r: SweepRow): string =>
+    r.header === "Loại căn"
+      ? "closed"
+      : r.header === "Pháp lý"
+        ? "free"
+        : `field/${SWEEP_NEW[r.header]!.kind}`;
   const SWEEP_HEADERS = ["Mã căn", ...new Set(SWEEP_ROWS.map((r) => r.header))];
   /** An original note that leaves no room for « · chủ k nghe máy» in a text field. */
   const SWEEP_LONG = `khách đã xem ${"x".repeat(TEXT_VALUE_LIMIT - 20)}`;
@@ -453,7 +464,12 @@ describe("split thresholds (E8)", () => {
         const field = r.note && !kept ? r.whole : r.read;
         return [r.raw, field, home === "khong" ? null : note];
       });
-      expect(got, `text lost: home ${home}, ${at} batch`).toEqual(want);
+      // One assert a cell of the table (kind × home × batch), so a red names the cell it is about.
+      SWEEP_ROWS.forEach((r, i) =>
+        expect
+          .soft(got[i], `text lost: ${kindOf(r)} «${r.raw}», home ${home}, ${at} batch`)
+          .toEqual(want[i]),
+      );
     },
   );
 

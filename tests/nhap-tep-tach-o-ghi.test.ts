@@ -226,6 +226,32 @@ describe("a cell kept whole keeps what the preview counts and what a person answ
   });
 });
 
+describe("a sale proposal never overwrites the reason the file gave (S4 round 2, independent review)", () => {
+  it("a yes leaves a row whose reason column says otherwise as the file wrote it, and shows both", () => {
+    const headers = ["Mã căn", "Pháp lý", "Trạng thái", "Lý do ngừng"];
+    const rows = [
+      ["TO-1", "Sổ hồng, đã bán", "Ngừng hẳn", "Chủ đổi ý"],
+      ["TO-2", "Sổ hồng, đã bán", "", "Chủ đổi ý"],
+      ["TO-3", "Sổ hồng, đã bán", "", ""],
+      ["TO-4", "Sổ hồng", "Đang bán", ""],
+    ];
+    const yes: Choices = { ...NO_CHOICES, proposals: { sold: true } };
+    const t = markTable({ headers, rows }, ctxOf(rows), yes);
+    expect(
+      t.rows.map((r) => r.statusTaken?.withdrawnReason ?? null),
+      "a yes overwrote a reason the file gave",
+    ).toEqual([null, null, "sold_elsewhere", null]);
+    expect(
+      [0, 1].map((r) => [t.cells[r]![2]!.mark, t.cells[r]![2]!.why]),
+      "a row whose reason says otherwise asks its own question",
+    ).toEqual([
+      ["ask", "proposal-against"],
+      ["ask", "proposal-against"],
+    ]);
+    expect(t.cells[0]![3]!.value, "the file's reason").toBe("owner_changed_mind");
+  });
+});
+
 describe("the note column of a sheet and the company's note field", () => {
   const rows = [
     ["TO-1", "Sổ hồng, chủ k nghe máy", "khách đã xem"],

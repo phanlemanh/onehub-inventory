@@ -450,16 +450,23 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     const said = fate === "create" ? splitOutcome(row) : {};
     let taken = {};
     if (said.proposal === "sold") {
-      const against = written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus;
+      // The row says otherwise when its status is not the proposal's, or when its reason column gives another reason: a
+      // yes then shows both and takes neither (AC-3), so the file's reason is never overwritten (S4 round 2 review).
+      const reason = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const against =
+        (written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus) ||
+        (reason !== null && reason !== SOLD_ELSEWHERE.withdrawnReason);
       sold.rows.push(r);
       sold.cells += row.filter((c) => c.split?.signal === "sold").length;
       if (against) sold.against.push(r);
       // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
       // row's own status cell asks, for that row alone (Q11).
       if (choices.proposals?.sold === true && against) {
-        const contested = contestedStatus(r, written!);
-        row[statusAt] = contested.cell;
-        if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+        if (statusAt >= 0) {
+          const contested = contestedStatus(r, written ?? row[statusAt]!);
+          row[statusAt] = contested.cell;
+          if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+        }
       } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
     }
     cells.push(row);
