@@ -5,7 +5,7 @@
 // waits. The two layer-screen cases left this dossier on 21/12 (#377 fixes them at the root), so that file may not change.
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: <line>» per line or file out of bounds; 2 when the diff is empty.
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
@@ -58,10 +58,20 @@ for (const f of files) {
   const a = join(out, "kiem-diff.a");
   writeFileSync(a, git("show", `${base}:${f}`));
   const b = copies[f] ?? join(root, f);
+  // A file the branch deletes is the strongest loosening there is: never read it as «no line changed».
+  if (!existsSync(b)) {
+    errors.push(`ngoài phép: ${f}: tệp bị xoá`);
+    continue;
+  }
   let diff;
   try {
     diff = execFileSync("diff", ["-U0", a, b], { encoding: "utf8" });
   } catch (e) {
+    // diff exits 1 when the files differ; any other exit is an error, not an empty diff.
+    if (e.status !== 1) {
+      errors.push(`ngoài phép: ${f}: không so được (diff thoát ${e.status})`);
+      continue;
+    }
     diff = e.stdout;
   }
   for (const line of diff.split("\n")) {

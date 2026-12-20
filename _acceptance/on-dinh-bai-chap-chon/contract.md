@@ -60,7 +60,7 @@ Dòng sổ `descope` ghi lý do; thẻ Cổng Bằng chứng in ba AC ấy trong
     `layer-screen.test.tsx` không được đổi.
     - Tệp canh ghim mã băm của `account.spec.ts` và dặn việc nào đổi tệp ấy thì cập nhật bảng kèm lý do (G duyệt thêm
       vào vùng, K-2012-45). Ở đó chỉ được đổi dòng băm `1e0eebd6…` → `2e4f0c75…` và thêm một câu chú thích nêu lý do.
-    - Tệp spec không bỏ dòng nào; dòng thêm chỉ là bước chờ `toHaveCount(1)`.
+    - Không tệp spec nào bị xoá. Tệp spec không bỏ dòng nào; dòng thêm chỉ là bước chờ `toHaveCount(1)`.
     - Không thêm `retries`, `test.slow`, `describe.configure`, `testTimeout`, `setConfig`, `.skip(`, `.fixme(`, `.only(`.
 
 ## Coverage

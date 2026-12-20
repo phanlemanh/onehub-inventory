@@ -105,8 +105,9 @@ BUOC
       node "$R/kiem-h1.mjs" --tep "tests/e2e/app-shell.spec.ts=$OUT/app-shell.bo-cho.ts"
     ;;
   E5)
-    # The phone case of app-shell (:541, light and dark) ten times over at 360, with no retry.
-    PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e5.json" npx playwright test tests/e2e/app-shell.spec.ts --project=360 \
+    # The phone case of app-shell (:541, light and dark) ten times over at 360, with no retry. DATABASE_URL is blank as on
+    # CI and as the repo's e2e suite runs it (`DATABASE_URL= make e2e`): with a database set the app asks to sign in.
+    DATABASE_URL= PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e5.json" npx playwright test tests/e2e/app-shell.spec.ts --project=360 \
       -g "no column takes the screen" --repeat-each=10 --retries=0 --reporter=list,json
     code=$?
     node "$R/bao-e5.mjs" "$OUT/e5.json" || exit 1
@@ -135,6 +136,8 @@ BUOC
     grep -vF 'locator("h1")).toBeVisible()' tests/e2e/shell.spec.ts >"$OUT/shell.bo-expect.ts"
     do_do "2 (bỏ một dòng expect)" "ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect(" \
       node "$R/kiem-diff.mjs" --tep "tests/e2e/shell.spec.ts=$OUT/shell.bo-expect.ts"
+    do_do "4 (xoá hẳn một tệp spec)" "ngoài phép: tests/e2e/shell.spec.ts: tệp bị xoá" \
+      node "$R/kiem-diff.mjs" --tep "tests/e2e/shell.spec.ts=$OUT/khong-co-tep.ts"
     L=src/modules/company-config/ui/layer-screen.test.tsx
     { cat "$L"; echo "// một dòng thêm"; } >"$OUT/layer-screen.them.tsx"
     do_do "3 (đổi tệp layer-screen)" "ngoài phép: $L: tệp ngoài danh sách" \
