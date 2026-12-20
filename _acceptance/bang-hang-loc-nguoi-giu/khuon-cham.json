@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "69a476a62ba5b2186d5d28847a0d46bb88f77bd5",
-  "base": "f8bfc740881c8dbdda4443b5e9b636ee10a14623",
+  "den": "03b09d3364b0f138b8c09bd82e214ce105837eb1",
+  "base": "0c9e523afc7f93953a6f285adb84a36e9d87f047",
   "ghim": null,
   "theo_khuon": [
     "src/modules/listings/ui/inventory-grid.tsx",

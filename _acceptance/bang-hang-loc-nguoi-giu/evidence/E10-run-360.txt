@@ -1,19 +1,13 @@
 
 Running 1 test using 1 worker
 
-E10> 360-light listOptions=["Chưa ai giữ 2","[Tên] P 1","[Tên] Q 1"]
-E10> 360-light coveredOptions=0
-E10> 360-light keyboardFocus=Chưa ai giữ2
-E10> 360-light keyboardSelectNobody=pressed
-E10> 360-light footer=«2 / 4 dòng» chip=«Chưa ai giữ» units=[["S1.01-0501","Chưa ai giữ"],["S1.01-0502","Chưa ai giữ"]]
-E10> 360-dark listOptions=["Chưa ai giữ 2","[Tên] P 1","[Tên] Q 1"]
-E10> 360-dark coveredOptions=0
-E10> 360-dark footer=«2 / 4 dòng» chip=«Chưa ai giữ» units=[["S1.01-0501","Chưa ai giữ"],["S1.01-0502","Chưa ai giữ"]]
-  ✓  1 [360] › .acceptance-runs/bang-hang-loc-nguoi-giu/s4-ui/20261220123155/spec/e10.spec.ts:274:1 › E10 (14.2s)
+  ✓  1 [360] › tests/e2e-db/zz-e10-tmp.spec.ts:280:1 › e10 (15.2s)
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 [WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
 
-  1 passed (31.1s)
+  1 passed (25.9s)
+gac-hydration: 0 canh bao
+__EXIT=0
