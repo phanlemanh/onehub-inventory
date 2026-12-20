@@ -9,6 +9,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { sampleCatalog } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { readCatalogUnits } from "@/modules/catalog/read-units";
+import { effectiveLandRoad } from "@/modules/listings/land-road";
+
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
 
 const worlds: World[] = [];
@@ -167,5 +172,59 @@ describe("E7 · AC-7 · the database refuses a wrong land or road value", () => 
       )
     ).rows[0]!;
     expect(row.n).toBe("1");
+  });
+});
+
+describe("E5 · AC-5 · a catalog unit reads its row's road, in the same query", () => {
+  async function withCatalog(suffix: string) {
+    const e = await dtWorld(suffix);
+    for (const s of catalogLoadStatements(sampleCatalog())) await e.o.query(s.text, s.values);
+    const pick = await e.o.query<{ upi: string; building_key: string }>(
+      `select u.upi, u.building_key from catalog_units u order by u.upi limit 2`,
+    );
+    const [first, second] = pick.rows as [
+      { upi: string; building_key: string },
+      { upi: string; building_key: string },
+    ];
+    await e.o.query(
+      `update catalog_buildings set road_frontage_type = 'Car Alley', road_width = 6
+        where building_key = any($1::text[])`,
+      [[first.building_key, second.building_key]],
+    );
+    return { ...e, first, second };
+  }
+
+  it("a unit with no road of its own reads its row's road; a unit with one keeps its own beside it", async () => {
+    const e = await withCatalog("e5_day");
+    await e.o.query(`update catalog_units set road_width = 4 where upi = $1`, [e.second.upi]);
+    const read = await asPerson(e.w, "LA", e.w.A, (c) =>
+      readCatalogUnits(c, [e.first.upi, e.second.upi]),
+    );
+    const first = read.find((u) => u.upi === e.first.upi)!;
+    const second = read.find((u) => u.upi === e.second.upi)!;
+    expect(first.roadWidth).toBeUndefined();
+    expect(first.rowRoad).toEqual({ roadFrontageType: "Car Alley", roadWidth: 6 });
+    expect(second.roadWidth).toBe(4);
+    expect(second.rowRoad).toEqual({ roadFrontageType: "Car Alley", roadWidth: 6 });
+    const shown = effectiveLandRoad({}, second, second.rowRoad);
+    expect(shown.roadWidth, "building road shown over the unit's own").toMatchObject({
+      value: 4,
+      fromRow: false,
+    });
+    expect(effectiveLandRoad({}, first, first.rowRoad).roadWidth).toMatchObject({
+      value: 6,
+      source: "Catalog",
+      fromRow: true,
+    });
+  });
+
+  it("control: a row with no road gives no road", async () => {
+    const e = await withCatalog("e5_day_trong");
+    await e.o.query(
+      `update catalog_buildings set road_frontage_type = null, road_width = null where building_key = $1`,
+      [e.first.building_key],
+    );
+    const [read] = await asPerson(e.w, "LA", e.w.A, (c) => readCatalogUnits(c, [e.first.upi]));
+    expect(read!.rowRoad).toBeUndefined();
   });
 });
