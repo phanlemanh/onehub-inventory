@@ -384,6 +384,32 @@ describe("E3 · AC-2 · the add door keeps the typed land and road values", () =
     expect(catalogChanged(before, after)).toBeNull();
   });
 
+  it("a unit offered again takes the earlier listing's eight values with their sources; a value typed now wins", async () => {
+    const e = await apiWorld("e3_chao_lai");
+    const [{ upi }] = (
+      await e.o.query<{ upi: string }>(`select upi from catalog_units order by upi limit 1`)
+    ).rows as [{ upi: string }];
+    await e.o.query(`update catalog_units set property_sub_type = 'Townhouse' where upi = $1`, [
+      upi,
+    ]);
+    const previous = await e.listingWithLand();
+    await e.o.query(
+      `update listings set standard_status = 'Withdrawn', withdrawn_reason = 'owner_changed_mind',
+              road_width_source = 'File' where id = $1`,
+      [previous],
+    );
+    await e.o.query(
+      `insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, false)`,
+      [previous, e.w.A, upi],
+    );
+    const res = await e.add({ unit: { upi }, reuse: true, unitAttributes: { openSides: 3 } });
+    expect(res.status).toBe(201);
+    const again = await e.land(((await res.json()) as { id: string }).id);
+    const want = { ...(await e.land(previous)), open_sides: "3", open_sides_source: "Typed" };
+    expect(want).toMatchObject({ lot_width: "5.5", road_width_source: "File" });
+    expect(again, "an earlier listing's land value was lost").toEqual(want);
+  });
+
   it("break: a wrong value, a wrong source and a changed catalog are named in the eval's words", () => {
     const right = Object.fromEntries(
       LAND_ROAD_COLUMNS.flatMap((c) => [

@@ -7,9 +7,13 @@
 //   AC-3 (E4) at 1440 and 360: on a town house's record the lot shape is changed, saved and reloaded: the new value with
 //     the source «typed»; taken back to the catalog and reloaded: the catalog's value. On a unit whose catalog has no lot
 //     shape, the own value taken back reads «—».
+//   anh (E11): only with DAT_DUONG_ANH=1, the pictures E11 opens, each at its width and scheme; else skipped, nothing
+//     written.
 // Each check is a pure function that returns the pinned message of evals.yaml, or null; a break case beside it runs the
 // function on a doctored value. Fixtures are written as the database owner with this run's nonce in every name and code,
 // and removed in afterAll; everything the person does goes through the screen and /api/v1.
+import { mkdirSync } from "node:fs";
+
 import type { Locator, Page, TestInfo } from "@playwright/test";
 import pg from "pg";
 
@@ -21,7 +25,9 @@ import { label } from "../../src/modules/company-config";
 import { LAND_ROAD_FIELDS, type LandRoadField } from "../../src/modules/listings";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { lowRiseSampleLand, seedLowRiseSample, type SampleLand } from "../db/can-mau";
+import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
+import { codeInput, dropDraft, openDraft } from "./them-can-ban-nhap";
 import { openInventory } from "./them-can-san";
 
 // ---- the answers, from the sample file -------------------------------------------------------------------------------
@@ -393,4 +399,82 @@ test("AC-3 · E4 · an own lot shape is saved with its source and taken back to 
   expect(shapeResetWrong(ownShape, catalogShape)).toBe(
     `lot shape after reset reads ${ownShape}, expected ${catalogShape}`,
   );
+});
+
+// ---- pictures of E11, only with DAT_DUONG_ANH=1 -----------------------------------------------------------------------
+
+type Scheme = "light" | "dark";
+/** Each picture E11 opens: the widths it is taken at, and in which schemes. */
+const PICTURES: Readonly<Record<string, Readonly<Partial<Record<string, readonly Scheme[]>>>>> = {
+  "ho-so-nha-pho": { "360": ["light", "dark"], "1440": ["light", "dark"] },
+  "ban-nhap-nha-pho": { "360": ["light"], "1440": ["light"] },
+  "ho-so-can-ho": { "1440": ["light"] },
+};
+/** Tall enough for the whole unit section in one picture: the eight lines stand low in the panel. */
+const PICTURE_HEIGHT = 2000;
+/** What the draft of the picture types in the eight inputs; the two choices by their words. */
+const TYPED: Readonly<Record<LandRoadField, string>> = {
+  lotSizeArea: "72,5",
+  buildingAreaTotal: "280",
+  lotWidth: "5,5",
+  lotDepth: "18",
+  lotShape: label("LotShapeIrregular"),
+  roadFrontageType: label("RoadFrontagePrivateRoad"),
+  roadWidth: "12,25",
+  openSides: "2",
+};
+
+/** Takes `<name>-<width>-<sang|toi>.png` in each scheme this width has, once nothing on the page moves. */
+async function picture(page: Page, info: TestInfo, dir: string, name: string): Promise<void> {
+  for (const scheme of PICTURES[name]?.[info.project.name] ?? []) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForFunction(() =>
+      document.getAnimations().every((a) => a.playState !== "running"),
+    );
+    const tail = scheme === "dark" ? "toi" : "sang";
+    await chupAnh(page, { path: `${dir}/${name}-${info.project.name}-${tail}.png` });
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+test("anh · pictures of the records and the draft with the eight land and road lines", async ({
+  page,
+}, info) => {
+  test.skip(process.env["DAT_DUONG_ANH"] !== "1", "pictures only with DAT_DUONG_ANH=1");
+  only(info, ["360", "1440"]);
+  test.setTimeout(240_000);
+  const dir = "_acceptance/dat-va-duong-thap-tang/evidence";
+  mkdirSync(dir, { recursive: true });
+  const w = await makeWorld(info, "anh");
+  const town = await openListing(w, { upi: await lowRiseUpi(TOWN_CODE) });
+  const flat = await openListing(w, { upi: await apartmentUpi() });
+  // An own lot size, so the picture shows the source and the mark of a value that differs from the catalog.
+  await owner.query(
+    "update listings set lot_size_area = 72.5, lot_size_area_source = 'Typed' where id = $1::uuid",
+    [town],
+  );
+  await page.setViewportSize({ width: Number(info.project.name), height: PICTURE_HEIGHT });
+  await signInWithCode(page, w.agent.email);
+
+  const r = await openRecord(page, town);
+  await expect(line(r, "lotSizeArea").locator("dd")).toContainText(formatArea(72.5));
+  await picture(page, info, dir, "ho-so-nha-pho");
+  if (PICTURES["ho-so-can-ho"]?.[info.project.name]) {
+    await expect(unitPart(await openRecord(page, flat))).toBeVisible();
+    await picture(page, info, dir, "ho-so-can-ho");
+  }
+
+  await openInventory(page);
+  await openDraft(page);
+  // A low-rise unit is chosen from the near codes of a neighbour in its row, `<unit> · <row> · <complex>` (DT-7); LK01-03
+  // has no open listing, so no refusal stands in the picture.
+  await codeInput(page).fill("LK01-01");
+  await page.getByRole("option", { name: /^03 · LK01 · / }).click();
+  const input = (f: LandRoadField) => page.locator(`#draft-unit-${f}`);
+  await expect(input("lotWidth")).toBeVisible();
+  for (const f of LAND_ROAD_FIELDS)
+    if (f === "lotShape" || f === "roadFrontageType") await choose(page, input(f), TYPED[f]);
+    else await input(f).fill(TYPED[f]);
+  await picture(page, info, dir, "ban-nhap-nha-pho");
+  await dropDraft(page);
 });

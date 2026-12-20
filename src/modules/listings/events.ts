@@ -7,8 +7,9 @@
 // field a later row adds is kept by name until someone classes it.
 import type { CustomFieldKind, Listing, ListingEventKind } from "../../generated/ontology";
 
+import { LAND_SOURCE_OF } from "./land-road";
 import type { ListingChange } from "./save-door";
-import { SOURCE_OF, UNIT_ATTRIBUTE_FIELDS, type UnitAttributeField } from "./unit-attributes";
+import { SOURCE_OF } from "./unit-attributes";
 
 /** What one changed field keeps in the history: its old and new value, or only that it changed. */
 export type FieldTrace =
@@ -25,7 +26,7 @@ export type FieldClass = "value" | "name-only" | "not-an-event";
 
 /**
  * Every property of the generated Listing type, classed once. A case fails when the type gains a property missing here
- * (xep-loai-du-truong). The sources of the five unit attributes travel with their attribute.
+ * (xep-loai-du-truong). The sources of a unit's own values travel with their value.
  */
 export const FIELD_CLASS: Readonly<Record<keyof Listing, FieldClass>> = {
   id: "not-an-event",
@@ -113,7 +114,9 @@ const STATUS_FIELDS = new Set<string>([
   "closeDate",
   "withdrawnReason",
 ]);
-const SOURCES = new Set<string>(Object.values(SOURCE_OF));
+/** The source property of each own value of a unit: the five of row 3h and the eight land and road values of DT-8. */
+const OWN_SOURCE: Readonly<Record<string, keyof Listing>> = { ...SOURCE_OF, ...LAND_SOURCE_OF };
+const SOURCES = new Set<string>(Object.values(OWN_SOURCE));
 
 /** What eventsOf needs besides the two listings. */
 export interface EventsContext {
@@ -153,10 +156,7 @@ export function eventsOf(
       customTraces(before, after, ctx, details);
       continue;
     }
-    const attr = (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field)
-      ? (field as UnitAttributeField)
-      : undefined;
-    const src = attr ? SOURCE_OF[attr] : undefined;
+    const src = OWN_SOURCE[field];
     if (same(before[field], after[field]) && (!src || same(before[src], after[src]))) continue;
     into(field)[field] =
       cls === "name-only"

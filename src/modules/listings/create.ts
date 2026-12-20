@@ -244,11 +244,18 @@ export async function removeImportListings(
 /** A unit a listing goes on: a catalog unit (upi) or a pending unit of the company. */
 export type ListingUnitRef = { upi: string } | { pendingUnitId: string };
 
+/** Row DT-8: the eight land and road columns of a listing, each with its source (migration 059). */
+const LAND_OWN_COLUMNS = LAND_ROAD_FIELDS.flatMap((f) => [
+  LAND_COLUMN[f],
+  `${LAND_COLUMN[f]}_source`,
+]);
+
 /**
  * Row 12 (AC-12): add one listing that takes an earlier closed listing's details — its price unless one is given, the
- * four details of row 3g, its custom values and its own unit values of row 3h with their sources. Written in one
- * insert from the earlier row, so a list agent who may not change listings still adds it; the earlier listing is
- * read, never changed. Nothing of its status, fees, keeper, confirmation or import comes along.
+ * four details of row 3g, its custom values, its own unit values of row 3h and its land and road values of row DT-8,
+ * each with its source. Written in one insert from the earlier row, so a list agent who may not change listings still
+ * adds it; the earlier listing is read, never changed. Nothing of its status, fees, keeper, confirmation or import
+ * comes along.
  */
 export async function createListingFrom(
   c: Queryable,
@@ -260,11 +267,12 @@ export async function createListingFrom(
     `insert into listings (id, company_id, standard_status, list_price, legal_status, furnished, financing,
        occupant_type, custom_fields, list_agent_user_id, list_agent_full_name, living_area, living_area_source,
        floor, floor_source, bedrooms_total, bedrooms_total_source, direction_faces, direction_faces_source,
-       property_sub_type, property_sub_type_source)
+       property_sub_type, property_sub_type_source, ${LAND_OWN_COLUMNS.join(", ")})
      select $1, $2, $3, coalesce($4, case when $9::boolean then null else o.list_price end), o.legal_status,
             o.furnished, o.financing, o.occupant_type, o.custom_fields, $5, $6, o.living_area, o.living_area_source,
             o.floor, o.floor_source, o.bedrooms_total, o.bedrooms_total_source, o.direction_faces,
-            o.direction_faces_source, o.property_sub_type, o.property_sub_type_source
+            o.direction_faces_source, o.property_sub_type, o.property_sub_type_source,
+            ${LAND_OWN_COLUMNS.map((c) => `o.${c}`).join(", ")}
        from listings o where o.id = $7 and o.standard_status = any($8::text[])`,
     [
       l.id,
