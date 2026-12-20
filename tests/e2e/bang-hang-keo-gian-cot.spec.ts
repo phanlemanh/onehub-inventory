@@ -599,6 +599,32 @@ test.describe("AC-1 · drag where the grid moves", () => {
     checkLanded(held, after, "Dự án", "all");
   });
 
+  test("AC-1 · drag: while the columns outgrow the grid there is no room to share, and no other column changes", async ({
+    page,
+  }) => {
+    await open(page, "/inventory", 1440);
+    const SHOWN = ["Căn", "Toà", "Dự án", "Phân khu", "Trạng thái", "Giá chào"];
+    for (const title of TITLES.filter((t) => !SHOWN.includes(t))) await tickDisplay(page, title);
+    await page.keyboard.press("Escape");
+    // The last column stands at the side of the window, so a key takes it to its widest.
+    await edgeOf(page, "Giá chào").focus();
+    await page.keyboard.press("End");
+    await settled(page);
+    await scrollTo(page, 0);
+    for (const [title, by] of [
+      ["Dự án", 120],
+      ["Dự án", -240],
+    ] as const) {
+      const held = await drag(page, title, by);
+      checkHeld(held);
+      const after = await columns(page);
+      checkTook(held.before, after, title, by);
+      checkLanded(held, after, title, "all");
+      const far = await portOf(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(far, "the columns outgrow the grid").toBeGreaterThan(50);
+    }
+  });
+
   test("AC-1 · drag: a column pinned right is taken by its left edge, one pinned left by its right edge", async ({
     page,
   }) => {
@@ -1314,6 +1340,33 @@ test("AC-6 · limits: the frozen columns dragged to the end leave the rest room,
     /^edge of .+ out of view after the grid narrowed$/,
   );
   expect(() => checkWidened(narrow)).toThrow(/^width \S+ after the grid widened, dragged to \S+$/);
+});
+
+test("AC-6 · limits: a narrow grid holds two columns back; one given back there, the other stands and later comes back whole", async ({
+  page,
+}) => {
+  const resize = async (width: number) => {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
+    await page.waitForTimeout(300);
+    await settled(page);
+  };
+  await open(page, "/inventory", 1440);
+  await pin(page, "Giá chào", "trái");
+  await drag(page, "Căn", 200);
+  await drag(page, "Toà", 200);
+  const wide = await columns(page);
+  await resize(1024);
+  const narrow = await columns(page);
+  const toa = at(narrow, "Toà").width;
+  expect(at(wide, "Toà").width - toa, "the narrow grid holds Toà back").toBeGreaterThan(50);
+  await edgeOf(page, "Căn").focus();
+  await page.keyboard.press("Enter");
+  await settled(page);
+  const back = await columns(page);
+  expect(at(narrow, "Căn").width - at(back, "Căn").width).toBeGreaterThan(50);
+  checkKept("Enter on Căn", at(back, "Toà").width, toa);
+  await resize(1440);
+  checkKept("the grid widened", at(await columns(page), "Toà").width, at(wide, "Toà").width);
 });
 
 test("AC-6 · limits: 640 px at most, and never under what the header needs", async ({ page }) => {
