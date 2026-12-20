@@ -77,6 +77,7 @@ import {
   STATUS_ORDER,
   cellText,
   clearedFilters,
+  columnCellText,
   filterIsEmpty,
   filterModeFor,
   filterRows,
@@ -860,14 +861,14 @@ function useWidthInCh() {
 }
 
 /** The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, others as they come. */
-function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
+export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
   if (filterModeFor(column.kind) !== "values") return [];
   const seen = new Map<string, string>();
   for (const row of rows) {
     const value = row[column.field];
     if (value === null || value === undefined || value === "") continue;
     const key = String(value);
-    if (!seen.has(key)) seen.set(key, cellText(column.kind, value));
+    if (!seen.has(key)) seen.set(key, columnCellText(column, value));
   }
   const options = [...seen.entries()].map(([value, label]) => ({ value, label }));
   if (column.kind === "status") {
@@ -1606,7 +1607,7 @@ export function DataRegion({
                   ? column.field === groupLabelField
                     ? row.group.label
                     : ""
-                  : cellText(column.kind, value, row.transaction),
+                  : columnCellText(column, value, row.transaction),
             },
           },
         }),

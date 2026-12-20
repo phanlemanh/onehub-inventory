@@ -95,6 +95,19 @@ export function cellText(
   return shown === EMPTY ? "" : shown;
 }
 
+/** The words a cell of `column` shows: its label for the value when the column declares labels (row BH-6), else cellText. */
+export function columnCellText(
+  column: TypedColumn,
+  value: unknown,
+  transaction?: "sale" | "lease",
+): string {
+  const label =
+    column.valueLabels && value !== null && value !== undefined
+      ? column.valueLabels[String(value)]
+      : undefined;
+  return label ?? cellText(column.kind, value, transaction);
+}
+
 type NumberTest = (n: number) => boolean;
 
 /** One clause of a number rule: both ends of a range, or a comparison with one number. */
@@ -313,7 +326,13 @@ export function sortRows<R extends ViewRow>(
   if (!column) return [...rows];
   const sign = sort.direction === "asc" ? 1 : -1;
   return rows
-    .map((row, index) => ({ row, index, key: sortKey(column.kind, row[column.field]) }))
+    .map((row, index) => ({
+      row,
+      index,
+      key: column.valueLabels
+        ? sortKey("text", columnCellText(column, row[column.field]))
+        : sortKey(column.kind, row[column.field]),
+    }))
     .sort((a, b) => {
       if (a.key === null || b.key === null) {
         if (a.key === b.key) return a.index - b.index;
@@ -350,7 +369,7 @@ export function groupRows<R extends ViewRow>(
 ): RowGroup<R>[] {
   const groups = new Map<string, R[]>();
   for (const row of rows) {
-    const label = cellText(column.kind, row[column.field], row.transaction);
+    const label = columnCellText(column, row[column.field], row.transaction);
     const list = groups.get(label);
     if (list) list.push(row);
     else groups.set(label, [row]);

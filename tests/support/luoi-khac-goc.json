@@ -1,0 +1,164 @@
+{
+  "inventory|Listing.unitNumber": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "widthCh": 22,
+    "fitted": 23,
+    "full": 23,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.unitNumber%3Apark"
+  },
+  "inventory|Listing.buildingName": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "widthCh": 24,
+    "fitted": 25,
+    "full": 25,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.buildingName%3Apark"
+  },
+  "inventory|Listing.subdivisionName": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "widthCh": 27,
+    "fitted": 28,
+    "full": 28,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.subdivisionName%3Apark"
+  },
+  "inventory|Listing.complexName": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=Listing.complexName%3Apark"
+  },
+  "inventory|Listing.standardStatus": {
+    "cells": ["Đang bán", "Đã bán", "Đang bán", ""],
+    "options": [
+      {
+        "value": "Active",
+        "label": "Đang bán"
+      },
+      {
+        "value": "Closed",
+        "label": "Đã bán"
+      }
+    ],
+    "widthCh": 26,
+    "fitted": 26,
+    "full": 26,
+    "chip": "Đang bán hoặc Đã bán",
+    "address": "status=Active%2CClosed"
+  },
+  "inventory|Listing.listPrice": {
+    "cells": ["5,2 tỷ", "12 tỷ", "5,2 tỷ", ""],
+    "options": [],
+    "widthCh": 21,
+    "fitted": 21,
+    "full": 21,
+    "chip": "trên 2 tỷ",
+    "address": "filter=Listing.listPrice%3A%3E2"
+  },
+  "inventory|Unit.livingArea": {
+    "cells": ["72,5 m²", "110 m²", "72,5 m²", ""],
+    "options": [],
+    "widthCh": 19,
+    "fitted": 19,
+    "full": 19,
+    "chip": "trên 2 m²",
+    "address": "filter=Unit.livingArea%3A%3E2"
+  },
+  "inventory|Unit.bedroomsTotal": {
+    "cells": ["2", "3", "2", ""],
+    "options": [],
+    "widthCh": 22,
+    "fitted": 22,
+    "full": 22,
+    "chip": "trên 2",
+    "address": "filter=Unit.bedroomsTotal%3A%3E2"
+  },
+  "inventory|Listing.lastConfirmedAt": {
+    "cells": ["09:00 01/11/2026", "09:00 01/12/2026", "09:00 01/11/2026", ""],
+    "options": [],
+    "widthCh": 27,
+    "fitted": 27,
+    "full": 27,
+    "chip": "hơn 2 ngày trước",
+    "address": "filter=Listing.lastConfirmedAt%3A%3E2"
+  },
+  "contacts|Contact.fullName": {
+    "cells": ["[Tên] Một", "[Tên] Hai rất dài của một người", "[Tên] Một", ""],
+    "options": [],
+    "widthCh": 22,
+    "fitted": 23,
+    "full": 34,
+    "chip": "chứa “park”",
+    "address": ""
+  },
+  "contacts|custom.contactTypes": {
+    "cells": ["[MAU] Park 10", "A1-02", "[MAU] Park 10", ""],
+    "options": [],
+    "widthCh": 18,
+    "fitted": 16,
+    "full": 16,
+    "chip": "chứa “park”",
+    "address": "filter=custom.contactTypes%3Apark"
+  },
+  "contacts|custom.ownerMember": {
+    "cells": ["[Tên] Một", "[Tên] Hai rất dài của một người", "[Tên] Một", ""],
+    "options": [],
+    "widthCh": 22,
+    "fitted": 23,
+    "full": 34,
+    "chip": "chứa “park”",
+    "address": ""
+  },
+  "contacts|custom.leadSource": {
+    "cells": ["Đông Nam", "Tây", "Đông Nam", ""],
+    "options": [
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      },
+      {
+        "value": "Tây",
+        "label": "Tây"
+      }
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Đông Nam hoặc Tây",
+    "address": "filter=custom.leadSource%3A%C4%90%C3%B4ng+Nam&filter=custom.leadSource%3AT%C3%A2y"
+  },
+  "contacts|custom.createdAt": {
+    "cells": ["01/11/2026", "01/12/2026", "01/11/2026", ""],
+    "options": [],
+    "widthCh": 12,
+    "fitted": 12,
+    "full": 12,
+    "chip": "hơn 2 ngày trước",
+    "address": "filter=custom.createdAt%3A%3E2"
+  },
+  "companyField|custom.huongBanCong": {
+    "cells": ["Đông Nam", "Tây", "Đông Nam", ""],
+    "options": [
+      {
+        "value": "Đông Nam",
+        "label": "Đông Nam"
+      },
+      {
+        "value": "Tây",
+        "label": "Tây"
+      }
+    ],
+    "widthCh": 16,
+    "fitted": 16,
+    "full": 16,
+    "chip": "Đông Nam hoặc Tây",
+    "address": "filter=custom.huongBanCong%3A%C4%90%C3%B4ng+Nam&filter=custom.huongBanCong%3AT%C3%A2y"
+  }
+}

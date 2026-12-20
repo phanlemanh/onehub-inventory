@@ -7,12 +7,18 @@ import {
   RIGHT_ALIGNED_KINDS,
   type DisplayKind,
 } from "@/generated/display";
+import type { Listing } from "@/generated/ontology";
 
 /** A field of the business model, whose kind comes from the generated ontology table. */
 export type StandardFieldKey = keyof typeof FIELD_DISPLAY;
 /** A company's own field (row 7e): its value sits under `custom.<code>` and its kind comes from the field itself. */
 export type CustomFieldKey = `custom.${string}`;
-export type FieldKey = StandardFieldKey | CustomFieldKey;
+/**
+ * A field of the model the ontology does not display (`display: none`) that a screen still shows, worked out into words
+ * it gives the column as `valueLabels` (row BH-6: the keeper's user key, shown by the keeper's name).
+ */
+export type ScreenFieldKey = `Listing.${Extract<keyof Listing, string>}`;
+export type FieldKey = StandardFieldKey | CustomFieldKey | ScreenFieldKey;
 export type Align = "left" | "right";
 export type Density = "dense" | "normal";
 
@@ -46,28 +52,41 @@ export const CONTENT_WIDTH_KINDS: readonly DisplayKind[] = ["text", "person"];
  */
 export const FIT_SLACK_CH = 1;
 
+/** A column fits its content when its kind is a text kind, or when it shows its values by label (row BH-6). */
+function fitsContent(column: TypedColumn): boolean {
+  return CONTENT_WIDTH_KINDS.includes(column.kind) || column.valueLabels !== undefined;
+}
+
+/** The kind whose reading length caps a fitted column: a labelled column reads like a person column. */
+function readingKind(column: TypedColumn): DisplayKind {
+  return column.valueLabels !== undefined ? "person" : column.kind;
+}
+
+/** Lengths of the words the non-empty cells show: the label of a labelled value, else the value itself. */
+function shownLengths(column: TypedColumn, values: readonly unknown[]): number[] {
+  return values
+    .filter((v) => v !== null && v !== undefined && v !== "")
+    .map((v) => (column.valueLabels?.[String(v)] ?? String(v)).length);
+}
+
 /**
  * Width of a column on the rows a region really holds: text kinds take `max(label length, min(reading length,
  * longest value)) + padding + one character of slack`, so a 4-character unit code does not take the room of a project name; other kinds keep
  * the kind's sample length (columnWidthCh). A text column with no value at all keeps the reading length.
  */
 export function fittedWidthCh(column: TypedColumn, values: readonly unknown[]): number {
-  if (!CONTENT_WIDTH_KINDS.includes(column.kind)) return column.widthCh;
-  const lengths = values
-    .filter((v) => v !== null && v !== undefined && v !== "")
-    .map((v) => String(v).length);
+  if (!fitsContent(column)) return column.widthCh;
+  const lengths = shownLengths(column, values);
   if (lengths.length === 0) return column.widthCh;
-  const longest = Math.min(KIND_SAMPLE_LENGTH[column.kind], Math.max(...lengths));
+  const longest = Math.min(KIND_SAMPLE_LENGTH[readingKind(column)], Math.max(...lengths));
   return Math.max(column.header.length, longest) + CELL_PADDING_CH + FIT_SLACK_CH;
 }
 
 /** What a text column would take to show its longest value whole: label or longest value, padding, slack. */
 export function fullWidthCh(column: TypedColumn, values: readonly unknown[]): number {
   const fitted = fittedWidthCh(column, values);
-  if (!CONTENT_WIDTH_KINDS.includes(column.kind)) return fitted;
-  const lengths = values
-    .filter((v) => v !== null && v !== undefined && v !== "")
-    .map((v) => String(v).length);
+  if (!fitsContent(column)) return fitted;
+  const lengths = shownLengths(column, values);
   if (lengths.length === 0) return fitted;
   return Math.max(fitted, Math.max(...lengths) + CELL_PADDING_CH + FIT_SLACK_CH);
 }
@@ -114,6 +133,12 @@ export interface TypedColumn {
   kind: DisplayKind;
   align: Align;
   widthCh: number;
+  /**
+   * The words a cell shows for each value, when the value is a code no reader should see (row BH-6, L1: the filter
+   * address carries the code, never a name). Absent on every column that does not declare it: the grid then works as
+   * before this row (AC-10).
+   */
+  valueLabels?: Readonly<Record<string, string>>;
 }
 
 export function typedColumn(spec: TypedColumnSpec): TypedColumn {
@@ -143,6 +168,26 @@ export function customColumn(spec: {
     kind: spec.kind,
     align: alignFor(spec.kind),
     widthCh: columnWidthCh(spec.header, spec.kind),
+  };
+}
+
+/**
+ * A read-only column a screen works out, whose cells hold codes shown by `valueLabels` (row BH-6). Align and width
+ * follow the same rules as any column; the width then fits the labels, as a person column fits its names.
+ */
+export function valueColumn(spec: {
+  field: FieldKey;
+  header: string;
+  kind: DisplayKind;
+  valueLabels: Readonly<Record<string, string>>;
+}): TypedColumn {
+  return {
+    field: spec.field,
+    header: spec.header,
+    kind: spec.kind,
+    align: alignFor(spec.kind),
+    widthCh: columnWidthCh(spec.header, spec.kind),
+    valueLabels: spec.valueLabels,
   };
 }
 
