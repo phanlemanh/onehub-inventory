@@ -1,17 +1,50 @@
 // @vitest-environment jsdom
-// Row BH-6, Hỏi-3 (a): on the phone, the unit card in the list says who keeps the unit; the head of a record does not.
+// Row BH-6 on the real grid: the keeper filter (E2 «loc-mot-gia-tri», «loc-ket-hop», AC-2, AC-3) and, Hỏi-3 (a), the
+// phone card's keeper line, which the head of a record does not have.
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { filterOptions } from "@/components/candidate/data-region";
+import type { ColumnFilters } from "@/components/candidate/grid-view";
+import type { Listing } from "@/generated/ontology";
 
 import { label } from "@/modules/company-config";
 import {
   INVENTORY_FIELDS,
   KEEPER_FIELD,
+  InventoryGrid,
   ListingCard,
   NOBODY_KEY,
+  inventoryColumns,
+  inventoryRows,
+  keeperLabels,
   listingView,
   type InventoryHeaders,
 } from "@/modules/listings/ui";
+
+import { tallGridViewport } from "./virtual-viewport";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.setConfig({ testTimeout: 20_000 });
+beforeAll(() => {
+  tallGridViewport();
+  // Desktop width (matches: false), as the other grid tests: the grid draws its table, not the phone cards.
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
 
 const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, `h:${f}`])) as InventoryHeaders;
 const ROW = {
@@ -66,5 +99,122 @@ describe("the phone card's keeper line (Hỏi-3 a)", () => {
       <ListingCard view={view} priceLabel="Giá" keeper={{ label: "x", name: "[Tên] P" }} />,
     );
     expect(keeperLine(head.container)).toBeNull();
+  });
+});
+
+// ---- E2: six units written before — X and V nobody keeps, Y and two more of P, W of Q ----------------------------------
+
+const P = "00000000-0000-4000-8000-0000000000b1";
+const Q = "00000000-0000-4000-8000-0000000000b2";
+const KEEPERS = { [P]: "[Tên] P", [Q]: "[Tên] Q" } as const;
+
+function unit(
+  code: string,
+  keeper: string | null,
+  status: Listing["standardStatus"] = "Active",
+): Listing {
+  return {
+    id: `id-${code}`,
+    companyId: "c",
+    buildingName: "[MAU] A",
+    unitNumber: code,
+    standardStatus: status,
+    listPrice: 3_000_000_000,
+    version: 1,
+    ...(keeper
+      ? { listAgentKey: keeper, listAgentFullName: KEEPERS[keeper as keyof typeof KEEPERS] }
+      : {}),
+  };
+}
+
+const SIX = [
+  unit("X", null),
+  unit("V", null, "Pending"),
+  unit("Y", P),
+  unit("W", Q),
+  unit("P1", P, "Pending"),
+  unit("P2", P),
+];
+const ROWS = inventoryRows({ listings: SIX, listingUnits: [], units: [] });
+const NOBODY_WORD = label("NoListAgent");
+const KEEPER_WORDS = { header: label("ListAgent"), valueLabels: keeperLabels(SIX, NOBODY_WORD) };
+
+function gridWith(filters: ColumnFilters) {
+  return render(
+    <InventoryGrid
+      title="Bảng hàng"
+      headers={HEADERS}
+      rows={ROWS}
+      state="ready"
+      emptyWhy="x"
+      reloadLabel="Tải lại"
+      keeperColumn={KEEPER_WORDS}
+      filters={filters}
+    />,
+  );
+}
+
+const shownCodes = (container: HTMLElement): string[] =>
+  [...container.querySelectorAll("tbody tr[data-row-id]")]
+    .map((tr) => (tr.getAttribute("data-row-id") ?? "").replace(/^id-/, ""))
+    .sort();
+const footerCount = (container: HTMLElement) =>
+  container.querySelector('[data-slot="region-footer-count"]')?.textContent?.trim() ?? "";
+
+/** The units a filter on nobody shows that someone keeps: the red side of «loc-mot-gia-tri». */
+function keptInNobody(codes: readonly string[]): string[] {
+  const kept = new Set(SIX.filter((l) => l.listAgentKey).map((l) => l.unitNumber));
+  return codes
+    .filter((c) => kept.has(c))
+    .map((c) => `loc-mot-gia-tri: lọc chưa ai giữ còn căn ${c}`);
+}
+
+describe("loc-mot-gia-tri (E2, AC-2)", () => {
+  it("the value list holds the nobody word and each keeper's name once, never a code", () => {
+    const keeper = inventoryColumns(
+      HEADERS,
+      [],
+      undefined,
+      undefined,
+      undefined,
+      KEEPER_WORDS,
+    ).find((c) => c.field === KEEPER_FIELD)!;
+    const options = filterOptions(keeper, ROWS);
+    expect(options.map((o) => o.label).sort()).toEqual([NOBODY_WORD, "[Tên] P", "[Tên] Q"].sort());
+    expect(options.map((o) => o.value).sort()).toEqual([NOBODY_KEY, P, Q].sort());
+  });
+
+  it("nobody on the grid shows exactly X and V, the footer says 2 of 6, the chip says the word", () => {
+    const { container } = gridWith({ [KEEPER_FIELD]: [NOBODY_KEY] });
+    const codes = shownCodes(container);
+    expect(keptInNobody(codes)).toEqual([]);
+    expect(codes).toEqual(["V", "X"]);
+    expect(footerCount(container)).toContain("2 / 6");
+    const strip = container.querySelector('[data-slot="filter-strip"]')?.textContent ?? "";
+    expect(strip).toContain(NOBODY_WORD);
+    expect(strip).not.toContain(NOBODY_KEY);
+  });
+
+  it("break: a kept unit let into the nobody filter is named", () => {
+    expect(keptInNobody(["X", "Y"])).toEqual(["loc-mot-gia-tri: lọc chưa ai giữ còn căn Y"]);
+  });
+});
+
+describe("loc-ket-hop (E2, AC-3)", () => {
+  it("nobody and the status «Active» together show X alone", () => {
+    const { container } = gridWith({
+      [KEEPER_FIELD]: [NOBODY_KEY],
+      "Listing.standardStatus": ["Active"],
+    });
+    expect(shownCodes(container)).toEqual(["X"]);
+  });
+
+  it("P and Q show the four units of the two keepers; no filter shows all six", () => {
+    const two = gridWith({ [KEEPER_FIELD]: [P, Q] });
+    expect(shownCodes(two.container)).toEqual(["P1", "P2", "W", "Y"]);
+    const strip = two.container.querySelector('[data-slot="filter-strip"]')?.textContent ?? "";
+    expect(strip).not.toContain(P);
+    cleanup();
+    expect(shownCodes(gridWith({}).container)).toEqual(["P1", "P2", "V", "W", "X", "Y"]);
   });
 });
