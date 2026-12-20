@@ -41,7 +41,7 @@ Source input: hàng BH-5 của `docs/plan/lo-trinh.json` · `opportunity.md` · 
   còn.
 - **AC-5** — Given một cột đã kéo, When tải lại trang, mở Bảng hàng ở thẻ mới, đổi nơi, đổi trạng thái hay mở một góc nhìn,
   Then cột ấy vẫn ở bề rộng đã kéo; góc nhìn đang mở không báo «đã đổi» vì kéo cột và cách xem đem lưu không mang bề rộng;
-  máy chỉ giữ tên trường và số, không giữ giá trị nào của căn; chỗ nhớ hỏng hay bị trình duyệt chặn (cả đọc lẫn ghi) thì các cột mở ở bề
+  máy chỉ giữ tên trường, bề ngang bảng, một số đại diện cho các cột đang hiện, và số, không giữ giá trị nào của căn; chỗ nhớ hỏng hay bị trình duyệt chặn (cả đọc lẫn ghi) thì các cột mở ở bề
   rộng tự tính và vẫn kéo được trong phiên ấy.
 - **AC-6** — Given các mức giới hạn, When kéo hay bấm phím quá mức, Then cột dừng ở mức: hẹp nhất là mức sàn hôm nay của cột
   (ô lọc còn gõ được, nút sắp xếp của cột Căn không bị cắt), rộng nhất 640 px, riêng Căn và Toà mỗi cột không quá 35 % bề
@@ -129,7 +129,7 @@ Hàng này không quyết vai nào vào màn nào; khối ghi ai gặp phần đ
 ## Notes
 
 - Hàng không có migration, không đọc hay ghi dữ liệu của sàn, không có thao tác ghi qua `/api/v1`. SP-1, SP-3, SP-4 không bị
-  chạm: chỗ nhớ trên máy chỉ có tên trường và số điểm ảnh.
+  chạm: chỗ nhớ trên máy chỉ có tên trường, số điểm ảnh, bề ngang bảng và một số đại diện cho các cột đang hiện.
 - Hình mẫu: bản thử `2d58bedf`. Ba chi tiết chủ kho chưa nói tới ghi rõ ở `design.md`; không ghi «đã chốt».
 
 ### Vùng và làn ghim

@@ -29,7 +29,8 @@ không đổi được. Tên dự án dài bị cắt «…»; muốn đọc tr�
 3. **Trả về mặc định** (KG2). Bấm đúp mép cột trả một cột. Menu «Hiển thị» có dòng «Trả bề rộng cột về mặc định», chỉ hiện
    khi đang có cột đã kéo; bấm là trả mọi cột và dòng ấy rời menu.
 4. **Nhớ bề rộng** (Hỏi-1, khuyến nghị: nhớ trên máy). Bề rộng giữ trong trình duyệt của máy, dùng chung cho mọi nơi, trạng
-   thái và góc nhìn của Bảng hàng; tải lại hay mở thẻ mới vẫn còn. Chỉ giữ tên trường và số điểm ảnh, không có dữ liệu
+   thái và góc nhìn của Bảng hàng; tải lại hay mở thẻ mới vẫn còn. Chỉ giữ tên trường, số điểm ảnh, bề ngang bảng và một
+   số đại diện cho các cột đang hiện (chủ kho đồng ý 20/12), không có dữ liệu
    của sàn. Kéo cột không làm góc nhìn đang mở báo «đã đổi».
 5. **Giới hạn.** Hẹp nhất bằng mức hôm nay của cột (còn gõ được ô lọc, đọc được nút sắp xếp). Rộng nhất 640 px. Hai cột đứng
    yên (Căn, Toà) mỗi cột dừng ở 35 % bề ngang bảng, và mọi phần đứng yên cộng lại ở 80 %, để mép của nó luôn còn trên màn

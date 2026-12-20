@@ -1054,14 +1054,19 @@ function checkKept(after: string, width: number, dragged: number): void {
  * Everything this row keeps in the browser: one key, column names and numbers. After "=" stands what was on screen when
  * the last edge was let go (column-sizes.ts): the grid's width, a number made of the columns shown, a column's width.
  */
-function checkStored(all: Record<string, string>): void {
+function checkStored(all: Record<string, string>, fields: readonly string[]): string[] {
   const mine = Object.keys(all).filter((key) => key.startsWith("onehub:column-widths"));
   expect(mine).toEqual([KEY]);
+  const names: string[] = [];
   for (const [name, value] of Object.entries(JSON.parse(all[KEY]!) as Record<string, unknown>)) {
     if (typeof value !== "number") throw new Error(`stored value is not a number: ${name}`);
-    expect(name).toMatch(/^=#?$|^=?[A-Z][A-Za-z]+\.[A-Za-z]+$|^=?custom\.[A-Za-z]+$/);
+    if (name !== "=" && name !== "=#" && !fields.includes(name.replace(/^=/, "")))
+      throw new Error(`stored name is no column: ${name}`);
+    names.push(name);
   }
+  return names;
 }
+const fieldsOf = async (page: Page) => (await columns(page)).map((c) => c.id);
 const stored = (page: Page) => page.evaluate(() => ({ ...localStorage }) as Record<string, string>);
 function checkNoError(errors: readonly string[]): void {
   if (errors.length > 0) throw new Error(`blocked storage broke the page: ${errors[0]}`);
@@ -1102,7 +1107,8 @@ test("AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps
   await kept("a status", tab);
   // The fifth, a saved view, is in tests/column-resize-view.test.tsx: the sample company saves none.
   assertCount(measured, 4);
-  checkStored(await stored(page));
+  const fields = await fieldsOf(page);
+  expect(checkStored(await stored(page), fields)).toEqual([at(await columns(page), "Dự án").id]);
   // A width given back in one tab reaches the other.
   await edgeOf(tab, "Dự án").focus();
   await tab.keyboard.press("Enter");
@@ -1119,7 +1125,33 @@ test("AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps
   const withText = {
     [KEY]: JSON.stringify({ "Listing.subdivisionName": 260, "Listing.note": "x" }),
   };
-  expect(() => checkStored(withText)).toThrow("stored value is not a number: Listing.note");
+  expect(() => checkStored(withText, fields)).toThrow("stored value is not a number: Listing.note");
+});
+
+test("AC-5 · kept: once the room is shared out, the grid's width and one number for the columns shown, nothing else", async ({
+  page,
+}) => {
+  await open(page, "/inventory", 1440);
+  const fields = await fieldsOf(page);
+  const SHOWN = ["Căn", "Toà", "Dự án", "Phân khu", "Giá chào"];
+  for (const title of TITLES.filter((t) => !SHOWN.includes(t))) await tickDisplay(page, title);
+  await page.keyboard.press("Escape");
+  // The last one first: nobody takes the room it leaves, so the next drag shares out more than the dragged widths tell.
+  await drag(page, "Giá chào", -40);
+  await drag(page, "Dự án", -40);
+  await page.reload();
+  await settled(page);
+  const all = await stored(page);
+  const names = checkStored(all, fields);
+  expect(names).toContain("=");
+  expect(names).toContain("=#");
+  const kept = JSON.parse(all[KEY]!) as Record<string, number>;
+  expect(kept["="]).toBe(await portOf(page).evaluate((el) => el.clientWidth));
+  expect(Number.isInteger(kept["=#"])).toBe(true);
+
+  // Red: the code of a unit kept beside the widths.
+  const unit = { [KEY]: JSON.stringify({ ...kept, "S1.01-0905": 1 }) };
+  expect(() => checkStored(unit, fields)).toThrow("stored name is no column: S1.01-0905");
 });
 
 test("AC-5 · kept: a broken value and a browser that blocks storage open at the automatic widths", async ({

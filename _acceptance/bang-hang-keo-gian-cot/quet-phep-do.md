@@ -17,7 +17,7 @@ hai chỗ ném cùng một thông điệp (chiều đỏ của chỗ này che ch
 | `tests/column-resize-shared.test.tsx` | 11 |
 | `tests/column-resize-cell.test.tsx` | 1 |
 | `tests/display-menu.test.tsx` | 2 |
-| `tests/e2e/bang-hang-keo-gian-cot.spec.ts` | 50 |
+| `tests/e2e/bang-hang-keo-gian-cot.spec.ts` | 51 |
 
 Số đếm gồm cả lời giả trình duyệt từ chối (`blocked`) và ba bước tra không thấy thì dừng; bài quét khai tên bốn lời ấy ở
 hằng `STEPS`. Lệnh: `grep -c 'throw new Error' <tệp>`.
