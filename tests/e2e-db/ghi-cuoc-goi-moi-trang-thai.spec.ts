@@ -8,7 +8,15 @@
 // and nothing is written (muc-thieu-1440). The outcome table is the contract's, copied here as literals. Each cell is a
 // soft check with its own red sentence and one annotation «o <cell> xanh|do», as the two-way measure of row DT-1 reads
 // them. Test data only: «[Tên]», «@example.test».
-import { expect, test, type Page, type Response, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Response,
+  type TestInfo,
+} from "@playwright/test";
 
 import { READY_COPY } from "../../src/modules/listings/ui/photos/copy";
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
@@ -115,6 +123,36 @@ function worldOf(info: TestInfo): Promise<World> {
   const made = makeWorld(info, "dt2", ["ListAgent"]);
   worlds.set(info.project.name, made);
   return made;
+}
+
+type SignedState = Awaited<ReturnType<BrowserContext["storageState"]>>;
+/**
+ * The list agent's browser state, one per width. The tests of a width share one world, so one email: signing in per
+ * test asked for a code eight times, past the five a 15-minute window allows (CODE_REQUEST_LIMIT), and the sixth test
+ * met «Đã xin mã quá nhiều lần». One sign-in per width keeps the product's limit as it is.
+ */
+const keeperStates = new Map<string, Promise<SignedState>>();
+async function asKeeper(
+  browser: Browser,
+  info: TestInfo,
+  w: World,
+): Promise<{ context: BrowserContext; page: Page }> {
+  let state = keeperStates.get(info.project.name);
+  if (!state) {
+    state = signedIn(browser, info, w, "ListAgent").then(async ({ context }) => {
+      try {
+        return await context.storageState();
+      } finally {
+        await context.close();
+      }
+    });
+    keeperStates.set(info.project.name, state);
+    // A sign-in that failed is not kept: the next test tries again.
+    state.catch(() => keeperStates.delete(info.project.name));
+  }
+  const viewport = info.project.use.viewport ?? { width: 1440, height: 900 };
+  const context = await browser.newContext({ viewport, storageState: await state });
+  return { context, page: await context.newPage() };
 }
 
 /**
@@ -354,7 +392,7 @@ for (const status of STATUSES) {
     const outcomes = CALL_WIDTHS.has(info.project.name) ? RECORD_ONLY[status] : [];
     const ids: string[] = [];
     for (let i = 0; i < Math.max(1, outcomes.length); i += 1) ids.push(await listing(w, status));
-    const { context, page } = await signedIn(browser, info, w, "ListAgent");
+    const { context, page } = await asKeeper(browser, info, w);
     try {
       // nut-24-o: the keeper's record has the call button at its foot, whatever the status.
       const shown = await measured("nut-24-o", async () => {
@@ -384,7 +422,7 @@ test("ghi-cuoc-goi-moi-trang-thai ban-lai", async ({ browser }, info) => {
   const w = await worldOf(info);
   const ready = await listing(w, "Hold");
   const lacking = await listing(w, "Hold", null);
-  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  const { context, page } = await asKeeper(browser, info, w);
   try {
     const resumed = await measured("ban-lai-4-o:du", async () => {
       await openRecord(page, ready);
@@ -407,7 +445,7 @@ test("ghi-cuoc-goi-moi-trang-thai muc-thieu", async ({ browser }, info) => {
   test.setTimeout(CALL_TIMEOUT);
   const w = await worldOf(info);
   const id = await listing(w, "Incomplete", null);
-  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  const { context, page } = await asKeeper(browser, info, w);
   try {
     const problem = await measured("muc-thieu-1440:thieu-phap-ly", async () => {
       await openRecord(page, id);
