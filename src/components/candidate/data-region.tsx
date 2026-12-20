@@ -1665,7 +1665,10 @@ export function DataRegion({
             const typed = (
               <TypedCell
                 kind={column.kind}
-                value={info.getValue()}
+                // A column that shows codes by label draws the label (row BH-6); the cell's value stays the code.
+                value={
+                  column.valueLabels ? columnCellText(column, info.getValue()) : info.getValue()
+                }
                 transaction={row.transaction}
                 lockedReason={row.locked?.[column.field]}
                 editMode={editable ? editModeFor(column.kind) : undefined}

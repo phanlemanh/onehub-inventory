@@ -195,6 +195,24 @@ describe("loc-mot-gia-tri (E2, AC-2)", () => {
     expect(strip).not.toContain(NOBODY_KEY);
   });
 
+  it("each cell of the drawn grid reads the keeper's name or the nobody word, never the code (AC-1)", () => {
+    const { container } = gridWith({});
+    const words = Object.fromEntries(
+      [...container.querySelectorAll("tbody tr[data-row-id]")].map((tr) => [
+        (tr.getAttribute("data-row-id") ?? "").replace(/^id-/, ""),
+        tr.querySelector(`td[data-col-id="${KEEPER_FIELD}"]`)?.textContent,
+      ]),
+    );
+    expect(words).toEqual({
+      X: NOBODY_WORD,
+      V: NOBODY_WORD,
+      Y: "[Tên] P",
+      W: "[Tên] Q",
+      P1: "[Tên] P",
+      P2: "[Tên] P",
+    });
+  });
+
   it("break: a kept unit let into the nobody filter is named", () => {
     expect(keptInNobody(["X", "Y"])).toEqual(["loc-mot-gia-tri: lọc chưa ai giữ còn căn Y"]);
   });
