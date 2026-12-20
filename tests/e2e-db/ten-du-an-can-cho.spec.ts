@@ -128,8 +128,10 @@ async function assign(page: Page, codes: readonly string[], project: string): Pr
     .getByRole("button", { name: LAYER_COPY.assign, exact: true })
     .click();
   const dialog = page.locator('[data-slot="assign-dialog"]');
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: project, exact: true }).click();
+  await dialog.getByRole("combobox").fill(project);
+  await page
+    .getByRole("option", { name: `${project} · ${label("InCatalog")}`, exact: true })
+    .click();
   const [answer] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/pending-units/assign")),
     dialog.getByRole("button", { name: LAYER_COPY.save, exact: true }).click(),
