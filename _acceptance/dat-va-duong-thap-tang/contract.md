@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: implemented
+status: verified
 design_doc: _acceptance/dat-va-duong-thap-tang/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
