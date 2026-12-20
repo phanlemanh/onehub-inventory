@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Commands of the record hom-nay-nhac-coc-va-tam-ngung (row DT-3), one per group of evals.yaml, run from the repository root.
 # Usage: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh <group>   ·   --list prints the groups.
-# The lane's Postgres: DB_LANE/DB_PORT, default c/5581 (a grading round sets its own). No .env value is read here.
+# The lane's Postgres: DB_LANE/DB_PORT as given, else the lane of this worktree in the running batch (see lane()).
+# No .env value is read here.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
@@ -14,7 +15,36 @@ HANG_14_E2E="tests/e2e-db/hom-nay.spec.ts"
 # DT-2's head merged into this branch (G, 20/12; decisions.jsonl): the base of the ten files until DT-2 is in main.
 DT2_HEAD=70474728152df7c56b1e4ac17ffa60a26478ebd5
 
-lane() { DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" "$@"; }
+# The lane's Postgres (G, 20/12, after DT-2's round 1 ran its isolation eval with no DB_LANE): DB_LANE as given, else
+# this worktree's lane in the running batch (`tho --json` of its core, as the kit's trong-dot.mjs finds it), and DB_PORT
+# from that lane's running container. Nothing inferred means exit 2 with the reason, never a lane written in here.
+need_db() {
+  if [ -z "${DB_LANE:-}" ]; then
+    local common cli day=""
+    common="$(git rev-parse --path-format=absolute --git-common-dir)"
+    cli="$(dirname "$common")/.acceptance-runs/dieu-phoi-hien-tai/loi/dieu-phoi.mjs"
+    if [ -f "$cli" ]; then
+      day="$(node "$cli" tho --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{const j=JSON.parse(s);if(j.trong_dot&&j.day)process.stdout.write(String(j.day).toLowerCase())}catch{}})')"
+    fi
+    [ -n "$day" ] || {
+      echo "chay.sh: DB_LANE trống và không suy được dãy của worktree này từ đợt đang chạy; đặt DB_LANE=<dãy>" >&2
+      exit 2
+    }
+    DB_LANE="$day"
+  fi
+  if [ -z "${DB_PORT:-}" ]; then
+    DB_PORT="$(docker port "onehub-inventory-db-$DB_LANE" 5432 2>/dev/null | head -1 | sed 's/.*://')"
+    [ -n "$DB_PORT" ] || {
+      echo "chay.sh: container onehub-inventory-db-$DB_LANE không chạy; make db-up DB_LANE=$DB_LANE" >&2
+      exit 2
+    }
+  fi
+  export DB_LANE DB_PORT
+}
+lane() {
+  need_db
+  "$@"
+}
 unit() { npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 db() { lane npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 e2e() { lane npx playwright test -c playwright.db.config.ts "$@" --reporter=list; }
