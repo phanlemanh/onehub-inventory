@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
-BASE=b6a640db6
+BASE=9eaa0e04e
 SPEC=tests/e2e/khung-luoi-3.spec.ts
 OLD_E2E=tests/e2e/ho-so-du-thong-tin.spec.ts
 OLD_UNIT=tests/ho-so-du-thong-tin.test.tsx
