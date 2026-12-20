@@ -12,6 +12,8 @@ import { filterWords } from "@/components/candidate/filter-words";
 import { columnCellText, filterRows, sortRows } from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
+import { sampleInventory } from "@/app/(app)/inventory-sample-data";
+import { sampleKeeperOf } from "@/modules/listings";
 import {
   INVENTORY_FIELDS,
   KEEPER_FIELD,
@@ -148,6 +150,30 @@ describe("dan-qua-cot-nguoi-giu (E1, AC-9)", () => {
     const read = pasteColumnsOf(fields, (f) => `h:${f}`, new Set());
     const keeperColumn = read.find((c) => c.field === KEEPER_FIELD);
     expect(keeperColumn).toEqual({ field: KEEPER_FIELD, header: `h:${KEEPER_FIELD}` });
+  });
+});
+
+describe("bang-mau-co-ma (E1)", () => {
+  it("every kept sample listing carries a fixed keeper code and name, one code per name; a unit nobody keeps has none", () => {
+    const { listings } = sampleInventory();
+    const again = sampleInventory().listings;
+    const codeOf = new Map<string, string>();
+    for (const l of listings) {
+      const keeper = sampleKeeperOf(l.id);
+      if (keeper === null) {
+        expect(l.listAgentKey, `bang-mau: ${l.id} chưa ai giữ mà có mã`).toBeUndefined();
+        continue;
+      }
+      expect(l.listAgentKey, `bang-mau: ${l.id} có người giữ mà không có mã`).toBeTruthy();
+      expect(l.listAgentFullName).toBeTruthy();
+      if (keeper.kind === "other") expect(l.listAgentFullName).toBe(keeper.name);
+      const seen = codeOf.get(l.listAgentFullName!);
+      if (seen !== undefined) expect(l.listAgentKey).toBe(seen);
+      codeOf.set(l.listAgentFullName!, l.listAgentKey!);
+    }
+    expect(new Set(codeOf.values()).size).toBe(codeOf.size);
+    expect(codeOf.size).toBeGreaterThan(2);
+    expect(again.map((l) => l.listAgentKey)).toEqual(listings.map((l) => l.listAgentKey));
   });
 });
 

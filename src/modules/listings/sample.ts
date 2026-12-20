@@ -278,6 +278,24 @@ export function sampleKeeperOf(listingId: string): SampleKeeper {
   return { kind: "other", name: `[Tên] ${String((n % 7) + 1).padStart(2, "0")}` };
 }
 
+/** The name the sample company knows its viewer by, as the sample contacts do. */
+const SAMPLE_VIEWER_NAME = "[Tên] Bạn";
+
+/**
+ * The keeper of a sample listing by code and name (row BH-6): the code is fixed by the keeper — one code for the viewer,
+ * one for each `[Tên] 0x` — so a filter on the keeper column picks the same units every time. Nobody: nothing.
+ */
+export function sampleKeeperCodeOf(listingId: string): { key: string; name: string } | null {
+  const keeper = sampleKeeperOf(listingId);
+  if (keeper === null) return null;
+  if (keeper.kind === "viewer")
+    return { key: "00000000-0000-4000-8000-00000000b000", name: SAMPLE_VIEWER_NAME };
+  return {
+    key: `00000000-0000-4000-8000-00000000b0${keeper.name.slice(-2)}`,
+    name: keeper.name,
+  };
+}
+
 /** Statuses of an open listing: a unit has at most one of these per company (rule one-open-listing-per-unit, row 3b). */
 export const OPEN_STATUSES: readonly ListingStandardStatus[] = [
   "Incomplete",
