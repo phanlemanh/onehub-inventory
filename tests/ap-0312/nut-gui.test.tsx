@@ -2,7 +2,7 @@
 // Record ap-quyet-dinh-thiet-ke-0312, AC-2 (E2), ledger row decision:submit-not-disabled: a submit button is disabled only
 // while sending. Pressed while something is missing it sends nothing, says what is missing under the place, and puts
 // focus on the first missing field (or keeps it on the button when there is no field).
-//   (a) code scan: the six submit buttons, each found by an anchor, and the `disabled` expression of each reads only
+//   (a) code scan: the eight submit buttons (the call result panel's two since row NQ-A), each found by an anchor, and the `disabled` expression of each reads only
 //       a busy name;
 //   (b) rendered: five missing cases and five complete cases, each counting the sends.
 import { readFileSync } from "node:fs";
@@ -43,7 +43,7 @@ afterEach(() => {
 /** Names a submit button's `disabled` may read: something is being sent. */
 const BUSY_NAMES = new Set(["busy", "saving", "writing"]);
 
-/** The six submit buttons, each by a string that sits right after its `disabled` attribute. */
+/** The eight submit buttons, each by a string that sits right after its `disabled` attribute. */
 const SUBMITS = [
   { name: "login code", file: "src/app/login/login-form.tsx", anchor: "COPY.signingIn" },
   {
@@ -71,6 +71,16 @@ const SUBMITS = [
     file: "src/modules/company-config/ui/fee-part.tsx",
     anchor: 'data-slot="fee-save"',
   },
+  {
+    name: "call result confirm price",
+    file: "src/modules/listings/ui/record-parts/call-result.tsx",
+    anchor: "C.busy : C.confirmPrice",
+  },
+  {
+    name: "call result Lưu",
+    file: "src/modules/listings/ui/record-parts/call-result.tsx",
+    anchor: "C.busy : C.save}",
+  },
 ] as const;
 
 /** The expression of the last `disabled={…}` (or `busy={…}` handed to a button) within 400 characters before the anchor. */
@@ -94,7 +104,7 @@ export function disabledExpression(source: string, anchor: string): string | nul
   return null;
 }
 
-/** Problems of the six buttons in the given sources: missing anchors and expressions that read more than busy. */
+/** Problems of the eight buttons in the given sources: missing anchors and expressions that read more than busy. */
 export function submitProblems(read: (file: string) => string): string[] {
   const out: string[] = [];
   let found = 0;
@@ -112,9 +122,9 @@ export function submitProblems(read: (file: string) => string): string[] {
 
 const fromDisk = (file: string) => readFileSync(file, "utf8");
 
-describe("(a) the six submit buttons read only a busy name", () => {
-  it("finds all six, and each `disabled` reads busy, saving or writing only", () => {
-    expect(SUBMITS).toHaveLength(6);
+describe("(a) the eight submit buttons read only a busy name", () => {
+  it("finds all eight, and each `disabled` reads busy, saving or writing only", () => {
+    expect(SUBMITS).toHaveLength(8);
     expect(submitProblems(fromDisk)).toEqual([]);
   });
 
@@ -131,8 +141,21 @@ describe("(a) the six submit buttons read only a busy name", () => {
       file.endsWith("fee-part.tsx")
         ? fromDisk(file).replace('data-slot="fee-save"', "")
         : fromDisk(file);
-    expect(submitProblems(fake)).toContain("found 5 of 6 submit buttons");
+    expect(submitProblems(fake)).toContain("found 7 of 8 submit buttons");
   });
+
+  // Row NQ-A (ngan-goi-hoi-truoc-khi-bo, AC-9): either button of the call result panel locked by the choice again.
+  for (const [name, was, locked] of [
+    ["call result Lưu", "onClick={() => void save()}", "busy || !choice"],
+    ["call result confirm price", "onClick={() => void save(true)}", "busy || !choice"],
+  ] as const)
+    it(`red: ${name} locked by the choice is caught`, () => {
+      const fake = (file: string) =>
+        file.endsWith("call-result.tsx")
+          ? fromDisk(file).replace(`disabled={busy} ${was}`, `disabled={${locked}} ${was}`)
+          : fromDisk(file);
+      expect(submitProblems(fake)).toEqual([`${name} disabled by input, not by busy: ${locked}`]);
+    });
 });
 
 // ---------------------------------------------------------------------------------------------------------------- (b)
