@@ -65,7 +65,7 @@ case "${1:-}" in
     rm -f "$out"
     pwdem 12 "ma-thang-le" env DATABASE_URL= npx playwright test tests/e2e/ma-can-khong-cat.spec.ts --workers=2
     ;;
-  # The eight pictures of the state, into evidence/: inventory-<width>-<sang|toi>-loc-nguoi-giu.png.
+  # The eight pictures of the state, into evidence/: inventory-<width>-<sang|toi>-loc-nguoi-giu.png,
   # and the short codes before and after at two widths.
   anh)
     mkdir -p "$RUNS/anh"

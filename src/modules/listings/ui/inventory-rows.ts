@@ -109,7 +109,7 @@ export const INVENTORY_FIELDS = [
 export type InventoryField = (typeof INVENTORY_FIELDS)[number];
 
 /**
- * The keeper column (row BH-6): the listing's keeper by user key, right after the status. A code, never a name, so a
+ * The keeper column (row BH-6): the listing's keeper by user key, right after the net-to-seller column. A code, never a name, so a
  * filter on it puts no name in the page address (L1); `NOBODY_KEY` is the cell of a unit nobody keeps, a real value the
  * value filter can pick.
  */
@@ -206,7 +206,7 @@ export function inventoryColumns(
    * columns right after the bedrooms, by these headers.
    */
   moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>>,
-  /** Row BH-6: with the keeper's words, the keeper column right after the status (Hỏi-2 a). */
+  /** Row BH-6: with the keeper's words, the keeper column right after the net-to-seller column. */
   keeper?: KeeperColumnWords,
 ): TypedColumn[] {
   const standard = INVENTORY_FIELDS.flatMap((field) => {
@@ -216,12 +216,13 @@ export function inventoryColumns(
     const complex = headers[COMPLEX_FIELD];
     if (complex !== undefined && field === "Listing.subdivisionName")
       return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
-    if (keeper && field === "Listing.standardStatus")
-      return [column, valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper })];
-    if (fees && field === "Listing.listPrice")
+    if ((fees || keeper) && field === "Listing.listPrice")
       return [
         column,
-        customColumn({ code: "netToSeller", header: fees.netToSeller, kind: "money" }),
+        ...(fees
+          ? [customColumn({ code: "netToSeller", header: fees.netToSeller, kind: "money" })]
+          : []),
+        ...(keeper ? [valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper })] : []),
       ];
     const more = moreAttributes
       ? (["floor", "directionFaces", "propertySubType"] as const).map((a) =>

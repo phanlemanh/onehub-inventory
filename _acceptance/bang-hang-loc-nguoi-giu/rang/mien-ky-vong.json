@@ -47,26 +47,6 @@
       ]
     },
     {
-      "file": "tests/e2e-db/them-can-tren-luoi.spec.ts",
-      "ca": "(ngoài ca)",
-      "can_cu": "Notes của hợp đồng: CODE_TO_PRICE",
-      "theo_vi_tri": true,
-      "bo": [],
-      "them": [
-        "  \"Listing.listAgentKey\","
-      ]
-    },
-    {
-      "file": "tests/e2e-db/them-can-tren-luoi.spec.ts",
-      "ca": "cot dan",
-      "can_cu": "Notes của hợp đồng: dán theo cột đang hiện (AC-9)",
-      "theo_vi_tri": true,
-      "bo": [],
-      "them": [
-        "  await hideColumn(page, await headerOf(page, \"Listing.listAgentKey\"));"
-      ]
-    },
-    {
       "file": "tests/e2e/screens/inventory-width.spec.ts",
       "ca": "inventory width › at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll",
       "ca_moi": "inventory width › at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
@@ -141,6 +121,42 @@
       "bo": [],
       "them": [
         "      \"Đầu chủ\","
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: lối ẩn cột người giữ trước khi dán",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "async function hideKeeper(page: Page): Promise<void> {",
+        "  await tickDisplay(page, \"Đầu chủ\");",
+        "  await page.keyboard.press(\"Escape\");",
+        "  await expect(",
+        "    page.locator('[data-slot=\"data-region-body\"] th[data-col-id=\"Listing.listAgentKey\"]'),",
+        "  ).toHaveCount(0);",
+        "}"
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "dan-tu-excel › dong-ngan-khong-chu-la",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: khối dán nhắm hai bên cột người giữ, nên ẩn cột ấy trước",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "    await hideKeeper(page);"
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "dan-tu-excel › dong-ngan-cot-an",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: khối dán nhắm hai bên cột người giữ, nên ẩn cột ấy trước",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "    await hideKeeper(page);"
       ]
     }
   ]

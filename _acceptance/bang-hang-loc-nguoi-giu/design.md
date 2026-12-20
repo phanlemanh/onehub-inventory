@@ -15,7 +15,7 @@ Cột người giữ là một cột tính sẵn, đứng ngoài tám cột đã
 
 | Phần | Tệp | Việc |
 | --- | --- | --- |
-| Khoá cột | `src/modules/listings/ui/inventory-rows.ts` | khoá `Listing.listAgentKey` (tên RESO), không dùng `custom.*` (chỗ của trường riêng của sàn, `inventory-rows.ts:72–77`, `store.ts:267`). `inventoryColumns` chèn cột ngay sau `Listing.standardStatus` (Hỏi-2 a), kiểu `select`, chỉ đọc |
+| Khoá cột | `src/modules/listings/ui/inventory-rows.ts` | khoá `Listing.listAgentKey` (tên RESO), không dùng `custom.*` (chỗ của trường riêng của sàn, `inventory-rows.ts:72–77`, `store.ts:267`). `inventoryColumns` chèn cột ngay sau cột Về tay `custom.netToSeller` (chủ kho đổi ngày 20/12, sổ dòng 14), kiểu `select`, chỉ đọc |
 | Giá trị ô | `inventory-rows.ts` (`inventoryRows`) | mã mờ (L1): `listAgentKey`, hay `nobody` khi chưa ai giữ |
 | Chữ của ô | `src/app/(app)/inventory-view.ts` (`rowsOf`), `inventory-data.ts` | bảng mã → tên lấy từ `listAgentFullName` của tin; «Chưa ai giữ» từ `label("NoListAgent")` |
 | Bảng mẫu | `src/modules/listings/sample.ts` | `sampleKeeperOf` hôm nay chỉ cho tên. Thêm mã mờ cố định cho từng người giữ mẫu và cho người xem mẫu, để cột và lọc chạy được trên bảng mẫu |

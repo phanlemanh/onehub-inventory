@@ -63,8 +63,8 @@ giữ, căn V chưa ai giữ và đã bán. Các câu «theo Hỏi-n» ghim lố
 ## Criteria
 
 - AC-1: Given P mở Bảng hàng ở khổ 1440, When trang vẽ xong, Then có cột người giữ (tên theo Hỏi-1) đứng ngay sau cột
-  Trạng thái và hiện sẵn (theo Hỏi-2). Ô của X ghi «Chưa ai giữ», ô của Y ghi tên P, ô của W ghi tên Q; tên dài không bị cắt
-  vì cột vừa chữ như cột kiểu người. Cột chỉ đọc, ẩn hiện được qua «Cột» như mọi cột; góc nhìn đã lưu từ trước thấy cột mới
+  Về tay (chủ kho đổi ngày 20/12, sổ dòng 14) và hiện sẵn (theo Hỏi-2). Ô của X ghi «Chưa ai giữ», ô của Y ghi tên P, ô của
+  W ghi tên Q; tên dài không bị cắt vì cột vừa chữ như cột kiểu người. Cột chỉ đọc, ẩn hiện được qua «Cột» như mọi cột; góc nhìn đã lưu từ trước thấy cột mới
   (góc nhìn chỉ giữ cột đã ẩn). Tám cột đã duyệt giữ nguyên tên và thứ tự. Trên bảng mẫu (không cơ sở dữ liệu), người giữ
   mẫu có mã mờ cố định, nên cột và lọc chạy như trên dữ liệu thật.
 - AC-2: Given Bảng hàng của P, When P mở lọc của cột người giữ, Then lọc là một danh sách để chọn, gồm «Chưa ai giữ» và tên
@@ -95,8 +95,8 @@ giữ, căn V chưa ai giữ và đã bán. Các câu «theo Hỏi-n» ghim lố
 
 - AC-9: Given cột người giữ đang hiện, When P dán một khối từ Sheet vào dòng thêm theo đúng thứ tự cột đang hiện, Then cột
   người giữ là một cột chỉ đọc: giá trị dán vào chỗ ấy bị bỏ và hộp xem trước nói bỏ cột ấy, như cột thực nhận; căn mới vẫn
-  do người dán giữ như hàng 12b. Một khối theo thứ tự cũ (không có cột người giữ) lệch một cột từ chỗ ấy, đúng luật dán theo
-  cột đang hiện; Hỏi-2 nêu giá này.
+  do người dán giữ như hàng 12b. Một khối theo thứ tự cũ (không có cột người giữ) chỉ lệch một cột ở các cột đứng
+  sau cột Về tay; từ mã căn tới Về tay vẫn đúng chỗ. Đó là luật dán theo cột đang hiện.
 - AC-10: Given một lưới không khai nhãn theo mã (Bảng hàng với các cột cũ, lưới Liên hệ, cột trường riêng của sàn kiểu
   chọn), When vẽ ô, mở lọc chọn giá trị, chọn, sắp xếp và ghi địa chỉ, Then mọi thứ y như trước hàng này: chữ của ô, danh
   sách giá trị và thứ tự của nó, bề rộng cột, chip và giá trị `filter=`. Thay đổi ở `src/components/candidate/` chỉ có hiệu
@@ -148,7 +148,9 @@ Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 c�
   - `tests/e2e-db/them-can-tren-luoi.spec.ts:620–660`: dán theo cột đang hiện (AC-9).
 - Đổi thật ở S3 (mỗi dòng có mục khớp trong `rang/mien-ky-vong.json`, E8 soát từng dòng mã; không `expect` nào bị bỏ):
   - `tests/loc-loi-thuong.test.ts`: danh sách đầy đủ thêm cột người giữ, FIELD_PIN thêm một dòng;
-  - `tests/e2e-db/them-can-tren-luoi.spec.ts`: CODE_TO_PRICE và ca `cot dan` theo chỗ đứng của cột;
+  - `tests/e2e-db/them-can-tren-luoi.spec.ts`: không đổi nữa, vì cột đứng sau Giá (CODE_TO_PRICE và ca `cot dan` như cũ);
+  - `tests/e2e/dan-tu-excel.spec.ts`: hai ca `dong-ngan-khong-chu-la`, `dong-ngan-cot-an` ẩn cột người giữ trước khi dán, như
+    chúng đã ẩn «Về tay», để ô thứ ba vẫn rơi vào Diện tích;
   - `tests/e2e/screens/inventory-width.spec.ts`: hai ca ở 1440 đếm 14 thành 15 cột;
   - `tests/e2e/sheet.spec.ts`: cột có mã căn đủ chữ 13 thành 14; ô lọc 14 thành 15 (điện thoại 15 thành 16);
   - `tests/e2e/bang-hang-keo-gian-cot.spec.ts` và `tests/e2e/ho-so-du-thong-tin.spec.ts`: danh sách tiêu đề viết trước

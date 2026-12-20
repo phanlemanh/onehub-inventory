@@ -101,6 +101,8 @@ function listing(id: string, keeper?: { key: string; name: string }): Listing {
 
 const HEADERS = Object.fromEntries(INVENTORY_FIELDS.map((f) => [f, `h:${f}`])) as InventoryHeaders;
 
+const FEES = { netToSeller: "h:net", feeInclusion: "h:fee" };
+
 describe("o-nguoi-giu (E1)", () => {
   const listings = [
     listing("y", { key: P, name: "[Tên] P" }),
@@ -109,7 +111,7 @@ describe("o-nguoi-giu (E1)", () => {
   ];
   const rows = inventoryRows({ listings, listingUnits: [], units: [] });
   const labels = keeperLabels(listings, label("NoListAgent"));
-  const columns = inventoryColumns(HEADERS, [], undefined, undefined, undefined, {
+  const columns = inventoryColumns(HEADERS, [], FEES, undefined, undefined, {
     header: label("ListAgent"),
     valueLabels: labels,
   });
@@ -126,10 +128,10 @@ describe("o-nguoi-giu (E1)", () => {
     ]);
   });
 
-  it("the column is keyed by the RESO name, stands right after the status and takes the keeper's header", () => {
+  it("the column is keyed by the RESO name, stands right after «Về tay» and takes the keeper's header", () => {
     expect(KEEPER_FIELD).toBe("Listing.listAgentKey");
     const fields = columns.map((c) => c.field);
-    expect(fields.indexOf(KEEPER_FIELD)).toBe(fields.indexOf("Listing.standardStatus") + 1);
+    expect(fields.indexOf(KEEPER_FIELD)).toBe(fields.indexOf("custom.netToSeller") + 1);
     expect(keeper?.header).toBe(label("ListAgent"));
     expect(keeper?.kind).toBe("select");
     expect(INVENTORY_FIELDS).toHaveLength(8);
@@ -143,9 +145,10 @@ describe("dan-qua-cot-nguoi-giu (E1, AC-9)", () => {
   it("the keeper column in a paste is a column the preview leaves out by name", () => {
     const fields = [
       "Listing.unitNumber",
-      "Listing.standardStatus",
-      KEEPER_FIELD,
       "Listing.listPrice",
+      "custom.netToSeller",
+      KEEPER_FIELD,
+      "Unit.livingArea",
     ] as const;
     const read = pasteColumnsOf(fields, (f) => `h:${f}`, new Set());
     const keeperColumn = read.find((c) => c.field === KEEPER_FIELD);

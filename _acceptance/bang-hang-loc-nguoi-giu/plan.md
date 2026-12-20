@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking. Mỗi task: bài đỏ trước, chạy thấy đỏ, mã, chạy thấy xanh, một commit.
 
-**Goal:** Bảng hàng có cột «Đầu chủ» đứng ngay sau Trạng thái. Ô ghi tên người giữ, hay «Chưa ai giữ». Lọc của cột là
+**Goal:** Bảng hàng có cột «Đầu chủ» đứng ngay sau Về tay (chủ kho đổi ngày 20/12, sổ dòng 14; các bước dưới viết theo chỗ cũ, ngay sau Trạng thái). Ô ghi tên người giữ, hay «Chưa ai giữ». Lọc của cột là
 danh sách để chọn, và địa chỉ trang chỉ mang mã mờ, không mang tên.
 
 **Architecture:** Một cột tính sẵn ngoài tám cột đã duyệt, khoá `Listing.listAgentKey`, kiểu `select`, chỉ đọc. Giá trị ô

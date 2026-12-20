@@ -199,7 +199,7 @@ export function InventoryGrid({
    * with createListing; a block pasted into it opens the paste preview the screen's provider gives (`PasteAddOpener`).
    */
   addRow?: boolean;
-  /** Row BH-6: the keeper column after the status, by the keeper's name; absent, the grid has no keeper column. */
+  /** Row BH-6: the keeper column after the net-to-seller column, by the keeper's name; absent, the grid has no keeper column. */
   keeperColumn?: KeeperColumnWords;
 }) {
   const router = useRouter();

@@ -8,7 +8,7 @@ Nhánh: `claude/bh6-bang-hang-loc-nguoi-giu`, đỉnh `a9fb3fefa` khi giao. Kế
 - Cổng Phạm vi đã duyệt ở `f35a53191`, do Phan Le Manh, ngày 20/12. Contract `status: approved`.
 - Ba câu Hỏi đều chọn (a), ghi ở `decisions.jsonl` dòng 1–3:
   - **Hỏi-1 (a):** tên cột là «Đầu chủ», cùng chữ với nút «Hỏi đầu chủ» ở đáy hồ sơ; không thêm nhãn mới.
-  - **Hỏi-2 (a):** cột đứng ngay sau cột Trạng thái, hiện sẵn với mọi vai được xem Bảng hàng, và ẩn được qua «Cột». Giá
+  - **Hỏi-2 (a)** (chỗ đứng đã đổi ngày 20/12 thành ngay sau Về tay, sổ dòng 14)**:** cột đứng ngay sau cột Trạng thái, hiện sẵn với mọi vai được xem Bảng hàng, và ẩn được qua «Cột». Giá
     đã nêu: khối dán nhiều dòng theo thứ tự cũ lệch một cột.
   - **Hỏi-3 (a):** trên điện thoại, thẻ căn trong lưới có thêm một dòng «Đầu chủ · <tên hay «Chưa ai giữ»>» dưới bộ ba
     thông tin; đầu hồ sơ không đổi.

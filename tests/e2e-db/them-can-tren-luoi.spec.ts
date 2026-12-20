@@ -196,8 +196,6 @@ const CODE_TO_PRICE = [
   "Listing.subdivisionName",
   "Listing.complexName",
   "Listing.standardStatus",
-  // Row BH-6: the keeper column stands right after the status, shown by default.
-  "Listing.listAgentKey",
   "Listing.listPrice",
 ] as const;
 
@@ -631,11 +629,9 @@ test("cot dan", async ({ browser }, info) => {
   expect(table, "nine checks").toHaveLength(9);
   expect(columnProblems(table)).toEqual([]);
 
-  // The columns as shown, not a fixed position: with the status column hidden, its cell is the price. Row BH-6: the
-  // keeper column between them is hidden too, so the price moves into the status cell's place.
+  // The columns as shown, not a fixed position: with the status column hidden, its cell is the price.
   await openInventory(page);
   await hideColumn(page, await headerOf(page, "Listing.standardStatus"));
-  await hideColumn(page, await headerOf(page, "Listing.listAgentKey"));
   const before2 = await listingIds(w);
   const fields2 = await shownFields(page);
   expect(fields2.indexOf("Listing.listPrice"), "price takes the status cell's place").toBe(
