@@ -365,7 +365,8 @@ actions:
   - name: assignPendingUnitProject
     description: >-
       Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new
-      name, which makes the company's project — then match them inside it when it is the catalog's.
+      name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and
+      changing one ask for this right too, on top of their own, when they carry a project.
     entity: PendingUnit
     kind: command
     status: live
@@ -377,6 +378,9 @@ actions:
       newSubdivisionName: { type: string, max: 120 }
     sets: [subdivisionKey, pendingSubdivisionId]
     relations: { in_pending_subdivision: [attach, detach, reassign] }
+    # POST /api/v1/listings and PATCH /api/v1/listings/[id] ask for this right as well as their own (row DT-5). They are not
+    # listed: a door opens to whoever has any one of the actions that list it, and these two need both, so listing them
+    # here would say that a CompanyAdmin may add and change a listing. tests/db/du-an-cho-khop.db.test.ts measures the two.
     doors:
       api: ["POST /api/v1/company-layer/pending-units/assign"]
       db:

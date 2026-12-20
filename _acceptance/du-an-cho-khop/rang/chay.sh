@@ -80,6 +80,8 @@ case "${1:-}" in
     ;;
   E12)
     python3 "$RANG/bai-cu.py" "$BASE"
+    # Rule L3 of decision 0056: every red sentence the record pins has a break that says it.
+    python3 "$RANG/cau-do.py"
     OLD_DB=(tests/db/them-can.db.test.ts tests/db/them-can-tren-luoi.db.test.ts
       tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/nap-tep-ap-theo-lo.db.test.ts
       tests/db/nap-tep-ap-giong-truoc.db.test.ts tests/db/nhap-excel.db.test.ts tests/db/nhap-tep-*.db.test.ts

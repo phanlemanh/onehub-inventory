@@ -14,6 +14,7 @@ import type { Role } from "../../src/generated/ontology";
 import { mintKey, readCatalogFile } from "../../src/modules/catalog";
 import { label, projectNameKey } from "../../src/modules/company-config";
 import { LAYER_COPY, layerPartHref, PROJECT_COPY } from "../../src/modules/company-config/ui/copy";
+import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
 import { dungYen } from "../e2e/dung-yen";
@@ -450,15 +451,19 @@ test("AC-4 · one name everywhere", async ({ browser }, info) => {
   await stripOf(page, isPhone(page))
     .getByRole("button", { name: SEND_COPY.sendToCustomer(seeded.length) })
     .click();
-  const copies = panelOf(page).locator('[data-slot="copy-unit-text"]');
-  await expect(copies).toHaveCount(seeded.length);
-  const texts = await copies.allInnerTexts();
-  for (const s of seeded)
-    if (s.name)
-      expect(
-        texts.filter((t) => t.includes(s.name!)),
-        `copies that say ${s.name}`,
-      ).toHaveLength(1);
+  const cards = panelOf(page).locator('[data-slot="copy-unit"]');
+  await expect(cards).toHaveCount(seeded.length);
+  const everyName = [...new Set(seeded.flatMap((s) => s.name ?? []))];
+  for (const s of seeded) {
+    const card = cards.filter({ hasText: s.code });
+    await expect(card, `the card of ${s.code}`).toHaveCount(1);
+    const text = await card.locator('[data-slot="copy-unit-text"]').innerText();
+    expect(text, `the copy of ${s.code} is empty`).toMatch(/\d/);
+    expect(
+      everyName.filter((name) => text.includes(name)),
+      `projects in the copy of ${s.code}`,
+    ).toEqual(s.name ? [s.name] : []);
+  }
   if ((await panelOf(page).innerText()).includes(MADE))
     throw new Error(`customer copy carries «${MADE}»`);
   await context.close();
@@ -500,7 +505,9 @@ test("AC-5 · change it in the record", async ({ browser }, info) => {
       : route.fallback(),
   );
   await saveEdit(page).click();
-  await expect(page.locator('[data-slot="record-edit-error"]')).toHaveText(/\p{L}/u);
+  await expect(page.locator('[data-slot="record-edit-error"]')).toHaveText(
+    RECORD_COPY.editFailed("fault"),
+  );
   if ((await input.inputValue()) !== next)
     throw new Error("typed project lost after a failed save");
 
@@ -517,17 +524,22 @@ test("AC-5 · change it in the record", async ({ browser }, info) => {
   await expect(recordProject(page).first()).toContainText(catalogUnit!.subdivisionName);
   await context.close();
 
-  for (const role of ["BuyerAgent", "CompanyAdmin"] as const) {
-    const other = await signedIn(browser, info, w, role);
-    await openRecord(other.page, listing);
-    await expect(recordProject(other.page).first()).toContainText(next);
-    if (await editButton(other.page).isVisible()) await editButton(other.page).click();
-    await expect(
-      recordProject(other.page).getByRole("combobox"),
-      `project field open for ${role}`,
-    ).toHaveCount(0);
-    await other.context.close();
-  }
+  // A buyer agent edits the record, its project left as read text: the form is open before the field is looked for.
+  const buyer = await signedIn(browser, info, w, "BuyerAgent");
+  await startEdit(buyer.page, listing);
+  await expect(recordProject(buyer.page).first()).toBeVisible();
+  await expect(
+    recordProject(buyer.page).getByRole("combobox"),
+    "project field open for BuyerAgent",
+  ).toHaveCount(0);
+  await expect(recordProject(buyer.page).first()).toContainText(next);
+  await buyer.context.close();
+  // A company admin reads the record and edits nothing in it.
+  const admin = await signedIn(browser, info, w, "CompanyAdmin");
+  await openRecord(admin.page, listing);
+  await expect(recordProject(admin.page).first()).toContainText(next);
+  await expect(editButton(admin.page), "a company admin edits a listing").toHaveCount(0);
+  await admin.context.close();
 });
 
 // ---- E9, the screen --------------------------------------------------------------------------------------------------

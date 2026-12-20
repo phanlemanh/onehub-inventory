@@ -227,7 +227,7 @@ describe("AC-6 · the assign dialog uses the project field", () => {
   it("a project the server no longer takes is said under the field, and the words stay", async () => {
     await openDialog(2);
     await choose("khu rach", MADE);
-    answer = () => Response.json({ error: "project-unknown" }, { status: 400 });
+    answer = () => Response.json({ error: "project-unknown" }, { status: 422 });
     await press();
     expect(fieldError()).toBe(PROJECT_COPY.refused["project-unknown"]);
     expect(input().value).toBe("Khu Rạch Mẫu");

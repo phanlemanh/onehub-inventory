@@ -53,6 +53,7 @@ import {
   suggestionText,
   type Suggestion,
 } from "../src/modules/listings/ui/record-parts/draft-suggest";
+import { openListingRefusal, projectOtherRefusal } from "../src/modules/listings/messages";
 import { DraftUnit } from "../src/modules/listings/ui/record-parts/draft-unit";
 
 const toastMock = vi.hoisted(() => vi.fn());
@@ -306,7 +307,9 @@ describe("AC-1 · the project in the add-unit draft", () => {
     await typeProject("the draft", "dong mau", `Đồng Mẫu · ${label("InCatalog")}`);
     added = () => Response.json({ error: "invalid", why: "project-unknown" }, { status: 400 });
     await save();
-    expect(errorUnderProject(), "the refused project has no sentence").toBeTruthy();
+    expect(errorUnderProject(), "the refused project has no sentence").toBe(
+      PROJECT_COPY.refused["project-unknown"],
+    );
     expect(readDraft().errors.code).toBeUndefined();
   });
 
@@ -325,6 +328,15 @@ describe("AC-1 · the project in the add-unit draft", () => {
     await step((s) => typeCode(s, "LK05-13"));
     expect(readDraft().errors.project, "the sentence about LK05-12 stays under LK05-13").toBe(
       undefined,
+    );
+  });
+
+  it("the server's sentence names the project by the label the company gave it", () => {
+    expect(projectOtherRefusal("LK05-12", label("Subdivision"), "Khu Khác")).toBe(
+      "LK05-12 đang ở dự án Khu Khác.",
+    );
+    expect(projectOtherRefusal("LK05-12", "Khu đô thị", "Khu Khác")).toBe(
+      "LK05-12 đang ở khu đô thị Khu Khác.",
     );
   });
 
@@ -563,9 +575,11 @@ describe("AC-5 · the project changes in the record", () => {
     expect(projectLine()!.textContent).toContain("Khu Rạch Mẫu");
     cleanup();
     openRecord(dataOf(OPEN, "Khu Rạch Mẫu", COMPANY_OWN), { role: "CompanyAdmin" });
+    expect(projectLine()!.textContent).toContain("Khu Rạch Mẫu");
     expect(editButton(), "a company admin edits a listing").toBeNull();
     cleanup();
     openRecord(dataOf(SOLD, "Khu Rạch Mẫu", COMPANY_OWN), { id: SOLD });
+    expect(projectLine()!.textContent).toContain("Khu Rạch Mẫu");
     expect(editButton()).toBeNull();
     expect(projectInput()).toBeNull();
   });
@@ -627,19 +641,27 @@ describe("AC-5 · the project changes in the record", () => {
   });
 
   it.each([
-    { rule: "project-locked" },
-    { rule: "project", problem: "project-unknown" },
-    { rule: "unit-open", unitNumber: "LK05-12" },
-  ] as Invalid[])("a refusal of the project ($rule) stands under its field", async (why) => {
-    const { api } = fakeApi(["refused"], why);
-    openRecord(dataOf(OPEN, null, {}), { api });
-    await startEdit();
-    await typeProject("the record", "dong mau", `Đồng Mẫu · ${label("InCatalog")}`);
-    await pressSave();
-    expect(errorUnderProject(), `${why.rule} said nowhere under the project`).toBeTruthy();
-    expect(document.querySelector('[data-slot="record-edit-error"]')).toBeNull();
-    expect(projectInput()!.value).toBe("Đồng Mẫu");
-  });
+    [
+      { rule: "project-locked" },
+      RECORD_COPY.projectLocked(label("Unit"), label("Catalog"), label("Subdivision")),
+    ],
+    [{ rule: "project", problem: "project-unknown" }, PROJECT_COPY.refused["project-unknown"]],
+    [{ rule: "project", problem: "project-ambiguous" }, PROJECT_COPY.refused["project-ambiguous"]],
+    [{ rule: "project", problem: "project-name" }, PROJECT_COPY.refused["project-name"]],
+    [{ rule: "unit-open", unitNumber: "LK05-12" }, openListingRefusal("LK05-12")],
+  ] as [Invalid, string][])(
+    "a refusal of the project (%o) stands under its field",
+    async (why, says) => {
+      const { api } = fakeApi(["refused"], why);
+      openRecord(dataOf(OPEN, null, {}), { api });
+      await startEdit();
+      await typeProject("the record", "dong mau", `Đồng Mẫu · ${label("InCatalog")}`);
+      await pressSave();
+      expect(errorUnderProject(), `${why.rule} said nowhere under the project`).toBe(says);
+      expect(document.querySelector('[data-slot="record-edit-error"]')).toBeNull();
+      expect(projectInput()!.value).toBe("Đồng Mẫu");
+    },
+  );
 
   it("«Hoàn tác» gives the project it had, none included", async () => {
     for (const [name, own, back] of [

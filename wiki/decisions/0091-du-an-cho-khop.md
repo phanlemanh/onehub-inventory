@@ -60,6 +60,10 @@ trước, chưa có thì sàn tự tạo, và chừa lối cho danh mục dự �
   lọc ở cơ sở dữ liệu. Module `listings` còn đọc thẳng tên dự án ở bảng của hai module khác
   (`src/modules/listings/add-listing.ts`, `unit-search.ts`); DT-11 đổi sang cửa của module giữ bảng.
 - Cửa nào ghi dự án cho căn cũng hỏi `assignPendingUnitProject`: hộp gán, hồ sơ căn, và thêm căn khi căn mang dự án.
+- Bảng quyền (`ontology/actions.yaml`) chỉ khai cửa gán là cửa của quyền này. Thêm căn và sửa hồ sơ đòi **cả** quyền của
+  chính chúng **và** quyền gán, còn bảng đọc mỗi cửa là «có một trong các quyền khai nó là qua»; khai hai cửa ấy ở đây thì
+  bảng nói Quản trị sàn thêm và sửa được căn. Mô tả của quyền và một dòng chú thích nói điều ấy; hai bài của
+  `tests/db/du-an-cho-khop.db.test.ts` đo hai cửa ấy hỏi cả hai quyền.
 
 ## Alternatives
 

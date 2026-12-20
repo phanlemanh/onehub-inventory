@@ -3,7 +3,6 @@
 // answered by the product's own rule (searchProjectNames); every other request is counted as a write, and choosing a row
 // makes none. The parts of the list are those of the unit-code field (T5). Pinned messages name the red side.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +13,8 @@ import {
   projectToSend,
   type ProjectDraft,
 } from "@/modules/company-config/ui";
+
+import { UnitCodeField } from "../src/modules/listings/ui/record-parts/draft-unit-code";
 
 const KNOWN: ProjectOption[] = [
   { source: "catalog", subdivisionKey: "dong-mau", name: "Đồng Mẫu" },
@@ -236,15 +237,51 @@ describe("ask before creating", () => {
     expect(projectToSend(draft)).toEqual(refused);
   });
 
-  it("is built of the same parts as the unit-code field", () => {
-    const parts = (file: string) =>
-      new Set(
-        readFileSync(file, "utf8")
-          .match(/<Autocomplete\w*/g)!
-          .map((p) => p.slice(1)),
+  it("is drawn as the unit-code field is: the same input and the same list, one line for a row", async () => {
+    /** The elements of one open field as drawn: each with its place, its part and its look; text and ids left out. */
+    const drawn = (popup: string) => {
+      const shape = (el: Element): unknown => ({
+        tag: el.tagName,
+        part: el.getAttribute("data-slot"),
+        look: el.getAttribute("class"),
+        // Repeated rows are one shape: the two searches answer with a different number of them.
+        holds: [...el.children].map(shape).filter((s, i, all) => {
+          const before = JSON.stringify(all[i - 1]);
+          return i === 0 || JSON.stringify(s) !== before;
+        }),
+      });
+      const list = document.querySelector(`[data-slot="${popup}"]`);
+      expect(list, `no open list ${popup}`).not.toBeNull();
+      expect(screen.getAllByRole("option").length).toBeGreaterThan(1);
+      const field = input();
+      return {
+        input: [field.getAttribute("data-slot"), field.className, field.parentElement!.className],
+        list: { ...(shape(list!) as Record<string, unknown>), part: "suggestions" },
+      };
+    };
+    render(<Form />);
+    await type("đonf mẫu");
+    const project = drawn("project-suggestions");
+    cleanup();
+
+    const near = { kind: "pending", pendingId: "p-1", rawCode: "S1.05-1260", code: "S1.05-1260" };
+    door = () => Promise.resolve(json({ code: "S1.05-126", units: [], near: [near] }));
+    function Code() {
+      const [code, setCode] = useState("");
+      return (
+        <UnitCodeField
+          id="du-an"
+          label="Mã căn"
+          code={code}
+          onType={setCode}
+          onChoose={() => {}}
+          chosen={false}
+          onByHand={() => {}}
+        />
       );
-    expect(parts("src/modules/company-config/ui/project-field.tsx")).toEqual(
-      parts("src/modules/listings/ui/record-parts/draft-unit-code.tsx"),
-    );
+    }
+    render(<Code />);
+    await type("S1.05-126");
+    expect(drawn("unit-code-suggestions"), "the two fields are drawn differently").toEqual(project);
   });
 });

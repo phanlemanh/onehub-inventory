@@ -7,6 +7,8 @@ import { label } from "../index";
 import type { FieldKind } from "../rules";
 import type { LayerPart, LayerProblem } from "../layer-types";
 
+const projectWord = () => label("Subdivision").toLocaleLowerCase("vi");
+
 /** The five parts shown as a grid (row 7e), named as the API names them (`/api/v1/company-layer/<part>`). */
 export const GRID_PARTS = [
   "labels",
@@ -153,14 +155,14 @@ export const LAYER_COPY = {
   clear: "Bỏ chọn",
   /** Under the picker's title: what giving a project does; only a project of the catalog has units to match (DT-5). */
   assignWhy: (n: number, u: string, inCatalog: boolean) =>
-    `${n} ${u} đã chọn sẽ thuộc dự án này.${
-      inCatalog ? ` Máy khớp ngay những ${u} có đúng một mã trong dự án ấy.` : ""
+    `${n} ${u} đã chọn sẽ thuộc ${projectWord()} này.${
+      inCatalog ? ` Máy khớp ngay những ${u} có đúng một mã trong ${projectWord()} ấy.` : ""
     }`,
   /** The result once the server answered: how many matched, how many still wait. */
   assigned: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn chờ ${waiting}`,
   assignFailed: "Chưa gán được. Các dòng vẫn đang chọn, bạn bấm lại sau ít phút.",
   /** A project must be chosen before the picker commits. */
-  projectMissing: "Chọn một dự án trong danh sách.",
+  projectMissing: `Chọn một ${projectWord()} trong danh sách.`,
   failed:
     "Chưa lưu được. Máy chủ đang gặp lỗi, phần bạn đã gõ vẫn còn. Bạn bấm «Thử lại» sau ít phút.",
 } as const;
@@ -192,8 +194,6 @@ export const PROBLEM_COPY: Partial<Record<LayerProblem, { at: string; text: stri
   taken: { at: "form", text: "Mục này đã có. Bạn sửa mục đang có thay vì thêm mới." },
   "not-found": { at: "form", text: "Mục này không còn. Tải lại trang để thấy bản mới nhất." },
 };
-
-const projectWord = () => label("Subdivision").toLocaleLowerCase("vi");
 
 /** Row DT-5: the project field, the same words wherever it stands. */
 export const PROJECT_COPY = {

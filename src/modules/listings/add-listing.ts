@@ -24,7 +24,7 @@ import {
   type ResolvedProject,
   type RunAs,
 } from "@/modules/company-config/server";
-import { projectNameKey } from "@/modules/company-config";
+import { label, projectNameKey } from "@/modules/company-config";
 
 import { typedAttributesFit, typedAttributesFor } from "./add-listing-attributes";
 import {
@@ -188,7 +188,7 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
     return {
       kind: "invalid",
       why: "project-other",
-      message: projectOtherRefusal(unit.raw_code, unit.project_name ?? ""),
+      message: projectOtherRefusal(unit.raw_code, label("Subdivision"), unit.project_name ?? ""),
     };
   return unit.upi
     ? { upi: unit.upi, code: unit.raw_code }
@@ -278,6 +278,11 @@ export async function addListing(
     const placed = await withProject(c, unit, project);
     if ("kind" in placed) return placed;
     target = placed;
+    // The code was a catalog unit's, or the waiting unit just became one: the typed values follow that unit's kind.
+    if ("upi" in placed) {
+      const [unit] = await readCatalogUnits(c, [placed.upi]);
+      catalogSubType = unit?.propertySubType ?? null;
+    }
   } else if ("pendingUnitId" in u) {
     const code = await pendingCode(c, u.pendingUnitId);
     if (!code) return { kind: "not-found" };

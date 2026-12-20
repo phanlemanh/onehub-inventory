@@ -1009,7 +1009,7 @@ export interface ActionHandlers {
   setFeeSchedule(input: SetFeeScheduleInput, ctx: ActionContext): Promise<void>;
   /** Match the company's pending units with units the shared catalog now has; the catalog never changes. */
   matchPendingUnits(input: MatchPendingUnitsInput, ctx: ActionContext): Promise<void>;
-  /** Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. */
+  /** Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and changing one ask for this right too, on top of their own, when they carry a project. */
   assignPendingUnitProject(input: AssignPendingUnitProjectInput, ctx: ActionContext): Promise<void>;
   /** See the listings of the company. */
   viewListings(input: ViewListingsInput, ctx: ActionContext): Promise<void>;
@@ -1827,7 +1827,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "assignPendingUnitProject",
-    description: "Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's.",
+    description: "Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and changing one ask for this right too, on top of their own, when they carry a project.",
     entity: "PendingUnit",
     kind: "command",
     roles: ["ListAgent", "TeamLead", "CompanyAdmin"],

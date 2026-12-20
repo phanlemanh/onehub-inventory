@@ -196,9 +196,10 @@ describe("AC-3 · one project per name", () => {
     const n = nonce();
     const slug = await catalogProject(w, `Đồng Mẫu ${n}`);
     const run = runAs(w, "LA", w.A);
-    expect(await run((c) => resolveProject(c, { newSubdivisionName: `dong  mau ${n}` }))).toEqual({
-      subdivisionKey: slug,
-    });
+    expect(
+      await run((c) => resolveProject(c, { newSubdivisionName: `dong  mau ${n}` })),
+      `company project made for catalog name Đồng Mẫu ${n}`,
+    ).toEqual({ subdivisionKey: slug });
     const saved = await doors(w).add("LA", {
       code: `C-${n}`,
       project: { newSubdivisionName: `ĐỒNG mâu ${n}` },
@@ -543,10 +544,21 @@ function doors(w: World) {
           req(`${ORIGIN}/api/v1/company-layer`, "GET", undefined, await session(who, company)),
         ),
       ),
-    add: async (who: Person, unit: unknown, company = w.A, newId?: () => string) =>
+    add: async (
+      who: Person,
+      unit: unknown,
+      company = w.A,
+      newId?: () => string,
+      unitAttributes?: Record<string, unknown>,
+    ) =>
       answer(
         await createAddListingHandlers({ ...doorOf(w), ...(newId ? { newId } : {}) }).add(
-          req(`${ORIGIN}/api/v1/listings`, "POST", { unit }, await session(who, company)),
+          req(
+            `${ORIGIN}/api/v1/listings`,
+            "POST",
+            { unit, ...(unitAttributes ? { unitAttributes } : {}) },
+            await session(who, company),
+          ),
         ),
       ),
     change: async (
@@ -1089,6 +1101,49 @@ describe("AC-2 · the unit carries the project", () => {
     expect(await openOnUnit(w, slug, "LK03-04")).toHaveLength(1);
   });
 
+  it("values typed with a project are kept when the unit turns out to be the catalog's, as when it is picked there", async () => {
+    const w = await open("gia_tri_danh_muc");
+    const d = doors(w);
+    const typed = { floor: "5", bedroomsTotal: 2, livingArea: 60 };
+    await apartmentCode(w);
+    // Three apartments whose «tower-unit» code is theirs alone, in their own project.
+    const { rows: flats } = await w.db.owner.query<{ upi: string; slug: string; code: string }>(
+      `select upi, subdivision_key as slug, building_name || '-' || unit_number as code from catalog_units u
+        where property_sub_type = 'Condominium'
+          and 1 = (select count(*) from catalog_units o where o.subdivision_key = u.subdivision_key
+                    and o.building_name = u.building_name and o.unit_number = u.unit_number)
+        order by upi limit 3`,
+    );
+    const [picked, byCode, waiting] = flats as [
+      (typeof flats)[0],
+      (typeof flats)[0],
+      (typeof flats)[0],
+    ];
+    const own = async (unit: Record<string, unknown>, upi: string) => {
+      const r = await d.add("LA", unit, w.A, undefined, typed);
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      const { rows } = await w.db.owner.query(
+        `select l.floor, l.bedrooms_total, l.living_area::float8 as living_area
+           from listings l join listing_units u on u.listing_id = l.id
+          where l.id = $1 and u.upi = $2`,
+        [r.body["id"], upi],
+      );
+      return rows[0];
+    };
+    const all = { floor: "5", bedrooms_total: 2, living_area: 60 };
+    expect(await own({ upi: picked.upi }, picked.upi), "control: the unit itself").toEqual(all);
+    const project = { subdivisionKey: byCode.slug };
+    expect(
+      await own({ code: byCode.code, project }, byCode.upi),
+      "typed values dropped by a saved add",
+    ).toEqual(all);
+    const pendingUnitId = await pendingUnit(w, w.A, waiting.code);
+    expect(
+      await own({ pendingUnitId, project: { subdivisionKey: waiting.slug } }, waiting.upi),
+      "typed values dropped by a saved add of a waiting unit",
+    ).toEqual(all);
+  });
+
   it("a waiting unit of a project is found by its code, though the catalog has that code elsewhere", async () => {
     const w = await open("tim_ca_hai");
     const d = doors(w);
@@ -1482,11 +1537,14 @@ describe("AC-5 · the unit changes, once", () => {
     const { id, listingId } = await offered(w, `P1-${n}`);
     const project = { newSubdivisionName: `Khu Cấm ${n}` };
     const ready = { subdivisionKey: await catalogProject(w, `Khu Sẵn ${n}`) };
-    for (const who of ["BA", "CA"] as const)
+    for (const [who, role] of [
+      ["BA", "BuyerAgent"],
+      ["CA", "CompanyAdmin"],
+    ] as const)
       for (const to of [project, ready, null]) {
         const change = record({ listPrice: 7_000_000_000, project: to });
         const r = await d.change(who, listingId, 1, change);
-        expect(r.status, `${who} changed the project: ${r.status}`).toBe(403);
+        expect(r.status, `${role} changed the project: ${r.status}`).toBe(403);
       }
     expect(await listingRow(w, listingId)).toEqual({ version: 1, price: "9000000000" });
     expect(await oneLink(w, id)).toBeNull();

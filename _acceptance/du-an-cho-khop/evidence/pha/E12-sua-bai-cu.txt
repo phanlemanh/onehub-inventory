@@ -1,1 +1,8 @@
-old test line changed outside the table: tests/db/them-can.db.test.ts:62
+case: E12-sua-bai-cu
+broken: a line of an older test is changed
+files: tests/db/them-can.db.test.ts
+command: bash -c python3 _acceptance/du-an-cho-khop/rang/bai-cu.py "$(sed -n 's/^BASE=//p' _acceptance/du-an-cho-khop/rang/chay.sh)"
+exit: 1
+pinned: old test line changed outside the table: tests/db/them-can\.db\.test\.ts:\d+
+said: old test line changed outside the table: tests/db/them-can.db.test.ts:62
+result: red as pinned

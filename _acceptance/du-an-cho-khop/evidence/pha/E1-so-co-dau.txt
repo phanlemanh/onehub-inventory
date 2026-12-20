@@ -1,0 +1,8 @@
+case: E1-so-co-dau
+broken: project names are compared with their marks
+files: src/modules/company-config/project-names.ts
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop.test.ts -t project search
+exit: 1
+pinned: «[^»]+» found none, expected
+said: AssertionError: «dong mau» found none, expected dong-mau: expected '«dong mau» found none, expected dong-…' to be null
+result: red as pinned

@@ -33,7 +33,9 @@ function difference(c: (typeof matrix.cases)[number]): string | null {
 
 describe("project search", () => {
   it.each(matrix.cases)("$name: «$typed»", (c) => {
-    expect(difference(c)).toBeNull();
+    // The difference is the message, whole: the matcher cuts a long received value short.
+    const why = difference(c);
+    expect(why, why ?? undefined).toBeNull();
     const got = searchProjectNames(c.typed, ALL);
     expect({
       found: got.found.map(idOf),

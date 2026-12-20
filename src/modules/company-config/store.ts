@@ -690,7 +690,7 @@ export async function assignPendingUnitProject(
   });
 }
 
-/** The projects of the shared catalog, by name: the choices of the assign-project action. */
+/** The projects of the shared catalog, by name. No screen reads them since row DT-5: its field asks the search door. */
 async function readCatalogProjects(c: DbClient): Promise<LayerProject[]> {
   const { rows } = await c.query(
     "select slug, name from catalog_nodes where node_type = 'project' order by name, slug",
