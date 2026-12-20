@@ -204,6 +204,9 @@ export type AddRowContext = {
 /** The add row's place: the grid's last row (the table's appended row), or the line under the empty region. */
 const ADD_ROW_SLOT = "grid-add-row";
 
+/** The controls of a column's head: its sort and filter buttons, its filter box, the box that ticks every row. */
+const HEAD_CONTROLS = 'thead :is(button, input, [role="button"], [role="checkbox"])';
+
 /** Row heights of the two densities (h-8, h-12, plus the 1px row border), for the virtual body to place rows before measuring them. */
 const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
 
@@ -1889,6 +1892,11 @@ export function DataRegion({
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     // Row BH-5: so does a column's edge: Enter there gives the column its width back, whatever cell was chosen before.
     if ((event.target as Element).closest?.(`[data-slot="${RESIZE_HANDLE_SLOT}"]`)) return;
+    // So does every control of a column's head: Enter or Space on its filter or its sort button works that control, and a
+    // space typed in its filter box is a letter, whatever cell was chosen before. And so does what such a control opens:
+    // the list of values is drawn outside the grid, but React still brings its keys here.
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    if ((event.target as Element).closest?.(HEAD_CONTROLS)) return;
     if (rowSelection && shiftSpace(event)) {
       // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
       const id = table.getFocusedCell?.()?.row.id;
