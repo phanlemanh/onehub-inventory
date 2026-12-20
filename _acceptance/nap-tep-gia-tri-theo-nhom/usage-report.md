@@ -91,3 +91,40 @@ wall: 2338s
 - **claude-haiku-5-5**: 9 agent · 35 calls · out 28,089 · in 70 · cache_read 1,261,509 · cache_create 380,765
 - **claude-opus-5-5**: 3 agent · 38 calls · out 35,463 · in 84 · cache_read 2,667,680 · cache_create 290,386
 - **claude-sonnet-5-5**: 7 agent · 25 calls · out 18,344 · in 54 · cache_read 1,063,687 · cache_create 405,323
+### S4 round 3 — wf_4885481b-a6f (17 agent, 84,328 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 29 | 21,314 | 60 | 2,884,578 | 265 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 18,530 | 38 | 973,738 | 1805 |
+| synthesize:report | claude-sonnet-5-5 | 7 | 9,535 | 14 | 372,263 | 64 |
+| review:conventions | claude-opus-5-5 | 13 | 9,447 | 28 | 858,851 | 121 |
+| review:measurement | claude-opus-5-5 | 12 | 8,738 | 26 | 811,511 | 111 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 3,066 | 4 | 33,318 | 17 |
+| triage | claude-sonnet-5-5 | 2 | 2,498 | 4 | 37,419 | 19 |
+| refute:table.ts | claude-sonnet-5-5 | 7 | 2,394 | 14 | 267,974 | 39 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 1,701 | 4 | 36,854 | 159 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 1,294 | 4 | 36,854 | 227 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 1,136 | 4 | 36,854 | 146 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,115 | 4 | 36,871 | 32 |
+| refute:table.ts | claude-sonnet-5-5 | 4 | 1,101 | 8 | 118,942 | 17 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 949 | 4 | 36,854 | 17 |
+| machine:make check | claude-haiku-5-5 | 2 | 615 | 4 | 36,867 | 276 |
+| machine:bash _acceptance/nap-tep-gia-tri-theo-nh | claude-haiku-5-5 | 2 | 549 | 4 | 36,854 | 58 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 346 | 4 | 32,052 | 8 |
+
+
+wall: 2474s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 39,499 | 4,554,940 | 266 | 02:40:14 | 02:44:40 |
+| machine | 9 | 28,955 | 1,265,064 | 2343 | 02:40:15 | 03:19:17 |
+| triage | 1 | 2,498 | 37,419 | 19 | 03:19:18 | 03:19:37 |
+| refute | 2 | 3,495 | 386,916 | 39 | 03:19:37 | 03:20:16 |
+| capture | 1 | 346 | 32,052 | 8 | 03:20:17 | 03:20:24 |
+| synthesize | 1 | 9,535 | 372,263 | 64 | 03:20:24 | 03:21:28 |
+
+- **claude-opus-5-5**: 3 agent · 54 calls · out 39,499 · in 114 · cache_read 4,554,940 · cache_create 306,636
+- **claude-haiku-5-5**: 9 agent · 35 calls · out 28,955 · in 70 · cache_read 1,265,064 · cache_create 381,241
+- **claude-sonnet-5-5**: 5 agent · 22 calls · out 15,874 · in 44 · cache_read 828,650 · cache_create 280,098
