@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-20: rule written: `decision:red-control-words`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:red-control-words` written: the words of a red button and of a red item in a «…» menu take `--destructive-foreground`
+- why: the library's red on its own tint read 4.05:1 at rest and 3.47:1 under the pointer, under the 4.5:1 of `color-contrast`
+- answered by: no answer on the decision sheet yet; a machine proposal on the batch supervisor's word (G-1912-106), shown on the Gate 2 card of ngan-goi-hoi-truoc-khi-bo, whose decisions.jsonl keeps what was answered there
+- screens to bring over: none, one rule in `src/app/globals.css` reaches every screen
+- files: design/decisions.yaml
+
 ## 2026-12-19: rule written: `structure:Listing/changeListAgent`
 
 <!-- design-assembly: rule -->
