@@ -157,3 +157,10 @@ export const UNIT_FIELD_SETS = {
   LowRise: ["buildingName", "unitNumber", "propertyType", "propertySubType", "livingArea", "directionFaces", "stories", "finishLevel", "lotPosition", "lowRiseType", "bedroomsTotal", "lotSizeArea", "buildingAreaTotal", "lotWidth", "lotDepth", "lotShape", "streetName", "roadFrontageType", "roadWidth", "openSides", "streetNumber"],
   Land: ["buildingName", "unitNumber", "propertyType", "propertySubType", "livingArea", "directionFaces", "lotPosition", "lotSizeArea", "lotWidth", "lotDepth", "lotShape", "streetName", "roadFrontageType", "roadWidth", "openSides", "streetNumber"],
 } as const;
+
+// The fields of each subtype of Unit counted towards completeness (ontology subtypes.*.counts).
+export const UNIT_COMPLETENESS_FIELDS = {
+  Apartment: ["livingArea", "directionFaces", "floor", "bedroomsTotal"],
+  LowRise: ["livingArea", "directionFaces", "stories", "bedroomsTotal"],
+  Land: ["lotSizeArea", "directionFaces"],
+} as const;

@@ -55,3 +55,8 @@ modules:
     owns: []
     # Row 14 (decision 0074): Today reads the session's queue from listings and reveals an owner phone through contacts.
     depends_on: [identity, company-config, listings, contacts]
+  - name: metrics
+    description: Operating measures — the speed numbers real people's browsers measure
+    owns: [WebVitalSample]
+    # Row 20a (decision 0086): the write door asks identity for the permission door and withCompany.
+    depends_on: [identity]

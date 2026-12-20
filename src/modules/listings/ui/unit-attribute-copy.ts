@@ -79,6 +79,13 @@ export const UNIT_ATTRIBUTE_COPY = {
         : `Chưa hiểu «${text}» — ${FLOOR_HOW}.`;
     return "Chọn một giá trị trong danh sách.";
   },
+  /** A value its reader took but the save door's rule refuses: a number past what the unit can hold. */
+  outOfRange: (field: UnitAttributeField): string =>
+    field === "livingArea"
+      ? `Số quá lớn — ${AREA_HOW}.`
+      : field === "bedroomsTotal"
+        ? `Số quá lớn — ${BEDROOMS_HOW}.`
+        : "Chọn một giá trị trong danh sách.",
   /** The mark's accessible name: the mark's word, then the catalog's value («…: 68,5 m²»). */
   markName: (words: UnitAttributeWords, catalogShown: string) =>
     `${words.differs}: ${catalogShown}`,

@@ -2,6 +2,22 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-19: rule written: `structure:Listing/changeListAgent`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Listing/changeListAgent` written: surface dialog, mode edit
+- why: «Giữ cả hai»
+- screens to bring over: inventory
+
+## 2026-12-19: rule written: `structure:Listing/claimListing`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Listing/claimListing` written: surface inline, mode edit
+- why: «Giữ cả hai»
+- screens to bring over: inventory
+
 ## 2026-12-20: rule written: `decision:red-control-words`
 
 <!-- design-assembly: rule -->
