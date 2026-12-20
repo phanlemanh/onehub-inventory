@@ -12,9 +12,16 @@ vi.mock("server-only", () => ({}));
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import { readCatalogUnits } from "@/modules/catalog/read-units";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany } from "@/modules/identity/with-company";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { effectiveLandRoad } from "@/modules/listings/land-road";
 
-import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -226,5 +233,114 @@ describe("E5 · AC-5 · a catalog unit reads its row's road, in the same query",
     );
     const [read] = await asPerson(e.w, "LA", e.w.A, (c) => readCatalogUnits(c, [e.first.upi]));
     expect(read!.rowRoad).toBeUndefined();
+  });
+});
+
+const ORIGIN = "http://127.0.0.1:3490";
+
+function req(url: string, method: string, body?: unknown, cookie?: string): Request {
+  return new Request(url, {
+    method,
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+/** The world with the shared catalog, a person signed in through the real door, and the add door. */
+async function apiWorld(suffix: string) {
+  const e = await dtWorld(suffix);
+  for (const s of catalogLoadStatements(sampleCatalog())) await e.o.query(s.text, s.values);
+  const sent = captureSender();
+  const deps: LoginDeps = { pool: e.w.pool, secret: "test-secret-dat-duong", sender: sent.sender };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => e.w.pool, tokenFrom(r), action);
+  const cookie = async (who: Person): Promise<string> => {
+    const email = e.w.email[who];
+    await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+    const otp = [...sent.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(
+      req(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code: otp }),
+    );
+    const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const json = (await res.json()) as { company: { id: string } | null };
+    if (json.company?.id !== e.w.A)
+      await auth.chooseCompany(
+        req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: e.w.A }, c),
+      );
+    return c;
+  };
+  const add = async (body: unknown, who: Person = "LA") =>
+    createAddListingHandlers({ door, withCompany }).add(
+      req(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who)),
+    );
+  const md5 = async (table: string) =>
+    (
+      await e.o.query<{ h: string }>(
+        `select md5(coalesce(string_agg(t::text, '|' order by t::text), '')) as h from ${table} t`,
+      )
+    ).rows[0]!.h;
+  const land = async (id: string) =>
+    (
+      await e.o.query<Record<string, string | null>>(
+        `select ${LAND_ROAD_COLUMNS.flatMap((c) => [`${c}::text`, `${c}_source`]).join(", ")}
+           from listings where id = $1`,
+        [id],
+      )
+    ).rows[0]!;
+  const nonce = () => `DT8-${randomUUID().slice(0, 8)}`;
+  return { ...e, add, md5, land, nonce };
+}
+
+const TYPED_LAND = {
+  lotSizeArea: 90,
+  buildingAreaTotal: 240.5,
+  lotWidth: 5.5,
+  lotDepth: 16,
+  lotShape: "WidensToBack",
+  roadFrontageType: "Car Alley",
+  roadWidth: 4,
+  openSides: 2,
+} as const;
+
+describe("E3 · AC-2 · the add door keeps the typed land and road values", () => {
+  it("a townhouse made by hand keeps all eight as own values typed by the company; the catalog does not change", async () => {
+    const e = await apiWorld("e3");
+    const before = [await e.md5("catalog_units"), await e.md5("catalog_buildings")];
+    const res = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+      unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+    });
+    expect(res.status).toBe(201);
+    const id = ((await res.json()) as { id: string }).id;
+    const row = await e.land(id);
+    for (const c of LAND_ROAD_COLUMNS) {
+      expect(row[c], `${c} not kept`).toBe(String(OWN_VALUES[c]));
+      expect(row[`${c}_source`], `${c} source`).toBe("Typed");
+    }
+    expect(await e.md5("catalog_units")).toBe(before[0]);
+    expect(await e.md5("catalog_buildings"), "catalog_buildings changed").toBe(before[1]);
+  });
+
+  it("a condominium drops them, never refuses; a wrong one is refused with nothing written", async () => {
+    const e = await apiWorld("e3_can_ho");
+    const condo = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Toà] X" },
+      unitAttributes: { propertySubType: "Condominium", ...TYPED_LAND },
+    });
+    expect(condo.status).toBe(201);
+    const row = await e.land(((await condo.json()) as { id: string }).id);
+    expect(LAND_ROAD_COLUMNS.filter((c) => row[c] !== null)).toEqual([]);
+    const count = async () =>
+      (await e.o.query<{ n: string }>("select count(*)::text as n from listings")).rows[0]!.n;
+    const n = await count();
+    const wrong = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+      unitAttributes: { propertySubType: "Townhouse", openSides: 4 },
+    });
+    expect(wrong.status, "open sides 4 accepted").toBe(400);
+    expect(await count()).toBe(n);
   });
 });

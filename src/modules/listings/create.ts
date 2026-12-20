@@ -5,6 +5,7 @@
 import type { ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
+import { LAND_ROAD_FIELDS, type LandRoadField, type LandRoadValues } from "./land-road";
 import { createdEvent, type CreatedSource } from "./events";
 import { recordListingEvents } from "./record-events";
 import { REUSABLE_STATUSES } from "./reuse";
@@ -129,14 +130,17 @@ export async function createListings(
 
 /**
  * Row DT-7 (AC-4, Hỏi-5 a): the unit values a person typed in the new-unit draft, on the listing just added in the same
- * transaction: each becomes an own value with its source «Typed», over whatever an earlier listing brought back.
+ * transaction: each becomes an own value with its source «Typed», over whatever an earlier listing brought back. Row
+ * DT-8: the land and road values typed with them too (setTypedLandRoad).
  */
 export async function setTypedValues(
   c: Queryable,
   listingId: string,
-  values: Partial<UnitAttributeValues>,
+  values: Partial<UnitAttributeValues & LandRoadValues>,
 ): Promise<void> {
   if (Object.keys(values).length === 0) return;
+  await setTypedLandRoad(c, listingId, values);
+  if (!UNIT_ATTRIBUTE_FIELDS.some((f) => values[f] !== undefined)) return;
   await c.query(
     `update listings set
        living_area = coalesce($2::numeric, living_area),
@@ -152,6 +156,38 @@ export async function setTypedValues(
      where id = $1`,
     [listingId, ...fileParams(values)],
   );
+}
+
+/** Row DT-8: the column of each land and road value on listings (migration 059). */
+const LAND_COLUMN: Readonly<Record<LandRoadField, string>> = {
+  lotSizeArea: "lot_size_area",
+  buildingAreaTotal: "building_area_total",
+  lotWidth: "lot_width",
+  lotDepth: "lot_depth",
+  lotShape: "lot_shape",
+  roadFrontageType: "road_frontage_type",
+  roadWidth: "road_width",
+  openSides: "open_sides",
+};
+
+/**
+ * Row DT-8 (AC-2): the land and road values typed in the new-unit draft, on the listing just added in the same
+ * transaction, each an own value with its source «Typed». Only the fields named are written; the others stay empty.
+ */
+export async function setTypedLandRoad(
+  c: Queryable,
+  listingId: string,
+  values: Partial<LandRoadValues>,
+): Promise<void> {
+  const named = LAND_ROAD_FIELDS.filter((f) => values[f] !== undefined);
+  if (named.length === 0) return;
+  const sets = named.map(
+    (f, i) => `${LAND_COLUMN[f]} = $${i + 2}, ${LAND_COLUMN[f]}_source = 'Typed'`,
+  );
+  await c.query(`update listings set ${sets.join(", ")} where id = $1`, [
+    listingId,
+    ...named.map((f) => values[f]),
+  ]);
 }
 
 /** What setFileValues did to one listing. */

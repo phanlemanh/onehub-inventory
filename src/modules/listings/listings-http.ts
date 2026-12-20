@@ -32,6 +32,7 @@ import { recordListingEvents } from "./record-events";
 import { readyToList, type ReadyCondition } from "./ready";
 import { applyChange, type CustomCheck, type Invalid, type ListingChange } from "./save-door";
 import { OPEN_STATUSES, STANDARD_STATUSES } from "./sample";
+import { LAND_ROAD_FIELDS } from "./land-road";
 import { UNIT_ATTRIBUTE_FIELDS } from "./unit-attributes";
 import {
   DETAILS_TEXT_LIMIT,
@@ -91,8 +92,19 @@ const UNIT_ATTRIBUTES = {
   bedroomsTotal: z.number().int().nullable().optional(),
   directionFaces: z.string().max(16).nullable().optional(),
   propertySubType: z.string().max(32).nullable().optional(),
+  // Row DT-8: the eight land and road values (migration 059), checked by landRoadFits in the save door.
+  lotSizeArea: z.number().nullable().optional(),
+  buildingAreaTotal: z.number().nullable().optional(),
+  lotWidth: z.number().nullable().optional(),
+  lotDepth: z.number().nullable().optional(),
+  lotShape: z.string().max(32).nullable().optional(),
+  roadFrontageType: z.string().max(32).nullable().optional(),
+  roadWidth: z.number().nullable().optional(),
+  openSides: z.number().int().nullable().optional(),
   // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
-  sources: z.partialRecord(z.enum(UNIT_ATTRIBUTE_FIELDS), z.literal("File")).optional(),
+  sources: z
+    .partialRecord(z.enum([...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]), z.literal("File"))
+    .optional(),
 };
 
 /**
