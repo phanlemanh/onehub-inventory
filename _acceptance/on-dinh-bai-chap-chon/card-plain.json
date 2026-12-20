@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Bài kiểm của kho thôi đỏ ngẫu nhiên ở bốn chỗ đã đo, nên một lượt chấm không còn bị mất vì máy bận; không bài khẳng định nào bị nới, không chạy lại cho qua.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ sửa ca «đóng hộp chọn khi một đợt đang gửi» bằng đúng bốn dòng của PR #377 (sửa cùng ca ấy), nên gộp trước hay sau đều không xung đột; ca chạy nhanh hơn chừng 2,4 lần."},
+    {"id": "AC-2", "p": "Sẽ cho ca «gửi nhiều dòng thành nhiều đợt» một giờ chờ riêng, trần chung 20 giây của mọi bài kiểm giữ nguyên."},
+    {"id": "AC-3", "p": "Sẽ cho các ca chậm của hai bộ kiểm cổng bằng chứng một giờ chờ riêng, chọn ca theo số đo chứ không theo cảm giác."},
+    {"id": "AC-4", "p": "Sẽ làm mọi bài kiểm trình duyệt chờ trang còn đúng một tiêu đề rồi mới đọc tiêu đề, ở cả 21 chỗ phép quét tìm ra, không chỉ ở ca điện thoại đã đỏ."},
+    {"id": "AC-5", "p": "Sẽ chạy ca điện thoại đã đỏ mười lần liền ở khổ 360, cả nền sáng lẫn nền tối, không thử lại; đây là phép canh hồi quy, không phải bằng chứng duy nhất của bản sửa."},
+    {"id": "AC-6", "p": "Sẽ chạy ba bộ kiểm đơn vị không thử lại và ghi ba lượt trước, ba lượt sau, xen kẽ trên cùng một máy."}
+  ],
+  "wont_do": [
+    {"id": "AC-7", "p": "Sẽ KHÔNG nới bất kỳ bài khẳng định nào, không thêm chạy lại, không bỏ qua ca nào; phép soi chênh lệch chặn mọi dòng ngoài phép."},
+    {"id": "OOS-1", "p": "KHÔNG đụng ca nạp tệp AI ngẫu nhiên: dãy NT-C2 đã sửa gốc (36,7 → 6,8 giây) và đang ở vòng chấm thứ 5."},
+    {"id": "OOS-2", "p": "KHÔNG đụng bộ lọc đầu cột và nút Trạng thái: dãy V đang sửa."},
+    {"id": "OOS-3", "p": "KHÔNG nâng trần chờ chung, không thêm chạy lại hay đánh dấu chậm ở đâu, không đổi cấu hình trình duyệt kiểm."},
+    {"id": "OOS-4", "p": "KHÔNG sửa hai ca khác của màn phân lớp chạy 3–4 giây trên máy bận: chúng không có trong danh sách đã đo; ghi thành việc sau nếu cần."},
+    {"id": "OOS-5", "p": "KHÔNG gộp trước BH-6 và không bật tự gộp trước lượt: PR này buộc ba nhánh khác chạy lại lượt kiểm trình duyệt dài."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Danh sách phải phủ là đúng danh sách chỗ chập chờn bên MacBook đo trên issue #243 lúc 11:41Z ngày 20/12, trong phạm vi G chốt; mỗi chỗ một tiêu chí."},
+    {"i": 1, "p": "Chỗ bị loại có ghi lý do trong sổ quyết định; không quét không gian tiêu chí vì danh sách đã cho sẵn."},
+    {"i": 2, "p": "Bảng: chỗ chập chờn · số đo đã có · có trong việc này không · tiêu chí."},
+    {"i": 3, "p": "Ca «đóng hộp chọn khi một đợt đang gửi»: trên main chạy 11,5 rồi 17,1 rồi 20,1 giây (MacBook) — có, bằng dòng của #377 (AC-1, AC-6)."},
+    {"i": 4, "p": "Ca «gửi nhiều dòng thành nhiều đợt»: 15,2–17,3 giây trên máy chậm — có, giờ chờ riêng (AC-2, AC-6)."},
+    {"i": 5, "p": "Hai bộ kiểm cổng bằng chứng: «từng quá 20 giây trên máy chậm»; trên Studio bận ca dài nhất 13,6 giây — có, giờ chờ riêng theo số đo (AC-3, AC-6)."},
+    {"i": 6, "p": "Ca điện thoại đọc tiêu đề khi trang còn hai tiêu đề: đỏ ở khổ 360 — có (AC-4, AC-5)."},
+    {"i": 7, "p": "Cả lớp «đọc tiêu đề khi trang còn hai tiêu đề»: phép quét tìm 21 chỗ trên main — có (AC-4)."},
+    {"i": 8, "p": "Ca nạp tệp AI ngẫu nhiên: 36,7 → 6,8 giây sau bản sửa gốc của NT-C2 — không, thuộc NT-C2."},
+    {"i": 9, "p": "Bộ lọc đầu cột, nút Trạng thái — không, dãy V đang sửa."},
+    {"i": 10, "p": "Không nới khẳng định, không chạy lại — có (AC-7)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Giờ chờ của ca «gửi nhiều dòng» là máy tự quyết, còn giờ chờ của các ca cổng bằng chứng lại hỏi anh, nên anh có thể ký mà một nửa con số không ai chốt. Đã sửa: cả hai con số (giờ chờ và ngưỡng chọn ca) gộp vào Hỏi-1, sống ở một chỗ, mọi phép đo đọc từ đó."},
+    {"i": 1, "p": "Thử ngược ca điện thoại trên máy trống có thể xanh cả trên main, nên không chứng được bản sửa có tác dụng. Đã sửa bằng cách nói thẳng: phép ấy là canh hồi quy; bằng chứng cho cả lớp là phép quét, vốn đỏ đúng 21 chỗ trên main. Không dựng thêm bộ làm chậm trang vì vượt phạm vi."},
+    {"i": 2, "p": "Phép quét chưa coi chạm (tap), nhấp đúp, Enter trên bàn phím… là bước chuyển trang, nên một ca điện thoại có thể lọt. Đã sửa: viết trước bảng 13 bước chuyển trang; mỗi bước có một bản phá phải đỏ đúng dòng, và một bản đối chứng phải xanh."},
+    {"i": 3, "p": "Phép so với #377 dùng bản chép tay, nên nếu #377 đổi thì vẫn xanh mà lúc gộp lại xung đột. Đã sửa: lúc chấm lấy thẳng nhánh #377, bản chép lệch thì đỏ."},
+    {"i": 4, "p": "Lời hứa «ba lượt trước, ba lượt sau, xen kẽ, cùng máy» chưa có phép đo nào canh. Đã sửa: một phép đọc tệp số đo, thiếu một lượt hay khác máy thì đỏ."}
+  ]
+}
