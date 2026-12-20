@@ -142,6 +142,25 @@ export function groupedSearch(params: Pick<URLSearchParams, "keys" | "getAll">):
   return gathered.toString();
 }
 
+/**
+ * One group of the column (row BH-3, the owner's trial of 16/12: one look for every left column). Its head is in
+ * capitals as in ReUI's Verve template, by style only, so the label keeps its own writing for a screen reader and for
+ * every reading of the text; the vendor label keeps its own size (12 px). The only capitals by style in the product:
+ * design/language.md, «Viết hoa».
+ */
+function ColumnGroup({ head, children }: { head: string; children: ReactNode }) {
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>
+        <span data-slot="column-group-head" className="uppercase">
+          {head}
+        </span>
+      </SidebarGroupLabel>
+      <SidebarGroupContent>{children}</SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 /** A place and, when it holds others, the arrow that opens them without leaving the open place (row BH-1). */
 function FoldRow({
   name,
@@ -254,77 +273,70 @@ function FoldedPlaces({
     <nav ref={nav} aria-label={title} className="flex flex-col">
       {plain.length > 0 ? (
         // The screen's own group keeps its head, as every other column's groups do (design/ia.md C-3).
-        <SidebarGroup>
-          <SidebarGroupLabel>{title}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {plain.map((link) => (
-                <SidebarMenuItem key={link.href}>
-                  <SidebarMenuButton isActive={link === active} render={anchorOf(link)}>
-                    <LayoutListIcon aria-hidden="true" />
-                    <span>{link.title}</span>
-                    {markOf(link)}
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      ) : null}
-      <SidebarGroup>
-        <SidebarGroupLabel>{heading}</SidebarGroupLabel>
-        <SidebarGroupContent>
-          {projects.length === 0 ? (
-            // No unit yet: the same sentence the column has always said, under the same head (row 2c).
-            <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
-              {sections.find((x) => x.empty)?.empty}
-            </p>
-          ) : null}
+        <ColumnGroup head={title}>
           <SidebarMenu>
-            {projects.map(({ title: name = "", items: [whole, ...places] }) => {
-              const opened = open.project === name;
-              return whole ? (
-                <SidebarMenuItem key={name} data-slot="place-project">
-                  <FoldRow
-                    name={name}
-                    open={opened}
-                    onPress={
-                      places.length > 0
-                        ? () =>
-                            setOwn({ here, at: { project: opened ? null : name, complex: null } })
-                        : null
-                    }
-                  >
-                    <SidebarMenuButton
-                      isActive={whole === active}
-                      // A long name is cut, as in the trial; the pointer reads it whole (owner, 2026-12-18).
-                      render={cloneElement(anchorOf(whole) as ReactElement<{ title?: string }>, {
-                        title: name,
-                      })}
-                      // Pressing the open project again unfolds it, when its arrow had folded it.
-                      onClick={() => setOwn(null)}
-                    >
-                      <Building2Icon aria-hidden="true" />
-                      <span>{name}</span>
-                      {markOf(whole)}
-                    </SidebarMenuButton>
-                  </FoldRow>
-                  {opened && places.length > 0 ? (
-                    <PlaceList
-                      places={places}
-                      active={active}
-                      open={open.complex}
-                      anchorOf={anchorOf}
-                      markOf={markOf}
-                      onOpen={(complex) => setOwn({ here, at: { project: name, complex } })}
-                    />
-                  ) : null}
-                </SidebarMenuItem>
-              ) : null;
-            })}
+            {plain.map((link) => (
+              <SidebarMenuItem key={link.href}>
+                <SidebarMenuButton isActive={link === active} render={anchorOf(link)}>
+                  {link.icon ?? <LayoutListIcon aria-hidden="true" />}
+                  <span>{link.title}</span>
+                  {markOf(link)}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
           </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+        </ColumnGroup>
+      ) : null}
+      <ColumnGroup head={heading}>
+        {projects.length === 0 ? (
+          // No unit yet: the same sentence the column has always said, under the same head (row 2c).
+          <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
+            {sections.find((x) => x.empty)?.empty}
+          </p>
+        ) : null}
+        <SidebarMenu>
+          {projects.map(({ title: name = "", items: [whole, ...places] }) => {
+            const opened = open.project === name;
+            return whole ? (
+              <SidebarMenuItem key={name} data-slot="place-project">
+                <FoldRow
+                  name={name}
+                  open={opened}
+                  onPress={
+                    places.length > 0
+                      ? () => setOwn({ here, at: { project: opened ? null : name, complex: null } })
+                      : null
+                  }
+                >
+                  <SidebarMenuButton
+                    isActive={whole === active}
+                    // A long name is cut, as in the trial; the pointer reads it whole (owner, 2026-12-18).
+                    render={cloneElement(anchorOf(whole) as ReactElement<{ title?: string }>, {
+                      title: name,
+                    })}
+                    // Pressing the open project again unfolds it, when its arrow had folded it.
+                    onClick={() => setOwn(null)}
+                  >
+                    <Building2Icon aria-hidden="true" />
+                    <span>{name}</span>
+                    {markOf(whole)}
+                  </SidebarMenuButton>
+                </FoldRow>
+                {opened && places.length > 0 ? (
+                  <PlaceList
+                    places={places}
+                    active={active}
+                    open={open.complex}
+                    anchorOf={anchorOf}
+                    markOf={markOf}
+                    onOpen={(complex) => setOwn({ here, at: { project: name, complex } })}
+                  />
+                ) : null}
+              </SidebarMenuItem>
+            ) : null;
+          })}
+        </SidebarMenu>
+      </ColumnGroup>
     </nav>
   );
 }
@@ -457,13 +469,18 @@ export function SecondColumnNav({
       />
     );
   }
-  const entryOf = (link: NavLink) => {
+  const entryOf = (link: NavLink, nested = false) => {
     const active = link === activeLink;
+    // A first-level entry is drawn as the inventory's: its icon or dot, then the name, on the column's one edge (row
+    // BH-3). The places inside it keep the nested list of row 2d, with no icon.
+    const Row = nested ? SidebarMenuSubItem : SidebarMenuItem;
+    const RowButton = nested ? SidebarMenuSubButton : SidebarMenuButton;
     const button = (
-      <SidebarMenuSubButton isActive={active} render={anchorOf(link)}>
+      <RowButton isActive={active} render={anchorOf(link)}>
+        {nested ? null : link.icon}
         <span className="truncate">{link.title}</span>
         {markOf(link)}
-      </SidebarMenuSubButton>
+      </RowButton>
     );
     const row = link.trailing ? (
       // The «…» stands beside the entry, shown on hover, keyboard focus, touch and the open entry.
@@ -483,29 +500,26 @@ export function SecondColumnNav({
       button
     );
     return (
-      <SidebarMenuSubItem key={`${link.href}-${link.title}`}>
+      <Row key={`${link.href}-${link.title}`}>
         {row}
         {link.children?.length ? (
           // The places inside this one (row 2d): one nested list of the same entries.
-          <SidebarMenuSub>{link.children.map((child) => entryOf(child))}</SidebarMenuSub>
+          <SidebarMenuSub>{link.children.map((child) => entryOf(child, true))}</SidebarMenuSub>
         ) : null}
-      </SidebarMenuSubItem>
+      </Row>
     );
   };
   return (
     <nav aria-label={entry.title} className="flex flex-col">
       {sections.map((section, i) => (
-        <SidebarGroup key={section.title ?? i}>
-          <SidebarGroupLabel>{section.title ?? entry.title}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            {section.items.length === 0 && section.empty ? (
-              <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
-                {section.empty}
-              </p>
-            ) : null}
-            <SidebarMenuSub>{section.items.map((link) => entryOf(link))}</SidebarMenuSub>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <ColumnGroup key={section.title ?? i} head={section.title ?? entry.title}>
+          {section.items.length === 0 && section.empty ? (
+            <p data-slot="second-column-empty" className="px-2 text-xs text-muted-foreground">
+              {section.empty}
+            </p>
+          ) : null}
+          <SidebarMenu>{section.items.map((link) => entryOf(link))}</SidebarMenu>
+        </ColumnGroup>
       ))}
     </nav>
   );
