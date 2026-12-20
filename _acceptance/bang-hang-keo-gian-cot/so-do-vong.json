@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "bang-hang-keo-gian-cot",
-  "ghi_luc": "2026-12-20T02:42:22Z",
+  "ghi_luc": "2026-12-20T09:17:22Z",
   "vong_cham": 4,
   "luot": [
     {
@@ -36,10 +36,14 @@
     {
       "nguon": "r1",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "repin-do:repin-20261220T072038Z-88590",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -64,8 +68,8 @@
     "nhat": 0
   },
   "gio_may": {
-    "gio_may": 38.31,
-    "gio_cho": 13.53,
-    "phan_tram_tuan": 22.34
+    "gio_may": 45.06,
+    "gio_cho": 13.72,
+    "phan_tram_tuan": 38.54
   }
 }
