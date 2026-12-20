@@ -320,23 +320,86 @@ const TYPED_LAND = {
   openSides: 2,
 } as const;
 
+/** The first of the eight a row read back from listings got wrong, in the words E3 pins; null when all eight are right. */
+function landWrong(path: string, row: Record<string, string | null>): string | null {
+  for (const c of LAND_ROAD_COLUMNS) {
+    const want = String(OWN_VALUES[c]);
+    if (row[c] !== want) return `lot field ${c} of ${path} reads ${row[c]}, expected ${want}`;
+    if (row[`${c}_source`] !== "Typed")
+      return `source of ${c} reads ${row[`${c}_source`]}, expected Typed`;
+  }
+  return null;
+}
+
+/** The catalog table whose digest changed across the adds, in the words E3 pins; null when neither changed. */
+function catalogChanged(
+  before: readonly [string, string],
+  after: readonly [string, string],
+): string | null {
+  if (after[0] !== before[0]) return "catalog_units changed";
+  if (after[1] !== before[1]) return "catalog_buildings changed";
+  return null;
+}
+
 describe("E3 · AC-2 · the add door keeps the typed land and road values", () => {
-  it("a townhouse made by hand keeps all eight as own values typed by the company; the catalog does not change", async () => {
+  it("AC-2 · add keeps eight own values: a catalog unit, a pending unit and a unit made by hand as a town house", async () => {
     const e = await apiWorld("e3");
-    const before = [await e.md5("catalog_units"), await e.md5("catalog_buildings")];
-    const res = await e.add({
-      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
-      unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
-    });
-    expect(res.status).toBe(201);
-    const id = ((await res.json()) as { id: string }).id;
-    const row = await e.land(id);
-    for (const c of LAND_ROAD_COLUMNS) {
-      expect(row[c], `${c} not kept`).toBe(String(OWN_VALUES[c]));
-      expect(row[`${c}_source`], `${c} source`).toBe("Typed");
+    const [{ upi }] = (
+      await e.o.query<{ upi: string }>(`select upi from catalog_units order by upi limit 1`)
+    ).rows as [{ upi: string }];
+    await e.o.query(`update catalog_units set property_sub_type = 'Townhouse' where upi = $1`, [
+      upi,
+    ]);
+    const [{ id: pendingUnitId }] = (
+      await e.o.query<{ id: string }>(
+        `insert into company_pending_units (company_id, raw_code) values ($1, $2) returning id::text`,
+        [e.w.A, e.nonce()],
+      )
+    ).rows as [{ id: string }];
+    const before = [await e.md5("catalog_units"), await e.md5("catalog_buildings")] as const;
+    const paths: readonly (readonly [string, Record<string, unknown>])[] = [
+      ["the catalog unit", { unit: { upi }, unitAttributes: TYPED_LAND }],
+      [
+        "the pending unit",
+        {
+          unit: { pendingUnitId },
+          unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+        },
+      ],
+      [
+        "the unit made by hand",
+        {
+          unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+          unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+        },
+      ],
+    ];
+    for (const [path, body] of paths) {
+      const res = await e.add(body);
+      expect(res.status, `${path}: add answered ${res.status}`).toBe(201);
+      const id = ((await res.json()) as { id: string }).id;
+      expect(landWrong(path, await e.land(id))).toBeNull();
     }
-    expect(await e.md5("catalog_units")).toBe(before[0]);
-    expect(await e.md5("catalog_buildings"), "catalog_buildings changed").toBe(before[1]);
+    const after = [await e.md5("catalog_units"), await e.md5("catalog_buildings")] as const;
+    expect(catalogChanged(before, after)).toBeNull();
+  });
+
+  it("break: a wrong value, a wrong source and a changed catalog are named in the eval's words", () => {
+    const right = Object.fromEntries(
+      LAND_ROAD_COLUMNS.flatMap((c) => [
+        [c, String(OWN_VALUES[c])],
+        [`${c}_source`, "Typed"],
+      ]),
+    ) as Record<string, string | null>;
+    expect(landWrong("the pending unit", right)).toBeNull();
+    expect(landWrong("the pending unit", { ...right, lot_width: "5" })).toBe(
+      "lot field lot_width of the pending unit reads 5, expected 5.5",
+    );
+    expect(landWrong("the catalog unit", { ...right, road_width_source: "Catalog" })).toBe(
+      "source of road_width reads Catalog, expected Typed",
+    );
+    expect(catalogChanged(["a", "b"], ["a", "c"])).toBe("catalog_buildings changed");
+    expect(catalogChanged(["a", "b"], ["x", "b"])).toBe("catalog_units changed");
   });
 
   it("a condominium drops them, never refuses; a wrong one is refused with nothing written", async () => {
@@ -392,5 +455,47 @@ describe("E4 · AC-3 · the save door keeps and writes the land and road values"
     expect({ ...after, lot_width: before.lot_width }).toEqual(before);
     const { listing } = (await res.json()) as { listing: Record<string, unknown> };
     expect(listing).toMatchObject({ ...TYPED_LAND, lotWidth: 6, lotWidthSource: "Typed" });
+  });
+});
+
+/** The first own value or source a change of kind lost or altered, in the words E9 pins; null when all sixteen hold. */
+function landKeptWrong(
+  start: Record<string, string | null>,
+  now: Record<string, string | null>,
+): string | null {
+  for (const c of LAND_ROAD_COLUMNS) {
+    if (now[c] !== start[c] || now[`${c}_source`] !== start[`${c}_source`])
+      return `own ${c.replaceAll("_", " ")} cleared by a type change`;
+  }
+  return null;
+}
+
+describe("E9 · AC-9 · a change of kind through the save door keeps the land and road values", () => {
+  it("town house → apartment → town house keeps all eight own values and their sources byte for byte", async () => {
+    const e = await apiWorld("e9");
+    const res = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+      unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+    });
+    expect(res.status).toBe(201);
+    const id = ((await res.json()) as { id: string }).id;
+    const start = await e.land(id);
+    for (const kind of ["Condominium", "Townhouse"]) {
+      const saved = await e.patch(id, { field: "unitAttributes", propertySubType: kind });
+      expect(saved.status, `save as ${kind} answered ${saved.status}`).toBe(200);
+      expect(landKeptWrong(start, await e.land(id))).toBeNull();
+    }
+  });
+
+  it("break: a save door that clears the lot width on the way is named", async () => {
+    const e = await apiWorld("e9x");
+    const res = await e.add({
+      unit: { code: e.nonce(), buildingText: "[Dãy] A" },
+      unitAttributes: { propertySubType: "Townhouse", ...TYPED_LAND },
+    });
+    const id = ((await res.json()) as { id: string }).id;
+    const start = await e.land(id);
+    expect((await e.patch(id, { field: "unitAttributes", lotWidth: null })).status).toBe(200);
+    expect(landKeptWrong(start, await e.land(id))).toBe("own lot width cleared by a type change");
   });
 });
