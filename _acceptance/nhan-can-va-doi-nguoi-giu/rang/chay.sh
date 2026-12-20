@@ -45,6 +45,58 @@ pwdem() {
   rm -f "$out"
   return "$code"
 }
+# E15 in pieces (G 20/12, rule 44: how it runs changes, what it measures does not). E15_CHIA=<n> runs the tests/db step
+# on this lane as before, and the tests/e2e-db step as n Playwright shards at once, each on its own Postgres lane. The
+# first shard goes through the batch's may-phu runner, which sends it to the helper slot this lane holds, or runs it
+# here when the lane holds none; E15_MAY_PHU=<path> names the runner, empty runs every shard here. No machine is named.
+# The shards' JSON reports are joined against the full list of the same command (rang/gop-manh.mjs): every listed test
+# in some shard, none red. Then chi-mot-ky-vong runs once, as before. Every step runs even when another is red.
+may_phu_tim() {
+  local goc; goc="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
+  ls "$goc"/.acceptance-runs/*/loi/may-phu.mjs 2>/dev/null | head -1
+}
+lan_rieng() { # <lane> <port> <command…>: a Postgres lane of its own for one shard here, removed when it ends
+  local lane="$1" port="$2"; shift 2
+  DB_LANE="$lane" DB_PORT="$port" make db-down > /dev/null 2>&1 || true
+  DB_LANE="$lane" DB_PORT="$port" make db-up > /dev/null || return 1
+  local code=0
+  DB_LANE="$lane" DB_PORT="$port" "$@" || code=$?
+  DB_LANE="$lane" DB_PORT="$port" make db-down > /dev/null || true
+  return "$code"
+}
+e15_chia() {
+  local n="$1" D=".acceptance-runs/$T/e15-chia" mp i code=0
+  mp="${E15_MAY_PHU-$(may_phu_tim)}"
+  rm -rf "$D" && mkdir -p "$D"
+  PLAYWRIGHT_JSON_OUTPUT_NAME="$D/danh-sach.json" $PWDB tests/e2e-db --list --reporter=json > /dev/null 2>&1 || {
+    echo "e15-chia: không liệt kê được tests/e2e-db" >&2; return 1; }
+  local pids=() names=()
+  ( mot_luot $VDB tests/db ) > "$D/db.log" 2>&1 & pids+=("$!"); names+=("tests/db")
+  for i in $(seq 1 "$n"); do
+    local lane="${DB_LANE}m$i" port=$((DB_PORT + 20 + i))
+    local cmd=(env PLAYWRIGHT_JSON_OUTPUT_NAME="$D/manh-$i.json" npx playwright test -c playwright.db.config.ts tests/e2e-db
+      --shard="$i/$n" --reporter=list,./tests/e2e/gac-hydration.ts,json)
+    if [ "$i" = 1 ] && [ -n "$mp" ]; then
+      ( node "$mp" --xuat-xu --db "$lane:$port" -- "${cmd[@]}" ) > "$D/manh-$i.log" 2>&1 &
+    else
+      ( lan_rieng "$lane" "$port" "${cmd[@]}" ) > "$D/manh-$i.log" 2>&1 &
+    fi
+    pids+=("$!"); names+=("e2e-db mảnh $i/$n")
+  done
+  local logs=("$D/db.log"); for i in $(seq 1 "$n"); do logs+=("$D/manh-$i.log"); done
+  for i in "${!pids[@]}"; do
+    local c=0 may; wait "${pids[$i]}" || c=$?
+    # Where each piece ran (G 20/12): may-phu names its machine on its last line; a piece run here names this host.
+    may="$(grep -a '^may-phu-xuat-xu: ' "${logs[$i]}" | tail -n 1 | sed 's/^may-phu-xuat-xu: //')"
+    echo "e15-chia: ${names[$i]} thoát $c, chạy trên ${may:-$(hostname -s) (tại chỗ)}" >&2
+    [ "$c" -eq 0 ] || code=1
+  done
+  for f in "${logs[@]}"; do echo "── $f"; tail -n 12 "$f"; done
+  local reports=(); for i in $(seq 1 "$n"); do reports+=("$D/manh-$i.json"); done
+  node "_acceptance/$T/rang/gop-manh.mjs" "$D/danh-sach.json" "${reports[@]}" || code=1
+  node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" || code=1
+  return "$code"
+}
 case "${1:-}" in
   E1) $V src/modules/listings/keeper.test.ts -t "nhan-can" && $VDB tests/db/$F.db.test.ts -t "nhan-can" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-nhan-de-nguoi-giu" ;;
@@ -73,6 +125,7 @@ case "${1:-}" in
   # rule 44, as DT-7: the lines those rows changed are not 18d's); unset keeps merge-base with origin/main.
   E15) if [ -n "${GOC_18D:-}" ]; then export BASE="$GOC_18D"; fi
       echo "E15 gốc: $(git rev-parse "${BASE:-$(git merge-base HEAD origin/main)}")"
-      mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" ;;
+      if [ "${E15_CHIA:-1}" -gt 1 ]; then e15_chia "$E15_CHIA"; else
+      mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs"; fi ;;
   *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
 esac
