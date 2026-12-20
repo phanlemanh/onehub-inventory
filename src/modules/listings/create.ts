@@ -127,6 +127,33 @@ export async function createListings(
   return { created };
 }
 
+/**
+ * Row DT-7 (AC-4, Hỏi-5 a): the unit values a person typed in the new-unit draft, on the listing just added in the same
+ * transaction: each becomes an own value with its source «Typed», over whatever an earlier listing brought back.
+ */
+export async function setTypedValues(
+  c: Queryable,
+  listingId: string,
+  values: Partial<UnitAttributeValues>,
+): Promise<void> {
+  if (Object.keys(values).length === 0) return;
+  await c.query(
+    `update listings set
+       living_area = coalesce($2::numeric, living_area),
+       living_area_source = case when $2::numeric is null then living_area_source else 'Typed' end,
+       floor = coalesce($3::text, floor),
+       floor_source = case when $3::text is null then floor_source else 'Typed' end,
+       bedrooms_total = coalesce($4::integer, bedrooms_total),
+       bedrooms_total_source = case when $4::integer is null then bedrooms_total_source else 'Typed' end,
+       direction_faces = coalesce($5::text, direction_faces),
+       direction_faces_source = case when $5::text is null then direction_faces_source else 'Typed' end,
+       property_sub_type = coalesce($6::text, property_sub_type),
+       property_sub_type_source = case when $6::text is null then property_sub_type_source else 'Typed' end
+     where id = $1`,
+    [listingId, ...fileParams(values)],
+  );
+}
+
 /** What setFileValues did to one listing. */
 export type FileValuesOutcome = "set" | "typed-kept" | "locked" | "nothing-new" | "not-found";
 

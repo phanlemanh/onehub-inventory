@@ -393,7 +393,7 @@ describe("sua-thong-tin-can · hồ sơ căn", () => {
     // The screen's count is the one rule's count on the saved listing.
     const listing = saved.get(id)!;
     const count = document.querySelector('[data-slot="listing-completeness-count"]')?.textContent;
-    const rule = completeness({ ...listing, listPrice: data.listings[0]!.listPrice });
+    const rule = completeness({ ...listing, listPrice: data.listings[0]!.listPrice }, data.unit);
     // Row 3h (B): a complete listing says it on one line.
     expect(count, "du-thong-tin-cho-hang-15: số đếm").toBe(
       rule.missing.length === 0

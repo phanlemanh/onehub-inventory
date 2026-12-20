@@ -15,10 +15,18 @@ import {
   type RunAs,
 } from "@/modules/company-config/server";
 
-import { createListingFrom, createListings, type ListingUnitRef, type NewListing } from "./create";
+import { typedAttributesFit, typedAttributesFor } from "./add-listing-attributes";
+import {
+  createListingFrom,
+  createListings,
+  setTypedValues,
+  type ListingUnitRef,
+  type NewListing,
+} from "./create";
 import { readPrice } from "./edit-rules";
 import { openListingRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
+import { guessPendingSubType } from "./subtype-guess-read";
 import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 
 export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
@@ -36,7 +44,7 @@ const STATUS: Record<AddListingErrorCode, number> = {
 };
 
 /** Why an add was refused as invalid. */
-export type AddInvalid = "price" | "keeper" | "unit-in-catalog" | LayerProblem;
+export type AddInvalid = "price" | "keeper" | "unit-in-catalog" | "unit-attribute" | LayerProblem;
 
 type Outcome =
   | { kind: "added"; id: string; code: string }
@@ -119,15 +127,21 @@ export async function addListing(
   if (who.scope === "own" && keeper !== who.userId) return { kind: "forbidden" };
   const price = body.listPrice?.trim() ? readPrice(body.listPrice) : null;
   if (price && !price.ok) return { kind: "invalid", why: "price" };
+  // Row DT-7, S4 round 4: a wrong typed value is refused before anything is written; a code typed by hand makes its
+  // pending unit below, and a refusal after it would leave that unit behind (withCompany commits a returned outcome).
+  if (!typedAttributesFit(body.unitAttributes)) return { kind: "invalid", why: "unit-attribute" };
   const name = await keeperName(c, keeper, who.userId);
   if (!name) return { kind: "invalid", why: "keeper" };
 
   let target: Target;
+  // Row DT-7: the catalog unit's subtype, the kind the typed values follow when the draft chose none.
+  let catalogSubType: string | null = null;
   const u = body.unit;
   if ("upi" in u) {
     const [unit] = await readCatalogUnits(c, [u.upi]);
     if (!unit) return { kind: "not-found" };
     target = { upi: unit.upi, code: u.code ?? unit.unitNumber };
+    catalogSubType = unit.propertySubType ?? null;
   } else if ("pendingUnitId" in u) {
     const code = await pendingCode(c, u.pendingUnitId);
     if (!code) return { kind: "not-found" };
@@ -140,6 +154,11 @@ export async function addListing(
 
   // A pending unit matched to the catalog since names the same place as its catalog unit: an open listing on either
   // one refuses the add (Listing rule one-open-listing-per-unit, unit-search-place.ts).
+  // A pending unit has no catalog value: the kind the draft showed is the one the machine guessed (Hỏi-4 a).
+  if (!("upi" in target)) catalogSubType = await guessPendingSubType(c, target.pendingUnitId);
+  const typed = typedAttributesFor(body.unitAttributes, catalogSubType);
+  if (!typed.ok) return { kind: "invalid", why: "unit-attribute" };
+
   const ref: ListingUnitRef =
     "upi" in target ? { upi: target.upi } : { pendingUnitId: target.pendingUnitId };
   const open = await openListingOnPlace(c, ref);
@@ -168,6 +187,7 @@ export async function addListing(
     await c.query("savepoint add_listing");
     if (previous) await createListingFrom(c, who.companyId, listing, previous.id);
     else await createListings(c, who.companyId, null, [listing]);
+    await setTypedValues(c, listing.id, typed.values);
     await c.query("release savepoint add_listing");
   } catch (err) {
     const e = err as { code?: string; constraint?: string };

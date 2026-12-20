@@ -167,4 +167,42 @@ describe("unit-search", () => {
       expect.objectContaining({ kind: "pending", pendingId: PENDING, code: "S1.05-1260X" }),
     ]);
   });
+
+  // Row DT-7, S4 round 4: a pending unit matched to a catalog unit that is itself among the near codes names the same
+  // place; the list gives that place once, so the draft has no two rows with one key.
+  it("gives a near place once when a matched pending unit and its catalog unit are both near", async () => {
+    const t = handler(
+      (text) =>
+        (text.includes("with codes as")
+          ? {
+              rows: [
+                { kind: "unit", id: "unt_n", code: "S1.05-1206" },
+                { kind: "pending", id: PENDING, code: "S1.05-1260X" },
+              ],
+              rowCount: 2,
+            }
+          : undefined) ??
+        byKey(text, [unitRow("unt_n", "un")]) ??
+        (text.includes("select id::text, raw_code, building_text, unit_text")
+          ? {
+              rows: [
+                {
+                  id: PENDING,
+                  raw_code: "S1.05-1260X",
+                  building_text: null,
+                  unit_text: null,
+                  unit_key: "unt_n",
+                },
+              ],
+              rowCount: 1,
+            }
+          : undefined),
+    );
+    const { body } = await t.get("S1.05-1260");
+    const places = body.near.map((n) =>
+      n.kind === "unit" ? `unit:${n.upi}` : `pending:${n.pendingId}`,
+    );
+    expect(places, "one row for each place among the near codes").toEqual(["unit:un"]);
+    expect(body.near[0]).toEqual(expect.objectContaining({ kind: "unit", code: "S1.05-1206" }));
+  });
 });

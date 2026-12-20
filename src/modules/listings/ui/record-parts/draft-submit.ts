@@ -20,13 +20,22 @@ import {
   type DraftTyped,
 } from "./draft-rules";
 import { readDraft, updateDraft } from "./draft-state";
+import type { TypedUnitAttributes } from "../../add-listing-attributes";
+import { draftUnitValues } from "../draft-unit-values";
 
 /** What the draft sends, or why nothing can be sent yet: an error under one input. */
 export type DraftRequest =
   { ok: true; body: AddListingBody } | { ok: false; field: "code"; message: string };
 
-/** The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»). */
-export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
+/**
+ * The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»); with row DT-7,
+ * the unit values the draft keeps for the kind it shows (draft-unit-values.ts).
+ */
+export function requestOf(
+  s: DraftState,
+  typed: DraftTyped,
+  unitAttributes: TypedUnitAttributes = {},
+): DraftRequest {
   const chosen = s.chosen;
   if (chosen?.openListingId)
     return { ok: false, field: "code", message: openListingRefusal(typed.code) };
@@ -56,6 +65,7 @@ export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
       ...(s.keeper ? { listAgentUserId: s.keeper } : {}),
       ...price,
       ...(reuse === null ? {} : { reuse }),
+      ...(Object.keys(unitAttributes).length > 0 ? { unitAttributes } : {}),
     },
   };
 }
@@ -101,6 +111,8 @@ export function outcomeOf(
         return { kind: "field", field: "keeper", message: DRAFT_COPY.keeperRefused() };
       if (b.why === "unit-in-catalog")
         return { kind: "field", field: "code", message: DRAFT_COPY.unitInCatalog() };
+      if (b.why === "unit-attribute")
+        return { kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false };
       if (typeof b.why === "string")
         return { kind: "field", field: "code", message: DRAFT_COPY.codeRefused };
       return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
@@ -143,7 +155,13 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
     updateDraft((d) => ({ ...d, errors: { ...d.errors, ...keeper }, submitError: null }));
     return;
   }
-  const request = requestOf(s, checked.value);
+  // Row DT-7: a value the kind shows that its reader does not take stays under its input; nothing is sent.
+  const unit = draftUnitValues(s);
+  if (!unit.ok) {
+    updateDraft((d) => ({ ...d, errors: { ...d.errors, ...unit.errors }, submitError: null }));
+    return;
+  }
+  const request = requestOf(s, checked.value, unit.values);
   if (!request.ok) {
     updateDraft((d) => ({
       ...d,
