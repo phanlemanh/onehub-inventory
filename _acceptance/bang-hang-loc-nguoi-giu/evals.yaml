@@ -63,7 +63,7 @@ evals:
   paths:
   - src/modules/listings/ui/filter-address.ts
   - src/modules/listings/ui/use-filter-address.ts
-  - src/modules/listings/ui/filter-words.ts
+  - src/components/candidate/filter-words.ts
   - src/components/candidate/**
   - tests/bang-hang-loc-nguoi-giu.test.ts
   expected: 'exit 0; ca ''dia-chi-quay-vong'': writeFilterAddress rồi readFilterAddress trả lại đúng lọc người giữ (một người, hai người, «Chưa ai giữ»); một mã không khớp người giữ nào trên bảng được đếm vào dropped, và chip của dải lọc nói «không áp được» mà không hiện mã. Ca ''dia-chi-khong-mang-ten'' (L1): quét mọi kiểu cột của bộ ghi địa chỉ với bảng tên viết trước: không giá trị filter= nào chứa một tên, bất kể kiểu cột. Chiều đỏ: địa chỉ mang tên thì ca in ''dia-chi-khong-mang-ten: địa chỉ có tên <tên>'''
