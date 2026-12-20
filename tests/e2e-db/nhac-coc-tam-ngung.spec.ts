@@ -144,7 +144,7 @@ const panel = (page: Page) => page.locator('[data-slot="call-result"]');
 
 /** Today drawn with its reminder frame, holding every unit in `ids`. */
 async function openToday(page: Page, ids: readonly string[]): Promise<void> {
-  await page.goto("/today");
+  await page.goto("/");
   for (const id of ids) await expect(inFrame(page, id)).toBeVisible();
 }
 
