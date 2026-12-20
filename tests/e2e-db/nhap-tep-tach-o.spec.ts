@@ -229,9 +229,23 @@ test("pictures of the step at the four widths, light and dark", async ({ page },
   for (const scheme of SCHEMES) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.evaluate(() => window.scrollTo(0, 0));
-    await chupAnh(page, {
-      path: join(evidence, `tach-o-${width}-${scheme === "light" ? "sang" : "toi"}.png`),
-      fullPage: true,
-    });
+    const tail = scheme === "light" ? "sang" : "toi";
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    const pageWidth = page.viewportSize()?.width ?? Number(width);
+    // The step is about 4,000 px tall at 1024 and 1440: one frame of it passes the repository's 500 KB limit on an added
+    // file, so the page is cut into frames of FRAME_PX, named so that the E12 glob `tach-*-<tail>.png` reads them all.
+    for (let i = 0, top = 0; top < height; i++, top += FRAME_PX) {
+      await chupAnh(page, {
+        path: join(
+          evidence,
+          i === 0 ? `tach-o-${width}-${tail}.png` : `tach-o-${width}-p${i + 1}-${tail}.png`,
+        ),
+        fullPage: true,
+        clip: { x: 0, y: top, width: pageWidth, height: Math.min(FRAME_PX, height - top) },
+      });
+    }
   }
 });
+
+/** The height of one picture frame: about 270 KB at 1440 wide, under the repository's 500 KB limit on an added file. */
+const FRAME_PX = 2000;
