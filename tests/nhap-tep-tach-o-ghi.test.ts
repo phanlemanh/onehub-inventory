@@ -176,6 +176,19 @@ describe("the note column of a sheet and the company's note field", () => {
     },
   );
 
+  // NT-C3: no-column note field — waits on a labels PR. A note column with no text is skipped, so it makes no field.
+  it("an empty note column makes no field: the note parts keep their cells whole", () => {
+    const empty = rows.map((r) => [r[0]!, r[1]!, ""]);
+    const t = markTable(
+      { headers: ["Mã căn", "Pháp lý", NOTE_HEADER], rows: empty },
+      ctxOf(empty),
+      NO_CHOICES,
+    );
+    expect(t.columns[2]!.target).toEqual({ skip: true });
+    expect(noteHomeOf(BASE, t.columns)).toEqual({ kind: "none" });
+    expect([t.cells[0]![1]!.why, t.rows[0]!.note ?? null]).toEqual(["note-no-field", null]);
+  });
+
   it("a company field «ghi chú.» holds the notes of a sheet with no note column: no field is made for them", () => {
     const layer = { ...BASE, fields: [field("gc", "ghi chú.")] };
     const two = rows.map((r) => r.slice(0, 2));

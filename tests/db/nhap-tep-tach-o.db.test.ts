@@ -224,12 +224,10 @@ describe("split thresholds (E8)", () => {
     const got = written.rows.map((r, i) =>
       r.fate === "create" ? (byId.get(listingIdOf(id, i))?.custom_fields[code] ?? null) : "-",
     );
-    const want = written.rows.map((r, i) => {
-      if (r.fate !== "create") return "-";
-      const note = hand.rows.find((h) => h.row === i + 1)?.note ?? null;
-      const own = (t.rows[i]![at] ?? "").trim();
-      return note ? withFileNote(own, note) : own || null;
-    });
+    // A hand row's note is the listing's whole note value: the file's note cell first, « · », then the split notes.
+    const want = written.rows.map((r, i) =>
+      r.fate === "create" ? (hand.rows.find((h) => h.row === i + 1)?.note ?? null) : "-",
+    );
     expect(got, "a note lost or changed on the way to the listing").toEqual(want);
   });
 
@@ -362,18 +360,40 @@ describe("split thresholds (E8)", () => {
   it("the notes of every batch reach the note column's field the last batch creates", async () => {
     const e = await setUp("e8-lo");
     const cookie = await e.cookieOf(e.w.A);
+    // The note column holds text, so the import makes it a field (an empty one is skipped): on rows of every batch,
+    // with a split note after it, and on rows with no note of their own.
+    const noted = (i: number) => i % 97 === 3 || i === BATCH_ROWS * 2 + 20;
+    const ownOf = (i: number) =>
+      (noted(i) && i >= BATCH_ROWS) || i % 60 === 10 ? `khách xem lần ${i}` : "";
     const rows = Array.from({ length: BATCH_ROWS * 2 + 50 }, (_, i) => [
       `TO-${String(i + 1).padStart(4, "0")}`,
-      i % 97 === 3 ? "Sổ hồng, chủ k nghe máy" : i % 2 === 0 ? "Sổ hồng" : "HĐMB",
-      "",
+      noted(i) ? "Sổ hồng, chủ k nghe máy" : i % 2 === 0 ? "Sổ hồng" : "HĐMB",
+      ownOf(i),
     ]);
     const t = { headers: ["Mã căn", "Pháp lý", NOTE_HEADER], rows };
     const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
-    const code = (await noteFieldsOf(e, e.w.A))[0]?.code;
-    const notes = (await listingsOf(e, id)).filter((l) => l.custom_fields[code!] !== undefined);
-    const want = m.rows.filter((r) => r.fate === "create" && r.note).length;
-    expect([notes.length, want > 3], "a batch's notes lost at the end").toEqual([want, true]);
-    expect(new Set(notes.map((l) => l.custom_fields[code!]))).toEqual(new Set(["chủ k nghe máy"]));
+    const fields = await noteFieldsOf(e, e.w.A);
+    expect(
+      fields.map((f) => f.name),
+      "the note column's field",
+    ).toEqual([NOTE_HEADER]);
+    const code = fields[0]!.code;
+    const withNote = m.rows.flatMap((r, i) => (r.fate === "create" && r.note ? [i] : []));
+    expect(
+      [...new Set(withNote.map((i) => Math.floor(i / BATCH_ROWS)))],
+      "notes in every batch",
+    ).toEqual([0, 1, 2]);
+    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l.custom_fields[code]]));
+    const got = m.rows.map((r, i) =>
+      r.fate === "create" ? (byId.get(listingIdOf(id, i)) ?? null) : "-",
+    );
+    const want = m.rows.map((r, i) => {
+      if (r.fate !== "create") return "-";
+      const own = ownOf(i);
+      const value = r.note ? withFileNote(own, r.note) : own;
+      return value === "" ? null : value;
+    });
+    expect(got, "a batch's notes lost at the end").toEqual(want);
   });
 });
 
