@@ -12,6 +12,7 @@ import type { ListingStandardStatus } from "../../src/generated/ontology";
 import { formatMoney, statusLabel } from "../../src/lib/format";
 import { pasteWords } from "../../src/modules/listings/ui/listing-paste-copy";
 import { cellEditLabels } from "../../src/modules/listings/ui/cell-edit-copy";
+import { tickDisplay } from "./bang-hang-mot-dong-cong-cu-buoc";
 
 const WIDE = new Set(["1024", "1440"]);
 const width = () => test.info().project.name;
@@ -39,8 +40,7 @@ const saves = (page: Page) =>
  * block meant for the columns after the price must not land on it. The short-row cases hide it first.
  */
 async function hideNetToSeller(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Cột", exact: true }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Về tay" }).click();
+  await tickDisplay(page, "Về tay");
   await page.keyboard.press("Escape");
   await expect(
     page.locator('[data-slot="data-region-body"] th[data-col-id="custom.netToSeller"]'),
@@ -518,8 +518,7 @@ test.describe("dan-tu-excel", () => {
     const rows = await rowsWhere(page, 2, priced, "dong-ngan-cot-an");
     await hideNetToSeller(page);
     // Hiding the price puts Diện tích right after the status: the block's second column lands on it.
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
-    await page.getByRole("menuitemcheckbox", { name: "Giá chào" }).click();
+    await tickDisplay(page, "Giá chào");
     await page.keyboard.press("Escape");
     await expect(
       page.locator(`[data-slot="data-region-body"] th[data-col-id="${PRICE}"]`),

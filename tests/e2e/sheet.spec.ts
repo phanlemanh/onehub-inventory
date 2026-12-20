@@ -5,6 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import {
@@ -20,6 +21,14 @@ import {
 } from "./phone-list";
 import { SAMPLE_STATUS_COUNTS } from "../../src/modules/listings/sample";
 import { columnLuminance } from "./do-diem-anh";
+import {
+  DISPLAY,
+  openDisplay,
+  pickStatus,
+  statusButton,
+  tickDisplay,
+  toggleGrouping,
+} from "./bang-hang-mot-dong-cong-cu-buoc";
 import { suaTrang, themKieu } from "./sua-trang";
 
 const WIDE = new Set(["1024", "1440"]);
@@ -242,8 +251,8 @@ test.describe("sheet copy", () => {
       );
       expect(formatMoney(4_650_000_000)).toMatch(/tỷ/);
       // (c) with Toà hidden, a range from Căn to Dự án carries only the shown columns
-      await page.getByRole("button", { name: "Cột", exact: true }).click();
-      await page.getByRole("menuitemcheckbox", { name: "Toà" }).click();
+      // Row BH-4: the column ticks are in «Hiển thị».
+      await tickDisplay(page, "Toà");
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toBeHidden();
       await (await cellOf(page, 1, "Listing.unitNumber")).click({ position: { x: 3, y: 3 } });
@@ -311,11 +320,10 @@ test.describe("sheet frozen columns", () => {
 test.describe("status shortcuts", () => {
   test.skip(() => !["1440", "360"].includes(width()), "shortcuts are measured at 1440 and 360");
 
-  // Row IA-3: the status shortcuts are the chips above the grid (on a phone, above the cards), not the second column.
-  const chips = (page: Page) =>
-    page.locator('[data-slot="status-strip"]').filter({ visible: true }).first();
+  // Row IA-3: the status shortcuts stand above the grid (on a phone, above the cards), not in the second column. Row BH-4:
+  // they are one button with a list, at the head of the toolbar line.
   async function openShortcut(page: Page, title: string): Promise<void> {
-    await chips(page).getByRole("button", { name: title, exact: true }).click();
+    await pickStatus(page, title);
   }
   async function allStatuses(page: Page): Promise<string[]> {
     // Row 2b: on a phone every row is a card in the page (no virtual window), each with its status badge.
@@ -363,10 +371,8 @@ test.describe("status shortcuts", () => {
       await expect(page.locator('[data-slot="region-footer-count"]')).toHaveText(
         `${statuses.length} / 60 dòng`,
       );
-      // The lit chip is the chosen one.
-      await expect(chips(page).locator('[aria-pressed="true"]').first()).toHaveText(
-        statusLabel(status as never),
-      );
+      // The status button says the chosen one.
+      await expect(statusButton(page)).toHaveText(statusLabel(status as never));
       if (status === "Active") {
         await typeFilter(page, "Giá chào", "<=5");
         // Rows left: table rows from 768 px, cards on a phone (row 2b).
@@ -410,7 +416,8 @@ test.describe("sheet axe", () => {
         await typeFilter(page, "Giá chào", "<=5");
       },
     ],
-    ["nhóm", async (page) => page.getByRole("button", { name: "Nhóm theo Toà" }).click()],
+    // Row BH-4: grouping is the first tick of «Hiển thị»; the menu shuts so the check reads the grid, as before.
+    ["nhóm", async (page) => toggleGrouping(page)],
   ];
   for (const scheme of ["light", "dark"] as const)
     for (const [name, act] of STATES)
@@ -443,6 +450,13 @@ test.describe("sheet axe", () => {
 });
 
 test.describe("sheet tab stops", () => {
+  /** Row BH-5: the name of each shown column's edge, read off the header words, not off the edges themselves. */
+  async function columnEdges(page: Page): Promise<string[]> {
+    const titles = await page
+      .locator('[data-slot="data-region"] thead th[data-col-id*="."]')
+      .evaluateAll((ths) => ths.map((th) => th.querySelector("button")?.textContent?.trim() ?? ""));
+    return titles.map((title) => GRID_COPY.sheet.resizeColumn(title));
+  }
   /**
    * Tab from the region's first toolbar button through the grid region, naming each stop until the stop leaves the
    * region. Row 2e: the region has no search box, so the walk starts on the toolbar's first button, named first.
@@ -453,7 +467,9 @@ test.describe("sheet tab stops", () => {
     const names: string[] = [
       ((await first.getAttribute("aria-label")) || (await first.textContent()) || "").trim(),
     ];
-    for (let i = 0; i < 60; i += 1) {
+    // Row BH-5: every column shown has one more stop, its edge (74 presses for 14 columns).
+    const presses = 60 + (await columnEdges(page)).length;
+    for (let i = 0; i < presses; i += 1) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -506,6 +522,18 @@ test.describe("sheet tab stops", () => {
       throw new Error("body takes a tab stop of its own");
     if (stops.filter((s) => s === "grid").length !== 1) throw new Error("grid not reached by Tab");
   }
+  /** Row BH-5: header, filter, edge, column by column, so no edge waits behind the rows. */
+  function checkEdgePlaces(stops: string[], edges: string[]): void {
+    const title = (edge: string) => edge.slice(GRID_COPY.sheet.resizeColumn("").length);
+    let from = 0; // «Trạng thái» names a tool above the grid too: a header is looked for after the edge before it
+    for (const [i, edge] of edges.entries()) {
+      const at = stops.indexOf(edge);
+      const next = i + 1 < edges.length ? title(edges[i + 1]!) : "cut-text";
+      if (at !== stops.indexOf(title(edge), from) + 2 || (stops[at + 1] ?? "cut-text") !== next)
+        throw new Error(`out of its place in the Tab order: ${edge}`);
+      from = at + 1;
+    }
+  }
   const HEADERS = [
     "Căn",
     "Toà",
@@ -516,7 +544,12 @@ test.describe("sheet tab stops", () => {
     "Phòng ngủ",
     "Xác nhận lúc",
   ];
-  const tools = () => ["Cột", "Nhóm theo Toà", ...(WIDE.has(width()) ? ["Toàn màn hình"] : [])];
+  // Row BH-4: the toolbar's one line — the status button, then «Hiển thị» (grouping and columns), then full screen.
+  const tools = () => [
+    label("StandardStatus"),
+    DISPLAY,
+    ...(WIDE.has(width()) ? ["Toàn màn hình"] : []),
+  ];
 
   // Row 2e: the filter row is always there, so both ways of opening reach the filter boxes; «Lọc» is gone.
   for (const [name, typed] of [
@@ -550,12 +583,15 @@ test.describe("sheet tab stops", () => {
         ...tools(),
         ...HEADERS,
         ...HEADERS.filter((h) => h !== "Trạng thái").map((h) => `Lọc cột ${h}`),
+        // Row BH-5: the edge of every column shown, the last one too, before the grid's body.
+        ...(await columnEdges(page)),
         "grid",
       ];
       checkStops(
         stops.map((s) => s.replace(/\s+/g, " ")),
         expected.map((s) => s.replace(/\s+/g, " ")),
       );
+      checkEdgePlaces(stops, await columnEdges(page));
     });
 
   test("tab-stop check fails when a filter box leaves the order", async ({ page }) => {
@@ -574,6 +610,31 @@ test.describe("sheet tab stops", () => {
     const stops = await tabStops(page);
     expect(() => checkStops(stops, ["Lọc cột Giá chào", "grid"])).toThrow(
       "tab stop missing: Lọc cột Giá chào",
+    );
+  });
+
+  test("tab-stop check fails when the last column's edge leaves the order (row BH-5)", async ({
+    page,
+  }) => {
+    test.skip(isPhone(page), "a phone has no column edges");
+    await openInventory(page);
+    const edges = await columnEdges(page);
+    await suaTrang(page.getByRole("separator", { name: edges.at(-1)! }), (el) =>
+      el.setAttribute("tabindex", "-1"),
+    );
+    const stops = await tabStops(page);
+    expect(() => checkStops(stops, [...edges, "grid"])).toThrow(
+      `tab stop missing: ${edges.at(-1)}`,
+    );
+    const late = [...stops.filter((s) => s !== edges[0]), edges[0]!];
+    expect(() => checkEdgePlaces(late, edges)).toThrow(
+      `out of its place in the Tab order: ${edges[0]}`,
+    );
+    // The last one behind the grid, with no cut text to stand before.
+    const [last, rest] = [edges.at(-1)!, stops.filter((s) => s !== "cut-text" && s !== "grid")];
+    const behind = [...rest.filter((s) => s !== last), "grid", last];
+    expect(() => checkEdgePlaces(behind, edges)).toThrow(
+      `out of its place in the Tab order: ${last}`,
     );
   });
 });
@@ -618,7 +679,7 @@ test.describe("sheet full screen", () => {
     if (state.topBar) throw new Error("top bar shown in full screen");
     if (state.gapBelow > 32)
       throw new Error(`grid short in full screen: ${Math.round(state.gapBelow)}px left`);
-    if (!state.menuOnTop) throw new Error("menu hidden in full screen: Cột");
+    if (!state.menuOnTop) throw new Error(`menu hidden in full screen: ${DISPLAY}`);
   }
 
   test("full screen shows only the grid, more rows, menus on top, and gives the App Shell back", async ({
@@ -644,7 +705,7 @@ test.describe("sheet full screen", () => {
       "data-density",
       "dense",
     );
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(page.getByRole("menu")).toBeVisible();
     await checkFullScreen(page);
     await page.keyboard.press("Escape");
@@ -667,14 +728,14 @@ test.describe("sheet full screen", () => {
     test.skip(!WIDE.has(width()), "no full screen below 768px");
     await openInventory(page);
     await page.locator('[data-slot="data-region"]').evaluate((el) => el.requestFullscreen());
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow(
-      /page header shown in full screen|menu hidden in full screen: Cột/,
+      new RegExp(`page header shown in full screen|menu hidden in full screen: ${DISPLAY}`),
     );
     await page.evaluate(() => document.exitFullscreen());
     await page.keyboard.press("Escape");
     await page.evaluate(() => document.documentElement.requestFullscreen());
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow("page header shown in full screen");
   });
 
@@ -691,7 +752,7 @@ test.describe("sheet full screen", () => {
       while (box && !box.className.includes("--region-height")) box = box.parentElement;
       box!.style.setProperty("height", "var(--region-height)", "important");
     });
-    await page.getByRole("button", { name: "Cột", exact: true }).click();
+    await openDisplay(page);
     await expect(checkFullScreen(page)).rejects.toThrow(/^grid short in full screen: \d+px left$/);
   });
 });

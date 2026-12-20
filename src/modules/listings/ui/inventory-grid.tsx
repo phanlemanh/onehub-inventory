@@ -68,14 +68,15 @@ import { useListingCellEdit } from "./use-listing-cell-edit";
 import { AddRow, newAddRowMemory } from "./add-row";
 import { pasteColumnsOf, usePasteAdd } from "./add-row-paste";
 import { geoHref, type GeoNode } from "./geo-tree";
-import { StatusStrip, focusChip, litStatus } from "./status-strip";
+import { litStatus } from "./status-strip";
+import { StatusMenu, countByStatus, focusStatusMenu } from "./status-menu";
 import { useGeoPlace } from "./use-geo-place";
 import { openingFilters, readFilterAddress } from "./filter-address";
 import { useFilterAddress } from "./use-filter-address";
 
 /** Rows kept when part of the load fails: the first page and a half, so the partial state still spans two pages. */
 const PARTIAL_ROWS = 40;
-/** The fee inclusion column is in the Cột menu, off until the person turns it on (row 19, Hỏi-3). */
+/** The fee inclusion column is in the columns ticks («Hiển thị» since row BH-4), off until turned on (row 19, Hỏi-3). */
 const HIDDEN_AT_FIRST = [FEE_INCLUSION_FIELD] as const;
 
 /**
@@ -518,6 +519,24 @@ export function InventoryGrid({
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
     current === "empty" ? [] : current === "partial" ? edit.rows.slice(0, PARTIAL_ROWS) : edit.rows;
+  // Row BH-4, AC-2: how many units each status holds in the rows the grid draws, under every filter but the status one;
+  // «Mọi trạng thái» is their whole. The footer then counts the same rows the picked entry promised.
+  const nowFilters = view?.filters ?? initialFilters ?? {};
+  const lit = litStatus(nowFilters);
+  const viewFilters = view?.filters;
+  const statusCounts = useMemo(
+    () =>
+      countByStatus(
+        current === "empty"
+          ? []
+          : current === "partial"
+            ? edit.rows.slice(0, PARTIAL_ROWS)
+            : edit.rows,
+        columns,
+        viewFilters ?? initialFilters ?? {},
+      ),
+    [current, edit.rows, columns, viewFilters, initialFilters],
+  );
   return (
     <MarkLookProvider value={look}>
       <PhotoSourceProvider source={photoSource}>
@@ -529,6 +548,8 @@ export function InventoryGrid({
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
+            // Row BH-5: the columns are dragged wider or narrower; the widths are kept under this name.
+            resizeName="inventory"
             columns={columns}
             rows={shown}
             status={status}
@@ -538,15 +559,21 @@ export function InventoryGrid({
             initialFilters={initialFilters}
             initialView={geo.view ?? saved}
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
-            lead={
-              <StatusStrip
-                lit={litStatus(view?.filters ?? initialFilters ?? {})}
-                onPick={(status) => {
-                  geo.pickStatus(status);
-                  focusChip(status);
-                }}
-              />
-            }
+            // Row BH-4: the status button heads the toolbar line, where row IA-3's chips stood above it. One status
+            // lit is said by the button, so its chip leaves the «Đang lọc» strip; several keep their chip (AC-5).
+            toolbarFilter={{
+              told: lit === "several" ? undefined : "Listing.standardStatus",
+              node: (
+                <StatusMenu
+                  lit={lit}
+                  counts={statusCounts}
+                  onPick={(picked) => {
+                    geo.pickStatus(picked);
+                    focusStatusMenu();
+                  }}
+                />
+              ),
+            }}
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
             unappliedFromAddress={

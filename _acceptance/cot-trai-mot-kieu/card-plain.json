@@ -1,0 +1,70 @@
+{
+  "feature_plain": "Bảng hàng, Liên hệ và Cài đặt dùng chung một kiểu cột trái như bản thử anh đã chốt: tên nhóm in hoa, mỗi mục có biểu tượng hoặc chấm màu, thẳng một lề, không ghi số.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ viết IN HOA tên nhóm ở cột trái của Bảng hàng, Liên hệ, Cài đặt, cỡ 12 px như bản thử. Chữ gốc không đổi, nên trình đọc màn hình vẫn đọc «Cá nhân», «Sàn» như cũ."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ đặt một biểu tượng hay một chấm màu trước mỗi mục cấp một, mọi mục thẳng một lề với tên nhóm, bỏ vạch dọc bên trái, không mục nào ghi số."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ đổi nhóm «Theo loại» ở Liên hệ thành «Loại liên hệ», bốn loại giữ thứ tự, mỗi loại một chấm màu riêng, thấy rõ cả sáng lẫn tối."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ nguyên ai thấy mục nào: mỗi vai thấy đúng các mục và thứ tự như hôm nay; mở Cài đặt vẫn vào «Hồ sơ của tôi»."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ đúng ở cả bốn khổ màn (điện thoại 360, 414, máy tính 1024, 1440), sáng và tối, không thêm lỗi truy cập nặng."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ để nguyên cây dự án gập của Bảng hàng (hàng BH-1) và các mục lồng bên trong; Bảng hàng chỉ khác ở tên nhóm in hoa. Bài cũ chỉ đổi cách tìm mục, không bớt ca nào."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ ghi vào luật thiết kế: cột trái là cách chia chính của màn; chữ in hoa là ngoại lệ chỉ cho tên nhóm cột trái; máy đỏ nếu chữ in hoa lan sang chỗ khác."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "KHÔNG làm cây gập, dòng dự án, vạch kéo ở mép cột — đó là hàng BH-1."
+    },
+    {
+      "id": "OOS-2",
+      "p": "KHÔNG viết hoa ở chỗ nào khác (nhãn nhóm của lưới, ô gợi ý, đầu cột bảng)."
+    },
+    {
+      "id": "OOS-3",
+      "p": "KHÔNG sửa chữ nào trong bảng nhãn; in hoa chỉ là cách hiện chữ."
+    },
+    {
+      "id": "OOS-4",
+      "p": "KHÔNG cho gập cột trái ở Liên hệ và Cài đặt."
+    },
+    {
+      "id": "OOS-6",
+      "p": "KHÔNG mang phần «chỉ để thử» của bản thử (sàn mẫu thấy mọi màn khi chưa đăng nhập)."
+    }
+  ],
+  "questions": [],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Chữ «Theo loại» thành «Loại liên hệ», màu bốn chấm, biểu tượng từng mục Cài đặt: máy chọn ở bản thử, anh đã chốt trên ảnh 16/12 — theo, không hỏi lại."
+    },
+    {
+      "i": 1,
+      "p": "Ảnh Bảng hàng của bản thử còn mang cả phần của BH-1, BH-2, BH-4 và một sàn mẫu khác; phần của hàng này trên Bảng hàng chỉ là tên nhóm in hoa."
+    },
+    {
+      "i": 2,
+      "p": "Hàng đứng sau BH-1: mã chỉ viết khi BH-1 đã gộp. BH-1 chỉ ra bản phát hành cùng hàng này."
+    }
+  ]
+}

@@ -160,3 +160,13 @@
   }
 }
 /* end design-assembly:lengths */
+
+/* The words of a red control, the red button and the red item of a «…» menu: the library draws them in --destructive on
+   a tint of itself, 4.05:1 at rest and 3.47:1 under the pointer, below the 4.5:1 the ledger holds (color-contrast,
+   red-control-words). They take the tone's own words colour. Outside every layer, so it outranks the library's utility
+   classes; --destructive itself stays for error text, borders and the tint. tests/nut-do-du-tuong-phan.test.ts. */
+.group\/button.text-destructive,
+.group\/dropdown-menu-item[data-variant="destructive"],
+.group\/dropdown-menu-item[data-variant="destructive"] > svg {
+  color: var(--destructive-foreground);
+}

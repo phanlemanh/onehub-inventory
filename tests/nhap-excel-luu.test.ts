@@ -34,7 +34,8 @@ const LEARNED = {
   labelIds: [],
   fieldCodes: [],
   aliasIds: ["a1"],
-  pendingUnits: [{ rawCode: "X", id: "p1" }],
+  // A pending unit id as Postgres writes a uuid: undo retires by `id = any($1::uuid[])` (row NT-K2, AC-7).
+  pendingUnits: [{ rawCode: "X", id: "00000000-0000-4000-8000-000000000001" }],
   unitCodeIds: ["7"],
 };
 
@@ -130,7 +131,7 @@ describe("luu-lan-nhap", () => {
       [],
       [],
       [],
-      [{ id: "p1" }],
+      [{ id: "00000000-0000-4000-8000-000000000001" }],
       [],
     ]);
     const r = await undoImport(c, "run-1", "me");
@@ -142,6 +143,7 @@ describe("luu-lan-nhap", () => {
       retired: 4,
     });
     expect(c.texts.at(-1)).toContain("update import_runs set status = 'undone'");
+    expect(c.texts.filter((s) => s.includes("update company_pending_units"))).toHaveLength(1);
   });
 
   it("undo twice is refused; an unknown import is not found", async () => {

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: implemented
+status: signed-off
 design_doc: _acceptance/bo-truong-theo-loai-hinh/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
@@ -124,6 +124,13 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-20:
+  - Ngoài-1: Người dùng vẫn thấy loại hình được điền đúng theo dãy. Chỉ có lời mô tả luật trong mô hình nghiệp vụ gọi nhầm là «Trục», nên người đọc mô hình sau này có thể hiểu sai căn cứ của việc đoán.
+  - Ngoài-2: Người dùng không thấy khác biệt: loại hình vẫn được điền như hợp đồng nói. Luật chỉ nằm ở chỗ khác với nơi quản lý căn trong mã nguồn, nên sau này người sửa có thể khó tìm.
+  - Ngoài-3: Hiện nay hai nơi so tên dãy cho kết quả giống nhau nên người dùng không thấy lỗi. Nếu sau này một nơi đổi cách so mà nơi kia không đổi, máy có thể đoán loại hình không khớp với việc khớp căn chờ.
+  - Ngoài-4: Hôm nay chữ trên nhãn «Còn thiếu» và chữ ở phần căn đang giống nhau. Khi thêm trường mới sau này, hai nơi có thể gọi cùng một trường bằng hai từ khác nhau.
+  - Ngoài-5: Một căn có loại hình riêng là Đất nhưng vẫn mang kiểu bất động sản Nhà ở có thể lọt qua bài kiểm mà không bị báo. Người dùng có thể thấy giá trị lệch nhau ở nơi khác dùng kiểu này.
+  - Ngoài-6: Nếu Bảng hàng của sàn không hiện căn chưa rõ loại hình, bài kiểm vẫn có thể báo xanh. Người dùng khi đó sẽ không thấy dòng của căn vừa thêm.
 - Phụ thuộc: DT-4 phải vào nhánh chính trước khi hàng này mở S3. DT-4 là nơi duy nhất của bộ trường theo loại hình: hằng
   `UNIT_FIELD_SETS` (Hỏi-2 của DT-4). Hàng này DÙNG hằng ấy, không định nghĩa lại bộ trường nào. Hàng này không có migration.
 - Giả định về DT-4, CHƯA chốt — Hỏi-7 của thẻ Cổng Phạm vi, chủ kho trả lời; máy không tự chốt. Theo thiết kế DT-4 đang
@@ -163,7 +170,7 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | `tests/ho-so-du-thong-tin.test.tsx` | 315, 321, 327 | mẫu số cố định 5 | mẫu số `c.need` |
   | `tests/ho-so-du-thong-tin.test.tsx` | 332 | tên phần thiếu lấy từ năm nhãn của lần chào | thêm nhãn trường căn qua `label` |
   | `tests/sua-thong-tin-can.test.tsx` | 396 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
-  | `tests/e2e/ho-so-can.spec.ts` | 1040 | thẻ căn trên điện thoại có 8 trường | 9 trường: bộ trường căn hộ theo AC-1 thêm «Trục» |
+  | `tests/e2e/ho-so-can.spec.ts` | 1045 | thẻ căn trên điện thoại có 8 trường | 9 trường: bộ trường căn hộ theo AC-1 thêm «Trục» |
   | `tests/e2e/ho-so-can-khuon.moc.json` (bản chuẩn của E3) | `listing-completeness`, `listing-unit` của tám khổ | «Mức đủ thông tin 3/5», phần căn theo thứ tự cũ | «7/9» (Hỏi-1), phần căn theo thứ tự mô hình (AC-1), cao thêm 28 px; mọi phần khác giữ nguyên |
   | `tests/e2e/ho-so-du-thong-tin.spec.ts` | 48 | lần chào thiếu phần tìm bằng `completeness(lần chào)` | `completeness(lần chào, căn)`: căn không đưa vào thì thiếu Loại hình, mọi lần chào đều «thiếu» |
   | `tests/tin-rao-giu-gia-tri-rieng.test.tsx` | 629 | `completeness(lần chào)` | `completeness(lần chào, căn)` |
@@ -195,3 +202,14 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
   | --- | --- | --- | --- |
   | `tests/db/them-can.db.test.ts` | sau `propertySubType: true` của `FOUND_KEYS` | 18 khoá | thêm 16 khoá theo loại (`propertyType` … `streetNumber`) |
   | `tests/db/them-can-tren-luoi.db.test.ts` | sau `propertySubType: true` của `NEAR_KEYS` | các khoá của `NearUnit` | thêm cùng 16 khoá |
+- Bài cũ E3 của hàng 3h bỏ bước đổi Loại hình (CI của PR #382, 20/12, giám sát duyệt cách (c), luật 31). Bài đổi
+  Loại hình sang nhà phố và gõ tầng «15A» trong một lần lưu; theo AC-6 nhà phố không có ô Tầng nên tầng không gửi. Mọi
+  căn mẫu là căn hộ và chỉ căn hộ có ô Tầng, nên không còn cách gửi cả Loại hình mới lẫn tầng trong một lần. Bài giữ:
+  một lần gửi, «07» bị chặn, «15A» được lưu và hiện, Hoàn tác trả hết. Luật «đổi loại hình thì trường ẩn không gửi»
+  đo ở E9. Làn ghim chạy `DATABASE_URL=` rỗng nên không chạy e2e-db; CI bắt được bài cũ này. Dòng cũ là số dòng trên
+  gốc `eb6aa942e`.
+
+  | Tệp | Dòng cũ | Cũ | Mới |
+  | --- | --- | --- | --- |
+  | `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` | 150 | tên ca: «sends the five values once … undo puts all five back» | «sends the four values it changed once … undo puts them all back» |
+  | `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` | 170–171, 181 | chọn Loại hình nhà phố; bản gửi có `propertySubType: "Townhouse"` | bỏ bước chọn và khoá ấy; bản gửi có bốn giá trị, giữ `floor: "15A"` |

@@ -11,7 +11,11 @@ import {
   LAND_SOURCE_OF,
   type LandColumn,
 } from "./land-road";
-import { readCatalogUnits, readCatalogUnitsByKey } from "../catalog/server";
+import {
+  readCatalogProjectNames,
+  readCatalogUnits,
+  readCatalogUnitsByKey,
+} from "../catalog/server";
 import type { DbClient } from "../identity/server";
 import { guessPendingSubTypes } from "./subtype-guess-read";
 
@@ -68,8 +72,11 @@ interface Row extends LandRoadColumns {
   pending_building: string | null;
   /** Row 3h: the catalog unit a pending unit was matched to (matchPendingUnits), by its key; null while it waits. */
   pending_unit_key: string | null;
-  /** Row DT-7: the project of a pending unit, from which the machine guesses its subtype (Hỏi-4 a); read lists only. */
-  pending_project?: string | null;
+  /**
+   * Row DT-5a: the catalog project the company gave the pending unit, by its slug; null when it gave none. Row DT-7 also
+   * guesses a waiting unit's subtype from it (Hỏi-4 a). Read lists only.
+   */
+  pending_subdivision_key?: string | null;
 }
 
 /** Prefix of the unit key of a listing on a pending unit (row 11): it has no UPI until the catalog matches it. */
@@ -106,7 +113,7 @@ export const LISTING_FROM = `
 const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
-           null::text as pending_unit_key, null::text as pending_project
+           null::text as pending_unit_key, null::text as pending_subdivision_key
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
@@ -234,24 +241,32 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       )
     ).map((u) => [u.unitKey, u]),
   );
+  // Row DT-5a: a pending unit the catalog has not matched shows the catalog project the company gave it.
+  const projectNames = await readCatalogProjectNames(
+    client,
+    listingRows.flatMap((r) =>
+      !r.pending_unit_key && r.pending_subdivision_key ? [r.pending_subdivision_key] : [],
+    ),
+  );
   // Row DT-7 (Hỏi-4 a): a pending unit that waits takes the subtype its building, else its project, shares.
   const guesses = await guessPendingSubTypes(
     client,
     listingRows.flatMap((r) =>
       r.upi.startsWith(PENDING_UNIT) && !r.pending_unit_key
-        ? [{ id: r.upi, project: r.pending_project ?? null, building: r.pending_building }]
+        ? [{ id: r.upi, project: r.pending_subdivision_key ?? null, building: r.pending_building }]
         : [],
     ),
   );
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
-  for (const r of listingRows)
-    if (
-      r.upi.startsWith(PENDING_UNIT) &&
-      r.pending_code !== null &&
-      !units.some((u) => u.upi === r.upi)
-    ) {
+  // Matched units come first: the tree takes a tower's complex from the first unit on it, and a waiting one has none.
+  const placed = new Set(units.map((u) => u.upi));
+  for (const r of [...listingRows].sort(
+    (a, b) => Number(!a.pending_unit_key) - Number(!b.pending_unit_key),
+  ))
+    if (r.upi.startsWith(PENDING_UNIT) && r.pending_code !== null && !placed.has(r.upi)) {
+      placed.add(r.upi);
       const m = r.pending_unit_key ? matched.get(r.pending_unit_key) : undefined;
       // Row BH-2 (AC-1, AC-2): matched, it shows the catalog unit's code, as a listing on that unit does, and is still
       // found by the code the company typed; waiting, it shows that typed code.
@@ -265,13 +280,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
             return { ...c, codes: [...new Set([...c.codes, r.pending_code])] };
           })()
         : own;
+      const project = m ? m.subdivisionName : projectNames.get(r.pending_subdivision_key ?? "");
       units.push({
         upi: r.upi,
         unitNumber: code.shown,
         ...(code.bare ? { bareNumber: code.bare } : {}),
         ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
-        ...(m?.subdivisionName ? { subdivisionName: m.subdivisionName } : {}),
+        ...(project ? { subdivisionName: project } : {}),
         ...(m?.complexName ? { complexName: m.complexName } : {}),
         // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
         ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
