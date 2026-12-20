@@ -88,6 +88,7 @@ case "${1:-}" in
     SPEC=tests/e2e-db/ten-du-an-can-cho.spec.ts browser 2 "a project given in Settings" 360 1440
     browser 2 "AC-9 · old paths stay: a unit without a project" 360 1440
     browser 4 "AC-9 · old paths stay: the field in its three places" 360 414 1024 1440
+    browser 4 "AC-9 · old paths stay: a long project name" 360 414 1024 1440
     ;;
   anh) DU_AN_ANH=1 browser 2 "anh: the field's three answers" 360 1440 ;;
   *)

@@ -293,7 +293,7 @@ function Rows({
             </dd>
           ) : row.after ? (
             <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 break-words">
-              <span>{row.value}</span>
+              <span className="min-w-0">{row.value}</span>
               {row.after}
             </dd>
           ) : (

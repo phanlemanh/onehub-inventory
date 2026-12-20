@@ -133,7 +133,7 @@ async function sendable(id: string): Promise<string> {
 // ---- the project field, one block in three places ------------------------------------------------------------------
 
 const draftProject = (page: Page) =>
-  draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"] input`);
+  draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`).getByRole("combobox");
 const recordPanel = (page: Page) => page.locator('[data-slot="record-panel"][data-record-id]');
 const recordProject = (page: Page) => recordPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`);
 const options = (page: Page) =>
@@ -145,10 +145,13 @@ const byCompany = (name: string) => `${name} · ${MADE}`;
 
 /** Types into a project field and waits for the answer to that text. */
 async function typeProject(page: Page, input: Locator, text: string): Promise<void> {
-  const answered = page.waitForResponse((r) => {
-    const url = new URL(r.url());
-    return url.pathname === "/api/v1/catalog/projects" && url.searchParams.get("name") === text;
-  });
+  const answered = page.waitForResponse(
+    (r) => {
+      const url = new URL(r.url());
+      return url.pathname === "/api/v1/catalog/projects" && url.searchParams.get("name") === text;
+    },
+    { timeout: 20_000 },
+  );
   await input.fill(text);
   await answered;
   await expect(options(page).first()).toBeVisible();
@@ -253,6 +256,7 @@ async function openAssign(page: Page, codes: readonly string[]): Promise<Locator
 
 /** Takes `<name>-<width>-<sang|toi>.png` in both schemes; only `rang/chay.sh anh` asks for pictures. */
 async function pictures(page: Page, info: TestInfo, name: string): Promise<void> {
+  if (process.env["DU_AN_ANH"] !== "1") return;
   const dir = "_acceptance/du-an-cho-khop/evidence";
   mkdirSync(dir, { recursive: true });
   for (const [scheme, tail] of [
@@ -477,7 +481,7 @@ test("AC-5 · change it in the record", async ({ browser }, info) => {
   const [catalogUnit] = await freeUnits(w, 1);
   const onCatalog = await openListing(w, { upi: catalogUnit!.upi }, 9e9);
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
-  const input = recordProject(page).locator("input");
+  const input = recordProject(page).getByRole("combobox");
   const next = `Khu Vườn ${w.stamp}`;
 
   // A save the server fails keeps the words and says why.
@@ -514,7 +518,7 @@ test("AC-5 · change it in the record", async ({ browser }, info) => {
     await expect(recordProject(other.page).first()).toContainText(next);
     if (await editButton(other.page).isVisible()) await editButton(other.page).click();
     await expect(
-      recordProject(other.page).locator("input"),
+      recordProject(other.page).getByRole("combobox"),
       `project field open for ${role}`,
     ).toHaveCount(0);
     await other.context.close();
@@ -611,12 +615,86 @@ test("AC-9 · old paths stay: the field in its three places, axe and width", asy
   await holds(page, "the draft, the list open");
 
   await startEdit(page, listing);
-  await typeProject(page, recordProject(page).locator("input"), "khu rach");
+  await typeProject(page, recordProject(page).getByRole("combobox"), "khu rach");
   await holds(page, "the record, the list open");
 
   await openWaiting(page);
   await typeProject(page, await openAssign(page, [code]), "khu rach");
   await holds(page, "the assign dialog, the list open");
+  await context.close();
+});
+
+/** The name of a project may be 120 characters: words that wrap, and one piece that has nowhere to break. */
+const longNames = (stamp: string) => [
+  `Khu đô thị ${stamp} `.padEnd(118, "sinh thái ven sông ").trim(),
+  `Khu${stamp}`.padEnd(120, "dài"),
+];
+
+/** What sticks out of `box` on the right, by its text; nothing when all it holds stays inside. */
+async function sticksOut(box: Locator): Promise<string[]> {
+  return box.evaluate((root) => {
+    const edge = root.getBoundingClientRect().right + 1;
+    return [...root.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > edge)
+      .map((el) => `${el.tagName} «${(el.textContent ?? "").slice(0, 24)}»`);
+  });
+}
+
+async function inside(box: Locator, where: string): Promise<void> {
+  await expect(box).toBeVisible();
+  const out = await sticksOut(box);
+  if (out.length > 0) throw new Error(`long project name sticks out of ${where}: ${out[0]}`);
+}
+
+test("AC-9 · old paths stay: a long project name", async ({ browser }, info) => {
+  test.setTimeout(240_000);
+  const w = await world(info, "dai", ["ListAgent"]);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  const sideways = async (where: string) => {
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    if (over > 0) throw new Error(`long project name scrolls ${where} sideways by ${over}px`);
+  };
+  const names = longNames(w.stamp);
+  const units: { code: string; listing: string }[] = [];
+  for (const [i, name] of names.entries()) {
+    const code = `ZZ-${w.stamp}-${i}`;
+    const id = await companyProject(w, name);
+    const own = { pendingSubdivisionId: id };
+    units.push({ code, ...(await waitingUnit(w, code, own, "[MAU] Dãy LK")) });
+  }
+
+  await openInventory(page);
+  await regionReady(page);
+  await sideways("the inventory");
+  if (info.project.name === "1440") {
+    // Row DT-5a's lesson, seen on Linux letters only: the last column stays in the grid's frame beside project names.
+    // The units stand in a building: with no building and no complex on any row, the two empty columns keep their whole
+    // reading width and the header ends 2 px past the frame on Linux (the record's remaining part); the rule is main's.
+    const head = region(page).locator('th[data-col-id="custom.netToSeller"]').first();
+    const frame = region(page).locator('[data-slot="data-region-body"]').first();
+    const [h, f] = await Promise.all([head.boundingBox(), frame.boundingBox()]);
+    if (!h || !f || h.x + h.width > f.x + f.width + 1)
+      throw new Error(`net-to-seller header out of the frame: ${JSON.stringify({ h, f })}`);
+  }
+
+  for (const [i, { listing }] of units.entries()) {
+    await openRecord(page, listing);
+    await expect(recordProject(page).first()).toContainText(names[i]!);
+    await inside(recordPanel(page), "the record");
+    await startEdit(page, listing);
+    // The field holds this very name already: ask for the other one, a text that is new to it.
+    await typeProject(page, recordProject(page).getByRole("combobox"), names[1 - i]!);
+    await inside(recordPanel(page), "the record's edit");
+    await sideways("the list of projects");
+  }
+
+  await openWaiting(page);
+  await sideways("Settings");
+  await typeProject(page, await openAssign(page, [units[0]!.code]), names[1]!);
+  await inside(assignDialog(page), "the assign dialog");
+  await sideways("the assign dialog's list");
   await context.close();
 });
 

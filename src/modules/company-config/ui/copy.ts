@@ -5,7 +5,7 @@ import type { ConceptCode } from "@/generated/labels";
 
 import { label } from "../index";
 import type { FieldKind } from "../rules";
-import type { LayerPart, LayerProblem } from "../store";
+import type { LayerPart, LayerProblem } from "../layer-types";
 
 /** The five parts shown as a grid (row 7e), named as the API names them (`/api/v1/company-layer/<part>`). */
 export const GRID_PARTS = [
