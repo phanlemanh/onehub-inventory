@@ -31,7 +31,15 @@ const LIMIT = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url
 const UNIT = [
   "src/modules/company-config/ui/layer-screen.test.tsx",
 ];
-const FILE_OK = (f) => UNIT.includes(f) || /^tests\/e2e\/[\w-]+\.spec\.ts$/.test(f);
+// The sign-in guard pins a hash of tests/e2e/account.spec.ts and asks the row that changes it to update the table with
+// its reason (G, K-2012-45): only those two lines may change there.
+const GUARD = "tests/dang-nhap-giu-loi.test.ts";
+const GUARD_REMOVED = [/^\s*"tests\/e2e\/account\.spec\.ts": "1e0eebd64160d2f4b13c51b5054cbcd29fb7e2714095343fe12b3a82ab040782",$/];
+const GUARD_ADDED = [
+  /^\s*"tests\/e2e\/account\.spec\.ts": "2e4f0c750c8fb64022f853272724337bedd00b4f23a273b7f1e0f8e425b750f5",$/,
+  /^ \* Updated by on-dinh-bai-chap-chon \(2026-12-20\): account\.spec\.ts:24 waits for one h1; signing in is unchanged\.$/,
+];
+const FILE_OK = (f) => UNIT.includes(f) || f === GUARD || /^tests\/e2e\/[\w-]+\.spec\.ts$/.test(f);
 const REMOVED_OK = [/^\s*const dialog = await tickMany\(ASSIGN_AT_ONCE \* 3\);$/, /^\s*\}\);$/];
 const ADDED_OK = [
   /^\s*await expect\([^;]*\)\.toHaveCount\(1\);$/,
@@ -72,11 +80,13 @@ for (const f of files) {
     if (line.startsWith("-")) {
       removed += 1;
       const t = line.slice(1);
-      if (/expect\(/.test(t) || !REMOVED_OK.some((r) => r.test(t))) errors.push(`ngoài phép: ${f}: bỏ «${t.trim()}»`);
+      const okRemoved = f === GUARD ? GUARD_REMOVED : REMOVED_OK;
+      if (/expect\(/.test(t) || !okRemoved.some((r) => r.test(t))) errors.push(`ngoài phép: ${f}: bỏ «${t.trim()}»`);
     } else if (line.startsWith("+")) {
       added += 1;
       const t = line.slice(1);
-      if (ADDED_BAD.test(t) || !ADDED_OK.some((r) => r.test(t))) errors.push(`ngoài phép: ${f}: thêm «${t.trim()}»`);
+      const okAdded = f === GUARD ? GUARD_ADDED : ADDED_OK;
+      if (ADDED_BAD.test(t) || !okAdded.some((r) => r.test(t))) errors.push(`ngoài phép: ${f}: thêm «${t.trim()}»`);
     }
   }
 }

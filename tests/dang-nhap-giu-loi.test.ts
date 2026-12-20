@@ -18,6 +18,7 @@ const ROOT = join(__dirname, "..");
  * sheet first) and find signing in as a menu item. No sentence of the sign-in screen changed (the table below).
  * Updated again by luat-cham-va-bai-do-hong (class C5, 2026-12-09): dang-nhap-vai.ts no longer falls back to another
  * lane's database port; it reads this lane's DB_PORT when a test connects. No step or sentence of signing in changed.
+ * Updated by on-dinh-bai-chap-chon (2026-12-20): account.spec.ts:24 waits for one h1; signing in is unchanged.
  */
 const SIGN_IN_TESTS: Record<string, string> = {
   "tests/e2e-db/login.spec.ts": "a875ed1ef66ece88b9ee230c8928f9065d98faf689bb735a70ddd3d5877c5d7d",
@@ -25,7 +26,7 @@ const SIGN_IN_TESTS: Record<string, string> = {
     "906240cf41d33759b16237256c6ee498a1dc4d85ae4d15754a9771d0a44427c8",
   "tests/e2e-db/dang-nhap-vai.ts":
     "beb8caf335f435f6c6bd2216a6648d3b7e316665b1720a002d2818edab2aa65c",
-  "tests/e2e/account.spec.ts": "1e0eebd64160d2f4b13c51b5054cbcd29fb7e2714095343fe12b3a82ab040782",
+  "tests/e2e/account.spec.ts": "2e4f0c750c8fb64022f853272724337bedd00b4f23a273b7f1e0f8e425b750f5",
 };
 const SIGN_IN_TEST_COUNT = 4;
 

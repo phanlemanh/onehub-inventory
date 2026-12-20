@@ -73,7 +73,10 @@ vì G giao gấp: commit `b2c88b94`, `b615d76a`. Số đo «trước» nằm ở
 - **AC-6** — không nới điều gì bài khẳng định
   - Given: mọi tệp nhánh đổi ngoài `_acceptance/` và `wiki/`, so với chỗ nhánh gặp main lần cuối.
   - When: soi từng dòng thêm và bớt.
-  - Then: tệp chỉ thuộc `layer-screen.test.tsx` và các tệp `tests/e2e/*.spec.ts`.
+  - Then: tệp chỉ thuộc `layer-screen.test.tsx`, các tệp `tests/e2e/*.spec.ts` và tệp canh
+    `tests/dang-nhap-giu-loi.test.ts`.
+    - Tệp canh ghim mã băm của `account.spec.ts` và dặn việc nào đổi tệp ấy thì cập nhật bảng kèm lý do (G duyệt thêm
+      vào vùng, K-2012-45). Ở đó chỉ được đổi dòng băm `1e0eebd6…` → `2e4f0c75…` và thêm một câu chú thích nêu lý do.
     - Dòng bỏ chỉ là dòng cũ của ca (a) và dòng `});` thành `}, 60_000);`. Không dòng bỏ nào chứa `expect(`.
     - Dòng thêm chỉ là bước chờ `toHaveCount(1)`, hai dòng của ca (a) lấy từ #377, và `}, 60_000);`.
     - Không thêm `retries`, `test.slow`, `describe.configure`, `testTimeout`, `setConfig`, `.skip(`, `.fixme(`, `.only(`.
