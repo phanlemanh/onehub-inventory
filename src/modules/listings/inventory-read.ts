@@ -63,7 +63,10 @@ interface Row {
   pending_building: string | null;
   /** Row 3h: the catalog unit a pending unit was matched to (matchPendingUnits), by its key; null while it waits. */
   pending_unit_key: string | null;
-  /** Row DT-5a: the catalog project the company gave the pending unit, by its slug; null when it gave none. */
+  /**
+   * Row DT-5a: the catalog project the company gave the pending unit, by its slug; null when it gave none. Row DT-7 also
+   * guesses a waiting unit's subtype from it (Hỏi-4 a). Read lists only.
+   */
   pending_subdivision_key?: string | null;
   /** Row DT-5: the project the company made that it gave the pending unit; null when it gave none. */
   pending_subdivision_id?: string | null;
