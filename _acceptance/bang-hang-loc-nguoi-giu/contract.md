@@ -155,7 +155,7 @@ Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 c�
   - `tests/e2e/sheet.spec.ts`: cột có mã căn đủ chữ 13 thành 14; ô lọc 14 thành 15 (điện thoại 15 thành 16);
   - `tests/e2e/bang-hang-keo-gian-cot.spec.ts` và `tests/e2e/ho-so-du-thong-tin.spec.ts`: danh sách tiêu đề viết trước
     thêm «Đầu chủ»;
-  - `tests/e2e-db/lop-rieng.spec.ts`: danh sách cột viết trước thêm «Đầu chủ» ngay sau «Về tay».
+  - `tests/e2e-db/lop-rieng.spec.ts`: danh sách cột viết trước thêm «Đầu chủ» ngay sau «Về tay», đếm 16 thành 17 cột.
 - Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm ba hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
   DT-7 `646cfc2e` (mang cả BH-5 `f8889060`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
   hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.

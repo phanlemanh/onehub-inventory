@@ -168,6 +168,18 @@
       "them": [
         "  \"ListAgent\","
       ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "lop rieng tren bang hang › company words on inventory",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: bài lớp riêng đếm 16 thành 17 cột",
+      "theo_vi_tri": false,
+      "bo": [
+        "    expect(wantA).toHaveLength(16);"
+      ],
+      "them": [
+        "    expect(wantA).toHaveLength(17);"
+      ]
     }
   ]
 }
