@@ -69,7 +69,7 @@ evals:
     executor: test
     cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh hang-14
     paths: [src/modules/listings/today-queue.ts, src/modules/listings/today-read.ts, src/modules/workspace/ui/**, src/modules/listings/ui/record-parts/call-result.tsx, "src/app/(app)/today/source.ts"]
-    expected: "exit 0; mười tệp bài kê ở nhóm hang-14 xanh và git diff của đúng mười tệp ấy so với nhánh chính rỗng; typecheck_own xanh (các bài dựng TodayQueue bằng chữ vẫn đúng kiểu); PRICE_HELD_DAYS vẫn 10."
+    expected: "exit 0; mười tệp bài kê ở nhóm hang-14 xanh và git diff của đúng mười tệp ấy so với nhánh chính, hay với đầu DT-2 (704747281) mà hàng này xây lên khi DT-2 chưa vào main, rỗng; typecheck_own xanh (các bài dựng TodayQueue bằng chữ vẫn đúng kiểu); PRICE_HELD_DAYS vẫn 10."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
