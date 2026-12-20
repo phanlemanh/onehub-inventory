@@ -5,6 +5,7 @@ slug: ten-du-an-can-cho-ra-mat
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
+screens: []
 status: approved
 approved_by: Manh Phan
 approved_at: 2026-12-20
@@ -55,10 +56,9 @@ Source input: lời giao G-1912-96 và G-1912-99 của giám sát đợt · AC-4
 
 ## Vai × Màn
 
-| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
-| --- | --- | --- | --- | --- |
-| inventory | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) | được — thấy tên dự án (AC-1) |
-| company-layer | được — gán như hôm nay (AC-5) | được — chỉ xem danh sách | được — gán như hôm nay (AC-5) | được — gán như hôm nay (AC-5) |
+Không màn nào được vẽ lại: hàng chỉ đổi dữ liệu Bảng hàng và cây Dự án đọc, nên viết thành câu thay cho bảng. Bảng hàng: cả bốn vai
+(Đầu chủ, Đầu khách, Trưởng nhóm, Quản trị sàn) mở được như hôm nay và đều thấy tên dự án (AC-1). «Căn chờ khớp» ở Cài đặt: Đầu chủ,
+Trưởng nhóm và Quản trị sàn gán dự án như hôm nay (AC-5); Đầu khách chỉ xem danh sách. Không quyền nào đổi.
 
 ## Coverage
 

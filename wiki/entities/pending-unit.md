@@ -11,6 +11,7 @@ sources:
     "_acceptance/lop-rieng-cua-san/contract.md",
     "_acceptance/danh-muc-can-nhu-onehub-invest/de-xuat-nhap-la-luc-anh-xa.md",
     "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
+    "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -31,8 +32,10 @@ sang căn của danh mục; dòng liên kết căn chờ đóng lại, căn ch�
 ([0069](../decisions/0069-gan-tin-can-cho-sang-can-danh-muc.md)).
 
 Ở Bảng hàng, căn chờ hiện bằng mã và chữ toà của sàn. Đã khớp thì nó mượn của căn danh mục năm thuộc tính (hàng 3h), tên
-dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp không mượn gì nên
-cột Dự án trống (`src/modules/listings/inventory-read.ts`).
+dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp
+mà đã gán dự án thì hiện tên dự án ấy ở mọi chỗ đọc bảng hàng, gồm cây Dự án và bản chép cho khách (hàng DT-5a); chưa gán thì
+cột Dự án trống (`src/modules/listings/inventory-read.ts`). Căn có dự án mà không có tên toà được đếm ở mục của dự án trên cây
+(`src/modules/listings/ui/geo-tree.ts`).
 
 Căn thấp tầng (hàng NT-G): mã dãy-số như `LK05-12` lặp lại giữa các dự án, nên căn chờ thấp tầng chỉ khớp trong dự án
 của nó (`subdivisionKey`). Căn chờ chưa có dự án không bao giờ khớp vào căn thấp tầng, kể cả qua nút «Khớp với danh mục»
@@ -58,3 +61,6 @@ chọn giữ chữ toà của sàn (`_acceptance/can-cho-khop-muon-du-an/contrac
 Hàng NT-G (thap-tang-danh-muc-bang-hang), 15/12/2026: căn chờ mang dự án và tự khớp trong dự án ấy; migration
 `046_can_cho_khop_du_an.sql`, rồi `047_can_cho_khop_khoa_du_an_don.sql` đổi khoá dự án thành khoá ngoại đơn trỏ
 `catalog_nodes.slug` (bảng lớp riêng không có cột tính); lệnh `assignPendingUnitProject` từ chối khoá không phải dự án.
+
+Hàng DT-5a (ten-du-an-can-cho-ra-mat), 20/12/2026: căn chưa khớp mà đã gán dự án hiện tên dự án; danh mục nhận tệp chỉ có tên
+dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không đổi.
