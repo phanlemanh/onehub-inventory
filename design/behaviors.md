@@ -109,8 +109,9 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   theo yêu cầu». «Xoá» là gỡ khỏi danh sách và giữ dấu vết ai xoá, lúc nào (quyết định 0016, sửa ngày 2026-11-12).
 - Việc xoá luôn qua hộp xác nhận ngắn (X1) của `useChange`: tiêu đề hỏi đúng việc, một câu nói việc sẽ xảy ra, tiêu điểm đầu ở
   nút huỷ, Esc là huỷ, nút xác nhận mang đúng động từ và danh từ; huỷ không gửi gì. Nút xác nhận giữ kiểu
-  mặc định: cờ `danger` của `useChange` có sẵn nhưng chưa bật, vì kiểu nút đỏ của bộ nút chưa đạt tương phản 4,5:1 (hàng
-  13a, giám sát G-0712-43; nợ thiết kế chờ chủ kho ở Cổng Bằng chứng).
+  mặc định: cờ `danger` của `useChange` có sẵn nhưng chưa nơi nào bật (hàng 13a, giám sát G-0712-43). Chữ của nút đỏ và của
+  mục đỏ trong «…» nay đạt 4,5:1 (sổ `red-control-words`, màu chờ chủ kho xem ở Cổng Bằng chứng của hàng NQ-A); bật cờ hay
+  không là quyết định riêng của chủ kho.
 - Ngoại lệ: «Xoá ảnh» của phần «Hình ảnh» làm ngay kèm «Hoàn tác», byte giữ 30 ngày (Hỏi-8 hàng 15).
 - Phạm vi «của tôi» trên bản ghi của người khác: ẩn nút (O1). Vai không có ô: không thấy nút. Không có nút mờ.
 - Máy chủ trả 403 cho một việc người đã bấm (bảng quyền hay vai vừa đổi): câu riêng «Không đủ quyền làm việc này. Tải lại

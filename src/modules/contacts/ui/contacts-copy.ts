@@ -11,8 +11,6 @@ export const CONTACTS_COPY = {
   emptyWhy: `${LABELS.Company.pref} chưa có ${contact} nào. ${LABELS.Contact.pref} là người ${company} làm việc cùng: chủ nhà, khách mua, khách thuê.`,
   /** The units column when the contact owns none. */
   ownsNone: "—",
-  /** The second column's group of type entries (Hỏi-3 lối A). */
-  byType: "Theo loại",
   /** The units column: the first unit and how many more. */
   ownsMore: (first: string, more: number) => (more > 0 ? `${first} +${more}` : first),
   /** Beside a masked number when the contact keeps more than one. */
