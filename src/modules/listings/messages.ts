@@ -52,7 +52,7 @@ export interface UnitErrorReport {
   basis: string;
 }
 
-/** The report, one fact per line; «Ghi chú» only when the person gave a basis. */
+/** The report, one fact per line; the note line only when the person gave a basis. */
 export function unitErrorReport(r: UnitErrorReport): string {
   const lines = [
     reportTitle(r.reportLabel, r.unitLabel, r.unitNumber),

@@ -129,7 +129,7 @@ export const HEADER_DICTIONARY: Record<
 /**
  * Headers of the owner's name or a phone: those go on the unit's record (row 11b), never into this import (Hỏi-12). A
  * header is read by its folded words: any phrase below as whole words anywhere in it, so «SĐT chủ nhà», «Họ tên chủ nhà»,
- * «Số ĐT», «Phone» are caught while «DT» (living area) and «Ghi chú» are not.
+ * «Số ĐT», «Phone» are caught while «DT» (living area) and the note column are not.
  */
 export const OWNER_PHRASES = [
   // phones and other ways to reach a person

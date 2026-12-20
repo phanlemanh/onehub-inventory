@@ -3,7 +3,7 @@
 // surname is masked in title case or capitals, with or without its marks. Declared limit: a name in lowercase, or after
 // a short honorific with no dot («c thử», «a Mẫu»), is not masked; a column whose header speaks of a person sends no
 // value at all. A cell is masked by redactCell, whole; a column name may keep one plain word after an honorific
-// («Ghi chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
+// (the note column, «… chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
 import { fold } from "@/modules/company-config";
 import { numeralValue } from "./unicode-numerals";
 

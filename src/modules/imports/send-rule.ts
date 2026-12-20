@@ -147,8 +147,9 @@ const AFTER_BARE_HONORIFIC = new RegExp(
 const A_MARK = /\[(?:Tên|SĐT|STK|email)\]/;
 const PLAIN_HEADER_WORDS = new Set(HEADER_PLAIN_WORDS);
 /**
- * One plain word of a column name after an honorific goes out as typed: «chú» of «Ghi chú / Note» is no honorific
- * (Hỏi-3 of row NT-K2). A run of two words or more is a name as before («Ghi chú / Note Mẫu»), and a cell never takes it.
+ * One plain word of a column name after an honorific goes out as typed: «chú» of the note column «… chú / Note» is no
+ * honorific (Hỏi-3 of row NT-K2). A run of two words or more is a name as before («… chú / Note Mẫu»), and a cell never
+ * takes it.
  */
 const isPlainHeaderWord = (run: string) =>
   !/\s/.test(run.trim()) && PLAIN_HEADER_WORDS.has(fold(run));
