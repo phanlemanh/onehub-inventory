@@ -3338,6 +3338,29 @@
       "ghi_chu": "Theo nếp hàng NT-F: chỉ ontology và từ điển. Nguyên tắc đặt tên trường, chủ kho chốt 18/12 tại phiên NT-G: RESO có thì dùng đúng tên RESO, khác chữ thì chỉnh nhãn, mỗi sàn chỉnh nhãn riêng trong Cài đặt; RESO thiếu mà mọi sàn cần thì mô hình thêm trường của ta; chỉ một sàn cần thì sàn thêm trường riêng trong Cài đặt. Là chỗ duy nhất của khái niệm tên đường và bộ trường theo loại hình; BHH1, BHH2, DT-7, DT-8 và 3i đọc từ đây. NT-G đã duyệt Cổng 1 và sắp chấm nên không nới NT-G: danh mục thấp tầng đã nạp phải nạp bổ sung đất và đường sau. Bộ trường theo loại hình nằm trong rào ADR-0018: khai trong mô hình, không thành bộ luật cho sàn tự viết. Số thửa và tờ bản đồ: issue để sau. Hỏi ở Cổng 1: tên hiển thị của từng khái niệm; bộ trường của từng loại hình; tên đường ghi theo căn hay theo dãy (issue nêu theo dãy, đầu bài bố cục khuyên theo căn). Cùng vùng ontology/** với DT-2 và NT-K2. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
     },
     {
+      "ma": "DT-5a",
+      "cau_giao": "Căn mà danh mục chưa có nhưng đã được gán dự án thì hiện tên dự án ấy ở Bảng hàng, và danh mục có tên các dự án của sàn đầu tiên",
+      "vai": "Đầu chủ",
+      "tieu_chi": 7,
+      "vi_sao": "Chủ kho chọn ra mắt 21/12 không chờ DT-5, vì gán dự án ở Cài đặt là đủ dùng; đọc mã thì căn đã gán vẫn hiện «Dự án —» và danh mục bản chính thức chưa có dự án nào",
+      "hang": "T3",
+      "dung_tren": [
+        "NT-G"
+      ],
+      "slug": "ten-du-an-can-cho-ra-mat",
+      "bat_khi": "Căn chờ đã gán dự án hiện cùng một tên ở Bảng hàng, cây, bộ lọc, hồ sơ và bản chép; chưa gán thì như hôm nay; tệp tên dự án nạp được bằng đường phát hành",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "vung": [
+        "src/modules/listings/inventory-read.ts",
+        "src/modules/listings/ui/geo-tree.ts",
+        "src/modules/catalog/**",
+        "db/danh-muc/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Giám sát giao G-1912-96. Một phần AC-4 của DT-5, dùng đúng lời đã duyệt ở đó"
+    },
+    {
       "ma": "DT-5",
       "cau_giao": "Đầu chủ chọn dự án của căn từ những dự án đã có, chưa có thì tạo cho cả sàn dùng chung, và sàn không có hai cách viết của một dự án",
       "vai": "Đầu chủ",
