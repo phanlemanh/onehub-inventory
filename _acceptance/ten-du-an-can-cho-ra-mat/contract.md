@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: verified
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-20
 design_doc: _acceptance/ten-du-an-can-cho-ra-mat/design.md
@@ -99,3 +99,7 @@ Không quét hình thái (dòng `descope` trong sổ). Kê tay:
   sửa, 5.000 căn chờ đọc mất 1.878 ms trên máy GitHub, quá trần 1,5 giây của AC-4; chậm có từ trước hàng này. Bộ cách ly ghim nguyên
   văn từng luật nên dòng ghim của đúng luật ấy đổi theo (`db/tests/cach-ly.sql`).
 - `ontology/` không đổi: `PendingUnit` đã khai liên kết tới dự án từ NT-G.
+- Thêm sau khi duyệt (chủ kho xem ở Cổng Bằng chứng): cột Dự án của Bảng hàng có độ dài đọc 18 chữ, hơn cột chữ khác 2 chữ, để ba tên
+  hiện trọn. Cột «Về tay» vẫn nằm trong khung ở 1440 như AC-7 của `bang-hang-ma-can-tron` hứa (E11, E12). Bản ký lúc 12:26 ngày 20/12
+  dùng 20 chữ và đẩy «Về tay» ra ngoài khung trên GitHub, nên không gộp. Với bộ cột ít hơn mặc
+  định, lưới có tên dự án dài hơn 16 chữ chuyển sang dòng dày sớm hơn tối đa 2 chữ bề rộng.

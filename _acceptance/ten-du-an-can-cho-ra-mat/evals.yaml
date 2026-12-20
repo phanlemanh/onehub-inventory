@@ -15,7 +15,7 @@ evals:
     executor: script
     layer: ui-observed
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E2
-    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/components/candidate/column-kind.ts", "tests/e2e-db/ten-du-an-can-cho.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/inventory-rows.ts", "src/components/candidate/column-kind.ts", "tests/e2e-db/ten-du-an-can-cho.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
     expected: "exit 0; trình duyệt thật ở 360 và 1440: gán dự án cho một căn chờ có tên toà và một căn chờ không có tên toà ở Cài đặt, rồi Bảng hàng, hồ sơ căn và cột Dự án của «Căn chờ khớp» cùng hiện một tên; ở 1440 bấm dự án ấy trên cây, ở 360 lọc theo dự án ấy, ra đúng tập mã viết trước; một dự án thứ hai chỉ có căn không tên toà có mục trên cây và bấm ra đúng căn ấy; căn không gán vẫn «—»; ở 1024 và 1440 cột Dự án lúc mới mở hiện trọn cả ba tên chủ kho gõ. Chiều đỏ: 'project column cuts «<tên>»', 'grid project of <mã> reads —, expected <tên>' và 'tree has no project «<tên>»'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
@@ -79,6 +79,14 @@ evals:
     criterion: AC-1
     executor: test
     cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E11
-    paths: ["src/components/candidate/column-kind.ts", "src/modules/listings/ui/inventory-grid.tsx", "tests/ten-du-an-cot.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
-    expected: "exit 0; cột chữ có độ dài đọc riêng thì lấy tới độ dài ấy, không có thì giữ của kiểu; mọi trường của mô hình không khai độ dài riêng ra đúng bề rộng cũ; cột Dự án vẫn là cột chữ"
+    paths: ["src/components/candidate/column-kind.ts", "src/modules/listings/ui/inventory-rows.ts", "tests/ten-du-an-cot.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; cột chữ có độ dài đọc riêng thì lấy tới độ dài ấy, không có thì giữ của kiểu; mọi trường của mô hình không khai độ dài riêng ra đúng bề rộng cũ; trên chính các cột của Bảng hàng, cột Dự án vẫn là cột chữ và «Về tay» nằm trong khung ở 1440 theo phông của GitHub, cho sàn mã ngắn lẫn mã dài. Chiều đỏ: độ dài 20 chữ của bản ký 20/12 đẩy «Về tay» ra ngoài khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-3
+    executor: script
+    layer: ui-observed
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E12
+    paths: ["src/components/candidate/column-kind.ts", "src/modules/listings/ui/inventory-rows.ts", "tests/e2e-db/bang-hang-ma-can-tron.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; bài đã ký của hàng bang-hang-ma-can-tron, không đổi dòng nào so với main, xanh ở 1440: mọi mã căn không quá 14 ký tự đọc trọn và «Về tay» nằm trong khung. Chiều đỏ: 'net column off screen'. Phông máy Mac hẹp hơn máy GitHub 1% nên ca này tại máy Mac có thể xanh khi GitHub đỏ; E11 đo theo phông GitHub"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
