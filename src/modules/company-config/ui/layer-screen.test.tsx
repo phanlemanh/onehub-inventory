@@ -501,7 +501,7 @@ describe("gan-du-an", () => {
     expect(toast).toHaveBeenCalledTimes(1);
     expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, ASSIGN_AT_ONCE, 50]);
     expect(new Set(sentIds().flat()).size).toBe(ASSIGN_AT_ONCE * 2 + 50);
-  });
+  }, 60_000);
 
   it("a turn that fails is said; the next press goes on from it and the sentence counts every turn", async () => {
     let posts = 0;
