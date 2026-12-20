@@ -101,6 +101,11 @@ khi vai của phiên có ô cho thao tác của nút (`actionVisibility` cạnh 
   công cụ. Không có nút thì không có thanh. Căn chưa ai giữ, đã bán hay ngừng hẳn thì chỗ nút là một dòng chữ nhạt nói vì sao
   («Căn chưa có đầu chủ giữ», «Căn đã bán, không hỏi đầu chủ»), không nút mờ (hàng 3h, C2 «Theo luật mới»; câu 2 của chuẩn nút
   dùng chung).
+- Hàng 18d (chủ kho duyệt cùng hợp đồng `nhan-can-va-doi-nguoi-giu`, 18/12): căn đang mở chưa ai giữ, với người có
+  `claimListing` (Đầu chủ), chỗ nút ở đáy hồ sơ là nút chính «Nhận căn» thay dòng chữ nhạt; bấm là nhận, không hộp xác nhận
+  (Trưởng nhóm đổi lại được), lúc gửi nút tắt và đọc «Đang lưu…». Vai khác giữ dòng chữ nhạt. «Đổi người giữ…» là mục của
+  «…» đầu hồ sơ, trước «Xoá căn»; hộp của nó luôn bấm được nút gửi (luật `submit-not-disabled`), chọn đúng người đang giữ thì
+  hộp nói một dòng dưới ô chọn.
 - Nút gửi tin cho người khác chỉ soạn tin rồi mở bảng chia sẻ của máy (`src/lib/share`); máy không có thì chép và báo; không
   lời gọi mạng nào (SP-3).
 - Trong mọi «…»: việc thường trước, việc xoá sau cùng, tách bằng một vạch, chữ đỏ. Vai đang xem không có việc nào ở chỗ ấy

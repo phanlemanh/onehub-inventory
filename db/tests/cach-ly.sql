@@ -776,7 +776,13 @@ insert into ham_cho_phep values
   -- no open contact; and the trigger guard that refuses a removed member as a listing's keeper or a contact's owner
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-17). Case 48 holds them.
   ('app.member_remove', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
-  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');
+  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
+  -- 054_nhan_can_doi_nguoi_giu.sql (hàng 18d): app.claim_listing(uuid), a list agent takes one unkept listing of the
+  -- session's company for himself; app.change_list_agent(uuid, uuid, uuid), a team lead moves one listing from the keeper
+  -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned
+  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
+  ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');
 do $$
 declare r record; k int := 0;
 begin

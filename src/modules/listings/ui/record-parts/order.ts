@@ -16,6 +16,8 @@ import { useDraftSummary, type DraftSummary } from "./draft-summary";
 import { forgetPickedListing, setPickedListing } from "./more-in-view";
 import { DraftUnit } from "./draft-unit";
 import { RecordHistory } from "./history";
+import { UnkeptFoot } from "./claim";
+import { ChangeKeeperDialog, withKeeperChange } from "./keeper-change";
 import { useMoreActions } from "./more";
 import { RecordNet } from "./net";
 import { RecordOwner } from "./owner";
@@ -80,7 +82,12 @@ export const RECORD_MORE: {
   slot: string;
   row: string;
   use: (props: RecordPartProps) => readonly RecordMenuItem[];
-} = { slot: "record-more", row: "12", use: useMoreActions };
+} = {
+  slot: "record-more",
+  row: "12",
+  // Row 18d puts its change-keeper item into row 12's list, before the removal.
+  use: (props) => withKeeperChange(useMoreActions(props), props),
+};
 
 /** Inside the summary, around the price and the status (row 3d: change them in place on a phone). */
 export const RECORD_QUICK_EDIT: {
@@ -145,3 +152,13 @@ export const RECORD_CALL_MODE: {
   row: "14a";
   Component: ComponentType<CallModeProps>;
 } = { slot: "record-call-mode", row: "14a", Component: CallMode };
+
+/**
+ * Row 18d (nhan-can-va-doi-nguoi-giu): the foot of an open unit nobody keeps (the claim button for a person who may
+ * claim it), and the change-keeper box the record head's «…» opens, which stands in the record.
+ */
+export const RECORD_KEEPER: {
+  row: "18d";
+  Foot: typeof UnkeptFoot;
+  ChangeBox: typeof ChangeKeeperDialog;
+} = { row: "18d", Foot: UnkeptFoot, ChangeBox: ChangeKeeperDialog };

@@ -902,6 +902,28 @@ concepts:
     own: true
     pref: Xoá căn
     en: Remove unit
+  # Row 18d (nhan-can-va-doi-nguoi-giu): taking a unit nobody keeps, changing who keeps one, and the two words of the
+  # change-keeper box.
+  ClaimListing:
+    kind: action
+    own: true
+    pref: Nhận căn
+    en: Claim unit
+  ChangeListAgent:
+    kind: action
+    own: true
+    pref: Đổi người giữ
+    en: Change keeper
+  NoListAgent:
+    kind: value
+    own: true
+    pref: Chưa ai giữ
+    en: Nobody keeps it
+  KeepingNow:
+    kind: value
+    own: true
+    pref: Đang giữ
+    en: Keeping now
   CreateContact:
     kind: action
     own: true

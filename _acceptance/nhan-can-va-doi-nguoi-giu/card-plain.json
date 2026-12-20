@@ -1,0 +1,39 @@
+{
+  "feature_plain": "Đầu chủ tự nhận một căn chưa ai giữ bằng một nút ở đáy hồ sơ, và Trưởng nhóm đổi người giữ một căn bất cứ lúc nào; quyền với căn đi theo người giữ mới.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho Đầu chủ bấm «Nhận căn» ở đáy hồ sơ một căn đang mở chưa ai giữ: căn thành của người bấm ngay, đáy hiện việc của người giữ, người khác thấy «Hỏi đầu chủ · <tên>»."},
+    {"id": "AC-2", "p": "Sẽ để đúng một người thắng khi hai người cùng nhận một căn; người đến sau thấy ai vừa nhận và hồ sơ tự đọc lại."},
+    {"id": "AC-3", "p": "Sẽ cho Trưởng nhóm đổi người giữ qua «…» → «Đổi người giữ…», chọn một Đầu chủ đang làm hoặc «Chưa ai giữ»; người được chọn vừa bị khoá hay căn vừa đóng thì hộp nói rõ lý do, không gì đổi."},
+    {"id": "AC-4", "p": "Sẽ chuyển trọn mười việc «của tôi» (ghi cuộc gọi, ảnh, số chủ nhà, xoá căn…) sang người giữ mới; người giữ cũ mất các quyền ấy ngay."},
+    {"id": "AC-5", "p": "Sẽ chặn đúng người theo bảng quyền ở cả nút, đường gửi và cơ sở dữ liệu: chỉ Đầu chủ nhận, chỉ Trưởng nhóm đổi, căn đã đóng và sàn khác bị từ chối, không ai sửa thẳng được người giữ."},
+    {"id": "AC-6", "p": "Sẽ ghi vào Lịch sử của căn một việc «Nhận căn» hay «Đổi người giữ» (ai làm theo vai, lúc nào, không tên); lần bị từ chối không ghi gì, và hoàn tác một lần bàn giao không lấy lại căn đã đổi tay."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG có lọc hay cột «Người giữ» trên Bảng hàng ở hàng này — tìm căn chưa ai giữ phải mở từng hồ sơ (Hỏi-7)."},
+    {"id": "OOS-2", "p": "KHÔNG cho Đầu chủ tự trả căn mình giữ (Hỏi-7)."},
+    {"id": "OOS-3", "p": "KHÔNG nhận hay đổi nhiều căn một lần (Hỏi-7)."},
+    {"id": "OOS-4", "p": "KHÔNG có bước duyệt yêu cầu nhận căn — ai bấm trước được ngay (Hỏi-2)."},
+    {"id": "OOS-5", "p": "KHÔNG ghi lần nhận, lần đổi vào Nhật ký quản trị (Hỏi-7)."},
+    {"id": "OOS-6", "p": "KHÔNG chuyển người phụ trách liên hệ chủ nhà theo căn (Hỏi-4)."},
+    {"id": "OOS-7", "p": "KHÔNG ghi lần bàn giao của hàng 18a vào Lịch sử từng căn — giữ như 18a đã cắt."},
+    {"id": "OOS-8", "p": "KHÔNG làm gỡ thành viên khỏi sàn — đó là hàng 18c."}
+  ],
+  "scope_plain": "Bốn mục đầu là câu Hỏi-7 mới, phản biện context sạch đưa lên thay vì để máy tự cắt.",
+  "coverage_plain": [
+    {"i": 0, "p": "Đủ ba việc: nhận, đổi, trả về «Chưa ai giữ» — AC-1 (nhận căn), AC-3 (đổi người giữ)."},
+    {"i": 1, "p": "Bảy người × hai việc × ba lớp (màn, đường gửi, cơ sở dữ liệu), kết cục ghi trước từng ô — AC-5 (ai làm được)."},
+    {"i": 2, "p": "Mọi trạng thái của căn: chưa ai giữ, của mình, của người khác, đang mở, đã bán, cho thuê, ngừng, đã xoá — AC-1, AC-5."},
+    {"i": 3, "p": "Các lần chen nhau: hai người cùng nhận, đổi từ bản cũ, sửa giá xen giữa, người nhận bị khoá hay căn đóng xen giữa — AC-2, AC-3."},
+    {"i": 4, "p": "Mười việc «của tôi» rút từ bảng thao tác, mỗi việc đo trước và sau khi đổi — AC-4 (quyền đi theo)."},
+    {"i": 5, "p": "Vết: Lịch sử của căn và hoàn tác bàn giao 18a đo ở AC-6; Nhật ký quản trị để sau (Hỏi-7)."},
+    {"i": 6, "p": "Bốn khổ màn × sáu trạng thái mới × sáng tối, có ảnh cho người nhìn — AC-1, AC-3."},
+    {"i": 7, "p": "Giả định: mỗi sàn vài chục Đầu chủ nên hộp đổi dùng danh sách chọn, không ô tìm."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Việc cắt bốn tính năng (lọc người giữ, tự trả căn, làm hàng loạt, Nhật ký quản trị) bị máy ghi là tự quyết, trong khi ô cơ hội giao phần này cho anh — đã đưa lên thành Hỏi-7."},
+    {"i": 1, "p": "Chưa có phép đo nào cho người nhìn màn — đã thêm một lượt chụp ảnh nút «Nhận căn» và hộp đổi người giữ ở khổ máy tính và điện thoại, sáng và tối."},
+    {"i": 2, "p": "Phép đo nhận căn chỉ kiểm nút biến mất, không kiểm đáy hiện đúng việc của người giữ — đã thêm vế đó và sửa thứ tự đối chứng."},
+    {"i": 3, "p": "Hộp đổi người giữ chưa có câu cho các ca bị từ chối (người nhận bị khoá, căn đóng, sàn hết Đầu chủ) — đã thêm câu chữ, tiêu chí và phép đo trên màn."},
+    {"i": 4, "p": "Bản phá thử của ca hai người cùng nhận có thể không đỏ được — đã viết thành bản hỏng định sẵn; sửa một tên người lạc trong phép đo."}
+  ]
+}
