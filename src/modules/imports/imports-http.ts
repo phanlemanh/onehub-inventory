@@ -117,6 +117,13 @@ const ChoicesSchema = z
     skipRows: z.array(z.number().int().min(0)).max(5000).optional(),
     // Row NT-C3: the answer to the sale proposal, a yes or a no and nothing to remember (AC-4).
     proposals: z.object({ sold: z.boolean() }).strict().optional(),
+    // Row NT-C3 (Q11): the answer to a question one row asks, keyed «row:column»: a value and nothing to remember.
+    cells: z
+      .record(
+        z.string().regex(/^\d+:\d+$/),
+        z.object({ value: z.string().max(80).nullable() }).strict(),
+      )
+      .optional(),
   })
   .strict();
 const PREVIEW = z.object({ ...Table, choices: ChoicesSchema }).strict();
@@ -177,6 +184,7 @@ const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   units: c.units,
   ...(c.skipRows ? { skipRows: c.skipRows } : {}),
   ...(c.proposals ? { proposals: c.proposals } : {}),
+  ...(c.cells ? { cells: c.cells } : {}),
 });
 
 export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {

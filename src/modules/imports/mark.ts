@@ -167,11 +167,44 @@ export interface Choices {
    * status changes. Never a value answer: the company's dictionary does not learn from it (AC-4).
    */
   proposals?: { sold: boolean };
+  /**
+   * Row NT-C3 (Q11): answers to a question one row asks of one of its cells — its status cell contested by its own sale
+   * word, or a withdrawal its row gives no reason for. Keyed by cellKey(row, column), rows counted in the whole file as
+   * `skipRows` are. A value and nothing else: it answers a row, never a spelling, so the dictionary never learns from it.
+   */
+  cells?: Record<string, CellChoice>;
+}
+
+/** Row NT-C3 (Q11): the answer to a question one row asks; null keeps the cell as the file wrote it. */
+export interface CellChoice {
+  value: string | null;
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
+
+/** The key of one cell, «row:column», rows counted from the first data row of the file (the store's cell key). */
+export const cellKey = (row: number, column: number) => `${row}:${column}`;
+
+/**
+ * The row answers of one batch at its own place: a batch of `length` rows starting at `offset` reads the answers of its
+ * rows only, re-counted from its first row (as the store re-counts `skipRows`, S4-r1 t8).
+ */
+export function cellsAt(
+  cells: Choices["cells"],
+  offset: number,
+  length: number,
+): Record<string, CellChoice> {
+  return Object.fromEntries(
+    Object.entries(cells ?? {}).flatMap(([key, choice]) => {
+      const [row, column] = key.split(":").map(Number);
+      return row! >= offset && row! < offset + length
+        ? [[cellKey(row! - offset, column!), choice]]
+        : [];
+    }),
+  );
+}
 
 /** The mark of a cell holding a formula's error: empty, no question, kept as written. */
 export const FORMULA_ERROR_MARK: CellMark = { mark: "keep", value: null, why: "formula-error" };

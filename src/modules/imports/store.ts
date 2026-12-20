@@ -39,6 +39,7 @@ import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
   importableStatus,
+  cellsAt,
   markValue,
   spellingsFor,
   valueKey,
@@ -50,7 +51,7 @@ import {
 } from "./mark";
 import { redactCell } from "./redact";
 import { fileNotesOf, noteHomeOf, readKeyOf, withFileNote, type NoteHome } from "./split-write";
-import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
+import { factsAt, keptCellsOf, markTable, writtenValueOf, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -412,7 +413,9 @@ export async function writeBatch(
     .map((r) => r - input.rowOffset);
   // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
   const pinned = factsAt(run.columns, input.rowOffset, input.rows.length);
-  const marked = await previewImport(c, input, { ...input.choices, skipRows }, pinned);
+  // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
+  const cells = cellsAt(input.choices.cells, input.rowOffset, input.rows.length);
+  const marked = await previewImport(c, input, { ...input.choices, skipRows, cells }, pinned);
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
@@ -514,16 +517,17 @@ export async function writeBatch(
     };
     marked.columns.forEach((col, j) => {
       const cell = cells[j]!;
-      if (!col.target || cell.value === null || cell.mark === "ask") return;
-      if ("custom" in col.target) l.customFields[col.target.custom] = cell.value;
+      // A cell that asked writes nothing; a contested status cell writes the status the file wrote (Q11).
+      const value = writtenValueOf(cell);
+      if (!col.target || value === null) return;
+      if ("custom" in col.target) l.customFields[col.target.custom] = value;
       else if ("standard" in col.target) {
         // Row 3h (AC-7): a unit attribute read from the file is the listing's own value from a file; the cell is also
         // kept as written above, as before. A cell that asked (an unread «2PN») is not a value.
         const own = FILE_VALUE_OF[col.target.standard];
-        if (own) l.fileValues = { ...l.fileValues, [own]: cell.value };
+        if (own) l.fileValues = { ...l.fileValues, [own]: value };
         const place = DESTINATION[col.target.standard];
-        if ("listing" in place)
-          (l as unknown as Record<string, unknown>)[place.listing] = cell.value;
+        if ("listing" in place) (l as unknown as Record<string, unknown>)[place.listing] = value;
         if (col.implies && l.feeInclusion === null) l.feeInclusion = col.implies.feeInclusion;
       }
     });

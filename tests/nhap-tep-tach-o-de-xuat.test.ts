@@ -94,11 +94,14 @@ describe("a yes sets the proposal on every row it covers (AC-3)", () => {
 
   it("a row whose status column says otherwise asks its own question: both are shown, neither is chosen", () => {
     const t = mark(withProposal(true));
+    // Q11 (settled 20/12): with no answer the row keeps the status the file wrote («Đang bán», Active) — the cell asks
+    // and carries that reading; the proposal is not taken for it.
     expect([t.cells[1]![2]!.mark, t.cells[1]![2]!.value, t.cells[1]![2]!.why]).toEqual([
       "ask",
-      null,
+      "Active",
       "proposal-against",
     ]);
+    expect(t.rows[1]!.statusTaken, "the proposal was taken for a contested row").toBeUndefined();
     expect(t.cells[2]![2]!.value, "a row with no sale word changed").toBe("Active");
   });
 

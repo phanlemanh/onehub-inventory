@@ -339,6 +339,54 @@ describe("the sale proposal waits for a person (AC-3, AC-4)", () => {
 });
 
 /**
+ * Q11 (rule 56 sweep): a question one row asks names its row, and its typed answer travels for that row alone in
+ * `choices.cells` — never among the answers the dictionary may learn, never onto another row spelled the same.
+ */
+describe("a question one row asks is answered for that row (Q11)", () => {
+  const WITHDRAWN = [
+    ["Mã căn", "Trạng thái"],
+    ["TO-1", "Ngừng hẳn"],
+    ["TO-2", "Ngừng hẳn"],
+  ];
+  const boxOf = (row: number) => {
+    const found = [...document.querySelectorAll("fieldset")].filter((f) =>
+      f.querySelector("legend")?.textContent?.startsWith(C.rowNumber(row)),
+    );
+    if (found.length !== 1) throw new Error(`${found.length} questions for ${C.rowNumber(row)}`);
+    return found[0]!;
+  };
+
+  it("each row is its own question, named by its row", async () => {
+    await openRows(WITHDRAWN);
+    expect(within(boxOf(0)).getByRole("textbox")).toBeTruthy();
+    expect(within(boxOf(1)).getByRole("textbox")).toBeTruthy();
+  });
+
+  it("a typed answer goes to that row alone and is never remembered", async () => {
+    const s = await openRows(WITHDRAWN);
+    await act(async () => {
+      const box = within(boxOf(1)).getByRole("textbox");
+      fireEvent.change(box, { target: { value: "Đang bán" } });
+      fireEvent.blur(box);
+    });
+    await waitFor(() => expect(s.previews().length).toBeGreaterThan(1));
+    const sent = s.previews().at(-1)!.choices;
+    expect(sent.cells).toEqual({ "1:1": { value: "Đang bán" } });
+    expect(sent.values, "a row answer reached the dictionary's answers").toEqual({});
+    const t = s.tables.at(-1)!;
+    expect([t.cells[1]![1]!.value, t.cells[1]![1]!.why]).toEqual(["Active", "chosen"]);
+    expect(t.cells[0]![1]!.mark, "the answer landed on another row").toBe("ask");
+  });
+
+  it("after a yes each contested row names its row", async () => {
+    const s = await openRows(FILE);
+    await press(C.acceptProposal);
+    await waitFor(() => expect(s.previews().length).toBeGreaterThan(1));
+    await waitFor(() => expect(within(boxOf(2)).getByText(C.againstCell)).toBeTruthy());
+  });
+});
+
+/**
  * The sale words of Hỏi-2, written here apart from the rule in split-cell.ts: each one proposes, and the words beside
  * them do not. Both lists are checked on the screen, so a word dropped from the rule or one it gains is named.
  */

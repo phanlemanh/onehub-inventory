@@ -23,6 +23,8 @@ import {
   readsAsValue,
   splitOf,
   valueKey,
+  cellKey,
+  type CellChoice,
   type CellMark,
   type Choices,
   type ColumnMatch,
@@ -73,6 +75,43 @@ export interface ValueQuestion {
   spellings?: ValueSpelling[];
   /** The values a button may give, in the column's order; only with `spellings`. */
   options?: ValueOption[];
+  /**
+   * Row NT-C3 (Q11): the row (0-based) of a question one row asks of one of its cells. Its key is cellKey(row, column)
+   * and its answer goes in `choices.cells`, for that row alone and never remembered.
+   */
+  row?: number;
+}
+
+/**
+ * Row NT-C3 (Q11): the reasons a cell asks because of its own row, not its spelling — its status contested by the row's
+ * sale word once the proposal is taken, a withdrawal the row gives no reason for. Each such cell is its own question.
+ */
+const ROW_BOUND_WHY = new Set(["proposal-against", "status-needs"]);
+
+/**
+ * The value a cell writes on Apply: none for a cell that asks, except a contested status cell, which keeps what the file
+ * wrote until a person answers for its row (Q11).
+ */
+export const writtenValueOf = (cell: CellMark): CellMark["value"] =>
+  cell.mark === "ask" && cell.why !== "proposal-against" ? null : cell.value;
+
+/**
+ * A person's answer for one row's cell (Q11): a value the column may take, given as the value or typed as its label.
+ * Anything else is no answer, and the cell keeps asking.
+ */
+function rowAnswerOf(
+  choices: Choices,
+  r: number,
+  column: ColumnMatch,
+  layer: LayerView,
+): CellChoice | undefined {
+  const answer = choices.cells?.[cellKey(r, column.index)];
+  if (!answer || answer.value === null) return answer;
+  const said = answer.value;
+  const option = optionsOf(column.target, layer).find(
+    (o) => o.value === said || groupKey(o.label) === groupKey(said),
+  );
+  return option ? { value: option.value } : undefined;
 }
 
 /** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
@@ -297,6 +336,25 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
   const sold = { rows: [] as number[], cells: 0, against: [] as number[] };
+  /**
+   * The status cell of a row against its own sale word once the proposal is taken (Q11). No answer: it asks, and keeps
+   * the status the file wrote — a reading the column's answer to its spelling made is not the file's, as that question
+   * never asked about this row. An answer of none keeps that reading and asks no more; «Withdrawn» takes the proposal
+   * for this row; another value the column takes is this row's status.
+   */
+  const contestedStatus = (r: number, cell: CellMark): { cell: CellMark; taken: boolean } => {
+    // A cell reads as chosen only where it asked before the answer, with no value of its own (cell-value.ts).
+    const asWritten: CellMark =
+      cell.why === "chosen" ? { mark: "ask", value: null, why: "unknown-value" } : cell;
+    const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+    if (!answer)
+      return { cell: { ...asWritten, mark: "ask", why: "proposal-against" }, taken: false };
+    if (answer.value === null) return { cell: asWritten, taken: false };
+    return {
+      cell: { mark: "fixed", value: answer.value, why: "chosen" },
+      taken: answer.value === SOLD_ELSEWHERE.standardStatus,
+    };
+  };
   table.rows.forEach((raw, r) => {
     if (skips.has(r)) {
       cells.push(columns.map(() => ({ mark: "keep", value: null, why: "row-skipped" })));
@@ -330,10 +388,15 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     // What the file's status column says, before the rules below change the cell.
     const written =
       statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
-    // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks.
+    // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
-    if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
-      row[statusAt] = asksAs("status-needs");
+    if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
+      const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+      row[statusAt] =
+        answer?.value && answer.value !== "Withdrawn"
+          ? { mark: "fixed", value: answer.value, why: "chosen" }
+          : asksAs("status-needs");
+    }
     const { mark, unit, id } = units[r] ?? { mark: null, unit: null, id: null };
     let fate: RowOutcome["fate"] = mark?.why === "row-skipped" ? "skipped" : "create";
     if (fate === "create" && id) {
@@ -358,9 +421,13 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       sold.rows.push(r);
       sold.cells += row.filter((c) => c.split?.signal === "sold").length;
       if (against) sold.against.push(r);
-      // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3).
-      if (choices.proposals?.sold === true && against) row[statusAt] = asksAs("proposal-against");
-      else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
+      // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
+      // row's own status cell asks, for that row alone (Q11).
+      if (choices.proposals?.sold === true && against) {
+        const contested = contestedStatus(r, written!);
+        row[statusAt] = contested.cell;
+        if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+      } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
     }
     cells.push(row);
     rows.push({ fate, unit, ...said, ...taken });
@@ -532,6 +599,20 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
+      // A cell that asks because of its own row is its own question, answered for that row alone (Q11).
+      if (ROW_BOUND_WHY.has(cell.why)) {
+        const key = cellKey(r, j);
+        values.set(key, {
+          kind: "value",
+          key,
+          column: j,
+          raw: raw.trim(),
+          cells: 1,
+          why: cell.why,
+          row: r,
+        });
+        return;
+      }
       // A split cell asks by the text its column read: the group of «view sông - đã bán» is «view sông» (Review Focus 1).
       const asked = cell.split?.read ?? raw;
       const spellingKey = `${j}|${fold(asked)}`;

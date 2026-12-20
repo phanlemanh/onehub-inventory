@@ -51,3 +51,34 @@ describe("choices.proposals at the door", () => {
     expect((await preview({ proposals })).status, "a proposal reached the dictionary").toBe(400);
   });
 });
+
+// Q11 (rule 56 sweep): an answer to a question one row asks travels in `choices.cells`, keyed «row:column» in the
+// whole file, a value and nothing else — the dictionary never learns from it.
+describe("choices.cells at the door", () => {
+  it("a row answer reaches the preview as sent", async () => {
+    previewImport.mockClear();
+    const cells = { "4:2": { value: "Active" }, "7:2": { value: null } };
+    expect((await preview({ cells })).status).toBe(200);
+    expect(previewImport.mock.calls[0]?.[2]).toEqual({
+      columns: {},
+      values: {},
+      units: {},
+      cells,
+    });
+  });
+
+  it("no row answer sends none", async () => {
+    previewImport.mockClear();
+    expect((await preview({})).status).toBe(200);
+    expect(previewImport.mock.calls[0]?.[2]).not.toHaveProperty("cells");
+  });
+
+  it.each([
+    ["a row answer to remember", { "4:2": { value: "Active", remember: true } }],
+    ["a spelling sent with it", { "4:2": { value: "Active", raw: "Đang bán" } }],
+    ["a column key", { "2|dang ban": { value: "Active" } }],
+    ["a row without a column", { "4": { value: "Active" } }],
+  ])("the strict schema refuses %s", async (_, cells) => {
+    expect((await preview({ cells })).status, "a row answer reached the dictionary").toBe(400);
+  });
+});

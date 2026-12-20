@@ -455,6 +455,81 @@ describe("proposals (E9, E10)", () => {
 });
 
 /**
+ * Q11 (rule 56 sweep): after a yes, a row whose status column says otherwise is asked for that row alone. Two such rows
+ * write the same «Đang bán»: an answer for one reaches that listing only, nothing is remembered from it, and a row nobody
+ * answered keeps the status its file wrote.
+ */
+const contestedSheet = (codes: string[]): Sheet => ({
+  headers: ["Mã căn", "Pháp lý", "Trạng thái"],
+  rows: [
+    [codes[0]!, "Sổ hồng, đã bán", ""],
+    [codes[1]!, "HĐMB - đã bán", "Đang bán"],
+    [codes[2]!, "Sổ hồng", "Đang bán"],
+    [codes[3]!, "HĐMB; bán rồi", "Đang bán"],
+  ],
+});
+const statusByRow = async (e: Env, runId: string, n: number) => {
+  const byId = new Map((await listingsOf(e, runId)).map((l) => [l.id, l]));
+  return Array.from({ length: n }, (_, r) => {
+    const l = byId.get(listingIdOf(runId, r));
+    return l ? `${l.standard_status}|${l.withdrawn_reason}` : null;
+  });
+};
+
+describe("row answers (Q11)", () => {
+  it("an answer for one contested row reaches that listing alone and teaches the dictionary nothing", async () => {
+    const e = await setUp("q11-mot-dong");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = contestedSheet(e.codes);
+    const before = await aliases(e, e.w.A);
+    // The row key smuggled among the spelling answers, to be remembered, must teach nothing either.
+    const { id } = await applyFile(e, cookie, t, {
+      ...NO_CHOICES,
+      values: { "1:2": { value: "Withdrawn", remember: true } },
+      proposals: { sold: true },
+      cells: { "1:2": { value: "Withdrawn" } },
+    });
+    expect(await statusByRow(e, id, 4), "a row answer landed on another row").toEqual([
+      "Withdrawn|sold_elsewhere",
+      "Withdrawn|sold_elsewhere",
+      "Active|null",
+      "Active|null",
+    ]);
+    expect(await aliases(e, e.w.A), "a row answer was remembered").toBe(before);
+  });
+
+  it("with no answer a contested row keeps the status its file wrote", async () => {
+    const e = await setUp("q11-chua-dap");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = contestedSheet(e.codes);
+    const { id } = await applyFile(e, cookie, t, { ...NO_CHOICES, proposals: { sold: true } });
+    expect(await statusByRow(e, id, 4), "status changed without an answer").toEqual([
+      "Withdrawn|sold_elsewhere",
+      "Active|null",
+      "Active|null",
+      "Active|null",
+    ]);
+  });
+
+  it("the door refuses a row answer to remember", async () => {
+    const e = await setUp("q11-cua");
+    const cookie = await e.cookieOf(e.w.A);
+    const res = await e.h.preview(
+      req(
+        `${URL_}/preview`,
+        "POST",
+        {
+          ...contestedSheet(e.codes),
+          choices: { ...NO_CHOICES, cells: { "1:2": { value: "Withdrawn", remember: true } } },
+        },
+        cookie,
+      ),
+    );
+    expect(res.status, "a row answer reached the dictionary").toBe(400);
+  });
+});
+
+/**
  * The independent counter of E11: every character of the pieces a row's note is made of (the file's note cell, then
  * each split note of the hand answers, in column order), spaces aside, appears in the written value in the same order.
  * It never calls the import's code. The first row whose pieces are not all there is named.

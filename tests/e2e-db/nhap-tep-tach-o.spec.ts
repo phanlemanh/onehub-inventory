@@ -36,9 +36,14 @@ const HAND = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
 const SCHEMES = ["light", "dark"] as const;
 const COMPUTER = ["1024", "1440"];
 
-/** A company of this width's own with one list agent, and the shared catalog. */
-async function makeAgent(width: string): Promise<string> {
-  const email = `tach-o-${width}-${RUN}@example.test`;
+/**
+ * A company of this test's own at this width with one list agent, and the shared catalog. The stamp names the test, the
+ * width and the moment, as the other specs of this folder do: with TACH_O_ANH=1 two tests seed at one width in one run,
+ * and an address made of the width alone was taken by the first (users_email_key, Part B on M6-01).
+ */
+async function makeAgent(tag: string, width: string): Promise<string> {
+  const stamp = `${tag}-${width}-${RUN}-${Date.now()}`;
+  const email = `tach-o-${stamp}@example.test`;
   const name = `[Tên] Tách ô ${width}`;
   const db = new pg.Client({ connectionString: ownerUrl() });
   await db.connect();
@@ -46,7 +51,7 @@ async function makeAgent(width: string): Promise<string> {
     (await db.query<{ id: string }>(text, values)).rows[0]!.id;
   try {
     const company = await idOf("insert into companies (name) values ($1) returning id", [
-      `[Sàn thử tach-o ${width}]`,
+      `[Sàn thử tach-o ${stamp}]`,
     ]);
     const user = await idOf(
       "insert into identity.users (email, name) values ($1, $2) returning id",
@@ -143,7 +148,7 @@ test("each split group says where its parts go; the proposal is answered and app
   const width = info.project.name;
   test.skip(!COMPUTER.includes(width), "the steps are drawn from 768 px: 1024 and 1440");
   test.setTimeout(420_000);
-  await signInWithCode(page, await makeAgent(width));
+  await signInWithCode(page, await makeAgent("luong", width));
   await openAt3(page);
 
   const groups = page.locator('[data-slot="nhom-tach"]');
@@ -201,7 +206,7 @@ test("below 768 px the screen says the import is for a computer, with nothing pa
   const width = info.project.name;
   test.skip(COMPUTER.includes(width), "the phone's screen: 360 and 414");
   test.setTimeout(180_000);
-  await signInWithCode(page, await makeAgent(width));
+  await signInWithCode(page, await makeAgent("dien-thoai", width));
   await page.goto("/nhap-tep");
   await waitReady(page);
   await expect(page.locator('[data-state="dien-thoai"]')).toHaveText(C.phone);
@@ -213,7 +218,7 @@ test("pictures of the step at the four widths, light and dark", async ({ page },
   const width = info.project.name;
   test.skip(process.env["TACH_O_ANH"] !== "1", "pictures only with TACH_O_ANH=1");
   test.setTimeout(240_000);
-  await signInWithCode(page, await makeAgent(width));
+  await signInWithCode(page, await makeAgent("anh", width));
   if (COMPUTER.includes(width)) await openAt3(page);
   else {
     await page.goto("/nhap-tep");

@@ -224,10 +224,9 @@ function ProposalBox({
  * answer is offered. A typed answer would go to every cell of the column spelled the same and teach the dictionary.
  */
 function ContestedBox({ question: q, marked }: { question: ValueQuestion; marked: MarkedTable }) {
-  const column = marked.columns[q.column]!;
   return (
     <fieldset className={BOX}>
-      <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
+      <legend className={LEGEND}>{legendOf(q, marked)}</legend>
       <p className="text-muted-foreground text-sm wrap-break-word">{C.againstCell}</p>
     </fieldset>
   );
@@ -339,6 +338,12 @@ const SPELLINGS_SHOWN = 3;
  * One value the machine asks about, with the reason it asks: a group of spellings of a closed column is answered with one
  * button for all its spellings (row NT-C2); a free column or a doubt about one cell keeps a box to type the answer.
  */
+/** The heading of a value question; one a row asks names its row first (Q11), as two rows may write the same words. */
+function legendOf(q: ValueQuestion, marked: MarkedTable): string {
+  const said = C.inColumn(q.raw, marked.columns[q.column]!.header, q.cells);
+  return q.row === undefined ? said : `${C.rowNumber(q.row)} · ${said}`;
+}
+
 function ValueBox(props: ValueQuestionsProps & { question: ValueQuestion }) {
   const { question: q, marked } = props;
   const column = marked.columns[q.column]!;
@@ -347,7 +352,7 @@ function ValueBox(props: ValueQuestionsProps & { question: ValueQuestion }) {
   const others = (q.spellings ?? []).slice(1, 1 + SPELLINGS_SHOWN).map((s) => s.raw);
   return (
     <fieldset className={BOX}>
-      <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
+      <legend className={LEGEND}>{legendOf(q, marked)}</legend>
       {others.length > 0 ? (
         <p className="text-muted-foreground text-sm wrap-break-word">{C.alsoWritten(others)}</p>
       ) : null}
@@ -422,13 +427,14 @@ function GroupButtons({
  * one (row NT-C2, S4-r1 t4). A spelling too long to keep is not sent: the dictionary would not keep it anyway.
  */
 
-/** A box to type the answer to one spelling. */
+/** A box to type the answer to one spelling, or to one row's cell when the row asked (Q11). */
 function TypedAnswer({
   question: q,
   choices,
   choose,
   remember,
 }: ValueQuestionsProps & { question: ValueQuestion; remember: boolean }) {
+  if (q.row !== undefined) return <RowAnswer question={q} choices={choices} choose={choose} />;
   return (
     <Input
       aria-label={q.raw}
@@ -440,6 +446,29 @@ function TypedAnswer({
             ...choices.values,
             [q.key]: { value: e.target.value.trim() || null, remember, ...answerSpelling(q.raw) },
           },
+        })
+      }
+    />
+  );
+}
+
+/**
+ * The answer to a question one row asks: it goes in `choices.cells` under the row's key, for that row alone, and the
+ * dictionary never learns from it, so it carries no spelling and nothing to remember (Q11).
+ */
+function RowAnswer({
+  question: q,
+  choices,
+  choose,
+}: Pick<ValueQuestionsProps, "choices" | "choose"> & { question: ValueQuestion }) {
+  return (
+    <Input
+      aria-label={q.raw}
+      defaultValue={choices.cells?.[q.key]?.value ?? ""}
+      onBlur={(e) =>
+        choose({
+          ...choices,
+          cells: { ...choices.cells, [q.key]: { value: e.target.value.trim() || null } },
         })
       }
     />
