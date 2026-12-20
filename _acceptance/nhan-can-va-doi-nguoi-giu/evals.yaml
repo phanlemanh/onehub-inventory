@@ -163,7 +163,7 @@ evals:
     covers: [AC-4, AC-5]
     executor: script
     long_running: 180
-    cmd: GOC_18D=d7b5a71c4 E15_CHIA=2 E15_TRONG_SO=3:2 bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E15
+    cmd: GOC_18D=4383634d2 E15_CHIA=2 E15_TRONG_SO=3:2 bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E15
     paths: [db/migrations/**, tests/db/**, tests/e2e-db/**]
     expected: "exit 0; trọn tests/db và tests/e2e-db trên Postgres của dãy với trigger mới đều xanh; bước soát (rang/chi-mot-ky-vong.mjs) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn trước hàng này: chỉ đúng ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts đổi kỳ vọng; ca cũ nào khác đổi một dòng expect hay bị xoá thì đỏ và in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'. Đối chứng dương: bản phá thử sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → bước soát đỏ đúng thông điệp ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

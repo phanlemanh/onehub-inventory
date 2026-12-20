@@ -61,7 +61,7 @@ pwdem() {
 # list of tests/db files: every file in exactly one turn, every case of both turns passed, the total case count printed.
 may_phu_tim() {
   local goc; goc="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
-  ls "$goc"/.acceptance-runs/*/loi/may-phu.mjs 2>/dev/null | head -1
+  ls "$goc"/.acceptance-runs/*/loi/may-phu.mjs 2>/dev/null | head -1 || true # none found: run every shard here
 }
 lan_rieng() { # <lane> <port> <command…>: a Postgres lane of its own for one shard here, removed when it ends
   local lane="$1" port="$2"; shift 2
@@ -99,7 +99,9 @@ e15_chia() {
   for i in "${!pids[@]}"; do
     local c=0 may; wait "${pids[$i]}" || c=$?
     # Where each piece ran (G 20/12): may-phu names its machine on its last line; a piece run here names this host.
-    may="$(grep -a '^may-phu-xuat-xu: ' "${logs[$i]}" | tail -n 1 | sed 's/^may-phu-xuat-xu: //')"
+    # `|| true`: a log with no such line (tests/db, a shard run here) makes grep exit 1, and under `set -e` with
+    # pipefail that assignment used to end the whole script in silence (round-6 trials, 21/12).
+    may="$(grep -a '^may-phu-xuat-xu: ' "${logs[$i]}" | tail -n 1 | sed 's/^may-phu-xuat-xu: //' || true)"
     echo "e15-chia: ${names[$i]} thoát $c, chạy trên ${may:-$(hostname -s) (tại chỗ)}" >&2
     [ "$c" -eq 0 ] || code=1
   done

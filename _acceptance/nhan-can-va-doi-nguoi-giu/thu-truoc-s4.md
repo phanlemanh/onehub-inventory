@@ -48,3 +48,65 @@ lần trên 18d (`9e0be83f1`) và main (`eb6aa942e`).
 - Lượt thêm do chủ kho chọn «Lối 2: chấm thêm» (sổ quyết định dòng 47–48). Mã không đổi so với lượt 3; args do kit sinh (`s4-args.r4.json`, diffBase eb6aa942e).
 - Ca đỏ ở lượt 3, `tu-choi-co-so-dang-dung (E4)`, xanh trong 141 ms. tests/db 931/931; e2e-db 1836 qua, 0 đỏ (cách đếm ca bỏ qua: `evidence/bo-qua-e2e-db-r4.md`); e2e không DB 2442 qua, 0 đỏ, 33,1′. Các bài đều xanh, nên không chạy đối chứng A/B (G 20/12).
 - Tải trong lượt (`evidence/tai-r4.log`, mỗi phút): 25–39 lúc 07:52–07:54Z, khi lượt bắt đầu; 08:20–08:23Z có lượt NT-C2 chạy trên Studio, tải lên 12; 17–24 lúc 09:46–10:02Z, do NT-C3 chạy eslint toàn kho rồi tới e2e 7 worker của chính lượt này. tests/db và e2e-db xong trước 09:45Z. e2e không DB chạy qua khoảng ấy mà không ca nào đỏ.
+
+## Trước vòng 6 (21/12, luật 42) — cây main `ea4860b8b` + DT-8 `4383634d2` + 18d
+
+Các lượt dưới đây là lượt THỬ, ghi tách nhau; lượt chấm vòng 6 chưa chạy.
+
+### Lượt thử trọn ở `3cc639a52` (19:56–21:42Z, Studio, mảnh 1 của E15 trên Mini M6)
+
+- 15/15 eval máy khác E15 xanh. Ba suite trên Mini M6 xanh: make check 434/434 tệp, build, make e2e 2469 qua.
+- E15 thoát 1. Phần tests/db có hai ca E9b của `cach-ly.db.test.ts` hết trần 300 s (552 s, 614 s) khi Studio tải 12–13;
+  chạy riêng trên Mini M6 yên thì 3/3 xanh, mỗi ca khoảng 171 s (`lai-cachly-e9b-2142`). Từ đó E15 chạy tests/db thành
+  hai lượt (sổ, dòng S4-r6 21:50Z).
+- Hai ca e2e-db đỏ là hai ca cũ đã biết. Chứng cứ ở `chung-cu-doi-chung.md`.
+
+### Lượt giả tải E15 ở `f88c400ae` (21:47Z, worktree tạm, hai mảnh cùng trên Studio)
+
+- Lượt này giả tải chứ không phải lượt thử luật 42. G cho dừng lúc khoảng 21:52Z, khi vòng 2 của NT-C3 bắt đầu chấm trên
+  Studio. Kết quả không tính.
+
+### Lượt thử ở `f88c400ae` (21:58–23:13Z, Mini M6, ssh thẳng, cả hai mảnh trên một máy)
+
+- Chạy hai mảnh trên một máy là chặt hơn vòng 6, vì vòng 6 chia hai mảnh sang hai máy.
+- E14 xanh (2469 qua). Mảnh e2e-db 1/2: 782 qua; mảnh 2/2: 1090 qua; gop-manh phủ 2786/2786, 0 đỏ. tests/db lượt 1:
+  65 tệp, 979/979.
+- Lượt này bắt được hai lỗi có sẵn, cả hai đều làm E15 đỏ dù test xanh (sổ, dòng S4-r6 23:50Z):
+  1. Dòng ghi máy chạy `may="$(grep … | tail | sed …)"`: dưới `set -euo pipefail`, log không có dòng xuất xứ làm chay.sh
+     dừng im lặng ngay sau tests/db lượt 1. Lỗi này cũng giải thích E15.log 52 byte ở lượt `3cc639a52`.
+  2. Gốc so `d7b5a71c4` của chi-mot-ky-vong đã cũ sau khi gộp main và DT-8: «lượt thật từ d7b5a71c4: 14 ca đỏ», đều là
+     ca main và DT-8 sửa. Gốc mới là `4383634d2`; cây của `4383634d2` gộp `d7b5a71c4` bằng đúng cây `4383634d2` (diff
+     rỗng). Từ gốc mới: «lượt thật từ 4383634d2: xanh», mọi đối chứng dương và âm vẫn «đỏ đúng».
+- Dừng lúc 23:13Z, khi khe phu được cấp cho vòng chấm của K; 14 eval khác chưa chạy.
+
+### Quét lớp (luật 56): lệnh có thể thoát khác 0 trong phép gán hay pipeline, dưới `set -e`
+
+Chỉ `rang/chay.sh` bật `set -euo pipefail`. `e13-doi-chung.sh` và `khoa-doi-chung.sh` bật `-uo pipefail` không `-e`,
+và lượt chấm không chạy hai tệp này. `khoa.sh` được nạp vào chay.sh. `gop-manh.mjs`, `gop-db.mjs` không chạy lệnh shell.
+
+| Chỗ (chay.sh) | Có thể thoát khác 0 khi | Xử lý |
+|---|---|---|
+| `may="$(grep -a '^may-phu-xuat-xu: ' … \| tail \| sed …)"` | log không có dòng xuất xứ (tests/db, mảnh chạy tại chỗ) | sửa: `\|\| true` |
+| `may_phu_tim`: `ls …/may-phu.mjs \| head -1` | máy không có may-phu (mini, M6-01) | sửa: `\|\| true` |
+| `out="${DEM_RA:-$(mktemp …)}"`, `out="$(mktemp …)"` | thư mục không ghi được | giữ: lỗi thật, phải dừng |
+| `goc="$(cd "$(git rev-parse …)/.." && pwd)"` | không phải kho git | giữ: lỗi thật |
+| `git archive … \| tar -x …` (snap của E13) | git hay tar hỏng | giữ: lỗi thật, nằm trong chuỗi `&&` |
+| `$(seq …)`, `$(hostname -s)`, `$(uptime)` | không | — |
+| `echo "E15 gốc: $(git rev-parse …)"` | gốc không có trong kho | giữ: thay thế lệnh trong `echo` không làm dừng; lỗi hiện trên log, và chi-mot-ky-vong đỏ có tên |
+| `khoa.sh`: `p="$(cat …/pid … \|\| true)"` | — | đã có `\|\| true` |
+
+### Đối chứng của bản sửa (bộ giả npx/make phát lại báo cáo thật của lượt mini; `env -i PATH=…`, `command -v npx` trỏ bộ giả)
+
+| Chiều | Kết quả |
+|---|---|
+| chay.sh ở `f88c400ae`, log không dòng xuất xứ | thoát 1, 0 dòng `e15-chia:` |
+| bản sửa, log không dòng xuất xứ | thoát 0; bốn dòng `… thoát 0, chạy trên Mac-Studio-cua-Phan (tại chỗ)`; gop-db 1006 đạt; gop-manh 2786/2786; «lượt thật từ 4383634d2: xanh» |
+| bản sửa, mảnh 1 có dòng `may-phu-xuat-xu: Mini M6 phu` | thoát 0; `e2e-db mảnh 1/2 thoát 0, chạy trên Mini M6 phu` |
+
+### Sự cố của U trong lúc chuẩn bị (23:15–23:21Z)
+
+Lần đầu chạy bộ giả, U gọi `PATH=… bash` từ zsh, và npx trỏ tới npx thật. Kết quả là `vitest list`, `vitest run tests/db`
+và `playwright --list` thật chạy trên Studio khoảng 6′, ở lane ntg, trong lúc K chấm vòng 1 trên Studio (K đỏ vì thước
+DATABASE_URL, không vì tải, theo G). U đã dừng và soát không còn tiến trình nào. Từ đó mọi bộ giả chạy bằng
+`env -i PATH=…`, có kiểm `command -v npx` trước. Trước đó, lúc 21:55–21:57Z, một lệnh may-phu cũng đã chạy E14 + E15
+trên Studio, vì khe phu của U bị kit nhả (KIT-S9).
