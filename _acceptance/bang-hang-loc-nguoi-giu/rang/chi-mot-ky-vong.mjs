@@ -24,9 +24,9 @@ import { OUTSIDE, readCases, readerFaults } from "./ca-cua-dong.mjs";
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const git = (...args) =>
   execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
-const EXEMPT = JSON.parse(
+const { muc: EXEMPT, dung_tren: DUNG_TREN, cung_dong: CUNG_DONG } = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), "mien-ky-vong.json"), "utf8"),
-).muc;
+);
 const COPIES = join(ROOT, ".acceptance-runs", "bang-hang-loc-nguoi-giu", "chi-mot-ky-vong");
 /** Removed and added lines of a -U0 diff, with their line numbers in the old and the new file. */
 function changedLines(diff) {
@@ -74,6 +74,9 @@ function checkFile(file, oldText, newText) {
     const exempt = table.find((e) => e.ca === ca);
     if (!exempt || !sameBag(bo, exempt.bo) || !sameBag(them, exempt.them)) red.add(ca);
   }
+  // The line is the same for every red, so the controls can tell a new red from one that stood already; what changed goes
+  // to .acceptance-runs for the person who reads it.
+  for (const ca of red) CHANGED.push({ file, ca, ...byCase.get(ca) });
   return [...red].map((ca) => `chi-mot-ky-vong: ${file} › ${ca} đổi ngoài hợp đồng`);
 }
 
@@ -92,9 +95,63 @@ function diffOf(oldText, newText) {
   }
 }
 
-const base = process.env.BASE || git("merge-base", "HEAD", "origin/main").trim();
+/**
+ * The side the tree is compared with. BASE=<commit> gives it as it is. Otherwise: where the branch leaves origin/main,
+ * with the rows BH-6 stands on (`dung_tren` of mien-ky-vong.json) merged over it, each while it is not on main yet. Two
+ * of them change the same line in a few files; the line written down for it (`cung_dong`) is then the old one, and a
+ * clash nobody wrote down stops the check.
+ */
+const stands = process.env.BASE
+  ? [process.env.BASE]
+  : [
+      git("merge-base", "HEAD", "origin/main").trim(),
+      ...DUNG_TREN.map((d) => d.commit).filter((c) => !isIn(c, "origin/main")),
+    ];
+function isIn(commit, ref) {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", commit, ref], { cwd: ROOT });
+    return true;
+  } catch (err) {
+    if (err.status !== 1) throw err;
+    return false;
+  }
+}
 const tip = process.env.TIP;
-const oldOf = (file) => git("show", `${base}:${file}`);
+const CHANGED = [];
+const textAt = (ref, file) =>
+  git("ls-tree", "--name-only", ref, "--", file) ? git("show", `${ref}:${file}`) : null;
+const CLASH = /^<<<<<<< .*\n[\s\S]*?^>>>>>>> .*\n/gm;
+
+/** The text of an old test file with every row it stands on merged in; null when none of them has it. */
+function oldOf(file) {
+  let text = textAt(stands[0], file);
+  for (let i = 1; i < stands.length; i += 1) {
+    const theirs = textAt(stands[i], file);
+    const from = textAt(git("merge-base", stands[i], ...stands.slice(0, i)).trim(), file);
+    if (theirs === from || theirs === text) continue;
+    if (text === from) text = theirs;
+    else text = mergeText(file, text ?? "", from ?? "", theirs ?? "");
+  }
+  const clashes = text?.match(CLASH) ?? [];
+  if (clashes.length === 0) return text;
+  const said = CUNG_DONG.find((c) => c.file === file);
+  if (!said || clashes.length !== 1)
+    throw new Error(`${file}: hai hàng đứng dưới cùng đổi một dòng, chưa ghi ở cung_dong của mien-ky-vong.json`);
+  return text.replace(CLASH, () => `${said.dong.join("\n")}\n`);
+}
+
+function mergeText(file, ours, from, theirs) {
+  mkdirSync(COPIES, { recursive: true });
+  for (const [name, t] of [["ta", ours], ["goc", from], ["ho", theirs]]) writeFileSync(join(COPIES, name), t);
+  try {
+    return execFileSync("git", ["merge-file", "-p", "ta", "goc", "ho"], { cwd: COPIES, encoding: "utf8", maxBuffer: 64 << 20 });
+  } catch (err) {
+    // Its exit code is the number of clashes, left in the text; from 128 on it is a failure of git itself.
+    if (!(err.status > 0 && err.status < 128)) throw err;
+    return String(err.stdout);
+  }
+}
+
 const newOf = (file) => {
   if (tip) return git("ls-tree", "--name-only", tip, "--", file) ? git("show", `${tip}:${file}`) : "";
   // A removed file reads as empty: every old case of it is gone.
@@ -154,13 +211,22 @@ for (const c of CONTROLS) {
   for (const m of reds) console.log(`  ${m}`);
 }
 
-const existed = new Set(git("ls-tree", "-r", "--name-only", base, "--", "tests").split("\n").filter(Boolean));
-const changed = git("diff", "--name-only", base, ...(tip ? [tip] : []), "--", "tests")
-  .split("\n")
-  .filter((f) => existed.has(f));
+// A file that reads the same as every row it stands on changed nothing; only the others are merged and read.
+const touched = new Set(
+  stands.flatMap((ref) =>
+    git("diff", "--name-only", "--no-renames", ref, ...(tip ? [tip] : []), "--", "tests").split("\n").filter(Boolean),
+  ),
+);
+const changed = [...touched].sort().filter((f) => {
+  const old = oldOf(f);
+  return old !== null && old !== newOf(f);
+});
+CHANGED.length = 0;
 const reds = changed.flatMap((file) => checkFile(file, oldOf(file), newOf(file)));
 console.log(
-  `lượt thật từ ${base.slice(0, 9)}${tip ? ` tới ${tip.slice(0, 9)}` : ""}, ${changed.length} tệp cũ đổi: ${reds.length === 0 ? "xanh" : `${reds.length} ca đỏ`}`,
+  `lượt thật từ ${stands.map((c) => c.slice(0, 9)).join(" + ")}${tip ? ` tới ${tip.slice(0, 9)}` : ""}, ${changed.length} tệp cũ đổi: ${reds.length === 0 ? "xanh" : `${reds.length} ca đỏ`}`,
 );
 for (const m of reds) console.log(m);
+mkdirSync(COPIES, { recursive: true });
+writeFileSync(join(COPIES, "do.json"), `${JSON.stringify(CHANGED, null, 2)}\n`);
 process.exit(!controlsRed ? 2 : reds.length > 0 ? 1 : 0);

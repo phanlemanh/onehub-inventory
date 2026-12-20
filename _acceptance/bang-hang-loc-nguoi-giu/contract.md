@@ -146,5 +146,18 @@ Bỏ: hàng không có ô cơ hội với ngưỡng riêng (mở từ Hỏi-7 c�
   - `tests/e2e-db/them-can-tren-luoi.spec.ts:191–199` (CODE_TO_PRICE): Trạng thái đứng sát Giá;
   - `tests/e2e/chuan-hoa-mau.spec.ts:338`: chỉ đọc `custom.*` là trường của sàn; khoá `Listing.listAgentKey` không chạm;
   - `tests/e2e-db/them-can-tren-luoi.spec.ts:620–660`: dán theo cột đang hiện (AC-9).
+- Đổi thật ở S3 (mỗi dòng có mục khớp trong `rang/mien-ky-vong.json`, E8 soát từng dòng mã; không `expect` nào bị bỏ):
+  - `tests/loc-loi-thuong.test.ts`: danh sách đầy đủ thêm cột người giữ, FIELD_PIN thêm một dòng;
+  - `tests/e2e-db/them-can-tren-luoi.spec.ts`: CODE_TO_PRICE và ca `cot dan` theo chỗ đứng của cột;
+  - `tests/e2e/screens/inventory-width.spec.ts`: hai ca ở 1440 đếm 14 thành 15 cột;
+  - `tests/e2e/sheet.spec.ts`: cột có mã căn đủ chữ 13 thành 14; ô lọc 14 thành 15 (điện thoại 15 thành 16);
+  - `tests/e2e/bang-hang-keo-gian-cot.spec.ts` và `tests/e2e/ho-so-du-thong-tin.spec.ts`: danh sách tiêu đề viết trước
+    thêm «Đầu chủ».
+- Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm ba hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
+  DT-7 `646cfc2e` (mang cả BH-5 `f8889060`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
+  hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.
+- Mã căn ngắn hết bị cắt (G giao vào hàng này ngày 20/12, thuộc «không chữ bị cắt» của AC-8): bỏ lề ngang của liên kết mã ở
+  mọi lưới có mở hồ sơ. Mã dịch trái 11 px, thẳng lề chữ các cột khác; cột không rộng thêm. Đo ở E12.
+- AC-6 ở E5: cây này chưa có trang khách (hàng 17), nên ca đọc thứ rời khỏi sàn hôm nay: hộp «Gửi cho khách» và đoạn chữ nó chép.
 - Hàng chạm `src/components/candidate/` (lọc chọn giá trị nhận nhãn riêng cho từng giá trị, cột vừa chữ, lối sắp theo nhãn).
   Đó là thành phần chung của mọi lưới, nên cần G cho phép trước khi chạm (luật 31).

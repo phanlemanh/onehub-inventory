@@ -105,7 +105,7 @@ evals:
   - src/app/(app)/inventory/**
   - src/modules/sharing/**
   - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
-  expected: 'exit 0; ca ''bon-vai'' ở 1440 và 360: bốn vai (P, K, T, S) bật lọc «Chưa ai giữ» → cả bốn thấy đúng cùng tập mã căn viết trước và cùng chữ ở ô người giữ của mỗi căn; người sàn khác B không thấy căn nào của sàn này; trang khách của Y không có tên người giữ nào của bảng viết trước. Chiều đỏ: một vai thấy tập khác thì ca in ''bon-vai: <vai> thấy <mã căn> khác ba vai còn lại'''
+  expected: 'exit 0; ca ''bon-vai'' ở 1440 và 360: bốn vai (P, K, T, S) bật lọc «Chưa ai giữ» → cả bốn thấy đúng cùng tập mã căn viết trước và cùng chữ ở ô người giữ của mỗi căn; người sàn khác B không thấy căn nào của sàn này; thứ gửi cho khách của Y (hộp «Gửi cho khách» và đoạn chữ nó chép; trang khách là hàng 17, chưa có) không có tên người giữ nào của bảng viết trước. Chiều đỏ: một vai thấy tập khác thì ca in ''bon-vai: <vai> thấy <mã căn> khác ba vai còn lại'''
   evidence_required:
   - run_id
   - exit_code
@@ -153,7 +153,7 @@ evals:
   cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E8
   paths:
   - tests/**
-  expected: 'exit 0; make check xanh (gồm tests/language.test.ts và tests/inventory.test.tsx với bài ghim tám cột); bước soát kỳ vọng (rang/chi-mot-ky-vong.mjs, dựng như 18d) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn: chỉ những dòng ghi trước ở Notes được đổi. Đối chứng dương: bản phá thử đổi một tiêu đề trong APPROVED_HEADERS → bước soát đỏ và in ''chi-mot-ky-vong: tests/inventory.test.tsx › … đổi ngoài hợp đồng'''
+  expected: 'exit 0; make check xanh (gồm tests/language.test.ts và tests/inventory.test.tsx với bài ghim tám cột); bước soát kỳ vọng (rang/chi-mot-ky-vong.mjs, dựng như 18d) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn: chỉ những dòng ghi trước ở Notes được đổi. Gốc là nhánh chính gộp thêm 18d, DT-7 (mang BH-5) và 20a khi chúng chưa vào nhánh chính (dung_tren của rang/mien-ky-vong.json); dòng nào thuộc ca nào đọc từ cây cú pháp. Đối chứng dương: bản phá thử đổi một tiêu đề trong APPROVED_HEADERS → bước soát đỏ và in ''chi-mot-ky-vong: tests/inventory.test.tsx › … đổi ngoài hợp đồng'''
   evidence_required:
   - run_id
   - exit_code
@@ -210,6 +210,24 @@ evals:
   - src/components/candidate/**
   - tests/bang-hang-loc-nguoi-giu.test.tsx
   expected: 'exit 0; ca ''luoi-khac-giu-nguyen'': chụp trước trên đỉnh main lúc mở hàng (bảng ghi trước trong tệp bài kiểm) rồi so sau thay đổi, cho ba lưới không khai valueLabels (cột cũ của Bảng hàng, lưới Liên hệ, một cột trường riêng của sàn kiểu chọn): cellText, danh sách filterOptions và thứ tự, widthCh, chữ chip, chuỗi filter= của writeFilterAddress đều bằng bảng chụp trước; thêm trọn các bài cũ của src/components/candidate/ xanh, không dòng kỳ vọng nào đổi. Chiều đỏ: bản phá thử cho cellText đọc nhãn cả khi cột không khai valueLabels thì ca in ''luoi-khac-giu-nguyen: <lưới> › <cột> đổi <thuộc tính>'''
+  evidence_required:
+  - run_id
+  - exit_code
+  - verifier
+  - verified_at
+  - output
+- id: E12
+  criterion: AC-8
+  executor: script
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E12
+  paths:
+  - src/components/candidate/**
+  - src/components/ui/button.tsx
+  - tests/e2e-db/ma-can-khong-cat.spec.ts
+  - tests/e2e/ma-can-khong-cat.spec.ts
+  - tests/e2e/ma-can-khong-cat-do.ts
+  expected: 'exit 0; ca ''khong-cat'' ở 1024 và 1440, trên chữ của máy chấm rồi trên chữ của Linux: sáu bộ mã căn ngắn và dài viết trước, chỗ cho chữ của mỗi mã không nhỏ hơn bề rộng chữ ấy; ca ''ma-thang-le'' trên Bảng hàng, Liên hệ, Đã gửi ở bốn khổ: mã đứng thẳng lề chữ của ô, viền tiêu điểm không bị cắt, vùng bấm không nhỏ hơn mức cũ và không lấn ô kế. Chiều đỏ trong từng ca: trả lại lề cũ thì phép đo gọi tên mã bị cắt'
   evidence_required:
   - run_id
   - exit_code
