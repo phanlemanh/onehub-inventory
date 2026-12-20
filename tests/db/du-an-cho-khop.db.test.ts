@@ -344,6 +344,11 @@ describe("AC-8 · two companies", () => {
     const b = runAs(w, "Y", w.B);
     const seen = await searchProjects(b, n);
     expect([...seen.found, ...seen.near], "B is offered a project of A").toEqual([]);
+    // The same search by a person of A finds it: the empty answer is about the company, not about the words.
+    const own = await searchProjects(runAs(w, "LA", w.A), n);
+    expect([...own.found, ...own.near]).toEqual([
+      { source: "company", pendingSubdivisionId: ofA, name: `Khu Riêng ${n}` },
+    ]);
     expect(await b((c) => resolveProject(c, { pendingSubdivisionId: ofA }))).toEqual({
       problem: "project-unknown",
     });
@@ -881,6 +886,11 @@ describe("AC-6 · one project for many units", () => {
     const [row] = await pendingRows(w, [`B-${n}`], w.B);
     expect(row!.pending_subdivision_id, "unit of B linked to a project of A").toBeNull();
     expect(r).toEqual({ status: 422, body: { error: "project-unknown" } });
+    // The same person gives the same unit a project of B: the refusal is about the project.
+    const own = await companyProject(w, w.B, `Khu B ${n}`);
+    const given = await d.assign("Y", { ids: [ofB], pendingSubdivisionId: own }, w.B);
+    expect(given.status).toBe(200);
+    expect((await pendingRows(w, [`B-${n}`], w.B))[0]!.pending_subdivision_id).toBe(own);
   });
 });
 
@@ -1142,6 +1152,11 @@ describe("AC-2 · the unit carries the project", () => {
     const r = await d.add("Y", { code: `B-${n}`, project: { pendingSubdivisionId: ofA } }, w.B);
     expect(r).toEqual({ status: 400, body: { error: "invalid", why: "project-unknown" } });
     expect(await pendingRows(w, [`B-${n}`], w.B)).toEqual([]);
+    // The same person and code with a project of B go in: the refusal is about the project.
+    const own = await companyProject(w, w.B, `Khu B ${n}`);
+    const given = await d.add("Y", { code: `B-${n}`, project: { pendingSubdivisionId: own } }, w.B);
+    expect(given.status, JSON.stringify(given.body)).toBe(201);
+    expect((await pendingRows(w, [`B-${n}`], w.B))[0]!.pending_subdivision_id).toBe(own);
     for (const unit of [
       { code: `C-${n}`, project: { pendingSubdivisionId: ofA, newSubdivisionName: "X" } },
       { upi: "u1", project: { pendingSubdivisionId: ofA } },
@@ -1597,6 +1612,11 @@ describe("AC-5 · the unit changes, once", () => {
     ).toBe(400);
     expect(await listingRow(w, listingId)).toEqual({ version: 1, price: "9000000000" });
     expect(await oneLink(w, id)).toBeNull();
+    // The same person, listing and price with a project of their own company are saved.
+    const ofA = await companyProject(w, w.A, `Khu A ${n}`);
+    const saved = await refused(1, { listPrice, project: { pendingSubdivisionId: ofA } });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    expect((await listingRow(w, listingId)).price).toBe("7000000000");
   });
 
   it("two people giving one unit two new projects at once: one is saved, the other told, no project left over, 20 rounds", async () => {
