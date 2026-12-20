@@ -5,6 +5,21 @@
 - **Hình dạng 5 (tuyên quét lớp, chỉ một phần): E10 hứa bài cũ của hàng 3h, 12, NT-G, DT-4, DT-7 xanh nhưng danh sách ghim không có bài trình duyệt nào của các hàng ấy** — `_acceptance/dat-va-duong-thap-tang/rang/bai-cu.json:51` · medium · AC: AC-10
   `bai-cu.json` chỉ có nhóm `unit` và `db`; `bai-cu.mjs` và nhánh E10 của `chay.sh` cũng chỉ chạy hai nhóm ấy. Bài trình duyệt của đúng các hàng được nêu tên có trong kho mà không được chạy: `tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts` (DT-7), `tests/e2e-db/thap-tang.spec.ts` (NT-G), `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` (3h), `tests/e2e-db/them-can.spec.ts` (12). E14 chỉ chạy bộ trình duyệt không cơ sở dữ liệu, còn E2-E4 chỉ chạy tệp spec của hàng này, nên không eval nào trong hồ sơ phủ bốn tệp đó. Hàng này đổi màn hồ sơ và bản nháp «Thêm căn» mà các bài ấy đi qua. `expected` của E10 («bài cũ của hàng 3h, 12, NT-G, DT-4, DT-7 xanh với số ca ghim») và chú thích đầu `bai-cu.mjs` nói trọn lớp, không khai phần bỏ.
 
+  Phiên thợ ghi thêm sau lượt chấm (21/12, không phải lời của lượt chấm; mục vẫn chờ người quyết): CI của PR #384 trên
+  `b386d536` chạy đủ bốn tệp ấy, 53 lượt xanh, không lượt đỏ, không lượt phải thử lại —
+  https://github.com/phanlemanh/onehub-inventory/actions/runs/50665900385. Mã sản phẩm và bài trùng bản đã chấm
+  `4383634d`; hai commit chỉ khác tệp hồ sơ.
+
+  | Tệp | Ca đo, đều đã chạy | Lượt xanh | Theo khổ 360 · 414 · 1024 · 1440 |
+  | --- | --- | --- | --- |
+  | `tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts` (DT-7) | 6 | 12 | 4 · 1 · 1 · 6 |
+  | `tests/e2e-db/thap-tang.spec.ts` (NT-G) | 2 | 8 | 2 · 2 · 2 · 2 |
+  | `tests/e2e-db/tin-rao-gia-tri-rieng.spec.ts` (3h) | 7 | 17 | 6 · 2 · 2 · 7 |
+  | `tests/e2e-db/them-can.spec.ts` (12) | 13 | 16 | 3 · 0 · 0 · 13 |
+
+  Lượt bị bỏ qua: bài tự khai chỉ đo ở một số khổ. Hai ca chỉ để chụp ảnh (một ở tệp của DT-7, một ở tệp của NT-G)
+  không chạy ở khổ nào vì chỉ bật bằng biến riêng.
+
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
