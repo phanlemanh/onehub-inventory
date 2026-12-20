@@ -398,6 +398,13 @@ export function questionsOf(
   const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
+  // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4).
+  const masked = new Set<string>();
+  table.rows.forEach((row, r) =>
+    row.forEach((raw, j) => {
+      if (cells[r]?.[j] && holdsPersonalData(raw ?? "")) masked.add(`${j}|${fold(raw ?? "")}`);
+    }),
+  );
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
@@ -422,12 +429,13 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
-      // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1).
+      const spellingKey = `${j}|${fold(raw)}`;
+      // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1); so does every
+      // cell whose answer key is a masked cell's.
       const options =
-        GROUPED_WHY.has(cell.why) && !holdsPersonalData(raw)
+        GROUPED_WHY.has(cell.why) && !masked.has(spellingKey)
           ? optionsOf(column.target, ctx.layer)
           : [];
-      const spellingKey = `${j}|${fold(raw)}`;
       // Two name spaces: a group's key may equal the folded spelling of a cell asked alone (S4-r2 t5).
       const key = options.length > 0 ? `${j}|group|${groupKey(raw)}` : spellingKey;
       const q = values.get(key) ?? {
@@ -445,6 +453,9 @@ export function questionsOf(
       if (spelling) spelling.cells += 1;
       else met.push({ raw: raw.trim(), key: spellingKey, cells: 1 });
       q.spellings = met;
+      // The spelling sent with the answer is a masked one when the question has one, so it is never remembered (AC-3).
+      if (options.length === 0 && holdsPersonalData(raw) && !holdsPersonalData(q.raw))
+        q.raw = raw.trim();
       q.cells += 1;
       values.set(key, q);
     }),

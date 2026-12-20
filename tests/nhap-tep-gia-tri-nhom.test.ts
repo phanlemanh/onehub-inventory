@@ -350,4 +350,31 @@ describe("the edges of a group (E1, red directions named)", () => {
     ]);
     expect(qs[1]!.options!.length, "group without buttons").toBeGreaterThan(0);
   });
+
+  // Round 3 findings t1, t4: two cells of a closed column that differ only in case fold to one answer key. The one in
+  // lower case is not masked, yet its answer is the masked one's answer: it must not be grouped, and their one question
+  // leads with the masked spelling, so the spelling sent with the answer is never a name in lower case (AC-1, AC-3).
+  it.each([
+    ["the masked cell first", ["Nguyễn Văn Mẫu", "nguyễn văn mẫu"]],
+    ["the lower-case cell first", ["nguyễn văn mẫu", "Nguyễn Văn Mẫu"]],
+  ])(
+    "a cell sharing a masked cell's answer key is asked with it, out of every group (S4-r3 t1, t4): %s",
+    (_, cells) => {
+      const qs = valueQuestions(
+        ["Mã căn", label("Furnished")],
+        column([...cells, "NT cb", "nt-cb."]),
+      );
+      expect(
+        qs.map((q) => [q.raw, q.cells, q.spellings?.map((x) => x.raw), q.options?.length ?? 0]),
+        "a name in lower case was grouped, or asked apart from its masked twin",
+      ).toEqual([
+        ["Nguyễn Văn Mẫu", 2, undefined, 0],
+        ["NT cb", 2, ["NT cb", "nt-cb."], qs[1]?.options?.length ?? -1],
+      ]);
+      expect(qs[1]!.options!.length, "the control group lost its buttons").toBeGreaterThan(0);
+      expect(new Set(qs.map((q) => q.key)).size, "two questions share an answer key").toBe(
+        qs.length,
+      );
+    },
+  );
 });
