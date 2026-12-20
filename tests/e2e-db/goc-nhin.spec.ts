@@ -515,7 +515,8 @@ test("remove", async ({ page }, info) => {
   await expect(page.getByRole("menu").locator('[role="separator"]')).toHaveCount(1);
   const colors = await suaTrang(items.last(), (el) => {
     const probe = document.createElement("span");
-    probe.style.color = "var(--destructive)";
+    // The words of a red control take the dark red that reads 4.5:1 (decision red-control-words).
+    probe.style.color = "var(--destructive-foreground)";
     document.body.append(probe);
     const want = getComputedStyle(probe).color;
     probe.remove();
