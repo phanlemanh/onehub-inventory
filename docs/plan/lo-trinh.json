@@ -3714,6 +3714,70 @@
         "src/modules/company-config/ui/layer-screen.test.tsx"
       ],
       "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+    },
+    {
+      "ma": "NQ-A",
+      "cau_giao": "Đầu chủ đang ghi kết quả cuộc gọi mà lỡ đóng ngăn thì được hỏi trước khi mất chữ, và bấm Lưu khi còn thiếu thì ngăn nói thiếu gì",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba». Chỗ 1, 2 và 12 của báo cáo: ngăn mở từ Hôm nay bỏ giá vừa gõ mà không hỏi, nút «Lưu» mờ không lời, ngày trong hồ sơ Liên hệ viết khác lưới",
+      "hang": "T2",
+      "dung_tren": [
+        "14a"
+      ],
+      "slug": "ngan-goi-hoi-truoc-khi-bo",
+      "bat_khi": "Mọi lối đóng ngăn kết quả cuộc gọi hỏi «Bỏ thay đổi?» khi đã gõ chữ; «Lưu» chỉ khoá trong lúc đang lưu và nói còn thiếu gì; ngày trong hồ sơ Liên hệ giống ô ngày của lưới từng ký tự",
+      "nhom": "giu-tuoi",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/listings/ui/record-parts/call-result.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "tests/ap-0312/**"
+      ],
+      "ghi_chu": "Vào trước 21/12 nếu kịp; không kịp thì là bản vá đầu tiên sau ra mắt, không giữ ngày ra mắt. Vì vậy hàng không gắn vào mốc"
+    },
+    {
+      "ma": "NQ-B",
+      "cau_giao": "Máy tự báo khi một màn dùng khối chung theo kiểu riêng mà không khai lý do, để lỗi lệch kiểu không lọt tới người dùng",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba». Các phép canh hôm nay chỉ xét một danh sách nút viết tay, nên màn mới lệch kiểu mà bộ kiểm vẫn xanh",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-A"
+      ],
+      "slug": "canh-mot-khoi-mot-kieu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nguyên tắc «một khối, một kiểu» nằm trong sổ thiết kế; cổng minh chứng màn đỏ khi hàng chạm khối chung mà thiếu mục «Màn cùng khối»; ba phép canh: so nút giữa các màn, so hai chiều mọi thiết lập của khối chung (khoảng 11 dòng phải khai), quét cả kho thay danh sách viết tay cho hai luật hỏi trước khi bỏ chữ và nút gửi không mờ; lượt quét đầu sửa luôn ngăn sửa nhanh giá trên điện thoại, nơi gõ giá rồi đóng thì mất chữ mà không hỏi",
+      "nhom": "nen",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "tools/proof_gate/**",
+        "design/**",
+        "tests/**",
+        "src/modules/listings/ui/record-parts/quick-edit.tsx"
+      ],
+      "ghi_chu": "Ngay sau ra mắt. Phép canh dòng công cụ của lưới thuộc BH-7, không làm ở đây. Ước khoảng 6 hồ sơ phải đo lại"
+    },
+    {
+      "ma": "NQ-C",
+      "cau_giao": "Người dùng gặp cùng một việc ở màn nào cũng thấy cùng một kiểu nút, cùng chỗ lưu và cùng cách trình bày",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba», trong đó nhận các kiểu ở dòng «Khuyên» làm chuẩn cho hàng này",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-B"
+      ],
+      "slug": "don-mot-khoi-mot-kieu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Theo báo cáo: một khối «chọn một» chung, mục đang chọn tô nhạt (chỗ 3); nút đầu màn cùng cỡ, không dấu cộng (4); đáy bản nháp tạo mới của Liên hệ một nút trọn bề ngang, lúc sửa vẫn giữ «Thôi» và «Lưu» (5); chỗ lưu chủ nhà ở đầu phần bên phải (6); trang Cài đặt rộng hết (7); số điện thoại bấm được thì xanh, gạch chân (9); dòng nhãn và giá trị của Đã gửi theo khối của hồ sơ (10); màn trống một kiểu (11); sáu chỗ nhỏ còn lại của báo cáo. Ba chỗ hàng BH-7 để lại: Căn chờ khớp có tình trạng (chờ khớp, đã khớp) mà chưa có nút lọc nhanh «Trạng thái» như Bảng hàng; nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) theo cùng cỡ, chỉ có chữ; nút ở màn trống của Đã gửi. Thêm một chỗ tìm ra ở NQ-A: trạng thái Gọi của hồ sơ căn (call-mode.tsx) hỏi «Bỏ thay đổi?» khi mới chỉ chọn kết quả, chưa gõ chữ nào; luật leave-unsaved-asks chỉ hỏi khi có chữ đã gõ",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/**/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/**"
+      ],
+      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại"
     }
   ],
   "chan_troi": [
