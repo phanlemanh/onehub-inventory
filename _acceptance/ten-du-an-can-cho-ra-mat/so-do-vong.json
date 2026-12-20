@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "ten-du-an-can-cho-ra-mat",
-  "ghi_luc": "2026-12-20T05:01:40Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-20T07:20:14Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "PASS",
       "tang": []
     }
@@ -27,18 +32,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      393,
-      36
+      440,
+      29
     ],
     "thuoc": [
-      45,
-      10
+      64,
+      11
     ],
-    "nhat": 2
+    "nhat": 3
   },
   "gio_may": {
-    "gio_may": 10.85,
-    "gio_cho": 1.11,
-    "phan_tram_tuan": 6.42
+    "gio_may": 13.65,
+    "gio_cho": 1.33,
+    "phan_tram_tuan": 9.46
   }
 }
