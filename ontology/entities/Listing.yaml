@@ -79,6 +79,32 @@ properties:
   lowRiseType:
     { type: enum, values: [Attached, SemiDetached, Quad, Shophouse, Detached], display: select }
   lowRiseTypeSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  # Row DT-8: the company's own values of the eight land and road attributes of Unit (DT-4), each with its
+  # AttributeSource, same names and meaning as the catalog unit's. Own Typed beats own File beats the catalog unit, and
+  # the road type and width of the unit's row (Building) come last (src/modules/listings/land-road.ts).
+  lotSizeArea: { type: number, min: 0, display: area, reso: LotSizeArea }
+  lotSizeAreaSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  buildingAreaTotal: { type: number, min: 0, display: area, reso: BuildingAreaTotal }
+  buildingAreaTotalSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  lotWidth: { type: number, min: 0, display: length }
+  lotWidthSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  lotDepth: { type: number, min: 0, display: length }
+  lotDepthSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  lotShape:
+    { type: enum, values: [Regular, WidensToBack, NarrowsToBack, Irregular], display: select }
+  lotShapeSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  roadFrontageType:
+    {
+      type: enum,
+      values: [City Street, Private Road, Car Alley, Motorbike Alley],
+      display: select,
+      reso: RoadFrontageType,
+    }
+  roadFrontageTypeSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  roadWidth: { type: number, min: 0, display: length }
+  roadWidthSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  openSides: { type: integer, min: 1, max: 3, display: count }
+  openSidesSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   listingContractDate: { type: date, display: date, reso: ListingContractDate }
   purchaseContractPrice: { type: integer, min: 0, display: money }
   # The company's own columns (row 7e), keyed by CustomField code; each value fits its field's kind. Stored on the

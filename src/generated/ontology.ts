@@ -350,6 +350,26 @@ export type ListingLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophou
 
 export type ListingLowRiseTypeSource = "Typed" | "File" | "Supplemented";
 
+export type ListingLotSizeAreaSource = "Typed" | "File" | "Supplemented";
+
+export type ListingBuildingAreaTotalSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotDepthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotShape = "Regular" | "WidensToBack" | "NarrowsToBack" | "Irregular";
+
+export type ListingLotShapeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadFrontageType = "City Street" | "Private Road" | "Car Alley" | "Motorbike Alley";
+
+export type ListingRoadFrontageTypeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingOpenSidesSource = "Typed" | "File" | "Supplemented";
+
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
   id: string;
@@ -400,6 +420,22 @@ export interface Listing {
   lotPositionSource?: ListingLotPositionSource;
   lowRiseType?: ListingLowRiseType;
   lowRiseTypeSource?: ListingLowRiseTypeSource;
+  lotSizeArea?: number;
+  lotSizeAreaSource?: ListingLotSizeAreaSource;
+  buildingAreaTotal?: number;
+  buildingAreaTotalSource?: ListingBuildingAreaTotalSource;
+  lotWidth?: number;
+  lotWidthSource?: ListingLotWidthSource;
+  lotDepth?: number;
+  lotDepthSource?: ListingLotDepthSource;
+  lotShape?: ListingLotShape;
+  lotShapeSource?: ListingLotShapeSource;
+  roadFrontageType?: ListingRoadFrontageType;
+  roadFrontageTypeSource?: ListingRoadFrontageTypeSource;
+  roadWidth?: number;
+  roadWidthSource?: ListingRoadWidthSource;
+  openSides?: number;
+  openSidesSource?: ListingOpenSidesSource;
   /** ISO date */
   listingContractDate?: string;
   purchaseContractPrice?: number;
