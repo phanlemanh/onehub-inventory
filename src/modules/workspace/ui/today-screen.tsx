@@ -418,15 +418,26 @@ export function TodayScreen({
   return (
     <div className="flex flex-col gap-6" data-state={queue.due > 0 ? "ready" : "empty"}>
       {header}
-      {line ? (
-        <p data-slot="today-result" className={RESULT_TYPE}>
-          {line}
-        </p>
-      ) : null}
-      {waiting ? (
-        <p data-slot="today-waiting-result" className={RESULT_TYPE}>
-          {waiting}
-        </p>
+      {line || waiting ? (
+        // One row at the head (trang-chu.md, result-line): the reminder measure stands beside the fresh-stock line, so
+        // the list stays where the waiting frame kept its place.
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {line ? (
+            <p data-slot="today-result" className={RESULT_TYPE}>
+              {line}
+            </p>
+          ) : null}
+          {line && waiting ? (
+            <span aria-hidden="true" className="text-sm text-muted-foreground">
+              ·
+            </span>
+          ) : null}
+          {waiting ? (
+            <p data-slot="today-waiting-result" className={RESULT_TYPE}>
+              {waiting}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {callProblem ? (
         <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
