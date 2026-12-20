@@ -567,7 +567,8 @@ describe("gan-du-an", () => {
 
   it("closing the picker while a turn is on its way stops after that turn and says what it did", async () => {
     serve();
-    const dialog = await tickMany(ASSIGN_AT_ONCE * 3);
+    // One turn and a part: enough for a turn to be left unsent. Drawing 600 rows twice ran past 20 s on CI.
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
     const answers: ((r: Response) => void)[] = [];
     vi.stubGlobal(
       "fetch",
