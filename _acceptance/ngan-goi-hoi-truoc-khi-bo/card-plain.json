@@ -1,0 +1,112 @@
+{
+ "feature_plain": "Đầu chủ đang ghi kết quả cuộc gọi mà lỡ đóng ngăn thì được hỏi trước khi mất chữ; bấm «Lưu» khi còn thiếu thì ngăn nói thiếu gì; ngày trong hồ sơ Liên hệ viết như trên lưới.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hỏi «Bỏ thay đổi?» khi đã gõ giá mới, giá chốt hay đổi ngày chốt rồi đóng ngăn bằng «Thôi», Esc hay bấm ra ngoài."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ giữ nguyên lựa chọn và chữ đã gõ khi chọn «Ở lại», con trỏ về ô vừa gõ; chọn «Bỏ thay đổi» thì ngăn đóng, không lưu gì."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ đóng ngay, không hỏi, khi chưa gõ chữ nào (kể cả đã chọn kết quả), đã xoá về như cũ, vai không được sửa, hoặc đang lưu."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ giữ yên lựa chọn phía dưới khi hộp hỏi đang hiện, dù lỡ bấm phím tắt."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ để «Lưu» luôn bấm được; còn thiếu gì thì ngăn nói đúng thứ ấy, đưa con trỏ về ô thiếu và không gửi gì đi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ làm y như vậy trên điện thoại, cả khi mở ngăn từ Hôm nay lẫn từ đáy hồ sơ căn; hồ sơ căn phía dưới vẫn mở."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ viết «Ngày tạo» trong hồ sơ Liên hệ hai chữ số, giờ Việt Nam, giống hệt ô ngày của lưới."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có máy canh hai nút của ngăn này để lỗi không quay lại; lộ trình thêm ba hàng NQ-A, NQ-B, NQ-C."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Chặn việc «Không nghe máy» làm mất giá đã gõ: có chữ thì hỏi trước, chưa gõ gì thì đóng ngay như hôm nay."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG sửa ngăn sửa nhanh giá trên điện thoại ở hàng này, dù nó cũng mất chữ (Hỏi-1)."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG làm phép canh quét cả sản phẩm ở hàng này; đó là việc của hàng NQ-B."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG đổi màu nút đang chọn hay các chỗ lệch kiểu khác; đó là việc của hàng NQ-C."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG giữ lại chữ nếu bạn tự đóng ngăn lúc đang lưu mà lần lưu ấy hỏng, như hôm nay."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG hỏi khi tải lại trang hay bấm Lùi của trình duyệt, như hồ sơ căn hôm nay."
+  },
+  {
+   "id": "OOS-7",
+   "p": "KHÔNG đổi câu chữ đang có; chỉ thêm một câu «Cần ngày chốt để ghi.»"
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG sửa hồ sơ căn ở hàng này: nơi ấy đang hỏi cả khi mới chỉ chọn kết quả; đó là việc của hàng NQ-C."
+  }
+ ],
+ "scope_plain": "Giữ nhỏ để kịp 21/12; không kịp thì là bản vá đầu tiên sau ra mắt.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi lối rời ngăn: «Thôi», Esc, bấm ra ngoài, «Không nghe máy». Ngăn này không có nút × và không vuốt xuống được, nên hai lối ấy không có gì để đo."
+  },
+  {
+   "i": 1,
+   "p": "Mọi thứ nhập được: chưa gì, chỉ chọn kết quả, giá mới, giá chốt, ngày chốt, gõ rồi xoá."
+  },
+  {
+   "i": 2,
+   "p": "Mọi chỗ mở ngăn: Hôm nay trên máy tính, Hôm nay trên điện thoại, đáy hồ sơ căn trên điện thoại."
+  },
+  {
+   "i": 3,
+   "p": "Mọi cách trả lời hộp hỏi: «Ở lại», Esc, «Bỏ thay đổi»."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hồ sơ dẫn sai chỗ cho việc không hỏi khi mới chỉ chọn kết quả. Đã dẫn đúng luật bạn chốt ngày 03/12: chỉ hỏi khi có chữ đã gõ. Hồ sơ căn đang hỏi cả ca này; sửa ở hàng NQ-C."
+  },
+  {
+   "i": 1,
+   "p": "Chưa nói đóng ngăn lúc đang lưu thì ra sao. Đã chốt: đóng ngay, không hỏi, và có bài đo."
+  },
+  {
+   "i": 2,
+   "p": "Chưa nói ngăn báo gì khi thiếu giá chốt hay ngày chốt. Đã có câu báo cho từng ô và bài đo."
+  },
+  {
+   "i": 3,
+   "p": "Bài đo phím K khi hộp đang hiện không bắt được lỗi. Đã viết lại."
+  },
+  {
+   "i": 4,
+   "p": "Bài đo «không lưu gì» chưa chứng minh được là nó đếm đúng, và Esc chưa thử trên trình duyệt thật. Đã thêm cả hai."
+  }
+ ]
+}

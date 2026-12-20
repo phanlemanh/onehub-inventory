@@ -1,0 +1,4 @@
+Grading round 1 ran a copy of acceptance-verify.js whose only difference is one line assigning the arguments of s4-args.json (119 KB, too large for the call).
+4da9d53a81ab803e990f6cd63aa007ca853ff18dea0750a5004bdc9e06d3df35 plugins/feature-loop/workflows/acceptance-verify.js
+3b44144dad1f70dc223c6662d2c4c80d31283f4490e54b861cf14e59f50fcba3 verify-nqa-r1.js
+a8fc7cd8b9a754e52253799d05d869da53314900564d4e2b7cfdcedde259df2e s4-args.json
