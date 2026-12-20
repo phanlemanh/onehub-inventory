@@ -1,0 +1,92 @@
+schema_version: 1
+feature_slug: ten-du-an-can-cho-ra-mat
+# Mỗi lệnh chạy qua rang/chay.sh, nêu tên ca nó chạy và đỏ khi không ca nào chạy. Cơ sở dữ liệu: Postgres riêng của làn.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E1
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «mot ten»: căn chờ có tên toà và căn chờ không có tên toà, cùng gán một dự án qua cửa gán thật, đọc bằng readInventory dưới bốn vai, đều mang đúng tên viết trước; hàng Bảng hàng, bản đọc hồ sơ, cây và tập căn sau khi lọc theo dự án dựng từ chính kết quả ấy khớp đáp án, gồm dự án có cả hai loại căn (chọn trên cây ra đủ cả hai). Chiều đỏ: trên mã hôm nay ca này đỏ với 'grid project of <mã> reads —, expected <tên>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: script
+    layer: ui-observed
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E2
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/inventory-rows.ts", "src/components/candidate/column-kind.ts", "tests/e2e-db/ten-du-an-can-cho.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; trình duyệt thật ở 360 và 1440: gán dự án cho một căn chờ có tên toà và một căn chờ không có tên toà ở Cài đặt, rồi Bảng hàng, hồ sơ căn và cột Dự án của «Căn chờ khớp» cùng hiện một tên; ở 1440 bấm dự án ấy trên cây, ở 360 lọc theo dự án ấy, ra đúng tập mã viết trước; một dự án thứ hai chỉ có căn không tên toà có mục trên cây và bấm ra đúng căn ấy; căn không gán vẫn «—»; ở 1024 và 1440 cột Dự án lúc mới mở hiện trọn cả ba tên chủ kho gõ. Chiều đỏ: 'project column cuts «<tên>»', 'grid project of <mã> reads —, expected <tên>' và 'tree has no project «<tên>»'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E3
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "src/modules/sharing/customer-copy.ts", "src/modules/sharing/public-unit.ts", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «ban chep»: bản chép dựng từ readInventory của căn chờ đã gán có tên dự án ở cùng dòng với căn danh mục cùng dự án (đối chứng dương); căn chưa gán không có chữ dự án; không có mã nội bộ của dự án trong bản chép. Chiều đỏ: 'customer copy of <mã> has no project, expected <tên>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E4
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "tests/db/ten-du-an-can-cho.db.test.ts", "tests/db/can-cho-khop-muon-du-an.db.test.ts", "tests/db/bang-hang-that.db.test.ts", "tests/db/danh-muc-thap-tang.db.test.ts", "tests/db/bang-hang-ma-can-tron.db.test.ts", "src/modules/listings/inventory-read.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «nhu hom nay»: căn chưa gán không có tên dự án; căn đã khớp mang dự án của căn danh mục dù dòng chờ ghi một dự án khác ('matched <mã> shows the pending project'); ca «giu phan khu»: căn chờ mới hơn cùng dự án, cùng tên toà với một căn đã khớp ở phân khu A, cây vẫn có phân khu A ('complex <tên> left the tree'); ca «thu tu»: căn vừa gán đứng ở chỗ của dự án ấy; năm tệp bài cũ xanh và không đổi dòng nào so với nhánh chính"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E5
+    paths: ["src/modules/listings/inventory-read.ts", "src/modules/catalog/project-names.ts", "db/migrations/062_can_cho_hoi_quyen_mot_lan.sql", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «hai san»: cùng mã ở hai sàn, sàn kia không có tên dự án và không thấy căn của sàn này ('company B shows the project of company A'); ca «nam nghin can cho»: 5.000 căn chờ đã gán, từng căn mang đúng tên dự án của nó, dưới 1.500 ms, in số ms"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E6
+    paths: ["db/scripts/nap-danh-muc.ts", "db/danh-muc/**", "src/modules/catalog/**", "tests/db/ten-du-an-can-cho.db.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «nap ten»: chạy đúng lệnh nạp của lần phát hành trên thư mục tạm có một tệp tên; danh sách dự án của hộp gán có tên ấy ở cả hai sàn, số căn danh mục không đổi; nạp lại với tên đã sửa thì tên cũ còn nguyên ('reload renamed <slug>'); gán dự án ấy rồi đọc Bảng hàng ra tên ấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E7
+    paths: ["db/danh-muc/**", "src/modules/catalog/catalog-file.ts", "tests/ten-du-an-danh-muc.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; phép đọc chạy trên thư mục thật, in 'ten-du-an: <n> dự án' kèm từng tên, đỏ khi n = 0 ('no project name file') hay khi tên lệch danh sách chủ kho gửi; chạy trên bảy tệp sai viết sẵn (thừa khoá, tên trống, thừa khoảng trắng, trùng mã, trùng tên khác dấu, tệp mẫu, mã không theo tên) thì mỗi tệp đỏ đúng tên tệp và lỗi, và một tệp đúng thì xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E8
+    paths: ["src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/geo-tree.test.ts", "tests/dia-ly.test.tsx", "tests/bang-hang-phan-khu.test.tsx", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «khong ten toa» trên cây viết trước: dự án có hai căn có toà và một căn không toà đếm 3, chọn ra cả 3; dự án chỉ có căn không toà có mục, đếm đúng, chọn ra đúng các căn ấy; không mục toà nào trống tên; các ca cũ của cây xanh và không đổi dòng nào so với nhánh chính. Chiều đỏ: bỏ căn không toà khỏi cây như mã hôm nay cho 'tree has no project «<tên>»' và 'project «<tên>» counts 2, expected 3'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E10
+    paths: ["db/migrations/062_can_cho_hoi_quyen_mot_lan.sql", "tests/db/can-cho-hoi-quyen-mot-lan.db.test.ts", "db/tests/cach-ly.sql", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; ca «ai doc gi»: mười một lượt đọc (bốn vai, người hai vai, người ở hai sàn đọc ở từng sàn, người ngoài, người bị khoá, người bị gỡ, chưa chọn sàn) ra đúng bảng viết trước trên luật cũ và trên luật mới; vai bị rút quyền đọc không thấy căn nào trên cả hai luật, gỡ luật thì vai ấy thấy lại; ca «doi vai»: đổi vai giữa hai câu đọc trong một phiên, câu sau theo vai mới; ca «mot luat»: chỉ một luật đổi, áp lần hai không đổi gì; ca «mot lan»: luật cũ hỏi quyền ở từng dòng ('the rule of 010 asks for each row'), luật mới thì không; trọn bộ cách ly đạt, kể cả các ca phá thử phải đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E11
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E11
+    paths: ["src/components/candidate/column-kind.ts", "src/modules/listings/ui/inventory-rows.ts", "tests/ten-du-an-cot.test.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; cột chữ có độ dài đọc riêng thì lấy tới độ dài ấy, không có thì giữ của kiểu; mọi trường của mô hình không khai độ dài riêng ra đúng bề rộng cũ; trên chính các cột của Bảng hàng, cột Dự án vẫn là cột chữ và «Về tay» nằm trong khung ở 1440 theo phông của GitHub, cho sàn mã ngắn lẫn mã dài. Chiều đỏ: độ dài 20 chữ của bản ký 20/12 đẩy «Về tay» ra ngoài khung"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E12
+    criterion: AC-3
+    executor: script
+    layer: ui-observed
+    cmd: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh E12
+    paths: ["src/components/candidate/column-kind.ts", "src/modules/listings/ui/inventory-rows.ts", "tests/e2e-db/bang-hang-ma-can-tron.spec.ts", "_acceptance/ten-du-an-can-cho-ra-mat/rang/**"]
+    expected: "exit 0; bài đã ký của hàng bang-hang-ma-can-tron, không đổi dòng nào so với main, xanh ở 1440: mọi mã căn không quá 14 ký tự đọc trọn và «Về tay» nằm trong khung. Chiều đỏ: 'net column off screen'. Phông máy Mac hẹp hơn máy GitHub 1% nên ca này tại máy Mac có thể xanh khi GitHub đỏ; E11 đo theo phông GitHub"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

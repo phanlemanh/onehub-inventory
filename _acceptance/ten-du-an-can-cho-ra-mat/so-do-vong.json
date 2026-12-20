@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "slug": "ten-du-an-can-cho-ra-mat",
+  "ghi_luc": "2026-12-20T07:20:14Z",
+  "vong_cham": 2,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      440,
+      29
+    ],
+    "thuoc": [
+      64,
+      11
+    ],
+    "nhat": 3
+  },
+  "gio_may": {
+    "gio_may": 13.65,
+    "gio_cho": 1.33,
+    "phan_tram_tuan": 9.46
+  }
+}
