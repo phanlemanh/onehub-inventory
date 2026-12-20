@@ -1,68 +1,38 @@
-# Review findings — nap-tep-tach-o-nhieu-nghia (round 1)
+# Review findings: nap-tep-tach-o-nhieu-nghia (round 2)
 
 ## Trong hợp đồng
 
-- **A split cell whose note has nowhere to go (note-no-field / note-too-long) loses its value, and its question can never be answered** — `src/modules/imports/table.ts:281` · high · AC: AC-2
-  keepNoteWhole() always replaces each cell that adds to a note it cannot keep with asksAs(rule.whole). asksAs gives mark 'ask' and value null, and this happens after markValue, so the person's choice is never consulted. The question that questionsOf builds for that cell is a ValueBox keyed on the whole cell, `${j}|${fold(raw)}`. markTable looks the choice up under the split read part (valueKey(c.index, split.read)), and keepNoteWhole overwrites the cell again anyway, so no answer changes the cell. On Apply, writtenValueOf() returns null for this ask (only 'proposal-against' is exempt). Asks do not block Apply (canApply / writeBatch only check block), so the column's value is dropped without any error.  I confirmed this with a probe against markTable. A file with no note column, for a company with no «Ghi chú» field, has legal-status cells «Sổ hồng, chủ k nghe máy» and «Sổ hồng». The first cell comes back {mark:'ask', value:null, why:'note-no-field'}. After answering its question with key '1|so hong, chu k nghe may', it is still {mark:'ask', value:null, why:'note-no-field'}.  Before this change that free-text cell was a 'keep' with its text and was written to listing.legalStatus. Now the listing gets nothing. Only the raw text survives, in the import's kept-cells record, so the doc comment's «is kept as written» is not true for the listing.  This hits every file without a note column (noteHomeOf returns none: «waits on a labels PR»). It also hits every row whose note goes past TEXT_VALUE_LIMIT. The tests (nhap-tep-tach-o-ghi.test.ts:130, db test:284) assert only the why. They never check the value written or that an answer resolves the cell.
+- **The last batch writes new-field cells without the note-kept-whole rule, so text is lost and Apply differs from the preview** — `src/modules/imports/store.ts:737` · high · AC: AC-2
+  In `markTable` (src/modules/imports/table.ts), `keepNoteWhole` reads a split cell whole (`markWhole`, answered by `valueKey(col, whole text)`) when its row's note has no home (`note-no-field`) or the field cannot hold it (`note-too-long`). Round-1 fix d84221818 added this rule, but only to table.ts.  The cells of a new custom field are not written per batch. They are written only in `learnAtEnd`, and that loop calls `markValue(t, raw, {facts: column.facts, row})` and looks up the choice through `readKeyOf`. Neither checks `noteRule`. A new-field column can split: `splitKindOf` gives `number` or `day` for `newField.kind` number/date.  Take a cell such as «85, view sông» in a row whose note cannot be kept. The preview shows it whole: it asks, or takes the person's answer to the whole text. At the last batch the server splits it, writes the read part 85, and drops «view sông» (`writeFileNotes`/`fileNotesOf` keep no note for that row). Any answer the person gave under the whole-text key is never found, because the key is now the split read.  This breaks the `cell-split` rule («no character of the cell is lost») and the `note-destination` rule in ontology/entities/ImportRun.yaml («every cell that adds to it stays whole and reads exactly as before the split»). It also breaks markTable's promise that the screen and the server give the same output.  The round-1 fix did not cover the whole class: the per-row whole-cell decision has to be applied in `learnAtEnd` too, through `noteRule` with the row's home and the original text of its note column. No test covers a new-field number/date column that splits with `note-no-field` or `note-too-long` through the last batch: tests/nhap-tep-tach-o-ghi.test.ts and tests/db/nhap-tep-tach-o.db.test.ts only use text and single_select new fields.
+- **Proposal 'yes' silently overrides a person's own row answer to a status-needs question** — `src/modules/imports/table.ts:460` · medium · AC: AC-3
+  In markTable, `written` (line 419) is taken from row[statusAt] BEFORE the status-needs rule runs. Take a row whose file status is «Ngừng hẳn» (Withdrawn) with no reason and whose other cell says «đã bán». The person answers that row's status-needs question with another status (choices.cells[row:col] = Active), so row[statusAt] becomes {fixed, Active, chosen}. But `against` is computed as `written.value !== 'Withdrawn'`, which is false, so with proposals.sold === true the else-branch at line 460 sets statusTaken = SOLD_ELSEWHERE. In writeBatch (store.ts:543), `l.standardStatus = outcome.statusTaken.standardStatus` then overwrites the person's per-row answer with Withdrawn/sold_elsewhere, and nothing tells them. Reproduced with markTable: the status cell is {"mark":"fixed","value":"Active","why":"chosen"} and the outcome is {"proposal":"sold","statusTaken":{"standardStatus":"Withdrawn",...}}. This breaks AC-3: when the row's status disagrees with the sale word, both are shown and the machine picks neither. Here the machine picks the proposal and throws away the person's explicit answer for that row. The 'against' check needs to read the status cell after the row answer is applied (row[statusAt]), not the pre-rule `written` value.
+- **Cells read whole because the note has no home or is too long lose their «đã cọc» count** — `src/modules/imports/table.ts:297` · medium · AC: AC-3
+  markValue adds `deposit: true` to every cell of a splitting column that has a «đã cọc» part, split or not (d-20261220T094128Z-16, AC-3: the preview counts how many cells have it). keepNoteWhole replaces each cell that has note parts with `whole(i)`, which is markWhole(...). markWhole never sets `deposit`, so the flag is dropped. «đã cọc» is never a read part or a sale part, so it always lands in the note. Every cell with a deposit part that splits therefore gets reverted whenever noteRule says note-no-field or note-too-long. note-no-field is what happens whenever the file has no «Ghi chú» column, or that column is skipped. depositCount(marked) then undercounts silently, and the screen's C.depositCells line disappears. Reproduced: headers [Mã căn, Pháp lý], rows «Sổ hồng, đã cọc» / «Sổ hồng» / «HĐMB»: the cell comes back {keep, "Sổ hồng, đã cọc", text} with no deposit, and depositCount = 0. A cell that stays whole for another reason (one part «đã cọc», or two parts read) is still counted, so the count depends on where the note would go. Fix: keep `c.deposit` when the cell is replaced in keepNoteWhole.
+- **Shape 3: the E3 fixture check compares a set of strings when the promise is a part-to-group relation** — `tests/nhap-tep-tach-o-man.test.tsx:529` · medium · AC: AC-7
+  The test 'the proposal's row count, the deposit count and every part's place match the hand answers' (lines ~524-538) flattens the parts of all groups into one Set (`want = new Set(hand.cells...flatMap(lines))`, `shown = new Set(allParts())`) and compares the two sets. E3/AC-7 promises that each cell group shows which part goes to which field or to the note. The Set drops both the group a part belongs to and how many times it appears. Strings like «Sổ hồng vào Pháp lý», «đã bán vào Đề xuất» and «view sông vào Ghi chú» repeat across many cells, so the test still passes if a hand split cell shows no group of its own, if a group loses one part, or if a part shows in the wrong group, as long as the same string appears somewhere else. Only the small FILE above checks per group, through groupOf/partsOf. The 33 split cells of the fixture never get that check.
+- **Shape 3/5: the E7 browser check promises 'each group' but only looks for the first <li> holding the words ' vào ghi chú' or ' vào Đề xuất'** — `tests/e2e-db/nhap-tep-tach-o.spec.ts:156` · medium · AC: AC-7
+  E7 promises: 'each group shows which part goes to which field and which part goes to the note'. The spec only asserts that `groups.locator("li").filter({ hasText: ` vào ${C.toNote}` }).first()` and the same for `C.toProposal` are visible. No assert checks a part that goes to a field (the standard field name), and none goes group by group. One correct group is enough for a pass even if every other group is wrong or missing. This is a presence check of a string pattern, not the relation between a part and its destination for each group.
+- **Shape 3: E9 promises row statuses equal to those of rows with no signal, but the test only checks that no status starts with 'Withdrawn', and the 'yes' case only counts** — `tests/db/nhap-tep-tach-o.db.test.ts:475` · medium · AC: AC-3
+  E9 (1) promises 'standardStatus và withdrawnReason của các dòng có tín hiệu bằng của các dòng không có tín hiệu'. The test only runs `[...states].filter((s) => s.startsWith("Withdrawn"))` against []. Any other status change on a row with a sale word passes: Pending, Incomplete, a withdrawnReason set with a different status, or a row that drops from Active to null. The test never compares the statuses of the rows with a signal against those of the rows without one, or against the same file with the sale words removed. E9 (2), at line 494, promises 'đúng N tin Withdrawn + sold_elsewhere, N bằng số dòng câu hỏi hiện', but it asserts `sold.length` toBe(2) with 2 hard-coded. It does not check which rows (0 and 3), and it does not derive N from `q.rows` minus `q.against`. Withdrawing row 1, the contested row, instead of row 3 would still pass.
+- **Shape 4: the doubt cell check is negative only, with no positive control, and the NT-C question is never checked** — `tests/nhap-tep-tach-o.test.ts:578` · medium · AC: AC-1
+  'a doubt cell stays whole' only asserts `t.cells[0]![1]!.split` toBeUndefined() on the number field 'Số tầng cao'. The same setup has no positive control: a cell that is not a doubt, such as '12, đã bán', in the same number field, still splitting. So a green result cannot tell 'the doubt kept it whole' apart from 'a number column never splits', or from another reason that leaves the split empty. E1 promises «ô nghi ngờ của NT-C giữ câu của NT-C». No assert checks that NT-C's doubt question (its why/question) is still present for that cell.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **New import rules (cell split, sale proposal, note destination) added to code with no ImportRun rule in ontology/**
-  Người dùng thấy gì: Cách nạp tệp tách ô và đề xuất đổi trạng thái chạy đúng cho người dùng, nhưng các luật này chưa được ghi vào tài liệu mô hình nghiệp vụ của kho. Người dùng không thấy khác biệt.
-  Căn cứ: Không ảnh hưởng gì tới dữ liệu hay thao tác của người dùng, chỉ làm tài liệu nghiệp vụ thiếu và có thể bổ sung sau với chi phí thấp.
-  file: `ontology/entities/ImportRun.yaml`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Note-joining separator defined twice: table.ts hard-codes ", " instead of using NOTE_PARTS**
-  Người dùng thấy gì: Hiện ghi chú vẫn được nối đúng. Nếu sau này ai đổi một chỗ mà quên chỗ kia, ghi chú có thể bị ghi dài hơn mức cho phép.
-  Căn cứ: Hôm nay người dùng không gặp lỗi nào; rủi ro chỉ xuất hiện khi sửa mã sau này, nên ghi lại là đủ.
-  file: `src/modules/imports/table.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **E12 names an evidence command, `chay.sh anh`, that the record's script does not have**
-  Người dùng thấy gì: Người chấm làm theo hướng dẫn sẽ không dựng lại được ảnh chụp màn hình bằng lệnh ghi; ảnh vẫn có thể sinh bằng lệnh khác. Người dùng cuối không bị ảnh hưởng.
-  Căn cứ: Chỉ làm chậm việc kiểm lại bằng chứng, không mất dữ liệu và không đụng người dùng; sửa lại câu chữ là xong.
-  file: `_acceptance/nap-tep-tach-o-nhieu-nghia/evals.yaml`
-  severity: low
-  Đề xuất: known-limits
-
-- **Assertion âm-tính-một-mình: hai ca bản sao «inside a longer part» ở L2 qua dù không có ô bị che nào**
-  Người dùng thấy gì: Một phép kiểm tra về ô trùng với ô chứa dữ liệu người có thể vẫn xanh dù luật bảo vệ bị bỏ. Hiện sản phẩm chạy đúng.
-  Căn cứ: Chỉ giảm độ tin cậy của bài kiểm tra, chưa có sai sót với người dùng; rủi ro lộ dữ liệu người được các bài khác phủ một phần.
-  file: `tests/nhap-tep-tach-o-du-lieu-nguoi.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Assert «chuỗi có mặt/vắng mặt» trong khi lời hứa E9 là QUAN HỆ giữa các giá trị**
-  Người dùng thấy gì: Phép kiểm tra trạng thái khi chưa nhận đề xuất chỉ chắc chắn rằng không có tin nào bị ngừng, chưa chắc mọi trạng thái khác đều giữ nguyên. Chưa thấy lỗi thật.
-  Căn cứ: Là chỗ hở của bài kiểm tra, không phải lỗi người dùng đã gặp; bổ sung sau khá rẻ.
-  file: `tests/db/nhap-tep-tach-o.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Assertion âm-tính-một-mình thay cho quan hệ «giống bản chụp ở gốc nhánh» của E8**
-  Người dùng thấy gì: Chưa có phép so sánh tự động xác nhận tệp không có ô nhiều nghĩa đọc ra y như trước. Nếu có thay đổi nhỏ ở các tệp này thì có thể lọt.
-  Căn cứ: Chưa có bằng chứng người dùng bị đọc sai tệp; chỉ là thiếu lưới an toàn tự động, có thể bù bằng so sánh thủ công.
-  file: `tests/db/nhap-tep-tach-o.db.test.ts`
-  severity: medium
-  Đề xuất: known-limits
-
-- **Assertion âm-tính-một-mình: «a doubt cell stays whole» không có đối chứng dương trên cột số**
-  Người dùng thấy gì: Bài kiểm tra chưa chứng minh được rằng ô số thường vẫn tách bình thường. Sản phẩm không bị lỗi đã biết.
-  Căn cứ: Hậu quả rất nhẹ, chỉ là độ phủ kiểm tra; chi phí thêm ca không đáng kể nhưng không đáng mở việc riêng.
+- **Shape 4: the pinned red message differs from the reason evals.yaml pins for E1**
+  Người dùng thấy gì: Khi bài đo cố ý cho chạy sai thứ tự gộp và tách, nó báo đỏ bằng câu chữ khác với câu đã ghi trong bảng đo. Người dùng không thấy gì khác; chỉ người kiểm tra bài đo có thể thấy lệch.
+  Căn cứ: Không ảnh hưởng dữ liệu hay màn hình của người dùng, chỉ là sai lệch chữ trong bài kiểm tra, sửa rẻ sau này.
   file: `tests/nhap-tep-tach-o.test.ts`
-  severity: low
-  Đề xuất: wont-fix
+  severity: medium
+  Đề xuất: known-limits
 
-- **Assert «chuỗi có mặt» (.first()) trong khi E7 hứa cho MỖI nhóm phần nào vào trường nào**
-  Người dùng thấy gì: Bài kiểm tra trên trình duyệt chỉ chắc rằng có một nhóm hiện đúng dạng, chưa kiểm từng nhóm. Màn hình vẫn hiển thị đúng theo bài kiểm tra mức thấp hơn.
-  Căn cứ: Người dùng không bị ảnh hưởng; đối chiếu từng nhóm đã có ở lớp kiểm tra khác nên rủi ro thấp.
-  file: `tests/e2e-db/nhap-tep-tach-o.spec.ts`
+- **Shape 2: E6's listing is built by hand in the reader's shape, not taken from what the import writes**
+  Người dùng thấy gì: Một bài kiểm tra về trang khách dùng dữ liệu tự dựng thay vì dữ liệu do lần nhập thật ghi ra. Việc ghi chú không lộ ra trang khách vẫn được kiểm ở bài khác dùng đường nhập thật.
+  Căn cứ: Khả năng lộ ghi chú vẫn được một bài khác canh bằng đường thật nên rủi ro cho người dùng thấp, và tự khỏi khi bổ sung bài.
+  file: `tests/chep-cho-khach-luat-an.test.ts`
   severity: low
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 3/9 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/ImportRun.yaml, _acceptance/nap-tep-tach-o-nhieu-nghia/evals.yaml, tests/nhap-tep-tach-o-du-lieu-nguoi.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

@@ -41,3 +41,55 @@ wall: 480s
 - **claude-opus-5-5**: 3 agent · 76 calls · out 54,433 · in 164 · cache_read 7,485,117 · cache_create 415,667
 - **claude-sonnet-5-5**: 6 agent · 21 calls · out 28,574 · in 42 · cache_read 1,003,475 · cache_create 398,995
 - **claude-haiku-5-5**: 11 agent · 22 calls · out 18,751 · in 44 · cache_read 402,078 · cache_create 444,131
+### S4 round 2 — wf_53167184-138 (30 agent, 131,484 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-5 | 25 | 23,318 | 54 | 2,483,614 | 263 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 19 | 20,430 | 38 | 994,830 | 1766 |
+| review:measurement | claude-opus-5-5 | 15 | 15,546 | 34 | 1,543,294 | 178 |
+| ui:E12 | claude-sonnet-5-5 | 19 | 11,335 | 38 | 2,325,293 | 233 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 10,394 | 4 | 53,132 | 57 |
+| review:conventions | claude-opus-5-5 | 20 | 9,881 | 42 | 1,327,528 | 145 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 3,702 | 4 | 7,072 | 343 |
+| triage | claude-sonnet-5-5 | 2 | 3,474 | 4 | 39,446 | 25 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 3,065 | 4 | 37,295 | 21 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 2,981 | 4 | 37,295 | 32 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 2,672 | 4 | 37,295 | 139 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 2,235 | 4 | 37,295 | 86 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 2,200 | 4 | 37,295 | 78 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 2,176 | 4 | 37,295 | 70 |
+| refute:nhap-tep-tach-o.test.ts | claude-sonnet-5-5 | 7 | 1,851 | 14 | 271,245 | 27 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,849 | 4 | 37,306 | 57 |
+| refute:store.ts | claude-sonnet-5-5 | 6 | 1,766 | 14 | 229,039 | 24 |
+| refute:nhap-tep-tach-o.db.test.ts | claude-sonnet-5-5 | 4 | 1,443 | 8 | 125,134 | 21 |
+| refute:table.ts | claude-sonnet-5-5 | 4 | 1,304 | 10 | 126,898 | 17 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,220 | 4 | 37,310 | 31 |
+| refute:nhap-tep-tach-o.test.ts | claude-sonnet-5-5 | 4 | 1,131 | 8 | 121,774 | 17 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 1,079 | 4 | 33,759 | 16 |
+| machine:bash _acceptance/nap-tep-tach-o-nhieu-ng | claude-haiku-5-5 | 2 | 976 | 4 | 37,295 | 91 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 924 | 4 | 32,543 | 8 |
+| refute:nhap-tep-tach-o-man.test.tsx | claude-sonnet-5-5 | 3 | 897 | 6 | 79,283 | 13 |
+| refute:table.ts | claude-sonnet-5-5 | 3 | 888 | 6 | 82,420 | 13 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 854 | 4 | 37,332 | 12 |
+| refute:nhap-tep-tach-o.db.test.ts | claude-sonnet-5-5 | 2 | 789 | 4 | 36,576 | 9 |
+| refute:nhap-tep-tach-o.spec.ts | claude-sonnet-5-5 | 3 | 750 | 6 | 78,977 | 11 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 354 | 4 | 33,119 | 7 |
+
+
+wall: 2324s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 48,745 | 5,354,436 | 277 | 21:51:03 | 21:55:40 |
+| machine | 13 | 45,439 | 1,408,674 | 2198 | 21:51:03 | 22:27:41 |
+| ui | 1 | 11,335 | 2,325,293 | 233 | 21:51:03 | 21:54:56 |
+| chep-anh | 1 | 924 | 32,543 | 8 | 22:27:41 | 22:27:49 |
+| triage | 1 | 3,474 | 39,446 | 25 | 22:27:49 | 22:28:14 |
+| refute | 9 | 10,819 | 1,151,346 | 28 | 22:28:14 | 22:28:42 |
+| capture | 1 | 354 | 33,119 | 8 | 22:28:42 | 22:28:49 |
+| synthesize | 1 | 10,394 | 53,132 | 57 | 22:28:49 | 22:29:47 |
+
+- **claude-opus-5-5**: 3 agent · 60 calls · out 48,745 · in 130 · cache_read 5,354,436 · cache_create 372,312
+- **claude-haiku-5-5**: 14 agent · 45 calls · out 46,363 · in 90 · cache_read 1,441,217 · cache_create 619,900
+- **claude-sonnet-5-5**: 13 agent · 61 calls · out 36,376 · in 126 · cache_read 3,602,336 · cache_create 730,781
