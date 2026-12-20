@@ -15,7 +15,8 @@ const opt = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const copies = Object.fromEntries(args.flatMap((a, i) => (a === "--tep" ? [args[i + 1].split("=")] : [])));
-const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 });
+const git = (...a) =>
+  execFileSync("git", a, { cwd: root, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
 // The base is where this branch last met main (the merge-base with origin/main), so main moving on, or main merged into
 // the branch, never shows up as this branch's change. Once the branch is in main there is nothing of its own to read.
 const head = git("rev-parse", "HEAD").trim();
@@ -49,14 +50,18 @@ if (files.length === 0) {
 const errors = [];
 let added = 0;
 let removed = 0;
+let seen = 0;
 for (const f of files) {
-  if (!FILE_OK(f)) {
-    errors.push(`ngoài phép: ${f}: tệp ngoài danh sách`);
-    continue;
-  }
   const out = join(root, ".acceptance-runs/on-dinh-bai-chap-chon");
   const a = join(out, "kiem-diff.a");
-  writeFileSync(a, git("show", `${base}:${f}`));
+  // A file the base does not have is read against an empty file, so every line it brings is checked as added.
+  let before;
+  try {
+    before = git("show", `${base}:${f}`);
+  } catch {
+    before = "";
+  }
+  writeFileSync(a, before);
   const b = copies[f] ?? join(root, f);
   // A file the branch deletes is the strongest loosening there is: never read it as «no line changed».
   if (!existsSync(b)) {
@@ -74,8 +79,18 @@ for (const f of files) {
     }
     diff = e.stdout;
   }
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("---") || line.startsWith("+++") || line.startsWith("@@")) continue;
+  // diff exits 0 when the file is the same as at the base: nothing of it changed, whatever list it is on.
+  if (diff === "") continue;
+  seen += 1;
+  if (!FILE_OK(f)) {
+    errors.push(`ngoài phép: ${f}: tệp ngoài danh sách`);
+    continue;
+  }
+  // Only the two header lines of `diff -U0` and its hunk lines are not content: a changed line whose text starts
+  // with "--" or "++" is still a changed line.
+  const lines = diff.split("\n");
+  for (const [i, line] of lines.entries()) {
+    if ((i === 0 && line.startsWith("--- ")) || (i === 1 && line.startsWith("+++ ")) || line.startsWith("@@")) continue;
     if (line.startsWith("-")) {
       removed += 1;
       const t = line.slice(1);
@@ -97,4 +112,4 @@ if (added + removed === 0) {
   console.error("kiem-diff: không có thay đổi nào để soi");
   process.exit(2);
 }
-console.log(`kiem-diff: ${files.length} tệp, ${added} dòng thêm, ${removed} dòng bỏ, đều trong phép; không dòng expect nào bị bỏ`);
+console.log(`kiem-diff: ${seen} tệp, ${added} dòng thêm, ${removed} dòng bỏ, đều trong phép; không dòng expect nào bị bỏ`);

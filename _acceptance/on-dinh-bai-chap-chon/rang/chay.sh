@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The evals of on-dinh-bai-chap-chon, one id per call: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh <E1..E7>
-# E1–E4 and E7 also run their red side on the same objects (the file at the pinned base, or a copy broken in one way)
+# E1, E2 and E6 left with their criteria on 21/12 and exit 2. E4 and E7 also run their red side on the same objects (the file at the pinned base, or a copy broken in one way)
 # and fail when a red side does not go red with its pinned message: a measure that never went red proves nothing.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
@@ -34,27 +34,12 @@ goc() { git show "$BASE:$1" >"$OUT/goc/$(basename "$1")" && echo "$OUT/goc/$(bas
 
 case "${1:-}" in
   E1)
-    # Case (a) opens with exactly the four lines #377 gives it (rang/a-377.txt, copied from the PR's diff on 20/12).
-    # The lines are read from #377's head at run time; a-377.txt is only the copy checked against it.
-    git fetch -q origin pull/377/head:refs/remotes/k/pr377 || { echo "chay.sh: không lấy được đầu nhánh của #377" >&2; exit 2; }
-    sha377="$(git rev-parse refs/remotes/k/pr377)"
-    git show "$sha377:$LS" >"$OUT/pr377-layer-screen.test.tsx"
-    node "$R/kiem-a.mjs" --nguon "$OUT/pr377-layer-screen.test.tsx" --sha "$sha377" "$LS" || exit 1
-    do_do "1 (gốc nhánh)" "ca (a) khác dòng của #377" node "$R/kiem-a.mjs" "$(goc "$LS")"
-    # Red 2: #377 moved on after the copy was taken — its comment line changed.
-    sed 's|One turn and a part|One turn and a bit|' "$OUT/pr377-layer-screen.test.tsx" >"$OUT/pr377-doi.tsx"
-    do_do "2 (#377 đổi sau bản chép)" "a-377.txt cũ hơn #377 $sha377" \
-      node "$R/kiem-a.mjs" --nguon "$OUT/pr377-doi.tsx" --sha "$sha377" "$LS"
+    echo "chay.sh: $1 đã cắt khỏi hồ sơ ngày 21/12 cùng AC của nó (G, K-2012-59; #377 sửa gốc hai ca layer-screen)" >&2
+    exit 2
     ;;
   E2)
-    nhom=b
-    node "$R/kiem-gio.mjs" --nhom b || exit 1
-    do_do "1 (gốc nhánh)" "thiếu giờ riêng: $OUT/goc/layer-screen.test.tsx:" \
-      node "$R/kiem-gio.mjs" --nhom b --tep "$LS=$(goc "$LS")"
-    # Red 2: the shared limit raised instead.
-    sed 's/testTimeout: 20_000/testTimeout: 60_000/' vitest.config.ts >"$OUT/vitest.config.ha.ts"
-    do_do "2 (nâng trần chung)" "trần chung đổi: 20000 → 60000" \
-      node "$R/kiem-gio.mjs" --nhom "$nhom" --cau-hinh "$OUT/vitest.config.ha.ts"
+    echo "chay.sh: $1 đã cắt khỏi hồ sơ ngày 21/12 cùng AC của nó (G, K-2012-59; #377 sửa gốc hai ca layer-screen)" >&2
+    exit 2
     ;;
   E4)
     node "$R/kiem-h1.mjs" || exit 1
@@ -114,18 +99,8 @@ BUOC
     exit "$code"
     ;;
   E6)
-    # The layer-screen unit file, no retry; each listed case printed with its time next to its limit.
-    NO_COLOR=1 npx vitest run "$LS" --coverage.enabled=false --retry=0 \
-      --reporter=default --reporter=json --outputFile.json="$OUT/e6.json"
-    code=$?
-    node "$R/bao-e6.mjs" "$OUT/e6.json" || exit 1
-    # The before/after measure of AC-6: three and three, alternating, on one machine.
-    node "$R/kiem-xen-ke.mjs" || exit 1
-    node -e 'const f=require("fs");const j=JSON.parse(f.readFileSync(process.argv[1],"utf8"));const i=j.luot.findLastIndex(r=>r.cay==="sau"&&r.tep==="layer-screen.test.tsx");j.luot.splice(i,1);f.writeFileSync(process.argv[2],JSON.stringify(j))' \
-      "$R/../so-do/xen-ke.json" "$OUT/xen-ke.thieu.json"
-    do_do "1 (thiếu một lượt sau)" "thiếu số đo xen kẽ: closing the picker while a turn is on its way" \
-      node "$R/kiem-xen-ke.mjs" "$OUT/xen-ke.thieu.json"
-    exit "$code"
+    echo "chay.sh: $1 đã cắt khỏi hồ sơ ngày 21/12 cùng AC của nó (G, K-2012-59; #377 sửa gốc hai ca layer-screen)" >&2
+    exit 2
     ;;
   E7)
     node "$R/kiem-diff.mjs" || exit 1
@@ -136,12 +111,21 @@ BUOC
     grep -vF 'locator("h1")).toBeVisible()' tests/e2e/shell.spec.ts >"$OUT/shell.bo-expect.ts"
     do_do "2 (bỏ một dòng expect)" "ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect(" \
       node "$R/kiem-diff.mjs" --tep "tests/e2e/shell.spec.ts=$OUT/shell.bo-expect.ts"
+    { cat "$LS"; echo "// một dòng thêm"; } >"$OUT/layer-screen.them.tsx"
+    do_do "3 (đổi tệp layer-screen)" "ngoài phép: $LS: tệp ngoài danh sách" \
+      node "$R/kiem-diff.mjs" --tep "$LS=$OUT/layer-screen.them.tsx"
+    # Control for red side 3: the same file unchanged is not a change, so it stays green.
+    cp "$LS" "$OUT/layer-screen.y-nguyen.tsx"
+    node "$R/kiem-diff.mjs" --tep "$LS=$OUT/layer-screen.y-nguyen.tsx" >/dev/null || {
+      echo "chay.sh: đối chứng chiều đỏ 3 (layer-screen không đổi) không xanh" >&2
+      exit 1
+    }
+    echo "chay.sh: đối chứng chiều đỏ 3 (layer-screen không đổi) xanh"
     do_do "4 (xoá hẳn một tệp spec)" "ngoài phép: tests/e2e/shell.spec.ts: tệp bị xoá" \
       node "$R/kiem-diff.mjs" --tep "tests/e2e/shell.spec.ts=$OUT/khong-co-tep.ts"
-    L=src/modules/company-config/ui/layer-screen.test.tsx
-    { cat "$L"; echo "// một dòng thêm"; } >"$OUT/layer-screen.them.tsx"
-    do_do "3 (đổi tệp layer-screen)" "ngoài phép: $L: tệp ngoài danh sách" \
-      node "$R/kiem-diff.mjs" --tep "$L=$OUT/layer-screen.them.tsx"
+    printf 'import { test } from "@playwright/test";\ntest("x", async () => {});\n' >"$OUT/moi.spec.ts"
+    do_do "5 (thêm một tệp spec mới)" "ngoài phép: tests/e2e/moi.spec.ts: thêm «test(" \
+      node "$R/kiem-diff.mjs" --tep "tests/e2e/moi.spec.ts=$OUT/moi.spec.ts"
     ;;
   *)
     echo "chay.sh: cần một mã E1..E7" >&2
