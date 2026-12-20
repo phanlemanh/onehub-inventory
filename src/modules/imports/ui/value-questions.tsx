@@ -1,12 +1,25 @@
 "use client";
-// The questions of the import's third step (rows 11 and NT-C): a value the machine could not place, with the reason it
-// asks, and the row to take where one unit stands on several rows.
+// The questions of the import's third step (rows 11, NT-C and NT-C3): a value the machine could not place, with the
+// reason it asks, the row to take where one unit stands on several rows, the sale proposal a person answers, and how each
+// group of split cells is cut.
+import { useId } from "react";
+
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
-import { answerSpelling, type Choices } from "../mark";
-import { isAskedReason, type MarkedTable, type Question, type ValueQuestion } from "../table";
+import { answerSpelling, ownFieldName, type Choices, type ColumnMatch } from "../mark";
+import { saleSignalOf, splitCell } from "../split-cell";
+import {
+  depositCount,
+  isAskedReason,
+  type MarkedTable,
+  type ProposalQuestion,
+  type Question,
+  type ValueQuestion,
+} from "../table";
+import { TARGET_CONCEPT } from "../targets";
 import { IMPORT_COPY as C } from "./copy";
 
 const BOX = "flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3";
@@ -16,11 +29,13 @@ const ROWS_SHOWN = 8;
 
 interface ValueQuestionsProps {
   marked: MarkedTable;
+  /** The file's rows as read: a split group and a contested row show the cells as written. */
+  rows: readonly (readonly string[])[];
   choices: Choices;
   choose: (next: Choices) => void;
 }
 
-export function ValueQuestions({ marked, choices, choose }: ValueQuestionsProps) {
+export function ValueQuestions({ marked, rows, choices, choose }: ValueQuestionsProps) {
   const questions = marked.questions.filter((q) => q.kind !== "column");
   return (
     <div className="flex flex-col gap-3">
@@ -33,10 +48,12 @@ export function ValueQuestions({ marked, choices, choose }: ValueQuestionsProps)
           key={keyOf(q)}
           question={q}
           marked={marked}
+          rows={rows}
           choices={choices}
           choose={choose}
         />
       ))}
+      <SplitGroups marked={marked} rows={rows} />
     </div>
   );
 }
@@ -61,6 +78,7 @@ function keyOf(q: Question): string {
 function QuestionBox({
   question: q,
   marked,
+  rows,
   choices,
   choose,
 }: ValueQuestionsProps & { question: Question }) {
@@ -68,7 +86,11 @@ function QuestionBox({
     choose({ ...choices, values: { ...choices.values, [key]: { value, remember } } });
   switch (q.kind) {
     case "value":
-      return <ValueBox question={q} marked={marked} choices={choices} choose={choose} />;
+      return q.why === "proposal-against" ? (
+        <ContestedBox question={q} marked={marked} />
+      ) : (
+        <ValueBox question={q} marked={marked} rows={rows} choices={choices} choose={choose} />
+      );
     case "unit-repeated": {
       const shown = q.rows.filter((row, i) => i < ROWS_SHOWN || row === q.picked);
       const hidden = q.rows.length - shown.length;
@@ -126,10 +148,188 @@ function QuestionBox({
       );
     case "column":
       return null;
-    // Row NT-C3: the sale proposal gets its own box with Task 7; until then the screen shows nothing for it.
     case "status-proposal":
-      return null;
+      return (
+        <ProposalBox question={q} marked={marked} rows={rows} choices={choices} choose={choose} />
+      );
   }
+}
+
+/** The status column of the file, where a contested row's own word is read. */
+const statusColumnOf = (marked: MarkedTable): number =>
+  marked.columns.findIndex(
+    (c) => !!c.target && "standard" in c.target && c.target.standard === "Listing.standardStatus",
+  );
+
+/**
+ * Row NT-C3 (AC-3, AC-4): the sale proposal, one question for every row that says the unit is sold, with its row count
+ * and the mark that a person decides. Nothing changes until «Nhận»; a row whose status column says otherwise shows both.
+ */
+function ProposalBox({
+  question: q,
+  marked,
+  rows,
+  choices,
+  choose,
+}: ValueQuestionsProps & { question: ProposalQuestion }) {
+  const statusAt = statusColumnOf(marked);
+  const header = marked.columns[statusAt]?.header ?? "";
+  const shown = q.against.slice(0, ROWS_SHOWN);
+  const hidden = q.against.length - shown.length;
+  const said = choices.proposals?.sold;
+  const answer = (sold: boolean) => choose({ ...choices, proposals: { sold } });
+  return (
+    <fieldset className={BOX} data-slot="de-xuat">
+      <legend className={LEGEND}>{C.proposalAsk(q.rows.length)}</legend>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+        <Badge variant="warning-light">{C.needsPerson}</Badge>
+        <span className="text-muted-foreground text-sm wrap-break-word">{C.proposalWhy}</span>
+      </div>
+      {shown.length > 0 ? (
+        <ul className="flex flex-col gap-1 text-sm">
+          {shown.map((r) => (
+            <li key={r} className="wrap-break-word">
+              {C.againstRow(r, header, rows[r]?.[statusAt] ?? "")}
+            </li>
+          ))}
+          {hidden > 0 ? <li className="text-muted-foreground">{C.moreRows(hidden)}</li> : null}
+        </ul>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant={said === true ? "secondary" : "outline"}
+          aria-pressed={said === true}
+          onClick={() => answer(true)}
+        >
+          {C.acceptProposal}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={said === false ? "secondary" : "outline"}
+          aria-pressed={said === false}
+          onClick={() => answer(false)}
+        >
+          {C.refuseProposal}
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * The status cell of a row whose status column says otherwise, once the proposal is taken: both sides are shown and no
+ * answer is offered. A typed answer would go to every cell of the column spelled the same and teach the dictionary.
+ */
+function ContestedBox({ question: q, marked }: { question: ValueQuestion; marked: MarkedTable }) {
+  const column = marked.columns[q.column]!;
+  return (
+    <fieldset className={BOX}>
+      <legend className={LEGEND}>{C.inColumn(q.raw, column.header, q.cells)}</legend>
+      <p className="text-muted-foreground text-sm wrap-break-word">{C.againstCell}</p>
+    </fieldset>
+  );
+}
+
+/** One way a column cut its cells: the cell as first written, the part its field reads, the note parts and the sale parts. */
+interface SplitGroup {
+  column: number;
+  raw: string;
+  read: string;
+  note: readonly string[];
+  sale: readonly string[];
+  cells: number;
+}
+
+/**
+ * The split cells of the rows the import creates, grouped by column and by how they were cut, word for word, columns in
+ * file order. A row left out writes nothing, so it shows nothing.
+ */
+function splitGroupsOf(marked: MarkedTable, rows: readonly (readonly string[])[]): SplitGroup[] {
+  const groups = new Map<string, SplitGroup>();
+  marked.cells.forEach((row, r) => {
+    if (marked.rows[r]?.fate !== "create") return;
+    row.forEach((cell, j) => {
+      if (!cell.split) return;
+      const raw = rows[r]?.[j] ?? "";
+      // The sale words as written join the key: «đã bán T11» is shown going to the proposal, not hidden behind «đã bán».
+      const sale = splitCell(raw)
+        .map((p) => p.text)
+        .filter((t) => saleSignalOf(t) !== null);
+      const key = JSON.stringify([j, cell.split.read, cell.split.note, sale]);
+      const known = groups.get(key);
+      groups.set(
+        key,
+        known
+          ? { ...known, cells: known.cells + 1 }
+          : { column: j, raw, read: cell.split.read, note: cell.split.note, sale, cells: 1 },
+      );
+    });
+  });
+  return [...groups.values()].sort((a, b) => a.column - b.column);
+}
+
+/** The field a column's read part goes to, in the product's words. */
+function fieldNameOf(c: ColumnMatch): string {
+  if (c.target && "standard" in c.target) return label(TARGET_CONCEPT[c.target.standard]);
+  if (c.target && "newField" in c.target) return c.target.newField.name;
+  return ownFieldName(c);
+}
+
+/** Row NT-C3 (AC-7): how each group of split cells is cut, and how many cells keep a deposit in the note. */
+function SplitGroups({ marked, rows }: { marked: MarkedTable; rows: ValueQuestionsProps["rows"] }) {
+  const id = useId();
+  const groups = splitGroupsOf(marked, rows);
+  const deposits = depositCount(marked);
+  if (groups.length === 0 && deposits === 0) return null;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2" data-slot="cach-tach">
+      <h2 id={id} className="px-1 text-sm font-medium">
+        {C.splitTitle}
+      </h2>
+      <p className="text-muted-foreground px-1 text-sm wrap-break-word">{C.splitHow}</p>
+      {deposits > 0 ? (
+        <p className="px-1 text-sm wrap-break-word">{C.depositCells(deposits)}</p>
+      ) : null}
+      <ul className="flex flex-col gap-3">
+        {groups.map((g) => (
+          <SplitBox
+            key={JSON.stringify([g.column, g.read, g.note, g.sale])}
+            group={g}
+            column={marked.columns[g.column]!}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One group: the cell, its column and count, then each part with the place it goes. */
+function SplitBox({ group: g, column }: { group: SplitGroup; column: ColumnMatch }) {
+  return (
+    <li className={BOX} data-slot="nhom-tach">
+      <p className="text-sm wrap-break-word" data-slot="o-goc">
+        {C.inColumn(g.raw, column.header, g.cells)}
+      </p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {g.read ? (
+          <li className="wrap-break-word">{C.partTo(g.read, fieldNameOf(column))}</li>
+        ) : null}
+        {g.note.map((part, i) => (
+          <li key={`note-${i}`} className="text-muted-foreground wrap-break-word">
+            {C.partTo(part, C.toNote)}
+          </li>
+        ))}
+        {g.sale.map((part, i) => (
+          <li key={`sale-${i}`} className="wrap-break-word">
+            {C.partTo(part, C.toProposal)}
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
 }
 
 /** How many other spellings of a group the question names; the rest are answered with it all the same. */

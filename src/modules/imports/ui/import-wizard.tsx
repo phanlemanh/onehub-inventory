@@ -485,7 +485,12 @@ export function ImportWizard({
               />
             ) : null}
             {step === 3 && marked ? (
-              <ValueQuestions marked={marked} choices={choices} choose={choose} />
+              <ValueQuestions
+                marked={marked}
+                rows={table?.rows ?? []}
+                choices={choices}
+                choose={choose}
+              />
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">

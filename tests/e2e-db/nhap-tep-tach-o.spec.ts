@@ -1,0 +1,232 @@
+// E7 of NT-C3 (nap-tep-tach-o-nhieu-nghia; AC-7) on this lane's Postgres: a list agent opens the step of values and codes
+// on the fixture of cells that mean several things. Each group of split cells says which part goes to which field and
+// which to the note; the sale proposal carries the «cần người» mark and its two buttons; the whole step is answered and
+// applied by keyboard; no words go past their box (measured by size, not by picture); axe finds nothing serious, in light
+// and in dark.
+//   make db-up DB_LANE=a DB_PORT=5583 && bash _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh E7
+// Below 768 px the screen says the import is for a computer and draws no step (import-wizard.tsx, data-state
+// «dien-thoai»): at 360 and 414 this spec measures that screen, the only one a phone gets.
+// With TACH_O_ANH=1 it takes the design pass's pictures at the four widths, light and dark, into the record's evidence.
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import pg from "pg";
+
+import { sampleCatalog } from "../../src/modules/catalog";
+import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
+import { fold } from "../../src/modules/company-config";
+import { readTable } from "../../src/modules/imports";
+import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
+import { waitReady } from "../../tools/e2e_templates/runner";
+import { chupAnh } from "../e2e/sua-trang";
+import { laneVar } from "../support/lane";
+import { signInWithCode } from "./dang-nhap-vai";
+
+const RUN = process.env["E2E_DB_RUN"] ?? `${process.pid}`;
+const ownerUrl = () =>
+  `postgres://postgres:local-only@127.0.0.1:${laneVar("DB_PORT")}/dang_nhap_e2e_${RUN}`;
+const DIR = join(process.cwd(), "tests/fixtures/nhap-excel/o-nhieu-nghia");
+const FILE = join(DIR, "o-nhieu-nghia.xlsx");
+const HAND = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as {
+  rows: { row: number; proposal: string | null }[];
+  counts: { deposit: number };
+};
+const SCHEMES = ["light", "dark"] as const;
+const COMPUTER = ["1024", "1440"];
+
+/** A company of this width's own with one list agent, and the shared catalog. */
+async function makeAgent(width: string): Promise<string> {
+  const email = `tach-o-${width}-${RUN}@example.test`;
+  const name = `[Tên] Tách ô ${width}`;
+  const db = new pg.Client({ connectionString: ownerUrl() });
+  await db.connect();
+  const idOf = async (text: string, values: unknown[]) =>
+    (await db.query<{ id: string }>(text, values)).rows[0]!.id;
+  try {
+    const company = await idOf("insert into companies (name) values ($1) returning id", [
+      `[Sàn thử tach-o ${width}]`,
+    ]);
+    const user = await idOf(
+      "insert into identity.users (email, name) values ($1, $2) returning id",
+      [email, name],
+    );
+    await db.query(
+      "insert into company_members (company_id, user_id, name, roles) values ($1, $2, $3, '{ListAgent}')",
+      [company, user, name],
+    );
+    const catalog = await db.query("select 1 from catalog_aliases limit 1");
+    if (!catalog.rowCount)
+      for (const s of catalogLoadStatements(sampleCatalog())) await db.query(s.text, s.values);
+  } finally {
+    await db.end();
+  }
+  return email;
+}
+
+/** The rows the hand answers give a sale proposal, less a row whose code the file repeats (row 24 makes no listing). */
+async function soldRows(): Promise<number> {
+  const t = await readTable(new Blob([readFileSync(FILE)]), FILE);
+  if (!t.ok) throw new Error(`${FILE}: ${t.problem}`);
+  const seen = new Set<string>();
+  const left = new Set<number>();
+  t.rows.forEach((r, i) => {
+    const code = fold(r[0] ?? "");
+    if (seen.has(code)) left.add(i + 1);
+    seen.add(code);
+  });
+  return HAND.rows.filter((r) => r.proposal === "sold" && !left.has(r.row)).length;
+}
+
+const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });
+async function seriousAxe(page: Page): Promise<string[]> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .exclude("nextjs-portal")
+    .analyze();
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
+}
+/** The words of the blocks that are wider than the box that holds them, and a page that scrolls sideways. */
+const overflowing = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((blocks) => [
+    ...blocks
+      .flatMap((b) => [b, ...b.querySelectorAll("legend, h2, p, ul, li, span, div, button")])
+      .filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
+      .map((el) => `${el.tagName.toLowerCase()} «${(el.textContent ?? "").slice(0, 60)}»`),
+    ...(document.documentElement.scrollWidth > document.documentElement.clientWidth
+      ? [`page ${document.documentElement.scrollWidth} > ${document.documentElement.clientWidth}`]
+      : []),
+  ]);
+
+/** The split groups, the proposal and every value question of the step. */
+const STEP = '[data-slot="cach-tach"], [data-slot="de-xuat"], fieldset';
+
+/** Light and dark: nothing serious for axe and no words past their box. */
+async function settledInBothSchemes(page: Page, step: string, selector = STEP) {
+  for (const scheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme });
+    expect(await seriousAxe(page), `axe ${step} ${scheme}`).toEqual([]);
+    expect(await overflowing(page, selector), `overflow ${step} ${scheme}`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+}
+
+/** Opens the fixture and goes to the step of values and codes. */
+async function openAt3(page: Page) {
+  await page.goto("/nhap-tep");
+  await waitReady(page);
+  await page.getByLabel(C.drop).setInputFiles(FILE);
+  await expect(page.locator('[data-tep="da-doc"]')).toBeVisible({ timeout: 30_000 });
+  await next(page).click();
+  await next(page).click();
+}
+
+/** Presses a control from the keyboard: focus it as Tab would, then Enter. */
+async function pressByKeyboard(page: Page, name: string | RegExp) {
+  const control = page.getByRole("button", { name });
+  await control.focus();
+  await expect(control).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+test("each split group says where its parts go; the proposal is answered and applied by keyboard", async ({
+  page,
+}, info) => {
+  const width = info.project.name;
+  test.skip(!COMPUTER.includes(width), "the steps are drawn from 768 px: 1024 and 1440");
+  test.setTimeout(420_000);
+  await signInWithCode(page, await makeAgent(width));
+  await openAt3(page);
+
+  const groups = page.locator('[data-slot="nhom-tach"]');
+  await expect(groups.first()).toBeVisible();
+  await expect(
+    groups
+      .locator("li")
+      .filter({ hasText: ` vào ${C.toNote}` })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    groups
+      .locator("li")
+      .filter({ hasText: ` vào ${C.toProposal}` })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText(C.depositCells(HAND.counts.deposit))).toBeVisible();
+
+  const proposal = page.locator('[data-slot="de-xuat"]');
+  await expect(proposal).toHaveCount(1);
+  await expect(proposal.locator("legend")).toHaveText(C.proposalAsk(await soldRows()));
+  await expect(proposal.getByText(C.needsPerson, { exact: true })).toBeVisible();
+  const accept = proposal.getByRole("button", { name: C.acceptProposal });
+  const refuse = proposal.getByRole("button", { name: C.refuseProposal });
+  await expect(accept).toHaveAttribute("aria-pressed", "false");
+  await expect(refuse).toHaveAttribute("aria-pressed", "false");
+  await settledInBothSchemes(page, "groups");
+
+  // By keyboard: Enter on «Nhận», Tab to «Bỏ» and Enter, Shift+Tab back and Enter: the last word holds.
+  await pressByKeyboard(page, C.acceptProposal);
+  await expect(accept).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+  await page.keyboard.press("Tab");
+  await expect(refuse).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(refuse).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+  await page.keyboard.press("Shift+Tab");
+  await expect(accept).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(accept).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+
+  // A row whose status column says otherwise shows both sides and offers no typed answer.
+  const contested = page.locator("fieldset").filter({ hasText: C.againstCell });
+  await expect(contested.first()).toBeVisible();
+  await expect(contested.getByRole("textbox")).toHaveCount(0);
+  await settledInBothSchemes(page, "after yes");
+
+  await pressByKeyboard(page, new RegExp(`^${C.next}`));
+  await pressByKeyboard(page, /^Áp \d+ dòng/);
+  await expect(page.locator('[data-state="xong"]')).toBeVisible({ timeout: 180_000 });
+});
+
+test("below 768 px the screen says the import is for a computer, with nothing past its box", async ({
+  page,
+}, info) => {
+  const width = info.project.name;
+  test.skip(COMPUTER.includes(width), "the phone's screen: 360 and 414");
+  test.setTimeout(180_000);
+  await signInWithCode(page, await makeAgent(width));
+  await page.goto("/nhap-tep");
+  await waitReady(page);
+  await expect(page.locator('[data-state="dien-thoai"]')).toHaveText(C.phone);
+  await expect(page.getByLabel(C.drop)).toBeHidden();
+  await settledInBothSchemes(page, "phone", '[data-state="dien-thoai"]');
+});
+
+test("pictures of the step at the four widths, light and dark", async ({ page }, info) => {
+  const width = info.project.name;
+  test.skip(process.env["TACH_O_ANH"] !== "1", "pictures only with TACH_O_ANH=1");
+  test.setTimeout(240_000);
+  await signInWithCode(page, await makeAgent(width));
+  if (COMPUTER.includes(width)) await openAt3(page);
+  else {
+    await page.goto("/nhap-tep");
+    await waitReady(page);
+  }
+  const evidence = join(process.cwd(), "_acceptance/nap-tep-tach-o-nhieu-nghia/evidence");
+  mkdirSync(evidence, { recursive: true });
+  for (const scheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await chupAnh(page, {
+      path: join(evidence, `tach-o-${width}-${scheme === "light" ? "sang" : "toi"}.png`),
+      fullPage: true,
+    });
+  }
+});
