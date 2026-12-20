@@ -1,6 +1,8 @@
 // The two internal messages about a listing (row 3e, _acceptance/hoi-dau-chu-bao-sai): asking the listing agent, and
 // reporting a wrong catalog detail. Pure: built only from what the record shows and what the person typed — nothing of
 // the owner, no network. The person sends them through the device's share sheet (SP-3).
+import { LABELS } from "@/generated/labels";
+
 import { QUERY_WORD } from "./ui/query-words";
 
 /** The link of one listing: the inventory address that opens its record (row 3), absolute so it can be pasted. */
@@ -62,7 +64,7 @@ export function unitErrorReport(r: UnitErrorReport): string {
     `Đang hiện: ${r.shown}`,
     `Đúng là: ${r.right.trim()}`,
   ];
-  if (r.basis.trim() !== "") lines.push(`Ghi chú: ${r.basis.trim()}`);
+  if (r.basis.trim() !== "") lines.push(`${LABELS.Note.pref}: ${r.basis.trim()}`);
   return lines.join("\n");
 }
 

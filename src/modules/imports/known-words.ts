@@ -125,7 +125,7 @@ export const HEADER_PHRASES: readonly string[] = [
       label(c),
       label(c, { transaction: "lease" }),
     ]),
-    "Ghi chú",
+    label("Note"),
   ]),
 ];
 /** The folded spellings the import already reads as a header. */

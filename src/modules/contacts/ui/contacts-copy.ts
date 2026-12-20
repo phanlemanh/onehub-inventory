@@ -92,8 +92,7 @@ export const CONTACTS_COPY = {
     /** S4-r7 t8: the record of a removed contact, reached by its whole number, holds nothing to read or edit. */
     removedRecord: `Đã gỡ khỏi danh sách ${LABELS.Contact.pref}. Ở đây chỉ còn việc xoá tên và số theo yêu cầu.`,
     /** Hỏi-2: free text elsewhere is not swept, and a call note is never changed or removed (OwnerCall, migration 034). */
-    notesReminder:
-      "Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.",
+    notesReminder: `${LABELS.OwnerCallNote.pref} không sửa hay xoá được, nên có thể còn tên hay số của người này.`,
     dateMissing: `Cần ${LABELS.EraseRequestedOn.pref.toLocaleLowerCase("vi")}.`,
     dateAfterToday: `${LABELS.EraseRequestedOn.pref} không được sau hôm nay.`,
     busy: "Đang gửi…",

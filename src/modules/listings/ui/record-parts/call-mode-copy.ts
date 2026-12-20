@@ -2,7 +2,7 @@
 // contract fixed them. Concept words come from the label table through `w`; the words here are the mode's own sentences.
 // Row 14's words that the call mode shares (the four choices, the three deal paths, the price lines, the failures) stay
 // in call-copy.ts: one place each.
-import type { ConceptCode } from "../../../../generated/labels";
+import { LABELS, type ConceptCode } from "../../../../generated/labels";
 
 import type { CallDetail, CallProblem } from "./call-mode-rules";
 import { COMPARE_COPY } from "./compare-copy";
@@ -55,7 +55,7 @@ export const CALL_MODE_COPY = {
     legalStatus: ["Sổ hồng", "Đang chờ sổ", "Hợp đồng mua bán"],
     financing: ["Không vay", "Đang vay ngân hàng"],
   } satisfies Partial<Record<CallDetail, readonly string[]>>,
-  note: "Ghi chú cuộc gọi",
+  note: LABELS.OwnerCallNote.pref,
   noteLimit: (n: number) => `${n}/500`,
   save: "Lưu cuộc gọi",
   /** Why the draft is not sent (spec §3.9), under the field it is about. */
@@ -76,7 +76,7 @@ export const CALL_MODE_COPY = {
                 ? COMPARE_COPY.field.unreadable
                 : p === "floor-range"
                   ? COMPARE_COPY.field.range
-                  : "Ghi chú dài quá 500 ký tự.",
+                  : `${LABELS.Note.pref} dài quá 500 ký tự.`,
   saved: (unit: string) => `Đã lưu cuộc gọi của ${unit}.`,
   reload: "Tải lại",
 } as const;

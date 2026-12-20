@@ -1,6 +1,7 @@
 // Frame words of roadmap row 3e (_acceptance/hoi-dau-chu-bao-sai): asking the listing agent and reporting wrong unit
 // details. Concept names (unit, listing agent, the two button labels) are passed in from the label table; only the words around
 // them live here.
+import { LABELS } from "@/generated/labels";
 
 const lower = (noun: string) => noun.toLocaleLowerCase("vi");
 
@@ -27,7 +28,7 @@ export const ASK_COPY = {
     shown: (value: string) => `Đang hiện: ${value}`,
     right: "Giá trị đúng",
     missing: "Gõ giá trị đúng trước khi gửi.",
-    basis: "Ghi chú căn cứ",
+    basis: LABELS.ReportUnitErrorBasis.pref,
     basisPlaceholder: "Sổ hồng, bản vẽ, hợp đồng…",
     submit: "Chép và mở bảng chia sẻ",
     opened: "Đã mở bảng chia sẻ",
