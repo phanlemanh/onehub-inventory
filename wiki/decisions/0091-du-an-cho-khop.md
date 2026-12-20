@@ -55,6 +55,11 @@ trước, chưa có thì sàn tự tạo, và chừa lối cho danh mục dự �
   lại tệp sẽ chỉ vào căn danh mục. Hàng này giữ nguyên đường nạp (AC-9); đọc dự án từ tệp là việc của NT-D.
 - Vai API chỉ thêm được ba cột của bảng mới: sàn, tên, khoá tên (migration `063_du_an_cho_hoi_quyen_mot_lan.sql`, cũng cho
   hai luật quyền của bảng hỏi một lần mỗi câu như 062). Cột nối sang danh mục chờ quyền riêng của DT-11.
+- Để lại cho DT-11, khi danh mục nhận dự án từ VNRE: mỗi lần gõ, phép tìm dự án đọc mọi tên dự án của danh mục và của sàn
+  rồi lọc trong ứng dụng (`src/modules/company-config/projects.ts`). Vài trăm tên thì nhẹ, nhiều nghìn tên thì phải
+  lọc ở cơ sở dữ liệu. Module `listings` còn đọc thẳng tên dự án ở bảng của hai module khác
+  (`src/modules/listings/add-listing.ts`, `unit-search.ts`); DT-11 đổi sang cửa của module giữ bảng.
+- Cửa nào ghi dự án cho căn cũng hỏi `assignPendingUnitProject`: hộp gán, hồ sơ căn, và thêm căn khi căn mang dự án.
 
 ## Alternatives
 

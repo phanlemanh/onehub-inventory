@@ -1,0 +1,8 @@
+case: E9-sau-nap-khong-khop
+broken: the match after a catalog load matches nothing
+files: db/scripts/nap-danh-muc.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t the match after a catalog load
+exit: 1
+pinned: AssertionError: expected null not to be null
+said: AssertionError: expected null not to be null
+result: red as pinned

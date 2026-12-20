@@ -1,0 +1,8 @@
+case: E3-them-khong-hoi-quyen
+broken: the add takes a project without asking for the right to assign one
+files: src/modules/listings/add-listing.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t the add asks for the right to assign
+exit: 1
+pinned: assigned a project through the add: 201
+said: AssertionError: assigned a project through the add: 201: expected 201 to be 403 // Object.is equality
+result: red as pinned
