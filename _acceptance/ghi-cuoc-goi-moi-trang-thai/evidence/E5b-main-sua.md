@@ -1,0 +1,62 @@
+# E5b của main đỏ vì DT-2, và cách sửa
+
+Tìm ra khi thử DT-3 trước s4: lượt ci-db ở `3d640f9d8` đỏ đúng một ca. DT-3 gộp đỉnh DT-2 `00d8c3c1e` (vòng 2 PASS).
+Lượt chấm DT-2 không chạy trọn e2e-db, nên không bắt được ca này.
+
+## Ca đỏ
+
+`tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts:242` [1440], «E5b · no bar on the viewer's own unit; «Sau» to someone
+else's brings it back»:
+
+    Error: expect(locator).toHaveCount(expected) failed
+    Locator:  locator('[data-slot="record-footer"]')
+    Expected: 0
+    Received: 1
+
+- Mini M6 (tải 24): đỏ, 21.9s. Studio, ci-db-chia-phan phần co-phien-1440-1: đỏ, 22.0s.
+- Đỉnh DT-2 `00d8c3c1e`, Studio, lane c, ×2: đỏ 2/2, 22.0s, cùng lỗi. Không phải chập chờn.
+
+## Vì sao
+
+AC-1 của DT-2 (commit `f3139f456`) đổi `callFooterShown` từ «ListAgent giữ căn và căn Đang bán» thành «ListAgent giữ
+căn, mọi trạng thái». Ô nút gọi (`RecordCallFooter`) vẽ `data-slot="record-footer"`. Căn mà E5b chọn là căn mình giữ,
+không ở Đang bán, nên trước DT-2 chân hồ sơ trống, giờ có nút gọi. E5b đếm mọi `record-footer` và đòi 0, trong khi
+câu chữ của ca là «no bar»: thanh hỏi người giữ căn không hiện trên căn mình giữ.
+
+## Sửa (G duyệt hướng 1, luật 31 thêm đúng tệp này vào vùng DT-2)
+
+Ca giờ đòi: trên căn mình giữ, không có `record-footer` nào ngoài ô chứa nút gọi
+(`filter({ hasNot: [data-slot="record-call-open"] })` = 0). Phép này bắt cả hai dạng của thanh hỏi: nút
+`ask-list-agent` và dòng lý do `ask-locked-reason` (căn khoá hay không ai giữ), cả hai nằm trong `record-footer` của
+`ask-list-agent.tsx`. Vế «Sau» sang căn người khác giữ thì thanh trở lại giữ nguyên. Không nới thời gian chờ.
+
+## Chứng không làm yếu (cặp phá, Studio, lane c, [1440], `--retries=0`)
+
+| Lượt | Thay đổi tạm | Kết quả |
+|---|---|---|
+| 1 | không | xanh (14.4s) |
+| 2 | khung hồ sơ đưa căn mình giữ sang nhánh thanh hỏi, và thanh hỏi bỏ chốt «căn mình giữ thì không vẽ» | đỏ ở dòng mới: Expected 0, Received 1 |
+| 3 | như 2, và thanh hỏi vẽ dòng khoá cho căn mình giữ | đỏ ở dòng mới: Expected 0, Received 1 |
+| 4 | gỡ hết | xanh (12.8s) |
+
+Hai tệp phá tạm: `src/modules/listings/ui/listing-record.tsx` (điều kiện chọn ô chân) và
+`src/modules/listings/ui/ask-list-agent.tsx`; trả lại bằng `git checkout` sau mỗi lượt, cây sạch sau lượt 4. Lần phá
+đầu chỉ sửa `ask-list-agent.tsx` vẫn xanh: khung hồ sơ không gắn thanh hỏi trên căn mình giữ, nên phá ấy không chạm
+màn; lượt 2 và 3 phá đúng chỗ khung chọn.
+
+Ca mới trên main `ea4860b8b` (worktree tạm, đã gỡ), ×2: xanh 2/2.
+
+## Quét lớp (luật 56)
+
+`grep` `record-footer`, `callFooterShown`, `record-call-open` trong `tests/e2e` và `tests/e2e-db`. Chỉ E5b đếm
+`record-footer` với kỳ vọng 0. Các chỗ còn lại không cần sửa:
+
+- `hoi-dau-chu-bao-sai.spec.ts` :156, :179, :200 (chân hồ sơ không cuộn theo thân) và :418 (thông báo lỗi trong chân):
+  đều trên căn người khác giữ, AC-1 không đổi.
+- `tests/e2e/nhan-can-doi-nguoi-giu.spec.ts` :93 `FOOT`: chỉ đo tràn khổ và axe.
+- `tests/e2e/ho-so-can-khuon.spec.ts` :421, :440 và `tests/e2e/khuon-tao-moi.spec.ts` :318: luật một nút chính, không đếm.
+- `tests/e2e/sua-thong-tin-can.spec.ts` :138: đọc biến chiều cao chân hồ sơ.
+- `tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts` :198: đếm nút gọi ở người không giữ căn; AC-1 không đổi vế đó.
+- Các chỗ còn lại chỉ bấm `record-call-open`, không đếm.
+
+Khớp với kết quả chạy ở DT-3: `make e2e` (M6-01) và ci-db (Studio) chỉ đỏ đúng E5b.

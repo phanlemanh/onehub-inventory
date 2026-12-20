@@ -253,7 +253,13 @@ test("E5b · no bar on the viewer's own unit; «Sau» to someone else's brings i
   const own = ROWS[index]!;
   const next = ROWS[index + 1]!;
   await openRecord(page, own.id);
-  await expect(page.locator('[data-slot="record-footer"]')).toHaveCount(0);
+  // No bar: neither the ask button nor its locked line. Since row DT-2 (AC-1) the foot of the viewer's own unit carries
+  // the call button in every status, so the only foot allowed here is the one that holds it.
+  await expect(
+    page
+      .locator('[data-slot="record-footer"]')
+      .filter({ hasNot: page.locator('[data-slot="record-call-open"]') }),
+  ).toHaveCount(0);
   await frame(page, info, "minh-giu", "light");
   await page.getByRole("button", { name: /Sau/ }).click();
   await expect(
