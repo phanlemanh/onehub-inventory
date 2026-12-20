@@ -23,19 +23,27 @@ export function statusLine(page: Page, words: string): Locator {
 }
 
 /**
- * Whether a menu's lines stand open: a menu still shutting (Base UI marks it `data-closed` after Escape or a pick) is
- * waited out and counts as shut, so the next step opens it again instead of pressing a line that is going away.
+ * Whether the menu holding lines of this role stands open: a menu still shutting (Base UI marks it `data-closed` after
+ * Escape or a pick) is waited out and counts as shut, so the next step opens it again instead of pressing a line that is
+ * going away. The page is read once. Two questions («is a line visible», then «is a menu shutting») let the menu leave
+ * between them: it then read as open, nobody opened it, and the next press waited for a line that never came.
  */
-async function standsOpen(page: Page, line: Locator): Promise<boolean> {
-  if (!(await line.isVisible())) return false;
-  if ((await page.locator('[role="menu"][data-closed]').count()) === 0) return true;
-  await line.waitFor({ state: "hidden" });
-  return false;
+async function standsOpen(
+  page: Page,
+  role: "menuitemradio" | "menuitemcheckbox",
+): Promise<boolean> {
+  const state = await page.locator('[role="menu"]').evaluateAll((menus, role) => {
+    const holding = menus.filter((menu) => menu.querySelector(`[role="${role}"]`) !== null);
+    if (holding.length === 0) return "shut";
+    return holding.some((menu) => !menu.hasAttribute("data-closed")) ? "open" : "shutting";
+  }, role);
+  if (state === "shutting") await page.getByRole(role).first().waitFor({ state: "hidden" });
+  return state === "open";
 }
 
 /** Opens the status list when it is shut. */
 export async function openStatusList(page: Page): Promise<void> {
-  if (await standsOpen(page, statusLines(page).first())) return;
+  if (await standsOpen(page, "menuitemradio")) return;
   await statusButton(page).click();
   await statusLines(page).first().waitFor();
 }
@@ -62,7 +70,7 @@ export function displayButton(page: Page | Locator): Locator {
 
 /** Opens «Hiển thị» when it is shut. */
 export async function openDisplay(page: Page): Promise<void> {
-  if (await standsOpen(page, page.getByRole("menuitemcheckbox").first())) return;
+  if (await standsOpen(page, "menuitemcheckbox")) return;
   await displayButton(page).click();
   await page.getByRole("menuitemcheckbox").first().waitFor();
 }
