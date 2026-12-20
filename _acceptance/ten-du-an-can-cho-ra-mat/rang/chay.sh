@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Commands of the record ten-du-an-can-cho-ra-mat (row DT-5a), one per eval, run from the repository root.
-# Usage: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh <E1..E8>
+# Usage: bash _acceptance/ten-du-an-can-cho-ra-mat/rang/chay.sh <E1..E12>
 # Database evals run on lane H's Postgres unless DB_LANE and DB_PORT say otherwise.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 
 DBT=tests/db/ten-du-an-can-cho.db.test.ts
 TREE=src/modules/listings/ui/geo-tree.test.ts
-# The main this branch last merged (#380): a fixed commit, since a merge-base would move onto the branch once it merges.
+# The main this branch last merged (#379): a fixed commit, since a merge-base would move onto the branch once it merges.
 # A merge of a newer main moves it in the same commit.
-BASE=eb6aa942
+BASE=8b421ff0
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure.
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5597}" "$@"; }
@@ -83,6 +83,15 @@ case "${1:-}" in
     lane bash db/scripts/cach-ly.sh
     ;;
   E11) vt tests/ten-du-an-cot.test.ts ;;
+  E12)
+    # The signed test of row bang-hang-ma-can-tron, as main has it: «Về tay» stays in the frame beside long unit codes.
+    OLD=tests/e2e-db/bang-hang-ma-can-tron.spec.ts
+    unchanged "$OLD"
+    out=$(lane npx playwright test -c playwright.db.config.ts "$OLD" -g "1440: every unit code shows whole" \
+      --project=1440 --reporter=list 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    printf '%s\n' "$out"
+    printf '%s\n' "$out" | grep -qE "^ *1 passed" || { echo "the old width case did not run" >&2; exit 1; }
+    ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2
