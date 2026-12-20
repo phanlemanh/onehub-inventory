@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nhan-can-va-doi-nguoi-giu",
-  "ghi_luc": "2026-12-20T11:36:48Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-12-20T17:23:49Z",
+  "vong_cham": 5,
   "luot": [
     {
       "vong": 1,
@@ -30,6 +30,13 @@
       "vong": 4,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 5,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -48,10 +55,14 @@
     {
       "nguon": "r3",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r5",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 3,
+    "bai-kiem-ha-tang": 4,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 1,
