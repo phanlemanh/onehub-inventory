@@ -454,6 +454,96 @@ describe("proposals (E9, E10)", () => {
   });
 });
 
+/**
+ * The independent counter of E11: every character of the pieces a row's note is made of (the file's note cell, then
+ * each split note of the hand answers, in column order), spaces aside, appears in the written value in the same order.
+ * It never calls the import's code. The first row whose pieces are not all there is named.
+ */
+function noteLost(
+  written: readonly (readonly [number, string | null])[],
+  pieces: ReadonlyMap<number, readonly string[]>,
+): string | null {
+  for (const [row, value] of written) {
+    const want = (pieces.get(row) ?? []).join("").replace(/\s+/g, "");
+    let at = 0;
+    for (const ch of (value ?? "").replace(/\s+/g, "")) if (ch === want[at]) at += 1;
+    if (at < want.length) return `note overwritten: ${row}`;
+  }
+  return null;
+}
+
+describe("written note (E11)", () => {
+  it("the note written in each listing is the hand note on the three axes, no character lost", async () => {
+    const e = await setUp("e11");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = await sheetFrom("o-nhieu-nghia", "o-nhieu-nghia.xlsx");
+    const at = t.headers.findIndex((h) => groupKey(h) === groupKey(NOTE_HEADER));
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    const code = (await noteFieldsOf(e, e.w.A))[0]!.code;
+    const { rows } = await e.w.db.owner.query<{ id: string; note: string | null }>(
+      "select id::text, custom_fields ->> $2 as note from listings where import_run_id::text = $1",
+      [id, code],
+    );
+    const byId = new Map(rows.map((r) => [r.id, r.note]));
+    const created = m.rows.flatMap((r, i) => (r.fate === "create" ? [i] : []));
+    const written = created.map((i) => [i + 1, byId.get(listingIdOf(id, i)) ?? null] as const);
+    // The three axes, each on a row of the file the hand answers name.
+    const axis = (row: number) => written.find(([r]) => r === row)?.[1];
+    expect(axis(3), "the file's note cell alone").toBe("chủ cần bán gấp, có thương lượng");
+    expect(axis(11), "the file's note cell, then the split note").toBe(
+      "khách đã xem 2 lần · cọc rồi",
+    );
+    expect(axis(33), "two split notes of one row, in column order").toBe(
+      "góc đẹp · view sông, chủ k nghe máy",
+    );
+    expect(written, "a note other than the hand note").toEqual(
+      written.map(([row]) => [row, hand.rows.find((h) => h.row === row)?.note ?? null]),
+    );
+    const pieces = new Map<number, string[]>();
+    for (const i of created) {
+      const own = (t.rows[i]![at] ?? "").trim();
+      const split = hand.cells
+        .filter((c) => c.row === i + 1 && c.split)
+        .toSorted((a, b) => t.headers.indexOf(a.column) - t.headers.indexOf(b.column))
+        .flatMap((c) => c.note ?? []);
+      pieces.set(i + 1, [...(own ? [own] : []), ...split]);
+    }
+    expect(noteLost(written, pieces)).toBeNull();
+    // The counter can fail: a value holding only the split note, not the file's cell before it, is named.
+    expect(noteLost([[11, "cọc rồi"]], pieces)).toBe("note overwritten: 11");
+  });
+
+  it("two imports one after the other: undoing the second keeps the field and the values of the first", async () => {
+    const e = await setUp("e11-hai-lan");
+    const cookie = await e.cookieOf(e.w.A);
+    const sheet = (codes: string[], own: string) => ({
+      headers: ["Mã căn", "Pháp lý", NOTE_HEADER],
+      rows: codes.map((code, i) => [code, i === 0 ? "Sổ hồng, chủ k nghe máy" : "Sổ hồng", own]),
+    });
+    const first = await applyFile(e, cookie, sheet(e.codes.slice(0, 3), "lần một"), NO_CHOICES);
+    const fields = await noteFieldsOf(e, e.w.A);
+    expect(fields.map((f) => f.name)).toEqual([NOTE_HEADER]);
+    const code = fields[0]!.code;
+    const valuesOf = async (run: string) =>
+      new Map(
+        (await listingsOf(e, run)).map((l) => [l.id, l.custom_fields[code] ?? null] as const),
+      );
+    const before = await valuesOf(first.id);
+    expect(before.get(listingIdOf(first.id, 0))).toBe("lần một · chủ k nghe máy");
+    const second = await applyFile(e, cookie, sheet(e.codes.slice(3, 6), "lần hai"), NO_CHOICES);
+    expect(second.m.columns[2]!.target, "the second import made another note field").toEqual({
+      custom: code,
+    });
+    const undo = await e.h.undo(req(`${URL_}/${second.id}/undo`, "POST", {}, cookie), second.id);
+    expect(undo.status).toBe(200);
+    expect(
+      await noteFieldsOf(e, e.w.A),
+      "the first import's note field went with the second",
+    ).toEqual(fields);
+    expect(await valuesOf(first.id), "the first import's notes changed").toEqual(before);
+  });
+});
+
 describe("undo (E5)", () => {
   it("takes away the listings, their notes and statuses and the note field it created; an edited listing and the other company stay", async () => {
     const e = await setUp("e5");
