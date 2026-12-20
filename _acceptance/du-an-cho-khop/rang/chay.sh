@@ -7,9 +7,9 @@ cd "$(dirname "$0")/../../.."
 
 RANG=_acceptance/du-an-cho-khop/rang
 DBT=tests/db/du-an-cho-khop.db.test.ts
-# What this row is built on: main b16139c5 plus row DT-7 (#382), which merges first. A fixed commit, since a merge-base
-# would move onto the branch once it merges. A merge of a newer main moves it in the same commit.
-BASE=f8bfc740
+# The main this branch last merged: a fixed commit, since a merge-base would move onto the branch once it merges. A merge
+# of a newer main moves it in the same commit.
+BASE=0c9e523a
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane B has its own Postgres on 5584.
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-b}" DB_PORT="${DB_PORT:-5584}" "$@"; }
