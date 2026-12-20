@@ -13,7 +13,7 @@ import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { fold, groupKey, label } from "@/modules/company-config";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { NO_CHOICES, readTable, type Choices, type MarkedTable } from "@/modules/imports";
+import { NO_CHOICES, readTable, valueKey, type Choices, type MarkedTable } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { BATCH_ROWS, listingIdOf } from "@/modules/imports/server";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
@@ -295,6 +295,38 @@ describe("split thresholds (E8)", () => {
     expect(await liveFields(e, e.w.A), "a note field made without a note column").toEqual(
       fieldsBefore,
     );
+  });
+
+  it("a closed cell kept whole for want of a note field is answered by the whole cell, and the answer is written", async () => {
+    const e = await setUp("e8-dong-giu");
+    const cookie = await e.cookieOf(e.w.A);
+    const whole = "Đầy đủ nội thất, chủ k nghe máy";
+    const t = {
+      headers: ["Mã căn", "Nội thất"],
+      rows: [
+        [e.codes[0]!, whole],
+        [e.codes[1]!, "Đầy đủ nội thất"],
+      ],
+    };
+    const asked = await preview(e, cookie, t, NO_CHOICES);
+    expect([asked.cells[0]![1]!.mark, asked.cells[0]![1]!.split], "read whole and asked").toEqual([
+      "ask",
+      undefined,
+    ]);
+    const answered: Choices = {
+      ...NO_CHOICES,
+      values: { [valueKey(1, whole)]: { value: "Furnished", remember: false } },
+    };
+    const { id } = await applyFile(e, cookie, t, answered);
+    const { rows } = await e.w.db.owner.query<{ id: string; furnished: string | null }>(
+      "select id::text, furnished from listings where import_run_id::text = $1",
+      [id],
+    );
+    const byId = new Map(rows.map((l) => [l.id, l.furnished]));
+    expect(
+      t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null),
+      "the answer to the whole cell reaches the listing",
+    ).toEqual(["Furnished", "Furnished"]);
   });
 
   it("a company that has the field already: the note follows what the file wrote in it, after « · »", async () => {
