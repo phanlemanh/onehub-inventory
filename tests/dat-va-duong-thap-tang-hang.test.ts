@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { ConceptCode } from "../src/generated/labels";
 import { label } from "../src/modules/company-config";
 import { feeHeaders } from "../src/app/(app)/inventory-fees";
+import { customColumn } from "../src/components/candidate/column-kind";
+import { filterRows, sortRows } from "../src/components/candidate/grid-view";
 import { LAND_ROAD_FIELDS } from "../src/modules/listings/land-road";
 import {
   COMPLEX_FIELD,
@@ -108,5 +110,25 @@ describe("E6 · the inventory grid adds no column for the land and road values",
     expect(fields.filter((f) => land.includes(f))).toEqual([]);
     const kinds = inventoryColumns(headers, [], feeHeaders()).map((c) => c.kind);
     expect(kinds).not.toContain("length");
+  });
+});
+
+describe("E6 · a length column filters and sorts as a number, like every number kind", () => {
+  const width = customColumn({ code: "lotWidth", header: "Ngang", kind: "length" });
+  const rows = [10, 9, 5, 12.5, 2.3, 2.25].map((value, i) => ({
+    id: `r${i}`,
+    [width.field]: value,
+  }));
+  const values = (out: readonly Record<string, unknown>[]) => out.map((r) => r[width.field]);
+
+  it("«4-6» keeps a width from 4 to 6 m, not the widths whose text holds «4-6»", () => {
+    expect(values(filterRows(rows, [width], { [width.field]: "4-6" }))).toEqual([5]);
+  });
+
+  it("sorts 9 before 10 and 2,25 before 2,3, both ways", () => {
+    const asc = sortRows(rows, [width], { field: width.field, direction: "asc" });
+    expect(values(asc)).toEqual([2.25, 2.3, 5, 9, 10, 12.5]);
+    const desc = sortRows(rows, [width], { field: width.field, direction: "desc" });
+    expect(values(desc)).toEqual([12.5, 10, 9, 5, 2.3, 2.25]);
   });
 });
