@@ -1,0 +1,23 @@
+{
+ "_doc": "Ca mang giờ chờ riêng 60 000 ms. Nhóm b: ca (b) do G giao. Nhóm c: mọi ca của hai tệp mà lượt dài nhất trong ba lượt đo trước (so-do/truoc-c.json) từ 1 000 ms trở lên; kiem-gio.mjs đòi danh sách này bằng đúng tập ấy.",
+ "b": {
+  "src/modules/company-config/ui/layer-screen.test.tsx": [
+   "more rows than the door takes at once are sent in turns, and one sentence counts them all"
+  ]
+ },
+ "c": {
+  "tools/proof_gate/proof-gate-0023.test.ts": [
+   "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im",
+   "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ",
+   "bản sao nông lấy được lịch sử từ kho gốc thì xanh",
+   "phá: bản sao nông không lấy được commit khai",
+   "phá: commit khai không có cha thì không coi mọi tệp là được thêm"
+  ],
+  "tests/proof-matrix-self.test.ts": [
+   "reads all eleven states, judges this record and finds the inventory matrix complete",
+   "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)",
+   "an unreadable states table passes the gate in silence, and the self-check catches it",
+   "a misspelt record status passes the gate in silence, and the self-check catches it"
+  ]
+ }
+}
