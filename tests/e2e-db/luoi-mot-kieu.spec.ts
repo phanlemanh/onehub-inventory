@@ -702,6 +702,13 @@ async function severe(page: Page): Promise<string[]> {
     .map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`);
 }
 
+/** The words of the menu line that holds the focus, or null when the focus is not on one. */
+const focusedTick = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    return el?.getAttribute("role") === "menuitemcheckbox" ? (el.textContent ?? "").trim() : null;
+  });
+
 test("AC-7 · keys and axe: «Hiển thị» by keyboard alone, its name, light and dark", async ({
   browser,
 }) => {
@@ -720,16 +727,27 @@ test("AC-7 · keys and axe: «Hiển thị» by keyboard alone, its name, light 
     await expect(display).toBeFocused();
     const all = await shownColumns(page);
     await page.keyboard.press("Enter");
-    await page.getByRole("menuitemcheckbox").first().waitFor();
+    // Each key waits for the state it makes, never for time: a key pressed before the menu holds the focus, or before the
+    // grid has drawn the last tick, lands on another line and hides a second column.
+    const ticks = page.getByRole("menuitemcheckbox");
+    await ticks.first().waitFor();
+    await expect.poll(() => focusedTick(page)).not.toBeNull();
     await page.keyboard.press("End");
+    await expect(ticks.last()).toBeFocused();
+    const last = await focusedTick(page);
     await page.keyboard.press("ArrowDown");
+    await expect.poll(() => focusedTick(page)).not.toBeNull();
     await page.keyboard.press("ArrowUp");
+    await expect.poll(() => focusedTick(page)).toBe(last);
     const before = await readMenu(page);
     await page.keyboard.press("Space");
     await expect.poll(async () => (await readMenu(page)).ticks).not.toEqual(before.ticks);
+    await expect.poll(() => shownColumns(page)).toBe(all - 1);
     expect((await readMenu(page)).open, `${grid.path}: display menu closed on tick`).toBe(true);
+    await expect.poll(() => focusedTick(page)).toBe(last);
     await page.keyboard.press("Space");
     await expect.poll(() => shownColumns(page)).toBe(all);
+    expect((await readMenu(page)).ticks).toEqual(before.ticks);
     await page.keyboard.press("Escape");
     await expect(page.locator('[role="menu"]')).toHaveCount(0);
     expect(await focusProblems(page, grid)).toEqual([]);
