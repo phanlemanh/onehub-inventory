@@ -49,6 +49,8 @@ pwdem() {
 # on this lane as before, and the tests/e2e-db step as n Playwright shards at once, each on its own Postgres lane. The
 # first shard goes through the batch's may-phu runner, which sends it to the helper slot this lane holds, or runs it
 # here when the lane holds none; E15_MAY_PHU=<path> names the runner, empty runs every shard here. No machine is named.
+# E15_TRONG_SO=<w1:w2…> weighs the shards by test count (Playwright's PWTEST_SHARD_WEIGHTS), the same for every shard,
+# so pieces end near the same time: the skipped cases sit early in the list (trial 18:56Z: shard 1 26′, shard 2 45′).
 # The shards' JSON reports are joined against the full list of the same command (rang/gop-manh.mjs): every listed test
 # in some shard, none red. Then chi-mot-ky-vong runs once, as before. Every step runs even when another is red.
 may_phu_tim() {
@@ -74,7 +76,7 @@ e15_chia() {
   ( mot_luot $VDB tests/db ) > "$D/db.log" 2>&1 & pids+=("$!"); names+=("tests/db")
   for i in $(seq 1 "$n"); do
     local lane="${DB_LANE}m$i" port=$((DB_PORT + 20 + i))
-    local cmd=(env PLAYWRIGHT_JSON_OUTPUT_NAME="$D/manh-$i.json" npx playwright test -c playwright.db.config.ts tests/e2e-db
+    local cmd=(env PWTEST_SHARD_WEIGHTS="${E15_TRONG_SO:-}" PLAYWRIGHT_JSON_OUTPUT_NAME="$D/manh-$i.json" npx playwright test -c playwright.db.config.ts tests/e2e-db
       --shard="$i/$n" --reporter=list,./tests/e2e/gac-hydration.ts,json)
     if [ "$i" = 1 ] && [ -n "$mp" ]; then
       ( node "$mp" --xuat-xu --db "$lane:$port" -- "${cmd[@]}" ) > "$D/manh-$i.log" 2>&1 &
