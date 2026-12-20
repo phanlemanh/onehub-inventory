@@ -1489,7 +1489,12 @@ export function DataRegion({
   // person's to change (the header menu); the row actions always stay last. On a narrow region with row actions the
   // two pinned sides would cover each other (a phone), so only the row numbers and the first column stay frozen there.
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(() => ({
-    start: [ROW_NUMBER_ID, ...columns.slice(0, FROZEN_COLUMNS).map((column) => column.field)],
+    // Row BH-7: a table of no more columns than those keeps its last one free. With none left to scroll, a dragged edge
+    // had nobody to take room from or give it to.
+    start: [
+      ROW_NUMBER_ID,
+      ...columns.slice(0, Math.min(FROZEN_COLUMNS, columns.length - 1)).map((c) => c.field),
+    ],
     end: [],
   }));
   // Hỏi-8 (`lockFirstColumn`, the inventory): the row numbers and the first column lead the start side whatever the

@@ -1069,6 +1069,18 @@ test("pictures: the eight grids, a menu, a record, dark", async ({ browser }) =>
   await page.locator('[data-slot="data-region-body"] [data-record-open]:visible').first().click();
   await expect(page.locator("[data-record-beside]")).toHaveCount(1);
   await take("sent-1440-ho-so");
+  // The two tables of two columns, the first dragged narrower: the second takes the room.
+  for (const path of ["/settings/labels", "/settings/templates"]) {
+    await openGrid(page, path, 1440);
+    await dragEdge(page, (await readColumns(page)).find((c) => c.edge)!.id, -60);
+    await take(`${path.split("/").at(-1)}-1440-keo`);
+  }
+  for (const path of ["/inventory", "/sent"]) {
+    await openGrid(page, path, 1440);
+    await enterFullScreen(page);
+    await take(`${path.slice(1)}-1440-toan-man`);
+  }
+  await page.evaluate(() => document.exitFullscreen());
   await page.emulateMedia({ colorScheme: "dark" });
   for (const path of ["/contacts", "/settings/fields"]) {
     await openGrid(page, path, 1440);
