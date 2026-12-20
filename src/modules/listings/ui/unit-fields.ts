@@ -3,7 +3,7 @@
 // writes its value. Pure.
 import type { ConceptCode } from "@/generated/labels";
 import { FIELD_DISPLAY } from "@/generated/display";
-import { EMPTY, formatArea } from "@/lib/format";
+import { EMPTY, formatArea, formatLength } from "@/lib/format";
 
 import {
   countedFor,
@@ -78,8 +78,10 @@ function valueText(field: SectionField, value: unknown, words: UnitFieldWords): 
   if (field === "propertySubType") return words.subTypeValues[String(value)] ?? String(value);
   const prefix = VALUE_PREFIX[field];
   if (prefix) return words.word(`${prefix}${String(value).replace(/ /g, "")}` as ConceptCode);
-  if ((FIELD_DISPLAY as Readonly<Record<string, string>>)[`Unit.${field}`] === "area")
-    return formatArea(Number(value));
+  const kind = (FIELD_DISPLAY as Readonly<Record<string, string>>)[`Unit.${field}`];
+  if (kind === "area") return formatArea(Number(value));
+  // Row DT-8: lot width, lot depth and road width in metres («5,5 m»).
+  if (kind === "length") return formatLength(Number(value));
   return String(value);
 }
 
