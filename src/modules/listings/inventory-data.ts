@@ -4,6 +4,7 @@
 import type { Listing, Unit } from "../../generated/ontology";
 
 import { ALL_UNIT_FIELDS, type UnitField } from "./field-set";
+import type { RowRoad } from "./land-road";
 
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
@@ -47,6 +48,8 @@ export function kindFieldsOf(unit: InventoryUnitRead): KindFieldsRead {
 /** A catalog unit as a listing of it shows it. */
 export interface InventoryUnitRead extends KindFieldsRead {
   upi: string;
+  /** Row DT-8: the road of the unit's row in the catalog, which a low-rise unit without its own road shows. */
+  rowRoad?: RowRoad;
   unitNumber: string;
   buildingName: string;
   subdivisionName?: string;

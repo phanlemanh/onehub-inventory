@@ -29,7 +29,7 @@ export type FilterMode = "text" | "values" | "number";
 
 export function filterModeFor(kind: DisplayKind): FilterMode {
   if (kind === "status" || kind === "select" || kind === "boolean") return "values";
-  if (kind === "money" || kind === "area" || kind === "count") return "number";
+  if (kind === "money" || kind === "area" || kind === "length" || kind === "count") return "number";
   if (kind === "date" || kind === "datetime") return "number";
   return "text";
 }

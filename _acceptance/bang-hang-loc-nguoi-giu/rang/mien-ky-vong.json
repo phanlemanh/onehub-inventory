@@ -12,6 +12,10 @@
     {
       "hang": "20a (#344)",
       "commit": "a6fed122ad63fa20bc833be8392238b2f1afa88e"
+    },
+    {
+      "hang": "DT-8 #384",
+      "commit": "4383634d2d6315cf7b71799ba2a186d964da55a4"
     }
   ],
   "cung_dong": [

@@ -344,8 +344,8 @@ describe("dia-chi-khong-mang-ten (E3, L1)", () => {
     },
   );
 
-  it("the sweep covers all eleven kinds", () => {
-    expect(kinds).toHaveLength(11);
+  it("the sweep covers all twelve kinds", () => {
+    expect(kinds).toHaveLength(12);
   });
 
   it.each(kinds.filter((kind) => kind !== "person"))(

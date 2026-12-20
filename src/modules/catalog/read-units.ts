@@ -49,6 +49,17 @@ export interface CatalogUnitRead
   companyCodes?: string[];
   /** Row BH-2: the unit's active original codes without the project prefix, earliest seen first; absent when none. */
   catalogCodes?: string[];
+  /**
+   * Row DT-8 (AC-5): the road of the unit's row (catalog_buildings, migration 055), which a unit with no road of its own
+   * shows; absent when the row has none.
+   */
+  rowRoad?: RowRoadRead;
+}
+
+/** The road of a row of units, as the catalog holds it. */
+export interface RowRoadRead {
+  roadFrontageType?: string;
+  roadWidth?: number;
 }
 
 /** The smallest client this needs: one query with values. */
@@ -69,6 +80,8 @@ interface Row {
   complex_name: string | null;
   company_codes?: string[] | null;
   catalog_codes?: string[] | null;
+  row_road_frontage_type?: string | null;
+  row_road_width?: string | null;
   [column: string]: unknown;
 }
 
@@ -78,6 +91,8 @@ const READ_UNITS = `
          ${Object.values(KIND_COLUMNS)
            .map(([column]) => `u.${column}`)
            .join(", ")},
+         -- Row DT-8: the road of the unit's row, read with the unit (one query, no loop).
+         b.road_frontage_type as row_road_frontage_type, b.road_width as row_road_width,
          -- Row BH-2: the unit's active codes. Company codes are read under the caller's withCompany, so row level
          -- security keeps them to the reading company.
          array(select ca.value from company_catalog_aliases ca
@@ -89,6 +104,7 @@ const READ_UNITS = `
     from catalog_units u
     join catalog_nodes p on p.slug = u.subdivision_key
     left join catalog_nodes c on c.slug = u.complex_key
+    left join catalog_buildings b on b.building_key = u.building_key
    where u.upi = any($1::text[])`;
 
 /** The units with these UPIs; a UPI the catalog does not have is simply absent. */
@@ -138,7 +154,19 @@ function toRead(r: Row): CatalogUnitRead {
     ...kindFields(r),
     ...(r.company_codes?.length ? { companyCodes: r.company_codes } : {}),
     ...(r.catalog_codes?.length ? { catalogCodes: r.catalog_codes } : {}),
+    ...rowRoadOf(r),
   };
+}
+
+/** The row's road when it has one (numeric columns come back as text from Postgres). */
+function rowRoadOf(r: Row): { rowRoad?: RowRoadRead } {
+  const road: RowRoadRead = {
+    ...(r.row_road_frontage_type ? { roadFrontageType: r.row_road_frontage_type } : {}),
+    ...(r.row_road_width !== null && r.row_road_width !== undefined
+      ? { roadWidth: Number(r.row_road_width) }
+      : {}),
+  };
+  return Object.keys(road).length > 0 ? { rowRoad: road } : {};
 }
 
 /** The kind fields of a row that have a value (numeric columns come back as text from Postgres). */

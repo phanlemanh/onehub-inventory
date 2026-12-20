@@ -179,8 +179,8 @@ trong `opportunity.md`, mỗi vế một phép đo:
 - Tên dài (AC-1): cột «Đầu chủ» rộng theo tên dài nhất, trần 24 thay vì 20 của cột kiểu người (sổ dòng 24).
   Ở trần 20, tên 31 ký tự bị cắt 11 px. Tên từ 20 ký tự trở xuống giữ đúng bề rộng cũ; tên 31 ký tự làm cột từ 205 lên 241 px
   (`evidence/ten-dai-1440-truoc-sau.png`); tên dài hơn mức vừa của trần vẫn bị cắt.
-- Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm ba hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
-  DT-7 `f8bfc740` (mang cả BH-5 và nhánh chính `b16139c5`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
+- Mốc so của E8: chỗ nhánh rời nhánh chính, gộp thêm các hàng BH-6 đứng trên khi chúng chưa vào nhánh chính: 18d `28f165dd`,
+  DT-8 `4383634d` (thêm kiểu cột độ dài, nên E3 quét mười hai kiểu), DT-7 `f8bfc740` (mang cả BH-5 và nhánh chính `b16139c5`) và 20a `a6fed122`; cùng các tệp với `thu/18d-goc` + 18d. Hai hằng số đếm ô quyền bị
   hai hàng cùng đổi thì lấy tổng, ghi ở `cung_dong` của cùng bảng.
 - Mã căn ngắn hết bị cắt (G giao vào hàng này ngày 20/12, thuộc «không chữ bị cắt» của AC-8): bỏ lề ngang của liên kết mã ở
   mọi lưới có mở hồ sơ. Mã dịch trái 11 px, thẳng lề chữ các cột khác; cột không rộng thêm. Đo ở E12.

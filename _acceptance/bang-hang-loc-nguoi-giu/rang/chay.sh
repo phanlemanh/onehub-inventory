@@ -43,9 +43,9 @@ case "${1:-}" in
   E1) dem 6 "o-nguoi-giu|ten-dai|dan-qua-cot-nguoi-giu|bang-mau-co-ma" "tests/$T.test.ts" ;;
   # khong-lo-ma: the cell, the strip, the open list, a group and a copy never show a keeper's code.
   E2) dem 15 "loc-mot-gia-tri|loc-ket-hop|khong-lo-ma" "tests/$T.test.tsx" ;;
-  # dia-chi-khong-mang-ten: eleven kinds of column, the count of them, and ten red twins. doc-loi-roi-doc-lai: the first
+  # dia-chi-khong-mang-ten: twelve kinds of column, the count of them, and eleven red twins. doc-loi-roi-doc-lai: the first
   # read of the page failed, the keeper filter of the address is judged on the read that works. goc-nhin-da-luu: saved views.
-  E3) dem 35 "dia-chi-quay-vong|dia-chi-khong-mang-ten|doc-loi-roi-doc-lai|goc-nhin-da-luu" "tests/$T.test.ts" "tests/$T.test.tsx" ;;
+  E3) dem 37 "dia-chi-quay-vong|dia-chi-khong-mang-ten|doc-loi-roi-doc-lai|goc-nhin-da-luu" "tests/$T.test.ts" "tests/$T.test.tsx" ;;
   # Two cases at four widths.
   E4) pwdem 8 "tai-lai-giu-loc|sau-khi-nhan" "${DB[@]}" ;;
   # The case leaves 414 and 1024 out, so only its two widths are asked for and none is skipped.
