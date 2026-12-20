@@ -1,0 +1,4 @@
+driver: playwright script (response>=400, requestfailed, console error)
+app-origin 4xx/5xx: none
+console errors: none
+note-only: 360-dark FAIL tel:0900000038 net::ERR_ABORTED (tel link, not app fetch)
