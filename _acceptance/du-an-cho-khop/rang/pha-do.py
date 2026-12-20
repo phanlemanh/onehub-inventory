@@ -21,6 +21,8 @@ ASSIGN = "src/modules/company-config/ui/assign-project.tsx"
 PUBLIC = "src/modules/sharing/public-unit.ts"
 M061 = "db/migrations/061_du_an_cho_khop.sql"
 M046 = "db/migrations/046_can_cho_khop_du_an.sql"
+LOAD = "db/scripts/nap-danh-muc.ts"
+ADD = "src/modules/listings/add-listing.ts"
 DBT = "tests/db/du-an-cho-khop.db.test.ts"
 
 
@@ -73,6 +75,18 @@ CASES = {
           "set unit_key = m.unit_key, matched_at = now(), pending_subdivision_id = null"),
          (STORE, "m.subdivision_key and p.pending_subdivision_id is null", "m.subdivision_key")],
         db("AC-6 · one project for many units"), r"unit of company project X matched into Y"),
+    "E9-khop-nham-sau-nap": (
+        "the match after a catalog load reads a unit of a company project as one without a project",
+        [(LOAD, " and p.subdivision_key is not null", ""),
+         (STORE, "waiting.filter((p) => !p.of_company)", "waiting"),
+         (STORE, "set unit_key = m.unit_key, matched_at = now()",
+          "set unit_key = m.unit_key, matched_at = now(), pending_subdivision_id = null"),
+         (STORE, "m.subdivision_key and p.pending_subdivision_id is null", "m.subdivision_key")],
+        db("the match after a catalog load"), r"unit of company project X matched into Y: match after a load"),
+    "E9-sau-nap-khong-khop": (
+        "the match after a catalog load matches nothing",
+        [(LOAD, "  for (const company of due) {", "  for (const company of due.slice(due.length)) {")],
+        db("the match after a catalog load"), r"AssertionError: expected null not to be null"),
     "E9-moi-luot-mot-du-an": (
         "each turn of one press makes its own project",
         [(PROJECTS, "\n     on conflict (company_id, name_key) where retired_at is null do nothing", ""),
@@ -86,6 +100,27 @@ CASES = {
           "  ('assignPendingUnitProject', 'BuyerAgent', 'company'),\n"
           "  ('assignPendingUnitProject', 'ListAgent', 'company'),")],
         db("AC-6 · one project for many units"), r"BuyerAgent assigned a project: 200"),
+    "E3-them-khong-hoi-quyen": (
+        "the add takes a project without asking for the right to assign one",
+        [(ADD, 'if (!("upi" in body.unit) && body.unit.project) {', "if (!body) {")],
+        db("the add asks for the right to assign"), r"assigned a project through the add: 201"),
+    "E5-moi-can-mot-du-an": (
+        "each save of a name makes its own project",
+        [(PROJECTS, "\n     on conflict (company_id, name_key) where retired_at is null do nothing", ""),
+         (M061, "create unique index if not exists company_pending_subdivisions_one_name",
+          "create index if not exists company_pending_subdivisions_one_name")],
+        db("four spellings by two people"), r"4 company projects for one name «"),
+    "E10-khong-xet-danh-muc": (
+        "a save by name does not ask the catalog first",
+        [(PROJECTS, "const same = (await catalogProjects(c)).filter((p) => projectNameKey(p.name) === key);",
+          "const same = (await catalogProjects(c)).filter((p) => projectNameKey(p.name) === key && !key);")],
+        db("AC-7 · the catalog grows"), r"units assigned again still carry the company's project"),
+    "E10-luat-thu-hai": (
+        "the add compares project names by itself, in small letters",
+        [(ADD, "return projectNameKey(name) === projectNameKey(p.project_name ?? \"\");",
+          "return name.toLowerCase() === (p.project_name ?? \"\").toLowerCase();")],
+        ["python3", "_acceptance/du-an-cho-khop/rang/mot-luat-ten.py"],
+        r"second project name rule at src/modules/listings/add-listing\.ts:\d+"),
     "E12-bat-buoc": (
         "the add refuses a unit without a project",
         [(SUBMIT, "  const project = \"choice\" in named",

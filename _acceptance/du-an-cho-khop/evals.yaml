@@ -140,6 +140,7 @@ evals:
     steps:
       - "The images come from one run of `bash _acceptance/du-an-cho-khop/rang/chay.sh anh` at the graded commit, on the real app signed in on the lane's Postgres."
       - "The sample company has codes of different lengths, as a real one does. Where every code is short the grid cuts them with «…»: that is on main too, row BH-6 repairs it, and evidence/ngoai-ma-can-ngan-bi-cat-1440.png shows it. It is declared to the owner, not hidden."
+      - "The inventory's project tree has one fixed width and ends a longer name with «…» («[MAU] Đồng Lúa Xa…»). It is main's own too: evidence/ngoai-ten-cay-bi-cat-main-va-dt5-1440.png shows main at 0c9e523a on the left and this row on the right, the same two units and the same width, the name cut at the same letter (a box of 144 px for 148 px of text in both). This row changes nothing there; it is declared to the owner, not hidden."
       - "Open evidence/o-du-an-{chon,gan-giong,tao}-{360,1440}-{sang,toi}.png: the project field in the Add-unit draft, in its three answers."
       - "Open evidence/ho-so-{xem,sua}-{360,1440}-{sang,toi}.png: the record of a pending unit on a project the company made."
       - "Open evidence/bang-hang-1440-{sang,toi}.png: the grid and the project tree with that project."
@@ -163,4 +164,15 @@ evals:
     cmd: config:executors.design.floor
     paths: ["src/modules/listings/ui/**", "src/modules/company-config/ui/**"]
     expected: "exit 0; không hex thô ở tệp giao diện hàng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/du-an-cho-khop/rang/chay.sh
+    cmd: bash _acceptance/du-an-cho-khop/rang/chay.sh E3
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/du-an-cho-khop.db.test.ts"]
+    expected: "exit 0; nửa máy chủ của AC-1, cùng lệnh với E3: db «AC-1 · the search door»: gõ không dấu tên một dự án danh mục → cửa tìm trả đúng dự án ấy, chưa đăng nhập 401, chữ dài hơn 120 ký tự 400; db «AC-2 · the unit carries the project»: lưu căn với dự án chọn sẵn, rồi với tên mới → căn trong bảng mang đúng dự án danh mục, rồi đúng một dự án mới của sàn mang chữ đã gửi. Chiều đỏ: lưu căn mà bỏ dự án cho 'project of <mã> reads —, expected <tên>' ở E2; ghi dự án ngoài giao dịch cho 'orphan company project <tên> after a failed add'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

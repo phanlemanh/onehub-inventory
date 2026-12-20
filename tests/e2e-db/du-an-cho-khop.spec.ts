@@ -624,7 +624,25 @@ test("AC-9 · old paths stay: the field in its three places, axe and width", asy
   await holds(page, "the record, the list open");
 
   await openWaiting(page);
-  await typeProject(page, await openAssign(page, [code]), "khu rach");
+  const field = await openAssign(page, [code]);
+  // The approved sketch (phac/gan-nhieu-can.jpg): the label stands left of the field and level with it, at every width.
+  const [name, box] = await Promise.all([
+    assignDialog(page)
+      .locator(`label[for="${await field.getAttribute("id")}"]`)
+      .boundingBox(),
+    field.boundingBox(),
+  ]);
+  if (
+    !name ||
+    !box ||
+    name.x + name.width > box.x ||
+    name.y >= box.y + box.height ||
+    name.y + name.height <= box.y
+  )
+    throw new Error(
+      `assign dialog's label not left of its field: ${JSON.stringify({ name, box })}`,
+    );
+  await typeProject(page, field, "khu rach");
   await holds(page, "the assign dialog, the list open");
   await context.close();
 });

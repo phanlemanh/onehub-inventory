@@ -369,6 +369,12 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
         } catch {
           return error("bad-request");
         }
+        // Row DT-5: the project is the company layer's, so an add that carries one needs that right as well, as the
+        // record's change does.
+        if (!("upi" in body.unit) && body.unit.project) {
+          const assign = await deps.door(req, "assignPendingUnitProject");
+          if (typeof assign === "string") return error(assign);
+        }
         let outcome: Outcome;
         try {
           outcome = await deps.withCompany(door.pool, door.ctx, async (c) => {

@@ -8,6 +8,7 @@
 // catalog's, one the company made, or a new name.
 import { useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { RecordField } from "@/components/candidate/record-field";
 import type { RowPick } from "@/components/candidate/row-pick";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { PermittedAction } from "@/modules/identity/ui";
 import { ASSIGN_AT_ONCE } from "../rules";
 
 import { LAYER_COPY as C } from "./copy";
-import { LayerForm, Row } from "./layer-dialogs";
+import { LayerForm } from "./layer-dialogs";
 import { ProjectField } from "./project-field";
 import { NO_PROJECT, projectRefusal, projectToSend } from "./project-suggest";
 
@@ -260,7 +261,13 @@ function AssignDialog({
       onClosed={closed}
       onSubmit={() => void submit()}
     >
-      <Row id={`${id}-project`} text={C.col.project} error={errors["project"]}>
+      <RecordField
+        label={C.col.project}
+        mode="edit"
+        field="project"
+        htmlFor={`${id}-project`}
+        error={errors["project"] ?? null}
+      >
         <ProjectField
           id={`${id}-project`}
           draft={draft}
@@ -271,7 +278,7 @@ function AssignDialog({
           }}
           invalid={Boolean(errors["project"])}
         />
-      </Row>
+      </RecordField>
     </LayerForm>
   );
 }

@@ -106,4 +106,5 @@ Hàng này chỉ đổi ô chọn trong hộp «Gán dự án»; lưới và cá
 | DataRegion | trong-kho | | | | lưới của phần Căn chờ khớp |
 | RowPickProvider | trong-kho | | | | dấu chọn dòng của lưới |
 | FormDialog | trong-kho | | | | hộp «Gán dự án» |
+| RecordField | trong-kho | | | | dòng nhãn bên trái và ô trong hộp, như hình đã duyệt |
 | Button | trong-kho | | | | «Gán dự án», «Bỏ chọn» trên dải |

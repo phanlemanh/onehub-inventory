@@ -17,3 +17,12 @@ ledger	tests/e2e-db/ten-du-an-can-cho.spec.ts	await dialog.getByRole("combobox")
 ledger	tests/e2e-db/ten-du-an-can-cho.spec.ts	await page.getByRole("option", { name: project, exact: true }).click();
 contract	tests/e2e-db/thap-tang.spec.ts	await dialog.getByRole("combobox").click();
 contract	tests/e2e-db/thap-tang.spec.ts	const option = page.getByRole("option", { name: PROJECT.name, exact: true });
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const box = (code: string) => screen.getByRole("checkbox", { name: C.pickLabel(code, u) });
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const all = screen.getByRole("checkbox", { name: C.pickAllLabel(u) });
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const dialog = await tickMany(ASSIGN_AT_ONCE * 2 + 50);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, ASSIGN_AT_ONCE, 50]);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	expect(new Set(sentIds().flat()).size).toBe(ASSIGN_AT_ONCE * 2 + 50);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, 50, 50]);
+ledger	src/modules/company-config/ui/layer-screen.test.tsx	const dialog = await tickMany(ASSIGN_AT_ONCE + 50);

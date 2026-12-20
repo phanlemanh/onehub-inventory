@@ -111,7 +111,8 @@ const dialog = () => document.querySelector<HTMLElement>('[data-slot="assign-dia
 const input = () => dialog().querySelector<HTMLInputElement>('[data-field="project"] input')!;
 const says = () => dialog().textContent ?? "";
 const fieldError = () =>
-  dialog().querySelector('[data-field="project"] [data-slot="field-error"]')?.textContent ?? null;
+  dialog().querySelector('[data-field="project"] [data-slot="record-field-error"]')?.textContent ??
+  null;
 async function choose(text: string, row?: string) {
   fireEvent.focus(input());
   fireEvent.input(input(), { target: { value: text }, inputType: "insertText" });
@@ -147,6 +148,15 @@ describe("AC-6 · the assign dialog uses the project field", () => {
     await choose("Khu Lạ");
     expect(rows().at(-1)).toBe(PROJECT_COPY.create("Khu Lạ"));
     expect(writes, `${writes.length} write before save, expected 0`).toEqual([]);
+  });
+
+  it("is a line of a record, its label before the field, as the approved sketch draws it", async () => {
+    await openDialog(3);
+    const line = dialog().querySelector('[data-slot="record-field"][data-field="project"]');
+    expect(line, "the dialog stacks the label on the field").not.toBeNull();
+    const name = line!.querySelector<HTMLLabelElement>('[data-slot="record-field-label"]')!;
+    expect(name.textContent).toBe(C.col.project);
+    expect(name.control).toBe(input());
   });
 
   it("says «Máy khớp ngay…» for a project of the catalog and for no other", async () => {

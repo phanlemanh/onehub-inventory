@@ -47,7 +47,11 @@ case "${1:-}" in E2 | E3 | E5 | E6 | E7 | E8 | E9 | E10 | E11 | E12 | anh) one_a
 case "${1:-}" in
   E1) group "project search" vt tests/du-an-cho-khop.test.ts ;;
   E2) browser 2 "AC-1 · pick or create a project" 360 1440 ;;
-  E3) group "AC-2 · the unit carries the project" vdb "$DBT" ;;
+  # E16 reads the same run for the server side of AC-1: what its search door answers, and what its save writes.
+  E3)
+    group "AC-1 · the search door" vdb "$DBT"
+    group "AC-2 · the unit carries the project" vdb "$DBT"
+    ;;
   E4)
     group "ask before creating" vt tests/du-an-cho-khop-o.test.tsx
     group "AC-6 · the assign dialog uses the project field" vt tests/du-an-cho-khop-gan.test.tsx
@@ -78,14 +82,19 @@ case "${1:-}" in
     python3 "$RANG/bai-cu.py" "$BASE"
     OLD_DB=(tests/db/them-can.db.test.ts tests/db/them-can-tren-luoi.db.test.ts
       tests/db/can-cho-khop-muon-du-an.db.test.ts tests/db/nap-tep-ap-theo-lo.db.test.ts
-      tests/db/nap-tep-ap-giong-truoc.db.test.ts)
+      tests/db/nap-tep-ap-giong-truoc.db.test.ts tests/db/nhap-excel.db.test.ts tests/db/nhap-tep-*.db.test.ts
+      tests/db/ten-du-an-can-cho.db.test.ts)
     OLD_UNIT=(src/modules/company-config/ui/layer-screen.test.tsx tests/them-can*.test.ts tests/nhap-tep*.test.ts*
-      tests/nap-tep*.test.ts*)
+      tests/nap-tep*.test.ts* tests/nhap-excel-*.test.ts* src/modules/listings/ui/listing-paste.test.ts)
     need "${OLD_DB[@]}" "${OLD_UNIT[@]}"
     vt "${OLD_UNIT[@]}"
     vdb "${OLD_DB[@]}"
     SPEC=tests/e2e-db/thap-tang.spec.ts browser 2 "list agent assigns a project" 360 1440
     SPEC=tests/e2e-db/ten-du-an-can-cho.spec.ts browser 2 "a project given in Settings" 360 1440
+    # Pasting from a Sheet, on the screens without a database: their own configuration.
+    out=$(lane npx playwright test tests/e2e/dan-tu-excel.spec.ts --reporter=list 2>&1) || { printf '%s\n' "$out"; exit 1; }
+    printf '%s\n' "$out"
+    printf '%s\n' "$out" | grep -qE "^ *[1-9][0-9]* passed" || { echo "no paste from a Sheet ran" >&2; exit 1; }
     browser 2 "AC-9 · old paths stay: a unit without a project" 360 1440
     browser 4 "AC-9 · old paths stay: the field in its three places" 360 414 1024 1440
     browser 4 "AC-9 · old paths stay: a long project name" 360 414 1024 1440
