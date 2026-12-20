@@ -141,18 +141,17 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
 ### Bài cũ đổi — cặp cũ→mới (E10, `rang/doi-bai-cu.mjs`)
 
-| Tệp | Cũ | Mới |
-| --- | --- | --- |
-| `tests/behavior.test.tsx` | `toHaveLength(11)`, tên ca «11 kinds» | `toHaveLength(12)`, tên ca «12 kinds» — thêm kiểu `length` |
-| `tests/grid.test.tsx` | `KINDS.length` 11; canh phải `[money, area, count]`; `CELLS_EXPECTED` 24 | 12; `[money, area, length, count]`; 26 |
-| `tests/loc-loi-thuong.test.ts` | — | thêm ca lọc cột độ dài «4-6» như mọi kiểu số |
-| `src/modules/listings/listings-http.test.ts` | hàm phụ `written`: `slice(14)` | `slice(14, 24)` — giữ nghĩa «10 tham số của 5 giá trị riêng»; 16 tham số đất và đường đi sau; không kỳ vọng nào đổi |
-| `tests/db/lich-su-muc-thue-phi.db.test.ts` | danh sách tên cột của `listings` | thêm khối 16 cột của 059 (null trên dòng cũ), theo tiền lệ 044; chốt canh giữ nguyên |
-| `tests/db/can-mau.ts` | `readCatalogFile(JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")), …)` | `readCatalogFile(withoutLand(lowRiseSampleFile()), …)` — bỏ khoá `land` trước bộ đọc |
-| `tests/db/can-mau.ts` | `return writeCatalog(owner, lowRiseSampleCatalog());` | ghi danh mục rồi ghi giá trị đất vào cột của migration 055, trả kết quả ghi như cũ |
-| `tests/fixtures/danh-muc/mau-thap-tang.json` | `"area": 75` / `"area": 75` / `"area": 180` | thêm dấu phẩy và khối `land` (LK01-02, LK01-03, BT01-01); giá trị cũ giữ nguyên |
+| Tệp | Dòng cũ | Cũ | Mới |
+| --- | --- | --- | --- |
+| `tests/behavior.test.tsx` | 357–358 | tên ca «follows the written matrix of 11 kinds», `toHaveLength(11)` | «… of 12 kinds», `toHaveLength(12)`; thêm `length: "panel"` vào bảng viết trước — kiểu `length` mới |
+| `tests/grid.test.tsx` | 78–79, 158, 160–161 | chú thích «11 kinds × … = 24 cells», `CELLS_EXPECTED = 24`; tên ca «aligns money, area and count right…»; `KINDS.length` 11, canh phải `["money", "area", "count"]` | «12 kinds × … = 26 cells», 26; «aligns money, area, length and count right…»; 12, `["money", "area", "length", "count"]`; thêm dòng mẫu của `length` |
+| `tests/loc-loi-thuong.test.ts` | — | — | chỉ thêm: ca lọc cột độ dài «4-6» như mọi kiểu số |
+| `src/modules/listings/listings-http.test.ts` | 125 | hàm phụ `written`: `slice(14)` | `slice(14, 24)` — giữ nghĩa «10 tham số của 5 giá trị riêng»; 16 tham số đất và đường đi sau; không kỳ vọng nào đổi |
+| `tests/db/lich-su-muc-thue-phi.db.test.ts` | — | — | chỉ thêm: khối 16 cột của 059 (null trên dòng cũ), theo tiền lệ 044; chốt canh giữ nguyên |
+| `tests/db/can-mau.ts` | 113–117, 132 | `readCatalogFile(JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")), …)`; `return writeCatalog(owner, lowRiseSampleCatalog());` | `readCatalogFile(withoutLand(lowRiseSampleFile()), …)` — bỏ khoá `land` trước bộ đọc; ghi danh mục rồi ghi giá trị đất vào cột của migration 055, trả kết quả ghi như cũ |
+| `tests/fixtures/danh-muc/mau-thap-tang.json` | — | `"area": 75` / `"area": 75` / `"area": 180` | thêm dấu phẩy và khối `land` (LK01-02, LK01-03, BT01-01); giá trị cũ giữ nguyên (tệp dữ liệu, `doi-bai-cu.mjs` không xét) |
 
-Số dòng của từng cặp do `rang/doi-bai-cu.mjs` đọc từ diff ở Task 7; bảng này là danh sách cặp, không phải số dòng.
+Số dòng là số dòng ở gốc so (merge-base với main 0c9e523afc7f, 20/12); `rang/doi-bai-cu.mjs` đọc cột «Dòng cũ».
 
 ### Phá thử đã chạy ở S3
 
