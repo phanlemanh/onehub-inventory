@@ -198,13 +198,14 @@
     {
       "file": "tests/e2e/vung-da-hydrate.spec.ts",
       "ca": "(ngoài ca)",
-      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hai ca mới của hàm chờ dùng thêm rowsShown",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hai ca mới của hàm chờ dùng thêm rowsShown; mục «Đổi thật sau lượt chấm 3»: sửa trang qua sua-trang.ts",
       "theo_vi_tri": false,
       "bo": [
         "import { gridTable, isPhone, regionHydrated } from \"./phone-list\";"
       ],
       "them": [
-        "import { gridTable, isPhone, regionHydrated, rowsShown } from \"./phone-list\";"
+        "import { gridTable, isPhone, regionHydrated, rowsShown } from \"./phone-list\";",
+        "import { suaTrang } from \"./sua-trang\";"
       ]
     }
   ]

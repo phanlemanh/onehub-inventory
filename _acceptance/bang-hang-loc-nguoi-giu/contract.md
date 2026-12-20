@@ -169,6 +169,12 @@ trong `opportunity.md`, mỗi vế một phép đo:
   - `tests/e2e/vung-da-hydrate.spec.ts`: thêm hai ca của hàm chờ ấy, nên dòng nhập có thêm `rowsShown`.
 - Ngoại lệ có tên của AC-10: mã căn ở Liên hệ và Đã gửi dịch trái 11 px như ở Bảng hàng (sổ dòng 11, đo ở E12). Chữ, thứ tự, bề
   rộng và địa chỉ của hai lưới ấy không đổi (E11).
+- Ngoại lệ có tên của AC-10: phím ở đầu cột, trên mọi lưới có mở hồ sơ. Trước hàng này, khi một ô đang chọn thì Enter hay Space bấm
+  ở nút lọc, nút sắp xếp, ô lọc của đầu cột và ở danh sách nó mở ra đều mở hồ sơ căn (có trên nhánh chính từ `e11f034d`, 28/11; lượt
+  chấm 3 đỏ E10 vì vậy). Nay phím ấy thuộc về nút hay ô đang đứng; Enter và Space ở ô dữ liệu vẫn mở hồ sơ (sổ dòng 25, đo ở E6, E10).
+- Đổi thật sau lượt chấm 3: `tests/e2e/vung-da-hydrate.spec.ts` sửa trang qua `sua-trang.ts` (luật của `tests/sua-trang.test.ts`). E10 có
+  bài đi phím nằm sẵn trong kho nên người chấm không phải viết tệp tạm vào `tests/` lúc E8 đang quét (sổ dòng 26). E11 đọc cột từ
+  chính hàm của từng màn và thêm sáu cột của «Đã gửi» (sổ dòng 27).
 - E13 thêm ngày 20/12 theo lượt phản biện: ca dán trên cột người giữ, ca tên dài và mười một ca cũ có cơ sở dữ liệu của Bảng hàng.
 - Tên dài (AC-1): cột «Đầu chủ» rộng theo tên dài nhất, trần 24 thay vì 20 của cột kiểu người (sổ dòng 24).
   Ở trần 20, tên 31 ký tự bị cắt 11 px. Tên từ 20 ký tự trở xuống giữ đúng bề rộng cũ; tên 31 ký tự làm cột từ 205 lên 241 px

@@ -140,8 +140,9 @@ evals:
   - src/components/candidate/**
   - tests/e2e/bang-hang-loc-nguoi-giu.spec.ts
   - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
+  - tests/e2e/phim-dau-cot.spec.ts
   - tests/e2e/phone-list.ts
-  expected: 'exit 0; ca ''bon-kho-sang-toi'' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: cột và lọc mở không làm trang cuộn ngang ngoài vùng lưới, ô và nhãn không tràn khung; thẻ căn trên điện thoại theo Hỏi-3 (lối (a): dòng người giữ dưới bộ ba thông tin, đầu hồ sơ không có dòng ấy; màn đầu vẫn thấy trọn ít nhất 6 căn ở 360 và 7 ở 414, tính tới mép trên của thanh dưới, thẻ của vòng 1 thì thiếu); ca ''axe (light)'' và ''axe (dark)'' không lỗi nặng mới. Ảnh chỉ ghi khi đặt BANG_HANG_NGUOI_GIU_ANH, vào evidence/inventory-<khổ>-<sang|toi>-loc-nguoi-giu.png'
+  expected: 'exit 0; ca ''bon-kho-sang-toi'' trên bảng mẫu ở 360, 414, 1024, 1440, sáng và tối: cột và lọc mở không làm trang cuộn ngang ngoài vùng lưới, ô và nhãn không tràn khung; thẻ căn trên điện thoại theo Hỏi-3 (lối (a): dòng người giữ dưới bộ ba thông tin, đầu hồ sơ không có dòng ấy; màn đầu vẫn thấy trọn ít nhất 6 căn ở 360 và 7 ở 414, tính tới mép trên của thanh dưới, thẻ của vòng 1 thì thiếu); ca ''dau-cot-giu-phim'' ở 1024 và 1440: với một ô đang chọn, Enter, Space và bốn mũi tên bấm ở nút lọc, nút sắp xếp, ô chữ, ô khoảng số của đầu cột, ở giá trị và ô tìm trong danh sách lọc thì nút hay ô ấy nhận phím, không mở hồ sơ căn, ô đang chọn không dời; ca ''o-du-lieu-van-mo-ho-so'': Enter và Space ở ô dữ liệu vẫn mở hồ sơ; ca ''axe (light)'' và ''axe (dark)'' không lỗi nặng mới. Ảnh chỉ ghi khi đặt BANG_HANG_NGUOI_GIU_ANH, vào evidence/inventory-<khổ>-<sang|toi>-loc-nguoi-giu.png'
   evidence_required:
   - run_id
   - exit_code
@@ -212,11 +213,15 @@ evals:
   - src/app/(app)/inventory-view.ts
   - src/components/candidate/**
   - src/modules/listings/ui/listing-record.tsx
+  - tests/e2e-db/bang-hang-loc-nguoi-giu.spec.ts
+  - tests/e2e/bang-hang-loc-nguoi-giu-buoc.ts
   steps:
   - 'Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm, server do bộ chạy spec của kho dựng trên Postgres của lượt (playwright.db.config.ts), cổng riêng của lượt, không phải 3470.'
   - Đầu chủ P đăng nhập; mở Bảng hàng ở 1440 rồi 360, sáng rồi tối; chụp đầu bảng có cột người giữ
-  - Mở lọc của cột người giữ; chụp danh sách giá trị
-  - Chọn «Chưa ai giữ» chỉ bằng bàn phím (Tab tới ô lọc, Enter mở, phím mũi tên hoặc Tab tới giá trị, Enter chọn); chụp bảng và dải lọc
+  - 'Chạy `bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh E10`: bài có sẵn trong kho, đi trọn các bước trên và dưới bằng bàn phím ở 1440 rồi 360, sáng rồi tối, để mười hai ảnh ở .acceptance-runs/bang-hang-loc-nguoi-giu/anh/E10-<khổ>-<light|dark>-<bước>.png. Không tạo hay sửa tệp nào dưới src/ và tests/: E8 chạy song song và quét hai thư mục ấy'
+  - Mở lọc của cột người giữ; ảnh bước 2 là danh sách giá trị
+  - Chọn «Chưa ai giữ» chỉ bằng bàn phím (Tab tới ô lọc, Enter mở, Tab tới giá trị, Enter chọn); ảnh bước 3 là bảng và dải lọc
+  - Mở từng ảnh để nhìn và ghi điều thấy; chép ảnh đã nhìn vào evidence/ của hồ sơ
   expected: cột người giữ đứng ngay sau Về tay, đọc được ở cả hai khổ; «Chưa ai giữ» phân biệt được với một tên người; danh sách lọc không bị che, chọn được bằng bàn phím; dải lọc nói đúng số căn; sáng và tối
   evidence_required:
   - run_id
@@ -231,12 +236,13 @@ evals:
   paths:
   - src/components/candidate/**
   - src/modules/contacts/ui/contacts-grid.tsx
+  - src/modules/sharing/ui/sent-rows.ts
   - src/modules/listings/ui/inventory-rows.ts
   - src/modules/listings/ui/filter-address.ts
   - tests/bang-hang-loc-nguoi-giu.test.ts
   - tests/support/luoi-khac-quan-sat.ts
   - tests/support/luoi-khac-goc.json
-  expected: 'exit 0; ca ''luoi-khac-giu-nguyen'': chụp trước trên đỉnh main lúc mở hàng (bảng ghi trước trong tệp bài kiểm) rồi so sau thay đổi, cho ba lưới không khai valueLabels (mười tám cột của Bảng hàng ngoài cột người giữ, đủ bảy cột lưới Liên hệ khai trong mã, năm kiểu trường riêng của sàn; cả thảy ba mươi cột): chữ ô, danh sách giá trị và thứ tự, thứ tự xếp, nhóm, bề rộng, chữ chip, chuỗi filter= của writeFilterAddress đều bằng bảng chụp trước; thêm trọn các bài cũ của src/components/candidate/ xanh, không dòng kỳ vọng nào đổi. Chiều đỏ: bản phá thử cho lưới đọc nhãn cả khi cột không khai valueLabels thì cả ba mươi cột đều bị gọi tên, và thiếu một cột cũng đỏ: ca in ''luoi-khac-giu-nguyen: <lưới> › <cột> đổi <thuộc tính>'''
+  expected: 'exit 0; ca ''luoi-khac-giu-nguyen'': chụp trước trên đỉnh main lúc mở hàng (bảng ghi trước trong tệp bài kiểm) rồi so sau thay đổi, cho các lưới không khai valueLabels, cột lấy từ chính hàm của từng màn (mười tám cột của Bảng hàng ngoài cột người giữ, bảy cột lưới Liên hệ, sáu cột lưới Đã gửi, năm kiểu trường riêng của sàn; cả thảy ba mươi sáu cột): chữ ô, danh sách giá trị và thứ tự, thứ tự xếp, nhóm, bề rộng, chữ chip, chuỗi filter= của writeFilterAddress đều bằng bảng chụp trước; thêm trọn các bài cũ của src/components/candidate/ xanh, không dòng kỳ vọng nào đổi. Chiều đỏ: bản phá thử cho lưới đọc nhãn cả khi cột không khai valueLabels thì cả ba mươi sáu cột đều bị gọi tên, và thiếu một cột cũng đỏ: ca in ''luoi-khac-giu-nguyen: <lưới> › <cột> đổi <thuộc tính>'''
   evidence_required:
   - run_id
   - exit_code

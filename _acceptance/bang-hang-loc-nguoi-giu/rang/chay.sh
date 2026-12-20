@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Grading commands of bang-hang-loc-nguoi-giu (row BH-6), one step per eval id of evals.yaml; E7 and E9 run through
-# config:executors and E10 is looked at by a person or an agent, so they have no step here. From anywhere in the repository:
-#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E11|E12|E13|anh>
+# config:executors. E10 walks the screen and leaves pictures under .acceptance-runs/ for whoever looks at them.
+# From anywhere in the repository:
+#   bash _acceptance/bang-hang-loc-nguoi-giu/rang/chay.sh <E1|E2|E3|E4|E5|E6|E8|E10|E11|E12|E13|anh>
 # Every step writes down beforehand how many cases it must see pass; dem-ca.mjs is red when one is missing, skipped,
 # retried or failed, and when a name of the filter has no case. Each case carries its own red twin. Only `anh` writes into
-# the record. E4, E5, E12, E13 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
+# the record. E4, E5, E10, E12, E13 need this lane's Postgres (make db-up), E6 and E8 a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}"
@@ -49,9 +50,26 @@ case "${1:-}" in
   E4) pwdem 8 "tai-lai-giu-loc|sau-khi-nhan" "${DB[@]}" ;;
   # The case leaves 414 and 1024 out, so only its two widths are asked for and none is skipped.
   E5) pwdem 2 "bon-vai" "${DB[@]}" --project=1440 --project=360 ;;
-  # Three cases at four widths.
-  E6) pwdem 12 "bon-kho-sang-toi|axe \(light\)|axe \(dark\)" "${SAMPLE[@]}" ;;
-  E8) make check && node "$HERE/chi-mot-ky-vong.mjs" ;;
+  # Three cases at four widths; then the keys on a column's head and in the list it opens, eight cases at two widths.
+  E6)
+    pwdem 12 "bon-kho-sang-toi|axe \(light\)|axe \(dark\)" "${SAMPLE[@]}"
+    pwdem 16 "dau-cot-giu-phim|o-du-lieu-van-mo-ho-so" env DATABASE_URL= npx playwright test \
+      tests/e2e/phim-dau-cot.spec.ts --workers=2 --project=1024 --project=1440
+    ;;
+  # `make check` scans the folders, so a file another step left there would be judged as the row's own (round 3).
+  E8)
+    stray="$(git status --porcelain --untracked-files=all -- src tests)"
+    if [ -n "$stray" ]; then
+      printf 'E8: cây chấm có tệp lạ hay tệp sửa dở, dừng trước khi soát:\n%s\n' "$stray" >&2
+      exit 1
+    fi
+    make check && node "$HERE/chi-mot-ky-vong.mjs"
+    ;;
+  # The keyboard walk of E10, its twelve pictures in .acceptance-runs/bang-hang-loc-nguoi-giu/anh/E10-*.png.
+  E10)
+    BANG_HANG_NGUOI_GIU_ANH=1 pwdem 2 "chon-bang-ban-phim" "${DB[@]}" --project=1440 --project=360
+    ls "$RUNS"/anh/E10-*.png
+    ;;
   # The grids with no labels per value, then every test the shared grid parts already had (no fixed count: the folder
   # belongs to every row; at least one, none skipped).
   E11) dem 3 "luoi-khac-giu-nguyen" "tests/$T.test.ts" && dem + "" src/components/candidate ;;
@@ -86,5 +104,5 @@ case "${1:-}" in
       tests/e2e-db/ma-can-khong-cat.spec.ts --project=1024 --project=1440
     cp "$RUNS"/anh/ma-can-{1024,1440}-{truoc,sau}.png "_acceptance/$T/evidence/"
     ;;
-  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E11 | E12 | E13 | anh" >&2; exit 2 ;;
+  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E8 | E10 | E11 | E12 | E13 | anh" >&2; exit 2 ;;
 esac
