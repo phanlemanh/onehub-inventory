@@ -111,3 +111,11 @@ evals:
       - "Compare with tests/fixtures/nhap-excel/o-nhieu-nghia/dap-an.json."
     expected: "Mỗi nhóm ô đọc được phần nào vào trường nào và phần nào vào ghi chú; đề xuất có dấu «cần người», số dòng khớp đáp án, hai nút phân biệt được; chữ rõ trên nền sáng và tối, không chữ bị cắt ở 1024."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E13
+    criterion: AC-7
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
