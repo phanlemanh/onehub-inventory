@@ -362,8 +362,33 @@ describe("bo-sung-4-o (E5)", () => {
   });
 });
 
+/** One listing of B in `status`, kept by Y, on a free catalog unit: the other company's own listing. */
+async function listingOfB(status: ListingStandardStatus): Promise<string> {
+  const id = crypto.randomUUID();
+  await w.db.owner.query(
+    `insert into listings (id, company_id, standard_status, list_price, legal_status, fee_inclusion, furnished,
+       occupant_type, list_agent_user_id, list_agent_full_name, close_price, close_date)
+     values ($1, $2, $3, 3000000000, 'Sổ hồng', 'Excluded', 'Furnished', 'Owner', $4, '[Tên]',
+       case when $3 = 'Closed' then 2900000000 end, case when $3 = 'Closed' then date '2026-12-01' end)`,
+    [id, w.B, status, w.id.Y],
+  );
+  await w.db.owner.query(
+    "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)",
+    [id, w.B, units[nextUnit++]!.upi, status === "Hold"],
+  );
+  return id;
+}
+
 describe("ai-ghi-4-o (E7)", () => {
   const statuses: ListingStandardStatus[] = ["Hold", "Closed"];
+  // The person of B has the right to save a call in B: a ListAgent who keeps B's listings. Without it the refusal
+  // below would hold for want of the right, not because A's listing is out of B's reach (G, 20/12, from DT-8).
+  beforeAll(async () => {
+    await w.db.owner.query(
+      "update company_members set roles = $3 where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y, ["CompanyAdmin", "ListAgent"]],
+    );
+  });
   // Forbidden or not found: the person of B never learns whether A's listing exists.
   const people: {
     who: Person;
@@ -371,6 +396,8 @@ describe("ai-ghi-4-o (E7)", () => {
     status: number | number[];
     why: string;
     role: string;
+    /** Positive control: the same call saved by this person on a listing of their own company. */
+    ownCompany?: boolean;
   }[] = [
     {
       who: "X",
@@ -386,11 +413,23 @@ describe("ai-ghi-4-o (E7)", () => {
       status: [403, 404],
       why: "a person of another company",
       role: "người của sàn khác",
+      ownCompany: true,
     },
   ];
 
   it.each(people)("$why is refused on a paused and a closed listing", async (p) => {
-    for (const status of statuses)
+    for (const status of statuses) {
+      if (p.ownCompany) {
+        const own = await listingOfB(status);
+        expect(
+          await patch(p.who, own, call("Talked", { note: "[Tên]" }), p.company()),
+          `${PIN}: đối chứng — ${p.role} không ghi được cuộc gọi trên căn của sàn mình (${status})`,
+        ).toBe(200);
+        expect(
+          (await state(own)).calls,
+          `${PIN}: đối chứng — không đúng một dòng cuộc gọi`,
+        ).toEqual([{ outcome: "Talked", note: "[Tên]", caller: w.id[p.who] }]);
+      }
       await refused(
         status,
         call("Talked", { note: "[Tên]" }),
@@ -399,6 +438,7 @@ describe("ai-ghi-4-o (E7)", () => {
         p.who,
         p.company(),
       );
+    }
   });
 
   it("an insert under the API role for a listing another person keeps is refused by the database", async () => {

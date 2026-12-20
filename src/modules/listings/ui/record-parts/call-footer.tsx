@@ -41,10 +41,14 @@ export function callFooterShown(roles: readonly string[], keeper: SampleKeeper):
   return roles.includes("ListAgent") && keeper?.kind === "viewer";
 }
 
+/** The phone layout's edge, the stylesheet's `md` breakpoint (use-phone-layout.ts). */
+const PHONE_BELOW_PX = 768;
+
 export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooterProps) {
   const roles = useSessionRoles();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<"bottom" | "right">("right");
   if (!callFooterShown(roles, keeper)) return null;
   return (
     <PermittedAction action="updateListing">
@@ -54,7 +58,13 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           className="w-full"
           data-action="updateListing"
           data-slot="record-call-open"
-          onClick={() => (callAvailable(regionRoom()) ? enterCallMode(listing.id) : setOpen(true))}
+          onClick={() => {
+            if (callAvailable(regionRoom())) return enterCallMode(listing.id);
+            // Below 768 at the press the panel is the bottom sheet, as Today opens it: a side sheet there leaves the
+            // outcomes too narrow (E1U, round 1).
+            setSide(window.innerWidth < PHONE_BELOW_PX ? "bottom" : "right");
+            setOpen(true);
+          }}
         >
           <PhoneIcon aria-hidden="true" />
           {CALL_COPY.open}
@@ -66,6 +76,7 @@ export function RecordCallFooter({ listing, keeper, unitName, door }: CallFooter
           unitName={unitName}
           words={words}
           writes="call"
+          side={side}
           {...(door ? { door } : {})}
           open
           onClose={() => setOpen(false)}

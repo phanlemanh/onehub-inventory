@@ -1,147 +1,148 @@
 {
- "feature_plain": "Đầu chủ ghi được cuộc gọi chủ nhà ở căn mình giữ dù căn đang ở trạng thái nào; mỗi trạng thái chỉ hiện các kết quả hợp với nó, kể cả lối đưa căn về «Đang bán».",
- "will_do": [
-  {
-   "id": "AC-1",
-   "p": "Sẽ hiện nút «Ghi cuộc gọi» ở cả sáu trạng thái của căn, trên bốn khổ màn; kết quả chỉ ghi (như «Đã nói chuyện», «Không nghe máy») thêm một dòng cuộc gọi mà không đổi căn, ở chế độ gọi lẫn bảng kết quả (Hỏi-3)."
-  },
-  {
-   "id": "AC-2",
-   "p": "Sẽ chỉ hiện các kết quả hợp với trạng thái hiện tại của căn, đúng tên trong bảng; căn «Đang bán» giữ bốn phím H·G·B·K quen tay, kết quả thêm nằm ở hàng thứ hai."
-  },
-  {
-   "id": "AC-3",
-   "p": "Sẽ đổi trạng thái căn đúng theo kết quả vừa ghi, cùng một lần lưu với cuộc gọi và dòng trong lịch sử căn."
-  },
-  {
-   "id": "AC-5",
-   "p": "Sẽ cho «Đã đủ thông tin» mang theo mục còn thiếu (kể cả giá) và chỉ đưa căn lên «Đang bán» khi đã đủ; còn thiếu thì báo đúng mục thiếu như nút «Đưa lên Đang bán»."
-  },
-  {
-   "id": "AC-6",
-   "p": "Sẽ đưa căn «Tạm ngừng» về «Đang bán» khi chủ bán lại và căn đủ để rao, tính luôn là đã xác nhận giá hôm nay; chưa đủ thì báo mục thiếu."
-  },
-  {
-   "id": "AC-8",
-   "p": "Sẽ giữ nguyên các cuộc gọi đã ghi trước đây: cùng tên kết quả, cùng ghi chú."
-  },
-  {
-   "id": "AC-9",
-   "p": "Sẽ giữ xanh bộ kiểm cách ly giữa các sàn, có thêm một ca cho mỗi kết quả mới."
-  },
-  {
-   "id": "AC-10",
-   "p": "Sẽ viết lại có ghi lý do những bài kiểm cũ đang ghim «chỉ căn Đang bán gọi được», không xoá ô nào."
-  }
- ],
- "wont_do": [
-  {
-   "id": "AC-4",
-   "p": "Chặn mọi kết quả không hợp với trạng thái, kể cả khi gửi thẳng tới máy chủ (không «Hạ giá» được căn đã bán), và chặn kết quả chỉ ghi mang theo giá hay mục trả lời."
-  },
-  {
-   "id": "AC-7",
-   "p": "Sẽ KHÔNG cho ai ngoài Đầu chủ đang giữ căn ghi cuộc gọi, ở bất kỳ trạng thái nào."
-  },
-  {
-   "id": "OOS-1",
-   "p": "Hai lời nhắc ở Hôm nay cho căn «Đang giao dịch» và «Tạm ngừng» để hàng DT-3 làm."
-  },
-  {
-   "id": "OOS-2",
-   "p": "Không tự mở lần chào mới khi chủ muốn bán lại căn đã bán hay đã ngừng hẳn — chờ anh chọn ở Hỏi-2."
-  },
-  {
-   "id": "OOS-3",
-   "p": "Danh sách gọi ở Hôm nay giữ nguyên, chỉ gồm căn «Đang bán»."
-  },
-  {
-   "id": "OOS-4",
-   "p": "Vẫn chỉ Đầu chủ giữ căn được gọi và ghi, vì ghi chú có thể nêu thế thương lượng của chủ nhà."
-  }
- ],
- "coverage_plain": [
-  {
-   "i": 0,
-   "p": "Sáu trạng thái của căn (AC-1, AC-2): mỗi trạng thái kiểm nút ở bốn khổ và mọi kết quả chỉ ghi của nó."
-  },
-  {
-   "i": 1,
-   "p": "Ba loại kết quả: chỉ ghi, đổi căn hợp lệ, và không hợp hay mang thứ không được mang — mỗi cặp trạng thái và kết quả của bảng một ca (AC-1, AC-3–AC-6)."
-  },
-  {
-   "i": 2,
-   "p": "Ai ghi (AC-7): người giữ căn, Đầu chủ khác, Trưởng nhóm, sàn khác, và ghi thẳng vào bảng — đều kiểm."
-  },
-  {
-   "i": 3,
-   "p": "Dữ liệu và bài cũ (AC-8, AC-10): đọc lại mỗi loại kết quả đã ghi trước khi đổi; mỗi dòng bài cũ đổi có lý do."
-  },
-  {
-   "i": 4,
-   "p": "Không quét thêm: bảng trạng thái × kết quả đã có đủ trong issue #326 và vòng đời của căn."
-  }
- ],
- "gap_probe_plain": [
-  {
-   "i": 0,
-   "p": "Ba bài kiểm cũ khai kiểu theo đúng sáu kết quả, một bài ghim đúng sáu; thêm kết quả là đỏ mà bốn tệp ngoài vùng. Đã sửa: đưa vào vùng, viết lại có ghi lý do (AC-10)."
-  },
-  {
-   "i": 1,
-   "p": "Hai bài cũ ghim «chỉ căn Đang bán gọi được»; hợp đồng chưa nói chúng phải viết lại. Đã sửa: AC-10, phép đo kiểm mỗi dòng đổi có lý do và không ô nào bị xoá."
-  },
-  {
-   "i": 2,
-   "p": "Chưa thiết kế lại bàn phím của chế độ gọi khi căn có nhiều kết quả hơn. Đã sửa: giữ H·G·B·K của căn «Đang bán», kết quả thêm ở hàng hai bằng phím số; sổ khuôn vào vùng."
-  },
-  {
-   "i": 3,
-   "p": "Phép đo danh sách kết quả lấy đáp án từ chính mã đang chấm. Đã sửa: bài chép bảng chữ của hợp đồng."
-  },
-  {
-   "i": 4,
-   "p": "Bài luật của bảng kết quả không có phép đo nào gọi. Đã sửa: thêm phép đo và tệp vào vùng."
-  },
-  {
-   "i": 5,
-   "p": "Ba kết quả chỉ ghi (Vẫn ngừng, Chủ muốn bán lại) không có ô kiểm, có thể đổi căn đã khoá. Đã sửa: phủ mọi cặp chỉ ghi, có chiều đỏ."
-  },
-  {
-   "i": 6,
-   "p": "«Chủ bán lại» đưa căn lên «Đang bán» mà không xét đủ để rao như nút. Đã sửa: qua cùng luật, có ô căn thiếu mục."
-  },
-  {
-   "i": 7,
-   "p": "«Đã đủ thông tin» không mang được giá, nên căn thiếu giá không bao giờ lên được. Đã sửa: mang bốn mục để rao, xét sau khi ghép; có ô thiếu giá."
-  },
-  {
-   "i": 8,
-   "p": "Chưa định kết quả chỉ ghi có mang câu trả lời và giá đáy hay không. Đã sửa: thành câu Hỏi-4 cho anh; có ô kiểm."
-  },
-  {
-   "i": 9,
-   "p": "Bảng ghi «Đã bán» như tên kết quả, nhưng nhãn thật là «Sàn mình bán»; «Không nghe máy» lặp. Đã sửa: bảng theo nhãn thật."
-  },
-  {
-   "i": 10,
-   "p": "Căn đang bán hay đang giao dịch không có lối «chủ đổi ý», buộc ghi sai lý do «bán nơi khác». Đã sửa: thêm «Chủ đổi ý» ở bốn trạng thái."
-  },
-  {
-   "i": 11,
-   "p": "Đề xuất nhãn mới «Chủ không bán nữa» trùng ý nhãn có sẵn «Chủ đổi ý»; chưa có chữ cho căn cho thuê. Đã sửa ở Hỏi-1."
-  },
-  {
-   "i": 12,
-   "p": "Bốn phép đo chưa có chiều đỏ, phép đo cách ly chỉ kiểm thoát 0. Đã sửa: thêm chiều đỏ, đếm ca theo tên."
-  },
-  {
-   "i": 13,
-   "p": "Thiếu từ điển, sự kiện xác nhận và lời báo «chưa đủ để rao» trên chế độ gọi. Đã sửa: vào vùng, có ô màn."
-  },
-  {
-   "i": 14,
-   "p": "Hai khổ 414 và 1024 không có phép đo; AC-1 còn bỏ ngỏ. Đã sửa: viết AC-1 theo khuyến nghị Hỏi-3, đo bốn khổ."
-  }
- ]
+  "feature_plain": "Đầu chủ ghi được cuộc gọi với chủ nhà ở căn mình giữ, dù căn đang bán, đang giao dịch, tạm ngừng hay đã đóng; mỗi trạng thái chỉ hiện những kết quả hợp với nó, kể cả lối đưa căn về «Đang bán».",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ hiện nút «Ghi cuộc gọi» ở cả sáu trạng thái của căn, trên bốn khổ màn; kết quả chỉ ghi (như «Đã nói chuyện», «Không nghe máy») thêm một dòng cuộc gọi mà không đổi căn, ở chế độ gọi lẫn bảng kết quả (Hỏi-3)."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chỉ hiện các kết quả hợp với trạng thái hiện tại của căn, đúng tên trong bảng; căn «Đang bán» giữ bốn phím H·G·B·K quen tay, kết quả thêm nằm ở hàng thứ hai."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ đổi trạng thái căn đúng theo kết quả vừa ghi, cùng một lần lưu với cuộc gọi và dòng trong lịch sử căn."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho «Đã đủ thông tin» mang theo mục còn thiếu (kể cả giá) và chỉ đưa căn lên «Đang bán» khi đã đủ; còn thiếu thì báo đúng mục thiếu như nút «Đưa lên Đang bán»."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ đưa căn «Tạm ngừng» về «Đang bán» khi chủ bán lại và căn đủ để rao, tính luôn là đã xác nhận giá hôm nay; chưa đủ thì báo mục thiếu."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ giữ nguyên các cuộc gọi đã ghi trước đây: cùng tên kết quả, cùng ghi chú."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ xanh bộ kiểm cách ly giữa các sàn, có thêm một ca cho mỗi kết quả mới."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ viết lại có ghi lý do những bài kiểm cũ đang ghim «chỉ căn Đang bán gọi được», không xoá ô nào."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-4",
+      "p": "Chặn mọi kết quả không hợp với trạng thái, kể cả khi gửi thẳng tới máy chủ (không «Hạ giá» được căn đã bán), và chặn kết quả chỉ ghi mang theo giá hay mục trả lời."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ KHÔNG cho ai ngoài Đầu chủ đang giữ căn ghi cuộc gọi, ở bất kỳ trạng thái nào."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Hai lời nhắc ở Hôm nay cho căn «Đang giao dịch» và «Tạm ngừng» để hàng DT-3 làm."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không tự mở lần chào mới khi chủ muốn bán lại căn đã bán hay đã ngừng hẳn — chờ anh chọn ở Hỏi-2."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Danh sách gọi ở Hôm nay giữ nguyên, chỉ gồm căn «Đang bán»."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Vẫn chỉ Đầu chủ giữ căn được gọi và ghi, vì ghi chú có thể nêu thế thương lượng của chủ nhà."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Sáu trạng thái của căn (AC-1, AC-2): mỗi trạng thái kiểm nút ở bốn khổ và mọi kết quả chỉ ghi của nó."
+    },
+    {
+      "i": 1,
+      "p": "Ba loại kết quả: chỉ ghi, đổi căn hợp lệ, và không hợp hay mang thứ không được mang — mỗi cặp trạng thái và kết quả của bảng một ca (AC-1, AC-3–AC-6)."
+    },
+    {
+      "i": 2,
+      "p": "Ai ghi (AC-7): người giữ căn, Đầu chủ khác, Trưởng nhóm, sàn khác, và ghi thẳng vào bảng — đều kiểm."
+    },
+    {
+      "i": 3,
+      "p": "Dữ liệu và bài cũ (AC-8, AC-10): đọc lại mỗi loại kết quả đã ghi trước khi đổi; mỗi dòng bài cũ đổi có lý do."
+    },
+    {
+      "i": 4,
+      "p": "Không quét thêm: bảng trạng thái × kết quả đã có đủ trong issue #326 và vòng đời của căn."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Ba bài kiểm cũ khai kiểu theo đúng sáu kết quả, một bài ghim đúng sáu; thêm kết quả là đỏ mà bốn tệp ngoài vùng. Đã sửa: đưa vào vùng, viết lại có ghi lý do (AC-10)."
+    },
+    {
+      "i": 1,
+      "p": "Hai bài cũ ghim «chỉ căn Đang bán gọi được»; hợp đồng chưa nói chúng phải viết lại. Đã sửa: AC-10, phép đo kiểm mỗi dòng đổi có lý do và không ô nào bị xoá."
+    },
+    {
+      "i": 2,
+      "p": "Chưa thiết kế lại bàn phím của chế độ gọi khi căn có nhiều kết quả hơn. Đã sửa: giữ H·G·B·K của căn «Đang bán», kết quả thêm ở hàng hai bằng phím số; sổ khuôn vào vùng."
+    },
+    {
+      "i": 3,
+      "p": "Phép đo danh sách kết quả lấy đáp án từ chính mã đang chấm. Đã sửa: bài chép bảng chữ của hợp đồng."
+    },
+    {
+      "i": 4,
+      "p": "Bài luật của bảng kết quả không có phép đo nào gọi. Đã sửa: thêm phép đo và tệp vào vùng."
+    },
+    {
+      "i": 5,
+      "p": "Ba kết quả chỉ ghi (Vẫn ngừng, Chủ muốn bán lại) không có ô kiểm, có thể đổi căn đã khoá. Đã sửa: phủ mọi cặp chỉ ghi, có chiều đỏ."
+    },
+    {
+      "i": 6,
+      "p": "«Chủ bán lại» đưa căn lên «Đang bán» mà không xét đủ để rao như nút. Đã sửa: qua cùng luật, có ô căn thiếu mục."
+    },
+    {
+      "i": 7,
+      "p": "«Đã đủ thông tin» không mang được giá, nên căn thiếu giá không bao giờ lên được. Đã sửa: mang bốn mục để rao, xét sau khi ghép; có ô thiếu giá."
+    },
+    {
+      "i": 8,
+      "p": "Chưa định kết quả chỉ ghi có mang câu trả lời và giá đáy hay không. Đã sửa: thành câu Hỏi-4 cho anh; có ô kiểm."
+    },
+    {
+      "i": 9,
+      "p": "Bảng ghi «Đã bán» như tên kết quả, nhưng nhãn thật là «Sàn mình bán»; «Không nghe máy» lặp. Đã sửa: bảng theo nhãn thật."
+    },
+    {
+      "i": 10,
+      "p": "Căn đang bán hay đang giao dịch không có lối «chủ đổi ý», buộc ghi sai lý do «bán nơi khác». Đã sửa: thêm «Chủ đổi ý» ở bốn trạng thái."
+    },
+    {
+      "i": 11,
+      "p": "Đề xuất nhãn mới «Chủ không bán nữa» trùng ý nhãn có sẵn «Chủ đổi ý»; chưa có chữ cho căn cho thuê. Đã sửa ở Hỏi-1."
+    },
+    {
+      "i": 12,
+      "p": "Bốn phép đo chưa có chiều đỏ, phép đo cách ly chỉ kiểm thoát 0. Đã sửa: thêm chiều đỏ, đếm ca theo tên."
+    },
+    {
+      "i": 13,
+      "p": "Thiếu từ điển, sự kiện xác nhận và lời báo «chưa đủ để rao» trên chế độ gọi. Đã sửa: vào vùng, có ô màn."
+    },
+    {
+      "i": 14,
+      "p": "Hai khổ 414 và 1024 không có phép đo; AC-1 còn bỏ ngỏ. Đã sửa: viết AC-1 theo khuyến nghị Hỏi-3, đo bốn khổ."
+    }
+  ],
+  "scope_plain": "Bốn việc để sau, đã thống nhất ở Cổng 1:"
 }
