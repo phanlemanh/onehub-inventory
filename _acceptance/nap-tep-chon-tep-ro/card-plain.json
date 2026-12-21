@@ -1,0 +1,38 @@
+{
+  "feature_plain": "Ở bước đầu của Nạp tệp, Đầu chủ thấy ngay nút «Chọn tệp», xem mười dòng đầu của tệp thành một bảng cột thẳng, và đọc được ngay dưới bảng vì sao một ô hiện #VALUE! hay một cột chưa có tên.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ có nút «Chọn tệp» thật trong khung thả (bấm chuột hay bàn phím đều mở hộp chọn tệp), vẫn kéo thả được."},
+    {"id": "AC-3", "p": "Sẽ nói «Đang đọc tệp…» lúc máy đọc; tệp hỏng thì báo lỗi và đưa khung chọn tệp trở lại."},
+    {"id": "AC-4", "p": "Sẽ vẽ bản xem nhanh thành bảng: hàng đầu là chữ cột A, B, C…, cột đầu là số dòng của trang tính, mỗi ô đúng cột của nó."},
+    {"id": "AC-5", "p": "Sẽ giữ nguyên nút «Lấy làm tiêu đề» trên từng dòng như hôm nay."},
+    {"id": "AC-6", "p": "Sẽ cho tới được mọi cột của tệp nhiều cột, theo lối chủ kho chọn ở Hỏi-3."},
+    {"id": "AC-7", "p": "Sẽ đánh dấu ô lỗi trong bảng và giải thích dưới bảng: lỗi gì, bao nhiêu ô trên cả trang, nghĩa là gì, máy làm gì với nó khi nạp."},
+    {"id": "AC-8", "p": "Sẽ nói cột nào chưa có tên và ở bước Ghép cột cột ấy sẽ hiện với tên gì."},
+    {"id": "AC-10", "p": "Sẽ giữ xanh mọi bài đã có của Nạp tệp; chỗ nào đổi theo cách vẽ bảng mới thì nêu tên từng chỗ."}
+  ],
+  "wont_do": [
+    {"id": "AC-2", "p": "Sẽ KHÔNG giữ khung thả lớn sau khi đã đọc tệp: thay bằng một dòng tên tệp, loại, cỡ và nút «Đổi tệp»."},
+    {"id": "AC-9", "p": "Sẽ KHÔNG có lỗi tiếp cận ở 1024 và 1440 px, sáng và tối; chữ mới không mang nhãn kỹ thuật."},
+    {"id": "OOS-1", "p": "Không đổi cách máy đọc ô lỗi hay chọn dòng tiêu đề — chỉ giải thích nó."},
+    {"id": "OOS-2", "p": "Không sửa ô lỗi hay đặt tên cột ngay trên màn — sửa trong Excel rồi «Đổi tệp»."},
+    {"id": "OOS-3", "p": "Không đổi bước 2 đến bước 5 của Nạp tệp."},
+    {"id": "OOS-4", "p": "Không làm cho màn dưới 768 px — màn vẫn nói dùng trên máy tính."},
+    {"id": "OOS-5", "p": "Không đọc tệp .xls cũ hay trang có nhiều bảng."}
+  ],
+  "scope_plain": "Hàng này chỉ đổi thân bước Chọn tệp; khung năm bước và cách máy đọc tệp giữ nguyên.",
+  "coverage_plain": [
+    {"i": 0, "p": "Mọi trạng thái của chỗ chọn tệp — chưa chọn, đang đọc, đã đọc, tệp lỗi, đổi tệp, chọn lại cùng tệp, thả vào dòng tên tệp — mỗi trạng thái một ca đo trên màn (AC-1 đến AC-3)."},
+    {"i": 1, "p": "Các hình bảng hay gặp — tiêu đề ở dòng đầu hay dưới dòng tên tài liệu, ô trống giữa dòng, ô dài, 28 cột, trang gộp — đều đo cột thẳng (AC-4 đến AC-6)."},
+    {"i": 2, "p": "Bảy chữ lỗi của bảng tính, ở trong mười dòng, ngoài mười dòng và ở trang gộp, cùng chữ gần giống không được tính (AC-7)."},
+    {"i": 3, "p": "Tiêu đề hỏng kiểu trống, chỉ là số, «Column 3», tên mượn từ trang cùng khuôn, cột không có dữ liệu, và khi đổi dòng tiêu đề (AC-8)."},
+    {"i": 4, "p": "Hai khổ 1024 và 1440, nền sáng và tối (AC-4, AC-9)."},
+    {"i": 5, "p": "Các bài đã có của Nạp tệp chạy lại (AC-10)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Câu giải thích ô lỗi từng dựa vào luật của màn xem trước chứ không phải điều lần nạp thật sự ghi. Đã đối chiếu luật và mã: lần nạp để trống các ô ấy ở hàng nạp vào, giữ chữ gốc trong bản ghi, không ghi đè căn đang có tin — câu trên màn sửa theo đúng điều đó."},
+    {"i": 1, "p": "Hợp đồng chỉ viết cho lối máy khuyên ở Hỏi-2 và Hỏi-3. Đã ghi sẵn tiêu chí sẽ đổi thế nào nếu chủ kho chọn lối kia."},
+    {"i": 2, "p": "Dời phần nút «Chọn tệp» sang hàng sau theo lời giám sát là cắt đúng lời phàn nàn của chủ kho. Đã ghi: chỉ dời khi chủ kho nói tại cổng này."},
+    {"i": 3, "p": "Tên cột mượn từ trang khác chỉ được đo bằng chính hàm máy dùng. Đã thêm một ca so ghi chú ở bước 1 với tên cột thật ở bước Ghép cột."},
+    {"i": 4, "p": "Bài trình duyệt cũ của Nạp tệp chưa nằm trong phép đo tương thích. Đã thêm, đọc từ lượt kiểm trên GitHub của PR."}
+  ]
+}

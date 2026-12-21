@@ -38,6 +38,12 @@ bản phạm vi `docs/plan/pham-vi-thu-nap-tep-2112.md`).
 - AC-9: Given bước 1 ở trạng thái chưa chọn và đã đọc tệp có ô lỗi, When chạy bộ kiểm tiếp cận ở 1024 và 1440 px, nền sáng và nền tối, Then không có vi phạm; chữ mới trên màn không mang nhãn kỹ thuật, khái niệm dùng nhãn của `ontology/labels.yaml`.
 - AC-10: Given các bài đã có của Nạp tệp (hàng 11, 11b, NT-A, NT-B), When chạy lại sau thay đổi, Then đều xanh — trừ điều khẳng định về cách vẽ cũ của bản xem nhanh (dấu « · », «· thêm N ô») đổi theo AC-4, mỗi chỗ đổi nêu tên trong báo cáo.
 
+## Đường đo
+
+- Thước: ở bước Chọn tệp có một nút «Chọn tệp» thấy ngay, chọn xong còn một dòng tên tệp với «Đổi tệp» · số từ: bài màn E2 ca (1)–(5) và bài trình duyệt E3 trên tệp thử 28 cột · bảo đảm bởi: AC-1, AC-2
+- Thước: bản xem nhanh là bảng cột thẳng, ô lỗi và tiêu đề hỏng có lời giải thích đúng điều máy làm · số từ: E1 (ma trận ghi chú trên tệp thử), E3 (đo lệch cột ≤ 1 px), E6 (chấm chữ) · bảo đảm bởi: AC-4, AC-7, AC-8
+- Thước: chủ kho tự đi qua bước 1 với tệp thật mà không hỏi lại «nút upload ở đâu» hay «#VALUE! là gì» · số từ: phiên UAT cuối lộ trình MVP (không vào kho — tệp có dữ liệu người) · bảo đảm bởi: AC-1, AC-7
+
 ## Vai × Màn
 
 Hàng này không đổi vai nào vào màn nào: nút «Chọn tệp», dòng tên tệp, bảng xem nhanh và ghi chú ô lỗi nằm trong màn Nạp tệp,
