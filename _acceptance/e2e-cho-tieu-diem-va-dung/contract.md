@@ -59,7 +59,7 @@ kiểm, không đổi mã sản phẩm.
     do) ngay trước bước kế. Một chỗ mới không có trong bảng, một chỗ thiếu lời chờ, hay một ruột lời chờ không có tín
     hiệu đã định, là đỏ có tên tệp và dòng.
 - **AC-5** — axe chờ lời báo đứng yên ở trạng thái cuối
-  - Given: ca «ảnh cổng · hai khổ · axe» ở khổ 360, chuyển cảnh độ mờ của lời báo bị kéo dài thành 20 giây (giữ nguyên
+  - Given: ca «ảnh cổng · hai khổ · axe» ở khổ 360, chuyển cảnh độ mờ của lời báo bị kéo dài thành 8 giây (giữ nguyên
     chuyển cảnh vị trí 400 ms), trên Postgres của dãy.
   - When: bài di chuột lên lời báo rồi đo tràn và quét axe.
   - Then: bản sửa chờ lời báo ở trạng thái cuối (`data-mounted="true"`, độ mờ tính ra là 1) rồi chờ trang đứng yên,
