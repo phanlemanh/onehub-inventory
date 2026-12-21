@@ -1,0 +1,50 @@
+schema_version: 1
+feature_slug: vong-doi-bao-cao-nhanh-ca
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/so-dau-ra.mjs"
+    paths: [tools/coverage_matrix/**, design/**, ontology/**, docs/plan/lo-trinh.json, src/**, _acceptance/*/decisions.jsonl, _acceptance/vong-doi-bao-cao-nhanh-ca/rang/**]
+    expected: "exit 0; dòng 'so-dau-ra: 15/15 lần so giống từng byte với tools/ của <merge-base> (3 cây × 5 lệnh)' — năm lệnh trên ba bản chép trong thư mục tạm: sạch, Member thiếu ô sửa, members mở cho mọi vai; chiều đỏ trong cùng lượt: dòng 'so-dau-ra: đối chứng đỏ đúng — used_files chỉ giữ tệp đầu: lệch <lệnh> (đối chứng) — …' (bản nhánh chạy qua rang/vo-hong.py, không sửa chữ nguồn); không dòng 'đối chứng KHÔNG đỏ' hay 'đối chứng không chạy'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/dem-doc.mjs"
+    paths: [tools/coverage_matrix/**, src/**, design/**, ontology/**, _acceptance/vong-doi-bao-cao-nhanh-ca/rang/**]
+    expected: "exit 0; dòng 'dem-doc: bản này: mỗi tệp đọc nhiều nhất 1 lần (<n> tệp)' với n > 0 — đếm bằng sự kiện kiểm toán open của Python; chiều đỏ trong cùng lượt: dòng 'dem-doc: đối chứng <merge-base>: <tệp dưới src/> đọc <k> lần (…)' với k ≥ 2; không dòng 'đối chứng KHÔNG đỏ' hay 'phép đếm rỗng'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/do-gio.mjs"
+    paths: [tools/coverage_matrix/**, src/**, design/**, ontology/**, _acceptance/vong-doi-bao-cao-nhanh-ca/rang/**]
+    expected: "exit 0; dòng 'do-gio: bản này <x> s [năm số]'; dòng 'do-gio: <merge-base> <y> s [năm số]'; dòng 'do-gio: tỉ lệ <r> (trần 0.6; trên Studio ≈ 1.46 s)' với r ≤ 0.6; không dòng 'chưa đủ nhanh'. Chiều đỏ: bản của main so chính nó có tỉ lệ 1, trên trần"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/kiem-diff.mjs"
+    paths: ["**"]
+    expected: "exit 0; dòng 'kiem-diff: đối chứng đỏ đúng 11/11' (mười một ca viết trước: đổi testTimeout, '}, 60_000)', '{ timeout: … }', vi.setConfig, retry, it.skip, it.only, bỏ một expect(, tệp ngoài vùng, sửa một tệp wiki/log cũ, bỏ một dòng PARTS của tệp bài); dòng 'kiem-diff: <n> tệp đổi, đều trong vùng; trần 20 giây không đổi'; không dòng 'ngoài phép:' (kể cả 'nạp buttons.py' cho tệp nào khác lifecycle.py)"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/ca-bao-cao.mjs"
+    paths: [tools/coverage_matrix/**, tests/vong-doi-thao-tac.test.ts, src/**, design/**, ontology/**, docs/plan/lo-trinh.json, _acceptance/*/decisions.jsonl, _acceptance/vong-doi-bao-cao-nhanh-ca/rang/**]
+    expected: "exit 0; dòng 'ca-bao-cao: <n> ca, 0 đỏ, vitest thoát 0'; dòng 'ca-bao-cao: «the report lists each cell with its roles and never fails» <ms> ms (trần 10000 ms, nửa trần 20 giây)' với ms ≤ 10000; dòng 'ba ca chậm nhất' in số. Phép soát sơ bộ: chiều đỏ không tái tạo được trên máy chấm (Studio 21/12: bản main 9641 ms, bản thử 4629 ms, đều dưới trần; số CI 19483 ms của lượt 50788619899 là chiều đỏ đã đo) — Known limits đề xuất; AC-2, AC-3 là thước phân biệt"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.script.check
+    paths: ["**"]
+    expected: "exit 0 — make check xanh; make test chạy tests/vong-doi-thao-tac.test.ts; bước design-role-table ghi lại design/role-screen-buttons.md bằng buttons.py của nhánh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
