@@ -157,3 +157,9 @@ của 18d.
   - Mini M6: `/var/folders/ht/x9jx1x015tq36spkv2qk1fv00000gn/T/playwright-transform-cache-501` → `….cu-20261221`.
 - Kiểm sau khi đổi: `playwright --list` trên Studio cho `app-shell-doi-san.spec.ts` ra «the company name in the top
   bar…» ở dòng 102 và «the switch check fails…» ở dòng 115, đúng với mã. Trước khi đổi ra 80 và 98.
+
+## Trước vòng 8 (21/12, chủ kho «Lối ra 18d vòng 8: 1»)
+
+- G cho thử riêng E13+E15 lúc 06:0xZ; mã giống `ee1e2c2da` (diff chỉ `_acceptance/18d`); 15 eval kia ĐẠT ở vòng 7.
+- Lệnh: `git diff --name-only ee1e2c2da cd109e240`. Kết quả: 27 tệp, tất cả trong
+  `_acceptance/nhan-can-va-doi-nguoi-giu/` (sổ quyết định, evals.yaml, rang/chay.sh, hồ sơ chấm vòng 7, khung E16, thẻ vòng 8); không tệp nào ngoài thư mục ấy.
