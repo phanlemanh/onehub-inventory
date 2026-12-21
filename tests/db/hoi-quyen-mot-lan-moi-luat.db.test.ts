@@ -1,7 +1,8 @@
 // Row doc-moc-nhac-nhanh-e10-cua, evals E1, E2, E6, E7 (AC-1 to AC-4): migration 063 asks every RLS permission once for
 // each statement instead of once for each row, on all 65 rules that still called app.allowed bare, and who reads or writes
-// what stays the same. Every case runs on a world whose migrations stop at 062, then on the same world after 063, so the
-// rule before is the real rule of 062 and never one rebuilt from the database it is compared with.
+// what stays the same. Every case runs on a world whose migrations stop just before 063 — at 062, plus any migration of the
+// same number that db/scripts/migrate.sh runs first by file name — then on the same world after 063, so the rule before is
+// the real rule of 062 and never one rebuilt from the database it is compared with.
 //   «quet-luat» — every call of app.allowed in pg_policies is the wrapped form with a literal action, and no table's plan
 //     keeps a SubPlan that asks the permission; a bare call or a correlated wrap is named.
 //   «doi-luat» — between 062 and 063 a rule changes only where the call is wrapped, on all seven columns of pg_policies;
@@ -11,7 +12,7 @@
 //   «mot-lan» — the status read of Today asks the permission in an InitPlan, not in the filter of each row.
 //   «doi-vai» — a role changed between two statements of one transaction holds from the second statement.
 // Test data only: [MAU] codes, [Tên] names, 0900 000 0xx numbers.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +26,13 @@ vi.mock("server-only", () => ({}));
 const MIGRATION = "db/migrations/063_hoi_quyen_mot_lan_moi_luat.sql";
 /** The last migration before this row: the world of «before». */
 const STOP = 62;
+/**
+ * Migrations numbered like this row's that migrate.sh applies before it, since it sorts by full file name: since main took
+ * row DT-5, 063_du_an_cho_hoi_quyen_mot_lan.sql. `upTo` counts by number only, so the world of «before» applies them itself.
+ */
+const SAME_NUMBER_FIRST = readdirSync("db/migrations")
+  .filter((f) => f.startsWith(`0${STOP + 1}_`) && `db/migrations/${f}` < MIGRATION)
+  .sort();
 /** The rules that still asked for each row at 062 (lop-luat-hoi-quyen-tung-dong.md of the record). */
 const BARE_AT_062 = 65;
 
@@ -117,6 +125,10 @@ async function before(suffix: string): Promise<Seeded> {
   const w = await world(suffix, undefined, STOP);
   worlds.push(w);
   const o = w.db.owner;
+  for (const f of SAME_NUMBER_FIRST) {
+    await o.query(readFileSync(`db/migrations/${f}`, "utf8"));
+    await o.query("insert into public.schema_migrations (name) values ($1)", [f]);
+  }
   const listing: Seeded["listing"] = { A: [], B: [] };
   let phone = 10;
   for (const co of ["A", "B"] as const) {
