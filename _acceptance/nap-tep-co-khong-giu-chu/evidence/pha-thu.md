@@ -10,8 +10,9 @@ Mỗi lần phá sửa tạm mã trên cây làm việc tại commit 003e65a29, 
 | b3 | `markWhole` đọc «có» ở cuối ô khi chữ đầu không phải có/không | 16 đỏ / 131 | `yes-no guessed from inner word: chủ nói có` · `yes-no read without a question: chủ k nghe máy, có` |
 | b4 | `readYesNoPart` bỏ luật chữ tên trường, mọi chữ sau từ có/không vào ghi chú | 35 đỏ / 131 | `field-name words noted` · `yes-no rest lost: có ảnh` |
 | b5 (E4) | bỏ kiểm `personalPart` ở `splitOfText` và ở `splitFacts` | 4 đỏ / 6 | `personal text in note: Có, 0900 000 001` · `personal text in note: Có, chị [Tên] đi vắng` |
+| b7 (E5) | trả ba tệp lõi về bản 8561483fc (trước khi sửa) | thoát 1 | `boolean · có dấu phân cách · «Có, chủ đi vắng» → mất` · `mất chữ: 2 dòng` |
 | b6 (E2) | `planYesNo` bỏ các phần sau phần đọc | 2 đỏ / 27 | `char lost: có 2 ảnh, thiếu sổ h` (và từng ký tự của «thiếu sổ») |
 
 Chưa phá: chiều đỏ «tự áp đề xuất» (`status changed without a person`). Hàng này không đụng đường nhận đề xuất của NT-C3,
 nên assert chỉ canh rằng `statusTaken` vẫn trống. Biến thể «bản sao của ô bị che» không đỏ ở b5 vì luật bản sao (`twinsOf`) giữ nó nguyên cả ô độc lập với
-`personalPart`; nó có ca riêng trong E4. Phép phá của E5 (việc 5) được ghi thêm khi tới lượt.
+`personalPart`; nó có ca riêng trong E4.
