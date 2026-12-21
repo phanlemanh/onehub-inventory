@@ -73,3 +73,79 @@ Lượt 00:15:31–00:29:05Z có 216 ca đạt, 0 ca đỏ, nhưng bước `co-p
 _acceptance/hom-nay-nhac-coc-va-tam-ngung/thu-truoc-s4.md». Tệp ấy do C sửa tay lúc 00:16:32Z, giữa lượt, trên cùng cây;
 lưới bắt đúng. Không ca kiểm nào ghi vào hồ sơ. Từ đó tệp này được commit trước khi chạy gì thêm, và `co-phien-1440-1`
 chạy lại ở đỉnh có commit này, song song với `make check`, không ai sửa cây trong lúc chạy.
+
+# Thử trước s4 vòng 2 (luật 42, hẹp theo lệnh G 21/12 01:40Z)
+
+Vòng 1 (`3fb5ebc58`) REJECT ở E7 và E8, sổ `d-20261221T013350Z-32`. G cho thử hẹp, vì chỉ một tệp spec đổi: E8 và spec
+`nhac-coc-tam-ngung` ở bốn khổ, các phần ci-db chứa spec ấy, `make check` một lần ở đỉnh đem chấm, kèm cặp phá.
+diff-base vẫn là `500f6222a`.
+
+## Cái gì đổi từ đỉnh đã chấm
+
+`git diff --stat 3fb5ebc58..6b5865dcf`: 26 tệp. Mã và thước chỉ có `tests/e2e-db/nhac-coc-tam-ngung.spec.ts` (+48 −4) và
+một dòng `decisions.jsonl`. Phần còn lại là hồ sơ vòng 1 (`evidence-report.md`, `review-findings.md`, `run-log.jsonl`,
+`luat-cham.json`, `so-do-vong.json`, `usage-report.md`, 18 ảnh trong `evidence/`). Không đổi `src/`, `evals.yaml` hay
+`rang/`. Đỉnh đem chấm thêm đúng tệp này.
+
+## E8: ca ảnh gieo căn giữ giá (`6b5865dcf`, Studio)
+
+| Lượt | Tải 1′ lúc mở | Kết quả |
+|---|---|---|
+| `chay.sh anh`, bốn khổ | 11.79 | 4/4 xanh. Ảnh 1440: «Giá giữ 40 ngày» trong «Gọi chỉnh giá», dòng «Hàng tươi 4/5 căn · còn 1 căn nên gọi · Hàng chờ đã hỏi 0/6 căn», có Đang giao dịch và Tạm ngừng |
+| phá (a): ca không gieo căn giữ giá | 15.67 | 4/4 đỏ ở `toContainText("Giá giữ 40 ngày")` (dòng 420) |
+| phá (b): màn ghi «Chưa từng xác nhận giá» thay lý do giữ giá | 9.71 | 4/4 đỏ, cùng chỗ («…Chưa từng xác nhận giá…») |
+| gỡ phá, `chay.sh e2e-db` | 8.21 | 4 đạt, 4 bỏ qua; cây sạch |
+
+Ảnh vòng 1 thật ra có dòng kết quả («Hàng tươi 4/4 căn · Hàng chờ đã hỏi 0/6 căn»); tác tử ui-check đọc sót. Chỗ thiếu
+thật là lý do giữ giá.
+
+## ci-db: bốn phần nửa 1 chứa spec (`6b5865dcf`, Mini M6, worktree riêng, bundle theo «(A)»)
+
+| Phần | Chỗ, cách chạy | Tải lúc mở | Kết quả |
+|---|---|---|---|
+| co-phien-360-1 | Mini M6, cùng lúc với 414-1 (lệnh G) | 1.35 | 88 đạt, 8 đỏ `read ECONNRESET`, 32 không chạy (xem K8) |
+| co-phien-414-1 | Mini M6, cùng lúc với 360-1 | 1.35 | 74 đạt |
+| co-phien-1024-1 | Mini M6, cùng lúc với 1440-1 | 2.67 | 99 đạt |
+| co-phien-1440-1 | Mini M6, cùng lúc với 1024-1 | 2.67 | 215 đạt, 1 đỏ: Review Focus 5 (xem dưới) |
+| co-phien-360-1 lại | Mini M6, một mình | 1.78 | 103 đạt |
+| co-phien-1440-1 lại | Mini M6, một mình | 3.62 | 215 đạt, 1 đỏ: Review Focus 5 |
+| dem, mười báo cáo | Studio | — | giao 384, nhận 384, rơi 0, đỏ nhầm 0 |
+
+Sáu phần còn lại của mười báo cáo là lượt `3d640f9d8` trên Studio (mục ci-db ở trên). Các phần ấy không chứa spec đã đổi.
+
+**K8.** Chạy hai phần cùng lúc là lệnh G, để rút ngắn lượt thử. Log Postgres của container `onehub-inventory-db-c` trên
+mini ghi `terminating connection due to administrator command` lúc 01:44:58Z, đúng lúc 414-1 xong; 360-1 mất kết nối
+ngay khi ấy. Chạy một mình thì 360-1 xanh. Đây là mục của kho, ghi là K8 trong `viec-kit-sau-moc-21-12.md`.
+
+## Review Focus 5 (`tests/e2e-db/san-sang-ban.spec.ts:166` [1440]): nguồn ở DT-2 + 18d, ngoài vùng DT-3
+
+Chạy riêng ca, `--workers=1`, trên Mini M6:
+
+| Cây | Tải lúc mở | Kết quả |
+|---|---|---|
+| main `847db93ac` ×3 | 2.14 | 3/3 xanh (cả lượt 22.6s) |
+| DT-3 `6b5865dcf` ×3 | 3.61 | 1 xanh, 2 đỏ (90s) |
+| DT-3 `6b5865dcf` ×1, pw:api | 1.19 | xanh |
+| DT-3 `6b5865dcf` ×5, pw:api | 2.44 | 4 xanh, 1 đỏ (cả lượt 1.9m) |
+| main `847db93ac` ×5, pw:api | 2.20 | 5/5 xanh (cả lượt 24.4s) |
+| DT-2 `500f6222a` ×5, pw:api | 1.51 | 2 xanh, 3 đỏ: 9.5s ✓, 1.5m ✘, 1.5m ✘, 2.4s ✓, 1.5m ✘ |
+
+U (21/12): trên cây 18d chưa có DT-2 (`9e237ca`), ca xanh [360] 2.1s, [1440] 2.7s.
+
+Bước treo, theo nhật ký pw:api: sau lời từ chối, ca bấm `getByRole('menuitem', { name: 'Xoá ảnh' })`. Thông báo lỗi
+(`li.cn-toast[data-type=error]`, góc dưới phải) che mục menu ấy, nên Playwright bấm lại tới khi hết 90s. Đỏ ở DT-2
+`500f6222a` theo đúng kiểu ấy; DT-3 chỉ đổi `call-result.tsx`, Hôm nay và spec nhac-coc, không đổi luồng này. Theo luật
+35 và lệnh G, ca không tính cho DT-3. Mục này lên thẻ DT-2 (luật 47) và về U. Nhật ký: thư mục `rf5-x3` trong scratchpad
+của phiên C.
+
+## E7 ×3 (lệnh mục 3, Mini M6, không qua khoá)
+
+`tests/e2e/sua-tren-o.spec.ts:278` [1440] «phim-giu-nguyen», `--repeat-each=3 --workers=1`:
+
+| Cây | Tải lúc mở | Kết quả |
+|---|---|---|
+| DT-3 `697fe246c` | 1.96 | 2 xanh, 1 đỏ |
+| main `847db93ac` | 2.47 | 1 xanh, 2 đỏ |
+
+Cả ba lần đỏ cùng lỗi với vòng 1 (`record-panel` toBeVisible, không tìm thấy phần tử). Đây là ca chập chờn của main.
+Theo luật 35 không tính; kit đã ghi baseline đỏ ở `500f6222a`.
