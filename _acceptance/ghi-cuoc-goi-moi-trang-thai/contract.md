@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: []
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-19
 design_doc: docs/superpowers/specs/2026-12-18-ghi-cuoc-goi-moi-trang-thai-design.md
@@ -118,3 +118,11 @@ thái; ListAgent không giữ căn, Trưởng nhóm và Quản trị sàn vẫn 
     `ho-so-can.md`; chiều đỏ của E1K là `call-result.tsx` dùng Dialog, không phải bỏ hàng thứ hai khỏi bản đồ.
   - E1K: bước chấm khuôn không đo được `call-mode.tsx`: tệp nạp cửa ghi bằng `await import(...)` (có từ trước hàng này), nên
     bước chấm báo «không đo được» và không soát khung hay thành phần cấm của chế độ gọi.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: Bảng ghi cuộc gọi hôm nay mở đúng phía trên điện thoại; nếu sau này đổi độ rộng coi là điện thoại ở một nơi,
+    chân hồ sơ và màn Hôm nay có thể mở bảng khác phía nhau.
+  - Ngoài-2: Bài kiểm khổ điện thoại hẹp chưa chứng minh được sẽ báo đỏ nếu chữ bị cắt hay tràn ngang quay lại.
+  - Ngoài-5: Sổ các bài kiểm cũ bị đổi của đợt này thiếu mục bài khoá bàn giao được sửa kèm trong hàng này.
+  - Ngoài-6: Nếu đổi tên một bài kiểm, phép đo hai chiều có thể báo đạt dù một cặp phá thử không còn làm đỏ ô nào.
+  - Ngoài-7: Ở các ô trình duyệt, phép đo hai chiều có thể coi một ô đỏ vì lý do khác là đỏ đúng lý do.
+  - Ngoài-8: Câu ghim của một ô trình duyệt được đối chiếu với lỗi gộp của cả bài, nên bằng chứng chiều đỏ yếu hơn lời hứa.
