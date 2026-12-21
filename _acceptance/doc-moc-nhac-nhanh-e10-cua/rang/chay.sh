@@ -9,7 +9,7 @@ need_db() { [ -n "${DB_LANE:-}" ] && [ -n "${DB_PORT:-}" ] || { echo "chay.sh: Ä
 case "${1:-}" in
   --list) echo "$NHOM" ;;
   moi-luat) need_db; exec npx vitest run -c vitest.db.config.ts tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts --reporter=verbose ;;
-  e10) need_db; exec npx vitest run -c vitest.db.config.ts tests/db/nhac-coc-tam-ngung-gia.db.test.ts --reporter=verbose ;;
+  e10) need_db; exec npx vitest run -c vitest.db.config.ts tests/db/nhac-coc-tam-ngung-gia.db.test.ts --reporter=verbose --silent=false ;;
   cach-ly) need_db; exec bash db/scripts/cach-ly.sh ;;
   doc-trang-thai) need_db; exec npx vitest run -c vitest.db.config.ts tests/db/doc-trang-thai-lateral.db.test.ts --reporter=verbose ;;
   bang-quyen) need_db; exec npx vitest run -c vitest.db.config.ts tests/db/bang-quyen.db.test.ts --reporter=verbose ;;
