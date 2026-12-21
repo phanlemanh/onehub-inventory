@@ -1,41 +1,32 @@
-# Review findings: nap-tep-tach-o-nhieu-nghia (round 3)
+# Review findings: nap-tep-tach-o-nhieu-nghia (round 4)
 
 ## Trong hợp đồng
-
-- **A status cell that becomes «status-needs» or gets a row answer loses its split, so its note parts (and its sale word) are dropped, and the preview no longer matches what the last batch writes** — `src/modules/imports/table.ts:424` · medium · AC: AC-2
-  In markTable, the Withdrawn-without-reason rule replaces the status cell (`row[statusAt] = asksAs("status-needs")`, or `{mark:"fixed",why:"chosen"}` once a row answer is given). The replacement carries no `split`, and it runs before `const said = fate === "create" ? splitOutcome(row) : {}`, which is where the row's note and proposal are read from `c.split`. So for a status cell like «Ngừng hẳn - chủ đi vắng» in a file with no reason column, the part «chủ đi vắng» goes into no note. A sale word in that cell («Ngừng hẳn - đã bán») likewise makes no proposal, even though that case is exactly what the proposal would settle (Withdrawn plus sold_elsewhere).  I checked this with a temporary markTable probe (now removed), using rows [TO-1, «Ngừng hẳn - chủ đi vắng»] and [TO-2, «Đang bán - chủ đi vắng»] plus a text «Ghi chú» column: - The row outcomes were `[{fate:create}, {fate:create, note:"chủ đi vắng"}]`, so row 0 has no note. - `fileNotesOf` on the same cells, which is what writeFileNotes uses at the last batch when the note home is the file's column, returned `[[0,"chủ đi vắng"],[1,"chủ đi vắng"]]`. The data the last batch writes therefore differs from what the preview and each batch showed. - When the note home is the company's own field (writeBatch writes `outcome.note` for each batch), row 0's note part is never written to the listing. - If the person answers the row (`cells: {"0:1": {value: "Đang bán"}}`), the cell is `fixed/chosen` and keptCellsOf no longer keeps it as written either. The text «chủ đi vắng» then reaches no place at all, which breaks AC-2 («không chữ nào mất»).  Fix: compute `said` (note and proposal) before the status-needs and row-answer replacement, or carry `split` (and `deposit`) over onto the replacement cell, as contestedStatus already does by running after `said`.
-- **Negative assertion with no positive control (shape 4): the L2 masked-twin checks pass even without the twin rule** — `tests/nhap-tep-tach-o-du-lieu-nguoi.test.ts:51` · high · AC: AC-1
-  The layer is BASE = { fields: [] } (line 13): the company has no note field, and the 2-column sheet has no «Ghi chú» column. Under that layer, table.ts keepNoteWhole turns every cell that has a note part back into a whole cell (noteRule -> 'note-no-field'). tests/nhap-tep-tach-o-ghi.test.ts:121 confirms this. Two of the three TWINS have a note part: «Căn hộ, nguyễn văn mẫu đi vắng, đã bán» and «Sổ hồng, nguyễn văn mẫu gọi lại, đã bán». So `proposal toBeUndefined()` and `holdsName(note) toBe(false)` (lines 53-54), plus the two checks at lines 70-71, hold whether or not the masked-twin detection works. Only TWINS[2] tests anything real. The positive control (lines 57-60, 84-86) uses «Sổ hồng, đã bán», which has no note part, so it never shows that this setup can produce a note or a signal from a cell with a note part. Fix: use a layer with a note field, as nhap-tep-tach-o.test.ts does, or add a control whose cell is the same twin with the name swapped for a plain word, and assert it gives a note and a signal.
-- **Claims a full table sweep but some axes are only point cases (shape 5): E1's matrix lacks the dropped column, the phone part, the doubt part and the lone unread part** — `tests/nhap-tep-tach-o.test.ts:505` · medium · AC: AC-1
-  evals.yaml E1 promises a matrix written in advance with one assert per element: column kind (closed set, standard free text, own field, dropped column) × separator × part (one read part + unknown text, two read parts, unknown text only, has a phone number, has a sale signal, a cell with an NT-C doubt). TABLE_MATRIX (lines 505-523) crosses KINDS = closed/free/field/building/code-part/unit code with PART_KINDS = read+note/read+signal/read+deposit/no read+signal/two reads. Missing from it: (1) the dropped column (`skip`), which is not in KINDS and appears nowhere in the file; (2) the phone part; (3) the doubt part; (4) the lone unread part. Each of these is a point case instead: four phone cells in two columns, mostly with «, » (lines 550-563); two doubt cells, only in a number field, only with «, » (lines 569-587). A split-on-phone or split-on-doubt defect that shows only with another separator or column kind is not covered, even though the eval's text promises it.
-- **Hand-built fixture in the reader's own shape (shape 2): the E6 case in chep-cho-khach builds the Listing by hand instead of writing it through Apply** — `tests/chep-cho-khach-luat-an.test.ts:287` · medium · AC: AC-6
-  evals.yaml E6, tightened after Gate 1, requires the seed string to reach the listing «bằng cách Áp thật một tệp thử qua đường nạp» (by really applying a test file through the import path) in this very case. splitNoteListing() only calls markTable. It then hand-writes `customFields: { ghi_chu: withFileNote(OWN, note) }`, using a key it chose itself; a real import creates the field from the note column and gets a generated code, which the DB test reads back as fields[0].code. That hand-built object is then fed to publicUnit/publicUnitText/customerCopies/inventorySendInput. The DB case «customer page (E6)» does go through the door and readInventory, but it only checks publicUnit and publicUnitText. The page's copy text (customerCopies, inventorySendInput, line 309) is therefore only measured on a listing written by hand in the reader's shape, never on one that came from the writer.
-- **Asserts presence where the promise is a relation (shape 3): E5 checks only that the edited listing's id is still there, not that it is unchanged** — `tests/db/nhap-tep-tach-o.db.test.ts:923` · medium · AC: AC-5
-  E5 promises «tin người đã sửa trước hoàn tác giữ nguyên» (a listing a person edited before the undo stays exactly as it was) and «so SQL trước lần nhập và sau hoàn tác» (compare the SQL before the import with the SQL after the undo). The test only checks `left.map((l) => l.id)` toEqual([edited]) (lines 922-926). It never records the edited listing before the undo (list_price 4700000000, standard_status, withdrawn_reason, custom_fields with its note) and never compares it after. An undo that keeps the row but clears its note field or resets its status passes. The note field is also checked only by count, `(await liveFields(...)).length` toBe(fieldsBefore) (line 927), with no comparison of the set or of other tables before and after.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The sale proposal shows a blank status line for a row that conflicts only through its reason column**
+- **The sale proposal shows a blank status line for a row that conflicts only through its reason column (r3)**
   Người dùng thấy gì: When a file's only disagreement with the sale signal is in its reason column, the preview shows an empty line instead of what the file really says. The person cannot see the conflicting reason and a yes changes nothing for that row.
   Căn cứ: Mild: the preview text is confusing but nothing is lost or written wrongly, and the person can still see the row in their own file.
   file: `src/modules/imports/ui/value-questions.tsx`
   severity: medium
   Đề xuất: known-limits
 
-- **Two doc comments sit above the wrong declaration**
+- **Two doc comments sit above the wrong declaration (r3)**
   Người dùng thấy gì: Two explanatory comments in the code sit above the wrong item. Users see no change; only the next developer may be briefly misled.
   Căn cứ: No effect on users or data, and fixing it later costs almost nothing, so it is not worth a work item now.
   file: `src/modules/imports/split-write.ts`
   severity: low
   Đề xuất: wont-fix
 
-- **Proposal box names the status column for rows that are «against» only because of their reason column**
+- **Proposal box names the status column for rows that are «against» only because of their reason column (r3)**
   Người dùng thấy gì: For rows that conflict only through their reason, the preview line names the status column with an empty value, or an empty column name. The person is not told what really conflicts, and answering yes does nothing for those rows.
   Căn cứ: Mild and visible: no data is lost or wrongly written, the person sees the odd line and can check the file themselves.
   file: `src/modules/imports/ui/value-questions.tsx`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
