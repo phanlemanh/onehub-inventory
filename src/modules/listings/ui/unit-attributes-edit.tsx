@@ -10,7 +10,8 @@ import { runDoorChange } from "@/components/candidate/use-change";
 import type { Listing } from "@/generated/ontology";
 import { usePermitted } from "@/modules/identity/ui";
 
-import type { UnitAttributesChange } from "../save-door";
+import { ownLandRoadOf, type OwnLandRoad } from "../land-road";
+import type { OwnField, UnitAttributesChange } from "../save-door";
 import {
   UNIT_ATTRIBUTE_FIELDS,
   ownAttributesOf,
@@ -38,6 +39,13 @@ export function useOwnAttributes(id: string, read: OwnAttributes | undefined): O
   const api = useContext(DetailsEditContext);
   const saved: Listing | undefined = api?.saved(id);
   return saved ? ownAttributesOf(saved) : (read ?? {});
+}
+
+/** Row DT-8: the own land and road values of one listing, as the grid last saved them, else as the page read them. */
+export function useOwnLand(id: string, read: OwnLandRoad | undefined): OwnLandRoad {
+  const api = useContext(DetailsEditContext);
+  const saved: Listing | undefined = api?.saved(id);
+  return saved ? ownLandRoadOf(saved) : (read ?? {});
 }
 
 /** The value of a choice that follows the catalog (no own value). */
@@ -93,14 +101,21 @@ export function attributesChangeOf(
 export function useAttributeRevert(
   id: string,
   unitNumber: string,
-  own: OwnAttributes,
+  own: OwnAttributes & OwnLandRoad,
   words: UnitAttributeWords,
-): ((field: UnitAttributeField, catalogShown: string) => void) | null {
+): ((field: OwnField, catalogShown: string, name?: string) => void) | null {
   const api = useContext(DetailsEditContext);
   const permitted = usePermitted();
   if (!api || !permitted("updateListing")) return null;
-  return (field, catalogShown) => {
-    const what = COPY.what(words, field, unitNumber, COPY.backToCatalog(words, catalogShown));
+  return (field, catalogShown, name) => {
+    // Row DT-8: a land or road field is named by the word its record line shows.
+    const fieldName = name ?? words.names[field as UnitAttributeField];
+    const what = COPY.whatNamed(
+      fieldName,
+      words,
+      unitNumber,
+      COPY.backToCatalog(words, catalogShown),
+    );
     const back = attributeUndo(own, [field]);
     void runDoorChange({
       done: CELL_EDIT_COPY.done(what, true),

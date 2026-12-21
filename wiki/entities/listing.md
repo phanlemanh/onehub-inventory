@@ -41,7 +41,9 @@ thể là giá trị riêng của lần chào, cùng tên RESO với căn của 
 hay nhập từ tệp). Không có giá trị riêng thì theo danh mục; sàn gõ thắng tệp, tệp thắng danh mục; danh mục không bao
 giờ đè giá trị riêng và sàn không sửa danh mục. Loại căn vẫn suy từ phòng ngủ hiệu lực. Ghi qua `/api/v1`
 (`unitAttributes`), khoá phiên bản như hàng 4; tin Đã bán hay Ngừng hẳn giữ nguyên. Diện tích và Phòng ngủ sửa trên ô và
-dán theo cùng luật đọc; hồ sơ căn sửa cả năm trường một lần, «Lấy lại» xoá giá trị riêng. Nhập tệp ghi nguồn «tệp»
+dán theo cùng luật đọc (từ hàng DT-8, «1.250» là 1.250 m² ở mọi ô diện tích, còn dấu chấm ra từ 10.000 m² thì từ
+chối); hồ sơ căn sửa cả năm trường một lần, «Lấy lại» xoá giá trị riêng. Căn thấp tầng có thêm tám giá trị riêng về đất và đường, cùng
+luật nguồn (hàng DT-8, `land-road.ts`, `db/migrations/059`). Nhập tệp ghi nguồn «tệp»
 ([0054](../decisions/0054-tin-rao-giu-gia-tri-rieng.md)). Bản xem trước của nhập tệp và bước ghi dùng một luật «giá trị
 có vừa không» (`attributeFits`): giá trị tệp không vừa (diện tích 0, phòng ngủ vượt giới hạn số) thì bản xem trước hỏi
 người, không hiện là giữ rồi rơi mất khi ghi. «Gắn sang căn khác» từ chối căn đã có lần chào đang mở, kể cả căn chờ
