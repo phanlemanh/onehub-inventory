@@ -1,0 +1,8 @@
+case: E6-cay-bo-can
+broken: the tree leaves out a unit without a building
+files: src/modules/listings/ui/geo-tree.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-4 · one name everywhere --project=1440 --reporter=list
+exit: 1
+pinned: tree has no project «
+said: Error: tree has no project «Khu Đồi ten14401mxvtbfl7»
+result: red as pinned

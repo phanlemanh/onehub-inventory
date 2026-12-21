@@ -715,6 +715,7 @@ const SCAN_TABLES: readonly string[] = [
   "public.company_import_templates",
   "public.company_labels",
   "public.company_members",
+  "public.company_pending_subdivisions",
   "public.company_pending_units",
   "public.company_value_aliases",
   "public.contact_phone_reveals",

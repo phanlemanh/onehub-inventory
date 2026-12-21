@@ -1,0 +1,8 @@
+case: E9-moi-luot-mot-du-an
+broken: each turn of one press makes its own project
+files: src/modules/company-config/projects.ts, db/migrations/061_du_an_cho_khop.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-6 · one project for many units
+exit: 1
+pinned: 3 company projects for one press
+said: AssertionError: 3 company projects for one press: expected 3 to be 1 // Object.is equality
+result: red as pinned

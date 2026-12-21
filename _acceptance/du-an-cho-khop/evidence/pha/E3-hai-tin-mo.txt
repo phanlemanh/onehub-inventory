@@ -1,0 +1,8 @@
+case: E3-hai-tin-mo
+broken: the add does not ask whether the catalog unit it found has an open listing
+files: src/modules/listings/add-listing.ts, db/migrations/013_bang_can_chao.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-2 · the unit carries the project
+exit: 1
+pinned: 2 open listings on one catalog unit
+said: AssertionError: 2 open listings on one catalog unit: expected 2 to be 1 // Object.is equality
+result: red as pinned

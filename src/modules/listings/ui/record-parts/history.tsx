@@ -104,6 +104,7 @@ const FIELD: Record<string, ConceptCode> = {
   roadWidth: "RoadWidth",
   openSides: "OpenSides",
   unit: "Unit",
+  project: "Subdivision",
 };
 
 const trace = (e: EventView, key: string) =>
