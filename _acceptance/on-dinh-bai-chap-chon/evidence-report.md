@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: bd1ee74012d8a8f6f44bb6c1959b00472e6c9b42
+verified_commit: a056bf62bebd163d17ef2a1999ea3c050e69ed5d
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -96,3 +96,7 @@ và không tính vòng (luật 44). Hai suite của lượt ấy đỏ vì bàn 
 `.next/types` cũ của nhánh khác còn trong cây may-phu của Mini M6 (trỏ tới route `claim` và `list-agent`, không có ở
 cây này); `make e2e` đứt khi dãy K dừng lượt để nhả khe (2442 ca xanh, 0 ca đỏ tới lúc đứt). G đã đổi tên `.next` cũ
 trước vòng này. Dòng sổ `d-20261220T235531Z-25`.
+
+### Re-pin lần 1 — 2026-12-21, do gộp main edf082db9 (BH-6, NT-C3, #392)
+run_id: repin-20261221T183827Z-60351
+sha: a056bf62bebd163d17ef2a1999ea3c050e69ed5d · suites: 3 lệnh exit 0 · evals: 3/3 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E4 (vùng bị chạm: tests/e2e/bang-hang-keo-gian-cot.spec.ts), E5 (vùng bị chạm: src/app/(app)/inventory-sample-data.ts), E7 (vùng bị chạm: tests/e2e/bang-hang-keo-gian-cot.spec.ts)
