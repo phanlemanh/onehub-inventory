@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 26798bbe0a37237cc5126081bb5862e8154a4cb1
+verified_commit: e636b26b2e06854411b8fae69710e16c10344234
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -168,3 +168,7 @@ none — every multi-run eval is uniform
 
 Round 1: graded REJECT — returned to implementation.
 Round 2: E3, E7, E8 and the suite commands re-run and green; E1, E2, E4, E5, E6, E9, E10 carried forward from round 1. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-21, do gộp main 847db93ac và DT-2 vào một PR theo lệnh G; 18d 0d052eaad..ee1e2c2da không đổi mã ngoài _acceptance
+run_id: repin-20261221T055940Z-67110
+sha: e636b26b2e06854411b8fae69710e16c10344234 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · ngoài làn máy: E8 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 26798bb (paths không giao phần đổi, không chạy lại): E1←minted-hom-nay-nhac-coc-va-tam-ngung-E1-r1, E2←minted-hom-nay-nhac-coc-va-tam-ngung-E2-r1, E3←minted-hom-nay-nhac-coc-va-tam-ngung-E3-r2, E4←minted-hom-nay-nhac-coc-va-tam-ngung-E4-r1, E5←minted-hom-nay-nhac-coc-va-tam-ngung-E5-r1, E6←minted-hom-nay-nhac-coc-va-tam-ngung-E6-r1, E10←minted-hom-nay-nhac-coc-va-tam-ngung-E10-r1 · chạy lại theo phần đổi: E7 (lệnh trùng một suite chung — suite luôn chạy), E9 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
