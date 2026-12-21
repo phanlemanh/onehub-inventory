@@ -1,0 +1,57 @@
+schema_version: 1
+feature_slug: nap-tep-chon-tep-ro
+evals:
+  - id: E1
+    criterion: AC-7
+    covers: [AC-7, AC-8]
+    executor: test
+    cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E1
+    paths: [src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/file-words.ts, src/modules/imports/cell-readers.ts, src/modules/imports/shape.ts, src/modules/imports/guess.ts, tests/nap-tep-chon-tep-ro.test.ts, tests/fixtures/nhap-excel/**]
+    expected: "exit 0; tests/nap-tep-chon-tep-ro.test.ts gọi stepOneNotes(book, shape) thật trên sổ dựng bằng xlsx-sinh.ts đọc lại qua readBook (không dựng mảng tay đúng khuôn bên đọc), ma trận viết trước, mỗi ca một kết cục ghim: (1)–(7) mỗi chữ lỗi #REF! #N/A #VALUE! #DIV/0! #NAME? #NULL! #NUM! → đúng một nhóm mang chữ ấy, số ô đúng, câu nghĩa riêng của chữ ấy (bảy câu đôi một khác nhau); (8) ô lỗi chỉ ở dòng 40 (ngoài mười dòng xem nhanh) → vẫn đếm; (9) hai trang gộp, ô lỗi ở trang thứ hai → đếm; trang không gộp → không đếm; (10) chữ gần giống «#REF», «REF!», «#N/A còn», «# 5» → 0 nhóm (đối chứng dương trên cùng sổ: thêm một ô #REF! → 1 nhóm); (11) ô lỗi nằm ở dòng phía trên dòng tiêu đề → không đếm; (12) ô tiêu đề trống ở cột có dữ liệu → một dòng tiêu đề hỏng nêu chữ cột trang tính và tên «Cột N» đúng bằng nhãn column-mapping.tsx dựng (đối chiếu với chính tableOfShape/borrowHeaders, không chép chuỗi); (13) ô tiêu đề «12» và «Column 3» → hỏng; «Giá 2» → không; (14) ô tiêu đề trống ở cột không có dữ liệu → không có dòng; (15) sổ hai trang cùng khuôn, trang kia có tên ở cột ấy → dòng nói tên mượn và tên trang đúng như borrowHeaders trả; (16) đổi headerRow sang dòng khác → kết quả tính theo dòng mới. Quan hệ: tổng số ô của mọi nhóm lỗi bằng số ô isFormulaError đếm độc lập trên vùng dữ liệu của bảng tableOfShape trả. Chiều đỏ trên cùng sổ: bỏ một chữ khỏi danh sách nghĩa → ca của chữ ấy đỏ với thông điệp ghim 'no meaning for'; đếm chỉ trong mười dòng → ca (8) đỏ 'counted only the preview'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5, AC-7, AC-8]
+    executor: test
+    cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E2
+    paths: [src/modules/imports/ui/file-pick.tsx, src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/file-words.ts, src/modules/imports/ui/import-wizard.tsx, tests/nap-tep-chon-tep-ro-man.test.tsx]
+    expected: "exit 0; tests/nap-tep-chon-tep-ro-man.test.tsx dựng ImportWizard thật (jsdom, fetch giả ghi thân mọi lời gọi, vai ListAgent), ma trận viết trước: (1) chưa chọn → [data-slot=file-pick][data-state=chua-chon] có nút tên «Chọn tệp» (getByRole button), chữ «Kéo tệp vào đây» và giới hạn; bấm nút → click() của input type=file được gọi (spy); (2) chọn gon.xlsx → không còn khung thả, [data-state=da-chon] mang tên tệp, «.xlsx» và cỡ tệp, nút «Đổi tệp»; (3) bấm «Đổi tệp» → click() của input được gọi; chọn nhieu-trang.xlsx → khối doc-tu-tep dựng lại với ba nút trang của tệp mới, lời gọi xem trước mang tiêu đề của tệp mới; (4) chọn lại đúng tệp ấy lần nữa → máy đọc lại (số lần đọc tăng); (5) thả hong.xlsx vào dòng tên tệp → [data-state=tep-loi] với «Chọn tệp khác», khung thả hiện lại, không còn tên tệp cũ; (6) lúc đang đọc (readBook treo bằng promise giữ tay) → dòng tên tệp nói «Đang đọc tệp…»; (7) bảng xem nhanh là role=table, hàng đầu columnheader A, B, C… đúng số cột của trang, mỗi hàng role=row có ô số dòng của trang tính; dòng có ô trống ở cột B thì chữ của cột C nằm ở ô thứ ba (data-cot=C), không trượt sang B; không còn chuỗi « · » nối ô; (8) dòng tiêu đề có huy hiệu «Dòng tiêu đề», bấm «Lấy làm tiêu đề» dòng khác → huy hiệu chuyển, dòng trên mang data-tren, lời gọi xem trước mang tiêu đề mới (hành vi NT-A AC-5 giữ); (9) tệp có #VALUE! ×3 và #REF! ×1 → ô ấy mang [data-o-loi] và giữ chữ gốc, vùng role=note có đúng hai dòng lỗi «#VALUE! · 3 ô» và «#REF! · 1 ô» cùng câu chung; tệp không có ô lỗi → không có vùng note; (10) tệp có ô tiêu đề trống ở cột có dữ liệu → ô ấy mang [data-tieu-de-hong], note có dòng nêu «Cột N» khớp nhãn cột ấy ở bước Ghép cột sau khi bấm Tiếp (đọc từ màn bước 2, không chép chuỗi); (11) sổ hai trang cùng khuôn, trang đang đọc trống tiêu đề ở cột có dữ liệu, trang kia có tên ở cột ấy → dòng note nêu tên mượn và tên trang, và tên ấy bằng nhãn cột đọc từ màn bước 2 sau khi bấm Tiếp, cả khi chưa gộp lẫn khi đã gộp hai trang (chiều đỏ: stepOneNotes bỏ bước mượn tên → ca đỏ 'note name differs from column step'). Chiều đỏ: import-wizard.tsx và read-from-file.tsx của main 847db93a — ca (1) đỏ 'no choose button', ca (7) đỏ 'preview is not a table'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-4
+    covers: [AC-1, AC-4, AC-6, AC-9]
+    executor: test
+    cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E3
+    paths: [src/modules/imports/ui/file-pick.tsx, src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/import-wizard.tsx, "src/app/(app)/proto/[slug]/**", tests/e2e/nap-tep-chon-tep-ro.spec.ts]
+    expected: "exit 0; tests/e2e/nap-tep-chon-tep-ro.spec.ts trên trình duyệt thật (dự án 1024 và 1440), màn ImportWizard thật mở ở /proto/nap-tep-chon-tep-ro: (1) Tab tới «Chọn tệp» (focus nằm trên nút ấy), Enter → sự kiện filechooser của Playwright nổ; Space cũng vậy; (2) setFiles tệp thử 28 cột có ô lỗi ở cột 22 → mép trái các ô cùng cột (đo bounding box, mọi cột, mười dòng) lệch nhau ≤ 1 px; khung bảng không rộng hơn khung bước (scrollWidth của khung bước không đổi so với lúc chưa chọn); cuộn ngang khung bảng tới cột V → ô lỗi thấy được, cột số dòng và cột huy hiệu giữ x trước và sau cuộn (lệch ≤ 1 px) — theo lối chủ kho chọn ở Hỏi-3; (3) ô dài cắt gọn: rê chuột → chú thích có đủ chữ; (4) axe (wcag2a, wcag2aa) trên bước 1 chưa chọn và đã đọc, nền sáng và tối, 0 vi phạm. Chiều đỏ: thay lưới bằng dòng nối « · » cũ → ca (2) đỏ 'column x drift'; nhật ký evidence/do-truoc-khi-sua.txt."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-7
+    covers: [AC-1, AC-2, AC-4, AC-7, AC-8]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/imports/ui/file-pick.tsx, src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/file-words.ts]
+    question: "Trên màn Nạp tệp bước 1 ở 1440 px (proto /proto/nap-tep-chon-tep-ro), chụp ba khung: chưa chọn; đã đọc tệp thử có #VALUE!, #REF! và một ô tiêu đề trống; sau khi bấm «Đổi tệp» và chọn tệp gọn. Người không biết Excel nhìn khung một: có thấy ngay một nút để chọn tệp không? Khung hai: tên tệp có hiện và «Đổi tệp» có ở cạnh nó không; bảng có cột thẳng không; có hiểu ô #VALUE! là lỗi trong tệp chứ không phải lỗi quyền, và máy sẽ làm gì với nó không; có hiểu cột không tên sẽ hiện thế nào ở bước sau không?"
+    expected: "Ba ảnh ở _acceptance/nap-tep-chon-tep-ro/evidence/; mỗi câu trả lời có, chỉ được vào ảnh."
+    evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+
+  - id: E5
+    criterion: AC-10
+    covers: [AC-5, AC-10]
+    executor: test
+    cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E5
+    paths: [src/modules/imports/ui/**, tests/e2e/**, tests/e2e-db/nhap-excel.spec.ts, tests/nhap-tep-hinh-dang-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-qua-nhieu-dong-man.test.tsx, tests/nap-tep-ghep-cot*.test.tsx]
+    expected: "exit 0; mọi bài màn của Nạp tệp đã có (tests/nhap-*-man.test.tsx, tests/nap-tep-*-man.test.tsx trừ bài mới của hàng này) xanh; mỗi điều khẳng định cũ đổi theo AC-4 (dấu « · », «· thêm N ô», role=list của bản xem nhanh) được liệt trong rang/doi-khang-dinh.md với tên bài, dòng cũ, dòng mới và AC-4 — không điều khẳng định nào bị xoá mà không có dòng thay. Các bài trình duyệt cũ của Nạp tệp (tests/e2e, tests/e2e-db có nhap-tep hay nhap-excel) đọc từ lượt CI trên PR của hàng này, cùng luật liệt điều khẳng định đổi."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-9
+    covers: [AC-7, AC-8, AC-9]
+    executor: judgment
+    inputs: [src/modules/imports/ui/file-words.ts, design/language.md, ontology/labels.yaml, _acceptance/nap-tep-doc-dung-hinh-dang/contract.md]
+    question: "Chữ trong file-words.ts có theo design/language.md (lời thường, không nhãn kỹ thuật, mỗi câu một ý) và dùng nhãn của ontology/labels.yaml cho khái niệm sản phẩm không? Bảy câu nghĩa của chữ lỗi có đúng nghĩa của lỗi bảng tính tương ứng và đủ để một người không rành Excel hiểu đó là lỗi trong tệp không? Câu chung có nói đúng ba điều: lỗi trong tệp không phải của sàn hay quyền; máy để trống ô khi nạp và giữ chữ gốc; muốn có giá trị thì sửa trong Excel rồi chọn lại tệp?"
+    expected: "Mọi câu trả lời có; vote nêu câu nào lệch nếu có."
+    evidence_required: [run_id, verifier, verified_at, votes]

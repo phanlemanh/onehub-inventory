@@ -1,0 +1,76 @@
+---
+schema_version: 1
+feature: Đầu chủ ở bước Chọn tệp thấy nút «Chọn tệp», xem nhanh mười dòng đầu thành bảng, và hiểu ngay vì sao một ô hiện lỗi của bảng tính
+slug: nap-tep-chon-tep-ro
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [ui]
+screens: [nhap-tep]
+status: draft
+design_doc: docs/superpowers/specs/2026-12-21-nap-tep-chon-tep-ro-design.md
+approved_by:
+approved_at:
+---
+
+# Acceptance Contract: nap-tep-chon-tep-ro
+
+## Context
+
+Hàng lộ trình NT-P (đợt `thu-nap-tep-2112`, mã CF1, CF2, CF3; PR #386). Ngày 21/12/2026 chủ kho tự đi năm bước Nạp tệp trên
+bản main 847db93a: ở bước 1 ông «hình dung một nút upload nhưng không thấy», bản xem nhanh nối ô bằng dấu chấm nên cột không
+thẳng, và «#VALUE!» bày trần làm ông đoán sai nguyên nhân (lỗi công thức hay quyền). Hàng này cho bước 1 một nút chọn tệp thật,
+dòng tên tệp kèm «Đổi tệp», bảng xem nhanh cột thẳng, và lời giải thích tại chỗ cho ô lỗi của bảng tính và ô tiêu đề hỏng — nói
+đúng điều máy đã làm từ hàng NT-A.
+
+Source input: `_acceptance/nap-tep-chon-tep-ro/opportunity.md` (hàng NT-P của `docs/plan/lo-trinh.json` trên nhánh PR #386;
+bản phạm vi `docs/plan/pham-vi-thu-nap-tep-2112.md`).
+
+## Criteria
+
+- AC-1: Given Đầu chủ ở bước Chọn tệp của Nạp tệp chưa chọn tệp nào, When người nhìn thân bước, Then có khung thả với nút «Chọn tệp» là một nút thật (tới được bằng Tab, Enter hay Space mở hộp chọn tệp của máy), chữ «Kéo tệp vào đây» và giới hạn tệp; bấm nút hay thả tệp vào khung đều đọc tệp ấy.
+- AC-2: Given người vừa chọn hay thả một tệp đọc được, When máy đọc xong, Then khung thả không còn, thay bằng một dòng mang tên tệp, loại và cỡ tệp, và nút «Đổi tệp»; bấm «Đổi tệp» mở hộp chọn tệp, chọn tệp khác thì khối «Đọc từ tệp» dựng lại từ tệp mới, chọn lại đúng tệp cũ thì máy đọc lại; thả tệp khác vào dòng ấy cũng đọc tệp mới.
+- AC-3: Given máy đang đọc tệp, hoặc tệp không đọc được, When người nhìn thân bước, Then lúc đang đọc dòng tên tệp nói «Đang đọc tệp…»; tệp không đọc được thì lời lỗi của tệp và «Chọn tệp khác» như hôm nay, khung thả hiện lại, không còn dòng tên tệp cũ.
+- AC-4: Given khối «Đọc từ tệp» hiện bản xem nhanh mười dòng có chữ đầu của trang, When người nhìn bản xem nhanh ở 1024 và 1440 px, Then đó là một bảng: hàng đầu mang chữ cột của trang tính (A, B, C…), cột đầu mang số dòng của trang tính, mỗi ô của trang nằm ở đúng cột của nó kể cả khi ô bên trái trống, mép trái các ô cùng cột lệch nhau không quá 1 px, ô dài cắt gọn và hiện đủ chữ khi rê chuột hay tiêu điểm; bảng không đẩy rộng khung bước.
+- AC-5: Given bảng xem nhanh đã hiện, When người bấm (chuột hoặc bàn phím) «Lấy làm tiêu đề» ở một dòng khác, Then hành vi của NT-A giữ nguyên: dòng ấy mang huy hiệu «Dòng tiêu đề», các dòng phía trên mờ đi, bảng của bước Ghép cột dựng lại theo dòng mới.
+- AC-6: Given trang đang đọc có nhiều cột hơn khung bảng chứa được (tệp thử 28 cột), When người xem bản xem nhanh, Then mọi cột của trang tới được (cuộn ngang trong khung bảng, cột số dòng và cột huy hiệu hay nút đứng yên) — theo lối chủ kho chọn ở Hỏi-3.
+- AC-7: Given trang đang đọc (cùng các trang đã gộp) có ô lỗi của bảng tính (#REF!, #N/A, #VALUE!, #DIV/0!, #NAME?, #NULL!, #NUM!), When khối «Đọc từ tệp» hiện, Then ô lỗi trong bảng mang dấu mà vẫn giữ chữ gốc; dưới bảng mỗi chữ lỗi có mặt một dòng nêu chữ lỗi, số ô của nó trên cả trang (không chỉ mười dòng) và nghĩa của nó bằng lời thường, kèm một câu nói đây là lỗi trong tệp không phải lỗi của sàn hay quyền, máy để trống các ô này ở hàng nạp vào, giữ chữ gốc trong bản ghi lần nạp và không hỏi lại — đúng điều lần Áp làm (AC-7 của NT-A: «sau Áp, tin không mang giá trị nào từ ô lỗi, bản ghi lần nhập giữ chữ gốc của từng ô lỗi»; căn đã có tin mở không bị lần nạp ghi đè); chữ gần giống («#REF», «#N/A còn») không mang dấu và không vào số đếm.
+- AC-8: Given dòng tiêu đề đang chọn có ô hỏng (trống, chỉ là số, hay tên do chương trình đặt như «Column 3») ở một cột có dữ liệu, When khối «Đọc từ tệp» hiện, Then ô ấy mang dấu trong bảng và dưới bảng có một dòng nói cột ấy sẽ hiện ở bước Ghép cột với tên gì — tên lấy từ trang cùng khuôn (nêu tên trang) hoặc «Cột N» — đúng như bảng ghép cột hiện; đổi dòng tiêu đề hay trang thì dòng ghi chú tính lại; cột không có dữ liệu không mang dấu.
+- AC-9: Given bước 1 ở trạng thái chưa chọn và đã đọc tệp có ô lỗi, When chạy bộ kiểm tiếp cận ở 1024 và 1440 px, nền sáng và nền tối, Then không có vi phạm; chữ mới trên màn không mang nhãn kỹ thuật, khái niệm dùng nhãn của `ontology/labels.yaml`.
+- AC-10: Given các bài đã có của Nạp tệp (hàng 11, 11b, NT-A, NT-B), When chạy lại sau thay đổi, Then đều xanh — trừ điều khẳng định về cách vẽ cũ của bản xem nhanh (dấu « · », «· thêm N ô») đổi theo AC-4, mỗi chỗ đổi nêu tên trong báo cáo.
+
+## Vai × Màn
+
+Hàng này không đổi vai nào vào màn nào: nút «Chọn tệp», dòng tên tệp, bảng xem nhanh và ghi chú ô lỗi nằm trong màn Nạp tệp,
+mở cho đúng những vai có `importListings` như hôm nay.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — chọn tệp bằng nút hay kéo thả, đổi tệp, xem bảng mười dòng, đọc ghi chú ô lỗi và tiêu đề hỏng | chặn — không có mục Nạp tệp | được — chọn tệp bằng nút hay kéo thả, đổi tệp, xem bảng mười dòng, đọc ghi chú ô lỗi và tiêu đề hỏng | chặn — không có mục Nạp tệp |
+
+## Coverage
+
+- Trục trạng thái bước 1: chưa chọn · đang đọc · đã đọc · tệp lỗi · đổi tệp · chọn lại cùng tệp · thả vào dòng tên tệp [thước CE: ma trận của E2] → AC-1, AC-2, AC-3.
+- Trục hình bảng: tiêu đề dòng đầu · tiêu đề sau dòng tên tài liệu · ô trống giữa dòng · ô dài · nhiều cột (28) · trang gộp [thước CE: E1, E3] → AC-4, AC-5, AC-6.
+- Trục ô lỗi: bảy chữ lỗi × (trong mười dòng · chỉ ngoài mười dòng · ở trang gộp) + chữ gần giống [thước CE: ma trận của E1] → AC-7.
+- Trục tiêu đề hỏng: trống · chỉ là số · «Column 3»/«Cột 3» · mượn được tên từ trang cùng khuôn · cột không dữ liệu · đổi dòng tiêu đề [thước CE: ma trận của E1, E2] → AC-8.
+- Trục khổ và nền: 1024 · 1440 × sáng · tối [thước CE: E3, E4] → AC-4, AC-9.
+- Trục tương thích: bài cũ của Nạp tệp [thước CE: E5] → AC-10.
+
+## Out of scope
+
+- Đổi luật đọc ô lỗi hay luật dòng tiêu đề (đã có ở NT-A, NT-B); dòng ô lỗi ở bước Xem trước giữ như NT-A.
+- Sửa ô lỗi hay đặt tên cột ngay trên màn bước 1 (sửa trong Excel rồi «Đổi tệp»).
+- Bước 2–5 của Nạp tệp (các hàng khác của gói 21/12, như NT-O màn Xong).
+- Màn dưới 768 px: họ Luồng nhiều bước nói dùng trên máy tính, không đổi.
+- Đọc tệp .xls cũ, tệp nhiều bảng trong một trang (DS4, DS5).
+
+## Notes
+
+- Vùng ngoài khai: CF1 phải đổi một chỗ của `src/modules/imports/ui/import-wizard.tsx` (khối ô thả → `FilePick`); chờ giám sát
+  trả lời (tin Q-2112-2). Dời AC-1, AC-2, AC-3 sang hàng sau chỉ khi chủ kho nói tại Cổng Phạm vi (Hỏi-1), ghi thành dòng sổ, và
+  ngưỡng SỐNG của `opportunity.md` sửa trong cùng thay đổi — giám sát không đủ để dời phần trả lời lời phàn nàn «không thấy nút».
+- Nhánh còn lại của Hỏi-2: chủ kho chọn lối B (một dòng gọn) thì AC-1, E2 ca (1) và E4 khung một đọc «khung thả» là dòng gọn có
+  nút «Chọn tệp» thật; mọi điều khác của AC-1 giữ.
+- Nhánh còn lại của Hỏi-3: chủ kho chọn lối B (tám cột đầu) thì AC-6 thành «bảng hiện tám cột đầu và một cột «+N» nêu đúng số cột
+  còn lại; ô lỗi và tiêu đề hỏng ở cột bị giấu vẫn vào số đếm và dòng ghi chú nêu chữ cột của nó», và E3 ca (2) đo đúng câu ấy.
+- Chữ mới ở `src/modules/imports/ui/file-words.ts`; `copy.ts` không sửa (hàng NT-C3 đang sửa).
