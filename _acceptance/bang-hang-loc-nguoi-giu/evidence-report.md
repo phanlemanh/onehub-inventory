@@ -116,7 +116,7 @@ human_signoff: Manh Phan 2026-12-21
   run_id: 20261220233550
   exit_code: 0
   baseline: n-a
-  verifier: config:executors.ui-check.playwright
+  verifier: config:executors.ui-check
   verified_at: 2026-12-20T23:35:50Z
   screenshot: evidence/E10-1440-light-1-dau-bang.png
   observed: |
