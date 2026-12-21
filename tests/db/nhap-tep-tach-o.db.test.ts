@@ -365,9 +365,16 @@ describe("split thresholds (E8)", () => {
     { header: "Ngày hẹn riêng", raw: "12/11/2026, đã bán", read: "2026-11-12" },
     { header: "Hạng riêng", raw: "Loại A, chủ k nghe máy", read: "Loại A", answer: "Loại A" },
     { header: "Hạng riêng", raw: "Loại B, đã bán", read: "Loại B" },
-    // A yes-or-no field reads by its first word (readYesNo, row 11), split or not: the rest is not kept — known before
-    // NT-C3, Ngoài-A of the sweep evidence.
-    { header: "Có sổ riêng", raw: "Có, chủ k nghe máy", read: true, answer: "true" },
+    // A yes-or-no field gives its yes or no to the field and the rest to the note, or asks by the whole cell when the
+    // note has no home (nap-tep-co-khong-giu-chu, Ngoài-A of the NT-C3 sweep evidence).
+    {
+      header: "Có sổ riêng",
+      raw: "Có, chủ k nghe máy",
+      read: true,
+      whole: true,
+      note: "chủ k nghe máy",
+      answer: "true",
+    },
     { header: "Có sổ riêng", raw: "Không, đã bán", read: false },
   ];
   const SWEEP_NEW: Record<
