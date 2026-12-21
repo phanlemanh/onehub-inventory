@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
 design_doc: _acceptance/nhan-can-va-doi-nguoi-giu/design.md
@@ -156,3 +156,23 @@ Ngưỡng của ô cơ hội (Cổng Đáng 17/12):
   - Bài kiểm ghim dòng ấy với vai Đầu chủ (`tests/e2e-db/bang-hang-that.spec.ts`, ca `dang-ban-chi-nguoi-giu`) đổi kỳ
     vọng theo luật mới, có tên trong PR; bài với vai khác giữ nguyên.
 - Vùng tệp đề xuất: mục «Vùng tệp đề xuất» của thiết kế. Không chạm `src/modules/identity/**` ngoài tệp sinh.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: Màn từ điển và các nút chọn khi nạp tệp giữ hai bản danh sách từ riêng, nên thêm một giá trị ở một nơi mà quên nơi kia thì hai màn có thể hiện hai từ khác nhau cho cùng một giá trị.
+  - Ngoài-4: Các danh sách trường diện tích đất và đường được viết lại ở nhiều nơi, nên khi đổi bộ trường thì màn xem, gợi ý và kiểm bản nháp có thể hiểu khác nhau.
+  - Ngoài-5: Bài đo các bộ kiểm cũ của tính năng đất và đường có thể báo xanh dù bộ kiểm báo lỗi ở ngoài từng ca, nên một lỗi có thể lọt qua mà không ai biết.
+  - Ngoài-7: Hai bài kiểm về việc không ghi nhớ tên người khi nạp tệp có thể xanh dù việc ghi nhớ cách viết hỏng hẳn.
+  - Ngoài-8: Hai nơi cùng nói trường nào là diện tích, trường nào là chiều dài, nên khi đổi cách hiển thị một trường thì gợi ý nhập và bản xem hồ sơ có thể lệch đơn vị.
+  - Ngoài-9: Khi nhập sai giá trị đất và đường hệ thống vẫn từ chối, nhưng bài kiểm chưa chứng minh câu báo lỗi nêu đúng trường sai.
+  - Ngoài-10: Khi nạp tệp lần hai hệ thống có thể hỏi lại một nhóm giá trị đã trả lời, và bài kiểm chỉ đỏ bằng một so sánh trần không nói vì sao.
+  - Ngoài-11: Khi thêm hoặc đổi một trường về đất và đường, ô chọn đơn vị có thể hiện m² trong khi gợi ý và câu báo lỗi nói mét.
+  - Ngoài-12: Nếu sau này có chỗ gọi thiếu tên, nhãn của trường đất sẽ hiện bằng tên kỹ thuật tiếng Anh.
+  - Ngoài-14: Khi một bước kiểm không có ca nào chạy, lần nghiệm thu của tính năng đất và đường dừng im lặng không nói lý do.
+  - Ngoài-17: Sau khi gộp và xoá nhánh phụ, người kiểm có thể không chạy lại được phép đo E15 (các màn cũ không hỏng) từ hồ sơ nghiệm thu.
+  - Ngoài-18: Công cụ đếm ca kiểm mới không có đối chứng dương chạy kèm, nên về sau có thể báo xanh nhầm mà không ai hay.
+  - Ngoài-19: Nếu một công ty đổi chữ «Đang giữ», câu báo lỗi khi chọn trùng người giữ vẫn dùng chữ cũ, nên trong cùng một hộp có hai cách gọi.
+  - Ngoài-20: Bài kiểm việc nhận căn đến sau có thể vẫn xanh dù ca riêng của nó đã bị xoá hay đổi tên.
+  - Ngoài-21: Công cụ đếm ca có thể coi một ca đã mất là vẫn còn, nên việc báo ai đã nhận căn cho người đến sau có thể thôi được kiểm mà không ai biết.
+  - Ngoài-22: Câu báo trên màn có thể lệch bảng trạng thái của thiết kế mà bài kiểm vẫn xanh.
+  - Ngoài-23: Bộ kiểm chữ tràn hay vỡ dòng có thể bỏ sót lỗi trên một số khổ màn.
+  - BH6-2: Việc đổi người giữ được dựng riêng (`keeper.ts`), không cùng chỗ với các thay đổi khác của căn (`events.ts`); người dùng không thấy khác biệt.
+  - BH6-3: Mô tả loại sự kiện «thay đổi» trong Lịch sử của căn chưa nói riêng dạng của lần đổi người giữ.
