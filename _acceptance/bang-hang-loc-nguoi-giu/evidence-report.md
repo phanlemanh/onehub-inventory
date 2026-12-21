@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 264534d7646e460445e36d3763d56a09f5e6975b
+verified_commit: 162df399298beb0699bae643abfc622f747a9b9f
 human_signoff: Manh Phan 2026-12-21
 ---
 
@@ -190,3 +190,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 4: E1 đến E13 đều xanh, không eval nào hỏng, không mục chờ người chấm; bản này thay toàn bộ nội dung round cũ.
+
+### Re-pin lần 1 — 2026-12-21, do gộp 18d (#383) và DT-2+DT-3 (#390) vào cây qua main 3aab92c6; bài E11 đổi replace sang replaceAll theo CodeQL; khai danh sách tự chọn chosen-inventory-6 (G-1912-284)
+run_id: repin-20261221T122444Z-19832
+sha: 162df399298beb0699bae643abfc622f747a9b9f · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: ontology/labels.yaml), E2 (vùng bị chạm: src/modules/listings/ui/listing-record-full.tsx), E3 (vùng bị chạm: tests/bang-hang-loc-nguoi-giu.test.ts), E4 (vùng bị chạm: src/modules/listings/events.ts), E5 (vùng bị chạm: src/modules/listings/events.ts), E6 (vùng bị chạm: src/modules/listings/ui/listing-record-full.tsx), E7 (lệnh trùng một suite chung — suite luôn chạy), E8 (vùng bị chạm: tests/bang-hang-loc-nguoi-giu.test.ts), E9 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E11 (vùng bị chạm: tests/bang-hang-loc-nguoi-giu.test.ts), E12 (vùng bị chạm: src/modules/listings/ui/listing-record-full.tsx), E13 (vùng bị chạm: src/modules/listings/events.ts)
