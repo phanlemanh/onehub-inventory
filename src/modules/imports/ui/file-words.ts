@@ -49,7 +49,7 @@ export const FILE_WORDS = {
     `Đây là lỗi trong tệp, không phải lỗi của sàn hay quyền của bạn. Máy để trống các ô này ở ${label("Listing").toLocaleLowerCase("vi")} nạp vào và giữ chữ gốc trong bản ghi lần nạp, không hỏi lại; muốn có giá trị thì sửa trong Excel rồi chọn lại tệp.`,
   /** A header cell that names no column: what it holds, and the name the column takes on the next step. */
   brokenHeader: (letter: string, written: string, shownAs: string) =>
-    `Cột ${letter} chưa có tên (ô tiêu đề ${written === "" ? "trống" : `ghi «${written}»`}) — ở bước Ghép cột cột này hiện là «${shownAs}»; máy đoán theo chữ trong cột, bạn chọn trường cho nó.`,
+    `Cột ${letter} chưa có tên (ô tiêu đề ${written === "" ? "trống" : `ghi «${written}»`}) — ở bước Ghép cột, cột này hiện là «${shownAs}»; máy đoán theo chữ trong cột, bạn chọn trường cho nó.`,
   borrowedHeader: (letter: string, written: string, name: string, sheet: string) =>
     `Cột ${letter} chưa có tên (ô tiêu đề ${written === "" ? "trống" : `ghi «${written}»`}) — máy lấy tên «${name}» từ trang ${sheet} cùng khuôn.`,
 };

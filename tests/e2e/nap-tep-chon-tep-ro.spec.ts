@@ -11,7 +11,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { FILE_WORDS as W } from "../../src/modules/imports/ui/file-words";
 
+import { chupAnh } from "./sua-trang";
+
 const FILE = join(process.cwd(), "tests/fixtures/nhap-excel/chon-tep/nhieu-cot.csv");
+const TIDY = join(process.cwd(), "tests/fixtures/nhap-excel/gon.xlsx");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const WIDTHS = ["1024", "1440"];
 
@@ -170,6 +173,34 @@ test.describe("nap-tep-chon-tep-ro (E3)", () => {
         `axe, file read, ${scheme}`,
       ).toEqual([]);
     }
+  });
+
+  // NAP_TEP_ANH is set by `rang/chay.sh anh`: the pictures E4 reads, taken at the graded commit.
+  test("pictures for E4: before a file, a file with error cells and a nameless column, after «Đổi tệp»", async ({
+    page,
+  }, info) => {
+    const wide = info.project.name === "1440";
+    test.skip(!process.env["NAP_TEP_ANH"] || !wide, "pictures for a grading round, at 1440");
+    const dir = join(process.cwd(), "_acceptance/nap-tep-chon-tep-ro/evidence");
+    const snap = async (name: string) => {
+      await settle(page);
+      await chupAnh(page, { path: join(dir, `${name}.png`), fullPage: true });
+    };
+    await open(page);
+    await snap("e4-1-chua-chon-1440");
+    await page.getByLabel(/Kéo tệp vào đây/).setInputFiles(FILE);
+    await expect(page.locator('[data-slot="ghi-chu-tep"]')).toBeVisible({ timeout: 15_000 });
+    await snap("e4-2-da-doc-1440");
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: W.change, exact: true }).click(),
+    ]);
+    await chooser.setFiles(TIDY);
+    await expect(page.locator('[data-slot="file-pick"]')).toContainText("gon.xlsx", {
+      timeout: 15_000,
+    });
+    await expect(page.locator('[data-slot="file-pick"][data-state="da-chon"]')).toBeVisible();
+    await snap("e4-3-doi-tep-1440");
   });
 
   test("red: the old joined line « · » reads as drift", () => {

@@ -32,8 +32,15 @@ evals:
     criterion: AC-7
     covers: [AC-1, AC-2, AC-4, AC-7, AC-8]
     executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
     layer: ui-observed
     paths: [src/modules/imports/ui/file-pick.tsx, src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/file-words.ts]
+    steps:
+      - "Open _acceptance/nap-tep-chon-tep-ro/evidence/e4-1-chua-chon-1440.png: step 1 of the import screen before a file is chosen. The three images come from one run of `bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh anh` at the graded commit, on /proto/nap-tep-chon-tep-ro (the real ImportWizard)."
+      - "Open evidence/e4-2-da-doc-1440.png: the same step after tests/fixtures/nhap-excel/chon-tep/nhieu-cot.csv was read (28 columns, #VALUE!, #REF!, #N/A, an empty header cell over column F, a header «Column 22»)."
+      - "Open evidence/e4-3-doi-tep-1440.png: the same step after «Đổi tệp» was pressed and gon.xlsx chosen."
+      - "In each image read the file chooser or the file row, the quick preview table with its column letters and row numbers, and the notes under it; answer each question of this eval from the images only."
     question: "Trên màn Nạp tệp bước 1 ở 1440 px (proto /proto/nap-tep-chon-tep-ro), chụp ba khung: chưa chọn; đã đọc tệp thử có #VALUE!, #REF! và một ô tiêu đề trống; sau khi bấm «Đổi tệp» và chọn tệp gọn. Người không biết Excel nhìn khung một: có thấy ngay một nút để chọn tệp không? Khung hai: tên tệp có hiện và «Đổi tệp» có ở cạnh nó không; bảng có cột thẳng không; có hiểu ô #VALUE! là lỗi trong tệp chứ không phải lỗi quyền, và máy sẽ làm gì với nó không; có hiểu cột không tên sẽ hiện thế nào ở bước sau không?"
     expected: "Ba ảnh ở _acceptance/nap-tep-chon-tep-ro/evidence/; mỗi câu trả lời có, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
