@@ -1,0 +1,104 @@
+schema_version: 1
+feature_slug: nap-tep-co-khong-giu-chu
+# NHÁP 21/12, dãy A. Lệnh chạy theo nếp NT-C3: một bàn chạy `rang/chay.sh <E>` trong hồ sơ, dựng ở S3.
+# Mỗi eval máy khai chiều đỏ trên bản sao (MEASURE-BIRTH-CLAUSE); thông điệp ghim là chuỗi assert sẽ in.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E1
+    paths: ["src/modules/imports/guess.ts", "src/modules/imports/cell-value.ts", "src/modules/imports/split-cell.ts", "src/modules/imports/column-facts.ts", "src/modules/imports/table.ts", "tests/nhap-tep-co-khong-giu-chu.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; tests/nhap-tep-co-khong-giu-chu.test.ts gọi markTable thật trên ma trận viết trước (mỗi phần tử một assert): dạng ô (một từ · từ + chữ tên trường · từ + chữ khác có dấu phân cách · từ + chữ khác không dấu phân cách · từ + chữ báo bán · chữ khác trước từ có/không · không có từ có/không) × chỗ đi của ghi chú (cột tệp, trường sàn, không có, quá dài). Ô một từ và ô «từ + chữ tên trường» ra giống hệt trước khi sửa (đáp án chép bằng markTable của commit gốc nhánh). Hàng «có 2 ảnh» ở trường «Có ảnh» có đáp án ghi chú = «2 ảnh». Ô «chủ nói có», «chủ k nghe máy, có» và ô không có từ có/không có đáp án viết trước: không tách, câu hỏi wrong-kind, giá trị null; chiều đỏ: đọc từ có/không ở giữa ô → 'yes-no guessed from inner word: <ô>'. Chiều đỏ trên bản sao: cho «có ảnh» ở trường «Có ảnh» vào ghi chú → đỏ 'field-name words noted'; đọc lại theo chữ đầu như cũ → đỏ 'yes-no rest lost: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1b
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-2: ô «Có, chủ k nghe máy» có chỗ ghi chú thì trường = true, ghi chú = «chủ k nghe máy» nối đúng hằng NOTE_PARTS của NT-C3. Chiều đỏ: bỏ phần ghi chú → đỏ 'yes-no rest lost'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1c
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-3: không chỗ ghi chú hay ghi chú quá dài thì ô thành câu hỏi theo cả ô, khoá valueKey(cột, ô); không trả lời thì giá trị null. Chiều đỏ: trả lại readYesNo cả ô → đỏ 'yes-no read without a question'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1d
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-4: «Không, đã bán» ra trường = false và một đề xuất «đã bán» chờ người; «có sổ, đã bán, chủ đi vắng» ra true + đề xuất + ghi chú «chủ đi vắng». Chiều đỏ: tự áp đề xuất → đỏ 'status changed without a person'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E2
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; bộ đếm ký tự viết riêng trong bài (không gọi hàm tách): với mọi ô của ma trận E1 và mọi ô có/không của bộ tệp thử, mỗi ký tự không phải dấu phân cách nằm ở đúng một nơi trong năm (giá trị, chữ tên trường, ghi chú, đề xuất, câu hỏi cả ô), theo thứ tự; in số ô và số ký tự. Thêm assert quan hệ: nơi «chữ tên trường» chỉ có chữ khi phần ghi chú lấy từ phần đọc rỗng; chiều đỏ: tách từng chữ → 'field-name words split from note: <ô>'. Chiều đỏ: bỏ phần cuối → 'char lost: <ô> <ký tự>'; nhân đôi một phần → 'char twice: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/nhap-tep-co-khong-giu-chu.db.test.ts", "tests/db/nhap-tep-tach-o.db.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; tests/db/nhap-tep-co-khong-giu-chu.db.test.ts nạp tệp thật qua /api/v1/imports rồi Áp dụng, đọc lại tin bằng vai chủ bảng: bảng it.each dạng ô × chỗ đi của ghi chú × lô (thường, cuối) × trường (có sẵn, mới tạo từ tệp), mỗi ô một expect.soft mang tên ô. Thêm trục dữ liệu người: năm biến thể của NT-C3 (kể cả bản sao của ô bị che) ở cả hai lô và cả hai loại trường; đọc lại tin, ghi chú không chứa số hay tên; đối chứng dương: cùng ô bỏ số thì có ghi chú. custom_fields có giá trị có/không, ghi chú có phần chữ, câu trả lời theo cả ô tới tin. Dòng «Có sổ riêng» của tests/db/nhap-tep-tach-o.db.test.ts:368 đổi kỳ vọng: phần «chủ k nghe máy» có ở ghi chú. Chiều đỏ: lô cuối đọc cả ô bằng chữ đầu → đỏ gọi ô lô cuối."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3b
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "tests/db/nhap-tep-co-khong-giu-chu.db.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; cùng lần chạy của E3, nhìn từ AC-3 và AC-4: ô không chỗ ghi chú chưa trả lời thì custom_fields không có khoá ấy; trả lời thì có đúng giá trị trả lời; đề xuất bán chưa nhận thì trạng thái giữ như tệp."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E4
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; ô có/không mang «0900 000 001», «[Tên]», hoặc bản sao của ô bị che (năm biến thể của NT-C3) không tách, giữ câu hỏi của NT-C, ghi chú không chứa số hay tên. Đối chứng dương: cùng ô bỏ số thì tách. Chiều đỏ: bỏ kiểm holdsPersonalData ở nhánh có/không → đỏ 'personal text in note'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4b
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "tests/db/nhap-tep-co-khong-giu-chu.db.test.ts", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; cùng lần chạy của E3, nhìn từ AC-6: ô có/không mang số hay tên không để chữ ấy ở ghi chú của tin sau Áp dụng, ở lô thường lẫn lô cuối. Chiều đỏ: bỏ kiểm holdsPersonalData ở lô cuối → đỏ 'personal text in note: <ô> lô cuối'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E5
+    paths: ["src/modules/imports/**", "_acceptance/nap-tep-co-khong-giu-chu/rang/**"]
+    expected: "exit 0; bàn gọi markTable trên một tệp có mỗi kiểu trường riêng (chữ, số, ngày, chọn một, có/không) với ô «<giá trị>, <chữ thừa>» và «<giá trị> <chữ thừa>»; in một dòng mỗi kiểu: chữ thừa đi đâu (trường, ghi chú, câu hỏi). Đạt khi không dòng nào là «mất». Chiều đỏ: cho readNumberText bỏ đuôi chữ → dòng số in 'mất' và exit 1."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-8
+    executor: ui-check
+    layer: ui-observed
+    cmd: config:executors.ui.check
+    paths: ["src/modules/imports/ui/**", "src/app/**/nhap-tep/**"]
+    expected: "Màn Nạp tệp, tệp thử có ô «Có, chủ k nghe máy» ở trường có/không riêng (có cột ghi chú) và cùng ô ở tệp không có cột ghi chú: bản xem trước hiện «Có» ở cột trường và «chủ k nghe máy» ở cột ghi chú; tệp thứ hai hiện câu hỏi cho ô ấy, trả lời được. Bốn khổ, sáng và tối."
+    evidence_required: [run_id, verifier, verified_at, screenshots]
+
+  - id: E7
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh E7
+    paths: ["src/modules/imports/**", "tests/nap-tep-ai-cho-qua.test.ts", "tests/nhap-tep-tach-o*.test.ts", "tests/nhap-excel-gia-tri.test.ts"]
+    expected: "exit 0; các bài nạp tệp có sẵn của hàng 11 và NT-C3 chạy không sửa kỳ vọng, trừ đúng dòng «Có sổ riêng» đã khai ở E3."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
