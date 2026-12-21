@@ -1,0 +1,8 @@
+case: E5-lay-cai-dau
+broken: the first of two catalog projects of one name is taken
+files: src/modules/company-config/projects.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-3 · one project per name
+exit: 1
+pinned: picked 1 of 2 catalog projects named «
+said: AssertionError: picked 1 of 2 catalog projects named «Song Sinh 0882298c»: expected { subdivisionKey: 'sinh-a-0882298c' } to match object { problem: 'project-ambiguous' }
+result: red as pinned

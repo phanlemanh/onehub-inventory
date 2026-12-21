@@ -281,6 +281,8 @@ test.describe("E8 · the record only reads", () => {
       "Trạng thái",
       "Giá chào",
       "Về tay",
+      // Row BH-6: who keeps the unit, right after what the seller nets.
+      "Đầu chủ",
       "Diện tích",
       "Phòng ngủ",
       // Row 3g (option C, 2026-11-17; sửa sau ký): the four details as columns after the bedrooms.

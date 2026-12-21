@@ -1,0 +1,8 @@
+case: E9-khop-nham-sau-nap
+broken: the match after a catalog load reads a unit of a company project as one without a project
+files: db/scripts/nap-danh-muc.ts, src/modules/company-config/store.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t the match after a catalog load
+exit: 1
+pinned: unit of company project X matched into Y: match after a load
+said: AssertionError: unit of company project X matched into Y: match after a load: expected 'unt_01M6YSNJ00GTTFYNWQQHCGEMRJ' to be null
+result: red as pinned

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "den": "5a7822dc52ef18a62dc353c604362b54f17d50ae",
+  "base": "3aab92c6ab6915a74ba0aeab18465cb94c3d0387",
+  "ghim": null,
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [
+    "src/modules/imports/ui/import-wizard.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 2,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

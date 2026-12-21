@@ -1,0 +1,8 @@
+case: E11-noi-cheo-san
+broken: the link to a project does not say whose project it is
+files: db/migrations/061_du_an_cho_khop.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-8 · link stays in the company
+exit: 1
+pinned: unit of B linked to a project of A
+said: AssertionError: expected 'unit of B linked to a project of A' to be 'company_pending_units_pending_subdivi…' // Object.is equality
+result: red as pinned

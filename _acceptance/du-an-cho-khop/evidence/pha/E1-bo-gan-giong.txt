@@ -1,0 +1,8 @@
+case: E1-bo-gan-giong
+broken: no project is near another
+files: src/modules/company-config/project-names.ts
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop.test.ts -t project search
+exit: 1
+pinned: near name «[^»]+» not asked
+said: AssertionError: near name «ocean pảk 1» not asked: expected 'near name «ocean pảk 1» not asked' to be null
+result: red as pinned

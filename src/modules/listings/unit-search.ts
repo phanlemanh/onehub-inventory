@@ -29,6 +29,8 @@ interface PendingRow {
   raw_code: string;
   building_text: string | null;
   unit_text: string | null;
+  catalog_project: string | null;
+  company_project: string | null;
   subdivision_key: string | null;
   /** The catalog unit the pending unit was matched to, if any. */
   unit_key: string | null;
@@ -50,7 +52,11 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key from company_pending_units
+    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key,
+            (select n.name from catalog_nodes n where n.slug = company_pending_units.subdivision_key) as catalog_project,
+            (select s.name from company_pending_subdivisions s
+              where s.id = company_pending_units.pending_subdivision_id) as company_project
+       from company_pending_units
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
   );
@@ -70,12 +76,33 @@ async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<Pendin
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
+/**
+ * The company's waiting unit of this code that has a project, beside the catalog units the code found: the catalog can
+ * have the code in another project, and the company's own unit, with its open listing, is the one a person may mean.
+ */
+async function waitingInProject(c: DbClient, code: string): Promise<string[]> {
+  const { rows } = await c.query(
+    `select id::text from company_pending_units
+      where retired_at is null and unit_key is null and upper(raw_code) = upper(btrim($1))
+        and (subdivision_key is not null or pending_subdivision_id is not null)`,
+    [code],
+  );
+  return (rows as { id: string }[]).map((r) => r.id);
+}
+
+function projectOf(p: PendingRow): { name: string; source: "catalog" | "company" } | undefined {
+  if (p.catalog_project) return { name: p.catalog_project, source: "catalog" };
+  if (p.company_project) return { name: p.company_project, source: "company" };
+  return undefined;
+}
+
 const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   kind: "pending",
   pendingId: p.id,
   rawCode: p.raw_code,
   ...(p.building_text ? { buildingText: p.building_text } : {}),
   ...(p.unit_text ? { unitText: p.unit_text } : {}),
+  ...(projectOf(p) ? { project: projectOf(p)! } : {}),
   ...(p.guess ? { propertySubType: p.guess } : {}),
   ...(open ? { openListingId: open } : {}),
 });
@@ -106,11 +133,16 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
       found.source === "pending" ? (found.unitKey ? [found.unitKey] : []) : found.unitKeys;
     const pendingId = found.source === "pending" ? found.pendingId : undefined;
     const units = await catalogUnits(c, keys);
-    const pending = pendingId && keys.length === 0 ? await pendingUnits(c, [pendingId]) : [];
+    const waiting = pendingId
+      ? keys.length === 0
+        ? [pendingId]
+        : []
+      : await waitingInProject(c, code);
+    const pending = await pendingUnits(c, waiting);
     const open = await openListingsOf(
       c,
       units.map((u) => u.upi),
-      pendingId ? [pendingId] : [],
+      pendingId ? [pendingId] : waiting,
     );
     const fromPending = pendingId ? open.onPending.get(pendingId) : undefined;
     const all: FoundUnit[] = [
@@ -123,7 +155,7 @@ export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearc
           ...(listing ? { openListingId: listing } : {}),
         };
       }),
-      ...pending.map((p) => pendingItem(p, fromPending)),
+      ...pending.map((p) => pendingItem(p, open.onPending.get(p.id))),
     ];
     return { code, units: await withPrevious(c, all), near: [] };
   }

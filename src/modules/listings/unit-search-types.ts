@@ -52,6 +52,8 @@ export type FoundUnit =
       rawCode: string;
       buildingText?: string;
       unitText?: string;
+      /** The project the pending unit belongs to (row DT-5): the catalog's, or one the company made. */
+      project?: { name: string; source: "catalog" | "company" };
       /** Row DT-7: the subtype the machine fills from its project or building (Hỏi-4 a); absent when none tells. */
       propertySubType?: string;
       openListingId?: string;

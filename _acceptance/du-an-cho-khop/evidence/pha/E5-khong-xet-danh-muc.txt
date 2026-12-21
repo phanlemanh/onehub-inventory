@@ -1,0 +1,8 @@
+case: E5-khong-xet-danh-muc
+broken: a new name is made without asking the catalog
+files: src/modules/company-config/projects.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-3 · one project per name
+exit: 1
+pinned: company project made for catalog name
+said: AssertionError: company project made for catalog name Đồng Mẫu fe29857a: expected { Object (pendingSubdivisionId) } to deeply equal { subdivisionKey: 'khu-bcb83ccc' }
+result: red as pinned
