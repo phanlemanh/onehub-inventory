@@ -142,7 +142,8 @@ const liveFields = async (e: Env, company: string) =>
 
 const FIELD = "Có sổ riêng";
 const FIELD_CODE = "co_so_rieng";
-const LONG = `khách đã xem ${"x".repeat(TEXT_VALUE_LIMIT - 20)}`;
+// Two short of the limit: the shortest note part with its « · » no longer fits, so every row with a note part overflows.
+const LONG = `khách đã xem ${"x".repeat(TEXT_VALUE_LIMIT - 15)}`;
 type Home = "cot" | "truong" | "khong" | "dai";
 type At = "dau" | "cuoi";
 type Own = "co-san" | "moi";
