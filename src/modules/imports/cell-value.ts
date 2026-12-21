@@ -6,8 +6,15 @@ import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/c
 import type { ListingStandardStatus } from "@/generated/ontology";
 
 import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
-import { holds, isAskedReason, isFarPrice, type ColumnFacts } from "./column-facts";
-import { readYesNo } from "./guess";
+import {
+  holds,
+  isAskedReason,
+  isFarPrice,
+  ownFieldOf,
+  yesNoReaderOf,
+  type ColumnFacts,
+} from "./column-facts";
+import { readYesNoWhole } from "./guess";
 import type { LayerView, Mark, ValueChoice } from "./mark";
 import {
   hasDeposit,
@@ -205,7 +212,8 @@ function splitOfText(
     const key = groupKey(part);
     return partKeys.has(key) || aliasByGroup(ctx.layer.aliases, field, key) !== undefined;
   };
-  const plan = planSplit(raw, kind, reads);
+  const yesNo = yesNoReaderOf(ownFieldOf(target, ctx.layer)?.name ?? "");
+  const plan = planSplit(raw, kind, reads, yesNo);
   if (!plan.split) return plan;
   const doubt = (text: string) => isAskedReason(markWhole(target, text, noChoice).why);
   return doubt(raw) || doubt(plan.read) ? null : plan;
@@ -382,7 +390,8 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
     value = read?.value ?? null;
   } else if (field.kind === "date") value = readDate(raw, { readOn: ctx.today, notFuture: false });
   else if (field.kind === "boolean") {
-    value = readYesNo(raw);
+    // A yes or no with other words is not read by its first word: those words would be lost (nap-tep-co-khong-giu-chu).
+    value = readYesNoWhole(raw, field.name);
   } else if (field.kind === "single_select") {
     const options = field.options;
     const words: ClosedSet = { source: options, entries: () => options.map((o): Entry => [o, o]) };
