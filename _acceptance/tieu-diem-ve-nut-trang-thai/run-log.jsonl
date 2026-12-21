@@ -43,3 +43,6 @@
 {"kind":"thuoc-vat","ts":"2026-12-21T19:25:55Z","round":2,"san":"45cd691f5b195ecaac1fe2934a9c99a5895185bb","vat":[1,0],"thuoc":[2,1],"ho_so":[1538,0],"nhat":1,"lan":0,"tep_thuoc":["_acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh"]}
 {"kind":"cay-doi","ts":"2026-12-21T19:25:55Z","round":2,"luot_ts":"2026-12-21T18:43:46Z","sha":"1629404c417e5495dbf013292f15898a4441785a","tep":[{"tep":"design/release-notes.md","doi":"đổi nội dung"}],"commit":[],"moi":[]}
 {"kind":"ghi-boi-tac-tu-cham","ts":"2026-12-21T19:25:55Z","round":2,"luot_ts":"2026-12-21T18:43:46Z","sha":"1629404c417e5495dbf013292f15898a4441785a","tac_tu":[],"tep_khong_ro":["design/release-notes.md"]}
+{"kind":"thuoc-vat","ts":"2026-12-21T19:27:48Z","round":2,"san":"45cd691f5b195ecaac1fe2934a9c99a5895185bb","vat":[11,0],"thuoc":[2,1],"ho_so":[3049,0],"nhat":1,"lan":0,"tep_thuoc":["_acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh"]}
+{"kind":"cay-doi","ts":"2026-12-21T19:27:48Z","round":2,"luot_ts":"2026-12-21T18:43:46Z","sha":"1629404c417e5495dbf013292f15898a4441785a","tep":[{"tep":"design/release-notes.md","doi":"commit"}],"commit":["c222f9c9"],"moi":[]}
+{"kind":"ghi-boi-tac-tu-cham","ts":"2026-12-21T19:27:48Z","round":2,"luot_ts":"2026-12-21T18:43:46Z","sha":"1629404c417e5495dbf013292f15898a4441785a","tac_tu":[],"tep_khong_ro":["design/release-notes.md"]}
