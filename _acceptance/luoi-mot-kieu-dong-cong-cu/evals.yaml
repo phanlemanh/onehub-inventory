@@ -106,7 +106,7 @@ evals:
       - "Open _acceptance/luoi-mot-kieu-dong-cong-cu/evidence/sau/ : one frame per grid at 1440 and 360 (inventory, contacts, sent, labels, fields, aliases, pending-units, templates), contacts-1440-mo.png, sent-1440-ho-so.png, contacts-1440-toi.png, fields-1440-toi.png."
       - "Open the matching frames in _acceptance/luoi-mot-kieu-dong-cong-cu/evidence/truoc/ (same grids on main before this row)."
       - "Reference approved at the scope gate: _acceptance/luoi-mot-kieu-dong-cong-cu/figures/dong-cong-cu-1440.jpg and figures/dien-thoai-360.jpg."
-    expected: "Sau: tám bảng nhìn như một — bên trái trống hoặc «Trạng thái», bên phải «Hiển thị» rồi nút toàn màn hình, cùng chỗ ở mọi bảng; nút việc chính ở đầu màn cùng cỡ, không biểu tượng; bảng nào cũng có đường kẻ trên; ở 360 «Hiển thị» còn chữ; hồ sơ mở không che nút nào; đọc được ở sáng và tối. Trước: bảy bảng có nút «Cột» ở bên trái."
+    expected: "Sau: tám bảng nhìn như một — bên trái trống hoặc «Trạng thái», bên phải «Hiển thị» rồi nút toàn màn hình, cùng chỗ ở mọi bảng; nút việc chính ở đầu màn cùng cỡ, không biểu tượng; bảng nào cũng có đường kẻ trên; ở 360 «Hiển thị» còn chữ; hồ sơ mở không che nút nào của dòng công cụ (nút việc chính ở đầu màn bị ngăn nổi che là như hôm nay, theo AC-6); đọc được ở sáng và tối. Trước: bảy bảng có nút «Cột» ở bên trái."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E12

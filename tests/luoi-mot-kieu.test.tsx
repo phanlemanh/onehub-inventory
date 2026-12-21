@@ -11,7 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
-import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { GRID_COPY, GRID_I18N } from "@/components/candidate/grid-copy";
 import { GRID_PARTS } from "@/modules/company-config/ui";
 
 import { GRID_LIST } from "./e2e/luoi-mot-kieu-buoc";
@@ -172,8 +172,36 @@ const WORD_ALLOWED: readonly (readonly [file: string, line: string, why: string]
   ],
 ];
 
+/** Every key path of a word table whose value is the word, read from the table itself, not from its source text. */
+function wordKeys(table: unknown, path: string[] = []): string[][] {
+  if (typeof table === "string") return table === "Cột" ? [path] : [];
+  if (!table || typeof table !== "object") return [];
+  return Object.entries(table).flatMap(([key, value]) => wordKeys(value, [...path, key]));
+}
+
+const COPY_FILE = "components/candidate/grid-copy.ts";
+
+/**
+ * The word reaches a button only through a string in src/ or through a key of the grid's two word tables. The strings
+ * are swept line by line above; the tables are read here: the shared copy holds the word under no key, and the one key
+ * of the supplier's labels that holds it (the sub-menu inside a column's header menu) is read by no file of ours.
+ */
+function checkWordTables(
+  files: Files,
+  copy: unknown = GRID_COPY,
+  labels: unknown = GRID_I18N,
+): void {
+  const inCopy = wordKeys(copy);
+  if (inCopy.length > 0) throw new Error(`the grid's copy holds «Cột» at ${inCopy[0]!.join(".")}`);
+  for (const key of wordKeys(labels).map((path) => path.at(-1)!))
+    for (const [file, text] of Object.entries(files))
+      if (file !== COPY_FILE && /\bGRID_I18N\b/.test(text) && new RegExp(`\\b${key}\\b`).test(text))
+        throw new Error(`separate column button in ${file}`);
+}
+
 function checkOneColumnButton(files: Files): void {
   if (!files[FRAME]) throw new Error("no grid found in src");
+  checkWordTables(files);
   const used = new Set<string>();
   for (const [file, text] of Object.entries(files)) {
     if (/\bDataGridColumnVisibility\b|columns-toggle/.test(text) || OWN_WORD.test(text))
@@ -205,6 +233,18 @@ describe("no grid has a column button of its own (AC-8 b)", () => {
     console.log(`files read: ${Object.keys(files).length}`);
     checkOneColumnButton(files);
     expect(Object.keys(GRID_COPY.sheet)).not.toContain("columns");
+  });
+
+  it("break: the exempt label read by a grid of ours, and the word put in the shared copy, are caught", () => {
+    const reads =
+      'import { GRID_I18N } from "./grid-copy";\nexport const B = () => <Button>{GRID_I18N.labels?.columnsMenu}</Button>;';
+    expect(broken(OWN, reads)).toThrow(`separate column button in ${OWN}`);
+    expect(() =>
+      checkWordTables(sources(), {
+        ...GRID_COPY,
+        sheet: { ...GRID_COPY.sheet, columnButton: "Cột" },
+      }),
+    ).toThrow("the grid's copy holds «Cột» at sheet.columnButton");
   });
 
   it("break: the word added to the grid's copy, and an exemption left behind, are caught", () => {

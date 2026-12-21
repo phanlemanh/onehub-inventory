@@ -48,6 +48,14 @@ KEEP_OLD = {
         """["the same button, named for assistive tech only", '<Button aria-label="Cột" />'],""",
         """"columns-toggle",""",
         """menu.dataset["slot"] = "columns-toggle";""",
+        # The sweep of every «Cột» string (round 1 fix) and of the two word tables (round 2 fix), and their breaks.
+        """'columnsMenu: "Cột",',""",
+        """'`${names.length > 1 ? "Các cột" : "Cột"} ${names.map((n) => `«${n}»`).join(", ")} chưa giữ được làm ${word("CustomField")} — bạn về bước Ghép cột xem lý do và sửa trước khi áp.`,',""",
+        """if (typeof table === "string") return table === "Cột" ? [path] : [];""",
+        """sheet: { ...GRID_COPY.sheet, columnButton: "Cột" },""",
+        """expect(broken(COPY, copy.replace("sheet: {", 'sheet: {\\n    columnButton: "Cột",'))).toThrow(""",
+        """expect(broken(COPY, copy.replace('columnsMenu: "Cột",', 'columnsMenu: "Các cột",'))).toThrow(""",
+        """'const COPY = { columnButton: "Cột" };\\nexport const B = () => <Button>{COPY.columnButton}</Button>;',""",
     ],
     # «Cột» as the title of a made-up column, not a button.
     "tests/lop-rieng-cot.test.ts": ["""const col = customColumn({ code: "x", header: "Cột", kind: columnKindOf(kind) });"""],
