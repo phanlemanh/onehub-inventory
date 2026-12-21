@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 4383634d2d6315cf7b71799ba2a186d964da55a4
+verified_commit: 97060c9bc74bf4b7b1b78ff87ca315a271f69df2
 human_signoff: Manh Phan 2026-12-21
 ---
 
@@ -235,3 +235,7 @@ none — every multi-run eval is uniform
 
 Round 1: E1 failed — the pinned case count in chay.sh was 11 but the test file has 12 cases, so the lệnh stopped there and the later commands did not run inside E1. Returned to implementation. Round 1 also carried one in-contract finding (AC-5, pending unit loses the row road).
 Round 2: all 15 evals pass (E12 carried from round 1), make check and npm run build pass; one in-contract finding (AC-10, old browser suites not run by E10) and several out-of-contract items await a human at Gate 2 — see review-findings.md.
+
+### Re-pin lần 1 — 2026-12-21, do bai-cu.mjs đọc mã thoát của vitest (Ngoài-13 của 18d, hàng bai-cu-doc-ma-thoat-vitest)
+run_id: repin-20261221T161921Z-96372
+sha: 97060c9bc74bf4b7b1b78ff87ca315a271f69df2 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E11 · diff chạm vật đo ngoài làn máy: E11 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E13 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E14 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs), E15 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs)
