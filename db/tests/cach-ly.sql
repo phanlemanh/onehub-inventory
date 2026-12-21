@@ -76,63 +76,63 @@ create temp table luat_thu_hep (bang name not null, luat name not null, bieu_thu
 insert into luat_thu_hep values
   -- 006_bang_quyen_theo_vai.sql: one's own row, or every row of the company when listMembers allows it.
   ('company_members', 'company_members_by_permission',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) OR (app.allowed(''listMembers''::text) = ''company''::text))'),
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) OR (( SELECT app.allowed(''listMembers''::text) AS allowed) = ''company''::text))'),
   -- 006_bang_quyen_theo_vai.sql: only manageAgreements adds or changes an agreement.
-  ('agreements', 'agreements_insert_by_permission', '(app.allowed(''manageAgreements''::text) = ''company''::text)'),
-  ('agreements', 'agreements_update_by_permission', '(app.allowed(''manageAgreements''::text) = ''company''::text)'),
+  ('agreements', 'agreements_insert_by_permission', '(( SELECT app.allowed(''manageAgreements''::text) AS allowed) = ''company''::text)'),
+  ('agreements', 'agreements_update_by_permission', '(( SELECT app.allowed(''manageAgreements''::text) AS allowed) = ''company''::text)'),
   -- 007_danh_muc_nhu_invest.sql (hàng 7d): only manageCompanyCodes adds or changes a company's own codes.
   ('company_catalog_aliases', 'company_catalog_aliases_insert_by_permission',
-   '(app.allowed(''manageCompanyCodes''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''manageCompanyCodes''::text) AS allowed) = ''company''::text)'),
   ('company_catalog_aliases', 'company_catalog_aliases_update_by_permission',
-   '(app.allowed(''manageCompanyCodes''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''manageCompanyCodes''::text) AS allowed) = ''company''::text)'),
   -- 009_goc_nhin.sql (hàng 2c): a saved view is touched only by the person who saved it, and only when the permission
   -- table allows the action of that command.
   ('saved_view', 'saved_view_own_read',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''listSavedViews''::text) IS NOT NULL))'),
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (( SELECT app.allowed(''listSavedViews''::text) AS allowed) IS NOT NULL))'),
   ('saved_view', 'saved_view_own_insert',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''saveView''::text) IS NOT NULL))'),
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (( SELECT app.allowed(''saveView''::text) AS allowed) IS NOT NULL))'),
   ('saved_view', 'saved_view_own_update',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''editView''::text) IS NOT NULL))'),
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (( SELECT app.allowed(''editView''::text) AS allowed) IS NOT NULL))'),
   ('saved_view', 'saved_view_own_delete',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''removeView''::text) IS NOT NULL))'),
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (( SELECT app.allowed(''removeView''::text) AS allowed) IS NOT NULL))'),
   -- 010_lop_rieng_cua_san.sql (hàng 7e): the company layer is read with readCompanyLayer, added with addCompanyLayer and
   -- changed with the write actions that table uses.
-  ('company_labels', 'company_labels_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
-  ('company_labels', 'company_labels_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
+  ('company_labels', 'company_labels_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
+  ('company_labels', 'company_labels_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_labels', 'company_labels_update_by_permission',
-   '((app.allowed(''editCompanyLayer''::text) = ''company''::text) OR (app.allowed(''retireCompanyLayer''::text) = ''company''::text))'),
-  ('company_fields', 'company_fields_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
-  ('company_fields', 'company_fields_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
+   '((( SELECT app.allowed(''editCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text))'),
+  ('company_fields', 'company_fields_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
+  ('company_fields', 'company_fields_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_fields', 'company_fields_update_by_permission',
-   '((app.allowed(''editCompanyLayer''::text) = ''company''::text) OR (app.allowed(''retireCompanyLayer''::text) = ''company''::text))'),
-  ('company_value_aliases', 'company_value_aliases_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
-  ('company_value_aliases', 'company_value_aliases_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
+   '((( SELECT app.allowed(''editCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text))'),
+  ('company_value_aliases', 'company_value_aliases_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
+  ('company_value_aliases', 'company_value_aliases_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_value_aliases', 'company_value_aliases_update_by_permission',
-   '((app.allowed(''editCompanyLayer''::text) = ''company''::text) OR (app.allowed(''retireCompanyLayer''::text) = ''company''::text))'),
+   '((( SELECT app.allowed(''editCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text))'),
   -- 062_can_cho_hoi_quyen_mot_lan.sql (hàng DT-5a): the same question, asked once for each statement, not for each row.
   ('company_pending_units', 'company_pending_units_read_by_permission',
    '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
-  ('company_pending_units', 'company_pending_units_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
+  ('company_pending_units', 'company_pending_units_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_pending_units', 'company_pending_units_update_by_permission',
-   '((app.allowed(''retireCompanyLayer''::text) = ''company''::text) OR (app.allowed(''matchPendingUnits''::text) = ''company''::text))'),
-  ('company_import_templates', 'company_import_templates_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
-  ('company_import_templates', 'company_import_templates_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
+   '((( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''matchPendingUnits''::text) AS allowed) = ''company''::text))'),
+  ('company_import_templates', 'company_import_templates_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
+  ('company_import_templates', 'company_import_templates_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',
-   '((app.allowed(''editCompanyLayer''::text) = ''company''::text) OR (app.allowed(''retireCompanyLayer''::text) = ''company''::text))'),
+   '((( SELECT app.allowed(''editCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text))'),
   -- 012_thue_phi.sql (hàng 19): the fee items are read with readFeeSchedule and written with setFeeSchedule.
-  ('company_fee_items', 'company_fee_items_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
-  ('company_fee_items', 'company_fee_items_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
-  ('company_fee_items', 'company_fee_items_update_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
+  ('company_fee_items', 'company_fee_items_read_by_permission', '(( SELECT app.allowed(''readFeeSchedule''::text) AS allowed) = ''company''::text)'),
+  ('company_fee_items', 'company_fee_items_insert_by_permission', '(( SELECT app.allowed(''setFeeSchedule''::text) AS allowed) = ''company''::text)'),
+  ('company_fee_items', 'company_fee_items_update_by_permission', '(( SELECT app.allowed(''setFeeSchedule''::text) AS allowed) = ''company''::text)'),
   -- 024_lich_su_muc_thue_phi.sql (hàng 19b): the applied versions are read with readFeeSchedule, added with setFeeSchedule.
-  ('company_fee_schedule_versions', 'company_fee_schedule_versions_read_by_permission', '(app.allowed(''readFeeSchedule''::text) = ''company''::text)'),
-  ('company_fee_schedule_versions', 'company_fee_schedule_versions_insert_by_permission', '(app.allowed(''setFeeSchedule''::text) = ''company''::text)'),
+  ('company_fee_schedule_versions', 'company_fee_schedule_versions_read_by_permission', '(( SELECT app.allowed(''readFeeSchedule''::text) AS allowed) = ''company''::text)'),
+  ('company_fee_schedule_versions', 'company_fee_schedule_versions_insert_by_permission', '(( SELECT app.allowed(''setFeeSchedule''::text) AS allowed) = ''company''::text)'),
   -- 013_bang_can_chao.sql (hàng 10): listings and their unit links are read with viewListings, changed with
   -- updateListing; 015 (hàng 11) replaces the two insert rules below: createListing went live.
-  ('listings', 'listings_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  ('listings', 'listings_read_by_permission', '(( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)'),
   ('listings', 'listings_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true))))'),
-  ('listings', 'listings_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
-  ('listing_units', 'listing_units_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+   '((( SELECT app.allowed(''createListing''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''createListing''::text) AS allowed) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true))))'),
+  ('listings', 'listings_update_by_permission', '(( SELECT app.allowed(''updateListing''::text) AS allowed) = ''company''::text)'),
+  ('listing_units', 'listing_units_read_by_permission', '(( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)'),
   -- 044_sua_go_xoa_du_lieu.sql (hàng 18b, Hỏi-9): a removed listing leaves every read of the API role.
   ('listings', 'listings_read_not_removed', '(removed_at IS NULL)'),
   -- 019 (hàng 11): own scope links a unit only to a listing the person keeps.
@@ -140,29 +140,29 @@ insert into luat_thu_hep values
   -- listing whose pending link was just moved.
   -- 053_gan_can_tra_mot_tin.sql: both link rules ask app.listing_kept_by_me instead of their own EXISTS over listings.
   ('listing_units', 'listing_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)) OR ((app.allowed(''updateListing''::text) = ''company''::text) AND (EXISTS ( SELECT
+   '((( SELECT app.allowed(''createListing''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''createListing''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)) OR ((( SELECT app.allowed(''updateListing''::text) AS allowed) = ''company''::text) AND (EXISTS ( SELECT
    FROM listing_pending_units p
   WHERE ((p.listing_id = listing_units.listing_id) AND (p.moved_at IS NOT NULL))))))'),
-  ('listing_units', 'listing_units_update_by_permission', '(app.allowed(''updateListing''::text) = ''company''::text)'),
+  ('listing_units', 'listing_units_update_by_permission', '(( SELECT app.allowed(''updateListing''::text) AS allowed) = ''company''::text)'),
   -- 015_nhap_excel.sql (hàng 11): createListing adds a listing (own scope: one the person keeps); a listing is deleted only
   -- when undoImport allows it, it belongs to an import not undone and nobody changed it since (version 1); imports are
   -- read with viewImports, opened with importListings, written further or undone with continueImport or undoImport.
   ('listings', 'listings_delete_by_permission',
    '((import_run_id IS NOT NULL) AND (version = 1) AND (EXISTS ( SELECT
    FROM import_runs r
-  WHERE ((r.id = listings.import_run_id) AND (r.status <> ''undone''::text) AND ((app.allowed(''undoImport''::text) = ''company''::text) OR ((app.allowed(''undoImport''::text) = ''own''::text) AND ((r.imported_by)::text = current_setting(''app.user_id''::text, true))))))))'),
+  WHERE ((r.id = listings.import_run_id) AND (r.status <> ''undone''::text) AND ((( SELECT app.allowed(''undoImport''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''undoImport''::text) AS allowed) = ''own''::text) AND ((r.imported_by)::text = current_setting(''app.user_id''::text, true))))))))'),
   ('listing_pending_units', 'listing_pending_units_read_by_permission',
-   '(app.allowed(''viewListings''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)'),
   ('listing_pending_units', 'listing_pending_units_insert_by_permission',
-   '((app.allowed(''createListing''::text) = ''company''::text) OR ((app.allowed(''createListing''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+   '((( SELECT app.allowed(''createListing''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''createListing''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_pending_units', 'listing_pending_units_update_by_permission',
-   '(app.allowed(''updateListing''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''updateListing''::text) AS allowed) = ''company''::text)'),
   ('import_runs', 'import_runs_read_by_permission',
-   '(app.allowed(''viewImports''::text) = ''company''::text)'),
+   '(( SELECT app.allowed(''viewImports''::text) AS allowed) = ''company''::text)'),
   ('import_runs', 'import_runs_insert_by_permission',
-   '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''importListings''::text) = ''company''::text) OR ((app.allowed(''importListings''::text) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
+   '(((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((( SELECT app.allowed(''importListings''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''importListings''::text) AS allowed) = ''own''::text) AND ((list_agent_user_id)::text = current_setting(''app.user_id''::text, true)))))'),
   ('import_runs', 'import_runs_update_by_permission',
-   '((app.allowed(''continueImport''::text) = ''company''::text) OR (app.allowed(''undoImport''::text) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''continueImport''::text) = ''own''::text) OR (app.allowed(''undoImport''::text) = ''own''::text))))'),
+   '((( SELECT app.allowed(''continueImport''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''undoImport''::text) AS allowed) = ''company''::text) OR (((imported_by)::text = current_setting(''app.user_id''::text, true)) AND ((( SELECT app.allowed(''continueImport''::text) AS allowed) = ''own''::text) OR (( SELECT app.allowed(''undoImport''::text) AS allowed) = ''own''::text))))'),
   -- 022_chu_nha_cua_can.sql (hàng 13, so-chu-nha): owners of a listing are read with viewOwnerPhone, added with
   -- addListingOwner (by the person of the session, not removed) and removed with removeListingOwner (a row not yet
   -- removed, and the change is a removal by the person of the session) — company-wide, or own: the listing the person
@@ -170,13 +170,13 @@ insert into luat_thu_hep values
   -- and added by a person allowed to record an owner. A reveal mark is added by the person who reveals, for an owner
   -- not removed that this person may read; nobody reads the marks (no SELECT grant).
   ('listing_owners', 'listing_owners_read_by_permission',
-   '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+   '((( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_owners', 'listing_owners_insert_by_permission',
-   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND (removed_at IS NULL) AND ((app.allowed(''addListingOwner''::text) = ''company''::text) OR ((app.allowed(''addListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND (removed_at IS NULL) AND ((( SELECT app.allowed(''addListingOwner''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''addListingOwner''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
   ('listing_owners', 'listing_owners_update_by_permission',
-   '((removed_at IS NULL) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+   '((removed_at IS NULL) AND ((( SELECT app.allowed(''removeListingOwner''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''removeListingOwner''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
   ('listing_owners', 'listing_owners_update_by_permission',
-   '((removed_at IS NOT NULL) AND ((removed_by)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''removeListingOwner''::text) = ''company''::text) OR ((app.allowed(''removeListingOwner''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
+   '((removed_at IS NOT NULL) AND ((removed_by)::text = current_setting(''app.user_id''::text, true)) AND ((( SELECT app.allowed(''removeListingOwner''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''removeListingOwner''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id))))'),
   -- 028_lien_he_tren_luoi.sql (hàng 13a, lien-he-tren-luoi) replaces the two contact rules of 022: a contact is read
   -- with viewContacts, or under row 13's rule; it is added by a person allowed to add a contact or record an owner, who
   -- is its creator and its member in charge; a contact not removed is changed by a person allowed to edit, remove or
@@ -184,19 +184,19 @@ insert into luat_thu_hep values
   -- action and «own»). A reveal mark of the contacts screen names the person who reveals and a contact whose numbers
   -- app.contact_phones gives that person.
   ('contacts', 'contacts_read_by_permission',
-   '((app.allowed(''viewContacts''::text) IS NOT NULL) OR ((app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   '((( SELECT app.allowed(''viewContacts''::text) AS allowed) IS NOT NULL) OR ((( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
   WHERE ((o.contact_id = contacts.id) AND (o.removed_at IS NULL))))))'),
   ('contacts', 'contacts_insert_by_permission',
-   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND ((owner_member)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''createContact''::text) IS NOT NULL) OR (app.allowed(''addListingOwner''::text) IS NOT NULL)))'),
+   '(((created_by)::text = current_setting(''app.user_id''::text, true)) AND ((owner_member)::text = current_setting(''app.user_id''::text, true)) AND ((( SELECT app.allowed(''createContact''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''addListingOwner''::text) AS allowed) IS NOT NULL)))'),
   ('contacts', 'contacts_update_by_permission',
-   '((removed_at IS NULL) AND ((app.allowed(''updateContact''::text) IS NOT NULL) OR (app.allowed(''removeContact''::text) IS NOT NULL) OR (app.allowed(''mergeContacts''::text) IS NOT NULL)))'),
+   '((removed_at IS NULL) AND ((( SELECT app.allowed(''updateContact''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''removeContact''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''mergeContacts''::text) AS allowed) IS NOT NULL)))'),
   ('contacts', 'contacts_update_by_permission',
    '(((updated_by)::text = current_setting(''app.user_id''::text, true)) AND ((removed_at IS NULL) OR ((removed_by)::text = current_setting(''app.user_id''::text, true))))'),
   ('contact_phone_reveals', 'contact_phone_reveals_insert_by_permission',
    '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (cardinality(app.contact_phones(contact_id)) > 0))'),
   ('owner_phone_reveals', 'owner_phone_reveals_insert_by_permission',
-   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (app.allowed(''viewOwnerPhone''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   '(((user_id)::text = current_setting(''app.user_id''::text, true)) AND (( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) IS NOT NULL) AND (EXISTS ( SELECT
    FROM listing_owners o
   WHERE ((o.listing_id = owner_phone_reveals.listing_id) AND (o.contact_id = owner_phone_reveals.contact_id) AND (o.removed_at IS NULL)))))'),
   -- 026_anh_can.sql (hàng 15): Public photos are read with viewListings, Private ones with viewInternalPhotos (own
@@ -204,62 +204,62 @@ insert into luat_thu_hep values
   -- updateListingPhoto or removeListingPhoto (the same own scope); bytes follow their photo row: read when the row is,
   -- added with addListingPhoto, removed with removeListingPhoto or addListingPhoto.
   ('listing_photos', 'listing_photos_read_by_permission',
-   '(((permission = ''Public''::text) AND (app.allowed(''viewListings''::text) = ''company''::text)) OR (app.allowed(''viewInternalPhotos''::text) = ''company''::text) OR ((app.allowed(''viewInternalPhotos''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+   '(((permission = ''Public''::text) AND (( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)) OR (( SELECT app.allowed(''viewInternalPhotos''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''viewInternalPhotos''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_photos', 'listing_photos_insert_by_permission',
-   '((app.allowed(''addListingPhoto''::text) = ''company''::text) OR ((app.allowed(''addListingPhoto''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+   '((( SELECT app.allowed(''addListingPhoto''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''addListingPhoto''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('listing_photos', 'listing_photos_update_by_permission',
-   '((app.allowed(''updateListingPhoto''::text) = ''company''::text) OR (app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (((app.allowed(''updateListingPhoto''::text) = ''own''::text) OR (app.allowed(''removeListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(listing_id)))'),
+   '((( SELECT app.allowed(''updateListingPhoto''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''removeListingPhoto''::text) AS allowed) = ''company''::text) OR (((( SELECT app.allowed(''updateListingPhoto''::text) AS allowed) = ''own''::text) OR (( SELECT app.allowed(''removeListingPhoto''::text) AS allowed) = ''own''::text)) AND app.listing_kept_by_me(listing_id)))'),
   ('photo_bytes', 'photo_bytes_read_by_permission',
    '(EXISTS ( SELECT
    FROM listing_photos p
   WHERE (p.id = photo_bytes.photo_id)))'),
   ('photo_bytes', 'photo_bytes_insert_by_permission',
-   '(app.allowed(''addListingPhoto''::text) IS NOT NULL)'),
+   '(( SELECT app.allowed(''addListingPhoto''::text) AS allowed) IS NOT NULL)'),
   ('photo_bytes', 'photo_bytes_delete_by_permission',
    '(EXISTS ( SELECT
    FROM listing_photos p
-  WHERE ((p.id = photo_bytes.photo_id) AND ((app.allowed(''removeListingPhoto''::text) = ''company''::text) OR (app.allowed(''addListingPhoto''::text) = ''company''::text) OR (((app.allowed(''removeListingPhoto''::text) = ''own''::text) OR (app.allowed(''addListingPhoto''::text) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))'),
+  WHERE ((p.id = photo_bytes.photo_id) AND ((( SELECT app.allowed(''removeListingPhoto''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''addListingPhoto''::text) AS allowed) = ''company''::text) OR (((( SELECT app.allowed(''removeListingPhoto''::text) AS allowed) = ''own''::text) OR (( SELECT app.allowed(''addListingPhoto''::text) AS allowed) = ''own''::text)) AND app.listing_kept_by_me(p.listing_id))))))'),
   -- 029_lan_gui.sql (hàng 16): share links are read with listShareLinks (own scope: the links one sent) and added with
   -- createShareLink in one's own name only; the units of a link follow their link: read when the link is, added to a
   -- link one sent.
   ('share_link', 'share_link_read_by_permission',
-   '((app.allowed(''listShareLinks''::text) = ''company''::text) OR ((app.allowed(''listShareLinks''::text) = ''own''::text) AND ((sender_id)::text = current_setting(''app.user_id''::text, true))))'),
+   '((( SELECT app.allowed(''listShareLinks''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''listShareLinks''::text) AS allowed) = ''own''::text) AND ((sender_id)::text = current_setting(''app.user_id''::text, true))))'),
   ('share_link', 'share_link_insert_by_permission',
-   '((app.allowed(''createShareLink''::text) IS NOT NULL) AND ((sender_id)::text = current_setting(''app.user_id''::text, true)))'),
+   '((( SELECT app.allowed(''createShareLink''::text) AS allowed) IS NOT NULL) AND ((sender_id)::text = current_setting(''app.user_id''::text, true)))'),
   ('share_link_listing', 'share_link_listing_read_by_permission',
    '(EXISTS ( SELECT
    FROM share_link l
   WHERE (l.id = share_link_listing.share_link_id)))'),
   ('share_link_listing', 'share_link_listing_insert_by_permission',
-   '((app.allowed(''createShareLink''::text) IS NOT NULL) AND (EXISTS ( SELECT
+   '((( SELECT app.allowed(''createShareLink''::text) AS allowed) IS NOT NULL) AND (EXISTS ( SELECT
    FROM share_link l
   WHERE ((l.id = share_link_listing.share_link_id) AND ((l.sender_id)::text = current_setting(''app.user_id''::text, true))))))'),
   -- 030_lich_su_tin_rao.sql (hàng 3c): the history is read with viewListings; an event is added only under the person's
   -- own id, by a role that may change or create listings.
-  ('listing_events', 'listing_events_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  ('listing_events', 'listing_events_read_by_permission', '(( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)'),
   ('listing_events', 'listing_events_insert_by_permission',
-   '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((app.allowed(''updateListing''::text) IS NOT NULL) OR (app.allowed(''createListing''::text) IS NOT NULL)))'),
+   '(((actor_user_id)::text = current_setting(''app.user_id''::text, true)) AND ((( SELECT app.allowed(''updateListing''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''createListing''::text) AS allowed) IS NOT NULL)))'),
   -- 032_nhat_ky_quan_tri.sql (hàng 19a): the admin log is read with viewAdminLog (Hỏi-2); no role adds, changes or
   -- removes a line, only the triggers' writer function (Hỏi-5).
-  ('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)'),
+  ('admin_events', 'admin_events_read_by_permission', '(( SELECT app.allowed(''viewAdminLog''::text) AS allowed) IS NOT NULL)'),
   -- 034_cuoc_goi_chu_nha.sql (hàng 14a): calls are read with viewListings; a call is added only under the person's own
   -- id, by a list agent who keeps the listing.
-  ('owner_calls', 'owner_calls_read_by_permission', '(app.allowed(''viewListings''::text) = ''company''::text)'),
+  ('owner_calls', 'owner_calls_read_by_permission', '(( SELECT app.allowed(''viewListings''::text) AS allowed) = ''company''::text)'),
   ('owner_calls', 'owner_calls_insert_by_permission',
    '(((caller_user_id)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
   -- 037_gia_day_chu_noi.sql (hàng 14b): floors are read with viewOwnerPhone as the owners of the listing are; a floor is
   -- added only under the person's own id, by a list agent who keeps the listing, as a call is.
   ('owner_floor_prices', 'owner_floor_prices_read_by_permission',
-   '((app.allowed(''viewOwnerPhone''::text) = ''company''::text) OR ((app.allowed(''viewOwnerPhone''::text) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
+   '((( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) = ''company''::text) OR ((( SELECT app.allowed(''viewOwnerPhone''::text) AS allowed) = ''own''::text) AND app.listing_kept_by_me(listing_id)))'),
   ('owner_floor_prices', 'owner_floor_prices_insert_by_permission',
    '(((recorded_by)::text = current_setting(''app.user_id''::text, true)) AND (''ListAgent''::text = ANY (app.member_roles())) AND app.listing_kept_by_me(listing_id))'),
   -- 052_dem_luot_goi_ai.sql (hàng NT-K): the company's count of AI calls is read, opened and raised only by a person who
   -- may import files in the company.
-  ('import_ai_call_days', 'import_ai_call_days_read_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
-  ('import_ai_call_days', 'import_ai_call_days_insert_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
-  ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
+  ('import_ai_call_days', 'import_ai_call_days_read_by_permission', '(( SELECT app.allowed(''importListings''::text) AS allowed) IS NOT NULL)'),
+  ('import_ai_call_days', 'import_ai_call_days_insert_by_permission', '(( SELECT app.allowed(''importListings''::text) AS allowed) IS NOT NULL)'),
+  ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(( SELECT app.allowed(''importListings''::text) AS allowed) IS NOT NULL)'),
   -- 051_so_do_toc_do.sql (hàng 20a): a speed sample is added only when the permission table allows recordWebVitals.
-  ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(app.allowed(''recordWebVitals''::text) IS NOT NULL)');
+  ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(( SELECT app.allowed(''recordWebVitals''::text) AS allowed) IS NOT NULL)');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
