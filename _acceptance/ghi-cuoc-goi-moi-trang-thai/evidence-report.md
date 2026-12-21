@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7e62da3edb89b5c703ef8cd0a6b7139fdf6dd5de
+verified_commit: c749bfe5079f23c56fb2d4a6a5adf7eed7c1a2a8
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -213,3 +213,7 @@ none — every multi-run eval is uniform
 
 Round 1: bị chặn — bảng kết quả ở khổ 360 và 414 cắt chữ và cuộn ngang (E1U). Returned to implementation.
 Round 2: tất cả eval xanh sau khi sửa mở tấm kết quả từ đáy trên điện thoại (f6373d7fd, 7e62da3ed); E1, E6, E2, E2L, E9, E10, E1K, E1U chạy lại, E3, E4, E5, E7, E8, E11 mang từ round 1.
+
+### Re-pin lần 1 — 2026-12-21, do gộp main 847db93ac và DT-3 vào một PR theo lệnh G; 18d 0d052eaad..ee1e2c2da không đổi mã ngoài _acceptance
+run_id: repin-20261221T070411Z-51551
+sha: c749bfe5079f23c56fb2d4a6a5adf7eed7c1a2a8 · suites: 3 lệnh exit 0 · evals: 13/13 eval máy đạt kỳ vọng · ngoài làn máy: E1U · diff chạm vật đo ngoài làn máy: E1U — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 7e62da3 (paths không giao phần đổi, không chạy lại): E11←minted-ghi-cuoc-goi-moi-trang-thai-E11-r1 · chạy lại theo phần đổi: E1 (vùng bị chạm: src/modules/listings/listings-http.ts), E2 (vùng bị chạm: src/modules/listings/ui/record-parts/call-result.tsx), E2L (vùng bị chạm: src/modules/listings/save-door.ts), E3 (vùng bị chạm: db/migrations/059_dat_duong_tin_rao.sql), E4 (vùng bị chạm: src/modules/listings/listings-http.ts), E5 (vùng bị chạm: src/modules/listings/listings-http.ts), E6 (vùng bị chạm: src/modules/listings/listings-http.ts), E7 (vùng bị chạm: db/migrations/059_dat_duong_tin_rao.sql), E8 (vùng bị chạm: db/migrations/059_dat_duong_tin_rao.sql), E9 (vùng bị chạm: db/migrations/059_dat_duong_tin_rao.sql), E10 (vùng bị chạm: db/migrations/059_dat_duong_tin_rao.sql), E1K (lệnh mang biến shell — không biết lệnh đọc tệp nào)
