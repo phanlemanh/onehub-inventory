@@ -1,21 +1,19 @@
 ---
 schema_version: 2
 feature_slug: nang-kit-3-10-0
-verdict: REJECT
-failed_evals: [E9, E10]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8428f1cc2656ae988b8f6a2df85d921c3885b0b2
+verified_commit: 5a23bbf0172dddbea39c865e728f8c5d9ef10f8c
 human_signoff:
 ---
 
 # Evidence Report: nang-kit-3-10-0
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
-
-Round 3. Báo cáo này thay toàn bộ báo cáo round 2; lịch sử các round nằm ở mục Iterations. Bộ test không chạy: eval đỏ E9.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -28,121 +26,138 @@ Round 3. Báo cáo này thay toàn bộ báo cáo round 2; lịch sử các roun
 | E6 | AC-6 | script | PASS (mang từ vòng 2) |
 | E7 | AC-7 | script | PASS (mang từ vòng 2) |
 | E8 | AC-8 | script | PASS |
-| E9 | AC-8 | script | FAIL |
-| E10 | AC-9 | script | FAIL |
+| E9 | AC-8 | script | PASS |
+| E10 | AC-9 | script | PASS |
 | E11 | AC-10 | script | PASS |
 
 ## Evidence
 
+- eval: E1
+  run_id: minted-nang-kit-3-10-0-E1-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/settings.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E2
+  run_id: minted-nang-kit-3-10-0-E2-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/tag.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E3
+  run_id: minted-nang-kit-3-10-0-E3-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/ci-line.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E4
+  run_id: r2-l4-1-20261220062529
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/kiem-ban-cai.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E5
+  run_id: minted-nang-kit-3-10-0-E5-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/kit-diff.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
 - eval: E12
-  run_id: r3-l1-1-20261221094431
+  run_id: minted-nang-kit-3-10-0-E12-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-10-0/rang/gate-closure.mjs
-  verified_at: 2026-12-21T09:44:31Z
+  verified_at: 2026-12-21T12:09:45Z
   output: |
     gate-closure: on HEAD against origin/main, kit v3.9.0 full, v3.10.0 full and v3.10.0 core-only print the same 203 verdict lines (rules ran=4); gate cards of nang-kit-3-10-0 byte-identical
+
+- eval: E6
+  run_id: minted-nang-kit-3-10-0-E6-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/s4-args-same.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
+
+- eval: E7
+  run_id: minted-nang-kit-3-10-0-E7-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nang-kit-3-10-0/rang/dot-shape.mjs
+  verified_at: 2026-12-20T06:25:29Z
+  carried_from_round: 2
+  output: |
+    carry-forward tu round 2 — delta khong cham paths cua eval
 
 - eval: E8
   run_id: minted-nang-kit-3-10-0-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-10-0/rang/gate-branch.mjs
-  verified_at: 2026-12-21T09:44:31Z
+  verified_at: 2026-12-21T12:09:45Z
   output: |
     gate-branch: kit v3.10.0 (KIT_TAG of ci.yml) ran 4 rules on HEAD against origin/main; 1 VIOLATION lines, all naming nang-kit-3-10-0
 
 - eval: E9
-  run_id: 50772346739
-  exit_code: 2
+  run_id: 50777091638
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-10-0/rang/ci-run.mjs
-  verified_at: 2026-12-21T09:44:31Z
+  verified_at: 2026-12-21T12:09:45Z
   output: |
-    ci-run: CI run 50772346739 on 8428f1cc not finished (in_progress)
-  note: lượt CI trên đúng HEAD chưa xong lúc chấm nên eval không đọc được dòng rules ran của việc gate; chấm lại khi lượt CI đã xong.
+    ci-run: gate job of run 50777091638 on 5a23bbf0 ran with KIT_TAG v3.10.0; pre-merge-check rules ran=4
 
 - eval: E10
   run_id: minted-nang-kit-3-10-0-E10-r3
-  exit_code: 2
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-21T09:44:31Z
+  verified_at: 2026-12-21T12:09:45Z
   output: |
-    make check chạy trên khe phụ (mini-m6-02, may-phu-onehub-inventory); bước lint chỉ có 3 cảnh báo, không có lỗi.
-    Bước typecheck dừng: .next/types/validator.ts báo TS2307 ở ba chỗ, không tìm thấy module
-    src/app/api/v1/listings/[id]/claim/route.js, src/app/api/v1/listings/[id]/list-agent/route.js
-    và src/app/api/v1/web-vitals/route.js.
-    make: *** [typecheck] Error 2
+    may-phu-xuat-xu: Mini M6-01 phu-2
 
 - eval: E11
   run_id: minted-nang-kit-3-10-0-E11-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nang-kit-3-10-0/rang/two-way.mjs
-  verified_at: 2026-12-21T09:44:31Z
+  verified_at: 2026-12-21T12:09:45Z
   output: |
-    node --test: duration_ms 535270.968542; không có bài đỏ.
-
-- eval: E1
-  run_id: minted-nang-kit-3-10-0-E1-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/settings.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E2
-  run_id: minted-nang-kit-3-10-0-E2-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/tag.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E3
-  run_id: minted-nang-kit-3-10-0-E3-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/ci-line.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E4
-  run_id: r2-l4-1-20261220062529
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/kiem-ban-cai.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E5
-  run_id: minted-nang-kit-3-10-0-E5-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/kit-diff.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E6
-  run_id: minted-nang-kit-3-10-0-E6-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/s4-args-same.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
-
-- eval: E7
-  run_id: minted-nang-kit-3-10-0-E7-r2
-  exit_code: 0
-  verifier: _acceptance/nang-kit-3-10-0/rang/dot-shape.mjs
-  verified_at: 2026-12-20T06:25:29Z
-  carried_from_round: 2
-  note: carry-forward tu round 2 — delta khong cham paths cua eval
+    ℹ duration_ms 595803.467583
 
 ### Lệnh suite (hồi quy)
 
-bo test khong chay: eval do E9
+- cmd: npm run build
+  run_id: minted-nang-kit-3-10-0-SUITE-build-r3
+  exit_code: 0
+  verified_at: 2026-12-21T12:09:45Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-nang-kit-3-10-0-SUITE-DATABASE_URL_make_e2e-r3
+  exit_code: 0
+  verified_at: 2026-12-21T12:09:45Z
 
 ## Known limits
 
@@ -150,7 +165,7 @@ bo test khong chay: eval do E9
 
 ## Analyst
 
-none — moi eval feature deu red tren baseline (co phan biet) không áp dụng: không eval nào có baseline đo được round này; các eval mới đều baseline n-a. Không eval nào được xác định là không-phân-biệt.
+none — moi eval feature deu red tren baseline (co phan biet) khong the khang dinh: moi eval deu baseline n-a, khong eval nao duoc do tren code cu.
 
 Baseline khong do
 - node _acceptance/nang-kit-3-10-0/rang/gate-closure.mjs: bo qua baseline: tep _acceptance/nang-kit-3-10-0/rang/gate-closure.mjs co o cay dang kiem nhung chua co o merge-base eb6aa942eae17a1934fa26d97c15f3c8f998e6af — eval moi, chay tren code cu khong phan biet gi
@@ -159,14 +174,12 @@ Baseline khong do
 - make check: baseline vuot tran 180 giay/lenh — da dung ca cay tien trinh; BLOCKED ha tang, khong phai ket qua cua code cu
 - node --test _acceptance/nang-kit-3-10-0/rang/two-way.mjs: bo qua baseline: tep _acceptance/nang-kit-3-10-0/rang/two-way.mjs co o cay dang kiem nhung chua co o merge-base eb6aa942eae17a1934fa26d97c15f3c8f998e6af — eval moi, chay tren code cu khong phan biet gi
 
-Lệnh đỏ không gắn eval: không có. Hai lệnh đỏ đều gắn eval: ci-run.mjs (E9) và make check (E10).
-
 ## Variance
 
 none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: BLOCKED — E9 còn chờ lượt CI 50500032496, E11 và E12 quá hạn thời gian.
-Round 2: BLOCKED — bộ e2e (DATABASE_URL= make e2e) vượt giới hạn thời gian 60 phút, bị kit dừng; failed_evals rỗng.
-Round 3: REJECT — E9 chưa đọc được vì lượt CI trên HEAD 8428f1cc chưa xong; E10 (make check) dừng ở bước typecheck trên khe phụ với ba lỗi TS2307 trong .next/types/validator.ts. E8, E11, E12 xanh; E1–E7 carry-forward từ round 2.
+Round 1: BLOCKED — ha tang (khong phai loi code); chu ky chay lai o round sau.
+Round 2: BLOCKED — e2e suite bi cong cu cat (timeout); E1-E7 xanh va duoc mang sang round 3.
+Round 3: E9 (CI chua xong tren HEAD) va E10 (.next cu tren worktree mini dung chung) do ha tang o lan chay dau; chay lai tren 5a23bbf0 voi CI da xong: E8, E9, E10, E11, E12 va hai lenh suite xanh; E1-E7 mang sang tu round 2.

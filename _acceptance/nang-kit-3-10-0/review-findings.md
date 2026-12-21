@@ -1,28 +1,49 @@
-# Review findings — nang-kit-3-10-0 (round 3)
+# Review findings: nang-kit-3-10-0 (round 3)
 
 ## Trong hợp đồng
 
-Không có finding nào map được vào AC.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The reason field in the evidence-report front matter is a JSON array, not the plain string the template asks for, and the blocked: list was dropped**
+- **Round 3 records two infrastructure failures as code FAIL/REJECT, and the exit card tells the owner to fix code**
+  Người dùng thấy gì: Báo cáo của lượt chấm thứ ba ghi hai phép đo là hỏng do mã, trong khi thực ra máy chấm chưa đo được. Người quyết có thể hiểu nhầm là mã còn lỗi và tốn thêm một lượt chấm.
+  Căn cứ: Hậu quả nhẹ: không mất hay lộ dữ liệu nào, chỉ làm sai cách đếm lượt chấm, và chạy lại hai phép đo khi máy chấm sạch sẽ cho kết quả đúng.
+  file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Round 3 records two failures that were really 'could not grade' as code failures (REJECT), so the verdict is wrong**
+  Người dùng thấy gì: Một lượt chấm chưa đo được gì về mã lại bị tính như mã đã hỏng, nên lượt này chiếm mất một suất trong trần ba lượt. Người dùng sản phẩm không bị ảnh hưởng, chỉ người duyệt bị đẩy sớm vào quyết định lối ra.
+  Căn cứ: Hậu quả nhẹ và tự gỡ được bằng cách chấm lại hai phép đo; không ảnh hưởng dữ liệu hay người dùng cuối, sửa việc ghi sổ rẻ.
+  file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The exit card tells the owner to fix code and gives a false reason for its recommendation**
+  Người dùng thấy gì: Thẻ đưa cho chủ kho nói rằng phải quay lại sửa mã và lý do khuyến nghị là vòng đang tiến, nhưng cả hai đều không đúng. Chủ kho có thể quyết định vượt trần dựa trên chẩn đoán sai.
+  Căn cứ: Hậu quả vừa nhưng chỉ ở khâu quyết định của người duyệt: không mất dữ liệu, và ghi rõ chẩn đoán đúng trong sổ hạn chế là đủ để người ký không bị dẫn sai.
+  file: `_acceptance/nang-kit-3-10-0/card.html`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The reason field in the evidence-report front matter is a JSON array, not the plain string the template asks for, and the blocked: list was dropped (r3 · tệp đã đổi)**
   Người dùng thấy gì: The line on the sign-off card that says why the run could not finish will show raw technical text instead of one readable sentence. The owner can still read the verdict, but has to look past the clutter.
   Căn cứ: Impact is cosmetic and light: nothing is lost or wrong, the owner only sees a messier line on the card, and the report can be tidied later at low cost.
   file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
   severity: low
   Đề xuất: known-limits
 
-- **The Iterations section erased the round 1 history instead of keeping it**
+- **The Iterations section erased the round 1 history instead of keeping it (r3 · tệp đã đổi)**
   Người dùng thấy gì: Someone reading the report cannot see from it alone why the first round was blocked. The reason is still in the other run records.
   Căn cứ: Impact is light: no data is lost for good because the round 1 details survive in the run logs, and redoing the report just to restore one line costs more than it gives.
   file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
   severity: low
   Đề xuất: wont-fix
 
-- **evidence-report.md gives the timed-out e2e suite exit_code 1, which contradicts run-log (exit_code null, cannot_run) and the kit's tool-kill rule**
+- **evidence-report.md gives the timed-out e2e suite exit_code 1, which contradicts run-log (exit_code null, cannot_run) and the kit's tool-kill rule (r3 · tệp đã đổi)**
   Người dùng thấy gì: The report says the long browser-test run failed outright, when it was actually cut off for taking too long. A reader could take it for a real failure, though the overall result still says blocked.
   Căn cứ: Impact is light to moderate: the headline verdict is right and nothing is lost, but the number is misleading to anyone reading only that line, so it should be noted as a known limit.
   file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
@@ -65,7 +86,5 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   Đề xuất: known-limits
 
 ## Chưa adversarial-verify (refuter chết)
-
-Không có.
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
