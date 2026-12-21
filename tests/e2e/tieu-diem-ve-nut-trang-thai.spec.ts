@@ -1,3 +1,4 @@
+// decision:focus-follows-the-reopened-grid
 // Row BH-4 × AC-9 on a slow machine: after a status picked by keys the grid is reopened, and the keyboard stands on the
 // status button of the NEW grid. Lost on GitHub's runner (20/12/2026, main 8b421ff0): the browser drew a frame before
 // React had put the new grid in, so focus given on that frame went to the old button and left the page with it. Here
