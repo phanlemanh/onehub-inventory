@@ -1,0 +1,1 @@
+DT-8: a low-rise listing holds its own land and road values (eight fields, migration 059) with their sources; they come along when the unit is offered again and enter the unit's history by name — _acceptance/dat-va-duong-thap-tang

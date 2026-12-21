@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Listing } from "../../generated/ontology";
+import { formatArea } from "../../lib/format";
 import {
   applyChange,
   effectiveAttributes,
@@ -14,7 +15,7 @@ import {
   sourceWins,
   unitKind,
 } from "./index";
-import { UNIT_ATTRIBUTE_COPY } from "./ui/unit-attribute-copy";
+import { UNIT_ATTRIBUTE_COPY, attributeInput } from "./ui/unit-attribute-copy";
 
 const CATALOG = {
   livingArea: 68.5,
@@ -112,6 +113,30 @@ describe("doc-gia-tri", () => {
   it("reads a living area as brokers type it", () => {
     for (const typed of ["72,5", "72.5", "72,5 m2", "72,5m²", " 72,5 M2 "])
       expect(readLivingArea(typed), typed).toEqual({ ok: true, value: 72.5 });
+  });
+
+  it("reads the thousands of an area as the product writes them, and its own text back to the same number (DT-8)", () => {
+    for (const [typed, value] of [
+      ["1.250", 1250],
+      ["1.250 m²", 1250],
+      ["1.250,5", 1250.5],
+      ["9.999", 9999],
+      ["12500", 12500],
+      ["72.5", 72.5],
+    ] as const)
+      expect(readLivingArea(typed), typed).toEqual({ ok: true, value });
+    for (const value of [72.5, 90, 1250, 1250.5])
+      expect(readLivingArea(formatArea(value)), formatArea(value)).toEqual({ ok: true, value });
+    for (const value of [72.5, 1250.5, 12345.25])
+      expect(readLivingArea(attributeInput(value))).toEqual({ ok: true, value });
+  });
+
+  it("refuses a dotted area from 10.000 m² up: a decimal dot and a thousand look the same there (DT-8)", () => {
+    for (const typed of ["10.000", "72.125", "72.125 m²", "72.125,5", "1.234.567"])
+      expect(readLivingArea(typed), typed).toEqual({ ok: false, problem: "dot-unclear" });
+    expect(UNIT_ATTRIBUTE_COPY.problem("livingArea", "dot-unclear", " 72.125 ")).toBe(
+      "Chưa rõ dấu chấm trong «72.125» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.",
+    );
   });
 
   it("refuses an area that is empty, words, zero or negative, with its sentence", () => {

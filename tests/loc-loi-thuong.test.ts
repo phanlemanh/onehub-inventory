@@ -120,6 +120,8 @@ const WORDS_TABLE: readonly WordsCase[] = [
     refuses: [2],
   },
   { kind: "area", filter: ">70", want: "trên 70 m²", accepts: [70.5], refuses: [70] },
+  // Row DT-8: a length is a number rule like an area; its words carry no unit.
+  { kind: "length", filter: "4-6", want: "từ 4 đến 6", accepts: [4, 6], refuses: [3.99, 6.01] },
   {
     kind: "area",
     filter: "1200,5",
@@ -660,6 +662,7 @@ describe("filter address", () => {
 const KIND_WRITES: Readonly<Record<DisplayKind, "ghi" | "không ghi">> = {
   money: "ghi",
   area: "ghi",
+  length: "ghi",
   count: "ghi",
   date: "ghi",
   datetime: "ghi",
