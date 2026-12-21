@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-chon-tep-ro",
-  "ghi_luc": "2026-12-21T20:26:49Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-21T23:18:21Z",
+  "vong_cham": 3,
   "luot": [
     {
       "vong": 1,
@@ -11,6 +11,11 @@
     },
     {
       "vong": 2,
+      "verdict": "PASS",
+      "tang": []
+    },
+    {
+      "vong": 3,
       "verdict": "PASS",
       "tang": []
     }
@@ -32,18 +37,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      136,
-      16
+      231,
+      30
     ],
     "thuoc": [
-      27,
+      48,
       3
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 8.52,
-    "gio_cho": 6.54,
-    "phan_tram_tuan": 2.53
+    "gio_may": 11.12,
+    "gio_cho": 7.12,
+    "phan_tram_tuan": 2.99
   }
 }

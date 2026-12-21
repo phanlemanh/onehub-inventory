@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-chon-tep-ro-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-21
@@ -85,3 +85,7 @@ mở cho đúng những vai có `importListings` như hôm nay.
 - Ngoài-5 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Nếu sau này ai đó lỡ bỏ một chữ lỗi bảng tính khỏi danh sách, bài kiểm vẫn xanh và người dùng có thể thấy ô lỗi đó không được giải thích. — `tests/nap-tep-chon-tep-ro.test.ts`
 - Ngoài-6 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm có thể báo xanh dù tên cột ở ghi chú bước 1 khác tên cột ở bước Ghép cột, nên người dùng có thể gặp hai tên khác nhau cho một cột mà không ai biết. — `tests/nap-tep-chon-tep-ro-man.test.tsx`
 - Ngoài-7 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm chưa tự đối chiếu tên «Cột N» ở ghi chú với bước Ghép cột, nên một lệch số thứ tự cột sau này có thể lọt qua. — `tests/nap-tep-chon-tep-ro.test.ts`
+- Ngoài-1 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm chạy thử trước khi chấm có thể báo xanh dù trình duyệt có cảnh báo lệch giao diện mà bộ kiểm chính thức sẽ bắt. Người dùng không thấy khác biệt, chỉ là lỗi loại này có thể chỉ lộ ra ở bước kiểm cuối. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Ngoài-2 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Chạy phép kiểm này từ dãy khác mà quên chỉ rõ dãy thì có thể ghi đè cơ sở dữ liệu thử của một dãy khác. Đó chỉ là dữ liệu thử dùng tạm, người dùng thật không bị ảnh hưởng. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Ngoài-3 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một số phép đo của hàng này có thể bỏ lọt cảnh báo lệch giao diện khi mở trang, nên báo xanh sớm hơn thực tế. Người dùng không thấy gì khác ngay, nhưng độ tin của phép đo thấp hơn lời ghi. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Ngoài-4 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm tương thích của màn Nạp tệp bỏ sót một bài kiểm cũng dựng màn này, nên nếu nút «Chọn tệp» hỏng ở chỗ đó thì phép kiểm riêng có thể không báo. Người dùng không thấy khác biệt. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
