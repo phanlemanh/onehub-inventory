@@ -1,0 +1,8 @@
+360-light listOptions=["Chưa ai giữ 2","[Tên] P 1","[Tên] Q 1"]
+360-light coveredOptions=0
+360-light keyboardFocus=Chưa ai giữ2
+360-light keyboardSelectNobody=pressed
+360-light footer=«2 / 4 dòng» chip=«Chưa ai giữ» units=[["S1.01-0501","Chưa ai giữ"],["S1.01-0502","Chưa ai giữ"]]
+360-dark listOptions=["Chưa ai giữ 2","[Tên] P 1","[Tên] Q 1"]
+360-dark coveredOptions=0
+360-dark footer=«2 / 4 dòng» chip=«Chưa ai giữ» units=[["S1.01-0501","Chưa ai giữ"],["S1.01-0502","Chưa ai giữ"]]
