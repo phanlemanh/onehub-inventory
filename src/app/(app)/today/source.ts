@@ -10,6 +10,7 @@ import { databaseConfigured } from "@/modules/identity/server";
 import {
   TODAY_ROLE,
   hasToday,
+  reminderMarksOf,
   todayQueue,
   vnDay,
   type InventoryData,
@@ -27,7 +28,9 @@ export function sampleToday(data: InventoryData, now: Date): TodayData {
   const current = data.current.map((l) =>
     data.keepers[l.id]?.kind === "viewer" ? { ...l, listAgentKey: SAMPLE_VIEWER } : l,
   );
-  return { queue: todayQueue(current, new Set([SAMPLE_VIEWER]), vnDay(now)) };
+  // DT-3: the sample has no event log and no calls, so every reminder counts from the day the unit entered (Hỏi-2).
+  const marks = new Map(current.map((l) => [l.id, reminderMarksOf(l, [], [])] as const));
+  return { queue: todayQueue(current, new Set([SAMPLE_VIEWER]), vnDay(now), { marks }) };
 }
 
 /** What Today's page is given: the read of MyToday, or, on the sample only, a list still on its way. */

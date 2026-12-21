@@ -780,7 +780,13 @@ insert into ham_cho_phep values
   -- no open contact; and the trigger guard that refuses a removed member as a listing's keeper or a contact's owner
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-17). Case 48 holds them.
   ('app.member_remove', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
-  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');
+  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
+  -- 054_nhan_can_doi_nguoi_giu.sql (hàng 18d): app.claim_listing(uuid), a list agent takes one unkept listing of the
+  -- session's company for himself; app.change_list_agent(uuid, uuid, uuid), a team lead moves one listing from the keeper
+  -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned
+  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
+  ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');
 do $$
 declare r record; k int := 0;
 begin
@@ -3192,5 +3198,49 @@ begin
   select relforcerowsecurity into f from pg_class where oid = 'web_vital_samples'::regclass;
   if not f then raise exception 'HỎNG so-do-toc-do-theo-san: bảng không ép row level security'; end if;
   raise notice 'ok so-do-toc-do-theo-san — chỉ thêm cho sàn của phiên khi có quyền, không đọc sửa xoá, ép row level security';
+end $$;
+rollback;
+
+-- 51. Calls in every status (row DT-2, hồ sơ ghi-cuoc-goi-moi-trang-thai, AC-9; migration 056): each of the eight new
+--     outcomes is added by A's keeper on A's listing and read by A's people only; B's list agent cannot add it on A's
+--     listing, and B's people do not see it. One case per outcome, named ghi-cuoc-goi-<outcome>.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Hold',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+set local role quy_hang_app;
+do $$
+declare
+  o text;
+  n int;
+begin
+  foreach o in array array['Talked', 'OwnerPaused', 'DetailsCompleted', 'DepositFell', 'OwnerResumed', 'StillPaused',
+                           'OwnerChangedMind', 'WantsToRelist'] loop
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+    perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+    insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values
+      ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001', o,
+       '00000000-0000-4000-8000-0000000000a2', '{ListAgent}');
+    select count(*) into n from owner_calls where outcome = o;
+    if n <> 1 then
+      raise exception 'HỎNG ghi-cuoc-goi-%: đối chứng — đầu chủ sàn A thấy % cuộc gọi %', o, n, o;
+    end if;
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+    perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+    select count(*) into n from owner_calls where outcome = o;
+    if n <> 0 then raise exception 'HỎNG ghi-cuoc-goi-%: sàn B thấy % cuộc gọi của sàn A', o, n; end if;
+    perform pg_temp.phai_loi('ghi-cuoc-goi-' || o,
+      format('insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+             '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', %L, '
+             '''00000000-0000-4000-8000-0000000000b2'', ''{ListAgent}'')', o), 'for table "owner_calls"');
+    raise notice 'ok ghi-cuoc-goi-% — kết quả % chỉ người giữ căn của sàn A thêm được, chỉ sàn A đọc được', o, o;
+  end loop;
 end $$;
 rollback;

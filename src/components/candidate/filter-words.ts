@@ -2,12 +2,13 @@
 // «Đang lọc» strip, the phone chips and the no-match sentence all call it, so a filter reads the same everywhere. A number
 // rule is read with the grid's own grammar (readNumberRule), so the words never say other than what the filter does.
 import type { DisplayKind } from "@/generated/display";
+import { EMPTY } from "@/lib/format";
 
 import type { FilterOption } from "./column-filter-cell";
 import type { TypedColumn } from "./column-kind";
 import { GRID_COPY } from "./grid-copy";
 import {
-  cellText,
+  columnCellText,
   filterModeFor,
   readNumberRule,
   type ColumnFilter,
@@ -94,11 +95,11 @@ function numberWords(kind: DisplayKind, rule: string, deals: MoneyDeals): string
   return kind === "money" && deals === "both" ? `${words} ${WORDS.leaseNote}` : words;
 }
 
-function valueLabel(kind: DisplayKind, value: string, options: readonly FilterOption[]): string {
+function valueLabel(column: TypedColumn, value: string, options: readonly FilterOption[]): string {
   const option = options.find((o) => o.value === value);
   if (option) return option.label;
-  if (kind === "boolean") return value === "true" ? GRID_COPY.yes : GRID_COPY.no;
-  return cellText(kind, value) || value;
+  if (column.kind === "boolean") return value === "true" ? GRID_COPY.yes : GRID_COPY.no;
+  return columnCellText(column, value) || (column.valueLabels ? EMPTY : value);
 }
 
 /**
@@ -113,9 +114,7 @@ export function filterWords(
   const mode = filterModeFor(column.kind);
   if (mode === "values") {
     const chosen = typeof filter === "string" ? [filter] : filter;
-    return chosen
-      .map((value) => valueLabel(column.kind, value, context.options ?? []))
-      .join(WORDS.or);
+    return chosen.map((value) => valueLabel(column, value, context.options ?? [])).join(WORDS.or);
   }
   if (typeof filter !== "string") return filter.join(WORDS.or);
   if (mode === "number") return numberWords(column.kind, filter, context.deals ?? "sale");

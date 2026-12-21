@@ -181,11 +181,5 @@ vong_doi:
       ly_do: "Legal, furniture, finance and occupancy are edited in row 3g; rows 4 and 3d edit price and status only."
     dua_len_ban: { co: activateListing }
     sua_thuoc_tinh_can: { co: updateListing }
-    nhan:
-      {
-        hang: "18c",
-        ly_do: "Taking a unit nobody keeps yet (moved to row 18c at 18a's scope gate).",
-      }
-    doi_nguoi_giu:
-      hang: "18c"
-      ly_do: "Changing who keeps a unit at an ordinary time, not only when someone leaves."
+    nhan: { co: claimListing }
+    doi_nguoi_giu: { co: changeListAgent }

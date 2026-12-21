@@ -1,0 +1,122 @@
+schema_version: 1
+feature_slug: hom-nay-nhac-coc-va-tam-ngung
+
+# NHÁP (dãy A, 19/12, trên main 535e52d6e; mở sau DT-2). Sửa theo phản biện context sạch 19/12 (gap-probe.md).
+# Lệnh riêng của hồ sơ: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh <nhóm>
+#
+# Nhóm của chay.sh (viết ở S3):
+#   luat     vitest · tests/nhac-coc-tam-ngung-luat.test.ts            (todayReminders: ngưỡng, mốc, NoAnswer, đổi giá chốt)
+#   man      vitest · tests/nhac-coc-tam-ngung-man.test.tsx            (khung riêng, lý do, bảng kết quả theo trạng thái)
+#   db       vitest db · tests/db/nhac-coc-tam-ngung.db.test.ts        (đọc sổ việc và cuộc gọi dưới vai ứng dụng)
+#   gia      vitest db · tests/db/nhac-coc-tam-ngung-gia.db.test.ts    (giá câu đọc mốc với vài nghìn việc)
+#   e2e-db   playwright -c playwright.db.config.ts · tests/e2e-db/nhac-coc-tam-ngung.spec.ts (bốn khổ, axe, không cuộn ngang)
+#   anh      playwright -c playwright.db.config.ts · cùng spec, --grep @anh (bốn ảnh cho E8)
+#   hang-14  bài hàng 14 nguyên văn, kê đích danh: tests/hom-nay-luat.test.ts, tests/hom-nay-man.test.tsx,
+#            tests/hom-nay-goi.test.tsx, tests/hom-nay-ngan.test.tsx, tests/hom-nay-dong-ket-qua.test.tsx,
+#            tests/hom-nay-khe-day.test.tsx, tests/hom-nay-ho-trang.test.ts, tests/db/hom-nay.db.test.ts,
+#            tests/db/sua-go-xoa-du-lieu.db.test.ts, tests/e2e-db/hom-nay.spec.ts; rồi node tools/typecheck_own.mjs
+#   Tên bài mới không mở đầu bằng «hom-nay-» để không lẫn vào nhóm hang-14.
+#
+# Ma trận viết trước:
+#   AC-1  coc-6-o        Đang giao dịch × (trước N₁, đúng N₁, sau N₁) × (mốc thắng là vào trạng thái / cuộc gọi có người nghe)
+#   AC-2  ngung-6-o      Tạm ngừng, cùng cách
+#   AC-1/2 loai-3-o      cuộc gọi NoAnswer mới hơn không đặt lại · việc StatusChanged chỉ đổi giá chốt không đặt lại · số ngày đếm từ lúc vào trạng thái
+#   AC-3  thieu-moc-3-o  không việc đổi trạng thái → ngày vào kho · căn nạp bằng load-sql · không gọi mốc thì todayQueue ra đúng như hàng 14
+#   AC-4  ghi-3-o        Cọc bể, bán lại (rời, vào Gọi chỉnh giá, N và M đổi) · Vẫn ngừng · Đã nói chuyện (rời, quay lại sau N)
+#   AC-5  khong-nghe-2-o «Không nghe máy» ở mỗi lời nhắc: căn còn trong khung, kể cả sau khi đọc lại từ máy chủ
+#   AC-7  ai-xem-3-o     ListAgent khác · người vừa TeamLead vừa ListAgent · sàn khác
+#   AC-9  chi-so-2-o     ghi từ khung lời nhắc: chỉ số của khung đổi; bảng khuôn hai chiều
+
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh luat
+    paths: [src/modules/listings/today-queue.ts, tests/nhac-coc-tam-ngung-luat.test.ts]
+    expected: "exit 0; mười lăm ô coc-6-o, ngung-6-o và loai-3-o xanh: căn Pending vào khung lời nhắc đúng từ ngày N₁, căn Hold từ ngày N₂, theo mốc muộn hơn giữa việc đổi sang trạng thái hiện tại và cuộc gọi có người nghe; cuộc gọi NoAnswer và việc chỉ đổi closePrice không đặt lại; số trên lý do đếm từ lúc vào trạng thái; căn ở bốn trạng thái khác không vào; queue.items, held, due không đổi so với khi không truyền lời nhắc. Chiều đỏ: tính NoAnswer là mốc thì 'no-answer call reset the reminder clock'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/today-read.ts, src/modules/listings/today-queue.ts, tests/db/nhac-coc-tam-ngung.db.test.ts]
+    expected: "exit 0; ba ô thieu-moc-3-o xanh trên Postgres, vai không sở hữu bảng: căn nạp bằng load-sql ở Pending (không việc nào trong sổ) đếm từ original_entry_timestamp; danh sách của Đầu chủ khác cùng sàn không đổi; mốc chỉ đọc cho id của căn trong danh sách người xem. Chiều đỏ: bỏ mốc thay thế thì 'pending listing without a status event dropped from Today'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-4
+    covers: [AC-4, AC-5, AC-9]
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/today-state.ts, src/modules/listings/ui/record-parts/call-result.tsx, tests/e2e-db/nhac-coc-tam-ngung.spec.ts]
+    expected: "exit 0; ô ghi-3-o, khong-nghe-2-o, chi-so-2-o xanh ở 1440 và 360: từ khung lời nhắc, «Cọc bể, bán lại» → căn rời khung trong cùng lần lưu, standard_status 'Active', một dòng owner_calls, căn có trong [data-slot=today-list] khi đủ điều kiện và dòng hàng tươi đổi N và M đúng luật; «Vẫn ngừng», «Đã nói chuyện» → căn rời khung, một dòng owner_calls, chỉ số của khung đổi; «Không nghe máy» → căn còn trong khung, cả sau page.reload(). Không reload ở các ô khác. Chiều đỏ: bảng ở Hôm nay không ghi dòng cuộc gọi thì 'reminder call left no owner_calls row'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh man
+    paths: [src/modules/workspace/ui/today-state.ts, src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/call-session.ts, src/modules/listings/ui/record-parts/call-result.tsx, tests/nhac-coc-tam-ngung-man.test.tsx]
+    expected: "exit 0; khung lời nhắc có data-slot riêng, khác today-list; «Không nghe máy» ở mỗi lời nhắc giữ căn trong khung; bảng kết quả mở từ căn Pending và Hold đưa đúng tập OUTCOMES_BY_STATUS của trạng thái ấy, và lựa chọn đã chọn còn sau khi phiên gọi đọc lại (call-session). Chiều đỏ: thêm «Hạ giá» vào bảng của căn Hold thì 'Hold reminder offers PriceLowered'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh hang-14
+    paths: [src/modules/listings/today-queue.ts, src/modules/listings/today-read.ts, src/modules/workspace/ui/**, src/modules/listings/ui/record-parts/call-result.tsx, "src/app/(app)/today/source.ts"]
+    expected: "exit 0; mười tệp bài kê ở nhóm hang-14 xanh và git diff của đúng mười tệp ấy so với nhánh chính, hay với đầu DT-2 (704747281) mà hàng này xây lên khi DT-2 chưa vào main, rỗng; typecheck_own xanh (các bài dựng TodayQueue bằng chữ vẫn đúng kiểu); PRICE_HELD_DAYS vẫn 10."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/today-read.ts, src/modules/listings/today-queue.ts, tests/db/nhac-coc-tam-ngung.db.test.ts]
+    expected: "exit 0; ba ô ai-xem-3-o xanh: readToday của ListAgent khác, của người vừa TeamLead vừa ListAgent, và của người sàn khác không có căn Pending hay Hold của Đầu chủ này; câu đọc sổ việc và cuộc gọi chạy trong withCompany của người xem. Chiều đỏ: bỏ lọc người giữ khi dựng lời nhắc thì 'reminder of <người> shown to <vai>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-8
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/**", "tests/e2e/**"]
+    expected: "exit 0; bộ trình duyệt đầy đủ của kho xanh ở bốn khổ, sáng và tối; axe không lỗi nặng mới; Hôm nay mẫu không cuộn ngang."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: ui-check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    layer: ui-observed
+    paths: [src/modules/workspace/ui/today-screen.tsx, src/modules/workspace/ui/today-copy.ts]
+    steps:
+      - "Open evidence/hom-nay-360-sang.png, hom-nay-414-toi.png, hom-nay-1024-sang.png and hom-nay-1440-toi.png from one run of `bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh anh` at the graded commit: Today on Postgres with both frames and one item of each of the three reasons."
+      - "Read each item's reason, its call button, the result line with its measures, and the result panel opened from a Hold item."
+    expected: "Ba loại lý do đọc được («Giá giữ …», «Đang giao dịch … ngày», «Tạm ngừng … ngày»), hai khung tách nhau, mỗi mục có nút gọi, bảng kết quả của căn Hold không có «Hạ giá»; chữ không bị cắt, không cuộn ngang, ở bốn khổ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E9
+    criterion: AC-9
+    covers: [AC-8, AC-9]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/trang-chu.md", "src/modules/workspace/ui/today-screen.tsx", "design/patterns/ho-so-can.md", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm trang-chu và ho-so-can; bảng «Danh sách việc ↔ chỉ số» có dòng của khung lời nhắc ở cả hai chiều."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh gia
+    layer: backend-effect
+    paths: [src/modules/listings/today-read.ts, tests/db/nhac-coc-tam-ngung-gia.db.test.ts]
+    expected: "exit 0; một Đầu chủ giữ 300 căn, sổ có 5 000 việc: readToday dưới vai ứng dụng xong dưới 300 ms trung vị năm lần; EXPLAIN dùng listing_events_listing_idx. Chiều đỏ: đọc mốc từng căn một thì vượt ngưỡng với 'reminder clock read per listing'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

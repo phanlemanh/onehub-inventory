@@ -43,6 +43,7 @@ import {
 import type { LearnedItem } from "../learned";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
+import { sentAtEnd } from "../split-write";
 import { hasColumnsToAsk, type Suggestion } from "../suggestion";
 import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, isAskedReason, type MarkedTable } from "../table";
@@ -455,7 +456,12 @@ export function ImportWizard({
               />
             ) : null}
             {step === 3 && marked ? (
-              <ValueQuestions marked={marked} choices={choices} choose={choose} />
+              <ValueQuestions
+                marked={marked}
+                rows={table?.rows ?? []}
+                choices={choices}
+                choose={choose}
+              />
             ) : null}
             {step === 4 && marked ? (
               <div className="flex flex-col gap-3">
@@ -700,9 +706,7 @@ export function ImportWizard({
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
                     choices={choices}
-                    newFieldColumns={marked.columns
-                      .filter((c) => c.target && "newField" in c.target)
-                      .map((c) => c.index)}
+                    newFieldColumns={sentAtEnd(marked.columns)}
                     open={openImport}
                     onBusy={setBusy}
                     onBanner={setBanner}
@@ -744,6 +748,7 @@ export function ApplyBatches(props: {
   words: string;
   table: Table;
   choices: Choices;
+  /** The columns whose cells the last batch carries for the whole file: new fields', and split ones (row NT-C3). */
   newFieldColumns: number[];
   open: () => Promise<string | null>;
   onBusy: (b: boolean) => void;

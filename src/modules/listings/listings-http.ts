@@ -25,7 +25,12 @@ import {
   type ListingRow,
 } from "./inventory-read";
 import { eventsOf } from "./events";
-import { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES } from "./owner-call";
+import {
+  NEEDS_READY,
+  OWNER_CALL_NOTE_MAX,
+  OWNER_CALL_OUTCOMES,
+  RECORD_ONLY_OUTCOMES,
+} from "./owner-call";
 import { writeFloorPrice } from "./floor-price-write";
 import { recordOwnerCall } from "./owner-calls";
 import { recordListingEvents } from "./record-events";
@@ -351,19 +356,15 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             listing.listAgentKey !== door.ctx.userId
           )
             return { kind: "forbidden" };
-          // Row 14a (AC-10): only a list agent who keeps an Active listing saves a call on it; the database checks the
-          // keeper and the role again on insert, and the whole save rolls back if it refuses.
+          // Row 14a (AC-10), row DT-2: only a list agent who keeps the listing saves a call on it, whatever its status; the
+          // database checks the keeper and the role again on insert, and the whole save rolls back if it refuses. Which
+          // outcome fits the status is the save door's rule (callParts), refused before anything is written.
           if (change.field === "call") {
             const roles = await c.query("select app.member_roles() as roles");
             const mine = ((roles.rows[0] as { roles: string[] | null }).roles ?? []).includes(
               "ListAgent",
             );
-            if (
-              !mine ||
-              listing.listAgentKey !== door.ctx.userId ||
-              listing.standardStatus !== "Active"
-            )
-              return { kind: "forbidden" };
+            if (!mine || listing.listAgentKey !== door.ctx.userId) return { kind: "forbidden" };
           }
           // Row 15 (AC-10): the button's move to Active passes the same rule the button showed, on the locked row.
           if (
@@ -375,15 +376,24 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             const ready = readyToList({ ...listing, unitNumber: await unitNumberOf(c, row) });
             if (!ready.ready) return { kind: "not-ready", missing: ready.missing };
           }
-          const next = applyChange(listing, change, at, custom);
+          // Row DT-2: «details completed» and «owner resumed» are judged ready on the unit's number, read on the locked row.
+          const judged =
+            change.field === "call" && NEEDS_READY.has(change.outcome)
+              ? { ...listing, unitNumber: await unitNumberOf(c, row) }
+              : listing;
+          const next = applyChange(judged, change, at, custom);
+          // Row DT-2: a call refused for readiness answers as the record's button does («listing-not-ready»).
+          if (!next.ok && next.why.rule === "not-ready")
+            return { kind: "not-ready", missing: next.why.missing };
           if (!next.ok) return { kind: "invalid", why: next.why };
           const l = next.listing;
           if (change.field === "unit") {
             const moved = await moveUnit(c, id, row.upi, change.upi);
             if (moved) return { kind: "invalid", why: moved };
           }
-          // «No answer» (row 14a): the call only — the listing, its version and its history stay as they are.
-          if (change.field === "call" && change.outcome === "NoAnswer") {
+          // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
+          // history stay as they are.
+          if (change.field === "call" && RECORD_ONLY_OUTCOMES.has(change.outcome)) {
             await recordOwnerCall(c, id, { outcome: change.outcome, note: change.note ?? null });
             return { kind: "saved", listing: l };
           }

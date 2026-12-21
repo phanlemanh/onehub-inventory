@@ -12,7 +12,16 @@ mau_dang_chay:
   tep: "src/modules/listings/ui/listing-record-full.tsx"
 khe_bat_buoc: [title, body]
 cam_ngoai_khuon: [Sheet, Dialog, DataGrid]
-ngoai_le: []
+ngoai_le:
+  - tep: "src/modules/listings/ui/record-parts/claim.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
+  - tep: "src/modules/listings/ui/record-parts/claim.test.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
+  - tep: "src/modules/listings/ui/record-parts/keeper-change.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
 nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa cả hồ sơ một lần, xác nhận và xem lịch sử
 ---
 
@@ -56,6 +65,8 @@ nơi.
 | Đầu phần 5 | nút của phần                                                                               | 3e       | «Báo sai thông tin»                                            |
 | Đầu phần 6 | `record-confirm` — nút của phần                                                            | 3c       | «Đã xác nhận với chủ nhà»                                      |
 | Đáy hồ sơ  | `record-footer` — đúng một nút                                                             | 3e, 14   | «Hỏi đầu chủ»; «Ghi cuộc gọi» cho người giữ căn                |
+| Đáy hồ sơ  | `record-footer` — căn đang mở chưa ai giữ (`RECORD_KEEPER.Foot`)                           | 18d      | «Nhận căn» cho người có `claimListing`; vai khác giữ dòng nhạt |
+| Đầu hồ sơ  | `record-more` — mục trước «Xoá căn»; hộp `keeper-change` (`RECORD_KEEPER.ChangeBox`)       | 18d      | «Đổi người giữ…»: chọn Đầu chủ đang làm hay «Chưa ai giữ»      |
 | Phần 2     | `record-quick-edit` — sửa giá và trạng thái tại chỗ                                        | 3d       | điện thoại: đổi giá, đổi trạng thái theo luật sửa trên ô       |
 | Đầu phần 9 | nút của phần Chủ nhà                                                                       | 13       | ghi số chủ nhà; gỡ chủ nhà ghi nhầm (theo luật «…»)            |
 | Phần 3     | `record-net` — dòng chữ, không nút; đọc `view.netBasis` do trang Bảng hàng ghép (tuỳ chọn) | 19b      | «Về tay … · theo mức từ <ngày>: …», kèm «mức cũ»               |
@@ -133,14 +144,20 @@ trang thử `/proto/ho-so-can` điền phần đứng thay vào cả bốn.
 Trạng thái thứ tư của khuôn (hàng 14a `ghi-cuoc-goi`; chủ kho «Chọn A» và «Chọn B» ngày 2026-12-11): người giữ căn ghi
 một cuộc gọi chủ nhà ngay trong hồ sơ, bảng vẫn thấy bên cạnh. Đặc tả: `docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md`.
 
-- Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi;
-  hẹp hơn thì mở ngăn kết quả của hàng 14 như cũ. Ngưỡng theo vùng làm việc, không theo khổ màn.
+- Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14), cho người giữ căn ở mọi trạng thái của căn (hàng DT-2
+  `ghi-cuoc-goi-moi-trang-thai`, quyết định 0087). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi; hẹp hơn thì
+  mở ngăn kết quả, cùng danh sách kết quả của trạng thái ấy. Ngưỡng theo vùng làm việc, không theo khổ màn.
 - Rộng: nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480; không dưới 320 (`callWidth`, `record-pin.ts`).
   Rời Gọi thì hồ sơ về độ rộng cũ, nổi hay ghim; cookie ghim không đổi.
-- Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; bốn kết quả H · G · B · K luôn thấy, ngoài tab; hàng tab «Tính
+- Kết quả theo trạng thái của căn (`callOptions`, bảng ở `owner-call.ts`): căn Đang bán giữ hàng H · G · B · K (ba lối 1–3
+  của B) và thêm hàng thứ hai «Chủ tạm ngừng» · «Chủ đổi ý» · «Đã nói chuyện», phím 4–6; trạng thái khác một hàng, phím số
+  từ 1, kết quả đổi căn trước rồi kết quả chỉ ghi. Kết quả chỉ ghi mang ghi chú, khoá tab «Còn thiếu» và ô giá đáy kèm lý do.
+  «Đã đủ thông tin» và «Chủ bán lại» bị từ chối khi căn chưa đủ để rao: ngăn nói mục còn thiếu bằng chữ của nút «Đưa lên
+  Đang bán», giữ mọi ô.
+- Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; các hàng kết quả luôn thấy, ngoài tab; hàng tab «Tính
   giá» · «Còn thiếu» (kèm số) · «Lịch sử» · «So giá» (căn bán, hàng 14b); đáy ô ghi chú, «Thôi» và «Lưu cuộc gọi». Đổi tab
   không mất chữ đã gõ.
-- Phím: H G B K chọn kết quả khi không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
+- Phím: H G B K (căn Đang bán) và phím số của hàng kết quả chọn kết quả khi tiêu điểm ở nhóm kết quả và không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
   đổi?» khi đã gõ. Vào Gọi thì tiêu điểm ở nhóm kết quả; rời thì tiêu điểm về nút đã mở.
 - Lưu một lần, qua cửa ghi của căn: một dòng cuộc gọi (`OwnerCall`) cùng giao dịch với thay đổi của căn. Lỗi lưu giữ mọi
   ô và nói lý do trên hai nút; không ghi gì vào trình duyệt.
