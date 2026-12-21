@@ -1,0 +1,8 @@
+case: E4-tao-khi-chon
+broken: a new project is made when its row is chosen
+files: src/modules/company-config/ui/project-field.tsx
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop-o.test.tsx -t ask before creating
+exit: 1
+pinned: 1 write before save, expected 0
+said: AssertionError: 1 write before save, expected 0: expected 1 to be +0 // Object.is equality
+result: red as pinned

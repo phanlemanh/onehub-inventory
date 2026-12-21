@@ -3,6 +3,7 @@
 // browser-safe: the four draft slots, the save, the move dialog and the tests (tests/them-can-kiem.test.ts, E10) all read
 // these, so each rule lives in one place. Every change returns a new state; nothing is changed in place.
 import { formatDate, formatMoney, statusLabel } from "@/lib/format";
+import { NO_PROJECT, sameProjectDraft, type ProjectDraft } from "@/modules/company-config/ui";
 
 import { PRICE_TYPED_LIMIT } from "../../add-listing-body";
 import { readPrice } from "../../edit-rules";
@@ -18,7 +19,8 @@ import { DRAFT_COPY } from "./draft-copy";
 export const DRAFT_TEXT_LIMIT = SEARCH_CODE_LIMIT;
 
 /** The draft's values that can carry an error under their input (T8). */
-export type DraftField = "code" | "buildingText" | "unitText" | "price" | "keeper" | DraftUnitField;
+export type DraftField =
+  "code" | "project" | "buildingText" | "unitText" | "price" | "keeper" | DraftUnitField;
 
 /** A unit value the draft keeps: the five of row 3h and, since row DT-8, the eight land and road values. */
 export type DraftUnitField = UnitAttributeField | LandRoadField;
@@ -37,6 +39,8 @@ export interface DraftState {
   chosen: FoundUnit | null;
   /** «Tạo căn tay»: the typed code becomes a pending unit of the company, with the tower and unit typed. */
   manual: boolean;
+  /** Row DT-5: the project of a unit the catalog does not have; kept only while the draft's unit can take one. */
+  project: ProjectDraft;
   buildingText: string;
   unitText: string;
   /** The list agent chosen to keep the unit; null: the session itself. */
@@ -62,6 +66,7 @@ export const EMPTY_DRAFT: DraftState = {
   code: "",
   chosen: null,
   manual: false,
+  project: NO_PROJECT,
   buildingText: "",
   unitText: "",
   keeper: null,
@@ -86,7 +91,7 @@ export function typeCode(s: DraftState, code: string): DraftState {
     chosen: null,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code"),
+    errors: without(s.errors, "code", "project"),
     submitError: null,
   };
 }
@@ -120,6 +125,19 @@ export function withReuse(s: DraftState, on: boolean): DraftState {
   return { ...s, reuse: false, price: filled ? "" : s.price, pricePrevious: null };
 }
 
+/** Whether a found unit can take a project: a pending unit that has none yet (row DT-5). */
+const unitTakesProject = (unit: FoundUnit): boolean => unit.kind === "pending" && !unit.project;
+
+/** Whether the draft's unit can take a project (row DT-5): one made by hand, or a pending unit that has none yet. */
+export const takesProject = (s: Pick<DraftState, "chosen" | "manual">): boolean =>
+  s.chosen ? unitTakesProject(s.chosen) : s.manual;
+
+/** Row DT-5: the project field as the person leaves it, or with what the search answered for the same text. */
+export function setProject(s: DraftState, project: ProjectDraft): DraftState {
+  if (sameProjectDraft(s.project, project)) return { ...s, project };
+  return { ...s, project, errors: without(s.errors, "project"), submitError: null };
+}
+
 /** Choosing a unit in the suggestions (one exact unit is chosen this way by itself): its code goes in the input. */
 export function chooseUnit(s: DraftState, unit: FoundUnit, code: string): DraftState {
   const cleared = withReuse(s, false);
@@ -128,9 +146,11 @@ export function chooseUnit(s: DraftState, unit: FoundUnit, code: string): DraftS
     code,
     chosen: unit,
     manual: false,
+    // Row DT-5: a unit that has its project takes no other one, so a project chosen before goes.
+    project: unitTakesProject(unit) ? s.project : NO_PROJECT,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code", "buildingText", "unitText"),
+    errors: without(s.errors, "code", "project", "buildingText", "unitText"),
     submitError: null,
   };
   return unit.previous?.reuseByDefault ? { ...withReuse(next, true), reuse: null } : next;
@@ -145,7 +165,7 @@ export function startManual(s: DraftState, code: string): DraftState {
     manual: true,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code"),
+    errors: without(s.errors, "code", "project"),
     submitError: null,
   };
 }

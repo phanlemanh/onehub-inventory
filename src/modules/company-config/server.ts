@@ -5,6 +5,7 @@ import { actionDoor, sessionDoor, withCompany } from "@/modules/identity/server"
 import { createCompanyLayerHandlers, type CompanyLayerHandlers } from "./company-layer-http";
 import { createFeeScheduleHandlers, type FeeScheduleHandlers } from "./fee-schedule-http";
 import { readFeeSchedule, type FeeScheduleView } from "./fee-store";
+import { createProjectsHandlers, type ProjectsHandlers } from "./projects-http";
 import { readLayer, type CompanyLayer, type RunAs } from "./store";
 
 // Server API of the company-config module (row 7e, decision 0029): the company layer's store. Every function takes the
@@ -31,6 +32,7 @@ export {
   resolveSpelling,
   retireItem,
   saveTemplate,
+  setUnitProject,
   type CodeLookupResult,
   type CompanyLayer,
   type LabelableConcept,
@@ -68,6 +70,28 @@ export {
   type CompanyLayerDeps,
   type CompanyLayerHandlers,
 } from "./company-layer-http";
+
+// Row DT-5 (du-an-cho-khop): the projects a pending unit can belong to, their search and their one write rule.
+export {
+  readCompanyProjectNames,
+  resolveProject,
+  searchProjects,
+  type ProjectChoice,
+  type ProjectOption,
+  type ProjectProblem,
+  type ProjectRefused,
+  type ProjectSearch,
+  type ResolvedProject,
+} from "./projects";
+export { createProjectsHandlers, type ProjectsDeps, type ProjectsHandlers } from "./projects-http";
+
+let projects: ProjectsHandlers | undefined;
+
+/** The handlers behind /api/v1/catalog/projects. */
+export function projectsHandlers(): ProjectsHandlers {
+  projects ??= createProjectsHandlers({ door: actionDoor, withCompany });
+  return projects;
+}
 
 let handlers: CompanyLayerHandlers | undefined;
 

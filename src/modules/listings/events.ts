@@ -124,6 +124,8 @@ export interface EventsContext {
   customKinds?: Readonly<Record<string, CustomFieldKind>>;
   /** The catalog unit codes before and after «Gắn sang căn khác»: the unit link is not on Listing. */
   unit?: { from: string; to: string };
+  /** Row DT-5: the record changed the unit's project; kept by name only, a company's project name is free text. */
+  project?: boolean;
 }
 
 const norm = (v: unknown) => (v === undefined ? null : v);
@@ -175,6 +177,7 @@ export function eventsOf(
   }
   if (change.field === "unit" && ctx.unit && ctx.unit.from !== ctx.unit.to)
     details.unit = { from: ctx.unit.from, to: ctx.unit.to };
+  if (change.field === "record" && ctx.project) details.project = { changed: true };
   const out: ListingEventDraft[] = [];
   if (Object.keys(price).length) out.push({ kind: "PriceChanged", change: price });
   if (Object.keys(status).length) out.push({ kind: "StatusChanged", change: status });

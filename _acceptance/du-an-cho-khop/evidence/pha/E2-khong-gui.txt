@@ -1,0 +1,8 @@
+case: E2-khong-gui
+broken: the add sends no project
+files: src/modules/listings/ui/record-parts/draft-submit.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-1 · pick or create a project --project=1440 --reporter=list
+exit: 1
+pinned: project of \S+ reads .*—.*, expected
+said: Error: project of ZZ-mot14401mxvtalzs-1 reads Dự án —, expected [MAU] Đồng Lúa Xanh
+result: red as pinned

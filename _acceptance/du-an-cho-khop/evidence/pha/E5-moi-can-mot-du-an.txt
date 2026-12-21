@@ -1,0 +1,8 @@
+case: E5-moi-can-mot-du-an
+broken: each save of a name makes its own project
+files: src/modules/company-config/projects.ts, db/migrations/061_du_an_cho_khop.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t four spellings by two people
+exit: 1
+pinned: 4 company projects for one name «
+said: AssertionError: 4 company projects for one name «Khu  Đồng 4adf11c4»: expected 4 to be 1 // Object.is equality
+result: red as pinned

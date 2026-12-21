@@ -1,0 +1,8 @@
+case: E10-luat-thu-hai
+broken: the add compares project names by itself, in small letters
+files: src/modules/listings/add-listing.ts
+command: python3 _acceptance/du-an-cho-khop/rang/mot-luat-ten.py
+exit: 1
+pinned: second project name rule at src/modules/listings/add-listing\.ts:\d+
+said: second project name rule at src/modules/listings/add-listing.ts:173
+result: red as pinned

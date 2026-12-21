@@ -107,6 +107,9 @@ Trạng thái thứ ba của khuôn (VP10-4, chủ kho chốt lối A ngày 2026
 - Bấm «Sửa»: giá chào (phần 2), năm thuộc tính của căn (phần 5) và bốn chi tiết lần chào (phần 6) thành ô tại chỗ theo luật
   trường T1–T10 (`RecordField`), cùng thứ tự với hồ sơ đọc; Toà, Dự án, Loại căn vẫn là chữ đọc. Tiêu điểm vào ô giá chào;
   «Còn thiếu: <dòng>» vào trạng thái này với tiêu điểm ở ô của dòng ấy.
+- Riêng căn chờ khớp, dòng Dự án thành ô chọn dự án (`ProjectField`, hàng DT-5) khi người xem vừa sửa được lần chào vừa gán
+  được dự án (`assignPendingUnitProject`); đi chung một lần «Lưu». Dự án của căn danh mục và căn đã khớp vẫn là chữ đọc. Dự
+  án do sàn tạo có dòng phụ «Sàn tự tạo» dưới tên, ở cả lúc đọc.
 - Đáy: «Thôi» (nút viền) và «Lưu» (nút chính), thay chỗ nút đáy của hồ sơ đọc. «Lưu» gửi một thay đổi `record` gồm các phần
   đã đổi, một lần ghi; Ctrl/Cmd+Enter cũng là «Lưu». Lỗi một ô ngay dưới ô; lỗi cả lần lưu một dòng ngay trên hai nút; chữ
   đã gõ giữ nguyên.
@@ -123,6 +126,8 @@ hồ sơ, không phải một hộp hay một màn khác. «Thêm căn» ở đ�
 - Phần 2 giữ dáng hồ sơ đọc: trạng thái «Chưa đủ để rao» bên trái, giá bên phải.
 - Phần 5 «Căn», phần 6 «Lần chào đang mở» và phần 8 «Các lần chào» chỉ hiện dòng do khe nháp trao; khe rỗng thì phần ấy
   không để dấu. Các phần khác không có ở bản nháp.
+- Căn danh mục không có: phần 5 có thêm ô Dự án, cùng `ProjectField` và cùng dáng ô mã căn; để trống vẫn lưu được. Căn chờ
+  khớp đã có dự án thì dòng ấy là chữ đọc.
 - Đáy: đúng một nút chính, do khe `draft-save` trao.
 - Đóng hay Esc: chưa gõ gì thì đóng ngay, tiêu điểm về «Thêm căn»; đã gõ thì hỏi «Bỏ bản nháp này?» với «Bỏ bản nháp» và
   «Ở lại».

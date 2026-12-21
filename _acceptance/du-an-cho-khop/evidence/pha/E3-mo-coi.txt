@@ -1,0 +1,8 @@
+case: E3-mo-coi
+broken: the add writes the project in a transaction of its own
+files: src/modules/listings/add-listing.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-2 · the unit carries the project
+exit: 1
+pinned: orphan company project .+ after a failed add
+said: AssertionError: orphan company project Khu Mồ Côi 3aa08ff1 after a failed add: expected [ { …(2) } ] to deeply equal []
+result: red as pinned

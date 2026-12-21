@@ -1,0 +1,8 @@
+case: E8-hai-lien-ket
+broken: the change keeps the old link and the database lets a unit carry two
+files: src/modules/company-config/store.ts, db/migrations/061_du_an_cho_khop.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-5 · the unit changes, once
+exit: 1
+pinned: unit carries 2 projects after a change
+said: Error: unit carries 2 projects after a change
+result: red as pinned
