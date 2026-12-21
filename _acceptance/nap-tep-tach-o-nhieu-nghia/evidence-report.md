@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ed49977b5a4eb20fe0ce2e245f707dc9c31efcf3
+verified_commit: 5a7822dc52ef18a62dc353c604362b54f17d50ae
 human_signoff:
 ---
 
@@ -194,3 +194,7 @@ Khong co judgment item nao o round nay; khong co panel can cham.
 ## Iterations
 
 Round 4: tat ca eval E1-E13 va ba lenh suite deu xanh o commit ed49977b5; ban ghi round truoc nam trong run-log.jsonl.
+
+### Re-pin lần 1 — 2026-12-21, do gộp main 3aab92c6a (18d #383, DT-2+DT-3 #390) vào nhánh sau vòng 4 PASS; lần 2 sau khi phân tầng r2 r3
+run_id: repin-20261221T122637Z-43914
+sha: 5a7822dc52ef18a62dc353c604362b54f17d50ae · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E12 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ ed49977 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-tach-o-nhieu-nghia-E1-r4, E2←minted-nap-tep-tach-o-nhieu-nghia-E2-r4, E3←minted-nap-tep-tach-o-nhieu-nghia-E3-r4, E4←minted-nap-tep-tach-o-nhieu-nghia-E4-r4, E7←minted-nap-tep-tach-o-nhieu-nghia-E7-r4, E8←minted-nap-tep-tach-o-nhieu-nghia-E8-r4, E9←minted-nap-tep-tach-o-nhieu-nghia-E9-r4, E10←minted-nap-tep-tach-o-nhieu-nghia-E10-r4, E11←minted-nap-tep-tach-o-nhieu-nghia-E11-r4 · chạy lại theo phần đổi: E5 (vùng bị chạm: db/migrations/054_nhan_can_doi_nguoi_giu.sql), E6 (vùng bị chạm: db/migrations/054_nhan_can_doi_nguoi_giu.sql), E13 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
