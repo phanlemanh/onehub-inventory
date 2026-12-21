@@ -1,45 +1,39 @@
+# Review findings: bang-hang-loc-nguoi-giu (round 4)
+
 ## Trong hợp đồng
 
-- **Hình dạng 2 và 1 (fixture viết tay thay cho writer thật, đối chiếu bằng đọc mã nguồn): cột lưới Liên hệ trong E11 là bản chép, chỉ so tên trường** — `tests/support/luoi-khac-quan-sat.ts:46` · medium · AC: AC-10
-  Bảy cột «contacts» được gõ lại tay (dòng 46-54), không lấy từ columnsOf của src/modules/contacts/ui/contacts-grid.tsx. Phép neo duy nhất với lưới thật là contactsFieldsDeclared() (dòng 62-72): đọc tệp .tsx bằng regex rồi chỉ rút `field` và `code`. Phép so ở tests/bang-hang-loc-nguoi-giu.test.ts:61-65 vì thế chỉ so tên cột. Nếu contacts-grid.tsx đổi `kind` của một cột, thêm readingCh, hay khai valueLabels cho leadSource hoặc ownerMember, thì chữ ô, danh sách lọc, thứ tự và bề rộng thật của lưới Liên hệ đổi. Bộ quan sát vẫn đo bản chép cũ, so với bảng gốc cũng ghi từ bản chép ấy, nên vẫn xanh. AC-10 hứa về lưới Liên hệ thật, còn phép đo chạy trên bản sao của nó.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Mã người giữ mẫu không mang tiền tố MAU của bản ghi mẫu**
-  Người dùng thấy gì: Trên bảng mẫu, mã của người giữ không theo cùng kiểu đặt tên với các dữ liệu mẫu khác. Người dùng không thấy gì khác, chỉ người đọc địa chỉ mới thấy lạ.
-  Căn cứ: Chỉ là chuyện đặt tên bên trong dữ liệu mẫu, người dùng không bị mất hay lộ gì và cột vẫn chạy đúng, nên ghi lại là đủ.
-  file: `src/modules/listings/sample.ts`
+- **Việc KeeperChanged được dựng ngoài events.ts, chỗ duy nhất quy định một thay đổi ghi những việc nào**
+  Người dùng thấy gì: Luật ghi lần nhận hay đổi người giữ vào Lịch sử của căn nằm ở hai chỗ. Người dùng chưa thấy lỗi nào, nhưng sau này sửa một chỗ mà quên chỗ kia thì Lịch sử có thể ghi lệch.
+  Căn cứ: Hiện chưa ảnh hưởng người dùng và không mất dữ liệu; chỉ là rủi ro lệch khi sửa về sau, và dọn lại rẻ khi có dịp chạm vào Lịch sử.
+  file: `src/modules/listings/keeper.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Luật bề rộng cột trong design/behaviors.md không còn đúng với mã**
-  Người dùng thấy gì: Tài liệu mô tả cách tính bề rộng cột và cách lọc theo người đã cũ so với hành vi thật. Người dựng màn sau có thể hiểu sai và làm cột lệch.
-  Căn cứ: Người dùng cuối không bị ảnh hưởng ngay, hậu quả chỉ đến khi có màn mới dựng theo tài liệu cũ, và sửa chỉ là cập nhật vài dòng chữ.
-  file: `src/components/candidate/column-kind.ts`
+- **Mô tả ListingEvent.change trong ontology không nói gì về việc KeeperChanged**
+  Người dùng thấy gì: Tài liệu mô tả nghiệp vụ chưa nói rõ lần đổi người giữ ghi những gì. Người dùng không thấy khác biệt; chỉ người làm tiếp có thể hiểu sai.
+  Căn cứ: Chỉ là thiếu chữ trong tài liệu, không ảnh hưởng người dùng và không mất dữ liệu; bổ sung sau rất rẻ.
+  file: `ontology/entities/ListingEvent.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (quét lớp nhưng thiếu phần tử): E11 tuyên lưới «Đã gửi» không đổi mà không quan sát cột nào của lưới ấy**
-  Người dùng thấy gì: Màn Đã gửi có thể đổi chữ, thứ tự hay bề rộng cột mà bộ kiểm không báo. Người dùng có thể thấy bảng Đã gửi khác đi mà không ai hay.
-  Căn cứ: Thay đổi nếu có chỉ là hiển thị, không mất hay lộ dữ liệu, người dùng tải lại không sửa được nhưng không gây hại; thêm phép đo là việc nhỏ có thể làm sau.
-  file: `tests/support/luoi-khac-quan-sat.ts`
+- **The 18d case counter counts skipped browser cases as passed, so a browser eval can go green with none of its cases run**
+  Người dùng thấy gì: Bộ đo của hàng nhận và đổi người giữ có thể báo xanh dù các ca trên trình duyệt thực ra bị bỏ qua. Người dùng không thấy ngay, nhưng một lỗi ở màn ấy có thể lọt qua mà không ai biết.
+  Căn cứ: Không ảnh hưởng người dùng trực tiếp nhưng làm mất độ tin cậy của phép đo; sửa nhỏ và rẻ nên nên mở việc riêng cho hồ sơ 18d.
+  file: `_acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: new-contract
 
-- **Hình dạng 5 (lời tuyên không có phép đo): E11 nói «không dòng kỳ vọng nào đổi» ở các bài của src/components/candidate/ nhưng không bước nào soát**
-  Người dùng thấy gì: Nếu sau này có người sửa hay bỏ một kiểm tra cũ của thành phần lưới dùng chung, bộ kiểm vẫn báo xanh. Hiện chưa có kiểm tra nào bị sửa.
-  Căn cứ: Chưa có hậu quả nào với người dùng ở bản này, rủi ro chỉ ở các lần sửa sau và có thể bổ sung phép soát riêng.
-  file: `_acceptance/bang-hang-loc-nguoi-giu/evals.yaml`
+- **Hình dạng 4 (thông điệp ghim không in ra được): câu báo đỏ mà E1 hứa cho ô «chưa ai giữ» bị một phép so đứng trước chặn mất**
+  Người dùng thấy gì: Nếu ô của căn chưa ai giữ bị trống, bài kiểm tra vẫn báo đỏ nhưng bằng thông báo chung chứ không bằng câu đã hứa. Người dùng cuối không bị ảnh hưởng.
+  Căn cứ: Lỗi vẫn bị bắt, chỉ khác câu chữ báo; chi phí sửa vượt hậu quả nên chấp nhận.
+  file: `tests/bang-hang-loc-nguoi-giu.test.ts`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
-- **Hình dạng 2 (bản đỏ viết tay đúng khuôn bên đọc): «bản đỏ là ô cũ vẽ thẳng mã» của khong-lo-ma không dựng ô nào**
-  Người dùng thấy gì: Bộ dò mã lộ ra trên bảng được thử bằng một mẫu giả chứ chưa bằng ô thật. Nếu lưới sau này vẽ lộ mã ra ngoài, bộ dò có thể không bắt được.
-  Căn cứ: Hiện không có mã nào lộ ra cho người dùng, rủi ro chỉ là bộ dò kém nhạy, và sửa tốn công dựng ô thật nhưng không gấp.
-  file: `tests/bang-hang-loc-nguoi-giu.test.tsx`
-  severity: low
-  Đề xuất: known-limits
-
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 2/4 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/ListingEvent.yaml, _acceptance/nhan-can-va-doi-nguoi-giu/rang/dem-ca.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
