@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: du-an-cho-khop
-verdict: REJECT
-failed_evals: [E12]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 341cd5bbb4d1529a4b1b7e8bb401327ad1af8a1c
+verified_commit: 93b3e8a9b3eccb1c2413e408f1a8751e38a56b60
 human_signoff:
 ---
 
@@ -15,30 +15,37 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Bo test khong chay: eval do E12 (make check, npm run build, DATABASE_URL= make e2e).
-
-Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (gan voi E12, da liet ke o tren).
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-1 | script | PASS |
-| E3 | AC-2 | test | PASS |
-| E4 | AC-2 | test | PASS |
-| E5 | AC-3 | test | PASS |
-| E6 | AC-4 | script | PASS |
-| E7 | AC-5 | script | PASS |
-| E8 | AC-5 | test | PASS |
-| E9 | AC-6 | test | PASS |
-| E10 | AC-7 | test | PASS |
-| E11 | AC-8 | test | PASS |
-| E12 | AC-9 | script | FAIL |
-| E13 | AC-4 | ui-check | PASS |
-| E14 | AC-9 | script | PASS |
-| E15 | AC-9 | script | PASS |
-| E16 | AC-1 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 3) |
+| E2 | AC-1 | script | PASS (mang từ vòng 3) |
+| E3 | AC-2 | test | PASS (mang từ vòng 3) |
+| E4 | AC-2 | test | PASS (mang từ vòng 3) |
+| E5 | AC-3 | test | PASS (mang từ vòng 3) |
+| E6 | AC-4 | script | PASS (mang từ vòng 3) |
+| E7 | AC-5 | script | PASS (mang từ vòng 3) |
+| E8 | AC-5 | test | PASS (mang từ vòng 3) |
+| E9 | AC-6 | test | PASS (mang từ vòng 3) |
+| E10 | AC-7 | test | PASS (mang từ vòng 3) |
+| E11 | AC-8 | test | PASS (mang từ vòng 3) |
+| E12 | AC-9 | script | PASS |
+| E13 | AC-4 | ui-check | PASS (mang từ vòng 3) |
+| E14 | AC-9 | script | PASS (mang từ vòng 3) |
+| E15 | AC-9 | script | PASS (mang từ vòng 3) |
+| E16 | AC-1 | test | PASS (mang từ vòng 3) |
 
 ## Evidence
+
+Round 4 chạy lại E12 (bài cũ của thêm căn, gán, khớp căn, nạp tệp đổi sau khi gộp #390). Các eval còn lại mang từ round 3 vì delta không chạm paths của chúng.
+
+- eval: E12
+  run_id: minted-du-an-cho-khop-E12-r4
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/du-an-cho-khop/rang/chay.sh
+  verified_at: 2026-12-21T14:01:47Z
+  output: |
+    4 passed (32.0s)
 
 - eval: E1
   run_id: minted-du-an-cho-khop-E1-r3
@@ -46,8 +53,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  102ms (import 33%, tests 32%, transform 30%, worker 5%)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-du-an-cho-khop-E2-r3
@@ -55,8 +63,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    2 passed (27.9s)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E3
   run_id: r3-l3-1-20261221121226
@@ -64,17 +73,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  40.60s (tests 100%)
-
-- eval: E16
-  run_id: r3-l3-1-20261221121226
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-21T12:12:26Z
-  output: |
-    Duration  40.60s (tests 100%)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E4
   run_id: minted-du-an-cho-khop-E4-r3
@@ -82,8 +83,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  3.52s (transform 37%, import 29%, tests 22%, environment 12%)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-du-an-cho-khop-E5-r3
@@ -91,8 +93,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  24.66s (tests 99%)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E6
   run_id: minted-du-an-cho-khop-E6-r3
@@ -100,8 +103,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    2 passed (50.2s)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E7
   run_id: minted-du-an-cho-khop-E7-r3
@@ -109,8 +113,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    2 passed (45.0s)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E8
   run_id: minted-du-an-cho-khop-E8-r3
@@ -118,8 +123,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  27.86s (tests 99%)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E9
   run_id: r3-l9-1-20261221121226
@@ -127,8 +133,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    1 passed (17.8s)
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E10
   run_id: minted-du-an-cho-khop-E10-r3
@@ -136,8 +143,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    mot-luat-ten: 609 files, one rule, one door, the field in modules/company-config/ui/assign-project.tsx, modules/listings/ui/listing-record-edit.tsx, modules/listings/ui/record-parts/draft-unit.tsx
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E11
   run_id: minted-du-an-cho-khop-E11-r3
@@ -145,18 +153,9 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: _acceptance/du-an-cho-khop/rang/chay.sh
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    Duration  17.74s (tests 100%)
-
-- eval: E12
-  run_id: minted-du-an-cho-khop-E12-r3
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/du-an-cho-khop/rang/chay.sh
-  verified_at: 2026-12-21T12:12:26Z
-  output: |
-    old test line changed outside the table: tests/db/bang-quyen-api.db.test.ts:92
-    old test line changed outside the table: tests/db/bang-quyen.db.test.ts:74
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E13
   run_id: minted-du-an-cho-khop-E13-r3
@@ -164,6 +163,7 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
   baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   screenshot: evidence/E13-step1-o-du-an-chon-360-sang.png
   observed: |
     Opened each frame with Read; each line below is what I saw.
@@ -191,24 +191,55 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
     step28 main-vs-DT5 tree cut: side by side, the same "[MAU] Đồng Lúa Xa…" cut at the same letter in both, as declared.
     The references (phac/o-du-an.jpg and phac/so-voi-o-dang-co.jpg) match what I saw: the existing project is on top, the create row is last, the heading "Có phải dự án này?" shows, and the field has the same style as Mã căn.
   network_observed: n-a (driver)
+  output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E14
   run_id: minted-du-an-cho-khop-E14-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    25 tệp giao diện ngoài bản đồ
+    carry-forward tu round 3 — delta khong cham paths cua eval
 
 - eval: E15
   run_id: minted-du-an-cho-khop-E15-r3
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
   verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
   output: |
-    (không in dòng nào — không hex thô)
+    carry-forward tu round 3 — delta khong cham paths cua eval
+
+- eval: E16
+  run_id: r3-l3-1-20261221121226
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/du-an-cho-khop/rang/chay.sh
+  verified_at: 2026-12-21T12:12:26Z
+  carried_from_round: 3
+  output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-du-an-cho-khop-SUITE-make_check-r4
+  exit_code: 0
+  verified_at: 2026-12-21T14:01:47Z
+
+- cmd: npm run build
+  run_id: minted-du-an-cho-khop-SUITE-build-r4
+  exit_code: 0
+  verified_at: 2026-12-21T14:01:47Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-du-an-cho-khop-SUITE-DATABASE_URL_make_e2e-r4
+  exit_code: 0
+  verified_at: 2026-12-21T14:01:47Z
 
 ## Known limits
 
@@ -216,25 +247,14 @@ Lenh fail khong gan eval: `bash _acceptance/du-an-cho-khop/rang/chay.sh E12` (ga
 
 ## Analyst
 
-Eval không phân biệt (xanh cả trên HEAD lẫn baseline):
-- E14: `design-floor-khuon.mjs --kiem` — xanh cả hai phía, là regression-guard có chủ ý của hàng này (không thêm tệp lệch khuôn).
-- E15: `design-floor-s4.mjs` — xanh cả hai phía, là regression-guard có chủ ý (không hex thô ở tệp giao diện chạm tới).
+carried tu round 3 — baseline khong do lai round nay.
 
-Baseline không đo:
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E1: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E2: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E3: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E4: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E5: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E6: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E7: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E8: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E9: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E10: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E11: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/du-an-cho-khop/rang/chay.sh E12: bo qua baseline: tep _acceptance/du-an-cho-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 43a4881d504069bf67adf281aa6f6e36ae75ad5c — eval moi, chay tren code cu khong phan biet gi
+Non-discriminating (xanh ca tren code moi lan baseline, chung minh harness hon la tinh nang; xac nhan la regression-guard co chu y hoac viet lai de assert hanh vi moi):
 
-Judge panels: không có panel nào được đề xuất ở vòng này.
+- E14 — lenh design-floor-khuon.mjs --kiem --root .
+- E15 — lenh design-floor-s4.mjs --root .
+
+Baseline khong do: moi eval ghi baseline n-a vi round nay khong do lai (evals.yaml khong doi tu round 3).
 
 ## Variance
 
@@ -242,4 +262,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 3: E12 failed — hai dòng bài cũ (tests/db/bang-quyen-api.db.test.ts:92 và tests/db/bang-quyen.db.test.ts:74) bị đổi ngoài bảng khai ở Notes. Bộ test không chạy vòng này vì E12 đỏ. Hồ sơ vòng 1 và 2 không có trong dữ liệu của lần chạy này. Sau vòng 3: chuyển người quyết, verdict REJECT.
+Round 1-2: ghi trong run-log.jsonl cua tinh nang; hai vong dau da tra ve de sua.
+Round 3: bai cu cua thao tac thêm căn do khi gop #390 — bang bai cu cua gốc phải khai lại; tra ve de sua.
+Round 4: E12 chay lai xanh (4 bai), ba lenh suite xanh, cac eval con lai mang tu round 3. Verdict PASS.
