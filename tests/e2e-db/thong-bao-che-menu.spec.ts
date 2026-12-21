@@ -3,8 +3,8 @@
 // record is scrolled until the item's centre lies inside the notice, and elementFromPoint names the notice as the top
 // element there. Red side: a mouse click at that centre lands on the notice, not on the item — the item gets no event,
 // nothing is written, no new refusal, both photos stay, nothing moved; the menu closes, as for any click outside it.
-// Green side: after thongBaoTat the menu opens again at the same place, nothing covers the item, and a click on it is
-// done within 5 s with the second refusal. The pointer rests on the notice while the case is set up, so sonner holds
+// Green side: after thongBaoTat the menu opens again from the same «…» at the same scroll, the item's centre lies where
+// the notice was and nothing covers it, and a click on it is done within 5 s with the second refusal. The pointer rests on the notice while the case is set up, so sonner holds
 // the notice and the case does not race its timer. The red side clicks with page.mouse, never a locator: a locator
 // click scrolls and tries again until the notice leaves, which would step around the very cover this file proves.
 import { expect, test, type Page } from "@playwright/test";
@@ -39,6 +39,8 @@ const ITEM = "Xoá ảnh";
 const TRIES = 3;
 /** The green side's click must be done within this. */
 const GREEN_MS = 5_000;
+/** Where photo 2's «…» starts, high on screen, so the scroll below brings it down without pushing it off the screen. */
+const HIGH = 300;
 const NOT_SET_UP = "điều kiện chưa đạt: mục menu không nằm dưới thông báo";
 const NOT_RED = "chiều đỏ không đỏ: mục menu không còn bị che";
 const MOVED = "vị trí đã đổi trong lúc bấm thử";
@@ -146,6 +148,20 @@ async function spot(page: Page): Promise<Spot | null> {
   }, ITEM);
 }
 
+/** The spot once the menu has stopped moving (it slides in as it opens): two reads in a row agree. */
+async function still(page: Page): Promise<Spot | null> {
+  let last = await spot(page);
+  await expect
+    .poll(async () => {
+      const now = await spot(page);
+      const same = JSON.stringify(now) === JSON.stringify(last);
+      last = now;
+      return same;
+    })
+    .toBe(true);
+  return last;
+}
+
 test("a notice over a menu item holds a click on it, and the click passes once the notice is gone", async ({
   page,
 }, info) => {
@@ -175,11 +191,23 @@ test("a notice over a menu item holds a click on it, and the click passes once t
   // lies under the notice. The menu follows its trigger as the record scrolls.
   await markScroller(page);
   const trigger = page.locator("[data-k-che-nut]");
+  // Start with «…» high on screen. Opened low, the menu flips upwards and the scroll below pushes «…» off the screen,
+  // where the green side could not open it again at the same place.
+  await page
+    .locator("[data-k-che-cuon]")
+    .evaluate(
+      (el, high) =>
+        el.scrollBy(
+          0,
+          document.querySelector("[data-k-che-nut]")!.getBoundingClientRect().y - high,
+        ),
+      HIGH,
+    );
   await trigger.focus();
   await page.keyboard.press("Enter");
   const item = page.getByRole("menuitem", { name: ITEM });
   await expect(item).toBeVisible();
-  let s = await spot(page);
+  let s = await still(page);
   for (let i = 0; i < TRIES && !covered(s) && s?.notice; i += 1) {
     const dy = centre(s.item).y - centre(s.notice).y;
     const before = s.item.y;
@@ -187,7 +215,7 @@ test("a notice over a menu item holds a click on it, and the click passes once t
       .locator("[data-k-che-cuon]")
       .evaluate((el, by) => el.scrollBy(0, by), Math.round(dy));
     await expect.poll(async () => (await spot(page))?.item.y ?? before).not.toBe(before);
-    s = await spot(page);
+    s = await still(page);
   }
   expect(covered(s), `${NOT_SET_UP}: ${JSON.stringify(s)}`).toBe(true);
   const at = s!;
@@ -230,18 +258,19 @@ test("a notice over a menu item holds a click on it, and the click passes once t
   await trigger.evaluate((el: HTMLElement) => el.focus({ preventScroll: true }));
   await page.keyboard.press("Enter");
   await expect(item).toBeVisible();
-  const again = await spot(page);
-  expect(again && [again.scroll, again.item.y, again.top], NOT_SAME).toEqual([
-    at.scroll,
-    at.item.y,
-    "mục",
-  ]);
+  const again = await still(page);
+  // A menu opened afresh may sit a few pixels from one that followed its «…» while the record scrolled: the same place
+  // is the same scroll, the same «…», and the item's centre inside the notice's old box.
+  expect(
+    again && [again.scroll, again.anchor, again.top, within(centre(again.item), n)],
+    NOT_SAME,
+  ).toEqual([at.scroll, at.anchor, "mục", true]);
   const t0 = Date.now();
   await item.click({ timeout: GREEN_MS });
   const ms = Date.now() - t0;
   await expect(toast(page, REFUSED)).toBeVisible();
   await expect.poll(() => photos(listing)).toBe(2);
   console.log(
-    `K-CHE chieu-xanh: menu mở lại tại mục ${again!.item.y}, phần tử trên cùng: mục; bấm «${ITEM}» xong sau ${ms} ms; ảnh còn 2`,
+    `K-CHE chieu-xanh: menu mở lại từ nút ${again!.anchor}, cuộn ${again!.scroll}, tâm mục ${centre(again!.item).y} trong chỗ thông báo cũ, phần tử trên cùng: mục; bấm «${ITEM}» xong sau ${ms} ms; ảnh còn 2`,
   );
 });
