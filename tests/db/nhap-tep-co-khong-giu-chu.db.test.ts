@@ -2,7 +2,9 @@
 // (the identity door, withCompany under a role that owns no table) and applied, then read back as the table owner. Every
 // cell of the table cell shape × note home × batch × field gets its own soft assert, so a red names the cell it is about.
 // The setup follows the repository's habit: each DB test file keeps its own (tests/db/nhap-tep-tach-o.db.test.ts).
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 import { TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { sampleCatalog } from "@/modules/catalog";
