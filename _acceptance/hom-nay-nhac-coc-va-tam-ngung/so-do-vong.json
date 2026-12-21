@@ -1,12 +1,17 @@
 {
   "schema": 1,
   "slug": "hom-nay-nhac-coc-va-tam-ngung",
-  "ghi_luc": "2026-12-21T01:28:38Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-21T03:26:23Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
       "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -39,8 +44,8 @@
     "nhat": 0
   },
   "gio_may": {
-    "gio_may": 57.53,
-    "gio_cho": 17.44,
-    "phan_tram_tuan": 68.74
+    "gio_may": 58.86,
+    "gio_cho": 18.05,
+    "phan_tram_tuan": 95.23
   }
 }

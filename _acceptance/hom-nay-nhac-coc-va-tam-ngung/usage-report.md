@@ -39,3 +39,36 @@ wall: 2366s
 - **claude-opus-5-5**: 3 agent · 50 calls · out 38,316 · in 108 · cache_read 3,761,758 · cache_create 304,893
 - **claude-haiku-5-5**: 11 agent · 39 calls · out 35,122 · in 78 · cache_read 1,350,376 · cache_create 465,837
 - **claude-sonnet-5-5**: 5 agent · 19 calls · out 23,168 · in 38 · cache_read 1,254,108 · cache_create 337,018
+### S4 round 2 — wf_db28d762-453 (12 agent, 49,658 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 20 | 21,043 | 40 | 1,080,468 | 1858 |
+| review:bugs | claude-opus-5-5 | 11 | 6,393 | 22 | 572,113 | 151 |
+| ui:E8 | claude-sonnet-5-5 | 9 | 6,259 | 18 | 928,602 | 171 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 4,820 | 4 | 47,150 | 945 |
+| review:measurement | claude-opus-5-5 | 5 | 3,384 | 10 | 192,553 | 114 |
+| review:conventions | claude-opus-5-5 | 6 | 2,516 | 12 | 235,882 | 107 |
+| machine:bash _acceptance/hom-nay-nhac-coc-va-tam | claude-haiku-5-5 | 2 | 1,690 | 4 | 38,042 | 130 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,182 | 4 | 33,296 | 895 |
+| triage | claude-sonnet-5-5 | 2 | 864 | 4 | 36,710 | 906 |
+| machine:make check | claude-haiku-5-5 | 2 | 617 | 4 | 38,055 | 852 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 542 | 4 | 38,059 | 885 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 348 | 4 | 34,334 | 916 |
+
+
+wall: 2477s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 4 | 23,892 | 1,194,624 | 2416 | 02:42:34 | 03:22:50 |
+| review | 3 | 12,293 | 1,000,548 | 274 | 02:42:34 | 02:47:08 |
+| ui | 1 | 6,259 | 928,602 | 294 | 02:42:34 | 02:47:28 |
+| synthesize | 1 | 4,820 | 47,150 | 2477 | 02:42:34 | 03:23:51 |
+| chep-anh | 1 | 1,182 | 33,296 | 2426 | 02:42:34 | 03:23:00 |
+| triage | 1 | 864 | 36,710 | 2437 | 02:42:34 | 03:23:11 |
+| capture | 1 | 348 | 34,334 | 2447 | 02:42:34 | 03:23:21 |
+
+- **claude-haiku-5-5**: 5 agent · 28 calls · out 25,074 · in 56 · cache_read 1,227,920 · cache_create 233,774
+- **claude-opus-5-5**: 3 agent · 22 calls · out 12,293 · in 44 · cache_read 1,000,548 · cache_create 181,023
+- **claude-sonnet-5-5**: 4 agent · 15 calls · out 12,291 · in 30 · cache_read 1,046,796 · cache_create 282,656

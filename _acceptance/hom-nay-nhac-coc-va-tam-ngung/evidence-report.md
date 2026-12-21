@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: hom-nay-nhac-coc-va-tam-ngung
-verdict: REJECT
-failed_evals: ["E7","E8"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3fb5ebc5829da01ce28a2702cf8d0585c5fda204
+verified_commit: 26798bbe0a37237cc5126081bb5862e8154a4cb1
 human_signoff:
 ---
 
@@ -15,18 +15,16 @@ human_signoff:
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-3 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 1) |
+| E2 | AC-3 | test | PASS (mang từ vòng 1) |
 | E3 | AC-4 | test | PASS |
-| E4 | AC-5 | test | PASS |
-| E5 | AC-6 | test | PASS |
-| E6 | AC-7 | test | PASS |
-| E7 | AC-8 | script | FAIL |
-| E8 | AC-8 | ui-check | FAIL |
-| E9 | AC-9 | script | PASS |
-| E10 | AC-1 | test | PASS |
-
-Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7 và E8, xem dưới).
+| E4 | AC-5 | test | PASS (mang từ vòng 1) |
+| E5 | AC-6 | test | PASS (mang từ vòng 1) |
+| E6 | AC-7 | test | PASS (mang từ vòng 1) |
+| E7 | AC-8 | script | PASS |
+| E8 | AC-8 | ui-check | PASS |
+| E9 | AC-9 | script | PASS (mang từ vòng 1) |
+| E10 | AC-1 | test | PASS (mang từ vòng 1) |
 
 ## Evidence
 
@@ -36,9 +34,9 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh luat
-    runs: 1, passes: 1
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E2
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E2-r1
@@ -46,19 +44,19 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh db
-    runs: 1, passes: 1 (lệnh này cũng phủ E6)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E3
-  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E3-r1
+  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
-  verified_at: 2026-12-21T00:46:58Z
+  verified_at: 2026-12-21T02:45:23Z
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh e2e-db
-      4 passed (52.2s)
+    bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh e2e-db
+      4 passed (44.2s)
 
 - eval: E4
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E4-r1
@@ -66,9 +64,9 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh man
-    runs: 1, passes: 1
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E5-r1
@@ -76,9 +74,9 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh hang-14
-      26 passed (1.1m)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E6
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E6-r1
@@ -86,53 +84,46 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh db
-    runs: 1, passes: 1 (cùng lệnh với E2)
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
-  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E7-r1
-  exit_code: 2
-  baseline: red
+  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E7-r2
+  exit_code: 0
+  baseline: n-a
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-21T00:46:58Z
+  verified_at: 2026-12-21T02:45:23Z
   output: |
-    cmd: DATABASE_URL= make e2e (runs: 1, passes: 0)
-    1 failed: [1440] tests/e2e/sua-tren-o.spec.ts:278:3 sua-tren-o phim-giu-nguyen
-    expect(locator('[data-slot="record-panel"]')).toBeVisible() at line 291: element(s) not found
-    2799 skipped, 2468 passed (29.5m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    DATABASE_URL= make e2e
     may-phu-xuat-xu: Mini M6 phu
 
 - eval: E8
-  run_id: 20261221004658
-  exit_code: 1
+  run_id: 20261221024523
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-21T00:46:58Z
+  verified_at: 2026-12-21T02:45:23Z
   screenshot: evidence/E8-step1.png
   observed: |
-    I opened the frames with Read. The spec writes its own file names (nhac-coc-tam-ngung-hai-khung-<width>-sang|toi.png and -bang-tam-ngung-...), not hom-nay-<width>-...png as the step names them; there are 16 files, each in both light and dark.
-    - hai-khung-360-sang (E8-step1.png): 2 frames, "Gọi chỉnh giá 0 căn" (empty state "Hôm nay không còn việc") and "Hỏi lại hàng chờ 6 căn". The 6 items carry the reasons «Tạm ngừng 81 ngày», «Đang giao dịch 81/71/66/40 ngày», «Tạm ngừng 40 ngày», each with a "Gọi" button. Text is not cut and nothing scrolls sideways. In the fullPage shot the fixed bottom tab bar covers one item. There is NO «Giá giữ … ngày» item and no result line with measures.
-    - hai-khung-1024-sang and hai-khung-1440-toi: same data. The «Gọi chỉnh giá» frame is empty, the «Hỏi lại hàng chờ» frame has 6 items, all with Tạm ngừng or Đang giao dịch badges and a "Ghi cuộc gọi" button. No «Giá giữ» anywhere. Nothing is cut and there is no horizontal scroll.
-    - bang-tam-ngung-414-toi (E8-step2.png) and bang-tam-ngung-1440-sang: the result panel "Kết quả cuộc gọi · S1.02 · S1.02-1406" opened from a Hold item, offering 5 outcomes (Chủ bán lại, Chủ đổi ý, Đã nói chuyện, Không nghe máy, Vẫn ngừng). There is no «Hạ giá» option, which matches Expected.
-    Result against Expected: two of the three reasons are shown (Đang giao dịch, Tạm ngừng). The third, «Giá giữ …», is missing from every frame because the «Gọi chỉnh giá» frame is empty. The Hold panel check passes. The no-cut-text and no-horizontal-scroll checks pass. The "one item of each of the three reasons" requirement fails.
+    I opened the four named frames and the four panel frames.
+    hai-khung-360-sang: the page title is «Hôm nay». The summary reads «Hàng tươi 4/5 căn · còn 1 căn nên gọi · Hàng chờ đã hỏi 0/6 căn». There are two separate frames. «Gọi chỉnh giá» (1 căn) shows «Giá giữ 40 ngày · 3 tỷ · Không bao phí» with a «Gọi» button. «Hỏi lại hàng chờ» (6 căn) shows rows «Tạm ngừng 81 ngày», «Đang giao dịch 81 ngày», «Đang giao dịch 71 ngày», «Tạm ngừng 40 ngày», «Đang giao dịch 40 ngày». Every row has a «Gọi» button. Text is not cut and there is no horizontal scroll. The bottom tab bar overlaps a row only because of the fullPage capture.
+    hai-khung-414-toi: the same two frames in dark mode, readable. The call buttons read «Chưa có số chủ nhà». The reasons are the same and nothing is cut.
+    hai-khung-1024-sang: two frames, with the reason as a badge on each row («Giá giữ 40 ngày», «Tạm ngừng 81 ngày», «Đang giao dịch 81 ngày» and so on). Each row has a «Ghi cuộc gọi» button. Nothing is cut and there is no horizontal scroll.
+    hai-khung-1440-toi: the same two frames in dark mode, with badges and «Ghi cuộc gọi» on every row. Nothing is cut.
+    Result panel of the Hold unit (S1.01 · S1.01-0904, status «Tạm ngừng»), taken from bang-tam-ngung at 360 light, 414 dark, 1024 light and 1440 dark: the title is «Kết quả cuộc gọi · S1.01 · S1.01-0904». The options are Chủ bán lại 1, Chủ đổi ý 2, Đã nói chuyện 3, Không nghe máy 4, Vẫn ngừng 5, with buttons «Thôi» and «Lưu». There is no «Hạ giá». It is a bottom sheet at 360 and 414 and a side panel at 1024 and 1440. Text is not cut. The screen behind is blurred, with no horizontal scroll.
+    All three reasons («Giá giữ …», «Đang giao dịch … ngày», «Tạm ngừng … ngày») are readable. The two frames are separate. Every item has a call button. The Hold panel has no «Hạ giá». This matches the expected result at all four widths.
   network_observed: n-a (driver)
-  output: |
-    cmd: SHOTS_DIR=<tmp> bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh anh -> "4 passed (26.5s)", widths 360/414/1024/1440.
-    Assertions: no horizontal scroll at 4 widths PASS; Hold panel has no PriceLowered PASS; reason «Giá giữ … ngày» visible FAIL (frame «Gọi chỉnh giá» has 0 căn; the spec seeds only Pending and Hold items); «Đang giao dịch … ngày» PASS; «Tạm ngừng … ngày» PASS; two separate frames PASS; every item has a call button PASS; result line with measures visible FAIL.
-    Frames: E8-step1.png, E8-step2.png, plus 16 spec files nhac-coc-tam-ngung-{hai-khung,bang-tam-ngung}-{360,414,1024,1440}-{sang,toi}.png in _acceptance/hom-nay-nhac-coc-va-tam-ngung/evidence/.
 
 - eval: E9
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E9-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: node "$R/scripts/design-floor-khuon.mjs" --kiem --root .
-    31 tệp giao diện ngoài bản đồ
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E10
   run_id: minted-hom-nay-nhac-coc-va-tam-ngung-E10-r1
@@ -140,21 +131,21 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
   baseline: n-a
   verifier: _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh
   verified_at: 2026-12-21T00:46:58Z
+  carried_from_round: 1
   output: |
-    cmd: bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh gia
-    runs: 1, passes: 1
+    carry-forward tu round 1 — delta khong cham paths cua eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-SUITE-make_check-r1
+  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-21T00:46:58Z
+  verified_at: 2026-12-21T02:45:23Z
 
 - cmd: npm run build
-  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-SUITE-build-r1
+  run_id: minted-hom-nay-nhac-coc-va-tam-ngung-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-21T00:46:58Z
+  verified_at: 2026-12-21T02:45:23Z
 
 ## Known limits
 
@@ -162,16 +153,12 @@ Lệnh fail không gắn eval: không có. Hai lệnh fail đều gắn eval (E7
 
 ## Analyst
 
-Eval không-phân-biệt (xanh cả trên HEAD lẫn baseline):
-- E9: lệnh `R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .` xanh trên cả hai cây. Nó chứng minh khung chấm khuôn, chưa chứng minh hành vi mới. Cần viết lại để assert dòng của khung lời nhắc, hoặc xác nhận đây là regression-guard có chủ ý.
+carried tu round 1 — baseline khong do lai round nay
 
-Baseline khong do:
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh luat: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh db: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh e2e-db: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh man: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh hang-14: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh gia: bo qua baseline: tep _acceptance/hom-nay-nhac-coc-va-tam-ngung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 500f6222a3a0a2f2c43d257a987567a22fd50a00 — eval moi, chay tren code cu khong phan biet gi
+Eval khong-phan-biet (xanh ca tren HEAD lan baseline, chung to harness chu khong phai feature; can viet lai de assert hanh vi moi hoac xac nhan la regression-guard co chu y):
+- E9 (lenh: design-floor-khuon.mjs --kiem --root .)
+
+Baseline khong do: moi eval round nay ghi baseline n-a vi evals.yaml khong doi tu lan baseline cuoi (round 1).
 
 ## Variance
 
@@ -179,4 +166,5 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E7, E8 failed. E7: bộ trình duyệt đầy đủ đỏ ở một ca (sua-tren-o phim-giu-nguyen ở 1440, không thấy record-panel sau khi bấm phím cách). E8: khung «Gọi chỉnh giá» trống trong mọi khung ảnh nên lý do «Giá giữ … ngày» không hiện, và không thấy dòng kết quả có số đo. Returned to implementation.
+Round 1: graded REJECT — returned to implementation.
+Round 2: E3, E7, E8 and the suite commands re-run and green; E1, E2, E4, E5, E6, E9, E10 carried forward from round 1. Verdict PASS.
