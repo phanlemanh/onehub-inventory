@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "dat-va-duong-thap-tang",
-  "ghi_luc": "2026-12-20T16:47:36Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-20T18:51:01Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
@@ -11,6 +11,11 @@
         "bai-kiem-ha-tang",
         "du-lieu-api"
       ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -38,5 +43,9 @@
   },
   "chua_phan": [],
   "thuoc_vat": null,
-  "gio_may": null
+  "gio_may": {
+    "gio_may": 53.85,
+    "gio_cho": 14.45,
+    "phan_tram_tuan": 28.04
+  }
 }
