@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: f40c6baed24dc01cbc2ada51e6c51c405f179150
+verified_commit: c551f6cb20d642601157f9b7f55806f77b5ed188
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -124,3 +124,7 @@ none — every multi-run eval is uniform
 Round 1: REJECT — bai-cu.mjs chưa gọi tên một báo cáo vitest bị cắt hay hỏng; sửa ở e0e4a12cc. Returned to implementation.
 Round 2: REJECT — việc đọc và đếm báo cáo vitest chưa nằm trong một khối try; sửa ở f40c6baed. Returned to implementation.
 Round 3: E1, E2, E3, E4, E5, E7 đều đạt tại f40c6baed; verdict PASS.
+
+### Re-pin lần 1 — 2026-12-21, do hoá cũ do gộp main 51ea28c0a (#389, #391) ở lượt gộp
+run_id: repin-20261221T173548Z-54179
+sha: c551f6cb20d642601157f9b7f55806f77b5ed188 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · không chạy theo hồ sơ: E6 · AC không có chốt máy: AC-6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ f40c6ba (paths không giao phần đổi, không chạy lại): E1←minted-bai-cu-doc-ma-thoat-vitest-E1-r3, E2←minted-bai-cu-doc-ma-thoat-vitest-E2-r3, E3←minted-bai-cu-doc-ma-thoat-vitest-E3-r3, E4←minted-bai-cu-doc-ma-thoat-vitest-E4-r3, E5←minted-bai-cu-doc-ma-thoat-vitest-E5-r3 · chạy lại theo phần đổi: E7 (vùng bị chạm: _acceptance/bai-cu-doc-ma-thoat-vitest/card-plain.json)
