@@ -69,7 +69,7 @@ Menu mở sau một thông báo luôn bấm được: lớp menu nằm trên th�
 
 ## Máy và cây chấm
 
-AC-4 chấm trên Mini M6 (máy từng đỏ 3/5), ở cây có chân hồ sơ của DT-2 (chứa `500f6222a`). Nhánh gộp main sau khi DT-2
+AC-4 chấm trên Mini M6 (máy từng đỏ 3/5), ở cây có chân hồ sơ của DT-2: có thư mục `_acceptance/ghi-cuoc-goi-moi-trang-thai/`. Bản đầu đòi chứa `500f6222a`, nhưng nhánh DT-2 đã dựng lại (đầu nhánh 20282ddd1 không chứa commit ấy). Nhánh gộp main sau khi DT-2
 và #385 vào; cây chưa có DT-2 thì E4 thoát 2, không xanh rỗng. Bài cũ chạy kèm làm đối chứng thông tin, vì ở Studio nó
 xanh 30/30.
 

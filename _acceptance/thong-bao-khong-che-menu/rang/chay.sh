@@ -82,8 +82,10 @@ case "${1:-}" in
     node "$R/two-way.mjs" || exit 1
     ;;
   E4)
-    git merge-base --is-ancestor 500f6222a HEAD 2>/dev/null || {
-      echo "chay.sh: cây chấm chưa có chân DT-2 (500f6222a không phải tổ tiên của HEAD)" >&2
+    # The cover needs DT-2's record footer. DT-2's code reaches main in the same pull request as its dossier, and its
+    # branch has been cut again since 500f6222a, so the tree is read for the dossier, not for one commit.
+    git cat-file -e HEAD:_acceptance/ghi-cuoc-goi-moi-trang-thai/contract.md 2>/dev/null || {
+      echo "chay.sh: cây chấm chưa có chân DT-2 (không có _acceptance/ghi-cuoc-goi-moi-trang-thai/ ở HEAD)" >&2
       exit 2
     }
     node "$R/bao.mjs" --tu-kiem || exit 1

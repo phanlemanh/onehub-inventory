@@ -60,8 +60,9 @@ Hồ sơ chỉ đổi bài kiểm, không đổi mã sản phẩm (lối A). L�
     - Ma trận viết trước, 10 chiều đỏ trên bản sao, mỗi chiều một thông điệp ghim (evals.yaml, E3): bảy chuỗi cấm, bỏ một
       dòng `expect` ở mỗi tệp cũ, sửa `_acceptance/config.yaml`.
 - **AC-4** — ổn định trên máy chấm
-  - Given: cây của commit chấm có chân hồ sơ của DT-2 (chứa commit `500f6222a`; nhánh gộp main sau khi DT-2 và #385 đã
-    vào). Máy chấm là Mini M6, máy từng đỏ 3/5. Postgres của lane. Cây chưa có DT-2 thì thoát 2 «cây chấm chưa có chân
+  - Given: cây của commit chấm có chân hồ sơ của DT-2: có thư mục `_acceptance/ghi-cuoc-goi-moi-trang-thai/`, vì mã
+    DT-2 vào main cùng PR với hồ sơ ấy. Nhánh gộp main sau khi DT-2 và #385 đã vào. (Sửa 21/12: bản duyệt đòi chứa
+    commit `500f6222a`, nhưng nhánh DT-2 đã dựng lại và không còn chứa commit ấy.) Máy chấm là Mini M6, máy từng đỏ 3/5. Postgres của lane. Cây chưa có DT-2 thì thoát 2 «cây chấm chưa có chân
     DT-2», không xanh.
   - When: chạy với `--retries=0`:
     - Review Focus 5 ở 1440, `--repeat-each=20`;
