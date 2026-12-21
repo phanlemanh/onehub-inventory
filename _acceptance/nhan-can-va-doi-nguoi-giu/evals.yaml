@@ -143,6 +143,7 @@ evals:
     criterion: AC-5
     covers: [AC-5, AC-6]
     executor: script
+    chay_rieng: true
     cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E13
     paths: [ontology/**, src/generated/**, tests/vong-doi-thao-tac.test.ts, tests/db/bang-quyen.db.test.ts, tests/db/khoa-ban-giao.db.test.ts]
     expected: "exit 0; make ontology; tests/vong-doi-thao-tac.test.ts với hai ô nhan, doi_nguoi_giu của Listing trỏ claimListing, changeListAgent; bảng quyền ở cơ sở dữ liệu và API; bài bàn giao 18a giữ nguyên, không ca nào bị sửa kỳ vọng"
@@ -162,16 +163,18 @@ evals:
     criterion: AC-5
     covers: [AC-4, AC-5]
     executor: script
-    long_running: 120
-    cmd: bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E15
+    long_running: 60
+    chay_rieng: true
+    cmd: GOC_18D=4383634d2 bash _acceptance/nhan-can-va-doi-nguoi-giu/rang/chay.sh E15db
     paths: [db/migrations/**, tests/db/**, tests/e2e-db/**]
-    expected: "exit 0; trọn tests/db và tests/e2e-db trên Postgres của dãy với trigger mới đều xanh; bước soát (rang/chi-mot-ky-vong.mjs) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn trước hàng này: chỉ đúng ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts đổi kỳ vọng; ca cũ nào khác đổi một dòng expect hay bị xoá thì đỏ và in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'. Đối chứng dương: bản phá thử sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → bước soát đỏ đúng thông điệp ấy"
+    expected: "exit 0; trọn tests/db trên Postgres của dãy với trigger mới xanh, chạy riêng (không chung với eval nào); bước soát (rang/chi-mot-ky-vong.mjs) đọc git diff từ gốc nhánh của mọi tệp tests/** có sẵn trước hàng này: chỉ đúng ca 'dang-ban-chi-nguoi-giu' của tests/e2e-db/bang-hang-that.spec.ts đổi kỳ vọng; ca cũ nào khác đổi một dòng expect hay bị xoá thì đỏ và in 'chi-mot-ky-vong: <tệp> › <ca> đổi ngoài hợp đồng'. Đối chứng dương: bản phá thử sửa một expect ở tests/e2e-db/so-chu-nha.spec.ts → bước soát đỏ đúng thông điệp ấy. Trọn tests/e2e-db KHÔNG chạy ở đây (chủ kho, Lối ra 18d vòng 8: lối 1): chứng của nó là job CI e2e-db (tổng của mười job e2e-db-phan, chạy cả bai-db lẫn co-phien bốn khổ) xanh trên đúng đầu nhánh PR #383"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E16
     criterion: AC-1
     covers: [AC-1, AC-3]
     executor: ui-check
+    ref: config:executors.ui-check
     layer: ui-observed
     paths: [src/modules/listings/ui/**, "src/app/(app)/inventory/**", design/screens/inventory.yaml]
     steps:

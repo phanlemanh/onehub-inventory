@@ -299,8 +299,8 @@ describe("cong-quyen-15-to-hop", () => {
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
     // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData, 765 → 795 = 53 × 15. Row NT-G: assignPendingUnitProject, 795 → 810 = 54 × 15.
-    // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15. Row 18d: claimListing and changeListAgent, 825 → 855 = 57 × 15.
-    // Row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15.
+    // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15. Row 18d: claimListing and changeListAgent, 825 → 855;
+    // row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15.
     expect(r.count).toBe(870);
   });
 

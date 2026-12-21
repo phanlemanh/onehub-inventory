@@ -5,7 +5,7 @@
       "file": "tests/db/bang-quyen-api.db.test.ts",
       "ca": "(ngoài ca)",
       "bo": [
-        "const API_CELLS = 244;"
+        "const API_CELLS = 248;"
       ],
       "them": [
         "import type { ActionName } from \"@/modules/identity/permissions\";",
@@ -16,7 +16,7 @@
         "} from \"@/modules/listings/keeper\";",
         "// Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH",
         "// /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.",
-        "const API_CELLS = 256;",
+        "const API_CELLS = 260;",
         "  // Row 18d: taking a unit nobody keeps, and reading and changing who keeps it (its own handlers, not listings-http).",
         "  const keeperDeps = {",
         "    door: (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action),",
@@ -51,12 +51,12 @@
       "file": "tests/db/bang-quyen.db.test.ts",
       "ca": "(ngoài ca)",
       "bo": [
-        "const DB_CELLS = 552; // row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4"
+        "const DB_CELLS = 556; // row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4"
       ],
       "them": [
         "// Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors",
         "// × 4 roles — 8.",
-        "const DB_CELLS = 560; // row 18d: + 8 (2 functions × 4 roles); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4",
+        "const DB_CELLS = 564; // row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4",
         "    // Row 18d (migration 054): take a unit of A nobody keeps; the claim is one's own, so a list agent's cell is own.",
         "    case \"function app.claim_listing(uuid)\": {",
         "      await w.db.owner.query(",
