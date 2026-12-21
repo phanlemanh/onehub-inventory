@@ -53,3 +53,10 @@ AssertionError: counted only the preview: expected [] to deeply equal [ { error:
 ## Ca (7) đọc chỗ xem nhanh theo data-slot, chạy lại trên main
  × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): the quick preview > (7) a table: letters over the columns, the sheet row number on each row, an empty cell keeps its place 49ms
    → preview is not a table: expected null not to be null
+
+# E3 trên 40caa982 (trước khi khung xem nhanh có contain-inline-size) — 2026-12-21T07:37:15Z
+
+  2) [1440] (2)–(4) the preview of 28 columns: Error: the preview widens the page — Expected: <= 1440, Received: 1512
+  1) [1024] (2)–(4) the preview of 28 columns: đỏ cùng phép đo
+  2 failed, 4 passed. Gốc: bảng cột cố định đẩy bề rộng tối thiểu của vùng nội dung, vùng ấy không co cạnh thanh bên.
+  Sau khi thêm contain-inline-size vào khung xem nhanh: 6 passed.

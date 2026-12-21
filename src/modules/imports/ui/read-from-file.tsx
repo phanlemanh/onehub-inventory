@@ -339,7 +339,9 @@ export function ReadFromFile({
         data-slot="xem-nhanh"
         aria-label={C.previewLabel}
         role="region"
-        className="min-w-0 overflow-hidden rounded-xl border"
+        // Its own content never sets its width: a sheet of 28 columns scrolls inside the frame instead of pushing the
+        // page wider than the window beside the sidebar (E3, 1512 px at 1440 before this line).
+        className="min-w-0 overflow-hidden rounded-xl border contain-inline-size"
       >
         <DataGrid
           table={table}
