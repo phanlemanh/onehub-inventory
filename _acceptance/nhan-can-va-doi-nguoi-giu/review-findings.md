@@ -1,28 +1,77 @@
-# Review findings: nhan-can-va-doi-nguoi-giu (round 7)
+# Review findings: nhan-can-va-doi-nguoi-giu (round 8)
 
 ## Trong hợp đồng
 
-(không có)
+Không có finding nào map được vào AC của hợp đồng này.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The list of area fields is written twice, and differs from the generated display kind**
+- **The value-to-label map for closed fields is copied from imports into company-config**
+  Người dùng thấy gì: Màn từ điển và các nút chọn khi nạp tệp giữ hai bản danh sách từ riêng. Khi thêm một giá trị mới ở một nơi mà quên nơi kia, hai màn có thể hiện hai từ khác nhau cho cùng một giá trị.
+  Căn cứ: Hôm nay hai bản còn khớp nhau nên người dùng chưa thấy gì sai; lỗi chỉ lộ khi sau này thêm giá trị, và sửa là gom về một chỗ, không mất dữ liệu.
+  file: `src/modules/company-config/ui/layer-screen.tsx`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Leftover JSDoc block in mark.ts describes a function that no longer exists**
+  Người dùng thấy gì: Một đoạn chú thích cũ trong mã nạp tệp mô tả việc không còn tồn tại. Người dùng không thấy khác biệt nào.
+  Căn cứ: Chỉ là chú thích dư, không đổi gì với người dùng và không mất dữ liệu; dọn lúc nào tiện, không đáng mở việc riêng.
+  file: `src/modules/imports/mark.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Leftover JSDoc block in value-questions.tsx is not attached to anything**
+  Người dùng thấy gì: Một đoạn chú thích cũ nằm lạc chỗ ở màn hỏi giá trị khi nạp tệp. Người dùng không thấy khác biệt nào.
+  Căn cứ: Không ảnh hưởng hành vi hay dữ liệu; chi phí sửa nhỏ nhưng lợi ích với người dùng bằng không.
+  file: `src/modules/imports/ui/value-questions.tsx`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Land and road field lists and guards are defined again in UI files**
+  Người dùng thấy gì: Các danh sách trường diện tích đất và đường được viết lại ở nhiều nơi. Nếu sau này đổi bộ trường, màn xem, gợi ý và kiểm bản nháp có thể hiểu khác nhau.
+  Căn cứ: Hiện các bản sao còn khớp nên người dùng chưa gặp lỗi; rủi ro chỉ có khi đổi bộ trường sau này, và người dùng tự gỡ được bằng cách tải lại hay nhập lại.
+  file: `src/modules/listings/ui/draft-unit-values.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **bai-cu.mjs ignores vitest's exit code, so E10 can pass when vitest has failed**
+  Người dùng thấy gì: Bài đo các bộ kiểm cũ của tính năng đất và đường có thể báo xanh dù bộ kiểm báo lỗi ở ngoài từng ca. Người dùng không gặp trực tiếp, nhưng một lỗi có thể lọt qua mà không ai biết.
+  Căn cứ: Chỉ làm công cụ đo lỏng đi trong trường hợp hiếm, không đụng dữ liệu hay màn của người dùng; sửa rẻ và làm trong hồ sơ của tính năng ấy.
+  file: `_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình): bài đếm lần gọi luật che chỉ so hai số đếm với nhau, không chốt rằng luật che có chạy**
+  Người dùng thấy gì: Bài kiểm tốc độ khi nạp tệp có thể vẫn xanh dù việc che dữ liệu cá nhân đã ngừng chạy. Nếu có lỗi như vậy, thông tin người có thể lộ ra mà bài kiểm không báo.
+  Căn cứ: Đây là lỗ hổng của bài kiểm chứ chưa phải lỗi đã xảy ra, và thuộc tính năng nạp tệp; nên ghi lại để tính năng ấy bổ sung, vì liên quan tới che dữ liệu cá nhân.
+  file: `tests/nhap-tep-gia-tri-nhom-toc-do.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình): hai ca E3 «không được nhớ» thiếu đối chứng dương ngay trong ca**
+  Người dùng thấy gì: Hai bài kiểm về việc không ghi nhớ tên người khi nạp tệp có thể xanh dù việc ghi nhớ cách viết hỏng hẳn. Người dùng sẽ không biết tính năng nhớ cách viết đã ngừng hoạt động.
+  Căn cứ: Chỉ là bài kiểm thiếu đối chứng, không làm mất hay lộ dữ liệu; các ca cùng tệp đã kiểm phần đúng nên rủi ro thấp, và sửa rẻ khi tính năng nạp tệp được mở lại.
+  file: `tests/db/nhap-tep-gia-tri-nhom.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The list of area fields is written twice, and differs from the generated display kind (r7 · tệp đã đổi)**
   Người dùng thấy gì: Hiện hai nơi cùng nói trường nào là diện tích, trường nào là chiều dài. Nếu sau này đổi cách hiển thị một trường, gợi ý nhập và bản xem hồ sơ có thể lệch nhau, người dùng thấy đơn vị không khớp.
   Căn cứ: Chưa gây sai dữ liệu nào hôm nay, chỉ có nguy cơ lệch chữ hiển thị khi mô hình đổi, và sửa lúc đó rẻ vì người dùng chỉ thấy sai nhãn, không mất dữ liệu.
   file: `src/modules/listings/ui/land-road-edit.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 4 (âm tính một mình, không ghim thông điệp): ở cả hai cửa, lời từ chối 400 của E7 chỉ được kiểm là có một chuỗi lỗi bất kỳ**
+- **Hình dạng 4 (âm tính một mình, không ghim thông điệp): ở cả hai cửa, lời từ chối 400 của E7 chỉ được kiểm là có một chuỗi lỗi bất kỳ (r7 · tệp đã đổi)**
   Người dùng thấy gì: Khi nhập sai giá trị đất và đường, hệ thống vẫn từ chối, nhưng bài kiểm chưa chứng minh câu báo lỗi nêu đúng trường sai. Nếu sau này báo lỗi chung chung, người dùng khó biết sửa chỗ nào mà bài kiểm vẫn xanh.
   Căn cứ: Việc từ chối vẫn xảy ra nên dữ liệu không bị hỏng; rủi ro chỉ là câu báo lỗi kém rõ, người dùng tự sửa được bằng cách thử lại.
   file: `tests/db/dat-va-duong-thap-tang.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (không ghim thông điệp): E3 của NT-C2 hứa hai chiều đỏ có tên nhưng không bài nào nói ra hai câu ấy**
+- **Hình dạng 4 (không ghim thông điệp): E3 của NT-C2 hứa hai chiều đỏ có tên nhưng không bài nào nói ra hai câu ấy (r7 · tệp đã đổi)**
   Người dùng thấy gì: Khi nạp tệp lần hai, hệ thống có thể hỏi lại một nhóm giá trị đã trả lời. Bài kiểm chỉ đỏ với một so sánh trần, không nói rõ vì sao, nên người sửa mất thêm thời gian tìm nguyên nhân.
   Căn cứ: Không ảnh hưởng dữ liệu hay thao tác của người dùng cuối, chỉ làm việc dò lỗi của người làm máy chậm hơn, và bổ sung lúc nào cũng được.
   file: `_acceptance/nap-tep-gia-tri-theo-nhom/evals.yaml`
@@ -120,4 +169,6 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+## Chưa adversarial-verify (refuter chết)
+
+⚠ Cụm ngoài vùng phủ: 2/7 lỗi rơi vào file không bộ đo nào phủ (_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, tests/nhap-tep-gia-tri-nhom-toc-do.test.ts) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
