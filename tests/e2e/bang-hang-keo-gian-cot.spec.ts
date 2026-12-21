@@ -41,6 +41,8 @@ const COLUMNS: readonly [title: string, number: boolean][] = [
   ["Trạng thái", false],
   ["Giá chào", true],
   ["Về tay", true],
+  // Row BH-6: who keeps the unit, right after what the seller nets.
+  ["Đầu chủ", false],
   ["Diện tích", true],
   ["Phòng ngủ", true],
   ["Nội thất", false],

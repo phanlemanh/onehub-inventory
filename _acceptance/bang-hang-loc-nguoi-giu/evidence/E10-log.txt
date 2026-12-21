@@ -1,0 +1,17 @@
+1440 light heads: row-number:# | Listing.unitNumber:Căn | Listing.buildingName:Toà | Listing.subdivisionName:Dự án | Listing.complexName:Phân khu | Listing.standardStatus:Trạng tháiChọn | Listing.listPrice:Giá chào | custom.netToSeller:Về tay | Listing.listAgentKey:Đầu chủChọn | Unit.livingArea:Diện tích | Unit.bedroomsTotal:Phòng ngủ | Listing.furnished:Nội thấtChọn | Listing.legalStatus:Pháp lý | Listing.financing:Tài chính | Listing.occupantType:Hiện trạngChọn | Listing.lastConfirmedAt:Xác nhận lúc
+1440 light Tab steps to keeper filter: 59
+1440 light DIAG focus before Enter: <button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-_r_3g_" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outli | rect={"x":1249,"y":205,"width":74.53125,"height":28,"top":205,"right":1323.53125,"bottom":233,"left":1249}; after: null popovers=0
+360 light heads:
+phone Tab steps to filter button: 6
+360 light Tab steps to keeper filter: 23
+360 light DIAG focus before Enter: <button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-_r_1e_" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outli | rect={"x":16,"y":594,"width":74.53125,"height":28,"top":594,"right":90.53125,"bottom":622,"left":16}; after: null popovers=1
+360 light options: ["Chưa ai giữ2","[Tên] P1","[Tên] Q1"]
+360 light keys to nobody: 1
+360 light chip=Chưa ai giữ footer=2 / 4 dòng drawn=["S1.01-0501=Chưa ai giữ","S1.01-0502=Chưa ai giữ"]
+360 dark heads:
+phone Tab steps to filter button: 6
+360 dark Tab steps to keeper filter: 23
+360 dark DIAG focus before Enter: <button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-_r_1e_" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 items-center justify-center border bg-clip-padding font-medium whitespace-nowrap transition-all outli | rect={"x":16,"y":630.5813598632812,"width":74.53125,"height":28,"top":630.5813598632812,"right":90.53125,"bottom":658.5813598632812,"left":16}; after: null popovers=1
+360 dark options: ["Chưa ai giữ2","[Tên] P1","[Tên] Q1"]
+360 dark keys to nobody: 1
+360 dark chip=Chưa ai giữ footer=2 / 4 dòng drawn=["S1.01-0501=Chưa ai giữ","S1.01-0502=Chưa ai giữ"]

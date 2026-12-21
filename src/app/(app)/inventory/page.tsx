@@ -39,6 +39,7 @@ import {
   inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
+  keeperLabels,
   markLookFrom,
   type InventoryHeaders,
   type RecordLabels,
@@ -312,6 +313,10 @@ export default async function Page({ searchParams }: Props) {
           occupantValues: RECORD_LABELS.occupantValues,
         }}
         feeHeaders={FEE_HEADERS}
+        keeperColumn={{
+          header: label("ListAgent", { overrides }),
+          valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
+        }}
         rows={rows}
         listings={listings}
         editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}

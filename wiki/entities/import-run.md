@@ -85,6 +85,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   câu không mang nghĩa; dấu mang nghĩa (`? < > + ~ ≤ ≥ % =`) giữ nhóm riêng. Cột có tập giá trị đóng hỏi một câu cho mỗi
   nhóm, trả lời bằng nút, một lần cho mọi cách viết của nhóm. Ô có thể chứa dữ liệu người hay câu nghi ngờ của NT-C không
   vào nhóm nào (`src/modules/imports/table.ts`).
+- Ô nhiều nghĩa (hàng NT-C3): ô cắt ở dấu phẩy, chấm phẩy, xuống dòng, gạch chéo không nằm giữa hai số, gạch có cách hai
+  bên hay chữ «và»; không cắt ở «+» hay gạch dính chữ. Phần cột đọc được vào trường của cột, phần còn lại vào ghi chú của
+  tin theo thứ tự, chữ báo bán thành đề xuất «Ngừng hẳn · Chủ bán nơi khác» chờ người nhận; không chữ nào mất. Ô có dữ liệu
+  người, ô giống ô bị che, ô NT-C đang hỏi không tách. Ghi chú không có trường chứa hay quá dài thì các ô góp vào nó giữ
+  nguyên, đọc như trước khi tách (`src/modules/imports/split-cell.ts`, `cell-value.ts`, `split-write.ts`, `table.ts`).
 - Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
   toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
 - Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết
