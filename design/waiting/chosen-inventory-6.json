@@ -32,8 +32,14 @@
       "what": "Thẻ căn trên điện thoại có dòng «Đầu chủ · …»; thẻ khép khoảng dòng để vẫn thấy trọn 6 căn ở 360 và 7 ở 414",
       "where": "src/components/candidate/phone-list.tsx:72",
       "basis": "Cổng Phạm vi Hỏi-3 (a); sổ BH-6 Treo-12, chủ kho phê ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy không chạy cho BH-6: hàng không thêm chữ nào cho người dùng; cột dùng nhãn «Đầu chủ» có sẵn (Cổng Phạm vi Hỏi-1 (a)), «Chưa ai giữ» của 18d và dạng «Chọn N» có sẵn của khối lọc; ontology/labels.yaml không đổi ở hàng này",
+      "where": "src/modules/listings/ui/inventory-grid.tsx:202",
+      "basis": "decision:plug-content"
     }
   ],
   "chosen_on": "2026-12-21",
-  "filed": "a0331e52f4183966"
+  "filed": "7e85b1def7ed3771"
 }
