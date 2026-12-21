@@ -19,7 +19,23 @@ export function resultLine(held: number, due: number, w: Word): string | null {
   return due > 0 ? `${fresh} · còn ${due} ${unit} nên gọi` : fresh;
 }
 
+/**
+ * DT-3, Hỏi-4: the reminder frame's measure, «<Listing> chờ đã hỏi A/K căn»: K units the viewer keeps in Pending or Hold,
+ * A of them called in time (todayReminders: kept, asked). K = 0 draws no line (null).
+ */
+export function waitingLine(kept: number, asked: number, w: Word): string | null {
+  if (kept <= 0) return null;
+  return `${w("Listing")} chờ đã hỏi ${asked}/${kept} ${lower(w, "Unit")}`;
+}
+
+/** DT-3: why a unit is in the reminder frame, «<status> <days> ngày»; the status word is the label of the status. */
+export function waitingReason(status: "Pending" | "Hold", days: number, w: Word): string {
+  return `${w(status === "Pending" ? "StatusPending" : "StatusHold")} ${days} ngày`;
+}
+
 export const TODAY_COPY = {
+  /** DT-3: the reminder frame's name (the screen's own words; asked of the owner with its measure, Hỏi-4). */
+  waitingList: (w: Word) => `Hỏi lại ${lower(w, "Listing")} chờ`,
   /** The list's name (Hỏi-11). */
   list: "Gọi chỉnh giá",
   count: (due: number, w: Word) => `${due} ${lower(w, "Unit")}`,
