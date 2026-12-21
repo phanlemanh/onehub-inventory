@@ -76,3 +76,42 @@ Studio: «1200 thế giới» ×2 và E1–E13 thoát 0. Mini M6-01 (`~/do-chap-
 (4414 s), build 0, e2e 0 (2457 passed), **make check 2**: `tests/nhap-excel-noi-ghi.test.ts` (canh G-2811-65) đếm 2
 lời gọi `markValue` thay vì 3, vì bản sửa vòng 2 (`b25c14878`) viết `(kept ? markWhole : markValue)(…)`. Lỗi của vật,
 không phải bàn đo. Sửa ở `c0ac5288b`: hai lời gọi thường, cách đọc ô không đổi; bài canh và cặp phá của nó xanh.
+
+## Lần thử luật 42 cho vòng 4 — đỉnh `2c873bac3`, rồi `084861d6b`
+
+- Studio ở `2c873bac3`, 05:51–06:06Z: 1200-world ×2 xanh (mỗi lần 8 s), E1, E2, E3, E5, E6, E7, E8, E9, E11, E13 xanh.
+  make check đỏ một bài: `tests/sua-trang.test.ts` bắt ba lời gọi `evaluate` trong đối chứng đỏ mới của spec E7, đổi trang
+  không qua cửa `suaTrang` (10166 qua, 1 đỏ). Lỗi của chính vòng này; sửa ở `084861d6b`.
+- `git diff --stat 2c873bac3 084861d6b`: chỉ `tests/e2e-db/nhap-tep-tach-o.spec.ts` (11 thêm, 14 bớt). Tệp không thuộc
+  `paths` của eval nào khác E7, không vào build, không vào `make e2e`.
+- G nhận cách thử theo ngoại lệ «tệp đổi không gặp eval nào khác» lúc 06:1xZ, với điều kiện build và e2e chạy ở đỉnh mới:
+  - Studio ở `084861d6b`: make check và E7 chạy lại.
+  - Mini M6: lane và `tests/db` ở `2c873bac3` (tests/db không đọc tệp spec ấy); build và `make e2e` ở `084861d6b`.
+- Kết quả từng phần ghi tiếp dưới đây khi xong.
+
+### Kết quả ở `084861d6b` (08:43–09:51Z), luật 48 áp từ ~09:00Z
+
+| Máy | Lệnh | Mã | Giây | Lúc | Tải |
+|---|---|---|---|---|---|
+| Mini M6-01 | lane (`ci-db chuan-bi`, container `onehub-inventory-db-a` có sẵn) | 0 | — | 08:43Z | — |
+| Mini M6-01 | build | 0 | 15 | 08:43Z | 1.95 2.24 2.83 |
+| Mini M6-01 | `make e2e` — 2457 passed (31.0 m) | 0 | 1864 | 09:14Z | 3.52 4.63 7.24 |
+| Mini M6-01 | `tests/db` — 996/998, hai ca hết giờ (dưới đây) | 1 | 3291 | 09:38Z | 2.44 2.58 3.35 |
+| Mini M6-01 | make check — 10167 passed | 0 | 271 | 09:43Z | 3.10 4.64 4.20 |
+| Mini M6-01 | E7 — 4 passed | 0 | 21 | 09:43Z | 2.70 4.42 4.14 |
+| Mini M6 | E7 — 4 passed | 0 | 23 | 08:47Z | 1.87 1.96 2.78 |
+| Mini M6 | make check — 432 tệp, 10167 passed | 0 | 303 | 08:53Z | 2.45 3.82 3.52 |
+| Mini M6-01 | `tests/db/cach-ly.db.test.ts` chạy riêng — 18/18 | 0 | 363 | 09:51Z | 2.51 2.80 3.32 |
+
+- Hai ca đỏ của `tests/db` đều ở `tests/db/cach-ly.db.test.ts` (E9b): «control: an unchanged copy passes with 70 cases»
+  và «a deleted, two harmless and an unparsable break file are each named», cả hai «Test timed out in 300000ms». Lúc
+  ấy `tests/db` chạy song song với `make e2e` rồi make check của chính lượt này trên cùng M6-01 (tải đỉnh khoảng 13).
+  NT-C3 không chạm bộ chạy cách ly. Theo luật 48(3) (G đồng ý ~09:5xZ): chạy lại riêng tệp ấy một lần lúc máy yên ở
+  cùng đỉnh — 18/18 xanh, hai ca ấy 172 s và 168 s. Không tính là một vòng. Lần sau không chạy `tests/db` song song với
+  e2e trên cùng một mini.
+- Hai ca e2e đỏ của vòng 3 (`tests/e2e/sua-go-xoa-du-lieu.spec.ts:503`, `tests/e2e/sua-thong-tin-can.spec.ts:97` ở
+  [1440]) xanh trong `make e2e` trọn ở đỉnh này. Lần chạy riêng chúng trên main là tuỳ chọn (G 09:5xZ); đã chạy một
+  ca trên main 847db93ac rồi dừng để vào vòng 4 sớm: `sua-go-xoa-du-lieu.spec.ts:503` 1 passed (30.9 s).
+- Cây sau mọi lệnh ở cả hai máy: không tệp theo dõi nào đổi.
+- Lượt chấm vòng 4 theo luật 48: chấm trọn (mã đổi từ vòng 3), `--carry-anchor 6b91088ef19d6f52e66024a6fd508f32ba09acaf`
+  (verified_commit của vòng 3), `--round 4 --diff-base origin/main`.
