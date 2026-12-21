@@ -40,10 +40,15 @@ Hồ sơ chỉ đổi bài kiểm, không đổi mã sản phẩm (lối A). L�
   - Then:
     - Điều kiện được kiểm bằng `elementFromPoint`. Không đặt được thì bài đỏ với câu «điều kiện chưa đạt: mục menu
       không nằm dưới thông báo».
-    - Chiều đỏ: bấm chuột (`page.mouse.click`) vào đúng tâm mục đã đo. Sau cú bấm: không có lời từ chối lần hai, menu
-      còn mở, ảnh còn hai, và vị trí cuộn cùng toạ độ mục giống trước khi bấm. Bài không dùng cú bấm của locator ở chiều
-      này, vì cú bấm ấy tự cuộn và thử lại.
-    - Chiều xanh: sau hàm của AC-1, cú bấm thật xong trong 5 s; lời từ chối lần hai hiện; ảnh còn hai.
+    - Chiều đỏ: bấm chuột (`page.mouse.click`) vào đúng tâm mục đã đo. Bài đếm ngay trong trang: mục nhận 0 sự kiện
+      bấm, thông báo nhận cú bấm. Sau cú bấm: không có yêu cầu ghi, không có lời từ chối lần hai, ảnh còn hai, vị trí
+      cuộn và toạ độ nút «…» giống trước khi bấm. Menu đóng, như mọi cú bấm ra ngoài menu. Bài không dùng cú bấm của
+      locator ở chiều này, vì cú bấm ấy tự cuộn và thử lại.
+    - Chiều xanh: sau hàm của AC-1, menu mở lại từ cùng nút «…», ở cùng vị trí cuộn. Tâm mục nằm trong khung cũ của
+      thông báo và không còn bị che (`elementFromPoint` ra mục). Cú bấm thật xong trong 5 s; lời từ chối lần hai hiện;
+      ảnh còn hai.
+    - Sửa sau Cổng Phạm vi (21/12, luật 44: phép đo siết lại): bản duyệt ghi «menu còn mở» ở chiều đỏ. Đo thật thì sai,
+      vì Base UI đóng menu khi bấm ra ngoài. Vế ấy được thay bằng phép đếm sự kiện trên mục, chặt hơn. Dòng sổ ghi lý do.
 - **AC-3** — không nới khẳng định, không thử lại
   - Given: diff của nhánh so với merge-base với `origin/main`.
   - When: phép soi chênh lệch đọc diff.
@@ -88,6 +93,7 @@ Bài toán một chiều: một bài chập chờn, nguyên nhân đã đo (K-21
 
 ### Known limits
 
-- Known limits — đề xuất ở Cổng Phạm vi 2026-12-21 (chờ Hỏi-2):
-  - SP-che: ở khổ 1440, thông báo lỗi ở góc dưới phải có thể che một mục menu vừa mở trong hồ sơ căn. Khi con trỏ nằm
-    trên thông báo, nó không tự tắt; người dùng dời chuột chừng 4 giây thì thông báo biến mất.
+- Known limits — đề xuất ở Cổng Phạm vi 2026-12-21, chủ kho duyệt cùng hồ sơ (Hỏi-2: có); chốt ở Cổng Bằng chứng:
+  - SP-che: ở khổ 1440, thông báo lỗi ở góc dưới phải có thể che một mục menu vừa mở trong hồ sơ căn. Bấm vào chỗ ấy
+    là bấm vào thông báo: menu đóng, việc không làm. Khi con trỏ nằm trên thông báo, nó không tự tắt; người dùng dời
+    chuột chừng 4 giây thì thông báo biến mất.

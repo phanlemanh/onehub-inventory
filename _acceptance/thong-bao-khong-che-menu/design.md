@@ -39,10 +39,16 @@ DT-2 `500f6222a` bài đỏ 3/5 trên Mini M6 (chứng của C). Main và cây 1
 3. Spec mới `tests/e2e-db/thong-bao-che-menu.spec.ts` (1440) dựng đúng ca bị che, có hai chiều trên cùng một chỗ:
    - **Ép vị trí.** Bài đo khoảng cách giữa nút và mục, cuộn hồ sơ để tâm mục nằm giữa thông báo, rồi kiểm lại bằng
      `elementFromPoint`. Nếu không đặt được thì đỏ với câu «điều kiện chưa đạt: mục menu không nằm dưới thông báo».
-   - **Chiều đỏ.** Bấm chuột (`page.mouse.click`) vào đúng tâm mục đã đo. Không có lời từ chối mới, menu còn mở, ảnh
-     còn hai, và vị trí cuộn cùng toạ độ mục giống trước khi bấm. Đây là bằng chứng giới hạn sản phẩm còn đó. Không
+   - **Chiều đỏ.** Bấm chuột (`page.mouse.click`) vào đúng tâm mục đã đo. Bài đếm ngay trong trang: mục nhận 0 sự
+     kiện, thông báo nhận cú bấm. Không có yêu cầu ghi, không có lời từ chối mới, ảnh còn hai, vị trí cuộn và nút «…»
+     giữ nguyên. Menu đóng, vì đó là một cú bấm ra ngoài menu (Base UI: `MenuRoot` `outsidePress` trả `true`). Đây là
+     bằng chứng giới hạn sản phẩm còn đó. Không
      dùng cú bấm của locator, vì cú bấm ấy tự cuộn mục và thử lại nên có thể né được thông báo (gap-probe P1).
-   - **Chiều xanh.** Sau hàm ở bước 1, cú bấm thật vào «Xoá ảnh» xong trong 5 s. Lời từ chối lần hai hiện, ảnh còn hai.
+   - **Chiều xanh.** Sau hàm ở bước 1, menu mở lại từ cùng nút «…» ở cùng vị trí cuộn. Tâm mục nằm trong khung cũ của
+     thông báo, và không còn gì che. Cú bấm thật vào «Xoá ảnh» xong trong 5 s. Lời từ chối lần hai hiện, ảnh còn hai.
+   - **Đọc vị trí khi menu đã đứng yên.** Menu trượt vào khi mở, nên mọi lần đọc vị trí chờ hai lần đọc liền nhau giống
+     nhau. Trước khi mở menu, bài cuộn nút «…» lên cao (y = 300). Nếu không, menu bật lên trên và vòng cuộn đẩy nút ra
+     ngoài khung nhìn.
 4. Phép soi chênh lệch (chép từ `on-dinh-bai-chap-chon`): chỉ ba tệp bài kiểm và thư mục hồ sơ đổi, không bỏ dòng
    `expect` nào, không thêm `retries`, `test.slow`, `setTimeout` của test hay `skip`, `only`.
 
@@ -82,3 +88,12 @@ máy 1,6–3,5.
 - **Bài cũ không đỏ vì cú bấm của locator chờ.** Cú bấm của locator thử lại cho tới khi thông báo tự tắt (khoảng 4 s,
   vì con trỏ chưa nằm trên thông báo). Bài cũ chỉ đỏ khi con trỏ đã nằm sẵn trên thông báo, vì sonner dừng đếm giờ.
 - **Hệ quả cho bài mới.** Chiều đỏ của AC-2 phải là `page.mouse.click` vào tâm mục, không dùng cú bấm của locator.
+
+## Đo thử ở S3 (Studio, s4 trống, mỗi lần một lượt, 21/12 04:50–05:10Z)
+
+| Lượt | Kết quả | Điều học được |
+|---|---|---|
+| 1 | Chiều đỏ đạt, chiều xanh không thấy «Xoá ảnh» | Vế «menu còn mở» qua được chỉ vì menu còn đang chạy hiệu ứng đóng; Base UI đóng menu khi bấm ra ngoài |
+| 2 | Chiều xanh mở menu ở chỗ khác | Cú bấm của locator vào «…» tự cuộn; mở lại bằng bàn phím, cuộn về chỗ cũ |
+| 3 | Chiều xanh đọc lệch 8–10 px | Menu trượt vào khi mở; thêm bước chờ đứng yên; mở lại có thể lệch vài px nên so bằng khung thông báo cũ |
+| 4 | Xanh: thông báo nhận 3 sự kiện, mục 0; chiều xanh bấm xong sau 127 ms | — |
