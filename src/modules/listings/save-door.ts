@@ -27,6 +27,14 @@ import {
   type StatusNeed,
 } from "./edit-rules";
 import type { UnitProject } from "./inventory-data";
+import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
+import {
+  LAND_ROAD_FIELDS,
+  LAND_SOURCE_OF,
+  landRoadFits,
+  type LandRoadField,
+  type LandRoadValues,
+} from "./land-road";
 import { readyToList, type ReadyCondition } from "./ready";
 import {
   SOURCE_OF,
@@ -67,8 +75,27 @@ export type CustomFieldChange = {
   value: string | number | boolean | null;
 };
 
+/** Row DT-8: the five unit attributes of row 3h and the eight land and road values, one own-value machine. */
+const OWN_FIELDS: readonly OwnField[] = [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS];
+export type OwnField = UnitAttributeField | LandRoadField;
+type OwnValues = UnitAttributeValues & LandRoadValues;
+
+export const isLandRoad = (field: OwnField): field is LandRoadField =>
+  (LAND_ROAD_FIELDS as readonly string[]).includes(field);
+
+/** The source property of an own value, set and cleared with it. */
+export function ownSourceOf(field: OwnField): keyof Listing {
+  return isLandRoad(field) ? LAND_SOURCE_OF[field] : SOURCE_OF[field];
+}
+
+/** Whether the door takes a value for that field: the rule of row 3h or of DT-8 (land-road.ts). */
+function ownFits(field: OwnField, value: unknown): boolean {
+  return isLandRoad(field) ? landRoadFits(field, value) : attributeFits(field, value);
+}
+
 /**
- * The company's own values of the unit attributes (row 3h): only the attributes named change. A value is written as
+ * The company's own values of the unit attributes (row 3h) and of the land and road values (DT-8): only the attributes
+ * named change. A value is written as
  * typed by the company (source Typed); `null` clears the own value and its source, so the listing follows the catalog
  * again («Lấy lại» on the screen).
  */
@@ -78,9 +105,9 @@ export type UnitAttributesChange = {
    * Only «Hoàn tác» names a source: it writes back a value an imported file brought with the source it had. Any other
    * write is the company typing, so its source is Typed.
    */
-  sources?: Partial<Record<UnitAttributeField, AttributeSource>>;
+  sources?: Partial<Record<OwnField, AttributeSource>>;
 } & {
-  [K in keyof UnitAttributeValues]?: UnitAttributeValues[K] | null;
+  [K in keyof OwnValues]?: OwnValues[K] | null;
 };
 
 /** One edit of a listing: a price or status change, the fee inclusion (row 10), its details or a custom value (3g). */
@@ -269,18 +296,19 @@ export function applyChange(
   }
   if (change.field === "unitAttributes") {
     if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
-    const named = UNIT_ATTRIBUTE_FIELDS.filter((f) => change[f] !== undefined);
-    if (named.length === 0 || named.some((f) => change[f] !== null && !attributeFits(f, change[f])))
+    const named = OWN_FIELDS.filter((f) => change[f] !== undefined);
+    if (named.length === 0 || named.some((f) => change[f] !== null && !ownFits(f, change[f])))
       return { ok: false, why: { rule: "attributes" } };
     const next: Listing = { ...confirmed };
+    const fields = next as unknown as Record<string, unknown>;
     for (const f of named) {
       const value = change[f];
       if (value === null) {
-        delete next[f];
-        delete next[SOURCE_OF[f]];
+        delete fields[f];
+        delete fields[ownSourceOf(f)];
       } else {
-        (next as unknown as Record<string, unknown>)[f] = value;
-        next[SOURCE_OF[f]] = change.sources?.[f] === "File" ? "File" : "Typed";
+        fields[f] = value;
+        fields[ownSourceOf(f)] = change.sources?.[f] === "File" ? "File" : "Typed";
       }
     }
     return { ok: true, listing: next };
@@ -367,53 +395,66 @@ function applyRecord(
 }
 
 /**
- * The change an outcome of a call makes to the listing, as an ordinary change kind (the same as row 14's panel writes),
- * or "bad" when the call carries what its outcome does not take. Null for «no answer»: nothing changes.
+ * The changes an outcome of a call makes to the listing, in the order they apply — the details answered, the price, then
+ * the outcome's own change — as ordinary change kinds (the same as row 14's panel writes). An empty list for an outcome
+ * that only records (row DT-2, Hỏi-4); "bad" when the outcome does not fit the listing's status (OUTCOMES_BY_STATUS) or
+ * the call carries what its outcome does not take.
  */
-function callPart(change: CallChange): ListingChange | null | "bad" {
-  const { outcome, listPrice, closePrice, closeDate } = change;
-  const closing = closePrice !== undefined || closeDate !== undefined;
-  if (outcome !== "PriceLowered" && listPrice !== undefined) return "bad";
-  if (outcome !== "SoldHere" && closing) return "bad";
-  switch (outcome) {
-    case "NoAnswer":
-      return change.details === undefined ? null : "bad";
-    case "PriceLowered":
-      return listPrice === undefined ? "bad" : { field: "listPrice", listPrice };
-    case "PriceKept":
-      return { field: "ownerConfirmed" };
-    case "Deposited":
-      return { field: "standardStatus", standardStatus: "Pending" };
-    case "SoldHere":
-      return { field: "standardStatus", standardStatus: "Closed", closePrice, closeDate };
-    case "SoldElsewhere":
-      return {
-        field: "standardStatus",
-        standardStatus: "Withdrawn",
-        withdrawnReason: "sold_elsewhere",
-      };
-  }
+export function callParts(
+  change: CallChange,
+  status: ListingStandardStatus,
+): ListingChange[] | "bad" {
+  const { outcome, listPrice, closePrice, closeDate, details, floorPrice } = change;
+  if (!outcomeFits(status, outcome)) return "bad";
+  if (RECORD_ONLY_OUTCOMES.has(outcome))
+    return details === undefined &&
+      listPrice === undefined &&
+      floorPrice === undefined &&
+      closePrice === undefined &&
+      closeDate === undefined
+      ? []
+      : "bad";
+  const pricing = outcome === "PriceLowered" || outcome === "DetailsCompleted";
+  if (!pricing && listPrice !== undefined) return "bad";
+  if (outcome !== "SoldHere" && (closePrice !== undefined || closeDate !== undefined)) return "bad";
+  if (outcome === "PriceLowered" && listPrice === undefined) return "bad";
+  const parts: ListingChange[] = [];
+  if (details !== undefined) parts.push({ ...details, field: "details" });
+  if (listPrice !== undefined) parts.push({ field: "listPrice", listPrice });
+  const target = OUTCOME_TARGET[outcome];
+  if (outcome === "PriceKept") parts.push({ field: "ownerConfirmed" });
+  else if (outcome === "SoldHere")
+    parts.push({ field: "standardStatus", standardStatus: "Closed", closePrice, closeDate });
+  else if (target === "Withdrawn")
+    parts.push({
+      field: "standardStatus",
+      standardStatus: "Withdrawn",
+      withdrawnReason: outcome === "SoldElsewhere" ? "sold_elsewhere" : "owner_changed_mind",
+    });
+  else if (target !== undefined) parts.push({ field: "standardStatus", standardStatus: target });
+  return parts;
 }
 
 /**
- * A call (row 14a): the details first, while the listing still takes them, then the outcome's change, each by the rules
- * of its own kind, on one copy; the version rises by one and the call counts as confirmed once. «No answer» leaves the
- * listing as it is: same version, same confirmation.
+ * A call (row 14a, row DT-2): its parts in order, each by the rules of its own kind, on one copy; the version rises by
+ * one and the call counts as confirmed once. «Details completed» and «owner resumed» move to Active only a listing that
+ * is ready to list once the call's own details and price are in (readyToList, as the record's button). A record-only
+ * outcome leaves the listing as it is: same version, same confirmation.
  */
 function applyCall(
   listing: Listing,
   change: CallChange,
   at: string,
 ): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
-  const part = callPart(change);
-  if (part === "bad") return { ok: false, why: { rule: "call" } };
-  if (part === null) return { ok: true, listing };
+  const parts = callParts(change, listing.standardStatus);
+  if (parts === "bad") return { ok: false, why: { rule: "call" } };
+  if (parts.length === 0) return { ok: true, listing };
   let next = listing;
-  for (const one of [
-    change.details === undefined ? undefined : ({ ...change.details, field: "details" } as const),
-    part,
-  ]) {
-    if (one === undefined) continue;
+  for (const one of parts) {
+    if (one.field === "standardStatus" && NEEDS_READY.has(change.outcome)) {
+      const ready = readyToList(next);
+      if (!ready.ready) return { ok: false, why: { rule: "not-ready", missing: ready.missing } };
+    }
     const out = applyChange(next, one, at);
     if (!out.ok) return out;
     next = out.listing;
@@ -438,11 +479,11 @@ export function undoRecord(
   if (change.unitAttributes !== undefined) {
     const attributes: Omit<UnitAttributesChange, "field"> = {};
     const sources: NonNullable<UnitAttributesChange["sources"]> = {};
-    for (const f of UNIT_ATTRIBUTE_FIELDS) {
+    for (const f of OWN_FIELDS) {
       if (change.unitAttributes[f] === undefined) continue;
       const value = before[f];
       (attributes as Record<string, unknown>)[f] = value ?? null;
-      if (value !== undefined && before[SOURCE_OF[f]] === "File") sources[f] = "File";
+      if (value !== undefined && before[ownSourceOf(f)] === "File") sources[f] = "File";
     }
     back.unitAttributes = Object.keys(sources).length > 0 ? { ...attributes, sources } : attributes;
   }

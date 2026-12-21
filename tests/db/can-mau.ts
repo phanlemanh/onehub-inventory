@@ -110,11 +110,10 @@ export function lowRiseSampleCatalog(): SampleCatalog {
     }
     return mintKey(prefix, SAMPLE_EPOCH_MS, random);
   };
-  const read = readCatalogFile(
-    JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")),
-    SAMPLE_ALIAS_SOURCE,
-    { mint, firstSeen: new Date(SAMPLE_EPOCH_MS).toISOString() },
-  );
+  const read = readCatalogFile(withoutLand(lowRiseSampleFile()), SAMPLE_ALIAS_SOURCE, {
+    mint,
+    firstSeen: new Date(SAMPLE_EPOCH_MS).toISOString(),
+  });
   if (!read.ok) throw new Error(`MAU low-rise sample refused: ${JSON.stringify(read.errors)}`);
   const upi = (u: string) => u.replace(/^urn:onehub:upi:/, SAMPLE_UPI_PREFIX);
   return {
@@ -129,7 +128,84 @@ export function lowRiseSampleCatalog(): SampleCatalog {
  * nothing. Called by the dev and test sample loaders only, never by seedSampleInventory.
  */
 export async function seedLowRiseSample(owner: Queryable): Promise<CatalogWrite> {
-  return writeCatalog(owner, lowRiseSampleCatalog());
+  const catalog = lowRiseSampleCatalog();
+  const written = await writeCatalog(owner, catalog);
+  for (const s of landStatements(catalog)) await owner.query(s.text, s.values);
+  return written;
+}
+
+/**
+ * The lot and road values of the MAU low-rise sample (row DT-8). The public catalog file has no such keys, so the
+ * sample keeps them under a unit's `land`: taken off before the catalog reader sees the file, and written to the
+ * catalog's own columns (migration 055) after the catalog. Sample numbers only; a key outside these eight is refused.
+ */
+const LAND_COLUMNS = {
+  lotSizeArea: "lot_size_area",
+  buildingAreaTotal: "building_area_total",
+  lotWidth: "lot_width",
+  lotDepth: "lot_depth",
+  lotShape: "lot_shape",
+  roadFrontageType: "road_frontage_type",
+  roadWidth: "road_width",
+  openSides: "open_sides",
+} as const;
+type LandKey = keyof typeof LAND_COLUMNS;
+export type SampleLand = Readonly<Partial<Record<LandKey, number | string>>>;
+
+interface LowRiseFileJson {
+  readonly rows: readonly {
+    readonly code: string;
+    readonly units: readonly ({ readonly number: string; readonly land?: SampleLand } & Record<
+      string,
+      unknown
+    >)[];
+  }[];
+}
+
+function lowRiseSampleFile(): LowRiseFileJson {
+  return JSON.parse(readFileSync(LOW_RISE_SAMPLE_FILE, "utf8")) as LowRiseFileJson;
+}
+
+/** The file as the catalog reader accepts it: every unit without its `land`. */
+function withoutLand(file: LowRiseFileJson): LowRiseFileJson {
+  return {
+    ...file,
+    rows: file.rows.map((row) => ({
+      ...row,
+      units: row.units.map(({ land: _land, ...unit }) => unit),
+    })),
+  };
+}
+
+/** The lot and road values of the sample, by unit code («LK01-02»); a unit without `land` is absent. */
+export function lowRiseSampleLand(): ReadonlyMap<string, SampleLand> {
+  const out = new Map<string, SampleLand>();
+  for (const row of lowRiseSampleFile().rows)
+    for (const unit of row.units) {
+      if (!unit.land) continue;
+      const odd = Object.keys(unit.land).filter((k) => !Object.hasOwn(LAND_COLUMNS, k));
+      if (odd.length)
+        throw new Error(`MAU low-rise sample ${row.code}-${unit.number}: unknown land keys ${odd}`);
+      out.set(`${row.code}-${unit.number}`, unit.land);
+    }
+  return out;
+}
+
+/** One update of the catalog unit per sample unit with land values, matched by its upi. */
+function landStatements(catalog: SampleCatalog): { text: string; values: unknown[] }[] {
+  const land = lowRiseSampleLand();
+  return catalog.units.flatMap((unit) => {
+    const values = land.get(`${unit.buildingName}-${unit.unitNumber}`);
+    if (!values) return [];
+    const keys = Object.keys(values) as LandKey[];
+    const sets = keys.map((k, i) => `${LAND_COLUMNS[k]} = $${i + 2}`).join(", ");
+    return [
+      {
+        text: `update catalog_units set ${sets} where upi = $1`,
+        values: [unit.upi, ...keys.map((k) => values[k])],
+      },
+    ];
+  });
 }
 
 const DEV_ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];

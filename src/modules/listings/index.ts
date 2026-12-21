@@ -48,6 +48,8 @@ export * from "./custom-rules";
 export { pageHeadAction, type PageHeadAction } from "./page-head";
 // A listing's own values of five unit attributes (row 3h): which value wins over the catalog, and the readers.
 export * from "./unit-attributes";
+// Row DT-8: the eight land and road values of a low-rise unit, own over catalog over row.
+export * from "./land-road";
 // A listing's history (row 3c): the one rule of which events a change writes; rows 12 and 15 build theirs here too.
 export {
   CUSTOM_VALUE_KINDS,
@@ -68,7 +70,16 @@ export { READY_CONDITIONS, type ReadyCondition, readyToList } from "./ready";
 export * from "./today-queue";
 export type { TodayData } from "./today-data";
 // A call to the owner (row 14a): the six outcomes, the note limit and an outcome's label.
-export { OWNER_CALL_NOTE_MAX, OWNER_CALL_OUTCOMES, outcomeLabelCode } from "./owner-call";
+export {
+  NEEDS_READY,
+  OUTCOME_TARGET,
+  outcomeFits,
+  OUTCOMES_BY_STATUS,
+  OWNER_CALL_NOTE_MAX,
+  OWNER_CALL_OUTCOMES,
+  outcomeLabelCode,
+  RECORD_ONLY_OUTCOMES,
+} from "./owner-call";
 // Row 14b (can-cu-tra-gia): which of the company's own listings compare with the one called, their band and percents.
 export {
   bandOf,

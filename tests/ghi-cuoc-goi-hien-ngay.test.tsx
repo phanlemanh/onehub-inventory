@@ -225,19 +225,19 @@ describe("ghi-cuoc-goi-hien-ngay: the call button follows the listing as last sa
     ).toBe(ON_OFFER.version);
   });
 
-  it("shows no button while the saved listing is not on offer", () => {
+  it("shows the button while the saved listing is not on offer (row DT-2: every status)", () => {
     render(
       record({
         keeper: viewer,
         saved: { version: 4, standardStatus: records[offRow.id]!.listings[0]!.standardStatus },
       }),
     );
-    expect(callButton()).toBeNull();
+    expect(callButton()).not.toBeNull();
   });
 
-  it("shows no button when nothing was saved since the page read a listing that is not on offer", () => {
+  it("shows the button when nothing was saved since the page read a listing that is not on offer (row DT-2)", () => {
     render(record({ keeper: viewer }));
-    expect(callButton()).toBeNull();
+    expect(callButton()).not.toBeNull();
   });
 
   it("shows no button to a list agent who does not keep the listing, even once it is on offer", () => {

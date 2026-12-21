@@ -8,6 +8,7 @@ import { NO_PROJECT, sameProjectDraft, type ProjectDraft } from "@/modules/compa
 import { PRICE_TYPED_LIMIT } from "../../add-listing-body";
 import { readPrice } from "../../edit-rules";
 import type { PreviousListing } from "../../reuse";
+import type { LandRoadField } from "../../land-road";
 import type { UnitAttributeField } from "../../unit-attributes";
 import { SEARCH_CODE_LIMIT, type FoundUnit } from "../../unit-search-types";
 import { CELL_EDIT_COPY, exactNumber } from "../cell-edit-copy";
@@ -19,7 +20,10 @@ export const DRAFT_TEXT_LIMIT = SEARCH_CODE_LIMIT;
 
 /** The draft's values that can carry an error under their input (T8). */
 export type DraftField =
-  "code" | "project" | "buildingText" | "unitText" | "price" | "keeper" | UnitAttributeField;
+  "code" | "project" | "buildingText" | "unitText" | "price" | "keeper" | DraftUnitField;
+
+/** A unit value the draft keeps: the five of row 3h and, since row DT-8, the eight land and road values. */
+export type DraftUnitField = UnitAttributeField | LandRoadField;
 
 /** The line right above the foot button: why the whole save did not go through, and whether «Thử lại» can help. */
 export interface SubmitError {
@@ -55,7 +59,7 @@ export interface DraftState {
    * Row DT-7 (Hỏi-5 a): the unit values typed beside the unit, as typed; a field absent follows the catalog. A value
    * stays when the kind changes, so it comes back when the kind does (AC-5).
    */
-  unitValues: Readonly<Partial<Record<UnitAttributeField, string>>>;
+  unitValues: Readonly<Partial<Record<DraftUnitField, string>>>;
 }
 
 export const EMPTY_DRAFT: DraftState = {
@@ -176,7 +180,7 @@ export function setText(
 }
 
 /** Row DT-7: one unit value typed beside the unit (or the subtype chosen). */
-export function setUnitValue(s: DraftState, field: UnitAttributeField, value: string): DraftState {
+export function setUnitValue(s: DraftState, field: DraftUnitField, value: string): DraftState {
   return {
     ...s,
     unitValues: { ...s.unitValues, [field]: value },

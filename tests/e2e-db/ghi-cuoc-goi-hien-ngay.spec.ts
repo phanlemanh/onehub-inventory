@@ -131,9 +131,9 @@ async function openNotOnOffer(page: Page, w: World, c: Case, upi: string | null)
 
 /**
  * An outcome from the record's foot, by its key: the call mode (the key, then Ctrl+Enter) where the work area has room,
- * the call result panel (the key, then «Lưu») where it has not. «Không nghe máy» (K) is measured only in the call mode:
- * on the panel it writes nothing (Hỏi-3 of row 14, CALL_COPY.noAnswer). Returns the version each write to the listing
- * carried and
+ * the call result panel (the key, then «Lưu») where it has not. «Không nghe máy» (K) is measured only in the call mode,
+ * as row DT-1 measured it; since row DT-2 the record's panel saves it as one call too. Returns the version each write
+ * to the listing carried and
  * the answers' statuses.
  */
 async function callWith(
@@ -216,7 +216,8 @@ for (const c of ["can-co-san", "can-moi"] as const) {
     const id = await openNotOnOffer(page, w, c, upi);
     expect((await listingRow(id)).status, "the case starts not on offer").not.toBe("Active");
     await expect(readyButton(page), "the listing is ready, the move button shows").toBeVisible();
-    await expect(callButton(page), "no call button before the move").toHaveCount(0);
+    // Row DT-2 (AC-1): the keeper has the call button in every status of the listing, before the move too.
+    await expect(callButton(page), "the keeper's call button before the move").toBeVisible();
     await readyButton(page).click();
     await expect.poll(async () => (await listingRow(id)).status).toBe("Active");
     const server = (await listingRow(id)).version;

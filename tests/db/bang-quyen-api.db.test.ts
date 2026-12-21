@@ -11,6 +11,7 @@ import { createHandoverHandlers } from "@/modules/identity/handover-http";
 import { createMembersHandlers } from "@/modules/identity/members-http";
 import { captureSender } from "@/modules/identity/sender";
 import { openDoor } from "@/modules/identity/action-door";
+import type { ActionName } from "@/modules/identity/permissions";
 import { tokenFrom } from "@/modules/identity/http";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAdminLogHandlers } from "@/modules/identity/admin-log-http";
@@ -33,6 +34,11 @@ import { createSavedViewsHandlers } from "@/modules/listings/saved-views-http";
 import { createProjectsHandlers } from "@/modules/company-config/projects-http";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import {
+  createChangeListAgentHandler,
+  createClaimHandler,
+  createReadKeeperHandler,
+} from "@/modules/listings/keeper";
 import { createRemoveListingHandler } from "@/modules/listings/remove";
 import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
@@ -82,8 +88,10 @@ const ORIGIN = "http://127.0.0.1:3485";
 // roles — 4.
 // Row 18c: removeMember, one door (POST /api/v1/members/[id]/remove) × 4 roles — 4.
 // Row DT-5: the project search of readCatalog, one door (GET /api/v1/catalog/projects) × 4 roles — 4.
+// Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH
+// /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.
 // Row 20a: recordWebVitals, one door (POST /api/v1/web-vitals) × 4 roles — 4.
-const API_CELLS = 252;
+const API_CELLS = 264;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -177,6 +185,14 @@ async function apiWorld(suffix: string) {
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
+  // Row 18d: taking a unit nobody keeps, and reading and changing who keeps it (its own handlers, not listings-http).
+  const keeperDeps = {
+    door: (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  };
+  const claim = createClaimHandler(keeperDeps);
+  const readKeeper = createReadKeeperHandler(keeperDeps);
+  const changeKeeper = createChangeListAgentHandler(keeperDeps);
   const contactsAt = `${ORIGIN}/api/v1/contacts`;
   const ownersOf = `${ORIGIN}/api/v1/listings/${NO_LISTING}/owners`;
   // Row 14b: the comparable units of a listing (viewListings) and the owner's floors (viewOwnerPhone), on a listing
@@ -526,6 +542,26 @@ async function apiWorld(suffix: string) {
       case "DELETE /api/v1/listings/[id]":
         return removeListing(
           req(`${ORIGIN}/api/v1/listings/${NO_LISTING}`, "DELETE", { version: 1 }, cookie),
+          NO_LISTING,
+        );
+      case "POST /api/v1/listings/[id]/claim":
+        return claim(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/claim`, "POST", undefined, cookie),
+          NO_LISTING,
+        );
+      case "GET /api/v1/listings/[id]/list-agent":
+        return readKeeper(
+          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/list-agent`, "GET", undefined, cookie),
+          NO_LISTING,
+        );
+      case "PATCH /api/v1/listings/[id]/list-agent":
+        return changeKeeper(
+          req(
+            `${ORIGIN}/api/v1/listings/${NO_LISTING}/list-agent`,
+            "PATCH",
+            { from: null, to: null },
+            cookie,
+          ),
           NO_LISTING,
         );
       case "POST /api/v1/contacts/[id]/merge":

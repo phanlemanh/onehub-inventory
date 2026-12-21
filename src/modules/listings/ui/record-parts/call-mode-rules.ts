@@ -1,10 +1,14 @@
 // Pure rules of the record's call mode (row 14a, ghi-cuoc-goi, AC-1 and AC-3): when the four results stand in one row,
 // the five facts at the head of the panel, and the line of the last call. Every day count is a Vietnam calendar day,
 // with the one function the record already uses (confirmationAge), never the machine's time zone.
-import type { Listing, OwnerCallOutcome } from "../../../../generated/ontology";
+import type {
+  Listing,
+  ListingStandardStatus,
+  OwnerCallOutcome,
+} from "../../../../generated/ontology";
 import { floorInRange } from "@/modules/contacts";
 import { priceUnchanged, readPrice } from "../../edit-rules";
-import { OWNER_CALL_NOTE_MAX } from "../../owner-call";
+import { OUTCOMES_BY_STATUS, OWNER_CALL_NOTE_MAX, RECORD_ONLY_OUTCOMES } from "../../owner-call";
 import {
   completeness,
   confirmationAge,
@@ -14,7 +18,7 @@ import {
 } from "../../record";
 import type { CallChange, DetailsChange } from "../../save-door";
 
-import type { CallChoice, DealPath } from "./call-rules";
+import type { CallChoice, CallInput, DealPath } from "./call-rules";
 
 /** From this panel width on the four result buttons stand in one row; below it, two rows of two. */
 export const RESULT_ROW_MIN = 672;
@@ -117,7 +121,7 @@ export type CallDetail = (typeof CALL_DETAILS)[number];
  * (`price`), so a tab change loses nothing and the two fields are one number (AC-4, AC-5).
  */
 export interface CallDraft {
-  outcome: CallChoice | null;
+  outcome: CallPick | null;
   deal: DealPath | null;
   price: string;
   closePrice: string;
@@ -153,8 +157,67 @@ export function readFloor(
   return { ok: true, value: read.value };
 }
 
-/** The outcome a choice and its deal path write (OwnerCall.outcome). */
-export function outcomeOf(choice: CallChoice, deal: DealPath | null): OwnerCallOutcome | null {
+/**
+ * What the person picked among the results (row DT-2): one of row 14's four choices of an Active listing, or an
+ * outcome named by itself — row 2 of an Active listing, or the one row of any other status.
+ */
+export type CallPick = CallChoice | OwnerCallOutcome;
+
+/** One outcome as the call mode and the result sheet show it: the key that picks it and its row. */
+export interface CallOption {
+  outcome: OwnerCallOutcome;
+  key: string;
+  row: 1 | 2;
+}
+
+/** Row 14's four choices and B's three paths: what each outcome of an Active listing is picked with. */
+const ACTIVE_ROW_ONE: Readonly<Partial<Record<OwnerCallOutcome, string>>> = {
+  PriceLowered: "H",
+  PriceKept: "G",
+  Deposited: "1",
+  SoldHere: "2",
+  SoldElsewhere: "3",
+  NoAnswer: "K",
+};
+
+/** The first key of row 2 of an Active listing: 1–3 are B's deal paths (decision S2 of the row). */
+const ACTIVE_ROW_TWO_FIRST_KEY = 4;
+
+/**
+ * The outcomes of a call on a listing of `status`, in the contract's order (OUTCOMES_BY_STATUS). An Active listing keeps
+ * H G B K and B's 1–3 on row 1 and puts the others on row 2, keys 4…; any other status has one row, keys 1…n. The same
+ * outcomes for a sale and a lease; only their words differ (CALL_COPY.outcome).
+ */
+export function callOptions(
+  status: ListingStandardStatus,
+  _transaction: "sale" | "lease" = "sale",
+): CallOption[] {
+  const outcomes = OUTCOMES_BY_STATUS[status];
+  if (status !== "Active")
+    return outcomes.map((outcome, i) => ({ outcome, key: String(i + 1), row: 1 }));
+  let next = ACTIVE_ROW_TWO_FIRST_KEY;
+  return outcomes.map((outcome) => {
+    const key = ACTIVE_ROW_ONE[outcome];
+    return key === undefined ? { outcome, key: String(next++), row: 2 } : { outcome, key, row: 1 };
+  });
+}
+
+const CHOICES: readonly string[] = ["lower", "keep", "deal", "no-answer"];
+/** Whether a pick is one of row 14's four choices, not an outcome picked by itself. */
+export const isCallChoice = (pick: CallPick): pick is CallChoice => CHOICES.includes(pick);
+const isChoice = isCallChoice;
+
+/** Whether a pick is one of the results of a listing of `status`. */
+export function pickFits(pick: CallPick, status: ListingStandardStatus): boolean {
+  if (isChoice(pick)) return status === "Active";
+  return callOptions(status).some(
+    (o) => o.outcome === pick && (status !== "Active" || o.row === 2),
+  );
+}
+
+/** The outcome a pick and its deal path write (OwnerCall.outcome); an outcome picked by itself is itself. */
+export function outcomeOf(choice: CallPick, deal: DealPath | null): OwnerCallOutcome | null {
+  if (!isChoice(choice)) return choice;
   if (choice === "lower") return "PriceLowered";
   if (choice === "keep") return "PriceKept";
   if (choice === "no-answer") return "NoAnswer";
@@ -165,6 +228,28 @@ export function outcomeOf(choice: CallChoice, deal: DealPath | null): OwnerCallO
       : deal === "sold-elsewhere"
         ? "SoldElsewhere"
         : null;
+}
+
+/** Whether a pick only records the call (Hỏi-4): it carries a note, never details, a price or a floor. */
+export function recordsOnly(pick: CallPick | null, deal: DealPath | null): boolean {
+  const outcome = pick === null ? null : outcomeOf(pick, deal);
+  return outcome !== null && RECORD_ONLY_OUTCOMES.has(outcome);
+}
+
+/**
+ * The call the result sheet of the record writes (row DT-2, Hỏi-3): the outcome of the pick with what it needs — the new
+ * price of «price lowered», the close price and date of «sold here» — and nothing else; null while it misses one.
+ */
+export function sheetCall(pick: CallPick, input: CallInput = {}): CallChange | null {
+  const outcome = outcomeOf(pick, input.deal ?? null);
+  if (!outcome) return null;
+  if (outcome === "PriceLowered")
+    return input.price === undefined ? null : { field: "call", outcome, listPrice: input.price };
+  if (outcome === "SoldHere")
+    return input.closePrice === undefined || input.closeDate === undefined
+      ? null
+      : { field: "call", outcome, closePrice: input.closePrice, closeDate: input.closeDate };
+  return { field: "call", outcome };
 }
 
 /** The note as it is sent: composed and trimmed, null when empty; "too-long" past OWNER_CALL_NOTE_MAX characters. */
@@ -184,9 +269,20 @@ function detailsOf(answers: CallDraft["answers"]): Omit<DetailsChange, "field"> 
   return Object.keys(out).length === 0 ? undefined : (out as Omit<DetailsChange, "field">);
 }
 
+/** The price a draft sends with «details completed» (AC-5): a typed price that differs from the listing's. */
+function completedPrice(
+  draft: CallDraft,
+  listPrice: number | null | undefined,
+): { ok: true; value?: number } | { ok: false; problem: CallProblem } {
+  if (draft.price.trim() === "") return { ok: true };
+  const read = readPrice(draft.price);
+  if (!read.ok) return { ok: false, problem: "price" };
+  return priceUnchanged(listPrice, read.value) ? { ok: true } : { ok: true, value: read.value };
+}
+
 /**
- * The one change of kind `call` a draft sends (AC-7), or why it cannot be sent. «No answer» never carries details
- * (AC-6): the answers stay on screen and are not sent.
+ * The one change of kind `call` a draft sends (AC-7), or why it cannot be sent. A record-only outcome (row DT-2,
+ * Hỏi-4) carries the note only: the answers and the floor stay on screen and are not sent.
  */
 export function buildCall(
   draft: CallDraft,
@@ -198,8 +294,8 @@ export function buildCall(
   const note = noteOf(draft.note);
   if (note === "too-long") return { ok: false, problem: "note" };
   const base = { field: "call" as const, outcome, ...(note === null ? {} : { note }) };
-  // «No answer» carries no floor, whatever the field holds (AC-6); the field is locked on screen.
-  if (outcome === "NoAnswer") return { ok: true, change: base };
+  // A record-only outcome carries no floor and no detail, whatever the fields hold; they are locked on screen.
+  if (RECORD_ONLY_OUTCOMES.has(outcome)) return { ok: true, change: base };
   const floor = readFloor(draft.floor);
   if (floor && !floor.ok) return { ok: false, problem: floor.problem };
   const withFloor = floor ? { ...base, floorPrice: floor.value } : base;
@@ -210,6 +306,13 @@ export function buildCall(
     if (!read.ok) return { ok: false, problem: "price" };
     if (priceUnchanged(listPrice, read.value)) return { ok: false, problem: "unchanged" };
     return { ok: true, change: { ...withDetails, listPrice: read.value }, price: read.value };
+  }
+  if (outcome === "DetailsCompleted") {
+    const price = completedPrice(draft, listPrice);
+    if (!price.ok) return price;
+    return price.value === undefined
+      ? { ok: true, change: withDetails }
+      : { ok: true, change: { ...withDetails, listPrice: price.value }, price: price.value };
   }
   if (outcome === "SoldHere") {
     const read = readPrice(draft.closePrice);

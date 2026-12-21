@@ -26,6 +26,15 @@ export const AddUnitAttributesSchema = z
     bedroomsTotal: z.number().optional(),
     directionFaces: z.string().max(TYPED_LIMIT).optional(),
     propertySubType: z.string().max(TYPED_LIMIT).optional(),
+    // Row DT-8: the eight land and road values of a low-rise unit; their rules are landRoadFits (land-road.ts).
+    lotSizeArea: z.number().optional(),
+    buildingAreaTotal: z.number().optional(),
+    lotWidth: z.number().optional(),
+    lotDepth: z.number().optional(),
+    lotShape: z.string().max(TYPED_LIMIT).optional(),
+    roadFrontageType: z.string().max(TYPED_LIMIT).optional(),
+    roadWidth: z.number().optional(),
+    openSides: z.number().optional(),
   })
   .strict();
 export const AddListingBodySchema = z
