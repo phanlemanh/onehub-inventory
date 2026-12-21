@@ -79,13 +79,11 @@ này chỉ lấy lại được phần mất nếu chủ kho còn tệp gốc (H
 
 ## Vai × Màn
 
-| Vai | Nạp tệp |
-| --- | --- |
-| CompanyAdmin | mở được |
-| Người được quyền nạp | mở được |
-| Vai không có quyền nạp | chặn |
+Hàng này không đổi vai nào vào màn nào (chép từ NT-C3).
 
-(Chép từ NT-C3; hàng này không đổi quyền.)
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — nhận / bỏ đề xuất | chặn — không có mục Nạp tệp | được — nhận / bỏ đề xuất | chặn — không có mục Nạp tệp |
 
 ## Coverage
 
