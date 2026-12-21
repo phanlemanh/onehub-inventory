@@ -47,7 +47,7 @@ evals:
     criterion: AC-5
     executor: test
     cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh e10
-    paths: [db/migrations/**, tests/db/nhac-coc-tam-ngung-gia.db.test.ts, src/modules/listings/today-read.ts]
+    paths: [db/migrations/**, tests/db/nhac-coc-tam-ngung-gia.db.test.ts, src/modules/listings/today-read.ts, _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh]
     expected: "exit 0; dòng 'gia: 300 căn, 5000 việc, trung vị <n> ms' với n ≤ 143 trên Mini M6 (giảm ít nhất 40% so với mốc 238 ms của chan-doan-e10.txt; số này phân biệt được trước và sau sửa, 300 thì không), bài E10 xanh, tệp bài không đổi so với main. BẮT BUỘC thêm: link run CI của PR trên đúng sha (job e2e-db-phan cach-ly-bai-db) xanh và dòng trung vị chép nguyên từ log CI với số < 300 — thiếu link hay dòng ấy thì E3 KHÔNG đạt. Mốc trước sửa: 529 ms (#390), 535 ms (main 50788619899)."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
