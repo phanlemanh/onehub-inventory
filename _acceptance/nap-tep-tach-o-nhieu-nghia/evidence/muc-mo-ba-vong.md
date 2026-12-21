@@ -4,7 +4,7 @@ Lượt chấm vòng 3 chạy với `--no-carry`, nên báo cáo vòng 3 không 
 `review-findings.md` của cả ba vòng: vòng 1 ở `cec15d9af`, vòng 2 ở `f83094437`, vòng 3 ở commit hồ sơ vòng 3. Mỗi
 mục ghi trạng thái ở đỉnh chấm vòng 3 `6b91088ef`.
 
-Mục đứng đầu là mục nặng theo luật 47 (mất dữ liệu): thẻ điền sẵn «sửa».
+Mục đứng đầu là mục nặng theo luật 47 (mất dữ liệu): thẻ ghi khuyến nghị «sửa» bên cạnh, ô quyết để `___` (NT-C3 không phải hàng DT; G 21/12 ~10:5xZ).
 
 ## Mục nặng — mất chữ
 
@@ -55,3 +55,24 @@ màn hình. Khi tệp không có cột trạng thái, nhận đề xuất không
 Studio cùng lúc eval của hai lượt chấm khác; lúc nhả khe (03:51Z) tải 4.79 10.63 19.16. Lượt thử luật 42 ở
 `c0ac5288b` (Studio, 02:04Z–02:39Z) cùng lệnh: 2457 đạt. Chạy riêng ×3 ở nhánh và ở `main`: chờ máy (Studio để yên
 cho lượt chấm của dãy khác).
+
+## Vòng 4 — đỉnh `ed49977b5`, PASS
+
+Lượt chấm vòng 4 mang sang theo mốc vòng 3 (`--carry-anchor 6b91088ef`, luật 48). Mười ba eval và ba suite thoát 0;
+người chấm không xác nhận mục mới nào.
+
+| Mã | Trạng thái ở vòng 4 | Đóng ở |
+| --- | --- | --- |
+| Ngoài-A | mở, lên đầu thẻ Cổng 2; khuyến nghị «sửa», ô `___` | — |
+| r3-t3 | đóng | `6baa77513` (ô bị luật dòng thay vẫn giữ phần tách, cả lời trả lời của dòng) |
+| r3-t5 | đóng | `6baa77513` (đối chứng dương cho bản sao bị che) |
+| r3-t6 | đóng | `6baa77513` (E1 quét đủ trục) |
+| r3-t7 | đóng | `6baa77513` (E6 dựng tin qua cửa thật) |
+| r3-t8 | đóng | `6baa77513` (E5 kiểm cả tin không đổi) |
+| r3-t1 | mở, thẻ Cổng 2 Ngoài-1; người chấm đề xuất known-limits | — |
+| r3-t2 | mở, thẻ Cổng 2 Ngoài-2; người chấm đề xuất wont-fix | — |
+| r3-t4 | mở, thẻ Cổng 2 Ngoài-3; người chấm đề xuất known-limits | — |
+
+Hai lệnh e2e đỏ của vòng 3 (`tests/e2e/sua-go-xoa-du-lieu.spec.ts:503`, `tests/e2e/sua-thong-tin-can.spec.ts:97` ở
+[1440]) xanh trong `make e2e` trọn ở `084861d6b` (lượt thử, 2457 đạt) và trong suite vòng 4. Lần chạy riêng trên `main`
+thành tuỳ chọn (G 09:5xZ): `sua-go-xoa-du-lieu.spec.ts:503` ở `847db93ac` 1 passed (30.9 s); ca còn lại không chạy.
