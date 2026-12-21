@@ -5,7 +5,7 @@ slug: bai-cu-doc-ma-thoat-vitest
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: verified
+status: signed-off
 veto_state: mo
 veto_opened_at: 2026-12-21T11:34:21Z
 design_doc: _acceptance/bai-cu-doc-ma-thoat-vitest/design.md
@@ -60,3 +60,7 @@ báo cáo · có ca đỏ. Mỗi kết cục một tiêu chí (AC-1 tới AC-4) 
 - Không làm Ngoài-6, Ngoài-15, Ngoài-16 của 18d: mỗi mục một hàng riêng của dãy U.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-2: Mục Coverage của hợp đồng chưa nêu kết cục «báo cáo không đọc được», dù AC-3 và AC-5 đã phủ và đo nó.
+  - Ngoài-3: Câu mô tả của phép đo E7 ghi bốn tệp được đổi; hợp đồng và mã đúng là ba.
