@@ -22,9 +22,9 @@ pw() { passed npx playwright test "$SPEC" --reporter=list "$@"; }
 
 case "${1:-}" in
   E1) pw --grep "cho ngan ngan (mo|chua dung|khong mo)( |$)" ;;
-  E2) pw --grep "ngan truot vao muon" ;;
+  E2) pw --grep "ngan (truot vao muon|mo khi khung tre)" ;;
   E3) E2E_CPU_THROTTLE=4 pw --grep "ngan (bam tre|truoc hydrate|da mo san)" ;;
-  E5) pw --grep "bang (hien|chay muon|khong hien)" ;;
+  E5) pw --grep "bang (hien|chay muon|khong hien|trong toast)" ;;
   E6) bash _acceptance/cho-ngan-mo-xong-that/rang/tai.sh ;;
   E7) passed npx vitest run tools/e2e_templates/e2e-templates.test.ts --coverage.enabled=false --reporter=verbose ;;
   E8) bash _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh ;;

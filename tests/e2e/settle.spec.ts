@@ -41,6 +41,17 @@ function endStateOf({ sheetAt, overlayAt }: { sheetAt: string; overlayAt: string
  * Injected before the page loads (AC-2): the sheet, once attached, keeps opacity 0 with no transition, and only 400 ms
  * later fades to 1 over 300 ms. In that gap nothing runs on the page, which is what fooled the old wait.
  */
+/**
+ * Injected before the page loads: every frame callback of the page runs `ms` later, as on a loaded machine where frames
+ * come late against Playwright's commands. CPU throttling does not show the gap between a sheet being attached and its
+ * transition starting; late frames do, every time (evidence of 22/12, side-session-notes/phan-tich-e2e-devtools).
+ */
+const LATE_FRAMES = (ms: number) => {
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => raf(() => setTimeout(() => raf(cb), ms));
+};
+const LATE_MS = 150;
+
 const SLIDE_LATE = (sheetAt: string) => {
   new MutationObserver(() => {
     const el = document.querySelector<HTMLElement>(sheetAt);
@@ -108,7 +119,12 @@ test.describe("cho ngan", () => {
   });
 
   test("ngan mo", { tag: "@cho" }, async ({ page }) => {
-    // E6's control (rang/tai.sh) runs this case on the old wait, under the same load, to show the load tells them apart.
+    // E6's control (rang/tai.sh) runs this case on the old wait with late frames, to show the run tells them apart.
+    if (process.env.CHO_KHUNG_TRE) {
+      await page.addInitScript(LATE_FRAMES, Number(process.env.CHO_KHUNG_TRE));
+      await page.reload();
+      await waitReady(page);
+    }
     await (process.env.CHO_DOI_CHUNG ? openSheetCu : openSheet)(page);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
     // Read in one go, right after the function returned: the state a person sees at that moment (AC-1).
@@ -160,6 +176,26 @@ test.describe("cho ngan, tiem", () => {
     expect(state.opacity, "ngan tra ve truoc khi truot vao").not.toBe("1");
   });
 
+  test("ngan mo khi khung tre", { tag: "@cho" }, async ({ page }) => {
+    await page.addInitScript(LATE_FRAMES, LATE_MS);
+    await page.goto(PROTO);
+    await waitReady(page);
+    await openSheet(page);
+    const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
+    expect.soft(state.sheetMoving, "ngan chua mo xong: data-starting-style").toBe(false);
+    expect(state.opacity, "ngan chua mo xong: opacity").toBe("1");
+  });
+
+  test("ngan mo khi khung tre: ham cu tra ve som", { tag: "@cho" }, async ({ page }) => {
+    await page.addInitScript(LATE_FRAMES, LATE_MS);
+    await page.goto(PROTO);
+    await waitReady(page);
+    await openSheetCu(page);
+    const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
+    // The control: with frames late, the old wait returns on the frame the sheet is attached, still entering.
+    expect(state.sheetMoving || state.opacity !== "1", "ngan tra ve truoc khi mo xong").toBe(true);
+  });
+
   test("ngan bam tre", { tag: "@cho" }, async ({ page }) => {
     await page.addInitScript(COUNT_PRESSES, true);
     await page.goto(PROTO);
@@ -205,6 +241,33 @@ test.describe("cho ngan, tiem", () => {
     await openSheet(page);
     expect(await pressesOf(page), "a sheet already open is not pressed again").toBe(1);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
+  });
+});
+
+/**
+ * A toast as sonner draws one: its row is attached with `data-mounted="false"` at opacity 0 and fades in once mounted,
+ * while the title inside it is at opacity 1 all along (AC-5, the toast of the evidence of 22/12). No server: the page is
+ * this markup only, so the case reads the wait alone.
+ */
+const TOAST_PAGE = `<!doctype html><body><ol><li data-sonner-toast data-mounted="false"
+  style="opacity:0;transition:opacity 400ms linear"><div data-title>Đã lưu</div></li></ol>
+  <script>setTimeout(() => { const t = document.querySelector("[data-sonner-toast]");
+  t.setAttribute("data-mounted", "true"); t.style.opacity = "1"; }, 400);</script></body>`;
+const toastOpacity = (page: import("@playwright/test").Page) =>
+  page.locator("[data-sonner-toast]").evaluate((el) => getComputedStyle(el).opacity);
+
+test.describe("cho bang, toast", () => {
+  test("bang trong toast", { tag: "@cho" }, async ({ page }) => {
+    await page.setContent(TOAST_PAGE);
+    await shown(page.locator("[data-title]"), "toast luu");
+    expect(await toastOpacity(page), "toast chua hien xong").toBe("1");
+  });
+
+  test("bang trong toast: ham cu tra ve som", { tag: "@cho" }, async ({ page }) => {
+    await page.setContent(TOAST_PAGE);
+    await shownCu(page.locator("[data-title]"), "toast luu");
+    // The control: the title is visible and nothing runs yet, so the old wait returns on a toast at opacity 0.
+    expect(await toastOpacity(page), "bang tra ve truoc khi toast hien").not.toBe("1");
   });
 });
 

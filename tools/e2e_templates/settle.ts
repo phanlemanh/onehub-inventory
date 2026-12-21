@@ -34,7 +34,8 @@ export async function openSheet(page: Page): Promise<void> {
       undefined,
       { timeout: SETTLE_MS },
     );
-    if (!(await sheet.first().isVisible())) await button.click({ timeout: SETTLE_MS });
+    // Pressed only while no sheet is there at all: a sheet still entering is visible to Playwright at opacity 0.
+    if ((await sheet.count()) === 0) await button.click({ timeout: SETTLE_MS });
     await expect(sheet.first()).toBeVisible({ timeout: SETTLE_MS });
   } catch {
     throw new Error("ngan khong mo");
@@ -88,12 +89,26 @@ export async function shown(
     await locator.page().waitForFunction(
       ({ el, opacity }) => {
         const moving = (e: Element) =>
-          e.hasAttribute("data-starting-style") || e.hasAttribute("data-ending-style");
+          e.hasAttribute("data-starting-style") ||
+          e.hasAttribute("data-ending-style") ||
+          e.getAttribute("data-mounted") === "false";
+        const running = (a: Animation) => a.playState === "running";
+        // What holds the element counts as much as the element: a toast fades in on its own row (sonner
+        // `data-mounted`), so a title inside it is at opacity 1 while the person sees nothing.
+        const holders: Element[] = [];
+        for (let up = el.parentElement; up; up = up.parentElement) holders.push(up);
         const still =
           !moving(el) &&
-          el.querySelector("[data-starting-style], [data-ending-style]") === null &&
+          el.querySelector("[data-starting-style], [data-ending-style], [data-mounted='false']") ===
+            null &&
           Number(getComputedStyle(el).opacity) === opacity &&
-          el.getAnimations({ subtree: true }).every((a) => a.playState !== "running");
+          el.getAnimations({ subtree: true }).every((a) => !running(a)) &&
+          holders.every(
+            (h) =>
+              !moving(h) &&
+              getComputedStyle(h).opacity === "1" &&
+              h.getAnimations().every((a) => !running(a)),
+          );
         const held = el as Element & { choKhung?: number };
         held.choKhung = still ? (held.choKhung ?? 0) + 1 : 0;
         return held.choKhung >= 2;
@@ -182,11 +197,15 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     // cho-ngan-mo-xong-that: the injected cases, each new wait beside its control on the old one.
     "ngan truot vao muon",
     "ngan truot vao muon: ham cu tra ve som",
+    "ngan mo khi khung tre",
+    "ngan mo khi khung tre: ham cu tra ve som",
     "ngan bam tre",
     "ngan bam tre: ham cu bam hai lan",
     "ngan truoc hydrate",
     "ngan da mo san",
     "bang hien",
+    "bang trong toast",
+    "bang trong toast: ham cu tra ve som",
     "bang chay muon",
     "bang chay muon: ham cu tra ve som",
     "bang khong hien",

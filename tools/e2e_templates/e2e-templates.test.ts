@@ -961,7 +961,7 @@ test("a new banner wait", async ({ page }) => {
   it(
     "every test of CHO_TESTS carries the @cho tag, and removing it from one names that test",
     () => {
-      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(13);
+      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(17);
       expect(CHO_TESTS["tests/e2e/frame.spec.ts"]).toEqual(
         expect.arrayContaining([
           "losing the network shows a banner that leaves when it is back",
