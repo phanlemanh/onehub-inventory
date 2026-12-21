@@ -5,7 +5,7 @@ slug: on-dinh-bai-chap-chon
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: _acceptance/on-dinh-bai-chap-chon/design.md
@@ -97,5 +97,10 @@ Mục bị loại có một dòng sổ `descope`. Bỏ quét hình thái: dòng 
 ## Notes
 
 ### Known limits
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: Một tệp bài kiểm bị chuyển sang thư mục tài liệu thì phép soi chênh lệch vẫn báo xanh, dù bài kiểm ấy đã rời nơi chạy.
+  - Ngoài-2: Danh sách từ cấm (thử lại, nới giờ chờ, bỏ qua bài kiểm) chưa có ca thử sai riêng cho từng từ; lớp lọc thứ hai đang chặn thay.
+  - Ngoài-3: Luật tệp canh đăng nhập chỉ đổi đúng một chỗ, và luật soi dòng bắt đầu bằng dấu gạch, chưa từng được thử ở chiều sai.
 
 ### Ngoài hợp đồng

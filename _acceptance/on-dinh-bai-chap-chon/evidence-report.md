@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: bd1ee74012d8a8f6f44bb6c1959b00472e6c9b42
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-21
 ---
 
 # Evidence Report: on-dinh-bai-chap-chon
