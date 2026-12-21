@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export function SentGrid({
   emptyWhy,
   emptyActionLabel,
   emptyActionHref,
+  headAction,
   unitsByLink,
   unitsHeading,
   sampleSends,
@@ -40,6 +41,8 @@ export function SentGrid({
    */
   emptyActionLabel?: string;
   emptyActionHref?: string;
+  /** The page head's main button, shown on the toolbar in full screen; absent for a role that does not send. */
+  headAction?: ReactNode;
   /** The units each link carries, as text, by link id: what the record panel lists. */
   unitsByLink: Readonly<Record<string, readonly string[]>>;
   unitsHeading: string;
@@ -81,6 +84,7 @@ export function SentGrid({
       onRetry={() => setCurrent("ready")}
       record={record}
       emptyWhy={emptyWhy}
+      headAction={headAction}
       emptyAction={
         // A button that goes to Inventory: the empty state's next step is a button on every grid (design/states.md).
         emptyActionLabel && emptyActionHref ? (

@@ -123,7 +123,8 @@ export default async function Page({ searchParams }: Props) {
   }
   // Only a role that may send sees «Gửi căn» (AC-5): the company admin reads «not allowed» before this, others send.
   const canSend = roles === null || actionVisibility(roles, "createShareLink") !== "hide";
-  // Where a send starts (row 16, lối C2, AC-8): units are picked on Inventory, where the person filters them.
+  // Where a send starts (row 16, lối C2, AC-8): units are picked on Inventory, where the person filters them. One button,
+  // in the page head and, in full screen, on the grid's toolbar (row BH-7).
   const sendAction = canSend ? (
     <Button size="sm" nativeButton={false} render={<Link href="/inventory" />}>
       {sendLabel}
@@ -139,6 +140,7 @@ export default async function Page({ searchParams }: Props) {
         state={state}
         emptyWhy="Bạn chưa gửi link nào cho khách."
         {...(canSend ? { emptyActionLabel: sendLabel, emptyActionHref: "/inventory" } : {})}
+        headAction={sendAction}
         unitsByLink={unitsByLink}
         unitsHeading={`${label("Unit")} trong link`}
         sampleSends={!live}

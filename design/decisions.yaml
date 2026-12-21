@@ -626,6 +626,12 @@ decisions:
     kind: judgment
     source: "plug:axe"
     note: "confirmed by Phan Le Manh on 2026-12-12"
+  - id: grid-toolbar-one-look
+    layer: templates
+    kind: closed
+    source: "row BH-7, the owner's words of 2026-12-19, «Thống nhất hết về một nguyên tắc và nằm bên phải»: every grid has one toolbar line — what narrows the rows on the left, how they are shown on the right, always Góc nhìn, Hiển thị, Toàn màn hình; columns and grouping are ticked in «Hiển thị» only (design/behaviors.md, «Dòng công cụ của bảng»)"
+    check: "test:tests/luoi-mot-kieu.test.tsx"
+    note: "approved by Manh Phan at the scope gate of BH-7 on 2026-12-19: «duyệt»; where the buttons stand on the screen is measured by tests/e2e-db/luoi-mot-kieu.spec.ts"
   - id: left-column-one-look
     layer: templates
     kind: closed

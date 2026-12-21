@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Row BH-7 (luoi-mot-kieu-dong-cong-cu) × AC-8: every grid has one toolbar, and no grid can step aside. Part (b) reads
+// Row BH-7 (luoi-mot-kieu-dong-cong-cu) × AC-8, decision:grid-toolbar-one-look: every grid has one toolbar, and no grid can step aside. Part (a) finds
+// every grid in src/ and asks that it is declared here and names itself, so its columns can be dragged; part (b) reads
 // src/ for a column button of its own; part (c) draws the real DataRegion four ways and reads one order of buttons. Each
 // red twin changes a copy of the source or of the page, and the same check names it. Where the buttons stand on the
 // screen is measured in the browser (tests/e2e/luoi-mot-kieu.spec.ts).
@@ -11,7 +12,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { typedColumn } from "@/components/candidate/column-kind";
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
+import { GRID_PARTS } from "@/modules/company-config/ui";
 
+import { GRID_LIST } from "./e2e/luoi-mot-kieu-buoc";
 import { tallGridViewport } from "./virtual-viewport";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -40,6 +43,95 @@ beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
 });
 afterEach(cleanup);
+
+// ─── (a) every grid is declared, and its columns can be dragged ─────────────────────────────────────────────────────
+
+/** Each file of the product that draws the shared grid: its tables, or why it shows no row to drag. */
+const GRIDS: Record<string, { names: string[] } | { noRows: string }> = {
+  "modules/listings/ui/inventory-grid.tsx": { names: ["inventory"] },
+  "modules/contacts/ui/contacts-grid.tsx": { names: ["contacts"] },
+  "modules/sharing/ui/sent-grid.tsx": { names: ["sent"] },
+  "modules/company-config/ui/layer-screen.tsx": {
+    names: GRID_PARTS.map((part) => `layer-${part}`),
+  },
+  "modules/imports/ui/import-wizard.tsx": { noRows: "the frame shown while a file is read" },
+};
+
+/** The names a file gives its `count` tables: one per part of the settings, or one written out that they all share. */
+function namesIn(text: string, count: number): string[] {
+  const found = /\bresizeName=(?:"([^"]+)"|\{`([^`$]+)\$\{part\}`\})/.exec(text);
+  if (!found) return [];
+  return found[1]
+    ? Array<string>(count).fill(found[1])
+    : GRID_PARTS.map((part) => `${found[2]}${part}`);
+}
+
+function checkGrids(files: Files, declared = GRIDS): string[] {
+  // The test pages under proto/ are not grids of the product.
+  const drawing = Object.entries(files).filter(
+    ([file, text]) => /<DataRegion\b/.test(text) && !file.startsWith("app/(app)/proto/"),
+  );
+  if (drawing.length === 0) throw new Error("no grid found in src");
+  const named: { own: string[]; names: string[] }[] = [];
+  for (const [file, text] of drawing) {
+    const own = declared[file];
+    if (!own) throw new Error(`grid not declared: ${file}`);
+    if ("noRows" in own) continue;
+    const names = namesIn(text, own.names.length);
+    if (names.length === 0) throw new Error(`grid cannot resize: ${own.names[0]}`);
+    named.push({ own: own.names, names });
+  }
+  const used = named.flatMap(({ names }) => names);
+  const twice = used.find((name, i) => used.indexOf(name) !== i);
+  if (twice) throw new Error(`resize name used twice: ${twice}`);
+  for (const { own, names } of named)
+    if (own.join() !== names.join())
+      throw new Error(`grid named ${names.join()}, declared ${own.join()}`);
+  for (const file of Object.keys(declared))
+    if (!drawing.some(([f]) => f === file)) throw new Error(`declared grid is gone: ${file}`);
+  return used;
+}
+
+describe("every grid of the product is declared and can be dragged (AC-8 a, AC-10)", () => {
+  const CONTACTS = "modules/contacts/ui/contacts-grid.tsx";
+  const LAYER = "modules/company-config/ui/layer-screen.tsx";
+
+  it("holds in src/: eight tables, each with a name of its own", () => {
+    const names = checkGrids(sources());
+    console.log(`grid files: ${Object.keys(GRIDS).length}, tables: ${names.join(", ")}`);
+    expect(names).toHaveLength(8);
+    // The browser tests walk the same list, so a grid declared here is measured there too.
+    expect(GRID_LIST.map((g) => g.name).sort()).toEqual([...names].sort());
+  });
+
+  it("break: a grid nobody declared, one that gave up its name, and names used twice are caught", () => {
+    const files = sources();
+    const change = (file: string, from: RegExp, to: string) => {
+      const text = files[file]!.replace(from, to);
+      expect(text, `nothing changed in ${file}`).not.toBe(files[file]);
+      return () => checkGrids({ ...files, [file]: text });
+    };
+    expect(() => checkGrids({ ...files, "modules/x/ui/x-grid.tsx": "<DataRegion />" })).toThrow(
+      "grid not declared: modules/x/ui/x-grid.tsx",
+    );
+    expect(change(CONTACTS, /\bresizeName="contacts"/, "")).toThrow("grid cannot resize: contacts");
+    expect(change(CONTACTS, /\bresizeName="contacts"/, 'resizeName="inventory"')).toThrow(
+      "resize name used twice: inventory",
+    );
+    expect(change(LAYER, /\bresizeName=\{`layer-\$\{part\}`\}/, 'resizeName="layer"')).toThrow(
+      "resize name used twice: layer",
+    );
+    expect(change(LAYER, /\bresizeName=\{`layer-/, "resizeName={`cai-dat-")).toThrow(
+      "grid named cai-dat-labels",
+    );
+    expect(() => checkGrids({})).toThrow("no grid found in src");
+  });
+
+  it("break: a declared grid that left src/ is caught", () => {
+    const { [CONTACTS]: _, ...rest } = sources();
+    expect(() => checkGrids(rest)).toThrow(`declared grid is gone: ${CONTACTS}`);
+  });
+});
 
 // ─── (b) one column button, one place ────────────────────────────────────────────────────────────────────────────────
 

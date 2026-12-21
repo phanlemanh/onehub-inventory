@@ -82,7 +82,7 @@ evals:
     executor: script
     ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
     cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E9
-    paths: ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx", "design/behaviors.md", "design/screens.yaml", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    paths: ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx", "design/behaviors.md", "design/screens/**", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
     expected: "exit 0; quét họ: trong tests/, src/**/*.test.* mọi dòng đọc columns-toggle, sheet-tools hoặc nút tên «Cột» phải nằm trong danh sách miễn ghi theo tệp và nguyên văn dòng trong lệnh (chỉ bài khẳng định nút ấy vắng mặt và bài phá tự cài nó); ngoài danh sách đòi 0 dòng, và mục miễn không còn khớp dòng nào cũng đỏ; group-toggle và «Nhóm theo Toà» chỉ còn ở các dòng điện thoại và dòng trong «Hiển thị» ghi sẵn trong lệnh (in số dòng được phép và số dòng thừa, đòi 0 thừa); mỗi bài cũ đổi lời: số expect( ở HEAD ≥ ở main ghim trong lệnh (in hai số, đòi đã so ít nhất một tệp); ngưỡng chiều cao của tests/e2e/khung-luoi-3.spec.ts không giảm; design/behaviors.md chứa nguyên văn câu nguyên tắc của contract và ba dòng viết lại của design.md (in 4 trên 4), design/screens.yaml không còn «Cột» trong nut_chung; behaviors.md không còn chuỗi «Nút «Cột»», không còn «thanh công cụ trái «Nhóm theo Toà», «Cột»» ngoài vế ghi đã thay. Chiều đỏ trên bản chép: bài cũ còn bấm «Cột» cho 'old test still presses Cột: <tệp>'; bớt một expect cho 'expects dropped in <tệp>'; sửa câu nguyên tắc hay một trong ba dòng cho 'behaviors.md lost the toolbar rule: <dòng>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

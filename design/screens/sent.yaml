@@ -6,7 +6,7 @@ audience: staff
 status: built
 vao: listShareLinks
 nut: [createShareLink]
-nut_chung: [Lọc, Cột, Toàn màn hình, Ghim]
+nut_chung: [Lọc, Hiển thị, Toàn màn hình, Ghim]
 hien: [ShareLink]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).

@@ -221,23 +221,40 @@ describe("sent page of a real company (gui-link E5, E8)", () => {
   });
 });
 
-// Row BH-7, AC-5: the main button of the page head has the size of the other screens', for the roles that had it.
-describe("«Gửi căn» of the page head", () => {
-  async function headButton(role: string): Promise<ReactElement<{ size?: string }> | undefined> {
+// Row BH-7, AC-6: in full screen the page head is gone, so the grid holds the same button, decided by the same condition.
+describe("«Gửi căn» of the page head and of the grid", () => {
+  type Headed = { action?: ReactElement<{ size?: string }>; headAction?: ReactElement };
+
+  async function headButtons(role: string): Promise<{ page: Headed["action"]; grid: unknown }> {
     db.on = true;
     db.roles = [role];
     db.read = { status: "ok", ...sampleLinks() };
     const tree = await (Page as unknown as PageFn)({ searchParams: Promise.resolve({}) });
-    type Head = ReactElement<{ action?: ReactElement<{ size?: string }> }>;
-    const children = (tree.props as { children: Head[] }).children;
-    return children.find((child) => child.type === PageHeader)!.props.action;
+    const children = (tree.props as { children: ReactElement<Headed>[] }).children;
+    const grid = children.find((child) => child.type === SentGrid)!;
+    const head = children.find((child) => child.type === PageHeader)!;
+    return { page: head.props.action, grid: grid.props.headAction };
+  }
+  function checkSame({ page, grid }: { page: unknown; grid: unknown }): void {
+    if (page !== grid) throw new Error("/sent: no head action in full screen");
   }
 
-  it("a role that sends has it, at the size of the other screens", async () => {
-    expect((await headButton("BuyerAgent"))?.props.size).toBe("sm");
+  it("a role that sends has the one button in both places, at the size of the other screens", async () => {
+    const buttons = await headButtons("BuyerAgent");
+    checkSame(buttons);
+    expect(buttons.page?.props.size).toBe("sm");
   });
 
-  it("a role that does not send has none", async () => {
-    expect(await headButton("CompanyAdmin")).toBeUndefined();
+  it("a role that does not send has it in neither", async () => {
+    const buttons = await headButtons("CompanyAdmin");
+    checkSame(buttons);
+    expect(buttons.grid).toBeUndefined();
+  });
+
+  it("break: a grid that is not given the button is caught", async () => {
+    const { page } = await headButtons("BuyerAgent");
+    expect(() => checkSame({ page, grid: undefined })).toThrow(
+      "/sent: no head action in full screen",
+    );
   });
 });

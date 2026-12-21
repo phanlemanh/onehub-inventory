@@ -176,7 +176,8 @@ def main() -> int:
     files = read_tests()
     was = old_at_main(files)
     behaviors = (ROOT / "design/behaviors.md").read_text()
-    screens = (ROOT / "design/screens.yaml").read_text()
+    # The screen register is drawn from one file per screen; the files are what a person edits.
+    screens = "\n".join(p.read_text() for p in sorted((ROOT / "design/screens").glob("*.yaml")))
     frame = "tests/e2e/khung-luoi-3.spec.ts"
     frame_main = git("show", f"{MAIN}:{frame}")
     want = wanted()
