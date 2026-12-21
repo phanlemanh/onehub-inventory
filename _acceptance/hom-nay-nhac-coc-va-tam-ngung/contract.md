@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui, api]
 screens: []
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-19
 design_doc:
@@ -83,3 +83,12 @@ Không khai màn mới (`screens: []`): hàng thêm một khung việc vào màn
   giá (E10) vượt ngưỡng thì xin số migration với giám sát và hàng lên T3.
 - Nháp dãy A soạn 18/12 ngoài hồ sơ, trên `main` fa13846af, khi DT-2 chưa mở. Phụ thuộc DT-2: bảng `OUTCOMES_BY_STATUS`
   và cửa cuộc gọi.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: ảnh nghiệm thu E8 kiểm chữ «40 ngày» ở hai dòng Đang giao dịch và Tạm ngừng nhưng không ghép từng dòng với
+    đúng lý do của nó; nhãn bị đảo thì chỉ ảnh mới cho thấy.
+  - Ngoài-2: phép kiểm trạng thái và phép kiểm cuộc gọi có người nghe của luật nhắc chép ở bốn chỗ ngoài mô-đun giữ luật;
+    sửa luật sau này phải sửa cả bốn.
+  - Ngoài-4: một chỗ bắt lỗi trong bài kiểm trình duyệt nuốt lỗi của chính phép kiểm, nên ô ấy có thể xanh khi lẽ ra đỏ.
+  - Ngoài-5: bài kiểm luật dựng tay sự kiện đổi trạng thái chỉ có giá chốt (`{ to: null }`), không đi qua bộ ghi thật.
+  - Ngoài-6: bài kiểm ai-xem-3-o chỉ kiểm chiều không lộ, trên một danh sách có thể rỗng, không có đối chứng dương.
+  - Ngoài-7: bài kiểm «lời nhắc Tạm ngừng không mời Giảm giá» chỉ đếm bằng 0, không kiểm khung có mời kết quả nào.
