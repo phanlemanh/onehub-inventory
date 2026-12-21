@@ -6,8 +6,9 @@
 //   chuyện» take the unit out with one call row each;
 // - chi-so-2-o: those two move the frame's measure «… chờ đã hỏi A/K căn» in the same save, without a reload;
 // - khong-nghe-2-o: «Không nghe máy» leaves the unit in the frame, also once the page is read again from the server.
-// No reload anywhere but khong-nghe-2-o. The photos (@anh) show both frames and the panel of a paused unit at the four
-// widths, light and dark, into SHOTS_DIR. Test data only: «[Tên]», «@example.test».
+// No reload anywhere but khong-nghe-2-o. The photos (@anh) show both frames with one item of each of the three reasons
+// (a held price, Pending, Hold), the result line with its two measures, and the panel of a paused unit at the four widths,
+// light and dark, into SHOTS_DIR. Test data only: «[Tên]», «@example.test».
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,13 +23,22 @@ import {
 } from "@playwright/test";
 
 import { CALL_COPY } from "../../src/modules/listings/ui/record-parts/call-copy";
+import { TODAY_COPY } from "../../src/modules/workspace/ui/today-copy";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 
-import { closeOwner, freeUnits, makeWorld, rows, signedIn, type World } from "./them-can-san";
+import {
+  closeOwner,
+  freeUnits,
+  makeWorld,
+  owner,
+  rows,
+  signedIn,
+  type World,
+} from "./them-can-san";
 
 test.afterAll(closeOwner);
 
-type Status = "Pending" | "Hold";
+type Status = "Pending" | "Hold" | "Active";
 
 const PIN = "nhac-coc-tam-ngung";
 /** The red sentence evals.yaml pins for E3 (header «Chiều đỏ»). */
@@ -112,6 +122,33 @@ async function waiting(w: World, status: Status): Promise<string> {
     "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
     [id, w.companyId, unit!.upi],
   );
+  return id;
+}
+
+/**
+ * An Active unit the world's list agent keeps, whose price has stood still for IN_STATUS_DAYS days: row 14's «Gọi chỉnh
+ * giá» holds it with «Giá giữ … ngày» (E8). The price trigger sets price_set_at on insert, so it is aged with the trigger
+ * off, as row 14's spec does; one transaction holds the table lock from disable to enable, so no other writer of the
+ * lane runs while the trigger is off.
+ */
+async function priceHeld(w: World): Promise<string> {
+  const id = await waiting(w, "Active");
+  const client = await owner().connect();
+  try {
+    await client.query("begin");
+    await client.query("alter table listings disable trigger listings_price_set_at");
+    await client.query(
+      "update listings set price_set_at = now() - make_interval(days => $2) where id = $1",
+      [id, IN_STATUS_DAYS],
+    );
+    await client.query("alter table listings enable trigger listings_price_set_at");
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
   return id;
 }
 
@@ -373,11 +410,18 @@ test(
     test.skip(!PHOTO_WIDTHS.has(info.project.name), "E8 looks at four widths");
     test.setTimeout(CALL_TIMEOUT);
     const w = await worldOf(info);
+    const held = await priceHeld(w);
     const pending = await waiting(w, "Pending");
     const paused = await waiting(w, "Hold");
     const { context, page } = await asKeeper(browser, info, w);
     try {
       await openToday(page, [pending, paused]);
+      // One item of each of the three reasons, and the result line with both measures, before the photo (E8).
+      await expect(inList(page, held)).toContainText(TODAY_COPY.priceHeld(IN_STATUS_DAYS));
+      await expect(inFrame(page, pending)).toContainText(`${IN_STATUS_DAYS} ngày`);
+      await expect(inFrame(page, paused)).toContainText(`${IN_STATUS_DAYS} ngày`);
+      await expect(freshLine(page)).toBeVisible();
+      await expect(measureLine(page)).toBeVisible();
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
       );
