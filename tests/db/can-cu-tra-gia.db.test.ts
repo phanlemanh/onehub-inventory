@@ -18,12 +18,10 @@ import {
 import { pickComparables, type ComparableCandidate } from "@/modules/listings/comparables";
 import { writeFloorPrice } from "@/modules/listings/floor-price-write";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
-import { OWNER_CALL_OUTCOMES } from "@/modules/listings/owner-call";
 import { recordOwnerCall } from "@/modules/listings/owner-calls";
 import { vnDay } from "@/modules/listings/today-queue";
 import type { DbClient } from "@/modules/identity/server";
 import { withCompany } from "@/modules/identity/with-company";
-import type { OwnerCallOutcome } from "@/generated/ontology";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
 import { addUnits, cookie, doorOf, offer, ORIGIN, send, unitsOf } from "./can-cu-tra-gia-world";
@@ -605,8 +603,11 @@ describe("gia-day-cua-doc-10-o", () => {
 
 const NOW = new Date("2026-12-12T03:00:00.000Z");
 const FLOOR = 4_100_000_000;
+/** The six outcomes of row 14a, all of them a call on an Active listing may have; row DT-2 has the rest. */
+type Row14a =
+  "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
 /** What each outcome carries besides itself (as row 14a's tests). */
-const PART: Record<OwnerCallOutcome, Record<string, unknown>> = {
+const PART: Record<Row14a, Record<string, unknown>> = {
   PriceLowered: { listPrice: 3_900_000_000 },
   PriceKept: {},
   Deposited: {},
@@ -636,7 +637,7 @@ async function patch(who: Person, id: string, body: unknown, wc: WithCompany = w
   return { status: res.status, error: json.error ?? null };
 }
 
-const callBody = (outcome: OwnerCallOutcome, extra: Record<string, unknown> = {}, version = 1) => ({
+const callBody = (outcome: Row14a, extra: Record<string, unknown> = {}, version = 1) => ({
   version,
   change: { field: "call", outcome, ...PART[outcome], ...extra },
 });
@@ -673,7 +674,7 @@ const changed = (a: Record<string, unknown>, b: Record<string, unknown>) =>
     .sort();
 
 describe("ghi-gia-day-18-o", () => {
-  for (const outcome of OWNER_CALL_OUTCOMES)
+  for (const outcome of Object.keys(PART) as Row14a[])
     for (const floor of ["hợp lệ", "chữ không đọc được", "không có"] as const)
       it(`${outcome} · giá đáy ${floor}`, async () => {
         const id = await callable();

@@ -137,9 +137,12 @@ export function eventsOf(
   ctx: EventsContext = {},
 ): ListingEventDraft[] {
   if (change.field === "ownerConfirmed") return [{ kind: "OwnerConfirmed", change: {} }];
-  // Row 14a: «price kept» is a confirmation with the owner, as «Đã xác nhận» is; whatever else the call changed (its
+  // Row 14a: «price kept» (and row DT-2's «owner resumed») is a confirmation with the owner, as «Đã xác nhận» is; whatever else the call changed (its
   // details) follows by the same comparison as any edit.
-  if (change.field === "call" && change.outcome === "PriceKept")
+  if (
+    change.field === "call" &&
+    (change.outcome === "PriceKept" || change.outcome === "OwnerResumed")
+  )
     return [
       { kind: "OwnerConfirmed", change: {} },
       ...eventsOf(before, after, { field: "details" }, ctx),

@@ -1,0 +1,22 @@
+tep	o	ly_do
+tests/ghi-cuoc-goi-mo-hinh.test.ts	imports	Chú thích đầu tệp nói hàng DT-2 đưa sáu kết quả lên mười bốn.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	entity	Chú thích: danh sách giá trị trong ontology nay viết nhiều dòng.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	modelOutcomes	Bộ đọc nhận «values:» xuống dòng như prettier viết danh sách mười bốn giá trị; vẫn đọc nguyên văn tệp thực thể.
+tests/ghi-cuoc-goi-mo-hinh.test.ts	khai-niem-cuoc-goi	Mô hình có mười bốn kết quả thay vì sáu (AC-1); ô vẫn so mã với mô hình đúng thứ tự, thông điệp đỏ đổi theo.
+tests/db/ghi-cuoc-goi.db.test.ts	imports	Bỏ kiểu OwnerCallOutcome không còn dùng sau khi bảng của hàng 14a có kiểu riêng.
+tests/db/ghi-cuoc-goi.db.test.ts	Row14a	Kiểu sáu kết quả của hàng 14a: bảng PART/EVENTS giữ đúng 24 ô cũ; tám kết quả mới phủ ở tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts.
+tests/db/ghi-cuoc-goi.db.test.ts	PART	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/ghi-cuoc-goi.db.test.ts	EVENTS	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/ghi-cuoc-goi.db.test.ts	OUTCOMES	Đổi kiểu sang Row14a; vẫn sáu kết quả, luu-mot-lan-24-o vẫn 24 ô.
+tests/db/ghi-cuoc-goi.db.test.ts	api-khong-giu-can-403	AC-7 hàng DT-2: người giữ căn ghi cuộc gọi ở mọi trạng thái; 48 ô giữ nguyên, năm ô người giữ căn ở trạng thái khác Đang bán đổi từ 403 sang 200; 42 ô còn lại vẫn 403 và không ghi gì.
+tests/db/can-cu-tra-gia.db.test.ts	imports	Bỏ OWNER_CALL_OUTCOMES và OwnerCallOutcome: ô giá đáy lặp trên sáu kết quả của hàng 14a.
+tests/db/can-cu-tra-gia.db.test.ts	Row14a	Kiểu sáu kết quả của hàng 14a cho bảng PART của ô giá đáy.
+tests/db/can-cu-tra-gia.db.test.ts	PART	Đổi kiểu sang Row14a; giá trị không đổi.
+tests/db/can-cu-tra-gia.db.test.ts	callBody	Đổi kiểu tham số sang Row14a.
+tests/db/can-cu-tra-gia.db.test.ts	ghi-gia-day-18-o	Vẫn 18 ô = sáu kết quả của căn Đang bán × ba cách giá đáy; lặp trên Object.keys(PART) thay vì danh sách mười bốn kết quả, vì tám kết quả mới không nhận giá đáy ngoài lối đổi căn (mang-thu-3-o).
+tests/ghi-cuoc-goi-man.test.tsx	foot button (E10)	AC-1 hàng DT-2: người giữ căn (ListAgent, viewer) thấy nút ở cả sáu trạng thái; bỏ điều kiện «chỉ Đang bán» khỏi biến shows; vẫn 48 ô, các vai và người không giữ căn vẫn không có nút.
+tests/ghi-cuoc-goi-hien-ngay.test.tsx	ghi-cuoc-goi-hien-ngay: the call button follows the listing as last saved (E5)	AC-1 hàng DT-2: hai ô «không có nút khi căn chưa Đang bán» nay ghim điều ngược lại, người giữ căn thấy nút ở mọi trạng thái; đổi tên ô và toBeNull thành not.toBeNull; số ô giữ nguyên bốn, ô người không giữ căn vẫn không có nút.
+tests/hom-nay-khe-day.test.tsx	imports	Chú thích đầu tệp: nút ở chân hồ sơ hiện cho người giữ căn ở cả sáu trạng thái (hàng DT-2).
+tests/hom-nay-khe-day.test.tsx	record footer (row 14)	AC-1 hàng DT-2: bỏ điều kiện «chỉ Đang bán» khỏi biến shows của khe-day-48-o; vẫn 48 ô, các vai khác và người không giữ căn vẫn không có nút.
+tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts	callWith	Chú thích: từ hàng DT-2 bảng kết quả trong hồ sơ cũng ghi «Không nghe máy» thành một dòng cuộc gọi; ô khong-nghe-may vẫn chỉ đo ở chế độ gọi 1440, mã không đổi.
+tests/e2e-db/ghi-cuoc-goi-hien-ngay.spec.ts	ghi-cuoc-goi-hien-ngay ${c}	AC-1 hàng DT-2: người giữ căn thấy nút «Ghi cuộc gọi» ở mọi trạng thái, cả trước khi đưa lên Đang bán; câu «không có nút trước khi đưa» (toHaveCount(0)) đổi thành nút hiện (toBeVisible); số ô giữ nguyên, nut-hien vẫn đo nút còn sau khi đưa lên mà không tải lại.
