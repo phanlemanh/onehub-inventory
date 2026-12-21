@@ -5,10 +5,12 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
+import { sampleBuildingPlaces, sampleInventoryRows } from "@/app/(app)/inventory-sample-rows";
 import type { GridRow } from "@/components/candidate/data-region";
 import { STATUS_ORDER } from "@/components/candidate/grid-view";
+import { PlaceChangeProvider, usePlaceChange } from "@/components/templates/app-shell/place-change";
 import { statusLabel } from "@/lib/format";
-import { INVENTORY_FIELDS, InventoryGrid } from "@/modules/listings/ui";
+import { INVENTORY_FIELDS, InventoryGrid, geoTree } from "@/modules/listings/ui";
 
 import { tallGridViewport } from "./virtual-viewport";
 
@@ -91,4 +93,43 @@ it("AC-9: the new grid's status button holds the keyboard even when a frame come
   );
   expect(after?.getAttribute("data-lit")).toBe("Active");
   expect(document.activeElement, "focus left the status button").toBe(after);
+});
+
+it("AC-9: a place picked in the second column reopens the grid too, and the keyboard stays on that entry", async () => {
+  const rows = sampleInventoryRows() as GridRow[];
+  const tree = geoTree(rows, sampleBuildingPlaces());
+  const project = tree[0]!;
+  // The second column's own way in: it asks the open screen to take the place's address. The real column is pressed in
+  // the browser case (tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts).
+  const Entry = () => {
+    const { pick } = usePlaceChange();
+    const href = `/inventory?place=${encodeURIComponent(project.key)}`;
+    return <button onClick={() => pick(href)}>entry</button>;
+  };
+  window.history.replaceState(null, "", "/inventory");
+  render(
+    <PlaceChangeProvider>
+      <Entry />
+      <InventoryGrid
+        title="Bảng hàng"
+        headers={HEADERS}
+        rows={rows}
+        state="ready"
+        emptyWhy="x"
+        reloadLabel="Tải lại"
+        geoTree={tree}
+      />
+    </PlaceChangeProvider>,
+  );
+  const before = statusButton();
+  const entry = screen.getByRole("button", { name: "entry" });
+  entry.focus();
+  await act(async () => {
+    fireEvent.click(entry);
+  });
+
+  expect(before?.isConnected, "the entry did not reopen the grid: this case measures nothing").toBe(
+    false,
+  );
+  expect(document.activeElement, "the status button took the keyboard from the column").toBe(entry);
 });

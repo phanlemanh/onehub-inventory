@@ -86,3 +86,24 @@ test("red: a button that does not take the focus is told", async ({ page }) => {
   await page.waitForTimeout(2_000);
   expect(await holder(page)).not.toBe("status-menu");
 });
+
+test("a place picked in the second column keeps the keyboard on that place", async ({ page }) => {
+  await openGrid(page);
+  const places = page.locator('[data-slot="app-shell-second-column"] a[href*="place="]:visible');
+  const place = places.first();
+  const name = await place.innerText();
+  const old = await statusButton(page).elementHandle();
+  await place.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/place=/);
+  await expect
+    .poll(() => old?.evaluate((el) => el.isConnected), "the place did not reopen the grid")
+    .toBe(false);
+  // Focus given late would come within a few frames of the new grid.
+  await page.waitForTimeout(500);
+  const held = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    return el?.closest('[data-slot="app-shell-second-column"]') ? el.innerText : null;
+  });
+  expect(held, "the status button took the keyboard from the column").toBe(name);
+});
