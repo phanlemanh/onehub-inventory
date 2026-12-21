@@ -87,7 +87,9 @@ rules:
       A cell of several meanings is cut at a comma, a semicolon, a line break, a slash not between two digits, a dash
       with a space on both sides or the word «và», never at a plus sign or a dash touching a letter. The part its column reads goes to the column's field, the parts
       it does not read go to the listing's note in order, and a sale word becomes a proposal; no character of the cell is
-      lost. A cell with no separator, or of one meaning, reads exactly as before the split.
+      lost. An own yes-or-no field reads the yes-or-no word, with the words of the field's name that follow it; any
+      other text after it goes to the note, even without a separator, or the cell asks as a whole. A cell with no
+      separator, or of one meaning, reads exactly as before the split, except a yes-or-no cell, above.
     implemented_in: src/modules/imports/split-cell.ts
   - id: split-keeps-personal-whole
     description: >-
