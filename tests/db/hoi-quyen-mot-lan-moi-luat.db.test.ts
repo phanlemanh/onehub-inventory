@@ -341,13 +341,18 @@ const WROTE = {
   "list agent updates a listing of B": "rows:0",
 };
 
-/** The status read of Today (src/modules/listings/today-read.ts, STATUS_EVENTS). */
+/** The status read of Today, copied from src/modules/listings/today-read.ts (STATUS_EVENTS, the LATERAL form). */
 const STATUS_EVENTS = `
-  select distinct on (listing_id, change -> 'standardStatus' ->> 'to')
-         listing_id::text as id, change -> 'standardStatus' ->> 'to' as status, occurred_at as at
-    from listing_events
-   where listing_id = any($1::uuid[]) and kind = 'StatusChanged' and change ? 'standardStatus'
-   order by listing_id, change -> 'standardStatus' ->> 'to', occurred_at desc, seq desc`;
+  select l.listing_id::text as id, s.status, s.at
+    from unnest($1::uuid[]) as l (listing_id)
+   cross join lateral (
+     select distinct on (change -> 'standardStatus' ->> 'to')
+            change -> 'standardStatus' ->> 'to' as status, occurred_at as at
+       from listing_events e
+      where e.listing_id = l.listing_id and e.kind = 'StatusChanged' and e.change ? 'standardStatus'
+      order by change -> 'standardStatus' ->> 'to', occurred_at desc, seq desc
+   ) s
+   order by l.listing_id, s.status`;
 
 async function plan(w: Seeded, sql: string, params: unknown[] = []): Promise<string[]> {
   return withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, async (c) =>
@@ -480,6 +485,10 @@ describe("hoi-quyen-mot-lan-moi-luat", () => {
 
   describe("mot-lan", () => {
     it("the status read of Today asks the permission once, not for each row", async () => {
+      expect(
+        readFileSync("src/modules/listings/today-read.ts", "utf8"),
+        "the copy of STATUS_EVENTS no longer matches Today's read",
+      ).toContain(STATUS_EVENTS);
       const w = await before("hqmm_mot_lan");
       const ids = w.listing.A;
       const perRow = (lines: string[]) => lines.some((l) => /Filter:.*app\.allowed\(/.test(l));
