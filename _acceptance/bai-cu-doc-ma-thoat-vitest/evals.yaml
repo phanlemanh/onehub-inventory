@@ -1,0 +1,57 @@
+schema_version: 1
+feature_slug: bai-cu-doc-ma-thoat-vitest
+# Every command runs through bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh <E>, from any folder.
+# E1–E3 run the real bai-cu.mjs of DT-8 with a fake npx first on PATH (rang/gia-npx.mjs, copied into
+# .acceptance-runs/bai-cu-doc-ma-thoat-vitest/): it writes a vitest JSON report with every pinned case of bai-cu.json
+# passed, then ends as GIA_NPX says (0, 1, SIGTERM after, before or while writing the report, 1 without a report, a report not in vitest's shape, or one red case and 1).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E1
+    paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/dat-va-duong-thap-tang/rang/bai-cu.json, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
+    expected: "exit 0; with GIA_NPX=1 the real bai-cu.mjs unit exits non-zero and prints 'vitest exited 1 — old suites not trusted' and no 'all green'. Positive control on the same fake (E2): GIA_NPX=0 prints all green and exits 0."
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E2
+    paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/dat-va-duong-thap-tang/rang/bai-cu.json, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
+    expected: "exit 0; with GIA_NPX=0 the real bai-cu.mjs unit exits 0 and prints 'old suites (unit): 47 files, 797 cases, all green' (counts read from bai-cu.json, not typed). Red direction: E1."
+  - id: E3
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E3
+    paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
+    expected: "exit 0; GIA_NPX=term and GIA_NPX=term-no-report: exit non-zero with 'vitest stopped by SIGTERM — old suites not trusted' and never 'ran 0 cases'; GIA_NPX=no-report: exit non-zero with 'vitest wrote no report — old suites not trusted' and no ENOENT stack; GIA_NPX=cut-report (report cut off, then SIGTERM): 'vitest stopped by SIGTERM — old suites not trusted' and no 'SyntaxError'; GIA_NPX=bad-report ('{}' as the report, exit 0): 'vitest wrote a report that cannot be read (no testResults list) — old suites not trusted' and no 'TypeError'; GIA_NPX=null-case (a null case in the first file, exit 0): 'vitest wrote a report that cannot be read (cannot be counted: a case without status in' and no 'TypeError'; PATH holding only git: exit non-zero with 'vitest did not start:' and no 'all green'. Positive control: E2 on the same fake."
+  - id: E4
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E4
+    paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
+    expected: "exit 0; GIA_NPX=red (first pinned file reports one failed case, exit 1): bai-cu.mjs exits non-zero with 'old suite <first file of bai-cu.json> has 1 red cases' and not 'vitest exited'."
+  - id: E5
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E5
+    paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
+    expected: "exit 0; the output of bai-cu.mjs unit --thu holds 'bai-cu --thu: <name> ok' for the seventeen names read-cut, read-no-list, read-bad-file, read-null-case, read-none, green, short, red, not-run, exit-1-all-passed, sigterm, sigterm-no-report, did-not-start, no-report, sigterm-cut-report, unreadable-report, red-with-exit-1, and 'bai-cu --thu: 12 made-up runs named as they should be, 5 reports read' (read from the output, not the source). Break tests on copies in .acceptance-runs/<slug>/pha/: run.status→0 makes --thu fail naming 'vitest exited 1'; run.signal→null naming 'vitest stopped by SIGTERM'; run.error→undefined naming 'vitest did not start'; the unreadable-report return made dead naming 'unreadable-report said null'; the catch around reading and counting replaced by a rethrow naming 'SyntaxError: Unexpected end of JSON input'."
+  - id: E6
+    criterion: AC-6
+    executor: script
+    status: not-run
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E6
+    paths: [_acceptance/dat-va-duong-thap-tang/run-log.jsonl, _acceptance/dat-va-duong-thap-tang/evidence-report.md, _acceptance/dat-va-duong-thap-tang/evals.yaml]
+    expected: "exit 0; the last repin line of DT-8's run-log.jsonl has a sha that the branch's last commit changing bai-cu.mjs is an ancestor of, evals_exit with every machine eval of DT-8's evals.yaml (E10 present) at 0, that sha equals verified_commit of DT-8's evidence-report.md, the report cites its run_id under 'Re-pin lần', and human_signoff equals the one in git show <merge base>:…/evidence-report.md. Red with 'DO ghim: <what>' naming the first broken link ('dòng repin cũ hơn bản sửa' among them); its own directions run on eight made-up cases, and the reader reads a real repin line of _acceptance/adopt-design-assembly as whole (positive control). Measured at the merge turn, not in S4: the kit grants the re-pin slot only to the lane at the head of the merge queue, so the order is S4, PR, merge request, re-pin of DT-8, this eval, then merge."
+  - id: E7
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E7
+    paths: [src/**, tests/**, _acceptance/dat-va-duong-thap-tang/**, _acceptance/bai-cu-doc-ma-thoat-vitest/**]
+    expected: "exit 0; git diff --name-only <merge-base with origin/main>..HEAD lists only the four allowed paths and files under _acceptance/bai-cu-doc-ma-thoat-vitest/; red with 'DO vung: <file>' per other file, 'DO vung: src/ hay tests/ đổi', and 'DO vung: origin/main cũ hơn nhánh' when a merge commit's second parent is not in origin/main. Its own directions run in the same step on made-up lists."
