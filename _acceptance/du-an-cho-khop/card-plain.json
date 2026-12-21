@@ -1,0 +1,72 @@
+{
+  "feature_plain": "Ô Dự án kiểu chọn liên hệ: chọn dự án có sẵn trước, chưa có thì sàn tạo mới; dự án của VNRE về sau tự vào ô này.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho tìm và chọn dự án của căn, gõ không dấu hay sai dấu vẫn ra."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ hỏi «Có phải dự án này?» trước khi tạo tên mới; chưa bấm lưu thì chưa tạo gì."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ giữ một dự án cho mọi cách viết của cùng một tên, kể cả khi hai người tạo cùng lúc."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ hiện cùng một tên dự án ở Bảng hàng, cây, bộ lọc, hồ sơ, Cài đặt và bản gửi khách."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho Đầu chủ và Trưởng nhóm đổi dự án của căn chờ khớp ngay trong hồ sơ; luật mẫu nhập đã ký đang để Dự án chỉ đọc."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ cho gán một dự án cho nhiều căn một lần, kể cả dự án vừa tạo."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ tự đưa dự án mới của danh mục vào ô, không phải sửa màn."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ giữ các đường thêm căn, nạp tệp, dán và khớp căn chạy như trước."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-8",
+      "p": "Chặn sàn khác thấy hay chạm vào dự án sàn này tạo."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Đọc dự án từ tệp khi nạp: để việc NT-D, theo Hỏi-2."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Xếp lại màn «Thêm căn» theo dự án, toà, căn: để việc DT-6."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Lấy dự án từ VNRE và nối dự án sàn tự tạo với danh mục: để việc DT-11, theo Hỏi-3."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Đổi tên, gỡ hay gộp dự án sàn tự tạo; tách hai dự án trùng tên trên cây và bộ lọc."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Thêm dự án vào danh mục dùng chung từ màn hình, và phân khu sàn tự tạo."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Tách hai căn trùng mã ở hai dự án sàn tự tạo của cùng một sàn."
+    },
+    {
+      "id": "OOS-7",
+      "p": "Chữ «Theo danh mục» ở ô Hướng và Loại hình của căn mà danh mục chưa có."
+    }
+  ],
+  "analyst_plain": "Hai phép đo sàn thiết kế (E14, E15) cũng xanh trên bản cũ trước hàng này, nên chúng chỉ chứng là hàng không làm hỏng chuẩn thiết kế, không chứng phần mới của hàng."
+}

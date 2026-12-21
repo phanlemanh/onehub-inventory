@@ -69,9 +69,12 @@ type Seen = "company" | "own" | null;
 // Row 18c (migration 050): app.member_remove under removeMember, 1 door × 4 roles — 4.
 // Row NT-K (migration 052): the company's count of AI calls, read, opened and raised under importListings, 3 doors × 4
 // roles — 12.
+// Row DT-5 (migration 061): the projects a company made, read under readCompanyLayer and added under
+// assignPendingUnitProject, 2 doors × 4 roles — 8; (migration 063) the adding is three column doors instead of one
+// table door, − 4 + 12.
 // Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors
 // × 4 roles — 8.
-const DB_CELLS = 564; // row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 580; // row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -545,6 +548,12 @@ const LAYER_ROWS: Record<string, { insert: string; update: string }> = {
       "insert into company_pending_units (company_id, raw_code) values ($1, 'SA5-' || floor(random() * 1e6)::int) returning id::text",
     update: "update company_pending_units set retired_at = now() where id::text = $1",
   },
+  // Row DT-5: no update, the API role never changes a project.
+  company_pending_subdivisions: {
+    insert:
+      "with t as (select floor(random() * 1e6)::int::text as n) insert into company_pending_subdivisions (company_id, name, name_key) select $1::uuid, '[Khu ' || n || ']', '[khu ' || n || ']' from t returning id::text",
+    update: "",
+  },
   company_import_templates: {
     insert:
       "insert into company_import_templates (company_id, name, signature, columns) values ($1, 'Mẫu', array['ma can ' || floor(random() * 1e6)::int], '[{\"target\":\"Listing.unitNumber\"}]') returning id::text",
@@ -957,6 +966,10 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "table company_pending_units select":
     case "table company_pending_units insert":
     case "table company_pending_units update":
+    case "table company_pending_subdivisions select": // row DT-5
+    case "table company_pending_subdivisions insert (company_id)": // migration 063: three columns, one insert
+    case "table company_pending_subdivisions insert (name)":
+    case "table company_pending_subdivisions insert (name_key)":
     case "table company_import_templates select":
     case "table company_import_templates insert":
     case "table company_import_templates update":
@@ -1834,11 +1847,14 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts and the call count of importListings", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts, the call count of importListings and the three a company project is added with", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
     ).toEqual([
+      "table company_pending_subdivisions insert (company_id)",
+      "table company_pending_subdivisions insert (name)",
+      "table company_pending_subdivisions insert (name_key)",
       "table contacts select (company_id)",
       "table contacts select (contact_types)",
       "table contacts select (created_at)",

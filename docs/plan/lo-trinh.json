@@ -140,8 +140,6 @@
         "DT-2",
         "DT-3",
         "DT-4",
-        "DT-5",
-        "DT-6",
         "DT-7",
         "DT-8",
         "BH-6"
@@ -3364,7 +3362,7 @@
     },
     {
       "ma": "DT-5",
-      "cau_giao": "Đầu chủ chọn dự án của căn, hoặc gõ tên dự án mà danh mục chưa có, và về sau khớp một lần là mọi căn của dự án ấy vào đúng chỗ",
+      "cau_giao": "Đầu chủ chọn dự án của căn từ những dự án đã có, chưa có thì tạo cho cả sàn dùng chung, và sàn không có hai cách viết của một dự án",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
       "vi_sao": "Issue #327 mục 2, chủ kho nêu 15/12: không nhập được dự án, cũng không sửa được dự án. Căn chờ khớp chỉ giữ chữ toà và số căn nên căn tạo tay luôn có «Dự án —»",
@@ -3374,14 +3372,12 @@
         "NT-G"
       ],
       "slug": "du-an-cho-khop",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ô Dự án tìm trong danh mục, gõ sai dấu vẫn ra; chưa có thì dùng chữ vừa gõ sau câu «Có phải dự án này?», và thành dự án chờ khớp của riêng sàn; người sau chọn lại được, không sinh cách viết thứ hai; căn chờ khớp mang dự án ấy trên Bảng hàng và hồ sơ; khớp một lần thì mọi căn chuyển theo; chữ của sàn thành tên gọi riêng để lần nạp tệp sau nhận ra; sàn khác không thấy; bộ kiểm cách ly xanh",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ô Dự án tìm trong danh mục, gõ sai dấu vẫn ra; chưa có thì dùng chữ vừa gõ sau câu «Có phải dự án này?», và thành dự án chờ khớp của riêng sàn; người sau chọn lại được, không sinh cách viết thứ hai; căn chờ khớp mang dự án ấy trên Bảng hàng và hồ sơ; sàn khác không thấy; bộ kiểm cách ly xanh",
       "nhom": "dua-hang",
       "dot": "dung-thu-1512",
       "phu": [
         "DA1",
-        "DA2",
-        "DA3",
-        "DA4"
+        "DA2"
       ],
       "vung": [
         "src/modules/company-config/**",
@@ -3390,7 +3386,7 @@
         "db/migrations/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Bảng mới của sàn, có company_id và luật theo dòng (SP-1). Dùng nếp CompanyCatalogAlias đang làm cho toà và căn. Giáp NT-D: khối «Tệp này nói về đâu?» cũng chốt dự án, nên dự án chưa có trong danh mục phải là cùng một dự án chờ khớp. Giả định của issue, hỏi ở Cổng 1: các dự án của sàn khách đầu tiên đều đã có trong danh mục; nếu đúng thì hàng này lùi được. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Bảng mới của sàn, có company_id và luật theo dòng (SP-1). Dùng nếp CompanyCatalogAlias đang làm cho toà và căn. Giáp NT-D: khối «Tệp này nói về đâu?» cũng chốt dự án, nên dự án chưa có trong danh mục phải là cùng một dự án chờ khớp. Giả định của issue, hỏi ở Cổng 1: các dự án của sàn khách đầu tiên đều đã có trong danh mục; nếu đúng thì hàng này lùi được. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Lời chủ kho 19/12 ở Cổng Phạm vi: chọn trước khi tạo mới, chưa có thì cho phép sàn tạo, chừa lối cho danh mục dự án của VNRE; vế khớp một lần (DA3) và tên gọi riêng (DA4) sang DT-11, theo Hỏi-3 của hồ sơ. Rời mốc «Ra mắt» 21/12: chủ kho duyệt Cổng Phạm vi 19/12, nhận lối a của Hỏi-1 «Ra mắt 21/12, không chờ» (_acceptance/du-an-cho-khop), thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-6",
@@ -3419,7 +3415,7 @@
         "src/modules/listings/**",
         "src/modules/catalog/**"
       ],
-      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-7",
@@ -3516,6 +3512,32 @@
         "tests/support/send-units.ts"
       ],
       "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Giữ luật bất biến số 3 của AGENTS.md: dữ liệu công khai dựng từ luật che, không ẩn ở giao diện"
+    },
+    {
+      "ma": "DT-11",
+      "cau_giao": "Đầu chủ chọn được dự án từ danh mục dự án của VNRE, và dự án sàn đã tự tạo được nối với danh mục một lần là mọi căn của nó chuyển theo",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Lời chủ kho 19/12 tại Cổng Phạm vi của DT-5: «chừa một lối cho https://vnre.io/docs tôi sẽ nhanh chóng đưa API của danh mục dự án để sàn có thể chọn trước nếu không có mới tạo mới». Danh mục bản chính thức ngày 19/12 có 0 dự án",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-5"
+      ],
+      "slug": "danh-muc-du-an-vnre",
+      "bat_khi": "Mở khi VNRE có cửa trả danh sách dự án. Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: dự án của VNRE nạp vào danh mục dùng chung kèm mã của VNRE, chạy lại không sinh dự án trùng; ô Dự án của DT-5 thấy dự án mới mà không phải sửa màn; một dự án sàn tự tạo nối với một dự án của danh mục một lần thì mọi căn chuyển theo, nối nhầm có đường chữa; tên sàn đã tạo được giữ làm tên gọi riêng để lần nạp tệp sau nhận ra; VNRE hỏng hay hết hạn mức thì ô Dự án vẫn chạy; sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DA3",
+        "DA4"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/company-config/**",
+        "db/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
     },
     {
       "ma": "NT-H",

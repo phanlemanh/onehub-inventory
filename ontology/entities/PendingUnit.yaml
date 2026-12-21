@@ -11,6 +11,7 @@ properties:
   buildingText: { type: string, display: text }
   unitText: { type: string, display: text }
   subdivisionKey: { type: ref, target: Subdivision, display: text }
+  pendingSubdivisionId: { type: ref, target: PendingSubdivision, display: none }
   unitKey: { type: ref, target: Unit, display: none }
   matchedAt: { type: datetime, display: datetime }
   createdAt: { type: datetime, required: true, display: none }
@@ -23,8 +24,14 @@ rules:
       it pending. The unit key always points to a unit the catalog has. A low-rise code (row-number, no floor) matches
       only inside the pending unit's project (`subdivisionKey`); a pending unit without a project never matches a
       low-rise unit. A matched unit is never re-pointed. Matching runs when a person presses «Khớp với danh mục», when
-      a project is assigned, when an import brings the code again, and after a catalog load.
+      a project is assigned, when an import brings the code again, and after a catalog load. A unit on a project the
+      company made (`pendingSubdivisionId`) is never matched by any of them.
     implemented_in: src/modules/company-config/store.ts
+  - id: pending-unit-one-project
+    description: >-
+      A pending unit belongs to at most one project: one of the catalog (`subdivisionKey`) or one the company made
+      (`pendingSubdivisionId`), never both. Choosing one drops the other.
+    implemented_in: db/migrations/061_du_an_cho_khop.sql
 
 code:
   model: src/modules/company-config/
