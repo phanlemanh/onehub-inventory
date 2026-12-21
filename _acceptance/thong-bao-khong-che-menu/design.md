@@ -66,3 +66,19 @@ Menu mở sau một thông báo luôn bấm được: lớp menu nằm trên th�
 AC-4 chấm trên Mini M6 (máy từng đỏ 3/5), ở cây có chân hồ sơ của DT-2 (chứa `500f6222a`). Nhánh gộp main sau khi DT-2
 và #385 vào; cây chưa có DT-2 thì E4 thoát 2, không xanh rỗng. Bài cũ chạy kèm làm đối chứng thông tin, vì ở Studio nó
 xanh 30/30.
+
+## Cặp phá ép vị trí (Mini M6, cây DT-2 `500f6222a`, 21/12 03:24Z)
+
+Nút «…» của ảnh 2 được cuộn tới y = 620, nên «Xoá ảnh» mở ở y = 741 (cao 28). Mỗi cây chạy 3 lượt, `--retries=0`. Tải
+máy 1,6–3,5.
+
+| Cây | Thông báo (y) | Phần tử trên cùng tại tâm mục, sau 150 ms và 750 ms | «Xoá ảnh» bấm lọt sau | Kết quả |
+|---|---|---|---|---|
+| A — như DT-2 (thông báo nâng 69 px) | 734–807 | thông báo (3/3) | 4,7–5,4 s | 3 passed |
+| C — giữ chân, thông báo không nâng | 803–876 | mục menu (3/3) | 1,3–2,0 s | 3 passed |
+
+- **Điều kiện che có thật và tất định.** Khi mục rơi vào dải 734–807, thông báo nằm trên nó. Không nâng thông báo thì
+  hết che.
+- **Bài cũ không đỏ vì cú bấm của locator chờ.** Cú bấm của locator thử lại cho tới khi thông báo tự tắt (khoảng 4 s,
+  vì con trỏ chưa nằm trên thông báo). Bài cũ chỉ đỏ khi con trỏ đã nằm sẵn trên thông báo, vì sonner dừng đếm giờ.
+- **Hệ quả cho bài mới.** Chiều đỏ của AC-2 phải là `page.mouse.click` vào tâm mục, không dùng cú bấm của locator.
