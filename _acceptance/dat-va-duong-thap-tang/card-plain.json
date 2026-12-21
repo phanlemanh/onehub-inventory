@@ -1,0 +1,38 @@
+{
+  "feature_plain": "Với nhà phố và biệt thự, Đầu chủ nhập và xem được diện tích đất, diện tích sàn, mặt tiền, chiều sâu, hình dạng lô, loại đường, độ rộng đường và số mặt thoáng.",
+  "will_do": [
+    { "id": "AC-1", "p": "Hồ sơ nhà phố và biệt thự hiện tám dòng đất và đường; chiều dài đọc bằng mét, như «5,5 m». Căn hộ không có dòng nào trong số ấy." },
+    { "id": "AC-2", "p": "Ở «Thêm căn», gõ tám ô rồi «Lưu căn» thì lần chào giữ giá trị của sàn. Danh mục chung không đổi." },
+    { "id": "AC-3", "p": "Bấm «Sửa» ở hồ sơ, đổi một ô, lưu thì giá trị mới ghi nguồn «Sàn gõ». Có lối lấy lại giá trị danh mục cho từng ô." },
+    { "id": "AC-4", "p": "Nhiều nguồn cùng có giá trị thì ưu tiên: sàn gõ, rồi nhập từ tệp, rồi danh mục." },
+    { "id": "AC-5", "p": "Căn không có thông tin đường riêng thì hồ sơ hiện đường của dãy. Căn có riêng thì theo căn." },
+    { "id": "AC-6", "p": "Ô «Diện tích» giữ nguyên nghĩa và chỗ đứng ở mọi loại hình." },
+    { "id": "AC-7", "p": "Gõ số âm, chữ vào ô số, hay bốn mặt thoáng thì bị chặn và có câu dưới ô." },
+    { "id": "AC-8", "p": "Sàn khác không đọc, không sửa được các giá trị này; không sàn nào sửa được danh mục chung." },
+    { "id": "AC-9", "p": "Đổi loại hình sang căn hộ rồi đổi lại thì tám giá trị vẫn còn." },
+    { "id": "AC-10", "p": "Bảng hàng, dán từ Sheet, Nạp tệp, chép cho khách và chế độ Gọi chạy như trước." }
+  ],
+  "wont_do": [
+    { "id": "OOS-1", "p": "KHÔNG thêm tên đường, số nhà hay cột Đường trên Bảng hàng." },
+    { "id": "OOS-2", "p": "KHÔNG làm đất nền và nhà phố lẻ ngoài dự án." },
+    { "id": "OOS-3", "p": "KHÔNG nạp sẵn dữ liệu đất và đường vào danh mục; việc vận hành làm sau." },
+    { "id": "OOS-4", "p": "KHÔNG lọc hay sắp Bảng hàng theo các ô mới." },
+    { "id": "OOS-5", "p": "KHÔNG đổi chữ «Diện tích sàn»." },
+    { "id": "OOS-6", "p": "KHÔNG hiện đường của dãy lúc đang gõ «Thêm căn»; lưu xong thì hồ sơ hiện. Dòng này máy thêm sau khi bạn duyệt phạm vi." }
+  ],
+  "scope_plain": "Những phần hàng này để lại:",
+  "coverage_plain": [
+    { "i": 0, "p": "Cả tám ô đều được đo lúc xem, lúc thêm, lúc sửa và khi gõ sai." },
+    { "i": 1, "p": "Hai màn mới đổi và các màn cũ đều được đo." },
+    { "i": 2, "p": "Mọi nguồn giá trị, kể cả không nguồn nào có, đều được đo." },
+    { "i": 3, "p": "Căn hộ, nhà phố, biệt thự, chưa rõ loại, và lúc đổi loại đều được đo." },
+    { "i": 4, "p": "Ranh giới giữa các sàn và danh mục chung được đo." }
+  ],
+  "gap_probe_plain": [
+    { "i": 0, "p": "Chưa phép đo nào đi trọn từ gõ tới lưu — đã thêm bài chạy trên trình duyệt." },
+    { "i": 1, "p": "Thiếu ảnh nền tối và phép quét truy cập cho phần mới — đã thêm." },
+    { "i": 2, "p": "Sửa một ô khác có thể làm mất giá trị đất — đã có bài đo sẵn." },
+    { "i": 3, "p": "Tám dòng «—» ở căn chưa có dữ liệu là máy chọn, chưa hỏi bạn — nêu ở đầu trang này." },
+    { "i": 4, "p": "Phần bớt «đường của dãy lúc đang gõ» chưa nói rõ với bạn — nêu ở đầu trang này." }
+  ]
+}

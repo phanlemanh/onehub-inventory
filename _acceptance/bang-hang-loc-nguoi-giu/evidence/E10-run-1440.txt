@@ -1,0 +1,37 @@
+
+Running 1 test using 1 worker
+
+  ✘  1 [1440] › tests/e2e-db/zz-e10-tmp.spec.ts:280:1 › e10 (28.0s)
+
+
+  1) [1440] › tests/e2e-db/zz-e10-tmp.spec.ts:280:1 › e10 ──────────────────────────────────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-slot="popover-content"]')
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-slot="popover-content"]') with timeout 20000ms
+      - waiting for locator('[data-slot="popover-content"]')
+
+
+      316 |     const list = page.locator('[data-slot="popover-content"]');
+      317 |     await shot("2a-after-enter");
+    > 318 |     await expect(list).toBeVisible();
+          |                        ^
+      319 |     await page.mouse.move(0, 0);
+      320 |     await shot("2-danh-sach-loc");
+      321 |     const opts = await list.locator('[role="button"][aria-pressed]').evaluateAll((e) => e.map((x) => (x.textContent ?? "").trim()));
+        at /Users/manhphan/dev/onehub-inventory/.claude/worktrees/bh3-cot-trai-mot-kieu/.acceptance-runs/bh6-gop/cay/tests/e2e-db/zz-e10-tmp.spec.ts:318:24
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-58017/zz-e10-tmp-e10-1440/error-context.md
+
+    Error Context: node_modules/.cache/onehub-ket-qua/luot-e2e-db-58017/zz-e10-tmp-e10-1440/error-context.md
+
+  1 failed
+    [1440] › tests/e2e-db/zz-e10-tmp.spec.ts:280:1 › e10 ───────────────────────────────────────────
+gac-hydration: 0 canh bao
+__EXIT=1

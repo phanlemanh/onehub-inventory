@@ -34,6 +34,13 @@ import type {
 import { detailsLocked } from "../edit-rules";
 import type { KindFieldsRead, Keeper } from "../inventory-data";
 import {
+  LAND_ROAD_FIELDS,
+  effectiveLandRoad,
+  type LandRoadField,
+  type OwnLandRoad,
+  type RowRoad,
+} from "../land-road";
+import {
   completeness,
   isListingPart,
   MISSING_PART_CONCEPT,
@@ -69,12 +76,12 @@ import {
   useCallModeOf,
 } from "./record-parts/order";
 import { useRecordStandIns } from "./record-parts/stand-ins";
-import { shownValue, unitFieldRows } from "./unit-fields";
+import { fieldValueText, shownValue, unitFieldRows, type UnitFieldWords } from "./unit-fields";
 import type { RecordPartProps } from "./record-parts/types";
 import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
 import { shortDay } from "./short-day";
-import { useAttributeRevert, useOwnAttributes } from "./unit-attributes-edit";
+import { useAttributeRevert, useOwnAttributes, useOwnLand } from "./unit-attributes-edit";
 
 /** One listing of the unit as the record reads it; `confirmedDays` is counted on the server for the request. */
 export interface RecordListing {
@@ -92,6 +99,8 @@ export interface RecordListing {
   financing?: string | undefined;
   /** The listing's own values of the unit attributes and their sources (row 3h); absent when it follows the catalog. */
   own?: OwnAttributes | undefined;
+  /** Row DT-8: the listing's own land and road values and their sources; absent when it holds none of the eight. */
+  ownLand?: OwnLandRoad | undefined;
   /** The version a save is checked against (row 14, the call button `RecordOwnerCall`); internal screens only, never the customer page. */
   version?: number | undefined;
   /** Row 14a: what the call mode's head counts from (ISO moments, Vietnam days) and the fee condition it shows. */
@@ -112,6 +121,8 @@ export interface ListingRecordData {
     buildingName: string;
     subdivisionName: string | null;
     propertySubType: string | null;
+    /** Row DT-8: the road of the unit's row, shown where the unit has no road of its own. */
+    rowRoad?: RowRoad;
   } & KindFieldsRead;
   listings: readonly RecordListing[];
 }
@@ -347,8 +358,15 @@ export function ListingRecordFull({
   const savedStatus = useListingStatus(read?.id ?? "", read?.standardStatus ?? "Active");
   // The unit attributes as the grid last saved them (row 3h), over the catalog's.
   const own = useOwnAttributes(read?.id ?? "", read?.own);
+  // Row DT-8: the own land and road values, the same way.
+  const ownLand = useOwnLand(read?.id ?? "", read?.ownLand);
   const words = labels.attributes;
-  const revert = useAttributeRevert(read?.id ?? "", data.unit.unitNumber, own, words!);
+  const revert = useAttributeRevert(
+    read?.id ?? "",
+    data.unit.unitNumber,
+    { ...own, ...ownLand },
+    words!,
+  );
   const isNewest = (read?.id ?? newestId) === newestId;
   const status = savedStatus;
   // Only the open, newest listing is edited (row 3g's lock); a sold or withdrawn one says why in the button's place.
@@ -371,6 +389,9 @@ export function ListingRecordFull({
       own,
       catalog: data.unit,
       details,
+      ownLand,
+      catalogLand: data.unit,
+      rowRoad: data.unit.rowRoad,
     },
     labels,
     editable,
@@ -398,9 +419,13 @@ export function ListingRecordFull({
   const keeper = keepers ? (keepers[picked.id] ?? null) : rowKeeper;
   const catalogUnit = data.unit;
   const attrs = effectiveAttributes(own, catalogUnit);
-  // What the record shows of the unit: its effective attributes (row 3h), the rest from the catalog.
+  // Row DT-8 (AC-1): the eight land and road values that win — own › the catalog unit's › the road of its row.
+  const land = effectiveLandRoad(ownLand, catalogUnit, catalogUnit.rowRoad);
+  // What the record shows of the unit: its effective attributes (row 3h) and land values (DT-8), the rest from the
+  // catalog.
   const unit = {
     ...catalogUnit,
+    ...Object.fromEntries(LAND_ROAD_FIELDS.map((f) => [f, land[f].value])),
     livingArea: attrs.livingArea.value,
     floor: attrs.floor.value,
     bedroomsTotal: attrs.bedroomsTotal.value,
@@ -409,13 +434,40 @@ export function ListingRecordFull({
   };
   // The mark's «Lấy lại» says the lock in row 3g's words to a person who may edit (row 3h).
   const markLock = words && revert ? lockedWhy : undefined;
+  // The words of the unit section's rows (unit-fields.ts), also what a land value's mark says the catalog holds.
+  const fieldWords: UnitFieldWords = {
+    word: (code, options) => (options?.alt ? undefined : slotWords?.[code]) || label(code, options),
+    known: {
+      buildingName: labels.building,
+      livingArea: labels.livingArea,
+      floor: labels.floor,
+      directionFaces: labels.direction,
+      bedroomsTotal: labels.bedrooms,
+      propertySubType: labels.propertyType,
+    },
+    subTypeValues: labels.propertyTypeValues,
+  };
   /** The source and the mark after an attribute's value. */
   const after = <K extends UnitAttributeField>(
     field: K,
     e: EffectiveAttribute<UnitAttributeValues[K]>,
-  ): ReactNode => {
+  ): ReactNode =>
+    words ? sourceAndMark(field, e, attributeText(words, field, e.catalogValue)) : undefined;
+  /** Row DT-8: the same after a land or road value; a «Lấy lại» names the field by its record line's word. */
+  const afterLand = (field: LandRoadField, name: string): ReactNode =>
+    sourceAndMark(
+      field,
+      land[field],
+      fieldValueText(field, land[field].catalogValue, fieldWords) ?? "",
+      name,
+    );
+  function sourceAndMark(
+    field: UnitAttributeField | LandRoadField,
+    e: { source: EffectiveAttribute<unknown>["source"]; differs: boolean },
+    catalogShown: string,
+    name?: string,
+  ): ReactNode {
     if (!words || (e.source !== "Typed" && e.source !== "File")) return undefined;
-    const catalogShown = attributeText(words, field, e.catalogValue);
     // The mark sits right after the value, as on the grid; the source word follows it.
     return (
       <>
@@ -424,7 +476,7 @@ export function ListingRecordFull({
             words={words}
             catalogShown={catalogShown}
             sourceWord={words.sources[e.source]}
-            onRevert={editable && revert ? () => revert(field, catalogShown) : undefined}
+            onRevert={editable && revert ? () => revert(field, catalogShown, name) : undefined}
             lockedReason={markLock}
           />
         ) : null}
@@ -433,7 +485,7 @@ export function ListingRecordFull({
         </span>
       </>
     );
-  };
+  }
   // DT-7 (AC-7): counted by the unit's kind, with the one rule the call mode reads too; recounted at once when the edit
   // state chooses another kind.
   const shownUnit = edit.subType !== undefined ? { ...unit, propertySubType: edit.subType } : unit;
@@ -631,20 +683,13 @@ export function ListingRecordFull({
   // DT-7 (AC-1, AC-2): the fields of the unit's kind, in the model's order (unit-fields.ts); a kind chosen in the edit
   // state changes them at once.
   const fieldRows = unitFieldRows(shownUnit, {
-    word: (code, options) => (options?.alt ? undefined : slotWords?.[code]) || label(code, options),
-    known: {
-      buildingName: labels.building,
-      livingArea: labels.livingArea,
-      floor: labels.floor,
-      directionFaces: labels.direction,
-      bedroomsTotal: labels.bedrooms,
-      propertySubType: labels.propertyType,
-    },
-    subTypeValues: labels.propertyTypeValues,
-    ...(edit.editing ? { keep: UNIT_ATTRIBUTE_FIELDS } : {}),
+    ...fieldWords,
+    ...(edit.editing ? { keep: [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS] } : {}),
   }).filter((row) => row.field !== "bedroomsTotal" || words);
   const isAttribute = (field: string): field is UnitAttributeField =>
     (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(field);
+  const isLand = (field: string): field is LandRoadField =>
+    (LAND_ROAD_FIELDS as readonly string[]).includes(field);
   frame["listing-unit"] = (
     <Section slot="listing-unit" title={labels.unit} action={report}>
       {edit.editing ? (
@@ -653,8 +698,11 @@ export function ListingRecordFull({
           {fieldRows.map((row) =>
             row.field === "bedroomsTotal"
               ? edit.field("bedroomsTotal")
-              : ((isAttribute(row.field) ? edit.field(row.field) : null) ??
-                readText(row.key, row.label, shownValue(row))),
+              : ((isAttribute(row.field)
+                  ? edit.field(row.field)
+                  : isLand(row.field)
+                    ? edit.field(row.field, row.label)
+                    : null) ?? readText(row.key, row.label, shownValue(row))),
           )}
           {readText("Listing.subdivisionName", labels.subdivision, shown(unit.subdivisionName))}
         </div>
@@ -670,7 +718,11 @@ export function ListingRecordFull({
               key: row.key,
               label: row.label,
               value: shownValue(row),
-              ...(isAttribute(row.field) ? { after: after(row.field, attrs[row.field]) } : {}),
+              ...(isAttribute(row.field)
+                ? { after: after(row.field, attrs[row.field]) }
+                : isLand(row.field)
+                  ? { after: afterLand(row.field, row.label) }
+                  : {}),
             })),
             {
               key: "Listing.subdivisionName",
@@ -807,6 +859,7 @@ export function ListingRecordFull({
             legalStatus: picked.legalStatus,
             financing: picked.financing,
             occupantType: picked.occupantType,
+            standardStatus: picked.standardStatus,
             ...(picked.transaction ? { transaction: picked.transaction } : {}),
           }}
           unitName={[

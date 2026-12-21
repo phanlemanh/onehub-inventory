@@ -4,7 +4,9 @@
 // save), `data-record-mode="call"`. The column holds the call width while it is open (record-pin.ts). The head reads
 // five facts and the last call; the results stand above the tabs at every width; the three tabs (price, missing,
 // history) share one draft, so a tab change loses nothing; the note sits at the foot. One save sends one change of kind
-// `call` — one request, one transaction on the server — and only a saved answer says saved.
+// `call` — one request, one transaction on the server — and only a saved answer says saved. Row DT-2: the results are the
+// outcomes of the listing's status (callOptions) — an Active listing keeps H G B K and B's 1–3 and adds a second row on
+// keys 4…, any other status has one row on keys 1…n; a record-only outcome locks the details and the floor.
 import { PhoneIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -19,13 +21,14 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { ConceptCode } from "@/generated/labels";
-import type { Listing } from "@/generated/ontology";
+import type { Listing, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 
 import { priceAsksAgain, readPrice } from "../../edit-rules";
 import { OWNER_CALL_NOTE_MAX, outcomeLabelCode } from "../../owner-call";
+import type { ReadyCondition } from "../../ready";
 import { MISSING_PART_CONCEPT, type CompletenessUnit } from "../../record";
-import type { ListingChange, ListingSaveDoor } from "../../save-door";
+import type { Invalid, ListingChange, ListingSaveDoor } from "../../save-door";
 import { vnDay } from "../../today-queue";
 import { DetailsEditContext } from "../listing-details-edit";
 
@@ -37,14 +40,19 @@ import {
   buildCall,
   CALL_DETAILS,
   callHead,
+  callOptions,
   callTabs,
   compareSide,
   lastCallLine,
+  outcomeOf,
+  pickFits,
+  recordsOnly,
   resultColumns,
   RESULT_ROW_MIN,
   type CallDetail,
   type CallDraft,
   type CallHeadListing,
+  type CallPick,
   type CallProblem,
 } from "./call-mode-rules";
 import { leaveCallMode } from "./call-mode-store";
@@ -52,7 +60,8 @@ import { CompareCompact } from "./compare-compact";
 import { COMPARE_COPY } from "./compare-copy";
 import { useComparables, useFloorPrices, type CompareReads } from "./compare-load";
 import { CompareTab } from "./compare-tab";
-import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS, type CallChoice } from "./call-rules";
+import { OutcomeRow } from "./call-result";
+import { CALL_CHOICES, CALL_KEYS, DEAL_KEYS, DEAL_PATHS } from "./call-rules";
 import { HistoryContent, useHistory, type Load } from "./history";
 
 /** The tab's history where nothing is read: the same lines as Xem, none. */
@@ -65,7 +74,29 @@ type Word = (code: ConceptCode) => string;
 
 /** What the call mode reads of the listing in view. */
 export type CallModeListing = CallHeadListing &
-  Pick<Listing, "id" | "version"> & { transaction?: "sale" | "lease" };
+  Pick<Listing, "id" | "version"> & {
+    transaction?: "sale" | "lease";
+    /** Which outcomes the call offers (row DT-2); a record of row 14a that names none is Active. */
+    standardStatus?: ListingStandardStatus;
+  };
+
+/** Why the last save did not go through: the failure, and what the listing misses when it was not ready to list. */
+type Failed = { why: CallFailure; missing: readonly ReadyCondition[] | null; misfit: boolean };
+
+/** What a refusal says beyond its kind: the not-ready parts (AC-5), or an outcome the status no longer takes. */
+function failedOf(why: CallFailure, refusal: Invalid | null | undefined): Failed {
+  return {
+    why,
+    missing: refusal?.rule === "not-ready" ? refusal.missing : null,
+    misfit: refusal?.rule === "call",
+  };
+}
+
+/** The words the locked tabs read: their sentence names the record-only outcome chosen, not always «no answer». */
+const lockedWords =
+  (w: Word, word: string): Word =>
+  (code) =>
+    code === "OwnerCallNoAnswer" ? word : w(code);
 
 export interface CallModeProps {
   listing: CallModeListing;
@@ -151,7 +182,7 @@ export function CallMode({
   const [tab, setTab] = useState("price");
   const [problem, setProblem] = useState<CallProblem | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
-  const [failed, setFailed] = useState<CallFailure | null>(null);
+  const [failed, setFailed] = useState<Failed | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
 
@@ -164,6 +195,15 @@ export function CallMode({
   const ready = fees.state === "ready" ? fees.items : null;
   const calcNow = calc ?? (ready ? calcStart(listing.feeInclusion, ready) : null);
 
+  const status = listing.standardStatus ?? "Active";
+  const tx = listing.transaction;
+  const options = callOptions(status, tx);
+  const oneRow = status !== "Active";
+  // A pick the status no longer offers (the listing was read again) is no pick; the rest of the draft stays.
+  const picked = draft.outcome !== null && pickFits(draft.outcome, status) ? draft.outcome : null;
+  const locked = recordsOnly(picked, draft.deal);
+  const pickedOutcome = picked === null ? null : outcomeOf(picked, draft.deal);
+  const lockW = locked && pickedOutcome ? lockedWords(w, C.outcome(pickedOutcome, tx)) : w;
   const head = callHead(listing, now(), unit);
   // The tab answers the details of the listing only; the unit's fields are edited in the record (DT-7).
   const missing = head.completeness.missing.filter((p): p is CallDetail =>
@@ -171,7 +211,7 @@ export function CallMode({
   );
   const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
   const dirty =
-    draft.outcome !== null ||
+    picked !== null ||
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
@@ -198,30 +238,36 @@ export function CallMode({
     setAsking(null);
     setFailed(null);
   };
-  const pick = (next: CallChoice) =>
+  const pick = (next: CallPick) =>
     change({
-      outcome: draft.outcome === next ? null : next,
+      outcome: picked === next ? null : next,
       ...(next === "deal" ? {} : { deal: null }),
     });
 
-  const write = async (id: string, c: ListingChange): Promise<"saved" | CallFailure> => {
+  const write = async (id: string, c: ListingChange): Promise<"saved" | Failed> => {
     const at = new Date().toISOString();
     if (door) {
       const out = await door.save({ id, version: listing.version, change: c, at });
-      return out.kind;
+      return out.kind === "saved"
+        ? "saved"
+        : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
     }
     if (api) {
       const out = await api.write(id, c, at);
-      if (out === "fault" && api.refusal?.(id)) return "invalid";
-      return out;
+      if (out === "saved") return out;
+      const refusal = api.refusal?.(id);
+      return failedOf(out === "fault" && refusal ? "invalid" : out, refusal);
     }
     const { httpSaveDoor } = await import("../http-save-door");
-    return (await httpSaveDoor().save({ id, version: listing.version, change: c, at })).kind;
+    const out = await httpSaveDoor().save({ id, version: listing.version, change: c, at });
+    return out.kind === "saved"
+      ? "saved"
+      : failedOf(out.kind, out.kind === "invalid" ? out.why : null);
   };
 
   const save = async (confirmed = false) => {
     if (sending.current) return;
-    const built = buildCall(draft, listing.listPrice);
+    const built = buildCall({ ...draft, outcome: picked }, listing.listPrice);
     if (!built.ok) {
       setProblem(built.problem);
       return;
@@ -279,12 +325,19 @@ export function CallMode({
     if (isTyping(e.target) || e.altKey || e.metaKey || e.ctrlKey) return;
     const inResults = results.current?.contains(e.target as Node) ?? false;
     const path = DEAL_KEYS[e.key];
-    if (inResults && path && draft.outcome === "deal") {
+    if (inResults && path && !oneRow && picked === "deal") {
       e.preventDefault();
       change({ deal: path });
       return;
     }
-    const next = CALL_KEYS[e.key.toLowerCase()];
+    // Numbers pick only inside the results, as B's paths do: in the missing details a number answers a detail.
+    const numbered = options.find((o) => o.key === e.key && (oneRow || o.row === 2));
+    if (inResults && numbered) {
+      e.preventDefault();
+      pick(numbered.outcome);
+      return;
+    }
+    const next = oneRow ? undefined : CALL_KEYS[e.key.toLowerCase()];
     if (next) {
       e.preventDefault();
       pick(next);
@@ -299,7 +352,12 @@ export function CallMode({
   const last = lastCallLine(lastCall, now());
   const noteLength = [...draft.note.normalize("NFC").trim()].length;
   const problemText = problem
-    ? M.problem(problem, w, problem === "price" ? draft.price : "")
+    ? M.problem(
+        problem,
+        w,
+        problem === "price" ? draft.price : "",
+        oneRow ? options.length : undefined,
+      )
     : null;
   const facts: readonly { name: string; value: string }[] = [
     {
@@ -361,28 +419,37 @@ export function CallMode({
         className="flex flex-col gap-2 rounded-md outline-none focus-visible:ring-(length:--focus-ring-width) focus-visible:ring-ring"
       >
         <h4 className="text-sm font-semibold">{M.results}</h4>
-        <div
-          data-call-columns={columns}
-          className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
-        >
-          {CALL_CHOICES.map((c) => (
-            <Button
-              key={c}
-              type="button"
-              data-call-choice={c}
-              variant={draft.outcome === c ? "default" : "outline"}
-              aria-pressed={draft.outcome === c}
-              aria-keyshortcuts={C.key[c]}
-              onClick={() => pick(c)}
-            >
-              <span className="flex w-full items-center justify-between gap-2">
-                <span>{C.choice[c]}</span>
-                <span className="text-xs opacity-70">{C.key[c]}</span>
-              </span>
-            </Button>
-          ))}
-        </div>
-        {draft.outcome === "lower" ? (
+        {oneRow ? null : (
+          <div
+            data-call-columns={columns}
+            className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
+          >
+            {CALL_CHOICES.map((c) => (
+              <Button
+                key={c}
+                type="button"
+                data-call-choice={c}
+                data-call-outcome={c === "deal" ? undefined : (outcomeOf(c, null) ?? undefined)}
+                variant={picked === c ? "default" : "outline"}
+                aria-pressed={picked === c}
+                aria-keyshortcuts={C.key[c]}
+                onClick={() => pick(c)}
+              >
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span data-call-name>{C.choice[c]}</span>
+                  <span className="text-xs opacity-70">{C.key[c]}</span>
+                </span>
+              </Button>
+            ))}
+          </div>
+        )}
+        <OutcomeRow
+          options={oneRow ? options : options.filter((o) => o.row === 2)}
+          picked={picked}
+          transaction={tx}
+          onPick={pick}
+        />
+        {picked === "lower" || picked === "DetailsCompleted" ? (
           <label className="flex flex-col gap-1 text-sm">
             <span className="flex items-baseline justify-between gap-2">
               <span className="text-muted-foreground">{C.newPrice}</span>
@@ -409,7 +476,7 @@ export function CallMode({
             </span>
           </label>
         ) : null}
-        {draft.outcome === "deal" ? (
+        {picked === "deal" ? (
           <div className="flex flex-col gap-1.5">
             {DEAL_PATHS.map((p, i) => (
               <Button
@@ -417,47 +484,46 @@ export function CallMode({
                 type="button"
                 size="sm"
                 data-call-deal={p}
+                data-call-outcome={outcomeOf("deal", p) ?? undefined}
                 variant={draft.deal === p ? "default" : "outline"}
                 aria-pressed={draft.deal === p}
                 onClick={() => change({ deal: p })}
               >
                 <span className="flex w-full items-center justify-between gap-2">
                   <span>
-                    {i + 1}. {C.deal(p, w)}
+                    {i + 1}. <span data-call-name>{C.deal(p, w)}</span>
                   </span>
                   <span className="text-xs opacity-70">{C.dealTo(p, w)}</span>
                 </span>
               </Button>
             ))}
-            {draft.deal === "sold-here" ? (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="text-muted-foreground">{w("ClosePrice")}</span>
-                  <Input
-                    data-call-field="close-price"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    aria-invalid={problem === "close-price" || undefined}
-                    value={draft.closePrice}
-                    onChange={(e) => change({ closePrice: e.target.value })}
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="text-muted-foreground">{w("CloseDate")}</span>
-                  <Input
-                    data-call-field="close-date"
-                    type="date"
-                    value={draft.closeDate}
-                    onChange={(e) => change({ closeDate: e.target.value })}
-                  />
-                </label>
-              </div>
-            ) : null}
           </div>
         ) : null}
-        {draft.outcome === "no-answer" ? (
-          <p className="text-xs text-muted-foreground">{M.noAnswerNote}</p>
+        {pickedOutcome === "SoldHere" ? (
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">{w("ClosePrice")}</span>
+              <Input
+                data-call-field="close-price"
+                inputMode="decimal"
+                autoComplete="off"
+                aria-invalid={problem === "close-price" || undefined}
+                value={draft.closePrice}
+                onChange={(e) => change({ closePrice: e.target.value })}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-muted-foreground">{w("CloseDate")}</span>
+              <Input
+                data-call-field="close-date"
+                type="date"
+                value={draft.closeDate}
+                onChange={(e) => change({ closeDate: e.target.value })}
+              />
+            </label>
+          </div>
         ) : null}
+        {locked ? <p className="text-xs text-muted-foreground">{M.noAnswerNote}</p> : null}
         {problemText && problem !== "note" ? (
           <p role="alert" data-slot="call-problem" className="text-sm text-destructive">
             {problemText}
@@ -518,7 +584,7 @@ export function CallMode({
           <CallMissing
             missing={missing}
             answers={draft.answers}
-            locked={draft.outcome === "no-answer"}
+            locked={locked}
             onAnswer={(detail, value) =>
               change({
                 answers: Object.fromEntries(
@@ -528,7 +594,7 @@ export function CallMode({
                 ),
               })
             }
-            w={w}
+            w={lockW}
           />
         </TabsContent>
         <TabsContent value="history" keepMounted>
@@ -540,8 +606,8 @@ export function CallMode({
               reads={reads}
               floorDraft={draft.floor}
               onFloorDraft={(text) => change({ floor: text })}
-              locked={draft.outcome === "no-answer"}
-              w={w}
+              locked={locked}
+              w={lockW}
             />
           </TabsContent>
         ) : null}
@@ -583,8 +649,10 @@ export function CallMode({
           ) : null}
           {failed ? (
             <div role="alert" data-slot="call-failed" className="flex flex-col items-start gap-2">
-              <p className="text-sm text-destructive">{C.failed(failed, w)}</p>
-              {failed === "conflict" ? (
+              <p className="text-sm text-destructive">
+                {failed.missing ? C.notReady(failed.missing, tx) : C.failed(failed.why, w)}
+              </p>
+              {failed.why === "conflict" || failed.misfit ? (
                 <Button type="button" size="sm" variant="outline" onClick={() => router.refresh()}>
                   {M.reload}
                 </Button>
