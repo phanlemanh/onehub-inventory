@@ -47,3 +47,44 @@ wall: 2470s
 - **claude-haiku-5-5**: 15 agent · 49 calls · out 39,197 · in 98 · cache_read 1,187,405 · cache_create 393,912
 - **claude-opus-5-5**: 3 agent · 73 calls · out 37,615 · in 152 · cache_read 5,153,495 · cache_create 322,691
 - **claude-sonnet-5-5**: 6 agent · 19 calls · out 27,824 · in 38 · cache_read 816,538 · cache_create 313,411
+### S4 round 2 — wf_d36b8622-380 (19 agent, 41,437 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:measurement | claude-opus-5-5 | 13 | 7,261 | 26 | 674,217 | 82 |
+| ui:E11 | claude-sonnet-5-5 | 9 | 6,981 | 18 | 811,863 | 61 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 5,984 | 4 | 37,366 | 35 |
+| review:bugs | claude-opus-5-5 | 9 | 3,599 | 20 | 323,169 | 62 |
+| review:conventions | claude-opus-5-5 | 7 | 2,361 | 14 | 234,475 | 36 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 2,224 | 4 | 25,406 | 14 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 1,903 | 4 | 25,406 | 241 |
+| refute:luoi-mot-kieu.test.tsx | claude-sonnet-5-5 | 2 | 1,863 | 4 | 21,123 | 14 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 1,756 | 4 | 25,406 | 167 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 1,286 | 4 | 25,406 | 126 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 1,016 | 4 | 21,870 | 109 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 965 | 4 | 25,406 | 132 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 798 | 4 | 25,406 | 105 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 788 | 4 | 25,406 | 134 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 617 | 4 | 25,406 | 14 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 591 | 4 | 20,653 | 5 |
+| triage | claude-sonnet-5-5 | 2 | 564 | 4 | 23,234 | 6 |
+| machine:bash _acceptance/luoi-mot-kieu-dong-cong | claude-haiku-5-5 | 2 | 544 | 4 | 25,406 | 133 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 336 | 4 | 20,680 | 5 |
+
+
+wall: 308s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| ui | 1 | 6,981 | 811,863 | 61 | 22:15:03 | 22:16:04 |
+| machine | 10 | 11,897 | 250,524 | 243 | 22:15:03 | 22:19:06 |
+| review | 3 | 13,221 | 1,231,861 | 99 | 22:15:03 | 22:16:42 |
+| chep-anh | 1 | 591 | 20,653 | 5 | 22:19:06 | 22:19:11 |
+| triage | 1 | 564 | 23,234 | 6 | 22:19:11 | 22:19:17 |
+| refute | 1 | 1,863 | 21,123 | 14 | 22:19:17 | 22:19:31 |
+| capture | 1 | 336 | 20,680 | 5 | 22:19:31 | 22:19:36 |
+| synthesize | 1 | 5,984 | 37,366 | 35 | 22:19:36 | 22:20:10 |
+
+- **claude-opus-5-5**: 3 agent · 29 calls · out 13,221 · in 60 · cache_read 1,231,861 · cache_create 154,358
+- **claude-sonnet-5-5**: 5 agent · 17 calls · out 15,728 · in 34 · cache_read 914,266 · cache_create 263,821
+- **claude-haiku-5-5**: 11 agent · 22 calls · out 12,488 · in 44 · cache_read 271,177 · cache_create 267,724
