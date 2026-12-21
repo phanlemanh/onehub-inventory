@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e8a7838bc76cc3b4306b3d660b6104fbadbc4a39
+verified_commit: 6b91088ef19d6f52e66024a6fd508f32ba09acaf
 human_signoff:
 ---
 
@@ -15,7 +15,7 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Round 2. Không eval nào đỏ, nhưng hai lệnh suite không gắn eval (`make check` và `DATABASE_URL= make e2e`) thoát khác 0 nên verdict là REJECT. Chi tiết ở mục «Lệnh suite (hồi quy)» và «Lệnh fail không gắn eval» bên dưới.
+Round 3. Mọi eval gắn AC (E1 đến E13) đều xanh, nhưng lệnh suite `DATABASE_URL= make e2e` đỏ và không gắn eval nào, nên verdict là REJECT. Chi tiết ở mục «Lệnh fail không gắn eval» bên dưới.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -36,166 +36,153 @@ Round 2. Không eval nào đỏ, nhưng hai lệnh suite không gắn eval (`mak
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E1-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  3.00s (transform 38%, import 33%, tests 29%)
-    __EXIT=0
+    Duration  457ms (import 46%, transform 29%, tests 24%, worker 1%)
 
 - eval: E2
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E2-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  1.24s (transform 57%, import 35%, tests 8%)
-    __EXIT=0
+    Duration  403ms (transform 43%, import 43%, tests 12%, worker 1%)
 
 - eval: E3
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E3-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  12.84s (tests 36%, transform 25%, import 24%, environment 15%)
-    __EXIT=0
+    Duration  2.84s (import 35%, tests 25%, environment 21%, transform 19%)
 
 - eval: E4
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E4-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  12.84s (tests 36%, transform 25%, import 24%, environment 15%)
-    __EXIT=0
+    Cùng lần chạy của E3.
+    Duration  2.84s (import 35%, tests 25%, environment 21%, transform 19%)
 
 - eval: E5
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E5-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  52.68s (tests 89%, transform 6%, import 5%)
-    __EXIT=0
+    Duration  11.66s (tests 90%, import 6%, transform 4%)
 
 - eval: E6
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E6-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
     cach-ly: 70 ca đạt, vai quy_hang_app, nối bằng quy_hang_login
-    __EXIT=0
 
 - eval: E7
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E7-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    4 passed (1.3m)
-    __EXIT=0
+    4 passed (33.8s)
 
 - eval: E8
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E8-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  122.49s (tests 95%, import 3%, transform 2%)
-    __EXIT=0
+    Duration  102.67s (tests 98%, import 1%, transform 1%)
 
 - eval: E9
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E9-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  69.39s (tests 92%, transform 4%, import 4%)
-    __EXIT=0
+    Duration  37.05s (tests 97%, import 2%, transform 1%)
 
 - eval: E10
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E10-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E10-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  69.39s (tests 92%, transform 4%, import 4%)
-    __EXIT=0
+    Cùng lần chạy của E9.
+    Duration  37.05s (tests 97%, import 2%, transform 1%)
 
 - eval: E11
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E11-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E11-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-tach-o-nhieu-nghia/rang/chay.sh
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    Duration  60.92s (tests 91%, transform 5%, import 4%)
-    __EXIT=0
+    Duration  16.65s (tests 92%, import 4%, transform 3%)
 
 - eval: E12
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E12-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E12-r3
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   screenshot: evidence/E12-step1.png
   observed: |
-    1440 sang (E12-step1, tach-o-1440-sang + p2): buoc «Giá trị và mã» tep o-nhieu-nghia.xlsx 55 dong. Cac the hoi (2+1 PN, Căn hộ > 2 tỷ, gọi 0900 000 002, Căn hộ / Nhà phố, TO-023 dong 23/24) roi the «17 dòng ghi đã bán: đổi thành Ngừng hẳn · Chủ bán nơi khác?» co huy hieu cam «Cần người», 7 dong liet ke, hai nut «Nhận đề xuất» / «Bỏ đề xuất». Muc «Ô máy tách thành nhiều phần», dong «6 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất», roi 24 the: «Phân khu: The Empire vao Phân khu, đã bán vao de xuat (cần người)»; «Căn hộ, đã cọc» -> Loai hinh + ghi chu «đã cọc»; «Nhà phố/mặt tiền» -> Nhà phố + ghi chu «mặt tiền»; «Căn hộ / Nhà phố / đã bán» -> de xuat; ... ket thuc «Thô, đã bán»; nut «Quay lại» / «Tiếp (7)». Chu den nen sang, ro, khong cat. 1440 toi (E12-step2): cung noi dung, nen toi chu trang/xam, phan ghi chu xam nhat nhung doc duoc, huy hieu «Cần người» cam doc duoc. 1024 sang/toi (E12-step3/4 + p2/p3): cung noi dung trong cot hep hon, dong de xuat xuong dong 2 dong («...máy không chọn bên nào») khong bi cat, the nhom day du, p3 chi la chan trang voi «Quay lại»/«Tiếp (7)». p3 1440 gan nhu trong (848 byte) — chi phan dem. Doi chieu dap-an.json: 33 o tach, 17 de xuat, 7 nguoc, 6 o coc — khop.
+    Bước «Giá trị và mã» của o-nhieu-nghia.xlsx (55 dòng) hiện mục «Ô máy tách thành nhiều phần», mỗi nhóm ghi rõ phần nào vào trường nào, phần nào vào ghi chú, phần nào vào đề xuất; cộng 33 ô tách khớp dap-an.json, dòng «6 ô ghi đã cọc» giữ nguyên chữ trong ghi chú.
+    Khối đề xuất «17 dòng ghi đã bán: đổi thành Ngừng hẳn · Chủ bán nơi khác?» có nhãn «Cần người», liệt kê 7 dòng mâu thuẫn khớp đáp án, hai nút «Nhận đề xuất» và «Bỏ đề xuất» riêng biệt. Chữ rõ ở sáng và tối, 1440 và 1024; ở 1024 các dòng dài xuống dòng, không bị cắt. Hạn chế: 1440 tối, 1024 sáng, 1024 tối chỉ xác nhận ở khung đầu, step6 chưa mở đọc.
   network_observed: n-a (driver)
 
 - eval: E13
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-E13-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-E13-r3
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
     2 tệp giao diện ngoài bản đồ
-    __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-make_check-r2
-  exit_code: 2
-  verified_at: 2026-12-20T21:50:43Z
-  output: |
-    .next/types/validator.ts(654,39): error TS2307: Cannot find module '../../src/app/api/v1/listings/[id]/claim/route.js' or its corresponding type declarations.
-    .next/types/validator.ts(694,39): error TS2307: Cannot find module '../../src/app/api/v1/listings/[id]/list-agent/route.js' or its corresponding type declarations.
-    make: *** [typecheck] Error 2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-make_check-r3
+  exit_code: 0
+  verified_at: 2026-12-21T02:52:12Z
 
 - cmd: npm run build
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-build-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-nap-tep-tach-o-nhieu-nghia-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 2
-  verified_at: 2026-12-20T21:50:43Z
+  verified_at: 2026-12-21T02:52:12Z
   output: |
-    1) [1024] › tests/e2e/settle.spec.ts:32:3 › cho ngan › ngan mo @cho
-    Expected: 0 / Received: 3 (document.getAnimations running)
-    1 failed, 2799 skipped, 2456 passed (29.0m)
-    make: *** [e2e] Error 1
+    2 failed, 2799 skipped, 2455 passed (42.8m)
+    [1440] sua-go-xoa-du-lieu.spec.ts:503 xoá căn: not on a unit another agent keeps, nor on a sold one; a team lead gets it on the other's unit (quá thời gian 30000ms)
+    [1440] sua-thong-tin-can.spec.ts:97 axe-sang-toi: the record with «Sửa» and its edit state, light and dark (quá thời gian 30000ms)
+    gac-hydration: 0 canh bao
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 ### Lệnh fail không gắn eval
 
-- `make check` thoát 2 ở bước typecheck: `.next/types/validator.ts` không tìm thấy hai module route (`listings/[id]/claim/route.js` và `listings/[id]/list-agent/route.js`). Không gắn eval nào.
-- `DATABASE_URL= make e2e` thoát 2: một ca đỏ `tests/e2e/settle.spec.ts:32` («ngăn mở @cho», ở 1024) vì còn 3 animation đang chạy khi kỳ vọng 0; 2456 ca đạt, 2799 bỏ qua. Không gắn eval nào.
+Lệnh `DATABASE_URL= make e2e` đỏ (mã thoát 2) và không gắn eval nào, nên `failed_evals` để trống nhưng verdict là REJECT. Hai ca đỏ đều ở độ rộng 1440 và đều quá thời gian 30 giây của mỗi ca: `tests/e2e/sua-go-xoa-du-lieu.spec.ts:503` và `tests/e2e/sua-thong-tin-can.spec.ts:97`. Cả hai nằm ngoài vùng tính năng này. Tệp e2e của chính tính năng (E7) xanh khi chạy riêng. Dãy chạy 42.8 phút, nhiều tệp chậm báo ở 1440. Cần người xem đây là quá tải của dãy hay lỗi thật trước khi chạy lại.
 
 ## Known limits
 
@@ -205,14 +192,18 @@ Round 2. Không eval nào đỏ, nhưng hai lệnh suite không gắn eval (`mak
 
 carried tu round 1 — baseline khong do lai round nay.
 
-Eval không phân biệt (xanh cả trên nhánh lẫn baseline), cần viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý:
-- E13 (lệnh `design-floor-khuon.mjs --kiem --root .`)
+Eval không phân biệt (xanh cả trên mã mới lẫn mã gốc nhánh, chứng minh bộ chạy chứ chưa chứng minh tính năng): E13 (bước chấm khuôn). Nên viết lại để đòi hành vi mới, hoặc xác nhận đây là regression-guard có chủ ý.
+
+Baseline không đo: mọi eval ghi `baseline: n-a` vì round này không đo lại (evals.yaml không đổi từ lần đo cuối, round 1).
 
 ## Variance
 
 none — every multi-run eval is uniform
 
+## Judge panels
+
+Không có panel nào được đề xuất ở round này.
+
 ## Iterations
 
-Round 1: BLOCKED — bằng chứng vòng 1 (commit cec15d9af); đã sửa ô tách có ghi chú không có chỗ ở (d84221818) và ghi luật tách vào ontology/wiki (af8de435e).
-Round 2: REJECT — 13 eval đều xanh, nhưng `make check` (typecheck) và `DATABASE_URL= make e2e` (ca settle ngăn mở) thoát khác 0; hai lệnh này không gắn eval. Quay lại triển khai.
+Round 3: không eval nào đỏ, nhưng lệnh suite `DATABASE_URL= make e2e` đỏ ở hai ca quá thời gian tại 1440 (không gắn eval). Trả về triển khai và xem hai ca trên trước khi chấm lại.
