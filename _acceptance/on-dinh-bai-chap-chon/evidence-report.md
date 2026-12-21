@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a056bf62bebd163d17ef2a1999ea3c050e69ed5d
+verified_commit: 82b51bfcdc6e4aa3c17d0d2457abb1da0d8b6c91
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -100,3 +100,7 @@ trước vòng này. Dòng sổ `d-20261220T235531Z-25`.
 ### Re-pin lần 1 — 2026-12-21, do gộp main edf082db9 (BH-6, NT-C3, #392)
 run_id: repin-20261221T183827Z-60351
 sha: a056bf62bebd163d17ef2a1999ea3c050e69ed5d · suites: 3 lệnh exit 0 · evals: 3/3 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E4 (vùng bị chạm: tests/e2e/bang-hang-keo-gian-cot.spec.ts), E5 (vùng bị chạm: src/app/(app)/inventory-sample-data.ts), E7 (vùng bị chạm: tests/e2e/bang-hang-keo-gian-cot.spec.ts)
+
+### Re-pin lần 2 — 2026-12-21, do gộp main d1ddb5d94 (DT-5 #377) — chạy lại lặng trên Studio theo K-2112-45 (a)
+run_id: repin-20261221T215617Z-65545
+sha: 82b51bfcdc6e4aa3c17d0d2457abb1da0d8b6c91 · suites: 3 lệnh exit 0 · evals: 3/3 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ a056bf6 (paths không giao phần đổi, không chạy lại): E4←repin-20261221T183827Z-60351 · chạy lại theo phần đổi: E5 (vùng bị chạm: src/app/(app)/inventory-view.ts), E7 (vùng bị chạm: src/modules/company-config/ui/layer-screen.test.tsx)
