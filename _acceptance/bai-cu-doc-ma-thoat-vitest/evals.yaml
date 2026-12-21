@@ -43,10 +43,11 @@ evals:
   - id: E6
     criterion: AC-6
     executor: script
+    status: not-run
     layer: backend-effect
     cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E6
     paths: [_acceptance/dat-va-duong-thap-tang/run-log.jsonl, _acceptance/dat-va-duong-thap-tang/evidence-report.md, _acceptance/dat-va-duong-thap-tang/evals.yaml]
-    expected: "exit 0; the last repin line of DT-8's run-log.jsonl has a sha that the branch's last commit changing bai-cu.mjs is an ancestor of, evals_exit with every machine eval of DT-8's evals.yaml (E10 present) at 0, that sha equals verified_commit of DT-8's evidence-report.md, the report cites its run_id under 'Re-pin lần', and human_signoff equals the one in git show <merge base>:…/evidence-report.md. Red with 'DO ghim: <what>' naming the first broken link ('dòng repin cũ hơn bản sửa' among them); its own directions run on eight made-up cases, and the reader reads a real repin line of _acceptance/adopt-design-assembly as whole (positive control)."
+    expected: "exit 0; the last repin line of DT-8's run-log.jsonl has a sha that the branch's last commit changing bai-cu.mjs is an ancestor of, evals_exit with every machine eval of DT-8's evals.yaml (E10 present) at 0, that sha equals verified_commit of DT-8's evidence-report.md, the report cites its run_id under 'Re-pin lần', and human_signoff equals the one in git show <merge base>:…/evidence-report.md. Red with 'DO ghim: <what>' naming the first broken link ('dòng repin cũ hơn bản sửa' among them); its own directions run on eight made-up cases, and the reader reads a real repin line of _acceptance/adopt-design-assembly as whole (positive control). Measured at the merge turn, not in S4: the kit grants the re-pin slot only to the lane at the head of the merge queue, so the order is S4, PR, merge request, re-pin of DT-8, this eval, then merge."
   - id: E7
     criterion: AC-7
     executor: script
