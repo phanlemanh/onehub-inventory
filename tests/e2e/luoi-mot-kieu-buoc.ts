@@ -77,7 +77,7 @@ export function assertGrids(measured: number): void {
     throw new Error(`measured ${measured} of ${GRID_LIST.length} grids`);
 }
 
-const HEIGHT: Record<number, number> = { 360: 800, 1024: 768, 1440: 900 };
+const HEIGHT: Record<number, number> = { 360: 800, 414: 896, 1024: 768, 1440: 900 };
 
 /** Opens an address at a width and waits for the region to hold one layout with a row in it. */
 export async function openGrid(page: Page, path: string, width: number): Promise<void> {

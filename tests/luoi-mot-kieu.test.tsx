@@ -155,11 +155,35 @@ function sources(): Files {
 /** The old word of the old button, as a button would carry it: its text, its name or its title. */
 const OWN_WORD = />\s*Cột\s*<|(?:aria-label|title)=(?:"Cột"|\{"Cột"\})|\bsheet\.columns\b/;
 
+/** The word written as a whole string anywhere: a copy key that holds it can carry it to a button under any key name. */
+const WORD_STRING = /(["'`])Cột\1/;
+
+/** The only lines of src/ that may hold the word as a whole string, each with why it is not a button. */
+const WORD_ALLOWED: readonly (readonly [file: string, line: string, why: string])[] = [
+  [
+    "components/candidate/grid-copy.ts",
+    'columnsMenu: "Cột",',
+    "label of the sub-menu inside one column's header menu, read by the supplier's grid; not a toolbar button",
+  ],
+  [
+    "modules/imports/ui/copy.ts",
+    '`${names.length > 1 ? "Các cột" : "Cột"} ${names.map((n) => `«${n}»`).join(", ")} chưa giữ được làm ${word("CustomField")} — bạn về bước Ghép cột xem lý do và sửa trước khi áp.`,',
+    "first word of a sentence in the import notice",
+  ],
+];
+
 function checkOneColumnButton(files: Files): void {
   if (!files[FRAME]) throw new Error("no grid found in src");
+  const used = new Set<string>();
   for (const [file, text] of Object.entries(files)) {
     if (/\bDataGridColumnVisibility\b|columns-toggle/.test(text) || OWN_WORD.test(text))
       throw new Error(`separate column button in ${file}`);
+    for (const line of text.split("\n")) {
+      if (!WORD_STRING.test(line)) continue;
+      const allowed = WORD_ALLOWED.find(([f, l]) => f === file && l === line.trim());
+      if (!allowed) throw new Error(`separate column button in ${file}`);
+      used.add(`${allowed[0]}\n${allowed[1]}`);
+    }
     if (/<DisplayMenu\b/.test(text) && file !== FRAME)
       throw new Error(`display menu placed outside the frame: ${file}`);
     if (/(?<!\[)data-slot="display-menu"/.test(text) && file !== MENU)
@@ -167,6 +191,9 @@ function checkOneColumnButton(files: Files): void {
     if (/(?<!\[)data-slot="region-toolbar"/.test(text) && file !== FRAME && file !== HEADER)
       throw new Error(`toolbar drawn outside the frame: ${file}`);
   }
+  for (const [file, line] of WORD_ALLOWED)
+    if (files[file] !== undefined && !used.has(`${file}\n${line}`))
+      throw new Error(`exemption matches no line: ${file}`);
   for (const door of ["tools", "trailing"])
     if (new RegExp(`\\b${door}\\??:`).test(files[HEADER] ?? ""))
       throw new Error(`the old toolbar's door «${door}» is open`);
@@ -180,6 +207,17 @@ describe("no grid has a column button of its own (AC-8 b)", () => {
     expect(Object.keys(GRID_COPY.sheet)).not.toContain("columns");
   });
 
+  it("break: the word added to the grid's copy, and an exemption left behind, are caught", () => {
+    const COPY = "components/candidate/grid-copy.ts";
+    const copy = sources()[COPY]!;
+    expect(broken(COPY, copy.replace("sheet: {", 'sheet: {\n    columnButton: "Cột",'))).toThrow(
+      `separate column button in ${COPY}`,
+    );
+    expect(broken(COPY, copy.replace('columnsMenu: "Cột",', 'columnsMenu: "Các cột",'))).toThrow(
+      `exemption matches no line: ${COPY}`,
+    );
+  });
+
   const broken = (file: string, text: string) => () =>
     checkOneColumnButton({ ...sources(), [file]: text });
   const OWN = "modules/x/ui/x-grid.tsx";
@@ -189,6 +227,10 @@ describe("no grid has a column button of its own (AC-8 b)", () => {
     ["the old slot", '<Button data-slot="columns-toggle" />'],
     ["a button of its own through the action door", "<Button size='sm'>Cột</Button>"],
     ["the same button, named for assistive tech only", '<Button aria-label="Cột" />'],
+    [
+      "the word through a copy key of another name",
+      'const COPY = { columnButton: "Cột" };\nexport const B = () => <Button>{COPY.columnButton}</Button>;',
+    ],
   ])("break: %s is caught", (_, text) => {
     expect(broken(OWN, text)).toThrow(`separate column button in ${OWN}`);
   });

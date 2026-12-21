@@ -1068,13 +1068,18 @@ test("pictures: the eight grids, a menu, a record, dark", async ({ browser }) =>
   test.setTimeout(300_000);
   mkdirSync(PICTURES!, { recursive: true });
   const page = await as(browser);
+  // Shots are taken once motion has settled: a frame caught while the record panel slides in shows the page through
+  // it, which reads as the panel covering a button.
   const take = (name: string) =>
     chupAnh(page, {
       path: join(PICTURES!, `${name}.png`),
       style: "nextjs-portal { display: none !important; }",
+      animations: "disabled",
     });
   const short = (grid: Grid) => grid.path.split("/").at(-1)!;
-  for (const width of [1440, 360])
+  // After this row, every width of the grid family, for the screen proof's pairs beside the reference screen.
+  const widths = process.env["BH7_ANH_TRUOC"] ? [1440, 360] : [1440, 1024, 414, 360];
+  for (const width of widths)
     for (const grid of GRID_LIST) {
       await openGrid(page, grid.path, width);
       await take(`${short(grid)}-${width}`);
@@ -1086,6 +1091,9 @@ test("pictures: the eight grids, a menu, a record, dark", async ({ browser }) =>
   await openGrid(page, "/sent", 1440);
   await page.locator('[data-slot="data-region-body"] [data-record-open]:visible').first().click();
   await expect(page.locator("[data-record-beside]")).toHaveCount(1);
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   await take("sent-1440-ho-so");
   // The two tables of two columns, the first dragged narrower: the second takes the room.
   for (const path of ["/settings/labels", "/settings/templates"]) {
