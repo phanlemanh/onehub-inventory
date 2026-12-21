@@ -5,7 +5,7 @@ slug: nang-kit-3-10-0
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-19
 design_doc: docs/superpowers/specs/2026-12-19-nang-kit-3-10-0-design.md
@@ -134,3 +134,13 @@ Phủ theo tệp chạm và bên đọc của từng phần kit đổi; không q
   chấm; lượt chấm S4 do G xếp sau các lượt đang chờ. Phiên chấm không ghi danh dãy nào của đợt, nên `trong-dot.mjs` không in gì
   và E6 đo đúng đường «ngoài đợt»; E6 tự dừng thoát 2 nếu phiên thuộc một dãy.
 - Phép đo ở `rang/` tự kéo kit theo thẻ vào thư mục tạm ngoài kho và đối chiếu commit với ma trận.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: Báo cáo lượt chấm vòng 3 đầu tiên ghi hai phép đo là hỏng do mã, trong khi thực ra máy chấm chưa đo được.
+  - Ngoài-2: Lượt chấm vòng 3 đầu tiên chưa đo được gì về mã mà vẫn bị tính như mã đã hỏng, chiếm một suất trong trần ba lượt.
+  - Ngoài-3: Thẻ Lối ra của vòng 3 bảo quay lại sửa mã và nêu lý do khuyến nghị không đúng; thẻ ấy đã thôi hiệu lực.
+  - Ngoài-4: Dòng lý do trên thẻ ký có thể hiện chữ kỹ thuật thô thay vì một câu dễ đọc.
+  - Ngoài-6: Báo cáo vòng 2 ghi bộ thử trình duyệt hỏng hẳn, trong khi thực ra nó bị cắt vì chạy quá giờ.
+  - Ngoài-8: Phần ghi chú của hồ sơ còn tả cách đo cũ, còn sổ quyết định tả cách đo mới.
+  - Ngoài-9: Phép đo cấu hình đang đúng, nhưng chạy trên một bản sao khác thì có thể so sai cây.
+  - Ngoài-10: Hai bài thử hai chiều dùng dòng kết quả tự viết mà công cụ thật không in ra, nên chưa chứng hết đầu ra hỏng.
+  - Ngoài-11: Phép kiểm cổng CI chạy đúng bản kit theo thẻ chỉ nhìn chuỗi chữ có mặt, chưa chứng được liên hệ giữa chúng.
