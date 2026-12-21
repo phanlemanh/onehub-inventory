@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Màn Hôm nay đọc chậm (529–535 ms trên máy CI, trần 300 ms) vì cơ sở dữ liệu hỏi quyền lại cho từng dòng. Bản sửa cho nó hỏi một lần cho cả câu đọc, trên cả 65 luật của 28 bảng, và viết lại câu đọc trạng thái của Hôm nay (phần anh mở ở Hỏi-2) để nó luôn dùng chỉ mục theo căn. Ai đọc được gì không đổi: bài hai chiều chứng trên bản trước và bản sau.",
+  "feature_plain": "Ba bài kiểm DB đã ký của hàng khác đỏ trên CI vì #393 bỏ chi phí hỏi quyền từng dòng — không bài nào chậm đi hay để lộ dữ liệu; ba mục ấy đứng đầu phần Ngoài để anh định tuyến. Màn Hôm nay đọc chậm (529–535 ms trên máy CI, trần 300 ms) vì cơ sở dữ liệu hỏi quyền lại cho từng dòng. Bản sửa cho nó hỏi một lần cho cả câu đọc, trên cả 65 luật của 28 bảng, và viết lại câu đọc trạng thái của Hôm nay (phần anh mở ở Hỏi-2) để nó luôn dùng chỉ mục theo căn. Ai đọc được gì không đổi: bài hai chiều chứng trên bản trước và bản sau.",
   "will_do": [
     {
       "id": "AC-1",
