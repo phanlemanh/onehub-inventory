@@ -1,0 +1,116 @@
+"use client";
+// The file chooser of the import screen's first step (row NT-P, CF1): before a file is chosen, a drop zone with a real
+// «Chọn tệp» button; once a file is read, the zone gives way to one row naming the file with «Đổi tệp». The browser's
+// own file control never shows (row VP13, AC-4): the input is kept for the button, the keyboard and screen readers.
+import { FileSpreadsheetIcon, UploadIcon } from "lucide-react";
+import { useState, type DragEvent, type RefObject } from "react";
+
+import { TruncatedText } from "@/components/candidate/truncated-text";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+
+import { IMPORT_COPY as C } from "./copy";
+import { FILE_WORDS as W } from "./file-words";
+
+export function FilePick({
+  inputRef,
+  busy,
+  read,
+  onFile,
+}: {
+  /** The file input: the step's «Chọn tệp khác» and its focus after an error press it too. */
+  inputRef: RefObject<HTMLInputElement | null>;
+  /** The file chosen is being read. */
+  busy: boolean;
+  /** The file chosen was read: the zone gives way to the file row. */
+  read: boolean;
+  onFile: (file: File) => void;
+}) {
+  const [chosen, setChosen] = useState<{ name: string; size: number } | null>(null);
+  const take = (f: File | undefined) => {
+    if (!f) return;
+    setChosen({ name: f.name, size: f.size });
+    onFile(f);
+  };
+  const drop = {
+    onDragOver: (e: DragEvent) => e.preventDefault(),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      take(e.dataTransfer.files[0]);
+    },
+  };
+  const open = () => inputRef.current?.click();
+  const input = (
+    <span className="sr-only">
+      <Input
+        ref={inputRef}
+        type="file"
+        accept=".xlsx,.csv"
+        tabIndex={-1}
+        // The name older tests and the step's «Tiếp» find the input by; the button carries «Chọn tệp».
+        aria-label={C.drop}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
+          e.target.value = "";
+          take(f);
+        }}
+      />
+    </span>
+  );
+  const showRow = chosen !== null && (busy || read);
+  if (showRow) {
+    return (
+      <Item
+        variant="outline"
+        size="sm"
+        data-slot="file-pick"
+        data-state={busy ? "dang-doc" : "da-chon"}
+        {...drop}
+      >
+        <ItemMedia variant="icon">
+          <FileSpreadsheetIcon aria-hidden />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>
+            <TruncatedText text={chosen.name} hint="cut" />
+          </ItemTitle>
+          <ItemDescription>
+            {busy ? C.reading : W.fileFacts(chosen.name, chosen.size)}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button variant="outline" size="sm" disabled={busy} onClick={open}>
+            {W.change}
+          </Button>
+        </ItemActions>
+        {input}
+      </Item>
+    );
+  }
+  return (
+    <div
+      data-slot="file-pick"
+      data-state="chua-chon"
+      className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-8 text-center has-[input:focus]:ring-2 has-[input:focus]:ring-ring"
+      {...drop}
+    >
+      <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
+      <span className="text-sm font-medium">{W.dropTitle}</span>
+      <span className="text-sm text-muted-foreground">{C.limits}</span>
+      <Button size="sm" className="mt-1" onClick={open}>
+        <UploadIcon aria-hidden />
+        {W.choose}
+      </Button>
+      {input}
+    </div>
+  );
+}
