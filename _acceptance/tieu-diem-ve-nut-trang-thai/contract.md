@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: verified
+status: signed-off
 approved_by:
 approved_at:
 veto_state: mo
@@ -78,3 +78,12 @@ Tốc độ máy ở ca đối chứng: nhân chậm → AC-3.
 - Ngoài-6 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một bài kiểm phụ luôn xanh nên không chứng minh thêm được gì. Bản sửa cho người dùng bàn phím vẫn được bài chính kiểm. — `tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts`
 - Ngoài-7 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm bộ lọc cột đầu chưa chứng minh được là phần đo kết quả có thể đỏ. Sản phẩm không hỏng, chỉ là bài kiểm có thể kém nhạy hơn mong muốn. — `tests/e2e/loc-dau-cot-an-dong.spec.ts`
 - Ngoài-8 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một số chỗ khác trong sản phẩm cũng đưa bàn phím theo khung hình nhưng chưa có bài kiểm riêng. Hiện chưa thấy chỗ nào hỏng. — `_acceptance/tieu-diem-ve-nut-trang-thai/contract.md`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-1: một ca kiểm phụ chỉ thấy bàn phím không đứng ở nút trạng thái, không ghim lời báo; người dùng không thấy khác biệt.
+  - Ngoài-2: ca đối chứng của bộ lọc cột đầu tự lọc và tự cuộn, không đi cùng đường đo với ca xanh; một lỗi lọc hiếm có thể lọt.
+  - Ngoài-3: phép kiểm các bài của hàng công cụ không đếm số bài; một bài bị xoá hay đổi tên thì phép kiểm vẫn xanh.
+  - Ngoài-4: phép kiểm các bài của hàng công cụ có thể xanh khi chỉ ít bài chạy, kể cả khi bài về phím mất.
+  - Ngoài-5: sổ thiết kế có một dòng cho luật hiện chỉ một màn dùng; người dùng không thấy gì khác.
+  - Ngoài-6: một bài kiểm phụ luôn xanh nên không chứng minh thêm điều gì; bài chính vẫn kiểm bản sửa.
+  - Ngoài-7: bài kiểm bộ lọc cột đầu chưa chứng minh phần đo kết quả có thể đỏ.
+  - Ngoài-8: vài chỗ khác cũng đưa bàn phím theo khung hình nhưng chưa có bài kiểm riêng; chưa thấy chỗ nào hỏng.

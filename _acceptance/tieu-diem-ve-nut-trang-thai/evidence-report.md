@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 4c4a848ea279ce085bda5e0f1358f19fd9e60028
-human_signoff:
+human_signoff: Manh Phan 2026-12-22
 ---
 
 # Evidence Report: tieu-diem-ve-nut-trang-thai
