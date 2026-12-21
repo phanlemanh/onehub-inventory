@@ -30,6 +30,7 @@ evals:
     executor: script
     cmd: "node _acceptance/vong-doi-bao-cao-nhanh-ca/rang/kiem-diff.mjs"
     paths: ["**"]
+    vung_toan_kho: 'kiem-diff chứng rằng nhánh chỉ đổi tệp trong vùng của hàng — một tệp đổi ở bất cứ đâu ngoài vùng là đúng thứ nó phải bắt, nên cố ý đo cả kho'
     expected: "exit 0; dòng 'kiem-diff: đối chứng đỏ đúng 11/11' (mười một ca viết trước: đổi testTimeout, '}, 60_000)', '{ timeout: … }', vi.setConfig, retry, it.skip, it.only, bỏ một expect(, tệp ngoài vùng, sửa một tệp wiki/log cũ, bỏ một dòng PARTS của tệp bài); dòng 'kiem-diff: <n> tệp đổi, đều trong vùng; trần 20 giây không đổi'; không dòng 'ngoài phép:' (kể cả 'nạp buttons.py' cho tệp nào khác lifecycle.py)"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -46,5 +47,6 @@ evals:
     executor: script
     cmd: config:executors.script.check
     paths: ["**"]
+    vung_toan_kho: 'make check là bộ kiểm chung của cả kho (lint, kiểm kiểu, kiểm đơn vị, ontology) — cố ý đo mọi tệp'
     expected: "exit 0 — make check xanh; make test chạy tests/vong-doi-thao-tac.test.ts; bước design-role-table ghi lại design/role-screen-buttons.md bằng buttons.py của nhánh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
