@@ -6,7 +6,8 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { baseRev, drop, root, toolsAt } from "./ban-cu.mjs";
+import { baseRev, drop, root, toolsAt, needDerived } from "./ban-cu.mjs";
+needDerived("dem-doc");
 
 const here = dirname(fileURLToPath(import.meta.url));
 

@@ -2,7 +2,7 @@
 // main at, and a throw-away copy of the base's tools/ folder, so a measure can run the tool as main ships it next to
 // the tool of this branch, on the same tree, on the same machine, in the same minute.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,6 +37,19 @@ export function toolsAt(rev) {
 }
 
 export const drop = (dir) => rmSync(dir, { recursive: true, force: true });
+
+// The coverage tools read two files that `make derived` draws and git ignores. In a fresh worktree they are missing,
+// both tools then scan almost nothing, and a measure would pass on an empty tree (seen on M6-01, 22/12: 0.18 s against
+// 0.19 s). Stop instead: exit 2, a run that never measured, not a pass.
+export const DERIVED = ["design/screens.yaml", "design/component-registry.json"];
+
+export function needDerived(name) {
+  const missing = DERIVED.filter((f) => !existsSync(join(root, f)));
+  if (missing.length) {
+    console.error(`${name}: thiếu tệp dẫn xuất ${missing.join(", ")} — chạy make derived rồi đo lại`);
+    process.exit(2);
+  }
+}
 
 // One run of a tool script with --root at the repository; stdout, stderr and exit code, byte for byte.
 export function runTool(toolsDir, script, args) {

@@ -6,7 +6,8 @@
 // Usage: node do-gio.mjs [--base <rev>]
 // Exit 0 in bounds; 1 otherwise; 2 when there is no base.
 import { join } from "node:path";
-import { baseRev, drop, root, runTool, toolsAt } from "./ban-cu.mjs";
+import { baseRev, drop, root, runTool, toolsAt, needDerived } from "./ban-cu.mjs";
+needDerived("do-gio");
 
 const STUDIO_MAIN_GIAY = 2.44;
 const TI_LE = 0.6;

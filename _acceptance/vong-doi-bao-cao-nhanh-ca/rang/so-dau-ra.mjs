@@ -13,7 +13,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { baseRev, drop, root, toolsAt } from "./ban-cu.mjs";
+import { baseRev, drop, root, toolsAt, needDerived } from "./ban-cu.mjs";
+needDerived("so-dau-ra");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const COMMANDS = [

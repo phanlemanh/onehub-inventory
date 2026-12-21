@@ -150,7 +150,15 @@ def _defines(name: str) -> re.Pattern[str]:
 
 
 def used_files(root: Path, start: list[Path]) -> list[Path]:
-    """Every file the screen uses: its own files, then what they import, file by file."""
+    """Every file the screen uses: its own files, then what they import, file by file.
+
+    The button table and the lifecycle check both walk the same screens, so the walk is kept per (root, start files);
+    each caller gets its own copy of the list."""
+    return list(_used_files(root, tuple(start)))
+
+
+@lru_cache(maxsize=None)
+def _used_files(root: Path, start: tuple[Path, ...]) -> tuple[Path, ...]:
     seen: dict[Path, bool] = {}
     order: list[Path] = []
     todo: list[tuple[Path, set[str] | None]] = [(f.resolve(), None) for f in start]
@@ -195,7 +203,7 @@ def used_files(root: Path, start: list[Path]) -> list[Path]:
                 todo.append((target, set(rest)))
             elif given & rest:
                 todo.append((target, given & rest))
-    return order
+    return tuple(order)
 
 
 def named_actions(files: list[Path], known: set[str]) -> list[str]:
