@@ -142,7 +142,7 @@ export function changedSince(
   now: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
 ): string[] {
   const line = (key: string, what: string) =>
-    `luoi-khac-giu-nguyen: ${key.replace("|", " › ")} ${what}`;
+    `luoi-khac-giu-nguyen: ${key.replaceAll("|", " › ")} ${what}`;
   return [...new Set([...Object.keys(base), ...Object.keys(now)])].flatMap((key) => {
     const [a, b] = [base[key], now[key]];
     if (!a || !b) return [line(key, a ? "không còn được quan sát" : "chưa có trong bảng chụp")];

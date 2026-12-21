@@ -71,7 +71,8 @@ describe("luoi-khac-giu-nguyen (E11)", () => {
       changedSince(BASE, observeGrids(labelled(letters))),
     );
     for (const key of Object.keys(BASE)) {
-      const line = (what: string) => `luoi-khac-giu-nguyen: ${key.replace("|", " › ")} đổi ${what}`;
+      const line = (what: string) =>
+        `luoi-khac-giu-nguyen: ${key.replaceAll("|", " › ")} đổi ${what}`;
       for (const what of ["cells", "groups"])
         for (const lines of red) expect(lines).toContain(line(what));
       expect(red.flat()).toContain(line("sorted"));
