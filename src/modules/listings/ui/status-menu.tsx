@@ -68,19 +68,13 @@ export function everyStatusWords(): string {
 }
 
 /**
- * Puts the keyboard back on the button after a pick reopened the grid it stands in (AC-9): the visible status button,
- * once the region has drawn again.
+ * Puts the keyboard on the visible status button (AC-9). Call it once the grid a pick reopened stands in the page, from
+ * an effect of that pick: called before, it would find the button of the grid that is about to go.
  */
 export function focusStatusMenu(): void {
-  const attempt = (left: number) =>
-    requestAnimationFrame(() => {
-      const button = [...document.querySelectorAll<HTMLElement>(`[data-slot="${SLOT}"]`)].find(
-        (el) => typeof el.checkVisibility !== "function" || el.checkVisibility(),
-      );
-      if (button) button.focus();
-      else if (left > 0) attempt(left - 1);
-    });
-  attempt(10);
+  [...document.querySelectorAll<HTMLElement>(`[data-slot="${SLOT}"]`)]
+    .find((el) => typeof el.checkVisibility !== "function" || el.checkVisibility())
+    ?.focus();
 }
 
 /**

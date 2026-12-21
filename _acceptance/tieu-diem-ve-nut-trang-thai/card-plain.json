@@ -1,0 +1,46 @@
+{
+  "feature_plain": "Chọn trạng thái trên Bảng hàng bằng bàn phím xong thì bàn phím không mất chỗ, kể cả khi máy chậm; và một bài kiểm hay đỏ oan thôi giữ chân bản phát hành.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ để bàn phím đứng ở nút trạng thái sau khi chọn, và phím Enter mở lại được danh sách ngay, dù máy chậm."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ để bàn phím ở nguyên nơi vừa chọn khi chọn dự án hay toà ở cột thứ hai; nút trạng thái không giành lấy."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ làm bài kiểm của bộ lọc cột đầu xanh 10 lượt liền trên máy chậm, không chờ lâu hơn và không nới ngưỡng nào."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Sẽ KHÔNG đụng tới chỗ bàn phím đứng sau khi thêm hay sửa chủ nhà, lưu căn nháp, gỡ ảnh: chưa thấy lỗi ở đó."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Sẽ KHÔNG sửa bài kiểm đứng cạnh, vốn mất hơn một phút trên GitHub: nó chưa đỏ lần nào đã đọc."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG đo chỗ bàn phím đứng trên điện thoại: chọn bằng bàn phím là việc ở máy bàn."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Sẽ KHÔNG sửa trường hợp mở hay lưu một góc nhìn: ở đó bàn phím nhiều khả năng cũng mất chỗ, có từ trước, để thành việc riêng."
+    }
+  ],
+  "scope_plain": "Không đổi bố cục, chữ hay quyền ở màn nào.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Đã kể đủ các đường làm lưới vẽ lại (chọn trạng thái, chọn nơi, mở góc nhìn, bấm lại mục đang sáng), trình duyệt vẽ sớm hay đúng lúc, máy nhanh hay chậm."
+    },
+    {
+      "i": 1,
+      "p": "Đã đọc mã tìm lỗi cùng kiểu ở chỗ khác: chỉ nút trạng thái mắc."
+    }
+  ]
+}
