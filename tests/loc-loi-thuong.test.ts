@@ -26,6 +26,7 @@ import {
 import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
 import {
   INVENTORY_FIELDS,
+  NOBODY_KEY,
   QUERY_WORD,
   inventoryColumns,
   inventoryFiltersFrom,
@@ -350,7 +351,9 @@ const VIP: InventoryCustomColumn = { code: "vip", header: "VIP", kind: "boolean"
 const MORE = { floor: "Tầng", directionFaces: "Hướng", propertySubType: "Loại" };
 
 /** Every column the inventory can show: the eight, the two fee columns and the four details. */
-const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS);
+// Row BH-6: the inventory screen also shows the keeper column after the net to seller, so the full columns carry it.
+const KEEPER = { header: "Đầu chủ", valueLabels: { x: "[Tên] X", [NOBODY_KEY]: "Chưa ai giữ" } };
+const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);
 const WITH_VIP = inventoryColumns(HEADERS, [VIP], FEES, DETAILS);
 const WITH_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE);
 
@@ -455,6 +458,7 @@ const FIELD_PIN: Readonly<Record<string, "ghi" | "không ghi">> = {
   "Listing.buildingName": "ghi",
   "Listing.subdivisionName": "ghi",
   "Listing.standardStatus": "ghi",
+  "Listing.listAgentKey": "ghi",
   "Listing.listPrice": "ghi",
   "custom.netToSeller": "ghi",
   "Unit.livingArea": "ghi",
