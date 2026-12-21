@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 93b3e8a9b3eccb1c2413e408f1a8751e38a56b60
+verified_commit: 9a12f1370f64099ebca17a1c466e4fad3b36e4bd
 human_signoff: Manh Phan 2026-12-21
 ---
 
@@ -265,3 +265,7 @@ none — every multi-run eval is uniform
 Round 1-2: ghi trong run-log.jsonl cua tinh nang; hai vong dau da tra ve de sua.
 Round 3: bai cu cua thao tac thêm căn do khi gop #390 — bang bai cu cua gốc phải khai lại; tra ve de sua.
 Round 4: E12 chay lai xanh (4 bai), ba lenh suite xanh, cac eval con lai mang tu round 3. Verdict PASS.
+
+### Re-pin lần 1 — 2026-12-21, do gộp main 4102bc80 (#389, BH-6 Bảng hàng) vào nhánh DT-5
+run_id: repin-20261221T153611Z-34954
+sha: 9a12f1370f64099ebca17a1c466e4fad3b36e4bd · suites: 3 lệnh exit 0 · evals: 15/15 eval máy đạt kỳ vọng · ngoài làn máy: E13 · diff chạm vật đo ngoài làn máy: E13 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E14 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E15 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh), E16 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/du-an-cho-khop/rang/chay.sh)
