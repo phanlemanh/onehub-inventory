@@ -238,6 +238,19 @@ const SEEN = Object.fromEntries(CALLERS.map(([label, , , n]) => [label, n]));
 
 const who = (w: Seeded, key: string): string => w.more[key] ?? w.id[key as keyof World["id"]];
 
+/** The permissive read rules of a table whose condition does not hold rows to the chosen company. */
+async function openRules(w: World, table: string): Promise<string> {
+  const { rows } = await w.db.owner.query(
+    `select policyname::text as name from pg_policies
+      where schemaname = 'public' and tablename = $1 and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL')
+        and coalesce(qual, '') not like '%company_id = app.current_company_id()%'
+      order by policyname`,
+    [table],
+  );
+  const names = (rows as { name: string }[]).map((r) => r.name);
+  return names.length > 0 ? names.join(",") : "(no read rule lacks the company clause)";
+}
+
 /** What each caller reads, and one message for each row of another company that shows. */
 async function reads(
   w: Seeded,
@@ -259,7 +272,8 @@ async function reads(
             )
           ).rows[0] as { all: number; other: number };
           n[t] = row.all;
-          if (row.other > 0) leaks.push(`rows of another company visible: ${t}.${t}_read`);
+          if (row.other > 0)
+            leaks.push(`rows of another company visible: ${t}.${await openRules(w, t)}`);
         }
         return n;
       },
@@ -356,25 +370,40 @@ const STATUS_EVENTS = `
 
 async function plan(w: Seeded, sql: string, params: unknown[] = []): Promise<string[]> {
   return withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, async (c) =>
-    ((await c.query(`explain ${sql}`, params)).rows as Record<string, string>[]).map((r) =>
-      String(Object.values(r)[0]),
+    ((await c.query(`explain (verbose) ${sql}`, params)).rows as Record<string, string>[]).map(
+      (r) => String(Object.values(r)[0]),
     ),
   );
 }
 
-/** Lines of a SubPlan subtree that ask the permission. */
-function subPlansAsking(lines: readonly string[]): string[] {
+/** Lines of a plan subtree headed by `head` that call app.allowed, leaving out subtrees headed by `skip`. */
+function asking(lines: readonly string[], head: RegExp, skip?: RegExp): string[] {
   const out: string[] = [];
   lines.forEach((line, i) => {
-    if (!/SubPlan/.test(line)) return;
+    if (!head.test(line)) return;
     const depth = line.search(/\S/);
+    let skipDepth = Infinity;
     for (const next of lines.slice(i + 1)) {
-      if (next.search(/\S/) <= depth) break;
+      const d = next.search(/\S/);
+      if (d <= depth) break;
+      if (d <= skipDepth) skipDepth = Infinity;
+      if (skipDepth !== Infinity) continue;
+      if (skip?.test(next)) {
+        skipDepth = d;
+        continue;
+      }
       if (/app\.allowed\(/.test(next)) out.push(line.trim());
     }
   });
-  return out;
+  return [...new Set(out)];
 }
+
+/** SubPlans that call app.allowed for each row; an InitPlan nested in one is asked once and does not count. */
+const subPlansAsking = (lines: readonly string[]): string[] =>
+  asking(lines, /SubPlan \d+$/, /InitPlan \d+/);
+
+/** InitPlans that call app.allowed once for the statement. */
+const initPlansAsking = (lines: readonly string[]): string[] => asking(lines, /InitPlan \d+/);
 
 const rule = (over: Partial<Rule>): Rule => ({
   tablename: "listing_events",
@@ -417,17 +446,35 @@ describe("hoi-quyen-mot-lan-moi-luat", () => {
           .filter((r) => ["SELECT", "ALL"].includes(r.cmd) && HAS_WRAPPED.test(r.qual ?? ""))
           .map((r) => r.tablename),
       );
-      const asking: string[] = [];
+      const found: string[] = [];
+      const planned: string[] = [];
+      const denied: string[] = [];
       for (const t of read) {
         try {
-          asking.push(
+          found.push(
             ...subPlansAsking(await plan(w, `select 1 from ${t}`)).map((l) => `${t}: ${l}`),
           );
+          planned.push(t);
         } catch (e) {
           if ((e as { code?: string }).code !== "42501") throw e;
+          denied.push(t);
         }
       }
-      expect(asking).toEqual([]);
+      expect(
+        planned.length,
+        `no table could be planned; denied: ${denied.join(", ")}`,
+      ).toBeGreaterThan(10);
+      const granted = await w.db.owner.query(
+        "select t from unnest($1::text[]) t where has_table_privilege('quy_hang_app', 'public.' || t, 'SELECT')",
+        [denied],
+      );
+      expect(granted.rows, "a table the app role may read was skipped").toEqual([]);
+      expect(found).toEqual([]);
+      // Positive control: a correlated wrap on the same world is found.
+      await w.db.owner.query(
+        "alter policy listing_events_read_by_permission on listing_events using ((select app.allowed('viewListings') from listings l2 where l2.id = listing_events.listing_id) is not null)",
+      );
+      expect(subPlansAsking(await plan(w, "select 1 from listing_events"))).toEqual(["SubPlan 2"]);
     });
   });
 
@@ -496,8 +543,16 @@ describe("hoi-quyen-mot-lan-moi-luat", () => {
       expect(perRow(at062), "the rule of 062 asks for each row").toBe(true);
       migrate(w.db.name);
       const at063 = await plan(w, STATUS_EVENTS, [ids]);
+      expect(initPlansAsking(at062), "the rule of 062 already asks once").toEqual([]);
       expect(perRow(at063), "the rule of 063 asks for each row").toBe(false);
-      expect(at063.some((l) => /InitPlan/.test(l))).toBe(true);
+      const once = initPlansAsking(at063);
+      expect(once, "no InitPlan of 063 calls app.allowed").toHaveLength(1);
+      const param = /returns (\$\d+)/.exec(once[0]!)?.[1];
+      expect(param, "the InitPlan returns no parameter").toBeDefined();
+      expect(
+        at063.some((l) => /Filter:/.test(l) && l.includes(`(${param} = 'company'::text)`)),
+        "no Filter reads the answer of the InitPlan",
+      ).toBe(true);
     });
   });
 
