@@ -1,0 +1,167 @@
+schema_version: 1
+feature_slug: ghi-cuoc-goi-moi-trang-thai
+
+# NHÁP (dãy C soạn 18/12; dãy A đối chiếu lại 19/12 trên main 535e52d6e, mở sau DT-7; sửa theo phản biện 19/12, gap-probe.md).
+# Lệnh riêng của hồ sơ: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh <nhóm>
+#
+# Nhóm của chay.sh (viết ở S3):
+#   luat      vitest · tests/ghi-cuoc-goi-moi-trang-thai.test.ts   (bảng chữ của hợp đồng, STATUS_NEXT, callPart, outcomesFor)
+#   man       vitest · tests/ghi-cuoc-goi-moi-trang-thai.test.tsx  (nút ở mọi trạng thái, danh sách kết quả, phím, mục thiếu)
+#   db        vitest db · tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts (cửa máy chủ, một giao dịch, cơ sở dữ liệu từ chối)
+#   e2e-db    playwright -c playwright.db.config.ts · tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts (bốn khổ)
+#   bai-cu    node _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/bai-cu.mjs (doi-bai-cu.tsv phủ mọi dòng bài cũ đổi; số ô không giảm)
+#             rồi vitest + vitest db của bốn tệp bài cũ: tests/ghi-cuoc-goi-mo-hinh.test.ts, tests/ghi-cuoc-goi-man.test.tsx,
+#             tests/db/ghi-cuoc-goi.db.test.ts, tests/db/can-cu-tra-gia.db.test.ts; rồi node tools/typecheck_own.mjs
+#   hai-chieu node _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/hai-chieu.mjs (worktree tạm, cây chấm không đổi byte nào)
+#
+# Ma trận viết trước. Bảng kết quả trong bài là CHỮ của hợp đồng (literal), không import OUTCOMES_BY_STATUS:
+#   AC-1  nut-24-o         sáu trạng thái × bốn khổ: nút hiện ở chân hồ sơ người giữ căn
+#   AC-1  chi-ghi-15-o     mọi cặp (trạng thái, kết quả chỉ ghi): 2+2+2+3+3+3; một dòng cuộc gọi, phiên bản/trạng thái/xác nhận giữ nguyên
+#   AC-2  danh-sach-6-o    sáu trạng thái: tập và thứ tự kết quả trên màn bằng bảng chữ của hợp đồng (vitest), bốn khổ (e2e-db)
+#   AC-3  doi-can-16-o     mọi cặp (trạng thái, kết quả đổi căn) của bảng: trạng thái mới, phiên bản +1, sự kiện, một cuộc gọi
+#   AC-4  khong-hop-6-o    sáu trạng thái × một kết quả không hợp; mang-thu-3-o: kết quả chỉ ghi kèm mục trả lời, kèm giá đáy, trên căn Closed
+#   AC-5  bo-sung-4-o      thiếu pháp lý → từ chối nêu mục; thiếu giá → từ chối; thiếu giá mà cuộc gọi mang giá → Đang bán; chế độ gọi hiện mục thiếu
+#   AC-6  ban-lai-4-o      Tạm ngừng đủ → Đang bán, mốc = lúc ghi, OwnerConfirmed; Tạm ngừng thiếu pháp lý → not-ready; nút còn hiện (1440, 360)
+#   AC-7  ai-ghi-4-o       ListAgent không giữ · Trưởng nhóm · sàn khác · chèn thẳng vào bảng: đều bị từ chối
+#   AC-8  cu-6-o           mỗi kết quả cũ ghi trước migration đọc lại cùng tên, cùng ghi chú
+#   AC-9  ca-moi-n-o       CA_SQL có một ca tên ghi-cuoc-goi-<mã> cho mỗi kết quả mới
+#   AC-10 bai-cu-4-tep     bốn tệp bài cũ xanh; mỗi dòng đổi có trong doi-bai-cu.tsv; số it()/test() không giảm
+#
+# Chiều đỏ (thông điệp ghim), dựng trong bản sao ở hai-chieu:
+#   cặp 1 (trả lại điều kiện «Đang bán» ở callFooterShown) → nut-24-o «ghi-cuoc-goi-moi-trang-thai: không có nút gọi ở trạng thái <x>»
+#   cặp 2 (trả lại điều kiện «Đang bán» ở cửa máy chủ)     → chi-ghi, doi-can «ghi-cuoc-goi-moi-trang-thai: máy chủ từ chối cuộc gọi ở <x>»
+#   cặp 3 (bỏ kiểm kết quả theo trạng thái ở máy chủ)       → khong-hop-6-o «ghi-cuoc-goi-moi-trang-thai: máy chủ nhận kết quả không hợp»
+#   cặp 4 (bỏ readyToList khỏi «Đã đủ thông tin»)          → bo-sung «ghi-cuoc-goi-moi-trang-thai: căn chưa đủ mà lên Đang bán»
+#   cặp 5 (nới vai ở bảng quyền của cửa)                    → ai-ghi «ghi-cuoc-goi-moi-trang-thai: <vai> ghi được cuộc gọi»
+#   cặp 6 (bỏ readyToList khỏi «Chủ bán lại»)              → ban-lai «ghi-cuoc-goi-moi-trang-thai: căn Tạm ngừng chưa đủ mà lên Đang bán»
+#   cặp 7 (lối tắt «không đổi căn» chỉ nhận NoAnswer)       → chi-ghi «ghi-cuoc-goi-moi-trang-thai: kết quả chỉ ghi <x> đổi phiên bản»
+#   cặp 8 (bỏ «Chủ tạm ngừng» khỏi dòng Đang bán của OUTCOMES_BY_STATUS) → danh-sach «ghi-cuoc-goi-moi-trang-thai: thiếu <kết quả> ở <trạng thái>»
+#   cặp 9 (đổi nhãn một kết quả cũ trong labels.yaml)        → cu-6-o «ghi-cuoc-goi-moi-trang-thai: cuộc gọi cũ <mã> đọc khác tên»
+
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/listing-record.tsx, src/modules/listings/listings-http.ts, src/modules/listings/save-door.ts, tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts]
+    expected: "exit 0; 24 ô nut-24-o xanh ở 1440, 1024, 414 và 360: Đầu chủ mở hồ sơ căn mình giữ ở mỗi trạng thái và thấy nút «Ghi cuộc gọi»; 15 ô chi-ghi-15-o xanh (chế độ gọi ở 1440, bảng kết quả ở 360): mỗi kết quả chỉ ghi của mỗi trạng thái thêm đúng một dòng owner_calls, version, standard_status và last_confirmed_at của căn giữ nguyên. Chiều đỏ: E9 cặp 1, 2, 7"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1U
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/call-footer.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-result.tsx]
+    steps:
+      - "Môi trường (sự kiện): ứng dụng thử chạy trên chính máy chấm. Server do bộ chạy spec của kho dựng, nghe trên 127.0.0.1 ở cổng riêng của lượt."
+      - "Đăng nhập Đầu chủ trên Postgres có dữ liệu mẫu; mở Bảng hàng ở 1440, 1024, 414 rồi 360"
+      - "Mở hồ sơ căn mình giữ «Đang bán», bấm «Ghi cuộc gọi»; chụp danh sách kết quả"
+      - "Mở hồ sơ căn mình giữ «Đang giao dịch», bấm «Ghi cuộc gọi»; chụp danh sách kết quả"
+      - "Mở hồ sơ căn mình giữ «Tạm ngừng», bấm «Ghi cuộc gọi»; chụp danh sách kết quả"
+    expected: "mỗi trạng thái chỉ thấy các kết quả của dòng ấy trong bảng ở Context của hợp đồng, cùng tên (Sàn mình bán, Chủ đổi ý…); căn «Đang bán» còn hàng H·G·B·K, kết quả thêm ở hàng thứ hai; không có «Hạ giá» ở «Đang giao dịch»; chữ không cắt, không cuộn ngang ở bốn khổ"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh man
+    paths: [src/modules/listings/owner-call.ts, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/listings/ui/record-parts/call-result.tsx, src/modules/listings/ui/record-parts/call-mode-rules.ts, tests/ghi-cuoc-goi-moi-trang-thai.test.tsx]
+    expected: "exit 0; sáu ô danh-sach-6-o xanh: với căn ở mỗi trạng thái, tập và thứ tự kết quả của chế độ gọi và bảng kết quả bằng bảng chữ của hợp đồng chép nguyên vào bài (không import hằng); căn Đang bán giữ phím H, G, B, K. Chiều đỏ: E9 cặp 8"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2L
+    criterion: AC-2
+    covers: [AC-2, AC-3]
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh luat
+    paths: [src/modules/listings/owner-call.ts, src/modules/listings/edit-rules.ts, src/modules/listings/save-door.ts, tests/ghi-cuoc-goi-moi-trang-thai.test.ts]
+    expected: "exit 0; mỗi kết quả đổi căn ứng với đúng một bước STATUS_NEXT có thật và đúng trạng thái đích của bảng chữ; mỗi bước STATUS_NEXT có ít nhất một kết quả; callPart từ chối mục trả lời và giá đáy kèm kết quả chỉ ghi, nhận giá kèm «Đã đủ thông tin». Chiều đỏ: trỏ «Cọc bể, bán lại» sang Withdrawn thì 'DepositFell targets Withdrawn, contract says Active'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/owner-call.ts, src/modules/listings/save-door.ts, src/modules/listings/listings-http.ts, src/modules/listings/events.ts, db/migrations/**, tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts]
+    expected: "exit 0; 16 ô doi-can-16-o xanh: với mỗi cặp (trạng thái, kết quả đổi căn) của bảng, một PATCH /api/v1/listings/<id> kind call; sau đó standard_status đúng trạng thái đích (Hạ giá, Giữ giá giữ Đang bán), version tăng một, listing_events thêm đúng một StatusChanged (cộng một OwnerConfirmed cho «Chủ bán lại» và «Giữ giá»), owner_calls thêm đúng một dòng mang kết quả ấy; «Chủ đổi ý» ghi withdrawn_reason owner_changed_mind. Chiều đỏ: E9 cặp 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/owner-call.ts, src/modules/listings/listings-http.ts, src/modules/listings/save-door.ts, tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts]
+    expected: "exit 0; sáu ô khong-hop-6-o và ba ô mang-thu-3-o xanh: kết quả không thuộc dòng của trạng thái, «Đã nói chuyện» kèm mục trả lời, «Chủ muốn bán lại» kèm giá đáy trên căn Closed đều bị máy chủ từ chối, và version của listings, số dòng listing_events, owner_calls cho căn ấy không đổi. Chiều đỏ: E9 cặp 3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/listings-http.ts, src/modules/listings/save-door.ts, src/modules/listings/ready.ts, tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts]
+    expected: "exit 0; bốn ô bo-sung-4-o xanh: căn Incomplete thiếu pháp lý, ghi «Đã đủ thông tin» không kèm → not-ready nêu legalStatus như cửa record-ready, ba bảng không đổi; căn thiếu giá, không kèm → not-ready nêu listPrice; căn thiếu giá, cuộc gọi kèm giá → căn Active với giá ấy, một cuộc gọi; trên màn (e2e-db, 1440), chế độ gọi hiện tên mục thiếu như nút «Đưa lên Đang bán». Chiều đỏ: E9 cặp 4"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh e2e-db
+    layer: backend-effect
+    paths: [src/modules/listings/save-door.ts, src/modules/listings/listings-http.ts, src/modules/listings/ui/record-parts/call-footer.tsx, tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts]
+    expected: "exit 0; bốn ô ban-lai-4-o xanh (1440, 360): căn Hold đủ để rao, Đầu chủ ghi «Chủ bán lại» → standard_status 'Active', last_confirmed_at bằng lúc ghi (sai lệch dưới 5 giây), một OwnerConfirmed, một cuộc gọi, nút «Ghi cuộc gọi» vẫn thấy được không page.reload(); căn Hold thiếu legalStatus → not-ready nêu mục ấy, căn vẫn Hold. Chiều đỏ: E9 cặp 6"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh db
+    layer: backend-effect
+    paths: [src/modules/listings/listings-http.ts, db/migrations/**, tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts]
+    expected: "exit 0; bốn ô ai-ghi-4-o xanh: ListAgent không giữ căn, Trưởng nhóm, người của sàn khác gửi cuộc gọi trên căn «Hold» và «Closed» → forbidden hoặc not-found, không dòng nào thêm; một INSERT vào owner_calls dưới vai ứng dụng cho căn người khác giữ bị cơ sở dữ liệu từ chối. Chiều đỏ: E9 cặp 5"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh db
+    paths: [db/migrations/**, src/modules/listings/owner-calls.ts, ontology/labels.yaml, tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts]
+    expected: "exit 0; sáu ô cu-6-o xanh: mỗi kết quả cũ ghi trước khi chạy migration mới đọc lại qua lịch sử căn cùng mã kết quả, cùng nhãn chép nguyên vào bài, cùng ghi chú cho người giữ căn và không có ghi chú cho người không được xem số chủ nhà. Chiều đỏ: E9 cặp 9"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh hai-chieu
+    long_running: 50
+    layer: backend-effect
+    paths: [src/modules/listings/**, db/migrations/**, ontology/labels.yaml, tests/ghi-cuoc-goi-moi-trang-thai*, tests/db/ghi-cuoc-goi-moi-trang-thai*, tests/e2e-db/ghi-cuoc-goi-moi-trang-thai*, _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/**]
+    expected: "exit 0; 'held: HEAD (green)'; mỗi cặp 1–9 làm đỏ đúng các ô nó nhắm với câu ghim của cặp, mọi ô khác xanh; một ô có ở lượt xanh mà vắng ở lượt đỏ là thất bại"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh cach-ly
+    paths: [db/**]
+    expected: "exit 0; bộ kiểm cách ly xanh sau migration mới; CA_SQL của db/scripts/cach-ly.sh in ok cho một ca tên ghi-cuoc-goi-<mã> với mỗi mã kết quả mới (tám mã), đếm theo tên"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/ghi-cuoc-goi-moi-trang-thai/rang/chay.sh bai-cu
+    paths: [tests/ghi-cuoc-goi-mo-hinh.test.ts, tests/ghi-cuoc-goi-man.test.tsx, tests/db/ghi-cuoc-goi.db.test.ts, tests/db/can-cu-tra-gia.db.test.ts, _acceptance/ghi-cuoc-goi-moi-trang-thai/doi-bai-cu.tsv]
+    expected: "exit 0; mỗi dòng + hay − của git diff bốn tệp bài cũ so với nhánh chính có một dòng trong doi-bai-cu.tsv (tệp, tên ô, lý do); số it()/test() của mỗi tệp không giảm; bốn tệp xanh; typecheck_own xanh. Chiều đỏ: xoá một ô của nut-48-o trong bản sao thì 'bai-cu: cell count dropped in tests/ghi-cuoc-goi-man.test.tsx'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1K
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "design/behaviors.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can; ho-so-can.md ghi hàng thứ hai của chế độ gọi. Chiều đỏ: trong bản sao, call-result.tsx dùng Dialog (cam_ngoai_khuon của ho-so-can) thì in «lệch:» cho call-result.tsx"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

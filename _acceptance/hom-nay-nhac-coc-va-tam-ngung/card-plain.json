@@ -1,0 +1,143 @@
+{
+ "feature_plain": "Đầu chủ mở Hôm nay và thấy thêm những căn mình giữ đã nằm ở «Đang giao dịch» (đã cọc) hay «Tạm ngừng» quá lâu, để gọi lại chủ nhà.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ nhắc căn «Đang giao dịch» trong một khung riêng của Hôm nay khi đã qua N₁ ngày kể từ lúc vào trạng thái hay từ cuộc gọi gần nhất có người nghe (Hỏi-1); con số trên dòng đếm từ lúc vào trạng thái."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ nhắc căn «Tạm ngừng» theo cùng cách đếm, sau N₂ ngày (Hỏi-1)."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ vẫn đếm được với căn không có dấu vào trạng thái (nạp bằng tệp, hay từ trước khi có lịch sử căn): đếm từ ngày căn vào kho (Hỏi-2)."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ đưa căn ra khỏi khung lời nhắc ngay khi Đầu chủ ghi một kết quả từ Hôm nay; căn quay lại «Đang bán» thì vào «Gọi chỉnh giá» và dòng hàng tươi đổi theo, không tải lại; ghi «Vẫn ngừng» hay «Đã nói chuyện» thì căn quay lại sau đủ số ngày."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ giữ căn trong khung khi chọn «Không nghe máy», kể cả sau khi tải lại trang, để gọi lại (Hỏi-3)."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giữ nguyên khung «Gọi chỉnh giá» và dòng hàng tươi: cùng căn, cùng thứ tự, cùng con số; bài kiểm của Hôm nay cũ xanh không sửa."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ cho khung lời nhắc một chỉ số trên dòng kết quả (Hỏi-4) và chỉ số ấy đổi ngay sau mỗi lần ghi."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ đọc được lý do, gọi và ghi kết quả ở cả bốn khổ màn, không cuộn ngang."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG cho Đầu chủ khác, người vừa là Trưởng nhóm vừa là Đầu chủ, hay người sàn khác thấy lời nhắc về căn của người này; căn đã xoá theo yêu cầu không lộ ra."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không thêm cột «vào trạng thái lúc nào» cho tin chào: mốc đọc từ lịch sử căn đã có."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không đổi số ngày của danh sách giữ giá (vẫn 10)."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không nhắc căn «Chưa đủ để rao»: issue không nêu."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Trưởng nhóm chưa xem được lời nhắc của cả nhóm."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Trạng thái: «Đang bán» giữ nguyên, «Đang giao dịch» và «Tạm ngừng» được nhắc, các trạng thái khác không vào (AC-1, AC-2, AC-6)."
+  },
+  {
+   "i": 1,
+   "p": "Mốc đếm: mỗi mốc (vào trạng thái, cuộc gọi có người nghe) thắng một ca; cuộc gọi không nghe máy và việc chỉ sửa giá chốt không tính; căn không có mốc đếm từ ngày vào kho (AC-1 tới AC-3, AC-5)."
+  },
+  {
+   "i": 2,
+   "p": "Kết quả gọi từ lời nhắc: đổi trạng thái, chỉ ghi, không nghe máy — mỗi loại một ca (AC-4, AC-5)."
+  },
+  {
+   "i": 3,
+   "p": "Ai xem: người giữ căn, Đầu chủ khác, người vừa Trưởng nhóm vừa Đầu chủ, sàn khác (AC-7)."
+  },
+  {
+   "i": 4,
+   "p": "Bốn khổ màn 360, 414, 1024, 1440 (AC-8)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bản nháp chưa nói lời nhắc nằm chung khung «Gọi chỉnh giá» hay khung riêng; nằm chung thì dòng hàng tươi đếm sai và bài cũ đỏ. Đã sửa: khung riêng, dữ liệu riêng, có phép đo."
+  },
+  {
+   "i": 1,
+   "p": "Cuộc gọi «Không nghe máy» vẫn ghi một dòng, nên nếu tính làm mốc thì căn rời lời nhắc. Đã sửa: chỉ tính cuộc gọi có người nghe, đo cả sau khi tải lại."
+  },
+  {
+   "i": 2,
+   "p": "Nhóm bài cũ của Hôm nay lấy theo mẫu tên, vô tình gồm cả bài mới. Đã sửa: kê đích danh bài cũ, bài mới đặt tên khác."
+  },
+  {
+   "i": 3,
+   "p": "Căn nạp bằng tệp không có dấu nào trong lịch sử, nên mốc thay thế cũ không dùng được. Đã sửa: đếm từ ngày căn vào kho, căn nào cũng có."
+  },
+  {
+   "i": 4,
+   "p": "Hôm nay mẫu (trang thử) dựng dữ liệu riêng mà vùng không có. Đã sửa: thêm tệp vào vùng."
+  },
+  {
+   "i": 5,
+   "p": "Ghi kết quả từ Hôm nay cần ba tệp của phần gọi mà vùng không có; trên điện thoại lựa chọn mới mất khi tải lại. Đã sửa: thêm ba tệp, có phép đo."
+  },
+  {
+   "i": 6,
+   "p": "Dữ liệu Hôm nay đổi hình thì bài cũ báo lỗi kiểu. Đã sửa: trường mới không bắt buộc, cách gọi cũ giữ nguyên, kiểm kiểu trong nhóm bài cũ."
+  },
+  {
+   "i": 7,
+   "p": "Khuôn trang chủ đòi mỗi khung việc có một chỉ số; khung lời nhắc chưa có. Đã sửa: thành câu Hỏi-4 cho anh và tiêu chí AC-9."
+  },
+  {
+   "i": 8,
+   "p": "Phép đo «ai xem» không bao giờ đỏ được và ô Trưởng nhóm luôn xanh. Đã sửa: đổi chiều đỏ, thay bằng người vừa Trưởng nhóm vừa Đầu chủ."
+  },
+  {
+   "i": 9,
+   "p": "Sửa giá chốt trên căn đang giao dịch cũng ghi một dấu đổi trạng thái và làm đồng hồ đặt lại. Đã sửa: chỉ tính dấu đổi đúng trạng thái."
+  },
+  {
+   "i": 10,
+   "p": "Con số trên dòng đếm từ cuộc gọi thì nói sai thời gian căn đã cọc. Đã sửa: con số đếm từ lúc vào trạng thái."
+  },
+  {
+   "i": 11,
+   "p": "Phép đo chưa kiểm căn quay lại «Đang bán» có vào «Gọi chỉnh giá» và dòng hàng tươi có đổi. Đã sửa: thêm vào phép đo trình duyệt."
+  },
+  {
+   "i": 12,
+   "p": "Khổ 414 và 1024 chỉ có ảnh, nhóm chụp ảnh chưa khai. Đã sửa: khai nhóm, bài trình duyệt chạy bốn khổ trên dữ liệu thật."
+  },
+  {
+   "i": 13,
+   "p": "Chưa đo tốc độ đọc lịch sử căn khi Đầu chủ giữ nhiều căn. Đã sửa: thêm phép đo 300 căn, 5 000 dấu, dưới 300 ms."
+  },
+  {
+   "i": 14,
+   "p": "Bài xoá dữ liệu và sổ thiết kế chạm Hôm nay mà vùng không nhắc. Đã sửa: chỉ đọc mốc cho căn trong danh sách; hai sổ vào vùng."
+  }
+ ]
+}
