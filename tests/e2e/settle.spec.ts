@@ -108,7 +108,8 @@ test.describe("cho ngan", () => {
   });
 
   test("ngan mo", { tag: "@cho" }, async ({ page }) => {
-    await openSheet(page);
+    // E6's control (rang/tai.sh) runs this case on the old wait, under the same load, to show the load tells them apart.
+    await (process.env.CHO_DOI_CHUNG ? openSheetCu : openSheet)(page);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
     // Read in one go, right after the function returned: the state a person sees at that moment (AC-1).
     const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
