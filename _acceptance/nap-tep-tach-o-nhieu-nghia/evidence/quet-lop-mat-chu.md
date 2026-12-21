@@ -27,15 +27,16 @@ note home «…», rows in the … batch». Mỗi ô của bảng là một lầ
 tin bằng vai chủ bảng: giá trị ở trường của cột (`property_sub_type`, `legal_status`, hay `custom_fields` của trường mới)
 và ghi chú ở trường ghi chú.
 
-Trục 1 — mọi kiểu tách `splitKindOf` trả (`column-facts.ts:73`), mỗi kiểu một dòng tệp:
+Trục 1 — mọi kiểu tách `splitKindOf` trả (`column-facts.ts:73`), mỗi kiểu một dòng tệp; từ vòng 4 mỗi kiểu có đủ hai
+phần ô cho đi (trục 1b: phần ghi chú, chữ báo bán):
 
 | Kiểu tách | Cột của bài | Ô | Ghi vào đâu |
 | --- | --- | --- | --- |
-| `closed` | Loại căn | «Căn hộ, chủ k nghe máy» | lô thường |
-| `free` | Pháp lý | «Sổ hồng, chủ k nghe máy» | lô thường |
+| `closed` | Loại căn | «Căn hộ, chủ k nghe máy», «Căn hộ, đã bán» (vòng 4) | lô thường |
+| `free` | Pháp lý | «Sổ hồng, chủ k nghe máy», «Sổ hồng, đã bán» (vòng 4) | lô thường |
 | `field` (trường mới chữ) | Tầm nhìn riêng | «view sông, chủ k nghe máy», «view sông, đã bán» | lô cuối |
 | `field` (trường mới số) | Số đo riêng | «85, view sông», «90, đã bán» | lô cuối |
-| `field` (trường mới ngày) | Ngày hẹn riêng | «12/11/2026, đã bán» | lô cuối |
+| `field` (trường mới ngày) | Ngày hẹn riêng | «12/11/2026, chủ k nghe máy» (vòng 4), «12/11/2026, đã bán» | lô cuối |
 | `field` (trường mới chọn) | Hạng riêng | «Loại A, chủ k nghe máy», «Loại B, đã bán» | lô cuối |
 | `field` (trường mới có/không) | Có sổ riêng | «Có, chủ k nghe máy», «Không, đã bán» | lô cuối |
 
@@ -46,8 +47,13 @@ tệp không có cột), `khong` (không cột, không trường: `note-no-field
 
 Trục 3 — dòng của bài nằm ở lô thường (`dau`: lô 0 của hai lô) hay ở lô cuối (`cuoi`: lô 1, sau 200 dòng bỏ ra).
 
-Cách đếm: 7 kiểu × 4 nơi đi × 2 lô = **56 ô**. Một lần Nạp (một ca `it.each`, 8 ca) gom đủ 7 kiểu ở một nơi đi và một lô:
-mỗi kiểu là một hay hai dòng của tệp mẫu (11 dòng thử và một dòng thường), dòng thử ở lô thường là dòng 0–10, ở lô cuối
+Cách đếm (vòng 2): 7 kiểu × 4 nơi đi × 2 lô = **56 ô**. Đếm lại ở vòng 4: con số ấy bỏ qua trục phần ô cho đi. Bài vòng
+2 có 11 dòng thử × 8 ca = 88 assert, phủ 11 trong 14 cặp kiểu × phần; ba cặp thiếu (tập đóng × chữ báo bán, chữ tự do ×
+chữ báo bán, ngày riêng × phần ghi chú). Nay: 7 kiểu × 2 phần × 4 nơi đi × 2 lô = **112 ô**, đúng 14 dòng thử × 8 ca,
+mỗi dòng một `expect.soft`. 24 ô mới (3 dòng × 8 ca) **chưa chạy, chạy ở lượt thử luật 42**; 88 ô cũ xanh ở vòng 2.
+Đoạn dưới đây (kết quả, cặp phá, bảng từng ô) là của vòng 2, trên 56 ô kiểu × nơi đi × lô.
+
+Một lần Nạp (một ca `it.each`, 8 ca) gom đủ 7 kiểu ở một nơi đi và một lô: mỗi kiểu là một hay hai dòng của tệp mẫu (11 dòng thử và một dòng thường), dòng thử ở lô thường là dòng 0–10, ở lô cuối
 là dòng 200–210 (200 dòng bỏ ra đứng trước). Mỗi dòng thử là một `expect.soft` riêng mang tên kiểu, ô, nơi đi và lô, nên
 một lần đỏ gọi đúng ô.
 
@@ -153,3 +159,22 @@ Người soát đọc riêng diff `origin/main...HEAD -- src/modules/imports/` v
 
 - Màn không còn nói vì sao một ô không tách khi ghi chú không có chỗ đi: ô hiện y như trước NT-C3. Lý do vẫn có ở `noteRule`
   (`note-no-field`, `note-too-long`) nhưng không màn nào đọc.
+
+## Ô bị thay sau khi tách (vòng 3, t3)
+
+Hình lỗi: một luật của dòng thay ô đã tách bằng ô mới không mang `split`, trước lúc `markTable` đọc ghi chú và đề xuất
+của dòng (`splitOutcome`), nên phần ghi chú, chữ báo bán và «đã cọc» của ô không tới đâu. Quét mọi chỗ gán `row[i] =`
+trong `src/modules/imports/table.ts` (lệnh: `grep -n "row\[[a-zA-Z]*\] = " src/modules/imports/table.ts`):
+
+| Chỗ thay ô | Trước hay sau khi đọc ghi chú | Mất chữ? | Vì sao |
+| --- | --- | --- | --- |
+| `keepNoteWhole` | trước | không | đọc nguyên ô như trước NT-C3: chữ còn nguyên trong trường (bảng quét 56 ô) |
+| Trạng thái cần lý do / trả lời theo dòng | trước | **có → đã sửa** | `keepingParts` mang `split` và `deposit` sang ô thay |
+| `duplicate-unit` | trước | không | dòng không được tạo; Q10: chỉ dòng được tạo mang ghi chú |
+| `already-listed` | trước | không | như trên |
+| `contestedStatus` (đề xuất bị dòng nói khác, người trả lời dòng) | sau | chữ không mất; **bản xem trước mất nhóm tách và «đã cọc» → đã sửa** | ghi chú và đề xuất đã đọc xong, nhưng ô thay mất `split`/`deposit` nên số «đã cọc» tụt và nhóm tách biến khỏi màn; soát độc lập vòng 4 bắt, quét cũ của A chỉ xét ghi chú. Sửa: `keepingParts` ở chỗ gọi; bài «a status cell against a yes keeps its parts once the person answers the row», 3 ca, phá → 3 đỏ |
+
+Bài: `tests/nhap-tep-tach-o-ghi.test.ts` «a status cell a row rule replaces keeps the parts of its split (S4 round 3,
+t3)» — ghi chú khi «status-needs» và khi «chosen», chữ báo bán vẫn thành đề xuất, «đã cọc» vẫn đếm, và một ca đối
+chứng. Phá `keepingParts` (trả ô thay nguyên): 4 đỏ, đối chứng xanh. Bên ghi: `tests/db/nhap-tep-tach-o.db.test.ts`
+«a status cell a row rule replaces («%s») still writes its note part», chạy ở lượt thử luật 42.

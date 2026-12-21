@@ -33,7 +33,7 @@ pwdb() {
 }
 
 case "${1:-}" in
-  E1) vt tests/nhap-tep-tach-o.test.ts tests/nhap-tep-tach-o-tin-hieu.test.ts tests/nhap-tep-tach-o-du-lieu-nguoi.test.ts ;;
+  E1) vt tests/nhap-tep-tach-o.test.ts tests/nhap-tep-tach-o-tin-hieu.test.ts tests/nhap-tep-tach-o-du-lieu-nguoi.test.ts tests/nhap-tep-tach-o-ghi.test.ts tests/nhap-tep-tach-o-toc-do.test.ts ;;
   E2) vt tests/nhap-tep-tach-o.test.ts -t "AC-2" ;;
   E3)
     need tests/nhap-tep-tach-o-man.test.tsx
