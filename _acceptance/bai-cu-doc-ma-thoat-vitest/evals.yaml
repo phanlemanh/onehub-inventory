@@ -3,7 +3,7 @@ feature_slug: bai-cu-doc-ma-thoat-vitest
 # Every command runs through bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh <E>, from any folder.
 # E1–E3 run the real bai-cu.mjs of DT-8 with a fake npx first on PATH (rang/gia-npx.mjs, copied into
 # .acceptance-runs/bai-cu-doc-ma-thoat-vitest/): it writes a vitest JSON report with every pinned case of bai-cu.json
-# passed, then ends as GIA_NPX says (0, 1, SIGTERM after or before the report, 1 without a report, or one red case and 1).
+# passed, then ends as GIA_NPX says (0, 1, SIGTERM after, before or while writing the report, 1 without a report, a report not in vitest's shape, or one red case and 1).
 evals:
   - id: E1
     criterion: AC-1
@@ -25,7 +25,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E3
     paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
-    expected: "exit 0; GIA_NPX=term and GIA_NPX=term-no-report: exit non-zero with 'vitest stopped by SIGTERM — old suites not trusted' and never 'ran 0 cases'; GIA_NPX=no-report: exit non-zero with 'vitest wrote no report — old suites not trusted' and no ENOENT stack; PATH holding only git: exit non-zero with 'vitest did not start:' and no 'all green'. Positive control: E2 on the same fake."
+    expected: "exit 0; GIA_NPX=term and GIA_NPX=term-no-report: exit non-zero with 'vitest stopped by SIGTERM — old suites not trusted' and never 'ran 0 cases'; GIA_NPX=no-report: exit non-zero with 'vitest wrote no report — old suites not trusted' and no ENOENT stack; GIA_NPX=cut-report (report cut off, then SIGTERM): 'vitest stopped by SIGTERM — old suites not trusted' and no 'SyntaxError'; GIA_NPX=bad-report ('{}' as the report, exit 0): 'vitest wrote a report that cannot be read (no testResults list) — old suites not trusted' and no 'TypeError'; PATH holding only git: exit non-zero with 'vitest did not start:' and no 'all green'. Positive control: E2 on the same fake."
   - id: E4
     criterion: AC-4
     executor: script
@@ -39,7 +39,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/bai-cu-doc-ma-thoat-vitest/rang/chay.sh E5
     paths: [_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/bai-cu-doc-ma-thoat-vitest/rang/**]
-    expected: "exit 0; the output of bai-cu.mjs unit --thu holds 'bai-cu --thu: <name> ok' for the ten names green, short, red, not-run, exit-1-all-passed, sigterm, sigterm-no-report, did-not-start, no-report, red-with-exit-1, and 'bai-cu --thu: 10 made-up runs named as they should be' (read from the output, not the source). Break tests on copies in .acceptance-runs/<slug>/pha/: run.status→0 makes --thu fail naming 'vitest exited 1'; run.signal→null naming 'vitest stopped by SIGTERM'; run.error→undefined naming 'vitest did not start'."
+    expected: "exit 0; the output of bai-cu.mjs unit --thu holds 'bai-cu --thu: <name> ok' for the sixteen names read-cut, read-no-list, read-bad-file, read-none, green, short, red, not-run, exit-1-all-passed, sigterm, sigterm-no-report, did-not-start, no-report, sigterm-cut-report, unreadable-report, red-with-exit-1, and 'bai-cu --thu: 12 made-up runs named as they should be, 4 reports read' (read from the output, not the source). Break tests on copies in .acceptance-runs/<slug>/pha/: run.status→0 makes --thu fail naming 'vitest exited 1'; run.signal→null naming 'vitest stopped by SIGTERM'; run.error→undefined naming 'vitest did not start'; the unreadable-report return made dead naming 'unreadable-report said null'."
   - id: E6
     criterion: AC-6
     executor: script

@@ -27,20 +27,38 @@ export function oldSuiteWrong(pinned, ran) {
 }
 
 /**
- * What is wrong with one run of vitest, or null. `ran` is the count read from its report, or null when it wrote none;
+ * What is wrong with one run of vitest, or null. `ran` is the count read from its report, null when it wrote none, or
+ * `{ unreadable: <why> }` when the report is there but cannot be read (cut off by a stop, or not vitest's shape);
  * `run` is what spawnSync returned ({ status, signal, error }). A red or short suite is named first: vitest exits 1 on
- * any red case, and the suite's name says more than the code. Without a report the suites are not read at all.
+ * any red case, and the suite's name says more than the code. Without a readable report the suites are not read at all.
  */
 export function oldSuitesVerdict(pinned, ran, run) {
-  if (ran) {
+  const unreadable = typeof ran?.unreadable === "string" ? ran.unreadable : null;
+  if (ran && unreadable === null) {
     const wrong = oldSuiteWrong(pinned, ran);
     if (wrong) return wrong;
   }
   if (run.error) return `vitest did not start: ${run.error.message ?? run.error} — ${NOT_TRUSTED}`;
   if (run.signal) return `vitest stopped by ${run.signal} — ${NOT_TRUSTED}`;
   if (!ran) return `vitest wrote no report — ${NOT_TRUSTED}`;
+  if (unreadable !== null) return `vitest wrote a report that cannot be read (${unreadable}) — ${NOT_TRUSTED}`;
   if (run.status !== 0) return `vitest exited ${run.status} — ${NOT_TRUSTED}`;
   return null;
+}
+
+/** The counts of a vitest JSON report on disk: null when there is none, `{ unreadable }` when it cannot be read. */
+export function readReport(text, root) {
+  if (text === null) return null;
+  let report;
+  try {
+    report = JSON.parse(text);
+  } catch (e) {
+    return { unreadable: `not JSON: ${e.message}` };
+  }
+  if (!Array.isArray(report?.testResults)) return { unreadable: "no testResults list" };
+  if (!report.testResults.every((t) => Array.isArray(t?.assertionResults) && typeof t?.name === "string"))
+    return { unreadable: "a test file without name or assertionResults" };
+  return countsOf(report, root);
 }
 
 function selfCheck() {
@@ -63,18 +81,41 @@ function selfCheck() {
     ],
     ["no-report", null, { status: 1, signal: null }, `vitest wrote no report — ${NOT_TRUSTED}`],
     [
+      "sigterm-cut-report",
+      { unreadable: "not JSON: Unexpected end of JSON input" },
+      { status: null, signal: "SIGTERM" },
+      `vitest stopped by SIGTERM — ${NOT_TRUSTED}`,
+    ],
+    [
+      "unreadable-report",
+      { unreadable: "no testResults list" },
+      ok,
+      `vitest wrote a report that cannot be read (no testResults list) — ${NOT_TRUSTED}`,
+    ],
+    [
       "red-with-exit-1",
       { "a.test.ts": { passed: 3, failed: 1 } },
       { status: 1, signal: null },
       "old suite a.test.ts has 1 red cases",
     ],
   ];
+  const reads = [
+    ["read-cut", readReport('{"testResults":[{"name":', "/r"), { unreadable: "not JSON" }],
+    ["read-no-list", readReport("{}", "/r"), { unreadable: "no testResults list" }],
+    ["read-bad-file", readReport('{"testResults":[{}]}', "/r"), { unreadable: "a test file without name" }],
+    ["read-none", readReport(null, "/r"), null],
+  ];
+  for (const [name, got, want] of reads) {
+    const ok_ = want === null ? got === null : typeof got?.unreadable === "string" && got.unreadable.startsWith(want.unreadable);
+    if (!ok_) throw new Error(`bai-cu --thu: ${name} read ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+    console.log(`bai-cu --thu: ${name} ok`);
+  }
   for (const [name, ran, run, want] of cases) {
     const got = oldSuitesVerdict(pinned, ran, run);
     if (got !== want) throw new Error(`bai-cu --thu: ${name} said ${got}, expected ${want}`);
     console.log(`bai-cu --thu: ${name} ok`);
   }
-  console.log(`bai-cu --thu: ${cases.length} made-up runs named as they should be`);
+  console.log(`bai-cu --thu: ${cases.length} made-up runs named as they should be, ${reads.length} reports read`);
 }
 
 /** The pass and red counts per file of a vitest JSON report, by path from the repository root. */
@@ -103,7 +144,7 @@ function main([kind, flag]) {
       ["vitest", "run", ...config, ...Object.keys(pinned), "--reporter=json", `--outputFile=${out}`],
       { stdio: "inherit" },
     );
-    const ran = existsSync(out) ? countsOf(JSON.parse(readFileSync(out, "utf8")), root) : null;
+    const ran = readReport(existsSync(out) ? readFileSync(out, "utf8") : null, root);
     if (process.env.BAI_CU_IN) console.log(JSON.stringify(ran, null, 2));
     const wrong = oldSuitesVerdict(pinned, ran, run);
     if (wrong) {

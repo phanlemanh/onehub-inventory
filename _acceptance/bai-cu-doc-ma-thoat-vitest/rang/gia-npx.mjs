@@ -7,6 +7,8 @@
 //   term           stop itself with SIGTERM after writing the report
 //   term-no-report stop itself with SIGTERM before writing any report
 //   no-report      exit 1 without writing the report
+//   cut-report     write the first bytes of the report only, then stop itself with SIGTERM
+//   bad-report     write `{}` (JSON, not vitest's shape) as the report, exit 0
 //   red            the first file gets one failed case on top of its passed ones, exit 1
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,7 +32,8 @@ const report = {
     };
   }),
 };
-if (mode !== "no-report" && mode !== "term-no-report" && out) writeFileSync(out, JSON.stringify(report));
+const text = { "cut-report": JSON.stringify(report).slice(0, 24), "bad-report": "{}" }[mode] ?? JSON.stringify(report);
+if (mode !== "no-report" && mode !== "term-no-report" && out) writeFileSync(out, text);
 console.log(`gia-npx: ${files.length} files, mode ${mode}`);
-if (mode === "term" || mode === "term-no-report") process.kill(process.pid, "SIGTERM");
-else process.exit(mode === "0" ? 0 : 1);
+if (["term", "term-no-report", "cut-report"].includes(mode)) process.kill(process.pid, "SIGTERM");
+else process.exit(mode === "0" || mode === "bad-report" ? 0 : 1);
