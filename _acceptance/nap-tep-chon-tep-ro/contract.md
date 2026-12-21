@@ -72,9 +72,7 @@ mở cho đúng những vai có `importListings` như hôm nay.
 
 ## Notes
 
-- Vùng ngoài khai: CF1 phải đổi một chỗ của `src/modules/imports/ui/import-wizard.tsx` (khối ô thả → `FilePick`); chờ giám sát
-  trả lời (tin Q-2112-2). Dời AC-1, AC-2, AC-3 sang hàng sau chỉ khi chủ kho nói tại Cổng Phạm vi (Hỏi-1), ghi thành dòng sổ, và
-  ngưỡng SỐNG của `opportunity.md` sửa trong cùng thay đổi — giám sát không đủ để dời phần trả lời lời phàn nàn «không thấy nút».
+- Vùng ngoài khai: CF1 đổi đúng một khối của `src/modules/imports/ui/import-wizard.tsx` (khối `<label data-slot="file-drop">` → `<FilePick/>`) — giám sát cho chạm (tin G-1912-279). Hàng NT-C3 cũng sửa tệp ấy và gộp trước: không xin lượt chấm trước khi NT-C3 vào main; gộp main vào nhánh rồi mới chấm.
 - Nhánh còn lại của Hỏi-2: chủ kho chọn lối B (một dòng gọn) thì AC-1, E2 ca (1) và E4 khung một đọc «khung thả» là dòng gọn có
   nút «Chọn tệp» thật; mọi điều khác của AC-1 giữ.
 - Nhánh còn lại của Hỏi-3: chủ kho chọn lối B (tám cột đầu) thì AC-6 thành «bảng hiện tám cột đầu và một cột «+N» nêu đúng số cột

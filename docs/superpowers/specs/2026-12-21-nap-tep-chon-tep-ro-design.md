@@ -39,7 +39,7 @@ dùng trên máy tính).
   dòng ấy vẫn đọc tệp mới. Ô `input type=file` giữ như hàng VP13 (ẩn với mắt, còn cho bàn phím và trình đọc màn qua nút); chọn lại
   cùng tệp vẫn đọc lại (xoá giá trị ô sau mỗi lần chọn, như hôm nay).
 - `import-wizard.tsx` chỉ đổi một chỗ: khối `<label data-slot="file-drop">…</label>` thành `<FilePick …/>` — **chỗ này ngoài vùng
-  của hàng** (vùng: `read-from-file.tsx`); đã hỏi giám sát (tin Q-2112-2). Không được chạm thì CF1 dời khỏi hàng (Hỏi-1).
+  của hàng** (vùng: `read-from-file.tsx`); giám sát cho chạm đúng một khối (tin G-1912-279); NT-C3 cũng sửa tệp ấy và gộp trước, nên hàng này gộp main rồi mới chấm.
 - Chữ mới nằm ở tệp chữ riêng của hai khối `src/modules/imports/ui/file-words.ts`, không sửa `copy.ts` (hàng NT-C3 đang sửa).
 
 ### CF2 — bản xem nhanh thành bảng cột thẳng
@@ -144,7 +144,7 @@ không chọn lại khuôn.
 
 ## Câu hỏi cho chủ kho (Cổng Phạm vi)
 
-- Hỏi-1 (giám sát trả lời trước cổng): CF1 phải chạm một chỗ của `import-wizard.tsx`, ngoài vùng của hàng. Khuyên: chạm đúng một
+- Hỏi-1 (đã trả lời: giám sát cho chạm, tin G-1912-279): CF1 phải chạm một chỗ của `import-wizard.tsx`, ngoài vùng của hàng. Khuyên: chạm đúng một
   chỗ (thay khối ô thả bằng `FilePick`). Lối khác: dời CF1 sang hàng sau, hàng này chỉ làm CF2, CF3.
 - Hỏi-2 (gu nhìn): khung chọn tệp lối A — khung thả to có nút «Chọn tệp» ở giữa, chọn xong thu thành dòng tên tệp; hay lối B — một
   dòng gọn «[Chọn tệp] hoặc kéo tệp vào đây», chọn xong cũng thành dòng tên tệp. Khuyên A: người lần đầu thấy ngay chỗ thả và nút,
