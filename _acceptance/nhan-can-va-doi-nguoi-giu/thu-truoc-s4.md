@@ -163,3 +163,5 @@ của 18d.
 - G cho thử riêng E13+E15 lúc 06:0xZ; mã giống `ee1e2c2da` (diff chỉ `_acceptance/18d`); 15 eval kia ĐẠT ở vòng 7.
 - Lệnh: `git diff --name-only ee1e2c2da cd109e240`. Kết quả: 27 tệp, tất cả trong
   `_acceptance/nhan-can-va-doi-nguoi-giu/` (sổ quyết định, evals.yaml, rang/chay.sh, hồ sơ chấm vòng 7, khung E16, thẻ vòng 8); không tệp nào ngoài thư mục ấy.
+- Thử ở `82d10025a` trên Mini M6 (khe phu, qua may-phu), 06:17–07:07Z: E13 thoát 0 (290 giây, tải 2,1); E15db thoát 0
+  (2676 giây, tải 3,6): gop-db 67 tệp, 1006 đạt, 0 bỏ qua, 0 đỏ; chi-mot-ky-vong: các đối chứng đỏ đúng, lượt thật xanh.
