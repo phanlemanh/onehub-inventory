@@ -41,7 +41,9 @@ thể là giá trị riêng của lần chào, cùng tên RESO với căn của 
 hay nhập từ tệp). Không có giá trị riêng thì theo danh mục; sàn gõ thắng tệp, tệp thắng danh mục; danh mục không bao
 giờ đè giá trị riêng và sàn không sửa danh mục. Loại căn vẫn suy từ phòng ngủ hiệu lực. Ghi qua `/api/v1`
 (`unitAttributes`), khoá phiên bản như hàng 4; tin Đã bán hay Ngừng hẳn giữ nguyên. Diện tích và Phòng ngủ sửa trên ô và
-dán theo cùng luật đọc; hồ sơ căn sửa cả năm trường một lần, «Lấy lại» xoá giá trị riêng. Nhập tệp ghi nguồn «tệp»
+dán theo cùng luật đọc (từ hàng DT-8, «1.250» là 1.250 m² ở mọi ô diện tích, còn dấu chấm ra từ 10.000 m² thì từ
+chối); hồ sơ căn sửa cả năm trường một lần, «Lấy lại» xoá giá trị riêng. Căn thấp tầng có thêm tám giá trị riêng về đất và đường, cùng
+luật nguồn (hàng DT-8, `land-road.ts`, `db/migrations/059`). Nhập tệp ghi nguồn «tệp»
 ([0054](../decisions/0054-tin-rao-giu-gia-tri-rieng.md)). Bản xem trước của nhập tệp và bước ghi dùng một luật «giá trị
 có vừa không» (`attributeFits`): giá trị tệp không vừa (diện tích 0, phòng ngủ vượt giới hạn số) thì bản xem trước hỏi
 người, không hiện là giữ rồi rơi mất khi ghi. «Gắn sang căn khác» từ chối căn đã có lần chào đang mở, kể cả căn chờ
@@ -67,6 +69,12 @@ không nhận căn đã xoá, kể cả khi lần gửi và lần xoá chạy c�
 `app.remove_listing` đặt dấu ấy. Căn đã xoá ở lại với người giữ nó lúc xoá: bàn giao và hoàn tác bàn giao của hàng 18a
 bỏ qua nó, danh sách bàn giao không đếm nó (migration 048).
 
+Nhận căn và đổi người giữ (hàng 18d, `claimListing`, `changeListAgent`): Đầu chủ nhận một căn chưa ai giữ cho mình;
+Trưởng nhóm đổi người giữ sang một Đầu chủ đang làm hay về «Chưa ai giữ», kèm người giữ mình đã thấy, nên một hộp cũ không
+ghi đè người giữ mới. Căn đã bán, đã cho thuê hay ngừng hẳn giữ người giữ cũ. Hai người cùng nhận thì người sau nhận
+`taken` kèm tên người trước. Vai API không đổi thẳng được cột người giữ (trigger `listing_keeper_guard`): chỉ hai hàm của
+migration 054 đổi. Mỗi lần đổi thật ghi một việc `KeeperChanged` (mã người, không tên) vào Lịch sử của căn.
+
 ## Where in the code
 
 `src/modules/listings/`: luật sửa giá và trạng thái ở `edit-rules.ts`, cổng lưu ở `save-door.ts`, sửa trên ô của Bảng hàng ở
@@ -82,6 +90,10 @@ trình duyệt), nhãn và nút ở `ui/record-parts/ready.tsx`; ảnh của că
 xoá căn ở `remove.ts` (`DELETE /api/v1/listings/[id]`), mục «…» ở `ui/record-parts/more.tsx`; hàm `app.remove_listing` và
 luật đọc ở `db/migrations/044_sua_go_xoa_du_lieu.sql`, chặn dấu xoá khi thêm và chặn link vào căn đã xoá ở
 `db/migrations/045_tra_lien_he_da_go.sql`.
+Hàng 18d: nhận căn và đổi người giữ ở `keeper.ts` (`POST /api/v1/listings/[id]/claim`,
+`PATCH` và `GET /api/v1/listings/[id]/list-agent`); nút ở `ui/record-parts/claim.tsx`, hộp ở
+`ui/record-parts/keeper-change.tsx`, câu chữ ở `ui/record-parts/keeper-copy.ts`; hai hàm, trigger và loại việc mới ở
+`db/migrations/054_nhan_can_doi_nguoi_giu.sql`.
 
 ## History
 
@@ -150,3 +162,6 @@ do NT-D đặt. Chưa thao tác nào ghi mười thuộc tính mới (`not_set: 
 
 Hàng 18b `sua-go-xoa-du-lieu`, 14/12/2026: xoá căn tạo nhầm chạy thật, giữ dấu vết; căn đã bán, đã cho thuê hay đã gửi
 không xoá được (`_acceptance/sua-go-xoa-du-lieu/`).
+
+Hàng 18d `nhan-can-va-doi-nguoi-giu`, 18/12/2026: Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ hay để «Chưa
+ai giữ»; quyền theo người giữ đi theo người giữ mới (`_acceptance/nhan-can-va-doi-nguoi-giu/`).

@@ -14,6 +14,7 @@ import {
   PhoneIcon,
   PlusIcon,
   TagIcon,
+  UserRoundCogIcon,
 } from "lucide-react";
 import { useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
@@ -75,6 +76,8 @@ const ICON: Record<ListingEventKind, ReactNode> = {
   StatusChanged: <ArrowRightLeftIcon aria-hidden="true" className="size-3.5" />,
   DetailsChanged: <PencilLineIcon aria-hidden="true" className="size-3.5" />,
   OwnerConfirmed: <BadgeCheckIcon aria-hidden="true" className="size-3.5" />,
+  // Row 18d: who keeps the unit changed, by a claim or by the team lead.
+  KeeperChanged: <UserRoundCogIcon aria-hidden="true" className="size-3.5" />,
 };
 
 /** The role a line names: the first the person held, in this order (contract, [GIẢ ĐỊNH] of Coverage). */
@@ -91,6 +94,15 @@ const FIELD: Record<string, ConceptCode> = {
   bedroomsTotal: "BedroomsTotal",
   directionFaces: "DirectionFaces",
   propertySubType: "PropertySubType",
+  // Row DT-8: the eight land and road values.
+  lotSizeArea: "LotSizeArea",
+  buildingAreaTotal: "BuildingAreaTotal",
+  lotWidth: "LotWidth",
+  lotDepth: "LotDepth",
+  lotShape: "LotShape",
+  roadFrontageType: "RoadFrontageType",
+  roadWidth: "RoadWidth",
+  openSides: "OpenSides",
   unit: "Unit",
 };
 
@@ -107,6 +119,8 @@ const status = (v: unknown) =>
 const DETAIL: Record<ListingEventKind, (e: EventView, w: Word) => string | undefined> = {
   Created: () => undefined,
   OwnerConfirmed: () => undefined,
+  // Row 18d (Hỏi-3): no names, the keeper now is read at the foot of the record.
+  KeeperChanged: () => undefined,
   PriceChanged: (e, w) => {
     const parts: string[] = [];
     const p = trace(e, "listPrice");
@@ -178,7 +192,7 @@ export function historyLines(body: HistoryBody, w: Word, many: boolean): Line[] 
     line: {
       key: `e-${e.occurredAt}-${i}`,
       icon: ICON[e.kind],
-      title: C.kind[e.kind],
+      title: e.kind === "KeeperChanged" ? C.keeper(e.change.via, w) : C.kind[e.kind],
       ...(many ? { tag: C.listingNumber(e.listingNumber) } : {}),
       ...(detailOf(e, w) ? { detail: detailOf(e, w)! } : {}),
       meta: `${actorOf(e, w)} · ${formatDateTime(e.occurredAt)}`,

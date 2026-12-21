@@ -350,6 +350,26 @@ export type ListingLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophou
 
 export type ListingLowRiseTypeSource = "Typed" | "File" | "Supplemented";
 
+export type ListingLotSizeAreaSource = "Typed" | "File" | "Supplemented";
+
+export type ListingBuildingAreaTotalSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotDepthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotShape = "Regular" | "WidensToBack" | "NarrowsToBack" | "Irregular";
+
+export type ListingLotShapeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadFrontageType = "City Street" | "Private Road" | "Car Alley" | "Motorbike Alley";
+
+export type ListingRoadFrontageTypeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingOpenSidesSource = "Typed" | "File" | "Supplemented";
+
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
   id: string;
@@ -400,13 +420,29 @@ export interface Listing {
   lotPositionSource?: ListingLotPositionSource;
   lowRiseType?: ListingLowRiseType;
   lowRiseTypeSource?: ListingLowRiseTypeSource;
+  lotSizeArea?: number;
+  lotSizeAreaSource?: ListingLotSizeAreaSource;
+  buildingAreaTotal?: number;
+  buildingAreaTotalSource?: ListingBuildingAreaTotalSource;
+  lotWidth?: number;
+  lotWidthSource?: ListingLotWidthSource;
+  lotDepth?: number;
+  lotDepthSource?: ListingLotDepthSource;
+  lotShape?: ListingLotShape;
+  lotShapeSource?: ListingLotShapeSource;
+  roadFrontageType?: ListingRoadFrontageType;
+  roadFrontageTypeSource?: ListingRoadFrontageTypeSource;
+  roadWidth?: number;
+  roadWidthSource?: ListingRoadWidthSource;
+  openSides?: number;
+  openSidesSource?: ListingOpenSidesSource;
   /** ISO date */
   listingContractDate?: string;
   purchaseContractPrice?: number;
   customFields?: Record<string, unknown> | unknown[];
 }
 
-export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed" | "KeeperChanged";
 
 /** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
 export interface ListingEvent {
@@ -418,7 +454,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;
@@ -881,6 +917,12 @@ export interface RecordOwnerCallInput {
 export interface ActivateListingInput {
 }
 
+export interface ClaimListingInput {
+}
+
+export interface ChangeListAgentInput {
+}
+
 export interface AddListingPhotoInput {
 }
 
@@ -1016,6 +1058,10 @@ export interface ActionHandlers {
   recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet). */
+  claimListing(input: ClaimListingInput, ctx: ActionContext): Promise<void>;
+  /** Change who keeps a listing, or leave it to nobody. */
+  changeListAgent(input: ChangeListAgentInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
   addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
   /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
@@ -1981,6 +2027,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "claimListing",
+    description: "Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet).",
+    entity: "Listing",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/claim"],
+      db: ["function app.claim_listing(uuid)"],
+    },
+  },
+  {
+    name: "changeListAgent",
+    description: "Change who keeps a listing, or leave it to nobody.",
+    entity: "Listing",
+    kind: "command",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/list-agent", "PATCH /api/v1/listings/[id]/list-agent"],
+      db: ["function app.change_list_agent(uuid, uuid, uuid)"],
     },
   },
   {

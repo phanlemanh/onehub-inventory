@@ -322,6 +322,13 @@ export const DOORS: Record<string, Door> = {
     params: (s) => [s.listings[1]],
     seeded: true,
   },
+  // Row 18d (migration 054): every unit of the scene is kept by LA, so the open door answers taken and writes nothing;
+  // a locked person gets forbidden before the unit is read.
+  claimListing: {
+    sql: "select 1 from app.claim_listing($1) where code <> 'forbidden'",
+    params: (s) => [s.listings[2]],
+    seeded: true,
+  },
   // No database door of its own: the guard trigger of listings asks app.allowed('activateListing').
   activateListing: {
     sql: "select 1 where app.allowed('activateListing') is not null",

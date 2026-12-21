@@ -65,6 +65,11 @@ export function formatArea(value: number | null | undefined): string {
   return isNumber(value) && value >= 0 ? `${twoDigits.format(value)} m²` : EMPTY;
 }
 
+/** A length in metres (row DT-8, lot width, lot depth, road width): «5,5 m». */
+export function formatLength(value: number | null | undefined): string {
+  return isNumber(value) && value >= 0 ? `${twoDigits.format(value)} m` : EMPTY;
+}
+
 /** A whole count: «2.418». */
 export function formatCount(value: number | null | undefined): string {
   return isNumber(value) ? whole.format(value) : EMPTY;
@@ -116,6 +121,8 @@ export function formatByKind(kind: DisplayKind, value: unknown): string {
       return formatMoney(value as number | null);
     case "area":
       return formatArea(value as number | null);
+    case "length":
+      return formatLength(value as number | null);
     case "count":
       return formatCount(value as number | null);
     case "date":
