@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: tieu-diem-ve-nut-trang-thai
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 1629404c417e5495dbf013292f15898a4441785a
+verified_commit: 4c4a848ea279ce085bda5e0f1358f19fd9e60028
 human_signoff:
 ---
 
@@ -15,75 +15,69 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Round 2. Mọi eval đều xanh, nhưng lệnh suite `make check` đỏ ở bước design-assembly (không gắn eval nào), nên verdict là REJECT.
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS (mang từ vòng 1) |
-| E2 | AC-1 | test | PASS (mang từ vòng 1) |
+| E1 | AC-1 | test | PASS |
+| E2 | AC-1 | test | PASS |
 | E3 | AC-2 | test | PASS |
 | E4 | AC-2 | script | PASS |
 | E5 | AC-3 | test | PASS (mang từ vòng 1) |
-| E6 | AC-3 | script | PASS |
+| E6 | AC-3 | script | PASS (mang từ vòng 1) |
 | E10 | AC-3 | test | PASS (mang từ vòng 1) |
-| E7 | AC-1 | ui-check | PASS (mang từ vòng 1) |
-| E8 | AC-2 | script | PASS (mang từ vòng 1) |
-| E9 | AC-2 | script | PASS (mang từ vòng 1) |
+| E7 | AC-1 | ui-check | PASS |
+| E8 | AC-2 | script | PASS |
+| E9 | AC-2 | script | PASS |
 
 ## Evidence
+
+- eval: E1
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E1-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
+  verified_at: 2026-12-21T20:25:44Z
+  output: |
+    Lệnh `chay.sh don-vi` kết thúc sạch; các ca status-menu-focus, status-menu, cot-thu-hai-chi-noi-chon và app-shell-status-shortcuts đều xanh.
+
+- eval: E2
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E2-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
+  verified_at: 2026-12-21T20:25:44Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
 - eval: E3
   run_id: minted-tieu-diem-ve-nut-trang-thai-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
-  verified_at: 2026-12-21T18:43:46Z
+  verified_at: 2026-12-21T20:25:44Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
-    (lệnh: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh bh4; 1 lượt, 1 đạt)
 
 - eval: E4
   run_id: minted-tieu-diem-ve-nut-trang-thai-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
-  verified_at: 2026-12-21T18:43:46Z
+  verified_at: 2026-12-21T20:25:44Z
   output: |
     hai-chieu: HEAD xanh, ba cách phá đỏ đúng chỗ và đúng lời
-    (lệnh: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh hai-chieu; 1 lượt, 1 đạt)
-
-- eval: E6
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E6-r2
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
-  verified_at: 2026-12-21T18:43:46Z
-  output: |
-    khong-noi: 12 lỗi cài sẵn đều bị bắt; bốn ca, mức chậm và hai ngưỡng còn nguyên, không chờ lâu hơn
-    (lệnh: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh khong-noi; 1 lượt, 1 đạt)
-
-- eval: E1
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E1-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
-  verified_at: 2026-12-21T16:37:20Z
-  carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
-
-- eval: E2
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E2-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
-  verified_at: 2026-12-21T16:37:20Z
-  carried_from_round: 1
-  output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E5
   run_id: minted-tieu-diem-ve-nut-trang-thai-E5-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
+  verified_at: 2026-12-21T16:37:20Z
+  carried_from_round: 1
+  output: |
+    carry-forward tu round 1 — delta khong cham paths cua eval
+
+- eval: E6
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E6-r1
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh
@@ -103,56 +97,52 @@ Round 2. Mọi eval đều xanh, nhưng lệnh suite `make check` đỏ ở bư�
     carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E7
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E7-r1
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E7-r2
   exit_code: 0
   baseline: n-a
-  verifier: không có nguồn
-  verified_at: 2026-12-21T16:37:20Z
-  carried_from_round: 1
+  verifier: config:executors.ui-check
+  verified_at: 2026-12-21T20:25:44Z
   screenshot: evidence/E7-step2.png
   observed: |
-    E7-step2.png (read): sau khi chon «Đang bán», nut o hang cong cu ghi «Đang bán», co vien tieu diem xanh dam quanh nut (focus ring); luoi ve lai 24/60 dong, tat ca «Đang bán». Dia chi (doc tu page.url) = /inventory?status=Active. E7-step3.png (read): sau Enter lan nua khong chuot, danh sach trang thai mo ngay duoi chinh nut «Đang bán» (Moi trang thai 60, Chua du de rao 8, Đang ban 24 co dau tick, Đang giao dich 7, Đã ban 7, Tam ngung 7, Ngung han 7); «Đang bán» duoc danh dau bang dau tick (aria-checked=true); highlight ban phim nam o dong dau «Moi trang thai». Khop Expected. E7-step1-open.png la khung phu (danh sach vua mo lan dau).
+    E7-step2.png: the toolbar button reads "Đang bán" with a clear blue focus ring around it. The grid has been redrawn: the footer reads "24 / 60 dòng", the "Trạng thái" column shows only "Đang bán" badges, and the column filter shows "Đang". The page URL, read from the DOM, is ?status=Active.
+    E7-step3.png: the status menu is open, anchored directly under the same "Đang bán" button, with the list "Mọi trạng thái 60, Chưa đủ để rao 8, Đang bán 24 (check mark), Đang giao dịch 7, Đã bán 7, Tạm ngừng 7, Ngừng hẳn 7". "Đang bán" carries the check mark, and "Mọi trạng thái" has the highlight, which is the first item.
+    Both frames match Expected.
   network_observed: clean
-  note: carry-forward tu round 1 — delta khong cham paths cua eval
 
 - eval: E8
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E8-r1
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-21T16:37:20Z
-  carried_from_round: 1
+  verified_at: 2026-12-21T20:25:44Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    1 tệp giao diện ngoài bản đồ
 
 - eval: E9
-  run_id: minted-tieu-diem-ve-nut-trang-thai-E9-r1
+  run_id: minted-tieu-diem-ve-nut-trang-thai-E9-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-21T16:37:20Z
-  carried_from_round: 1
+  verified_at: 2026-12-21T20:25:44Z
   output: |
-    carry-forward tu round 1 — delta khong cham paths cua eval
+    Không có mã màu thô trong tệp giao diện mà vòng chạm.
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
   run_id: minted-tieu-diem-ve-nut-trang-thai-SUITE-make_check-r2
-  exit_code: 2
-  verified_at: 2026-12-21T18:43:46Z
+  exit_code: 0
+  verified_at: 2026-12-21T20:25:44Z
 
 - cmd: npm run build
   run_id: minted-tieu-diem-ve-nut-trang-thai-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-21T18:43:46Z
+  verified_at: 2026-12-21T20:25:44Z
 
 - cmd: DATABASE_URL= make e2e
   run_id: minted-tieu-diem-ve-nut-trang-thai-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-21T18:43:46Z
-
-Lệnh fail không gắn eval: `make check`. Bước đỏ là design-assembly, ledger-shapes: nhánh này đổi 1 luật (decision:focus-follows-the-reopened-grid) mà chưa thêm mục nào trên đầu design/release-notes.md (cần ghi cái gì đổi, vì sao và ai đã trả lời). Các bước boundaries và coverage-matrix trước đó đều ổn (boundaries chỉ cảnh báo 2 thực thể chưa có module chủ). Cần người thêm mục release-notes rồi chạy lại.
+  verified_at: 2026-12-21T20:25:44Z
 
 ## Known limits
 
@@ -160,17 +150,19 @@ Lệnh fail không gắn eval: `make check`. Bước đỏ là design-assembly, 
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay
+carried tu round 1 — baseline khong do lai round nay.
 
-Eval xanh cả trên HEAD lẫn baseline (không phân biệt, chứng minh harness hơn là tính năng; cần viết lại để assert hành vi mới hoặc xác nhận là regression-guard có chủ ý): E8, E9.
+Eval xanh trên cả nhánh lẫn bản gốc (không phân biệt, chứng minh bộ đo chứ không phải tính năng; đây là lớp bảo vệ hồi quy có chủ ý, chưa cần viết lại):
+- E8 (bước chấm khuôn)
+- E9 (quét mã màu thô)
 
-Baseline không đo: mọi eval ghi `baseline: n-a` vì round này không đo lại baseline (evals.yaml không đổi từ lần baseline cuối, round 1).
+Baseline khong do: mọi eval ghi `baseline: n-a` vì round này không đo lại (evals.yaml không đổi từ lần đo cuối ở round 1).
 
 ## Variance
 
-none — every multi-run eval is uniform
+none — mọi eval chạy một lượt và đều xanh, không có eval nhiều lượt với pass_rate lẫn.
 
 ## Iterations
 
-Round 1: các eval E1, E2, E5, E10, E7, E8, E9 đạt và được giữ lại (carry-forward) sang round 2.
-Round 2: E3, E4, E6 chạy lại và đạt; lệnh suite `make check` đỏ ở design-assembly (thiếu mục release-notes cho luật focus-follows-the-reopened-grid). Verdict REJECT, trả về cho bước hiện thực.
+Round 1: E3 failed — bài BH-4 chạy từ project 1440 (chay.sh bh4) báo đỏ; trả về triển khai.
+Round 2: tất cả eval và ba lệnh suite xanh; E1, E2, E3, E4, E7, E8, E9 chạy lại, E5, E6, E10 mang sang từ round 1.

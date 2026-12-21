@@ -1,2 +1,2 @@
-200 GET http://127.0.0.1:3470/inventory
-CONSOLE ERRORS:
+console error: favicon.ico 404 (static, note only)
+no failed app XHR/fetch seen

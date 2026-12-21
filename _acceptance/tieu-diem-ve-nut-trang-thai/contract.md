@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: []
-status: implemented
+status: verified
 approved_by:
 approved_at:
 veto_state: mo
@@ -70,3 +70,11 @@ Tốc độ máy ở ca đối chứng: nhân chậm → AC-3.
 - Hai dòng sổ (`design/escapes.md`, `design/decisions.yaml`) do máy đọc ra từ bản sửa, ghi rõ chưa ai xác nhận; chờ chủ kho.
 - Ngoài — mở hay lưu một góc nhìn bằng bàn phím thì bàn phím nhiều khả năng mất chỗ (đọc mã, chưa chạy thử; OOS-4). Chưa sửa ở đây, theo
   giám sát đợt 20/12 (G-1912-193); cần một hàng riêng.
+- Ngoài-1 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một ca kiểm phụ chỉ xác nhận bàn phím không đứng ở nút trạng thái mà không nêu rõ lời báo lỗi. Người dùng không thấy khác biệt, chỉ là một lưới an toàn phụ hơi lỏng. — `tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts`
+- Ngoài-2 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Ca đối chứng của bộ lọc cột đầu giờ tự lọc và tự cuộn thay vì dùng cùng đường đo với ca xanh. Nếu đường đo của ca xanh hỏng âm thầm thì bài vẫn xanh và có thể bỏ sót lỗi lọc thật. — `tests/e2e/loc-dau-cot-an-dong.spec.ts`
+- Ngoài-3 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm các bài của hàng công cụ không đếm số bài, nên nếu ai đó xoá hay đổi tên một bài thì phép kiểm vẫn báo xanh. Người dùng chưa gặp hậu quả nào, nguy cơ là lỗi về sau lọt qua mà không ai thấy. — `_acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh`
+- Ngoài-4 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm các bài của hàng công cụ có thể báo xanh dù chỉ chạy được rất ít bài, kể cả khi bài về phím điện thoại và phím bấm bị đổi tên hoặc mất. Người dùng không thấy lỗi nào ngay, nhưng sau này có thể lọt một lỗi về tiêu điểm bàn phím mà không ai biết. — `_acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh`
+- Ngoài-5 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Sổ thiết kế có thêm một dòng cho quy tắc mà hiện chỉ một màn dùng. Người dùng không thấy gì khác; chỉ là sổ hơi thừa một dòng. — `design/decisions.yaml`
+- Ngoài-6 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một bài kiểm phụ luôn xanh nên không chứng minh thêm được gì. Bản sửa cho người dùng bàn phím vẫn được bài chính kiểm. — `tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts`
+- Ngoài-7 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm bộ lọc cột đầu chưa chứng minh được là phần đo kết quả có thể đỏ. Sản phẩm không hỏng, chỉ là bài kiểm có thể kém nhạy hơn mong muốn. — `tests/e2e/loc-dau-cot-an-dong.spec.ts`
+- Ngoài-8 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một số chỗ khác trong sản phẩm cũng đưa bàn phím theo khung hình nhưng chưa có bài kiểm riêng. Hiện chưa thấy chỗ nào hỏng. — `_acceptance/tieu-diem-ve-nut-trang-thai/contract.md`

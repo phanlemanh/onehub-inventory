@@ -71,3 +71,41 @@ wall: 2473s
 - **claude-haiku-5-5**: 6 agent · 32 calls · out 29,659 · in 64 · cache_read 961,255 · cache_create 210,367
 - **claude-opus-5-5**: 3 agent · 33 calls · out 14,826 · in 70 · cache_read 1,390,608 · cache_create 159,594
 - **claude-sonnet-5-5**: 3 agent · 6 calls · out 6,344 · in 12 · cache_read 75,529 · cache_create 103,235
+### S4 round 2 (retry on 4c4a848e) — wf_96e9b5a6-78f (17 agent, 63,395 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 21 | 20,657 | 42 | 840,381 | 1907 |
+| review:measurement | claude-opus-5-5 | 7 | 7,047 | 14 | 289,620 | 69 |
+| synthesize:report | claude-sonnet-5-5 | 4 | 6,960 | 8 | 129,685 | 52 |
+| review:bugs | claude-opus-5-5 | 14 | 6,848 | 30 | 724,708 | 70 |
+| ui:E7 | claude-sonnet-5-5 | 11 | 4,785 | 22 | 864,562 | 84 |
+| machine:bash _acceptance/tieu-diem-ve-nut-trang- | claude-haiku-5-5 | 4 | 4,266 | 8 | 89,237 | 216 |
+| review:conventions | claude-opus-5-5 | 8 | 2,677 | 16 | 281,565 | 29 |
+| machine:bash _acceptance/tieu-diem-ve-nut-trang- | claude-haiku-5-5 | 2 | 2,283 | 4 | 25,367 | 101 |
+| triage | claude-sonnet-5-5 | 2 | 1,859 | 4 | 23,801 | 15 |
+| machine:bash _acceptance/tieu-diem-ve-nut-trang- | claude-haiku-5-5 | 2 | 1,362 | 4 | 25,363 | 82 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,083 | 4 | 25,309 | 21 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 879 | 4 | 25,397 | 9 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 698 | 4 | 25,402 | 8 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 602 | 4 | 20,612 | 5 |
+| machine:bash _acceptance/tieu-diem-ve-nut-trang- | claude-haiku-5-5 | 2 | 553 | 4 | 21,828 | 11 |
+| machine:make check | claude-haiku-5-5 | 2 | 496 | 4 | 3,536 | 318 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 340 | 4 | 20,721 | 6 |
+
+
+wall: 2543s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| ui | 1 | 4,785 | 864,562 | 84 | 20:25:56 | 20:27:21 |
+| machine | 9 | 32,277 | 1,081,820 | 2464 | 20:25:56 | 21:07:01 |
+| review | 3 | 16,572 | 1,295,893 | 72 | 20:25:56 | 20:27:08 |
+| chep-anh | 1 | 602 | 20,612 | 5 | 21:07:01 | 21:07:06 |
+| triage | 1 | 1,859 | 23,801 | 15 | 21:07:06 | 21:07:22 |
+| capture | 1 | 340 | 20,721 | 6 | 21:07:22 | 21:07:27 |
+| synthesize | 1 | 6,960 | 129,685 | 52 | 21:07:27 | 21:08:19 |
+
+- **claude-haiku-5-5**: 10 agent · 41 calls · out 32,879 · in 82 · cache_read 1,102,432 · cache_create 315,385
+- **claude-opus-5-5**: 3 agent · 29 calls · out 16,572 · in 60 · cache_read 1,295,893 · cache_create 182,258
+- **claude-sonnet-5-5**: 4 agent · 19 calls · out 13,944 · in 38 · cache_read 1,038,769 · cache_create 214,706
