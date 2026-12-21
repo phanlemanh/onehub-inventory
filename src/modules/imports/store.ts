@@ -753,10 +753,14 @@ async function learnAtEnd(
     const read = { layer: cellLayer, today: today(), facts: column.facts, row: row! };
     const kept = whole.has(cellKey);
     const key = kept ? valueKey(column.index, raw) : readKeyOf(column, raw, row!, read);
-    const m: CellMark = (kept ? markWhole : markValue)(t as Target, raw, {
-      ...read,
-      choice: input.choices.values[key],
-    });
+    // Two plain calls, not one picked call: the guard of G-2811-65 (tests/nhap-excel-noi-ghi.test.ts) counts each
+    // markValue call and reads its choice.
+    const m: CellMark = !kept
+      ? markValue(t as Target, raw, {
+          ...read,
+          choice: input.choices.values[key],
+        })
+      : markWhole(t as Target, raw, { ...read, choice: input.choices.values[key] });
     if (m.value === null) continue;
     const id = listingIdOf(runId, row!);
     newValues.set(id, { ...newValues.get(id), [code]: m.value });
