@@ -44,6 +44,10 @@ một luật `listing_events_read_by_permission`.
   cach-ly-bai-db, đúng sha của PR), Then trung vị dưới 300 ms; và trên Mini M6 trung vị `readToday` giảm ít nhất 40% so với
   mốc 238 ms của `chan-doan-e10.txt`.
 - **AC-6** — Given bộ kiểm cách ly (`db/scripts/cach-ly.sh`) và bài bảng quyền dưới DB, When chạy sau 063, Then xanh.
+- **AC-7** — Given các ca khó của sổ việc (một căn qua nhiều trạng thái, nhiều việc cùng thời điểm, việc khác loại,
+  việc thiếu hay rỗng đích trạng thái, căn của sàn khác, mã căn không có), When Hôm nay đọc trạng thái bằng câu mới,
+  Then câu ấy ra đúng các dòng và đúng thứ tự của câu `distinct on` cũ; và E10 dùng `listing_events_listing_idx` ở mọi
+  lần chạy. Câu sai thứ tự hay vẫn là câu cũ thì đỏ.
 
 ## Vai × Màn
 
@@ -59,11 +63,13 @@ dừng ở 062 và cơ sở dữ liệu sau 063.
 - Trục 3 — lệnh: đọc (using) · thêm, sửa (with check) chạy thật trên hai bảng (AC-1) · mọi luật qua bài quét và so cột (AC-2, AC-3, AC-6).
 - Trục 5 — dạng hỏng của 063: bỏ vế theo sàn · RESTRICTIVE thành PERMISSIVE · bọc tương quan · gọi trần (AC-1, AC-2, AC-3).
 - Trục 4 — nơi đo tốc độ: Mini M6 · máy CI (AC-5).
+- Trục 6 — câu đọc trạng thái mới: nhiều trạng thái · cùng thời điểm · khác loại · thiếu đích · sàn khác · mã không có (AC-7).
 
 ## Out of scope
 
 - Nới ngưỡng 300 ms của E10 (chỉ chủ kho cho nới; hàng này giữ nguyên).
-- Đổi chỉ mục hay câu đọc của Hôm nay: kế hoạch cho thấy chỉ mục dùng đúng.
+- Đổi chỉ mục của Hôm nay, và mọi câu đọc của Hôm nay ngoài câu đọc trạng thái (`STATUS_EVENTS`). Câu đọc trạng thái
+  được mở ở Hỏi-2 (chủ kho, 21/12): sau 063 kế hoạch của nó lật sang chỉ mục theo sàn, nên nó được viết lại (AC-7).
 - Đổi ai được làm gì trong bảng quyền (`ontology/actions.yaml`, migration 006).
 
 ## Notes

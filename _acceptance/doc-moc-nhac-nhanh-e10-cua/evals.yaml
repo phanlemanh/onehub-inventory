@@ -82,3 +82,11 @@ evals:
     paths: [db/migrations/**, tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts, src/modules/listings/today-read.ts]
     expected: "exit 0; nhóm mot-lan xanh: kế hoạch của STATUS_EVENTS dưới vai ứng dụng có InitPlan chứa app.allowed và Filter không còn app.allowed; đối chứng dương dưới luật cũ: Filter có app.allowed."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh doc-trang-thai
+    paths: [src/modules/listings/today-read.ts, tests/db/doc-trang-thai-lateral.db.test.ts]
+    expected: "exit 0; bài so xanh: câu đọc trạng thái Hôm nay thật sự gửi đi ra đúng dòng và đúng thứ tự của câu distinct on cũ trên các ca khó. Chiều đỏ đã thử: đổi occurred_at desc thành occurred_at cho thông điệp 'the status read differs from the old read'; trả câu cũ cho thông điệp 'Today still sends the old read'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
