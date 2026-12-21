@@ -1,0 +1,8 @@
+case: E6-lot-nhan
+broken: the copy says whose project it is
+files: src/modules/sharing/public-unit.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-4 · one name everywhere --project=1440 --reporter=list
+exit: 1
+pinned: customer copy carries «Sàn tự tạo»
+said: Error: customer copy carries «Sàn tự tạo»
+result: red as pinned

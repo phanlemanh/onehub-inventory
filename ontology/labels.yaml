@@ -1158,6 +1158,16 @@ concepts:
     own: true
     pref: Gán dự án
     en: Assign project
+  CompanyMadeProject:
+    kind: value
+    own: true
+    pref: Sàn tự tạo
+    en: Made by the company
+  InCatalog:
+    kind: value
+    own: true
+    pref: Trong danh mục
+    en: In the catalog
   RetireItem:
     kind: action
     own: true

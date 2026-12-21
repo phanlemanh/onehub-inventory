@@ -39,8 +39,17 @@ export interface GeoNode {
 export const GEO_PARAM = QUERY_WORD.place;
 const SEP = "›";
 
+// Row DT-5: a project the company made has any name a person types, the separator too, so a name is written without it.
+// Every other name is written as it is: the addresses people saved keep opening their place.
+const written = (name: string): string => name.replaceAll("\\", "\\\\").replaceAll(SEP, "\\-");
+const readBack = (part: string): string =>
+  part.replace(/\\([\\-])/g, (_, c: string) => (c === "-" ? SEP : c));
+
 const keyOf = (...parts: (string | undefined)[]): string =>
-  parts.filter((p) => p !== undefined).join(SEP);
+  parts
+    .filter((p) => p !== undefined)
+    .map(written)
+    .join(SEP);
 
 /**
  * The tree of places that hold at least one row, in the order the catalog lists them; a building the catalog does not
@@ -70,7 +79,7 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
     else if (place.complex && !known[at]!.complex) known[at] = place;
   }
   for (const k of count.keys()) {
-    const [project, building] = k.split(SEP) as [string, string];
+    const [project, building] = k.split(SEP).map(readBack) as [string, string];
     if (!known.some((x) => x.project === project && x.building === building))
       known.push({ project, building });
   }
@@ -138,7 +147,7 @@ export function geoFiltersFor(tree: readonly GeoNode[], keys: readonly string[])
   for (const key of keys) {
     const node = findNode(tree, key);
     if (!node) continue;
-    projects.add(key.split(SEP)[0]!);
+    projects.add(readBack(key.split(SEP)[0]!));
     if (node.kind === "project") wholeProject = true;
     else for (const b of buildingsUnder(node)) buildings.add(b);
   }

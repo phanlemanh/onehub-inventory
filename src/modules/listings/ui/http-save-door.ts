@@ -28,13 +28,16 @@ export function httpSaveDoor(
       }
       const body = (await response.json().catch(() => null)) as {
         listing?: Listing;
+        matched?: boolean;
         current?: Listing;
         why?: Invalid;
         error?: string;
         missing?: ReadyCondition[];
       } | null;
       if (response.ok)
-        return body?.listing ? { kind: "saved", listing: body.listing } : { kind: "fault" };
+        return body?.listing
+          ? { kind: "saved", listing: body.listing, ...(body.matched ? { matched: true } : {}) }
+          : { kind: "fault" };
       switch (failureOfStatus(response.status)) {
         case "expired":
           return { kind: "expired" };

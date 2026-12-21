@@ -65,6 +65,22 @@ export async function openListingOnPlace(
 }
 
 /**
+ * Whether the company has another open listing on the catalog unit this pending unit is matched to: on the catalog unit
+ * itself, or on another pending unit matched to it. The unit's own listings do not count (row DT-5).
+ */
+export async function openListingBeside(c: DbClient, pendingUnitId: string): Promise<boolean> {
+  const { rowCount } = await c.query(
+    `select 1 from company_pending_units me join catalog_units u on u.unit_key = me.unit_key
+      where me.id = $1::uuid
+        and (exists (select 1 from listing_units l where l.open and l.upi = u.upi)
+          or exists (select 1 from company_pending_units o join listing_pending_units p on p.pending_unit_id = o.id
+                      where p.open and o.unit_key = me.unit_key and o.id <> me.id))`,
+    [pendingUnitId],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
+/**
  * The latest closed listing — sold or withdrawn — of the place a unit names: a catalog unit with every pending unit
  * matched to it, or a pending unit with the catalog unit it was matched to. Latest is the one closed last (its last
  * change); a pending link the listing has moved off does not count, its catalog link does. The one rule of «Lấy lại thông

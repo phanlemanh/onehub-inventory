@@ -9,6 +9,11 @@ dữ liệu giữ nguyên, nên mọi migration đã áp vẫn còn — luật m
 đảm bản trước chạy được trên cơ sở dữ liệu ấy. Ngoại lệ là mật khẩu vai đăng nhập: vừa xoay nó thì đọc mục «Lùi bản sau khi xoay mật khẩu vai đăng nhập» của [xoay-khoa.md](xoay-khoa.md) trước
 khi lùi. Mục lục và bảng biến: [README.md](README.md).
 
+> **Lùi về bản trước hàng DT-5 (dự án sàn tự tạo)?** Bản cũ vẫn chạy và dữ liệu không sai, nhưng ở sàn đã có căn mang dự án
+> tự tạo, nút «Khớp với danh mục» và việc gán dự án cho các căn ấy có thể báo lỗi. Không sửa cơ sở dữ liệu bằng tay: dặn
+> sàn ấy tạm ngừng hai việc này; lên lại bản có DT-5 là hết, không phải làm lại gì. Lý do: quyết định
+> [0091](../../wiki/decisions/0091-du-an-cho-khop.md).
+
 ## Khi nào dùng
 
 - Bản vừa lên chạy hỏng: trang lỗi, đăng nhập không được, sức khoẻ không trả `"ok":true`.
