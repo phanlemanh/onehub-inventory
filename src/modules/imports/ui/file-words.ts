@@ -1,6 +1,6 @@
 // Words of the import screen's first step added by row NT-P (nap-tep-chon-tep-ro): the file chooser, the file row, the
 // quick preview's table and the notes under it. Kept apart from copy.ts while row NT-C3 changes that file; none of them
-// is a concept of ontology/labels.yaml except the one taken from label(). Plain Vietnamese, each at most one sentence.
+// is a concept of ontology/labels.yaml except those taken from label(). Plain Vietnamese, each at most one sentence.
 import { label } from "@/modules/company-config";
 
 import type { FORMULA_ERRORS } from "../cell-readers";
@@ -44,9 +44,13 @@ export const FILE_WORDS = {
   /** One line per spreadsheet error found on the sheet read. */
   errorLine: (e: FormulaError, n: number) =>
     `${e} · ${n.toLocaleString("vi")} ô — ${ERROR_MEANING[e]}.`,
-  /** Said once under the lines of errors: whose fault it is, what the machine does, how to get a value. */
+  /** Said once under the lines of errors, one sentence each: whose fault it is, what the machine does, how to get a value. */
   errorsWhy: () =>
-    `Đây là lỗi trong tệp, không phải lỗi của sàn hay quyền của bạn. Máy để trống các ô này ở ${label("Listing").toLocaleLowerCase("vi")} nạp vào và giữ chữ gốc trong bản ghi lần nạp, không hỏi lại; muốn có giá trị thì sửa trong Excel rồi chọn lại tệp.`,
+    [
+      `Đây là lỗi trong tệp, không phải lỗi của ${label("Company").toLocaleLowerCase("vi")} hay quyền của bạn.`,
+      `Máy để trống các ô này ở ${label("Listing").toLocaleLowerCase("vi")} nạp vào và giữ chữ gốc trong ${label("ImportRun").toLocaleLowerCase("vi")}.`,
+      "Muốn có giá trị, bạn sửa trong Excel rồi chọn lại tệp.",
+    ].join(" "),
   /** A header cell that names no column: what it holds, and the name the column takes on the next step. */
   brokenHeader: (letter: string, written: string, shownAs: string) =>
     `Cột ${letter} chưa có tên (ô tiêu đề ${written === "" ? "trống" : `ghi «${written}»`}) — ở bước Ghép cột, cột này hiện là «${shownAs}»; máy đoán theo chữ trong cột, bạn chọn trường cho nó.`,

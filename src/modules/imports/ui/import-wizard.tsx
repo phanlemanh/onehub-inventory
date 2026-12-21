@@ -51,7 +51,7 @@ import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
 import { ColumnMapping } from "./column-mapping";
-import { FilePick } from "./file-pick";
+import { FilePick, type PickedFile } from "./file-pick";
 import { ReadFromFile } from "./read-from-file";
 import { ValueQuestions } from "./value-questions";
 
@@ -114,6 +114,8 @@ export function ImportWizard({
   // Row NT-A: the file's sheets as read, and which sheet and header row the table is built from.
   const [book, setBook] = useState<{ sheets: BookSheet[]; fileName: string } | null>(null);
   const [shape, setShape] = useState<Shape | null>(null);
+  // Row NT-P: the file chosen, named by the file row of step 1 whenever the person is on that step.
+  const [picked, setPicked] = useState<PickedFile | null>(null);
   const [shapeProblem, setShapeProblem] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [marked, setMarked] = useState<MarkedTable | null>(null);
@@ -263,6 +265,7 @@ export function ImportWizard({
     setShapeProblem(null);
     setBook(null);
     setShape(null);
+    setPicked({ name: file.name, size: file.size });
     setBusy(true);
     // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
     let t: Awaited<ReturnType<typeof readTable>>;
@@ -402,8 +405,9 @@ export function ImportWizard({
                     The browser's own file control still never shows (row VP13, AC-4). */}
                 <FilePick
                   inputRef={fileInput}
+                  file={picked}
                   busy={busy}
-                  read={table !== null}
+                  read={book !== null || table !== null}
                   onFile={(f) => void onFile(f)}
                 />
                 {nextPressed && !marked && !busy ? (

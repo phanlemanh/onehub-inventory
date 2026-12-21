@@ -3,7 +3,7 @@
 // «Chọn tệp» button; once a file is read, the zone gives way to one row naming the file with «Đổi tệp». The browser's
 // own file control never shows (row VP13, AC-4): the input is kept for the button, the keyboard and screen readers.
 import { FileSpreadsheetIcon, UploadIcon } from "lucide-react";
-import { useState, type DragEvent, type RefObject } from "react";
+import { type DragEvent, type RefObject } from "react";
 
 import { TruncatedText } from "@/components/candidate/truncated-text";
 import { Button } from "@/components/ui/button";
@@ -20,25 +20,28 @@ import {
 import { IMPORT_COPY as C } from "./copy";
 import { FILE_WORDS as W } from "./file-words";
 
+/** The file chosen, as the file row names it. */
+export type PickedFile = { name: string; size: number };
+
 export function FilePick({
   inputRef,
+  file,
   busy,
   read,
   onFile,
 }: {
   /** The file input: the step's «Chọn tệp khác» and its focus after an error press it too. */
   inputRef: RefObject<HTMLInputElement | null>;
+  /** The file chosen, kept by the wizard so the row is still there when the person comes back to this step. */
+  file: PickedFile | null;
   /** The file chosen is being read. */
   busy: boolean;
-  /** The file chosen was read: the zone gives way to the file row. */
+  /** The file chosen was read and is open, even when no table is built from it yet: the zone gives way to the row. */
   read: boolean;
   onFile: (file: File) => void;
 }) {
-  const [chosen, setChosen] = useState<{ name: string; size: number } | null>(null);
   const take = (f: File | undefined) => {
-    if (!f) return;
-    setChosen({ name: f.name, size: f.size });
-    onFile(f);
+    if (f) onFile(f);
   };
   const drop = {
     onDragOver: (e: DragEvent) => e.preventDefault(),
@@ -66,8 +69,8 @@ export function FilePick({
       />
     </span>
   );
-  const showRow = chosen !== null && (busy || read);
-  if (showRow) {
+  const chosen = file !== null && (busy || read) ? file : null;
+  if (chosen) {
     return (
       <Item
         variant="outline"

@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FORMULA_ERRORS, isFormulaError } from "@/modules/imports/cell-readers";
 import { readBook, ROW_LIMIT } from "@/modules/imports/read-file";
@@ -224,5 +224,36 @@ describe("the fixture of 28 columns the browser test reads", () => {
     const table = tableOfShape(book, shape);
     expect(table.headers[5]).toBe("");
     expect(table.headers[21]).toBe("Column 22");
+  });
+});
+
+describe("the sentence under the error lines (E6, grading round 1)", () => {
+  it("names the company by its label, never by a word written in the copy", async () => {
+    const real = await vi.importActual<typeof import("@/modules/company-config")>(
+      "@/modules/company-config",
+    );
+    vi.resetModules();
+    vi.doMock("@/modules/company-config", () => ({
+      ...real,
+      label: (c: Parameters<typeof real.label>[0], o?: Parameters<typeof real.label>[1]) =>
+        c === "Company" ? "Đơn Vị Thử" : real.label(c, o),
+    }));
+    try {
+      const { FILE_WORDS } = await import("@/modules/imports/ui/file-words");
+      expect(FILE_WORDS.errorsWhy(), "company word written in the copy").toContain("đơn vị thử");
+    } finally {
+      vi.doUnmock("@/modules/company-config");
+      vi.resetModules();
+    }
+  });
+
+  it("says exactly three things, one sentence each, in the order of the criterion", () => {
+    const said = W.errorsWhy()
+      .split(/(?<=\.)\s+/)
+      .map((s) => s.trim());
+    expect(said, "not three sentences").toHaveLength(3);
+    expect(said[0]).toMatch(/^Đây là lỗi trong tệp, không phải lỗi của .+ hay quyền của bạn\.$/);
+    expect(said[1]).toMatch(/để trống các ô này .* giữ chữ gốc/);
+    expect(said[2]).toMatch(/sửa trong Excel rồi chọn lại tệp\.$/);
   });
 });

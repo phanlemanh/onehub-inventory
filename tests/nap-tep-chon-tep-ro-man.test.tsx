@@ -110,6 +110,13 @@ const next = () => screen.getByRole("button", { name: new RegExp(`^${C.next}`) }
 const xlsx = (sheets: SheetSpec[]) => xlsxOf(sheets) as Uint8Array<ArrayBuffer>;
 
 const HEAD = ["Mã căn", "Toà", "Tầng", "Diện tích", "Giá bán"];
+const unit = (n: number) => [
+  `A${String(n).padStart(2, "0")}`,
+  "A1",
+  String(n),
+  `${60 + n},5`,
+  `${n} tỷ`,
+];
 
 describe("nap-tep-chon-tep-ro (E2): choosing the file", () => {
   it("(1) before a file: a drop zone with a real «Chọn tệp» button that opens the chooser", async () => {
@@ -187,6 +194,42 @@ describe("nap-tep-chon-tep-ro (E2): choosing the file", () => {
     expect(pickPlace()!.textContent).toContain("gon.xlsx");
     await act(async () => release());
     await waitFor(() => expect(pickPlace()?.getAttribute("data-state")).toBe("da-chon"));
+  });
+});
+
+describe("nap-tep-chon-tep-ro (E2): the file row stays while a file is open (grading round 1)", () => {
+  it("(12) back to step 1 from the column step: the file row with its name and «Đổi tệp», not the empty zone", async () => {
+    server();
+    mount();
+    await choose("gon.xlsx", fixture("gon.xlsx"));
+    await waitFor(() => expect(pickPlace()?.getAttribute("data-state")).toBe("da-chon"));
+    await act(async () => fireEvent.click(next()));
+    await waitFor(() => expect(pickPlace()).toBeNull());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.back })));
+    const row = pickPlace();
+    expect(row?.getAttribute("data-state"), "empty zone after going back").toBe("da-chon");
+    expect(row!.textContent).toContain("gon.xlsx");
+    expect(row!.textContent).toContain(W.fileFacts("gon.xlsx", fixture("gon.xlsx").byteLength));
+    expect(within(row!).getByRole("button", { name: W.change })).toBeTruthy();
+  });
+
+  it("(13) a header row with no row under it: the file row stays while the sheet block is on screen", async () => {
+    const s = server();
+    mount();
+    const rows = [["Bảng giá tháng 12"], HEAD, unit(1), unit(2)];
+    await choose("tieu-de.xlsx", xlsx([{ name: "Quỹ hàng", rows }]));
+    await waitFor(() => expect(s.previews()).toHaveLength(1));
+    await act(async () =>
+      fireEvent.click(within(block()).getByRole("button", { name: C.pickHeader(4) })),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('[data-state="tieu-de-loi"]')).not.toBeNull(),
+    );
+    expect(block()).toBeTruthy();
+    expect(pickPlace()?.getAttribute("data-state"), "empty zone while the file is open").toBe(
+      "da-chon",
+    );
+    expect(pickPlace()!.textContent).toContain("tieu-de.xlsx");
   });
 });
 
