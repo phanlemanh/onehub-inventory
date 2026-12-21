@@ -1,0 +1,84 @@
+schema_version: 1
+feature_slug: tieu-diem-ve-nut-trang-thai
+
+# Lệnh riêng của hồ sơ: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh <nhóm>. Không cần cơ sở dữ liệu.
+# `paths` chỉ khai tệp mà hai bản sửa chạm (cùng thư mục rang), để hàng khác không làm cũ hồ sơ này; tệp phép đo có đọc mà không khai:
+# use-geo-place.ts, status-menu.test.tsx, bài của BH-4 và bộ khuôn e2e — đổi chúng thì hồ sơ không tự báo cũ.
+# Chiều đỏ của mọi ca ở E4: một bản sao tạm của HEAD, phá từng chỗ rồi chạy lại đúng sáu ca. Cây đang chấm không đổi byte nào.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh don-vi
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "tests/status-menu-focus.test.tsx"]
+    expected: "exit 0; hai ca của status-menu-focus xanh (khung hình tới ngay trong lúc chọn: nút của lưới MỚI giữ bàn phím; nơi ở cột thứ hai: bàn phím ở nguyên mục ấy); mọi ca của status-menu, cot-thu-hai-chi-noi-chon và app-shell-status-shortcuts xanh. Chiều đỏ: E4 cặp 1 và 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh trinh-duyet
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts"]
+    expected: "exit 0; 15 passed ở 1440 (ba ca × 5 lượt), không ca nào bị bỏ qua: khung hình tới sớm thì bàn phím vẫn đứng ở nút trạng thái của lưới mới và Enter mở lại danh sách; chọn một nơi thật ở cột thứ hai thì bàn phím ở nguyên mục ấy; ca phá báo đúng khi nút mới không nhận tiêu điểm. Chiều đỏ trên cách cũ: E4 cặp 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh bh4
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx"]
+    expected: "exit 0; mọi bài của BH-4 chạy từ project 1440 xanh (các khổ khác đi bên trong bài), không ca nào bị bỏ qua, trong đó có bài AC-9 đã ký; bài «AC-3 · one status filter» của cột thứ hai (chọn trạng thái bằng bàn phím) xanh: 1 passed"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh hai-chieu
+    long_running: 20
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx", "tests/status-menu-focus.test.tsx", "tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts", "tests/e2e/loc-dau-cot-an-dong.spec.ts", "_acceptance/tieu-diem-ve-nut-trang-thai/rang/**"]
+    expected: "exit 0; 'HEAD: 6 ca (cần 6), 0 đỏ'; cặp 1 (tiêu điểm theo khung hình như mã cũ): ca đơn vị và ca trình duyệt đỏ với 'focus left the status button', bốn ca kia xanh; cặp 2 (nút lấy bàn phím ở mọi lần dựng lại): chỉ hai ca cột thứ hai (đơn vị và trình duyệt) đỏ với 'the status button took the keyboard from the column'; cặp 3 (ca đối chứng không còn ẩn bằng display none): chỉ ca ấy đỏ với 'the old break hid no row'; dòng cuối 'hai-chieu: HEAD xanh, ba cách phá đỏ đúng chỗ và đúng lời'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh nhan-cham
+    long_running: 15
+    paths: ["tests/e2e/loc-dau-cot-an-dong.spec.ts"]
+    expected: "exit 0; 10 passed, không ca nào bị bỏ qua: ca đối chứng chạy 10 lượt liền trên nhân chậm của máy Mac. Chiều đỏ: E4 cặp 3"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh khong-noi
+    paths: ["tests/e2e/loc-dau-cot-an-dong.spec.ts", "_acceptance/tieu-diem-ve-nut-trang-thai/rang/**"]
+    expected: "exit 0; 'khong-noi: 12 lỗi cài sẵn đều bị bắt; bốn ca, mức chậm và hai ngưỡng còn nguyên, không chờ lâu hơn'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E10
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/tieu-diem-ve-nut-trang-thai/rang/chay.sh ca-tep
+    paths: ["tests/e2e/loc-dau-cot-an-dong.spec.ts"]
+    expected: "exit 0; trọn tệp bộ lọc cột đầu ở 1440: 4 passed, không ca nào bị bỏ qua"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-1
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx"]
+    steps:
+      - "Mở /inventory ở 1440, chờ lưới có dòng; đưa bàn phím tới nút trạng thái trên hàng công cụ bằng phím Tab (không bấm chuột)"
+      - "Enter mở danh sách, mũi tên xuống hai lần, Enter chọn «Đang bán»; chụp hàng công cụ ngay sau khi lưới vẽ lại"
+      - "Bấm Enter lần nữa, không chạm chuột; chụp danh sách trạng thái đang mở"
+    expected: "ảnh một: nút trạng thái ghi «Đang bán» và có viền tiêu điểm quanh nút, địa chỉ có status=Active; ảnh hai: danh sách trạng thái mở ra từ chính nút ấy, «Đang bán» được đánh dấu"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+  - id: E8
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["src/modules/listings/ui/inventory-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/status-menu.tsx"]
+    expected: "exit 0; tệp giao diện mà vòng chạm không có mã màu thô"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
