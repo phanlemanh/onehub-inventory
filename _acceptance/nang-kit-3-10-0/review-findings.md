@@ -1,12 +1,33 @@
-# Review findings: nang-kit-3-10-0 (round 2)
+# Review findings — nang-kit-3-10-0 (round 3)
 
 ## Trong hợp đồng
 
-Không có finding nào.
+Không có finding nào map được vào AC.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **The reason field in the evidence-report front matter is a JSON array, not the plain string the template asks for, and the blocked: list was dropped**
+  Người dùng thấy gì: The line on the sign-off card that says why the run could not finish will show raw technical text instead of one readable sentence. The owner can still read the verdict, but has to look past the clutter.
+  Căn cứ: Impact is cosmetic and light: nothing is lost or wrong, the owner only sees a messier line on the card, and the report can be tidied later at low cost.
+  file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
+  severity: low
+  Đề xuất: known-limits
+
+- **The Iterations section erased the round 1 history instead of keeping it**
+  Người dùng thấy gì: Someone reading the report cannot see from it alone why the first round was blocked. The reason is still in the other run records.
+  Căn cứ: Impact is light: no data is lost for good because the round 1 details survive in the run logs, and redoing the report just to restore one line costs more than it gives.
+  file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
+  severity: low
+  Đề xuất: wont-fix
+
+- **evidence-report.md gives the timed-out e2e suite exit_code 1, which contradicts run-log (exit_code null, cannot_run) and the kit's tool-kill rule**
+  Người dùng thấy gì: The report says the long browser-test run failed outright, when it was actually cut off for taking too long. A reader could take it for a real failure, though the overall result still says blocked.
+  Căn cứ: Impact is light to moderate: the headline verdict is right and nothing is lost, but the number is misleading to anyone reading only that line, so it should be noted as a known limit.
+  file: `_acceptance/nang-kit-3-10-0/evidence-report.md`
+  severity: low
+  Đề xuất: known-limits
 
 - **Bài hai chiều để lại thư mục tạm trong os.tmpdir() sau mỗi lượt chạy, kể cả một bản kéo git của kit (r1)**
   Người dùng thấy gì: Mỗi lần chạy kiểm tra nâng kit đều để lại vài thư mục rác trên máy, trong đó có một bản kéo kit. Chạy nhiều lần thì ổ đĩa của máy chấm có thể đầy dần.
@@ -42,5 +63,9 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   file: `_acceptance/nang-kit-3-10-0/rang/kit-diff.mjs`
   severity: low
   Đề xuất: known-limits
+
+## Chưa adversarial-verify (refuter chết)
+
+Không có.
 
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
