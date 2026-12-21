@@ -33,7 +33,7 @@ DT-2 `500f6222a` bài đỏ 3/5 trên Mini M6 (chứng của C). Main và cây 1
 1. Thêm một hàm vào `tests/e2e-db/anh-can-the-gioi.ts`: dời con trỏ về góc trên trái, rồi chờ mọi thông báo biến mất
    (`toHaveCount(0)`). Đây là đúng cách một người làm khi bị che. Tiền lệ gần giống: chủ kho «Cho sửa» một bài đo khác
    bằng cách chờ thông báo tắt hẳn (sổ `luat-cham-va-bai-do-hong`, dòng `d-20261211T224614Z-38`). Tiền lệ ấy không quyết
-   bài này, nên lối A là Hỏi-1 trên thẻ.
+   bài này, nên lối A là Hỏi-2 trên thẻ.
 2. Review Focus 5 gọi hàm ấy ngay trước bước ghi ảnh. Mọi khẳng định giữ nguyên: lời từ chối lần hai vẫn hiện, ảnh vẫn
    còn hai.
 3. Spec mới `tests/e2e-db/thong-bao-che-menu.spec.ts` (1440) dựng đúng ca bị che, có hai chiều trên cùng một chỗ:
@@ -46,7 +46,7 @@ DT-2 `500f6222a` bài đỏ 3/5 trên Mini M6 (chứng của C). Main và cây 1
 4. Phép soi chênh lệch (chép từ `on-dinh-bai-chap-chon`): chỉ ba tệp bài kiểm và thư mục hồ sơ đổi, không bỏ dòng
    `expect` nào, không thêm `retries`, `test.slow`, `setTimeout` của test hay `skip`, `only`.
 
-## Lối B (Hỏi-2 cho chủ kho)
+## Lối B (Hỏi-1 cho chủ kho)
 
 Menu mở sau một thông báo luôn bấm được: lớp menu nằm trên thông báo, hoặc thông báo nhường chỗ khi có menu mở.
 

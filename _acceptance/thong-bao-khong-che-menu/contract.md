@@ -72,11 +72,11 @@ Bài toán một chiều: một bài chập chờn, nguyên nhân đã đo (K-21
 | Ca bị che, dựng tất định, hai chiều | có | AC-2 |
 | Không nới khẳng định, không thử lại | có | AC-3 |
 | Khổ 360 của Review Focus 5 vẫn xanh | có | AC-4 |
-| Thông báo che menu với người thật (sản phẩm) | không — Hỏi-2 (lối B); Hỏi-1 hỏi có ghi Known limits | — |
+| Thông báo che menu với người thật (sản phẩm) | không — Hỏi-1 (lối B); Hỏi-2 hỏi có ghi Known limits | — |
 
 ## Out of scope
 
-- Đổi mã sản phẩm: lớp phủ menu hay thông báo, chỗ đặt thông báo, thời gian hiện, nút đóng chung (lối B, Hỏi-2).
+- Đổi mã sản phẩm: lớp phủ menu hay thông báo, chỗ đặt thông báo, thời gian hiện, nút đóng chung (lối B, Hỏi-1).
 - Đổi điều kiện hiện chân hồ sơ của DT-2 AC-1.
 - Quét cả lớp «bấm menu khi thông báo còn» trong mọi spec; nếu cần, làm thành một hàng riêng.
 - Nâng giờ chờ chung, thêm `retries` hay đổi cấu hình Playwright.
@@ -86,6 +86,6 @@ Bài toán một chiều: một bài chập chờn, nguyên nhân đã đo (K-21
 
 ### Known limits
 
-- Known limits — đề xuất ở Cổng Phạm vi 2026-12-21 (chờ Hỏi-1):
+- Known limits — đề xuất ở Cổng Phạm vi 2026-12-21 (chờ Hỏi-2):
   - SP-che: ở khổ 1440, thông báo lỗi ở góc dưới phải có thể che một mục menu vừa mở trong hồ sơ căn. Khi con trỏ nằm
     trên thông báo, nó không tự tắt; người dùng dời chuột chừng 4 giây thì thông báo biến mất.
