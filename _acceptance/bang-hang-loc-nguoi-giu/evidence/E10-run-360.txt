@@ -1,0 +1,13 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [360] › tests/e2e-db/zz-e10-tmp.spec.ts:280:1 › e10 (15.2s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+
+  1 passed (25.9s)
+gac-hydration: 0 canh bao
+__EXIT=0

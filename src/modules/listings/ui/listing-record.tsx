@@ -3,6 +3,7 @@
 import type { GridRow, RegionRecord } from "@/components/candidate/data-region";
 import { TypedCell } from "@/components/candidate/typed-cell";
 import { EMPTY, formatByKind } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { FieldKey, TypedColumn } from "@/components/candidate/column-kind";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
@@ -126,6 +127,7 @@ export function ListingCard({
   photo,
   net,
   factMark,
+  keeper,
 }: {
   view: ListingView;
   priceLabel: string;
@@ -146,6 +148,8 @@ export function ListingCard({
   net?: { label: string; value: number } | null;
   /** Row layout only (row 3h): a sign drawn right after a fact's value, such as the catalog mark; null for none. */
   factMark?: (field: FieldKey) => ReactNode;
+  /** Row layout only (row BH-6, Hỏi-3 a): who keeps the unit, on a line under the facts; absent, no line. */
+  keeper?: { label: string; name: string } | null;
 }) {
   if (layout === "row") {
     const shownFacts = view.facts
@@ -184,10 +188,12 @@ export function ListingCard({
         className="flex w-full items-center gap-3"
       >
         {tile}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {/* Row BH-6: the keeper's line takes the room between the lines, so the first screen of a phone still holds the
+            units row 2b promised (6 at 360, 7 at 414); no letter and no press area is smaller. */}
+        <div className={cn("flex min-w-0 flex-1 flex-col", keeper ? "gap-0" : "gap-0.5")}>
           {/* D4 and Hỏi-4 (a), owner 2026-11-27: the code and its status chip open line 1 and the price ends it, so a
               glance down the list reads code, state, price; «building · project» is line 2 alone. */}
-          <div className="flex items-center gap-2">
+          <div className={cn("flex items-center gap-2", keeper && "leading-5")}>
             <span data-slot="listing-card-unit" className="font-semibold break-all">
               {view.unitNumber}
             </span>
@@ -221,6 +227,14 @@ export function ListingCard({
               className="text-xs text-muted-foreground tabular-nums"
             >
               {facts}
+            </span>
+          ) : null}
+          {keeper ? (
+            <span
+              data-slot="listing-card-keeper"
+              className="truncate text-xs text-muted-foreground"
+            >
+              {keeper.label} · {keeper.name}
             </span>
           ) : null}
         </div>

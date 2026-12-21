@@ -41,9 +41,11 @@ function entriesOf(column: TypedColumn, filter: ColumnFilter | undefined): reado
     const ordered = STATUS_ORDER.filter((status) => chosen.includes(status));
     return ordered.length > 0 ? [[QUERY_WORD.status, ordered.join(",")]] : [];
   }
-  if (filterModeFor(column.kind) === "values")
+  // Row BH-6 (L1): a column shown by its labels, of any kind, writes only codes it has a label for, never a label.
+  const labels = column.valueLabels;
+  if (labels !== undefined || filterModeFor(column.kind) === "values")
     return valuesOf(filter)
-      .filter((value) => value !== "")
+      .filter((value) => value !== "" && (labels === undefined || Object.hasOwn(labels, value)))
       .map((value): Entry => [QUERY_WORD.filter, `${column.field}:${value}`]);
   // A list on a words or number column comes from picking a place: `place=` carries it (use-geo-place.ts).
   if (typeof filter !== "string") return [];
@@ -83,6 +85,9 @@ function readValue(raw: string, columns: ReadonlyMap<string, TypedColumn>): Read
   const column = columns.get(raw.slice(0, colon));
   if (column === undefined) return { kind: "drop" };
   if (column.kind === "person") return { kind: "skip" };
+  // Row BH-6: a column shown by its labels takes only a code it has a label for; a keeper no longer on the grid is
+  // dropped and counted, so the note says a filter did not apply and never shows the code.
+  if (column.valueLabels && !Object.hasOwn(column.valueLabels, value)) return { kind: "drop" };
   return { kind: "apply", column, value };
 }
 
@@ -98,7 +103,8 @@ function withValue(filters: ColumnFilters, column: TypedColumn, value: string): 
 
 /**
  * The filters an address's `filter=` values ask for, on the columns this viewer's grid really has (design.md, the six
- * classes): a field the grid does not have, or a value without a colon, is dropped and counted; an empty value and a
+ * classes): a field the grid does not have, a value without a colon, or a code a labelled column has no label for is
+ * dropped and counted; an empty value and a
  * person column are skipped; a number rule not read yet goes back into its box as typed. Never throws.
  */
 export function readFilterAddress(
