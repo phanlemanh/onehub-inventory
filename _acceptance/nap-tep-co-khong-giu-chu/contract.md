@@ -5,9 +5,9 @@ slug: nap-tep-co-khong-giu-chu
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-co-khong-giu-chu-design.md
 owner: phanlemanh@gmail.com
 ---
