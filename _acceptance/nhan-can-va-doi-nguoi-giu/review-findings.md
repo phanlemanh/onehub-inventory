@@ -1,14 +1,54 @@
-# Review findings: nhan-can-va-doi-nguoi-giu (round 5)
+# Review findings — nhan-can-va-doi-nguoi-giu round 6
 
 ## Trong hợp đồng
 
-Không có finding.
+(không có)
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-Không có finding mới ở round này.
+- **The land/road field predicate and the area-field set are written in several places, not one**
+  Người dùng thấy gì: Nếu sau này thêm hoặc đổi một trường về đất và đường, các màn có thể hiểu khác nhau: ô chọn đơn vị hiện m² nhưng gợi ý và câu báo lỗi lại nói mét.
+  Căn cứ: Hiện chưa sai gì trên màn, chỉ là rủi ro khi sửa sau này; người dùng thấy sai thì chỉ lệch chữ chứ không mất dữ liệu, và sửa không gấp.
+  file: `src/modules/listings/ui/listing-record-edit.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **labelOf falls back to the raw identifier (`lotSizeArea`…) as the label shown to the user**
+  Người dùng thấy gì: Hiện chưa màn nào hiện tên kỹ thuật tiếng Anh cho người dùng, nhưng nếu sau này có chỗ gọi thiếu tên thì nhãn của trường đất sẽ hiện bằng tên kỹ thuật.
+  Căn cứ: Hôm nay không ai gặp lỗi này, và nếu có gặp thì chỉ là một nhãn xấu, tự hết khi thêm tên; không mất dữ liệu.
+  file: `src/modules/listings/ui/listing-record-edit.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **E10 old-suite check ignores vitest's exit code, so a run that vitest marks failed can still pass**
+  Người dùng thấy gì: Phép đo bài cũ của tính năng đất và đường có thể báo xanh dù bộ kiểm thử có lỗi ngầm, nên người nghiệm thu có thể tin nhầm là mọi thứ đã ổn.
+  Căn cứ: Người dùng không thấy ngay, nhưng một lỗi thật có thể lọt qua mà không ai biết; sửa rẻ nhưng thuộc một tính năng khác nên cần việc riêng.
+  file: `_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs`
+  severity: medium
+  Đề xuất: new-contract
+
+- **pinned() quits the whole run with no message when the vitest output has no 'Tests N passed' line (same set -e + pipefail shape that 18d fixed)**
+  Người dùng thấy gì: Khi một bước kiểm không có ca nào chạy, lần nghiệm thu của tính năng đất và đường dừng im lặng và không nói lý do, nên người đọc phải tự đoán.
+  Căn cứ: Kết quả vẫn đỏ nên không lọt lỗi; chỉ mất lời giải thích, người nghiệm thu chạy lại là thấy, không ảnh hưởng người dùng sản phẩm.
+  file: `_acceptance/dat-va-duong-thap-tang/rang/chay.sh`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (claims a whole class but has no matrix written before the code): NT-C2 E1 promises 'số assert bằng tích các trục', but nothing pins the 8 × 7 matrix size**
+  Người dùng thấy gì: Phép kiểm cách viết giá trị khi nạp tệp có thể âm thầm bỏ bớt một loại cột hay một kiểu cách viết mà vẫn báo xanh, nên một kiểu viết có thể nạp sai mà không ai biết.
+  Căn cứ: Nếu thiếu ca kiểm, một cách viết lạ trong tệp của khách có thể nạp sai vào hàng hóa; sửa không đắt nhưng thuộc tính năng nạp tệp nên cần hợp đồng riêng.
+  file: `tests/nhap-tep-gia-tri-nhom.test.ts`
+  severity: medium
+  Đề xuất: new-contract
+
+- **Hình dạng 5 (claims a sweep over every old suite but checks only one total): NT-C2 E7 'mọi bài đã có … vẫn xanh' accepts any run with one passing case**
+  Người dùng thấy gì: Phép kiểm các bài cũ của tính năng nạp tệp có thể vẫn xanh dù một bài cũ đã bị xóa hoặc đổi, nên việc nạp tệp cũ hỏng có thể không bị phát hiện.
+  Căn cứ: Một hành vi nạp tệp đã có có thể hỏng mà không báo, ảnh hưởng người dùng nạp tệp; sửa vừa phải và thuộc tính năng khác nên cần việc riêng.
+  file: `_acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh`
+  severity: medium
+  Đề xuất: new-contract
 
 - **E15 is pinned to a base commit that only a side branch keeps alive (r5 · tệp đã đổi)**
   Người dùng thấy gì: Tính năng nhận căn và đổi người giữ vẫn chạy đúng với người dùng. Chỉ có điều sau khi gộp và xoá nhánh phụ, người kiểm có thể không chạy lại được bài kiểm E15 từ hồ sơ nghiệm thu.
@@ -59,4 +99,4 @@ Không có finding mới ở round này.
   severity: medium
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 4/6 lỗi rơi vào file không bộ đo nào phủ (_acceptance/dat-va-duong-thap-tang/rang/bai-cu.mjs, _acceptance/dat-va-duong-thap-tang/rang/chay.sh, tests/nhap-tep-gia-tri-nhom.test.ts, _acceptance/nap-tep-gia-tri-theo-nhom/rang/chay.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.

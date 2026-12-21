@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nhan-can-va-doi-nguoi-giu",
-  "ghi_luc": "2026-12-20T17:23:49Z",
-  "vong_cham": 5,
+  "ghi_luc": "2026-12-21T03:03:15Z",
+  "vong_cham": 6,
   "luot": [
     {
       "vong": 1,
@@ -37,6 +37,13 @@
       "tang": [
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 6,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
   "lam_lai": [
@@ -59,10 +66,14 @@
     {
       "nguon": "r5",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r6",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 4,
+    "bai-kiem-ha-tang": 5,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 1,
@@ -81,14 +92,14 @@
       18
     ],
     "thuoc": [
-      271,
-      26
+      659,
+      75
     ],
-    "nhat": 3
+    "nhat": 12
   },
   "gio_may": {
-    "gio_may": 55.15,
-    "gio_cho": 22.92,
-    "phan_tram_tuan": null
+    "gio_may": 74.56,
+    "gio_cho": 23.99,
+    "phan_tram_tuan": 95.94
   }
 }
