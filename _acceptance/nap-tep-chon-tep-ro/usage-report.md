@@ -1,2 +1,50 @@
 
 - design-floor S1 2026-12-21T04:21:04.579Z: chỉ mục 5310 token · component-catalog 2308 token · content-design 1314 token (tổng 8932 token)
+### S4 round 1 — wf_66821212-751 (24 agent, 96,828 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 21 | 22,390 | 42 | 856,480 | 1907 |
+| review:measurement | claude-opus-5-5 | 11 | 13,286 | 26 | 657,575 | 121 |
+| synthesize:report | claude-sonnet-5-5 | 2 | 9,869 | 4 | 39,879 | 53 |
+| review:bugs | claude-opus-5-5 | 17 | 9,430 | 36 | 827,202 | 92 |
+| review:conventions | claude-opus-5-5 | 17 | 7,105 | 34 | 925,031 | 69 |
+| baseline:diffBase | claude-sonnet-5-5 | 3 | 5,241 | 6 | 64,774 | 40 |
+| triage | claude-sonnet-5-5 | 2 | 3,586 | 4 | 27,236 | 25 |
+| ui:E4 | claude-sonnet-5-5 | 3 | 3,519 | 6 | 160,390 | 28 |
+| machine:bash _acceptance/nap-tep-chon-tep-ro/ran | claude-haiku-5-5 | 2 | 3,368 | 4 | 25,349 | 16 |
+| judge:E6:domain-correctness | claude-sonnet-5-5 | 3 | 2,852 | 6 | 62,009 | 23 |
+| judge:E6:spec-alignment | claude-sonnet-5-5 | 3 | 2,359 | 6 | 65,568 | 21 |
+| machine:bash _acceptance/nap-tep-chon-tep-ro/ran | claude-haiku-5-5 | 2 | 2,195 | 4 | 21,813 | 11 |
+| judge:E6:operational-feasibility | claude-sonnet-5-5 | 3 | 1,685 | 6 | 65,372 | 16 |
+| machine:bash _acceptance/nap-tep-chon-tep-ro/ran | claude-haiku-5-5 | 2 | 1,571 | 4 | 25,349 | 11 |
+| machine:bash _acceptance/nap-tep-chon-tep-ro/ran | claude-haiku-5-5 | 2 | 1,530 | 4 | 25,349 | 48 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,212 | 4 | 25,299 | 22 |
+| refute:chay.sh | claude-sonnet-5-5 | 2 | 1,020 | 4 | 24,350 | 9 |
+| refute:file-pick.tsx | claude-sonnet-5-5 | 3 | 825 | 6 | 56,089 | 9 |
+| refute:file-words.ts | claude-sonnet-5-5 | 3 | 777 | 6 | 48,209 | 9 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 774 | 4 | 25,392 | 6 |
+| refute:import-wizard.tsx | claude-sonnet-5-5 | 3 | 713 | 6 | 51,438 | 8 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 712 | 4 | 20,592 | 5 |
+| machine:make check | claude-haiku-5-5 | 2 | 471 | 4 | 25,295 | 281 |
+| capture:provenance | claude-sonnet-5-5 | 2 | 338 | 4 | 20,655 | 5 |
+
+
+wall: 2358s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 5,241 | 64,774 | 40 | 17:00:12 | 17:00:52 |
+| ui | 1 | 3,519 | 160,390 | 28 | 17:00:12 | 17:00:40 |
+| machine | 8 | 33,511 | 1,030,326 | 2259 | 17:00:12 | 17:37:52 |
+| review | 3 | 29,821 | 2,409,808 | 128 | 17:00:12 | 17:02:20 |
+| judge | 3 | 6,896 | 192,949 | 23 | 17:00:12 | 17:00:36 |
+| chep-anh | 1 | 712 | 20,592 | 5 | 17:37:52 | 17:37:57 |
+| triage | 1 | 3,586 | 27,236 | 26 | 17:37:57 | 17:38:22 |
+| refute | 4 | 3,335 | 180,086 | 10 | 17:38:23 | 17:38:33 |
+| capture | 1 | 338 | 20,655 | 5 | 17:38:33 | 17:38:37 |
+| synthesize | 1 | 9,869 | 39,879 | 53 | 17:38:37 | 17:39:31 |
+
+- **claude-haiku-5-5**: 9 agent · 37 calls · out 34,223 · in 74 · cache_read 1,050,918 · cache_create 265,086
+- **claude-opus-5-5**: 3 agent · 45 calls · out 29,821 · in 96 · cache_read 2,409,808 · cache_create 234,635
+- **claude-sonnet-5-5**: 12 agent · 32 calls · out 32,784 · in 64 · cache_read 685,969 · cache_create 471,535
