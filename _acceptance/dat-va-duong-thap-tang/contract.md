@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory]
-status: implemented
+status: signed-off
 design_doc: _acceptance/dat-va-duong-thap-tang/the-cong-1.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-18
@@ -154,6 +154,14 @@ Ngưỡng sống của `opportunity.md` là chính câu `bat_khi`; mỗi vế m�
 
 - Chữ máy tự chọn, chờ chủ kho xem ở Cổng Bằng chứng: nhà phố chưa có dữ liệu đất và đường thì hồ sơ giữ đủ tám dòng,
   mỗi dòng «—». Bảng đã duyệt không nói dòng trống hiện ra sao.
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - E10 (AC-10): phép đo của hàng không chạy bốn tệp bài trình duyệt cũ của 3h, 12, NT-G, DT-4, DT-7; bốn tệp ấy đã chạy
+    xanh trên GitHub ở cùng mã sản phẩm, 28 ca đo, mỗi ca ở những khổ màn mà bài khai.
+  - Ngoài-5: cửa sửa từ chối giá trị sai của tám trường, nhưng bài chỉ thử chiều nhận giá trị đúng với số mặt thoáng.
+  - Ngoài-6: phép quét lời hứa tìm chữ của thông điệp trong mã bài, không đọc đầu ra khi bài chạy.
+  - Ngoài-7: lần lưu ở Căn hộ chỉ được thử với mặt tiền; bảy trường đất và đường còn lại không có ca riêng.
+  - Ngoài-18: như mục E10 ở trên — bài cũ trình duyệt của các hàng liên quan chạy trên GitHub, không trong phép đo.
 
 ### Bài cũ đổi — cặp cũ→mới (E10, `rang/doi-bai-cu.mjs`)
 
