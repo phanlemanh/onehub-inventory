@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: implemented
+status: verified
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-chon-tep-ro-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-21
@@ -78,3 +78,10 @@ mở cho đúng những vai có `importListings` như hôm nay.
 - Nhánh còn lại của Hỏi-3: chủ kho chọn lối B (tám cột đầu) thì AC-6 thành «bảng hiện tám cột đầu và một cột «+N» nêu đúng số cột
   còn lại; ô lỗi và tiêu đề hỏng ở cột bị giấu vẫn vào số đếm và dòng ghi chú nêu chữ cột của nó», và E3 ca (2) đo đúng câu ấy.
 - Chữ mới ở `src/modules/imports/ui/file-words.ts`; `copy.ts` không sửa (hàng NT-C3 đang sửa).
+- Ngoài-1 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm tương thích của màn Nạp tệp bỏ sót hai bài cũ cùng chọn tệp ở bước 1. Nếu sau này bước chọn tệp hỏng, phép kiểm riêng này có thể không báo, nhưng bộ kiểm chung vẫn chạy hai bài ấy. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Ngoài-2 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một ảnh trong thẻ bằng chứng còn hiện câu giải thích cũ về ô lỗi, dù màn thật đã dùng câu mới. Người ký mở nhầm ảnh này có thể tưởng câu cũ vẫn còn trên màn. — `_acceptance/nap-tep-chon-tep-ro/evidence/E4-step2.png`
+- Ngoài-3 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm tương thích chọn bài theo tên tệp nên bỏ sót hai bài cũng dựng màn Nạp tệp. Người dùng không thấy khác biệt, chỉ là độ tin của phép đo thấp hơn lời ghi. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Ngoài-4 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Tên cột ở ghi chú bước 1 hiện khớp với bước Ghép cột. Nhưng nếu sau này luật giữ cột đổi ở một nơi mà không đổi ở nơi kia, ghi chú có thể gọi sai tên cột. — `src/modules/imports/ui/read-from-file.tsx`
+- Ngoài-5 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Nếu sau này ai đó lỡ bỏ một chữ lỗi bảng tính khỏi danh sách, bài kiểm vẫn xanh và người dùng có thể thấy ô lỗi đó không được giải thích. — `tests/nap-tep-chon-tep-ro.test.ts`
+- Ngoài-6 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm có thể báo xanh dù tên cột ở ghi chú bước 1 khác tên cột ở bước Ghép cột, nên người dùng có thể gặp hai tên khác nhau cho một cột mà không ai biết. — `tests/nap-tep-chon-tep-ro-man.test.tsx`
+- Ngoài-7 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Bài kiểm chưa tự đối chiếu tên «Cột N» ở ghi chú với bước Ghép cột, nên một lệch số thứ tự cột sau này có thể lọt qua. — `tests/nap-tep-chon-tep-ro.test.ts`
