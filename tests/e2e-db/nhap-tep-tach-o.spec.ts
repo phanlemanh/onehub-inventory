@@ -20,7 +20,7 @@ import { fold } from "../../src/modules/company-config";
 import { readTable } from "../../src/modules/imports";
 import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 import { waitReady } from "../../tools/e2e_templates/runner";
-import { chupAnh } from "../e2e/sua-trang";
+import { chupAnh, suaTrang } from "../e2e/sua-trang";
 import { laneVar } from "../support/lane";
 import { handGroups, type HandCell } from "../support/nhom-tay-tach-o";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -149,20 +149,17 @@ async function redControls(page: Page, step: string, selector: string, button: L
     );
   expect(sized, `the overflow measure reads no box: ${step}`).toBeGreaterThan(0);
   const removeCopies = () =>
-    page.evaluate(() =>
+    suaTrang(page, () =>
       document.querySelectorAll("[data-red-control]").forEach((el) => el.remove()),
     );
-  const narrow = await page
-    .locator(selector)
-    .first()
-    .evaluate((b) => {
-      const copy = b.cloneNode(true) as HTMLElement;
-      copy.setAttribute("data-red-control", "overflow");
-      copy.style.width = "40px";
-      copy.style.whiteSpace = "nowrap";
-      b.after(copy);
-      return `${b.tagName.toLowerCase()} «${(b.textContent ?? "").slice(0, 60)}»`;
-    });
+  const narrow = await suaTrang(page.locator(selector).first(), (b) => {
+    const copy = b.cloneNode(true) as HTMLElement;
+    copy.setAttribute("data-red-control", "overflow");
+    copy.style.width = "40px";
+    copy.style.whiteSpace = "nowrap";
+    b.after(copy);
+    return `${b.tagName.toLowerCase()} «${(b.textContent ?? "").slice(0, 60)}»`;
+  });
   try {
     expect(
       await overflowing(page, selector),
@@ -171,7 +168,7 @@ async function redControls(page: Page, step: string, selector: string, button: L
   } finally {
     await removeCopies();
   }
-  await button.evaluate((b) => {
+  await suaTrang(button, (b) => {
     const copy = (
       b.tagName === "BUTTON" ? b.cloneNode(false) : document.createElement("button")
     ) as HTMLElement;
