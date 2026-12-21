@@ -4,6 +4,7 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
+import { fieldReadsOf } from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -280,10 +281,12 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
   }
 
+  // Each cell of the sample is folded once, not once for each closed field it is held against (NT-C3, CI quick suite).
+  const folded = sample.map(fold);
   const scored = CLOSED_TARGETS.filter((t) => !ctx.taken.has(t))
     .map((t) => {
       const words = wordsOf(t);
-      return { t, s: share(sample, (c) => words.has(fold(c))) };
+      return { t, s: share(folded, (f) => words.has(f)) };
     })
     .filter((x) => x.s >= 0.5)
     .sort((a, b) => b.s - a.s);
@@ -296,10 +299,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   // Row NT-B (design §2): legal status is free text, but sheets write it in a few short words — «ĐLS», «có sổ»,
   // «chưa sổ», «HĐMB». Most cells in those words name the field; the cells themselves are kept as written.
-  if (
-    !ctx.taken.has("Listing.legalStatus") &&
-    share(sample, (c) => LEGAL_WORDS.test(fold(c))) >= MOST
-  )
+  if (!ctx.taken.has("Listing.legalStatus") && share(folded, (f) => LEGAL_WORDS.test(f)) >= MOST)
     return { kind: "standard", target: "Listing.legalStatus" };
 
   const numeric = numbers.filter((n): n is number => n !== null);
@@ -336,7 +336,8 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  const options = choicesOf(all);
+  // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
+  const options = choicesOf(fieldReadsOf(all));
   if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 

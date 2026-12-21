@@ -1,0 +1,2383 @@
+{
+  "note": "Viết tay theo hợp đồng nap-tep-tach-o-nhieu-nghia (Hỏi-1 b, Hỏi-2, Hỏi-4, Cổng 1.5 «đã cọc» (a)) và các dòng sổ d-20261220T084447Z-10, d-20261220T091049Z-12, -13, d-20261220T091320Z-14; không sinh từ mã. row: dòng dữ liệu đếm từ 1 sau dòng tiêu đề. cells: mọi ô của Phân khu, Loại căn, Pháp lý, Tình trạng căn, mọi ô có chữ của Ghi chú và mọi ô có dấu phân cách của Toà, theo dòng rồi theo cột. Ô tách: parts theo thứ tự trong ô, to = value (đi vào cột theo đường hôm nay), note (vào «Ghi chú» của tin), signal (tín hiệu bán, thành đề xuất); deposit đánh dấu phần «đã cọc» / «cọc rồi» (vào ghi chú ở cột tập đóng và chữ tự do, không đề xuất). value: giá trị chuẩn của tập đóng (Loại căn), chữ của phần ở cột chữ tự do (Pháp lý), chữ còn lại ở trường riêng (Phân khu, Tình trạng căn: chữ gốc trừ phần tín hiệu và dấu phân cách sát nó). Ô không tách: why = one-part (một phần), personal-data (redactCell đổi chữ), masked-twin (ô hay một phần của ô có chuỗi từ chứa trọn khoá một ô bị che của cột, ở bất kỳ dòng nào; d-20261220T094128Z-15), two-parts-read (hai phần đọc ra, không tín hiệu; có tín hiệu thì tín hiệu vẫn rút ra, phần còn lại giữ nguyên chữ và hỏi như hôm nay: value null ở tập đóng; d-20261220T094128Z-16), no-part-read (không phần nào đọc ra, không tín hiệu), no-signal (trường riêng, không tín hiệu bán). deposit: mọi ô của cột được tách có phần «đã cọc», kể cả ô một phần, tách hay không (d-20261220T094128Z-16), column-not-split (cột không nằm trong danh sách cột được tách: Toà). rows: dòng có đề xuất, có ghi chú tách hay có ô Ghi chú; note là giá trị «Ghi chú» của tin: ô Ghi chú của tệp trước, « · », rồi phần ghi chú tách theo thứ tự cột, nối «, »; against: cột Trạng thái của dòng nói «Đang bán» mà dòng có tín hiệu bán.",
+  "file": "o-nhieu-nghia.xlsx",
+  "columns": {
+    "split": ["Loại căn", "Pháp lý"],
+    "signalOnly": ["Phân khu", "Tình trạng căn", "Ghi chú"],
+    "never": ["Mã căn", "Toà"],
+    "status": "Trạng thái"
+  },
+  "cells": [
+    {
+      "row": 1,
+      "code": "TO-001",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 1,
+      "code": "TO-001",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 1,
+      "code": "TO-001",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 1,
+      "code": "TO-001",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 2,
+      "code": "TO-002",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 2,
+      "code": "TO-002",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 2,
+      "code": "TO-002",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, chủ k nghe máy, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "chủ k nghe máy", "to": "note" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": ["chủ k nghe máy"],
+      "signal": "sold"
+    },
+    {
+      "row": 2,
+      "code": "TO-002",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 3,
+      "code": "TO-003",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 3,
+      "code": "TO-003",
+      "column": "Loại căn",
+      "raw": "Nhà phố",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 3,
+      "code": "TO-003",
+      "column": "Pháp lý",
+      "raw": "HĐMB",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 3,
+      "code": "TO-003",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 3,
+      "code": "TO-003",
+      "column": "Ghi chú",
+      "raw": "chủ cần bán gấp, có thương lượng",
+      "split": false,
+      "why": "no-signal"
+    },
+
+    {
+      "row": 4,
+      "code": "TO-004",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 4,
+      "code": "TO-004",
+      "column": "Loại căn",
+      "raw": "Căn hộ / view sông",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view sông", "to": "note" }
+      ],
+      "value": "Condominium",
+      "note": ["view sông"],
+      "signal": null
+    },
+    {
+      "row": 4,
+      "code": "TO-004",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 4,
+      "code": "TO-004",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 5,
+      "code": "TO-005",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 5,
+      "code": "TO-005",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 5,
+      "code": "TO-005",
+      "column": "Pháp lý",
+      "raw": "Sổ đỏ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 5,
+      "code": "TO-005",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản - Đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Hoàn thiện cơ bản", "to": "value" },
+        { "text": "Đã bán", "to": "signal" }
+      ],
+      "value": "Hoàn thiện cơ bản",
+      "note": [],
+      "signal": "sold"
+    },
+
+    {
+      "row": 6,
+      "code": "TO-006",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 6,
+      "code": "TO-006",
+      "column": "Loại căn",
+      "raw": "Biệt thự",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 6,
+      "code": "TO-006",
+      "column": "Pháp lý",
+      "raw": "Đang làm sổ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 6,
+      "code": "TO-006",
+      "column": "Tình trạng căn",
+      "raw": "Bàn giao thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 7,
+      "code": "TO-007",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 7,
+      "code": "TO-007",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 7,
+      "code": "TO-007",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng - đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 7,
+      "code": "TO-007",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 8,
+      "code": "TO-008",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 8,
+      "code": "TO-008",
+      "column": "Loại căn",
+      "raw": "Nhà phố",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 8,
+      "code": "TO-008",
+      "column": "Pháp lý",
+      "raw": "HĐMB; sold",
+      "split": true,
+      "parts": [
+        { "text": "HĐMB", "to": "value" },
+        { "text": "sold", "to": "signal" }
+      ],
+      "value": "HĐMB",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 8,
+      "code": "TO-008",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 9,
+      "code": "TO-009",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 9,
+      "code": "TO-009",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 9,
+      "code": "TO-009",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, đã cọc",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã cọc", "to": "note", "deposit": true }
+      ],
+      "value": "Sổ hồng",
+      "note": ["đã cọc"],
+      "signal": null
+    },
+    {
+      "row": 9,
+      "code": "TO-009",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 10,
+      "code": "TO-010",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 10,
+      "code": "TO-010",
+      "column": "Toà",
+      "raw": "Toà A – Khu B",
+      "split": false,
+      "why": "column-not-split"
+    },
+    {
+      "row": 10,
+      "code": "TO-010",
+      "column": "Loại căn",
+      "raw": "Căn hộ, đã cọc",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "đã cọc", "to": "note", "deposit": true }
+      ],
+      "value": "Condominium",
+      "note": ["đã cọc"],
+      "signal": null
+    },
+    {
+      "row": 10,
+      "code": "TO-010",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 10,
+      "code": "TO-010",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 11,
+      "code": "TO-011",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 11,
+      "code": "TO-011",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 11,
+      "code": "TO-011",
+      "column": "Pháp lý",
+      "raw": "Sổ đỏ - cọc rồi",
+      "split": true,
+      "parts": [
+        { "text": "Sổ đỏ", "to": "value" },
+        { "text": "cọc rồi", "to": "note", "deposit": true }
+      ],
+      "value": "Sổ đỏ",
+      "note": ["cọc rồi"],
+      "signal": null
+    },
+    {
+      "row": 11,
+      "code": "TO-011",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 11,
+      "code": "TO-011",
+      "column": "Ghi chú",
+      "raw": "khách đã xem 2 lần",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 12,
+      "code": "TO-012",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 12,
+      "code": "TO-012",
+      "column": "Loại căn",
+      "raw": "2+1 PN",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 12,
+      "code": "TO-012",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 12,
+      "code": "TO-012",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 13,
+      "code": "TO-013",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 13,
+      "code": "TO-013",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 13,
+      "code": "TO-013",
+      "column": "Pháp lý",
+      "raw": "Sổ-hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 13,
+      "code": "TO-013",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 14,
+      "code": "TO-014",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 14,
+      "code": "TO-014",
+      "column": "Loại căn",
+      "raw": "Căn hộ > 2 tỷ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 14,
+      "code": "TO-014",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 14,
+      "code": "TO-014",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 15,
+      "code": "TO-015",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 15,
+      "code": "TO-015",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 15,
+      "code": "TO-015",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, chủ [Tên] 0900 000 001, đã bán",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 15,
+      "code": "TO-015",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 16,
+      "code": "TO-016",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 16,
+      "code": "TO-016",
+      "column": "Loại căn",
+      "raw": "Căn hộ / gọi 0900 000 002",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 16,
+      "code": "TO-016",
+      "column": "Pháp lý",
+      "raw": "HĐMB",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 16,
+      "code": "TO-016",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 17,
+      "code": "TO-017",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 17,
+      "code": "TO-017",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 17,
+      "code": "TO-017",
+      "column": "Pháp lý",
+      "raw": "chủ đi công tác",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 17,
+      "code": "TO-017",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 18,
+      "code": "TO-018",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 18,
+      "code": "TO-018",
+      "column": "Loại căn",
+      "raw": "Căn hộ / Nhà phố",
+      "split": false,
+      "why": "two-parts-read"
+    },
+    {
+      "row": 18,
+      "code": "TO-018",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 18,
+      "code": "TO-018",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 19,
+      "code": "TO-019",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 19,
+      "code": "TO-019",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 19,
+      "code": "TO-019",
+      "column": "Pháp lý",
+      "raw": "Nguyễn Văn Mẫu",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 19,
+      "code": "TO-019",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 20,
+      "code": "TO-020",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 20,
+      "code": "TO-020",
+      "column": "Toà",
+      "raw": "S1.01 / S1.02",
+      "split": false,
+      "why": "column-not-split"
+    },
+    {
+      "row": 20,
+      "code": "TO-020",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 20,
+      "code": "TO-020",
+      "column": "Pháp lý",
+      "raw": "nguyễn văn mẫu, đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 19
+    },
+    {
+      "row": 20,
+      "code": "TO-020",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 21,
+      "code": "TO-021",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 21,
+      "code": "TO-021",
+      "column": "Loại căn",
+      "raw": "Nhà phố",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 21,
+      "code": "TO-021",
+      "column": "Pháp lý",
+      "raw": "nguyen van mau, đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 19
+    },
+    {
+      "row": 21,
+      "code": "TO-021",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 22,
+      "code": "TO-022",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 22,
+      "code": "TO-022",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 22,
+      "code": "TO-022",
+      "column": "Pháp lý",
+      "raw": "  nguyễn  văn mẫu , đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 19
+    },
+    {
+      "row": 22,
+      "code": "TO-022",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 23,
+      "code": "TO-023",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 23,
+      "code": "TO-023",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 23,
+      "code": "TO-023",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 23,
+      "code": "TO-023",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 24,
+      "code": "TO-023",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 24,
+      "code": "TO-023",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 24,
+      "code": "TO-023",
+      "column": "Pháp lý",
+      "raw": "Ông Nguyễn Văn Mẫu",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 24,
+      "code": "TO-023",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 25,
+      "code": "TO-024",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 25,
+      "code": "TO-024",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 25,
+      "code": "TO-024",
+      "column": "Pháp lý",
+      "raw": "ông nguyễn văn mẫu, đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 24
+    },
+    {
+      "row": 25,
+      "code": "TO-024",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 26,
+      "code": "TO-025",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 26,
+      "code": "TO-025",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 26,
+      "code": "TO-025",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 26,
+      "code": "TO-025",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 27,
+      "code": "TO-026",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 27,
+      "code": "TO-026",
+      "column": "Loại căn",
+      "raw": "Nhà phố",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 27,
+      "code": "TO-026",
+      "column": "Pháp lý",
+      "raw": "HĐMB và chủ đi vắng",
+      "split": true,
+      "parts": [
+        { "text": "HĐMB", "to": "value" },
+        { "text": "chủ đi vắng", "to": "note" }
+      ],
+      "value": "HĐMB",
+      "note": ["chủ đi vắng"],
+      "signal": null
+    },
+    {
+      "row": 27,
+      "code": "TO-026",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 28,
+      "code": "TO-027",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 28,
+      "code": "TO-027",
+      "column": "Loại căn",
+      "raw": "Căn hộ; view hồ",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view hồ", "to": "note" }
+      ],
+      "value": "Condominium",
+      "note": ["view hồ"],
+      "signal": null
+    },
+    {
+      "row": 28,
+      "code": "TO-027",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 28,
+      "code": "TO-027",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 29,
+      "code": "TO-028",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 29,
+      "code": "TO-028",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 29,
+      "code": "TO-028",
+      "column": "Pháp lý",
+      "raw": "Sổ đỏ\nchủ không bắt máy",
+      "split": true,
+      "parts": [
+        { "text": "Sổ đỏ", "to": "value" },
+        { "text": "chủ không bắt máy", "to": "note" }
+      ],
+      "value": "Sổ đỏ",
+      "note": ["chủ không bắt máy"],
+      "signal": null
+    },
+    {
+      "row": 29,
+      "code": "TO-028",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 30,
+      "code": "TO-029",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 30,
+      "code": "TO-029",
+      "column": "Toà",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "column-not-split"
+    },
+    {
+      "row": 30,
+      "code": "TO-029",
+      "column": "Loại căn",
+      "raw": "Biệt thự - bán rồi",
+      "split": true,
+      "parts": [
+        { "text": "Biệt thự", "to": "value" },
+        { "text": "bán rồi", "to": "signal" }
+      ],
+      "value": "Single Family Residence",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 30,
+      "code": "TO-029",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 30,
+      "code": "TO-029",
+      "column": "Tình trạng căn",
+      "raw": "Bàn giao thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 31,
+      "code": "TO-030",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 31,
+      "code": "TO-030",
+      "column": "Toà",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "column-not-split"
+    },
+    {
+      "row": 31,
+      "code": "TO-030",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 31,
+      "code": "TO-030",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, đã bán T11",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã bán T11", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 31,
+      "code": "TO-030",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 32,
+      "code": "TO-031",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 32,
+      "code": "TO-031",
+      "column": "Loại căn",
+      "raw": "Căn hộ / view sông / đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view sông", "to": "note" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Condominium",
+      "note": ["view sông"],
+      "signal": "sold"
+    },
+    {
+      "row": 32,
+      "code": "TO-031",
+      "column": "Pháp lý",
+      "raw": "Đang làm sổ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 32,
+      "code": "TO-031",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 33,
+      "code": "TO-032",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 33,
+      "code": "TO-032",
+      "column": "Loại căn",
+      "raw": "Căn hộ / view sông",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view sông", "to": "note" }
+      ],
+      "value": "Condominium",
+      "note": ["view sông"],
+      "signal": null
+    },
+    {
+      "row": 33,
+      "code": "TO-032",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, chủ k nghe máy",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "chủ k nghe máy", "to": "note" }
+      ],
+      "value": "Sổ hồng",
+      "note": ["chủ k nghe máy"],
+      "signal": null
+    },
+    {
+      "row": 33,
+      "code": "TO-032",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 33,
+      "code": "TO-032",
+      "column": "Ghi chú",
+      "raw": "góc đẹp",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 34,
+      "code": "TO-033",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 34,
+      "code": "TO-033",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 34,
+      "code": "TO-033",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 34,
+      "code": "TO-033",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản - Đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Hoàn thiện cơ bản", "to": "value" },
+        { "text": "Đã bán", "to": "signal" }
+      ],
+      "value": "Hoàn thiện cơ bản",
+      "note": [],
+      "signal": "sold"
+    },
+
+    {
+      "row": 35,
+      "code": "TO-034",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 35,
+      "code": "TO-034",
+      "column": "Loại căn",
+      "raw": "Nhà phố",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 35,
+      "code": "TO-034",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng-đã bán",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 35,
+      "code": "TO-034",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 36,
+      "code": "TO-035",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 36,
+      "code": "TO-035",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 36,
+      "code": "TO-035",
+      "column": "Pháp lý",
+      "raw": "HĐMB",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 36,
+      "code": "TO-035",
+      "column": "Tình trạng căn",
+      "raw": "Thô, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Thô", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Thô",
+      "note": [],
+      "signal": "sold"
+    },
+
+    {
+      "row": 37,
+      "code": "TO-036",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 37,
+      "code": "TO-036",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 37,
+      "code": "TO-036",
+      "column": "Pháp lý",
+      "raw": "Đang làm sổ, chủ hẹn tuần sau",
+      "split": true,
+      "parts": [
+        { "text": "Đang làm sổ", "to": "value" },
+        { "text": "chủ hẹn tuần sau", "to": "note" }
+      ],
+      "value": "Đang làm sổ",
+      "note": ["chủ hẹn tuần sau"],
+      "signal": null
+    },
+    {
+      "row": 37,
+      "code": "TO-036",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 38,
+      "code": "TO-037",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 38,
+      "code": "TO-037",
+      "column": "Loại căn",
+      "raw": "Nhà phố/mặt tiền",
+      "split": true,
+      "parts": [
+        { "text": "Nhà phố", "to": "value" },
+        { "text": "mặt tiền", "to": "note" }
+      ],
+      "value": "Townhouse",
+      "note": ["mặt tiền"],
+      "signal": null
+    },
+    {
+      "row": 38,
+      "code": "TO-037",
+      "column": "Pháp lý",
+      "raw": "Sổ đỏ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 38,
+      "code": "TO-037",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 39,
+      "code": "TO-038",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 39,
+      "code": "TO-038",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 39,
+      "code": "TO-038",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 39,
+      "code": "TO-038",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện, nội thất cơ bản",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 39,
+      "code": "TO-038",
+      "column": "Ghi chú",
+      "raw": "chủ ở nước ngoài",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 40,
+      "code": "TO-039",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 40,
+      "code": "TO-039",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 40,
+      "code": "TO-039",
+      "column": "Pháp lý",
+      "raw": "chủ k nghe máy, hẹn tuần sau",
+      "split": false,
+      "why": "no-part-read"
+    },
+    {
+      "row": 40,
+      "code": "TO-039",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 41,
+      "code": "TO-040",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 41,
+      "code": "TO-040",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 41,
+      "code": "TO-040",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, bán rồi",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "bán rồi", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 41,
+      "code": "TO-040",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 42,
+      "code": "TO-041",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 42,
+      "code": "TO-041",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 42,
+      "code": "TO-041",
+      "column": "Pháp lý",
+      "raw": "Nguyễn Văn Mẫu, đã bán",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 42,
+      "code": "TO-041",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 43,
+      "code": "TO-042",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 43,
+      "code": "TO-042",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 43,
+      "code": "TO-042",
+      "column": "Pháp lý",
+      "raw": "HĐMB",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 43,
+      "code": "TO-042",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 43,
+      "code": "TO-042",
+      "column": "Ghi chú",
+      "raw": "xem nhà buổi tối",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 44,
+      "code": "TO-043",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 44,
+      "code": "TO-043",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 44,
+      "code": "TO-043",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng / đã cọc",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã cọc", "to": "note", "deposit": true }
+      ],
+      "value": "Sổ hồng",
+      "note": ["đã cọc"],
+      "signal": null
+    },
+    {
+      "row": 44,
+      "code": "TO-043",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 45,
+      "code": "TO-044",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 45,
+      "code": "TO-044",
+      "column": "Toà",
+      "raw": "A, đã bán",
+      "split": false,
+      "why": "column-not-split"
+    },
+    {
+      "row": 45,
+      "code": "TO-044",
+      "column": "Loại căn",
+      "raw": "Biệt thự",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 45,
+      "code": "TO-044",
+      "column": "Pháp lý",
+      "raw": "Sổ đỏ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 45,
+      "code": "TO-044",
+      "column": "Tình trạng căn",
+      "raw": "Bàn giao thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 46,
+      "code": "TO-045",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 46,
+      "code": "TO-045",
+      "column": "Loại căn",
+      "raw": "Căn hộ - view sông",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view sông", "to": "note" }
+      ],
+      "value": "Condominium",
+      "note": ["view sông"],
+      "signal": null
+    },
+    {
+      "row": 46,
+      "code": "TO-045",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 46,
+      "code": "TO-045",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 47,
+      "code": "TO-046",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 47,
+      "code": "TO-046",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 47,
+      "code": "TO-046",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng ,  chủ k nghe máy ,đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "chủ k nghe máy", "to": "note" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": ["chủ k nghe máy"],
+      "signal": "sold"
+    },
+    {
+      "row": 47,
+      "code": "TO-046",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 48,
+      "code": "TO-047",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 48,
+      "code": "TO-047",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 48,
+      "code": "TO-047",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, chủ k nghe máy, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "chủ k nghe máy", "to": "note" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": ["chủ k nghe máy"],
+      "signal": "sold"
+    },
+    {
+      "row": 48,
+      "code": "TO-047",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện cơ bản",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 49,
+      "code": "TO-048",
+      "column": "Phân khu",
+      "raw": "Ocean Park 2 – The Empire",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 49,
+      "code": "TO-048",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 49,
+      "code": "TO-048",
+      "column": "Pháp lý",
+      "raw": "chủ k nghe máy, đã bán",
+      "split": true,
+      "parts": [
+        { "text": "chủ k nghe máy", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "chủ k nghe máy",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 49,
+      "code": "TO-048",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 50,
+      "code": "TO-049",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 50,
+      "code": "TO-049",
+      "column": "Loại căn",
+      "raw": "Căn hộ – view hồ",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "view hồ", "to": "note" }
+      ],
+      "value": "Condominium",
+      "note": ["view hồ"],
+      "signal": null
+    },
+    {
+      "row": 50,
+      "code": "TO-049",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, đã bán T11/2024",
+      "split": true,
+      "parts": [
+        { "text": "Sổ hồng", "to": "value" },
+        { "text": "đã bán T11/2024", "to": "signal" }
+      ],
+      "value": "Sổ hồng",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 50,
+      "code": "TO-049",
+      "column": "Tình trạng căn",
+      "raw": "Thô, đã cọc",
+      "split": false,
+      "why": "no-signal",
+      "deposit": true
+    },
+
+    {
+      "row": 51,
+      "code": "TO-050",
+      "column": "Phân khu",
+      "raw": "Ocean Park 3 – The Crown",
+      "split": false,
+      "why": "no-signal"
+    },
+    {
+      "row": 51,
+      "code": "TO-050",
+      "column": "Loại căn",
+      "raw": "Căn hộ / Nhà phố / đã bán",
+      "split": true,
+      "parts": [
+        { "text": "Căn hộ", "to": "value" },
+        { "text": "Nhà phố", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": null,
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 51,
+      "code": "TO-050",
+      "column": "Pháp lý",
+      "raw": "HĐMB, đã bán.",
+      "split": true,
+      "parts": [
+        { "text": "HĐMB", "to": "value" },
+        { "text": "đã bán.", "to": "signal" }
+      ],
+      "value": "HĐMB",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 51,
+      "code": "TO-050",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 52,
+      "code": "TO-051",
+      "column": "Phân khu",
+      "raw": "The Empire – đã bán",
+      "split": true,
+      "parts": [
+        { "text": "The Empire", "to": "value" },
+        { "text": "đã bán", "to": "signal" }
+      ],
+      "value": "The Empire",
+      "note": [],
+      "signal": "sold"
+    },
+    {
+      "row": 52,
+      "code": "TO-051",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 52,
+      "code": "TO-051",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 52,
+      "code": "TO-051",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+
+    {
+      "row": 53,
+      "code": "TO-052",
+      "column": "Phân khu",
+      "raw": "The Empire",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 53,
+      "code": "TO-052",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 53,
+      "code": "TO-052",
+      "column": "Pháp lý",
+      "raw": "Nguyễn Văn Mẫu đi vắng",
+      "split": false,
+      "why": "personal-data"
+    },
+    {
+      "row": 53,
+      "code": "TO-052",
+      "column": "Tình trạng căn",
+      "raw": "đã cọc",
+      "split": false,
+      "why": "one-part",
+      "deposit": true
+    },
+
+    {
+      "row": 54,
+      "code": "TO-053",
+      "column": "Phân khu",
+      "raw": "The Empire",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 54,
+      "code": "TO-053",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 54,
+      "code": "TO-053",
+      "column": "Pháp lý",
+      "raw": "nguyễn văn mẫu di vắng, đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 53
+    },
+    {
+      "row": 54,
+      "code": "TO-053",
+      "column": "Tình trạng căn",
+      "raw": "Hoàn thiện",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 55,
+      "code": "TO-054",
+      "column": "Phân khu",
+      "raw": "The Empire",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 55,
+      "code": "TO-054",
+      "column": "Loại căn",
+      "raw": "Căn hộ",
+      "split": false,
+      "why": "one-part"
+    },
+    {
+      "row": 55,
+      "code": "TO-054",
+      "column": "Pháp lý",
+      "raw": "Sổ hồng, nguyễn văn mẫu gọi lại, đã bán",
+      "split": false,
+      "why": "masked-twin",
+      "twinOf": 19
+    },
+    {
+      "row": 55,
+      "code": "TO-054",
+      "column": "Tình trạng căn",
+      "raw": "Thô",
+      "split": false,
+      "why": "one-part"
+    }
+  ],
+  "rows": [
+    {
+      "row": 2,
+      "code": "TO-002",
+      "note": "chủ k nghe máy",
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 3,
+      "code": "TO-003",
+      "note": "chủ cần bán gấp, có thương lượng",
+      "proposal": null,
+      "status": "Đang bán",
+      "against": false
+    },
+    {
+      "row": 4,
+      "code": "TO-004",
+      "note": "view sông",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 5,
+      "code": "TO-005",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 7,
+      "code": "TO-007",
+      "note": null,
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 8,
+      "code": "TO-008",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 9,
+      "code": "TO-009",
+      "note": "đã cọc",
+      "proposal": null,
+      "status": "Đang bán",
+      "against": false
+    },
+    {
+      "row": 10,
+      "code": "TO-010",
+      "note": "đã cọc",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 11,
+      "code": "TO-011",
+      "note": "khách đã xem 2 lần · cọc rồi",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 26,
+      "code": "TO-025",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 27,
+      "code": "TO-026",
+      "note": "chủ đi vắng",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 28,
+      "code": "TO-027",
+      "note": "view hồ",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 29,
+      "code": "TO-028",
+      "note": "chủ không bắt máy",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 30,
+      "code": "TO-029",
+      "note": null,
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 31,
+      "code": "TO-030",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 32,
+      "code": "TO-031",
+      "note": "view sông",
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 33,
+      "code": "TO-032",
+      "note": "góc đẹp · view sông, chủ k nghe máy",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 34,
+      "code": "TO-033",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 36,
+      "code": "TO-035",
+      "note": null,
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 37,
+      "code": "TO-036",
+      "note": "chủ hẹn tuần sau",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 38,
+      "code": "TO-037",
+      "note": "mặt tiền",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 39,
+      "code": "TO-038",
+      "note": "chủ ở nước ngoài",
+      "proposal": null,
+      "status": "Đang bán",
+      "against": false
+    },
+    {
+      "row": 41,
+      "code": "TO-040",
+      "note": null,
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 43,
+      "code": "TO-042",
+      "note": "xem nhà buổi tối",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 44,
+      "code": "TO-043",
+      "note": "đã cọc",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 46,
+      "code": "TO-045",
+      "note": "view sông",
+      "proposal": null,
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 47,
+      "code": "TO-046",
+      "note": "chủ k nghe máy",
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 48,
+      "code": "TO-047",
+      "note": "chủ k nghe máy",
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 49,
+      "code": "TO-048",
+      "note": null,
+      "proposal": "sold",
+      "status": "Đang bán",
+      "against": true
+    },
+    {
+      "row": 50,
+      "code": "TO-049",
+      "note": "view hồ",
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 51,
+      "code": "TO-050",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    },
+    {
+      "row": 52,
+      "code": "TO-051",
+      "note": null,
+      "proposal": "sold",
+      "status": "",
+      "against": false
+    }
+  ],
+  "counts": {
+    "rows": 55,
+    "cells": 230,
+    "split": 33,
+    "notSplit": 197,
+    "proposals": 17,
+    "against": 7,
+    "deposit": 6
+  }
+}
