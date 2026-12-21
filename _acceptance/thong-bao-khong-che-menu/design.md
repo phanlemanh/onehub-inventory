@@ -1,0 +1,68 @@
+# Thiết kế: thong-bao-khong-che-menu — bài Review Focus 5 không còn bấm vào thông báo
+
+Dãy K (Studio), đợt `studio`, nhánh `fix/thong-bao-khong-che-menu` từ main `847db93ac`. Nguồn: thẻ Cổng Bằng chứng của
+DT-2, mục Ngoài-9, chủ kho ký «mở hợp đồng mới». G duyệt hàng (K-3). Chẩn đoán: K-2112-13. Nháp một trang nằm trong
+thư mục ghi chú của G (`K-dt2-ngoai9-nhap-hop-dong.md`).
+
+## Vấn đề
+
+`tests/e2e-db/san-sang-ban.spec.ts:166` (Review Focus 5), khổ 1440, bước «Xoá ảnh» bấm lặp tới hết 90 giây. Ở cây
+DT-2 `500f6222a` bài đỏ 3/5 trên Mini M6 (chứng của C). Main và cây 18d xanh. Trên Studio cùng commit, mình chạy 30 lượt
+đều xanh: chạy thường, CPU ×6, trễ máy chủ 2,5 s.
+
+## Nguyên nhân (đã đo, K-2112-13)
+
+| Điều đo | Số |
+|---|---|
+| Thông báo lỗi, khi hồ sơ có chân 69 px | y = 734–807, x = 1060–1416 |
+| Thông báo lỗi, khi không có chân | y = 803–876 |
+| Nút «…» của ảnh 2, giữa các lượt | y = 456 … 744 |
+| Mục «Xoá ảnh» so với nút | thấp hơn 121 px khi menu mở xuống; menu lật lên khi gần đáy |
+
+- **Thông báo được nâng.** Bản 3g (`src/components/candidate/record-footer.ts`) đẩy thông báo lên trên chân hồ sơ.
+- **DT-2 mở rộng chân.** DT-2 AC-1 cho chân hiện ở mọi trạng thái với người giữ căn, nên thông báo bị nâng cả ở ca RF5
+  (tin «Incomplete»).
+- **Bài kiểm.** Vị trí ô ảnh đổi theo từng lượt. Khi «Xoá ảnh» rơi vào dải của thông báo, Playwright đưa con trỏ lên thông
+  báo. Sonner 2.0.8 dừng đếm giờ khi con trỏ nằm trên thông báo (`node_modules/sonner/dist/index.mjs:667`), nên thông báo
+  không bao giờ tắt.
+- **Sản phẩm, mức nhẹ.** Người thật ở khổ 1440 cũng bị che như vậy cho tới khi dời chuột chừng 4 giây. Không chạm dữ
+  liệu, quyền hay dữ liệu cá nhân.
+
+## Cách sửa (lối A, máy khuyên)
+
+1. Thêm một hàm vào `tests/e2e-db/anh-can-the-gioi.ts`: dời con trỏ về góc trên trái, rồi chờ mọi thông báo biến mất
+   (`toHaveCount(0)`). Đây là đúng cách một người làm khi bị che. Tiền lệ gần giống: chủ kho «Cho sửa» một bài đo khác
+   bằng cách chờ thông báo tắt hẳn (sổ `luat-cham-va-bai-do-hong`, dòng `d-20261211T224614Z-38`). Tiền lệ ấy không quyết
+   bài này, nên lối A là Hỏi-1 trên thẻ.
+2. Review Focus 5 gọi hàm ấy ngay trước bước ghi ảnh. Mọi khẳng định giữ nguyên: lời từ chối lần hai vẫn hiện, ảnh vẫn
+   còn hai.
+3. Spec mới `tests/e2e-db/thong-bao-che-menu.spec.ts` (1440) dựng đúng ca bị che, có hai chiều trên cùng một chỗ:
+   - **Ép vị trí.** Bài đo khoảng cách giữa nút và mục, cuộn hồ sơ để tâm mục nằm giữa thông báo, rồi kiểm lại bằng
+     `elementFromPoint`. Nếu không đặt được thì đỏ với câu «điều kiện chưa đạt: mục menu không nằm dưới thông báo».
+   - **Chiều đỏ.** Bấm chuột (`page.mouse.click`) vào đúng tâm mục đã đo. Không có lời từ chối mới, menu còn mở, ảnh
+     còn hai, và vị trí cuộn cùng toạ độ mục giống trước khi bấm. Đây là bằng chứng giới hạn sản phẩm còn đó. Không
+     dùng cú bấm của locator, vì cú bấm ấy tự cuộn mục và thử lại nên có thể né được thông báo (gap-probe P1).
+   - **Chiều xanh.** Sau hàm ở bước 1, cú bấm thật vào «Xoá ảnh» xong trong 5 s. Lời từ chối lần hai hiện, ảnh còn hai.
+4. Phép soi chênh lệch (chép từ `on-dinh-bai-chap-chon`): chỉ ba tệp bài kiểm và thư mục hồ sơ đổi, không bỏ dòng
+   `expect` nào, không thêm `retries`, `test.slow`, `setTimeout` của test hay `skip`, `only`.
+
+## Lối B (Hỏi-2 cho chủ kho)
+
+Menu mở sau một thông báo luôn bấm được: lớp menu nằm trên thông báo, hoặc thông báo nhường chỗ khi có menu mở.
+
+- **Ràng buộc.** Phải sửa ngoài `src/components/ui`, vì vendor không sửa (skill inventory-ui).
+- **Chỗ đổi.** Lớp phủ của cả app: menu, hộp thoại, thông báo.
+- **Giá.** Một quyết định thiết kế toàn app, phép đo ở bốn khổ, khoảng một lượt chấm.
+- **Máy khuyên không làm ở vòng này.** Ảnh hưởng nhẹ, và thông báo của cả app đều cư xử như vậy.
+
+## Rủi ro
+
+- Ép vị trí dựa vào việc hồ sơ cuộn được. Nếu hồ sơ quá ngắn để cuộn, bài đỏ có tên ở bước điều kiện chứ không xanh
+  giả.
+- Chờ thông báo tắt thêm khoảng 4 giây cho mỗi lượt RF5.
+
+## Máy và cây chấm
+
+AC-4 chấm trên Mini M6 (máy từng đỏ 3/5), ở cây có chân hồ sơ của DT-2 (chứa `500f6222a`). Nhánh gộp main sau khi DT-2
+và #385 vào; cây chưa có DT-2 thì E4 thoát 2, không xanh rỗng. Bài cũ chạy kèm làm đối chứng thông tin, vì ở Studio nó
+xanh 30/30.

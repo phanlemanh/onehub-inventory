@@ -1,0 +1,37 @@
+schema_version: 1
+feature_slug: thong-bao-khong-che-menu
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). Bài có Postgres chạy trên lane
+# của hồ sơ (DB_LANE tbm, DB_PORT 5652; chay.sh tự make db-up khi cổng chưa mở). Mỗi phép đo mới có chiều xanh trên
+# vật thật và chiều đỏ trên bản sao bị phá đúng một kiểu, với thông điệp ghim.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/thong-bao-khong-che-menu/rang/chay.sh E1
+    long_running: 30
+    paths: ["tests/e2e-db/san-sang-ban.spec.ts", "tests/e2e-db/anh-can-the-gioi.ts", "src/**", "_acceptance/thong-bao-khong-che-menu/rang/**"]
+    expected: "exit 0; Review Focus 5 chạy một lượt ở 1440 và một lượt ở 360, --retries=0, cả hai xanh, và log mỗi khổ có dòng 'K-RF5 truoc-menu: thông báo 0' (khẳng định lúc chạy: [data-sonner-toast] toHaveCount(0) ngay trước photoMenu); thiếu dòng ở khổ nào thì thoát 1 'kiem-goi: thiếu dòng truoc-menu ở <khổ>'. Lớp phụ: kiem-goi.mjs in 'kiem-goi: Review Focus 5 gọi thongBaoTat trước photoMenu(page, 1, \"Xoá ảnh\")'. Chiều đỏ: bản sao san-sang-ban.spec.ts bỏ lời gọi thongBaoTat thoát 1 với 'kiem-goi: Review Focus 5 mở menu ảnh khi chưa chờ thông báo tắt'; bản sao anh-can-the-gioi.ts bỏ dòng toHaveCount(0) trong thongBaoTat thoát 1 với 'kiem-goi: thongBaoTat không chờ thông báo biến mất'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/thong-bao-khong-che-menu/rang/chay.sh E2
+    long_running: 20
+    paths: ["tests/e2e-db/thong-bao-che-menu.spec.ts", "tests/e2e-db/anh-can-the-gioi.ts", "src/**", "_acceptance/thong-bao-khong-che-menu/rang/**"]
+    expected: "exit 0; tests/e2e-db/thong-bao-che-menu.spec.ts ở 1440, --retries=0: 1 passed; log in 'K-CHE dieu-kien: tâm mục <x>,<y> nằm trong thông báo <x>,<y>,<w>,<h>; phần tử trên cùng: thông báo', 'K-CHE chieu-do: bấm chuột tại tâm mục — không lời từ chối mới, menu còn mở, ảnh còn 2, cuộn <a>→<a>, mục <y>→<y>' và 'K-CHE chieu-xanh: bấm «Xoá ảnh» xong sau <ms> ms; ảnh còn 2'. Chiều đỏ dùng page.mouse.click vào tâm đã đo (không dùng cú bấm của locator, vì cú bấm ấy tự cuộn và thử lại); cú bấm lọt tới mục (có lời từ chối mới) thì ca đỏ 'chiều đỏ không đỏ: mục menu không còn bị che'; vị trí cuộn hay toạ độ mục đổi trong lúc bấm thì ca đỏ 'vị trí đã đổi trong lúc bấm thử'; điều kiện không đạt thì ca đỏ 'điều kiện chưa đạt: mục menu không nằm dưới thông báo'. Đối chứng dương của điều kiện: cặp phá ép vị trí đã chạy trên Mini M6 ở cây DT-2 (cây nguyên: thông báo che; cây không nâng thông báo: không che) — số ghi ở design.md."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/thong-bao-khong-che-menu/rang/chay.sh E3
+    paths: ["tests/e2e-db/**", "_acceptance/config.yaml", "_acceptance/thong-bao-khong-che-menu/rang/**"]
+    expected: "exit 0; kiem-diff.mjs so mọi tệp nhánh đổi với merge-base của HEAD và origin/main (diff -U0), chỉ miễn _acceptance/thong-bao-khong-che-menu/ và wiki/log/, và in 'kiem-diff: <k> tệp, <a> dòng thêm, <b> dòng bỏ, đều trong phép; không dòng expect nào bị bỏ'. two-way.mjs chạy ma trận viết trước 10 chiều đỏ trên bản sao, mỗi chiều thoát 1 với thông điệp ghim 'ngoài phép: <tệp>: thêm «<dòng>»' hoặc 'ngoài phép: <tệp>: bỏ «<dòng>»' hoặc 'ngoài phép: <tệp>: tệp ngoài danh sách': (1) thêm 'test.describe.configure({ retries: 1 });' vào san-sang-ban.spec.ts; (2) thêm 'test.slow();' vào san-sang-ban.spec.ts; (3) thêm 'test.setTimeout(180_000);' vào thong-bao-che-menu.spec.ts; (4) thêm 'test.skip(true);' vào thong-bao-che-menu.spec.ts; (5) thêm 'test.fixme(true);' vào thong-bao-che-menu.spec.ts; (6) đổi một 'test(' thành 'test.only(' trong san-sang-ban.spec.ts; (7) thêm 'const retries = 2;' vào anh-can-the-gioi.ts; (8) bỏ một dòng 'await expect(' trong san-sang-ban.spec.ts; (9) bỏ một dòng 'await expect(' trong anh-can-the-gioi.ts; (10) thêm một dòng vào _acceptance/config.yaml thoát 1 với 'ngoài phép: _acceptance/config.yaml: tệp ngoài danh sách'. two-way.mjs in 'two-way: 10/10 chiều đỏ đúng thông điệp'. Đối chứng: bản sao y nguyên thoát 0. Nhánh không còn thay đổi riêng thì thoát 2 'không còn thay đổi riêng để soi'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/thong-bao-khong-che-menu/rang/chay.sh E4
+    long_running: 50
+    paths: ["tests/e2e-db/san-sang-ban.spec.ts", "tests/e2e-db/thong-bao-che-menu.spec.ts", "tests/e2e-db/anh-can-the-gioi.ts", "src/**", "_acceptance/thong-bao-khong-che-menu/rang/**"]
+    expected: "exit 0; chạy trên Mini M6; trước hết kiểm `git merge-base --is-ancestor 500f6222a HEAD`, sai thì thoát 2 'cây chấm chưa có chân DT-2'. --retries=0, một worker: Review Focus 5 ở 1440 --repeat-each=20, ở 360 --repeat-each=5, thong-bao-che-menu.spec.ts ở 1440 --repeat-each=10; bao.mjs in 'bao: RF5 1440: 20/20 xanh', 'bao: RF5 360: 5/5 xanh', 'bao: che-menu 1440: 10/10 xanh'. Thiếu lượt hay có lượt đỏ thì thoát 1 'bao: cần <n>/<n> lượt xanh cho <nhóm>, không thử lại'. Đối chứng của bài cũ (thông tin, không chặn): RF5 bản ở merge-base, cùng cây và cùng máy, --repeat-each=20, in 'bao: RF5 cũ: <đỏ>/20 đỏ, <m> lần intercepts pointer events' hoặc 'bao: đối chứng không tái hiện'. Chiều đỏ của bộ đếm: bao.mjs --tu-kiem đọc hai log THẬT chép vào rang/mau/ — log của C trên Mini M6 ở cây DT-2 (3 failed, 2 passed) thoát 1 với 'bao: cần 5/5 lượt xanh cho RF5 1440', và log xanh của lượt cặp phá thoát 0."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
