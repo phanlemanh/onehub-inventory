@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: fd43112352cf3128c3c17e58e9802d275ab68bfa
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-21
 ---
 
 # Evidence Report: nhan-can-va-doi-nguoi-giu
