@@ -118,6 +118,28 @@ e15_chia() {
   node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" || code=1
   return "$code"
 }
+# E15db (owner, Lối ra 18d vòng 8: way 1): the tests/db step of E15 in the same two turns, and chi-mot-ky-vong. The
+# whole tests/e2e-db step leaves the eval; CI's e2e-db job on the PR head runs it. Runs alone (chay_rieng).
+e15_db() {
+  local D=".acceptance-runs/$T/e15-db" code=0 c=0 f
+  mkdir -p "$D" && find "$D" -mindepth 1 -delete
+  npx vitest list -c vitest.db.config.ts tests/db --filesOnly --json="$D/db-tep.json" > /dev/null 2>&1 || {
+    echo "e15-db: không liệt kê được tệp tests/db" >&2; return 1; }
+  local rieng=(tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts) bo=()
+  for f in "${rieng[@]}"; do bo+=(--exclude "$f"); done
+  ( DEM_RA="$D/db-1.json" mot_luot $VDB tests/db "${bo[@]}" ) > "$D/db.log" 2>&1 || c=$?
+  echo "e15-db: tests/db lượt 1 thoát $c, chạy trên $(hostname -s)" >&2
+  [ "$c" -eq 0 ] || code=1
+  c=0
+  { echo "e15-db: tải trước lượt 2 tests/db: $(uptime)"; } > "$D/db-cach-ly.log"
+  ( DEM_RA="$D/db-2.json" mot_luot $VDB "${rieng[@]}" ) >> "$D/db-cach-ly.log" 2>&1 || c=$?
+  echo "e15-db: tests/db lượt 2 (${rieng[*]}) thoát $c, chạy trên $(hostname -s)" >&2
+  [ "$c" -eq 0 ] || code=1
+  for f in "$D/db.log" "$D/db-cach-ly.log"; do echo "── $f"; tail -n 12 "$f"; done
+  node "_acceptance/$T/rang/gop-db.mjs" "$D/db-tep.json" "$D/db-1.json" "$D/db-2.json" || code=1
+  node "_acceptance/$T/rang/chi-mot-ky-vong.mjs" || code=1
+  return "$code"
+}
 case "${1:-}" in
   E1) $V src/modules/listings/keeper.test.ts -t "nhan-can" && $VDB tests/db/$F.db.test.ts -t "nhan-can" \
       && $VDB tests/db/$F-pha.db.test.ts -t "pha-thu-nhan-de-nguoi-giu" ;;
@@ -148,5 +170,8 @@ case "${1:-}" in
       echo "E15 gốc: $(git rev-parse "${BASE:-$(git merge-base HEAD origin/main)}")"
       if [ "${E15_CHIA:-1}" -gt 1 ]; then e15_chia "$E15_CHIA"; else
       mot_luot $VDB tests/db && $PWDB tests/e2e-db && node "_acceptance/$T/rang/chi-mot-ky-vong.mjs"; fi ;;
-  *) echo "usage: chay.sh E1..E13 | E15 (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
+  E15db) if [ -n "${GOC_18D:-}" ]; then export BASE="$GOC_18D"; fi
+      echo "E15 gốc: $(git rev-parse "${BASE:-$(git merge-base HEAD origin/main)}")"
+      e15_db ;;
+  *) echo "usage: chay.sh E1..E13 | E15 | E15db (E14 runs through config:executors.script.e2e)" >&2; exit 2 ;;
 esac
