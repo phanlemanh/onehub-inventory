@@ -2,6 +2,7 @@
 // fixed timestamps, no clock. The pseudo-random generator is mulberry32, taken from onehub-quy-hang commit 1f8a6edd
 // (packages/db/seed/du-lieu-mau.mjs).
 import { LABELS } from "../../generated/labels";
+import { SAMPLE_VIEWER } from "../contacts";
 import type {
   Company,
   Listing,
@@ -276,6 +277,21 @@ export function sampleKeeperOf(listingId: string): SampleKeeper {
   if (!listingId.startsWith(SAMPLE_ID_PREFIX) || Number.isNaN(n) || n % 5 === 0) return null;
   if (n % 5 === 1) return { kind: "viewer" };
   return { kind: "other", name: `[Tên] ${String((n % 7) + 1).padStart(2, "0")}` };
+}
+
+/**
+ * The keeper of a sample listing by code and name (row BH-6): the code is fixed by the keeper — one code for the viewer,
+ * one for each `[Tên] 0x` — so a filter on the keeper column picks the same units every time. Nobody: nothing.
+ */
+export function sampleKeeperCodeOf(listingId: string): { key: string; name: string } | null {
+  const keeper = sampleKeeperOf(listingId);
+  if (keeper === null) return null;
+  if (keeper.kind === "viewer")
+    return { key: "00000000-0000-4000-8000-00000000b000", name: SAMPLE_VIEWER };
+  return {
+    key: `00000000-0000-4000-8000-00000000b0${keeper.name.slice(-2)}`,
+    name: keeper.name,
+  };
 }
 
 /** Statuses of an open listing: a unit has at most one of these per company (rule one-open-listing-per-unit, row 3b). */

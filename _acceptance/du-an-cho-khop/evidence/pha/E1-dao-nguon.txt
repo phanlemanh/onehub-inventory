@@ -1,0 +1,8 @@
+case: E1-dao-nguon
+broken: the company's projects come first
+files: src/modules/company-config/project-names.ts
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop.test.ts -t project search
+exit: 1
+pinned: company project listed before the catalog
+said: AssertionError: company project listed before the catalog: expected 'company project listed before the cat…' to be null
+result: red as pinned

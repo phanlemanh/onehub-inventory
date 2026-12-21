@@ -54,7 +54,11 @@ export async function rowsShown(page: Page): Promise<void> {
  */
 export async function regionHydrated(page: Page): Promise<void> {
   if (isPhone(page)) {
-    await expect(page.locator('[data-slot="phone-filter-button"]')).toBeEnabled();
+    // While the page streams in, the server's copy of the region can stay hidden beside the live one for a moment, with a
+    // filter button of its own: wait until one is left, then read it. Two that stay are a fault, and red.
+    const button = page.locator('[data-slot="phone-filter-button"]');
+    await expect(button).toHaveCount(1);
+    await expect(button).toBeEnabled();
     await page.waitForLoadState("networkidle");
     return;
   }

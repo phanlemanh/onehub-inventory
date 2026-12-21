@@ -5,6 +5,7 @@ import type { Column } from "@tanstack/react-table";
 import type { DataGridFeatures } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnFilter } from "@/components/reui/data-grid/data-grid-column-filter";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 import type { TypedColumn } from "./column-kind";
 import { GRID_COPY } from "./grid-copy";
@@ -39,7 +40,13 @@ export function ColumnFilterCell<TData extends object>({
       <div
         data-slot="column-filter"
         data-filter-mode={mode}
-        className="min-w-0 overflow-hidden pt-1 [&_button]:h-7"
+        // A column of people is as wide as its names, which leaves no room for a name beside «Chọn» (row BH-6, AC-8): it
+        // keeps the block's own compact form, how many are picked, at every width. The «Đang lọc» strip says which.
+        className={cn(
+          "min-w-0 overflow-hidden pt-1 [&_button]:h-7",
+          spec.valueLabels &&
+            "[&_button>[data-slot=badge]]:inline-flex [&_button>[data-slot=separator]]:mx-0 [&_button>div:last-child]:hidden",
+        )}
       >
         <DataGridColumnFilter
           column={column}

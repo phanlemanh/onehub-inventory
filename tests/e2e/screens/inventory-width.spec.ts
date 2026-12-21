@@ -4,8 +4,9 @@
 // company's own columns of row 7e. Row 3g (owner's option C, 2026-11-17; sửa sau ký) adds the four details after the
 // bedrooms, thirteen data columns: the same rule now holds with the second column folded too — Căn to Về tay whole in
 // the first view, the rest inside the grid's own scroll. Row NT-G (Hỏi-4) adds Phân khu before the state, fourteen data
-// columns: the rule stands unchanged, with one more column inside it. At every size the page itself never scrolls sideways; the test
-// prints how many data columns are in view.
+// columns: the rule stands unchanged, with one more column inside it. Row BH-6 adds the keeper column, shown by default,
+// fifteen data columns: the rule stands unchanged. At every size the page itself never scrolls sideways; the test prints
+// how many data columns are in view.
 import { expect, test, type Page } from "@playwright/test";
 
 import { assertCardsNotTable, isPhone, regionReady, rowsShown } from "../phone-list";
@@ -71,23 +72,23 @@ function checkFirstView(m: Measure): void {
 }
 
 test.describe("inventory width", () => {
-  test("at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll", async ({
+  test("at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll", async ({
     page,
   }, info) => {
     test.skip(info.project.name !== "1440", "do o kho 1440");
     const m = await measure(page, "folded");
-    expect(m.total).toBe(14);
+    expect(m.total).toBe(15);
     expect(() => checkFirstView(m)).not.toThrow();
     expect(m.pageOverflow).toBeLessThanOrEqual(0);
     console.log(`inventory 1440, second column folded: ${m.full}/${m.total} data columns in view`);
   });
 
-  test("at 1440, second column open: fourteen columns, Căn to Về tay in the first view, the page does not scroll", async ({
+  test("at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll", async ({
     page,
   }, info) => {
     test.skip(info.project.name !== "1440", "do o kho 1440");
     const m = await measure(page, "open");
-    expect(m.total).toBe(14);
+    expect(m.total).toBe(15);
     expect(() => checkFirstView(m)).not.toThrow();
     expect(m.pageOverflow).toBeLessThanOrEqual(0);
     console.log(`inventory 1440, second column open: ${m.full}/${m.total} data columns in view`);

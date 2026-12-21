@@ -1,0 +1,45 @@
+{
+  "id": "chosen-inventory-6",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "shows",
+      "what": "Ô lọc của cột «Đầu chủ» khi đã chọn hiện số giá trị đã chọn («Chọn 1»), không hiện tên; tên đầy đủ ở dải «Đang lọc»",
+      "where": "src/components/candidate/column-filter-cell.tsx:43",
+      "basis": "cột theo tên không đủ chỗ cho tên cạnh «Chọn» (AC-8); sổ BH-6 Treo-11, chủ kho «Treo: phê hết» ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "states",
+      "what": "Người giữ không tên hay không còn trong danh sách hiện dấu «—» ở ô, chip «Đang lọc», danh sách lọc, nhóm và khi chép; không chỗ nào hiện mã",
+      "where": "src/modules/listings/ui/inventory-rows.ts:134",
+      "basis": "dấu của giá trị trống có sẵn; sổ BH-6 Treo-6, G-1912-195, chủ kho phê ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "other",
+      "what": "Mã căn bỏ lề ngang của liên kết nên dịch trái 11 px, thẳng lề chữ các cột khác, ở Bảng hàng, Liên hệ và Đã gửi; cột không rộng thêm",
+      "where": "src/components/candidate/data-region.tsx:711",
+      "basis": "mã ngắn bị cắt còn «LK05-…» (AC-8); sổ BH-6 Treo-7, chủ kho phê ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "other",
+      "what": "Cột «Đầu chủ» rộng theo tên dài nhất với trần 24 ký tự thay 20; tên trên 20 ký tự làm cột rộng thêm tối đa 36 px",
+      "where": "src/modules/listings/ui/inventory-rows.ts:124",
+      "basis": "đo trên trình duyệt: tên 31 ký tự cần khoảng 216 px; sổ BH-6 Treo-19, chủ kho phê ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "shows",
+      "what": "Thẻ căn trên điện thoại có dòng «Đầu chủ · …»; thẻ khép khoảng dòng để vẫn thấy trọn 6 căn ở 360 và 7 ở 414",
+      "where": "src/components/candidate/phone-list.tsx:72",
+      "basis": "Cổng Phạm vi Hỏi-3 (a); sổ BH-6 Treo-12, chủ kho phê ở Cổng Bằng chứng 21/12"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy không chạy cho BH-6: hàng không thêm chữ nào cho người dùng; cột dùng nhãn «Đầu chủ» có sẵn (Cổng Phạm vi Hỏi-1 (a)), «Chưa ai giữ» của 18d và dạng «Chọn N» có sẵn của khối lọc; ontology/labels.yaml không đổi ở hàng này",
+      "where": "src/modules/listings/ui/inventory-grid.tsx:202",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-21",
+  "filed": "7e85b1def7ed3771"
+}

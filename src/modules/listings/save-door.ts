@@ -12,6 +12,8 @@ import type {
   OwnerCallOutcome,
 } from "../../generated/ontology";
 
+import type { ProjectChoice, ProjectOption } from "@/modules/company-config";
+
 import {
   DETAILS_TEXT_LIMIT,
   FURNISHED_VALUES,
@@ -24,6 +26,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
+import type { UnitProject } from "./inventory-data";
 import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
@@ -156,6 +159,11 @@ export type RecordChange = {
   listPrice?: number;
   unitAttributes?: Omit<UnitAttributesChange, "field">;
   details?: Omit<DetailsChange, "field">;
+  /**
+   * Row DT-5: the project of the pending unit the listing is on; `null` takes it off. It is the unit's, so every listing
+   * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
+   */
+  project?: ProjectChoice | null;
 };
 
 /**
@@ -176,12 +184,20 @@ export type Invalid =
   | { rule: "custom"; reason: string }
   /** A unit attribute the readers of unit-attributes.ts do not take (row 3h). */
   | { rule: "attributes" }
-  /** The unit to move to already has an open listing of the company, named by its unit number (row 3h). */
+  /** The unit to move to, or the one a new project matches (DT-5), already has an open listing of the company (row 3h). */
   | { rule: "unit-open"; unitNumber: string }
   /** The unit to move to is not in the shared catalog, or is the unit the listing already points at (row 3h). */
   | { rule: "unit" }
   /** A part of a record change breaks its own rule (VP10-4): the first such part, and why; no part is saved. */
   | { rule: "record"; part: RecordPart; why: Invalid }
+  /** The unit is the catalog's, or was matched to it, so its project is the catalog's to say (row DT-5). */
+  | { rule: "project-locked" }
+  /** The project chosen cannot be used (row DT-5); `options` are the catalog's projects that share the name. */
+  | {
+      rule: "project";
+      problem: "project-unknown" | "project-ambiguous" | "project-name";
+      options?: ProjectOption[];
+    }
   /** A record change that names no part. */
   | { rule: "record-empty" }
   /** The record's move-to-Active button (row 15, via "record-ready") on a listing that misses these, in order. */
@@ -190,7 +206,8 @@ export type Invalid =
   | { rule: "call" };
 
 export type SaveOutcome =
-  | { kind: "saved"; listing: Listing }
+  /** `matched`: the project chosen has the unit's code, so the unit is the catalog's from now on (row DT-5). */
+  | { kind: "saved"; listing: Listing; matched?: true }
   | { kind: "refused" }
   | { kind: "offline" }
   /** The listing changed (or was removed: no `current`) since the person read it. */
@@ -369,6 +386,10 @@ function applyRecord(
       };
     next = out.listing;
   }
+  if (change.project !== undefined) {
+    if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
+    named += 1;
+  }
   if (named === 0) return { ok: false, why: { rule: "record-empty" } };
   return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
 }
@@ -443,9 +464,14 @@ function applyCall(
 
 /**
  * The record change that puts back what `change` replaced (VP10-4, «Hoàn tác»): every named part's old value, an
- * attribute with the source it had, `null` where the listing had none. Pure.
+ * attribute with the source it had, `null` where the listing had none. Pure. `unit` says which project the unit had
+ * (row DT-5); left out when the save matched the unit, whose project is the catalog's from then on and stays.
  */
-export function undoRecord(before: Listing, change: RecordChange): RecordChange {
+export function undoRecord(
+  before: Listing,
+  change: RecordChange,
+  unit?: { project: UnitProject | null },
+): RecordChange {
   const back: RecordChange = { field: "record" };
   // A price is changed, never cleared: a listing that had none keeps the new one.
   if (change.listPrice !== undefined && before.listPrice !== undefined)
@@ -470,6 +496,7 @@ export function undoRecord(before: Listing, change: RecordChange): RecordChange 
       details.occupantType = before.occupantType ?? null;
     back.details = details;
   }
+  if (change.project !== undefined && unit) back.project = unit.project;
   return back;
 }
 

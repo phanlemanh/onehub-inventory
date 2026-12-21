@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 
 import { label } from "../index";
 import { valueSetOf } from "../rules";
-import type { CompanyLayer } from "../store";
+import type { CompanyLayer } from "../layer-types";
 
 import { LAYER_COPY as C, type GridPart } from "./copy";
 import { send } from "./layer-dialogs";

@@ -1,13 +1,34 @@
 // What a whole column says about its own cells (row NT-C): the unit its bare prices are counted in, its middle price, the
-// day it is read on, the spelling one value of a free text takes (row NT-C2). Worked out once, when the whole file is marked, and pinned on the column: a batch of an open import
-// is a slice of the file and reads its cells by these facts, never by its own rows. A fact is pinned only when a cell
-// needs it, so a file without such a cell is marked exactly as before.
+// day it is read on, the spelling one value of a free text takes (row NT-C2), how its cells split (row NT-C3). Worked out
+// once, when the whole file is marked, and pinned on the column: a batch of an open import is a slice of the file and
+// reads its cells by these facts, never by its own rows. A fact is pinned only when a cell needs it, so a file without
+// such a cell is marked exactly as before.
 import { groupKey } from "@/modules/company-config";
 
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import type { Target } from "./targets";
+import {
+  hasDeposit,
+  oncePerText,
+  personalLook,
+  planSplit,
+  splitCell,
+  twinsOf,
+  type SplitKind,
+} from "./split-cell";
+import { VALUE_CONCEPTS, type Target } from "./targets";
+
+/** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
+export const ASKED_REASONS = [
+  "price-far",
+  "excel-date",
+  "number-two-ways",
+  "duplicate-unit",
+] as const;
+export type AskedReason = (typeof ASKED_REASONS)[number];
+export const isAskedReason = (why: string): why is AskedReason =>
+  (ASKED_REASONS as readonly string[]).includes(why);
 
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
@@ -26,10 +47,103 @@ export interface ColumnFacts {
    * the spelling on most cells of the group, which every cell of it takes.
    */
   spellingOf?: Record<string, string>;
+  /**
+   * Row NT-C3: how the column splits a cell of several parts (splitKindOf); set only when a cell of it splits or counts a
+   * deposit.
+   */
+  splitAs?: SplitKind;
+  /**
+   * Row NT-C3: the rows (0-based, of the table the facts are read with) whose cell never splits, because it or one of its
+   * parts holds the words of a masked cell of the column, on any row of the file (d-20261220T084447Z-10, -094128Z-15).
+   */
+  wholeRows?: number[];
+  /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
+  partKeys?: string[];
 }
 
 /** The standard fields of free text whose spellings of one value are written one way (Hỏi-2). */
 const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]);
+
+/**
+ * The kind of split a column takes: the allow-list of Task 3 «Luật đọc» (d-20261220T091320Z-14). A closed set (a value
+ * set of the ontology or the directions), LegalStatus and Financing, and an own field other than a part of the unit code;
+ * the unit code, the tower, a part of the code and every other column never split, so «Ocean Park 2 – The Empire» stays
+ * one name.
+ */
+export function splitKindOf(column: ColumnMatch): SplitKind | null {
+  const t = column.target;
+  if (!t || column.mark === "block" || "skip" in t) return null;
+  if ("standard" in t) {
+    if (VALUE_CONCEPTS[t.standard] || t.standard === "Unit.directionFaces") return "closed";
+    return ONE_SPELLING_FIELDS.has(t.standard) ? "free" : null;
+  }
+  return column.why === "code-part" ? null : "field";
+}
+
+/** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
+export type ReadsPart = (target: Target, part: string) => boolean;
+
+/**
+ * How a column splits (row NT-C3), from every row of the file: its kind, the rows that stay whole as twins of a masked
+ * cell, and, on a free column, the whole cells a part reads as; nothing when no cell splits or counts a deposit. `reads`
+ * is the text each row's column reads after the split, the cell itself when it stays whole; the groups of spellings of
+ * row NT-C2 are counted on it, so a split cell never joins the group of its whole text (Review Focus 1).
+ */
+function splitFacts(
+  column: ColumnMatch,
+  cells: readonly string[],
+  layer: LayerView,
+  readsPart: ReadsPart,
+): { facts: ColumnFacts; reads: string[] } {
+  const kind = splitKindOf(column);
+  // Every rule below reads a cell by its text alone, so each distinct text is read once: a column repeats its texts on
+  // every row, and the redaction rule run per cell cost most of a file's reading (CI quick suite, NT-C3).
+  const distinct = [...new Set(cells)];
+  const partsOf = oncePerText((raw) => splitCell(raw).length);
+  const many = new Set(cells.flatMap((raw, r) => (partsOf(raw) >= 2 ? [r] : [])));
+  const none = { facts: {}, reads: [...cells] };
+  // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
+  const deposits = kind !== null && distinct.some(hasDeposit);
+  if (!kind || (many.size === 0 && !deposits)) return none;
+  const look = personalLook();
+  const twin = twinsOf(cells, look);
+  const wholeRows = [...many].filter((r) => !look.part(cells[r]!) && twin(cells[r]!));
+  const whole = new Set(wholeRows);
+  const field = "standard" in column.target! ? column.target.standard : "";
+  const wholeKeys = new Set(
+    distinct.flatMap((raw) =>
+      raw.trim() !== "" && partsOf(raw) === 1 && !look.data(raw) ? [groupKey(raw)] : [],
+    ),
+  );
+  const aliasKeys = new Set(
+    layer.aliases.filter((a) => a.field === field).map((a) => groupKey(a.raw)),
+  );
+  const partKeys = new Set<string>();
+  const reads = oncePerText((part: string): boolean => {
+    if (kind === "closed") return readsPart(column.target!, part);
+    const key = groupKey(part);
+    if (wholeKeys.has(key)) partKeys.add(key);
+    return wholeKeys.has(key) || aliasKeys.has(key);
+  });
+  // A cell's plan, like whether it splits, holds personal data or is a twin, depends on its text alone.
+  const planOf = oncePerText((raw) => planSplit(raw, kind, reads));
+  let needed = deposits;
+  const read = cells.map((raw, r) => {
+    if (!many.has(r) || look.part(raw) || whole.has(r)) return raw;
+    const plan = planOf(raw);
+    needed ||= plan.split;
+    return plan.split ? plan.read : raw;
+  });
+  if (!needed) return none;
+  return {
+    facts: {
+      splitAs: kind,
+      ...(wholeRows.length > 0 ? { wholeRows } : {}),
+      ...(partKeys.size > 0 ? { partKeys: [...partKeys].toSorted() } : {}),
+    },
+    reads: read,
+  };
+}
 
 /** The groups written more than one way, each with the spelling on most cells (a tie keeps the first met). */
 function spellingsOf(cells: readonly string[]): Record<string, string> {
@@ -121,19 +235,22 @@ export function holds(
 export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
-  ctx: { layer: LayerView; today: string; values: Choices["values"] },
+  ctx: { layer: LayerView; today: string; values: Choices["values"]; readsPart: ReadsPart },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
-    const cells = rows
-      .map((r) => r[c.index] ?? "")
-      .filter((raw) => raw.trim() !== "" && !isError(raw));
+    const all = rows.map((r) => {
+      const raw = r[c.index] ?? "";
+      return isError(raw) ? "" : raw;
+    });
+    const cells = all.filter((raw) => raw.trim() !== "");
     const kind = holds(c.target, ctx.layer);
+    const split = splitFacts(c, all, ctx.layer, ctx.readsPart);
     let facts: ColumnFacts = {};
     if (kind === "price") facts = priceFacts(c.header, cells);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
-      const spellingOf = spellingsOf(cells);
+      const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
     } else if (kind === "day" || kind === "past-day") {
       const answers = Object.entries(ctx.values)
@@ -143,6 +260,7 @@ export function withFacts(
       if ([...cells, ...answers].some((raw) => isShortDate(raw) || ahead(raw)))
         facts = { readOn: ctx.today };
     }
+    facts = { ...facts, ...split.facts };
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;
   });
 }
@@ -152,18 +270,22 @@ export const factsAt = (
   columns: readonly ColumnMatch[],
   rowOffset: number,
   count: number,
-): ColumnMatch[] =>
-  columns.map((c) =>
-    c.facts?.leftRows
+): ColumnMatch[] => {
+  const shift = (rows: readonly number[]) =>
+    rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
+  return columns.map((c) =>
+    c.facts?.leftRows || c.facts?.wholeRows
       ? {
           ...c,
           facts: {
             ...c.facts,
-            leftRows: c.facts.leftRows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count),
+            ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
+            ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
           },
         }
       : c,
   );
+};
 
 /** The rows of one unit the file names more than once, and the row taken for it. */
 export interface RepeatedUnit {

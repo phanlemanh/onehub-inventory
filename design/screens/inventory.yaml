@@ -110,6 +110,8 @@ states:
   - chua-keo
   - dang-keo
   - da-keo
+  # The keeper column filtered to the units nobody keeps (row BH-6, _acceptance/bang-hang-loc-nguoi-giu/design.md §4).
+  - loc-nguoi-giu
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:
