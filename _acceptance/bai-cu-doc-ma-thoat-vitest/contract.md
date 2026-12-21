@@ -37,9 +37,9 @@ gồm một lượt ghim lại DT-8 bằng máy, dự tính 60 tới 120 phút t
   cases» như trước.
 - AC-5: Given `bai-cu.mjs unit --thu`, When chạy, Then nó in đủ mười hai ca theo tên (bốn ca cũ và tám ca mới: thoát 1
   mà mọi ca đạt, bị ngắt, bị ngắt trước báo cáo, bị ngắt giữa lúc ghi báo cáo, báo cáo không đọc được, không khởi được,
-  không báo cáo, bộ đỏ cùng thoát 1) cùng bốn lần đọc báo cáo (cắt dở, không có danh sách, tệp thiếu trường, không có tệp)
-  và đạt; bốn bản chép tạm, mỗi bản làm chết một nhánh kiểm (mã thoát, tín hiệu, lỗi khởi động, báo cáo không đọc được),
-  thì `--thu` đỏ và gọi đúng lời của nhánh ấy.
+  không báo cáo, bộ đỏ cùng thoát 1) cùng năm lần đọc báo cáo (cắt dở, không có danh sách, tệp thiếu trường, một ca không
+  có `status`, không có tệp) và đạt; năm bản chép tạm, mỗi bản làm chết một nhánh kiểm (mã thoát, tín hiệu, lỗi khởi
+  động, báo cáo không đọc được, khối bắt lỗi quanh việc đọc và đếm), thì `--thu` đỏ và gọi đúng lời của nhánh ấy.
 - AC-6: Given bản sửa đã commit, When chạy một lượt `repin-lane --slug dat-va-duong-thap-tang --write` trên khe mini,
   Then dòng `repin` cuối của `run-log.jsonl` DT-8 có `sha` mà commit sửa `bai-cu.mjs` là tổ tiên, mang `evals_exit` của
   mọi eval máy bằng 0 (E10 có mặt); `verified_commit` của báo cáo DT-8 bằng `sha` ấy và báo cáo cite `run_id` của nó; và

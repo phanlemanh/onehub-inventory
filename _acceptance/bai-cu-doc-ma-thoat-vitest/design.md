@@ -21,7 +21,9 @@ tệp ném lỗi đọc tệp không tên.
    - không có báo cáo → «vitest wrote no report — old suites not trusted»;
    - báo cáo có mà không đọc được (cắt dở vì bị ngắt giữa lúc ghi, không phải JSON, không có danh sách `testResults`, một
      tệp thiếu `name` hay `assertionResults`) → «vitest wrote a report that cannot be read (<vì sao>) — old suites not
-     trusted»; hàm `readReport` trả `{ unreadable }` thay vì ném lỗi, nên tín hiệu và lỗi khởi động vẫn đứng trước;
+     trusted»; hàm `readReport` đặt việc đọc JSON và việc đếm ca trong MỘT khối bắt lỗi, nên báo cáo hỏng ở bất kỳ tầng nào
+     (tệp, ca, trường) đều thành `{ unreadable }` thay vì ném lỗi; cả lớp đóng theo cấu trúc, không theo danh sách dạng
+     (chủ kho chọn lối «đổi khuôn» sau vòng 2); tín hiệu và lỗi khởi động vẫn đứng trước;
    - `run.status` khác 0 → «vitest exited <mã> — old suites not trusted»;
    - còn lại → `null` (xanh).
    Khi `ran` là `null`, bước đầu bỏ qua (không coi là bảng rỗng), nên bị ngắt trước khi ghi báo cáo vẫn nói «stopped by»,

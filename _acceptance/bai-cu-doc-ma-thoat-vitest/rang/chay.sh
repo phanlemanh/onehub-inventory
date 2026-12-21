@@ -41,6 +41,7 @@ case "${1:-}" in
     can term-no-report "vitest stopped by SIGTERM — old suites not trusted" "ran 0 cases" 1
     can cut-report "vitest stopped by SIGTERM — old suites not trusted" "SyntaxError" 1
     can bad-report "vitest wrote a report that cannot be read (no testResults list) — old suites not trusted" "TypeError" 1
+    can null-case "vitest wrote a report that cannot be read (cannot be counted: a case without status in" "TypeError" 1
     # npx missing from PATH (only git on it): spawnSync answers ENOENT, the run never starts.
     mkdir -p "$RUN/chi-git" && ln -sf "$(command -v git)" "$RUN/chi-git/git"
     code=0; out="$(PATH="$PWD/$RUN/chi-git" "$(command -v node)" "$B/bai-cu.mjs" unit 2>&1)" || code=$?
@@ -48,17 +49,17 @@ case "${1:-}" in
     grep -qF "vitest did not start:" <<<"$out" || { echo "DO not-start: thiếu «vitest did not start:»"; exit 1; }
     grep -qF "all green" <<<"$out" && { echo "DO not-start: có «all green»"; exit 1; }
     [ "$code" != 0 ] || { echo "DO not-start: thoát 0"; exit 1; }
-    echo "E3 đạt: sáu kết cục hỏng (term, no-report, term-no-report, cut-report, bad-report, npx không có trên PATH) đều đỏ có tên; các dòng «vitest … not trusted» ở trên là chiều đỏ được đo, không phải lỗi của lượt"
+    echo "E3 đạt: bảy kết cục hỏng (term, no-report, term-no-report, cut-report, bad-report, null-case, npx không có trên PATH) đều đỏ có tên; các dòng «vitest … not trusted» ở trên là chiều đỏ được đo, không phải lỗi của lượt"
     ;;
   E4) can red "old suite $(dau) has 1 red cases" "vitest exited" 1 ;;
   E5)
     # The self-check table, read from what --thu prints, not from the source: every case by name, ten in all.
     out="$(node "$B/bai-cu.mjs" unit --thu 2>&1)"
     echo "$out" | tail -2
-    for name in read-cut read-no-list read-bad-file read-none green short red not-run exit-1-all-passed sigterm sigterm-no-report did-not-start no-report sigterm-cut-report unreadable-report red-with-exit-1; do
+    for name in read-cut read-no-list read-bad-file read-null-case read-none green short red not-run exit-1-all-passed sigterm sigterm-no-report did-not-start no-report sigterm-cut-report unreadable-report red-with-exit-1; do
       grep -qx "bai-cu --thu: $name ok" <<<"$out" || { echo "DO E5: --thu không chạy ca $name"; exit 1; }
     done
-    grep -qF "bai-cu --thu: 12 made-up runs named as they should be, 4 reports read" <<<"$out" || { echo "DO E5: --thu không đủ 12 ca và 4 lần đọc"; exit 1; }
+    grep -qF "bai-cu --thu: 12 made-up runs named as they should be, 5 reports read" <<<"$out" || { echo "DO E5: --thu không đủ 12 ca và 5 lần đọc"; exit 1; }
     # Break tests: a copy of bai-cu.mjs with one branch of the run check made dead must fail --thu, naming that branch.
     pha() { # <sed expression> <message --thu must name>
       rm -rf "$RUN/pha" && mkdir -p "$RUN/pha" && cp "$B/bai-cu.json" "$RUN/pha/"
@@ -72,6 +73,7 @@ case "${1:-}" in
     pha 's/run\.signal/null/g' "vitest stopped by SIGTERM"
     pha 's/run\.error/undefined/g' "vitest did not start"
     pha 's/unreadable !== null) return/false) return/' "unreadable-report said null"
+    pha 's/return { unreadable: `cannot be counted: ${e.message}` };/throw e;/' "SyntaxError: Unexpected end of JSON input"
     ;;
   E6) node "$D/kiem-ghim.mjs" --thu && node "$D/kiem-ghim.mjs" ;;
   E7)

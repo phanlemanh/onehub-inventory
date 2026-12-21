@@ -46,19 +46,20 @@ export function oldSuitesVerdict(pinned, ran, run) {
   return null;
 }
 
-/** The counts of a vitest JSON report on disk: null when there is none, `{ unreadable }` when it cannot be read. */
+/**
+ * The counts of a vitest JSON report on disk: null when there is none, `{ unreadable }` when it cannot be read. The
+ * report comes from outside this script, so reading and counting sit in ONE try: a report broken at any depth (cut
+ * off, not JSON, no list, a file or a case of the wrong shape) is unreadable, never a bare SyntaxError or TypeError.
+ */
 export function readReport(text, root) {
   if (text === null) return null;
-  let report;
   try {
-    report = JSON.parse(text);
+    const report = JSON.parse(text);
+    if (!Array.isArray(report?.testResults)) return { unreadable: "no testResults list" };
+    return countsOf(report, root);
   } catch (e) {
-    return { unreadable: `not JSON: ${e.message}` };
+    return { unreadable: `cannot be counted: ${e.message}` };
   }
-  if (!Array.isArray(report?.testResults)) return { unreadable: "no testResults list" };
-  if (!report.testResults.every((t) => Array.isArray(t?.assertionResults) && typeof t?.name === "string"))
-    return { unreadable: "a test file without name or assertionResults" };
-  return countsOf(report, root);
 }
 
 function selfCheck() {
@@ -82,7 +83,7 @@ function selfCheck() {
     ["no-report", null, { status: 1, signal: null }, `vitest wrote no report — ${NOT_TRUSTED}`],
     [
       "sigterm-cut-report",
-      { unreadable: "not JSON: Unexpected end of JSON input" },
+      { unreadable: "cannot be counted: Unexpected end of JSON input" },
       { status: null, signal: "SIGTERM" },
       `vitest stopped by SIGTERM — ${NOT_TRUSTED}`,
     ],
@@ -100,9 +101,14 @@ function selfCheck() {
     ],
   ];
   const reads = [
-    ["read-cut", readReport('{"testResults":[{"name":', "/r"), { unreadable: "not JSON" }],
+    ["read-cut", readReport('{"testResults":[{"name":', "/r"), { unreadable: "cannot be counted: " }],
     ["read-no-list", readReport("{}", "/r"), { unreadable: "no testResults list" }],
-    ["read-bad-file", readReport('{"testResults":[{}]}', "/r"), { unreadable: "a test file without name" }],
+    ["read-bad-file", readReport('{"testResults":[{}]}', "/r"), { unreadable: "cannot be counted: a test file without name" }],
+    [
+      "read-null-case",
+      readReport('{"testResults":[{"name":"/r/a.test.ts","assertionResults":[null]}]}', "/r"),
+      { unreadable: "cannot be counted: a case without status" },
+    ],
     ["read-none", readReport(null, "/r"), null],
   ];
   for (const [name, got, want] of reads) {
@@ -122,6 +128,9 @@ function selfCheck() {
 function countsOf(report, root) {
   const ran = {};
   for (const t of report.testResults) {
+    if (typeof t?.name !== "string" || !Array.isArray(t.assertionResults))
+      throw new Error("a test file without name or assertionResults");
+    if (!t.assertionResults.every((a) => typeof a?.status === "string")) throw new Error(`a case without status in ${t.name}`);
     const count = (status) => t.assertionResults.filter((a) => a.status === status).length;
     // A file that fails to load reports no case: it counts as red.
     const failed = count("failed") + (t.status === "failed" && count("failed") === 0 ? 1 : 0);
