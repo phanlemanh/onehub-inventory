@@ -21,8 +21,11 @@ const passedIn = (results) =>
   results.flatMap((r) => r.assertionResults).filter((c) => c.status === "passed").length;
 
 /** The test files named in a step's arguments, with how many of their cases passed; a file with no result counts 0. */
+/** A step's arguments without the files it leaves out: the value after each `--exclude` names no file the step runs. */
+export const withoutExcluded = (args) => args.filter((a, i) => a !== "--exclude" && args[i - 1] !== "--exclude");
+
 export function passedByFile(results, args) {
-  const named = args
+  const named = withoutExcluded(args)
     .filter((a) => /\.test\.tsx?$/.test(a))
     .map((file) => ({
       file,

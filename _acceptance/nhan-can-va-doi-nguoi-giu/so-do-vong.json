@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nhan-can-va-doi-nguoi-giu",
-  "ghi_luc": "2026-12-20T11:36:48Z",
-  "vong_cham": 4,
+  "ghi_luc": "2026-12-21T08:42:21Z",
+  "vong_cham": 8,
   "luot": [
     {
       "vong": 1,
@@ -30,6 +30,32 @@
       "vong": 4,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 5,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 6,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 7,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 8,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -48,10 +74,22 @@
     {
       "nguon": "r3",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r5",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r6",
+      "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r7",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 3,
+    "bai-kiem-ha-tang": 6,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 1,
@@ -70,14 +108,14 @@
       18
     ],
     "thuoc": [
-      271,
-      26
+      688,
+      77
     ],
-    "nhat": 3
+    "nhat": 13
   },
   "gio_may": {
-    "gio_may": 55.15,
-    "gio_cho": 22.92,
-    "phan_tram_tuan": null
+    "gio_may": 80.23,
+    "gio_cho": 23.99,
+    "phan_tram_tuan": 593.89
   }
 }

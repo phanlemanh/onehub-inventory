@@ -1,1 +1,1 @@
-driver: Playwright spec runner (no browser-tool network reader); network n-a (driver). WebServer log lines only: idle DB connection closed at teardown.
+n-a (driver): Playwright spec run via scratch config; no network capture read. Run log: 2 passed.
