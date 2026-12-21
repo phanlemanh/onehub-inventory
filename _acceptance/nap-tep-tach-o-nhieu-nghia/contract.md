@@ -5,7 +5,7 @@ slug: nap-tep-tach-o-nhieu-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: docs/superpowers/specs/2026-12-18-nap-tep-tach-o-nhieu-nghia-design.md
@@ -167,3 +167,6 @@ Hàng này không đổi vai nào vào màn nào.
   - dòng không ai trả lời trạng thái: ghi rỗng → giữ chữ của tệp (`tests/nhap-tep-tach-o-de-xuat.test.ts`: `null` → `"Active"`);
   - tìm cột trạng thái: màn tự so tên trường → luật thuần `statusColumnOf` của `table.ts` (bài vòng đời màn đọc literal là màn hiện trường chưa khai);
   - tốc độ: đọc mỗi chữ khác nhau một lần trên đường tách; ca «1200 thế giới» 70 s → 6–7 s ở M6-01, kết quả từng byte như cũ; bài canh đếm số lần gọi `tests/nhap-tep-tach-o-toc-do.test.ts`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: Khi tệp chỉ nói khác tín hiệu bán ở cột lý do, đề xuất bán hiện một dòng trạng thái rỗng thay vì chữ tệp thật sự viết, và nhận đề xuất không đổi gì cho dòng ấy.
+  - Ngoài-3: Với dòng chỉ nói khác qua cột lý do, hộp đề xuất gọi tên cột trạng thái với giá trị rỗng, hoặc tên cột rỗng, nên người nạp không biết thật ra chỗ nào khác.
