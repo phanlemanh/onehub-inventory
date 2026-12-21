@@ -4,7 +4,9 @@
 import { formatDate } from "@/lib/format";
 import {
   confirmationAge,
+  kindFieldsOf,
   ownAttributesOf,
+  ownLandRoadOf,
   listingsOfUnit,
   type CatalogAttributes,
   type InventoryData,
@@ -62,6 +64,14 @@ function ownOf(l: OwnAttributes): { own?: OwnAttributes } {
   return Object.keys(own).length > 0 ? { own } : {};
 }
 
+/** Row DT-8: a listing's own land and road values and their sources; nothing when it holds none of the eight. */
+function ownLandOf(l: Parameters<typeof ownLandRoadOf>[0]): {
+  ownLand?: ReturnType<typeof ownLandRoadOf>;
+} {
+  const ownLand = ownLandRoadOf(l);
+  return Object.keys(ownLand).length > 0 ? { ownLand } : {};
+}
+
 /** Where each building of these listings stands: its project and its complex (row 2d's tree). */
 export function placesOf(data: InventoryData): BuildingPlace[] {
   const seen = new Map<string, BuildingPlace>();
@@ -91,6 +101,8 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
     if (!unit || upi === undefined) continue;
     records[l.id] = {
       unit: {
+        // DT-7: the fields of the unit's kind (stack, low-rise, lot and road) as the catalog has them.
+        ...kindFieldsOf(unit),
         unitNumber: unit.unitNumber,
         bedroomsTotal: unit.bedroomsTotal ?? null,
         livingArea: unit.livingArea ?? null,
@@ -100,6 +112,10 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         subdivisionName: unit.subdivisionName ?? null,
         propertySubType: (unit.propertySubType ??
           null) as ListingRecordData["unit"]["propertySubType"],
+        // Row DT-5: the unit waits for the catalog, so its project may change.
+        ...(data.waiting?.[upi] ? { waiting: data.waiting[upi] } : {}),
+        // Row DT-8: the row's road, for a low-rise unit without a road of its own.
+        ...(unit.rowRoad ? { rowRoad: unit.rowRoad } : {}),
       },
       listings: listingsOfUnit(upi, all, data.listingUnits).map(({ listing: x, number }) => ({
         id: x.id,
@@ -119,6 +135,7 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         priceSetAt: x.priceSetAt,
         lastConfirmedAt: x.lastConfirmedAt,
         ...ownOf(x),
+        ...ownLandOf(x),
       })),
     };
   }

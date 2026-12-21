@@ -1,0 +1,8 @@
+case: E10-khong-xet-danh-muc
+broken: a save by name does not ask the catalog first
+files: src/modules/company-config/projects.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-7 · the catalog grows
+exit: 1
+pinned: units assigned again still carry the company's project
+said: AssertionError: units assigned again still carry the company's project: expected [ [ null, …(1) ], [ null, …(1) ] ] to deeply equal [ [ 'khu-6176cce7', null ], …(1) ]
+result: red as pinned

@@ -312,6 +312,41 @@ describe("dan-thuoc-tinh (Review Focus 5)", () => {
     ]);
   });
 
+  it("dan-thuoc-tinh: a pasted area reads its thousands under 10.000 m²; from there up a dotted one is wrong, with its sentence (DT-8)", () => {
+    const area = (raw: string) => {
+      const plan = planPaste(
+        paste([{ row: locked(rowOf(PLAIN)), field: AREA, raw }]),
+        labels,
+        headerOf,
+        [],
+        new Map(),
+        undefined,
+        { fields: attrs, words: WORDS },
+      );
+      return {
+        writes: [...plan.writes.values()].map((w) => w.change),
+        wrong: plan.wrong.map((w) => w.why),
+      };
+    };
+    for (const [raw, livingArea] of [
+      ["1.250", 1250],
+      ["9.999", 9999],
+      ["1.250,5", 1250.5],
+      ["12500", 12500],
+    ] as const)
+      expect(area(raw), raw).toEqual({
+        writes: [{ field: "unitAttributes", livingArea }],
+        wrong: [],
+      });
+    for (const raw of ["10.000", "72.125"])
+      expect(area(raw), raw).toEqual({
+        writes: [],
+        wrong: [
+          `Chưa rõ dấu chấm trong «${raw}» — gõ số liền như 12500, hoặc dùng dấu phẩy cho phần lẻ như 72,5.`,
+        ],
+      });
+  });
+
   it("dan-thuoc-tinh: a pasted value equal to what the cell shows changes nothing; without the attributes the columns stay unit facts", () => {
     const open = locked(rowOf(PLAIN));
     const same = planPaste(

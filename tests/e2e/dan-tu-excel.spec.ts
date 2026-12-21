@@ -47,6 +47,15 @@ async function hideNetToSeller(page: Page): Promise<void> {
   ).toHaveCount(0);
 }
 
+/** Row BH-6: the keeper column only answers here, so a block that must land on the columns around it hides it first. */
+async function hideKeeper(page: Page): Promise<void> {
+  await tickDisplay(page, "Đầu chủ");
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator('[data-slot="data-region-body"] th[data-col-id="Listing.listAgentKey"]'),
+  ).toHaveCount(0);
+}
+
 async function openInventory(page: Page, role = "ListAgent"): Promise<void> {
   await page.goto(`/inventory?role=${role}`);
   await expect(page.locator('[hidden][id^="S:"]')).toHaveCount(0);
@@ -435,6 +444,7 @@ test.describe("dan-tu-excel", () => {
   test("dong-ngan-khong-chu-la", async ({ page }) => {
     at1440();
     await openInventory(page);
+    await hideKeeper(page);
     const rows = await rowsWhere(page, 2, priced, "dong-ngan-khong-chu-la");
     await hideNetToSeller(page);
     await select(page, rows[0]!.id, STATUS);
@@ -515,6 +525,7 @@ test.describe("dan-tu-excel", () => {
   test("dong-ngan-cot-an", async ({ page }) => {
     at1440();
     await openInventory(page);
+    await hideKeeper(page);
     const rows = await rowsWhere(page, 2, priced, "dong-ngan-cot-an");
     await hideNetToSeller(page);
     // Hiding the price puts Diện tích right after the status: the block's second column lands on it.

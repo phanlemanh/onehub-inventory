@@ -1,0 +1,49 @@
+// Temporary capture for the Gate 2 card of DT-7 (never committed): the record template's empty variant, one PNG per
+// part and one of the whole panel, at every size and scheme. Copied into tests/e2e of a tree, run, then removed.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { regionHydrated, rowsShown } from "./phone-list";
+import { pageReady } from "./sua-trang";
+
+const OUT = process.env.CHUP_RA ?? "";
+const PART =
+  /^(record-(photos|summary|net|photo-manager|owner|ready-line)|listing-(confirmation|completeness|unit|offer|history)|listings-of-unit)$/;
+const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
+
+async function openEmpty(page: Page): Promise<void> {
+  await page.goto("/inventory?role=TeamLead");
+  await rowsShown(page);
+  await regionHydrated(page);
+  const id =
+    (await page.locator("[data-record-open]").nth(2).getAttribute("data-record-open")) ?? "";
+  await page.goto(`/proto/ho-so-can?khe=rong&role=TeamLead&record=${id}`);
+  await expect(panel(page).locator('[data-slot="listing-record"]')).toBeVisible();
+  await pageReady(page);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`chup ${scheme}`, async ({ page }, info) => {
+    test.skip(OUT === "", "CHUP_RA not set");
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openEmpty(page);
+    const dir = join(OUT, `${info.project.name}-${scheme}`);
+    mkdirSync(dir, { recursive: true });
+    await panel(page).screenshot({ path: join(dir, "panel.png"), animations: "disabled" });
+    const slots = await panel(page).evaluate(
+      (root, source) =>
+        [...root.querySelectorAll("[data-slot]")]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => el.getAttribute("data-slot") ?? "")
+          .filter((slot) => new RegExp(source).test(slot)),
+      PART.source,
+    );
+    for (const slot of slots) {
+      const part = panel(page).locator(`[data-slot="${slot}"]`).first();
+      await part.scrollIntoViewIfNeeded();
+      await part.screenshot({ path: join(dir, `${slot}.png`), animations: "disabled" });
+    }
+  });
+}

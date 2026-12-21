@@ -1,0 +1,216 @@
+{
+  "nguon": "Các dòng kỳ vọng cũ được đổi vì Bảng hàng có thêm cột người giữ. Mỗi mục là đúng túi dòng mã bỏ đi và thêm vào của một ca; dòng chú thích và dòng trống không tính. Mục có theo_vi_tri: true đổi theo chỗ đứng của cột (inventoryColumns trong src/modules/listings/ui/inventory-rows.ts): cột dời chỗ thì viết lại mục ấy.",
+  "dung_tren": [
+    {
+      "hang": "18d",
+      "commit": "28f165ddb2cbc1ff9b24231363d836f539e01276"
+    },
+    {
+      "hang": "DT-7 #382 (mang BH-5 #378 và main b16139c5)",
+      "commit": "f8bfc740881c8dbdda4443b5e9b636ee10a14623"
+    },
+    {
+      "hang": "20a (#344)",
+      "commit": "a6fed122ad63fa20bc833be8392238b2f1afa88e"
+    },
+    {
+      "hang": "DT-8 #384",
+      "commit": "4383634d2d6315cf7b71799ba2a186d964da55a4"
+    }
+  ],
+  "cung_dong": [
+    {
+      "file": "tests/db/bang-quyen-api.db.test.ts",
+      "can_cu": "gốc chung 244 ô; 18d thêm 12, 20a thêm 4: 244 + 12 + 4 = 260",
+      "dong": [
+        "const API_CELLS = 260;"
+      ]
+    },
+    {
+      "file": "tests/db/bang-quyen.db.test.ts",
+      "can_cu": "gốc chung 552 ô; 18d thêm 8, 20a thêm 4: 552 + 8 + 4 = 564",
+      "dong": [
+        "const DB_CELLS = 564; // row 20a: + 4 (web_vital_samples insert); row 18d: + 8 (2 functions × 4 roles); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4"
+      ]
+    }
+  ],
+  "muc": [
+    {
+      "file": "tests/loc-loi-thuong.test.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng: FIELD_PIN phải có bằng số cột của danh sách đầy đủ",
+      "theo_vi_tri": false,
+      "bo": [
+        "const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS);"
+      ],
+      "them": [
+        "  NOBODY_KEY,",
+        "const KEEPER = { header: \"Đầu chủ\", valueLabels: { x: \"[Tên] X\", [NOBODY_KEY]: \"Chưa ai giữ\" } };",
+        "const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);",
+        "  \"Listing.listAgentKey\": \"ghi\","
+      ]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: bài đếm cột của cả bảng, 14 thành 15",
+      "theo_vi_tri": false,
+      "bo": [
+        "  test(\"at 1440, second column folded: fourteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(14);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column folded: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ]
+    },
+    {
+      "file": "tests/e2e/screens/inventory-width.spec.ts",
+      "ca": "inventory width › at 1440, second column open: fourteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "ca_moi": "inventory width › at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: bài đếm cột của cả bảng, 14 thành 15",
+      "theo_vi_tri": false,
+      "bo": [
+        "  test(\"at 1440, second column open: fourteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(14);"
+      ],
+      "them": [
+        "  test(\"at 1440, second column open: fifteen columns, Căn to Về tay in the first view, the page does not scroll\", async ({",
+        "    expect(m.total).toBe(15);"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "unit code shows whole › every unit code cell shows the whole code, thirteen columns",
+      "ca_moi": "unit code shows whole › every unit code cell shows the whole code, fourteen columns",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: bảng mẫu thêm một cột",
+      "theo_vi_tri": false,
+      "bo": [
+        "  test(\"every unit code cell shows the whole code, thirteen columns\", async ({ page }) => {",
+        "    ).toHaveCount(13);"
+      ],
+      "them": [
+        "  test(\"every unit code cell shows the whole code, fourteen columns\", async ({ page }) => {",
+        "    ).toHaveCount(14);"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "no match keeps filters › (thân)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: mỗi cột một ô lọc",
+      "theo_vi_tri": false,
+      "bo": [
+        "    const ok = (await boxes.count()) === (phone ? 15 : 14) && (await boxes.first().isVisible());"
+      ],
+      "them": [
+        "    const ok = (await boxes.count()) === (phone ? 16 : 15) && (await boxes.first().isVisible());"
+      ]
+    },
+    {
+      "file": "tests/e2e/bang-hang-keo-gian-cot.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: danh sách cột viết trước của bài kéo giãn",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "  [\"Đầu chủ\", false],"
+      ]
+    },
+    {
+      "file": "tests/e2e/ho-so-du-thong-tin.spec.ts",
+      "ca": "E8 · the record only reads › no field to type in, only reading buttons, no write request, the grid unchanged",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: danh sách tiêu đề viết trước",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "      \"Đầu chủ\","
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: lối ẩn cột người giữ trước khi dán",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "async function hideKeeper(page: Page): Promise<void> {",
+        "  await tickDisplay(page, \"Đầu chủ\");",
+        "  await page.keyboard.press(\"Escape\");",
+        "  await expect(",
+        "    page.locator('[data-slot=\"data-region-body\"] th[data-col-id=\"Listing.listAgentKey\"]'),",
+        "  ).toHaveCount(0);",
+        "}"
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "dan-tu-excel › dong-ngan-khong-chu-la",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: khối dán nhắm hai bên cột người giữ, nên ẩn cột ấy trước",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "    await hideKeeper(page);"
+      ]
+    },
+    {
+      "file": "tests/e2e/dan-tu-excel.spec.ts",
+      "ca": "dan-tu-excel › dong-ngan-cot-an",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: khối dán nhắm hai bên cột người giữ, nên ẩn cột ấy trước",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "    await hideKeeper(page);"
+      ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: danh sách cột viết trước của bài lớp riêng",
+      "theo_vi_tri": true,
+      "bo": [],
+      "them": [
+        "  \"ListAgent\","
+      ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "lop rieng tren bang hang › company words on inventory",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật ở S3»: bài lớp riêng đếm 16 thành 17 cột",
+      "theo_vi_tri": false,
+      "bo": [
+        "    expect(wantA).toHaveLength(16);"
+      ],
+      "them": [
+        "    expect(wantA).toHaveLength(17);"
+      ]
+    },
+    {
+      "file": "tests/e2e/phone-list.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hàm chờ dùng chung đợi còn đúng một nút «Lọc»",
+      "theo_vi_tri": false,
+      "bo": [
+        "    await expect(page.locator('[data-slot=\"phone-filter-button\"]')).toBeEnabled();"
+      ],
+      "them": [
+        "    const button = page.locator('[data-slot=\"phone-filter-button\"]');",
+        "    await expect(button).toHaveCount(1);",
+        "    await expect(button).toBeEnabled();"
+      ]
+    },
+    {
+      "file": "tests/e2e/vung-da-hydrate.spec.ts",
+      "ca": "(ngoài ca)",
+      "can_cu": "Notes của hợp đồng, mục «Đổi thật sau lượt chấm 2»: hai ca mới của hàm chờ dùng thêm rowsShown; mục «Đổi thật sau lượt chấm 3»: sửa trang qua sua-trang.ts",
+      "theo_vi_tri": false,
+      "bo": [
+        "import { gridTable, isPhone, regionHydrated } from \"./phone-list\";"
+      ],
+      "them": [
+        "import { gridTable, isPhone, regionHydrated, rowsShown } from \"./phone-list\";",
+        "import { suaTrang } from \"./sua-trang\";"
+      ]
+    }
+  ]
+}

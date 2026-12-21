@@ -43,6 +43,8 @@ def render_labels(concepts: dict) -> str:
         entry = {"pref": concept["pref"]}
         if concept.get("lease"):
             entry["lease"] = concept["lease"]
+        if concept.get("alt"):
+            entry["alt"] = concept["alt"]
         rows.append(f"  {code}: {json.dumps(entry, ensure_ascii=False)},")
     return (
         HEADER
@@ -89,7 +91,24 @@ def collect_field_sets(entities: dict) -> dict[str, list[str]]:
     return sets
 
 
-def render_display(table: dict[str, str], field_sets: dict[str, list[str]]) -> str:
+def collect_count_sets(entities: dict) -> dict[str, list[str]]:
+    """Row DT-7: the fields of each subtype counted towards completeness (subtypes.*.counts), inside its field set."""
+    entity = entities.get(FIELD_SET_ENTITY) or {}
+    sets: dict[str, list[str]] = {}
+    for sub, spec in (entity.get("subtypes") or {}).items():
+        if not isinstance(spec, dict) or spec.get("fields") is None:
+            continue
+        counts = spec.get("counts") or []
+        for field in counts:
+            if field not in spec["fields"]:
+                raise SystemExit(f"{sub}: count field not in set {field}")
+        sets[sub] = list(counts)
+    return sets
+
+
+def render_display(
+    table: dict[str, str], field_sets: dict[str, list[str]], count_sets: dict[str, list[str]] | None = None
+) -> str:
     kinds = " | ".join(json.dumps(k) for k in DISPLAY_KINDS)
     rows = "\n".join(f"  {json.dumps(k)}: {json.dumps(v)}," for k, v in sorted(table.items()))
     right = ", ".join(json.dumps(k) for k in RIGHT_ALIGNED)
@@ -108,6 +127,7 @@ def render_display(table: dict[str, str], field_sets: dict[str, list[str]]) -> s
         + "\n};\n\n"
         + f"export const CELL_PADDING_CH = {COLUMN_TYPES['padding_ch']};\n"
         + render_field_sets(field_sets)
+        + render_count_sets(count_sets or {})
     )
 
 
@@ -123,6 +143,18 @@ def render_field_sets(field_sets: dict[str, list[str]]) -> str:
     )
 
 
+def render_count_sets(count_sets: dict[str, list[str]]) -> str:
+    if not count_sets:
+        return ""
+    rows = "\n".join(f"  {name}: {json.dumps(fields)}," for name, fields in count_sets.items())
+    return (
+        f"\n// The fields of each subtype of {FIELD_SET_ENTITY} counted towards completeness (ontology subtypes.*.counts).\n"
+        + "export const UNIT_COMPLETENESS_FIELDS = {\n"
+        + rows
+        + "\n} as const;\n"
+    )
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--check", action="store_true")
@@ -132,7 +164,7 @@ def main() -> int:
     outputs = {
         ROOT / "src/generated/labels.ts": render_labels(labels["concepts"]),
         ROOT / "src/generated/display.ts": render_display(
-            collect_display(entities), collect_field_sets(entities)
+            collect_display(entities), collect_field_sets(entities), collect_count_sets(entities)
         ),
     }
     stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]

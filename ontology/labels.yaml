@@ -55,6 +55,11 @@ concepts:
     own: true
     pref: Dấu mở số liên hệ
     en: Contact phone reveal mark
+  WebVitalSample:
+    kind: entity
+    own: true
+    pref: Số đo tốc độ
+    en: Speed sample
   ListingUnit:
     kind: entity
     own: true
@@ -692,6 +697,44 @@ concepts:
     own: true
     pref: Không nghe máy
     en: No answer
+  OwnerCallTalked:
+    kind: value
+    own: true
+    pref: Đã nói chuyện
+    en: Talked
+  OwnerCallOwnerPaused:
+    kind: value
+    own: true
+    pref: Chủ tạm ngừng
+    en: Owner paused
+  OwnerCallDetailsCompleted:
+    kind: value
+    own: true
+    pref: Đã đủ thông tin
+    en: Details completed
+  OwnerCallDepositFell:
+    kind: value
+    own: true
+    pref: Cọc bể, bán lại
+    lease: Cọc bể, thuê lại
+    en: Deposit fell through
+  OwnerCallOwnerResumed:
+    kind: value
+    own: true
+    pref: Chủ bán lại
+    lease: Chủ cho thuê lại
+    en: Owner resumed
+  OwnerCallStillPaused:
+    kind: value
+    own: true
+    pref: Vẫn ngừng
+    en: Still paused
+  OwnerCallWantsToRelist:
+    kind: value
+    own: true
+    pref: Chủ muốn bán lại
+    lease: Chủ muốn cho thuê
+    en: Wants to relist
   OwnerFloorPrice:
     kind: entity
     own: true
@@ -902,6 +945,28 @@ concepts:
     own: true
     pref: Xoá căn
     en: Remove unit
+  # Row 18d (nhan-can-va-doi-nguoi-giu): taking a unit nobody keeps, changing who keeps one, and the two words of the
+  # change-keeper box.
+  ClaimListing:
+    kind: action
+    own: true
+    pref: Nhận căn
+    en: Claim unit
+  ChangeListAgent:
+    kind: action
+    own: true
+    pref: Đổi người giữ
+    en: Change keeper
+  NoListAgent:
+    kind: value
+    own: true
+    pref: Chưa ai giữ
+    en: Nobody keeps it
+  KeepingNow:
+    kind: value
+    own: true
+    pref: Đang giữ
+    en: Keeping now
   CreateContact:
     kind: action
     own: true
@@ -952,6 +1017,11 @@ concepts:
     own: true
     pref: Xoá tên và số
     en: Erase name and number
+  RecordWebVitals:
+    kind: action
+    own: true
+    pref: Ghi số đo tốc độ
+    en: Record speed samples
   ErasedOnRequest:
     kind: value
     own: true
@@ -1088,6 +1158,16 @@ concepts:
     own: true
     pref: Gán dự án
     en: Assign project
+  CompanyMadeProject:
+    kind: value
+    own: true
+    pref: Sàn tự tạo
+    en: Made by the company
+  InCatalog:
+    kind: value
+    own: true
+    pref: Trong danh mục
+    en: In the catalog
   RetireItem:
     kind: action
     own: true

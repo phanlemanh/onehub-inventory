@@ -154,7 +154,8 @@ export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidd
 
 const PARTIAL_ROWS = 12;
 
-function columnsOf(w: ContactsWords): TypedColumn[] {
+/** The columns of the contacts grid, in order. Exported for the check that a change of the shared grid leaves them as they are. */
+export function columnsOf(w: ContactsWords): TypedColumn[] {
   return [
     typedColumn({ field: "Contact.fullName", header: w.fullName }),
     customColumn({ code: "contactTypes", header: w.contactTypes, kind: "text" }),

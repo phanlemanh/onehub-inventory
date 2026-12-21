@@ -153,6 +153,8 @@ const EDIT_MATRIX: Readonly<Record<DisplayKind, EditMode>> = {
   boolean: "cell",
   date: "cell",
   area: "panel",
+  // Row DT-8: a length is a number with a unit, edited in the panel like an area.
+  length: "panel",
   datetime: "panel",
   phone: "panel",
   status: "panel",
@@ -358,8 +360,8 @@ describe("record panel walks rows", () => {
 // ---- AC-3: where a cell is edited -----------------------------------------------------------------------------
 
 describe("edit mode by kind", () => {
-  it("follows the written matrix of 11 kinds", () => {
-    expect(Object.keys(EDIT_MATRIX)).toHaveLength(11);
+  it("follows the written matrix of 12 kinds", () => {
+    expect(Object.keys(EDIT_MATRIX)).toHaveLength(12);
     expect(() => assertEditModes(editModeFor)).not.toThrow();
   });
 

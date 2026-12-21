@@ -8,6 +8,8 @@ import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import { label } from "./index";
+import { isProjectChoice, type ProjectChoice } from "./project-names";
+import type { ProjectProblem } from "./projects";
 import { ASSIGN_AT_ONCE, FIELD_KINDS, type FieldKind } from "./rules";
 import {
   LAYER_PARTS,
@@ -30,7 +32,14 @@ import {
   type Write,
 } from "./store";
 
-export type CompanyLayerErrorCode = DoorError | LayerProblem | "bad-request" | "project-unknown";
+export type CompanyLayerErrorCode = DoorError | LayerProblem | "bad-request" | ProjectProblem;
+
+/** A project choice nobody can keep: the body is well formed, the project is not one. */
+const PROJECT_PROBLEMS: ReadonlySet<string> = new Set<ProjectProblem>([
+  "project-unknown",
+  "project-ambiguous",
+  "project-name",
+]);
 
 const status = (code: CompanyLayerErrorCode): number =>
   code === "unauthenticated"
@@ -41,12 +50,12 @@ const status = (code: CompanyLayerErrorCode): number =>
         ? 404
         : code === "server-error"
           ? 500
-          : code === "project-unknown"
+          : PROJECT_PROBLEMS.has(code)
             ? 422
             : 400;
 
-function error(code: CompanyLayerErrorCode): Response {
-  return Response.json({ error: code }, { status: status(code) });
+function error(code: CompanyLayerErrorCode, extra: Record<string, unknown> = {}): Response {
+  return Response.json({ error: code, ...extra }, { status: status(code) });
 }
 
 /** The inventory's standard headers: a custom field never takes one of these names. */
@@ -117,13 +126,14 @@ async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T | null> {
   }
 }
 
-/** assignPendingUnitProject (row NT-G): up to ASSIGN_AT_ONCE pending units at once, one project of the shared catalog. */
+/**
+ * assignPendingUnitProject (rows NT-G, DT-5): up to ASSIGN_AT_ONCE pending units at once, and exactly one project: the
+ * catalog's, one the company made, or a new name.
+ */
 const ASSIGN = z
-  .object({
-    ids: z.array(z.string().uuid()).min(1).max(ASSIGN_AT_ONCE),
-    subdivisionKey: z.string().min(1).max(200),
-  })
-  .strict();
+  .looseObject({ ids: z.array(z.string().uuid()).min(1).max(ASSIGN_AT_ONCE) })
+  .transform(({ ids, ...project }) => ({ ids, project }))
+  .refine((b): b is { ids: string[]; project: ProjectChoice } => isProjectChoice(b.project));
 
 const isPart = (p: string): p is LayerPart => (LAYER_PARTS as readonly string[]).includes(p);
 
@@ -263,8 +273,9 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
       guarded(req, "assignPendingUnitProject", async (run) => {
         const b = await body(req, ASSIGN);
         if (!b) return error("bad-request");
-        const r = await assignPendingUnitProject(run, b);
-        return "problem" in r ? error(r.problem) : Response.json(r);
+        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project });
+        if (!("problem" in r)) return Response.json(r);
+        return error(r.problem, r.options ? { options: r.options } : {});
       }),
   };
 }

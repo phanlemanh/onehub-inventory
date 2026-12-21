@@ -1,0 +1,8 @@
+case: E10-danh-sach-dong-san
+broken: the search knows a closed list of catalog projects
+files: src/modules/company-config/projects.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-7 · the catalog grows
+exit: 1
+pinned: catalog project .+ not offered after the load
+said: AssertionError: catalog project Dự Án Lạ df80a106 not offered after the load: expected [ 'company: X df80a106' ] to deeply equal [ 'catalog: Dự Án Lạ df80a106', …(1) ]
+result: red as pinned

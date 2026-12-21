@@ -32,8 +32,8 @@ của ta; khi xuất ghép thành `LotSizeDimensions`), `lotShape` (hình dạng
 `streetName` (RESO `StreetName`), `roadFrontageType` (loại đường, RESO `RoadFrontageType`: mặt phố, đường nội khu theo
 RESO, ngõ ô tô, ngõ xe máy thêm cho Việt Nam; một giá trị), `roadWidth` (độ rộng đường, mét, của ta), `openSides` (số
 mặt thoáng, 1 tới 3, của ta) và `streetNumber` (số nhà, RESO `StreetNumber`). Đường ghi trên dãy, căn chỉ ghi khi khác
-dãy (luật `street-of-row` của `Building`). Mặt tiền, chiều sâu và độ rộng đường chưa hiện trên màn cho tới khi hàng DT-8
-thêm kiểu hiển thị mét.
+dãy (luật `street-of-row` của `Building`). Hồ sơ và bản nháp «Thêm căn» hiện tám trường đất và đường, độ dài viết bằng
+mét (`5,5 m`); lần chào có giá trị riêng thì giá trị ấy thắng danh mục (hàng DT-8).
 
 Địa chỉ của căn (RESO `UnparsedAddress`) không lưu riêng: luật `address-is-a-name` nói nó là tên gọi ghép từ số nhà và
 tên đường, đổi được, không bao giờ là khoá. Luật `street-number-internal`: trang khách không hiện số nhà

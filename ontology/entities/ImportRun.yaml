@@ -66,14 +66,59 @@ rules:
     implemented_in: src/modules/imports/suggest.ts
   - id: suggested-choices-from-file
     description: >-
-      The choices of a suggested single choice field are every distinct value of the whole column of the file, never the
-      list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, values
+      The choices of a suggested single choice field are one for each group of spellings of the whole column of the
+      file, the spelling on most cells leading its group (spellings-grouped), never the list the model answers. The suggestion is dropped when the column has no value, more than a field may hold, values
       that do not repeat twice on average (the same rule the import uses without the model, so that free notes never
       become a list the whole company reads), a value the redaction rule masks, or a header about a person; so is a
       suggested field whose name holds a redaction mark or a control character, and any suggestion whose choice the
       import itself would refuse, such as a value longer than an option may be. The column then stays as the three tiers
       left it.
     implemented_in: src/modules/imports/suggest.ts
+  - id: spellings-grouped
+    description: >-
+      Two spellings of a column are one group when they differ only in case, tone marks, extra spaces, or signs that
+      carry no meaning; a sign that does (? < > + ~ ≤ ≥ % =) keeps its own group. A closed column asks one question for
+      each group its words do not read, led by the spelling on most cells, and the answer counts for every spelling of
+      the group. A cell that may hold personal data, by the redaction rule, or a doubt of the import is never grouped.
+      A cell that splits (cell-split) is grouped and asked by the part its column read, never by its whole text.
+    implemented_in: src/modules/imports/table.ts
+  - id: cell-split
+    description: >-
+      A cell of several meanings is cut at a comma, a semicolon, a line break, a slash not between two digits, a dash
+      with a space on both sides or the word «và», never at a plus sign or a dash touching a letter. The part its column reads goes to the column's field, the parts
+      it does not read go to the listing's note in order, and a sale word becomes a proposal; no character of the cell is
+      lost. A cell with no separator, or of one meaning, reads exactly as before the split.
+    implemented_in: src/modules/imports/split-cell.ts
+  - id: split-keeps-personal-whole
+    description: >-
+      A cell that may hold personal data, by the redaction rule, a cell that spells a masked cell of its column, and a
+      cell a doubt of the import asks about never split: they stay whole and keep their own questions.
+    implemented_in: src/modules/imports/cell-value.ts
+  - id: sale-proposal
+    description: >-
+      A sale word in a cell («đã bán», «đã bán» with its month, «bán rồi», «sold», in any case, with or without tone
+      marks) proposes that the
+      listing is withdrawn because the owner sold elsewhere. The proposal is marked as needing a person: nothing changes
+      until a person accepts it, for every row it names or for one row alone, and a row whose status column says
+      otherwise shows both.
+    implemented_in: src/modules/imports/table.ts
+  - id: note-destination
+    description: >-
+      The parts of a row that go to the note are joined in column order after what the file wrote in its own note
+      column, into the company's note field, or the field the file's note column becomes. When there is no field for the
+      note, or the field cannot hold it, every cell that adds to it stays whole and reads exactly as before the split.
+    implemented_in: src/modules/imports/split-write.ts
+  - id: free-text-group-spelling
+    description: >-
+      A cell of the legal status or the financing, which are free text, takes the spelling on most cells of its group,
+      so one file writes one spelling for each group.
+    implemented_in: src/modules/imports/column-facts.ts
+  - id: spelling-remembered-as-written
+    description: >-
+      A spelling goes into the company's dictionary only as the file wrote it, whole, never longer than a name may be
+      and with nothing the redaction rule masks; a spelling the last batch cannot find as written is not remembered,
+      never by its folded form.
+    implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
     description: The person's choices go into the company layer once, after the last batch is written.
     implemented_in: src/modules/imports/store.ts

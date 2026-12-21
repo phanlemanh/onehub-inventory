@@ -10,16 +10,20 @@ DBT=tests/db/so-do-bo-nguoi-da-khoa.db.test.ts
 
 db() { npx vitest run -c vitest.db.config.ts "$DBT" -t "^$1 " --reporter=verbose; }
 
-# E3: row 20's two test files, untouched since main b2e1da01 (the commit this row started from, row 20 merged in #339),
-# run whole. The base is pinned so the comparison does not empty itself after this branch merges.
+# E3: no line of row 20's two test files is removed or changed since main b2e1da01 (the commit this row started from,
+# row 20 merged in #339), and both run whole. Added lines are allowed: row 20a adds the speed lines to the same answer
+# (G-1812-46, a fix after the scope gate). A changed line counts as removed in --numstat. The base is pinned so the
+# comparison does not empty itself after this branch merges.
 BASE20=b2e1da01d2df4d6f61ef83b14e79f664df821595
+E3_FILES=(tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts)
 e3() {
-  local base="$BASE20" rc=0
+  local base="$BASE20" stat removed
   git cat-file -e "$base^{commit}" 2>/dev/null || { echo "thieu goc so sanh $base" >&2; return 2; }
-  git diff --quiet "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts || rc=$?
-  if [ "$rc" -gt 1 ]; then echo "git diff loi ($rc)" >&2; return 2; fi
-  if [ "$rc" -eq 1 ]; then
-    echo "bai hang 20 bi sua"; git diff --stat "$base" -- tests/db/so-do-dot-bo-sheet.db.test.ts tools/so-do/so-do.test.ts
+  stat=$(git diff --numstat "$base" -- "${E3_FILES[@]}") || { echo "git diff loi" >&2; return 2; }
+  removed=$(printf '%s\n' "$stat" | awk 'NF { if ($2 == "-") { print "x"; exit } s += $2 } END { if (s != "") print s+0 }')
+  if [ "$removed" = "x" ]; then echo "git diff loi (tep nhi phan)" >&2; return 2; fi
+  if [ "${removed:-0}" -gt 0 ]; then
+    echo "bai hang 20 bi sua"; printf '%s\n' "$stat"
     return 1
   fi
   npx vitest run tools/so-do/so-do.test.ts --coverage.enabled=false --reporter=verbose

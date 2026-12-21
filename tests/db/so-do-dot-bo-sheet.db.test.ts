@@ -85,6 +85,14 @@ function expectedBlock(a: Answer, tu: string, den: string, note = false): string
     `  ${pad("Sheet không sửa")}đo ngoài máy — chủ sàn đếm ngày`,
     `  ${pad("Khách hỏi → gửi")}đo ngoài máy — bấm giờ 10 lần`,
     `  ${pad("Link gửi và đã mở")}chưa ghi trong máy — chờ ZL-8`,
+    // Row 20a (cwv-nguoi-dung-that): this world records no speed sample, so each speed line and its three device-width
+    // lines (scope gate Hỏi-2) print «— · 0 lần đo».
+    ...["LCP", "INP", "CLS"].flatMap((m) => [
+      `  ${pad(`${m} p75 (người dùng thật)`)}— · 0 lần đo`,
+      ...["điện thoại", "máy tính bảng", "máy tính"].map(
+        (f) => `    ${f.padEnd(32, " ")}— · 0 lần đo`,
+      ),
+    ]),
   ].join("\n");
 }
 

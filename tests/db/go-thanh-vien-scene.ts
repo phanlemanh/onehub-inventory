@@ -619,6 +619,8 @@ interface Write {
   run: (c: DbClient, target: string) => Promise<unknown>;
   /** Who calls the door: TL, or the person it names. */
   as?: "target";
+  /** How a door TL calls answers the removed person, when it refuses before the guard of 050 (23503 otherwise). */
+  refusedAs?: string;
 }
 
 export async function goDongBanGiao(suffix: string, breakFile?: string): Promise<void> {
@@ -685,16 +687,23 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
           [w.A, t],
         ),
     },
+    // Row 18d (migration 054): the keeper changes only through app.change_list_agent, whose trigger refuses the API
+    // role's direct update. The removed person is locked (050), so the function refuses with recipient-locked before
+    // the guard of 050, which guardedColumns still checks below.
     "đổi người giữ căn": {
       table: "listings",
       column: "list_agent_user_id",
       op: "update",
-      run: (c, t) =>
-        c.query(
-          `update listings set list_agent_user_id = $1, list_agent_full_name = '[Tên] Giữ', version = version + 1
-            where id = $2`,
+      refusedAs: "app recipient-locked",
+      run: async (c, t) => {
+        const { rows } = await c.query(
+          `select code from app.change_list_agent($2,
+             (select list_agent_user_id from listings where id = $2), $1)`,
           [t, spareListing],
-        ),
+        );
+        const k = (rows[0] as { code: string }).code;
+        if (k !== "ok") throw Object.assign(new Error(k), { code: "app" });
+      },
     },
     "nạp tệp (người giữ của lần nạp)": {
       table: "listings",
@@ -769,7 +778,8 @@ export async function goDongBanGiao(suffix: string, breakFile?: string): Promise
     const b = await count(d, w.id.LA);
     const got = await call(d, w.id.LA);
     // A door TL calls is refused by the guard of 050; the door [Tên] would call is closed with the company itself.
-    const refused = d.as === "target" ? got !== "ok" : got === "23503 member-removed";
+    const refused =
+      d.as === "target" ? got !== "ok" : got === (d.refusedAs ?? "23503 member-removed");
     if (!refused || JSON.stringify(await count(d, w.id.LA)) !== JSON.stringify(b))
       given.push(`${name}: ${got}`);
     const bx = await count(d, w.id.X);

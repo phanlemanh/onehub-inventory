@@ -14,7 +14,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
-import type { CompanyLayer } from "../store";
+import type { CompanyLayer } from "../layer-types";
 
 import { useAssignPick } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
@@ -34,24 +34,48 @@ const STANDARD_FIELD_NAME: Record<string, ConceptCode> = {
   "Listing.standardStatus": "StandardStatus",
   "Listing.withdrawnReason": "WithdrawnReason",
   "Unit.directionFaces": "DirectionFaces",
+  // Row NT-C2: four more closed fields the company's dictionary keeps.
+  "Unit.propertySubType": "PropertySubType",
+  "Listing.feeInclusion": "FeeInclusion",
+  "Listing.furnished": "Furnished",
+  "Listing.occupantType": "OccupantType",
 };
 
-const fieldName = (field: string, layer: CompanyLayer): string => {
+export const fieldName = (field: string, layer: CompanyLayer): string => {
   const standard = STANDARD_FIELD_NAME[field];
   if (standard) return label(standard);
   return layer.fields.find((f) => f.code === field)?.name ?? field;
 };
 
-/** How a standard value reads: a status or a withdrawn reason by its label, a direction as written. */
-const WITHDRAWN_TEXT: Record<string, ConceptCode> = {
-  sold_elsewhere: "WithdrawnSoldElsewhere",
-  owner_changed_mind: "WithdrawnOwnerChangedMind",
-  unreachable: "WithdrawnUnreachable",
+/** How a standard value reads: a status or another closed value by its label, a direction as written. */
+const VALUE_WORD: Record<string, Record<string, ConceptCode>> = {
+  "Listing.withdrawnReason": {
+    sold_elsewhere: "WithdrawnSoldElsewhere",
+    owner_changed_mind: "WithdrawnOwnerChangedMind",
+    unreachable: "WithdrawnUnreachable",
+  },
+  "Unit.propertySubType": {
+    Condominium: "SubTypeCondominium",
+    Townhouse: "SubTypeTownhouse",
+    "Single Family Residence": "SubTypeSingleFamily",
+    "Unimproved Land": "SubTypeLand",
+  },
+  "Listing.feeInclusion": { Included: "FeeIncluded", Excluded: "FeeExcluded" },
+  "Listing.furnished": {
+    Furnished: "FurnishedFull",
+    Partially: "FurnishedPartial",
+    Unfurnished: "FurnishedNone",
+  },
+  "Listing.occupantType": {
+    Owner: "OccupantOwner",
+    Tenant: "OccupantTenant",
+    Vacant: "OccupantVacant",
+  },
 };
 export function valueText(field: string, value: string): string {
   if (field === "Listing.standardStatus") return label(`Status${value}` as ConceptCode);
-  const reason = field === "Listing.withdrawnReason" ? WITHDRAWN_TEXT[value] : undefined;
-  return reason ? label(reason) : value;
+  const word = VALUE_WORD[field]?.[value];
+  return word ? label(word) : value;
 }
 
 /** The fields a spelling may stand for: the standard closed sets, then the company's single choice fields. */
@@ -224,7 +248,6 @@ export function CompanyLayerScreen({
   const assignPick = useAssignPick({
     on: part === "pending-units" && permitted("assignPendingUnitProject"),
     rowIds: grid.rows.map((r) => r.id),
-    projects: layer?.projects ?? [],
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
   });

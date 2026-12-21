@@ -1,9 +1,10 @@
 // Guessing what a column means from its values (row NT-B, GH2 of docs/plan/pham-vi-nap-tep-1.md): pure and safe in the
 // browser, run only for a column whose header no earlier layer answered. No AI. The rules are written in one place and in
 // one order, so the screen and the server read the same column the same way.
-import { fold, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
+import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
+import { fieldReadsOf } from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -88,9 +89,34 @@ function distinctOf(cells: readonly string[]): string[] {
   return [...seen.values()];
 }
 
-/** The choices of a field made from these cells: every distinct value, sorted when all of them are numbers. */
+/**
+ * One option for each group of spellings (row NT-C2): «Ráp», «RÁP» and «ráp.» make one option, the spelling on most
+ * cells (a tie keeps the first met); every cell then reads its group's option.
+ */
+function groupedOf(cells: readonly string[]): string[] {
+  // Each cell as written is counted first, so the keys are worked out once per text and not once per cell: the order
+  // of first meeting, and so the spelling a tie keeps, is the same (S4-r5, CI quick suite).
+  const written = new Map<string, number>();
+  for (const c of cells) written.set(c, (written.get(c) ?? 0) + 1);
+  const groups = new Map<string, Map<string, { raw: string; cells: number }>>();
+  for (const [c, count] of written) {
+    const g = groupKey(c);
+    const f = fold(c);
+    const spellings = groups.get(g) ?? new Map<string, { raw: string; cells: number }>();
+    const one = spellings.get(f) ?? { raw: c.trim(), cells: 0 };
+    one.cells += count;
+    spellings.set(f, one);
+    groups.set(g, spellings);
+  }
+  return [...groups.values()].map(
+    (spellings) =>
+      [...spellings.values()].reduce((lead, s) => (s.cells > lead.cells ? s : lead)).raw,
+  );
+}
+
+/** The choices of a field made from these cells: one per group of spellings, sorted when all of them are numbers. */
 export function choicesOf(cells: readonly string[]): string[] {
-  const options = distinctOf(cells);
+  const options = groupedOf(cells);
   return options.every((o) => numberOf(o) !== null)
     ? options.toSorted((a, b) => numberOf(a)! - numberOf(b)!)
     : options;
@@ -255,10 +281,12 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
   }
 
+  // Each cell of the sample is folded once, not once for each closed field it is held against (NT-C3, CI quick suite).
+  const folded = sample.map(fold);
   const scored = CLOSED_TARGETS.filter((t) => !ctx.taken.has(t))
     .map((t) => {
       const words = wordsOf(t);
-      return { t, s: share(sample, (c) => words.has(fold(c))) };
+      return { t, s: share(folded, (f) => words.has(f)) };
     })
     .filter((x) => x.s >= 0.5)
     .sort((a, b) => b.s - a.s);
@@ -271,10 +299,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   // Row NT-B (design §2): legal status is free text, but sheets write it in a few short words — «ĐLS», «có sổ»,
   // «chưa sổ», «HĐMB». Most cells in those words name the field; the cells themselves are kept as written.
-  if (
-    !ctx.taken.has("Listing.legalStatus") &&
-    share(sample, (c) => LEGAL_WORDS.test(fold(c))) >= MOST
-  )
+  if (!ctx.taken.has("Listing.legalStatus") && share(folded, (f) => LEGAL_WORDS.test(f)) >= MOST)
     return { kind: "standard", target: "Listing.legalStatus" };
 
   const numeric = numbers.filter((n): n is number => n !== null);
@@ -311,7 +336,8 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  const options = choicesOf(all);
+  // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
+  const options = choicesOf(fieldReadsOf(all));
   if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 

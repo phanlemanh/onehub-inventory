@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "den": "aba19216d29689c79f05ad199b3adf4a9aee2cf0",
+  "base": "eb6aa942eae17a1934fa26d97c15f3c8f998e6af",
+  "ghim": {
+    "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "1fcbc4eb86e4611c18ba727460a4af49141d1ed4",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "e9fd293addcc1aa6cd00e1180474f816cf408777",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "19bc6b20dc2c7fa37ca7f7bac9a1cb5974a8bb66"
+  },
+  "theo_khuon": [
+    "src/modules/listings/ui/record-parts/claim.test.tsx",
+    "src/modules/listings/ui/record-parts/claim.tsx",
+    "src/modules/listings/ui/record-parts/keeper-change.tsx"
+  ],
+  "lech_moi": [],
+  "no_cu": [
+    {
+      "tep": "src/modules/listings/ui/listing-record.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    },
+    {
+      "tep": "src/modules/listings/ui/record-parts/history.tsx",
+      "khoi": "RecordPanel",
+      "loai": "khuon",
+      "so": 1,
+      "nhom": "ho-so-can"
+    }
+  ],
+  "khong_do": [
+    "src/modules/listings/ui/record-parts/keeper-change.test.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 6,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}

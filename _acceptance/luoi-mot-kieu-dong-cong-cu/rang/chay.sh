@@ -19,7 +19,7 @@ SPEC_DB=tests/e2e-db/luoi-mot-kieu.spec.ts
 STEPS=tests/e2e/luoi-mot-kieu-buoc.ts
 # The main this row is measured against, pinned: the tip of main the row last took in. Taking main in again moves this
 # line in that same commit, by hand. A base worked out at run time would become the row's own tip once merged.
-MAIN="${BH7_MAIN_SHA:-b09b79fc16cec5542bd6de9421c47e600d34ea12}"
+MAIN="${BH7_MAIN_SHA:-d1ddb5d9452ac27c76ea06b9d6b9c8d0fae225f1}"
 PW=(npx playwright test --project=1440 --retries=0 --reporter=line)
 lane() { DATABASE_URL= DB_LANE="${DB_LANE:-h}" DB_PORT="${DB_PORT:-5597}" "$@"; }
 PWDB=(lane npx playwright test -c playwright.db.config.ts --project=1440 --retries=0 --reporter=line)

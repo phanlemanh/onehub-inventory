@@ -270,6 +270,23 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
         expect(rest[mark], `chuyen-doi-luc-dat-gia: ${id} có dấu ${mark}`).toBeNull();
         delete rest[mark];
       }
+      // Migration 059 (row DT-8) adds the eight land and road values of a listing and their sources, empty on every
+      // row that was there before. Named the same way: any other new column still turns this case red.
+      for (const land of [
+        "lot_size_area",
+        "building_area_total",
+        "lot_width",
+        "lot_depth",
+        "lot_shape",
+        "road_frontage_type",
+        "road_width",
+        "open_sides",
+      ]) {
+        for (const column of [land, `${land}_source`]) {
+          expect(rest[column], `chuyen-doi-luc-dat-gia: ${id} có cột ${column}`).toBeNull();
+          delete rest[column];
+        }
+      }
       expect(rest, `chuyen-doi-luc-dat-gia: ${id} đổi cột khác`).toEqual(old);
     }
   });

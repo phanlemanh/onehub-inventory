@@ -45,7 +45,9 @@ function expectedOrder(id: string): { id: string; label: string; price: number |
 const THREE = current.listings.find((l) => listingsOf(l.id).length === 3)!.id;
 const ONE = current.listings.find((l) => listingsOf(l.id).length === 1)!.id;
 /** Row 3h (B): a complete listing says it on one line without a bar; the bar's checks need a listing missing a part. */
-const LACKING = current.listings.find((l) => completeness(l).missing.length > 0)!.id;
+const unitOf = (id: string) =>
+  units.find((u) => u.upi === current.listingUnits.find((x) => x.listingId === id)!.upi);
+const LACKING = current.listings.find((l) => completeness(l, unitOf(l.id)).missing.length > 0)!.id;
 const records = { [THREE]: { listings: listingsOf(THREE).map(({ listing }) => listing) } };
 
 const panel = (page: Page) => page.locator('[data-slot="record-panel"]');
@@ -279,6 +281,8 @@ test.describe("E8 · the record only reads", () => {
       "Trạng thái",
       "Giá chào",
       "Về tay",
+      // Row BH-6: who keeps the unit, right after what the seller nets.
+      "Đầu chủ",
       "Diện tích",
       "Phòng ngủ",
       // Row 3g (option C, 2026-11-17; sửa sau ký): the four details as columns after the bedrooms.

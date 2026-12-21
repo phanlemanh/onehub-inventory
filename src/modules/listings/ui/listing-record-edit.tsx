@@ -34,6 +34,16 @@ import {
 } from "@/components/ui/select";
 import type { Listing } from "@/generated/ontology";
 import { formatMoneyPrecise } from "@/lib/format";
+import { label } from "@/modules/company-config";
+import {
+  NO_PROJECT,
+  ProjectField,
+  projectRefusal,
+  projectToSend,
+  sameProjectDraft,
+  type ProjectDraft,
+  type ProjectPick,
+} from "@/modules/company-config/ui";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { DIRECTION_VALUES } from "../../catalog";
@@ -44,9 +54,12 @@ import {
   detailUndoable,
   readPrice,
 } from "../edit-rules";
+import type { WaitingUnitRead } from "../inventory-data";
+import { openListingRefusal } from "../messages";
 import {
   RECORD_PARTS as CHANGE_PARTS,
   undoRecord,
+  type Invalid,
   type RecordChange,
   type RecordPart,
 } from "../save-door";
@@ -59,6 +72,19 @@ import {
   type OwnAttributes,
   type UnitAttributeField,
 } from "../unit-attributes";
+
+import { fieldsFor, keepOnSave, subtypeOf, type UnitSubtype } from "../field-set";
+import {
+  LAND_ROAD_FIELDS,
+  LOT_SHAPES,
+  ROAD_FRONTAGE_TYPES,
+  effectiveLandRoad,
+  type CatalogLandRoad,
+  type LandRoadField,
+  type OwnLandRoad,
+  type RowRoad,
+} from "../land-road";
+import { label as conceptLabel } from "@/modules/company-config";
 
 import { CELL_EDIT_COPY } from "./cell-edit-copy";
 import {
@@ -78,10 +104,15 @@ import {
   attributesDraftOf,
   readAttributeDraft,
 } from "./unit-attributes-edit";
-import { UNIT_ATTRIBUTE_COPY as COPY, attributeText } from "./unit-attribute-copy";
+import { LAND_ROAD_COPY, UNIT_ATTRIBUTE_COPY as COPY, attributeText } from "./unit-attribute-copy";
+import { isLandChoice, landChangeOf, landDraftOf, landHint, readLandDraft } from "./land-road-edit";
 
 /** Every value the edit state turns into an input, in the record's order (T6). */
-export type EditKey = "listPrice" | UnitAttributeField | DetailKey;
+export type EditKey = "listPrice" | UnitAttributeField | LandRoadField | DetailKey;
+
+/** Row DT-8: one of the eight land and road values. */
+const isLand = (key: string): key is LandRoadField =>
+  (LAND_ROAD_FIELDS as readonly string[]).includes(key);
 
 type EditDraft = Record<EditKey, string>;
 
@@ -93,26 +124,46 @@ const FIELD_OF: Record<EditKey, string> = {
   floor: "Unit.floor",
   directionFaces: "Unit.directionFaces",
   propertySubType: "Unit.propertySubType",
+  lotSizeArea: "Unit.lotSizeArea",
+  buildingAreaTotal: "Unit.buildingAreaTotal",
+  lotWidth: "Unit.lotWidth",
+  lotDepth: "Unit.lotDepth",
+  lotShape: "Unit.lotShape",
+  roadFrontageType: "Unit.roadFrontageType",
+  roadWidth: "Unit.roadWidth",
+  openSides: "Unit.openSides",
   legalStatus: "Listing.legalStatus",
   furnished: "Listing.furnished",
   financing: "Listing.financing",
   occupantType: "Listing.occupantType",
 };
 
+/** Whether a part «Còn thiếu» names has an input in the edit state: the kind's own fields (stories, lot size) have none. */
+export const isEditKey = (key: string): key is EditKey => key in FIELD_OF;
+
 /** The inputs of each part a record change names, in the record's order (the server names the part it refused). */
 const KEYS_OF: Record<RecordPart, readonly EditKey[]> = {
   listPrice: ["listPrice"],
-  unitAttributes: ["bedroomsTotal", "livingArea", "floor", "directionFaces", "propertySubType"],
+  unitAttributes: [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS],
   details: ["legalStatus", "furnished", "financing", "occupantType"],
 };
-const ORDER: readonly EditKey[] = [
+
+/** Row DT-5: the project field of a waiting unit. It is the unit's, so it is no part of the listing's change. */
+type InputKey = EditKey | "project";
+
+/** The inputs in the order the record draws them for a unit of `kind`: the unit's in the model's order (DT-7). */
+const orderOf = (kind: UnitSubtype | null): readonly InputKey[] => [
   ...KEYS_OF.listPrice,
-  ...KEYS_OF.unitAttributes,
+  ...fieldsFor(kind).filter(
+    (f): f is UnitAttributeField | LandRoadField =>
+      (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(f) || isLand(f),
+  ),
+  "project",
   ...KEYS_OF.details,
 ];
 
 /** The id of an input, for its label and for the focus. */
-export const editInputId = (key: EditKey) => `record-edit-${key}`;
+export const editInputId = (key: InputKey) => `record-edit-${key}`;
 
 /** What the record is when the edit button is pressed: the newest listing, its own attributes and its details as last saved. */
 export interface RecordEditTarget {
@@ -122,7 +173,37 @@ export interface RecordEditTarget {
   own: OwnAttributes;
   catalog: CatalogAttributes | null;
   details: ListingDetails;
+  /** The project's name as the record shows it. */
+  subdivisionName: string | null;
+  /** Row DT-5: the unit waits for the catalog, with its project; absent for a catalog unit, whose project is read. */
+  waiting?: WaitingUnitRead;
+  /** Row DT-8: the listing's own land and road values, the catalog unit's and the road of its row. */
+  ownLand?: OwnLandRoad;
+  catalogLand?: CatalogLandRoad | null;
+  rowRoad?: RowRoad | undefined;
 }
+
+/** The project field as the record opens it: the project the unit has, or blank (row DT-5). */
+function projectDraftOf({ waiting, subdivisionName }: RecordEditTarget): ProjectDraft {
+  const has = waiting?.project;
+  const name = subdivisionName ?? "";
+  if (!has || !name) return NO_PROJECT;
+  const pick: ProjectPick =
+    "subdivisionKey" in has ? { kind: "catalog", name, ...has } : { kind: "company", name, ...has };
+  return { typed: name, pick, exact: [] };
+}
+
+/** What the field would send, as one text to compare; null for no project, undefined while the words are none. */
+function projectSent(draft: ProjectDraft): string | null | undefined {
+  const sent = projectToSend(draft);
+  if (!sent.ok) return undefined;
+  return sent.choice ? JSON.stringify(sent.choice) : null;
+}
+
+/** Whether the person changed the project: text typed back as it was, or the same project chosen again, is no change. */
+const projectChanged = (now: ProjectDraft, start: ProjectDraft): boolean =>
+  now.typed.trim() !== start.typed.trim() ||
+  (now.pick !== null && projectSent(now) !== projectSent(start));
 
 const priceText = (price: number | undefined) =>
   price === undefined ? "" : formatMoneyPrecise(price);
@@ -131,6 +212,7 @@ function draftOf(target: RecordEditTarget): EditDraft {
   return {
     listPrice: priceText(target.listPrice),
     ...attributesDraftOf(target.own),
+    ...landDraftOf(target.ownLand ?? {}),
     ...detailsDraftOf(target.details),
   };
 }
@@ -159,7 +241,9 @@ export interface RecordEdit {
   /** The edit state is on: the record draws inputs for every key. */
   editing: boolean;
   /** One field of the edit state, as a RecordField line with its input; null for a unit attribute without row 3h's words. */
-  field: (key: EditKey) => ReactNode;
+  field: (key: EditKey, name?: string) => ReactNode;
+  /** Row DT-5: the project as a field; null when it is read text: a catalog unit, or a person who may not assign one. */
+  project: ReactNode;
   /** Enters the edit state; focus goes to `key`, the asking price by default. Nothing when the record cannot be edited. */
   start: (key?: EditKey) => boolean;
   /** Runs `go` at once, or after asking the discard question when a field changed; the edit state ends either way. */
@@ -170,6 +254,11 @@ export interface RecordEdit {
   foot: ReactNode;
   /** Ctrl or Cmd+Enter saves (design.md §4: Enter alone does not, many fields share one «Lưu»). */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  /**
+   * DT-7: the property subtype the edit state draws and saves by, the chosen one or, when it follows the catalog, the
+   * catalog's (null: no kind); undefined when nothing is edited. One value for the rows and the save (S4 round 2).
+   */
+  subType: string | null | undefined;
 }
 
 /**
@@ -198,11 +287,13 @@ export function useRecordEdit({
   const editing = may && editable && editFor === target.id;
   const [start, setStart] = useState<EditDraft>(() => draftOf(target));
   const [draft, setDraft] = useState<EditDraft>(start);
+  const [projectStart, setProjectStart] = useState<ProjectDraft>(() => projectDraftOf(target));
+  const [project, setProject] = useState<ProjectDraft>(projectStart);
   const [tried, setTried] = useState(false);
-  const [refused, setRefused] = useState<{ key: EditKey; text: string } | null>(null);
+  const [refused, setRefused] = useState<{ key: InputKey; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const focusNext = useRef<EditKey | "edit" | null>(null);
+  const focusNext = useRef<InputKey | "edit" | null>(null);
   const { ask, dialog } = useRecordAsk();
 
   // Focus moves after the state is drawn: into the asked input on entering, back to the edit button on leaving.
@@ -218,7 +309,20 @@ export function useRecordEdit({
     if (want !== "edit") el?.scrollIntoView?.({ block: "nearest" });
   });
 
-  const dirty = editing && ORDER.some((k) => draft[k] !== start[k]);
+  // DT-7: the kind the edit state shows, the chosen one or the catalog's; the inputs and the save follow it.
+  const chosenSubType =
+    draft.propertySubType !== ATTRIBUTE_NONE ? draft.propertySubType : undefined;
+  const kind = subtypeOf(chosenSubType ?? target.catalog?.propertySubType ?? null);
+  const ORDER = orderOf(kind);
+  // Row DT-5: the project of a waiting unit is a field for a person who may also give units a project (T4).
+  const projectOpen =
+    editing &&
+    target.waiting !== undefined &&
+    !target.waiting.retired &&
+    permitted("assignPendingUnitProject");
+  const projectDirty = projectOpen && projectChanged(project, projectStart);
+  const dirty =
+    editing && ORDER.some((k) => (k === "project" ? projectDirty : draft[k] !== start[k]));
   const stop = () => {
     setEditFor(null);
     setTried(false);
@@ -236,9 +340,14 @@ export function useRecordEdit({
   useRecordLeave(editing ? leaveWords : null);
 
   const effective = effectiveAttributes(target.own, target.catalog);
+  const effectiveLand = effectiveLandRoad(target.ownLand ?? {}, target.catalogLand, target.rowRoad);
   /** What is wrong with each input now, by the rules of its own kind; only what the person changed is checked. */
-  const problems: Partial<Record<EditKey, string>> = {};
+  const problems: Partial<Record<InputKey, string>> = {};
   if (editing) {
+    if (projectDirty) {
+      const sent = projectToSend(project);
+      if (!sent.ok) problems.project = sent.message;
+    }
     // A price is changed, never cleared; a listing without one may stay without.
     const empty = draft.listPrice.trim() === "";
     if (draft.listPrice !== start.listPrice && !readPrice(draft.listPrice).ok) {
@@ -251,11 +360,17 @@ export function useRecordEdit({
       const read = readAttributeDraft(f, draft);
       if (!read.ok) problems[f] = COPY.problem(f, read.problem, draft[f]);
     }
+    // Row DT-8 (AC-4): a wrong land or road value is said under its input, never saved quietly.
+    for (const f of LAND_ROAD_FIELDS) {
+      if (draft[f] === start[f]) continue;
+      const read = readLandDraft(f, draft);
+      if (!read.ok) problems[f] = LAND_ROAD_COPY.problem(f, read.problem, draft[f]);
+    }
     for (const key of ["legalStatus", "financing"] as const)
       if (detailTooLong(target.details, key, draft[key]))
         problems[key] = RECORD_COPY.detailsTooLong(DETAILS_TEXT_LIMIT);
   }
-  const errorOf = (key: EditKey): string | undefined =>
+  const errorOf = (key: InputKey): string | undefined =>
     (tried ? problems[key] : undefined) ?? (refused?.key === key ? refused.text : undefined);
 
   /**
@@ -268,10 +383,25 @@ export function useRecordEdit({
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
       change.listPrice = price.value;
     const attributes = touchedOnly(attributesChangeOf(target.own, draft), draft, start);
-    if (attributes) change.unitAttributes = partOf(attributes);
+    const landChange = landChangeOf(target.ownLand ?? {}, draft);
+    const land = touchedOnly(
+      landChange ? { field: "unitAttributes" as const, ...landChange } : null,
+      draft,
+      start,
+    );
+    // Hỏi-2 (a): a field the chosen kind does not show keeps its typed value in the draft but is not saved.
+    const kept = keepOnSave(
+      { ...(attributes ? partOf(attributes) : {}), ...(land ? partOf(land) : {}) },
+      kind,
+    );
+    if (Object.keys(kept).length > 0) change.unitAttributes = kept;
     const details = touchedOnly(detailsChangeOf(target.details, draft), draft, start);
     if (details) change.details = partOf(details);
-    return CHANGE_PARTS.some((p) => change[p] !== undefined) ? change : null;
+    const sent = projectDirty ? projectToSend(project) : null;
+    if (sent?.ok) change.project = sent.choice ?? null;
+    return change.project !== undefined || CHANGE_PARTS.some((p) => change[p] !== undefined)
+      ? change
+      : null;
   };
 
   const begin = (key: EditKey = "listPrice"): boolean => {
@@ -279,6 +409,9 @@ export function useRecordEdit({
     const fresh = draftOf(target);
     setStart(fresh);
     setDraft(fresh);
+    const own = projectDraftOf(target);
+    setProjectStart(own);
+    setProject(own);
     setTried(false);
     setRefused(null);
     setFailed(null);
@@ -310,6 +443,7 @@ export function useRecordEdit({
     // What the listing held before, for «Hoàn tác»: the record's values, which are the grid's last save when there is one.
     const before = {
       ...target.own,
+      ...target.ownLand,
       listPrice: target.listPrice,
       legalStatus: target.details.legalStatus,
       furnished: target.details.furnished,
@@ -322,9 +456,14 @@ export function useRecordEdit({
     api.changed();
     if (outcome === "saved") {
       end();
-      const back = undoRecord(before, change);
+      // Row DT-5: a save that matched the unit leaves its project to the catalog, so the undo leaves it alone too.
+      const back = undoRecord(
+        before,
+        change,
+        api.matched?.(target.id) ? undefined : { project: target.waiting?.project ?? null },
+      );
       const undoable =
-        CHANGE_PARTS.some((p) => back[p] !== undefined) &&
+        (back.project !== undefined || CHANGE_PARTS.some((p) => back[p] !== undefined)) &&
         detailUndoable(back.details?.legalStatus) &&
         detailUndoable(back.details?.financing);
       const what = RECORD_COPY.detailsWhat(labels.unit, target.unitNumber);
@@ -352,7 +491,21 @@ export function useRecordEdit({
       focusNext.current = key;
       return;
     }
+    const aboutProject = change.project !== undefined && why ? projectWhy(why) : null;
+    if (aboutProject) {
+      setRefused({ key: "project", text: aboutProject });
+      focusNext.current = "project";
+      return;
+    }
     setFailed(outcome === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.editFailed(outcome));
+  };
+
+  /** Why the server would not take the project, for its own field; null when the refusal is about something else. */
+  const projectWhy = (why: Invalid): string | null => {
+    if (why.rule === "project") return projectRefusal(why.problem);
+    if (why.rule === "project-locked")
+      return RECORD_COPY.projectLocked(labels.unit, label("Catalog"), labels.subdivision);
+    return why.rule === "unit-open" ? openListingRefusal(why.unitNumber) : null;
   };
 
   const set = (key: EditKey, value: string) => {
@@ -360,20 +513,24 @@ export function useRecordEdit({
     if (refused?.key === key) setRefused(null);
   };
 
-  const labelOf = (key: EditKey): string =>
-    key === "listPrice"
-      ? labels.listPrice
-      : key === "bedroomsTotal"
-        ? labels.bedrooms
-        : key === "livingArea"
-          ? labels.livingArea
-          : key === "floor"
-            ? labels.floor
-            : key === "directionFaces"
-              ? labels.direction
-              : key === "propertySubType"
-                ? labels.propertyType
-                : labels.parts[key];
+  const labelOf = (key: EditKey, name?: string): string =>
+    name !== undefined
+      ? name
+      : isLand(key)
+        ? key
+        : key === "listPrice"
+          ? labels.listPrice
+          : key === "bedroomsTotal"
+            ? labels.bedrooms
+            : key === "livingArea"
+              ? labels.livingArea
+              : key === "floor"
+                ? labels.floor
+                : key === "directionFaces"
+                  ? labels.direction
+                  : key === "propertySubType"
+                    ? labels.propertyType
+                    : labels.parts[key];
 
   /** Under an attribute's input: the catalog's value while the typed one would differ from it (row 3h's mark). */
   const catalogLine = (f: UnitAttributeField): ReactNode => {
@@ -388,8 +545,23 @@ export function useRecordEdit({
     );
   };
 
-  const typed = (key: EditKey): ReactNode => {
+  /** Row DT-8: under a land or road input, the catalog's value while the typed one would differ from it. */
+  const landCatalogLine = (f: LandRoadField, shown: string | undefined): ReactNode => {
+    if (!words || shown === undefined) return null;
+    const c = effectiveLand[f].catalogValue;
+    const read = readLandDraft(f, draft);
+    if (c === null || !read.ok || read.value === null || sameAttribute(read.value, c)) return null;
+    return (
+      <FieldDescription data-slot="attribute-catalog-line">
+        {COPY.catalogLine(words, shown)}
+      </FieldDescription>
+    );
+  };
+
+  const typed = (key: EditKey, name?: string): ReactNode => {
     const error = errorOf(key);
+    const land = isLand(key) ? key : null;
+    const hint = land ? landHint(land, effectiveLand[land].catalogValue) : undefined;
     const attribute = (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(key)
       ? (key as UnitAttributeField)
       : null;
@@ -397,7 +569,7 @@ export function useRecordEdit({
     return (
       <RecordField
         key={key}
-        label={labelOf(key)}
+        label={labelOf(key, name)}
         mode="edit"
         field={FIELD_OF[key]}
         htmlFor={editInputId(key)}
@@ -409,29 +581,39 @@ export function useRecordEdit({
           data-edit-field={key}
           value={draft[key]}
           inputMode={
-            key === "livingArea" ? "decimal" : key === "bedroomsTotal" ? "numeric" : undefined
+            key === "livingArea" || (land && land !== "openSides")
+              ? "decimal"
+              : key === "bedroomsTotal" || key === "openSides"
+                ? "numeric"
+                : undefined
           }
           placeholder={
             key === "listPrice"
               ? CELL_EDIT_COPY.hint
-              : attribute && c !== null && words
-                ? attributeText(words, attribute, c as never)
-                : undefined
+              : land
+                ? hint
+                : attribute && c !== null && words
+                  ? attributeText(words, attribute, c as never)
+                  : undefined
           }
           aria-invalid={error ? true : undefined}
           onChange={(event) => set(key, event.target.value)}
         />
-        {attribute ? catalogLine(attribute) : null}
+        {attribute ? catalogLine(attribute) : land ? landCatalogLine(land, hint) : null}
       </RecordField>
     );
   };
 
-  const choice = (key: EditKey, items: readonly { value: string; label: string }[]): ReactNode => {
+  const choice = (
+    key: EditKey,
+    items: readonly { value: string; label: string }[],
+    name?: string,
+  ): ReactNode => {
     const attribute = key === "directionFaces" || key === "propertySubType" ? key : null;
     return (
       <RecordField
         key={key}
-        label={labelOf(key)}
+        label={labelOf(key, name)}
         mode="edit"
         field={FIELD_OF[key]}
         htmlFor={editInputId(key)}
@@ -459,9 +641,31 @@ export function useRecordEdit({
     );
   };
 
-  const field = (key: EditKey): ReactNode => {
+  const field = (key: EditKey, name?: string): ReactNode => {
     // Without row 3h's words the unit attributes are not the record's to edit: the record reads them as text.
-    if ((UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(key) && !words) return null;
+    if (((UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(key) || isLand(key)) && !words)
+      return null;
+    // Row DT-8: the lot's shape and the road's type are chosen from the model's values, or follow the catalog.
+    if (isLand(key) && isLandChoice(key) && words) {
+      const prefix = key === "lotShape" ? "LotShape" : "RoadFrontage";
+      const values: readonly string[] = key === "lotShape" ? LOT_SHAPES : ROAD_FRONTAGE_TYPES;
+      const word = (v: string) => conceptLabel(`${prefix}${v.replace(/ /g, "")}` as never);
+      const c = effectiveLand[key].catalogValue;
+      return choice(
+        key,
+        [
+          ...values.map((v) => ({ value: v, label: word(v) })),
+          {
+            value: ATTRIBUTE_NONE,
+            label:
+              c === null
+                ? COPY.followCatalog(words)
+                : `${COPY.followCatalog(words)} · ${word(String(c))}`,
+          },
+        ],
+        name,
+      );
+    }
     if (key === "directionFaces" || key === "propertySubType") {
       if (!words) return null;
       const c = effective[key].catalogValue;
@@ -488,8 +692,31 @@ export function useRecordEdit({
         ...OCCUPANT_VALUES.map((v) => ({ value: v as string, label: labels.occupantValues[v] })),
         { value: DETAILS_NONE, label: RECORD_COPY.detailsNone },
       ]);
-    return typed(key);
+    return typed(key, name);
   };
+
+  const projectField: ReactNode = projectOpen ? (
+    <RecordField
+      label={labels.subdivision}
+      mode="edit"
+      field="Listing.subdivisionName"
+      htmlFor={editInputId("project")}
+      optional
+      error={errorOf("project")}
+    >
+      <ProjectField
+        id={editInputId("project")}
+        draft={project}
+        onChange={(next) => {
+          // An answer of the search changes the draft too; only the person's own change takes the sentence away.
+          if (!sameProjectDraft(next, project) && refused?.key === "project") setRefused(null);
+          setProject(next);
+        }}
+        invalid={errorOf("project") !== undefined}
+        disabled={busy}
+      />
+    </RecordField>
+  ) : null;
 
   const head: ReactNode = editing ? null : may && editable ? (
     <PermittedAction action="updateListing">
@@ -568,5 +795,15 @@ export function useRecordEdit({
     void save();
   };
 
-  return { editing, field, start: begin, leave, head, foot, onKeyDown };
+  return {
+    editing,
+    field,
+    project: projectField,
+    start: begin,
+    leave,
+    head,
+    foot,
+    onKeyDown,
+    subType: editing ? (chosenSubType ?? target.catalog?.propertySubType ?? null) : undefined,
+  };
 }

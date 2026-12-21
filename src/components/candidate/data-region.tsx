@@ -76,6 +76,7 @@ import {
   STATUS_ORDER,
   cellText,
   clearedFilters,
+  columnCellText,
   filterIsEmpty,
   filterModeFor,
   filterRows,
@@ -202,6 +203,9 @@ export type AddRowContext = {
 
 /** The add row's place: the grid's last row (the table's appended row), or the line under the empty region. */
 const ADD_ROW_SLOT = "grid-add-row";
+
+/** The controls of a column's head: its sort and filter buttons, its filter box, the box that ticks every row. */
+const HEAD_CONTROLS = 'thead :is(button, input, [role="button"], [role="checkbox"])';
 
 /** Row heights of the two densities (h-8, h-12, plus the 1px row border), for the virtual body to place rows before measuring them. */
 const ROW_HEIGHT_PX = { dense: 33, normal: 49 } as const;
@@ -697,7 +701,14 @@ function RecordCodeLink({
     // A link, read as one: the kit's link look on a real anchor (a Base UI button on an anchor reads as a button).
     <a
       href={href(id)}
-      className={cn(buttonVariants({ variant: "link", size: "sm" }), "w-full")}
+      // No side padding, no side border: they took 22 px of a column as wide as its longest code, so a company of short
+      // codes read «LK05-…» (row BH-6). The code stands on the column's edge like every other word. The room after it
+      // keeps the press area as wide as it was, and is given up before a letter is; none before it, where a press selects
+      // the cell.
+      className={cn(
+        buttonVariants({ variant: "link", size: "sm" }),
+        "w-full gap-0 border-x-0 px-0 after:w-5 after:shrink-99999",
+      )}
       data-slot="record-code"
       data-record-open={id}
       data-cell-interactive=""
@@ -861,14 +872,14 @@ function useWidthInCh() {
 }
 
 /** The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, others as they come. */
-function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
+export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
   if (filterModeFor(column.kind) !== "values") return [];
   const seen = new Map<string, string>();
   for (const row of rows) {
     const value = row[column.field];
     if (value === null || value === undefined || value === "") continue;
     const key = String(value);
-    if (!seen.has(key)) seen.set(key, cellText(column.kind, value));
+    if (!seen.has(key)) seen.set(key, columnCellText(column, value));
   }
   const options = [...seen.entries()].map(([value, label]) => ({ value, label }));
   if (column.kind === "status") {
@@ -1662,7 +1673,10 @@ export function DataRegion({
             const typed = (
               <TypedCell
                 kind={column.kind}
-                value={info.getValue()}
+                // A column that shows codes by label draws the label (row BH-6); the cell's value stays the code.
+                value={
+                  column.valueLabels ? columnCellText(column, info.getValue()) : info.getValue()
+                }
                 transaction={row.transaction}
                 lockedReason={row.locked?.[column.field]}
                 editMode={editable ? editModeFor(column.kind) : undefined}
@@ -1725,7 +1739,7 @@ export function DataRegion({
                   ? column.field === groupLabelField
                     ? row.group.label
                     : ""
-                  : cellText(column.kind, value, row.transaction),
+                  : columnCellText(column, value, row.transaction),
             },
           },
         }),
@@ -1876,6 +1890,11 @@ export function DataRegion({
   const onGridKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     // Row BH-5: so does a column's edge: Enter there gives the column its width back, whatever cell was chosen before.
     if ((event.target as Element).closest?.(`[data-slot="${RESIZE_HANDLE_SLOT}"]`)) return;
+    // So does every control of a column's head: Enter or Space on its filter or its sort button works that control, and a
+    // space typed in its filter box is a letter, whatever cell was chosen before. And so does what such a control opens:
+    // the list of values is drawn outside the grid, but React still brings its keys here.
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    if ((event.target as Element).closest?.(HEAD_CONTROLS)) return;
     if (rowSelection && shiftSpace(event)) {
       // Row 16: Shift+Space ticks or unticks the selected cell's row; Space alone still opens the record.
       const id = table.getFocusedCell?.()?.row.id;

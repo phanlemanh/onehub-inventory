@@ -38,12 +38,12 @@ properties:
   # road width and open sides are our own (RESO FrontageLength is text about a waterfront and LotSizeDimensions a free
   # string; an export joins width and depth into LotSizeDimensions). Road type is RESO RoadFrontageType with two RESO
   # values and two local ones, one value per unit (RESO allows several). The address is not stored: it is the street
-  # number plus the street name (rule address-is-a-name). Width, depth and road width are metres; they show nothing
-  # until row DT-8 adds a length display kind. None is required; the catalog load that fills them comes later.
+  # number plus the street name (rule address-is-a-name). Width, depth and road width are metres and show as a length
+  # («5,5 m», row DT-8). None is required; the catalog load that fills them comes later.
   lotSizeArea: { type: number, min: 0, display: area, reso: LotSizeArea }
   buildingAreaTotal: { type: number, min: 0, display: area, reso: BuildingAreaTotal }
-  lotWidth: { type: number, min: 0, display: none }
-  lotDepth: { type: number, min: 0, display: none }
+  lotWidth: { type: number, min: 0, display: length }
+  lotDepth: { type: number, min: 0, display: length }
   lotShape:
     { type: enum, values: [Regular, WidensToBack, NarrowsToBack, Irregular], display: select }
   streetName: { type: string, display: text, reso: StreetName }
@@ -54,7 +54,7 @@ properties:
       display: select,
       reso: RoadFrontageType,
     }
-  roadWidth: { type: number, min: 0, display: none }
+  roadWidth: { type: number, min: 0, display: length }
   openSides: { type: integer, min: 1, max: 3, display: count }
   streetNumber: { type: string, display: text, reso: StreetNumber }
 
@@ -78,6 +78,8 @@ subtypes:
         stack,
         bedroomsTotal,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [livingArea, directionFaces, floor, bedroomsTotal]
   LowRise:
     description: "A low-rise house (attached house, shophouse, villa): PropertySubType Townhouse or Single Family Residence."
     rule: 'propertySubType == "Townhouse" or propertySubType == "Single Family Residence"'
@@ -105,6 +107,8 @@ subtypes:
         openSides,
         streetNumber,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [livingArea, directionFaces, stories, bedroomsTotal]
   Land:
     description: "A plot of land with no house to sell: PropertySubType Unimproved Land."
     rule: 'propertySubType == "Unimproved Land"'
@@ -127,8 +131,17 @@ subtypes:
         openSides,
         streetNumber,
       ]
+    # Row DT-7: the fields counted towards completeness (Completeness), a part of the set above.
+    counts: [lotSizeArea, directionFaces]
 
 rules:
+  - id: unit-subtype-guess
+    description: >-
+      Row DT-7: when a listing's unit has no PropertySubType of its own, the machine fills it from the catalog: the
+      unit's own catalog value; else the one PropertySubType every catalog unit of its known stack shares; else the one
+      every catalog unit of its project shares; else nothing. The person can change it; a changed value is the
+      listing's own.
+    implemented_in: src/modules/listings/field-set.ts
   - id: floor-text
     description: The floor is text in the RESO UnitFloorLocation sense, digits with an optional letter (7, 15A), no leading zero.
     implemented_in: src/modules/catalog/unit-code.ts

@@ -115,6 +115,12 @@ insert into luat_thu_hep values
   ('company_pending_units', 'company_pending_units_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((app.allowed(''retireCompanyLayer''::text) = ''company''::text) OR (app.allowed(''matchPendingUnits''::text) = ''company''::text))'),
+  -- 061_du_an_cho_khop.sql (hàng DT-5): the projects a company made are read with readCompanyLayer and added with
+  -- assignPendingUnitProject; the API role never changes one. 063 asks each permission once for each statement.
+  ('company_pending_subdivisions', 'company_pending_subdivisions_read_by_permission',
+   '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
+  ('company_pending_subdivisions', 'company_pending_subdivisions_insert_by_permission',
+   '(( SELECT app.allowed(''assignPendingUnitProject''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_read_by_permission', '(app.allowed(''readCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_insert_by_permission', '(app.allowed(''addCompanyLayer''::text) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',
@@ -257,7 +263,9 @@ insert into luat_thu_hep values
   -- may import files in the company.
   ('import_ai_call_days', 'import_ai_call_days_read_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
   ('import_ai_call_days', 'import_ai_call_days_insert_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
-  ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)');
+  ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
+  -- 051_so_do_toc_do.sql (hàng 20a): a speed sample is added only when the permission table allows recordWebVitals.
+  ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(app.allowed(''recordWebVitals''::text) IS NOT NULL)');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -778,7 +786,13 @@ insert into ham_cho_phep values
   -- no open contact; and the trigger guard that refuses a removed member as a listing's keeper or a contact's owner
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-17). Case 48 holds them.
   ('app.member_remove', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
-  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');
+  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),
+  -- 054_nhan_can_doi_nguoi_giu.sql (hàng 18d): app.claim_listing(uuid), a list agent takes one unkept listing of the
+  -- session's company for himself; app.change_list_agent(uuid, uuid, uuid), a team lead moves one listing from the keeper
+  -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned
+  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
+  ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');
 do $$
 declare r record; k int := 0;
 begin
@@ -949,6 +963,62 @@ begin
     raise exception 'HỎNG lop-rieng-theo-san: phiên chưa chọn sàn thấy % dòng', n;
   end if;
   raise notice 'ok lop-rieng-theo-san — 5 bảng';
+end $$;
+rollback;
+
+-- 21b. The projects a company made (row DT-5, hồ sơ du-an-cho-khop, migration 061): a project of A shows to A's admin and to
+--     nobody else; B's admin neither writes a row in A's name nor links a pending unit to A's project; the API role neither
+--     changes nor deletes one. Positive control: A's admin reads it, adds one and links its own pending unit to it.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+insert into company_pending_subdivisions (id, company_id, name, name_key)
+  values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Dự án A]', '[du an a]');
+insert into company_pending_units (id, company_id, raw_code) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', 'A-01'),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', 'B-01');
+set local role quy_hang_app;
+do $$
+declare dong int;
+begin
+  -- B first, so a table left without its row rule is named here.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 0 then
+    raise exception 'HỎNG du-an-cho-theo-san: sàn B thấy % dự án của A', dong;
+  end if;
+  perform pg_temp.phai_loi('du-an-cho-theo-san',
+    'insert into company_pending_subdivisions (company_id, name, name_key) values (''00000000-0000-4000-8000-00000000000a'', ''X'', ''x'')',
+    'row-level security');
+  perform pg_temp.phai_loi('du-an-cho-theo-san',
+    'update company_pending_units set pending_subdivision_id = ''00000000-0000-4000-8000-0000000000d1''',
+    'foreign key');
+  perform pg_temp.phai_loi('du-an-cho-theo-san', 'update company_pending_subdivisions set name = ''X''', 'permission denied');
+  perform pg_temp.phai_loi('du-an-cho-theo-san', 'delete from company_pending_subdivisions', 'permission denied');
+  perform set_config('app.company_id', '', true);
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 0 then
+    raise exception 'HỎNG du-an-cho-theo-san: phiên chưa chọn sàn thấy % dự án', dong;
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  insert into company_pending_subdivisions (company_id, name, name_key)
+    values ('00000000-0000-4000-8000-00000000000a', '[Dự án A hai]', '[du an a hai]');
+  select count(*) into dong from company_pending_subdivisions;
+  if dong <> 2 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A thấy % dự án', dong;
+  end if;
+  update company_pending_units set pending_subdivision_id = '00000000-0000-4000-8000-0000000000d1';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A nối % căn', dong;
+  end if;
+  raise notice 'ok du-an-cho-theo-san';
 end $$;
 rollback;
 
@@ -3135,5 +3205,104 @@ begin
     '(''00000000-0000-4000-8000-00000000000a'', ''Incomplete'', 3000000000, '
     '''00000000-0000-4000-8000-0000000000a7'', ''[Tên]'')', 'member-removed');
   raise notice 'ok go-thanh-vien-theo-san — chỉ quản trị của sàn gỡ được người của sàn, vai API không tự đặt dấu gỡ, không căn nào gán được cho người đã gỡ';
+end $$;
+rollback;
+
+-- 50. Speed samples (row 20a, hồ sơ cwv-nguoi-dung-that, AC-4; migration 051): under the API role with company A set by the
+--     door's statement, A's list agent adds a sample for A (positive control) but not one carrying B's company; the API
+--     role reads, changes and removes no row, A's own included; a person with no role in A adds nothing; the table
+--     forces row level security.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into web_vital_samples (company_id, metric, value, screen, form_factor) values
+  ('00000000-0000-4000-8000-00000000000a', 'LCP', 1200, 'inventory', 'desktop'),
+  ('00000000-0000-4000-8000-00000000000b', 'LCP', 1500, 'inventory', 'phone');
+set local role quy_hang_app;
+execute dat_san('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-00000000000a');
+do $$
+declare n int;
+begin
+  insert into web_vital_samples (company_id, metric, value, screen, form_factor) values
+    ('00000000-0000-4000-8000-00000000000a', 'INP', 180, 'inventory', 'desktop');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'HỎNG so-do-toc-do-theo-san: đối chứng — đầu chủ sàn A không thêm được số đo'; end if;
+  perform pg_temp.phai_loi('so-do-toc-do-theo-san',
+    'insert into web_vital_samples (company_id, metric, value, screen, form_factor) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''LCP'', 900, ''inventory'', ''desktop'')',
+    'row-level security policy');
+  perform pg_temp.phai_loi('so-do-toc-do-theo-san', 'select count(*) from web_vital_samples',
+    'permission denied for table web_vital_samples');
+  perform pg_temp.phai_loi('so-do-toc-do-theo-san', 'update web_vital_samples set value = 0',
+    'permission denied for table web_vital_samples');
+  perform pg_temp.phai_loi('so-do-toc-do-theo-san', 'delete from web_vital_samples',
+    'permission denied for table web_vital_samples');
+  -- B's list agent with company A set adds nothing: no role in A, so the permission table gives no cell.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform pg_temp.phai_loi('so-do-toc-do-theo-san',
+    'insert into web_vital_samples (company_id, metric, value, screen, form_factor) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''CLS'', 0.1, ''inventory'', ''desktop'')',
+    'row-level security policy');
+end $$;
+reset role;
+do $$
+declare n int; f boolean;
+begin
+  select count(*) into n from web_vital_samples where company_id = '00000000-0000-4000-8000-00000000000a';
+  if n <> 2 then raise exception 'HỎNG so-do-toc-do-theo-san: sàn A có % số đo thay vì 2', n; end if;
+  select count(*) into n from web_vital_samples where company_id = '00000000-0000-4000-8000-00000000000b';
+  if n <> 1 then raise exception 'HỎNG so-do-toc-do-theo-san: sàn B có % số đo thay vì 1', n; end if;
+  select relforcerowsecurity into f from pg_class where oid = 'web_vital_samples'::regclass;
+  if not f then raise exception 'HỎNG so-do-toc-do-theo-san: bảng không ép row level security'; end if;
+  raise notice 'ok so-do-toc-do-theo-san — chỉ thêm cho sàn của phiên khi có quyền, không đọc sửa xoá, ép row level security';
+end $$;
+rollback;
+
+-- 51. Calls in every status (row DT-2, hồ sơ ghi-cuoc-goi-moi-trang-thai, AC-9; migration 056): each of the eight new
+--     outcomes is added by A's keeper on A's listing and read by A's people only; B's list agent cannot add it on A's
+--     listing, and B's people do not see it. One case per outcome, named ghi-cuoc-goi-<outcome>.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000a0001', '00000000-0000-4000-8000-00000000000a', 'Hold',
+   '00000000-0000-4000-8000-0000000000a2', '[Tên]');
+set local role quy_hang_app;
+do $$
+declare
+  o text;
+  n int;
+begin
+  foreach o in array array['Talked', 'OwnerPaused', 'DetailsCompleted', 'DepositFell', 'OwnerResumed', 'StillPaused',
+                           'OwnerChangedMind', 'WantsToRelist'] loop
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+    perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+    insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values
+      ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000a0001', o,
+       '00000000-0000-4000-8000-0000000000a2', '{ListAgent}');
+    select count(*) into n from owner_calls where outcome = o;
+    if n <> 1 then
+      raise exception 'HỎNG ghi-cuoc-goi-%: đối chứng — đầu chủ sàn A thấy % cuộc gọi %', o, n, o;
+    end if;
+    perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+    perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+    select count(*) into n from owner_calls where outcome = o;
+    if n <> 0 then raise exception 'HỎNG ghi-cuoc-goi-%: sàn B thấy % cuộc gọi của sàn A', o, n; end if;
+    perform pg_temp.phai_loi('ghi-cuoc-goi-' || o,
+      format('insert into owner_calls (company_id, listing_id, outcome, caller_user_id, caller_roles) values '
+             '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000a0001'', %L, '
+             '''00000000-0000-4000-8000-0000000000b2'', ''{ListAgent}'')', o), 'for table "owner_calls"');
+    raise notice 'ok ghi-cuoc-goi-% — kết quả % chỉ người giữ căn của sàn A thêm được, chỉ sàn A đọc được', o, o;
+  end loop;
 end $$;
 rollback;

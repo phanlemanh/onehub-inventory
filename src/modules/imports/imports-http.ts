@@ -2,6 +2,7 @@
 // these directly. Each handler names its action of the permission table and opens the identity module's shared door
 // before touching data (decision 0026). Error bodies are fixed codes; nothing about the file is logged.
 import { z } from "zod";
+import { NAME_LIMIT } from "@/modules/company-config";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
@@ -94,7 +95,13 @@ const ChoicesSchema = z
     values: z
       .record(
         z.string(),
-        z.object({ value: z.string().max(80).nullable(), remember: z.boolean() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            remember: z.boolean(),
+            raw: z.string().max(NAME_LIMIT).optional(),
+          })
+          .strict(),
       )
       .default({}),
     units: z
@@ -108,6 +115,15 @@ const ChoicesSchema = z
       )
       .default({}),
     skipRows: z.array(z.number().int().min(0)).max(5000).optional(),
+    // Row NT-C3: the answer to the sale proposal, a yes or a no and nothing to remember (AC-4).
+    proposals: z.object({ sold: z.boolean() }).strict().optional(),
+    // Row NT-C3 (Q11): the answer to a question one row asks, keyed «row:column»: a value and nothing to remember.
+    cells: z
+      .record(
+        z.string().regex(/^\d+:\d+$/),
+        z.object({ value: z.string().max(80).nullable() }).strict(),
+      )
+      .optional(),
   })
   .strict();
 const PREVIEW = z.object({ ...Table, choices: ChoicesSchema }).strict();
@@ -167,6 +183,8 @@ const choicesOf = (c: z.infer<typeof ChoicesSchema>): Choices => ({
   values: c.values,
   units: c.units,
   ...(c.skipRows ? { skipRows: c.skipRows } : {}),
+  ...(c.proposals ? { proposals: c.proposals } : {}),
+  ...(c.cells ? { cells: c.cells } : {}),
 });
 
 export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {

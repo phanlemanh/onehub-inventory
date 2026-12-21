@@ -11,14 +11,20 @@ import type { Role } from "@/generated/ontology";
 import { SessionRoles } from "@/modules/identity/ui";
 
 import { tallGridViewport } from "../../../../tests/virtual-viewport";
-import { label } from "../index";
-import { ASSIGN_AT_ONCE } from "../rules";
+import { label, searchProjectNames, type ProjectOption } from "../index";
+import { ASSIGN_AT_ONCE, STANDARD_VALUE_SETS } from "../rules";
 import type { CompanyLayer } from "../store";
 
-import { LAYER_COPY as C, PROBLEM_COPY, type GridPart } from "./copy";
+import { LAYER_COPY as C, PROBLEM_COPY, PROJECT_COPY, type GridPart } from "./copy";
 import { AliasDialog, FieldDialog, LabelDialog, RenameDialog, send } from "./layer-dialogs";
-import { CompanyLayerScreen, valueText } from "./layer-screen";
+import { CompanyLayerScreen, fieldName, valueText } from "./layer-screen";
 
+// Two units a turn here: a press is cut into turns with a handful of rows drawn, not hundreds. The real size is held where
+// no grid is drawn: tests/du-an-cho-khop-gan.test.tsx (450 units) and tests/db/du-an-cho-khop.db.test.ts (450 units).
+vi.mock("../rules", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../rules")>()),
+  ASSIGN_AT_ONCE: 2,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 // The result line of an action is a toast (design/behaviors.md); the cases read what it was asked to say.
 const toast = vi.hoisted(() => vi.fn());
@@ -46,6 +52,7 @@ const LAYER: CompanyLayer = {
       unitKey: null,
       matchedAt: null,
       subdivisionKey: null,
+      pendingSubdivisionId: null,
       subdivisionName: null,
     },
     {
@@ -54,6 +61,7 @@ const LAYER: CompanyLayer = {
       unitKey: null,
       matchedAt: null,
       subdivisionKey: "sao-bien",
+      pendingSubdivisionId: null,
       subdivisionName: "Sao Biển",
     },
     {
@@ -62,6 +70,7 @@ const LAYER: CompanyLayer = {
       unitKey: "unt_7",
       matchedAt: "2026-12-14T08:00:00Z",
       subdivisionKey: "ngoc-trai",
+      pendingSubdivisionId: null,
       subdivisionName: "Ngọc Trai",
     },
   ],
@@ -72,6 +81,16 @@ const LAYER: CompanyLayer = {
     { slug: "hoa-sen", name: "Hoa Sen" },
   ],
 };
+
+/** What the project field's search finds (row DT-5): the catalog's projects, then the company's own. */
+const PROJECTS: ProjectOption[] = [
+  { source: "catalog", subdivisionKey: "hoa-sen", name: "Hoa Sen" },
+  { source: "catalog", subdivisionKey: "sao-bien", name: "Sao Biển" },
+  { source: "company", pendingSubdivisionId: "s-rach", name: "Khu Rạch Mẫu" },
+];
+const SAO_BIEN = `Sao Biển · ${label("InCatalog")}`;
+const searched = (url: string) =>
+  searchProjectNames(new URL(url, "http://x").searchParams.get("name") ?? "", PROJECTS);
 
 type Call = { url: string; method: string; body: unknown };
 let calls: Call[] = [];
@@ -87,6 +106,7 @@ function serve(answer: { status: number; body: unknown } = { status: 200, body: 
     vi.fn(async (url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url.startsWith("/api/v1/catalog/projects")) return Response.json(searched(url));
       const r = method === "GET" ? { status: 200, body: served } : answer;
       return new Response(JSON.stringify(r.body), { status: r.status });
     }),
@@ -191,6 +211,30 @@ describe("phan-theo-vai", () => {
     expect(valueText("Listing.standardStatus", "Active")).toBe(label("StatusActive"));
     expect(valueText("Listing.withdrawnReason", "unreachable")).toBe(label("WithdrawnUnreachable"));
     expect(valueText("Unit.directionFaces", "Đông Nam")).toBe("Đông Nam");
+  });
+
+  // Row NT-C2: four more standard fields take spellings; none may reach the screen by its code or its stored value.
+  const NO_LAYER = {
+    labels: [],
+    fields: [],
+    aliases: [],
+    templates: [],
+  } as unknown as CompanyLayer;
+  it.each([
+    [
+      "Unit.propertySubType",
+      "PropertySubType",
+      ["SubTypeCondominium", "SubTypeTownhouse", "SubTypeSingleFamily", "SubTypeLand"],
+    ],
+    ["Listing.feeInclusion", "FeeInclusion", ["FeeIncluded", "FeeExcluded"]],
+    ["Listing.furnished", "Furnished", ["FurnishedFull", "FurnishedPartial", "FurnishedNone"]],
+    ["Listing.occupantType", "OccupantType", ["OccupantOwner", "OccupantTenant", "OccupantVacant"]],
+  ] as const)("%s reads by its label and its values by theirs", (field, name, words) => {
+    expect(fieldName(field, NO_LAYER), "code name shown").toBe(label(name));
+    expect(
+      STANDARD_VALUE_SETS[field]!.map((v) => valueText(field, v)),
+      "stored value shown",
+    ).toEqual(words.map((w) => label(w)));
   });
 });
 
@@ -330,7 +374,8 @@ describe("gui-va-tu-choi", () => {
 
 describe("gan-du-an", () => {
   const u = label("Unit").toLocaleLowerCase("vi");
-  const box = (code: string) => screen.getByRole("checkbox", { name: C.pickLabel(code, u) });
+  const box = (code: string) =>
+    within(document.querySelector("tbody")!).getByRole("checkbox", { name: C.pickLabel(code, u) });
   const strip = () => document.querySelector<HTMLElement>('[data-slot="assign-strip"]');
   const cell = (rowId: string, field: string) =>
     document.querySelector(`tr[data-row-id="${rowId}"] td[data-col-id="${field}"]`)?.textContent;
@@ -346,6 +391,19 @@ describe("gan-du-an", () => {
     await waitFor(() => expect(document.body.textContent).toContain("LK05-12"));
   }
 
+  /** Presses the project field the way a mouse does; gives the list it opens, once rows are in it. */
+  async function openProjects(dialog: HTMLElement) {
+    await act(async () => {
+      fireEvent.mouseDown(within(dialog).getByRole("combobox"));
+      fireEvent.click(within(dialog).getByRole("combobox"));
+    });
+    return waitFor(() => {
+      const list = document.querySelector<HTMLElement>('[role="listbox"]:has([role="option"])');
+      expect(list, "the list of projects never opened").not.toBeNull();
+      return within(list!);
+    });
+  }
+
   /** Ticks two waiting rows, opens the picker and chooses «Sao Biển»; gives the dialog back. */
   async function pickAndChoose() {
     await act(async () => fireEvent.click(box("S1.01-0501")));
@@ -358,8 +416,8 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
-    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    const list = await openProjects(dialog);
+    await act(async () => fireEvent.click(list.getByRole("option", { name: SAO_BIEN })));
     return dialog;
   }
 
@@ -385,7 +443,7 @@ describe("gan-du-an", () => {
     expect(strip()).toBeNull();
   });
 
-  it("the picker offers the catalog's projects and nothing else", async () => {
+  it("the picker offers the catalog's projects, then the company's, and creating last", async () => {
     serve();
     await open("TeamLead");
     await act(async () => fireEvent.click(box("LK05-12")));
@@ -397,9 +455,20 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
-    const options = (await screen.findAllByRole("option")).map((o) => o.textContent);
-    expect(options).toEqual(["Sao Biển", "Hoa Sen"]);
+    const list = await openProjects(dialog);
+    const options = list.getAllByRole("option").map((o) => o.textContent);
+    expect(options).toEqual([
+      `Hoa Sen · ${label("InCatalog")}`,
+      SAO_BIEN,
+      `Khu Rạch Mẫu · ${label("CompanyMadeProject")}`,
+    ]);
+    const field = within(dialog).getByRole("combobox", { hidden: true });
+    fireEvent.input(field, { target: { value: "Khu Lạ" }, inputType: "insertText" });
+    await waitFor(() =>
+      expect([...document.querySelectorAll('[role="option"]')].at(-1)?.textContent).toBe(
+        PROJECT_COPY.create("Khu Lạ"),
+      ),
+    );
   });
 
   it("an answered assign says how many matched and still wait, clears the ticks and reads the rows again", async () => {
@@ -414,6 +483,7 @@ describe("gan-du-an", () => {
           ? {
               ...p,
               subdivisionKey: "sao-bien",
+              pendingSubdivisionId: null,
               subdivisionName: "Sao Biển",
               unitKey: "unt_1",
               matchedAt: "2026-12-15T08:00:00Z",
@@ -471,11 +541,14 @@ describe("gan-du-an", () => {
         unitKey: null,
         matchedAt: null,
         subdivisionKey: null,
+        pendingSubdivisionId: null,
         subdivisionName: null,
       })),
     };
     await open("ListAgent");
-    const all = screen.getByRole("checkbox", { name: C.pickAllLabel(u) });
+    const all = within(document.querySelector("thead")!).getByRole("checkbox", {
+      name: C.pickAllLabel(u),
+    });
     await act(async () => fireEvent.click(all));
     expect(strip()!.textContent).toContain(C.picked(n, u));
     await act(async () =>
@@ -486,8 +559,8 @@ describe("gan-du-an", () => {
       expect(d).not.toBeNull();
       return d!;
     });
-    await act(async () => fireEvent.click(within(dialog).getByRole("combobox")));
-    await act(async () => fireEvent.click(await screen.findByRole("option", { name: "Sao Biển" })));
+    const list = await openProjects(dialog);
+    await act(async () => fireEvent.click(list.getByRole("option", { name: SAO_BIEN })));
     return dialog;
   }
   const sentIds = () =>
@@ -495,18 +568,18 @@ describe("gan-du-an", () => {
 
   it("more rows than the door takes at once are sent in turns, and one sentence counts them all", async () => {
     serve({ status: 200, body: { assigned: 0, matched: 3, waiting: 2 } });
-    const dialog = await tickMany(ASSIGN_AT_ONCE * 2 + 50);
+    const dialog = await tickMany(ASSIGN_AT_ONCE * 2 + 1);
     await act(async () => fireEvent.submit(dialog.querySelector("form")!));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(9, 6)));
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, ASSIGN_AT_ONCE, 50]);
-    expect(new Set(sentIds().flat()).size).toBe(ASSIGN_AT_ONCE * 2 + 50);
+    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, ASSIGN_AT_ONCE, 1]);
+    expect(new Set(sentIds().flat()).size).toBe(ASSIGN_AT_ONCE * 2 + 1);
   });
 
   it("a turn that fails is said; the next press goes on from it and the sentence counts every turn", async () => {
     let posts = 0;
     serve();
-    const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 1);
     const answer = vi.fn(async (url: string, init?: RequestInit) => {
       if ((init?.method ?? "GET") === "GET") return new Response(JSON.stringify(served));
       calls.push({ url, method: "POST", body: JSON.parse(String(init!.body)) });
@@ -524,13 +597,13 @@ describe("gan-du-an", () => {
     const again = within(dialog).getByRole("button", { name: FRAME_COPY.retry });
     await act(async () => fireEvent.click(again));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(C.assigned(8, 2)));
-    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, 50, 50]);
+    expect(sentIds().map((ids) => ids.length)).toEqual([ASSIGN_AT_ONCE, 1, 1]);
   });
 
   it("closing the picker after some turns went through says what they did and reads the rows again", async () => {
     let posts = 0;
     serve();
-    const dialog = await tickMany(ASSIGN_AT_ONCE + 50);
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 1);
     let reads = 0;
     vi.stubGlobal(
       "fetch",
@@ -562,7 +635,8 @@ describe("gan-du-an", () => {
 
   it("closing the picker while a turn is on its way stops after that turn and says what it did", async () => {
     serve();
-    const dialog = await tickMany(ASSIGN_AT_ONCE * 3);
+    // One turn and a part: enough for a turn to be left unsent.
+    const dialog = await tickMany(ASSIGN_AT_ONCE + 1);
     const answers: ((r: Response) => void)[] = [];
     vi.stubGlobal(
       "fetch",

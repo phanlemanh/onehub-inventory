@@ -10,7 +10,14 @@ import {
   readCatalogUnitsByKey,
   retireCompanyUnitCode,
 } from "@/modules/catalog/server";
-import { fold, label, templateSignature, type FieldDraft } from "@/modules/company-config";
+import {
+  NAME_LIMIT,
+  fold,
+  groupKey,
+  label,
+  templateSignature,
+  type FieldDraft,
+} from "@/modules/company-config";
 import {
   learnFromImport,
   lookupManyInCompany,
@@ -31,7 +38,11 @@ import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
+  importableStatus,
+  cellsAt,
   markValue,
+  markWhole,
+  spellingsFor,
   valueKey,
   type CellMark,
   type Choices,
@@ -39,7 +50,16 @@ import {
   type LayerView,
   type UnitFound,
 } from "./mark";
-import { factsAt, keptCellsOf, markTable, type MarkedTable } from "./table";
+import { redactCell } from "./redact";
+import {
+  fileNoteRulesOf,
+  fileNotesOf,
+  noteHomeOf,
+  readKeyOf,
+  withFileNote,
+  type NoteHome,
+} from "./split-write";
+import { factsAt, keptCellsOf, markTable, writtenValueOf, type MarkedTable } from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
@@ -401,10 +421,15 @@ export async function writeBatch(
     .map((r) => r - input.rowOffset);
   // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
   const pinned = factsAt(run.columns, input.rowOffset, input.rows.length);
-  const marked = await previewImport(c, input, { ...input.choices, skipRows }, pinned);
+  // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
+  const cells = cellsAt(input.choices.cells, input.rowOffset, input.rows.length);
+  const marked = await previewImport(c, input, { ...input.choices, skipRows, cells }, pinned);
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
+  // Row NT-C3: where the rows' notes go, by the layer the batch was marked with, before the last batch learns anything.
+  const batchLayer = await readLayer(runAs);
+  const home = noteHomeOf(batchLayer, marked.columns);
   const learned = run.learned;
   const kept: Kept[] = [];
   const items: NewListing[] = [];
@@ -500,19 +525,33 @@ export async function writeBatch(
     };
     marked.columns.forEach((col, j) => {
       const cell = cells[j]!;
-      if (!col.target || cell.value === null || cell.mark === "ask") return;
-      if ("custom" in col.target) l.customFields[col.target.custom] = cell.value;
+      // A cell that asked writes nothing; a contested status cell writes the status the file wrote (Q11).
+      const value = writtenValueOf(cell);
+      if (!col.target || value === null) return;
+      if ("custom" in col.target) l.customFields[col.target.custom] = value;
       else if ("standard" in col.target) {
         // Row 3h (AC-7): a unit attribute read from the file is the listing's own value from a file; the cell is also
         // kept as written above, as before. A cell that asked (an unread «2PN») is not a value.
         const own = FILE_VALUE_OF[col.target.standard];
-        if (own) l.fileValues = { ...l.fileValues, [own]: cell.value };
+        if (own) l.fileValues = { ...l.fileValues, [own]: value };
         const place = DESTINATION[col.target.standard];
-        if ("listing" in place)
-          (l as unknown as Record<string, unknown>)[place.listing] = cell.value;
+        if ("listing" in place) (l as unknown as Record<string, unknown>)[place.listing] = value;
         if (col.implies && l.feeInclusion === null) l.feeInclusion = col.implies.feeInclusion;
       }
     });
+    // Row NT-C3: the note goes to the company's own field after what the file wrote in it; a status only when a person
+    // said yes to the row's proposal (AC-3).
+    if (home.kind === "field" && outcome.note) {
+      const written = l.customFields[home.code];
+      l.customFields[home.code] = withFileNote(
+        typeof written === "string" ? written : "",
+        outcome.note,
+      );
+    }
+    if (outcome.statusTaken) {
+      l.standardStatus = outcome.statusTaken.standardStatus;
+      l.withdrawnReason = outcome.statusTaken.withdrawnReason;
+    }
     items.push(l);
   }
   const company = (
@@ -521,7 +560,11 @@ export async function writeBatch(
   const done = await createListings(c, company, runId, items);
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {
-    learnedWords = await learnAtEnd(c, runAs, runId, input, marked, learned);
+    learnedWords = await learnAtEnd(c, runAs, runId, input, marked, learned, {
+      columns: run.columns,
+      home,
+      layer: batchLayer,
+    });
     learned.items = learnedWords;
   }
   await c.query(
@@ -545,6 +588,27 @@ export async function writeBatch(
   };
 }
 
+/** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
+const REMEMBERED_UNIT_FIELDS = new Set(["Unit.directionFaces", "Unit.propertySubType"]);
+
+/**
+ * A spelling the company's dictionary may keep (row NT-C2): one the dictionary holds whole — never cut to fit — and one
+ * with no personal data in it, a phone number or a name, by the same rule that redacts a cell.
+ */
+function rememberable(raw: string): boolean {
+  const spelling = raw.trim().normalize("NFC");
+  return spelling.length > 0 && spelling.length <= NAME_LIMIT && redactCell(spelling) === spelling;
+}
+
+/**
+ * The spelling of a folded key the dictionary may keep, as the file wrote it: the first candidate that folds to it, and
+ * only when every candidate that does is rememberable; null when none does or one does not (S4-r1 t4).
+ */
+function writtenSpelling(folded: string, candidates: Iterable<string | undefined>): string | null {
+  const all = spellingsFor(folded, candidates);
+  return all.length > 0 && all.every(rememberable) ? all[0]! : null;
+}
+
 /** The last batch: custom fields, labels, spellings, unit codes and the template the person chose to keep. */
 async function learnAtEnd(
   c: Queryable,
@@ -553,6 +617,7 @@ async function learnAtEnd(
   input: ImportTable & { choices: Choices; allNewFieldCells?: Record<string, string> },
   marked: MarkedTable,
   learned: StoredLearned,
+  file: { columns: readonly ColumnMatch[]; home: NoteHome; layer: LayerView },
 ): Promise<LearnedItem[]> {
   const items: Record<LearnedConcept, string[]> = {
     ImportTemplate: [],
@@ -574,6 +639,14 @@ async function learnAtEnd(
       label: col.header.trim().slice(0, 40),
     }));
   const aliases: { field: string; raw: string; value: string }[] = [];
+  // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
+  const newFieldCells = new Map<string, string[]>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const k = valueKey(Number(cellKey.split(":")[1]), raw);
+    const met = newFieldCells.get(k);
+    if (met) met.push(raw);
+    else newFieldCells.set(k, [raw]);
+  }
   for (const [key, v] of Object.entries(input.choices.values)) {
     if (!v.remember || v.value === null) continue;
     const [col, ...rest] = key.split("|");
@@ -582,10 +655,13 @@ async function learnAtEnd(
     const field = "standard" in t ? t.standard : "custom" in t ? t.custom : null;
     // Row NT-C: an answer on the unit code column picks a row of this file, it is no spelling of a value.
     if (field === "unitCode") continue;
-    const raw =
-      input.rows.flatMap((r) => [r[Number(col)] ?? ""]).find((x) => fold(x) === rest.join("|")) ??
-      rest.join("|");
-    if (field) aliases.push({ field, raw: raw.trim().slice(0, 40), value: v.value });
+    // A status the import cannot set reads no cell, so no spelling of it is kept (S4-r2 t4).
+    if (field === "Listing.standardStatus" && !importableStatus(v.value)) continue;
+    // The spelling as written, never the folded key (S4-r1 t4): this batch's cells first, then the one the screen sent.
+    // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
+    // of the file past it.
+    const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
+    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -602,7 +678,7 @@ async function learnAtEnd(
     if (ids.labelIds.length) items.CompanyLabel.push(`«${l.label}»`);
   }
   for (const a of aliases.filter(
-    (a) => !a.field.startsWith("Unit.") || a.field === "Unit.directionFaces",
+    (a) => !a.field.startsWith("Unit.") || REMEMBERED_UNIT_FIELDS.has(a.field),
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
@@ -614,14 +690,42 @@ async function learnAtEnd(
     if (!v.remember || v.value === null || !t || !("newField" in t)) continue;
     const code = newCodes.get(fold(t.newField.name));
     if (!code) continue;
-    const raw = key.split("|").slice(1).join("|");
+    // The column's cells of the whole file come with the last batch: the spelling is read from them, never folded.
+    const raw = writtenSpelling(key.split("|").slice(1).join("|"), [
+      ...(newFieldCells.get(key) ?? []),
+      v.raw,
+    ]);
+    if (raw === null) continue;
     const more = await learnFromImport(
       run,
-      { ...none, aliases: [{ field: code, raw, value: v.value }] },
+      { ...none, aliases: [{ field: code, raw: raw.trim(), value: v.value }] },
       [],
     );
     learned.aliasIds.push(...more.aliasIds);
-    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw}»`);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${raw.trim()}»`);
+  }
+  // Row NT-C2: the other spellings of each option of a choice field created here, so the next file of the same sheet
+  // reads them without asking. One per folded spelling; a spelling that folds to its option needs none.
+  const spellingsDone = new Set<string>();
+  for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
+    const col = Number(cellKey.split(":")[1]);
+    const t = marked.columns[col]?.target;
+    if (!t || !("newField" in t) || t.newField.kind !== "single_select") continue;
+    const code = newCodes.get(fold(t.newField.name));
+    const option = t.newField.options.find((o) => groupKey(o) === groupKey(raw));
+    const once = `${col}|${fold(raw)}`;
+    if (!code || !option || fold(option) === fold(raw) || spellingsDone.has(once)) continue;
+    spellingsDone.add(once);
+    // Every cell of the column with this spelling must pass the rule, not the first one met (S4-r2 t3, as S4-r1 t4).
+    const written = writtenSpelling(fold(raw), newFieldCells.get(once) ?? [raw]);
+    if (written === null) continue;
+    const more = await learnFromImport(
+      run,
+      { ...none, aliases: [{ field: code, raw: written.trim(), value: option }] },
+      [],
+    );
+    learned.aliasIds.push(...more.aliasIds);
+    if (more.aliasIds.length) items.CompanyValueAlias.push(`«${written.trim()}»`);
   }
   // Values of the custom fields created here, written onto this import's listings without a new version. The layer is
   // read once: the loop writes listings only, and one read per cell made a file of a few thousand cells take minutes
@@ -630,6 +734,11 @@ async function learnAtEnd(
   // batch of a 1,515-row file with five new fields thousands of round trips long.
   const cellLayer = await readLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
+  // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
+  const { whole } = fileNoteRulesOf(file.columns, input.allNewFieldCells ?? {}, {
+    layer: cellLayer,
+    today: today(),
+  });
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
     const [row, col] = cellKey.split(":").map(Number);
     const t = marked.columns[col!]?.target;
@@ -638,17 +747,25 @@ async function learnAtEnd(
     // The preview checked the field with the company layer's rule; a refusal here fails the batch, never drops the
     // column's values in silence (S4-r1 t11).
     if (!code) throw new Error("import: custom field refused");
-    // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1).
-    const m: CellMark = markValue(t as Target, raw, {
-      layer: cellLayer,
-      today: today(),
-      choice: input.choices.values[valueKey(col!, raw)],
-      facts: marked.columns[col!]!.facts,
-    });
+    // The person's choice for this spelling counts as it did in the preview, remembered or not (VP11 S4-r1). The cell
+    // is read with the whole file's facts at its own row, and a split cell by the text its column read (row NT-C3).
+    const column = file.columns.find((x) => x.index === col) ?? marked.columns[col!]!;
+    const read = { layer: cellLayer, today: today(), facts: column.facts, row: row! };
+    const kept = whole.has(cellKey);
+    const key = kept ? valueKey(column.index, raw) : readKeyOf(column, raw, row!, read);
+    // Two plain calls, not one picked call: the guard of G-2811-65 (tests/nhap-excel-noi-ghi.test.ts) counts each
+    // markValue call and reads its choice.
+    const m: CellMark = !kept
+      ? markValue(t as Target, raw, {
+          ...read,
+          choice: input.choices.values[key],
+        })
+      : markWhole(t as Target, raw, { ...read, choice: input.choices.values[key] });
     if (m.value === null) continue;
     const id = listingIdOf(runId, row!);
     newValues.set(id, { ...newValues.get(id), [code]: m.value });
   }
+  writeFileNotes(runId, input, file, { newCodes, newValues });
   if (newValues.size)
     await c.query(
       `update listings l set custom_fields = l.custom_fields || v.fields
@@ -700,6 +817,40 @@ async function learnAtEnd(
   return (Object.keys(items) as LearnedConcept[]).flatMap((concept) =>
     items[concept].map((name) => ({ concept, name })),
   );
+}
+
+/**
+ * Row NT-C3, Task 5: the notes of the whole file at the last batch, when they go to the file's own note column, which
+ * the import makes into a field now. Read again from the cells the last batch carries by the rule each batch read, and
+ * put after the column's own text among the new fields' values, which one statement writes.
+ */
+function writeFileNotes(
+  runId: string,
+  input: { allNewFieldCells?: Record<string, string> },
+  file: { columns: readonly ColumnMatch[]; home: NoteHome; layer: LayerView },
+  out: { newCodes: Map<string, string>; newValues: Map<string, Record<string, unknown>> },
+): void {
+  if (file.home.kind !== "column") return;
+  const at = file.home.column;
+  const notes = fileNotesOf(file.columns, input.allNewFieldCells ?? {}, {
+    layer: file.layer,
+    today: today(),
+  });
+  const ids = new Map([...notes].map(([row, note]) => [listingIdOf(runId, row), note]));
+  if (ids.size === 0) return;
+  const t = file.columns.find((x) => x.index === at)?.target;
+  const code = t && "newField" in t ? out.newCodes.get(fold(t.newField.name)) : undefined;
+  // The preview promised the notes: a field the company layer refused fails the batch, never drops them in silence.
+  if (!code) throw new Error("import: note field refused");
+  // A row the import did not create has no listing: the one update below matches only the listings of this import.
+  for (const [id, note] of ids) {
+    const values = out.newValues.get(id) ?? {};
+    const written = values[code];
+    out.newValues.set(id, {
+      ...values,
+      [code]: withFileNote(typeof written === "string" ? written : "", note),
+    });
+  }
 }
 
 function conceptOf(target: StandardTarget): string {

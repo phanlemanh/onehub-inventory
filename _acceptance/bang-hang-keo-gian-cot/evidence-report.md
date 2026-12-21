@@ -7,8 +7,8 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: cba3184bd56e4d1aefb41d6c6d9715de080c8ff4
-human_signoff:
+verified_commit: 8d23ce8a6fd170bf39dbe169de7bb2d17d505728
+human_signoff: Manh Phan 2026-12-20
 ---
 
 # Evidence Report: bang-hang-keo-gian-cot
@@ -192,3 +192,7 @@ none — every multi-run eval is uniform
 ## Iterations
 
 Round 4: mọi eval và lệnh suite xanh, verdict PASS. Lịch sử round 1-3 không có trong dữ liệu truyền cho vòng này.
+
+### Re-pin lần 1 — 2026-12-20, do lấy main b09b79fc (có hàng DT-5a, #381), đổi mốc so
+run_id: repin-20261220T083012Z-78211
+sha: 8d23ce8a6fd170bf39dbe169de7bb2d17d505728 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bang-hang-keo-gian-cot/rang/chay.sh)
