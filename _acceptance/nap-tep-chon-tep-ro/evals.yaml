@@ -50,7 +50,7 @@ evals:
     covers: [AC-5, AC-10]
     executor: test
     cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E5
-    paths: [src/modules/imports/ui/**, tests/e2e/**, tests/e2e-db/nhap-excel.spec.ts, tests/nhap-tep-hinh-dang-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-qua-nhieu-dong-man.test.tsx, tests/nhap-tep-ghep-cot*.test.tsx]
+    paths: [src/modules/imports/ui/**, tests/e2e/**, tests/e2e-db/nhap-excel.spec.ts, "tests/nhap-*-man.test.tsx", "tests/nap-tep-*-man.test.tsx", _acceptance/nap-tep-chon-tep-ro/rang/chay.sh]
     expected: "exit 0; mọi bài màn của Nạp tệp đã có (tests/nhap-*-man.test.tsx, tests/nap-tep-*-man.test.tsx trừ bài mới của hàng này) xanh; mỗi điều khẳng định cũ đổi theo AC-4 (dấu « · », «· thêm N ô», role=list của bản xem nhanh) được liệt trong rang/doi-khang-dinh.md với tên bài, dòng cũ, dòng mới và AC-4 — không điều khẳng định nào bị xoá mà không có dòng thay. Các bài trình duyệt cũ của Nạp tệp (tests/e2e, tests/e2e-db có nhap-tep hay nhap-excel) đọc từ lượt CI trên PR của hàng này, cùng luật liệt điều khẳng định đổi."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

@@ -12,7 +12,12 @@ case "${1:-}" in
   E3) npx playwright test tests/e2e/nap-tep-chon-tep-ro.spec.ts --project=1024 --project=1440 --reporter=list ;;
   # The pictures E4 reads, taken at the graded commit (1440, light).
   anh) NAP_TEP_ANH=1 npx playwright test tests/e2e/nap-tep-chon-tep-ro.spec.ts --project=1440 -g "pictures for E4" --reporter=list ;;
-  E5) vt tests/nhap-tep-hinh-dang-man.test.tsx tests/nhap-excel-man.test.tsx tests/nhap-tep-qua-nhieu-dong-man.test.tsx \
-        tests/nap-tep-chon-tep-ro-man.test.tsx ;;
+  # Every screen test of the import screen the row found, by the names E5 promises, less this row's own test (round 1
+  # found a hand list of three): the list is read from the tree at run time, so a test added later is run too.
+  E5) old=$(ls tests/nhap-*-man.test.tsx tests/nap-tep-*-man.test.tsx | grep -v '/nap-tep-chon-tep-ro-man\.test\.tsx$')
+      [ -n "$old" ] || { echo "no screen test of the import screen found" >&2; exit 1; }
+      echo "E5 runs $(echo "$old" | wc -l | tr -d ' ') screen tests:" $old
+      # shellcheck disable=SC2086
+      vt $old ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac
