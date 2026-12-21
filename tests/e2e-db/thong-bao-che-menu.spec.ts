@@ -6,7 +6,7 @@
 // Green side: after thongBaoTat the menu opens again at the same place, nothing covers the item, and a click on it is
 // done within 5 s with the second refusal. The pointer rests on the notice while the case is set up, so sonner holds
 // the notice and the case does not race its timer. The red side clicks with page.mouse, never a locator: a locator
-// click scrolls and retries until the notice leaves, which would step around the very cover this file proves.
+// click scrolls and tries again until the notice leaves, which would step around the very cover this file proves.
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
