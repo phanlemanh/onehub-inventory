@@ -29,7 +29,8 @@ case "${1:-}" in
     ;;
   trinh-duyet) du 15 $PW tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts --workers=1 --repeat-each=5 ;;
   bh4)
-    du '[0-9]+' $PW tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts && du 1 $PW tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts -g "AC-3 · one status filter"
+    # The «anh» case takes BH-4's pictures and skips itself unless BH4_ANH=1, so it is left out: it is no check of AC-9.
+    du '[0-9]+' $PW tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts --grep-invert "anh: the one-line toolbar" && du 1 $PW tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts -g "AC-3 · one status filter"
     ;;
   hai-chieu) node $HERE/hai-chieu.mjs ;;
   nhan-cham)
