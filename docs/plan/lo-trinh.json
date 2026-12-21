@@ -3800,8 +3800,7 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: màn Xong tóm tắt (đã thêm N căn, M căn chờ khớp, K trường riêng mới, nhãn đã đổi), danh sách chi tiết gập; hành động chính «Mở Bảng hàng» mở Bảng hàng lọc theo lần nạp vừa xong (bộ lọc theo import_run_id, xoá được như mọi bộ lọc); «Hoàn tác lần nạp» là nút phụ, qua hộp xác nhận nói số căn sẽ gỡ; dòng của lần nạp trong «Lần nạp tệp gần đây» có hoàn tác với cùng hộp; đường dán vào Bảng hàng và đường Nạp tệp báo kết quả và hoàn tác cùng một cách",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/ui/**",
-        "src/app/(app)/nhap-tep/**",
+        "src/modules/imports/ui/import-wizard.tsx",
         "src/modules/listings/ui/**",
         "src/app/(app)/inventory/**"
       ],
@@ -3829,8 +3828,7 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: khối «Sàn sẽ thay đổi» luôn mở ở bước Ghép cột, nêu số trường riêng mới trên trần 20 và các nhãn sẽ đổi; ô đổi nhãn mặc định không tích; quay lại bước Ghép cột với cùng tệp và cùng lựa chọn không gọi AI lại",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/ui/**",
-        "src/app/(app)/nhap-tep/**"
+        "src/modules/imports/ui/column-mapping.tsx"
       ],
       "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/import-wizard.tsx và ui/copy.ts (Studio, 21/12).",
       "dot": "thu-nap-tep-2112"
@@ -3857,8 +3855,8 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tiêu đề và số câu còn lại; câu gom theo cột, xếp theo số ô bị ảnh hưởng; câu đã trả lời ở lại dạng thu gọn, đổi được, không làm thẻ khác nhảy chỗ; «Giữ chữ gốc cho cả cột»; một câu cho cả cột về cách viết số; khi máy mời gõ cách viết đúng thì có ô gõ thật; nút «Tiếp» không mang số lệch",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/ui/**",
-        "src/app/(app)/nhap-tep/**"
+        "src/modules/imports/ui/value-questions.tsx",
+        "src/modules/imports/ui/asked-reasons.tsx"
       ],
       "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/value-questions.tsx và ui/import-wizard.tsx (Studio, 21/12). Chữ môi giới trong câu hỏi (LT4) đi với NT-Q.",
       "dot": "thu-nap-tep-2112"
@@ -3882,8 +3880,7 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: số đếm theo căn; Đầu chủ là ô bắt buộc và nút Áp chặn trước khi bấm; cột của bảng xem trước mang tên sản phẩm; cột bị bỏ ghi «Không nhập»",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/ui/**",
-        "src/app/(app)/nhap-tep/**"
+        "src/modules/imports/ui/import-wizard.tsx"
       ],
       "ghi_chu": "Có thể gộp với NT-P ở Cổng Phạm vi nếu hai hàng cùng dãy (cả hai dưới mục tiêu cỡ).",
       "dot": "thu-nap-tep-2112"
@@ -3907,8 +3904,7 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nút «Chọn tệp» bên cạnh ô thả; chọn xong ô thả thu thành dòng tên tệp kèm «Đổi tệp»; xem nhanh dạng bảng; ô lỗi của bảng tính và tiêu đề hỏng có lời giải thích tại chỗ",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/ui/**",
-        "src/app/(app)/nhap-tep/**"
+        "src/modules/imports/ui/read-from-file.tsx"
       ],
       "ghi_chu": "Có thể gộp với NT-O ở Cổng Phạm vi nếu hai hàng cùng dãy.",
       "dot": "thu-nap-tep-2112"
@@ -3934,8 +3930,11 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: AC-5 của NT-C (bắt đầu từ commit a056343ea); keptCell và markValue đọc cùng một cách (lỗi HIGH t3 của vòng 3 NT-C); chữ theo labels.yaml; ca 2147483647 của G-2811-91 không bị hỏi nhầm; bộ kiểm cách ly xanh",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/**",
-        "src/app/(app)/nhap-tep/**"
+        "src/modules/imports/mark.ts",
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/column-facts.ts",
+        "src/modules/imports/ui/value-questions.tsx"
       ],
       "ghi_chu": "Hàng đã nằm trong hàng chờ của đợt Studio, chờ NT-C3 gộp (trùng tệp); lượt cắt này chỉ đưa nó vào lộ trình, không chuyển dãy.",
       "dot": "thu-nap-tep-2112"
@@ -3962,8 +3961,9 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Nạp tệp dùng bộ trường của loại hình đã biết; chữ môi giới của loại thấp tầng đưa về loại chuẩn và câu hỏi dùng chữ ấy; dãy vào cấp dãy, gỡ quyết định tạm và rào chặn Toà, «dãy» vào từ điển tên cột; vị trí lô, đất, đường, giá gốc hợp đồng vào trường chuẩn; căn hộ không đổi; bộ kiểm cách ly xanh",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/**",
-        "src/app/(app)/nhap-tep/**",
+        "src/modules/imports/suggest.ts",
+        "src/modules/imports/guess.ts",
+        "src/modules/imports/targets.ts",
         "src/modules/catalog/**",
         "src/modules/company-config/**"
       ],
@@ -3989,7 +3989,8 @@
       "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định, sau khi chủ kho trả lời câu dữ liệu cá nhân về cách che. Tối thiểu: đề xuất từ chữ tự do không có đường áp thẳng; phần cá nhân không ra khỏi sàn; bộ kiểm rò rỉ của NT-E và NT-K2 xanh; mỗi tệp vẫn trong giới hạn gọi của NT-K",
       "nhom": "dua-hang",
       "vung": [
-        "src/modules/imports/**",
+        "src/modules/imports/redact.ts",
+        "src/modules/imports/send-rule.ts",
         "src/ai/**",
         "evals/**"
       ],
