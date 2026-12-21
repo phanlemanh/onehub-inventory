@@ -121,8 +121,9 @@ describe("listings-http", () => {
     property_sub_type: null,
     property_sub_type_source: null,
   };
+  // The ten parameters of the five own values ($15–$24); row DT-8's land and road values follow them.
   const written = (t: { params: unknown[][]; queries: string[] }) =>
-    t.params[t.queries.findIndex((q) => /^\s*update listings/.test(q))]!.slice(14);
+    t.params[t.queries.findIndex((q) => /^\s*update listings/.test(q))]!.slice(14, 24);
 
   // Row 3h (E10): «Gắn sang căn khác» moves the unit link to a catalog unit, never onto one with an open listing, and
   // never from a pending unit, which has no catalog link to move.

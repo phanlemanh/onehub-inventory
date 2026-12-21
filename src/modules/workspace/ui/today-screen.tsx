@@ -26,13 +26,26 @@ import { formatMoney } from "@/lib/format";
 import { label } from "@/modules/company-config";
 import { useOwnerDoor } from "@/modules/contacts/ui";
 import { PermittedAction } from "@/modules/identity/ui";
-import { vnDay, type ListingSaveDoor, type TodayData, type TodayItem } from "@/modules/listings";
+import {
+  vnDay,
+  type ListingSaveDoor,
+  type TodayData,
+  type TodayItem,
+  type TodayReminder,
+} from "@/modules/listings";
 import { CallResultPanel, type CallOutcome } from "@/modules/listings/ui";
 
 import { forgetCall, keepCall, keptCall, useKeptCall, type CallChoice } from "./call-session";
-import { TODAY_COPY as C, resultLine, vnTime, type Word } from "./today-copy";
+import {
+  TODAY_COPY as C,
+  resultLine,
+  vnTime,
+  waitingLine,
+  waitingReason,
+  type Word,
+} from "./today-copy";
 import { dialInBrowser, startCall, useOnline } from "./today-phone";
-import { afterReveal, afterSave } from "./today-state";
+import { afterReminderCall, afterReveal, afterSave } from "./today-state";
 
 /** What the page gives the screen: the list, a person who is not a list agent, a read that failed, or one on its way. */
 export type TodayState =
@@ -114,6 +127,8 @@ export function TodayScreen({
   const [queue, setQueue] = useState(state.kind === "ready" ? state.data.queue : null);
   const [from, setFrom] = useState(state);
   const [active, setActive] = useState<Listing | null>(null);
+  // DT-3: which frame the open panel was opened from, so its save is worked out by that frame's own rule.
+  const [fromReminders, setFromReminders] = useState(false);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusTo = useRef<string | null>(null);
   // The phone (below 768, AC-7): «Gọi» reveals and dials; the call in progress is kept for the tab (call-session.ts).
@@ -147,9 +162,13 @@ export function TodayScreen({
   if (!restored && kept !== undefined && queue !== null) {
     setRestored(true);
     const item = kept ? queue.items.find((i) => i.listing.id === kept.listingId) : undefined;
-    if (item) {
+    const reminder = kept
+      ? queue.reminders?.items.find((i) => i.listing.id === kept.listingId)
+      : undefined;
+    setFromReminders(!item && reminder !== undefined);
+    if (item ?? reminder) {
       setFirstChoice(kept?.choice ?? null);
-      setActive(item.listing);
+      setActive((item ?? reminder)!.listing);
     }
   }
 
@@ -157,7 +176,7 @@ export function TodayScreen({
   // owners' list gives the last digits only: nothing is revealed and no number reaches the page.
   useEffect(() => {
     if (phone !== true || owners === null || queue === null) return;
-    for (const item of queue.items) {
+    for (const item of [...queue.items, ...(queue.reminders?.items ?? [])]) {
       const id = item.listing.id;
       if (asked.current.has(id)) continue;
       asked.current.add(id);
@@ -202,7 +221,9 @@ export function TodayScreen({
   const line = resultLine(queue.held, queue.due, w);
 
   function done(outcome: CallOutcome) {
-    if (outcome.kind !== "saved" || queue === null || active === null) return;
+    if (queue === null || active === null) return;
+    if (outcome.kind === "called") return doneReminder(outcome);
+    if (outcome.kind !== "saved") return;
     const next = afterSave(queue, outcome.listing, vnDay(new Date()));
     const at = queue.items.findIndex((i) => i.listing.id === active.id);
     const stays = next.items.some((i) => i.listing.id === active.id);
@@ -211,7 +232,25 @@ export function TodayScreen({
     focusTo.current = target ?? null;
   }
 
-  async function call(l: Listing) {
+  /**
+   * DT-3: a call saved from the reminder frame, one outcome of the unit's status; a call nobody answered leaves the unit
+   * where it is (Hỏi-3).
+   */
+  function doneReminder(outcome: Extract<CallOutcome, { kind: "called" }>) {
+    if (queue === null || active === null) return;
+    const answered = outcome.outcome !== "NoAnswer";
+    const next = afterReminderCall(queue, outcome.listing, answered, vnDay(new Date()));
+    const before = queue.reminders?.items ?? [];
+    const after = next.reminders?.items ?? [];
+    const at = before.findIndex((i) => i.listing.id === active.id);
+    const stays = after.some((i) => i.listing.id === active.id);
+    const target = stays ? active.id : after[Math.min(at, after.length - 1)]?.listing.id;
+    setQueue(next);
+    focusTo.current = target ?? null;
+  }
+
+  async function call(l: Listing, reminder = false) {
+    setFromReminders(reminder);
     setCallProblem(null);
     keepCall({ listingId: l.id, choice: null });
     if (!noPhone.has(l.id)) {
@@ -243,7 +282,7 @@ export function TodayScreen({
     setActive(null);
   }
 
-  const phoneButton = (l: Listing, name: string) => {
+  const phoneButton = (l: Listing, name: string, reminder = false) => {
     const none = noPhone.has(l.id);
     const text = !online ? C.needNetwork : none ? C.noPhone(w) : C.call;
     // The row's one button, outline as on the wide screen: a list of solid buttons breaks the one main button of a
@@ -259,14 +298,14 @@ export function TodayScreen({
           if (el) buttons.current.set(l.id, el);
           else buttons.current.delete(l.id);
         }}
-        onClick={() => void call(l)}
+        onClick={() => void call(l, reminder)}
       >
         {text}
       </Button>
     );
   };
 
-  const wideButton = (l: Listing, name: string) => (
+  const wideButton = (l: Listing, name: string, reminder = false) => (
     <Button
       variant="outline"
       size="sm"
@@ -276,6 +315,7 @@ export function TodayScreen({
         else buttons.current.delete(l.id);
       }}
       onClick={() => {
+        setFromReminders(reminder);
         setFirstChoice(null);
         setActive(l);
       }}
@@ -331,13 +371,77 @@ export function TodayScreen({
     };
   });
 
+  // DT-3: the reminder frame's rows, in the same shape as the list's: the unit, why it is here, one button.
+  const reminderRows: FramedListRow[] = (queue.reminders?.items ?? []).map(
+    (item: TodayReminder) => {
+      const l = item.listing;
+      const name = unitNameOf(l);
+      const why = waitingReason(item.status, item.days, w);
+      const mark = item.revealedAt ? (
+        <span
+          data-part="revealed"
+          className="flex items-center gap-1.5 text-xs text-muted-foreground"
+        >
+          <PhoneOutgoingIcon aria-hidden className="size-3.5" />
+          {C.revealed(vnTime(item.revealedAt))}
+        </span>
+      ) : undefined;
+      const face = (
+        <ListFace
+          name={name}
+          sub={phone === true ? C.phoneSub(why, priceLine(l, w)) : priceLine(l, w)}
+          avatar={false}
+        />
+      );
+      return {
+        id: l.id,
+        data: { "data-listing": l.id },
+        main:
+          phone === true && mark ? (
+            <span className="flex min-w-0 flex-col gap-1">
+              {face}
+              {mark}
+            </span>
+          ) : (
+            face
+          ),
+        secondary: phone === true ? undefined : mark,
+        tags: phone === true ? undefined : <Badge variant="warning-light">{why}</Badge>,
+        control: (
+          <PermittedAction action="updateListing">
+            {phone === true ? phoneButton(l, name, true) : wideButton(l, name, true)}
+          </PermittedAction>
+        ),
+      };
+    },
+  );
+  const waiting = queue.reminders
+    ? waitingLine(queue.reminders.kept, queue.reminders.asked, w)
+    : null;
+
   return (
     <div className="flex flex-col gap-6" data-state={queue.due > 0 ? "ready" : "empty"}>
       {header}
-      {line ? (
-        <p data-slot="today-result" className={RESULT_TYPE}>
-          {line}
-        </p>
+      {line || waiting ? (
+        // One row at the head (trang-chu.md, result-line): the reminder measure stands beside the fresh-stock line, so
+        // the list stays where the waiting frame kept its place.
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {line ? (
+            <p data-slot="today-result" className={RESULT_TYPE}>
+              {line}
+            </p>
+          ) : null}
+          {line && waiting ? (
+            <span aria-hidden="true" className="text-sm text-muted-foreground">
+              ·
+            </span>
+          ) : null}
+          {waiting ? (
+            <p data-slot="today-waiting-result" className={RESULT_TYPE}>
+              {waiting}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {callProblem ? (
         <p data-slot="today-call-problem" role="status" className="text-sm text-destructive">
@@ -351,6 +455,14 @@ export function TodayScreen({
         rows={rows}
         empty={emptyOf(C.empty(w), C.emptyWhy, inventoryHref, w)}
       />
+      {reminderRows.length > 0 ? (
+        <FramedList
+          slot="today-reminders"
+          title={C.waitingList(w)}
+          count={C.count(reminderRows.length, w)}
+          rows={reminderRows}
+        />
+      ) : null}
       {active ? (
         <PermittedAction action="updateListing">
           <CallResultPanel
@@ -359,6 +471,9 @@ export function TodayScreen({
             words={w}
             open
             door={door}
+            // The reminder frame saves a call with the outcomes of the unit's status (DT-2's table); «Gọi chỉnh giá»
+            // keeps row 14's four choices.
+            writes={fromReminders ? "call" : "change"}
             side={phone === true ? "bottom" : "right"}
             initialChoice={firstChoice}
             onChoice={(choice) => {

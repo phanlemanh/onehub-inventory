@@ -7,6 +7,8 @@ sources:
     "_acceptance/ghi-cuoc-goi/contract.md",
     "docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md",
     "docs/superpowers/plans/2026-12-12-ghi-cuoc-goi.md",
+    "_acceptance/ghi-cuoc-goi-moi-trang-thai/contract.md",
+    "docs/superpowers/specs/2026-12-18-ghi-cuoc-goi-moi-trang-thai-design.md",
   ]
 ---
 
@@ -14,8 +16,8 @@ sources:
 
 ## Definition
 
-Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn: kết quả (hạ giá, giữ giá, đã
-cọc, sàn mình bán, chủ bán nơi khác, không nghe máy), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc
+Một cuộc gọi Đầu chủ gọi chủ nhà của một căn, lưu một lần từ trạng thái Gọi của hồ sơ căn: kết quả (mười bốn kết quả, mỗi
+trạng thái của căn có tập riêng — xem Rules), ghi chú tuỳ chọn tối đa 500 ký tự, người gọi và vai lúc ấy, lúc
 lưu. Không phải một việc của sổ việc (`ListingEvent`): sổ việc chỉ thêm và không giữ chữ tự do (quyết định 0057), còn
 ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng của chủ nhà, nên cuộc gọi có bảng riêng `owner_calls`.
 
@@ -25,7 +27,13 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
   không bảng nào được ghi.
 - «Không nghe máy» chỉ thêm dòng cuộc gọi: không đổi giá trị nào của căn, không đổi lúc xác nhận, không tăng phiên bản,
   không mang mục thông tin.
-- Chỉ Đầu chủ đang giữ căn «Đang bán» lưu được cuộc gọi; cơ sở dữ liệu kiểm lại cùng luật khi thêm.
+- Chỉ Đầu chủ đang giữ căn lưu được cuộc gọi, ở mọi trạng thái của căn (hàng DT-2); cơ sở dữ liệu kiểm lại vai và người
+  giữ khi thêm, không kiểm trạng thái.
+- Mỗi trạng thái có tập kết quả riêng (`OUTCOMES_BY_STATUS` trong `src/modules/listings/owner-call.ts`, quyết định
+  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md)). Kết quả đổi căn đi đúng một bước của vòng đời; bốn kết
+  quả chỉ ghi (đã nói chuyện, không nghe máy, vẫn ngừng, chủ muốn bán lại) chỉ mang ghi chú. Máy chủ từ chối kết quả ngoài
+  tập của trạng thái trước khi ghi gì. «Đã đủ thông tin» và «Chủ bán lại» chỉ đưa căn lên Đang bán khi căn đủ để rao, như
+  nút «Đưa lên Đang bán»; «Chủ bán lại» tính là đã xác nhận với chủ nhà.
 - Ghi chú chỉ trả về cho người được xem số chủ nhà của căn (người giữ căn, Trưởng nhóm); người khác thấy dòng cuộc gọi
   không có ghi chú. Lọc ở câu đọc trên máy chủ.
 - Cách ly theo sàn; vai ứng dụng chỉ đọc và thêm. Không có khoá chỉ-thêm cứng như sổ việc, để yêu cầu xoá dữ liệu cá
@@ -41,12 +49,19 @@ ghi chú cuộc gọi là chữ tự do có thể nêu thế thương lượng c
 - Ghi và đọc: `src/modules/listings/owner-calls.ts`; lần lưu: `src/modules/listings/listings-http.ts`.
 - Trạng thái Gọi: `src/modules/listings/ui/record-parts/call-mode.tsx` (kèm `call-calc.tsx`, `call-missing.tsx`); khuôn:
   `design/patterns/ho-so-can.md` (mục «Gọi»).
-- Quyết định: [0079](../decisions/0079-ghi-cuoc-goi-bang-rieng.md).
+- Bảng kết quả theo trạng thái: `src/modules/listings/owner-call.ts`; lần lưu ghép phần của cuộc gọi: `callParts` trong
+  `src/modules/listings/save-door.ts`; kết quả mới nhận ở bảng: `db/migrations/056_cuoc_goi_moi_trang_thai.sql`.
+- Quyết định: [0079](../decisions/0079-ghi-cuoc-goi-bang-rieng.md),
+  [0087](../decisions/0087-ket-qua-cuoc-goi-theo-trang-thai.md).
 - Bài thử: `tests/db/ghi-cuoc-goi.db.test.ts`, `tests/ghi-cuoc-goi-man.test.tsx`, `tests/e2e/ghi-cuoc-goi.spec.ts`,
-  `tests/e2e-db/ghi-cuoc-goi.spec.ts`.
+  `tests/e2e-db/ghi-cuoc-goi.spec.ts`; hàng DT-2: `tests/ghi-cuoc-goi-moi-trang-thai.test.ts`,
+  `tests/ghi-cuoc-goi-moi-trang-thai.test.tsx`, `tests/db/ghi-cuoc-goi-moi-trang-thai.db.test.ts`,
+  `tests/e2e-db/ghi-cuoc-goi-moi-trang-thai.spec.ts`.
 
 ## History
 
 - 2026-12-12 — hàng 14a `ghi-cuoc-goi` thêm khái niệm, bảng và trạng thái Gọi của hồ sơ căn.
 - 2026-12-12 — sau Cổng Bằng chứng: thêm thao tác `recordOwnerCall` và ô quyền (migration 035) để bảng quyền khai đúng
   quyền ghi và đọc bảng `owner_calls` mà 034 cấp; bài kiểm `bang-quyen` đòi điều đó.
+- 2026-12-19 — hàng DT-2 `ghi-cuoc-goi-moi-trang-thai`: cuộc gọi ghi được ở mọi trạng thái của căn, mỗi trạng thái một tập
+  kết quả; tám kết quả mới (migration 056, quyết định 0087).

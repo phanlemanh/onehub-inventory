@@ -1,0 +1,195 @@
+{
+ "width": "414",
+ "board": {
+  "sw": 414,
+  "cw": 414
+ },
+ "statuses": {
+  "Active": {
+   "label": "Đang bán",
+   "btnText": "Ghi cuộc gọi",
+   "opts": [
+    {
+     "outcome": "PriceLowered",
+     "text": "Hạ giáH",
+     "top": 644,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "PriceKept",
+     "text": "Giữ giáG",
+     "top": 644,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "NoAnswer",
+     "text": "Không nghe máyK",
+     "top": 684,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "OwnerPaused",
+     "text": "Chủ tạm ngừng4",
+     "top": 732,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "OwnerChangedMind",
+     "text": "Chủ đổi ý5",
+     "top": 732,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "Talked",
+     "text": "Đã nói chuyện6",
+     "top": 772,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    }
+   ],
+   "hOverflow": [],
+   "doc": {
+    "sw": 414,
+    "cw": 414
+   }
+  },
+  "Pending": {
+   "label": "Đang giao dịch",
+   "btnText": "Ghi cuộc gọi",
+   "opts": [
+    {
+     "outcome": "SoldHere",
+     "text": "Sàn mình bán1",
+     "top": 692,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "DepositFell",
+     "text": "Cọc bể, bán lại2",
+     "top": 692,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "SoldElsewhere",
+     "text": "Chủ bán nơi khác3",
+     "top": 732,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "OwnerChangedMind",
+     "text": "Chủ đổi ý4",
+     "top": 732,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "Talked",
+     "text": "Đã nói chuyện5",
+     "top": 772,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "NoAnswer",
+     "text": "Không nghe máy6",
+     "top": 772,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    }
+   ],
+   "hOverflow": [],
+   "doc": {
+    "sw": 414,
+    "cw": 414
+   }
+  },
+  "Hold": {
+   "label": "Tạm ngừng",
+   "btnText": "Ghi cuộc gọi",
+   "opts": [
+    {
+     "outcome": "OwnerResumed",
+     "text": "Chủ bán lại1",
+     "top": 692,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "OwnerChangedMind",
+     "text": "Chủ đổi ý2",
+     "top": 692,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "Talked",
+     "text": "Đã nói chuyện3",
+     "top": 732,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "NoAnswer",
+     "text": "Không nghe máy4",
+     "top": 732,
+     "left": 211,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    },
+    {
+     "outcome": "StillPaused",
+     "text": "Vẫn ngừng5",
+     "top": 772,
+     "left": 16,
+     "w": 187,
+     "nameClipped": false,
+     "btnClipped": false
+    }
+   ],
+   "hOverflow": [],
+   "doc": {
+    "sw": 414,
+    "cw": 414
+   }
+  }
+ }
+}

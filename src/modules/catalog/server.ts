@@ -7,8 +7,12 @@ export { catalogLoadStatements, type Statement } from "./load-sql";
 export {
   readCatalogUnits,
   readCatalogUnitsByKey,
+  readUnitsAround,
   type CatalogUnitRead,
+  type UnitAround,
   type QueryClient,
 } from "./read-units";
 // Row 11 (nhap-excel): a company code learned while importing a file, and its undo.
 export { addCompanyUnitCode, retireCompanyUnitCode } from "./company-alias";
+// Row DT-5a: project names for units the catalog does not have yet.
+export { readCatalogProjectNames } from "./project-names";

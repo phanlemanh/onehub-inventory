@@ -24,7 +24,8 @@ chào vẫn là nguồn giá trị; sổ việc chỉ kể lại lịch sử, kh
 - Cách ly theo sàn: sàn khác không đọc, không thêm được; thêm chỉ dưới chính mã người đang làm.
 - Một luật quyết định việc nào được ghi, một chỗ ghi; lần sửa bị từ chối, rơi giữa chừng hay không đổi gì thì không ghi.
 - Giữ cũ → mới chỉ cho trường trong danh sách cho phép (giá, trạng thái, giá trị chọn sẵn, số, ngày, năm giá trị riêng
-  kèm nguồn, mã căn); trường khác, chữ tự do và trường hàng sau thêm vào chỉ ghi «đã đổi».
+  và tám giá trị đất, đường của hàng DT-8 kèm nguồn, mã căn); trường khác, chữ tự do và trường hàng sau thêm vào chỉ ghi
+  «đã đổi».
 - Lần chào có trước sổ không được dựng lại việc cũ; lịch sử của nó nói «Việc trước ngày … chưa được ghi».
 
 ## Where in the code

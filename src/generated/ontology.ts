@@ -350,6 +350,26 @@ export type ListingLowRiseType = "Attached" | "SemiDetached" | "Quad" | "Shophou
 
 export type ListingLowRiseTypeSource = "Typed" | "File" | "Supplemented";
 
+export type ListingLotSizeAreaSource = "Typed" | "File" | "Supplemented";
+
+export type ListingBuildingAreaTotalSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotDepthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingLotShape = "Regular" | "WidensToBack" | "NarrowsToBack" | "Irregular";
+
+export type ListingLotShapeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadFrontageType = "City Street" | "Private Road" | "Car Alley" | "Motorbike Alley";
+
+export type ListingRoadFrontageTypeSource = "Typed" | "File" | "Supplemented";
+
+export type ListingRoadWidthSource = "Typed" | "File" | "Supplemented";
+
+export type ListingOpenSidesSource = "Typed" | "File" | "Supplemented";
+
 /** One offer by a company to sell or lease one unit. */
 export interface Listing {
   id: string;
@@ -400,13 +420,29 @@ export interface Listing {
   lotPositionSource?: ListingLotPositionSource;
   lowRiseType?: ListingLowRiseType;
   lowRiseTypeSource?: ListingLowRiseTypeSource;
+  lotSizeArea?: number;
+  lotSizeAreaSource?: ListingLotSizeAreaSource;
+  buildingAreaTotal?: number;
+  buildingAreaTotalSource?: ListingBuildingAreaTotalSource;
+  lotWidth?: number;
+  lotWidthSource?: ListingLotWidthSource;
+  lotDepth?: number;
+  lotDepthSource?: ListingLotDepthSource;
+  lotShape?: ListingLotShape;
+  lotShapeSource?: ListingLotShapeSource;
+  roadFrontageType?: ListingRoadFrontageType;
+  roadFrontageTypeSource?: ListingRoadFrontageTypeSource;
+  roadWidth?: number;
+  roadWidthSource?: ListingRoadWidthSource;
+  openSides?: number;
+  openSidesSource?: ListingOpenSidesSource;
   /** ISO date */
   listingContractDate?: string;
   purchaseContractPrice?: number;
   customFields?: Record<string, unknown> | unknown[];
 }
 
-export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed" | "KeeperChanged";
 
 /** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
 export interface ListingEvent {
@@ -418,7 +454,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;
@@ -533,7 +569,7 @@ export interface MemberHandover {
   kept?: number;
 }
 
-export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
 
 /** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
 export interface OwnerCall {
@@ -542,7 +578,7 @@ export interface OwnerCall {
   companyId: string;
   /** id of Listing */
   listingId: string;
-  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or the owner did not answer. */
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status (outcome-by-status). */
   outcome: OwnerCallOutcome;
   /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
   note?: string;
@@ -737,6 +773,25 @@ export function isLand(e: Unit): boolean {
   return e.propertySubType === "Unimproved Land";
 }
 
+export type WebVitalSampleMetric = "LCP" | "INP" | "CLS";
+
+export type WebVitalSampleScreen = "today" | "inventory" | "contacts" | "sent" | "settings" | "nhap-tep" | "khac";
+
+export type WebVitalSampleFormFactor = "phone" | "tablet" | "desktop";
+
+/** One speed number a real person's browser measured on a signed-in screen, inside one company: Largest Contentful Paint, Interaction to Next Paint or Cumulative Layout Shift, with the screen code and the device width class at the moment of measuring. It never names the person, the address of the page or any word shown on it (row 20a, decision 0086). The run's measure command reads the 75th percentile of each company from these rows. Our own. */
+export interface WebVitalSample {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  metric: WebVitalSampleMetric;
+  value: number;
+  screen: WebVitalSampleScreen;
+  formFactor: WebVitalSampleFormFactor;
+  /** ISO datetime */
+  recordedAt: string;
+}
+
 // ---- Roles, actions and personal data (ontology/roles.yaml, actions.yaml)
 
 export type Role = "ListAgent" | "BuyerAgent" | "TeamLead" | "CompanyAdmin";
@@ -862,6 +917,12 @@ export interface RecordOwnerCallInput {
 export interface ActivateListingInput {
 }
 
+export interface ClaimListingInput {
+}
+
+export interface ChangeListAgentInput {
+}
+
 export interface AddListingPhotoInput {
 }
 
@@ -920,6 +981,9 @@ export interface MergeContactsInput {
 }
 
 export interface EraseContactPersonalDataInput {
+}
+
+export interface RecordWebVitalsInput {
 }
 
 /** Implement these in src/actions/ — one function per ontology action. */
@@ -994,6 +1058,10 @@ export interface ActionHandlers {
   recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet). */
+  claimListing(input: ClaimListingInput, ctx: ActionContext): Promise<void>;
+  /** Change who keeps a listing, or leave it to nobody. */
+  changeListAgent(input: ChangeListAgentInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
   addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
   /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
@@ -1034,6 +1102,8 @@ export interface ActionHandlers {
   mergeContacts(input: MergeContactsInput, ctx: ActionContext): Promise<void>;
   /** Erase a contact's name and phone number at that person's request; the rest of the history is kept. */
   eraseContactPersonalData(input: EraseContactPersonalDataInput, ctx: ActionContext): Promise<void>;
+  /** Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session. */
+  recordWebVitals(input: RecordWebVitalsInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -1960,6 +2030,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     },
   },
   {
+    name: "claimListing",
+    description: "Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet).",
+    entity: "Listing",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/claim"],
+      db: ["function app.claim_listing(uuid)"],
+    },
+  },
+  {
+    name: "changeListAgent",
+    description: "Change who keeps a listing, or leave it to nobody.",
+    entity: "Listing",
+    kind: "command",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/list-agent", "PATCH /api/v1/listings/[id]/list-agent"],
+      db: ["function app.change_list_agent(uuid, uuid, uuid)"],
+    },
+  },
+  {
     name: "addListingPhoto",
     description: "Add photos to a listing (own scope is the unit one keeps).",
     entity: "ListingPhoto",
@@ -2461,6 +2579,33 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/contacts/[id]/erase", "GET /api/v1/contacts/[id]/erase"],
       db: ["function app.erase_contact(uuid, integer, date)", "function app.removed_contacts_for_phone(text)", "function app.mark_same_number_for_erase(uuid, text, date)"],
+    },
+  },
+  {
+    name: "recordWebVitals",
+    description: "Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session.",
+    entity: "WebVitalSample",
+    kind: "create",
+    roles: ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "company",
+      BuyerAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/web-vitals"],
+      db: ["table web_vital_samples insert"],
     },
   },
 ];

@@ -48,3 +48,7 @@ kéo được.
 - `package-lock.json` đổi: mọi dãy cài lại phụ thuộc (`make setup`) sau khi gộp.
 - Mọi chỗ kéo đổi rộng sau này (cột thứ hai App Shell nếu chủ kho muốn kéo, chia màn) dùng lại Resizable này, không thêm
   cách kéo thứ hai.
+- Ngoại lệ: mép cột của bảng (hàng BH-5, 2026-12-19) không dùng Resizable. Gói chia một khung thành các phần cuộn riêng,
+  còn các cột của một bảng cuộn chung, có cột ghim và cột ảo; chế độ kéo của lưới ReUI cũng không dùng được vì nó đặt tên
+  biến CSS theo mã cột, mà mã cột của kho có dấu chấm. Mép cột là `src/components/candidate/column-resize-handle.tsx`,
+  một chỗ cho mọi bảng, cùng vai `separator` và cùng phím với Resizable.

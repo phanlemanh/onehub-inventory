@@ -630,7 +630,7 @@ describe("foot button (E10)", () => {
       for (const keeper of KEEPERS)
         for (const status of STATUSES) {
           footer(role, keeper, status);
-          const shows = role === "ListAgent" && keeper?.kind === "viewer" && status === "Active";
+          const shows = role === "ListAgent" && keeper?.kind === "viewer";
           if (!shows && keeper?.kind !== "viewer")
             expect(buttons(), "nut-48-o: người không giữ thấy nút").toHaveLength(0);
           expect(buttons(), `nut-48-o: ${role} · ${keeper?.kind} · ${status}`).toHaveLength(

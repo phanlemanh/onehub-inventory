@@ -1,0 +1,20 @@
+{
+  "n": 2,
+  "by": "Phan Le Manh",
+  "on": "2026-12-19",
+  "entries": [
+    {
+      "where": "waiting:screens-layout-listing-changelistagent",
+      "of": "66aceaeff1e05ffd",
+      "answer": "keep",
+      "said": null
+    },
+    {
+      "where": "waiting:screens-layout-listing-claimlisting",
+      "of": "d35233ca7068a59e",
+      "answer": "keep",
+      "said": null
+    }
+  ],
+  "mark": "e505d1cc86ce37cd"
+}

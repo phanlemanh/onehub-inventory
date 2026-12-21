@@ -1,0 +1,184 @@
+{
+  "nguon": "G 18/12 (luật 31, luật 44): tám sổ đăng ký của kho ghi hai hàm đặc quyền mới của migration 054 (app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid)), ba đường API và hai hàng quyền; mỗi dòng dẫn nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22. Cặp dòng tính trên main lúc gộp: gộp main lần nữa thì viết lại các cặp cho khớp. Tệp 3 (bang-quyen-api) và tệp 5 (khoa-ban-giao-scene): G 18/12 (luật 44) miễn đúng túi dòng thêm và đúng cặp API_CELLS 240 → 252; gộp main 7517c3d72 (#355, hàng 18f thêm 4 ô API) lúc 19/12 viết lại cặp thành 244 → 256. Tệp tests/db/go-thanh-vien-scene.ts của hồ sơ 18c đã ký: G 18/12 (luật 31 và 44) cho đổi đúng một cửa «đổi người giữ căn» sang app.change_list_agent dưới vai TL, lý do 054; cửa ấy nhận recipient-locked, các cửa khác giữ 23503.",
+  "muc": [
+    {
+      "file": "tests/db/bang-quyen-api.db.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "const API_CELLS = 248;"
+      ],
+      "them": [
+        "import type { ActionName } from \"@/modules/identity/permissions\";",
+        "import {",
+        "  createChangeListAgentHandler,",
+        "  createClaimHandler,",
+        "  createReadKeeperHandler,",
+        "} from \"@/modules/listings/keeper\";",
+        "// Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH",
+        "// /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.",
+        "const API_CELLS = 260;",
+        "  // Row 18d: taking a unit nobody keeps, and reading and changing who keeps it (its own handlers, not listings-http).",
+        "  const keeperDeps = {",
+        "    door: (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action),",
+        "    withCompany,",
+        "  };",
+        "  const claim = createClaimHandler(keeperDeps);",
+        "  const readKeeper = createReadKeeperHandler(keeperDeps);",
+        "  const changeKeeper = createChangeListAgentHandler(keeperDeps);",
+        "      case \"POST /api/v1/listings/[id]/claim\":",
+        "        return claim(",
+        "          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/claim`, \"POST\", undefined, cookie),",
+        "          NO_LISTING,",
+        "        );",
+        "      case \"GET /api/v1/listings/[id]/list-agent\":",
+        "        return readKeeper(",
+        "          req(`${ORIGIN}/api/v1/listings/${NO_LISTING}/list-agent`, \"GET\", undefined, cookie),",
+        "          NO_LISTING,",
+        "        );",
+        "      case \"PATCH /api/v1/listings/[id]/list-agent\":",
+        "        return changeKeeper(",
+        "          req(",
+        "            `${ORIGIN}/api/v1/listings/${NO_LISTING}/list-agent`,",
+        "            \"PATCH\",",
+        "            { from: null, to: null },",
+        "            cookie,",
+        "          ),",
+        "          NO_LISTING,",
+        "        );"
+      ]
+    },
+    {
+      "file": "tests/db/bang-quyen.db.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "const DB_CELLS = 556; // row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4"
+      ],
+      "them": [
+        "// Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors",
+        "// × 4 roles — 8.",
+        "const DB_CELLS = 564; // row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4",
+        "    // Row 18d (migration 054): take a unit of A nobody keeps; the claim is one's own, so a list agent's cell is own.",
+        "    case \"function app.claim_listing(uuid)\": {",
+        "      await w.db.owner.query(",
+        "        `insert into listings (id, company_id, standard_status, list_price)",
+        "         values ('00000000-0000-4000-8000-0000000d1801', $1, 'Active', 3000000000)",
+        "         on conflict (id) do nothing`,",
+        "        [w.A],",
+        "      );",
+        "      return asPerson(w, who, w.A, async (c) => {",
+        "        const { rows } = await c.query(\"select code from app.claim_listing($1)\", [",
+        "          \"00000000-0000-4000-8000-0000000d1801\",",
+        "        ]);",
+        "        const k = (rows[0] as { code: string }).code;",
+        "        return (k === \"ok\" ? \"own\" : k === \"forbidden\" ? null : `?${k}`) as Seen;",
+        "      });",
+        "    }",
+        "    // Row 18d (migration 054): move the unit LA keeps to nobody; any unit of the company, so the cell is company.",
+        "    case \"function app.change_list_agent(uuid, uuid, uuid)\": {",
+        "      const f = await ownerFixture(w);",
+        "      return asPerson(w, who, w.A, async (c) => {",
+        "        const { rows } = await c.query(\"select code from app.change_list_agent($1, $2, null)\", [",
+        "          f.listing[\"LA\"],",
+        "          w.id.LA,",
+        "        ]);",
+        "        const k = (rows[0] as { code: string }).code;",
+        "        return (k === \"ok\" ? \"company\" : k === \"forbidden\" ? null : `?${k}`) as Seen;",
+        "      });",
+        "    }",
+        "  // Row 18d (migration 054): app.claim_listing(uuid), a list agent takes a unit nobody keeps, and",
+        "  // app.change_list_agent(uuid, uuid, uuid), a team lead changes who keeps a unit — in the plan the owner approved at",
+        "  // Gate 1.5 (_acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22).",
+        "  \"app.claim_listing\",",
+        "  \"app.change_list_agent\","
+      ]
+    },
+    {
+      "file": "tests/db/bang-quyen.db.test.ts",
+      "ca": "quan-tri-nguoi-qua-bang › no function the API role may run checks the admin role by itself; the three ask app.allowed and behave as before",
+      "bo": [
+        "    // migration 050; its guard trigger function is not the API role's): thirty.",
+        "    expect(r.scanned).toBe(30);"
+      ],
+      "them": [
+        "    // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and",
+        "    // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the",
+        "    // caller): thirty-two.",
+        "    expect(r.scanned).toBe(32);"
+      ]
+    },
+    {
+      "file": "tests/db/dang-nhap.db.test.ts",
+      "ca": "dang-nhap (Postgres của dãy) › vai-ham-danh-tinh-hep",
+      "bo": [
+        "    // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2.",
+        "    expect(await checkIdentityRoleNarrow(w)).toBe(30);"
+      ],
+      "them": [
+        "    // Gate 1.5, _acceptance/go-thanh-vien/plan.md): 28 + 2, and row 18d's claim of a unit nobody keeps and change of",
+        "    // who keeps a unit (migration 054: app.claim_listing(uuid), app.change_list_agent(uuid, uuid, uuid); in the plan the",
+        "    // owner approved at Gate 1.5, _acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl d-20261218T133740Z-22): 30 + 2.",
+        "    expect(await checkIdentityRoleNarrow(w)).toBe(32);"
+      ]
+    },
+    {
+      "file": "db/tests/cach-ly.sql",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24');"
+      ],
+      "them": [
+        "  ('app.member_not_removed_guard', 'quy_hang_identity', 'go-thanh-vien#d-20261217T115247Z-24'),",
+        "  -- 054_nhan_can_doi_nguoi_giu.sql (hàng 18d): app.claim_listing(uuid), a list agent takes one unkept listing of the",
+        "  -- session's company for himself; app.change_list_agent(uuid, uuid, uuid), a team lead moves one listing from the keeper",
+        "  -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned",
+        "  -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).",
+        "  ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),",
+        "  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');"
+      ]
+    },
+    {
+      "file": "tests/db/khoa-ban-giao-scene.ts",
+      "ca": "(ngoài ca)",
+      "bo": [],
+      "them": [
+        "  // Row 18d (migration 054): every unit of the scene is kept by LA, so the open door answers taken and writes nothing;",
+        "  // a locked person gets forbidden before the unit is read.",
+        "  claimListing: {",
+        "    sql: \"select 1 from app.claim_listing($1) where code <> 'forbidden'\",",
+        "    params: (s) => [s.listings[2]],",
+        "    seeded: true,",
+        "  },"
+      ]
+    },
+    {
+      "file": "tests/db/go-thanh-vien-scene.ts",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "      run: (c, t) =>",
+        "        c.query(",
+        "          `update listings set list_agent_user_id = $1, list_agent_full_name = '[Tên] Giữ', version = version + 1",
+        "            where id = $2`,",
+        "        ),",
+        "    const refused = d.as === \"target\" ? got !== \"ok\" : got === \"23503 member-removed\";"
+      ],
+      "them": [
+        "  /** How a door TL calls answers the removed person, when it refuses before the guard of 050 (23503 otherwise). */",
+        "  refusedAs?: string;",
+        "    // Row 18d (migration 054): the keeper changes only through app.change_list_agent, whose trigger refuses the API",
+        "    // role's direct update. The removed person is locked (050), so the function refuses with recipient-locked before",
+        "    // the guard of 050, which guardedColumns still checks below.",
+        "      refusedAs: \"app recipient-locked\",",
+        "      run: async (c, t) => {",
+        "        const { rows } = await c.query(",
+        "          `select code from app.change_list_agent($2,",
+        "             (select list_agent_user_id from listings where id = $2), $1)`,",
+        "        );",
+        "        const k = (rows[0] as { code: string }).code;",
+        "        if (k !== \"ok\") throw Object.assign(new Error(k), { code: \"app\" });",
+        "      },",
+        "    const refused =",
+        "      d.as === \"target\" ? got !== \"ok\" : got === (d.refusedAs ?? \"23503 member-removed\");"
+      ]
+    }
+  ]
+}

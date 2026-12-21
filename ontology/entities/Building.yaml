@@ -32,6 +32,7 @@ rules:
     description: >-
       The road of a row (street name, road type, road width) applies to every unit in the row; a unit writes its own
       only when it differs. A screen reads the unit's value first, then the row's (row DT-8).
+    implemented_in: src/modules/listings/land-road.ts
 
 code:
   model: src/modules/catalog/

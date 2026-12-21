@@ -5,6 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import { formatMoney, statusLabel } from "../../src/lib/format";
 import { label } from "../../src/modules/company-config";
 import {
@@ -449,6 +450,13 @@ test.describe("sheet axe", () => {
 });
 
 test.describe("sheet tab stops", () => {
+  /** Row BH-5: the name of each shown column's edge, read off the header words, not off the edges themselves. */
+  async function columnEdges(page: Page): Promise<string[]> {
+    const titles = await page
+      .locator('[data-slot="data-region"] thead th[data-col-id*="."]')
+      .evaluateAll((ths) => ths.map((th) => th.querySelector("button")?.textContent?.trim() ?? ""));
+    return titles.map((title) => GRID_COPY.sheet.resizeColumn(title));
+  }
   /**
    * Tab from the region's first toolbar button through the grid region, naming each stop until the stop leaves the
    * region. Row 2e: the region has no search box, so the walk starts on the toolbar's first button, named first.
@@ -459,7 +467,9 @@ test.describe("sheet tab stops", () => {
     const names: string[] = [
       ((await first.getAttribute("aria-label")) || (await first.textContent()) || "").trim(),
     ];
-    for (let i = 0; i < 60; i += 1) {
+    // Row BH-5: every column shown has one more stop, its edge (74 presses for 14 columns).
+    const presses = 60 + (await columnEdges(page)).length;
+    for (let i = 0; i < presses; i += 1) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -512,6 +522,18 @@ test.describe("sheet tab stops", () => {
       throw new Error("body takes a tab stop of its own");
     if (stops.filter((s) => s === "grid").length !== 1) throw new Error("grid not reached by Tab");
   }
+  /** Row BH-5: header, filter, edge, column by column, so no edge waits behind the rows. */
+  function checkEdgePlaces(stops: string[], edges: string[]): void {
+    const title = (edge: string) => edge.slice(GRID_COPY.sheet.resizeColumn("").length);
+    let from = 0; // «Trạng thái» names a tool above the grid too: a header is looked for after the edge before it
+    for (const [i, edge] of edges.entries()) {
+      const at = stops.indexOf(edge);
+      const next = i + 1 < edges.length ? title(edges[i + 1]!) : "cut-text";
+      if (at !== stops.indexOf(title(edge), from) + 2 || (stops[at + 1] ?? "cut-text") !== next)
+        throw new Error(`out of its place in the Tab order: ${edge}`);
+      from = at + 1;
+    }
+  }
   const HEADERS = [
     "Căn",
     "Toà",
@@ -561,12 +583,15 @@ test.describe("sheet tab stops", () => {
         ...tools(),
         ...HEADERS,
         ...HEADERS.filter((h) => h !== "Trạng thái").map((h) => `Lọc cột ${h}`),
+        // Row BH-5: the edge of every column shown, the last one too, before the grid's body.
+        ...(await columnEdges(page)),
         "grid",
       ];
       checkStops(
         stops.map((s) => s.replace(/\s+/g, " ")),
         expected.map((s) => s.replace(/\s+/g, " ")),
       );
+      checkEdgePlaces(stops, await columnEdges(page));
     });
 
   test("tab-stop check fails when a filter box leaves the order", async ({ page }) => {
@@ -585,6 +610,31 @@ test.describe("sheet tab stops", () => {
     const stops = await tabStops(page);
     expect(() => checkStops(stops, ["Lọc cột Giá chào", "grid"])).toThrow(
       "tab stop missing: Lọc cột Giá chào",
+    );
+  });
+
+  test("tab-stop check fails when the last column's edge leaves the order (row BH-5)", async ({
+    page,
+  }) => {
+    test.skip(isPhone(page), "a phone has no column edges");
+    await openInventory(page);
+    const edges = await columnEdges(page);
+    await suaTrang(page.getByRole("separator", { name: edges.at(-1)! }), (el) =>
+      el.setAttribute("tabindex", "-1"),
+    );
+    const stops = await tabStops(page);
+    expect(() => checkStops(stops, [...edges, "grid"])).toThrow(
+      `tab stop missing: ${edges.at(-1)}`,
+    );
+    const late = [...stops.filter((s) => s !== edges[0]), edges[0]!];
+    expect(() => checkEdgePlaces(late, edges)).toThrow(
+      `out of its place in the Tab order: ${edges[0]}`,
+    );
+    // The last one behind the grid, with no cut text to stand before.
+    const [last, rest] = [edges.at(-1)!, stops.filter((s) => s !== "cut-text" && s !== "grid")];
+    const behind = [...rest.filter((s) => s !== last), "grid", last];
+    expect(() => checkEdgePlaces(behind, edges)).toThrow(
+      `out of its place in the Tab order: ${last}`,
     );
   });
 });
@@ -763,12 +813,12 @@ test.describe("no match keeps filters", () => {
     // On a phone the boxes are in the open filter sheet, outside the region (row 2b). The sheet lists every column, the
     // fee condition kept hidden in the table among them (row 19): fourteen boxes there, thirteen in the table's filter row
     // since row 3g added the four detail columns (sửa sau ký, owner's option C, 2026-11-17). Row NT-G (Hỏi-4) adds
-    // Phân khu: fifteen and fourteen.
+    // Phân khu: fifteen and fourteen. Row BH-6 adds the keeper: sixteen and fifteen.
     const phone = isPhone(page);
     const boxes = phone
       ? phoneFilterSheet(page).locator('[data-slot="column-filter"]')
       : page.locator('[data-slot="data-region"] [data-slot="column-filter"]');
-    const ok = (await boxes.count()) === (phone ? 15 : 14) && (await boxes.first().isVisible());
+    const ok = (await boxes.count()) === (phone ? 16 : 15) && (await boxes.first().isVisible());
     if (!ok) throw new Error("filters gone on no match");
   }
 
@@ -1046,8 +1096,8 @@ test.describe("unit code shows whole", () => {
   }
 
   // Twelve columns of the model since row 3g (the four details, owner's option C, 2026-11-17; sửa sau ký); thirteen with
-  // Phân khu of row NT-G (Hỏi-4).
-  test("every unit code cell shows the whole code, thirteen columns", async ({ page }) => {
+  // Phân khu of row NT-G (Hỏi-4); fourteen with the keeper of row BH-6.
+  test("every unit code cell shows the whole code, fourteen columns", async ({ page }) => {
     await openInventory(page);
     if (isPhone(page)) {
       await assertCardsNotTable(page, "unit code shows whole");
@@ -1059,7 +1109,7 @@ test.describe("unit code shows whole", () => {
       page.locator(
         '[data-slot="data-region-body"] thead th[data-col-id^="Listing."], [data-slot="data-region-body"] thead th[data-col-id^="Unit."]',
       ),
-    ).toHaveCount(13);
+    ).toHaveCount(14);
     await expect(bodyRows(page).first()).toBeVisible();
     await expect(checkCodesWhole(page)).resolves.toBeUndefined();
   });

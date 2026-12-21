@@ -44,41 +44,48 @@ const keyOf = (...parts: (string | undefined)[]): string =>
 
 /**
  * The tree of places that hold at least one row, in the order the catalog lists them; a building the catalog does not
- * know stands directly under its project. Buildings without a complex stand directly under their project too.
+ * know stands directly under its project. Buildings without a complex stand directly under their project too. A row with
+ * a project and no building (row DT-5a: a unit the catalog does not have) counts at its project, which opens it.
  */
 export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace[]): GeoNode[] {
   const count = new Map<string, number>();
+  const atProject = new Map<string, number>();
   for (const r of rows) {
     const p = wholeName(String(r["Listing.subdivisionName"] ?? ""));
     const b = wholeName(String(r["Listing.buildingName"] ?? ""));
-    if (!p || !b) continue;
+    if (!p) continue;
+    if (!b) {
+      atProject.set(p, (atProject.get(p) ?? 0) + 1);
+      continue;
+    }
     count.set(keyOf(p, b), (count.get(keyOf(p, b)) ?? 0) + 1);
   }
-  const known = places.map((x) => ({
-    ...x,
-    project: wholeName(x.project),
-    building: wholeName(x.building),
-  }));
+  // One entry for each building: the places come by their raw text, and a file may write one tower with other spaces.
+  // The one that names its complex stays, so a waiting unit never takes a catalog tower off its complex.
+  const known: BuildingPlace[] = [];
+  for (const x of places) {
+    const place = { ...x, project: wholeName(x.project), building: wholeName(x.building) };
+    const at = known.findIndex((k) => k.project === place.project && k.building === place.building);
+    if (at < 0) known.push(place);
+    else if (place.complex && !known[at]!.complex) known[at] = place;
+  }
   for (const k of count.keys()) {
     const [project, building] = k.split(SEP) as [string, string];
     if (!known.some((x) => x.project === project && x.building === building))
       known.push({ project, building });
   }
   const projects: GeoNode[] = [];
+  const projectOf = (name: string): GeoNode => {
+    const found = projects.find((x) => x.name === name);
+    if (found) return found;
+    const made: GeoNode = { kind: "project", key: keyOf(name), name, count: 0, children: [] };
+    projects.push(made);
+    return made;
+  };
   for (const place of known) {
     const n = count.get(keyOf(place.project, place.building)) ?? 0;
     if (n === 0) continue;
-    let project = projects.find((x) => x.name === place.project);
-    if (!project) {
-      project = {
-        kind: "project",
-        key: keyOf(place.project),
-        name: place.project,
-        count: 0,
-        children: [],
-      };
-      projects.push(project);
-    }
+    const project = projectOf(place.project);
     project.count += n;
     let parent = project;
     if (place.complex) {
@@ -104,6 +111,7 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
       children: [],
     });
   }
+  for (const [name, n] of atProject) projectOf(name).count += n;
   return projects;
 }
 

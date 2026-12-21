@@ -90,6 +90,9 @@ export const GRID_COPY = {
     /** Row BH-4: the one menu of what the grid shows (grouping, then the columns), and the toolbar group's name. */
     display: "Hiển thị",
     look: "Cách xem bảng",
+    /** Row BH-5: the line of «Hiển thị» that gives every column its automatic width back, and an edge's name. */
+    resetWidths: "Trả bề rộng cột về mặc định",
+    resizeColumn: (title: string) => `Đổi bề rộng cột ${title}`,
     /** Row BH-4: the status button's list head (no filter on the concept) and its words for several values. */
     everyOf: (concept: string) => `Mọi ${concept.toLocaleLowerCase("vi")}`,
     severalOf: (concept: string) => `Nhiều ${concept.toLocaleLowerCase("vi")}`,

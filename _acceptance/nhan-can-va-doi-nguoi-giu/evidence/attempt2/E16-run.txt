@@ -1,0 +1,61 @@
+
+Running 2 tests using 1 worker
+
+  ✘  1 [1440] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16 (27.0s)
+  ✘  2 [360] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16 (23.8s)
+
+
+  1) [1440] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' }) with timeout 20000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' })
+
+
+      76 |     // step 3
+      77 |     await claim(P).click();
+    > 78 |     await expect(P.locator("[data-sonner-toast]").filter({ hasText: KEEPER_COPY.claimed(X) })).toBeVisible();
+         |                                                                                                ^
+      79 |     await shot(P, "step3-thong-bao");
+      80 |     await expect(claim(P)).toHaveCount(0);
+      81 |     await expect(call(P)).toHaveText(label("RecordOwnerCall"));
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:78:96
+
+    Error Context: .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/node_modules/.cache/onehub-ket-qua/luot-e2e-db-6405/e16-e16-1440/error-context.md
+
+  2) [360] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' })
+    Expected: visible
+    Timeout: 20000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' }) with timeout 20000ms
+      - waiting for locator('[data-sonner-toast]').filter({ hasText: 'Đã nhận căn 1603.' })
+
+
+      76 |     // step 3
+      77 |     await claim(P).click();
+    > 78 |     await expect(P.locator("[data-sonner-toast]").filter({ hasText: KEEPER_COPY.claimed(X) })).toBeVisible();
+         |                                                                                                ^
+      79 |     await shot(P, "step3-thong-bao");
+      80 |     await expect(claim(P)).toHaveCount(0);
+      81 |     await expect(call(P)).toHaveText(label("RecordOwnerCall"));
+        at /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:78:96
+
+    Error Context: .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/node_modules/.cache/onehub-ket-qua/luot-e2e-db-6405/e16-e16-360/error-context.md
+
+  2 failed
+    [1440] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16
+    [360] › .acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146/runner/e16.spec.ts:22:1 › e16
+__EXIT=1

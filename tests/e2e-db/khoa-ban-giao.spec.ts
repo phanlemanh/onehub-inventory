@@ -132,13 +132,22 @@ const dialog = (page: Page) => page.getByRole("dialog");
 /** Row 18c (option B): a member's lock and unlock are items of the row's «…», named «Việc với <tên>». */
 const more = (page: Page, who: Person) =>
   page.getByRole("button", { name: `Việc với ${who.name}`, exact: true });
-async function chooseItem(page: Page, action: string, who: Person): Promise<void> {
+/**
+ * Opens the row's «…» and waits until its trigger says it is open. A visible item is not that signal: the menu closed by
+ * the last pick stays on screen through its closing animation, already drawing the reloaded row's items, so an Escape
+ * sent on seeing them can land before the new menu opens and leave it open (mo-khoa-tren-man at 414, 2026-12-20).
+ */
+async function openMore(page: Page, who: Person): Promise<void> {
   await more(page, who).click();
+  await expect(more(page, who)).toHaveAttribute("aria-expanded", "true");
+}
+async function chooseItem(page: Page, action: string, who: Person): Promise<void> {
+  await openMore(page, who);
   await page.getByRole("menuitem", { name: action, exact: true }).click();
 }
 /** The row's «…» offers this action; the menu closes again. */
 async function offers(page: Page, action: string, who: Person): Promise<void> {
-  await more(page, who).click();
+  await openMore(page, who);
   await expect(page.getByRole("menuitem", { name: action, exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);

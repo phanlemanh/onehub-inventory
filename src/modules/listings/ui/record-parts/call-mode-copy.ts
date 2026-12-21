@@ -23,8 +23,9 @@ export const CALL_MODE_COPY = {
     daysAgo: (n: number) => (n === 0 ? "hôm nay" : `${n} ngày trước`),
     never: "chưa",
     unknown: "—",
-    parts: (done: number, missing: readonly string[]) =>
-      missing.length === 0 ? `${done}/5` : `${done}/5 · thiếu ${missing.join(", ")}`,
+    /** Done of need, need counted by the unit's kind (DT-7, AC-7), as the record's completeness part. */
+    parts: (done: number, need: number, missing: readonly string[]) =>
+      missing.length === 0 ? `${done}/${need}` : `${done}/${need} · thiếu ${missing.join(", ")}`,
   },
   lastCall: (days: number, outcome: string) =>
     `Gọi lần trước · ${days === 0 ? "hôm nay" : `${days} ngày trước`} · ${outcome}`,
@@ -41,6 +42,7 @@ export const CALL_MODE_COPY = {
     failed: "Chưa tải được bảng thuế phí; khối tính giá tạm ẩn.",
   },
   newPriceSame: "cùng số với Giá chủ báo",
+  /** Under a record-only outcome (row DT-2, Hỏi-4): «no answer», and the others that only record the call. */
   noAnswerNote: "Chỉ ghi một dòng cuộc gọi; căn không đổi gì, không tính là đã xác nhận.",
   /** The missing details (spec §3.7). */
   missing: {
@@ -58,9 +60,11 @@ export const CALL_MODE_COPY = {
   noteLimit: (n: number) => `${n}/500`,
   save: "Lưu cuộc gọi",
   /** Why the draft is not sent (spec §3.9), under the field it is about. */
-  problem: (p: CallProblem, w: Word, typed: string): string =>
+  problem: (p: CallProblem, w: Word, typed: string, lastKey?: number): string =>
     p === "no-outcome"
-      ? "Chọn kết quả cuộc gọi (H, G, B hay K) rồi lưu."
+      ? lastKey === undefined
+        ? "Chọn kết quả cuộc gọi (H, G, B hay K) rồi lưu."
+        : `Chọn kết quả cuộc gọi (phím 1–${lastKey}) rồi lưu.`
       : p === "deal"
         ? "Chọn một trong ba (phím 1–3)."
         : p === "price"
