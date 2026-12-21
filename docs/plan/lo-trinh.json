@@ -3779,6 +3779,222 @@
         "src/app/(app)/**"
       ],
       "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại"
+    },
+    {
+      "ma": "NT-L",
+      "slug": "nap-tep-xong-mo-bang-hang",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 9,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "XN1",
+        "XN2",
+        "XN3",
+        "XN4"
+      ],
+      "cau_giao": "Đầu chủ nạp xong một tệp thì thấy một bản tóm tắt ngắn và nút chính «Mở Bảng hàng» dẫn tới đúng các căn vừa nạp; muốn gỡ cả lần nạp thì phải qua hộp hỏi lại nói số căn sẽ gỡ, từ màn Xong hay từ «Lần nạp tệp gần đây»",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 1 của gói: màn Xong dài khoảng 29 màn hình, nút duy nhất là «Hoàn tác lần nạp tệp» đứng chỗ hành động chính và gỡ ngay không hỏi, không có lối sang Bảng hàng. Hỏi lại là luật X1 của design/behaviors.md, không cần quyết thêm",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: màn Xong tóm tắt (đã thêm N căn, M căn chờ khớp, K trường riêng mới, nhãn đã đổi), danh sách chi tiết gập; hành động chính «Mở Bảng hàng» mở Bảng hàng lọc theo lần nạp vừa xong (bộ lọc theo import_run_id, xoá được như mọi bộ lọc); «Hoàn tác lần nạp» là nút phụ, qua hộp xác nhận nói số căn sẽ gỡ; dòng của lần nạp trong «Lần nạp tệp gần đây» có hoàn tác với cùng hộp; đường dán vào Bảng hàng và đường Nạp tệp báo kết quả và hoàn tác cùng một cách",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/listings/ui/**",
+        "src/app/(app)/inventory/**"
+      ],
+      "ghi_chu": "«Chốt cả gói» chốt «Mở Bảng hàng» là hành động chính của riêng màn Xong; câu decision:primary-action cho cả kho vẫn mở. Hộp dán của 12b (src/modules/imports/ui/paste-add-provider.tsx) đã ở main, Studio xác nhận 21/12 không hàng nào đang sửa nó.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-M",
+      "slug": "nap-tep-ghep-cot-lo-thay-doi",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 6,
+      "dung_tren": [
+        "NT-B",
+        "NT-E",
+        "NT-C3"
+      ],
+      "phu": [
+        "GK1",
+        "GK2",
+        "GK3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Ghép cột thấy ngay những gì lần nạp này sẽ đổi lâu dài cho cả sàn — trường riêng mới trên trần 20, nhãn sẽ đổi — và nhãn chỉ đổi khi chính mình tích chọn",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 2 của gói: ô «Gọi cột này là … trên bảng» tích sẵn nên một lần nạp đổi nhãn của cả sàn; tệp thật tạo 18 trường riêng trên trần 20 của ADR-0018 mà các thay đổi nằm trong ô dày chữ hay nhóm gập; quay lại bước này gọi AI lại 6–10 giây",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: khối «Sàn sẽ thay đổi» luôn mở ở bước Ghép cột, nêu số trường riêng mới trên trần 20 và các nhãn sẽ đổi; ô đổi nhãn mặc định không tích; quay lại bước Ghép cột với cùng tệp và cùng lựa chọn không gọi AI lại",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/import-wizard.tsx và ui/copy.ts (Studio, 21/12).",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-N",
+      "slug": "nap-tep-gia-tri-gon",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 9,
+      "dung_tren": [
+        "NT-C",
+        "NT-C2",
+        "NT-C3"
+      ],
+      "phu": [
+        "GV1",
+        "GV2",
+        "GV3",
+        "GV4"
+      ],
+      "cau_giao": "Đầu chủ ở bước Giá trị và mã thấy câu hỏi gom theo cột, có số đếm, cột ảnh hưởng nhiều nhất lên trước, trả lời một lần cho cả cột được, và câu đã trả lời ở lại để đổi",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 3 và việc 6 của gói: tệp thật hỏi 89 câu trên khoảng 10 màn hình, không tiêu đề hay số đếm, câu của hai cột xen nhau, thẻ dưới trượt vào chỗ con trỏ; chủ kho ở bước này bảy phút và không trả lời câu nào. Số trên nút «Tiếp» lệch số câu còn lại",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tiêu đề và số câu còn lại; câu gom theo cột, xếp theo số ô bị ảnh hưởng; câu đã trả lời ở lại dạng thu gọn, đổi được, không làm thẻ khác nhảy chỗ; «Giữ chữ gốc cho cả cột»; một câu cho cả cột về cách viết số; khi máy mời gõ cách viết đúng thì có ô gõ thật; nút «Tiếp» không mang số lệch",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Thi công sau khi NT-C3 vào main: NT-C3 đang sửa ui/value-questions.tsx và ui/import-wizard.tsx (Studio, 21/12). Chữ môi giới trong câu hỏi (LT4) đi với NT-Q.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-O",
+      "slug": "nap-tep-xem-truoc-theo-can",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 6,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "XT1",
+        "XT2",
+        "XT3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Xem trước thấy lần nạp đếm theo căn — bao nhiêu căn sẽ thêm, bao nhiêu thành căn chờ khớp, bao nhiêu cần xem — và không bấm Áp được khi chưa chọn Đầu chủ",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 4 của gói: Xem trước đếm theo ô (gần 4.000 ô «Cần người») mà vẫn cho Áp; Đầu chủ chỉ báo thiếu sau khi bấm Áp; ô số điện thoại chủ nhà ghi «Giữ nguyên» dù cột ấy bị bỏ",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: số đếm theo căn; Đầu chủ là ô bắt buộc và nút Áp chặn trước khi bấm; cột của bảng xem trước mang tên sản phẩm; cột bị bỏ ghi «Không nhập»",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Có thể gộp với NT-P ở Cổng Phạm vi nếu hai hàng cùng dãy (cả hai dưới mục tiêu cỡ).",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-P",
+      "slug": "nap-tep-chon-tep-ro",
+      "vai": "Đầu chủ",
+      "hang": "T2",
+      "tieu_chi": 5,
+      "dung_tren": [
+        "NT-A"
+      ],
+      "phu": [
+        "CF1",
+        "CF2",
+        "CF3"
+      ],
+      "cau_giao": "Đầu chủ ở bước Chọn tệp thấy nút «Chọn tệp», xem nhanh mười dòng đầu thành bảng, và hiểu ngay vì sao một ô hiện lỗi của bảng tính",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 5 của gói: chủ kho «hình dung một nút upload nhưng không thấy»; xem nhanh nối dòng bằng dấu chấm; «#VALUE!» bày trần nên chủ kho đoán sai nguyên nhân (lỗi công thức hay quyền)",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nút «Chọn tệp» bên cạnh ô thả; chọn xong ô thả thu thành dòng tên tệp kèm «Đổi tệp»; xem nhanh dạng bảng; ô lỗi của bảng tính và tiêu đề hỏng có lời giải thích tại chỗ",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/ui/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Có thể gộp với NT-O ở Cổng Phạm vi nếu hai hàng cùng dãy.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-C4",
+      "slug": "nap-tep-so-dien-thoai-trong-o",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 7,
+      "dung_tren": [
+        "NT-C",
+        "NT-C3"
+      ],
+      "phu": [
+        "SD1",
+        "SD2",
+        "SD3",
+        "SD4"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp có số điện thoại nằm trong ô chữ và thấy ô ấy được hỏi lại, không vào căn như chữ thường",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, phần dữ liệu cá nhân: bộ dò số điện thoại trong ô (AC-5 của NT-C) tách khỏi NT-C ngày 18/12 thành hàng này (_acceptance/nap-tep-doc-dung-gia-tri/tach-bo-do.md) nhưng chưa vào lộ trình; số điện thoại trong ô chữ vào tin như chữ thường. Đứng trước NT-R vì NT-R mở ô chữ cho AI",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: AC-5 của NT-C (bắt đầu từ commit a056343ea); keptCell và markValue đọc cùng một cách (lỗi HIGH t3 của vòng 3 NT-C); chữ theo labels.yaml; ca 2147483647 của G-2811-91 không bị hỏi nhầm; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**"
+      ],
+      "ghi_chu": "Hàng đã nằm trong hàng chờ của đợt Studio, chờ NT-C3 gộp (trùng tệp); lượt cắt này chỉ đưa nó vào lộ trình, không chuyển dãy.",
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-Q",
+      "slug": "nap-tep-theo-loai-hinh",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 10,
+      "dung_tren": [
+        "NT-D",
+        "DT-7",
+        "DT-8"
+      ],
+      "phu": [
+        "LT1",
+        "LT2",
+        "LT3",
+        "LT4"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp của dự án thấp tầng và thấy loại hình viết theo chữ môi giới (Liền kề…), dãy, vị trí lô, đất, đường và giá gốc hợp đồng vào đúng trường chuẩn của loại hình ấy, không thành trường riêng",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, gốc lớn nhất của buổi thử: Nạp tệp chưa có khung theo loại hình; cột «dãy» rơi vào trường riêng theo quyết định tạm 11/12 và 16/12 đã hết điều kiện khi NT-G giao; rào chặn đề xuất Toà cho cột dãy (isHouseRowHeader, src/modules/imports/suggest.ts) vẫn đứng; câu hỏi đặt ở tầng chuẩn (Nhà phố) thay vì tầng môi giới (Liền kề). Nối NT-D (bối cảnh tệp), DT-7 (bộ trường theo loại hình), DT-8 (đất và đường)",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Nạp tệp dùng bộ trường của loại hình đã biết; chữ môi giới của loại thấp tầng đưa về loại chuẩn và câu hỏi dùng chữ ấy; dãy vào cấp dãy, gỡ quyết định tạm và rào chặn Toà, «dãy» vào từ điển tên cột; vị trí lô, đất, đường, giá gốc hợp đồng vào trường chuẩn; căn hộ không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/**",
+        "src/app/(app)/nhap-tep/**",
+        "src/modules/catalog/**",
+        "src/modules/company-config/**"
+      ],
+      "dot": "thu-nap-tep-2112"
+    },
+    {
+      "ma": "NT-R",
+      "slug": "nap-tep-ai-doc-chu-tu-do",
+      "vai": "Đầu chủ",
+      "hang": "T3",
+      "tieu_chi": 8,
+      "dung_tren": [
+        "NT-C4",
+        "NT-Q",
+        "NT-J"
+      ],
+      "phu": [
+        "AT1",
+        "AT2"
+      ],
+      "cau_giao": "Đầu chủ nạp tệp có ghi chú và cột chữ tự do mang pháp lý, tài chính, và thấy máy đề xuất các trường chuẩn rút từ chữ ấy, mang dấu «máy đoán», để người xác nhận",
+      "vi_sao": "Chủ kho tự đi năm bước Nạp tệp trên bản main 847db93a ngày 21/12, rồi trả lời «Chốt cả gói» cho câu «Chốt gói bảy đề xuất cuối để đưa vào lộ trình?», và gõ «Yêu cầu GS cắt lượt và đồng bộ cùng với Mac Studio» (trang tri thức wiki/dot/thu-nap-tep-2112.md). Việc 7 của gói, phần AI: thông tin nằm trong chữ tự do mà AI không được đọc vì luật gửi che cả ô thành «[chữ]». Cách mở — chỉ che từng mẩu cá nhân thay vì cả ô — KHÔNG nằm trong «Chốt cả gói»: đây là câu dữ liệu cá nhân của chủ kho",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định, sau khi chủ kho trả lời câu dữ liệu cá nhân về cách che. Tối thiểu: đề xuất từ chữ tự do không có đường áp thẳng; phần cá nhân không ra khỏi sàn; bộ kiểm rò rỉ của NT-E và NT-K2 xanh; mỗi tệp vẫn trong giới hạn gọi của NT-K",
+      "nhom": "dua-hang",
+      "vung": [
+        "src/modules/imports/**",
+        "src/ai/**",
+        "evals/**"
+      ],
+      "ghi_chu": "Câu hỏi bắt buộc ở Cổng Phạm vi: che từng mẩu cá nhân hay giữ che cả ô (chạm SP-3 nếu sai). Đứng sau NT-C4.",
+      "dot": "thu-nap-tep-2112"
     }
   ],
   "chan_troi": [
