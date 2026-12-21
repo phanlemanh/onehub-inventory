@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { markTable, NO_CHOICES, valueKey, type Choices, type LayerView } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
+import { NOTE_PARTS } from "@/modules/imports/split-write";
 
 import {
   NO_WORDS,
@@ -204,5 +205,127 @@ describe("one-word cells read as on main 51ea28c0a (E1d)", () => {
       const { mark, row } = outcomeOf(cell, field, "field", own);
       expect([mark.value, mark.mark, row.note ?? ""]).toEqual([value, markWas, ""]);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E2: an independent counter. It knows the separators from the contract, not from splitCell: «,» «;» anywhere, «/» unless
+// between two digits, a line break, a dash with a space on both sides, the word «và» standing alone; spaces never count.
+
+const DASHES = new Set(["-", "–", "—"]);
+const DIGIT = /^\d$/;
+
+/** The characters of a text that are not separators, in order. */
+function contentOf(raw: string): string[] {
+  const out: string[] = [];
+  for (const m of raw.matchAll(/\S+/g)) {
+    const token = m[0];
+    if (token.normalize("NFC").toLowerCase() === "và") continue;
+    if (DASHES.has(token) && m.index > 0 && m.index + token.length < raw.length) continue;
+    const chars = [...token];
+    chars.forEach((ch, k) => {
+      const inDate = ch === "/" && DIGIT.test(chars[k - 1] ?? "") && DIGIT.test(chars[k + 1] ?? "");
+      if (inDate || !",;/".includes(ch)) out.push(ch);
+    });
+  }
+  return out;
+}
+
+/** A sale phrase as the contract writes it; its characters live in the proposal. */
+const SALE = /(đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
+
+/** The five places a character of a yes-or-no cell can land, from the cell's outcome. */
+function placesOf(raw: string, field: string): Record<string, string[]> {
+  const { mark, row } = outcomeOf(raw, field, "field", "existing");
+  if (mark.mark === "ask") return { question: [raw] };
+  const read = mark.split ? mark.split.read : raw;
+  const words = read.trim().split(/\s+/);
+  return {
+    value: [words[0]!],
+    fieldName: words.length > 1 ? [words.slice(1).join(" ")] : [],
+    note: row.note ? row.note.split(NOTE_PARTS) : [],
+    sale: row.proposal === "sold" ? [...raw.matchAll(SALE)].map((m) => m[0]) : [],
+  };
+}
+
+describe("char count (E2)", () => {
+  const cells = MATRIX.map(({ cell, field = "Có sổ" }) => ({ cell, field }));
+  let chars = 0;
+
+  it.each(cells)("every character of «$cell» lands in exactly one place", ({ cell, field }) => {
+    const places = placesOf(cell, field);
+    const want = contentOf(cell);
+    const got = Object.values(places).flatMap((texts) => texts.flatMap(contentOf));
+    chars += want.length;
+    const left = [...got];
+    for (const ch of want) {
+      const at = left.indexOf(ch);
+      expect.soft(at, `char lost: ${cell} ${ch}`).toBeGreaterThanOrEqual(0);
+      if (at >= 0) left.splice(at, 1);
+    }
+    expect.soft(left, `char twice: ${cell}`).toEqual([]);
+    // Each place keeps the cell's order: its characters are a run of the cell's own, in order.
+    for (const text of Object.values(places).flat())
+      expect.soft(cell.includes(text.trim()), `char order: ${cell} «${text}»`).toBe(true);
+  });
+
+  it.each(cells)(
+    "field-name words stand only where the read part left no note: «$cell»",
+    ({ cell, field }) => {
+      const { fieldName, value } = placesOf(cell, field);
+      if (!fieldName?.length) return;
+      const read = `${value![0]} ${fieldName[0]}`;
+      const after = cell.slice(cell.indexOf(read) + read.length).trimStart();
+      expect(
+        after === "" || /^[,;/\n]|^[-–—]\s/u.test(after),
+        `field-name words split from note: ${cell}`,
+      ).toBe(true);
+    },
+  );
+
+  it("counted every cell of the matrix", () => {
+    expect(chars).toBeGreaterThan(100);
+    console.log(`cells=${cells.length} chars=${chars}`);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E4: a yes-or-no cell holding personal data never splits, asks as a whole, and gives the note no number and no name.
+
+const MASKED = "Nguyễn Văn Mẫu";
+const PERSONAL: readonly { name: string; cell: string; masked?: true }[] = [
+  { name: "phone in a later part", cell: "Có, 0900 000 001" },
+  { name: "phone after the yes word", cell: "có 0900 000 002" },
+  { name: "phone written with dots", cell: "Có, gọi 0900.000.003" },
+  { name: "a name after an honorific", cell: "Có, chị [Tên] đi vắng" },
+  { name: "a twin of a masked cell", cell: "có, nguyễn văn mẫu đi vắng", masked: true },
+];
+const NUMBER_RUN = /\d[\d .]{7,}\d/;
+const holdsName = (text: string) =>
+  text.includes("[Tên]") || ` ${fold(text)} `.includes(` ${fold(MASKED)} `);
+
+function personalOutcome(cell: string, masked: boolean) {
+  const { headers, rows, layer, choices } = tableFor(cell, "Có sổ", "field", "existing");
+  const all = masked ? [["TO-0", MASKED], ...rows] : rows;
+  const t = markTable({ headers, rows: all }, ctxOf(all, layer), choices);
+  const at = all.length - 1;
+  return { mark: t.cells[at]![1]!, row: t.rows[at]! };
+}
+
+describe("personal data (E4)", () => {
+  it.each(PERSONAL)(
+    "$name: no split, the whole cell asks, no personal text in the note",
+    ({ cell, masked }) => {
+      const { mark, row } = personalOutcome(cell, masked === true);
+      expect.soft(mark.split, `personal text in note: ${cell}`).toBeUndefined();
+      expect.soft(mark.mark, `personal text in note: ${cell}`).toBe("ask");
+      expect.soft(NUMBER_RUN.test(row.note ?? ""), `personal text in note: ${cell}`).toBe(false);
+      expect.soft(holdsName(row.note ?? ""), `personal text in note: ${cell}`).toBe(false);
+    },
+  );
+
+  it("positive control: the same cell without a number or a name splits and keeps a note", () => {
+    const { mark, row } = personalOutcome("Có, chủ k nghe máy", false);
+    expect([mark.value, row.note]).toEqual([true, "chủ k nghe máy"]);
   });
 });
