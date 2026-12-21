@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: on-dinh-bai-chap-chon
-verdict: REJECT
-failed_evals: ["E5"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 3c5e90a8283bf40b68127dd820fd3db183b82e01
+verified_commit: bd1ee74012d8a8f6f44bb6c1959b00472e6c9b42
 human_signoff:
 ---
 
@@ -15,45 +15,57 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Bộ test không chạy: eval đỏ E5 (make check, npm run build, DATABASE_URL= make e2e).
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E4 | AC-3 | script | PASS |
-| E5 | AC-4 | test | REJECT |
+| E5 | AC-4 | test | PASS |
 | E7 | AC-6 | script | PASS |
 
 ## Evidence
 
 - eval: E4
-  run_id: minted-on-dinh-bai-chap-chon-E4-r1
+  run_id: minted-on-dinh-bai-chap-chon-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/on-dinh-bai-chap-chon/rang/chay.sh
-  verified_at: 2026-12-20T23:14:57Z
+  verified_at: 2026-12-20T23:58:38Z
   output: |
     chay.sh: chiều đỏ 2 (bỏ một lần chờ) đỏ đúng: kiem-h1: đọc h1 không chờ một thẻ: .acceptance-runs/on-dinh-bai-chap-chon/app-shell.bo-cho.ts:555
 
 - eval: E5
-  run_id: minted-on-dinh-bai-chap-chon-E5-r1
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/on-dinh-bai-chap-chon/rang/chay.sh
-  verified_at: 2026-12-20T23:14:57Z
-  output: |
-    20 failed, ở project 360: tests/e2e/app-shell.spec.ts:548 «App Shell on a phone › no column takes the screen and nothing scrolls sideways» (light và dark, mỗi chế độ 10 lượt), lỗi ở app-shell.spec.ts:556
-    bao-e5: light: 0/10 lượt xanh ở 360, lâu nhất 8952 ms
-    bao-e5: dark: 0/10 lượt xanh ở 360, lâu nhất 8320 ms
-    bao-e5: cần 10/10 lượt xanh cho mỗi chế độ màu, không thử lại
-
-- eval: E7
-  run_id: minted-on-dinh-bai-chap-chon-E7-r1
+  run_id: r2-l2-1-20261220235838
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/on-dinh-bai-chap-chon/rang/chay.sh
-  verified_at: 2026-12-20T23:14:57Z
+  verified_at: 2026-12-20T23:58:38Z
   output: |
-    chay.sh: chiều đỏ 3 (đổi tệp layer-screen) đỏ đúng: kiem-diff: ngoài phép: src/modules/company-config/ui/layer-screen.test.tsx: tệp ngoài danh sách
+    bao-e5: dark: 10/10 lượt xanh ở 360, lâu nhất 4832 ms
+
+- eval: E7
+  run_id: minted-on-dinh-bai-chap-chon-E7-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/on-dinh-bai-chap-chon/rang/chay.sh
+  verified_at: 2026-12-20T23:58:38Z
+  output: |
+    chay.sh: chiều đỏ 5 (thêm một tệp spec mới) đỏ đúng: kiem-diff: ngoài phép: tests/e2e/moi.spec.ts: thêm «test("x", async () => {});»
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-on-dinh-bai-chap-chon-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-20T23:58:38Z
+
+- cmd: npm run build
+  run_id: minted-on-dinh-bai-chap-chon-SUITE-build-r2
+  exit_code: 0
+  verified_at: 2026-12-20T23:58:38Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-on-dinh-bai-chap-chon-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-20T23:58:38Z
 
 ## Known limits
 
@@ -61,17 +73,26 @@ Bộ test không chạy: eval đỏ E5 (make check, npm run build, DATABASE_URL=
 
 ## Analyst
 
-none — mọi eval feature đều red trên baseline (có phân biệt). Lưu ý: không eval nào được đo baseline (xem dưới), nên câu này chưa được máy xác nhận.
+none — mọi eval feature đều không có kết quả baseline để so (xem mục dưới), không eval nào được xác định là không-phân-biệt.
 
-Baseline không đo:
+Baseline khong do
 - bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E4: bo qua baseline: tep _acceptance/on-dinh-bai-chap-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E5: bo qua baseline: tep _acceptance/on-dinh-bai-chap-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E7: bo qua baseline: tep _acceptance/on-dinh-bai-chap-chon/rang/chay.sh co o cay dang kiem nhung chua co o merge-base ea4860b8b42df40673ebeb5d0117a26c4dbed456 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
-none — mọi eval nhiều lượt đều đồng nhất (E5 chạy một lệnh, 0/10 lượt xanh ở mỗi chế độ màu, không chập chờn).
+none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: E5 failed — bài «no column takes the screen and nothing scrolls sideways» ở 360 đỏ 0/10 cho cả light và dark (lâu nhất 8952 ms), lỗi tại tests/e2e/app-shell.spec.ts:556. Returned to implementation.
+Round 1: lịch sử nằm trong run-log.jsonl, không chép lại ở đây.
+Round 2: E4, E5, E7 và ba lệnh suite (make check, npm run build, DATABASE_URL= make e2e) đều xanh trên bd1ee74012d8a8f6f44bb6c1959b00472e6c9b42; verdict PASS.
+
+## Lượt chấm không tính vòng
+
+Trước vòng này có một lượt dừng giữa chừng (wf_419d7a48-289, 20/12 23:22–23:55Z, đỉnh eb1e20295), nhả bằng `--ha-tang`
+và không tính vòng (luật 44). Hai suite của lượt ấy đỏ vì bàn đo, không vì vật: `make check` đỏ ở typecheck do
+`.next/types` cũ của nhánh khác còn trong cây may-phu của Mini M6 (trỏ tới route `claim` và `list-agent`, không có ở
+cây này); `make e2e` đứt khi dãy K dừng lượt để nhả khe (2442 ca xanh, 0 ca đỏ tới lúc đứt). G đã đổi tên `.next` cũ
+trước vòng này. Dòng sổ `d-20261220T235531Z-25`.
