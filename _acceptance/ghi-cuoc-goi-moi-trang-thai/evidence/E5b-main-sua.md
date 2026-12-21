@@ -77,3 +77,29 @@ cặp phá ở worktree tạm từ `fae681646` (Studio, lane c, [1440], `--retri
 | 6 | gỡ hết | xanh (32.2s) |
 
 Mỗi lượt đỏ đúng ở assert nhắm nó. Cây trả lại bằng `git checkout` sau mỗi lượt.
+
+## ci-db trọn ở đỉnh mới (luật 42 cho thay đổi này)
+
+Studio, lane c (5581), `ci-db-chia-phan.sh` với ba phần cùng lúc, một thư mục báo cáo cho cả mười phần.
+
+| Phần | Đỉnh | Kết quả |
+|---|---|---|
+| chuan-bi, khong-phien, cach-ly-bai-db | `fae681646` | đạt |
+| co-phien-360-2, 414-2, 1024-2 | `fae681646` | đạt |
+| co-phien-360-1 | `e9152fb6f` | đạt, 338 qua |
+| co-phien-414-1 | `e9152fb6f` | đạt, 308 qua |
+| co-phien-1024-1 | `e9152fb6f` | đạt, 329 qua |
+| co-phien-1440-1 (có E5b mới) | `e9152fb6f` | đạt, 442 qua (19.8′) |
+| co-phien-1440-2 (có Review Focus 5) | `e9152fb6f` | đạt, 210 qua (13.9′) |
+| dem, trên đủ mười báo cáo | `e9152fb6f` | đạt: giao 384, nhận 384, rơi 0, đỏ nhầm 0 |
+
+Sáu phần đạt ở `fae681646` vẫn tính cho `e9152fb6f`: hai đỉnh chỉ khác `tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts`,
+tệp ấy nằm ở nửa 1 nên chỉ các phần nửa 1 chạy nó, và cả bốn phần nửa 1 đã chạy lại ở `e9152fb6f`.
+
+Lượt đầu ở `fae681646` (22:32–23:27Z) đỏ vì hai lý do, không lý do nào thuộc DT-2:
+
+- Bốn phần nửa 1 hỏng sau 14–19 giây, chưa ca nào chạy: `ENOENT … design/role-screen-buttons.md`. Tệp này bị gitignore
+  và chỉ `make design-role-table` sinh; worktree DT-2 chưa từng chạy `make check`. Đã sinh lại rồi chạy lại bốn phần ấy.
+  Ghi việc sau mốc KIT-S11 (bước `chuan-bi` của ci-db tự sinh tệp).
+- `tests/e2e-db/san-sang-ban.spec.ts:166` [1440] «Review Focus 5» hết 90 giây, không locator nào hỏng, đúng lúc C chạy
+  cặp phá E5b song song trên Studio. Chạy lại trong co-phien-1440-2 ở `e9152fb6f` (tải 1′ lúc mở 4.58): đạt.
