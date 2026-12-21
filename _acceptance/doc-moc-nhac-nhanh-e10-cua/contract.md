@@ -45,6 +45,13 @@ một luật `listing_events_read_by_permission`.
   mốc 238 ms của `chan-doan-e10.txt`.
 - **AC-6** — Given bộ kiểm cách ly (`db/scripts/cach-ly.sh`) và bài bảng quyền dưới DB, When chạy sau 063, Then xanh.
 
+## Vai × Màn
+
+Hợp đồng không khai màn sản phẩm: vòng chỉ đổi lúc cơ sở dữ liệu tính quyền (một lần mỗi câu thay vì mỗi dòng) trong 50
+luật RLS, không chạm giao diện. Vòng không đổi vai nào vào màn nào, và không đổi vai nào đọc hay ghi được dòng nào: mọi
+màn mở hay chặn với mọi vai đúng như trước 063. AC-1 chứng điều đó trên bốn bảng bằng số dòng ghim trước, ở cơ sở dữ liệu
+dừng ở 062 và cơ sở dữ liệu sau 063.
+
 ## Coverage
 
 - Trục 1 — người đọc: một vai · hai vai · sàn khác · người ngoài · bị khoá · bị gỡ · chưa chọn sàn (AC-1).
