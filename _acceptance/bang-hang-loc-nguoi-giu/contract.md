@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-20
 design_doc: _acceptance/bang-hang-loc-nguoi-giu/design.md
@@ -149,6 +149,9 @@ trong `opportunity.md`, mỗi vế một phép đo:
 
 ## Notes
 
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-1: luật ghi lần nhận và đổi người giữ vào Lịch sử của căn nằm ở hai chỗ; người dùng chưa thấy lỗi, nhưng sửa một chỗ mà quên chỗ kia thì Lịch sử có thể ghi lệch.
+  - Ngoài-2: tài liệu nghiệp vụ chưa nói rõ lần đổi người giữ ghi những gì; người dùng không thấy khác biệt.
 - Kỳ vọng cũ có thể đổi (soát ở S3, ghi từng dòng; bài ghim tám cột `tests/inventory.test.tsx:201` không đổi):
   - `tests/loc-loi-thuong.test.ts:451`, `:633`: FIELD_PIN phải có bằng số cột của danh sách đầy đủ;
   - `tests/e2e-db/them-can-tren-luoi.spec.ts:191–199` (CODE_TO_PRICE): Trạng thái đứng sát Giá;

@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 264534d7646e460445e36d3763d56a09f5e6975b
-human_signoff:
+human_signoff: Manh Phan 2026-12-21
 ---
 
 # Evidence Report: bang-hang-loc-nguoi-giu
