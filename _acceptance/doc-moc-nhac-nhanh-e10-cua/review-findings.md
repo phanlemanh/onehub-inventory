@@ -20,12 +20,12 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: nâng phạm vi sửa ngay — đổi thước sang số dòng listings bị đọc (pg_stat_get_xact_tuples_fetched của listings), giữ ngưỡng theo số liên kết; kèm chứng hai chiều: bản phá gan-can-gom-ca-san đỏ, bản đúng xanh dưới thước mới. Đổi thước đã ký của hàng khác nên cần chữ anh.
 
-- **CI after round 2: signed undo measure E7 of row NT-K2 goes red on its ratio — every size is faster, but t(1600)/t(400) rose above 6 because 063 removed a cost that grew linearly**
-  Người dùng thấy gì: Hoàn tác lần nhập nhanh hơn ở mọi cỡ: 1.600 căn còn 0,72 s trên CI (trước 1,67 s) và 0,38 s trên Mini M6-01, xa trần 15 s. Nhưng tỉ số 1.600/400 vượt trần 6 mà anh chốt ở Hỏi-1 của hàng ấy, nên #393 chưa gộp được.
-  Căn cứ: Số từng cỡ (trung vị 400 / 800 / 1.600 căn): main trên CI 0,34 / 0,72 / 1,67 s, tỉ số 4,85; #393 trên CI 0,10 / 0,24 / 0,72 s, tỉ số 7,05; chạy lại lặng trên Mini M6-01 0,06 / 0,13 / 0,38 s, tỉ số 6,79 — không phải chập chờn. Phần 063 bỏ đi là 0,24 s ở 400 căn và 0,95 s ở 1.600 căn, tức tăng đúng theo số căn; phần còn lại vốn đã tăng nhanh hơn tuyến tính (tỉ số khoảng 7) và trước đây bị phần tuyến tính che.
+- **CI after round 2: signed undo measure E7 of row NT-K2 is unstable on its ratio — every size is faster, and t(1600)/t(400) now swings around the ceiling of 6 (7.05, 6.79, then 3.42)**
+  Người dùng thấy gì: Hoàn tác lần nhập nhanh hơn ở mọi cỡ: 1.600 căn còn 0,72 s trên CI (trước 1,67 s) và 0,38 s trên Mini M6-01, xa trần 15 s. Nhưng tỉ số 1.600/400, với trần 6 anh chốt ở Hỏi-1 của hàng ấy, nay nhảy quanh trần: hai lần đỏ, một lần xanh, nên CI của #393 lúc đỏ lúc xanh.
+  Căn cứ: Số từng cỡ (trung vị 400 / 800 / 1.600 căn): main trên CI 0,34 / 0,72 / 1,67 s, tỉ số 4,85; #393 trên CI 0,10 / 0,24 / 0,72 s, tỉ số 7,05; chạy lại lặng trên Mini M6-01 0,06 / 0,13 / 0,38 s, tỉ số 6,79; CI ở 875616c4c 0,07 / 0,11 / 0,23 s, tỉ số 3,42 (xanh). Khi cả ba cỡ dưới một giây, vài chục mili giây lệch ở cỡ 400 đủ lật tỉ số. Phần 063 bỏ đi là 0,24 s ở 400 căn và 0,95 s ở 1.600 căn, tức tăng đúng theo số căn; phần còn lại vốn đã tăng nhanh hơn tuyến tính (tỉ số khoảng 7) và trước đây bị phần tuyến tính che.
   file: `tests/db/hoan-tac-lan-nhap-lon.db.test.ts`
   severity: medium
-  Đề xuất: new-contract — mở hàng riêng tìm và bỏ phần tăng nhanh hơn tuyến tính của hoàn tác, giữ nguyên trần 6 và 15 s anh đã chốt; không nới thước để #393 qua. Lối khác: anh đổi luật tỉ số của Hỏi-1 (ví dụ chỉ xét khi t(1.600) ≥ một mốc giây), nhưng đó là nới một thước đã ký.
+  Đề xuất: new-contract — mở hàng riêng cho hàng NT-K2: làm tỉ số đo được ổn định khi thời gian đã dưới một giây (thêm lượt chạy hay cỡ lớn hơn), và xem phần tăng nhanh hơn tuyến tính của hoàn tác; giữ nguyên trần 6 và 15 s anh đã chốt, không nới thước để #393 qua. Lối khác: anh đổi luật tỉ số của Hỏi-1 (ví dụ chỉ xét khi t(1.600) ≥ một mốc giây), nhưng đó là nới một thước đã ký.
 
 - **The fix that adds the run script to E3's paths was made in one place only: E1, E2, E4, E5, E6, E7 and E8 also run chay.sh but do not list it in their paths**
   Người dùng thấy gì: Không ảnh hưởng gì tới người dùng cuối. Chỉ là về sau, nếu ai sửa tệp chạy chung của các bài kiểm tra, vài bài có thể bị bỏ qua không chạy lại và lỗi có thể lọt qua một vòng.
