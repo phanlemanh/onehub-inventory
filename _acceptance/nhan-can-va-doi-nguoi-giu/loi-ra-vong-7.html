@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px;font-family:system-ui,sans-serif;line-height:1.5;max-width:760px">
+<h2 style="margin:0 0 8px;font-size:18px">18d: vòng 6 trượt vì máy đo, không vì tính năng — cần anh cho chấm vòng 7</h2>
+<p style="color:#6b6b6b;font-size:13px;margin:0 0 16px">Dãy U viết thẻ này theo khuôn thẻ «Lối ra» vòng 6. 18d đã quá trần 3 vòng chấm, nên mỗi vòng thêm cần chữ của anh; G không quyết thay được.</p>
+
+<ol style="padding-left:20px">
+<li><b>16 trong 17 phép đo đạt ở vòng 6</b>, trên cây main + DT-8 + 18d (commit ddd993cbf), gồm cả phép nhìn màn hình E16. Chỉ phép đo dài nhất, E15, đỏ.</li>
+<li><b>Ba lý do E15 đỏ, không lý do nào nằm ở mã 18d.</b> Mỗi ca đỏ đã chạy riêng trên máy phụ M6-01, cả ở nhánh 18d lẫn ở main:</li>
+</ol>
+
+<table style="border-collapse:collapse;margin:8px 0 12px;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Ca đỏ ở vòng 6</th><th style="padding:4px 8px">Chạy riêng: main</th><th style="padding:4px 8px">Chạy riêng: 18d</th><th style="padding:4px 8px">Kết luận</th></tr>
+<tr><td style="padding:4px 8px">Kiểm khả năng tiếp cận màn dọn hồ sơ, khổ 360 (độ tương phản chữ)</td><td style="padding:4px 8px">đỏ 2/3, máy yên</td><td style="padding:4px 8px">xanh 3/3</td><td style="padding:4px 8px">Ca chập chờn sẵn có của main; sổ đợt đã ghi từ 19/12</td></tr>
+<tr><td style="padding:4px 8px">Hai ca kiểm bộ chạy cách ly dữ liệu</td><td style="padding:4px 8px">xanh, khoảng 172 giây mỗi ca</td><td style="padding:4px 8px">xanh, khoảng 172 giây mỗi ca</td><td style="padding:4px 8px">Ở vòng 6 quá trần 300 giây khi Studio tải 28; máy yên thì xanh</td></tr>
+<tr><td style="padding:4px 8px">Bước ghép hai mảnh báo «thiếu 551 ca»</td><td style="padding:4px 8px">—</td><td style="padding:4px 8px">—</td><td style="padding:4px 8px">Lỗi của cách đo: bộ nhớ đệm cũ trên Studio ghi sai số dòng; mọi ca đều đã chạy</td></tr>
+</table>
+
+<p><b>Vòng 7 là gì.</b> Chấm lại đúng cây ấy, không đổi dòng mã nào và không đổi bài đo nào. Chỉ đổi cách chạy: công cụ kiểm trên trình duyệt dùng bộ nhớ đệm mới, và cả phép đo E15 chạy trên một máy. Lượt thử trước vòng 6 đã chạy đúng như vậy và ra «thiếu 0». Cả 17 phép đo chạy lại.</p>
+
+<table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px">Lối</th><th style="padding:4px 8px">Làm gì</th><th style="padding:4px 8px">Giá</th></tr>
+<tr><td style="padding:4px 8px">1</td><td style="padding:4px 8px"><b>Chấm vòng 7</b> như trên</td><td style="padding:4px 8px">khoảng 1 giờ 30–1 giờ 45 máy; nếu đạt, máy đẩy 18d lên PR #383 và anh nhận thẻ Cổng 2</td></tr>
+<tr><td style="padding:4px 8px">2</td><td style="padding:4px 8px"><b>Dừng vòng</b>, 18d không vào main lúc này</td><td style="padding:4px 8px">tính năng đã đo đạt nhưng không ship; DT-2 (đã ký), DT-3 và BH-6 đều chứa mã 18d nên phải chờ theo</td></tr>
+</table>
+<p>Không có lối «ký luôn vòng 6»: báo cáo vòng 6 mang chữ REJECT, kit không cho ký báo cáo ấy.</p>
+<p><b>Máy khuyên lối 1.</b> Các lần đỏ đều lặp lại được trên main hoặc chỉ xuất hiện khi máy quá tải, và 18d đang chặn ba việc khác.</p>
+
+<p>Anh gõ trong phiên dãy U:</p>
+<pre style="background:#f4f4f5;padding:8px 12px;border-radius:6px">Lối ra 18d vòng 7: ___</pre>
+<p style="color:#6b6b6b;font-size:13px">Chưa có gì được quyết cho tới khi anh gửi.</p>
+</body>

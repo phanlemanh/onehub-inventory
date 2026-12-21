@@ -36,3 +36,24 @@ Trong `.acceptance-runs/nhan-can-va-doi-nguoi-giu/` của worktree làn (không 
 `lap5-chap-chon-1947-*.log`, `lap-r6thu-2054-*.log` (kèm `.tai`), `e15-chia/manh-1.log`. Đối chứng main 19/12:
 `cm6-m601-20261219/` trên M6-01. Dòng sổ đợt: `.acceptance-runs/dieu-phoi-studio/LUAT.md`, các dòng 19/12 05:25Z,
 17:40Z, 18:50Z và 20/12 05:05Z.
+
+## Sau vòng 6 (REJECT trên E15, đỉnh `ddd993cbf`)
+
+Ca đỏ ở vòng 6, chạy riêng trên Mini M6-01 (21/12 03:08–03:22Z, `--workers=1 --retries=0`, tải 1′/5′/15′ ghi trước mỗi
+lần). main là `847db93ac`, chạy qua ssh. Nhánh 18d là `0fa1aded0`, chạy qua may-phu trong khe phu-2; mã giống `ddd993cbf`.
+
+| Ca | Vòng 6 | main | 18d |
+|---|---|---|---|
+| `dong-hop-xoa.spec.ts:482` [360] | đỏ trên M6-01: «dong-da-xoa light», axe `color-contrast: div[data-title=""]` | đỏ 2/3, cùng lỗi; tải 0,8–2,5 | xanh 3/3 (20,6–23,6s); tải 2,0–2,8 |
+| `cach-ly.db.test.ts` E9b «control: an unchanged copy passes with 70 cases» | hết trần 300s (436s); Studio tải 28,37 trước lượt | xanh 174s; tải 3,1 | xanh 174s; tải 2,5 |
+| `cach-ly.db.test.ts` E9b «a deleted, two harmless and an unparsable break file are each named» | hết trần 300s (407s) | xanh 171s; tải 3,2 | xanh 172s; tải 2,1 |
+
+- `dong-hop-xoa:482` [360] đã có trong sổ đợt từ trước: LUAT.md 19/12 21:15Z ghi nó «đỏ 1/2 do axe color-contrast,
+  cũng đỏ trên chính nền main 535e52d6e → ca chập chờn của nền, không do 18d».
+- Hai ca E9b cũng đã hết giờ ở lượt thử `3cc639a52` (Studio tải 12–13), rồi xanh 3/3 khi chạy riêng trên máy yên.
+- «gop-manh: … thiếu 551» là lỗi của cách đo, không phải ca đỏ. Danh sách ca lập trên Studio, nơi bộ nhớ đệm biên dịch
+  của Playwright đã cũ, nên ghi sai số dòng: `app-shell-doi-san.spec.ts` «the company name in the top bar…» ra dòng 80,
+  trong khi ở mọi commit ca này nằm ở dòng 102. Chạy lại với `PWTEST_CACHE_DIR` trỏ thư mục mới thì ra 102. Mảnh 1
+  chạy trên M6-01 với bộ đệm sạch nên khoá ghép lệch đúng 551 ca. Mọi ca đều đã chạy.
+- Ghi chú đo vòng: dòng `gio-may` vòng 6 ghi `phan_tram_tuan: 95.94`. Đó không phải hạn mức tuần của tài khoản: lúc
+  ấy get_usage ghi tuần khoảng 36–37%. Lần sau đọc hạn mức tuần bằng get_usage, không đọc từ trường này.
