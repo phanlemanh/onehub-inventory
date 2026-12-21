@@ -109,7 +109,8 @@ export function FilePick({
       <UploadIcon aria-hidden className="size-5 text-muted-foreground" />
       <span className="text-sm font-medium">{W.dropTitle}</span>
       <span className="text-sm text-muted-foreground">{C.limits}</span>
-      <Button size="sm" className="mt-1" onClick={open}>
+      {/* Outlined: the step's one solid button is «Tiếp» (CI-a, owner 2026-12-22). */}
+      <Button variant="outline" size="sm" className="mt-1" onClick={open}>
         <UploadIcon aria-hidden />
         {W.choose}
       </Button>

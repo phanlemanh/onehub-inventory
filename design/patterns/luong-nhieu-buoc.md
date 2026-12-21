@@ -38,6 +38,8 @@ khuôn của kit đọc; bốn mục Triết lý, Màn mẫu, Khổ so, Mặt so
 Một khung, một thanh bước ngang ở trên, thân bước ở giữa, chân bước với «Quay lại» và «Tiếp» ở dưới (khối ReUI
 `solution-crm-6`, chủ kho chọn lối A ở Cổng Phạm vi hàng 11 ngày 2026-11-17). Bước sau chỉ mở khi bước trước xong; con
 số trên màn là con số máy chủ trả, màn không tự đếm. Dưới 768 px màn nói thẳng là dùng trên máy tính.
+Khung chọn tệp ở bước đầu chỉ có nút viền: «Chọn tệp» khi chưa có tệp, «Đổi tệp» ở dòng tên tệp; nút đặc của bước là
+«Tiếp» ở chân bước (chủ kho chọn ở Cổng Bằng chứng hàng NT-P, 2026-12-22).
 
 ## Màn mẫu
 

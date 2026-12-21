@@ -234,19 +234,26 @@ export function ReadFromFile({
         id: ACTION_ID,
         header: W.actionHead,
         size: 160,
-        cell: ({ row }) =>
-          row.original.r === shape.headerRow ? (
-            <Badge variant="primary-light">{C.headerBadge}</Badge>
-          ) : (
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-label={C.pickHeader(row.original.r + 1)}
-              onClick={() => onShape({ sheet: shape.sheet, headerRow: row.original.r, merged: [] })}
-            >
-              {C.pickHeaderShort}
-            </Button>
-          ),
+        // One height for the badge and the button (CI-b, owner 2026-12-22): the badge is 20 px, the xs button 24 px, so
+        // without this box every button row stood 4 px taller than the header row and the preview lost one line a row.
+        cell: ({ row }) => (
+          <span className="flex h-6 items-center">
+            {row.original.r === shape.headerRow ? (
+              <Badge variant="primary-light">{C.headerBadge}</Badge>
+            ) : (
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-label={C.pickHeader(row.original.r + 1)}
+                onClick={() =>
+                  onShape({ sheet: shape.sheet, headerRow: row.original.r, merged: [] })
+                }
+              >
+                {C.pickHeaderShort}
+              </Button>
+            )}
+          </span>
+        ),
       },
     ];
   }, [width, shape, onShape, notes]);

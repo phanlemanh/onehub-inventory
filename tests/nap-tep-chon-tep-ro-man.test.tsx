@@ -16,6 +16,7 @@ import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C, PROBLEM_WORDS } from "@/modules/imports/ui/copy";
 import { FILE_WORDS as W } from "@/modules/imports/ui/file-words";
 
+import { CHO } from "./e2e/nut-cho-ban-do";
 import { xlsxOf, type SheetSpec } from "./fixtures/nhap-excel/xlsx-sinh";
 
 // The reader stays real; a case may hold it until the case lets go, to see the step while the file is read.
@@ -230,6 +231,33 @@ describe("nap-tep-chon-tep-ro (E2): the file row stays while a file is open (gra
       "da-chon",
     );
     expect(pickPlace()!.textContent).toContain("tieu-de.xlsx");
+  });
+});
+
+// CI of PR #394 (the button keeper, tests/e2e-db/may-giu-nut.spec.ts:86 at 1024 and 1440): «Chọn tệp» was a second
+// solid button beside the step's «Tiếp», and the file zone was no place of the button map. The owner chose at the
+// evidence gate (CI-a, 2026-12-22): «Chọn tệp» outlined, the file zone a place of the map. Red before the fix:
+// 'choose is solid', 'file zone is no place of the map'.
+const outlined = (b: HTMLElement) =>
+  b.className.split(/\s+/).includes("border-border") &&
+  !b.className.split(/\s+/).includes("bg-primary");
+const placeOf = (b: HTMLElement) =>
+  CHO.find((c) => b.closest(c.chon) !== null && b.closest(c.chon)!.contains(b));
+
+describe("nap-tep-chon-tep-ro (E2): the file zone's buttons are outlined, in a place of the button map (CI-a)", () => {
+  it("(14) «Chọn tệp» before a file and «Đổi tệp» after: both outlined, in a place that allows only outlined buttons", async () => {
+    server();
+    mount();
+    const choose1 = within(pickPlace()!).getByRole("button", { name: W.choose });
+    expect(outlined(choose1), "choose is solid").toBe(true);
+    const place = placeOf(choose1);
+    expect(place?.chon, "file zone is no place of the map").toContain('[data-slot="file-pick"]');
+    expect(place!.kieu).toEqual(["vien"]);
+    await choose("gon.xlsx", fixture("gon.xlsx"));
+    await waitFor(() => expect(pickPlace()?.getAttribute("data-state")).toBe("da-chon"));
+    const change = within(pickPlace()!).getByRole("button", { name: W.change });
+    expect(outlined(change), "change is solid").toBe(true);
+    expect(placeOf(change)?.id, "file row is no place of the map").toBe(place!.id);
   });
 });
 

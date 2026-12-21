@@ -54,6 +54,14 @@ evals:
     expected: "exit 0; mọi bài màn của Nạp tệp đã có (tests/nhap-*-man.test.tsx, tests/nap-tep-*-man.test.tsx trừ bài mới của hàng này) xanh; mỗi điều khẳng định cũ đổi theo AC-4 (dấu « · », «· thêm N ô», role=list của bản xem nhanh) được liệt trong rang/doi-khang-dinh.md với tên bài, dòng cũ, dòng mới và AC-4 — không điều khẳng định nào bị xoá mà không có dòng thay. Các bài trình duyệt cũ của Nạp tệp (tests/e2e, tests/e2e-db có nhap-tep hay nhap-excel) đọc từ lượt CI trên PR của hàng này, cùng luật liệt điều khẳng định đổi."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
+  - id: E8
+    criterion: AC-10
+    covers: [AC-5, AC-10]
+    executor: test
+    cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E8
+    paths: [src/modules/imports/ui/**, "tests/e2e-db/nhap-*.spec.ts", "tests/e2e-db/nap-tep-*.spec.ts", tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts, tests/e2e-db/may-giu-nut.spec.ts, tests/e2e/nut-cho-ban-do.ts, design/patterns/luong-nhieu-buoc.md, _acceptance/nap-tep-chon-tep-ro/rang/chay.sh]
+    expected: "exit 0; mọi bài trình duyệt có cơ sở dữ liệu của Nạp tệp (tests/e2e-db/nhap-*, nap-tep-*, ghep-cot-noi-ro-ly-do-chan) xanh ở 1024 và 1440, và bài nút may-giu-nut xanh ở vai-1024, vai-1440 — chiều đỏ: lượt CI 50892082662 trên 2114942c đỏ may-giu-nut.spec.ts:86 («hai nut chinh: Chọn tệp + Tiếp») và nhap-excel.spec.ts:1212 («a preview row wraps onto a second line») ở cả hai khổ."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-9
     covers: [AC-7, AC-8, AC-9]

@@ -176,6 +176,28 @@ test.describe("nap-tep-chon-tep-ro (E3)", () => {
   });
 
   // NAP_TEP_ANH is set by `rang/chay.sh anh`: the pictures E4 reads, taken at the graded commit.
+  // CI of PR #394 (tests/e2e-db/nhap-excel.spec.ts:1212 at 1024 and 1440, owner's CI-b 2026-12-22): the rows with the
+  // ghost «Lấy làm tiêu đề» button stood taller than the header row with its badge, so the preview did not keep one
+  // line per row. Same measure as that test, on this file. Red before the fix: 'a preview row stands taller'.
+  test("(5) every preview row keeps one line: the button rows and the badge row stand the same height", async ({
+    page,
+  }, info) => {
+    test.skip(!WIDTHS.includes(info.project.name), "the screen is for a computer");
+    await open(page);
+    await page.getByLabel(/Kéo tệp vào đây/).setInputFiles(FILE);
+    await expect(page.locator('[data-slot="xem-nhanh"] tbody tr').first()).toBeVisible({
+      timeout: 15_000,
+    });
+    const tall = await page.locator('[data-slot="xem-nhanh"] tbody tr').evaluateAll((rows) => {
+      const heights = rows.map((row) => row.getBoundingClientRect().height);
+      const least = Math.min(...heights);
+      return rows
+        .filter((_, i) => heights[i]! > least + 1)
+        .map((row) => row.querySelector("[data-dong]")?.getAttribute("data-dong"));
+    });
+    expect(tall, "a preview row stands taller").toEqual([]);
+  });
+
   test("pictures for E4: before a file, a file with error cells and a nameless column, after «Đổi tệp»", async ({
     page,
   }, info) => {
