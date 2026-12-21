@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [inventory, company-layer]
-status: verified
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-19-du-an-cho-khop-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-19
@@ -151,3 +151,9 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   | `tests/db/bang-quyen-api.db.test.ts` | bảng cửa × vai và số ô | các cửa hôm nay | thêm cửa mới × bốn vai, nếu hàng thêm cửa |
   | `src/modules/company-config/ui/layer-screen.test.tsx` | 350 (`pickAndChoose`), 388–403 | hộp gán chỉ có dự án của danh mục | dự án danh mục trước, sàn tự tạo sau, dòng tạo ở cuối; cách chọn theo ô mới |
   | `tests/e2e-db/thap-tang.spec.ts` | 245–249 | chọn trong ô chọn | gõ rồi chọn trong ô Dự án; các phép so khác giữ nguyên |
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-21:
+  - Ngoài-3: Mỗi lần mở Cài đặt, máy vẫn tải danh sách dự án của danh mục mà không màn nào dùng nữa; chỉ mở chậm hơn một chút khi danh mục lớn, dọn ở DT-11.
+  - Ngoài-4: Phép kiểm nội bộ «câu đỏ nào cũng có ca phá nói ra nó» đọc bản ghi các lần chạy ca phá đã commit, không chạy lại ca phá; người dùng không bị ảnh hưởng.
+  - Ngoài-6: Trùng Ngoài-3: Cài đặt tải danh sách dự án của danh mục mà không dùng.
+  - SP-1 (chấp nhận có tên): Tệp phá thử `db/tests/pha-thu/du-an-cho-khong-ep.sql` cố ý tắt cách ly bắt buộc của bảng dự án sàn tự tạo trên cơ sở dữ liệu thử, để chứng bộ kiểm cách ly báo đỏ; bảng thật vẫn bật cách ly bắt buộc.
