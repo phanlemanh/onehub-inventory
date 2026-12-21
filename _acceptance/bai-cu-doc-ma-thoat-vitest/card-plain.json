@@ -1,0 +1,27 @@
+{
+  "feature_plain": "Phép đo «bài cũ vẫn xanh» của DT-8 sẽ báo đỏ khi bộ kiểm báo lỗi ngoài từng ca, thay vì vẫn xanh như hôm nay; sau đó DT-8 được máy ghim lại một lượt, khoảng 60 tới 120 phút trên máy mini, không cần anh.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ báo đỏ «vitest exited 1» khi bộ kiểm thoát lỗi dù mọi ca đã đếm đều đạt."},
+    {"id": "AC-2", "p": "Sẽ vẫn báo xanh như cũ khi bộ kiểm chạy ổn và đủ số ca."},
+    {"id": "AC-3", "p": "Sẽ báo đỏ có tên khi bộ kiểm bị ngắt giữa chừng, không ghi được báo cáo, hay không khởi được."},
+    {"id": "AC-4", "p": "Sẽ giữ lời báo cũ nêu tên bộ kiểm có ca đỏ."},
+    {"id": "AC-5", "p": "Sẽ tự kiểm đủ mười trường hợp, và chứng rằng gỡ một nhánh kiểm thì phép tự kiểm đỏ."},
+    {"id": "AC-6", "p": "Sẽ ghim lại DT-8 một lượt bằng máy sau bản sửa, mọi phép đo máy của DT-8 xanh, chữ ký của anh trên DT-8 giữ nguyên."},
+    {"id": "AC-7", "p": "Sẽ chỉ đổi tệp đo của DT-8, hai tệp bằng chứng của DT-8 và hồ sơ này; mã sản phẩm và bài kiểm không đổi."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không đổi phép đo nào khác của DT-8 hay danh sách bài cũ."},
+    {"id": "OOS-2", "p": "Không đổi bộ đếm ca của 18d: đó là hàng riêng."},
+    {"id": "OOS-3", "p": "Không làm Ngoài-6, 15, 16 của 18d ở đây: mỗi mục một hàng riêng."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Một trục: lần chạy bộ kiểm kết thúc thế nào (ổn, thoát lỗi dù đủ ca, bị ngắt, không khởi được, không báo cáo, có ca đỏ); mỗi kết cục một tiêu chí hay một dòng tự kiểm."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Phép kiểm lượt ghim lại có thể nhận nhầm một lượt ghim cũ của DT-8. Đã sửa: lượt ghim phải mới hơn bản sửa."},
+    {"i": 1, "p": "Trường hợp bộ kiểm bị ngắt trước khi ghi báo cáo chưa được đo. Đã sửa: thêm ca này và ca bộ kiểm không khởi được."},
+    {"i": 2, "p": "Phép tự kiểm chỉ được dò trong mã. Đã sửa: đọc đầu ra thật, và phá thử từng nhánh kiểm."},
+    {"i": 3, "p": "Phép kiểm lượt ghim chưa từng thử trên một lượt ghim thật, và so chữ ký với một hằng gõ tay. Đã sửa: thử trên lượt ghim thật của hồ sơ khác, so chữ ký với bản trên nhánh chính."},
+    {"i": 4, "p": "Lý do chọn bộ kiểm giả ghi chưa đúng. Đã sửa lý do: nhánh báo đỏ không phụ thuộc dạng báo cáo giả."}
+  ]
+}
