@@ -147,3 +147,13 @@ của 18d.
   `_acceptance/dat-va-duong-thap-tang/`. Vòng 6 chấm ở đỉnh đã định; main được gộp sau PASS và chữ ký, trước khi đẩy.
 - Tệp `_acceptance/nhan-can-va-doi-nguoi-giu/evidence-page.html` không thuộc phiên này và chưa được theo dõi. Tệp đã
   dời, không xoá, sang `.acceptance-runs/nhan-can-va-doi-nguoi-giu/nhap/evidence-page.html` để cây sạch trước lượt chấm.
+
+## Trước vòng 7 (21/12, chủ kho «Lối ra 18d vòng 7: 1»; thước không đổi từ `3ce5c7a23`)
+
+- Mã và thước giống vòng 6; chỉ đổi cách chạy. 03:52Z, ngay trước lượt, kit cấp khe phu (Mini M6), s4 trống, Studio
+  yên (A nhả s4 lúc 03:51Z). Đổi tên, không xoá, bộ đệm biên dịch cũ của Playwright trên hai máy dùng tới:
+  - Studio: `/var/folders/9d/08v498213jd2lcnpvdlky46m0000gn/T/playwright-transform-cache-501` →
+    `….cu-20261221`;
+  - Mini M6: `/var/folders/ht/x9jx1x015tq36spkv2qk1fv00000gn/T/playwright-transform-cache-501` → `….cu-20261221`.
+- Kiểm sau khi đổi: `playwright --list` trên Studio cho `app-shell-doi-san.spec.ts` ra «the company name in the top
+  bar…» ở dòng 102 và «the switch check fails…» ở dòng 115, đúng với mã. Trước khi đổi ra 80 và 98.
