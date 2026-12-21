@@ -13,27 +13,51 @@ export const SHEET_BUTTON = "Mở hoặc đóng thanh bên";
 /** The open sidebar sheet on a phone. */
 export const SHEET = '[data-mobile="true"]';
 
+/** The sheet's overlay: it fades in with the sheet and is part of what a person sees settle. */
+const OVERLAY = '[data-slot="sheet-overlay"]';
+
 /**
- * Opens the phone sheet. A press that lands before the page hydrates does nothing, so press again until the sheet
- * shows; then wait until nothing on the page moves, because a half slid-in sheet is not what the person reads.
- * Pinned messages: `ngan khong mo` (no sheet after SETTLE_MS), `ngan chua dung` (still moving after SETTLE_MS).
+ * Opens the phone sheet. Waits until the page hydrates (`data-hydrated` on <html>, src/app/hydration-mark.tsx), then
+ * presses the button exactly once: a second press would close a sheet whose first press only arrived late. Then waits
+ * for the sheet's end state, held on two frames in a row: the sheet and its overlay carry neither `data-starting-style`
+ * nor `data-ending-style`, the sheet's computed opacity is 1, and nothing on the page is running. An empty list of
+ * animations alone is not enough: between the frame the sheet is attached and the frame its transition starts, nothing
+ * runs yet (cho-ngan-mo-xong-that).
+ * Pinned messages: `ngan khong mo` (no sheet after SETTLE_MS), `ngan chua dung` (not settled after SETTLE_MS).
  */
 export async function openSheet(page: Page): Promise<void> {
   const sheet = page.locator(SHEET);
   const button = page.getByRole("button", { name: SHEET_BUTTON }).first();
   try {
-    await expect(async () => {
-      if (!(await sheet.first().isVisible())) await button.click({ timeout: 2000 });
-      await expect(sheet.first()).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: SETTLE_MS });
+    await page.waitForFunction(
+      () => document.documentElement.hasAttribute("data-hydrated"),
+      undefined,
+      { timeout: SETTLE_MS },
+    );
+    if (!(await sheet.first().isVisible())) await button.click({ timeout: SETTLE_MS });
+    await expect(sheet.first()).toBeVisible({ timeout: SETTLE_MS });
   } catch {
     throw new Error("ngan khong mo");
   }
   try {
     await page.waitForFunction(
-      () => document.getAnimations().every((a) => a.playState !== "running"),
-      undefined,
-      { timeout: SETTLE_MS },
+      ({ sheetAt, overlayAt }) => {
+        const el = document.querySelector(sheetAt);
+        if (!el) return false;
+        const moving = (e: Element | null) =>
+          e !== null &&
+          (e.hasAttribute("data-starting-style") || e.hasAttribute("data-ending-style"));
+        const still =
+          !moving(el) &&
+          !moving(document.querySelector(overlayAt)) &&
+          getComputedStyle(el).opacity === "1" &&
+          document.getAnimations().every((a) => a.playState !== "running");
+        const held = el as Element & { choKhung?: number };
+        held.choKhung = still ? (held.choKhung ?? 0) + 1 : 0;
+        return held.choKhung >= 2;
+      },
+      { sheetAt: SHEET, overlayAt: OVERLAY },
+      { timeout: SETTLE_MS, polling: "raf" },
     );
   } catch {
     throw new Error("ngan chua dung");
@@ -41,26 +65,42 @@ export async function openSheet(page: Page): Promise<void> {
 }
 
 /**
- * Waits until `locator` shows and its own animations (and its children's) have stopped.
+ * Waits until `locator` shows and has reached its end state, held on two frames in a row: neither it nor anything inside
+ * it carries `data-starting-style` or `data-ending-style`, its computed opacity is `opacity` (1 unless the caller's
+ * element ends elsewhere), and none of its animations (or its children's) is running.
  * Pinned messages: `<name>: khong hien`, `<name>: chua dung`.
  */
-export async function shown(locator: Locator, name: string): Promise<void> {
+export async function shown(
+  locator: Locator,
+  name: string,
+  opts: { opacity?: number } = {},
+): Promise<void> {
   try {
     await expect(locator).toBeVisible({ timeout: SETTLE_MS });
   } catch {
     throw new Error(`${name}: khong hien`);
   }
   try {
-    await expect
-      .poll(
-        () =>
-          locator.evaluate(
-            (el) =>
-              el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
-          ),
-        { timeout: SETTLE_MS },
-      )
-      .toBe(0);
+    const handle = await locator.elementHandle({ timeout: SETTLE_MS });
+    if (!handle) throw new Error("gone");
+    // A count left by an earlier call must not count for this one.
+    await handle.evaluate((el) => delete (el as Element & { choKhung?: number }).choKhung);
+    await locator.page().waitForFunction(
+      ({ el, opacity }) => {
+        const moving = (e: Element) =>
+          e.hasAttribute("data-starting-style") || e.hasAttribute("data-ending-style");
+        const still =
+          !moving(el) &&
+          el.querySelector("[data-starting-style], [data-ending-style]") === null &&
+          Number(getComputedStyle(el).opacity) === opacity &&
+          el.getAnimations({ subtree: true }).every((a) => a.playState !== "running");
+        const held = el as Element & { choKhung?: number };
+        held.choKhung = still ? (held.choKhung ?? 0) + 1 : 0;
+        return held.choKhung >= 2;
+      },
+      { el: handle, opacity: opts.opacity ?? 1 },
+      { timeout: SETTLE_MS, polling: "raf" },
+    );
   } catch {
     throw new Error(`${name}: chua dung`);
   }
@@ -139,7 +179,16 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "ngan mo",
     "ngan chua dung",
     "ngan khong mo",
+    // cho-ngan-mo-xong-that: the injected cases, each new wait beside its control on the old one.
+    "ngan truot vao muon",
+    "ngan truot vao muon: ham cu tra ve som",
+    "ngan bam tre",
+    "ngan bam tre: ham cu bam hai lan",
+    "ngan truoc hydrate",
+    "ngan da mo san",
     "bang hien",
+    "bang chay muon",
+    "bang chay muon: ham cu tra ve som",
     "bang khong hien",
   ],
   "tests/e2e/thanh-duoi.spec.ts": [
