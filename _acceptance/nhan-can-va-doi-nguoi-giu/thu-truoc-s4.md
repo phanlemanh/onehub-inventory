@@ -117,3 +117,33 @@ trên Studio, vì khe phu của U bị kit nhả (KIT-S9).
 src/ giống hệt. chi-mot-ky-vong xanh ở cả hai gốc: «lượt thật từ 4383634d2: xanh», «lượt thật từ b386d536e: xanh».
 G 21/12: không gộp `b386d536e` vào 18d. Khi DT-8 vào main, 18d gộp main sau vòng 6; phần hồ sơ ấy không đụng tệp nào
 của 18d.
+
+### Lượt thử luật 42 ở `9e237cad9` (20/12 23:33Z – 21/12 01:05Z, Mini M6-01, khe phu-2 qua may-phu)
+
+- Chạy đủ 16 eval máy, đúng cmd của `evals.yaml` (E15: `GOC_18D=4383634d2`), tối đa 3 việc nặng cùng lúc. Cả hai mảnh
+  e2e-db của E15 chạy trên một máy, chặt hơn vòng 6, vì vòng 6 chia hai mảnh sang hai máy. Cùng lúc ấy, M6-01 còn chạy
+  tests/db của dãy A (ntc3-b).
+- 15/16 eval xanh: E14 41.3′, E12 37.7′, E13 5.8′; các eval khác dưới 1.5′. E15 thoát 1 sau 87′:
+  - tests/db: «gop-db: danh sách 67 tệp; cộng hai lượt 1006 đạt, 0 bỏ qua, 0 đỏ» (lượt 2 cách ly 27/27);
+  - e2e-db: «gop-manh: danh sách 2786 ca, các mảnh phủ 2786 ca khác nhau, thiếu 0»; mảnh 1 781 đạt, 1 đỏ; mảnh 2
+    1088 đạt, 2 đỏ;
+  - chi-mot-ky-vong: «lượt thật từ 4383634d2: xanh».
+- Ba ca đỏ, mỗi ca chạy riêng ×3 trên M6-01 (`--workers=1 --retries=0`, ghi tải 1′/5′/15′ trước mỗi lần, 01:06–01:10Z):
+
+| Ca | Lỗi trong lượt thử | Nhánh 18d `249ae2162` | main `847db93ac` |
+|---|---|---|---|
+| [414] `khoa-ban-giao.spec.ts:274` mo-khoa-tren-man | menu còn mở sau 20s | 3/3 xanh, tải 2.7–6.5 | 3/3 xanh, tải 4.7–5.2 |
+| [1440] `sua-go-xoa-du-lieu.spec.ts:1187` xoá căn | ô «Lọc cột Căn» còn "0905", chờ "1604" | 3/3 xanh, tải 5.3–6.6 | 3/3 xanh, tải 4.7–4.9 |
+| [co-phien-360] `screens.spec.ts` cho-tai «hai khung cho cung luc» | pha mà hàm kiểm vẫn xanh | 3/3 xanh, tải 4.3–5.3 | 3/3 xanh, tải 4.0–4.3 |
+
+- Phán của G (luật 35): ca mo-khoa là lỗi của main, đã có chứng ở `chung-cu-doi-chung.md`. Hai ca kia xanh ở cả hai nhánh,
+  nên là chập chờn khi máy tải nặng: hai mảnh cùng chạy trên một máy, cùng E12, E14 và tests/db của dãy A. Kịch bản thử
+  không ghi tải theo phút, nên không có số tải đúng lúc đỏ. Không chặn vòng 6.
+- Ba suite không chạy lại theo lệnh G. Lần xanh gần nhất là ở `3cc639a52`: make check 434/434 tệp, build, make e2e 2469
+  qua. Từ `3cc639a52` tới `249ae2162` có 8 tệp đổi (215 dòng thêm, 9 dòng bỏ), cả 8 trong
+  `_acceptance/nhan-can-va-doi-nguoi-giu/`, không tệp nào ngoài. make check chạy lại ở đỉnh chấm, theo lệnh chung 00:15Z.
+- Thước đóng băng từ lúc thử xanh (lệnh chung 00:15Z): `evals.yaml`, `rang/` và `chay.sh` không đổi từ `3ce5c7a23`.
+- main `847db93ac` (DT-8 vào main 00:43Z) chứa `4383634d2`. Từ `4383634d2` tới `847db93ac` có 11 tệp đổi, cả 11 trong
+  `_acceptance/dat-va-duong-thap-tang/`. Vòng 6 chấm ở đỉnh đã định; main được gộp sau PASS và chữ ký, trước khi đẩy.
+- Tệp `_acceptance/nhan-can-va-doi-nguoi-giu/evidence-page.html` không thuộc phiên này và chưa được theo dõi. Tệp đã
+  dời, không xoá, sang `.acceptance-runs/nhan-can-va-doi-nguoi-giu/nhap/evidence-page.html` để cây sạch trước lượt chấm.
