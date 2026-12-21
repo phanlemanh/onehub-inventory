@@ -248,16 +248,21 @@ describe("luật ẩn — chữ chép chỉ mang phần công khai (E1)", () => 
   });
 });
 
-// Row NT-C3 (nap-tep-tach-o-nhieu-nghia, E6, PRODUCT-INVARIANTS SP-4): the note an import cuts out of a cell of several
-// meanings goes to the company's own note field, which is internal. The seed reaches the listing by the import's own
-// rules (markTable reads the cell, the note joins the file's note cell as the store writes it); the customer's data and
-// copy are then built by the redaction rule and the page's door. The write through /api/v1/imports and the reading from
-// another company are measured on Postgres in tests/db/nhap-tep-tach-o.db.test.ts («customer page (E6)»).
-describe("ghi chú tách từ ô nhiều nghĩa không tới trang khách (row NT-C3, E6)", () => {
+// Row NT-C3 (nap-tep-tach-o-nhieu-nghia, E6, PRODUCT-INVARIANTS SP-4) — UNIT CONTROL, not the measure of E6. The
+// measure is the DB case «customer page (E6)» of tests/db/nhap-tep-tach-o.db.test.ts: a test file really applied through
+// /api/v1/imports, the listing read back by readInventory, and the customer's data, customerCopies and inventorySendInput
+// run on that listing (S4 round 3, t7). This control runs the same builders on a listing assembled here from markTable's
+// reading of the cell and the store's own note joiner (withFileNote), so a redaction slip shows without a database. Its
+// note sits under the code an import makes from the note column on a company with no note field; the DB case pins that
+// code (UNIT_CONTROL_NOTE_CODE), so this fixture cannot drift from what the writer makes.
+describe("unit control: ghi chú tách từ ô nhiều nghĩa không tới trang khách (row NT-C3, E6)", () => {
   const SEED = "CANH-ghi-chu-tach-o";
   const OWN = "khách đã xem";
 
-  /** The first row's listing as the import writes it: the public values, and the note in the company's note field. */
+  /** The code an import gives the note column's field on a company with none (pinned by the DB case of E6). */
+  const NOTE_FIELD_CODE = "ghi_chu";
+
+  /** The first row's listing, assembled here (a unit control): the public values, the note in the note field. */
   function splitNoteListing() {
     const rows = [
       ["TO-1", `Sổ hồng, ${SEED}`, OWN],
@@ -284,7 +289,7 @@ describe("ghi chú tách từ ô nhiều nghĩa không tới trang khách (row N
       unitNumber: "TO-1",
       legalStatus: table.cells[0]![1]!.value,
       occupantType: "Owner",
-      customFields: { ghi_chu: withFileNote(OWN, note) },
+      customFields: { [NOTE_FIELD_CODE]: withFileNote(OWN, note) },
     } as unknown as Listing;
     return { table, listing };
   }
@@ -297,10 +302,10 @@ describe("ghi chú tách từ ô nhiều nghĩa không tới trang khách (row N
     const { table, listing } = splitNoteListing();
     expect(table.cells[0]![1]!.split?.read, "the cell did not split").toBe("Sổ hồng");
     expect(table.rows[0]!.note).toBe(SEED);
-    expect(listing.customFields).toEqual({ ghi_chu: `${OWN} · ${SEED}` });
+    expect(listing.customFields).toEqual({ [NOTE_FIELD_CODE]: `${OWN} · ${SEED}` });
   });
 
-  it("the customer's data, the copy text and the page's copy carry no split note; a public field does reach them", () => {
+  it("unit control: the customer's data, the copy text and the page's copy carry no split note; a public field does reach them", () => {
     const { listing } = splitNoteListing();
     const data = JSON.stringify(publicUnit(listing));
     const text = publicUnitText(publicUnit(listing), WORDS);
@@ -341,14 +346,32 @@ describe("nấc tầng — không bao giờ ghi số tầng (E2)", () => {
     expect(floorBand(floor)).toBe(band);
   });
 
-  it.each(table.filter(([f]) => /\d/.test(f)))("floor %j never appears as a word", (floor) => {
-    const text = publicUnitText(
+  /** The floor written as a word of its own in a text: what the band rule must never let through. */
+  const floorWord = (floor: string) => new RegExp(`(^|[^0-9A-Za-z])${floor}($|[^0-9A-Za-z])`);
+  const floorText = (floor: string) =>
+    publicUnitText(
       publicUnit({ ...PUBLIC_VALUES, floor, bedroomsTotal: 3 } as unknown as Listing),
       WORDS,
     );
-    const word = new RegExp(`(^|[^0-9A-Za-z])${floor}($|[^0-9A-Za-z])`);
+
+  it.each(table.filter(([f]) => /\d/.test(f)))("floor %j never appears as a word", (floor) => {
+    const text = floorText(floor);
+    const word = floorWord(floor);
     expect(word.test(text), `exact floor reached the copy: ${floor}`).toBe(false);
   });
+
+  // Shape 4 (S4 round 4): the check above is only worth its green if the pattern can match. The same copy with the floor
+  // written in it, as a builder that let the exact floor through would write it, is caught for every floor of the table.
+  it.each(table.filter(([f]) => /\d/.test(f)))(
+    "red control: floor %j written into the copy is caught",
+    (floor) => {
+      const text = floorText(floor);
+      expect(floorWord(floor).test(`${text}\nTầng ${floor}`), `pattern misses floor ${floor}`).toBe(
+        true,
+      );
+      expect(floorWord(floor).test(`${text} (tầng ${floor}).`)).toBe(true);
+    },
+  );
 
   it("leaves the floor out when the cell has no number", () => {
     const text = publicUnitText(

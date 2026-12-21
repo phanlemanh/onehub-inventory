@@ -232,6 +232,11 @@ describe("each group of split cells says where each part goes (AC-7)", () => {
     expect(document.querySelectorAll('[data-slot="nhom-tach"]')).toHaveLength(0);
     expect(screen.queryByText(C.splitTitle)).toBeNull();
   });
+
+  it("positive control: a file with a split cell shows the split title", async () => {
+    await openRows(FILE);
+    expect(screen.getAllByText(C.splitTitle)).toHaveLength(1);
+  });
 });
 
 describe("the sale proposal waits for a person (AC-3, AC-4)", () => {
@@ -337,6 +342,19 @@ describe("the sale proposal waits for a person (AC-3, AC-4)", () => {
     expect(within(contested).queryAllByRole("button"), "answer buttons").toHaveLength(0);
     expect(within(contested).getByText(C.againstCell)).toBeTruthy();
   });
+
+  it("positive control: a status cell asked for its spelling offers answer buttons", async () => {
+    await openRows([
+      ["Mã căn", "Trạng thái"],
+      ["TO-1", "Đang bán"],
+      ["TO-2", "abc"],
+    ]);
+    const asked = [...document.querySelectorAll("fieldset")].find((f) =>
+      f.querySelector("legend")?.textContent?.includes("«abc»"),
+    );
+    if (!asked) throw new Error("no question about the status cell «abc»");
+    expect(within(asked).queryAllByRole("button").length, "answer buttons").toBeGreaterThan(0);
+  });
 });
 
 /**
@@ -379,6 +397,25 @@ describe("a question one row asks is answered for that row (Q11)", () => {
     expect(t.cells[0]![1]!.mark, "the answer landed on another row").toBe("ask");
   });
 
+  it("positive control: an answer to a spelling's own question does reach the dictionary's answers", async () => {
+    const s = await openRows([
+      ["Mã căn", "Trạng thái"],
+      ["TO-1", "Đang bán"],
+      ["TO-2", "abc"],
+    ]);
+    const asked = [...document.querySelectorAll("fieldset")].find((f) =>
+      f.querySelector("legend")?.textContent?.includes("«abc»"),
+    );
+    if (!asked) throw new Error("no question about the status cell «abc»");
+    await act(async () => {
+      fireEvent.click(
+        within(asked as HTMLElement).getAllByRole("button", { name: "Đang bán" })[0]!,
+      );
+    });
+    await waitFor(() => expect(s.previews().length).toBeGreaterThan(1));
+    expect(Object.keys(s.previews().at(-1)!.choices.values), "a value answer sent").toHaveLength(1);
+  });
+
   it("after a yes each contested row names its row", async () => {
     const s = await openRows(FILE);
     await press(C.acceptProposal);
@@ -416,6 +453,30 @@ const NOT_SALE_WORDS = [
   "bán lại",
 ];
 
+/** The sale words of Hỏi-2 and the writings the rule accepts for each, written apart from split-cell.ts. */
+const SCREEN_SALE_FORMS = [
+  "đã bán",
+  "bán rồi",
+  "đã bán T11",
+  "đã bán tháng 5",
+  "đã bán T11/2024",
+  "sold",
+];
+const withoutMarks = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+const SCREEN_WRITINGS: { name: string; write: (s: string) => string }[] = [
+  { name: "as written", write: (s) => s },
+  { name: "upper", write: (s) => s.toUpperCase() },
+  { name: "title", write: (s) => s.replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase()) },
+  { name: "no marks", write: withoutMarks },
+  { name: "no marks upper", write: (s) => withoutMarks(s).toUpperCase() },
+  { name: "extra spaces", write: (s) => ` ${s.split(" ").join("   ")}  ` },
+];
+
 describe("the sale words, written apart from the rule, both ways (AC-3)", () => {
   it("every sale word proposes", async () => {
     for (const word of SALE_WORDS) {
@@ -431,6 +492,24 @@ describe("the sale words, written apart from the rule, both ways (AC-3)", () => 
       cleanup();
       vi.unstubAllGlobals();
     }
+  });
+
+  // Shape 5 (S4 round 4): Hỏi-2 names the sale words «cùng cách viết hoa thường, có dấu hay không». The list above is a
+  // sample; here every sale word meets every writing the rule accepts, one screen and one assert per writing.
+  it.each(
+    SCREEN_SALE_FORMS.flatMap((word) =>
+      SCREEN_WRITINGS.map((w) => ({ name: `${word} × ${w.name}`, written: w.write(word) })),
+    ),
+  )("every writing proposes: $name", async ({ written }) => {
+    await openRows([
+      ["Mã căn", "Pháp lý"],
+      ["TO-1", `Sổ hồng, ${written}`],
+      ["TO-2", "Sổ hồng"],
+    ]);
+    expect(
+      proposalBoxes().map((box) => box.querySelector("legend")!.textContent),
+      `sale word ${JSON.stringify(written)}`,
+    ).toEqual([C.proposalAsk(1)]);
   });
 
   it("no other word proposes", async () => {

@@ -13,6 +13,7 @@ import {
   cellKey,
   depositCount,
   markTable,
+  matchColumns,
   markValue,
   NO_CHOICES,
   readTable,
@@ -46,14 +47,31 @@ const field = (code: string, name: string, kind: "text" | "number" = "text") => 
   kind,
   options: [] as string[],
 });
-const newField = (index: number, name: string, kind: "text" | "single_select" = "text") =>
-  ({
-    index,
-    header: name,
-    mark: "fixed",
-    why: "new-field",
-    target: { newField: { name, kind, options: [] } },
-  }) as unknown as ColumnMatch;
+/** A column the person made a new field of: its place in the file, its header (the field's name) and the field's kind. */
+type Pick = readonly [index: number, header: string, kind?: "text" | "single_select"];
+/** Options a choice field needs to be made at all (a choice field with none is refused by the layer's rule). */
+const PICK_OPTIONS = ["Đã xem", "Chưa xem"];
+/**
+ * The file's columns as matchColumns reads them when the person chose a new field for each pick (shape 2, S4 round 4:
+ * the columns come from the matcher, not built by hand). The other headers are plain words nobody named.
+ */
+function pickedColumns(layer: LayerView, picks: readonly Pick[]): ColumnMatch[] {
+  const width = Math.max(...picks.map(([index]) => index)) + 1;
+  const headers = Array.from({ length: width }, (_, i) =>
+    i === 0 ? "Mã căn" : (picks.find(([index]) => index === i)?.[1] ?? `Cột ${i}`),
+  );
+  const columns = Object.fromEntries(
+    picks.map(([index, name, kind = "text"]) => [
+      index,
+      {
+        target: {
+          newField: { name, kind, options: kind === "single_select" ? PICK_OPTIONS : [] },
+        },
+      },
+    ]),
+  );
+  return matchColumns(headers, layer, { ...NO_CHOICES, columns });
+}
 
 describe("where a row's note goes", () => {
   it.each([
@@ -66,13 +84,13 @@ describe("where a row's note goes", () => {
     [
       "the same name written otherwise",
       { ...BASE, fields: [field("gc", "ghi chú.")] },
-      [newField(4, "GHI CHÚ")],
+      [[4, "GHI CHÚ"]],
       { kind: "field", code: "gc" },
     ],
     [
       "a field of that name of another kind",
       { ...BASE, fields: [field("gc", NOTE_HEADER, "number")] },
-      [newField(4, NOTE_HEADER)],
+      [[4, NOTE_HEADER]],
       { kind: "none" },
     ],
     ...["Ghi chú", "GHI CHÚ", "ghi chu:", " Ghi  chú "].map(
@@ -80,20 +98,29 @@ describe("where a row's note goes", () => {
         [
           `the file's note column, headed «${header}»`,
           BASE,
-          [newField(2, "Khác"), newField(7, header)],
+          [
+            [2, "Khác"],
+            [7, header],
+          ],
           { kind: "column", column: 7 },
         ] as const,
     ),
     [
       "a note column made into a choice field",
       BASE,
-      [newField(7, NOTE_HEADER, "single_select")],
+      [[7, NOTE_HEADER, "single_select"]],
       { kind: "none" },
     ],
     // NT-C3: no-column note field — waits on a labels PR. Until then no field is made for the notes.
-    ["no note column and no note field", BASE, [newField(3, "Khác")], { kind: "none" }],
-  ] as const)("%s", (_, layer, columns, want) => {
-    expect(noteHomeOf(layer as LayerView, columns as readonly ColumnMatch[])).toEqual(want);
+    ["no note column and no note field", BASE, [[3, "Khác"]], { kind: "none" }],
+  ] as const)("%s", (_, layer, picks, want) => {
+    const columns = pickedColumns(layer as LayerView, picks as readonly Pick[]);
+    const picked = (picks as readonly Pick[]).map(([index]) => {
+      const target = columns[index]!.target;
+      return target !== null && "newField" in target;
+    });
+    expect(picked, "control: every pick is a new field column").toEqual(picked.map(() => true));
+    expect(noteHomeOf(layer as LayerView, columns)).toEqual(want);
   });
 });
 
@@ -202,6 +229,23 @@ describe("a cell kept whole keeps what the preview counts and what a person answ
     expect(depositCount(t), "the deposit is counted wherever the note goes").toBe(1);
   });
 
+  it("paired control: the same file for a company with a note field splits the cell and counts its «đã cọc» once", () => {
+    const rows = [
+      ["TO-1", "Sổ hồng, đã cọc"],
+      ["TO-2", "Sổ hồng"],
+      ["TO-3", "HĐMB"],
+    ];
+    const layer = { ...BASE, fields: [field("gc", NOTE_HEADER)] };
+    const t = markTable({ headers: ["Mã căn", "Pháp lý"], rows }, ctxOf(rows, layer), NO_CHOICES);
+    const cell = t.cells[0]![1]!;
+    expect([cell.value, cell.split?.note, cell.split?.signal], "the cell splits").toEqual([
+      "Sổ hồng",
+      ["đã cọc"],
+      null,
+    ]);
+    expect([t.rows[0]!.note, depositCount(t)]).toEqual(["đã cọc", 1]);
+  });
+
   it("a yes to the sale proposal leaves a row's own answer to its withdrawal question as the person gave it", () => {
     const headers = ["Mã căn", "Trạng thái", "Pháp lý"];
     const rows = [
@@ -223,6 +267,61 @@ describe("a cell kept whole keeps what the preview counts and what a person answ
       t.rows[1]!.statusTaken?.standardStatus,
       "a row with no status of its own takes the proposal",
     ).toBe("Withdrawn");
+  });
+});
+
+describe("a status cell a row rule replaces keeps the parts of its split (S4 round 3, t3)", () => {
+  const layer = { ...BASE, fields: [field("gc", NOTE_HEADER)] };
+  const headers = ["Mã căn", "Trạng thái"];
+  const run = (rows: string[][], choices: Choices = NO_CHOICES) =>
+    markTable({ headers, rows }, ctxOf(rows, layer), choices);
+
+  it("control: a status cell no rule replaces gives its note part to the row", () => {
+    expect(run([["TO-1", "Đang bán - chủ đi vắng"]]).rows[0]!.note).toBe("chủ đi vắng");
+  });
+
+  it.each([
+    ["status-needs", NO_CHOICES],
+    ["chosen", { ...NO_CHOICES, cells: { [cellKey(0, 1)]: { value: "Active" } } } as Choices],
+  ])("a status cell that becomes «%s» still gives its note part to the row", (why, choices) => {
+    const t = run([["TO-1", "Ngừng hẳn - chủ đi vắng"]], choices);
+    expect(t.cells[0]![1]!.why).toBe(why);
+    expect(t.rows[0]!.note, "the text «chủ đi vắng» reaches no place").toBe("chủ đi vắng");
+  });
+
+  it("its sale word still makes the proposal, and a yes takes it", () => {
+    const rows = [["TO-1", "Ngừng hẳn - đã bán"]];
+    expect(run(rows).rows[0]!.proposal).toBe("sold");
+    const yes = run(rows, { ...NO_CHOICES, proposals: { sold: true } });
+    expect(yes.rows[0]!.statusTaken?.withdrawnReason).toBe("sold_elsewhere");
+  });
+
+  it.each([
+    ["Đang bán - đã bán, đã cọc, chủ đi vắng", "Active", "proposal-against"],
+    ["Đang bán - đã bán, đã cọc, chủ đi vắng", "Withdrawn", "proposal-against"],
+    // Withdrawn without a reason asks for one first; the answer Active then stands against the yes.
+    ["Ngừng hẳn - đã bán, đã cọc, chủ đi vắng", "Active", "status-needs"],
+  ])(
+    "a status cell against a yes keeps its parts once the person answers the row («%s» → %s)",
+    (raw, value, asked) => {
+      const rows = [["TO-1", raw]];
+      const yes: Choices = { ...NO_CHOICES, proposals: { sold: true } };
+      const before = run(rows, yes);
+      const answered = run(rows, { ...yes, cells: { [cellKey(0, 1)]: { value } } });
+      // Control: before the answer the cell asks with its split and its «đã cọc».
+      expect([before.cells[0]![1]!.why, depositCount(before)]).toEqual([asked, 1]);
+      expect(answered.cells[0]![1]!.why).toBe("chosen");
+      expect(answered.cells[0]![1]!.split, "the answered cell lost its split").toEqual(
+        before.cells[0]![1]!.split,
+      );
+      expect(depositCount(answered), "the preview lost the cell's «đã cọc»").toBe(1);
+      expect(answered.rows[0]!.note).toBe(before.rows[0]!.note);
+    },
+  );
+
+  it("its «đã cọc» is still counted", () => {
+    const t = run([["TO-1", "Ngừng hẳn - đã cọc"]]);
+    expect(depositCount(t)).toBe(1);
   });
 });
 

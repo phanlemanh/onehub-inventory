@@ -300,6 +300,17 @@ function keepNoteWhole(
   });
 }
 
+/**
+ * A cell a row rule replaces keeps the parts its split gave: its note parts, its sale word and its «đã cọc» still reach
+ * the row's note, the proposal and the count (AC-2, AC-3). The row's note and signal are read after these rules, so a
+ * replacement without the split loses that text (S4 round 3, t3).
+ */
+const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
+  ...after,
+  ...(before.split ? { split: before.split } : {}),
+  ...(before.deposit ? { deposit: true } : {}),
+});
+
 /** A row's note and signal, as its outcome carries them. */
 function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "proposal"> {
   const note = noteOf(row);
@@ -423,10 +434,12 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
       const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
-      row[statusAt] =
+      row[statusAt] = keepingParts(
+        status,
         answer?.value && answer.value !== "Withdrawn"
           ? { mark: "fixed", value: answer.value, why: "chosen" }
-          : asksAs("status-needs");
+          : asksAs("status-needs"),
+      );
       // A person's answer for this row is what the row says now: a sale word against it is contested, not taken (AC-3).
       if (row[statusAt]!.why === "chosen") written = row[statusAt];
     }
@@ -464,7 +477,8 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       if (choices.proposals?.sold === true && against) {
         if (statusAt >= 0) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
-          row[statusAt] = contested.cell;
+          // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
+          row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
           if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
         }
       } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };

@@ -9,6 +9,7 @@ import {
   markTable,
   NO_CHOICES,
   type CellMark,
+  type Choices,
   type LayerView,
 } from "@/modules/imports";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
@@ -36,6 +37,11 @@ const gaveOf = (c: CellMark | undefined) =>
 const mark = (headers: string[], rows: string[][]) =>
   markTable({ headers, rows }, ctxOf(rows), NO_CHOICES);
 
+const newField = (name: string, kind: "text" | "number"): Choices => ({
+  ...NO_CHOICES,
+  columns: { 1: { target: { newField: { name, kind, options: [] } } } },
+});
+
 const SEPARATORS = [", ", ",", "; ", " / ", "/", " - ", " – ", " — ", "\n", "\r\n", " và "];
 
 describe("two parts read and a sale word: the sale word still comes out (Q4)", () => {
@@ -62,9 +68,71 @@ describe("two parts read and a sale word: the sale word still comes out (Q4)", (
       rows: [["TO-1", `Toà A${s}Khu B${s}đã bán`]],
       want: "whole" as const,
     },
+    // Shape 5 (S4 round 4): every split kind of E1's column axis, not three of them.
+    {
+      name: `own field ${JSON.stringify(s)}`,
+      headers: ["Mã căn", "Tình trạng căn"],
+      rows: [
+        ["TO-1", `Hoàn thiện${s}Thô${s}đã bán`],
+        ["TO-2", "Hoàn thiện"],
+        ["TO-3", "Thô"],
+      ],
+      choices: newField("Tình trạng căn", "text"),
+      // An own field gives up its sale part and keeps the rest as written.
+      want: { value: `Hoàn thiện${s}Thô`.trim(), note: [], signal: "sold" },
+    },
+    {
+      name: `number field ${JSON.stringify(s)}`,
+      headers: ["Mã căn", "Số tầng cao"],
+      rows: [
+        ["TO-1", `12${s}14${s}đã bán`],
+        ["TO-2", "12"],
+        ["TO-3", "14"],
+      ],
+      choices: newField("Số tầng cao", "number"),
+      // The rest reads as today: «12, 14» is no number, so the field has no value for it; written tight, «12,14» is one
+      // number with the decimal comma, as the field reads it without a sale word.
+      want: { value: s === "," ? 12.14 : null, note: [], signal: "sold" },
+    },
+    {
+      name: `skip ${JSON.stringify(s)}`,
+      headers: ["Mã căn", "Pháp lý"],
+      rows: [
+        ["TO-1", `Sổ hồng${s}HĐMB${s}đã bán`],
+        ["TO-2", "Sổ hồng"],
+        ["TO-3", "HĐMB"],
+      ],
+      choices: { ...NO_CHOICES, columns: { 1: { target: { skip: true as const } } } },
+      want: "whole" as const,
+    },
+    {
+      name: `code-part ${JSON.stringify(s)}`,
+      headers: ["Mã căn", "Dãy"],
+      rows: [
+        ["S1.06", `S1${s}S2${s}đã bán`],
+        ...["S1.01", "S1.02", "S1.03", "S1.04", "S1.05"].map((c) => [c, "S1"]),
+      ],
+      want: "whole" as const,
+    },
+    {
+      name: `unit code ${JSON.stringify(s)}`,
+      headers: ["Pháp lý", "Mã căn"],
+      rows: [["Sổ hồng", `TO-1${s}TO-2${s}đã bán`]],
+      want: "whole" as const,
+    },
   ]);
-  it.each(cases)("$name", ({ name, headers, rows, want }) => {
-    expect(gaveOf(mark(headers, rows).cells[0]![1]), `a sale word left in: ${name}`).toEqual(want);
+  it.each(cases)("$name", ({ name, headers, rows, want, ...rest }) => {
+    const choices: Choices = ("choices" in rest ? rest.choices : undefined) ?? NO_CHOICES;
+    const t = markTable({ headers, rows }, ctxOf(rows), choices);
+    expect(gaveOf(t.cells[0]![1]), `a sale word left in: ${name}`).toEqual(want);
+    expect(t.rows[0]!.proposal ?? null, `the row's proposal: ${name}`).toBe(
+      want === "whole" ? null : "sold",
+    );
+  });
+
+  it("the cases cross every separator with every column kind of E1", () => {
+    const kinds = new Set(cases.map((c) => c.name.slice(0, c.name.indexOf(' "'))));
+    expect([cases.length, kinds.size]).toEqual([SEPARATORS.length * 8, 8]);
   });
 
   it("the rest of a closed cell asks as today, by its own text", () => {

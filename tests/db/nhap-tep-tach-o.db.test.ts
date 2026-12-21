@@ -8,12 +8,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { catalogAttributesOf } from "@/app/(app)/inventory-view";
+import { inventorySendInput } from "@/app/(app)/inventory-send-input";
+import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { fold, groupKey, label, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { NO_CHOICES, readTable, valueKey, type Choices, type MarkedTable } from "@/modules/imports";
+import {
+  cellKey,
+  NO_CHOICES,
+  readTable,
+  valueKey,
+  type Choices,
+  type MarkedTable,
+} from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { BATCH_ROWS, listingIdOf } from "@/modules/imports/server";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
@@ -24,7 +32,7 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { readInventory } from "@/modules/listings/inventory-read";
-import { publicUnit, publicUnitText } from "@/modules/sharing";
+import { customerCopies, publicUnit, publicUnitText } from "@/modules/sharing";
 import { withCompany } from "@/modules/identity/with-company";
 
 import { asPerson, dropWorld, world, type World } from "./bang-quyen-world";
@@ -143,6 +151,8 @@ async function applyFile(e: Env, cookie: string, t: Sheet, choices: Choices) {
 }
 
 const FIXTURE = join(import.meta.dirname, "..", "fixtures", "nhap-excel");
+/** The code the unit control of E6 (tests/chep-cho-khach-luat-an.test.ts) writes its note under; E6 here pins it. */
+const UNIT_CONTROL_NOTE_CODE = "ghi_chu";
 async function sheetFrom(dir: string, name: string): Promise<Sheet> {
   const file = await readTable(new File([readFileSync(join(FIXTURE, dir, name))], name), name);
   if (!file.ok) throw new Error(file.problem);
@@ -299,7 +309,8 @@ describe("split thresholds (E8)", () => {
 
   /**
    * The lost-text sweep as a table (rule 56, S4 round 2): every kind a column splits as — a closed set, a free standard
-   * text, and a new field of each kind (text, number, date, choice, yes or no) — times every way a row's note goes — the
+   * text, and a new field of each kind (text, number, date, choice, yes or no) — times the part the cell gives — a note
+   * part, or a sale word (S4 round 4: every kind has both) — times every way a row's note goes — the
    * sheet's note column, the company's note field, no home, too long for its field — times where the rows sit: a batch
    * that is not the last, or the last one, where the new fields are written. Each cell is read back from the listing
    * after Apply: every character is in the column's field, or in the note, or the cell is read whole as before NT-C3.
@@ -325,6 +336,8 @@ describe("split thresholds (E8)", () => {
       note: "chủ k nghe máy",
       answer: "Condominium",
     },
+    // A sale word gives no note part: the row's note has nothing to keep, so the cell splits wherever the note goes.
+    { header: "Loại căn", raw: "Căn hộ, đã bán", read: "Condominium" },
     {
       header: "Pháp lý",
       raw: "Sổ hồng, chủ k nghe máy",
@@ -332,6 +345,7 @@ describe("split thresholds (E8)", () => {
       whole: "Sổ hồng, chủ k nghe máy",
       note: "chủ k nghe máy",
     },
+    { header: "Pháp lý", raw: "Sổ hồng, đã bán", read: "Sổ hồng" },
     {
       header: "Tầm nhìn riêng",
       raw: "view sông, chủ k nghe máy",
@@ -340,6 +354,14 @@ describe("split thresholds (E8)", () => {
     { header: "Tầm nhìn riêng", raw: "view sông, đã bán", read: "view sông" },
     { header: "Số đo riêng", raw: "85, view sông", read: 85, answer: "85" },
     { header: "Số đo riêng", raw: "90, đã bán", read: 90 },
+    // A new field gives no part to the note: the date cell with words after it stays whole and is answered by the whole
+    // cell, read as the column reads a date.
+    {
+      header: "Ngày hẹn riêng",
+      raw: "12/11/2026, chủ k nghe máy",
+      read: "2026-11-12",
+      answer: "12/11/2026",
+    },
     { header: "Ngày hẹn riêng", raw: "12/11/2026, đã bán", read: "2026-11-12" },
     { header: "Hạng riêng", raw: "Loại A, chủ k nghe máy", read: "Loại A", answer: "Loại A" },
     { header: "Hạng riêng", raw: "Loại B, đã bán", read: "Loại B" },
@@ -473,6 +495,41 @@ describe("split thresholds (E8)", () => {
     },
   );
 
+  it.each([
+    ["status-needs", undefined],
+    ["chosen", "Active"],
+  ])(
+    "a status cell a row rule replaces («%s») still writes its note part (S4 round 3, t3)",
+    async (why, answer) => {
+      const e = await setUp(`t3-${why}`);
+      await e.w.db.owner.query(
+        "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', $2, 'text', '[]'::jsonb, 9)",
+        [e.w.A, NOTE_HEADER],
+      );
+      const cookie = await e.cookieOf(e.w.A);
+      const t = {
+        headers: ["Mã căn", "Trạng thái"],
+        rows: [
+          [e.codes[0]!, "Ngừng hẳn - chủ k nghe máy"],
+          [e.codes[1]!, "Đang bán - chủ k nghe máy"],
+        ],
+      };
+      const choices: Choices = answer
+        ? { ...NO_CHOICES, cells: { [cellKey(0, 1)]: { value: answer } } }
+        : NO_CHOICES;
+      const { id } = await applyFile(e, cookie, t, choices);
+      const { rows } = await e.w.db.owner.query<{ id: string; note: string | null }>(
+        "select id::text, custom_fields->>'ghi_chu' as note from listings where import_run_id::text = $1",
+        [id],
+      );
+      const noteOf = new Map(rows.map((l) => [l.id, l.note]));
+      expect(
+        [0, 1].map((r) => noteOf.get(listingIdOf(id, r)) ?? null),
+        "the text «chủ k nghe máy» reaches no place",
+      ).toEqual(["chủ k nghe máy", "chủ k nghe máy"]);
+    },
+  );
+
   it("a new number field reads at the last batch as the preview read it: whole, or split by its sale word alone", async () => {
     const e = await setUp("e8-truong-so");
     const cookie = await e.cookieOf(e.w.A);
@@ -547,38 +604,6 @@ describe("split thresholds (E8)", () => {
     ).toEqual(["Furnished", "Furnished"]);
   });
 
-  it("a company that has the field already: the note follows what the file wrote in it, after « · »", async () => {
-    const e = await setUp("e8-co-truong");
-    await e.w.db.owner.query(
-      "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', $2, 'text', '[]'::jsonb, 9)",
-      [e.w.A, NOTE_HEADER],
-    );
-    const cookie = await e.cookieOf(e.w.A);
-    const t = {
-      headers: ["Mã căn", "Pháp lý", NOTE_HEADER],
-      rows: [
-        [e.codes[0]!, "Sổ hồng, chủ k nghe máy", "khách đã xem"],
-        [e.codes[1]!, "Sổ hồng, chủ k nghe máy", ""],
-        [e.codes[2]!, "Sổ hồng", "view sông"],
-        [e.codes[3]!, "HĐMB", ""],
-      ],
-    };
-    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
-    expect(m.columns[2]!.target).toEqual({ custom: "ghi_chu" });
-    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l.custom_fields["ghi_chu"]]));
-    expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
-      "khách đã xem · chủ k nghe máy",
-      "chủ k nghe máy",
-      "view sông",
-      null,
-    ]);
-    const named = await noteFieldsOf(e, e.w.A);
-    expect(
-      named.map((f) => f.code),
-      "a second note field",
-    ).toEqual(["ghi_chu"]);
-  });
-
   it("a company field «ghi chú.» holds the notes of a sheet with no note column; no field is made", async () => {
     const e = await setUp("e8-cung-nhom");
     await e.w.db.owner.query(
@@ -618,6 +643,17 @@ describe("split thresholds (E8)", () => {
         `E8 ${dir}/${name}: ${JSON.stringify(m.cells.map((r) => r.map((c) => [c.mark, c.value])))}`,
       );
       expect(split, "a file with no cell of several meanings read otherwise").toEqual([]);
+      // S4 round 4: the split never engaged on this file — no column carries a way to split (`splitAs`, set only when a
+      // cell of it splits or counts «đã cọc») and no row a note or a proposal. The comparison with the branch's base stays
+      // the printed line above: no pure call marks the file as the base did (evidence/quet-hinh-5-bang.md, round 4).
+      expect(
+        m.columns.flatMap((c) => (c.facts?.splitAs ? [c.header] : [])),
+        "a column of a file with no cell of several meanings splits",
+      ).toEqual([]);
+      expect(
+        m.rows.flatMap((r, i) => (r.note !== undefined || r.proposal !== undefined ? [i] : [])),
+        "a row of a file with no cell of several meanings has a note or a proposal",
+      ).toEqual([]);
     },
   );
 
@@ -675,6 +711,16 @@ const proposalSheet = (codes: string[]): Sheet => ({
 });
 const aliases = (e: Env, company: string) =>
   count(e, "select count(*) as n from company_value_aliases where company_id = $1", [company]);
+/** The company's dictionary rows themselves (rule 56 sweep, shape 3): a row swapped for another keeps the count. */
+const aliasRows = async (e: Env, company: string) =>
+  (
+    await e.w.db.owner.query<{ r: string }>(
+      "select to_jsonb(a)::text as r from company_value_aliases a where a.company_id = $1",
+      [company],
+    )
+  ).rows
+    .map((x) => x.r)
+    .toSorted();
 /** The proposal sheet with its sale words taken out by hand: what each row writes when nothing proposes. */
 const withoutSaleWords = (t: Sheet): Sheet => ({
   ...t,
@@ -701,6 +747,7 @@ describe("proposals (E9, E10)", () => {
     const cookie = await e.cookieOf(e.w.A);
     const t = proposalSheet(e.codes);
     const before = await aliases(e, e.w.A);
+    const rowsBefore = await aliasRows(e, e.w.A);
     const { id } = await applyFile(e, cookie, t, choices);
     expect(await listingsOf(e, id)).toHaveLength(6);
     // Row by row (S4 round 2, t6): each row writes the status and reason it writes with its sale word taken out.
@@ -708,6 +755,7 @@ describe("proposals (E9, E10)", () => {
       await plainStatuses(`${choices === NO_CHOICES ? "e9-chua" : "e9-bo"}-tron`),
     );
     expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
+    expect(await aliasRows(e, e.w.A), "proposal remembered").toEqual(rowsBefore);
   });
 
   it("a yes for the group: every row of the question whose status column agrees is withdrawn, sold elsewhere", async () => {
@@ -718,6 +766,7 @@ describe("proposals (E9, E10)", () => {
     const q = first.questions.find((x) => x.kind === "status-proposal");
     expect(q && "rows" in q ? [q.rows, q.against] : null).toEqual([[0, 1, 3], [1]]);
     const before = await aliases(e, e.w.A);
+    const rowsBefore = await aliasRows(e, e.w.A);
     const { id } = await applyFile(e, cookie, t, { ...NO_CHOICES, proposals: { sold: true } });
     // Row by row (S4 round 2, t6): the rows of the question less the row against it are withdrawn, sold elsewhere; the
     // row whose status column says «Đang bán» asks its own question and takes no status (Q11), so it and every other
@@ -733,6 +782,31 @@ describe("proposals (E9, E10)", () => {
       ),
     );
     expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
+    expect(await aliasRows(e, e.w.A), "proposal remembered").toEqual(rowsBefore);
+  });
+
+  // The answer axis (S4 round 4): a yes the person takes back before Apply. The screen previews again with each answer,
+  // then opens and sends every batch with the last one, so the yes is in the previews and never at Apply.
+  it("taken, then refused before Apply: a row with a sale word is written as a row without one", async () => {
+    const e = await setUp("e9-nhan-roi-bo");
+    const cookie = await e.cookieOf(e.w.A);
+    const t = proposalSheet(e.codes);
+    const takenRows = (m: MarkedTable) => m.rows.flatMap((r, i) => (r.statusTaken ? [i] : []));
+    const yes = await preview(e, cookie, t, { ...NO_CHOICES, proposals: { sold: true } });
+    expect(takenRows(yes), "the yes was not read: the change below proves nothing").toEqual([0, 3]);
+    const no: Choices = { ...NO_CHOICES, proposals: { sold: false } };
+    expect(takenRows(await preview(e, cookie, t, no)), "the refusal still takes a status").toEqual(
+      [],
+    );
+    const before = await aliases(e, e.w.A);
+    const rowsBefore = await aliasRows(e, e.w.A);
+    const { id } = await applyFile(e, cookie, t, no);
+    expect(await listingsOf(e, id)).toHaveLength(6);
+    expect(await statusByRow(e, id, t.rows.length), "status changed by a yes taken back").toEqual(
+      await plainStatuses("e9-nhan-roi-bo-tron"),
+    );
+    expect(await aliases(e, e.w.A), "proposal remembered").toBe(before);
+    expect(await aliasRows(e, e.w.A), "proposal remembered").toEqual(rowsBefore);
   });
 });
 
@@ -758,12 +832,14 @@ const statusByRow = async (e: Env, runId: string, n: number) => {
   });
 };
 
-describe("row answers (Q11)", () => {
+// Named under E9 (S4 round 4): the answer axis of a proposal, which no eval filter ran under its old name alone.
+describe("proposals (E9, E10): row answers (Q11)", () => {
   it("an answer for one contested row reaches that listing alone and teaches the dictionary nothing", async () => {
     const e = await setUp("q11-mot-dong");
     const cookie = await e.cookieOf(e.w.A);
     const t = contestedSheet(e.codes);
     const before = await aliases(e, e.w.A);
+    const rowsBefore = await aliasRows(e, e.w.A);
     // The row key smuggled among the spelling answers, to be remembered, must teach nothing either.
     const { id } = await applyFile(e, cookie, t, {
       ...NO_CHOICES,
@@ -778,6 +854,7 @@ describe("row answers (Q11)", () => {
       "Active|null",
     ]);
     expect(await aliases(e, e.w.A), "a row answer was remembered").toBe(before);
+    expect(await aliasRows(e, e.w.A), "a row answer was remembered").toEqual(rowsBefore);
   });
 
   it("with no answer a contested row keeps the status its file wrote", async () => {
@@ -870,6 +947,39 @@ describe("written note (E11)", () => {
     expect(noteLost([[11, "cọc rồi"]], pieces)).toBe("note overwritten: 11");
   });
 
+  // The third axis of E11 (S4 round 4): it sat under E8, where the filter of E11 never ran it.
+  it("a company that has the field already: the note follows what the file wrote in it, after « · »", async () => {
+    const e = await setUp("e11-co-truong");
+    await e.w.db.owner.query(
+      "insert into company_fields (company_id, code, name, kind, options, position) values ($1, 'ghi_chu', $2, 'text', '[]'::jsonb, 9)",
+      [e.w.A, NOTE_HEADER],
+    );
+    const cookie = await e.cookieOf(e.w.A);
+    const t = {
+      headers: ["Mã căn", "Pháp lý", NOTE_HEADER],
+      rows: [
+        [e.codes[0]!, "Sổ hồng, chủ k nghe máy", "khách đã xem"],
+        [e.codes[1]!, "Sổ hồng, chủ k nghe máy", ""],
+        [e.codes[2]!, "Sổ hồng", "view sông"],
+        [e.codes[3]!, "HĐMB", ""],
+      ],
+    };
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.columns[2]!.target).toEqual({ custom: "ghi_chu" });
+    const byId = new Map((await listingsOf(e, id)).map((l) => [l.id, l.custom_fields["ghi_chu"]]));
+    expect(t.rows.map((_, i) => byId.get(listingIdOf(id, i)) ?? null)).toEqual([
+      "khách đã xem · chủ k nghe máy",
+      "chủ k nghe máy",
+      "view sông",
+      null,
+    ]);
+    const named = await noteFieldsOf(e, e.w.A);
+    expect(
+      named.map((f) => f.code),
+      "a second note field",
+    ).toEqual(["ghi_chu"]);
+  });
+
   it("two imports one after the other: undoing the second keeps the field and the values of the first", async () => {
     const e = await setUp("e11-hai-lan");
     const cookie = await e.cookieOf(e.w.A);
@@ -901,22 +1011,81 @@ describe("written note (E11)", () => {
   });
 });
 
+/** The tables that tie a listing to a unit or an owner; a removed listing takes its rows with it. */
+const LINK_TABLES = ["listing_units", "listing_pending_units", "listing_owners"] as const;
+
+/** The company's listing ids, its live fields and, per link table, the listing ids it holds — read as the owner. */
+async function companyFootprint(e: Env, company: string) {
+  const ids = async (sql: string) =>
+    // Sorted here, not by the database's collation, so both sides of a comparison sort alike.
+    (await e.w.db.owner.query<{ id: string }>(sql, [company])).rows.map((r) => r.id).toSorted();
+  const links: Record<string, string[]> = {};
+  for (const t of LINK_TABLES)
+    links[t] = await ids(`select listing_id::text as id from ${t} where company_id = $1`);
+  return {
+    listings: await ids("select id::text as id from listings where company_id = $1"),
+    fields: await liveFields(e, company),
+    links,
+  };
+}
+
+/**
+ * One listing as a person would find it again: its whole row (every column a person may edit — price, status, reason,
+ * legal status, custom fields with the note — and the version that marks it as touched), and every row of the tables
+ * that hang on it, the listing's history included.
+ */
+async function listingSnapshot(e: Env, id: string) {
+  const one = async (sql: string) =>
+    (await e.w.db.owner.query<{ r: unknown }>(sql, [id])).rows.map((x) => x.r);
+  const links: Record<string, unknown[]> = {};
+  for (const t of [...LINK_TABLES, "listing_events"])
+    links[t] = await one(
+      `select to_jsonb(x) as r from ${t} x where x.listing_id::text = $1 order by to_jsonb(x)::text`,
+    );
+  return {
+    row: (await one("select to_jsonb(l) as r from listings l where l.id::text = $1"))[0],
+    links,
+  };
+}
+
 describe("undo (E5)", () => {
   it("takes away the listings, their notes and statuses and the note field it created; an edited listing and the other company stay", async () => {
     const e = await setUp("e5");
     const sheet = await sheetFrom("o-nhieu-nghia", "o-nhieu-nghia.xlsx");
     const cookieA = await e.cookieOf(e.w.A);
     const fieldsBefore = (await liveFields(e, e.w.A)).length;
+    // S4 round 3, t8: the SQL before the import, to compare with after the undo (a relation, not a count).
+    const aBefore = await companyFootprint(e, e.w.A);
     const a = await applyFile(e, cookieA, sheet, { ...NO_CHOICES, proposals: { sold: true } });
-    expect(await noteFieldsOf(e, e.w.A), "no field for the notes").toHaveLength(1);
+    const noteFields = await noteFieldsOf(e, e.w.A);
+    expect(noteFields, "no field for the notes").toHaveLength(1);
+    const code = noteFields[0]!.code;
     const cookieB = await e.cookieOf(e.w.B);
     const b = await applyFile(e, cookieB, sheet, NO_CHOICES);
     const bBefore = await listingsOf(e, b.id);
-    const edited = (await listingsOf(e, a.id))[0]!.id;
+    const bFootprint = await companyFootprint(e, e.w.B);
+    const runOf = async (run: string) =>
+      (
+        await e.w.db.owner.query<{ r: unknown }>(
+          "select to_jsonb(r) as r from import_runs r where r.id::text = $1",
+          [run],
+        )
+      ).rows[0]?.r;
+    const bRun = await runOf(b.id);
+    // The listing a person edits is one the import wrote everything into: row 32 of the file, a sale word the person
+    // said yes to (withdrawn, sold elsewhere) and a split note in the note field the import made.
+    const edited = listingIdOf(a.id, 31);
+    const wrote = (await listingsOf(e, a.id)).find((l) => l.id === edited);
+    expect(
+      [wrote?.standard_status, wrote?.withdrawn_reason, wrote?.custom_fields[code]],
+      "the edited listing does not hold the import's status, reason and note",
+    ).toEqual(["Withdrawn", "sold_elsewhere", hand.rows.find((h) => h.row === 32)?.note]);
     await e.w.db.owner.query(
       "update listings set list_price = 4700000000, version = version + 1 where id::text = $1",
       [edited],
     );
+    const editedBefore = await listingSnapshot(e, edited);
+    const aBeforeUndo = await companyFootprint(e, e.w.A);
     const undo = await e.h.undo(req(`${URL_}/${a.id}/undo`, "POST", {}, cookieA), a.id);
     expect(undo.status).toBe(200);
     const left = await listingsOf(e, a.id);
@@ -926,6 +1095,28 @@ describe("undo (E5)", () => {
     ).toEqual([edited]);
     expect((await liveFields(e, e.w.A)).length, "note field left after undo").toBe(fieldsBefore);
     expect(await listingsOf(e, b.id), "undo in one company changed the other").toEqual(bBefore);
+    // The edited listing, row and history, is what it was right before the undo: its price, status, reason and note.
+    expect(await listingSnapshot(e, edited), "the edited listing changed with the undo").toEqual(
+      editedBefore,
+    );
+    // Company A is as before the import, plus the edited listing and its own links; its live fields are the same set.
+    const editedOnly = (ids: readonly string[]) => ids.filter((id) => id === edited);
+    const sorted = (ids: readonly string[]) => ids.toSorted();
+    expect(await companyFootprint(e, e.w.A), "a row of the import left after undo").toEqual({
+      listings: sorted([...aBefore.listings, edited]),
+      fields: aBefore.fields,
+      links: Object.fromEntries(
+        LINK_TABLES.map((t) => [
+          t,
+          sorted([...aBefore.links[t]!, ...editedOnly(aBeforeUndo.links[t]!)]),
+        ]),
+      ),
+    });
+    // Company B: its listings, fields, links and import run are untouched by A's undo.
+    expect(await companyFootprint(e, e.w.B), "undo in one company changed the other").toEqual(
+      bFootprint,
+    );
+    expect(await runOf(b.id), "undo in one company changed the other's import").toEqual(bRun);
   });
 });
 
@@ -953,6 +1144,12 @@ describe("customer page (E6)", () => {
       JSON.stringify(mine?.customFields ?? {}),
       "the note never reached the listing",
     ).toContain(SEED);
+    // S4 round 3 sweep (shape 3): the control as a relation — the whole note, in the field the import made.
+    const noteCode = (await noteFieldsOf(e, e.w.A))[0]?.code ?? "";
+    expect(
+      ((mine?.customFields ?? {}) as Record<string, unknown>)[noteCode],
+      "the note in the import's field is not the file's note cell, then the split note",
+    ).toBe(`khách đã xem · ${SEED}`);
     const unit = publicUnit(mine!, catalogAttributesOf(a)[mine!.id]);
     const text = publicUnitText(unit, PUBLIC_UNIT_WORDS);
     for (const out of [JSON.stringify(unit), text])
@@ -965,5 +1162,78 @@ describe("customer page (E6)", () => {
     const b = await asPerson(e.w, "LA", e.w.B, (c) => readInventory(c, e.w.id.LA));
     expect(JSON.stringify(b), "company B does not read its own split note").toContain("view sông");
     expect(JSON.stringify(b).includes(SEED), "company B read company A's note").toBe(false);
+  });
+
+  // S4 round 3, t7: the page's copy text (customerCopies, and inventorySendInput as the inventory page calls it) measured
+  // on the listing a real Apply wrote and readInventory read back — never on one written by hand in the reader's shape.
+  // The listing is made ready to send (status, price, legal status, occupant from the file; unit code from the catalog),
+  // so the copy door lets it through and the seed's absence means the redaction rule kept it out.
+  it("the copy text the page hands a customer, built from the listing the import wrote, carries no split note", async () => {
+    const e = await setUp("e6-chep");
+    const cookie = await e.cookieOf(e.w.A);
+    const SEED = "CANH-e6-chep-ghi-chu-tach-o";
+    const OWN = "khách đã xem";
+    const t = {
+      headers: [
+        "Mã căn",
+        "Pháp lý",
+        label("ListPrice"),
+        label("OccupantType"),
+        "Trạng thái",
+        NOTE_HEADER,
+      ],
+      rows: [
+        [
+          e.codes[0]!,
+          `Sổ hồng, ${SEED}`,
+          "4,65 tỷ",
+          label("OccupantOwner"),
+          label("StatusActive"),
+          OWN,
+        ],
+        [e.codes[1]!, "Sổ hồng", "3,2 tỷ", label("OccupantOwner"), label("StatusActive"), ""],
+      ],
+    };
+    const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+    expect(m.rows[0]!.note, "the seed is not a split note").toBe(SEED);
+    const fields = await noteFieldsOf(e, e.w.A);
+    expect(
+      fields.map((f) => f.name),
+      "the note column's field",
+    ).toEqual([NOTE_HEADER]);
+    const code = fields[0]!.code;
+    // The unit control in tests/chep-cho-khach-luat-an.test.ts writes its note under this code; a real import makes it.
+    expect(code, "the unit control's note field code is not the one an import makes").toBe(
+      UNIT_CONTROL_NOTE_CODE,
+    );
+    const a = await asPerson(e.w, "LA", e.w.A, (c) => readInventory(c, e.w.id.LA));
+    const mine = a.current.find((l) => l.id === listingIdOf(id, 0));
+    // Positive control: the listing as read holds the note, whole, in the field the import made.
+    const custom = (mine?.customFields ?? {}) as Record<string, unknown>;
+    expect(custom[code], "the note never reached the listing").toBe(`${OWN} · ${SEED}`);
+    expect(
+      [mine?.standardStatus, mine?.occupantType, mine?.legalStatus],
+      "the listing is not one the copy door lets through",
+    ).toEqual(["Active", "Owner", "Sổ hồng"]);
+    const catalog = catalogAttributesOf(a);
+    const rule = publicUnitText(publicUnit(mine!, catalog[mine!.id]), PUBLIC_UNIT_WORDS);
+    const copy = customerCopies(a.current, PUBLIC_UNIT_WORDS, catalog).find(
+      (c) => c.id === mine!.id,
+    );
+    const panel = inventorySendInput(a.current, rowsOf(a), catalog);
+    const page = panel.units[mine!.id]?.copyText;
+    // Relations, not presence: the copy door and the page give the rule's own text for this listing.
+    expect(copy?.copyText, "the copy door did not let the ready listing through").toBe(rule);
+    expect(page, "the page's copy text is not the rule's text").toBe(rule);
+    expect(rule, "the public price did not reach the customer's text").toContain("4,65 tỷ");
+    for (const [where, out] of [
+      ["customer data", JSON.stringify(publicUnit(mine!, catalog[mine!.id]))],
+      ["copy door", copy?.copyText ?? ""],
+      ["page copy text", page ?? ""],
+      ["send panel", JSON.stringify(panel)],
+    ] as const) {
+      expect(out.includes(SEED), `internal note on customer page: ${where}`).toBe(false);
+      expect(out.includes(OWN), `internal note on customer page: ${where}`).toBe(false);
+    }
   });
 });

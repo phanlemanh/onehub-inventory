@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { fold } from "@/modules/company-config";
 import {
+  cellKey,
   markTable,
   NO_CHOICES,
   readTable,
@@ -18,12 +19,22 @@ import {
   type MarkedTable,
   type Question,
 } from "@/modules/imports";
+import { NOTE_HEADER } from "@/modules/imports/known-words";
 
 const TODAY = "2026-12-20";
 const BASE: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+/** A company with its note field, so a note part of a cell that splits has a place to go (rule 56, S4 round 3 t5). */
+const NOTE_LAYER: LayerView = {
+  ...BASE,
+  fields: [{ code: "gc", name: NOTE_HEADER, kind: "text", options: [] }],
+};
 const CATALOG = { kind: "catalog" as const, via: "catalog" as const };
-const ctxOf = (rows: readonly (readonly string[])[], listed: readonly string[] = []) => ({
-  layer: BASE,
+const ctxOf = (
+  rows: readonly (readonly string[])[],
+  listed: readonly string[] = [],
+  layer: LayerView = BASE,
+) => ({
+  layer,
   today: TODAY,
   units: new Map(rows.map((r) => [fold(r[0]!), { ...CATALOG, unitKeys: [`k-${fold(r[0]!)}`] }])),
   listed: new Set(listed.map((code) => `k-${fold(code)}`)),
@@ -42,8 +53,12 @@ const ROWS = [
   ["TO-4", "HĐMB; bán rồi", ""],
   ["TO-5", "HĐMB", ""],
 ];
-const mark = (choices: Choices = NO_CHOICES, rows = ROWS, listed: string[] = []) =>
-  markTable({ headers: HEADERS, rows }, ctxOf(rows, listed), choices);
+const mark = (
+  choices: Choices = NO_CHOICES,
+  rows = ROWS,
+  listed: string[] = [],
+  layer: LayerView = BASE,
+) => markTable({ headers: HEADERS, rows }, ctxOf(rows, listed, layer), choices);
 const withProposal = (sold: boolean): Choices => ({ ...NO_CHOICES, proposals: { sold } });
 
 describe("one question for every row that says the unit is sold (AC-4)", () => {
@@ -120,12 +135,19 @@ describe("a proposal is not a value answer (AC-4)", () => {
     expect(changed, "a proposal reached the dictionary").toEqual([[1, 2]]);
     expect(after.flat().filter((c) => c.why === "chosen")).toEqual([]);
   });
+
+  it("positive control: a person's own answer for a cell does read as chosen", () => {
+    const t = mark({ ...withProposal(true), cells: { [cellKey(1, 2)]: { value: "Active" } } });
+    expect(t.cells.flat().filter((c) => c.why === "chosen")).toHaveLength(1);
+  });
 });
 
 describe("only rows the import creates carry a note and a proposal (Q10)", () => {
+  // The company has its note field, so a note part of a split cell has a place to go (with none, every such cell stays
+  // whole and no row could carry a note at all).
   it("a row whose unit is already listed and a row left out for a repeated unit carry neither", () => {
     const rows = [...ROWS, ["TO-1", "Sổ đỏ, chủ đi vắng, đã bán", ""]];
-    const t = mark(withProposal(true), rows, ["TO-2"]);
+    const t = mark(withProposal(true), rows, ["TO-2"], NOTE_LAYER);
     expect(
       t.rows.map((r) => [r.fate, r.note ?? null, r.proposal ?? null, r.statusTaken ?? null]),
     ).toEqual([
@@ -137,6 +159,30 @@ describe("only rows the import creates carry a note and a proposal (Q10)", () =>
       ["blocked", null, null, null],
     ]);
     expect(proposalsOf(t).map((q) => [q.rows, q.against])).toEqual([[[0, 3], []]]);
+  });
+
+  // «Sổ đỏ» is no value the column reads, so that cell gives no note on any row: the same check again with a cell whose
+  // note part does reach a created row (the control below).
+  it("a listed row and a repeated row whose cell has a note part carry neither", () => {
+    const cell = "Sổ hồng, chủ đi vắng, đã bán";
+    const rows = [...ROWS, ["TO-1", cell, ""], ["TO-8", cell, ""]];
+    const t = mark(withProposal(true), rows, ["TO-8"], NOTE_LAYER);
+    expect(
+      [5, 6].map((r) => [t.rows[r]!.fate, t.rows[r]!.note ?? null, t.rows[r]!.proposal ?? null]),
+    ).toEqual([
+      ["blocked", null, null],
+      ["listed", null, null],
+    ]);
+  });
+
+  it("positive control: the same cell on a row the import creates carries the note and the proposal", () => {
+    const rows = [...ROWS, ["TO-6", "Sổ hồng, chủ đi vắng, đã bán", ""]];
+    const t = mark(withProposal(true), rows, [], NOTE_LAYER);
+    expect([t.rows[5]!.fate, t.rows[5]!.note ?? null, t.rows[5]!.proposal ?? null]).toEqual([
+      "create",
+      "chủ đi vắng",
+      "sold",
+    ]);
   });
 });
 

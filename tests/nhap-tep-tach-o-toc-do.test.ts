@@ -82,13 +82,14 @@ const WHOLE_CELLS: readonly ((k: number) => string)[][] = [
   [(k) => `Thô ${k}`, () => "Hoàn thiện"],
 ];
 
-const cellOf = (pool: readonly ((k: number) => string)[], i: number) =>
-  pool[i % pool.length]!(i % DISTINCT);
+/** `distinct` is how many texts a column cycles through; Infinity gives every row texts of its own (the red control). */
+const cellOf = (pool: readonly ((k: number) => string)[], i: number, distinct = DISTINCT) =>
+  pool[i % pool.length]!(i % distinct);
 
-function rowsOf(n: number, split: boolean): string[][] {
+function rowsOf(n: number, split: boolean, distinct = DISTINCT): string[][] {
   return Array.from({ length: n }, (_, i) => {
     const pools = split ? [SPLIT_CELLS, LEGAL_CELLS, FIELD_CELLS, FIELD_CELLS] : WHOLE_CELLS;
-    return [`A-${i}`, ...pools.map((pool) => cellOf(pool, i))];
+    return [`A-${i}`, ...pools.map((pool) => cellOf(pool, i, distinct))];
   });
 }
 
@@ -106,8 +107,8 @@ const ctxOf = (rows: readonly string[][], columns?: readonly ColumnMatch[]) => (
 });
 
 /** The calls one reading of the file makes: as the preview reads it, and as a batch reads it by the pinned columns. */
-function callsOf(n: number, split = true) {
-  const rows = rowsOf(n, split);
+function callsOf(n: number, split = true, distinct = DISTINCT) {
+  const rows = rowsOf(n, split, distinct);
   calls.redact = 0;
   calls.group = 0;
   const table = markTable({ headers: HEADERS, rows }, ctxOf(rows), CHOICES);
@@ -130,9 +131,9 @@ const splitIn = (table: MarkedTable, column: number) => {
 };
 
 /** The calls one more row costs, from a reading of `n` rows and one of four times as many. */
-function perRow(n: number, split: boolean) {
-  const small = callsOf(n, split);
-  const large = callsOf(4 * n, split);
+function perRow(n: number, split: boolean, distinct = DISTINCT) {
+  const small = callsOf(n, split, distinct);
+  const large = callsOf(4 * n, split, distinct);
   const slope = (pick: (c: ReturnType<typeof callsOf>) => number) =>
     (pick(large) - pick(small)) / (3 * n);
   return {
@@ -183,5 +184,12 @@ describe("a file whose cells split costs the same per row as one whose cells sta
     expect(split.group, "split rules worked out again for each cell").toBeLessThanOrEqual(
       whole.group + 2,
     );
+  });
+
+  // Shape 4 (S4 round 4): the slope of 0 above is only worth its green if the slope can be more than 0. A file whose every
+  // row writes texts of its own gives the redaction rule new texts on every row, so the same measure climbs with the rows.
+  it("red control: the slope climbs when every row brings new texts", () => {
+    const fresh = perRow(DISTINCT * 2, true, Infinity);
+    expect(fresh.redact, "the slope measure cannot see a per-row cost").toBeGreaterThan(1);
   });
 });

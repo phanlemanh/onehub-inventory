@@ -175,6 +175,32 @@ describe("splitCell: separator × position (AC-1)", () => {
       expect(badPlaces(raw, splitCell(raw))).toEqual([]);
     },
   );
+
+  // Shape 4 (S4 round 3, round 4 close): the guard above is only worth its green if it can go red.
+  it("badPlaces sees a part off its place, untrimmed, empty or overlapping (its own red directions)", () => {
+    const raw = "Sổ hồng, đã bán";
+    const good = splitCell(raw);
+    expect(
+      good.map((p) => [p.text, p.start, p.end]),
+      "the control parts",
+    ).toEqual([
+      ["Sổ hồng", 0, 7],
+      ["đã bán", 9, 15],
+    ]);
+    expect(badPlaces(raw, good), "control: the cell's own parts").toEqual([]);
+    const head = good[0]!;
+    const tail = good[1]!;
+    expect(badPlaces(raw, [{ ...head, start: 1, end: 8 }, tail])).toContain(
+      `part not at its place: ${raw} Sổ hồng`,
+    );
+    expect(badPlaces(raw, [head, { text: " đã bán", start: 8, end: 15 }])).toContain(
+      `part not trimmed: ${raw} « đã bán»`,
+    );
+    expect(badPlaces(raw, [head, { text: "", start: 7, end: 7 }, tail])).toContain(
+      `part not trimmed: ${raw} «»`,
+    );
+    expect(badPlaces(raw, [head, head])).toContain(`parts overlap: ${raw}`);
+  });
 });
 
 describe("the sale and deposit words (AC-3, Cổng 1.5)", () => {
@@ -243,6 +269,35 @@ describe("the sale and deposit words (AC-3, Cổng 1.5)", () => {
       null,
     ]);
   });
+  // Hỏi-2 names the sale words «cùng cách viết hoa thường, có dấu hay không»: every word crossed with every writing.
+  const SALE_FORMS = [
+    "đã bán",
+    "bán rồi",
+    "đã bán T11",
+    "đã bán tháng 5",
+    "đã bán T11/2024",
+    "sold",
+  ];
+  const noMarks = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D");
+  const WRITINGS: { name: string; write: (s: string) => string }[] = [
+    { name: "as written", write: (s) => s },
+    { name: "upper", write: (s) => s.toUpperCase() },
+    { name: "title", write: (s) => s.replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase()) },
+    { name: "no marks", write: noMarks },
+    { name: "no marks upper", write: (s) => noMarks(s).toUpperCase() },
+  ];
+  it.each(
+    SALE_FORMS.flatMap((word) =>
+      WRITINGS.map((w) => ({ name: `${word} × ${w.name}`, part: w.write(word) })),
+    ),
+  )("sold, every writing: $name", ({ part }) => {
+    expect(saleSignalOf(part), `sale word missed: ${part}`).toBe("sold");
+  });
   it.each(NOT_DEPOSIT)("not a deposit: %j", (part) => {
     expect(depositOf(part), `not a deposit read as one: ${part}`).toBe(false);
   });
@@ -294,6 +349,20 @@ const HAND = JSON.parse(readFileSync(join(DIR, "dap-an.json"), "utf8")) as HandA
 const SPLIT = HAND.cells.filter((c) => c.split);
 const where = (c: HandCell) => `row ${c.row} ${c.code} ${c.column}`;
 
+/** The split hand cells whose own parts do not give their own value, note and signal: the hand answers' self-check. */
+function handOff(cells: readonly HandCell[]): string[] {
+  return cells.flatMap((c) => {
+    const parts = c.parts ?? [];
+    const notes = parts.filter((p) => p.to === "note").map((p) => p.text);
+    const signal = parts.some((p) => p.to === "signal") ? "sold" : null;
+    const values = parts.filter((p) => p.to === "value").length;
+    const valued = values === 1 || (values > 1 && c.value === null);
+    return valued && JSON.stringify(notes) === JSON.stringify(c.note) && signal === c.signal
+      ? []
+      : [where(c)];
+  });
+}
+
 describe("the fixture o-nhieu-nghia.xlsx (AC-2, AC-8)", () => {
   let headers: string[] = [];
   let rows: string[][] = [];
@@ -322,21 +391,27 @@ describe("the fixture o-nhieu-nghia.xlsx (AC-2, AC-8)", () => {
 
   it("the hand answers lose no character and agree with themselves", () => {
     expect(SPLIT.flatMap((c) => misplaced(c.raw, c.parts ?? []))).toEqual([]);
-    const off = SPLIT.flatMap((c) => {
-      const parts = c.parts ?? [];
-      const notes = parts.filter((p) => p.to === "note").map((p) => p.text);
-      const signal = parts.some((p) => p.to === "signal") ? "sold" : null;
-      const values = parts.filter((p) => p.to === "value").length;
-      const valued = values === 1 || (values > 1 && c.value === null);
-      return valued && JSON.stringify(notes) === JSON.stringify(c.note) && signal === c.signal
-        ? []
-        : [where(c)];
-    });
+    const off = handOff(SPLIT);
     expect(off).toEqual([]);
     expect([HAND.cells.length, SPLIT.length, HAND.cells.length - SPLIT.length]).toEqual([
       HAND.counts.cells,
       HAND.counts.split,
       HAND.counts.notSplit,
+    ]);
+  });
+
+  it("the self-check sees a hand answer that disagrees with its parts (its own red directions)", () => {
+    const noted = SPLIT.find((c) => (c.note ?? []).length > 0)!;
+    const signalled = SPLIT.find((c) => c.signal === "sold")!;
+    const twoValues = SPLIT.find(
+      (c) => (c.parts ?? []).filter((p) => p.to === "value").length > 1,
+    )!;
+    const all = [noted, signalled, twoValues];
+    expect(handOff(all), "control: as written they agree").toEqual([]);
+    expect(handOff([{ ...noted, note: [...(noted.note ?? []), "thêm"] }])).toEqual([where(noted)]);
+    expect(handOff([{ ...signalled, signal: null }])).toEqual([where(signalled)]);
+    expect(handOff([{ ...twoValues, value: "x" }]), "two values read and a value given").toEqual([
+      where(twoValues),
     ]);
   });
 
@@ -396,24 +471,72 @@ const ctxOf = (rows: readonly (readonly string[])[], layer: LayerView = BASE) =>
 const gaveOf = (c: CellMark | undefined) =>
   c?.split ? { value: c.value, note: c.split.note, signal: c.split.signal } : ("whole" as const);
 
-type Kind = "closed" | "free" | "field" | "building" | "code-part" | "unit code";
-type PartKind = "read+note" | "read+signal" | "read+deposit" | "no read+signal" | "two reads";
+/**
+ * The column kinds of E1's matrix (evals.yaml E1, contract «Trục loại cột»): the allow-list's three split kinds (a closed
+ * set, a standard free text, an own field, of text and of number), the dropped column, and the kinds outside the
+ * allow-list (the tower, a part of the unit code, the unit code itself).
+ */
+type Kind =
+  "closed" | "free" | "field" | "number field" | "skip" | "building" | "code-part" | "unit code";
+/**
+ * The part kinds of E1's matrix (contract «Trục phần»). The rule each one is held to:
+ * - read+note: the part the column reads goes to the field, the rest to the note (Hỏi-1); an own field only gives up its
+ *   sale part, so with no sale part it stays whole.
+ * - read+signal, no read+signal: the sale part always comes out as the row's proposal (Hỏi-2, d-20261220T091049Z-13).
+ * - read+deposit: «đã cọc» goes to the note as written, never a proposal (Cổng 1.5, d-20261220T084447Z-9).
+ * - two reads: two values read never split, in any kind.
+ * - unknown only: no part reads and none is a sale: the cell stays whole and a closed column keeps NT-C2's question.
+ * - lone unread: one unread part next to a separator is one part: it stays whole and keeps NT-C2's question.
+ * - phone: a cell with a phone number never splits, in any kind, and no phone reaches the note (Global Constraints).
+ * - doubt: a cell NT-C asks about (`isAskedReason`) never splits and keeps NT-C's question. Where the column asks no such
+ *   question the same text is no doubt and splits by its kind's rule (see IMPOSSIBLE below).
+ */
+type PartKind =
+  | "read+note"
+  | "read+signal"
+  | "read+deposit"
+  | "no read+signal"
+  | "two reads"
+  | "unknown only"
+  | "lone unread"
+  | "phone"
+  | "doubt: day"
+  | "doubt: two ways";
 type Gave = ReturnType<typeof gaveOf>;
 
-/** One column of each kind, its other rows (the whole cells a free column reads by) and the choice that makes it. */
+const PHONE = "gọi 0900 000 002";
+/** A number field of the company's own: the column where NT-C asks its doubts of a number (excel-date, two ways). */
+const NUMBER_FIELD: Choices = {
+  ...NO_CHOICES,
+  columns: { 1: { target: { newField: { name: "Số tầng cao", kind: "number", options: [] } } } },
+};
+const isDoubt = (part: PartKind) => part === "doubt: day" || part === "doubt: two ways";
+
+/**
+ * One column of each kind, its other rows (the whole cells a free column reads by), the choice that makes it and the
+ * cell the matrix reads. On the unit code the doubt is NT-C's own question of that column: the same code on two rows
+ * (duplicate-unit), read on the row left out.
+ */
 function tableOf(
   kind: Kind,
   cell: string,
-): { headers: string[]; rows: string[][]; choices: Choices } {
+  part?: PartKind,
+): { headers: string[]; rows: string[][]; choices: Choices; at: [number, number] } {
   const other = (cells: string[]) => cells.map((c, i) => [`TO-${i + 2}`, c]);
   switch (kind) {
     case "closed":
-      return { headers: ["Mã căn", "Loại căn"], rows: [["TO-1", cell]], choices: NO_CHOICES };
+      return {
+        headers: ["Mã căn", "Loại căn"],
+        rows: [["TO-1", cell]],
+        choices: NO_CHOICES,
+        at: [0, 1],
+      };
     case "free":
       return {
         headers: ["Mã căn", "Pháp lý"],
         rows: [["TO-1", cell], ...other(["Sổ hồng", "HĐMB"])],
         choices: NO_CHOICES,
+        at: [0, 1],
       };
     case "field":
       return {
@@ -425,9 +548,30 @@ function tableOf(
             1: { target: { newField: { name: "Tình trạng căn", kind: "text", options: [] } } },
           },
         },
+        at: [0, 1],
+      };
+    case "number field":
+      return {
+        headers: ["Mã căn", "Số tầng cao"],
+        rows: [["TO-1", cell], ...other(["12", "14"])],
+        choices: NUMBER_FIELD,
+        at: [0, 1],
+      };
+    case "skip":
+      // The free column's own cells, dropped: the cells most ready to split, in a column that never reads them.
+      return {
+        headers: ["Mã căn", "Pháp lý"],
+        rows: [["TO-1", cell], ...other(["Sổ hồng", "HĐMB"])],
+        choices: { ...NO_CHOICES, columns: { 1: { target: { skip: true } } } },
+        at: [0, 1],
       };
     case "building":
-      return { headers: ["Mã căn", "Toà"], rows: [["TO-1", cell]], choices: NO_CHOICES };
+      return {
+        headers: ["Mã căn", "Toà"],
+        rows: [["TO-1", cell]],
+        choices: NO_CHOICES,
+        at: [0, 1],
+      };
     case "code-part": {
       // A column whose cells begin the row's unit code is guessed a part of the code (guess.ts «code-part»).
       const codes = ["S1.01", "S1.02", "S1.03", "S1.04", "S1.05"];
@@ -435,16 +579,32 @@ function tableOf(
         headers: ["Mã căn", "Dãy"],
         rows: [["S1.06", cell], ...codes.map((c) => [c, "S1"])],
         choices: NO_CHOICES,
+        at: [0, 1],
       };
     }
     case "unit code":
-      return { headers: ["Mã căn", "Pháp lý"], rows: [[cell, "Sổ hồng"]], choices: NO_CHOICES };
+      return part && isDoubt(part)
+        ? {
+            headers: ["Mã căn", "Pháp lý"],
+            rows: [
+              [cell, "Sổ hồng"],
+              [cell, "HĐMB"],
+            ],
+            choices: NO_CHOICES,
+            at: [1, 0],
+          }
+        : {
+            headers: ["Mã căn", "Pháp lý"],
+            rows: [[cell, "Sổ hồng"]],
+            choices: NO_CHOICES,
+            at: [0, 0],
+          };
   }
 }
 
 /** The cell each kind is tried with, for a part kind and a separator. */
 const CELLS: Record<
-  "closed" | "free" | "field" | "name",
+  "closed" | "free" | "field" | "number" | "name",
   Record<PartKind, (s: string) => string>
 > = {
   closed: {
@@ -453,6 +613,11 @@ const CELLS: Record<
     "read+deposit": (s) => `Căn hộ${s}đã cọc`,
     "no read+signal": (s) => `view sông${s}đã bán`,
     "two reads": (s) => `Căn hộ${s}Nhà phố`,
+    "unknown only": (s) => `view sông${s}nhìn hồ`,
+    "lone unread": (s) => `${s}view sông`,
+    phone: (s) => `Căn hộ${s}${PHONE}${s}đã bán`,
+    "doubt: day": (s) => `5/11/2024${s}đã bán`,
+    "doubt: two ways": (s) => `1.234${s}đã bán`,
   },
   free: {
     "read+note": (s) => `Sổ hồng${s}chủ k nghe máy`,
@@ -460,6 +625,11 @@ const CELLS: Record<
     "read+deposit": (s) => `Sổ hồng${s}đã cọc`,
     "no read+signal": (s) => `chủ k nghe máy${s}đã bán`,
     "two reads": (s) => `Sổ hồng${s}HĐMB`,
+    "unknown only": (s) => `chủ k nghe máy${s}view sông`,
+    "lone unread": (s) => `${s}chủ k nghe máy`,
+    phone: (s) => `Sổ hồng${s}${PHONE}${s}đã bán`,
+    "doubt: day": (s) => `5/11/2024${s}đã bán`,
+    "doubt: two ways": (s) => `1.234${s}đã bán`,
   },
   field: {
     "read+note": (s) => `Hoàn thiện${s}nội thất cơ bản`,
@@ -467,6 +637,23 @@ const CELLS: Record<
     "read+deposit": (s) => `Hoàn thiện${s}đã cọc`,
     "no read+signal": (s) => `chủ k nghe máy${s}đã bán`,
     "two reads": (s) => `Hoàn thiện${s}Thô`,
+    "unknown only": (s) => `nội thất cơ bản${s}view sông`,
+    "lone unread": (s) => `${s}nội thất cơ bản`,
+    phone: (s) => `Hoàn thiện${s}${PHONE}${s}đã bán`,
+    "doubt: day": (s) => `5/11/2024${s}đã bán`,
+    "doubt: two ways": (s) => `1.234${s}đã bán`,
+  },
+  number: {
+    "read+note": (s) => `12${s}view sông`,
+    "read+signal": (s) => `12${s}đã bán`,
+    "read+deposit": (s) => `12${s}đã cọc`,
+    "no read+signal": (s) => `view sông${s}đã bán`,
+    "two reads": (s) => `12${s}14`,
+    "unknown only": (s) => `view sông${s}nhìn hồ`,
+    "lone unread": (s) => `${s}view sông`,
+    phone: (s) => `12${s}${PHONE}${s}đã bán`,
+    "doubt: day": (s) => `5/11/2024${s}đã bán`,
+    "doubt: two ways": (s) => `1.234${s}đã bán`,
   },
   name: {
     "read+note": (s) => `Ocean Park 2${s}The Empire`,
@@ -474,59 +661,180 @@ const CELLS: Record<
     "read+deposit": (s) => `Toà A${s}đã cọc`,
     "no read+signal": (s) => `Toà A${s}Khu B${s}đã bán`,
     "two reads": (s) => `Ocean Park 3${s}The Crown`,
+    "unknown only": (s) => `Toà A${s}Khu B`,
+    "lone unread": (s) => `${s}The Empire`,
+    phone: (s) => `The Empire${s}${PHONE}${s}đã bán`,
+    "doubt: day": (s) => `5/11/2024${s}đã bán`,
+    "doubt: two ways": (s) => `1.234${s}đã bán`,
   },
 };
+
+const CELLS_OF: Record<Kind, keyof typeof CELLS> = {
+  closed: "closed",
+  free: "free",
+  field: "field",
+  "number field": "number",
+  // The dropped column is tried with the free column's cells: every one of them splits where the column is read.
+  skip: "free",
+  building: "name",
+  "code-part": "name",
+  "unit code": "name",
+};
+
+/**
+ * What a cell gives, and whether its cell asks (`ask` only where the rule says who asks: NT-C2's value question on a
+ * closed column, NT-C's doubt). The row's note and proposal follow from `gave`: a split cell's note parts joined, its
+ * signal; a whole cell gives the row neither.
+ */
+interface Want {
+  gave: Gave;
+  ask?: boolean;
+}
+
+const WHOLE: Want = { gave: "whole" };
+const sold = (value: string | number | null, note: string[] = []): Want => ({
+  gave: { value, note, signal: "sold" },
+});
 
 /** What each split kind gives (Hỏi-4, d-20261220T091049Z-13); the kinds of the allow-list's outside give nothing. */
-const GIVES: Record<"closed" | "free" | "field", Record<PartKind, Gave>> = {
+const GIVES: Record<"closed" | "free" | "field" | "number field", Record<PartKind, Want>> = {
   closed: {
-    "read+note": { value: "Condominium", note: ["view sông"], signal: null },
-    "read+signal": { value: "Condominium", note: [], signal: "sold" },
-    "read+deposit": { value: "Condominium", note: ["đã cọc"], signal: null },
-    "no read+signal": { value: null, note: [], signal: "sold" },
-    "two reads": "whole",
+    "read+note": { gave: { value: "Condominium", note: ["view sông"], signal: null } },
+    "read+signal": sold("Condominium"),
+    "read+deposit": { gave: { value: "Condominium", note: ["đã cọc"], signal: null } },
+    "no read+signal": sold(null),
+    "two reads": WHOLE,
+    "unknown only": { gave: "whole", ask: true },
+    "lone unread": { gave: "whole", ask: true },
+    phone: WHOLE,
+    // A closed column asks no doubt of NT-C: «5/11/2024» and «1.234» are parts it does not read.
+    "doubt: day": sold(null),
+    "doubt: two ways": sold(null),
   },
   free: {
-    "read+note": { value: "Sổ hồng", note: ["chủ k nghe máy"], signal: null },
-    "read+signal": { value: "Sổ hồng", note: [], signal: "sold" },
-    "read+deposit": { value: "Sổ hồng", note: ["đã cọc"], signal: null },
-    "no read+signal": { value: "chủ k nghe máy", note: [], signal: "sold" },
-    "two reads": "whole",
+    "read+note": { gave: { value: "Sổ hồng", note: ["chủ k nghe máy"], signal: null } },
+    "read+signal": sold("Sổ hồng"),
+    "read+deposit": { gave: { value: "Sổ hồng", note: ["đã cọc"], signal: null } },
+    "no read+signal": sold("chủ k nghe máy"),
+    "two reads": WHOLE,
+    "unknown only": WHOLE,
+    "lone unread": WHOLE,
+    phone: WHOLE,
+    // A free text asks no doubt of NT-C: the part that is no sale is kept as written.
+    "doubt: day": sold("5/11/2024"),
+    "doubt: two ways": sold("1.234"),
   },
   field: {
-    "read+note": "whole",
-    "read+signal": { value: "Hoàn thiện", note: [], signal: "sold" },
-    "read+deposit": "whole",
-    "no read+signal": { value: "chủ k nghe máy", note: [], signal: "sold" },
-    "two reads": "whole",
+    "read+note": WHOLE,
+    "read+signal": sold("Hoàn thiện"),
+    "read+deposit": WHOLE,
+    "no read+signal": sold("chủ k nghe máy"),
+    "two reads": WHOLE,
+    "unknown only": WHOLE,
+    "lone unread": WHOLE,
+    phone: WHOLE,
+    // An own field of text asks no doubt of NT-C: it gives up its sale part and keeps the rest as written.
+    "doubt: day": sold("5/11/2024"),
+    "doubt: two ways": sold("1.234"),
+  },
+  "number field": {
+    "read+note": WHOLE,
+    "read+signal": sold(12),
+    "read+deposit": WHOLE,
+    // The rest reads as today: «view sông» is no number, so the field has no value for it.
+    "no read+signal": sold(null),
+    "two reads": WHOLE,
+    "unknown only": WHOLE,
+    "lone unread": WHOLE,
+    phone: WHOLE,
+    "doubt: day": { gave: "whole", ask: true },
+    "doubt: two ways": { gave: "whole", ask: true },
   },
 };
 
-const KINDS: Kind[] = ["closed", "free", "field", "building", "code-part", "unit code"];
+/** The outside of the allow-list: never split; on the unit code a doubt is NT-C's duplicate-unit question. */
+const outside = (kind: Kind, part: PartKind): Want =>
+  kind === "unit code" && isDoubt(part) ? { gave: "whole", ask: true } : WHOLE;
+
+const KINDS: Kind[] = [
+  "closed",
+  "free",
+  "field",
+  "number field",
+  "skip",
+  "building",
+  "code-part",
+  "unit code",
+];
 const PART_KINDS: PartKind[] = [
   "read+note",
   "read+signal",
   "read+deposit",
   "no read+signal",
   "two reads",
+  "unknown only",
+  "lone unread",
+  "phone",
+  "doubt: day",
+  "doubt: two ways",
 ];
+
+// Cells of kind × separator × part that cannot be written as the eval names them, and why. They still run (the same
+// text, by the rule of the kind it lands in); this says what they do not prove.
+// - closed, free, field, skip, building, code-part × every separator × doubt (22 × 6 kinds = 132 cells): NT-C asks a doubt
+//   (excel-date, number-two-ways) only of a number or price column, price-far only of a standard price column (never in
+//   the allow-list), duplicate-unit only of the unit code. There the doubt text is a plain part; the number field and the
+//   unit code carry the doubt itself.
+// - field, number field × every separator × the «read» of read+note, read+signal, two reads: an own field reads no part as
+//   a value (planSplit, kind field), so «read» there is the field's own whole value and read+note, two reads stay whole.
+// - every kind × lone unread written with no separator at all: off the separator axis by definition; the matrix puts the
+//   separator at the cell's edge, which leaves one part (the cell of one part with no separator is NO_SPLIT's ground).
+// - unit code × doubt: the text cannot make the doubt, the file does (the same code on two rows): the matrix reads the
+//   row left out, where NT-C asks duplicate-unit.
+
 const TABLE_MATRIX = KINDS.flatMap((kind) =>
   SEPARATORS.flatMap((s) =>
     PART_KINDS.map((part) => {
-      const cells =
-        kind === "closed" || kind === "free" || kind === "field" ? CELLS[kind] : CELLS.name;
-      const want =
-        kind === "closed" || kind === "free" || kind === "field" ? GIVES[kind][part] : "whole";
-      return { name: `${kind} × ${s.name} × ${part}`, kind, raw: cells[part](s.sep), want };
+      const raw = CELLS[CELLS_OF[kind]][part](s.sep);
+      const want = kind in GIVES ? GIVES[kind as keyof typeof GIVES][part] : outside(kind, part);
+      return { name: `${kind} × ${s.name} × ${part}`, kind, part, raw, want };
     }),
   ),
 );
 
 /** The pinned message of a wrong turn: a name cut at a dash, a column outside the allow-list split, a part misread. */
-function wrongTurn(kind: Kind, raw: string, name: string): string {
-  if (kind === "building") return `name cut at a dash: ${raw}`;
-  if (kind === "code-part" || kind === "unit code") return `column split: ${kind}: ${raw}`;
+function wrongTurn(kind: Kind, part: PartKind, raw: string, name: string): string {
+  if (part === "phone") return `a phone reached the note: ${name}`;
+  if (isDoubt(part) && (kind === "number field" || kind === "unit code"))
+    return `a doubt cell was split: ${name}`;
+  if (kind === "building") return `name cut at a dash: ${raw} (${name})`;
+  if (kind === "code-part" || kind === "unit code" || kind === "skip")
+    return `column split: ${kind}: ${raw} (${name})`;
   return name;
+}
+
+/** What the matrix reads of a cell: what it gave, the row's note and proposal, and whether it asks where `want` says. */
+function seen(t: MarkedTable, at: readonly [number, number], want: Want) {
+  const cell = t.cells[at[0]]![at[1]];
+  const row = t.rows[at[0]]!;
+  return {
+    gave: gaveOf(cell),
+    note: row.note,
+    proposal: row.proposal,
+    ...(want.ask === undefined ? {} : { ask: cell?.mark === "ask" }),
+  };
+}
+
+function expected(want: Want) {
+  const g = want.gave;
+  const note = g === "whole" || g.note.length === 0 ? undefined : g.note.join(", ");
+  const proposal = g === "whole" || g.signal === null ? undefined : g.signal;
+  return {
+    gave: g,
+    note,
+    proposal,
+    ...(want.ask === undefined ? {} : { ask: want.ask }),
+  };
 }
 
 describe("a split cell gives its column one value, a note and a signal (E1, table part)", () => {
@@ -535,32 +843,119 @@ describe("a split cell gives its column one value, a note and a signal (E1, tabl
     expect(markTable({ headers, rows }, ctxOf(rows), choices).columns[1]!.why).toBe("code-part");
   });
 
-  it.each(TABLE_MATRIX)("$name", ({ name, kind, raw, want }) => {
-    const { headers, rows, choices } = tableOf(kind, raw);
-    const t = markTable({ headers, rows }, ctxOf(rows), choices);
-    const at = kind === "unit code" ? 0 : 1;
-    expect(gaveOf(t.cells[0]![at]), wrongTurn(kind, raw, name)).toEqual(want);
+  it("the matrix crosses every kind, separator and part kind", () => {
+    const names = new Set(TABLE_MATRIX.map((c) => c.name));
+    expect([names.size, TABLE_MATRIX.length]).toEqual([
+      KINDS.length * SEPARATORS.length * PART_KINDS.length,
+      KINDS.length * SEPARATORS.length * PART_KINDS.length,
+    ]);
   });
+
+  it.each(TABLE_MATRIX)("$name", ({ name, kind, part, raw, want }) => {
+    const { headers, rows, choices, at } = tableOf(kind, raw, part);
+    const t = markTable({ headers, rows }, ctxOf(rows), choices);
+    expect(seen(t, at, want), wrongTurn(kind, part, raw, name)).toEqual(expected(want));
+  });
+
+  // The cells that must not split (E1 «đối chứng không tách») through markTable in every kind that splits: one part
+  // gives the column nothing new, the row no note and no proposal.
+  const SPLIT_KINDS: Kind[] = ["closed", "free", "field", "number field"];
+  it.each(
+    SPLIT_KINDS.flatMap((kind) =>
+      NO_SPLIT.map((c) => ({ ...c, kind, name: `${kind} × ${c.raw}` })),
+    ),
+  )("no split in a column: $name", ({ kind, raw, why }) => {
+    const { headers, rows, choices, at } = tableOf(kind, raw);
+    const t = markTable({ headers, rows }, ctxOf(rows), choices);
+    expect(seen(t, at, WHOLE), `${why} (${kind})`).toEqual(expected(WHOLE));
+  });
+});
+
+// E2 over the table part of E1 (evals.yaml E2: «mọi ô của ma trận E1»): every cell the matrix splits, counted at the
+// places markTable gave its characters — the text its column read, the note, and the sale word of the proposal. The sale
+// word of every matrix cell is «đã bán», so the counter needs no split of its own to find it.
+const SOLD_WORD = "đã bán";
+describe("no character lost in the E1 table matrix (AC-2, E2)", () => {
+  it.each(TABLE_MATRIX.filter((c) => c.want.gave !== "whole"))(
+    "table cell: $name",
+    ({ name, kind, part, raw }) => {
+      const { headers, rows, choices, at } = tableOf(kind, raw, part);
+      const split = markTable({ headers, rows }, ctxOf(rows), choices).cells[at[0]]![at[1]]?.split;
+      const places = split
+        ? [split.read, ...split.note, ...(split.signal === "sold" ? [SOLD_WORD] : [])]
+        : [];
+      expect(
+        split
+          ? misplaced(
+              raw,
+              places.map((text) => ({ text })),
+            )
+          : [`not split: ${raw}`],
+        name,
+      ).toEqual([]);
+    },
+  );
 });
 
 describe("cells that stay whole (Global Constraints, AC-1)", () => {
   const one = (headers: string[], rows: string[][], choices: Choices = NO_CHOICES) =>
     markTable({ headers, rows }, ctxOf(rows), choices);
 
-  it.each([
-    { column: "Loại căn", raw: "Căn hộ / gọi 0900 000 002" },
-    { column: "Pháp lý", raw: "Sổ hồng, chủ [Tên] 0900 000 001, đã bán" },
-    { column: "Pháp lý", raw: "Sổ hồng, gọi 0900 000 003" },
-    { column: "Pháp lý", raw: "Nguyễn Văn Mẫu, đã bán" },
-  ])("a cell holding a phone or a name stays whole: $raw", ({ column, raw }) => {
-    const rows = [
-      ["TO-1", raw],
-      ["TO-2", "Sổ hồng"],
-    ];
+  /** Each cell with a phone or a name, and its pair: the same cell with that part written as a plain note. */
+  const PERSONAL = [
+    {
+      column: "Loại căn",
+      raw: "Căn hộ / gọi 0900 000 002",
+      pair: "Căn hộ / gọi lại sau",
+      gives: { value: "Condominium", note: ["gọi lại sau"], signal: null },
+    },
+    {
+      column: "Pháp lý",
+      raw: "Sổ hồng, chủ [Tên] 0900 000 001, đã bán",
+      pair: "Sổ hồng, chủ đi vắng, đã bán",
+      gives: { value: "Sổ hồng", note: ["chủ đi vắng"], signal: "sold" },
+    },
+    {
+      column: "Pháp lý",
+      raw: "Sổ hồng, gọi 0900 000 003",
+      pair: "Sổ hồng, gọi lại sau",
+      gives: { value: "Sổ hồng", note: ["gọi lại sau"], signal: null },
+    },
+    {
+      column: "Pháp lý",
+      raw: "Nguyễn Văn Mẫu, đã bán",
+      pair: "chủ đi vắng, đã bán",
+      gives: { value: "chủ đi vắng", note: [], signal: "sold" },
+    },
+    // The name in a note part: the pair shows the note check of this cell can go red.
+    {
+      column: "Pháp lý",
+      raw: "Sổ hồng, Nguyễn Văn Mẫu, đã bán",
+      pair: "Sổ hồng, chủ đi vắng, đã bán",
+      gives: { value: "Sổ hồng", note: ["chủ đi vắng"], signal: "sold" },
+    },
+  ];
+  const personalRows = (raw: string) => [
+    ["TO-1", raw],
+    ["TO-2", "Sổ hồng"],
+  ];
+
+  it.each(PERSONAL)("a cell holding a phone or a name stays whole: $raw", ({ column, raw }) => {
+    const rows = personalRows(raw);
     const t = one(["Mã căn", column], rows);
     expect(t.cells[0]![1]!.split, `a phone reached the note: ${raw}`).toBeUndefined();
     expect(t.rows[0]!.note, `a phone reached the note: ${raw}`).toBeUndefined();
   });
+
+  it.each(PERSONAL)(
+    "paired control: the same cell without the phone or name splits: $pair",
+    ({ column, pair, gives }) => {
+      const rows = personalRows(pair);
+      const t = one(["Mã căn", column], rows);
+      expect(gaveOf(t.cells[0]![1]), `the pair of a personal cell: ${pair}`).toEqual(gives);
+      expect(t.rows[0]!.note).toBe(gives.note.length ? gives.note.join(", ") : undefined);
+    },
+  );
 
   const numberField: Choices = {
     ...NO_CHOICES,
@@ -641,6 +1036,20 @@ describe("cells that stay whole (Global Constraints, AC-1)", () => {
     ]);
     expect(t.rows[0]!.note).toBeUndefined();
   });
+
+  it("paired control: the same row with a note the field can hold splits both cells and keeps the note", () => {
+    const short = `view ${"x".repeat(10)}`;
+    const rows = [
+      ["TO-1", `Căn hộ, ${short}`, `Sổ hồng, ${short}`],
+      ["TO-2", "Căn hộ", "Sổ hồng"],
+    ];
+    const t = one(["Mã căn", "Loại căn", "Pháp lý"], rows);
+    expect([gaveOf(t.cells[0]![1]), gaveOf(t.cells[0]![2])]).toEqual([
+      { value: "Condominium", note: [short], signal: null },
+      { value: "Sổ hồng", note: [short], signal: null },
+    ]);
+    expect(t.rows[0]!.note).toBe(`${short}, ${short}`);
+  });
 });
 
 /** The masked-twin axis (d-20261220T084447Z-10): a cell one of whose parts spells a masked cell of its column. */
@@ -691,22 +1100,46 @@ describe("a twin of a masked cell stays whole (E1, masked-twin axis)", () => {
     expect(cell?.split, "masked twin split: masked cell on a row left out").toBeUndefined();
   });
 
-  it("a twin in a closed column", () => {
+  it("paired control: on the same rows, a cell that spells no masked cell splits after the row left out", () => {
+    expect(gaveOf(free("Nguyễn Văn Mẫu", "Sổ hồng, chủ đi vắng, đã bán", true))).toEqual({
+      value: "Sổ hồng",
+      note: ["chủ đi vắng"],
+      signal: "sold",
+    });
+  });
+
+  const closedTwin = (twin: string) => {
     const rows = [
       ["TO-1", "Nguyễn Văn Mẫu"],
-      ["TO-2", "Căn hộ, nguyễn văn mẫu"],
+      ["TO-2", twin],
     ];
-    const t = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES);
-    expect(t.cells[1]![1]!.split, "masked twin split: closed column").toBeUndefined();
+    return markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES)
+      .cells[1]![1];
+  };
+
+  it("a twin in a closed column", () => {
+    expect(
+      closedTwin("Căn hộ, nguyễn văn mẫu")!.split,
+      "masked twin split: closed column",
+    ).toBeUndefined();
   });
 
   it("a twin inside a longer part of a closed column", () => {
-    const rows = [
-      ["TO-1", "Nguyễn Văn Mẫu"],
-      ["TO-2", "Căn hộ, nguyễn văn mẫu đi vắng"],
-    ];
-    const t = markTable({ headers: ["Mã căn", "Loại căn"], rows }, ctxOf(rows), NO_CHOICES);
-    expect(t.cells[1]![1]!.split, "masked twin split: inside a closed part").toBeUndefined();
+    expect(
+      closedTwin("Căn hộ, nguyễn văn mẫu đi vắng")!.split,
+      "masked twin split: inside a closed part",
+    ).toBeUndefined();
+  });
+
+  it.each([
+    { pair: "Căn hộ, chủ", note: "chủ" },
+    { pair: "Căn hộ, chủ đi vắng", note: "chủ đi vắng" },
+  ])("paired control: «$pair» in the same closed column splits", ({ pair, note }) => {
+    expect(gaveOf(closedTwin(pair))).toEqual({
+      value: "Condominium",
+      note: [note],
+      signal: null,
+    });
   });
 
   it("positive control: a part sharing one word with the masked name still splits", () => {
@@ -717,10 +1150,10 @@ describe("a twin of a masked cell stays whole (E1, masked-twin axis)", () => {
     });
   });
 
-  it("a twin in an own field", () => {
+  const ownTwin = (twin: string) => {
     const rows = [
       ["TO-1", "Nguyễn Văn Mẫu"],
-      ["TO-2", "nguyễn văn mẫu, đã bán"],
+      ["TO-2", twin],
       ["TO-3", "Thô"],
     ];
     const choices: Choices = {
@@ -729,8 +1162,19 @@ describe("a twin of a masked cell stays whole (E1, masked-twin axis)", () => {
         1: { target: { newField: { name: "Tình trạng căn", kind: "text", options: [] } } },
       },
     };
-    const t = markTable({ headers: ["Mã căn", "Tình trạng căn"], rows }, ctxOf(rows), choices);
-    expect(t.cells[1]![1]!.split, "masked twin split: own field").toBeUndefined();
+    return markTable({ headers: ["Mã căn", "Tình trạng căn"], rows }, ctxOf(rows), choices)
+      .cells[1]![1];
+  };
+
+  it("a twin in an own field", () => {
+    expect(
+      ownTwin("nguyễn văn mẫu, đã bán")!.split,
+      "masked twin split: own field",
+    ).toBeUndefined();
+  });
+
+  it("paired control: «chủ, đã bán» in the same own field splits off its sale word", () => {
+    expect(gaveOf(ownTwin("chủ, đã bán"))).toEqual({ value: "chủ", note: [], signal: "sold" });
   });
 
   it("positive control: a cell that spells no masked cell still splits", () => {
@@ -804,13 +1248,53 @@ describe("the fixture through markTable (E1, AC-1, AC-3)", () => {
     expect(got).toEqual(want);
   });
 
+  /** The notes that hold a phone, a name placeholder or the fixture's masked name. */
+  const leaksOf = (notes: readonly string[]) =>
+    notes.filter((n) => /0900|\[Tên\]/.test(n) || fold(n).includes("nguyen van mau"));
+
   it("no note holds a phone or a masked name", () => {
     const notes = table.rows.flatMap((r) => (r.note ? [r.note] : []));
-    const leaks = notes.filter((n) => /0900|\[Tên\]/.test(n) || fold(n).includes("nguyen van mau"));
+    expect(notes.length, "control: the fixture's rows carry notes").toBeGreaterThan(5);
+    const leaks = leaksOf(notes);
     expect(leaks, "a phone reached the note").toEqual([]);
+  });
+
+  it("the leak filter sees a phone, a name placeholder and the masked name (its own red directions)", () => {
+    const leaky = [
+      "gọi 0900 000 002",
+      "chủ [Tên]",
+      "Nguyễn Văn Mẫu đi vắng",
+      "nguyen van mau goi lai",
+    ];
+    expect(leaksOf([...leaky, "chủ đi vắng", "view sông"])).toEqual(leaky);
   });
 
   it("the preview counts the deposit cells of the hand answers", () => {
     expect(depositCount(table)).toBe(HAND.counts.deposit);
+  });
+});
+
+// G 05:1xZ, ledger S4-r3 approach line: the NT-C doubt cell of a number field keeps the very question it asked before
+// NT-C3. The pin is what main 847db93ac gives for the same cells (markValue probe, recorded in decisions.jsonl):
+// «5/11/2024, đã bán» → ask, wrong-kind; «5/11/2024» → ask, excel-date. A split that changed either would show here.
+describe("an NT-C doubt cell keeps NT-C's question (E1, AC-1)", () => {
+  const MAIN_847DB93AC: readonly (readonly [string, string, null, string])[] = [
+    ["5/11/2024, đã bán", "ask", null, "wrong-kind"],
+    ["5/11/2024", "ask", null, "excel-date"],
+  ];
+  it.each(MAIN_847DB93AC)("«%s» asks as on main: %s, %s, %s", (raw, mark, value, why) => {
+    const rows = [["TO-1", raw]];
+    const t = markTable({ headers: ["Mã căn", "Số tầng cao"], rows }, ctxOf(rows), NUMBER_FIELD);
+    const cell = t.cells[0]![1]!;
+    expect([cell.mark, cell.value, cell.why]).toEqual([mark, value, why]);
+    expect(cell.split, "a doubt cell never splits").toBeUndefined();
+    expect(t.rows[0]!.proposal ?? null, "a doubt cell makes no proposal").toBeNull();
+  });
+
+  it("control: a plain number with a sale word in the same field splits and proposes", () => {
+    const rows = [["TO-1", "12, đã bán"]];
+    const t = markTable({ headers: ["Mã căn", "Số tầng cao"], rows }, ctxOf(rows), NUMBER_FIELD);
+    expect(t.cells[0]![1]!.split?.signal).toBe("sold");
+    expect(t.rows[0]!.proposal).toBe("sold");
   });
 });
