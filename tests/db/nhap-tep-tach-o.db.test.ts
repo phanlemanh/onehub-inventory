@@ -635,12 +635,15 @@ describe("split thresholds (E8)", () => {
     ]);
   });
 
+  // nap-tep-co-khong-giu-chu: a yes-or-no cell with words after its yes or no now has several meanings. The real-shaped
+  // file holds 303 «có video» under «Có ảnh chưa»: on main they read «có» and lost «video». The file has no home for a
+  // note, so each is kept whole and asked; the column carries the way to split, nothing splits and no row has a note.
   it.each([
-    ["gia-tri", "sach.csv"],
-    ["ghep-cot", "dang-that.xlsx"],
-  ])(
+    ["gia-tri", "sach.csv", [], []],
+    ["ghep-cot", "dang-that.xlsx", ["Có ảnh chưa"], ["có video"]],
+  ] as const)(
     "a file with no cell of several meanings reads as before: %s/%s splits nothing",
-    async (dir, name) => {
+    async (dir, name, splitColumns, asked) => {
       const e = await setUp(`e8-${fold(name).replace(/\W/g, "")}`);
       const cookie = await e.cookieOf(e.w.A);
       const m = await preview(e, cookie, await sheetFrom(dir, name), NO_CHOICES);
@@ -656,7 +659,21 @@ describe("split thresholds (E8)", () => {
       expect(
         m.columns.flatMap((c) => (c.facts?.splitAs ? [c.header] : [])),
         "a column of a file with no cell of several meanings splits",
-      ).toEqual([]);
+      ).toEqual(splitColumns);
+      const sheet = await sheetFrom(dir, name);
+      const notAsked = sheet.rows.flatMap((r, i) =>
+        r.flatMap((raw, j) =>
+          (asked as readonly string[]).includes(raw.trim()) && m.cells[i]?.[j]?.mark !== "ask"
+            ? [`${i}:${j} ${raw}`]
+            : [],
+        ),
+      );
+      expect(notAsked, "a yes or no with other words read without a question").toEqual([]);
+      // Positive control: the check above found the cells it is about (none on the clean file).
+      const found = sheet.rows
+        .flat()
+        .filter((raw) => (asked as readonly string[]).includes(raw.trim()));
+      expect(found.length, "cells of the declared change").toBe(asked.length === 0 ? 0 : 303);
       expect(
         m.rows.flatMap((r, i) => (r.note !== undefined || r.proposal !== undefined ? [i] : [])),
         "a row of a file with no cell of several meanings has a note or a proposal",
