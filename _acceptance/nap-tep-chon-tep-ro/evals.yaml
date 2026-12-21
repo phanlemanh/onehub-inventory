@@ -50,7 +50,7 @@ evals:
     covers: [AC-5, AC-10]
     executor: test
     cmd: bash _acceptance/nap-tep-chon-tep-ro/rang/chay.sh E5
-    paths: [src/modules/imports/ui/**, tests/e2e/**, tests/e2e-db/nhap-excel.spec.ts, tests/nhap-tep-hinh-dang-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-qua-nhieu-dong-man.test.tsx, tests/nap-tep-ghep-cot*.test.tsx]
+    paths: [src/modules/imports/ui/**, tests/e2e/**, tests/e2e-db/nhap-excel.spec.ts, tests/nhap-tep-hinh-dang-man.test.tsx, tests/nhap-excel-man.test.tsx, tests/nhap-tep-qua-nhieu-dong-man.test.tsx, tests/nhap-tep-ghep-cot*.test.tsx]
     expected: "exit 0; mọi bài màn của Nạp tệp đã có (tests/nhap-*-man.test.tsx, tests/nap-tep-*-man.test.tsx trừ bài mới của hàng này) xanh; mỗi điều khẳng định cũ đổi theo AC-4 (dấu « · », «· thêm N ô», role=list của bản xem nhanh) được liệt trong rang/doi-khang-dinh.md với tên bài, dòng cũ, dòng mới và AC-4 — không điều khẳng định nào bị xoá mà không có dòng thay. Các bài trình duyệt cũ của Nạp tệp (tests/e2e, tests/e2e-db có nhap-tep hay nhap-excel) đọc từ lượt CI trên PR của hàng này, cùng luật liệt điều khẳng định đổi."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -58,7 +58,17 @@ evals:
     criterion: AC-9
     covers: [AC-7, AC-8, AC-9]
     executor: judgment
+    paths: [src/modules/imports/ui/file-words.ts]
     inputs: [src/modules/imports/ui/file-words.ts, design/language.md, ontology/labels.yaml, _acceptance/nap-tep-doc-dung-hinh-dang/contract.md]
     question: "Chữ trong file-words.ts có theo design/language.md (lời thường, không nhãn kỹ thuật, mỗi câu một ý) và dùng nhãn của ontology/labels.yaml cho khái niệm sản phẩm không? Bảy câu nghĩa của chữ lỗi có đúng nghĩa của lỗi bảng tính tương ứng và đủ để một người không rành Excel hiểu đó là lỗi trong tệp không? Câu chung có nói đúng ba điều: lỗi trong tệp không phải của sàn hay quyền; máy để trống ô khi nạp và giữ chữ gốc; muốn có giá trị thì sửa trong Excel rồi chọn lại tệp?"
     expected: "Mọi câu trả lời có; vote nêu câu nào lệch nếu có."
     evidence_required: [run_id, verifier, verified_at, votes]
+
+  - id: E7
+    criterion: AC-4
+    covers: [AC-1, AC-4]
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
