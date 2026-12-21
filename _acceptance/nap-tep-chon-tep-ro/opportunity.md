@@ -3,10 +3,10 @@ schema_version: 1
 slug: nap-tep-chon-tep-ro
 feature: Đầu chủ ở bước Chọn tệp thấy nút «Chọn tệp», xem nhanh mười dòng đầu thành bảng, và hiểu ngay vì sao một ô hiện lỗi của bảng tính
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build        # build | iterate | park | kill — người ký Cổng 0 điền
+decided_by: Manh Phan
+decided_at: 2026-12-21T05:03:43Z     # ISO UTC
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
