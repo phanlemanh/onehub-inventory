@@ -1,0 +1,1 @@
+n-a (driver): image review only, no browser session, no network read

@@ -94,6 +94,15 @@ const FIELD: Record<string, ConceptCode> = {
   bedroomsTotal: "BedroomsTotal",
   directionFaces: "DirectionFaces",
   propertySubType: "PropertySubType",
+  // Row DT-8: the eight land and road values.
+  lotSizeArea: "LotSizeArea",
+  buildingAreaTotal: "BuildingAreaTotal",
+  lotWidth: "LotWidth",
+  lotDepth: "LotDepth",
+  lotShape: "LotShape",
+  roadFrontageType: "RoadFrontageType",
+  roadWidth: "RoadWidth",
+  openSides: "OpenSides",
   unit: "Unit",
 };
 

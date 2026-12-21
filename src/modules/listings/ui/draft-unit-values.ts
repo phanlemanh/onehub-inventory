@@ -4,10 +4,12 @@
 // rule the add door runs again). Pure and browser-safe.
 import { typedAttributesFor, type TypedUnitAttributes } from "../add-listing-attributes";
 import { fieldsFor, subtypeOf, type UnitSubtype } from "../field-set";
+import { LAND_ROAD_FIELDS, landRoadFits, type LandRoadField } from "../land-road";
 import { UNIT_ATTRIBUTE_FIELDS, attributeFits, type UnitAttributeField } from "../unit-attributes";
 
-import type { DraftState } from "./record-parts/draft-rules";
-import { UNIT_ATTRIBUTE_COPY as COPY } from "./unit-attribute-copy";
+import { isLandChoice, readLandDraft, type LandDraft } from "./land-road-edit";
+import type { DraftState, DraftUnitField } from "./record-parts/draft-rules";
+import { LAND_ROAD_COPY, UNIT_ATTRIBUTE_COPY as COPY } from "./unit-attribute-copy";
 import { ATTRIBUTE_NONE, readAttributeDraft, type AttributesDraft } from "./unit-attributes-edit";
 
 /** The chosen catalog unit's subtype, the value the draft follows until the person chooses one. */
@@ -38,9 +40,20 @@ export function attributesDraftFrom(s: Pick<DraftState, "unitValues">): Attribut
   };
 }
 
+/** Row DT-8: the draft's land and road values as the record editor's draft. */
+export function landDraftFrom(s: Pick<DraftState, "unitValues">): LandDraft {
+  const draft = {} as Record<LandRoadField, string>;
+  for (const f of LAND_ROAD_FIELDS)
+    draft[f] = s.unitValues[f] ?? (isLandChoice(f) ? ATTRIBUTE_NONE : "");
+  return draft;
+}
+
+const isLand = (field: string): field is LandRoadField =>
+  (LAND_ROAD_FIELDS as readonly string[]).includes(field);
+
 export type DraftUnitValues =
   | { ok: true; values: TypedUnitAttributes }
-  | { ok: false; errors: Partial<Record<UnitAttributeField, string>> };
+  | { ok: false; errors: Partial<Record<DraftUnitField, string>> };
 
 /**
  * What the draft sends of the unit's values: each value of a field the kind shows, read by its own reader (Hỏi-2 a). A
@@ -49,12 +62,20 @@ export type DraftUnitValues =
 export function draftUnitValues(s: Pick<DraftState, "chosen" | "unitValues">): DraftUnitValues {
   const shown = new Set<string>(fieldsFor(draftKindOf(s)));
   const draft = attributesDraftFrom(s);
-  const read: Partial<Record<UnitAttributeField, string | number>> = {};
-  const errors: Partial<Record<UnitAttributeField, string>> = {};
+  const read: Partial<Record<DraftUnitField, string | number>> = {};
+  const errors: Partial<Record<DraftUnitField, string>> = {};
   for (const field of UNIT_ATTRIBUTE_FIELDS) {
     if (!shown.has(field)) continue;
     const value = readAttributeDraft(field, draft);
     if (!value.ok) errors[field] = COPY.problem(field, value.problem, draft[field]);
+    else if (value.value !== null) read[field] = value.value;
+  }
+  // Row DT-8 (AC-4): the land and road values of the kind, each by its own reader; a wrong one is named under its input.
+  const land = landDraftFrom(s);
+  for (const field of LAND_ROAD_FIELDS) {
+    if (!shown.has(field)) continue;
+    const value = readLandDraft(field, land);
+    if (!value.ok) errors[field] = LAND_ROAD_COPY.problem(field, value.problem, land[field]);
     else if (value.value !== null) read[field] = value.value;
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
@@ -65,8 +86,17 @@ export function draftUnitValues(s: Pick<DraftState, "chosen" | "unitValues">): D
   // save never stops without a word (S4 round 2, decision 0056 L3).
   const refused = Object.fromEntries(
     Object.entries(read)
-      .filter(([field, value]) => !attributeFits(field as UnitAttributeField, value))
-      .map(([field]) => [field, COPY.outOfRange(field as UnitAttributeField)]),
+      .filter(([field, value]) =>
+        isLand(field)
+          ? !landRoadFits(field, value)
+          : !attributeFits(field as UnitAttributeField, value),
+      )
+      .map(([field]) => [
+        field,
+        isLand(field)
+          ? LAND_ROAD_COPY.problem(field, "not-positive", String(read[field]))
+          : COPY.outOfRange(field as UnitAttributeField),
+      ]),
   );
   return { ok: false, errors: refused };
 }

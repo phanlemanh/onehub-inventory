@@ -17,6 +17,7 @@ afterEach(() => {
 const CELLS = [
   ["money", 4_850_000_000],
   ["area", 87.5],
+  ["length", 12.5],
   ["count", 2],
   ["date", "2026-11-05"],
   ["datetime", "2026-11-05T07:30:00Z"],

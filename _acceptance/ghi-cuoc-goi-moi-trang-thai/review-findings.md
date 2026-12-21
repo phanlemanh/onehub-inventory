@@ -64,4 +64,10 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
+- **Review Focus 5 (`tests/e2e-db/san-sang-ban.spec.ts:166` [1440]) hết giờ khoảng 3/5 lần trên cây DT-2: thông báo lỗi che mục «Xoá ảnh» (sau PASS, lượt thử của DT-3 21/12)**
+  Người dùng thấy gì: Ở khổ 1440, sau một lần ghi bị từ chối, thông báo lỗi màu đỏ ở góc dưới phải có lúc nằm đè lên mục «Xoá ảnh» của menu ảnh, nên bấm không trúng mục ấy cho tới khi thông báo tắt. Hệ quả: CI e2e-db [1440] của DT-2 và mọi nhánh sau nó có thể đỏ khoảng 3/5 lần ở ca này cho tới khi sửa.
+  Căn cứ: Chạy riêng ca, workers=1, Mini M6, 21/12: main 847db93ac xanh 8/8 (×3 rồi ×5); DT-2 500f6222a ×5: 2 xanh, 3 đỏ (9.5s ✓, 1.5m ✘, 1.5m ✘, 2.4s ✓, 1.5m ✘); DT-3 6b5865dcf ×5: 4 xanh, 1 đỏ, trước đó ×3: 2 đỏ. Cây 18d chưa có DT-2 (9e237ca) xanh 2-3s. Nhật ký pw:api: Playwright bấm lại mục «Xoá ảnh» vì `li.cn-toast[data-type=error]` chặn con trỏ, tới hết 90s; 519 dòng chặn ở DT-2, 5 ở main. Nghi AC-1 (chân hồ sơ có nút gọi ở mọi trạng thái làm menu ảnh mở thấp xuống chỗ thông báo), chưa có cặp phá. Không mất dữ liệu, không dữ liệu cá nhân. Chứng ở evidence/RF5-x5.md.
+  file: `tests/e2e-db/san-sang-ban.spec.ts`
+  severity: medium
+
 Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).

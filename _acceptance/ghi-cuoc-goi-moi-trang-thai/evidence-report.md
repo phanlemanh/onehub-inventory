@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 7e62da3edb89b5c703ef8cd0a6b7139fdf6dd5de
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-21
 ---
 
 # Evidence Report: ghi-cuoc-goi-moi-trang-thai

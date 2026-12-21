@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: bbcfcbc62d796aaaa4d6f261615bbda30fb66b23
+verified_commit: cc13e641d4615c3976d26b0beaa694ceb8297a4b
 human_signoff: Manh Phan 2026-11-14
 ---
 
@@ -208,3 +208,7 @@ sha: cdeb10cffdaf58fa8ab22c022117a517479aa253 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 8 — 2026-12-20, do gộp origin/main eb6aa942e trước PR DT-7 (làn mới sau E12 dời dòng)
 run_id: repin-20261220T040638Z-94306
 sha: bbcfcbc62d796aaaa4d6f261615bbda30fb66b23 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E2 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E3 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E4 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E5 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E6 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E7 (lệnh trùng một suite chung — suite luôn chạy), E8 (lệnh trùng một suite chung — suite luôn chạy), E9 (lệnh trùng một suite chung — suite luôn chạy), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Re-pin lần 9 — 2026-12-20, do ghim lại bằng làn eval
+run_id: repin-20261220T120013Z-22762
+sha: cc13e641d4615c3976d26b0beaa694ceb8297a4b · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E2 (vùng bị chạm: src/modules/listings/inventory-read.ts), E3 (vùng bị chạm: src/modules/listings/inventory-read.ts), E4 (vùng bị chạm: src/modules/listings/inventory-read.ts), E5 (vùng bị chạm: src/modules/listings/inventory-read.ts), E6 (vùng bị chạm: src/modules/listings/inventory-read.ts), E7 (lệnh trùng một suite chung — suite luôn chạy), E8 (lệnh trùng một suite chung — suite luôn chạy), E9 (lệnh trùng một suite chung — suite luôn chạy), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
