@@ -11,6 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL } from "../../playwright.db.config";
+import { suaTrang } from "../e2e/sua-trang";
 
 import {
   addPhoto,
@@ -95,20 +96,17 @@ const hits = (page: Page, mark: string) =>
 
 /** Marks photo 2's «…» and the element that scrolls the record around it, so the case can find and move them. */
 async function markScroller(page: Page): Promise<void> {
-  const found = await tiles(page)
-    .nth(1)
-    .locator('[data-slot="row-actions"]')
-    .evaluate((el) => {
-      el.setAttribute("data-k-che-nut", "");
-      let s: HTMLElement | null = el.parentElement;
-      while (
-        s &&
-        !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))
-      )
-        s = s.parentElement;
-      s?.setAttribute("data-k-che-cuon", "");
-      return !!s;
-    });
+  const found = await suaTrang(tiles(page).nth(1).locator('[data-slot="row-actions"]'), (el) => {
+    el.setAttribute("data-k-che-nut", "");
+    let s: HTMLElement | null = el.parentElement;
+    while (
+      s &&
+      !(s.scrollHeight > s.clientHeight && /auto|scroll/.test(getComputedStyle(s).overflowY))
+    )
+      s = s.parentElement;
+    s?.setAttribute("data-k-che-cuon", "");
+    return !!s;
+  });
   expect(found, `${NOT_SET_UP} (hồ sơ không cuộn được)`).toBe(true);
 }
 
@@ -233,8 +231,8 @@ test("a notice over a menu item holds a click on it, and the click passes once t
   });
   const refusals = page.locator("[data-sonner-toast]").filter({ hasText: REFUSED });
   await expect(refusals).toHaveCount(1);
-  await item.evaluate(countHits, "kCheMuc");
-  await notice.evaluate(countHits, "kCheThongBao");
+  await suaTrang(item, countHits, "kCheMuc");
+  await suaTrang(notice, countHits, "kCheThongBao");
   await page.mouse.click(c.x, c.y);
   const after = await spot(page);
   const toItem = await hits(page, "kCheMuc");
