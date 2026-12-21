@@ -5,7 +5,7 @@ slug: bai-cu-doc-ma-thoat-vitest
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: implemented
+status: verified
 veto_state: mo
 veto_opened_at: 2026-12-21T11:34:21Z
 design_doc: _acceptance/bai-cu-doc-ma-thoat-vitest/design.md
