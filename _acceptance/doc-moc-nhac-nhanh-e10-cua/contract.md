@@ -19,7 +19,7 @@ design_doc: _acceptance/doc-moc-nhac-nhanh-e10-cua/design.md
 Bài đo E10 của DT-3 đỏ trên máy CI (529 ms và 535 ms, ngưỡng 300 ms). Chẩn đoán trên Mini M6: 175 trong 236 ms là luật RLS
 `listing_events_read_by_permission` gọi `app.allowed('viewListings')` cho từng dòng. Bọc lời gọi thành câu select con
 (tiền lệ migration 062) thì quyền được hỏi một lần mỗi câu. **Ai đọc được gì không đổi; chỉ đổi lúc tính quyền.** Hợp đồng
-nháp viết theo lối (a) của Hỏi-1 (bọc cả 50 luật trên 22 bảng còn gọi `app.allowed` theo dòng, danh sách ở `lop-luat-hoi-quyen-tung-dong.md`); chủ kho chọn (b) thì AC-2, AC-3 thu về
+nháp viết theo lối (a) của Hỏi-1 (bọc cả 65 luật trên 28 bảng còn gọi `app.allowed` theo dòng, danh sách ở `lop-luat-hoi-quyen-tung-dong.md`); chủ kho chọn (b) thì AC-2, AC-3 thu về
 một luật `listing_events_read_by_permission`.
 
 ## Acceptance criteria
@@ -47,7 +47,7 @@ một luật `listing_events_read_by_permission`.
 
 ## Vai × Màn
 
-Hợp đồng không khai màn sản phẩm: vòng chỉ đổi lúc cơ sở dữ liệu tính quyền (một lần mỗi câu thay vì mỗi dòng) trong 50
+Hợp đồng không khai màn sản phẩm: vòng chỉ đổi lúc cơ sở dữ liệu tính quyền (một lần mỗi câu thay vì mỗi dòng) trong 65
 luật RLS, không chạm giao diện. Vòng không đổi vai nào vào màn nào, và không đổi vai nào đọc hay ghi được dòng nào: mọi
 màn mở hay chặn với mọi vai đúng như trước 063. AC-1 chứng điều đó trên bốn bảng bằng số dòng ghim trước, ở cơ sở dữ liệu
 dừng ở 062 và cơ sở dữ liệu sau 063.

@@ -29,15 +29,15 @@ câu trả lời rỗng và vẫn bị chặn. Luật theo sàn (`company_id = a
 
 ## Phạm vi: câu cho chủ kho (Hỏi-1)
 
-Hình dạng lỗi đã lặp lại: 062 sửa một bảng, giờ tới `listing_events`. Quét lớp (`lop-luat-hoi-quyen-tung-dong.md`): **50 luật
-trên 22 bảng** còn gọi `app.allowed` trần — luật đọc, thêm, sửa và xoá; tất cả là RESTRICTIVE. Vì vậy 063 dùng
+Hình dạng lỗi đã lặp lại: 062 sửa một bảng, giờ tới `listing_events`. Quét lớp (`lop-luat-hoi-quyen-tung-dong.md`): **65 luật
+trên 28 bảng** còn gọi `app.allowed` trần — luật đọc, thêm, sửa và xoá; tất cả là RESTRICTIVE. Vì vậy 063 dùng
 `alter policy … using (…) with check (…)` (giữ nguyên loại RESTRICTIVE, vai, lệnh), không `drop` rồi `create`: một luật tạo
 lại mà quên `as restrictive` sẽ thành PERMISSIVE, được OR với luật theo sàn và mở dữ liệu giữa hai sàn. Bài so bảy cột của
 `pg_policies` (AC-3) chặn đúng lỗi đó.
 
-- **(a), máy khuyên:** một migration `063` bọc cả 50 luật, kèm bài quét `pg_policies` đỏ khi còn luật nào gọi trần.
+- **(a), máy khuyên:** một migration `063` bọc cả 65 luật, kèm bài quét `pg_policies` đỏ khi còn luật nào gọi trần.
   Căn cứ: luật chấm bài 0056, hình dạng lỗi lặp lại thì quét cả lớp.
-- **(b):** chỉ sửa `listing_events_read_by_permission`; 49 luật còn lại ghi thành giới hạn đã biết.
+- **(b):** chỉ sửa `listing_events_read_by_permission`; 64 luật còn lại ghi thành giới hạn đã biết.
 
 Hợp đồng nháp viết theo (a). Chọn (b) thì AC-2 và AC-3 thu về một luật.
 

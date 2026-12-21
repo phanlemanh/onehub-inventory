@@ -1,8 +1,8 @@
-# Hỏi quyền một lần mỗi câu cho 50 luật RLS — Implementation Plan
+# Hỏi quyền một lần mỗi câu cho 65 luật RLS — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Wrap every per-row `app.allowed(...)` call in the 50 RLS policies into a scalar sub-select so PostgreSQL asks the
+**Goal:** Wrap every per-row `app.allowed(...)` call in the 65 RLS policies into a scalar sub-select so PostgreSQL asks the
 permission once per statement, which brings E10 (`readToday`, 300 units) under 300 ms on CI without changing who reads what.
 
 **Architecture:** One migration `063` of explicit `alter policy … using (…) with check (…)` statements, generated once from
@@ -17,7 +17,7 @@ stopped at 062 and the same world after 063, with pinned row counts, real writes
 ## Global Constraints
 
 - The 300 ms ceiling of E10 stays; `tests/db/nhac-coc-tam-ngung-gia.db.test.ts` is not edited.
-- `alter policy` only — never `drop policy` + `create policy`: all 50 policies are RESTRICTIVE and must stay so.
+- `alter policy` only — never `drop policy` + `create policy`: all 65 policies are RESTRICTIVE and must stay so.
 - Wrapped form is exactly what PostgreSQL prints back: `( SELECT app.allowed('<action>'::text) AS allowed)`.
 - Files written by this row (area granted by G): `db/migrations/063_hoi_quyen_mot_lan_moi_luat.sql`,
   `tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts`, and files under `_acceptance/doc-moc-nhac-nhanh-e10-cua/`.
@@ -71,7 +71,7 @@ stopped at 062 and the same world after 063, with pinned row counts, real writes
   - `doi-luat`: `compareRules` pure red case — the same rule with `permissive` `RESTRICTIVE` → `PERMISSIVE` gives
     `policy changed beyond the sub-select: listing_events.listing_events_read_by_permission permissive`. Live: `before` =
     `rules(w)` on the world stopped at 062; apply `readFileSync(MIGRATION)` as owner; `compareRules(before, after)` equals `[]`;
-    the set of changed names equals the set of rules whose `qual` or `with_check` matches a bare call (expect 50); apply again →
+    the set of changed names equals the set of rules whose `qual` or `with_check` matches a bare call (expect 65); apply again →
     `rules` unchanged.
   - `ai-doc-gi`: seed as owner in A and B rows of `listings`, `listing_events`, `contacts`, `owner_calls` (copy column lists
     from the inserts of `tests/db/nhac-coc-tam-ngung-gia.db.test.ts`); pin `const SEEN: Record<table, Record<caller, number>>`
@@ -112,11 +112,11 @@ stopped at 062 and the same world after 063, with pinned row counts, real writes
       `alter policy <policyname> on <schemaname>.<tablename> [using (<qual wrapped>)] [with check (<with_check wrapped>)];`
       ordered by table then policy. Wrapping: `regexp_replace(expr, '(?<!SELECT )app\.allowed\(''(\w+)''::text\)', '( SELECT app.allowed(''\1''::text) AS allowed)', 'g')`.
 - [ ] **Step 2: Generate.** On Mini M6, build a scratch DB at 062 (`migrate` with `upTo` 62 through the lane DB), run the
-      generator, paste the 50 lines into the migration under a Vietnamese header modeled on 062: why (E10 535 ms on CI, 175 of
+      generator, paste the 65 lines into the migration under a Vietnamese header modeled on 062: why (E10 535 ms on CI, 175 of
       236 ms in per-row checks), that once and per row give the same answer, that locked, removed and no-company callers still
       read nothing, that who reads what is unchanged, that every rule stays RESTRICTIVE, how to roll back (the 062 header way).
 - [ ] **Step 3: Run Task 1's test, expect green.** Same command as Task 1 Step 2. Expected: all groups pass, doi-luat reports
-      50 changed rules.
+      65 changed rules.
 - [ ] **Step 4: Commit** `fix(db): ask the read and write permission once per statement on every rule`.
 
 ### Task 3: Speed, isolation, permission table
@@ -127,7 +127,7 @@ stopped at 062 and the same world after 063, with pinned row counts, real writes
 
 - [ ] **Step 1:** `… chay.sh e10` on Mini M6. Expected: E10 green, median ≤ 143 ms.
 - [ ] **Step 2:** `… chay.sh cach-ly` and `… chay.sh bang-quyen`. Expected: both exit 0.
-- [ ] **Step 3:** `make check` on Mini M6. Expected: exit 0. Then `make log m="063: RLS asks permission once per statement on 50 rules — doc-moc-nhac-nhanh-e10-cua"` and commit the log fragment.
+- [ ] **Step 3:** `make check` on Mini M6. Expected: exit 0. Then `make log m="063: RLS asks permission once per statement on 65 rules — doc-moc-nhac-nhanh-e10-cua"` and commit the log fragment.
 
 ### Task 4: Ship to CI
 
