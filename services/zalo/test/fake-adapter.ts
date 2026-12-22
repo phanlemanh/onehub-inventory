@@ -40,7 +40,7 @@ export function createFakeAdapter(url: string): ZaloAdapter {
     const events = lines(response);
     const first = await events.next();
     if (first.done) throw new Error("closed");
-    if (first.value.cause) throw new SessionEnded(first.value.cause);
+    if (first.value.cause) throw new SessionEnded(first.value.cause, 3003);
     signal.removeEventListener("abort", giveUp);
 
     let closed: CloseCause | null = null;

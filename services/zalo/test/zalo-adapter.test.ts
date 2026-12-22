@@ -124,6 +124,23 @@ describe("opening with a key", () => {
     expect(failure).not.toBeInstanceOf(SessionEnded);
   });
 
+  it("reads a fault of the network after an answered 403 as a fault, not a refusal", async () => {
+    const answers = [
+      async () => new Response("", { status: 403 }),
+      async () => {
+        throw new TypeError("fetch failed");
+      },
+    ];
+    vi.stubGlobal("fetch", async () => answers.shift()!());
+    lib.login.mockImplementation(async () => {
+      const go = lib.options[0]!.polyfill as typeof fetch;
+      await go("https://zalo.example.test/first"); // the library carries on after this one
+      await go("https://zalo.example.test/login");
+    });
+    await expect(createZaloAdapter().open(KEY, never)).rejects.not.toBeInstanceOf(SessionRefused);
+    vi.unstubAllGlobals();
+  });
+
   it("does not carry a refusal of one login over to the next", async () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 401 }));
     const adapter = createZaloAdapter();
@@ -147,7 +164,10 @@ describe("opening with a key", () => {
     listener.start.mockImplementation(() =>
       queueMicrotask(() => listener.emit("closed", 3003, "")),
     );
-    await expect(createZaloAdapter().open(KEY, never)).rejects.toMatchObject({ reason: "kicked" });
+    await expect(createZaloAdapter().open(KEY, never)).rejects.toMatchObject({
+      reason: "kicked",
+      code: 3003,
+    });
   });
 
   it("stops at once when given up, and never opens later", async () => {

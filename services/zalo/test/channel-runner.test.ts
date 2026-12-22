@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   SessionEnded,
@@ -15,6 +16,7 @@ import {
 } from "../src/adapter.ts";
 import { ChannelRunner } from "../src/channel-runner.ts";
 import { readKey, writeKey, type SessionKey } from "../src/key-file.ts";
+import { log } from "../src/log.ts";
 import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("../src/log.ts", () => ({ log: vi.fn() }));
@@ -44,12 +46,15 @@ class FakeConnection implements Connection {
     this.#gone = [cause, 1006];
     this.#tellClose(cause, 1006);
   }
+  /** A message Zalo stamped at `at` of the runner's clock, which is not the clock on the wall. */
   message(at: number) {
-    this.#tellMessage(new Date(at));
+    this.#tellMessage(new Date(Date.now() - (clock - at)));
   }
 }
 
 type Scan = {
+  /** How many key files there were when the code was asked for. */
+  keysLeft: number;
   events: CodeEvents;
   signal: AbortSignal;
   confirm(open?: () => Promise<Connection>): void;
@@ -84,6 +89,7 @@ const adapter: ZaloAdapter = {
   requestCode: (events, signal) =>
     new Promise<Login>((resolve, reject) => {
       scans.push({
+        keysLeft: existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith(".key")).length : 0,
         events,
         signal,
         confirm: (open = connect) => resolve({ key: NEW_KEY, name: "[Tên]", open }),
@@ -98,6 +104,8 @@ function fresh() {
 }
 
 beforeEach(async () => {
+  vi.mocked(log).mockClear();
+  vi.useFakeTimers({ toFake: ["Date"] });
   dir = tempDir("zalo-run-");
   secret = randomBytes(32);
   clock = 1_766_373_300_000;
@@ -108,6 +116,8 @@ beforeEach(async () => {
   answer = connect;
   fresh();
 });
+
+afterEach(() => void vi.useRealTimers());
 
 /** Lets promises and file operations finish; the clock stands still. */
 async function settle() {
@@ -295,6 +305,8 @@ describe("the end of a session", () => {
     connections[0]!.end(cause);
     await settle();
     expect(runner.report().channel).toMatchObject({ state: "expired", reason: cause });
+    // The first real trial reads this code: the library may give another one than we wait for.
+    expect(log).toHaveBeenCalledWith("expired", { channelId: CHANNEL, code: 1006 });
     expect(await keyFiles()).toEqual([]);
     await after(30_000);
     expect(opens).toHaveLength(1);
@@ -302,11 +314,12 @@ describe("the end of a session", () => {
 
   it("ends at once when Zalo kicks it while it opens", async () => {
     await saved();
-    answer = fails(new SessionEnded("kicked"));
+    answer = fails(new SessionEnded("kicked", 3003));
     runner.apply({ channel: open() });
     await settle();
     await after(1_000);
     expect(runner.report().channel).toMatchObject({ state: "expired", reason: "kicked" });
+    expect(log).toHaveBeenCalledWith("expired", { channelId: CHANNEL, code: 3003 });
   });
 
   it("is key-missing when there is no key file, or a damaged one", async () => {
@@ -588,6 +601,16 @@ describe("losing the right to hold the channel", () => {
   });
 });
 
+describe("a new scan right after a disconnection", () => {
+  it("asks Zalo for a code only when the key of the ended session is gone", async () => {
+    await connected();
+    runner.apply({ channel: closed(), attempt: attempt() });
+    await settle();
+    expect(scans).toHaveLength(1);
+    expect(scans[0]!.keysLeft).toBe(0);
+  });
+});
+
 describe("the last message", () => {
   it("sends the age of each message until an answer came, then no more", async () => {
     await connected();
@@ -600,5 +623,19 @@ describe("the last message", () => {
     expect(runner.report().channel).not.toHaveProperty("lastMessageAgoMs");
     connections[0]!.message(clock + 4_000); // the other clock runs ahead
     expect(runner.report().channel).toMatchObject({ lastMessageAgoMs: 0 });
+  });
+
+  it("does not carry a message of the last connection over to a new one", async () => {
+    await connected();
+    connections[0]!.message(clock - 3_000); // after the last report of that connection
+    runner.apply({ channel: closed(), attempt: attempt() });
+    await settle();
+    scans[0]!.events.onCode("UE5H");
+    scans[0]!.confirm();
+    await settle();
+    runner.apply({ channel: open(2), attempt: attempt(), accepted: accepted(2) });
+    connections[0]!.message(clock);
+    expect(runner.report().channel).toMatchObject({ state: "open", generation: 2 });
+    expect(runner.report().channel).not.toHaveProperty("lastMessageAgoMs");
   });
 });

@@ -13,6 +13,9 @@ import { LABELS } from "@/generated/labels";
 import type { ChannelView } from "../channel";
 import { ChannelNotice } from "./channel-notice";
 
+let pathname: string;
+vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+
 const NAME = LABELS.MessagingChannel.pref;
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
 const AT = "2026-12-22T02:12:00.000Z"; // 09:12 in Vietnam
@@ -28,6 +31,7 @@ const banner = () => screen.queryByRole("alert");
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2026-12-22T05:00:00.000Z") });
   asked = 0;
+  pathname = "/inventory";
   answer = FINE;
   vi.stubGlobal("fetch", async () => {
     asked += 1;
@@ -43,13 +47,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const frame = () => (
+  <>
+    <ScreenBanner />
+    <ChannelNotice href="/settings/zalo" />
+  </>
+);
 const open = async () => {
-  const page = render(
-    <>
-      <ScreenBanner />
-      <ChannelNotice href="/settings/zalo" />
-    </>,
-  );
+  const page = render(frame());
   await tick();
   return page;
 };
@@ -109,6 +114,24 @@ describe("ChannelNotice", () => {
     expect(banner()?.textContent).not.toContain(NAME);
     act(() => clearScreenBanner());
     expect(banner()?.textContent).toContain(NAME);
+  });
+
+  it("leaves the settings page to say it, whose own button is the one that scans", async () => {
+    answer = EXPIRED;
+    const page = await open();
+    pathname = "/settings/zalo";
+    page.rerender(frame());
+    await tick(60_000);
+    expect(banner()).toBeNull();
+    // Put right there: the next screen is not told of what is over.
+    answer = FINE;
+    pathname = "/inventory";
+    page.rerender(frame());
+    await tick();
+    expect(banner()).toBeNull();
+    answer = EXPIRED;
+    await tick(60_000);
+    expect(banner()).not.toBeNull();
   });
 
   it("leaves with the App Shell", async () => {

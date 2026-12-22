@@ -116,7 +116,9 @@ describe("a scan", () => {
     attemptId: "a1",
     step: "waiting",
     image: IMAGE,
-    expiresAt: new Date(Date.parse(NOW) + 100_000).toISOString(),
+    get leftMs() {
+      return Date.parse(NOW) + 100_000 - Date.now();
+    },
   };
 
   it("goes from the code to connected, and the dialog closes by itself", async () => {
@@ -139,6 +141,17 @@ describe("a scan", () => {
     await pass(2_000);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Đã nối")).toBeTruthy();
+  });
+
+  it("shows a code that can be scanned on a computer whose clock runs ten minutes fast", async () => {
+    open();
+    code = watch = { attemptId: "a1", step: "waiting", image: IMAGE, leftMs: 90_000 };
+    vi.setSystemTime(Date.parse(NOW) + 600_000);
+    await press(`Nối ${ZALO}`);
+    expect(screen.getByRole("img").getAttribute("src")).toContain(IMAGE);
+    expect(screen.getByText("Mã còn dùng được 1 phút 30 giây")).toBeTruthy();
+    await pass(1_000);
+    expect(screen.getByText("Mã còn dùng được 1 phút 29 giây")).toBeTruthy();
   });
 
   it("says after 20 seconds that the service is not running, and drops a late code of that try", async () => {

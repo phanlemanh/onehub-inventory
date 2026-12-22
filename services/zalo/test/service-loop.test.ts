@@ -6,10 +6,11 @@ import type {
   ServiceAnswer,
   ServiceRequest,
 } from "../../../src/modules/messaging/service-protocol.ts";
+import { readServiceRequest } from "../../../src/modules/messaging/service-request.ts";
 import type { CloseCause, CodeEvents, Connection, ZaloAdapter } from "../src/adapter.ts";
 import { writeKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
-import { DoorRefused } from "../src/product-client.ts";
+import { DoorRefused, ProductFault } from "../src/product-client.ts";
 import { runService } from "../src/service-loop.ts";
 import { tempDir } from "../../../tests/support/temp-dir.ts";
 
@@ -58,6 +59,7 @@ let answer: () => Promise<ServiceAnswer>;
 let live: number;
 let opened: number;
 let drop: (cause: CloseCause) => void;
+let message: (at: Date) => void;
 let code: CodeEvents;
 let exit: ReturnType<typeof vi.fn<(code: number) => void>>;
 let service: { stop(): Promise<void> };
@@ -73,7 +75,7 @@ const adapter: ZaloAdapter = {
       tell(cause, 1006);
     };
     return {
-      onMessage: () => undefined,
+      onMessage: (callback) => void (message = callback),
       onClose: (callback) => void (tell = callback),
       close: () => void live--,
     } satisfies Connection;
@@ -137,6 +139,51 @@ const unreachable = async () => {
 const times = (from = 0) => calls.slice(from).map((call) => Math.round(call.at / 1_000));
 
 describe("asking the product", () => {
+  it("says what the product's door can read, whatever fraction the monotonic clock gives", async () => {
+    const steady = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => steady() * 1.0003 + 0.4);
+    await connected();
+    await seconds(7);
+    drop("dropped");
+    await settle();
+    await seconds(7);
+    const told = calls.map((call) => call.request);
+    expect(told.flatMap((r) => r.channels.map((c) => c.state))).toContain("dropped");
+    for (const request of told) {
+      const body = JSON.stringify(request).replaceAll("instance-1", ATTEMPT);
+      const read = await readServiceRequest(
+        new Request("http://product.test", { method: "POST", body }),
+      );
+      expect(read, body).not.toBeNull();
+    }
+    vi.mocked(performance.now).mockRestore();
+  });
+
+  it("gives a message its real age, however far its own clock has run ahead of the wall", async () => {
+    await connected();
+    // The wall clock is set back 20 s and put right again: the service's own clock keeps those 20 s.
+    vi.setSystemTime(Date.now() - 20_000);
+    await seconds(1);
+    vi.setSystemTime(Date.now() + 20_000);
+    await seconds(1);
+    message(new Date(Date.now() - 3_000));
+    const before = calls.length;
+    await seconds(5);
+    const ages = calls.slice(before).flatMap((call) => call.request.channels);
+    const age = ages.find((c) => c.lastMessageAgoMs !== undefined)!.lastMessageAgoMs!;
+    expect(age).toBeGreaterThanOrEqual(3_000);
+    expect(age).toBeLessThanOrEqual(8_000);
+  });
+
+  it("logs the status of an answer it cannot use, which is no fault of the network", async () => {
+    answer = async () => {
+      throw new ProductFault(400);
+    };
+    start();
+    await settle();
+    expect(log).toHaveBeenCalledWith("product-unreachable", { code: 400 });
+  });
+
   it("asks at the start with its name and the keys it can open, then every 5 s", async () => {
     answer = async () => EMPTY;
     start();
@@ -213,7 +260,7 @@ describe("holding only what it may", () => {
     await seconds(5);
     answer = unreachable;
     await seconds(5);
-    expect(log).toHaveBeenCalledWith("product-unreachable");
+    expect(log).toHaveBeenCalledWith("product-unreachable", {});
     await seconds(65);
     expect(live).toBe(1);
     await seconds(6);
@@ -295,7 +342,7 @@ describe("the watchdog", () => {
     expect(calls).toHaveLength(1);
     await seconds(180);
     expect(times()).toEqual([0, 30, 60, 90, 120, 150, 180]);
-    expect(log).toHaveBeenCalledWith("door-refused");
+    expect(log).toHaveBeenCalledWith("door-refused", {});
     expect(exit).not.toHaveBeenCalled();
   });
 });

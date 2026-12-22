@@ -9,12 +9,12 @@ import type { ZaloAdapter } from "./adapter.ts";
 import { ChannelRunner } from "./channel-runner.ts";
 import { listKeys } from "./key-file.ts";
 import { log } from "./log.ts";
-import { DoorRefused, type Exchange } from "./product-client.ts";
+import { DoorRefused, ProductFault, type Exchange } from "./product-client.ts";
 
 const CHECK_MS = 1_000;
 
 /**
- * Milliseconds that never run backwards. The monotonic clock may stand still while the machine sleeps and the wall clock
+ * Whole milliseconds, which is all the product's door reads, that never run backwards. The monotonic clock may stand still while the machine sleeps and the wall clock
  * can be set back, so each step counts the larger of the two.
  */
 function createClock(): () => number {
@@ -25,7 +25,7 @@ function createClock(): () => number {
     const [nextWall, nextSteady] = [Date.now(), performance.now()];
     time += Math.max(nextWall - wall, nextSteady - steady, 0);
     [wall, steady] = [nextWall, nextSteady];
-    return time;
+    return Math.floor(time);
   };
 }
 
@@ -110,7 +110,8 @@ export function runService(deps: {
       }
     } catch (error) {
       refused = error instanceof DoorRefused;
-      log(refused ? "door-refused" : "product-unreachable");
+      const code = error instanceof ProductFault ? error.status : undefined;
+      log(refused ? "door-refused" : "product-unreachable", { code });
     } finally {
       askedAt = null;
       const scanning = [...runners.values()].some((runner) => runner.scanning);

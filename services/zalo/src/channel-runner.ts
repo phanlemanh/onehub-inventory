@@ -193,7 +193,7 @@ export class ChannelRunner {
         this.#dueAt = this.#deps.now();
         this.#failures = 0;
         this.#refusedAt = null;
-      } else this.#expire("key-missing", generation);
+      } else this.#expire("key-missing", { generation });
     });
   }
 
@@ -216,7 +216,7 @@ export class ChannelRunner {
 
   #failed(error: unknown): void {
     const now = this.#deps.now();
-    if (error instanceof SessionEnded) return this.#expire(error.reason);
+    if (error instanceof SessionEnded) return this.#expire(error.reason, { code: error.code });
     if (error instanceof SessionRefused) {
       log("login-refused", { channelId: this.#channelId });
       this.#refusedAt ??= now;
@@ -233,7 +233,11 @@ export class ChannelRunner {
     this.#show("open");
     log("connected", { channelId: this.#channelId });
     connection.onMessage((at) => {
-      if (this.#connection === connection) this.#message = Math.max(this.#message, at.getTime());
+      if (this.#connection !== connection) return;
+      // The message carries the time on the wall, and this service's own clock may be ahead of it: only the age is theirs
+      // to share.
+      const age = Math.max(0, Date.now() - at.getTime());
+      this.#message = Math.max(this.#message, this.#deps.now() - age);
     });
     connection.onClose((cause, code) => {
       if (this.#connection === connection) this.#fell(cause, code);
@@ -242,7 +246,7 @@ export class ChannelRunner {
 
   #fell(cause: CloseCause, code: number): void {
     this.#connection = null;
-    if (cause !== "dropped") return this.#expire(cause);
+    if (cause !== "dropped") return this.#expire(cause, { code });
     log("dropped", { channelId: this.#channelId, code });
     // A connection that falls as soon as it opens counts as one more failure, not as a new start.
     if (this.#deps.now() - this.#openedAt >= LONGEST_RETRY_MS) this.#failures = 0;
@@ -255,8 +259,9 @@ export class ChannelRunner {
     this.#failures++;
   }
 
-  #expire(reason: ExpiredReason, generation = this.#held?.generation): void {
-    log("expired", { channelId: this.#channelId });
+  #expire(reason: ExpiredReason, of: { generation?: number; code?: number } = {}): void {
+    const generation = of.generation ?? this.#held?.generation;
+    log("expired", { channelId: this.#channelId, code: of.code });
     this.#release();
     this.#held = null;
     this.#unsaved = false;
@@ -340,6 +345,8 @@ export class ChannelRunner {
     };
     void (async () => {
       try {
+        await this.idle(); // the key of an ended session is gone before anything new opens
+        if (!going()) return;
         const login = await this.#deps.adapter.requestCode(events, attempt.abort.signal);
         if (!going()) return;
         attempt.deadline = this.#deps.now() + TIMES.loginTimeoutMs;
@@ -386,6 +393,7 @@ export class ChannelRunner {
     this.#failures = 0;
     this.#held = { generation: accepted.generation, key: attempt.login.key };
     this.#save();
+    this.#message = this.#messageSent = this.#messageKnown = 0; // those of the connection before
     this.#adopt(attempt.login.connection);
   }
 

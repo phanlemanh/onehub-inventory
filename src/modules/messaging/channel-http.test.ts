@@ -94,7 +94,7 @@ describe("codeView", () => {
       attemptId: ATTEMPT,
       step: "waiting",
       image: row.image,
-      expiresAt: "2026-12-22T03:01:40.000Z",
+      leftMs: 1_000,
     });
   });
 

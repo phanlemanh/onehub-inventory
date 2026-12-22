@@ -64,8 +64,7 @@ describe("the sentence under the state", () => {
 });
 
 describe("the time a code has left", () => {
-  const left = (seconds: number) =>
-    codeTimeLeft(new Date(NOW.getTime() + seconds * 1_000).toISOString(), NOW);
+  const left = (seconds: number) => codeTimeLeft(seconds * 1_000);
   it.each([
     [92, "Mã còn dùng được 1 phút 32 giây"],
     [60, "Mã còn dùng được 1 phút"],
@@ -96,9 +95,8 @@ describe("the notice on every screen", () => {
 
 describe("what the dialog shows at each step of a scan", () => {
   const IMAGE = "iVBORw0KGgo=";
-  const expiresAt = new Date(NOW.getTime() + 92_000).toISOString();
-  const at = (code: Partial<CodeView>, waitedMs = 0) =>
-    codeShown({ attemptId: "a", step: "asking", ...code }, waitedMs, NOW);
+  const at = (code: Partial<CodeView>, waitedMs = 0, answeredMs = 0) =>
+    codeShown({ attemptId: "a", step: "asking", ...code }, waitedMs, answeredMs);
 
   it("waits for the code, and says after 20 seconds that the service is not running", () => {
     const waiting = { picture: "waiting", line: `Đang lấy mã từ ${ZALO}…` };
@@ -109,12 +107,12 @@ describe("what the dialog shows at each step of a scan", () => {
       line: `Dịch vụ nối ${ZALO} chưa chạy.`,
       next: "retry",
     });
-    expect(codeShown(null, 0, NOW)).toEqual(waiting);
-    expect(codeShown(null, 20_000, NOW).next).toBe("retry");
+    expect(codeShown(null, 0, 0)).toEqual(waiting);
+    expect(codeShown(null, 20_000, 0).next).toBe("retry");
   });
 
   it("shows the code with the time it has left, however long the wait was", () => {
-    expect(at({ step: "waiting", image: IMAGE, expiresAt }, 60_000)).toEqual({
+    expect(at({ step: "waiting", image: IMAGE, leftMs: 94_000 }, 60_000, 2_000)).toEqual({
       picture: "ready",
       image: IMAGE,
       line: "Mã còn dùng được 1 phút 40 giây",
@@ -123,8 +121,7 @@ describe("what the dialog shows at each step of a scan", () => {
   });
 
   it("treats a code past its time as expired before the service says so", () => {
-    const past = new Date(NOW.getTime() - 1).toISOString();
-    expect(at({ step: "waiting", image: IMAGE, expiresAt: past })).toEqual({
+    expect(at({ step: "waiting", image: IMAGE, leftMs: 2_000 }, 0, 2_000)).toEqual({
       picture: "over",
       line: "Mã đã hết hạn.",
       next: "new-code",

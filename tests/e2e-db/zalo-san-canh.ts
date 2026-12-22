@@ -784,11 +784,14 @@ function expiries(): Record<`hết phiên · ${string}`, Scene> {
           await banner(page).getByRole("button", { name: "Quét lại mã" }).click();
           await page.waitForURL((u) => u.pathname === PAGE);
           await expect(rowOf(page, "state")).toContainText("Hết phiên");
+          await expect(banner(page), "told twice on its own page").toHaveCount(0);
           await expect(
             rowOf(page, "state").getByText(sentence),
             "another reason shown",
           ).toBeVisible();
           await connectOnPage(page, w, "Quét lại mã", NAME);
+          await page.goto("/");
+          await expect(page.locator("html[data-hydrated]")).toBeAttached();
           await page.clock.fastForward(61_000);
           await expect(banner(page), "notice left after a new scan").toHaveCount(0);
         },

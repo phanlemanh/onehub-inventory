@@ -7,6 +7,7 @@ import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import pg from "pg";
 
+import type { CodeView } from "@/modules/messaging/channel";
 import { DB_URL } from "../../playwright.db.config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chupAnh } from "../e2e/sua-trang";
@@ -61,13 +62,13 @@ for (const [title, scene] of Object.entries(SCENES) as [string, Scene][])
   });
 
 const CODE = {
-  waiting: () => ({ step: "waiting", image: PICTURE, expiresAt: new Date(Date.now() + 92_000) }),
+  waiting: () => ({ step: "waiting", image: PICTURE, leftMs: 92_000 }),
   scanned: () => ({ step: "scanned", name: "[Tên] Số của sàn" }),
   "code-expired": () => ({ step: "expired" }),
   declined: () => ({ step: "declined" }),
   loading: () => ({ step: "asking" }),
   failed: () => ({ step: "failed" }),
-} as const;
+} satisfies Record<string, () => Omit<CodeView, "attemptId">>;
 /** A square that looks like a code; it says nothing when it is scanned. */
 let PICTURE = "";
 
@@ -114,11 +115,19 @@ const CODE_STATES = [
 ] as const;
 
 async function axe(page: import("@playwright/test").Page): Promise<string[]> {
+  // Colours are read once the dialog has faded in; a spinner never ends and is not waited for.
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity,
+      ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("nextjs-portal")
     .analyze();
-  return violations.map((v) => v.id);
+  return violations.flatMap((v) => v.nodes.map((n) => `${v.id} ${n.target} ${n.any[0]?.message}`));
 }
 
 test("E10 · mọi trạng thái, bốn khổ, sáng và tối", async ({ page }, info) => {
@@ -193,7 +202,7 @@ test("E10 · mọi trạng thái, bốn khổ, sáng và tối", async ({ page }
   await openPage(page);
   for (const [state, sentence, action] of CODE_STATES) {
     step = state;
-    await button(page, "Quét lại mã").first().click();
+    await button(page, "Quét lại mã").click();
     await expect(
       dialogOf(page).getByText(sentence).first(),
       `${state} @${size}: sentence`,

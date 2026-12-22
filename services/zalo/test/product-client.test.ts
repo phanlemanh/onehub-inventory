@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createProductClient, DoorRefused } from "../src/product-client.ts";
+import { createProductClient, DoorRefused, ProductFault } from "../src/product-client.ts";
 
 const REQUEST = { instance: "i", holds: [], channels: [], attempts: [] };
 const ANSWER = { channels: [], attempts: [], accepted: [] };
@@ -50,6 +50,13 @@ describe("the call to the product", () => {
   it.each([401, 403])("tells %i apart from a fault", async (status) => {
     reply = { status, body: "" };
     await expect(client()(REQUEST)).rejects.toBeInstanceOf(DoorRefused);
+  });
+
+  it.each([400, 500])("keeps the status %i of an answer it cannot use", async (status) => {
+    reply = { status, body: "{}" };
+    const failure = await client()(REQUEST).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ProductFault);
+    expect(failure).toMatchObject({ status });
   });
 
   it("does not carry the key to another address", async () => {

@@ -129,6 +129,9 @@ Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, 
 Bấm **Ngắt** trên màn, chờ dòng `key-removed`, dừng dịch vụ ở máy cũ. Cài ở máy mới từ bước 1 rồi quét mã. Không chép thư
 mục `du-lieu`: hai máy cùng giữ một phiên thì đá nhau ra khỏi Zalo.
 
+**Máy cũ hỏng, hay mất thư mục `du-lieu`:** cài lại từ bước 1. Dịch vụ mới không có chìa phiên cũ nên màn vẫn báo «Dịch vụ
+nối Zalo không phản hồi» dù dịch vụ đang chạy. Bấm **Ngắt** trên màn, rồi **Nối Zalo** và quét mã.
+
 ## Đỏ thì làm gì
 
 | Thấy gì                                                | Nghĩa là                                               | Làm gì                                                             |
@@ -136,7 +139,10 @@ mục `du-lieu`: hai máy cùng giữ một phiên thì đá nhau ra khỏi Zalo
 | Nhật ký ghi tên một biến rồi dịch vụ chạy lại liên tục | Biến ấy thiếu, ngắn hay sai dạng                       | Chủ kho sửa đúng biến ấy trong `bien.env`                          |
 | `another process of the service uses this folder`      | Có hai dịch vụ trên cùng thư mục                       | Dừng bản chạy tay, giữ bản do máy tự chạy                          |
 | `door-refused`                                         | Khoá hai bên khác nhau, hay bản đang chạy chưa có khoá | Làm lại bước 3 rồi đưa lại bản                                     |
-| `product-unreachable`                                  | Không gọi được sản phẩm                                | Kiểm mạng và `MESSAGING_PRODUCT_URL`; dịch vụ tự thử lại           |
+| `door-refused` ở bản thử, khoá đã đúng                 | Lớp bảo vệ bản thử của Vercel chặn trước sản phẩm      | Chủ kho đặt `PRODUCT_BYPASS_SECRET` trong `bien.env`               |
+| `product-unreachable`, không kèm `code`                | Không gọi được sản phẩm                                | Kiểm mạng và `MESSAGING_PRODUCT_URL`; dịch vụ tự thử lại           |
+| `product-unreachable` kèm `code`                       | Sản phẩm có trả lời, nhưng từ chối hay hỏng            | Không phải mạng. 400: hai bên khác bản; 5xx: xem nhật ký sản phẩm  |
+| Màn báo «không phản hồi», nhật ký không có dòng đỏ nào | Dịch vụ chạy trên thư mục `du-lieu` mới, không có chìa | Bấm **Ngắt**, rồi **Nối Zalo** và quét mã                          |
 | `login-timeout`, `login-failed`                        | Mạng tới Zalo chập chờn                                | Chờ; dịch vụ tự thử lại, chậm nhất 10 giây một lần                 |
 | `expired`, màn báo «Hết phiên»                         | Zalo đã kết thúc phiên, hoặc số được mở ở nơi khác     | Quét lại mã. Đừng mở số ấy bằng Zalo trên máy tính hay trình duyệt |
 | `key-unreadable`                                       | Tệp chìa phiên hỏng                                    | Quét lại mã                                                        |

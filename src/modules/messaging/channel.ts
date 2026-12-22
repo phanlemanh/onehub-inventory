@@ -47,7 +47,8 @@ export type CodeView = {
   image?: string;
   /** The name of the account that scanned. */
   name?: string;
-  expiresAt?: string;
+  /** How long the code can still be scanned. An age, not a time: the clock of the reader may be wrong. */
+  leftMs?: number;
 };
 
 const iso = (date: Date | null) => date?.toISOString();

@@ -8,6 +8,15 @@ import {
 /** The product did not accept the service's key. */
 export class DoorRefused extends Error {}
 
+/** The product answered, and not with work. */
+export class ProductFault extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`the product answered ${status}`);
+    this.status = status;
+  }
+}
+
 export type Exchange = (request: ServiceRequest) => Promise<ServiceAnswer>;
 
 type Fields = Record<string, unknown>;
@@ -54,7 +63,7 @@ export function createProductClient(config: {
       signal: AbortSignal.timeout(TIMES.callTimeoutMs),
     });
     if (response.status === 401 || response.status === 403) throw new DoorRefused("refused");
-    if (!response.ok) throw new Error(`the product answered ${response.status}`);
+    if (!response.ok) throw new ProductFault(response.status);
     const answer: unknown = await response.json();
     if (!isAnswer(answer)) throw new Error("the product's answer has another shape");
     return answer;

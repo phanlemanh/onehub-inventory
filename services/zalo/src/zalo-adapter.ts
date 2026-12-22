@@ -66,7 +66,7 @@ function listen(session: Session, signal: AbortSignal): Promise<Connection> {
     const cause = causeOf(code);
     closed = { cause, code };
     if (open) tellClose?.(cause, code);
-    else opening.reject(cause === "dropped" ? new Error("closed") : new SessionEnded(cause));
+    else opening.reject(cause === "dropped" ? new Error("closed") : new SessionEnded(cause, code));
   });
   listener.on("connected", () => {
     if (asked) return;
@@ -109,6 +109,7 @@ function library(): { zalo: Zalo; seen: { status: number } } {
     selfListen: false,
     // The library keeps no status in its errors, and a refusal must be told apart from a fault.
     polyfill: async (input, init) => {
+      seen.status = 0; // a call that gets no answer is not refused by the one before it
       const response = await fetch(input, init);
       seen.status = response.status;
       return response;

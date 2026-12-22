@@ -18,8 +18,9 @@ type CodeRow = {
 export function codeView(row: CodeRow, now: Date): CodeView {
   const { id: attemptId, step } = row;
   if (step === "waiting") {
-    if (!row.image || !row.expiresAt || row.expiresAt <= now) return { attemptId, step: "expired" };
-    return { attemptId, step, image: row.image, expiresAt: row.expiresAt.toISOString() };
+    const leftMs = row.expiresAt ? row.expiresAt.getTime() - now.getTime() : 0;
+    if (!row.image || leftMs <= 0) return { attemptId, step: "expired" };
+    return { attemptId, step, image: row.image, leftMs };
   }
   return step === "scanned" && row.name ? { attemptId, step, name: row.name } : { attemptId, step };
 }

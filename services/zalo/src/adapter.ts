@@ -34,8 +34,11 @@ export class SessionRefused extends Error {}
 /** Zalo closed the connection for good while it was opening. */
 export class SessionEnded extends Error {
   readonly reason: "kicked" | "opened-elsewhere";
-  constructor(reason: "kicked" | "opened-elsewhere") {
+  /** The close code, for the log. */
+  readonly code: number;
+  constructor(reason: "kicked" | "opened-elsewhere", code: number) {
     super(reason);
     this.reason = reason;
+    this.code = code;
   }
 }

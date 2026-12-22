@@ -97,8 +97,8 @@ export function lastMessageLine(view: ChannelView): string {
 }
 
 /** How long a code can still be scanned, or null when its time is over. */
-export function codeTimeLeft(expiresAt: string, now: Date): string | null {
-  const seconds = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 1_000);
+export function codeTimeLeft(leftMs: number): string | null {
+  const seconds = Math.ceil(leftMs / 1_000);
   if (!(seconds > 0)) return null;
   const parts = [
     seconds >= 60 ? `${Math.floor(seconds / 60)} phút` : "",
@@ -121,8 +121,11 @@ const NO_SERVICE_MS = 20_000;
 
 const over = (line: string): CodeShown => ({ picture: "over", line, next: "new-code" });
 
-/** `waitedMs` is how long the page has been asking for this code; `code` is null until the first answer. */
-export function codeShown(code: CodeView | null, waitedMs: number, now: Date): CodeShown {
+/**
+ * `waitedMs` is how long the page has been asking for this code, `answeredMs` how long ago `code` came; `code` is null
+ * until the first answer.
+ */
+export function codeShown(code: CodeView | null, waitedMs: number, answeredMs: number): CodeShown {
   switch (code?.step) {
     case undefined:
     case "asking":
@@ -130,11 +133,11 @@ export function codeShown(code: CodeView | null, waitedMs: number, now: Date): C
         ? { picture: "waiting", line: `Đang lấy mã từ ${ZALO}…` }
         : { picture: "over", line: `Dịch vụ nối ${ZALO} chưa chạy.`, next: "retry" };
     case "waiting": {
-      const { image, expiresAt } = code;
-      const ticking = expiresAt && codeTimeLeft(expiresAt, now);
+      const { image, leftMs = 0 } = code;
+      const ticking = codeTimeLeft(leftMs - answeredMs);
       if (!image || !ticking) return over("Mã đã hết hạn.");
       // The line a screen reader hears is the whole life of the code, so that it does not change every second.
-      const line = codeTimeLeft(new Date(TIMES.codeMs).toISOString(), new Date(0)) ?? ticking;
+      const line = codeTimeLeft(TIMES.codeMs) ?? ticking;
       return { picture: "ready", image, line, ticking };
     }
     case "scanned":

@@ -43,12 +43,20 @@ async function post<T>(path: string, body: object = {}): Promise<T> {
 }
 
 /** One press of «connect» or «new code»: what it has brought so far. */
-type Scan = { askedAt: number; code: CodeView | null; problem?: "refused" | "failed" };
+type Scan = {
+  askedAt: number;
+  code: CodeView | null;
+  /** When `code` came. */
+  answeredAt: number;
+  problem?: "refused" | "failed";
+};
 
 function shown(scan: Scan, now: Date): CodeShown {
   if (scan.problem === "refused") return { picture: "over", line: FRAME_COPY.refusedAction };
   if (scan.problem) return { picture: "over", line: COPY.code.failed, next: "retry" };
-  return codeShown(scan.code, now.getTime() - scan.askedAt, now);
+  // `now` moves once a second, so an answer can be a little newer than it.
+  const answeredMs = Math.max(0, now.getTime() - scan.answeredAt);
+  return codeShown(scan.code, now.getTime() - scan.askedAt, answeredMs);
 }
 
 /**
@@ -96,7 +104,7 @@ export function ChannelSettings({
       if (code.step === "connected") {
         close();
         void refresh();
-      } else setScan((scan) => scan && { ...scan, code });
+      } else setScan((scan) => scan && { ...scan, code, answeredAt: Date.now() });
     },
     [close, refresh],
   );
@@ -104,7 +112,7 @@ export function ChannelSettings({
   const ask = async (fresh: boolean) => {
     const of = (press.current += 1);
     setNow(new Date());
-    setScan({ askedAt: Date.now(), code: null });
+    setScan({ askedAt: Date.now(), code: null, answeredAt: 0 });
     try {
       take(of, await post<CodeView>("/code", { fresh }));
     } catch (error) {

@@ -230,7 +230,9 @@ export async function makeWorld(
 
 // The page
 
-export const settings = (page: Page) => page.locator('[data-slot="channel-settings"]');
+/** While the page streams in, React keeps a hidden copy of it at the end of the body: only the one people see counts. */
+export const settings = (page: Page) =>
+  page.locator('[data-slot="channel-settings"]').filter({ visible: true });
 export const dialogOf = (page: Page) => page.locator('[data-slot="code-dialog"]');
 export const picture = (page: Page) => dialogOf(page).locator("img");
 export const rowOf = (page: Page, name: string) => settings(page).locator(`[data-row="${name}"]`);
