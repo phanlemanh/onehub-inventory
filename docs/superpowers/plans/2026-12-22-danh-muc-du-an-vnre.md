@@ -40,6 +40,15 @@ the exact cases and the pinned red messages; tasks below name the eval and do no
 | 3     | DT-9 in `main` | 8                   |
 | 4     | all above      | 9, 10, then grading |
 
+**Half-way mark.** After Task 3 the first half stands by itself: E1, E3, E5 (without the linked company), E6, E7, E13 (without the old name),
+E15, E20, and E2 without the later-file case, green on one commit, and the DT-5 tests green. Record that commit in `decisions.jsonl` and tell the
+supervisor. The first half touches no file NT-D changes: measured 22/12 against `claude/nt-d-thu` and its patches, `projects.ts` and the project
+field are free. What it would still need before going to `main` alone: `Subdivision.yaml` with `make gen`, the new table in
+`cach-ly.sql` and `bang-quyen.db.test.ts` (all shared with NT-D, additions only), Task 8 (DT-9), and the owner's word, because the approved
+contract is one row. If NT-D is late, that is the question to ask; nothing is split before the owner says so.
+
+Dates are the supervisor's estimate, promised by nobody: NT-D the evening of 23/12 at the earliest, DT-9 about 24/12.
+
 Tasks run one after another in this session (`independent: false` for all): they share `projects.ts` and one test file each.
 
 ---
@@ -111,7 +120,8 @@ has neither a live unit in it nor a link to it. The rule sits in one SQL conditi
 ### Task 3: Tell two projects apart in the field
 
 **Files:** modify `project-names.ts`, `projects.ts`, `ui/project-suggest.ts`, `ui/project-field.tsx`; create `tests/danh-muc-du-an-vnre-o.test.tsx`.
-**Serves:** E6; prepares E7.
+Create
+`tests/e2e-db/danh-muc-du-an-vnre.spec.ts`. **Serves:** E6, E7, E13 (the old name joins in Task 6).
 
 **Interfaces — produces:**
 
@@ -124,7 +134,9 @@ export function projectHints(all: readonly CatalogProject[]): Map<string, string
 `{ pendingSubdivisionId }`; any other catalog row sends `{ subdivisionKey }`.
 
 - [ ] Write «tell two projects apart» in both files (eight cases of E6, and one row when the alias equals the name); expect red.
-- [ ] Implement; each added part appears only while two rows still read the same, the ward always. Run E6 and the DT-5 field tests; commit.
+- [ ] Implement; each added part appears only while two rows still read the same, the ward always. Run E6 and the DT-5 field tests.
+- [ ] Write «AC-4 · pick a VNRE project» and «AC-8 · the customer never sees it»; show each red with its pinned message by breaking what it
+      measures, then green. Run E7 and E13; commit, and set the half-way mark.
 
 ### Task 4: Link and take back, on the server
 
@@ -173,7 +185,7 @@ own; otherwise the DT-5 rule. It reads the row `for share`; link and unlink take
 ### Task 5: The Settings part
 
 **Files:** create `src/modules/company-config/ui/link-project.tsx`; modify `ui/{layer-screen,copy}.ts*`, `src/app/(app)/nav.ts`, `next.config.ts`,
-`design/screens/company-layer.yaml`, `design/structure.yaml`, `design/ia.md`; create `tests/e2e-db/danh-muc-du-an-vnre.spec.ts`. **Serves:** E9, E16, E17, E18, E19.
+`design/screens/company-layer.yaml`, `design/structure.yaml`, `design/ia.md`; extend `tests/e2e-db/danh-muc-du-an-vnre.spec.ts`. **Serves:** E9, E16, E17, E18, E19.
 
 - [ ] Load `reui` and `inventory-ui`; run `/design-assembly:brief company-layer`. Record in `structure.yaml` the owner's Gate 1 words for Hỏi-2.
 - [ ] Write «AC-5 AC-7 · link and take back» and «AC-9 · keyboard, axe and widths»; expect red.
@@ -183,9 +195,9 @@ own; otherwise the DT-5 rule. It reads the row `for share`; link and unlink take
 
 ### Task 6: Listings go through the two doors
 
-**Files:** modify `src/modules/listings/{unit-search,add-listing,unit-project,inventory-read}.ts`. Tell lane C first. **Serves:** E7, E13, E14.
+**Files:** modify `src/modules/listings/{unit-search,add-listing,unit-project,inventory-read}.ts`. Tell lane C first. **Serves:** E14; the rest of E13.
 
-- [ ] Write «AC-4 · pick a VNRE project» and «AC-8 · the customer never sees it»; write `rang/bai-cu.mjs`. Expect red.
+- [ ] Add the old name to «AC-8 · the customer never sees it»; write `rang/bai-cu.mjs`. Expect red.
 - [ ] Read project names with `readCatalogProjectNames` and `readCompanyProjectNames`; compare projects by the resolved key, never by name.
 - [ ] Run E7, E13, E14; commit.
 
