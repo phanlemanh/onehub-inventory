@@ -54,15 +54,18 @@ interface Row {
   own_bedrooms: number | null;
   catalog_bedrooms: number | null;
   price_set_at: Date | null;
+  in_catalog: boolean;
   building_key: string | null;
   building_name: string | null;
 }
 
-// A listing with its catalog unit; a listing on a pending unit has no building key and compares with nothing.
+// A listing with its catalog unit; a listing on a pending unit has no building key and compares with nothing, and
+// neither does one on a catalog unit in no row (row DT-9), which the view names so the tab can say why.
 const COLUMNS = `
   l.id::text as id, cu.unit_number, coalesce(l.living_area, cu.living_area)::text as living_area,
   l.list_price::text as list_price, l.fee_inclusion, l.standard_status, l.bedrooms_total as own_bedrooms,
-  cu.bedrooms_total as catalog_bedrooms, l.price_set_at, cu.building_key, cu.building_name`;
+  cu.bedrooms_total as catalog_bedrooms, l.price_set_at, cu.upi is not null as in_catalog, cu.building_key,
+  cu.building_name`;
 const SUBJECT = `
   select ${COLUMNS}
     from listings l
@@ -125,6 +128,7 @@ export async function readComparables(c: DbClient, id: string): Promise<Comparab
     subjectNet: netOf(subject),
     scope,
     buildingName: subject.building_name,
+    ...(subject.in_catalog && subject.building_key === null ? { noRow: true as const } : {}),
     bedrooms: bedroomsOf(self),
     items: items.map(
       ({ listingId, unitCode, livingArea, listPrice, feeInclusion, net, status }) => ({
