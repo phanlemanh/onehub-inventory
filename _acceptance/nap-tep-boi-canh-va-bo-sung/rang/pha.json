@@ -359,8 +359,8 @@
  {
   "eval": "E6",
   "file": "src/modules/listings/listings-http.ts",
-  "from": "if (project !== undefined) await holdMatches(c, \"press\");",
-  "to": "",
+  "from": "if (project !== undefined || change.field === \"unit\") await holdMatches(c, \"press\");",
+  "to": "if (change.field === \"unit\") await holdMatches(c, \"press\");",
   "says": "two open listings on one unit after a record is saved"
  },
  {
@@ -726,5 +726,37 @@
    "360",
    "1"
   ]
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/listings-http.ts",
+  "from": "if (project !== undefined || change.field === \"unit\") await holdMatches(c, \"press\");",
+  "to": "if (project !== undefined) await holdMatches(c, \"press\");",
+  "says": "two open listings on one unit after a listing is moved",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "a listing moved",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "{undoing ? C.undoing : idle}",
+  "to": "{idle}",
+  "says": "nothing says the undo is waiting"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "const waiting = { disabled: undoing, focusableWhenDisabled: true,",
+  "to": "const waiting = { disabled: false, focusableWhenDisabled: true,",
+  "says": "a second press was sent"
  }
 ]

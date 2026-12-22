@@ -149,6 +149,7 @@ case "${1:-}" in
     unit "taking the units of a company" tests/nap-tep-boi-canh-khoa.test.ts
     unit "people pressing while imports of a real length run" tests/nap-tep-boi-canh-khoa.test.ts
     unit "a press that has to wait says so" tests/nap-tep-boi-canh-doi.test.tsx
+    unit "an undo that waits says so" tests/nhap-excel-man.test.tsx
     db "AC-10 · one company waiting never stops another" "$DBT"
     ;;
   E19)

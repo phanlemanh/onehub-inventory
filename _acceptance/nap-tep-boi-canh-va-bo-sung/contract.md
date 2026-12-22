@@ -177,6 +177,9 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   - Ai nạp tệp hay hoàn tác lúc sàn có lần nạp khác chạy thì đợi tối đa 60 giây, rồi màn nói sàn đang bận; bấm tiếp thì đi từ đúng bước ấy.
   - Ai thêm căn, gán dự án, khớp căn hay đổi dự án trong hồ sơ thì đợi tối đa khoảng 40 giây rồi được báo; không ghi gì. Trong lúc đợi,
     chỗ bấm nói «Đang lưu…» hay «Đang khớp…» và không nhận bấm lần hai.
+- **Vá sau thẻ ấy, 23/12:** chuyển một tin sang căn khác đúng lúc có lượt khớp thì căn ấy thành hai lần chào mở (máy MacBook tìm ra khi đọc
+  mã, dựng lại được 4/4 cảnh). Cửa chuyển tin nay đợi như các cửa trên, nên người bấm cũng có thể được báo bận. Nút «Hoàn tác» và «Thử lại»
+  nói «Đang hoàn tác…» và không nhận bấm lần hai. Không câu tiêu chí nào đổi: AC-5 đã đòi một căn một lần chào mở.
 - Giới hạn đã biết, chủ kho đã đọc ở thẻ ấy:
   - Tiêu đề cột giá có từ máy chưa biết thì mỗi tệp hỏi đơn vị một lần, kể cả vài tiêu đề đã ghi đủ đơn vị như «Giá (ĐVT: tỷ)».
   - Người chọn nhầm cột thuế, phí có chữ «gồm», «chưa», «đã» làm cột giá thì ô 2 thành 2 tỷ mà không hỏi; bản đang chạy hỏi ở ca này.
