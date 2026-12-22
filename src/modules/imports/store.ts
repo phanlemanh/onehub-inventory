@@ -1182,7 +1182,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   if (pendingIds.length > 0) {
     const r = await c.query(
       `update company_pending_units p set retired_at = now()
-        where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null
+        where p.id = any($1::uuid[]) and p.retired_at is null
+          and (p.unit_key is null or p.project_source in ('File', 'Supplemented'))
           and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)`,
       [pendingIds],
     );
@@ -1198,18 +1199,23 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
 
 /**
  * Row NT-D: what an undone import said of its projects goes too. A unit that took its project from it waits without one
- * again, unless a person has said one since; a work area stays only as the imports not undone say it.
+ * again, unless a person has said one since; the match looked up in that project goes with it, or the unit would stay in a
+ * project nobody says any more. A unit somebody has put another listing on since the match keeps both. A work area stays
+ * only as the imports not undone say it.
  */
 async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<void> {
   const { placedUnits, workAreas } = run.learned;
   if (placedUnits?.length)
     await c.query(
-      `update company_pending_units
+      `update company_pending_units p
           set subdivision_key = null, pending_subdivision_id = null, project_source = null,
-              complex_name = null, complex_source = null
-        where id = any($1::uuid[]) and unit_key is null and retired_at is null
-          and project_source in ('File', 'Supplemented')`,
-      [placedUnits],
+              complex_name = null, complex_source = null, unit_key = null, matched_at = null
+        where p.id = any($1::uuid[]) and p.retired_at is null and p.project_source in ('File', 'Supplemented')
+          and (p.unit_key is null or not exists (
+                select from listing_pending_units x join listings l on l.id = x.listing_id
+                 where x.pending_unit_id = p.id and l.created_at >= p.matched_at
+                   and l.import_run_id is distinct from $2::uuid))`,
+      [placedUnits, run.id],
     );
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;

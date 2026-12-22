@@ -59,6 +59,7 @@ import { openListingRefusal } from "../messages";
 import {
   RECORD_PARTS as CHANGE_PARTS,
   undoRecord,
+  unitBefore,
   type Invalid,
   type RecordChange,
   type RecordPart,
@@ -67,6 +68,7 @@ import {
   PROPERTY_SUB_TYPES,
   UNIT_ATTRIBUTE_FIELDS,
   effectiveAttributes,
+  ownOverCatalog,
   sameAttribute,
   type CatalogAttributes,
   type OwnAttributes,
@@ -211,7 +213,7 @@ const priceText = (price: number | undefined) =>
 function draftOf(target: RecordEditTarget): EditDraft {
   return {
     listPrice: priceText(target.listPrice),
-    ...attributesDraftOf(target.own),
+    ...attributesDraftOf(ownOverCatalog(target.own, target.catalog)),
     ...landDraftOf(target.ownLand ?? {}),
     ...detailsDraftOf(target.details),
   };
@@ -382,7 +384,11 @@ export function useRecordEdit({
     const price = readPrice(draft.listPrice);
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
       change.listPrice = price.value;
-    const attributes = touchedOnly(attributesChangeOf(target.own, draft), draft, start);
+    const attributes = touchedOnly(
+      attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft),
+      draft,
+      start,
+    );
     const landChange = landChangeOf(target.ownLand ?? {}, draft);
     const land = touchedOnly(
       landChange ? { field: "unitAttributes" as const, ...landChange } : null,
@@ -460,7 +466,7 @@ export function useRecordEdit({
       const back = undoRecord(
         before,
         change,
-        api.matched?.(target.id) ? undefined : { project: target.waiting?.project ?? null },
+        api.matched?.(target.id) ? undefined : unitBefore(target.waiting),
       );
       const undoable =
         (back.project !== undefined || CHANGE_PARTS.some((p) => back[p] !== undefined)) &&

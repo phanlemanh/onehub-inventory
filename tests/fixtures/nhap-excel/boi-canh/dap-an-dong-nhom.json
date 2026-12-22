@@ -431,6 +431,78 @@
       "answer": {},
       "writes": null,
       "fill": null
+    },
+    {
+      "id": "trong-giu",
+      "cell": "",
+      "note": "một câu trả lời về chữ không đụng ô trống",
+      "answer": {
+        "kinds": {
+          "": "keep"
+        }
+      },
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trong-doi",
+      "cell": "",
+      "answer": {
+        "kinds": {
+          "": "change"
+        }
+      },
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trung-giu",
+      "cell": "Nhà phố",
+      "answer": {
+        "kinds": {
+          "nha pho": "keep"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "trung-de-trong",
+      "cell": "Nhà phố",
+      "note": "trùng thì không có gì để để trống",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "loi-giu",
+      "cell": "#REF!",
+      "answer": {
+        "kinds": {
+          "ref": "keep"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "loi-de-trong",
+      "cell": "#REF!",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": null
     }
   ],
   "stories": [

@@ -47,26 +47,50 @@ browser() {
   printf '%s\n' "$out" | grep -E "^ *$want passed" >/dev/null || { echo "no case ran at one of the widths asked" >&2; exit 3; }
 }
 
-# The whole of tests/db in two turns at once: the two files that start the isolation runner many times, on a lane of their
-# own that is made for them and removed; every other file here. In one turn they took 80 minutes. The join of the record
-# nhan-can-va-doi-nguoi-giu then wants every file vitest lists in exactly one turn, and no case red.
+# The whole of tests/db, each file once, the heaviest first, by four workers that have a Postgres of their own: made for
+# this and removed. It reads nothing of the shared lane, so it lets the lock go before it starts; holding it for the 54
+# minutes of one turn, it left the evals behind it no time (round 1). The join of the record nhan-can-va-doi-nguoi-giu
+# then wants every file vitest lists in exactly one turn, and no case red.
+WORKERS=4
+db_worker() {
+  local out=$1 lane=$2 port=$3 f n red=0
+  while IFS= read -r f; do
+    n=$(basename "$f" .db.test.ts)
+    mkdir "$out/$n" 2>/dev/null || continue # another worker has this file
+    if DB_LANE=$lane DB_PORT=$port npx vitest run -c vitest.db.config.ts "$f" --reporter=default \
+      --reporter=json --outputFile.json="$out/$n/kq.json" >"$out/$n/log" 2>&1; then
+      echo "green $f"
+    else
+      red=1
+      echo "red $f"
+      tail -n 60 "$out/$n/log"
+    fi
+  done <"$out/files.txt"
+  return "$red"
+}
 whole_db() {
-  local out=.acceptance-runs/$SLUG/tests-db lane=${DB_LANE}cl port=$((DB_PORT + 30)) red=0 f skip=()
-  local own=(tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts)
+  local out=.acceptance-runs/$SLUG/tests-db red=0 i pids=()
+  exec 9>&-
+  rm -rf "$out"
   mkdir -p "$out"
-  rm -f "$out"/*.json
   npx vitest list -c vitest.db.config.ts --filesOnly --json="$out/files.json" >/dev/null
-  make db-down DB_LANE="$lane" DB_PORT="$port" >/dev/null 2>&1 || true # left by a run that was cut
-  make db-up DB_LANE="$lane" DB_PORT="$port" >/dev/null
-  for f in "${own[@]}"; do skip+=(--exclude "$f"); done
-  DB_LANE=$lane DB_PORT=$port npx vitest run -c vitest.db.config.ts "${own[@]}" \
-    --reporter=default --reporter=json --outputFile.json="$out/turn-2.json" >"$out/turn-2.log" 2>&1 &
-  npx vitest run -c vitest.db.config.ts "${skip[@]}" \
-    --reporter=default --reporter=json --outputFile.json="$out/turn-1.json" || red=1
-  wait $! || red=1
-  tail -n 40 "$out/turn-2.log"
-  make db-down DB_LANE="$lane" DB_PORT="$port" >/dev/null
-  node _acceptance/nhan-can-va-doi-nguoi-giu/rang/gop-db.mjs "$out/files.json" "$out/turn-1.json" "$out/turn-2.json" || red=1
+  # The two files that start the isolation runner many times take the longest, whatever their size.
+  python3 - "$out/files.json" >"$out/files.txt" <<'PY'
+import json, os, sys
+files = [os.path.relpath(f["file"]) for f in json.load(open(sys.argv[1]))]
+print("\n".join(sorted(files, key=lambda f: ("/cach-ly" not in f, -os.path.getsize(f)))))
+PY
+  for ((i = 1; i <= WORKERS; i++)); do
+    make db-down DB_LANE="${DB_LANE}w$i" DB_PORT=$((DB_PORT + 30 + i)) >/dev/null 2>&1 || true # left by a run that was cut
+    make db-up DB_LANE="${DB_LANE}w$i" DB_PORT=$((DB_PORT + 30 + i)) >/dev/null
+    db_worker "$out" "${DB_LANE}w$i" $((DB_PORT + 30 + i)) &
+    pids+=($!)
+  done
+  for i in "${pids[@]}"; do wait "$i" || red=1; done
+  for ((i = 1; i <= WORKERS; i++)); do
+    make db-down DB_LANE="${DB_LANE}w$i" DB_PORT=$((DB_PORT + 30 + i)) >/dev/null
+  done
+  node _acceptance/nhan-can-va-doi-nguoi-giu/rang/gop-db.mjs "$out/files.json" "$out"/*/kq.json || red=1
   return "$red"
 }
 

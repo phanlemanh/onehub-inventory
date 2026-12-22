@@ -5,9 +5,12 @@ import { describe, expect, it } from "vitest";
 
 import { label } from "@/modules/company-config";
 import {
+  aboutOf,
   factsAt,
+  matchColumns,
   markTable,
   NO_CHOICES,
+  type ImportContext,
   type LayerView,
   type MarkedTable,
   type PriceUnit,
@@ -123,6 +126,99 @@ describe("price unit of the file", () => {
     );
     expect(batch.cells[0]![1]).toEqual(whole.cells[5]![1]);
     expect(batch.cells[0]![1]!.value).toBe(12_505_000_000);
+  });
+
+  const TY = ["4,65", "5,2", "6,1", "3,9", "4,1"];
+  const IN_BILLIONS = [4_650_000_000, 5_200_000_000, 6_100_000_000, 3_900_000_000, 4_100_000_000];
+  /** The prices of one column a person maps to the price by hand, with what the first step settled. */
+  function mapped(header: string, cells: string[], contexts: ImportContext[] | undefined) {
+    const headers = [UNIT, header];
+    const rows = cells.map((c, i) => [`LK1-0${i + 1}`, c]);
+    const choices = {
+      ...NO_CHOICES,
+      columns: { 1: { target: { standard: "Listing.listPrice" as const } } },
+    };
+    const about = aboutOf(
+      { origin: { fileName: "a.xlsx", sheets: [] }, ...(contexts ? { contexts } : {}) },
+      {
+        columns: matchColumns(headers, LAYER, choices, rows),
+        rows,
+        units: new Map(),
+        names: { projects: [], complexes: [], areas: [] },
+      },
+    );
+    const marked = markTable({ headers, rows }, { ...BASE, about }, choices);
+    return { about, values: marked.cells.map((r) => r[1]!.value) };
+  }
+  const settled = (priceUnit: PriceUnit, source: ImportContext["source"]): ImportContext[] => [
+    { scope: "file", priceUnit, source },
+  ];
+
+  it("a unit nobody said gives way to the price column found after it was settled", () => {
+    const why = "an old unit was read over what the price column says";
+    const past = mapped("Giá chốt", TY, settled("Million", "work-area"));
+    expect(past.values, why).toEqual(IN_BILLIONS);
+    // What the company is remembered by next time is the unit that was read, not the one that gave way.
+    expect(past.about.contexts.map((c) => [c.priceUnit, c.source])).toEqual([
+      ["Billion", "values"],
+    ]);
+    expect(
+      mapped("Giá (triệu)", ["4650", "5200"], settled("Billion", "work-area")).values,
+      why,
+    ).toEqual([4_650_000_000, 5_200_000_000]);
+    // The unit read from another column's header or numbers says nothing of this one.
+    for (const source of ["column", "values"] as const)
+      expect(mapped("Giá chốt", TY, settled("Million", source)).values, why).toEqual(IN_BILLIONS);
+    // The column says nothing of its own: the past stands, and so does a person's word over any column.
+    expect(mapped("Giá chốt", ["4650", "5200"], settled("Million", "work-area")).values).toEqual([
+      4_650_000_000, 5_200_000_000,
+    ]);
+    expect(mapped("Giá chốt", TY, settled("Million", "person")).values).toEqual(
+      IN_BILLIONS.map((v) => v / 1000),
+    );
+  });
+
+  // Words that hold the word of a unit and name none: a contract, a real estate, a company, a rate.
+  it.each([
+    "Giá hợp đồng",
+    "gia hop dong",
+    "Giá bất động sản",
+    "Giá công ty",
+    "Giá đồng sở hữu",
+    "Giá theo tỷ giá",
+    "Giá cộng đồng",
+    "Giá (VNĐ)",
+    "Giá bán (đồng)",
+  ])("«%s» over prices of 1 to 100 is read in billions, as before this row", (header) => {
+    expect(mapped(header, TY, undefined).values, `«${header}» was read as a unit`).toEqual(
+      IN_BILLIONS,
+    );
+  });
+
+  // Numbers that say no unit either: the header alone would decide, and it names none, so the person is asked.
+  it.each([
+    "Giá hợp đồng",
+    "gia hop dong",
+    "Giá bất động sản",
+    "Giá công ty",
+    "Giá đồng sở hữu",
+    "Giá theo tỷ giá",
+    "Giá cộng đồng",
+  ])("«%s» over 4650 names no unit", (header) => {
+    const { about, values } = mapped(header, ["4650", "5200"], undefined);
+    expect(about.contexts, `«${header}» was taken for a unit's name`).toEqual([]);
+    expect(values).toEqual([null, null]);
+  });
+
+  it.each([
+    ["Giá hợp đồng (triệu đồng)", "4650", 4_650_000_000, "Million"],
+    ["Giá công ty (tỷ)", "4,65", 4_650_000_000, "Billion"],
+    ["Giá hợp đồng (đồng)", "4650000000", 4_650_000_000, "Dong"],
+    ["Giá VNĐ", "4650000000", 4_650_000_000, "Dong"],
+  ] as const)("«%s» still names its unit", (header, cell, value, unit) => {
+    const { about, values } = mapped(header, [cell, cell], undefined);
+    expect(values).toEqual([value, value]);
+    expect(about.contexts.map((c) => c.priceUnit)).toEqual([unit]);
   });
 
   it("a price far from the others is still asked about", () => {
