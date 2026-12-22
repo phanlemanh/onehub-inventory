@@ -3466,7 +3466,7 @@
         "src/modules/listings/**",
         "src/modules/catalog/**"
       ],
-      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (hàng DT-12). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-7",
@@ -3517,7 +3517,7 @@
         "db/migrations/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (DTH2, DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Cần migration. Danh mục thấp tầng do NT-G nạp chưa có đất và đường, nên danh mục phải nạp bổ sung sau; hàng này chạy được khi danh mục còn trống các trường ấy. Không gồm tên đường và cột Đường (mục chờ BHH1), đất nền (hàng DT-12, mục chờ DTH3). Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
     },
     {
       "ma": "DT-9",
@@ -3589,6 +3589,39 @@
         "tests/db/**"
       ],
       "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
+    },
+    {
+      "ma": "DT-12",
+      "cau_giao": "Đầu chủ thêm, tìm và nhóm nhà đất ngoài dự án bằng địa chỉ (phường, đường hoặc ngõ, số nhà hay thửa đất), và được báo khi sàn đã có căn ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 12,
+      "vi_sao": "Chủ kho nêu ngày 22/12 tại phiên DT-9: căn thấp tầng không có dãy giống phần lớn nhà phố ngoài thị trường, dãy là cách đặt của quy hoạch dự án, nên cần giải pháp phủ các trường hợp thay vì bắt căn trực thuộc dự án. Được hỏi có duyệt kế hoạch DT-9 và mở hàng «Nhà ngoài dự án» sau DT-9 và DT-6 không, chủ kho trả lời: «Duyệt theo khuyến nghị». Gộp hai mục chờ DTH1 (tìm bằng địa chỉ) và DTH2 (nhà lẻ ngoài dự án) của issue #327 mục 5",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-9",
+        "DT-6"
+      ],
+      "slug": "nha-ngoai-du-an",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: thêm được nhà mặt phố, nhà trong ngõ và đất nền không thuộc dự án nào bằng địa chỉ, không phải bịa ra dự án hay dãy; tìm bằng địa chỉ ra đúng căn, cả căn trong dự án; máy suy địa chỉ từ dự án và dãy, người chỉ gõ số nhà; tệp nạp hiểu cả địa chỉ hai cấp lẫn địa chỉ cũ còn quận, huyện; thêm trùng nhà trong cùng sàn thì được báo trước khi lưu; nhà ngoài dự án là dữ liệu riêng của từng sàn, sàn khác không thấy và không suy ra được; trang khách chỉ hiện địa chỉ tới mức chủ kho chốt; căn trong dự án không đổi; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DC1",
+        "DC2",
+        "DC3",
+        "DC4",
+        "NN1",
+        "NN2"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/listings/**",
+        "src/modules/imports/**",
+        "src/modules/sharing/**",
+        "db/migrations/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3"
     },
     {
       "ma": "NT-H",
@@ -4390,30 +4423,6 @@
         "TD2"
       ],
       "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho trả lời Hỏi 1 (tên đường lấy từ danh mục dùng chung hay từ sàn, ghi theo căn hay theo dãy, ai đưa bảng tên đường của dự án đầu tiên) và Hỏi 2 (chưa có tên đường nào thì cột Đường có hiện không); hai câu ở mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
-    },
-    {
-      "ma": "DTH1",
-      "dot": "dung-thu-1512",
-      "cau_giao": "Đầu chủ tìm một căn thấp tầng bằng địa chỉ, và tệp nạp hiểu cả địa chỉ hai cấp lẫn địa chỉ cũ còn quận, huyện",
-      "ly_do": "Issue #327 mục 5. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá; khái niệm nằm ở DT-4 (MH4). Số nhà ra trang khách chạm bất biến dữ liệu nội bộ không tới trang khách (SP-3), nên chưa cắt khi chưa có lời chủ kho",
-      "phu": [
-        "DC1",
-        "DC2",
-        "DC3",
-        "DC4"
-      ],
-      "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho chốt trang khách hiện địa chỉ tới mức nào (issue đề xuất: chỉ đường và phường, số nhà chỉ trong sàn)"
-    },
-    {
-      "ma": "DTH2",
-      "dot": "dung-thu-1512",
-      "cau_giao": "Đầu chủ thêm nhà phố lẻ hoặc đất nền không thuộc dự án nào",
-      "ly_do": "Issue #327 ghi không làm ở MVP: cần danh mục bắt đầu từ địa chỉ thay vì từ dự án",
-      "phu": [
-        "NN1",
-        "NN2"
-      ],
-      "mo_lai_khi": "Có sàn thật cần đưa nhà phố lẻ hay đất nền ngoài dự án, và mục DTH1 đã làm"
     },
     {
       "ma": "DTH3",
