@@ -15,6 +15,18 @@ export interface FoundUnit {
   unitKey: string;
 }
 
+/**
+ * One pass over many units at a time in a company, until the caller's transaction ends: what is on offer is read and the
+ * units are written after it, so two passes at once would both see none. It is taken before any waiting unit is written,
+ * and never by somebody who holds a project just made (setUnitProject), so nobody waits in a ring. One lock for the
+ * company, not one a unit: a pass over thousands of units would fill the lock table.
+ */
+export async function holdMatches(c: DbClient): Promise<void> {
+  await c.query(
+    `select pg_advisory_xact_lock(hashtextextended('company_unit_matches:' || current_setting('app.company_id', true), 0))`,
+  );
+}
+
 /** Of these, the waiting units that must keep waiting; the first of several that find one catalog unit gets it. */
 export async function heldBack(
   c: DbClient,
@@ -22,6 +34,7 @@ export async function heldBack(
   hold: Hold,
 ): Promise<Set<string>> {
   if (hold === "none" || !found.length) return new Set();
+  await holdMatches(c);
   const { rows } = await c.query(
     `select (select coalesce(array_agg(k), '{}') from app.catalog_units_on_offer($1::text[]) k) as taken,
             (select coalesce(array_agg(p::text), '{}') from app.pending_units_on_offer($2::uuid[]) p) as offered`,

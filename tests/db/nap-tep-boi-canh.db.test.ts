@@ -851,7 +851,9 @@ describe("AC-5 · one open listing for one unit", () => {
   let o: Office;
   const tail = "0".repeat(25);
   const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
-  const numbers = ["01", "02", "03", "04", "05", "06", "07", "08"];
+  /** The rounds of two people at once take the numbers from 11 on. */
+  const ROUNDS = 20;
+  const numbers = Array.from({ length: 10 + ROUNDS }, (_, i) => String(i + 1).padStart(2, "0"));
   const upiOf = (n: string) => `urn:onehub:upi:thu:lk09-${n}`;
   const keyOf = (n: string) => `unt_0${tail.slice(2)}${n}`;
   const about = { origin: originOf(1), contexts: [said({ project: SONG_MAU })] };
@@ -977,6 +979,60 @@ describe("AC-5 · one open listing for one unit", () => {
     expect((await unit("LK09-06"))!.unit, "a unit without a listing was held back").toBe(
       keyOf("06"),
     );
+  });
+
+  it("of two passes at once the second reads what the first one wrote", async () => {
+    const ids = [await waiting("LK09-07"), await waiting("LK09 - 07")];
+    for (const id of ids) await offer({ waiting: id });
+    let finish!: () => void;
+    const held1 = new Promise<void>((r) => (finish = r));
+    let reach!: () => void;
+    const reached = new Promise<void>((r) => (reach = r));
+    const give =
+      (id: string): RunAs =>
+      (fn) =>
+        run(async (c) => {
+          const r = await fn(c);
+          if (id === ids[0]) {
+            reach();
+            await held1;
+          }
+          return r;
+        });
+    const pass = (id: string) =>
+      assignPendingUnitProject(give(id), { ids: [id], subdivisionKey: "mau-song" });
+    const first = pass(ids[0]!);
+    await reached;
+    const second = pass(ids[1]!);
+    // Long enough for the second pass to read what is on offer, were nothing to hold it.
+    setTimeout(finish, 500);
+    expect(
+      (await Promise.all([first, second])).map((r) => ("matched" in r ? r.matched : r)),
+      "two open listings on one unit from two passes at once",
+    ).toEqual([1, 0]);
+    expect(await twice(), "two open listings on one unit from two passes at once").toEqual([]);
+  });
+
+  it("two people's files at once, 20 times: one unit is matched, the other waits", async () => {
+    let ran = 0;
+    for (const n of numbers.slice(10)) {
+      const codes = [`LK09-${n}`, `LK09 - ${n}`];
+      for (const c of codes) await waiting(c);
+      const people = ["LA", "TL"] as const;
+      const opened: Awaited<ReturnType<Office["open"]>>[] = [];
+      for (const [i, who] of people.entries())
+        opened.push(await o.open(who, file(codes[i]!), about));
+      const written = await Promise.all(
+        people.map((who, i) => o.batch(who, opened[i]!.id!, file(codes[i]!), 0, about)),
+      );
+      expect(written.map((r) => r.status)).toEqual([200, 200]);
+      const now = [await unit(codes[0]!), await unit(codes[1]!)];
+      expect(now.map((u) => u!.project)).toEqual(["mau-song", "mau-song"]);
+      expect(now.filter((u) => u!.unit !== null)).toHaveLength(1);
+      ran += 1;
+    }
+    expect(await twice(), "two open listings on one unit from two files at once").toEqual([]);
+    expect(ran).toBe(ROUNDS);
   });
 
   it("a unit held back is matched once the other listing is closed", async () => {

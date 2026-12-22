@@ -42,6 +42,7 @@ Bảng hàng của sàn thường không ghi dự án, phân khu hay loại hìn
 - Căn chờ khớp đang ở dự án khác không bị đổi dự án; dòng ấy hỏi người.
 - Khớp không bao giờ tạo lần chào mở thứ hai trên một căn: căn chờ có lần chào riêng thì chờ tiếp. Module `company-config`
   hỏi điều ấy qua hai hàm chỉ đọc của cơ sở dữ liệu, chạy bằng quyền người gọi, nên không thêm phụ thuộc sang `listings`.
+  Trong một sàn, mỗi lúc chỉ một lượt khớp nhiều căn: khoá theo sàn, giữ tới hết giao dịch.
 
 ## Consequences
 
@@ -50,6 +51,7 @@ Bảng hàng của sàn thường không ghi dự án, phân khu hay loại hìn
   không tự nhân với diện tích.
 - Hai dự án trong một tệp cùng có một mã căn vẫn dính vào một căn chờ, vì mỗi sàn chỉ có một căn chờ cho mỗi mã. Nới khoá ấy
   chạm mọi lối tra mã, nên để ngoài.
+- Hai người cùng sàn nạp tệp lớn chờ nhau theo từng lượt 200 dòng, đổi lấy việc không có hai lần chào mở trên một căn.
 - Quay về bản phát hành trước thì lần nhập đang dở có bối cảnh bị từ chối như bảng đã đổi; không dữ liệu nào sai.
 
 ## Alternatives

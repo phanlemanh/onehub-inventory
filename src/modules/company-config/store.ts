@@ -25,7 +25,7 @@ import {
   type LayerTemplate,
   type TemplateTarget,
 } from "./layer-types";
-import { heldBack, type Hold } from "./match-hold";
+import { heldBack, holdMatches, type Hold } from "./match-hold";
 import {
   resolveProject,
   type ProjectChoice,
@@ -695,6 +695,8 @@ export async function setUnitProject(
   } = {},
 ): Promise<{ changed: number; matched: number; waiting: number }> {
   const [catalog, own] = projectKeys(project);
+  // A project the company made is never matched, and the caller may have just made it: no lock is asked for then.
+  if (catalog && (only.hold ?? "none") !== "none") await holdMatches(c);
   const complex = project ? complexNameOf(only.complex?.name) : null;
   const res = await c.query(
     `update company_pending_units

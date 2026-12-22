@@ -53,6 +53,9 @@ export {
   type Write,
 } from "./store";
 
+// Row NT-D: one pass that matches many waiting units at a time in a company.
+export { holdMatches } from "./match-hold";
+
 // Row NT-D: what past imports of the company were about, and every name a file's context may recognise.
 export { forgetWorkAreas, readContextNames, rememberWorkAreas } from "./work-areas";
 

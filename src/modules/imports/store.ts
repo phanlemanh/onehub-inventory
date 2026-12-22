@@ -21,6 +21,7 @@ import {
 } from "@/modules/company-config";
 import {
   forgetWorkAreas,
+  holdMatches,
   learnFromImport,
   lookupManyInCompany,
   readContextNames,
@@ -589,6 +590,8 @@ export async function writeBatch(
     Array.from({ length: input.batchNo }, (_, b) => b).some((b) => !run.batches_done.includes(b))
   )
     return { ok: false, problem: "batches-missing" };
+  // Two imports at once never make two open listings of one unit: the second reads what the first one wrote.
+  await holdMatches(c as never);
   const runAs = savepointRun(c);
   // Rows the person left out are counted in the whole file; this batch reads them at its own place (S4-r1 t8).
   const skipRows = (input.choices.skipRows ?? [])

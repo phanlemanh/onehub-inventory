@@ -305,5 +305,6 @@
 {"eval": "E5", "file": "src/modules/imports/file-context.ts", "from": "    const from = Math.max(c.from - rowOffset, 0);", "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;", "says": "lost the kind of the first group row"},
 {"eval": "E8", "file": "src/modules/imports/table.ts", "from": "new Set([\"proposal-against\", \"context-differs\"])", "to": "new Set([\"proposal-against\"])", "says": "the company's «Biệt thự», not answered, was not written as said"},
 {"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "if (hold === \"none\" || !found.length) return new Set();", "to": "if (found.length >= 0) return new Set();", "says": "two open listings on one unit after an import"},
-{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "    if (!own.has(f.id)) continue;\n", "to": "", "says": "a unit without a listing was held back"}
+{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "    if (!own.has(f.id)) continue;\n", "to": "", "says": "a unit without a listing was held back"},
+{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "select pg_advisory_xact_lock(", "to": "select (", "says": "two open listings on one unit from two passes at once"}
 ]
