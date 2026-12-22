@@ -91,7 +91,8 @@
         "1w",
         "1x",
         "V-1"
-      ]
+      ],
+      "that": "2026-12-14"
     },
     {
       "ten": "Gửi căn cho khách: Đầu khách chép hoặc gửi phần công khai của căn cho khách",
@@ -102,7 +103,8 @@
         "16",
         "16a",
         "NT-E"
-      ]
+      ],
+      "that": "2026-12-17"
     },
     {
       "ten": "Ra mắt: sàn đầu tiên dùng bản chạy thật, có quản trị và số đo",
@@ -143,6 +145,54 @@
         "DT-7",
         "DT-8",
         "BH-6"
+      ],
+      "that": "2026-12-21"
+    },
+    {
+      "ten": "Bản thử để test: bản main lên bản thử cho chủ kho thử, và bộ kiểm thôi đỏ chập chờn",
+      "ngay": "2026-12-23",
+      "loai": "phat-hanh",
+      "hang": [
+        "CM-6a",
+        "CM-6b",
+        "CM-6"
+      ]
+    },
+    {
+      "ten": "Đưa hàng vào: sàn đưa quỹ hàng vào sản phẩm, lên bản thử rồi bản chính thức để các sàn dùng chính thức",
+      "ngay": "2026-12-29",
+      "loai": "phat-hanh",
+      "hang": [
+        "NT-D",
+        "NT-J",
+        "DT-6",
+        "DT-9",
+        "NT-H",
+        "NT-I",
+        "DT-11"
+      ]
+    },
+    {
+      "ten": "Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức",
+      "ngay": "2027-01-08",
+      "loai": "phat-hanh",
+      "hang": [
+        "3i",
+        "NQ-B",
+        "NQ-C",
+        "DT-10",
+        "CM-1",
+        "CM-2",
+        "CM-3",
+        "CM-4",
+        "ZL-1",
+        "ZL-2",
+        "ZL-3",
+        "ZL-4",
+        "ZL-5",
+        "ZL-6",
+        "ZL-7",
+        "ZL-8"
       ]
     }
   ],
@@ -3736,7 +3786,42 @@
         "tests/vong-doi-thao-tac.test.ts",
         "src/modules/company-config/ui/layer-screen.test.tsx"
       ],
-      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Hai phần đã làm trong đợt Studio thành hai hàng riêng, CM-6a và CM-6b, vì mỗi hàng chỉ mang một hồ sơ; hàng này còn ba chỗ của vi_sao. Ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+    },
+    {
+      "ma": "CM-6a",
+      "cau_giao": "Ba bài e2e chập chờn chờ đúng tín hiệu trước bước kế: Space chờ bảng nhận tiêu điểm sau Escape, phím mũi tên chờ dòng đầu của danh sách trạng thái nhận tiêu điểm, quét axe chờ lời báo đứng yên",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Ba ca e2e đỏ thất thường trên máy tải cao và bị gọi là «chập chờn của main» ở nhiều lượt chấm: tests/e2e/sua-tren-o.spec.ts (ca «phim-giu-nguyen»), tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts (ca «AC-9 · phone and keys») và tests/e2e-db/dong-hop-xoa.spec.ts (ca «ảnh cổng · hai khổ · axe»). Bản phân tích bằng Chrome DevTools ngày 22/12 tìm ra gốc ở bài kiểm: bài đi tiếp khi khung hình chưa tới",
+      "hang": "T2",
+      "slug": "e2e-cho-tieu-diem-va-dung",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tests/e2e/sua-tren-o.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts",
+        "tests/e2e-db/dong-hop-xoa.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy U) 21–22/12; chỉ sửa bài kiểm, không đổi mã sản phẩm"
+    },
+    {
+      "ma": "CM-6b",
+      "cau_giao": "Bài kiểm mở ngăn trên điện thoại chỉ đi tiếp khi ngăn đã trượt vào xong, nên hết đỏ oan dưới tải và không bấm hai lần làm ngăn đóng lại",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Hàm dùng chung openSheet của tools/e2e_templates/settle.ts mở ngăn cho khoảng 25 tệp bài kiểm trình duyệt và trả về khi ngăn chưa trượt vào: bài tests/e2e/settle.spec.ts «ngan mo» đỏ khoảng 1/5 trong make e2e trọn, 0/80 khi chạy riêng (vết trên mini 18/12)",
+      "hang": "T3",
+      "slug": "cho-ngan-mo-xong-that",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tools/e2e_templates/settle.ts",
+        "tools/e2e_templates/e2e-templates.test.ts",
+        "tests/e2e/settle.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy A) 22/12"
     },
     {
       "ma": "NQ-A",
