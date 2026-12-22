@@ -5,7 +5,7 @@ slug: do-dau-ra-trang-khach
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [sdk]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-do-dau-ra-trang-khach-design.md
@@ -89,3 +89,15 @@ Bỏ quét hình thái: `bat_khi` của hàng đã cắt đủ phạm vi (dòng 
   5. Mã cố tình viết để né phép đo (vd nhận ra bản theo dõi rồi đổi cách chạy).
   6. Từ trong bảng nhãn và cách viết số: bản viết tay dùng chung với sản phẩm, nên một nhãn sai hiện giống nhau ở cả hai bên. Hai thứ này
      chỉ nhận giá trị công khai.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-1: Khi ai đó sửa phần chép gửi khách hay màn Bảng hàng, máy có thể không nhắc rằng bằng chứng của phần dữ liệu và chữ cần đo lại.
+  - Ngoài-2: Hồ sơ ghi số trường đã so là 76, còn bài đo in 81; các phép đo thêm ở vòng 3 chưa được mô tả ở đó.
+  - Ngoài-3: Một ca phá thử báo đỏ vì thiếu một lần đọc, không vì gọi đúng tên thông tin bị lộ; kiểu lộ ấy phép đo không bắt được.
+  - Ngoài-4: Nếu công cụ sinh mô hình dữ liệu đổi cách viết, một thông tin nội bộ mới có thể không được đo mà không ai được báo.
+  - Ngoài-5: Nếu ai đó làm phép đo thử ít giá trị hơn, bài kiểm vẫn xanh và không ai được báo.
+  - Ngoài-6: Nếu phần đo bản chép gửi khách bị gỡ, bước nghiệm thu riêng của nó vẫn báo đạt.
+  - Ngoài-7: Khi màn Bảng hàng đổi, máy có thể không nhắc rằng bằng chứng của phần chứng minh phép đo biết đỏ cần đo lại.
+  - Ngoài-8: Trùng Ngoài-6: phần đo bản chép bị gỡ hay đổi tên thì bước nghiệm thu của nó vẫn báo đạt.
+  - Ngoài-9: Trùng Ngoài-7: màn Bảng hàng hay phần thuộc tính căn đổi thì máy có thể không nhắc đo lại.
+  - Ngoài-10: Nếu bản chép gửi khách mất tầng, số phòng ngủ hay hướng lấy từ danh mục, bài đo riêng của phần ấy không báo.
+  - Ngoài-11: Nếu bản chép gửi khách không còn ghi nấc tầng, ca đo hai tầng cùng nấc vẫn báo đạt.
