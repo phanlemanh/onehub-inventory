@@ -484,7 +484,7 @@
   "cmd": [
    "python3",
    "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.py",
-   "6d751a4f5"
+   "548172936"
   ]
  },
  {
@@ -496,15 +496,15 @@
   "cmd": [
    "bash",
    "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh",
-   "6d751a4f5",
+   "548172936",
    "tests/nhap-excel-chu.test.ts"
   ]
  },
  {
   "eval": "E6",
   "file": "src/modules/company-config/store.ts",
-  "from": "unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,",
-  "to": "unit_key = p.unit_key,",
+  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
+  "to": "",
   "says": "a unit kept the match of an undone import"
  },
  {
@@ -591,7 +591,7 @@
   "eval": "E6",
   "file": "src/modules/imports/store.ts",
   "from": "projectNameKey(r.name) === projectNameKey(r.said)",
-  "to": "r.key === key",
+  "to": "r.key === wanted",
   "says": "an undo took a project another import said by its name"
  },
  {

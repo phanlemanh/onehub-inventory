@@ -1,12 +1,11 @@
 # Chiều đỏ của các phép đo NT-D
 
 Mỗi dòng dưới là một chỗ cố ý làm hỏng mã (`rang/pha.json`). Bộ thử `rang/hai-chieu.mjs` làm hỏng đúng chỗ ấy trong một bản chép của
-kho, chạy phép đo, đòi phép đo đỏ và nói đúng câu đã ghi; trả mã về thì phép đo xanh lại. Chạy ngày 22/12, tất cả 77 chỗ:
+kho, chạy phép đo, đòi phép đo đỏ và nói đúng câu đã ghi; trả mã về thì phép đo xanh lại. Tất cả 85 chỗ:
 
-- E1, E2, E6, E7, E9, E10 ở mã `818ae46c1` trên Mac Studio, 14:15Z: 46 chỗ đỏ đúng câu, sáu phép đo xanh lại.
-- E3, E4, E5, E8, E16, E17 ở mã `7896f4b7f` trên Mac Studio: 27 chỗ đỏ đúng câu, sáu phép đo xanh lại.
-- E11 và E12 ở mã `759659712` trên Mini M6-01, 11:05Z: 4 chỗ đỏ đúng câu; E12 xanh lại trên mã nguyên. Với E11, nhóm ca cách ly nói
-  câu đỏ ở bước đầu và xanh lại; trọn bài cơ sở dữ liệu trên mã nguyên xanh ở lượt thử tại `818ae46c1`.
+- E1 tới E10, E16, E17 ở mã `74fc97da6` trên Mac Studio, 16:29Z tới 17:47Z ngày 22/12: 81 chỗ đỏ đúng câu, mười hai phép đo xanh lại.
+  Ba chỗ làm hỏng của lượt đầu (hai ở E6, mốc của E16) là lỗi của chính bộ thử, đã sửa rồi chạy lại trọn E6 và E16.
+- E11 và E12 ở mã `759659712` trên Mini M6-01, 11:05Z ngày 22/12: 4 chỗ đỏ đúng câu. Hai phép đo ấy xanh ở `74fc97da6`.
 - Hai ca cũ của DT-5 và chỗ phá điều kiện ghi: `ca-cu-dt-5.md`.
 
 ## E1
@@ -23,6 +22,7 @@ a formula's error was filled in like an empty cell
 rows of a sheet still asked about took the file's project
 the door refuses the machine's own guess
 the door refuses the machine's own guess
+gia-cot-gom-thue
 ```
 
 ## E2
@@ -82,6 +82,11 @@ a unit kept the match of an undone import
 a unit kept the match of an undone import
 a unit with a listing kept the project of an undone import
 an undo took a project a person had said
+an undo took a project another import said as well
+an undo left a unit otherwise than if the import had never run
+an undo took a project another import said as well
+an undo took a project another import said by its name
+an undo left a unit otherwise than if the import had never run
 ```
 
 ## E7
@@ -104,6 +109,8 @@ direction supplemented
 the company's «Biệt thự», not answered, was not written as said
 a question nobody answered changed the company's word
 the stories were looked for in a column of days
+the stories were looked for in a column of days
+«Mua 1 tặng 1» says null stories
 ```
 
 ## E9
