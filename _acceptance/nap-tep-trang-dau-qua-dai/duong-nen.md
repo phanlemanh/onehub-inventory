@@ -1,7 +1,7 @@
 ---
 slug: nap-tep-trang-dau-qua-dai
-at: 2026-12-22T14:26:29.760Z
-sha: c1bc9d5bf26b61e4bb9637712a19672f7d04cf44
+at: 2026-12-22T21:33:15.132Z
+sha: 7829b693c9a07f7e16ba06589d038a7c23befe8b
 nen: xanh
 cong_cu: xanh
 suite: xanh
