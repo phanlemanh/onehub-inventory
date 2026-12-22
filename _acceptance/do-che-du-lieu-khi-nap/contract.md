@@ -5,7 +5,7 @@ slug: do-che-du-lieu-khi-nap
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/do-che-du-lieu-khi-nap/design.md
