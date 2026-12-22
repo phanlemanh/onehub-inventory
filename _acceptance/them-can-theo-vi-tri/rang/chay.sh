@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record them-can-theo-vi-tri (row DT-6), one per eval, run from the repository root.
-# Usage: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh <E1..E11|E15..E19|anh>
+# Usage: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh <E1..E11|E15..E19|anh|bai-cu-don-vi|bai-cu-trinh-duyet>
 # No eval takes a picture, so a grading run never rewrites the images E12 reads; `anh` takes them, once, before grading.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -86,6 +86,8 @@ case "${1:-}" in
     ;;
   # The older unit tests alone: what the break E10-bot-bai runs.
   bai-cu-don-vi) old unit ;;
+  # The older browser tests alone, to see them before a grading round.
+  bai-cu-trinh-duyet) old e2e ;;
   E11) browser 4 "AC-10 · keyboard, axe and widths" 360 414 1024 1440 ;;
   E15) group "AC-4 · the steps of a place" vdb "$DBT" ;;
   E16) group "AC-7 · an open unit is refused" vdb "$DBT" ;;
