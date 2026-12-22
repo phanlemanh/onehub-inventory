@@ -27,3 +27,9 @@ contract	tests/db/du-an-cho-khop.db.test.ts	// The match has read its units and 
 contract	tests/db/du-an-cho-khop.db.test.ts	const choice =
 contract	tests/db/du-an-cho-khop.db.test.ts	to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
 contract	tests/db/du-an-cho-khop.db.test.ts	expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);
+contract	tests/support/customer-output.ts	const kind = five("propertySubType") as keyof typeof w.subType | null;
+contract	tests/support/customer-output.ts	* five on a unit whose listing has its own. On the wide bases when none are given.
+contract	tests/support/customer-output.ts	const [first, ...rest] = values.map((v) =>
+contract	tests/support/customer-output.ts	outputsInLists(doors, withField(base, entity, field, v), layers, key, lists),
+contract	tests/support/customer-output.ts	);
+contract	tests/support/customer-output.ts	if (rest.some((other) => other[layer] !== first![layer]))
