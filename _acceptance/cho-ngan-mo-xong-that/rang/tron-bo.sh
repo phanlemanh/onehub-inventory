@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# E8 (AC-8): the whole browser suite at four sizes, then two checks against the base 51ea28c0a. The callers are the files
-# that import the shared waits (24 at the base) and the specs that reach them through a helper (noi-goi.mjs: 25 specs, 9
-# in tests/e2e and 16 in tests/e2e-db). None of them may change except
-# settle.spec.ts, and every test of theirs must be in the Playwright report as passed. tests/e2e-db needs this lane's
-# DB first (make db-up DB_LANE=a DB_PORT=5583). Run from the repository root, on a mini slot.
+# E8 (AC-8): the whole browser suite at four sizes, then two checks against the base: main as merged into this branch
+# (51ea28c0a before the merge of 40202dc63), so a caller that main itself changed does not count as changed here. The
+# callers are the files that import the shared waits and the specs that reach them through a helper (noi-goi.mjs: 25
+# specs, 9 in tests/e2e and 16 in tests/e2e-db). None of them may change except settle.spec.ts, and every test of
+# theirs must be in the Playwright report as passed, but for the skips of the base. tests/e2e-db needs this lane's DB
+# first (make db-up DB_LANE=a DB_PORT=5583). Run from the repository root, on a mini slot.
 set -uo pipefail
 RANG="$(cd "$(dirname "$0")" && pwd)"
 cd "$RANG/../../.."
 export NO_COLOR=1 ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}"
-BASE=51ea28c0a
+BASE=40202dc63
 OUT=.acceptance-runs/cho-ngan-mo-xong-that/tron-bo
 mkdir -p "$OUT"
 

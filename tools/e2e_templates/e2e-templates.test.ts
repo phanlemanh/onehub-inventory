@@ -1059,17 +1059,17 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   [
     "tests/e2e-db/nhap-excel.spec.ts",
-    133,
+    134,
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
   [
     "tests/e2e-db/nhap-excel.spec.ts",
-    134,
+    135,
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1059, "async function shot(page: Page, name: string) {"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1250, "await page.emulateMedia({ colorScheme: scheme });"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1377, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1065, "async function shot(page: Page, name: string) {"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1259, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1386, "await page.emulateMedia({ colorScheme: scheme });"],
   [
     "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
     77,
@@ -1101,7 +1101,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
   ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
-  ["tests/e2e-db/vp13.spec.ts", 123, "await frames();"],
+  ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
   ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
   ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 568, ");"],
   [
@@ -1141,6 +1141,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e/nut-cho-do.ts", 212, ".waitForFunction("],
   ["tests/e2e/nut-cho-do.ts", 215, ".waitForFunction("],
   // The old waits kept as the control of cho-ngan-mo-xong-that: 48 rows at the base, these two are the only new ones.
+  ["tests/e2e/nap-tep-chon-tep-ro.spec.ts", 46, "}"],
   ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
   ["tests/e2e/settle.spec.ts", 52, ".poll("],
   ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
@@ -1201,7 +1202,7 @@ function handWaitDrift(files: readonly SpecFile[], table = HAND_WAITS): string[]
 describe("hand-written animation waits (AC-7)", () => {
   it("every hand-written wait is in the table, and every row of the table is in the code", () => {
     const files = browserTestFiles();
-    expect(HAND_WAITS).toHaveLength(50);
+    expect(HAND_WAITS).toHaveLength(51);
     expect(handWaitDrift(files)).toEqual([]);
   });
 
