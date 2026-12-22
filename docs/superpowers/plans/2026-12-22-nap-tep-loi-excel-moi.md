@@ -132,6 +132,12 @@ function richErrors(bytes: Uint8Array): (vm: number) => string | null; // null o
   reads ask `isFormulaError` or never reach a cell with an error. `file-context.ts`, `group-rows.ts` and `shape.ts` are row
   NT-D's own fix.
 
+## When main is merged in
+
+- `tools/e2e_templates/e2e-templates.test.ts` (row CM-6b, not in main on 22/12) holds the line of every wait on an animation
+  written by hand, in its table `HAND_WAITS`. Once that row is in main, bring the table up to date in the same merge: this row adds the
+  wait of `tests/e2e/nhap-tep-loi-excel-moi.spec.ts`; those of `nhap-excel.spec.ts` and `nap-tep-trang-dau.spec.ts` come with row NT-I.
+
 ## Where each criterion lands
 
 | Criterion | Tasks | Evals      |
