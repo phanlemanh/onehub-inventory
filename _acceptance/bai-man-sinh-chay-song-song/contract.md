@@ -5,9 +5,9 @@ slug: bai-man-sinh-chay-song-song
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tests]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-23
 design_doc: _acceptance/bai-man-sinh-chay-song-song/design.md
 ---
 
