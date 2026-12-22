@@ -1,0 +1,62 @@
+# Chiều đỏ của E1 — 2026-12-21T07:19:39Z, cây 4f63541f + bản sửa chưa commit
+
+## Phá 1: bỏ nghĩa của #NUM! khỏi danh sách nghĩa
+ × tests/nap-tep-chon-tep-ro.test.ts > E1 (1)–(7): each spreadsheet error is one group with its count and its own meaning > #NUM!, 7 cells 3ms
+   → no meaning for #NUM!: expected 'undefined' not to be 'undefined' // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: no meaning for #NUM!: expected 'undefined' not to be 'undefined' // Object.is equality
+     67|       `no meaning for ${error}`,
+## Phá 2: chỉ đếm ô lỗi trong mười dòng xem nhanh
+ × tests/nap-tep-chon-tep-ro.test.ts > E1 (8)–(11): where an error sits > (8) an error only on sheet row 40, past the ten rows of the preview, is counted 4ms
+   → counted only the preview: expected [] to deeply equal [ { error: '#VALUE!', count: 1 } ]
+ × tests/nap-tep-chon-tep-ro.test.ts > the fixture of 28 columns the browser test reads > counts every error under the header, in the order of the list, and the sum matches the table 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: counted only the preview: expected [] to deeply equal [ { error: '#VALUE!', count: 1 } ]
+## Khôi phục
+      Tests  21 passed (21)
+
+# Chiều đỏ của E2 — 2026-12-21T07:22:08Z
+
+## import-wizard.tsx và read-from-file.tsx của main 847db93a
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): choosing the file > (1) before a file: a drop zone with a real «Chọn tệp» button that opens the chooser 18ms
+   → no choose button: expected undefined to be 'chua-chon' // Object.is equality
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): choosing the file > (2)–(4) a file read: one row with its name, kind and size, «Đổi tệp» opens the chooser and a new file reads 1046ms
+   → expected undefined to be 'da-chon' // Object.is equality
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): choosing the file > (5) a broken file dropped on the file row: the error with «Chọn tệp khác», the zone back, no old name 1032ms
+   → expected undefined to be 'da-chon' // Object.is equality
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): choosing the file > (6) while the file is read, the file row says so 16ms
+   → expected undefined to be 'dang-doc' // Object.is equality
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): the quick preview > (7) a table: letters over the columns, the sheet row number on each row, an empty cell keeps its place 43ms
+   → Unable to find an accessible element with the role "region" and name "Mười dòng đầu của trang"
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): the quick preview > (8) the header row moves by «Lấy làm tiêu đề»: the badge follows, rows above are marked, the preview reads it 18ms
+   → Unable to find an accessible element with the role "region" and name "Mười dòng đầu của trang"
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (9) error cells: marked in the table with their own word, one note line per error with the count 1018ms
+   → expected null not to be null
+ ✓ tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (9b) a file with no error cell and no broken header has no note 15ms
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (10) an empty header cell over a column with values: marked, and the note names it as step 2 does 1020ms
+   → expected null not to be null
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (11) a name borrowed from a sheet of the same shape (merged: false): the note names it and its sheet 1029ms
+   → expected null not to be null
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (11) a name borrowed from a sheet of the same shape (merged: true): the note names it and its sheet 1030ms
+   → expected null not to be null
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  10 failed | 1 passed (11)
+## Phá: stepOneNotes bỏ bước mượn tên (đọc tên của chính trang)
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (11) a name borrowed from a sheet of the same shape (merged: false): the note names it and its sheet 15ms
+   → expected 'Cột C chưa có tên (ô tiêu đề trống) —…' to contain 'Toà B'
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): notes under the preview > (11) a name borrowed from a sheet of the same shape (merged: true): the note names it and its sheet 24ms
+   → expected 'Cột C chưa có tên (ô tiêu đề trống) —…' to contain 'Toà B'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  2 failed | 9 passed (11)
+## Khôi phục
+      Tests  11 passed (11)
+## Ca (7) đọc chỗ xem nhanh theo data-slot, chạy lại trên main
+ × tests/nap-tep-chon-tep-ro-man.test.tsx > nap-tep-chon-tep-ro (E2): the quick preview > (7) a table: letters over the columns, the sheet row number on each row, an empty cell keeps its place 49ms
+   → preview is not a table: expected null not to be null
+
+# E3 trên 40caa982 (trước khi khung xem nhanh có contain-inline-size) — 2026-12-21T07:37:15Z
+
+  2) [1440] (2)–(4) the preview of 28 columns: Error: the preview widens the page — Expected: <= 1440, Received: 1512
+  1) [1024] (2)–(4) the preview of 28 columns: đỏ cùng phép đo
+  2 failed, 4 passed. Gốc: bảng cột cố định đẩy bề rộng tối thiểu của vùng nội dung, vùng ấy không co cạnh thanh bên.
+  Sau khi thêm contain-inline-size vào khung xem nhanh: 6 passed.
