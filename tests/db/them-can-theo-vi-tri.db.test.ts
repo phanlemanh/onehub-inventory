@@ -676,7 +676,9 @@ describe("AC-7 · an open unit is refused", () => {
     for (const [what, body, listingId, keeper] of CASES) {
       const r = await e.add(body, "LA");
       expectNoSecond(r.status, await e.left());
-      expect(await r.json(), what).toMatchObject({ error: "conflict", listingId, keeper });
+      const said = (await r.json()) as Record<string, unknown>;
+      expect(said, what).toMatchObject({ error: "conflict", listingId });
+      expect(said["keeper"] ?? null, what).toEqual(keeper);
       ran += 1;
     }
     expect(() => expectNoSecond(201, { ...before, listings: before.listings + 1 })).toThrow(

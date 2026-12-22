@@ -124,7 +124,13 @@ describe("where each answer lands", () => {
         s,
         "1260",
       ),
-    ).toEqual({ kind: "field", field: "code", message: "1260 đã có tin đang mở.", listingId: "l" });
+    ).toEqual({
+      kind: "field",
+      field: "code",
+      message: "1260 đã có tin đang mở.",
+      listingId: "l",
+      heldBy: null,
+    });
   });
 
   it("400 price is row 4's sentence under the price; 403 the frame's refusal, no retry; 500 one line with retry", () => {
@@ -347,10 +353,14 @@ describe("a unit pointed at by its place (DT-6)", () => {
       listingId: "l",
       heldBy: { name: "[Tên] A", self: false },
     });
-    // A door that does not say who keeps it claims nothing; null is «nobody».
-    expect(outcomeOf(no(409), open, s, "LK09-12")).not.toHaveProperty("heldBy");
-    expect(outcomeOf(no(409), { ...open, keeper: null }, s, "LK09-12")).toMatchObject({
-      heldBy: null,
+    // A listing named without a keeper is one nobody keeps; a refusal that names no listing claims nothing.
+    expect(outcomeOf(no(409), open, s, "LK09-12")).toMatchObject({ heldBy: null });
+    const race = { error: "conflict", message: open.message };
+    expect(outcomeOf(no(409), race, s, "LK09-12")).not.toHaveProperty("heldBy");
+    expect(outcomeOf(no(400), { error: "invalid", why: "taken" }, s, "LK09-12")).toEqual({
+      kind: "field",
+      field: "unitText",
+      message: PLACE_COPY.codeElsewhere(),
     });
     expect(
       outcomeOf(

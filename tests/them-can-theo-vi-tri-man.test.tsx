@@ -464,22 +464,22 @@ describe("AC-7 · who keeps an open unit", () => {
     expect(at("draft-ask-list-agent")).toBeNull();
   });
 
-  it("a refused save names the keeper the door gave; a door that gave none claims nothing", async () => {
-    for (const keeper of [KEEPER, undefined]) {
+  it("a refused save names the keeper the door gave, nobody when it gave none, and claims nothing without a listing", async () => {
+    const refused = openListingRefusal(CODE);
+    for (const [answer, sentence] of [
+      [{ listingId: "L-9", keeper: KEEPER }, `${refused} [Tên] A đang giữ.`],
+      [{ listingId: "L-9" }, `${refused} Chưa ai giữ.`],
+      [{}, refused],
+    ] as const) {
       doors = {
         codes: { [CODE]: { units: [unit("1260")] } },
         add: () =>
-          Response.json(
-            { error: "conflict", message: openListingRefusal(CODE), listingId: "L-9", keeper },
-            { status: 409 },
-          ),
+          Response.json({ error: "conflict", message: refused, ...answer }, { status: 409 }),
       };
       show(draft());
       await type(search(), CODE);
       await save();
-      const said = errorOf("Listing.unitNumber");
-      if (keeper) expectNamed(said);
-      else expect(said).toBe(openListingRefusal(CODE));
+      expect(errorOf("Listing.unitNumber")).toBe(sentence);
       cleanup();
       act(() => resetDraft());
     }
@@ -488,7 +488,8 @@ describe("AC-7 · who keeps an open unit", () => {
   it("the add row and the move dialog name the same keeper", async () => {
     doors = {
       ...kept(KEEPER),
-      add: () => Response.json({ error: "conflict", listingId: "L-9" }, { status: 409 }),
+      add: () =>
+        Response.json({ error: "conflict", listingId: "L-9", keeper: KEEPER }, { status: 409 }),
     };
     show(addRow());
     await type(rowInput(), CODE);

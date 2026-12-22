@@ -97,16 +97,16 @@ export type SubmitOutcome =
       field: "code" | "project" | "unitText" | "price" | "keeper";
       message: string;
       listingId?: string;
-      /** Who keeps that listing (row DT-6, AC-7); null: nobody; absent: the door did not say. */
+      /** Who keeps that listing (row DT-6, AC-7); null: nobody; absent: the door names no listing. */
       heldBy?: UnitKeeper | null;
     }
   | { kind: "failed"; message: string; retry: boolean };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-/** The keeper of a refusal's listing: undefined when the door did not say who. */
+/** The keeper of a refusal's listing: null when the door names none, undefined when it says something else. */
 export function readKeeper(v: unknown): UnitKeeper | null | undefined {
-  if (v === null) return null;
+  if (v === undefined || v === null) return null;
   return isObject(v) && typeof v.name === "string" && typeof v.self === "boolean"
     ? { name: v.name, self: v.self }
     : undefined;
@@ -132,7 +132,8 @@ export function outcomeOf(
     case "conflict": {
       if (b.error !== "conflict")
         return { kind: "failed", message: DRAFT_COPY.saveFailed("gone"), retry: false };
-      const heldBy = readKeeper(b.keeper);
+      // Without the listing nothing is known of who keeps it: two people saved at the same moment.
+      const heldBy = typeof b.listingId === "string" ? readKeeper(b.keeper) : undefined;
       return {
         kind: "field",
         field: unitField(s),
@@ -155,6 +156,8 @@ export function outcomeOf(
         return { kind: "field", field: unitField(s), message: DRAFT_COPY.unitInCatalog() };
       if (b.why === "place-several")
         return { kind: "field", field: "unitText", message: PLACE_COPY.several() };
+      if (b.why === "taken")
+        return { kind: "field", field: unitField(s), message: PLACE_COPY.codeElsewhere() };
       if (b.why === "unit-attribute")
         return { kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false };
       if (typeof b.why === "string")

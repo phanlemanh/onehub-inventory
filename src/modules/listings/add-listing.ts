@@ -74,7 +74,7 @@ export type AddInvalid =
 
 type Outcome =
   | { kind: "added"; id: string; code: string }
-  | { kind: "conflict"; code: string; listingId?: string; keeper?: UnitKeeper | null }
+  | { kind: "conflict"; code: string; listingId?: string; keeper?: UnitKeeper }
   | { kind: "invalid"; why: AddInvalid; message?: string; options?: ProjectOption[] }
   | { kind: "not-found" }
   | { kind: "forbidden" };
@@ -350,7 +350,7 @@ export async function addListing(
       kind: "conflict",
       code: target.code,
       listingId: open,
-      keeper: keepers[open] ?? null,
+      ...(keepers[open] ? { keeper: keepers[open] } : {}),
     };
   }
 
@@ -448,7 +448,8 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
             return error("conflict", {
               message: openListingRefusal(outcome.code),
               ...(outcome.listingId ? { listingId: outcome.listingId } : {}),
-              ...(outcome.keeper === undefined ? {} : { keeper: outcome.keeper }),
+              // A listing named without its keeper is one nobody keeps (row DT-6, AC-7).
+              ...(outcome.keeper ? { keeper: outcome.keeper } : {}),
             });
           case "invalid":
             return error("invalid", {

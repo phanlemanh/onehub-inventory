@@ -1,0 +1,51 @@
+{
+  "id": "chosen-inventory-8",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "Mỗi bước Toà và Căn liệt tối đa 50 dòng; còn nữa thì danh sách nói gõ thêm để thu hẹp",
+      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:47",
+      "basis": "Một toà có thể có hàng trăm căn; gõ số căn là cách nhanh nhất để tới đúng căn (hàng DT-6, AC-4)"
+    },
+    {
+      "kind": "states",
+      "what": "Gõ tay đúng số của một căn đã có trong toà thì căn ấy được chọn luôn, chữ người gõ giữ nguyên trong ô",
+      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:80",
+      "basis": "Hàng DT-6, AC-5: gõ một căn đã có thì dùng lại căn ấy, không tạo căn thứ hai"
+    },
+    {
+      "kind": "actions",
+      "what": "Mở ba ô, hay chọn xong một toà, thì con trỏ nhảy tới ô còn trống kế tiếp",
+      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:289",
+      "basis": "Hàng DT-6, AC-10: thêm căn dùng trọn bằng bàn phím"
+    },
+    {
+      "kind": "words",
+      "what": "Khi ba ô đang mở, ô tìm ở trên mang tên «Tìm»; tên «Căn» chuyển xuống ô thứ ba",
+      "where": "src/modules/listings/ui/place-copy.ts:29",
+      "basis": "Hai ô cùng tên «Căn» trên một bản nháp thì người dùng và máy đọc màn không phân biệt được"
+    },
+    {
+      "kind": "states",
+      "what": "Số căn ghép ra một mã đã thuộc căn khác thì câu lỗi đứng dưới ô Căn và nói hai lối đi tiếp",
+      "where": "src/modules/listings/ui/place-copy.ts:54",
+      "basis": "Hàng DT-6, AC-5: chưa ghi gì, và câu lỗi nói chuyện gì xảy ra rồi làm gì tiếp (design/language.md mục 5)"
+    },
+    {
+      "kind": "shows",
+      "what": "Bảng hàng khai thêm căn chờ khớp trong những gì màn cho xem, vì danh sách gợi ý và dòng vị trí nay gọi tên nó",
+      "where": "design/screens/inventory.yaml:40",
+      "basis": "Hàng DT-6, AC-3 và AC-5: nhãn «Căn chờ khớp» đứng ở dòng vị trí"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát chữ của ô tìm, ba ô vị trí, dòng vị trí và các câu lỗi trên chữ, chưa soát trên ảnh vì màn chưa chạy lượt trình duyệt; kết quả: thêm một câu riêng cho mã đã thuộc căn khác, các câu còn lại giữ nguyên",
+      "where": "src/modules/listings/ui/place-copy.ts:54",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-22",
+  "filed": "e17a31919ba36507"
+}

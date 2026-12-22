@@ -202,8 +202,9 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       if (response.status === 409)
         return {
           kind: "listed",
-          ...(typeof body?.listingId === "string" ? { listingId: body.listingId } : {}),
-          keeper: readKeeper(body?.keeper),
+          ...(typeof body?.listingId === "string"
+            ? { listingId: body.listingId, keeper: readKeeper(body.keeper) }
+            : {}),
         };
       return { kind: "failed", offline: false };
     } catch {
@@ -233,7 +234,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
         step.seed,
         row && { kind: "unit", unit: row.unit, code: row.code, keeper: row.keeper },
       );
-    // Who keeps the unit as the search said it, for a door that only says the unit is listed. A unit that had no open
+    // Who keeps the unit as the search said it, for a door that does not name the listing. A unit that had no open
     // listing then was listed since, and the search cannot say by whom.
     const asked = picked ?? (result && soleUnit(result, code, true));
     const heldBy = asked?.openListingId
