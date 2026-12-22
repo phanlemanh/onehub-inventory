@@ -1,0 +1,8 @@
+[
+  "the cells read as before: the company's spelling, the standard word and the question",
+  "the redaction rule runs once per spelling a question looks up, not once per cell",
+  "the company's spellings are read once per file, not once per cell",
+  "a phone number in a closed column keeps its own question at both sizes",
+  "with the rule switched off, the cost check says redaction never ran",
+  "with the rule switched off, the phone check says the cell was grouped"
+]
