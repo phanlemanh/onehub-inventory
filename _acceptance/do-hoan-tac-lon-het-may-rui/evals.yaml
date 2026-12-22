@@ -57,6 +57,7 @@ evals:
     criterion: AC-6
     executor: script
     cmd: bash _acceptance/do-hoan-tac-lon-het-may-rui/rang/chay.sh E6
+    paths: ["db/migrations/**", "src/modules/imports/**", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
     expected: "exit 0; so với gốc nhánh trên main, tệp đổi chỉ gồm 071_chi_muc_can_cho_cua_tin.sql, tests/db/hoan-tac-lan-nhap-lon.db.test.ts, _acceptance/do-hoan-tac-lon-het-may-rui/**, wiki/** và, của hồ sơ khác, đúng hai tệp một lần ghim lại ghi (run-log.jsonl, evidence-report.md); tệp bài đo có 0 dòng bị bỏ hay sửa theo git diff --numstat; năm tên ca trên main còn đủ; không có skip hay only. Danh sách tệp rỗng thì đỏ. Chiều đỏ: danh sách thêm src/modules/imports/store.ts → đỏ gọi tên tệp; bản sao bài đo bỏ một expect → đỏ với số dòng bị bỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
