@@ -1,0 +1,1 @@
+The browser check that the old way of hiding rows is caught filters and scrolls by itself, and opens the page at normal speed: its 90 seconds used to cover opening the page and reading the unfiltered list, so a slow CI server ran out of time (red in 3 of 5 full runs)

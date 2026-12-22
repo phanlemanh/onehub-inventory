@@ -1,0 +1,8 @@
+case: E7-mat-chu
+broken: a failed save empties the project field
+files: src/modules/listings/ui/listing-record-edit.tsx
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-5 · change it in the record --project=1440 --reporter=list
+exit: 1
+pinned: typed project lost after a failed save
+said: Error: typed project lost after a failed save
+result: red as pinned

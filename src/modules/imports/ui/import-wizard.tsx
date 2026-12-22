@@ -24,7 +24,6 @@ import {
 } from "@/components/reui/stepper";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -52,6 +51,7 @@ import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
 import { ColumnMapping } from "./column-mapping";
+import { FilePick, type PickedFile } from "./file-pick";
 import { ReadFromFile } from "./read-from-file";
 import { ValueQuestions } from "./value-questions";
 
@@ -114,6 +114,8 @@ export function ImportWizard({
   // Row NT-A: the file's sheets as read, and which sheet and header row the table is built from.
   const [book, setBook] = useState<{ sheets: BookSheet[]; fileName: string } | null>(null);
   const [shape, setShape] = useState<Shape | null>(null);
+  // Row NT-P: the file chosen, named by the file row of step 1 whenever the person is on that step.
+  const [picked, setPicked] = useState<PickedFile | null>(null);
   const [shapeProblem, setShapeProblem] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [marked, setMarked] = useState<MarkedTable | null>(null);
@@ -263,6 +265,7 @@ export function ImportWizard({
     setShapeProblem(null);
     setBook(null);
     setShape(null);
+    setPicked({ name: file.name, size: file.size });
     setBusy(true);
     // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
     let t: Awaited<ReturnType<typeof readTable>>;
@@ -398,43 +401,15 @@ export function ImportWizard({
                 className="flex flex-col gap-3"
                 data-tep={marked && !busy ? "da-doc" : "chua-chon"}
               >
-                {/* Row VP13 (AC-4): the browser's own file control never shows («Choose File», «No file chosen»): the
-                    input is kept for the keyboard and screen readers only, and the zone around it carries the product's
-                    words, its focus ring, and the dropped file. */}
-                <label
-                  data-slot="file-drop"
-                  className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-6 py-10 text-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const f = e.dataTransfer.files[0];
-                    if (f) void onFile(f);
-                  }}
-                >
-                  <span className="text-sm font-medium">{busy ? C.reading : C.drop}</span>
-                  <span className="text-muted-foreground text-sm">{C.limits}</span>
-                  <span className="sr-only">
-                    <Input
-                      ref={fileInput}
-                      type="file"
-                      accept=".xlsx,.csv"
-                      aria-label={C.drop}
-                      onKeyDown={(e) => {
-                        // Enter opens the file chooser too, as Space does on a file control.
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          e.currentTarget.click();
-                        }
-                      }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        // Clear the choice so picking the same file again (fixed in Excel meanwhile) reads it again.
-                        e.target.value = "";
-                        if (f) void onFile(f);
-                      }}
-                    />
-                  </span>
-                </label>
+                {/* Row NT-P (CF1): a real «Chọn tệp» button in the drop zone, then one row naming the file with «Đổi tệp».
+                    The browser's own file control still never shows (row VP13, AC-4). */}
+                <FilePick
+                  inputRef={fileInput}
+                  file={picked}
+                  busy={busy}
+                  read={book !== null || table !== null}
+                  onFile={(f) => void onFile(f)}
+                />
                 {nextPressed && !marked && !busy ? (
                   <p role="alert" data-slot="field-missing" className="text-sm text-destructive">
                     {C.chooseFileFirst}

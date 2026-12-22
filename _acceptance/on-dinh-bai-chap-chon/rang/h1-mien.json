@@ -1,0 +1,3 @@
+{
+  "tests/e2e/frame.spec.ts:96": "assertCurrentScreen đếm đúng một h1 rồi ném lỗi: đó là khẳng định, không phải lần đọc chờ; lời gọi thật (dòng 160) chạy pageShown ngay trước, lời gọi đối chứng (dòng 180) đòi nó ném"
+}

@@ -186,6 +186,8 @@ export function useListingCellEdit({
   savedListing: (id: string) => Listing | undefined;
   /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
   refusalOf: (id: string) => Invalid | null;
+  /** Whether the last write of a listing saved and matched its unit to the catalog (row DT-5). */
+  matchedBy: (id: string) => boolean;
   /** Row 3h: takes the catalog's value again for one attribute cell of a row, with «Hoàn tác» (the mark's command). */
   revertAttribute: (id: string, key: FieldKey) => void;
 } {
@@ -249,6 +251,8 @@ export function useListingCellEdit({
   const lastKind = useRef<string>("");
   /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
   const refusals = useRef(new Map<string, Invalid>());
+  /** The listings whose last write matched their unit to the catalog (row DT-5). */
+  const matches = useRef(new Set<string>());
   const customs = useMemo(
     () => new Map<FieldKey, CustomCellField>(typedFields.map((f) => [cellKeyOf(f) as FieldKey, f])),
     [typedFields],
@@ -312,10 +316,14 @@ export function useListingCellEdit({
       lastKind.current = outcome.kind;
       if (outcome.kind === "invalid") refusals.current.set(id, outcome.why);
       else refusals.current.delete(id);
+      if (outcome.kind === "saved" && outcome.matched) matches.current.add(id);
+      else matches.current.delete(id);
       if (outcome.kind === "saved") {
         versions.set(id, outcome.listing.version);
         saved.set(id, outcome.listing);
         onSaved?.();
+        // The project is the unit's and the answer carries the listing: its name comes with the page (row DT-5).
+        if (change.field === "record" && change.project !== undefined) onServerWork?.();
         return "saved";
       }
       if (outcome.kind === "conflict" && outcome.current) {
@@ -358,6 +366,7 @@ export function useListingCellEdit({
       saved,
       lock,
       onSaved,
+      onServerWork,
       detailWords,
       customKeys,
       attributeCellsOf,
@@ -784,6 +793,7 @@ export function useListingCellEdit({
     [write, patch, saved, detailWords, attributeCellsOf],
   );
   const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
+  const matchedBy = useCallback((id: string) => matches.current.has(id), []);
   return {
     rows: data,
     cellEdit,
@@ -791,6 +801,7 @@ export function useListingCellEdit({
     writeListing,
     savedListing,
     refusalOf,
+    matchedBy,
     revertAttribute,
   };
 }

@@ -242,8 +242,11 @@ async function assignProject(
   await press.click();
   const dialog = page.locator('[data-slot="assign-dialog"]');
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("combobox").click();
-  const option = page.getByRole("option", { name: PROJECT.name, exact: true });
+  await dialog.getByRole("combobox").fill(PROJECT.name);
+  const option = page.getByRole("option", {
+    name: `${PROJECT.name} · ${label("InCatalog")}`,
+    exact: true,
+  });
   await expect(option).toBeVisible();
   await whileOpen();
   await option.click();

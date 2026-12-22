@@ -336,4 +336,36 @@ describe("record change", () => {
     const { version: _bv, ...was } = before;
     expect(restored).toEqual(was);
   });
+
+  // Row DT-5: the project of a pending unit is a part of the record, though it is the unit's and not the listing's.
+  it("record change: a project alone is a change; a locked listing keeps its unit's project", () => {
+    const only: RecordChange = { field: "record", project: { newSubdivisionName: "[Khu thử]" } };
+    expect(applyChange(before, only, AT)).toEqual({
+      ok: true,
+      listing: { ...before, version: before.version + 1, lastConfirmedAt: AT },
+    });
+    expect(applyChange(before, { field: "record", project: null }, AT).ok).toBe(true);
+    for (const standardStatus of ["Closed", "Withdrawn"] as const)
+      expect(applyChange(listing({ standardStatus }), only, AT)).toEqual({
+        ok: false,
+        why: { rule: "locked" },
+      });
+  });
+
+  it("record change: its undo puts back the project the unit had, none included", () => {
+    const change: RecordChange = {
+      field: "record",
+      listPrice: 2_800_000_000,
+      project: { newSubdivisionName: "[Khu thử]" },
+    };
+    const was = { subdivisionKey: "khu-cu" };
+    expect(undoRecord(before, change, { project: was })).toEqual({
+      field: "record",
+      listPrice: 2_710_000_000,
+      project: was,
+    });
+    expect(undoRecord(before, change, { project: null })).toHaveProperty("project", null);
+    // Not told what it was — the save matched the unit, so its project is the catalog's now — the price still goes back.
+    expect(undoRecord(before, change)).toEqual({ field: "record", listPrice: 2_710_000_000 });
+  });
 });

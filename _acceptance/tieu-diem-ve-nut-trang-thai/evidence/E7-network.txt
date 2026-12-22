@@ -1,0 +1,2 @@
+console error: favicon.ico 404 (static, note only)
+no failed app XHR/fetch seen
