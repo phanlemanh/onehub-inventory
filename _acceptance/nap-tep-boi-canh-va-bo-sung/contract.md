@@ -134,3 +134,7 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 | `tests/db/nhap-excel.db.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên cột vẫn so khớp từng tên với ontology | thêm cột `contexts` |
 | `tests/nap-tep-ai-man.test.tsx` | lời gọi gợi ý bằng nguyên lời gọi xem trước | bằng lời gọi xem trước trừ `about`; thêm hai câu: lời xem trước có `about`, lời gợi ý không có; ba khoá được gửi vẫn đòi đúng | chỉ lời xem trước mang bối cảnh (AC-9). Hồ sơ đã ký `nap-tep-ai-de-xuat` đo cả `src/modules/imports/**` nên bằng chứng của nó cũ đi vì mã của hàng này; nó vào lượt ghim của NT-D |
 | `tests/db/bang-quyen.db.test.ts` | bảng quyền có 580 ô ở cơ sở dữ liệu | 600 ô: thêm 20 ô của bảng `company_work_areas` (5 cửa × 4 vai); mọi ô cũ giữ nguyên | bảng mới phải có đủ ô quyền |
+| `tests/nhap-excel-ontology.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên từng cột vẫn so khớp với ontology | thêm cột `contexts` (067) |
+| `tests/db/lich-su-muc-thue-phi.db.test.ts` | không có dòng cũ nào đổi | thêm tên hai cột `stories`, `stories_source`, đòi rỗng ở mọi tin cũ | bài đòi gọi tên từng cột mới của `listings`; hàng DT-8 đã làm cùng cách (34155a73f) |
+| `tests/db/xoa-du-lieu-khong-sot.db.test.ts` | không có dòng cũ nào đổi | thêm `company_work_areas` vào danh sách bảng phải quét | bảng mới có `company_id` |
+| `tests/lop-rieng-ontology.test.ts` | bộ đọc migration chỉ thấy cột đầu của mỗi lệnh `alter table` | thấy mọi cột của một lệnh, ở cả hai hàng rào; thêm hai ca phá | 066 thêm ba cột trong một lệnh; bài đọc nhiều hơn, không nới |
