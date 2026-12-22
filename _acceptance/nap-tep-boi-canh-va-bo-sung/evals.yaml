@@ -10,7 +10,7 @@ evals:
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E1
     paths: ["src/modules/imports/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị «file context guess» trên ma trận viết trước, đáp án viết tay ở tests/fixtures/nhap-excel/boi-canh/dap-an.json: bằng chứng (mã căn trong danh mục · tên dự án đủ dấu, không dấu trong tên tệp · trong tên trang · ở dòng trên tiêu đề · viết tắt · vùng làm việc một dự án · một dự án ba phân khu · hai dự án · không có) và mọi cặp của bảng «Đoán» trong design.md (khác tầm · cùng tầm trái nhau · tệp với vùng làm việc · cột với cả tệp) × (dự án danh mục, dự án sàn tự tạo): giá trị, dấu, nguồn và câu lý do bằng đáp án; phân khu theo cột Khu khớp danh mục hay giữ chữ của sàn; loại hình theo giá trị; bảy chữ lỗi công thức ở cột Dự án, Phân khu, Loại hình và giá → cùng kết quả như không có các dòng ấy, 0 câu hỏi, và dòng có ô lỗi không nhận dự án hay phân khu của tầm rộng hơn. Tên tệp A gồm trang A và trang B → trang B mang B, không hỏi; tên tệp A với dòng trên tiêu đề B → điền A và hỏi, nêu cả hai. Chiều đỏ: coi hai chỗ cùng tầm trái nhau là chắc cho 'settled «<tên>» though the title row says another'; để tên tệp thắng tên trang cho 'sheet «B» lost to the file name'; hỏi thừa cho 'one project with three subdivisions still asked'; coi viết tắt là chắc cho 'initials «SM» settled without a question'; để vùng làm việc thắng tên tệp cho 'work area beat the file name'; đoán khi không có bằng chứng cho 'project guessed from nothing'."
+    expected: "exit 0; đơn vị «file context guess» trên ma trận viết trước, đáp án viết tay ở tests/fixtures/nhap-excel/boi-canh/dap-an.json: bằng chứng (mã căn trong danh mục · tên dự án đủ dấu, không dấu trong tên tệp · trong tên trang · ở dòng trên tiêu đề · viết tắt · vùng làm việc một dự án · một dự án ba phân khu · hai dự án · không có) và mọi cặp của bảng «Đoán» trong design.md (khác tầm · cùng tầm trái nhau · tệp với vùng làm việc · cột với cả tệp) × (dự án danh mục, dự án sàn tự tạo): giá trị, dấu, nguồn và câu lý do bằng đáp án; phân khu theo cột Khu khớp danh mục hay giữ chữ của sàn; loại hình theo giá trị; bảy chữ lỗi công thức ở cột Dự án, Phân khu, Loại hình và giá → cùng kết quả như không có các dòng ấy, 0 câu hỏi, và dòng có ô lỗi không nhận dự án hay phân khu của tầm rộng hơn. Tên tệp A gồm trang A và trang B → trang B mang B, không hỏi; tên tệp A với dòng trên tiêu đề B → điền A và hỏi, nêu cả hai. Chiều đỏ: coi hai chỗ cùng tầm trái nhau là chắc cho 'settled «<tên>» though the title row says another'; để tên tệp thắng tên trang cho 'sheet «B» lost to the file name'; không hỏi dự án chỉ do lần nạp trước nói cho 'a project only the last imports name was taken without a word from anybody'; coi viết tắt là chắc cho 'initials «SM» settled without a question'; để vùng làm việc thắng tên tệp cho 'work area beat the file name'; đoán khi không có bằng chứng cho 'project guessed from nothing'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -44,7 +44,7 @@ evals:
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E4
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
-    expected: "exit 0; db «AC-3 · the company's work areas»: người một áp xong → một dòng vùng làm việc; người hai cùng sàn mở tệp không nói dự án → đoán đúng dự án ấy, nguồn vùng làm việc; tệp nói dự án khác → theo tệp; sàn có một dự án ba phân khu → điền dự án, phân khu trống, không hỏi dự án; nạp A rồi chọn B → lần ba điền B và hỏi; áp lại cùng dự án → vẫn một dòng, đơn vị giá theo lần sau; hai người áp cùng lúc, lặp 20 lần → mỗi cặp dự án và phân khu một dòng, không lời gọi nào lỗi; hoàn tác lần duy nhất dùng vùng → vùng gỡ; nạp hai lần cùng dự án rồi hoàn tác lần một → vùng còn, theo lần hai; hoàn tác lần hai → vùng về giá trị của lần một; nạp dở (thiếu lượt cuối) → 0 dòng. Chiều đỏ: ghi lúc mở cho 'work area kept from an unfinished import'; quên gỡ cho 'undone import still guessed'; gỡ dòng mà lần khác còn dùng cho 'undo removed a work area another import still uses'; lấy vùng cũ nhất cho 'guessed A, the last import chose B'."
+    expected: "exit 0; db «AC-3 · the company's work areas»: người một áp xong → một dòng vùng làm việc; người hai cùng sàn mở tệp không nói dự án → đoán đúng dự án ấy, nguồn vùng làm việc; tệp nói dự án khác → theo tệp; sàn có một dự án ba phân khu → điền dự án, phân khu trống, và hỏi; chưa trả lời mà áp → căn chưa có dự án, trả lời «Đúng» → căn mang dự án ấy; nạp A rồi chọn B → lần ba điền B và hỏi; áp lại cùng dự án → vẫn một dòng, đơn vị giá theo lần sau; hai người áp cùng lúc, lặp 20 lần → mỗi cặp dự án và phân khu một dòng, không lời gọi nào lỗi; hoàn tác lần duy nhất dùng vùng → vùng gỡ; nạp hai lần cùng dự án rồi hoàn tác lần một → vùng còn, theo lần hai; hoàn tác lần hai → vùng về giá trị của lần một; nạp dở (thiếu lượt cuối) → 0 dòng. Chiều đỏ: ghi lúc mở cho 'work area kept from an unfinished import'; quên gỡ cho 'undone import still guessed'; gỡ dòng mà lần khác còn dùng cho 'undo removed a work area another import still uses'; ghi dự án chưa ai trả lời cho 'a project nobody confirmed was written'; lấy vùng cũ nhất cho 'guessed A, the last import chose B'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -78,7 +78,7 @@ evals:
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E7
     paths: ["src/modules/imports/**", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị «price unit of the file» trên ma trận (tỷ · triệu · đồng · triệu mỗi m² · để trống) × (số trần 12,5 · 12500 · 12500000000 · ô ghi «12,5 tỷ» · ô ghi «980tr» · ô không phải giá): giá trị đồng và dấu bằng đáp án viết trước; để trống thì bằng kết quả hôm nay; triệu mỗi m² → mọi ô số trần là ask và không giá trị nào được ghi. Chiều đỏ: để đơn vị của tệp đè đơn vị của ô cho 'cell «980tr» read as billions'; nhân với diện tích cho 'price computed from the area'."
+    expected: "exit 0; đơn vị «price unit of the file» trên ma trận (tỷ · triệu · đồng · triệu mỗi m² · để trống) × (số trần 12,5 · 12500 · 12500000000 · ô ghi «12,5 tỷ» · ô ghi «980tr» · ô không phải giá): giá trị đồng và dấu bằng đáp án viết trước; để trống thì bằng kết quả hôm nay; triệu mỗi m² → mọi ô số trần là ask và không giá trị nào được ghi; khi chưa ai chọn: cột 3, 4, 5, 6 giá có một giá ngoài 1 đến 100 tỷ → ô ấy hỏi; bảng tiêu đề phải đọc và bảng tiêu đề phải hỏi viết tay; cột giá chốt cạnh cột giá chào. Chiều đỏ: bỏ luật «mọi từ đều đã biết» cho '«Giá bán (triệu đô)» gave a unit nobody said'; bỏ khoảng 1 đến 100 tỷ cho '«450» was taken for a price nobody confirmed'; dùng đơn vị đoán cho cột giá chốt cho 'a price per square metre was read in billions'; để đơn vị của tệp đè đơn vị của ô cho 'cell «980tr» read as billions'; nhân với diện tích cho 'price computed from the area'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -190,4 +190,28 @@ evals:
     long_running: 30
     paths: ["src/modules/imports/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
     expected: "exit 0; db «AC-6 · the price that is written» qua cửa thật: tệp 450 dòng (ba lượt ghi) áp với từng đơn vị tỷ, triệu, đồng → giá đọc bằng SQL ở dòng 1, 201, 401 và tổng cả tệp bằng đáp án viết trước và bằng giá ở bước xem trước; ô «12,5 tỷ» cho cùng một giá ở cả ba đơn vị (đối chứng dương); triệu mỗi m² → các ô số trần là ask và cột giá trống ở mọi dòng ấy. Chiều đỏ: bỏ đơn vị ở lượt sau cho 'row 201 price written as billions, expected millions'; ghi đơn giá như tổng giá cho 'price per square metre written as a whole price'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-10
+    covers: [AC-10]
+    executor: script
+    layer: backend-effect
+    ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E18
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/nap-tep-boi-canh*.test.ts*", "tests/db/nap-tep-boi-canh.db.test.ts"]
+    expected: "exit 0; đơn vị «taking the units of a company» và «people pressing while imports of a real length run», màn «a press that has to wait says so», db «AC-10 · one company waiting never stops another»: mười người của sàn A cùng đợi → sàn B đọc và ghi được ngay, người của A được báo bận và không ghi gì; hai lần nạp cùng lúc với năm người bấm ở bốn cửa → không ai bị từ chối; nút khớp căn tra mã trước khi giữ khoá, mã riêng bị gỡ giữa chừng thì không khớp; bước nạp bị từ chối giữa tệp rồi bấm lại → mọi dòng đúng một lần. Chiều đỏ: bỏ hạn số chỗ đợi cho 'a third press waits too'; tra mã trong lúc giữ khoá cho 'the others wait while the codes are looked up'; bỏ kiểm lại mã riêng cho 'matched by a code that is no longer the company's'; bỏ chữ đang đợi cho 'nothing says the add is waiting'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-10
+    covers: [AC-2, AC-10]
+    executor: script
+    layer: backend-effect
+    ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E19
+    long_running: 150
+    paths: ["src/**", "db/migrations/**", "tests/e2e-db/**", "playwright.db.config.ts", "db/scripts/ci-db.sh"]
+    expected: "exit 0; trọn tests/e2e-db ở 360, 414, 1024 và 1440, chia tám phần đúng như CI (db/scripts/ci-db.sh), mỗi phần một Postgres riêng: tám phần cùng đạt, mỗi phần có ít nhất một bài đạt, không cảnh báo hydration. Phép đo này nằm trong hồ sơ vì ba vòng trước không vòng nào chạy bộ này. Chiều đỏ: một phần đỏ hay không bài nào chạy cho 'signed-in part <khổ>-<nửa> is not green'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

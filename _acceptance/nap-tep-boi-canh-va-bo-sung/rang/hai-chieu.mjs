@@ -118,7 +118,7 @@ try {
       input: files.join("\0"),
     });
     const [here, there] = [join(ROOT, "node_modules"), join(tree, "node_modules")];
-    if (breaks.some((b) => b.eval === "E12")) {
+    if (breaks.some((b) => b.eval === "E12" || b.eval === "E19")) {
       cpSync(here, there, { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
       // The browser run's guard asks git which files of a record changed: the copy is a repository of its own.
       execFileSync("git", ["init", "-q"], { cwd: tree });

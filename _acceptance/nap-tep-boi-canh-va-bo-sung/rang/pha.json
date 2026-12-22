@@ -23,9 +23,9 @@
  {
   "eval": "E1",
   "file": "src/modules/imports/file-context.ts",
-  "from": "const one = areas.every((a) => sameProject(a.project, last.project));",
-  "to": "const one = areas.length === 1;",
-  "says": "one project with three subdivisions still asked"
+  "from": "    mark: \"ask\",\n    source: \"work-area\",\n    why: one",
+  "to": "    mark: one ? \"fixed\" : \"ask\",\n    source: \"work-area\",\n    why: one",
+  "says": "a project only the last imports name was taken without a word from anybody"
  },
  {
   "eval": "E1",
@@ -282,8 +282,8 @@
  {
   "eval": "E9",
   "file": "src/modules/company-config/store.ts",
-  "from": "  return { matched, waiting: rows.length - matched };",
-  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Single Family Residence' where property_sub_type_source = 'Supplemented'\",\n  );\n  return { matched, waiting: rows.length - matched };",
+  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));",
+  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Single Family Residence' where property_sub_type_source = 'Supplemented'\",\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));",
   "says": "catalog value copied into the listing"
  },
  {
@@ -352,14 +352,14 @@
  {
   "eval": "E6",
   "file": "src/modules/listings/add-listing.ts",
-  "from": "  await holdMatches(c);\n",
+  "from": "  await holdMatches(c, \"press\");\n",
   "to": "",
   "says": "two open listings on one unit after an add by hand"
  },
  {
   "eval": "E6",
   "file": "src/modules/listings/listings-http.ts",
-  "from": "if (project !== undefined) await holdMatches(c);",
+  "from": "if (project !== undefined) await holdMatches(c, \"press\");",
   "to": "",
   "says": "two open listings on one unit after a record is saved"
  },
@@ -435,17 +435,17 @@
  },
  {
   "eval": "E7",
-  "file": "src/modules/imports/file-context.ts",
-  "from": ".replace(NO_UNIT, \"\")",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "    else if (w !== \"\" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;\n",
   "to": "",
-  "says": "«Giá công ty» was taken for a unit's name"
+  "says": "«Giá cộng đồng» was taken for a unit's name"
  },
  {
   "eval": "E7",
   "file": "src/modules/imports/file-context.ts",
   "from": "if (inBillions && (said === null || said === \"Dong\"))",
   "to": "if (inBillions && said === null)",
-  "says": "«Giá (VNĐ)» was read as a unit"
+  "says": "«Giá (₫)» was not read"
  },
  {
   "eval": "E8",
@@ -620,9 +620,111 @@
  },
  {
   "eval": "E1",
-  "file": "src/modules/imports/file-context.ts",
-  "from": "thuế(?!",
-  "to": "thuếx(?!",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "|lệ phí|thuế|phí|",
+  "to": "|lệ phí|phí|",
   "says": "gia-cot-gom-thue"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    mark: \"ask\",\n    source: \"work-area\",\n    why: one",
+  "to": "    mark: one ? \"fixed\" : \"ask\",\n    source: \"work-area\",\n    why: one",
+  "says": "a project nobody confirmed was written",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "the next file takes the project of the last import",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "    else if (w !== \"\" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;\n",
+  "to": "",
+  "says": "«Giá bán (triệu đô)» gave a unit nobody said"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (!read.ok || (guessed && !inRange(read.value / BILLION))) return null;",
+  "to": "  if (!read.ok) return null;",
+  "says": "«450» was taken for a price nobody confirmed"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "  if (file.guessed === \"from-column\") return asking ? file : undefined;",
+  "to": "  if (file.guessed === \"from-column\") return file;",
+  "says": "a price per square metre was read in billions"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "  if (queued.length >= QUEUE_LIMIT || mine >= COMPANY_LIMIT) return false;\n",
+  "to": "",
+  "says": "a third press waits too"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  const { read, found } = await run(async (c) => {\n",
+  "to": "  const { read, found } = await run(async (c) => {\n    await holdMatches(c, waits);\n",
+  "says": "the others wait while the codes are looked up",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "matching many waiting units keeps nobody waiting",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/store.ts",
+  "from": "await writeMatches(c, await stillFound(c, found), ",
+  "to": "await writeMatches(c, found, ",
+  "says": "matched by a code that is no longer the company's",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "a company code taken back while the codes are looked up",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/listings/ui/add-row.tsx",
+  "from": "<span className=\"text-muted-foreground\">{RECORD_COPY.saving}</span>",
+  "to": "<span />",
+  "says": "nothing says the add is waiting"
+ },
+ {
+  "eval": "E19",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "data-state=\"dien-thoai\"",
+  "to": "data-state=\"may-tinh\"",
+  "says": "signed-in part 360-1 is not green",
+  "cmd": [
+   "bash",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/trinh-duyet.sh",
+   "360",
+   "1"
+  ]
  }
 ]

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Commands of the record nap-tep-boi-canh-va-bo-sung (row NT-D), one per eval, run from the repository root.
-# Usage: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh <E1..E12|E16|E17|anh>
+# Usage: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh <E1..E12|E16..E19|anh>
 # Exit codes: 1 a measure is red, 2 unknown eval, 3 no case ran, 4 a test file is missing.
-# E3 to E6, E8, E9, E11, E12, E16 and E17 need the lane first: make db-up DB_LANE=ntg DB_PORT=5640.
+# E3 to E6, E8, E9, E11, E12 and E16 to E18 need the lane first: make db-up DB_LANE=ntg DB_PORT=5640.
+# E19 makes its own databases and takes turns with the whole of tests/db in E11: together they starve the browser.
 # E12 takes no picture; `anh` takes the five E13 reads, once, before grading. No command calls the real API.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -23,6 +24,11 @@ one_at_a_time() {
   mkdir -p ".acceptance-runs/$SLUG"
   exec 9>".acceptance-runs/$SLUG/csdl.lock"
   python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
+}
+heavy_one_at_a_time() {
+  mkdir -p ".acceptance-runs/$SLUG"
+  exec 8>".acceptance-runs/$SLUG/nang.lock"
+  python3 -c 'import fcntl; fcntl.flock(8, fcntl.LOCK_EX)'
 }
 # group <config> <describe> <file>: the group must have run; a name that matches nothing passes in silence otherwise.
 group() {
@@ -71,6 +77,7 @@ db_worker() {
 whole_db() {
   local out=.acceptance-runs/$SLUG/tests-db red=0 i pids=()
   exec 9>&-
+  heavy_one_at_a_time
   rm -rf "$out"
   mkdir -p "$out"
   npx vitest list -c vitest.db.config.ts --filesOnly --json="$out/files.json" >/dev/null
@@ -94,7 +101,7 @@ PY
   return "$red"
 }
 
-case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | E16 | E17 | anh) one_at_a_time ;; esac
+case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | E16 | E17 | E18 | anh) one_at_a_time ;; esac
 
 case "${1:-}" in
   E1) unit "file context guess" tests/nap-tep-boi-canh.test.ts ;;
@@ -138,6 +145,16 @@ case "${1:-}" in
     bash "$RANG/bai-cu.sh" "$BASE"
     ;;
   E17) db "AC-6 · the price that is written" "$DBT" ;;
+  E18)
+    unit "taking the units of a company" tests/nap-tep-boi-canh-khoa.test.ts
+    unit "people pressing while imports of a real length run" tests/nap-tep-boi-canh-khoa.test.ts
+    unit "a press that has to wait says so" tests/nap-tep-boi-canh-doi.test.tsx
+    db "AC-10 · one company waiting never stops another" "$DBT"
+    ;;
+  E19)
+    heavy_one_at_a_time
+    bash "$RANG/trinh-duyet.sh"
+    ;;
   anh) BOI_CANH_ANH=1 browser 2 "pictures" 1024 1440 ;;
   *)
     echo "unknown eval: ${1:-}" >&2

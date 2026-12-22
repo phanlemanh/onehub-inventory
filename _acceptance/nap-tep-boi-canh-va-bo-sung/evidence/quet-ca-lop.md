@@ -97,3 +97,19 @@ Quét mọi chữ của 103 tệp mẫu, khoảng 29.000 chữ khác nhau, với
 | «đất» trong tên tệp và tên trang | đặt | đúng: chữ này không dùng để đoán loại hình |
 
 7 từ khoá, sửa 4. Chữ gõ không dấu thì vẫn hai nghĩa: máy hỏi hoặc để trống, không tự ghi.
+
+## 8. Đọc đơn vị giá từ tiêu đề có từ máy chưa biết
+
+Dạng lỗi này đã gặp ba lần: «thuế» đọc thành «thuê» (mục 7), «Giá (triệu đô)» thành tỷ, rồi «Giá mướn» lọt vì trùng «mong muốn» khi bỏ dấu.
+Hai lần đầu sửa bằng cách thêm từ phải tránh, nên sót từ nào là sai ở từ ấy. Nay đóng cả lớp bằng một luật ngược lại: có một từ chưa biết thì hỏi.
+Lệnh: `grep -rn "readPriceHeader(" src --include='*.ts'`
+
+| Chỗ đọc tiêu đề cột giá | Trước khi sửa | Kết luận |
+| --- | --- | --- |
+| Khối «Tệp này nói về đâu?» (`file-context.ts`, `priceOfColumn`) | tìm chữ «tỷ», «triệu», «đồng» sau khi bỏ một số từ ghép | **đã sửa**: `readPriceHeader` |
+| Đọc từng cột giá (`column-facts.ts`, `priceFacts`) | tránh vài từ như «thuê», «m²» | **đã sửa**: cùng hàm ấy |
+| Đơn vị của lần nạp trước (`column-facts.ts`, `unitFor`) | dùng cho mọi cột giá | **đã sửa**: chỉ khi tiêu đề đã biết hết và không nói đơn vị khác |
+| Đơn vị đoán từ cột giá chào | dùng cả cho cột giá chốt | **đã sửa**: chỉ cho cột giá chào |
+
+4 chỗ, sửa 4. Bảng viết tay ở `tests/nap-tep-boi-canh-gia.test.ts`: 78 tiêu đề phải đọc, 68 ca phải hỏi. Dãy A soát độc lập 547 ca và ba bảng
+tiêu đề, trong đó 60 tiêu đề viết sau bản sửa. So với bản đang chạy trên 108 bảng mẫu, 124.011 ô: không ô nào khác.
