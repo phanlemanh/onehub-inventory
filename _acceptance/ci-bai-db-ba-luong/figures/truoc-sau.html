@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài cơ sở dữ liệu chạy ba luồng: trước và sau</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Lora:ital,wght@0,400;1,400&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; padding: 2rem; }
+    .frame { max-width: 1320px; margin: 0 auto; overflow-x: auto; }
+    h1 { font-family: 'Instrument Serif', 'Lora', serif; font-size: 2rem; font-weight: 400; line-height: 1.3; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <h1>Bài cơ sở dữ liệu chạy trên CI: hôm nay và sau hàng này</h1>
+    <svg viewBox="0 0 1320 692" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hôm nay: kiểm cách ly, rồi 77 tệp bài nối đuôi nhau trên một Postgres, rồi một báo cáo; 44 tới 79 phút, hạn 90. Sau hàng này: kiểm cách ly, dựng thêm 2 Postgres, ba luồng song song, sáu tệp đo giờ chạy từng tệp một, một báo cáo, gỡ 2 Postgres thừa; ước 35 tới 46 phút, chưa đo, phải không quá 60. Một tệp đỏ, chết hay treo quá 20 phút thì cả bước đỏ và nêu tên tệp.">
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+      <rect x="416" y="288" width="320" height="260" rx="8" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1.4"/>
+      <path d="M184 128 H224" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M944 128 H984" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M184 420 H224" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M368 396 H384 Q392 396 392 388 V364 Q392 356 400 356 H432" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M368 420 H432" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M368 444 H384 Q392 444 392 452 V476 Q392 484 400 484 H432" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M720 356 H752 Q760 356 760 364 V388 Q760 396 768 396 H784" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M720 420 H784" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M720 484 H752 Q760 484 760 476 V452 Q760 444 768 444 H784" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M944 420 H984" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M1104 420 H1144" fill="none" stroke="#4f5d75" stroke-width="1.4" marker-end="url(#arrow)"/>
+      <path d="M576 548 V596" fill="none" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <path d="M864 468 V596" fill="none" stroke="#4f5d75" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="40" y="52" fill="#2d3142" font-size="24" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Hôm nay</text>
+      <rect x="960" y="24" width="320" height="40" rx="6" fill="#f5f5f5"/><rect x="960" y="24" width="320" height="40" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1120" y="50" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">44 tới 79 phút, hạn 90</text>
+      <rect x="40" y="88" width="144" height="80" rx="6" fill="#f5f5f5"/><rect x="40" y="88" width="144" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="112" y="134" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Kiểm cách ly</text>
+      <rect x="224" y="88" width="720" height="80" rx="6" fill="#f5f5f5"/><rect x="224" y="88" width="720" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="584" y="122" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">77 tệp bài nối đuôi nhau</text>
+      <text x="584" y="148" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">trên một Postgres</text>
+      <rect x="984" y="88" width="120" height="80" rx="6" fill="#f5f5f5"/><rect x="984" y="88" width="120" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1044" y="134" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Một báo cáo</text>
+      <line x1="40" y1="204" x2="1280" y2="204" stroke="rgba(45,49,66,0.12)" stroke-width="1"/>
+      <text x="40" y="260" fill="#2d3142" font-size="24" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Sau hàng này</text>
+      <rect x="880" y="228" width="400" height="64" rx="6" fill="#f5f5f5"/><rect x="880" y="228" width="400" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <text x="1080" y="254" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ước 35 tới 46 phút, chưa đo</text>
+      <text x="1080" y="278" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Phải không quá 60 phút</text>
+      <rect x="40" y="372" width="144" height="96" rx="6" fill="#f5f5f5"/><rect x="40" y="372" width="144" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="112" y="426" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Kiểm cách ly</text>
+      <rect x="224" y="372" width="144" height="96" rx="6" fill="#f5f5f5"/><rect x="224" y="372" width="144" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="296" y="416" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dựng thêm</text>
+      <text x="296" y="438" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2 Postgres</text>
+      <text x="576" y="316" fill="#ba4513" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ba luồng chạy song song</text>
+      <rect x="432" y="332" width="288" height="48" rx="6" fill="#f5f5f5"/><rect x="432" y="332" width="288" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="576" y="362" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Luồng 1: Postgres của CI</text>
+      <rect x="432" y="396" width="288" height="48" rx="6" fill="#f5f5f5"/><rect x="432" y="396" width="288" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="576" y="426" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Luồng 2: Postgres 2</text>
+      <rect x="432" y="460" width="288" height="48" rx="6" fill="#f5f5f5"/><rect x="432" y="460" width="288" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="576" y="490" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Luồng 3: Postgres 3</text>
+      <text x="576" y="534" fill="#2d3142" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Luồng nào xong thì lấy tệp kế</text>
+      <rect x="784" y="372" width="160" height="96" rx="6" fill="#f5f5f5"/><rect x="784" y="372" width="160" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="864" y="416" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sáu tệp đo giờ</text>
+      <text x="864" y="440" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">chạy từng tệp một</text>
+      <rect x="984" y="372" width="120" height="96" rx="6" fill="#f5f5f5"/><rect x="984" y="372" width="120" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1044" y="426" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Một báo cáo</text>
+      <rect x="1144" y="372" width="136" height="96" rx="6" fill="#f5f5f5"/><rect x="1144" y="372" width="136" height="96" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1212" y="404" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Gỡ 2 Postgres</text>
+      <text x="1212" y="426" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">thừa</text>
+      <text x="1212" y="450" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">kể cả khi bước đỏ</text>
+      <rect x="416" y="596" width="528" height="72" rx="6" fill="#f5f5f5"/><rect x="416" y="596" width="528" height="72" rx="6" fill="rgba(45,49,66,0.05)" stroke="#2d3142" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <text x="680" y="626" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Một tệp đỏ, chết hay treo quá 20 phút</text>
+      <text x="680" y="652" fill="#2d3142" font-size="16" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">→ cả bước đỏ, nêu tên tệp</text>
+    </svg>
+  </main>
+</body>
+</html>

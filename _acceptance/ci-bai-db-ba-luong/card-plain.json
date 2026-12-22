@@ -1,0 +1,29 @@
+{
+ "feature_plain": "Phần kiểm cơ sở dữ liệu của CI chạy ba bài cùng lúc, để mỗi PR chờ ít hơn và không còn sát hạn 90 phút. Không bớt bài nào.",
+ "scope_plain": "Những việc hàng này không làm:",
+ "will_do": [
+  {"id":"AC-1","p":"Sẽ chạy đủ mọi bài, mỗi bài đúng một lần, và mỗi luồng chỉ dùng Postgres của riêng nó."},
+  {"id":"AC-2","p":"Sẽ báo đỏ và nêu tên khi có một bài đỏ ở bất kỳ luồng nào; các bài khác vẫn chạy hết."},
+  {"id":"AC-3","p":"Sẽ báo đỏ và nêu tên bài đang dở khi một luồng chết giữa chừng, không ghi nhầm bài ấy là đạt."},
+  {"id":"AC-4","p":"Sẽ dừng, báo đỏ và nêu tên khi một bài chạy quá 20 phút, không để lại tiến trình chạy ngầm."},
+  {"id":"AC-5","p":"Sẽ chạy riêng từng bài có đo giờ sau khi ba luồng đã xong, và báo đỏ khi có bài đo giờ mới chưa được kê vào nhóm này."},
+  {"id":"AC-6","p":"Sẽ vẫn ra một báo cáo như hôm nay, nên lệnh đếm bài và lệnh chạy lại bài đỏ dùng được như cũ."},
+  {"id":"AC-7","p":"Sẽ dọn hai Postgres dựng thêm trong mọi trường hợp; không dựng được thì báo đỏ, không lặng lẽ quay về chạy chậm."}
+ ],
+ "wont_do": [
+  {"id":"AC-8","p":"Sẽ KHÔNG đổi cách chạy trên máy của các dãy: ngoài CI vẫn một luồng, không dựng thêm Postgres."},
+  {"id":"AC-9","p":"Sẽ KHÔNG coi là xong nếu ba lượt CI thật chưa đạt: mỗi lượt không quá 60 phút, và nhanh rõ so với bước chạy ngay trước trên cùng máy."},
+  {"id":"AC-10","p":"Sẽ KHÔNG sửa bài nào, không nới hạn giờ nào, không cho bỏ qua hay chạy lại để ra xanh."},
+  {"id":"OOS-1","p":"Không sửa cấu hình CI, không đổi hạn 90 phút, không bớt bài."},
+  {"id":"OOS-2","p":"Không chia các phần trình duyệt; sau hàng này phần lâu nhất của CI là một phần trình duyệt, khoảng 57 phút."},
+  {"id":"OOS-3","p":"Không chữa ca hoàn tác lần nhập lớn đang chập chờn; PR 416 đang chữa."}
+ ],
+ "coverage_plain": [
+  {"i":0,"p":"Mọi loại tệp bài: chạy cùng lúc, chạy riêng, mới thêm (AC-1 chạy đủ bài, AC-5 bài đo giờ). Đối chiếu với danh sách tệp có thật."},
+  {"i":1,"p":"Mọi đường một bài dùng để nối tới Postgres, gồm cả lệnh ngoài và vai đăng nhập (AC-1 mỗi luồng một Postgres)."},
+  {"i":2,"p":"Mọi cách một luồng kết thúc: xanh, đỏ, chết, treo (AC-2 bài đỏ, AC-3 luồng chết, AC-4 bài treo)."},
+  {"i":3,"p":"Mọi cách cả bước kết thúc: xanh, đỏ, bị dừng, không dựng được Postgres (AC-7 dọn dẹp)."},
+  {"i":4,"p":"Mọi nơi lệnh này được chạy: CI, máy của dãy chạy trọn bộ hoặc chia phần (AC-8 ngoài CI như cũ)."},
+  {"i":5,"p":"Mọi nơi đọc báo cáo: lệnh đếm bài, lệnh chạy lại bài đỏ, người đọc nhật ký (AC-6 một báo cáo)."}
+ ]
+}
