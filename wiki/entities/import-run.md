@@ -91,10 +91,14 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   người, ô giống ô bị che, ô NT-C đang hỏi không tách. Ghi chú không có trường chứa hay quá dài thì các ô góp vào nó giữ
   nguyên, đọc như trước khi tách (`src/modules/imports/split-cell.ts`, `cell-value.ts`, `split-write.ts`, `table.ts`).
   Cột có/không (hàng nap-tep-co-khong-giu-chu) đọc từ có/không cùng các chữ của tên trường đứng sau nó: «Có, chủ k nghe
-  máy» ghi có vào trường và «chủ k nghe máy» vào ghi chú; chữ còn lại chỉ nhắc lại tên trường thì không thành ghi chú, trừ
-  khi tên trường có «/», «,» hay «và» (giới hạn đã biết, sửa ở hàng sau). Chữ báo bán đứng ngay sau, kể cả không có dấu
-  tách, thành đề xuất, trừ khi có từ phủ định ngay trước. Ô hỏi người được trả lời bằng cả ô, không bằng một chữ bên
-  trong; không chữ nào mất (`src/modules/imports/guess.ts`, `split-cell.ts`, `column-facts.ts`).
+  máy» ghi có vào trường và «chủ k nghe máy» vào ghi chú; chữ còn lại chỉ nhắc lại tên trường thì không thành ghi chú, kể
+  cả khi tên trường có «/», «,» hay «và». Chữ báo bán đứng ngay sau, kể cả không có dấu tách, thành đề xuất, trừ khi có từ
+  phủ định ngay trước. Ô hỏi người được trả lời bằng cả ô, không bằng một chữ bên trong; không chữ nào mất
+  (`src/modules/imports/guess.ts`, `split-cell.ts`, `column-facts.ts`).
+  Ô có/không đọc theo nghĩa (hàng nap-tep-co-khong-doc-dung-nghia): từ cùng ý đứng liền sau («chưa có», «đã có rồi») là một
+  câu trả lời; ô phủ định giữ cả cụm ở ghi chú («chưa cọc»), nên ghi chú không nói ngược ô; ô mở đầu bằng «đã cọc»,
+  «đã thuê» ở trường không nói chữ ấy thì trường để trống và cả ô vào ghi chú; «N/A», «n.a.», «NA» là ô trống. «Đã bàn
+  giao» không phải chữ giao dịch dù bỏ dấu thì giống «đã bán».
 - Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
   toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
 - Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết
