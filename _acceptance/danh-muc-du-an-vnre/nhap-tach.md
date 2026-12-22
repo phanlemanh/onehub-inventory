@@ -57,12 +57,15 @@ Chưa chạy: trọn `tests/db`, `make check`, `make e2e`.
 
 - Hai dự án cùng tên mà có toà cùng tên thì cây địa lý ở Bảng hàng gộp làm một. Căn vẫn ghi đúng dự án. Phần nối sửa một phần chỗ này.
 - Bản thử chỉ có dự án VNRE khi `deploy.yml` truyền `VNRE_API_KEY` và chủ kho đã đặt khoá. Thiếu thì bước nạp bỏ qua, nói một dòng.
+- `db/tests/cach-ly.sql` thêm một dòng: `catalog_project_sources` vào danh sách bảng dùng chung, không thuộc sàn nào. Tệp này chưa có trong bảng
+  «Bài cũ đổi» của hợp đồng đã duyệt, nên phải nêu tên trên thẻ.
 - Tệp của kho bị bỏ vì trùng tên làm lệnh nạp thoát mã 3; lúc đưa bản lên thì đi tiếp kèm một dòng cảnh báo.
 
 ### Còn phải làm
 
-1. Quyết định 0089, trang wiki và `make log`. (`Subdivision.yaml` và `make gen` đã xong.)
-2. Bản hẹp của E5, E12, E13, E16; ảnh ô Dự án. (`rang/bai-cu.mjs` đã xong; phần Postgres của nó chưa chạy trọn.)
+1. Xong ngày 23/12: quyết định 0089, trang wiki, `make log`, `Subdivision.yaml`, `make gen`.
+2. Lời hẹp của E5, E12, E13, E16 trong `evals.yaml`. Bài chụp ô Dự án đã viết, chưa chạy lần nào. (`rang/bai-cu.mjs` đã xong; phần Postgres
+   của nó chưa chạy trọn.)
 3. `chung-minh-man.md` chỉ còn màn Bảng hàng; bỏ `company-layer` khỏi `screens`.
 4. `contract.md` và `evals.yaml` theo bảng trên, rồi trình thẻ.
 
@@ -74,4 +77,5 @@ Slug đề xuất `noi-du-an-voi-danh-muc`, cần một hàng riêng trong lộ 
 - **Migration:** `070_noi_du_an.sql`.
 - **Tiêu chí:** AC-5, AC-6, AC-7, AC-10, và các vế đã chuyển của AC-3, AC-8, AC-9.
 - **Mã:** đã viết ở nháp ghép `f525d97cf`, chỉ trên máy.
-- **Bài cũ đổi:** thêm `tools/e2e_templates/e2e-templates.test.ts`, chỉ sửa ba số dòng của bảng phép chờ. Phần đầu không đụng bảng ấy.
+- **Bài cũ đổi:** hợp đồng đã duyệt chưa cho sửa `tests/e2e-db/luoi-mot-kieu.spec.ts` lẫn `tools/e2e_templates/e2e-templates.test.ts`. Phần nối
+  cần cả hai: thêm một lưới vào bài thứ nhất làm ba số dòng của bảng phép chờ ở bài thứ hai dịch đi. Phần đầu không đụng hai tệp ấy.
