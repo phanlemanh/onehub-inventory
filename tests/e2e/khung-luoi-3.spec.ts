@@ -355,24 +355,13 @@ test.describe("AC-1 · one frame", () => {
 
 // ─── AC-2 · toolbar order ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The order AC-2 sets, left to right; «Góc nhìn» is the views button of row IA-3 beside the save button. */
-const TOOLBAR_ORDER = [
-  "Nhóm theo Toà",
-  "Cột",
-  "Góc nhìn",
-  "Thêm góc nhìn",
-  "Lưu thay đổi",
-  "Lưu thành mới",
-  "Toàn màn hình",
-] as const;
-
 /**
- * Row BH-4: Bảng hàng's toolbar is one line — the status button at its left, then the views and «Hiển thị» together in
- * one group, then full screen. «Hiển thị» holds what «Nhóm theo Toà» and «Cột» did. «Đã gửi» and «Liên hệ» keep
- * TOOLBAR_ORDER.
+ * The one order of every grid's toolbar, left to right (AC-2; rows BH-4 and BH-7): the status button at its left where
+ * the grid has one, then the views and «Hiển thị» together in one group, then full screen. «Hiển thị» holds what the
+ * grouping and columns buttons did.
  */
 const STATUS_WORDS = label("StandardStatus");
-const INVENTORY_ORDER = [
+const TOOLBAR_ORDER = [
   STATUS_WORDS,
   "Góc nhìn",
   "Thêm góc nhìn",
@@ -385,10 +374,9 @@ const INVENTORY_ORDER = [
 interface ToolbarRead {
   names: string[];
   shownWords: string[];
-  gapColumnsToViews: number | null;
-  /** Bảng hàng's one line: whether its toolbar holds the status button. */
-  inventory: boolean;
-  /** Bảng hàng: whether «Góc nhìn» and «Hiển thị» stand in one group; null when one of them is not there. */
+  /** From «Hiển thị» to the full screen button; null when one of them is not there. */
+  gapDisplayToFull: number | null;
+  /** Whether «Góc nhìn» and «Hiển thị» stand in one group; null when one of them is not there. */
   viewsBesideDisplay: boolean | null;
 }
 
@@ -428,18 +416,17 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
       }
       return words.trim();
     };
-    const columns = buttons.find((b) => name(b) === "Cột");
     const views = buttons.find((b) => /góc nhìn/i.test(name(b)));
     const display = bar.querySelector('[data-slot="display-menu"]');
+    const full = bar.querySelector('[data-slot="full-screen-toggle"]');
     const group = (e: Element) => e.closest('[role="group"]');
     return {
       names: buttons.map(name),
       shownWords: buttons.map(seen),
-      gapColumnsToViews:
-        columns && views
-          ? views.getBoundingClientRect().left - columns.getBoundingClientRect().right
+      gapDisplayToFull:
+        display && full
+          ? full.getBoundingClientRect().left - display.getBoundingClientRect().right
           : null,
-      inventory: bar.querySelector('[data-slot="status-menu"]') !== null,
       viewsBesideDisplay:
         views && display ? group(views) !== null && group(views) === group(display) : null,
     };
@@ -449,7 +436,7 @@ async function readToolbar(page: Page): Promise<ToolbarRead> {
 /** What is wrong with the toolbar as read: order, full screen last and icon only, words while the record is beside. */
 /**
  * The whole toolbar of «Bảng hàng» for a role that may save views, left to right (AC-2, E2): every one must be there.
- * «Đã gửi» and «Liên hệ» keep a part of TOOLBAR_ORDER, so only their order is read.
+ * «Đã gửi» and «Liên hệ» have no status filter and no views: the two buttons of every grid (row BH-7).
  */
 const INVENTORY_TOOLBAR = [
   STATUS_WORDS,
@@ -458,6 +445,7 @@ const INVENTORY_TOOLBAR = [
   DISPLAY,
   "Toàn màn hình",
 ] as const;
+const PLAIN_TOOLBAR = [DISPLAY, "Toàn màn hình"] as const;
 
 function toolbarProblems(
   read: ToolbarRead,
@@ -470,9 +458,9 @@ function toolbarProblems(
   const names = read.names.map((n) =>
     n === pressed ? "Toàn màn hình" : n.startsWith(`${STATUS_WORDS}:`) ? STATUS_WORDS : n,
   );
-  const order: readonly string[] = read.inventory ? INVENTORY_ORDER : TOOLBAR_ORDER;
+  const order: readonly string[] = TOOLBAR_ORDER;
   // Finding t5 of S4 round 1: a button that is gone left the order of the others intact and passed. Where the toolbar is
-  // known whole, each of its buttons is asked for, and the gap after «Cột» is never skipped for want of a button.
+  // known whole, each of its buttons is asked for, and no gap is skipped for want of a button.
   for (const want of opts.whole ?? [])
     if (!names.includes(want)) out.push(`toolbar is missing «${want}»`);
   const known = names.filter((n) => order.includes(n));
@@ -493,16 +481,17 @@ function toolbarProblems(
       if (w !== "" && names[i] !== STATUS_WORDS)
         out.push(`«${read.names[i]}» shows words while the record is beside the grid`);
     });
-  if (read.inventory) {
-    if (read.viewsBesideDisplay === null) {
-      if (opts.whole?.includes(DISPLAY)) out.push(`no «${DISPLAY}» beside the views to measure`);
-    } else if (!read.viewsBesideDisplay)
-      out.push(`«Góc nhìn» and «${DISPLAY}» are not in one group`);
-  } else if (read.gapColumnsToViews === null) {
-    if (opts.whole?.includes("Cột")) out.push("no gap from «Cột» to the views to measure");
-  } else if (read.gapColumnsToViews <= 24)
+  if (read.viewsBesideDisplay === null) {
+    if (opts.whole?.includes(DISPLAY) && opts.whole.includes("Góc nhìn"))
+      out.push(`no «${DISPLAY}» beside the views to measure`);
+  } else if (!read.viewsBesideDisplay) out.push(`«Góc nhìn» and «${DISPLAY}» are not in one group`);
+  // «Hiển thị» at the left of the line keeps the order of a toolbar of two buttons, so the gap is read too (row BH-7).
+  if (read.gapDisplayToFull === null) {
+    if (opts.whole?.includes(DISPLAY))
+      out.push(`no gap from «${DISPLAY}» to full screen to measure`);
+  } else if (read.gapDisplayToFull > 24)
     out.push(
-      `gap from «Cột» to the views is ${Math.round(read.gapColumnsToViews)} px, wanted more than 24`,
+      `«${DISPLAY}» is ${Math.round(read.gapDisplayToFull)} px from full screen, wanted 24 at most`,
     );
   return out;
 }
@@ -543,7 +532,9 @@ test.describe("AC-2 · toolbar order", () => {
       }
       for (const screen of ["sent", "contacts"] as const) {
         await open(page, SCREENS[screen], width);
-        expect(toolbarProblems(await readToolbar(page), { iconsOnly: false })).toEqual([]);
+        expect(
+          toolbarProblems(await readToolbar(page), { iconsOnly: false, whole: PLAIN_TOOLBAR }),
+        ).toEqual([]);
         measured += 1;
       }
     }
@@ -602,6 +593,19 @@ test.describe("AC-2 · toolbar order", () => {
     expect(gone.some((p) => p.startsWith("toolbar order is"))).toBe(false);
     expect(gone).toContain(`toolbar is missing «${DISPLAY}»`);
     expect(gone).toContain(`no «${DISPLAY}» beside the views to measure`);
+    // Row BH-7: «Hiển thị» back at the left of a grid with no filter, as «Cột» stood.
+    await open(page, "/contacts", 1440);
+    await suaTrang(page, () => {
+      const display = document.querySelector(
+        '[data-slot="region-toolbar"] [data-slot="display-menu"]',
+      )!;
+      display.closest('[data-slot="region-toolbar"]')!.querySelector(".mr-auto")!.append(display);
+    });
+    expect(
+      toolbarProblems(await readToolbar(page), { iconsOnly: false, whole: PLAIN_TOOLBAR }),
+    ).toContainEqual(
+      expect.stringMatching(/^«Hiển thị» is \d+ px from full screen, wanted 24 at most$/),
+    );
     expect(() => assertCount(9, 10)).toThrow("measured 9 of 10 cases");
   });
 });
@@ -696,20 +700,17 @@ async function scrollGrid(page: Page, to: "end" | "start"): Promise<void> {
   await page.waitForTimeout(150);
 }
 
-/** Hides columns from the «Cột» menu («Hiển thị» on Bảng hàng, row BH-4), last first, until every column left fits. */
+/** Hides columns from «Hiển thị», last first, until every column left fits. */
 async function hideUntilFits(page: Page): Promise<void> {
   // «Hiển thị» stays open between ticks (AC-6 of row BH-4): it is opened once and shut at the end, not pressed again
-  // while it shuts. The «Cột» menu of the other grids shuts after each tick, as before.
-  const display = (await page.locator('[data-slot="display-menu"]:visible').count()) > 0;
+  // while it shuts. Every grid since row BH-7.
   for (let i = 0; i < 40 && (await readTrack(page)).overflow > 1; i++) {
-    if (display) await openDisplay(page);
-    else await page.locator('[data-slot="columns-toggle"]:visible').click();
+    await openDisplay(page);
     const shown = page.getByRole("menuitemcheckbox", { checked: true });
     await shown.last().click();
-    if (!display) await page.keyboard.press("Escape");
     await page.waitForTimeout(100);
   }
-  if (display) await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
 }
 
 test.describe("AC-3 · scroll track", () => {

@@ -1,0 +1,92 @@
+schema_version: 1
+feature_slug: doc-moc-nhac-nhanh-e10-cua
+
+# Lệnh riêng của hồ sơ: DB_LANE=c DB_PORT=5581 bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh <nhóm>
+#   moi-luat    vitest db · tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts (viết ở S3, khuôn can-cho-hoi-quyen-mot-lan)
+#   e10         vitest db · tests/db/nhac-coc-tam-ngung-gia.db.test.ts (KHÔNG sửa, ngưỡng 300 ms giữ nguyên)
+#   cach-ly     bash db/scripts/cach-ly.sh
+#   bang-quyen  vitest db · tests/db/bang-quyen.db.test.ts
+# Ma trận viết trước của moi-luat:
+#   Hai cơ sở dữ liệu: «truoc» = migrate DỪNG ở 062 (helpers migrate tới số 062), «sau» = migrate trọn kể cả 063.
+#   Luật cũ KHÔNG dựng lại từ pg_policies của DB sau 063 (vòng tròn); nguồn chụp ghi vào output của bài.
+#   AC-1 ai-doc-gi   11 người × 4 bảng (listing_events, listings, contacts, owner_calls) × 2 DB = 88 ô đọc; mỗi ô so SỐ
+#                    DÒNG GHIM TRƯỚC (khác 0 với người có quyền ở sàn mình, 0 với dòng sàn kia và người không quyền);
+#                    ô ghi: thêm, sửa trên listing_events và listings × có quyền, thiếu quyền, sàn kia × 2 DB, chặn = 42501;
+#                    chiều đỏ: 063 mẫu bỏ vế company_id ở một luật → 'rows of another company visible: <bảng>.<luật>'
+#   AC-2 quet-luat   mọi lời gọi app.allowed trong pg_policies có đúng dạng «( SELECT app.allowed('<chữ>'::text) AS allowed)»
+#                    (đối số hằng chữ, không FROM); mỗi bảng có luật: EXPLAIN một câu đọc dưới vai ứng dụng không có SubPlan
+#                    chứa app.allowed; chiều đỏ: gọi trần → 'policy calls app.allowed per row: <bảng>.<luật>'; bọc tương
+#                    quan có FROM → 'policy wraps app.allowed in a correlated sub-select: <bảng>.<luật>'
+#   AC-3 doi-luat    so mọi cột pg_policies (tablename, policyname, permissive, roles, cmd, qual, with_check) giữa DB truoc
+#                    và DB sau: chỉ qual/with_check của luật có lời gọi trần đổi, bỏ câu con ra biểu thức cũ; permissive,
+#                    roles, cmd không đổi; chạy 063 lần hai không đổi gì; chiều đỏ: RESTRICTIVE thành PERMISSIVE →
+#                    'policy changed beyond the sub-select: <bảng>.<luật> permissive'
+#   AC-4 mot-lan     EXPLAIN của STATUS_EVENTS dưới vai ứng dụng có «InitPlan» chứa app.allowed và Filter không còn
+#                    app.allowed; đối chứng dương: dưới luật cũ Filter có app.allowed
+
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    layer: backend-effect
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh moi-luat
+    paths: [db/migrations/**, tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts, src/modules/listings/today-read.ts]
+    expected: "exit 0; bốn nhóm xanh: ai-doc-gi (88 ô đọc đúng số dòng ghim trước ở cả DB dừng 062 và DB sau 063, người có quyền khác 0, dòng sàn kia 0; ô ghi nhận hay chặn như nhau ở hai DB, chặn mã 42501), quet-luat (mọi lời gọi đúng dạng câu con hằng chữ, không SubPlan), doi-luat (so đủ bảy cột, chỉ qual/with_check của luật trần đổi), mot-lan (InitPlan có app.allowed, Filter không). Chiều đỏ (cùng bài): 063 mẫu bỏ vế company_id → 'rows of another company visible: <bảng>.<luật>'; gọi trần → 'policy calls app.allowed per row: <bảng>.<luật>'; bọc tương quan → 'policy wraps app.allowed in a correlated sub-select: <bảng>.<luật>'; RESTRICTIVE thành PERMISSIVE → 'policy changed beyond the sub-select: <bảng>.<luật> permissive'; DB dừng 062: Filter của STATUS_EVENTS có app.allowed (đối chứng dương của mot-lan). Output nêu nguồn của DB dừng 062."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh moi-luat
+    paths: [db/migrations/**, tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts]
+    expected: "exit 0; nhóm quet-luat xanh: mọi lời gọi app.allowed trong pg_policies có dạng '( SELECT app.allowed('<chữ>'::text) AS allowed)' không FROM, và không bảng nào có SubPlan chứa app.allowed; chiều đỏ ghim như E1 (gọi trần, bọc tương quan)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-5
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh e10
+    paths: [db/migrations/**, tests/db/nhac-coc-tam-ngung-gia.db.test.ts, src/modules/listings/today-read.ts, _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh]
+    expected: "exit 0; dòng 'gia: 300 căn, 5000 việc, trung vị <n> ms' với n ≤ 143 trên Mini M6 (giảm ít nhất 40% so với mốc 238 ms của chan-doan-e10.txt; số này phân biệt được trước và sau sửa, 300 thì không), bài E10 xanh, tệp bài không đổi so với main. BẮT BUỘC thêm: link run CI của PR trên đúng sha (job e2e-db-phan cach-ly-bai-db) xanh và dòng trung vị chép nguyên từ log CI với số < 300 — thiếu link hay dòng ấy thì E3 KHÔNG đạt. Mốc trước sửa: 529 ms (#390), 535 ms (main 50788619899)."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-6
+    executor: script
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh cach-ly
+    paths: [db/**]
+    expected: "exit 0; bộ kiểm cách ly xanh sau 063."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-6
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh bang-quyen
+    paths: [db/**, tests/db/bang-quyen.db.test.ts]
+    expected: "exit 0; mọi ô của bảng quyền dưới DB khớp như trước 063."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-3
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh moi-luat
+    paths: [db/migrations/**, tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts]
+    expected: "exit 0; nhóm doi-luat xanh: so đủ bảy cột của pg_policies giữa DB dừng 062 và DB sau 063 — chỉ qual hay with_check của luật có lời gọi app.allowed trần đổi, bỏ câu con thì ra đúng biểu thức cũ, permissive, roles, cmd không đổi, không luật nào thêm hay mất, chạy 063 lần hai không đổi gì. Chiều đỏ: RESTRICTIVE thành PERMISSIVE → 'policy changed beyond the sub-select: <bảng>.<luật> permissive'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-4
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh moi-luat
+    paths: [db/migrations/**, tests/db/hoi-quyen-mot-lan-moi-luat.db.test.ts, src/modules/listings/today-read.ts]
+    expected: "exit 0; nhóm mot-lan xanh: kế hoạch của STATUS_EVENTS dưới vai ứng dụng có InitPlan chứa app.allowed và Filter không còn app.allowed; đối chứng dương dưới luật cũ: Filter có app.allowed."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-7
+    executor: test
+    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} bash _acceptance/doc-moc-nhac-nhanh-e10-cua/rang/chay.sh doc-trang-thai
+    paths: [src/modules/listings/today-read.ts, tests/db/doc-trang-thai-lateral.db.test.ts]
+    expected: "exit 0; bài so xanh: câu đọc trạng thái Hôm nay thật sự gửi đi ra đúng dòng và đúng thứ tự của câu distinct on cũ trên các ca khó. Chiều đỏ đã thử: đổi occurred_at desc thành occurred_at cho thông điệp 'the status read differs from the old read'; trả câu cũ cho thông điệp 'Today still sends the old read'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
