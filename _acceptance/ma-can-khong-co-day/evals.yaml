@@ -106,7 +106,7 @@ evals:
     steps:
       - "Open the pictures listed in _acceptance/ma-can-khong-co-day/evidence/anh.txt; one run of `bash _acceptance/ma-can-khong-co-day/rang/chay.sh anh` at the graded commit takes them."
       - "Read the grouped grid, the tree of places and the record of one unit without a row."
-    expected: "Ở 360 và 1440, sáng và tối: tên nhóm đọc được trọn là tên phân khu hay dự án, đứng cùng số dòng ở cột kế cột Toà; phân khu không dãy là một mục của cây như mọi mục, không số; hồ sơ căn không dãy có mã trọn ở tựa, không dòng Dãy, không chỗ trống trông như lỗi; chữ không đè nhau."
+    expected: "Ở 360 và 1440, sáng và tối: tên nhóm đọc được trọn là tên phân khu hay dự án, đứng ngay sau nút gập và cùng số dòng ở cột kế cột Toà, dòng nhóm không có «—»; phân khu không dãy là một mục của cây như mọi mục, không số; hồ sơ căn không dãy có mã trọn ở tựa, không dòng Dãy, không chỗ trống trông như lỗi; chữ không đè nhau."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E11

@@ -92,7 +92,8 @@ thì không đổi.
   đủ cả hai. Bộ lọc của nơi, phép nhận lại nơi từ bộ lọc, và địa chỉ của nơi cùng biết thêm cột Phân khu.
 - **Nhóm theo Toà (Hỏi-3):** căn không có toà vào nhóm mang tên phân khu, không có thì tên dự án. Lưới nhận thêm một tuỳ
   chọn «tên nhóm khi ô trống»; lưới khác không truyền thì như cũ. Hai dự án có phân khu cùng tên thì tên nhóm kèm dự án.
-  Cột Toà hẹp nên tên bị cắt: nút gập và «—» ở cột Toà, còn tên nhóm đứng cùng số dòng ở cột kế. Nhóm có toà giữ như cũ.
+  Cột Toà hẹp nên tên bị cắt: nút gập, tên nhóm và số dòng đứng liền nhau ở cột kế, ô Toà của dòng nhóm để trống, không có
+  «—» như ảnh trên thẻ. Nhóm có toà giữ như cũ.
   Căn chờ khớp đã có dự án mà chưa ghi toà, căn hộ cũng vậy, sang nhóm tên dự án; chưa có dự án thì vẫn ở «Chưa ghi».
 - **Hồ sơ căn:** đủ trường thấp tầng, không có dòng Dãy. So giá nói «Căn này không thuộc dãy nào nên chưa có căn để so».
 - **Tìm:** gõ mã trọn, hoặc số trần, ra căn như luật hiện có.
