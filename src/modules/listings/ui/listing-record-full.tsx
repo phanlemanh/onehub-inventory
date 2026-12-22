@@ -78,6 +78,7 @@ import {
 import { useRecordStandIns } from "./record-parts/stand-ins";
 import { CompanyMadeMark, ProjectText } from "./project-text";
 import { fieldValueText, shownValue, unitFieldRows, type UnitFieldWords } from "./unit-fields";
+import { PLACE_COPY } from "./place-copy";
 import type { RecordPartProps } from "./record-parts/types";
 import type { RecordWords } from "./record-parts/types";
 import { RecordSlotAction } from "./record-slot-action";
@@ -717,6 +718,14 @@ export function ListingRecordFull({
               labels.subdivision,
               <ProjectText name={shown(unit.subdivisionName)} companyMade={companyMade} />,
             )}
+          {data.unit.waiting ? null : (
+            // Row DT-6 (AC-6): why the place of a unit the catalog has is read text here.
+            <RecordField label="" mode="edit" readOnly>
+              <span data-slot="place-locked" className="text-xs text-muted-foreground">
+                {PLACE_COPY.locked()}
+              </span>
+            </RecordField>
+          )}
         </div>
       ) : (
         <Rows

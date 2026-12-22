@@ -50,6 +50,22 @@ function placeOfCode(typed: string): Place | null {
   return joined ? { building: joined[1]!, unit: joined[2]! } : null;
 }
 
+/**
+ * The place a typed search text names by itself, to start the three fields from (AC-5): the tower and number of a code,
+ * else a single word with a digit in it, which is a unit's whole number («S9.07» in no row). Words name no unit: null.
+ */
+export function placeOfTyped(typed: string): Place | null {
+  const text = typed.trim();
+  return placeOfCode(text) ?? (/^\S*\d\S*$/.test(text) ? { unit: text } : null);
+}
+
+/**
+ * Whether a typed text is a whole code that no reader splits («ZZ-12.08»): it stands as the unit's number, and is saved as
+ * it is. A bare number («12», «12A») is not one: with its tower it makes «LK09-12».
+ */
+export const isWholeCode = (typed: string): boolean =>
+  placeOfCode(typed.trim()) === null && placeOfTyped(typed) !== null && /[-.]/.test(typed);
+
 /** The place of a waiting unit: what was typed for it, else what its code says; a code nobody reads is its number. */
 export function placeOfPending(p: {
   rawCode: string;

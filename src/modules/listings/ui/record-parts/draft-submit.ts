@@ -9,11 +9,16 @@ import { projectRefusal, projectToSend } from "@/modules/company-config/ui";
 
 import type { AddListingBody } from "../../add-listing-body";
 import { openListingRefusal } from "../../messages";
+import { isWholeCode } from "../../unit-place";
+import type { UnitKeeper } from "../../unit-search-types";
 import { CELL_EDIT_COPY } from "../cell-edit-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
+import { PLACE_COPY } from "../place-copy";
 import {
   checkDraft,
+  checkPlace,
+  codeToSave,
   errorsOf,
   offlineRefusal,
   reuseOn,
@@ -27,7 +32,11 @@ import { draftUnitValues } from "../draft-unit-values";
 
 /** What the draft sends, or why nothing can be sent yet: an error under one input. */
 export type DraftRequest =
-  { ok: true; body: AddListingBody } | { ok: false; field: "code" | "project"; message: string };
+  | { ok: true; body: AddListingBody }
+  | { ok: false; field: "code" | "project" | "unitText"; message: string };
+
+/** The field a sentence about the unit itself stands under: the number while the three fields are open (row DT-6). */
+const unitField = (s: DraftState): "code" | "unitText" => (s.manual ? "unitText" : "code");
 
 /**
  * The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»); with row DT-7,
@@ -40,17 +49,20 @@ export function requestOf(
 ): DraftRequest {
   const chosen = s.chosen;
   if (chosen?.openListingId)
-    return { ok: false, field: "code", message: openListingRefusal(typed.code) };
+    return { ok: false, field: unitField(s), message: openListingRefusal(typed.code) };
   if (!chosen && !s.manual) return { ok: false, field: "code", message: DRAFT_COPY.notChosen() };
   // Row DT-5: the project goes with the unit, and only with one that can take it.
   const named = takesProject(s) ? projectToSend(s.project) : ({ ok: true } as const);
   if (!named.ok) return { ok: false, field: "project", message: named.message };
   const project = "choice" in named && named.choice ? { project: named.choice } : {};
+  // A whole code no reader splits stands in the number field for the person to see; without a tower it says nothing the
+  // code does not, so the unit goes with its code alone, as before the three fields.
+  const codeOnly = !typed.buildingText && typed.unitText === typed.code && isWholeCode(typed.code);
   const unit: AddListingBody["unit"] = !chosen
     ? {
         code: typed.code,
         ...(typed.buildingText ? { buildingText: typed.buildingText } : {}),
-        ...(typed.unitText ? { unitText: typed.unitText } : {}),
+        ...(typed.unitText && !codeOnly ? { unitText: typed.unitText } : {}),
         ...project,
       }
     : chosen.kind === "unit"
@@ -82,13 +94,23 @@ export type SubmitOutcome =
   | { kind: "added"; id: string }
   | {
       kind: "field";
-      field: "code" | "project" | "price" | "keeper";
+      field: "code" | "project" | "unitText" | "price" | "keeper";
       message: string;
       listingId?: string;
+      /** Who keeps that listing (row DT-6, AC-7); null: nobody; absent: the door did not say. */
+      heldBy?: UnitKeeper | null;
     }
   | { kind: "failed"; message: string; retry: boolean };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/** The keeper of a refusal's listing: undefined when the door did not say who. */
+export function readKeeper(v: unknown): UnitKeeper | null | undefined {
+  if (v === null) return null;
+  return isObject(v) && typeof v.name === "string" && typeof v.self === "boolean"
+    ? { name: v.name, self: v.self }
+    : undefined;
+}
 
 /** Reads one answer by the one rule of src/lib/write-failure.ts; `body` is the parsed JSON, or null. */
 export function outcomeOf(
@@ -107,15 +129,18 @@ export function outcomeOf(
       return { kind: "failed", message: DRAFT_COPY.saveFailed("expired"), retry: true };
     case "refused":
       return { kind: "failed", message: FRAME_COPY.refusedAction, retry: false };
-    case "conflict":
+    case "conflict": {
       if (b.error !== "conflict")
         return { kind: "failed", message: DRAFT_COPY.saveFailed("gone"), retry: false };
+      const heldBy = readKeeper(b.keeper);
       return {
         kind: "field",
-        field: "code",
+        field: unitField(s),
         message: typeof b.message === "string" ? b.message : openListingRefusal(code),
         ...(typeof b.listingId === "string" ? { listingId: b.listingId } : {}),
+        ...(heldBy === undefined ? {} : { heldBy }),
       };
+    }
     case "invalid": {
       const project =
         b.why === "project-other" && typeof b.message === "string"
@@ -127,11 +152,13 @@ export function outcomeOf(
       if (b.why === "keeper")
         return { kind: "field", field: "keeper", message: DRAFT_COPY.keeperRefused() };
       if (b.why === "unit-in-catalog")
-        return { kind: "field", field: "code", message: DRAFT_COPY.unitInCatalog() };
+        return { kind: "field", field: unitField(s), message: DRAFT_COPY.unitInCatalog() };
+      if (b.why === "place-several")
+        return { kind: "field", field: "unitText", message: PLACE_COPY.several() };
       if (b.why === "unit-attribute")
         return { kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false };
       if (typeof b.why === "string")
-        return { kind: "field", field: "code", message: DRAFT_COPY.codeRefused };
+        return { kind: "field", field: unitField(s), message: DRAFT_COPY.codeRefused };
       return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
     }
     case "fault":
@@ -160,11 +187,21 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
     return;
   }
   const keeper = deps.keeperRequired && !s.keeper ? { keeper: DRAFT_COPY.keeperMissing() } : {};
-  const checked = checkDraft(s);
-  if (!checked.ok) {
+  // Row DT-6: the three fields say what they lack each under its own input, beside what is wrong with any other value.
+  const lacking = checkPlace(s);
+  const checked = checkDraft({ ...s, code: codeToSave(s) });
+  if (!checked.ok || lacking.length > 0) {
+    const problems = checked.ok ? [] : checked.problems;
     updateDraft((d) => ({
       ...d,
-      errors: { ...errorsOf(checked.problems), ...keeper },
+      errors: {
+        ...errorsOf([
+          ...lacking,
+          // No number, no code: the number's own sentence says it.
+          ...problems.filter((p) => p.problem !== "code-empty" || !s.manual),
+        ]),
+        ...keeper,
+      },
       submitError: null,
     }));
     return;
@@ -214,6 +251,7 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
           saving: false,
           errors: { ...d.errors, [done.field]: done.message },
           refusedListingId: done.listingId ?? null,
+          heldBy: done.listingId ? done.heldBy : d.heldBy,
         }
       : { ...d, saving: false, submitError: { message: done.message, retry: done.retry } },
   );

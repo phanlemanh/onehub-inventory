@@ -1,52 +1,38 @@
 "use client";
-// The unit-code input with its suggestions (roadmap row 12, T5): the store's one suggestion block, ReUI Autocomplete
-// (VP10-4, Hỏi-1), composed as the showcase /proto/ho-so-can composes it — the near group carries its title in the list
-// itself. One input, two places: the new-unit draft and «Gắn sang căn khác». The server answers the search, so the list
-// is never filtered here; Enter takes the highlighted row, ↑↓ move between rows.
+// The search input of a unit with its suggestions (roadmap row 12, T5; row DT-6, AC-1, AC-2): the store's one suggestion
+// block, ReUI Autocomplete (VP10-4, Hỏi-1), composed as the showcase /proto/ho-so-can composes it. One input, two places:
+// the new-unit draft and «Gắn sang căn khác». The server answers the search, so the list is never filtered here; Enter
+// takes the highlighted row, ↑↓ move between rows.
 import { useState } from "react";
 
 import { RecordField } from "@/components/candidate/record-field";
-import {
-  Autocomplete,
-  AutocompleteCollection,
-  AutocompleteContent,
-  AutocompleteGroup,
-  AutocompleteGroupLabel,
-  AutocompleteInput,
-  AutocompleteItem,
-  AutocompleteList,
-  AutocompleteStatus,
-} from "@/components/reui/autocomplete";
+import { Autocomplete, AutocompleteInput } from "@/components/reui/autocomplete";
 
-import type { FoundUnit, UnitSearch } from "../../unit-search-types";
+import type { FoundUnit, UnitKeeper, UnitSearch } from "../../unit-search-types";
 
+import { PLACE_COPY } from "../place-copy";
+import type { PlaceAt } from "./draft-rules";
 import { useUnitSearch } from "./draft-search";
-import {
-  soleUnit,
-  statusLine,
-  suggestionGroups,
-  suggestionText,
-  type Suggestion,
-  type SuggestionGroup,
-} from "./draft-suggest";
-
-/** The code input's sample, the shape of a catalog code. */
-const SAMPLE_CODE = "S1.05-1260";
+import { keeperOf, soleUnit, statusLine, suggestionGroups, type Suggestion } from "./draft-suggest";
+import { SuggestionList } from "./draft-suggest-list";
 
 export interface UnitCodeFieldProps {
   /** The input's id; the label names it. */
   id: string;
-  /** «Mã căn», from the label table. */
+  /** The label over the input, from the label table. */
   label: string;
-  /** The code as typed (the caller keeps it). */
+  /** The text as typed (the caller keeps it). */
   code: string;
   onType: (code: string) => void;
-  /** A unit chosen in the list, or the sole unit of the code; `code` is what goes in the input. */
-  onChoose: (unit: FoundUnit, code: string) => void;
+  /**
+   * A unit chosen in the list, or the sole unit of the code; `code` is what goes in the input, `keeper` who keeps its
+   * open listing (null: nobody).
+   */
+  onChoose: (unit: FoundUnit, code: string, keeper: UnitKeeper | null) => void;
   /** Whether a unit is chosen now: a sole unit is chosen by itself only while none is. */
   chosen: boolean;
-  /** The draft's way to a unit made by hand; absent, the list offers catalog units only (the move). */
-  onByHand?: (code: string) => void;
+  /** The draft's way to the three fields of a place, from a project or a tower when one was picked; absent, the list offers catalog units only (the move). */
+  onByHand?: (at: PlaceAt) => void;
   /** What is wrong with the code, right under the input (T8). */
   error?: string | null;
   disabled?: boolean;
@@ -56,6 +42,16 @@ export interface UnitCodeFieldProps {
 
 /** The value a row puts in the input: a unit's code; any other row leaves the typed text. */
 const rowText = (typed: string) => (s: Suggestion) => (s.kind === "unit" ? s.code : typed);
+
+/** Where a picked row starts the place from. */
+export const placeAt = (
+  s: Extract<Suggestion, { kind: "project" | "building" | "place" }>,
+): PlaceAt =>
+  s.kind === "project"
+    ? { project: s.project }
+    : s.kind === "building"
+      ? { project: s.building.project, building: s.building.name }
+      : {};
 
 export function UnitCodeField({
   id,
@@ -69,25 +65,25 @@ export function UnitCodeField({
   disabled = false,
   openAtStart = false,
 }: UnitCodeFieldProps) {
-  const byHand = onByHand !== undefined;
+  const byPlace = onByHand !== undefined;
   const [open, setOpen] = useState(openAtStart);
   // A sole unit chosen by itself closes the list: what the state shows next stands right under the input (its read
   // rows, or «<mã> đã có tin đang mở» with «Mở hồ sơ»), and an open list would lie over it and take its clicks.
   const choosesSole = (result: UnitSearch) => {
     if (chosen) return;
-    const sole = soleUnit(result, code, byHand);
+    const sole = soleUnit(result, code, byPlace);
     if (!sole) return;
-    onChoose(sole, code);
+    onChoose(sole, code, keeperOf(sole, result.keepers));
     setOpen(false);
   };
   const { view, retry } = useUnitSearch(code, choosesSole);
   const typed = code.trim();
-  const groups = suggestionGroups(view, typed, byHand);
-  const status = statusLine(view, typed, byHand);
+  const groups = suggestionGroups(view, typed, byPlace);
+  const status = statusLine(view, typed, byPlace);
   const pick = (s: Suggestion) => {
     if (s.kind === "retry") retry();
-    else if (s.kind === "manual") onByHand?.(s.code);
-    else onChoose(s.unit, s.code);
+    else if (s.kind === "unit") onChoose(s.unit, s.code, s.keeper);
+    else onByHand?.(placeAt(s));
   };
   return (
     <RecordField
@@ -118,35 +114,12 @@ export function UnitCodeField({
       >
         <AutocompleteInput
           id={id}
-          placeholder={SAMPLE_CODE}
+          placeholder={PLACE_COPY.searchHint()}
           autoComplete="off"
           disabled={disabled}
           aria-invalid={error ? true : undefined}
         />
-        <AutocompleteContent data-slot="unit-code-suggestions">
-          <AutocompleteStatus>{status}</AutocompleteStatus>
-          <AutocompleteList>
-            {(group: SuggestionGroup) => (
-              <AutocompleteGroup key={group.key} items={[...group.items]}>
-                {group.label ? (
-                  <AutocompleteGroupLabel>{group.label}</AutocompleteGroupLabel>
-                ) : null}
-                <AutocompleteCollection>
-                  {(s: Suggestion) => (
-                    <AutocompleteItem
-                      key={s.key}
-                      value={s}
-                      data-suggestion={s.kind}
-                      onClick={() => pick(s)}
-                    >
-                      {suggestionText(s)}
-                    </AutocompleteItem>
-                  )}
-                </AutocompleteCollection>
-              </AutocompleteGroup>
-            )}
-          </AutocompleteList>
-        </AutocompleteContent>
+        <SuggestionList status={status} onPick={pick} />
       </Autocomplete>
     </RecordField>
   );

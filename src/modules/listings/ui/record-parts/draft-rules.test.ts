@@ -3,7 +3,8 @@
 // filled). Each step returns a new draft and leaves the old one as it was.
 import { describe, expect, it } from "vitest";
 
-import { label } from "@/modules/company-config";
+import { label, type ProjectOption } from "@/modules/company-config";
+import { NO_PROJECT, pickOf } from "@/modules/company-config/ui";
 
 import { AddListingBodySchema, PRICE_TYPED_LIMIT, TYPED_LIMIT } from "../../add-listing-body";
 import type { PreviousListing } from "../../reuse";
@@ -11,10 +12,18 @@ import { SEARCH_CODE_LIMIT, type FoundUnit } from "../../unit-search-types";
 
 import {
   checkDraft,
+  choosePlaceUnit,
   chooseUnit,
   DRAFT_TEXT_LIMIT,
   EMPTY_DRAFT,
+  codeToSave,
   errorsOf,
+  openPlace,
+  projectOf,
+  searchFor,
+  setPlaceBuilding,
+  setPlaceUnit,
+  setProject,
   previousLine,
   reuseOn,
   setKeeper,
@@ -174,5 +183,94 @@ describe("typed values · one truth table for the draft and the add door (A-13 c
   it("the search takes the door's own code limit", () => {
     expect(SEARCH_CODE_LIMIT).toBe(TYPED_LIMIT);
     expect(DRAFT_TEXT_LIMIT).toBe(TYPED_LIMIT);
+  });
+});
+
+describe("the three fields of a place (DT-6, AC-1, AC-4, AC-5)", () => {
+  const project = (n: string): ProjectOption => ({
+    source: "catalog",
+    subdivisionKey: `p${n}`,
+    name: `P${n}`,
+  });
+  const as = (n: string) => ({ typed: `P${n}`, pick: pickOf(project(n)), exact: [] });
+  const standing = unit({ unitNumber: "1260", buildingName: "S1.05" });
+  const chosen = () =>
+    choosePlaceUnit(openPlace(EMPTY_DRAFT, { project: project("1") }), standing, null);
+  const expectNoUnit = (s: DraftState) =>
+    expect(s.chosen, "the old unit is still chosen").toBeNull();
+
+  it("a unit chosen in them has the code a person would type, and the fields stay open", () => {
+    expect(chosen()).toMatchObject({
+      manual: true,
+      code: "S1.05-1260",
+      buildingText: "S1.05",
+      unitText: "1260",
+      heldBy: null,
+    });
+  });
+
+  it("another project is another place: tower, number and unit go; the same project changes nothing", () => {
+    const s = setText(chosen(), "price", "4 tỷ");
+    const other = setProject(s, as("2"));
+    expectNoUnit(other);
+    expect(other).toMatchObject({ buildingText: "", unitText: "", code: "", price: "4 tỷ" });
+    expect(setProject(s, as("1"))).toMatchObject({ unitText: "1260", chosen: s.chosen });
+    // The check can fail: a draft that kept its unit is caught.
+    expect(() => expectNoUnit(s)).toThrow("the old unit is still chosen");
+  });
+
+  it("the first project named takes nothing away of what was typed before it", () => {
+    const s = openPlace({ ...EMPTY_DRAFT, code: "LK09-12" });
+    expect(projectOf(s)).toBeNull();
+    expect(setProject(s, as("1"))).toMatchObject({
+      code: "LK09-12",
+      buildingText: "LK09",
+      unitText: "12",
+    });
+  });
+
+  it("another tower starts the number again; the same tower spelled another way does not", () => {
+    const other = setPlaceBuilding(chosen(), "S1.06");
+    expectNoUnit(other);
+    expect(other).toMatchObject({ buildingText: "S1.06", unitText: "" });
+    expect(setPlaceBuilding(chosen(), "Toà s1.05")).toMatchObject({ unitText: "1260" });
+  });
+
+  it("another number drops the unit and the code that named it", () => {
+    const other = setPlaceUnit(chosen(), "1261");
+    expectNoUnit(other);
+    expect(codeToSave(other)).toBe("S1.05-1261");
+  });
+
+  it("opened from a typed code they hold its place; from words or a picked tower, only what is known", () => {
+    const typed = (code: string) => ({ ...EMPTY_DRAFT, code });
+    expect(openPlace(typed("lk01-05"))).toMatchObject({
+      code: "lk01-05",
+      buildingText: "LK01",
+      unitText: "05",
+    });
+    expect(openPlace(typed("thành phố thông minh"))).toMatchObject({
+      code: "",
+      buildingText: "",
+      unitText: "",
+    });
+    expect(openPlace(typed("s1"), { project: project("1"), building: "S1.05" })).toMatchObject({
+      code: "",
+      buildingText: "S1.05",
+      unitText: "",
+      project: as("1"),
+    });
+  });
+
+  it("a text sent by the add row means another unit: the place goes, the price stays", () => {
+    expect(searchFor(setText(chosen(), "price", "4 tỷ"), "B-02")).toMatchObject({
+      code: "B-02",
+      manual: false,
+      project: NO_PROJECT,
+      buildingText: "",
+      unitText: "",
+      chosen: null,
+      price: "4 tỷ",
+    });
   });
 });

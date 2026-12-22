@@ -14,7 +14,13 @@ import {
   samePlace,
   savedCode,
 } from "@/modules/listings/unit-place";
-import type { FoundUnit } from "@/modules/listings/unit-search-types";
+import type { FoundUnit, PlaceSearch, UnitSearch } from "@/modules/listings/unit-search-types";
+import {
+  soleUnit,
+  suggestionGroups,
+  suggestionText,
+  suggestionDetail,
+} from "@/modules/listings/ui/record-parts/draft-suggest";
 
 const PROJECT = "[MAU] Khu S1";
 const MADE = "[MAU] Khu Sàn";
@@ -165,7 +171,84 @@ const LINES: readonly [name: string, unit: FoundUnit | null, line: string, badge
   ["new unit, no tower", null, `${PROJECT} › — › 7`, "PendingUnit"],
 ];
 
+const TYPED = "LK01-05";
+/** One answer of the door for the cell: how many units have the code, and which of the other three parts it has. */
+function answerOf(units: number, lowRise: boolean, near: boolean, text: boolean) {
+  const place = catalogUnit("0701", "S1.05");
+  const result: UnitSearch = {
+    code: TYPED,
+    units: Array.from({ length: units }, (_, i) => catalogUnit(TYPED, `T${i}`)),
+    near: near ? [{ ...catalogUnit("LK01-06", "LK01"), code: "LK01-06" }] : [],
+    ...(lowRise ? { lowRise: [catalogUnit("05", "LK01", { propertySubType: "Townhouse" })] } : {}),
+  };
+  const project = { source: "catalog", subdivisionKey: "p", name: PROJECT } as const;
+  const places: PlaceSearch = {
+    text: TYPED,
+    projects: text ? [project] : [],
+    buildings: text ? [{ name: "S1.05", project }] : [],
+    units: text ? [place] : [],
+    more: false,
+    keepers: {},
+  };
+  return { result, view: { status: "done", result, places } as const };
+}
+
+/**
+ * The order of the groups, written before the code (AC-2): a unit with the code stands alone; a low-rise code without its
+ * project keeps the way to the place; else projects, towers, units by words, then the near codes; the place always last.
+ */
+const order = (units: number, lowRise: boolean, near: boolean, text: boolean): string =>
+  lowRise
+    ? "found place"
+    : units > 0
+      ? "found"
+      : [...(text ? ["projects", "buildings", "units"] : []), near ? "near" : "place"].join(" ");
+
 describe("AC-2 · AC-3 · the place line", () => {
+  it("the list has its groups in the written order in each of its 24 cells, and settles one of them", () => {
+    let ran = 0;
+    for (const units of [0, 1, 3])
+      for (const lowRise of [false, true])
+        for (const near of [false, true])
+          for (const text of [false, true]) {
+            const cell = JSON.stringify({ units, lowRise, near, text });
+            const { result, view } = answerOf(units, lowRise, near, text);
+            const groups = suggestionGroups(view, TYPED, true);
+            expect(groups.map((g) => g.key).join(" "), cell).toBe(
+              order(units, lowRise, near, text),
+            );
+            const rows = groups.flatMap((g) => g.items);
+            // The way to the place is the last row wherever it is offered, and it is offered unless the code settled it.
+            const at = rows.findIndex((r) => r.kind === "place");
+            expect(at, cell).toBe(units > 0 && !lowRise ? -1 : rows.length - 1);
+            expect(rows.filter((r) => r.kind === "unit").length, cell).toBe(
+              lowRise ? units + 1 : units > 0 ? units : Number(near) + Number(text),
+            );
+            expect(soleUnit(result, TYPED, true) !== null, `chosen by itself: ${cell}`).toBe(
+              units === 1 && !lowRise,
+            );
+            // The move takes a catalog unit only: no project, no tower, no place to point at.
+            const move = suggestionGroups(view, TYPED, false).flatMap((g) => g.items);
+            expect(
+              move.every((r) => r.kind === "unit"),
+              `move: ${cell}`,
+            ).toBe(true);
+            ran += 1;
+          }
+    expect(ran).toBe(24);
+  });
+
+  it("a unit found by words says its project, tower and kind under its code; a tower its project", () => {
+    const { view } = answerOf(0, false, false, true);
+    const said = suggestionGroups(view, TYPED, true)
+      .flatMap((g) => g.items)
+      .map((r) => [suggestionText(r), suggestionDetail(r)]);
+    expect(said.slice(1, 3)).toEqual([
+      ["S1.05", PROJECT],
+      ["S1.05-0701", `${PROJECT} · S1.05 · ${label("SubTypeCondominium")}`],
+    ]);
+  });
+
   it("says project, tower and unit with one label, in each of its 12 cells", () => {
     let ran = 0;
     for (const [name, unit, line, badge] of LINES) {

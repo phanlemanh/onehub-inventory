@@ -18,14 +18,8 @@ export const DRAFT_COPY = {
   /** A search that did not answer; the typed text stays and «Thử lại» searches again. */
   searchFailed: "Chưa tìm được",
   retry: FRAME_COPY.retry,
-  /** The code input's hint. */
-  codeHint: "Gõ mã, như S1.05-1260",
   /** The catalog has no unit with this code (ST-inventory-them-can-khong-thay). */
   notInCatalog: (code: string): string => `${label("Catalog")} chưa có ${unitWord()} ${code}`,
-  /** The way to a unit made by hand when the catalog has none. */
-  createByHand: (): string => `Tạo ${unitWord()} tay`,
-  /** The last row of the near group (AC-11): a warning, never a block. */
-  notThisOne: (): string => `Không phải — tạo ${unitWord()} tay`,
   /** The link that opens the record of the open listing a unit already has (AC-3). */
   openRecord: "Mở hồ sơ",
   /** A pending unit of the company, in the list and once chosen: «S1.05-1260 · <PendingUnit>». */
@@ -34,9 +28,8 @@ export const DRAFT_COPY = {
   codeEmpty: (): string => `Gõ ${lower(RECORD_COPY.unitCode(label("Unit")))}.`,
   /** A typed value longer than a pending unit takes (migration 010). */
   tooLong: (limit: number): string => RECORD_COPY.detailsTooLong(limit),
-  /** Save pressed with a code typed but no unit chosen and no unit made by hand. */
-  notChosen: (): string =>
-    `Chọn một ${unitWord()} trong danh sách gợi ý, hoặc tạo ${unitWord()} tay.`,
+  /** Save pressed with a text typed but no unit chosen and no place pointed at. */
+  notChosen: (): string => `Chọn một ${unitWord()} trong danh sách gợi ý, hoặc chỉ vị trí.`,
   /** The server found the typed code in the catalog after all (someone added it meanwhile). */
   unitInCatalog: (): string =>
     `${label("Catalog")} đã có ${unitWord()} này — chọn trong danh sách gợi ý.`,
@@ -65,7 +58,7 @@ export const DRAFT_COPY = {
       : why === "expired"
         ? "Chưa lưu được — phiên đăng nhập đã hết; đăng nhập lại rồi bấm «Thử lại»."
         : why === "gone"
-          ? `Chưa lưu được — ${unitWord()} vừa chọn không còn; gõ mã rồi chọn lại.`
+          ? `Chưa lưu được — ${unitWord()} vừa chọn không còn; tìm rồi chọn lại.`
           : "Chưa lưu được — máy chủ báo lỗi. Chữ đã gõ còn nguyên; bấm «Thử lại».",
   /** The box of AC-12, in the unit's listings part of the draft. */
   reuse: "Lấy lại thông tin lần chào trước",
@@ -78,7 +71,8 @@ export const DRAFT_COPY = {
   moveToOtherUnit: (unit: string): string => `Gắn sang ${lower(unit)} khác`,
   /** «Gắn sang căn khác»: the unit the listing is on now (ST-inventory-gan-can-chon). */
   moveNow: (code: string): string => `Tin này đang ở ${unitWord()} ${code}.`,
-  moveHow: (): string => `Gõ mã ${unitWord()} mới rồi chọn trong danh sách gợi ý.`,
+  moveHow: (): string =>
+    `Gõ mã, ${lower(label("Subdivision"))} hoặc ${lower(label("Building"))} rồi chọn trong danh sách gợi ý.`,
   moveMissing: (): string => `Chọn một ${unitWord()} trong danh sách gợi ý.`,
   moveDone: (code: string): string => `Đã gắn tin sang ${unitWord()} ${code}.`,
   /** The listing changed or left meanwhile (409, 404): the record reads again before moving it. */
