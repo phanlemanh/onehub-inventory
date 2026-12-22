@@ -115,5 +115,13 @@
       "i": 7,
       "p": "Câu hỏi cho người chấm hẹp hơn tiêu chí. Đã chép đủ các vế."
     }
-  ]
+  ],
+  "decisions": [
+    {
+      "id": "E4",
+      "q": "Ba chỗ ghi luật có cùng nghĩa với câu đã duyệt không?",
+      "why": "Ba người chấm đọc độc lập và cùng nói có: người bấm gửi; mỗi người nối Zalo của mình để mình nhắn; Quản trị sàn nối Zalo của sàn cho người của sàn cùng nhắn; không tự trả lời; không đăng vào nhóm. Không chỗ nào cho người khác nhắn từ Zalo riêng của một người."
+    }
+  ],
+  "scope_plain": "Vòng này chỉ đổi lời luật, chưa đổi gì trên màn."
 }

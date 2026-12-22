@@ -5,7 +5,7 @@ slug: loi-luat-zalo-cua-san
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-loi-luat-zalo-cua-san-design.md
