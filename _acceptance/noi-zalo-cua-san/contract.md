@@ -23,6 +23,16 @@ mọi hàng Zalo sau đứng trên nó. Luật sản phẩm chạm: SP-1 (hai b�
 
 «Zalo giả» dưới đây là bản thay cho thư viện trong bài kiểm: nó phát đúng các sự kiện mà thư viện phát. Zalo thật chỉ có ở AC-11.
 
+## Đổi sau khi duyệt
+
+Hai chỗ thêm ngày 22/12/2026, sau lời duyệt Cổng Phạm vi. **Chờ chủ kho duyệt cùng kế hoạch viết mã.**
+
+1. **Luật «mỗi số một chủ, một nơi giữ».** Mỗi số Zalo có đúng một chủ, tin tới số ấy chỉ về chủ ấy, và chỉ dịch vụ này giữ kết
+   nối của nó. Căn cứ: chủ kho trả lời «Gom về một nơi». Ở hàng này luật giữ bằng AC-4 (không bao giờ hai kết nối cùng mở), AC-7
+   (tin chỉ về sàn của kênh) và sổ tay vận hành (số thử không được đang nối ở nơi khác). Máy chưa chặn được một số đang nối ở
+   ngoài dịch vụ này, hay hai sàn cùng quét một số.
+2. **Ca «hẹn nối lại mà không chạy»** ở AC-4 và E4: một lần nối lại bị treo thì lần sau vẫn tự chạy.
+
 ## Criteria
 
 - **AC-1 — Nối bằng quét mã.** (cross-layer) Given Quản trị sàn A của sàn S chưa nối Zalo, dịch vụ đang chạy với Zalo giả ·
@@ -39,9 +49,9 @@ mọi hàng Zalo sau đứng trên nó. Luật sản phẩm chạm: SP-1 (hai b�
   người có nội dung là chuỗi đánh dấu · Then trong 60 giây «Tin gần nhất tới số này» đổi sang giờ của tin; chuỗi đánh dấu, tên
   và mã người gửi không có ở lời gọi về sản phẩm, cơ sở dữ liệu, tệp hay nhật ký nào; tin của nhóm không đổi giờ ấy.
 - **AC-4 — Tự nối lại.** (cross-layer) Given kênh «Đã nối» · When dịch vụ bị dừng đột ngột 3 phút rồi chạy lại; dừng 5 giây
-  rồi chạy lại; mạng Zalo rớt rồi có lại; một bản dịch vụ thứ hai chạy cùng lúc; bản đang giữ mất đường tới sản phẩm · Then trong
+  rồi chạy lại; mạng Zalo rớt rồi có lại; một bản dịch vụ thứ hai chạy cùng lúc; bản đang giữ mất đường tới sản phẩm; một lần nối lại bị treo, không trả lời · Then trong
   150 giây sau khi dừng, màn ghi «Mất kết nối» kèm giờ mất đứng yên; chạy lại thì thành «Đã nối» trong 60 giây mà không có lần
-  lấy mã nào; rớt mạng cũng vậy và chìa phiên còn nguyên; không lúc nào có hai kết nối Zalo cùng mở, và bản mất đường tới sản
+  lấy mã nào; rớt mạng cũng vậy và chìa phiên còn nguyên; lần nối lại bị treo thì bị bỏ, lần sau tự chạy, và «Đã nối» vẫn trong 60 giây; không lúc nào có hai kết nối Zalo cùng mở, và bản mất đường tới sản
   phẩm tự đóng kết nối trong 75 giây.
 - **AC-5 — Hết phiên thì Quản trị sàn thấy ngay.** (cross-layer) Given kênh «Đã nối», bốn người bốn vai đang mở Bảng hàng ·
   When Zalo giả từ chối chìa phiên; đá phiên; báo số vừa mở ở nơi khác · Then mỗi ca: trạng thái thành «Hết phiên» kèm lý do

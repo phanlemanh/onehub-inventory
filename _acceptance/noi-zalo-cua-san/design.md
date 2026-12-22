@@ -21,6 +21,7 @@ Vercel không giữ được một kết nối mở suốt ngày, nên phần n�
   được. Khoá mã hoá nằm ở biến môi trường của máy ấy. Nhật ký của thư viện tắt hẳn vì nó in mã tài khoản.
 - **Mã QR** sống khoảng 100 giây, chỉ Quản trị sàn của sàn ấy đọc được. Cửa đọc không trả mã quá hạn; ảnh mã bị xoá khỏi bảng
   khi quét xong, hết hạn hay huỷ, kể cả khi dịch vụ chết giữa chừng.
+- **Mỗi số một chủ, một nơi giữ:** số của sàn nào thì tin chỉ về sàn ấy, và chỉ dịch vụ này giữ kết nối của số ấy.
 - **Khi tin tới:** chỉ ghi giờ. Nội dung và người gửi bị bỏ ngay trong dịch vụ (lưu tin là hàng ZL-2).
 
 ## Trạng thái của kết nối
@@ -53,7 +54,7 @@ Ba luật giữ cho hai phía không lệch nhau:
 | Đang lấy mã | Bấm «Thử lại» hay «Lấy mã mới» | Huỷ lần cũ, mã tới muộn của lần cũ bị bỏ |
 
 - Rớt mạng thì thử lại với khoảng chờ tăng dần, tối đa 60 giây. Chỉ lời từ chối của Zalo mới thành «Hết phiên»; lỗi mạng
-  không bao giờ xoá chìa phiên.
+  không bao giờ xoá chìa phiên. Một lần nối lại bị treo thì bị bỏ và lần sau tự chạy, không đợi ai.
 - Số bị mở ở nơi khác (Zalo trên máy tính, trình duyệt): thành «Hết phiên» kèm lý do (Hỏi-5).
 - Quét bằng một số khác số cũ: nhận. Bước «Đã quét» hiện tên trên Zalo vừa quét, để người thấy nhầm số trước khi bấm Đăng nhập.
 

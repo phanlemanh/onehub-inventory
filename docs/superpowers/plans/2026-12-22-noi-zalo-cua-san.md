@@ -27,6 +27,8 @@
 - Times cross between the two machines as ages in milliseconds, never as clock times: the database subtracts them from its own `now()`.
 - Installing `zca-js` 2.4.0 from npm (MIT, about 1.1 MB, with 8 direct dependencies) into `services/zalo` starts with the owner's approval of this plan, not before.
 
+- One owner for each number, held in one place: a message goes to the company of its channel only, and no other program holds the same number. Nothing is built here for VNRE's collecting numbers or for watching groups.
+
 ## Review Focus
 
 1. The service dies after the product accepted a login and before the key file is written: on restart the channel must become «Hết phiên» with the scan button, not stay «Mất kết nối» for ever. (Task 3, `key-missing`)
@@ -220,6 +222,7 @@ export class ChannelRunner {
 - [ ] **Step 1: Failing tests**, all on a fake clock and a fake adapter:
   - `drops, then reconnects on the next due tick`: delays 1, 2, 5, 10, 10 s; the key file's hash never changes.
   - `a login that never answers is given up after 20 s and tried again`: the first `open` returns a promise that never settles; at 21 s a second `open` has been called and the first signal is aborted.
+  - `a retry whose time passed while nothing ran starts on the next tick`: no tick for ten minutes, then one tick calls `open` once.
   - `one refusal is retried, a second at least 15 s later ends the session`: two refusals 3 s apart do not; then state `expired`, reason `refused`, key file removed, zero `open` calls afterwards.
   - `kicked and opened elsewhere end the session at once`.
   - `connected generation with no key file, or a damaged one, reports expired, key-missing`.
@@ -368,7 +371,7 @@ Serves E1–E10U, E12. Depends on 4, 7, 8. `independent: false`
 
 **Files:** Create `tests/e2e-db/zalo-cua-san.spec.ts`, `_acceptance/noi-zalo-cua-san/rang/{chay.sh,pha.mjs,thu-that.mjs,doc-thu-that.mjs,dong-ho-that.spec.ts,playwright.config.ts}`, `_acceptance/noi-zalo-cua-san/evidence/{loi-chon,bao-chon}.png` (copies of `anh/loi-A-da-noi-1440.png` and `anh/bao-A-1440.png`) · Modify `playwright.db.config.ts` (a throwaway service key for the dev server)
 
-- [ ] **Step 1:** The specs start the fake Zalo and the real service process, and cover each case of E1–E8 as `evals.yaml` words it. The three-minute stop runs on the real clock in `rang/dong-ho-that.spec.ts` with its own config, only through `chay.sh E4`: CI runs every file of `tests/e2e-db/`. E4 also covers a login that hangs while the network returns. Its second instance runs on a copy of the data folder under another instance name, so it does hold the key.
+- [ ] **Step 1:** The specs start the fake Zalo and the real service process, and cover each case of E1–E8 as `evals.yaml` words it. The three-minute stop runs on the real clock in `rang/dong-ho-that.spec.ts` with its own config, only through `chay.sh E4`: CI runs every file of `tests/e2e-db/`. E4 also covers a login that hangs while the network returns; without its time limit the test fails with «reconnect never retried». Its second instance runs on a copy of the data folder under another instance name, so it does hold the key.
 - [ ] **Step 2:** `pha.mjs` applies each named break to a copy of the product code and requires the pinned message of that eval; a break that stays green fails the command.
 - [ ] **Step 3:** `thu-that.mjs` is the owner's ten-minute trial: it starts product and service on this machine, reads the words on the screen, and writes `evidence/thu-that.jsonl` with `step, at, source, adapter, env, commit` only. `doc-thu-that.mjs` is E12.
 - [ ] **Step 4:** `chay.sh anh` saves the frames E10U names into `.acceptance-runs/noi-zalo-cua-san/e10u/`: `<state>-<360|1440>.png`, `bao-<360|1440>.png`, and the dark ones of `waiting` and `bao`.
