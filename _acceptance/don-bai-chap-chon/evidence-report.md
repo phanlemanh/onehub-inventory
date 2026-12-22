@@ -7,8 +7,8 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b254026b11e33c23ad401e68ffa52f5e94b79a7d
-human_signoff:
+verified_commit: a559917f9f571fb2932363e37a9b337473279224
+human_signoff: Phan Le Manh 2026-12-22
 ---
 
 # Evidence Report: don-bai-chap-chon
@@ -153,3 +153,7 @@ Round 1: cả sáu eval và ba lệnh suite đều đạt.
 Cùng máy Studio, cùng ngày: `make check` 510 giây, `make e2e` 2.526 ca xanh, 0 đỏ trong 37 phút, ở e5609552c (chưa gộp main
 mới). E1–E6 chạy song song ở đúng b254026b1, đều đạt. E3 đỏ hai lần trước đó vì lỗi của phép đo, không phải của bài: dòng sổ
 `d-20261222T091010Z-22`.
+
+### Re-pin lần 1 — 2026-12-22, do main 6d751a4f5 (#405, #398) vào nhánh sau vòng chấm 1
+run_id: repin-20261222T112602Z-99262
+sha: a559917f9f571fb2932363e37a9b337473279224 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: tests/db/nhap-tep-co-khong-giu-chu.db.test.ts), E2 (vùng bị chạm: src/modules/imports/cell-value.ts), E3 (vùng bị chạm: src/modules/imports/cell-value.ts), E4 (vùng bị chạm: _acceptance/don-bai-chap-chon/card.html), E5 (vùng bị chạm: _acceptance/don-bai-chap-chon/card.html), E6 (vùng bị chạm: tests/db/nhap-tep-co-khong-giu-chu.db.test.ts)

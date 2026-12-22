@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "slug": "don-bai-chap-chon",
-  "ghi_luc": "2026-12-22T10:08:53Z",
+  "ghi_luc": "2026-12-22T12:05:03Z",
   "vong_cham": 1,
   "luot": [
     {
@@ -10,9 +10,14 @@
       "tang": []
     }
   ],
-  "lam_lai": [],
+  "lam_lai": [
+    {
+      "nguon": "repin-do:repin-20261222T104648Z-44982",
+      "tang": "bai-kiem-ha-tang"
+    }
+  ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 0,
+    "bai-kiem-ha-tang": 1,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
