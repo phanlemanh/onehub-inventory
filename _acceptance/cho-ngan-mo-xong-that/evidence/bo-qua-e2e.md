@@ -1,0 +1,23 @@
+# Bài bỏ qua ở lượt E8 so với mã gốc
+
+Câu hỏi: 2819 lượt bỏ qua nhiều hơn 2565 lượt qua. Đó là chủ ý có sẵn của main hay do nhánh này?
+
+## tests/e2e (trọn, bốn khổ): bằng main
+
+| | Mã gốc 51ea28c0a | Nhánh, 8ae5e7552 |
+| --- | --- | --- |
+| Nguồn | CI của main, lượt 50841155403, job `e2e` (xanh) | E8 trên M6-01, 22/12, báo cáo JSON |
+| Tổng | 5332 | 5384 |
+| Qua | 2513 | 2565 |
+| Bỏ qua | 2819 | 2819 |
+
+So từng bài theo khổ, tệp và tên (`rang/bo-qua-so-goc.mjs`): 0 bài bỏ qua mới, 0 bài gốc qua mà lượt này không qua, 0 bài
+gốc bỏ qua mà lượt này chạy. 52 lượt qua thêm là 13 ca mới của `settle.spec.ts` ở bốn khổ. Chiều đỏ của phép so: đổi một
+bài qua thành bỏ qua trong bản sao báo cáo thì script thoát 1 và gọi tên bài ấy.
+
+Lý do bỏ qua lớn nhất, theo chữ ghi trong bài: 714 «ban cham chi chay o kho 1440», 480 «can dang nhap», 183 và 81 bài tự
+đi các khổ từ một lượt, 147 bài tự đặt khung nhìn. 23 trong 905 bài không chạy ở khổ nào, và cũng không chạy ở mã gốc.
+
+## tests/e2e-db (15 tệp gọi hàm)
+
+Chưa có số: nửa hai của E8 đang chạy.
