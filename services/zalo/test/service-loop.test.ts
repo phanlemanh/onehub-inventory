@@ -1,7 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +11,7 @@ import { writeKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
 import { DoorRefused } from "../src/product-client.ts";
 import { runService } from "../src/service-loop.ts";
+import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("../src/log.ts", () => ({ log: vi.fn() }));
 // The files are real and the clock is not: count what is under way, so that no test second passes over it.
@@ -87,7 +85,7 @@ const adapter: ZaloAdapter = {
 };
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "zalo-loop-"));
+  dir = tempDir("zalo-loop-");
   secret = randomBytes(32);
   await writeKey(dir, secret, { companyId: COMPANY, generation: 1 }, KEY);
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "performance"] });

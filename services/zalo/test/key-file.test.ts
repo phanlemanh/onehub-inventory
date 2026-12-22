@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +13,7 @@ import {
   WrongSecret,
   writeKey,
 } from "../src/key-file.ts";
+import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("node:fs/promises", async (original) => {
   const real = await original<typeof import("node:fs/promises")>();
@@ -28,7 +28,7 @@ const KEY = { cookie: [{ key: "zpsid", value: MARK }], imei: "device-1", userAge
 let dir: string;
 let secret: Buffer;
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "zalo-key-"));
+  dir = tempDir("zalo-key-");
   secret = randomBytes(32);
 });
 

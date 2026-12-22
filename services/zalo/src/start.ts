@@ -6,7 +6,8 @@ import { log } from "./log.ts";
 import { createProductClient } from "./product-client.ts";
 import { runService } from "./service-loop.ts";
 
-export async function startService(adapter: ZaloAdapter): Promise<void> {
+/** The library is loaded only once the settings and the folder are right, so that a missing one is told by its name. */
+export async function startService(loadAdapter: () => Promise<ZaloAdapter>): Promise<void> {
   // Node would print the error, and an error of the Zalo library can carry the session.
   const giveUp = () => {
     log("internal-error");
@@ -24,7 +25,7 @@ export async function startService(adapter: ZaloAdapter): Promise<void> {
       await checkSecret(config.dataDir, config.sessionSecret);
       service = runService({
         exchange: createProductClient(config),
-        adapter,
+        adapter: await loadAdapter(),
         dir: config.dataDir,
         secret: config.sessionSecret,
         instance: await instanceName(config.dataDir),
@@ -35,7 +36,8 @@ export async function startService(adapter: ZaloAdapter): Promise<void> {
       throw error;
     }
   } catch (error) {
-    // Our own checks and the disk only: these messages name a variable or a file, never a value.
+    // Our own checks, the disk and a library that is not installed: these messages name a variable, a file or a
+    // package, never a value.
     console.error(error instanceof Error ? error.message : "the service cannot start");
     process.exit(1);
   }

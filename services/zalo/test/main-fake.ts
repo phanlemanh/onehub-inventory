@@ -2,7 +2,7 @@
 import { startService } from "../src/start.ts";
 import { createFakeAdapter } from "./fake-adapter.ts";
 
-await startService(createFakeAdapter(process.env.FAKE_ZALO_URL!));
+await startService(async () => createFakeAdapter(process.env.FAKE_ZALO_URL!));
 
 // What an error of the Zalo library can look like when nobody catches it: the answer it got is in the text.
 const crash = process.env.FAKE_CRASH;

@@ -1,10 +1,10 @@
 // Real processes, on a real folder, with a fake Zalo and a fake product.
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -14,6 +14,7 @@ import type {
   ServiceRequest,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import { startFakeZalo, type FakeZalo } from "../../../tests/support/fake-zalo-server.ts";
+import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 const FAKE_MAIN = join(import.meta.dirname, "main-fake.ts");
 const REAL_MAIN = join(import.meta.dirname, "../src/main.ts");
@@ -47,7 +48,7 @@ function start(changes: Record<string, string | undefined> = {}, main = FAKE_MAI
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "zalo-main-"));
+  dir = tempDir("zalo-main-");
   zalo = await startFakeZalo();
   requests = [];
   running = [];
@@ -177,6 +178,21 @@ describe("the real entry", () => {
     expect(await service.ended).toBe(1);
     expect(service.output).toContain("MESSAGING_SERVICE_KEY");
   });
+
+  // Skipped where the service's own packages are not installed (npm ci in services/zalo), as on CI for now; with
+  // ZALO_LIBRARY_REQUIRED, which the acceptance run sets, it runs and fails there instead. With no work the service
+  // calls no one but the product, so nothing here reaches the real Zalo.
+  const installed = existsSync(join(import.meta.dirname, "../node_modules/zca-js"));
+  it.skipIf(!installed && !process.env.ZALO_LIBRARY_REQUIRED)(
+    "starts with the real library and asks the product for work",
+    async () => {
+      const service = start({}, REAL_MAIN);
+      await asked();
+      service.child.kill("SIGTERM");
+      expect(await service.ended).toBe(0);
+      expect(service.output).toContain('"started"');
+    },
+  );
 });
 
 describe("the whole service", () => {

@@ -1,13 +1,13 @@
-import { mkdtemp, readdir, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { instanceName, takeFolder } from "../src/data-folder.ts";
+import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 let dir: string;
-beforeEach(async () => void (dir = await mkdtemp(join(tmpdir(), "zalo-lock-"))));
+beforeEach(async () => void (dir = tempDir("zalo-lock-")));
 const locks = async () => (await readdir(dir)).filter((name) => name.startsWith("lock"));
 
 describe("the lock of the folder", () => {

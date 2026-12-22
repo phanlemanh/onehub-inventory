@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +15,7 @@ import {
 } from "../src/adapter.ts";
 import { ChannelRunner } from "../src/channel-runner.ts";
 import { readKey, writeKey, type SessionKey } from "../src/key-file.ts";
+import { tempDir } from "../../../tests/support/temp-dir.ts";
 
 vi.mock("../src/log.ts", () => ({ log: vi.fn() }));
 
@@ -98,7 +98,7 @@ function fresh() {
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "zalo-run-"));
+  dir = tempDir("zalo-run-");
   secret = randomBytes(32);
   clock = 1_766_373_300_000;
   opens = [];
