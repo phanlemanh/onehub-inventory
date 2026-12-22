@@ -130,3 +130,6 @@ Hồ sơ không có `opportunity.md` (mở từ Ngoài-A của NT-C3, không qua
   `tests/db/nhap-tep-tach-o.db.test.ts`, `tests/nap-tep-ai-cho-qua.test.ts`, `ontology/entities/ImportRun.yaml`, hai tệp
   thử mới `tests/nhap-tep-co-khong-giu-chu.test.ts` và `tests/db/nhap-tep-co-khong-giu-chu.db.test.ts`, cộng
   `_acceptance/nap-tep-co-khong-giu-chu/`.
+- AC-8, chủ kho chốt 22/12 «Giữ như NT-C3»: phần tách của ô có/không hiện ở bước 3 «Giá trị và mã»; bảng ở bước 4 «Xem trước»
+  còn in chữ gốc của ô ở cột trường và để trống cột ghi chú, như ô tách của NT-C3. Dữ liệu ghi vào tin vẫn tách đúng.
+  Sửa bảng ấy cho cả hai hàng là một việc riêng. Đây là giới hạn đã biết của hàng này.

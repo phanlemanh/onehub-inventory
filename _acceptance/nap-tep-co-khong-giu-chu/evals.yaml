@@ -98,7 +98,7 @@ evals:
       - "On tach, read the group of the cell «Có, chủ k nghe máy»: which part goes to the field «Có sổ riêng» and which to the note. On xem-truoc, read what the field column and the note column show for the same row."
       - "On hoi, read the question about the same cell and its box; on go-tra-loi, read the typed answer; on da-tra-loi, check that the count on «Tiếp» went from 2 to 1."
       - "On dien-thoai, read the sentence that sends the import to a computer: below 768 px the screen draws no step."
-    expected: "Màn Nạp tệp, tệp thử có ô «Có, chủ k nghe máy» ở trường có/không riêng (có cột ghi chú) và cùng ô ở tệp không có cột ghi chú: bản xem trước hiện «Có» ở cột trường và «chủ k nghe máy» ở cột ghi chú; tệp thứ hai hiện câu hỏi cho ô ấy, trả lời được. Bốn khổ, sáng và tối."
+    expected: "Màn Nạp tệp, tệp thử có ô «Có, chủ k nghe máy» ở trường có/không riêng (có cột ghi chú) và cùng ô ở tệp không có cột ghi chú: bước 3 «Giá trị và mã» hiện «Có» đi vào trường Có sổ riêng và «chủ k nghe máy» đi vào ghi chú; bước 4 «Xem trước» còn in chữ gốc của ô ở cột trường và để trống cột ghi chú, đúng như ô tách của NT-C3 (chủ kho chốt 22/12: «Giữ như NT-C3»); tệp thứ hai hiện câu hỏi cho ô ấy, trả lời được. Bốn khổ, sáng và tối."
     evidence_required: [run_id, verifier, verified_at, screenshots]
 
   - id: E7
