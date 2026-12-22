@@ -76,7 +76,7 @@ const head = (c: HTMLElement) => c.querySelector(`th[data-col-id="${FEE_INCLUSIO
 
 /**
  * What a person sees of the fee inclusion column, before and after ticking it in the columns menu; empty when right.
- * `menu` is the button that holds the column ticks: «Cột», or «Hiển thị» on Bảng hàng's one-line toolbar (row BH-4).
+ * `menu` is the button that holds the column ticks: «Hiển thị», on every grid since row BH-7.
  */
 async function feeColumnProblems(c: HTMLElement, menu: string): Promise<string[]> {
   if (head(c)) return ["fee inclusion shown at first"];
@@ -124,6 +124,8 @@ describe("dieu-kien-phi-an-roi-bat (AC-6)", () => {
         emptyWhy="x"
       />,
     );
-    expect(await feeColumnProblems(container, "Cột")).toEqual(["fee inclusion shown at first"]);
+    expect(await feeColumnProblems(container, GRID_COPY.sheet.display)).toEqual([
+      "fee inclusion shown at first",
+    ]);
   });
 });

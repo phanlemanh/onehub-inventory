@@ -29,6 +29,7 @@ import json
 import re
 import sys
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -86,10 +87,16 @@ def screen_files(page: Path) -> list[Path]:
 
 def resolve(root: Path, here: Path, spec: str) -> Path | None:
     """The file an import specifier names, or None when it leaves the followed part of src/."""
+    return _resolve(root, here.parent, spec)
+
+
+@lru_cache(maxsize=None)
+def _resolve(root: Path, folder: Path, spec: str) -> Path | None:
+    # The answer depends only on the importing file's folder, so files of one folder share it.
     if spec.startswith("@/"):
         base = root / "src" / spec[2:]
     elif spec.startswith("."):
-        base = (here.parent / spec).resolve()
+        base = (folder / spec).resolve()
     else:
         return None
     for cand in (base, *(base.with_name(base.name + ext) for ext in (".ts", ".tsx")), base / "index.ts", base / "index.tsx"):
@@ -128,8 +135,30 @@ def is_frame_file(root: Path, f: Path) -> bool:
     return f.name in FRAME_FILES and f.parent == (root / "src/app/(app)").resolve()
 
 
+@lru_cache(maxsize=None)
+def source_text(f: Path) -> str:
+    """The text of one source file under src/, read once per run.
+
+    The coverage tools are one-shot commands, so the cache lives as long as one process and never sees a file change
+    under it. Only source files go through here: the role table this tool writes is read and written directly."""
+    return f.read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=None)
+def _defines(name: str) -> re.Pattern[str]:
+    return re.compile(DEFINES.format(name=re.escape(name)))
+
+
 def used_files(root: Path, start: list[Path]) -> list[Path]:
-    """Every file the screen uses: its own files, then what they import, file by file."""
+    """Every file the screen uses: its own files, then what they import, file by file.
+
+    The button table and the lifecycle check both walk the same screens, so the walk is kept per (root, start files);
+    each caller gets its own copy of the list."""
+    return list(_used_files(root, tuple(start)))
+
+
+@lru_cache(maxsize=None)
+def _used_files(root: Path, start: tuple[Path, ...]) -> tuple[Path, ...]:
     seen: dict[Path, bool] = {}
     order: list[Path] = []
     todo: list[tuple[Path, set[str] | None]] = [(f.resolve(), None) for f in start]
@@ -138,7 +167,7 @@ def used_files(root: Path, start: list[Path]) -> list[Path]:
         if f not in seen:
             seen[f] = True
             order.append(f)
-            text = f.read_text(encoding="utf-8")
+            text = source_text(f)
             for m in IMPORT.finditer(text):
                 if m.group(1):
                     continue
@@ -156,8 +185,8 @@ def used_files(root: Path, start: list[Path]) -> list[Path]:
         if names is None:
             include(f)
             continue
-        text = f.read_text(encoding="utf-8")
-        here = {n for n in names if re.search(DEFINES.format(name=re.escape(n)), text)}
+        text = source_text(f)
+        here = {n for n in names if _defines(n).search(text)}
         if here:
             include(f)
         rest = names - here
@@ -174,13 +203,13 @@ def used_files(root: Path, start: list[Path]) -> list[Path]:
                 todo.append((target, set(rest)))
             elif given & rest:
                 todo.append((target, given & rest))
-    return order
+    return tuple(order)
 
 
 def named_actions(files: list[Path], known: set[str]) -> list[str]:
     found: list[str] = []
     for f in files:
-        text = f.read_text(encoding="utf-8")
+        text = source_text(f)
         for pattern in NAMED:
             for name in pattern.findall(text):
                 if name in known and name not in found:

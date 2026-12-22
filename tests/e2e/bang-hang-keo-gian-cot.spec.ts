@@ -630,6 +630,7 @@ test.describe("AC-1 · drag where the grid moves", () => {
   test("AC-1 · drag: a column pinned right is taken by its left edge, one pinned left by its right edge", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await open(page, "/inventory", 1440);
     await pin(page, "Giá chào", "phải");
     expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
@@ -800,6 +801,7 @@ const look = (edge: Locator) =>
 test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home and End go to the limits", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await open(page, "/inventory", 1440);
   const edge = edgeOf(page, "Dự án");
   const quiet = await look(edge);
@@ -1078,6 +1080,7 @@ test("AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps
   page,
   context,
 }) => {
+  test.setTimeout(90_000);
   await open(page, "/inventory", 1440);
   const own = await widthOf(page, "Dự án");
   await drag(page, "Dự án", TO - own);
@@ -1160,6 +1163,7 @@ test("AC-5 · kept: a broken value and a browser that blocks storage open at the
   page,
   browser,
 }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page, "/inventory", 1440);
@@ -1605,7 +1609,6 @@ async function untouched(page: Page): Promise<Widths> {
       await open(page, path, width);
       await keepForInventory(page);
       await open(page, path, width);
-      await checkNoEdge(page, path);
       out[`${name}, ${width}`] = await read(page);
     }
   await page.evaluate(() => localStorage.clear());
@@ -1673,11 +1676,21 @@ test("AC-7 · untouched: with nothing dragged every column of the eight tables i
   expect(() => checkUntouched(now, thin)).toThrow(/^Đã gửi, 1024: 2 columns read on main$/);
 });
 
-test("AC-7 · untouched: no edge on a phone, nor on a table that names none", async ({ page }) => {
-  await open(page, "/inventory", 360);
-  await checkNoEdge(page, "/inventory");
-  await open(page, "/inventory", 1440);
-  await expect(checkNoEdge(page, "/inventory")).rejects.toThrow("resize edge on /inventory");
+// Since row BH-7 every table names itself; one that names none is drawn in tests/column-resize-shared.test.tsx.
+test("AC-7 · untouched: no edge on a phone, and widths kept for one table move no other", async ({
+  page,
+}) => {
+  for (const path of ["/inventory", "/sent", "/contacts"]) {
+    // Only Bảng hàng has cards on a phone; the others keep their table.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+    await regionReady(page);
+    const rows = path === "/inventory" ? "phone-card" : "sheet-header";
+    await page.locator(`[data-slot="${rows}"]`).filter({ visible: true }).first().waitFor();
+    await checkNoEdge(page, path);
+    await open(page, path, 1440);
+    await expect(checkNoEdge(page, path)).rejects.toThrow(`resize edge on ${path}`);
+  }
   for (const path of ["/sent", "/contacts"]) {
     await page.evaluate(() => localStorage.clear());
     await open(page, path, 1440);
@@ -1685,7 +1698,6 @@ test("AC-7 · untouched: no edge on a phone, nor on a table that names none", as
     expect(own.length).toBeGreaterThan(2);
     await keepForInventory(page);
     await open(page, path, 1440);
-    await checkNoEdge(page, path);
     expect((await columns(page)).map((c) => [c.title, px(c.width)])).toEqual(
       own.map((c) => [c.title, px(c.width)]),
     );

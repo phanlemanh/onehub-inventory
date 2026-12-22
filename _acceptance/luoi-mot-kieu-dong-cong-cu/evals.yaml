@@ -1,0 +1,118 @@
+schema_version: 1
+feature_slug: luoi-mot-kieu-dong-cong-cu
+# Lệnh riêng của hồ sơ: rang/chay.sh E<n>, viết ở S3 cùng ba bài tests/luoi-mot-kieu.test.tsx, tests/e2e/luoi-mot-kieu.spec.ts,
+# tests/e2e-db/luoi-mot-kieu.spec.ts. Năm bảng của Cài đặt chỉ có dòng trên sàn thật, nên E1–E5, E7, E10 chạy trên Postgres của
+# dãy H; bài tự thêm dòng cho từng bảng và đòi đủ mọi bảng trong danh sách có dòng trước khi đo. Mỗi eval có chiều đỏ ghim thông điệp.
+evals:
+
+  - id: E1
+    criterion: AC-1
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E1
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-1 · one layout» ở 1024×768 và 1440×900 trên mọi địa chỉ của danh sách bảng mà E8 đối chiếu với mã (hôm nay tám: /inventory, /contacts, /sent, năm phần /settings): bài in «measured N of N grids» mỗi khổ, N là độ dài danh sách, và đỏ khi một bảng không có dòng nào; với mỗi bảng đọc data-slot=region-toolbar: mọi nút nhìn thấy cùng hàng (top lệch ≤ 2 px); thứ tự từ trái là [status-menu chỉ ở Bảng hàng], [nút góc nhìn chỉ ở Bảng hàng], display-menu, full-screen-toggle; mép phải của nút cuối cách mép phải dòng ≤ 1 px; mép trái của nhóm cách xem nằm ở nửa phải của dòng; khoảng cách phải của display-menu giống nhau ở mọi bảng (in từng số); chữ «Hiển thị» nhìn thấy (kiểu tính được) ở các bảng khác tại cả hai khổ và ở Bảng hàng tại 1440, không thấy ở Bảng hàng tại 1024. Chiều đỏ (sửa trang đang chạy): dời display-menu về đầu dòng cho '<bảng>: «Hiển thị» is on the left'; đổi chỗ hai nút cuối cho '<bảng>: order is …'; nới khoảng cách cho '<bảng>: display sits <n> px from the edge, others <m>'; ẩn chữ ở một bảng cho '<bảng>: display button has no words at 1024'; bỏ một địa chỉ cho 'measured <N-1> of <N> grids'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E2
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-2 · no column button» ở 1440 trên mọi bảng: không có data-slot=columns-toggle, group-toggle, cũng không nút nào tên «Cột» hay bắt đầu «Nhóm theo» trên dòng; mở display-menu: có «Hiện cột» và số ô tích bằng số cột của bảng trừ cột đầu (in từng số); Bảng hàng có ô «Nhóm theo Toà» đứng đầu, các bảng khác không; bỏ tích cột cuối → đầu cột ấy rời bảng và menu còn mở, tích lại → về; gõ ô lọc không khớp dòng nào → display-menu vẫn còn. Chiều đỏ: cài lại một nút «Cột» vào dòng cho '<bảng>: still has «Cột»'; đóng menu khi tích cho '<bảng>: display menu closed on tick'; bớt một ô tích cho '<bảng>: menu lists <a> columns, grid has <b>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E3
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-3 · phone» ở 360×800 trên các bảng không có thẻ: display-menu nhìn thấy chữ «Hiển thị» (đọc theo kiểu tính được, không theo tên lớp), mép phải sát mép dòng ≤ 1 px, vùng bấm đo bằng cách chạm ở 20 px trên và dưới tâm nút đều mở menu, menu nằm trọn trong 360 px; không có full-screen-toggle nhìn thấy; Bảng hàng: danh sách nút của hàng công cụ điện thoại bằng danh sách ghi sẵn của BH-4. Chiều đỏ: ẩn chữ cho '<bảng>: display button has no words at 360'; bỏ vùng chạm cho '<bảng>: tap 20 px from the centre missed'; đẩy menu ra ngoài cho 'menu runs past the screen'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E4
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-4 · top line» ở 1024 và 1440 trên mọi bảng: border-top của data-region-grid ≥ 1 px, cùng bề dày và màu với border-top của region-footer (in từng cặp); trong cùng lần chạy tắt đường kẻ rồi đo lại: scrollHeight của trang và clientHeight của phần dòng lệch đúng 0 px; chiều cao phần dòng của từng bảng ≥ số đo trên main ghim trong bài, đủ mọi bảng trong danh sách (in từng cặp); tests/e2e/khung-luoi-3.spec.ts AC-1 (sàn chiều cao 467 và 614 px) xanh, không đổi số. Chiều đỏ: cho dòng công cụ cao thêm 8 px cho '<bảng>: rows area <x> px, main <y>'; bỏ đường kẻ cho '<bảng>: grid has no top line'; đường kẻ nằm ngoài hộp cho '<bảng>: rows area lost 1 px'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E5
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-5 · head action» ở 1440 và 360: nút việc chính của mọi màn bảng có việc chính cao bằng nhau (in từng số), không chứa svg, mép phải cách mép phải đầu màn ≤ 1 px ở 1440; với từng vai vào được màn, tập nút việc chính nhìn thấy bằng tập ghi sẵn từ main (in từng vai, đòi đã đọc ít nhất một vai mỗi màn). Chiều đỏ: nút cỡ lớn cho '<màn>: head button is 32 px, others 28'; thêm biểu tượng cho '<màn>: head button carries an icon'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E6
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e «AC-6 · record and full screen» trên /contacts và /sent ở 1024 và 1440: mở hồ sơ dòng đầu, nổi rồi ghim: mọi nút của dòng công cụ cùng hàng, mép phải nút cuối ≤ mép trái ngăn hồ sơ, elementFromPoint ở tâm mỗi nút trả về chính nút ấy; display-menu không còn chữ nhìn thấy mà tên đọc được vẫn «Hiển thị»; bấm full-screen-toggle trên /contacts, /sent, /inventory và /settings/labels: đúng một nút việc chính trong cả trang, đúng chữ của màn ấy, đứng ngay trước nhóm cách xem, full-screen-toggle vẫn cuối, dòng không gãy ở 1024; vai không được gửi thì không có «Gửi căn» ở cả hai chỗ. Chiều đỏ: (chỉ xét nút trong dòng công cụ; nút đầu màn bị ngăn che là như hôm nay) cho ngăn phủ dòng công cụ cho 'the record covers «<nút>»'; bỏ nút khỏi dòng công cụ cho '<bảng>: no head action in full screen'; chép thêm nút việc chính cho 'two head actions in full screen'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E7
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-7 · keys and axe» ở 1440 trên mọi bảng: Tab tới display-menu, Enter mở, ArrowDown, Space tích (menu còn mở), Escape đóng, document.activeElement là display-menu; Space cũng mở; tên đọc được đúng «Hiển thị»; axe không lỗi mức serious hay critical ở nền sáng và tối, menu đóng và mở, trên mọi bảng (in số lượt, bằng 4 × số bảng). Chiều đỏ: bỏ tên cho 'display button has no name'; tiêu điểm rơi ra body cho '<bảng>: focus went to body'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E8
+    paths: ["src/**/*.tsx", "tests/luoi-mot-kieu.test.tsx", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; bài đơn vị tests/luoi-mot-kieu.test.tsx (chạy trong make test nên mọi PR đều qua): (a) tìm mọi tệp ngoài bài thử trong src dựng DataRegion, so với danh sách bảng đã khai; bảng sản phẩm mới chưa khai → đỏ; phần của Cài đặt đọc từ LAYER_PARTS, không chép tay; mọi bảng sản phẩm có dòng phải khai tên bật kéo cột của BH-5 và tên không trùng nhau; in số tệp và số bảng; (b) không tệp nào ngoài src/components/reui nhập DataGridColumnVisibility, đặt data-slot columns-toggle, hay mang nút có chữ hoặc tên «Cột» (đọc cả GRID_COPY, nơi chữ ấy đã bỏ); display-menu chỉ do DataRegion đặt; region-toolbar chỉ do DataRegion và region-header.tsx (màn trống, lỗi) đặt, và region-header không còn cửa tools, trailing của kiểu cũ; (c) vẽ DataRegion thật bốn cách (có và không có lọc bên trái × có và không có nhóm): cùng một phép đọc thứ tự và ngăn trái, phải cho cả bốn (vị trí thật trên màn là việc của E1). Chiều đỏ, trên bản chép ngoài cây: thêm tệp dựng DataRegion cho 'grid not declared: <tệp>'; bỏ tên kéo cột ở một bảng cho 'grid cannot resize: <bảng>'; năm phần Cài đặt chung một tên cho 'resize name used twice: <tên>'; nhập lại nút cột cho 'separate column button in <tệp>'; đưa nút tự viết tên «Cột» qua cửa action cho 'separate column button in <tệp>'; trả kiểu cũ cho bảng không có lọc cho 'layout differs without a left filter'; danh sách rỗng cho 'no grid found in src'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E9
+    paths: ["tests/**", "src/**/*.test.ts", "src/**/*.test.tsx", "design/behaviors.md", "design/screens/**", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; quét họ: trong tests/, src/**/*.test.* mọi dòng đọc columns-toggle, sheet-tools hoặc nút tên «Cột» phải nằm trong danh sách miễn ghi theo tệp và nguyên văn dòng trong lệnh (chỉ bài khẳng định nút ấy vắng mặt và bài phá tự cài nó); ngoài danh sách đòi 0 dòng, và mục miễn không còn khớp dòng nào cũng đỏ; group-toggle và «Nhóm theo Toà» chỉ còn ở các dòng điện thoại và dòng trong «Hiển thị» ghi sẵn trong lệnh (in số dòng được phép và số dòng thừa, đòi 0 thừa); mỗi bài cũ đổi lời: số expect( ở HEAD ≥ ở main ghim trong lệnh (in hai số, đòi đã so ít nhất một tệp); ngưỡng chiều cao của tests/e2e/khung-luoi-3.spec.ts không giảm; design/behaviors.md chứa nguyên văn câu nguyên tắc của contract và ba dòng viết lại của design.md (in 4 trên 4), design/screens.yaml không còn «Cột» trong nut_chung; behaviors.md không còn chuỗi «Nút «Cột»», không còn «thanh công cụ trái «Nhóm theo Toà», «Cột»» ngoài vế ghi đã thay. Chiều đỏ trên bản chép: bài cũ còn bấm «Cột» cho 'old test still presses Cột: <tệp>'; bớt một expect cho 'expects dropped in <tệp>'; sửa câu nguyên tắc hay một trong ba dòng cho 'behaviors.md lost the toolbar rule: <dòng>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    ref: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh
+    cmd: bash _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh E10
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx", "src/app/(app)/inventory/page.tsx", "src/components/candidate/region-header.tsx", "tests/luoi-mot-kieu*", "tests/e2e*/luoi-mot-kieu*", "_acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh"]
+    expected: "exit 0; e2e-db «AC-10 · column width» trên các bảng ngoài Bảng hàng ở 1024 và 1440: chỉ đo việc bật ở từng bảng, phần dùng chung do bài của BH-5 đo: kéo mép một cột cuộn 60 px → cột ấy rộng thêm 60 px (± 2), cột bên trái nó đứng yên, cột bên phải không cột nào rộng ra (luật của BH-5: khi bảng còn vừa khung, cột bên phải chưa kéo nhường chỗ); đứng ở mép cột cuộn cuối cùng bấm ArrowRight → riêng cột ấy rộng thêm 16 px, mọi cột khác đứng yên; «Trả bề rộng cột về mặc định» vắng khi chưa kéo, có khi đã kéo, bấm thì mọi cột về số đo lúc chưa kéo; tải lại trang → bề rộng đã kéo còn; kéo ở bảng này rồi mở từng bảng kia → bề rộng của nó không đổi; chưa kéo thì từng cột bằng số đo trên main, đo trong cùng lượt chấm, cùng trình duyệt, trên bản chép của commit main ghim trong lệnh (chênh 0 px); 360 không có mép kéo. Chiều đỏ: tắt kéo ở một bảng cho '<bảng>: no resize handle'; hai bảng chung chỗ nhớ cho 'width of <a> leaked into <b>'; xoá chỗ nhớ trước khi tải lại cho '<bảng>: width lost on reload'; cột lệch lúc chưa kéo cho '<bảng>: column <c> is <x> px, main <y>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-1
+    executor: ui-check
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    layer: ui-observed
+    paths: ["src/components/candidate/data-region.tsx", "src/components/candidate/display-menu.tsx", "src/components/candidate/touch-target.tsx", "src/modules/contacts/ui/contacts-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/company-config/ui/layer-screen.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/app/(app)/sent/page.tsx"]
+    steps:
+      - "Open _acceptance/luoi-mot-kieu-dong-cong-cu/evidence/sau/ : one frame per grid at 1440 and 360 (inventory, contacts, sent, labels, fields, aliases, pending-units, templates), contacts-1440-mo.png, sent-1440-ho-so.png, contacts-1440-toi.png, fields-1440-toi.png."
+      - "Open the matching frames in _acceptance/luoi-mot-kieu-dong-cong-cu/evidence/truoc/ (same grids on main before this row)."
+      - "Reference approved at the scope gate: _acceptance/luoi-mot-kieu-dong-cong-cu/figures/dong-cong-cu-1440.jpg and figures/dien-thoai-360.jpg."
+    expected: "Sau: tám bảng nhìn như một — bên trái trống hoặc «Trạng thái», bên phải «Hiển thị» rồi nút toàn màn hình, cùng chỗ ở mọi bảng; nút việc chính ở đầu màn cùng cỡ, không biểu tượng; bảng nào cũng có đường kẻ trên; ở 360 «Hiển thị» còn chữ; hồ sơ mở không che nút nào của dòng công cụ (nút việc chính ở đầu màn bị ngăn nổi che là như hôm nay, theo AC-6); đọc được ở sáng và tối. Trước: bảy bảng có nút «Cột» ở bên trái."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/app/(app)/inventory/**/*.tsx", "src/app/(app)/sent/**/*.tsx", "src/app/(app)/contacts/**/*.tsx", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/sharing/ui/sent-grid.tsx", "src/modules/contacts/ui/contacts-grid.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

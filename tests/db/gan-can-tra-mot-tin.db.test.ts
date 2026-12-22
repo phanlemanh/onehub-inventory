@@ -10,6 +10,9 @@
 //      the only way in is the index by company;
 //   3. the rights: who may link a unit to which listing, the same as before the migration, written here by hand;
 //   4. the migration: from 048, or with whatever of 049 to 052 is there, it changes these two rules and no other, once.
+// Migration 063 made the read rule of listings ask app.allowed once per statement, so reading a whole company no longer
+// shows in the calls. The rows of listings read for one link are therefore counted too, and the call count keeps its
+// broken copy by putting that one read rule back to its form before 063.
 // Each measure has its broken copy: pha-thu/gan-can-gom-ca-san.sql (the rules of migrations 019 and 025) for 1 and 2,
 // pha-thu/gan-can-khong-xet-nguoi-giu.sql and gan-can-khong-xet-san.sql for 3, a third rule changed by hand for 4.
 import { readdirSync, readFileSync } from "node:fs";
@@ -33,6 +36,8 @@ const OURS = 1_200;
 const LINKS = 20;
 /** createListing twice (company, own) and viewListings once, for the one listing the link names. */
 const CALLS_PER_LINK = 3;
+/** The rule looks at the one listing the link names, once. */
+const ROWS_PER_LINK = 1;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -80,32 +85,68 @@ async function slowRun(suffix: string, breakFile?: string): Promise<World> {
   return w;
 }
 
+/** The read rule of listings as it was before migration 063: app.allowed asked for each row read. */
+async function readRuleAsksPerRow(w: World): Promise<void> {
+  await w.db.owner.query(
+    `alter policy listings_read_by_permission on listings
+       using (app.allowed('viewListings') = 'company')`,
+  );
+}
+
 /** Without its two keys, listings is reachable only through listings_company_idx. */
 async function dropKeys(w: World): Promise<void> {
   await w.db.owner.query("alter table listings drop constraint listings_id_company cascade");
   await w.db.owner.query("alter table listings drop constraint listings_pkey cascade");
 }
 
-/** Calls of app.allowed while the list agent adds LINKS links to each table, from the transaction's own counter. */
-async function callsPerTable(w: World): Promise<Record<string, number>> {
+/**
+ * The foreign keys to listings taken away, so that the rows counted are the rule's alone. Under the statistics of this
+ * run the check of listing_pending_units reads every listing of the company its first five times, whatever the rule is.
+ */
+async function dropForeignKeysToListings(w: World): Promise<void> {
+  await w.db.owner.query(
+    `do $$ declare k record; begin
+       for k in select conrelid::regclass as t, conname from pg_constraint
+                 where contype = 'f' and confrelid = 'listings'::regclass
+                   and conrelid in ('listing_units'::regclass, 'listing_pending_units'::regclass)
+       loop execute format('alter table %s drop constraint %I', k.t, k.conname); end loop;
+     end $$`,
+  );
+}
+
+interface Cost {
+  calls: number;
+  rows: number;
+}
+/**
+ * Calls of app.allowed and rows of listings read while the list agent adds LINKS links to each table, from the
+ * transaction's own counters. The rows are those a scan of the table returned plus the entries its indexes returned:
+ * PostgreSQL counts a read through an index on the index, never on the table.
+ */
+async function costPerTable(w: World): Promise<Record<string, Cost>> {
   return asPerson(w, "LA", w.A, async (c) => {
-    const calls = async () =>
+    const now = async () =>
       (
-        (
-          await c.query(
-            "select coalesce(pg_stat_get_xact_function_calls('app.allowed(text)'::regprocedure), 0)::int as n",
-          )
-        ).rows[0] as { n: number }
-      ).n;
-    const out: Record<string, number> = {};
-    let before = await calls();
+        await c.query(
+          `select coalesce(pg_stat_get_xact_function_calls('app.allowed(text)'::regprocedure), 0)::int as calls,
+                  (pg_stat_get_xact_tuples_returned('listings'::regclass)
+                   + (select coalesce(sum(pg_stat_get_xact_tuples_returned(indexrelid)), 0)
+                        from pg_index where indrelid = 'listings'::regclass))::int as rows`,
+        )
+      ).rows[0] as Cost;
+    const since = async (b: Cost): Promise<Cost> => {
+      const n = await now();
+      return { calls: n.calls - b.calls, rows: n.rows - b.rows };
+    };
+    const out: Record<string, Cost> = {};
+    let before = await now();
     for (let i = 1; i <= LINKS; i++)
       await c.query(
         "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
         [uid(1, OURS - i), w.A, uid(9, i)],
       );
-    out.listing_pending_units = (await calls()) - before;
-    before = await calls();
+    out.listing_pending_units = await since(before);
+    before = await now();
     for (let i = 1; i <= LINKS; i++) {
       // There is no catalog here: the rule lets the link through, then its foreign key refuses it. The counter keeps
       // what ran before the savepoint was taken back.
@@ -122,19 +163,25 @@ async function callsPerTable(w: World): Promise<Record<string, number>> {
       if (code !== "23503") throw new Error(`listing_units: ${code}, expected the foreign key`);
       await c.query("rollback to savepoint mot_can");
     }
-    out.listing_units = (await calls()) - before;
+    out.listing_units = await since(before);
     return out;
   });
 }
 
-async function checkCalls(w: World): Promise<string[]> {
-  const found = await callsPerTable(w);
+/** What is over its limit; `rows` too unless listings has lost the keys that lead to one listing. */
+async function checkCost(w: World, measures: readonly (keyof Cost)[]): Promise<string[]> {
+  if (measures.includes("rows")) await dropForeignKeysToListings(w);
+  const found = await costPerTable(w);
   console.log(
-    `gan-can-tra-mot-tin: ${LINKS} liên kết mỗi bảng, app.allowed ${JSON.stringify(found)}`,
+    `gan-can-tra-mot-tin: ${LINKS} liên kết mỗi bảng, lời hỏi quyền và dòng listings đã đọc ${JSON.stringify(found)}`,
   );
-  return Object.entries(found)
-    .filter(([, n]) => n > CALLS_PER_LINK * LINKS)
-    .map(([table]) => `gan-can-tra-mot-tin: ${table} hỏi quyền theo số tin của sàn`);
+  const limit: Cost = { calls: CALLS_PER_LINK * LINKS, rows: ROWS_PER_LINK * LINKS };
+  const words = { calls: "hỏi quyền theo số tin của sàn", rows: "đọc mọi tin của sàn" };
+  return measures.flatMap((m) =>
+    Object.entries(found)
+      .filter(([, n]) => n[m] > limit[m])
+      .map(([table]) => `gan-can-tra-mot-tin: ${table} ${words[m]}`),
+  );
 }
 
 /** Read from what PostgreSQL recorded the rule to depend on, so a join, an alias or a schema name hides nothing. */
@@ -297,6 +344,11 @@ const BOTH_CALLS = [
   "gan-can-tra-mot-tin: listing_units hỏi quyền theo số tin của sàn",
 ];
 
+const BOTH_ROWS = [
+  "gan-can-tra-mot-tin: listing_pending_units đọc mọi tin của sàn",
+  "gan-can-tra-mot-tin: listing_units đọc mọi tin của sàn",
+];
+
 describe("gan-can-tra-mot-tin", () => {
   it("shape · no insert rule looks into listings by itself", async () => {
     const w = await world("gctmt_chu");
@@ -315,17 +367,26 @@ describe("gan-can-tra-mot-tin", () => {
   });
 
   it("count · under the statistics of the slow run a link asks about one listing", async () => {
-    expect(await checkCalls(await slowRun("gctmt_dem"))).toEqual([]);
+    expect(await checkCost(await slowRun("gctmt_dem"), ["calls", "rows"])).toEqual([]);
   }, 120_000);
 
   it("count · so it does when only the index by company is left", async () => {
     const w = await slowRun("gctmt_dem_bo_khoa");
     await dropKeys(w);
-    expect(await checkCalls(w)).toEqual([]);
+    // The index by company is then the only way to one listing, so the rows read say nothing here.
+    expect(await checkCost(w, ["calls"])).toEqual([]);
   }, 120_000);
 
   it("count break: the rules of 019 and 025 ask once per listing of the company, for both tables", async () => {
-    expect(await checkCalls(await slowRun("gctmt_dem_pha", BREAK))).toEqual(BOTH_CALLS);
+    const w = await slowRun("gctmt_dem_pha", BREAK);
+    await readRuleAsksPerRow(w);
+    expect(await checkCost(w, ["calls"])).toEqual(BOTH_CALLS);
+  }, 120_000);
+
+  it("rows break: under the read rule of 063 the rules of 019 and 025 still read every listing of the company", async () => {
+    expect(await checkCost(await slowRun("gctmt_dong_pha", BREAK), ["calls", "rows"])).toEqual(
+      BOTH_ROWS,
+    );
   }, 120_000);
 
   it("rights · who may link a unit to which listing is as before", async () => {

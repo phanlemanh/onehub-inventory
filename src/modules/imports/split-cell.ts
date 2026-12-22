@@ -100,7 +100,14 @@ export function depositOf(part: string): boolean {
  * set gives its value from the one part it reads, LegalStatus and Financing from the one part spelled as a whole cell of the
  * column, an own field only gives up its sale part. Any column not listed never splits.
  */
-export type SplitKind = "closed" | "free" | "field";
+export type SplitKind = "closed" | "free" | "field" | "yes-no";
+
+/**
+ * How a yes-or-no field reads the first part of a cell (nap-tep-co-khong-giu-chu): the text it reads, what is left after
+ * the yes or no word, and whether the text read denies the words right after it; null when the part does not start with a
+ * yes or no word. Passed in by the column, which knows its field's name (guess.ts readYesNoPart, deniesNext).
+ */
+export type YesNoReader = (part: string) => { read: string; rest: string; denies: boolean } | null;
 
 /** Why a cell of a column that splits stays whole. */
 export type WholeWhy = "one-part" | "two-parts-read" | "no-part-read" | "no-signal";
@@ -111,6 +118,8 @@ export interface SplitPlan {
   read: string;
   note: string[];
   signal: SaleSignal | null;
+  /** The sale words as written, when they are not whole parts of the cell (a yes-or-no field, «có đã bán»). */
+  sale?: string[];
 }
 
 export type SplitOutcome = ({ split: true } & SplitPlan) | { split: false; why: WholeWhy };
@@ -140,7 +149,9 @@ export function planSplit(
   raw: string,
   kind: SplitKind,
   reads: (part: string) => boolean,
+  yesNo?: YesNoReader,
 ): SplitOutcome {
+  if (kind === "yes-no" && yesNo) return planYesNo(raw, yesNo);
   const parts = splitCell(raw);
   if (parts.length < 2) return { split: false, why: "one-part" };
   const sold = parts.map((p) => saleSignalOf(p.text) !== null);
@@ -163,6 +174,65 @@ export function planSplit(
   );
   return { split: true, read: rest, note: [], signal };
 }
+
+/**
+ * Whether a part of a yes-or-no cell is its sale part: a sale part of any column, or one behind «đã», which there would
+ * read as a yes («đã bán rồi», «đã sold»).
+ */
+const isYesNoSale = (part: string): boolean =>
+  saleSignalOf(part) !== null || saleSignalOf(groupKey(part).replace(/^da /, "")) !== null;
+
+/**
+ * A yes-or-no part whose rest is a sale part and nothing else, no separator needed: «có đã bán», «có. đã bán», «có sổ đã
+ * bán» in «Có sổ». Null otherwise: sale words among other words are no sale part, as in every column that splits, and a
+ * no right before them denies them («chưa sold»), unless a full stop ends it («không. đã bán»).
+ */
+function cutBeforeSale(text: string, yesNo: YesNoReader): { read: string; sale: string } | null {
+  for (const gap of text.matchAll(/[\s.:/-]+/g)) {
+    const at = gap.index + gap[0].length;
+    const sale = text.slice(at);
+    if (!isYesNoSale(sale)) continue;
+    const head = yesNo(text.slice(0, at));
+    if (!head || head.rest !== "") continue;
+    if (!head.denies || gap[0].includes(".")) return { read: head.read, sale };
+  }
+  return null;
+}
+
+/**
+ * A cell of a yes-or-no field (nap-tep-co-khong-giu-chu): the first part that is not a sale gives the value when it starts
+ * with a yes or no word, and every other word of the cell goes to the note in order — what follows that word in its own
+ * part, then the later parts; sale parts become the signal, one that follows the read text with no separator included. A
+ * cell whose first part starts with no yes or no word reads as an own field of text does: only its sale parts come out,
+ * and the rest asks as a whole.
+ */
+function planYesNo(raw: string, yesNo: YesNoReader): SplitOutcome {
+  const parts = splitCell(raw);
+  const sold = parts.map((p) => isYesNoSale(p.text));
+  const first = sold.indexOf(false);
+  const text = first >= 0 ? parts[first]!.text : "";
+  const cut = cutBeforeSale(text, yesNo);
+  const part = cut ? { read: cut.read, rest: "" } : yesNo(text);
+  const sale = parts.flatMap((p, i) => (sold[i] ? [p.text] : i === first && cut ? [cut.sale] : []));
+  const signal: SaleSignal | null = sale.length > 0 ? "sold" : null;
+  if (!part) {
+    if (parts.length < 2) return { split: false, why: "one-part" };
+    if (!signal) return { split: false, why: "no-signal" };
+    const kept = sold.map((s) => !s);
+    return { split: true, read: restOf(raw, parts, kept), note: [], signal, sale };
+  }
+  const later = parts.filter((p, i) => i > first && !sold[i]).map((p) => p.text);
+  const note = [...(part.rest === "" ? [] : [part.rest]), ...later];
+  if (note.length === 0 && !signal) return { split: false, why: "one-part" };
+  return { split: true, read: part.read, note, signal, ...(signal ? { sale } : {}) };
+}
+
+/** The sale words of a split cell as written, for the screen: those its split names, else its whole sale parts. */
+export const saleTextsOf = (raw: string, plan: Pick<SplitPlan, "sale">): readonly string[] =>
+  plan.sale ??
+  splitCell(raw)
+    .map((p) => p.text)
+    .filter((t) => saleSignalOf(t) !== null);
 
 /** Whether a cell has a «đã cọc» part: the preview counts every such cell of a column that splits (d-…-094128Z-16). */
 export const hasDeposit = (raw: string): boolean => splitCell(raw).some((p) => depositOf(p.text));

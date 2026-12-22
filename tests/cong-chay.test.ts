@@ -17,6 +17,9 @@ import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(__dirname, "..");
 const RUN = `vitest-cong-chay-${process.pid}`;
+// Other test files of the same run load the configurations too and hold ports in the run's temporary folder. This file
+// asserts on the exact port, so it claims in a folder of its own.
+process.env["TMPDIR"] = tempDir("cong-chay-");
 
 /** A digest whose first two bytes, read big-endian, are `n`. */
 function digestOf(n: number): Buffer {

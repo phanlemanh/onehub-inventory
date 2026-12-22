@@ -161,11 +161,13 @@ test.describe("AC-1 · one line", () => {
       strip.textContent = "x";
       bar.before(strip);
       // A real second line: the views' group breaks to a line of its own (a margin inside the button group is ignored).
+      // The break goes before the toolbar's own child that holds the group: since row BH-7 the group sits inside the
+      // wrapper that widens its press area, where a break would wrap nothing.
       const group = bar.querySelector('[data-slot="display-menu"]')!.closest('[role="group"]')!;
       const breakLine = document.createElement("div");
       breakLine.style.flexBasis = "100%";
       (bar as HTMLElement).style.flexWrap = "wrap";
-      group.before(breakLine);
+      group.closest('[data-slot="region-toolbar"] > *')!.before(breakLine);
     });
     const broken = lineProblems(await readLine(page), 1440, true);
     expect(broken).toContain("status strip still drawn");

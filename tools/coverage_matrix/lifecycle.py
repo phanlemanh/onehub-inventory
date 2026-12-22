@@ -132,7 +132,7 @@ class Check:
             names = "|".join(re.escape(n) for n in sorted(self.entities, key=len, reverse=True))
             field = re.compile(r"[\"'`](" + names + r")\.[a-z]\w*[\"'`]")
             for f in buttons.used_files(self.root, start):
-                for name in field.findall(f.read_text(encoding="utf-8")):
+                for name in field.findall(buttons.source_text(f)):
                     found.setdefault(name, "truong")
         row = self.rows_9b.get(sid) or {}
         for a in row.get("actions") or []:
