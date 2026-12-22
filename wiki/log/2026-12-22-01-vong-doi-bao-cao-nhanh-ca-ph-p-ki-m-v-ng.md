@@ -1,0 +1,1 @@
+vong-doi-bao-cao-nhanh-ca: phép kiểm vòng đời đọc mỗi tệp src/ một lần mỗi lượt (bộ đọc có nhớ trong tools/coverage_matrix/buttons.py), đầu ra giống từng byte. Nguyên nhân gốc của ca «never fails» đỏ trên CI: máy CI chậm gấp đôi (8,3 → 19,5 s), công cụ chỉ chậm 15 % (2,10 → 2,44 s); trần 20 s giữ nguyên
