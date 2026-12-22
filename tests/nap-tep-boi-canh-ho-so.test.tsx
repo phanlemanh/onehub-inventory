@@ -273,6 +273,9 @@ describe("where a value came from", () => {
       expect(at(FIELD).textContent, "the edit state shows the supplied kind").not.toContain(
         label("SubTypeTownhouse"),
       );
+      expect(at(FIELD).textContent, "the edit state does not say the catalog's kind").toContain(
+        label("SubTypeCondominium"),
+      );
     });
 
     it("the supplied kind picked by hand is saved as the company's own", async () => {

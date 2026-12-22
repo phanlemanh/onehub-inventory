@@ -436,8 +436,8 @@
  {
   "eval": "E7",
   "file": "src/modules/imports/file-context.ts",
-  "from": "const words = wordsIn(header).replace(NO_UNIT, \"\");",
-  "to": "const words = wordsIn(header);",
+  "from": ".replace(NO_UNIT, \"\")",
+  "to": "",
   "says": "«Giá công ty» was taken for a unit's name"
  },
  {
@@ -457,8 +457,8 @@
  {
   "eval": "E8",
   "file": "src/modules/imports/supplement.ts",
-  "from": "return words.includes(named) && !ASKS_WHEN.test(words);",
-  "to": "return words.includes(named);",
+  "from": "wordsIn(c.header).includes(named) && !asksWhen(c.header)",
+  "to": "wordsIn(c.header).includes(named)",
   "says": "the stories were looked for in a column of days"
  },
  {
@@ -502,9 +502,9 @@
  },
  {
   "eval": "E6",
-  "file": "src/modules/imports/store.ts",
-  "from": "complex_name = null, complex_source = null, unit_key = null, matched_at = null",
-  "to": "complex_name = null, complex_source = null",
+  "file": "src/modules/company-config/store.ts",
+  "from": "unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,",
+  "to": "unit_key = p.unit_key,",
   "says": "a unit kept the match of an undone import"
  },
  {
@@ -538,8 +538,8 @@
  {
   "eval": "E6",
   "file": "src/modules/imports/store.ts",
-  "from": "[...new Set([...(placedUnits ?? []), ...madeUnits])]",
-  "to": "[...new Set(placedUnits ?? [])]",
+  "from": "        if (place)\n          placed.push({\n            listing: listingIdOf(runId, input.rowOffset + r),\n            unit: made.id,\n            place,\n            made: true,\n          });\n",
+  "to": "",
   "says": "a unit with a listing kept the project of an undone import"
  },
  {
@@ -548,5 +548,81 @@
   "from": "  await keepUnitProject(c, unit.id);\n",
   "to": "",
   "says": "an undo took a project a person had said"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "s.run !== undone && !s.undone",
+  "to": "s.run === \"\"",
+  "says": "an undo took a project another import said as well"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "inOrder.findLastIndex((s) => s.said.gave)",
+  "to": "0",
+  "says": "an undo left a unit otherwise than if the import had never run",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "an undo as if the import had never run"
+  ]
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "quy(?! (?:cách|cach|chuẩn|chuan|định|dinh|trình|trinh|mô|mo|hoạch|hoach|ước|uoc))",
+  "to": "quy",
+  "says": "the stories were looked for in a column of days"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "[...placed, ...(await matchedTo(c, onCatalog))]",
+  "to": "[...placed, ...(await matchedTo(c, []))]",
+  "says": "an undo took a project another import said as well"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "projectNameKey(r.name) === projectNameKey(r.said)",
+  "to": "r.key === key",
+  "says": "an undo took a project another import said by its name"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "where r.status = 'undone'))",
+  "to": "where false))",
+  "says": "an undo left a unit otherwise than if the import had never run",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "an undo as if the import had never run"
+  ]
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": ".replace(NOT_STORIES, \"~\")",
+  "to": "",
+  "says": "«Mua 1 tặng 1» says null stories"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "thuế(?!",
+  "to": "thuếx(?!",
+  "says": "gia-cot-gom-thue"
  }
 ]

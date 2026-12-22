@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-boi-canh-va-bo-sung
-verdict: BLOCKED
-failed_evals: ["E14"]
-reason: "E12, E16, E17 chưa chạy xong: cả ba vượt thời lượng khai (long_running), lệnh chờ trả __QUA_HAN và chưa có dòng __EXIT=. Lệnh: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E12 | E16 | E17. Ngoài ra E14 đỏ."
+verdict: REJECT
+failed_evals: ["E11"]
+reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 8fbba2a59676f89ddaeee85a9e7f169206c8a93f
+verified_commit: 158ee6355957d88c936111bf388c648631dc84ad
 human_signoff:
 ---
 
@@ -27,211 +27,216 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 | E8 | AC-8 | test | PASS |
 | E9 | AC-7 | test | PASS |
 | E10 | AC-9 | test | PASS |
-| E11 | AC-10 | script | PASS |
-| E12 | AC-2 | script | BLOCKED |
+| E11 | AC-10 | script | FAIL |
+| E12 | AC-2 | script | PASS |
 | E13 | AC-1 | ui-check | PASS |
-| E14 | AC-1 | script | FAIL |
+| E14 | AC-1 | script | PASS |
 | E15 | AC-10 | script | PASS |
-| E16 | AC-10 | script | BLOCKED |
-| E17 | AC-6 | test | BLOCKED |
+| E16 | AC-10 | script | PASS |
+| E17 | AC-6 | test | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E1-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  368ms (transform 54%, import 35%, tests 11%, worker 1%)
+       Duration  708ms (import 58%, transform 24%, tests 18%)
 
     __EXIT=0
 
 - eval: E2
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E2-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  3.63s (tests 36%, transform 26%, import 24%, environment 13%)
+       Duration  3.90s (tests 42%, import 25%, transform 18%, environment 14%)
 
     __EXIT=0
 
 - eval: E3
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E3-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  14.80s (tests 96%, transform 2%, import 2%)
+       Duration  20.54s (tests 98%, import 1%, transform 1%)
 
     __EXIT=0
 
 - eval: E4
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E4-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  9.44s (tests 97%, import 2%, transform 1%)
+       Duration  13.03s (tests 97%, import 2%, transform 1%)
 
     __EXIT=0
 
 - eval: E5
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E5-r1
+  run_id: bngt1hovx
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  6.28s (tests 96%, import 3%, transform 1%)
+       Duration  8.19s (tests 96%, import 2%, transform 1%)
 
     __EXIT=0
 
 - eval: E6
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E6-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  13.69s (tests 98%, import 1%, transform 1%)
+       Duration  19.02s (tests 98%, import 1%, transform 1%)
 
     __EXIT=0
 
 - eval: E7
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E7-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  235ms (import 57%, transform 30%, tests 12%, worker 1%)
+       Duration  237ms (import 58%, transform 24%, tests 17%, worker 1%)
 
     __EXIT=0
 
 - eval: E8
-  run_id: r1-l8-1-20261222113203
+  run_id: r2-l8-1-20261222142229
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  3.96s (tests 93%, import 5%, transform 2%)
+       Duration  4.18s (tests 92%, import 5%, transform 3%)
 
     __EXIT=0
 
 - eval: E9
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E9-r1
+  run_id: r2-l9-1-20261222142229
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-       Duration  4.11s (tests 93%, import 5%, transform 2%)
+       Duration  4.47s (tests 92%, import 5%, transform 3%)
 
     __EXIT=0
 
 - eval: E10
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E10-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
     __EXIT=0
 
 - eval: E11
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E11-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
-  output: |
-    gop-db: danh sách 77 tệp; cộng hai lượt 1222 đạt, 0 bỏ qua, 0 đỏ
-
-    __EXIT=0
-
-- eval: E12
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E12-r1
-  baseline: n-a
-  verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
-  note: vượt thời lượng khai (long_running) — lệnh chờ trả __QUA_HAN, chưa có dòng __EXIT= nên không ghi mã thoát của eval.
-  output: |
-    [__EXIT che]143
-
-    __QUA_HAN
-
-- eval: E13
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E13-r1
-  exit_code: 0
-  baseline: n-a
-  verifier: config:executors.design.ui_check
-  verified_at: 2026-12-22T11:32:03Z
-  screenshot: evidence/E13-step1.png
-  observed: |
-    Đã mở bằng Read cả 5 khung.
-    step1 (boi-canh 1440 sáng): khối «Tệp này nói về đâu?» có bốn cột (Cần biết / Máy điền / Ví dụ trong tệp / Máy đoán thế nào), nhãn «Còn 1 câu». Đúng một dòng vàng, «Dự án = Khu đô thị Sông Mẫu», có «Cần người», «nguồn: tên tệp» và hai nút «Đúng», «Dự án khác». Phân khu «Theo cột Khu» (Máy sửa, chính tệp). Loại hình «Bỏ trống» (Giữ nguyên, ghi «Tệp không có», không có «nguồn:»). Đơn vị giá «Tỷ đồng» (Máy sửa, chính tệp). Chữ rõ, không đè nhau; trong khối không ô nào cắt chữ. Bảng «Đọc từ tệp» bên dưới cắt bằng dấu ba chấm ở ô A1 và A3.
-    step2 (boi-canh 1024 tối): cùng nội dung, «Còn 1 câu» và một dòng vàng hai nút. Chữ đọc rõ trên nền tối, chữ trong khối xuống dòng, không cắt, không đè. Bảng «Đọc từ tệp» cuộn ngang (cột D, E khuất sau cột Tiêu đề, có thanh cuộn) và cũng cắt ô A1, A3.
-    step3 (bo-sung 1440 sáng): khối «Tệp không có, máy bổ sung theo chuẩn» nằm dưới bảng ghép cột, bốn cột (Trường / Giá trị / Ô / Lấy từ đâu), «Còn 2 câu». Dự án Khu đô thị Sông Mẫu, 5 ô trống, Máy sửa (bối cảnh tệp). Loại hình Nhà phố, 3 ô trống, Máy sửa (chính tệp). Hai dòng vàng «Cần người»: Nhà phố «1 ô ghi «Biệt thự»» với «Giữ của sàn»/«Đổi thành Nhà phố», và Số tầng «4 · 5», 3 ô trống, với «Lấy»/«Bỏ trống». Chưa câu nào được trả lời.
-    step4 (bo-sung 1024 tối): cùng bốn dòng, cùng số, «Còn 2 câu», mỗi dòng vàng hai nút (cặp nút xếp chồng ở dòng Loại hình). Chữ rõ, không đè, không cắt.
-    step5 (ho-so 1440 sáng): hồ sơ căn LK01-01 có «Dự án: Khu đô thị Sông Mẫu», nhãn «Máy bổ sung» nằm cùng dòng ngay sau giá trị; «Phân khu: Khu Bến Thuyền — Nhập từ tệp». «Số tầng —» vì lượt chụp không trả lời câu Số tầng. Dòng Loại hình nằm ngoài phần đang cuộn nên không thấy.
-    So với phac/b1-hoi, b2, b4: cùng dạng bảng, dòng vàng và hai nút; khác ở dữ liệu mẫu và câu chữ lý do. Dòng «Giữ nguyên» trong phác b2 cũng không có nguồn.
-  network_observed: n-a (driver)
-
-- eval: E14
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E14-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E11-r2
   exit_code: 1
-  baseline: green
-  verifier: config:executors.design.khuon
-  verified_at: 2026-12-22T11:32:03Z
+  baseline: n-a
+  verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
+  verified_at: 2026-12-22T14:22:29Z
+  note: lệnh `bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E11` đỏ — một ca đỏ ở lượt 8 (tests/db/cach-ly-hai-luot.db.test.ts). Phần đuôi log được giữ không cho biết tên ca hay nguyên nhân.
   output: |
-    bản đồ nhóm luong-nhieu-buoc đổi sau khi ghim — chấm theo bản ghim
-    lệch: src/modules/imports/ui/file-context.tsx · khuôn ImportWizard · nhóm luong-nhieu-buoc
-    lệch: src/modules/imports/ui/supplement.tsx · khuôn ImportWizard · nhóm luong-nhieu-buoc
-    nợ cũ: src/modules/listings/ui/listing-record-full.tsx · khuôn RecordPanel
-    không đo được: src/modules/imports/ui/import-wizard.tsx — nhập động
-    2 tệp giao diện ngoài bản đồ
+    gop-db: lượt 75: 1 tệp, 2 đạt, 0 bỏ qua, 0 đỏ
+    gop-db: lượt 76: 1 tệp, 8 đạt, 0 bỏ qua, 0 đỏ
+    gop-db: lượt 77: 1 tệp, 36 đạt, 0 bỏ qua, 0 đỏ
+    gop-db: danh sách 77 tệp; cộng hai lượt 1226 đạt, 0 bỏ qua, 1 đỏ
+    gop-db: lượt 8: 1 ca đỏ (tests/db/cach-ly-hai-luot.db.test.ts)
 
     __EXIT=1
 
-- eval: E15
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E15-r1
+- eval: E12
+  run_id: bkono12ni
   exit_code: 0
-  baseline: green
+  baseline: n-a
+  verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
+  verified_at: 2026-12-22T14:22:29Z
+  output: |
+      3 passed (41.6s)
+
+    __EXIT=0
+
+- eval: E13
+  run_id: 20261222142229
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-22T14:22:29Z
+  screenshot: evidence/E13-step1.png
+  observed: |
+    E13-step1 (boi-canh 1440, nền sáng): khối «Tệp này nói về đâu?» có 4 cột (Cần biết, Máy điền, Ví dụ trong tệp, Máy đoán thế nào), «Còn 1 câu» và đúng 1 dòng vàng. Dòng vàng là Dự án = Khu đô thị Sông Mẫu, «Cần người», nguồn: tên tệp, hai nút «Đúng» và «Dự án khác». Phân khu = Theo cột Khu, «Máy sửa», nguồn: chính tệp. Loại hình = Bỏ trống, «Giữ nguyên», ghi «Tệp không có», không có nhãn «nguồn:» (phác b2 dòng «Giữ nguyên» cũng vậy). Đơn vị giá = Tỷ đồng, «Máy sửa», nguồn: chính tệp. Bốn giá trị và dấu khớp dap-an. Trong khối không chữ đè, không ô cắt chữ. Lưới «Đọc từ tệp» bên dưới (ngoài hai khối) rút gọn «BẢNG HÀNG THÁ...» và «DÃY MẪU 1 · NHÀ ...» bằng dấu ba chấm.
+
+    E13-step2 (boi-canh 1024, nền tối): cùng khối, cùng giá trị và dấu, 1 dòng vàng, «Còn 1 câu» xuống dòng dưới phần mô tả. Chữ đọc rõ, không đè, ô trong khối xuống dòng đầy đủ. Lưới đọc tệp bên dưới cuộn ngang (chỉ thấy cột A, B, C) và rút gọn hai dòng tiêu đề bằng dấu ba chấm.
+
+    E13-step3 (bo-sung 1440, sáng): dưới bảng ghép cột («Không còn câu nào») có khối «Tệp không có, máy bổ sung theo chuẩn», 4 cột (Trường, Giá trị, Ô, Lấy từ đâu), «Còn 2 câu» và đúng 2 dòng vàng. Dự án Sông Mẫu, 5 ô trống, «Máy sửa», nguồn bối cảnh tệp. Nhà phố, 3 ô trống, «Máy sửa», nguồn chính tệp. Loại hình Nhà phố, 1 ô ghi «Biệt thự», «Cần người», hai nút «Giữ của sàn» và «Đổi thành Nhà phố». Số tầng 4 · 5, 3 ô trống, «Cần người», hai nút «Lấy» và «Bỏ trống». Giá trị, số ô và dấu khớp dap-an (con_cau_2 = 2). Chưa câu nào được trả lời. Không chữ đè, không cắt chữ. Lưu ý: nút cuối ghi «Tiếp (1)» trong khi khối ghi «Còn 2 câu».
+
+    E13-step4 (bo-sung 1024, tối): cùng nội dung như step3, 2 dòng vàng, «Còn 2 câu». Chữ xuống dòng đầy đủ, nút «Đổi thành Nhà phố» xuống hàng riêng, không đè, không cắt, chữ đọc rõ. Cũng có «Tiếp (1)».
+
+    E13-step5 (ho-so 1440, sáng): ngăn hồ sơ căn LK01-01 mở trên Bảng hàng. Dòng Dự án ghi «Khu đô thị Sông Mẫu» kèm «Máy bổ sung», dòng Phân khu ghi «Khu Bến Thuyền» kèm «Nhập từ tệp». Chữ phụ nằm ngay bên phải giá trị, cùng hàng, không phải một hàng bên dưới. Tôi đọc «dưới dự án» là nguồn gắn với trường Dự án. Số tầng là «—», đúng với đường chụp ảnh vì câu số tầng chưa được «Lấy». Loại hình nằm ngoài khung nhìn. Cột Phân khu của lưới nền bị ngăn hồ sơ che.
+
+    So với phác b1-hoi và b2: cùng dạng (4 cột, dòng vàng hai nút, dấu màu và nguồn). Lời giải thích khác phác, và nút của phác ghi «Để trống» còn ảnh ghi «Bỏ trống». Phác b2 ghi «Tiếp (2)» khớp số câu, ảnh thật ghi «Tiếp (1)».
+  network_observed: n-a (driver)
+  note: ghi nhận ngoài expected, để người duyệt cân nhắc — nút «Tiếp (1)» ở bước 2 không bằng «Còn 2 câu». Trong mã, số này là marked.questions.length (import-wizard.tsx:366 và 808), đếm một danh sách khác với dòng vàng của khối bổ sung; chưa xác minh câu nào đang được đếm. Ảnh được đọc từ bản đã lưu trong evidence/ (E13-step1.png đến E13-step5.png), không chụp lại và không bật dev server.
+
+- eval: E14
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E14-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.khuon
+  verified_at: 2026-12-22T14:22:29Z
+  output: |
+    5 tệp giao diện ngoài bản đồ
+
+    __EXIT=0
+
+- eval: E15
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E15-r2
+  exit_code: 0
+  baseline: n-a
   verifier: config:executors.design.floor
-  verified_at: 2026-12-22T11:32:03Z
+  verified_at: 2026-12-22T14:22:29Z
   output: |
     __EXIT=0
 
 - eval: E16
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E16-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E16-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
-  note: vượt thời lượng khai (long_running) — lệnh chờ trả __QUA_HAN, chưa có dòng __EXIT= nên không ghi mã thoát của eval.
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-    [__EXIT che]143
+    bai-cu: 4819 old cases green, 913 written on 6d751a4f5
 
-    __QUA_HAN
+    __EXIT=0
 
 - eval: E17
-  run_id: minted-nap-tep-boi-canh-va-bo-sung-E17-r1
+  run_id: minted-nap-tep-boi-canh-va-bo-sung-E17-r2
+  exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
-  verified_at: 2026-12-22T11:32:03Z
-  note: vượt thời lượng khai (long_running) — lệnh chờ trả __QUA_HAN, chưa có dòng __EXIT= nên không ghi mã thoát của eval.
+  verified_at: 2026-12-22T14:22:29Z
   output: |
-    [__EXIT che]143
+       Duration  20.48s (tests 99%, import 1%)
 
-    __QUA_HAN
+    __EXIT=0
 
-Bộ test không chạy: eval đỏ E14 — `make check`, `npm run build`, `DATABASE_URL= make e2e` không chạy ở round này.
+bộ test không chạy: eval đỏ E11 — `make check`, `npm run build`, `DATABASE_URL= make e2e` không chạy ở round này.
 
 ## Known limits
 
@@ -239,26 +244,11 @@ Bộ test không chạy: eval đỏ E14 — `make check`, `npm run build`, `DATA
 
 ## Analyst
 
+carried tu round 1 — baseline khong do lai round nay
+
 Eval không phân biệt (xanh trên cả nhánh lẫn baseline):
 
 - E15 — bước chấm sàn thiết kế (không mã màu thô). Nó xanh cả khi chưa có tính năng, nên chỉ có giá trị như một lưới chống hồi quy; người duyệt xác nhận đó là chủ ý.
-
-### Baseline không đo
-
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E8: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E10: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E11: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E12: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E16: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E17: bo qua baseline: tep _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -267,3 +257,5 @@ none — không eval nào chạy nhiều lần cho kết quả trộn.
 ## Iterations
 
 Round 1: E14 đỏ (bước chấm khuôn in hai dòng «lệch:» cho file-context.tsx và supplement.tsx trong nhóm luong-nhieu-buoc); E12, E16, E17 chưa chạy xong vì vượt thời lượng khai. Bộ test không chạy vì eval đỏ E14.
+
+Round 2: E11 đỏ (một ca đỏ ở tests/db/cach-ly-hai-luot.db.test.ts; cộng hai lượt 1226 đạt, 1 đỏ). E12, E14, E16, E17 đạt ở round này. Bộ test không chạy vì eval đỏ E11.
