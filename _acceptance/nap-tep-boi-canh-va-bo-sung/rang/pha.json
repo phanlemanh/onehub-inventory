@@ -103,5 +103,40 @@
   "from": "    ...(complex ? { complex } : {}),\n",
   "to": "    ...(complex ? { complex } : {}),\n    ...({ direction: \"East\" } as object),\n",
   "says": "direction supplemented"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "property_sub_type = coalesce(excluded.property_sub_type, w.property_sub_type)",
+  "to": "property_sub_type = excluded.property_sub_type",
+  "says": "a later import wiped what an earlier one said"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "      if (!same) {\n",
+  "to": "      if (same || !same) {\n",
+  "says": "undo removed a work area another import still uses"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": ".toSorted(([a], [b]) => (a < b ? -1 : 1))",
+  "to": "",
+  "says": "an import that finished at the same time failed"
+ },
+ {
+  "eval": "E11",
+  "file": "db/migrations/066_boi_canh_va_vung_lam_viec.sql",
+  "from": "alter table company_work_areas force row level security;",
+  "to": "",
+  "says": "company_work_areas: row security not forced"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/store.ts",
+  "from": "${only.onlyWithout ? \"and subdivision_key is null and pending_subdivision_id is null\" : \"\"}",
+  "to": "",
+  "says": "unit LK05-12 moved to another project"
  }
 ]

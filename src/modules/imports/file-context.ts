@@ -62,7 +62,17 @@ export interface FileOrigin {
 
 export type AboutField = "project" | "complex" | "kind" | "priceUnit";
 export type AboutWhy =
-  "sure" | "none" | "initials" | "two-places" | "few-codes" | "two-areas" | "unknown-name";
+  | "sure"
+  | "none"
+  | "initials"
+  | "two-places"
+  | "few-codes"
+  | "two-areas"
+  | "unknown-name"
+  /** A person said so, or left it empty. */
+  | "answered"
+  /** A person turned the guess down and has not said what it is instead. */
+  | "other";
 
 /** One line of the block «what is this file about»: a guess, where it comes from, and whether a person has to say. */
 export interface AboutLine {
@@ -81,7 +91,20 @@ export interface AboutLine {
   why: AboutWhy;
   /** On the last line of too many unknown names: how many names it stands for. */
   count?: number;
+  /** The phân khu of the file's project, to choose one from. */
+  options?: string[];
 }
+
+/** What a person says about one line: the guess is right, it is not, or the value itself (null: leave it empty). */
+export type AboutAnswer =
+  | "yes"
+  | "other"
+  | { project: ContextProject | null }
+  | { complexName: string | null }
+  | { propertySubType: ListingPropertySubType | null }
+  | { priceUnit: PriceUnit | null };
+/** The answers by the line's id. */
+export type AboutAnswers = Readonly<Record<string, AboutAnswer>>;
 
 /** At most this many unknown names are asked one by one. */
 const ASKED_NAMES = 10;
@@ -96,7 +119,7 @@ const padded = (text: string) =>
   ` ${fold(text)
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()} `;
-/** The words before a name that only say what it is: «Khu đô thị», «KĐT», «Dự án», «Khu», «Phân khu». */
+/** The words before a name that only say what it is, a project or a phân khu, the longest first. */
 const GENERIC = /^ (?:khu do thi|kdt|du an|phan khu|khu) (?=\S)/;
 /** A name without those words: a sheet writes «Sông Mẫu» for «Khu đô thị Sông Mẫu». */
 const core = (name: string) => padded(name).replace(GENERIC, " ");
@@ -150,7 +173,7 @@ const choiceOf = (p: ProjectOption): ContextProject => ({
 });
 const sameProject = (a: ProjectChoice, b: ProjectChoice) => JSON.stringify(a) === JSON.stringify(b);
 
-/** The words of the four kinds of unit, longest first. «Đất» alone is left out: folded it is «đặt», and it opens names. */
+/** The words of the four kinds of unit, longest first. The word for land alone is left out: folded it is «đặt», and it opens names. */
 const KIND_WORDS: readonly { name: string; kind: ListingPropertySubType }[] = [
   ...Object.entries(VALUE_CONCEPTS["Unit.propertySubType"]!).map(([kind, concept]) => ({
     name: label(concept),
@@ -199,6 +222,8 @@ export interface GuessInput {
   /** Rows that hold a unit code. */
   codeRows: number;
   names: ContextNames;
+  /** The file's project as a person said it, null for none: what follows from the project is guessed under it. */
+  project?: ContextProject | null;
 }
 
 /** One place that says something, and whether it says it outright. */
@@ -451,15 +476,38 @@ function agreed<T>(areas: readonly WorkArea[], read: (a: WorkArea) => T | undefi
 }
 
 export function guessContexts(i: GuessInput): AboutLine[] {
-  const projects = projectLines(i);
+  const guessed = projectLines(i);
+  const { project } = i;
+  const projects =
+    project === undefined
+      ? guessed
+      : guessed.map((l) => (l.id === "project" ? answeredLine(l, { project }) : l));
   const wide = projects.find((l) => l.contexts[0]?.scope === "file")?.contexts[0]?.project;
   const areas = wide ? i.names.areas.filter((a) => sameProject(a.project, wide.choice)) : [];
   return [
     ...projects,
-    complexLine(i, projects, wide, areas),
+    withOptions(complexLine(i, projects, wide, areas), i.names, wide),
     kindLine(i, areas),
     priceLine(i, areas),
   ];
+}
+
+/** The phân khu a person may choose: those the catalog has in the file's project, and those past imports were about. */
+function withOptions(
+  line: AboutLine,
+  names: ContextNames,
+  wide: ContextProject | null | undefined,
+): AboutLine {
+  if (!wide) return line;
+  const { choice } = wide;
+  const all = [
+    ...names.complexes.filter((c) => sameProject({ subdivisionKey: c.subdivisionKey }, choice)),
+    ...names.areas.flatMap((a) =>
+      sameProject(a.project, choice) && a.complexName ? [{ name: a.complexName }] : [],
+    ),
+  ];
+  const byKey = new Map(all.toReversed().map((c) => [fold(c.name), c.name]));
+  return byKey.size > 0 ? { ...line, options: [...byKey.values()].toReversed() } : line;
 }
 
 function complexLine(
@@ -552,6 +600,54 @@ function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
 function pastPrice(areas: readonly WorkArea[]): AboutLine {
   const priceUnit = newestFirst(areas).find((a) => a.priceUnit)?.priceUnit;
   return priceUnit ? fileLine("priceUnit", { priceUnit }, "work-area", "") : blank("priceUnit");
+}
+
+// ---- what a person says ---------------------------------------------------------------------------------------------------
+
+/** One line after its answer. */
+function answeredLine(l: AboutLine, a: AboutAnswer): AboutLine {
+  const said = { source: "person", why: "answered" } as const;
+  if (a === "yes")
+    return {
+      ...l,
+      ...said,
+      mark: "fixed",
+      contexts: l.contexts.map((c) => ({ ...c, source: "person" })),
+    };
+  const [field, value] = a === "other" ? ["project", null] : Object.entries(a)[0]!;
+  // The words of a column that names each phân khu are answered by one name for the whole file.
+  const reach: ImportContext[] =
+    l.contexts.length > 0 && field === "project"
+      ? l.contexts
+      : [{ scope: "file", source: "person" }];
+  // A sheet or a column a person leaves empty still keeps its rows out of the file's project.
+  const contexts = reach.flatMap((c): ImportContext[] =>
+    value === null && c.scope === "file" ? [] : [{ ...c, [field]: value, source: "person" }],
+  );
+  return a === "other"
+    ? { ...l, contexts, mark: "ask", why: "other" }
+    : { ...l, ...said, contexts, mark: value === null ? "keep" : "fixed" };
+}
+
+const projectSaid = (l: AboutLine | undefined) => l?.contexts[0]?.project ?? null;
+
+/**
+ * The block after a person's answers. Another project for the file takes away what followed from the first one: what the
+ * company's work areas said, and a phân khu read in the file's words. The next preview guesses them again.
+ */
+export function answered(lines: readonly AboutLine[], answers: AboutAnswers): AboutLine[] {
+  const before = projectSaid(lines.find((l) => l.id === "project"));
+  const out = lines.map((l) => {
+    const a = Object.hasOwn(answers, l.id) ? answers[l.id] : undefined;
+    return a === undefined ? l : answeredLine(l, a);
+  });
+  const after = projectSaid(out.find((l) => l.id === "project"));
+  if (before === after || (before && after && sameProject(before.choice, after.choice))) return out;
+  return out.map((l) => {
+    if (l.field === "project" || l.source === "person" || l.contexts.length === 0) return l;
+    const follows = l.source === "work-area" || (l.field === "complex" && l.source !== "column");
+    return follows ? blank(l.field) : l;
+  });
 }
 
 // ---- what is written of it --------------------------------------------------------------------------------------------

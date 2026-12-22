@@ -52,9 +52,12 @@ export const SOURCE_OF = {
   propertySubType: "propertySubTypeSource",
 } as const satisfies Record<UnitAttributeField, keyof Listing>;
 
-/** What a listing holds of the five: its own values and their sources. */
+/** What a listing holds of the five, and the stories an import took (row NT-D): its own values and their sources. */
 export type OwnAttributes = Partial<
-  Pick<Listing, UnitAttributeField | (typeof SOURCE_OF)[UnitAttributeField]>
+  Pick<
+    Listing,
+    UnitAttributeField | (typeof SOURCE_OF)[UnitAttributeField] | "stories" | "storiesSource"
+  >
 >;
 
 /** A listing's own attribute values and their sources, nothing else of it. */
@@ -64,6 +67,8 @@ export function ownAttributesOf(l: OwnAttributes): OwnAttributes {
     if (l[f] !== undefined) own[f] = l[f];
     if (l[SOURCE_OF[f]] !== undefined) own[SOURCE_OF[f]] = l[SOURCE_OF[f]];
   }
+  if (l.stories !== undefined) own.stories = l.stories;
+  if (l.storiesSource !== undefined) own.storiesSource = l.storiesSource;
   return own as OwnAttributes;
 }
 

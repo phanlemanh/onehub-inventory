@@ -4,6 +4,7 @@ import { ROW_LIMIT, type ReadProblem } from "../read-file";
 import { formatMoney } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
+import type { AboutField, AboutLine, ContextSource } from "../file-context";
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
 import type { AskedReason } from "../table";
@@ -363,4 +364,109 @@ export const MAPPING_COPY = {
     single_select: "Chọn một",
     boolean: "Có/không",
   },
+};
+
+const project = word("Subdivision");
+const complex = word("Complex");
+const kindOf = word("PropertySubType");
+/** Where the file says it, as the subject of a sentence. */
+const PLACE: Partial<Record<ContextSource, string>> = {
+  "file-name": "Tên tệp",
+  "sheet-name": "Tên trang",
+  "title-row": "Dòng phía trên bảng",
+  "unit-codes": "Mã căn",
+};
+const FIELD: Record<AboutField, string> = {
+  project: `tên ${project}`,
+  complex: `tên ${complex}`,
+  kind: kindOf,
+  priceUnit: word("PriceUnit"),
+};
+
+/** Row NT-D: the block «what is this file about» of the first step. */
+export const ABOUT_COPY = {
+  title: "Tệp này nói về đâu?",
+  intro: "Máy đã điền sẵn, mọi dòng của tệp mang theo. Bấm Tiếp là chốt; lần sau máy nhớ.",
+  heads: ["Cần biết", "Máy điền", "Ví dụ trong tệp", "Máy đoán thế nào"] as const,
+  sheet: (name: string) => `Trang ${name}`,
+  column: (name: string) => `Cột ${name}`,
+  byColumn: (name: string) => `Theo cột ${name}`,
+  // Not the word of a vacant home (OccupantVacant), which a sentence may not write by hand.
+  blank: "Bỏ trống",
+  yes: "Đúng",
+  otherProject: `${label("Subdivision")} khác`,
+  codes: (share: string) => `${share} mã căn`,
+  moreNames: (n: number) => `${n} tên khác`,
+  source: {
+    "unit-codes": "nguồn: mã căn",
+    "file-name": "nguồn: tên tệp",
+    "sheet-name": "nguồn: tên trang",
+    "title-row": "nguồn: dòng phía trên bảng",
+    column: "nguồn: chính tệp",
+    "group-row": "nguồn: chính tệp",
+    values: "nguồn: chính tệp",
+    "work-area": `nguồn: ${word("CompanyWorkArea")}`,
+    person: "nguồn: người chốt",
+  } satisfies Record<ContextSource, string>,
+  /** One sentence for a line: how the machine knows, or what is left to say. */
+  why: (l: AboutLine): string => {
+    switch (l.why) {
+      case "answered":
+        return l.mark === "keep" ? "Bạn bỏ trống" : "Bạn đã chọn";
+      case "other":
+        return `Chọn ${project} trong danh sách, hoặc bỏ trống`;
+      case "none":
+        return l.field === "project"
+          ? `Tệp không nói ${project} nào. Bỏ trống thì căn vào ${word("Inventory")} chưa có ${project}`
+          : "Tệp không có";
+      case "initials":
+        return `${PLACE[l.source!] ?? "Tệp"} chỉ có chữ viết tắt của ${project} này`;
+      case "two-places":
+        return `${PLACE[l.also!.source] ?? "Chỗ khác trong tệp"} lại nói ${l.also!.name}`;
+      case "few-codes":
+        return `Chỉ một phần mã căn có trong ${word("Catalog")}, ở ${project} này`;
+      case "two-areas":
+        return `Các lần nạp trước ở nhiều ${project}; đây là ${project} gần nhất`;
+      case "unknown-name":
+        return l.count
+          ? `Chưa có ${project} nào mang các tên này. Chưa chọn thì các dòng ấy vào không có ${project}`
+          : `Chưa có ${project} nào tên này: chọn ${project} đúng, hoặc bỏ trống`;
+    }
+    if (l.source === "work-area") return "Như lần nạp trước";
+    if (l.source === "unit-codes") return `Mã căn của tệp có trong ${word("Catalog")}`;
+    if (l.field === "complex" && l.source === "column")
+      return `Cột ${l.at} có ${l.contexts.length} tên; tên ${word("Catalog")} không có thì giữ chữ của ${word("Company")}`;
+    if (l.source === "column") return `Tên trong cột ${l.at} là ${FIELD[l.field]}`;
+    if (l.source === "values") return "Đọc từ chữ trong cột";
+    return `${PLACE[l.source!] ?? "Tệp"} có ${FIELD[l.field]}`;
+  },
+  groups: (n: number, example: string) =>
+    `${n} dòng tiêu đề nhóm trong bảng («${example}»${n > 1 ? "…" : ""}) là bối cảnh của các dòng dưới, không thành căn.`,
+  notes: "Dòng chữ giữa bảng",
+  notesValue: (n: number) => `${n} dòng`,
+  notesWhy: "Máy chưa hiểu các dòng này nói gì. Chưa trả lời thì chúng không thành căn",
+  notUnits: "Không phải căn",
+  stillRows: "Vẫn là dòng hàng",
+};
+
+/** Row NT-D: the block of the column step that says what the machine supplies for the fields the file leaves out. */
+export const SUPPLEMENT_COPY = {
+  title: "Tệp không có, máy bổ sung theo chuẩn",
+  intro: `Máy chỉ điền ô trống. Ô ${word("Company")} đã ghi thì máy đề xuất, không tự đổi.`,
+  heads: ["Trường", "Giá trị", "Ô", "Lấy từ đâu"] as const,
+  empty: (n: number) => `${n} ô trống`,
+  written: (n: number, raw: string) => `${n} ô ghi «${raw}»`,
+  fromContext: "nguồn: bối cảnh tệp",
+  fromFile: "nguồn: chính tệp",
+  settled: "Bạn đã chốt ở bước Chọn tệp",
+  group: "Theo dòng tiêu đề nhóm",
+  column: "Theo cột của tệp",
+  differs: `${label("Company")} đã ghi khác bối cảnh. Chưa trả lời thì giữ chữ của ${word("Company")}`,
+  stories: (raw: string) => `Đọc từ cột hoàn thiện: «${raw}». Chưa trả lời thì bỏ trống`,
+  blank: "Bỏ trống",
+  keep: `Giữ của ${word("Company")}`,
+  change: (to: string) => `Đổi thành ${to}`,
+  take: "Lấy",
+  again: "Chọn lại",
+  chose: (what: string) => `Bạn chọn: ${what}`,
 };

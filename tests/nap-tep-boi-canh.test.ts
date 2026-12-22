@@ -6,11 +6,13 @@ import { describe, expect, it } from "vitest";
 
 import type { ProjectChoice } from "@/modules/company-config";
 import {
+  answered,
   contextAt,
   guessContexts,
   settledOf,
   type AboutLine,
   type ContextNames,
+  type GuessInput,
   type ImportContext,
   type PriceUnit,
 } from "@/modules/imports";
@@ -88,7 +90,7 @@ const names = (areas: NonNullable<GuessCase["in"]["areas"]>): ContextNames => ({
   })),
 });
 
-function guess(c: GuessCase): AboutLine[] {
+function guess(c: GuessCase, over: Partial<GuessInput> = {}): AboutLine[] {
   const headers = c.in.headers ?? ["Mã căn"];
   const targets = c.in.targets ?? headers.map((_, i) => (i === 0 ? ("unitCode" as const) : null));
   let from = 0;
@@ -111,6 +113,7 @@ function guess(c: GuessCase): AboutLine[] {
     unitProjects: (c.in.codes ?? []).map(([subdivisionKey, count]) => ({ subdivisionKey, count })),
     codeRows: c.in.codeRows ?? from,
     names: names(c.in.areas ?? []),
+    ...over,
   });
 }
 
@@ -274,6 +277,77 @@ describe("file context guess", () => {
     expect(about("hang.xlsx", ["Mã căn", "Dự án"], ["A1", "Sông Mẫu"])).toMatchObject([
       { mark: "ask", why: "unknown-name" },
     ]);
+  });
+
+  // ---- a person's answers ----
+  const DOI = { choice: choice("doi-mau"), name: nameOf("doi-mau") };
+  const settledProject = (lines: readonly AboutLine[]) =>
+    settledOf(lines).find((c) => c.project !== undefined)?.project;
+
+  it("«Đúng» settles the guess, and a guess turned down is asked again and writes nothing", () => {
+    const lines = guess(caseOf("vung-hai-du-an"));
+    const after = answered(lines, { project: "yes" });
+    expect(after[0]).toMatchObject({ mark: "fixed", source: "person", why: "answered" });
+    expect(settledProject(after)).toEqual(lines[0]!.contexts[0]!.project);
+    const other = answered(lines, { project: "other" });
+    expect(other[0]).toMatchObject({ mark: "ask", why: "other", contexts: [] });
+    expect(settledOf(other)).toEqual([]);
+  });
+
+  it("another project takes the first one's place, with nothing its work areas said", () => {
+    const lines = guess(caseOf("vung-mot-du-an"));
+    expect(lines.filter((l) => l.source === "work-area").length).toBeGreaterThan(1);
+    const after = answered(lines, { project: { project: DOI } });
+    expect(settledProject(after)).toEqual(DOI);
+    expect(
+      settledOf(after).filter((c) => c.source === "work-area"),
+      "the first project's phân khu went to another project",
+    ).toEqual([]);
+  });
+
+  it("a cleared line writes nothing, and a cleared sheet stays out of the file's project", () => {
+    const lines = guess(caseOf("vung-mot-du-an"));
+    const blank = answered(lines, { project: { project: null }, kind: { propertySubType: null } });
+    expect(settledProject(blank)).toBeUndefined();
+    expect(settledOf(blank).some((c) => c.propertySubType)).toBe(false);
+    expect(blank.every((l) => l.mark !== "ask")).toBe(true);
+    const sheet: AboutLine = {
+      ...lines[0]!,
+      id: "project:sheet:0",
+      contexts: [{ scope: "sheet", from: 0, to: 2, project: DOI, source: "sheet-name" }],
+    };
+    const [out] = answered([sheet], { "project:sheet:0": { project: null } });
+    expect(
+      contextAt([{ scope: "file", project: DOI, source: "file-name" }, ...out!.contexts], 1, [])
+        .project,
+    ).toBeNull();
+  });
+
+  it("a value chosen on a line with no guess holds for the whole file", () => {
+    const lines = guess({
+      id: "",
+      in: { file: "bang hang.xlsx", sheets: [{ name: null, rows: 2, titles: [] }] },
+      lines: [],
+    });
+    const after = answered(lines, {
+      complex: { complexName: "Khu Bến Thuyền" },
+      priceUnit: { priceUnit: "Million" },
+    });
+    expect(contextAt(settledOf(after), 1, [])).toMatchObject({
+      complexName: "Khu Bến Thuyền",
+      priceUnit: "Million",
+    });
+  });
+
+  it("the machine guesses again under the project a person said, and offers its phân khu", () => {
+    const c = caseOf("vung-mot-du-an");
+    const after = guess(c, { project: DOI });
+    expect(after[0]).toMatchObject({ source: "person", contexts: [{ project: DOI }] });
+    expect(after.filter((l) => l.source === "work-area")).toEqual([]);
+    expect(answered(after, { project: { project: DOI } })).toEqual(after);
+    const offered = ANSWERS.names.complexes.filter(([key]) => key === "song-mau").map(([, n]) => n);
+    const known = guess(c).find((l) => l.field === "complex")!;
+    expect(known.options).toEqual(expect.arrayContaining(offered));
   });
 });
 
