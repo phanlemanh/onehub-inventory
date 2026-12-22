@@ -35,6 +35,26 @@ Dáng của màn là lời chủ kho ở Hỏi-2: chọn lối A, 22/12/2026. �
 | CodeDialog | dialog-2 | evidence/reui/dialog-2.png | |
 | CodeDialog | dialog-1 | evidence/reui/dialog-1.png | |
 
+### Ảnh cạnh màn mẫu
+
+| Khổ | Màn này | Màn mẫu | Dữ liệu |
+| --- | --- | --- | --- |
+| 360 | evidence/company-zalo-360.png | evidence/profile-360.png | [Sàn ZL] một Quản trị sàn, Zalo đã nối, sáng |
+| 414 | evidence/company-zalo-414.png | evidence/profile-414.png | [Sàn ZL] một Quản trị sàn, Zalo đã nối, sáng |
+| 1024 | evidence/company-zalo-1024.png | evidence/profile-1024.png | [Sàn ZL] một Quản trị sàn, Zalo đã nối, sáng |
+| 1440 | evidence/company-zalo-1440.png | evidence/profile-1440.png | [Sàn ZL] một Quản trị sàn, Zalo đã nối, sáng |
+
+### Mặt so
+
+| Mặt | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Khung và bố cục | giống | ảnh 1440: nhóm hàng trong khung viền tròn giữa vùng nội dung, rộng như khung Hồ sơ của tôi, cột Cài đặt bên trái |
+| Hàng: tên trái, giá trị hay điều khiển cuối hàng | giống | ảnh 1440: tên và câu mô tả bên trái, giá trị ở cuối hàng; nút «Ngắt» ở cuối hàng Trạng thái |
+| Chữ dài xuống dòng | giống | ảnh 360: người nối kèm giờ xuống dòng trong hàng, không cắt, trang không cuộn ngang |
+| Trạng thái chờ, lỗi, không đủ quyền | khác — có lý do | tests/e2e-db/zalo-cua-san.spec.ts («mọi trạng thái»: sáu trạng thái của màn và sáu bước của hộp mã, mỗi cái một câu viết trước; «ai mở được màn»: ba vai kia thấy «Không đủ quyền») |
+| Chữ và nhãn | giống | ảnh 1440: đầu trang «Cài đặt › Zalo của sàn» như «Cài đặt › Hồ sơ của tôi» |
+| Điện thoại | giống | ảnh 360: cùng khung một cột, giá trị và nút xuống dưới tên |
+
 ### Khối
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |

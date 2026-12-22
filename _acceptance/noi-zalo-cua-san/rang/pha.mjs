@@ -44,6 +44,9 @@ function workingCopy() {
   const clone = sh("cp", ["-cR", join(ROOT, "node_modules"), join(dir, "node_modules")]);
   if (clone.status !== 0) throw new Error(clone.out);
   rmSync(join(dir, "node_modules", ".cache"), { recursive: true, force: true });
+  // The browser suite asks git which records a run changed (tests/e2e-db/canh-ho-so.ts).
+  const init = sh("git", ["init", "-q", dir]);
+  if (init.status !== 0) throw new Error(init.out);
   return dir;
 }
 
@@ -87,7 +90,7 @@ try {
     );
     ok = red(
       "E7 the narrowing by permission is gone",
-      ["ListAgent"],
+      ['+   "LA channel read": 1'], // the list agent of the test's table
       "npx",
       [
         "vitest",
