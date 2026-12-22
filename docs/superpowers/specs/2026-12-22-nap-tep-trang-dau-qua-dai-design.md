@@ -54,7 +54,7 @@ Lối khác đã bỏ: đọc trọn tệp rồi mới lọc trang (làm màn đ
   định, không vào gợi ý «Gộp N trang», và không làm mất gợi ý gộp của các trang còn lại.
 - Tệp chỉ có trang quá dài và những trang trống hay chỉ có dòng tiêu đề thì báo quá dài, không báo «không có dòng nào dưới tiêu đề».
 
-### Màn bước 1 (`read-from-file.tsx`, `import-wizard.tsx`, chữ ở `file-words.ts`)
+### Màn bước 1 (`read-from-file.tsx`, `import-wizard.tsx`, chữ ở `copy.ts`)
 
 - Nhãn trang quá dài: tên và số dòng. Đếm đủ thì ghi đúng số («Lưu trữ · 6.000 dòng»); dừng sớm thì «Lưu trữ · hơn 50.000 dòng».
 - Lý do hiện sẵn dưới danh sách trang, nối với nút bằng `aria-describedby` để trình đọc màn hình đọc được. Một dòng chung cho mọi
@@ -71,6 +71,16 @@ Nguyên văn (E2 so đúng từng chữ; tên trang chỉ là ví dụ):
 | Câu từ chối          | một           | Trang «Lưu trữ» có hơn 50.000 dòng, mỗi trang tối đa 5.000 dòng. Tách trang này rồi nạp từng phần.                                                     |
 | Câu từ chối          | hai, ba       | Trang «Lưu trữ» có hơn 50.000 dòng, «Đã bán» có 6.000 dòng, mỗi trang tối đa 5.000 dòng. Tách các trang này rồi nạp từng phần.                         |
 | Câu từ chối          | năm           | Trang «A» có hơn 50.000 dòng, «B» có 6.000 dòng, «C» có 7.000 dòng và 2 trang khác, mỗi trang tối đa 5.000 dòng. Tách các trang này rồi nạp từng phần. |
+
+## Viết trên mã của NT-D
+
+Hàng NT-D đã xong mã và vào main trước hàng này (thứ tự giám sát chốt 22/12: NT-D → NT-I → NT-H). NT-D sửa bốn tệp của hàng này:
+`read-file.ts` khoảng 10 dòng, `shape.ts` 30, `copy.ts` thêm 114, `import-wizard.tsx` 358 dòng (gần như viết lại). Vì vậy:
+
+- Phần này chỉ chốt điều người dùng thấy và điều bộ đọc phải giữ. Chỗ đặt mã trong `onFile`, `applyShape` và `shape.ts` chọn sau khi
+  đọc mã của NT-D; các hàm nêu ở trên là tên trên main ngày 22/12.
+- Nếu NT-D đổi luật chọn trang hay câu báo «quá nhiều dòng» thì hợp đồng này phải trình lại, không tự sửa.
+- Ảnh trên thẻ chụp từ main trước NT-D; màn cuối theo bố cục của NT-D. `read-from-file.tsx`, nơi có danh sách trang, NT-D không sửa.
 
 ## Rủi ro đã biết
 

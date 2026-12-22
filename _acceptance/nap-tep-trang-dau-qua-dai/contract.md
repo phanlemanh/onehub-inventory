@@ -87,5 +87,5 @@ Hàng này không đổi vai nào vào màn nào.
 
 - Nhánh còn lại của Hỏi-1: chủ kho chọn lối B thì AC-2 đọc «có mặt» là một dòng chữ dưới dãy trang gồm tên, số dòng và lý do, không còn nút mờ; E2, E3, E4 đo đúng chỗ ấy.
 - Nhánh còn lại của Hỏi-2: chủ kho không cho đổi bài cũ thì hàng dừng, vì ca (13) đòi đúng hành vi mà hàng này sửa.
-- Chữ mới ở `src/modules/imports/ui/file-words.ts`; `copy.ts` chỉ bỏ hai câu cũ không còn chỗ dùng.
-- Vùng chung với hàng NT-D (chưa mở nhánh): `import-wizard.tsx`, `shape.ts`. Ai gộp sau thì lấy main về trước khi chấm.
+- Chữ mới ở `src/modules/imports/ui/copy.ts`, theo lệ của màn (giám sát, 22/12).
+- Mã viết sau khi NT-D vào main, trên mã của NT-D (thứ tự NT-D → NT-I → NT-H, giám sát chốt 22/12). NT-D sửa `read-file.ts`, `shape.ts`, `ui/copy.ts`, `ui/import-wizard.tsx`; không sửa `ui/read-from-file.tsx` và bốn tệp bài ở mục «Bài cũ phải đổi». Ảnh trên thẻ chụp từ main trước NT-D.
