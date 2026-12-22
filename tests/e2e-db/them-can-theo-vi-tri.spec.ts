@@ -97,6 +97,10 @@ function only(info: TestInfo, sizes: readonly string[]): void {
 
 /** The draft open on Bảng hàng, signed in as one role. */
 async function drafting(page: Page): Promise<void> {
+  // A screen that breaks says why here: the error page a person sees names nothing.
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(`browser: ${m.text()}`);
+  });
   await openInventory(page);
   await openDraft(page);
 }
@@ -302,7 +306,7 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
   test.setTimeout(240_000);
   const p = await placesWorld("giu", ["ListAgent", "BuyerAgent"]);
   const me = p.w.people.ListAgent!;
-  const other = { id: await addPerson(p.w, "ListAgent", "Khác"), name: "[Tên] Khác" };
+  const other = { id: await addPerson(p.w, "ListAgent", "khac"), name: "[Tên] khac" };
   const theirs = await listedFor(p.w, { upi: p.upi("star", "S1.05", "0701") }, other);
   const mine = await listedFor(
     p.w,
@@ -403,15 +407,15 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
   expect(await listingCount(p.w)).toBe(count);
   expect(adds.length, "only the place typed by hand reached the door").toBeLessThanOrEqual(2);
 
-  // A buyer agent has neither way on.
-  const buyer = await signedIn(browser, info, p.w, "BuyerAgent");
-  await openInventory(buyer.page, `?record=${mine}`);
-  await expect(recordPanel(buyer.page, mine)).toBeVisible();
-  await expect(recordPanel(buyer.page, mine).locator('[data-slot="record-edit"]')).toHaveCount(0);
+  // The permission table gives a company admin no change of a listing: neither way on is offered.
+  const admin = await signedIn(browser, info, p.w, "CompanyAdmin");
+  await openInventory(admin.page, `?record=${mine}`);
+  await expect(recordPanel(admin.page, mine)).toBeVisible();
+  await expect(recordPanel(admin.page, mine).locator('[data-slot="record-edit"]')).toHaveCount(0);
   await expect(
-    buyer.page.getByRole("menuitem", { name: DRAFT_COPY.moveToOtherUnit(label("Unit")) }),
+    admin.page.getByRole("menuitem", { name: DRAFT_COPY.moveToOtherUnit(label("Unit")) }),
   ).toHaveCount(0);
-  await buyer.context.close();
+  await admin.context.close();
 });
 
 // ---- E17 -------------------------------------------------------------------------------------------------------------
@@ -666,10 +670,10 @@ test("anh: the ten states", async ({ browser }, info) => {
   test.setTimeout(240_000);
   const p = await placesWorld("anh", ["ListAgent"]);
   const other: World["people"]["ListAgent"] & { id: string } = {
-    id: await addPerson(p.w, "ListAgent", "Khác"),
+    id: await addPerson(p.w, "ListAgent", "khac"),
     userId: "",
     email: "",
-    name: "[Tên] Khác",
+    name: "[Tên] khac",
   };
   await listedFor(p.w, { upi: p.upi("star", "S1.05", "0701") }, other);
   await waitingAt(p.w, "S8.02-0808", { project: p.isle.slug, building: "S8.02", unit: "0808" });

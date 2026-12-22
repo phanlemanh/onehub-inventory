@@ -218,7 +218,9 @@ function atPlace(
     submitError: null,
   };
   const named = placeOfTyped(next.code);
-  const kept = numberIsCode(next) || (named && samePlace(named, placeTyped(next)));
+  // Both fields emptied point at no place: the code must not stand in for them, or its search chooses the old unit again.
+  const empty = next.buildingText.trim() === "" && next.unitText.trim() === "";
+  const kept = !empty && (numberIsCode(next) || (named && samePlace(named, placeTyped(next))));
   return kept ? next : { ...next, code: "" };
 }
 

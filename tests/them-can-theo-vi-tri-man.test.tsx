@@ -293,6 +293,36 @@ describe("AC-1 · AC-4 · the draft points at a place", () => {
     expect(at("place-locked")!.textContent).toBe(PLACE_COPY.locked());
   });
 
+  it("emptying the tower of a unit just picked leaves the three fields open and never brings that unit back", async () => {
+    doors = {
+      codes: { "S1.05-1260": { units: [unit("1260")] } },
+      words: { "khu mot": { projects: [PROJECT] } },
+      towers: { "catalog:p1": ["S1.05"] },
+      units: { "catalog:p1|S1.05": [unit("1260")] },
+    };
+    show(draft());
+    await type(search(), "khu mot");
+    await take(PROJECT.name);
+    await press(input("draft-building-text"));
+    await take("S1.05");
+    await press(input("draft-unit-text"));
+    // The tower goes before the search of the picked unit's code answers.
+    fireEvent.click(options()[0]!);
+    expect(readDraft()).toMatchObject({ chosen: { upi: "u-1260" }, code: "S1.05-1260" });
+    fireEvent.input(input("draft-building-text"), {
+      target: { value: "" },
+      inputType: "deleteContentBackward",
+    });
+    await wait();
+    expect(readDraft(), "the old unit is back").toMatchObject({
+      manual: true,
+      chosen: null,
+      code: "",
+      buildingText: "",
+      unitText: "",
+    });
+  });
+
   it("tower and number wait for the project; a number nobody has says it will wait, and is saved so", async () => {
     doors = { towers: { "catalog:p1": ["S1.05"] }, units: { "catalog:p1|S1.05": [unit("1260")] } };
     show(draft());
@@ -329,6 +359,44 @@ describe("AC-1 · AC-4 · the draft points at a place", () => {
     expect(input("draft-unit-text").value).toBe("01260");
     await save();
     expect(writes.map((w) => w.unit)).toEqual([{ upi: "u-1260", code: "S1.05-1260" }]);
+  });
+});
+
+describe("AC-10 · «Thử lại» answers in the open list", () => {
+  const failing = () => Promise.resolve(Response.json({}, { status: 500 }));
+  const rowsNow = () => options().map((o) => o.textContent ?? "");
+
+  it("the search and a step of the place ask again, and their rows come without another press", async () => {
+    const words = { projects: [PROJECT], units: [unit("1260")] };
+    doors = { words: { khu: words }, towers: { "catalog:p1": ["S1.05"] } };
+    const answers = doors;
+    doors = { ...answers, search: failing };
+    show(draft());
+    await type(search(), "khu");
+    expect(rowsNow()).toEqual([DRAFT_COPY.retry, PLACE_COPY.pointAt()]);
+    doors = answers;
+    await take(DRAFT_COPY.retry);
+    expect(search().value).toBe("khu");
+    expect(
+      rowsNow().some((r) => r.startsWith("S1.05-1260")),
+      "the answer is not shown",
+    ).toBe(true);
+    // Any other row still closes the list.
+    await take(PROJECT.name);
+    expect(rowsNow()).toEqual([]);
+
+    // The towers of another draft: failed, then asked again from their own list.
+    cleanup();
+    act(() => resetDraft());
+    show(draft());
+    await type(search(), "khu");
+    doors = { ...answers, search: failing };
+    await take(PROJECT.name);
+    await press(input("draft-building-text"));
+    expect(rowsNow()).toEqual([DRAFT_COPY.retry]);
+    doors = answers;
+    await take(DRAFT_COPY.retry);
+    expect(rowsNow(), "the answer is not shown").toEqual(["S1.05"]);
   });
 });
 

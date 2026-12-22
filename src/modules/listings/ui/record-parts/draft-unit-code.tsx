@@ -3,7 +3,6 @@
 // block, ReUI Autocomplete (VP10-4, Hỏi-1), composed as the showcase /proto/ho-so-can composes it. One input, two places:
 // the new-unit draft and «Gắn sang căn khác». The server answers the search, so the list is never filtered here; Enter
 // takes the highlighted row, ↑↓ move between rows.
-import { useState } from "react";
 
 import { RecordField } from "@/components/candidate/record-field";
 import { Autocomplete, AutocompleteInput } from "@/components/reui/autocomplete";
@@ -12,6 +11,7 @@ import type { FoundUnit, UnitKeeper, UnitSearch } from "../../unit-search-types"
 
 import { PLACE_COPY } from "../place-copy";
 import type { PlaceAt } from "./draft-rules";
+import { useListOpen } from "./draft-asked";
 import { useUnitSearch } from "./draft-search";
 import { keeperOf, soleUnit, statusLine, suggestionGroups, type Suggestion } from "./draft-suggest";
 import { SuggestionList } from "./draft-suggest-list";
@@ -66,7 +66,7 @@ export function UnitCodeField({
   openAtStart = false,
 }: UnitCodeFieldProps) {
   const byPlace = onByHand !== undefined;
-  const [open, setOpen] = useState(openAtStart);
+  const { open, setOpen, again, onOpenChange } = useListOpen(openAtStart);
   // A sole unit chosen by itself closes the list: what the state shows next stands right under the input (its read
   // rows, or «<mã> đã có tin đang mở» with «Mở hồ sơ»), and an open list would lie over it and take its clicks.
   const choosesSole = (result: UnitSearch) => {
@@ -81,8 +81,10 @@ export function UnitCodeField({
   const groups = suggestionGroups(view, typed, byPlace);
   const status = statusLine(view, typed, byPlace);
   const pick = (s: Suggestion) => {
-    if (s.kind === "retry") retry();
-    else if (s.kind === "unit") onChoose(s.unit, s.code, s.keeper);
+    if (s.kind === "retry") {
+      again();
+      retry();
+    } else if (s.kind === "unit") onChoose(s.unit, s.code, s.keeper);
     else onByHand?.(placeAt(s));
   };
   return (
@@ -98,7 +100,7 @@ export function UnitCodeField({
         mode="none"
         value={code}
         open={open && (groups.length > 0 || status !== null)}
-        onOpenChange={setOpen}
+        onOpenChange={onOpenChange}
         onValueChange={(value, details) => {
           // A row pressed says what it does through its own click; the input keeps the typed text until then. Esc with
           // the list closed would empty the input and drop the chosen unit; the draft keeps them and the Esc goes on to

@@ -2,7 +2,7 @@
 // The three fields that point at a unit's place (row DT-6, AC-4, AC-5): the project, then its towers and rows, then the
 // units of the tower chosen. Each step lists only what the step before holds, waiting units of the company included, and
 // takes typed text for what is not there yet. The store's one suggestion block, as the search input over them.
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { RecordField } from "@/components/candidate/record-field";
 import {
@@ -19,7 +19,7 @@ import { ProjectField } from "@/modules/company-config/ui";
 import { placeKey, placeParts, samePlace } from "../../unit-place";
 import type { FoundUnit, PlaceUnits } from "../../unit-search-types";
 
-import type { Asked } from "./draft-asked";
+import { useListOpen, type Asked } from "./draft-asked";
 import { DRAFT_COPY } from "./draft-copy";
 import { kindWord, PLACE_COPY } from "../place-copy";
 import { projectQuery, usePlaceBuildings, usePlaceUnits } from "./draft-place-search";
@@ -120,11 +120,15 @@ function StepField({
   disabled,
   onType,
 }: StepFieldProps) {
-  const [open, setOpen] = useState(false);
+  const { open, again, onOpenChange } = useListOpen();
+  const askAgain = () => {
+    again();
+    retry();
+  };
   const like = rowsLike(rows, value);
   const items: readonly StepRow[] =
     view.status === "failed"
-      ? [{ key: "retry", text: DRAFT_COPY.retry, detail: null, pick: retry, retry: true }]
+      ? [{ key: "retry", text: DRAFT_COPY.retry, detail: null, pick: askAgain, retry: true }]
       : like.slice(0, STEP_ROWS);
   const status =
     view.status === "failed"
@@ -151,7 +155,7 @@ function StepField({
         openOnInputClick
         value={value}
         open={open && (items.length > 0 || status !== null)}
-        onOpenChange={setOpen}
+        onOpenChange={onOpenChange}
         onValueChange={(next, details) => {
           // As the search input: Esc keeps the text and goes on to the panel; a row pressed speaks through its click.
           if (details.reason === "escape-key") {

@@ -92,3 +92,30 @@ export function useAsked<T>(
       : { status: "waiting" };
   return { view, retry };
 }
+
+/**
+ * Whether a suggestion list is open. Pressing one of its rows closes it, except «Thử lại»: that row asks again (`again`),
+ * and the answer comes into the list the person is looking at.
+ */
+export function useListOpen(atStart = false): {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  again: () => void;
+  onOpenChange: (next: boolean, details: { reason: string }) => void;
+} {
+  const [open, setOpen] = useState(atStart);
+  const asking = useRef(false);
+  return {
+    open,
+    setOpen,
+    // The row's own click comes before the list closes for it.
+    again: () => {
+      asking.current = true;
+    },
+    onOpenChange: (next, details) => {
+      const stays = asking.current && !next && details.reason === "item-press";
+      asking.current = false;
+      if (!stays) setOpen(next);
+    },
+  };
+}
