@@ -21,11 +21,13 @@ import {
   NOT_IN_COPY_LAYERS,
   ONTOLOGY,
   outputs,
+  overReads,
   PUBLIC_INPUTS,
   rowOf,
   SAME_BAND,
   withField,
   type Base,
+  type Door,
   type Doors,
   type Edit,
   type Entity,
@@ -113,7 +115,14 @@ const OTHER: Record<string, unknown> = {
 const PUBLIC_PAIRS = (["Listing", "Unit"] as const).flatMap((entity) =>
   PUBLIC_INPUTS[entity].map((field) => [entity, field] as [Entity, string]),
 );
-const hasFloor = (text: string) => SAME_BAND.some((f) => new RegExp(`\\b${f}\\b`).test(text));
+const hasFloor = (text: string) =>
+  Object.values(SAME_BAND)
+    .flat()
+    .some((f) => new RegExp(`\\b${f}\\b`).test(text));
+/** Every band of a floor, on the listing and on the catalog unit. */
+const BANDS = (["Listing", "Unit"] as const).flatMap((entity) =>
+  (["low", "middle", "high", "none"] as const).map((band) => [band, entity] as const),
+);
 
 describe("dữ liệu và chữ — không trường nội bộ nào đổi được đầu ra (E2)", () => {
   it("changes every internal field of Listing and Unit: data and text stay the same", () => {
@@ -133,6 +142,10 @@ describe("dữ liệu và chữ — không trường nội bộ nào đổi đư
       ]),
     );
     expect(found).toEqual([]);
+  });
+
+  it("reads no internal field on the way to the customer beyond what the two rules need", () => {
+    expect(overReads(REAL, ONTOLOGY)).toEqual([]);
   });
 
   it("every public input is a field of its generated type", () => {
@@ -156,12 +169,12 @@ describe("dữ liệu và chữ — không trường nội bộ nào đổi đư
     expect(after.text).not.toBe(before.text);
   });
 
-  it.each(["Listing", "Unit"] as const)("gives the band of %s.floor, never the floor", (entity) => {
-    const [a, b] = SAME_BAND.map((f) =>
+  it.each(BANDS)("gives the band (%s) of %s.floor, never the floor", (band, entity) => {
+    const [a, b] = SAME_BAND[band].map((f) =>
       outputs(REAL, withField(FULL, entity, "floor", f), DATA_LAYERS),
     );
     expect(a).toEqual(b);
-    expect(JSON.parse(a!.data!)).toMatchObject({ floorBand: "middle" });
+    expect(JSON.parse(a!.data!)).toMatchObject({ floorBand: band === "none" ? null : band });
     for (const out of Object.values(a!)) expect(hasFloor(out)).toBe(false);
   });
 
@@ -224,8 +237,8 @@ describe("bản chép — cửa chép, màn Bảng hàng và «Chép tất cả�
     expect(a).not.toEqual(b);
   });
 
-  it.each(["Listing", "Unit"] as const)("two floors of one band on %s give one copy", (entity) => {
-    const [a, b] = SAME_BAND.map((f) =>
+  it.each(BANDS)("two floors of one band (%s) on %s give one copy", (band, entity) => {
+    const [a, b] = SAME_BAND[band].map((f) =>
       outputs(REAL, withField(FULL, entity, "floor", f), COPY_LAYERS),
     );
     expect(a).toEqual(b);
@@ -419,7 +432,126 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     for (const key of leaks(REAL, ONTOLOGY, DATA_LAYERS).compared) expect(keys).toContain(key);
     for (const field of PUBLIC_INPUTS.Unit) expect(keys).toContain(`Unit.${field}`);
     expect(keys).toContain("Listing.floor");
+    // About 300 runs of the whole measure: five seconds alone, more on a busy machine.
+  }, 90_000);
+
+  const read = (door: Door, ...keys: string[]) =>
+    keys.map((k) => `internal field read on the way to the customer: ${door} ${k}`);
+  const copyPlus = (extra: string): Edit => [
+    "customer-copy.ts",
+    COPY_LINE,
+    `copyText: publicUnitText(publicUnit(l, catalog[l.id]), words) + (${extra}),`,
+  ];
+
+  it.each([
+    ["one company field by its code", 'l.customFields?.chu_nha ?? ""', "Listing.customFields"],
+    [
+      "that a company field is there",
+      'l.customFields?.["so_chu"] ? " x" : ""',
+      "Listing.customFields",
+    ],
+    ["one certain price", 'l.closePrice === 123 ? " x" : ""', "Listing.closePrice"],
+    ["one certain word", 'l.legalStatus === "[Sổ khác]" ? " x" : ""', "Listing.legalStatus"],
+    [
+      "that a field is there, by its name",
+      '"closePrice" in l && l.id === "x" ? " x" : ""',
+      "Listing.closePrice",
+    ],
+    ["one certain floor", 'l.floor === "13" ? " tầng 13" : ""', "Listing.floor"],
+    [
+      "a field behind a public value",
+      'l.furnished === "Furnished" && l.unitNumber === "[Mã khác]" ? " x" : ""',
+      "Listing.unitNumber",
+    ],
+  ])("(14) the copy door tells %s: no value moved, the read is named", async (_, extra, key) => {
+    const doors = await brokenDoors([copyPlus(extra)]);
+    expect(found(doors)).toEqual([]);
+    expect(overReads(doors, ONTOLOGY)).toEqual(read("copy", key));
   });
+
+  it("(15) the same at the other doors: the read is named at the door that made it", async () => {
+    const names = await brokenDoors([copyPlus('Object.keys(l).length === 1 ? " x" : ""')]);
+    expect(overReads(names, ONTOLOGY)).toEqual(
+      expect.arrayContaining(read("copy", "Listing.*", "Listing.closePrice")),
+    );
+    const rule = await brokenDoors([dataWith("seed: listing.closePrice === 123")]);
+    expect(overReads(rule, ONTOLOGY)).toEqual(read("rule", "Listing.closePrice"));
+    const catalog = await brokenDoors([
+      [
+        "inventory-view.ts",
+        "propertySubType: u.propertySubType ?? null,",
+        'propertySubType: u.streetNumber === "[Số khác]" ? null : (u.propertySubType ?? null),',
+      ],
+    ]);
+    expect(overReads(catalog, ONTOLOGY)).toEqual(read("catalog", "Unit.streetNumber"));
+    const page = await brokenDoors([
+      [
+        "inventory-send-input.ts",
+        PAGE_LINE,
+        'copyText: `${copyOf.get(row.id)}${row["Listing.unitNumber"] === "[Mã khác]" ? " x" : ""}`,',
+      ],
+    ]);
+    expect(overReads(page, ONTOLOGY)).toEqual(read("page", "Listing.unitNumber"));
+    const all = await brokenDoors([
+      [
+        "copy-text.ts",
+        "copyAllText(greeting: string, units: readonly string[])",
+        "copyAllText(greeting: string, units: readonly string[], sent: readonly { code: string }[])",
+      ],
+      [
+        "copy-text.ts",
+        "`${i + 1}. ${text}`",
+        '`${i + 1}. ${sent[i]!.code === "[Mã khác]" ? "x" : ""}${text}`',
+      ],
+    ]);
+    expect(overReads(all, ONTOLOGY)).toEqual(read("copy-all", "Listing.unitNumber"));
+  });
+
+  it("(16) every internal field read once more and shown nowhere is named", async () => {
+    const doors = await brokenDoors([
+      copyPlus('((globalThis as any).dt10Read(l, "Listing"), "")'),
+      [
+        "inventory-view.ts",
+        "propertySubType: u.propertySubType ?? null,",
+        'propertySubType: ((globalThis as any).dt10Read(u, "Unit"), u.propertySubType ?? null),',
+      ],
+    ]);
+    // The ids are read freely: they only join a listing to its row and its unit.
+    const keys = leaks(REAL, ONTOLOGY, DATA_LAYERS).compared.filter(
+      (k) => k !== "Listing.id" && k !== "Unit.upi",
+    );
+    const wrong: string[] = [];
+    try {
+      for (const key of keys) {
+        const [entity, field] = key.split(".") as [Entity, string];
+        vi.stubGlobal("dt10Read", (from: Record<string, unknown>, of: Entity) =>
+          of === entity ? from[field] : undefined,
+        );
+        const got = overReads(doors, ONTOLOGY, [FULL]).join();
+        if (got !== read(entity === "Listing" ? "copy" : "catalog", key).join())
+          wrong.push(`${key}: ${got}`);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it.each(["low", "middle", "high", "none"] as const)(
+    "(17) the rule gives the raw floor of the %s band only: all layers name it",
+    async (band) => {
+      const is = band === "none" ? "=== null" : `=== "${band}"`;
+      const doors = await brokenDoors([
+        dataWith(
+          `seed: floorBand(from.effective.floor.value) ${is} ? from.effective.floor.value : ""`,
+        ),
+        ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed].join("\\n");'],
+      ]);
+      expect(new Set(found(doors))).toEqual(
+        new Set([...lines("Listing.floor", ALL_LAYERS), ...lines("Unit.floor", ALL_LAYERS)]),
+      );
+    },
+  );
 
   /** The generated types with one more field on Listing. */
   const withNewField = (line: string) =>

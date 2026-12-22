@@ -2,12 +2,14 @@
 // changing one internal field at a time. Everything the customer path builds is built again from the same unit for each
 // value of that one field, no value among them; an output that moves carries the field. Comparing builds also catches a
 // value that changed form on the way (a number written the Vietnamese way, a choice turned into its label) and one that
-// only shows as being there, which a search for a canary string misses. The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
+// only shows as being there, which a search for a canary string misses. A leak that waits for a value nobody tried moves
+// nothing, so what the path reads is counted as well (`overReads`). The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { InventorySendProps } from "@/modules/sharing/ui";
-import { READY_CONDITIONS, type InventoryData } from "@/modules/listings";
+import { effectiveAttributes, READY_CONDITIONS, type InventoryData } from "@/modules/listings";
+import { notSendableWhy } from "@/modules/sharing";
 import type { Listing, Unit } from "@/generated/ontology";
 import type * as SendInput from "@/app/(app)/inventory-send-input";
 import type * as InventoryView from "@/app/(app)/inventory-view";
@@ -232,12 +234,18 @@ export const withField = (base: Base, entity: Entity, field: string, value: unkn
     ? { ...base, listing: { ...base.listing, [field]: value } }
     : { ...base, unit: { ...base.unit, [field]: value } };
 
-/** Two floors of one band: the floor itself is internal, only its band is public. */
-export const SAME_BAND = ["15A", "16"] as const;
+/** Two floors of each band, and two with no number so no band: the floor itself is internal, only its band is public. */
+export const SAME_BAND = {
+  low: ["7A", "9"],
+  middle: ["15A", "16"],
+  high: ["28", "45B"],
+  none: ["G", "PH"],
+} as const;
+const FLOOR_PAIRS = Object.values(SAME_BAND);
 
 /**
  * Changes every internal field, one at a time, on each base, and names each that moved a layer. `compared` lists the
- * fields changed. Measured with them and not in that list: the raw floor, by two floors of one band, and the catalog's
+ * fields changed. Measured with them and not in that list: the raw floor, by two floors of each band, and the catalog's
  * five on a unit whose listing has its own.
  */
 export function leaks(
@@ -264,7 +272,7 @@ export function leaks(
       changes.push({ entity, field: f.field, values });
       compared.push(key);
     }
-    changes.push({ entity, field: "floor", values: SAME_BAND });
+    for (const pair of FLOOR_PAIRS) changes.push({ entity, field: "floor", values: pair });
   }
   // The catalog's five are public only while they stand in; behind the listing's own value they are internal.
   for (const f of fieldsOf(source, "Unit"))
@@ -288,6 +296,149 @@ export function leaks(
           found.add(`internal field reached the customer: ${layer} ${key}`);
     }
   return { found: [...found], compared };
+}
+
+// ---- What the path reads. A leak that needs a value nobody tried moves nothing above, but it has to read the field. ----
+
+export type Door = "rule" | "catalog" | "copy" | "page" | "copy-all";
+type Reads = Map<string, number>;
+
+/**
+ * `target` with every read of a field counted under `name(field)`, however it is read: by name, by a spread, or
+ * only asked whether it is there. A list of the field names counts as reading `*`.
+ */
+function watched<T extends object>(target: T, reads: Reads, name: (field: string) => string): T {
+  const saw = (field: string | symbol) => {
+    if (typeof field === "string") reads.set(name(field), (reads.get(name(field)) ?? 0) + 1);
+  };
+  return new Proxy(target, {
+    get: (t, field) => (saw(field), Reflect.get(t, field)),
+    has: (t, field) => (saw(field), Reflect.has(t, field)),
+    getOwnPropertyDescriptor: (t, field) => (
+      saw(field),
+      Reflect.getOwnPropertyDescriptor(t, field)
+    ),
+    ownKeys: (t) => (saw("*"), Reflect.ownKeys(t)),
+  });
+}
+
+/** Read freely: ids that only join rows, and the public inputs but the floor, of which only the band is public. */
+const FREE = new Set([
+  "Listing.id",
+  "Unit.upi",
+  "id",
+  ...(["Listing", "Unit"] as const).flatMap((e) =>
+    PUBLIC_INPUTS[e].filter((f) => f !== "floor").map((f) => `${e}.${f}`),
+  ),
+]);
+
+/** Each base, and each base with one public input at another value, so a read behind a public value is reached too. */
+function variants(source: string, on: readonly Base[]): Base[] {
+  const values = (entity: Entity, f: Field): readonly unknown[] =>
+    f.field === "floor"
+      ? [...FLOOR_PAIRS.map(([floor]) => floor), undefined]
+      : valuesOf(source, entity, f);
+  return on.flatMap((base) => [
+    base,
+    ...(["Listing", "Unit"] as const).flatMap((entity) =>
+      fieldsOf(source, entity)
+        .filter((f) => PUBLIC_INPUTS[entity].includes(f.field))
+        .flatMap((f) => values(entity, f).map((v) => withField(base, entity, f.field, v))),
+    ),
+  ]);
+}
+
+/**
+ * Names each internal field a door reads more often than its work needs. What it needs is counted by running that work
+ * alone on the same unit: the rule needs the listing's effective attributes; the copy door needs the send rule once and
+ * the redaction rule once; the page needs the send rule and the copy door, and the unit's code and transaction from the
+ * grid row; «Chép tất cả» needs the texts only. So a field read behind any condition is named, whatever its value.
+ */
+export function overReads(
+  doors: Doors,
+  source: string,
+  on: readonly Base[] = bases(source),
+): string[] {
+  const found = new Set<string>();
+  const count = (
+    run: (w: <T extends object>(o: T, name: (f: string) => string) => T) => void,
+  ): Reads => {
+    const reads: Reads = new Map();
+    run((o, name) => watched(o, reads, name));
+    return reads;
+  };
+  const check = (door: Door, reads: Reads, need: Reads) => {
+    for (const [key, n] of reads)
+      if (!FREE.has(key) && n > (need.get(key) ?? 0))
+        found.add(`internal field read on the way to the customer: ${door} ${key}`);
+  };
+  const L = (f: string) => `Listing.${f}`;
+  const U = (f: string) => `Unit.${f}`;
+  for (const base of variants(source, on)) {
+    const listing = base.listing as unknown as Listing;
+    const unit = base.unit as unknown as Unit;
+    const id = listing.id;
+    check(
+      "rule",
+      count((w) =>
+        doors.publicUnitText(doors.publicUnit(w(listing, L), w(unit, U)), PUBLIC_UNIT_WORDS),
+      ),
+      count((w) => effectiveAttributes(w(listing, L), w(unit, U))),
+    );
+    const inventory = inventoryOf(base.listing, base.unit);
+    check(
+      "catalog",
+      count((w) =>
+        doors.catalogAttributesOf({
+          ...inventory,
+          current: [w(listing, L)],
+          units: [w(unit, U)],
+        } as unknown as InventoryData),
+      ),
+      new Map([["Unit.floor", 1]]),
+    );
+    if (notSendableWhy(listing) !== null) continue;
+    const catalog = doors.catalogAttributesOf(inventory)[id]!;
+    check(
+      "copy",
+      count((w) =>
+        doors.customerCopies([w(listing, L)], PUBLIC_UNIT_WORDS, { [id]: w(catalog, U) }),
+      ),
+      count((w) => {
+        const l = w(listing, L);
+        notSendableWhy(l);
+        doors.publicUnit(l, w(catalog, U));
+      }),
+    );
+    const row = doors.rowsOf(inventory)[0]!;
+    const needed = count((w) => {
+      const l = w(listing, L);
+      notSendableWhy(l);
+      doors.customerCopies([l], PUBLIC_UNIT_WORDS, { [id]: w(catalog, U) });
+      const r = w(row, (f) => f);
+      void [r["Listing.unitNumber"], r.transaction];
+    });
+    check(
+      "page",
+      count((w) =>
+        doors.inventorySendInput([w(listing, L)], [w(row, (f) => f)], { [id]: w(catalog, U) }),
+      ),
+      needed,
+    );
+    const panel = doors.inventorySendInput([listing], [row], { [id]: catalog }).units[id]!;
+    const shown: Record<string, string> = {
+      code: "Listing.unitNumber",
+      building: "Listing.buildingName",
+    };
+    check(
+      "copy-all",
+      count((w) =>
+        doors.copyAllText(GREETING, [panel.copyText!], [w(panel, (f) => shown[f] ?? f)]),
+      ),
+      new Map(),
+    );
+  }
+  return [...found];
 }
 
 /** One way one field can show in what a customer gets: what a broken path would say of it, and where it is measured. */
@@ -335,13 +486,14 @@ export function leakCells(source: string): LeakCell[] {
   for (const f of fieldsOf(source, "Unit").filter((x) => PUBLIC_INPUTS.Unit.includes(x.field)))
     add("Unit", f, (listing) => listing[f.field] !== undefined);
   for (const entity of ["Listing", "Unit"] as const)
-    cells.push({
-      key: `${entity}.floor`,
-      form: "raw floor",
-      layers: all,
-      shows: (l, u) =>
-        (SAME_BAND as readonly unknown[]).find((x) => x === (entity === "Listing" ? l : u)?.floor),
-    });
+    for (const [band, pair] of Object.entries(SAME_BAND))
+      cells.push({
+        key: `${entity}.floor`,
+        form: `raw floor: ${band}`,
+        layers: all,
+        shows: (l, u) =>
+          (pair as readonly unknown[]).find((x) => x === (entity === "Listing" ? l : u)?.floor),
+      });
   return cells;
 }
 

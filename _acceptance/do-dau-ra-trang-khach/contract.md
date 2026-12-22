@@ -72,4 +72,8 @@ Bỏ quét hình thái: `bat_khi` của hàng đã cắt đủ phạm vi (dòng 
 ## Notes
 
 - Luật sản phẩm chạm: SP-4. SP-1 và SP-3 không chạm.
-- Known limits: chưa có.
+- Known limits (chủ kho chọn «Đổi cách đo» ngày 22/12, sau vòng chấm 2): phép đo đếm mỗi lần một trường nội bộ bị đọc trên đường gửi
+  khách, nên bắt được mọi kiểu lộ phải đọc thêm trường ấy, kể cả khi chỗ lộ chờ đúng một giá trị. Ba thứ mà luật ẩn hay màn vốn đã đọc
+  rồi thì chỉ đo bằng cách thử giá trị: số tầng thật (hai số tầng mỗi nấc, và tầng không có số), nơi lấy giá trị và số liệu danh mục
+  đứng sau giá trị riêng của tin rao, mã nội bộ dùng để nối căn với dòng của nó. Chỗ lộ ba thứ ấy mà chờ đúng một giá trị ngoài các
+  giá trị đã thử thì lọt. AC-4 đọc trong giới hạn này.
