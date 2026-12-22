@@ -1276,6 +1276,39 @@ describe("AC-5 · one open listing for one unit", () => {
     },
   );
 
+  it("an assignment in the middle of a pass waits for it, and moves no unit the pass has matched", async () => {
+    const id = await waiting("LK09-12");
+    await o.sql(
+      "update company_pending_units set subdivision_key = 'mau-song', project_source = 'Typed' where id = $1",
+      [id],
+    );
+    let given: ReturnType<typeof assignPendingUnitProject> | undefined;
+    // The pass has read its units; a colleague gives one of them another project; then the pass writes.
+    const halfway: RunAs = (fn) =>
+      run((c) =>
+        fn(
+          new Proxy(c, {
+            get(target, key) {
+              if (key !== "query") return Reflect.get(target, key) as unknown;
+              return async (text: string, values?: unknown[]) => {
+                if (/update company_pending_units p set unit_key/.test(text) && !given) {
+                  given = assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-doi" });
+                  // Long enough for the assignment to be written, were nothing to hold it.
+                  await Promise.race([given, new Promise((r) => setTimeout(r, 500))]);
+                }
+                return target.query(text, values);
+              };
+            },
+          }),
+        ),
+      );
+    await matchPendingUnits(halfway);
+    const said = "an assignment did not wait for the pass";
+    expect(given, "the pass never reached its write").toBeDefined();
+    expect(await given, said).toEqual({ assigned: 0, matched: 0, waiting: 0 });
+    expect(await unit("LK09-12"), said).toEqual({ project: "mau-song", unit: keyOf("12") });
+  });
+
   it("a unit held back is matched once the other listing is closed", async () => {
     await o.sql("update listing_units set open = false where upi = $1", [upiOf("01")]);
     await o.preview("LA", file("LK09-01"));

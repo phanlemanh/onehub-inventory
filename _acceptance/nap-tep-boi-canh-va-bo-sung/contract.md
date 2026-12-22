@@ -127,6 +127,9 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   migration và mã (đã thử 22/12). Sửa câu ấy là đúng lời hồ sơ cũ dặn, không nới phép đo.
 - Viết mã sau khi `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính, vì cùng sửa `src/modules/imports/store.ts`.
 
+- Cho thẻ Cổng Bằng chứng: lỗi «hai lần chào mở trên một căn» do chính hàng này mở ra, bắt được ngày 22/12 trước vòng chấm. Đo ba bậc
+  trên cơ sở dữ liệu: mã cũ đỏ; đã chặn nạp tệp mà chưa khoá hai cửa làm tay thì vẫn lọt; đủ khoá thì xanh. Giá: thêm tay một căn đúng
+  lúc người khác nạp thì chờ tối đa 0,92 giây, so với 0,01 giây.
 - Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
   giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
   ở hàng sau bằng một lời gọi `holdMatches`.
@@ -142,4 +145,5 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 | `tests/nhap-excel-ontology.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên từng cột vẫn so khớp với ontology | thêm cột `contexts` (067) |
 | `tests/db/lich-su-muc-thue-phi.db.test.ts` | không có dòng cũ nào đổi | thêm tên hai cột `stories`, `stories_source`, đòi rỗng ở mọi tin cũ | bài đòi gọi tên từng cột mới của `listings`; hàng DT-8 đã làm cùng cách (34155a73f) |
 | `tests/db/xoa-du-lieu-khong-sot.db.test.ts` | không có dòng cũ nào đổi | thêm `company_work_areas` vào danh sách bảng phải quét | bảng mới có `company_id` |
+| `tests/nhap-excel-luu.test.ts` | không có dòng cũ nào đổi | thêm một câu trả lời rỗng cho câu xin khoá, và hai câu so: khoá đứng trước lần ghi đầu tiên của một lượt gỡ | cơ sở dữ liệu giả của ca trả lời theo thứ tự câu hỏi, nay có thêm câu xin khoá |
 | `tests/lop-rieng-ontology.test.ts` | bộ đọc migration chỉ thấy cột đầu của mỗi lệnh `alter table` | thấy mọi cột của một lệnh, ở cả hai hàng rào; thêm hai ca phá | 066 thêm ba cột trong một lệnh; bài đọc nhiều hơn, không nới |
