@@ -29,6 +29,26 @@ Kê ở Cổng Phạm vi, theo lối khuyên. Chưa tệp nào trong danh sách 
 | `mk/db.mk`, `.env.example`, `tools/deploy/len-ban.mjs`, `tools/deploy/dat-khoa.mjs`, `docs/van-hanh/README.md` | — |
 | các bài cũ trong bảng «Bài cũ đổi» của `contract.md` | — |
 
+## Thứ tự giám sát xếp, 22/12/2026
+
+Có hiệu lực khi chủ kho duyệt Cổng Phạm vi.
+
+1. Làm trước: tệp mới, và các tệp không nằm ở mục 2–4.
+2. Sau khi NT-D vào `main`: `company-config/{store,server,index}.ts`, `listings/inventory-read.ts`, `PendingUnit.yaml`,
+   `ontology/{actions,labels,relations}.yaml`, `src/generated/ontology.ts`, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`. Cần sớm
+   hơn chỗ nào thì hỏi riêng chỗ ấy.
+3. DT-9 sửa trước: `catalog/load-sql.ts`, `db/scripts/nap-danh-muc.ts`. `catalog/{index,server}.ts` chỉ thêm dòng xuất. Báo dãy C trước khi
+   sửa `listings/{add-listing,unit-search}.ts`. `.env.example` chỉ thêm biến.
+4. PR riêng, không lẫn vào PR tính năng: `tools/deploy/**`, `mk/db.mk` và dòng của `deploy.yml`. E4 đo bước đưa bản lên, nên Cổng Kế hoạch
+   phải định PR ấy vào trước lượt chấm, hoặc chuyển E4 sang hồ sơ của PR ấy.
+
 ## Chờ chủ kho
 
-- `.github/workflows/deploy.yml`: một dòng truyền `VNRE_API_KEY` cho hai môi trường, PR riêng. Phiên này bị chặn sửa thư mục ấy.
+`.github/workflows/deploy.yml`: các phiên máy đều bị chặn sửa thư mục ấy. Thêm đúng dòng này ngay dưới dòng `ANTHROPIC_API_KEY` ở cả hai
+việc `staging` và `production`:
+
+```yaml
+          VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
+```
+
+Môi trường chưa có khoá thì giá trị trống và bước nạp bỏ qua (AC-2), nên thêm dòng ở `production` không làm bản chính thức nhận danh sách.
