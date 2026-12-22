@@ -3,6 +3,7 @@
 // docs/plan/pham-vi-nap-tep-1.md).
 import { fold } from "@/modules/company-config";
 
+import { isFormulaError } from "./cell-readers";
 import type { FileOrigin } from "./file-context";
 import { isBrokenHeader } from "./guess";
 
@@ -270,7 +271,7 @@ const titlesAbove = (sheet: BookSheet, h: number): string[] =>
     .flatMap(
       (r) =>
         r
-          .filter((c) => (c ?? "").trim() !== "")
+          .filter((c) => (c ?? "").trim() !== "" && !isFormulaError(c))
           .join(" ")
           .trim() || [],
     )

@@ -10,6 +10,7 @@ import {
   contextAt,
   guessContexts,
   settledOf,
+  tableOfShape,
   type AboutLine,
   type ContextNames,
   type GuessInput,
@@ -17,6 +18,7 @@ import {
   type PriceUnit,
 } from "@/modules/imports";
 import type { ColumnMatch, StandardTarget } from "@/modules/imports";
+import { FORMULA_ERRORS } from "@/modules/imports/mark";
 
 interface AnswerLine {
   field: AboutLine["field"];
@@ -236,6 +238,85 @@ describe("file context guess", () => {
     expect(lines.at(-1)).toMatchObject({ count: 3 });
     const settled = settledOf(lines);
     expect(rows.every((r, i) => contextAt(settled, i, r).project === null)).toBe(true);
+  });
+
+  it("a formula's error names nothing, asks nothing and is counted nowhere", () => {
+    const targets = ["unitCode", null, null, "Unit.propertySubType", "Listing.listPrice"] as const;
+    const headers = ["Mã căn", "Dự án", "Phân khu", "Loại căn", "Giá"];
+    const read = (rows: string[][]) =>
+      guess({
+        id: "",
+        in: {
+          file: "bang hang.xlsx",
+          sheets: [{ name: "T", rows: rows.length, titles: [] }],
+          headers,
+          targets: [...targets],
+          rows,
+        },
+        lines: [],
+      });
+    const goods = [
+      ["A1", "Sông Mẫu", "Bến Thuyền", "Liền kề", "12,5"],
+      ["A2", "Đồi Mẫu", "Khu Lạ", "Nhà phố", "9,8"],
+    ];
+    const broken = FORMULA_ERRORS.map((e, i) => [`B${i}`, e, ` ${e.toLowerCase()}`, e, e]);
+    expect(read([...goods, ...broken]), "a formula's error was read as a word of the file").toEqual(
+      read(goods),
+    );
+    expect(read(goods).map((l) => l.contexts.length)).toEqual([2, 2, 1, 1]);
+    // More errors than prices: the unit is still read from the prices.
+    expect(read([...goods, ...broken]).at(-1)!.contexts[0]!.priceUnit).toBe("Billion");
+  });
+
+  it("a row whose project or phân khu is a formula's error takes neither from the wider places", () => {
+    const rows = [
+      ["A1", "Đồi Mẫu", "Rừng Thông"],
+      ["A2", "#REF!", "Rừng Thông"],
+      ["A3", "", "#N/A"],
+      ["A4", "", ""],
+    ];
+    const file = (these: string[][]) => ({
+      id: "",
+      in: {
+        file: "Hàng Sông Mẫu.xlsx",
+        sheets: [{ name: "Bến Thuyền", rows: these.length, titles: [] }],
+        headers: ["Mã căn", "Dự án", "Phân khu"],
+        rows: these,
+      },
+      lines: [],
+    });
+    const settled = settledOf(guess(file(rows)));
+    const wide: ImportContext[] = [
+      ...settled,
+      { scope: "file", complexName: "Khu Bến Thuyền", source: "file-name" },
+    ];
+    expect(
+      rows.map((r, i) => {
+        const at = contextAt(wide, i, r);
+        return [at.project?.name, at.complexName];
+      }),
+      "a formula's error was filled in like an empty cell",
+    ).toEqual([
+      ["Khu đô thị Đồi Mẫu", "Khu Rừng Thông"],
+      [undefined, "Khu Rừng Thông"],
+      ["Khu đô thị Sông Mẫu", undefined],
+      ["Khu đô thị Sông Mẫu", "Khu Bến Thuyền"],
+    ]);
+    // A column of errors alone says nothing of any row, so what holds for the file holds.
+    const dead = rows.map(([c]) => [c!, "#REF!", "#REF!"]);
+    expect(contextAt(settledOf(guess(file(dead))), 0, dead[0]!).project?.name).toBe(
+      "Khu đô thị Sông Mẫu",
+    );
+  });
+
+  it("a formula's error above the header is no word of the title", () => {
+    const rows = [["#REF!", "Hàng Sông Mẫu", "#DIV/0!"], ["#N/A"], ["Mã căn"], ["A1"]];
+    const t = tableOfShape([{ name: "T", rows, merges: [] }], {
+      sheet: 0,
+      headerRow: 2,
+      merged: [],
+    });
+    expect(t.origin.sheets[0]!.titleRows).toEqual(["Hàng Sông Mẫu"]);
   });
 
   it("a work area of a project nobody has settled says nothing about the phân khu", () => {
