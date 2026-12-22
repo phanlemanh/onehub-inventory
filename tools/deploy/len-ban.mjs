@@ -316,10 +316,14 @@ function tsxCommand(root, script) {
   ];
 }
 
+/** Exit code of nap-danh-muc.ts when it loaded without a file whose project VNRE already has (row DT-11). */
+const DANH_MUC_LEFT_OUT = 3;
+
 /**
  * Row NT-G: the catalog load of db/danh-muc/, then the match pass. The command gets the owner connection the migration
  * step uses (MIGRATE_DATABASE_URL) and the app's login connection as DATABASE_URL; its lines go to stderr, the step line
- * stays one. Red when it exits other than 0: a refused file (nothing written) or a failed load (rolled back).
+ * stays one. Red when it exits other than 0: a refused file (nothing written) or a failed load (rolled back). A file
+ * left out because VNRE already has its project (row DT-11) is not red: the rest is in, and the run's page names it.
  */
 function stepDanhMuc(root, env) {
   const dir = join(root, "db", "danh-muc");
@@ -335,6 +339,14 @@ function stepDanhMuc(root, env) {
   });
   const out = redact(`${r.stdout ?? ""}${r.stderr ?? ""}`, env).trim();
   if (out) process.stderr.write(`${out}\n`);
+  if (r.status === DANH_MUC_LEFT_OUT) {
+    if (env["GITHUB_ACTIONS"] === "true")
+      for (const l of out
+        .split("\n")
+        .filter((x) => x.startsWith("nap-danh-muc: bỏ ") && x.includes("đã có từ VNRE")))
+        process.stderr.write(`::warning::${l}\n`);
+    return;
+  }
   if (r.status !== 0) {
     const last = out.split("\n").filter(Boolean).pop()?.trim() || `mã ${r.status ?? "?"}`;
     throw new Red(`nạp danh mục đỏ: ${last}`);

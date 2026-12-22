@@ -2,7 +2,13 @@
 // reader talks to a fake VNRE that really listens on this machine; every red side has its pinned message.
 import { afterEach, describe, expect, it } from "vitest";
 
-import { planJoin, readVnrePage, tooManyGone, type VnreProject } from "@/modules/catalog";
+import {
+  planJoin,
+  readVnrePage,
+  repeatedNames,
+  tooManyGone,
+  type VnreProject,
+} from "@/modules/catalog";
 import {
   projectHints,
   projectName,
@@ -153,6 +159,33 @@ describe("vnre reader", () => {
       { slug: "hai", id: 2 },
     ]);
     expect(plan.make.map((p) => p.id)).toEqual([3, 4, 5, 6]);
+  });
+
+  it("a file of ours may not make a second project of a name VNRE has, unless it was there first", () => {
+    const ofVnre = [
+      { slug: "vnre-1", names: ["[MAU] Sông Xanh"] },
+      { slug: "vnre-3", names: ["[MAU] Hồ Tây"] },
+      { slug: "vnre-2", names: ["[MAU] Hồ Tây"] },
+      // Joined to a file of ours: known by VNRE's name and by the file's.
+      { slug: "mau-doi", names: ["[MAU] Đồi Mới", "[MAU] Đồi"] },
+    ];
+    const files = [
+      { slug: "a", name: "[MAU]  SONG xanh" },
+      { slug: "b", name: "[MAU] Hồ Tây" },
+      { slug: "c", name: "[MAU] Đồi" },
+      { slug: "d", name: "[MAU] Sông Xanh 2" },
+      { slug: "co-truoc", name: "[MAU] Hồ Tây" },
+      { slug: "vnre-1", name: "[MAU] Sông Xanh" },
+    ];
+    const known = new Set(["co-truoc", "vnre-1", "mau-doi"]);
+    expect(
+      repeatedNames(files, known, ofVnre, projectNameKey).map((r) => [r.slug, r.use]),
+      "2 catalog projects for one name",
+    ).toEqual([
+      ["a", ["vnre-1"]],
+      ["b", ["vnre-2", "vnre-3"]],
+      ["c", ["mau-doi"]],
+    ]);
   });
 
   it("the list may lose a tenth of its projects, not more", () => {

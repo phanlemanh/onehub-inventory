@@ -117,6 +117,31 @@ export function planJoin(
   };
 }
 
+export interface RepeatedName {
+  /** The project the file would make. */
+  slug: string;
+  name: string;
+  /** The keys of the VNRE projects that have that name already: the file must use one of them. */
+  use: string[];
+}
+
+/**
+ * The projects of our own files that would be a second project of a name VNRE has. A project already in the catalog is
+ * none: it was there first, and its file loads as it always did.
+ */
+export function repeatedNames(
+  files: readonly { slug: string; name: string }[],
+  known: ReadonlySet<string>,
+  ofVnre: readonly { slug: string; names: readonly string[] }[],
+  nameKey: (name: string) => string,
+): RepeatedName[] {
+  return files.flatMap(({ slug, name }) => {
+    if (known.has(slug)) return [];
+    const same = ofVnre.filter((p) => p.names.some((n) => nameKey(n) === nameKey(name)));
+    return same.length > 0 ? [{ slug, name, use: same.map((p) => p.slug).sort() }] : [];
+  });
+}
+
 /** More than a tenth of the known projects gone at once reads as a broken answer, not as news. */
 export const tooManyGone = (known: number, gone: number): boolean => gone * 10 > known;
 

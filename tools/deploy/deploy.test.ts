@@ -3445,6 +3445,30 @@ describe("deploy step vnre", () => {
     });
   }
 
+  it("a catalog file left out because VNRE has its project does not stop the deploy, and GitHub shows which", async () => {
+    const ctx = await fresh("staging");
+    ctx.env["GITHUB_ACTIONS"] = "true";
+    const line =
+      "nap-danh-muc: bỏ a.json: dự án [MAU] Khu đã có từ VNRE — dùng khoá vnre-7 trong tệp";
+    const says = (code: number) => {
+      const cmd = join(ctx.fake, `danh-muc-${code}`);
+      writeFileSync(cmd, `#!/bin/sh\necho '${line}'\necho 'nap-danh-muc: xong'\nexit ${code}\n`, {
+        mode: 0o755,
+      });
+      return cmd;
+    };
+    ctx.env["DANH_MUC_CMD"] = says(3);
+    const r = await deploy(ctx, "staging");
+    green(ctx, "staging", r);
+    expect(r.stderr.split("\n").filter((l) => l.startsWith("::warning::"))).toEqual([
+      `::warning::${line}`,
+    ]);
+    // Any other code still stops it.
+    const next = await fresh("staging");
+    next.env["DANH_MUC_CMD"] = says(4);
+    expect((await deploy(next, "staging")).code).not.toBe(0);
+  });
+
   it("a load that dies without a word still gets its line, and GitHub shows it on the run's page", async () => {
     const ctx = await fresh("staging");
     ctx.env["GITHUB_ACTIONS"] = "true";

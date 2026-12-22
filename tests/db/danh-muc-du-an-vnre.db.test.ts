@@ -21,6 +21,7 @@ import {
   type FakeVnre,
 } from "../fixtures/vnre/server";
 import type { Person } from "./bang-quyen-world";
+import { fileCases } from "./danh-muc-du-an-vnre-tep";
 import {
   copiedWorlds,
   doors,
@@ -328,6 +329,8 @@ describe("AC-1 · load twice", () => {
     expect(await same()).toBe(false);
   });
 });
+
+fileCases({ scene, load });
 
 describe("AC-2 · a failed load changes nothing", () => {
   /** What the printed line says of each failure. */
