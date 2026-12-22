@@ -614,11 +614,17 @@ export const SCENES = {
       w.startService();
       await expiredPage(page, w);
       await askForCode(page, "Quét lại mã");
+      const { id: attemptId } = (await w.code())!;
       expect((await page.request.post(`${DOOR}/disconnect`, { data: {} })).status()).toBe(200);
       await until(() => !w.zalo.codeOpen(), "the scan went on after the disconnection");
-      w.zalo.confirm();
-      await sleep(2_000);
-      expect((await w.row())!.state).toBe("disconnected");
+      // The phone was quicker than the disconnection: the sign-in arrives after it.
+      const { instance } = w.line.last();
+      const late = await w.say({
+        instance,
+        attempts: [{ attemptId, step: "connected", name: NAME }],
+      });
+      expect(late.status).toBe(200);
+      expect((await w.row())!.state, "late sign-in revived channel").toBe("disconnected");
       expect((await w.row())!["account_name"]).toBeNull();
       await noImageLeft(w);
     },
@@ -764,7 +770,7 @@ function expiries(): Record<`hết phiên · ${string}`, Scene> {
           await page.evaluate(() => void ((window as { here?: boolean }).here = true));
           w.zalo[end]();
           await w.reaches("expired", "the ended session was not told", 40_000);
-          const opened = w.zalo.opened();
+          const tried = w.zalo.tried();
           await page.clock.fastForward(61_000);
           await expect(banner(page), "no notice").toContainText("Zalo của sàn hết phiên");
           expect(await page.evaluate(() => (window as { here?: boolean }).here)).toBe(true);
@@ -778,7 +784,7 @@ function expiries(): Record<`hết phiên · ${string}`, Scene> {
             "the service stopped calling",
             30_000,
           );
-          expect(w.zalo.opened(), "reconnected after expiry").toBe(opened);
+          expect(w.zalo.tried(), "reconnected after expiry").toBe(tried);
           expect(w.keyHash(), "key file left after expiry").toBeNull();
 
           await banner(page).getByRole("button", { name: "Quét lại mã" }).click();

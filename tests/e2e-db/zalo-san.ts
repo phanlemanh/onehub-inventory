@@ -296,6 +296,8 @@ export type Place = "database" | "calls" | "log" | "files";
 
 /** The places where `marker` can be read, in the order database, calls, log, files. */
 export async function seenIn(w: World, marker: string): Promise<Place[]> {
+  // The files are partly raw bytes: one character a byte, and the marker written the same way, or a name with an accent
+  // would never be found.
   const files = readdirSync(w.dir).map((name) => readFileSync(join(w.dir, name), "latin1"));
   const places: Record<Place, string> = {
     database: await dump(w.owner),
@@ -303,7 +305,10 @@ export async function seenIn(w: World, marker: string): Promise<Place[]> {
     log: w.output(),
     files: files.join("\n"),
   };
-  return (Object.keys(places) as Place[]).filter((place) => places[place].includes(marker));
+  const bytes = Buffer.from(marker, "utf8").toString("latin1");
+  return (Object.keys(places) as Place[]).filter((place) =>
+    places[place].includes(place === "files" ? bytes : marker),
+  );
 }
 
 export const modeOf = (path: string) => (statSync(path).mode & 0o777).toString(8);

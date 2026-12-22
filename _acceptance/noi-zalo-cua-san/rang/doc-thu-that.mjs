@@ -44,6 +44,10 @@ export function problems(lines, changed) {
   });
   const stopped = lines.findIndex((l) => l.step === "service-stopped");
   const back = lines.findIndex((l) => l.step === "reconnected");
+  const first = lines.findIndex((l) => l.step === "connected");
+  // Without the scan that made the first connection, the log was not copied and «no new scan» would say nothing.
+  if (!lines.slice(0, first).some((l) => l.step === "code-created" && l.source === "service"))
+    out.push("the scan of the first connection is not told");
   if (lines.slice(stopped, back).some((l) => l.step === "code-created"))
     out.push("a new scan before the reconnection");
   const told = lines.filter((l) => l.step !== "code-created");
@@ -109,6 +113,12 @@ const reds = [
     }),
     none,
     "a new scan before the reconnection",
+  ],
+  [
+    "the scans not copied from the log",
+    lines.filter((l) => l.step !== "code-created"),
+    none,
+    "the scan of the first connection is not told",
   ],
   [
     "a file changed since",

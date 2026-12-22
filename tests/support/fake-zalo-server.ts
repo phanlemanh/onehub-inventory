@@ -19,6 +19,7 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   let down = false;
   let most = 0;
   let opened = 0;
+  let tried = 0;
   let hanging = 0;
   let codes = 0;
 
@@ -53,6 +54,7 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       return say(response, { type: "code", image });
     }
     if (url.pathname === "/listen") {
+      tried++;
       const session = request.headers.authorization ?? "";
       if (!sessions.has(session)) return void response.writeHead(401).end();
       if (hanging > 0) return void hanging--; // no answer, not even a refusal
@@ -73,6 +75,8 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     maxOpen: () => most,
     /** How many connections were ever opened. */
     opened: () => opened,
+    /** How many times a service asked for a connection, refused or not. */
+    tried: () => tried,
     codesGiven: () => codes,
     codeOpen: () => code !== null,
     scan(by: string) {

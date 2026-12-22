@@ -10,6 +10,7 @@ import pg from "pg";
 import type { CodeView } from "@/modules/messaging/channel";
 import { DB_URL } from "../../playwright.db.config";
 import { expect, test } from "../../tools/e2e_templates/fixture";
+import { dungYen } from "../e2e/dung-yen";
 import { chupAnh } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import {
@@ -116,13 +117,7 @@ const CODE_STATES = [
 
 async function axe(page: import("@playwright/test").Page): Promise<string[]> {
   // Colours are read once the dialog has faded in; a spinner never ends and is not waited for.
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity,
-      ),
-  );
+  await dungYen(page);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("nextjs-portal")

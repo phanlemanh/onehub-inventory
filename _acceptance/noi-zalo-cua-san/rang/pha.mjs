@@ -137,6 +137,12 @@ try {
         { cwd: dir, env },
       ) && ok;
   } else {
+    // What pha.pw.ts asks to know which code the dev server serves.
+    mkdirSync(join(dir, "src/app/api/pha-do"), { recursive: true });
+    writeFileSync(
+      join(dir, "src/app/api/pha-do/route.ts"),
+      'export const dynamic = "force-dynamic";\nexport const GET = () => new Response("goc");\n',
+    );
     const r = spawnSync(
       "npx",
       ["playwright", "test", "-c", `${RANG}/playwright.config.ts`, "--grep", `${id} `],

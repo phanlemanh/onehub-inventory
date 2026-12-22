@@ -200,6 +200,25 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  // Every try is refused here, so only a count of the tries can see it.
+  "E5 thử lại chìa đã bị từ chối": {
+    scene: "hết phiên · chìa bị từ chối",
+    want: ["reconnected after expiry"],
+    files: [
+      [
+        RUNNER,
+        "this.#remove();\n    if (generation === undefined) return;",
+        "if (generation === undefined) return;",
+      ],
+    ],
+    functions: [
+      [
+        WORK,
+        "if v_channel.state in ('connected', 'dropped') then",
+        "if v_channel.state in ('connected', 'dropped', 'expired') then",
+      ],
+    ],
+  },
   "E5 bỏ phép kiểm vai ở App Shell": {
     scene: "lời báo chỉ cho quản trị sàn",
     want: ["ListAgent is told"],
@@ -225,6 +244,18 @@ const BREAKS: Record<string, Break> = {
         REPORT,
         `set state = case r."state" when`,
         `set disconnected_by = null, disconnected_at = null, state = case r."state" when`,
+      ],
+    ],
+  },
+  // Only the late sign-in gets through: with the whole guard gone the scan itself comes back to life, which is another fault.
+  "E6 nhận đăng nhập tới sau khi ngắt": {
+    scene: "ngắt lúc đang quét lại",
+    want: ["late sign-in revived channel"],
+    functions: [
+      [
+        REPORT,
+        "elsif v_code.step not in ('asking', 'waiting', 'scanned') then",
+        "elsif v_code.step not in ('asking', 'waiting', 'scanned') and r.\"step\" <> 'connected' then",
       ],
     ],
   },
@@ -262,6 +293,19 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  "E8 để tên người giữ số trong tệp": {
+    scene: "chìa phiên không lộ",
+    want: ["code or name seen (connected)"],
+    files: [
+      [RUNNER, "import { log } from", 'import { writeFileSync } from "node:fs";\nimport { log } from'],
+      [
+        RUNNER,
+        "    this.#held = { generation: accepted.generation, key: attempt.login.key };",
+        `    this.#held = { generation: accepted.generation, key: attempt.login.key };
+    writeFileSync(\`${"$"}{this.#deps.dir}/ten.txt\`, attempt.name ?? "");`,
+      ],
+    ],
+  },
   "E8 in lỗi thô của thư viện": {
     scene: "chìa phiên không lộ",
     want: ["session seen (after a crash) in", '"log"'],
@@ -290,6 +334,27 @@ function functionOf(name: string): string {
   return text.slice(from, to + 4).replace("create function", "create or replace function");
 }
 
+/** A page of the copy that says what this file last wrote into it (pha.mjs puts it there before the server starts). */
+const PROBE = "src/app/api/pha-do/route.ts";
+let probes = 0;
+
+/**
+ * Waits until the dev server serves what is on the disk. The system tells of file changes in the order they were made, and
+ * late when it is busy, so a page written after the break and served means the break is served too. A fixed wait of two
+ * seconds let the old code answer, and the break looked harmless.
+ */
+async function served(baseURL: string): Promise<void> {
+  const mark = `pha-${process.pid}-${++probes}`;
+  writeFileSync(PROBE, readFileSync(PROBE, "utf8").replace(/"[^"]*"\);$/m, `"${mark}");`));
+  const end = Date.now() + 90_000;
+  while (Date.now() < end) {
+    const answer = await fetch(new URL("/api/pha-do", baseURL)).catch(() => null);
+    if (answer?.ok && (await answer.text()) === mark) return;
+    await sleep(250);
+  }
+  throw new Error("the dev server never served the change");
+}
+
 let owner: pg.Client;
 test.beforeAll(async () => {
   if (process.env["ZALO_BAN_SAO"] !== process.cwd())
@@ -304,7 +369,8 @@ test.afterAll(async () => {
 for (const [name, { scene, want, files = [], functions = [], without }] of Object.entries(BREAKS))
   test(name, async ({ page, browser, baseURL }) => {
     const { run, ms = 90_000 }: Scene = (SCENES as Record<string, Scene>)[scene]!;
-    test.setTimeout(ms + 60_000);
+    test.setTimeout(ms + 240_000);
+    const inProduct = files.some(([file]) => file.startsWith("src/"));
     const before = new Map(files.map(([file]) => [file, readFileSync(file, "utf8")]));
     const rule =
       without &&
@@ -325,13 +391,14 @@ for (const [name, { scene, want, files = [], functions = [], without }] of Objec
       if (without)
         await owner.query(`alter table messaging_channel_codes drop constraint ${without}`);
       for (const text of changed.values()) await owner.query(text);
-      if (files.some(([file]) => file.startsWith("src/"))) await sleep(2_000); // the dev server sees the change
+      if (inProduct) await served(baseURL!);
       await run(page, w, browser);
     } catch (error) {
       failure = String((error as Error).message);
     } finally {
       await w.stop();
       for (const [file, text] of before) writeFileSync(file, text);
+      if (inProduct) await served(baseURL!); // the next break starts from the whole product
       for (const [fn] of functions) await owner.query(functionOf(fn));
       if (without)
         await owner.query(

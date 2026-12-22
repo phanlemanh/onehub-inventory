@@ -9,6 +9,7 @@ import pg from "pg";
 
 import { DB_URL } from "../../../playwright.db.config";
 import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
+import { eventsOf } from "./nhat-ky.mjs";
 import {
   banner,
   makeWorld,
@@ -44,28 +45,21 @@ test("thử thật", async ({ page, context, baseURL }) => {
     readFileSync("services/zalo/node_modules/zca-js/package.json", "utf8"),
   ) as { version: string };
   const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const lines: string[] = [];
+  const lines: { at: string }[] = [];
   const note = (step: string, source: "service" | "screen" | "person", at = new Date()) =>
-    void lines.push(
-      JSON.stringify({
-        step,
-        at: at.toISOString(),
-        source,
-        adapter: `zca-js@${version}`,
-        env: "trial",
-        commit,
-      }),
-    );
+    void lines.push({
+      step,
+      at: at.toISOString(),
+      source,
+      adapter: `zca-js@${version}`,
+      env: "trial",
+      commit,
+    } as { at: string });
   /** Copies an event of the service's log, with the time the service gave it. */
   const logged = async (service: Service, event: string, step: string, ms: number) => {
-    const find = () =>
-      service.output
-        .split("\n")
-        .filter((l) => l.startsWith("{"))
-        .map((l) => JSON.parse(l) as { event: string; at: string; code?: number })
-        .find((l) => l.event === event);
+    const find = () => eventsOf(service.output, event)[0];
     await until(() => !!find(), `the service never logged ${event}`, ms);
-    note(step, "service", new Date(find()!.at));
+    note(step, "service", new Date(find()!));
   };
   const guide = await context.newPage();
   try {
@@ -121,8 +115,13 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await page.bringToFront();
     await expect(banner(page)).toContainText("Zalo của sàn hết phiên", { timeout: 90_000 });
     note("notice-shown", "screen");
+    // Every code either service asked Zalo for: none may stand between the stop and the reconnection.
+    for (const { output } of [first, second])
+      for (const at of eventsOf(output, "code-created"))
+        note("code-created", "service", new Date(at));
+    lines.sort((a, b) => a.at.localeCompare(b.at));
     mkdirSync(dirname(FILE), { recursive: true });
-    writeFileSync(`${FILE}.tmp`, `${lines.join("\n")}\n`);
+    writeFileSync(`${FILE}.tmp`, `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`);
     renameSync(`${FILE}.tmp`, FILE);
     await tell(guide, "Xong", "Bài thử đạt. Bạn có thể đóng cửa sổ này.", "Đóng");
   } finally {
