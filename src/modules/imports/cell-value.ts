@@ -5,11 +5,26 @@ import { attributeFits, canMove } from "@/modules/listings";
 import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
-import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
-import { holds, isAskedReason, isFarPrice, type ColumnFacts } from "./column-facts";
-import { readYesNo } from "./guess";
+import {
+  isExcelDate,
+  readDate,
+  readFloor,
+  readNumberText,
+  readPriceCell,
+  readPriceIn,
+} from "./cell-readers";
+import {
+  holds,
+  isAskedReason,
+  isFarPrice,
+  ownFieldOf,
+  yesNoReaderOf,
+  type ColumnFacts,
+} from "./column-facts";
+import { readYesNoWhole } from "./guess";
 import type { LayerView, Mark, ValueChoice } from "./mark";
 import {
+  depositOf,
   hasDeposit,
   holdsPersonalPart,
   oncePerText,
@@ -41,7 +56,7 @@ export interface CellMark {
    * Row NT-C3: a cell of several parts split (split-cell.ts). `read` is the text the column read its value from; the note
    * parts go to the row's note, the signal to the row's proposal.
    */
-  split?: { read: string; note: string[]; signal: SaleSignal | null };
+  split?: { read: string; note: string[]; signal: SaleSignal | null; sale?: string[] };
   /** Row NT-C3: a cell of a column that splits has a «đã cọc» part; the preview counts it (d-20261220T094128Z-16). */
   deposit?: true;
 }
@@ -160,16 +175,23 @@ export function markValue(target: Target, raw: string, ctx: ValueContext): CellM
   const outcome = splitOf(target, raw, ctx);
   // Every cell of a column that splits with a «đã cọc» part is counted, split or not (d-20261220T094128Z-16).
   const kind = ctx.facts?.splitAs;
+  // A yes-or-no cell may hold it with no separator, «có đã cọc»: its split has made it a note part of its own.
+  const inNote = kind === "yes-no" && outcome?.split === true && outcome.note.some(depositOf);
   const deposit =
-    ctx.facts && kind && splitReadOf(ctx.facts, kind).deposit(raw)
+    ctx.facts && kind && (splitReadOf(ctx.facts, kind).deposit(raw) || inNote)
       ? { deposit: true as const }
       : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
-  const { read, note, signal } = outcome;
+  const { read, note, signal, sale } = outcome;
   const value = markWhole(target, read, ctx);
   // The column read the part as it reads a cell; a cell that reads as written is still changed by its split.
   const mark = value.mark === "keep" ? { mark: "fixed" as const, why: "split" } : {};
-  return { ...value, ...mark, split: { read, note, signal }, ...deposit };
+  return {
+    ...value,
+    ...mark,
+    split: { read, note, signal, ...(sale ? { sale } : {}) },
+    ...deposit,
+  };
 }
 
 /**
@@ -205,7 +227,8 @@ function splitOfText(
     const key = groupKey(part);
     return partKeys.has(key) || aliasByGroup(ctx.layer.aliases, field, key) !== undefined;
   };
-  const plan = planSplit(raw, kind, reads);
+  const yesNo = yesNoReaderOf(ownFieldOf(target, ctx.layer)?.name ?? "");
+  const plan = planSplit(raw, kind, reads, yesNo);
   if (!plan.split) return plan;
   const doubt = (text: string) => isAskedReason(markWhole(target, text, noChoice).why);
   return doubt(raw) || doubt(plan.read) ? null : plan;
@@ -337,8 +360,14 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPriceCell(raw, ctx.facts?.priceUnit === "billion");
-      if (!p) return ask("price-unread");
+      const said = ctx.facts?.priceAs;
+      const p = said
+        ? readPriceIn(raw, said)
+        : readPriceCell(raw, ctx.facts?.priceUnit === "billion");
+      if (!p)
+        return ask(
+          said === "MillionPerSqm" && readNumberText(raw) ? "price-per-sqm" : "price-unread",
+        );
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
         value: p.value,
@@ -382,7 +411,8 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
     value = read?.value ?? null;
   } else if (field.kind === "date") value = readDate(raw, { readOn: ctx.today, notFuture: false });
   else if (field.kind === "boolean") {
-    value = readYesNo(raw);
+    // A yes or no with other words is not read by its first word: those words would be lost (nap-tep-co-khong-giu-chu).
+    value = readYesNoWhole(raw, field.name);
   } else if (field.kind === "single_select") {
     const options = field.options;
     const words: ClosedSet = { source: options, entries: () => options.map((o): Entry => [o, o]) };

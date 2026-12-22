@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
 import { answerSpelling, ownFieldName, type Choices, type ColumnMatch } from "../mark";
-import { saleSignalOf, splitCell } from "../split-cell";
+import { saleTextsOf } from "../split-cell";
 import {
   depositCount,
   isAskedReason,
@@ -249,9 +249,7 @@ function splitGroupsOf(marked: MarkedTable, rows: readonly (readonly string[])[]
       if (!cell.split) return;
       const raw = rows[r]?.[j] ?? "";
       // The sale words as written join the key: «đã bán T11» is shown going to the proposal, not hidden behind «đã bán».
-      const sale = splitCell(raw)
-        .map((p) => p.text)
-        .filter((t) => saleSignalOf(t) !== null);
+      const sale = saleTextsOf(raw, cell.split);
       const key = JSON.stringify([j, cell.split.read, cell.split.note, sale]);
       const known = groups.get(key);
       groups.set(

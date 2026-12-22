@@ -14,6 +14,7 @@ import { resolveUnitCode } from "@/modules/catalog";
 import { readCatalogUnits } from "@/modules/catalog/server";
 import {
   addPendingUnit,
+  holdMatches,
   lookupInCompany,
   resolveProject,
   setUnitProject,
@@ -264,6 +265,9 @@ export async function addListing(
   const name = await keeperName(c, keeper, who.userId);
   if (!name) return { kind: "invalid", why: "keeper" };
 
+  // Before the project and the unit this writes: a pass that matches many units (an import) takes them in this order,
+  // and an open listing it makes at this moment is then seen below (row NT-D, company-config match-hold.ts).
+  await holdMatches(c);
   let target: Target;
   // Row DT-7: the catalog unit's subtype, the kind the typed values follow when the draft chose none.
   let catalogSubType: string | null = null;

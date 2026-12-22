@@ -12,6 +12,7 @@ import { ownSourceOf, type OwnField, type UnitAttributesChange } from "../save-d
 import {
   PROPERTY_SUB_TYPES,
   effectiveAttributes,
+  restoredSource,
   type CatalogAttributes,
   type OwnAttributes,
   type UnitAttributeField,
@@ -114,8 +115,8 @@ export function attributeUndo(
   for (const f of attributes) {
     const value = before[f];
     (back as Record<string, unknown>)[f] = value ?? null;
-    if (value !== undefined && before[ownSourceOf(f) as keyof typeof before] === "File")
-      sources[f] = "File";
+    const source = restoredSource(before[ownSourceOf(f) as keyof typeof before]);
+    if (value !== undefined && source) sources[f] = source;
   }
   return Object.keys(sources).length > 0 ? { ...back, sources } : back;
 }

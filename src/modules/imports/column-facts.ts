@@ -5,8 +5,9 @@
 // such a cell is marked exactly as before.
 import { groupKey } from "@/modules/company-config";
 
-import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
-import { wordsIn } from "./guess";
+import { isShortDate, readDate, readPriceCell, readPriceIn, saysBillions } from "./cell-readers";
+import type { PriceUnit } from "./file-context";
+import { deniesNext, readYesNoPart, wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
   hasDeposit,
@@ -16,6 +17,7 @@ import {
   splitCell,
   twinsOf,
   type SplitKind,
+  type YesNoReader,
 } from "./split-cell";
 import { VALUE_CONCEPTS, type Target } from "./targets";
 
@@ -25,6 +27,8 @@ export const ASKED_REASONS = [
   "excel-date",
   "number-two-ways",
   "duplicate-unit",
+  "other-project",
+  "price-per-sqm",
 ] as const;
 export type AskedReason = (typeof ASKED_REASONS)[number];
 export const isAskedReason = (why: string): why is AskedReason =>
@@ -33,6 +37,8 @@ export const isAskedReason = (why: string): why is AskedReason =>
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
   priceUnit?: "billion";
+  /** Row NT-D (AC-6): the unit said for the file's prices; it stands over the one the column shows. */
+  priceAs?: PriceUnit;
   /** The middle price of the column, in đồng: a price more than FAR times away from it is asked. */
   priceMedian?: number;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
@@ -42,6 +48,8 @@ export interface ColumnFacts {
    * file was taken for the same unit.
    */
   leftRows?: number[];
+  /** Row NT-D, on the unit code column: the rows (0-based) of words alone, which make no unit. */
+  textRows?: number[];
   /**
    * Row NT-C2, on a free text column of a standard field: the group key of each spelling written more than one way, and
    * the spelling on most cells of the group, which every cell of it takes.
@@ -70,15 +78,34 @@ const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]
  * the unit code, the tower, a part of the code and every other column never split, so «Ocean Park 2 – The Empire» stays
  * one name.
  */
-export function splitKindOf(column: ColumnMatch): SplitKind | null {
+export function splitKindOf(column: ColumnMatch, layer: LayerView): SplitKind | null {
   const t = column.target;
   if (!t || column.mark === "block" || "skip" in t) return null;
   if ("standard" in t) {
     if (VALUE_CONCEPTS[t.standard] || t.standard === "Unit.directionFaces") return "closed";
     return ONE_SPELLING_FIELDS.has(t.standard) ? "free" : null;
   }
-  return column.why === "code-part" ? null : "field";
+  if (column.why === "code-part") return null;
+  return ownFieldOf(t, layer)?.kind === "boolean" ? "yes-no" : "field";
 }
+
+/** The company's own field a target writes: one it has, or the one the file makes (code ""); undefined when retired. */
+export function ownFieldOf(
+  target: Target,
+  layer: LayerView,
+): LayerView["fields"][number] | undefined {
+  if ("custom" in target) return layer.fields.find((f) => f.code === target.custom);
+  if ("newField" in target) return { code: "", ...target.newField };
+  return undefined;
+}
+
+/** How a yes-or-no column reads the first part of a cell, by its field's name (readYesNoPart). */
+export const yesNoReaderOf =
+  (fieldName: string): YesNoReader =>
+  (part) => {
+    const read = readYesNoPart(part, fieldName);
+    return read && { read: read.read, rest: read.rest, denies: deniesNext(read) };
+  };
 
 /** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
 export type ReadsPart = (target: Target, part: string) => boolean;
@@ -95,12 +122,17 @@ function splitFacts(
   layer: LayerView,
   readsPart: ReadsPart,
 ): { facts: ColumnFacts; reads: string[] } {
-  const kind = splitKindOf(column);
+  const kind = splitKindOf(column, layer);
+  const yesNo = yesNoReaderOf(column.target ? (ownFieldOf(column.target, layer)?.name ?? "") : "");
   // Every rule below reads a cell by its text alone, so each distinct text is read once: a column repeats its texts on
   // every row, and the redaction rule run per cell cost most of a file's reading (CI quick suite, NT-C3).
   const distinct = [...new Set(cells)];
   const partsOf = oncePerText((raw) => splitCell(raw).length);
-  const many = new Set(cells.flatMap((raw, r) => (partsOf(raw) >= 2 ? [r] : [])));
+  // A yes-or-no cell of one part still splits when words follow its yes or no word (nap-tep-co-khong-giu-chu).
+  const restOf = oncePerText((raw) => (yesNo(raw)?.rest ?? "") !== "");
+  const many = new Set(
+    cells.flatMap((raw, r) => (partsOf(raw) >= 2 || (kind === "yes-no" && restOf(raw)) ? [r] : [])),
+  );
   const none = { facts: {}, reads: [...cells] };
   // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
   const deposits = kind !== null && distinct.some(hasDeposit);
@@ -126,7 +158,7 @@ function splitFacts(
     return wholeKeys.has(key) || aliasKeys.has(key);
   });
   // A cell's plan, like whether it splits, holds personal data or is a twin, depends on its text alone.
-  const planOf = oncePerText((raw) => planSplit(raw, kind, reads));
+  const planOf = oncePerText((raw) => planSplit(raw, kind, reads, yesNo));
   let needed = deposits;
   const read = cells.map((raw, r) => {
     if (!many.has(r) || look.part(raw) || whole.has(r)) return raw;
@@ -185,13 +217,19 @@ function medianOf(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
+function priceFacts(header: string, cells: readonly string[], said?: PriceUnit): ColumnFacts {
   const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
   const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
+  const prices = cells.flatMap(
+    (c) => (said ? readPriceIn(c, said) : readPriceCell(c, inBillions)) ?? [],
+  );
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
-    ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
+    ...(said
+      ? { priceAs: said }
+      : prices.some((p) => p.why === "price-billion")
+        ? { priceUnit: "billion" as const }
+        : {}),
     ...(median !== undefined && prices.some((p) => isFarPrice(p.value, median))
       ? { priceMedian: median }
       : {}),
@@ -235,7 +273,14 @@ export function holds(
 export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
-  ctx: { layer: LayerView; today: string; values: Choices["values"]; readsPart: ReadsPart },
+  ctx: {
+    layer: LayerView;
+    today: string;
+    values: Choices["values"];
+    readsPart: ReadsPart;
+    /** Row NT-D: the price unit said for the file. */
+    priceAs?: PriceUnit | undefined;
+  },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
@@ -248,7 +293,7 @@ export function withFacts(
     const kind = holds(c.target, ctx.layer);
     const split = splitFacts(c, all, ctx.layer, ctx.readsPart);
     let facts: ColumnFacts = {};
-    if (kind === "price") facts = priceFacts(c.header, cells);
+    if (kind === "price") facts = priceFacts(c.header, cells, ctx.priceAs);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
@@ -274,12 +319,13 @@ export const factsAt = (
   const shift = (rows: readonly number[]) =>
     rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
   return columns.map((c) =>
-    c.facts?.leftRows || c.facts?.wholeRows
+    c.facts?.leftRows || c.facts?.wholeRows || c.facts?.textRows
       ? {
           ...c,
           facts: {
             ...c.facts,
             ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
+            ...(c.facts.textRows ? { textRows: shift(c.facts.textRows) } : {}),
             ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
           },
         }

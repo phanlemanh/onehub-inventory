@@ -1,0 +1,355 @@
+// Row NT-D (nap-tep-boi-canh-va-bo-sung), E1: what the machine says a file is about, on the hand-written answers of
+// tests/fixtures/nhap-excel/boi-canh/dap-an.json. One describe, run by name from the record's chay.sh.
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import type { ProjectChoice } from "@/modules/company-config";
+import {
+  answered,
+  contextAt,
+  guessContexts,
+  settledOf,
+  type AboutLine,
+  type ContextNames,
+  type GuessInput,
+  type ImportContext,
+  type PriceUnit,
+} from "@/modules/imports";
+import type { ColumnMatch, StandardTarget } from "@/modules/imports";
+
+interface AnswerLine {
+  field: AboutLine["field"];
+  value: string | null;
+  mark: string;
+  source?: string;
+  why: string;
+  at?: string;
+  also?: [string, string];
+  example?: string;
+}
+interface GuessCase {
+  id: string;
+  in: {
+    file: string;
+    sheets: { name: string | null; rows: number; titles: string[] }[];
+    codes?: [string, number][];
+    codeRows?: number;
+    headers?: string[];
+    targets?: (StandardTarget | null)[];
+    rows?: string[][];
+    areas?: { project: string; at: number; complex?: string; kind?: string; price?: string }[];
+  };
+  lines: AnswerLine[];
+}
+type AnswerContext = Omit<ImportContext, "project"> & { project?: string | null };
+interface RowCase {
+  id: string;
+  contexts: AnswerContext[];
+  row: number;
+  cells: string[];
+  at: {
+    project?: string | null;
+    complexName?: string;
+    propertySubType?: string;
+    priceUnit?: string;
+  };
+}
+const ANSWERS = JSON.parse(
+  readFileSync(new URL("./fixtures/nhap-excel/boi-canh/dap-an.json", import.meta.url), "utf8"),
+) as {
+  names: {
+    projects: { key: string; name: string; own?: boolean }[];
+    complexes: [string, string][];
+  };
+  guess: GuessCase[];
+  rows: RowCase[];
+};
+
+const OWN = "00000000-0000-4000-8000-000000000001";
+const choice = (key: string): ProjectChoice =>
+  ANSWERS.names.projects.find((p) => p.key === key)!.own
+    ? { pendingSubdivisionId: OWN }
+    : { subdivisionKey: key };
+const nameOf = (key: string) => ANSWERS.names.projects.find((p) => p.key === key)!.name;
+
+const names = (areas: NonNullable<GuessCase["in"]["areas"]>): ContextNames => ({
+  projects: ANSWERS.names.projects.map((p) =>
+    p.own
+      ? { source: "company", pendingSubdivisionId: OWN, name: p.name }
+      : { source: "catalog", subdivisionKey: p.key, name: p.name },
+  ),
+  complexes: ANSWERS.names.complexes.map(([subdivisionKey, name]) => ({ subdivisionKey, name })),
+  areas: areas.map((a) => ({
+    project: choice(a.project) as { subdivisionKey: string },
+    subdivisionName: nameOf(a.project),
+    ...(a.complex ? { complexName: a.complex } : {}),
+    ...(a.kind ? { propertySubType: a.kind as "Townhouse" } : {}),
+    ...(a.price ? { priceUnit: a.price as PriceUnit } : {}),
+    lastUsedAt: `2026-12-${String(a.at).padStart(2, "0")}T00:00:00.000Z`,
+  })),
+});
+
+function guess(c: GuessCase, over: Partial<GuessInput> = {}): AboutLine[] {
+  const headers = c.in.headers ?? ["Mã căn"];
+  const targets = c.in.targets ?? headers.map((_, i) => (i === 0 ? ("unitCode" as const) : null));
+  let from = 0;
+  const sheets = c.in.sheets.map((s) => {
+    const at = { name: s.name, from, to: from + s.rows, titleRows: s.titles };
+    from = at.to;
+    return at;
+  });
+  return guessContexts({
+    origin: { fileName: c.in.file, sheets },
+    columns: headers.map((header, index): ColumnMatch => ({
+      index,
+      header,
+      target: targets[index] ? { standard: targets[index] } : null,
+      mark: "keep",
+      why: "unknown",
+      learnLabel: null,
+    })),
+    rows: c.in.rows ?? Array.from({ length: from }, (_, i) => [`A${i + 1}`]),
+    unitProjects: (c.in.codes ?? []).map(([subdivisionKey, count]) => ({ subdivisionKey, count })),
+    codeRows: c.in.codeRows ?? from,
+    names: names(c.in.areas ?? []),
+    ...over,
+  });
+}
+
+/** What a line says, in the words of the answers. */
+function said(line: AboutLine, want?: AnswerLine): AnswerLine {
+  const values = line.contexts.map((x) => {
+    if (line.field === "project") return x.project?.name ?? null;
+    if (line.field === "complex") return x.complexName ?? null;
+    return (line.field === "kind" ? x.propertySubType : x.priceUnit) ?? null;
+  });
+  const said = [...new Set(values.filter((v) => v !== null))].join(" · ");
+  return {
+    field: line.field,
+    value: said === "" ? null : said,
+    mark: line.mark,
+    ...(line.source ? { source: line.source } : {}),
+    why: line.why,
+    ...(line.at ? { at: line.at } : {}),
+    ...(line.also ? { also: [line.also.source, line.also.name] as [string, string] } : {}),
+    // The example is compared only where the answer gives one.
+    ...(want?.example ? { example: line.example } : {}),
+  };
+}
+const caseOf = (id: string) => ANSWERS.guess.find((c) => c.id === id)!;
+const project = (id: string) => guess(caseOf(id)).filter((l) => l.field === "project");
+
+describe("file context guess", () => {
+  it("never settles what two places say differently, or what only initials say", () => {
+    const two = project("ten-tep-trai-dong-tieu-de");
+    expect(
+      two.every((l) => l.mark === "ask"),
+      `settled «${two[0]?.contexts[0]?.project?.name}» though the title row says another`,
+    ).toBe(true);
+    expect(
+      project("viet-tat").every((l) => l.mark === "ask"),
+      "initials «SM» settled without a question",
+    ).toBe(true);
+    // What is still asked is not written: only the settled lines leave the block.
+    expect(settledOf(two)).toEqual([]);
+  });
+
+  it("the narrower place wins without a question", () => {
+    const sheet = project("trang-trai-tep-mot-trang");
+    expect(sheet[0]?.contexts[0]?.project?.name, "sheet «B» lost to the file name").toBe(
+      "Khu đô thị Đồi Mẫu",
+    );
+    expect(sheet.map((l) => l.mark)).toEqual(["fixed"]);
+  });
+
+  it("the file beats the company's work areas, and one project of them needs no question", () => {
+    expect(
+      project("tep-thang-vung")[0]?.contexts[0]?.project?.name,
+      "work area beat the file name",
+    ).toBe("Khu đô thị Đồi Mẫu");
+    expect(
+      project("vung-mot-du-an-ba-phan-khu").map((l) => l.mark),
+      "one project with three subdivisions still asked",
+    ).toEqual(["fixed"]);
+  });
+
+  it("nothing is guessed from nothing", () => {
+    expect(
+      project("khong-co-gi").flatMap((l) => l.contexts),
+      "project guessed from nothing",
+    ).toEqual([]);
+  });
+
+  it.each(ANSWERS.guess.map((c) => [c.id, c] as const))("%s", (_, c) => {
+    const lines = guess(c);
+    for (const field of new Set(c.lines.map((l) => l.field))) {
+      const want = c.lines.filter((l) => l.field === field);
+      const got = lines.filter((l) => l.field === field);
+      expect(got.map((l, i) => said(l, want[i]))).toEqual(want);
+    }
+    // The four lines stand in one order, every one has an id of its own, and each says one of the four marks.
+    const order = ["project", "complex", "kind", "priceUnit"];
+    const at = lines.map((l) => order.indexOf(l.field));
+    expect(at).toEqual(at.toSorted((a, b) => a - b));
+    expect(new Set(at).size).toBe(4);
+    expect(new Set(lines.map((l) => l.id)).size).toBe(lines.length);
+    for (const l of lines) expect(["keep", "fixed", "ask", "block"]).toContain(l.mark);
+  });
+
+  it.each(ANSWERS.rows.map((c) => [c.id, c] as const))("row in its context: %s", (_, c) => {
+    const all = c.contexts.map((x): ImportContext => ({
+      ...x,
+      project: x.project
+        ? { choice: choice(x.project), name: nameOf(x.project) }
+        : (x.project as null | undefined),
+    }));
+    const { project: p, complexName, propertySubType, priceUnit } = contextAt(all, c.row, c.cells);
+    expect({
+      ...(p !== undefined ? { project: p && nameKey(p.choice) } : {}),
+      ...(complexName ? { complexName } : {}),
+      ...(propertySubType ? { propertySubType } : {}),
+      ...(priceUnit ? { priceUnit } : {}),
+    }).toEqual(c.at);
+  });
+
+  it("an unknown name in a project column keeps its rows out of the file's project, answered or not", () => {
+    const c = caseOf("cot-du-an-ten-la");
+    const settled = settledOf(guess(c));
+    const at = c.in.rows!.map((cells, i) => contextAt(settled, i, cells).project?.name ?? null);
+    expect(at).toEqual(["Khu đô thị Đồi Mẫu", null, null, "Khu đô thị Đồi Mẫu"]);
+  });
+
+  it("asks about ten unknown names at most, and counts the others in one more line", () => {
+    const rows = Array.from({ length: 13 }, (_, i) => [`A${i}`, `Vịnh Lạ ${i}`]);
+    const lines = guess({
+      id: "",
+      in: {
+        file: "bang hang.xlsx",
+        sheets: [{ name: "T", rows: 13, titles: [] }],
+        headers: ["Mã căn", "Dự án"],
+        rows,
+      },
+      lines: [],
+    }).filter((l) => l.why === "unknown-name");
+    expect(lines.length).toBe(11);
+    expect(lines.at(-1)).toMatchObject({ count: 3 });
+    const settled = settledOf(lines);
+    expect(rows.every((r, i) => contextAt(settled, i, r).project === null)).toBe(true);
+  });
+
+  it("a work area of a project nobody has settled says nothing about the phân khu", () => {
+    const lines = guess(caseOf("vung-hai-du-an"));
+    expect(settledOf(lines)).toEqual([]);
+  });
+
+  it("two projects of one name are a question, in the file name and in a column", () => {
+    const twins: ContextNames = {
+      projects: ["mau-1", "mau-2"].map((subdivisionKey) => ({
+        source: "catalog",
+        subdivisionKey,
+        name: "Khu đô thị Sông Mẫu",
+        hint: subdivisionKey,
+      })),
+      complexes: [],
+      areas: [],
+    };
+    const column = (index: number, header: string): ColumnMatch => ({
+      index,
+      header,
+      target: null,
+      mark: "keep",
+      why: "unknown",
+      learnLabel: null,
+    });
+    const about = (fileName: string, headers: string[], row: string[]) =>
+      guessContexts({
+        origin: { fileName, sheets: [{ name: null, from: 0, to: 1, titleRows: [] }] },
+        columns: headers.map((h, i) => column(i, h)),
+        rows: [row],
+        unitProjects: [],
+        codeRows: 1,
+        names: twins,
+      }).filter((l) => l.field === "project");
+    expect(about("Sông Mẫu.xlsx", ["Mã căn"], ["A1"])).toMatchObject([
+      { mark: "ask", why: "two-places" },
+    ]);
+    expect(about("hang.xlsx", ["Mã căn", "Dự án"], ["A1", "Sông Mẫu"])).toMatchObject([
+      { mark: "ask", why: "unknown-name" },
+    ]);
+  });
+
+  // ---- a person's answers ----
+  const DOI = { choice: choice("doi-mau"), name: nameOf("doi-mau") };
+  const settledProject = (lines: readonly AboutLine[]) =>
+    settledOf(lines).find((c) => c.project !== undefined)?.project;
+
+  it("«Đúng» settles the guess, and a guess turned down is asked again and writes nothing", () => {
+    const lines = guess(caseOf("vung-hai-du-an"));
+    const after = answered(lines, { project: "yes" });
+    expect(after[0]).toMatchObject({ mark: "fixed", source: "person", why: "answered" });
+    expect(settledProject(after)).toEqual(lines[0]!.contexts[0]!.project);
+    const other = answered(lines, { project: "other" });
+    expect(other[0]).toMatchObject({ mark: "ask", why: "other", contexts: [] });
+    expect(settledOf(other)).toEqual([]);
+  });
+
+  it("another project takes the first one's place, with nothing its work areas said", () => {
+    const lines = guess(caseOf("vung-mot-du-an"));
+    expect(lines.filter((l) => l.source === "work-area").length).toBeGreaterThan(1);
+    const after = answered(lines, { project: { project: DOI } });
+    expect(settledProject(after)).toEqual(DOI);
+    expect(
+      settledOf(after).filter((c) => c.source === "work-area"),
+      "the first project's phân khu went to another project",
+    ).toEqual([]);
+  });
+
+  it("a cleared line writes nothing, and a cleared sheet stays out of the file's project", () => {
+    const lines = guess(caseOf("vung-mot-du-an"));
+    const blank = answered(lines, { project: { project: null }, kind: { propertySubType: null } });
+    expect(settledProject(blank)).toBeUndefined();
+    expect(settledOf(blank).some((c) => c.propertySubType)).toBe(false);
+    expect(blank.every((l) => l.mark !== "ask")).toBe(true);
+    const sheet: AboutLine = {
+      ...lines[0]!,
+      id: "project:sheet:0",
+      contexts: [{ scope: "sheet", from: 0, to: 2, project: DOI, source: "sheet-name" }],
+    };
+    const [out] = answered([sheet], { "project:sheet:0": { project: null } });
+    expect(
+      contextAt([{ scope: "file", project: DOI, source: "file-name" }, ...out!.contexts], 1, [])
+        .project,
+    ).toBeNull();
+  });
+
+  it("a value chosen on a line with no guess holds for the whole file", () => {
+    const lines = guess({
+      id: "",
+      in: { file: "bang hang.xlsx", sheets: [{ name: null, rows: 2, titles: [] }] },
+      lines: [],
+    });
+    const after = answered(lines, {
+      complex: { complexName: "Khu Bến Thuyền" },
+      priceUnit: { priceUnit: "Million" },
+    });
+    expect(contextAt(settledOf(after), 1, [])).toMatchObject({
+      complexName: "Khu Bến Thuyền",
+      priceUnit: "Million",
+    });
+  });
+
+  it("the machine guesses again under the project a person said, and offers its phân khu", () => {
+    const c = caseOf("vung-mot-du-an");
+    const after = guess(c, { project: DOI });
+    expect(after[0]).toMatchObject({ source: "person", contexts: [{ project: DOI }] });
+    expect(after.filter((l) => l.source === "work-area")).toEqual([]);
+    expect(answered(after, { project: { project: DOI } })).toEqual(after);
+    const offered = ANSWERS.names.complexes.filter(([key]) => key === "song-mau").map(([, n]) => n);
+    const known = guess(c).find((l) => l.field === "complex")!;
+    expect(known.options).toEqual(expect.arrayContaining(offered));
+  });
+});
+
+const nameKey = (c: ProjectChoice) =>
+  "subdivisionKey" in c ? c.subdivisionKey : "pendingSubdivisionId" in c ? "lang-ho" : "?";
