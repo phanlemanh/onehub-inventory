@@ -2,15 +2,62 @@
 // banner pass; a sheet that never stops moving, a removed sheet button and a banner that never shows each make the
 // SAME function throw its pinned message. The sheet cases set a phone-sized screen themselves, so they run at every
 // size and none is skipped.
-import { openSheetCu, shownCu } from "../../_acceptance/cho-ngan-mo-xong-that/rang/settle-cu";
+import type { Locator, Page } from "@playwright/test";
+
 import { openSheet, SETTLE_MS, SHEET, SHEET_BUTTON, shown } from "../../tools/e2e_templates/settle";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { waitReady } from "../../tools/e2e_templates/runner";
-import { suaCacPhanTu, themKieu } from "./sua-trang";
+import { suaCacPhanTu, suaTrang, themKieu } from "./sua-trang";
 
 const PROTO = "/proto/khung-va-giao-dien";
 const PHONE = { width: 360, height: 800 };
 const BANNER = "Mất kết nối mạng";
+
+// The two waits as they were at 51ea28c0a (tools/e2e_templates/settle.ts), copied verbatim and renamed: the control. A
+// case runs the old function on the same page as the new one, so the measure shows the old one fails where the new holds.
+async function openSheetCu(page: Page): Promise<void> {
+  const sheet = page.locator(SHEET);
+  const button = page.getByRole("button", { name: SHEET_BUTTON }).first();
+  try {
+    await expect(async () => {
+      if (!(await sheet.first().isVisible())) await button.click({ timeout: 2000 });
+      await expect(sheet.first()).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: SETTLE_MS });
+  } catch {
+    throw new Error("ngan khong mo");
+  }
+  try {
+    await page.waitForFunction(
+      () => document.getAnimations().every((a) => a.playState !== "running"),
+      undefined,
+      { timeout: SETTLE_MS },
+    );
+  } catch {
+    throw new Error("ngan chua dung");
+  }
+}
+
+async function shownCu(locator: Locator, name: string): Promise<void> {
+  try {
+    await expect(locator).toBeVisible({ timeout: SETTLE_MS });
+  } catch {
+    throw new Error(`${name}: khong hien`);
+  }
+  try {
+    await expect
+      .poll(
+        () =>
+          locator.evaluate(
+            (el) =>
+              el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+          ),
+        { timeout: SETTLE_MS },
+      )
+      .toBe(0);
+  } catch {
+    throw new Error(`${name}: chua dung`);
+  }
+}
 
 /** What the shared function threw, or null when it returned. */
 async function thrown(run: Promise<void>): Promise<string | null> {
@@ -239,7 +286,7 @@ test.describe("cho ngan, tiem", () => {
     await waitReady(page);
     // The page as right after a navigation commits: no <html> for a while (E6 under load, 22/12: a wait that read
     // `document.documentElement` threw and gave up at once). It comes back 500 ms later, already hydrated.
-    await page.evaluate(() => {
+    await suaTrang(page, () => {
       const html = document.documentElement;
       html.remove();
       setTimeout(() => document.appendChild(html), 500);

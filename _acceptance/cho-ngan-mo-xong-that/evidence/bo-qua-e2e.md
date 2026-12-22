@@ -24,4 +24,5 @@ Gốc: các phần `e2e-db-phan` của cùng lượt CI (phần `cach-ly-bai-db`
 qua 176; nhánh 460 lượt, bỏ qua 176, qua 284 (cộng một lượt đăng nhập bốn vai). 0 bài bỏ qua mới, 0 bài mất.
 
 Tệp thứ 15, `dang-nhap-vai.ts`, là tệp trợ giúp nên không có bài. Hai tệp bài gọi `openSheet` qua nó, `login.spec.ts` và
-`va-dang-nhap.spec.ts`, chưa chạy ở lượt này; bàn E8 nay đòi cả hai.
+`va-dang-nhap.spec.ts`, chạy bù tại cacf80d61: 72 lượt qua, 0 bỏ qua, bằng main. Đối chiếu ghép ba báo cáo: đủ 25 tệp bài,
+0 đỏ. `tools/e2e_templates/settle.ts` không đổi giữa hai commit.

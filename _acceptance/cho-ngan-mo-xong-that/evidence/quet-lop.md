@@ -1,7 +1,7 @@
 # Quét cả lớp — phép chờ hoạt ảnh tự viết (E7, AC-7)
 
 Mẫu nhận diện (ghim): một dòng trong `tests/e2e` hay `tests/e2e-db` chứa `getAnimations(` (có hay không đối số), `.playState` hay `.finished`.
-Số chốt ở gốc 51ea28c0a bằng `git grep`: 40 dòng `getAnimations(` trong 29 tệp, 37 dòng `.playState`/`.finished`, gộp lại 48 dòng. Ở đỉnh nhánh vẫn đúng các số ấy (bài `ngan mo` của `settle.spec.ts` đổi một dòng lấy một dòng).
+Số chốt ở gốc 51ea28c0a bằng `git grep`: 40 dòng `getAnimations(` trong 29 tệp, 37 dòng `.playState`/`.finished`, gộp lại 48 dòng. Ở đỉnh nhánh là 50 dòng: 48 dòng của gốc (bài `ngan mo` của `settle.spec.ts` đổi một dòng lấy một dòng) và hai dòng của bản hàm cũ chép vào `settle.spec.ts` làm đối chứng.
 
 «Câu lệnh đứng trước» theo một luật tất định, bài canh dùng y hệt: đi ngược từ dòng có phép chờ tới dòng mở câu lệnh (bắt đầu bằng `await `, `const `, `let `, `return `, `expect`, `() =>`, `async function`, `export async function`, `function `), rồi lấy dòng mã gần nhất phía trên dòng ấy (bỏ dòng trống và chú thích), chép nguyên văn sau khi bỏ khoảng trắng đầu cuối.
 
@@ -54,7 +54,9 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e/loi-vao-ho-so.spec.ts:533` | `expect(width[2], "record head scrolls sideways").toBeLessThanOrEqual(width[1]! + 0.5);` | sau `expect(width[2], "record head scrolls sideways").toBeLessTha`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/nut-cho-do.ts:212` | `.waitForFunction(` | sau `.waitForFunction(`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/nut-cho-do.ts:215` | `.waitForFunction(` | sau `.waitForFunction(`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
-| `tests/e2e/settle.spec.ts:36` | `const el = document.querySelector(sheetAt);` | phép đo của chính hàng này, đọc ngay sau openSheet — không phải chờ |
+| `tests/e2e/settle.spec.ts:31` | `await page.waitForFunction(` | bản hàm cũ `openSheetCu`, đối chứng của hàng này: giữ nguyên lỗi là chủ ý |
+| `tests/e2e/settle.spec.ts:52` | `.poll(` | bản hàm cũ `shownCu`, đối chứng của hàng này: giữ nguyên lỗi là chủ ý |
+| `tests/e2e/settle.spec.ts:83` | `const el = document.querySelector(sheetAt);` | phép đo của chính hàng này, đọc ngay sau openSheet — không phải chờ |
 | `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts:468` | `await openPriceSheet(page);` | sau `await openPriceSheet(page);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/sua-thong-tin-can.spec.ts:105` | `await page.emulateMedia({ colorScheme });` | sau `await page.emulateMedia({ colorScheme });`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 

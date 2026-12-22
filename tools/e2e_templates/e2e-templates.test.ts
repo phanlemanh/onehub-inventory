@@ -1136,7 +1136,10 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ],
   ["tests/e2e/nut-cho-do.ts", 212, ".waitForFunction("],
   ["tests/e2e/nut-cho-do.ts", 215, ".waitForFunction("],
-  ["tests/e2e/settle.spec.ts", 36, "const el = document.querySelector(sheetAt);"],
+  // The old waits kept as the control of cho-ngan-mo-xong-that: 48 rows at the base, these two are the only new ones.
+  ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
+  ["tests/e2e/settle.spec.ts", 52, ".poll("],
+  ["tests/e2e/settle.spec.ts", 83, "const el = document.querySelector(sheetAt);"],
   ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 468, "await openPriceSheet(page);"],
   ["tests/e2e/sua-thong-tin-can.spec.ts", 105, "await page.emulateMedia({ colorScheme });"],
 ];
@@ -1194,7 +1197,7 @@ function handWaitDrift(files: readonly SpecFile[], table = HAND_WAITS): string[]
 describe("hand-written animation waits (AC-7)", () => {
   it("every hand-written wait is in the table, and every row of the table is in the code", () => {
     const files = browserTestFiles();
-    expect(HAND_WAITS).toHaveLength(48);
+    expect(HAND_WAITS).toHaveLength(50);
     expect(handWaitDrift(files)).toEqual([]);
   });
 

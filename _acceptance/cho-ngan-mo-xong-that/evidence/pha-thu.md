@@ -2,7 +2,7 @@
 
 Chạy `rang/pha.sh` trên M6-01 (khe phu-2) tại c2e990db2, 22/12. Mỗi lô trả điều kiện của hàm mới về như trên 51ea28c0a
 trong bản sao trên mini, chỉ chạy các ca nhắm vào nó, rồi trả `settle.ts` về như cũ. Bên cạnh đó, các ca đối chứng
-(`…: ham cu …`) chạy hàm cũ chép trong `rang/settle-cu.ts` ở mọi lượt E2, E3, E5; chúng xanh nghĩa là hàm cũ bị lừa đúng
+(`…: ham cu …`) chạy hàm cũ chép trong `tests/e2e/settle.spec.ts` ở mọi lượt E2, E3, E5; chúng xanh nghĩa là hàm cũ bị lừa đúng
 như mong đợi.
 
 | Lô | Trả về như cũ | Ca nhắm | Kết quả | Thông điệp ghim |
