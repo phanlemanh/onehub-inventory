@@ -801,8 +801,8 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
   const problem = page.locator('[data-state="tep-loi"]');
   const tooMany = PROBLEM_WORDS["too-many-rows"];
   /** The step says too many rows within five seconds and is no longer busy. */
-  const saysTooMany = async () => {
-    await expect(problem).toContainText(tooMany, { timeout: 5_000 });
+  const saysTooMany = async (words = tooMany) => {
+    await expect(problem).toContainText(words, { timeout: 5_000 });
     await expect(problem).toHaveAttribute("role", "alert");
     await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
     await expect(page.getByText(C.reading)).toHaveCount(0);
@@ -829,7 +829,9 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: xlsx,
   });
-  await saysTooMany();
+  await saysTooMany(
+    "Trang «Bảng hàng» có hơn 50.000 dòng, mỗi trang tối đa 5.000 dòng. Tách trang này rồi nạp từng phần.",
+  );
   await lightAndDark(page, "ST-nhap-tep-qua-nhieu-dong xlsx", problem);
   if (width === "1440") await shot("qua-nhieu-dong-xlsx-1440-sang");
   expect(previews, "no preview call for a file past the limit").toEqual([]);

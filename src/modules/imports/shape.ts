@@ -20,6 +20,8 @@ export interface BookSheet {
   name: string | null;
   rows: string[][];
   merges: Merge[];
+  /** Row NT-I: more rows with a value than this, so the sheet was never read: `rows` and `merges` are empty. */
+  tooLong?: number;
 }
 
 /** What the header rules read of a sheet. */
@@ -38,8 +40,19 @@ export interface SheetInfo {
   headerRow: number;
   /** Data rows under the header the machine found. */
   rowCount: number;
+  /** False when the count stopped early: the sheet has more rows than `rowCount` (row NT-I). */
+  exact: boolean;
   overLimit: boolean;
 }
+
+/** A sheet over the row limit as the screen names it: its rows under the header, or the early stop when not exact. */
+export type LongSheet = { name: string; rows: number; exact: boolean };
+
+/** The named sheets over the limit, in workbook order. */
+export const longSheets = (info: readonly SheetInfo[]): LongSheet[] =>
+  info.flatMap((s) =>
+    s.overLimit && s.name !== null ? [{ name: s.name, rows: s.rowCount, exact: s.exact }] : [],
+  );
 
 /** How many rows with a value the header is looked for in (HD2: «trong mười dòng đầu»). */
 export const HEADER_SEARCH_ROWS = 10;
@@ -216,9 +229,11 @@ export function sheetsInfo(
   chosen?: Pick<Shape, "sheet" | "headerRow">,
 ): SheetInfo[] {
   return book.map((s, i) => {
+    if (s.tooLong !== undefined)
+      return { name: s.name, headerRow: -1, rowCount: s.tooLong, exact: false, overLimit: true };
     const headerRow = i === chosen?.sheet ? chosen.headerRow : headerRowOf(s.rows, s.merges);
     const rowCount = headerRow < 0 ? 0 : dataRows(s, headerRow).length;
-    return { name: s.name, headerRow, rowCount, overLimit: rowCount > rowLimit };
+    return { name: s.name, headerRow, rowCount, exact: true, overLimit: rowCount > rowLimit };
   });
 }
 
@@ -254,7 +269,7 @@ export function sameHeaderOf(book: readonly BookSheet[], shape: Shape, rowLimit:
   if (key === "") return [];
   const out: number[] = [];
   info.forEach((s, i) => {
-    if (i === shape.sheet || s.headerRow < 0 || s.rowCount === 0) return;
+    if (i === shape.sheet || s.headerRow < 0 || s.rowCount === 0 || s.overLimit) return;
     if (headerKey(headersAt(book[i]!, s.headerRow)) === key) out.push(i);
   });
   return out;
