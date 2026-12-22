@@ -10,6 +10,7 @@ What changed in this repository's design system, newest first.
 - why: row BH-7 (luoi-mot-kieu-dong-cong-cu); the owner saw one grid say «Hiển thị» and another «Cột», now on the left, now on the right
 - answered by: Manh Phan, at the scope gate of BH-7 on 2026-12-19
 - screens to bring over: none, all eight grids take it from the shared frame
+- files: design/decisions.yaml
 
 ## 2026-12-21: rule written: `decision:focus-follows-the-reopened-grid`
 
