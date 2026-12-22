@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory, contacts, sent, company-layer]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-19
 design_doc: _acceptance/luoi-mot-kieu-dong-cong-cu/design.md
@@ -146,3 +146,12 @@ Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đ�
   «một khối, một kiểu» chuyển qua G-1912-84. Chủ kho duyệt thẻ là xác nhận.
 - Đường nền chưa chạy: mã chỉ viết sau khi BH-5 gộp, nên nền đo lúc ấy, trên main có BH-5.
 - Bản nháp bấm được (commit `afe48540`, `1bb9c11d`, `a008e098`) chỉ nằm tại máy, chưa chạy bộ bài; không phải mã đã xong.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-1: ghi chú phát hành từng thiếu dòng nói hàng này đổi sổ quyết định thiết kế; dòng ấy đã trả lại ở `36cac750`.
+  - Ngoài-2: khi bỏ tích một cột trong «Hiển thị», bài thử chỉ đếm số cột còn lại, chưa kiểm đúng cột ấy biến mất.
+  - Ngoài-3: bài thử chưa được chứng minh là sẽ báo khi nút «Nhóm theo …» riêng quay lại dòng công cụ.
+  - Ngoài-4: ở Đã gửi, Liên hệ và Bảng hàng, ngăn hồ sơ nổi che nút việc chính ở đầu màn; đóng hồ sơ thì nút hiện lại.
+  - Ngoài-5: ở Mẫu nhập và ở Nhãn riêng trên màn 1440, cột đầu chỉ kéo hẹp được; bảng bị ẩn còn hai cột có thể hở một
+    khoảng bên phải khi kéo hẹp.
+  - Ngoài-6: ở Bảng hàng trên màn 1440, khi không căn nào có toà hay phân khu và mã căn dài, mép phải cột «Về tay» lòi ra
+    ngoài khung 2 điểm ảnh; số vẫn đọc được.
