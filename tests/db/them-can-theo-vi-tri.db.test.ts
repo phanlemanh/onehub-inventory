@@ -836,7 +836,8 @@ describe("AC-5 · a unit made from its place", () => {
       ).rows.map((u) => u.place);
     // A person said both for the whole file, so the import wrote them as supplemented.
     const FILE = `${STAR.slug} · Supplemented · ${COMPLEX}`;
-    const CHOSEN = `${STAR.slug} · Typed · ${COMPLEX}`;
+    // The person chose the project; the phân khu is still only the file's word, so it goes with the import.
+    const CHOSEN = `${STAR.slug} · Typed`;
     expect(await places(), "the file never gave its project").toEqual(codes.map(() => FILE));
 
     // The three are off the market, so each can be added again; an edited listing outlives the undo.

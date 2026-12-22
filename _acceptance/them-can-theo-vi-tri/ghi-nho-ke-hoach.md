@@ -13,3 +13,5 @@ Hợp đồng và thẻ Cổng Phạm vi (commit 8970d15c3) không đổi vì c�
 4. **Hoàn tác lần nạp và dự án người dùng đã chọn** (G-1912-361, 22/12): NT-D sửa ở mọi cửa. Sau khi gộp đỉnh cuối của NT-D, DT-6 thêm một bài cơ sở
    dữ liệu cho đường của mình: thêm căn chỉ theo vị trí, chọn đúng dự án căn đang có (dự án do tệp nói), hoàn tác lần nạp thì dự án còn. Lúc gộp
    đọc kỹ `onPending` và `withProject` của `add-listing.ts`.
+   Đã gộp `74fc97da6` (22/12): «Hoàn tác» tính lại từ lời các lần nạp còn hiệu lực. Đọc mã: dự án người đã chọn vẫn còn; phân khu chỉ tệp nói thì đi
+   theo lần nạp, nên bài của DT-6 đổi kỳ vọng. Bài này chưa chạy lại trên cơ sở dữ liệu. Mốc bài cũ (`BASE`) dời khi gộp bản DT-9 mới.
