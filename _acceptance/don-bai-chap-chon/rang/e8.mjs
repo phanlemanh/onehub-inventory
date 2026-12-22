@@ -86,6 +86,7 @@ if (mode === "lien") {
   writeFileSync(config, `import goc from "${ROOT}/playwright.db.config";
 export default {
   ...goc,
+  reporter: [["list"]],
   testDir: "${join(OUT, "ca")}",
   outputDir: "${join(OUT, "ket-qua")}",
   globalSetup: "${ROOT}/tests/e2e-db/setup.ts",
