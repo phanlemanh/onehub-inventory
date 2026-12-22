@@ -161,7 +161,7 @@ describe("where a value came from", () => {
       complexName: complex.name,
       complexSource: complex.source,
     });
-    expect(whole).toEqual({
+    expect(whole, "an undo lost the subdivision or who said it").toEqual({
       field: "record",
       project,
       projectSaid: { source: "Supplemented", complex },

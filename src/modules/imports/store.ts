@@ -1189,7 +1189,7 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
     );
     retired += r.rowCount ?? 0;
   }
-  await forgetPlaces(c, runAs, run);
+  await forgetPlaces(c, runAs, run, pendingIds);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
@@ -1200,22 +1200,24 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
 /**
  * Row NT-D: what an undone import said of its projects goes too. A unit that took its project from it waits without one
  * again, unless a person has said one since; the match looked up in that project goes with it, or the unit would stay in a
- * project nobody says any more. A unit somebody has put another listing on since the match keeps both. A work area stays
- * only as the imports not undone say it.
+ * project nobody says any more. So does a unit the import made that a listing still stands on (owner, 2026-12-22). A work
+ * area stays only as the imports not undone say it.
  */
-async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<void> {
+async function forgetPlaces(
+  c: Queryable,
+  runAs: RunAs,
+  run: RunRow,
+  madeUnits: readonly string[],
+): Promise<void> {
   const { placedUnits, workAreas } = run.learned;
-  if (placedUnits?.length)
+  const units = [...new Set([...(placedUnits ?? []), ...madeUnits])];
+  if (units.length > 0)
     await c.query(
       `update company_pending_units p
           set subdivision_key = null, pending_subdivision_id = null, project_source = null,
               complex_name = null, complex_source = null, unit_key = null, matched_at = null
-        where p.id = any($1::uuid[]) and p.retired_at is null and p.project_source in ('File', 'Supplemented')
-          and (p.unit_key is null or not exists (
-                select from listing_pending_units x join listings l on l.id = x.listing_id
-                 where x.pending_unit_id = p.id and l.created_at >= p.matched_at
-                   and l.import_run_id is distinct from $2::uuid))`,
-      [placedUnits, run.id],
+        where p.id = any($1::uuid[]) and p.retired_at is null and p.project_source in ('File', 'Supplemented')`,
+      [units],
     );
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;
