@@ -280,22 +280,6 @@ test.describe("cho ngan, tiem", () => {
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
   });
 
-  test("ngan khi chua co trang", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(COUNT_PRESSES, false);
-    await page.goto(PROTO);
-    await waitReady(page);
-    // The page as right after a navigation commits: no <html> for a while (E6 under load, 22/12: a wait that read
-    // `document.documentElement` threw and gave up at once). It comes back 500 ms later, already hydrated.
-    await suaTrang(page, () => {
-      const html = document.documentElement;
-      html.remove();
-      setTimeout(() => document.appendChild(html), 500);
-    });
-    await openSheet(page);
-    expect(await pressesOf(page), "bam khi chua co trang").toBe(1);
-    await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
-  });
-
   test("ngan da mo san", { tag: "@cho" }, async ({ page }) => {
     await page.addInitScript(COUNT_PRESSES, false);
     await page.goto(PROTO);
@@ -303,6 +287,38 @@ test.describe("cho ngan, tiem", () => {
     await openSheet(page);
     await openSheet(page);
     expect(await pressesOf(page), "a sheet already open is not pressed again").toBe(1);
+    await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
+  });
+});
+
+/**
+ * A phone sheet with no server and no React: the button opens it and a second press closes it, each press counted. The
+ * missing-<html> case takes the root away for a while, and React on a live page can be writing to it just then: under
+ * load that broke the page itself twice in 80 (22/12), which says nothing about the wait.
+ */
+const SHEET_PAGE = `<!doctype html><html data-hydrated=""><body><button aria-label="${SHEET_BUTTON}">Menu</button>
+  <script>window.choBam = 0;
+  document.querySelector("button").addEventListener("click", () => { window.choBam += 1;
+    const open = document.querySelector('${SHEET}');
+    if (open) { open.remove(); return; }
+    const sheet = document.createElement("div"); sheet.dataset.mobile = "true"; sheet.textContent = "Menu";
+    document.body.append(sheet); });</script></body></html>`;
+
+test.describe("cho ngan, trang tinh", () => {
+  test("ngan khi chua co trang", { tag: "@cho" }, async ({ page }) => {
+    await page.setContent(SHEET_PAGE);
+    // The page as right after a navigation commits: no <html> for a while (E6 under load, 22/12: a wait that read
+    // `document.documentElement` threw and gave up at once). It comes back later, already hydrated: 2 s
+    // is long enough for the control read below and the first read of the wait.
+    await suaTrang(page, () => {
+      const html = document.documentElement;
+      html.remove();
+      setTimeout(() => document.appendChild(html), 2000);
+    });
+    const rootGone = await page.evaluate(() => document.documentElement === null);
+    expect(rootGone, "the call must land while the page has no <html>").toBe(true);
+    await openSheet(page);
+    expect(await pressesOf(page), "bam khi chua co trang").toBe(1);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
   });
 });
