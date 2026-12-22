@@ -10,7 +10,7 @@ evals:
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E1
     paths: ["src/modules/imports/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị «file context guess» trên ma trận viết trước, đáp án viết tay ở tests/fixtures/nhap-excel/boi-canh/dap-an.json: bằng chứng (mã căn trong danh mục · tên dự án đủ dấu, không dấu trong tên tệp · trong tên trang · ở dòng trên tiêu đề · viết tắt · vùng làm việc một dự án · vùng làm việc hai dự án · không có · hai bằng chứng trái nhau) × (dự án danh mục, dự án sàn tự tạo): giá trị, dấu, nguồn và câu lý do bằng đáp án; phân khu theo cột Khu khớp danh mục hay giữ chữ của sàn; loại hình theo giá trị. Chiều đỏ: chọn đại khi trái nhau cho 'picked «<tên>» though the sheet and the file name disagree'; coi viết tắt là chắc cho 'initials «SM» settled without a question'; để vùng làm việc thắng tên tệp cho 'work area beat the file name'; đoán khi không có bằng chứng cho 'project guessed from nothing'."
+    expected: "exit 0; đơn vị «file context guess» trên ma trận viết trước, đáp án viết tay ở tests/fixtures/nhap-excel/boi-canh/dap-an.json: bằng chứng (mã căn trong danh mục · tên dự án đủ dấu, không dấu trong tên tệp · trong tên trang · ở dòng trên tiêu đề · viết tắt · vùng làm việc một dự án · một dự án ba phân khu · hai dự án · không có) và mọi cặp của bảng «Đoán» trong design.md (khác tầm · cùng tầm trái nhau · tệp với vùng làm việc · cột với cả tệp) × (dự án danh mục, dự án sàn tự tạo): giá trị, dấu, nguồn và câu lý do bằng đáp án; phân khu theo cột Khu khớp danh mục hay giữ chữ của sàn; loại hình theo giá trị. Tên tệp A gồm trang A và trang B → trang B mang B, không hỏi; tên tệp A với dòng trên tiêu đề B → điền A và hỏi, nêu cả hai. Chiều đỏ: coi hai chỗ cùng tầm trái nhau là chắc cho 'settled «<tên>» though the title row says another'; để tên tệp thắng tên trang cho 'sheet «B» lost to the file name'; hỏi thừa cho 'one project with three subdivisions still asked'; coi viết tắt là chắc cho 'initials «SM» settled without a question'; để vùng làm việc thắng tên tệp cho 'work area beat the file name'; đoán khi không có bằng chứng cho 'project guessed from nothing'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
@@ -20,7 +20,7 @@ evals:
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E2
     paths: ["src/modules/imports/ui/**", "ontology/labels.yaml", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; jsdom «what is this file about» trên ImportWizard thật, vai ListAgent, cửa xem trước giả trả đúng bảng do hàm thật tính: khối đứng dưới vùng thả tệp, bốn dòng đúng thứ tự, mỗi dòng có giá trị, ví dụ, một dấu, nguồn; dòng hỏi có «Đúng» và «Dự án khác»; bấm «Đúng» → số câu giảm một; bấm «Dự án khác» → ô trống và giữ con trỏ; ô dự án là chính ProjectField; đổi dự án rồi quay lại, tiếp → lời gọi xem trước mang dự án mới; đếm lời gọi ghi trước khi bấm áp bằng 0; chưa trả lời vẫn «Tiếp» được. Chiều đỏ: ghi vùng làm việc ngay khi chốt cho '1 write before apply, expected 0'; vẽ ô chọn khác cho 'project row is not the shared project field'; không gửi bối cảnh cho 'preview call carries no context'."
+    expected: "exit 0; jsdom «what is this file about» trên ImportWizard thật, vai ListAgent, cửa xem trước giả trả đúng bảng do hàm thật tính: khối đứng dưới vùng thả tệp, bốn dòng đúng thứ tự, mỗi dòng có giá trị, ví dụ, một dấu, nguồn; dòng hỏi có «Đúng» và «Dự án khác»; bấm «Đúng» → số câu giảm một; bấm «Dự án khác» → ô trống và giữ con trỏ; ô dự án là chính ProjectField; đổi dự án rồi quay lại, tiếp → lời gọi xem trước mang dự án mới; đếm lời gọi ghi trước khi bấm áp bằng 0; chưa trả lời vẫn «Tiếp» được và lời gọi không mang dự án chưa chắc. Chiều đỏ: gửi điều chưa trả lời cho 'unanswered guess was sent as settled'; ghi vùng làm việc ngay khi chốt cho '1 write before apply, expected 0'; vẽ ô chọn khác cho 'project row is not the shared project field'; không gửi bối cảnh cho 'preview call carries no context'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -44,7 +44,7 @@ evals:
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E4
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
-    expected: "exit 0; db «AC-3 · the company's work areas»: người một áp xong → một dòng vùng làm việc; người hai cùng sàn mở tệp không nói dự án → đoán đúng dự án ấy, nguồn vùng làm việc; tệp nói dự án khác → theo tệp; sàn có hai vùng → hỏi, không chọn; áp lại cùng dự án → vẫn một dòng, đơn vị giá theo lần sau; hai người áp cùng lúc, lặp 20 lần → mỗi cặp dự án và phân khu một dòng, không lời gọi nào lỗi; hoàn tác lần tạo ra dòng → dòng ấy gỡ; hoàn tác lần chỉ sửa dòng → dòng trở về giá trị trước; nạp dở (thiếu lượt cuối) → 0 dòng. Chiều đỏ: ghi lúc mở cho 'work area kept from an unfinished import'; quên gỡ cho 'undone import still guessed'; gỡ dòng của lần khác cho 'undo removed an older work area'."
+    expected: "exit 0; db «AC-3 · the company's work areas»: người một áp xong → một dòng vùng làm việc; người hai cùng sàn mở tệp không nói dự án → đoán đúng dự án ấy, nguồn vùng làm việc; tệp nói dự án khác → theo tệp; sàn có một dự án ba phân khu → điền dự án, phân khu trống, không hỏi dự án; nạp A rồi chọn B → lần ba điền B và hỏi; áp lại cùng dự án → vẫn một dòng, đơn vị giá theo lần sau; hai người áp cùng lúc, lặp 20 lần → mỗi cặp dự án và phân khu một dòng, không lời gọi nào lỗi; hoàn tác lần duy nhất dùng vùng → vùng gỡ; nạp hai lần cùng dự án rồi hoàn tác lần một → vùng còn, theo lần hai; hoàn tác lần hai → vùng về giá trị của lần một; nạp dở (thiếu lượt cuối) → 0 dòng. Chiều đỏ: ghi lúc mở cho 'work area kept from an unfinished import'; quên gỡ cho 'undone import still guessed'; gỡ dòng mà lần khác còn dùng cho 'undo removed a work area another import still uses'; lấy vùng cũ nhất cho 'guessed A, the last import chose B'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -54,7 +54,7 @@ evals:
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E5
     paths: ["src/modules/imports/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị «group rows» trên tệp mẫu có đáp án viết tay: dòng một ô chữ (ô đầu · ô giữa · ô gộp) là dòng nhóm; chữ đọc ra dự án, phân khu, loại hình theo đáp án; áp tới dòng nhóm kế rồi thôi; chữ lạ thành đúng một câu hỏi cho mỗi chữ; các dòng không phải nhóm giữ nguyên là dòng: thiếu mã có giá · chỉ có một ô là mã căn · chỉ có một ô là số · dòng trống · dòng tổng cộng có số. Chiều đỏ: coi mọi dòng thiếu mã là nhóm cho 'row <n> with a price became a group'; để dòng nhóm thành căn cho 'group row <n> made a unit'; không dừng ở nhóm kế cho 'row <n> kept the context of the group above'."
+    expected: "exit 0; đơn vị «group rows» trên tệp mẫu có đáp án viết tay: dòng một ô chữ (ô đầu · ô giữa · ô gộp) là dòng nhóm; chữ đọc ra dự án, phân khu, loại hình theo đáp án; dự án rồi phân khu → dòng dưới có cả hai; phân khu rồi dự án mới → phân khu cũ bỏ; «Giá đã gồm VAT» giữa nhóm → nhóm vẫn chạy; hai mươi dòng chữ lạ → đúng một câu hỏi chung, hai lối trả lời cho kết quả theo đáp án; các dòng không phải nhóm giữ nguyên là dòng: thiếu mã có giá · chỉ có một ô là mã căn · chỉ có một ô là số · dòng trống · dòng tổng cộng có số. Chiều đỏ: coi mọi dòng thiếu mã là nhóm cho 'row <n> with a price became a group'; để dòng nhóm thành căn cho 'group row <n> made a unit'; giữ dự án cũ sau dòng dự án mới cho 'row <n> kept the project of the group above'; xoá hết ở dòng phân khu cho 'row <n> lost its project at a subdivision row'; để ghi chú cắt nhóm cho 'a note row ended the group'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -66,7 +66,7 @@ evals:
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E6
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
-    expected: "exit 0; db «AC-5 · several projects in one file»: gộp hai trang mỗi trang một dự án · một cột ghi dự án · dòng nhóm ghi dự án ở dòng 190 áp tới dòng 230 (vắt hai lượt ghi) · cả ba cùng lúc → dự án từng căn bằng đáp án viết trước, tầm hẹp thắng; số căn không kể dòng nhóm và bằng số màn xem trước nói; căn chờ khớp có sẵn chưa có dự án → nhận; căn có sẵn ở dự án khác → dòng mang dấu ask, dự án cũ nguyên, vẫn một căn chờ khớp mỗi mã. Chiều đỏ: bỏ tên trang khi gộp cho 'row <n> of sheet «<trang>» has project «<tên>»'; bỏ nhóm ở lượt sau cho 'row 201 lost the group of row 190'; đổi dự án có sẵn cho 'unit <mã> moved to another project'."
+    expected: "exit 0; db «AC-5 · several projects in one file»: gộp hai trang mỗi trang một dự án · một cột ghi dự án · dòng nhóm ghi dự án ở dòng 190 áp tới dòng 230 (vắt hai lượt ghi) · cả ba cùng lúc → dự án từng căn bằng đáp án viết trước, tầm hẹp thắng, cột Dự án khác bối cảnh cả tệp → 0 ô ask; số căn không kể dòng nhóm và bằng số màn xem trước nói; căn chờ khớp có sẵn chưa có dự án → nhận; căn có sẵn ở dự án khác → dòng mang dấu ask, dự án cũ nguyên, vẫn một căn chờ khớp mỗi mã. Chiều đỏ: bỏ tên trang khi gộp cho 'row <n> of sheet «<trang>» has project «<tên>»'; bỏ nhóm ở lượt sau cho 'row 201 lost the group of row 190'; đổi dự án có sẵn cho 'unit <mã> moved to another project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -98,7 +98,7 @@ evals:
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E9
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/listings/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
-    expected: "exit 0; db «AC-7 · where a value came from»: sau khi áp, đọc hồ sơ căn qua cửa thật: dự án, phân khu, loại hình, số tầng mang nguồn máy bổ sung; «Để trống» → cột trống và không nguồn; «Đổi thành …» → giá trị mới với nguồn sàn gõ; người sửa loại hình, dự án → nguồn đổi; nạp danh mục có căn ấy với loại hình khác rồi khớp → hồ sơ hiện giá trị danh mục; giá trị sàn gõ thì vẫn đứng trên danh mục. Chiều đỏ: ghi nguồn File cho 'filled project reads as from the file'; xếp máy bổ sung trên danh mục cho 'catalog value hidden by a supplemented one'; giữ nguồn cũ sau khi sửa cho 'edited value still says supplemented'."
+    expected: "exit 0; db «AC-7 · where a value came from»: sau khi áp, đọc hồ sơ căn qua cửa thật: dự án, phân khu, loại hình mang nguồn máy bổ sung, số tầng đã «Lấy» mang nguồn nhập từ tệp; «Để trống» → cột trống và không nguồn; «Đổi thành …» → giá trị mới với nguồn sàn gõ; người sửa loại hình, dự án → nguồn đổi; nạp danh mục có căn ấy với loại hình khác rồi khớp → hồ sơ hiện giá trị danh mục, cột của tin không đổi; «Lấy» 5 tầng rồi khớp căn danh mục ghi 4 → vẫn 5 kèm dấu khác danh mục; giá trị sàn gõ cũng đứng trên danh mục; ô trống có giá trị danh mục → hiện «Theo danh mục» và cột của tin vẫn trống. Chiều đỏ: ghi nguồn File cho 'filled project reads as from the file'; xếp máy bổ sung trên danh mục cho 'catalog value hidden by a supplemented one'; giữ nguồn cũ sau khi sửa cho 'edited value still says supplemented'; để danh mục đè điều người đã trả lời cho 'answered stories replaced by the catalog'; chép danh mục vào tin cho 'catalog value copied into the listing'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
@@ -175,4 +175,15 @@ evals:
     long_running: 40
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "tests/nhap-tep*.test.ts*", "tests/nhap-excel*.test.ts*", "tests/nap-tep*.test.ts*", "tests/du-an-cho-khop*.test.ts*", "tests/e2e-db/nhap-*.spec.ts"]
     expected: "exit 0; các bài nạp tệp và dự án có từ trước hàng này xanh, số bài không ít hơn trên gốc của hàng, và không tệp bài cũ nào đổi ngoài bảng «Bài cũ đổi» trong Notes (bảng rỗng khi trình thẻ). Chiều đỏ: sửa một bài cũ ngoài bảng cho 'old test changed outside the table: <tệp>'; bỏ một bài cho 'old tests ran <n>, expected at least <m>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E17
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E17
+    long_running: 30
+    paths: ["src/modules/imports/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
+    expected: "exit 0; db «AC-6 · the price that is written» qua cửa thật: tệp 450 dòng (ba lượt ghi) áp với từng đơn vị tỷ, triệu, đồng → giá đọc bằng SQL ở dòng 1, 201, 401 và tổng cả tệp bằng đáp án viết trước và bằng giá ở bước xem trước; ô «12,5 tỷ» cho cùng một giá ở cả ba đơn vị (đối chứng dương); triệu mỗi m² → các ô số trần là ask và cột giá trống ở mọi dòng ấy. Chiều đỏ: bỏ đơn vị ở lượt sau cho 'row 201 price written as billions, expected millions'; ghi đơn giá như tổng giá cho 'price per square metre written as a whole price'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

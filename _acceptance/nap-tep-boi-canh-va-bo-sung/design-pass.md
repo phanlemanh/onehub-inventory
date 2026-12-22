@@ -44,3 +44,7 @@ Mọi ảnh không cuộn ngang cả trang. Nút «N» là công cụ của máy
 - Đã sửa: hình lối B của câu Bảng hàng dùng nhãn chữ, đẩy tên dự án thành «…». Nay là chấm nhỏ, hai lối so được ngang nhau.
 - Để lại cho lúc thi công: ở bản mẫu, danh sách dự án không mở được vì không có cơ sở dữ liệu; E2 và E12 đo trên màn thật.
 - Để lại cho lúc thi công: ở bước Ghép cột, khối bổ sung nằm dưới bảng ghép; bản mẫu chỉ vẽ khối, không vẽ lại bảng.
+
+## Bản mẫu nằm ở đâu
+
+Màn bản mẫu đã gỡ khỏi `src/` sau khi chụp, vì tệp của nó ngoài vùng của hàng và bài kiểm chữ không cho nhãn viết cứng. Ảnh ở `phac/`; mã nguồn giữ ở ghi chú chung của đợt, thư mục `nt-d-ban-mau`. `phac/chup.mjs` chỉ chạy lại được khi đặt màn ấy về chỗ cũ.

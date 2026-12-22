@@ -28,15 +28,26 @@ trống điền kèm nguồn, ô sàn đã ghi chỉ đề xuất sửa.
 Xét từng trường, tầm hẹp thắng: dòng → nhóm dòng → cột → trang → tệp. Danh sách ghim lúc mở lần nhập và vào `table_hash`,
 vì mỗi lượt ghi chỉ đọc lát 200 dòng của nó: dòng nhóm ở lượt trước phải còn hiệu lực ở lượt sau.
 
-**2. Đoán.** Một hàm thuần nhận các bằng chứng và trả về đoán kèm lý do. Thứ tự: mã căn khớp danh mục của một dự án → tên dự án
-trong tên tệp, tên trang hay dòng phía trên tiêu đề → vùng làm việc khi sàn chỉ có một. Chữ viết tắt của tên dự án («SM»)
-chỉ là gợi ý: máy điền sẵn nhưng hỏi «Đúng» hay «Dự án khác». Hai bằng chứng trái nhau thì để trống và nói vì sao; không
-chọn đại. Phân khu theo cột Khu của tệp: khớp danh mục thì lấy tên danh mục, không khớp thì giữ chữ của sàn. Người bấm
-«Tiếp» là chốt, không thêm nút xác nhận. Để trống vẫn nạp được như hôm nay.
+**2. Đoán.** Một hàm thuần nhận các bằng chứng và trả về đoán kèm lý do. Một bảng duy nhất nói nguồn nào thắng; mọi phép đo đọc
+đúng bảng này.
+
+| Hai nguồn nói khác nhau | Kết quả |
+|---|---|
+| Khác tầm: dòng, nhóm dòng, cột, trang, cả tệp | Tầm hẹp thắng, không hỏi. Tên tệp nói A, trang tên B: trang ấy là B |
+| Cùng tầm: tên tệp và dòng trên tiêu đề, hay mã căn và tên tệp | Điền sẵn theo thứ tự mã căn, tên tệp, dòng trên tiêu đề; nêu cả hai và hỏi |
+| Tệp và vùng làm việc | Tệp thắng, không hỏi |
+| Cột Dự án hay cột Khu, và bối cảnh cả tệp | Cột thắng, không hỏi: tệp nhiều dự án là chuyện thường |
+| Ô Loại hình sàn đã ghi, và bối cảnh | Giữ chữ của sàn, đề xuất sửa (luật bổ sung thứ hai) |
+
+Chữ viết tắt của tên dự án («SM») cũng điền sẵn và hỏi «Đúng» hay «Dự án khác». Dòng còn hỏi mà người bấm «Tiếp» thì không ghi
+gì: đoán chưa chắc không bao giờ vào dữ liệu. Không có bằng chứng thì để trống. Phân khu theo cột Khu: khớp danh mục thì lấy
+tên danh mục, không khớp thì giữ chữ của sàn. Bấm «Tiếp» là chốt, không thêm nút xác nhận.
 
 **3. Dòng nhóm.** Dòng dưới tiêu đề có đúng một ô mang chữ (tính cả ô gộp), chữ ấy không đọc được là mã căn, và cột mã căn trống
-→ bối cảnh của các dòng dưới tới dòng nhóm kế. Nó không thành căn và không tính vào số căn; chữ của nó giữ nguyên ở bản ghi
-lần nhập. Chữ không khớp dự án, phân khu hay loại hình nào thì hỏi, không đoán.
+→ bối cảnh của các dòng dưới. Nó không thành căn và không tính vào số căn; chữ của nó giữ nguyên ở bản ghi lần nhập. Dòng nhóm
+mới chỉ thay điều nó ghi: «Dự án A» rồi «Khu Bến Thuyền» thì các căn dưới có cả hai; một dự án mới thì bỏ phân khu của dự án
+trước. Dòng chữ không khớp điều gì («Giá đã gồm VAT», «Dãy M1») không cắt nhóm đang chạy; cả tệp chỉ một câu hỏi chung cho các
+dòng ấy: «Không phải căn» hay «Vẫn là dòng hàng», chưa trả lời thì không thành căn.
 
 **4. Dự án của căn.** Căn chờ khớp mới tạo kèm dự án và phân khu của bối cảnh, mỗi thứ kèm nguồn, để hồ sơ căn nói được «Máy
 bổ sung». Ô chọn dự án là đúng `ProjectField` của DT-5 (luật «một khối, một kiểu», 19/12), nên tạo dự án mới cũng ở đó. Căn chờ khớp đã có mà chưa có dự án thì nhận dự
@@ -54,8 +65,9 @@ phạm vi và NT-F; vùng làm việc chỉ vào qua bối cảnh người đã 
 | Sàn đã ghi, trái nguồn | Giữ chữ của sàn, đề xuất sửa | cần người | Nhập từ tệp |
 
 Không chép giá trị danh mục, vì chép là đóng băng: danh mục sửa sau này thì tin không theo. Thứ hạng nguồn: máy bổ sung <
-theo danh mục < nhập từ tệp < sàn gõ. Vậy khi căn khớp danh mục, giá trị danh mục thay giá trị máy bổ sung; giá trị của sàn
-vẫn đứng trên danh mục như luật 27/11. Người chọn «Đổi thành …» ở một ô sàn đã ghi thì giá trị ấy là của sàn (sàn gõ).
+theo danh mục < nhập từ tệp < sàn gõ (theo Hỏi-4). Vậy khi căn khớp danh mục, giá trị danh mục thay giá trị máy điền theo bối
+cảnh chung. Điều người đã trả lời riêng thì là của sàn và đứng trên danh mục như luật 27/11: «Đổi thành …» là sàn gõ, «Lấy» số
+tầng là nhập từ tệp, vì con số nằm trong chữ của tệp. Giá trị mượn của danh mục không có nút «Để trống»: nó chưa vào tin.
 
 **Số tầng.** Máy đọc số đứng ngay trước chữ «tầng» trong cột hoàn thiện («Thô 5 tầng» → 5) và luôn hỏi «Lấy» hay «Để trống»;
 chưa trả lời thì để trống. Hướng, diện tích và giá không bao giờ do máy bổ sung.
@@ -64,15 +76,18 @@ chưa trả lời thì để trống. Hướng, diện tích và giá không bao
 người», máy không tự nhân với diện tích, cùng tinh thần `GT4` «không tự chia».
 
 **7. Vùng làm việc.** Bảng `company_work_areas`, khoá sàn, cách ly theo dòng, qua một cửa `withCompany`. Ghi khi lần nhập xong,
-mỗi cặp dự án và phân khu một dòng; hoàn tác lần nhập thì gỡ dòng mà chính lần ấy tạo ra và trả lại dòng nó đã sửa. Sàn đổi
-bằng cách chọn khác ở lần nạp sau; màn xem và gỡ vùng làm việc ở Cài đặt để hàng sau.
+mỗi cặp dự án và phân khu một dòng, kèm lúc dùng gần nhất. Lần sau đoán theo từng điều: các vùng cùng một dự án thì điền dự án
+ấy, phân khu chỉ điền khi có một; nhiều dự án thì điền sẵn dự án dùng gần nhất và hỏi. Hoàn tác thì vùng chỉ gỡ khi không lần
+nạp nào còn sống dùng nó; còn thì về theo lần gần nhất còn lại. Giá phải trả: sàn đã chuyển hẳn sang dự án khác vẫn bị hỏi một
+chạm ở tệp không ghi dự án, cho tới khi có màn gỡ vùng cũ (để hàng sau).
 
 ## Dữ liệu — migration 066
 
 - `import_runs.contexts jsonb`, cùng thuộc tính `ImportRun.contexts`. Phép đo `on1` của `nap-tep-khai-niem-moi` thôi đòi nó vắng.
 - `company_work_areas` với luật theo dòng như migration 061, một ca A/B trong `db/tests/cach-ly.sql`.
 - `Supplemented` trong ràng buộc của cột nguồn mà hàng này ghi (`property_sub_type_source`), không mở sẵn các cột khác.
-- `listings.stories` và `stories_source` (theo Hỏi-1).
+- `listings.stories` và `stories_source` (theo Hỏi-1); nguồn là nhập từ tệp hay sàn gõ.
+- `company_work_areas`: thêm lúc dùng gần nhất, để đoán khi sàn có nhiều dự án.
 - `company_pending_units`: chữ phân khu, nguồn của dự án và nguồn của phân khu.
 - Chạm luật theo dòng nên chạy trọn `tests/db`.
 
@@ -85,6 +100,9 @@ bằng cách chọn khác ở lần nạp sau; màn xem và gỡ vùng làm vi�
 2. **Ô máy bổ sung hiện trên Bảng hàng thế nào.** Lộ trình để dành cho cổng này. Hình `figures/hoi-2-bang-hang.png`.
 3. **Loại hàng của vùng làm việc.** Khuyến nghị nhớ theo loại hình của căn thay vì chỉ nhà ở hay đất. Đổi ontology
    (`CompanyWorkArea.propertyType` → `propertySubType`); chưa có dữ liệu nào phải chuyển.
+
+4. **Căn khớp danh mục mà danh mục nói khác giá trị máy bổ sung.** Khuyến nghị: danh mục thắng giá trị máy điền theo bối cảnh chung;
+   điều người đã trả lời riêng thì giữ. Lối khác: giá trị máy bổ sung cũng giữ như giá trị của sàn, kèm dấu khác danh mục như hôm nay.
 
 ## Ngoài phạm vi
 
@@ -109,7 +127,7 @@ bằng cách chọn khác ở lần nạp sau; màn xem và gỡ vùng làm vi�
 | Màn | MỘT việc của màn | Vào từ / ra tới |
 |---|---|---|
 | ImportScreen (nhap-tep) | Đưa tệp hàng vào Bảng hàng, thấy trước mọi ô sẽ ghi | «Nạp tệp» ở Bảng hàng / Bảng hàng |
-| Inventory (inventory) | Không đổi việc; hồ sơ căn nói thêm nguồn «Máy bổ sung» dưới Dự án, Phân khu, Loại hình, Số tầng | — |
+| Inventory (inventory) | Không đổi việc; hồ sơ căn nói thêm nguồn «Máy bổ sung» dưới Dự án, Phân khu, Loại hình | — |
 
 ### 3. Bảng trạng thái
 
@@ -129,7 +147,7 @@ bằng cách chọn khác ở lần nạp sau; màn xem và gỡ vùng làm vi�
 
 ### 4. Hành vi
 
-- Chưa trả lời dòng vàng vẫn bấm «Tiếp» được: dự án chưa chắc thì để trống, ô sàn đã ghi thì giữ chữ của sàn, số tầng thì trống.
+- Chưa trả lời dòng vàng vẫn bấm «Tiếp» được: dự án chưa chắc thì không ghi, ô sàn đã ghi thì giữ chữ của sàn, số tầng thì trống.
 - «Đúng» chốt dự án máy đoán. «Dự án khác» xoá chữ trong ô và đưa con trỏ vào ô, danh sách gợi ý mở ra.
 - «Để trống» cạnh mỗi giá trị máy điền; bấm rồi thì cả cột ấy không được điền.
 - Dưới 768 px màn nói dùng trên máy tính, như hôm nay.

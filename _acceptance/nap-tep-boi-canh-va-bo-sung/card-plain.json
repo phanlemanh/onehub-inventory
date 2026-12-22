@@ -1,0 +1,119 @@
+{
+ "feature_plain": "Đầu chủ nạp một tệp hàng thì máy đoán sẵn tệp nói về dự án nào, phân khu nào, loại hình và đơn vị giá nào; người chốt một lần, mọi căn trong tệp mang theo. Hình trong thẻ dựng lại từ mô tả của mẫu chốt 09/12, không phải tệp gốc.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện khối «Tệp này nói về đâu?» ngay sau khi chọn tệp, điền sẵn bốn điều và nói lấy từ đâu; chưa chắc thì hỏi, không trả lời thì không ghi."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ ghi đúng dự án, phân khu, loại hình đã chốt vào mọi căn của tệp, kể cả tệp dài; hoàn tác được như hôm nay."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ nhớ dự án sàn vừa nạp để lần sau điền sẵn; sàn có nhiều dự án thì điền dự án gần nhất và hỏi lại."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ hiểu dòng tiêu đề nhóm giữa bảng là tên dự án hay phân khu của các căn bên dưới, không biến nó thành một căn."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ nhận tệp có nhiều dự án; mỗi căn mang đúng dự án của mình, căn đang ở dự án khác thì hỏi người."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ đọc giá theo đơn vị người chọn, và giá ghi vào bằng đúng giá đã thấy ở bước xem trước; giá theo mét vuông thì hỏi, không tự nhân."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ chỉ đề xuất khi loại hình sàn đã ghi khác với cả tệp; chưa trả lời thì giữ chữ của sàn."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ nói được mỗi ô máy điền lấy từ đâu; hướng, diện tích và giá không bao giờ do máy điền."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG điền thầm: trường tệp không có được liệt kê ở bước ghép cột, bấm «Để trống» là không điền, hồ sơ căn ghi nguồn «Máy bổ sung»."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ KHÔNG để sàn này thấy hay bị đoán theo dự án của sàn khác; người không có quyền nạp tệp vẫn bị từ chối."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa gửi dự án đã chốt cho phần AI đọc tệp; việc ấy ở hàng NT-J."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa thêm ba cột Loại hình, Tầng, Hướng trên Bảng hàng; việc ấy ở hàng 3i."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa làm tám thuộc tính khác của căn, như hoàn thiện hay vị trí lô; xem Hỏi-1."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa cho một mã căn nằm ở hai dự án của cùng một sàn; máy hỏi người."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa tự tính giá căn từ giá mỗi mét vuông."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chưa có màn gỡ dự án cũ ở Cài đặt; sàn chuyển hẳn sang dự án khác vẫn bị hỏi một chạm ở tệp không ghi dự án."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Chưa áp cho lối dán từ Sheet vào Bảng hàng; dán chạy như hôm nay."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Tệp nói gì về dự án: năm tình huống, từ có sẵn trong danh mục tới không nói gì (AC-1 đoán dự án, AC-3 nhớ lần trước)."
+  },
+  {
+   "i": 1,
+   "p": "Lời chốt áp tới đâu: cả tệp, một trang, một cột, một nhóm dòng (AC-2 cả tệp, AC-4 nhóm dòng, AC-5 nhiều dự án)."
+  },
+  {
+   "i": 2,
+   "p": "Ô của sàn đang thế nào: trống, trùng, khác, lỗi công thức, người bấm để trống (AC-7 ô trống, AC-8 ô đã ghi)."
+  },
+  {
+   "i": 3,
+   "p": "Máy dựa vào đâu để đoán: mã căn, tên tệp, chữ trong tệp, lần nạp trước (AC-1, AC-3, AC-6 đơn vị giá, AC-9 nguồn)."
+  },
+  {
+   "i": 4,
+   "p": "Áp cho mọi ca: tệp dài, hoàn tác, nạp lại, hai người, hai sàn, bốn vai (AC-2, AC-3, AC-4, AC-10 khoá sàn)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Máy nhớ dự án sai cách: sàn chỉ có một dự án vẫn bị hỏi lại, và hoàn tác xoá luôn điều lần nạp khác còn dùng. Đã sửa; còn một chạm khi sàn đổi hẳn dự án."
+  },
+  {
+   "i": 1,
+   "p": "Ba chỗ trong hồ sơ nói ba cách xử khác nhau khi tên tệp và tên trang nói hai dự án. Đã gộp về một bảng duy nhất."
+  },
+  {
+   "i": 2,
+   "p": "Máy tự quyết việc danh mục hay giá trị máy điền thắng. Đã đưa thành Hỏi-4 để anh chọn."
+  },
+  {
+   "i": 3,
+   "p": "Dòng phân khu nằm dưới dòng dự án làm các căn mất dự án. Đã viết luật và thêm bài kiểm."
+  },
+  {
+   "i": 4,
+   "p": "Không bài kiểm nào đọc lại giá đã ghi sau khi đổi đơn vị. Đã thêm bài kiểm đọc giá ở cả ba lượt ghi."
+  }
+ ]
+}

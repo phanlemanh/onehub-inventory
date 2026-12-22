@@ -31,33 +31,35 @@ mô tả mẫu 09/12 ở issue #243.
 ## Criteria
 
 - AC-1: Given Đầu chủ vừa chọn một tệp, When máy đọc xong, Then ngay dưới vùng thả tệp có khối «Tệp này nói về đâu?» với dự án, phân
-  khu, loại hình và đơn vị giá đã điền sẵn, mỗi dòng nói giá trị, ví dụ trong tệp, một dấu và lấy từ đâu; dự án đoán từ mã căn có
-  trong danh mục, tên tệp, tên trang, dòng phía trên tiêu đề, hay vùng làm việc của sàn; máy chỉ thấy chữ viết tắt thì hỏi
-  «Đúng» hay «Dự án khác»; không có bằng chứng, hoặc hai bằng chứng trái nhau, thì để trống và nói vì sao, không chọn đại; chưa
-  bấm áp thì không gì được ghi.
+  khu, loại hình và đơn vị giá đã điền sẵn, mỗi dòng nói giá trị, ví dụ trong tệp, một dấu và lấy từ đâu; dự án đoán từ mã căn có trong danh mục, tên tệp, tên trang, dòng phía trên tiêu đề, hay vùng làm việc của sàn; máy chỉ thấy chữ viết tắt, hoặc hai
+  chỗ cùng tầm nói khác nhau, thì điền sẵn, nói vì sao và hỏi «Đúng» hay «Dự án khác»; không có bằng chứng thì để trống; câu chưa
+  trả lời mà bấm «Tiếp» thì điều đoán ấy không được ghi; chưa bấm áp thì không gì được ghi. Thứ tự các nguồn theo đúng bảng ở mục
+  «Đoán» của bản thiết kế.
 - AC-2 (cross-layer): Given Đầu chủ đã bấm «Tiếp» ở bước ấy, When áp xong và tải lại Bảng hàng, Then mọi căn chờ khớp của tệp mang đúng
   dự án, phân khu và loại hình đã chốt, ở cả tệp dài hơn một lượt ghi; đổi dự án rồi «Quay lại» và «Tiếp» thì số trên màn tính
   lại theo dự án mới; hoàn tác thì các căn ấy rời Bảng hàng như hôm nay; để trống cả bốn điều thì tệp vào y như hôm nay.
-- AC-3 (cross-layer): Given một người của sàn đã nạp xong một tệp có bối cảnh, When người khác của sàn nạp tệp sau mà tệp không nói dự
-  án, Then khối điền sẵn theo lần trước và ghi nguồn «vùng làm việc»; tệp sau tự nói dự án khác thì lời của tệp thắng; sàn đã
-  nạp cho nhiều dự án thì máy hỏi, không tự chọn; hoàn tác lần nạp đầu thì lần sau không còn đoán theo nó; nạp dở thì chưa nhớ.
+- AC-3 (cross-layer): Given một người của sàn đã nạp xong một tệp có bối cảnh, When người khác của sàn nạp tệp sau mà tệp không nói dự án, Then khối điền sẵn theo lần trước và ghi nguồn «vùng làm việc»; tệp sau tự nói dự án khác thì lời của tệp thắng; sàn chỉ
+  có một dự án mà nhiều phân khu thì vẫn điền sẵn dự án; sàn đã nạp cho nhiều dự án thì điền dự án gần nhất và hỏi; hoàn tác thì
+  chỉ quên điều mà không lần nạp nào còn sống nói; nạp dở thì chưa nhớ.
 - AC-4 (cross-layer): Given giữa bảng có dòng tiêu đề nhóm (một ô chữ, không có mã căn, kể cả ô gộp), When xem trước và áp, Then dòng ấy
-  không thành căn, màn nói có bao nhiêu dòng như thế, và dự án, phân khu hay loại hình mà nó ghi áp cho các dòng dưới tới dòng
-  nhóm kế, kể cả khi nhóm vắt qua hai lượt ghi; chữ của nó không khớp điều gì thì máy hỏi; dòng thiếu mã căn mà có giá hay chữ ở
-  cột khác vẫn là một dòng như hôm nay.
+  không thành căn, màn nói có bao nhiêu dòng như thế, và dự án, phân khu hay loại hình mà nó ghi áp cho các dòng dưới, kể cả khi
+  nhóm vắt qua hai lượt ghi; dòng nhóm sau chỉ thay điều nó ghi, riêng dự án mới thì bỏ phân khu của dự án trước; dòng chữ không
+  khớp điều gì không cắt nhóm đang chạy và cả tệp chỉ một câu hỏi chung cho chúng; dòng thiếu mã căn mà có giá hay chữ ở cột khác
+  vẫn là một dòng như hôm nay.
 - AC-5 (cross-layer): Given một tệp có nhiều dự án, theo trang, theo một cột, hay theo dòng nhóm, When chốt và áp, Then mỗi căn mang đúng
-  dự án của mình, chỗ nói hẹp hơn thắng chỗ nói rộng hơn; căn chờ khớp đã có mà chưa có dự án thì nhận dự án ấy; căn đã ở một dự
+  dự án của mình, chỗ nói hẹp hơn thắng chỗ nói rộng hơn mà không hỏi; căn chờ khớp đã có mà chưa có dự án thì nhận dự án ấy; căn đã ở một dự
   án khác thì dòng ấy là «Cần người», căn giữ dự án cũ và hai căn không bị gộp.
-- AC-6: Given cột giá ghi số trần, When Đầu chủ để hoặc đổi đơn vị giá ở khối bối cảnh, Then mọi giá trần đọc theo tỷ, triệu hay đồng đã
+- AC-6 (cross-layer): Given cột giá ghi số trần, When Đầu chủ để hoặc đổi đơn vị giá ở khối bối cảnh, Then mọi giá trần đọc theo tỷ, triệu hay đồng đã
   chọn, ô tự ghi đơn vị thì theo đơn vị của ô; chọn «Triệu đồng mỗi m²» thì ô giá là «Cần người», máy không tự nhân; máy đoán
-  tỷ khi phần lớn giá nằm trong 1–100 như hôm nay.
+  tỷ khi phần lớn giá nằm trong 1–100 như hôm nay; giá ghi vào Bảng hàng bằng đúng giá đã thấy ở Xem trước, ở mọi lượt ghi.
 - AC-7 (cross-layer): Given tệp không có một trường mà bối cảnh hay chính tệp cho biết, When tới bước Ghép cột, Then khối «Tệp không có, máy
   bổ sung theo chuẩn» nói trường, giá trị, bao nhiêu ô trống và lấy từ đâu; bấm «Để trống» thì trường ấy không được điền; ô được
-  điền hiện ở bước Xem trước, và sau khi áp hồ sơ căn ghi nguồn «Máy bổ sung»; người sửa giá trị ấy thì nguồn đổi theo người
-  sửa; căn khớp danh mục thì giá trị của danh mục thay giá trị máy bổ sung.
-- AC-8 (cross-layer): Given sàn đã ghi một giá trị khác với bối cảnh, When tới bước Ghép cột, Then máy chỉ đề xuất với dấu «Cần người» và số ô;
+  điền hiện ở bước Xem trước, và sau khi áp hồ sơ căn ghi nguồn «Máy bổ sung», riêng số tầng đã «Lấy» ghi «Nhập từ tệp»; người
+  sửa giá trị ấy thì nguồn đổi theo người sửa; căn khớp danh mục thì giá trị của danh mục thay giá trị máy bổ sung, còn điều
+  người đã trả lời riêng thì giữ (theo Hỏi-4); giá trị danh mục được mượn để hiện như hôm nay, không chép vào tin.
+- AC-8 (cross-layer): Given sàn đã ghi một loại hình khác với bối cảnh, When tới bước Ghép cột, Then máy chỉ đề xuất với dấu «Cần người» và số ô;
   chưa trả lời hay chọn «Giữ của sàn» thì ghi đúng chữ của sàn, chọn «Đổi thành …» thì mới đổi; trùng nhau thì không hỏi.
-- AC-9: Given máy bổ sung, When kiểm mọi ô nó điền, Then mỗi giá trị truy được về bối cảnh đã chốt, danh mục hay chính tệp; số tầng chỉ
+- AC-9: Given máy bổ sung, When kiểm mọi ô nó điền, Then mỗi giá trị truy được về bối cảnh đã chốt hay chính tệp, và giá trị theo danh mục mang nguồn «Theo danh mục»; số tầng chỉ
   đọc từ chữ «… tầng» trong cột hoàn thiện và chỉ ghi khi người bấm «Lấy»; hướng, diện tích và giá không bao giờ do máy bổ sung;
   mỗi ô mang một trong bốn dấu đang có, không có dấu thứ năm; không lời gọi AI nào thêm vào vì hàng này.
 - AC-10: Given hai sàn và bốn vai, When một sàn đã có vùng làm việc, Then sàn kia không đọc, không ghi, không được đoán theo nó, kể cả khi
@@ -78,6 +80,7 @@ Hàng này không đổi vai nào vào màn nào.
 
 - Thước: khối «Tệp này nói về đâu?» máy đoán, người chốt một lần, mọi dòng mang · số từ: E1, E2, E3, E12 · bảo đảm bởi: AC-1, AC-2
 - Thước: nhớ thành vùng làm việc, lần sau đoán sẵn · số từ: E4 · bảo đảm bởi: AC-3
+- Thước: đơn vị giá của cả tệp · số từ: E7, E17 · bảo đảm bởi: AC-6
 - Thước: dòng tiêu đề nhóm thành bối cảnh, không thành căn · số từ: E5, E6 · bảo đảm bởi: AC-4
 - Thước: nhiều dự án theo trang hay theo cột · số từ: E6 · bảo đảm bởi: AC-5
 - Thước: ba luật bổ sung, mỗi ô một dấu và một nguồn · số từ: E8, E9, E10 · bảo đảm bởi: AC-7, AC-8, AC-9
@@ -105,12 +108,13 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   riêng, theo Hỏi-1.
 - OOS-4 — Cùng một mã căn ở hai dự án của một sàn thành hai căn chờ khớp: hôm nay một mã là một căn, hàng này giữ luật ấy và hỏi người.
 - OOS-5 — Tự tính giá từ đơn giá mỗi m².
-- OOS-6 — Xem, sửa, gỡ vùng làm việc ở Cài đặt; hàng này đổi nó bằng cách chọn khác ở lần nạp sau.
+- OOS-6 — Xem, sửa, gỡ vùng làm việc ở Cài đặt. Giá phải trả: sàn đã chuyển hẳn sang dự án khác vẫn bị hỏi một chạm ở tệp không ghi dự án.
 - OOS-7 — Bối cảnh cho lối dán từ Sheet vào Bảng hàng (hàng 12b): dán vẫn chạy như hôm nay.
 
 ## Notes
 
-- Ba câu Hỏi trên thẻ Cổng Phạm vi: mười thuộc tính NT-F để lại; ô máy bổ sung trên Bảng hàng; loại hàng của vùng làm việc. Chọn khác
+- Bốn câu Hỏi trên thẻ Cổng Phạm vi: mười thuộc tính NT-F để lại; ô máy bổ sung trên Bảng hàng; loại hàng của vùng làm việc; danh mục
+  hay máy bổ sung thắng. Chọn khác ở Hỏi-4 thì AC-7 và E9 đổi đáp án của ca khớp danh mục. Chọn khác
   ở Hỏi-1 (không làm số tầng) thì AC-9 và E8 bỏ vế số tầng; ở Hỏi-2 (có dấu trên lưới) thì AC-7 thêm vế lưới.
 - Hôm nay danh mục chưa có căn thấp tầng nào, nên chốt dự án chưa làm căn thấp tầng khớp ngay; căn mang đúng dự án và khớp được khi
   danh mục có căn.
