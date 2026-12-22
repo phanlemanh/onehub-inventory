@@ -36,8 +36,8 @@ hướng.
   một trong hai.
 - Chỉ lần nhập đã xong mới ghi: lượt ghi cuối ghi vùng, kèm lúc dùng gần nhất. Lần nhập dở không dạy gì. Hoàn tác thì vùng
   lui về lần nhập còn đứng gần nhất đã dùng nó, và gỡ khi không còn lần nào (`work-area-follows-finished-imports`).
-- Lần nạp sau đoán theo từng điều: các vùng cùng một dự án thì điền dự án ấy, không hỏi; nhiều dự án thì điền dự án dùng
-  gần nhất và hỏi. Điều chính tệp nói luôn thắng vùng làm việc.
+- Lần nạp sau đoán theo từng điều: các vùng cùng một dự án thì điền dự án ấy; nhiều dự án thì điền dự án dùng gần nhất.
+  Cả hai đều hỏi: chưa ai trả lời thì căn chưa mang dự án nào. Điều chính tệp nói luôn thắng vùng làm việc.
 - Không quyền mới: ai được nạp tệp thì đọc và ghi được vùng qua chính lần nạp ấy; không màn nào liệt kê vùng.
 
 ## Where in the code

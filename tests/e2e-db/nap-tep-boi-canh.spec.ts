@@ -262,10 +262,12 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   await expect(says("Unit.propertySubType")).toContainText(SUPPLIED);
   await holds(page, "record");
 
-  // The next file says no project: the block fills in what the last import settled, and asks nothing.
+  // The next file says no project: the block fills in what the last import settled, and asks whether it is the one.
   await openFile(page, KEY.tep_sau.file, KEY.tep_sau.rows);
   await expect(line(page, "project").getByRole("combobox")).toHaveValue(KEY.can.project);
   await expect(line(page, "project")).toContainText(A.source["work-area"]);
+  await asks(about(page), 1);
+  await enter(page, line(page, "project").getByRole("button", { name: A.yes, exact: true }));
   await asks(about(page), 0);
   // The first step reads the file again before it changes. A person on the keyboard keeps their place meanwhile, and a
   // second press while it reads neither reads twice nor skips a step.

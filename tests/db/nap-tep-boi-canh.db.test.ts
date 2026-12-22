@@ -753,7 +753,7 @@ describe("AC-3 · the company's work areas, from one import to the next", () => 
       "ask",
     ]);
     await o.batch("LA", id!, t, 1, about(SONG_MAU));
-    expect(await guess("TL", "SH")).toEqual(["Khu đô thị Sông Mẫu", "work-area", "fixed"]);
+    expect(await guess("TL", "SH")).toEqual(["Khu đô thị Sông Mẫu", "work-area", "ask"]);
   });
 
   it("two projects: the newest is filled in and asked; an undo goes back to what still stands", async () => {
@@ -768,14 +768,25 @@ describe("AC-3 · the company's work areas, from one import to the next", () => 
     expect(await guess("TL", "SH"), "undone import still guessed").toEqual([
       "Khu đô thị Sông Mẫu",
       "work-area",
-      "fixed",
+      "ask",
     ]);
   });
 
-  it("the next file is applied with what the block filled in by itself", async () => {
+  it("the next file takes the project of the last import only once a person says it is the one", async () => {
+    const silent = { headers: HEADERS, rows: rowsOf(3, undefined, "NQ") };
+    const asked = await o.preview("TL", silent, { origin: originOf(3) });
+    const passed = await o.apply("TL", silent, settledAbout(originOf(3), asked));
+    const waiting = [...(await o.units(passed.id)).values()];
+    expect(waiting).toHaveLength(3);
+    for (const unit of waiting)
+      expect(unit, "a project nobody confirmed was written").toMatchObject({
+        project: null,
+        kind: null,
+      });
+
     const t = { headers: HEADERS, rows: rowsOf(3, undefined, "NP") };
     const m = await o.preview("TL", t, { origin: originOf(3) });
-    const { id } = await o.apply("TL", t, settledAbout(originOf(3), m));
+    const { id } = await o.apply("TL", t, settledAbout(originOf(3), m, { project: "yes" }));
     for (const unit of (await o.units(id)).values())
       expect(unit).toMatchObject({
         project: "Khu đô thị Sông Mẫu",

@@ -68,6 +68,7 @@ export type AboutWhy =
   | "initials"
   | "two-places"
   | "few-codes"
+  | "one-area"
   | "two-areas"
   | "unknown-name"
   /** A person said so, or left it empty. */
@@ -387,7 +388,7 @@ const projectOfArea = (a: WorkArea): ContextProject => ({
 const newestFirst = (areas: readonly WorkArea[]) =>
   areas.toSorted((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt));
 
-/** The project the company's last imports were about: sure when they were all about one. */
+/** The project the company's last imports were about: filled in, and always asked, for this file names none. */
 function fromAreas(areas: readonly WorkArea[]): AboutLine {
   const last = newestFirst(areas)[0];
   if (!last) return blank("project", "ask");
@@ -397,9 +398,9 @@ function fromAreas(areas: readonly WorkArea[]): AboutLine {
     field: "project",
     contexts: [{ scope: "file", project: projectOfArea(last), source: "work-area" }],
     example: "",
-    mark: one ? "fixed" : "ask",
+    mark: "ask",
     source: "work-area",
-    why: one ? "sure" : "two-areas",
+    why: one ? "one-area" : "two-areas",
   };
 }
 
