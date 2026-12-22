@@ -149,7 +149,7 @@ const NOTE = z.string().transform((raw, ctx) => {
 const SAID_BY = z.enum(["Typed", "File", "Supplemented"]);
 const PLACE_SAID = z
   .object({
-    source: SAID_BY.nullable(),
+    source: SAID_BY,
     complex: z
       .object({ name: z.string().trim().min(1).max(200), source: SAID_BY })
       .strict()

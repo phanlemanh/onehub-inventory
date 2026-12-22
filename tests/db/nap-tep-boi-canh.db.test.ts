@@ -1608,10 +1608,6 @@ describe("AC-7 · where a value came from", () => {
         said({ complexName: "Khu Bến Thuyền", source: "file-name" }),
       ],
     });
-    // The second unit is as one from before the sources were kept.
-    await o.sql("update company_pending_units set project_source = null where raw_code = $1", [
-      codeAt(1, "HT"),
-    ]);
     const places = async () =>
       (
         await o.sql(

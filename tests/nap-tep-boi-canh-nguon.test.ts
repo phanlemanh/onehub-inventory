@@ -166,8 +166,8 @@ describe("where a value came from", () => {
       project,
       projectSaid: { source: "Supplemented", complex },
     });
-    // A unit from before the sources were kept goes back to none; one a person typed needs no word more.
-    expect(back({ project })).toMatchObject({ projectSaid: { source: null } });
+    // One a person typed needs no word more, nor does one from before the sources were kept: only people gave one then.
+    expect(back({ project })).toEqual({ field: "record", project });
     expect(back({ project, projectSource: "Typed" })).toEqual({ field: "record", project });
     expect(back(undefined)).toEqual({ field: "record", project: null });
   });

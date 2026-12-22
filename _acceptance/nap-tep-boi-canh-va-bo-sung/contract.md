@@ -146,7 +146,8 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
   ở hàng sau bằng một lời gọi `holdMatches`.
 - Cho thẻ Cổng Bằng chứng — hai lỗi «Hoàn tác» chạm dữ liệu, thấy ở vòng chấm 1, đã sửa trong hàng này (quyết định 0056, luật L2):
-  - Hoàn tác một lần đổi dự án ở hồ sơ căn từng làm mất phân khu và nguồn; nay trả lại đủ.
+  - Hoàn tác một lần đổi dự án ở hồ sơ căn từng làm mất phân khu và nguồn; nay trả lại đủ. Căn có dự án từ trước
+    khi lưu nguồn thì sau hoàn tác hiện nguồn «sàn gõ», vì trước đó chỉ người gán dự án.
   - Hoàn tác một lần nạp từng để căn đã khớp danh mục ở lại dự án sai, và nạp lại đúng dự án thì bị chặn; nay trả lại cả lần khớp.
 - Chủ kho chọn ngày 22/12: «Trả về chờ khớp» (h-20261222T130520Z-213). Hoàn tác một lần nạp thì mọi căn nhận dự án từ lần nạp ấy bỏ
   dự án và lần khớp, kể cả căn còn tin đứng trên: tin khác đặt lên sau, hay tin của lần nạp đã được người sửa nên giữ lại. Tin giữ
