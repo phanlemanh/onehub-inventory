@@ -325,6 +325,35 @@ describe("man-nap-tep", () => {
     expect(calls.slice(before)).toEqual(["/api/v1/imports/run-1/undo"]);
   });
 
+  it("an undo that waits says so, takes no second press and keeps the focus, the first time and at «Thử lại» (row NT-D)", async () => {
+    const calls = server();
+    mount();
+    await toDone(calls);
+    const answers = globalThis.fetch;
+    const waits: ((r: Response) => void)[] = [];
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+      url.endsWith("/undo") ? new Promise<Response>((go) => waits.push(go)) : answers(url, init),
+    );
+    const press = (b: HTMLElement) => act(async () => void fireEvent.click(b));
+    const pressedOnce = async (name: string, sent: number) => {
+      const button = screen.getByRole("button", { name });
+      act(() => button.focus());
+      await press(button);
+      expect(button.textContent, "nothing says the undo is waiting").toBe(C.undoing);
+      expect(button.querySelector("[aria-live=polite]")).toBeTruthy();
+      await press(button);
+      expect(waits.length, "a second press was sent").toBe(sent);
+      expect(button.getAttribute("aria-disabled")).toBe("true");
+      expect(document.activeElement, "the focus is lost while it waits").toBe(button);
+    };
+    await pressedOnce(C.undo, 1);
+    await act(async () => waits[0]!(Response.json({ error: "server-error" }, { status: 500 })));
+    await waitFor(() => expect(screen.getByText(C.undoFailed)).toBeTruthy());
+    await pressedOnce(C.retry, 2);
+    await act(async () => waits[1]!(Response.json({ keptCodes: [] })));
+    await waitFor(() => expect(screen.getByText(C.undone)).toBeTruthy());
+  });
+
   it("an undo that keeps an edited listing names its unit and says why", async () => {
     const calls = server(undefined, ["kept"]);
     mount();
