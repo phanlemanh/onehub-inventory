@@ -7,6 +7,20 @@ reso: SubdivisionName
 properties:
   slug: { type: string, required: true, unique: true, display: none }
   name: { type: string, required: true, display: text, reso: SubdivisionName }
+  # What VNRE says of a project (row DT-11, table catalog_project_sources). For the company's own screens: none of it
+  # reaches the customer page.
+  sourceId: { type: string, display: none }
+  ward: { type: string, display: text }
+  builderName: { type: string, display: text, reso: BuilderName }
+  buildingCount: { type: integer, display: count }
+  missingAt: { type: datetime, display: none }
+
+rules:
+  - id: subdivision-dropped-by-its-source
+    description: >-
+      A project VNRE no longer lists (`missingAt`) is never deleted and keeps every unit. A company that does not use it
+      is not offered it; a company with a live unit in it still is. A project of our own files is always offered.
+    implemented_in: src/modules/company-config/projects.ts
 
 code:
   model: src/modules/catalog/

@@ -44,7 +44,7 @@ Giữ nguyên số để phép đo và sổ quyết định vẫn trỏ đúng.
 | E5 | bỏ sàn thứ ba, sàn đã nối tên |
 | E12 | chỉ còn bộ kiểm cách ly và ca vai ứng dụng chỉ đọc |
 | E13 | bỏ căn đến qua tên gọi riêng |
-| E14 | giữ vế bài cũ, bỏ hai vế quét nguồn; cần viết lại `bai-cu.mjs` cho gốc `main` |
+| E14 | giữ vế bài cũ, bỏ hai vế quét nguồn; `rang/bai-cu.mjs` đã viết cho gốc `main` |
 | E16 | chỉ còn ô Dự án có hai dự án trùng tên: 360 và 1440, sáng và tối |
 | E8–E11, E17–E19, E21, E22 | chuyển sang phần nối |
 
@@ -61,8 +61,8 @@ Chưa chạy: trọn `tests/db`, `make check`, `make e2e`.
 
 ### Còn phải làm
 
-1. `Subdivision.yaml` và `make gen`; quyết định 0089; trang wiki và `make log`.
-2. `rang/bai-cu.mjs`, bản hẹp của E5, E12, E13, E16; ảnh ô Dự án.
+1. Quyết định 0089, trang wiki và `make log`. (`Subdivision.yaml` và `make gen` đã xong.)
+2. Bản hẹp của E5, E12, E13, E16; ảnh ô Dự án. (`rang/bai-cu.mjs` đã xong; phần Postgres của nó chưa chạy trọn.)
 3. `chung-minh-man.md` chỉ còn màn Bảng hàng; bỏ `company-layer` khỏi `screens`.
 4. `contract.md` và `evals.yaml` theo bảng trên, rồi trình thẻ.
 
@@ -73,4 +73,5 @@ Slug đề xuất `noi-du-an-voi-danh-muc`, cần một hàng riêng trong lộ 
 - **Người dùng nhận được:** nối một lần thì mọi căn của dự án chuyển theo; gỡ nối được; tên cũ của sàn vẫn dùng được khi gõ và khi nạp tệp.
 - **Migration:** `070_noi_du_an.sql`.
 - **Tiêu chí:** AC-5, AC-6, AC-7, AC-10, và các vế đã chuyển của AC-3, AC-8, AC-9.
-- **Mã:** đã viết ở nháp ghép `35055ae8a`, chỉ trên máy.
+- **Mã:** đã viết ở nháp ghép `f525d97cf`, chỉ trên máy.
+- **Bài cũ đổi:** thêm `tools/e2e_templates/e2e-templates.test.ts`, chỉ sửa ba số dòng của bảng phép chờ. Phần đầu không đụng bảng ấy.

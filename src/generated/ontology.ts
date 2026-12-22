@@ -707,6 +707,12 @@ export interface Stack {
 export interface Subdivision {
   slug: string;
   name: string;
+  sourceId?: string;
+  ward?: string;
+  builderName?: string;
+  buildingCount?: number;
+  /** ISO datetime */
+  missingAt?: string;
 }
 
 export type UnitPropertyType = "Residential" | "Land";
