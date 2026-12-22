@@ -60,6 +60,10 @@ Source input: lời giao K-2212-54, K-2212-56 · AC-7 của `_acceptance/nap-tep
 - AC-6: Given PR của hàng, When so với main, Then chỉ đổi migration 071, bài đo hoàn tác, hồ sơ này, trang wiki, và sổ chạy
   cùng báo cáo của hồ sơ khác phải ghim lại; không tệp nào trong `src/` đổi; tệp bài đo chỉ thêm dòng, không bỏ hay sửa dòng nào.
 
+## Vai × Màn
+
+Hàng này không có màn, không đổi vai nào vào màn nào.
+
 ## Coverage
 
 Bỏ quét hình thái (sổ quyết định, dòng `descope`); các ca kê tay:
