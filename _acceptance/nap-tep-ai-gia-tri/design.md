@@ -72,4 +72,5 @@ Ba ca ở `tests/nhap-excel-gia-tri.test.ts` dùng «ĐN» làm chữ máy chưa
 - **Phần chung với NT-D:** chỉ `src/modules/imports/cell-value.ts`, nơi `closedValue` đọc thêm bảng từ; NT-D có thể chuyển hàm ấy sang `cell-readers.ts`. Riêng của hàng này: `shared-words.ts`,
   `reread.ts`, bài thử.
 - Giám sát xếp lượt ngày 22/12: chủ kho duyệt phạm vi xong thì viết mã ngay trên nhánh PR nháp của NT-D, không trên main. Vòng chấm và gộp chờ NT-D vào main; số nền và băm từng tệp đo lại lúc ấy.
+- Đổi ngày 23/12: hàng đứng thẳng trên main, vào sau NT-S, không chờ NT-D. Đếm lại số ca và băm gốc khi NT-S đã vào main.
 - Phần AI không kịp 25/12.

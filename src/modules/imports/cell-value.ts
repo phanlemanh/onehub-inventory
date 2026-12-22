@@ -26,7 +26,14 @@ import {
   type SplitKind,
   type SplitOutcome,
 } from "./split-cell";
-import { FILE_VALUE_OF, VALUE_CONCEPTS, VALUE_DICTIONARY, type Target } from "./targets";
+import { SHARED_WORDS } from "./shared-words";
+import {
+  FILE_VALUE_OF,
+  VALUE_CONCEPTS,
+  VALUE_DICTIONARY,
+  type StandardTarget,
+  type Target,
+} from "./targets";
 
 /**
  * Whether an import may set a listing to `status`: it starts the listing as Incomplete and moves it one step from there.
@@ -66,6 +73,11 @@ export interface ValueContext {
    * row never splits: whether it is a twin cannot be told.
    */
   row?: number | undefined;
+  /**
+   * Row NT-J: false reads without the shared words, for an import made before them: a cell that asked then stays unread
+   * (reread.ts).
+   */
+  sharedWords?: false;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -123,7 +135,7 @@ function aliasByGroup(aliases: Aliases, field: string, g: string): string | unde
   return byField.get(field)?.get(g)?.[0];
 }
 
-/** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
+/** One value of a closed set: standard word, short spelling, the company's spelling, a shared word, or the choice. */
 function closedValue(
   field: string,
   set: ClosedSet,
@@ -151,6 +163,8 @@ function closedValue(
   if (short) return { mark: "fixed", value: short, why: "short-spelling" };
   const own = aliasByGroup(ctx.layer.aliases, field, g);
   if (own !== undefined) return { mark: "fixed", value: own, why: "company-alias" };
+  const shared = ctx.sharedWords === false ? undefined : SHARED_WORDS[field as StandardTarget]?.[g];
+  if (shared !== undefined) return { mark: "fixed", value: shared, why: "short-spelling" };
   if (ctx.choice)
     return ctx.choice.value === null
       ? ask("kept-as-written")

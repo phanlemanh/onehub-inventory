@@ -1,7 +1,8 @@
 // NT-J: the groups of value words an import still asks about, on the 55 files of the AI set, with every closed column
 // matched as the answer key says. Prints one hash of the column step and of the AI request of all files, so a change of
 // the words can show that neither moved. No API call. Run:
-//   NODE_OPTIONS=--conditions=react-server npx tsx _acceptance/nap-tep-ai-gia-tri/do/dem-ntj.ts
+//   NODE_OPTIONS=--conditions=react-server npx tsx _acceptance/nap-tep-ai-gia-tri/do/dem-ntj.ts [--bam | --kiem]
+// `--bam` prints the pinned list, `--kiem` (eval E3) holds the count and each file's hash against the signed numbers.
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -13,6 +14,9 @@ import { requestOf } from "@/modules/imports/suggest";
 import { asPersonMeetsIt, EMPTY_LAYER, type FileKey } from "../../../evals/nap-tep-ai/ban-lam";
 
 const DIRTY = "evals/nap-tep-ai";
+/** AC-3: the files counted and the most groups they may still ask. */
+const FILES = 55;
+const MOST_GROUPS = 141;
 const REAL_FORM = "tests/fixtures/nhap-excel/ghep-cot/dang-that.xlsx";
 const keys = JSON.parse(readFileSync(join(DIRTY, "dap-an.json"), "utf8")) as Record<string, FileKey>;
 const closed = new Set([...Object.keys(VALUE_CONCEPTS), "Unit.directionFaces"]);
@@ -69,6 +73,21 @@ async function main(): Promise<void> {
   console.log(`dang-that.xlsx ${perFile.at(-1)!.n}`);
   console.log(`băm bước ghép cột và lời gọi AI ${steps.digest("hex").slice(0, 16)}`);
   for (const [k, c] of [...words].sort((a, b) => b[1] - a[1])) console.log(`${c}\t${k}`);
+  if (!process.argv.includes("--kiem")) return;
+  const pinned = JSON.parse(
+    readFileSync(join(import.meta.dirname, "bam-goc.json"), "utf8"),
+  ) as Record<string, string>;
+  const { _commit: commit, ...files } = pinned;
+  const wrong = [
+    ...(paths.length === FILES ? [] : [`files counted: ${paths.length}, not ${FILES}`]),
+    ...(total <= MOST_GROUPS ? [] : [`value groups left: ${total}`]),
+    ...[...new Set([...Object.keys(files), ...Object.keys(hashes)])]
+      .filter((name) => files[name] !== hashes[name])
+      .map((name) => `request changed: ${name}`),
+  ];
+  console.log(`băm ghim ở ${commit}: ${wrong.length === 0 ? "đúng cả" : "lệch"}`);
+  for (const line of wrong) console.error(line);
+  if (wrong.length > 0) process.exitCode = 1;
 }
 
 void main();
