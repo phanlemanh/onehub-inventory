@@ -7,7 +7,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type Request, type TestInfo } from "@playwright/test";
 
 import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
@@ -605,6 +605,14 @@ test("AC-10 · keyboard, axe and widths", async ({ browser }, info) => {
   const [old, now] = [`sao s1.05 0702 ${p.mark}`, `sao s1.06 1260 ${p.mark}`];
   let letGo = () => {};
   const held = new Promise<void>((done) => (letGo = done));
+  // Both questions of the old text are over: given up by the page, or answered after the new ones.
+  let over = 0;
+  const count = (r: Request) => {
+    const q = new URL(r.url()).searchParams;
+    if ((q.get("code") ?? q.get("text")) === old) over += 1;
+  };
+  page.on("requestfinished", count);
+  page.on("requestfailed", count);
   await page.route("**/api/v1/catalog/units?*", async (r) => {
     const q = new URL(r.request().url()).searchParams;
     if ((q.get("code") ?? q.get("text")) === old) await held;
@@ -616,7 +624,9 @@ test("AC-10 · keyboard, axe and widths", async ({ browser }, info) => {
   await codeInput(page).fill(now);
   await expect(found(page, "unit")).toHaveCount(1);
   letGo();
-  await page.waitForLoadState("networkidle");
+  await expect.poll(() => over).toBe(2);
+  // Time for an answer the page did take to be drawn.
+  await page.waitForTimeout(300);
   const listed = await found(page, "unit").allTextContents();
   expectNewAnswer(listed, "0702");
   expect(() => expectNewAnswer(["S1.05-0702"], "0702")).toThrow("an old answer won");

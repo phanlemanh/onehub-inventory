@@ -102,6 +102,8 @@ export function useListOpen(atStart = false): {
   setOpen: (open: boolean) => void;
   again: () => void;
   onOpenChange: (next: boolean, details: { reason: string }) => void;
+  /** The person left the input: an answer still on its way must not open the list over what they look at now. */
+  onLeave: (shown: boolean) => void;
 } {
   const [open, setOpen] = useState(atStart);
   const asking = useRef(false);
@@ -116,6 +118,10 @@ export function useListOpen(atStart = false): {
       const stays = asking.current && !next && details.reason === "item-press";
       asking.current = false;
       if (!stays) setOpen(next);
+    },
+    // A list in sight closes by itself, and pressing one of its rows is not leaving.
+    onLeave: (shown) => {
+      if (!shown) setOpen(false);
     },
   };
 }

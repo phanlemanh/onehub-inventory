@@ -120,7 +120,7 @@ function StepField({
   disabled,
   onType,
 }: StepFieldProps) {
-  const { open, again, onOpenChange } = useListOpen();
+  const { open, again, onOpenChange, onLeave } = useListOpen();
   const askAgain = () => {
     again();
     retry();
@@ -140,6 +140,7 @@ function StepField({
           : view.status === "done" && like.length === 0 && value.trim() !== ""
             ? none
             : null;
+  const shown = open && (items.length > 0 || status !== null);
   return (
     <RecordField
       label={name}
@@ -154,7 +155,7 @@ function StepField({
         mode="none"
         openOnInputClick
         value={value}
-        open={open && (items.length > 0 || status !== null)}
+        open={shown}
         onOpenChange={onOpenChange}
         onValueChange={(next, details) => {
           // As the search input: Esc keeps the text and goes on to the panel; a row pressed speaks through its click.
@@ -172,6 +173,7 @@ function StepField({
           placeholder={hint}
           autoComplete="off"
           disabled={disabled}
+          onBlur={() => onLeave(shown)}
           aria-invalid={error ? true : undefined}
         />
         <AutocompleteContent data-slot={`${id}-suggestions`}>

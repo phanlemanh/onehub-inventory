@@ -400,6 +400,28 @@ describe("AC-10 · «Thử lại» answers in the open list", () => {
   });
 });
 
+describe("AC-10 · an answer does not open the list of an input already left", () => {
+  it.each(["draft-unit-code", "draft-unit-text"])("%s", async (id) => {
+    doors = { towers: { "catalog:p1": ["S1.05"] }, units: { "catalog:p1|S1.05": [unit("1260")] } };
+    show(draft());
+    if (id === "draft-unit-text") {
+      await type(search(), "S1.05-1299");
+      await take(PLACE_COPY.pointAt());
+      await type(input("draft-project"), "khu");
+      fireEvent.click(options().find((o) => o.textContent?.startsWith(PROJECT.name))!);
+    }
+    const lists = () => document.querySelectorAll("[role=listbox]").length;
+    fireEvent.focus(input(id));
+    fireEvent.input(input(id), { target: { value: "1298" }, inputType: "insertText" });
+    fireEvent.blur(input(id));
+    await wait();
+    expect(lists(), "the list opened after the person left").toBe(0);
+    // Typed again, it opens as before.
+    await type(input(id), "1297");
+    expect(lists()).toBe(1);
+  });
+});
+
 describe("AC-2 · nothing is settled for the person", () => {
   const lowRise = (n: number): UnitSearch => ({
     code: "LK01-05",

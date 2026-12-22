@@ -66,7 +66,7 @@ export function UnitCodeField({
   openAtStart = false,
 }: UnitCodeFieldProps) {
   const byPlace = onByHand !== undefined;
-  const { open, setOpen, again, onOpenChange } = useListOpen(openAtStart);
+  const { open, setOpen, again, onOpenChange, onLeave } = useListOpen(openAtStart);
   // A sole unit chosen by itself closes the list: what the state shows next stands right under the input (its read
   // rows, or «<mã> đã có tin đang mở» with «Mở hồ sơ»), and an open list would lie over it and take its clicks.
   const choosesSole = (result: UnitSearch) => {
@@ -80,6 +80,7 @@ export function UnitCodeField({
   const typed = code.trim();
   const groups = suggestionGroups(view, typed, byPlace);
   const status = statusLine(view, typed, byPlace);
+  const shown = open && (groups.length > 0 || status !== null);
   const pick = (s: Suggestion) => {
     if (s.kind === "retry") {
       again();
@@ -99,7 +100,7 @@ export function UnitCodeField({
         items={groups}
         mode="none"
         value={code}
-        open={open && (groups.length > 0 || status !== null)}
+        open={shown}
         onOpenChange={onOpenChange}
         onValueChange={(value, details) => {
           // A row pressed says what it does through its own click; the input keeps the typed text until then. Esc with
@@ -119,6 +120,7 @@ export function UnitCodeField({
           placeholder={PLACE_COPY.searchHint()}
           autoComplete="off"
           disabled={disabled}
+          onBlur={() => onLeave(shown)}
           aria-invalid={error ? true : undefined}
         />
         <SuggestionList status={status} onPick={pick} />
