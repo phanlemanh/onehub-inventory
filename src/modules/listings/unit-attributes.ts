@@ -160,9 +160,11 @@ export function effectiveAttributes(
     field: K,
   ): EffectiveAttribute<UnitAttributeValues[K]> => {
     const own = listing[field] as UnitAttributeValues[K] | undefined;
-    const source = listing[SOURCE_OF[field]] as ValueSource | undefined;
+    const has = present(own);
+    // Where a value came from is asked only when there is one (tests/support/customer-output.ts counts the reads).
+    const source = has ? (listing[SOURCE_OF[field]] as ValueSource | undefined) : undefined;
     return effectiveOf(
-      present(own) ? (own as UnitAttributeValues[K]) : null,
+      has ? (own as UnitAttributeValues[K]) : null,
       source,
       catalogValueOf(field, catalogUnit),
       isSupplied(field, source),

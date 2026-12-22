@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { inventorySendInput } from "@/app/(app)/inventory-send-input";
 import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
 import { customerCopies, PUBLIC_UNIT_FIELDS, publicUnit, publicUnitText } from "@/modules/sharing";
 import { copyAllText } from "@/modules/sharing/ui/copy-text";
 
@@ -13,6 +14,7 @@ import {
   assertOnlyListed,
   bases,
   brokenDoors,
+  CHOOSES_THE_KIND,
   COPY_LAYERS,
   DATA_LAYERS,
   fieldsOf,
@@ -29,6 +31,7 @@ import {
   refusedCopies,
   rowOf,
   SAME_BAND,
+  valuesOf,
   variants,
   wideBases,
   withField,
@@ -274,6 +277,142 @@ describe("bản chép — cửa chép, màn Bảng hàng và «Chép tất cả�
     );
     expect(a).toEqual(b);
     for (const out of Object.values(a!)) expect(hasFloor(out)).toBe(false);
+  });
+});
+
+/**
+ * Row NT-D, by the owner's word: every source of the kind of unit × the listing's own kind × the catalog's, and the kind
+ * the customer gets. «none»: the unit is in the catalog without a kind; «waiting»: it has no catalog unit yet.
+ */
+const HOUSE = "Townhouse";
+const FLAT = "Condominium";
+const KINDS: readonly (readonly [
+  source: string | undefined,
+  own: string | undefined,
+  catalog: string,
+  got: string | null,
+])[] = [
+  ["Typed", HOUSE, FLAT, HOUSE],
+  ["Typed", HOUSE, "none", HOUSE],
+  ["Typed", HOUSE, "waiting", HOUSE],
+  ["Typed", undefined, FLAT, FLAT],
+  ["Typed", undefined, "none", null],
+  ["Typed", undefined, "waiting", null],
+  ["File", HOUSE, FLAT, HOUSE],
+  ["File", HOUSE, "none", HOUSE],
+  ["File", HOUSE, "waiting", HOUSE],
+  ["File", undefined, FLAT, FLAT],
+  ["File", undefined, "none", null],
+  ["File", undefined, "waiting", null],
+  ["Supplemented", HOUSE, FLAT, FLAT],
+  ["Supplemented", HOUSE, "none", HOUSE],
+  ["Supplemented", HOUSE, "waiting", HOUSE],
+  ["Supplemented", undefined, FLAT, FLAT],
+  ["Supplemented", undefined, "none", null],
+  ["Supplemented", undefined, "waiting", null],
+  [undefined, HOUSE, FLAT, HOUSE],
+  [undefined, HOUSE, "none", HOUSE],
+  [undefined, HOUSE, "waiting", HOUSE],
+  [undefined, undefined, FLAT, FLAT],
+  [undefined, undefined, "none", null],
+  [undefined, undefined, "waiting", null],
+];
+const kindUnit = ([source, own, catalog]: (typeof KINDS)[number]): Base => {
+  const of = catalog === "waiting" ? PENDING : OWN;
+  return withField(
+    withField(
+      withField(of, "Listing", "propertySubTypeSource", source),
+      "Listing",
+      "propertySubType",
+      own,
+    ),
+    "Unit",
+    "propertySubType",
+    catalog === FLAT ? FLAT : undefined,
+  );
+};
+const KIND_UNITS = KINDS.map(kindUnit);
+
+describe("một ngoại lệ — nguồn của loại hình chỉ chọn giữa hai loại hình công khai (NT-D)", () => {
+  it("is one field, and every value the field can have is in the table", () => {
+    expect(CHOOSES_THE_KIND).toBe("Listing.propertySubTypeSource");
+    const field = fieldsOf(ONTOLOGY, "Listing").find((f) => f.field === "propertySubTypeSource")!;
+    expect(new Set(KINDS.map(([source]) => source))).toEqual(
+      new Set(valuesOf(ONTOLOGY, "Listing", field)),
+    );
+  });
+
+  it.each(KINDS)("source %s, own %s, catalog %s: the customer gets %s", (...row) => {
+    const base = kindUnit(row);
+    const got = row[3];
+    const out = outputs(REAL, base, ALL_LAYERS);
+    expect(JSON.parse(out.data!).propertySubType).toBe(got);
+    for (const layer of ALL_LAYERS.filter((l) => l !== "data"))
+      for (const [kind, word] of [
+        [HOUSE, PUBLIC_UNIT_WORDS.subType[HOUSE]],
+        [FLAT, PUBLIC_UNIT_WORDS.subType[FLAT]],
+      ] as const)
+        expect(out[layer]!.includes(word), `${layer} ${kind}`).toBe(got === kind);
+  });
+
+  it("gives the approved text at every layer, and reads the source as often as the table allows", () => {
+    expect(wrongTexts(REAL, ONTOLOGY, KIND_UNITS)).toEqual([]);
+    expect(overReads(REAL, ONTOLOGY, KIND_UNITS)).toEqual([]);
+  });
+
+  const RULE = 'field === "propertySubType" && source === "Supplemented";';
+  const ruled = (put: string) => brokenDoors([["unit-attributes.ts", RULE, put]]);
+
+  it.each([
+    ["a kind from a file gives way", 'field === "propertySubType" && source !== "Typed";', []],
+    // The unit measured has a typed kind, so the catalog's, which should stay behind it, is named as well.
+    [
+      "a typed kind gives way",
+      'field === "propertySubType" && source !== "File";',
+      ["Unit.propertySubType"],
+    ],
+    ["a supplied kind stays", "false;", []],
+  ])("(23) %s: the source is named at every layer", async (_, put, more) => {
+    const doors = await ruled(put);
+    expect(found(doors, ONTOLOGY, [OWN]).sort()).toEqual(
+      [CHOOSES_THE_KIND, ...more].flatMap((key) => lines(key, ALL_LAYERS)).sort(),
+    );
+    // «Chép tất cả» only joins the texts it is given, so the wrong kind is in the other four.
+    const wrong = wrongTexts(doors, ONTOLOGY, KIND_UNITS).map((said) => said.split(",")[0]);
+    expect(wrong).toEqual(
+      ["data", "text", "copy", "page"].map((layer) => `not the approved text: ${layer}`),
+    );
+  });
+
+  it.each(PUBLIC_INPUTS.Unit.filter((f) => f !== "propertySubType"))(
+    "(24) the source of %s steers what goes out: named, it is no exception",
+    async (field) => {
+      const doors = await ruled(
+        `(field === "propertySubType" || field === "${field}") && source === "Supplemented";`,
+      );
+      expect(found(doors, ONTOLOGY, [OWN])).toEqual(lines(`Listing.${field}Source`, ALL_LAYERS));
+    },
+  );
+
+  it.each([
+    ["the word of the source", 'l.propertySubTypeSource ?? ""'],
+    ["that the machine supplied it", 'l.propertySubTypeSource === "Supplemented" ? " x" : ""'],
+  ])("(25) the copy door tells %s: named, and the read as well", async (_, extra) => {
+    const doors = await brokenDoors([
+      [
+        "customer-copy.ts",
+        COPY_LINE,
+        `copyText: publicUnitText(publicUnit(l, catalog[l.id]), words) + (${extra}),`,
+      ],
+    ]);
+    // On each unit alone: also where the source chooses the catalog's kind, and where there is none to choose.
+    for (const base of [FULL, OWN, PENDING])
+      expect(found(doors, ONTOLOGY, [base])).toEqual(lines(CHOOSES_THE_KIND, COPY_LAYERS));
+    expect(overReads(doors, ONTOLOGY, [OWN])).toEqual(
+      (["copy", "page"] as const).map(
+        (d) => `internal field read on the way to the customer: ${d} ${CHOOSES_THE_KIND}`,
+      ),
+    );
   });
 });
 

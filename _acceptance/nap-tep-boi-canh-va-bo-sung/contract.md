@@ -134,6 +134,12 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   mang dự án ấy». Nay, nếu một người gán dự án đúng lúc máy đang khớp chính căn ấy, căn vừa khớp xong giữ dự án cũ; các căn còn chờ
   trong cùng lần gán vẫn nhận dự án mới. Màn chỉ báo «Đã khớp 0 căn, còn chờ 0», không nói căn nào không đổi. Bấm trễ một giây trên
   bản cũ cũng ra như vậy. Hai lối: chấp nhận; hoặc mở một hàng sau cho màn nói rõ căn nào không đổi. Hàng này không sửa câu chữ ấy.
+- **Chủ kho định ở Cổng Bằng chứng — bài canh đã ký của hàng DT-10 nới ở đúng một ô.** AC-2 và AC-3 của `do-dau-ra-trang-khach` ghi:
+  đổi bất kỳ thông tin nội bộ nào thì phần khách nhận không đổi. Theo Hỏi-4 của hàng này, loại hình do máy bổ sung nhường loại hình
+  của danh mục, nên nguồn của loại hình (`Listing.propertySubTypeSource`) quyết định khách nhận loại hình nào trong hai loại hình
+  vốn công khai; chữ nguồn không ra ngoài. Bài canh vẫn đo ô ấy: mọi nguồn × tin có hay không có loại hình × danh mục có, không có,
+  hay chưa có căn, ở cả năm lớp; nguồn của ô khác mà lái được phần khách nhận thì đỏ. Chữ AC của DT-10 không đổi. Đã hỏi chủ kho
+  ngày 22/12 (h-20261222T103309Z-211); vòng chấm 1 chỉ mở khi có câu trả lời.
 - Cho thẻ Cổng Bằng chứng: dòng có ô lỗi công thức (`#REF!`, `#N/A`…) ở cột Dự án thì căn vào danh sách chờ khớp mà không có dự án,
   người gán sau; máy không hỏi về chữ lỗi và không điền dự án của tệp vào đó (theo ST-nhap-tep-o-loi của thiết kế đã duyệt).
 - Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
@@ -153,4 +159,5 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 | `tests/db/xoa-du-lieu-khong-sot.db.test.ts` | không có dòng cũ nào đổi | thêm `company_work_areas` vào danh sách bảng phải quét | bảng mới có `company_id` |
 | `tests/nhap-excel-luu.test.ts` | không có dòng cũ nào đổi | thêm một câu trả lời rỗng cho câu xin khoá, và hai câu so: khoá đứng trước lần ghi đầu tiên của một lượt gỡ | cơ sở dữ liệu giả của ca trả lời theo thứ tự câu hỏi, nay có thêm câu xin khoá |
 | `tests/db/du-an-cho-khop.db.test.ts` | giữa lúc máy đang khớp căn, một người gán căn ấy sang dự án khác qua cửa gán thì lời gán thắng | **hành vi đã ký bị đổi:** cửa gán nay đợi lượt khớp, nên lời gán không đổi căn vừa khớp. Ca ghi thẳng vào cơ sở dữ liệu thay cho gọi cửa; mọi câu so giữ nguyên. Việc đợi có ca riêng ở `tests/db/nap-tep-boi-canh.db.test.ts` (E6) | mỗi lúc một sàn chỉ một lượt khớp, mà gán vào dự án của danh mục cũng là một lượt khớp |
+| `tests/support/customer-output.ts` | mọi thông tin nội bộ của tin và của căn: đổi giá trị thì phần khách nhận y nguyên | **bài đã ký bị nới ở một ô, chờ chủ kho:** nguồn của loại hình được chọn giữa loại hình của tin và của danh mục, không được đổi gì khác; mọi ô còn lại đo như cũ. Không ca cũ nào bị bớt; thêm 35 ca ở `tests/do-dau-ra-trang-khach.test.ts` | Hỏi-4: loại hình do máy bổ sung nhường danh mục |
 | `tests/lop-rieng-ontology.test.ts` | bộ đọc migration chỉ thấy cột đầu của mỗi lệnh `alter table` | thấy mọi cột của một lệnh, ở cả hai hàng rào; thêm hai ca phá | 066 thêm ba cột trong một lệnh; bài đọc nhiều hơn, không nới |
