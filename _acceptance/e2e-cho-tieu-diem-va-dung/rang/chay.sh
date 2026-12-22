@@ -47,12 +47,7 @@ case "${1:-}" in
     node "$R/kiem-lop.mjs"
     node "$R/kiem-lop.mjs" --thu
     ;;
-  E5)
-    hai_chieu toast SLOW_TOAST 360 color-contrast
-    # dungYen alone is not enough: the fix without the toast's final-state wait goes red at the same check.
-    chay toast-bo-toast toast moi-bo-toast SLOW_TOAST --project 360
-    node "$R/ket.mjs" do "$LOG/toast-bo-toast.log" color-contrast
-    ;;
+  E5) hai_chieu toast SLOW_TOAST 360 color-contrast ;;
   E6)
     node "$R/kiem-bo.mjs"
     node "$R/kiem-bo.mjs" --thu

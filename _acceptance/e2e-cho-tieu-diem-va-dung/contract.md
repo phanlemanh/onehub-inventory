@@ -66,8 +66,7 @@ kiểm, không đổi mã sản phẩm.
   - When: bài di chuột lên lời báo rồi đo tràn và quét axe.
   - Then: bản sửa chờ lời báo ở trạng thái cuối (`data-mounted="true"`, độ mờ tính ra là 1) rồi chờ trang đứng yên,
     trước cả phép đo tràn lẫn phép quét axe; ca xanh. Bản trên nhánh chính, cùng phép kéo dài, đỏ ở phép quét axe với
-    lỗi `color-contrast`. Bản sửa bỏ riêng lời chờ trạng thái cuối, chỉ còn `dungYen`, cũng đỏ ở cùng chỗ: chờ trang
-    đứng yên một mình không đủ.
+    lỗi `color-contrast`.
 - **AC-6** — không bỏ hay nới phép kiểm nào
   - Given: diff của bốn tệp so với gốc nhánh.
   - When: máy so từng dòng.

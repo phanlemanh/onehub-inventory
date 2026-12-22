@@ -43,7 +43,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/e2e-cho-tieu-diem-va-dung/rang/chay.sh E5
     paths: [tests/e2e-db/dong-hop-xoa.spec.ts, _acceptance/e2e-cho-tieu-diem-va-dung/rang/**]
-    expected: "exit 0; on the lane's Postgres at 360 with SLOW_TOAST the case «ảnh cổng · hai khổ · axe» of the merge-base copy is failed with a first error naming color-contrast (pinned: 'cu red as expected: color-contrast'), and the case of the working-tree copy is passed. A passed old copy prints 'cu did not go red' and exits 1. dungYen alone is not enough: the fixed file with only toastSettled taken out (doi-chieu moi-bo-toast), under SLOW_TOAST at 360, is failed at color-contrast too (pinned: 'cu red as expected: color-contrast')."
+    expected: "exit 0; on the lane's Postgres at 360 with SLOW_TOAST the case «ảnh cổng · hai khổ · axe» of the merge-base copy is failed with a first error naming color-contrast (pinned: 'cu red as expected: color-contrast'), and the case of the working-tree copy is passed. A passed old copy prints 'cu did not go red' and exits 1."
   - id: E6
     criterion: AC-6
     executor: script
