@@ -32,26 +32,31 @@ Source input: hàng DT-11 · quyết định 0091 · DA3, DA4 của `docs/plan/p
 - AC-1 (cross-layer): Given VNRE trả danh sách dự án nhiều trang, When chạy lệnh nạp, Then mỗi dự án có tên thành một dự án của danh mục
   dùng chung, kèm mã VNRE, phường, chủ đầu tư và số toà nếu có; dự án không tên bị bỏ qua và được đếm. Chạy lại không sinh thêm dự án
   nào; VNRE đổi tên thì dự án đổi tên, căn đang mang nó không đứt. Tên trùng đúng một dự án đã có từ tệp của kho, và VNRE cũng chỉ có một
-  dự án tên ấy, thì gắn mã vào dự án đang có chứ không tạo thêm.
+  dự án tên ấy, thì gắn mã vào dự án đang có chứ không tạo thêm. Tệp của kho tới sau mà trùng tên một dự án VNRE thì tệp ấy không được nạp
+  thành dự án thứ hai: lệnh nạp nói tên dự án và khoá phải dùng, các tệp khác vẫn vào.
 - AC-2 (cross-layer): Given VNRE từ chối khoá, hết lượt, lỗi, trả lời quá lâu, đứt giữa chừng, trả dữ liệu sai khuôn, danh sách trống hay
-  thiếu quá 10% số dự án VNRE đang có, When nạp, Then danh mục giữ nguyên từng dòng và lệnh nói lý do. Lúc đưa bản lên, lỗi ấy không chặn
+  thiếu quá 10% số dự án VNRE đang có, When nạp, Then danh mục giữ nguyên từng dòng và lệnh nói lý do. Riêng ca thiếu nhiều, người vận
+  hành xem rồi chạy tay kèm một cờ nhận thì nạp được. Lúc đưa bản lên, lỗi ấy không chặn
   bản lên; chưa có khoá thì bước nạp bỏ qua và nói một dòng. Khoá không hiện ở dòng in nào và không gửi tới địa chỉ nào ngoài VNRE.
 - AC-3 (cross-layer): Given một dự án không còn trong danh sách của VNRE, When nạp xong, Then sàn chưa dùng nó không thấy nó trong ô Dự án
   nữa; sàn đang có căn ở đó hoặc đã nối tên của mình vào đó vẫn chọn được; căn đang mang nó giữ nguyên dự án và vẫn lưu được các trường
-  khác. Dự án có lại trong danh sách thì hiện lại cho mọi sàn.
+  khác. Dự án có lại trong danh sách thì hiện lại cho mọi sàn. Dự án có trong tệp của kho không bao giờ bị ẩn vì VNRE bỏ nó.
 - AC-4 (cross-layer): Given danh mục đã có dự án VNRE, When Đầu chủ gõ tên ở ô Dự án của bản nháp, hồ sơ và hộp «Gán dự án», Then dự án ấy
   hiện cùng nhóm «Trong danh mục», kèm phường khi có; chọn, lưu, tải lại thì căn mang đúng dự án. Hai dự án cùng tên thì hai dòng luôn
   phân biệt được: phường, rồi chủ đầu tư, rồi số toà, cuối cùng là mã VNRE. VNRE hỏng hay hết lượt thì ô vẫn chạy, vì ô không gọi VNRE.
 - AC-5 (cross-layer): Given một dự án sàn tự tạo đang có nhiều căn, When người có quyền nối nó với một dự án danh mục ở Cài đặt, Then hộp
   nói trước số căn sẽ chuyển và không chọn sẵn dự án nào; lưu một lần thì mọi căn đang dùng của dự án ấy mang dự án danh mục, căn nào danh
-  mục có đúng một mã thì khớp như khi «Gán dự án». Hỏng giữa chừng thì không căn nào đổi; hai người nối cùng lúc thì người sau được báo dự
+  mục có đúng một mã thì khớp như khi «Gán dự án». Căn mà căn danh mục của nó đang có lần chào mở khác thì chuyển dự án nhưng còn chờ khớp,
+  và dòng kết quả nói số căn ấy. Hỏng giữa chừng thì không căn nào đổi; hai người nối cùng lúc thì người sau được báo dự
   án đã nối với đâu. Máy không tự nối, kể cả khi trùng tên; dòng ấy chỉ nói «Có trong danh mục».
 - AC-6 (cross-layer): Given dự án sàn tự tạo đã nối, When người của sàn gõ hay gửi lại đúng tên cũ, ở cách viết khác dấu hay hoa thường,
-  Then tên ấy ra dự án danh mục đã nối, không sinh dự án tự tạo thứ hai, kể cả khi danh mục có dự án khác trùng tên ấy; sàn khác gõ cùng
+  Then tên ấy ra dự án danh mục đã nối, dòng gợi ý nói cả tên của sàn, và căn thêm bằng dòng ấy nhớ mình đến qua tên của sàn; không sinh dự
+  án tự tạo thứ hai, kể cả khi danh mục có dự án khác trùng tên ấy; sàn khác gõ cùng
   tên thì không ra chỗ nối này.
 - AC-7 (cross-layer): Given một chỗ nối nhầm, When người có quyền bấm «Gỡ nối» và xác nhận, Then mọi căn đến qua chỗ nối ấy về lại dự án
   của sàn, gồm căn thêm sau bằng tên cũ và căn vừa khớp nhờ chỗ nối; căn đã được người đổi dự án sau đó, và căn có lần chào đã chuyển sang
-  căn danh mục, ở nguyên; dòng kết quả nói đúng hai số ấy. Nối lại được sang dự án khác. Không lần chào nào mất hay đổi giá, trạng thái.
+  căn danh mục, ở nguyên; dòng kết quả nói đúng hai số ấy. Lần chào vào thẳng căn có sẵn của danh mục cũng ở nguyên, và hộp hỏi lại nói
+  trước điều ấy. Dự án vừa gỡ hiện lại trong ô Dự án và nhận căn mới, kể cả khi danh mục có dự án trùng tên. Nối lại được sang dự án khác. Không lần chào nào mất hay đổi giá, trạng thái.
 - AC-8 (cross-layer): Given bốn vai và hai sàn, When mở màn và gọi thẳng cửa nối, gỡ, tìm, Then Đầu chủ, Trưởng nhóm, Quản trị sàn nối và gỡ
   được; Đầu khách chỉ đọc; sàn này không thấy, không nối, không gỡ được dự án tự tạo của sàn kia, và chỗ nối của sàn này không đổi căn hay
   ô chọn của sàn kia; vai của ứng dụng không ghi được danh mục dùng chung. Trang khách và bản chép không mang phường, chủ đầu tư, số toà,
@@ -89,7 +94,7 @@ Quét hình thái trên năm trục.
   thiết kế] → AC-1, AC-4, AC-5, AC-6
 - Trục VNRE trả lời: đủ · 401 · 403 · 429 · 500 và 503 · quá lâu · đứt giữa chừng · sai khuôn · trống · thiếu nhiều [thước CE: trang lỗi
   `https://vnre.io/docs/errors`, thêm bốn ca của đường mạng] → AC-1, AC-2
-- Trục căn của dự án được nối: đang chờ · khớp nhờ chỗ nối · người đổi dự án sau đó · lần chào đã chuyển sang căn danh mục · thêm sau bằng
+- Trục căn của dự án được nối: đang chờ · khớp nhờ chỗ nối · căn danh mục đang có lần chào mở khác · lần chào vào thẳng căn danh mục · người đổi dự án sau đó · lần chào đã chuyển sang căn danh mục · thêm sau bằng
   tên cũ · đã ngừng dùng [thước CE: các cột của `company_pending_units` và `listing_pending_units`] → AC-5, AC-6, AC-7
 - Trục người: bốn vai · hai sàn · hai người cùng lúc · trang khách [thước CE: `ontology/actions.yaml`] → AC-5, AC-8
 - Cắt ngang: bàn phím, bốn khổ, sáng và tối, 1.000 dự án → AC-9
@@ -98,7 +103,7 @@ Quét hình thái trên năm trục.
 
 - OOS-1 — Toà, căn, giá, tồn kho, tin rao và liên hệ người bán của VNRE. Hàng này chỉ lấy danh sách dự án.
 - OOS-2 — Đọc dự án từ tệp nạp và nhớ vùng làm việc: NT-D. Căn danh mục không có dãy: DT-9.
-- OOS-3 — VNRE gộp hai dự án làm một: VNRE không báo nên máy chỉ thấy một dự án vắng đi. Căn giữ dự án cũ, người của sàn tự gán lại.
+- OOS-3 — VNRE đổi tên một dự án thành trùng tên dự án khác: danh mục có hai dự án cùng tên, phân biệt như AC-4. VNRE gộp hai dự án làm một: VNRE không báo nên máy chỉ thấy một dự án vắng đi. Căn giữ dự án cũ, người của sàn tự gán lại.
 - OOS-4 — Nạp theo lịch hằng ngày, và màn quản lý danh mục dùng chung cho người vận hành.
 - OOS-5 — Thêm tay một mã căn vào dự án sàn tự tạo khi danh mục có mã ấy ở dự án khác: giới hạn DT-5 để lại, theo Hỏi-5.
 - OOS-6 — Phân khu, và lọc hay tìm căn theo phường.
@@ -109,8 +114,9 @@ Quét hình thái trên năm trục.
 - Luật sản phẩm: SP-1 — bảng nguồn VNRE là danh mục dùng chung, không chứa dữ liệu sàn; nối và gỡ đi qua cửa của sàn (AC-8). SP-4 — trường
   mới của VNRE không ra trang khách (AC-8). SP-3 không chạm.
 - Đổi nghĩa mô hình, người duyệt cần thấy: luật «căn khớp một lần, không trỏ lại» có đúng một ngoại lệ là gỡ nối (AC-7).
-- Đổi lời hồ sơ đã ký `du-an-cho-khop`: AC-7 của nó giữ nguyên (máy không tự chuyển căn); dấu phân biệt hai dự án cùng tên đổi từ khoá
-  nội bộ sang phường.
+- Đổi lời hồ sơ đã ký `du-an-cho-khop`, AC-7: máy vẫn không tự chuyển căn, và ô vẫn chỉ đưa ra dự án danh mục khi trùng tên. Một ngoại
+  lệ mới: dự án của sàn đã từng gỡ nối thì vẫn hiện và chọn được, vì người của sàn đã nói hai dự án ấy khác nhau. Dấu phân biệt hai
+  dự án cùng tên đổi từ khoá nội bộ sang phường.
 - Khoá: biến `VNRE_API_KEY`, chỉ lệnh nạp đọc. Chủ kho đặt bằng `make dat-khoa`. Bài kiểm dùng máy chủ VNRE giả trên chính máy, tên dự án
   mang nhãn [MAU]; không phản hồi thật nào vào kho.
 - `.github/workflows/deploy.yml` cần thêm một dòng truyền khoá cho hai môi trường. Phiên này bị chặn sửa thư mục ấy, nên dòng đó đi PR riêng
@@ -133,7 +139,7 @@ Quét hình thái trên năm trục.
 | Tệp | Được đổi gì |
 | --- | --- |
 | tests/db/ten-du-an-can-cho.db.test.ts | thôi đọc danh sách dự án mà Cài đặt không dùng |
-| tests/du-an-cho-khop.test.ts, tests/du-an-cho-khop-o.test.tsx, tests/db/du-an-cho-khop.db.test.ts | dấu phân biệt hai dự án cùng tên; cột nối không còn luôn trống |
-| tests/mot-cho-cai-dat.test.ts, tests/cot-trai-mot-kieu-vai.json, tests/e2e-db/mot-cho-cai-dat.spec.ts, tests/company-layer-route.test.ts, src/modules/company-config/ui/layer-screen.test.tsx, src/modules/company-config/ui/layer-cell-edit.test.tsx | danh sách phần của Cài đặt có thêm «Dự án chờ khớp» |
+| tests/du-an-cho-khop.test.ts, tests/du-an-cho-khop-o.test.tsx, tests/du-an-cho-khop-gan.test.tsx, tests/db/du-an-cho-khop.db.test.ts | dấu phân biệt hai dự án cùng tên; cột nối không còn luôn trống |
+| tests/vp13-trong.test.tsx, tests/mot-cho-cai-dat.test.ts, tests/cot-trai-mot-kieu-vai.json, tests/e2e-db/mot-cho-cai-dat.spec.ts, tests/company-layer-route.test.ts, src/modules/company-config/ui/layer-screen.test.tsx, src/modules/company-config/ui/layer-cell-edit.test.tsx | danh sách phần của Cài đặt có thêm «Dự án chờ khớp» |
 | tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/danh-muc.db.test.ts, tests/lop-rieng-ontology.test.ts | bảng mới, hai thao tác mới, quyền sửa hai cột nối |
 | tools/deploy/deploy.test.ts, tools/deploy/dat-khoa.test.ts | bước nạp mới và khoá tuỳ chọn mới |

@@ -15,7 +15,7 @@ Kê ở Cổng Phạm vi, theo lối khuyên. Chưa tệp nào trong danh sách 
 
 | Tệp | Chạm chung với |
 | --- | --- |
-| `src/modules/catalog/index.ts`, `src/modules/catalog/server.ts` | DT-9 (MacBook), DT-6 (C) |
+| `src/modules/catalog/index.ts`, `server.ts`, `load-sql.ts`, `db/scripts/nap-danh-muc.ts` | DT-9 (MacBook), DT-6 (C) |
 | `src/modules/company-config/projects.ts`, `project-names.ts`, `layer-types.ts`, `company-layer-http.ts` | — |
 | `src/modules/company-config/store.ts`, `server.ts`, `index.ts` | NT-D (U) |
 | `src/modules/company-config/ui/layer-screen.tsx`, `copy.ts`, `assign-project.tsx`, `project-field.tsx`, `project-suggest.ts` | DT-6 (C) nếu dùng ô Dự án |

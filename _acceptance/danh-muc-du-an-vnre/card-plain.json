@@ -6,14 +6,6 @@
    "p": "Sẽ đưa danh sách dự án của VNRE vào danh mục chung. Chạy lại không sinh dự án trùng; VNRE đổi tên thì căn không mất dự án."
   },
   {
-   "id": "AC-2",
-   "p": "Sẽ giữ nguyên danh mục khi VNRE hỏng, hết lượt hay trả thiếu. Việc ấy không chặn đưa bản lên, và khoá không bị lộ."
-  },
-  {
-   "id": "AC-3",
-   "p": "Sẽ thôi gợi ý dự án VNRE không còn liệt kê cho sàn chưa dùng. Sàn đang có căn ở đó thì không mất gì."
-  },
-  {
    "id": "AC-4",
    "p": "Sẽ cho chọn dự án VNRE ở ô Dự án đang có, kèm phường. Hai dự án cùng tên luôn phân biệt được."
   },
@@ -27,7 +19,7 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ có nút «Gỡ nối» khi nối nhầm: căn về dự án cũ của sàn, không mất lần chào nào."
+   "p": "Sẽ có nút «Gỡ nối» khi nối nhầm: căn về dự án cũ của sàn, không mất lần chào nào. Lần chào vào thẳng căn có sẵn của danh mục thì ở nguyên."
   },
   {
    "id": "AC-8",
@@ -39,6 +31,14 @@
   }
  ],
  "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG đụng danh mục khi VNRE hỏng, hết lượt hay trả thiếu. Việc ấy không chặn đưa bản lên, và khoá không bị lộ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG gợi ý dự án mà VNRE đã bỏ khỏi danh sách cho sàn chưa dùng. Sàn đang có căn ở đó, và dự án có trong tệp của mình, thì không mất gì."
+  },
   {
    "id": "OOS-1",
    "p": "Chưa lấy toà, căn, giá hay tin rao của VNRE; chỉ lấy danh sách dự án."
@@ -65,6 +65,52 @@
   }
  ],
  "scope_plain": "Đủ để sàn có sẵn dự án mà chọn ở bản thử trước 25/12. Bản chính thức chờ VNRE trả lời về điều khoản, nếu anh giữ khuyến nghị ở Hỏi-4.",
- "coverage_plain": "Đã quét năm mặt: dự án giữa hai lần nạp, các kiểu trùng tên, các kiểu VNRE hỏng, từng loại căn khi nối và gỡ, và từng vai của hai sàn.",
- "gap_probe_plain": ""
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Một dự án của VNRE qua hai lần nạp: mới, như cũ, đổi tên, biến mất, có lại, không tên. Đủ theo tài liệu của VNRE; AC-1 (nạp danh sách) và AC-3 (dự án biến mất)."
+  },
+  {
+   "i": 1,
+   "p": "Các kiểu trùng tên: với dự án mình đã có, giữa hai dự án VNRE, với dự án sàn tự tạo, với tên cũ của sàn. AC-1, AC-4, AC-5, AC-6."
+  },
+  {
+   "i": 2,
+   "p": "Các kiểu VNRE trả lời: đủ, từ chối khoá, hết lượt, lỗi, chậm, đứt giữa chừng, sai, trống, thiếu nhiều. Đủ theo trang lỗi của VNRE; AC-1 và AC-2 (VNRE hỏng)."
+  },
+  {
+   "i": 3,
+   "p": "Từng loại căn khi nối và gỡ, kể cả căn thêm sau và căn có người khác đã sửa. AC-5 (nối), AC-6 (tên cũ), AC-7 (gỡ nối)."
+  },
+  {
+   "i": 4,
+   "p": "Bốn vai, hai sàn, hai người bấm cùng lúc, và trang khách. AC-5 và AC-8 (đúng quyền)."
+  },
+  {
+   "i": 5,
+   "p": "Bàn phím, bốn khổ màn hình, nền sáng và tối, danh sách 1.000 dự án. AC-9 (lối cũ giữ nguyên)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Căn thêm sau bằng tên cũ sẽ kẹt ở dự án sai khi gỡ nối. Đã sửa: máy nhớ căn đến qua tên nào, và có bài thử đúng ca này trên màn."
+  },
+  {
+   "i": 1,
+   "p": "Gỡ xong mà danh mục có dự án trùng tên thì căn mới lại vào dự án sai. Đã sửa: dự án vừa gỡ hiện lại và nhận căn mới."
+  },
+  {
+   "i": 2,
+   "p": "Mình thêm tệp danh mục sau VNRE thì có thể ra hai dự án cho một nơi. Đã sửa: máy không tạo dự án thứ hai và nói phải dùng dự án nào."
+  },
+  {
+   "i": 3,
+   "p": "Dự án mình tự giữ bị ẩn khi VNRE bỏ nó. Đã sửa: VNRE không ẩn được dự án trong tệp của mình."
+  },
+  {
+   "i": 4,
+   "p": "Nối cả dự án có thể tạo hai lần chào đang mở cho một căn. Đã sửa: căn ấy ở lại «Chờ khớp» và được đếm riêng."
+  }
+ ]
 }

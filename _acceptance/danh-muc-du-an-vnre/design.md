@@ -36,7 +36,9 @@ Nguồn: `https://vnre.io/openapi.json` 0.2.0 và `https://vnre.io/docs`, đọc
 - Khoá dự án mới là `vnre-<mã>`, không lấy từ tên, nên VNRE đổi tên không làm đứt căn nào.
 - Tên trùng đúng một dự án đang có từ tệp của mình, và VNRE cũng chỉ có một dự án tên ấy: gắn mã VNRE vào dự án đang có, giữ tên của
   mình. Mọi trường hợp khác tạo dự án mới. So tên bằng đúng luật bỏ dấu của ô Dự án.
-- Lần đọc thiếu trang, dòng sai khuôn, danh sách trống, hay vắng quá 10% số dự án VNRE đang có: không ghi gì, giữ bản cũ và nói lý do.
+- Tệp của kho tới sau mà trùng tên một dự án VNRE: lệnh nạp tệp bỏ qua tệp ấy, nói tên và khoá `vnre-<mã>` phải dùng trong tệp. Chạy tay
+  thì báo đỏ; lúc đưa bản lên thì bản vẫn lên. VNRE đổi tên thành trùng thì để hai dự án, phân biệt ở ô chọn.
+- Lần đọc thiếu trang, dòng sai khuôn, danh sách trống, hay vắng quá 10% số dự án VNRE đang có: không ghi gì, giữ bản cũ và nói lý do. Ca vắng nhiều có cờ `--nhan-giam` để người vận hành xem rồi nhận bằng tay.
 - Lúc đưa bản lên, nạp hỏng không chặn bản lên. Chạy tay thì lệnh báo đỏ. Chưa có khoá thì bước này bỏ qua và nói một dòng.
 - Khoá chỉ gửi tới địa chỉ https của VNRE, hoặc máy chủ giả trên chính máy đang chạy bài kiểm. Khoá không hiện ở dòng in nào. Khoá mở
   hơn lớp danh mục thì lệnh nói một dòng cảnh báo; không chặn, vì VNRE có thể không cấp được khoá hẹp hơn.
@@ -45,6 +47,7 @@ Nguồn: `https://vnre.io/openapi.json` 0.2.0 và `https://vnre.io/docs`, đọc
 
 Không xoá. Sàn chưa dùng dự án ấy thì không thấy nó trong ô chọn nữa. Sàn đang có căn ở đó, hoặc đã nối tên của mình vào đó, vẫn chọn
 được, để căn thứ 51 không phải nằm ở một dự án khác. Căn đang có giữ nguyên. Dự án có lại trong danh sách thì hiện lại cho mọi sàn.
+Dự án có trong tệp của kho thì không bao giờ ẩn: tệp của kho là nguồn của chính mình, VNRE không tắt được nó.
 
 ### 3. Ô Dự án
 
@@ -56,15 +59,21 @@ thêm chủ đầu tư, rồi số toà, rồi mã VNRE. Đây là chữ của m
 - Phần «Dự án chờ khớp» ở Cài đặt: mỗi dự án sàn tự tạo một dòng, có số căn và dự án danh mục đã nối. Có dự án danh mục trùng tên thì
   dòng nói «Có trong danh mục». Máy không tự nối (AC-7 của `du-an-cho-khop`).
 - Bấm «Nối danh mục» mở hộp có ô Dự án chỉ gồm dự án danh mục, và số căn sẽ chuyển. Lưu thì trong một giao dịch: dự án của sàn trỏ sang
-  dự án danh mục; mọi căn đang dùng của nó mang dự án danh mục và nhớ mình đến từ đâu; rồi chạy đúng phép khớp của «Gán dự án».
+  dự án danh mục; mọi căn đang dùng của nó mang dự án danh mục và nhớ mình đến từ đâu; rồi chạy phép khớp của «Gán dự án», trừ căn mà
+  căn danh mục của nó đang có lần chào mở khác: căn ấy chuyển dự án, còn chờ khớp và được đếm riêng. «Gán dự án» hôm nay cũng thiếu chỗ
+  chặn này; hai lối dùng chung phép khớp nên cùng được chặn.
 - Tên của sàn ở lại làm tên gọi riêng: gõ tên ấy ra dự án danh mục, gửi tên ấy vào cửa thêm căn thì căn vào dự án danh mục và cũng nhớ
-  mình đến qua tên ấy. NT-D đọc dự án từ tệp thì gọi đúng luật này.
+  mình đến qua tên ấy. Dòng gợi ý tìm ra nhờ tên cũ ghi cả tên ấy và gửi mã dự án của sàn, không gửi khoá danh mục; máy chủ đổi sang dự án
+  danh mục và ghi dấu. Gửi thẳng khoá danh mục là người tự chọn dự án ấy, không có dấu. NT-D đọc dự án từ tệp thì gọi đúng luật này.
 - Tên gọi riêng thắng khi trùng tên với một dự án danh mục khác, vì người của sàn đã nói rõ. Ô chọn vẫn liệt cả hai.
 
 ### 5. Gỡ nối
 
 - «Gỡ nối» đưa mọi căn đến qua chỗ nối ấy về dự án của sàn, kể cả căn thêm sau bằng tên gọi riêng và căn vừa khớp nhờ chỗ nối.
 - Ở nguyên: căn người dùng đã tự đổi dự án sau khi nối, và căn có lần chào đã chuyển hẳn sang căn danh mục. Dòng kết quả nói cả hai số.
+- Lần chào vào thẳng căn có sẵn của danh mục không có căn chờ nào để ghi dấu, nên ở nguyên; hộp hỏi lại nói trước điều ấy.
+- Dự án vừa gỡ mang dấu «đã gỡ»: nó hiện trong ô Dự án và thắng khi trùng tên với danh mục, tới khi được nối lại. Thiếu dấu này thì luật
+  «trùng tên thì chỉ đưa ra dự án danh mục» của DT-5 sẽ đẩy căn mới về đúng dự án vừa gỡ.
 - Luật «căn khớp một lần, không trỏ lại» của mô hình được mở đúng một ngoại lệ là việc gỡ nối này.
 
 ### 6. Dọn phần DT-5 để lại
@@ -139,7 +148,7 @@ Căn cứ: phần Cài đặt đang dùng nhóm khuôn `luoi`; màn này là m�
 
 | Chỗ | Đổi gì |
 | --- | --- |
-| Migration 069 | bảng `catalog_project_sources` (dùng chung, vai API chỉ đọc); quyền sửa đúng hai cột nối của `company_pending_subdivisions`; cột «đến qua dự án nào» của `company_pending_units`, khoá ngoại theo cặp với sàn |
+| Migration 069 | bảng `catalog_project_sources` (dùng chung, vai API chỉ đọc); quyền sửa đúng các cột nối và dấu «đã gỡ» của `company_pending_subdivisions`; cột «đến qua dự án nào» của `company_pending_units`, khoá ngoại theo cặp với sàn |
 | `Subdivision` | thêm mã nguồn, phường, chủ đầu tư, số toà, lúc vắng khỏi nguồn |
 | `PendingSubdivision` | luật «một tên một mục» nói thêm tên gọi riêng và gỡ nối |
 | `PendingUnit` | thêm liên kết «đến qua dự án nào»; ngoại lệ gỡ nối của luật khớp một lần |
