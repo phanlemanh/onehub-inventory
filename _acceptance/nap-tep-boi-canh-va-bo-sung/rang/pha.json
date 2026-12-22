@@ -484,7 +484,7 @@
   "cmd": [
    "python3",
    "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.py",
-   "548172936"
+   "d9215a671"
   ]
  },
  {
@@ -496,7 +496,7 @@
   "cmd": [
    "bash",
    "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh",
-   "548172936",
+   "d9215a671",
    "tests/nhap-excel-chu.test.ts"
   ]
  },
