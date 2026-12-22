@@ -37,8 +37,11 @@ describe("readYesNoPart", () => {
     { raw: "có ảnh", field: "Có ảnh?", value: true, read: "có ảnh", rest: "" },
     { raw: "chưa có ảnh", field: "Có ảnh!", value: false, read: "chưa có ảnh", rest: "" },
     { raw: "có thực tế", field: "Ảnh (thực tế)", value: true, read: "có thực tế", rest: "" },
-    { raw: "có (ảnh)", field: "Có ảnh", value: true, read: "có (ảnh)", rest: "" },
-    { raw: "có ảnh?", field: "«Có ảnh»", value: true, read: "có ảnh?", rest: "" },
+    { raw: "có ảnh?", field: "Có ảnh?", value: true, read: "có ảnh?", rest: "" },
+    // A mark in the cell is the person's own: «có ảnh?» doubts, and the doubt is never dropped (AC-5).
+    { raw: "có ảnh?", field: "Có ảnh", value: true, read: "có", rest: "ảnh?" },
+    { raw: "chưa có ảnh?", field: "Có ảnh", value: false, read: "chưa", rest: "có ảnh?" },
+    { raw: "có (ảnh)", field: "Có ảnh", value: true, read: "có", rest: "(ảnh)" },
     // A sign that means something is no mark: it stays in the note with its words, and so does a lone mark.
     { raw: "có ảnh 👍", field: "Có ảnh?", value: true, read: "có", rest: "ảnh 👍" },
     { raw: "có 2+1", field: "Có 2 1", value: true, read: "có", rest: "2+1" },
@@ -123,7 +126,17 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
   { cell: "Có. Đã bán", want: { value: true, sold: true } },
   { cell: "Không. Đã bán", want: { value: false, sold: true } },
   { cell: "chưa có sổ đã bán", want: { value: false, sold: true } },
+  // «đã» of a sale phrase is no yes: the phrase is the sale part, and the field asks unless another part answers it.
+  { cell: "đã bán rồi", want: { ask: "wrong-kind" } },
+  { cell: "đã sold", want: { ask: "wrong-kind" } },
+  { cell: "có đã bán rồi", want: { value: true, sold: true } },
+  { cell: "có, đã bán rồi", want: { value: true, sold: true } },
+  { cell: "đã bán rồi, có sổ", want: { value: true, sold: true } },
+  { cell: "có sổ?", want: { value: true, note: "sổ?", homeless: "ask" } },
   // A no word right before the sale words denies them: no proposal, the words stay in the note.
+  { cell: "chưa-sold", want: { value: false, note: "-sold", homeless: "ask" } },
+  { cell: "chưa: sold", want: { value: false, note: ": sold", homeless: "ask" } },
+  { cell: "chưa có sold", want: { value: false, note: "có sold", homeless: "ask" } },
   { cell: "chưa sold", want: { value: false, note: "sold", homeless: "ask" } },
   { cell: "không bán rồi", want: { value: false, note: "bán rồi", homeless: "ask" } },
   { cell: "có sổ đã bán", want: { value: true, sold: true } },
@@ -274,7 +287,7 @@ function contentOf(raw: string): string[] {
 }
 
 /** A sale phrase as the contract writes it; its characters live in the proposal. */
-const SALE = /(đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
+const SALE = /(đã bán rồi|đã sold|đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
 
 /** Whether a text is a sale phrase and nothing else, up to the next separator. */
 const saleOnly = (text: string): boolean =>

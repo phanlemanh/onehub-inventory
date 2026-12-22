@@ -6,7 +6,7 @@
 import { groupKey } from "@/modules/company-config";
 
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
-import { readYesNoPart, wordsIn } from "./guess";
+import { deniesNext, readYesNoPart, wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
   hasDeposit,
@@ -95,8 +95,10 @@ export function ownFieldOf(
 /** How a yes-or-no column reads the first part of a cell, by its field's name (readYesNoPart). */
 export const yesNoReaderOf =
   (fieldName: string): YesNoReader =>
-  (part) =>
-    readYesNoPart(part, fieldName);
+  (part) => {
+    const read = readYesNoPart(part, fieldName);
+    return read && { read: read.read, rest: read.rest, denies: deniesNext(read) };
+  };
 
 /** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
 export type ReadsPart = (target: Target, part: string) => boolean;

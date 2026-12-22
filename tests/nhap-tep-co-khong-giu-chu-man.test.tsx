@@ -103,6 +103,7 @@ describe("the step of values shows the sale words of a yes-or-no cell going to t
     { cell: "có đã bán", read: "có", sale: "đã bán", note: [] },
     { cell: "Có. Đã bán", read: "Có.", sale: "Đã bán", note: [] },
     { cell: "có sổ đã bán T11", read: "có sổ", sale: "đã bán T11", note: [] },
+    { cell: "có, đã bán rồi", read: "có", sale: "đã bán rồi", note: [] },
     { cell: "có đã bán, chủ đi vắng", read: "có", sale: "đã bán", note: ["chủ đi vắng"] },
   ])("«$cell»", async ({ cell, read, sale, note }) => {
     await openCell(cell);

@@ -49,7 +49,7 @@ export interface CellMark {
    * Row NT-C3: a cell of several parts split (split-cell.ts). `read` is the text the column read its value from; the note
    * parts go to the row's note, the signal to the row's proposal.
    */
-  split?: { read: string; note: string[]; signal: SaleSignal | null };
+  split?: { read: string; note: string[]; signal: SaleSignal | null; sale?: string[] };
   /** Row NT-C3: a cell of a column that splits has a «đã cọc» part; the preview counts it (d-20261220T094128Z-16). */
   deposit?: true;
 }
@@ -175,11 +175,16 @@ export function markValue(target: Target, raw: string, ctx: ValueContext): CellM
       ? { deposit: true as const }
       : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
-  const { read, note, signal } = outcome;
+  const { read, note, signal, sale } = outcome;
   const value = markWhole(target, read, ctx);
   // The column read the part as it reads a cell; a cell that reads as written is still changed by its split.
   const mark = value.mark === "keep" ? { mark: "fixed" as const, why: "split" } : {};
-  return { ...value, ...mark, split: { read, note, signal }, ...deposit };
+  return {
+    ...value,
+    ...mark,
+    split: { read, note, signal, ...(sale ? { sale } : {}) },
+    ...deposit,
+  };
 }
 
 /**
