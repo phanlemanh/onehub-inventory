@@ -63,6 +63,7 @@ case "${1:-}" in
     ;;
   E9)
     unit "where a value came from" tests/nap-tep-boi-canh-nguon.test.ts
+    unit "where a value came from" tests/nap-tep-boi-canh-ho-so.test.tsx
     db "AC-7 · where a value came from" "$DBT"
     ;;
   E10)
