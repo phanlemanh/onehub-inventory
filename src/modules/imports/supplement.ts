@@ -59,15 +59,23 @@ export function storiesIn(text: string): number | null {
   return said.size === 1 && only ? only : null;
 }
 
-/** A header that asks when, not how far: its cells hold days. */
-const ASKS_WHEN = / (?:ngay|thoi gian|thoi diem|thang|quy|nam|han|lich|du kien) /;
+/**
+ * A header that asks when, not how far: its cells hold days. Read with its accents, or «Quy cách» would be a quarter
+ * («quý») and «thang» a month; a word typed without them counts unless the next word makes it another one.
+ */
+const ASKS_WHEN =
+  /(?<!\p{L})(?:ngày|ngay|thời gian|thoi gian|thời điểm|thoi diem|tháng|thang(?! (?:máy|may|bộ|bo))|quý|quí|quy(?! (?:cách|cach|chuẩn|chuan|định|dinh|trình|trinh|mô|mo|hoạch|hoach|ước|uoc))|năm|nam|hạn|han|lịch|lich|dự kiến|du kien)(?!\p{L})/u;
+const asksWhen = (header: string): boolean =>
+  ASKS_WHEN.test(
+    header
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/[\s_]+/g, " "),
+  );
 /** The column that says how far a house is finished: one that says so by name, before one about the handover. */
 export function finishColumnOf(columns: MarkedTable["columns"]): number {
   const at = (named: string) =>
-    columns.findIndex((c) => {
-      const words = wordsIn(c.header);
-      return words.includes(named) && !ASKS_WHEN.test(words);
-    });
+    columns.findIndex((c) => wordsIn(c.header).includes(named) && !asksWhen(c.header));
   const byName = at(" hoan thien ");
   return byName >= 0 ? byName : at(" ban giao ");
 }

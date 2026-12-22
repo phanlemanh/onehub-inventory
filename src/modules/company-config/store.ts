@@ -736,6 +736,26 @@ export async function keepUnitProject(c: DbClient, id: string): Promise<void> {
 }
 
 /**
+ * Units an undone import had said the project of, by id with that project's key, wait without one again: the project, the
+ * phân khu and the match looked up in that project go. One a person said, or one in another project by now, stays.
+ */
+export async function forgetUnitPlaces(
+  c: DbClient,
+  said: Readonly<Record<string, string>>,
+): Promise<void> {
+  if (Object.keys(said).length === 0) return;
+  await c.query(
+    `update company_pending_units p
+        set subdivision_key = null, pending_subdivision_id = null, project_source = null,
+            complex_name = null, complex_source = null, unit_key = null, matched_at = null
+       from jsonb_each_text($1::jsonb) s
+      where p.id = s.key::uuid and p.retired_at is null and p.project_source in ('File', 'Supplemented')
+        and coalesce(p.subdivision_key, p.pending_subdivision_id::text) = s.value`,
+    [JSON.stringify(said)],
+  );
+}
+
+/**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
  * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
  * name for units that are all gone by now makes no project.

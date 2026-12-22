@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# E16 of the record nap-tep-boi-canh-va-bo-sung: every import and project test that was on BASE still runs and is green,
-# with no fewer cases than its file wrote on BASE (a loop runs more, a case left out or skipped runs less).
+# E16 of the record nap-tep-boi-canh-va-bo-sung: every import and project test of tests/ and tests/db that was on BASE
+# still runs and is green, with no fewer cases than its file wrote on BASE (a loop runs more, a case left out or skipped
+# runs less). The browser tests of BASE are not here: the round runs all of them with `make e2e`.
 # Usage: bash bai-cu.sh <base commit> [<one of these tests> …]   (no name: all of them). Exit 0 green, 1 red, 2 cannot run.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."

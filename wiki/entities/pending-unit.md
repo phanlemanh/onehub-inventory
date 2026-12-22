@@ -54,8 +54,9 @@ vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên
 
 Hoàn tác một lần nạp (hàng NT-D) thì căn trả lại dự án, phân khu mà lần nạp ấy đã cho, và cả lần khớp tra trong dự án ấy; căn
 do chính lần nạp tạo mà không còn tin nào thì thôi dùng. Căn còn tin đứng trên cũng về chờ khớp, tin giữ nguyên;
-dự án do người gán sau đó thì ở lại (chủ kho chọn 22/12)
-(`src/modules/imports/store.ts`). Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
+dự án do người gán sau đó thì ở lại (chủ kho chọn 22/12). Dự án mà một lần nạp khác còn hiệu lực cũng nói cho căn ấy thì ở lại, tới khi
+hoàn tác nốt lần nạp ấy (`src/modules/imports/store.ts` giữ lời của từng lần nạp, `forgetUnitPlaces` ở
+`src/modules/company-config/store.ts` gỡ). Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
 (`src/modules/listings/save-door.ts`).
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,

@@ -1779,6 +1779,48 @@
           "why": "none"
         }
       ]
+    },
+    {
+      "id": "trang-trai-dong-tieu-de",
+      "in": {
+        "file": "bang hang.xlsx",
+        "sheets": [
+          { "name": "Đồi Mẫu", "rows": 2, "titles": ["Khu đô thị Sông Mẫu"] },
+          { "name": "T12", "rows": 2, "titles": [] }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Đồi Mẫu",
+          "mark": "ask",
+          "source": "sheet-name",
+          "why": "two-places",
+          "at": "Đồi Mẫu",
+          "also": ["title-row", "Khu đô thị Sông Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "trang-trai-dong-tieu-de-san-tu-tao",
+      "in": {
+        "file": "bang hang.xlsx",
+        "sheets": [
+          { "name": "Làng Hồ Mẫu", "rows": 2, "titles": ["Khu đô thị Sông Mẫu"] },
+          { "name": "T12", "rows": 2, "titles": [] }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Làng Hồ Mẫu",
+          "mark": "ask",
+          "source": "sheet-name",
+          "why": "two-places",
+          "at": "Làng Hồ Mẫu",
+          "also": ["title-row", "Khu đô thị Sông Mẫu"]
+        }
+      ]
     }
   ],
   "rows": [
@@ -2123,19 +2165,41 @@
     }
   },
   "pairs": {
-    "mã căn trái tên tệp": ["ma-can-trai-ten-tep", "ma-can-trai-ten-tep-san-tu-tao"],
-    "mã căn trái dòng trên tiêu đề": [
-      "ma-can-trai-dong-tieu-de",
-      "ma-can-trai-dong-tieu-de-san-tu-tao"
-    ],
-    "tên tệp trái dòng trên tiêu đề": [
-      "ten-tep-trai-dong-tieu-de",
-      "ten-tep-trai-dong-tieu-de-san-tu-tao"
-    ],
-    "một tên tệp hai dự án": ["mot-ten-tep-hai-du-an", "mot-ten-tep-hai-du-an-san-tu-tao"],
-    "tên trang với tên tệp": ["trang-trai-tep-mot-trang", "trang-trai-tep-mot-trang-san-tu-tao"],
-    "nhiều trang với tên tệp": ["ten-tep-a-trang-a-b", "ten-tep-a-trang-a-b-san-tu-tao"],
-    "cột với cả tệp": ["cot-thang-ten-tep", "cot-thang-ten-tep"],
-    "tệp với vùng làm việc": ["tep-thang-vung", "tep-thang-vung-san-tu-tao"]
+    "mã căn trái tên tệp": {
+      "between": ["unit-codes", "file-name"],
+      "cases": ["ma-can-trai-ten-tep", "ma-can-trai-ten-tep-san-tu-tao"]
+    },
+    "mã căn trái dòng trên tiêu đề": {
+      "between": ["unit-codes", "title-row"],
+      "cases": ["ma-can-trai-dong-tieu-de", "ma-can-trai-dong-tieu-de-san-tu-tao"]
+    },
+    "tên tệp trái dòng trên tiêu đề": {
+      "between": ["file-name", "title-row"],
+      "cases": ["ten-tep-trai-dong-tieu-de", "ten-tep-trai-dong-tieu-de-san-tu-tao"]
+    },
+    "một tên tệp hai dự án": {
+      "between": ["file-name", "file-name"],
+      "cases": ["mot-ten-tep-hai-du-an", "mot-ten-tep-hai-du-an-san-tu-tao"]
+    },
+    "tên trang với tên tệp": {
+      "between": ["sheet-name", "file-name"],
+      "cases": ["trang-trai-tep-mot-trang", "trang-trai-tep-mot-trang-san-tu-tao"]
+    },
+    "nhiều trang với tên tệp": {
+      "between": ["sheet-name", "file-name"],
+      "cases": ["ten-tep-a-trang-a-b", "ten-tep-a-trang-a-b-san-tu-tao"]
+    },
+    "cột với cả tệp": {
+      "between": ["column", "file-name"],
+      "cases": ["cot-thang-ten-tep", "cot-thang-ten-tep"]
+    },
+    "tệp với vùng làm việc": {
+      "between": ["file-name", "work-area"],
+      "cases": ["tep-thang-vung", "tep-thang-vung-san-tu-tao"]
+    },
+    "tên trang trái dòng trên tiêu đề của trang": {
+      "between": ["sheet-name", "title-row"],
+      "cases": ["trang-trai-dong-tieu-de", "trang-trai-dong-tieu-de-san-tu-tao"]
+    }
   }
 }

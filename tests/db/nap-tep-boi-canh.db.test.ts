@@ -1109,6 +1109,85 @@ describe("AC-5 · several projects in one file, applied", () => {
     ).toEqual(["", ""]);
     expect(after, "whose word the project is").toEqual(adds.map(([, , , said]) => said));
   });
+
+  it("undoing one import leaves what another import still standing said of the unit", async () => {
+    const none = { origin: originOf(1), contexts: [] };
+    const about = (project: typeof SONG_MAU) => ({
+      origin: originOf(1),
+      contexts: [said({ project })],
+    });
+    /** One file of one unit, whose listing is then closed so that the next file may bring the unit again. */
+    const file = async (who: Person, code: string, what: FileAbout) => {
+      const { id } = await o.apply(who, { headers: HEADERS, rows: [[code, "5,2 tỷ", ""]] }, what);
+      await o.sql(
+        `with closed as (
+           update listings set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                  version = version + 1 where import_run_id::text = $1 returning id)
+         update listing_pending_units set open = false where listing_id in (select id from closed)`,
+        [id],
+      );
+      return id;
+    };
+    const place = async (code: string) =>
+      (
+        await o.sql<{ place: string }>(
+          `select concat_ws(' · ', subdivision_key, project_source) as place from company_pending_units
+            where raw_code = $1 and retired_at is null`,
+          [code],
+        )
+      )[0]?.place;
+    const clear = (code: string) =>
+      o.sql(
+        `update company_pending_units set subdivision_key = null, project_source = null where raw_code = $1`,
+        [code],
+      );
+    const SONG = "mau-song · Supplemented";
+    const DOI = "mau-doi · Supplemented";
+
+    // The first file made the unit and said no project; the second, another person's, gave one.
+    const a1 = await file("LA", "HL01-01", none);
+    const b1 = await file("TL", "HL01-01", about(SONG_MAU));
+    expect(await place("HL01-01")).toBe(SONG);
+    await o.undo("LA", a1);
+    expect(await place("HL01-01"), "an undo took a project another import gave").toBe(SONG);
+    await o.undo("TL", b1);
+    expect(await place("HL01-01"), "the undo of the import that gave it left it").toBe("");
+
+    // Both said the same project: it goes with the last of them, whichever is undone first.
+    for (const [code, first] of [
+      ["HL01-02", 0],
+      ["HL01-03", 1],
+    ] as const) {
+      const both = [
+        await file("TL", code, about(SONG_MAU)),
+        await file("TL", code, about(SONG_MAU)),
+      ];
+      await o.undo("TL", both[first]!);
+      expect(await place(code), "an undo took a project another import said as well").toBe(SONG);
+      await o.undo("TL", both[1 - first]!);
+      expect(await place(code), "no import left says it").toBe("");
+    }
+
+    // The first gave one project, a person took it off, the second gave another.
+    const a4 = await file("TL", "HL01-04", about(DOI_MAU));
+    await clear("HL01-04");
+    const b4 = await file("TL", "HL01-04", about(SONG_MAU));
+    await o.undo("TL", a4);
+    expect(await place("HL01-04"), "an undo took a project another import gave").toBe(SONG);
+    await o.undo("TL", b4);
+    expect(await place("HL01-04")).toBe("");
+
+    // A second file cannot say another project of a unit that has one: its row is stopped in the preview.
+    const a5 = await file("TL", "HL01-05", about(DOI_MAU));
+    const other = { headers: HEADERS, rows: [["HL01-05", "5,2 tỷ", ""]] };
+    expect(await o.open("TL", other, about(SONG_MAU))).toMatchObject({
+      status: 400,
+      error: "blocked-cells",
+    });
+    expect(await place("HL01-05")).toBe(DOI);
+    await o.undo("TL", a5);
+    expect(await place("HL01-05")).toBe("");
+  });
 });
 
 describe("AC-4 · group rows, applied", () => {

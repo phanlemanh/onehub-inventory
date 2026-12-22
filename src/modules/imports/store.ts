@@ -20,6 +20,7 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 import {
+  forgetUnitPlaces,
   forgetWorkAreas,
   holdMatches,
   learnFromImport,
@@ -122,8 +123,8 @@ export interface StoredLearned extends LearnedIds {
   items?: LearnedItem[];
   /** Row NT-D: what the import was about, remembered once its last batch is written; only then with a time. */
   workAreas?: (Omit<WorkArea, "lastUsedAt"> & { lastUsedAt?: string })[];
-  /** Row NT-D: the units that were waiting before this import and took their project from it. */
-  placedUnits?: string[];
+  /** Row NT-D: the waiting units that stand in the project this import says for them, each with that project's key. */
+  places?: Record<string, string>;
 }
 
 /**
@@ -708,6 +709,7 @@ export async function writeBatch(
         // row in silence (S4-r1 t10); the batch writes nothing and the screen offers to send it again.
         if (!made) throw new Error("import: pending unit refused");
         learned.pendingUnits.push(made);
+        if (place) learned.places = { ...learned.places, [made.id]: projectKeyOf(place) };
         unit = { pendingUnitId: made.id };
       }
     }
@@ -768,7 +770,8 @@ export async function writeBatch(
     c,
     placed.filter((p) => made.has(p.listing)),
   );
-  if (placedNow.length > 0) learned.placedUnits = [...(learned.placedUnits ?? []), ...placedNow];
+  if (placedNow.length > 0)
+    learned.places = { ...learned.places, ...Object.fromEntries(placedNow) };
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {
     // Row NT-D: what the file was about is remembered with the last batch only, so an import left half way teaches nothing.
@@ -826,11 +829,18 @@ const settledValues = ({ kind, stories }: Supplied): NonNullable<NewListing["set
   ...(stories ? { stories } : {}),
 });
 
-/** Give the units that still have no project the place their rows say; the ids that took it, for an undo to give back. */
+/** The key of a place's project, the catalog's or the company's own. */
+const projectKeyOf = ({ project }: UnitPlace): string =>
+  "subdivisionKey" in project ? project.subdivisionKey : project.pendingSubdivisionId;
+
+/**
+ * Give the units that still have no project the place their rows say. Answers every unit that stands in the project its
+ * row says from here on, one another import had put there included: an undo gives back only what no import says any more.
+ */
 async function placeUnits(
   c: Queryable,
   placed: readonly { unit: string; place: UnitPlace }[],
-): Promise<string[]> {
+): Promise<[unit: string, project: string][]> {
   const groups = new Map<string, { place: UnitPlace; ids: string[] }>();
   for (const { unit, place } of placed) {
     const key = JSON.stringify(place);
@@ -838,7 +848,7 @@ async function placeUnits(
     if (met) met.ids.push(unit);
     else groups.set(key, { place, ids: [unit] });
   }
-  const taken: string[] = [];
+  const said: [string, string][] = [];
   for (const { place, ids } of groups.values()) {
     const { rows } = await c.query(
       `select id::text from company_pending_units
@@ -848,16 +858,23 @@ async function placeUnits(
       [ids],
     );
     const without = (rows as { id: string }[]).map((r) => r.id);
-    if (without.length === 0) continue;
-    await setUnitProject(c as never, without, place.project, {
-      onlyWithout: true,
-      source: place.projectSource,
-      hold: "second-offer",
-      ...(place.complex ? { complex: place.complex } : {}),
-    });
-    taken.push(...without);
+    if (without.length > 0)
+      await setUnitProject(c as never, without, place.project, {
+        onlyWithout: true,
+        source: place.projectSource,
+        hold: "second-offer",
+        ...(place.complex ? { complex: place.complex } : {}),
+      });
+    const key = projectKeyOf(place);
+    const there = await c.query(
+      `select id::text from company_pending_units
+        where id = any($1::uuid[]) and retired_at is null
+          and coalesce(subdivision_key, pending_subdivision_id::text) = $2`,
+      [ids, key],
+    );
+    said.push(...(there.rows as { id: string }[]).map((r): [string, string] => [r.id, key]));
   }
-  return taken;
+  return said;
 }
 
 /** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
@@ -1179,8 +1196,6 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   // out, so it still matches nothing and never fails the cast.
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const pendingIds = [...new Set(l.pendingUnits.map((p) => p.id))].filter((id) => uuid.test(id));
-  // The units the import made that a listing still stands on: they are not retired, so they give back their place.
-  let standing: string[] = [];
   if (pendingIds.length > 0) {
     const r = await c.query(
       `update company_pending_units p set retired_at = now()
@@ -1190,9 +1205,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
       [pendingIds],
     );
     retired += r.rowCount ?? 0;
-    if ((r.rowCount ?? 0) < pendingIds.length) standing = pendingIds;
   }
-  await forgetPlaces(c, runAs, run, standing);
+  await forgetPlaces(c, runAs, run);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
@@ -1201,27 +1215,31 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
 }
 
 /**
- * Row NT-D: what an undone import said of its projects goes too. A unit that took its project from it waits without one
- * again, unless a person has said one since; the match looked up in that project goes with it, or the unit would stay in a
- * project nobody says any more. So does a unit the import made that a listing still stands on (owner, 2026-12-22). A work
+ * Row NT-D: what an undone import said of its projects goes too, whatever listings still stand on the units (owner,
+ * 2026-12-22): a unit whose project neither a person nor another import says waits without one again, unmatched. A work
  * area stays only as the imports not undone say it.
  */
-async function forgetPlaces(
-  c: Queryable,
-  runAs: RunAs,
-  run: RunRow,
-  madeUnits: readonly string[],
-): Promise<void> {
-  const { placedUnits, workAreas } = run.learned;
-  const units = [...new Set([...(placedUnits ?? []), ...madeUnits])];
-  if (units.length > 0)
-    await c.query(
-      `update company_pending_units p
-          set subdivision_key = null, pending_subdivision_id = null, project_source = null,
-              complex_name = null, complex_source = null, unit_key = null, matched_at = null
-        where p.id = any($1::uuid[]) and p.retired_at is null and p.project_source in ('File', 'Supplemented')`,
-      [units],
+async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<void> {
+  const { places = {}, workAreas } = run.learned;
+  const units = Object.keys(places);
+  if (units.length > 0) {
+    // What the other imports not undone say of these units, read once for all of them.
+    const { rows } = await c.query(
+      `select s.key as unit, s.value as project
+         from import_runs r cross join lateral jsonb_each_text(r.learned -> 'places') s
+        where r.status <> 'undone' and r.id::text <> $1 and r.learned ? 'places' and s.key = any($2::text[])`,
+      [run.id, units],
     );
+    const said = new Set(
+      (rows as { unit: string; project: string }[]).map((r) => `${r.unit} ${r.project}`),
+    );
+    await forgetUnitPlaces(
+      c as never,
+      Object.fromEntries(
+        Object.entries(places).filter(([u, project]) => !said.has(`${u} ${project}`)),
+      ),
+    );
+  }
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;
   if (!areas?.length) return;

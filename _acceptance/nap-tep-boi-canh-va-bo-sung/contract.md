@@ -154,7 +154,11 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   nguyên; dự án do người gán sau đó cũng giữ. Giá: dự án vốn đúng thì phải gán lại một lần.
 - Cho thẻ Cổng Bằng chứng — lỗi «Hoàn tác» thứ ba, thấy khi đọc mã trước vòng chấm 2, đã sửa: thêm căn và chọn lại đúng dự án mà tệp đã
   cho thì hoàn tác lần nạp từng xoá luôn dự án người vừa chọn; nay dự án ấy là lời của người và ở lại.
-- Giới hạn đã biết: căn mà người đã nói lại dự án thì sau hoàn tác vẫn giữ phân khu do tệp ghi. Không tiêu chí nào nói về ca này.
+- Cho thẻ Cổng Bằng chứng — lỗi «Hoàn tác» thứ tư, vòng chấm 2 tìm ra, do bản sửa ngày 22/12 của hàng này, đã sửa: hoàn tác một lần nạp
+  từng xoá cả dự án và lần khớp mà một lần nạp khác còn hiệu lực đã cho căn ấy; nay mỗi lần nạp ghi lại căn nào nó nói thuộc dự án nào,
+  và hoàn tác chỉ lấy lại điều không lần nạp còn hiệu lực nào khác nói.
+- Giới hạn đã biết: căn giữ dự án sau hoàn tác, vì người hay lần nạp khác cũng nói dự án ấy, thì giữ luôn phân khu do tệp đã hoàn tác
+  ghi. Không tiêu chí nào nói về ca này.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi

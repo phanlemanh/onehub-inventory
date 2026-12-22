@@ -32,6 +32,7 @@ export {
   resolveSpelling,
   retireItem,
   saveTemplate,
+  forgetUnitPlaces,
   keepUnitProject,
   setUnitProject,
   type CodeLookupResult,
