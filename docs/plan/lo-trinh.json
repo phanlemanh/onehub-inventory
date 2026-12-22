@@ -91,7 +91,8 @@
         "1w",
         "1x",
         "V-1"
-      ]
+      ],
+      "that": "2026-12-14"
     },
     {
       "ten": "Gửi căn cho khách: Đầu khách chép hoặc gửi phần công khai của căn cho khách",
@@ -102,7 +103,8 @@
         "16",
         "16a",
         "NT-E"
-      ]
+      ],
+      "that": "2026-12-17"
     },
     {
       "ten": "Ra mắt: sàn đầu tiên dùng bản chạy thật, có quản trị và số đo",
@@ -143,6 +145,55 @@
         "DT-7",
         "DT-8",
         "BH-6"
+      ],
+      "that": "2026-12-21"
+    },
+    {
+      "ten": "Bản thử để test: bản main lên bản thử cho chủ kho thử, và bộ kiểm thôi đỏ chập chờn",
+      "ngay": "2026-12-23",
+      "loai": "phat-hanh",
+      "hang": [
+        "CM-6a",
+        "CM-6b",
+        "CM-6"
+      ]
+    },
+    {
+      "ten": "Đưa hàng vào: sàn đưa quỹ hàng vào sản phẩm, lên bản thử rồi bản chính thức để các sàn dùng chính thức",
+      "ngay": "2026-12-25",
+      "loai": "phat-hanh",
+      "hang": [
+        "NT-D",
+        "NT-J",
+        "DT-6",
+        "DT-9",
+        "NT-H",
+        "NT-I",
+        "NT-S",
+        "DT-11"
+      ]
+    },
+    {
+      "ten": "Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức",
+      "ngay": "2026-12-27",
+      "loai": "phat-hanh",
+      "hang": [
+        "3i",
+        "NQ-B",
+        "NQ-C",
+        "DT-10",
+        "CM-1",
+        "CM-2",
+        "CM-3",
+        "CM-4",
+        "ZL-1",
+        "ZL-2",
+        "ZL-3",
+        "ZL-4",
+        "ZL-5",
+        "ZL-6",
+        "ZL-7",
+        "ZL-8"
       ]
     }
   ],
@@ -3604,6 +3655,30 @@
       "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
     },
     {
+      "ma": "NT-S",
+      "cau_giao": "Đầu chủ nạp bảng hàng có căn ghi «Đã cọc», «Đã bán» hay «Đang thuê» thì trả lời được từng nhóm chữ ấy đúng một lần, kể cả khi tệp không có cột lý do, và sau khi nạp vẫn thấy chữ trạng thái gốc trên căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Dãy U đọc mã và chạy bộ đọc tệp trên main d2639df8a ngày 22/12: các căn này không tự thành tin đang bán và không gửi khách được, nhưng nạp xong màn không còn cho biết căn đã cọc hay đã bán, nên Đầu chủ có thể chuyển nhầm sang «Đang bán». Ba chỗ hỏng: nút «Ngừng hẳn» không có tác dụng khi tệp thiếu cột lý do; nhóm «Đã bán» báo «Máy chưa hiểu chữ này» trong khi máy hiểu mà không đặt được trạng thái ấy; chữ gốc không hiện trên căn, và không được lưu khi người dùng đã bấm một nút trạng thái. Chủ kho ngày 2026-12-22, trả lời câu giám sát hỏi mở hàng này trước 25/12 hay để sau: «Mở hàng Đã cọc / Đã bán»",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-C3"
+      ],
+      "slug": "nap-tep-trang-thai-da-giao-dich",
+      "bat_khi": "Nút «Ngừng hẳn» có tác dụng khi tệp thiếu cột lý do, trả lời một lần cho cả nhóm và không bị hỏi lại từng dòng; câu ở nhóm «Đã bán» nói đúng điều máy làm; căn đã nạp hiện chữ trạng thái gốc của tệp, kể cả khi người dùng đã bấm một nút trạng thái cho nhóm ấy; không căn nào như vậy thành tin gửi khách được",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/ui/value-questions.tsx",
+        "src/modules/imports/ui/copy.ts",
+        "src/modules/listings/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Có cho nạp thẳng thành «Đang giao dịch» hay «Đã bán» không: hỏi chủ kho ở Cổng Phạm vi của hàng. Trùng tệp src/modules/imports/table.ts với NT-D, nên hai hàng không sửa tệp ấy cùng lúc"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
@@ -3634,6 +3709,7 @@
       "tieu_chi": 3,
       "vi_sao": "Từ 09/12 tới 15/12 bộ bài trình duyệt chung chạy 79 lần ở 30 hồ sơ, 17 lần không ra phán quyết: 12 lần ghi quá mốc 30 phút, 5 lần ghi lệnh bị đẩy xuống nền sau 600 giây; ngày 15/12 cả hai lần chạy đều như vậy. Mỗi lần mất khoảng 30 phút khoá chấm mà không có kết quả. Bộ bài nay dài 30,6 phút trên máy chính. Kit 3.8.0 có khoá `feature_loop.suite_long_running`; kho đang ghim 3.7.0 và bản ấy bỏ qua khoá này mà không báo, nên hàng này làm sau khi hồ sơ `nang-kit-3-8-0` vào nhánh chính. 44 hồ sơ đang chữa tạm bằng một phép đo riêng gọi cùng lệnh. Chủ kho ngày 2026-12-16: «Có, khai ngay»",
       "hang": "T2",
+      "slug": "cham-cho-e2e-qua-30-phut",
       "dung_tren": [],
       "nhom": "cum-may",
       "dot": "cum-may-1",
@@ -3673,6 +3749,7 @@
       "tieu_chi": 5,
       "vi_sao": "Một lượt chấm dài trung vị 38 phút và bộ bài trình duyệt chung chiếm khoảng bốn phần năm: 30,6 phút trên máy chính ngày 15/12. Trong 86 giờ của đợt studio khoá chấm bị giữ 51 % thời gian. Buổi đo 14/12 trên máy phụ (12 nhân) thấy một phần ba đồng hồ là mười một nhân chờ một nhân chạy 269 bài nối đuôi, chuỗi 408 giây của bản «hãm CPU» trong bộ kiểm sinh từ sổ màn. Bản vá thử cắt chuỗi ấy ra bốn tệp bài theo nhóm màn: 1585 giây còn 1222 giây (−23 %), không bài nào đỏ, tập bài không đổi. Số trên máy chính chưa đo: 24 phút là số máy phụ nhân 1,16. Chủ kho ngày 2026-12-16, về thứ tự làm việc này trước rồi tới hàng danh sách đường dẫn kèm bản tách: «Đồng ý thứ tự». Hàng này sửa cùng tệp với CM-5 nên đứng trên CM-5",
       "hang": "T3",
+      "slug": "bai-man-sinh-chay-song-song",
       "dung_tren": [
         "1f",
         "CM-5"
@@ -3695,6 +3772,7 @@
       "tieu_chi": 8,
       "vi_sao": "Trong 51 lần chạy lại bộ bài trình duyệt chung từ 09/12 tới 15/12, 32 lần là chạy đúng (lần sửa chạm thứ bộ bài đọc, lượt trước đỏ, hay lượt trước bỏ bộ bài). Luật mang sang của kit chỉ dùng được khi kho khai `feature_loop.suite_paths`; kho chưa khai, nên bộ bài luôn chạy lại. Với danh sách hẹp 24 đường dẫn đọc ra từ mã, mô phỏng trên sổ chạy cho 7 lần được mang; bộ bài còn đọc hợp đồng của mọi hồ sơ và tệp lộ trình chỉ vì một phép kiểm của máy giữ nút (hàng VP12), tách phép ấy ra bài đơn vị thì được 9 lần, khoảng 4 giờ khoá chấm một tuần. Bản tách đã viết thử ngày 16/12: 9 tệp, 58 trên 58 bài đơn vị đạt, hai bài trình duyệt thật chưa chạy; phiếu hàng và bản vá nằm ở thư mục ghi chú của đợt, ngoài git. Danh sách sót một tệp thì bộ bài bị bỏ oan, nên bài gác phải có trước khi bật khoá. Chủ kho ngày 2026-12-15: «Đưa vào hàng»; ngày 2026-12-16: «Đồng ý thứ tự». Cổng Phạm vi của hàng chọn danh sách hẹp hay rộng và có đưa bản tách vào không",
       "hang": "T3",
+      "slug": "e2e-chay-lai-theo-tep-doc",
       "dung_tren": [
         "VP12"
       ],
@@ -3726,6 +3804,7 @@
       "tieu_chi": 5,
       "vi_sao": "Hàng 1z cho bước bài cơ sở dữ liệu chạy cùng lúc với phần trình duyệt, nhưng chính chuỗi ấy vẫn chạy từng tệp một trên một Postgres. Đo ngày 15/12 trên máy phụ: chuỗi chạy một mình mất 1236 giây cho 42 tệp, 627 bài, dùng chưa tới một nhân; chạy chen với phần trình duyệt thì 1977 giây. Phép thử cùng ngày chia 42 tệp ấy thành ba phần, mỗi phần một Postgres riêng: 729 giây (−41 %), đủ 627 trên 627 bài. Ba phần chưa cân; chia theo số giây đã đo của từng tệp thì ước còn 450 giây. Chủ kho ngày 2026-12-16, về việc đưa các việc của cụm máy vào lộ trình: «Có, mở PR»",
       "hang": "T3",
+      "slug": "bai-db-chia-phan-tren-may-phu",
       "dung_tren": [
         "1z"
       ],
@@ -3759,7 +3838,42 @@
         "tests/vong-doi-thao-tac.test.ts",
         "src/modules/company-config/ui/layer-screen.test.tsx"
       ],
-      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Hai phần đã làm trong đợt Studio thành hai hàng riêng, CM-6a và CM-6b, vì mỗi hàng chỉ mang một hồ sơ; hàng này còn ba chỗ của vi_sao. Ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+    },
+    {
+      "ma": "CM-6a",
+      "cau_giao": "Ba bài e2e chập chờn chờ đúng tín hiệu trước bước kế: Space chờ bảng nhận tiêu điểm sau Escape, phím mũi tên chờ dòng đầu của danh sách trạng thái nhận tiêu điểm, quét axe chờ lời báo đứng yên",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Ba ca e2e đỏ thất thường trên máy tải cao và bị gọi là «chập chờn của main» ở nhiều lượt chấm: tests/e2e/sua-tren-o.spec.ts (ca «phim-giu-nguyen»), tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts (ca «AC-9 · phone and keys») và tests/e2e-db/dong-hop-xoa.spec.ts (ca «ảnh cổng · hai khổ · axe»). Bản phân tích bằng Chrome DevTools ngày 22/12 tìm ra gốc ở bài kiểm: bài đi tiếp khi khung hình chưa tới",
+      "hang": "T2",
+      "slug": "e2e-cho-tieu-diem-va-dung",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tests/e2e/sua-tren-o.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts",
+        "tests/e2e-db/dong-hop-xoa.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy U) 21–22/12; chỉ sửa bài kiểm, không đổi mã sản phẩm"
+    },
+    {
+      "ma": "CM-6b",
+      "cau_giao": "Bài kiểm mở ngăn trên điện thoại chỉ đi tiếp khi ngăn đã trượt vào xong, nên hết đỏ oan dưới tải và không bấm hai lần làm ngăn đóng lại",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Hàm dùng chung openSheet của tools/e2e_templates/settle.ts mở ngăn cho khoảng 25 tệp bài kiểm trình duyệt và trả về khi ngăn chưa trượt vào: bài tests/e2e/settle.spec.ts «ngan mo» đỏ khoảng 1/5 trong make e2e trọn, 0/80 khi chạy riêng (vết trên mini 18/12)",
+      "hang": "T3",
+      "slug": "cho-ngan-mo-xong-that",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tools/e2e_templates/settle.ts",
+        "tools/e2e_templates/e2e-templates.test.ts",
+        "tests/e2e/settle.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy A) 22/12"
     },
     {
       "ma": "NQ-A",

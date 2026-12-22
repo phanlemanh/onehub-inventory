@@ -1,0 +1,273 @@
+{
+ "_doc": "SỐ THỬ, không phải số chấm: cây trên Mini M6 áp bản vá chỉ để đo, lượt chấm chính thức chạy lại trên cây đã đẩy. Ba lượt trước (main b16139c52) và ba lượt sau (nhánh + giờ chờ riêng), xen kẽ theo từng lượt, trên Mini M6 (G, XONG K-2012-31). Số đo trên Studio (truoc-c.json, truoc-ab.json) chỉ dùng để chọn tập ca của (c); không dùng làm số trước/sau vì đo lúc dãy A giữ s4, tải 25–30. Cây «sau» còn mang giờ chờ của mục (c), mục ấy đã rời hồ sơ lúc 13:20Z.",
+ "cay": {
+  "truoc": "b16139c523ff5d58fe0c0d7eb4839f64549c6e43",
+  "sau": "c177f0883 + giờ chờ riêng của gio-rieng.json"
+ },
+ "luot": [
+  {
+   "luc": "2026-12-20T13:08:55Z",
+   "may": "mini-m6-02",
+   "tai": "1.43 1.41 1.41",
+   "cay": "truoc",
+   "lan": 1,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1124,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 1439
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:01Z",
+   "may": "mini-m6-02",
+   "tai": "1.47 1.42 1.41",
+   "cay": "truoc",
+   "lan": 1,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 745,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1336,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 248,
+    "phá: bản sao nông không lấy được commit khai": 210,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 216
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:10Z",
+   "may": "mini-m6-02",
+   "tai": "1.63 1.46 1.42",
+   "cay": "truoc",
+   "lan": 1,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 221,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 803,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 540,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 549
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:13Z",
+   "may": "mini-m6-02",
+   "tai": "1.63 1.46 1.42",
+   "cay": "sau",
+   "lan": 1,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1137,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 589
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:18Z",
+   "may": "mini-m6-02",
+   "tai": "1.58 1.45 1.42",
+   "cay": "sau",
+   "lan": 1,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 743,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1271,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 242,
+    "phá: bản sao nông không lấy được commit khai": 215,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 216
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:26Z",
+   "may": "mini-m6-02",
+   "tai": "1.49 1.43 1.41",
+   "cay": "sau",
+   "lan": 1,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 223,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 751,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 554,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 562
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:29Z",
+   "may": "mini-m6-02",
+   "tai": "1.49 1.43 1.41",
+   "cay": "truoc",
+   "lan": 2,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1134,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 1442
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:34Z",
+   "may": "mini-m6-02",
+   "tai": "1.61 1.46 1.42",
+   "cay": "truoc",
+   "lan": 2,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 756,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1276,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 237,
+    "phá: bản sao nông không lấy được commit khai": 209,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 215
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:43Z",
+   "may": "mini-m6-02",
+   "tai": "1.59 1.46 1.42",
+   "cay": "truoc",
+   "lan": 2,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 220,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 746,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 549,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 551
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:45Z",
+   "may": "mini-m6-02",
+   "tai": "1.78 1.50 1.44",
+   "cay": "sau",
+   "lan": 2,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1132,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 594
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:50Z",
+   "may": "mini-m6-02",
+   "tai": "1.88 1.53 1.45",
+   "cay": "sau",
+   "lan": 2,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 753,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1330,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 236,
+    "phá: bản sao nông không lấy được commit khai": 210,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 219
+   }
+  },
+  {
+   "luc": "2026-12-20T13:09:58Z",
+   "may": "mini-m6-02",
+   "tai": "1.81 1.52 1.44",
+   "cay": "sau",
+   "lan": 2,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 220,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 746,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 546,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 550
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:01Z",
+   "may": "mini-m6-02",
+   "tai": "1.90 1.54 1.45",
+   "cay": "truoc",
+   "lan": 3,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1144,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 1448
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:06Z",
+   "may": "mini-m6-02",
+   "tai": "1.91 1.55 1.46",
+   "cay": "truoc",
+   "lan": 3,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 756,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1296,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 238,
+    "phá: bản sao nông không lấy được commit khai": 211,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 216
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:15Z",
+   "may": "mini-m6-02",
+   "tai": "1.84 1.54 1.45",
+   "cay": "truoc",
+   "lan": 3,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 222,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 751,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 553,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 554
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:17Z",
+   "may": "mini-m6-02",
+   "tai": "1.93 1.56 1.46",
+   "cay": "sau",
+   "lan": 3,
+   "tep": "layer-screen.test.tsx",
+   "do": 0,
+   "ca": {
+    "more rows than the door takes at once are sent in turns, and one sentence counts them all": 1142,
+    "closing the picker while a turn is on its way stops after that turn and says what it did": 596
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:22Z",
+   "may": "mini-m6-02",
+   "tai": "1.93 1.57 1.46",
+   "cay": "sau",
+   "lan": 3,
+   "tep": "proof-gate-0023.test.ts",
+   "do": 0,
+   "ca": {
+    "ma trận 2 × 8 viết trước: mỗi ô đỏ đúng mã hay im": 763,
+    "bản sao kho thật: thêm vòng luật 0023 lành theo luật 1c thì đỏ": 1298,
+    "bản sao nông lấy được lịch sử từ kho gốc thì xanh": 239,
+    "phá: bản sao nông không lấy được commit khai": 210,
+    "phá: commit khai không có cha thì không coi mọi tệp là được thêm": 217
+   }
+  },
+  {
+   "luc": "2026-12-20T13:10:30Z",
+   "may": "mini-m6-02",
+   "tai": "2.11 1.62 1.48",
+   "cay": "sau",
+   "lan": 3,
+   "tep": "proof-matrix-self.test.ts",
+   "do": 0,
+   "ca": {
+    "reads all eleven states, judges this record and finds the inventory matrix complete": 221,
+    "the gate turns red when the «Lỗi» row leaves the inventory matrix (record implemented)": 755,
+    "an unreadable states table passes the gate in silence, and the self-check catches it": 558,
+    "a misspelt record status passes the gate in silence, and the self-check catches it": 562
+   }
+  }
+ ]
+}

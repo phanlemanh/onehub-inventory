@@ -25,6 +25,7 @@ import { label } from "../../src/modules/company-config";
 import { LAYER_COPY } from "../../src/modules/company-config/ui/copy";
 import { FEE_COPY, FEE_PROBLEM_COPY } from "../../src/modules/company-config/ui/fee-copy";
 import { IMPORT_COPY, STEP_WORDS } from "../../src/modules/imports/ui/copy";
+import { FILE_WORDS } from "../../src/modules/imports/ui/file-words";
 
 import { chupAnh, pageReady, suaTrang, themKieu } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
@@ -293,9 +294,11 @@ test.describe("vp13", () => {
     // then opened a real chooser and cancelled it at once (an input `cancel` event in the same millisecond as the
     // product's click(); CI 12-06, 4 of 4 at 1024; VP11-2). A listener here turns it on long before the keys.
     page.on("filechooser", () => undefined);
-    const zone = page.locator('[data-slot="file-drop"]');
+    // Row NT-P (AC-1): the zone carries «Kéo tệp vào đây» and a real «Chọn tệp» button.
+    const zone = page.locator('[data-slot="file-pick"]');
     await expect(zone).toBeVisible();
-    await expect(zone).toContainText(IMPORT_COPY.drop);
+    await expect(zone).toContainText(FILE_WORDS.dropTitle);
+    const choose = zone.getByRole("button", { name: FILE_WORDS.choose, exact: true });
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       expect(await browserFileControl(page), scheme).toBeNull();
@@ -303,22 +306,21 @@ test.describe("vp13", () => {
     await page.emulateMedia({ colorScheme: "light" });
     await proof(page, info, "o-tep");
 
-    // Tab to the zone, then Enter opens the file chooser; the chosen file goes on to «Ghép cột» as before.
-    const input = page.getByLabel(IMPORT_COPY.drop);
-    // Keys only once the page is hydrated and the file input carries React's handler (Enter is its own onKeyDown), as
-    // the repository's other tests wait. Not the fix of the 12-06 failure: that is the listener after goto above.
-    await pageReady(page, { el: input });
+    // Tab to «Chọn tệp», then Enter opens the file chooser; the chosen file goes on to «Ghép cột» as before.
+    // Keys only once the page is hydrated and the button carries React's handler, as the repository's other tests wait.
+    // Not the fix of the 12-06 failure: that is the listener after goto above.
+    await pageReady(page, { el: choose });
     await page.locator("h1").first().click();
     for (
       let i = 0;
-      i < 40 && !(await input.evaluate((el) => el === document.activeElement));
+      i < 40 && !(await choose.evaluate((el) => el === document.activeElement));
       i += 1
     )
       await page.keyboard.press("Tab");
-    await expect(input, "Tab never reaches the file zone").toBeFocused();
+    await expect(choose, "Tab never reaches «Chọn tệp»").toBeFocused();
     expect(
-      await zone.evaluate((el) => getComputedStyle(el).boxShadow),
-      "the zone shows no focus ring",
+      await choose.evaluate((el) => getComputedStyle(el).boxShadow),
+      "«Chọn tệp» shows no focus ring",
     ).not.toBe("none");
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 5_000 }),

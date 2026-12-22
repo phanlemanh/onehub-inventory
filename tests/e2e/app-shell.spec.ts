@@ -183,6 +183,7 @@ async function headGeometry(page: Page): Promise<Head> {
   const bar = (await page.locator('[data-slot="app-shell-top-bar"]').first().boundingBox())!;
   const head = (await page.locator('[data-slot="page-header"]').boundingBox())!;
   const frame = (await page.locator('[data-slot="frame"]').first().boundingBox())!;
+  await expect(page.locator("h1")).toHaveCount(1);
   const fontPx = await page.locator("h1").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
   return { fontPx, headHeight: head.height, gap: frame.y - (bar.y + bar.height) };
 }
@@ -242,6 +243,7 @@ test.describe("App Shell on a computer", () => {
       await page.emulateMedia({ colorScheme });
       for (const s of SCREENS) {
         await page.goto(s.href);
+        await expect(page.locator("h1")).toHaveCount(1);
         await expect(page.locator("h1")).toHaveText(s.title);
         const state = await railState(page);
         expect(state.map((e) => e.href)).toEqual(RAIL);
@@ -262,6 +264,7 @@ test.describe("App Shell on a computer", () => {
     // Row 16 d-76: Bảng hàng, the working entry after Hôm nay a page with no session shows (Đã gửi: signed in).
     await rail(page).nth(1).click();
     await expect(page).toHaveURL(/\/inventory$/);
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(LABELS.Inventory.pref);
     assertCurrent(await railState(page), "/inventory");
   });
@@ -275,6 +278,7 @@ test.describe("App Shell on a computer", () => {
   test("the second column holds the places of each screen", async ({ page }) => {
     for (const s of SCREENS) {
       await page.goto(s.href);
+      await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveText(s.title);
       const names = await column(page).locator("a").allTextContents();
       expect(names.map((n) => n.trim())).toEqual(SECOND_COLUMN[s.href]);
@@ -409,6 +413,7 @@ test.describe("App Shell on a computer", () => {
     expect(withColumn.length, "no screen with a second column to measure").toBeGreaterThan(1);
     for (const s of withColumn) {
       await page.goto(s.href);
+      await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveText(s.title);
       assertOnEdge(await shellGeometry(page), height);
     }
@@ -521,6 +526,7 @@ test.describe("App Shell on a computer", () => {
 
   test("the head of a screen names the place open in the second column", async ({ page }) => {
     await page.goto("/inventory");
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(LABELS.Inventory.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(ALL_LISTINGS);
     // Row IA-3: the column holds places only, so the place named is a building of the sample company.
@@ -529,6 +535,7 @@ test.describe("App Shell on a computer", () => {
     await column(page).getByRole("link", { name: building, exact: true }).click();
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveText(building);
     await page.goto("/");
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText(LABELS.Today.pref);
     await expect(page.locator('[data-slot="page-header-place"]')).toHaveCount(0);
   });
@@ -545,6 +552,7 @@ test.describe("App Shell on a phone", () => {
         await page.emulateMedia({ colorScheme });
         for (const s of SCREENS) {
           await page.goto(s.href);
+          await expect(page.locator("h1")).toHaveCount(1);
           await expect(page.locator("h1")).toHaveText(s.title);
           await expect(column(page)).toBeHidden();
           await expect(rail(page)).toHaveCount(0);
@@ -597,6 +605,7 @@ test.describe("App Shell on a phone", () => {
         .toBe("in view");
       if (width === 360) await shot(page, "sheet-360-light");
       await sheet.getByRole("link", { name: LABELS.Today.pref, exact: true }).click();
+      await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveText(LABELS.Today.pref);
       await expect(sheet).toHaveCount(0);
       assertSheetClosed(await page.locator('[data-mobile="true"] a').count());
