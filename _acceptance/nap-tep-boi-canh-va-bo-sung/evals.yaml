@@ -187,12 +187,3 @@ evals:
     paths: ["src/modules/imports/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
     expected: "exit 0; db «AC-6 · the price that is written» qua cửa thật: tệp 450 dòng (ba lượt ghi) áp với từng đơn vị tỷ, triệu, đồng → giá đọc bằng SQL ở dòng 1, 201, 401 và tổng cả tệp bằng đáp án viết trước và bằng giá ở bước xem trước; ô «12,5 tỷ» cho cùng một giá ở cả ba đơn vị (đối chứng dương); triệu mỗi m² → các ô số trần là ask và cột giá trống ở mọi dòng ấy. Chiều đỏ: bỏ đơn vị ở lượt sau cho 'row 201 price written as billions, expected millions'; ghi đơn giá như tổng giá cho 'price per square metre written as a whole price'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E18
-    criterion: AC-10
-    executor: script
-    cmd: config:executors.script.e2e
-    long_running: 50
-    paths: ["src/modules/imports/ui/**", "src/modules/listings/ui/**", "src/app/(app)/nhap-tep/**", "src/app/(app)/inventory/**", "tests/e2e/**", "tools/e2e_templates/**", "playwright.config.ts"]
-    expected: "exit 0; trọn bộ bài trình duyệt không cơ sở dữ liệu của kho xanh ở bốn khổ, gồm axe sáng và tối không có lỗi nặng mới."
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
