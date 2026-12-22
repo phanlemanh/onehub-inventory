@@ -395,6 +395,141 @@ describe("AC-1 · search by words", () => {
   });
 });
 
+// ---- E3 --------------------------------------------------------------------------------------------------------------
+
+describe("AC-2 · a full code answers as before", () => {
+  /** A low-rise or rowless unit written straight into the catalog, with its original code. */
+  async function unitIn(
+    e: Awaited<ReturnType<typeof open>>,
+    project: string,
+    code: string,
+    at: { row?: string; number: string; type?: string },
+  ): Promise<string> {
+    const o = e.w.db.owner;
+    const key = (prefix: "bld" | "unt") => mintKey(prefix, Date.now(), [...randomBytes(16)]);
+    let building: string | null = null;
+    if (at.row) {
+      building = key("bld");
+      await o.query(
+        "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, $2, $3, $4)",
+        [building, project, at.row, `${project}:${at.row}`],
+      );
+    }
+    const unitKey = key("unt");
+    const upi = `${project}:${code}`;
+    await o.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type)
+       values ($1, $2, $3, $4, $5, $6, 'Residential', $7)`,
+      [unitKey, upi, project, building, at.row ?? null, at.number, at.type ?? "Townhouse"],
+    );
+    await o.query(
+      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+      [unitKey, `${project}/${code}`],
+    );
+    return upi;
+  }
+  const inAll = (r: UnitSearch): string[] | undefined => r.lowRise?.map(said);
+  const expectListed = (got: string[] | undefined, want: string[]) =>
+    expect(got, "low-rise code says nothing").toEqual(want);
+  const byCode = (e: Awaited<ReturnType<typeof open>>, code: string, who: Person = "LA") =>
+    e.found<UnitSearch>({ code }, who);
+
+  it("a code of an apartment, of the company, of a waiting unit, near one or unknown: as row 12 answers it", async () => {
+    const e = await open("ma_cu");
+    const o = e.w.db.owner;
+    const flat = upiOf(STAR.slug, "S1.05", "1260");
+    await o.query(
+      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+      [e.keyOf(flat), `${STAR.slug}/S1.05-1260`],
+    );
+    // The company calls an apartment by a code of low-rise form.
+    await o.query(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'QG-07')",
+      [e.w.A, e.keyOf(flat)],
+    );
+    const waits = await e.waiting(e.w.A, "ZZ-12.08", { catalog: STAR.slug });
+    const units = (r: UnitSearch) =>
+      r.units.map((u) => (u.kind === "unit" ? u.upi : `waits ${u.pendingId}`));
+    const near = (r: UnitSearch) =>
+      r.near.map((u) => [u.code, u.kind === "unit" ? u.upi : `waits ${u.pendingId}`]);
+    /** Typed code, its units and its near codes: what row 12 answers, written before the reads. */
+    const table: readonly [string, string[], string[][]][] = [
+      ["S1.05-1260", [flat], []],
+      [" s1.05-1260 ", [flat], []],
+      ["QG-07", [flat], []],
+      ["qg-07", [flat], []],
+      ["ZZ-12.08", [`waits ${waits}`], []],
+      ["ZZ-12.09", [], [["ZZ-12.08", `waits ${waits}`]]],
+      ["Không có", [], []],
+    ];
+    let ran = 0;
+    for (const [code, wantUnits, wantNear] of table) {
+      const r = await byCode(e, code);
+      expect([units(r), near(r)], `the answer of a full code differs: ${code}`).toEqual([
+        wantUnits,
+        wantNear,
+      ]);
+      expect(Object.hasOwn(r, "lowRise"), code).toBe(false);
+      ran += 1;
+    }
+    expect(ran).toBe(7);
+  });
+
+  it("a low-rise code without its project lists its unit in every project, one too, with who keeps it", async () => {
+    const e = await open("ma_thap_tang");
+    const upi = await unitIn(e, STAR.slug, "LK01-12", { row: "LK01", number: "12" });
+    const kept = await e.listed(e.w.A, { upi }, "TL");
+    const both = [`${ISLE.name} LK01-12`, `${STAR.name} LK01-12`];
+    for (const typed of ["LK01-12", "lk01 - 12", "LK01–12"]) {
+      const r = await byCode(e, typed);
+      expectListed(inAll(r), both);
+      expect([r.units, r.near]).toEqual([[], []]);
+      expect(r.keepers).toEqual({ [kept]: { name: "[Tên] TL", self: false } });
+    }
+    expectListed(inAll(await byCode(e, "LK01-05")), [`${ISLE.name} LK01-05`]);
+    // Nobody has it: no list, and the search goes on by words.
+    expect(Object.hasOwn(await byCode(e, "LK01-99"), "lowRise")).toBe(false);
+    expect(() => expectListed(undefined, both)).toThrow("low-rise code says nothing");
+  });
+
+  it("a unit waiting in one project beside the catalog's of another: both; matched to the catalog: once; never B's", async () => {
+    const e = await open("ma_cho");
+    const w = e.w;
+    await e.waiting(w.A, "LK01-12", { catalog: STAR.slug });
+    await e.waiting(w.B, "LK01-05", { catalog: STAR.slug });
+    expectListed(inAll(await byCode(e, "LK01-12")), [
+      `${ISLE.name} LK01-12`,
+      `${STAR.name} LK01-12 (waits)`,
+    ]);
+    expectListed(inAll(await byCode(e, "LK01-05")), [`${ISLE.name} LK01-05`]);
+    // A waiting unit alone is listed, not chosen; one matched to the catalog stands as its catalog unit.
+    expectListed(inAll(await byCode(e, "LK09-03")), [`${MADE} LK09-03 (waits)`]);
+    await e.waiting(w.A, "LK01-05", {
+      catalog: ISLE.slug,
+      unitKey: e.keyOf(upiOf(ISLE.slug, "LK01", "05")),
+    });
+    expectListed(inAll(await byCode(e, "LK01-05")), [`${ISLE.name} LK01-05`]);
+  });
+
+  it("the code of a unit in no row needs its project too, also when an apartment has it (DT-9)", async () => {
+    const e = await open("ma_khong_day");
+    const alone = await unitIn(e, STAR.slug, "BT-12-05", { number: "05" });
+    const twin = await unitIn(e, ISLE.slug, "BT-12-05", { number: "05" });
+    const flat = await unitIn(e, CLOUD.slug, "BT-12-05", {
+      row: "M7",
+      number: "1205",
+      type: "Condominium",
+    });
+    const r = await byCode(e, "bt-12-05");
+    expect(
+      r.lowRise?.map((u) => u.kind === "unit" && u.upi),
+      "low-rise code says nothing",
+    ).toEqual([twin, alone, flat]);
+    expect(r.units).toEqual([]);
+  });
+});
+
 // ---- E15 -------------------------------------------------------------------------------------------------------------
 
 describe("AC-4 · the steps of a place", () => {

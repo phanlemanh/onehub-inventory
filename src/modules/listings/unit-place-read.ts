@@ -114,7 +114,7 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
 }
 
 /** Two names as a person sorts them: «Khu 2» before «Khu 10». */
-const byText = (a: string, b: string): number => a.localeCompare(b, "vi", { numeric: true });
+export const byText = (a: string, b: string): number => a.localeCompare(b, "vi", { numeric: true });
 
 /** The number in a unit's number first, then its text: the order the catalog read gives (place-read.ts). */
 function byUnit(a: string, b: string): number {
@@ -189,7 +189,7 @@ function towersOf(
 }
 
 /** The found units of catalog keys and waiting ids, in this order, each with its open and its latest closed listing. */
-async function found(
+export async function foundUnits(
   c: DbClient,
   refs: readonly ({ unitKey: string } | { pendingId: string })[],
 ): Promise<FoundUnit[]> {
@@ -292,7 +292,7 @@ export async function searchPlaces(
       unit: w.place.unit,
     })),
   ].sort((a, b) => a.tower - b.tower || byUnit(a.unit, b.unit));
-  const units = await found(
+  const units = await foundUnits(
     c,
     order.slice(0, FOUND_UNITS_LIMIT).map((o) => o.ref),
   );
@@ -359,7 +359,7 @@ export async function unitsOfBuilding(
       .filter((w) => !w.upi && placeKey(w.place.building) === want)
       .map((w) => ({ ref: { pendingId: w.id } as const, unit: w.place.unit })),
   ].sort((a, b) => byUnit(a.unit, b.unit));
-  const units = await found(
+  const units = await foundUnits(
     c,
     order.map((o) => o.ref),
   );

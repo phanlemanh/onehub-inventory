@@ -8,13 +8,18 @@
 // project, ?project=&building= for the units of a tower (unit-place-read.ts).
 import { z } from "zod";
 
+import { resolveUnitCode } from "@/modules/catalog";
+import { readUnitKeysInEveryProject } from "@/modules/catalog/server";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
 import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
+import { placeParts } from "./unit-place";
 import {
   buildingsOfProject,
+  byText,
+  foundUnits,
   searchPlaces,
   unitsOfBuilding,
   type ProjectRef,
@@ -48,9 +53,42 @@ async function waitingInProject(c: DbClient, code: string): Promise<string[]> {
   return (rows as { id: string }[]).map((r) => r.id);
 }
 
+/**
+ * Row DT-6 (AC-2): every unit a code that needs its project names, of the catalog in each project and of the company's
+ * waiting ones, for the person to choose from. Which code needs one is the catalog's rule (resolve.ts, row DT-9): a
+ * low-rise code, or the code of a unit in no row. Null for any other code. A waiting unit matched to the catalog is its
+ * catalog unit.
+ */
+async function unitsInEveryProject(c: DbClient, code: string): Promise<FoundUnit[] | null> {
+  if (!("reason" in (await resolveUnitCode(c, code)))) return null;
+  const { rows } = await c.query(
+    `select id::text, unit_key from company_pending_units
+      where retired_at is null and upper(raw_code) = upper(btrim($1)) order by created_at, id`,
+    [code],
+  );
+  const waiting = rows as { id: string; unit_key: string | null }[];
+  const keys = new Set(await readUnitKeysInEveryProject(c, code));
+  for (const w of waiting) if (w.unit_key) keys.add(w.unit_key);
+  const units = await foundUnits(c, [
+    ...[...keys].map((unitKey) => ({ unitKey })),
+    ...waiting.flatMap((w) => (w.unit_key ? [] : [{ pendingId: w.id }])),
+  ]);
+  const project = (u: FoundUnit) => placeParts(u).project ?? "";
+  return units.sort((a, b) => byText(project(a), project(b)));
+}
+
 /** The search itself, inside the caller's withCompany transaction. */
 export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearch> {
   const code = typed.trim();
+  const result = await searchByCode(c, code);
+  // A catalog unit found by the code itself: the code did not need its project.
+  if (result.units.some((u) => u.kind === "unit" && !u.pendingId)) return result;
+  const lowRise = await unitsInEveryProject(c, code);
+  // The near codes are for a code no unit has.
+  return lowRise?.length ? { ...result, near: [], lowRise } : result;
+}
+
+async function searchByCode(c: DbClient, code: string): Promise<UnitSearch> {
   const run: RunAs = (fn) => fn(c);
   const found = await lookupInCompany(run, code);
   if (found) {
@@ -188,7 +226,11 @@ async function answer(
   if ("building" in q) return unitsOfBuilding(c, q.project, q.building || null, viewerId);
   if ("project" in q) return buildingsOfProject(c, q.project);
   const result = await searchUnits(c, q.code);
-  const keepers = await keepersOf(c, [...result.units, ...result.near], viewerId);
+  const keepers = await keepersOf(
+    c,
+    [...result.units, ...result.near, ...(result.lowRise ?? [])],
+    viewerId,
+  );
   return Object.keys(keepers).length > 0 ? { ...result, keepers } : result;
 }
 

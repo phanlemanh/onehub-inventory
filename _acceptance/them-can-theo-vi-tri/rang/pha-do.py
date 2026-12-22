@@ -52,6 +52,10 @@ CASES = {
         "the list marks its first row by itself",
         [(f"{PARTS}/draft-unit-code.tsx", '        mode="none"\n', '        mode="none"\n        autoHighlight="always"\n')],
         e2e("AC-1 · find a unit by its project and tower"), "a row is chosen before the person chose"),
+    "E3-bo-liet-du-an": (
+        "a code that needs its project does not list its units",
+        [("src/modules/listings/unit-search.ts", "return lowRise?.length ? {", "return lowRise?.length && !c ? {")],
+        db("AC-2 · a full code answers as before"), "low-rise code says nothing"),
     "E4-dao-nhan": (
         "the two labels of a place change sides",
         [("src/modules/listings/unit-place.ts", '"InCatalog" : "PendingUnit"', '"PendingUnit" : "InCatalog"')],
@@ -99,6 +103,11 @@ CASES = {
         "the add door does not ask whether the unit has an open listing",
         [(ADD, "  if (open) {\n    const keepers", "  if (open && !ref) {\n    const keepers")],
         db("AC-7 · an open unit is refused"), "a second open listing"),
+    "E17-chon-san-thap-tang": (
+        "the first unit of a low-rise code without its project is chosen",
+        [(f"{PARTS}/draft-suggest.ts", "  if (result.code !== typed.trim() || result.lowRise?.length) return null;\n",
+          "  if (result.code !== typed.trim()) return null;\n  if (result.lowRise?.length) return result.lowRise[0]!;\n")],
+        e2e("AC-2 · codes on the real door"), "chosen without being asked"),
     "E18-bo-kiem-du-an": (
         "the draft saves a new unit without its project",
         [(RULES, "  if (projectOf(s) === null)\n    problems.push", "  if (projectOf(s) === null && !s)\n    problems.push")],

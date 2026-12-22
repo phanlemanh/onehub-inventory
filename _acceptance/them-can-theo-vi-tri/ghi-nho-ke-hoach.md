@@ -7,4 +7,6 @@ Hợp đồng và thẻ Cổng Phạm vi (commit 8970d15c3) không đổi vì c�
    `=` với giá trị trống không bao giờ khớp và sẽ sinh căn trùng.
 2. **Căn chờ khớp không có toà**, thứ chính DT-6 tạo ra được: chọn xong dự án phải tới được căn ấy theo bước (AC-4 nói «gồm cả căn chờ khớp»).
    Kế hoạch chốt cách hiện, thêm một ca vào bài của E4/E5 hoặc E6.
-3. **Known limits ở Cổng Bằng chứng:** căn trong danh mục không có toà chưa tìm được theo bước; danh mục hôm nay bắt buộc căn có toà, DT-9 làm.
+3. **Known limits ở Cổng Bằng chứng:** căn trong danh mục không thuộc dãy nào (DT-9 cho phép từ 22/12) tìm được bằng mã, kể cả khi chưa kèm dự
+   án, nhưng chưa tìm được theo chữ và theo bước chỉ vị trí. DT-9 để phần này ngoài phạm vi (OOS-6 của hàng ấy), DT-6 cũng vậy (OOS-7). Hôm nay
+   chưa dự án nào có căn như thế trong danh mục, nên chưa ai gặp.
