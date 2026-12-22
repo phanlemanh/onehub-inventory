@@ -242,6 +242,91 @@ describe("AC-1 · load twice", () => {
     expect(out).toContain("bỏ qua 1; thêm 0, gắn mã 0, đổi tên 0, vắng 0");
     expect(await loaded(s.w)).toEqual(expected(list));
   });
+
+  // The table is shared by every company (SP-1), so it is on the written list of db/tests/cach-ly.sql.
+  it("the app's role only reads where a project comes from, and the table holds nothing of a company", async () => {
+    const s = await scene(fakeProjects(3));
+    const { w } = s;
+    await w.db.owner.query(
+      "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, '[MAU] Khu Của Sàn', '[mau] khu cua san')",
+      [w.A],
+    );
+    await load(s);
+    const TRIES = {
+      select: "select 1 from catalog_project_sources",
+      insert:
+        "insert into catalog_project_sources (source, source_id, subdivision_key, name) values ('vnre', '777', 'vnre-' || (select min(source_id) from catalog_project_sources), '[MAU] Chen')",
+      update: "update catalog_project_sources set name = '[MAU] Sửa'",
+      delete: "delete from catalog_project_sources",
+      truncate: "truncate catalog_project_sources",
+    };
+    /** What a person of the company can do to the table, each tried for real and taken back. */
+    const can = async (): Promise<string[]> => {
+      const done: string[] = [];
+      for (const [what, sql] of Object.entries(TRIES)) {
+        const undo = new Error("taken back");
+        await withCompany(w.pool, { userId: w.id.CA, companyId: w.A }, async (c) => {
+          const r = await c.query(sql);
+          if (what === "truncate" || (r.rowCount ?? 0) > 0) done.push(what);
+          throw undo;
+        }).catch((err: unknown) => {
+          if (err !== undo && (err as { code?: string }).code !== "42501") throw err;
+        });
+      }
+      return done;
+    };
+    expect(await can(), "the app's role writes the shared list of project sources").toEqual([
+      "select",
+    ]);
+
+    const columns = async () =>
+      (
+        await w.db.owner.query<{ name: string }>(
+          `select attname as name from pg_attribute
+            where attrelid = 'catalog_project_sources'::regclass and attnum > 0 and not attisdropped order by 1`,
+        )
+      ).rows.map((r) => r.name);
+    const COLUMNS = [
+      "building_count",
+      "builder_name",
+      "first_seen_at",
+      "last_seen_at",
+      "missing_at",
+      "name",
+      "source",
+      "source_id",
+      "subdivision_key",
+      "ward",
+    ].sort();
+    const same = async () => JSON.stringify((await columns()).sort()) === JSON.stringify(COLUMNS);
+    expect(await same(), "a column nobody declared on the shared list of project sources").toBe(
+      true,
+    );
+    const points = await w.db.owner.query<{ to: string }>(
+      `select confrelid::regclass::text as to from pg_constraint
+        where conrelid = 'catalog_project_sources'::regclass and contype = 'f'`,
+    );
+    expect(points.rows, "the shared list points at a table of a company").toEqual([
+      { to: "catalog_nodes" },
+    ]);
+    const said = await w.db.owner.query<{ row: string }>(
+      "select row_to_json(x)::text as row from catalog_project_sources x",
+    );
+    expect(said.rows).toHaveLength(3);
+    expect(
+      said.rows.filter((r) => r.row.includes("Khu Của Sàn")),
+      "a company's own project name reached the shared list",
+    ).toEqual([]);
+
+    // The red side: one grant with its row rule, then one column, and the two measures see them.
+    await w.db.owner.query("grant update on catalog_project_sources to quy_hang_app");
+    await w.db.owner.query(
+      "create policy thu_sua on catalog_project_sources for update using (true) with check (true)",
+    );
+    expect(await can()).toEqual(["select", "update"]);
+    await w.db.owner.query("alter table catalog_project_sources add column company_id uuid");
+    expect(await same()).toBe(false);
+  });
 });
 
 describe("AC-2 · a failed load changes nothing", () => {
