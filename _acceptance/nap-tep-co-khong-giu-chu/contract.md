@@ -5,7 +5,7 @@ slug: nap-tep-co-khong-giu-chu
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-co-khong-giu-chu-design.md
