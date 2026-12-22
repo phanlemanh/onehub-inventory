@@ -13,6 +13,7 @@ import { z } from "zod";
 import { FLOOR_PRICE_MAX, FLOOR_PRICE_MIN } from "@/modules/contacts";
 import { isProjectChoice, type ProjectChoice } from "@/modules/company-config";
 import type { ActionName } from "@/modules/identity";
+import { holdMatches } from "@/modules/company-config/server";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import type { CustomFieldKind, Listing } from "../../generated/ontology";
@@ -355,6 +356,9 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
         const save = async (c: DbClient): Promise<Outcome> => {
+          // A project may match the unit: before the listing, the project and the unit this writes, as every pass that
+          // matches many units takes it, so an open listing one makes at this moment is seen (row NT-D, match-hold.ts).
+          if (project !== undefined) await holdMatches(c);
           const { rows } = await c.query(
             `select ${LISTING_COLUMNS} from ${LISTING_FROM}
               where l.id = $1 for update of l`,
