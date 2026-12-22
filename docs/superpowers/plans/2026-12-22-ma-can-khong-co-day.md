@@ -14,6 +14,7 @@
 
 - No code before the owner approves this plan and `phanlemanh/onehub-inventory#402` is in main; merge main first.
 - Migration number `068`, decision page `0088`. A committed migration is never edited.
+- Project, complex and row are planning levels, written when they exist. This row covers homes inside a project only; homes outside one are a row of their own (owner, 22/12). New code never fails on a unit whose project is unknown, and decision page `0088` says both.
 - `UNIT_CODE_FORMS` and `LOW_RISE_CODE` do not change. The UPI formula does not change.
 - Old tests may only gain lines: no old expectation is changed or removed (E2, E12).
 - `src/modules/imports/store.ts` and `project-sources.ts` are not touched. No role, grant or row rule changes.
@@ -21,7 +22,7 @@
 - `candidate/data-region.tsx` waits for `tra-tieu-diem-khi-dong-o` in main.
 - Before the first edit of `src/modules/catalog/**` or `src/modules/listings/**`, send the file list to the supervisor.
 - Test files end in `.test.ts`, also those that render (use `createElement`): the `paths` of E7, E8 and E13 follow that name.
-- Three files come on top of design section 8, all in the region already declared: `listings/inventory-data.ts`, `comparables.ts`, `comparables-read.ts`.
+- Three files come on top of design section 8, all in the region already declared: `listings/inventory-data.ts`, `comparables.ts`, `comparables-read.ts`. NT-D also edits `inventory-data.ts` and goes in first: keep the edit there to the one type, and keep both sides when main is merged.
 - Labels come from `ontology/labels.yaml`. Sample data carries `[MAU]`; codes look like `MauThoiDai-LK-9M-101`.
 - Every red direction in `evals.yaml` is run and its pinned message seen before the task's commit.
 - Heavy commands (`make check`, `make test`, browser, grading) need the batch lock.
@@ -43,7 +44,7 @@
 
 **Interfaces — Produces:** `Unit.buildingKey?: string`, `Unit.buildingName?: string`; `CatalogUnitRead.buildingName?: string` and `UnitAround.buildingName?: string`, absent (never `""` or `null`) for a unit without a row; `InventoryUnitRead.buildingName?: string`, so `inventory-read.ts` compiles unedited. Constraints `catalog_units_project_fk`, `catalog_units_complex_of_project`, `catalog_units_building_pair`, `catalog_units_apartment_has_building`, `catalog_units_stack_needs_building`.
 
-- [ ] Write the database cases «rang buoc»: five direct writes refused, each by its constraint name above; one right rowless unit accepted; an md5 over every column of `catalog_units` taken at migration 067 equals the one after 068. Write «do sql»: no query under `src` has an inner `join catalog_buildings`; a planted one is caught.
+- [ ] Write the database cases «rang buoc»: five direct writes refused, each by its constraint name above; one right rowless unit accepted; an md5 over every column of `catalog_units` taken right before 068 (whatever migrations then stand) equals the one after it. Write «do sql»: no query under `src` has an inner `join catalog_buildings`; a planted one is caught.
 - [ ] Write the unit case «doan loai hinh»: `guessAround` over a project with one unit without `buildingName` returns the project's shared subtype, and a waiting unit with a building never matches the unit without one.
 - [ ] Run both; expect red: null value in column `building_key`, and `subtype guess fails on a unit without a building`.
 - [ ] Write the migration (Vietnamese comments, as 007): drop two `not null`; three checks; foreign key `(subdivision_key, <generated 'project'>)` to `catalog_nodes(slug, node_type)`; foreign key `(complex_key, subdivision_key)` to `catalog_nodes(slug, subdivision_slug)`. An apartment is `property_sub_type = 'Condominium'`.

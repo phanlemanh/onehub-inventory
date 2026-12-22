@@ -44,6 +44,11 @@ Chỗ chặn là danh mục, và những chỗ đọc coi căn nào cũng có d�
 
 Hồ sơ viết theo A.
 
+A chỉ nói về nhà trong dự án (chủ kho nêu và duyệt 22/12). Phần lớn nhà phố ngoài thị trường không có dự án lẫn dãy, và nhà nào
+cũng có vị trí: tỉnh, phường, đường hay ngõ, số nhà, thửa đất. RESO xếp `SubdivisionName` ngang với số nhà và tên đường, không
+đặt nhà dưới dự án. Nhà ngoài dự án là hàng riêng sau DT-9 và DT-6, dữ liệu của từng sàn. Hàng này không thêm chỗ nào
+coi dự án là bắt buộc ngoài cột đã bắt buộc của bảng danh mục, và căn chưa có dự án vẫn chạy như hôm nay.
+
 ## 3. Danh mục
 
 **Bảng, migration `068_can_khong_co_day.sql`:**
@@ -109,8 +114,9 @@ trống tới khi có hàng cho danh mục nhận nó. Loại đường và bề
 ## 7. Đổi ontology
 
 - `Unit.buildingKey`, `Unit.buildingName` hết bắt buộc. `src/generated` sinh lại bằng `make gen`.
-- Thêm luật `unit-without-row`: căn thấp tầng hay đất có thể không thuộc dãy nào, khi ấy nó thuộc thẳng phân khu, không có
-  thì dự án; căn hộ luôn có toà.
+- Thêm luật `unit-without-row`: dự án, phân khu, dãy là các cấp quy hoạch, có thì ghi. Căn thấp tầng hay đất có thể không
+  thuộc dãy nào; khi ấy nó đứng ở cấp sâu nhất đã biết. Căn hộ luôn có toà. Danh mục chung hôm nay chỉ giữ nhà trong dự án;
+  nhà ngoài dự án nhận biết bằng địa chỉ và là việc của hàng riêng.
 - Không thêm khái niệm hay nhãn. `Listing.buildingName` giữ nguyên: căn chờ không toà hôm nay đã mang chữ rỗng ở đó.
 - Trang `wiki/entities/unit.md` và quyết định `wiki/decisions/0088-can-khong-co-day.md`.
 
