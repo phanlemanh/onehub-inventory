@@ -16,16 +16,15 @@ export function RegionTitle({ title }: { title: string }) {
 }
 
 /**
- * The region's toolbar: row count and sheet tools on the left, the region's primary action on the right. Without rows
- * to show (loading, error, no permission) the toolbar holds no count. There is no search box: a region filters by the
- * boxes under its column headers, and searching is the top bar's ⌘K box (row 2e, owner 2026-11-13).
+ * The toolbar of a region without a grid on show: row count on the left, the region's primary action on the right (with
+ * a grid, DataRegion draws the line itself). Without rows to show (loading, error, no permission) it holds no count.
+ * There is no search box: a region filters by the boxes under its column headers, and searching is the top bar's ⌘K box
+ * (row 2e, owner 2026-11-13).
  */
 export function RegionToolbar({
   total,
   shown,
   action,
-  tools,
-  trailing,
   showCount = true,
 }: {
   /** Rows in the region; absent when the viewer may not see the region, so no count is shown. */
@@ -33,12 +32,8 @@ export function RegionToolbar({
   /** Rows left after the column filters, when a filter is on. */
   shown?: number;
   action?: ReactNode;
-  /** The grid's sheet tools (filter row, grouping, columns), after the count. */
-  tools?: ReactNode;
   /** False when the count sits elsewhere (the grid's footer, row 2), so the region shows it once. */
   showCount?: boolean;
-  /** The toolbar's last button, after the action (D1, row VP10-3: full screen). */
-  trailing?: ReactNode;
 }) {
   const count = showCount ? countText(total, shown) : null;
   if (count === null && total === undefined && !action) return null;
@@ -52,15 +47,9 @@ export function RegionToolbar({
           {count}
         </span>
       ) : null}
-      {tools}
       {action ? (
         <div data-slot="region-action" className="ml-auto">
           {action}
-        </div>
-      ) : null}
-      {trailing ? (
-        <div data-slot="region-trailing" className={action ? "contents" : "ml-auto flex"}>
-          {trailing}
         </div>
       ) : null}
     </div>
