@@ -1,0 +1,42 @@
+2026-12-20T13:08:55Z mini-m6-02 tai=1.43 1.41 1.41 bat-dau truoc 1 layer-screen.test.tsx
+2026-12-20T13:09:01Z mini-m6-02 tai=1.47 1.42 1.41 xong truoc 1 layer-screen.test.tsx exit=0
+2026-12-20T13:09:01Z mini-m6-02 tai=1.47 1.42 1.41 bat-dau truoc 1 proof-gate-0023.test.ts
+2026-12-20T13:09:10Z mini-m6-02 tai=1.63 1.46 1.42 xong truoc 1 proof-gate-0023.test.ts exit=0
+2026-12-20T13:09:10Z mini-m6-02 tai=1.63 1.46 1.42 bat-dau truoc 1 proof-matrix-self.test.ts
+2026-12-20T13:09:13Z mini-m6-02 tai=1.63 1.46 1.42 xong truoc 1 proof-matrix-self.test.ts exit=0
+2026-12-20T13:09:13Z mini-m6-02 tai=1.63 1.46 1.42 bat-dau sau 1 layer-screen.test.tsx
+2026-12-20T13:09:18Z mini-m6-02 tai=1.58 1.45 1.42 xong sau 1 layer-screen.test.tsx exit=0
+2026-12-20T13:09:18Z mini-m6-02 tai=1.58 1.45 1.42 bat-dau sau 1 proof-gate-0023.test.ts
+2026-12-20T13:09:26Z mini-m6-02 tai=1.49 1.43 1.41 xong sau 1 proof-gate-0023.test.ts exit=0
+2026-12-20T13:09:26Z mini-m6-02 tai=1.49 1.43 1.41 bat-dau sau 1 proof-matrix-self.test.ts
+2026-12-20T13:09:29Z mini-m6-02 tai=1.49 1.43 1.41 xong sau 1 proof-matrix-self.test.ts exit=0
+2026-12-20T13:09:29Z mini-m6-02 tai=1.49 1.43 1.41 bat-dau truoc 2 layer-screen.test.tsx
+2026-12-20T13:09:34Z mini-m6-02 tai=1.61 1.46 1.42 xong truoc 2 layer-screen.test.tsx exit=0
+2026-12-20T13:09:34Z mini-m6-02 tai=1.61 1.46 1.42 bat-dau truoc 2 proof-gate-0023.test.ts
+2026-12-20T13:09:43Z mini-m6-02 tai=1.59 1.46 1.42 xong truoc 2 proof-gate-0023.test.ts exit=0
+2026-12-20T13:09:43Z mini-m6-02 tai=1.59 1.46 1.42 bat-dau truoc 2 proof-matrix-self.test.ts
+2026-12-20T13:09:45Z mini-m6-02 tai=1.78 1.50 1.44 xong truoc 2 proof-matrix-self.test.ts exit=0
+2026-12-20T13:09:45Z mini-m6-02 tai=1.78 1.50 1.44 bat-dau sau 2 layer-screen.test.tsx
+2026-12-20T13:09:50Z mini-m6-02 tai=1.88 1.53 1.45 xong sau 2 layer-screen.test.tsx exit=0
+2026-12-20T13:09:50Z mini-m6-02 tai=1.88 1.53 1.45 bat-dau sau 2 proof-gate-0023.test.ts
+2026-12-20T13:09:58Z mini-m6-02 tai=1.81 1.52 1.44 xong sau 2 proof-gate-0023.test.ts exit=0
+2026-12-20T13:09:58Z mini-m6-02 tai=1.81 1.52 1.44 bat-dau sau 2 proof-matrix-self.test.ts
+2026-12-20T13:10:01Z mini-m6-02 tai=1.90 1.54 1.45 xong sau 2 proof-matrix-self.test.ts exit=0
+2026-12-20T13:10:01Z mini-m6-02 tai=1.90 1.54 1.45 bat-dau truoc 3 layer-screen.test.tsx
+2026-12-20T13:10:06Z mini-m6-02 tai=1.91 1.55 1.46 xong truoc 3 layer-screen.test.tsx exit=0
+2026-12-20T13:10:06Z mini-m6-02 tai=1.91 1.55 1.46 bat-dau truoc 3 proof-gate-0023.test.ts
+2026-12-20T13:10:15Z mini-m6-02 tai=1.84 1.54 1.45 xong truoc 3 proof-gate-0023.test.ts exit=0
+2026-12-20T13:10:15Z mini-m6-02 tai=1.84 1.54 1.45 bat-dau truoc 3 proof-matrix-self.test.ts
+2026-12-20T13:10:17Z mini-m6-02 tai=1.93 1.56 1.46 xong truoc 3 proof-matrix-self.test.ts exit=0
+2026-12-20T13:10:17Z mini-m6-02 tai=1.93 1.56 1.46 bat-dau sau 3 layer-screen.test.tsx
+2026-12-20T13:10:22Z mini-m6-02 tai=1.93 1.57 1.46 xong sau 3 layer-screen.test.tsx exit=0
+2026-12-20T13:10:22Z mini-m6-02 tai=1.93 1.57 1.46 bat-dau sau 3 proof-gate-0023.test.ts
+2026-12-20T13:10:30Z mini-m6-02 tai=2.11 1.62 1.48 xong sau 3 proof-gate-0023.test.ts exit=0
+2026-12-20T13:10:30Z mini-m6-02 tai=2.11 1.62 1.48 bat-dau sau 3 proof-matrix-self.test.ts
+2026-12-20T13:10:33Z mini-m6-02 tai=2.11 1.62 1.48 xong sau 3 proof-matrix-self.test.ts exit=0
+2026-12-20T13:10:33Z mini-m6-02 tai=2.11 1.62 1.48 XONG-vitest
+2026-12-20T13:11:20Z mini-m6-02 tai=1.72 1.59 1.48 bat-dau e2e truoc
+2026-12-20T13:12:00Z mini-m6-02 tai=2.96 1.88 1.59 xong e2e truoc exit=0
+2026-12-20T13:12:00Z mini-m6-02 tai=2.96 1.88 1.59 bat-dau e2e sau
+2026-12-20T13:12:37Z mini-m6-02 tai=2.45 1.88 1.60 xong e2e sau exit=0
+2026-12-20T13:12:37Z mini-m6-02 tai=2.45 1.88 1.60 XONG-e2e
