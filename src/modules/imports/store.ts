@@ -1179,6 +1179,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   // out, so it still matches nothing and never fails the cast.
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const pendingIds = [...new Set(l.pendingUnits.map((p) => p.id))].filter((id) => uuid.test(id));
+  // The units the import made that a listing still stands on: they are not retired, so they give back their place.
+  let standing: string[] = [];
   if (pendingIds.length > 0) {
     const r = await c.query(
       `update company_pending_units p set retired_at = now()
@@ -1188,8 +1190,9 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
       [pendingIds],
     );
     retired += r.rowCount ?? 0;
+    if ((r.rowCount ?? 0) < pendingIds.length) standing = pendingIds;
   }
-  await forgetPlaces(c, runAs, run, pendingIds);
+  await forgetPlaces(c, runAs, run, standing);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
