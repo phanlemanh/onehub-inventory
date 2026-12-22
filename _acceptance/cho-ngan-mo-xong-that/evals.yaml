@@ -47,6 +47,8 @@ evals:
     criterion: AC-6
     executor: script
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E6
+    long_running: 40
+    chay_rieng: true
     paths: ["tools/e2e_templates/settle.ts", "tests/e2e/settle.spec.ts", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
     expected: "exit 0; E2E_CPU_THROTTLE=4 npx playwright test tests/e2e/settle.spec.ts --grep @cho --repeat-each=20 --workers=8 ở bốn khổ: 0 ca đỏ, in tổng số lần chạy. Đối chứng bắt buộc, cùng lệnh và cùng máy: ca «ngan mo» gọi hàm cũ từ rang/ phải đỏ ít nhất 1 lần (ghim 'running animations after openSheet'); không đỏ lần nào thì E6 đỏ 'tai khong tai hien loi' — cấu hình tải chưa đủ để phân biệt hai hàm."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -64,6 +66,7 @@ evals:
     executor: script
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E8
     long_running: 50
+    chay_rieng: true
     paths: ["tools/e2e_templates/**", "tests/e2e/**", "tests/e2e-db/**"]
     expected: "exit 0; bàn E8 chạy make e2e trọn ở bốn khổ rồi git diff 51ea28c0a..HEAD --name-only: danh sách 42 tệp gọi openSheet/shown (git grep ở gốc) không có tệp nào đổi ngoài tests/e2e/settle.spec.ts, và mọi bài của 42 tệp có trong báo cáo Playwright với kết quả qua. Chiều đỏ: sửa một spec gọi openSheet trên bản sao → bàn đỏ 'tep goi ham doi: <tệp>'; một bài của 42 tệp đỏ → bàn đỏ với tên bài."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
