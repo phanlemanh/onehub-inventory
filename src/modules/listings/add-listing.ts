@@ -15,6 +15,8 @@ import { readCatalogUnits } from "@/modules/catalog/server";
 import {
   addPendingUnit,
   holdMatches,
+  MatchesBusyError,
+  pressAgain,
   lookupInCompany,
   resolveProject,
   setUnitProject,
@@ -43,7 +45,8 @@ import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 
 export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
 
-export type AddListingErrorCode = DoorError | "bad-request" | "invalid" | "not-found" | "conflict";
+export type AddListingErrorCode =
+  DoorError | "bad-request" | "invalid" | "not-found" | "conflict" | "matches-busy";
 
 const STATUS: Record<AddListingErrorCode, number> = {
   unauthenticated: 401,
@@ -53,6 +56,7 @@ const STATUS: Record<AddListingErrorCode, number> = {
   "not-found": 404,
   conflict: 409,
   "server-error": 500,
+  "matches-busy": 503,
 };
 
 /** Why an add was refused as invalid. */
@@ -262,12 +266,13 @@ export async function addListing(
   // Row DT-7, S4 round 4: a wrong typed value is refused before anything is written; a code typed by hand makes its
   // pending unit below, and a refusal after it would leave that unit behind (withCompany commits a returned outcome).
   if (!typedAttributesFit(body.unitAttributes)) return { kind: "invalid", why: "unit-attribute" };
+  // First of all, so a press that has to come again has done nothing yet, and before the project and the unit this
+  // writes: a pass that matches many units (an import) takes them in this order, and an open listing it makes at this
+  // moment is then seen below (row NT-D, company-config match-hold.ts).
+  await holdMatches(c, "press");
   const name = await keeperName(c, keeper, who.userId);
   if (!name) return { kind: "invalid", why: "keeper" };
 
-  // Before the project and the unit this writes: a pass that matches many units (an import) takes them in this order,
-  // and an open listing it makes at this moment is then seen below (row NT-D, company-config match-hold.ts).
-  await holdMatches(c);
   let target: Target;
   // Row DT-7: the catalog unit's subtype, the kind the typed values follow when the draft chose none.
   let catalogSubType: string | null = null;
@@ -386,11 +391,12 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
         }
         let outcome: Outcome;
         try {
-          outcome = await deps.withCompany(door.pool, door.ctx, async (c) => {
+          const add = async (c: DbClient) => {
             const done = await addListing(c, { ...door.ctx, scope: door.scope }, body, newId);
             if (done.kind !== "added") throw new Refused(done);
             return done;
-          });
+          };
+          outcome = await pressAgain(() => deps.withCompany(door.pool, door.ctx, add));
         } catch (err) {
           if (err instanceof Refused) outcome = err.outcome;
           else if (err instanceof OpenRace) outcome = { kind: "conflict", code: err.message };
@@ -415,8 +421,8 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
           case "forbidden":
             return error("forbidden");
         }
-      } catch {
-        return error("server-error");
+      } catch (err) {
+        return error(err instanceof MatchesBusyError ? "matches-busy" : "server-error");
       }
     },
   };

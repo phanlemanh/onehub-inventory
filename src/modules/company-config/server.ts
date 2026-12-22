@@ -52,7 +52,7 @@ export {
 } from "./store";
 
 // Row NT-D: one pass that matches many waiting units at a time in a company.
-export { holdMatches } from "./match-hold";
+export { holdMatches, MatchesBusyError, pressAgain } from "./match-hold";
 
 export {
   readFeeSchedule,
