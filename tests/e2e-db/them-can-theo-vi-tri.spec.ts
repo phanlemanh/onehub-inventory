@@ -304,7 +304,7 @@ test("AC-4 · point at the place step by step", async ({ browser }, info) => {
 test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) => {
   only(info, ["360", "1440"]);
   test.setTimeout(240_000);
-  const p = await placesWorld("giu", ["ListAgent", "BuyerAgent"]);
+  const p = await placesWorld("giu", ["ListAgent", "CompanyAdmin"]);
   const me = p.w.people.ListAgent!;
   const other = { id: await addPerson(p.w, "ListAgent", "khac"), name: "[Tên] khac" };
   const theirs = await listedFor(p.w, { upi: p.upi("star", "S1.05", "0701") }, other);
