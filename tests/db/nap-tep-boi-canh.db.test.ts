@@ -829,6 +829,48 @@ describe("AC-5 · several projects in one file, applied", () => {
     expect(units.get(codeAt(9, "BT"))!.said).toBe("Supplemented");
   });
 
+  it("a formula's error in the columns of projects and phân khu is written nowhere and asks nothing", async () => {
+    const rows = [
+      [codeAt(1, "LO"), "5,2 tỷ", "Đồi Mẫu", "Khu Lạ"],
+      [codeAt(2, "LO"), "5,2 tỷ", "#REF!", "Khu Lạ"],
+      [codeAt(3, "LO"), "5,2 tỷ", "", "#N/A"],
+      [codeAt(4, "LO"), "5,2 tỷ", "#VALUE!", "#REF!"],
+    ];
+    const table = { headers: [label("Unit"), label("ListPrice"), "Dự án", "Phân khu"], rows };
+    const origin = originOf(rows.length, "hang Sông Mẫu.xlsx");
+    const m = await o.preview("LA", table, { origin });
+    const NAME = "a formula's error became a name";
+    expect.soft(JSON.stringify(m.about), NAME).not.toMatch(/#|"ref|n\/a/i);
+    expect
+      .soft(
+        m.about!.lines.filter((l) => l.mark === "ask"),
+        NAME,
+      )
+      .toEqual([]);
+    const { id } = await o.apply("LA", table, settledAbout(origin, m));
+    const units = await o.units(id);
+    expect
+      .soft(
+        rows.map((r) => {
+          const u = units.get(r[0]!)!;
+          return [u.project, u.complex];
+        }),
+        NAME,
+      )
+      .toEqual([
+        ["Khu đô thị Đồi Mẫu", "Khu Lạ"],
+        [null, null],
+        ["Khu đô thị Sông Mẫu", null],
+        [null, null],
+      ]);
+    const written = await o.sql<{ n: string }>(
+      `select name as n from company_pending_subdivisions where name like '#%'
+       union all select complex_name from company_work_areas where complex_name like '#%'
+       union all select complex_name from company_pending_units where complex_name like '#%'`,
+    );
+    expect(written, NAME).toEqual([]);
+  });
+
   it("a waiting unit takes a project only when it has none, and an undo gives it back", async () => {
     const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
     await addPendingUnit(run, { rawCode: "SH01-01" });
@@ -1275,6 +1317,49 @@ describe("AC-5 · one open listing for one unit", () => {
       expect(ran).toBe(ROUNDS);
     },
   );
+
+  it("an assignment in the middle of a pass waits for it, and moves no unit the pass has matched", async () => {
+    // The catalog has the first; the second it does not, so the pass leaves it waiting.
+    const ids = [await waiting("LK09-12"), await waiting("LK77-12")];
+    await o.sql(
+      "update company_pending_units set subdivision_key = 'mau-song', project_source = 'Typed' where id = any($1::uuid[])",
+      [ids],
+    );
+    let given: ReturnType<typeof assignPendingUnitProject> | undefined;
+    let early = false;
+    // The pass has read its units; a colleague gives both another project; then the pass writes.
+    const halfway: RunAs = (fn) =>
+      run((c) =>
+        fn(
+          new Proxy(c, {
+            get(target, key) {
+              if (key !== "query") return Reflect.get(target, key) as unknown;
+              return async (text: string, values?: unknown[]) => {
+                if (/update company_pending_units p set unit_key/.test(text) && !given) {
+                  given = assignPendingUnitProject(run, { ids, subdivisionKey: "mau-doi" });
+                  // Long enough for the assignment to be written, were nothing to hold it.
+                  early = await Promise.race([
+                    given.then(() => true),
+                    new Promise<boolean>((r) => setTimeout(() => r(false), 500)),
+                  ]);
+                }
+                return target.query(text, values);
+              };
+            },
+          }),
+        ),
+      );
+    await matchPendingUnits(halfway);
+    const said = "an assignment did not wait for the pass";
+    expect(given, "the pass never reached its write").toBeDefined();
+    expect(early, said).toBe(false);
+    expect(await given, said).toEqual({ assigned: 1, matched: 0, waiting: 1 });
+    expect(await unit("LK09-12"), said).toEqual({ project: "mau-song", unit: keyOf("12") });
+    expect(await unit("LK77-12"), "the unit still waiting did not take the project").toEqual({
+      project: "mau-doi",
+      unit: null,
+    });
+  });
 
   it("a unit held back is matched once the other listing is closed", async () => {
     await o.sql("update listing_units set open = false where upi = $1", [upiOf("01")]);

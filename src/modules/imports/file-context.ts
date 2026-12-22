@@ -13,7 +13,7 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 
-import { readNumber, saysBillions } from "./cell-readers";
+import { isFormulaError, readNumber, saysBillions } from "./cell-readers";
 import { wordsIn } from "./guess";
 import type { ColumnMatch, Mark } from "./mark";
 import { VALUE_CONCEPTS, VALUE_DICTIONARY } from "./targets";
@@ -111,6 +111,12 @@ const ASKED_NAMES = 10;
 /** An example shows at most this many values. */
 const SHOWN = 3;
 const JOIN = " · ";
+
+/** What one cell says about the file: a formula's error says nothing (row NT-A, AC-7). */
+export function wordsAt(cells: readonly string[], at: number): string {
+  const text = (cells[at] ?? "").trim();
+  return isFormulaError(text) ? "" : text;
+}
 
 // ---- names in a text --------------------------------------------------------------------------------------------------
 
@@ -307,7 +313,7 @@ const examples = (values: readonly string[]) => values.slice(0, SHOWN).join(JOIN
 function wordsOf(rows: GuessInput["rows"], column: number): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rows) {
-    const text = (r[column] ?? "").trim();
+    const text = wordsAt(r, column);
     const key = projectNameKey(text);
     if (key !== "" && !out.has(key)) out.set(key, text);
   }
@@ -585,7 +591,7 @@ function unitInHeader(header: string): PriceUnit | "other" | null {
 function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
   const column = columnOf(i.columns, "Listing.listPrice");
   if (!column) return pastPrice(areas);
-  const cells = i.rows.map((r) => (r[column.index] ?? "").trim()).filter((t) => t !== "");
+  const cells = i.rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
   const bare = cells.filter((t) => readNumber(t) !== null);
   const said = unitInHeader(column.header);
   if (said === "other") return blank("priceUnit");
@@ -710,9 +716,23 @@ export const sameContextProject = (a?: ContextProject | null, b?: ContextProject
 
 function reaches(c: ImportContext, row: number, cells: readonly string[]): boolean {
   if (c.scope === "file") return true;
-  if (c.scope === "column") return projectNameKey(cells[c.column ?? -1] ?? "") === c.text;
+  if (c.scope === "column") return projectNameKey(wordsAt(cells, c.column ?? -1)) === c.text;
   return row >= (c.from ?? 0) && row < (c.to ?? 0);
 }
+
+/**
+ * Whether the row's cell in a column that says this of other rows is a formula's error. It is no empty cell: nothing of a
+ * sheet or of the file is filled in there. A column of errors alone says nothing of any row, so it holds nothing back.
+ */
+const isBrokenHere = (
+  all: readonly ImportContext[],
+  cells: readonly string[],
+  field: "project" | "complexName",
+) =>
+  all.some(
+    (c) =>
+      c.scope === "column" && c[field] !== undefined && isFormulaError(cells[c.column ?? -1] ?? ""),
+  );
 
 export function contextAt(
   all: readonly ImportContext[],
@@ -722,10 +742,13 @@ export function contextAt(
   const here = NARROWEST_FIRST.flatMap((scope) =>
     all.filter((c) => c.scope === scope && reaches(c, row, cells)),
   );
-  const project = here.find((c) => c.project !== undefined);
+  const isWider = (c: ImportContext) => c.scope === "sheet" || c.scope === "file";
+  const noProject = isBrokenHere(all, cells, "project");
+  const noComplex = isBrokenHere(all, cells, "complexName");
+  const project = here.find((c) => c.project !== undefined && !(noProject && isWider(c)));
   // The phân khu of a wider place belongs to the project of that place, and leaves with it.
   const complex = here.find((c) => {
-    if (c.complexName === undefined) return false;
+    if (c.complexName === undefined || (noComplex && isWider(c))) return false;
     if (!project || c.scope === "group" || c.scope === "column") return true;
     const theirs = here.find((w) => w.project !== undefined && rank(w) >= rank(c));
     return project === theirs || sameContextProject(project.project, theirs?.project);
