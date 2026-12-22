@@ -1,0 +1,44 @@
+schema_version: 1
+feature_slug: do-che-du-lieu-khi-nap
+# Every command runs through bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh <E>, from the repository root.
+# The six cases of tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, by name (rang/ca.json holds the same list):
+#   the cells read as before · the redaction rule runs once per spelling · the company's spellings are read once ·
+#   a phone number in a closed column keeps its own question at both sizes ·
+#   with the rule switched off, the cost check says redaction never ran ·
+#   with the rule switched off, the phone check says the cell was grouped
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh E1
+    paths: [tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, src/modules/imports/**, _acceptance/do-che-du-lieu-khi-nap/rang/**]
+    expected: "exit 0; the case 'the redaction rule runs once per spelling a question looks up, not once per cell' passed: redactionCostFault(small, large) is undefined with small > 0 and large == small. Red direction (AC-3, same fixture): with calls.off the self-test case reads 'redaction never ran'; the same self-test asserts redactionCostFault(n, 4n) === 'redaction runs on every cell of the file' with n the real count of the small file."
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh E2
+    paths: [tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, src/modules/imports/**, _acceptance/do-che-du-lieu-khi-nap/rang/**]
+    expected: "exit 0; the case 'a phone number in a closed column keeps its own question at both sizes' passed: at 500 and 2000 rows the value question whose raw is '0900 000 012' exists, has no spellings and no options, and the redaction count is equal at both sizes and > 0. Red direction (AC-3, same fixture): with calls.off phoneFault reads 'personal cell grouped'; the same self-test asserts phoneFault on the real table with the cell's question removed === 'personal cell not asked'."
+  - id: E3
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh E3
+    paths: [tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, _acceptance/do-che-du-lieu-khi-nap/rang/**]
+    expected: "exit 0; both self-test cases passed: 'with the rule switched off, the cost check says redaction never ran' asserts redactionCostFault(...) === 'redaction never ran' and 'with the rule switched off, the phone check says the cell was grouped' asserts phoneFault(...) === 'personal cell grouped'; the first also pins 'redaction runs on every cell of the file' (large = 4 × small), the second 'personal cell not asked' (question removed); each also asserts the same check returns undefined with the switch back off (positive control on the same fixture), and the switch is reset in finally."
+  - id: E4
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh E4
+    paths: [tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, _acceptance/do-che-du-lieu-khi-nap/rang/**]
+    expected: "exit 0 when exactly six cases passed and each of the six names in rang/ca.json has a passed case; red with 'DO dem-ca: <n> ca đạt, cần 6' or 'DO dem-ca: thiếu ca: <name>' otherwise. Its own two directions: chay.sh E4-tu-kiem feeds the counter a results file with five passed cases and one with a renamed case and expects both messages."
+  - id: E5
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/do-che-du-lieu-khi-nap/rang/chay.sh E5
+    paths: [src/**, tests/nhap-tep-gia-tri-nhom-toc-do.test.ts, _acceptance/do-che-du-lieu-khi-nap/**]
+    expected: "exit 0; git diff --name-only <merge-base with origin/main>..HEAD lists only tests/nhap-tep-gia-tri-nhom-toc-do.test.ts and files under _acceptance/do-che-du-lieu-khi-nap/; red with 'DO vung: <file>' naming each other file, and with 'DO vung: src/ đổi' when any file under src/ changed; when a merge commit on the branch has a parent that is not an ancestor of origin/main, red with 'DO vung: origin/main cũ hơn nhánh' and no file list. The base sha is printed. Its own directions run in the tu-kiem step."
