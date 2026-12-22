@@ -7,13 +7,13 @@ cd "$(dirname "$0")/../../.."
 
 export DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 SPEC=tests/e2e/settle.spec.ts
-# A grep that matches no test still exits 0: ask for at least one passed test.
+# A grep that matches no test still exits 0: ask for at least one passed test, in Playwright's words or in Vitest's.
 passed() {
   local out rc=0
   out="$("$@" 2>&1)" || rc=$?
   printf '%s\n' "$out"
   [ "$rc" -eq 0 ] || return "$rc"
-  printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -E '^ +[1-9][0-9]* passed' >/dev/null || {
+  printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -E '^ +(Tests +)?[1-9][0-9]* passed' >/dev/null || {
     echo "no case ran" >&2
     return 3
   }
