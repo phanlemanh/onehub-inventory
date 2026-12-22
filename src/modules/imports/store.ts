@@ -1161,6 +1161,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   const run = await lockRun(c, runId);
   if (!run) return { ok: false, problem: "not-found" };
   if (run.status === "undone") return { ok: false, problem: "already-undone" };
+  // Before the listings and the units it takes back, the order an import writes them in (match-hold.ts).
+  await holdMatches(c as never);
   const runAs = savepointRun(c);
   const { removed, kept, keptCodes } = await removeImportListings(c, runId);
   const l = run.learned;

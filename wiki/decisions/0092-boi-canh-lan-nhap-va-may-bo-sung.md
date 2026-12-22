@@ -51,6 +51,7 @@ Bảng hàng của sàn thường không ghi dự án, phân khu hay loại hìn
   không tự nhân với diện tích.
 - Hai dự án trong một tệp cùng có một mã căn vẫn dính vào một căn chờ, vì mỗi sàn chỉ có một căn chờ cho mỗi mã. Nới khoá ấy
   chạm mọi lối tra mã, nên để ngoài.
+- Thêm tay một căn, hay lưu hồ sơ có đổi dự án, đúng lúc người khác đang nạp thì chờ hết một lượt 200 dòng (đo 0,92 giây).
 - Hai người cùng sàn nạp tệp lớn chờ nhau theo từng lượt 200 dòng, đổi lấy việc không có hai lần chào mở trên một căn.
 - Quay về bản phát hành trước thì lần nhập đang dở có bối cảnh bị từ chối như bảng đã đổi; không dữ liệu nào sai.
 

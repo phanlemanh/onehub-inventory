@@ -34,6 +34,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { label } from "@/modules/company-config";
 import { matchPendingUnits } from "@/modules/company-config/server";
 import { readInventory } from "@/modules/listings/inventory-read";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { effectiveAttributes, effectiveStories } from "@/modules/listings/unit-attributes";
 
@@ -86,7 +87,10 @@ describe("AC-10 · two companies", () => {
     const { rows } = await w.db.owner.query<{ on: boolean; forced: boolean }>(
       `select relrowsecurity as on, relforcerowsecurity as forced from pg_class where oid = to_regclass('${AREAS}')`,
     );
-    expect(rows[0], `${AREAS}: row security not forced`).toEqual({ on: true, forced: true });
+    expect(rows[0], `${AREAS}: row security not forced`).toEqual({
+      on: true,
+      forced: true,
+    });
   });
 
   it("company B reads, adds, changes and removes nothing of company A", async () => {
@@ -143,7 +147,10 @@ describe("AC-10 · two companies", () => {
       w.db.owner.query(`insert into ${AREAS} (company_id, subdivision_name) values ($1, '[MAU]')`, [
         w.A,
       ]),
-    ).rejects.toMatchObject({ code: "23514", constraint: `${AREAS}_one_project` });
+    ).rejects.toMatchObject({
+      code: "23514",
+      constraint: `${AREAS}_one_project`,
+    });
   });
 
   it("applying migration 066 a second time changes nothing", async () => {
@@ -213,10 +220,18 @@ describe("AC-3 · the company's work areas", () => {
 
   it("what one person's import was about is there for the next person, and a word not said is kept", async () => {
     await rememberWorkAreas(as("LA"), [
-      area({ complexName: "Khu Bến Thuyền", propertySubType: "Townhouse", priceUnit: "Billion" }),
+      area({
+        complexName: "Khu Bến Thuyền",
+        propertySubType: "Townhouse",
+        priceUnit: "Billion",
+      }),
     ]);
     await rememberWorkAreas(as("TL"), [
-      area({ complexName: "KHU BẾN THUYỀN", priceUnit: "Million", lastUsedAt: DAY(3) }),
+      area({
+        complexName: "KHU BẾN THUYỀN",
+        priceUnit: "Million",
+        lastUsedAt: DAY(3),
+      }),
     ]);
     expect(await rows(), "a later import wiped what an earlier one said").toEqual([
       {
@@ -270,12 +285,22 @@ describe("AC-3 · the company's work areas", () => {
   it("undoing forgets only what no import left standing says", async () => {
     await w.db.owner.query(`delete from ${AREAS}`);
     const first = area({ propertySubType: "Townhouse", lastUsedAt: DAY(2) });
-    const second = area({ propertySubType: "Condominium", priceUnit: "Dong", lastUsedAt: DAY(5) });
+    const second = area({
+      propertySubType: "Condominium",
+      priceUnit: "Dong",
+      lastUsedAt: DAY(5),
+    });
     await rememberWorkAreas(as("LA"), [first]);
     await rememberWorkAreas(as("LA"), [second]);
     await forgetWorkAreas(as("LA"), [second], async () => [first]);
     expect(await rows(), "undo removed a work area another import still uses").toEqual([
-      { project: "mau-song", complex: null, kind: "Townhouse", price: null, day: 2 },
+      {
+        project: "mau-song",
+        complex: null,
+        kind: "Townhouse",
+        price: null,
+        day: 2,
+      },
     ]);
     await forgetWorkAreas(as("LA"), [first], async () => []);
     expect(await rows(), "a place no import names is still remembered").toEqual([]);
@@ -289,7 +314,10 @@ describe("AC-3 · the company's work areas", () => {
     const added = await addPendingUnit(as("LA"), { rawCode: "LH-01", place });
     expect(added.ok).toBe(true);
     await rememberWorkAreas(as("LA"), [
-      area({ project: { pendingSubdivisionId: own }, subdivisionName: "Làng Hồ Mẫu" }),
+      area({
+        project: { pendingSubdivisionId: own },
+        subdivisionName: "Làng Hồ Mẫu",
+      }),
     ]);
     const known = await readContextNames(as("TL"));
     expect(known.areas.map((a) => a.subdivisionName)).toEqual(["Làng Hồ Mẫu"]);
@@ -373,7 +401,10 @@ describe("AC-5 · several projects in one file", () => {
       by: "Supplemented",
     });
     await run((c) => setUnitProject(c, [both[1]!], DOI));
-    expect(await unit("LK05-13")).toMatchObject({ said: "Typed", complex: "Khu Rừng Thông" });
+    expect(await unit("LK05-13")).toMatchObject({
+      said: "Typed",
+      complex: "Khu Rừng Thông",
+    });
     await run((c) => setUnitProject(c, [both[1]!], SONG));
     expect(await unit("LK05-13"), "the phân khu of the project before stayed").toEqual({
       project: "mau-song",
@@ -382,7 +413,12 @@ describe("AC-5 · several projects in one file", () => {
       by: null,
     });
     await run((c) => setUnitProject(c, [both[1]!], null));
-    expect(await unit("LK05-13")).toEqual({ project: null, said: null, complex: null, by: null });
+    expect(await unit("LK05-13")).toEqual({
+      project: null,
+      said: null,
+      complex: null,
+      by: null,
+    });
   });
 });
 
@@ -390,8 +426,14 @@ describe("AC-5 · several projects in one file", () => {
 
 const ORIGIN = "http://127.0.0.1:3487";
 const HEADERS = [label("Unit"), label("ListPrice"), label("PropertySubType")];
-const SONG_MAU = { choice: { subdivisionKey: "mau-song" }, name: "Khu đô thị Sông Mẫu" };
-const DOI_MAU = { choice: { subdivisionKey: "mau-doi" }, name: "Khu đô thị Đồi Mẫu" };
+const SONG_MAU = {
+  choice: { subdivisionKey: "mau-song" },
+  name: "Khu đô thị Sông Mẫu",
+};
+const DOI_MAU = {
+  choice: { subdivisionKey: "mau-doi" },
+  name: "Khu đô thị Đồi Mẫu",
+};
 interface Table {
   headers: string[];
   rows: string[][];
@@ -419,15 +461,26 @@ async function office(suffix: string) {
        ('mau-song', 'Khu đô thị Sông Mẫu', 'project', null), ('mau-doi', 'Khu đô thị Đồi Mẫu', 'project', null)`,
   );
   const sent = captureSender();
-  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-boi-canh", sender: sent.sender };
+  const deps: LoginDeps = {
+    pool: w.pool,
+    secret: "test-secret-boi-canh",
+    sender: sent.sender,
+  };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
   const h = createImportsHandlers({ door, withCompany });
-  const listings = createListingsHandlers({ door, withCompany, now: () => new Date() });
+  const listings = createListingsHandlers({
+    door,
+    withCompany,
+    now: () => new Date(),
+  });
   const request = (path: string, method: string, body?: unknown, cookie?: string) =>
     new Request(`${ORIGIN}/api/v1/${path}`, {
       method,
-      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      headers: {
+        "content-type": "application/json",
+        ...(cookie ? { cookie } : {}),
+      },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   const cookies = new Map<Person, string>();
@@ -537,7 +590,20 @@ async function office(suffix: string) {
         )
       ).map(({ code: c, ...rest }) => [c, rest]),
     );
-  return { w, h, request, cookieOf, preview, open, batch, apply, change, undo, sql, units };
+  return {
+    w,
+    h,
+    request,
+    cookieOf,
+    preview,
+    open,
+    batch,
+    apply,
+    change,
+    undo,
+    sql,
+    units,
+  };
 }
 type Office = Awaited<ReturnType<typeof office>>;
 
@@ -546,7 +612,10 @@ const settledAbout = (
   origin: FileAbout["origin"],
   m: MarkedTable,
   answers: AboutAnswers = {},
-): FileAbout => ({ origin, contexts: settledOf(answered(m.about!.lines, answers)) });
+): FileAbout => ({
+  origin,
+  contexts: settledOf(answered(m.about!.lines, answers)),
+});
 
 describe("AC-2 · every row carries the context", () => {
   let o: Office;
@@ -569,7 +638,10 @@ describe("AC-2 · every row carries the context", () => {
 
   it("450 rows in three batches take the four things, and an undo takes them away", async () => {
     const t = { headers: HEADERS, rows: rowsOf(450) };
-    const { m, id } = await o.apply("LA", t, { origin: originOf(450), contexts: FOUR });
+    const { m, id } = await o.apply("LA", t, {
+      origin: originOf(450),
+      contexts: FOUR,
+    });
     expect(m.createCount).toBe(450);
     const units = await o.units(id);
     expect(units.size).toBe(450);
@@ -588,7 +660,10 @@ describe("AC-2 · every row carries the context", () => {
 
   it("a project the company makes for the file is made once", async () => {
     const t = { headers: HEADERS, rows: rowsOf(450, undefined, "BT") };
-    const project = { choice: { newSubdivisionName: "Khu Rạch Mẫu" }, name: "Khu Rạch Mẫu" };
+    const project = {
+      choice: { newSubdivisionName: "Khu Rạch Mẫu" },
+      name: "Khu Rạch Mẫu",
+    };
     const about = { origin: originOf(450), contexts: [said({ project })] };
     const { id } = await o.apply("LA", t, about);
     const made = "select name from company_pending_subdivisions where retired_at is null";
@@ -600,7 +675,10 @@ describe("AC-2 · every row carries the context", () => {
 
   it("a batch with another context than the one opened writes nothing", async () => {
     const t = { headers: HEADERS, rows: rowsOf(250, undefined, "SH") };
-    const about = { origin: originOf(250), contexts: [said({ project: SONG_MAU })] };
+    const about = {
+      origin: originOf(250),
+      contexts: [said({ project: SONG_MAU })],
+    };
     const { id } = await o.open("LA", t, about);
     expect((await o.batch("LA", id!, t, 0, about)).status).toBe(200);
     const other = { ...about, contexts: [said({ project: DOI_MAU })] };
@@ -613,7 +691,10 @@ describe("AC-2 · every row carries the context", () => {
 
   it("left empty, the four things write nothing the file did not say", async () => {
     const t = { headers: HEADERS, rows: rowsOf(3, undefined, "NP") };
-    const { id } = await o.apply("LA", t, { origin: originOf(3), contexts: [] });
+    const { id } = await o.apply("LA", t, {
+      origin: originOf(3),
+      contexts: [],
+    });
     for (const [c, unit] of await o.units(id))
       for (const [column, value] of Object.entries(unit))
         expect
@@ -623,10 +704,16 @@ describe("AC-2 · every row carries the context", () => {
 
   it("a project that is gone since the preview refuses the import, and nothing is written", async () => {
     const t = { headers: HEADERS, rows: rowsOf(2, undefined, "PL") };
-    const gone = { choice: { subdivisionKey: "mau-khong-co" }, name: "Khu không còn" };
+    const gone = {
+      choice: { subdivisionKey: "mau-khong-co" },
+      name: "Khu không còn",
+    };
     const about = { origin: originOf(2), contexts: [said({ project: gone })] };
     const before = await o.sql("select 1 from import_runs");
-    expect(await o.open("LA", t, about)).toMatchObject({ status: 409, error: "project-refused" });
+    expect(await o.open("LA", t, about)).toMatchObject({
+      status: 409,
+      error: "project-refused",
+    });
     expect(await o.sql("select 1 from import_runs")).toHaveLength(before.length);
   });
 });
@@ -683,7 +770,10 @@ describe("AC-3 · the company's work areas, from one import to the next", () => 
     const m = await o.preview("TL", t, { origin: originOf(3) });
     const { id } = await o.apply("TL", t, settledAbout(originOf(3), m));
     for (const unit of (await o.units(id)).values())
-      expect(unit).toMatchObject({ project: "Khu đô thị Sông Mẫu", kind: "Townhouse" });
+      expect(unit).toMatchObject({
+        project: "Khu đô thị Sông Mẫu",
+        kind: "Townhouse",
+      });
   });
 });
 
@@ -747,7 +837,10 @@ describe("AC-5 · several projects in one file, applied", () => {
       place: { project: DOI_MAU.choice, projectSource: "Typed" },
     });
     const t = { headers: HEADERS, rows: rowsOf(3, undefined, "SH") };
-    const about = { origin: originOf(3), contexts: [said({ project: SONG_MAU })] };
+    const about = {
+      origin: originOf(3),
+      contexts: [said({ project: SONG_MAU })],
+    };
     const { m, id } = await o.apply("LA", t, about);
     expect(m.createCount).toBe(2);
     expect(m.cells[1]![0]!.why).toBe("other-project");
@@ -783,7 +876,10 @@ describe("AC-4 · group rows, applied", () => {
     rows.splice(150, 0, ["Khu đô thị Đồi Mẫu", "", ""]);
     rows.splice(0, 0, ["DÃY MẪU 1 · NHÀ LIỀN KỀ", "", ""]);
     const t = { headers: HEADERS, rows };
-    const about = { origin: originOf(rows.length), contexts: [said({ project: SONG_MAU })] };
+    const about = {
+      origin: originOf(rows.length),
+      contexts: [said({ project: SONG_MAU })],
+    };
     const { m, id } = await o.apply("LA", t, about);
     expect(m.about!.groupRows.count, "group rows the preview counts").toBe(2);
     expect(m.createCount, "a group row became a unit").toBe(260);
@@ -851,13 +947,23 @@ describe("AC-5 · one open listing for one unit", () => {
   let o: Office;
   const tail = "0".repeat(25);
   const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
-  /** The rounds of two people at once take the numbers from 11 on. */
+  /** One number for each case of its own, then twenty for each of the three cases with two people at once. */
+  const SINGLES = 12;
   const ROUNDS = 20;
-  const numbers = Array.from({ length: 10 + ROUNDS }, (_, i) => String(i + 1).padStart(2, "0"));
+  const numbers = Array.from({ length: SINGLES + 3 * ROUNDS }, (_, i) =>
+    String(i + 1).padStart(2, "0"),
+  );
+  const roundsOf = (k: number) => numbers.slice(SINGLES + k * ROUNDS, SINGLES + (k + 1) * ROUNDS);
   const upiOf = (n: string) => `urn:onehub:upi:thu:lk09-${n}`;
   const keyOf = (n: string) => `unt_0${tail.slice(2)}${n}`;
-  const about = { origin: originOf(1), contexts: [said({ project: SONG_MAU })] };
-  const file = (rawCode: string) => ({ headers: HEADERS, rows: [[rawCode, "5,2 tỷ", ""]] });
+  const about = {
+    origin: originOf(1),
+    contexts: [said({ project: SONG_MAU })],
+  };
+  const file = (rawCode: string) => ({
+    headers: HEADERS,
+    rows: [[rawCode, "5,2 tỷ", ""]],
+  });
   /** An open listing the owner of the tables puts on a catalog unit, or on a waiting one. */
   const offer = async (on: { number: string } | { waiting: string }, company = o.w.A) => {
     const [l] = await o.sql<{ id: string }>(
@@ -874,6 +980,7 @@ describe("AC-5 · one open listing for one unit", () => {
           "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
           [l!.id, company, on.waiting],
         ));
+    return l!.id;
   };
   const waiting = async (rawCode: string) => {
     const made = await addPendingUnit(run, { rawCode });
@@ -943,7 +1050,12 @@ describe("AC-5 · one open listing for one unit", () => {
     await offer({ number: "03" });
     const id = await waiting("LK09-03");
     await offer({ waiting: id });
-    expect(await assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-song" })).toEqual({
+    expect(
+      await assignPendingUnitProject(run, {
+        ids: [id],
+        subdivisionKey: "mau-song",
+      }),
+    ).toEqual({
       assigned: 1,
       matched: 0,
       waiting: 1,
@@ -975,7 +1087,10 @@ describe("AC-5 · one open listing for one unit", () => {
     // Without a listing of its own a waiting unit is no second offer.
     await offer({ number: "06" });
     const id = await waiting("LK09-06");
-    await assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-song" });
+    await assignPendingUnitProject(run, {
+      ids: [id],
+      subdivisionKey: "mau-song",
+    });
     expect((await unit("LK09-06"))!.unit, "a unit without a listing was held back").toBe(
       keyOf("06"),
     );
@@ -1000,7 +1115,10 @@ describe("AC-5 · one open listing for one unit", () => {
           return r;
         });
     const pass = (id: string) =>
-      assignPendingUnitProject(give(id), { ids: [id], subdivisionKey: "mau-song" });
+      assignPendingUnitProject(give(id), {
+        ids: [id],
+        subdivisionKey: "mau-song",
+      });
     const first = pass(ids[0]!);
     await reached;
     const second = pass(ids[1]!);
@@ -1015,7 +1133,7 @@ describe("AC-5 · one open listing for one unit", () => {
 
   it("two people's files at once, 20 times: one unit is matched, the other waits", async () => {
     let ran = 0;
-    for (const n of numbers.slice(10)) {
+    for (const n of roundsOf(0)) {
       const codes = [`LK09-${n}`, `LK09 - ${n}`];
       for (const c of codes) await waiting(c);
       const people = ["LA", "TL"] as const;
@@ -1034,6 +1152,129 @@ describe("AC-5 · one open listing for one unit", () => {
     expect(await twice(), "two open listings on one unit from two files at once").toEqual([]);
     expect(ran).toBe(ROUNDS);
   });
+
+  /** The add and the record's save through their own doors, each in the transaction `as` gives it. */
+  const byHand = (as: typeof withCompany) => {
+    const door = (r: Request, action: ActionName) => openDoor(() => o.w.pool, tokenFrom(r), action);
+    const adding = createAddListingHandlers({ door, withCompany: as });
+    const saving = createListingsHandlers({
+      door,
+      withCompany: as,
+      now: () => new Date(),
+    });
+    return {
+      add: async (n: string) =>
+        (
+          await adding.add(
+            o.request("listings", "POST", { unit: { upi: upiOf(n) } }, await o.cookieOf("TL")),
+          )
+        ).status,
+      save: async (listing: string) =>
+        (
+          await saving.change(
+            o.request(
+              `listings/${listing}`,
+              "PATCH",
+              {
+                version: 1,
+                change: { field: "record", project: SONG_MAU.choice },
+              },
+              await o.cookieOf("TL"),
+            ),
+            listing,
+          )
+        ).status,
+    };
+  };
+  /** Runs `first`, holds its transaction open until `second` had time to read, and gives both answers. */
+  async function crossed<A, B>(
+    first: (as: typeof withCompany) => Promise<A>,
+    second: (as: typeof withCompany) => Promise<B>,
+  ): Promise<[A, B]> {
+    let finish!: () => void;
+    const wait = new Promise<void>((r) => (finish = r));
+    let reach!: () => void;
+    const reached = new Promise<void>((r) => (reach = r));
+    const halted: typeof withCompany = (pool, ctx, fn) =>
+      withCompany(pool, ctx, async (c) => {
+        const r = await fn(c);
+        reach();
+        await wait;
+        return r;
+      });
+    await o.cookieOf("TL");
+    const a = first(halted);
+    await Promise.race([reached, a]);
+    const b = second(withCompany);
+    setTimeout(finish, 500);
+    return Promise.all([a, b]);
+  }
+  /** One pass over many units, of one waiting unit; how many it matched. */
+  const passOf = (id: string) => async (as: typeof withCompany) => {
+    const r = await assignPendingUnitProject(
+      (fn) => as(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn),
+      { ids: [id], subdivisionKey: "mau-song" },
+    );
+    return "matched" in r ? r.matched : r;
+  };
+  const ONE_ADD = "two open listings on one unit after an add by hand";
+  const ONE_SAVE = "two open listings on one unit after a record is saved";
+
+  it("an add by hand and a pass at once, either one first: one open listing", async () => {
+    for (const [n, addFirst] of [
+      ["08", true],
+      ["09", false],
+    ] as const) {
+      const id = await waiting(`LK09-${n}`);
+      await offer({ waiting: id });
+      const add = (as: typeof withCompany) => byHand(as).add(n);
+      const got = await (addFirst ? crossed(add, passOf(id)) : crossed(passOf(id), add));
+      expect.soft(await twice(), ONE_ADD).toEqual([]);
+      expect.soft(got, ONE_ADD).toEqual(addFirst ? [201, 0] : [1, 409]);
+    }
+  });
+
+  it("a record saved with a project and a pass at once, either one first: one open listing", async () => {
+    for (const [n, saveFirst] of [
+      ["10", true],
+      ["11", false],
+    ] as const) {
+      const [mine, other] = [await waiting(`LK09-${n}`), await waiting(`LK09 - ${n}`)];
+      const listing = await offer({ waiting: mine });
+      await offer({ waiting: other });
+      const save = (as: typeof withCompany) => byHand(as).save(listing);
+      const got = await (saveFirst ? crossed(save, passOf(other)) : crossed(passOf(other), save));
+      expect.soft(await twice(), ONE_SAVE).toEqual([]);
+      expect.soft(got, ONE_SAVE).toEqual(saveFirst ? [200, 0] : [1, 400]);
+    }
+  });
+
+  it.each([
+    ["an add by hand", 1, ONE_ADD, [201, 409]],
+    ["a record saved with a project", 2, ONE_SAVE, [200, 400]],
+  ] as const)(
+    "%s while a file is written, 20 times, either one first: one open listing",
+    async (_, k, says, answers) => {
+      const hand = byHand(withCompany);
+      let ran = 0;
+      for (const [i, n] of roundsOf(k).entries()) {
+        const rawCode = `LK09-${n}`;
+        await waiting(rawCode);
+        const listing = k === 2 ? await offer({ waiting: await waiting(`LK09 - ${n}`) }) : "";
+        const opened = await o.open("LA", file(rawCode), about);
+        const later = (on: boolean) => new Promise((r) => setTimeout(r, on ? i % 7 : 0));
+        const [answer, written] = await Promise.all([
+          later(i % 2 === 0).then(() => (k === 1 ? hand.add(n) : hand.save(listing))),
+          later(i % 2 === 1).then(() => o.batch("LA", opened.id!, file(rawCode), 0, about)),
+        ]);
+        expect(written.status).toBe(200);
+        expect(answers).toContain(answer);
+        ran += 1;
+      }
+      expect(await twice(), says).toEqual([]);
+      expect(ran).toBe(ROUNDS);
+    },
+  );
 
   it("a unit held back is matched once the other listing is closed", async () => {
     await o.sql("update listing_units set open = false where upi = $1", [upiOf("01")]);
@@ -1160,7 +1401,11 @@ describe("AC-7 · where a value came from", () => {
     );
     const listing = read.current.find((l) => l.id === ids!.listing)!;
     const { upi } = read.listingUnits.find((u) => u.listingId === listing.id)!;
-    return { listing, unit: read.units.find((u) => u.upi === upi)!, waiting: read.waiting![upi] };
+    return {
+      listing,
+      unit: read.units.find((u) => u.upi === upi)!,
+      waiting: read.waiting![upi],
+    };
   };
 
   it("what the machine supplied says so, what the file said is the file's, an answer is the company's", async () => {
@@ -1189,8 +1434,15 @@ describe("AC-7 · where a value came from", () => {
 
   it("left blank, a field has neither a value nor a source", async () => {
     const t = { ...TABLE, rows: [["BT01-01", "5,2 tỷ", "", "Thô 5 tầng"]] };
-    const supplement = { blank: ["kind" as const, "complex" as const], stories: "blank" as const };
-    const { id } = await o.apply("LA", t, { ...about, origin: originOf(1), supplement });
+    const supplement = {
+      blank: ["kind" as const, "complex" as const],
+      stories: "blank" as const,
+    };
+    const { id } = await o.apply("LA", t, {
+      ...about,
+      origin: originOf(1),
+      supplement,
+    });
     expect((await o.units(id)).get("BT01-01")).toMatchObject({
       project: SONG_MAU.name,
       complex: null,
@@ -1264,7 +1516,10 @@ describe("AC-7 · where a value came from", () => {
       "Typed",
     );
     expect(after.listing.propertySubType).toBe("Single Family Residence");
-    expect(after.waiting).toMatchObject({ project: DOI_MAU.choice, projectSource: "Typed" });
+    expect(after.waiting).toMatchObject({
+      project: DOI_MAU.choice,
+      projectSource: "Typed",
+    });
     expect(after.waiting).not.toHaveProperty("complexName");
   });
 });
@@ -1280,7 +1535,10 @@ describe("AC-10 · two companies, through the door", () => {
     );
   });
   afterAll(() => dropWorld(o.w));
-  const about = { origin: originOf(2), contexts: [said({ project: SONG_MAU })] };
+  const about = {
+    origin: originOf(2),
+    contexts: [said({ project: SONG_MAU })],
+  };
 
   it("what company A imported says nothing to company B", async () => {
     await o.apply("LA", { headers: HEADERS, rows: rowsOf(2) }, about);

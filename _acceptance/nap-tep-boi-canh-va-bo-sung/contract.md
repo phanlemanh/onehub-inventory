@@ -127,6 +127,10 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   migration và mã (đã thử 22/12). Sửa câu ấy là đúng lời hồ sơ cũ dặn, không nới phép đo.
 - Viết mã sau khi `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính, vì cùng sửa `src/modules/imports/store.ts`.
 
+- Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
+  giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
+  ở hàng sau bằng một lời gọi `holdMatches`.
+
 ### Bài cũ đổi
 
 | Tệp | Câu so cũ | Câu so mới | Vì sao |
