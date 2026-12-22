@@ -23,13 +23,13 @@ describe("countSheets", () => {
     ["last", 2],
   ])("a long sheet %s stops past the limit, the others are counted to their end", (_, at) => {
     const small = [
-      { name: "Đang bán", rows: rows(40) },
+      { name: "Quỹ căn", rows: rows(40) },
       { name: "Ghi chú", rows: rows(3) },
     ];
     const sheets = [...small];
     sheets.splice(at, 0, { name: "Lưu trữ", rows: rows(400) });
     const want = [
-      { name: "Đang bán", rows: 40, over: false },
+      { name: "Quỹ căn", rows: 40, over: false },
       { name: "Ghi chú", rows: 3, over: false },
     ];
     want.splice(at, 0, { name: "Lưu trữ", rows: LIMIT + 1, over: true });
@@ -56,11 +56,11 @@ describe("countSheets", () => {
   it("workbook order and names hold when the parts are stored the other way round, with a prefix, uncompressed", () => {
     const sheets = [
       { name: "Lưu trữ & cũ", rows: rows(400) },
-      { name: "Đang bán", rows: rows(40) },
+      { name: "Quỹ căn", rows: rows(40) },
     ];
     const want = [
       { name: "Lưu trữ & cũ", rows: LIMIT + 1, over: true },
-      { name: "Đang bán", rows: 40, over: false },
+      { name: "Quỹ căn", rows: 40, over: false },
     ];
     const plain = xlsxOf(sheets);
     expect(told(plain)).toEqual(want);
@@ -71,13 +71,13 @@ describe("countSheets", () => {
   it("a sheet the file ends before is not told, and what was counted before it stays", () => {
     const whole = xlsxOf([
       { name: "Lưu trữ", rows: rows(400) },
-      { name: "Đang bán", rows: rows(40) },
+      { name: "Quỹ căn", rows: rows(40) },
     ]);
     const parts = unzipSync(whole);
     delete parts["xl/worksheets/sheet2.xml"];
     expect(told(zipSync(parts))).toEqual([
       { name: "Lưu trữ", rows: LIMIT + 1, over: true },
-      { name: "Đang bán", rows: null, over: false },
+      { name: "Quỹ căn", rows: null, over: false },
     ]);
   });
 
@@ -114,7 +114,7 @@ describe("withoutSheets", () => {
   it("the long sheet reads as empty under its name; the others read as they did", async () => {
     const bytes = xlsxOf([
       { name: "Lưu trữ", rows: rows(400) },
-      { name: "Đang bán", rows: rows(40) },
+      { name: "Quỹ căn", rows: rows(40) },
     ]);
     const long = countSheets(bytes, LIMIT)!.filter((s) => s.over);
     const slim = withoutSheets(bytes, new Set(long.map((s) => s.path)));
@@ -122,7 +122,7 @@ describe("withoutSheets", () => {
       (await readXlsxFile(b.slice().buffer)) as { sheet: string; data: unknown[][] }[];
     const [before, after] = [await read(bytes), await read(slim)];
     expect(before[0]!.data).toHaveLength(400);
-    expect(after.map((s) => s.sheet)).toEqual(["Lưu trữ", "Đang bán"]);
+    expect(after.map((s) => s.sheet)).toEqual(["Lưu trữ", "Quỹ căn"]);
     expect(after[0]!.data).toEqual([]);
     expect(after[1]).toEqual(before[1]);
   });
@@ -130,7 +130,7 @@ describe("withoutSheets", () => {
   it("every other part keeps its bytes, and the given package is not changed", () => {
     const bytes = xlsxOf([
       { name: "Lưu trữ", rows: rows(400) },
-      { name: "Đang bán", rows: rows(40) },
+      { name: "Quỹ căn", rows: rows(40) },
     ]);
     const copy = bytes.slice();
     const path = countSheets(bytes, LIMIT)![0]!.path;
