@@ -1,56 +1,65 @@
-# Review findings: do-dau-ra-trang-khach (vòng 1)
+# Review findings: do-dau-ra-trang-khach (vòng 2)
 
 ## Trong hợp đồng
 
-- **The measure misses internal data that leaks as presence, or through the third and later choices of an enum** — `tests/support/customer-output.ts:103` · medium · AC: AC-4
-  `twoValues` returns only the first two choices of an enum, and for numbers and strings two values that are both present and truthy (3/57, '3-CANH…'/'57-CANH…'). `leaks()` compares only those two builds and never compares absent with present. A leak that depends on whether a field is set, or on a later enum value, gives the same output twice and is reported as no leak. I ran `leaks()` over COPY_LAYERS on two broken copies built with this file's own `brokenDoors`. (a) customer-copy.ts appends `l.closePrice ? " da chot" : ""`: found = []. (b) customer-copy.ts appends `l.occupantType === "Vacant" ? " trong" : ""`: found = []. Both copies tell the customer an internal fact (the unit has a closing price, the unit is vacant) and the measure stays green. AC-2, AC-3 and the header comment ('an output that moves carries the field') promise that such a field is caught. ListingOccupantType and ListingWithdrawnReason each have three values, and the third is never tried. Fix: compare every enum choice, plus the absent value for optional fields. No leak of this kind exists in the product code today.
-- **Hình dạng 5 (tuyên quét LỚP, thiếu ma trận): năm trường Listing.*Source được tính là «đã so» nhưng không căn gốc nào có giá trị riêng, nên lộ nguồn giá trị vẫn xanh** — `tests/support/customer-output.ts:137` · high · AC: AC-4
-  bases() chỉ dựng hai căn (full, empty), và ở cả hai căn Listing đều không có giá trị riêng của livingArea, floor, bedroomsTotal, directionFaces, propertySubType. effectiveAttributes (src/modules/listings/unit-attributes.ts) chỉ đọc listing[SOURCE_OF[field]] khi giá trị riêng có mặt. Vì vậy, khi leaks() đổi Listing.livingAreaSource, floorSource, bedroomsTotalSource, directionFacesSource hoặc propertySubTypeSource, effective.<trường>.source luôn là «Catalog» hoặc null. Năm trường này vẫn nằm trong `compared` và được đếm vào tổng 52 + 24, nhưng nhánh đọc chúng không chạy.  Đã chạy thử trên bản chép ngoài kho: dùng brokenDoors cho publicUnit trả thêm `from.effective.livingArea.source`, và publicUnitText nối giá trị ấy vào chữ. leaks(DATA_LAYERS) và leaks(COPY_LAYERS) với bases mặc định đều trả found = []. Cũng bản phá ấy, thêm một căn gốc có listing.livingArea = 70 thì ra ngay «internal field reached the customer: data Listing.livingAreaSource» và dòng tương ứng ở lớp text.  Trục căn gốc thiếu ô «tin rao có giá trị riêng», nên lời hứa «đổi từng trường nội bộ, mỗi trường đều được đo» (AC-2, AC-3) không đúng với năm trường này. E4 cũng không có lần phá nào chạm tới chúng.
+- **Phép đo tính customFields là «đã so» nhưng không thấy lộ khi mã đọc một trường riêng theo mã của nó** — `tests/support/customer-output.ts:113` · medium · AC: AC-4
+  valuesOf() cho kiểu Record chỉ hai giá trị {a: "[Tên]"} và {a: "0900 000 001"}, cộng undefined. Mọi giá trị chỉ có đúng khoá "a". Trong mã sản phẩm, customFields là bản ghi phẳng theo mã trường của sàn (huong_view, ghi_chu, phap_ly_rieng...; xem save-door.ts, events.ts, inventory-sample-data.ts) và được đọc theo mã. Khi đường gửi khách đọc customFields.<mã>, mọi lần dựng đều ra undefined, nên các lần dựng giống nhau và leaks() báo không lộ.   Đã chạy thử trên bản chép ngoài kho, dùng chính brokenDoors, sửa customer-copy.ts để nối thêm vào copyText: (a) `l.customFields?.chu_nha ?? ""` cho found = [] ở cả năm lớp; (b) `l.customFields?.["so_chu"] ? " x" : ""` cũng cho found = []. Đối chứng: nối JSON.stringify(l.customFields) thì đỏ đủ copy, page, copy-all.   AC-2 nêu đích danh «tên và số của chủ trong trường riêng của sàn», AC-4 hứa phép đo gọi tên trường bị lộ. Listing.customFields vẫn nằm trong `compared` và bài E2 khẳng định nó có mặt, nên kết quả xanh gây hiểu là đã đo. Ma trận (13) không bắt được vì leakCells chỉ có ô «value» (JSON cả bản ghi) và «present» cho kiểu Record.   Hướng sửa: dùng giá trị trả lời cho mọi khoá (ví dụ Proxy vẫn liệt kê được), hoặc điền các mã trường riêng có thật, và thêm một lần phá đọc theo mã. Hôm nay mã sản phẩm không có lộ kiểu này.
+- **Tầng thô chỉ được đo ở nấc giữa: lộ số tầng ở nấc thấp hoặc nấc cao vẫn xanh** — `tests/support/customer-output.ts:236` · low · AC: AC-4
+  SAME_BAND chỉ có một cặp («15A», «16»), cả hai ở nấc giữa. floorBand có ba nấc (1–10, 11–20, từ 21), và AC-2, AC-3 hứa «hai số tầng cùng nấc cũng cho kết quả như nhau», không giới hạn nấc nào. Listing.floor và Unit.floor là đầu vào công khai nên không được đo ở chỗ nào khác, trừ Unit.floor khi tin rao có giá trị riêng.   Đã chạy thử trên bản chép ngoài kho, dùng brokenDoors sửa customer-copy.ts để nối tầng thô khi parseInt(l.floor) > 20, rồi khi parseInt(l.floor) <= 10: leaks() trả found = [] ở cả năm lớp cho cả hai bản, dù khách đọc được đúng số tầng. Ô «raw floor» của leakCells cũng dựng từ chính SAME_BAND nên ma trận (13) không lộ ra chỗ thiếu này.   Hướng sửa: một cặp tầng cho mỗi nấc, so trong từng cặp. Hôm nay mã sản phẩm không lộ số tầng.
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): «hai số tầng cùng nấc» chỉ đo một cặp ở nấc trung, số tầng thô lộ ở nấc thấp và nấc cao vẫn xanh** — `tests/support/customer-output.ts:236` · high · AC: AC-4
+  `SAME_BAND = ["15A", "16"]` là cặp duy nhất dùng để đo tầng thô trong `leaks()` (dòng 267), trong ô «raw floor» của `leakCells()` (dòng 337-344) và trong các ca floor của E2, E3. `floorBand` có ba nấc (low, middle, high) và trường hợp null. AC-2 và AC-3 hứa hai số tầng cùng nấc cho kết quả như nhau, không giới hạn ở nấc trung. Ca (13) mang tên «every internal field × every way it can show», nhưng trục nấc tầng chỉ có một phần tử.  Đã chạy thử trên bản chép ngoài kho, dùng chính `brokenDoors` và `found`. Cửa chép được sửa để nối " tầng " + số tầng thô khi `floorBand === "low"`; chữ khách nhận thành «Giá chào 3,2 tỷ tầng 7», nhưng `found` = []. Với nấc "high", chữ có «tầng 28», `found` cũng = []. Chỉ khi điều kiện là "middle" phép đo mới gọi tên Listing.floor và Unit.floor. Sửa hàm đọc `floorBand` trong public-unit.ts để trả tầng thô ở nấc low hoặc high cũng cho `found` = [].  Bài đã ký chep-cho-khach-luat-an chỉ quét nhiều tầng ở chữ của luật ẩn, không đo tầng thô ở cửa chép, màn hay «Chép tất cả». Mã sản phẩm hôm nay không có lỗi lộ này.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Lệnh của E3 lọc theo «bản chép» nên khớp cả nhóm chiều đỏ E4: mất hết ca của E3 thì lệnh vẫn xanh**
+- **Hình dạng 5 (ma trận không viết trước): bảng ô của ca (13) sinh từ chính `valuesOf` mà nó phải canh, số ô chỉ in ra chứ không khẳng định**
+  Người dùng thấy gì: Hôm nay không có gì lộ ra khách. Nhưng nếu sau này ai đó vô tình làm phép đo bỏ bớt vài lựa chọn của một ô nội bộ, bài kiểm vẫn báo xanh và không ai hay.
+  Căn cứ: Không lộ dữ liệu ở bản hiện tại, chỉ là phép kiểm chưa tự canh được việc nó bị thu hẹp, nên ghi thành hạn chế đã biết là đủ.
+  file: `tests/support/customer-output.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Lệnh của E3 lọc theo «bản chép» nên khớp cả nhóm chiều đỏ E4: mất hết ca của E3 thì lệnh vẫn xanh (r1)**
   Người dùng thấy gì: Người dùng hôm nay không bị gì. Nhưng nếu sau này phần đo bản chép gửi khách bị gỡ mất, bước nghiệm thu riêng của nó vẫn báo đạt.
   Căn cứ: Hiện không lộ dữ liệu và phần đo vẫn đang chạy; rủi ro chỉ xuất hiện khi có người gỡ phần đo ấy, và sửa thì rẻ.
   file: `_acceptance/do-dau-ra-trang-khach/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **`paths` của E4 thiếu inventory-view.ts dù bài E4 chép và sửa đúng tệp ấy**
+- **`paths` của E4 thiếu inventory-view.ts dù bài E4 chép và sửa đúng tệp ấy (r1)**
   Người dùng thấy gì: Người dùng không thấy gì khác. Về sau, một thay đổi ở màn Bảng hàng có thể không khiến bằng chứng phép đo biết bắt lỗi được đánh dấu là đã cũ.
   Căn cứ: Không đụng dữ liệu hay hành vi sản phẩm, chỉ ảnh hưởng việc biết lúc nào cần đo lại, và sửa rẻ.
   file: `_acceptance/do-dau-ra-trang-khach/evals.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **The E3 name filter also matches the E4 group, so E3 stays green when its own measure is missing**
+- **The E3 name filter also matches the E4 group, so E3 stays green when its own measure is missing (r1)**
   Người dùng thấy gì: Người dùng hôm nay không bị gì. Nhưng nếu phần đo bản chép gửi khách bị gỡ hay đổi tên, bước nghiệm thu của nó vẫn báo đạt dù không đo gì.
   Căn cứ: Hiện không lộ dữ liệu và phần đo vẫn đang chạy; rủi ro chỉ đến khi phần đo bị gỡ, và sửa thì rẻ.
   file: `_acceptance/do-dau-ra-trang-khach/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **E4 `paths` omits inventory-view.ts, which the E4 measure copies and edits**
+- **E4 `paths` omits inventory-view.ts, which the E4 measure copies and edits (r1)**
   Người dùng thấy gì: Người dùng không thấy gì khác. Về sau, thay đổi ở màn Bảng hàng hay phần thuộc tính căn có thể không khiến bằng chứng cũ được đo lại.
   Căn cứ: Không đụng dữ liệu hay hành vi sản phẩm, chỉ ảnh hưởng việc biết lúc nào cần đo lại, và sửa rẻ.
   file: `_acceptance/do-dau-ra-trang-khach/evals.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên năm trường, chỉ có một điểm-case): bài «takes the five from there» chỉ khẳng định diện tích**
+- **Hình dạng 5 (tuyên năm trường, chỉ có một điểm-case): bài «takes the five from there» chỉ khẳng định diện tích (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu sau này bản chép gửi khách bị mất tầng, số phòng ngủ hay hướng lấy từ danh mục, phép đo này không báo.
   Căn cứ: Không lộ dữ liệu nội bộ và hôm nay chữ khách đọc không đổi; đây là việc canh mất thông tin, nằm ngoài lời hứa của hàng này, bổ sung sau cũng rẻ.
   file: `tests/do-dau-ra-trang-khach.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (âm tính một mình): «two floors of one band on Unit give one copy» xanh cả khi tầng không hề tới bản chép**
+- **Hình dạng 4 (âm tính một mình): «two floors of one band on Unit give one copy» xanh cả khi tầng không hề tới bản chép (r1 · tệp đã đổi)**
   Người dùng thấy gì: Nếu sau này bản chép gửi khách không còn ghi nấc tầng, phép đo về tầng vẫn báo đạt và không ai được nhắc.
   Căn cứ: Số tầng cụ thể không bị lộ và hôm nay chưa mất thông tin nào; chỉ là phép đo yếu ở chỗ canh mất chữ, bổ sung sau rẻ.
   file: `tests/do-dau-ra-trang-khach.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-⚠ Cụm ngoài vùng phủ: 4/8 lỗi rơi vào file không bộ đo nào phủ (_acceptance/do-dau-ra-trang-khach/rang/chay.sh, _acceptance/do-dau-ra-trang-khach/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
