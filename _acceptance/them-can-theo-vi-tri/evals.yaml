@@ -10,7 +10,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E1
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; db «AC-1 · search by words» trên bảng 12 câu gõ viết trước (dữ liệu dựng riêng cho lượt: ba dự án, hai dự án có toà trùng tên, căn hộ và thấp tầng, mã riêng của sàn, căn chờ khớp): có dấu, không dấu, đảo từ, một phần tên, phân khu, số căn kèm dự án, chữ chỉ khớp dự án, chữ chỉ khớp toà, chữ không khớp gì, đúng 8 căn, 9 căn; so trọn tập dự án, tập toà và danh sách căn theo thứ tự, thừa hay thiếu một mục đều đỏ với 'units found differ'; 8 căn không có cờ more, 9 căn có. Bài khẳng định đã chạy đủ 12 câu. Chiều đỏ: bỏ điều kiện «mọi từ» → đỏ đúng câu ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -21,7 +21,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E2
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-1 · find a unit by its project and tower» ở 360 và 1440: gõ một phần tên dự án không dấu kèm toà → ba nhóm đúng thứ tự, từng dòng căn đủ dự án, toà, loại hình, không dòng nào chọn sẵn, có câu «còn nữa»; chọn dòng dự án → ô Dự án điền sẵn; chọn dòng toà → Dự án và Toà điền sẵn; chọn một căn → dòng vị trí và nhãn đúng, lưu, tải lại → Bảng hàng có đúng căn ấy ở đúng dự án. Chiều đỏ: chọn sẵn dòng đầu → đỏ với 'a row is chosen before the person chose'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -32,7 +32,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E3
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; db «AC-2 · a full code answers as before»: với mọi mã của bảng mã viết trước của hàng them-can, phần units và near bằng câu trả lời chụp từ main trước hàng này; mã thấp tầng: có ở hai dự án → đúng hai căn kèm tên dự án; ở một dự án → một căn trong lowRise; vừa là căn chờ ở dự án A vừa ở danh mục dự án B → cả hai; mã riêng của sàn trùng khuôn thấp tầng → căn của mã riêng, như cũ. Chiều đỏ: bỏ lowRise → đỏ với 'low-rise code says nothing'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -42,7 +42,7 @@ evals:
     executor: test
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E4
-    paths: ["src/modules/listings/ui/**", "src/modules/listings/unit-search*.ts", "tests/them-can-theo-vi-tri.test.tsx"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "ontology/labels.yaml", "tests/them-can-theo-vi-tri.test.tsx", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; đơn vị «AC-2 · AC-3 · the place line»: thứ tự danh sách trên đủ 24 ô {units 0, 1, nhiều} × {lowRise có, không} × {near có, không} × {text có, không} đúng bảng viết trước, tự chọn chỉ ở ô units 1 và không lowRise; dòng vị trí trên đủ 12 ô {căn hộ danh mục, thấp tầng danh mục, căn chờ có dự án danh mục, căn chờ có dự án sàn tạo, căn chờ đã khớp, căn mới} × {đủ toà, thiếu toà}: chữ «dự án › toà › căn», phần thiếu là «—», đúng một nhãn. Bài khẳng định số ô đã chạy bằng 24 và 12. Câu trả lời mẫu lấy từ kiểu của cửa thật. Chiều đỏ: đổi nhãn hai loại cho nhau → đỏ với 'wrong place badge'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -52,7 +52,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E5
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-4 · point at the place step by step» ở 360 và 1440: chọn dự án → chỉ thấy toà của dự án ấy; chọn toà → chỉ thấy căn của toà ấy; chọn căn danh mục → dòng vị trí là chữ đọc, ba ô vẫn đổi được, thân gửi đi bằng khi chọn cùng căn bằng mã; đổi toà → căn trống; đổi dự án → toà và căn trống, bấm lưu không gửi căn cũ. Chiều đỏ: giữ căn cũ khi đổi dự án → đỏ với 'the old unit is still chosen'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -63,7 +63,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E6
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; db «AC-5 · a unit made from its place», bảng 11 ca viết trước, qua cửa thêm rồi đọc thẳng bảng: ba ca mã (chữ gõ đọc ra đúng toà và căn, chữ gõ không khớp, không có toà) mang đúng dự án, toà, số căn; bốn cách viết cùng một vị trí danh mục (hoa thường, «Toà» đứng đầu, thừa khoảng trắng, số 0 đứng đầu) → lần chào ở căn danh mục, 0 căn chờ mới; căn chờ có sẵn ở đúng vị trí mà mã khác → dùng căn ấy; hai căn cùng vị trí → bị từ chối, 0 lần chào; mã đang chờ ở dự án A, tạo ở B → câu nói tên A, 0 lần chào, căn của A không đổi; giá sai → 0 căn, 0 dự án mới. Bài khẳng định đủ 11 ca. Chiều đỏ: bỏ bước tra theo vị trí → đỏ với 'a waiting twin of a catalog unit'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -74,7 +74,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E7
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-6 · AC-7 · locked place and who keeps it» ở 360 và 1440: căn danh mục và căn chờ đã khớp → dòng vị trí là chữ đọc và có câu nói lý do, ở bản nháp và khi sửa hồ sơ; hồ sơ có hai lối với Đầu chủ giữ căn, không có với Đầu khách; căn đang mở do người khác giữ → tên người giữ, «Mở hồ sơ», «Hỏi đầu chủ» đưa đúng tin soạn sẵn cho bảng chia sẻ giả; do mình giữ → không có «Hỏi đầu chủ»; chưa ai giữ → nói chưa ai giữ; gõ tay ra đúng căn ấy rồi lưu → cũng câu ấy; dòng thêm và hộp gắn nói cùng tên người giữ; số lần chào không đổi. Chiều đỏ: bỏ tên người giữ → đỏ với 'nobody is named'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -83,7 +83,7 @@ evals:
     executor: test
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E8
-    paths: ["src/modules/listings/ui/**", "src/modules/listings/unit-search*.ts", "tests/them-can-theo-vi-tri.test.tsx"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "tests/them-can-theo-vi-tri-man.test.tsx", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; đơn vị «AC-8 · the word is Căn»: dựng ba chỗ thêm căn ở từng trạng thái nó có (danh sách viết trước theo bảng «Chỗ nào có gì»), gom chữ hiện, placeholder, aria-label và câu lỗi, gồm câu lỗi do cửa thật soạn: không chuỗi nào chứa «mã căn» (không phân biệt hoa thường); ô tìm có tên đọc «Căn», chữ mờ có đủ ba từ mã, dự án, toà. Số lượt dựng bằng đúng số viết trước. Chiều đỏ: trả nhãn cũ → đỏ với 'the old word is back'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -94,7 +94,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E9
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "src/app/api/v1/catalog/**"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/modules/identity/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**", "src/app/api/v1/catalog/**"]
     expected: "exit 0; db «AC-9 · who may search, and what never comes»: bảng 4 vai × {cửa tìm, cửa thêm} đủ 8 ô: cửa tìm 200 cho cả bốn, cửa thêm nhận Đầu chủ và Trưởng nhóm, 403 cho Đầu khách và Quản trị sàn; cùng một câu hỏi, sàn A nhận đủ bốn thứ (căn chờ, dự án tự tạo, mã riêng, tên người giữ) và sàn B không nhận thứ nào, ở cả bốn dạng câu hỏi, kể cả khi B gửi thẳng mã dự án của A; chưa đăng nhập 401; chữ rỗng, quá 80 ký tự, hai dạng cùng lúc 400; dự án không có thật trả danh sách rỗng; khoá của câu trả lời đúng danh sách viết trước, không có số điện thoại hay giá đáy. Chiều đỏ: bỏ lọc sàn ở câu đọc căn chờ → đỏ với 'another company is seen'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -104,7 +104,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E10
     long_running: 50
-    paths: ["src/modules/listings/**", "src/modules/imports/ui/**", "tests/**"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "db/migrations/**", "tests/**", "_acceptance/them-can-theo-vi-tri/rang/**", "_acceptance/them-can-theo-vi-tri/contract.md"]
     expected: "exit 0; danh sách tệp bài cũ viết trước trong rang/bai-cu.txt đều chạy và xanh, số bài chạy bằng số viết trước; so với gốc cố định của hàng, chỉ tệp trong bảng «Bài cũ đổi» của hợp đồng có dòng đổi, tệp khác đổi thì đỏ với 'an old case changed'. Chiều đỏ: bớt một bài khỏi lượt chạy → đỏ với 'fewer old cases ran'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -114,7 +114,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E11
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-10 · keyboard, axe and widths»: chỉ bằng bàn phím đi trọn lối chỉ vị trí và lưu; Esc đóng danh sách trước, giữ chữ; tìm hỏng → «Thử lại» và chữ còn nguyên; giữ câu trả lời của chữ cũ rồi thả sau chữ mới → danh sách và căn chọn theo chữ mới; axe không lỗi nặng, không cuộn ngang ở 360, 414, 1024, 1440, sáng và tối. Chiều đỏ: nhận câu trả lời muộn → đỏ với 'an old answer won'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -129,7 +129,7 @@ evals:
       - "Mở evidence/<trạng thái>-{360,1440}-{sang,toi}.png cho từng dòng của bảng trạng thái trong design.md."
       - "So với ảnh lối đã chọn trong phac/."
     cmd: config:executors.ui-check
-    paths: ["src/modules/listings/ui/**"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx"]
     expected: "Đủ 40 ảnh (10 trạng thái mới của hàng này × 360 và 1440 × sáng và tối); lệnh chụp đỏ khi thiếu ảnh nào. Bố cục đúng ảnh lối chủ kho chọn ở Cổng Phạm vi. Nhãn «Trong danh mục» và «Căn chờ khớp» phân biệt được không chỉ bằng màu; không chữ nào bị cắt tới mức không nhận ra dự án hay toà; ô chưa dùng được nói lý do; ba ô cùng kiểu với ô Dự án đang có"
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
@@ -156,7 +156,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E15
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; db «AC-4 · the steps of a place»: hỏi theo dự án → đúng tập toà viết trước, không lẫn toà trùng tên của dự án khác, có cả toà chỉ nằm trong căn chờ; hỏi theo dự án và toà → đúng tập căn danh mục và căn chờ; dự án sàn tự tạo → toà từ căn chờ; căn có tin đang mở kèm đúng tên người giữ, tin chưa ai giữ thì không có tên, cờ của chính mình đúng theo người hỏi. Chiều đỏ: bỏ điều kiện dự án ở câu hỏi toà → đỏ với 'a tower of another project'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -167,7 +167,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E16
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "ontology/labels.yaml", "db/migrations/**", "tests/db/them-can-theo-vi-tri.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/db/helpers.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; db «AC-7 · an open unit is refused»: gửi thẳng cửa thêm bốn ca viết trước (người khác giữ, chính mình giữ, chưa ai giữ, vị trí gõ tay trùng căn đang mở) → đều 409, đúng tên người giữ hoặc không có tên, số lần chào trong bảng không đổi; ca đối chứng căn chưa có tin → nhận. Bài khẳng định đủ năm ca. Chiều đỏ: bỏ chặn tin mở → đỏ với 'a second open listing'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -177,7 +177,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E17
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-2 · codes on the real door» ở 360 và 1440: mã căn hộ đủ → tự chọn ở bản nháp, Enter ở dòng thêm thêm ngay một căn; mã thấp tầng có ở hai dự án → hai dòng kèm tên dự án, không câu «chưa có», không tự chọn, Enter ở dòng thêm không thêm gì; mã lệch một phím → «Có phải căn này?» ở cuối; tên toà gần giống một mã vẫn ra nhóm toà. Chiều đỏ: tự chọn căn thấp tầng đầu tiên → đỏ với 'chosen without being asked'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -187,7 +187,7 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E18
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-5 · make a unit from its place» ở 360 và 1440: chọn dự án, gõ toà và số căn mới → nhãn «Căn chờ khớp», lưu, tải lại → hồ sơ có đúng dự án, toà, căn; để trống dự án rồi lưu → câu lỗi dưới ô Dự án, 0 lần chào; dán nhiều dòng một mã mới không dự án vẫn lưu được; mã đang chờ ở dự án khác → câu nói tên dự án ấy, chữ còn nguyên. Chiều đỏ: bỏ kiểm dự án ở màn → đỏ với 'saved without a project'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -197,6 +197,6 @@ evals:
     ref: _acceptance/them-can-theo-vi-tri/rang/chay.sh
     cmd: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh E19
     long_running: 30
-    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/components/reui/autocomplete.tsx", "tests/e2e-db/them-can-theo-vi-tri.spec.ts"]
+    paths: ["src/modules/listings/**", "src/modules/catalog/**", "src/modules/company-config/**", "src/modules/identity/**", "src/components/reui/autocomplete.tsx", "src/components/candidate/record-*", "src/components/candidate/data-region.tsx", "ontology/labels.yaml", "src/app/(app)/inventory/**", "src/app/api/v1/catalog/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/e2e-db/them-can*", "tests/e2e-db/dang-nhap-vai.ts", "_acceptance/them-can-theo-vi-tri/rang/**"]
     expected: "exit 0; e2e «AC-9 · who has the way in» ở 1440 với bốn vai: Đầu chủ và Trưởng nhóm có nút «Thêm căn» và dòng thêm, Trưởng nhóm chọn được người giữ và lần chào mang đúng người ấy; Đầu khách và Quản trị sàn không có nút lẫn dòng thêm, mở thẳng địa chỉ bản nháp cũng không ra bản nháp. Chiều đỏ: bỏ cổng quyền của nút → đỏ với 'a way in for a role without the right'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
