@@ -4,7 +4,7 @@ feature: Bài kiểm mở ngăn trên điện thoại chỉ đi tiếp khi ngăn
 slug: cho-ngan-mo-xong-that
 risk_tier: T3
 surfaces: [ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-cho-ngan-mo-xong-that-design.md
@@ -73,3 +73,18 @@ Bỏ — hàng sửa bài kiểm, không có ô cơ hội (sổ: «bỏ đườn
 - Hỏi-1 (cat-pham-vi): khuyên hàng này chỉ sửa hai hàm dùng chung và lập bảng quét cả lớp kèm bài canh; đổi cả ~25 phép
   chờ tự viết sang hàm dùng chung là một hàng sau. Lối khác: làm cả lớp trong hàng này — vùng rộng thêm ~20 tệp bài kiểm.
 - Vùng khai thêm ở Cổng Phạm vi: `tests/e2e/settle.spec.ts`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-3: Người làm việc khác chỉ cần thêm một dòng vào tệp bài kiểm là lượt kiểm chung có thể đỏ, kèm lời báo sai rằng có phép chờ mới. Người dùng sản phẩm không thấy gì.
+  - Ngoài-4: Hành vi hiện đúng, nhưng bằng chứng lưu lại chưa tự chứng được rằng hai ca báo lỗi cũ giữ nguyên, và chưa có lượt thử phá nào được ghi cho chúng.
+  - Ngoài-5: Người làm hàng sau đọc ghi chú trong bảng có thể bỏ sót một phép chờ cần đổi vì tưởng nó được cố ý giữ lại. Người dùng sản phẩm không thấy gì.
+  - Ngoài-6: Người viết bài kiểm mới có thể gặp báo lỗi chưa dừng sau một lúc chờ mà mô tả của hàm không giải thích vì sao. Người dùng sản phẩm không thấy gì.
+  - Ngoài-7: Phép thử đối chứng dưới tải có thể được tính đạt dù không in đúng lời báo lỗi mà hồ sơ đã hứa. Nó vẫn phân biệt được cách chờ cũ với cách chờ mới.
+  - Ngoài-8: Nếu sau này một ca kiểm hay ca đối chứng bị đổi tên, xoá hoặc bỏ qua, lượt nghiệm thu vẫn có thể báo đạt mà không ai hay.
+  - Ngoài-9: Lượt đối chiếu toàn bộ có thể báo đạt dù thiếu bài hoặc thiếu cả một cỡ màn hình trong báo cáo. Lượt chạy thật vẫn có đủ số lượt.
+  - Ngoài-10: Phép thử dưới tải có thể báo đạt cả khi phần lớn ca bị bỏ qua và không hề chạy.
+  - Ngoài-11: Bài kiểm cho tình huống bấm khi trang chưa sẵn sàng có thể vẫn báo đạt dù tình huống đó không còn được dựng lên thật.
+  - Ngoài-12: Hồ sơ hứa hai ca báo lỗi cũ không sửa một chữ, nhưng không có phép đo nào tự kiểm điều đó. Đọc tay thì chúng đúng là không đổi.
+  - Ngoài-13: Nếu thư viện thông báo nổi đổi cách hiển thị, bài kiểm vẫn báo đạt trong khi phép chờ trên thông báo thật có thể không còn đúng.
+  - Ngoài-22: Phép đo dưới tải không tự chứng được rằng tải đủ nặng để lộ lỗi cũ, nên kết quả xanh đảm bảo ít hơn mô tả.
+  - Ngoài-25: Nếu sau này thư viện thông báo nổi đổi cách hiện, bài kiểm có thể vẫn xanh trong khi phép chờ đã hỏng với thông báo thật.
+  - Ngoài-27: Bảng liệt kê các chỗ tự chờ hiệu ứng có thể lệch dần với thực tế mà không ai được báo, khiến người làm hàng sau dựa vào số liệu sai.
