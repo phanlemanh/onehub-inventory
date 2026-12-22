@@ -217,7 +217,7 @@ describe("markTable yes-no matrix (E1)", () => {
         });
 });
 
-describe("a deposit after the yes or no word is noted and counted (round 1, t8)", () => {
+describe("markTable yes-no deposit: noted and counted with no separator (round 1, t8)", () => {
   it.each(["có, đã cọc", "có đã cọc", "Có. Đã cọc"])("«%s»", (cell) => {
     const { mark, row } = outcomeOf(cell, "Có sổ", "field", "existing");
     expect([mark.value, mark.deposit, row.proposal ?? null]).toEqual([true, true, null]);
