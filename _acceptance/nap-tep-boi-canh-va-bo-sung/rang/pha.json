@@ -541,5 +541,12 @@
   "from": "[...new Set([...(placedUnits ?? []), ...madeUnits])]",
   "to": "[...new Set(placedUnits ?? [])]",
   "says": "a unit with a listing kept the project of an undone import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/add-listing.ts",
+  "from": "  await keepUnitProject(c, unit.id);\n",
+  "to": "",
+  "says": "an undo took a project a person had said"
  }
 ]

@@ -32,6 +32,7 @@ export {
   resolveSpelling,
   retireItem,
   saveTemplate,
+  keepUnitProject,
   setUnitProject,
   type CodeLookupResult,
   type CompanyLayer,
