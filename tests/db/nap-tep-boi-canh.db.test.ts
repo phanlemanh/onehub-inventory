@@ -986,14 +986,16 @@ describe("AC-5 · several projects in one file, applied", () => {
     expect(await units(), "a unit kept the match of an undone import").toEqual({
       "MS08-01": { project: null, unit: null },
     });
-    // The wrong project matched this one too, and somebody has put a listing of their own on it since: it stays as it is.
+    // Two more the wrong project matched: one another listing was put on since, one whose own listing a person changed.
     await inCatalog("mau-doi", 3);
+    await inCatalog("mau-doi", 4);
     const third = await addPendingUnit(run, { rawCode: "MS08-03" });
     const again = await o.apply(
       "LA",
-      { headers: HEADERS, rows: [["MS08-03", "5,2 tỷ", ""]] },
-      { ...as(DOI_MAU), origin: originOf(1) },
+      { headers: HEADERS, rows: [3, 4].map((n) => [`MS08-0${n}`, "5,2 tỷ", ""]) },
+      { ...as(DOI_MAU), origin: originOf(2) },
     );
+    await matchPendingUnits(run);
     const [later] = await o.sql<{ id: string }>(
       `insert into listings (id, company_id, standard_status, list_price, close_price, close_date)
        values (gen_random_uuid(), $1, 'Closed', 3000000000, 3000000000, '2026-12-01') returning id::text`,
@@ -1003,11 +1005,20 @@ describe("AC-5 · several projects in one file, applied", () => {
       "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)",
       [later!.id, o.w.A, third.ok ? third.id : null],
     );
+    const [changed] = await o.sql<{ id: string }>(
+      `select l.id::text from listings l join listing_pending_units x on x.listing_id = l.id
+         join company_pending_units p on p.id = x.pending_unit_id where p.raw_code = 'MS08-04'`,
+    );
+    await o.change("LA", changed!.id, { field: "listPrice", listPrice: 5_300_000_000 });
     await o.undo("LA", again.id);
-    expect((await units())["MS08-03"], "a unit another listing stands on lost its match").toEqual({
-      project: "mau-doi",
-      unit: "urn:onehub:upi:thu:mau-doi-ms08-03",
-    });
+    const all = await units();
+    expect(
+      [all["MS08-03"], all["MS08-04"]],
+      "a unit with a listing kept the project of an undone import",
+    ).toEqual([
+      { project: null, unit: null },
+      { project: null, unit: null },
+    ]);
     await inCatalog("mau-song", 1);
     const right = await o.apply("LA", t, as(SONG_MAU));
     expect(right.m.createCount, "the right project was refused after the undo").toBe(2);
@@ -1597,10 +1608,6 @@ describe("AC-7 · where a value came from", () => {
         said({ complexName: "Khu Bến Thuyền", source: "file-name" }),
       ],
     });
-    // The second unit is as one from before the sources were kept.
-    await o.sql("update company_pending_units set project_source = null where raw_code = $1", [
-      codeAt(1, "HT"),
-    ]);
     const places = async () =>
       (
         await o.sql(
