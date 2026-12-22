@@ -1,8 +1,9 @@
 "use client";
 // The inventory's add row (row 12b, them-can-tren-luoi; AC-2, AC-3, AC-4, AC-11b, AC-11c), drawn by DataRegion's add-row
-// slot under the last tower group. One code input with the suggestions of row 12's code search (the same search, the
-// same groups as UnitCodeField; none chosen for the person): Enter adds the one unit the code names through
-// POST /api/v1/listings, or opens the add draft with the code (no unit, several towers, a team lead). A pasted block
+// slot under the last tower group. One search input with the draft's own suggestions (the same search, the same groups
+// as UnitCodeField; none chosen for the person): Enter adds the one unit the code names through POST /api/v1/listings,
+// or opens the add draft with the text (no unit, several places, a team lead). A project, a tower or «Chỉ vị trí» picked
+// in the list opens the draft with the three fields, what is known filled in (row DT-6, AC-1). A pasted block
 // (a tab or a line break, even one row) goes to the caller's paste preview; a single code is pasted as typed.
 import { PlusIcon } from "lucide-react";
 import {
@@ -15,38 +16,34 @@ import {
 } from "react";
 
 import { openSeededDraftAddress, type AddRowContext } from "@/components/candidate/data-region";
-import {
-  Autocomplete,
-  AutocompleteCollection,
-  AutocompleteContent,
-  AutocompleteGroup,
-  AutocompleteGroupLabel,
-  AutocompleteInput,
-  AutocompleteItem,
-  AutocompleteList,
-  AutocompleteStatus,
-} from "@/components/reui/autocomplete";
+import { Autocomplete, AutocompleteInput } from "@/components/reui/autocomplete";
 import { parseDataGridClipboardText } from "@/components/reui/data-grid/data-grid-cell-selection";
 import { notifyResult } from "@/components/templates/notify";
 import { PermittedAction } from "@/modules/identity/ui";
 
-import type { FoundUnit } from "../unit-search-types";
+import type { UnitKeeper } from "../unit-search-types";
 
 import { ADD_ROW_COPY } from "./add-row-copy";
 import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
+import { OpenRecordLink } from "./record-parts/draft-open-unit";
+import { keeperSentence } from "./place-copy";
+import { seedPlace, type DraftStart } from "./record-parts/draft-place-seed";
+import { readKeeper } from "./record-parts/draft-submit";
 import {
+  soleUnit,
   statusLine,
   suggestionGroups,
-  suggestionText,
+  keeperOf,
   type Suggestion,
-  type SuggestionGroup,
+  type UnitRow,
 } from "./record-parts/draft-suggest";
-import { OpenRecordLink } from "./record-parts/draft-unit";
+import { SuggestionList } from "./record-parts/draft-suggest-list";
+import { placeAt } from "./record-parts/draft-unit-code";
 
 /** What the row says after an Enter: the unit already listed, the add that failed, or the unit just added. */
 type RowMessage =
-  | { kind: "listed"; listingId?: string }
+  | { kind: "listed"; listingId?: string; keeper?: UnitKeeper | null }
   | { kind: "failed"; offline: boolean }
   | { kind: "added"; code: string }
   | null;
@@ -113,7 +110,11 @@ function Message({ message }: { message: RowMessage }): ReactNode {
   if (message.kind === "listed")
     return (
       <span data-state="da-co-tin" className="flex items-center gap-2">
-        <span>{ADD_ROW_COPY.alreadyListed()}</span>
+        <span>
+          {[ADD_ROW_COPY.alreadyListed(), keeperSentence(message.keeper)]
+            .filter(Boolean)
+            .join(". ")}
+        </span>
         {message.listingId ? <OpenRecordLink listingId={message.listingId} /> : null}
       </span>
     );
@@ -190,6 +191,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
         id?: unknown;
         code?: unknown;
         listingId?: unknown;
+        keeper?: unknown;
       } | null;
       if (response.status === 201 && typeof body?.id === "string")
         return {
@@ -200,7 +202,9 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
       if (response.status === 409)
         return {
           kind: "listed",
-          ...(typeof body?.listingId === "string" ? { listingId: body.listingId } : {}),
+          ...(typeof body?.listingId === "string"
+            ? { listingId: body.listingId, keeper: readKeeper(body.keeper) }
+            : {}),
         };
       return { kind: "failed", offline: false };
     } catch {
@@ -208,7 +212,13 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
     }
   }
 
-  async function run(picked: FoundUnit | null) {
+  const openDraft = (seed: string, start: DraftStart | null) => {
+    seedPlace(seed, start);
+    openSeededDraftAddress(seed);
+  };
+
+  async function run(row: UnitRow | null) {
+    const picked = row?.unit ?? null;
     const step = nextOnEnter({
       typed,
       result,
@@ -219,12 +229,26 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
     });
     if (step.kind === "wait") return;
     setOpen(false);
-    if (step.kind === "draft") return openSeededDraftAddress(step.seed);
+    if (step.kind === "draft")
+      return openDraft(
+        step.seed,
+        row && { kind: "unit", unit: row.unit, code: row.code, keeper: row.keeper },
+      );
+    // Who keeps the unit as the search said it, for a door that does not name the listing. A unit that had no open
+    // listing then was listed since, and the search cannot say by whom.
+    const asked = picked ?? (result && soleUnit(result, code, true));
+    const heldBy = asked?.openListingId
+      ? row
+        ? row.keeper
+        : keeperOf(asked, result?.keepers)
+      : undefined;
     sending.current = true;
     setBusy(true);
     const answer = await post(step.unit);
     sending.current = false;
     setBusy(false);
+    if (answer.kind === "listed")
+      return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);
     // Added: the row empties for the next code and keeps the focus (AC-3).
     setTyped("");
@@ -242,8 +266,8 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   const pick = (s: Suggestion) => {
     if (s.kind === "retry") return retry();
     setOpen(false);
-    if (s.kind === "manual") return openSeededDraftAddress(s.code);
-    void run(s.unit);
+    if (s.kind === "unit") return void run(s);
+    openDraft(code, { kind: "place", at: placeAt(s) });
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -301,30 +325,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
             onKeyDown={onKeyDown}
             onPaste={onPaste}
           />
-          <AutocompleteContent data-slot="unit-code-suggestions">
-            <AutocompleteStatus>{status}</AutocompleteStatus>
-            <AutocompleteList>
-              {(group: SuggestionGroup) => (
-                <AutocompleteGroup key={group.key} items={[...group.items]}>
-                  {group.label ? (
-                    <AutocompleteGroupLabel>{group.label}</AutocompleteGroupLabel>
-                  ) : null}
-                  <AutocompleteCollection>
-                    {(s: Suggestion) => (
-                      <AutocompleteItem
-                        key={s.key}
-                        value={s}
-                        data-suggestion={s.kind}
-                        onClick={() => pick(s)}
-                      >
-                        {suggestionText(s)}
-                      </AutocompleteItem>
-                    )}
-                  </AutocompleteCollection>
-                </AutocompleteGroup>
-              )}
-            </AutocompleteList>
-          </AutocompleteContent>
+          <SuggestionList status={status} onPick={pick} />
         </Autocomplete>
       </span>
       <span aria-live="polite" className="flex min-w-0 items-center gap-2">

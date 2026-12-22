@@ -6,6 +6,7 @@ links:
     ontology/entities/PendingUnit.yaml,
     wiki/decisions/0029-cau-hinh-san-dua-vao-danh-tinh-va-danh-muc.md,
     wiki/decisions/0091-du-an-cho-khop.md,
+    wiki/decisions/0095-mot-vi-tri-mot-can.md,
   ]
 sources:
   [
@@ -14,6 +15,7 @@ sources:
     "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
     "_acceptance/du-an-cho-khop/contract.md",
     "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
+    "_acceptance/them-can-theo-vi-tri/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -32,6 +34,11 @@ Thêm căn bằng tay (hàng 12): mã không có trong danh mục thì «Tạo c
 nguyên văn (cắt khoảng trắng hai đầu), toà và căn đã gõ, cùng giao dịch với lần chào. Một tin đang trỏ căn chờ gắn được
 sang căn của danh mục; dòng liên kết căn chờ đóng lại, căn chờ còn nguyên
 ([0069](../decisions/0069-gan-tin-can-cho-sang-can-danh-muc.md)).
+
+Tạo từ vị trí (hàng DT-6, [0095](../decisions/0095-mot-vi-tri-mot-can.md)): bản nháp hỏi dự án, toà hay dãy, số căn; dự án và số
+căn bắt buộc, toà thì không. Cửa thêm tra đúng vị trí ấy trong danh mục và trong căn chờ của sàn trước, nên một vị trí không sinh
+căn chờ thứ hai dù mã gõ khác (`src/modules/listings/unit-place-read.ts`). Đoạn «Thêm căn bằng tay» ở trên còn đúng cho dán nhiều
+dòng và cho lời gọi không kèm dự án.
 
 Ở Bảng hàng, căn chờ hiện bằng mã và chữ toà của sàn. Đã khớp thì nó mượn của căn danh mục năm thuộc tính (hàng 3h), tên
 dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp

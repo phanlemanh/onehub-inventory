@@ -1,0 +1,35 @@
+# Older tests of the add paths (AC-10, E10): runner, how many pass, file. Written before grading, read by bai-cu.py.
+# e2e counts are the passes at 360 and 1440 together; the pictures a record takes only when asked are skipped there.
+unit	7	src/modules/listings/add-listing-attributes.test.ts
+unit	10	src/modules/listings/add-listing.test.ts
+unit	2	src/modules/listings/reuse.test.ts
+unit	17	src/modules/listings/ui/listing-paste.test.ts
+unit	2	src/modules/listings/ui/record-parts/draft-copy.test.ts
+unit	3	src/modules/listings/ui/record-parts/draft-focus.test.ts
+unit	8	src/modules/listings/ui/record-parts/draft-keeper.test.tsx
+unit	5	src/modules/listings/ui/record-parts/draft-move.test.ts
+unit	25	src/modules/listings/ui/record-parts/draft-rules.test.ts
+unit	3	src/modules/listings/ui/record-parts/draft-save.test.tsx
+unit	14	src/modules/listings/ui/record-parts/draft-search.test.tsx
+unit	21	src/modules/listings/ui/record-parts/draft-submit.test.ts
+unit	8	src/modules/listings/ui/record-parts/draft-suggest.test.ts
+unit	3	src/modules/listings/ui/record-parts/draft-summary.test.ts
+unit	5	src/modules/listings/unit-search.test.ts
+unit	14	tests/du-an-cho-khop-gan.test.tsx
+unit	35	tests/du-an-cho-khop-man.test.tsx
+unit	12	tests/du-an-cho-khop-o.test.tsx
+unit	25	tests/du-an-cho-khop.test.ts
+unit	8	tests/them-can-canh-noi.test.ts
+unit	5	tests/them-can-canh-trang-khach.test.ts
+unit	27	tests/them-can-gan-dung.test.ts
+unit	12	tests/them-can-kiem.test.ts
+unit	5	tests/them-can-mo-hinh.test.ts
+unit	55	tests/them-can-tren-luoi.test.ts
+db	45	tests/db/du-an-cho-khop.db.test.ts
+db	1	tests/db/nap-tep-ap-theo-lo.db.test.ts
+db	40	tests/db/nhap-excel.db.test.ts
+db	9	tests/db/them-can-tren-luoi.db.test.ts
+db	16	tests/db/them-can.db.test.ts
+e2e	13	tests/e2e-db/du-an-cho-khop.spec.ts
+e2e	13	tests/e2e-db/them-can-tren-luoi.spec.ts
+e2e	16	tests/e2e-db/them-can.spec.ts

@@ -1,0 +1,393 @@
+// Finding a unit by its place (row DT-6, them-can-theo-vi-tri; decision 0095), behind GET /api/v1/catalog/units: by words
+// of its project, tower or number (AC-1), and step by step, project then tower then unit (AC-4). The shared catalog and the
+// company's waiting units are one list: a waiting unit stands where it was typed, or where its code says, and one matched
+// to the catalog is its catalog unit. Everything runs on the caller's client inside its withCompany, so another company's
+// units and projects never come. Which spellings are one place is unit-place.ts; the folding is company-config's one rule.
+import type { DbClient } from "@/modules/identity/server";
+import {
+  readPlaceBuildings,
+  readPlaceProjects,
+  readUnitsIn,
+  readUnitsLike,
+  type PlaceBuildingRow,
+  type PlaceProjectRow,
+} from "@/modules/catalog/server";
+import { fold, projectNameKey, type ProjectOption } from "@/modules/company-config";
+
+import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
+import { placeKey, placeOfPending, samePlace, type Place } from "./unit-place";
+import { openListingsOf } from "./unit-search-place";
+import {
+  FOUND_PLACES_LIMIT,
+  FOUND_UNITS_LIMIT,
+  type FoundUnit,
+  type PlaceBuilding,
+  type PlaceBuildings,
+  type PlaceSearch,
+  type PlaceUnits,
+} from "./unit-search-types";
+
+/** A project as a question names it: the catalog's, or one the company made. */
+export type ProjectRef = { subdivisionKey: string } | { pendingSubdivisionId: string };
+
+/** A waiting unit of the company with its place and the project it is in, if any. */
+interface Waiting {
+  id: string;
+  /** The catalog unit it was matched to: that unit stands for it. */
+  upi: string | null;
+  place: Place;
+  project: ProjectOption | null;
+  /** The company's own project it is in, whatever project that counts as. */
+  madeId: string | null;
+}
+
+const refKey = (ref: ProjectRef): string =>
+  "subdivisionKey" in ref ? `catalog:${ref.subdivisionKey}` : `company:${ref.pendingSubdivisionId}`;
+
+const optionKey = (o: ProjectOption): string =>
+  o.source === "catalog" ? refKey(o) : refKey({ pendingSubdivisionId: o.pendingSubdivisionId });
+
+/** The catalog's projects as options; two of one name each say which is which, as the project field does. */
+function catalogOptions(rows: readonly PlaceProjectRow[]): ProjectOption[] {
+  const times = new Map<string, number>();
+  for (const p of rows)
+    times.set(projectNameKey(p.name), (times.get(projectNameKey(p.name)) ?? 0) + 1);
+  return rows.map((p) => ({
+    source: "catalog",
+    subdivisionKey: p.subdivisionKey,
+    name: p.name,
+    ...(times.get(projectNameKey(p.name))! > 1 ? { hint: p.subdivisionKey } : {}),
+  }));
+}
+
+/**
+ * Every live waiting unit of the company. A project the company made counts as the catalog's of the same name, as the add
+ * door counts it: the catalog got it later, and the person looks for one project, not two.
+ */
+async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Promise<Waiting[]> {
+  const { rows } = await c.query(
+    `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.subdivision_key,
+            u.upi, s.id::text as made_id, s.name as made_name
+       from company_pending_units p
+       left join catalog_units u on u.unit_key = p.unit_key
+       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
+      where p.retired_at is null`,
+  );
+  const bySlug = new Map(
+    catalog.flatMap((o) => (o.source === "catalog" ? [[o.subdivisionKey, o] as const] : [])),
+  );
+  const byName = new Map(catalog.map((o) => [projectNameKey(o.name), o]));
+  return (
+    rows as {
+      id: string;
+      raw_code: string;
+      building_text: string | null;
+      unit_text: string | null;
+      subdivision_key: string | null;
+      upi: string | null;
+      made_id: string | null;
+      made_name: string | null;
+    }[]
+  ).map((r) => ({
+    id: r.id,
+    upi: r.upi,
+    place: placeOfPending({
+      rawCode: r.raw_code,
+      buildingText: r.building_text,
+      unitText: r.unit_text,
+    }),
+    madeId: r.made_id,
+    project: r.subdivision_key
+      ? (bySlug.get(r.subdivision_key) ?? null)
+      : r.made_id && r.made_name
+        ? (byName.get(projectNameKey(r.made_name)) ?? {
+            source: "company",
+            pendingSubdivisionId: r.made_id,
+            name: r.made_name,
+          })
+        : null,
+  }));
+}
+
+/** Two names as a person sorts them: «Khu 2» before «Khu 10». */
+export const byText = (a: string, b: string): number => a.localeCompare(b, "vi", { numeric: true });
+
+/** The number in a unit's number first, then its text: the order the catalog read gives (place-read.ts). */
+function byUnit(a: string, b: string): number {
+  const number = (s: string) => {
+    const digits = s.replace(/\D/g, "");
+    return digits === "" ? Infinity : Number(digits);
+  };
+  const [x, y] = [number(a), number(b)];
+  return x === y ? (a < b ? -1 : a > b ? 1 : 0) : x - y;
+}
+
+/** The nouns a person may put between the names («dự án smart toà s1.05 căn 12»); they name a part, not a place. */
+const NOUNS = /(^| )(du an|toa|day|can)(?= |$)/g;
+
+/** The words asked for, folded; the nouns stay only when nothing else was typed. */
+function wordsOf(text: string): string[] {
+  const folded = fold(text);
+  const bare = folded.replace(NOUNS, " ").trim();
+  return [...new Set((bare || folded).split(/\s+/))].filter((w) => w !== "");
+}
+
+/** A tower of one project with the texts words are looked for in. */
+interface Tower {
+  project: ProjectOption | null;
+  /** The tower's name; null gathers a project's waiting units without one. */
+  name: string | null;
+  /** The catalog rows that are this tower: more than one only when the catalog spells one tower twice. */
+  keys: string[];
+  /** «project complex tower», folded. */
+  all: string;
+  /** «complex tower», folded: a tower is offered only when a word names it. */
+  own: string;
+}
+
+const towerKey = (project: ProjectOption | null, name: string | null | undefined): string =>
+  `${project ? optionKey(project) : ""}\n${placeKey(name) ?? ""}`;
+
+function towersOf(
+  options: readonly ProjectOption[],
+  buildings: readonly PlaceBuildingRow[],
+  waiting: readonly Waiting[],
+): Map<string, Tower> {
+  const towers = new Map<string, Tower>();
+  const add = (
+    project: ProjectOption | null,
+    name: string | null,
+    complex: string | null,
+    key?: string,
+  ) => {
+    const at = towerKey(project, name);
+    const known = towers.get(at);
+    if (known) {
+      if (key) known.keys.push(key);
+      return;
+    }
+    const own = fold([complex, name].filter(Boolean).join(" "));
+    towers.set(at, {
+      project,
+      name,
+      keys: key ? [key] : [],
+      all: `${fold(project?.name ?? "")} ${own}`,
+      own,
+    });
+  };
+  const byKey = new Map(options.map((o) => [optionKey(o), o]));
+  for (const b of buildings) {
+    const project = byKey.get(refKey({ subdivisionKey: b.subdivisionKey }));
+    if (project) add(project, b.buildingName, b.complexName, b.buildingKey);
+  }
+  for (const w of waiting) if (!w.upi) add(w.project, w.place.building?.trim() || null, null);
+  return towers;
+}
+
+/** The found units of catalog keys and waiting ids, in this order, each with its open and its latest closed listing. */
+export async function foundUnits(
+  c: DbClient,
+  refs: readonly ({ unitKey: string } | { pendingId: string })[],
+): Promise<FoundUnit[]> {
+  const units = await catalogUnits(
+    c,
+    refs.flatMap((r) => ("unitKey" in r ? [r.unitKey] : [])),
+  );
+  const pending = await pendingUnits(
+    c,
+    refs.flatMap((r) => ("pendingId" in r ? [r.pendingId] : [])),
+  );
+  const open = await openListingsOf(
+    c,
+    units.map((u) => u.upi),
+    pending.map((p) => p.id),
+  );
+  const unitOf = new Map(units.map((u) => [u.unitKey, u]));
+  const pendingOf = new Map(pending.map((p) => [p.id, p]));
+  const all = refs.flatMap((r): FoundUnit[] => {
+    if ("pendingId" in r) {
+      const p = pendingOf.get(r.pendingId);
+      return p ? [pendingItem(p, open.onPending.get(p.id))] : [];
+    }
+    const u = unitOf.get(r.unitKey);
+    if (!u) return [];
+    const listing = open.onUnit.get(u.upi);
+    return [{ kind: "unit", ...u, ...(listing ? { openListingId: listing } : {}) }];
+  });
+  return withPrevious(c, all);
+}
+
+/**
+ * The projects, towers and units that fit the typed words, none chosen (AC-1). A unit fits when every word is in its
+ * project, complex, tower or number. A tower fits when every word is in its project, complex or name and one of them is in
+ * the complex or the name. A project fits when a word is in its name and one of its towers, or its name alone, has the rest.
+ */
+export async function searchPlaces(
+  c: DbClient,
+  text: string,
+  viewerId: string,
+): Promise<PlaceSearch> {
+  const words = wordsOf(text);
+  const catalog = catalogOptions(await readPlaceProjects(c));
+  const waiting = await waitingUnits(c, catalog);
+  const made = new Map(
+    waiting.flatMap((w) =>
+      w.project?.source === "company" ? [[optionKey(w.project), w.project] as const] : [],
+    ),
+  );
+  const options = [...catalog, ...made.values()];
+  const towers = [...towersOf(options, await readPlaceBuildings(c), waiting).values()].sort(
+    (a, b) =>
+      Number(a.project === null) - Number(b.project === null) ||
+      byText(a.project?.name ?? "", b.project?.name ?? "") ||
+      byText(a.project ? optionKey(a.project) : "", b.project ? optionKey(b.project) : "") ||
+      Number(a.name === null) - Number(b.name === null) ||
+      byText(a.name ?? "", b.name ?? ""),
+  );
+  const missing = (holds: string) => words.filter((w) => !holds.includes(w));
+
+  const buildings: PlaceBuilding[] = towers.flatMap((t) =>
+    t.project && t.name && missing(t.all).length === 0 && missing(t.own).length < words.length
+      ? [{ project: t.project, name: t.name }]
+      : [],
+  );
+  const whole = new Set(
+    towers.flatMap((t) => (t.project && missing(t.all).length === 0 ? [optionKey(t.project)] : [])),
+  );
+  const projects = options
+    .filter((o) => {
+      const left = missing(fold(o.name)).length;
+      return left < words.length && (left === 0 || whole.has(optionKey(o)));
+    })
+    .sort((a, b) => byText(a.name, b.name) || byText(optionKey(a), optionKey(b)));
+
+  const at = new Map(towers.map((t, i) => [towerKey(t.project, t.name), i]));
+  const atBuilding = new Map(towers.flatMap((t, i) => t.keys.map((k) => [k, i] as const)));
+  const limit = FOUND_UNITS_LIMIT + 1;
+  const inCatalog = await readUnitsLike(
+    c,
+    towers.flatMap((t) => t.keys.map((buildingKey) => ({ buildingKey, words: missing(t.all) }))),
+    limit,
+  );
+  const inCompany = waiting.filter((w) => {
+    if (w.upi) return false;
+    const tower = towers[at.get(towerKey(w.project, w.place.building))!]!;
+    const place = [tower.name, w.place.unit].filter(Boolean).join("-");
+    const own = fold(place);
+    return missing(tower.all).every((word) => own.includes(word));
+  });
+  const order = [
+    ...inCatalog.map((u) => ({
+      ref: { unitKey: u.unitKey } as const,
+      tower: atBuilding.get(u.buildingKey)!,
+      unit: u.unitNumber,
+    })),
+    ...inCompany.map((w) => ({
+      ref: { pendingId: w.id } as const,
+      tower: at.get(towerKey(w.project, w.place.building))!,
+      unit: w.place.unit,
+    })),
+  ].sort((a, b) => a.tower - b.tower || byUnit(a.unit, b.unit));
+  const units = await foundUnits(
+    c,
+    order.slice(0, FOUND_UNITS_LIMIT).map((o) => o.ref),
+  );
+  return {
+    text: text.trim(),
+    projects: projects.slice(0, FOUND_PLACES_LIMIT),
+    buildings: buildings.slice(0, FOUND_PLACES_LIMIT),
+    units,
+    more:
+      order.length > FOUND_UNITS_LIMIT ||
+      projects.length > FOUND_PLACES_LIMIT ||
+      buildings.length > FOUND_PLACES_LIMIT,
+    keepers: await keepersOf(c, units, viewerId),
+  };
+}
+
+/** One project's towers and waiting units; a project nobody has gives none of both. */
+async function insideProject(
+  c: DbClient,
+  ref: ProjectRef,
+): Promise<{ buildings: PlaceBuildingRow[]; waiting: Waiting[] }> {
+  // A project the company made is asked for by its own id too, also once the catalog has one of that name.
+  const waiting = (await waitingUnits(c, catalogOptions(await readPlaceProjects(c)))).filter(
+    (w) =>
+      (w.project !== null && optionKey(w.project) === refKey(ref)) ||
+      ("pendingSubdivisionId" in ref && w.madeId === ref.pendingSubdivisionId),
+  );
+  const buildings = "subdivisionKey" in ref ? await readPlaceBuildings(c, ref.subdivisionKey) : [];
+  return { buildings, waiting };
+}
+
+/** The towers of a project, the catalog's and those only a waiting unit names, each once (AC-4). */
+export async function buildingsOfProject(c: DbClient, ref: ProjectRef): Promise<PlaceBuildings> {
+  const { buildings, waiting } = await insideProject(c, ref);
+  const names = new Map<string, string>();
+  for (const name of [
+    ...buildings.map((b) => b.buildingName),
+    ...waiting.flatMap((w) => (w.upi ? [] : (w.place.building ?? []))),
+  ]) {
+    const key = placeKey(name);
+    if (key && !names.has(key)) names.set(key, name.trim());
+  }
+  return { buildings: [...names.values()].sort(byText) };
+}
+
+/** The units of one tower of a project; with no tower, the waiting units of the project that have none (AC-4). */
+export async function unitsOfBuilding(
+  c: DbClient,
+  ref: ProjectRef,
+  building: string | null,
+  viewerId: string,
+): Promise<PlaceUnits> {
+  const { buildings, waiting } = await insideProject(c, ref);
+  const want = placeKey(building);
+  const inCatalog = await readUnitsIn(
+    c,
+    want
+      ? buildings.filter((b) => placeKey(b.buildingName) === want).map((b) => b.buildingKey)
+      : [],
+  );
+  const order = [
+    ...inCatalog.map((u) => ({ ref: { unitKey: u.unitKey } as const, unit: u.unitNumber })),
+    ...waiting
+      .filter((w) => !w.upi && placeKey(w.place.building) === want)
+      .map((w) => ({ ref: { pendingId: w.id } as const, unit: w.place.unit })),
+  ].sort((a, b) => byUnit(a.unit, b.unit));
+  const units = await foundUnits(
+    c,
+    order.map((o) => o.ref),
+  );
+  return { units, keepers: await keepersOf(c, units, viewerId) };
+}
+
+/**
+ * The units that stand at exactly this place of a project (AC-5): of the catalog, and of the company's waiting ones. A
+ * waiting unit matched to the catalog is its catalog unit, so both together are one.
+ */
+export async function unitsAtPlace(
+  c: DbClient,
+  ref: ProjectRef,
+  place: Place,
+): Promise<({ upi: string } | { pendingUnitId: string })[]> {
+  const { buildings, waiting } = await insideProject(c, ref);
+  const want = placeKey(place.building);
+  const nameOf = new Map(
+    buildings
+      .filter((b) => want !== null && placeKey(b.buildingName) === want)
+      .map((b) => [b.buildingKey, b.buildingName]),
+  );
+  const upis = new Set(
+    (await readUnitsIn(c, [...nameOf.keys()]))
+      .filter((u) => samePlace({ building: nameOf.get(u.buildingKey), unit: u.unitNumber }, place))
+      .map((u) => u.upi),
+  );
+  const own: string[] = [];
+  for (const w of waiting) {
+    if (!samePlace(w.place, place)) continue;
+    if (w.upi) upis.add(w.upi);
+    else own.push(w.id);
+  }
+  return [...[...upis].map((upi) => ({ upi })), ...own.map((pendingUnitId) => ({ pendingUnitId }))];
+}
