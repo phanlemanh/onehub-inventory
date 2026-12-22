@@ -11,6 +11,10 @@ import { tempDir } from "./support/temp-dir";
 
 const ROOT = join(__dirname, "..");
 const RUN = `vitest-ket-qua-${process.pid}`;
+// Loading a configuration claims a port unless one is given. This file reads other keys, so it gives both ports for the
+// whole file and holds none while tests/cong-chay.test.ts runs beside it.
+process.env["E2E_PORT"] = "3500";
+process.env["E2E_DB_PORT"] = "4000";
 
 const CONFIGS = [
   { file: "playwright.config.ts", runEnv: "E2E_RUN" },
