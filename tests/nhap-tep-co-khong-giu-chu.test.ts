@@ -304,6 +304,26 @@ const saleOnly = (text: string): boolean =>
     .replace(SALE, "")
     .trim() === "";
 
+/** A mark that cuts a cell, as the contract lists them. */
+const CUT = /[,;\n]|(?<!\d)\/|\/(?!\d)|\s[-–—]\s|(?:^|\s)và(?:\s|$)/iu;
+
+/**
+ * Where the no word of a cell stands next to its note (nap-tep-co-khong-doc-dung-nghia, AC-2). «kept»: the note's first
+ * part is the no word and what follows it, one unbroken run of the cell with no cut inside, so the word stands in the
+ * field and in the note. «dropped»: that run is in the cell and the note left the no word out. «apart»: anything else,
+ * and then the no word stands in the field alone.
+ */
+function noInNote(raw: string, no: string, first: string): "kept" | "dropped" | "apart" {
+  if (first === "" || CUT.test(first)) return "apart";
+  const head = first.match(/^[\p{L}\d]+/u)?.[0];
+  if (head === no && first.length > no.length && raw.includes(first)) return "kept";
+  const after = raw.indexOf(no) + no.length;
+  const at = raw.indexOf(first, after);
+  if (at < 0) return "apart";
+  const between = raw.slice(after, at);
+  return !CUT.test(between) && !/[\p{L}\d]/u.test(between) ? "dropped" : "apart";
+}
+
 /** The five places a character of a yes-or-no cell can land, from the cell's outcome. */
 function placesOf(raw: string, field: string): Record<string, string[]> {
   const { mark, row } = outcomeOf(raw, field, "field", "existing");
@@ -311,11 +331,10 @@ function placesOf(raw: string, field: string): Record<string, string[]> {
   const read = mark.split ? mark.split.read : raw;
   const words = read.trim().split(/\s+/);
   const note = row.note ? row.note.split(NOTE_PARTS) : [];
-  // nap-tep-co-khong-doc-dung-nghia, AC-2: a no stands in the field and again at the head of the note that keeps its
-  // whole phrase, and there alone: it counts once, in the note.
-  const noAgain = mark.value === false && note[0]?.startsWith(words[0]!) === true;
+  const no = mark.value === false ? noInNote(raw, words[0]!, note[0] ?? "") : "apart";
+  expect.soft(no, `no word dropped from the note: ${raw}`).not.toBe("dropped");
   return {
-    value: noAgain ? [] : [words[0]!],
+    value: no === "kept" ? [] : [words[0]!],
     fieldName: words.length > 1 ? [words.slice(1).join(" ")] : [],
     note,
     sale: row.proposal === "sold" ? [...raw.matchAll(SALE)].map((m) => m[0]) : [],
@@ -356,6 +375,20 @@ describe("char count (E2)", () => {
       ).toBe(true);
     },
   );
+
+  it.each([
+    ["chưa sold", "chưa", "chưa sold", "kept"],
+    ["chưa-sold", "chưa", "chưa-sold", "kept"],
+    ["chưa sold", "chưa", "sold", "dropped"],
+    // Past a cut the no word belongs to the field alone: a note that repeats it counts it twice.
+    ["không, khách vắng", "không", "không", "apart"],
+    ["không; khách vắng", "không", "không; khách vắng", "apart"],
+    ["không, khách vắng", "không", "không khách vắng", "apart"],
+    ["không, khách vắng", "không", "khách vắng", "apart"],
+    ["k, khách vắng", "k", "khách vắng", "apart"],
+  ] as const)("«%s»: the no word «%s» next to the note «%s» is %s", (raw, no, first, want) => {
+    expect(noInNote(raw, no, first)).toBe(want);
+  });
 
   it("counted every cell of the matrix", () => {
     expect(chars).toBeGreaterThan(100);

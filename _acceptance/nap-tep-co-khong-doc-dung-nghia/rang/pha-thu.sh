@@ -60,6 +60,7 @@ red() {
 
 U="npx vitest run $UNIT --coverage.enabled=false"
 V="npx vitest run $SCREEN --coverage.enabled=false"
+C="npx vitest run $SIGNED --coverage.enabled=false"
 D="npx vitest run -c vitest.db.config.ts $DB"
 S5="cd '$REPO' && npx tsx $RANG/so-dap-an.ts '$COPY'"
 
@@ -88,6 +89,10 @@ else
     'if (!value) return { value, read: word, rest: text };' \
     'if (!value) return { value, read: word, rest: text.slice(word.length).trim() };' \
     'note says the opposite: chưa cọc' "$U"
+  red "E1b · a no word past a cut noted too" "$SPLIT" \
+    'const note = [...(part.rest === "" ? [] : [part.rest]), ...later];' \
+    'const note = [part.rest === "" ? part.read : part.rest, ...later];' \
+    'note says the opposite: Không, chủ đi vắng' "$U"
   red "E1c · «N/A» read by its first letter" "$GUESS" \
     'if (noDataHeadOf(text) !== null) return noAnswer;' '' 'no-data read as no: N/A' "$U"
   red "E1d · the cell cut before the name is compared" "$SPLIT" \
@@ -106,6 +111,17 @@ else
     'const note = [...(part.rest === "" ? [] : [part.rest]), ...later];' \
     'const note = [...later, ...(part.rest === "" ? [] : [part.rest])];' 'order changed: ' \
     "$U -t 'word order'"
+  # The signed counter lets a no word stand in two places only as AC-2 says (bo-dem.txt).
+  red "E5 · counter: the note lost the no word of its phrase" "$GUESS" \
+    'if (!value) return { value, read: word, rest: text };' \
+    'if (!value) return { value, read: word, rest: text.slice(word.length).trim() };' \
+    'no word dropped from the note: chưa sold' "$C"
+  # The signed matrix has no note after a no and a cut, so the counter's own cases hold this one.
+  red "E5 · counter: a no word past a cut let through" "$SIGNED" \
+    'if (first === "" || CUT.test(first)) return "apart";' 'if (first === "") return "apart";' \
+    'next to the note «không; khách vắng» is apart' "$C"
+  red "E5 · counter: loosened by one line" "$SIGNED" 'if (head === no && first.length > no.length && raw.includes(first)) return "kept";' \
+    'if (head === no) return "kept";' 'counter line missing: ' "$S5"
   red "E5 · a signed answer outside the list" "$SIGNED" \
     '{ cell: "rồi đấy", want: { value: true, note: "đấy"' \
     '{ cell: "rồi đấy", want: { value: true, note: "rồi đấy"' \

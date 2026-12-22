@@ -42,17 +42,10 @@ const LISTED = [
 
 /**
  * The one change that is no answer: the signed counter asks for each character in ONE place, and AC-2 puts the no word in
- * the field and at the head of the note. Listed line by line, so the counter cannot be loosened any further.
+ * the field and at the head of the note. bo-dem.txt holds every line the counter gained, so it cannot be loosened further.
  */
 const COUNTER_WAS = ["value: [words[0]!],", "note: row.note ? row.note.split(NOTE_PARTS) : [],"];
-const COUNTER_NOW = [
-  "const note = row.note ? row.note.split(NOTE_PARTS) : [];",
-  "// nap-tep-co-khong-doc-dung-nghia, AC-2: a no stands in the field and again at the head of the note that keeps its",
-  "// whole phrase, and there alone: it counts once, in the note.",
-  "const noAgain = mark.value === false && note[0]?.startsWith(words[0]!) === true;",
-  "value: noAgain ? [] : [words[0]!],",
-  "note,",
-];
+const COUNTER_NOW = readFileSync(join(RANG, "bo-dem.txt"), "utf8").split("\n").filter((l) => l !== "");
 
 const git = (...args: string[]) =>
   execFileSync("git", ["-C", REPO, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -92,10 +85,12 @@ for (const file of files) {
     else wrong.push(`listed answer not changed: ${l.cell}`);
   }
   if (file === UNIT) {
-    for (const line of COUNTER_WAS) take(gone, line);
-    for (const line of COUNTER_NOW) take(added, line);
+    for (const line of COUNTER_WAS) if (!take(gone, line)) wrong.push(`counter line still there: ${line}`);
+    for (const line of COUNTER_NOW) if (!take(added, line)) wrong.push(`counter line missing: ${line}`);
   }
-  const lost = (was.match(CASES) ?? []).length - (now.match(CASES) ?? []).length;
+  // The counter's own new cases do not make up for a signed one that went missing.
+  const own = file === UNIT ? (COUNTER_NOW.join("\n").match(CASES) ?? []).length : 0;
+  const lost = (was.match(CASES) ?? []).length - ((now.match(CASES) ?? []).length - own);
   if (lost > 0) wrong.push(`signed case removed: ${file}, ${lost} fewer · ${gone.join(" | ")}`);
   else
     for (const line of [...gone, ...added])
