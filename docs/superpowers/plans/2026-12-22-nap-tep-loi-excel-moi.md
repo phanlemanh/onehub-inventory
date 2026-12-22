@@ -119,6 +119,15 @@ function richErrors(bytes: Uint8Array): (vm: number) => string | null; // null o
 - [ ] Run E3 and E5; update the wiki page and the log; `/verify`, `make check`.
 - [ ] Push, wait for CI, set the contract to `implemented`, run `make check` again.
 
+## As built (differs from the tasks above)
+
+- `richErrors` and its table live in a file of their own, `src/modules/imports/rich-errors.ts`: they were written before the rest.
+- `guess.ts` does change: `GuessContext.hasErrors`. With its errors given as empty, a column of errors alone read as empty and a running
+  number with one error read as a running number; both drop the column, and a dropped column keeps nothing, so the errors were lost
+  (two old tests went red on it).
+- `table.ts` `keptCellsOf` changes: in a row refused for an error in the tower or floor, the stack cell holds its own text and is kept
+  as `row-not-created`, so one error in the file is one error in the count.
+
 ## Where each criterion lands
 
 | Criterion | Tasks | Evals      |
