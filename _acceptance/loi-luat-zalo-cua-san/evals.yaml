@@ -36,7 +36,7 @@ evals:
   - id: E5
     criterion: AC-5
     executor: script
-    cmd: node --test _acceptance/loi-luat-zalo-cua-san/rang/hai-chieu.test.mjs
+    cmd: node --test _acceptance/loi-luat-zalo-cua-san/rang/hai-chieu.mjs
     layer: backend-effect
     paths: ["PRODUCT-INVARIANTS.md", "AGENTS.md", "_acceptance/loi-luat-zalo-cua-san/rang/**"]
     expected: "exit 0; node --test báo 'tests 3', 'pass 3', 'fail 0': ba phép đo xanh trên cây đang chấm và đỏ trên mười bản phá với đúng thông điệp ghim ở E1, E2, E3."
