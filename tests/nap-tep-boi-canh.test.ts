@@ -68,8 +68,11 @@ const ANSWERS = JSON.parse(
     complexes: [string, string][];
   };
   guess: GuessCase[];
-  /** Each pair of places the design ranks: the case with projects of the catalog, and the one with a company's own. */
-  pairs: Record<string, [string, string]>;
+  /**
+   * Each pair of places the design ranks, and its cases: the first with two projects of the catalog, the second with one
+   * the company made.
+   */
+  pairs: Record<string, { between: [string, string]; cases: [string, string] }>;
   rows: RowCase[];
 };
 
@@ -204,21 +207,53 @@ describe("file context guess", () => {
     for (const l of lines) expect(["keep", "fixed", "ask", "block"]).toContain(l.mark);
   });
 
-  it("every pair of places is answered for a project of the catalog and for one the company made", () => {
-    expect(Object.keys(ANSWERS.pairs)).toHaveLength(8);
-    const own = ANSWERS.names.projects.find((p) => p.own)!;
-    const names = (id: string) => {
-      const c = ANSWERS.guess.find((g) => g.id === id);
-      expect(c, `no answer for «${id}»`).toBeDefined();
-      return JSON.stringify([c!.lines, c!.in]);
+  /** The projects each place of a case names, by their short names. */
+  const namedAt = ({ in: said }: GuessCase): Record<string, Set<string>> => {
+    const of = (texts: readonly string[]) =>
+      new Set(
+        ANSWERS.names.projects
+          .filter((p) => {
+            const short = p.name.replace("Khu đô thị ", "").toLowerCase();
+            return texts.some((x) => x === p.key || x.toLowerCase().includes(short));
+          })
+          .map((p) => p.key),
+      );
+    const at = (said.headers ?? []).indexOf("Dự án");
+    return {
+      "unit-codes": of((said.codes ?? []).map(([key]) => key)),
+      "file-name": of([said.file]),
+      "sheet-name": of(said.sheets.map((s) => s.name ?? "")),
+      "title-row": of(said.sheets.flatMap((s) => s.titles)),
+      column: of(at < 0 ? [] : (said.rows ?? []).map((r) => r[at] ?? "")),
+      "work-area": of((said.areas ?? []).map((a) => a.project)),
     };
-    for (const [pair, [catalog, company]] of Object.entries(ANSWERS.pairs)) {
-      expect(names(catalog), `«${pair}» has no project of the catalog`).toContain("Mẫu");
+  };
+
+  it("every pair of places is answered for a project of the catalog and for one the company made", () => {
+    const isOwn = (key: string) => !!ANSWERS.names.projects.find((p) => p.key === key)!.own;
+    for (const [pair, { between, cases }] of Object.entries(ANSWERS.pairs)) {
+      const [catalog, company] = cases.map((id) => {
+        const places = namedAt(caseOf(id));
+        const [one, other] = between.map((p) => [...places[p]!].toSorted());
+        const why = `«${pair}»: the places of «${id}» do not name two projects`;
+        expect(one!.length * other!.length, why).toBeGreaterThan(0);
+        if (between[0] !== between[1]) expect(one, why).not.toEqual(other);
+        return new Set([...one!, ...other!]);
+      });
       expect(
-        names(company).includes(own.name) || names(company).includes(`"${own.key}"`),
-        `«${pair}» has no project the company made`,
-      ).toBe(true);
+        [...catalog!].filter((key) => !isOwn(key)).length,
+        `«${pair}» has no two projects of the catalog`,
+      ).toBeGreaterThan(1);
+      expect([...company!].some(isOwn), `«${pair}» has no project the company made`).toBe(true);
     }
+    // Every contradiction an answer shows is one of the pairs.
+    const known = Object.values(ANSWERS.pairs).map((p) => p.between.join(" "));
+    for (const c of ANSWERS.guess)
+      for (const l of c.lines)
+        if (l.field === "project" && l.also)
+          expect(known, `«${c.id}» shows a pair with no name`).toContain(
+            `${l.source} ${l.also[0]}`,
+          );
   });
 
   it.each(ANSWERS.rows.map((c) => [c.id, c] as const))("row in its context: %s", (_, c) => {

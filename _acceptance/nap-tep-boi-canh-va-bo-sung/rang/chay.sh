@@ -108,6 +108,7 @@ case "${1:-}" in
   E6)
     db "AC-5 · several projects in one file" "$DBT"
     db "AC-5 · one open listing for one unit" "$DBT"
+    db "AC-5 · an undo as if the import had never run" "$DBT"
     ;;
   E7) unit "price unit of the file" tests/nap-tep-boi-canh-gia.test.ts ;;
   E8)

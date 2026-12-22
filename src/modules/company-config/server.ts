@@ -34,6 +34,8 @@ export {
   saveTemplate,
   keepUnitProject,
   setUnitProject,
+  settleUnitPlaces,
+  type SettledPlace,
   type CodeLookupResult,
   type CompanyLayer,
   type LabelableConcept,

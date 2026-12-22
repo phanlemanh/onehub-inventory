@@ -735,6 +735,55 @@ export async function keepUnitProject(c: DbClient, id: string): Promise<void> {
   );
 }
 
+/** Where a unit stands once an import is undone, when it is still in one of these projects by key. */
+export interface SettledPlace {
+  unit: string;
+  keys: readonly string[];
+  /** The phân khu the imports had said, the undone one among them; another one is a person's. */
+  had?: string;
+  /** The place another import says, or none. */
+  place: UnitPlace | null;
+}
+
+/**
+ * Puts units where they stand without an undone import (row NT-D). A project only imports say becomes the place given:
+ * another import's, looked up in the catalog again, or none, and then the match goes with it. A project a person said
+ * stays with its match, and beside it only a phân khu that is still the one the imports had said follows the place given.
+ */
+export async function settleUnitPlaces(
+  c: DbClient,
+  settled: readonly SettledPlace[],
+): Promise<void> {
+  if (settled.length === 0) return;
+  await c.query(
+    `update company_pending_units p
+        set subdivision_key = case when p.project_source = 'Typed' then p.subdivision_key else s.catalog end,
+            pending_subdivision_id = case when p.project_source = 'Typed' then p.pending_subdivision_id else s.own end,
+            project_source = case when p.project_source = 'Typed' then 'Typed' else s.source end,
+            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,
+            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,
+            complex_name = case when p.project_source <> 'Typed' or p.complex_name is not distinct from s.had
+                                then s.complex else p.complex_name end,
+            complex_source = case when p.project_source <> 'Typed' or p.complex_name is not distinct from s.had
+                                  then s.complex_by else p.complex_source end
+       from jsonb_to_recordset($1::jsonb)
+            s(unit uuid, keys jsonb, had text, catalog text, own uuid, source text, complex text, complex_by text)
+      where p.id = s.unit and p.retired_at is null and p.project_source is not null
+        and s.keys ? coalesce(p.subdivision_key, p.pending_subdivision_id::text)`,
+    [
+      JSON.stringify(
+        settled.map(({ unit, keys, had, place }) => {
+          const [catalog, own, source, complex, complex_by] = place ? placeParams(place) : [];
+          return { unit, keys, had: complexNameOf(had), catalog, own, source, complex, complex_by };
+        }),
+      ),
+    ],
+  );
+  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did.
+  const ids = settled.filter((s) => s.place && s.keys.length > 1).map((s) => s.unit);
+  if (ids.length > 0) await matchPendingIn(c, { ids }, "second-offer");
+}
+
 /**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
  * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
