@@ -1,0 +1,312 @@
+[
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      mark: \"ask\",\n      why: \"two-places\",",
+  "to": "      mark: \"fixed\",\n      why: \"two-places\",",
+  "says": "settled «Khu đô thị Sông Mẫu» though the title row says another"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    ? [{ project: choiceOf(short), source, example: text, sure: false, why: \"initials\" }]",
+  "to": "    ? [{ project: choiceOf(short), source, example: text, sure: true, why: \"initials\" }]",
+  "says": "initials «SM» settled without a question"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    if (!x) return;\n",
+  "to": "    if (!x || wide) return;\n",
+  "says": "sheet «B» lost to the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "const one = areas.every((a) => sameProject(a.project, last.project));",
+  "to": "const one = areas.length === 1;",
+  "says": "one project with three subdivisions still asked"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  const out: AboutLine[] = [];\n",
+  "to": "  const out: AboutLine[] = [];\n  if (names.areas.length > 0) return [fromAreas(names.areas)];\n",
+  "says": "work area beat the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  if (!last) return blank(\"project\", \"ask\");",
+  "to": "  if (!last) return { ...blank(\"project\", \"ask\"), contexts: [{ scope: \"file\", project: null, source: \"person\" }] };",
+  "says": "project guessed from nothing"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "filled.length === 1 ? filled[0]!",
+  "to": "filled.length >= 1 ? filled[0]!",
+  "says": "row 0 with a price became a group"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "[...read.textRows, ...read.notes]",
+  "to": "[...read.notes]",
+  "says": "group row 0 made a unit"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "...(project ? { project } : {}),",
+  "to": "...(project && !running.project ? { project } : {}),",
+  "says": "row 4 kept the project of the group above"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "    ...rest,\n",
+  "to": "",
+  "says": "row 2 lost its project at a subdivision row"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "else if (words.at !== unitAt || !looksLikeCode(words.text)) out.notes.push(r);",
+  "to": "else if (words.at !== unitAt || !looksLikeCode(words.text)) {\n      out.notes.push(r);\n      close(r);\n      running = {};\n    }",
+  "says": "a note row ended the group"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "against === \"differs\" && a.kinds?.[groupKey(own.kind!.text)] === \"change\"",
+  "to": "against === \"differs\"",
+  "says": "company cell «Biệt thự» overwritten without an answer"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "a.stories === \"take\" ? storiesIn",
+  "to": "a.stories !== \"blank\" ? storiesIn",
+  "says": "stories written before «Lấy»"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "if (isFormulaError(own.text) || own.cell.value === null) return null;",
+  "to": "if (isFormulaError(own.text)) return \"empty\";\n  if (own.cell.value === null) return null;",
+  "says": "formula error taken as an empty cell"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "    ...(complex ? { complex } : {}),\n",
+  "to": "    ...(complex ? { complex } : {}),\n    ...({ direction: \"East\" } as object),\n",
+  "says": "direction supplemented"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "property_sub_type = coalesce(excluded.property_sub_type, w.property_sub_type)",
+  "to": "property_sub_type = excluded.property_sub_type",
+  "says": "a later import wiped what an earlier one said"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "      if (!same) {\n",
+  "to": "      if (same || !same) {\n",
+  "says": "undo removed a work area another import still uses"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": ".toSorted(([a], [b]) => (a < b ? -1 : 1))",
+  "to": "",
+  "says": "an import that finished at the same time failed"
+ },
+ {
+  "eval": "E11",
+  "file": "db/migrations/066_boi_canh_va_vung_lam_viec.sql",
+  "from": "alter table company_work_areas force row level security;",
+  "to": "",
+  "says": "company_work_areas: row security not forced"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/store.ts",
+  "from": "${only.onlyWithout ? \"and subdivision_key is null and pending_subdivision_id is null\" : \"\"}",
+  "to": "",
+  "says": "unit LK05-12 moved to another project"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-context.tsx",
+  "from": "contexts: settledOf(answered(lines, a.answers)),",
+  "to": "contexts: answered(lines, a.answers).flatMap((l) => l.contexts),",
+  "says": "unanswered guess was sent as settled"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "        if (!(await refresh(table, choices, next))) return;\n",
+  "to": "        if (!(await refresh(table, choices, next))) return;\n        void fetch(\"/api/v1/company-layer/work-areas\", { method: \"POST\", body: \"{}\" });\n",
+  "says": "1 write before apply, expected 0"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-context.tsx",
+  "from": "import { ProjectField, projectToSend, type ProjectDraft } from \"@/modules/company-config/ui\";",
+  "to": "import { projectToSend, type ProjectDraft } from \"@/modules/company-config/ui\";\nconst ProjectField = ({ id, draft }: { id: string; draft: ProjectDraft; onChange: unknown }) => (\n  <input id={id} role=\"combobox\" readOnly value={draft.pick?.name ?? \"\"} />\n);",
+  "says": "project row is not the shared project field"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "about: bodyOf(a) }",
+  "to": "about: a ? bodyOf(openAgain(a)) : undefined }",
+  "says": "preview call carries no context"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (full.ok) return { value: full.value, why: \"price-read\" };\n  if (!bare ||",
+  "to": "  if (full.ok)\n    return { value: full.value * (unit === \"Billion\" && /tr/.test(raw) ? 1000 : 1), why: \"price-read\" };\n  if (!bare ||",
+  "says": "cell «980tr» read as billions"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (bare && unit === \"MillionPerSqm\") return null;",
+  "to": "  if (bare && unit === \"MillionPerSqm\") return { value: 7_500_000_000, why: \"price-read\" };",
+  "says": "price computed from the area"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (bare && unit === \"MillionPerSqm\") return null;",
+  "to": "  if (bare && unit === \"MillionPerSqm\") return { value: 7_500_000_000, why: \"price-read\" };",
+  "says": "price per square metre written as a whole price"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/store.ts",
+  "from": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length);",
+  "to": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) =>\n    input.rowOffset > 0 && x.facts?.priceAs ? { ...x, facts: { ...x.facts, priceAs: \"Billion\" as const, priceMedian: undefined } } : x,\n  );",
+  "says": "row 201 price written as billions, expected millions"
+ },
+ {
+  "eval": "E10",
+  "file": "src/modules/imports/table.ts",
+  "from": "  if (words.size === 0) return columns;",
+  "to": "  if (words.size === 0)\n    return columns.map((c) => ({\n      ...c,\n      header: `${c.header} ${ctx.about?.contexts[0]?.project?.name ?? \"\"}`.trim(),\n    }));",
+  "says": "the model input changed with the context"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "to": "    contexts: input.rowOffset > 0 ? [] : contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "says": "row 201 has no project"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    .update(JSON.stringify([headers, choices, ...(about ? [about] : [])]))",
+  "to": "    .update(JSON.stringify([headers, choices, about === undefined]))",
+  "says": "batch 2 wrote with another context"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "  ...(kind ? { propertySubType: kind } : {}),",
+  "to": "  propertySubType: kind ?? { value: \"Townhouse\" as const, source: \"Supplemented\" as const },",
+  "says": "blank context wrote kind"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "  let learnedWords: LearnedItem[] | undefined;",
+  "to": "  if (learned.workAreas && !input.last)\n    await rememberWorkAreas(\n      runAs,\n      learned.workAreas.map((x) => ({ ...x, lastUsedAt: new Date().toISOString() })),\n    );\n  let learnedWords: LearnedItem[] | undefined;",
+  "says": "work area kept from an unfinished import"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "  if (!areas?.length) return;\n",
+  "to": "  if (areas !== null) return;\n",
+  "says": "undone import still guessed"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  areas.toSorted((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt));",
+  "to": "  areas.toSorted((a, b) => a.lastUsedAt.localeCompare(b.lastUsedAt));",
+  "says": "guessed Sông, the last import chose Đồi"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/shape.ts",
+  "from": "    sheets.push({ name: s.name, from,",
+  "to": "    sheets.push({ name: null, from,",
+  "says": "of sheet «Đồi Mẫu» has project"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    const from = Math.max(c.from - rowOffset, 0);",
+  "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;",
+  "says": "row 201 lost the group of row 190"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/imports/store.ts",
+  "from": "(source === \"column\" ? \"File\" : \"Supplemented\");",
+  "to": "(source === undefined ? \"Supplemented\" : \"File\");",
+  "says": "filled project reads as from the file"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  if (own === null || (source === \"Supplemented\" && catalogValue !== null))",
+  "to": "  if (own === null)",
+  "says": "catalog value hidden by a supplemented one"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  if (own === null || (source === \"Supplemented\" && catalogValue !== null))",
+  "to": "  if (own === null || (source !== \"Typed\" && catalogValue !== null))",
+  "says": "answered stories replaced by the catalog"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  return { matched, waiting: rows.length - matched };",
+  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Single Family Residence' where property_sub_type_source = 'Supplemented'\",\n  );\n  return { matched, waiting: rows.length - matched };",
+  "says": "catalog value copied into the listing"
+ },
+ {
+  "eval": "E11",
+  "file": "db/migrations/066_boi_canh_va_vung_lam_viec.sql",
+  "from": "for select\n  using (company_id = app.current_company_id());",
+  "to": "for select\n  using (true);",
+  "says": "company B guessed from company A"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/save-door.ts",
+  "from": "=== \"propertySubType\") ? named : \"Typed\";",
+  "to": "=== \"propertySubType\") ? named : (\"Supplemented\" as \"Typed\");",
+  "says": "edited value still says supplemented"
+ },
+{"eval": "E12", "file": "src/modules/imports/store.ts", "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),", "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),", "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"},
+{"eval": "E12", "file": "src/modules/listings/inventory-read.ts", "from": "      const complex = m ? m.complexName : r.pending_complex;", "to": "      const complex = m?.complexName;", "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"},
+{"eval": "E5", "file": "src/modules/imports/file-context.ts", "from": "    const from = Math.max(c.from - rowOffset, 0);", "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;", "says": "lost the kind of the first group row"},
+{"eval": "E8", "file": "src/modules/imports/table.ts", "from": "new Set([\"proposal-against\", \"context-differs\"])", "to": "new Set([\"proposal-against\"])", "says": "the company's «Biệt thự», not answered, was not written as said"},
+{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "if (hold === \"none\" || !found.length) return new Set();", "to": "if (found.length >= 0) return new Set();", "says": "two open listings on one unit after an import"},
+{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "    if (!own.has(f.id)) continue;\n", "to": "", "says": "a unit without a listing was held back"},
+{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "select pg_advisory_xact_lock(", "to": "select (", "says": "two open listings on one unit from two passes at once"},
+{"eval": "E6", "file": "src/modules/listings/add-listing.ts", "from": "  await holdMatches(c);\n", "to": "", "says": "two open listings on one unit after an add by hand"},
+{"eval": "E6", "file": "src/modules/listings/listings-http.ts", "from": "if (project !== undefined) await holdMatches(c);", "to": "", "says": "two open listings on one unit after a record is saved"}
+]

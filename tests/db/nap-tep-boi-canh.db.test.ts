@@ -1,0 +1,1572 @@
+// Row NT-D (nap-tep-boi-canh-va-bo-sung) on Postgres. The groups are named after the criteria of the record, and
+// _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh runs each by its name.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import {
+  addPendingUnit,
+  assignPendingUnitProject,
+  setUnitProject,
+  type RunAs,
+} from "@/modules/company-config/store";
+import type { WorkArea } from "@/modules/company-config/work-area";
+import {
+  forgetWorkAreas,
+  readContextNames,
+  rememberWorkAreas,
+} from "@/modules/company-config/work-areas";
+import {
+  answered,
+  settledOf,
+  tableOfShape,
+  type AboutAnswers,
+  type FileAbout,
+  type ImportContext,
+  type MarkedTable,
+} from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { BATCH_ROWS } from "@/modules/imports/server";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany } from "@/modules/identity/with-company";
+import { label } from "@/modules/company-config";
+import { matchPendingUnits } from "@/modules/company-config/server";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { effectiveAttributes, effectiveStories } from "@/modules/listings/unit-attributes";
+
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { migrate } from "./helpers";
+
+vi.mock("server-only", () => ({}));
+
+const AREAS = "company_work_areas";
+const code = (e: unknown) => (e as { code?: string }).code;
+
+describe("AC-10 · two companies", () => {
+  let w: World;
+  const project = {} as Record<"A" | "B", string>;
+  const area = {} as Record<"A" | "B", string>;
+
+  beforeAll(async () => {
+    w = await world("boi_canh_hai_san");
+    for (const k of ["A", "B"] as const) {
+      project[k] = (
+        await w.db.owner.query<{ id: string }>(
+          "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text",
+          [w[k], `[MAU] ${k}`],
+        )
+      ).rows[0]!.id;
+      area[k] = (
+        await w.db.owner.query<{ id: string }>(
+          `insert into ${AREAS} (company_id, pending_subdivision_id, subdivision_name) values ($1, $2, $3) returning id::text`,
+          [w[k], project[k], `[MAU] ${k}`],
+        )
+      ).rows[0]!.id;
+    }
+  });
+  afterAll(() => dropWorld(w));
+
+  /** One statement as `who` in `company`: how many rows it touched, or «refused»; rolled back. */
+  const touch = (who: Person, company: string, sql: string, values: unknown[] = []) =>
+    asPerson(w, who, company, async (c) => {
+      try {
+        return (await c.query(sql, values)).rowCount ?? 0;
+      } catch (err) {
+        if (code(err) === "42501") return "refused";
+        throw err;
+      }
+    });
+  const ADD = `insert into ${AREAS} (company_id, pending_subdivision_id, subdivision_name, complex_name, complex_key)
+               values ($1, $2, '[MAU]', 'Khu 2', 'khu 2')`;
+
+  it("the table forces its rules on every reader", async () => {
+    const { rows } = await w.db.owner.query<{ on: boolean; forced: boolean }>(
+      `select relrowsecurity as on, relforcerowsecurity as forced from pg_class where oid = to_regclass('${AREAS}')`,
+    );
+    expect(rows[0], `${AREAS}: row security not forced`).toEqual({
+      on: true,
+      forced: true,
+    });
+  });
+
+  it("company B reads, adds, changes and removes nothing of company A", async () => {
+    const seen = await asPerson(w, "Y", w.B, async (c) => {
+      const { rows } = await c.query(`select subdivision_name as n from ${AREAS}`);
+      return (rows as { n: string }[]).map((r) => r.n);
+    });
+    expect(seen).toEqual([]); // Y is CompanyAdmin of B: no import, no work area
+    // X imports for A and is CompanyAdmin of B, so a list agent of B is made here: the strongest reader B has.
+    await w.db.owner.query(
+      "update company_members set roles = '{ListAgent,TeamLead}' where company_id = $1 and user_id = $2",
+      [w.B, w.id.Y],
+    );
+    const names = await asPerson(w, "Y", w.B, async (c) => {
+      const { rows } = await c.query(`select subdivision_name as n from ${AREAS}`);
+      return (rows as { n: string }[]).map((r) => r.n);
+    });
+    expect(names).toEqual(["[MAU] B"]);
+    const byId = [area.A];
+    expect(await touch("Y", w.B, ADD, [w.A, project.A])).toBe("refused");
+    expect(
+      await touch("Y", w.B, `update ${AREAS} set price_unit = 'Dong' where id = $1`, byId),
+    ).toBe(0);
+    expect(await touch("Y", w.B, `delete from ${AREAS} where id = $1`, byId)).toBe(0);
+    // A row of B never points at a project A made: the key is the pair.
+    await expect(
+      withCompany(w.pool, { userId: w.id.Y, companyId: w.B }, (c) =>
+        c.query(ADD, [w.B, project.A]),
+      ),
+    ).rejects.toMatchObject({ code: "23503" });
+  });
+
+  it("the buyer agent and the company admin have no way in; the list agent and the team lead do", async () => {
+    for (const who of ["BA", "CA"] as const) {
+      expect(await touch(who, w.A, `select 1 from ${AREAS}`), who).toBe(0);
+      expect(await touch(who, w.A, ADD, [w.A, project.A]), who).toBe("refused");
+      expect(await touch(who, w.A, `update ${AREAS} set last_used_at = now()`), who).toBe(0);
+      expect(await touch(who, w.A, `delete from ${AREAS}`), who).toBe(0);
+    }
+    for (const who of ["LA", "TL"] as const) {
+      expect(await touch(who, w.A, `select 1 from ${AREAS}`), who).toBe(1);
+      expect(await touch(who, w.A, ADD, [w.A, project.A]), who).toBe(1);
+      expect(await touch(who, w.A, `update ${AREAS} set last_used_at = now()`), who).toBe(1);
+      expect(await touch(who, w.A, `delete from ${AREAS}`), who).toBe(1);
+    }
+  });
+
+  it("one row for one place, and exactly one project on it", async () => {
+    const again = `insert into ${AREAS} (company_id, pending_subdivision_id, subdivision_name) values ($1, $2, '[MAU]')`;
+    await expect(w.db.owner.query(again, [w.A, project.A])).rejects.toMatchObject({
+      code: "23505",
+    });
+    await expect(
+      w.db.owner.query(`insert into ${AREAS} (company_id, subdivision_name) values ($1, '[MAU]')`, [
+        w.A,
+      ]),
+    ).rejects.toMatchObject({
+      code: "23514",
+      constraint: `${AREAS}_one_project`,
+    });
+  });
+
+  it("applying migration 066 a second time changes nothing", async () => {
+    const shape = async () =>
+      (
+        await w.db.owner.query(
+          `select conrelid::regclass::text as t, conname, pg_get_constraintdef(oid) as def from pg_constraint
+            where conrelid in ('${AREAS}'::regclass, 'listings'::regclass, 'company_pending_units'::regclass)
+           union all
+           select tablename, policyname, concat_ws(' / ', permissive, cmd, qual, with_check) from pg_policies
+            where tablename = '${AREAS}'
+           order by 1, 2`,
+        )
+      ).rows;
+    const before = await shape();
+    expect(before.length).toBeGreaterThan(20);
+    await w.db.owner.query("delete from schema_migrations where name like '066_%'");
+    migrate(w.db.name);
+    expect(await shape()).toEqual(before);
+  });
+});
+
+const DAY = (d: number) => `2026-12-${String(d).padStart(2, "0")}T00:00:00.000Z`;
+
+describe("AC-3 · the company's work areas", () => {
+  let w: World;
+  let own = "";
+  const as =
+    (who: Person): RunAs =>
+    (fn) =>
+      withCompany(w.pool, { userId: w.id[who], companyId: w.A }, fn);
+  const SONG = { subdivisionKey: "mau-song" };
+  const area = (over: Partial<WorkArea> = {}): WorkArea => ({
+    project: SONG,
+    subdivisionName: "Khu đô thị Sông Mẫu",
+    lastUsedAt: DAY(1),
+    ...over,
+  });
+  const rows = async () =>
+    (
+      await w.db.owner.query(
+        `select coalesce(subdivision_key, 'own') as project, complex_name as complex, property_sub_type as kind,
+                price_unit as price, extract(day from last_used_at at time zone 'UTC')::int as day
+           from ${AREAS} order by 1, 2 nulls first`,
+      )
+    ).rows;
+
+  beforeAll(async () => {
+    w = await world("boi_canh_vung");
+    await w.db.owner.query(
+      `insert into catalog_nodes (slug, name, node_type) values
+         ('mau-song', 'Khu đô thị Sông Mẫu', 'project'), ('mau-doi', 'Khu đô thị Đồi Mẫu', 'project')`,
+    );
+    await w.db.owner.query(
+      `insert into catalog_nodes (slug, name, node_type, subdivision_slug)
+       values ('mau-song-ben', 'Khu Bến Thuyền', 'complex', 'mau-song')`,
+    );
+    own = (
+      await w.db.owner.query<{ id: string }>(
+        `insert into company_pending_subdivisions (company_id, name, name_key)
+         values ($1, 'Làng Hồ Mẫu', 'lang ho mau') returning id::text`,
+        [w.A],
+      )
+    ).rows[0]!.id;
+  });
+  afterAll(() => dropWorld(w));
+
+  it("what one person's import was about is there for the next person, and a word not said is kept", async () => {
+    await rememberWorkAreas(as("LA"), [
+      area({
+        complexName: "Khu Bến Thuyền",
+        propertySubType: "Townhouse",
+        priceUnit: "Billion",
+      }),
+    ]);
+    await rememberWorkAreas(as("TL"), [
+      area({
+        complexName: "KHU BẾN THUYỀN",
+        priceUnit: "Million",
+        lastUsedAt: DAY(3),
+      }),
+    ]);
+    expect(await rows(), "a later import wiped what an earlier one said").toEqual([
+      {
+        project: "mau-song",
+        complex: "Khu Bến Thuyền",
+        kind: "Townhouse",
+        price: "Million",
+        day: 3,
+      },
+    ]);
+    const names = await readContextNames(as("X"));
+    expect(names.areas, "the next import knows nothing of the last one").toEqual([
+      {
+        project: SONG,
+        subdivisionName: "Khu đô thị Sông Mẫu",
+        complexName: "Khu Bến Thuyền",
+        propertySubType: "Townhouse",
+        priceUnit: "Million",
+        lastUsedAt: DAY(3),
+      },
+    ]);
+    expect(names.projects.map((p) => p.name)).toEqual([
+      "Khu đô thị Đồi Mẫu",
+      "Khu đô thị Sông Mẫu",
+    ]);
+    expect(names.complexes).toEqual([{ subdivisionKey: "mau-song", name: "Khu Bến Thuyền" }]);
+  });
+
+  it("twenty imports that finish at once on two places in either order leave two rows, and none fails", async () => {
+    await w.db.owner.query(`delete from ${AREAS}`);
+    const two = [
+      area({ lastUsedAt: DAY(2) }),
+      area({
+        project: { subdivisionKey: "mau-doi" },
+        subdivisionName: "Khu đô thị Đồi Mẫu",
+        lastUsedAt: DAY(2),
+      }),
+    ];
+    const done = await Promise.allSettled(
+      Array.from({ length: 20 }, (_, i) =>
+        rememberWorkAreas(as(i % 2 ? "LA" : "TL"), i % 3 ? two : two.toReversed()),
+      ),
+    );
+    expect(
+      done.filter((d) => d.status === "rejected"),
+      "an import that finished at the same time failed",
+    ).toEqual([]);
+    expect(await rows()).toHaveLength(2);
+  });
+
+  it("undoing forgets only what no import left standing says", async () => {
+    await w.db.owner.query(`delete from ${AREAS}`);
+    const first = area({ propertySubType: "Townhouse", lastUsedAt: DAY(2) });
+    const second = area({
+      propertySubType: "Condominium",
+      priceUnit: "Dong",
+      lastUsedAt: DAY(5),
+    });
+    await rememberWorkAreas(as("LA"), [first]);
+    await rememberWorkAreas(as("LA"), [second]);
+    await forgetWorkAreas(as("LA"), [second], async () => [first]);
+    expect(await rows(), "undo removed a work area another import still uses").toEqual([
+      {
+        project: "mau-song",
+        complex: null,
+        kind: "Townhouse",
+        price: null,
+        day: 2,
+      },
+    ]);
+    await forgetWorkAreas(as("LA"), [first], async () => []);
+    expect(await rows(), "a place no import names is still remembered").toEqual([]);
+  });
+
+  it("a project the company made is known while a waiting unit carries it, and left out after", async () => {
+    const place = {
+      project: { pendingSubdivisionId: own },
+      projectSource: "Supplemented" as const,
+    };
+    const added = await addPendingUnit(as("LA"), { rawCode: "LH-01", place });
+    expect(added.ok).toBe(true);
+    await rememberWorkAreas(as("LA"), [
+      area({
+        project: { pendingSubdivisionId: own },
+        subdivisionName: "Làng Hồ Mẫu",
+      }),
+    ]);
+    const known = await readContextNames(as("TL"));
+    expect(known.areas.map((a) => a.subdivisionName)).toEqual(["Làng Hồ Mẫu"]);
+    expect(known.projects.at(-1)).toEqual({
+      source: "company",
+      pendingSubdivisionId: own,
+      name: "Làng Hồ Mẫu",
+    });
+    await w.db.owner.query(
+      "update company_pending_units set retired_at = now() where raw_code = 'LH-01'",
+    );
+    expect((await readContextNames(as("TL"))).areas).toEqual([]);
+  });
+});
+
+describe("AC-5 · several projects in one file", () => {
+  let w: World;
+  const run: RunAs = (fn) => withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, fn);
+  const SONG = { subdivisionKey: "mau-song" };
+  const DOI = { subdivisionKey: "mau-doi" };
+  const unit = async (code: string) =>
+    (
+      await w.db.owner.query(
+        `select subdivision_key as project, project_source as said, complex_name as complex, complex_source as by
+           from company_pending_units where raw_code = $1`,
+        [code],
+      )
+    ).rows[0];
+
+  beforeAll(async () => {
+    w = await world("boi_canh_cho");
+    await w.db.owner.query(
+      `insert into catalog_nodes (slug, name, node_type) values
+         ('mau-song', 'Khu đô thị Sông Mẫu', 'project'), ('mau-doi', 'Khu đô thị Đồi Mẫu', 'project')`,
+    );
+  });
+  afterAll(() => dropWorld(w));
+
+  it("a waiting unit is made with its project and phân khu, each with who said it", async () => {
+    const added = await addPendingUnit(run, {
+      rawCode: "LK05-12",
+      place: {
+        project: SONG,
+        projectSource: "Supplemented",
+        complex: { name: " Khu Bến Thuyền ", source: "File" },
+      },
+    });
+    expect(added.ok).toBe(true);
+    expect(await unit("LK05-12")).toEqual({
+      project: "mau-song",
+      said: "Supplemented",
+      complex: "Khu Bến Thuyền",
+      by: "File",
+    });
+  });
+
+  it("an import gives a project only to a unit that has none; a person's change makes it the company's", async () => {
+    const id = async (code: string) =>
+      (
+        await w.db.owner.query<{ id: string }>(
+          "select id::text from company_pending_units where raw_code = $1",
+          [code],
+        )
+      ).rows[0]!.id;
+    await addPendingUnit(run, { rawCode: "LK05-13" });
+    const import_ = {
+      onlyWithout: true,
+      source: "Supplemented",
+      complex: { name: "Khu Rừng Thông", source: "Supplemented" },
+    } as const;
+    const both = [await id("LK05-12"), await id("LK05-13")];
+    await run((c) => setUnitProject(c, both, DOI, import_));
+    expect(await unit("LK05-12"), "unit LK05-12 moved to another project").toMatchObject({
+      project: "mau-song",
+      complex: "Khu Bến Thuyền",
+    });
+    expect(await unit("LK05-13")).toEqual({
+      project: "mau-doi",
+      said: "Supplemented",
+      complex: "Khu Rừng Thông",
+      by: "Supplemented",
+    });
+    await run((c) => setUnitProject(c, [both[1]!], DOI));
+    expect(await unit("LK05-13")).toMatchObject({
+      said: "Typed",
+      complex: "Khu Rừng Thông",
+    });
+    await run((c) => setUnitProject(c, [both[1]!], SONG));
+    expect(await unit("LK05-13"), "the phân khu of the project before stayed").toEqual({
+      project: "mau-song",
+      said: "Typed",
+      complex: null,
+      by: null,
+    });
+    await run((c) => setUnitProject(c, [both[1]!], null));
+    expect(await unit("LK05-13")).toEqual({
+      project: null,
+      said: null,
+      complex: null,
+      by: null,
+    });
+  });
+});
+
+// ---- the import through its real door ---------------------------------------------------------------------------------
+
+const ORIGIN = "http://127.0.0.1:3487";
+const HEADERS = [label("Unit"), label("ListPrice"), label("PropertySubType")];
+const SONG_MAU = {
+  choice: { subdivisionKey: "mau-song" },
+  name: "Khu đô thị Sông Mẫu",
+};
+const DOI_MAU = {
+  choice: { subdivisionKey: "mau-doi" },
+  name: "Khu đô thị Đồi Mẫu",
+};
+interface Table {
+  headers: string[];
+  rows: string[][];
+}
+/** Codes in the low-rise form, forty to a row of houses: LK01-01, LK01-02 … */
+const codeAt = (i: number, block = "LK") =>
+  `${block}${String(Math.floor(i / 40) + 1).padStart(2, "0")}-${String((i % 40) + 1).padStart(2, "0")}`;
+const rowsOf = (n: number, price: (i: number) => string = () => "5,2 tỷ", block = "LK") =>
+  Array.from({ length: n }, (_, i) => [codeAt(i, block), price(i), ""]);
+const originOf = (rows: number, fileName = "bang.xlsx"): FileAbout["origin"] => ({
+  fileName,
+  sheets: [{ name: "Trang tính1", from: 0, to: rows, titleRows: [] }],
+});
+const said = (c: Partial<ImportContext>): ImportContext => ({
+  scope: "file",
+  source: "person",
+  ...c,
+});
+
+/** One company with the two projects of the catalog, its real door, and what its people do through it. */
+async function office(suffix: string) {
+  const w = await world(suffix);
+  await w.db.owner.query(
+    `insert into catalog_nodes (slug, name, node_type, subdivision_slug) values
+       ('mau-song', 'Khu đô thị Sông Mẫu', 'project', null), ('mau-doi', 'Khu đô thị Đồi Mẫu', 'project', null)`,
+  );
+  const sent = captureSender();
+  const deps: LoginDeps = {
+    pool: w.pool,
+    secret: "test-secret-boi-canh",
+    sender: sent.sender,
+  };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const h = createImportsHandlers({ door, withCompany });
+  const listings = createListingsHandlers({
+    door,
+    withCompany,
+    now: () => new Date(),
+  });
+  const request = (path: string, method: string, body?: unknown, cookie?: string) =>
+    new Request(`${ORIGIN}/api/v1/${path}`, {
+      method,
+      headers: {
+        "content-type": "application/json",
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const cookies = new Map<Person, string>();
+  const cookieOf = async (who: Person) => {
+    const known = cookies.get(who);
+    if (known) return known;
+    const email = w.email[who];
+    await auth.requestCode(request("auth/code", "POST", { email }));
+    const otp = [...sent.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(request("auth/session", "POST", { email, code: otp }));
+    const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    cookies.set(who, cookie);
+    return cookie;
+  };
+  const choices = {};
+  const preview = async (who: Person, t: Table, about?: FileAbout) => {
+    const res = await h.preview(
+      request("imports/preview", "POST", { ...t, choices, about }, await cookieOf(who)),
+    );
+    expect(res.status).toBe(200);
+    return (await res.json()) as MarkedTable;
+  };
+  const open = async (who: Person, t: Table, about?: FileAbout) => {
+    const m = await preview(who, t, about);
+    const res = await h.open(
+      request(
+        "imports",
+        "POST",
+        {
+          ...t,
+          choices,
+          about,
+          fileName: "bang.xlsx",
+          sheetName: "Trang tính1",
+          listAgentUserId: w.id.LA,
+          expected: { ...m.counts, createCount: m.createCount },
+        },
+        await cookieOf(who),
+      ),
+    );
+    const body = (await res.json()) as { id?: string; error?: string };
+    return { m, status: res.status, ...body };
+  };
+  const batch = async (who: Person, id: string, t: Table, b: number, about?: FileAbout) =>
+    h.batch(
+      request(
+        `imports/${id}/batches`,
+        "POST",
+        {
+          headers: t.headers,
+          rows: t.rows.slice(b * BATCH_ROWS, (b + 1) * BATCH_ROWS),
+          choices,
+          about,
+          batchNo: b,
+          rowOffset: b * BATCH_ROWS,
+          last: (b + 1) * BATCH_ROWS >= t.rows.length,
+        },
+        await cookieOf(who),
+      ),
+      id,
+    );
+  /** The whole import as the screen does it: preview, open, every batch. */
+  const apply = async (who: Person, t: Table, about?: FileAbout) => {
+    const { m, id, error, status } = await open(who, t, about);
+    expect(status, error).toBe(201);
+    for (let b = 0; b * BATCH_ROWS < t.rows.length; b += 1) {
+      const res = await batch(who, id!, t, b, about);
+      expect(res.status, ((await res.clone().json()) as { error?: string }).error).toBe(200);
+    }
+    return { m, id: id! };
+  };
+  /** One change of a listing through its own door, as the record sends it. */
+  const change = async (who: Person, id: string, body: unknown) => {
+    const { version } = (
+      await sql<{ version: number }>("select version from listings where id::text = $1", [id])
+    )[0]!;
+    const res = await listings.change(
+      request(`listings/${id}`, "PATCH", { version, change: body }, await cookieOf(who)),
+      id,
+    );
+    expect(res.status, await res.clone().text()).toBe(200);
+  };
+  const undo = async (who: Person, id: string) => {
+    const res = await h.undo(request(`imports/${id}/undo`, "POST", {}, await cookieOf(who)), id);
+    expect(res.status).toBe(200);
+  };
+  const sql = async <T>(text: string, values: unknown[] = []) =>
+    (await w.db.owner.query(text, values)).rows as T[];
+  /** Every unit an import made or used, by its code, with its place and what its listing took. */
+  const units = async (id: string) =>
+    new Map(
+      (
+        await sql<{ code: string } & Record<string, unknown>>(
+          `select p.raw_code as code, coalesce(n.name, s.name) as project, p.project_source as said,
+                  p.complex_name as complex, p.complex_source as by, l.property_sub_type as kind,
+                  l.property_sub_type_source as kind_said, l.stories, l.stories_source as stories_said,
+                  l.list_price::float8 as price
+             from listings l join listing_pending_units x on x.listing_id = l.id
+             join company_pending_units p on p.id = x.pending_unit_id
+             left join catalog_nodes n on n.slug = p.subdivision_key
+             left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
+            where l.import_run_id::text = $1`,
+          [id],
+        )
+      ).map(({ code: c, ...rest }) => [c, rest]),
+    );
+  return {
+    w,
+    h,
+    request,
+    cookieOf,
+    preview,
+    open,
+    batch,
+    apply,
+    change,
+    undo,
+    sql,
+    units,
+  };
+}
+type Office = Awaited<ReturnType<typeof office>>;
+
+/** What the screen sends on «Tiếp»: the guess with the person's answers, settled. */
+const settledAbout = (
+  origin: FileAbout["origin"],
+  m: MarkedTable,
+  answers: AboutAnswers = {},
+): FileAbout => ({
+  origin,
+  contexts: settledOf(answered(m.about!.lines, answers)),
+});
+
+describe("AC-2 · every row carries the context", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_mang")));
+  afterAll(() => dropWorld(o.w));
+  const FOUR = [
+    said({ project: SONG_MAU }),
+    said({ complexName: "Khu Bến Thuyền" }),
+    said({ propertySubType: "Townhouse" }),
+    said({ priceUnit: "Billion" }),
+  ];
+  const place = {
+    project: "Khu đô thị Sông Mẫu",
+    said: "Supplemented",
+    complex: "Khu Bến Thuyền",
+    by: "Supplemented",
+    kind: "Townhouse",
+    kind_said: "Supplemented",
+  };
+
+  it("450 rows in three batches take the four things, and an undo takes them away", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(450) };
+    const { m, id } = await o.apply("LA", t, {
+      origin: originOf(450),
+      contexts: FOUR,
+    });
+    expect(m.createCount).toBe(450);
+    const units = await o.units(id);
+    expect(units.size).toBe(450);
+    for (const [i, row] of [0, 200, 400, 449].entries())
+      expect
+        .soft(units.get(codeAt(row)), `row ${row + 1} has no project (${i})`)
+        .toMatchObject(place);
+    expect([...units.values()].filter((u) => u.project !== place.project)).toEqual([]);
+    expect([...units.values()].filter((u) => u.kind_said !== "Supplemented")).toEqual([]);
+    await o.undo("LA", id);
+    expect(await o.sql("select 1 from listings where import_run_id::text = $1", [id])).toEqual([]);
+    const live = "select 1 from company_pending_units where retired_at is null";
+    expect(await o.sql(live)).toEqual([]);
+    expect(await o.sql("select slug from catalog_nodes order by slug")).toHaveLength(2);
+  });
+
+  it("a project the company makes for the file is made once", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(450, undefined, "BT") };
+    const project = {
+      choice: { newSubdivisionName: "Khu Rạch Mẫu" },
+      name: "Khu Rạch Mẫu",
+    };
+    const about = { origin: originOf(450), contexts: [said({ project })] };
+    const { id } = await o.apply("LA", t, about);
+    const made = "select name from company_pending_subdivisions where retired_at is null";
+    expect(await o.sql(made)).toEqual([{ name: "Khu Rạch Mẫu" }]);
+    const units = await o.units(id);
+    expect([...units.values()].filter((u) => u.project !== "Khu Rạch Mẫu")).toEqual([]);
+    expect(units.size).toBe(450);
+  });
+
+  it("a batch with another context than the one opened writes nothing", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(250, undefined, "SH") };
+    const about = {
+      origin: originOf(250),
+      contexts: [said({ project: SONG_MAU })],
+    };
+    const { id } = await o.open("LA", t, about);
+    expect((await o.batch("LA", id!, t, 0, about)).status).toBe(200);
+    const other = { ...about, contexts: [said({ project: DOI_MAU })] };
+    const res = await o.batch("LA", id!, t, 1, other);
+    expect(res.status, "batch 2 wrote with another context").toBe(409);
+    expect(await res.json()).toEqual({ error: "table-changed" });
+    expect((await o.batch("LA", id!, t, 1)).status).toBe(409);
+    expect((await o.units(id!)).size).toBe(200);
+  });
+
+  it("left empty, the four things write nothing the file did not say", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(3, undefined, "NP") };
+    const { id } = await o.apply("LA", t, {
+      origin: originOf(3),
+      contexts: [],
+    });
+    for (const [c, unit] of await o.units(id))
+      for (const [column, value] of Object.entries(unit))
+        expect
+          .soft(value, `blank context wrote ${column} on ${c}`)
+          .toBe(column === "price" ? 5_200_000_000 : null);
+  });
+
+  it("a project that is gone since the preview refuses the import, and nothing is written", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(2, undefined, "PL") };
+    const gone = {
+      choice: { subdivisionKey: "mau-khong-co" },
+      name: "Khu không còn",
+    };
+    const about = { origin: originOf(2), contexts: [said({ project: gone })] };
+    const before = await o.sql("select 1 from import_runs");
+    expect(await o.open("LA", t, about)).toMatchObject({
+      status: 409,
+      error: "project-refused",
+    });
+    expect(await o.sql("select 1 from import_runs")).toHaveLength(before.length);
+  });
+});
+
+describe("AC-3 · the company's work areas, from one import to the next", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_nho_lai")));
+  afterAll(() => dropWorld(o.w));
+  const guess = async (who: Person, block: string) => {
+    const m = await o.preview(
+      who,
+      { headers: HEADERS, rows: rowsOf(2, undefined, block) },
+      { origin: originOf(2) },
+    );
+    const line = m.about!.lines.find((l) => l.field === "project")!;
+    return [line.contexts[0]?.project?.name ?? null, line.source ?? null, line.mark];
+  };
+  const about = (project: ImportContext["project"]): FileAbout => ({
+    origin: originOf(250),
+    contexts: [said({ project: project! }), said({ propertySubType: "Townhouse" })],
+  });
+
+  it("an import left half way is not remembered; a finished one is, for everybody of the company", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(250) };
+    const { id } = await o.open("LA", t, about(SONG_MAU));
+    await o.batch("LA", id!, t, 0, about(SONG_MAU));
+    expect(await guess("TL", "SH"), "work area kept from an unfinished import").toEqual([
+      null,
+      null,
+      "ask",
+    ]);
+    await o.batch("LA", id!, t, 1, about(SONG_MAU));
+    expect(await guess("TL", "SH")).toEqual(["Khu đô thị Sông Mẫu", "work-area", "fixed"]);
+  });
+
+  it("two projects: the newest is filled in and asked; an undo goes back to what still stands", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(2, undefined, "BT") };
+    const second = await o.apply("LA", t, about(DOI_MAU));
+    expect(await guess("TL", "SH"), "guessed Sông, the last import chose Đồi").toEqual([
+      "Khu đô thị Đồi Mẫu",
+      "work-area",
+      "ask",
+    ]);
+    await o.undo("LA", second.id);
+    expect(await guess("TL", "SH"), "undone import still guessed").toEqual([
+      "Khu đô thị Sông Mẫu",
+      "work-area",
+      "fixed",
+    ]);
+  });
+
+  it("the next file is applied with what the block filled in by itself", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(3, undefined, "NP") };
+    const m = await o.preview("TL", t, { origin: originOf(3) });
+    const { id } = await o.apply("TL", t, settledAbout(originOf(3), m));
+    for (const unit of (await o.units(id)).values())
+      expect(unit).toMatchObject({
+        project: "Khu đô thị Sông Mẫu",
+        kind: "Townhouse",
+      });
+  });
+});
+
+describe("AC-5 · several projects in one file, applied", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_nhieu_du_an")));
+  afterAll(() => dropWorld(o.w));
+
+  it("two sheets, a column and a group row each say their rows; the narrowest one wins", async () => {
+    const headers = [label("Unit"), label("ListPrice"), "Dự án"];
+    const first = rowsOf(260, undefined, "LK").map((r) => [...r]);
+    // A group row at 190 (0-based) holds the forty rows under it, over the edge of the first batch.
+    first.splice(190, 0, ["Khu đô thị Đồi Mẫu", "", ""]);
+    first.splice(231, 0, ["Khu đô thị Sông Mẫu", "", ""]);
+    const second = rowsOf(40, undefined, "BT").map((r, i) => [
+      r[0]!,
+      r[1]!,
+      i < 5 ? "Sông Mẫu" : "",
+    ]);
+    const book = [
+      { name: "Sông Mẫu", rows: [headers, ...first], merges: [] },
+      { name: "Đồi Mẫu", rows: [headers, ...second], merges: [] },
+    ];
+    const t = tableOfShape(book, { sheet: 0, headerRow: 0, merged: [1] });
+    const table = { headers: t.headers, rows: t.rows };
+    const origin = { fileName: "hai du an.xlsx", ...t.origin };
+    const m = await o.preview("LA", table, { origin });
+    const about = settledAbout(origin, m);
+    const { m: seen, id } = await o.apply("LA", table, about);
+    expect(seen.createCount, "a group row became a unit").toBe(300);
+    expect(seen.about!.groupRows.count).toBe(2);
+    expect(seen.cells.flat().filter((c) => c.why === "other-project")).toEqual([]);
+    const units = await o.units(id);
+    expect(units.size).toBe(300);
+    const project = (c: string) => units.get(c)?.project;
+    for (let i = 0; i < 260; i += 1)
+      expect
+        .soft(
+          project(codeAt(i)),
+          i >= 199 && i < 230
+            ? `row ${i + 2} lost the group of row 190`
+            : `row ${i} of sheet «Sông Mẫu» has project «${String(project(codeAt(i)))}»`,
+        )
+        .toBe(i >= 190 && i < 230 ? "Khu đô thị Đồi Mẫu" : "Khu đô thị Sông Mẫu");
+    for (let i = 0; i < 40; i += 1)
+      expect
+        .soft(
+          project(codeAt(i, "BT")),
+          `row ${i} of sheet «Đồi Mẫu» has project «${String(project(codeAt(i, "BT")))}»`,
+        )
+        .toBe(i < 5 ? "Khu đô thị Sông Mẫu" : "Khu đô thị Đồi Mẫu");
+    expect(units.get(codeAt(0, "BT"))!.said).toBe("File");
+    expect(units.get(codeAt(9, "BT"))!.said).toBe("Supplemented");
+  });
+
+  it("a waiting unit takes a project only when it has none, and an undo gives it back", async () => {
+    const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+    await addPendingUnit(run, { rawCode: "SH01-01" });
+    await addPendingUnit(run, {
+      rawCode: "SH01-02",
+      place: { project: DOI_MAU.choice, projectSource: "Typed" },
+    });
+    const t = { headers: HEADERS, rows: rowsOf(3, undefined, "SH") };
+    const about = {
+      origin: originOf(3),
+      contexts: [said({ project: SONG_MAU })],
+    };
+    const { m, id } = await o.apply("LA", t, about);
+    expect(m.createCount).toBe(2);
+    expect(m.cells[1]![0]!.why).toBe("other-project");
+    const places = async () =>
+      Object.fromEntries(
+        (
+          await o.sql<{ code: string; project: string | null }>(
+            `select raw_code as code, subdivision_key as project from company_pending_units
+              where raw_code like 'SH01-0%' and retired_at is null`,
+          )
+        ).map((r) => [r.code, r.project]),
+      );
+    expect(await places(), "unit SH01-02 moved to another project").toEqual({
+      "SH01-01": "mau-song",
+      "SH01-02": "mau-doi",
+      "SH01-03": "mau-song",
+    });
+    await o.undo("LA", id);
+    expect(await places(), "a unit kept the project of an undone import").toEqual({
+      "SH01-01": null,
+      "SH01-02": "mau-doi",
+    });
+  });
+});
+
+describe("AC-4 · group rows, applied", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_dong_nhom")));
+  afterAll(() => dropWorld(o.w));
+
+  it("a group row makes no unit and holds the rows under it over two batches; the next one changes only what it says", async () => {
+    const rows = rowsOf(260);
+    rows.splice(150, 0, ["Khu đô thị Đồi Mẫu", "", ""]);
+    rows.splice(0, 0, ["DÃY MẪU 1 · NHÀ LIỀN KỀ", "", ""]);
+    const t = { headers: HEADERS, rows };
+    const about = {
+      origin: originOf(rows.length),
+      contexts: [said({ project: SONG_MAU })],
+    };
+    const { m, id } = await o.apply("LA", t, about);
+    expect(m.about!.groupRows.count, "group rows the preview counts").toBe(2);
+    expect(m.createCount, "a group row became a unit").toBe(260);
+    const units = await o.units(id);
+    expect([...units.keys()].sort()).toEqual(
+      rowsOf(260)
+        .map((r) => r[0]!)
+        .sort(),
+    );
+    for (let i = 0; i < 260; i += 1) {
+      const u = units.get(codeAt(i))!;
+      expect
+        .soft(u.kind, `unit ${codeAt(i)} lost the kind of the first group row`)
+        .toBe("Townhouse");
+      expect
+        .soft(u.project, `unit ${codeAt(i)} has another project than its group`)
+        .toBe(i < 150 ? SONG_MAU.name : DOI_MAU.name);
+    }
+    expect(units.get(codeAt(259))).toMatchObject({ kind_said: "Supplemented" });
+  });
+});
+
+describe("AC-8 · the company's own kind, applied", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_loai_cua_san")));
+  afterAll(() => dropWorld(o.w));
+
+  for (const [name, answer, want, by] of [
+    ["not answered", undefined, "Single Family Residence", "File"],
+    ["«keep»", "keep", "Single Family Residence", "File"],
+    ["«change»", "change", "Townhouse", "Typed"],
+  ] as const)
+    it(`a kind the company wrote against the context, ${name}`, async () => {
+      const block = { undefined: "LK", keep: "BT", change: "SH" }[String(answer)]!;
+      const rows = [
+        [codeAt(0, block), "5,2 tỷ", "Biệt thự"],
+        [codeAt(1, block), "5,3 tỷ", "Nhà phố"],
+      ];
+      const { m, id } = await o.apply(
+        "LA",
+        { headers: HEADERS, rows },
+        {
+          origin: originOf(2),
+          contexts: [said({ project: SONG_MAU }), said({ propertySubType: "Townhouse" })],
+          ...(answer ? { supplement: { kinds: { "biet thu": answer } } } : {}),
+        },
+      );
+      expect(
+        m.cells.map((r) => r.some((c) => c.why === "context-differs")),
+        "only the cell that differs is asked, until it is answered",
+      ).toEqual([answer === undefined, false]);
+      const units = await o.units(id);
+      expect(
+        units.get(rows[0]![0]!),
+        `the company's «Biệt thự», ${name}, was not written as said`,
+      ).toMatchObject({ kind: want, kind_said: by });
+      expect(units.get(rows[1]![0]!), "a kind that agrees is the file's").toMatchObject({
+        kind: "Townhouse",
+        kind_said: "File",
+      });
+    });
+});
+
+describe("AC-5 · one open listing for one unit", () => {
+  let o: Office;
+  const tail = "0".repeat(25);
+  const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+  /** One number for each case of its own, then twenty for each of the three cases with two people at once. */
+  const SINGLES = 12;
+  const ROUNDS = 20;
+  const numbers = Array.from({ length: SINGLES + 3 * ROUNDS }, (_, i) =>
+    String(i + 1).padStart(2, "0"),
+  );
+  const roundsOf = (k: number) => numbers.slice(SINGLES + k * ROUNDS, SINGLES + (k + 1) * ROUNDS);
+  const upiOf = (n: string) => `urn:onehub:upi:thu:lk09-${n}`;
+  const keyOf = (n: string) => `unt_0${tail.slice(2)}${n}`;
+  const about = {
+    origin: originOf(1),
+    contexts: [said({ project: SONG_MAU })],
+  };
+  const file = (rawCode: string) => ({
+    headers: HEADERS,
+    rows: [[rawCode, "5,2 tỷ", ""]],
+  });
+  /** An open listing the owner of the tables puts on a catalog unit, or on a waiting one. */
+  const offer = async (on: { number: string } | { waiting: string }, company = o.w.A) => {
+    const [l] = await o.sql<{ id: string }>(
+      `insert into listings (id, company_id, standard_status, list_price)
+       values (gen_random_uuid(), $1, 'Incomplete', 3000000000) returning id::text`,
+      [company],
+    );
+    await ("number" in on
+      ? o.sql(
+          "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+          [l!.id, company, upiOf(on.number)],
+        )
+      : o.sql(
+          "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+          [l!.id, company, on.waiting],
+        ));
+    return l!.id;
+  };
+  const waiting = async (rawCode: string) => {
+    const made = await addPendingUnit(run, { rawCode });
+    if (!made.ok) throw new Error(`no waiting unit ${rawCode}`);
+    return made.id;
+  };
+  const unit = async (rawCode: string) =>
+    (
+      await o.sql<{ project: string | null; unit: string | null }>(
+        "select subdivision_key as project, unit_key as unit from company_pending_units where raw_code = $1",
+        [rawCode],
+      )
+    )[0];
+  /** Every catalog unit the company offers twice: on the unit itself, or on a waiting unit matched to it. */
+  const twice = async () =>
+    (
+      await o.sql<{ upi: string }>(
+        `select upi from (
+           select upi from listing_units where open and company_id = $1
+           union all
+           select u.upi from listing_pending_units l join company_pending_units p on p.id = l.pending_unit_id
+             join catalog_units u on u.unit_key = p.unit_key where l.open and l.company_id = $1) t
+          group by upi having count(*) > 1`,
+        [o.w.A],
+      )
+    ).map((r) => r.upi);
+  const held = { project: "mau-song", unit: null };
+
+  beforeAll(async () => {
+    o = await office("boi_canh_mot_lan_chao");
+    await o.sql(
+      `insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+       values ($1, 'mau-song', 'LK09', 'urn:onehub:upi:thu:lk09')`,
+      [`bld_${tail}9`],
+    );
+    for (const n of numbers)
+      await o.sql(
+        `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                    property_type, property_sub_type, low_rise_type, stories)
+         values ($1, $2, 'mau-song', $3, 'LK09', $4, 'Residential', 'Single Family Residence', 'Detached', 4)`,
+        [keyOf(n), upiOf(n), `bld_${tail}9`, n],
+      );
+  });
+  afterAll(() => dropWorld(o.w));
+
+  it("a unit that waited takes the project of the file and goes on waiting while its catalog unit is on offer", async () => {
+    await offer({ number: "01" });
+    await waiting("LK09-01");
+    const { m } = await o.apply("LA", file("LK09-01"), about);
+    expect(m.createCount).toBe(1);
+    expect(await twice(), "two open listings on one unit after an import").toEqual([]);
+    expect(await unit("LK09-01")).toEqual(held);
+  });
+
+  it("a unit the file made is not matched into it later, by a lookup nor by the button", async () => {
+    await offer({ number: "02" });
+    await o.apply("LA", file("LK09-02"), about);
+    expect(await unit("LK09-02")).toEqual(held);
+    await o.preview("LA", file("LK09-02"));
+    expect(await twice(), "two open listings on one unit after a lookup").toEqual([]);
+    await matchPendingUnits(run);
+    expect(await twice(), "two open listings on one unit after the button").toEqual([]);
+    expect(await unit("LK09-02")).toEqual(held);
+  });
+
+  it("an assignment of many units gives the project and leaves it waiting as well", async () => {
+    await offer({ number: "03" });
+    const id = await waiting("LK09-03");
+    await offer({ waiting: id });
+    expect(
+      await assignPendingUnitProject(run, {
+        ids: [id],
+        subdivisionKey: "mau-song",
+      }),
+    ).toEqual({
+      assigned: 1,
+      matched: 0,
+      waiting: 1,
+    });
+    expect(await twice(), "two open listings on one unit after an assignment").toEqual([]);
+    expect(await unit("LK09-03")).toEqual(held);
+  });
+
+  it("of two waiting units on offer that find one catalog unit in one pass, one is matched", async () => {
+    const ids = [await waiting("LK09-04"), await waiting("LK09 - 04")];
+    for (const id of ids) await offer({ waiting: id });
+    expect(await assignPendingUnitProject(run, { ids, subdivisionKey: "mau-song" })).toEqual({
+      assigned: 2,
+      matched: 1,
+      waiting: 1,
+    });
+    expect(await twice(), "two open listings on one unit in one pass").toEqual([]);
+  });
+
+  it("a unit nothing stands against is matched as before", async () => {
+    // On offer in company B only: another company's listing is no reason, and is not seen.
+    await offer({ number: "05" }, o.w.B);
+    await waiting("LK09-05");
+    await o.apply("LA", file("LK09-05"), about);
+    expect(await unit("LK09-05"), "a free unit was held back").toEqual({
+      project: "mau-song",
+      unit: keyOf("05"),
+    });
+    // Without a listing of its own a waiting unit is no second offer.
+    await offer({ number: "06" });
+    const id = await waiting("LK09-06");
+    await assignPendingUnitProject(run, {
+      ids: [id],
+      subdivisionKey: "mau-song",
+    });
+    expect((await unit("LK09-06"))!.unit, "a unit without a listing was held back").toBe(
+      keyOf("06"),
+    );
+  });
+
+  it("of two passes at once the second reads what the first one wrote", async () => {
+    const ids = [await waiting("LK09-07"), await waiting("LK09 - 07")];
+    for (const id of ids) await offer({ waiting: id });
+    let finish!: () => void;
+    const held1 = new Promise<void>((r) => (finish = r));
+    let reach!: () => void;
+    const reached = new Promise<void>((r) => (reach = r));
+    const give =
+      (id: string): RunAs =>
+      (fn) =>
+        run(async (c) => {
+          const r = await fn(c);
+          if (id === ids[0]) {
+            reach();
+            await held1;
+          }
+          return r;
+        });
+    const pass = (id: string) =>
+      assignPendingUnitProject(give(id), {
+        ids: [id],
+        subdivisionKey: "mau-song",
+      });
+    const first = pass(ids[0]!);
+    await reached;
+    const second = pass(ids[1]!);
+    // Long enough for the second pass to read what is on offer, were nothing to hold it.
+    setTimeout(finish, 500);
+    expect(
+      (await Promise.all([first, second])).map((r) => ("matched" in r ? r.matched : r)),
+      "two open listings on one unit from two passes at once",
+    ).toEqual([1, 0]);
+    expect(await twice(), "two open listings on one unit from two passes at once").toEqual([]);
+  });
+
+  it("two people's files at once, 20 times: one unit is matched, the other waits", async () => {
+    let ran = 0;
+    for (const n of roundsOf(0)) {
+      const codes = [`LK09-${n}`, `LK09 - ${n}`];
+      for (const c of codes) await waiting(c);
+      const people = ["LA", "TL"] as const;
+      const opened: Awaited<ReturnType<Office["open"]>>[] = [];
+      for (const [i, who] of people.entries())
+        opened.push(await o.open(who, file(codes[i]!), about));
+      const written = await Promise.all(
+        people.map((who, i) => o.batch(who, opened[i]!.id!, file(codes[i]!), 0, about)),
+      );
+      expect(written.map((r) => r.status)).toEqual([200, 200]);
+      const now = [await unit(codes[0]!), await unit(codes[1]!)];
+      expect(now.map((u) => u!.project)).toEqual(["mau-song", "mau-song"]);
+      expect(now.filter((u) => u!.unit !== null)).toHaveLength(1);
+      ran += 1;
+    }
+    expect(await twice(), "two open listings on one unit from two files at once").toEqual([]);
+    expect(ran).toBe(ROUNDS);
+  });
+
+  /** The add and the record's save through their own doors, each in the transaction `as` gives it. */
+  const byHand = (as: typeof withCompany) => {
+    const door = (r: Request, action: ActionName) => openDoor(() => o.w.pool, tokenFrom(r), action);
+    const adding = createAddListingHandlers({ door, withCompany: as });
+    const saving = createListingsHandlers({
+      door,
+      withCompany: as,
+      now: () => new Date(),
+    });
+    return {
+      add: async (n: string) =>
+        (
+          await adding.add(
+            o.request("listings", "POST", { unit: { upi: upiOf(n) } }, await o.cookieOf("TL")),
+          )
+        ).status,
+      save: async (listing: string) =>
+        (
+          await saving.change(
+            o.request(
+              `listings/${listing}`,
+              "PATCH",
+              {
+                version: 1,
+                change: { field: "record", project: SONG_MAU.choice },
+              },
+              await o.cookieOf("TL"),
+            ),
+            listing,
+          )
+        ).status,
+    };
+  };
+  /** Runs `first`, holds its transaction open until `second` had time to read, and gives both answers. */
+  async function crossed<A, B>(
+    first: (as: typeof withCompany) => Promise<A>,
+    second: (as: typeof withCompany) => Promise<B>,
+  ): Promise<[A, B]> {
+    let finish!: () => void;
+    const wait = new Promise<void>((r) => (finish = r));
+    let reach!: () => void;
+    const reached = new Promise<void>((r) => (reach = r));
+    const halted: typeof withCompany = (pool, ctx, fn) =>
+      withCompany(pool, ctx, async (c) => {
+        const r = await fn(c);
+        reach();
+        await wait;
+        return r;
+      });
+    await o.cookieOf("TL");
+    const a = first(halted);
+    await Promise.race([reached, a]);
+    const b = second(withCompany);
+    setTimeout(finish, 500);
+    return Promise.all([a, b]);
+  }
+  /** One pass over many units, of one waiting unit; how many it matched. */
+  const passOf = (id: string) => async (as: typeof withCompany) => {
+    const r = await assignPendingUnitProject(
+      (fn) => as(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn),
+      { ids: [id], subdivisionKey: "mau-song" },
+    );
+    return "matched" in r ? r.matched : r;
+  };
+  const ONE_ADD = "two open listings on one unit after an add by hand";
+  const ONE_SAVE = "two open listings on one unit after a record is saved";
+
+  it("an add by hand and a pass at once, either one first: one open listing", async () => {
+    for (const [n, addFirst] of [
+      ["08", true],
+      ["09", false],
+    ] as const) {
+      const id = await waiting(`LK09-${n}`);
+      await offer({ waiting: id });
+      const add = (as: typeof withCompany) => byHand(as).add(n);
+      const got = await (addFirst ? crossed(add, passOf(id)) : crossed(passOf(id), add));
+      expect.soft(await twice(), ONE_ADD).toEqual([]);
+      expect.soft(got, ONE_ADD).toEqual(addFirst ? [201, 0] : [1, 409]);
+    }
+  });
+
+  it("a record saved with a project and a pass at once, either one first: one open listing", async () => {
+    for (const [n, saveFirst] of [
+      ["10", true],
+      ["11", false],
+    ] as const) {
+      const [mine, other] = [await waiting(`LK09-${n}`), await waiting(`LK09 - ${n}`)];
+      const listing = await offer({ waiting: mine });
+      await offer({ waiting: other });
+      const save = (as: typeof withCompany) => byHand(as).save(listing);
+      const got = await (saveFirst ? crossed(save, passOf(other)) : crossed(passOf(other), save));
+      expect.soft(await twice(), ONE_SAVE).toEqual([]);
+      expect.soft(got, ONE_SAVE).toEqual(saveFirst ? [200, 0] : [1, 400]);
+    }
+  });
+
+  it.each([
+    ["an add by hand", 1, ONE_ADD, [201, 409]],
+    ["a record saved with a project", 2, ONE_SAVE, [200, 400]],
+  ] as const)(
+    "%s while a file is written, 20 times, either one first: one open listing",
+    async (_, k, says, answers) => {
+      const hand = byHand(withCompany);
+      let ran = 0;
+      for (const [i, n] of roundsOf(k).entries()) {
+        const rawCode = `LK09-${n}`;
+        await waiting(rawCode);
+        const listing = k === 2 ? await offer({ waiting: await waiting(`LK09 - ${n}`) }) : "";
+        const opened = await o.open("LA", file(rawCode), about);
+        const later = (on: boolean) => new Promise((r) => setTimeout(r, on ? i % 7 : 0));
+        const [answer, written] = await Promise.all([
+          later(i % 2 === 0).then(() => (k === 1 ? hand.add(n) : hand.save(listing))),
+          later(i % 2 === 1).then(() => o.batch("LA", opened.id!, file(rawCode), 0, about)),
+        ]);
+        expect(written.status).toBe(200);
+        expect(answers).toContain(answer);
+        ran += 1;
+      }
+      expect(await twice(), says).toEqual([]);
+      expect(ran).toBe(ROUNDS);
+    },
+  );
+
+  it("a unit held back is matched once the other listing is closed", async () => {
+    await o.sql("update listing_units set open = false where upi = $1", [upiOf("01")]);
+    await o.preview("LA", file("LK09-01"));
+    expect((await unit("LK09-01"))!.unit).toBe(keyOf("01"));
+    expect(await twice()).toEqual([]);
+  });
+});
+
+describe("AC-6 · the price that is written", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_gia")));
+  afterAll(() => dropWorld(o.w));
+  /** Every hundred rows a cell says its own unit; the others are bare numbers. All stand near each other: a price far
+   *  from the middle of its column is asked about, not written. */
+  const table = (block: string, bare: (i: number) => string, own = "12,5 tỷ") => ({
+    headers: HEADERS,
+    rows: rowsOf(450, (i) => (i % 100 === 50 ? own : bare(i)), block),
+  });
+  const UNITS = [
+    [
+      "Billion",
+      "LK",
+      (i: number) => String(10 + (i % 5)),
+      1_000_000_000,
+      "billions",
+      "12,5 tỷ",
+      12_500_000_000,
+    ],
+    // 500 is a price in both units, so a unit lost on the way writes another price instead of asking.
+    [
+      "Million",
+      "BT",
+      (i: number) => String(500 + (i % 5)),
+      1_000_000,
+      "millions",
+      "600 triệu",
+      600_000_000,
+    ],
+    [
+      "Dong",
+      "SH",
+      (i: number) => String((10 + (i % 5)) * 1_000_000_000),
+      1,
+      "đồng",
+      "12,5 tỷ",
+      12_500_000_000,
+    ],
+  ] as const;
+
+  const readAs = (price: unknown, bare: string) =>
+    ({ 1: "đồng", 1_000_000: "millions", 1_000_000_000: "billions" })[
+      Number(price) / Number(bare)
+    ] ?? String(price);
+  for (const [priceUnit, block, bare, times, name, own, ownPrice] of UNITS)
+    it(`a file in ${name}: every batch writes the price the preview shows`, async () => {
+      const t = table(block, bare, own);
+      const about = { origin: originOf(450), contexts: [said({ priceUnit })] };
+      const { m, id } = await o.apply("LA", t, about);
+      const units = await o.units(id);
+      const want = (i: number) => (i % 100 === 50 ? ownPrice : Number(bare(i)) * times);
+      for (const row of [0, 200, 400])
+        expect
+          .soft(
+            units.get(codeAt(row, block))!.price,
+            `row ${row + 1} price written as ${readAs(units.get(codeAt(row, block))!.price, bare(row))}, expected ${name}`,
+          )
+          .toBe(want(row));
+      expect(units.get(codeAt(50, block))!.price).toBe(ownPrice);
+      const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
+      const total = sum(Array.from({ length: 450 }, (_, i) => want(i)));
+      expect(sum([...units.values()].map((u) => u.price as number | null))).toBe(total);
+      expect(sum(m.cells.map((r) => r[1]!.value as number | null))).toBe(total);
+    });
+
+  it("a price per square metre is written nowhere", async () => {
+    const t = table("NP", (i) => String(60 + (i % 5)));
+    const about = {
+      origin: originOf(450),
+      contexts: [said({ priceUnit: "MillionPerSqm" as const })],
+    };
+    const { m, id } = await o.apply("LA", t, about);
+    // Soft, so the price that was written is named too.
+    expect.soft(m.cells.filter((r) => r[1]!.why === "price-per-sqm")).toHaveLength(446);
+    const units = await o.units(id);
+    const written = [...units].filter(([, u]) => u.price !== null).map(([c]) => c);
+    expect(written.toSorted(), "price per square metre written as a whole price").toEqual(
+      [50, 150, 250, 350].map((i) => codeAt(i, "NP")).toSorted(),
+    );
+  });
+});
+
+describe("AC-7 · where a value came from", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_nguon")));
+  afterAll(() => dropWorld(o.w));
+  const TABLE = {
+    headers: [...HEADERS, "Hoàn thiện"],
+    rows: [
+      ["LK01-01", "5,2 tỷ", "", "Thô 5 tầng"],
+      ["LK01-02", "5,3 tỷ", "Biệt thự", ""],
+      ["LK01-03", "5,4 tỷ", "", ""],
+    ],
+  };
+  const about: FileAbout = {
+    origin: originOf(3),
+    contexts: [
+      said({ project: SONG_MAU }),
+      said({ complexName: "Khu Bến Thuyền" }),
+      said({ propertySubType: "Townhouse" }),
+    ],
+    supplement: { stories: "take", kinds: { "biet thu": "change" } },
+  };
+  /** The record of one unit as the inventory reads it: its listing, its unit, and what waits of it. */
+  const record = async (rawCode: string) => {
+    const [ids] = await o.sql<{ listing: string; unit: string }>(
+      `select x.listing_id::text as listing, p.id::text as unit
+         from company_pending_units p join listing_pending_units x on x.pending_unit_id = p.id
+        where p.raw_code = $1 and p.retired_at is null`,
+      [rawCode],
+    );
+    const read = await withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, (c) =>
+      readInventory(c, o.w.id.LA),
+    );
+    const listing = read.current.find((l) => l.id === ids!.listing)!;
+    const { upi } = read.listingUnits.find((u) => u.listingId === listing.id)!;
+    return {
+      listing,
+      unit: read.units.find((u) => u.upi === upi)!,
+      waiting: read.waiting![upi],
+    };
+  };
+
+  it("what the machine supplied says so, what the file said is the file's, an answer is the company's", async () => {
+    await o.apply("LA", TABLE, about);
+    const one = await record("LK01-01");
+    expect(one.waiting?.projectSource, "filled project reads as from the file").toBe(
+      "Supplemented",
+    );
+    expect(one.waiting).toMatchObject({
+      project: SONG_MAU.choice,
+      complexName: "Khu Bến Thuyền",
+      complexSource: "Supplemented",
+    });
+    expect(one.listing).toMatchObject({
+      propertySubType: "Townhouse",
+      propertySubTypeSource: "Supplemented",
+      stories: 5,
+      storiesSource: "File",
+    });
+    expect((await record("LK01-02")).listing).toMatchObject({
+      propertySubType: "Townhouse",
+      propertySubTypeSource: "Typed",
+    });
+    expect((await record("LK01-03")).listing.stories ?? null).toBeNull();
+  });
+
+  it("left blank, a field has neither a value nor a source", async () => {
+    const t = { ...TABLE, rows: [["BT01-01", "5,2 tỷ", "", "Thô 5 tầng"]] };
+    const supplement = {
+      blank: ["kind" as const, "complex" as const],
+      stories: "blank" as const,
+    };
+    const { id } = await o.apply("LA", t, {
+      ...about,
+      origin: originOf(1),
+      supplement,
+    });
+    expect((await o.units(id)).get("BT01-01")).toMatchObject({
+      project: SONG_MAU.name,
+      complex: null,
+      by: null,
+      kind: null,
+      kind_said: null,
+      stories: null,
+      stories_said: null,
+    });
+  });
+
+  it("the catalog stands over what the machine supplied, under what a person or the file said", async () => {
+    const tail = "0".repeat(25);
+    await o.sql(
+      `insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+       values ($1, 'mau-song', 'LK01', 'urn:onehub:upi:thu:lk01')`,
+      [`bld_${tail}1`],
+    );
+    for (const n of ["01", "02", "03"])
+      await o.sql(
+        `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                    property_type, property_sub_type, low_rise_type, stories)
+         values ($1, $2, 'mau-song', $3, 'LK01', $4, 'Residential', 'Single Family Residence', 'Detached', 4)`,
+        [`unt_0${tail.slice(2)}${n}`, `urn:onehub:upi:thu:lk01-${n}`, `bld_${tail}1`, n],
+      );
+    const before = await o.sql("select * from catalog_units order by upi");
+    await matchPendingUnits((fn) =>
+      withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn),
+    );
+    const kindOf = (r: Awaited<ReturnType<typeof record>>) =>
+      effectiveAttributes(r.listing, r.unit as never).propertySubType;
+    const one = await record("LK01-01");
+    expect(kindOf(one).value, "catalog value hidden by a supplemented one").toBe(
+      "Single Family Residence",
+    );
+    expect(kindOf(one).source).toBe("Catalog");
+    expect(
+      effectiveStories(one.listing, one.unit.stories),
+      "answered stories replaced by the catalog",
+    ).toMatchObject({ value: 5, differs: true });
+    expect(kindOf(await record("LK01-02")).value).toBe("Townhouse");
+    const three = await record("LK01-03");
+    expect(effectiveStories(three.listing, three.unit.stories)).toMatchObject({
+      value: 4,
+      source: "Catalog",
+    });
+    expect(
+      await o.sql(
+        `select property_sub_type as kind, stories from listings where id::text = any($1) order by stories nulls last`,
+        [[one.listing.id, three.listing.id]],
+      ),
+      "catalog value copied into the listing",
+    ).toEqual([
+      { kind: "Townhouse", stories: 5 },
+      { kind: "Townhouse", stories: null },
+    ]);
+    expect(await o.sql("select * from catalog_units order by upi")).toEqual(before);
+  });
+
+  it("a person's change makes the value the company's", async () => {
+    const t = { ...TABLE, rows: [["SH01-01", "5,2 tỷ", "", ""]] };
+    await o.apply("LA", t, { ...about, origin: originOf(1) });
+    const { listing } = await record("SH01-01");
+    await o.change("LA", listing.id, {
+      field: "record",
+      unitAttributes: { propertySubType: "Single Family Residence" },
+      project: DOI_MAU.choice,
+    });
+    const after = await record("SH01-01");
+    expect(after.listing.propertySubTypeSource, "edited value still says supplemented").toBe(
+      "Typed",
+    );
+    expect(after.listing.propertySubType).toBe("Single Family Residence");
+    expect(after.waiting).toMatchObject({
+      project: DOI_MAU.choice,
+      projectSource: "Typed",
+    });
+    expect(after.waiting).not.toHaveProperty("complexName");
+  });
+});
+
+describe("AC-10 · two companies, through the door", () => {
+  let o: Office;
+  beforeAll(async () => {
+    o = await office("boi_canh_hai_san_cua");
+    // Company B has a list agent of its own.
+    await o.sql(
+      "update company_members set roles = '{ListAgent}' where company_id = $1 and user_id = $2",
+      [o.w.B, o.w.id.Y],
+    );
+  });
+  afterAll(() => dropWorld(o.w));
+  const about = {
+    origin: originOf(2),
+    contexts: [said({ project: SONG_MAU })],
+  };
+
+  it("what company A imported says nothing to company B", async () => {
+    await o.apply("LA", { headers: HEADERS, rows: rowsOf(2) }, about);
+    const read = async (who: Person) => {
+      const t = { headers: HEADERS, rows: rowsOf(2, undefined, "BT") };
+      const m = await o.preview(who, t, { origin: originOf(2) });
+      return m.about!.lines.find((l) => l.field === "project")!.contexts;
+    };
+    expect(await read("TL")).toHaveLength(1);
+    expect(await read("Y"), "company B guessed from company A").toEqual([]);
+  });
+
+  it("the buyer agent and the company admin cannot open an import, whatever it is about", async () => {
+    const runs = await o.sql("select 1 from import_runs");
+    for (const who of ["BA", "CA"] as const) {
+      const body = {
+        headers: HEADERS,
+        rows: rowsOf(2, undefined, "SH"),
+        choices: {},
+        about,
+        fileName: "bang.xlsx",
+        sheetName: null,
+        listAgentUserId: o.w.id.LA,
+        expected: { keep: 0, fixed: 0, ask: 0, block: 0, createCount: 2 },
+      };
+      const res = await o.h.open(o.request("imports", "POST", body, await o.cookieOf(who)));
+      expect(res.status, who).toBe(403);
+    }
+    expect(await o.sql("select 1 from import_runs")).toHaveLength(runs.length);
+  });
+});

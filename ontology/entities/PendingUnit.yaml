@@ -12,6 +12,10 @@ properties:
   unitText: { type: string, display: text }
   subdivisionKey: { type: ref, target: Subdivision, display: text }
   pendingSubdivisionId: { type: ref, target: PendingSubdivision, display: none }
+  # Row NT-D: which AttributeSource said the project and the phân khu; none on a unit from before that row.
+  projectSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  complexName: { type: string, max: 200, display: text, reso: ComplexName }
+  complexSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   unitKey: { type: ref, target: Unit, display: none }
   matchedAt: { type: datetime, display: datetime }
   createdAt: { type: datetime, required: true, display: none }
@@ -25,7 +29,9 @@ rules:
       only inside the pending unit's project (`subdivisionKey`); a pending unit without a project never matches a
       low-rise unit. A matched unit is never re-pointed. Matching runs when a person presses «Khớp với danh mục», when
       a project is assigned, when an import brings the code again, and after a catalog load. A unit on a project the
-      company made (`pendingSubdivisionId`) is never matched by any of them.
+      company made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open listing of its own is
+      not matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of Listing): it keeps its
+      project and goes on waiting.
     implemented_in: src/modules/company-config/store.ts
   - id: pending-unit-one-project
     description: >-

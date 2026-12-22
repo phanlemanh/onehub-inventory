@@ -1,0 +1,145 @@
+---
+schema_version: 1
+feature: Đầu chủ chốt một lần «Tệp này nói về đâu?» mà máy đã đoán sẵn, và thấy trường chuẩn tệp không có đã được máy bổ sung — ô trống điền kèm nguồn, ô sàn đã ghi chỉ đề xuất sửa
+slug: nap-tep-boi-canh-va-bo-sung
+owner: phanlemanh@gmail.com
+risk_tier: T3
+surfaces: [api, ui]
+screens: [nhap-tep, inventory]
+status: approved
+design_doc: _acceptance/nap-tep-boi-canh-va-bo-sung/design.md
+approved_by: Phan Le Manh
+approved_at: 2026-12-22
+---
+
+# Acceptance Contract: nap-tep-boi-canh-va-bo-sung
+
+## Context
+
+Hàng NT-D của `docs/plan/lo-trinh.json`, mốc «Đưa hàng vào» 25/12; chủ kho đã quyết «build» 22/12 (ô cơ hội nằm ở #396). Hôm nay tệp
+không ghi dự án thì căn vào Bảng hàng không có dự án, và dòng tiêu đề nhóm giữa bảng bị đọc như một căn.
+
+Lời chủ kho 09/12: «Nhiều thông tin thường bỏ qua nhưng lại rất quan trọng như: Dự án, Phân khu, Bối cảnh chung»; «Tôi nghĩ nên
+giúp bổ sung thông tin»; ba luật bổ sung: «Đúng ý». Màn dựng lại từ mô tả của mẫu chốt 09/12, không phải tệp gốc.
+
+«Bối cảnh» là bốn điều nói về cả tệp: dự án, phân khu, loại hình, đơn vị giá. «Căn chờ khớp» là căn sàn đã thêm mà danh mục chưa
+có. «Vùng làm việc» là bối cảnh các lần nạp trước mà máy nhớ cho sàn.
+
+Source input: hàng NT-D · BC1–BC6 của `wiki/dot/nap-tep-1.md` · mục «NT-D thừa hưởng» của `_acceptance/nap-tep-khai-niem-moi/design.md` ·
+mô tả mẫu 09/12 ở issue #243.
+
+## Criteria
+
+- AC-1: Given Đầu chủ vừa chọn một tệp, When máy đọc xong, Then ngay dưới vùng thả tệp có khối «Tệp này nói về đâu?» với dự án, phân
+  khu, loại hình và đơn vị giá đã điền sẵn, mỗi dòng nói giá trị, ví dụ trong tệp, một dấu và lấy từ đâu; dự án đoán từ mã căn có trong danh mục, tên tệp, tên trang, dòng phía trên tiêu đề, hay vùng làm việc của sàn; máy chỉ thấy chữ viết tắt, hoặc hai
+  chỗ cùng tầm nói khác nhau, thì điền sẵn, nói vì sao và hỏi «Đúng» hay «Dự án khác»; không có bằng chứng thì để trống; câu chưa
+  trả lời mà bấm «Tiếp» thì điều đoán ấy không được ghi; chưa bấm áp thì không gì được ghi. Thứ tự các nguồn theo đúng bảng ở mục
+  «Đoán» của bản thiết kế.
+- AC-2 (cross-layer): Given Đầu chủ đã bấm «Tiếp» ở bước ấy, When áp xong và tải lại Bảng hàng, Then mọi căn chờ khớp của tệp mang đúng
+  dự án, phân khu và loại hình đã chốt, ở cả tệp dài hơn một lượt ghi; đổi dự án rồi «Quay lại» và «Tiếp» thì số trên màn tính
+  lại theo dự án mới; hoàn tác thì các căn ấy rời Bảng hàng như hôm nay; để trống cả bốn điều thì tệp vào y như hôm nay.
+- AC-3 (cross-layer): Given một người của sàn đã nạp xong một tệp có bối cảnh, When người khác của sàn nạp tệp sau mà tệp không nói dự án, Then khối điền sẵn theo lần trước và ghi nguồn «vùng làm việc»; tệp sau tự nói dự án khác thì lời của tệp thắng; sàn chỉ
+  có một dự án mà nhiều phân khu thì vẫn điền sẵn dự án; sàn đã nạp cho nhiều dự án thì điền dự án gần nhất và hỏi; hoàn tác thì
+  chỉ quên điều mà không lần nạp nào còn sống nói; nạp dở thì chưa nhớ.
+- AC-4 (cross-layer): Given giữa bảng có dòng tiêu đề nhóm (một ô chữ, không có mã căn, kể cả ô gộp), When xem trước và áp, Then dòng ấy
+  không thành căn, màn nói có bao nhiêu dòng như thế, và dự án, phân khu hay loại hình mà nó ghi áp cho các dòng dưới, kể cả khi
+  nhóm vắt qua hai lượt ghi; dòng nhóm sau chỉ thay điều nó ghi, riêng dự án mới thì bỏ phân khu của dự án trước; dòng chữ không
+  khớp điều gì không cắt nhóm đang chạy và cả tệp chỉ một câu hỏi chung cho chúng; dòng thiếu mã căn mà có giá hay chữ ở cột khác
+  vẫn là một dòng như hôm nay.
+- AC-5 (cross-layer): Given một tệp có nhiều dự án, theo trang, theo một cột, hay theo dòng nhóm, When chốt và áp, Then mỗi căn mang đúng
+  dự án của mình, chỗ nói hẹp hơn thắng chỗ nói rộng hơn mà không hỏi; căn chờ khớp đã có mà chưa có dự án thì nhận dự án ấy; căn đã ở một dự
+  án khác thì dòng ấy là «Cần người», căn giữ dự án cũ và hai căn không bị gộp.
+- AC-6 (cross-layer): Given cột giá ghi số trần, When Đầu chủ để hoặc đổi đơn vị giá ở khối bối cảnh, Then mọi giá trần đọc theo tỷ, triệu hay đồng đã
+  chọn, ô tự ghi đơn vị thì theo đơn vị của ô; chọn «Triệu đồng mỗi m²» thì ô giá là «Cần người», máy không tự nhân; máy đoán
+  tỷ khi phần lớn giá nằm trong 1–100 như hôm nay; giá ghi vào Bảng hàng bằng đúng giá đã thấy ở Xem trước, ở mọi lượt ghi.
+- AC-7 (cross-layer): Given tệp không có một trường mà bối cảnh hay chính tệp cho biết, When tới bước Ghép cột, Then khối «Tệp không có, máy
+  bổ sung theo chuẩn» nói trường, giá trị, bao nhiêu ô trống và lấy từ đâu; bấm «Để trống» thì trường ấy không được điền; ô được
+  điền hiện ở bước Xem trước, và sau khi áp hồ sơ căn ghi nguồn «Máy bổ sung», riêng số tầng đã «Lấy» ghi «Nhập từ tệp»; người
+  sửa giá trị ấy thì nguồn đổi theo người sửa; căn khớp danh mục thì giá trị của danh mục thay giá trị máy bổ sung, còn điều
+  người đã trả lời riêng thì giữ (theo Hỏi-4); giá trị danh mục được mượn để hiện như hôm nay, không chép vào tin.
+- AC-8 (cross-layer): Given sàn đã ghi một loại hình khác với bối cảnh, When tới bước Ghép cột, Then máy chỉ đề xuất với dấu «Cần người» và số ô;
+  chưa trả lời hay chọn «Giữ của sàn» thì ghi đúng chữ của sàn, chọn «Đổi thành …» thì mới đổi; trùng nhau thì không hỏi.
+- AC-9: Given máy bổ sung, When kiểm mọi ô nó điền, Then mỗi giá trị truy được về bối cảnh đã chốt hay chính tệp, và giá trị theo danh mục mang nguồn «Theo danh mục»; số tầng chỉ
+  đọc từ chữ «… tầng» trong cột hoàn thiện và chỉ ghi khi người bấm «Lấy»; hướng, diện tích và giá không bao giờ do máy bổ sung;
+  mỗi ô mang một trong bốn dấu đang có, không có dấu thứ năm; không lời gọi AI nào thêm vào vì hàng này.
+- AC-10: Given hai sàn và bốn vai, When một sàn đã có vùng làm việc, Then sàn kia không đọc, không ghi, không được đoán theo nó, kể cả khi
+  gửi thẳng; Đầu khách và Quản trị sàn gọi thẳng cửa nạp tệp thì bị từ chối; bộ kiểm cách ly xanh và có ca cho bảng mới; các bài
+  cũ của nạp tệp vẫn xanh; hai khối dùng được bằng bàn phím, không lỗi nặng của axe, không cuộn ngang ở 1024 và 1440, nền sáng
+  và tối; không nhãn nào viết cứng trong `src/`.
+
+## Vai × Màn
+
+Hàng này không đổi vai nào vào màn nào.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — chốt bối cảnh, trả lời khối bổ sung (AC-1…8) | chặn — không có mục Nạp tệp (AC-10) | được — như Đầu chủ (AC-1…8) | chặn — không có mục Nạp tệp (AC-10) |
+| inventory | được — thấy nguồn trong hồ sơ căn (AC-7) | được — thấy nguồn trong hồ sơ căn (AC-7) | được — thấy nguồn trong hồ sơ căn (AC-7) | được — thấy nguồn trong hồ sơ căn (AC-7) |
+
+## Đường đo
+
+- Thước: khối «Tệp này nói về đâu?» máy đoán, người chốt một lần, mọi dòng mang · số từ: E1, E2, E3, E12 · bảo đảm bởi: AC-1, AC-2
+- Thước: nhớ thành vùng làm việc, lần sau đoán sẵn · số từ: E4 · bảo đảm bởi: AC-3
+- Thước: đơn vị giá của cả tệp · số từ: E7, E17 · bảo đảm bởi: AC-6
+- Thước: dòng tiêu đề nhóm thành bối cảnh, không thành căn · số từ: E5, E6 · bảo đảm bởi: AC-4
+- Thước: nhiều dự án theo trang hay theo cột · số từ: E6 · bảo đảm bởi: AC-5
+- Thước: ba luật bổ sung, mỗi ô một dấu và một nguồn · số từ: E8, E9, E10 · bảo đảm bởi: AC-7, AC-8, AC-9
+- Thước: khoá sàn, qua bộ kiểm cách ly · số từ: E11 · bảo đảm bởi: AC-10
+
+## Coverage
+
+Quét hình thái trên bốn trục; phần cắt ở Out of scope.
+
+- Trục tệp nói gì về dự án: có trong danh mục · dự án sàn tự tạo · viết tắt · không nói · hai chỗ nói trái nhau [thước CE: hai liên kết dự án
+  của `ontology/entities/PendingUnit.yaml` và cách đặt tên tệp ở BC1] → AC-1, AC-3.
+- Trục tầm áp: cả tệp · một trang · một cột · một nhóm dòng [thước CE: `ImportContext` của `ontology/glossary.md` cộng BC3] [NGÀNH:
+  OpenRefine «Fill down» cho dòng nhóm] → AC-2, AC-4, AC-5.
+- Trục ô của sàn: trống · ghi trùng · ghi khác · lỗi công thức · người đã bấm để trống [thước CE: bốn dấu của `src/modules/imports/mark.ts`]
+  → AC-7, AC-8.
+- Trục bằng chứng: mã căn trong danh mục · tên tệp, tên trang, dòng trên tiêu đề · giá trị trong tệp · vùng làm việc [thước CE: câu
+  `bat_khi` của hàng NT-D] → AC-1, AC-3, AC-6, AC-9.
+- Cắt ngang mọi ô: nhiều lượt ghi, hoàn tác, nạp lại, hai người, hai sàn, bốn vai → AC-2, AC-3, AC-4, AC-10.
+
+## Out of scope
+
+- OOS-1 — Gửi bối cảnh đã chốt kèm lời gọi AI: hàng NT-J.
+- OOS-2 — Ba cột Loại hình, Tầng, Hướng trên Bảng hàng: hàng 3i.
+- OOS-3 — Tám thuộc tính NT-F để lại (hoàn thiện, vị trí lô, loại hình thấp tầng, nguồn của chúng, ngày nhận hàng, giá gốc hợp đồng): hàng
+  riêng, theo Hỏi-1.
+- OOS-4 — Cùng một mã căn ở hai dự án của một sàn thành hai căn chờ khớp: hôm nay một mã là một căn, hàng này giữ luật ấy và hỏi người.
+- OOS-5 — Tự tính giá từ đơn giá mỗi m².
+- OOS-6 — Xem, sửa, gỡ vùng làm việc ở Cài đặt. Giá phải trả: sàn đã chuyển hẳn sang dự án khác vẫn bị hỏi một chạm ở tệp không ghi dự án.
+- OOS-7 — Bối cảnh cho lối dán từ Sheet vào Bảng hàng (hàng 12b): dán vẫn chạy như hôm nay.
+
+## Notes
+
+- Bốn câu Hỏi trên thẻ Cổng Phạm vi: mười thuộc tính NT-F để lại; ô máy bổ sung trên Bảng hàng; loại hàng của vùng làm việc; danh mục
+  hay máy bổ sung thắng. Chọn khác ở Hỏi-4 thì AC-7 và E9 đổi đáp án của ca khớp danh mục. Chọn khác
+  ở Hỏi-1 (không làm số tầng) thì AC-9 và E8 bỏ vế số tầng; ở Hỏi-2 (có dấu trên lưới) thì AC-7 thêm vế lưới.
+- Hôm nay danh mục chưa có căn thấp tầng nào, nên chốt dự án chưa làm căn thấp tầng khớp ngay; căn mang đúng dự án và khớp được khi
+  danh mục có căn.
+- Luật sản phẩm: SP-1 — bảng `company_work_areas` có `company_id`, ép RLS, mọi truy vấn qua `withCompany` (AC-10).
+- Thay đổi `ontology/`: `ImportRun` thêm `contexts`; `CompanyWorkArea` có vòng đời thật ở phần tạo, đọc, sửa, gỡ bởi lần nạp; `PendingUnit` thêm
+  phân khu và hai nguồn; `ImportContext` thêm tầm áp «nhóm dòng». Không thêm quyền mới.
+- Migration 066, và 067 cho cột `import_runs.contexts` vì một migration đã commit thì không sửa (kế hoạch thi công ghi cột này ở 066; giám sát cấp số 067 ngày 22/12). Ca cách ly và ca so tên cột chạy trên cơ sở dữ liệu có cả hai tệp; trang quyết định 0092. Hàng chạm luật theo dòng nên chạy trọn `tests/db`.
+- Phép đo `on1` của hồ sơ đã ký `nap-tep-khai-niem-moi` đang đòi `ImportRun` chưa có `contexts`; chính hồ sơ ấy dặn NT-D thêm
+  cột này. Hàng này không chạm tệp phép đo ấy; câu ấy sửa ở một PR riêng ngay sau, vì E7 của hồ sơ cũ không xanh được trong PR có
+  migration và mã (đã thử 22/12). Sửa câu ấy là đúng lời hồ sơ cũ dặn, không nới phép đo.
+- Viết mã sau khi `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính, vì cùng sửa `src/modules/imports/store.ts`.
+
+- Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
+  giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
+  ở hàng sau bằng một lời gọi `holdMatches`.
+
+### Bài cũ đổi
+
+| Tệp | Câu so cũ | Câu so mới | Vì sao |
+| --- | --- | --- | --- |
+| `tests/db/nhap-excel.db.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên cột vẫn so khớp từng tên với ontology | thêm cột `contexts` |
+| `tests/nap-tep-ai-man.test.tsx` | lời gọi gợi ý bằng nguyên lời gọi xem trước | bằng lời gọi xem trước trừ `about`; thêm hai câu: lời xem trước có `about`, lời gợi ý không có; ba khoá được gửi vẫn đòi đúng | chỉ lời xem trước mang bối cảnh (AC-9). Hồ sơ đã ký `nap-tep-ai-de-xuat` đo cả `src/modules/imports/**` nên bằng chứng của nó cũ đi vì mã của hàng này; nó vào lượt ghim của NT-D |
+| `tests/db/bang-quyen.db.test.ts` | bảng quyền có 580 ô ở cơ sở dữ liệu | 600 ô: thêm 20 ô của bảng `company_work_areas` (5 cửa × 4 vai); mọi ô cũ giữ nguyên | bảng mới phải có đủ ô quyền |
+| `tests/db/bang-quyen.db.test.ts` | vai ứng dụng gọi được 32 hàm | 34 hàm: thêm hai hàm chỉ đọc hỏi căn nào đang có lần chào mở (067), khai ở ontology; mọi hàm cũ giữ nguyên | lớp chặn hai lần chào trên một căn |
+| `tests/nhap-excel-ontology.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên từng cột vẫn so khớp với ontology | thêm cột `contexts` (067) |
+| `tests/db/lich-su-muc-thue-phi.db.test.ts` | không có dòng cũ nào đổi | thêm tên hai cột `stories`, `stories_source`, đòi rỗng ở mọi tin cũ | bài đòi gọi tên từng cột mới của `listings`; hàng DT-8 đã làm cùng cách (34155a73f) |
+| `tests/db/xoa-du-lieu-khong-sot.db.test.ts` | không có dòng cũ nào đổi | thêm `company_work_areas` vào danh sách bảng phải quét | bảng mới có `company_id` |
+| `tests/lop-rieng-ontology.test.ts` | bộ đọc migration chỉ thấy cột đầu của mỗi lệnh `alter table` | thấy mọi cột của một lệnh, ở cả hai hàng rào; thêm hai ca phá | 066 thêm ba cột trong một lệnh; bài đọc nhiều hơn, không nới |

@@ -90,6 +90,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   tin theo thứ tự, chữ báo bán thành đề xuất «Ngừng hẳn · Chủ bán nơi khác» chờ người nhận; không chữ nào mất. Ô có dữ liệu
   người, ô giống ô bị che, ô NT-C đang hỏi không tách. Ghi chú không có trường chứa hay quá dài thì các ô góp vào nó giữ
   nguyên, đọc như trước khi tách (`src/modules/imports/split-cell.ts`, `cell-value.ts`, `split-write.ts`, `table.ts`).
+  Cột có/không (hàng nap-tep-co-khong-giu-chu) đọc từ có/không cùng các chữ của tên trường đứng sau nó: «Có, chủ k nghe
+  máy» ghi có vào trường và «chủ k nghe máy» vào ghi chú; chữ còn lại chỉ nhắc lại tên trường thì không thành ghi chú, trừ
+  khi tên trường có «/», «,» hay «và» (giới hạn đã biết, sửa ở hàng sau). Chữ báo bán đứng ngay sau, kể cả không có dấu
+  tách, thành đề xuất, trừ khi có từ phủ định ngay trước. Ô hỏi người được trả lời bằng cả ô, không bằng một chữ bên
+  trong; không chữ nào mất (`src/modules/imports/guess.ts`, `split-cell.ts`, `column-facts.ts`).
 - Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
   toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
 - Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết
@@ -107,6 +112,13 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
+
+- Bối cảnh của tệp (hàng NT-D): người chốt một lần dự án, phân khu, loại hình và đơn vị giá mà máy đã đoán sẵn; danh sách ấy
+  (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
+  Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
+  (`src/modules/imports/file-context.ts`, `group-rows.ts`).
+- Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
+  sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
 
 ## Where in the code
 
@@ -140,3 +152,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
+- 2026-12-22 — Hàng NT-D «Nạp tệp theo bối cảnh và máy bổ sung» (`_acceptance/nap-tep-boi-canh-va-bo-sung/`): hai khối người trả
+  lời một lần, dòng tiêu đề nhóm, nhiều dự án một tệp, đơn vị giá của tệp, nguồn «Máy bổ sung»; quyết định
+  [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
