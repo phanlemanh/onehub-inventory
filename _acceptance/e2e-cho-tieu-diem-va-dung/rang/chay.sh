@@ -38,13 +38,21 @@ case "${1:-}" in
   E2)
     node "$R/kiem-lop.mjs" --lop A
     node "$R/kiem-lop.mjs" --thu
+    # Row 2 in the browser: the fix without its wait before ArrowDown goes red at the focused cell under late frames.
+    chay space-bo-hang2 space moi-bo-hang2 DELAY_RAF=150 --project 1440
+    node "$R/ket.mjs" do "$LOG/space-bo-hang2.log" data-cell-focused
     ;;
   E3) hai_chieu ac9 DELAY_RAF=150 1440 status=Active ;;
   E4)
     node "$R/kiem-lop.mjs"
     node "$R/kiem-lop.mjs" --thu
     ;;
-  E5) hai_chieu toast SLOW_TOAST 360 color-contrast ;;
+  E5)
+    hai_chieu toast SLOW_TOAST 360 color-contrast
+    # dungYen alone is not enough: the fix without the toast's final-state wait goes red at the same check.
+    chay toast-bo-toast toast moi-bo-toast SLOW_TOAST --project 360
+    node "$R/ket.mjs" do "$LOG/toast-bo-toast.log" color-contrast
+    ;;
   E6)
     node "$R/kiem-bo.mjs"
     node "$R/kiem-bo.mjs" --thu

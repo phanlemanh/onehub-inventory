@@ -5,7 +5,8 @@
 //   node doi-chieu.mjs <ca> <ban> <tiem> [--project <name>] [--repeat <n>]
 //     ca:   space (sua-tren-o «phim-giu-nguyen») · ac9 (bang-hang-mot-dong-cong-cu «AC-9 · phone and keys»)
 //           · toast (dong-hop-xoa «ảnh cổng · hai khổ · axe», e2e-db, lane Postgres)
-//     ban:  cu | moi
+//     ban:  cu | moi | moi-bo-hang2 (the fix without the wait before ArrowDown) | moi-bo-toast (the fix without
+//           the toast's final-state wait, dungYen alone before the scan)
 //     tiem: DELAY_RAF=<ms> (each frame callback runs <ms> later) · SLOW_TOAST (the toast fades in over 8 s) · none
 //
 // The spec (and, for ac9, its step file) is copied into .acceptance-runs/<slug>/doi-chieu/<ban>-<ca>/; relative imports
@@ -47,6 +48,21 @@ const CASES = {
   },
 };
 
+// Variants of the fixed file with one wait taken out, so the red side reaches a place the merge-base copy never gets
+// to (it goes red at the first place of its case).
+const VARIANTS = {
+  "moi-bo-hang2": {
+    file: "tests/e2e/sua-tren-o.spec.ts",
+    needle: `    await expect(cellOf(page, "1101", PRICE)).toHaveAttribute("data-cell-focused", /.*/);\n    await gridHasKeys(page);\n`,
+    keep: `    await expect(cellOf(page, "1101", PRICE)).toHaveAttribute("data-cell-focused", /.*/);\n`,
+  },
+  "moi-bo-toast": {
+    file: "tests/e2e-db/dong-hop-xoa.spec.ts",
+    needle: `        if (s.state !== "hop-chua-ro") await toastSettled(toast);\n`,
+    keep: "",
+  },
+};
+
 const INJECT = {
   // As the analysis probe of 22/12 did: a late frame, as on a loaded machine.
   DELAY_RAF: (ms) => `await page.addInitScript((ms) => {
@@ -74,7 +90,8 @@ function fail(msg) {
 function args() {
   const [ca, ban, tiem, ...rest] = process.argv.slice(2);
   if (!CASES[ca]) fail(`unknown case «${ca}» (space · ac9 · toast)`);
-  if (ban !== "cu" && ban !== "moi") fail(`unknown version «${ban}» (cu · moi)`);
+  if (ban !== "cu" && ban !== "moi" && !VARIANTS[ban])
+    fail(`unknown version «${ban}» (cu · moi · ${Object.keys(VARIANTS).join(" · ")})`);
   let inject = null;
   if (tiem && tiem !== "none") {
     const m = /^DELAY_RAF=(\d+)$/.exec(tiem);
@@ -97,6 +114,13 @@ function base() {
 }
 
 function source(path, ban, sha) {
+  const v = VARIANTS[ban];
+  if (v) {
+    const text = readFileSync(join(ROOT, path), "utf8");
+    if (path !== v.file) return text;
+    if (text.split(v.needle).length !== 2) fail(`variant ${ban}: the wait to take out is not found once in ${path}`);
+    return text.replace(v.needle, v.keep);
+  }
   if (ban === "moi") return readFileSync(join(ROOT, path), "utf8");
   return execFileSync("git", ["show", `${sha}:${path}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 });
 }
