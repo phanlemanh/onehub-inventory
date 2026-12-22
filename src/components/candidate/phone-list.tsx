@@ -355,9 +355,9 @@ export function PhoneList<Row extends PhoneRow>({
         <div className="p-4">{noMatch}</div>
       ) : grouped ? (
         data.map((row) => (
-          <section key={`g:${row.group?.label}`} data-slot="phone-group">
+          <section key={row.id} data-slot="phone-group">
             <h3 className="flex items-center justify-between bg-muted px-4 py-1.5 text-xs font-medium text-muted-foreground">
-              <span>{row.group?.label}</span>
+              <span>{row.group?.label || GRID_COPY.sheet.groupEmpty}</span>
               <span className="tabular-nums">{row.group?.count}</span>
             </h3>
             <ul className="divide-y">{(row.subRows as Row[] | undefined)?.map(item)}</ul>
