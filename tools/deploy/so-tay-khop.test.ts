@@ -18,7 +18,8 @@ const AI_VARS = [
   "IMPORT_AI_CALLS_PER_DAY",
   "IMPORT_AI_MAX_COLUMNS",
 ];
-const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", ...AI_VARS];
+/** Row DT-11: read by the du-an-vnre step only, never sent to Vercel. */
+const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", "VNRE_API_KEY", ...AI_VARS];
 const JOBS = ["staging", "production"] as const;
 const GONE = ["LOGIN_DATABASE_URL", "Environment Variables", "alter role quy_hang_login password"];
 

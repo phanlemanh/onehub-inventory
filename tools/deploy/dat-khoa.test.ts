@@ -474,3 +474,31 @@ describe("khoá AI: hỏi ở mỗi môi trường, để trống được, khô
   it("nhật ký của lệnh đưa bản lên che khoá AI", () =>
     expect(redact(`x ${AI} y`, { ANTHROPIC_API_KEY: AI })).toBe("x *** y"));
 });
+
+// Row DT-11 (decision 0091): the key of VNRE's project list. One key for every environment, optional, asked last.
+describe("khoá VNRE: hỏi một lần ở cuối, để trống được, không bao giờ in ra", () => {
+  const VNRE = ["moc-bi-mat", "VNRE_API_KEY"].join("-");
+  const vnreSets = (r: Run) =>
+    r.sets.filter((c) => c.argv[2] === "VNRE_API_KEY").map((c) => [c.argv[4], c.stdin]);
+
+  it("một lần dán đặt cho cả hai môi trường, giá trị chỉ qua đường nhập chuẩn", async () => {
+    const ctx = fresh();
+    const r = await run(ctx, ["all"], [...GOOD, "", ...GOOD.slice(1), "", VNRE]);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(vnreSets(r)).toEqual([
+      ["staging", VNRE],
+      ["production", VNRE],
+    ]);
+    expect(argvLeaks(r.calls, { VNRE })).toEqual([]);
+    expect(outputLeaks(r.stdout + r.stderr, { VNRE })).toEqual([]);
+  });
+
+  it("để trống thì không đặt; có khoảng trắng thì chưa khoá nào được đặt", async () => {
+    const none = await run(fresh(), ["staging"], [...GOOD, "", ""]);
+    expect([none.code, vnreSets(none)]).toEqual([0, []]);
+    expect(none.stderr).toContain("VNRE_API_KEY (tuỳ chọn");
+    const bad = await run(fresh(), ["staging"], [...GOOD, "", "moc bi mat"]);
+    expect([bad.code, bad.sets]).toEqual([1, []]);
+    expect(bad.lines).toContain("dat-khoa: VNRE_API_KEY: có khoảng trắng");
+  });
+});

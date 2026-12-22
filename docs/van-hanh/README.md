@@ -124,9 +124,10 @@ Máy báo lại sau mỗi việc của máy. Chủ kho làm xong một việc c�
    còn `[YOUR-PASSWORD]` thì lệnh hỏi tiếp mật khẩu vai chủ), khoá Resend (việc 7), khoá kho ảnh `photo-store` của dự án
    Supabase của môi trường ấy (việc 4, lệnh hỏi `PHOTO_STORE_KEY`), chuỗi bỏ bảo vệ (việc 6, Enter để bỏ qua), khoá AI
    đoán cột khi nạp tệp (tạo ở Claude Console › API Keys, bắt đầu bằng `sk-ant-`; Enter để bỏ qua, khi ấy nạp tệp chạy
-   không có máy đoán). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật
+   không có máy đoán). Câu cuối hỏi một lần cho mọi môi trường: khoá đọc danh sách dự án của VNRE (Enter để bỏ qua, khi
+   ấy danh mục dự án giữ như cũ). Lệnh tự sinh khoá đăng nhập của ứng dụng và mật khẩu vai đăng nhập. Máy nhận lại: khoá bí mật
    `VERCEL_TOKEN`, `MIGRATE_DATABASE_URL`, `RESEND_API_KEY`, `PHOTO_STORE_KEY`, `AUTH_SECRET`, `LOGIN_DB_PASSWORD` (và
-   `VERCEL_AUTOMATION_BYPASS_SECRET`, `ANTHROPIC_API_KEY` nếu có) ở cả hai môi trường.
+   `VERCEL_AUTOMATION_BYPASS_SECRET`, `ANTHROPIC_API_KEY`, `VNRE_API_KEY` nếu có) ở cả hai môi trường.
    - **Đạt khi:** lệnh in `dat-khoa staging: xong` và `dat-khoa production: xong`; Settings › Environments của GitHub liệt
      đủ các tên ấy ở mỗi môi trường (GitHub chỉ hiện tên).
    - **Đỏ thì:** lệnh in `dat-khoa: <lý do>` và chưa đặt khoá nào — sửa đúng chỗ dòng ấy gọi tên rồi chạy lại; dòng `lỗi
@@ -191,6 +192,7 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              SUPABASE_URL: ${{ vars.SUPABASE_URL }}
              PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
              ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+             VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
              CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
              IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
              IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
@@ -221,6 +223,7 @@ khi đặt <tên>; đã đặt: …` — chạy lại, Enter để giữ các kh
              SUPABASE_URL: ${{ vars.SUPABASE_URL }}
              PHOTO_STORE_KEY: ${{ secrets.PHOTO_STORE_KEY }}
              ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+             VNRE_API_KEY: ${{ secrets.VNRE_API_KEY }}
              CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
              IMPORT_AI_CALLS_PER_DAY: ${{ vars.IMPORT_AI_CALLS_PER_DAY }}
              IMPORT_AI_MAX_COLUMNS: ${{ vars.IMPORT_AI_MAX_COLUMNS }}
@@ -340,44 +343,60 @@ vào `CLAUDE_MODEL`, rồi đưa lại bản. Đừng xoá biến: biến trốn
 
 Nhật ký bước `bien` có một dòng `bỏ qua biến <tên> (trống)` cho mỗi biến để trống. Dòng ấy không phải lỗi.
 
+## Danh sách dự án của VNRE
+
+Mỗi lần đưa bản lên, bước `du-an-vnre` đọc danh sách dự án của VNRE vào danh mục dùng chung của mọi sàn
+([quyết định 0091](../../wiki/decisions/0091-du-an-cho-khop.md)). Bước này không bao giờ chặn bản lên. Nhật ký có một trong ba dòng:
+
+- `nap-du-an-vnre: xong — đọc … dự án …`: đã nạp.
+- `nap-du-an-vnre: bỏ qua — chưa có VNRE_API_KEY, …`: môi trường chưa có khoá. Chủ kho chạy `make dat-khoa` khi muốn nạp.
+- `nap-du-an-vnre: giữ danh mục dự án cũ — <lý do>`: nạp hỏng, danh mục không đổi dòng nào. Lần đưa bản kế tự thử lại.
+
+Lý do nói danh sách ngắn đi nhiều thì đừng ép: hỏi VNRE trước. Đúng là họ đã bỏ bớt thì người giữ kho mã nạp tay một lần bằng
+`make nap-du-an-vnre NHAN_GIAM=1`.
+
+**Lùi bản sau khi đã nạp.** Danh sách đã nạp ở lại cơ sở dữ liệu và bản cũ chạy đúng với nó: tìm, chọn và lưu dự án như thường. Bản
+cũ chỉ kém hai chỗ: hai dự án trùng tên hiện mã thay cho phường, và dự án VNRE đã bỏ vẫn được mời.
+
 ## Bảng biến
 
 Mọi biến sổ tay nhắc, đặt ở đâu và dùng cho gì. «Máy chủ kho» là máy của người vận hành, khi chạy lệnh bằng tay; giữ biến
 ở một tệp ngoài kho (quyền chỉ chủ đọc), nạp vào vỏ lệnh trước khi chạy, không gõ thẳng giá trị vào dòng lệnh.
 
-| Biến                              | Đặt ở đâu                                                                                   | Dùng cho                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `VERCEL_TOKEN`                    | GitHub, khoá của cả hai môi trường (`make dat-khoa`); máy chủ kho                           | Lệnh đưa bản lên gọi Vercel và API biến của dự án                                              |
-| `MIGRATE_DATABASE_URL`            | GitHub, khoá của mỗi môi trường (`make dat-khoa`); máy chủ kho. Không bao giờ ở Vercel      | Vai chủ: áp migration, đặt mật khẩu vai đăng nhập, đọc danh mục cho bộ kiểm cách ly, sao lưu   |
-| `LOGIN_DB_PASSWORD`               | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); máy chủ kho khi chủ kho tự giữ   | Mật khẩu vai `quy_hang_login`; lệnh dựng chuỗi vai đăng nhập từ chuỗi vai chủ với mật khẩu này |
-| `AUTH_SECRET`                     | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); lệnh đưa bản lên đẩy sang Vercel | Khoá băm mã đăng nhập                                                                          |
-| `RESEND_API_KEY`                  | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | Gửi thư mã đăng nhập và thư mời                                                                |
-| `PHOTO_STORE_KEY`                 | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | «Secret key» `sb_secret_…` của dự án Supabase: máy chủ cất và đọc byte ảnh của căn             |
-| `SUPABASE_URL`                    | GitHub, biến của mỗi môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel                 | Địa chỉ `https://<mã dự án>.supabase.co` của dự án Supabase, nơi kho ảnh nằm                   |
-| `ANTHROPIC_API_KEY`               | GitHub, khoá của mỗi môi trường (`make dat-khoa`), tuỳ chọn; đẩy sang Vercel khi có giá trị | Máy đoán cột khi nạp tệp gọi Claude. Không có khoá thì nạp tệp vẫn chạy, người nạp tự chọn cột |
-| `CLAUDE_MODEL`                    | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Mô hình máy đoán dùng; chưa từng đặt thì ứng dụng dùng `claude-opus-5-5`                       |
-| `IMPORT_AI_CALLS_PER_DAY`         | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số lượt đoán mỗi sàn được gọi trong một ngày, giờ Việt Nam; mặc định 50, `0` là tắt            |
-| `IMPORT_AI_MAX_COLUMNS`           | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số cột còn bỏ ngỏ một lượt được hỏi; mặc định 40, ít nhất 1                                    |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub, khoá của cả hai môi trường (`make dat-khoa`) — chỉ khi bật bảo vệ; máy chủ kho      | Lệnh kiểm nhanh đọc được địa chỉ riêng của bản mới                                             |
-| `VERCEL_ORG_ID`                   | GitHub, biến của cả hai môi trường (máy đặt); máy chủ kho                                   | Nhóm Vercel chứa hai dự án                                                                     |
-| `VERCEL_PROJECT_ID`               | GitHub, biến của mỗi môi trường (máy đặt, khác nhau); máy chủ kho                           | Dự án Vercel của môi trường                                                                    |
-| `APP_URL`                         | GitHub, biến của cả hai môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel; máy chủ kho | Địa chỉ của môi trường; đường dẫn trong thư dựng từ nó; lệnh kiểm nhanh đọc nó                 |
-| `MAIL_FROM`                       | GitHub, biến của cả hai môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel              | Địa chỉ gửi thư, thuộc `onehub.center` hay tên miền con                                        |
-| `STAGING_APP_URL`                 | GitHub, biến của môi trường `production` (máy đặt)                                          | Bản thật kiểm bản thử đã chạy đúng commit trước khi lên                                        |
-| `DATABASE_URL`                    | Vercel, mỗi dự án — lệnh đưa bản lên đặt, không ai đặt tay                                  | Ứng dụng nối cơ sở dữ liệu bằng vai `quy_hang_login`, không bao giờ bằng vai chủ               |
-| `APP_ENV`                         | Vercel, mỗi dự án — lệnh đưa bản lên đặt                                                    | `staging` hoặc `production`; bản dựng không khởi động nếu thiếu hay lạ                         |
-| `KHOI_PHUC_ADMIN_URL`             | Máy chủ kho                                                                                 | Máy chủ cơ sở dữ liệu nơi thử khôi phục, bằng vai được tạo cơ sở nháp                          |
-| `KHOI_PHUC_LOGIN_URL`             | Máy chủ kho                                                                                 | Vai đăng nhập trên cùng máy chủ ấy, cho bộ kiểm cách ly bản khôi phục                          |
-| `KHOI_PHUC_GIU`                   | Máy chủ kho, tuỳ chọn                                                                       | `1` để giữ cơ sở nháp sau lần thử, xem bằng tay                                                |
-| `SAO_LUU_LUOC_DO`                 | Máy chủ kho, tuỳ chọn                                                                       | Chỉ sao lưu và đếm các lược đồ của ta (trên Supabase: `public identity app`)                   |
-| `PSQL_DICH`                       | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `psql` dùng để nối (mặc định `psql`)                                                      |
-| `PG_DUMP_CMD`                     | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `pg_dump` (mặc định `pg_dump`)                                                            |
-| `PG_DUMP_ARGS`                    | Máy chủ kho, tuỳ chọn                                                                       | Cờ thêm cho `pg_dump`                                                                          |
-| `PG_RESTORE_CMD`                  | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `pg_restore` (mặc định `pg_restore`)                                                      |
-| `LOGIN_CODE_OUTBOX`               | Chỉ máy dev. Không bao giờ ở Vercel                                                         | Ghi mã đăng nhập ra tệp cho bài kiểm trình duyệt                                               |
-| `NEXT_PUBLIC_E2E_BUTTON_RECORD`   | Chỉ bài kiểm trình duyệt. Không bao giờ ở Vercel                                            | Ghi quyết định của nút quyền lên trang                                                         |
-| `CACH_LY_CMD`                     | Chỉ bài kiểm của kho                                                                        | Thay lệnh kiểm cách ly trong bài kiểm lệnh đưa bản lên                                         |
-| `VERCEL_API_URL`                  | Chỉ bài kiểm của kho                                                                        | Thay địa chỉ API của Vercel bằng máy giả trong bài kiểm lệnh đưa bản lên                       |
+| Biến                              | Đặt ở đâu                                                                                   | Dùng cho                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VERCEL_TOKEN`                    | GitHub, khoá của cả hai môi trường (`make dat-khoa`); máy chủ kho                           | Lệnh đưa bản lên gọi Vercel và API biến của dự án                                                                                          |
+| `MIGRATE_DATABASE_URL`            | GitHub, khoá của mỗi môi trường (`make dat-khoa`); máy chủ kho. Không bao giờ ở Vercel      | Vai chủ: áp migration, đặt mật khẩu vai đăng nhập, đọc danh mục cho bộ kiểm cách ly, sao lưu                                               |
+| `LOGIN_DB_PASSWORD`               | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); máy chủ kho khi chủ kho tự giữ   | Mật khẩu vai `quy_hang_login`; lệnh dựng chuỗi vai đăng nhập từ chuỗi vai chủ với mật khẩu này                                             |
+| `AUTH_SECRET`                     | GitHub, khoá của mỗi môi trường (`make dat-khoa` tự sinh); lệnh đưa bản lên đẩy sang Vercel | Khoá băm mã đăng nhập                                                                                                                      |
+| `RESEND_API_KEY`                  | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | Gửi thư mã đăng nhập và thư mời                                                                                                            |
+| `PHOTO_STORE_KEY`                 | GitHub, khoá của mỗi môi trường (`make dat-khoa`); lệnh đưa bản lên đẩy sang Vercel         | «Secret key» `sb_secret_…` của dự án Supabase: máy chủ cất và đọc byte ảnh của căn                                                         |
+| `SUPABASE_URL`                    | GitHub, biến của mỗi môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel                 | Địa chỉ `https://<mã dự án>.supabase.co` của dự án Supabase, nơi kho ảnh nằm                                                               |
+| `ANTHROPIC_API_KEY`               | GitHub, khoá của mỗi môi trường (`make dat-khoa`), tuỳ chọn; đẩy sang Vercel khi có giá trị | Máy đoán cột khi nạp tệp gọi Claude. Không có khoá thì nạp tệp vẫn chạy, người nạp tự chọn cột                                             |
+| `VNRE_API_KEY`                    | GitHub, khoá của mỗi môi trường (`make dat-khoa`), tuỳ chọn. Không bao giờ ở Vercel         | Bước `du-an-vnre` của lệnh đưa bản lên đọc danh sách dự án của VNRE. Không có khoá, hay VNRE lỗi, thì giữ danh mục dự án cũ và bản vẫn lên |
+| `CLAUDE_MODEL`                    | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Mô hình máy đoán dùng; chưa từng đặt thì ứng dụng dùng `claude-opus-5-5`                                                                   |
+| `IMPORT_AI_CALLS_PER_DAY`         | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số lượt đoán mỗi sàn được gọi trong một ngày, giờ Việt Nam; mặc định 50, `0` là tắt                                                        |
+| `IMPORT_AI_MAX_COLUMNS`           | GitHub, biến của mỗi môi trường (máy đặt), tuỳ chọn; đẩy sang Vercel khi có giá trị         | Số cột còn bỏ ngỏ một lượt được hỏi; mặc định 40, ít nhất 1                                                                                |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | GitHub, khoá của cả hai môi trường (`make dat-khoa`) — chỉ khi bật bảo vệ; máy chủ kho      | Lệnh kiểm nhanh đọc được địa chỉ riêng của bản mới                                                                                         |
+| `VERCEL_ORG_ID`                   | GitHub, biến của cả hai môi trường (máy đặt); máy chủ kho                                   | Nhóm Vercel chứa hai dự án                                                                                                                 |
+| `VERCEL_PROJECT_ID`               | GitHub, biến của mỗi môi trường (máy đặt, khác nhau); máy chủ kho                           | Dự án Vercel của môi trường                                                                                                                |
+| `APP_URL`                         | GitHub, biến của cả hai môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel; máy chủ kho | Địa chỉ của môi trường; đường dẫn trong thư dựng từ nó; lệnh kiểm nhanh đọc nó                                                             |
+| `MAIL_FROM`                       | GitHub, biến của cả hai môi trường (máy đặt); lệnh đưa bản lên đẩy sang Vercel              | Địa chỉ gửi thư, thuộc `onehub.center` hay tên miền con                                                                                    |
+| `STAGING_APP_URL`                 | GitHub, biến của môi trường `production` (máy đặt)                                          | Bản thật kiểm bản thử đã chạy đúng commit trước khi lên                                                                                    |
+| `DATABASE_URL`                    | Vercel, mỗi dự án — lệnh đưa bản lên đặt, không ai đặt tay                                  | Ứng dụng nối cơ sở dữ liệu bằng vai `quy_hang_login`, không bao giờ bằng vai chủ                                                           |
+| `APP_ENV`                         | Vercel, mỗi dự án — lệnh đưa bản lên đặt                                                    | `staging` hoặc `production`; bản dựng không khởi động nếu thiếu hay lạ                                                                     |
+| `KHOI_PHUC_ADMIN_URL`             | Máy chủ kho                                                                                 | Máy chủ cơ sở dữ liệu nơi thử khôi phục, bằng vai được tạo cơ sở nháp                                                                      |
+| `KHOI_PHUC_LOGIN_URL`             | Máy chủ kho                                                                                 | Vai đăng nhập trên cùng máy chủ ấy, cho bộ kiểm cách ly bản khôi phục                                                                      |
+| `KHOI_PHUC_GIU`                   | Máy chủ kho, tuỳ chọn                                                                       | `1` để giữ cơ sở nháp sau lần thử, xem bằng tay                                                                                            |
+| `SAO_LUU_LUOC_DO`                 | Máy chủ kho, tuỳ chọn                                                                       | Chỉ sao lưu và đếm các lược đồ của ta (trên Supabase: `public identity app`)                                                               |
+| `PSQL_DICH`                       | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `psql` dùng để nối (mặc định `psql`)                                                                                                  |
+| `PG_DUMP_CMD`                     | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `pg_dump` (mặc định `pg_dump`)                                                                                                        |
+| `PG_DUMP_ARGS`                    | Máy chủ kho, tuỳ chọn                                                                       | Cờ thêm cho `pg_dump`                                                                                                                      |
+| `PG_RESTORE_CMD`                  | Máy chủ kho, tuỳ chọn                                                                       | Lệnh `pg_restore` (mặc định `pg_restore`)                                                                                                  |
+| `LOGIN_CODE_OUTBOX`               | Chỉ máy dev. Không bao giờ ở Vercel                                                         | Ghi mã đăng nhập ra tệp cho bài kiểm trình duyệt                                                                                           |
+| `NEXT_PUBLIC_E2E_BUTTON_RECORD`   | Chỉ bài kiểm trình duyệt. Không bao giờ ở Vercel                                            | Ghi quyết định của nút quyền lên trang                                                                                                     |
+| `CACH_LY_CMD`                     | Chỉ bài kiểm của kho                                                                        | Thay lệnh kiểm cách ly trong bài kiểm lệnh đưa bản lên                                                                                     |
+| `VERCEL_API_URL`                  | Chỉ bài kiểm của kho                                                                        | Thay địa chỉ API của Vercel bằng máy giả trong bài kiểm lệnh đưa bản lên                                                                   |
 
 Ba thứ không phải biến của lệnh nên không có trong bảng: khoá kho `RELEASE_PLEASE_TOKEN` của GitHub (việc «Release» mở PR
 phát hành, việc 9), biến kho `DEPLOY_ENABLED` của GitHub (bật tệp tự động triển khai, việc 10) và mã commit mà lệnh đưa bản

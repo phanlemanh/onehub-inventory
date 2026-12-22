@@ -4,10 +4,10 @@
 // the domain pointed to just before the promote (read from the domain with `vercel inspect`); when that is not certain
 // it stops, prints the READY production deployments and asks the operator for `make rollback ENV=<ENV> BAN=<id>`.
 //
-//   staging:    cau-hinh, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh, gan-ten-mien,
-//               kiem-nhanh-ten-mien
-//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh,
+//   staging:    cau-hinh, migration, danh-muc, du-an-vnre, bien, vai-dang-nhap, cach-ly, dung, kiem-nhanh,
 //               gan-ten-mien, kiem-nhanh-ten-mien
+//   production: cau-hinh, ban-thu-truoc, migration, danh-muc, du-an-vnre, bien, vai-dang-nhap, cach-ly, dung,
+//               kiem-nhanh, gan-ten-mien, kiem-nhanh-ten-mien
 // The read-only isolation suite (db/scripts/cach-ly-dich.sh) runs on production too: the job already holds both
 // connection strings, so nobody keeps a key on a machine to check the real database (SP-1).
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
@@ -20,6 +20,9 @@
 // pending units that have a project through the API role (the login connection, withCompany, as each company's
 // CompanyAdmin). A refused file or a failed load stops the deploy before dung; a company skipped by the match pass, or
 // a match pass that cannot sign in yet, is a line of the log and does not stop it.
+// Row DT-11 (decision 0091) added du-an-vnre right after danh-muc: db/scripts/nap-du-an-vnre.ts reads VNRE's project
+// list into the shared catalog. VNRE is not ours, so this step never stops a deploy: without the key it is skipped, and
+// a load that fails keeps the projects the catalog has and says why on one line of the log.
 //
 // Runs in the repository root (cwd). Variables are only checked for presence, never printed:
 //   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID — read by the vercel CLI and the Vercel API calls
@@ -33,9 +36,10 @@
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional, pushed to the Vercel project when set and left as they are there when blank (row NT-K, decision 0084):
 //   ANTHROPIC_API_KEY (encrypted), CLAUDE_MODEL, IMPORT_AI_CALLS_PER_DAY, IMPORT_AI_MAX_COLUMNS (plain)
+// Optional, never pushed to the Vercel project: VNRE_API_KEY (row DT-11), read by the du-an-vnre step only
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), DANH_MUC_CMD (catalog load command, given the folder as its last argument; default
-// tsx on db/scripts/nap-danh-muc.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
+// tsx on db/scripts/nap-danh-muc.ts), DU_AN_VNRE_CMD (the same for db/scripts/nap-du-an-vnre.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
 // (default https://api.vercel.com), KIEM_NHANH_LAN and KIEM_NHANH_CHO_MS (how often and how far apart the new
 // deployment's health is read again while only its connection role is not accepted; default 16 and 15 000).
 import { spawnSync } from "node:child_process";
@@ -70,6 +74,7 @@ export const STEPS = {
     "cau-hinh",
     "migration",
     "danh-muc",
+    "du-an-vnre",
     "bien",
     "vai-dang-nhap",
     "cach-ly",
@@ -83,6 +88,7 @@ export const STEPS = {
     "ban-thu-truoc",
     "migration",
     "danh-muc",
+    "du-an-vnre",
     "bien",
     "vai-dang-nhap",
     "cach-ly",
@@ -299,6 +305,17 @@ function stepMigration(root, env) {
   }
 }
 
+/** The command line that runs a TypeScript script of db/scripts/ with the server's modules. */
+function tsxCommand(root, script) {
+  return [
+    join(root, "node_modules", ".bin", "tsx"),
+    "--tsconfig",
+    join(root, "tsconfig.json"),
+    "--conditions=react-server",
+    join(SCRIPTS, script),
+  ];
+}
+
 /**
  * Row NT-G: the catalog load of db/danh-muc/, then the match pass. The command gets the owner connection the migration
  * step uses (MIGRATE_DATABASE_URL) and the app's login connection as DATABASE_URL; its lines go to stderr, the step line
@@ -309,14 +326,7 @@ function stepDanhMuc(root, env) {
   const line = env["DANH_MUC_CMD"]?.trim();
   const [cmd, ...args] = line
     ? [...line.split(/\s+/), dir]
-    : [
-        join(root, "node_modules", ".bin", "tsx"),
-        "--tsconfig",
-        join(root, "tsconfig.json"),
-        "--conditions=react-server",
-        join(SCRIPTS, "nap-danh-muc.ts"),
-        dir,
-      ];
+    : [...tsxCommand(root, "nap-danh-muc.ts"), dir];
   const r = spawnSync(cmd, args, {
     cwd: root,
     env: { ...env, DATABASE_URL: env["LOGIN_DATABASE_URL"] },
@@ -329,6 +339,40 @@ function stepDanhMuc(root, env) {
     const last = out.split("\n").filter(Boolean).pop()?.trim() || `mã ${r.status ?? "?"}`;
     throw new Red(`nạp danh mục đỏ: ${last}`);
   }
+}
+
+/** The longest the load of VNRE's projects may hold a deploy; past it the load is stopped and rolled back. */
+const VNRE_MAX_MS = 3 * 60_000;
+
+/**
+ * Row DT-11: VNRE's project list, into the shared catalog. Never red: the list belongs to somebody else, so its failure
+ * leaves the catalog as it was (one transaction) and the deploy goes on, with the reason on stderr.
+ */
+function stepDuAnVnre(root, env) {
+  const say = (text) => process.stderr.write(`nap-du-an-vnre: ${text}\n`);
+  if (!env["VNRE_API_KEY"]?.trim()) {
+    say("bỏ qua — chưa có VNRE_API_KEY, giữ danh mục dự án cũ");
+    return;
+  }
+  const line = env["DU_AN_VNRE_CMD"]?.trim();
+  const [cmd, ...args] = line ? line.split(/\s+/) : tsxCommand(root, "nap-du-an-vnre.ts");
+  const r = spawnSync(cmd, args, {
+    cwd: root,
+    env: { ...env, DATABASE_URL: env["LOGIN_DATABASE_URL"] },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: VNRE_MAX_MS,
+  });
+  const out = redact(`${r.stdout ?? ""}${r.stderr ?? ""}`, env).trim();
+  if (out) process.stderr.write(`${out}\n`);
+  if (r.status === 0) return;
+  const own = out.split("\n").findLast((l) => l.includes("giữ danh mục dự án cũ — "));
+  const stop =
+    r.error?.code === "ETIMEDOUT" ? "nạp quá lâu" : `lệnh nạp dừng, mã ${r.status ?? "?"}`;
+  const kept = own ?? `nap-du-an-vnre: giữ danh mục dự án cũ — ${stop}`;
+  if (!own) process.stderr.write(`${kept}\n`);
+  // The deploy stays green, so GitHub is told to show the line on the run's own page.
+  if (env["GITHUB_ACTIONS"] === "true") process.stderr.write(`::warning::${kept}\n`);
 }
 
 function stepCachLy(root, env) {
@@ -735,6 +779,9 @@ export async function lenBan(
   { cwd = process.cwd(), env = process.env, out = console.log } = {},
 ) {
   const say = (text) => out(`deploy ${appEnv}: ${text}`);
+  // Only the load reads VNRE's key: every other command of a deploy, the build of the app included, runs without it.
+  const { VNRE_API_KEY: vnreKey, ...others } = env;
+  env = others;
   let root;
   let head;
   let newUrl;
@@ -782,6 +829,7 @@ export async function lenBan(
     },
     migration: async () => stepMigration(root, env),
     "danh-muc": async () => stepDanhMuc(root, env),
+    "du-an-vnre": async () => stepDuAnVnre(root, { ...env, VNRE_API_KEY: vnreKey }),
     "vai-dang-nhap": async () => {
       // Which way the step went is printed on stderr (the step lines on stdout stay one per step), so a deploy log
       // shows whether the password was kept — the proof the fix of 28/11 works on the real pooler.

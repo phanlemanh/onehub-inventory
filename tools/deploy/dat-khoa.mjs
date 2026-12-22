@@ -10,6 +10,8 @@
 //                                        sb_secret_…; row 15, decision 0064), VERCEL_AUTOMATION_BYPASS_SECRET
 //                                        (optional), ANTHROPIC_API_KEY (optional, Claude Console; row NT-K, decision
 //                                        0084: without it the import answers without the column guess)
+//   pasted, asked once for all targets, last: VNRE_API_KEY (optional; row DT-11, decision 0091: without it a deploy
+//                                        skips the load of VNRE's projects)
 //   generated when absent, or with --xoay: AUTH_SECRET (48 random bytes, base64url), LOGIN_DB_PASSWORD (40 letters
 //                                        and digits)
 //
@@ -28,7 +30,7 @@ import { photoStoreKeyProblem } from "./kiem-nhanh.mjs";
 export const ENVS = ["staging", "production"];
 export const SHARED = ["VERCEL_TOKEN"];
 export const PER_ENV = ["MIGRATE_DATABASE_URL", "RESEND_API_KEY", "PHOTO_STORE_KEY"];
-export const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", "ANTHROPIC_API_KEY"];
+export const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", "ANTHROPIC_API_KEY", "VNRE_API_KEY"];
 export const GENERATED = ["AUTH_SECRET", "LOGIN_DB_PASSWORD"];
 const PLACEHOLDER = "[YOUR-PASSWORD]";
 const ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -57,6 +59,7 @@ export function problem(name, value) {
     if (!value.startsWith("sk-ant-")) return "ANTHROPIC_API_KEY: không bắt đầu bằng sk-ant-";
     return /\s/.test(value) ? "ANTHROPIC_API_KEY: có khoảng trắng" : null;
   }
+  if (name === "VNRE_API_KEY") return /\s/.test(value) ? "VNRE_API_KEY: có khoảng trắng" : null;
   if (name === "PHOTO_STORE_KEY") {
     // One rule with the deploy check (kiem-nhanh.mjs), written in this file's `NAME: reason` style.
     return photoStoreKeyProblem(value)?.replace(/^PHOTO_STORE_KEY /, "PHOTO_STORE_KEY: ") ?? null;
@@ -224,6 +227,10 @@ export async function datKhoa(
         false,
       );
     }
+    const vnre = await ask(
+      "VNRE_API_KEY (tuỳ chọn, khoá đọc danh sách dự án của VNRE; để trống thì bỏ qua): ",
+    );
+    for (const env of envs) take(env, "VNRE_API_KEY", vnre, false);
     if (errors.length) {
       for (const e of [...new Set(errors)]) say(e);
       throw new Red("chưa đặt khoá nào");
