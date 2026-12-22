@@ -38,22 +38,22 @@ Mỗi dòng là một lần cố ý phá bản chép của mã; dòng đạt khi
 | E8 | Như trên, với căn nạp thật từ cơ sở dữ liệu | `empty building line in the report` | đỏ đúng câu |
 | E8 | Gợi ý tìm nối thêm một toà rỗng | `bang ca: search names every kind of unit` | đỏ đúng câu |
 | E8 | Đoán loại hình đòi căn nào cũng có toà | `subtype guess fails on a unit without a building` | đỏ đúng câu |
-| E8 | «So giá» không biết căn chờ đã khớp là căn không dãy | `of a matched unit in no row speaks of a building` | CHƯA CHỨNG MINH |
+| E8 | «So giá» không biết căn chờ đã khớp là căn không dãy | `of a matched unit in no row speaks of a building` | đỏ đúng câu |
 | E8 | Thẻ điện thoại chỉ nói dự án | `phone card does not say the complex` | đỏ đúng câu |
-| E9 | Tên nhóm bị cắt theo bề rộng cột | `group name is cut` | CHƯA CHỨNG MINH |
-| E9 | Tên nhóm bị cắt khi cột được ghim | `group name is cut in a pinned column` | CHƯA CHỨNG MINH |
+| E9 | Tên nhóm bị cắt theo bề rộng cột | `group name is cut` | CHƯA CHỨNG MINH: đỏ, nhưng bằng câu của phần ghim cột |
+| E9 | Tên nhóm bị cắt khi cột được ghim | `group name is cut in a pinned column` | CHƯA CHỨNG MINH: không đỏ |
 | E9 | Mở phân khu có căn không dãy ra màn trống | `complex [MAU] Phân khu A lists 0 units, expected 2` | đỏ đúng câu |
 | E12 | Một bài cũ bị đổi kỳ vọng | `old expectation changed: tests/ma-can-thap-tang.test.ts` | đỏ đúng câu |
 | E13 | Phần gửi khách mang mã căn | `unit code in the customer text` | đỏ đúng câu |
 | E13 | Phần gửi khách mang toà rỗng | `empty building in the customer text` | đỏ đúng câu |
 | E13 | Phần gửi khách mang mã căn, với căn nạp thật từ cơ sở dữ liệu | `unit code in the customer text` | đỏ đúng câu |
 
-Cộng 34/37 ca đỏ đúng câu.
+Cộng 35/37 ca đỏ đúng câu; hai ca tên nhóm (E9) chưa chứng minh được gì.
 
 ## Phép đo đã sửa sau khi phá thử không đỏ (22/12)
 
-- **Tên nhóm bị cắt (E9, hai ca).** Phá bỏ kiểu «tên chạy tiếp» mà bài vẫn xanh: bài chỉ đo chữ tên, còn ở khổ 1440 cột đủ
-  rộng cho tên và phần bị cắt là số dòng đứng ngay sau tên. Đã sửa: bài đo trọn cụm tên và số dòng, và phân biệt phần bị cắt
-  với phần nằm trên ô trống kế bên. Mã sản phẩm không đổi.
+- **Tên nhóm bị cắt (E9, hai ca): chưa xong.** Lần sửa đầu (đo cả số dòng) không đủ, và bản trước của bảng này ghi «đã sửa» là
+  sai. Ở lượt 22/12 21:36, ca ghim cột không đỏ; ca không ghim đỏ bằng câu của phần ghim. Lý do, theo mã: cột Dự án của dữ
+  liệu mẫu rộng đủ cho tên, và ca phá gỡ phần kiểu không có tác dụng riêng. Chạy lại ở đầu lượt máy tới, trước khi chấm.
 - **«So giá» của căn khớp sau khi nhập (E8).** Ca mới dừng ở bước dựng dữ liệu vì câu lệnh thiếu kiểu, nên chưa đo được gì và
   ca phá không đỏ đúng câu. Đã sửa: dựng dữ liệu bằng hai câu lệnh có kiểu. Mã sản phẩm không đổi.
