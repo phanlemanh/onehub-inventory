@@ -10,3 +10,6 @@ Hợp đồng và thẻ Cổng Phạm vi (commit 8970d15c3) không đổi vì c�
 3. **Known limits ở Cổng Bằng chứng:** căn trong danh mục không thuộc dãy nào (DT-9 cho phép từ 22/12) tìm được bằng mã, kể cả khi chưa kèm dự
    án, nhưng chưa tìm được theo chữ và theo bước chỉ vị trí. DT-9 để phần này ngoài phạm vi (OOS-6 của hàng ấy), DT-6 cũng vậy (OOS-7). Hôm nay
    chưa dự án nào có căn như thế trong danh mục, nên chưa ai gặp.
+4. **Hoàn tác lần nạp và dự án người dùng đã chọn** (G-1912-361, 22/12): NT-D sửa ở mọi cửa. Sau khi gộp đỉnh cuối của NT-D, DT-6 thêm một bài cơ sở
+   dữ liệu cho đường của mình: thêm căn chỉ theo vị trí, chọn đúng dự án căn đang có (dự án do tệp nói), hoàn tác lần nạp thì dự án còn. Lúc gộp
+   đọc kỹ `onPending` và `withProject` của `add-listing.ts`.
