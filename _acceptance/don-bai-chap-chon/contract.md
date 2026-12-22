@@ -5,7 +5,7 @@ slug: don-bai-chap-chon
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/don-bai-chap-chon/design.md
@@ -97,3 +97,8 @@ Trục là lớp nguyên nhân làm bài đỏ mà mã đúng. Bỏ quét hình 
 - `phim-dau-cot.spec.ts:108` ở 1440 (năm ca) chạy 20,3–25,3 giây trên Studio khi hai bộ e2e chạy cùng lúc, nhưng chỉ 13,8–17,7 giây trên CI.
   Ngưỡng của hồ sơ tính theo CI nên năm ca này không được sửa; một lượt chấm trên Studio quá tải còn có thể đỏ ở đây.
 - `e2e-templates.test.ts` vẫn giữ cổng qua tiến trình con. AC-1 làm cho bài kiểm cổng không còn bị ảnh hưởng, không gỡ việc giữ cổng ấy.
+- Ngoài-1 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không thấy khác gì. Người làm việc trên kho sau này có thể không tìm thấy trong nhật ký dự án vì sao thời gian chờ của một số bài kiểm đã được nới. — `_acceptance/don-bai-chap-chon/plan.md`
+- Ngoài-2 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Một số bài kiểm trên trình duyệt đã có trong nhánh nhưng chưa được lượt máy chủ nào đo thời gian, và phép đo không nói ra điều đó. Nếu bài nào trong số đó chạy sát hạn, nó có thể thỉnh thoảng đỏ và làm phải chạy lại. — `_acceptance/don-bai-chap-chon/rang/sat-tran-e2e.mjs`
+- Ngoài-3 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Kết quả hiện tại đúng, nhưng nếu sau này một lượt đi trong nhóm bài giữ nút chậm lên ở cỡ màn chưa được nới giờ, phép đo vẫn báo ổn. Khi đó bài có thể đỏ ngẫu nhiên mà không được báo trước. — `_acceptance/don-bai-chap-chon/rang/sat-tran-e2e.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Phép đo chỉ xem bài chậm có đặt giờ riêng hay không, không xem giờ đó có đủ dài. Nếu sau này ai đặt giờ quá ngắn, phép đo vẫn báo ổn và bài sẽ đỏ khi chạy. — `_acceptance/don-bai-chap-chon/rang/sat-tran-e2e.mjs`
+- Ngoài-5 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Với số đo hiện tại mọi bài chậm đều đã được nới giờ đúng chỗ. Nhưng một bài chậm mới, ở cỡ màn chưa được nới, có thể không bị phép đo gọi tên và sẽ thỉnh thoảng đỏ. — `_acceptance/don-bai-chap-chon/rang/sat-tran-e2e.mjs`
