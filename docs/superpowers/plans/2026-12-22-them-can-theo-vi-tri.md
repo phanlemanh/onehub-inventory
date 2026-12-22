@@ -379,4 +379,3 @@ else, built from `askListAgentMessage` and `openShare`, called inside the click 
 ## Known limits to carry to the evidence gate
 
 - A catalog unit without a tower is not reached by steps or by words; today every catalog unit has one, DT-9 changes that.
-- Two people making one new place at the same moment with two different codes can still leave two waiting units; the same code cannot.

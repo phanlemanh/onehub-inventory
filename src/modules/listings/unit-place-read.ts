@@ -36,7 +36,11 @@ interface Waiting {
   /** The catalog unit it was matched to: that unit stands for it. */
   upi: string | null;
   place: Place;
+  /** The complex the company wrote on it, if any (row NT-D). */
+  complex: string | null;
   project: ProjectOption | null;
+  /** The company's own project it is in, whatever project that counts as. */
+  madeId: string | null;
 }
 
 const refKey = (ref: ProjectRef): string =>
@@ -64,7 +68,7 @@ function catalogOptions(rows: readonly PlaceProjectRow[]): ProjectOption[] {
  */
 async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Promise<Waiting[]> {
   const { rows } = await c.query(
-    `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.subdivision_key,
+    `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.complex_name, p.subdivision_key,
             u.upi, s.id::text as made_id, s.name as made_name
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
@@ -81,6 +85,7 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
       raw_code: string;
       building_text: string | null;
       unit_text: string | null;
+      complex_name: string | null;
       subdivision_key: string | null;
       upi: string | null;
       made_id: string | null;
@@ -94,6 +99,8 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
       buildingText: r.building_text,
       unitText: r.unit_text,
     }),
+    complex: r.complex_name,
+    madeId: r.made_id,
     project: r.subdivision_key
       ? (bySlug.get(r.subdivision_key) ?? null)
       : r.made_id && r.made_name
@@ -177,7 +184,7 @@ function towersOf(
     const project = byKey.get(refKey({ subdivisionKey: b.subdivisionKey }));
     if (project) add(project, b.buildingName, b.complexName, b.buildingKey);
   }
-  for (const w of waiting) if (!w.upi) add(w.project, w.place.building?.trim() || null, null);
+  for (const w of waiting) if (!w.upi) add(w.project, w.place.building?.trim() || null, w.complex);
   return towers;
 }
 
@@ -269,7 +276,8 @@ export async function searchPlaces(
   const inCompany = waiting.filter((w) => {
     if (w.upi) return false;
     const tower = towers[at.get(towerKey(w.project, w.place.building))!]!;
-    const own = fold([tower.name, w.place.unit].filter(Boolean).join("-"));
+    const place = [tower.name, w.place.unit].filter(Boolean).join("-");
+    const own = fold(`${w.complex ?? ""} ${place}`);
     return missing(tower.all).every((word) => own.includes(word));
   });
   const order = [
@@ -306,8 +314,11 @@ async function insideProject(
   c: DbClient,
   ref: ProjectRef,
 ): Promise<{ buildings: PlaceBuildingRow[]; waiting: Waiting[] }> {
+  // A project the company made is asked for by its own id too, also once the catalog has one of that name.
   const waiting = (await waitingUnits(c, catalogOptions(await readPlaceProjects(c)))).filter(
-    (w) => w.project !== null && optionKey(w.project) === refKey(ref),
+    (w) =>
+      (w.project !== null && optionKey(w.project) === refKey(ref)) ||
+      ("pendingSubdivisionId" in ref && w.madeId === ref.pendingSubdivisionId),
   );
   const buildings = "subdivisionKey" in ref ? await readPlaceBuildings(c, ref.subdivisionKey) : [];
   return { buildings, waiting };

@@ -8,6 +8,8 @@
 // Row DT-5: a pending unit may come with its project. The project is settled before the unit is looked for, so a project of
 // the catalog that has the code puts the listing on the catalog unit. Whatever is refused rolls the whole add back: no unit
 // and no project is left behind by an add that did not happen.
+// Row DT-6: a place typed by hand (project, tower, number) is looked up before a unit is made for it, in the catalog and
+// among the company's waiting units, whatever code it was typed with: one place is one unit (decision 0095).
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 import { resolveUnitCode } from "@/modules/catalog";
@@ -39,7 +41,11 @@ import { readPrice } from "./edit-rules";
 import { openListingRefusal, projectOtherRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
 import { guessPendingSubType } from "./subtype-guess-read";
+import { keepersOf } from "./unit-found";
+import { placeOfPending, samePlace } from "./unit-place";
+import { unitsAtPlace } from "./unit-place-read";
 import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
+import type { UnitKeeper } from "./unit-search-types";
 
 export { TYPED_LIMIT, type AddListingBody } from "./add-listing-body";
 
@@ -63,11 +69,12 @@ export type AddInvalid =
   | "unit-attribute"
   | LayerProblem
   | ProjectProblem
-  | "project-other";
+  | "project-other"
+  | "place-several";
 
 type Outcome =
   | { kind: "added"; id: string; code: string }
-  | { kind: "conflict"; code: string; listingId?: string }
+  | { kind: "conflict"; code: string; listingId?: string; keeper?: UnitKeeper | null }
   | { kind: "invalid"; why: AddInvalid; message?: string; options?: ProjectOption[] }
   | { kind: "not-found" }
   | { kind: "forbidden" };
@@ -134,6 +141,8 @@ interface LivePending {
   subdivision_key: string | null;
   pending_subdivision_id: string | null;
   project_name: string | null;
+  building_text: string | null;
+  unit_text: string | null;
 }
 
 async function livePending(
@@ -144,7 +153,8 @@ async function livePending(
     "id" in by ? ["p.id = $1::uuid", by.id] : ["upper(p.raw_code) = upper(btrim($1))", by.code];
   const { rows } = await c.query(
     `select p.id::text, p.raw_code, u.upi, coalesce(u.subdivision_key, p.subdivision_key) as subdivision_key,
-            p.pending_subdivision_id::text, coalesce(n.name, s.name) as project_name
+            p.pending_subdivision_id::text, coalesce(n.name, s.name) as project_name,
+            p.building_text, p.unit_text
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
        left join catalog_nodes n on n.slug = coalesce(u.subdivision_key, p.subdivision_key)
@@ -174,6 +184,17 @@ async function inProject(c: DbClient, p: LivePending, project: ResolvedProject):
   return projectNameKey(name) === projectNameKey(p.project_name ?? "");
 }
 
+/** Whether the unit was written down at another place than the one typed now; one without a place says nothing. */
+function standsElsewhere(p: LivePending, typed: { buildingText?: string; unitText?: string }) {
+  if (!typed.unitText || !(p.building_text || p.unit_text)) return false;
+  const own = placeOfPending({
+    rawCode: p.raw_code,
+    buildingText: p.building_text,
+    unitText: p.unit_text,
+  });
+  return !samePlace(own, { building: typed.buildingText, unit: typed.unitText });
+}
+
 type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
 
 /**
@@ -199,7 +220,8 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
 /**
  * Where a listing goes when the person says the project (row DT-5, AC-2). A waiting unit with the typed code that has no
  * project, or this one, is the unit meant. Otherwise a project of the catalog with exactly one unit of that code gives
- * the catalog unit. Otherwise the waiting unit belongs to another project, or a new one is made.
+ * the catalog unit. Otherwise the waiting unit belongs to another project, or a new one is made. Before all of these, a
+ * place typed with its number is the unit that stands there (row DT-6, AC-5); two units there are the person's to choose.
  */
 async function withProject(
   c: DbClient,
@@ -214,9 +236,24 @@ async function withProject(
       ...(project.options ? { options: project.options } : {}),
     };
   if ("pendingUnitId" in unit) return onPending(c, unit.pendingUnitId, project);
+  if (unit.unitText) {
+    const there = await unitsAtPlace(c, project, {
+      building: unit.buildingText ?? null,
+      unit: unit.unitText,
+    });
+    if (there.length > 1) return { kind: "invalid", why: "place-several" };
+    const [one] = there;
+    if (one)
+      return "upi" in one
+        ? { upi: one.upi, code: unit.code }
+        : onPending(c, one.pendingUnitId, project);
+  }
   const waiting = await livePending(c, { code: unit.code });
   if (waiting && (!hasProject(waiting) || (await inProject(c, waiting, project))))
-    return onPending(c, waiting.id, project);
+    // One code is one unit: a listing for the place on the screen never lands on a unit that stands somewhere else.
+    return standsElsewhere(waiting, unit)
+      ? { kind: "invalid", why: "taken" }
+      : onPending(c, waiting.id, project);
   if ("subdivisionKey" in project) {
     const found = await resolveUnitCode(c, unit.code, { project: project.subdivisionKey });
     if (found.unitKeys.length === 1) {
@@ -307,7 +344,15 @@ export async function addListing(
   const ref: ListingUnitRef =
     "upi" in target ? { upi: target.upi } : { pendingUnitId: target.pendingUnitId };
   const open = await openListingOnPlace(c, ref);
-  if (open) return { kind: "conflict", code: target.code, listingId: open };
+  if (open) {
+    const keepers = await keepersOf(c, [{ openListingId: open }], who.userId);
+    return {
+      kind: "conflict",
+      code: target.code,
+      listingId: open,
+      keeper: keepers[open] ?? null,
+    };
+  }
 
   const listing: NewListing = {
     id: newId(),
@@ -403,6 +448,7 @@ export function createAddListingHandlers(deps: AddListingDeps): AddListingHandle
             return error("conflict", {
               message: openListingRefusal(outcome.code),
               ...(outcome.listingId ? { listingId: outcome.listingId } : {}),
+              ...(outcome.keeper === undefined ? {} : { keeper: outcome.keeper }),
             });
           case "invalid":
             return error("invalid", {

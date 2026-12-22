@@ -126,7 +126,7 @@ export async function withPrevious(c: DbClient, units: FoundUnit[]): Promise<Fou
 /** Who keeps these open listings, by listing id, as their inventory rows say it to the person who asks. */
 export async function keepersOf(
   c: DbClient,
-  units: readonly FoundUnit[],
+  units: readonly Pick<FoundUnit, "openListingId">[],
   viewerId: string,
 ): Promise<UnitKeepers> {
   const ids = [...new Set(units.flatMap((u) => u.openListingId ?? []))];

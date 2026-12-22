@@ -244,7 +244,42 @@ async function open(suffix: string) {
   };
   const add = async (body: unknown, who: Person, company = w.A) =>
     adding.add(req(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who, company)));
-  return { w, waiting, project, listed, keyOf, ask, found, add, made, standing, inMade };
+  const count = async (sql: string, values: unknown[] = []) =>
+    Number((await o.query<{ n: string }>(`select count(*) as n from ${sql}`, values)).rows[0]!.n);
+  /** What an add may leave behind, counted straight from the tables. */
+  const left = async () => ({
+    listings: await count("listings where company_id = $1", [w.A]),
+    waiting: await count("company_pending_units where company_id = $1", [w.A]),
+    projects: await count("company_pending_subdivisions where company_id = $1", [w.A]),
+  });
+  /** The unit an added listing stands on: a catalog unit's UPI, or the waiting unit as it was written. */
+  const unitOf = async (listing: string) => {
+    const { rows } = await o.query<{ upi: string | null; row: unknown[] | null }>(
+      `select (select upi from listing_units where listing_id = $1) as upi,
+              (select jsonb_build_array(p.raw_code, p.subdivision_key, p.building_text, p.unit_text)
+                 from listing_pending_units l join company_pending_units p on p.id = l.pending_unit_id
+                where l.listing_id = $1) as row`,
+      [listing],
+    );
+    return rows[0]!.upi ?? rows[0]!.row;
+  };
+  return {
+    w,
+    count,
+    left,
+    unitOf,
+    cookie,
+    waiting,
+    project,
+    listed,
+    keyOf,
+    ask,
+    found,
+    add,
+    made,
+    standing,
+    inMade,
+  };
 }
 
 /** One unit as the tables below write it: its project's name, and the code of its place. */
@@ -450,6 +485,206 @@ describe("AC-5 · the units at a place", () => {
     expect((await at("S1.05", "1502")).map((u) => Object.values(u)[0]).sort()).toEqual(
       [e.standing, second].sort(),
     );
+  });
+});
+
+// ---- E6 --------------------------------------------------------------------------------------------------------------
+
+const inStar = { subdivisionKey: STAR.slug };
+/** A place typed by hand in the draft, as the draft sends it. */
+const typedAt = (code: string, buildingText: string | null, unitText: string, project: object) => ({
+  unit: { code, ...(buildingText ? { buildingText } : {}), unitText, project },
+});
+
+describe("AC-5 · a unit made from its place", () => {
+  type World5 = Awaited<ReturnType<typeof open>>;
+  const S0701 = upiOf(STAR.slug, "S1.05", "0701");
+  /** The listing went on the catalog unit of the place typed, and no waiting unit was made for it. */
+  const expectOneUnit = (unit: unknown, made: number, want: unknown) =>
+    expect({ unit, made }, "a waiting twin of a catalog unit").toEqual({ unit: want, made: 0 });
+  const added = async (e: World5, body: unknown) => {
+    const r = await e.add(body, "LA");
+    const answer = (await r.json()) as { id: string };
+    expect(r.status, JSON.stringify(answer)).toBe(201);
+    return e.unitOf(answer.id);
+  };
+  const refused = async (e: World5, body: unknown) => {
+    const before = await e.left();
+    const r = await e.add(body, "LA");
+    expect(await e.left(), "a refused add left something behind").toEqual(before);
+    return { status: r.status, body: (await r.json()) as Record<string, unknown> };
+  };
+
+  it("eleven typed places, each on its own unit or refused", async () => {
+    const e = await open("cua_them");
+    let ran = 0;
+    // 1-3: a code that reads as the place, one that does not, and a place without a tower.
+    for (const [code, tower, number] of [
+      ["S1.05-1808", "S1.05", "1808"],
+      ["Căn view hồ", "S1.05", "1909"],
+      ["2001", null, "2001"],
+    ] as const) {
+      const before = await e.left();
+      expect(await added(e, typedAt(code, tower, number, inStar))).toEqual([
+        code,
+        STAR.slug,
+        tower,
+        number,
+      ]);
+      expect(await e.left()).toEqual({
+        ...before,
+        listings: before.listings + 1,
+        waiting: before.waiting + 1,
+      });
+      ran += 1;
+    }
+    // 4-7: four spellings of one place the catalog has.
+    for (const [code, tower, number] of [
+      ["s1.05-0701", "s1.05", "0701"],
+      ["Goc 1", "Toà S1.05", "0701"],
+      ["Goc 2", " S1.05 ", " 0701 "],
+      ["Goc 3", "S1.05", "701"],
+    ] as const) {
+      const before = await e.left();
+      const unit = await added(e, typedAt(code, tower, number, inStar));
+      expectOneUnit(unit, (await e.left()).waiting - before.waiting, S0701);
+      // The place is free again for the next spelling.
+      await e.w.db.owner.query(
+        `update listings set standard_status = 'Withdrawn', withdrawn_reason = 'unreachable'
+          where company_id = $1 and standard_status <> 'Withdrawn'`,
+        [e.w.A],
+      );
+      ran += 1;
+    }
+    // 8: the company's waiting unit stands there under another code.
+    const before = await e.left();
+    expect(await added(e, typedAt("S1.05-1502", "S1.05", "1502", inStar))).toEqual([
+      "Căn góc",
+      STAR.slug,
+      "Toà S1.05",
+      "1502",
+    ]);
+    expect((await e.left()).waiting).toBe(before.waiting);
+    ran += 1;
+    // 9: two units at one place are the person's to choose.
+    await e.waiting(e.w.A, "Trùng chỗ", { building: "S1.06", unit: "01260", catalog: STAR.slug });
+    expect(await refused(e, typedAt("S1.06-1260", "S1.06", "1260", inStar))).toMatchObject({
+      status: 400,
+      body: { why: "place-several" },
+    });
+    ran += 1;
+    // 10: the code waits in another project, which the refusal names.
+    expect(
+      await refused(e, typedAt("LK09-03", "LK09", "03", { newSubdivisionName: "[MAU] Khu Mới" })),
+    ).toMatchObject({
+      status: 400,
+      body: { why: "project-other", message: expect.stringContaining(MADE) as string },
+    });
+    expect(
+      await e.count("company_pending_units where id = $1 and pending_subdivision_id = $2", [
+        e.inMade,
+        e.made,
+      ]),
+    ).toBe(1);
+    ran += 1;
+    // 11: a price nobody can read: no unit and no project of the add is left.
+    expect(
+      await refused(e, {
+        ...typedAt("S7-0101", "S7", "0101", { newSubdivisionName: "[MAU] Khu Mới" }),
+        listPrice: "mười đồng",
+      }),
+    ).toMatchObject({ status: 400, body: { why: "price" } });
+    ran += 1;
+    expect(ran).toBe(11);
+    // The check can fail: without the look-up, a spelling of a catalog place makes a waiting unit beside it.
+    expect(() => expectOneUnit(["Goc 1", STAR.slug, "Toà S1.05", "0701"], 1, S0701)).toThrow(
+      "a waiting twin of a catalog unit",
+    );
+  });
+
+  it("a place without a tower typed twice is one unit; a unit matched to the catalog is its catalog unit", async () => {
+    const e = await open("khong_toa");
+    expect(await added(e, typedAt("Lô 07", null, "07", inStar))).toEqual([
+      "Lô 07",
+      STAR.slug,
+      null,
+      "07",
+    ]);
+    const n = await e.left();
+    expect(await refused(e, typedAt("7", null, "7", inStar))).toMatchObject({ status: 409 });
+    expect(await e.left()).toEqual(n);
+    // S1.06-1260 waits in the company and is matched: one place, not two to choose from.
+    expect(await added(e, typedAt("S1.06-1260", "S1.06", "1260", inStar))).toBe(
+      upiOf(STAR.slug, "S1.06", "1260"),
+    );
+  });
+
+  it("a code that already names a unit somewhere else is refused, not put on that unit", async () => {
+    const e = await open("ma_cho_khac");
+    expect(await refused(e, typedAt("Căn góc", "S1.05", "1111", inStar))).toMatchObject({
+      status: 400,
+      body: { why: "taken" },
+    });
+  });
+
+  it("two people making one place at once, each with a code of their own, make one unit and one listing, 20 rounds", async () => {
+    const e = await open("cung_luc");
+    await Promise.all([e.cookie("LA", e.w.A), e.cookie("X", e.w.A)]);
+    for (let round = 0; round < 20; round++) {
+      const before = await e.left();
+      const number = `3${String(round).padStart(3, "0")}`;
+      const name = { newSubdivisionName: `[MAU] Khu Đua ${round % 2 ? "Lẻ" : round}` };
+      const both = await Promise.all([
+        e.add(typedAt(`D-${number}`, "D1", number, name), "LA"),
+        e.add(typedAt(`Đua ${number}`, "toà D1", number, name), "X"),
+      ]);
+      expect(both.map((r) => r.status).sort(), `round ${round}`).toEqual([201, 409]);
+      const after = await e.left();
+      expect(
+        { listings: after.listings - before.listings, waiting: after.waiting - before.waiting },
+        "one place, two units",
+      ).toEqual({ listings: 1, waiting: 1 });
+    }
+  });
+});
+
+// ---- E16 -------------------------------------------------------------------------------------------------------------
+
+describe("AC-7 · an open unit is refused", () => {
+  it("whoever keeps it, or nobody, the refusal says so and no listing is written; a free unit is taken", async () => {
+    const e = await open("dang_mo");
+    const at = (tower: string, number: string) => ({ upi: upiOf(CLOUD.slug, tower, number) });
+    const lead = await e.listed(e.w.A, at("M1", "0101"), "TL");
+    const mine = await e.listed(e.w.A, at("M1", "0102"), "LA");
+    const nobody = await e.listed(e.w.A, at("M1", "0103"), null);
+    const byPlace = await e.listed(e.w.A, { pending: e.standing }, "TL");
+    const CASES = [
+      ["somebody else's", { unit: at("M1", "0101") }, lead, { name: "[Tên] TL", self: false }],
+      ["the person's own", { unit: at("M1", "0102") }, mine, { name: "[Tên] LA", self: true }],
+      ["nobody's", { unit: at("M1", "0103") }, nobody, null],
+      [
+        "a place typed by hand",
+        typedAt("S1.05-1502", "S1.05", "1502", inStar),
+        byPlace,
+        { name: "[Tên] TL", self: false },
+      ],
+    ] as const;
+    const before = await e.left();
+    const expectNoSecond = (status: number, left: unknown) =>
+      expect({ status, left }, "a second open listing").toEqual({ status: 409, left: before });
+    let ran = 0;
+    for (const [what, body, listingId, keeper] of CASES) {
+      const r = await e.add(body, "LA");
+      expectNoSecond(r.status, await e.left());
+      expect(await r.json(), what).toMatchObject({ error: "conflict", listingId, keeper });
+      ran += 1;
+    }
+    expect(() => expectNoSecond(201, { ...before, listings: before.listings + 1 })).toThrow(
+      "a second open listing",
+    );
+    expect((await e.add({ unit: at("M1", "0104") }, "LA")).status).toBe(201);
+    ran += 1;
+    expect(ran).toBe(5);
   });
 });
 
