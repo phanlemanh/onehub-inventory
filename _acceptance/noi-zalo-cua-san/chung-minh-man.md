@@ -32,6 +32,8 @@ Dáng của màn là lời chủ kho ở Hỏi-2: chọn lối A, 22/12/2026. �
 | màn | settings-16 | evidence/reui/settings-16.png | |
 | màn | settings-4 | evidence/reui/settings-4.png | |
 | màn | profile-4 | evidence/reui/profile-4.png | |
+| CodeDialog | dialog-2 | evidence/reui/dialog-2.png | |
+| CodeDialog | dialog-1 | evidence/reui/dialog-1.png | |
 
 ### Khối
 

@@ -11,13 +11,15 @@ export type FakeZalo = Awaited<ReturnType<typeof startFakeZalo>>;
 export const CODE_IMAGE =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
-export async function startFakeZalo() {
+export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   const sessions = new Set<string>();
   const listeners = new Set<ServerResponse>();
   let code: ServerResponse | null = null;
   let name = "";
   let down = false;
   let most = 0;
+  let opened = 0;
+  let hanging = 0;
   let codes = 0;
 
   const say = (response: ServerResponse, event: object) =>
@@ -43,12 +45,19 @@ export async function startFakeZalo() {
       response.on("close", () => {
         if (code === response) code = null;
       });
-      return say(response, { type: "code", image: CODE_IMAGE });
+      // Another code is another picture: a PNG reader stops at the end mark, so what follows it changes only the bytes.
+      const image = Buffer.concat([
+        Buffer.from(picture, "base64"),
+        Buffer.from(codes > 1 ? `${codes}` : ""),
+      ]).toString("base64");
+      return say(response, { type: "code", image });
     }
     if (url.pathname === "/listen") {
       const session = request.headers.authorization ?? "";
       if (!sessions.has(session)) return void response.writeHead(401).end();
+      if (hanging > 0) return void hanging--; // no answer, not even a refusal
       listeners.add(response);
+      opened++;
       most = Math.max(most, listeners.size);
       response.on("close", () => listeners.delete(response));
       return say(response, { type: "open" });
@@ -62,6 +71,8 @@ export async function startFakeZalo() {
     openConnections: () => listeners.size,
     /** The most that were ever open at the same time. */
     maxOpen: () => most,
+    /** How many connections were ever opened. */
+    opened: () => opened,
     codesGiven: () => codes,
     codeOpen: () => code !== null,
     scan(by: string) {
@@ -77,11 +88,14 @@ export async function startFakeZalo() {
     },
     decline: () => endCode({ type: "declined" }),
     expireCode: () => endCode({ type: "expired" }),
-    message(options: { group?: boolean; at?: number } = {}) {
+    /** `text` stands for what a message says and who sent it: it must never leave the service. */
+    message(options: { group?: boolean; at?: number; text?: string } = {}) {
       const event = {
         type: "message",
         group: options.group ?? false,
         at: options.at ?? Date.now(),
+        text: options.text,
+        from: options.text,
       };
       for (const response of listeners) say(response, event);
     },
@@ -91,6 +105,8 @@ export async function startFakeZalo() {
       endAll();
     },
     restore: () => void (down = false),
+    /** The next login gets no answer at all. */
+    hangNextLogin: () => void hanging++,
     /** Zalo no longer accepts any session it gave. */
     refuse() {
       sessions.clear();
