@@ -11,9 +11,9 @@ with n as (
   select oid, rolname from pg_roles union all select 0, 'PUBLIC'
 )
 select replace(dong, E'\n', ' ') from (
-  select 'bang|' || ten || '|' || relkind || '|chu ' || pg_get_userbyid(relowner)
+  select 'bang|' || ten || '|' || relkind::text || '|chu ' || pg_get_userbyid(relowner)
          || '|bat luat ' || relrowsecurity || '|ep luat ' || relforcerowsecurity
-         || '|' || coalesce(array_to_string(reloptions, ','), '') || '|' || relreplident as dong from t
+         || '|' || coalesce(array_to_string(reloptions, ','), '') || '|' || relreplident::text as dong from t
   union all
   select 'cot|' || t.ten || '|' || a.attname || '|' || format_type(a.atttypid, a.atttypmod) || '|not null '
          || a.attnotnull || '|' || coalesce(pg_get_expr(d.adbin, d.adrelid), '')
@@ -40,7 +40,7 @@ select replace(dong, E'\n', ' ') from (
     from pg_proc p join n on n.oid = p.pronamespace,
          aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) x join vai v on v.oid = x.grantee
   union all
-  select 'trigger|' || t.ten || '|' || g.tgname || '|' || g.tgenabled || '|' || pg_get_triggerdef(g.oid)
+  select 'trigger|' || t.ten || '|' || g.tgname || '|' || g.tgenabled::text || '|' || pg_get_triggerdef(g.oid)
     from t join pg_trigger g on g.tgrelid = t.oid where not g.tgisinternal
   union all
   select 'chi muc|' || i.schemaname || '.' || i.tablename || '|' || i.indexdef from pg_indexes i join n on n.nspname = i.schemaname
@@ -52,7 +52,7 @@ select replace(dong, E'\n', ' ') from (
          aclexplode(coalesce(s.nspacl, acldefault('n', s.nspowner))) x join vai v on v.oid = x.grantee
   union all
   select 'quyen mac dinh|' || pg_get_userbyid(d.defaclrole) || '|' || coalesce(d.defaclnamespace::regnamespace::text, '')
-         || '|' || d.defaclobjtype || '|' || v.rolname || '|' || x.privilege_type
+         || '|' || d.defaclobjtype::text || '|' || v.rolname || '|' || x.privilege_type
     from pg_default_acl d, aclexplode(d.defaclacl) x join vai v on v.oid = x.grantee
   union all
   select 'vai|' || rolname || '|' || concat_ws(' ', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls)
@@ -61,7 +61,7 @@ select replace(dong, E'\n', ' ') from (
   select 'thanh vien vai|' || pg_get_userbyid(roleid) || '|' || pg_get_userbyid(member) || '|'
          || concat_ws(' ', admin_option, inherit_option, set_option) from pg_auth_members
   union all
-  select 'kieu|' || n.nspname || '.' || y.typname || '|' || y.typtype || '|' || coalesce(format_type(y.typbasetype, y.typtypmod), '')
+  select 'kieu|' || n.nspname || '.' || y.typname || '|' || y.typtype::text || '|' || coalesce(format_type(y.typbasetype, y.typtypmod), '')
          || '|' || coalesce((select string_agg(e.enumlabel, ',' order by e.enumsortorder) from pg_enum e where e.enumtypid = y.oid), '')
     from pg_type y join n on n.oid = y.typnamespace where y.typtype in ('e', 'd', 'r')
   union all

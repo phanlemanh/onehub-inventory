@@ -146,7 +146,8 @@ e4() {
 
 # ap <database> <folder>: applies the folder's new migrations; prints what migrate.sh says.
 ap() { MIGRATIONS_DIR=$2 bash db/scripts/migrate.sh "$1" 2>&1; }
-chup() { pg_sql "$1" -f - <"$RANG/danh-muc.sql" | LC_ALL=C sort; }
+# chup <database> <file>: the catalogue as it is now; a snapshot that cannot be read ends the branch.
+chup() { pg_sql "$1" -f - <"$RANG/danh-muc.sql" | LC_ALL=C sort >"$2" || { hong "E5: không chụp được danh mục hệ thống"; exit 1; }; }
 co_so() { DBS+=("$1"); pg_cmd postgres "create database $1" >/dev/null && ap "$1" "$TMP/truoc" | tail -1; }
 # khac <before> <after>: every catalogue line 071 added or dropped, but the one index it is for.
 khac() { LC_ALL=C comm -3 "$1" "$2" | tr -d '\t' | grep -vxF "$CHI_MUC"; }
@@ -159,18 +160,18 @@ e5() {
   cp db/migrations/*.sql "$TMP/them/" && echo "select 1;" >"$TMP/them/064_gia_den_sau.sql"
   cp db/migrations/*.sql "$TMP/pha/" && echo "grant truncate on company_pending_units to quy_hang_app;" >>"$TMP/pha/$MOI"
 
-  co_so "$ten"; chup "$ten" >"$TMP/1"
+  co_so "$ten"; chup "$ten" "$TMP/1"
   [ "$(grep -c '^luat|' "$TMP/1")" -gt 50 ] || hong "E5: bản chụp danh mục hệ thống thiếu luật theo dòng"
   out=$(ap "$ten" db/migrations); echo "$out"
   [ "$out" = "đã áp $MOI"$'\n'"xong — 1 migration mới" ] || hong "E5: lần đầu không áp đúng một mình 071"
-  chup "$ten" >"$TMP/2"
+  chup "$ten" "$TMP/2"
   grep -qxF "$CHI_MUC" "$TMP/2" && ! grep -qxF "$CHI_MUC" "$TMP/1" || hong "E5: không thấy chỉ mục mới"
   if out=$(khac "$TMP/1" "$TMP/2"); then echo "$out"; hong "E5: 071 đổi thứ khác ngoài chỉ mục"; else echo "071 thêm đúng một chỉ mục; $(wc -l <"$TMP/1" | tr -d ' ') dòng danh mục không đổi"; fi
   [ "$(ap "$ten" db/migrations)" = "xong — 0 migration mới" ] || hong "E5: chạy lần hai vẫn áp"
   [ "$(ap "$ten" "$TMP/them")" = "đã áp 064_gia_den_sau.sql"$'\n'"xong — 1 migration mới" ] && [ "$(ap "$ten" "$TMP/them")" = "xong — 0 migration mới" ] &&
     echo "064 tới sau 071 được áp đúng một lần" || hong "E5: 064 tới sau 071 không được áp đúng một lần"
 
-  co_so "${ten}_pha"; chup "${ten}_pha" >"$TMP/3"; ap "${ten}_pha" "$TMP/pha" | tail -1; chup "${ten}_pha" >"$TMP/4"
+  co_so "${ten}_pha"; chup "${ten}_pha" "$TMP/3"; ap "${ten}_pha" "$TMP/pha" | tail -1; chup "${ten}_pha" "$TMP/4"
   out=$(khac "$TMP/3" "$TMP/4")
   if [ "$out" = "quyen bang|public.company_pending_units|quy_hang_app|TRUNCATE|false" ]; then echo "ca phá đỏ đúng lời: 071 kèm một câu grant — $out"
   else echo "$out"; hong "E5: ca phá grant không bị gọi tên"; fi
