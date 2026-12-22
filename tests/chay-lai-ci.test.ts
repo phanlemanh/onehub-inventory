@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
+// Loading a configuration claims a port unless one is given. This file reads other keys, so it gives both ports for the
+// whole file and holds none while tests/cong-chay.test.ts runs beside it.
+process.env["E2E_PORT"] = "3500";
+process.env["E2E_DB_PORT"] = "4000";
 
 interface Retries {
   dbOnCi: number;
