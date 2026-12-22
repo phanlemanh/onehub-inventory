@@ -1,6 +1,7 @@
 // What the screens build from one company's inventory (row 10): the grid rows, the records, the top-bar search
 // suggestions and the places of the geography tree. Pure, and the same for the database read and the sample company,
 // so the search, the tree and the record only ever show what the grid shows.
+import { wholeName } from "@/components/candidate/grid-view";
 import { formatDate } from "@/lib/format";
 import {
   confirmationAge,
@@ -14,8 +15,50 @@ import {
 } from "@/modules/listings";
 import { inventoryRows, type BuildingPlace, type ListingRecordData } from "@/modules/listings/ui";
 
+/** The catalog does not have this unit yet: what it says of its place is what a file or a person wrote. */
+const isWaiting = (data: InventoryData, upi: string): boolean => data.waiting?.[upi] !== undefined;
+
+/** One building of one project, however its spaces were typed: as the tree tells buildings apart. */
+const buildingKey = (project: string, building: string): string =>
+  JSON.stringify([wholeName(project), wholeName(building)]);
+
+/**
+ * The same data, where a unit waiting for the catalog in a building the catalog knows takes that building's complex, over
+ * the one a file gave it (row DT-9): the tree has it under that complex, and a complex with units in no row opens by its
+ * name. In a building only waiting units name, one that says no complex takes the building's; its own stays.
+ */
+function withKnownComplexes(data: InventoryData): InventoryData {
+  const complexOf = new Map(
+    placesOf(data).map((p) => [buildingKey(p.project, p.building), p.complex]),
+  );
+  const inCatalog = new Set(
+    data.units
+      .filter((u) => !isWaiting(data, u.upi))
+      .map((u) => buildingKey(u.subdivisionName ?? "", u.buildingName ?? "")),
+  );
+  const given = new Map<string, string>();
+  for (const u of data.units) {
+    if (!isWaiting(data, u.upi) || !u.subdivisionName || !u.buildingName) continue;
+    const key = buildingKey(u.subdivisionName, u.buildingName);
+    const complex = complexOf.get(key);
+    if (complex && (!u.complexName || inCatalog.has(key))) given.set(u.upi, complex);
+  }
+  if (given.size === 0) return data;
+  const upiOf = new Map(data.listingUnits.map((x) => [x.listingId, x.upi]));
+  const placed = <T extends object>(x: T, upi: string | undefined): T => {
+    const complexName = upi === undefined ? undefined : given.get(upi);
+    return complexName === undefined ? x : { ...x, complexName };
+  };
+  return {
+    ...data,
+    units: data.units.map((u) => placed(u, u.upi)),
+    current: data.current.map((l) => placed(l, upiOf.get(l.id))),
+  };
+}
+
 /** One grid row per current listing. */
-export function rowsOf(data: InventoryData) {
+export function rowsOf(read: InventoryData) {
+  const data = withKnownComplexes(read);
   return inventoryRows({
     listings: data.current,
     listingUnits: data.listingUnits,
@@ -72,17 +115,29 @@ function ownLandOf(l: Parameters<typeof ownLandRoadOf>[0]): {
   return Object.keys(ownLand).length > 0 ? { ownLand } : {};
 }
 
-/** Where each building of these listings stands: its project and its complex (row 2d's tree). */
+/**
+ * Where each building of these listings stands: its project and its complex (row 2d's tree). A unit in no row names no
+ * building (row DT-9): the tree reads its complex from its row. The catalog's units say where a building stands, also
+ * that it stands in no complex; a unit waiting for the catalog says it only for a building none of them is in.
+ */
 export function placesOf(data: InventoryData): BuildingPlace[] {
   const seen = new Map<string, BuildingPlace>();
-  for (const u of data.units) {
-    if (!u.subdivisionName || seen.has(`${u.subdivisionName}|${u.buildingName}`)) continue;
-    seen.set(`${u.subdivisionName}|${u.buildingName}`, {
-      project: u.subdivisionName,
-      ...(u.complexName ? { complex: u.complexName } : {}),
-      building: u.buildingName,
-    });
-  }
+  const add = (waiting: boolean) => {
+    const settled = new Set(waiting ? seen.keys() : []);
+    for (const u of data.units) {
+      if (isWaiting(data, u.upi) !== waiting || !u.subdivisionName || !u.buildingName) continue;
+      const key = buildingKey(u.subdivisionName, u.buildingName);
+      const before = seen.get(key);
+      if (before && (!waiting || settled.has(key) || before.complex || !u.complexName)) continue;
+      seen.set(key, {
+        project: u.subdivisionName,
+        ...(u.complexName ? { complex: u.complexName } : {}),
+        building: u.buildingName,
+      });
+    }
+  };
+  add(false);
+  add(true);
   return [...seen.values()];
 }
 
@@ -108,7 +163,8 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         livingArea: unit.livingArea ?? null,
         floor: unit.floor ?? null,
         directionFaces: unit.directionFaces ?? null,
-        buildingName: unit.buildingName,
+        // Empty for a unit in no row (row DT-9), as for a waiting unit without a building: the record drops the line.
+        buildingName: unit.buildingName ?? "",
         subdivisionName: unit.subdivisionName ?? null,
         propertySubType: (unit.propertySubType ??
           null) as ListingRecordData["unit"]["propertySubType"],

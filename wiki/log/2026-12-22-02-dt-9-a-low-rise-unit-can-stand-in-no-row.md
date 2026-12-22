@@ -1,0 +1,1 @@
+DT-9: a low-rise unit can stand in no row — loaded from a catalog file, found by its code inside its project, opened by its complex and grouped by it on the inventory (https://github.com/phanlemanh/onehub-inventory/pull/404)
