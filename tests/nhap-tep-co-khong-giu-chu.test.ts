@@ -33,6 +33,16 @@ describe("readYesNoPart", () => {
       rest: ", chủ k nghe máy",
     },
     { raw: "  rồi đấy ", field: "Có sổ", value: true, read: "rồi", rest: "đấy" },
+    // The field's name comes from the file's heading, marks and all; the marks never hide its words (round 1, t1).
+    { raw: "có ảnh", field: "Có ảnh?", value: true, read: "có ảnh", rest: "" },
+    { raw: "chưa có ảnh", field: "Có ảnh!", value: false, read: "chưa có ảnh", rest: "" },
+    { raw: "có thực tế", field: "Ảnh (thực tế)", value: true, read: "có thực tế", rest: "" },
+    { raw: "có (ảnh)", field: "Có ảnh", value: true, read: "có (ảnh)", rest: "" },
+    { raw: "có ảnh?", field: "«Có ảnh»", value: true, read: "có ảnh?", rest: "" },
+    // A sign that means something is no mark: it stays in the note with its words, and so does a lone mark.
+    { raw: "có ảnh 👍", field: "Có ảnh?", value: true, read: "có", rest: "ảnh 👍" },
+    { raw: "có 2+1", field: "Có 2 1", value: true, read: "có", rest: "2+1" },
+    { raw: "có ?", field: "Có ảnh?", value: true, read: "có", rest: "?" },
   ])("$raw in field «$field» → $value, read «$read», rest «$rest»", ({ raw, field, ...want }) => {
     expect(readYesNoPart(raw, field)).toEqual(want);
   });
@@ -108,6 +118,30 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
     want: { value: true, note: "chủ đi vắng", sold: true, homeless: "ask" },
   },
   { cell: "đã bán, có sổ", want: { value: true, sold: true } },
+  // Sale words right after the yes or no word, or after the field's name, with no separator (round 1, t8).
+  { cell: "có đã bán", want: { value: true, sold: true } },
+  { cell: "Có. Đã bán", want: { value: true, sold: true } },
+  { cell: "Không. Đã bán", want: { value: false, sold: true } },
+  { cell: "chưa có sổ đã bán", want: { value: false, sold: true } },
+  // A no word right before the sale words denies them: no proposal, the words stay in the note.
+  { cell: "chưa sold", want: { value: false, note: "sold", homeless: "ask" } },
+  { cell: "không bán rồi", want: { value: false, note: "bán rồi", homeless: "ask" } },
+  { cell: "có sổ đã bán", want: { value: true, sold: true } },
+  { cell: "có sổ: đã bán T11/2024", want: { value: true, sold: true } },
+  { cell: "k có sổ sold", want: { value: false, sold: true } },
+  {
+    cell: "có đã bán, chủ đi vắng",
+    want: { value: true, note: "chủ đi vắng", sold: true, homeless: "ask" },
+  },
+  // Sale words among other words are no sale part, as in every column that splits: the words stay together in the note.
+  {
+    cell: "có 2 ảnh đã bán",
+    field: "Có ảnh",
+    want: { value: true, note: "2 ảnh đã bán", homeless: "ask" },
+  },
+  { cell: "có ảnh", field: "Có ảnh?", want: { value: true } },
+  { cell: "chưa có ảnh", field: "Có ảnh?", want: { value: false } },
+  { cell: "có ảnh, đã bán", field: "Có ảnh?", want: { value: true, sold: true } },
   { cell: "rồi đấy", want: { value: true, note: "đấy", homeless: "ask" } },
   { cell: "chủ nói có", want: { ask: "wrong-kind" } },
   { cell: "chủ k nghe máy, có", want: { ask: "wrong-kind" } },
@@ -183,6 +217,14 @@ describe("markTable yes-no matrix (E1)", () => {
         });
 });
 
+describe("a deposit after the yes or no word is noted and counted (round 1, t8)", () => {
+  it.each(["có, đã cọc", "có đã cọc", "Có. Đã cọc"])("«%s»", (cell) => {
+    const { mark, row } = outcomeOf(cell, "Có sổ", "field", "existing");
+    expect([mark.value, mark.deposit, row.proposal ?? null]).toEqual([true, true, null]);
+    expect(fold(row.note ?? "")).toContain("da coc");
+  });
+});
+
 describe("a whole-cell question is answered by the whole cell (AC-3)", () => {
   it.each(OWNS)("%s field: the answer reaches the field under valueKey(column, cell)", (own) => {
     const { mark } = outcomeOf("Có, chủ k nghe máy", "Có sổ", "none", own, "true");
@@ -234,6 +276,14 @@ function contentOf(raw: string): string[] {
 /** A sale phrase as the contract writes it; its characters live in the proposal. */
 const SALE = /(đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
 
+/** Whether a text is a sale phrase and nothing else, up to the next separator. */
+const saleOnly = (text: string): boolean =>
+  text
+    .split(/[,;\n]/)[0]!
+    .trim()
+    .replace(SALE, "")
+    .trim() === "";
+
 /** The five places a character of a yes-or-no cell can land, from the cell's outcome. */
 function placesOf(raw: string, field: string): Record<string, string[]> {
   const { mark, row } = outcomeOf(raw, field, "field", "existing");
@@ -272,12 +322,12 @@ describe("char count (E2)", () => {
   it.each(cells)(
     "field-name words stand only where the read part left no note: «$cell»",
     ({ cell, field }) => {
-      const { fieldName, value } = placesOf(cell, field);
+      const { fieldName, value, sale } = placesOf(cell, field);
       if (!fieldName?.length) return;
       const read = `${value![0]} ${fieldName[0]}`;
       const after = cell.slice(cell.indexOf(read) + read.length).trimStart();
       expect(
-        after === "" || /^[,;/\n]|^[-–—]\s/u.test(after),
+        after === "" || /^[,;/\n]|^[-–—]\s/u.test(after) || (sale?.length && saleOnly(after)),
         `field-name words split from note: ${cell}`,
       ).toBe(true);
     },

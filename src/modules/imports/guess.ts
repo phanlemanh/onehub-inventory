@@ -76,11 +76,17 @@ export interface YesNoPart {
 
 const YES_NO_CUT = /[\s,.;:/-]+/;
 const firstWordOf = (text: string): string => text.split(YES_NO_CUT)[0] ?? "";
+/** The words of a text with no punctuation: «Có ảnh?» and «(ảnh)» both hold «ảnh». A sign («+», «<») is no punctuation. */
+const bareWordsOf = (text: string): string[] =>
+  fold(text)
+    .split(/[\s\p{P}]+/u)
+    .filter((w) => w !== "");
 
 /**
  * One part of a cell of a yes-or-no field (nap-tep-co-khong-giu-chu), read on the raw text so `read` and `rest` keep the
  * cell's own spelling: the first word must be a yes or no word, else null. The words after it that all name the field
- * («có ảnh» in «Có ảnh») read with it as before; one other word sends everything after the yes or no word to `rest`.
+ * («có ảnh» in «Có ảnh?», punctuation aside) read with it as before; one other word sends everything after the yes or no
+ * word to `rest`.
  */
 export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null {
   const text = raw.trim();
@@ -90,8 +96,12 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
   if (value === null || word === "") return null;
   const tail = text.slice(word.length);
   const tailWords = tail.split(YES_NO_CUT).filter((w) => w !== "");
-  const named = new Set(fold(fieldName).split(YES_NO_CUT));
-  if (tailWords.every((w) => named.has(fold(w)))) return { value, read: text, rest: "" };
+  const named = new Set(bareWordsOf(fieldName));
+  const namesField = (w: string) => {
+    const bare = bareWordsOf(w);
+    return bare.length > 0 && bare.every((b) => named.has(b));
+  };
+  if (tailWords.every(namesField)) return { value, read: text, rest: "" };
   return { value, read: word, rest: tail.trim() };
 }
 

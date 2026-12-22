@@ -95,10 +95,8 @@ export function ownFieldOf(
 /** How a yes-or-no column reads the first part of a cell, by its field's name (readYesNoPart). */
 export const yesNoReaderOf =
   (fieldName: string): YesNoReader =>
-  (part) => {
-    const read = readYesNoPart(part, fieldName);
-    return read && { read: read.read, rest: read.rest };
-  };
+  (part) =>
+    readYesNoPart(part, fieldName);
 
 /** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
 export type ReadsPart = (target: Target, part: string) => boolean;

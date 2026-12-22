@@ -17,6 +17,7 @@ import {
 import { readYesNoWhole } from "./guess";
 import type { LayerView, Mark, ValueChoice } from "./mark";
 import {
+  depositOf,
   hasDeposit,
   holdsPersonalPart,
   oncePerText,
@@ -167,8 +168,10 @@ export function markValue(target: Target, raw: string, ctx: ValueContext): CellM
   const outcome = splitOf(target, raw, ctx);
   // Every cell of a column that splits with a «đã cọc» part is counted, split or not (d-20261220T094128Z-16).
   const kind = ctx.facts?.splitAs;
+  // A yes-or-no cell may hold it with no separator, «có đã cọc»: its split has made it a note part of its own.
+  const inNote = kind === "yes-no" && outcome?.split === true && outcome.note.some(depositOf);
   const deposit =
-    ctx.facts && kind && splitReadOf(ctx.facts, kind).deposit(raw)
+    ctx.facts && kind && (splitReadOf(ctx.facts, kind).deposit(raw) || inNote)
       ? { deposit: true as const }
       : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };

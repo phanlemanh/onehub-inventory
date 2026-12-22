@@ -103,11 +103,11 @@ export function depositOf(part: string): boolean {
 export type SplitKind = "closed" | "free" | "field" | "yes-no";
 
 /**
- * How a yes-or-no field reads the first part of a cell (nap-tep-co-khong-giu-chu): the text it reads and what is left
- * after the yes or no word, or null when the part does not start with one. Passed in by the column, which knows its
- * field's name (guess.ts readYesNoPart).
+ * How a yes-or-no field reads the first part of a cell (nap-tep-co-khong-giu-chu): its value, the text it reads and what
+ * is left after the yes or no word, or null when the part does not start with one. Passed in by the column, which knows
+ * its field's name (guess.ts readYesNoPart).
  */
-export type YesNoReader = (part: string) => { read: string; rest: string } | null;
+export type YesNoReader = (part: string) => { value: boolean; read: string; rest: string } | null;
 
 /** Why a cell of a column that splits stays whole. */
 export type WholeWhy = "one-part" | "two-parts-read" | "no-part-read" | "no-signal";
@@ -174,18 +174,38 @@ export function planSplit(
 }
 
 /**
+ * What a yes-or-no part reads when the rest of it is a sale part and nothing else, no separator needed: «có đã bán»,
+ * «Có. Đã bán», «có sổ đã bán» in «Có sổ». Null otherwise: sale words among other words are no sale part, as in every
+ * column that splits, and a no word right before them denies them («chưa sold»).
+ */
+function readBeforeSale(text: string, yesNo: YesNoReader): string | null {
+  for (const gap of text.matchAll(/[\s.:/-]+/g)) {
+    const at = gap.index + gap[0].length;
+    if (saleSignalOf(text.slice(at)) === null) continue;
+    const head = yesNo(text.slice(0, at));
+    if (!head || head.rest !== "") continue;
+    const denies = !head.value && !/\s/.test(head.read) && gap[0].trim() === "";
+    if (!denies) return head.read;
+  }
+  return null;
+}
+
+/**
  * A cell of a yes-or-no field (nap-tep-co-khong-giu-chu): the first part that is not a sale gives the value when it starts
  * with a yes or no word, and every other word of the cell goes to the note in order — what follows that word in its own
- * part, then the later parts; sale parts become the signal. A cell whose first part starts with no yes or no word reads
- * as an own field of text does: only its sale parts come out, and the rest asks as a whole.
+ * part, then the later parts; sale parts become the signal, one that follows the read text with no separator included. A
+ * cell whose first part starts with no yes or no word reads as an own field of text does: only its sale parts come out,
+ * and the rest asks as a whole.
  */
 function planYesNo(raw: string, yesNo: YesNoReader): SplitOutcome {
   const parts = splitCell(raw);
   const sold = parts.map((p) => saleSignalOf(p.text) !== null);
-  const signal: SaleSignal | null = sold.some(Boolean) ? "sold" : null;
   const first = sold.indexOf(false);
-  const part = first >= 0 ? yesNo(parts[first]!.text) : null;
+  const text = first >= 0 ? parts[first]!.text : "";
+  const beforeSale = readBeforeSale(text, yesNo);
+  const part = beforeSale === null ? yesNo(text) : { read: beforeSale, rest: "" };
   if (!part) return planSplit(raw, "field", () => false);
+  const signal: SaleSignal | null = beforeSale !== null || sold.some(Boolean) ? "sold" : null;
   const later = parts.filter((p, i) => i > first && !sold[i]).map((p) => p.text);
   const note = [...(part.rest === "" ? [] : [part.rest]), ...later];
   if (note.length === 0 && !signal) return { split: false, why: "one-part" };
