@@ -1,0 +1,8 @@
+case: E15-toa-du-an-khac
+broken: the towers of every project are given
+files: src/modules/listings/unit-place-read.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-4 · the steps of a place
+exit: 1
+pinned: a tower of another project
+said: AssertionError: a tower of another project: expected [ Array(5) ] to deeply equal [ 'S1.05', 'S1.06' ]
+result: red as pinned
