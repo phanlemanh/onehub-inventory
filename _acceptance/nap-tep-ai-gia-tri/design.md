@@ -69,5 +69,7 @@ Ba ca ở `tests/nhap-excel-gia-tri.test.ts` dùng «ĐN» làm chữ máy chưa
 ## Kịp 25/12 không
 
 - Một tệp mới, vài dòng ở `cell-value.ts` và `reread.ts`, bài thử. Không migration, không màn mới, không API. Kịp nếu mã bắt đầu chậm nhất ngày 23/12.
-- Lệnh hiện tại là viết mã sau NT-D. Chỗ chồng với NT-D chỉ là vài dòng ở `cell-value.ts`; giám sát quyết thứ tự.
+- **Phần chung với NT-D:** chỉ `src/modules/imports/cell-value.ts`, nơi `closedValue` đọc thêm bảng từ; NT-D có thể chuyển hàm ấy sang `cell-readers.ts`. Riêng của hàng này: `shared-words.ts`,
+  `reread.ts`, bài thử.
+- Giám sát xếp lượt ngày 22/12: chủ kho duyệt phạm vi xong thì viết mã ngay trên nhánh PR nháp của NT-D, không trên main. Vòng chấm và gộp chờ NT-D vào main; số nền và băm từng tệp đo lại lúc ấy.
 - Phần AI không kịp 25/12.
