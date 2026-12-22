@@ -105,8 +105,8 @@ export async function waitingAt(
 ): Promise<string> {
   return (
     await rows<{ id: string }>(
-      `insert into company_pending_units (company_id, raw_code, building_text, unit_text, subdivision_key, unit_key)
-       values ($1, $2, $3, $4, $5, $6) returning id::text`,
+      `insert into company_pending_units (company_id, raw_code, building_text, unit_text, subdivision_key, unit_key, matched_at)
+       values ($1, $2, $3, $4, $5, $6, case when $6::text is not null then now() end) returning id::text`,
       [w.companyId, code, at.building ?? null, at.unit ?? null, at.project, at.unitKey ?? null],
     )
   )[0]!.id;

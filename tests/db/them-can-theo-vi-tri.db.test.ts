@@ -9,12 +9,14 @@ vi.mock("server-only", () => ({}));
 
 import { mintKey } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import type { ProjectOption } from "@/modules/company-config";
+import { label, type ProjectOption } from "@/modules/company-config";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
+import type { FileAbout, MarkedTable } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { codeAtPlace } from "@/modules/listings/unit-place";
 import { unitsAtPlace } from "@/modules/listings/unit-place-read";
@@ -133,8 +135,8 @@ async function open(suffix: string) {
   const waiting = (company: string, code: string, at: Typed = {}) =>
     one(
       `insert into company_pending_units
-         (company_id, raw_code, building_text, unit_text, subdivision_key, pending_subdivision_id, unit_key)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id::text`,
+         (company_id, raw_code, building_text, unit_text, subdivision_key, pending_subdivision_id, unit_key, matched_at)
+       values ($1, $2, $3, $4, $5, $6, $7, case when $7::text is not null then now() end) returning id::text`,
       [
         company,
         code,
@@ -265,6 +267,7 @@ async function open(suffix: string) {
   };
   return {
     w,
+    door,
     count,
     left,
     unitOf,
@@ -488,6 +491,8 @@ describe("AC-2 · a full code answers as before", () => {
       expect(r.keepers).toEqual({ [kept]: { name: "[Tên] TL", self: false } });
     }
     expectListed(inAll(await byCode(e, "LK01-05")), [`${ISLE.name} LK01-05`]);
+    // The company's own code of that unit, in a form nobody reads as a low-rise code.
+    expectListed(inAll(await byCode(e, OWN_CODE)), [`${ISLE.name} LK01-05`]);
     // Nobody has it: no list, and the search goes on by words.
     expect(Object.hasOwn(await byCode(e, "LK01-99"), "lowRise")).toBe(false);
     expect(() => expectListed(undefined, both)).toThrow("low-rise code says nothing");
@@ -760,6 +765,109 @@ describe("AC-5 · a unit made from its place", () => {
       status: 400,
       body: { why: "taken" },
     });
+  });
+
+  it("a unit added by its place keeps the project a file gave it, when the import is undone", async () => {
+    const e = await open("hoan_tac_nap");
+    const COMPLEX = "[MAU] Khu Tệp";
+    const o = e.w.db.owner;
+    const importer = createImportsHandlers({ door: e.door, withCompany });
+    const send = async (path: string, body: unknown) =>
+      req(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await e.cookie("LA", e.w.A));
+    const read = async <T>(answer: Promise<Response>, status: number): Promise<T> => {
+      const res = await answer;
+      const text = await res.text();
+      expect(res.status, text).toBe(status);
+      return JSON.parse(text) as T;
+    };
+
+    // One file of three waiting units, whose person said the project and the phân khu of the whole file.
+    const codes = ["LK07-01", "LK07-02", "LK07-03"];
+    const table = {
+      headers: [label("Unit"), label("ListPrice")],
+      rows: codes.map((code) => [code, "5,2 tỷ"]),
+      choices: {},
+    };
+    const about: FileAbout = {
+      origin: {
+        fileName: "bang.xlsx",
+        sheets: [{ name: "Trang tính1", from: 0, to: codes.length, titleRows: [] }],
+      },
+      contexts: [
+        {
+          scope: "file",
+          source: "person",
+          project: { choice: inStar, name: STAR.name },
+          complexName: COMPLEX,
+        },
+      ],
+    };
+    const seen = await read<MarkedTable>(
+      importer.preview(await send("/preview", { ...table, about })),
+      200,
+    );
+    const { id: run } = await read<{ id: string }>(
+      importer.open(
+        await send("", {
+          ...table,
+          about,
+          fileName: "bang.xlsx",
+          sheetName: "Trang tính1",
+          listAgentUserId: e.w.id.LA,
+          expected: { ...seen.counts, createCount: seen.createCount },
+        }),
+      ),
+      201,
+    );
+    await read(
+      importer.batch(
+        await send(`/${run}/batches`, { ...table, about, batchNo: 0, rowOffset: 0, last: true }),
+        run,
+      ),
+      200,
+    );
+    const places = async () =>
+      (
+        await o.query<{ code: string; place: string }>(
+          `select raw_code as code, concat_ws(' · ', subdivision_key, project_source, complex_name) as place
+             from company_pending_units where company_id = $1 and raw_code = any($2) order by raw_code`,
+          [e.w.A, codes],
+        )
+      ).rows.map((u) => u.place);
+    // A person said both for the whole file, so the import wrote them as supplemented.
+    const FILE = `${STAR.slug} · Supplemented · ${COMPLEX}`;
+    const CHOSEN = `${STAR.slug} · Typed · ${COMPLEX}`;
+    expect(await places(), "the file never gave its project").toEqual(codes.map(() => FILE));
+
+    // The three are off the market, so each can be added again; an edited listing outlives the undo.
+    await o.query(
+      `with closed as (
+         update listings set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                version = version + 1
+          where import_run_id = $1 returning id)
+       update listing_pending_units set open = false where listing_id in (select id from closed)`,
+      [run],
+    );
+    // Two by the place alone, one of them under a code and a spelling the file never had; the third says no project.
+    const before = await e.left();
+    for (const body of [
+      typedAt("LK07-01", "LK07", "01", inStar),
+      typedAt("Căn đầu dãy", " lk07 ", "2", inStar),
+      { unit: { code: "LK07-03" } },
+    ])
+      expect((await e.add(body, "LA")).status, JSON.stringify(body)).toBe(201);
+    expect(await e.left(), "a waiting twin of a unit the file made").toEqual({
+      ...before,
+      listings: before.listings + 3,
+    });
+
+    await read(importer.undo(await send(`/${run}/undo`, {}), run), 200);
+    const undone = await places();
+    expect(undone.slice(0, 2), "the undo took a project a person had chosen").toEqual([
+      CHOSEN,
+      CHOSEN,
+    ]);
+    expect(undone[2], "the undo left a project only the file had said").toBe("");
   });
 
   it("two people making one place at once, each with a code of their own, make one unit and one listing, 20 rounds", async () => {

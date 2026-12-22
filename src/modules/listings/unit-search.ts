@@ -56,18 +56,21 @@ async function waitingInProject(c: DbClient, code: string): Promise<string[]> {
 /**
  * Row DT-6 (AC-2): every unit a code that needs its project names, of the catalog in each project and of the company's
  * waiting ones, for the person to choose from. Which code needs one is the catalog's rule (resolve.ts, row DT-9): a
- * low-rise code, or the code of a unit in no row. Null for any other code. A waiting unit matched to the catalog is its
- * catalog unit.
+ * low-rise code, or the code of a unit in no row; the company's own code of a low-rise unit is found here too. Null for
+ * any other code. A waiting unit matched to the catalog is its catalog unit.
  */
 async function unitsInEveryProject(c: DbClient, code: string): Promise<FoundUnit[] | null> {
-  if (!("reason" in (await resolveUnitCode(c, code)))) return null;
+  const asked = await resolveUnitCode(c, code);
+  if (asked.source) return null;
+  const keys = new Set(await readUnitKeysInEveryProject(c, code));
+  // The company's own code of a low-rise unit may have any form, so nothing in it says that a project is needed.
+  if (!("reason" in asked) && keys.size === 0) return null;
   const { rows } = await c.query(
     `select id::text, unit_key from company_pending_units
       where retired_at is null and upper(raw_code) = upper(btrim($1)) order by created_at, id`,
     [code],
   );
   const waiting = rows as { id: string; unit_key: string | null }[];
-  const keys = new Set(await readUnitKeysInEveryProject(c, code));
   for (const w of waiting) if (w.unit_key) keys.add(w.unit_key);
   const units = await foundUnits(c, [
     ...[...keys].map((unitKey) => ({ unitKey })),
