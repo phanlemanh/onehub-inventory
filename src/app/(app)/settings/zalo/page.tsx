@@ -7,7 +7,7 @@ import { label } from "@/modules/company-config";
 import { allowedScope } from "@/modules/identity";
 import { currentSession, sessionDoor, withCompany } from "@/modules/identity/server";
 import type { ChannelView } from "@/modules/messaging";
-import { readChannel } from "@/modules/messaging/server";
+import { errorCode, readChannel } from "@/modules/messaging/server";
 import { ChannelSettings } from "@/modules/messaging/ui";
 
 import { ZALO_HREF } from "../routes";
@@ -33,7 +33,8 @@ export default async function Page() {
   } else {
     try {
       view = await withCompany(door.pool, door.ctx, readChannel);
-    } catch {
+    } catch (err) {
+      console.error("[messaging] channel page failed:", errorCode(err));
       view = null;
     }
   }

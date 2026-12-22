@@ -65,6 +65,7 @@ export function createFakeAdapter(url: string): ZaloAdapter {
     })();
     return {
       onMessage: (callback) => void (tell.message = callback),
+      onUnreadable: () => undefined, // the stand-in says nothing that cannot be read
       onClose: (callback) => {
         tell.close = callback;
         if (closed) callback(closed, 1006);

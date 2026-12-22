@@ -76,6 +76,7 @@ const adapter: ZaloAdapter = {
     };
     return {
       onMessage: (callback) => void (message = callback),
+      onUnreadable: () => undefined,
       onClose: (callback) => void (tell = callback),
       close: () => void live--,
     } satisfies Connection;

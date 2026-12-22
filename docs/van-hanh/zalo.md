@@ -144,9 +144,23 @@ nối Zalo không phản hồi» dù dịch vụ đang chạy. Bấm **Ngắt** 
 | `product-unreachable` kèm `code`                       | Sản phẩm có trả lời, nhưng từ chối hay hỏng            | Không phải mạng. 400: hai bên khác bản; 5xx: xem nhật ký sản phẩm  |
 | Màn báo «không phản hồi», nhật ký không có dòng đỏ nào | Dịch vụ chạy trên thư mục `du-lieu` mới, không có chìa | Bấm **Ngắt**, rồi **Nối Zalo** và quét mã                          |
 | `login-timeout`, `login-failed`                        | Mạng tới Zalo chập chờn                                | Chờ; dịch vụ tự thử lại, chậm nhất 10 giây một lần                 |
+| `code-ended` kèm `fault`                               | Nối không thành; `fault` nói vì sao (bảng dưới)        | Bấm **Lấy mã mới**; lặp lại thì đọc `fault`                        |
+| `message-unreadable`                                   | Có tin tới mà dịch vụ không đọc được                   | Zalo có thể đã đổi cách gửi: báo đội phát triển                    |
 | `expired`, màn báo «Hết phiên»                         | Zalo đã kết thúc phiên, hoặc số được mở ở nơi khác     | Quét lại mã. Đừng mở số ấy bằng Zalo trên máy tính hay trình duyệt |
 | `key-unreadable`                                       | Tệp chìa phiên hỏng                                    | Quét lại mã                                                        |
 | `self-closed`                                          | Mất liên lạc với sản phẩm quá 75 giây nên tự đóng      | Không cần làm gì: có mạng lại thì tự nối                           |
+
+Dòng nhật ký không ghi lời lỗi, vì lời lỗi của thư viện có thể chứa phiên hay nội dung tin. `fault` là một trong các chữ này,
+kèm `code` khi có số:
+
+| `fault`   | Nghĩa là                                                                           |
+| --------- | ---------------------------------------------------------------------------------- |
+| `network` | Không tới được Zalo                                                                |
+| `answer`  | Zalo trả lời khác thường: `code` là mã trạng thái, hoặc câu trả lời không đọc được |
+| `zalo`    | Zalo báo lỗi của chính nó, `code` là số Zalo đưa                                   |
+| `closed`  | Kết nối đóng ngay lúc đang mở, `code` là mã đóng                                   |
+| `timeout` | Quá 20 giây không có trả lời                                                       |
+| `other`   | Không thuộc các loại trên                                                          |
 
 ## Lần thử thật đầu tiên
 

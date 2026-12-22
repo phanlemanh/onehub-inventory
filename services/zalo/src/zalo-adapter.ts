@@ -10,6 +10,7 @@ import {
   type Login,
   type ZaloAdapter,
 } from "./adapter.ts";
+import { faultOf, ZaloFault, type Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
 
 type Session = Awaited<ReturnType<Zalo["login"]>>;
@@ -49,6 +50,7 @@ function listen(session: Session, signal: AbortSignal): Promise<Connection> {
   let closed: { cause: CloseCause; code: number } | null = null;
   let tellClose: ((cause: CloseCause, code: number) => void) | null = null;
   let tellMessage: ((at: Date) => void) | null = null;
+  let tellUnreadable: ((why: Why) => void) | null = null;
   const close = () => {
     asked = true;
     listener.stop();
@@ -59,20 +61,27 @@ function listen(session: Session, signal: AbortSignal): Promise<Connection> {
     const at = Number(message.data.ts);
     tellMessage?.(new Date(Number.isFinite(at) && at > 0 ? at : Date.now()));
   });
-  // Without a listener for it, an error event would end the process. The close that follows says what happened.
-  listener.on("error", () => undefined);
+  // Without a listener for it, an error event would end the process. The library uses the one event for two things: what it
+  // could not read, an Error, and a broken line, which is no Error and which the close that follows tells.
+  listener.on("error", (error: unknown) => {
+    if (error instanceof Error) tellUnreadable?.(faultOf(error));
+  });
   listener.on("closed", (code) => {
     if (asked || closed) return;
     const cause = causeOf(code);
     closed = { cause, code };
     if (open) tellClose?.(cause, code);
-    else opening.reject(cause === "dropped" ? new Error("closed") : new SessionEnded(cause, code));
+    else
+      opening.reject(
+        cause === "dropped" ? new ZaloFault("closed", code) : new SessionEnded(cause, code),
+      );
   });
   listener.on("connected", () => {
     if (asked) return;
     open = true;
     opening.resolve({
       onMessage: (callback) => void (tellMessage = callback),
+      onUnreadable: (callback) => void (tellUnreadable = callback),
       onClose: (callback) => {
         tellClose = callback;
         if (closed) callback(closed.cause, closed.code);
@@ -118,6 +127,10 @@ function library(): { zalo: Zalo; seen: { status: number } } {
   return { zalo, seen };
 }
 
+/** The failure with the status Zalo answered, when that answer was a refusal to serve. */
+const withStatus = (error: unknown, status: number): unknown =>
+  status >= 400 ? new ZaloFault("answer", status) : error;
+
 export function createZaloAdapter(): ZaloAdapter {
   return {
     async open(key: SessionKey, signal: AbortSignal): Promise<Connection> {
@@ -129,13 +142,13 @@ export function createZaloAdapter(): ZaloAdapter {
         const text = error instanceof Error ? error.message : "";
         if (text === NO_SESSION || REFUSED_STATUS.includes(seen.status))
           throw new SessionRefused("Zalo refused the key");
-        throw error;
+        throw withStatus(error, seen.status);
       }
       return listen(session, signal);
     },
 
     async requestCode(events: CodeEvents, signal: AbortSignal): Promise<Login> {
-      const { zalo } = library();
+      const { zalo, seen } = library();
       const ended = deferred<never>();
       let key: SessionKey | null = null;
       let name = "";
@@ -164,7 +177,12 @@ export function createZaloAdapter(): ZaloAdapter {
             ended.reject(new Error("declined"));
         }
       });
-      const session = await untilGivenUp(Promise.race([work, ended.promise]), signal);
+      let session: Session;
+      try {
+        session = await untilGivenUp(Promise.race([work, ended.promise]), signal);
+      } catch (error) {
+        throw withStatus(error, seen.status);
+      }
       if (!key) throw new Error("no key after the login");
       return { key, name, open: () => listen(session, signal) };
     },

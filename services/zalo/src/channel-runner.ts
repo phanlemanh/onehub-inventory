@@ -15,11 +15,14 @@ import {
   type Connection,
   type ZaloAdapter,
 } from "./adapter.ts";
+import { faultOf, type Why } from "./fault.ts";
 import { KeyFileError, readKey, removeKey, writeKey, type SessionKey } from "./key-file.ts";
 import { log } from "./log.ts";
 
 const RETRY_MS = [1_000, 2_000, 5_000, 10_000];
 const LONGEST_RETRY_MS = 10_000;
+/** When Zalo changes how it writes messages, every one of them fails: one line a minute says it. */
+const UNREADABLE_GAP_MS = 60_000;
 
 export type RunnerWork = {
   channel?: ChannelWork;
@@ -61,6 +64,7 @@ export class ChannelRunner {
   #failures = 0;
   #dueAt = 0;
   #refusedAt: number | null = null;
+  #unreadableAt = -Infinity;
 
   #attempt: Attempt | null = null;
   #message = 0;
@@ -112,7 +116,11 @@ export class ChannelRunner {
     const now = this.#deps.now();
     const attempt = this.#attempt;
     if (attempt && this.scanning && attempt.step !== "connected" && now >= attempt.deadline)
-      this.#endAttempt(attempt, attempt.late);
+      this.#endAttempt(
+        attempt,
+        attempt.late,
+        attempt.late === "failed" ? { fault: "timeout" } : {},
+      );
     if (this.#opening && now - this.#opening.since >= TIMES.loginTimeoutMs) {
       log("login-timeout", { channelId: this.#channelId });
       this.#stopOpening();
@@ -221,7 +229,12 @@ export class ChannelRunner {
       log("login-refused", { channelId: this.#channelId });
       this.#refusedAt ??= now;
       if (now - this.#refusedAt >= TIMES.refusalGapMs) return this.#expire("refused");
-    } else log("login-failed", { channelId: this.#channelId, attempt: this.#failures + 1 });
+    } else
+      log("login-failed", {
+        channelId: this.#channelId,
+        attempt: this.#failures + 1,
+        ...faultOf(error),
+      });
     this.#show("dropped");
     this.#retryLater();
   }
@@ -238,6 +251,12 @@ export class ChannelRunner {
       // to share.
       const age = Math.max(0, Date.now() - at.getTime());
       this.#message = Math.max(this.#message, this.#deps.now() - age);
+    });
+    connection.onUnreadable((unread) => {
+      const now = this.#deps.now();
+      if (this.#connection !== connection || now - this.#unreadableAt < UNREADABLE_GAP_MS) return;
+      this.#unreadableAt = now;
+      log("message-unreadable", { channelId: this.#channelId, ...unread });
     });
     connection.onClose((cause, code) => {
       if (this.#connection === connection) this.#fell(cause, code);
@@ -358,13 +377,18 @@ export class ChannelRunner {
         attempt.image = undefined;
         attempt.name = login.name;
         this.#tell();
-      } catch {
-        this.#endAttempt(attempt, "failed");
+      } catch (error) {
+        this.#endAttempt(attempt, "failed", faultOf(error));
       }
     })();
   }
 
-  #endAttempt(attempt: Attempt, step: "expired" | "declined" | "failed"): void {
+  /** `why` is for the log: a code that ran out or was declined has no fault. */
+  #endAttempt(
+    attempt: Attempt,
+    step: "expired" | "declined" | "failed",
+    why: Partial<Why> = {},
+  ): void {
     if (attempt.abort.signal.aborted || attempt.accepted) return;
     attempt.step = step;
     attempt.image = undefined;
@@ -372,7 +396,7 @@ export class ChannelRunner {
     attempt.abort.abort();
     attempt.login?.connection.close();
     attempt.login = undefined;
-    log("code-ended", { channelId: this.#channelId });
+    log("code-ended", { channelId: this.#channelId, ...why });
     if (this.#attempt === attempt) this.#tell();
   }
 

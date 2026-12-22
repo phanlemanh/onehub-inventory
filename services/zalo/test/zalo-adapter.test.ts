@@ -95,6 +95,38 @@ describe("opening with a key", () => {
     expect(causes).toEqual([]);
   });
 
+  it("tells a message it could not read by the kind of fault only, and not a broken line", async () => {
+    const { connection } = await opened();
+    const faults: unknown[] = [];
+    connection.onUnreadable((...told) => faults.push(told));
+    listener.emit("error", new SyntaxError("marker of a message"));
+    listener.emit("error", { type: "error", message: "marker of the socket" }); // the close that follows tells it
+    expect(faults).toEqual([[{ fault: "answer" }]]);
+  });
+
+  it.each([500, 502])("keeps status %i of a login that failed", async (status) => {
+    vi.stubGlobal("fetch", async () => new Response("", { status }));
+    lib.login.mockImplementation(async () => {
+      await (lib.options[0]!.polyfill as typeof fetch)("https://zalo.example.test/login");
+      throw new Error("Failed to fetch login info: marker");
+    });
+    await expect(createZaloAdapter().open(KEY, never)).rejects.toMatchObject({
+      fault: "answer",
+      code: status,
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the close code of a socket that fell while it opened", async () => {
+    listener.start.mockImplementation(() =>
+      queueMicrotask(() => listener.emit("closed", 1006, "")),
+    );
+    await expect(createZaloAdapter().open(KEY, never)).rejects.toMatchObject({
+      fault: "closed",
+      code: 1006,
+    });
+  });
+
   it("reads a refusal by Zalo as SessionRefused", async () => {
     lib.login.mockRejectedValue(new Error("Đăng nhập thất bại"));
     await expect(createZaloAdapter().open(KEY, never)).rejects.toBeInstanceOf(SessionRefused);
@@ -276,6 +308,25 @@ describe("a code", () => {
     s.settle().reject(new Error("Cannot get scan result"));
     await expect(s.login).rejects.toThrow();
     expect(s.events.onExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the status of a code Zalo did not give", async () => {
+    vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
+    lib.loginQR.mockImplementation(async () => {
+      await (lib.options[0]!.polyfill as typeof fetch)("https://zalo.example.test/code");
+      throw new Error("marker");
+    });
+    const events = {
+      onCode: vi.fn(),
+      onScanned: vi.fn(),
+      onExpired: vi.fn(),
+      onDeclined: vi.fn(),
+    };
+    await expect(createZaloAdapter().requestCode(events, never)).rejects.toMatchObject({
+      fault: "answer",
+      code: 429,
+    });
+    vi.unstubAllGlobals();
   });
 
   it("ends a declined code itself, because the library never does", async () => {

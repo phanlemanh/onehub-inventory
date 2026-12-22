@@ -15,6 +15,7 @@ import {
   type ZaloAdapter,
 } from "../src/adapter.ts";
 import { ChannelRunner } from "../src/channel-runner.ts";
+import { ZaloFault, type Why } from "../src/fault.ts";
 import { readKey, writeKey, type SessionKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
 import { tempDir } from "../../../tests/support/temp-dir.ts";
@@ -32,6 +33,10 @@ class FakeConnection implements Connection {
   #gone: [CloseCause, number] | null = null;
   #tellClose: (cause: CloseCause, code: number) => void = () => undefined;
   #tellMessage: (at: Date) => void = () => undefined;
+  unreadable: (why: Why) => void = () => undefined;
+  onUnreadable(callback: (why: Why) => void) {
+    this.unreadable = callback;
+  }
   onMessage(callback: (at: Date) => void) {
     this.#tellMessage = callback;
   }
@@ -58,7 +63,7 @@ type Scan = {
   events: CodeEvents;
   signal: AbortSignal;
   confirm(open?: () => Promise<Connection>): void;
-  fail(): void;
+  fail(error?: Error): void;
 };
 
 let dir: string;
@@ -93,7 +98,7 @@ const adapter: ZaloAdapter = {
         events,
         signal,
         confirm: (open = connect) => resolve({ key: NEW_KEY, name: "[Tên]", open }),
-        fail: () => reject(new Error("no code")),
+        fail: (error = new Error("no code")) => reject(error),
       });
     }),
 };
@@ -334,6 +339,57 @@ describe("the end of a session", () => {
     await settle();
     expect(runner.report().channel).toMatchObject({ state: "expired", reason: "key-missing" });
     expect(opens).toEqual([]);
+  });
+});
+
+describe("why something failed, in the log", () => {
+  const ended = () => vi.mocked(log).mock.calls.filter(([event]) => event === "code-ended");
+
+  it("names the fault of a login that failed", async () => {
+    await connected();
+    answer = offline;
+    connections[0]!.end("dropped");
+    await after(1_000);
+    expect(log).toHaveBeenCalledWith("login-failed", {
+      channelId: CHANNEL,
+      attempt: 2,
+      fault: "network",
+    });
+  });
+
+  it("names the fault of a code that failed, and none when the code only ran out", async () => {
+    runner.apply({ attempt: attempt() });
+    await settle();
+    scans[0]!.fail(new ZaloFault("answer", 502));
+    await settle();
+    const other = "00000000-0000-4000-8000-0000000000a2";
+    runner.apply({ attempt: attempt(other) });
+    await settle();
+    scans[1]!.events.onExpired();
+    expect(ended()).toEqual([
+      ["code-ended", { channelId: CHANNEL, fault: "answer", code: 502 }],
+      ["code-ended", { channelId: CHANNEL }],
+    ]);
+  });
+
+  it("names the wait that ran out when Zalo gave no code", async () => {
+    runner.apply({ attempt: attempt() });
+    await settle();
+    await after(20_000);
+    expect(ended()).toEqual([["code-ended", { channelId: CHANNEL, fault: "timeout" }]]);
+  });
+
+  it("says that messages cannot be read, at most once a minute", async () => {
+    await connected();
+    const said = () =>
+      vi.mocked(log).mock.calls.filter(([event]) => event === "message-unreadable");
+    connections[0]!.unreadable({ fault: "answer" });
+    connections[0]!.unreadable({ fault: "answer" });
+    expect(said()).toEqual([["message-unreadable", { channelId: CHANNEL, fault: "answer" }]]);
+    clock += 60_000;
+    connections[0]!.unreadable({ fault: "answer" });
+    expect(said()).toHaveLength(2);
+    expect(runner.report().channel).toMatchObject({ state: "open" });
   });
 });
 

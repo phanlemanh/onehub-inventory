@@ -30,7 +30,7 @@ declare module "zca-js" {
   interface Listener {
     on(event: "connected", callback: () => void): void;
     on(event: "closed", callback: (code: number) => void): void;
-    on(event: "error", callback: () => void): void;
+    on(event: "error", callback: (error: unknown) => void): void;
     on(
       event: "message",
       callback: (message: { type: ThreadType; data: { ts: string } }) => void,

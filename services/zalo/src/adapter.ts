@@ -1,4 +1,5 @@
 // What the rest of the service may do with Zalo: get a code, log in again with a key, listen, close. Nothing here sends.
+import type { Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
 
 /** Why Zalo closed a connection. A close we asked for has no cause. */
@@ -15,6 +16,8 @@ export type CodeEvents = {
 export interface Connection {
   /** A person wrote to this account. Only the time leaves the adapter. */
   onMessage(callback: (at: Date) => void): void;
+  /** Something came that could not be read, so a message may be lost. Only the kind of fault leaves the adapter. */
+  onUnreadable(callback: (why: Why) => void): void;
   /** Called at once when it closed before anyone asked. */
   onClose(callback: (cause: CloseCause, code: number) => void): void;
   close(): void;
