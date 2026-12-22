@@ -23,7 +23,7 @@ Câu «Đang bán» cho chữ đã giao dịch bị bỏ qua khi đọc từ đi
 
 - Bắt đầu khi có đủ hai điều: chủ kho duyệt kế hoạch này, và PR #405 vào main (đã ký, đang chờ CI). Gộp main rồi mới viết dòng đầu.
 - Trong lúc chờ #405: viết trước `deal-words.ts` (Việc 4) và bài đỏ của nó, vì là tệp mới, không ai khác chạm.
-- Gộp trước khi NT-D mở vòng chấm đầu, hoặc sau khi NT-D vào main; giám sát chọn. Mốc đích: 25/12.
+- Chấm và gộp trước NT-D, đứng thẳng trên main (chủ kho đồng ý ngày 23/12, dòng sổ 27; thay câu «trước vòng chấm đầu của NT-D, hoặc sau khi NT-D vào main»). Mốc đích: 25/12.
 - Năm việc làm lần lượt trong một phiên, mỗi việc một commit xanh.
 
 ## Chỗ NT-D đã đổi ở tệp chung (dãy U báo 22/12, so với main 2973a26ac)
