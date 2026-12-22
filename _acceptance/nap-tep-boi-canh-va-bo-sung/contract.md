@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep, inventory]
-status: approved
+status: implemented
 design_doc: _acceptance/nap-tep-boi-canh-va-bo-sung/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -134,6 +134,8 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   mang dự án ấy». Nay, nếu một người gán dự án đúng lúc máy đang khớp chính căn ấy, căn vừa khớp xong giữ dự án cũ; các căn còn chờ
   trong cùng lần gán vẫn nhận dự án mới. Màn chỉ báo «Đã khớp 0 căn, còn chờ 0», không nói căn nào không đổi. Bấm trễ một giây trên
   bản cũ cũng ra như vậy. Hai lối: chấp nhận; hoặc mở một hàng sau cho màn nói rõ căn nào không đổi. Hàng này không sửa câu chữ ấy.
+- Cho thẻ Cổng Bằng chứng: dòng có ô lỗi công thức (`#REF!`, `#N/A`…) ở cột Dự án thì căn vào danh sách chờ khớp mà không có dự án,
+  người gán sau; máy không hỏi về chữ lỗi và không điền dự án của tệp vào đó (theo ST-nhap-tep-o-loi của thiết kế đã duyệt).
 - Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
   giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
   ở hàng sau bằng một lời gọi `holdMatches`.
