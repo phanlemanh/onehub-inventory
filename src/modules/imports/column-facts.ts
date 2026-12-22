@@ -6,7 +6,7 @@
 import { groupKey } from "@/modules/company-config";
 
 import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
-import { wordsIn } from "./guess";
+import { deniesNext, readYesNoPart, wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
   hasDeposit,
@@ -16,6 +16,7 @@ import {
   splitCell,
   twinsOf,
   type SplitKind,
+  type YesNoReader,
 } from "./split-cell";
 import { VALUE_CONCEPTS, type Target } from "./targets";
 
@@ -70,15 +71,34 @@ const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]
  * the unit code, the tower, a part of the code and every other column never split, so «Ocean Park 2 – The Empire» stays
  * one name.
  */
-export function splitKindOf(column: ColumnMatch): SplitKind | null {
+export function splitKindOf(column: ColumnMatch, layer: LayerView): SplitKind | null {
   const t = column.target;
   if (!t || column.mark === "block" || "skip" in t) return null;
   if ("standard" in t) {
     if (VALUE_CONCEPTS[t.standard] || t.standard === "Unit.directionFaces") return "closed";
     return ONE_SPELLING_FIELDS.has(t.standard) ? "free" : null;
   }
-  return column.why === "code-part" ? null : "field";
+  if (column.why === "code-part") return null;
+  return ownFieldOf(t, layer)?.kind === "boolean" ? "yes-no" : "field";
 }
+
+/** The company's own field a target writes: one it has, or the one the file makes (code ""); undefined when retired. */
+export function ownFieldOf(
+  target: Target,
+  layer: LayerView,
+): LayerView["fields"][number] | undefined {
+  if ("custom" in target) return layer.fields.find((f) => f.code === target.custom);
+  if ("newField" in target) return { code: "", ...target.newField };
+  return undefined;
+}
+
+/** How a yes-or-no column reads the first part of a cell, by its field's name (readYesNoPart). */
+export const yesNoReaderOf =
+  (fieldName: string): YesNoReader =>
+  (part) => {
+    const read = readYesNoPart(part, fieldName);
+    return read && { read: read.read, rest: read.rest, denies: deniesNext(read) };
+  };
 
 /** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
 export type ReadsPart = (target: Target, part: string) => boolean;
@@ -95,12 +115,17 @@ function splitFacts(
   layer: LayerView,
   readsPart: ReadsPart,
 ): { facts: ColumnFacts; reads: string[] } {
-  const kind = splitKindOf(column);
+  const kind = splitKindOf(column, layer);
+  const yesNo = yesNoReaderOf(column.target ? (ownFieldOf(column.target, layer)?.name ?? "") : "");
   // Every rule below reads a cell by its text alone, so each distinct text is read once: a column repeats its texts on
   // every row, and the redaction rule run per cell cost most of a file's reading (CI quick suite, NT-C3).
   const distinct = [...new Set(cells)];
   const partsOf = oncePerText((raw) => splitCell(raw).length);
-  const many = new Set(cells.flatMap((raw, r) => (partsOf(raw) >= 2 ? [r] : [])));
+  // A yes-or-no cell of one part still splits when words follow its yes or no word (nap-tep-co-khong-giu-chu).
+  const restOf = oncePerText((raw) => (yesNo(raw)?.rest ?? "") !== "");
+  const many = new Set(
+    cells.flatMap((raw, r) => (partsOf(raw) >= 2 || (kind === "yes-no" && restOf(raw)) ? [r] : [])),
+  );
   const none = { facts: {}, reads: [...cells] };
   // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
   const deposits = kind !== null && distinct.some(hasDeposit);
@@ -126,7 +151,7 @@ function splitFacts(
     return wholeKeys.has(key) || aliasKeys.has(key);
   });
   // A cell's plan, like whether it splits, holds personal data or is a twin, depends on its text alone.
-  const planOf = oncePerText((raw) => planSplit(raw, kind, reads));
+  const planOf = oncePerText((raw) => planSplit(raw, kind, reads, yesNo));
   let needed = deposits;
   const read = cells.map((raw, r) => {
     if (!many.has(r) || look.part(raw) || whole.has(r)) return raw;

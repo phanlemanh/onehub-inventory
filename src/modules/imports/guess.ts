@@ -67,6 +67,62 @@ export function readYesNo(raw: string): boolean | null {
   return null;
 }
 
+/** One part of a yes-or-no cell: its value, the text the field reads as written, and what is left after it. */
+export interface YesNoPart {
+  value: boolean;
+  read: string;
+  rest: string;
+}
+
+const YES_NO_CUT = /[\s,.;:/-]+/;
+const firstWordOf = (text: string): string => text.split(YES_NO_CUT)[0] ?? "";
+/**
+ * The words that name a field: those of its name as written and with no punctuation, as the name comes from a heading
+ * («Có ảnh?», «Ảnh (thực tế)»). Only the name is cleaned, never the cell: a mark there is the person's own.
+ */
+const nameWordsOf = (fieldName: string): ReadonlySet<string> => {
+  const name = fold(fieldName);
+  return new Set([...name.split(YES_NO_CUT), ...name.split(/[\s\p{P}]+/u)]);
+};
+
+/**
+ * One part of a cell of a yes-or-no field (nap-tep-co-khong-giu-chu), read on the raw text so `read` and `rest` keep the
+ * cell's own spelling: the first word must be a yes or no word, else null. The words after it that all name the field
+ * («có ảnh» in «Có ảnh» or «Có ảnh?») read with it as before; one other word, or one with a mark the name does not have
+ * («có ảnh?» in «Có ảnh»), sends everything after the yes or no word to `rest`.
+ */
+export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null {
+  const text = raw.trim();
+  const word = firstWordOf(text);
+  const folded = fold(word);
+  const value = YES_WORDS.has(folded) ? true : NO_WORDS.has(folded) ? false : null;
+  if (value === null || word === "") return null;
+  const tail = text.slice(word.length);
+  const tailWords = tail.split(YES_NO_CUT).filter((w) => w !== "");
+  const named = nameWordsOf(fieldName);
+  if (tailWords.every((w) => named.has(fold(w)))) return { value, read: text, rest: "" };
+  return { value, read: word, rest: tail.trim() };
+}
+
+/**
+ * Whether the text a yes-or-no field read denies the words right after it: it names nothing, only yes and no words, and
+ * says no or ends in a no word («chưa sold», «chưa có sold»). Text that names the field («chưa có sổ», or
+ * «đã sang tên chưa» in a field of that name) speaks of the field alone.
+ */
+export function deniesNext({ value, read }: Pick<YesNoPart, "value" | "read">): boolean {
+  const words = fold(read)
+    .split(YES_NO_CUT)
+    .filter((w) => w !== "");
+  const namesNothing = words.every((w) => YES_WORDS.has(w) || NO_WORDS.has(w));
+  return namesNothing && (!value || NO_WORDS.has(words.at(-1) ?? ""));
+}
+
+/** A whole cell of a yes-or-no field: its value only when nothing is left after the yes or no word; else null (ask). */
+export function readYesNoWhole(raw: string, fieldName: string): boolean | null {
+  const part = readYesNoPart(raw, fieldName);
+  return part && part.rest === "" ? part.value : null;
+}
+
 /** The words a closed standard value is written with: its label, and the short spellings of the dictionary. */
 function wordsOf(target: StandardTarget): Set<string> {
   const out = new Set<string>();
