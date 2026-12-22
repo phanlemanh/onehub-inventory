@@ -70,7 +70,7 @@ export interface QueryClient {
 interface Row {
   upi: string;
   unit_number: string;
-  building_name: string;
+  building_name: string | null;
   floor: string | null;
   living_area: string | null;
   bedrooms_total: number | null;
@@ -143,7 +143,7 @@ function toRead(r: Row): CatalogUnitRead {
   return {
     upi: r.upi,
     unitNumber: r.unit_number,
-    buildingName: r.building_name,
+    ...(r.building_name !== null ? { buildingName: r.building_name } : {}),
     subdivisionName: r.subdivision_name,
     ...(r.complex_name ? { complexName: r.complex_name } : {}),
     ...(r.floor !== null ? { floor: r.floor } : {}),
@@ -183,7 +183,8 @@ function kindFields(r: Row): Partial<Pick<Unit, KindField>> {
 /** A catalog unit as the subtype guess reads it: its project, its building and its subtype. */
 export interface UnitAround {
   subdivisionKey: string;
-  buildingName: string;
+  /** Absent for a unit in no row (row DT-9). */
+  buildingName?: string;
   propertySubType: string | null;
 }
 
@@ -202,10 +203,14 @@ export async function readUnitsAround(
     [[...new Set(projects)]],
   );
   return (
-    rows as { subdivision_key: string; building_name: string; property_sub_type: string | null }[]
+    rows as {
+      subdivision_key: string;
+      building_name: string | null;
+      property_sub_type: string | null;
+    }[]
   ).map((r) => ({
     subdivisionKey: r.subdivision_key,
-    buildingName: r.building_name,
+    ...(r.building_name !== null ? { buildingName: r.building_name } : {}),
     propertySubType: r.property_sub_type,
   }));
 }

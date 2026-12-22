@@ -52,6 +52,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { DisplayMenu } from "./display-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EMPTY } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import {
@@ -86,6 +87,7 @@ import {
   viewWithin,
   type ColumnFilter,
   type ColumnFilters,
+  type EmptyGroup,
   type GridView,
   type SortBy,
 } from "./grid-view";
@@ -545,6 +547,13 @@ const TICKED_ROW_TINT =
  */
 const MUTED_ROW_TEXT = "[&_tr:has([data-row-muted])>td]:text-muted-foreground";
 
+/**
+ * Row DT-9: a group name the screen gave runs on over the empty cells to its right, as text does in a spreadsheet. Its
+ * own column is too narrow for it: two complexes of one project would read the same once cut.
+ */
+const GROUP_NAME_RUNS_ON =
+  "[&_td:has([data-slot=group-name])]:overflow-visible [&_td_:has(>[data-slot=group-name])]:overflow-visible";
+
 /** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
 interface RowTicks {
   shownIds: readonly string[];
@@ -816,7 +825,7 @@ export function scrollRowIntoView(
 type TableRow = GridRow & {
   /** Where the row stands in reading order, on through the groups; group rows have none. */
   rowNumber?: number;
-  group?: { label: string; count: number; field: FieldKey };
+  group?: { label: string; count: number; field: FieldKey; named?: true };
   subRows?: TableRow[];
 };
 
@@ -923,6 +932,7 @@ export function DataRegion({
   cellEdit,
   initialFilters,
   groupBy,
+  emptyGroup,
   initialView,
   onViewChange,
   hiddenAtFirst,
@@ -976,6 +986,11 @@ export function DataRegion({
   initialFilters?: ColumnFilters;
   /** The field rows may be grouped under; the toolbar offers «Nhóm theo …» only when the screen names one. */
   groupBy?: FieldKey;
+  /**
+   * Row DT-9: names the group of a row whose grouping cell is empty (the inventory: its complex or project). Without it
+   * such rows share the group «Chưa ghi». Keep it the same function while the rows are the same.
+   */
+  emptyGroup?: EmptyGroup;
   /**
    * The arrangement the region opens with (row 2c, a saved view): filters, sort, grouping, hidden columns.
    * Parts naming a column the region does not have are dropped. Wins over `initialFilters`. Give the region a new
@@ -1174,14 +1189,19 @@ export function DataRegion({
       const numbers = rowNumbers(shown);
       return shown.map((row) => ({ ...row, rowNumber: numbers.get(row.id) }));
     }
-    const groups = groupRows(shown, groupColumn);
+    const groups = groupRows(shown, groupColumn, emptyGroup);
     const numbers = rowNumbers(groups);
     return groups.map((g): TableRow => ({
       id: g.id,
-      group: { label: g.label, count: g.rows.length, field: groupColumn.field },
+      group: {
+        label: g.label,
+        count: g.rows.length,
+        field: groupColumn.field,
+        ...(g.named ? { named: true } : {}),
+      },
       subRows: g.rows.map((row) => ({ ...row, rowNumber: numbers.get(row.id) })),
     }));
-  }, [shown, isGrouped, groupColumn]);
+  }, [shown, isGrouped, groupColumn, emptyGroup]);
   // Ids of the data rows in the order they are read (through the groups): the record panel steps through them.
   const readingIds = useMemo(
     () => data.flatMap((row) => (row.subRows ? row.subRows.map((sub) => sub.id) : [row.id])),
@@ -1492,7 +1512,9 @@ export function DataRegion({
     .filter((field) => columnVisibility[field] !== false);
   const groupLabelField =
     groupColumn && visibleFields.includes(groupColumn.field) ? groupColumn.field : visibleFields[0];
-  // The group's row count sits in the next column shown, so the label keeps its column's whole width.
+  // The group's row count sits in the next column shown, so the label keeps its column's whole width. A name the screen
+  // gave (row DT-9) is not a value of the grouping column: it stands with the count, where it has room, and the grouping
+  // cell says «—» as the rows under it do.
   const groupCountField =
     visibleFields[visibleFields.indexOf(groupLabelField as FieldKey) + 1] ?? groupLabelField;
 
@@ -1657,14 +1679,26 @@ export function DataRegion({
                   {GRID_COPY.sheet.groupCount(row.group.count)}
                 </Badge>
               );
+              const alone = groupCountField === groupLabelField;
+              if (row.group.named && column.field === groupCountField) {
+                return (
+                  <span data-slot="group-name" className="flex w-max items-center gap-2">
+                    {alone ? <DataGridTableRowExpand row={info.row} indent={0} /> : null}
+                    <span data-slot="group-name-text" className="font-medium">
+                      {row.group.label}
+                    </span>
+                    {count}
+                  </span>
+                );
+              }
               if (column.field === groupLabelField) {
                 return (
                   <span data-slot="group-label" className="flex min-w-0 items-center gap-1">
                     <DataGridTableRowExpand row={info.row} indent={0} />
                     <span className="truncate font-medium">
-                      {row.group.label || GRID_COPY.sheet.groupEmpty}
+                      {row.group.named ? EMPTY : row.group.label || GRID_COPY.sheet.groupEmpty}
                     </span>
-                    {groupCountField === groupLabelField ? count : null}
+                    {alone ? count : null}
                   </span>
                 );
               }
@@ -1736,7 +1770,7 @@ export function DataRegion({
               editable: (row: TableRow) => !row.group && canEdit(row as GridRow, column.field),
               format: (value: unknown, row: TableRow) =>
                 row.group
-                  ? column.field === groupLabelField
+                  ? column.field === (row.group.named ? groupCountField : groupLabelField)
                     ? row.group.label
                     : ""
                   : columnCellText(column, value, row.transaction),
@@ -2654,6 +2688,7 @@ export function DataRegion({
                   OPEN_ROW_TINT,
                   selectable && TICKED_ROW_TINT,
                   MUTED_ROW_TEXT,
+                  GROUP_NAME_RUNS_ON,
                 )}
               >
                 <OpenRowContext.Provider value={openRow}>

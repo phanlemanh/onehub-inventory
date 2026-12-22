@@ -6,8 +6,11 @@
 // one a low-rise unit is never found, by any source: every low-rise project has a LK01-01, so a code `<ROW>-<NUMBER>`
 // then answers «needs project». Low-rise is read from the unit's PropertySubType, which is required; a missing floor says
 // nothing, because the catalog may hold an apartment whose floor is not known.
+// DT-9: a unit in no row has a code of any form, and it may be written like an apartment's of another project. Whether it
+// is one is read from the catalog (it has no building), never from the code: without a project such a code answers
+// «needs project», also when an apartment has the same code.
 import { LOW_RISE_SUB_TYPES } from "./low-rise";
-import { readLowRiseCode, readUnitCode, type LowRiseCodeReading } from "./unit-code";
+import { readLowRiseCode, readUnitCode, tidyCode, type LowRiseCodeReading } from "./unit-code";
 
 /** What this module needs of a database connection: the query method of node-postgres. */
 export interface Queryable {
@@ -25,6 +28,11 @@ export interface ResolveOptions {
 }
 
 const fold = (s: string) => s.trim().toUpperCase();
+const needsProject = (): UnitResolution => ({
+  source: null,
+  unitKeys: [],
+  reason: "needs project",
+});
 
 /** The catalog units a typed code points to, by the first of the three sources that knows it. */
 export async function resolveUnitCode(
@@ -32,11 +40,11 @@ export async function resolveUnitCode(
   code: string,
   opts: ResolveOptions = {},
 ): Promise<UnitResolution> {
-  const lowRise = readLowRiseCode(code);
+  const lowRise = readLowRiseCode(tidyCode(code));
   const project = opts.project?.trim();
   if (lowRise && project) return resolveInProject(c, project, lowRise);
   const found = await resolveInOrder(c, code, project);
-  if (lowRise && !found.source) return { source: null, unitKeys: [], reason: "needs project" };
+  if (lowRise && !found.source) return needsProject();
   return found;
 }
 
@@ -52,24 +60,30 @@ async function resolveInOrder(
       ? `(select f.subdivision_key from catalog_units f where f.unit_key = ${key}) = $2`
       : `(select f.property_sub_type <> all($2::text[]) from catalog_units f where f.unit_key = ${key})`;
   const want = fold(code);
+  // A code is stored as someone wrote it, so it is asked as typed and with its dashes and spaces tidied.
+  const is = (stored: string) => `${stored} in ($1, $3)`;
   if (want) {
-    const args = [want, project ?? LOW_RISE_SUB_TYPES];
+    const args = [want, project ?? LOW_RISE_SUB_TYPES, tidyCode(code)];
     const own = await c.query(
       `select distinct unit_key from company_catalog_aliases
-        where kind = 'ma' and retired_at is null and unit_key is not null and upper(btrim(value)) = $1
+        where kind = 'ma' and retired_at is null and unit_key is not null and ${is("upper(btrim(value))")}
           and ${within("company_catalog_aliases.unit_key")}
         order by unit_key`,
       args,
     );
     if (own.rows.length) return { source: "company", unitKeys: keys(own.rows) };
+    const inNoRow =
+      "(select f.building_key is null from catalog_units f where f.unit_key = catalog_aliases.object_key)";
     const original = await c.query(
-      `select distinct object_key as unit_key from catalog_aliases
+      `select distinct object_key as unit_key, ${inNoRow} as in_no_row from catalog_aliases
         where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%'
-          and (upper(value) = $1 or upper(split_part(value, '/', 2)) = $1)
-          and ${within("catalog_aliases.object_key")}
+          and (${is("upper(value)")} or ${is("upper(split_part(value, '/', 2))")})
+          and (${within("catalog_aliases.object_key")}${project ? "" : ` or ${inNoRow}`})
         order by 1`,
       args,
     );
+    if (!project && (original.rows as { in_no_row?: boolean }[]).some((r) => r.in_no_row))
+      return needsProject();
     if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
   }
   const reading = readUnitCode(code);

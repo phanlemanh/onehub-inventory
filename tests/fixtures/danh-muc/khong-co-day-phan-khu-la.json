@@ -1,0 +1,21 @@
+{
+  "project": {
+    "slug": "mau-thoi-dai",
+    "name": "[MAU] Thời Đại"
+  },
+  "complexes": [
+    {
+      "slug": "mau-thoi-dai-a",
+      "name": "[MAU] Phân khu A"
+    }
+  ],
+  "rows": [],
+  "units": [
+    {
+      "code": "LK-9M-101",
+      "number": "101",
+      "type": "Attached",
+      "complex": "mau-khu-khac"
+    }
+  ]
+}

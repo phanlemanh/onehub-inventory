@@ -4,13 +4,7 @@
 // under the API role: migration 010's row rules keep each company to its own rows and the permission table to its
 // actions. Nothing is deleted — retiring sets retired_at. The shared catalog is only read.
 import { FIELD_DISPLAY } from "@/generated/display";
-import {
-  foldCode,
-  NEAR_LIMIT,
-  nearCodes,
-  readLowRiseCode,
-  resolveUnitCode,
-} from "@/modules/catalog";
+import { foldCode, NEAR_LIMIT, nearCodes, resolveUnitCode } from "@/modules/catalog";
 import type { DbClient } from "@/modules/identity/server";
 
 import {
@@ -451,12 +445,13 @@ const pendingFound = (row: unknown): CodeLookupResult => {
 };
 
 /**
- * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for every
- * code the first three steps left: the row level rules of the company layer run once for the codes, not once for each
+ * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for all
+ * the codes: the row level rules of the company layer run once for the codes, not once for each
  * code, and a file of a few thousand codes no longer reads every pending unit of the company a few thousand times.
  * The same read matches what can be matched by now (row NT-G, AC-7 b): a waiting unit that has a project is looked up
- * inside it and answers with its catalog unit. A two-part code is asked for even when an apartment has it, since a
- * low-rise unit of a project may wait under the same code. Without the permission the row rules change no row and
+ * inside it and answers with its catalog unit. A code that already has an answer is asked for as well and keeps that
+ * answer: a unit of a project may wait under the code of an apartment, or under one the company uses for another unit,
+ * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  */
 export async function lookupManyInCompany(
@@ -465,19 +460,18 @@ export async function lookupManyInCompany(
 ): Promise<Map<string, CodeLookupResult>> {
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
-    const rest: string[] = [];
-    for (const code of new Set(codes)) {
+    const asked = [...new Set(codes)];
+    for (const code of asked) {
       const found = await resolveUnitCode(c, code);
       if (found.source) out.set(code, found);
-      if (!found.source || readLowRiseCode(code)) rest.push(code);
     }
-    if (rest.length) {
+    if (asked.length) {
       const { rows } = await c.query(
         `select distinct on (w.code) w.code, p.id::text as id, p.raw_code, p.unit_key, p.subdivision_key
            from unnest($1::text[]) as w (code)
            left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
           order by w.code`,
-        [rest],
+        [asked],
       );
       const read = rows as ({ code: string } & (WaitingUnit | { id: null }))[];
       const waiting = read.filter(
