@@ -21,6 +21,7 @@ test.describe("tai khoan khong co co so du lieu", () => {
 
   test("login-buoc-email", async ({ page }) => {
     await page.goto("/login");
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Đăng nhập");
     const email = page.getByLabel("Email");
     await expect(email).toHaveAttribute("autocomplete", "email");

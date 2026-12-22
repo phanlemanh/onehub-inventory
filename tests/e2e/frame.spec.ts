@@ -241,17 +241,20 @@ test.describe("frame", () => {
 
   test("a broken screen keeps the frame and offers retry", async ({ page }) => {
     await page.goto(`${PROTO}?state=error`);
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Màn này chưa hiện được");
     await assertErrorState(page);
     // The frame stays: its top bar shows (the sheet button shows only on a phone since the Verve layout).
     await expect(page.locator('[data-slot="app-shell-top-bar"]')).toBeVisible();
     await page.evaluate((flag) => window.sessionStorage.setItem(flag, "1"), MENDED_FLAG);
     await page.getByRole("button", { name: "Thử lại" }).click();
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Bản mẫu khung");
   });
 
   test("error-state check fails on a screen that did not break", async ({ page }) => {
     await page.goto(PROTO);
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Bản mẫu khung");
     await expect(assertErrorState(page)).rejects.toThrow("error state not shown");
   });
@@ -303,6 +306,7 @@ test.describe("frame", () => {
 
   test("skeleton check fails on a screen that is not slow", async ({ page }) => {
     await page.goto(PROTO);
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Bản mẫu khung");
     await expect(assertSkeletonAfterOneSecond(page)).rejects.toThrow("no skeleton after 1s");
   });
@@ -310,6 +314,7 @@ test.describe("frame", () => {
   test("session expiry offers sign-in back to the same place", async ({ page }) => {
     const here = `${PROTO}?state=session-expired`;
     await page.goto(here);
+    await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("h1")).toHaveText("Phiên đăng nhập đã hết hạn");
     await expect(page.getByRole("link", { name: "Đăng nhập lại" })).toHaveAttribute(
       "href",
