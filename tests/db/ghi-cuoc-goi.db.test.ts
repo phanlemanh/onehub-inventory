@@ -12,7 +12,7 @@ import type { LoginDeps } from "@/modules/identity/login";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
-import type { ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
+import type { ListingStandardStatus } from "@/generated/ontology";
 import { removeImportListings } from "@/modules/listings/create";
 import { createEventsHandlers } from "@/modules/listings/events-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
@@ -143,8 +143,11 @@ async function calls(who: Person, id: string) {
 }
 
 const DETAILS = { legalStatus: "Sổ hồng riêng" };
+/** The six outcomes of row 14a, all of them a call on an Active listing may have; row DT-2 has the rest. */
+type Row14a =
+  "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
 /** What each outcome carries besides itself. */
-const PART: Record<OwnerCallOutcome, Record<string, unknown>> = {
+const PART: Record<Row14a, Record<string, unknown>> = {
   PriceLowered: { listPrice: 2_900_000_000 },
   PriceKept: {},
   Deposited: {},
@@ -153,7 +156,7 @@ const PART: Record<OwnerCallOutcome, Record<string, unknown>> = {
   NoAnswer: {},
 };
 /** The events the same change writes as an ordinary edit (row 3c), before the details' own. */
-const EVENTS: Record<OwnerCallOutcome, string[]> = {
+const EVENTS: Record<Row14a, string[]> = {
   PriceLowered: ["PriceChanged"],
   PriceKept: ["OwnerConfirmed"],
   Deposited: ["StatusChanged"],
@@ -161,7 +164,7 @@ const EVENTS: Record<OwnerCallOutcome, string[]> = {
   SoldElsewhere: ["StatusChanged"],
   NoAnswer: [],
 };
-const OUTCOMES = Object.keys(PART) as OwnerCallOutcome[];
+const OUTCOMES = Object.keys(PART) as Row14a[];
 
 describe("luu-mot-lan-24-o", () => {
   const cells = OUTCOMES.flatMap((outcome) =>
@@ -288,7 +291,8 @@ describe("api-khong-giu-can-403", () => {
       version: 1,
       change: { field: "call", outcome: "NoAnswer" },
     });
-    if (who === "LA" && keeps && status === "Active") {
+    // Row DT-2: the list agent who keeps the listing saves a call in every status.
+    if (who === "LA" && keeps) {
       expect(got).toBe(200);
       return;
     }

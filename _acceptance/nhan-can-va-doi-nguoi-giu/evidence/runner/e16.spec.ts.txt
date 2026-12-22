@@ -1,0 +1,131 @@
+import { appendFileSync } from "node:fs";
+import pg from "pg";
+import { test, expect, type Page } from "@playwright/test";
+import { DB_URL } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/playwright.db.config";
+import { sampleInventoryData } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/app/(app)/inventory-sample-data";
+import { KEEPER_COPY } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/modules/listings/ui/record-parts/keeper-copy";
+import { RECORD_COPY } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/modules/listings/ui/record-copy";
+import { label } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/src/modules/company-config";
+import { companyListingId, seedSampleInventory } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/db/can-mau";
+import { sampleCodeOf } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/ma-can-mau";
+import { dungYen } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/dung-yen";
+import { regionReady } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/phone-list";
+import { pageReady, themKieu } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e/sua-trang";
+import { signInWithCode } from "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/tests/e2e-db/dang-nhap-vai";
+
+const OUT = "/Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/nt-g-thap-tang-b40186/.acceptance-runs/nhan-can-va-doi-nguoi-giu/s4-ui/20261219123146";
+const LOG = OUT + "/E16-assertions.log";
+const log = (s: string) => appendFileSync(LOG, s + "\n");
+const DATA = sampleInventoryData();
+const unitOf = (n: number) => sampleCodeOf(`4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`);
+const sid = (n: number) => `4d415500-0001-4000-8000-${n.toString(16).padStart(12, "0")}`;
+
+test("e16", async ({ browser }, info) => {
+  test.setTimeout(600_000);
+  const w = info.project.name;
+  const owner = new pg.Client({ connectionString: DB_URL });
+  await owner.connect();
+  for (const scheme of ["light", "dark"] as const) {
+    const tone = scheme === "light" ? "sang" : "toi";
+    const stamp = `e16-${w}-${scheme}-${Date.now()}`;
+    const company = (await owner.query("insert into companies (name) values ($1) returning id", [`[MAU ${stamp}]`])).rows[0].id;
+    const ppl: Record<string, { id: string; email: string }> = {};
+    for (const [k, role, name] of [["P", "ListAgent", "[Tên] P"], ["T", "TeamLead", "[Tên] T"], ["Q", "ListAgent", "[Tên] Q"]] as const) {
+      const email = `ng-${k.toLowerCase()}-${stamp}@example.test`;
+      const id = (await owner.query("insert into identity.users (email, name) values ($1,$2) returning id", [email, name])).rows[0].id;
+      await owner.query("insert into company_members (company_id, user_id, name, roles) values ($1,$2,$3,$4)", [company, id, name, [role]]);
+      ppl[k] = { id, email };
+    }
+    await seedSampleInventory(owner, company, { id: ppl.P.id, name: "[Tên] P" });
+    const x = companyListingId(company, sid(0x05));
+    const y = companyListingId(company, sid(0x0b));
+    const X = unitOf(0x05), Y = unitOf(0x0b);
+    const ctx = async (who: string) => {
+      const c = await browser.newContext({ baseURL: info.project.use.baseURL!, viewport: info.project.use.viewport!, colorScheme: scheme });
+      const p = await c.newPage();
+      await signInWithCode(p, ppl[who].email);
+      return p;
+    };
+    const open = async (p: Page, id: string) => {
+      await p.goto(`/inventory?record=${id}`);
+      await p.waitForLoadState("networkidle");
+      await regionReady(p); await pageReady(p);
+      await expect(p.locator('[data-slot="listing-record"]')).toBeVisible();
+      await expect(p.locator('[data-slot="listings-of-unit"]').first()).toBeVisible();
+      await themKieu(p, { content: "nextjs-portal { display: none !important; }" });
+      await dungYen(p);
+    };
+    const shot = async (p: Page, name: string) => {
+      await p.mouse.move(0, 0); await dungYen(p);
+      await p.screenshot({ path: `${OUT}/E16-${name}-${w}-${tone}.png` });
+      log(`frame ${name}-${w}-${tone}`);
+    };
+    const foot = (p: Page) => p.locator('[data-slot="record-footer"]');
+    const claim = (p: Page) => p.locator('[data-slot="claim-listing"]').filter({ visible: true });
+    const call = (p: Page) => p.locator('[data-slot="record-call-open"]').filter({ visible: true });
+
+    // step 2
+    const P = await ctx("P");
+    await open(P, x);
+    const footBtnsBefore = await foot(P).evaluate((el) => [...el.querySelectorAll("button,a")].filter((b) => (b as HTMLElement).checkVisibility()).map((b) => (b.textContent ?? "").trim() + "|" + b.getAttribute("data-slot") + "|" + b.getAttribute("data-variant")));
+    log(`[${w} ${scheme}] foot controls before: ${JSON.stringify(footBtnsBefore)}`);
+    await expect(claim(P)).toHaveCount(1);
+    await expect(claim(P)).toHaveText(KEEPER_COPY.claim());
+    log(`[${w} ${scheme}] PASS claim button count=1 text=${KEEPER_COPY.claim()}`);
+    await shot(P, "step2-truoc-nhan");
+    await foot(P).screenshot({ path: `${OUT}/E16-step2-day-${w}-${tone}.png` });
+    // step 3
+    await claim(P).click();
+    await expect(P.locator("[data-sonner-toast]").filter({ hasText: KEEPER_COPY.claimed(X) })).toBeVisible();
+    await shot(P, "step3-thong-bao");
+    await expect(claim(P)).toHaveCount(0);
+    await expect(call(P)).toHaveText(label("RecordOwnerCall"));
+    log(`[${w} ${scheme}] PASS after claim: claim gone, call button text=${label("RecordOwnerCall")}`);
+    await P.locator("[data-sonner-toast]").first().waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+    await foot(P).screenshot({ path: `${OUT}/E16-step3-day-${w}-${tone}.png` });
+    await P.context().close();
+
+    // step 4
+    const T = await ctx("T");
+    await owner.query("update listings set list_agent_user_id=$2, list_agent_full_name=$3 where id=$1", [y, ppl.P.id, "[Tên] P"]);
+    await open(T, y);
+    await T.locator('[data-slot="record-more"]').getByRole("button", { name: RECORD_COPY.moreOn(label("Unit"), Y) }).click();
+    await expect(T.getByRole("menu")).toBeVisible();
+    await shot(T, "step4-menu");
+    await T.getByRole("menuitem", { name: KEEPER_COPY.changeItem(), exact: true }).click();
+    const box = T.locator('[data-slot="keeper-change"]');
+    const chooser = box.locator("#keeper-change-agent");
+    await expect(box).toBeVisible(); await expect(chooser).toBeVisible(); await dungYen(T);
+    await shot(T, "step4-hop");
+    await box.screenshot({ path: `${OUT}/E16-step4-hop-crop-${w}-${tone}.png` });
+    const vp = T.viewportSize()!;
+    const cover = await box.evaluate((el, vp) => {
+      const res: Record<string, unknown> = {};
+      const r = el.getBoundingClientRect();
+      res.box = [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)];
+      res.inViewport = r.left >= 0 && r.right <= vp.w && r.top >= 0 && r.bottom <= vp.h + 1;
+      const targets = [["chooser", el.querySelector("#keeper-change-agent")], ...[...el.querySelectorAll("button")].map((b) => ["btn:" + (b.textContent ?? "").trim() + ":" + b.getAttribute("type"), b])] as [string, Element | null][];
+      for (const [n, t] of targets) {
+        if (!t) { res[n] = "missing"; continue; }
+        const b = t.getBoundingClientRect();
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        res[n] = { rect: [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)], visibleInViewport: b.top >= 0 && b.bottom <= vp.h + 1, unobstructed: !!top && (t === top || t.contains(top) || top.contains(t)) };
+      }
+      return res;
+    }, { w: vp.width, h: vp.height });
+    log(`[${w} ${scheme}] box geometry: ${JSON.stringify(cover)}`);
+    await expect(chooser).toContainText(`[Tên] P (${KEEPER_COPY.keepingNow()})`);
+    await chooser.click();
+    const list = T.getByRole("option");
+    await expect(list.first()).toBeVisible();
+    const names = (await list.allInnerTexts()).map((t) => t.trim());
+    log(`[${w} ${scheme}] options: ${JSON.stringify(names)} nobody=${KEEPER_COPY.nobody()}`);
+    expect(names).toContain(KEEPER_COPY.nobody());
+    expect(names).toContain(`[Tên] P (${KEEPER_COPY.keepingNow()})`);
+    await shot(T, "step4-danh-sach");
+    await T.keyboard.press("Escape");
+    await T.context().close();
+    log(`[${w} ${scheme}] DONE`);
+  }
+  await owner.end();
+});

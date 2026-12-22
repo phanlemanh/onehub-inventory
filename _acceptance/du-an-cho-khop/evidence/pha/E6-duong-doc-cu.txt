@@ -1,0 +1,8 @@
+case: E6-duong-doc-cu
+broken: the inventory reads no project for a unit the catalog does not have
+files: src/modules/listings/inventory-read.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-4 · one name everywhere --project=1440 --reporter=list
+exit: 1
+pinned: grid project of \S+ reads —, expected
+said: Error: grid project of ZZ-ten14401mxvtb1c3-DM reads —, expected [MAU] Đồng Lúa Xanh
+result: red as pinned

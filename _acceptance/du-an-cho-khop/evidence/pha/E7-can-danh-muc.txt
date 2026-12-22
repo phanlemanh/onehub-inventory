@@ -1,0 +1,8 @@
+case: E7-can-danh-muc
+broken: the project of a catalog unit is open to edits
+files: src/modules/listings/ui/listing-record-edit.tsx
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-5 · change it in the record --project=1440 --reporter=list
+exit: 1
+pinned: project field open on catalog unit
+said: Error: project field open on catalog unit C1-1306
+result: red as pinned

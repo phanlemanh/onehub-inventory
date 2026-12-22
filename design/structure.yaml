@@ -299,3 +299,23 @@ rows:
     entry:
       - screen
     decided: "«Đồng ý», 2026-12-18"
+  - entity: Listing
+    task: claimListing
+    actions:
+      - claimListing
+    surface: inline
+    mode: edit
+    screen: inventory
+    then: same-surface-read
+    save: whole
+    decided: "«Giữ cả hai», 2026-12-19"
+  - entity: Listing
+    task: changeListAgent
+    actions:
+      - changeListAgent
+    surface: dialog
+    mode: edit
+    screen: inventory
+    then: same-surface-read
+    save: whole
+    decided: "«Giữ cả hai», 2026-12-19"

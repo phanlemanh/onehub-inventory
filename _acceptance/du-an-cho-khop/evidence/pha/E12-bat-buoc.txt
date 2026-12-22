@@ -1,0 +1,8 @@
+case: E12-bat-buoc
+broken: the add refuses a unit without a project
+files: src/modules/listings/ui/record-parts/draft-submit.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-9 · old paths stay: a unit without a project --project=1440 --reporter=list
+exit: 1
+pinned: add without a project refused
+said: Error: add without a project refused
+result: red as pinned

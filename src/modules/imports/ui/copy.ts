@@ -130,6 +130,29 @@ export const IMPORT_COPY = {
   rowNumber: (row: number) => `Dòng ${row + 1}`,
   moreRows: (n: number) => `và ${n} dòng nữa`,
   rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
+  /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
+  splitTitle: "Ô máy tách thành nhiều phần",
+  splitHow:
+    "Phần đọc được vào trường của cột, phần còn lại vào ghi chú; chữ báo đã bán chỉ thành đề xuất.",
+  /** One part of a split cell and where it goes. */
+  partTo: (part: string, where: string) => `«${part}» vào ${where}`,
+  toNote: "ghi chú",
+  toProposal: "đề xuất (cần người)",
+  /** The cells that say a deposit was paid (Cổng 1.5): they stay in the note as written and propose nothing. */
+  depositCells: (n: number) =>
+    `${n} ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.`,
+  /** The mark of a proposal the machine never applies on its own (Hỏi-2). */
+  needsPerson: "Cần người",
+  proposalAsk: (rows: number) =>
+    `${rows} dòng ghi đã bán: đổi thành ${label("StatusWithdrawn")} · ${label("WithdrawnSoldElsewhere")}?`,
+  proposalWhy: "Máy không tự đổi. Chưa nhận thì các dòng giữ như tệp ghi.",
+  /** A row whose status column says otherwise: both sides, and the machine takes neither. */
+  againstRow: (row: number, col: string, raw: string) =>
+    `Dòng ${row + 1}: cột ${col} ghi «${raw}», ô khác ghi đã bán — máy không chọn bên nào.`,
+  acceptProposal: "Nhận đề xuất",
+  refuseProposal: "Bỏ đề xuất",
+  /** The status cell of such a row once the proposal is taken. */
+  againstCell: "Dòng này cũng ghi đã bán — máy không chọn bên nào.",
   done: (n: number) => `Đã thêm ${n} dòng`,
   learned: "Vừa học cho lần sau",
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */

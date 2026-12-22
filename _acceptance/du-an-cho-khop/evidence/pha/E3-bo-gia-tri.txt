@@ -1,0 +1,8 @@
+case: E3-bo-gia-tri
+broken: the typed values do not follow the catalog unit the code turned out to be
+files: src/modules/listings/add-listing.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-2 · the unit carries the project
+exit: 1
+pinned: typed values dropped by a saved add
+said: AssertionError: typed values dropped by a saved add: expected { floor: null, …(2) } to deeply equal { floor: '5', bedrooms_total: 2, …(1) }
+result: red as pinned

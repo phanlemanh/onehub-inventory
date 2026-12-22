@@ -442,7 +442,7 @@ export interface Listing {
   customFields?: Record<string, unknown> | unknown[];
 }
 
-export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed";
+export type ListingEventKind = "Created" | "PriceChanged" | "StatusChanged" | "DetailsChanged" | "OwnerConfirmed" | "KeeperChanged";
 
 /** One thing a person did on a listing, written in the same transaction as the change: the listing was created, its price or fee condition changed, its status changed, its details changed, or it was confirmed with the owner. Carries the roles the person held at that moment and when it happened, never a name or a phone number. Append-only: an event is never changed, and leaves only with its listing. Not the listing's values — the listing stays the source of values; the events only tell its history. */
 export interface ListingEvent {
@@ -569,7 +569,7 @@ export interface MemberHandover {
   kept?: number;
 }
 
-export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer";
+export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
 
 /** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
 export interface OwnerCall {
@@ -578,7 +578,7 @@ export interface OwnerCall {
   companyId: string;
   /** id of Listing */
   listingId: string;
-  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, or the owner did not answer. */
+  /** What the owner said: the price lowered, the price kept, a deposit taken, sold by our company, sold elsewhere, the owner did not answer, talked with nothing to change, paused the sale, completed what the listing needed, the deposit fell through, resumed the sale, is still paused, changed their mind and stopped, or wants to sell again a unit already sold or stopped (row DT-2). Which outcomes a call may have depends on the listing's status (outcome-by-status). */
   outcome: OwnerCallOutcome;
   /** What the person noted of the call, at most 500 characters, optional. Free text that may name a person or the owner's negotiating position: returned only to those who may see the owner's phone of the listing. */
   note?: string;
@@ -649,6 +649,8 @@ export interface PendingUnit {
   unitText?: string;
   /** id of Subdivision */
   subdivisionKey?: string;
+  /** id of PendingSubdivision */
+  pendingSubdivisionId?: string;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -899,7 +901,10 @@ export interface MatchPendingUnitsInput {
 export interface AssignPendingUnitProjectInput {
   ids: string;
   /** id of Subdivision */
-  subdivisionKey: string;
+  subdivisionKey?: string;
+  /** id of PendingSubdivision */
+  pendingSubdivisionId?: string;
+  newSubdivisionName?: string;
 }
 
 export interface ViewListingsInput {
@@ -915,6 +920,12 @@ export interface RecordOwnerCallInput {
 }
 
 export interface ActivateListingInput {
+}
+
+export interface ClaimListingInput {
+}
+
+export interface ChangeListAgentInput {
 }
 
 export interface AddListingPhotoInput {
@@ -1040,7 +1051,7 @@ export interface ActionHandlers {
   setFeeSchedule(input: SetFeeScheduleInput, ctx: ActionContext): Promise<void>;
   /** Match the company's pending units with units the shared catalog now has; the catalog never changes. */
   matchPendingUnits(input: MatchPendingUnitsInput, ctx: ActionContext): Promise<void>;
-  /** Say which project some of the company's pending units belong to, then match them inside that project. */
+  /** Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and changing one ask for this right too, on top of their own, when they carry a project. */
   assignPendingUnitProject(input: AssignPendingUnitProjectInput, ctx: ActionContext): Promise<void>;
   /** See the listings of the company. */
   viewListings(input: ViewListingsInput, ctx: ActionContext): Promise<void>;
@@ -1052,6 +1063,10 @@ export interface ActionHandlers {
   recordOwnerCall(input: RecordOwnerCallInput, ctx: ActionContext): Promise<void>;
   /** Put a listing on sale (own scope is the unit one keeps, or a unit nobody keeps yet). */
   activateListing(input: ActivateListingInput, ctx: ActionContext): Promise<void>;
+  /** Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet). */
+  claimListing(input: ClaimListingInput, ctx: ActionContext): Promise<void>;
+  /** Change who keeps a listing, or leave it to nobody. */
+  changeListAgent(input: ChangeListAgentInput, ctx: ActionContext): Promise<void>;
   /** Add photos to a listing (own scope is the unit one keeps). */
   addListingPhoto(input: AddListingPhotoInput, ctx: ActionContext): Promise<void>;
   /** Set the cover photo of a listing and move a photo to the other tab (own scope is the unit one keeps). */
@@ -1513,7 +1528,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["GET /api/v1/catalog/units"],
+      api: ["GET /api/v1/catalog/units", "GET /api/v1/catalog/projects"],
       db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
     },
   },
@@ -1698,7 +1713,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/company-layer"],
-      db: ["table company_labels select", "table company_fields select", "table company_value_aliases select", "table company_pending_units select", "table company_import_templates select"],
+      db: ["table company_labels select", "table company_fields select", "table company_value_aliases select", "table company_pending_units select", "table company_pending_subdivisions select", "table company_import_templates select"],
     },
   },
   {
@@ -1858,7 +1873,7 @@ export const ACTIONS: readonly ActionSpec[] = [
   },
   {
     name: "assignPendingUnitProject",
-    description: "Say which project some of the company's pending units belong to, then match them inside that project.",
+    description: "Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and changing one ask for this right too, on top of their own, when they carry a project.",
     entity: "PendingUnit",
     kind: "command",
     roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
@@ -1876,9 +1891,16 @@ export const ACTIONS: readonly ActionSpec[] = [
           type: "string",
           description: "id of Subdivision",
         },
+        pendingSubdivisionId: {
+          type: "string",
+          description: "id of PendingSubdivision",
+        },
+        newSubdivisionName: {
+          type: "string",
+        },
       },
       additionalProperties: false,
-      required: ["ids", "subdivisionKey"],
+      required: ["ids"],
     },
     scope: {
       ListAgent: "company",
@@ -1889,7 +1911,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/company-layer/pending-units/assign"],
-      db: ["table company_pending_units update"],
+      db: ["table company_pending_units update", "table company_pending_subdivisions insert (company_id)", "table company_pending_subdivisions insert (name)", "table company_pending_subdivisions insert (name_key)"],
     },
   },
   {
@@ -2017,6 +2039,54 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["PATCH /api/v1/listings/[id]"],
       db: [],
+    },
+  },
+  {
+    name: "claimListing",
+    description: "Take a listing nobody keeps (own scope is for oneself, a unit nobody keeps yet).",
+    entity: "Listing",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/listings/[id]/claim"],
+      db: ["function app.claim_listing(uuid)"],
+    },
+  },
+  {
+    name: "changeListAgent",
+    description: "Change who keeps a listing, or leave it to nobody.",
+    entity: "Listing",
+    kind: "command",
+    roles: ["TeamLead"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      TeamLead: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/listings/[id]/list-agent", "PATCH /api/v1/listings/[id]/list-agent"],
+      db: ["function app.change_list_agent(uuid, uuid, uuid)"],
     },
   },
   {

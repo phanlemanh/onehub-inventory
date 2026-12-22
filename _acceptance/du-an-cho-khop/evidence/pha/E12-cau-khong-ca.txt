@@ -1,0 +1,8 @@
+case: E12-cau-khong-ca
+broken: the record pins a sentence no break says
+files: _acceptance/du-an-cho-khop/evals.yaml
+command: python3 _acceptance/du-an-cho-khop/rang/cau-do.py
+exit: 1
+pinned: no break of E1 says «a sentence nobody proved»
+said: no break of E1 says «a sentence nobody proved»
+result: red as pinned

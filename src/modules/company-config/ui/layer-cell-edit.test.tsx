@@ -34,6 +34,7 @@ const LAYER: CompanyLayer = {
       unitKey: null,
       matchedAt: null,
       subdivisionKey: null,
+      pendingSubdivisionId: null,
       subdivisionName: null,
     },
   ],

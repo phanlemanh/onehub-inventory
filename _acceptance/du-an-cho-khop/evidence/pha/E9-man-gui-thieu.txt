@@ -1,0 +1,8 @@
+case: E9-man-gui-thieu
+broken: the dialog sends only the first of the ticked units
+files: src/modules/company-config/ui/assign-project.tsx
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-6 · one project for three units in Settings --project=1440 --reporter=list
+exit: 1
+pinned: Expected: .*Khu Rạch[\s\S]*Received: .*—
+said: Expected: "Khu Rạch gan14401mxvtjfms"
+result: red as pinned
