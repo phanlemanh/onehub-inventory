@@ -35,7 +35,8 @@ Có hiệu lực khi chủ kho duyệt Cổng Phạm vi.
 
 1. Làm trước: tệp mới, và các tệp không nằm ở mục 2–4.
 2. Sau khi NT-D vào `main`: `company-config/{store,server,index}.ts`, `listings/inventory-read.ts`, `PendingUnit.yaml`,
-   `ontology/{actions,labels,relations}.yaml`, `src/generated/ontology.ts`, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`. Cần sớm
+   `ontology/{actions,labels,relations}.yaml`, `src/generated/ontology.ts`, `db/tests/cach-ly.sql`, `tests/db/bang-quyen.db.test.ts`; và phần
+   của AC-10: `company-config/work-areas.ts`, `src/modules/imports/{store,file-context}.ts`, `ontology/entities/{CompanyWorkArea,ImportRun}.yaml`. Cần sớm
    hơn chỗ nào thì hỏi riêng chỗ ấy.
 3. DT-9 sửa trước: `catalog/load-sql.ts`, `db/scripts/nap-danh-muc.ts`. `catalog/{index,server}.ts` chỉ thêm dòng xuất. Báo dãy C trước khi
    sửa `listings/{add-listing,unit-search}.ts`. `.env.example` chỉ thêm biến.

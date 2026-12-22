@@ -20,7 +20,7 @@ evals:
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E2
     long_running: 30
     paths: ["db/scripts/nap-du-an-vnre.ts", "src/modules/catalog/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts", "tests/fixtures/vnre/**"]
-    expected: "exit 0; db «AC-1 · load twice»: nạp 250 dự án [MAU] từ máy chủ giả → bảng có đúng 250 dự án kèm mã, phường, chủ đầu tư, số toà bằng đáp án; nạp lại → số dòng và khoá không đổi; đổi một tên ở máy chủ giả rồi nạp → tên mới, khoá cũ, căn đang mang nó đọc ra tên mới; dự án từ tệp trùng tên → một dự án, giữ khoá và tên của tệp, có mã VNRE. Chiều đỏ: khoá lấy từ tên → đỏ với 'unit lost its project after a rename'; tệp của kho tới sau, trùng tên một dự án VNRE → số dự án không tăng, dòng in có tên và khoá phải dùng, tệp khác vẫn vào; VNRE đổi tên thành trùng → hai dự án, mã khác nhau. Bỏ ghép tên hay để tệp tới sau tạo dự án → đỏ với '2 catalog projects for one name'"
+    expected: "exit 0; db «AC-1 · load twice»: nạp 250 dự án [MAU] từ máy chủ giả → bảng có đúng 250 dự án kèm mã, phường, chủ đầu tư, số toà bằng đáp án; nạp lại → số dòng và khoá không đổi; dòng in liệt đúng các dự án từ tệp chưa gắn mã; đổi một tên ở máy chủ giả rồi nạp → tên mới, khoá cũ, căn đang mang nó đọc ra tên mới; dự án từ tệp trùng tên → một dự án, giữ khoá và tên của tệp, có mã VNRE. Chiều đỏ: khoá lấy từ tên → đỏ với 'unit lost its project after a rename'; tệp của kho tới sau, trùng tên một dự án VNRE → số dự án không tăng, dòng in có tên và khoá phải dùng, tệp khác vẫn vào; VNRE đổi tên thành trùng → hai dự án, mã khác nhau. Bỏ ghép tên hay để tệp tới sau tạo dự án → đỏ với '2 catalog projects for one name'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -60,7 +60,7 @@ evals:
     ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E6
     paths: ["src/modules/company-config/**", "tests/danh-muc-du-an-vnre.test.ts", "tests/danh-muc-du-an-vnre-o.test.tsx"]
-    expected: "exit 0; đơn vị «tell two projects apart» trên bảng viết trước tám ca (không trùng, có phường · không trùng, không phường · trùng, khác phường · trùng, cùng phường khác chủ đầu tư · trùng, chỉ khác số toà · trùng, một bên trống hết · trùng, giống hết · ba dự án trùng): chữ của mỗi dòng bằng đáp án và mọi cặp dòng khác nhau; trường trống không để lại dấu chấm giữa thừa. Chiều đỏ: chỉ dùng phường → đỏ với 'two rows read the same'"
+    expected: "exit 0; đơn vị «tell two projects apart» trên bảng viết trước tám ca (không trùng, có phường · không trùng, không phường · trùng, khác phường · trùng, cùng phường khác chủ đầu tư · trùng, chỉ khác số toà · trùng, một bên trống hết · trùng, giống hết · ba dự án trùng): chữ của mỗi dòng bằng đáp án và mọi cặp dòng khác nhau; số toà 0 không hiện; trường trống không để lại dấu chấm giữa thừa. Chiều đỏ: chỉ dùng phường → đỏ với 'two rows read the same'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -210,4 +210,26 @@ evals:
     long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/catalog/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
     expected: "exit 0; db «AC-4 · the project picked is the project kept»: tìm một tên có hai dự án → cửa trả cả hai kèm phường, chủ đầu tư, số toà, mã; ghi căn mới, đổi dự án ở hồ sơ và gán nhiều căn bằng khoá của dự án thứ hai → cả ba lối, cột dự án của căn mang đúng khoá thứ hai; gửi khoá của phân khu hay khoá lạ → từ chối, 0 dòng đổi. Chiều đỏ: tìm dự án theo tên lúc ghi → đỏ với 'the unit went to the other project of that name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E21
+    criterion: AC-10
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E21
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-10 · the remembered work area»: áp một tệp ở dự án sàn tự tạo → vùng được nhớ; Quản trị sàn nối dự án → mở tệp sau, máy đoán dự án danh mục; áp thêm một tệp bằng tên cũ, phân khu khác → vùng thứ hai; gỡ → cả hai vùng đoán lại dự án của sàn. Ca sàn đã có sẵn vùng của chính dự án danh mục ấy, cùng phân khu → nối không lỗi, gợi ý chỉ có một dòng; gỡ → còn đủ hai vùng. Sàn khác: vùng không đổi. Chiều đỏ: vùng nhớ khoá danh mục thay mã dự án của sàn → đỏ với 'the next file still guesses the project taken back'; đọc vùng không qua chỗ nối → đỏ với 'the next file guesses the old project'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E22
+    criterion: AC-10
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E22
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-10 · an import under way» với lần nhập ba lượt ghi, chen việc vào giữa lượt một và lượt hai, qua bốn ca viết trước (nối · gỡ · nối rồi gỡ · nối lúc lượt ghi đang chạy, lặp 20 lần) → xong lần nhập, mọi căn của dự án ấy ở đúng một dự án bằng đáp án, không căn nào nằm ở dự án của sàn đang nối; sau đó gỡ thì đủ mọi căn về dự án của sàn; hoàn tác lần nhập vẫn chạy. Đối chứng: lần nhập chọn thẳng dự án danh mục không bị gỡ nối đụng tới. Chiều đỏ: lượt ghi theo bản ghim mà không hỏi chỗ nối → đỏ với 'one import left its units in two projects'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

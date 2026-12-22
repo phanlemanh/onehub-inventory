@@ -21,3 +21,8 @@ Một tác tử mới đọc hồ sơ và mã, không chạy gì. Cả năm ch�
 
 Hai ghi chú nhỏ: ca vắng quá 10% nay có cờ nhận bằng tay (AC-2, E3). Lần nạp đầu không có số cũ để so nên một danh sách bị cắt vẫn vào; lần
 nạp sau tự bù, để nguyên.
+
+## Thêm sau lượt soi, 22/12/2026
+
+Dãy làm NT-D báo hai chỗ nhớ dự án mà hồ sơ chưa nói tới: vùng làm việc và bản ghim của lần nhập. Đã thêm AC-10, E21, E22 và mục 6 của
+thiết kế, đối chiếu với bản nháp NT-D (migration 066, 067). Phần thêm này chưa có người soi độc lập.

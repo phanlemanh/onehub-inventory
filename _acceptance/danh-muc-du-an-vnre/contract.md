@@ -34,6 +34,7 @@ Source input: hàng DT-11 · quyết định 0091 · DA3, DA4 của `docs/plan/p
   nào; VNRE đổi tên thì dự án đổi tên, căn đang mang nó không đứt. Tên trùng đúng một dự án đã có từ tệp của kho, và VNRE cũng chỉ có một
   dự án tên ấy, thì gắn mã vào dự án đang có chứ không tạo thêm. Tệp của kho tới sau mà trùng tên một dự án VNRE thì tệp ấy không được nạp
   thành dự án thứ hai: lệnh nạp nói tên dự án và khoá phải dùng, các tệp khác vẫn vào.
+  Nạp xong, lệnh liệt tên những dự án từ tệp của kho chưa gắn được mã VNRE.
 - AC-2 (cross-layer): Given VNRE từ chối khoá, hết lượt, lỗi, trả lời quá lâu, đứt giữa chừng, trả dữ liệu sai khuôn, danh sách trống hay
   thiếu quá 10% số dự án VNRE đang có, When nạp, Then danh mục giữ nguyên từng dòng và lệnh nói lý do. Riêng ca thiếu nhiều, người vận
   hành xem rồi chạy tay kèm một cờ nhận thì nạp được. Lúc đưa bản lên, lỗi ấy không chặn
@@ -65,6 +66,10 @@ Source input: hàng DT-11 · quyết định 0091 · DA3, DA4 của `docs/plan/p
   chỉ đổi ở bảng «Bài cũ đổi»; `listings` không còn đọc thẳng bảng tên dự án của module khác; Cài đặt không còn tải trọn danh sách dự án
   danh mục; danh mục có 1.000 dự án thì trung vị 20 lượt tìm không quá 300 ms trên máy chấm; phần mới và hộp nối dùng được bằng bàn phím,
   không lỗi nặng của axe, không cuộn ngang ở 360, 414, 1024 và 1440, nền sáng và tối.
+- AC-10 (cross-layer): Given sàn đã nạp tệp cho một dự án tự tạo, nên máy nhớ vùng làm việc ấy, When dự án được nối rồi gỡ nối, Then lần nạp
+  tệp sau khi nối đoán dự án danh mục, và lần nạp sau khi gỡ đoán lại dự án của sàn, kể cả vùng được nhớ trong lúc đang nối; không vùng nào
+  mất hay lặp trong gợi ý. Lần nhập đang ghi dở mà có người nối hay gỡ thì theo chỗ nối ở lúc ghi từng lượt: xong lần nhập, mọi căn của
+  dự án ấy, ghi trước hay sau lúc bấm, cùng nằm ở một dự án, và gỡ nối vẫn trả đủ chúng về.
 
 ## Vai × Màn
 
@@ -79,8 +84,8 @@ Source input: hàng DT-11 · quyết định 0091 · DA3, DA4 của `docs/plan/p
 - Thước: ô Dự án thấy dự án mới mà không phải sửa màn · số từ: E7 · bảo đảm bởi: AC-4 · dòng gợi ý có thêm phường là phần đổi duy nhất
 - Thước: nối một lần thì mọi căn chuyển theo · số từ: E8, E9 · bảo đảm bởi: AC-5
 - Thước: nối nhầm có đường chữa · số từ: E11, E9 · bảo đảm bởi: AC-7
-- Thước: tên sàn được giữ để lần nạp tệp sau nhận ra · số từ: E10 · bảo đảm bởi: AC-6 · hàng này giữ luật nhận tên; đọc dự án từ tệp là
-  việc của NT-D, nên lần nạp tệp thật chỉ nhận ra khi NT-D gọi luật này
+- Thước: tên sàn được giữ để lần nạp tệp sau nhận ra · số từ: E10, E21, E22 · bảo đảm bởi: AC-6, AC-10 · đọc dự án từ tệp là việc của
+  NT-D; hai phép đo sau chạy trên mã NT-D đã vào nhánh chính
 - Thước: VNRE hỏng hay hết hạn mức thì ô vẫn chạy · số từ: E3, E7 · bảo đảm bởi: AC-2, AC-4
 - Thước: sàn khác không thấy, bộ kiểm cách ly xanh · số từ: E12 · bảo đảm bởi: AC-8
 
@@ -96,13 +101,15 @@ Quét hình thái trên năm trục.
   `https://vnre.io/docs/errors`, thêm bốn ca của đường mạng] → AC-1, AC-2
 - Trục căn của dự án được nối: đang chờ · khớp nhờ chỗ nối · căn danh mục đang có lần chào mở khác · lần chào vào thẳng căn danh mục · người đổi dự án sau đó · lần chào đã chuyển sang căn danh mục · thêm sau bằng
   tên cũ · đã ngừng dùng [thước CE: các cột của `company_pending_units` và `listing_pending_units`] → AC-5, AC-6, AC-7
+- Trục thời điểm nối so với nạp tệp: vùng nhớ trước khi nối · vùng nhớ trong lúc nối · nối giữa lần nhập · gỡ giữa lần nhập [thước CE: hai
+  chỗ NT-D ghi dự án, `company_work_areas` và `import_runs.contexts`] → AC-10
 - Trục người: bốn vai · hai sàn · hai người cùng lúc · trang khách [thước CE: `ontology/actions.yaml`] → AC-5, AC-8
 - Cắt ngang: bàn phím, bốn khổ, sáng và tối, 1.000 dự án → AC-9
 
 ## Out of scope
 
 - OOS-1 — Toà, căn, giá, tồn kho, tin rao và liên hệ người bán của VNRE. Hàng này chỉ lấy danh sách dự án.
-- OOS-2 — Đọc dự án từ tệp nạp và nhớ vùng làm việc: NT-D. Căn danh mục không có dãy: DT-9.
+- OOS-2 — Đọc dự án từ tệp nạp và nhớ vùng làm việc: NT-D; hàng này chỉ làm cho hai việc ấy theo đúng chỗ nối (AC-10). Căn danh mục không có dãy: DT-9.
 - OOS-3 — VNRE đổi tên một dự án thành trùng tên dự án khác: danh mục có hai dự án cùng tên, phân biệt như AC-4. VNRE gộp hai dự án làm một: VNRE không báo nên máy chỉ thấy một dự án vắng đi. Căn giữ dự án cũ, người của sàn tự gán lại.
 - OOS-4 — Nạp theo lịch hằng ngày, và màn quản lý danh mục dùng chung cho người vận hành.
 - OOS-5 — Thêm tay một mã căn vào dự án sàn tự tạo khi danh mục có mã ấy ở dự án khác: giới hạn DT-5 để lại, theo Hỏi-5.
@@ -122,6 +129,11 @@ Quét hình thái trên năm trục.
 - `.github/workflows/deploy.yml` cần thêm một dòng truyền khoá cho hai môi trường. Phiên này bị chặn sửa thư mục ấy, nên dòng đó đi PR riêng
   và cần chủ kho làm hoặc cho phép. Thiếu dòng ấy thì mọi phép đo vẫn chạy được, nhưng bản thử chưa có dự án VNRE.
 - Tên hai dự án trùng nhau của VNRE khác nhau ở trường nào thì chưa biết; luật ở AC-4 đúng cho cả ca giống hết.
+
+- AC-10 thêm ngày 22/12, trước khi chủ kho duyệt, theo tin của dãy làm NT-D. Phần này viết sau khi NT-D vào nhánh chính, vì bảng vùng làm
+  việc do migration 066 của NT-D tạo. NT-D ghim dự án lúc mở lần nhập; hàng này giữ bản ghim nhưng cho nó đi qua chỗ nối ở mỗi lượt ghi.
+- Chưa biết VNRE ghi tên ba dự án Vinhomes Ocean Park ra sao. Khác chữ thì danh mục có hai dự án cho một nơi. Dòng liệt cuối AC-1 làm ca ấy
+  lộ ra ở lần nạp đầu trên bản thử; cách ghép trình ở Cổng Kế hoạch.
 
 ### Nếu chọn khác khuyến nghị
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commands of the record danh-muc-du-an-vnre (row DT-11), one per eval, run from the repository root.
-# Usage: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh <E1..E15|E17|E20|anh>
+# Usage: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh <E1..E15|E17|E20..E22|anh>
 # Written at the scope gate, before the tests: every eval is red with «missing test file» until its test exists.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -72,9 +72,11 @@ case "${1:-}" in
   E15) group "AC-9 · a thousand projects" vdb "$DBT" ;;
   E17) browser 4 "AC-9 · keyboard, axe and widths" 360 414 1024 1440 ;;
   E20) group "AC-4 · the project picked is the project kept" vdb "$DBT" ;;
+  E21) group "AC-10 · the remembered work area" vdb "$DBT" ;;
+  E22) group "AC-10 · an import under way" vdb "$DBT" ;;
   anh) browser 2 "anh · the pictures" 360 1440 ;;
   *)
-    echo "usage: chay.sh <E1..E15|E17|E20|anh>" >&2
+    echo "usage: chay.sh <E1..E15|E17|E20..E22|anh>" >&2
     exit 2
     ;;
 esac

@@ -28,6 +28,10 @@
   {
    "id": "AC-9",
    "p": "Sẽ giữ các lối cũ chạy như trước, và ô tìm vẫn nhanh khi có 1.000 dự án."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ để việc nạp tệp theo đúng chỗ nối: lần nạp sau đoán dự án mới, gỡ thì đoán lại dự án cũ. Đang nạp dở mà có người nối hay gỡ thì mọi căn vẫn về cùng một dự án."
   }
  ],
  "wont_do": [
@@ -84,10 +88,14 @@
   },
   {
    "i": 4,
-   "p": "Bốn vai, hai sàn, hai người bấm cùng lúc, và trang khách. AC-5 và AC-8 (đúng quyền)."
+   "p": "Thời điểm nối so với nạp tệp: trước, sau, và giữa một lần nhập. Đủ hai chỗ mà việc nạp tệp nhớ dự án; AC-10 (nạp tệp theo chỗ nối)."
   },
   {
    "i": 5,
+   "p": "Bốn vai, hai sàn, hai người bấm cùng lúc, và trang khách. AC-5 và AC-8 (đúng quyền)."
+  },
+  {
+   "i": 6,
    "p": "Bàn phím, bốn khổ màn hình, nền sáng và tối, danh sách 1.000 dự án. AC-9 (lối cũ giữ nguyên)."
   }
  ],
