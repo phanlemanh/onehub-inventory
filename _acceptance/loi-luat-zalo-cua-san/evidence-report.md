@@ -1,14 +1,14 @@
 ---
 schema_version: 2
 feature_slug: loi-luat-zalo-cua-san
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: a47ddae6b56dd8600090e4d66274ee1ed7ad3001
-human_signoff:
+human_signoff: Manh Phan 2026-12-23
 ---
 
 # Evidence Report: loi-luat-zalo-cua-san
@@ -89,7 +89,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
     - domain-correctness: PASS — Ba chỗ cùng nghĩa (người bấm gửi; mỗi người nối Zalo riêng để chính mình nhắn; Quản trị sàn nối Zalo của sàn cho người của sàn nhắn, trả lời trong sản phẩm; không tự trả lời, không đăng nhóm), và không chỗ nào cho người khác nhắn từ Zalo riêng: AGENTS.md viết gọn hơn (không lặp câu «tin ra ngoài» ngoài tiêu đề, dùng «chat» thay «nhắn và trả lời») nhưng không nới, còn câu «Zalo riêng thì chỉ người ấy nhắn» ở trang 0096 khớp với «của chính mình để nhắn» ở hai chỗ kia. Lời «Duyệt cả hai» (trỏ d-20261222T133915Z-10) không đòi đổi chữ, và lời luật trong dòng được trỏ khớp nguyên văn với ba chỗ.
     - operational-feasibility: PASS — SP-3, bất biến 2 và trang 0096 cùng nghĩa ở cả năm vế (khớp nguyên văn dòng Hỏi-1 d-…-10), không chỗ nào cho người khác nhắn từ Zalo riêng; khác biệt chỉ là 0096 nói rõ hơn theo hướng thu hẹp («chỉ người ấy nhắn», Zalo của sàn là số thường, không phải OA), hai chỗ kia không viết hai câu này. Lời «Duyệt cả hai» (d-…-12, stage gate1, decided_by Manh Phan, trỏ d-…-10) không đòi đổi chữ nào; lưu ý nó không còn là dòng cuối theo nghĩa đen vì sau nó có dòng seal và dòng fix S3 (đổi tên tệp bài kiểm, không chạm lời luật), tôi hiểu câu hỏi là dòng gate1 cuối.
     - spec-alignment: PASS — Khối SP-3, bất biến 2 của AGENTS.md và trang 0096 cùng nói: người bấm gửi; mỗi người nối và nhắn Zalo của chính mình; Quản trị sàn nối Zalo của sàn cho người của sàn cùng nhắn và trả lời trong sản phẩm (bản tiếng Anh dùng «chat»); không tự trả lời, không đăng nhóm; không chỗ nào cho người khác nhắn từ Zalo riêng của một người (0096 nói rõ điều cấm ấy, hai chỗ kia chỉ cấp quyền cho «của chính mình»). Dòng gate1 cuối (d-…-12, «Duyệt cả hai», trả lời dòng Hỏi-1 d-…-10) không đòi đổi chữ nào, và lời trong SP-3 và AGENTS.md khớp nguyên văn lời được duyệt.
-  human_override:  # chi nguoi ghi
+  human_override: Manh Phan 2026-12-23 — đạt
 
 ### Lệnh suite (hồi quy)
 

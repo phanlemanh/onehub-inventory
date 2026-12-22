@@ -5,7 +5,7 @@ slug: loi-luat-zalo-cua-san
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [config]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-loi-luat-zalo-cua-san-design.md
@@ -78,3 +78,7 @@ Hồ sơ `sp-3-viet-lai` (ký 06/12) giữ nguyên từng chữ. Câu luật hi�
 - Dấu hiệu máy dò của SP-3 chỉ bắt lời gọi có chữ «zalo» đứng trước, ví dụ `zalo.sendMessage(`; `session.sendMessage(` thì lọt. Ở
   `services/zalo/**`, bài `tests/zalo-khong-gui.test.ts` của PR #399 chặn mọi lời gọi gửi. Hàng gửi tin đầu tiên phải mở rộng dấu hiệu.
 - Lời chủ kho do máy chép vào sổ. E4 đọc dòng ấy cạnh lời luật; máy không tự chứng được là chép đúng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Trang quyết định cũ về luật bấm gửi vẫn tự ghi là đang hiệu lực, nên ai đọc trang ấy trước có thể tưởng luật chưa đổi.
+  - Ngoài-2: Khi sổ ghi lời chủ kho có thêm câu trả lời mới, máy không tự nhắc đo lại lời luật.
+  - Ngoài-3: Phép đo lời luật im lặng, trông như đã đạt, khi được gọi qua một lối tắt tới thư mục; nghiệm thu không gọi kiểu ấy.
