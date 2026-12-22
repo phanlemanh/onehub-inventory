@@ -17,6 +17,7 @@ import {
   holdMatches,
   lookupInCompany,
   resolveProject,
+  keepUnitProject,
   setUnitProject,
   type LayerProblem,
   type ProjectChoice,
@@ -180,6 +181,7 @@ type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
  * The target of a live pending unit that comes with a project: a unit without one takes it, a unit of another project
  * is refused with the name of its own. Once the project is the catalog's and has the code, the listing goes on the
  * catalog unit. The unit is read again after the write, so what somebody else wrote a moment before is what counts.
+ * A project only an import had said is the person's word from here on.
  */
 async function onPending(c: DbClient, id: string, project: ResolvedProject): Promise<Placed> {
   await setUnitProject(c, [id], project, { onlyWithout: true });
@@ -191,6 +193,7 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
       why: "project-other",
       message: projectOtherRefusal(unit.raw_code, label("Subdivision"), unit.project_name ?? ""),
     };
+  await keepUnitProject(c, unit.id);
   return unit.upi
     ? { upi: unit.upi, code: unit.raw_code }
     : { pendingUnitId: unit.id, code: unit.raw_code };

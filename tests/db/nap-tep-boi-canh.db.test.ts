@@ -1027,6 +1027,88 @@ describe("AC-5 · several projects in one file, applied", () => {
       unit: "urn:onehub:upi:thu:mau-song-ms08-01",
     });
   });
+
+  it("a project a file gave and a person then said again stays when the import is undone", async () => {
+    const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+    const door = (r: Request, action: ActionName) => openDoor(() => o.w.pool, tokenFrom(r), action);
+    const adding = createAddListingHandlers({ door, withCompany });
+    const codes = [1, 2, 3, 4, 5, 6].map((n) => `MS09-0${n}`);
+    const file = await o.apply(
+      "LA",
+      { headers: HEADERS, rows: codes.map((c) => [c, "5,2 tỷ", ""]) },
+      { origin: originOf(codes.length), contexts: [said({ project: DOI_MAU })] },
+    );
+    // The catalog gets the third unit later, and the button matches it in the project the file said.
+    const tail = "0".repeat(24);
+    await o.sql(
+      "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, 'mau-doi', 'MS09', 'urn:onehub:upi:thu:doi-ms09')",
+      [`bld_2${tail}9`],
+    );
+    await o.sql(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type, low_rise_type, stories)
+       values ($1, 'urn:onehub:upi:thu:mau-doi-ms09-03', 'mau-doi', $2, 'MS09', '03', 'Residential', 'Townhouse', 'Attached', 3)`,
+      [`unt_2${tail}9`, `bld_2${tail}9`],
+    );
+    await matchPendingUnits(run);
+    // All but the last are off the market, so each can be added again.
+    await o.sql(
+      `with closed as (
+         update listings l set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                version = l.version + 1
+           from listing_pending_units x join company_pending_units p on p.id = x.pending_unit_id
+          where x.listing_id = l.id and l.import_run_id::text = $1 and p.raw_code <> $2 returning l.id)
+       update listing_pending_units set open = false where listing_id in (select id from closed)`,
+      [file.id, codes[5]],
+    );
+    const units = async () =>
+      o.sql<{ id: string; said: string; matched: boolean }>(
+        `select id::text, concat_ws(' · ', subdivision_key, project_source) as said, unit_key is not null as matched
+           from company_pending_units where raw_code = any($1) order by raw_code`,
+        [codes],
+      );
+    // The first unit stands for one whose project was read in the file; the others took the answer about the whole file.
+    await o.sql("update company_pending_units set project_source = 'File' where raw_code = $1", [
+      codes[0],
+    ]);
+    const before = await units();
+    const MACHINE = "mau-doi · Supplemented";
+    expect(before.map((u) => u.said)).toEqual([
+      "mau-doi · File",
+      ...codes.slice(1).map(() => MACHINE),
+    ]);
+    expect(before.map((u) => u.matched)).toEqual([false, false, true, false, false, false]);
+    const project = DOI_MAU.choice;
+    const TYPED = "mau-doi · Typed";
+    const adds: readonly [what: string, unit: unknown, status: number, after: string][] = [
+      ["by its code", { code: codes[0], project }, 201, TYPED],
+      ["as the waiting unit", { pendingUnitId: before[1]!.id, project }, 201, TYPED],
+      ["a unit the catalog has by now", { code: codes[2], project }, 201, TYPED],
+      ["no project said", { pendingUnitId: before[3]!.id }, 201, MACHINE],
+      ["by its code, no project said", { code: codes[4] }, 201, MACHINE],
+      ["an add that is refused", { code: codes[5], project }, 409, MACHINE],
+    ];
+    for (const [what, unit, status] of adds) {
+      const res = await adding.add(o.request("listings", "POST", { unit }, await o.cookieOf("LA")));
+      expect(res.status, `${what}: ${await res.clone().text()}`).toBe(status);
+    }
+    const after = (await units()).map((u) => u.said);
+    await o.undo("LA", file.id);
+    const left = await units();
+    expect(
+      left.slice(0, 3).map((u) => [u.said, u.matched]),
+      "an undo took a project a person had said",
+    ).toEqual([
+      [TYPED, false],
+      [TYPED, false],
+      [TYPED, true],
+    ]);
+    expect(
+      left.slice(3, 5).map((u) => u.said),
+      "an undo left a project only the file had said",
+    ).toEqual(["", ""]);
+    expect(after, "whose word the project is").toEqual(adds.map(([, , , said]) => said));
+  });
 });
 
 describe("AC-4 · group rows, applied", () => {
