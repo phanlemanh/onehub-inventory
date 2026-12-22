@@ -5,9 +5,9 @@ slug: nap-tep-co-khong-doc-dung-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-co-khong-doc-dung-nghia-design.md
 owner: phanlemanh@gmail.com
 ---
@@ -120,6 +120,6 @@ Không có `opportunity.md`: hàng mở từ chữ ký của #405, không qua C�
 
 - Hạng T3: đổi luật trong `ontology/entities/ImportRun.yaml` và đổi thứ ghi vào tin.
 - Tệp mã: `src/modules/imports/guess.ts`, `src/modules/imports/split-cell.ts`, và hàm `splitGroupsOf` của `src/modules/imports/ui/value-questions.tsx` (bỏ
-  khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12) cùng dòng «để trống» ở `SplitBox`; ba câu chữ ở `src/modules/imports/ui/copy.ts` khi giám sát mở. Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
+  khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12) cùng dòng «để trống» ở `SplitBox`; ba câu chữ ở `src/modules/imports/ui/copy.ts` (giám sát mở ngày 22/12). Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
   được thì bỏ phần sửa ấy, tệp màn giữ nguyên. Cần tệp khác thì xin trước.
 - Mã viết sau khi #405 vào main. Không khai eval riêng cho `make e2e` (chủ kho, 22/12).
