@@ -58,6 +58,8 @@ function door() {
   const client = {
     query: async (text: string, values: unknown[] = []) => {
       queries.push({ text: text.trim(), values });
+      if (text.includes("pg_try_advisory_xact_lock"))
+        return { rows: [{ held: true }], rowCount: 1 };
       if (text.includes("from company_members"))
         return { rows: [{ name: "[Tên] 01" }], rowCount: 1 };
       if (text.includes("from catalog_units u")) return { rows: [UNIT_ROW], rowCount: 1 };

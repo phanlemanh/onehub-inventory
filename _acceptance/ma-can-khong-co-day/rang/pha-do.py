@@ -32,10 +32,16 @@ REGION = "src/components/candidate/data-region.tsx"
 NAMES = "src/modules/listings/unit-codes.ts"
 REPORT = "src/modules/listings/messages.ts"
 GUESS = "src/modules/listings/field-set.ts"
+WIZARD = "src/modules/imports/ui/import-wizard.tsx"
+ADD_ROW = "src/modules/listings/ui/add-row.tsx"
+LAYER = "src/modules/company-config/ui/layer-screen.tsx"
 PUBLIC = "src/modules/sharing/public-unit.ts"
 T = "tests/ma-can-khong-co-day"
 DBT = "tests/db/ma-can-khong-co-day.db.test.ts"
 GUARD = "tests/db/mot-can-mot-lan-chao.db.test.ts"
+LOCK = "tests/db/khoa-khop-can.db.test.ts"
+LOCK_UNIT = "tests/khoa-khop-can.test.ts"
+WORDS = "tests/khoa-khop-can-doi.test.tsx"
 ADD = "src/modules/listings/add-listing.ts"
 SAVE = "src/modules/listings/listings-http.ts"
 KINDS = ("unit", "db", "web")
@@ -134,7 +140,8 @@ CASES = {
         db("tu khop"), r"two open listings on one unit in no row"),
     "E6-hai-lan-cung-luc": (
         "two imports at once do not wait for each other",
-        [(HOLD, "  await holdMatches(c);\n  const { rows }", "  const { rows }")],
+        [(HOLD, "select pg_advisory_xact_lock(", "select ("),
+         (STORE, "waiting.length === 0 || (await tryHoldMatches(c))", "true")],
         db("tu khop"), r"two open listings on one unit in no row, from two imports at once"),
     # The guard taken from row NT-D, with the sentences its own record pins (decision 0092).
     "E6-chao-khong-giu": (
@@ -155,12 +162,76 @@ CASES = {
         db("mot lan chao", GUARD), r"an assignment did not wait for the pass"),
     "E6-chao-them-tay": (
         "an add by hand does not wait for a pass",
-        [(ADD, "  await holdMatches(c);\n", "")],
+        [(ADD, '  await holdMatches(c, "press");\n', "")],
         db("mot lan chao", GUARD), r"two open listings on one unit after an add by hand"),
     "E6-chao-luu-ho-so": (
         "a record save does not wait for a pass",
-        [(SAVE, "if (project !== undefined) await holdMatches(c);", "")],
+        [(SAVE, 'if (project !== undefined) await holdMatches(c, "press");', "")],
         db("mot lan chao", GUARD), r"two open listings on one unit after a record is saved"),
+    "E11-khoa-cho-khong-han": (
+        "every press waits inside the database, on a connection of its own",
+        [(HOLD, 'if (waits === "press") return pressForMatches(c);', 'if (waits === "press") return waitForMatches(c);')],
+        db("ten people waiting", LOCK), r"one company waiting stopped another from reading"),
+    "E11-khoa-khong-tran": (
+        "any number of companies may have a press waiting",
+        [(HOLD, "const QUEUE_LIMIT = 3;", "const QUEUE_LIMIT = 99;")],
+        db("many companies busy", LOCK), r"busy companies together stopped one at rest"),
+    "E11-khoa-khong-hang-cho": (
+        "no press ever waits its turn, it only looks in",
+        [(HOLD, "if (!company || !hasPlace(company)) throw", "if (company || !company) throw")],
+        db("two imports with steps as long", LOCK), r"a person was refused while two imports ran"),
+    "E11-khoa-mot-cho-mot-san": (
+        "one press of a company waits its turn, not two",
+        [(HOLD, "const COMPANY_LIMIT = 2;", "const COMPANY_LIMIT = 1;")],
+        unit(LOCK_UNIT, "two imports, five people"), r"a person was refused"),
+    "E11-khoa-tra-ma-luc-giu": (
+        "the match button looks the codes up while it holds the units",
+        [(STORE, "await stillFound(c, found)", "await findInCatalog(c, lookedUp(await waitingUnits(c, only)))")],
+        db("matching many waiting units", LOCK), r"the others wait while the codes are looked up"),
+    "E11-khoa-ma-rieng-da-go": (
+        "a company code taken back between the look-up and the write still matches",
+        [(STORE, "await stillFound(c, found)", "found")],
+        db("tu khop"), r"matched by a code that is no longer the company's"),
+    "E11-khoa-ma-rieng-mot-loi-viet": (
+        "a company code is looked for again in one way of writing only",
+        [(STORE, "[p.raw_code.trim().toUpperCase(), tidyCode(p.raw_code)]", "[tidyCode(p.raw_code)]")],
+        db("tu khop"), r"«riêng–a–1» lost"),
+    "E11-khoa-loi-ban": (
+        "a busy company reads as a fault of the server on the import screen",
+        [(WIZARD, 'r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy"', "r.status === 599")],
+        unit("tests/nhap-excel-man.test.tsx", "another import of the company"), r"a busy company reads as a fault of the server"),
+    "E11-khoa-dang-luu": (
+        "an add that waits says nothing",
+        [(ADD_ROW, "{RECORD_COPY.saving}", "")],
+        unit(WORDS, "adding a unit"), r"nothing says the add is waiting|Unable to find an element with the text: Đang lưu"),
+    "E11-khoa-dang-khop": (
+        "a match that waits says nothing",
+        [(LAYER, 'busy ? C.matching : label("MatchPendingUnits")', 'label("MatchPendingUnits")')],
+        unit(WORDS, "matching the waiting units"), r"nothing says the match is waiting"),
+    "E11-khoa-han-con-lai": (
+        "the limit stays for every later lock of the import",
+        [(HOLD, "; set local lock_timeout to default`", "`")],
+        db("the limit is this lock", LOCK), r"every later lock of the import has the limit too"),
+    "E11-khoa-xem-truoc-cho": (
+        "a preview waits for the pass that runs",
+        [(STORE, "waiting.length === 0 || (await tryHoldMatches(c))", "true")],
+        db("every door answers", LOCK), r"a preview waited"),
+    "E11-khoa-gan-mot-lan": (
+        "an assignment is tried once",
+        [(STORE, "return pressAgain(() => run(press));", "return run(press);")],
+        db("every door a person presses", LOCK), r"a person was refused though the units came free"),
+    "E11-khoa-nut-khop-mot-lan": (
+        "the match button is tried once",
+        [(STORE, 'return waits === "press" ? pressAgain(pass) : pass();', "return pass();")],
+        db("every door a person presses", LOCK), r"a person was refused though the units came free"),
+    "E11-khoa-them-can-mot-lan": (
+        "an add by hand is tried once",
+        [(ADD, "await pressAgain(() => deps.withCompany(door.pool, door.ctx, add))", "await deps.withCompany(door.pool, door.ctx, add)")],
+        db("every door a person presses", LOCK), r"a person was refused though the units came free"),
+    "E11-khoa-luu-ho-so-mot-lan": (
+        "a record save is tried once",
+        [(SAVE, "await pressAgain(() => deps.withCompany(door.pool, door.ctx, whole)).catch", "await deps.withCompany(door.pool, door.ctx, whole).catch")],
+        db("every door a person presses", LOCK), r"a person was refused though the units came free"),
     "E7-loc-ca-du-an": (
         "a complex with units in no row filters by its project alone",
         [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", "    void outsideComplex;")],

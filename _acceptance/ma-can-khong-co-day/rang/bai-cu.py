@@ -3,6 +3,7 @@
 
 Compares every test file of the main this branch last merged (moc-main.txt) with the same file in a tree, by its lines: a
 file may gain lines and may have them in another order; a line it lost must be in ALLOWED, with the reason.
+Gained without losing a line, so not in ALLOWED: tests/nhap-excel-luu.test.ts, whose undo now takes the lock first.
 Exit 0 green, 1 red with every file named, 2 cannot run. Usage: python3 bai-cu.py [tree, else this repository]
 """
 import collections
@@ -21,6 +22,18 @@ ALLOWED = {
     # of an apartment or of a unit in a row says it. While DT-9 stood on NT-D, that row carried this line.
     ("tests/db/bang-quyen.db.test.ts", "// caller): thirty-two."): 1,
     ("tests/db/bang-quyen.db.test.ts", "expect(r.scanned).toBe(32);"): 1,
+    # One case of row DT-5, «a unit given … while a match runs keeps it»: it gave the project through the assign door in the
+    # middle of a match. With the rule «one unit, one open listing» that door waits for the match, so the case writes past
+    # the door (as row NT-D wrote it); what the match must leave, its own expectations, is word for word the same.
+    ("tests/db/du-an-cho-khop.db.test.ts", "const d = doors(w);"): 1,
+    ("tests/db/du-an-cho-khop.db.test.ts", "// The match has read its units and found their catalog units; a colleague saves; then the match writes."): 1,
+    ("tests/db/du-an-cho-khop.db.test.ts", "const choice ="): 1,
+    ("tests/db/du-an-cho-khop.db.test.ts", 'to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };'): 1,
+    ("tests/db/du-an-cho-khop.db.test.ts", 'expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);'): 1,
+    # The scripted client of «Thêm căn» now answers the lock too, since a press no longer takes silence for a yes: its
+    # comment and its first line changed, no expectation did.
+    ("src/modules/listings/add-listing.test.ts", "/** The common answers: the caller is a member, the catalog has u1, nothing is open, no closed listing. */"): 1,
+    ("src/modules/listings/add-listing.test.ts", '(text.includes("from company_members")'): 1,
 }
 
 

@@ -49,7 +49,7 @@ every_db() {
   mkdir -p "$out"
   python3 - "$out" <<'PY'
 import glob, pathlib, re, sys
-ALONE = re.compile(r"(vai-|mat-khau|chu-khong|thu-quyen|cach-ly|sao-luu|migrate|khoa-ban-giao|moi-nguoi|dang-nhap|bang-quyen|hoan-tac-lan-nhap-lon)")
+ALONE = re.compile(r"(vai-|mat-khau|chu-khong|thu-quyen|cach-ly|sao-luu|migrate|khoa-ban-giao|moi-nguoi|dang-nhap|bang-quyen|hoan-tac-lan-nhap-lon|khoa-khop-can)")
 TOGETHER = re.compile(r"(nhap-tep-ghep-cot|ghep-cot-noi-ro)")  # one database name between them
 files = sorted(glob.glob("tests/db/*.db.test.ts"))
 name = lambda f: f.split("/")[-1]

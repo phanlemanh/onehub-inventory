@@ -142,6 +142,7 @@ export const LAYER_COPY = {
   retired: (name: string) => `Đã ngừng dùng ${name}`,
   added: (name: string) => `Đã thêm ${name}`,
   saved: (name: string) => `Đã lưu ${name}`,
+  matching: "Đang khớp…",
   matched: (matched: number, waiting: number) => `Đã khớp ${matched} căn, còn ${waiting} căn chờ`,
   // Row NT-G: ticking pending units and giving them a project (state table ST-company-layer-*). `u` is the unit word
   // in lower case, from label() at the screen.

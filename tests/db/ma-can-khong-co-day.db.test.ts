@@ -1106,6 +1106,58 @@ describe("tu khop (E6)", () => {
     expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${OWN}`);
   });
 
+  it("tu khop: at the button, a company's own code finds its unit however either was typed; one taken back while codes are looked up does not", async () => {
+    const o = w.db.owner;
+    // Stored and typed in two ways of writing: a code of any form, and one that reads as a row and a number.
+    const TYPED: [stored: string, typed: string][] = [
+      ["Riêng–A–1", "riêng–a–1"],
+      ["RIÊNG-B-2", "riêng – b – 2"],
+      ["ZZ78–12", "zz78–12"],
+      ["ZZ79-12", "zz79 – 12"],
+    ];
+    const flat = await o.query<{ key: string }>(
+      "select object_key as key from catalog_aliases where kind = 'ma_goc' and value = $1",
+      [`${HOUSES}/${RACED}`],
+    );
+    const teach = (value: string) =>
+      o.query(
+        "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)",
+        [w.A, flat.rows[0]!.key, value],
+      );
+    try {
+      for (const [stored, typed] of TYPED) {
+        await teach(stored);
+        const id = await waits(typed, HOUSES);
+        expect(await matchPendingUnits(inA, { ids: [id] }, "press"), `«${typed}» lost`).toEqual({
+          matched: 1,
+          waiting: 0,
+        });
+        expect(await standsOn(id)).toBe(`${HOUSES}/${RACED}`);
+        await o.query("update company_catalog_aliases set retired_at = now() where value = $1", [
+          stored,
+        ]);
+      }
+      // The import that had taught the code is undone between the look-up and the write.
+      await teach("RIÊNG-C-3");
+      const gone = await waits("riêng-c-3", HOUSES);
+      let trips = 0;
+      const between: RunAs = async (fn) => {
+        if ((trips += 1) === 2)
+          await o.query("update company_catalog_aliases set retired_at = now() where value = $1", [
+            "RIÊNG-C-3",
+          ]);
+        return inA(fn);
+      };
+      expect(await matchPendingUnits(between, { ids: [gone] }, "press")).toEqual({
+        matched: 0,
+        waiting: 1,
+      });
+      expect(await standsOn(gone), "matched by a code that is no longer the company's").toBeNull();
+    } finally {
+      await o.query("delete from company_catalog_aliases where unit_key = $1", [flat.rows[0]!.key]);
+    }
+  });
+
   /** An open listing on a waiting unit, as the owner of the tables. */
   const offerWaiting = async (id: string) => {
     const listing = crypto.randomUUID();

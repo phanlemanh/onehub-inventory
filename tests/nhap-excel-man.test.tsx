@@ -325,6 +325,53 @@ describe("man-nap-tep", () => {
     expect(calls.slice(before)).toEqual(["/api/v1/imports/run-1/undo"]);
   });
 
+  it("another import of the company at work is said in words where rows are written or taken back, and pressing again goes on (DT-9)", async () => {
+    const wrong = "a busy company reads as a fault of the server";
+    const busyOnce = new Set(["/api/v1/imports", "/batches", "/undo"]);
+    const calls = server();
+    const answers = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const at = init?.method === "POST" && [...busyOnce].find((end) => url.endsWith(end));
+      if (!at) return answers(url, init);
+      busyOnce.delete(at);
+      calls.push(`busy ${at}`);
+      return Response.json({ error: "matches-busy" }, { status: 503 });
+    });
+    mount();
+    await choose("nho.csv", "Mã căn\nA-1\n");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: new RegExp(`^${C.next}`) })).toBeTruthy(),
+    );
+    for (let i = 0; i < 3; i += 1)
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${C.next}`) }));
+    const apply = () =>
+      act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(1, 0) })));
+    await apply();
+    await waitFor(() => expect(screen.getByText(C.busy), wrong).toBeTruthy());
+    // Pressing «Áp» again is the way on; a «Thử lại» beside these words would only read the preview again.
+    expect(screen.queryByRole("button", { name: C.retry })).toBeNull();
+    await apply();
+    await waitFor(() =>
+      expect(screen.getByText(C.batchStopped(0, 1, false, true)), wrong).toBeTruthy(),
+    );
+    const again = () =>
+      act(async () => fireEvent.click(screen.getByRole("button", { name: C.retry })));
+    await again();
+    await waitFor(() => expect(screen.getByRole("button", { name: C.undo })).toBeTruthy());
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.undo })));
+    await waitFor(() => expect(screen.getByText(C.undoBusy), wrong).toBeTruthy());
+    await again();
+    await waitFor(() => expect(screen.getByText(C.undone)).toBeTruthy());
+    expect(calls.filter((c) => !c.endsWith("/preview"))).toEqual([
+      "busy /api/v1/imports",
+      "/api/v1/imports",
+      "busy /batches",
+      "/api/v1/imports/run-1/batches",
+      "busy /undo",
+      "/api/v1/imports/run-1/undo",
+    ]);
+  });
+
   it("an undo that keeps an edited listing names its unit and says why", async () => {
     const calls = server(undefined, ["kept"]);
     mount();
