@@ -104,6 +104,7 @@ Lối khác: «Ghi chú» của sàn, thấy ngay trên Bảng hàng và hàng x
 | `tests/nap-tep-trang-thai-da-giao-dich.test.tsx`, `tests/db/…db.test.ts`, `tests/e2e-db/…spec.ts` | bài mới | không |
 
 Bảy tệp trùng NT-D: chỉ sửa trong hàm của mình, không sắp lại, không đổi tên. `store.ts`, `mark.ts` và `column-facts.ts` chờ `nap-tep-co-khong-giu-chu` vào main.
+Từ 23/12 hàng này đứng thẳng trên main và vào trước NT-D; NT-D vào sau thì gỡ chỗ chung ở `column-facts.ts`, `store.ts` và `table.ts`.
 Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`, phần còn lại của hồ sơ căn.
 
 ## Giới hạn đã biết trước

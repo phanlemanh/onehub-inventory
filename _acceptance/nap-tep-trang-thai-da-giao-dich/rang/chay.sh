@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Commands of the record nap-tep-trang-thai-da-giao-dich (row NT-S), one per eval, run from the repository root.
+# Usage: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh <E-id | anh>
+# E2, E4, E5, E6, E7, E8, E13 and `anh` need this record's lane first: make db-up DB_LANE=c DB_PORT=5581.
+# No command calls the real API. The red direction of each: rang/hai-chieu.mjs.
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+RECORD=_acceptance/nap-tep-trang-thai-da-giao-dich
+SPEC=tests/e2e-db/nap-tep-trang-thai-da-giao-dich.spec.ts
+
+# A name filter that matches no case still exits 0 with every case skipped: ask for at least one passed case.
+passed() {
+  local out rc=0
+  out="$("$@" 2>&1)" || rc=$?
+  printf '%s\n' "$out"
+  [ "$rc" -eq 0 ] || return "$rc"
+  # grep reads all its input: with pipefail, grep -q stopping early would kill sed with SIGPIPE on a long output.
+  printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -E 'Tests +[1-9][0-9]* passed' >/dev/null || {
+    echo "no case ran" >&2
+    return 3
+  }
+}
+# vitest reads a path as a name filter: a missing test file would let the others pass alone, so name it first.
+need() {
+  local f
+  for f in "$@"; do [ -f "$f" ] || { echo "missing test file: $f" >&2; return 4; }; done
+}
+export DB_LANE="${DB_LANE:-c}" DB_PORT="${DB_PORT:-5581}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
+UNIT=tests/nap-tep-trang-thai-da-giao-dich.test.tsx
+DB=tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts
+vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
+vdb() { need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" -t "$1" --reporter=verbose; }
+
+# AC-6: against the point this branch left main, no old test or fixture changed; events.test.ts only gained lines.
+old_cases_unchanged() {
+  local base changed
+  base="$(git merge-base HEAD origin/main)"
+  changed="$(git diff --name-only --diff-filter=a "$base" -- tests 'src/**/*.test.ts' 'src/**/*.test.tsx' evals |
+    grep -vx src/modules/listings/events.test.ts || true)"
+  [ "$(git diff --numstat "$base" -- src/modules/listings/events.test.ts | cut -f2)" = 0 ] ||
+    changed="$changed src/modules/listings/events.test.ts"
+  [ -z "${changed// /}" ] || { echo "an old case was changed: $changed" >&2; return 5; }
+}
+
+case "${1:-}" in
+  E1) need "$UNIT"; vt "$UNIT" -t "AC-1 · one reason for each spelling" ;;
+  E2) vdb "AC-1 · every row keeps its reason" ;;
+  E3) need "$UNIT"; vt "$UNIT" -t "AC-2 · the question says what an import can set" ;;
+  E4) vdb "AC-3 · the file's own word is in the history" ;;
+  E5) vdb "AC-4 · a dealt unit cannot be sent" ;;
+  E6) vdb "AC-5 · one press never answers the next file" ;;
+  E7)
+    old_cases_unchanged
+    vt tests/nhap- tests/nap-tep- tests/them-can-tren-luoi src/modules/imports \
+      src/modules/listings/events.test.ts src/modules/listings/ui/record-parts/history.test.tsx
+    passed npx vitest run -c vitest.db.config.ts tests/db/nhap- tests/db/lich-su-
+    npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap- tests/e2e-db/nap-tep- tests/e2e-db/dan- \
+      --reporter=list
+    ;;
+  E8)
+    need "$SPEC"
+    npx playwright test -c playwright.db.config.ts "$SPEC" --project=1440 -g "the word of the file" --reporter=list
+    ;;
+  E9) NODE_OPTIONS=--conditions=react-server npx tsx "$RECORD/do/dem-nts.ts" ;;
+  E13) vdb "AC-7 · one reason, in one order" ;;
+  # E10's frames: four states, two widths each, light and dark. Red when one is missing or older than this run.
+  anh)
+    need "$SPEC"
+    since="$(mktemp "${TMPDIR:-/tmp}/nts-anh.XXXXXX")"
+    trap 'rm -f "$since"' EXIT
+    TRANG_THAI_ANH=1 npx playwright test -c playwright.db.config.ts "$SPEC" --project=1440 -g "pictures" --reporter=list
+    missing=""
+    for frame in {nhom-da-ban,ly-do,ly-do-da-chon}-{1024,1440} lich-su-co-chu-{390,1440}; do
+      for tail in sang toi; do
+        f="$RECORD/evidence/$frame-$tail.png"
+        [ "$f" -nt "$since" ] || missing="$missing $f"
+      done
+    done
+    [ -z "$missing" ] || { echo "missing frames:$missing" >&2; exit 5; }
+    echo "16 frames"
+    ;;
+  *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
+esac

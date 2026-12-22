@@ -121,7 +121,13 @@ const ChoicesSchema = z
     cells: z
       .record(
         z.string().regex(/^\d+:\d+$/),
-        z.object({ value: z.string().max(80).nullable() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            // Row NT-S: why the row is withdrawn, one of the product's reasons.
+            reason: z.enum(["sold_elsewhere", "owner_changed_mind", "unreachable"]).optional(),
+          })
+          .strict(),
       )
       .optional(),
   })

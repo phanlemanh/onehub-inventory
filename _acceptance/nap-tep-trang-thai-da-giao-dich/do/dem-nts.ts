@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 
 import { markTable, readTable, VALUE_CONCEPTS } from "@/modules/imports";
 import { fold } from "@/modules/company-config";
+import { statusGroupsOf } from "@/modules/imports/status-questions";
 
 import { asPersonMeetsIt, EMPTY_LAYER } from "../../../evals/nap-tep-ai/ban-lam";
 
@@ -40,6 +41,7 @@ const sum = {
   groups: 0,
   cells: 0,
   typedBox: 0,
+  reasonBoxes: 0,
   afterWithdrawnQuestions: 0,
   afterWithdrawnCells: 0,
   filesStuck: 0,
@@ -60,12 +62,14 @@ for (const path of files) {
   const columns = { ...met.choices.columns } as Record<number, unknown>;
   for (const [i, v] of Object.entries(key ?? {}))
     if (typeof v === "string" && closed.has(v)) columns[Number(i)] = { target: { standard: v } };
-  const mark = (values: Choices["values"]) =>
-    markTable(table, ctx, {
-      ...met.choices,
-      columns: columns as Choices["columns"],
-      values: { ...met.choices.values, ...values },
-    });
+  const choicesOf = (values: Choices["values"], cells: Choices["cells"] = {}): Choices => ({
+    ...met.choices,
+    columns: columns as Choices["columns"],
+    values: { ...met.choices.values, ...values },
+    cells: { ...met.choices.cells, ...cells },
+  });
+  const mark = (values: Choices["values"], cells: Choices["cells"] = {}) =>
+    markTable(table, ctx, choicesOf(values, cells));
   const before = mark({});
   if (statusAt(before) < 0) continue;
   sum.withStatus++;
@@ -83,7 +87,16 @@ for (const path of files) {
     for (const s of q.spellings ?? [{ key: q.key }])
       values[s.key] = { value: hasButtons ? "Withdrawn" : "Ngừng hẳn", remember: false };
   }
-  const left = statusAsks(mark(values)).filter(isOpen);
+  // Then one press of a reason in each box the screen draws: the answer goes to every row of the box.
+  const withdrawn = mark(values);
+  const boxes = statusGroupsOf(withdrawn, table.rows, choicesOf(values)).filter(
+    (g) => g.kind === "reason",
+  );
+  sum.reasonBoxes += boxes.length;
+  const cells: NonNullable<Choices["cells"]> = {};
+  for (const g of boxes)
+    for (const k of g.keys) cells[k] = { value: "Withdrawn", reason: "sold_elsewhere" };
+  const left = statusAsks(mark(values, cells)).filter(isOpen);
   for (const q of left) add(whys, q.why);
   sum.afterWithdrawnQuestions += left.length;
   sum.afterWithdrawnCells += cellsOf(left);
@@ -93,3 +106,14 @@ for (const path of files) {
 
 console.log(sum, Object.fromEntries(whys));
 for (const [k, v] of [...words].sort((a, b) => b[1] - a[1])) console.log(v, k);
+
+// The eval E9: the base numbers of the design, and no question left once each box is answered.
+const base = [sum.withDeal, sum.groups, sum.cells];
+if (base.join() !== "31,49,53") {
+  console.error(`the base numbers moved: ${base.join(" · ")}, not 31 · 49 · 53`);
+  process.exitCode = 1;
+}
+if (sum.afterWithdrawnCells > 0) {
+  console.error(`questions left unanswered: ${sum.afterWithdrawnCells}`);
+  process.exitCode = 1;
+}

@@ -13,6 +13,7 @@ import {
   type RepeatedUnit,
 } from "./column-facts";
 import { composedRows } from "./compose";
+import { saysDealt } from "./deal-words";
 import {
   FORMULA_ERROR_MARK,
   importableStatus,
@@ -32,6 +33,7 @@ import {
   type LayerView,
   type Mark,
   type UnitFound,
+  type WithdrawnReason,
 } from "./mark";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
 import {
@@ -119,7 +121,11 @@ function rowAnswerOf(
   const option = optionsOf(column.target, layer).find(
     (o) => o.value === said || groupKey(o.label) === groupKey(said),
   );
-  return option ? { value: option.value } : undefined;
+  if (!option) return undefined;
+  // Row NT-S: a reason counts with the status it explains, and with no other.
+  return option.value === "Withdrawn" && answer.reason
+    ? { value: option.value, reason: answer.reason }
+    : { value: option.value };
 }
 
 /** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
@@ -185,8 +191,11 @@ export interface RowOutcome {
   note?: string;
   /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
   proposal?: SaleSignal;
-  /** Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. */
-  statusTaken?: typeof SOLD_ELSEWHERE;
+  /**
+   * Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. Row NT-S: or the
+   * person gave the reason of a withdrawal the file gives none for.
+   */
+  statusTaken?: { standardStatus: "Withdrawn"; withdrawnReason: WithdrawnReason };
 }
 
 /** The file's status column, where a contested row's own word is read (row NT-C3); -1 when the file has none. */
@@ -318,8 +327,21 @@ function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "prop
   return { ...(note ? { note } : {}), ...(sold ? { proposal: "sold" as const } : {}) };
 }
 
+/**
+ * Row NT-S (AC-4): the company's spellings without those that would put a dealt unit on sale, whoever taught them. The
+ * same layer when there is none: the index of the spellings is built once per list (cell-value.ts).
+ */
+function withoutDealtOnSale(layer: LayerView): LayerView {
+  const putsOnSale = (a: LayerView["aliases"][number]) =>
+    a.field === "Listing.standardStatus" && a.value === "Active" && saysDealt(a.raw);
+  return layer.aliases.some(putsOnSale)
+    ? { ...layer, aliases: layer.aliases.filter((a) => !putsOnSale(a)) }
+    : layer;
+}
+
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
-export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
+export function markTable(input: TableInput, given: TableContext, choices: Choices): MarkedTable {
+  const ctx = { ...given, layer: withoutDealtOnSale(given.layer) };
   const matched = ctx.columns
     ? ctx.columns.map((c) => ({ ...c }))
     : withFacts(
@@ -385,7 +407,8 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     if (answer.value === null) return { cell: asWritten, taken: false };
     return {
       cell: { mark: "fixed", value: answer.value, why: "chosen" },
-      taken: answer.value === SOLD_ELSEWHERE.standardStatus,
+      // Row NT-S (AC-7): an answer with a reason of its own is no yes to the proposal: the file's reason, or it, stands.
+      taken: answer.value === SOLD_ELSEWHERE.standardStatus && !answer.reason,
     };
   };
   table.rows.forEach((raw, r) => {
@@ -432,11 +455,14 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
+    // Row NT-S: the reason a person gave for this row, read only where the file gives none (AC-7).
+    let personReason: WithdrawnReason | null = null;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
       const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+      personReason = answer?.reason ?? null;
       row[statusAt] = keepingParts(
         status,
-        answer?.value && answer.value !== "Withdrawn"
+        answer?.value && (answer.value !== "Withdrawn" || personReason)
           ? { mark: "fixed", value: answer.value, why: "chosen" }
           : asksAs("status-needs"),
       );
@@ -461,11 +487,14 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     if (fate === "create" && !unit) fate = "blocked";
     // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
     const said = fate === "create" ? splitOutcome(row) : {};
-    let taken = {};
+    let taken: Pick<RowOutcome, "statusTaken"> =
+      fate === "create" && personReason
+        ? { statusTaken: { standardStatus: "Withdrawn", withdrawnReason: personReason } }
+        : {};
     if (said.proposal === "sold") {
       // The row says otherwise when its status is not the proposal's, or when its reason column gives another reason: a
       // yes then shows both and takes neither (AC-3), so the file's reason is never overwritten (S4 round 2 review).
-      const reason = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const reason = (reasonAt >= 0 ? row[reasonAt]!.value : null) ?? personReason;
       const against =
         (written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus) ||
         (reason !== null && reason !== SOLD_ELSEWHERE.withdrawnReason);
@@ -474,14 +503,15 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       if (against) sold.against.push(r);
       // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
       // row's own status cell asks, for that row alone (Q11).
-      if (choices.proposals?.sold === true && against) {
+      const accepted = choices.proposals?.sold === true;
+      if (accepted && against) {
         if (statusAt >= 0) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
           if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
         }
-      } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
+      } else if (accepted) taken = { statusTaken: SOLD_ELSEWHERE };
     }
     cells.push(row);
     rows.push({ fate, unit, ...said, ...taken });

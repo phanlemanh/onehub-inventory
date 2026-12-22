@@ -97,6 +97,9 @@ Cụm có «chưa» hay «không» đứng ngay trước thì không tính.
   SP-3 — không gửi gì thay người; hàng này chỉ làm việc gửi khó sai hơn.
 - Đổi lời một hồ sơ đã ký, theo Hỏi-1: `nap-tep-gia-tri-theo-nhom` nhớ mọi câu trả lời cho nhóm; nay trừ câu «Đang bán» cho chữ đã giao dịch.
   Câu ấy có sẵn trong từ điển, từ trước hay thêm ở Cài đặt, thì còn hiện ở Cài đặt nhưng không có tác dụng khi nạp tệp.
+- Known limits — máy ghi lúc làm 2026-12-22, chờ người ký đọc ở Cổng Bằng chứng:
+  - Dòng có ô trạng thái là lỗi công thức mà cột khác ghi «đã bán»: khi người bấm nhận đề xuất bán, máy hỏi lại ngay trên ô ấy và câu hỏi mang chữ «#REF!». Có từ
+    trước hàng này (luật đã ký của `nap-tep-tach-o-nhieu-nghia`); máy không tự điền gì.
 
 ### Nếu chọn khác khuyến nghị
 

@@ -36,8 +36,10 @@ import {
 
 import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
+import { saysDealt } from "./deal-words";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
+  isFormulaError,
   importableStatus,
   cellsAt,
   markValue,
@@ -59,12 +61,20 @@ import {
   withFileNote,
   type NoteHome,
 } from "./split-write";
-import { factsAt, keptCellsOf, markTable, writtenValueOf, type MarkedTable } from "./table";
+import {
+  factsAt,
+  keptCellsOf,
+  markTable,
+  statusColumnOf,
+  writtenValueOf,
+  type MarkedTable,
+} from "./table";
 import {
   FILE_VALUE_OF,
   DESTINATION,
   STANDARD_HEADER_CONCEPTS,
   TEMPLATE_FIELD,
+  VALUE_CONCEPTS,
   type ListingColumn,
   type StandardTarget,
   type Target,
@@ -436,6 +446,8 @@ export async function writeBatch(
   const buildingAt = marked.columns.find(
     (x) => x.target && "standard" in x.target && x.target.standard === "Unit.buildingName",
   )?.index;
+  const statusAt = statusColumnOf(marked);
+  const twinRows = new Set(pinned[statusAt]?.facts?.twinRows ?? []);
   // What the record keeps as written: the same rule the preview counted (table.ts keptCellsOf, G-2811-84).
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
@@ -552,6 +564,8 @@ export async function writeBatch(
       l.standardStatus = outcome.statusTaken.standardStatus;
       l.withdrawnReason = outcome.statusTaken.withdrawnReason;
     }
+    if (statusAt >= 0 && !twinRows.has(r))
+      l.statusWritten = statusForHistory(input.rows[r]![statusAt] ?? "", l.standardStatus);
     items.push(l);
   }
   const company = (
@@ -586,6 +600,23 @@ export async function writeBatch(
     done: input.last,
     ...(learnedWords ? { learned: learnedWords } : {}),
   };
+}
+
+/** The most characters of a status cell a listing's history keeps. */
+const STATUS_WRITTEN_LIMIT = 200;
+
+/**
+ * Row NT-S (AC-3): the status as the file wrote it, for the listing's history; null when the cell is empty, says the
+ * status the listing took, is a formula's error, or holds a phone number or a name by the rule that redacts a cell. The
+ * rows of the pinned `twinRows` hold those cells too; an import opened before they were pinned has only this rule.
+ */
+function statusForHistory(raw: string, status: NewListing["standardStatus"]): string | null {
+  const text = raw.trim();
+  const concept = VALUE_CONCEPTS["Listing.standardStatus"]?.[status];
+  if (text === "" || isFormulaError(text)) return null;
+  if (concept && groupKey(text) === groupKey(label(concept))) return null;
+  if (redactCell(text) !== text) return null;
+  return text.length > STATUS_WRITTEN_LIMIT ? `${text.slice(0, STATUS_WRITTEN_LIMIT - 1)}…` : text;
 }
 
 /** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
@@ -661,6 +692,14 @@ async function learnAtEnd(
     // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
     // of the file past it.
     const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
+    // Row NT-S (AC-5): a word that says the unit is dealt with is never learned as on sale; the next file asks again.
+    if (
+      field === "Listing.standardStatus" &&
+      v.value === "Active" &&
+      raw !== null &&
+      saysDealt(raw)
+    )
+      continue;
     if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the

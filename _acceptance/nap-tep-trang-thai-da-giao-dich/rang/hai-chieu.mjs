@@ -1,0 +1,146 @@
+// The red direction of the record nap-tep-trang-thai-da-giao-dich. In a throwaway worktree of HEAD each eval named below first runs
+// as it is (green), then once per break, with the code broken the way evals.yaml says: the eval's own command must turn
+// red with its pinned sentence. Nothing is written outside .acceptance-runs/; the worktree is removed at the end.
+// Usage: node _acceptance/nap-tep-trang-thai-da-giao-dich/rang/hai-chieu.mjs [E-id …]   (every eval when none is named)
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const SLUG = "nap-tep-trang-thai-da-giao-dich";
+const IMPORTS = "src/modules/imports";
+
+// Each edit is one exact text, found exactly once, so a break that no longer fits the code stops the measure. `red` is
+// the sentence of evals.yaml. `unproven` skips the green run of an eval whose whole green run is the eval itself.
+const PAIRS = [
+  {
+    eval: "E1",
+    name: "luật đọc bỏ qua lý do",
+    red: "the reason question came back",
+    edits: [[`${IMPORTS}/table.ts`, 'option.value === "Withdrawn" && answer.reason', 'option.value === "Withdrawn" && false && answer.reason']],
+  },
+  {
+    eval: "E2",
+    name: "cửa không nhận lý do",
+    red: "a row lost its reason",
+    edits: [[`${IMPORTS}/imports-http.ts`, '            reason: z.enum(["sold_elsewhere", "owner_changed_mind", "unreachable"]).optional(),\n', ""]],
+  },
+  {
+    eval: "E3",
+    name: "trả câu chung cho trạng thái không đặt được",
+    red: "the old sentence is back",
+    edits: [[`${IMPORTS}/ui/copy.ts`, "UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD)", "(isStatus ? undefined : UNREAD_WHY[why]) ?? UNKNOWN_WORD"]],
+  },
+  {
+    eval: "E4",
+    name: "không chuyển chữ của tệp sang lịch sử",
+    red: "the word of the file is lost",
+    edits: [[`${IMPORTS}/store.ts`, 'l.statusWritten = statusForHistory(input.rows[r]![statusAt] ?? "", l.standardStatus);', "l.statusWritten = null;"]],
+  },
+  {
+    eval: "E4",
+    name: "bỏ bước che",
+    red: "personal data reached the history",
+    edits: [[`${IMPORTS}/store.ts`, "  if (redactCell(text) !== text) return null;\n", ""]],
+  },
+  {
+    eval: "E4",
+    name: "ô lỗi công thức thành chữ gốc",
+    red: "a formula's error reached the history",
+    edits: [[`${IMPORTS}/store.ts`, 'text === "" || isFormulaError(text)', 'text === ""']],
+  },
+  {
+    eval: "E4",
+    name: "bỏ luật ô viết lại một tên đã che",
+    red: "personal data reached the history",
+    edits: [[`${IMPORTS}/store.ts`, "if (statusAt >= 0 && !twinRows.has(r))", "if (statusAt >= 0 && twinRows.size >= 0)"]],
+  },
+  {
+    eval: "E5",
+    name: "từ điển đưa chữ đã giao dịch lên Đang bán",
+    red: "a dealt unit can be sent",
+    edits: [[`${IMPORTS}/table.ts`, "layer: withoutDealtOnSale(given.layer)", "layer: given.layer"]],
+  },
+  {
+    eval: "E6",
+    name: "bỏ luật ở lượt ghi cuối",
+    red: "the dictionary learned a dealt word as active",
+    edits: [[`${IMPORTS}/store.ts`, "      saysDealt(raw)\n", "      saysDealt(raw) &&\n      !raw\n"]],
+  },
+  {
+    eval: "E7",
+    name: "sửa một dòng của một bài cũ",
+    red: "an old case was changed",
+    unproven: true,
+    edits: [["tests/nhap-excel-gia-tri.test.ts", 'describe("gia-tri"', 'describe("gia-tri "']],
+  },
+  {
+    eval: "E8",
+    name: "màn không vẽ chữ gốc",
+    red: "the record hides the word of the file",
+    edits: [["src/modules/listings/ui/record-parts/history.tsx", 'typeof e.change.statusWritten === "string"', 'typeof e.change.statusWritten === "never"']],
+  },
+  {
+    eval: "E9",
+    name: "luật đọc của main",
+    red: "questions left unanswered: 53",
+    edits: [[`${IMPORTS}/table.ts`, 'option.value === "Withdrawn" && answer.reason', 'option.value === "Withdrawn" && false && answer.reason']],
+  },
+  {
+    eval: "E13",
+    name: "đề xuất đè lý do của tệp và của người",
+    red: "the sale proposal took the reason",
+    edits: [[`${IMPORTS}/table.ts`, "answer.value === SOLD_ELSEWHERE.standardStatus && !answer.reason", "answer.value === SOLD_ELSEWHERE.standardStatus"]],
+  },
+];
+
+const asked = process.argv.slice(2);
+const known = new Set(PAIRS.map((p) => p.eval));
+for (const e of asked) if (!known.has(e)) throw new Error(`no break for ${e}; there are ${[...known].join(", ")}`);
+const pairs = PAIRS.filter((p) => asked.length === 0 || asked.includes(p.eval));
+
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+const home = join(ROOT, ".acceptance-runs", SLUG, `hai-chieu-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+const tree = join(home, "cay");
+mkdirSync(home, { recursive: true });
+
+function measure(id, name) {
+  const r = spawnSync("bash", [`_acceptance/${SLUG}/rang/chay.sh`, id], { cwd: tree, encoding: "utf8", maxBuffer: 1 << 28 });
+  const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
+  writeFileSync(join(home, `${name}.log`), out);
+  return { code: r.status ?? 1, out };
+}
+function edit([file, from, to]) {
+  const path = join(tree, file);
+  const text = readFileSync(path, "utf8");
+  const n = text.split(from).length - 1;
+  if (n !== 1) throw new Error(`${file}: «${from.trim()}» occurs ${n} times, not once`);
+  writeFileSync(path, text.replace(from, () => to));
+}
+let ok = true;
+const say = (good, line) => {
+  if (!good) ok = false;
+  console.log(`${good ? "đạt " : "SAI "} ${line}`);
+};
+
+git("worktree", "add", "--detach", tree, "HEAD");
+try {
+  // Turbopack does not follow a linked node_modules: a copy-on-write clone (APFS) costs no disk.
+  execFileSync("cp", ["-cR", join(ROOT, "node_modules"), join(tree, "node_modules")]);
+  for (const id of new Set(pairs.filter((p) => !p.unproven).map((p) => p.eval))) {
+    const { code } = measure(id, `${id}-xanh`);
+    say(code === 0, `${id} trên HEAD: ${code === 0 ? "xanh" : `đỏ, thoát ${code}`}`);
+  }
+  for (const [i, p] of pairs.entries()) {
+    p.edits.forEach(edit);
+    const { code, out } = measure(p.eval, `${p.eval}-pha-${i + 1}`);
+    execFileSync("git", ["checkout", "HEAD", "--", "."], { cwd: tree });
+    const why = code === 0 ? "xanh, phải đỏ" : out.includes(p.red) ? "đỏ đúng câu" : "đỏ nhưng thiếu câu";
+    say(code !== 0 && out.includes(p.red), `${p.eval} · ${p.name}: ${why} «${p.red}»`);
+  }
+} finally {
+  git("worktree", "remove", "--force", tree);
+}
+console.log(ok ? `${pairs.length} chiều đỏ đều đúng` : `có dòng SAI; nhật ký ở ${home}`);
+process.exit(ok ? 0 : 1);

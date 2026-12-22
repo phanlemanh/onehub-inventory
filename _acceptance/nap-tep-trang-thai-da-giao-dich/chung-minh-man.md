@@ -25,6 +25,36 @@ Không chọn lại khối màn: khung vẫn là khối chủ kho chọn ở hà
 | màn | solution-crm-6 | evidence/reui/solution-crm-6.png | x |
 | màn | onboarding-2 | evidence/reui/onboarding-2.png | |
 
+### Ma trận trạng thái
+
+Màn đã qua ma trận ở hàng 11 (`_acceptance/nhap-excel/chung-minh-man.md`). Dòng dưới nêu bài đo phần hàng này thêm: nhóm chữ
+đã giao dịch và hộp hỏi lý do ở bước Giá trị và mã.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | tests/nhap-tep-qua-nhieu-dong-man.test.tsx |
+| Trống | đạt | tests/nap-tep-trang-thai-da-giao-dich.test.tsx (AC-3, AC-4: ô không nói gì thì không có hộp nào) |
+| Không có dòng nào khớp | không áp | hai loại hộp không có ô lọc |
+| Lỗi | đạt | tests/nap-tep-trang-thai-da-giao-dich.test.tsx (at the door: lý do lạ bị từ chối) |
+| Một phần hỏng | đạt | tests/nap-tep-trang-thai-da-giao-dich.test.tsx (AC-1: trả lời một hộp thì hộp kia vẫn hỏi) |
+| Chữ dài | đạt | tests/e2e-db/nhap-tep-tach-o.spec.ts (ảnh bước ở bốn khổ; dưới 768 px không gì tràn khỏi hộp) |
+| Không đủ quyền | đạt | tests/mot-cho-cai-dat.test.ts (ma trận: Nạp tệp chỉ hiện với vai có importListings) |
+| Xung đột khi lưu | không áp | câu trả lời chỉ ghi khi Áp dụng, qua cửa nhập đã có |
+| Phiên hết hạn | không áp | bài của khung App Shell; màn không giữ bản nào trên máy |
+| Mất mạng khi lưu | đạt | tests/e2e-db/nhap-excel.spec.ts |
+| Link hết hạn | không áp | chỉ trang khách có link |
+
+### Khối
+
+Hộp hỏi lý do và hộp «không đặt được» là hộp câu hỏi có sẵn của bước này, ghép từ nút và ô nhập của kho.
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| Badge | trong-kho | | | | |
+| Button | trong-kho | | | | |
+| Input | trong-kho | | | | |
+| ImportWizard | trong-kho | `design/intake.yaml` — dòng ImportWizard (nguồn solution-crm-6, hồ sơ nhap-excel, duyệt 17/11) | | | |
+
 ## Màn inventory
 
 ### Từ Quỹ hàng
@@ -47,3 +77,29 @@ Không thêm khối nào ở màn này. Hai ảnh là hai bản đã so ở hàn
 | --- | --- | --- | --- |
 | màn | autocomplete | evidence/reui/autocomplete.png | x |
 | màn | c-combobox-6 | evidence/reui/c-combobox-6.png | |
+
+### Ma trận trạng thái
+
+Hàng này chỉ thêm một dòng chữ vào việc đầu tiên của lịch sử trong hồ sơ căn; các trạng thái của vùng giữ như hàng 10 và 3h
+đã chứng minh (`_acceptance/tin-rao-giu-gia-tri-rieng/chung-minh-man.md`).
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | không đổi từ hàng 10: tests/e2e-db/bang-hang-that.spec.ts (nam-trang-thai) |
+| Trống | đạt | src/modules/listings/ui/record-parts/history.test.tsx (an empty history says so); không có chữ gốc thì không thêm dòng |
+| Không có dòng nào khớp | đạt | không đổi từ hàng 10: tests/e2e-db/bang-hang-that.spec.ts (nam-trang-thai, lọc không khớp) |
+| Lỗi | đạt | src/modules/listings/ui/record-parts/history.test.tsx (a failed read says it and «Thử lại» reads again) |
+| Một phần hỏng | đạt | tests/nap-tep-trang-thai-da-giao-dich.test.tsx (AC-3: giá trị không phải chữ thì không vẽ) |
+| Chữ dài | đạt | tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts (AC-3: chữ quá 200 ký tự bị cắt, có dấu «…») |
+| Không đủ quyền | đạt | tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts (AC-3: bốn vai đọc được, sàn khác nhận 404) |
+| Xung đột khi lưu | không áp | lịch sử chỉ để đọc |
+| Phiên hết hạn | không áp | lịch sử chỉ để đọc; bài của khung App Shell |
+| Mất mạng khi lưu | không áp | lịch sử chỉ để đọc |
+| Link hết hạn | không áp | trạng thái của trang khách; Bảng hàng là màn nội bộ |
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| DataRegion | trong-kho | | | | |
+| RecordPanel | trong-kho | | | | |

@@ -41,7 +41,7 @@ evals:
     cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E4
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
-    expected: "exit 0; db «AC-3 · the file's own word is in the history» nạp qua cửa thật rồi đọc cửa lịch sử, bảng ca viết trước: chưa trả lời, bấm từng trạng thái, giữ chữ gốc, ô nhiều phần → có nguyên văn; chữ trùng tên trạng thái, ô trống, tệp không có cột trạng thái → không khoá nào thêm; ô có «0900 000 012» hay «Nguyễn Văn Mẫu» → không có ở lịch sử, vẫn có ở bản ghi lần nhập; «Nguyễn Văn Mẫu đã cọc» ở lượt ghi đầu và «nguyễn văn mẫu đã cọc» ở lượt ghi hai → cả hai không có ở lịch sử; căn dán vào có chữ gốc như căn nạp; hoàn tác → 0 sự kiện; sàn B đọc → 404, đối chứng sàn A đọc được cả bốn vai. Chiều đỏ: bỏ chuyển chữ → đỏ với 'the word of the file is lost'; bỏ bước che → đỏ với 'personal data reached the history'"
+    expected: "exit 0; db «AC-3 · the file's own word is in the history» nạp qua cửa thật rồi đọc cửa lịch sử, bảng ca viết trước: chưa trả lời, bấm từng trạng thái, giữ chữ gốc, ô nhiều phần → có nguyên văn; chữ trùng tên trạng thái, ô trống, tệp không có cột trạng thái → không khoá nào thêm; ô có «0900 000 012» hay «Nguyễn Văn Mẫu» → không có ở lịch sử, vẫn có ở bản ghi lần nhập; «Nguyễn Văn Mẫu đã cọc» ở lượt ghi đầu và «nguyễn văn mẫu đã cọc» ở lượt ghi hai → cả hai không có ở lịch sử, kể cả ở lần nhập mở từ trước khi có luật ghim dòng trùng tên; bảy chữ lỗi công thức như «#REF!» → không có ở lịch sử; căn dán vào có chữ gốc như căn nạp; hoàn tác → 0 sự kiện; sàn B đọc → 404, đối chứng sàn A đọc được cả bốn vai. Chiều đỏ: bỏ chuyển chữ → đỏ với 'the word of the file is lost'; bỏ bước che → đỏ với 'personal data reached the history'; ô lỗi công thức thành chữ gốc → đỏ với 'a formula's error reached the history'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
@@ -84,7 +84,7 @@ evals:
     cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E8
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/listings/**", "tests/e2e-db/nap-tep-trang-thai-da-giao-dich.spec.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
-    expected: "exit 0; e2e trên bản dựng thật ở 1440: nạp tệp giả có «Đã cọc», «Đã bán», «Đang bán» → bấm Ngừng hẳn cho «Đã bán», chọn lý do, Áp → mở căn từ Bảng hàng → trạng thái Ngừng hẳn, dòng tạo lần chào có «Đã bán»; căn «Đã cọc» chưa trả lời ở Chưa đủ để rao, lịch sử có «Đã cọc»; căn «Đang bán» không có dòng thêm. Chiều đỏ: màn không vẽ chữ gốc → đỏ với 'the record hides the word of the file'"
+    expected: "exit 0; e2e trên máy chủ thử với Postgres thật ở 1440: nạp tệp giả có «Đã cọc», «Đã bán», «Đang bán» → bấm Ngừng hẳn cho «Đã bán», chọn lý do, Áp → mở căn từ Bảng hàng → trạng thái Ngừng hẳn, dòng tạo lần chào có «Đã bán»; căn «Đã cọc» chưa trả lời ở Chưa đủ để rao, lịch sử có «Đã cọc»; căn «Đang bán» không có dòng thêm. Chiều đỏ: màn không vẽ chữ gốc → đỏ với 'the record hides the word of the file'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -104,7 +104,7 @@ evals:
     layer: ui-observed
     ref: config:executors.ui-check
     steps:
-      - "Ảnh do `bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh anh` chụp ở đúng commit được chấm, trên bản dựng thật đã đăng nhập."
+      - "Ảnh do `bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh anh` chụp ở đúng commit được chấm, trên máy chủ thử với Postgres thật, đã đăng nhập."
       - "Mở evidence/<trạng thái>-<khổ>-{sang,toi}.png cho từng dòng của bảng trạng thái trong design.md."
     cmd: config:executors.ui-check
     paths: ["src/modules/imports/ui/**", "src/modules/listings/ui/**"]

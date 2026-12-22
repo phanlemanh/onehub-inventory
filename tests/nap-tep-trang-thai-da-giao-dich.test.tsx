@@ -1,11 +1,36 @@
-// Row NT-S (nap-tep-trang-thai-da-giao-dich): a status cell of a file that says the unit is already dealt with. The words
-// come from the contract, typed here by hand, never read from the code.
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+// Row NT-S (nap-tep-trang-thai-da-giao-dich): a status cell of a file that says the unit is already dealt with, and the
+// two questions a person answers about it on the step of values. The words come from the contract, typed here by hand,
+// never read from the code. markTable, the door's schema and ImportWizard are real; the server is a fake that answers each
+// preview with markTable's own table.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
+import { fold } from "@/modules/company-config";
+import { SessionRoles } from "@/modules/identity/ui";
+import {
+  cellKey,
+  markTable,
+  NO_CHOICES,
+  type Choices,
+  type LayerView,
+  type MarkedTable,
+} from "@/modules/imports";
+import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
 import { saysDealt } from "@/modules/imports/deal-words";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { statusGroupsOf } from "@/modules/imports/status-questions";
+import { ImportWizard } from "@/modules/imports/ui";
+import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 import { createListings, type NewListing } from "@/modules/listings/create";
 import { detailOf, wordsOf } from "@/modules/listings/ui/record-parts/history";
+
+const { previewImport } = vi.hoisted(() => ({
+  previewImport: vi.fn(async (..._args: unknown[]) => ({})),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/modules/imports/store", () => ({ BATCH_ROWS: 200, previewImport }));
 
 describe("which status cells say the unit is dealt with (AC-4, AC-5)", () => {
   it.each([
@@ -134,5 +159,525 @@ describe("the history of a unit keeps the status the file wrote (AC-3)", () => {
     expect(line({ source: "File" })).toBeUndefined();
     expect(line({ source: "Typed" })).toBeUndefined();
     expect(line({ source: "File", statusWritten: 3 })).toBeUndefined();
+  });
+});
+
+const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+/** Every unit code is one unit of the catalog, so every row the file does not repeat makes a listing. */
+const ctxOf = (rows: readonly (readonly string[])[], layer: LayerView = LAYER) => ({
+  layer,
+  today: "2026-12-22",
+  units: new Map(
+    rows.map((r) => [
+      fold(r[0] ?? ""),
+      { kind: "catalog" as const, via: "catalog" as const, unitKeys: [`k-${fold(r[0] ?? "")}`] },
+    ]),
+  ),
+  listed: new Set<string>(),
+});
+const mark = (
+  headers: string[],
+  rows: string[][],
+  choices: Partial<Choices> = {},
+  layer: LayerView = LAYER,
+): MarkedTable => markTable({ headers, rows }, ctxOf(rows, layer), { ...NO_CHOICES, ...choices });
+const CODE = "Mã căn";
+const STATUS = "Trạng thái";
+const REASON = "Lý do ngừng";
+
+describe("AC-3, AC-4 · a formula's error in the status cell says nothing", () => {
+  it.each(FORMULA_ERRORS)("%s is no dealt word and asks nothing", (error) => {
+    expect(saysDealt(error)).toBe(false);
+    const rows = [
+      ["A-1", error],
+      ["A-2", ` ${error.toLowerCase()} `],
+      ["A-3", "Đang bán"],
+    ];
+    const t = mark([CODE, STATUS], rows);
+    for (const r of [0, 1])
+      expect(t.cells[r]![1], "a formula's error was read").toEqual({
+        mark: "keep",
+        value: null,
+        why: "formula-error",
+      });
+    expect(t.questions).toEqual([]);
+    expect(statusGroupsOf(t, rows, NO_CHOICES)).toEqual([]);
+  });
+});
+
+describe("AC-7 · one reason, in one order: the file, the person, the sale proposal", () => {
+  const given = (reason: "sold_elsewhere" | "owner_changed_mind" | "unreachable") => ({
+    cells: { [cellKey(0, 1)]: { value: "Withdrawn", reason } },
+  });
+
+  it("a reason the person gave for a row is that row's status and reason", () => {
+    const t = mark([CODE, STATUS], [["A-1", "Ngừng hẳn"]], given("unreachable"));
+    expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.value, t.cells[0]![1]!.why]).toEqual([
+      "fixed",
+      "Withdrawn",
+      "chosen",
+    ]);
+    expect(t.rows[0]!.statusTaken, "the reason question came back").toEqual({
+      standardStatus: "Withdrawn",
+      withdrawnReason: "unreachable",
+    });
+    expect(t.questions.filter((q) => q.kind === "value")).toEqual([]);
+  });
+
+  it("the status alone, with no reason, still asks as before", () => {
+    const t = mark([CODE, STATUS], [["A-1", "Ngừng hẳn"]], {
+      cells: { [cellKey(0, 1)]: { value: "Withdrawn" } },
+    });
+    expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.why]).toEqual(["ask", "status-needs"]);
+    expect(t.rows[0]!.statusTaken).toBeUndefined();
+  });
+
+  const HEADERS = [CODE, STATUS, REASON, "Pháp lý"];
+  it.each([
+    [
+      "the file's reason stands over the person's",
+      "Mất liên lạc",
+      "owner_changed_mind",
+      false,
+      null,
+    ],
+    [
+      "the file's reason stands over the person's and the proposal",
+      "Mất liên lạc",
+      "owner_changed_mind",
+      true,
+      null,
+    ],
+    ["the person's, with no proposal", "", "owner_changed_mind", false, "owner_changed_mind"],
+    ["the person's stands over the proposal", "", "owner_changed_mind", true, "owner_changed_mind"],
+    ["the proposal's when nobody gave one", "", null, true, "sold_elsewhere"],
+    ["none at all", "", null, false, null],
+  ] as const)("%s", (_, inFile, person, sold, taken) => {
+    const t = mark(HEADERS, [["A-1", "Ngừng hẳn", inFile, "Sổ hồng, đã bán"]], {
+      ...(person ? given(person) : {}),
+      proposals: { sold },
+    });
+    expect(
+      t.rows[0]!.statusTaken?.withdrawnReason ?? null,
+      "the sale proposal took the reason",
+    ).toBe(taken);
+    if (inFile)
+      expect([t.cells[0]![1]!.value, t.cells[0]![2]!.value]).toEqual(["Withdrawn", "unreachable"]);
+  });
+
+  it.each([false, true])(
+    "a row whose file gives the reason is in no box, though the person answered it (proposal %s)",
+    (sold) => {
+      const rows = [
+        ["A-1", "Ngừng hẳn", "Mất liên lạc", "Sổ hồng, đã bán"],
+        ["A-2", "Ngừng hẳn", "", "Sổ hồng"],
+      ];
+      const choices = { ...NO_CHOICES, ...given("owner_changed_mind"), proposals: { sold } };
+      const boxes = statusGroupsOf(mark(HEADERS, rows, choices), rows, choices);
+      expect(boxes.flatMap((g) => g.rows)).toEqual([1]);
+    },
+  );
+
+  it("the person's reason answers one row, never another row written the same", () => {
+    const t = mark(
+      [CODE, STATUS],
+      [
+        ["A-1", "Ngừng hẳn"],
+        ["A-2", "Ngừng hẳn"],
+      ],
+      given("unreachable"),
+    );
+    expect(t.rows.map((r) => r.statusTaken?.withdrawnReason ?? null)).toEqual([
+      "unreachable",
+      null,
+    ]);
+  });
+
+  it("a reason sent with another status, or for a row left out, does nothing", () => {
+    const other = mark([CODE, STATUS], [["A-1", "Ngừng hẳn"]], {
+      cells: { [cellKey(0, 1)]: { value: "Hold", reason: "unreachable" } },
+    });
+    expect([other.cells[0]![1]!.value, other.rows[0]!.statusTaken]).toEqual(["Hold", undefined]);
+    const skipped = mark([CODE, STATUS], [["A-1", "Ngừng hẳn"]], {
+      ...given("unreachable"),
+      skipRows: [0],
+    });
+    expect(skipped.rows[0]!.statusTaken).toBeUndefined();
+  });
+
+  describe("at the door", () => {
+    beforeEach(() => previewImport.mockClear());
+    const preview = (choices: unknown) =>
+      createImportsHandlers({
+        door: (async () => ({
+          pool: {},
+          ctx: { userId: "me", companyId: "A" },
+          scope: "own",
+        })) as never,
+        withCompany: async (_p, _c, fn) => fn({} as never),
+      }).preview(
+        new Request("http://x/api/v1/imports/preview", {
+          method: "POST",
+          body: JSON.stringify({ headers: [CODE, STATUS], rows: [["A-1", "Ngừng hẳn"]], choices }),
+        }),
+      );
+
+    it.each(["sold_elsewhere", "owner_changed_mind", "unreachable"])(
+      "%s passes and reaches the store as sent",
+      async (reason) => {
+        const cells = { "0:1": { value: "Withdrawn", reason } };
+        expect((await preview({ cells })).status).toBe(200);
+        expect(previewImport.mock.calls[0]![2], "a row lost its reason").toMatchObject({ cells });
+      },
+    );
+    it.each(["other", "", null, 1])("a reason of %j is refused", async (reason) => {
+      expect((await preview({ cells: { "0:1": { value: "Withdrawn", reason } } })).status).toBe(
+        400,
+      );
+    });
+  });
+});
+
+describe("AC-4 · the dictionary never puts a dealt word on sale", () => {
+  const taught = (...raws: string[]): LayerView => ({
+    ...LAYER,
+    aliases: raws.map((raw) => ({ field: "Listing.standardStatus", raw, value: "Active" })),
+  });
+
+  it.each(["Đã cọc", "đã cọc.", "Đang thuê", "OFF MARKET", "cọc", "Sold"])(
+    "«%s» asks although the company taught it as on sale",
+    (word) => {
+      const t = mark([CODE, STATUS], [["A-1", word]], {}, taught(word));
+      expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.value], "a dealt unit can be sent").toEqual([
+        "ask",
+        null,
+      ]);
+    },
+  );
+
+  it.each(["Chưa cọc", "Cho thuê", "Còn hàng"])(
+    "positive control: «%s» reads as taught",
+    (word) => {
+      const t = mark([CODE, STATUS], [["A-1", word]], {}, taught(word, "Đã cọc"));
+      expect([t.cells[0]![1]!.value, t.cells[0]![1]!.why]).toEqual(["Active", "company-alias"]);
+    },
+  );
+
+  it("another status taught for the same word still counts, and so does the person's own answer", () => {
+    const layer = {
+      ...LAYER,
+      aliases: [{ field: "Listing.standardStatus", raw: "Đã cọc", value: "Hold" }],
+    };
+    expect(mark([CODE, STATUS], [["A-1", "Đã cọc"]], {}, layer).cells[0]![1]!.value).toBe("Hold");
+    const pressed = mark(
+      [CODE, STATUS],
+      [["A-1", "Đã cọc"]],
+      { values: { [`1|${fold("Đã cọc")}`]: { value: "Active", remember: true } } },
+      taught("Đã cọc"),
+    );
+    expect(pressed.cells[0]![1]!.value).toBe("Active");
+  });
+});
+
+// ---- The screen ----
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  Element.prototype.getAnimations ??= () => [];
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+type Body = { headers: string[]; rows: string[][]; choices: Choices };
+/** Opens the screen on a file and goes to the step of values. */
+async function openRows(rows: readonly (readonly string[])[]) {
+  const sent: Body[] = [];
+  const tables: MarkedTable[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (!init?.method || init.method === "GET") return Response.json([]);
+      if (!url.endsWith("/preview")) return Response.json({}, { status: 404 });
+      const body = JSON.parse(String(init.body)) as Body;
+      sent.push(body);
+      tables.push(markTable(body, ctxOf(body.rows), body.choices));
+      return Response.json(tables.at(-1));
+    }),
+  );
+  render(
+    <SessionRoles roles={["ListAgent"]}>
+      <ImportWizard />
+    </SessionRoles>,
+  );
+  const csv = rows.map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(",")).join("\n");
+  await act(async () => {
+    fireEvent.change(screen.getByLabelText(C.drop), {
+      target: { files: [new File([csv], "tep.csv")] },
+    });
+  });
+  await waitFor(() => expect(sent).toHaveLength(1));
+  await act(async () => {
+    fireEvent.click(screen.getAllByRole("tab")[2]!);
+  });
+  return {
+    choices: () => sent.at(-1)!.choices,
+    table: () => tables.at(-1)!,
+    /** Presses a button and waits for the preview it sends. */
+    press: async (button: HTMLElement) => {
+      const before = sent.length;
+      await act(async () => {
+        fireEvent.click(button);
+      });
+      await waitFor(() => expect(sent.length).toBeGreaterThan(before));
+      await act(async () => {});
+    },
+  };
+}
+const reasonBoxes = () => [...document.querySelectorAll<HTMLElement>('[data-slot="ly-do-ngung"]')];
+const boxOf = (raw: string, among = [...document.querySelectorAll<HTMLElement>("fieldset")]) => {
+  const found = among.filter((f) => f.querySelector("legend")?.textContent?.startsWith(`«${raw}»`));
+  if (found.length !== 1) throw new Error(`${found.length} questions for «${raw}»`);
+  return found[0]!;
+};
+const legendOf = (box: HTMLElement) => box.querySelector("legend")!.textContent;
+/** The sentence of the box itself, before those of the rows under it. */
+const whyOf = (box: HTMLElement) => box.querySelector('[data-slot="ly-do"]')!.textContent;
+const button = (box: HTMLElement, name: string) => within(box).getByRole("button", { name });
+const buttonsOf = (box: HTMLElement) =>
+  within(box)
+    .getAllByRole("button")
+    .map((b) => b.textContent);
+const pressedIn = (box: HTMLElement) =>
+  within(box)
+    .getAllByRole("button")
+    .filter((b) => b.getAttribute("aria-pressed") === "true")
+    .map((b) => b.textContent);
+
+const REASONS = ["Chủ bán nơi khác", "Chủ đổi ý", "Mất liên lạc"];
+const OTHERS = ["Chưa đủ để rao", "Đang bán", "Tạm ngừng"];
+
+describe("AC-1 · one reason for each spelling", () => {
+  /** 40 rows withdrawn, 3 rows of a word answered withdrawn, one row the file gave a reason for. */
+  const FILE = [
+    [CODE, STATUS, REASON],
+    ...Array.from({ length: 40 }, (_, i) => [`N-${i}`, "Ngừng hẳn", ""]),
+    ...Array.from({ length: 3 }, (_, i) => [`B-${i}`, "Đã bán", ""]),
+    ["R-1", "Ngừng hẳn", "Mất liên lạc"],
+  ];
+  const openAnswered = async () => {
+    const s = await openRows(FILE);
+    await s.press(button(boxOf("Đã bán"), "Ngừng hẳn"));
+    return s;
+  };
+
+  it("two boxes with their cell counts, three reasons, the other statuses, nothing pressed", async () => {
+    await openAnswered();
+    expect(reasonBoxes().map(legendOf)).toEqual([
+      C.inColumn("Ngừng hẳn", STATUS, 40),
+      C.inColumn("Đã bán", STATUS, 3),
+    ]);
+    for (const box of reasonBoxes()) {
+      expect(buttonsOf(box)).toEqual([...REASONS, ...OTHERS]);
+      expect(pressedIn(box)).toEqual([]);
+      expect(whyOf(box)).toBe(C.unreadWhy("status-needs"));
+    }
+  });
+
+  it("one press answers every row of the box, stays, and can be changed", async () => {
+    const s = await openAnswered();
+    const forty = () => boxOf("Ngừng hẳn", reasonBoxes());
+    const values = s.choices().values;
+    await s.press(button(forty(), "Mất liên lạc"));
+    const cells = () => Object.values(s.choices().cells ?? {});
+    expect(cells()).toEqual(Array(40).fill({ value: "Withdrawn", reason: "unreachable" }));
+    expect(s.choices().values, "a row answer reached the dictionary's answers").toEqual(values);
+    expect(pressedIn(forty()), "the reason question came back").toEqual(["Mất liên lạc"]);
+    expect(legendOf(forty())).toBe(C.inColumn("Ngừng hẳn", STATUS, 40));
+    expect(
+      s.table().rows.filter((r) => r.statusTaken),
+      "the reason question came back",
+    ).toHaveLength(40);
+
+    await s.press(button(forty(), "Chủ đổi ý"));
+    expect(cells()).toEqual(Array(40).fill({ value: "Withdrawn", reason: "owner_changed_mind" }));
+    expect(pressedIn(forty())).toEqual(["Chủ đổi ý"]);
+
+    await s.press(button(forty(), "Tạm ngừng"));
+    expect(cells(), "the old reason stayed").toEqual(Array(40).fill({ value: "Hold" }));
+    expect(pressedIn(forty())).toEqual(["Tạm ngừng"]);
+    expect(s.table().rows.filter((r) => r.statusTaken)).toHaveLength(0);
+  });
+
+  it("the other box is answered apart, and a new answer to its word drops the reason it had", async () => {
+    const s = await openAnswered();
+    await s.press(button(boxOf("Đã bán", reasonBoxes()), "Chủ bán nơi khác"));
+    expect(Object.keys(s.choices().cells ?? {})).toEqual(["40:1", "41:1", "42:1"]);
+    expect(pressedIn(boxOf("Ngừng hẳn", reasonBoxes()))).toEqual([]);
+    const word = [...document.querySelectorAll<HTMLElement>("fieldset")].find(
+      (f) => legendOf(f) === C.inColumn("Đã bán", STATUS, 3) && !reasonBoxes().includes(f),
+    )!;
+    await s.press(button(word, "Đang bán"));
+    expect(s.choices().cells ?? {}, "the old reason stayed").toEqual({});
+    expect(reasonBoxes()).toHaveLength(1);
+    expect(
+      s
+        .table()
+        .cells.slice(40, 43)
+        .map((r) => r[1]!.value),
+    ).toEqual(Array(3).fill("Active"));
+  });
+
+  it("the answers row by row are under the box, one for each row", async () => {
+    await openAnswered();
+    const rows = boxOf("Ngừng hẳn", reasonBoxes()).querySelectorAll("details fieldset");
+    expect(rows).toHaveLength(40);
+    expect(rows[0]!.querySelector("legend")!.textContent).toMatch(/^Dòng 1 · «Ngừng hẳn»/);
+    expect(rows[0]!.querySelectorAll("input")).toHaveLength(1);
+  });
+
+  it("a row that has its answer stops saying one is needed, and shows the reason it took", async () => {
+    const s = await openAnswered();
+    const row = (n: number) =>
+      boxOf("Ngừng hẳn", reasonBoxes()).querySelectorAll<HTMLElement>("details fieldset")[n]!;
+    const says = (n: number) => row(n).querySelector('[data-slot="ly-do"]')?.textContent ?? null;
+    const type = async (n: number, text: string) =>
+      act(async () => {
+        const input = row(n).querySelector("input")!;
+        fireEvent.change(input, { target: { value: text } });
+        fireEvent.blur(input);
+      });
+    expect(says(0)).toBe(C.unreadWhy("status-needs"));
+    await s.press(button(boxOf("Ngừng hẳn", reasonBoxes()), "Mất liên lạc"));
+    expect([says(0), says(39)], "an answered row still asks").toEqual(
+      Array(2).fill("Mất liên lạc"),
+    );
+    await type(0, "Đang bán");
+    expect(says(0), "an answered row still asks").toBeNull();
+    await type(1, "chữ lạ");
+    expect(says(1), "a word nobody can read is no answer").toBe(C.unreadWhy("status-needs"));
+    expect(says(2)).toBe("Mất liên lạc");
+  });
+
+  it("leaving a row's box as it was changes no answer", async () => {
+    const s = await openAnswered();
+    await s.press(button(boxOf("Ngừng hẳn", reasonBoxes()), "Mất liên lạc"));
+    const before = s.choices().cells;
+    await act(async () => {
+      fireEvent.blur(boxOf("Ngừng hẳn", reasonBoxes()).querySelector("details input")!);
+    });
+    await s.press(button(boxOf("Đã bán", reasonBoxes()), "Chủ đổi ý"));
+    expect(s.choices().cells).toMatchObject(before!);
+  });
+
+  it("spellings of one key share a box; a row left out, repeated, or settled elsewhere is in none", () => {
+    const headers = [CODE, STATUS, REASON, "Pháp lý"];
+    const rows = [
+      ["A-1", "Đã bán", "", ""],
+      ["A-2", "đã bán.", "", ""],
+      ["A-3", "Ngừng hẳn", "", ""],
+      ["A-3", "Ngừng hẳn", "", ""],
+      ["A-4", "Ngừng hẳn", "", ""],
+      ["A-5", "Ngừng hẳn", "chữ lạ", ""],
+      ["A-6", "Ngừng hẳn", "", "Sổ hồng, đã bán"],
+    ];
+    const choices: Choices = {
+      ...NO_CHOICES,
+      values: Object.fromEntries(
+        ["Đã bán", "đã bán."].map((w) => [`1|${fold(w)}`, { value: "Withdrawn", remember: false }]),
+      ),
+      skipRows: [4],
+      proposals: { sold: true },
+    };
+    const groups = statusGroupsOf(mark(headers, rows, choices), rows, choices);
+    expect(
+      groups.filter((g) => g.kind === "reason").map((g) => [g.spelling, g.rows, g.keys, g.chosen]),
+    ).toEqual([
+      ["Đã bán", [0, 1], ["0:1", "1:1"], null],
+      ["Ngừng hẳn", [2], ["2:1"], null],
+    ]);
+  });
+});
+
+describe("AC-2 · the question says what an import can set", () => {
+  const FILE = [
+    [CODE, STATUS, "Nội thất"],
+    ["A-1", "Đã bán", "abc"],
+    ["A-2", "đã bán.", ""],
+    ["A-3", "ĐÃ BÁN", ""],
+    ["A-4", "Đang giao dịch", ""],
+    ["A-5", "Đã cọc", ""],
+  ];
+  const CANNOT =
+    "Căn mới nạp chưa đặt được trạng thái này. Chọn trạng thái khác; chưa chọn thì căn ở «Chưa đủ để rao».";
+  const NOT_KNOWN =
+    "Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «Chưa đủ để rao».";
+
+  it("one box for each status it cannot set, with its spellings counted, buttons and no box to type", async () => {
+    await openRows(FILE);
+    expect([legendOf(boxOf("Đã bán")), legendOf(boxOf("Đang giao dịch"))]).toEqual([
+      C.inColumn("Đã bán", STATUS, 3),
+      C.inColumn("Đang giao dịch", STATUS, 1),
+    ]);
+    for (const raw of ["Đã bán", "Đang giao dịch"]) {
+      expect(whyOf(boxOf(raw)), "the old sentence is back").toBe(CANNOT);
+      expect(buttonsOf(boxOf(raw))).toEqual([
+        "Chưa đủ để rao",
+        "Đang bán",
+        "Tạm ngừng",
+        "Ngừng hẳn",
+        C.keepAsWritten,
+      ]);
+      expect(boxOf(raw).querySelectorAll("input")).toHaveLength(0);
+    }
+  });
+
+  it.each([
+    ["Chưa đủ để rao", "Incomplete"],
+    ["Đang bán", "Active"],
+    ["Tạm ngừng", "Hold"],
+    ["Ngừng hẳn", null],
+  ])("«%s» answers all three spellings, and the box stays to change it", async (name, value) => {
+    const s = await openRows(FILE);
+    await s.press(button(boxOf("Đã bán"), name));
+    expect(
+      s
+        .table()
+        .cells.slice(0, 3)
+        .map((r) => r[1]!.value),
+    ).toEqual(Array(3).fill(value));
+    expect(s.table().cells[3]![1]!.mark, "another status was answered too").toBe("ask");
+    const word = [...document.querySelectorAll<HTMLElement>("fieldset")].find(
+      (f) => legendOf(f) === C.inColumn("Đã bán", STATUS, 3) && !reasonBoxes().includes(f),
+    )!;
+    expect(pressedIn(word)).toEqual([name]);
+    expect(reasonBoxes().map(legendOf)).toEqual(
+      value === null ? [C.inColumn("Đã bán", STATUS, 3)] : [],
+    );
+  });
+
+  it("a status word with buttons no longer says to type; another column keeps its sentence", async () => {
+    await openRows(FILE);
+    expect(whyOf(boxOf("Đã cọc"))).toBe(NOT_KNOWN);
+    expect(whyOf(boxOf("abc"))).toBe("Máy chưa hiểu chữ này — gõ cách viết đúng");
+    expect(C.depositCells(2)).toBe("2 ô ghi đã cọc — giữ nguyên chữ, không thành đề xuất.");
+    expect(C.unreadWhy("status-needs")).toBe(
+      "Cần lý do ngừng. Chưa chọn thì căn ở «Chưa đủ để rao».",
+    );
   });
 });
