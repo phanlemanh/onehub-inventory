@@ -83,7 +83,8 @@ chạm ở tệp không ghi dự án, cho tới khi có màn gỡ vùng cũ (đ�
 
 ## Dữ liệu — migration 066
 
-- `import_runs.contexts jsonb`, cùng thuộc tính `ImportRun.contexts`. Phép đo `on1` của `nap-tep-khai-niem-moi` thôi đòi nó vắng.
+- `import_runs.contexts jsonb`, cùng thuộc tính `ImportRun.contexts`. Phép đo `on1` của `nap-tep-khai-niem-moi`
+  đang đòi nó vắng; câu ấy sửa ở một PR riêng sau hàng này (mục «Phụ thuộc»).
 - `company_work_areas` với luật theo dòng như migration 061, một ca A/B trong `db/tests/cach-ly.sql`.
 - `Supplemented` trong ràng buộc của cột nguồn mà hàng này ghi (`property_sub_type_source`), không mở sẵn các cột khác.
 - `listings.stories` và `stories_source` (theo Hỏi-1); nguồn là nhập từ tệp hay sàn gõ.
@@ -183,15 +184,26 @@ Danh sách gửi giám sát trước khi viết mã (luật 28). Tệp mới đ�
 
 - Mới: `src/modules/imports/{file-context,group-rows,supplement}.ts`, `src/modules/imports/ui/{file-context,supplement}.tsx`,
   `src/modules/company-config/work-areas.ts`, `db/migrations/066_boi_canh_va_vung_lam_viec.sql`, bài trong `tests/`,
-  `tests/db/`, `tests/e2e-db/`, tệp mẫu `tests/fixtures/nhap-excel/boi-canh/`, một trang quyết định, `wiki/entities/company-work-area.md`.
+  `tests/db/`, `tests/e2e-db/`, tệp mẫu `tests/fixtures/nhap-excel/boi-canh/`, trang quyết định
+  `wiki/decisions/0092-…`, `wiki/entities/company-work-area.md`.
 - Sửa trong `imports`: `store.ts`, `table.ts`, `column-facts.ts`, `shape.ts`, `imports-http.ts`, `index.ts`,
   `ui/{import-wizard,read-from-file,column-mapping,copy}`.
 - Sửa ngoài `imports`: `company-config/{import-learn,store,server}.ts`; `listings/{unit-attributes,inventory-read,record}.ts`,
   `listings/ui/{listing-record-full,unit-fields}`; `src/app/(app)/unit-attribute-words.ts`.
 - Khai báo: `ontology/entities/{ImportRun,CompanyWorkArea,PendingUnit,Listing}.yaml`, `ontology/labels.yaml`,
   `design/patterns/luong-nhieu-buoc.md` (hai ngoại lệ), `design/screens/nhap-tep.yaml`, `architecture/modules.yaml`,
-  `db/tests/cach-ly.sql`, `_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs` (`on1`).
+  `db/tests/cach-ly.sql`.
 
 ## Phụ thuộc
 
-Viết mã trên bản đã có `nap-tep-co-khong-giu-chu` của dãy A, vì cùng sửa `src/modules/imports/store.ts`.
+Thứ tự viết mã, theo giám sát 22/12:
+
+1. Viết trước: các tệp mới, migration 066, bài đơn vị, phần `company-config` và `listings`.
+2. Sau khi #394 (NT-P) và `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính: `import-wizard.tsx`, `read-from-file.tsx`,
+   `luong-nhieu-buoc.md`, `store.ts`, `table.ts`, `column-facts.ts`.
+3. `db/tests/cach-ly.sql` thêm ca sau khi #393 vào nhánh chính.
+
+Phép đo `on1` của hồ sơ đã ký `nap-tep-khai-niem-moi` đang đòi `ImportRun` chưa có `contexts`. Đã thử trên một bản sao: sửa tệp phép đo ấy
+trong PR này thì lưới trước gộp đòi ghim lại hồ sơ cũ, mà lượt ghim không xanh được, vì phép đo E7 của nó cấm mọi thay đổi ở `db/migrations/`,
+`src/modules/` và `tests/`. Không chạm tệp ấy thì lưới yên. Vậy hàng này không chạm nó; câu ấy sửa ở một PR riêng ngay sau hàng này, kèm một
+lượt ghim lại. Giá: từ lúc hàng này vào nhánh chính tới PR riêng ấy, ai ghim lại hồ sơ cũ sẽ gặp `on1` đỏ.

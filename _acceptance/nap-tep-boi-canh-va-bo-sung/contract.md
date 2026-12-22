@@ -121,7 +121,8 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Luật sản phẩm: SP-1 — bảng `company_work_areas` có `company_id`, ép RLS, mọi truy vấn qua `withCompany` (AC-10).
 - Thay đổi `ontology/`: `ImportRun` thêm `contexts`; `CompanyWorkArea` có vòng đời thật ở phần tạo, đọc, sửa, gỡ bởi lần nạp; `PendingUnit` thêm
   phân khu và hai nguồn; `ImportContext` thêm tầm áp «nhóm dòng». Không thêm quyền mới.
-- Migration 066 (giám sát cấp 22/12) và một trang quyết định, số do giám sát cấp. Hàng chạm luật theo dòng nên chạy trọn `tests/db`.
-- Phép đo `on1` của hồ sơ đã ký `nap-tep-khai-niem-moi` đang đòi `ImportRun` chưa có `contexts`; hàng này sửa đúng câu ấy, như chính hồ sơ ấy
-  đã dặn.
+- Migration 066 (giám sát cấp 22/12) và trang quyết định 0092. Hàng chạm luật theo dòng nên chạy trọn `tests/db`.
+- Phép đo `on1` của hồ sơ đã ký `nap-tep-khai-niem-moi` đang đòi `ImportRun` chưa có `contexts`; chính hồ sơ ấy dặn NT-D thêm
+  cột này. Hàng này không chạm tệp phép đo ấy; câu ấy sửa ở một PR riêng ngay sau, vì E7 của hồ sơ cũ không xanh được trong PR có
+  migration và mã (đã thử 22/12). Sửa câu ấy là đúng lời hồ sơ cũ dặn, không nới phép đo.
 - Viết mã sau khi `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính, vì cùng sửa `src/modules/imports/store.ts`.
