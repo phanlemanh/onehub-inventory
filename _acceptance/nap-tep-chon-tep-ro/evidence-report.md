@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 06a78f7eca7beb1ab5b0b0cf63625b3202586673
+verified_commit: d9729a17417896bfd8260a14f14220325dfa9bfd
 human_signoff:
 ---
 
@@ -156,3 +156,7 @@ Round 3: bản sửa «Chọn tệp» dạng nút viền ở chỗ của bản �
 ### Re-pin lần 1 — 2026-12-22, do hoá cũ do gộp main ed6dea59 (#395 mang hai bài tests/e2e vào glob của E5)
 run_id: repin-20261221T232649Z-98021
 sha: 06a78f7eca7beb1ab5b0b0cf63625b3202586673 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E4, E6 · AC không có chốt máy: AC-9 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ ae4d876 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-chon-tep-ro-E1-r3, E2←minted-nap-tep-chon-tep-ro-E2-r3, E3←minted-nap-tep-chon-tep-ro-E3-r3, E8←minted-nap-tep-chon-tep-ro-E8-r3 · chạy lại theo phần đổi: E5 (vùng bị chạm: tests/e2e/loc-dau-cot-an-dong.spec.ts), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Re-pin lần 2 — 2026-12-22, do hoá cũ do gộp main d2639df8 (#385 đổi sáu bài tests/e2e trong glob của E5)
+run_id: repin-20261222T015413Z-69038
+sha: d9729a17417896bfd8260a14f14220325dfa9bfd · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · ngoài làn máy: E4, E6 · AC không có chốt máy: AC-9 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 06a78f7 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-chon-tep-ro-E1-r3, E2←minted-nap-tep-chon-tep-ro-E2-r3, E3←minted-nap-tep-chon-tep-ro-E3-r3, E8←minted-nap-tep-chon-tep-ro-E8-r3 · chạy lại theo phần đổi: E5 (vùng bị chạm: tests/e2e/account.spec.ts), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
