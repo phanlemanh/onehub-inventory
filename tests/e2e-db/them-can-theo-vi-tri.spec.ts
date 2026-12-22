@@ -138,10 +138,12 @@ async function recordSays(page: Page, listing: string, says: readonly string[]):
 
 // ---- pictures and axe -----------------------------------------------------------------------------------------------
 
-const PICTURES = "_acceptance/them-can-theo-vi-tri/evidence";
+const PICTURES =
+  process.env["THEO_VI_TRI_ANH"] === "1" ? "_acceptance/them-can-theo-vi-tri/evidence" : null;
 
 /** Takes `<state>-<width>-<sang|toi>.png` in both schemes. */
 async function picture(page: Page, info: TestInfo, state: string): Promise<void> {
+  if (!PICTURES) return;
   mkdirSync(PICTURES, { recursive: true });
   for (const [scheme, tail] of [
     ["light", "sang"],
