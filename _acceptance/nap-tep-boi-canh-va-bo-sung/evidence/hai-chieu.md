@@ -1,25 +1,28 @@
 # Chiều đỏ của các phép đo NT-D
 
 Mỗi dòng dưới là một chỗ cố ý làm hỏng mã (`rang/pha.json`). Bộ thử `rang/hai-chieu.mjs` làm hỏng đúng chỗ ấy trong một bản chép của
-kho, chạy phép đo, đòi phép đo đỏ và nói đúng câu đã ghi; trả mã về thì phép đo xanh lại. Chạy trên Mini M6-01, 22/12.
+kho, chạy phép đo, đòi phép đo đỏ và nói đúng câu đã ghi; trả mã về thì phép đo xanh lại. Chạy ngày 22/12, tất cả 77 chỗ:
 
-- 52 chỗ ở mã `9ce023357`, xong lúc 10:22Z: 52 đỏ đúng câu, 11 phép đo xanh lại.
-- E9 chạy lại ở mã `759659712`, 11:03Z, thêm một chỗ phá mới: 6 đỏ đúng câu, xanh lại.
-- E11 và E12 ở mã `759659712`, 11:05Z: 4 chỗ đỏ đúng câu; E12 xanh lại trên mã nguyên. Với E11, nhóm ca cách ly nói câu đỏ
-  ở bước đầu và xanh lại; trọn bài cơ sở dữ liệu trên mã nguyên xanh ở lượt thử cuối cùng ngày.
+- E1, E2, E6, E7, E9, E10 ở mã `818ae46c1` trên Mac Studio, 14:15Z: 46 chỗ đỏ đúng câu, sáu phép đo xanh lại.
+- E3, E4, E5, E8, E16, E17 ở mã `7896f4b7f` trên Mac Studio: 27 chỗ đỏ đúng câu, sáu phép đo xanh lại.
+- E11 và E12 ở mã `759659712` trên Mini M6-01, 11:05Z: 4 chỗ đỏ đúng câu; E12 xanh lại trên mã nguyên. Với E11, nhóm ca cách ly nói
+  câu đỏ ở bước đầu và xanh lại; trọn bài cơ sở dữ liệu trên mã nguyên xanh ở lượt thử tại `818ae46c1`.
 - Hai ca cũ của DT-5 và chỗ phá điều kiện ghi: `ca-cu-dt-5.md`.
 
 ## E1
 
 ```text
-one project with three subdivisions still asked
-initials «SM» settled without a question
 settled «Khu đô thị Sông Mẫu» though the title row says another
+initials «SM» settled without a question
 sheet «B» lost to the file name
+one project with three subdivisions still asked
 work area beat the file name
 project guessed from nothing
 a formula's error was read as a word of the file
 a formula's error was filled in like an empty cell
+rows of a sheet still asked about took the file's project
+the door refuses the machine's own guess
+the door refuses the machine's own guess
 ```
 
 ## E2
@@ -27,8 +30,8 @@ a formula's error was filled in like an empty cell
 ```text
 unanswered guess was sent as settled
 1 write before apply, expected 0
-preview call carries no context
 project row is not the shared project field
+preview call carries no context
 ```
 
 ## E3
@@ -65,7 +68,7 @@ lost the kind of the first group row
 
 ```text
 unit LK05-12 moved to another project
-of sheet «Đồi Mẫu» has project
+row 5 of sheet «Đồi Mẫu» has project «null»
 row 201 lost the group of row 190
 two open listings on one unit after an import
 a unit without a listing was held back
@@ -74,6 +77,11 @@ two open listings on one unit after an add by hand
 two open listings on one unit after a record is saved
 an assignment did not wait for the pass
 a formula's error became a name
+rows of a sheet still asked about were written with the file's project
+a unit kept the match of an undone import
+a unit kept the match of an undone import
+a unit with a listing kept the project of an undone import
+an undo took a project a person had said
 ```
 
 ## E7
@@ -81,6 +89,9 @@ a formula's error became a name
 ```text
 cell «980tr» read as billions
 price computed from the area
+an old unit was read over what the price column says
+«Giá công ty» was taken for a unit's name
+«Giá (VNĐ)» was read as a unit
 ```
 
 ## E8
@@ -91,6 +102,8 @@ stories written before «Lấy»
 formula error taken as an empty cell
 direction supplemented
 the company's «Biệt thự», not answered, was not written as said
+a question nobody answered changed the company's word
+the stories were looked for in a column of days
 ```
 
 ## E9
@@ -102,6 +115,10 @@ answered stories replaced by the catalog
 catalog value copied into the listing
 edited value still says supplemented
 a source moved a value the machine never supplies
+the edit state shows the supplied kind over the catalog's
+an undo lost the subdivision or who said it
+the edit state shows the supplied kind
+the kind picked by hand was not sent
 ```
 
 ## E10
@@ -124,9 +141,17 @@ project of LK01-01 reads —, expected Khu đô thị Sông Mẫu
 phân khu of LK01-01 reads —, expected Khu Bến Thuyền
 ```
 
+## E16
+
+```text
+old test changed outside the table: tests/nhap-excel-chu.test.ts
+old tests ran 2, expected at least 3
+```
+
 ## E17
 
 ```text
 price per square metre written as a whole price
 row 201 price written as billions, expected millions
+row 1 written in an old unit
 ```
