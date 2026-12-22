@@ -15,6 +15,12 @@ import type { ComparablesView } from "@/modules/listings";
 import { unitErrorReport } from "@/modules/listings/messages";
 import { COMPARE_COPY as C } from "@/modules/listings/ui/record-parts/compare-copy";
 import { CompareTab } from "@/modules/listings/ui/record-parts/compare-tab";
+import {
+  COMPLEX_FIELD,
+  INVENTORY_FIELDS,
+  type InventoryHeaders,
+} from "@/modules/listings/ui/inventory-rows";
+import { listingView } from "@/modules/listings/ui/listing-record";
 import { unitFieldRows } from "@/modules/listings/ui/unit-fields";
 import { customerCopies, publicUnit } from "@/modules/sharing";
 
@@ -98,6 +104,27 @@ describe("cau (E8)", () => {
     // No unit to compare with is the reason, not a missing number of bedrooms.
     expect(noRow.middle).toContain(C.noBand.none);
     expect(sentence(NOTHING).list).toBe(C.list.empty(w));
+  });
+
+  it("cau: the phone card of a unit in no row says its complex, else its project alone", () => {
+    const place = (building: string, complex: string | null) =>
+      listingView(
+        {
+          id: "1",
+          "Listing.unitNumber": CODE,
+          "Listing.buildingName": building,
+          [COMPLEX_FIELD]: complex,
+          "Listing.subdivisionName": "[MAU] Thời Đại",
+        } as never,
+        Object.fromEntries(
+          [...INVENTORY_FIELDS, COMPLEX_FIELD].map((f) => [f, f]),
+        ) as unknown as InventoryHeaders,
+      ).place;
+    expect(place("", "[MAU] Phân khu A"), "phone card does not say the complex").toBe(
+      "[MAU] Phân khu A · [MAU] Thời Đại",
+    );
+    expect(place("", null)).toBe("[MAU] Thời Đại");
+    expect(place("LK01", "[MAU] Phân khu A")).toBe("LK01 · [MAU] Thời Đại");
   });
 });
 

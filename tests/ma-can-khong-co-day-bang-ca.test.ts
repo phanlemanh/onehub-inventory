@@ -101,7 +101,7 @@ const KINDS: Record<
       complexName: A,
       propertySubType: "Townhouse",
     },
-    card: P,
+    card: `${A} · ${P}`,
     group: A,
     search: `MauDuAn-LK-9M-101 · ${P}`,
     today: "MauDuAn-LK-9M-101",

@@ -25,6 +25,10 @@ LOAD = "db/scripts/nap-danh-muc.ts"
 M068 = "db/migrations/068_can_khong_co_day.sql"
 TREE = "src/modules/listings/ui/geo-tree.ts"
 ROWS = "src/modules/listings/ui/inventory-rows.ts"
+VIEW = "src/app/(app)/inventory-view.ts"
+CARD = "src/modules/listings/ui/listing-record.tsx"
+COMPARE = "src/modules/listings/comparables-read.ts"
+REGION = "src/components/candidate/data-region.tsx"
 NAMES = "src/modules/listings/unit-codes.ts"
 REPORT = "src/modules/listings/messages.ts"
 GUESS = "src/modules/listings/field-set.ts"
@@ -101,6 +105,10 @@ CASES = {
         [(RESOLVE, "(select f.subdivision_key from catalog_units f where f.unit_key = ${key}) = $2",
           "$2::text is not null")],
         db("tra ma"), r"code found a unit of another project"),
+    "E5-gach-dai": (
+        "inside a project a code is asked only with its dashes tidied",
+        [(RESOLVE, "return resolveInProject(c, project, lowRise, fold(code));", "return resolveInProject(c, project, lowRise, tidyCode(code));")],
+        db("tra ma"), r"a company code with a long dash is lost"),
     "E5-can-ho-thang": (
         "an apartment wins when a unit in no row has the same code",
         [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
@@ -138,6 +146,16 @@ CASES = {
         [(TREE, 'key: keyOf(place.project, place.complex ?? "", place.building),',
           'key: keyOf(place.project, place.building, place.complex ?? ""),')],
         unit(f"{T}-noi.test.ts", "noi"), r"old place address opens another place"),
+    "E7-can-cho-doi-toa": (
+        "a waiting unit's complex moves a building the catalog has in none",
+        [(VIEW, "if (before && (!waiting || settled.has(key) || before.complex || !u.complexName)) continue;",
+          "if (before && (before.complex || !u.complexName)) continue;")],
+        unit(f"{T}-noi.test.ts", "noi"), r"old place address opens another place"),
+    "E7-can-cho-ghi-khac": (
+        "a waiting unit keeps its own writing of the complex in a building the catalog knows",
+        [(VIEW, "if (complex && (!u.complexName || inCatalog.has(key))) given.set(u.upi, complex);",
+          "if (complex && !u.complexName) given.set(u.upi, complex);")],
+        unit(f"{T}-noi.test.ts", "noi"), r"opening a complex misses a waiting unit"),
     "E7-nhom-thieu-du-an": (
         "a group is known by its complex alone",
         [(ROWS, "      key: JSON.stringify([project, complex]),", "      key: complex || project,")],
@@ -167,6 +185,22 @@ CASES = {
         "the subtype guess reads a building every unit has",
         [(GUESS, "buildingName && foldBuilding(buildingName) ===", "foldBuilding(buildingName!) ===")],
         unit(f"{T}.test.ts", "doan loai hinh"), r"subtype guess fails on a unit without a building"),
+    "E8-so-gia-khop-sau": (
+        "«So giá» reads only the listing's own link to the catalog",
+        [(COMPARE, "else mu.upi is not null and mu.building_key is null and p.building_text is null end as no_row", "else false end as no_row")],
+        db("ten can"), r"of a matched unit in no row speaks of a building"),
+    "E8-the-dien-thoai": (
+        "the phone card says the project alone",
+        [(CARD, 'if (building.trim() === "" && complex !== "")', "if (false)")],
+        unit(f"{T}-man.test.ts", "cau"), r"phone card does not say the complex"),
+    "E9-ten-nhom-bi-cat": (
+        "a group's name keeps to its column",
+        [(REGION, "                  GROUP_NAME_RUNS_ON,\n", "")],
+        web("places and groups"), r"group name is cut"),
+    "E9-ten-nhom-ghim": (
+        "a group's name stays on one line in a pinned column",
+        [(REGION, "[&_td[data-pinned]_[data-slot=group-name-text]]:whitespace-normal", "")],
+        web("places and groups"), r"group name is cut in a pinned column"),
     "E9-phan-khu-trong": (
         "a complex with units in no row opens on nothing",
         [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", '    if (!outsideComplex) filters[COMPLEX] = ["[MAU] Trống"];')],

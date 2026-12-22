@@ -679,6 +679,23 @@ describe("tra ma (E5)", () => {
       await o.query("delete from company_catalog_aliases where value = $1", [HOUSE_ONLY]);
     }
   });
+
+  it("tra ma: a company's own low-rise code stored with a long dash is still the company's, inside the project", async () => {
+    const o = w.db.owner;
+    const OWN_CODE = "ZZ77–12";
+    const [house] = (await find(HOUSE_ONLY, HOUSES)).unitKeys;
+    await o.query(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)",
+      [w.A, house, OWN_CODE],
+    );
+    try {
+      const r = await find(OWN_CODE, HOUSES);
+      expect(said(r), "a company code with a long dash is lost").toBe(`${HOUSES}/${HOUSE_ONLY}`);
+      expect(r.source).toBe("company");
+    } finally {
+      await o.query("delete from company_catalog_aliases where value = $1", [OWN_CODE]);
+    }
+  });
 });
 
 // ---- E8: what a unit in no row is called ------------------------------------------------------------------------------
@@ -758,6 +775,33 @@ describe("ten can (E8)", () => {
     expect(await view(inRow)).not.toHaveProperty("noRow");
     expect(await view(waiting)).toMatchObject({ buildingName: null });
     expect(await view(waiting)).not.toHaveProperty("noRow");
+
+    // Imported first, in the catalog later: the listing stays on its waiting unit, and the unit is the catalog's.
+    const later = async (code: string, matched: boolean, building: string | null) => {
+      const listing = crypto.randomUUID();
+      await w.db.owner.query(
+        "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Incomplete', 3000000000)",
+        [listing, w.A],
+      );
+      await w.db.owner.query(
+        `with p as (
+           insert into company_pending_units (company_id, raw_code, building_text, unit_key, matched_at)
+           select $2, $3 || '-' || $1::text, $5,
+                  case when $4 then u.unit_key end, case when $4 then now() end
+             from catalog_units u where u.upi = $6
+           returning id)
+         insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
+         select $1, $2, p.id, false from p`,
+        [listing, w.A, code, matched, building, upiOf.get(code)],
+      );
+      return view(listing);
+    };
+    const SAYS = "«So giá» of a matched unit in no row speaks of a building";
+    expect(await later(CODES[0], true, null), SAYS).toMatchObject({ noRow: true, items: [] });
+    expect(await later("LK01-05", true, null)).not.toHaveProperty("noRow");
+    expect(await later(CODES[0], false, null)).not.toHaveProperty("noRow");
+    // The file named a building and the person reads it on the record: the sentence speaks of that building.
+    expect(await later(CODES[0], true, "LK01")).not.toHaveProperty("noRow");
   });
 });
 

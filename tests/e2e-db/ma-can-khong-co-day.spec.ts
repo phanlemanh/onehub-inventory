@@ -410,6 +410,19 @@ test("places and groups: a unit in no row stands in its complex, else its projec
     .toEqual(GROUPS.map(([name, n]) => `${name}: ${n}`));
   await expect.poll(() => cutGroups(page), { message: "group name is cut" }).toEqual([]);
   await holds(page, "grouped inventory");
+  if (page.viewportSize()!.width < 1440) return;
+
+  // The name's column and the next one pinned: a pinned cell shows nothing outside itself, and the name is still whole.
+  for (const field of ["Listing.subdivisionName", "Listing.complexName"]) {
+    const head = region(page).locator(`thead th[data-col-id="${field}"]`).first();
+    await head.getByRole("button").first().click();
+    await page.getByRole("menuitem", { name: "Ghim bên trái" }).click();
+    await page.keyboard.press("Escape");
+    await expect(head).toHaveAttribute("data-pinned", "start");
+  }
+  await expect
+    .poll(() => cutGroups(page), { message: "group name is cut in a pinned column" })
+    .toEqual([]);
 });
 
 test("find, read and send: a unit in no row is found by its code and leaves without it", async ({

@@ -42,7 +42,7 @@ export async function resolveUnitCode(
 ): Promise<UnitResolution> {
   const lowRise = readLowRiseCode(tidyCode(code));
   const project = opts.project?.trim();
-  if (lowRise && project) return resolveInProject(c, project, lowRise);
+  if (lowRise && project) return resolveInProject(c, project, lowRise, fold(code));
   const found = await resolveInOrder(c, code, project);
   if (lowRise && !found.source) return needsProject();
   return found;
@@ -105,21 +105,23 @@ async function resolveInProject(
   c: Queryable,
   project: string,
   { row, number }: LowRiseCodeReading,
+  typed: string,
 ): Promise<UnitResolution> {
+  // Asked as typed too: a company or a file may have stored the code with a long dash.
   const code = `${row}-${number}`;
   const own = await c.query(
     `select distinct a.unit_key from company_catalog_aliases a
        join catalog_units u on u.unit_key = a.unit_key
-      where a.kind = 'ma' and a.retired_at is null and upper(btrim(a.value)) = $1 and u.subdivision_key = $2
+      where a.kind = 'ma' and a.retired_at is null and upper(btrim(a.value)) in ($1, $3) and u.subdivision_key = $2
       order by 1`,
-    [code, project],
+    [code, project, typed],
   );
   if (own.rows.length) return { source: "company", unitKeys: keys(own.rows) };
   const original = await c.query(
     `select distinct object_key as unit_key from catalog_aliases
-      where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%' and upper(value) = $1
+      where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%' and upper(value) in ($1, $2)
       order by 1`,
-    [`${project}/${code}`.toUpperCase()],
+    [`${project}/${code}`.toUpperCase(), `${project}/${typed}`.toUpperCase()],
   );
   if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
   const read = await c.query(
