@@ -39,6 +39,15 @@ function broken(file, from, to, source = join(HOME, file)) {
   writeFileSync(join(dir, file), text.replace(from, () => to));
   return dir;
 }
+/** A copy of the ledger with the last occurrence of `from` replaced: earlier lines of the ledger hold older texts. */
+function lastLine(from, to) {
+  const text = readFileSync(LEDGER, "utf8");
+  const at = text.lastIndexOf(from);
+  assert.ok(at >= 0, `nothing to break: ${from}`);
+  const file = join(tmp(), "decisions.jsonl");
+  writeFileSync(file, text.slice(0, at) + to + text.slice(at + from.length));
+  return file;
+}
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
 
 test("luat", () => {
@@ -48,8 +57,9 @@ test("luat", () => {
   red(no, "luat", "--root", broken(RULES, WHY[1], WHY[0]));
   red(no, "luat", "--root", broken(RULES, SCOPE[1], SCOPE[0]));
   red(no, "luat", "--root", broken(RULES, "## SP-4", "## SP-5"));
-  const ledger = broken("decisions.jsonl", "Zalo của sàn, để người của sàn", "Zalo chung, để người của sàn", LEDGER);
-  red("the text differs from Hỏi-1", "luat", "--ledger", join(ledger, "decisions.jsonl"));
+  const ledger = lastLine("cùng nhắn và trả lời", "nhắn");
+  red("the text differs from Hỏi-1", "luat", "--ledger", ledger);
+  red("the owner's answer does not name", "luat", "--ledger", lastLine("trả lời dòng ", "trả lời dòng khác "));
 });
 
 test("agents", () => {

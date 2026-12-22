@@ -2,6 +2,7 @@
 //   luat    PRODUCT-INVARIANTS.md is the file before this round with exactly the two approved lines of SP-3.
 //   agents  the «Product invariants» section of AGENTS.md is the one before this round with exactly the approved line.
 //   commit  the commit that brings the approved file changes no other file and quotes the owner's words of the gate.
+// The owner's words are the last line of the ledger with stage gate1 and decided_by; it names the Hỏi-1 line it answers.
 // «Before» is a git blob, so nothing moves with main, and no probe counts commits: a later change of the rule belongs to
 // the record of that change. Each probe prints the root it measured.
 import { execFileSync } from "node:child_process";
@@ -19,11 +20,11 @@ const BEFORE = {
 export const SCOPE = ["- Phạm vi: `src/**`", "- Phạm vi: `src/**`, `services/zalo/**`"];
 export const WHY = [
   "- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm.",
-  "- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình, và Quản trị sàn được nối Zalo của sàn, để người của sàn nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm.",
+  "- Vì sao: Tin ra ngoài luôn do một người bấm gửi. Người dùng được nối tài khoản Zalo của chính mình để nhắn và trả lời ngay trong sản phẩm. Quản trị sàn được nối Zalo của sàn để người của sàn cùng nhắn và trả lời ngay trong sản phẩm. Sản phẩm không tự trả lời và không đăng vào nhóm.",
 ];
 export const TWO = [
   "2. **A person always presses send.** A member may connect their own Zalo account and chat from inside the product. No posting to groups, no automatic replies.",
-  "2. **A person always presses send.** A member may connect their own Zalo account, and a company admin may connect the company's Zalo account, so members can chat from inside the product. No posting to groups, no automatic replies.",
+  "2. **A person always presses send.** A member may connect their own Zalo account and chat from inside the product. A company admin may connect the company's Zalo account for members to chat from inside the product. No posting to groups, no automatic replies.",
 ];
 
 const [, , probe, ...argv] = process.argv;
@@ -43,14 +44,23 @@ const rows = () =>
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 
-/** The last Hỏi-1 line of the ledger holds the approved texts word for word. */
+/** The last Hỏi-1 line holds the texts word for word, and the owner's answer names that very line. */
 function checkAsked() {
-  const asked =
-    rows()
-      .filter((r) => r.decision?.startsWith("Hỏi-1 "))
-      .at(-1)?.decision ?? "";
+  const asked = rows()
+    .filter((r) => r.decision?.startsWith("Hỏi-1 "))
+    .at(-1);
   for (const text of [SCOPE[1], WHY[1], TWO[1]])
-    if (!asked.includes(text.replace(/^(- [^:]+: |2\. )/, ""))) fail(`the text differs from Hỏi-1: ${text}`);
+    if (!asked?.decision.includes(text.replace(/^(- [^:]+: |2\. )/, "")))
+      fail(`the text differs from Hỏi-1: ${text}`);
+  const answer = ownerAnswer();
+  if (!answer) fail("the owner has not answered at the scope gate");
+  if (!answer.why?.includes(`trả lời dòng ${asked.id}`)) fail(`the owner's answer does not name ${asked.id}`);
+}
+
+function ownerAnswer() {
+  return rows()
+    .filter((r) => r.stage === "gate1" && r.decided_by)
+    .at(-1);
 }
 
 function approvedRules() {
@@ -93,10 +103,7 @@ const PROBES = {
     say("only invariant 2 changed, to the approved text");
   },
   commit() {
-    const words = rows()
-      .filter((r) => r.type === "seal" && r.gate === 1)
-      .at(-1)
-      ?.why?.match(/«(.+)»/)?.[1];
+    const words = ownerAnswer()?.decision.match(/«([^»]+)»/)?.[1];
     if (!words) fail("the ledger holds no words of the owner at the scope gate");
     const id = git(HOME, ["hash-object", "--stdin"], approvedRules()).trim();
     const log = ["log", "--no-merges", "--reverse", "--format=%H", `--find-object=${id}`, "HEAD", "--", RULES];
@@ -106,7 +113,7 @@ const PROBES = {
     const others = files.filter((f) => f && f !== RULES);
     if (others.length) fail(`commit ${sha.slice(0, 8)} also changes ${others.join(", ")}`);
     const message = git(root, ["show", "-s", "--format=%B", sha]);
-    if (!message.includes(words)) fail(`commit ${sha.slice(0, 8)} does not quote «${words}»`);
+    if (!message.includes(`«${words}»`)) fail(`commit ${sha.slice(0, 8)} does not quote «${words}»`);
     say(`commit ${sha.slice(0, 8)} changes only ${RULES} and quotes the owner`);
   },
 };

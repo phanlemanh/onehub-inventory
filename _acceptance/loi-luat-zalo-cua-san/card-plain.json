@@ -1,0 +1,119 @@
+{
+  "feature_plain": "Luật «Người luôn là người bấm gửi» thêm một câu: Quản trị sàn được nối Zalo của sàn để người của sàn cùng nhắn. Sản phẩm vẫn không tự trả lời và không đăng vào nhóm.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ đổi đúng hai dòng của luật, đúng từng chữ câu được duyệt; mọi luật khác giữ nguyên."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ đổi câu tương ứng trong hướng dẫn cho máy, cùng một nghĩa."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ có người chấm đọc luật, hướng dẫn và trang quyết định cạnh nhau, xem ba chỗ có cùng nghĩa và đúng lời duyệt không."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ chứng minh các phép đo biết báo đỏ khi một chữ bị đổi lén."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chạy lại toàn bộ phép kiểm của kho sau khi đổi."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-3",
+      "p": "Chặn việc đổi luật lẫn với việc khác: lần đổi luật là một bản lưu riêng, trích nguyên văn lời duyệt."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Sẽ KHÔNG đưa màn nối Zalo vào bản chính ở vòng này; màn ấy đi ngay sau."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Sẽ KHÔNG quyết chuyện gửi hàng loạt và hộp thư; hàng gửi tin sẽ hỏi khi dựng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG sửa câu về cách ly giữa các sàn; việc ấy trình riêng cùng kết quả của màn nối Zalo."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Sẽ KHÔNG sửa hồ sơ cũ đã ký về luật này."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Sẽ KHÔNG đổi tên luật, mức khó đảo và cách máy dò."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Bảng dưới: từng chỗ và từng vế của luật, mỗi dòng một tiêu chí đo."
+    },
+    {
+      "i": 1,
+      "p": "Chính tệp luật: đo từng chữ (AC-1) và bản lưu riêng (AC-3)."
+    },
+    {
+      "i": 2,
+      "p": "Hướng dẫn cho máy: đo từng chữ (AC-2)."
+    },
+    {
+      "i": 3,
+      "p": "Trang quyết định và nhật ký: người chấm đọc (AC-4), phép kiểm chung (AC-6)."
+    },
+    {
+      "i": 4,
+      "p": "Năm vế của luật đều có trong phép đo chữ và phép đọc nghĩa (AC-1, AC-2, AC-4)."
+    },
+    {
+      "i": 5,
+      "p": "Chỗ luật soi tới: đo từng chữ (AC-1)."
+    },
+    {
+      "i": 6,
+      "p": "Cách máy dò vi phạm: giữ nguyên, có phép kiểm (AC-1, AC-6)."
+    },
+    {
+      "i": 7,
+      "p": "Đủ là: đã tìm mọi chỗ trên bản chính nhắc luật này."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Bản nháp đầu viết gộp nên cho cả người khác nhắn từ Zalo riêng của một người. Đã tách thành hai câu."
+    },
+    {
+      "i": 1,
+      "p": "Lời luật chưa cấm gửi hàng loạt mà câu hỏi không nói. Nay câu hỏi nói rõ và có lối cấm luôn."
+    },
+    {
+      "i": 2,
+      "p": "Phép đo tìm lời duyệt ở chỗ không có. Đã sửa."
+    },
+    {
+      "i": 3,
+      "p": "Đổi chữ ở cổng mà máy quên ghi thì phép đo vẫn xanh. Nay phép đo đòi lời duyệt trỏ đúng câu hỏi, và người chấm đọc lại lời ấy."
+    },
+    {
+      "i": 4,
+      "p": "Máy dò chưa bắt được mọi kiểu gửi tin. Đã ghi rõ; hàng gửi tin đầu tiên phải mở rộng nó."
+    },
+    {
+      "i": 5,
+      "p": "Câu về cách ly giữa các sàn cũng cần thêm một ngoại lệ. Trình riêng, không gộp vào chữ ký này."
+    },
+    {
+      "i": 6,
+      "p": "«Zalo của sàn» chưa có định nghĩa. Trang quyết định sẽ ghi: số Zalo thường, nối bằng quét mã, không phải Zalo OA."
+    },
+    {
+      "i": 7,
+      "p": "Câu hỏi cho người chấm hẹp hơn tiêu chí. Đã chép đủ các vế."
+    }
+  ]
+}
