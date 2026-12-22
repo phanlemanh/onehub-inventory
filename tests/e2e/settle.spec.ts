@@ -78,6 +78,7 @@ function endStateOf({ sheetAt, overlayAt }: { sheetAt: string; overlayAt: string
   const el = document.querySelector(sheetAt);
   return {
     sheetMoving: moving(el),
+    overlayThere: document.querySelector(overlayAt) !== null,
     overlayMoving: moving(document.querySelector(overlayAt)),
     opacity: el ? getComputedStyle(el).opacity : "none",
     running: document.getAnimations().filter((a) => a.playState === "running").length,
@@ -85,40 +86,68 @@ function endStateOf({ sheetAt, overlayAt }: { sheetAt: string; overlayAt: string
 }
 
 /**
- * Injected before the page loads (AC-2): the sheet, once attached, keeps opacity 0 with no transition, and only 400 ms
- * later fades to 1 over 300 ms. In that gap nothing runs on the page, which is what fooled the old wait.
+ * The controls («…: ham cu …») show what the old waits did, so each must catch the page half way. A timer cannot promise
+ * that: on a loaded machine the test reads the page after the timer has run (S4 round 1, two controls red). With `held`
+ * an injection stops half way and stays there until the test calls `window.choTha`; without it, it goes on by itself.
  */
+const release = (page: Page) =>
+  suaTrang(page, () => (window as unknown as { choTha: () => void }).choTha());
+
 /**
  * Injected before the page loads: every frame callback of the page runs `ms` later, as on a loaded machine where frames
  * come late against Playwright's commands. CPU throttling does not show the gap between a sheet being attached and its
- * transition starting; late frames do, every time (evidence of 22/12, side-session-notes/phan-tich-e2e-devtools).
+ * transition starting; late frames do (evidence of 22/12, side-session-notes/phan-tich-e2e-devtools). With `heldAt`, no
+ * frame callback of the page runs once an element matches it. Only frames asked for by the page's own scripts are late:
+ * Playwright's polling asks through the same function, and held with the rest it could never read the page again.
  */
-const LATE_FRAMES = (ms: number) => {
+const LATE_FRAMES = ({ ms, heldAt }: { ms: number; heldAt?: string }) => {
   const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (cb) => raf(() => setTimeout(() => raf(cb), ms));
+  const waiting: FrameRequestCallback[] = [];
+  let open = false;
+  (window as unknown as { choTha: () => void }).choTha = () => {
+    open = true;
+    for (const cb of waiting.splice(0)) raf(cb);
+  };
+  window.requestAnimationFrame = (cb) => {
+    if (!new Error().stack?.includes("/_next/")) return raf(cb);
+    return raf(() =>
+      setTimeout(() => {
+        if (heldAt && !open && document.querySelector(heldAt)) waiting.push(cb);
+        else raf(cb);
+      }, ms),
+    );
+  };
 };
 const LATE_MS = 150;
 
-const SLIDE_LATE = (sheetAt: string) => {
+/**
+ * Injected before the page loads (AC-2): the sheet, once attached, keeps opacity 0 with no transition, and only 400 ms
+ * later (or once released) fades to 1 over 300 ms. In that gap nothing runs on the page, which is what fooled the old
+ * wait.
+ */
+const SLIDE_LATE = ({ sheetAt, held }: { sheetAt: string; held: boolean }) => {
   new MutationObserver(() => {
     const el = document.querySelector<HTMLElement>(sheetAt);
     if (!el || el.dataset.choTre) return;
     el.dataset.choTre = "1";
     el.style.setProperty("transition", "none", "important");
     el.style.setProperty("opacity", "0", "important");
-    setTimeout(() => {
+    const enter = () => {
       el.style.setProperty("transition", "opacity 300ms linear", "important");
       el.style.setProperty("opacity", "1", "important");
-    }, 400);
+    };
+    if (held) (window as unknown as { choTha: () => void }).choTha = enter;
+    else setTimeout(enter, 400);
   }).observe(document, { childList: true, subtree: true });
 };
 
 /**
- * Injected before the page loads (AC-3): counts the presses that reach the sheet button in `window.choBam`; with
- * `holdFirst`, the first press is held back and replayed 2.5 s later, as a press that lands late on a slow machine.
+ * Injected before the page loads (AC-3): counts the presses that reach the sheet button in `window.choBam`. `first`
+ * says what happens to the first press: it goes through, it is replayed 2.5 s later as a press that lands late on a
+ * slow machine, or it is held until released.
  */
-const COUNT_PRESSES = (holdFirst: boolean) => {
-  const w = window as unknown as { choBam: number; choGiu: boolean };
+const COUNT_PRESSES = (first: "through" | "late" | "held") => {
+  const w = window as unknown as { choBam: number; choGiu: boolean; choTha: () => void };
   w.choBam = 0;
   w.choGiu = false;
   window.addEventListener(
@@ -126,11 +155,13 @@ const COUNT_PRESSES = (holdFirst: boolean) => {
     (e) => {
       const button = (e.target as Element | null)?.closest('[data-sidebar="trigger"]');
       if (!button) return;
-      if (holdFirst && !w.choGiu) {
+      if (first !== "through" && !w.choGiu) {
         w.choGiu = true;
         e.stopImmediatePropagation();
         e.preventDefault();
-        setTimeout(() => (button as HTMLElement).click(), 2500);
+        const land = () => (button as HTMLElement).click();
+        if (first === "held") w.choTha = land;
+        else setTimeout(land, 2500);
         return;
       }
       w.choBam += 1;
@@ -138,21 +169,23 @@ const COUNT_PRESSES = (holdFirst: boolean) => {
     true,
   );
 };
-const pressesOf = (page: import("@playwright/test").Page) =>
+const pressesOf = (page: Page) =>
   page.evaluate(() => (window as unknown as { choBam: number }).choBam);
 
-/** Injected before the page loads (AC-5): the offline banner, once shown, starts its fade-in only 400 ms later. */
-const BANNER_LATE = (text: string) => {
+/** Injected before the page loads (AC-5): the offline banner, once shown, fades in only 400 ms later, or once released. */
+const BANNER_LATE = ({ text, held }: { text: string; held: boolean }) => {
   new MutationObserver(() => {
     for (const el of document.querySelectorAll<HTMLElement>('[role="alert"]')) {
       if (el.dataset.choTre || !el.textContent?.includes(text)) continue;
       el.dataset.choTre = "1";
       el.style.setProperty("transition", "none", "important");
       el.style.setProperty("opacity", "0", "important");
-      setTimeout(() => {
+      const enter = () => {
         el.style.setProperty("transition", "opacity 300ms linear", "important");
         el.style.setProperty("opacity", "1", "important");
-      }, 400);
+      };
+      if (held) (window as unknown as { choTha: () => void }).choTha = enter;
+      else setTimeout(enter, 400);
     }
   }).observe(document, { childList: true, subtree: true, characterData: true });
 };
@@ -168,7 +201,7 @@ test.describe("cho ngan", () => {
   test("ngan mo", { tag: "@cho" }, async ({ page }) => {
     // E6's control (rang/tai.sh) runs this case on the old wait with late frames, to show the run tells them apart.
     if (process.env.CHO_KHUNG_TRE) {
-      await page.addInitScript(LATE_FRAMES, Number(process.env.CHO_KHUNG_TRE));
+      await page.addInitScript(LATE_FRAMES, { ms: Number(process.env.CHO_KHUNG_TRE) });
       await page.reload();
       await waitReady(page);
     }
@@ -177,6 +210,7 @@ test.describe("cho ngan", () => {
     // Read in one go, right after the function returned: the state a person sees at that moment (AC-1).
     const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
     expect.soft(state.sheetMoving, "ngan chua mo xong: data-starting-style").toBe(false);
+    expect.soft(state.overlayThere, "khong thay lop phu").toBe(true);
     expect.soft(state.overlayMoving, "ngan chua mo xong: lop phu").toBe(false);
     expect.soft(state.opacity, "ngan chua mo xong: opacity").toBe("1");
     expect(state.running, "running animations after openSheet").toBe(0);
@@ -205,7 +239,7 @@ test.describe("cho ngan, tiem", () => {
   });
 
   test("ngan truot vao muon", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(SLIDE_LATE, SHEET);
+    await page.addInitScript(SLIDE_LATE, { sheetAt: SHEET, held: false });
     await page.goto(PROTO);
     await waitReady(page);
     await openSheet(page);
@@ -213,38 +247,44 @@ test.describe("cho ngan, tiem", () => {
     expect(state.opacity, "ngan chua mo xong: opacity").toBe("1");
   });
 
-  test("ngan truot vao muon: ham cu tra ve som", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(SLIDE_LATE, SHEET);
+  test("ngan truot vao muon: ham cu tra ve som", async ({ page }) => {
+    await page.addInitScript(SLIDE_LATE, { sheetAt: SHEET, held: true });
     await page.goto(PROTO);
     await waitReady(page);
     await openSheetCu(page);
     const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
     // The control: the old wait returns while the sheet is still at opacity 0 on the same page.
-    expect(state.opacity, "ngan tra ve truoc khi truot vao").not.toBe("1");
+    expect(state.opacity, "ngan tra ve truoc khi truot vao").toBe("0");
+    await release(page);
+    await expect(page.locator(SHEET).first()).toHaveCSS("opacity", "1", { timeout: SETTLE_MS });
   });
 
   test("ngan mo khi khung tre", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(LATE_FRAMES, LATE_MS);
+    await page.addInitScript(LATE_FRAMES, { ms: LATE_MS });
     await page.goto(PROTO);
     await waitReady(page);
     await openSheet(page);
     const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
     expect.soft(state.sheetMoving, "ngan chua mo xong: data-starting-style").toBe(false);
+    expect.soft(state.overlayMoving, "ngan chua mo xong: lop phu").toBe(false);
     expect(state.opacity, "ngan chua mo xong: opacity").toBe("1");
   });
 
-  test("ngan mo khi khung tre: ham cu tra ve som", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(LATE_FRAMES, LATE_MS);
+  test("ngan mo khi khung tre: ham cu tra ve som", async ({ page }) => {
+    await page.addInitScript(LATE_FRAMES, { ms: LATE_MS, heldAt: SHEET });
     await page.goto(PROTO);
     await waitReady(page);
     await openSheetCu(page);
     const state = await page.evaluate(endStateOf, { sheetAt: SHEET, overlayAt: OVERLAY });
-    // The control: with frames late, the old wait returns on the frame the sheet is attached, still entering.
-    expect(state.sheetMoving || state.opacity !== "1", "ngan tra ve truoc khi mo xong").toBe(true);
+    // The control: the old wait returns on the frame the sheet and its overlay are attached, both still entering.
+    expect.soft(state.sheetMoving, "ngan tra ve truoc khi mo xong").toBe(true);
+    expect(state.overlayMoving, "ngan tra ve truoc khi mo xong: lop phu").toBe(true);
+    await release(page);
+    await expect(page.locator(SHEET).first()).toHaveCSS("opacity", "1", { timeout: SETTLE_MS });
   });
 
   test("ngan bam tre", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(COUNT_PRESSES, true);
+    await page.addInitScript(COUNT_PRESSES, "late" as const);
     await page.goto(PROTO);
     await waitReady(page);
     await openSheet(page);
@@ -252,21 +292,28 @@ test.describe("cho ngan, tiem", () => {
     expect(await pressesOf(page), "ngan bi dong lai").toBe(1);
   });
 
-  test("ngan bam tre: ham cu bam hai lan", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(COUNT_PRESSES, true);
+  test("ngan bam tre: ham cu bam hai lan", async ({ page }) => {
+    await page.addInitScript(COUNT_PRESSES, "held" as const);
     await page.goto(PROTO);
     await waitReady(page);
     await openSheetCu(page);
-    // The control: the old wait presses again after 2 s, then the held press lands and closes the sheet.
-    await expect.poll(() => pressesOf(page), { timeout: SETTLE_MS }).toBe(2);
+    // The control: the first press has not landed, so what opened the sheet is a second one. Then the first lands and
+    // closes the sheet the old wait had called open.
+    const again = await pressesOf(page);
+    expect(again, "ham cu khong bam lai").toBeGreaterThan(0);
+    await release(page);
+    await expect.poll(() => pressesOf(page), { timeout: SETTLE_MS }).toBe(again + 1);
     await expect(page.locator(SHEET), "ngan bi dong lai").toHaveCount(0, { timeout: SETTLE_MS });
   });
 
   test("ngan truoc hydrate", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(COUNT_PRESSES, false);
-    // The page's scripts arrive late, so the call below lands before the page hydrates: the positive control.
+    await page.addInitScript(COUNT_PRESSES, "through" as const);
+    // The page's scripts wait until the call has been made, so it lands before the page hydrates: the positive control.
+    // Its styles come at once: a page still waiting for them draws nothing, and a press too early would wait with it.
+    let letScriptsIn = () => {};
+    const scriptsIn = new Promise<void>((resolve) => (letScriptsIn = resolve));
     await page.route("**/_next/static/chunks/**", async (route) => {
-      await new Promise((r) => setTimeout(r, 1500));
+      if (new URL(route.request().url()).pathname.endsWith(".js")) await scriptsIn;
       await route.continue();
     });
     await page.goto(PROTO, { waitUntil: "commit" });
@@ -274,14 +321,18 @@ test.describe("cho ngan, tiem", () => {
       .evaluate(() => document.documentElement?.hasAttribute("data-hydrated") === true)
       .catch(() => false);
     expect(hydratedAtCall, "the call must land before the page hydrates").toBe(false);
-    await openSheet(page);
+    const opened = openSheet(page);
+    // Time for a wait that does not look at the page's readiness to press. The right wait passes however long this is.
+    await page.waitForTimeout(1000);
+    letScriptsIn();
+    await opened;
     const presses = await pressesOf(page);
     expect(presses, `bam truoc hydrate: ${presses}`).toBe(1);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
   });
 
   test("ngan da mo san", { tag: "@cho" }, async ({ page }) => {
-    await page.addInitScript(COUNT_PRESSES, false);
+    await page.addInitScript(COUNT_PRESSES, "through" as const);
     await page.goto(PROTO);
     await waitReady(page);
     await openSheet(page);
@@ -307,17 +358,20 @@ const SHEET_PAGE = `<!doctype html><html data-hydrated=""><body><button aria-lab
 test.describe("cho ngan, trang tinh", () => {
   test("ngan khi chua co trang", { tag: "@cho" }, async ({ page }) => {
     await page.setContent(SHEET_PAGE);
-    // The page as right after a navigation commits: no <html> for a while (E6 under load, 22/12: a wait that read
-    // `document.documentElement` threw and gave up at once). It comes back later, already hydrated: 2 s
-    // is long enough for the control read below and the first read of the wait.
+    // The page as right after a navigation commits: no <html> (E6 under load, 22/12: a wait that read
+    // `document.documentElement` threw and gave up at once). It comes back, already hydrated, only once the call has been
+    // made. The half second is for the wait's first read to land; the right wait passes however long it is.
     await suaTrang(page, () => {
       const html = document.documentElement;
       html.remove();
-      setTimeout(() => document.appendChild(html), 2000);
+      (window as unknown as { choTha: () => void }).choTha = () => document.appendChild(html);
     });
     const rootGone = await page.evaluate(() => document.documentElement === null);
     expect(rootGone, "the call must land while the page has no <html>").toBe(true);
-    await openSheet(page);
+    const opened = openSheet(page);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => (window as unknown as { choTha: () => void }).choTha());
+    await opened;
     expect(await pressesOf(page), "bam khi chua co trang").toBe(1);
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
   });
@@ -328,25 +382,58 @@ test.describe("cho ngan, trang tinh", () => {
  * while the title inside it is at opacity 1 all along (AC-5, the toast of the evidence of 22/12). No server: the page is
  * this markup only, so the case reads the wait alone.
  */
-const TOAST_PAGE = `<!doctype html><body><ol><li data-sonner-toast data-mounted="false"
+const toastPage = (
+  held: boolean,
+) => `<!doctype html><body><ol><li data-sonner-toast data-mounted="false"
   style="opacity:0;transition:opacity 400ms linear"><div data-title>Đã lưu</div></li></ol>
-  <script>setTimeout(() => { const t = document.querySelector("[data-sonner-toast]");
-  t.setAttribute("data-mounted", "true"); t.style.opacity = "1"; }, 400);</script></body>`;
-const toastOpacity = (page: import("@playwright/test").Page) =>
+  <script>window.choTha = () => { const t = document.querySelector("[data-sonner-toast]");
+  t.setAttribute("data-mounted", "true"); t.style.opacity = "1"; };
+  ${held ? "" : "setTimeout(window.choTha, 400);"}</script></body>`;
+const toastOpacity = (page: Page) =>
   page.locator("[data-sonner-toast]").evaluate((el) => getComputedStyle(el).opacity);
 
 test.describe("cho bang, toast", () => {
   test("bang trong toast", { tag: "@cho" }, async ({ page }) => {
-    await page.setContent(TOAST_PAGE);
+    await page.setContent(toastPage(false));
     await shown(page.locator("[data-title]"), "toast luu");
     expect(await toastOpacity(page), "toast chua hien xong").toBe("1");
   });
 
-  test("bang trong toast: ham cu tra ve som", { tag: "@cho" }, async ({ page }) => {
-    await page.setContent(TOAST_PAGE);
+  test("bang trong toast: ham cu tra ve som", async ({ page }) => {
+    await page.setContent(toastPage(true));
     await shownCu(page.locator("[data-title]"), "toast luu");
     // The control: the title is visible and nothing runs yet, so the old wait returns on a toast at opacity 0.
-    expect(await toastOpacity(page), "bang tra ve truoc khi toast hien").not.toBe("1");
+    expect(await toastOpacity(page), "bang tra ve truoc khi toast hien").toBe("0");
+  });
+});
+
+/** A banner with no server: `script` moves it. */
+const bannerPage = (style: string, script = "") => `<!doctype html><html data-hydrated=""><style>
+  @keyframes cho-mai { from { opacity: 1 } to { opacity: 0.99 } }</style>
+  <body><div role="alert" style="${style}">${BANNER}</div><script>${script}</script></body></html>`;
+
+test.describe("cho bang, trang tinh", () => {
+  test("bang chua dung", { tag: "@cho" }, async ({ page }) => {
+    await page.setContent(bannerPage("animation: cho-mai 1s linear infinite"));
+    expect(await thrown(shown(page.getByRole("alert"), "bang mat mang"))).toBe(
+      "bang mat mang: chua dung",
+    );
+  });
+
+  test("bang bi thay giua chung", { tag: "@cho" }, async ({ page }) => {
+    // The page draws the banner again while the wait holds the first one, which never settles: a wait that keeps the
+    // element it found first runs out of time on a node no longer on the page.
+    await page.setContent(
+      bannerPage(
+        "opacity: 0.5",
+        `window.choTha = () => { const old = document.querySelector("[role=alert]");
+          const next = old.cloneNode(true); next.style.opacity = "1"; old.replaceWith(next); };`,
+      ),
+    );
+    const waited = thrown(shown(page.getByRole("alert"), "bang mat mang"));
+    await page.waitForTimeout(500);
+    await release(page);
+    expect(await waited, "bang thay roi ma ham cho khong thay").toBeNull();
   });
 });
 
@@ -367,7 +454,7 @@ test.describe("cho bang", () => {
   });
 
   test("bang chay muon", { tag: "@cho" }, async ({ page, context }) => {
-    await page.addInitScript(BANNER_LATE, BANNER);
+    await page.addInitScript(BANNER_LATE, { text: BANNER, held: false });
     await page.goto("/inventory");
     await waitReady(page);
     await context.setOffline(true);
@@ -379,8 +466,8 @@ test.describe("cho bang", () => {
     await context.setOffline(false);
   });
 
-  test("bang chay muon: ham cu tra ve som", { tag: "@cho" }, async ({ page, context }) => {
-    await page.addInitScript(BANNER_LATE, BANNER);
+  test("bang chay muon: ham cu tra ve som", async ({ page, context }) => {
+    await page.addInitScript(BANNER_LATE, { text: BANNER, held: true });
     await page.goto("/inventory");
     await waitReady(page);
     await context.setOffline(true);
@@ -390,7 +477,7 @@ test.describe("cho bang", () => {
     expect(
       await banner.evaluate((el) => getComputedStyle(el).opacity),
       "bang tra ve truoc khi chay",
-    ).not.toBe("1");
+    ).toBe("0");
     await context.setOffline(false);
   });
 

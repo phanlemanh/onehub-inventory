@@ -42,6 +42,11 @@ export async function openSheet(page: Page): Promise<void> {
     throw new Error("ngan khong mo");
   }
   try {
+    // A count left by an earlier call on the same open sheet must not count for this one.
+    await page.evaluate((sheetAt) => {
+      const el = document.querySelector<Element & { choKhung?: number }>(sheetAt);
+      if (el) delete el.choKhung;
+    }, SHEET);
     await page.waitForFunction(
       ({ sheetAt, overlayAt }) => {
         const el = document.querySelector(sheetAt);
@@ -66,57 +71,68 @@ export async function openSheet(page: Page): Promise<void> {
   }
 }
 
+/** Waits on the element `locator` finds now: true once it is settled, false when the page took it away meanwhile. */
+async function settledOrGone(locator: Locator, until: number): Promise<boolean> {
+  const left = () => {
+    const ms = until - Date.now();
+    if (ms <= 0) throw new Error("not settled in time");
+    return ms;
+  };
+  // Again for an element the page put in place of the first: the new one has to show too.
+  await expect(locator).toBeVisible({ timeout: left() });
+  const handle = await locator.elementHandle({ timeout: left() });
+  if (!handle) return false;
+  // A count left by an earlier call must not count for this one.
+  await handle.evaluate((el) => delete (el as Element & { choKhung?: number }).choKhung);
+  const end = await locator.page().waitForFunction(
+    (el) => {
+      if (!el.isConnected) return "gone";
+      const moving = (e: Element) =>
+        e.hasAttribute("data-starting-style") ||
+        e.hasAttribute("data-ending-style") ||
+        e.getAttribute("data-mounted") === "false";
+      const running = (a: Animation) => a.playState === "running";
+      // What holds the element counts as much as the element: a toast fades in on its own row (sonner
+      // `data-mounted`), so a title inside it is at opacity 1 while the person sees nothing.
+      const holders: Element[] = [];
+      for (let up = el.parentElement; up; up = up.parentElement) holders.push(up);
+      const still =
+        !moving(el) &&
+        el.querySelector("[data-starting-style], [data-ending-style], [data-mounted='false']") ===
+          null &&
+        getComputedStyle(el).opacity === "1" &&
+        el.getAnimations({ subtree: true }).every((a) => !running(a)) &&
+        holders.every(
+          (h) =>
+            !moving(h) &&
+            getComputedStyle(h).opacity === "1" &&
+            h.getAnimations().every((a) => !running(a)),
+        );
+      const held = el as Element & { choKhung?: number };
+      held.choKhung = still ? (held.choKhung ?? 0) + 1 : 0;
+      return held.choKhung >= 2 ? "settled" : false;
+    },
+    handle,
+    { timeout: left(), polling: "raf" },
+  );
+  return (await end.jsonValue()) === "settled";
+}
+
 /**
  * Waits until `locator` shows and has reached its end state, held on two frames in a row: neither it nor anything inside
- * it carries `data-starting-style` or `data-ending-style`, its computed opacity is `opacity` (1 unless the caller's
- * element ends elsewhere), and none of its animations (or its children's) is running.
+ * it carries `data-starting-style` or `data-ending-style`, its computed opacity is 1, and none of its animations (or its
+ * children's) is running. An element the page replaces during the wait is looked up again.
  * Pinned messages: `<name>: khong hien`, `<name>: chua dung`.
  */
-export async function shown(
-  locator: Locator,
-  name: string,
-  opts: { opacity?: number } = {},
-): Promise<void> {
+export async function shown(locator: Locator, name: string): Promise<void> {
   try {
     await expect(locator).toBeVisible({ timeout: SETTLE_MS });
   } catch {
     throw new Error(`${name}: khong hien`);
   }
   try {
-    const handle = await locator.elementHandle({ timeout: SETTLE_MS });
-    if (!handle) throw new Error("gone");
-    // A count left by an earlier call must not count for this one.
-    await handle.evaluate((el) => delete (el as Element & { choKhung?: number }).choKhung);
-    await locator.page().waitForFunction(
-      ({ el, opacity }) => {
-        const moving = (e: Element) =>
-          e.hasAttribute("data-starting-style") ||
-          e.hasAttribute("data-ending-style") ||
-          e.getAttribute("data-mounted") === "false";
-        const running = (a: Animation) => a.playState === "running";
-        // What holds the element counts as much as the element: a toast fades in on its own row (sonner
-        // `data-mounted`), so a title inside it is at opacity 1 while the person sees nothing.
-        const holders: Element[] = [];
-        for (let up = el.parentElement; up; up = up.parentElement) holders.push(up);
-        const still =
-          !moving(el) &&
-          el.querySelector("[data-starting-style], [data-ending-style], [data-mounted='false']") ===
-            null &&
-          Number(getComputedStyle(el).opacity) === opacity &&
-          el.getAnimations({ subtree: true }).every((a) => !running(a)) &&
-          holders.every(
-            (h) =>
-              !moving(h) &&
-              getComputedStyle(h).opacity === "1" &&
-              h.getAnimations().every((a) => !running(a)),
-          );
-        const held = el as Element & { choKhung?: number };
-        held.choKhung = still ? (held.choKhung ?? 0) + 1 : 0;
-        return held.choKhung >= 2;
-      },
-      { el: handle, opacity: opts.opacity ?? 1 },
-      { timeout: SETTLE_MS, polling: "raf" },
-    );
+    const until = Date.now() + SETTLE_MS;
+    while (!(await settledOrGone(locator, until)));
   } catch {
     throw new Error(`${name}: chua dung`);
   }
@@ -195,22 +211,19 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "ngan mo",
     "ngan chua dung",
     "ngan khong mo",
-    // cho-ngan-mo-xong-that: the injected cases, each new wait beside its control on the old one.
+    // cho-ngan-mo-xong-that: the injected cases. Their controls («…: ham cu …») call the old waits, so they carry no @cho.
     "ngan truot vao muon",
-    "ngan truot vao muon: ham cu tra ve som",
     "ngan mo khi khung tre",
-    "ngan mo khi khung tre: ham cu tra ve som",
     "ngan bam tre",
-    "ngan bam tre: ham cu bam hai lan",
     "ngan truoc hydrate",
     "ngan khi chua co trang",
     "ngan da mo san",
     "bang hien",
     "bang trong toast",
-    "bang trong toast: ham cu tra ve som",
     "bang chay muon",
-    "bang chay muon: ham cu tra ve som",
     "bang khong hien",
+    "bang chua dung",
+    "bang bi thay giua chung",
   ],
   "tests/e2e/thanh-duoi.spec.ts": [
     "x tren tam: the sheet's × and Esc close it, focus back on the menu button",

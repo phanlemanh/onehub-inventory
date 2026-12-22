@@ -16,7 +16,7 @@ evals:
     executor: test
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E2
     paths: ["tools/e2e_templates/settle.ts", "tests/e2e/settle.spec.ts", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
-    expected: "exit 0; ca mới trong settle.spec.ts tiêm bằng MutationObserver: khung ngăn gắn vào thì giữ opacity 0 inline, 400 ms sau mới bật transition 300 ms tới 1. openSheet thật trả về sau khi transition xong (đọc opacity 1, 0 hoạt ảnh). Đối chứng trên cùng trang: bản hàm cũ chép trong rang/ chạy cùng ca → bài ghi nhận nó trả về sớm, thông điệp ghim 'ngan tra ve truoc khi truot vao'. Chiều đỏ trên bản sao: đổi hàm mới về điều kiện cũ → ca mới đỏ với đúng thông điệp ấy."
+    expected: "exit 0; ca mới trong settle.spec.ts tiêm bằng MutationObserver: khung ngăn gắn vào thì giữ opacity 0 inline, 400 ms sau mới bật transition 300 ms tới 1. openSheet thật trả về sau khi transition xong (đọc opacity 1, 0 hoạt ảnh). Đối chứng trên cùng trang: bản hàm cũ chép trong settle.spec.ts chạy cùng ca, phần trượt vào bị giữ tới khi bài nhả → bài ghi nhận nó trả về sớm, thông điệp ghim 'ngan tra ve truoc khi truot vao'. Chiều đỏ trên bản sao: đổi hàm mới về điều kiện cũ → ca mới đỏ với đúng thông điệp ấy."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
@@ -24,7 +24,7 @@ evals:
     executor: test
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E3
     paths: ["tools/e2e_templates/settle.ts", "tests/e2e/settle.spec.ts", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
-    expected: "exit 0; hai ca mới. (a) Tiêm ở pha capture: lần bấm đầu bị giữ lại, phát lại sau 2,5 s; openSheet thật kết thúc với ngăn đang mở và bộ đếm tiêm vào trang đếm đúng 1 lần bấm tới nút. Đối chứng: hàm cũ trên cùng ca → bấm 2 lần, ngăn đóng lại, thông điệp ghim 'ngan bi dong lai'. (b) Gọi openSheet ngay sau page.goto, không qua waitReady, dưới E2E_CPU_THROTTLE=4: hàm chờ html[data-hydrated] rồi bấm; ngăn mở, đếm đúng 1 lần bấm. Đối chứng dương: ca (b) có dấu data-hydrated chưa có lúc gọi (bài ghi lại thời điểm). Chiều đỏ trên bản sao: bỏ bước chờ data-hydrated → ca (b) đỏ 'ngan khong mo' hoặc 'bam truoc hydrate: <số lần>'; thêm lại vòng bấm lại → ca (a) đỏ 'ngan bi dong lai'."
+    expected: "exit 0; hai ca mới. (a) Tiêm ở pha capture: lần bấm đầu bị giữ lại, phát lại sau 2,5 s; openSheet thật kết thúc với ngăn đang mở và bộ đếm tiêm vào trang đếm đúng 1 lần bấm tới nút. Đối chứng: hàm cũ, lần bấm đầu bị giữ tới khi bài nhả → hàm cũ đã bấm lại (từ 2 lần bấm trở lên), nhả lần đầu ra thì ngăn đóng lại, thông điệp ghim 'ngan bi dong lai'. (b) Gọi openSheet ngay sau page.goto, không qua waitReady, dưới E2E_CPU_THROTTLE=4: hàm chờ html[data-hydrated] rồi bấm; ngăn mở, đếm đúng 1 lần bấm. Đối chứng dương: ca (b) có dấu data-hydrated chưa có lúc gọi (bài ghi lại thời điểm). Chiều đỏ trên bản sao: bỏ bước chờ data-hydrated → ca (b) đỏ 'ngan khong mo' hoặc 'bam truoc hydrate: <số lần>'; thêm lại vòng bấm lại → ca (a) đỏ 'ngan bi dong lai'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -40,7 +40,7 @@ evals:
     executor: test
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E5
     paths: ["tools/e2e_templates/settle.ts", "tests/e2e/settle.spec.ts", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
-    expected: "exit 0; ca mới cho shown: bảng báo mất mạng được tiêm hoạt ảnh bắt đầu 400 ms sau khi hiện; shown thật trả về sau khi hoạt ảnh xong; hàm cũ trong rang/ trả về sớm → thông điệp ghim 'bang tra ve truoc khi chay'. Hai ca có sẵn của shown giữ nguyên thông điệp. Chiều đỏ trên bản sao: đổi shown về điều kiện cũ → đỏ đúng thông điệp."
+    expected: "exit 0; ca mới cho shown: bảng báo mất mạng được tiêm hoạt ảnh bắt đầu 400 ms sau khi hiện; shown thật trả về sau khi hoạt ảnh xong; hàm cũ chép trong settle.spec.ts trả về sớm → thông điệp ghim 'bang tra ve truoc khi chay'. Hai ca có sẵn của shown giữ nguyên thông điệp; «bang chua dung» giữ thông điệp '<tên>: chua dung'; «bang bi thay giua chung»: trang thay phần tử giữa lúc chờ thì hàm tìm lại phần tử mới. Chiều đỏ trên bản sao: đổi shown về điều kiện cũ → đỏ đúng thông điệp."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -50,7 +50,7 @@ evals:
     long_running: 40
     chay_rieng: true
     paths: ["tools/e2e_templates/settle.ts", "tests/e2e/settle.spec.ts", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
-    expected: "exit 0; E2E_CPU_THROTTLE=4 npx playwright test tests/e2e/settle.spec.ts --grep @cho --repeat-each=20 --workers=8 ở bốn khổ: 0 ca đỏ, in tổng số lần chạy. Đối chứng bắt buộc, cùng lệnh và cùng máy: ca «ngan mo» gọi hàm cũ từ rang/ phải đỏ ít nhất 1 lần (ghim 'running animations after openSheet'); không đỏ lần nào thì E6 đỏ 'tai khong tai hien loi' — cấu hình tải chưa đủ để phân biệt hai hàm."
+    expected: "exit 0; E2E_CPU_THROTTLE=4 npx playwright test tests/e2e/settle.spec.ts --grep @cho --repeat-each=20 --workers=8 ở bốn khổ: 0 ca đỏ, in tổng số lần chạy. Đối chứng bắt buộc, cùng máy và cùng mức tải, thêm khung hình trễ 150 ms (bóp CPU một mình không làm hàm cũ sai, sổ d-20261221T232632Z-18): ca «ngan mo» gọi hàm cũ chép trong settle.spec.ts phải đỏ ít nhất 1 lần (ghim 'running animations after openSheet'); không đỏ lần nào thì E6 đỏ 'tai khong tai hien loi' — lượt đối chứng không phân biệt được hai hàm."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -58,7 +58,7 @@ evals:
     executor: test
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E7
     paths: ["tools/e2e_templates/e2e-templates.test.ts", "tests/e2e/**", "tests/e2e-db/**", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
-    expected: "exit 0; mẫu nhận diện ghim: một dòng trong tests/e2e hay tests/e2e-db chứa `getAnimations(` (có hay không đối số), `.playState` hay `.finished` của một hoạt ảnh. Số chốt ở gốc 51ea28c0a bằng git grep: 40 dòng getAnimations trong 29 tệp, 37 dòng playState/.finished. Bảng viết trước _acceptance/cho-ngan-mo-xong-that/evidence/quet-lop.md mỗi dòng một hàng (tệp:dòng, câu lệnh đứng ngay trước chép nguyên văn, kết luận); bài canh mới trong e2e-templates.test.ts đọc mã bằng đúng mẫu ấy và so từng hàng (tệp, dòng, câu lệnh đứng trước) với mã chứ không chỉ so số hàng. Mỗi dạng cú pháp có một ca đối chứng dương trên bản sao. Chiều đỏ: chép thêm một phép chờ tự viết vào bản sao một spec → đỏ 'cho hoat anh tu viet ngoai bang: <tệp>:<dòng>'; xoá một chỗ → đỏ 'bang con cho khong con: <tệp>:<dòng>'."
+    expected: "exit 0; mẫu nhận diện ghim: một dòng trong tests/e2e hay tests/e2e-db chứa `getAnimations(` (có hay không đối số), `.playState` hay `.finished` của một hoạt ảnh. Số chốt ở gốc 51ea28c0a bằng git grep: 40 dòng getAnimations trong 29 tệp, 37 dòng playState/.finished. Bảng viết trước _acceptance/cho-ngan-mo-xong-that/evidence/quet-lop.md mỗi dòng một hàng (tệp:dòng, câu lệnh đứng ngay trước chép nguyên văn, kết luận); bài canh mới trong e2e-templates.test.ts giữ cùng các hàng ấy trong hằng HAND_WAITS (không đọc tệp của hồ sơ, sổ d-20261221T225604Z-17), đọc mã bằng đúng mẫu ấy và so từng hàng (tệp, dòng, câu lệnh đứng trước) với mã chứ không chỉ so số hàng. Mỗi dạng cú pháp có một ca đối chứng dương trên bản sao. Chiều đỏ: chép thêm một phép chờ tự viết vào bản sao một spec → đỏ 'cho hoat anh tu viet ngoai bang: <tệp>:<dòng>'; xoá một chỗ → đỏ 'bang con cho khong con: <tệp>:<dòng>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -67,6 +67,6 @@ evals:
     cmd: bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E8
     long_running: 50
     chay_rieng: true
-    paths: ["tools/e2e_templates/**", "tests/e2e/**", "tests/e2e-db/**"]
-    expected: "exit 0; bàn E8 chạy make e2e trọn ở bốn khổ rồi git diff 51ea28c0a..HEAD --name-only: danh sách 42 tệp gọi openSheet/shown (git grep ở gốc) không có tệp nào đổi ngoài tests/e2e/settle.spec.ts, và mọi bài của 42 tệp có trong báo cáo Playwright với kết quả qua. Chiều đỏ: sửa một spec gọi openSheet trên bản sao → bàn đỏ 'tep goi ham doi: <tệp>'; một bài của 42 tệp đỏ → bàn đỏ với tên bài."
+    paths: ["tools/e2e_templates/**", "tests/e2e/**", "tests/e2e-db/**", "_acceptance/cho-ngan-mo-xong-that/rang/**"]
+    expected: "exit 0; bàn E8 chạy trọn tests/e2e ở bốn khổ và 16 tệp bài của tests/e2e-db, với các bộ canh của cấu hình, rồi git diff 51ea28c0a..HEAD --name-only: 24 tệp nhập settle.ts ở gốc (con số 42 của hợp đồng không tái lập được, sổ d-20261221T221659Z-14) không có tệp nào đổi ngoài tests/e2e/settle.spec.ts, và mọi bài của 25 tệp bài gọi hàm chờ, thẳng hay qua tệp trợ giúp, có trong báo cáo Playwright với kết quả qua, trừ đúng các bài mà gốc cũng bỏ qua ở cùng khổ (rang/bo-qua-goc.txt). Chiều đỏ: sửa một spec gọi openSheet trên bản sao → bàn đỏ 'tep goi ham doi: <tệp>'; một bài của 25 tệp đỏ → bàn đỏ với tên bài; một bài bỏ qua mà gốc không bỏ qua → bàn đỏ 'bo qua ma goc khong bo qua: <bài>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

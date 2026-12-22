@@ -56,8 +56,8 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e/nut-cho-do.ts:215` | `.waitForFunction(` | sau `.waitForFunction(`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/settle.spec.ts:31` | `await page.waitForFunction(` | bản hàm cũ `openSheetCu`, đối chứng của hàng này: giữ nguyên lỗi là chủ ý |
 | `tests/e2e/settle.spec.ts:52` | `.poll(` | bản hàm cũ `shownCu`, đối chứng của hàng này: giữ nguyên lỗi là chủ ý |
-| `tests/e2e/settle.spec.ts:83` | `const el = document.querySelector(sheetAt);` | phép đo của chính hàng này, đọc ngay sau openSheet — không phải chờ |
+| `tests/e2e/settle.spec.ts:84` | `const el = document.querySelector(sheetAt);` | phép đo của chính hàng này, đọc ngay sau openSheet — không phải chờ |
 | `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts:468` | `await openPriceSheet(page);` | sau `await openPriceSheet(page);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/sua-thong-tin-can.spec.ts:105` | `await page.emulateMedia({ colorScheme });` | sau `await page.emulateMedia({ colorScheme });`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 
-Tổng: 48 hàng, 29 tệp.
+Tổng: 50 hàng, 29 tệp.
