@@ -5,7 +5,7 @@ slug: do-dau-ra-trang-khach
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [sdk]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-do-dau-ra-trang-khach-design.md

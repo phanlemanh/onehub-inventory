@@ -1,19 +1,42 @@
-# Review findings: do-dau-ra-trang-khach (vòng 2)
+# Review findings: do-dau-ra-trang-khach (vòng 3)
 
 ## Trong hợp đồng
 
-- **Phép đo tính customFields là «đã so» nhưng không thấy lộ khi mã đọc một trường riêng theo mã của nó** — `tests/support/customer-output.ts:113` · medium · AC: AC-4
-  valuesOf() cho kiểu Record chỉ hai giá trị {a: "[Tên]"} và {a: "0900 000 001"}, cộng undefined. Mọi giá trị chỉ có đúng khoá "a". Trong mã sản phẩm, customFields là bản ghi phẳng theo mã trường của sàn (huong_view, ghi_chu, phap_ly_rieng...; xem save-door.ts, events.ts, inventory-sample-data.ts) và được đọc theo mã. Khi đường gửi khách đọc customFields.<mã>, mọi lần dựng đều ra undefined, nên các lần dựng giống nhau và leaks() báo không lộ.   Đã chạy thử trên bản chép ngoài kho, dùng chính brokenDoors, sửa customer-copy.ts để nối thêm vào copyText: (a) `l.customFields?.chu_nha ?? ""` cho found = [] ở cả năm lớp; (b) `l.customFields?.["so_chu"] ? " x" : ""` cũng cho found = []. Đối chứng: nối JSON.stringify(l.customFields) thì đỏ đủ copy, page, copy-all.   AC-2 nêu đích danh «tên và số của chủ trong trường riêng của sàn», AC-4 hứa phép đo gọi tên trường bị lộ. Listing.customFields vẫn nằm trong `compared` và bài E2 khẳng định nó có mặt, nên kết quả xanh gây hiểu là đã đo. Ma trận (13) không bắt được vì leakCells chỉ có ô «value» (JSON cả bản ghi) và «present» cho kiểu Record.   Hướng sửa: dùng giá trị trả lời cho mọi khoá (ví dụ Proxy vẫn liệt kê được), hoặc điền các mã trường riêng có thật, và thêm một lần phá đọc theo mã. Hôm nay mã sản phẩm không có lộ kiểu này.
-- **Tầng thô chỉ được đo ở nấc giữa: lộ số tầng ở nấc thấp hoặc nấc cao vẫn xanh** — `tests/support/customer-output.ts:236` · low · AC: AC-4
-  SAME_BAND chỉ có một cặp («15A», «16»), cả hai ở nấc giữa. floorBand có ba nấc (1–10, 11–20, từ 21), và AC-2, AC-3 hứa «hai số tầng cùng nấc cũng cho kết quả như nhau», không giới hạn nấc nào. Listing.floor và Unit.floor là đầu vào công khai nên không được đo ở chỗ nào khác, trừ Unit.floor khi tin rao có giá trị riêng.   Đã chạy thử trên bản chép ngoài kho, dùng brokenDoors sửa customer-copy.ts để nối tầng thô khi parseInt(l.floor) > 20, rồi khi parseInt(l.floor) <= 10: leaks() trả found = [] ở cả năm lớp cho cả hai bản, dù khách đọc được đúng số tầng. Ô «raw floor» của leakCells cũng dựng từ chính SAME_BAND nên ma trận (13) không lộ ra chỗ thiếu này.   Hướng sửa: một cặp tầng cho mỗi nấc, so trong từng cặp. Hôm nay mã sản phẩm không lộ số tầng.
-- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): «hai số tầng cùng nấc» chỉ đo một cặp ở nấc trung, số tầng thô lộ ở nấc thấp và nấc cao vẫn xanh** — `tests/support/customer-output.ts:236` · high · AC: AC-4
-  `SAME_BAND = ["15A", "16"]` là cặp duy nhất dùng để đo tầng thô trong `leaks()` (dòng 267), trong ô «raw floor» của `leakCells()` (dòng 337-344) và trong các ca floor của E2, E3. `floorBand` có ba nấc (low, middle, high) và trường hợp null. AC-2 và AC-3 hứa hai số tầng cùng nấc cho kết quả như nhau, không giới hạn ở nấc trung. Ca (13) mang tên «every internal field × every way it can show», nhưng trục nấc tầng chỉ có một phần tử.  Đã chạy thử trên bản chép ngoài kho, dùng chính `brokenDoors` và `found`. Cửa chép được sửa để nối " tầng " + số tầng thô khi `floorBand === "low"`; chữ khách nhận thành «Giá chào 3,2 tỷ tầng 7», nhưng `found` = []. Với nấc "high", chữ có «tầng 28», `found` cũng = []. Chỉ khi điều kiện là "middle" phép đo mới gọi tên Listing.floor và Unit.floor. Sửa hàm đọc `floorBand` trong public-unit.ts để trả tầng thô ở nấc low hoặc high cũng cho `found` = [].  Bài đã ký chep-cho-khach-luat-an chỉ quét nhiều tầng ở chữ của luật ẩn, không đo tầng thô ở cửa chép, màn hay «Chép tất cả». Mã sản phẩm hôm nay không có lỗi lộ này.
+Không có mục nào.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hình dạng 5 (ma trận không viết trước): bảng ô của ca (13) sinh từ chính `valuesOf` mà nó phải canh, số ô chỉ in ra chứ không khẳng định**
+- **`paths` của E2 không theo kịp phép đo mới: E2 nay đo cả cửa chép, màn và «Chép tất cả» nhưng không khai các tệp ấy**
+  Người dùng thấy gì: Sau này có người sửa phần chép gửi khách hay màn Bảng hàng thì kết quả nghiệm thu đã ký của phép đo này có thể vẫn được coi là còn mới, dù nó cần đo lại.
+  Căn cứ: Người dùng không thấy gì khác và không lộ dữ liệu nào ở hôm nay; hậu quả chỉ là việc đo lại có thể không được nhắc, nên ghi lại như một hạn chế đã biết.
+  file: `_acceptance/do-dau-ra-trang-khach/evals.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **`expected` của E2 nói số khoá in ra bằng 52 + 24, nhưng bài nay in 81**
+  Người dùng thấy gì: Người đọc hồ sơ nghiệm thu thấy con số ghi là 76 nhưng kết quả chạy là 81, và một số phép đo mới chưa được mô tả, nên phải tự suy ra vì sao lệch.
+  Căn cứ: Phép đo đo nhiều hơn lời mô tả chứ không ít hơn, không ảnh hưởng người dùng hay dữ liệu, sửa chữ sau cũng rẻ.
+  file: `_acceptance/do-dau-ra-trang-khach/evals.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (không ghim thông điệp): ca (18) «an allowed read left out so that another fits» đỏ nhờ lần đọc bị bỏ, không gọi tên trường bị lộ**
+  Người dùng thấy gì: Một bài thử phòng lộ báo đỏ vì lý do khác chứ không vì phát hiện đúng thông tin nội bộ bị lộ, nên người đọc có thể tưởng phép đo bắt được kiểu lộ này trong khi nó không bắt được.
+  Căn cứ: Hôm nay không thông tin nào lộ, và kiểu lộ cố ý chờ một giá trị lạ đã nằm trong phần chủ kho chấp nhận là phép đo không bắt được.
+  file: `tests/do-dau-ra-trang-khach.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP, số đếm tự so với chính nó): số trường đã so được đối chiếu với cùng bộ đọc fieldsOf/readFields sinh ra nó**
+  Người dùng thấy gì: Nếu sau này cách mô tả dữ liệu đổi kiểu trình bày, một thông tin nội bộ mới có thể không được phép đo kiểm tới mà không ai được báo.
+  Căn cứ: Theo chính phát hiện này, hôm nay chưa trường nào bị sót và không lộ dữ liệu; rủi ro chỉ xuất hiện khi công cụ tạo dữ liệu thay đổi.
+  file: `tests/do-dau-ra-trang-khach.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (ma trận không viết trước): bảng ô của ca (13) sinh từ chính `valuesOf` mà nó phải canh, số ô chỉ in ra chứ không khẳng định (r2 · tệp đã đổi)**
   Người dùng thấy gì: Hôm nay không có gì lộ ra khách. Nhưng nếu sau này ai đó vô tình làm phép đo bỏ bớt vài lựa chọn của một ô nội bộ, bài kiểm vẫn báo xanh và không ai hay.
   Căn cứ: Không lộ dữ liệu ở bản hiện tại, chỉ là phép kiểm chưa tự canh được việc nó bị thu hẹp, nên ghi thành hạn chế đã biết là đủ.
   file: `tests/support/customer-output.ts`
@@ -62,4 +85,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-Cụm ngoài vùng phủ: cluster: n-a (không đo được — không eval nào khai paths, hoặc dưới ngưỡng cụm).
+⚠ Cụm ngoài vùng phủ: 2/4 lỗi rơi vào file không bộ đo nào phủ (_acceptance/do-dau-ra-trang-khach/evals.yaml) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.

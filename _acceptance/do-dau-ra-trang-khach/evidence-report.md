@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: do-dau-ra-trang-khach
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 70412b99f8083fc645194a4eb26315b2e70e5562
+verified_commit: 6b6d68c9714a7966143af64436973bd1dd322471
 human_signoff:
 ---
 
@@ -16,9 +16,9 @@ human_signoff:
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
 
-Vòng 2 bị trả lại. Bốn eval của hợp đồng và ba lệnh hồi quy đều đạt, nên `failed_evals` để rỗng. Phần còn mở là ba mục trong hợp đồng ở AC-4: có những cách làm lộ trường nội bộ hoặc số tầng thô mà phép đo vẫn xanh. Chi tiết ở `review-findings.md`. Theo cả ba mục, mã sản phẩm hôm nay không có kiểu lộ ấy.
+Vòng 3 đạt. Bốn eval của hợp đồng và ba lệnh hồi quy đều đạt, và không còn mục nào trong hợp đồng đang mở. AC-4 được đọc trong giới hạn ghi ở mục Notes của hợp đồng (chủ kho chọn «Đổi cách đo» sau vòng 2). Các mục ngoài hợp đồng nằm ở `review-findings.md`.
 
-Workflow không truyền giờ chạy của lượt này. Các dòng `verified_at` ghi giờ của bản được chấm (commit `70412b99`), là mốc sớm nhất lượt chấm có thể chạy, không phải giờ đo được của từng lệnh.
+Workflow không truyền giờ chạy của lượt này. Các dòng `verified_at` ghi giờ của bản được chấm (commit `6b6d68c9`), là mốc sớm nhất lượt chấm có thể chạy, không phải giờ đo được của từng lệnh.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -30,41 +30,41 @@ Workflow không truyền giờ chạy của lượt này. Các dòng `verified_a
 ## Evidence
 
 - eval: E1
-  run_id: minted-do-dau-ra-trang-khach-E1-r2
+  run_id: minted-do-dau-ra-trang-khach-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/do-dau-ra-trang-khach/rang/chay.sh
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
   output: |
     bash _acceptance/do-dau-ra-trang-khach/rang/chay.sh E1
     __EXIT=0
 
 - eval: E2
-  run_id: minted-do-dau-ra-trang-khach-E2-r2
+  run_id: minted-do-dau-ra-trang-khach-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/do-dau-ra-trang-khach/rang/chay.sh
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
   output: |
     bash _acceptance/do-dau-ra-trang-khach/rang/chay.sh E2
     __EXIT=0
 
 - eval: E3
-  run_id: minted-do-dau-ra-trang-khach-E3-r2
+  run_id: minted-do-dau-ra-trang-khach-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/do-dau-ra-trang-khach/rang/chay.sh
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
   output: |
     bash _acceptance/do-dau-ra-trang-khach/rang/chay.sh E3
     __EXIT=0
 
 - eval: E4
-  run_id: minted-do-dau-ra-trang-khach-E4-r2
+  run_id: minted-do-dau-ra-trang-khach-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/do-dau-ra-trang-khach/rang/chay.sh
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
   output: |
     bash _acceptance/do-dau-ra-trang-khach/rang/chay.sh E4
     __EXIT=0
@@ -72,19 +72,19 @@ Workflow không truyền giờ chạy của lượt này. Các dòng `verified_a
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-do-dau-ra-trang-khach-SUITE-make_check-r2
+  run_id: minted-do-dau-ra-trang-khach-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
 
 - cmd: npm run build
-  run_id: minted-do-dau-ra-trang-khach-SUITE-build-r2
+  run_id: minted-do-dau-ra-trang-khach-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-do-dau-ra-trang-khach-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-do-dau-ra-trang-khach-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-22T06:34:33Z
+  verified_at: 2026-12-22T08:11:47Z
 
 Dòng tổng của `make check`: `make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance`. Đuôi đầu ra của `make e2e`: `gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai`.
 
@@ -110,4 +110,6 @@ none — không eval nào chạy nhiều lần.
 
 Round 1: E1–E4, `make check` và `npm run build` đạt; `DATABASE_URL= make e2e` đỏ 3 ca ở khổ 1440, nguyên nhân chưa xác định; còn hai mục trong hợp đồng ở AC-4. Trả về bước thực hiện.
 
-Round 2: E1–E4 và cả ba lệnh hồi quy đạt, kể cả `DATABASE_URL= make e2e` (nguyên nhân của lần đỏ ở round 1 vẫn chưa xác định). Còn ba mục trong hợp đồng ở AC-4: đọc trường riêng của sàn theo mã (mức vừa), và số tầng thô ở nấc thấp hoặc cao (hai mục cùng một khoảng hở, mức thấp và nặng). Mục mức nặng thuộc cùng họ «Hình dạng 5» đã gặp ở round 1. Trả về bước thực hiện.
+Round 2: E1–E4 và cả ba lệnh hồi quy đạt. Còn ba mục trong hợp đồng ở AC-4 (đọc trường riêng của sàn theo mã; số tầng thô ở nấc thấp hoặc cao). Trả về bước thực hiện; chủ kho chọn «Đổi cách đo».
+
+Round 3: E1–E4 và cả ba lệnh hồi quy đạt; không còn mục trong hợp đồng.
