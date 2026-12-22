@@ -79,8 +79,13 @@ Bỏ quét hình thái: `bat_khi` của hàng đã cắt đủ phạm vi (dòng 
      trạng thái, pháp lý, tình trạng ở, mã nối căn với dòng của nó) chỉ đo được bằng cách thử giá trị. Chỗ lộ chờ đúng một giá trị
      ngoài các giá trị đã thử thì lọt.
   2. Chỗ lộ chỉ hiện ở một giá trị công khai, một tổ hợp giá trị công khai, hay một số lượng căn chưa thử. Đã thử: bốn loại hình × mức
-     nội thất, căn studio, bốn mức giá, mọi tầng từ 0 tới 60 cùng vài tầng có chữ, căn không có toà, căn chưa có trong danh mục, gửi
-     một tới ba căn, có căn đang giao dịch đứng cạnh.
-  3. Chặng ngoài đường được đo: bước tính phí của màn đứng giữa dòng lưới và ngăn gửi, và ngăn «Gửi cho khách» trong trình duyệt (lời
+     nội thất, căn studio, bốn mức giá, mọi tầng từ 0 tới 60 cùng vài tầng có chữ, căn không có toà, căn
+     chưa có trong danh mục (có và không có số liệu riêng), bán và cho thuê, gửi một tới ba căn, có căn đang giao dịch đứng cạnh.
+  3. Bước dựng dòng lưới của Bảng hàng đọc nhiều thông tin nội bộ để hiện cho người trong sàn, nên phép đo không đếm lần đọc ở bước ấy; nó
+     kiểm phần sau: không ô nào của dòng lưới được ra tới chữ khách nhận. Chỗ lộ mà bước dựng dòng lưới và màn cùng phối hợp, chỉ ở đúng
+     một giá trị chưa thử, thì lọt.
+  4. Chặng ngoài đường được đo: bước tính phí của màn đứng giữa dòng lưới và ngăn gửi, và ngăn «Gửi cho khách» trong trình duyệt (lời
      chào mặc định, chữ chia sẻ của điện thoại). Bài của hàng 16a giữ một phần chặng sau.
-  4. Mã cố tình viết để né phép đo (vd nhận ra bản theo dõi rồi đổi cách chạy).
+  5. Mã cố tình viết để né phép đo (vd nhận ra bản theo dõi rồi đổi cách chạy).
+  6. Từ trong bảng nhãn và cách viết số: bản viết tay dùng chung với sản phẩm, nên một nhãn sai hiện giống nhau ở cả hai bên. Hai thứ này
+     chỉ nhận giá trị công khai.

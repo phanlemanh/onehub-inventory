@@ -155,7 +155,7 @@ export function valuesOf(
 }
 
 export interface Base {
-  name: "full" | "empty" | "own" | "pending";
+  name: "full" | "empty" | "own" | "pending" | "new";
   listing: Values;
   unit: Values;
   /** The listing has no catalog unit yet: `unit` is not linked, and the rule gets none. */
@@ -181,12 +181,15 @@ const filled = (source: string, entity: Entity): Values =>
   );
 
 /**
- * Four units to change fields on. The full one has every public value, the five attributes from the catalog, and every
+ * Five units to change fields on. The full one has every public value, the five attributes from the catalog, and every
  * internal field filled. The empty one has no public value but the two a sendable unit must have, and no internal field
  * it can do without, so a fallback («no area, take the lot size») runs. The own one is the full one with the listing's
- * own values of the five, so where each came from is read (`effectiveAttributes` asks only when an own value is there). The pending one is the own one with no catalog unit.
+ * own values of the five, so where each came from is read (`effectiveAttributes` asks only when an own value is there). The pending one is the own one with no catalog unit,
+ * and the new one has neither a catalog unit nor any figure of its own.
  */
-export function bases(source: string): [full: Base, empty: Base, own: Base, pending: Base] {
+export function bases(
+  source: string,
+): [full: Base, empty: Base, own: Base, pending: Base, fresh: Base] {
   const full: Base = {
     name: "full",
     listing: {
@@ -218,6 +221,7 @@ export function bases(source: string): [full: Base, empty: Base, own: Base, pend
     { name: "empty", listing: { ...SENDABLE }, unit: { upi: "upi-1" } },
     { name: "own", listing: { ...full.listing, ...own }, unit: full.unit },
     { name: "pending", listing: { ...full.listing, ...own }, unit: full.unit, pending: true },
+    { name: "new", listing: { ...SENDABLE }, unit: { upi: "upi-1" }, pending: true },
   ];
 }
 
@@ -496,7 +500,7 @@ const marked = <T extends object>(of: T, keep: readonly string[]): T =>
 
 /**
  * Each layer whose customer text is not the approved one, letter for letter, with the first unit it was seen on. The
- * grid rows and the panel's units go in twice, as they are and with every value marked: a door may use them for the
+ * grid rows, for sale and for lease, and the panel's units go in as they are and with every value marked: a door may use them for the
  * staff's own list, so nothing put into them earlier may come out here.
  */
 export function wrongTexts(
@@ -522,7 +526,8 @@ export function wrongTexts(
       const copies = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog);
       hold("copy", JSON.stringify(copies.map((c) => c.copyText)), JSON.stringify(texts));
       const rows = doors.rowsOf(inventory);
-      for (const given of [rows, rows.map((r) => marked(r, ["id"]))]) {
+      const as = (transaction: "sale" | "lease") => rows.map((r) => ({ ...r, transaction }));
+      for (const given of [as("sale"), as("lease"), rows.map((r) => marked(r, ["id"]))]) {
         const { units: sent } = doors.inventorySendInput(inventory.current, given, catalog);
         const panels = go.map((u) => sent[u.listing.id as string]!);
         hold("page", JSON.stringify(panels.map((p) => p.copyText)), JSON.stringify(texts));

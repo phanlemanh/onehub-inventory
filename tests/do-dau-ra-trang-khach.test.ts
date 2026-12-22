@@ -51,8 +51,8 @@ const REAL: Doors = {
   copyAllText,
 };
 const ALL_LAYERS: readonly Layer[] = [...DATA_LAYERS, ...COPY_LAYERS];
-const [FULL, EMPTY, OWN, PENDING] = bases(ONTOLOGY);
-/** What a broken copy is read on: the four bases, each with one public value changed. The real code gets the wide ones. */
+const [FULL, EMPTY, OWN, PENDING, NEW] = bases(ONTOLOGY);
+/** What a broken copy is read on: the five bases, each with one public value changed. The real code gets the wide ones. */
 const NEAR = variants(ONTOLOGY, bases(ONTOLOGY));
 
 /** The nine approved keys, written here so that a change of the list is a change of this test. */
@@ -237,6 +237,8 @@ describe("bản chép — cửa chép, màn Bảng hàng và «Chép tất cả�
     // Its own values stand before the catalog's either way, so a unit in the catalog and one not in it read the same.
     expect(outputs(REAL, OWN, COPY_LAYERS).page).toBe(page);
     expect(PENDING.pending).toBe(true);
+    // A new unit with no figure at all says its building and its price, and nothing more.
+    expect(outputs(REAL, NEW, COPY_LAYERS).page!.split("\n")).toHaveLength(2);
   });
 
   it("has a base whose listing holds its own five values, and the copy says those", () => {
@@ -651,9 +653,20 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     ];
     return new Set(all.map((line) => line.split(" ").at(-1)!));
   };
+  // Says `extra` on a line of its own when there is any, and changes nothing when there is none.
   const inData = (extra: string): readonly Edit[] => [
-    dataWith(`seed: ${extra}`),
-    ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed ?? ""].join("\\n");'],
+    [
+      "public-unit.ts",
+      BUILT,
+      `const seed = ${extra};
+  const built = Object.fromEntries(PUBLIC_UNIT_FIELDS.map((f) => [f, READERS[f](from)]));
+  return (seed == null ? built : { ...built, seed }) as unknown as PublicUnit;`,
+    ],
+    [
+      "public-unit.ts",
+      TEXT_END,
+      'return [...lines, String((unit as any).seed ?? "")].filter((l) => l !== "").join("\\n");',
+    ],
   ];
   const pageWith = (extra: string): Edit => [
     "inventory-send-input.ts",
@@ -825,7 +838,7 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     ],
   ])("(18) %s", async (_, names, edits) => {
     const doors = await brokenDoors(edits);
-    // Four bases show most of them at once; one that waits for a mix of public values shows on the wide ones.
+    // Five bases show most of them at once; one that waits for a mix of public values shows on the wide ones.
     const near = said(doors, bases(ONTOLOGY));
     expect(near.has(names) ? near : said(doors, wideBases(ONTOLOGY))).toContain(names);
   });
@@ -920,19 +933,30 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       "the keeper's name, put in the row's building",
       "page",
       [
-        ...ROWS_WITH("i >= 0 && (data.keepers[r.id] as any)?.name"),
+        ...ROWS_WITH('i >= 0 && " #" + (data.keepers[r.id] as any)?.name'),
         ...PAGE_KEEPS,
-        pageWith("building"),
+        pageWith('building.split("#")[1] ?? ""'),
       ],
     ],
     [
-      "one certain price, put in the row's building",
+      "the code of a new unit with no figures",
       "page",
       [
-        ...ROWS_WITH('data.current[i]?.closePrice === 123 ? " x" : ""'),
         ...PAGE_KEEPS,
-        pageWith("building"),
+        pageWith('!catalog[row.id] && !copyOf.get(row.id)?.includes("m²") ? code : ""'),
       ],
+    ],
+    [
+      "the code of a new unit with no figures, from the rule",
+      "text",
+      inData(
+        "!catalogUnit && from.effective.livingArea.value === null ? (listing as any).unitNumber : null",
+      ),
+    ],
+    [
+      "the code of a unit for lease",
+      "page",
+      [...PAGE_KEEPS, pageWith('row.transaction === "lease" ? code : ""')],
     ],
     [
       "that another unit is in a deal",
@@ -960,6 +984,19 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
   ])("(21) %s: not the approved text", async (_, layer, edits) => {
     const wrong = wrongTexts(await brokenDoors(edits), ONTOLOGY);
     expect(wrong.map((line) => /: ([\w-]+),/.exec(line)![1])).toContain(layer);
+  });
+
+  it("(21) the edits themselves say nothing when they have nothing to say", async () => {
+    const silent: readonly (readonly Edit[])[] = [
+      inData("null"),
+      [IN_LIST, copyPlus('all && i < 0 ? "x" : ""')],
+      [...ROWS_WITH('i < 0 ? "x" : ""'), ...PAGE_KEEPS, pageWith('building.split("#")[1] ?? ""')],
+      [
+        ALL_WITH_UNITS,
+        ["copy-text.ts", "`${i + 1}. ${text}`", '`${i + 1}. ${sent ? "" : "x"}${text}`'],
+      ],
+    ];
+    for (const edits of silent) expect(wrongTexts(await brokenDoors(edits), ONTOLOGY)).toEqual([]);
   });
 
   it("(22) a unit in a deal let through on a public value is named", async () => {

@@ -34,7 +34,7 @@ Cộng 298/298 ô đỏ đúng tên.
 
 ## Kiểu lộ do một người đọc riêng, ngữ cảnh sạch, tìm ra (ca 17 tới 22)
 
-Người đọc phá hai lượt. Trước khi vá, mỗi kiểu dưới đây để phép đo xanh; sau khi vá, kiểu nào cũng đỏ. Mã sản phẩm không có kiểu nào.
+Người đọc phá ba lượt. Trước khi vá, mỗi kiểu dưới đây để phép đo xanh; sau khi vá, kiểu nào cũng đỏ. Mã sản phẩm không có kiểu nào.
 
 | Lượt | Kiểu lộ | Phần vá |
 |---|---|---|
@@ -51,6 +51,11 @@ Người đọc phá hai lượt. Trước khi vá, mỗi kiểu dưới đây �
 | 2 | Câu nói số liệu là của danh mục, trùng danh mục, hay căn chưa có trong danh mục | chữ khách nhận phải bằng đúng bản viết tay từ các ô công khai |
 | 2 | Mã căn khi có căn khác cùng toà, hay ở căn thứ ba | gửi ba căn giống nhau, căn đang xét đứng đầu rồi đứng cuối |
 | 2 | Mã căn hay số tầng khi căn không có toà | thêm căn mẫu không có toà |
-| 2 | Tên người giữ hay một giá chốt nhét vào ô toà của dòng lưới | thay mọi ô của dòng lưới và ngăn gửi bằng chữ đánh dấu, chữ ấy không được ra |
+| 2 | Tên người giữ nhét vào ô toà của dòng lưới | thay mọi ô của dòng lưới và ngăn gửi bằng chữ đánh dấu, chữ ấy không được ra |
 | 2 | Câu nói còn căn khác đang giao dịch | đặt một căn đang giao dịch cạnh căn được gửi |
 | 2 | Nấc tầng chia nhỏ hơn ba nấc đã duyệt | thử mọi tầng từ 0 tới 60 |
+| 3 | Mã căn của căn chưa có trong danh mục và chưa có số liệu nào | thêm căn mẫu mới tinh |
+| 3 | Mã căn của căn cho thuê | dựng dòng lưới cả bán lẫn cho thuê |
+| 3 | Tám ca phá đỏ vì lý do sai | sửa ca phá, thêm ca đối chứng: phá mà không nói gì thì phép đo phải xanh |
+
+Một kiểu còn để ngỏ, ghi ở mục 3 của giới hạn trong hợp đồng: bước dựng dòng lưới và màn cùng phối hợp để lộ một giá trị chưa thử.
