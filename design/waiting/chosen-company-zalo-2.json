@@ -1,0 +1,33 @@
+{
+  "id": "chosen-company-zalo-2",
+  "kind": "chosen",
+  "item": "chosen:company-zalo",
+  "choices": [
+    {
+      "kind": "navigation",
+      "what": "the entry stands after the admin log in Settings, with a speech bubble as its icon",
+      "where": "src/app/(app)/nav.ts:191",
+      "basis": "it follows the other places only the company admin opens"
+    },
+    {
+      "kind": "actions",
+      "what": "the notice of a lost connection carries one button that opens this page and does not offer a new scan",
+      "where": "src/modules/messaging/ui/channel-notice.tsx:28",
+      "basis": "AC-5: a lost connection comes back by itself"
+    },
+    {
+      "kind": "states",
+      "what": "where a code expired or was declined, a faint code symbol stands in the square the code had",
+      "where": "src/components/candidate/code-dialog.tsx:70",
+      "basis": "the dialog keeps its size between steps and the old code cannot be scanned"
+    },
+    {
+      "kind": "words",
+      "what": "three short sentences the contract does not list: no code came, the channel was disconnected, the disconnection failed",
+      "where": "src/modules/messaging/ui/copy.ts:49",
+      "basis": "design/language.md"
+    }
+  ],
+  "chosen_on": "2026-12-22",
+  "filed": "53fd8ec849971098"
+}

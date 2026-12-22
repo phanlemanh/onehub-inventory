@@ -1,5 +1,6 @@
 // The sentences of the brokerage's messaging channel, word for word as the owner approved them (row ZL-1: the state
 // table of the design and task 7 of the plan). The chat app's name is the label of row 13a's lead source.
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { formatDate, formatTime } from "@/lib/format";
 
@@ -17,6 +18,45 @@ const EXPIRED: Record<ExpiredReason, (at: string) => string> = {
     `Số này được mở ở ${ZALO} trên máy tính hoặc trình duyệt lúc ${at}. ${RESCAN}`,
   "key-missing": (at) => `Dịch vụ không còn giữ phiên đăng nhập từ ${at}. ${RESCAN}`,
 };
+
+/** The words of the settings page that do not depend on a time. */
+export const CHANNEL_COPY = {
+  status: LABELS.StandardStatus.pref,
+  states: {
+    new: "Chưa nối",
+    connected: "Đã nối",
+    lost: "Mất kết nối",
+    expired: "Hết phiên",
+    disconnected: "Đã ngắt",
+  } satisfies Record<ChannelView["state"], string>,
+  before: [
+    `Dùng một số ${ZALO} riêng của sàn, không dùng số của một người.`,
+    `Nối xong thì đừng mở số này bằng ${ZALO} trên máy tính hay trình duyệt: mở ở đó thì kết nối ở đây mất.`,
+    `${ZALO} không chính thức hỗ trợ cách nối này; số của sàn có thể bị ${ZALO} hạn chế.`,
+  ],
+  connect: `Nối ${ZALO}`,
+  rescan: "Quét lại mã",
+  disconnect: "Ngắt",
+  account: `Tên trên ${ZALO}`,
+  by: "Người nối",
+  lastMessage: "Tin gần nhất tới số này",
+  lastMessageHint: "Chỉ ghi giờ, không giữ nội dung tin.",
+  noMessage: "Chưa có",
+  code: {
+    title: `Quét mã để nối ${ZALO} của sàn`,
+    steps: `Trên điện thoại giữ số của sàn: mở ${ZALO}, bấm biểu tượng quét mã, quét mã này rồi bấm ${SIGN_IN}.`,
+    alt: `Mã để quét bằng ${ZALO}`,
+    failed: "Chưa lấy được mã.",
+    "new-code": "Lấy mã mới",
+    retry: FRAME_COPY.retry,
+  },
+  off: {
+    keep: "Giữ kết nối",
+    what: `Sản phẩm thôi nhận tin tới số này. Muốn nối lại thì phải quét mã. Muốn gỡ hẳn thiết bị này khỏi ${ZALO}, đăng xuất nó trong ${ZALO} trên điện thoại.`,
+    done: `Đã ngắt ${ZALO} của sàn.`,
+    failed: `Chưa ngắt được ${ZALO} của sàn. Bạn thử lại.`,
+  },
+} as const;
 
 const withDay = (at: string | undefined) => `${formatTime(at)} ngày ${formatDate(at)}`;
 
@@ -44,6 +84,16 @@ export function channelSentence(view: ChannelView, now: Date): string {
       return view.disconnectedBy ? `${view.disconnectedBy} ngắt lúc ${at}.` : `Đã ngắt lúc ${at}.`;
     }
   }
+}
+
+/** Who connected the account and when; the time alone when that person has left. */
+export function connectedByLine(view: ChannelView): string {
+  return [view.connectedBy, withDay(view.connectedAt)].filter(Boolean).join(" · ");
+}
+
+/** When the last message of a person came. */
+export function lastMessageLine(view: ChannelView): string {
+  return view.lastMessageAt ? withDay(view.lastMessageAt) : CHANNEL_COPY.noMessage;
 }
 
 /** How long a code can still be scanned, or null when its time is over. */

@@ -125,6 +125,8 @@ describe("tap-cap-bang-tich", () => {
     "admin-log",
     // Row 18a: the handover of the locked members; only the team lead opens it.
     "handover",
+    // Row ZL-1: the brokerage's own Zalo number; only the company admin opens it.
+    "company-zalo",
   ];
   const ROLES = ["ListAgent", "BuyerAgent", "TeamLead", "CompanyAdmin"];
 
@@ -132,7 +134,7 @@ describe("tap-cap-bang-tich", () => {
   let realPairs: ReturnType<typeof pairs> | undefined;
   const real = () => (realPairs ??= pairs(ROOT));
 
-  it("60 pairs, and every other screen of the register with its reason", () => {
+  it("64 pairs, and every other screen of the register with its reason", () => {
     const { pairs: all, outside } = real();
     const got = all.map((p) => `${p.screen}×${p.role}`).sort();
     const want = SCREENS.flatMap((s) => ROLES.map((r) => `${s}×${r}`)).sort();
@@ -141,8 +143,6 @@ describe("tap-cap-bang-tich", () => {
       proto: "dev",
       "proto-can-cu-tra-gia": "dev",
       "proto-ghi-cuoc-goi": "dev",
-      // Row ZL-1: declared ahead at its scope gate, no page yet.
-      "company-zalo": "planned",
       "proto-permitted-actions": "dev",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);
@@ -151,6 +151,10 @@ describe("tap-cap-bang-tich", () => {
       "admin-log×BuyerAgent",
       "admin-log×ListAgent",
       "admin-log×TeamLead",
+      // Row ZL-1: only the company admin holds viewMessagingChannel.
+      "company-zalo×BuyerAgent",
+      "company-zalo×ListAgent",
+      "company-zalo×TeamLead",
       // Row 13a, Hỏi-6: the company admin holds no viewContacts.
       "contacts×CompanyAdmin",
       // Row 18a: only the team lead holds listHandovers.
@@ -186,12 +190,12 @@ describe("tap-cap-bang-tich", () => {
       "export default function Page() {\n  return null;\n}\n",
     );
     const { pairs: all } = pairs(dir);
-    expect(all).toHaveLength(64);
+    expect(all).toHaveLength(68);
     expect(all.filter((p) => p.screen === "thu-them").map((p) => p.role)).toEqual(ROLES);
     // Đối chứng: the same reader on the real register gives 48 (row IA-1 added the look of the app, row IA-2 the
     // profile and the companies, row 13a the Contacts screen, row 19a the permission table and the admin log, row 18a
     // the handover).
-    expect(real().pairs).toHaveLength(60);
+    expect(real().pairs).toHaveLength(64);
   });
 });
 
@@ -276,6 +280,7 @@ describe("thanh-ben-khop-so-man", () => {
       "/settings/members",
       "/settings/profile",
       "/settings/roles",
+      "/settings/zalo",
     ]);
     expect(navProblems(ENTRIES, t.screens)).toEqual([]);
   });

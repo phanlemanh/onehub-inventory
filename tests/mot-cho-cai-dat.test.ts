@@ -59,6 +59,8 @@ const MATRIX: Record<string, Record<Role, boolean>> = {
   // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
   "Bảng quyền": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
   "Nhật ký quản trị": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
+  // Row ZL-1: the brokerage's own Zalo number.
+  "Zalo của sàn": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
   "Nhãn riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
@@ -142,6 +144,7 @@ describe("mot-cho-cai-dat", () => {
       // Row 19a: right after the members, for the company admin (Hỏi-1, Hỏi-2).
       "Bảng quyền",
       "Nhật ký quản trị",
+      "Zalo của sàn",
       "Nhãn riêng",
       "Trường riêng",
       "Từ điển giá trị",
@@ -152,8 +155,8 @@ describe("mot-cho-cai-dat", () => {
     for (const g of groups) for (const t of g.items) expect(t).not.toMatch(/\d/);
   });
 
-  it("matrix: 4 roles × 11 places, each cell as written", () => {
-    expect(checkMatrix(NAV)).toBe(44); // row 19a: + the permission table and the admin log
+  it("matrix: 4 roles × 12 places, each cell as written", () => {
+    expect(checkMatrix(NAV)).toBe(48); // row 19a: + the permission table and the admin log; row ZL-1: + the messaging channel
   });
 
   it("matrix · break: members without its action is caught", () => {
@@ -192,6 +195,7 @@ describe("mot-cho-cai-dat", () => {
       "/settings/handover",
       "/settings/roles",
       "/settings/admin-log",
+      "/settings/zalo",
       "/settings/labels",
       "/settings/fields",
       "/settings/aliases",

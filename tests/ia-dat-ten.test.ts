@@ -112,7 +112,7 @@ describe("design/ia.md naming rules", () => {
       "admin-log",
       "appearance",
       "company-layer",
-      // Row ZL-1: the brokerage's Zalo connection, a place of the company's group (planned until its S3).
+      // Row ZL-1: the brokerage's Zalo connection, a place of the company's group.
       "company-zalo",
       // Row 18a: the handover of a locked member's listings and contacts (planned until its S3 builds it).
       "handover",
