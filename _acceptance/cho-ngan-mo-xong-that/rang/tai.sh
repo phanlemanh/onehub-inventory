@@ -8,9 +8,7 @@ export E2E_CPU_THROTTLE=4 NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY=
 SPEC=tests/e2e/settle.spec.ts
 LOAD=(--repeat-each=20 --workers=8 --reporter=line)
 
-# The new waits only: the controls («…: ham cu …») time the old wait, which a slowed CPU fools 78 times in 80, not 80;
-# they run in E2, E3 and E5, and the control below is the load's own.
-out=$(npx playwright test "$SPEC" --grep @cho --grep-invert "ham cu" "${LOAD[@]}" 2>&1); rc=$?
+out=$(npx playwright test "$SPEC" --grep @cho "${LOAD[@]}" 2>&1); rc=$?
 printf '%s\n' "$out" | sed $'s/\033\\[[0-9;]*m//g' | grep -aE '^ +[0-9]+\) |Error: ' | head -40
 printf '%s\n' "$out" | tail -8
 total=$(printf '%s\n' "$out" | grep -oE '[0-9]+ passed' | tail -1)

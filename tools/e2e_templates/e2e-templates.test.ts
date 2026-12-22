@@ -961,7 +961,11 @@ test("a new banner wait", async ({ page }) => {
   it(
     "every test of CHO_TESTS carries the @cho tag, and removing it from one names that test",
     () => {
-      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(18);
+      // The controls that call the old waits are not in the list: a repeat run would time the old wait, not this one.
+      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(15);
+      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]!.filter((t) => t.includes("ham cu"))).toEqual(
+        [],
+      );
       expect(CHO_TESTS["tests/e2e/frame.spec.ts"]).toEqual(
         expect.arrayContaining([
           "losing the network shows a banner that leaves when it is back",
@@ -1139,7 +1143,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   // The old waits kept as the control of cho-ngan-mo-xong-that: 48 rows at the base, these two are the only new ones.
   ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
   ["tests/e2e/settle.spec.ts", 52, ".poll("],
-  ["tests/e2e/settle.spec.ts", 83, "const el = document.querySelector(sheetAt);"],
+  ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
   ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 468, "await openPriceSheet(page);"],
   ["tests/e2e/sua-thong-tin-can.spec.ts", 105, "await page.emulateMedia({ colorScheme });"],
 ];
