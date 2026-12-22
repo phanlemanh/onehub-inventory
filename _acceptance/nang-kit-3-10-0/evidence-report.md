@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5a23bbf0172dddbea39c865e728f8c5d9ef10f8c
+verified_commit: 1915d4c7621da9570f32d7c8086a935ee5718835
 human_signoff: Phan Le Manh 2026-12-21
 ---
 
@@ -183,3 +183,7 @@ none — every multi-run eval is uniform
 Round 1: BLOCKED — ha tang (khong phai loi code); chu ky chay lai o round sau.
 Round 2: BLOCKED — e2e suite bi cong cu cat (timeout); E1-E7 xanh va duoc mang sang round 3.
 Round 3: E9 (CI chua xong tren HEAD) va E10 (.next cu tren worktree mini dung chung) do ha tang o lan chay dau; chay lai tren 5a23bbf0 voi CI da xong: E8, E9, E10, E11, E12 va hai lenh suite xanh; E1-E7 mang sang tu round 2.
+
+### Re-pin lần 1 — 2026-12-22, do gộp main d2639df8a (#385) vào nhánh nâng kit
+run_id: repin-20261222T014915Z-25424
+sha: 1915d4c7621da9570f32d7c8086a935ee5718835 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5a23bbf (paths không giao phần đổi, không chạy lại): E1←minted-nang-kit-3-10-0-E1-r2, E2←minted-nang-kit-3-10-0-E2-r2, E3←minted-nang-kit-3-10-0-E3-r2, E4←r2-l4-1-20261220062529, E5←minted-nang-kit-3-10-0-E5-r2, E7←minted-nang-kit-3-10-0-E7-r2, E9←50777091638 · chạy lại theo phần đổi: E12 (vùng bị chạm: DESIGN.md), E6 (vùng bị chạm: _acceptance/nang-kit-3-10-0/contract.md), E8 (vùng bị chạm: DESIGN.md), E10 (lệnh trùng một suite chung — suite luôn chạy), E11 (vùng bị chạm: _acceptance/nang-kit-3-10-0/card.html)
