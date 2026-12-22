@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 804c8abeecad3c82c226829bf70ac88772053a54
+verified_commit: b42ff25107e6d1a5c4db575ff304a49c0ecb927c
 human_signoff:
 ---
 
@@ -142,3 +142,7 @@ trưa 21/12 nó mất 8,6–16,8 s. Đây là số của một lượt CI, ngoà
 Lượt mở lúc 03:00Z ngày 22/12 (wf_3207ffe0-296, đỉnh 43451f95f) dừng lúc 03:24Z, không ra kết luận và không ghi
 round-tally: E1–E5 trả mã 127 vì `cmd` trong evals.yaml nằm trong nháy kép. Trước đó một lượt mở lúc 01:48Z
 (wf_60e9a9d7-b8c) dừng sau dưới một phút để nhường Studio cho lượt ghim #374. Dòng sổ `d-20261222T032706Z-13`.
+
+### Re-pin lần 1 — 2026-12-22, do gop main 40202dc63 (#394, #401)
+run_id: repin-20261222T045534Z-63337
+sha: b42ff25107e6d1a5c4db575ff304a49c0ecb927c · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: _acceptance/nap-tep-chon-tep-ro/decisions.jsonl), E2 (vùng bị chạm: design/intake/chon-tep.yaml), E3 (vùng bị chạm: design/intake/chon-tep.yaml), E4 (vùng bị chạm: _acceptance/nap-tep-chon-tep-ro/card-plain.json), E5 (vùng bị chạm: _acceptance/nap-tep-chon-tep-ro/decisions.jsonl), E6 (lệnh trùng một suite chung — suite luôn chạy)
