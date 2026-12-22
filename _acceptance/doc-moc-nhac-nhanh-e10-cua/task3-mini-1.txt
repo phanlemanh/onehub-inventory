@@ -1,0 +1,150 @@
+=== e10
+gia: 300 căn, 5000 việc, trung vị 64 ms
+AssertionError: gia: the status-event read does not use listing_events_listing_idx: expected 'Unique  (cost=3993.57..3993.58 rows=1…' to contain 'listing_events_listing_idx'
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+=== exit 1
+=== moi-luat
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+=== exit 0
+=== cach-ly
+HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+HỎNG luat-doc-ghi-theo-san: in ok 0 lần, cần đúng 1
+  [pha-thu bo-ep-luat] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: agreements chưa bật và ép luật theo dòng
+  [pha-thu bo-ep-luat] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu bo-ep-luat] HỎNG vai-api-chi-cham-bang-co-luat: public.agreements — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu goc-nhin-bo-ep-luat] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: saved_view chưa bật và ép luật theo dòng
+  [pha-thu goc-nhin-bo-ep-luat] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu goc-nhin-bo-ep-luat] HỎNG vai-api-chi-cham-bang-co-luat: public.saved_view — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu lop-rieng-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fields chưa bật và ép luật theo dòng
+  [pha-thu lop-rieng-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu lop-rieng-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.company_fields — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu thue-phi-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_items chưa bật và ép luật theo dòng
+  [pha-thu thue-phi-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu thue-phi-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.company_fee_items — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu can-chao-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listings chưa bật và ép luật theo dòng
+  [pha-thu can-chao-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu can-chao-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.listings — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu anh-can-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listing_photos chưa bật và ép luật theo dòng
+  [pha-thu anh-can-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu anh-can-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.listing_photos — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu muc-thue-phi-bo-ep-rls] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_schedule_versions chưa bật và ép luật theo dòng
+  [pha-thu muc-thue-phi-bo-ep-rls] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu muc-thue-phi-bo-ep-rls] HỎNG vai-api-chi-cham-bang-co-luat: public.company_fee_schedule_versions — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu muc-thue-phi-bo-ep-rls] HỎNG muc-thue-phi: đối chứng — quản trị sàn A thấy 4 mức
+  [pha-thu lich-su-khong-ep-rls] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: listing_events chưa bật và ép luật theo dòng
+  [pha-thu lich-su-khong-ep-rls] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu lich-su-khong-ep-rls] HỎNG vai-api-chi-cham-bang-co-luat: public.listing_events — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu gui-link-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: share_link chưa bật và ép luật theo dòng
+  [pha-thu gui-link-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu gui-link-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.share_link — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu luot-goi-ai-khong-ep] HỎNG moi-bang-cong-ty-ep-luat-theo-dong: import_ai_call_days chưa bật và ép luật theo dòng
+  [pha-thu luot-goi-ai-khong-ep] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luot-goi-ai-khong-ep] HỎNG vai-api-chi-cham-bang-co-luat: public.import_ai_call_days — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu luat-them-khong-kiem] HỎNG a-khong-them-dong-ten-b: câu chạy được — insert into agreements (company_id, kind, direction, counterparty, data_classes, valid_from, approved_by)
+  [pha-thu luat-them-khong-kiem] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-them-khong-kiem-doi-tac] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-ghi-for-all-doi-tac] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-xoa-doi-tac] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu nhap-excel-xoa-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu nhap-excel-xoa-mo] HỎNG nhap-excel-theo-san: đối chứng — người nhập xoá được 0 lần chào của lần nhập
+  [pha-thu nhap-excel-can-cho-cheo-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu nhap-excel-can-cho-cheo-san] HỎNG nhap-excel-can-cho-theo-san: câu chạy được — insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ('00000000-0000-4000-8000-0000000c0101', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000c0111', true)
+  [pha-thu nhap-excel-moi-noi-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu nhap-excel-moi-noi-mo] HỎNG nhap-excel-moi-noi-cua-minh: câu chạy được — insert into listing_units (listing_id, company_id, upi, open) values ('00000000-0000-4000-8000-0000000c0212', '00000000-0000-4000-8000-00000000000a', 'upi-mau-1', false)
+  [pha-thu gan-can-danh-muc-luat-cu] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu gan-can-cho-luat-cu] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+HỎNG pha-thu-luat-them-khong-kiem: luat-them-khong-kiem: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; luat-them-khong-kiem-doi-tac: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; luat-ghi-for-all-doi-tac: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau' ; luat-xoa-doi-tac: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; nhap-excel-xoa-mo: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: listings' ; gan-can-danh-muc-luat-cu: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: listing_units — luật listing_units_insert_by_permission kiểm không đúng dạng cho phép' ; gan-can-cho-luat-cu: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: listing_pending_units — luật listing_pending_units_insert_by_permission kiểm không đúng dạng cho phép'
+  [pha-thu luat-doc-mo] HỎNG chua-dat-san-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo] HỎNG san-rong-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo] HỎNG ket-noi-da-dung-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo] HỎNG a-thay-thoa-thuan-cua-minh-va-hop-tac: agreements trả {00000000-0000-4000-8000-00000000000a/catalog_source,00000000-0000-4000-8000-00000000000b/company_partnership,00000000-0000-4000-8000-00000000000b/listing_channel}
+  [pha-thu luat-doc-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-doc-mo-hoac-true] HỎNG chua-dat-san-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo-hoac-true] HỎNG san-rong-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo-hoac-true] HỎNG ket-noi-da-dung-khong-thay-gi: agreements (3 dòng)
+  [pha-thu luat-doc-mo-hoac-true] HỎNG a-thay-thoa-thuan-cua-minh-va-hop-tac: agreements trả {00000000-0000-4000-8000-00000000000a/catalog_source,00000000-0000-4000-8000-00000000000b/company_partnership,00000000-0000-4000-8000-00000000000b/listing_channel}
+  [pha-thu luat-doc-mo-hoac-true] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-doc-mo-khac-san] HỎNG a-thay-thoa-thuan-cua-minh-va-hop-tac: agreements trả {00000000-0000-4000-8000-00000000000b/company_partnership,00000000-0000-4000-8000-00000000000b/listing_channel}
+  [pha-thu luat-doc-mo-khac-san] HỎNG a-khong-chuyen-dong-sang-b: câu chạy được — update agreements set company_id = '00000000-0000-4000-8000-00000000000b'
+  [pha-thu luat-doc-mo-khac-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luat-doc-mo-khac-san] HỎNG a-ghi-duoc-dong-cua-minh: sửa được 0 dòng, cần 1
+  [pha-thu ma-rieng-doc-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu chu-nha-khong-cua-minh] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu chu-nha-khong-cua-minh] HỎNG chu-nha-theo-san: Q đọc được chủ nhà căn P giữ (1 dòng)
+  [pha-thu chu-nha-khong-cua-minh] HỎNG dau-mo-so-theo-san: câu chạy được — insert into owner_phone_reveals (company_id, listing_id, contact_id, user_id) values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000d0101', '00000000-0000-4000-8000-0000000d0301', '00000000-0000-4000-8000-0000000000a3')
+  [pha-thu lien-he-khong-dieu-kien-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu lien-he-khong-dieu-kien-san] HỎNG lien-he-theo-san: đối chứng — P đọc 3 liên hệ của sàn, cần 2
+  [pha-thu lien-he-dau-mo-so-khong-dieu-kien-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu nhat-ky-khong-dieu-kien-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu can-chao-khong-dieu-kien-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu can-chao-khong-dieu-kien-san] HỎNG can-chao-theo-san: sàn B thấy 1 lần chào của A
+  [pha-thu can-chao-khong-dieu-kien-san] HỎNG gia-tri-rieng-theo-san: sàn B thấy 1 giá trị riêng của A
+  [pha-thu can-chao-khong-dieu-kien-san] HỎNG muc-thue-phi: sàn B đọc được lúc đặt giá của tin A
+  [pha-thu luot-goi-ai-doc-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu luot-goi-ai-doc-mo] HỎNG luot-goi-ai-theo-san: đầu chủ A đọc 2 dòng, số nhỏ nhất 3, cần đúng dòng của A
+HỎNG pha-thu-luat-doc-mo: luat-doc-mo: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; luat-doc-mo-hoac-true: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; luat-doc-mo-khac-san: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: agreements' ; ma-rieng-doc-mo: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: company_catalog_aliases — luật ma_rieng_doc_mo không đúng dạng cho phép: true' ; lien-he-khong-dieu-kien-san: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: contacts — luật contacts_read không đúng dạng cho phép: true' ; lien-he-dau-mo-so-khong-dieu-kien-san: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: contact_phone_reveals — luật contact_phone_reveals_read không đúng dạng cho phép: true' ; can-chao-khong-dieu-kien-san: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: listings — luật listings_read không đúng dạng cho phép: true' ; luot-goi-ai-doc-mo: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: import_ai_call_days — luật import_ai_call_days_read không đúng dạng cho phép: true'
+  [pha-thu bang-moi-luat-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+HỎNG pha-thu-bang-moi-luat-mo: bang-moi-luat-mo: đỏ nhưng thiếu dòng ghim 'HỎNG luat-doc-ghi-theo-san: bang_mau_cach_ly'
+  [pha-thu ghi-bi-chan] HỎNG a-khong-them-dong-ten-b: lỗi khác — permission denied for table agreements
+  [pha-thu ghi-bi-chan] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu ghi-bi-chan] HỎNG a-ghi-duoc-dong-cua-minh: permission denied for table agreements
+  [pha-thu cap-xoa-sach] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu cap-xoa-sach] HỎNG vai-api-khong-quyen-nguy-hiem: câu chạy được — truncate agreements
+  [pha-thu cap-xoa-sach] HỎNG vai-api-khong-quyen-nguy-hiem: public.agreements TRUNCATE
+  [pha-thu cap-trigger-public] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu cap-trigger-public] HỎNG vai-api-khong-quyen-nguy-hiem: public.companies TRIGGER
+  [pha-thu bang-schema-khac] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu bang-schema-khac] HỎNG vai-api-chi-cham-bang-co-luat: kho_ngoai.listings_mau — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu bang-public-khong-cot-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu bang-public-khong-cot-san] HỎNG vai-api-chi-cham-bang-co-luat: public.bang_tra_cuu_mau — vai chạm được mà không bật và ép luật theo dòng
+  [pha-thu danh-muc-ghi-duoc] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu danh-muc-ghi-duoc] HỎNG vai-api-chi-cham-bang-co-luat: public.catalog_units — vai ghi được danh mục chung
+  [pha-thu danh-muc-khong-khai] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu danh-muc-khong-khai] HỎNG vai-api-chi-cham-bang-co-luat: public.catalog_khong_khai — bảng không có company_id mà vai chạm được, không phải danh mục chung đã khai
+  [pha-thu dang-xem-thuong] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu dang-xem-thuong] HỎNG dang-xem-khong-vuot-luat: đối chứng — dạng xem chạy theo người đọc bị nêu ({public.agreements_tat_ca}) hoặc không được đếm (2)
+  [pha-thu dang-xem-thuong] HỎNG dang-xem-khong-vuot-luat: public.agreements_tat_ca — dạng xem vai đọc được mà không chạy theo quyền người đọc, hoặc là dạng xem vật chất hoá
+  [pha-thu dang-xem-vat-chat] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu dang-xem-vat-chat] HỎNG dang-xem-khong-vuot-luat: đối chứng — dạng xem chạy theo người đọc bị nêu ({public.agreements_dem}) hoặc không được đếm (2)
+  [pha-thu dang-xem-vat-chat] HỎNG dang-xem-khong-vuot-luat: public.agreements_dem — dạng xem vai đọc được mà không chạy theo quyền người đọc, hoặc là dạng xem vật chất hoá
+  [pha-thu ham-dac-quyen-public] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu ham-dac-quyen-public] HỎNG ham-dac-quyen-trong-danh-sach: public.dem_moi_thoa_thuan (chủ postgres) — hàm đặc quyền vai gọi được hay trigger gọi tới, không có trong danh sách
+  [pha-thu ham-trigger-dac-quyen] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu ham-trigger-dac-quyen] HỎNG ham-dac-quyen-trong-danh-sach: public.ghi_vet_thoa_thuan (chủ postgres) — hàm đặc quyền vai gọi được hay trigger gọi tới, không có trong danh sách
+  [pha-thu dang-xem-chi-xoa] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu dang-xem-chi-xoa] HỎNG dang-xem-ghi-khong-vuot-luat: public.agreements_xoa DELETE — dạng xem vai ghi được mà không chạy theo quyền người đọc
+  [pha-thu dang-xem-chi-sua-cot] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu dang-xem-chi-sua-cot] HỎNG dang-xem-ghi-khong-vuot-luat: public.agreements_sua_ben UPDATE — dạng xem vai ghi được mà không chạy theo quyền người đọc
+  [pha-thu dang-xem-chi-them-schema-khac] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu dang-xem-chi-them-schema-khac] HỎNG dang-xem-ghi-khong-vuot-luat: kho_xem.agreements_them INSERT — dạng xem vai ghi được mà không chạy theo quyền người đọc
+  [pha-thu gia-tri-rieng-khong-nguon] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu gia-tri-rieng-khong-nguon] HỎNG gia-tri-rieng-theo-san: câu chạy được — update listings set living_area = 72 where id = '00000000-0000-4000-8000-0000000a0001'
+  [pha-thu gia-tri-rieng-gan-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu gia-tri-rieng-gan-mo] HỎNG can-chao-theo-san: sàn B thấy 2 liên kết căn của A
+  [pha-thu gia-tri-rieng-gan-mo] HỎNG gia-tri-rieng-theo-san: sàn B gắn được 1 lần chào của A sang căn khác
+  [pha-thu gia-tri-rieng-sua-mo] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu gia-tri-rieng-sua-mo] HỎNG gia-tri-rieng-cung-san: quản trị sàn sửa được 1 giá trị riêng
+  [pha-thu lich-su-cap-update] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu lich-su-cap-update] HỎNG lich-su-theo-san: câu chạy được — update listing_events set kind = 'Created'
+  [pha-thu lien-he-da-go-moi-khong-dieu-kien-san] HỎNG luat-doc-ghi-theo-san: admin_events — luật admin_events_read_by_permission không đúng dạng cho phép: (( SELECT app.allowed('viewAdminLog'::text) AS allowed) IS NOT NULL)
+  [pha-thu lien-he-da-go-moi-khong-dieu-kien-san] HỎNG lien-he-da-go: sàn B tra ra liên hệ đã gỡ của sàn A
+  [pha-thu lien-he-da-go-moi-khong-dieu-kien-san] HỎNG lien-he-da-go-moi: sàn B tra ra liên hệ đã gỡ của sàn A
+  [pha-thu cap-vai-chu] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login về được vai chủ postgres
+  [pha-thu cap-vai-danh-tinh] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login vượt được luật theo dòng qua quy_hang_identity
+  [pha-thu cap-ke-thua] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login kế thừa quyền của quy_hang_app
+  [pha-thu so-huu-bang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login sở hữu public.agreements
+  [pha-thu vuot-luat] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login vượt được luật theo dòng
+  [pha-thu quyen-thang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login có quyền thẳng trên public.agreements SELECT
+  [pha-thu quyen-ham-thang] HỎNG vai-dang-nhap-khong-ve-chu: quy_hang_login chạy được hàm public.ham_chu_mau mà quy_hang_app không chạy được
+cach-ly: 74/78 ca đạt — chưa đạt: luat-doc-ghi-theo-san pha-thu-luat-them-khong-kiem pha-thu-luat-doc-mo pha-thu-bang-moi-luat-mo; có dòng HỎNG ở trên
+=== exit 1
+=== bang-quyen
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+=== exit 0
+=== make-check
+ Test Files  438 passed (438)
+      Tests  8607 passed | 3 skipped (8610)
+=== exit 0
