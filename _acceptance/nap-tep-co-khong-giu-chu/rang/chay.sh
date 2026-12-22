@@ -44,7 +44,7 @@ case "${1:-}" in
     ;;
   # E6's frames: the import screen on the two trial files at the four widths, light and dark, into evidence/.
   anh)
-    need _acceptance/nap-tep-co-khong-giu-chu/rang/anh.spec.ts
+    need _acceptance/nap-tep-co-khong-giu-chu/rang/anh.pw.ts
     CO_KHONG_ANH=1 npx playwright test -c _acceptance/nap-tep-co-khong-giu-chu/rang/anh.config.ts
     ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;

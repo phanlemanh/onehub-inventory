@@ -12,7 +12,7 @@ const WIDTHS = ["360", "414", "1024", "1440"];
 export default defineConfig({
   ...base,
   testDir: join(ROOT, "_acceptance/nap-tep-co-khong-giu-chu/rang"),
-  testMatch: /anh\.spec\.ts$/,
+  testMatch: /anh\.pw\.ts$/,
   outputDir: join(ROOT, base.outputDir!),
   globalSetup: join(ROOT, "tests/e2e-db/setup.ts"),
   globalTeardown: join(ROOT, "tests/e2e-db/teardown.ts"),
