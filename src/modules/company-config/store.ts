@@ -42,6 +42,7 @@ import {
   type FieldDraft,
   type FieldKind,
 } from "./rules";
+import { complexNameOf } from "./work-area";
 
 /** Runs `fn` in one transaction as the person of the opened door. */
 export type RunAs = <T>(fn: (client: DbClient) => Promise<T>) => Promise<T>;
@@ -372,10 +373,6 @@ export interface UnitPlace {
 export type PlaceSource = "Typed" | "File" | "Supplemented";
 const PLACE_COLUMNS =
   ", subdivision_key, pending_subdivision_id, project_source, complex_name, complex_source";
-/** The longest phân khu name a waiting unit or a work area keeps (migration 066). */
-export const COMPLEX_LIMIT = 200;
-export const complexNameOf = (text: string | undefined): string | null =>
-  text?.trim().slice(0, COMPLEX_LIMIT).trim() || null;
 
 /** The project's two keys, one of them null. */
 export const projectKeys = (project: ResolvedProject | null): [string | null, string | null] => [

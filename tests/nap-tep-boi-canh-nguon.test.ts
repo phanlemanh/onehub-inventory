@@ -7,6 +7,7 @@ import {
   applyChange,
   effectiveAttributes,
   effectiveStories,
+  ownOverCatalog,
   sourceWins,
   undoRecord,
   type ValueSource,
@@ -44,6 +45,23 @@ describe("where a value came from", () => {
     const e = effectiveAttributes(own(source), { propertySubType: catalog }).propertySubType;
     expect(e.value, "catalog value hidden by a supplemented one").toBe(value);
     expect(e).toEqual({ value, source: shown, catalogValue: catalog, differs });
+  });
+
+  it("an edit starts from what the record shows: a supplied kind is no word of the company where the catalog has one", () => {
+    const of = (source: ValueSource, catalog: string | null) =>
+      ownOverCatalog(own(source), { propertySubType: catalog }).propertySubType;
+    expect(
+      of("Supplemented", HOUSE),
+      "the edit state shows the supplied kind over the catalog's",
+    ).toBeUndefined();
+    expect(of("Supplemented", null)).toBe("Townhouse");
+    for (const source of ["File", "Typed"] as const) expect(of(source, HOUSE)).toBe("Townhouse");
+    // The rest of what the listing holds stays as it is.
+    const kept = { ...own("Supplemented"), livingArea: 72, livingAreaSource: "File" } as const;
+    expect(ownOverCatalog(kept, { propertySubType: HOUSE })).toMatchObject({
+      livingArea: 72,
+      livingAreaSource: "File",
+    });
   });
 
   // The machine supplies the kind of unit alone (the check of migration 066): no other source may move what a customer gets.
@@ -137,18 +155,21 @@ describe("where a value came from", () => {
   });
 
   it("the customer's page holds no source of any value", () => {
-    const page = JSON.stringify(
-      publicUnit(
-        {
-          ...own("Supplemented"),
-          stories: 5,
-          storiesSource: "File",
-          complexName: "Khu Bến Thuyền",
-        } as Listing,
-        { propertySubType: null },
-      ),
+    const unit = publicUnit(
+      {
+        ...own("Supplemented"),
+        stories: 5,
+        storiesSource: "File",
+        complexName: "Khu Bến Thuyền",
+      } as Listing,
+      { propertySubType: null },
     );
+    // The page has the kind, so the words missing below are left out of a page that says something.
+    expect(unit, "the customer's page says nothing of the kind").toMatchObject({
+      propertySubType: "Townhouse",
+    });
+    const page = JSON.stringify(unit);
     for (const word of ["Supplemented", "Source", "File", "Typed"])
-      expect(page).not.toContain(word);
+      expect(page, `the customer's page holds «${word}»`).not.toContain(word);
   });
 });

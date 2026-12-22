@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # E16 of the record nap-tep-boi-canh-va-bo-sung: every import and project test that was on BASE still runs and is green,
 # with no fewer cases than its file wrote on BASE (a loop runs more, a case left out or skipped runs less).
-# Usage: bash bai-cu.sh <base commit>. Exit 0 green, 1 red, 2 cannot run.
+# Usage: bash bai-cu.sh <base commit> [<one of these tests> …]   (no name: all of them). Exit 0 green, 1 red, 2 cannot run.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 BASE=${1:?bai-cu: one base commit}
+shift
 git cat-file -e "$BASE^{commit}" 2>/dev/null || { echo "bai-cu: base $BASE is not in this clone" >&2; exit 2; }
 
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/nt-d-bai-cu.XXXXXX")
 trap 'find "$OUT" -type f -delete; rmdir "$OUT"' EXIT
 git ls-tree -r --name-only "$BASE" -- tests |
   grep -E '^tests/(db/)?(nhap-|nap-tep-|ghep-cot-|du-an-cho-|ten-du-an-|can-cho-)[^/]*\.test\.tsx?$' >"$OUT/files"
+if [ $# -gt 0 ]; then
+  for f in "$@"; do grep -Fx "$f" "$OUT/files" || { echo "bai-cu: not an old test: $f" >&2; exit 2; }; done >"$OUT/some"
+  mv "$OUT/some" "$OUT/files"
+fi
 [ -s "$OUT/files" ] || { echo "bai-cu: the base has none of these tests" >&2; exit 2; }
 
 red=0
@@ -20,9 +25,9 @@ while IFS= read -r f; do
   case "$f" in tests/db/*) db+=("$f") ;; *) unit+=("$f") ;; esac
 done <"$OUT/files"
 export NO_COLOR=1
-npx vitest run "${unit[@]}" --coverage.enabled=false --reporter=default --reporter=json \
+[ ${#unit[@]} -eq 0 ] || npx vitest run "${unit[@]}" --coverage.enabled=false --reporter=default --reporter=json \
   --outputFile.json="$OUT/unit.json" || red=1
-npx vitest run -c vitest.db.config.ts "${db[@]}" --reporter=default --reporter=json \
+[ ${#db[@]} -eq 0 ] || npx vitest run -c vitest.db.config.ts "${db[@]}" --reporter=default --reporter=json \
   --outputFile.json="$OUT/db.json" || red=1
 
 python3 - "$BASE" "$OUT" <<'PY' || red=1
@@ -31,6 +36,8 @@ base, out = sys.argv[1], pathlib.Path(sys.argv[2])
 root = pathlib.Path.cwd().resolve()
 ran = {}
 for part in ("unit", "db"):
+    if not (out / f"{part}.json").exists():
+        continue
     for f in json.loads((out / f"{part}.json").read_text())["testResults"]:
         name = str(pathlib.Path(f["name"]).resolve().relative_to(root))
         ran[name] = sum(t["status"] == "passed" for t in f["assertionResults"])

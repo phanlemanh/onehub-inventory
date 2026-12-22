@@ -7,7 +7,8 @@ import type {
 
 import { projectNameKey } from "./project-names";
 import { fold } from "./rules";
-import { complexNameOf, projectKeys, type RunAs } from "./store";
+import { projectKeys, type RunAs } from "./store";
+import { complexNameOf } from "./work-area";
 import type { ContextNames, WorkArea } from "./work-area";
 
 /** The items of each key, in their order. */

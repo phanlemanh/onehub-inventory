@@ -829,6 +829,29 @@ describe("AC-5 · several projects in one file, applied", () => {
     expect(units.get(codeAt(9, "BT"))!.said).toBe("Supplemented");
   });
 
+  it("a sheet whose project nobody has said is written without one, not with the file's", async () => {
+    const headers = [label("Unit"), label("ListPrice")];
+    const sheet = (name: string, title: string, block: string) => ({
+      name,
+      rows: [[title], headers, ...rowsOf(3, undefined, block).map((r) => r.slice(0, 2))],
+      merges: [],
+    });
+    const t = tableOfShape(
+      [sheet("T12", "Bảng hàng", "PA"), sheet("Đồi Mẫu", "Khu đô thị Sông Mẫu", "PB")],
+      { sheet: 0, headerRow: 1, merged: [1] },
+    );
+    const table = { headers: t.headers, rows: t.rows };
+    const origin = { fileName: "Hàng Sông Mẫu.xlsx", ...t.origin };
+    const m = await o.preview("LA", table, { origin });
+    expect(m.about!.lines.map((l) => l.why)).toContain("two-places");
+    const { id } = await o.apply("LA", table, settledAbout(origin, m));
+    const units = await o.units(id);
+    expect(
+      ["PA", "PB"].map((b) => units.get(codeAt(0, b))!.project),
+      "rows of a sheet still asked about were written with the file's project",
+    ).toEqual(["Khu đô thị Sông Mẫu", null]);
+  });
+
   it("a formula's error in the columns of projects and phân khu is written nowhere and asks nothing", async () => {
     const rows = [
       [codeAt(1, "LO"), "5,2 tỷ", "Đồi Mẫu", "Khu Lạ"],
@@ -966,7 +989,7 @@ describe("AC-8 · the company's own kind, applied", () => {
         {
           origin: originOf(2),
           contexts: [said({ project: SONG_MAU }), said({ propertySubType: "Townhouse" })],
-          ...(answer ? { supplement: { kinds: { "biet thu": answer } } } : {}),
+          ...(answer ? { supplement: { kinds: { "Townhouse|biet thu": answer } } } : {}),
         },
       );
       expect(
@@ -1435,6 +1458,27 @@ describe("AC-6 · the price that is written", () => {
       expect(sum(m.cells.map((r) => r[1]!.value as number | null))).toBe(total);
     });
 
+  it("a unit of past imports gives way to what the price column says, on every batch", async () => {
+    const TY = ["4,65", "5,2", "6,1", "3,9", "4,1"];
+    const t = { headers: HEADERS, rows: rowsOf(450, (i) => TY[i % 5]!, "GC") };
+    const { id } = await o.apply("LA", t, {
+      origin: originOf(450),
+      contexts: [
+        said({ project: SONG_MAU }),
+        { scope: "file", priceUnit: "Million", source: "work-area" },
+      ],
+    });
+    const units = await o.units(id);
+    for (const row of [0, 200, 400])
+      expect(units.get(codeAt(row, "GC"))!.price, `row ${row + 1} written in an old unit`).toBe(
+        4_650_000_000,
+      );
+    const [past] = await o.sql<{ price_unit: string }>(
+      "select price_unit from company_work_areas order by last_used_at desc limit 1",
+    );
+    expect(past!.price_unit, "the unit that gave way is remembered").toBe("Billion");
+  });
+
   it("a price per square metre is written nowhere", async () => {
     const t = table("NP", (i) => String(60 + (i % 5)));
     const about = {
@@ -1471,7 +1515,7 @@ describe("AC-7 · where a value came from", () => {
       said({ complexName: "Khu Bến Thuyền" }),
       said({ propertySubType: "Townhouse" }),
     ],
-    supplement: { stories: "take", kinds: { "biet thu": "change" } },
+    supplement: { stories: "take", kinds: { "Townhouse|biet thu": "change" } },
   };
   /** The record of one unit as the inventory reads it: its listing, its unit, and what waits of it. */
   const record = async (rawCode: string) => {

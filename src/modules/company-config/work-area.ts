@@ -18,6 +18,12 @@ export interface WorkArea {
   lastUsedAt: string;
 }
 
+/** The longest phân khu name a waiting unit or a work area keeps (migration 066). */
+const COMPLEX_LIMIT = 200;
+/** The phân khu a text names as the company keeps it; null for none. One rule for the guess, the door and the write. */
+export const complexNameOf = (text: string | undefined): string | null =>
+  text?.trim().slice(0, COMPLEX_LIMIT).trim() || null;
+
 /** Every name the guess of a file's context may recognise. */
 export interface ContextNames {
   projects: readonly ProjectOption[];

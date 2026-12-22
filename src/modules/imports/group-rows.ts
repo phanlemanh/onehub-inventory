@@ -11,6 +11,7 @@ import {
   complexIn,
   contextAt,
   guessContexts,
+  pricedByColumn,
   kindIn,
   projectIn,
   sameContextProject,
@@ -211,7 +212,7 @@ export function aboutOf(
         names,
         ...(about.project === undefined ? {} : { project: about.project }),
       });
-  const wide = about.contexts ?? settledOf(lines);
+  const wide = about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines);
   const read = readTextRows(rows, unitAt, names, { wide, sheets: origin.sheets });
   const shown = (at: readonly number[]): TextRowsRead => ({
     count: at.length,

@@ -4,6 +4,7 @@
 // contextAt is what holds for one row. A guess the machine is not sure of is asked, and never written unanswered.
 import type { ListingPropertySubType } from "@/generated/ontology";
 import {
+  complexNameOf,
   fold,
   label,
   projectNameKey,
@@ -537,7 +538,9 @@ function complexLine(
         column: column.index,
         text,
         // The catalog's words when it knows this phân khu, the company's own otherwise.
-        complexName: about.map((p) => complexIn(raw, i.names, p)).find((n) => n !== null) ?? raw,
+        complexName:
+          about.map((p) => complexIn(raw, i.names, p)).find((n) => n !== null) ??
+          complexNameOf(raw)!,
         source: "column",
       })),
       example: examples([...words.values()]),
@@ -578,9 +581,13 @@ const columnOf = (columns: readonly ColumnMatch[], target: string) =>
 const OTHER_PRICE = / (?:thue|rent|thang|month|monthly|usd|dollars?|do la) |\$/;
 const FULL_PRICE = 1_000_000;
 
+/** Words that hold the word of a unit and name none: a contract, a real estate, a company, a rate. */
+const NO_UNIT =
+  / (?:(?:hop|bat|cong|hoat|lao|hoi) dong|dong (?:gia|so huu|y|thuan)|cong ty|ty (?:le|gia|suat))(?= )/g;
+
 /** The unit a price header names. */
 function unitInHeader(header: string): PriceUnit | "other" | null {
-  const words = wordsIn(header.replaceAll("²", "2"));
+  const words = wordsIn(header).replace(NO_UNIT, "");
   if (OTHER_PRICE.test(words) || header.includes("$")) return "other";
   if (/ (?:don gia|\S*m2|sqm|met vuong) /.test(words)) return "MillionPerSqm";
   if (/ (?:trieu|tr)(?:d|dong|vnd)? /.test(words)) return "Million";
@@ -588,21 +595,46 @@ function unitInHeader(header: string): PriceUnit | "other" | null {
   return / (?:dong|vnd) /.test(words) ? "Dong" : null;
 }
 
-function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
-  const column = columnOf(i.columns, "Listing.listPrice");
-  if (!column) return pastPrice(areas);
-  const cells = i.rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
+/** What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. */
+function priceOfColumn(column: ColumnMatch, rows: GuessInput["rows"]): AboutLine | null {
+  const cells = rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
   const bare = cells.filter((t) => readNumber(t) !== null);
   const said = unitInHeader(column.header);
   if (said === "other") return blank("priceUnit");
+  // The same evidence the price column is read by today (column-facts.ts). It stands over «đồng» in the header, which
+  // many files write above prices in billions: no home costs 1 to 100 đồng.
+  const inBillions = cells.filter(saysBillions).length * 2 > cells.length;
+  if (inBillions && (said === null || said === "Dong"))
+    return fileLine("priceUnit", { priceUnit: "Billion" }, "values", examples(bare));
   if (said)
     return fileLine("priceUnit", { priceUnit: said }, "column", examples(bare), column.header);
-  // The same evidence the price column is read by today (column-facts.ts).
-  if (cells.filter(saysBillions).length * 2 > cells.length)
-    return fileLine("priceUnit", { priceUnit: "Billion" }, "values", examples(bare));
   if (bare.filter((t) => readNumber(t)! >= FULL_PRICE).length * 2 > cells.length)
     return fileLine("priceUnit", { priceUnit: "Dong" }, "values", examples(bare));
-  return pastPrice(areas);
+  return null;
+}
+
+function priceLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
+  const column = columnOf(i.columns, "Listing.listPrice");
+  return (column && priceOfColumn(column, i.rows)) ?? pastPrice(areas);
+}
+
+/**
+ * The settled contexts for the columns as they stand now. The first step settles the price unit, and the price column may
+ * be found only on the second: a unit nobody said then gives way to what that column says. What past imports said stands
+ * when the column says nothing; a unit read from another column does not.
+ */
+export function pricedByColumn(
+  settled: readonly ImportContext[],
+  columns: readonly ColumnMatch[],
+  rows: GuessInput["rows"],
+): ImportContext[] {
+  const column = columnOf(columns, "Listing.listPrice");
+  if (!column) return [...settled];
+  return settled.flatMap((c) => {
+    if (c.priceUnit === undefined || c.source === "person") return [c];
+    const own = priceOfColumn(column, rows);
+    return own ? own.contexts : c.source === "work-area" ? [c] : [];
+  });
 }
 
 function pastPrice(areas: readonly WorkArea[]): AboutLine {
@@ -661,15 +693,18 @@ export function answered(lines: readonly AboutLine[], answers: AboutAnswers): Ab
 // ---- what is written of it --------------------------------------------------------------------------------------------
 
 /**
- * The contexts an import may write: every line nobody has to answer. A line still asked writes nothing, and a name nobody
- * knows still keeps its rows out of the file's project. What only the work areas of an unanswered project say goes too.
+ * The contexts an import may write: every line nobody has to answer. A line still asked writes nothing, and one about a
+ * sheet or about a name in a column still keeps those rows out of the file's project: nobody has said it is theirs. What
+ * only the work areas of an unanswered project say goes too.
  */
 export function settledOf(lines: readonly AboutLine[]): ImportContext[] {
   const project = lines.find((l) => l.field === "project" && l.contexts[0]?.scope === "file");
   const open = project?.mark === "ask";
   return lines.flatMap((l) => {
-    if (l.why === "unknown-name") return l.contexts;
-    if (l.mark === "ask") return [];
+    if (l.mark === "ask")
+      return l.contexts.flatMap((c) =>
+        c.scope === "file" || c.project === undefined ? [] : [{ ...c, project: null }],
+      );
     return open && l.field !== "project" && l.source === "work-area" ? [] : l.contexts;
   });
 }
@@ -714,37 +749,69 @@ const rank = (c: ImportContext) => NARROWEST_FIRST.indexOf(c.scope);
 export const sameContextProject = (a?: ContextProject | null, b?: ContextProject | null) =>
   !!a && !!b && sameProject(a.choice, b.choice);
 
-function reaches(c: ImportContext, row: number, cells: readonly string[]): boolean {
-  if (c.scope === "file") return true;
-  if (c.scope === "column") return projectNameKey(wordsAt(cells, c.column ?? -1)) === c.text;
-  return row >= (c.from ?? 0) && row < (c.to ?? 0);
+/** The contexts of one list, ready to be asked row by row: a file may have thousands of names in a column. */
+interface ContextIndex {
+  /** By column, then by the key of the cell; each with its place in the list, which settles equals. */
+  columns: Map<number, Map<string, { at: number; context: ImportContext }[]>>;
+  /** Group rows and sheets: they hold from one row to another. */
+  spans: ImportContext[];
+  file: ImportContext[];
+  /** The columns that say this of other rows. */
+  projectColumns: Set<number>;
+  complexColumns: Set<number>;
+}
+const indexed = new WeakMap<readonly ImportContext[], ContextIndex>();
+
+function indexOf(all: readonly ImportContext[]): ContextIndex {
+  const known = indexed.get(all);
+  if (known) return known;
+  const index: ContextIndex = {
+    columns: new Map(),
+    spans: all.filter((c) => c.scope === "group" || c.scope === "sheet"),
+    file: all.filter((c) => c.scope === "file"),
+    projectColumns: new Set(),
+    complexColumns: new Set(),
+  };
+  all.forEach((context, at) => {
+    if (context.scope !== "column" || context.text === undefined) return;
+    const column = context.column ?? -1;
+    if (context.project !== undefined) index.projectColumns.add(column);
+    if (context.complexName !== undefined) index.complexColumns.add(column);
+    const byText = index.columns.get(column) ?? new Map<string, never[]>();
+    index.columns.set(column, byText);
+    byText.set(context.text, [...(byText.get(context.text) ?? []), { at, context }]);
+  });
+  indexed.set(all, index);
+  return index;
+}
+
+/** The contexts that hold for a row, the narrowest first. */
+function reaching(index: ContextIndex, row: number, cells: readonly string[]): ImportContext[] {
+  const ofColumns = [...index.columns]
+    .flatMap(([column, byText]) => byText.get(projectNameKey(wordsAt(cells, column))) ?? [])
+    .toSorted((a, b) => a.at - b.at)
+    .map((c) => c.context);
+  const spans = index.spans.filter((c) => row >= (c.from ?? 0) && row < (c.to ?? 0));
+  return [...spans, ...ofColumns, ...index.file].toSorted((a, b) => rank(a) - rank(b));
 }
 
 /**
  * Whether the row's cell in a column that says this of other rows is a formula's error. It is no empty cell: nothing of a
  * sheet or of the file is filled in there. A column of errors alone says nothing of any row, so it holds nothing back.
  */
-const isBrokenHere = (
-  all: readonly ImportContext[],
-  cells: readonly string[],
-  field: "project" | "complexName",
-) =>
-  all.some(
-    (c) =>
-      c.scope === "column" && c[field] !== undefined && isFormulaError(cells[c.column ?? -1] ?? ""),
-  );
+const isBrokenHere = (columns: ReadonlySet<number>, cells: readonly string[]) =>
+  [...columns].some((column) => isFormulaError(cells[column] ?? ""));
 
 export function contextAt(
   all: readonly ImportContext[],
   row: number,
   cells: readonly string[],
 ): RowContext {
-  const here = NARROWEST_FIRST.flatMap((scope) =>
-    all.filter((c) => c.scope === scope && reaches(c, row, cells)),
-  );
+  const index = indexOf(all);
+  const here = reaching(index, row, cells);
   const isWider = (c: ImportContext) => c.scope === "sheet" || c.scope === "file";
-  const noProject = isBrokenHere(all, cells, "project");
-  const noComplex = isBrokenHere(all, cells, "complexName");
+  const noProject = isBrokenHere(index.projectColumns, cells);
+  const noComplex = isBrokenHere(index.complexColumns, cells);
   const project = here.find((c) => c.project !== undefined && !(noProject && isWider(c)));
   // The phân khu of a wider place belongs to the project of that place, and leaves with it.
   const complex = here.find((c) => {
