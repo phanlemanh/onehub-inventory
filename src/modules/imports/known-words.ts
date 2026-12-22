@@ -118,6 +118,12 @@ export const WORD_GROUPS: readonly WordGroup[] = [
   },
 ];
 
+/**
+ * The header word the note column of a sheet carries. It only recognises a sheet's note column, and the company field
+ * of that name the notes of split cells go to; the product never writes it as a name of its own.
+ */
+export const NOTE_HEADER = "Ghi chú";
+
 /** Words a sheet writes above a column: the labels of the standard fields, and the note column every sheet has. */
 export const HEADER_PHRASES: readonly string[] = [
   ...new Set([
@@ -125,7 +131,7 @@ export const HEADER_PHRASES: readonly string[] = [
       label(c),
       label(c, { transaction: "lease" }),
     ]),
-    "Ghi chú",
+    NOTE_HEADER,
   ]),
 ];
 /** The folded spellings the import already reads as a header. */

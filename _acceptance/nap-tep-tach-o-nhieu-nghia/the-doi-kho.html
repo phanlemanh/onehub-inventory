@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cổng Phạm vi mở lại — nap-tep-tach-o-nhieu-nghia (AC-7, E7, E12)</title>
+<body style="margin:0;padding:24px;font:15px/1.55 system-ui,sans-serif;max-width:760px">
+<h1 style="font-size:20px">Cổng Phạm vi mở lại, chỉ một chỗ: khổ đo của màn tách ô (NT-C3)</h1>
+<p><b>Việc của anh:</b> duyệt hay sửa đổi khổ đo của AC-7. Mọi tiêu chí khác giữ nguyên như anh đã duyệt sáng nay.</p>
+
+<h2 style="font-size:16px">Vì sao mở lại</h2>
+<p>Lời anh duyệt đòi Đầu chủ đi hết bước Giá trị và mã ở bốn khổ, kể cả 360 và 414. Nhưng màn nạp tệp hôm nay chỉ dùng trên máy tính:
+dưới 768px nó hiện câu «Màn này dùng trên máy tính.» (<code>src/modules/imports/ui/import-wizard.tsx</code> dòng 335, <code>md:hidden</code>).
+Ở hai khổ điện thoại không ai mở được bước Giá trị, nên bài đo như đã viết không chạy được.
+NT-C2 (nạp tệp theo nhóm giá trị, anh đã duyệt) cũng đo đúng cách dưới đây.
+Phép đo nhẹ đi ở hai khổ điện thoại, nên theo luật 44 cần anh duyệt lại.</p>
+
+<h2 style="font-size:16px">Đổi gì</h2>
+<table style="border-collapse:collapse" border="1" cellpadding="6">
+<tr><th></th><th>Đã duyệt</th><th>Đề xuất</th></tr>
+<tr><td>AC-7, E7 (e2e)</td><td>Luồng đầy đủ ở 360, 414, 1024, 1440, sáng và tối</td><td>Luồng đầy đủ ở 1024, 1440, sáng và tối. Ở 360, 414: câu «dùng trên máy tính» không tràn chữ, kiểm trợ năng không lỗi nặng, sáng và tối</td></tr>
+<tr><td>Phép thử đỏ của E7</td><td>Cố định độ rộng khối tách → ca 360 đỏ</td><td>Cố định độ rộng khối tách → ca 1024 đỏ</td></tr>
+<tr><td>E12 (xem ảnh)</td><td>Ảnh ở bốn khổ, không chữ bị cắt ở 360</td><td>Ảnh ở 1024 và 1440, không chữ bị cắt ở 1024</td></tr>
+</table>
+
+<h2 style="font-size:16px">Đổi lại gì</h2>
+<p>Nếu sau này màn nạp tệp mở trên điện thoại, hai khổ ấy chưa được đo luồng đầy đủ; khi ấy thêm lại ca 360, 414 cùng việc mở màn.
+Giữ lời cũ thì hàng này phải mở màn nạp tệp trên điện thoại: ngoài phạm vi và ngoài vùng của hàng.</p>
+
+<p><b>Máy khuyên: đổi như trên.</b> Trong lúc chờ, máy làm tiếp theo bản đề xuất; anh không duyệt thì máy sửa lại.</p>
+
+<p>Trả lời:</p>
+<pre style="background:#f4f4f4;padding:10px">/acceptance-gate:approve nap-tep-tach-o-nhieu-nghia ___</pre>
+<p style="color:#555">Điền <code>duyệt</code>, hoặc <code>sửa: &lt;điều cần đổi&gt;</code>.</p>
+</body>

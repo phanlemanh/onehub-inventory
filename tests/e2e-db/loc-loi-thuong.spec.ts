@@ -240,6 +240,14 @@ test("AC-4 · clear all keeps the place", async ({ page }, info) => {
   await settled(page);
   await pickPlace(page);
   await strip(page).getByRole("button", { name: "Bỏ lọc Toà" }).click();
+  // The project alone is the open place now: the column follows it and folds the complex (row BH-1, AC-5). The building's
+  // line is gone with it, so its branch is opened by hand before the check reads the line.
+  await expect(column(page).getByRole("link", { name: P1, exact: true })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(place(page)).toHaveCount(0);
+  await reachBuilding(page);
   await expect(checkPlaceKept(page, placeChips)).rejects.toThrow("the picked place was cleared");
 });
 

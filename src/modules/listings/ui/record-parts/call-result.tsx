@@ -6,6 +6,8 @@
 // something is typed (decision:leave-unsaved-asks), and «Lưu» says what is missing instead of standing grey
 // (decision:submit-not-disabled), both as the record's call mode does. On a phone the panel is the kit's bottom sheet,
 // from 768 a side sheet.
+// Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
+// each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
@@ -14,7 +16,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Listing } from "@/generated/ontology";
+import type { Listing, ListingStandardStatus, OwnerCallOutcome } from "@/generated/ontology";
 
 import { priceAsksAgain, priceUnchanged, readPrice } from "../../edit-rules";
 import type { ListingSaveDoor } from "../../save-door";
@@ -24,21 +26,39 @@ import { httpSaveDoor } from "../http-save-door";
 import { CALL_COPY as C, type CallFailure, type Word } from "./call-copy";
 import { CALL_MODE_COPY as M } from "./call-mode-copy";
 import {
+  callOptions,
+  isCallChoice,
+  outcomeOf,
+  sheetCall,
+  type CallOption,
+  type CallPick,
+} from "./call-mode-rules";
+import {
   CALL_CHOICES,
   CALL_KEYS,
   DEAL_KEYS,
   DEAL_PATHS,
   callChange,
   type CallChoice,
+  type CallInput,
   type DealPath,
 } from "./call-rules";
 
 /** What the panel reports when it is done: a saved outcome with the listing as the server keeps it, or no answer. */
 export type CallOutcome =
-  { kind: "saved"; choice: CallChoice; listing: Listing } | { kind: "no-answer" };
+  | { kind: "saved"; choice: CallChoice; listing: Listing }
+  | { kind: "no-answer" }
+  /** Row DT-2: the record's sheet saved one call with this outcome. */
+  | { kind: "called"; outcome: OwnerCallOutcome; listing: Listing };
 
-/** What the panel reads of a listing: which one, the version it saves against, and the price it compares a new one to. */
-export type CallListing = Pick<Listing, "id" | "version" | "listPrice">;
+/**
+ * What the panel reads of a listing: which one, the version it saves against, the price it compares a new one to, and
+ * for the record's sheet its status (which outcomes) and transaction (which words).
+ */
+export type CallListing = Pick<Listing, "id" | "version" | "listPrice"> & {
+  standardStatus?: ListingStandardStatus;
+  transaction?: "sale" | "lease";
+};
 
 export interface CallResultPanelProps {
   listing: CallListing;
@@ -50,22 +70,38 @@ export interface CallResultPanelProps {
   onDone: (outcome: CallOutcome) => void;
   /** «bottom» on a phone, «right» from 768. */
   side?: "bottom" | "right";
-  /** The choice to open with (a phone call kept in the session, AC-7). */
-  initialChoice?: CallChoice | null;
+  /** The choice to open with (a phone call kept in the session, AC-7): one of row 14's four, or an outcome (DT-3). */
+  initialChoice?: CallPick | null;
   /** Told whenever the choice changes, so a phone can keep it across a reload. */
-  onChoice?: (choice: CallChoice | null) => void;
+  onChoice?: (choice: CallPick | null) => void;
   door?: ListingSaveDoor;
+  /**
+   * How a result is saved (row DT-2, decision S2): «change», Today's — row 14's four choices as a change of the listing,
+   * «no answer» writing nothing; «call», the record's — the listing status's outcomes, each one call row.
+   */
+  writes?: "call" | "change";
 }
+
+/** The outcome a row-14 choice stands for on its own; the deal choice stands for its three paths. */
+const choiceOutcome = (c: CallChoice): OwnerCallOutcome | null =>
+  c === "deal" ? null : outcomeOf(c, null);
 
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
 
-type Problem = { kind: "message"; text: string } | { kind: "ask"; text: string } | null;
+/** A problem to show under the panel; `field` is the input the focus goes to (NQ-A). */
+type Problem =
+  { kind: "message"; text: string; field?: string } | { kind: "ask"; text: string } | null;
 
 export function CallResultPanel(props: CallResultPanelProps) {
   const { listing, unitName, words, open, onClose, onDone, side = "right", onChoice } = props;
+  const writes = props.writes ?? "change";
   const door = useMemo(() => props.door ?? httpSaveDoor(), [props.door]);
-  const [choice, setChoiceState] = useState<CallChoice | null>(props.initialChoice ?? null);
+  const status = writes === "call" ? (listing.standardStatus ?? "Active") : "Active";
+  const tx = listing.transaction;
+  const options = callOptions(status, tx);
+  const oneRow = status !== "Active";
+  const [choice, setChoiceState] = useState<CallPick | null>(props.initialChoice ?? null);
   const [deal, setDeal] = useState<DealPath | null>(null);
   const [priceText, setPriceText] = useState("");
   const [closePriceText, setClosePriceText] = useState("");
@@ -99,7 +135,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
     );
   const close = () => leave(onClose);
 
-  const setChoice = (next: CallChoice | null) => {
+  const setChoice = (next: CallPick | null) => {
     setChoiceState(next);
     setProblem(null);
     onChoice?.(next);
@@ -112,42 +148,63 @@ export function CallResultPanel(props: CallResultPanelProps) {
     onClose();
   };
 
-  const pick = (next: CallChoice) => (next === "no-answer" ? leave(noAnswer) : setChoice(next));
+  const pick = (next: CallPick) =>
+    next === "no-answer" && writes === "change" ? leave(noAnswer) : setChoice(next);
 
-  /** Says what is missing and puts the focus on its field; with no field the focus stays on the button. */
-  const lacks = (text: string, field?: string) => {
-    setProblem({ kind: "message", text });
-    if (field) document.getElementById(field)?.focus();
+  /** Shows a problem and puts the focus on its field; with no field the focus stays on the button. */
+  const show = (next: NonNullable<Problem>) => {
+    setProblem(next);
+    if (next.kind === "message" && next.field) document.getElementById(next.field)?.focus();
   };
 
-  const save = async (confirmed = false) => {
-    if (busy) return;
-    if (!choice) return lacks(M.problem("no-outcome", words, ""));
-    let input: Parameters<typeof callChange>[1] = {};
+  /** What a pick needs before it is sent, or the problem to show under it (with the field to put the focus on). */
+  const inputOf = (confirmed: boolean): CallInput | NonNullable<Problem> => {
+    let input: CallInput = {};
     if (choice === "lower") {
       const read = readPrice(priceText);
-      if (!read.ok) return lacks(M.problem("price", words, priceText), ids.price);
+      if (!read.ok)
+        return { kind: "message", text: M.problem("price", words, priceText), field: ids.price };
       if (priceUnchanged(listing.listPrice, read.value))
-        return setProblem({ kind: "message", text: C.unchanged });
+        return { kind: "message", text: C.unchanged };
       if (
         !confirmed &&
         listing.listPrice !== undefined &&
         priceAsksAgain(listing.listPrice, read.value)
       )
-        return setProblem({ kind: "ask", text: C.askAgain(listing.listPrice, read.value) });
+        return { kind: "ask", text: C.askAgain(listing.listPrice, read.value) };
       input = { price: read.value };
     }
     if (choice === "deal") {
-      if (!deal) return lacks(M.problem("deal", words, ""));
+      if (!deal) return { kind: "message", text: M.problem("deal", words, "") };
       input = { deal };
-      if (deal === "sold-here") {
-        const read = readPrice(closePriceText);
-        if (!read.ok) return lacks(C.closePriceNeeded(words), ids.closePrice);
-        if (closeDate === "") return lacks(C.closeDateNeeded(words), ids.closeDate);
-        input = { deal, closePrice: read.value, closeDate };
-      }
     }
-    const change = callChange(choice, input);
+    if (choice !== null && outcomeOf(choice, deal) === "SoldHere") {
+      const read = readPrice(closePriceText);
+      if (!read.ok)
+        return { kind: "message", text: C.closePriceNeeded(words), field: ids.closePrice };
+      if (closeDate === "")
+        return { kind: "message", text: C.closeDateNeeded(words), field: ids.closeDate };
+      input = { ...input, closePrice: read.value, closeDate };
+    }
+    return input;
+  };
+
+  const save = async (confirmed = false) => {
+    if (busy) return;
+    // NQ-A (decision:submit-not-disabled): «Lưu» says what is missing; the one-row keys are 1…n, row 14's H G B K.
+    if (!choice)
+      return show({
+        kind: "message",
+        text: M.problem("no-outcome", words, "", oneRow ? options.length : undefined),
+      });
+    const input = inputOf(confirmed);
+    if ("kind" in input) return show(input);
+    const change =
+      writes === "call"
+        ? sheetCall(choice, input)
+        : isCallChoice(choice)
+          ? callChange(choice, input)
+          : null;
     if (!change) return;
     setBusy(true);
     setRefused(false);
@@ -161,12 +218,20 @@ export function CallResultPanel(props: CallResultPanelProps) {
     setBusy(false);
     if (out.kind !== "saved") {
       const why: CallFailure = out.kind;
+      // AC-5, AC-6: the listing is not ready to list; say what it misses, as the record's move-to-Active button does.
+      if (out.kind === "invalid" && out.why.rule === "not-ready")
+        return setProblem({ kind: "message", text: C.notReady(out.why.missing, tx) });
       setRefused(why === "refused");
       return setProblem({ kind: "message", text: C.failed(why, words) });
     }
-    notifyResult({ message: C.saved(choice, unitName) });
-    onChoice?.(null);
-    onDone({ kind: "saved", choice, listing: out.listing });
+    if (change.field === "call") {
+      notifyResult({ message: M.saved(unitName) });
+      onDone({ kind: "called", outcome: change.outcome, listing: out.listing });
+    } else if (isCallChoice(choice)) {
+      notifyResult({ message: C.saved(choice, unitName) });
+      onChoice?.(null);
+      onDone({ kind: "saved", choice, listing: out.listing });
+    }
     if (!left.current) onClose();
   };
 
@@ -177,7 +242,13 @@ export function CallResultPanel(props: CallResultPanelProps) {
       if (asking) return;
       if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
       const key = e.key.toLowerCase();
-      const next = CALL_KEYS[key];
+      const option = keyOption(options, oneRow, key);
+      if (writes === "call" && option) {
+        e.preventDefault();
+        pick(option.outcome);
+        return;
+      }
+      const next = oneRow ? undefined : CALL_KEYS[key];
       if (next) {
         e.preventDefault();
         pick(next);
@@ -200,24 +271,37 @@ export function CallResultPanel(props: CallResultPanelProps) {
       className="flex flex-col gap-4 px-4"
       onFocusCapture={(e) => noteField(e.target)}
     >
-      <div className="grid grid-cols-2 gap-2">
-        {CALL_CHOICES.map((c) => (
-          <Button
-            key={c}
-            type="button"
-            variant={choice === c ? "default" : "outline"}
-            aria-pressed={choice === c}
-            aria-keyshortcuts={C.key[c]}
-            onClick={() => pick(c)}
-            className="w-full"
-          >
-            <span className="flex w-full items-center justify-between gap-2">
-              <span>{C.choice[c]}</span>
-              <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
-            </span>
-          </Button>
-        ))}
-      </div>
+      {oneRow ? null : (
+        <div className="grid grid-cols-2 gap-2">
+          {CALL_CHOICES.map((c) => (
+            <Button
+              key={c}
+              type="button"
+              data-call-choice={c}
+              data-call-outcome={choiceOutcome(c) ?? undefined}
+              variant={choice === c ? "default" : "outline"}
+              aria-pressed={choice === c}
+              aria-keyshortcuts={C.key[c]}
+              onClick={() => pick(c)}
+              className="w-full"
+            >
+              <span className="flex w-full items-center justify-between gap-2">
+                <span data-call-name>{C.choice[c]}</span>
+                <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
+              </span>
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {writes === "call" ? (
+        <OutcomeRow
+          options={oneRow ? options : options.filter((o) => o.row === 2)}
+          picked={choice}
+          transaction={tx}
+          onPick={pick}
+        />
+      ) : null}
 
       {choice === "lower" ? (
         <div className="flex flex-col gap-1.5">
@@ -249,6 +333,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
             <Button
               key={p}
               type="button"
+              data-call-outcome={outcomeOf("deal", p) ?? undefined}
               variant={deal === p ? "default" : "outline"}
               aria-pressed={deal === p}
               aria-keyshortcuts={String(i + 1)}
@@ -260,40 +345,41 @@ export function CallResultPanel(props: CallResultPanelProps) {
             >
               <span className="flex w-full items-center justify-between gap-2">
                 <span>
-                  {i + 1}. {C.deal(p, words)}
+                  {i + 1}. <span data-call-name>{C.deal(p, words)}</span>
                 </span>
                 <span className="text-xs opacity-70">{C.dealTo(p, words)}</span>
               </span>
             </Button>
           ))}
-          {deal === "sold-here" ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Field id={ids.closePrice} label={words("ClosePrice")}>
-                <Input
-                  id={ids.closePrice}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={closePriceText}
-                  onChange={(e) => {
-                    setClosePriceText(e.target.value);
-                    setProblem(null);
-                  }}
-                />
-              </Field>
-              <Field id={ids.closeDate} label={words("CloseDate")}>
-                <Input
-                  id={ids.closeDate}
-                  type="date"
-                  value={closeDate}
-                  onChange={(e) => {
-                    setCloseDate(e.target.value);
-                    setProblem(null);
-                  }}
-                />
-              </Field>
-            </div>
-          ) : null}
         </fieldset>
+      ) : null}
+
+      {choice !== null && outcomeOf(choice, deal) === "SoldHere" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Field id={ids.closePrice} label={words("ClosePrice")}>
+            <Input
+              id={ids.closePrice}
+              inputMode="decimal"
+              autoComplete="off"
+              value={closePriceText}
+              onChange={(e) => {
+                setClosePriceText(e.target.value);
+                setProblem(null);
+              }}
+            />
+          </Field>
+          <Field id={ids.closeDate} label={words("CloseDate")}>
+            <Input
+              id={ids.closeDate}
+              type="date"
+              value={closeDate}
+              onChange={(e) => {
+                setCloseDate(e.target.value);
+                setProblem(null);
+              }}
+            />
+          </Field>
+        </div>
       ) : null}
 
       {problem ? (
@@ -328,6 +414,50 @@ export function CallResultPanel(props: CallResultPanelProps) {
       <BottomSheetFoot>{foot}</BottomSheetFoot>
       {dialog}
     </BottomSheet>
+  );
+}
+
+/** The option a key picks: on an Active listing only row 2's (row 14's keys are read apart), else any. */
+function keyOption(options: readonly CallOption[], oneRow: boolean, key: string) {
+  return options.find((o) => o.key.toLowerCase() === key && (oneRow || o.row === 2));
+}
+
+/** Row DT-2: outcomes picked by their number — row 2 of an Active listing, or the one row of any other status. */
+export function OutcomeRow({
+  options,
+  picked,
+  transaction,
+  onPick,
+  size,
+}: {
+  options: readonly CallOption[];
+  picked: CallPick | null;
+  transaction: "sale" | "lease" | undefined;
+  onPick: (outcome: OwnerCallOutcome) => void;
+  size?: "sm" | "default";
+}) {
+  if (options.length === 0) return null;
+  return (
+    <div data-slot="call-outcomes" className="grid grid-cols-2 gap-2">
+      {options.map((o) => (
+        <Button
+          key={o.outcome}
+          type="button"
+          size={size}
+          data-call-outcome={o.outcome}
+          variant={picked === o.outcome ? "default" : "outline"}
+          aria-pressed={picked === o.outcome}
+          aria-keyshortcuts={o.key}
+          onClick={() => onPick(o.outcome)}
+          className="w-full"
+        >
+          <span className="flex w-full items-center justify-between gap-2 text-left">
+            <span data-call-name>{C.outcome(o.outcome, transaction)}</span>
+            <kbd className="text-xs opacity-70">{o.key}</kbd>
+          </span>
+        </Button>
+      ))}
+    </div>
   );
 }
 

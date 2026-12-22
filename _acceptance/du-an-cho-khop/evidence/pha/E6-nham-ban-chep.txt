@@ -1,0 +1,8 @@
+case: E6-nham-ban-chep
+broken: the copy of a unit without a project says another unit's
+files: src/modules/sharing/public-unit.ts
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-4 · one name everywhere --project=1440 --reporter=list
+exit: 1
+pinned: projects in the copy of \S+
+said: Error: projects in the copy of ZZ-ten14401mxwcpm1q-KHONG
+result: red as pinned

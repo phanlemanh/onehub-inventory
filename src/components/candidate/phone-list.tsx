@@ -68,6 +68,11 @@ export interface RegionPhoneList<Row> {
    * without its tile.
    */
   select?: RegionPhoneSelect<Row>;
+  /**
+   * Row BH-6, off when absent: a card of four lines takes less room above and below them, so the first screen still
+   * holds the units it held with three (6 at 360, 7 at 414, above the bar at the bottom).
+   */
+  compact?: boolean;
 }
 
 /** Ticking rows on a phone card (row 16): what each card's tick box shows and does. */
@@ -86,7 +91,15 @@ export interface RegionPhoneSelect<Row> {
  * 44 px box holding the tick alone at its top left (Hỏi-1 (a), owner 2026-11-27). A tap anywhere in the box is handed
  * to the tick, as TouchTarget hands its edge on, and the rest of the card still opens the record.
  */
-function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Row> }) {
+function CardTick<Row>({
+  row,
+  select,
+  compact,
+}: {
+  row: Row;
+  select: RegionPhoneSelect<Row>;
+  compact?: boolean;
+}) {
   const forward = (event: MouseEvent<HTMLSpanElement>) => {
     if ((event.target as Element).closest('[data-slot="checkbox"]')) return;
     event.currentTarget.querySelector<HTMLElement>('[data-slot="checkbox"]')?.click();
@@ -97,7 +110,8 @@ function CardTick<Row>({ row, select }: { row: Row; select: RegionPhoneSelect<Ro
       data-slot="phone-card-select"
       className={cn(
         "relative ml-4 shrink-0",
-        select.tile ? "size-16" : "mt-1 flex size-11 items-center justify-center self-start",
+        select.tile ? "size-16" : "flex size-11 items-center justify-center self-start",
+        !select.tile && !compact && "mt-1",
       )}
       onClick={forward}
     >
@@ -270,14 +284,14 @@ export function PhoneList<Row extends PhoneRow>({
   };
   const item = (row: Row) => (
     <li key={row.id} className="flex items-center">
-      {list.select ? <CardTick row={row} select={list.select} /> : null}
+      {list.select ? <CardTick row={row} select={list.select} compact={list.compact} /> : null}
       <a
         href={recordHref(row.id)}
         data-slot="phone-card"
         data-row-id={row.id}
         data-record-open={row.id}
         onClick={open(row.id)}
-        className={`flex min-w-0 flex-1 py-2.5 pr-4 ${list.select ? "pl-3" : "pl-4"} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
+        className={`flex min-w-0 flex-1 ${list.compact ? "pt-1.5 pb-1" : "py-2.5"} pr-4 ${list.select ? "pl-3" : "pl-4"} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
       >
         {list.card(row)}
       </a>

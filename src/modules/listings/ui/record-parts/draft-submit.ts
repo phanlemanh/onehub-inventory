@@ -5,6 +5,7 @@
 // the same panel opens the new listing's record.
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { failureOfStatus } from "@/lib/write-failure";
+import { projectRefusal, projectToSend } from "@/modules/company-config/ui";
 
 import type { AddListingBody } from "../../add-listing-body";
 import { openListingRefusal } from "../../messages";
@@ -16,30 +17,45 @@ import {
   errorsOf,
   offlineRefusal,
   reuseOn,
+  takesProject,
   type DraftState,
   type DraftTyped,
 } from "./draft-rules";
 import { readDraft, updateDraft } from "./draft-state";
+import type { TypedUnitAttributes } from "../../add-listing-attributes";
+import { draftUnitValues } from "../draft-unit-values";
 
 /** What the draft sends, or why nothing can be sent yet: an error under one input. */
 export type DraftRequest =
-  { ok: true; body: AddListingBody } | { ok: false; field: "code"; message: string };
+  { ok: true; body: AddListingBody } | { ok: false; field: "code" | "project"; message: string };
 
-/** The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»). */
-export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
+/**
+ * The body of the add from the draft and its checked values (the value matrix of «Xem trước rồi ghi»); with row DT-7,
+ * the unit values the draft keeps for the kind it shows (draft-unit-values.ts).
+ */
+export function requestOf(
+  s: DraftState,
+  typed: DraftTyped,
+  unitAttributes: TypedUnitAttributes = {},
+): DraftRequest {
   const chosen = s.chosen;
   if (chosen?.openListingId)
     return { ok: false, field: "code", message: openListingRefusal(typed.code) };
   if (!chosen && !s.manual) return { ok: false, field: "code", message: DRAFT_COPY.notChosen() };
+  // Row DT-5: the project goes with the unit, and only with one that can take it.
+  const named = takesProject(s) ? projectToSend(s.project) : ({ ok: true } as const);
+  if (!named.ok) return { ok: false, field: "project", message: named.message };
+  const project = "choice" in named && named.choice ? { project: named.choice } : {};
   const unit: AddListingBody["unit"] = !chosen
     ? {
         code: typed.code,
         ...(typed.buildingText ? { buildingText: typed.buildingText } : {}),
         ...(typed.unitText ? { unitText: typed.unitText } : {}),
+        ...project,
       }
     : chosen.kind === "unit"
       ? { upi: chosen.upi, code: typed.code }
-      : { pendingUnitId: chosen.pendingId };
+      : { pendingUnitId: chosen.pendingId, ...project };
   // Row 12b (AC-10): with the box on, the price is always sent, empty when the person cleared it, so the earlier
   // listing's price never comes back in its place.
   const reuse = chosen?.previous ? reuseOn(s) : null;
@@ -56,6 +72,7 @@ export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
       ...(s.keeper ? { listAgentUserId: s.keeper } : {}),
       ...price,
       ...(reuse === null ? {} : { reuse }),
+      ...(Object.keys(unitAttributes).length > 0 ? { unitAttributes } : {}),
     },
   };
 }
@@ -63,7 +80,12 @@ export function requestOf(s: DraftState, typed: DraftTyped): DraftRequest {
 /** What an answer of the add means for the draft. */
 export type SubmitOutcome =
   | { kind: "added"; id: string }
-  | { kind: "field"; field: "code" | "price" | "keeper"; message: string; listingId?: string }
+  | {
+      kind: "field";
+      field: "code" | "project" | "price" | "keeper";
+      message: string;
+      listingId?: string;
+    }
   | { kind: "failed"; message: string; retry: boolean };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
@@ -94,16 +116,24 @@ export function outcomeOf(
         message: typeof b.message === "string" ? b.message : openListingRefusal(code),
         ...(typeof b.listingId === "string" ? { listingId: b.listingId } : {}),
       };
-    case "invalid":
+    case "invalid": {
+      const project =
+        b.why === "project-other" && typeof b.message === "string"
+          ? b.message
+          : projectRefusal(b.why);
+      if (project) return { kind: "field", field: "project", message: project };
       if (b.why === "price")
         return { kind: "field", field: "price", message: CELL_EDIT_COPY.notUnderstood(s.price) };
       if (b.why === "keeper")
         return { kind: "field", field: "keeper", message: DRAFT_COPY.keeperRefused() };
       if (b.why === "unit-in-catalog")
         return { kind: "field", field: "code", message: DRAFT_COPY.unitInCatalog() };
+      if (b.why === "unit-attribute")
+        return { kind: "failed", message: DRAFT_COPY.unitValueRefused(), retry: false };
       if (typeof b.why === "string")
         return { kind: "field", field: "code", message: DRAFT_COPY.codeRefused };
       return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
+    }
     case "fault":
       return { kind: "failed", message: DRAFT_COPY.saveFailed("fault"), retry: true };
   }
@@ -143,11 +173,17 @@ export async function submitDraft(deps: SubmitDeps): Promise<void> {
     updateDraft((d) => ({ ...d, errors: { ...d.errors, ...keeper }, submitError: null }));
     return;
   }
-  const request = requestOf(s, checked.value);
+  // Row DT-7: a value the kind shows that its reader does not take stays under its input; nothing is sent.
+  const unit = draftUnitValues(s);
+  if (!unit.ok) {
+    updateDraft((d) => ({ ...d, errors: { ...d.errors, ...unit.errors }, submitError: null }));
+    return;
+  }
+  const request = requestOf(s, checked.value, unit.values);
   if (!request.ok) {
     updateDraft((d) => ({
       ...d,
-      errors: { ...d.errors, code: request.message },
+      errors: { ...d.errors, [request.field]: request.message },
       submitError: null,
     }));
     return;

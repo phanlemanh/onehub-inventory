@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 180f895954d3e81d06662f7ae6c6294b47796462
+verified_commit: cc13e641d4615c3976d26b0beaa694ceb8297a4b
 human_signoff: Manh Phan 2026-11-14
 ---
 
@@ -200,3 +200,15 @@ sha: 9e5cf640628157d835c23a4cf7060c1bd4299f82 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 6 — 2026-11-29, do 3h (PR #137) ghim lại sau lượt 4, làn mới: 4 hồ sơ cổng nêu + 9 hồ sơ có dòng sửa-sau-ký của 3h (G-2811-62, G-2911-16)
 run_id: repin-20261129T053900Z-74159
 sha: 180f895954d3e81d06662f7ae6c6294b47796462 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · chập chờn (đỏ lần đầu, đạt khi chạy lại): suite 3/3
+
+### Re-pin lần 7 — 2026-12-18, do DT-7 đổi chỗ đếm mức đủ và mốc so E5 của 1024 (chủ kho «Cho dời»), sau khi gộp main 9e3f87bca
+run_id: repin-20261218T184326Z-49415
+sha: cdeb10cffdaf58fa8ab22c022117a517479aa253 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (khoá làn đổi môi trường chạy eval so pin cũ), E2 (khoá làn đổi môi trường chạy eval so pin cũ), E3 (khoá làn đổi môi trường chạy eval so pin cũ), E4 (khoá làn đổi môi trường chạy eval so pin cũ), E5 (khoá làn đổi môi trường chạy eval so pin cũ), E6 (khoá làn đổi môi trường chạy eval so pin cũ), E7 (khoá làn đổi môi trường chạy eval so pin cũ), E8 (khoá làn đổi môi trường chạy eval so pin cũ), E9 (khoá làn đổi môi trường chạy eval so pin cũ), E11 (khoá làn đổi môi trường chạy eval so pin cũ), E12 (khoá làn đổi môi trường chạy eval so pin cũ)
+
+### Re-pin lần 8 — 2026-12-20, do gộp origin/main eb6aa942e trước PR DT-7 (làn mới sau E12 dời dòng)
+run_id: repin-20261220T040638Z-94306
+sha: bbcfcbc62d796aaaa4d6f261615bbda30fb66b23 · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E2 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E3 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E4 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E5 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E6 (vùng bị chạm: src/modules/listings/add-listing-attributes.test.ts), E7 (lệnh trùng một suite chung — suite luôn chạy), E8 (lệnh trùng một suite chung — suite luôn chạy), E9 (lệnh trùng một suite chung — suite luôn chạy), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Re-pin lần 9 — 2026-12-20, do ghim lại bằng làn eval
+run_id: repin-20261220T120013Z-22762
+sha: cc13e641d4615c3976d26b0beaa694ceb8297a4b · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E10 · diff chạm vật đo ngoài làn máy: E10 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (lệnh trùng một suite chung — suite luôn chạy), E2 (vùng bị chạm: src/modules/listings/inventory-read.ts), E3 (vùng bị chạm: src/modules/listings/inventory-read.ts), E4 (vùng bị chạm: src/modules/listings/inventory-read.ts), E5 (vùng bị chạm: src/modules/listings/inventory-read.ts), E6 (vùng bị chạm: src/modules/listings/inventory-read.ts), E7 (lệnh trùng một suite chung — suite luôn chạy), E8 (lệnh trùng một suite chung — suite luôn chạy), E9 (lệnh trùng một suite chung — suite luôn chạy), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào)

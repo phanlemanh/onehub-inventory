@@ -2,18 +2,30 @@
 // the cells kept as written, the counts, and the questions grouped by spelling — one question for every cell of one
 // column written the same way, one for each code that names several units, one for the codes the catalog lacks.
 import { readUnitCode } from "@/modules/catalog";
-import { fold } from "@/modules/company-config";
+import { fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 
 import { isExcelDate } from "./cell-readers";
-import { repeatedUnits, withFacts, type RepeatedUnit } from "./column-facts";
+import {
+  ASKED_REASONS,
+  repeatedUnits,
+  withFacts,
+  type AskedReason,
+  type RepeatedUnit,
+} from "./column-facts";
 import { composedRows } from "./compose";
 import {
   FORMULA_ERROR_MARK,
+  importableStatus,
   isFormulaError,
   markUnit,
   markValue,
+  markWhole,
   matchColumns,
+  readsAsValue,
+  splitOf,
   valueKey,
+  cellKey,
+  type CellChoice,
   type CellMark,
   type Choices,
   type ColumnMatch,
@@ -21,11 +33,42 @@ import {
   type Mark,
   type UnitFound,
 } from "./mark";
-import { DESTINATION } from "./targets";
+import { holdsPersonalData, type SaleSignal } from "./split-cell";
+import {
+  NOTE_PARTS,
+  noteColumnOf,
+  noteHomeOf,
+  noteRule,
+  readTextOf,
+  type NoteHome,
+} from "./split-write";
+import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
-export { factsAt, type ColumnFacts } from "./column-facts";
+export {
+  ASKED_REASONS,
+  factsAt,
+  isAskedReason,
+  type AskedReason,
+  type ColumnFacts,
+} from "./column-facts";
 
-/** One spelling of a column the machine asks about. */
+/** One spelling of a value in a file: what the cells wrote, the key its answer goes under, and how many cells. */
+export interface ValueSpelling {
+  raw: string;
+  key: string;
+  cells: number;
+}
+
+/** A value a button may give, and the word the person reads on it. */
+export interface ValueOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * The spellings of one value of a column the machine asks about (row NT-C2): `raw` and `key` are the leading spelling's,
+ * `cells` counts the whole group.
+ */
 export interface ValueQuestion {
   kind: "value";
   key: string;
@@ -33,6 +76,78 @@ export interface ValueQuestion {
   raw: string;
   cells: number;
   why: string;
+  /**
+   * Every spelling of the group, the one on most cells first (a tie keeps the first met). Only on a question of a closed
+   * column: a free column or a doubt asks one spelling with a typed answer, shaped as before row NT-C2.
+   */
+  spellings?: ValueSpelling[];
+  /** The values a button may give, in the column's order; only with `spellings`. */
+  options?: ValueOption[];
+  /**
+   * Row NT-C3 (Q11): the row (0-based) of a question one row asks of one of its cells. Its key is cellKey(row, column)
+   * and its answer goes in `choices.cells`, for that row alone and never remembered.
+   */
+  row?: number;
+}
+
+/**
+ * Row NT-C3 (Q11): the reasons a cell asks because of its own row, not its spelling — its status contested by the row's
+ * sale word once the proposal is taken, a withdrawal the row gives no reason for. Each such cell is its own question.
+ */
+const ROW_BOUND_WHY = new Set(["proposal-against", "status-needs"]);
+
+/**
+ * The value a cell writes on Apply: none for a cell that asks, except a contested status cell, which keeps what the file
+ * wrote until a person answers for its row (Q11).
+ */
+export const writtenValueOf = (cell: CellMark): CellMark["value"] =>
+  cell.mark === "ask" && cell.why !== "proposal-against" ? null : cell.value;
+
+/**
+ * A person's answer for one row's cell (Q11): a value the column may take, given as the value or typed as its label.
+ * Anything else is no answer, and the cell keeps asking.
+ */
+function rowAnswerOf(
+  choices: Choices,
+  r: number,
+  column: ColumnMatch,
+  layer: LayerView,
+): CellChoice | undefined {
+  const answer = choices.cells?.[cellKey(r, column.index)];
+  if (!answer || answer.value === null) return answer;
+  const said = answer.value;
+  const option = optionsOf(column.target, layer).find(
+    (o) => o.value === said || groupKey(o.label) === groupKey(said),
+  );
+  return option ? { value: option.value } : undefined;
+}
+
+/** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
+const GROUPED_WHY = new Set(["unknown-value", "kept-as-written"]);
+
+/** The values a closed column takes, for its buttons: a standard set, the directions, or an own single choice. */
+function optionsOf(target: ColumnMatch["target"], layer: LayerView): ValueOption[] {
+  if (!target) return [];
+  if ("standard" in target) {
+    const concepts = VALUE_CONCEPTS[target.standard];
+    // A status button the import cannot set would change no cell (S4-r2 t4).
+    if (concepts)
+      return Object.entries(concepts)
+        .filter(
+          ([value]) => target.standard !== "Listing.standardStatus" || importableStatus(value),
+        )
+        .map(([value, concept]) => ({ value, label: label(concept) }));
+    if (target.standard === "Unit.directionFaces")
+      return (valueSetOf(target.standard, []) ?? []).map((v) => ({ value: v, label: v }));
+    return [];
+  }
+  if ("custom" in target) {
+    const field = layer.fields.find((f) => f.code === target.custom);
+    return field?.kind === "single_select"
+      ? field.options.map((o) => ({ value: o, label: o }))
+      : [];
+  }
+  return [];
 }
 
 export type Question =
@@ -41,12 +156,44 @@ export type Question =
   /** Row NT-C: one unit on several rows (0-based), and the row taken for it. */
   | ({ kind: "unit-repeated" } & RepeatedUnit)
   | { kind: "unit-many"; code: string; unitKeys: string[]; cells: number }
-  | { kind: "unit-missing"; codes: string[]; cells: number };
+  | { kind: "unit-missing"; codes: string[]; cells: number }
+  | ProposalQuestion;
+
+/**
+ * Row NT-C3 (AC-3, AC-4): one question for every row the import creates whose cells say the unit is sold. `rows` are the
+ * rows (0-based), `cells` the cells that say it, `against` the rows whose status column says otherwise.
+ */
+export interface ProposalQuestion {
+  kind: "status-proposal";
+  signal: SaleSignal;
+  rows: number[];
+  cells: number;
+  against: number[];
+}
+
+/** What a yes to the sale proposal sets on a row: Withdrawn, sold elsewhere (Hỏi-2). */
+export const SOLD_ELSEWHERE = {
+  standardStatus: "Withdrawn",
+  withdrawnReason: "sold_elsewhere",
+} as const;
 
 export interface RowOutcome {
   /** create: becomes a listing · listed: the unit already has an open listing (Hỏi-6) · skipped · blocked */
   fate: "create" | "listed" | "skipped" | "blocked";
   unit: { unitKey: string } | { pendingUnitId: string } | { newPending: string } | null;
+  /** Row NT-C3: the parts of the row's split cells no column read, in column order, joined by «, ». */
+  note?: string;
+  /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
+  proposal?: SaleSignal;
+  /** Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. */
+  statusTaken?: typeof SOLD_ELSEWHERE;
+}
+
+/** The file's status column, where a contested row's own word is read (row NT-C3); -1 when the file has none. */
+export function statusColumnOf(marked: Pick<MarkedTable, "columns">): number {
+  return marked.columns.findIndex(
+    (c) => !!c.target && "standard" in c.target && c.target.standard === "Listing.standardStatus",
+  );
 }
 
 export interface MarkedTable {
@@ -125,6 +272,52 @@ const asksAs = (why: string, value: CellMark["value"] = null): CellMark => ({
   why,
 });
 
+/** The note of a row: the note parts of its split cells, in column order (Task 3). */
+const noteOf = (row: readonly CellMark[]): string =>
+  row.flatMap((c) => c.split?.note ?? []).join(NOTE_PARTS);
+
+/**
+ * A note the field cannot keep keeps every cell that adds to it whole (Tasks 3 and 5): the cell is read whole, exactly as
+ * before row NT-C3, and answered by the whole cell, so no part of it is lost (S4 round 1). `noteRule` says why the note
+ * was not kept: the field cannot hold it after what the file wrote in the note's own column, or there is no field for it.
+ */
+function keepNoteWhole(
+  row: CellMark[],
+  home: NoteHome,
+  original: string,
+  whole: (at: number) => CellMark,
+): void {
+  const rule = noteRule(
+    row.flatMap((c) => c.split?.note ?? []),
+    home,
+    original,
+  );
+  if (!rule || "note" in rule) return;
+  row.forEach((c, i) => {
+    // «đã cọc» still counts on a cell read whole (AC-3): the preview counts the cells that say it, wherever the note goes.
+    if (c.split && c.split.note.length > 0)
+      row[i] = c.deposit ? { ...whole(i), deposit: true } : whole(i);
+  });
+}
+
+/**
+ * A cell a row rule replaces keeps the parts its split gave: its note parts, its sale word and its «đã cọc» still reach
+ * the row's note, the proposal and the count (AC-2, AC-3). The row's note and signal are read after these rules, so a
+ * replacement without the split loses that text (S4 round 3, t3).
+ */
+const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
+  ...after,
+  ...(before.split ? { split: before.split } : {}),
+  ...(before.deposit ? { deposit: true } : {}),
+});
+
+/** A row's note and signal, as its outcome carries them. */
+function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "proposal"> {
+  const note = noteOf(row);
+  const sold = row.some((c) => c.split?.signal === "sold");
+  return { ...(note ? { note } : {}), ...(sold ? { proposal: "sold" as const } : {}) };
+}
+
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
 export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
   const matched = ctx.columns
@@ -132,7 +325,12 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     : withFacts(
         matchColumns(input.headers, ctx.layer, choices, input.rows),
         input.rows,
-        { layer: ctx.layer, today: ctx.today, values: choices.values },
+        {
+          layer: ctx.layer,
+          today: ctx.today,
+          values: choices.values,
+          readsPart: (target, part) => readsAsValue(target, part, ctx),
+        },
         isFormulaError,
       );
   // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
@@ -164,9 +362,32 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     columns.findIndex((c) => c.target && "standard" in c.target && c.target.standard === t);
   const statusAt = at("Listing.standardStatus");
   const reasonAt = at("Listing.withdrawnReason");
+  // Row NT-C3, Task 5: where the rows' notes go, and the column whose text they follow.
+  const home = noteHomeOf(ctx.layer, columns);
+  const noteAt = columns.find((c) => c.index === noteColumnOf(home, columns));
   const seen = new Set<string>();
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
+  const sold = { rows: [] as number[], cells: 0, against: [] as number[] };
+  /**
+   * The status cell of a row against its own sale word once the proposal is taken (Q11). No answer: it asks, and keeps
+   * the status the file wrote — a reading the column's answer to its spelling made is not the file's, as that question
+   * never asked about this row. An answer of none keeps that reading and asks no more; «Withdrawn» takes the proposal
+   * for this row; another value the column takes is this row's status.
+   */
+  const contestedStatus = (r: number, cell: CellMark): { cell: CellMark; taken: boolean } => {
+    // A cell reads as chosen only where it asked before the answer, with no value of its own (cell-value.ts).
+    const asWritten: CellMark =
+      cell.why === "chosen" ? { mark: "ask", value: null, why: "unknown-value" } : cell;
+    const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+    if (!answer)
+      return { cell: { ...asWritten, mark: "ask", why: "proposal-against" }, taken: false };
+    if (answer.value === null) return { cell: asWritten, taken: false };
+    return {
+      cell: { mark: "fixed", value: answer.value, why: "chosen" },
+      taken: answer.value === SOLD_ELSEWHERE.standardStatus,
+    };
+  };
   table.rows.forEach((raw, r) => {
     if (skips.has(r)) {
       cells.push(columns.map(() => ({ mark: "keep", value: null, why: "row-skipped" })));
@@ -184,17 +405,44 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
           ? { mark: "keep", value: null, why: "field-overflow" }
           : asksAs(c.why);
       }
+      const read = { layer: ctx.layer, today: ctx.today, facts: c.facts, row: r };
+      // A split cell is answered by the text its column read, never by the whole cell (Review Focus 1).
+      const split = splitOf(c.target, text, read);
+      const asked = split?.split ? split.read : text;
       return markValue(c.target, text, {
-        layer: ctx.layer,
-        today: ctx.today,
-        choice: choices.values[valueKey(c.index, text)],
-        facts: c.facts,
+        ...read,
+        choice: choices.values[valueKey(c.index, asked)],
       });
     });
-    // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks.
+    const original = noteAt
+      ? readTextOf(noteAt, raw[noteAt.index] ?? "", r, { layer: ctx.layer, today: ctx.today })
+      : "";
+    keepNoteWhole(row, home, original, (at) => {
+      const c = columns[at]!;
+      const text = raw[c.index] ?? "";
+      return markWhole(c.target!, text, {
+        layer: ctx.layer,
+        today: ctx.today,
+        facts: c.facts,
+        row: r,
+        choice: choices.values[valueKey(c.index, text)],
+      });
+    });
+    // What the file's status column says, before the rules below change the cell.
+    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
-    if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null))
-      row[statusAt] = asksAs("status-needs");
+    if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
+      const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+      row[statusAt] = keepingParts(
+        status,
+        answer?.value && answer.value !== "Withdrawn"
+          ? { mark: "fixed", value: answer.value, why: "chosen" }
+          : asksAs("status-needs"),
+      );
+      // A person's answer for this row is what the row says now: a sale word against it is contested, not taken (AC-3).
+      if (row[statusAt]!.why === "chosen") written = row[statusAt];
+    }
     const { mark, unit, id } = units[r] ?? { mark: null, unit: null, id: null };
     let fate: RowOutcome["fate"] = mark?.why === "row-skipped" ? "skipped" : "create";
     if (fate === "create" && id) {
@@ -211,8 +459,32 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     }
     if (row.some((c) => c.mark === "block")) fate = fate === "skipped" ? "skipped" : "blocked";
     if (fate === "create" && !unit) fate = "blocked";
+    // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
+    const said = fate === "create" ? splitOutcome(row) : {};
+    let taken = {};
+    if (said.proposal === "sold") {
+      // The row says otherwise when its status is not the proposal's, or when its reason column gives another reason: a
+      // yes then shows both and takes neither (AC-3), so the file's reason is never overwritten (S4 round 2 review).
+      const reason = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const against =
+        (written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus) ||
+        (reason !== null && reason !== SOLD_ELSEWHERE.withdrawnReason);
+      sold.rows.push(r);
+      sold.cells += row.filter((c) => c.split?.signal === "sold").length;
+      if (against) sold.against.push(r);
+      // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
+      // row's own status cell asks, for that row alone (Q11).
+      if (choices.proposals?.sold === true && against) {
+        if (statusAt >= 0) {
+          const contested = contestedStatus(r, written ?? row[statusAt]!);
+          // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
+          row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
+          if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+        }
+      } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
+    }
     cells.push(row);
-    rows.push({ fate, unit });
+    rows.push({ fate, unit, ...said, ...taken });
   });
   const counts: Record<Mark, number> = { keep: 0, fixed: 0, ask: 0, block: 0 };
   for (const r of cells) for (const c of r) counts[c.mark] += 1;
@@ -228,7 +500,12 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       (r, i) => r.fate === "blocked" && cells[i]![unitAt]?.why === "many-units",
     ).length,
     canApply: counts.block === 0 && rows.some((r) => r.fate === "create"),
-    questions: questionsOf(table, columns, cells, unitAt, ctx, repeated),
+    questions: [
+      ...questionsOf(table, columns, cells, unitAt, ctx, repeated),
+      ...(sold.rows.length > 0
+        ? [{ kind: "status-proposal" as const, signal: "sold" as const, ...sold }]
+        : []),
+    ],
   };
 }
 
@@ -314,8 +591,17 @@ export function keptCellsOf(
   return out;
 }
 
+/** The group's spellings by cells, most first (a stable sort keeps the first met on a tie); the question takes the lead. */
+function leadingFirst(q: ValueQuestion): ValueQuestion {
+  const { spellings: met = [], options = [], ...one } = q;
+  if (options.length === 0) return one;
+  const spellings = [...met].sort((a, b) => b.cells - a.cells);
+  const lead = spellings[0]!;
+  return { ...one, raw: lead.raw, key: lead.key, spellings, options };
+}
+
 /**
- * Questions grouped: per column, per (column, folded spelling), per code naming several units, per unit on several rows,
+ * Questions grouped: per column, per (column, group of spellings) on a closed column or (column, folded spelling) elsewhere, per code naming several units, per unit on several rows,
  * one for missing codes. A row left out for its repeated code asks nothing more.
  */
 export function questionsOf(
@@ -333,6 +619,28 @@ export function questionsOf(
   const values = new Map<string, ValueQuestion>();
   const many = new Map<string, Extract<Question, { kind: "unit-many" }>>();
   const missing = { codes: [] as string[], cells: 0 };
+  // A cell that folds to a masked cell's spelling shares its answer key, so it is asked with it (S4-r3 t1, t4). Every
+  // cell of the file counts, a row the import leaves out too: its masked spelling is the one its twins ask under (S4-r4 t1).
+  // The redaction rule is run only on the cells of a key some question looks up, once per key, and never on the whole
+  // file: the first cell of the key that holds personal data, in the file's order, is the masked spelling (S4-r5).
+  // Each spelling once per key, in the order the file first writes it: a column of thousands of cells written one way
+  // runs the rule once.
+  const cellsOfKey = new Map<string, Set<string>>();
+  table.rows.forEach((row, r) =>
+    row.forEach((raw, j) => {
+      if (!cells[r]?.[j]) return;
+      const key = `${j}|${fold(raw ?? "")}`;
+      const met = cellsOfKey.get(key);
+      if (met) met.add(raw ?? "");
+      else cellsOfKey.set(key, new Set([raw ?? ""]));
+    }),
+  );
+  const maskedOfKey = new Map<string, string | undefined>();
+  const maskedOf = (key: string): string | undefined => {
+    if (!maskedOfKey.has(key))
+      maskedOfKey.set(key, [...(cellsOfKey.get(key) ?? [])].find(holdsPersonalData)?.trim());
+    return maskedOfKey.get(key);
+  };
   cells.forEach((row, r) =>
     row.forEach((cell, j) => {
       const column = columns[j]!;
@@ -357,21 +665,56 @@ export function questionsOf(
         return;
       }
       if (cell.why === "already-listed") return;
-      const key = `${j}|${fold(raw)}`;
+      // A cell that asks because of its own row is its own question, answered for that row alone (Q11).
+      if (ROW_BOUND_WHY.has(cell.why)) {
+        const key = cellKey(r, j);
+        values.set(key, {
+          kind: "value",
+          key,
+          column: j,
+          raw: raw.trim(),
+          cells: 1,
+          why: cell.why,
+          row: r,
+        });
+        return;
+      }
+      // A split cell asks by the text its column read: the group of «view sông - đã bán» is «view sông» (Review Focus 1).
+      const asked = cell.split?.read ?? raw;
+      const spellingKey = `${j}|${fold(asked)}`;
+      // A cell that may hold a phone number or a name keeps its own question, out of every group (AC-1); so does every
+      // cell whose answer key is a masked cell's.
+      const options =
+        GROUPED_WHY.has(cell.why) && maskedOf(spellingKey) === undefined
+          ? optionsOf(column.target, ctx.layer)
+          : [];
+      // Two name spaces: a group's key may equal the folded spelling of a cell asked alone (S4-r2 t5).
+      const key = options.length > 0 ? `${j}|group|${groupKey(asked)}` : spellingKey;
       const q = values.get(key) ?? {
         kind: "value",
-        key,
+        key: spellingKey,
         column: j,
-        raw: raw.trim(),
+        raw: asked.trim(),
         cells: 0,
         why: cell.why,
+        spellings: [],
+        options,
       };
+      const met = q.spellings ?? [];
+      const spelling = met.find((x) => x.key === spellingKey);
+      if (spelling) spelling.cells += 1;
+      else met.push({ raw: asked.trim(), key: spellingKey, cells: 1 });
+      q.spellings = met;
+      // A question whose answer key is a masked cell's asks under the masked spelling, met here or in a row left out, so
+      // the spelling sent with the answer is never remembered (AC-3).
+      const maskedRaw = maskedOf(spellingKey);
+      if (options.length === 0 && maskedRaw !== undefined) q.raw = maskedRaw;
       q.cells += 1;
       values.set(key, q);
     }),
   );
   out.push(
-    ...values.values(),
+    ...[...values.values()].map(leadingFirst),
     ...many.values(),
     ...repeated.map((g) => ({ kind: "unit-repeated" as const, ...g })),
   );
@@ -379,16 +722,9 @@ export function questionsOf(
   return out;
 }
 
-/** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
-export const ASKED_REASONS = [
-  "price-far",
-  "excel-date",
-  "number-two-ways",
-  "duplicate-unit",
-] as const;
-export type AskedReason = (typeof ASKED_REASONS)[number];
-export const isAskedReason = (why: string): why is AskedReason =>
-  (ASKED_REASONS as readonly string[]).includes(why);
+/** Row NT-C3: how many cells hold «đã cọc», in a note or in an own field's value (Cổng 1.5, d-20261220T084447Z-9). */
+export const depositCount = (table: Pick<MarkedTable, "cells">): number =>
+  table.cells.reduce((n, row) => n + row.filter((c) => c.deposit).length, 0);
 
 /** How many row numbers the summary of one reason names. */
 const ROWS_NAMED = 5;

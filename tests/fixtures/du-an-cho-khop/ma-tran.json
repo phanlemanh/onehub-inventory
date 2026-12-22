@@ -1,0 +1,176 @@
+{
+  "about": "Row DT-5, eval E1: answers written before the code. `all` is the list a company sees; c = catalog project (slug), s = project the company made (id).",
+  "all": [
+    { "source": "company", "pendingSubdivisionId": "s-rach", "name": "Khu Rạch Mẫu" },
+    { "source": "company", "pendingSubdivisionId": "s-ocean", "name": "Ocean Park Mẫu" },
+    { "source": "catalog", "subdivisionKey": "ocean-1", "name": "Vinhomes Ocean Park 1" },
+    { "source": "catalog", "subdivisionKey": "ocean-2", "name": "Vinhomes Ocean Park 2" },
+    { "source": "catalog", "subdivisionKey": "dong-mau", "name": "Đồng Mẫu" },
+    {
+      "source": "catalog",
+      "subdivisionKey": "sinh-doi-a",
+      "name": "Song Sinh Mẫu",
+      "hint": "sinh-doi-a"
+    },
+    {
+      "source": "catalog",
+      "subdivisionKey": "sinh-doi-b",
+      "name": "Song Sinh Mẫu",
+      "hint": "sinh-doi-b"
+    }
+  ],
+  "cases": [
+    {
+      "name": "full accents, catalog",
+      "typed": "Đồng Mẫu",
+      "found": ["dong-mau"],
+      "near": [],
+      "exact": ["dong-mau"],
+      "canCreate": false
+    },
+    {
+      "name": "no accents, catalog",
+      "typed": "dong mau",
+      "found": ["dong-mau"],
+      "near": [],
+      "exact": ["dong-mau"],
+      "canCreate": false
+    },
+    {
+      "name": "wrong accents, catalog",
+      "typed": "đòng mâu",
+      "found": ["dong-mau"],
+      "near": [],
+      "exact": ["dong-mau"],
+      "canCreate": false
+    },
+    {
+      "name": "mixed case, catalog",
+      "typed": "ĐỒNG mẫU",
+      "found": ["dong-mau"],
+      "near": [],
+      "exact": ["dong-mau"],
+      "canCreate": false
+    },
+    {
+      "name": "extra spaces, catalog",
+      "typed": "  Đồng   Mẫu ",
+      "found": ["dong-mau"],
+      "near": [],
+      "exact": ["dong-mau"],
+      "canCreate": false
+    },
+    {
+      "name": "full accents, company",
+      "typed": "Khu Rạch Mẫu",
+      "found": ["s-rach"],
+      "near": [],
+      "exact": ["s-rach"],
+      "canCreate": false
+    },
+    {
+      "name": "no accents, company",
+      "typed": "khu rach mau",
+      "found": ["s-rach"],
+      "near": [],
+      "exact": ["s-rach"],
+      "canCreate": false
+    },
+    {
+      "name": "wrong accents, company",
+      "typed": "khú rách mâu",
+      "found": ["s-rach"],
+      "near": [],
+      "exact": ["s-rach"],
+      "canCreate": false
+    },
+    {
+      "name": "mixed case, company",
+      "typed": "KHU rạch MẪU",
+      "found": ["s-rach"],
+      "near": [],
+      "exact": ["s-rach"],
+      "canCreate": false
+    },
+    {
+      "name": "extra spaces, company",
+      "typed": " khu  rạch   mẫu",
+      "found": ["s-rach"],
+      "near": [],
+      "exact": ["s-rach"],
+      "canCreate": false
+    },
+    {
+      "name": "part of a name, both sources",
+      "typed": "ocean park",
+      "found": ["ocean-1", "ocean-2", "s-ocean"],
+      "near": [],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "one key missing, catalog",
+      "typed": "ocean pảk 1",
+      "found": [],
+      "near": ["ocean-1"],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "one key wrong, company",
+      "typed": "khu rạnh mẫu",
+      "found": [],
+      "near": ["s-rach"],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "words run together, catalog",
+      "typed": "oceanpark 1",
+      "found": [],
+      "near": ["ocean-1", "ocean-2", "s-ocean"],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "near text under four characters is not asked",
+      "typed": "dog",
+      "found": [],
+      "near": [],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "like nothing",
+      "typed": "Hoàn Toàn Khác",
+      "found": [],
+      "near": [],
+      "exact": [],
+      "canCreate": true
+    },
+    {
+      "name": "empty",
+      "typed": "",
+      "found": ["dong-mau", "sinh-doi-a", "sinh-doi-b", "ocean-1", "ocean-2", "s-rach", "s-ocean"],
+      "near": [],
+      "exact": [],
+      "canCreate": false
+    },
+    {
+      "name": "blank",
+      "typed": "   ",
+      "found": ["dong-mau", "sinh-doi-a", "sinh-doi-b", "ocean-1", "ocean-2", "s-rach", "s-ocean"],
+      "near": [],
+      "exact": [],
+      "canCreate": false
+    },
+    {
+      "name": "two catalog projects of one name",
+      "typed": "song sinh mau",
+      "found": ["sinh-doi-a", "sinh-doi-b"],
+      "near": [],
+      "exact": ["sinh-doi-a", "sinh-doi-b"],
+      "canCreate": false
+    }
+  ]
+}

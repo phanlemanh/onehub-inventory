@@ -1,7 +1,12 @@
 // What the inventory reads for one company (row 10): its listings, the unit links, the catalog units they offer and who
 // keeps each one. The database read (inventory-read.ts) and the sample company (src/app) give this same shape, so the
 // grid, the record, the top-bar search and the geography tree are built from it by one set of rules. Pure.
-import type { Listing } from "../../generated/ontology";
+import type { Listing, Unit } from "../../generated/ontology";
+
+import { ALL_UNIT_FIELDS, type UnitField } from "./field-set";
+import type { RowRoad } from "./land-road";
+
+import type { ProjectChoice } from "@/modules/company-config";
 
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
@@ -10,9 +15,43 @@ import { OPEN_STATUSES, type SampleKeeper } from "./sample";
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
 export type Keeper = SampleKeeper;
 
+/** The fields of a unit's kind (DT-7) that the first fields below do not name: stack, low-rise, lot and road fields. */
+export type KindFieldsRead = Partial<Pick<Unit, Exclude<UnitField, FirstField>>>;
+
+/** The first fields of a unit, which the record reads by name; every other field of a kind is a kind field. */
+type FirstField =
+  | "unitNumber"
+  | "buildingName"
+  | "floor"
+  | "livingArea"
+  | "bedroomsTotal"
+  | "directionFaces"
+  | "propertySubType";
+
+/** The kind fields a unit has a value for, as the record carries them (DT-7). */
+export function kindFieldsOf(unit: InventoryUnitRead): KindFieldsRead {
+  const first: readonly string[] = [
+    "unitNumber",
+    "buildingName",
+    "floor",
+    "livingArea",
+    "bedroomsTotal",
+    "directionFaces",
+    "propertySubType",
+  ] satisfies readonly FirstField[];
+  const out: Record<string, unknown> = {};
+  for (const field of ALL_UNIT_FIELDS) {
+    const value = (unit as Partial<Record<UnitField, unknown>>)[field];
+    if (!first.includes(field) && value !== undefined && value !== null) out[field] = value;
+  }
+  return out as KindFieldsRead;
+}
+
 /** A catalog unit as a listing of it shows it. */
-export interface InventoryUnitRead {
+export interface InventoryUnitRead extends KindFieldsRead {
   upi: string;
+  /** Row DT-8: the road of the unit's row in the catalog, which a low-rise unit without its own road shows. */
+  rowRoad?: RowRoad;
   unitNumber: string;
   buildingName: string;
   subdivisionName?: string;
@@ -68,6 +107,16 @@ export function pendingCodeOf(rawCode: string): UnitCodeView {
   return { shown: rawCode, codes: [], bare };
 }
 
+/** The project a unit has now, by its key: one of the shared catalog, or one the company made (row DT-5). */
+export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>;
+
+/** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
+export interface WaitingUnitRead {
+  project?: UnitProject;
+  /** Settings stopped using the unit while a listing stands on it: the project is read, no longer changed. */
+  retired?: true;
+}
+
 export interface InventoryData {
   /** One listing per unit: its open listing, or its newest one. */
   current: Listing[];
@@ -76,6 +125,8 @@ export interface InventoryData {
   /** The unit link of every listing above. */
   listingUnits: { listingId: string; upi: string }[];
   units: InventoryUnitRead[];
+  /** Row DT-5: the units above that still wait for the catalog, by their key; a unit not here keeps its project. */
+  waiting?: Record<string, WaitingUnitRead>;
   /** Who keeps each current listing. */
   keepers: Record<string, Keeper>;
 }

@@ -1,0 +1,46 @@
+// Temporary capture (never committed): the record head's title at narrow widths, same proto records in each tree.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+import { regionHydrated, rowsShown } from "./phone-list";
+import { pageReady } from "./sua-trang";
+
+const OUT = process.env.CHUP_RA ?? "";
+
+test("chup tieu de", async ({ page }, info) => {
+  test.skip(OUT === "" || !["360", "414"].includes(info.project.name), "only 360 and 414");
+  test.setTimeout(180_000);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/inventory?role=TeamLead");
+  await rowsShown(page);
+  await regionHydrated(page);
+  const ids = (await page.locator("[data-record-open]").evaluateAll((els) =>
+    els.map((e) => e.getAttribute("data-record-open") ?? ""),
+  )).filter(Boolean).slice(0, 8);
+  const dir = join(OUT, info.project.name);
+  mkdirSync(dir, { recursive: true });
+  const rows: unknown[] = [];
+  for (const id of ids) {
+    await page.goto(`/proto/ho-so-can?role=TeamLead&record=${id}`);
+    const panel = page.locator('[data-slot="record-panel"]');
+    await expect(panel.locator('[data-slot="listing-record"]')).toBeVisible();
+    await pageReady(page);
+    const title = panel.locator(".text-lg.truncate").first();
+    const m = await title.evaluate((el) => ({
+      text: el.textContent,
+      cut: el.scrollWidth > el.clientWidth,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    rows.push({ id, ...m });
+    const box = (await panel.boundingBox())!;
+    await page.screenshot({
+      path: join(dir, `${id}.png`),
+      clip: { x: box.x, y: box.y, width: box.width, height: 64 },
+      animations: "disabled",
+    });
+  }
+  writeFileSync(join(dir, "tieu-de.json"), JSON.stringify(rows, null, 1));
+});

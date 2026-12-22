@@ -12,16 +12,26 @@ import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { openRecordAddress, useDraftSeed } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
 import { Input } from "@/components/ui/input";
-import { formatArea } from "@/lib/format";
+import { ProjectField } from "@/modules/company-config/ui";
 
 import { openListingRefusal } from "../../messages";
 import type { FoundUnit } from "../../unit-search-types";
 import type { RecordLabels } from "../listing-record-full";
+import { ProjectText } from "../project-text";
 import { QUERY_WORD } from "../query-words";
+import { DraftUnitFields } from "../draft-unit-fields";
 import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
-import { chooseUnit, setText, startManual, typeCode, type DraftState } from "./draft-rules";
+import {
+  chooseUnit,
+  setProject,
+  setText,
+  startManual,
+  takesProject,
+  typeCode,
+  type DraftState,
+} from "./draft-rules";
 import { resetDraft, updateDraft, useDraft } from "./draft-state";
 import { UnitCodeField } from "./draft-unit-code";
 import type { DraftPartProps } from "./types";
@@ -29,6 +39,7 @@ import type { DraftPartProps } from "./types";
 /** The ids of the draft's inputs (the browser tests and the label's `for`). */
 export const DRAFT_INPUT_IDS = {
   code: "draft-unit-code",
+  project: "draft-project",
   building: "draft-building-text",
   unit: "draft-unit-text",
 } as const;
@@ -73,40 +84,67 @@ function ReadRow({
   );
 }
 
-/** What the chosen unit brings: the catalog's tower, floor, living area and sub type, or the pending unit's code. */
-function ChosenRows({ unit, labels }: { unit: FoundUnit; labels: RecordLabels }) {
-  if (unit.kind === "pending")
+/**
+ * The project of a unit the catalog does not have (row DT-5): a field right under the code while the unit has none, read
+ * text for a pending unit that has one. A catalog unit has no such line.
+ */
+function ProjectRow({ draft, labels }: { draft: DraftState; labels: RecordLabels }) {
+  const has = draft.chosen?.kind === "pending" ? draft.chosen.project : undefined;
+  if (has)
     return (
-      <>
+      <ReadRow label={labels.subdivision} field="Listing.subdivisionName">
+        <ProjectText name={has.name} companyMade={has.source === "company"} />
+      </ReadRow>
+    );
+  if (!takesProject(draft)) return null;
+  const error = draft.errors.project ?? null;
+  return (
+    <RecordField
+      label={labels.subdivision}
+      mode="draft"
+      field="Listing.subdivisionName"
+      htmlFor={DRAFT_INPUT_IDS.project}
+      optional
+      error={error}
+    >
+      <ProjectField
+        id={DRAFT_INPUT_IDS.project}
+        draft={draft.project}
+        onChange={(project) => updateDraft((s) => setProject(s, project))}
+        invalid={error !== null}
+        disabled={draft.saving}
+      />
+    </RecordField>
+  );
+}
+
+/**
+ * What the chosen unit brings: the pending unit's code, then the fields of the kind the draft shows, the same rows as
+ * the record's unit section (row DT-7, draft-unit-fields.tsx).
+ */
+function ChosenRows({
+  unit,
+  draft,
+  labels,
+}: {
+  unit: FoundUnit;
+  draft: DraftState;
+  labels: RecordLabels;
+}) {
+  return (
+    <>
+      {unit.kind === "pending" ? (
         <ReadRow label={labels.unit} field="Listing.unitNumber">
           {DRAFT_COPY.pendingLine(unit.rawCode)}
         </ReadRow>
-        {unit.buildingText ? (
-          <ReadRow label={labels.building} field="Listing.buildingName">
-            {unit.buildingText}
-          </ReadRow>
-        ) : null}
-      </>
-    );
-  return (
-    <>
-      <ReadRow label={labels.building} field="Listing.buildingName">
-        {unit.buildingName}
-      </ReadRow>
-      <ReadRow label={labels.floor} field="Unit.floor">
-        {unit.floor ?? RECORD_COPY.missing}
-      </ReadRow>
-      <ReadRow label={labels.livingArea} field="Unit.livingArea">
-        {formatArea(unit.livingArea)}
-      </ReadRow>
-      <ReadRow label={labels.propertyType} field="Unit.propertySubType">
-        {labels.propertyTypeValues[unit.propertySubType] ?? unit.propertySubType}
-      </ReadRow>
+      ) : null}
+      <ProjectRow draft={draft} labels={labels} />
+      <DraftUnitFields draft={draft} labels={labels} building />
     </>
   );
 }
 
-/** The tower and unit of a unit made by hand: optional, at most 80 characters each. */
+/** The project, the tower and the unit of a unit made by hand: all optional, the texts at most 80 characters each. */
 function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels }) {
   const row = (field: "buildingText" | "unitText", id: string, label: string) => (
     <RecordField
@@ -128,6 +166,7 @@ function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels
   );
   return (
     <>
+      <ProjectRow draft={draft} labels={labels} />
       {row("buildingText", DRAFT_INPUT_IDS.building, labels.building)}
       {row("unitText", DRAFT_INPUT_IDS.unit, labels.unit)}
     </>
@@ -164,8 +203,9 @@ function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boole
           <OpenRecordLink listingId={open} />
         </RecordField>
       ) : null}
-      {draft.chosen ? <ChosenRows unit={draft.chosen} labels={labels} /> : null}
+      {draft.chosen ? <ChosenRows unit={draft.chosen} draft={draft} labels={labels} /> : null}
       {draft.manual ? <ByHandRows draft={draft} labels={labels} /> : null}
+      {draft.manual ? <DraftUnitFields draft={draft} labels={labels} building={false} /> : null}
     </div>
   );
 }

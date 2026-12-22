@@ -1,0 +1,177 @@
+schema_version: 1
+feature_slug: dat-va-duong-thap-tang
+# Chép từ nhap-dt8/evals-sau-task7.yaml lúc mở hồ sơ (20/12), sau khi DT-7 vào main. Bảng «Phép đo» chủ kho duyệt ở Cổng
+# Phạm vi 18/12 nằm trong contract.md. Lệnh riêng: rang/chay.sh E<n> (Task 7, khuôn DT-7).
+# Cơ sở dữ liệu: Postgres của dãy (DB_LANE, DB_PORT điền khi mở), danh mục mẫu tests/fixtures/danh-muc/mau-thap-tang.json.
+# Khác bảng đã duyệt — chỉ SIẾT, mỗi chỗ một dòng trên thẻ Cổng Bằng chứng (luật 44):
+#   1. E5 thêm vế db `layer: backend-effect` (AC-4, AC-5 mang tag cross-layer; kit đòi ≥1 eval lớp sau cho tiêu chí xuyên lớp).
+#   2. E8 ghi `layer: backend-effect` (cùng lý do, AC-8).
+#   3. E2 và E7 mang chiều đỏ của ba lớp lỗi DT-7 đã gặp: căn chờ khớp mất trường (lượt 3), từ chối sau khi đã ghi
+#      (lượt 4), so chữ thay vì so có mặt (lượt 5).
+#   4. E12–E14 là ba eval kit đòi (khuôn, sàn thiết kế, e2e không DB), đã nêu ở dòng «Thêm theo kit» của bảng.
+#   5. (Task 7, 20/12) E2 và E4 gọi tên căn mẫu (LK01-02, BT01-01, LK01-03) và đường của danh mục mẫu đất
+#      (tests/db/can-mau.ts, fixture); E2 thêm chiều đỏ so giá trị; E4 nói rõ hai lối trả về danh mục. Fixture có
+#      giá trị đất từ commit 34f8973b2 (G nới vùng theo luật 31: kế hoạch thiếu phần này, phát hiện ở Task 7).
+#   6. (dãy Q, 20/12, trước lượt chấm) nhánh `anh` mà E11 gọi được viết; lần chào nhà phố trong ảnh có diện tích đất riêng
+#      72,5 m² (danh mục mẫu ghi 75 m²) để ảnh đọc được đúng chữ E11 đòi, kèm nguồn «Sàn gõ».
+#   7. (dãy Q, 20/12, trước lượt chấm) E3 thêm ca chào lại: lần chào mới từng làm mất tám giá trị mà không báo.
+#      E4 thêm ca lịch sử: sửa một trong tám trường từng ghi thừa một vết nguồn và gọi tên là tin rao.
+#   8. (dãy Q) E15: vế cơ sở dữ liệu của E5 đứng tên riêng cho AC-5 — kit đòi mỗi tiêu chí xuyên lớp có một phép đo lớp sau.
+#   9. (dãy Q, sau phản biện độc lập, gap-probe.md) E3 thêm vế trình duyệt: gõ tám ô ở bản nháp, «Lưu căn», đọc lại ở cơ sở
+#      dữ liệu và hồ sơ. E2 và E3 quét axe hồ sơ và bản nháp, sáng và tối, bốn khổ (AC-10). E4 gọi tên ca giữ đủ 16 giá trị
+#      khi sửa trường khác (ca đã chạy sẵn trong E4). E11 trả ảnh bản nháp về đủ sáng và tối như bảng đã duyệt (bản trước
+#      chỉ có sáng, là chỗ bớt không khai) và thêm ảnh hồ sơ nhà phố trống đất và đường.
+#      Chữ «về —» của E4 do máy viết ngày 20/12, không có trong bảng đã duyệt: trình chủ kho ở Cổng Bằng chứng.
+evals:
+  - id: E1
+    criterion: AC-1
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E1
+    paths: ["src/modules/listings/**", "src/lib/format/index.ts", "src/generated/display.ts", "src/generated/ontology.ts", "tests/dat-va-duong-thap-tang*.test.ts*"]
+    expected: "exit 0; jsdom «eight lot rows»: dựng hồ sơ thật (đọc và sửa) cho Condominium, Townhouse, Single Family Residence và không loại; với mỗi loại, tám dòng LotSizeArea, BuildingAreaTotal, LotWidth, LotDepth, LotShape, RoadFrontageType, RoadWidth, OpenSides có hay không đúng theo UNIT_FIELD_SETS (bảng viết trước, 4 loại × 8 trường = 32 ô, số assert = 32); chữ hiện so NGUYÊN chuỗi: mặt tiền 5.5 → «5,5 m», chiều sâu 18 → «18 m», độ rộng đường 12.25 → «12,25 m», diện tích đất 72.5 → «72,5 m²»; formatLength có ma trận đơn vị riêng (0, số lẻ một và hai chữ số, số nguyên, null → «—»). Chiều đỏ ghim: 'lot width reads <x>, expected 5,5 m'; 'condominium record shows lot field <f>'; 'lot field <f> of <loại> missing'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    covers: [AC-1, AC-10]
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: script
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E2
+    long_running: 50
+    paths: ["src/modules/listings/**", "src/modules/catalog/read-units.ts", "src/lib/format/index.ts", "db/migrations/**", "tests/e2e-db/dat-va-duong-thap-tang.spec.ts", "tests/db/can-mau.ts", "tests/fixtures/danh-muc/mau-thap-tang.json"]
+    expected: "exit 0; e2e có cơ sở dữ liệu ở bốn khổ (360, 414, 1024, 1440): hồ sơ nhà phố LK01-02 và biệt thự BT01-01 của danh mục mẫu hiện tám dòng, mỗi dòng bắt đầu bằng đúng giá trị danh mục (đáp án dựng từ lowRiseSampleLand() của tests/db/can-mau.ts, theo định dạng chung và nhãn, không viết tay trong bài); hồ sơ một căn hộ không có dòng nào trong tám; một căn chờ khớp với LK01-02 hiện đủ tám dòng với cùng giá trị như căn danh mục (lớp lỗi DT-7 lượt 3). axe trên hồ sơ nhà phố không có lỗi nặng ở bốn khổ, sáng và tối. Chiều đỏ ghim: 'condominium record shows lot field <f>'; 'pending townhouse lost lot field <f>'; '<code> lot field <f> reads <x>, expected <y>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E3
+    long_running: 50
+    paths: ["src/modules/listings/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/db/dat-va-duong-thap-tang.db.test.ts", "tests/e2e-db/dat-va-duong-thap-tang.spec.ts"]
+    expected: "exit 0; db «AC-2 · add keeps eight own values»: qua cửa thêm thật cho ba lối (căn danh mục, căn chờ khớp, căn tạo tay chọn Nhà phố), dòng listings mang đúng tám giá trị gõ và nguồn Typed cho từng trường (so từng ô với bảng viết trước); md5 toàn bảng catalog_units và catalog_buildings trước và sau bằng nhau; chào lại một căn (lấy lại thông tin lần trước): lần chào mới mang đủ tám giá trị của lần trước kèm nguồn, giá trị vừa gõ thì thắng. Trình duyệt, bốn khổ: ở «Thêm căn», với căn danh mục LK01-03 và với căn tạo tay chọn Nhà phố, gõ tám ô, «Lưu căn»; tám cột và tám nguồn ở cơ sở dữ liệu bằng bảng viết trước, mở lại hồ sơ đọc đúng tám giá trị kèm nguồn «Sàn gõ»; axe trên bản nháp đã điền không có lỗi nặng, sáng và tối. Chiều đỏ ghim: 'draft dropped lot field <f>: reads <x>, expected <y>'; 'an earlier listing's land value was lost'; 'catalog_buildings changed'; 'catalog_units changed'; 'lot field <f> of <lối> reads <x>, expected <y>'; 'source of <f> reads <x>, expected Typed'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: script
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E4
+    long_running: 50
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/dat-va-duong-thap-tang-lich-su.test.ts", "tests/e2e-db/dat-va-duong-thap-tang.spec.ts", "tests/db/can-mau.ts", "tests/fixtures/danh-muc/mau-thap-tang.json"]
+    expected: "exit 0; e2e có cơ sở dữ liệu ở 1440 và 360: mở hồ sơ nhà phố LK01-02, sửa hình dạng lô sang «Méo», «Lưu», tải lại: chữ hiện là giá trị mới và nguồn «Sàn gõ»; bấm dấu khác danh mục, «Lấy lại danh mục», tải lại: chữ về giá trị danh mục, không còn chữ nguồn. Với LK01-03 (danh mục không có hình dạng lô, nên giá trị riêng không có dấu khác danh mục): sửa sang «Méo», lưu, tải lại, rồi trong chế độ sửa chọn «Theo danh mục», lưu, tải lại: về «—». (đơn vị) Mỗi trường trong tám khi lưu vào lịch sử của căn thành đúng một vết kèm nguồn, gọi bằng tên của chính trường ấy. (cơ sở dữ liệu) Sửa giá qua cửa sửa thì giá đổi và cả 16 giá trị đất, đường cùng nguồn giữ nguyên từng byte. Chiều đỏ ghim: 'a change of the price wrote over a land value'; 'history names <f>'; 'lot shape source reads <x>, expected Typed'; 'lot shape after reset reads <x>, expected <catalog>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    covers: [AC-4, AC-5]
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E5
+    paths: ["src/modules/listings/unit-attributes.ts", "src/modules/catalog/read-units.ts", "src/modules/listings/**", "db/migrations/**", "tests/dat-va-duong-thap-tang*.test.ts", "tests/db/dat-va-duong-thap-tang.db.test.ts"]
+    expected: "exit 0; (đơn vị) ma trận viết trước trên hàm thuần của unit-attributes.ts: riêng Typed có/không × riêng File có/không × danh mục căn có/trống × dãy có/trống (cho loại đường và độ rộng đường) → giá trị và nguồn mong đợi, số assert = số ô của ma trận; số mặt thoáng không có cột dãy, nên dãy không bao giờ thắng; (db, vế siết thêm) đọc hồ sơ thật của một căn trong dãy có đường ở catalog_buildings, căn và lần chào để trống: chữ hiện là loại đường và độ rộng của dãy; ghi riêng cho căn rồi đọc lại: chữ của căn thắng; căn chờ đã khớp vào căn ấy hiện đường của dãy như căn danh mục. Ma trận đủ tám trường (96 ô). Chiều đỏ ghim: 'matched pending unit lost <f>'; 'building road shown over the unit's own'; 'File value shown over Typed for <f>'; 'open sides took a building value'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E6
+    paths: ["src/modules/listings/ui/**", "src/modules/listings/field-set.ts", "tests/dat-va-duong-thap-tang*.test.ts*"]
+    expected: "exit 0; jsdom: ở mọi loại hình, dòng «Diện tích» (livingArea) giữ nhãn, giá trị và vị trí như trước hàng này (so với danh sách data-field ghi trước ở bài); «Diện tích đất» và «Diện tích sàn» là hai dòng riêng, không thay nó. Chiều đỏ ghim: 'living area replaced by lot size'; 'living area moved from <i> to <j>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E7
+    paths: ["src/modules/listings/**", "src/app/api/v1/listings/**", "db/migrations/**", "tests/dat-va-duong-thap-tang*.test.ts*", "tests/db/dat-va-duong-thap-tang.db.test.ts"]
+    expected: "exit 0; ma trận viết trước giá trị sai (số âm, chữ ở ô số, số mặt thoáng 0 và 4, giá trị liệt kê lạ) × (bản nháp, cửa thêm, cửa sửa): bản nháp hiện câu dưới đúng ô (so nguyên chữ), cửa trả 400 với lý do có tên; cửa thêm từ chối TRƯỚC khi ghi — không có dòng listings mới, không có căn chờ khớp mới (lớp lỗi DT-7 lượt 4); giá trị sai ở trường loại đang ẩn không chặn lưu. Đối chứng dương: cùng ô với giá trị đúng thì lưu được. Chiều đỏ ghim: 'open sides 4 accepted'; 'refused add left a pending unit'; 'hidden lot field blocked the save'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: script
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E8
+    paths: ["db/migrations/**", "src/modules/listings/**", "tests/db/**"]
+    expected: "exit 0; bộ cách ly của kho (make cach-ly-dich hay bài cách ly theo dòng) phủ các cột mới của listings: công ty khác không đọc, không sửa được; vai sàn không ghi được catalog_units hay catalog_buildings (thử ghi, nhận lỗi quyền). Đối chứng dương: công ty sở hữu đọc và sửa được. Chiều đỏ ghim: 'listings.lot_width readable across companies'; 'company role wrote catalog_buildings'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E9
+    paths: ["src/modules/listings/**", "db/migrations/**", "tests/db/dat-va-duong-thap-tang.db.test.ts"]
+    expected: "exit 0; db: lần chào nhà phố có tám giá trị riêng; đổi Nhà phố → Căn hộ → Nhà phố qua cửa sửa thật; tám giá trị và nguồn đọc từ cơ sở dữ liệu bằng từng byte với lúc đầu; lần lưu ở Căn hộ không gửi tám trường. Chiều đỏ ghim: 'own lot width cleared by a type change'; 'condominium save sent lot field <f>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: script
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E10
+    long_running: 50
+    paths: ["src/modules/listings/**", "tests/**", "_acceptance/dat-va-duong-thap-tang/contract.md", "_acceptance/dat-va-duong-thap-tang/rang/**", "_acceptance/dat-va-duong-thap-tang/evals.yaml"]
+    expected: "exit 0; bài cũ của hàng 3h, 12, NT-G, DT-4, DT-7 xanh với số ca ghim; doi-bai-cu.mjs so diff bài cũ với bảng Notes của hợp đồng: mọi dòng bài cũ đổi có cặp cũ→mới trong bảng, không dòng nào đổi ngoài bảng; nhãn không viết cứng trong src/ (bài ngôn ngữ của kho). Chiều đỏ ghim: 'an old test line changed outside the table'; 'old suite <tệp> ran <n> cases, pinned <m>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-10
+    covers: [AC-1, AC-6, AC-10]
+    layer: ui-observed
+    ref: config:executors.ui-check
+    executor: ui-check
+    cmd: config:executors.ui-check
+    steps:
+      - "The images come from one run of `bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh anh` at the graded commit, on the real app signed in on the lane's Postgres with the low-rise sample catalog."
+      - "Open evidence/ho-so-nha-pho-{360,1440}-{sang,toi}.png: the record of a townhouse, read state."
+      - "Open evidence/ban-nhap-nha-pho-{360,1440}-{sang,toi}.png: the Add-unit draft with a townhouse chosen and the eight lot fields filled."
+      - "Open evidence/ho-so-nha-pho-trong-{360,1440}-sang.png: the record of a townhouse with no land or road value anywhere."
+      - "Open evidence/ho-so-can-ho-1440-sang.png: the record of an apartment."
+    paths: ["src/modules/listings/ui/**", "src/app/(app)/inventory/page.tsx"]
+    expected: "Nhà phố: tám dòng đất và đường hiện, độ dài viết «5,5 m», diện tích đất viết «72,5 m²»; «Diện tích» vẫn ở chỗ cũ, tách khỏi «Diện tích đất» và «Diện tích sàn»; không dòng nào tràn hay cắt chữ ở 360; sáng và tối cùng đọc được. Bản nháp: tám ô nhập đúng nhãn, câu lỗi dưới ô khi có, sáng và tối cùng đọc được. Nhà phố trống: đủ tám dòng, mỗi dòng «—». Căn hộ: không có dòng nào trong tám."
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/listing-record-edit.tsx", "src/modules/listings/ui/record-parts/**"]
+    expected: "exit 0; bước chấm khuôn nhóm ho-so-can không in dòng «lệch:» nào cho tệp thuộc vùng hàng này."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/listings/ui/**"]
+    expected: "exit 0; sàn thiết kế ở S4 không in mã màu thô nào trên tệp giao diện hàng này chạm."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.script.e2e
+    long_running: 50
+    paths: ["src/modules/listings/ui/**", "src/app/(app)/inventory/**"]
+    expected: "exit 0; trọn bộ bài trình duyệt không cơ sở dữ liệu của kho xanh ở bốn khổ, gồm axe sáng và tối không có lỗi nặng mới."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-5
+    layer: backend-effect
+    ref: _acceptance/dat-va-duong-thap-tang/rang/chay.sh
+    executor: test
+    cmd: bash _acceptance/dat-va-duong-thap-tang/rang/chay.sh E15
+    paths: ["src/modules/catalog/read-units.ts", "src/modules/listings/land-road.ts", "db/migrations/**", "tests/db/dat-va-duong-thap-tang.db.test.ts"]
+    expected: "exit 0; vế cơ sở dữ liệu của E5 đứng tên riêng cho AC-5: căn không có đường đọc loại đường và độ rộng của dãy ở catalog_buildings trong cùng một lần đọc; căn có đường riêng giữ đường của nó; dãy không có đường thì không cho gì (đối chứng). một căn chờ đã khớp vào căn ấy hiện đường của dãy và mọi trường khác y như căn danh mục (so mọi khoá của hai lần đọc, không theo danh sách viết tay). Số ca ghim: 3. Chiều đỏ ghim: 'building road shown over the unit's own'; 'matched pending unit lost <f>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

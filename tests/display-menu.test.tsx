@@ -3,10 +3,13 @@
 // grouping tick first, then «Hiện cột» and one tick per column but the first; a tick does what the old buttons did and
 // the menu stays open; the two old buttons are gone from the line. The break draws the same grid without the one-line
 // toolbar: the old buttons are back, and the same check names them.
+// Row BH-5 (bang-hang-keo-gian-cot) × AC-4: the line that gives every column its automatic width back stands beside the
+// grouping tick, only while a column has a dragged width; a hidden column's dragged width counts too.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DataRegion, type GridRow } from "@/components/candidate/data-region";
+import { columnWidthsKey } from "@/components/candidate/column-sizes";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { INVENTORY_FIELDS, inventoryColumns } from "@/modules/listings/ui";
 
@@ -50,7 +53,7 @@ const ROWS: GridRow[] = ["A", "A", "B"].map((building, i) => ({
   "Listing.standardStatus": "Active",
 }));
 
-function renderGrid(oneLine: boolean) {
+function renderGrid(oneLine: boolean, resizeName?: string) {
   return render(
     <DataRegion
       title="Bảng hàng"
@@ -59,6 +62,7 @@ function renderGrid(oneLine: boolean) {
       status="ready"
       emptyWhy="x"
       groupBy={GROUP.field}
+      resizeName={resizeName}
       toolbarFilter={oneLine ? { node: <span data-slot="status-menu" /> } : undefined}
     />,
   );
@@ -138,5 +142,64 @@ describe("«Hiển thị» (AC-6)", () => {
       "display menu closed on tick",
     ).toBe(false);
     expect(container.querySelector(`th[data-col-id="${column.field}"]`)).toBeNull();
+  });
+});
+
+describe("«Trả bề rộng cột về mặc định» (row BH-5, AC-4)", () => {
+  const KEY = columnWidthsKey("thu");
+  const COLUMN = COLUMNS[2]!;
+  afterEach(() => window.localStorage.clear());
+
+  /** The menu's first lines, down to «Hiện cột». */
+  async function firstLines(): Promise<string[]> {
+    openDisplay();
+    await screen.findAllByRole("menuitemcheckbox");
+    const label = screen.getByText(GRID_COPY.sheet.columnsMenu);
+    return [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')]
+      .filter((e) => e.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .map((e) => (e.textContent ?? "").trim());
+  }
+  function checkReset(lines: string[], offered: boolean): void {
+    if (lines.includes(GRID_COPY.sheet.resetWidths) !== offered)
+      throw new Error(
+        offered ? "no line to put widths back" : "reset offered with nothing dragged",
+      );
+  }
+
+  it("nothing dragged: the menu has no such line", async () => {
+    renderGrid(true, "thu");
+    const lines = await firstLines();
+    expect(lines).toEqual([GRID_COPY.sheet.groupBy(GROUP.header)]);
+    checkReset(lines, false);
+  });
+
+  it("a dragged column: the line stands under the grouping tick, and takes the kept widths away", async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ [COLUMN.field]: 300 }));
+    renderGrid(true, "thu");
+    const lines = await firstLines();
+    expect(lines).toEqual([GRID_COPY.sheet.groupBy(GROUP.header), GRID_COPY.sheet.resetWidths]);
+    checkReset(lines, true);
+    expect(() => checkReset(lines, false)).toThrow("reset offered with nothing dragged");
+    expect(() => checkReset(lines.slice(0, 1), true)).toThrow("no line to put widths back");
+    fireEvent.click(screen.getByText(GRID_COPY.sheet.resetWidths));
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("a width kept for a column that is hidden still offers the line", async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ [COLUMN.field]: 300 }));
+    renderGrid(true, "thu");
+    openDisplay();
+    const tick = (await screen.findAllByRole("menuitemcheckbox")).find(
+      (t) => t.textContent?.trim() === COLUMN.header,
+    )!;
+    fireEvent.click(tick);
+    expect(document.querySelector(`th[data-col-id="${COLUMN.field}"]`)).toBeNull();
+    expect(screen.getByText(GRID_COPY.sheet.resetWidths)).toBeTruthy();
+  });
+
+  it("a width kept for a column this grid does not have offers nothing", async () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ "Không.có": 300 }));
+    renderGrid(true, "thu");
+    checkReset(await firstLines(), false);
   });
 });

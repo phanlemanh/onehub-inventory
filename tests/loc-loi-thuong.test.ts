@@ -26,6 +26,7 @@ import {
 import { KIND_SAMPLE_LENGTH, type DisplayKind } from "@/generated/display";
 import {
   INVENTORY_FIELDS,
+  NOBODY_KEY,
   QUERY_WORD,
   inventoryColumns,
   inventoryFiltersFrom,
@@ -120,6 +121,8 @@ const WORDS_TABLE: readonly WordsCase[] = [
     refuses: [2],
   },
   { kind: "area", filter: ">70", want: "trên 70 m²", accepts: [70.5], refuses: [70] },
+  // Row DT-8: a length is a number rule like an area; its words carry no unit.
+  { kind: "length", filter: "4-6", want: "từ 4 đến 6", accepts: [4, 6], refuses: [3.99, 6.01] },
   {
     kind: "area",
     filter: "1200,5",
@@ -348,7 +351,9 @@ const VIP: InventoryCustomColumn = { code: "vip", header: "VIP", kind: "boolean"
 const MORE = { floor: "Tầng", directionFaces: "Hướng", propertySubType: "Loại" };
 
 /** Every column the inventory can show: the eight, the two fee columns and the four details. */
-const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS);
+// Row BH-6: the inventory screen also shows the keeper column after the net to seller, so the full columns carry it.
+const KEEPER = { header: "Đầu chủ", valueLabels: { x: "[Tên] X", [NOBODY_KEY]: "Chưa ai giữ" } };
+const FULL_COLUMNS = inventoryColumns(HEADERS, [], FEES, DETAILS, undefined, KEEPER);
 const WITH_VIP = inventoryColumns(HEADERS, [VIP], FEES, DETAILS);
 const WITH_FLOOR = inventoryColumns(HEADERS, [], FEES, DETAILS, MORE);
 
@@ -453,6 +458,7 @@ const FIELD_PIN: Readonly<Record<string, "ghi" | "không ghi">> = {
   "Listing.buildingName": "ghi",
   "Listing.subdivisionName": "ghi",
   "Listing.standardStatus": "ghi",
+  "Listing.listAgentKey": "ghi",
   "Listing.listPrice": "ghi",
   "custom.netToSeller": "ghi",
   "Unit.livingArea": "ghi",
@@ -660,6 +666,7 @@ describe("filter address", () => {
 const KIND_WRITES: Readonly<Record<DisplayKind, "ghi" | "không ghi">> = {
   money: "ghi",
   area: "ghi",
+  length: "ghi",
   count: "ghi",
   date: "ghi",
   datetime: "ghi",

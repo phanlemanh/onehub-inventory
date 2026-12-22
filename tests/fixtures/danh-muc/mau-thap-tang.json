@@ -23,7 +23,17 @@
           "stories": 4,
           "finish": "ExteriorFinished",
           "lot": "Interior",
-          "area": 75
+          "area": 75,
+          "land": {
+            "lotSizeArea": 75,
+            "buildingAreaTotal": 280,
+            "lotWidth": 5.5,
+            "lotDepth": 13.6,
+            "lotShape": "Regular",
+            "roadFrontageType": "City Street",
+            "roadWidth": 13.5,
+            "openSides": 1
+          }
         },
         {
           "number": "03",
@@ -31,7 +41,16 @@
           "stories": 4,
           "finish": "ExteriorFinished",
           "lot": "Interior",
-          "area": 75
+          "area": 75,
+          "land": {
+            "lotSizeArea": 75,
+            "buildingAreaTotal": 280,
+            "lotWidth": 5,
+            "lotDepth": 15,
+            "roadFrontageType": "City Street",
+            "roadWidth": 13.5,
+            "openSides": 1
+          }
         },
         {
           "number": "04",
@@ -83,7 +102,17 @@
           "stories": 3,
           "finish": "BasicFinished",
           "lot": "Corner",
-          "area": 180
+          "area": 180,
+          "land": {
+            "lotSizeArea": 200,
+            "buildingAreaTotal": 360,
+            "lotWidth": 10,
+            "lotDepth": 20,
+            "lotShape": "WidensToBack",
+            "roadFrontageType": "Private Road",
+            "roadWidth": 7.5,
+            "openSides": 2
+          }
         },
         {
           "number": "02",

@@ -18,7 +18,7 @@ properties:
     description: Order of writing across the company; breaks ties between events of the same instant.
   kind:
     type: enum
-    values: [Created, PriceChanged, StatusChanged, DetailsChanged, OwnerConfirmed]
+    values: [Created, PriceChanged, StatusChanged, DetailsChanged, OwnerConfirmed, KeeperChanged]
     required: true
     display: status
   change:
@@ -27,7 +27,7 @@ properties:
     display: none
     description: >-
       What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values,
-      numbers, dates, the five unit attributes with their sources, the unit code); `{changed: true}` for every other
+      numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other
       field, free text included. A Created event carries its source (a file and its import, or typed).
   actorUserId: { type: ref, target: Member, required: true, display: none }
   actorRoles:

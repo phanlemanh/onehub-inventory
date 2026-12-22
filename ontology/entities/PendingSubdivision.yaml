@@ -21,17 +21,15 @@ rules:
       A company has one pending project for one normalised spelling of the name it typed (accents dropped, spaces
       collapsed, lower case). It is matched once: from then on it points to one catalog project, and every pending unit
       of that pending project carries that catalog project. The typed name stays on the matched row as the company's
-      own name for that project.
+      own name for that project. A name the catalog has is never made: the catalog's project is used instead. The match
+      itself comes with roadmap row DT-11; until then `subdivisionKey` is always empty.
+    implemented_in: src/modules/company-config/projects.ts
 
-# The table, its row level security, its write door and the link from a pending unit come with roadmap row DT-5
-# (/new-migration); nothing writes a pending project before then.
-lifecycle:
-  create: { later: "DT-5" }
-  query: { later: "DT-5" }
-  update: { later: "DT-5" }
-  delete: { later: "DT-5" }
+# Made, read and left only through the pending units that carry it: assignPendingUnitProject makes one with a new name, a
+# project no live pending unit carries is not suggested any more. Matching one with the catalog is roadmap row DT-11.
+lifecycle: { via: PendingUnit }
 
 code:
   model: src/modules/company-config/
-  tests: tests/
+  tests: tests/db/du-an-cho-khop.db.test.ts
 wiki: wiki/entities/pending-subdivision.md

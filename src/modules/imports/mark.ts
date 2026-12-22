@@ -2,42 +2,44 @@
 // marks — keep · fixed (with a reason) · ask · block — and one target. Pure and safe in the browser: the screen and the
 // server call the same functions, so the numbers on the screen are the numbers the server writes. Unit codes are looked
 // up on the server (lookupInCompany) and passed in as `units`.
-import { attributeFits, canMove } from "@/modules/listings";
 import {
   NAME_LIMIT,
   PENDING_CODE_LIMIT,
-  checkCustomValue,
   checkFieldDraft,
   fold,
   label,
   templateSignature,
-  valueSetOf,
   type FieldContext,
   type FieldKind,
   type FieldProblem,
 } from "@/modules/company-config";
-import type { ListingStandardStatus } from "@/generated/ontology";
 
-import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
-import { holds, isFarPrice, type ColumnFacts } from "./column-facts";
+import type { CellMark } from "./cell-value";
+import type { ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
-import { guessColumn, hintOf, readYesNo, sureMeasure } from "./guess";
+import { guessColumn, hintOf, sureMeasure } from "./guess";
 
 import {
-  FILE_VALUE_OF,
   HEADER_DICTIONARY,
   isOwnerFolded,
   STANDARD_HEADER_CONCEPTS,
   STANDARD_TARGETS,
   TARGET_CONCEPT,
   TEMPLATE_FIELD,
-  VALUE_CONCEPTS,
-  VALUE_DICTIONARY,
   type StandardTarget,
   type Target,
 } from "./targets";
 
 export { FORMULA_ERRORS, isFormulaError, readDate, readFloor, readNumber } from "./cell-readers";
+export {
+  importableStatus,
+  markValue,
+  markWhole,
+  readsAsValue,
+  splitOf,
+  type CellMark,
+  type ValueContext,
+} from "./cell-value";
 
 export type Mark = "keep" | "fixed" | "ask" | "block";
 
@@ -123,6 +125,34 @@ export interface ValueChoice {
   /** The standard value or option the person chose; null keeps the cell as written in this import. */
   value: string | null;
   remember: boolean;
+  /**
+   * The spelling as the file wrote it (row NT-C2): the last batch holds only its own rows, so a spelling met in an
+   * earlier batch is remembered from this, and never from its folded key.
+   */
+  raw?: string;
+}
+
+/**
+ * The spelling of a file whose folded form is `folded`, from the candidates in order; null when none matches. The
+ * dictionary keeps a spelling as written or not at all: a folded key has lost its case and marks, and a name in it
+ * escapes the personal-data rule (row NT-C2, S4-r1 t4).
+ */
+/**
+ * The spelling an answer carries (row NT-C2): the cell as the file wrote it, left out when it is longer than a name may
+ * be, since the door refuses it and the dictionary would not keep it.
+ */
+export function answerSpelling(raw: string): { raw?: string } {
+  return raw.length <= NAME_LIMIT ? { raw } : {};
+}
+
+/**
+ * Every candidate whose folded form is `folded`, in order (row NT-C2, S4-r1 t4): the dictionary keeps a spelling as
+ * written or not at all, and all of them must pass the personal-data rule for the spelling to pass it.
+ */
+export function spellingsFor(folded: string, candidates: Iterable<string | undefined>): string[] {
+  const out: string[] = [];
+  for (const c of candidates) if (c !== undefined && fold(c) === folded) out.push(c);
+  return out;
 }
 
 export interface Choices {
@@ -133,11 +163,49 @@ export interface Choices {
   units: Record<string, UnitChoice>;
   /** Rows (0-based, data rows) the person leaves out on purpose — a repeated unit, a line that is not a unit. */
   skipRows?: readonly number[];
+  /**
+   * Row NT-C3: the person's answer to the sale proposal, one for every row that says sold (Hỏi-3). Absent or false, no
+   * status changes. Never a value answer: the company's dictionary does not learn from it (AC-4).
+   */
+  proposals?: { sold: boolean };
+  /**
+   * Row NT-C3 (Q11): answers to a question one row asks of one of its cells — its status cell contested by its own sale
+   * word, or a withdrawal its row gives no reason for. Keyed by cellKey(row, column), rows counted in the whole file as
+   * `skipRows` are. A value and nothing else: it answers a row, never a spelling, so the dictionary never learns from it.
+   */
+  cells?: Record<string, CellChoice>;
+}
+
+/** Row NT-C3 (Q11): the answer to a question one row asks; null keeps the cell as the file wrote it. */
+export interface CellChoice {
+  value: string | null;
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };
 
 export const valueKey = (column: number, raw: string) => `${column}|${fold(raw)}`;
+
+/** The key of one cell, «row:column», rows counted from the first data row of the file (the store's cell key). */
+export const cellKey = (row: number, column: number) => `${row}:${column}`;
+
+/**
+ * The row answers of one batch at its own place: a batch of `length` rows starting at `offset` reads the answers of its
+ * rows only, re-counted from its first row (as the store re-counts `skipRows`, S4-r1 t8).
+ */
+export function cellsAt(
+  cells: Choices["cells"],
+  offset: number,
+  length: number,
+): Record<string, CellChoice> {
+  return Object.fromEntries(
+    Object.entries(cells ?? {}).flatMap(([key, choice]) => {
+      const [row, column] = key.split(":").map(Number);
+      return row! >= offset && row! < offset + length
+        ? [[cellKey(row! - offset, column!), choice]]
+        : [];
+    }),
+  );
+}
 
 /** The mark of a cell holding a formula's error: empty, no question, kept as written. */
 export const FORMULA_ERROR_MARK: CellMark = { mark: "keep", value: null, why: "formula-error" };
@@ -556,177 +624,6 @@ function nameFreely(out: ColumnMatch[], layer: LayerView): void {
     if (stuckInField(c) && !c.problems && problemsOf(name).includes("field-limit"))
       c.problems = ["field-limit"];
   }
-}
-
-export interface CellMark {
-  mark: Mark;
-  value: string | number | boolean | null;
-  why: string;
-  /**
-   * Row 3h: the catalog's value of a unit attribute when the row's catalog unit says otherwise than the file (set by the
-   * server's preview); the file's value is still the one written.
-   */
-  catalog?: string | number;
-}
-
-export interface ValueContext {
-  layer: LayerView;
-  /** Today on the Vietnam calendar, YYYY-MM-DD. */
-  today: string;
-  choice?: ValueChoice | undefined;
-  /** Row NT-C: what the whole file says about the cell's column, as pinned on it. */
-  facts?: ColumnFacts | undefined;
-}
-
-const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
-
-/** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
-function closedValue(
-  field: string,
-  set: Record<string, string>,
-  dictionary: Record<string, string> | undefined,
-  raw: string,
-  ctx: ValueContext,
-): CellMark {
-  const f = fold(raw);
-  for (const [value, word] of Object.entries(set)) {
-    if (raw.trim() === word) return { mark: "keep", value, why: "standard" };
-    if (fold(word) === f) return { mark: "fixed", value, why: "standard-folded" };
-  }
-  const short = dictionary?.[f];
-  if (short) return { mark: "fixed", value: short, why: "short-spelling" };
-  const own = ctx.layer.aliases.find((a) => a.field === field && fold(a.raw) === f);
-  if (own) return { mark: "fixed", value: own.value, why: "company-alias" };
-  if (ctx.choice)
-    return ctx.choice.value === null
-      ? ask("kept-as-written")
-      : { mark: "fixed", value: ctx.choice.value, why: "chosen" };
-  return ask("unknown-value");
-}
-
-/**
- * The mark and value of one cell of a column with a target (unit codes excepted: see markUnit), by the facts of the whole
- * column: the one door the preview, every batch and the cells of the new custom fields read a cell through. An answer of
- * the person counts only for a cell that asks, and is read the way the column is; one that does not read leaves the
- * question as it was.
- */
-export function markValue(target: Target, raw: string, ctx: ValueContext): CellMark {
-  const read = { ...ctx, today: ctx.facts?.readOn ?? ctx.today };
-  const written = readWritten(target, raw, read);
-  // An answer typed for the column's own question says what the cell should have held.
-  const answer = read.choice?.value;
-  if (written.mark !== "ask" || !answer) return written;
-  const answered = readFitting(target, answer, read);
-  return answered.mark === "ask" || answered.value === null
-    ? written
-    : { mark: "fixed", value: answered.value, why: "chosen" };
-}
-
-/** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
-function readWritten(target: Target, raw: string, ctx: ValueContext): CellMark {
-  const kind = holds(target, ctx.layer);
-  if ((kind === "price" || kind === "number") && isExcelDate(raw)) return ask("excel-date");
-  const out = readFitting(target, raw, ctx);
-  const median = ctx.facts?.priceMedian;
-  return kind === "price" && median !== undefined && isFarPrice(Number(out.value ?? median), median)
-    ? ask("price-far")
-    : out;
-}
-
-/**
- * A unit attribute's value is one the write takes, by the same rule the write asks (attributeFits of the listings module,
- * row 3h): a value it would refuse — an area of 0, a bedroom count past what the column holds — is asked here, never
- * shown and then lost.
- */
-function readFitting(target: Target, raw: string, ctx: ValueContext): CellMark {
-  const out = readValue(target, raw, ctx);
-  const field = "standard" in target ? FILE_VALUE_OF[target.standard] : undefined;
-  if (field && out.mark !== "ask" && out.value !== null && !attributeFits(field, out.value))
-    return ask("attribute-unfit");
-  return out;
-}
-
-function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
-  if (raw.trim() === "") return { mark: "keep", value: null, why: "empty" };
-  if ("skip" in target) return { mark: "keep", value: null, why: "column-skipped" };
-  if ("standard" in target) {
-    const s = target.standard;
-    const concepts = VALUE_CONCEPTS[s];
-    if (concepts) {
-      const words: Record<string, string> = {};
-      for (const [v, c] of Object.entries(concepts)) words[v] = label(c);
-      const found = closedValue(s, words, VALUE_DICTIONARY[s], raw, ctx);
-      if (s === "Listing.standardStatus" && typeof found.value === "string") {
-        const to = found.value as ListingStandardStatus;
-        if (to !== "Incomplete" && !canMove("Incomplete", to)) return ask("status-not-reachable");
-      }
-      return found;
-    }
-    if (s === "Unit.directionFaces") {
-      const set = valueSetOf(s, []) ?? [];
-      const words: Record<string, string> = {};
-      for (const v of set) words[v] = v;
-      return closedValue(s, words, undefined, raw, ctx);
-    }
-    if (s === "Unit.floor") {
-      // Read by the catalog floor-text rule (Unit.yaml): a word before the number and leading zeros go, «15a» → 15A.
-      // What does not read is asked; like every unit attribute it is kept as written on the import, never on the unit.
-      const f = readFloor(raw);
-      if (!f) return ask("floor-unread");
-      return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
-    }
-    if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPriceCell(raw, ctx.facts?.priceUnit === "billion");
-      if (!p) return ask("price-unread");
-      return {
-        mark: String(p.value) === raw.trim() ? "keep" : "fixed",
-        value: p.value,
-        why: p.why,
-      };
-    }
-    if (s === "Unit.livingArea" || s === "Unit.bedroomsTotal") {
-      const read = readNumberText(raw);
-      if (read?.kind === "two-ways") return ask("number-two-ways");
-      const n = read?.value ?? null;
-      if (n === null || n < 0 || (s === "Unit.bedroomsTotal" && !Number.isInteger(n)))
-        return ask("number-unread");
-      return { mark: String(n) === raw.trim() ? "keep" : "fixed", value: n, why: "number-read" };
-    }
-    if (s === "Listing.closeDate" || s === "Listing.lastConfirmedAt") {
-      const d = readDate(raw, { readOn: ctx.today, notFuture: true });
-      if (!d) return ask("date-unread");
-      if (s === "Listing.lastConfirmedAt" && d > ctx.today) return ask("date-after-today");
-      return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
-    }
-    return { mark: "keep", value: raw.trim(), why: "text" };
-  }
-  const field =
-    "custom" in target
-      ? ctx.layer.fields.find((f) => f.code === target.custom)
-      : {
-          code: "",
-          name: target.newField.name,
-          kind: target.newField.kind,
-          options: target.newField.options,
-        };
-  if (!field) return ask("field-retired");
-  let value: string | number | boolean | null = raw.trim();
-  if (field.kind === "number") {
-    const read = readNumberText(raw);
-    if (read?.kind === "two-ways") return ask("number-two-ways");
-    value = read?.value ?? null;
-  } else if (field.kind === "date") value = readDate(raw, { readOn: ctx.today, notFuture: false });
-  else if (field.kind === "boolean") {
-    value = readYesNo(raw);
-  } else if (field.kind === "single_select") {
-    const words: Record<string, string> = {};
-    for (const o of field.options) words[o] = o;
-    return closedValue(field.code, words, undefined, raw, ctx);
-  }
-  if (value === null) return ask("wrong-kind");
-  const checked = checkCustomValue({ kind: field.kind, options: [...field.options] }, value);
-  if (!checked.ok) return ask(checked.reason);
-  return { mark: String(value) === raw.trim() ? "keep" : "fixed", value, why: "custom" };
 }
 
 /** The mark of one unit code, from what the server found for it and the person's choice. */

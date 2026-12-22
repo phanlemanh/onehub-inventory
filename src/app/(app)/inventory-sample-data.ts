@@ -7,8 +7,10 @@ import {
   SAMPLE_CATALOG_GAPS,
   SAMPLE_COMPANY,
   buildSampleListings,
+  kindFieldsOf,
   withSampleOwnAttributes,
   sampleEarlierListings,
+  sampleKeeperCodeOf,
   sampleKeeperOf,
   type InventoryData,
 } from "@/modules/listings";
@@ -53,10 +55,15 @@ function withSampleFees<L extends Listing>(listings: readonly L[]): L[] {
 export function sampleInventory() {
   const all = sampleUnits().map((u) => ({ ...u, subdivisionName: subdivisionNameOf(u) }));
   const built = buildSampleListings({ companyId: SAMPLE_COMPANY.id, units: all });
-  const listings = withSampleOwnAttributes(withSampleFees(built.listings)).map((l, i) => ({
-    ...l,
-    customFields: sampleCustomFields(i),
-  }));
+  const listings = withSampleOwnAttributes(withSampleFees(built.listings)).map((l, i) => {
+    // Row BH-6: the keeper by a fixed code, so the keeper column and its filter work on the sample company too.
+    const keeper = sampleKeeperCodeOf(l.id);
+    return {
+      ...l,
+      customFields: sampleCustomFields(i),
+      ...(keeper ? { listAgentKey: keeper.key, listAgentFullName: keeper.name } : {}),
+    };
+  });
   // Row 3h: a few catalog units say nothing of an attribute, so the prototype shows an own value filling the gap.
   const gapOf = new Map(
     Object.entries(SAMPLE_CATALOG_GAPS).map(([i, fields]) => [
@@ -89,6 +96,8 @@ export function sampleInventoryData(): InventoryData {
     earlier: earlier.listings,
     listingUnits: [...listingUnits, ...earlier.listingUnits],
     units: units.map((u) => ({
+      // DT-7: the fields of the unit's kind, as the database read carries them (stack, low-rise, lot and road).
+      ...kindFieldsOf(u),
       upi: u.upi,
       unitNumber: u.unitNumber,
       buildingName: u.buildingName,
