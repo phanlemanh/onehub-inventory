@@ -779,6 +779,46 @@ describe("readYesNoPart meaning: every spelling of the bare letters", () => {
     expect(holdsPersonalPart("đã cọc, chủ vắng".normalize("NFD"))).toBe(false);
   });
 
+  it.each(["80 m², đã bán", "đã bán, 80 m²", "80 m²; đã bán"])(
+    "«%s»: the sign of an area is no personal data, so the sale is proposed",
+    (cell) => {
+      expect(holdsPersonalPart(cell), `area read as personal data: ${cell}`).toBe(false);
+      for (const kind of ["closed", "free", "field"] as const)
+        expect
+          .soft(
+            planSplit(cell, kind, (part) => part === "80 m²"),
+            `sale lost in ${kind}: ${cell}`,
+          )
+          .toMatchObject({ split: true, signal: "sold" });
+      expect(outcomeWords(`có, ${cell}`, OWNER), `sale lost: có, ${cell}`).toMatchObject({
+        value: true,
+        note: "80 m²",
+        sold: true,
+      });
+    },
+  );
+
+  it.each([
+    "80 m², 0900 000 001",
+    "80 m² anh Mẫu",
+    "80 m², chị Nguyễn Thị Mẫu, đã bán",
+    "09000000²1",
+    "80 m², 0900 000 0²1",
+  ])(
+    "«%s»: a name or a number next to an area, or written with its sign, keeps the cell whole",
+    (cell) => {
+      for (const text of [cell, cell.normalize("NFD")]) {
+        expect(holdsPersonalPart(text), `personal data not seen: ${text}`).toBe(true);
+        const own = `có, ${text}`;
+        expect(outcomeWords(own, OWNER), `cell split: ${own}`).toMatchObject({
+          read: own,
+          note: "",
+          sold: false,
+        });
+      }
+    },
+  );
+
   it.each(["da bò", "co giãn tốt", "chua chát", "roi mây"])(
     "«%s»: a word that is whole without accents, in a cell that has them, is no answer",
     (cell) => {

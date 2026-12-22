@@ -123,4 +123,7 @@ Không có `opportunity.md`: hàng mở từ chữ ký của #405, không qua C�
   khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12) cùng dòng «để trống» ở `SplitBox`; ba câu chữ ở `src/modules/imports/ui/copy.ts` (giám sát mở ngày 22/12). Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
   được thì bỏ phần sửa ấy, tệp màn giữ nguyên. Cần tệp khác thì xin trước.
 - Mã viết sau khi #405 vào main. Không khai eval riêng cho `make e2e` (chủ kho, 22/12).
-- Tác động ngoài cột có/không (sửa sau vòng 1, giám sát đồng ý ngày 22/12): ở mọi cột có tách ô, «đã bẩn», «bạn rồi», «bán rời» không còn được đề xuất là đã bán; «đã bán», «bán rồi» và bản viết không dấu vẫn được đề xuất. Lên thẻ Cổng Bằng chứng thành một mục riêng.
+- Tác động ngoài cột có/không (sửa sau vòng 1, giám sát đồng ý ngày 22/12): ở mọi cột có tách ô, «đã bẩn», «bạn rồi», «bán rời» không còn được đề xuất là đã bán; «đã bán», «bán rồi» và bản viết không dấu vẫn được đề xuất. Ô viết dấu dạng tách rời
+  (NFD) và ô có «m²» («80 m², đã bán») nay được tách như ô thường; ô có tên hay số điện thoại vẫn giữ nguyên. Lên thẻ Cổng
+  Bằng chứng thành một mục riêng: cách máy đọc ô có tách chữ.
+- Lượt chấm đọc riêng: hàm `holdsPersonalData` của `src/modules/imports/split-cell.ts` canh dữ liệu người trước khi tách ô.

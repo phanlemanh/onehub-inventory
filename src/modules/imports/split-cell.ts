@@ -333,10 +333,10 @@ export const hasDeposit = (raw: string): boolean => splitCell(raw).some((p) => d
 
 /**
  * Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). The rule gives its text back
- * composed, so a cell typed in decomposed letters is compared composed: the form alone is no personal data.
+ * composed and with the «²» of an area as «2», so the cell is compared that way too: neither is personal data by itself.
  */
 export const holdsPersonalData = (raw: string): boolean =>
-  redactCell(raw.trim()) !== raw.trim().normalize("NFC");
+  redactCell(raw.trim()) !== raw.trim().normalize("NFC").replace(/²/g, "2");
 
 /** Whether a cell or one of its parts may hold personal data: such a cell never splits. */
 export const holdsPersonalPart = (raw: string): boolean =>

@@ -43,6 +43,10 @@ Tệp từ macOS có thể ghi «đã» bằng chữ và dấu tách rời (NFD)
 dạng dựng sẵn, nên mọi ô NFD bị coi là có dữ liệu người và không bao giờ được tách (có sẵn trên main). Nay so trên cùng một
 dạng. Ô NFD có tên hay số điện thoại vẫn giữ nguyên cả ô: có ca kiểm.
 
+Cùng phép so ấy, luật che đổi «²» thành «2», nên «80 m², đã bán» cũng bị coi là có dữ liệu người và mất đề xuất đã bán. Vế so
+nay đổi «²» như `send-rule.ts` đã làm. Chỉ «²»: «½», «③» và các chữ số khác không đổi. Tên hay số điện thoại đứng cạnh diện
+tích, hoặc số điện thoại viết bằng «²», vẫn giữ nguyên cả ô.
+
 ## Cố ý không đổi
 
 | Chỗ | Vì sao |

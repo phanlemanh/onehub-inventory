@@ -126,8 +126,15 @@ else
   red "E1 · a sale typed half without accents lost" "$SPLIT" 'written === undefined || isWord(w, written);' \
     'written === undefined || isWord(w, written, true);' 'sale not proposed: đã ban' "$U"
   red "E1 · a cell in decomposed letters taken for personal data" "$SPLIT" \
-    'redactCell(raw.trim()) !== raw.trim().normalize("NFC");' 'redactCell(raw.trim()) !== raw.trim();' \
+    'raw.trim().normalize("NFC").replace(/²/g, "2");' 'raw.trim().replace(/²/g, "2");' \
     'sale not proposed in yes-no: ' "$U"
+  red "E1 · an area taken for personal data" "$SPLIT" \
+    'raw.trim().normalize("NFC").replace(/²/g, "2");' 'raw.trim().normalize("NFC");' \
+    'area read as personal data: 80 m², đã bán' "$U"
+  red "E1 · any cell with an area let through" "$SPLIT" \
+    'raw.trim().normalize("NFC").replace(/²/g, "2");' \
+    'raw.trim().normalize("NFC").replace(/²/g, "2") && !raw.includes("²");' \
+    'personal data not seen: 80 m² anh Mẫu' "$U"
   red "E2 · only the first word is read" "$GUESS" \
     'if (left.every(names) && !denied) return' 'if (left.length >= 0) return' 'char lost: ' \
     "$U -t 'word order'"
