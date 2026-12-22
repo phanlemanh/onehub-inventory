@@ -56,14 +56,15 @@ async function whole(tree, name) {
 }
 try {
   // Only files git knows or would take, so no .env of this machine is ever copied (decision 0056); of the records, this one.
-  const own = "_acceptance/nap-tep-boi-canh-va-bo-sung/";
+  // One more record: an older test of E10 reads its evals.
+  const OWN = ["_acceptance/nap-tep-boi-canh-va-bo-sung/", "_acceptance/nap-tep-ai-siet-bai-canh/"];
   const files = execFileSync("git", ["ls-files", "-coz", "--exclude-standard"], {
     cwd: ROOT,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   })
     .split("\0")
-    .filter((f) => f !== "" && (!f.startsWith("_acceptance/") || f.startsWith(own)));
+    .filter((f) => f !== "" && (!f.startsWith("_acceptance/") || OWN.some((o) => f.startsWith(o))));
   // The packages are a link; only the browser needs them in place (Turbopack leaves a link out).
   const make = (tree) => {
     execFileSync("rsync", ["-a", "--from0", "--files-from=-", `${ROOT}/`, `${tree}/`], {

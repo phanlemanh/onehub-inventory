@@ -186,8 +186,12 @@ describe("nap-tep-ai-man (E3)", () => {
     fireEvent.click(nextButton());
     const step = await stepTwo();
     await waitFor(() => expect(marks().length).toBeGreaterThan(0));
-    // The table and the person's choices, the same body the preview read: no list of columns goes up (AC-1).
-    expect(s.asks).toEqual([s.previews[0]]);
+    // The table and the person's choices, the same body the preview read: no list of columns goes up (AC-1). What the
+    // file is about goes with the preview alone, never with the guess (row NT-D, AC-9).
+    const { about, ...table } = s.previews[0] as Record<string, unknown>;
+    expect(about).toBeDefined();
+    expect(s.asks[0]).not.toHaveProperty("about");
+    expect(s.asks).toEqual([table]);
     expect(Object.keys(s.asks[0]!).sort()).toEqual(["choices", "headers", "rows"]);
     expect(s.asks[0]!.headers).toEqual(CSV.split("\n")[0]!.split(","));
     await act(async () => fireEvent.click(within(rowOf(4)).getByRole("button", { name: M.yes })));

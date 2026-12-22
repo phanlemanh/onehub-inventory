@@ -3,19 +3,25 @@
 // question answers all of them. Pure and safe in the browser.
 import { readPrice } from "@/modules/listings";
 import { readLowRiseCode, readUnitCode } from "@/modules/catalog";
-import type { ContextNames } from "@/modules/company-config";
+import { fold, type ContextNames } from "@/modules/company-config";
 import type { ListingPropertySubType } from "@/generated/ontology";
 
 import { isExcelDate, isFormulaError, readNumberText } from "./cell-readers";
 import {
   complexIn,
   contextAt,
+  guessContexts,
   kindIn,
   projectIn,
   sameContextProject,
+  settledOf,
+  type AboutLine,
   type ContextProject,
+  type FileOrigin,
   type ImportContext,
 } from "./file-context";
+import type { ColumnMatch, UnitFound } from "./mark";
+import type { SupplementAnswers } from "./supplement";
 
 export interface TextRows {
   /** The rows (0-based) that say what the rows under them are about. */
@@ -25,6 +31,34 @@ export interface TextRows {
   notes: number[];
 }
 export type NotesAnswer = "not-units" | "rows";
+/** How many rows of one kind the table holds, and the words of the first one. */
+export interface TextRowsRead {
+  count: number;
+  example: string;
+}
+
+/** What the browser sends of what a file is about: where the table comes from, and what a person has said so far. */
+export interface FileAbout {
+  origin: FileOrigin;
+  /** What is settled; absent, the machine guesses. A group row is read from the table, never sent. */
+  contexts?: ImportContext[];
+  /** The file's project a person has just said: what follows from it is guessed under it. */
+  project?: ContextProject | null;
+  /** The one answer for every row of words that name nothing known. */
+  notes?: NotesAnswer;
+  supplement?: SupplementAnswers;
+}
+
+/** What a whole table is about, as its rows are marked by. A batch has only the contexts, pinned when it was opened. */
+export interface TableAbout {
+  contexts: readonly ImportContext[];
+  supplement?: SupplementAnswers;
+  /** The guess, one line for each question of the block; empty when the contexts were sent. */
+  lines?: AboutLine[];
+  textRows?: readonly number[];
+  groupRows?: TextRowsRead;
+  noteRows?: TextRowsRead;
+}
 
 /** The rows that make no unit: every group row, and the notes unless somebody said they are rows of goods. */
 export function rowsLeftOut(read: Pick<TextRows, "textRows" | "notes">, notes?: NotesAnswer) {
@@ -123,4 +157,71 @@ export function readTextRows(
   });
   close(rows.length);
   return out;
+}
+
+const unitColumnOf = (columns: readonly ColumnMatch[]) =>
+  columns.findIndex(
+    (c) => !!c.target && "standard" in c.target && c.target.standard === "unitCode",
+  );
+
+/** How many rows found a unit of each catalog project, and how many hold a code at all. */
+function unitProjectsOf(
+  rows: readonly (readonly string[])[],
+  unitAt: number,
+  units: ReadonlyMap<string, UnitFound>,
+) {
+  const counts = new Map<string, number>();
+  let codeRows = 0;
+  for (const cells of rows) {
+    const code = (cells[unitAt] ?? "").trim();
+    if (code === "" || onlyWords(cells)) continue;
+    codeRows += 1;
+    const found = units.get(fold(code));
+    const choice = found?.kind === "catalog" ? found.project?.choice : undefined;
+    if (choice && "subdivisionKey" in choice)
+      counts.set(choice.subdivisionKey, (counts.get(choice.subdivisionKey) ?? 0) + 1);
+  }
+  return {
+    codeRows,
+    unitProjects: [...counts].map(([subdivisionKey, count]) => ({ subdivisionKey, count })),
+  };
+}
+
+/** What a whole table is about: the contexts sent, or the machine's guess, then the rows of words read under them. */
+export function aboutOf(
+  about: FileAbout,
+  table: {
+    columns: readonly ColumnMatch[];
+    rows: readonly (readonly string[])[];
+    units: ReadonlyMap<string, UnitFound>;
+    names: ContextNames;
+  },
+): Required<Omit<TableAbout, "supplement">> & Pick<TableAbout, "supplement"> {
+  const { columns, rows, names } = table;
+  const { origin } = about;
+  const unitAt = unitColumnOf(columns);
+  const lines = about.contexts
+    ? []
+    : guessContexts({
+        origin,
+        columns,
+        rows,
+        ...unitProjectsOf(rows, unitAt, table.units),
+        names,
+        ...(about.project === undefined ? {} : { project: about.project }),
+      });
+  const wide = about.contexts ?? settledOf(lines);
+  const read = readTextRows(rows, unitAt, names, { wide, sheets: origin.sheets });
+  const shown = (at: readonly number[]): TextRowsRead => ({
+    count: at.length,
+    example: at.length > 0 ? onlyWords(rows[at[0]!]!)!.text : "",
+  });
+  return {
+    contexts: [...wide, ...read.groups],
+    lines,
+    textRows: rowsLeftOut(read, about.notes),
+    groupRows: shown(read.textRows),
+    noteRows: shown(read.notes),
+    ...(about.supplement ? { supplement: about.supplement } : {}),
+  };
 }

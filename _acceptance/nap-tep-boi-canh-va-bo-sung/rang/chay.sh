@@ -12,7 +12,7 @@ RANG=_acceptance/$SLUG/rang
 DBT=tests/db/nap-tep-boi-canh.db.test.ts
 SPEC=tests/e2e-db/nap-tep-boi-canh.spec.ts
 # The main this branch last merged, a fixed commit: a merge of a newer main moves it in the same commit.
-BASE=40202dc63
+BASE=2973a26ac
 # Blank on purpose: a developer's own environment never reaches a measure.
 export DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}"
 
@@ -71,11 +71,12 @@ case "${1:-}" in
     npx vitest run tests/nap-tep-ai --coverage.enabled=false
     ;;
   E11)
-    bash db/scripts/cach-ly.sh
+    # The named cases first: a break of a rule is said in words before the whole suites run into it.
     db "AC-10 · two companies" "$DBT"
+    bash db/scripts/cach-ly.sh
     npx vitest run -c vitest.db.config.ts
     ;;
-  E12) browser 4 "AC-2 · the browser" 360 1024 1440 ;;
+  E12) browser 3 "AC-2 · the browser" 360 1024 1440 ;;
   E16)
     need "$RANG/bai-cu.py" "$RANG/bai-cu.sh"
     python3 "$RANG/bai-cu.py" "$BASE"

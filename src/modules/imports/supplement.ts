@@ -67,6 +67,16 @@ export interface RowCells {
   /** The text of the finish column. */
   finish?: string;
 }
+/** The cells of one row the supplement reads; a column the file lacks is -1. */
+export const rowCellsOf = (
+  raw: readonly string[],
+  cells: readonly CellMark[],
+  kindAt: number,
+  finishAt: number,
+): RowCells => ({
+  ...(kindAt >= 0 ? { kind: { text: raw[kindAt] ?? "", cell: cells[kindAt]! } } : {}),
+  ...(finishAt >= 0 ? { finish: raw[finishAt] ?? "" } : {}),
+});
 export interface Supplied {
   project?: ContextProject;
   complex?: string;
@@ -82,12 +92,20 @@ function kindAgainst(ctx: RowContext, own: RowCells["kind"]): "empty" | "differs
   return own.cell.value === ctx.propertySubType ? null : "differs";
 }
 
+/** The cell of a kind that differs from the context and nobody has answered for: it asks, and its own word stands. */
+export function kindAsked(ctx: RowContext, own: RowCells, a: SupplementAnswers): CellMark | null {
+  if (kindAgainst(ctx, own.kind) !== "differs") return null;
+  const { text, cell } = own.kind!;
+  if (a.kinds?.[groupKey(text)] !== undefined) return null;
+  return { mark: "ask", value: cell.value, why: "context-differs" };
+}
+
 /** What one row takes besides its own cells. */
 export function supplementRow(ctx: RowContext, own: RowCells, a: SupplementAnswers): Supplied {
   const blank = new Set(a.blank);
   const project = blank.has("project") ? null : ctx.project;
   // A phân khu says nothing without its project.
-  const complex = blank.has("project") || blank.has("complex") ? null : ctx.complexName;
+  const complex = project && !blank.has("complex") ? ctx.complexName : null;
   const against = kindAgainst(ctx, own.kind);
   const changed = against === "differs" && a.kinds?.[groupKey(own.kind!.text)] === "change";
   const kind =
@@ -116,7 +134,7 @@ function linesOf(ctx: RowContext, own: RowCells, a: SupplementAnswers, waiting: 
       mark: mark(takes.project),
       source: ctx.projectSource!,
     });
-  if (waiting && ctx.complexName && ctx.complexSource !== "column")
+  if (waiting && ctx.project && ctx.complexName && ctx.complexSource !== "column")
     out.push({
       field: "complex",
       value: ctx.complexName,
@@ -126,8 +144,10 @@ function linesOf(ctx: RowContext, own: RowCells, a: SupplementAnswers, waiting: 
   const against = kindAgainst(ctx, own.kind);
   if (against) {
     const line = { field: "kind", value: ctx.propertySubType!, source: ctx.kindSource! } as const;
-    if (against === "empty") out.push({ ...line, mark: mark(takes.kind) });
-    else {
+    if (against === "empty") {
+      // The catalog has the kind of its own unit: nothing is supplied over it (AC-7).
+      if (waiting) out.push({ ...line, mark: mark(takes.kind) });
+    } else {
       const raw = own.kind!.text.trim();
       const answered = a.kinds?.[groupKey(raw)] !== undefined;
       out.push({ ...line, mark: answered ? mark(takes.kind) : "ask", ask: "change", raw });
@@ -161,12 +181,7 @@ export function fillsOf(
   marked.rows.forEach((row, r) => {
     if (row.fate !== "create") return;
     const cells = rows[r]!;
-    const own: RowCells = {
-      ...(kindAt >= 0
-        ? { kind: { text: cells[kindAt] ?? "", cell: marked.cells[r]![kindAt]! } }
-        : {}),
-      ...(finishAt >= 0 ? { finish: cells[finishAt] ?? "" } : {}),
-    };
+    const own = rowCellsOf(cells, marked.cells[r]!, kindAt, finishAt);
     const waiting = !!row.unit && !("unitKey" in row.unit);
     for (const line of linesOf(contextAt(all, r, cells), own, a, waiting)) {
       // Stories are one line per number: the words around it differ from house to house.

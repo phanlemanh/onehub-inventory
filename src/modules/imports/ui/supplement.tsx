@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import { groupKey, label } from "@/modules/company-config";
 
+import type { ContextSource } from "../file-context";
 import type { Mark } from "../mark";
-import type { Fill, SuppliedField, SupplementAnswers } from "../supplement";
+import { kindColumnOf, type Fill, type SuppliedField, type SupplementAnswers } from "../supplement";
+import type { MarkedTable } from "../table";
 import { VALUE_CONCEPTS } from "../targets";
 import { SUPPLEMENT_COPY as S } from "./copy";
 import { BlockRow, BlockTable, stayOn } from "./file-context";
@@ -177,4 +179,47 @@ export function SupplementBlock({
       </BlockTable>
     </section>
   );
+}
+
+// ---- the preview step -------------------------------------------------------------------------------------------------
+
+/**
+ * What the machine writes at one place of the preview — a supplied field, or a column of the file — with its source. A
+ * name in a column of the file is the file's own word: the row shows it there already.
+ */
+export function suppliedShown(
+  marked: MarkedTable,
+  row: number,
+  at: SuppliedField | number,
+): { text: string; source: string } | null {
+  const { settled: s, context } = marked.rows[row] ?? {};
+  const field = typeof at === "number" ? (kindColumnOf(marked.columns) === at ? "kind" : null) : at;
+  if (!s || !field) return null;
+  const from = (text: string | undefined, source: ContextSource | undefined) =>
+    text && source !== "column"
+      ? { text, source: source === "group-row" ? S.group : S.fromContext }
+      : null;
+  switch (field) {
+    case "project":
+      return from(s.project?.name, context?.projectSource);
+    case "complex":
+      return from(s.complex, context?.complexSource);
+    case "kind":
+      return from(
+        s.kind && label(VALUE_CONCEPTS["Unit.propertySubType"]![s.kind.value]!),
+        context?.kindSource,
+      );
+    case "stories":
+      return s.stories ? { text: String(s.stories.value), source: S.fromFile } : null;
+  }
+}
+
+/** The fields the import supplies and the file has no column for: each one more column of the preview. */
+export function suppliedColumns(marked: MarkedTable): { field: SuppliedField; name: string }[] {
+  const inFile = kindColumnOf(marked.columns) >= 0;
+  return (Object.keys(NAME) as SuppliedField[])
+    .filter(
+      (f) => !(f === "kind" && inFile) && marked.rows.some((_, i) => suppliedShown(marked, i, f)),
+    )
+    .map((field) => ({ field, name: label(NAME[field]) }));
 }

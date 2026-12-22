@@ -1785,5 +1785,81 @@
       "cells": ["X"],
       "at": {}
     }
-  ]
+  ],
+  "man": {
+    "$note": "Tệp mẫu của bài trình duyệt (E12) và của năm ảnh E13, viết trước khi chạy. value là chữ người thấy ở cột hai; cells là chữ ở cột ba.",
+    "file": "Hàng SM T12.xlsx",
+    "sheet": "Trang tính1",
+    "rows": [
+      ["BẢNG HÀNG THÁNG 12"],
+      ["Mã căn", "Khu", "Giá", "Loại hình", "Hoàn thiện"],
+      ["DÃY MẪU 1 · NHÀ LIỀN KỀ"],
+      ["LK01-01", "Khu Bến Thuyền", "5,2 tỷ", "", "Thô 5 tầng"],
+      ["LK01-02", "Khu Bến Thuyền", "5,3 tỷ", "", "Thô 5 tầng"],
+      ["LK01-03", "Khu Bến Thuyền", "5,4 tỷ", "Biệt thự", ""],
+      ["LK01-04", "Khu Vườn Cọ", "5,5 tỷ", "Nhà phố", ""],
+      ["LK01-05", "Khu Vườn Cọ", "5,6 tỷ", "", "Thô 4 tầng"]
+    ],
+    "boi_canh": [
+      {
+        "line": "project",
+        "value": "Khu đô thị Sông Mẫu",
+        "mark": "Cần người"
+      },
+      {
+        "line": "complex",
+        "value": "Theo cột Khu",
+        "mark": "Máy sửa"
+      },
+      {
+        "line": "kind",
+        "value": "Bỏ trống",
+        "mark": "Giữ nguyên"
+      },
+      {
+        "line": "priceUnit",
+        "value": "Tỷ đồng",
+        "mark": "Máy sửa"
+      }
+    ],
+    "con_cau_1": 1,
+    "bo_sung": [
+      {
+        "value": "Khu đô thị Sông Mẫu",
+        "cells": "5 ô trống",
+        "mark": "Máy sửa"
+      },
+      {
+        "value": "Nhà phố",
+        "cells": "3 ô trống",
+        "mark": "Máy sửa"
+      },
+      {
+        "value": "Nhà phố",
+        "cells": "1 ô ghi «Biệt thự»",
+        "mark": "Cần người"
+      },
+      {
+        "value": "4 · 5",
+        "cells": "3 ô trống",
+        "mark": "Cần người"
+      }
+    ],
+    "con_cau_2": 2,
+    "can": {
+      "code": "LK01-01",
+      "project": "Khu đô thị Sông Mẫu",
+      "complex": "Khu Bến Thuyền",
+      "kind": "Nhà phố",
+      "stories": "5"
+    },
+    "tep_sau": {
+      "file": "bang hang tuan sau.xlsx",
+      "rows": [
+        ["Mã căn", "Giá"],
+        ["LK02-01", "6,1 tỷ"],
+        ["LK02-02", "6,2 tỷ"]
+      ]
+    }
+  }
 }

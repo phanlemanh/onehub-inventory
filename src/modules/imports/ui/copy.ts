@@ -18,6 +18,8 @@ const ASKED_CELLS: Record<AskedReason, string> = {
   "excel-date": "ô Excel đổi thành ngày",
   "number-two-ways": "ô số đọc được hai cách",
   "duplicate-unit": "dòng trùng mã",
+  "other-project": "căn đang ở dự án khác",
+  "price-per-sqm": "ô giá mỗi m²",
 };
 /** The same reasons as a sentence beside the cell, saying what to type where an answer helps. */
 const ASKED_WHY: Record<AskedReason, string> = {
@@ -25,6 +27,8 @@ const ASKED_WHY: Record<AskedReason, string> = {
   "excel-date": "Excel đã đổi chữ gốc thành ngày — gõ lại đúng như lúc đầu",
   "number-two-ways": "Đọc được hai cách — gõ liền nếu là hàng nghìn, gõ dấu phẩy nếu là phần lẻ",
   "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
+  "other-project": "Mã này đang ở một dự án khác — dòng này chưa thành căn mới",
+  "price-per-sqm": "Giá mỗi m² — gõ giá cả căn",
 };
 
 /** A cell the machine could not read at all: what to type; any other text it does not know gets the last sentence. */
@@ -178,6 +182,10 @@ export const IMPORT_COPY = {
   retry: "Thử lại",
   changed: `Dữ liệu của ${word("Company")} vừa đổi — xem lại trước khi áp.`,
   failed: "Chưa ghi được — lỗi máy chủ.",
+  /** Row NT-D: the project the file was settled on is gone since the preview. */
+  projectRefused: `Chưa ghi gì — ${word("Subdivision")} đã chọn không còn dùng được. Quay lại bước Chọn tệp để chọn lại.`,
+  /** Row NT-D: under the name of a preview column the file does not have. */
+  supplied: label("SourceSupplemented"),
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,

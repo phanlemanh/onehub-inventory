@@ -6,6 +6,7 @@ links:
     ontology/entities/PendingUnit.yaml,
     wiki/decisions/0029-cau-hinh-san-dua-vao-danh-tinh-va-danh-muc.md,
     wiki/decisions/0091-du-an-cho-khop.md,
+    wiki/decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md,
   ]
 sources:
   [
@@ -14,6 +15,7 @@ sources:
     "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
     "_acceptance/du-an-cho-khop/contract.md",
     "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
+    "_acceptance/nap-tep-boi-canh-va-bo-sung/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -56,6 +58,11 @@ quyền sửa tin lẫn quyền gán dự án. Dự án là của căn nên mọ
 án khoá lại. Chọn dự án danh mục có đúng mã căn thì căn khớp luôn; căn danh mục ấy đang có tin mở thì cả lần lưu bị từ chối.
 Lịch sử ghi «Dự án» đã đổi, không ghi tên (`src/modules/listings/unit-project.ts`).
 
+Căn do nạp tệp mang lại (hàng NT-D): căn chờ mới nhận dự án và phân khu đã chốt cho tệp, mỗi thứ kèm nguồn (`projectSource`,
+`complexSource`: sàn gõ, nhập từ tệp, máy bổ sung). Căn chờ đã có mà chưa có dự án thì nhận; căn đang ở dự án khác thì giữ
+nguyên và dòng ấy hỏi người. Phân khu chỉ sống cùng dự án: đổi hay bỏ dự án thì phân khu mất theo. Hoàn tác lần nhập trả các
+căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi.
+
 ## Where in the code
 
 `src/modules/company-config/`, bảng trong `db/migrations/010_lop_rieng_cua_san.sql`, ghi qua `/api/v1/company-layer`. Màn xem lại và sửa: `/company-layer?part=pending-units` (`src/modules/company-config/ui/`), nút theo bảng quyền như hàng 9e.
@@ -81,3 +88,6 @@ Hàng DT-5a (ten-du-an-can-cho-ra-mat), 20/12/2026: căn chưa khớp mà đã g
 dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không đổi. Cùng hàng ấy, migration
 `062_can_cho_hoi_quyen_mot_lan.sql` viết lại luật đọc để hỏi quyền một lần cho cả câu thay vì từng dòng: 5.000 căn chờ đọc từ khoảng
 560 xuống 90 mili giây tại máy làm việc, ai đọc được gì không đổi.
+
+Hàng NT-D (nap-tep-boi-canh-va-bo-sung), 22/12/2026: căn chờ có phân khu và nguồn của dự án, phân khu; migration
+`066_boi_canh_va_vung_lam_viec.sql`, quyết định [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).

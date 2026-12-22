@@ -21,15 +21,19 @@ import { ProjectField, projectToSend, type ProjectDraft } from "@/modules/compan
 
 import {
   answered,
+  settledOf,
   type AboutAnswer,
   type AboutAnswers,
   type AboutField,
   type AboutLine,
   type ContextProject,
+  type FileOrigin,
+  type ImportContext,
   type PriceUnit,
 } from "../file-context";
-import type { NotesAnswer } from "../group-rows";
-import type { Mark } from "../mark";
+import type { FileAbout, NotesAnswer, TextRowsRead } from "../group-rows";
+import type { Choices, Mark } from "../mark";
+import type { SupplementAnswers } from "../supplement";
 import { VALUE_CONCEPTS } from "../targets";
 import { ABOUT_COPY as A, MAPPING_COPY as M } from "./copy";
 
@@ -243,11 +247,62 @@ function choicesOf(line: AboutLine, guess: AboutLine) {
   };
 }
 
-export interface TextRowsRead {
-  count: number;
-  /** The words of the first one. */
-  example: string;
+// ---- what the screen holds of it --------------------------------------------------------------------------------------
+
+/** What the import screen holds of the file: the guess, what the person said, and the contexts once «Tiếp» settled them. */
+export interface About {
+  origin: FileOrigin;
+  lines?: readonly AboutLine[];
+  /** The choices the guess was read under. */
+  guessedFrom?: Choices;
+  answers: AboutAnswers;
+  notes?: NotesAnswer;
+  supplement?: SupplementAnswers;
+  contexts?: ImportContext[];
 }
+
+/** The file's project a person named, or null for none; undefined while the machine's guess stands. */
+function projectNamed(answers: AboutAnswers): ContextProject | null | undefined {
+  const said = answers["project"];
+  return typeof said === "object" && "project" in said ? said.project : undefined;
+}
+
+/** What one request says: the settled contexts, or the project named so far for the machine to guess under. */
+export function bodyOf(a: About | null): FileAbout | undefined {
+  if (!a) return undefined;
+  const { origin, contexts, notes, supplement } = a;
+  const project = projectNamed(a.answers);
+  return {
+    origin,
+    ...(contexts ? { contexts } : project === undefined ? {} : { project }),
+    ...(notes ? { notes } : {}),
+    ...(supplement ? { supplement } : {}),
+  };
+}
+
+/** The answers as they stand, and whether the machine must guess again: another project says other things. */
+export function sayAbout(a: About, answers: AboutAnswers): { next: About; ask: boolean } {
+  const [before, after] = [projectNamed(a.answers), projectNamed(answers)];
+  const ask = JSON.stringify(before?.choice ?? before) !== JSON.stringify(after?.choice ?? after);
+  // A phân khu chosen under one project is not one of the next.
+  const complexes = new Set(a.lines?.filter((l) => l.field === "complex").map((l) => l.id));
+  const kept = Object.fromEntries(Object.entries(answers).filter(([id]) => !complexes.has(id)));
+  return { next: { ...a, answers: ask ? kept : answers }, ask };
+}
+
+/** «Tiếp»: what nobody has to answer any more is what the import writes. */
+export const settle = (a: About, lines: readonly AboutLine[]): About => ({
+  ...a,
+  contexts: settledOf(answered(lines, a.answers)),
+});
+
+/** Back on the first step: the guess and the answers stand, and nothing is settled. */
+export function openAgain(a: About): About {
+  const { contexts: _settled, ...open } = a;
+  return open;
+}
+
+// ---- the block --------------------------------------------------------------------------------------------------------
 
 export function FileContextBlock({
   lines,

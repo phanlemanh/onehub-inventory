@@ -121,8 +121,15 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Luật sản phẩm: SP-1 — bảng `company_work_areas` có `company_id`, ép RLS, mọi truy vấn qua `withCompany` (AC-10).
 - Thay đổi `ontology/`: `ImportRun` thêm `contexts`; `CompanyWorkArea` có vòng đời thật ở phần tạo, đọc, sửa, gỡ bởi lần nạp; `PendingUnit` thêm
   phân khu và hai nguồn; `ImportContext` thêm tầm áp «nhóm dòng». Không thêm quyền mới.
-- Migration 066 (giám sát cấp 22/12) và trang quyết định 0092. Hàng chạm luật theo dòng nên chạy trọn `tests/db`.
+- Migration 066, và 067 cho cột `import_runs.contexts` vì một migration đã commit thì không sửa (kế hoạch thi công ghi cột này ở 066; giám sát cấp số 067 ngày 22/12). Ca cách ly và ca so tên cột chạy trên cơ sở dữ liệu có cả hai tệp; trang quyết định 0092. Hàng chạm luật theo dòng nên chạy trọn `tests/db`.
 - Phép đo `on1` của hồ sơ đã ký `nap-tep-khai-niem-moi` đang đòi `ImportRun` chưa có `contexts`; chính hồ sơ ấy dặn NT-D thêm
   cột này. Hàng này không chạm tệp phép đo ấy; câu ấy sửa ở một PR riêng ngay sau, vì E7 của hồ sơ cũ không xanh được trong PR có
   migration và mã (đã thử 22/12). Sửa câu ấy là đúng lời hồ sơ cũ dặn, không nới phép đo.
 - Viết mã sau khi `nap-tep-co-khong-giu-chu` của dãy A vào nhánh chính, vì cùng sửa `src/modules/imports/store.ts`.
+
+### Bài cũ đổi
+
+| Tệp | Câu so cũ | Câu so mới | Vì sao |
+| --- | --- | --- | --- |
+| `tests/db/nhap-excel.db.test.ts` | bảng lần nhập có 20 cột | 21 cột, tên cột vẫn so khớp từng tên với ontology | thêm cột `contexts` |
+| `tests/nap-tep-ai-man.test.tsx` | lời gọi gợi ý bằng nguyên lời gọi xem trước | bằng lời gọi xem trước trừ `about`; thêm hai câu: lời xem trước có `about`, lời gợi ý không có; ba khoá được gửi vẫn đòi đúng | chỉ lời xem trước mang bối cảnh (AC-9). Hồ sơ đã ký `nap-tep-ai-de-xuat` đo cả `src/modules/imports/**` nên bằng chứng của nó cũ đi vì mã của hàng này; nó vào lượt ghim của NT-D |

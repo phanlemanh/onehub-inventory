@@ -1,0 +1,4 @@
+# Lines of older tests this row may change (E16): source, file, the old line. Read by bai-cu.py.
+# contract: the table «Bài cũ đổi» in the Notes of contract.md. ledger: beyond it, the reason is in decisions.jsonl.
+contract	tests/db/nhap-excel.db.test.ts	expect(columns.size).toBe(20);
+contract	tests/nap-tep-ai-man.test.tsx	expect(s.asks).toEqual([s.previews[0]]);

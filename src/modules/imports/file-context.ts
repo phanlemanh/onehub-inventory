@@ -678,6 +678,28 @@ export interface RowContext {
   priceUnit?: PriceUnit;
 }
 
+/** The contexts a batch reads its rows by: a sheet and a group are counted from the first row of the batch. */
+export const contextsAt = (
+  all: readonly ImportContext[],
+  rowOffset: number,
+  count: number,
+): ImportContext[] =>
+  all.flatMap((c) => {
+    if (c.from === undefined || c.to === undefined) return [c];
+    const from = Math.max(c.from - rowOffset, 0);
+    const to = Math.min(c.to - rowOffset, count);
+    return from < to ? [{ ...c, from, to }] : [];
+  });
+
+/**
+ * Whether two places are different projects: two of the catalog by their keys, any other by name, because a project the
+ * company made and a name typed for this file may be the same one.
+ */
+export const otherProject = (a: ContextProject, b: ContextProject): boolean =>
+  !sameProject(a.choice, b.choice) &&
+  (("subdivisionKey" in a.choice && "subdivisionKey" in b.choice) ||
+    projectNameKey(a.name) !== projectNameKey(b.name));
+
 const NARROWEST_FIRST = ["group", "column", "sheet", "file"] as const;
 const rank = (c: ImportContext) => NARROWEST_FIRST.indexOf(c.scope);
 /** Whether two places name one project. */
