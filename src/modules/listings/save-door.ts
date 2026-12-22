@@ -174,9 +174,9 @@ export type RecordChange = {
   projectSaid?: PlaceSaid;
 };
 
-/** Who said the project of a pending unit, none for one from before the sources were kept, and its phân khu. */
+/** Who said the project of a pending unit, and its phân khu. */
 export interface PlaceSaid {
-  source: ValueSource | null;
+  source: ValueSource;
   complex?: { name: string; source: ValueSource };
 }
 
@@ -484,12 +484,14 @@ export interface UnitBefore {
 export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {
   if (!waiting?.project) return { project: null };
   const { project, projectSource, complexName, complexSource } = waiting;
-  // A person's own word needs no naming: it is what the save writes for any project it is given.
-  if (projectSource === "Typed" && !complexName) return { project };
+  // A person's own word needs no naming: it is what the save writes for any project it is given. So does the project of a
+  // unit from before the sources were kept: only people gave one then.
+  const source = projectSource ?? "Typed";
+  if (source === "Typed" && !complexName) return { project };
   return {
     project,
     said: {
-      source: projectSource ?? null,
+      source,
       ...(complexName && complexSource
         ? { complex: { name: complexName, source: complexSource } }
         : {}),

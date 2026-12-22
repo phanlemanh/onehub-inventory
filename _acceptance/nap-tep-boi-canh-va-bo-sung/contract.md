@@ -146,10 +146,15 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
   ở hàng sau bằng một lời gọi `holdMatches`.
 - Cho thẻ Cổng Bằng chứng — hai lỗi «Hoàn tác» chạm dữ liệu, thấy ở vòng chấm 1, đã sửa trong hàng này (quyết định 0056, luật L2):
-  - Hoàn tác một lần đổi dự án ở hồ sơ căn từng làm mất phân khu và nguồn; nay trả lại đủ.
+  - Hoàn tác một lần đổi dự án ở hồ sơ căn từng làm mất phân khu và nguồn; nay trả lại đủ. Căn có dự án từ trước
+    khi lưu nguồn thì sau hoàn tác hiện nguồn «sàn gõ», vì trước đó chỉ người gán dự án.
   - Hoàn tác một lần nạp từng để căn đã khớp danh mục ở lại dự án sai, và nạp lại đúng dự án thì bị chặn; nay trả lại cả lần khớp.
-- Chờ chữ chủ kho: căn đã khớp nhờ một lần nạp, rồi có người đặt tin khác lên căn ấy, thì hoàn tác lần nạp giữ nguyên căn (như hành
-  vi trước bản sửa). Lối kia: trả căn về chờ khớp, tin đặt sau đi theo căn.
+- Chủ kho chọn ngày 22/12: «Trả về chờ khớp» (h-20261222T130520Z-213). Hoàn tác một lần nạp thì mọi căn nhận dự án từ lần nạp ấy bỏ
+  dự án và lần khớp, kể cả căn còn tin đứng trên: tin khác đặt lên sau, hay tin của lần nạp đã được người sửa nên giữ lại. Tin giữ
+  nguyên; dự án do người gán sau đó cũng giữ. Giá: dự án vốn đúng thì phải gán lại một lần.
+- Cho thẻ Cổng Bằng chứng — lỗi «Hoàn tác» thứ ba, thấy khi đọc mã trước vòng chấm 2, đã sửa: thêm căn và chọn lại đúng dự án mà tệp đã
+  cho thì hoàn tác lần nạp từng xoá luôn dự án người vừa chọn; nay dự án ấy là lời của người và ở lại.
+- Giới hạn đã biết: căn mà người đã nói lại dự án thì sau hoàn tác vẫn giữ phân khu do tệp ghi. Không tiêu chí nào nói về ca này.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi

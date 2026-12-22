@@ -671,7 +671,7 @@ async function matchPendingIn(
  * already matched, retired or of another company changes nothing. `onlyWithout` leaves out a unit that has a project by
  * the time its row is written, so of two people giving one unit a project at once the second changes nothing. A unit
  * whose project is taken off keeps waiting: its code alone does not say which project it is in.
- * `source` is who says it, a person unless an import does; an undo gives back what was there, none included (row NT-D). The phân khu stays only while the project does.
+ * `source` is who says it, a person unless an import does (row NT-D), which an undo gives back. The phân khu stays only while the project does.
  * `hold` is for a pass over many units; one unit saved by hand is matched, and its save refuses a second open listing.
  */
 export async function setUnitProject(
@@ -680,7 +680,7 @@ export async function setUnitProject(
   project: ResolvedProject | null,
   only: {
     onlyWithout?: boolean;
-    source?: PlaceSource | null;
+    source?: PlaceSource;
     complex?: UnitPlace["complex"];
     hold?: Hold;
   } = {},
@@ -703,7 +703,7 @@ export async function setUnitProject(
       [...ids],
       catalog,
       own,
-      project ? (only.source === undefined ? "Typed" : only.source) : null,
+      project ? (only.source ?? "Typed") : null,
       complex,
       complex === null ? null : only.complex!.source,
     ],
@@ -715,6 +715,18 @@ export async function setUnitProject(
     [[...ids]],
   );
   return { changed, matched: 0, waiting: left.rowCount ?? 0 };
+}
+
+/**
+ * A person says the project a unit has already, one an import had given: it is their word from now on, so undoing that
+ * import leaves it (row NT-D). Neither the project, the phân khu nor the match changes, and a matched unit counts too.
+ */
+export async function keepUnitProject(c: DbClient, id: string): Promise<void> {
+  await c.query(
+    `update company_pending_units set project_source = 'Typed'
+      where id = $1::uuid and retired_at is null and project_source in ('File', 'Supplemented')`,
+    [id],
+  );
 }
 
 /**
