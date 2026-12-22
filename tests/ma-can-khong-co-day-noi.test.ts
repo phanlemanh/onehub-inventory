@@ -232,6 +232,7 @@ describe("noi: from the company's data (E7)", () => {
       { upi: "u-loose", subdivisionName: P, complexName: C },
       { upi: "u-alone", subdivisionName: P },
     ],
+    waiting: { "u-wait": {} },
   } as unknown as InventoryData;
 
   it("noi: a complex opens the waiting unit of its row too, beside its units in no row", () => {
@@ -244,6 +245,84 @@ describe("noi: from the company's data (E7)", () => {
       "opening a complex misses a waiting unit",
     ).toEqual(["known", "loose", "wait"]);
     expect(tree[0]!.count).toBe(4);
+  });
+});
+
+describe("noi: a waiting unit never moves a building the catalog knows (E7)", () => {
+  /** The inventory as readInventory gives it: a listing says the project, complex and building of its unit. */
+  const company = (
+    units: readonly { id: string; complex?: string; building?: string; waits?: true }[],
+  ) =>
+    ({
+      current: units.map((u) => ({
+        id: u.id,
+        standardStatus: "Active",
+        subdivisionName: P,
+        buildingName: u.building ?? "",
+        ...(u.complex ? { complexName: u.complex } : {}),
+      })),
+      earlier: [],
+      listingUnits: units.map((u) => ({ listingId: u.id, upi: `u-${u.id}` })),
+      units: units.map((u) => ({
+        upi: `u-${u.id}`,
+        subdivisionName: P,
+        ...(u.building ? { buildingName: u.building } : {}),
+        ...(u.complex ? { complexName: u.complex } : {}),
+      })),
+      waiting: Object.fromEntries(units.filter((u) => u.waits).map((u) => [`u-${u.id}`, {}])),
+    }) as unknown as InventoryData;
+  const opened = (data: InventoryData, key: string) => {
+    const rows = rowsOf(data);
+    const filters = geoFiltersFor(geoTree(rows, placesOf(data)), [key]);
+    return { filters, ids: ids(filterRows(rows, COLUMNS, filters)) };
+  };
+
+  it("noi: a building in no complex stays there, whatever complex a file gave a waiting unit in it", () => {
+    const before = company([
+      { id: "cat1", building: "LK01" },
+      { id: "cat2", building: "LK01" },
+    ]);
+    const saved = geoTree(rowsOf(before), placesOf(before))[0]!.children[0]!.key;
+    for (const at of [0, 2]) {
+      const units: { id: string; complex?: string; building?: string; waits?: true }[] = [
+        { id: "cat1", building: "LK01" },
+        { id: "cat2", building: "LK01" },
+      ];
+      units.splice(at, 0, { id: "wait", building: "LK01", complex: "[MAU] Khu X", waits: true });
+      const data = company(units);
+      expect(opened(data, saved).ids, "old place address opens another place").toEqual([
+        "cat1",
+        "cat2",
+        "wait",
+      ]);
+      expect(
+        opened(data, saved).filters[BUILDING],
+        "old place address opens another place",
+      ).toEqual(["LK01"]);
+      const cells = Object.fromEntries(rowsOf(data).map((r) => [r.id, r[COMPLEX_FIELD]]));
+      expect(cells, "a waiting unit's complex is written on a catalog unit").toEqual({
+        cat1: null,
+        cat2: null,
+        wait: "[MAU] Khu X",
+      });
+    }
+  });
+
+  it("noi: a complex opens every unit it counts, also a waiting one that writes the complex or the building its own way", () => {
+    const data = company([
+      { id: "cat", building: "LK 01", complex: C },
+      { id: "loose", complex: C },
+      { id: "other", building: "LK 01", complex: "Khu C", waits: true },
+      { id: "spaced", building: "LK  01", waits: true },
+    ]);
+    const complex = geoTree(rowsOf(data), placesOf(data))[0]!.children[0]!;
+    expect([complex.name, complex.count]).toEqual([C, 4]);
+    expect(opened(data, complex.key).ids, "opening a complex misses a waiting unit").toEqual([
+      "cat",
+      "loose",
+      "other",
+      "spaced",
+    ]);
   });
 });
 

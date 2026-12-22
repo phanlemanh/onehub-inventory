@@ -305,4 +305,22 @@ describe("doc ma (E2)", () => {
     expect(found).toEqual({ source: null, unitKeys: [], reason: "needs project" });
     expect(asked).toHaveLength(2);
   });
+
+  it("doc ma: inside a project a low-rise code is asked as typed too, for the code a company or a file stored", async () => {
+    const asked: (readonly unknown[])[] = [];
+    await resolveUnitCode(
+      {
+        query: async (_text, values) => {
+          asked.push(values ?? []);
+          return { rows: [] };
+        },
+      },
+      "lk05–12",
+      { project: "mau-du-an" },
+    );
+    const own = "stored code with a long dash is not asked for";
+    const words = asked.map((values) => values[0]);
+    expect(words.slice(0, 2).sort(), own).toEqual(["LK05-12", "LK05–12"]);
+    expect(words.slice(2, 4).sort(), own).toEqual(["MAU-DU-AN/LK05-12", "MAU-DU-AN/LK05–12"]);
+  });
 });

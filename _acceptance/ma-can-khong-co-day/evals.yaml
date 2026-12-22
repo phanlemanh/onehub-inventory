@@ -17,7 +17,7 @@ evals:
     covers: [AC-5]
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E2
-    paths: ["src/modules/catalog/**", "tests/*ma-can*.test.ts"]
+    paths: ["src/modules/catalog/**", "tests/ma-can-khong-co-day.test.ts", "tests/ma-can-thap-tang.test.ts"]
     expected: "exit 0; bảng ca cũ của unit-code, resolve và ma-can-thap-tang xanh, không dòng kỳ vọng nào bị sửa hay bỏ (so với chỗ rời nhánh chính); LK-101 và LK9M-101, có dãy và không dãy, đều ra đúng căn. Chiều đỏ: thêm một khuôn đọc mã → 'old code reads differently: <mã>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -70,7 +70,7 @@ evals:
     covers: [AC-7]
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E7
-    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts"]
+    paths: ["src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/ui/filter-address.ts", "src/modules/listings/ui/query-words.ts", "src/modules/listings/inventory-data.ts", "src/components/candidate/**", "src/app/(app)/inventory-view.ts", "src/app/(app)/inventory-sample-*.ts", "tests/ma-can-khong-co-day*.test.ts*", "tests/fixtures/danh-muc/dia-chi-noi-truoc-dt9.json"]
     expected: "exit 0; cây, bộ lọc của nơi, phép nhận lại nơi và tên nhóm trên dữ liệu có hai phân khu không dãy, một phân khu có cả hai loại, một dự án không phân khu, hai dự án có phân khu cùng tên, một căn hộ chờ có dự án, một phân khu trùng tên một toà và một căn không biết dự án; địa chỉ nơi cũ lấy từ hàm sinh địa chỉ ở chỗ rời nhánh chính: số căn, bộ lọc, nơi đang mở và nhóm bằng đáp án viết trước; lưới không truyền tuỳ chọn mới thì nhóm như cũ. Chiều đỏ: lọc như hôm nay → 'opening a complex shows the whole project'; bỏ phân khu khỏi khoá nơi → 'two complexes read as one place'; bỏ dự án khỏi tên nhóm trùng → 'two projects share one group'; đổi khoá của nơi cũ → 'old place address opens another place'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -80,7 +80,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E8
     long_running: 30
-    paths: ["src/modules/listings/**", "tests/ma-can-khong-co-day*.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts", "src/modules/catalog/**", "src/modules/sharing/**", "src/app/(app)/**", "db/**"]
+    paths: ["src/modules/listings/*.ts", "src/modules/listings/ui/unit-fields.ts", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/entry-copy.ts", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/record-parts/compare-*", "src/modules/listings/ui/record-parts/draft-suggest.ts", "src/modules/workspace/ui/today-screen.tsx", "src/modules/catalog/**", "src/modules/sharing/*.ts", "src/app/(app)/inventory-*.ts", "src/app/(app)/public-unit-words.ts", "db/**", "tests/ma-can-khong-co-day*.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts", "tests/fixtures/danh-muc/**"]
     expected: "exit 0; tên căn trong tóm tắt và nhật ký, hàng trường của hồ sơ, câu so giá, tin báo sai căn và bộ đoán loại hình trên căn không dãy nạp bằng lệnh nạp thật và đọc bằng readInventory (toà trống hẳn ở danh mục, chữ rỗng ở tin rao) bằng đáp án viết trước. Chiều đỏ: trả lại câu ghép tên toà → 'unit has an empty name in the log'; trả lại dòng toà → 'empty building line in the report'; bỏ phép xử căn không toà ở bộ đoán → 'subtype guess fails on a unit without a building'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -102,7 +102,7 @@ evals:
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
-    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "src/modules/company-config/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts"]
+    paths: ["src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/unit-fields.ts", "src/modules/listings/ui/record-parts/**", "src/modules/listings/inventory-read.ts", "src/components/candidate/**", "src/app/(app)/inventory-*.ts", "src/app/(app)/inventory/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts", "_acceptance/ma-can-khong-co-day/evidence/**"]
     steps:
       - "Open the pictures listed in _acceptance/ma-can-khong-co-day/evidence/anh.txt; one run of `bash _acceptance/ma-can-khong-co-day/rang/chay.sh anh` at the graded commit takes them."
       - "Read the grouped grid, the tree of places and the record of one unit without a row."
@@ -137,7 +137,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E13
     layer: backend-effect
     long_running: 30
-    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts", "src/modules/catalog/**", "db/**", "tests/db/ma-can-khong-co-day.db.test.ts"]
+    paths: ["src/modules/sharing/*.ts", "src/modules/listings/inventory-read.ts", "src/modules/listings/inventory-data.ts", "src/modules/listings/messages.ts", "src/modules/listings/unit-codes.ts", "src/app/(app)/inventory-send-input.ts", "src/app/(app)/inventory-view.ts", "src/app/(app)/public-unit-words.ts", "src/modules/catalog/**", "db/**", "tests/ma-can-khong-co-day-man.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts", "tests/fixtures/danh-muc/**"]
     expected: "exit 0; phần chép cho khách và dữ liệu công khai của một căn không dãy, đọc từ cơ sở dữ liệu rồi dựng bằng hàm thật: không chứa mã căn, số căn, chữ rỗng hay gạch thừa; đối chứng dương: căn có dãy vẫn hiện tên dãy. Chiều đỏ: đưa mã vào phần chép → 'unit code in the customer text'; để toà rỗng đi qua → 'empty building in the customer text'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -146,7 +146,7 @@ evals:
     covers: [AC-7]
     executor: script
     cmd: config:executors.design.floor
-    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**"]
+    paths: ["src/modules/listings/ui/geo-tree.ts", "src/modules/listings/ui/inventory-grid.tsx", "src/modules/listings/ui/inventory-rows.ts", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/record-parts/compare-*", "src/components/candidate/data-region.tsx", "src/components/candidate/grid-view.ts", "src/components/candidate/phone-list.tsx", "src/app/(app)/inventory-view.ts", "src/app/(app)/inventory-sample-data.ts"]
     expected: "exit 0; sàn thiết kế không thấy mã màu thô nào trên tệp giao diện hàng này chạm."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
