@@ -1,0 +1,564 @@
+// Row DT-6 (them-can-theo-vi-tri) on this lane's Postgres: finding a unit by words of its place and step by step, through the
+// real door, withCompany and the API role. Filters of rang/chay.sh are the describe names. Fixtures are written as the
+// owner; the expected towers and units are written by hand, before the reads. Every red side has its pinned message.
+import { randomBytes } from "node:crypto";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { mintKey } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import type { ProjectOption } from "@/modules/company-config";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany } from "@/modules/identity/with-company";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { codeAtPlace } from "@/modules/listings/unit-place";
+import { unitsAtPlace } from "@/modules/listings/unit-place-read";
+import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
+import type {
+  FoundUnit,
+  PlaceSearch,
+  PlaceUnits,
+  UnitSearch,
+} from "@/modules/listings/unit-search-types";
+
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+
+const worlds: World[] = [];
+afterEach(async () => {
+  for (const w of worlds.splice(0)) await dropWorld(w);
+});
+
+const ORIGIN = "http://127.0.0.1:3491";
+const URL_OF = `${ORIGIN}/api/v1/catalog/units`;
+const req = (url: string, method: string, body?: unknown, cookie?: string): Request =>
+  new Request(url, {
+    method,
+    headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+// ---- the catalog of these tests ---------------------------------------------------------------------------------------
+
+const STAR = { slug: "mau-pho-sao", name: "[MAU] Phố Sao" } as const;
+const ISLE = { slug: "mau-dao-xanh", name: "[MAU] Đảo Xanh" } as const;
+const CLOUD = { slug: "mau-vuon-may", name: "[MAU] Vườn Mây" } as const;
+const MADE = "[MAU] Khu Sàn";
+const OWN_CODE = "RIENG-05";
+const numbers = (n: number) => Array.from({ length: n }, (_, i) => `010${i + 1}`);
+
+/** Three projects: a tower of one name in two of them, low-rise rows, a tower of exactly 8 units and one of 9. */
+const TOWERS: readonly {
+  project: string;
+  complex?: string;
+  name: string;
+  units: readonly string[];
+  type: "Condominium" | "Townhouse";
+}[] = [
+  {
+    project: STAR.slug,
+    complex: "mau-the-ngoc",
+    name: "S1.05",
+    units: ["1260", "0701"],
+    type: "Condominium",
+  },
+  {
+    project: STAR.slug,
+    complex: "mau-the-ngoc",
+    name: "S1.06",
+    units: ["1260"],
+    type: "Condominium",
+  },
+  { project: ISLE.slug, name: "S1.05", units: ["0701"], type: "Condominium" },
+  { project: ISLE.slug, name: "LK01", units: ["12", "05"], type: "Townhouse" },
+  { project: CLOUD.slug, name: "M1", units: numbers(8), type: "Condominium" },
+  { project: CLOUD.slug, name: "M2", units: numbers(9), type: "Condominium" },
+];
+const upiOf = (project: string, tower: string, number: string) => `${project}:${tower}:${number}`;
+
+function catalog() {
+  const key = (prefix: "bld" | "unt") => mintKey(prefix, Date.now(), [...randomBytes(16)]);
+  const buildings = TOWERS.map((t) => ({ ...t, buildingKey: key("bld") }));
+  return {
+    subdivisions: [STAR, ISLE, CLOUD].map((p) => ({ slug: p.slug, name: p.name })),
+    complexes: [{ slug: "mau-the-ngoc", name: "[MAU] The Ngọc", subdivisionSlug: STAR.slug }],
+    buildings: buildings.map((b) => ({
+      buildingKey: b.buildingKey,
+      subdivisionKey: b.project,
+      ...(b.complex ? { complexKey: b.complex } : {}),
+      buildingName: b.name,
+      upi: `${b.project}:${b.name}`,
+    })),
+    stacks: [],
+    units: buildings.flatMap((b) =>
+      b.units.map((number) => ({
+        unitKey: key("unt"),
+        upi: upiOf(b.project, b.name, number),
+        subdivisionKey: b.project,
+        ...(b.complex ? { complexKey: b.complex } : {}),
+        buildingKey: b.buildingKey,
+        buildingName: b.name,
+        unitNumber: number,
+        propertyType: "Residential" as const,
+        propertySubType: b.type,
+      })),
+    ),
+    aliases: [],
+  };
+}
+
+interface Typed {
+  building?: string;
+  unit?: string;
+  /** A catalog project, or one the company made. */
+  catalog?: string;
+  made?: string;
+  unitKey?: string;
+}
+
+async function open(suffix: string) {
+  const w = await world(`theo_vi_tri_${suffix}`);
+  worlds.push(w);
+  const o = w.db.owner;
+  const one = async (sql: string, values: unknown[]) =>
+    (await o.query<{ id: string }>(sql, values)).rows[0]!.id;
+  const loaded = catalog();
+  for (const s of catalogLoadStatements(loaded)) await o.query(s.text, s.values);
+  const keyOf = (upi: string) => loaded.units.find((u) => u.upi === upi)!.unitKey;
+
+  const waiting = (company: string, code: string, at: Typed = {}) =>
+    one(
+      `insert into company_pending_units
+         (company_id, raw_code, building_text, unit_text, subdivision_key, pending_subdivision_id, unit_key)
+       values ($1, $2, $3, $4, $5, $6, $7) returning id::text`,
+      [
+        company,
+        code,
+        at.building ?? null,
+        at.unit ?? null,
+        at.catalog ?? null,
+        at.made ?? null,
+        at.unitKey ?? null,
+      ],
+    );
+  const project = (company: string, name: string, key: string) =>
+    one(
+      "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, $3) returning id::text",
+      [company, name, key],
+    );
+  /** An open listing of the company on a catalog unit or a waiting one, kept by `who` or by nobody. */
+  const listed = async (
+    company: string,
+    on: { upi: string } | { pending: string },
+    who: Person | null,
+  ) => {
+    const id = await one(
+      `insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
+       values (gen_random_uuid(), $1, 'Active', $2, $3) returning id::text`,
+      [company, who && w.id[who], who && `[Tên] ${who}`],
+    );
+    await ("upi" in on
+      ? o.query(
+          "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+          [id, company, on.upi],
+        )
+      : o.query(
+          "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+          [id, company, on.pending],
+        ));
+    return id;
+  };
+
+  const made = await project(w.A, MADE, "[mau] khu san");
+  const standing = await waiting(w.A, "Căn góc", {
+    building: "Toà S1.05",
+    unit: "1502",
+    catalog: STAR.slug,
+  });
+  const inMade = await waiting(w.A, "LK09-03", { made });
+  // Matched to the catalog: its catalog unit stands for it, so no list ever has both.
+  await waiting(w.A, "S1.06-1260", {
+    catalog: STAR.slug,
+    unitKey: keyOf(upiOf(STAR.slug, "S1.06", "1260")),
+  });
+  await o.query(
+    "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)",
+    [w.A, keyOf(upiOf(ISLE.slug, "LK01", "05")), OWN_CODE],
+  );
+
+  const sent = captureSender();
+  const auth = createAuthHandlers(() => ({
+    pool: w.pool,
+    secret: "test-secret-theo-vi-tri",
+    sender: sent.sender,
+  }));
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const search = createUnitSearchHandlers({ door, withCompany });
+  const adding = createAddListingHandlers({ door, withCompany });
+  const cookies = new Map<string, string>();
+  async function cookie(who: Person, company: string): Promise<string> {
+    const key = `${who}:${company}`;
+    const have = cookies.get(key);
+    if (have) return have;
+    const email = w.email[who];
+    await auth.requestCode(req(`${ORIGIN}/api/v1/auth/code`, "POST", { email }));
+    const code = [...sent.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(
+      req(`${ORIGIN}/api/v1/auth/session`, "POST", { email, code }),
+    );
+    const c = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const json = (await res.json()) as { company: { id: string } | null };
+    if (json.company?.id !== company)
+      await auth.chooseCompany(
+        req(`${ORIGIN}/api/v1/auth/session/company`, "PUT", { companyId: company }, c),
+      );
+    cookies.set(key, c);
+    return c;
+  }
+  const ask = async (
+    question: Record<string, string>,
+    who: Person | null = "LA",
+    company = w.A,
+  ): Promise<{ status: number; body: unknown }> => {
+    const r = await search.search(
+      req(
+        `${URL_OF}?${new URLSearchParams(question)}`,
+        "GET",
+        undefined,
+        who ? await cookie(who, company) : undefined,
+      ),
+    );
+    return { status: r.status, body: await r.json() };
+  };
+  const found = async <T>(question: Record<string, string>, who: Person = "LA", company = w.A) => {
+    const r = await ask(question, who, company);
+    expect(r.status, JSON.stringify(question)).toBe(200);
+    return r.body as T;
+  };
+  const add = async (body: unknown, who: Person, company = w.A) =>
+    adding.add(req(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who, company)));
+  return { w, waiting, project, listed, keyOf, ask, found, add, made, standing, inMade };
+}
+
+/** One unit as the tables below write it: its project's name, and the code of its place. */
+const said = (u: FoundUnit): string =>
+  u.kind === "unit"
+    ? `${u.subdivisionName} ${codeAtPlace(u)}`
+    : `${u.project?.name} ${u.rawCode} (waits)`;
+const nameOf = (p: ProjectOption) => p.name;
+
+// ---- E1 --------------------------------------------------------------------------------------------------------------
+
+interface Want {
+  projects?: string[];
+  buildings?: string[];
+  units?: string[];
+  more?: boolean;
+}
+const STAR_105 = [
+  `${STAR.name} S1.05-0701`,
+  `${STAR.name} S1.05-1260`,
+  `${STAR.name} Căn góc (waits)`,
+];
+const STAR_106 = `${STAR.name} S1.06-1260`;
+const STAR_ALL = [...STAR_105, STAR_106];
+const M = (tower: string, n: number) =>
+  numbers(n).map((number) => `${CLOUD.name} ${tower}-${number}`);
+
+/** Twelve typed texts with what each finds, in order, written before the reads. */
+const WORDS: readonly [what: string, typed: string, want: Want][] = [
+  ["with its marks", "Phố Sao", { projects: [STAR.name], units: STAR_ALL }],
+  ["without marks", "pho sao", { projects: [STAR.name], units: STAR_ALL }],
+  [
+    "the words turned round",
+    "s1.05 sao",
+    { projects: [STAR.name], buildings: [`${STAR.name} S1.05`], units: STAR_105 },
+  ],
+  [
+    "a part of the name",
+    "xan",
+    {
+      projects: [ISLE.name],
+      units: [`${ISLE.name} LK01-05`, `${ISLE.name} LK01-12`, `${ISLE.name} S1.05-0701`],
+    },
+  ],
+  [
+    "the complex",
+    "the ngoc",
+    { buildings: [`${STAR.name} S1.05`, `${STAR.name} S1.06`], units: STAR_ALL },
+  ],
+  ["a number with its project", "sao 1260", { units: [`${STAR.name} S1.05-1260`, STAR_106] }],
+  [
+    "a project the company made",
+    "khu san",
+    { projects: [MADE], units: [`${MADE} LK09-03 (waits)`] },
+  ],
+  ["only a tower", "s1.06", { buildings: [`${STAR.name} S1.06`], units: [STAR_106] }],
+  [
+    "a tower two projects have",
+    "s1.05",
+    {
+      buildings: [`${ISLE.name} S1.05`, `${STAR.name} S1.05`],
+      units: [`${ISLE.name} S1.05-0701`, ...STAR_105],
+    },
+  ],
+  ["nothing", "khong co gi", {}],
+  ["exactly eight units", "m1", { buildings: [`${CLOUD.name} M1`], units: M("M1", 8) }],
+  [
+    "nine units",
+    "m2",
+    { buildings: [`${CLOUD.name} M2`], units: M("M2", 9).slice(0, 8), more: true },
+  ],
+];
+
+describe("AC-1 · search by words", () => {
+  const read = (r: PlaceSearch): Required<Want> => ({
+    projects: r.projects.map(nameOf),
+    buildings: r.buildings.map((b) => `${b.project.name} ${b.name}`),
+    units: r.units.map(said),
+    more: r.more,
+  });
+  const expectFound = (what: string, got: Required<Want>, want: Want) =>
+    expect(got, `units found differ: ${what}`).toEqual({
+      projects: [],
+      buildings: [],
+      units: [],
+      more: false,
+      ...want,
+    });
+
+  it("each of the twelve texts finds its own projects, towers and units, in order", async () => {
+    const e = await open("chu");
+    let ran = 0;
+    for (const [what, typed, want] of WORDS) {
+      expectFound(what, read(await e.found<PlaceSearch>({ text: typed })), want);
+      ran += 1;
+    }
+    expect(ran).toBe(12);
+    // The check can fail: any word enough, instead of every word, would bring the other project's tower too.
+    const loose = read(await e.found<PlaceSearch>({ text: "s1.05" }));
+    expect(() => expectFound("s1.05 sao", loose, WORDS[2]![2])).toThrow("units found differ");
+  });
+
+  it("every unit found says its project, its tower and its kind", async () => {
+    const e = await open("du_ba");
+    const { units } = await e.found<PlaceSearch>({ text: "xan" });
+    expect(
+      units.map((u) => u.kind === "unit" && [u.subdivisionName, u.buildingName, u.propertySubType]),
+    ).toEqual([
+      [ISLE.name, "LK01", "Townhouse"],
+      [ISLE.name, "LK01", "Townhouse"],
+      [ISLE.name, "S1.05", "Condominium"],
+    ]);
+  });
+});
+
+// ---- E15 -------------------------------------------------------------------------------------------------------------
+
+describe("AC-4 · the steps of a place", () => {
+  const towers = (body: { buildings: string[] }) => body.buildings;
+  const expectTowers = (got: string[], want: string[]) =>
+    expect(got, "a tower of another project").toEqual(want);
+
+  it("a project gives its own towers, with those only a waiting unit names", async () => {
+    const e = await open("toa");
+    const of = async (project: string) => towers(await e.found({ project }));
+    expectTowers(await of(`catalog:${STAR.slug}`), ["S1.05", "S1.06"]);
+    expectTowers(await of(`catalog:${ISLE.slug}`), ["LK01", "S1.05"]);
+    expectTowers(await of(`company:${e.made}`), ["LK09"]);
+    await e.waiting(e.w.A, "S9-0101", { catalog: STAR.slug });
+    expectTowers(await of(`catalog:${STAR.slug}`), ["S1.05", "S1.06", "S9"]);
+    expect(() => expectTowers(["LK01", "S1.05", "S1.06"], ["S1.05", "S1.06"])).toThrow(
+      "a tower of another project",
+    );
+  });
+
+  it("a company project whose name the catalog got later is the catalog's one project", async () => {
+    const e = await open("trung_ten");
+    const twin = await e.project(e.w.A, "[MAU] đảo  xanh", "[mau] dao xanh");
+    await e.waiting(e.w.A, "LK77-01", { made: twin });
+    expect(towers(await e.found({ project: `catalog:${ISLE.slug}` }))).toEqual([
+      "LK01",
+      "LK77",
+      "S1.05",
+    ]);
+    const words = await e.found<PlaceSearch>({ text: "dao xanh" });
+    expect(words.projects).toEqual([
+      { source: "catalog", subdivisionKey: ISLE.slug, name: ISLE.name },
+    ]);
+  });
+
+  it("a tower gives its units with who keeps the open ones; no tower gives the waiting units without one", async () => {
+    const e = await open("can");
+    const mine = await e.listed(e.w.A, { upi: upiOf(STAR.slug, "S1.05", "0701") }, "LA");
+    const nobody = await e.listed(e.w.A, { upi: upiOf(STAR.slug, "S1.05", "1260") }, null);
+    const lead = await e.listed(e.w.A, { pending: e.standing }, "TL");
+    await e.waiting(e.w.A, "Lô góc", { catalog: STAR.slug });
+    const units = (building: string, who: Person = "LA") =>
+      e.found<PlaceUnits>({ project: `catalog:${STAR.slug}`, building }, who);
+    const tower = await units("toà s1.05");
+    expect(tower.units.map(said)).toEqual(STAR_105);
+    expect(tower.units.map((u) => u.openListingId)).toEqual([mine, nobody, lead]);
+    expect(tower.keepers).toEqual({
+      [mine]: { name: "[Tên] LA", self: true },
+      [lead]: { name: "[Tên] TL", self: false },
+    });
+    expect((await units("S1.05", "TL")).keepers).toEqual({
+      [mine]: { name: "[Tên] LA", self: false },
+      [lead]: { name: "[Tên] TL", self: true },
+    });
+    expect((await units("")).units.map(said)).toEqual([`${STAR.name} Lô góc (waits)`]);
+    const own = await e.found<PlaceUnits>({ project: `company:${e.made}`, building: "LK09" });
+    expect(own.units.map(said)).toEqual([`${MADE} LK09-03 (waits)`]);
+  });
+});
+
+// ---- the place looked up before a unit is made -------------------------------------------------------------------------
+
+describe("AC-5 · the units at a place", () => {
+  it("four spellings are one catalog unit; a waiting unit is found by its place, not its code; a matched one is one", async () => {
+    const e = await open("tai_cho");
+    const at = (building: string | null, unit: string, slug: string = STAR.slug) =>
+      asPerson(e.w, "LA", e.w.A, (c) =>
+        unitsAtPlace(c, { subdivisionKey: slug }, { building, unit }),
+      );
+    for (const [building, unit] of [
+      ["s1.05", "701"],
+      ["Toà S1.05", "0701"],
+      [" S1.05 ", " 0701"],
+      ["S1.05", "00701"],
+    ] as const)
+      expect(await at(building, unit), "a waiting twin of a catalog unit").toEqual([
+        { upi: upiOf(STAR.slug, "S1.05", "0701") },
+      ]);
+    expect(await at("S1.05", "1502")).toEqual([{ pendingUnitId: e.standing }]);
+    expect(await at("S1.06", "1260")).toEqual([{ upi: upiOf(STAR.slug, "S1.06", "1260") }]);
+    expect(await at("S1.05", "9999")).toEqual([]);
+    expect(await at(null, "0701")).toEqual([]);
+    const second = await e.waiting(e.w.A, "Khác", {
+      building: "S1.05",
+      unit: "1502",
+      catalog: STAR.slug,
+    });
+    expect((await at("S1.05", "1502")).map((u) => Object.values(u)[0]).sort()).toEqual(
+      [e.standing, second].sort(),
+    );
+  });
+});
+
+// ---- E9 --------------------------------------------------------------------------------------------------------------
+
+describe("AC-9 · who may search, and what never comes", () => {
+  it("four roles by two doors: all four find, two add", async () => {
+    const e = await open("vai");
+    let ran = 0;
+    for (const [who, added] of [
+      ["LA", 201],
+      ["TL", 201],
+      ["BA", 403],
+      ["CA", 403],
+    ] as const) {
+      expect((await e.ask({ text: "m1" }, who)).status, `${who} searches`).toBe(200);
+      const unit = { upi: upiOf(CLOUD.slug, "M2", `010${ran / 2 + 1}`) };
+      // A team lead adds for a list agent it chooses.
+      const body = { unit, ...(who === "TL" ? { listAgentUserId: e.w.id.LA } : {}) };
+      expect((await e.add(body, who)).status, `${who} adds`).toBe(added);
+      ran += 2;
+    }
+    expect(ran).toBe(8);
+  });
+
+  it("company A finds its four own things in every form of the question; company B never does", async () => {
+    const e = await open("hai_san");
+    const listing = await e.listed(e.w.A, { upi: upiOf(STAR.slug, "S1.05", "0701") }, "LA");
+    const mine = [e.standing, e.inMade, e.made, MADE, OWN_CODE, listing, "[Tên] LA", "Căn góc"];
+    const QUESTIONS: readonly [Record<string, string>, seen: string[]][] = [
+      [{ code: "LK09-03" }, [e.inMade, MADE]],
+      [{ code: OWN_CODE }, [upiOf(ISLE.slug, "LK01", "05")]],
+      [{ text: "khu san" }, [e.made, e.inMade]],
+      [{ text: "s1.05" }, [e.standing, listing, "[Tên] LA"]],
+      [{ project: `company:${e.made}` }, ["LK09"]],
+      [{ project: `company:${e.made}`, building: "LK09" }, [e.inMade]],
+      [{ project: `catalog:${STAR.slug}`, building: "S1.05" }, [e.standing, listing, "[Tên] LA"]],
+    ];
+    /** The answer without what the question itself said. */
+    const answered = (body: unknown): string => {
+      const { code: _code, text: _text, ...rest } = body as Record<string, unknown>;
+      return JSON.stringify(rest);
+    };
+    const expectUnseen = (body: unknown, question: string) => {
+      const seen = mine.filter((thing) => answered(body).includes(thing));
+      expect(seen, `another company is seen: ${question}`).toEqual([]);
+    };
+    for (const [question, things] of QUESTIONS) {
+      const a = await e.found(question);
+      for (const thing of things) expect(answered(a), JSON.stringify(question)).toContain(thing);
+      const b = await e.found(question, "Y", e.w.B);
+      expectUnseen(b, JSON.stringify(question));
+      if (question["code"]) expect((b as UnitSearch).units).toEqual([]);
+      // The check can fail: A's own answer, handed to B, is caught.
+      if (things.some((t) => mine.includes(t)))
+        expect(() => expectUnseen(a, "a leak")).toThrow("another company is seen");
+    }
+    // The shared catalog is still there for B.
+    expect((await e.found<PlaceSearch>({ text: "s1.06" }, "Y", e.w.B)).units).toHaveLength(1);
+  });
+
+  it("no session, an empty text, one too long, two questions at once and no project are refused; an unknown project is empty", async () => {
+    const e = await open("tu_choi");
+    expect((await e.ask({ text: "sao" }, null)).status).toBe(401);
+    for (const question of [
+      {},
+      { text: " " },
+      { text: "x".repeat(81) },
+      { code: "S1.05-0701", text: "sao" },
+      { building: "S1.05" },
+      { project: "nonsense" },
+      { project: "company:not-an-id" },
+      { project: `catalog:${STAR.slug}`, text: "sao" },
+    ] as Record<string, string>[])
+      expect((await e.ask(question)).status, JSON.stringify(question)).toBe(400);
+    expect(await e.found({ project: "catalog:khong-co" })).toEqual({ buildings: [] });
+    expect(await e.found({ project: `company:${crypto.randomUUID()}`, building: "S1.05" })).toEqual(
+      { units: [], keepers: {} },
+    );
+  });
+
+  it("an answer has its written keys and no other: no phone, no floor price", async () => {
+    const e = await open("khoa");
+    await e.listed(e.w.A, { upi: upiOf(STAR.slug, "S1.05", "0701") }, "LA");
+    const keys = (o: object) => Object.keys(o).sort();
+    const words = await e.found<PlaceSearch>({ text: "s1.05 sao" });
+    expect(keys(words)).toEqual(["buildings", "keepers", "more", "projects", "text", "units"]);
+    const steps = await e.found<PlaceUnits>({ project: `catalog:${STAR.slug}`, building: "S1.05" });
+    expect(keys(steps)).toEqual(["keepers", "units"]);
+    expect(Object.values(words.keepers).map(keys)).toEqual([["name", "self"]]);
+    const UNIT = [
+      "buildingName",
+      "complexName",
+      "kind",
+      "openListingId",
+      "propertySubType",
+      "propertyType",
+      "subdivisionName",
+      "unitKey",
+      "unitNumber",
+      "upi",
+    ];
+    const WAITS = ["buildingText", "kind", "pendingId", "project", "rawCode", "unitText"];
+    for (const u of [...words.units, ...steps.units]) {
+      const known = u.kind === "unit" ? UNIT : [...WAITS, "propertySubType"];
+      expect(
+        keys(u).filter((k) => !known.includes(k)),
+        "a field nobody wrote down",
+      ).toEqual([]);
+    }
+  });
+});
