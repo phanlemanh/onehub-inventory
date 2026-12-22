@@ -44,3 +44,43 @@ wall: 2462s
 - **claude-haiku-5-5**: 9 agent · 35 calls · out 28,997 · in 70 · cache_read 1,342,304 · cache_create 389,064
 - **claude-opus-5-6**: 3 agent · 21 calls · out 35,372 · in 42 · cache_read 1,750,666 · cache_create 403,864
 - **claude-sonnet-5-6**: 9 agent · 31 calls · out 41,588 · in 62 · cache_read 1,456,683 · cache_create 621,570
+
+### S4 round 2 — wf_5e4df76e-a21 (17 agent, 95,513 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 20 | 21,983 | 40 | 1,086,600 | 1867 |
+| review:bugs | claude-opus-5-6 | 8 | 19,022 | 16 | 656,478 | 242 |
+| review:measurement | claude-opus-5-6 | 8 | 10,442 | 16 | 729,690 | 117 |
+| ui:E6 | claude-sonnet-5-6 | 11 | 10,182 | 22 | 1,269,057 | 169 |
+| review:conventions | claude-opus-5-6 | 7 | 9,257 | 14 | 478,910 | 102 |
+| synthesize:report | claude-sonnet-5-6 | 3 | 9,023 | 6 | 114,949 | 52 |
+| machine:bash _acceptance/nap-tep-co-khong-doc-du | claude-haiku-5-5 | 2 | 2,845 | 4 | 38,471 | 107 |
+| refute:split-cell.ts | claude-sonnet-5-6 | 4 | 2,665 | 8 | 149,799 | 25 |
+| triage | claude-sonnet-5-6 | 2 | 2,311 | 4 | 39,011 | 16 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,720 | 4 | 38,413 | 289 |
+| machine:bash _acceptance/nap-tep-co-khong-doc-du | claude-haiku-5-5 | 2 | 1,555 | 4 | 38,401 | 13 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,251 | 4 | 38,417 | 27 |
+| machine:bash _acceptance/nap-tep-co-khong-doc-du | claude-haiku-5-5 | 2 | 817 | 4 | 38,400 | 8 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 719 | 4 | 33,652 | 6 |
+| machine:bash _acceptance/nap-tep-co-khong-doc-du | claude-haiku-5-5 | 2 | 676 | 4 | 38,400 | 20 |
+| machine:bash _acceptance/nap-tep-co-khong-doc-du | claude-haiku-5-5 | 2 | 637 | 4 | 34,864 | 8 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 408 | 4 | 33,973 | 5 |
+
+
+wall: 2416s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 8 | 31,484 | 1,351,966 | 2312 | 15:44:09 | 16:22:41 |
+| review | 3 | 38,721 | 1,865,078 | 244 | 15:44:09 | 15:48:13 |
+| ui | 1 | 10,182 | 1,269,057 | 169 | 15:44:09 | 15:46:58 |
+| chep-anh | 1 | 719 | 33,652 | 6 | 16:22:41 | 16:22:47 |
+| triage | 1 | 2,311 | 39,011 | 16 | 16:22:47 | 16:23:03 |
+| refute | 1 | 2,665 | 149,799 | 25 | 16:23:03 | 16:23:28 |
+| capture | 1 | 408 | 33,973 | 5 | 16:23:28 | 16:23:33 |
+| synthesize | 1 | 9,023 | 114,949 | 52 | 16:23:33 | 16:24:25 |
+
+- **claude-haiku-5-5**: 9 agent · 36 calls · out 32,203 · in 72 · cache_read 1,385,618 · cache_create 404,767
+- **claude-opus-5-6**: 3 agent · 23 calls · out 38,721 · in 46 · cache_read 1,865,078 · cache_create 435,897
+- **claude-sonnet-5-6**: 5 agent · 22 calls · out 24,589 · in 44 · cache_read 1,606,789 · cache_create 408,136

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-co-khong-doc-dung-nghia",
-  "ghi_luc": "2026-12-22T12:55:15Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-22T16:26:37Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
@@ -10,6 +10,11 @@
       "tang": [
         "nghiep-vu"
       ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -34,12 +39,12 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      546,
+      63
     ],
     "thuoc": [
-      2,
-      0
+      35,
+      2
     ],
     "nhat": 1
   },

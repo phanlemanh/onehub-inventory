@@ -5,7 +5,7 @@ slug: nap-tep-co-khong-doc-dung-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-co-khong-doc-dung-nghia-design.md

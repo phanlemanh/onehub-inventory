@@ -1,30 +1,36 @@
 {
-  "wide": 0,
-  "dump": [
-    {
-      "cell": "«đã cọc» ở cột Chính chủ · 1 ô",
-      "lines": [
-        "Chính chủ để trống — ô không ghi có hay không",
-        "«đã cọc» vào ghi chú"
-      ],
-      "text": "«đã cọc» ở cột Chính chủ · 1 ô\n\nChính chủ để trống — ô không ghi có hay không\n«đã cọc» vào ghi chú"
-    },
-    {
-      "cell": "«chưa cọc» ở cột Chính chủ · 1 ô",
-      "lines": [
-        "«chưa» vào Chính chủ",
-        "«chưa cọc» vào ghi chú"
-      ],
-      "text": "«chưa cọc» ở cột Chính chủ · 1 ô\n\n«chưa» vào Chính chủ\n«chưa cọc» vào ghi chú"
-    },
-    {
-      "cell": "«có, chủ đi vắng» ở cột Chính chủ · 1 ô",
-      "lines": [
-        "«có» vào Chính chủ",
-        "«chủ đi vắng» vào ghi chú"
-      ],
-      "text": "«có, chủ đi vắng» ở cột Chính chủ · 1 ô\n\n«có» vào Chính chủ\n«chủ đi vắng» vào ghi chú"
-    }
-  ],
-  "head": "Chữ của ô đi vào đâu\n\nMỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.\n\n1 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.\n\n«đã cọc» ở cột Chính chủ · 1 ô\n\nChính chủ để trống — ô không ghi có hay không\n«đã cọc» vào ghi chú\n\n«chưa cọc» ở cột Chính chủ · 1 ô\n\n«chưa» vào Chính chủ\n«chưa cọc» vào ghi chú\n\n«có, chủ đi vắng» ở cột Chính chủ · 1 ô\n\n«có» vào Chính chủ\n«chủ đi vắng» vào ghi chú"
+ "h2": "Chữ của ô đi vào đâu",
+ "p": "Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.",
+ "boxes": [
+  {
+   "cell": "«đã cọc» ở cột Chính chủ · 1 ô",
+   "lines": [
+    "Chính chủ để trống — ô không ghi có hay không",
+    "«đã cọc» vào ghi chú"
+   ],
+   "text": "«đã cọc» ở cột Chính chủ · 1 ô\n\nChính chủ để trống — ô không ghi có hay không\n«đã cọc» vào ghi chú",
+   "height": 98
+  },
+  {
+   "cell": "«chưa cọc» ở cột Chính chủ · 1 ô",
+   "lines": [
+    "«chưa» vào Chính chủ",
+    "«chưa cọc» vào ghi chú"
+   ],
+   "text": "«chưa cọc» ở cột Chính chủ · 1 ô\n\n«chưa» vào Chính chủ\n«chưa cọc» vào ghi chú",
+   "height": 98
+  },
+  {
+   "cell": "«có, chủ đi vắng» ở cột Chính chủ · 1 ô",
+   "lines": [
+    "«có» vào Chính chủ",
+    "«chủ đi vắng» vào ghi chú"
+   ],
+   "text": "«có, chủ đi vắng» ở cột Chính chủ · 1 ô\n\n«có» vào Chính chủ\n«chủ đi vắng» vào ghi chú",
+   "height": 98
+  }
+ ],
+ "blockText": "Chữ của ô đi vào đâu\n\nMỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.\n\n1 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.\n\n«đã cọc» ở cột Chính chủ · 1 ô\n\nChính chủ để trống — ô không ghi có hay không\n«đã cọc» vào ghi chú\n\n«chưa cọc» ở cột Chính chủ · 1 ô\n\n«chưa» vào Chính chủ\n«chưa cọc» vào ghi chú\n\n«có, chủ đi vắng» ở cột Chính chủ · 1 ô\n\n«có» vào Chính chủ\n«chủ đi vắng» vào ghi chú",
+ "over": 0,
+ "pageText": "[Sàn thử dung-nghia nam-o-1024-36767-1797954389219]\nGõ mã căn…\n⌘\nK\nCÁ NHÂN\nHồ sơ của tôi\nGiao diện\nCác sàn của tôi\nSÀN\nNhãn riêng\nTrường riêng\nTừ điển giá trị\nCăn chờ khớp\nNạp tệp\nMẫu nhập\nThuế phí\nNạp tệp\nGiá trị và mã\nnam-o.csv · 6 dòng\n1\nChọn tệp\n2\nGhép cột\n3\nGiá trị và mã\n4\nXem trước\n5\nXong\n\nGiữ nguyên mã, thành căn chờ khớp: TO-001, TO-002, TO-003, TO-004, TO-005… · 6 ô\n\nChữ của ô đi vào đâu\n\nMỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.\n\n1 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.\n\n«đã cọc» ở cột Chính chủ · 1 ô\n\nChính chủ để trống — ô không ghi có hay không\n«đã cọc» vào ghi chú\n\n«chưa cọc» ở cột Chính chủ · 1 ô\n\n«chưa» vào Chính chủ\n«chưa cọc» vào ghi chú\n\n«có, chủ đi vắng» ở cột Chính chủ · 1 ô\n\n«có» vào Chính chủ\n«chủ đi vắng» vào ghi chú\nQuay lại\nTiếp (1)"
 }

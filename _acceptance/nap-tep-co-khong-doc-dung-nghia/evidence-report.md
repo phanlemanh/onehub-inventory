@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-co-khong-doc-dung-nghia
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 03734741892e3b4bed43b7a6cf15ef8b36da4ada
+verified_commit: 59092d9e2f144e339a2603ef5bd1f612c8cc3b0e
 human_signoff:
 ---
 
@@ -15,10 +15,7 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Mọi eval của hợp đồng đều đạt, nhưng vòng này bị từ chối, vì còn hai loại việc chưa đạt:
-
-- Lệnh suite `DATABASE_URL= make e2e` đỏ và không gắn eval nào. Một ca đỏ: `[414] tests/e2e/settle.spec.ts:32` «cho ngan › ngan mo @cho» (chờ 0 hiệu ứng đang chạy, nhận 3). Ngoài ca đó, 2528 ca đạt và 2847 ca bỏ qua. Vòng này chưa xác định nguyên nhân.
-- Soát mã nêu bốn lỗi trong hợp đồng (AC-3, AC-5, AC-7), chi tiết ở `review-findings.md`. Các eval hiện có không bắt được bốn lỗi này.
+Vòng 2: mọi eval của hợp đồng và ba lệnh suite đều đạt. Vòng này không ghi phát hiện nào trong hợp đồng. Các mục ngoài hợp đồng chờ người quyết ở Gate 2.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -37,172 +34,181 @@ Mọi eval của hợp đồng đều đạt, nhưng vòng này bị từ chối
 ## Evidence
 
 - eval: E1
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
-    Duration  506ms (tests 44%, import 32%, transform 23%, worker 1%)
+    Duration  921ms (tests 43%, transform 32%, import 25%)
     __EXIT=0
 
 - eval: E1b
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1b-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1b-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
     (cùng lần chạy `chay.sh E1`)
-    Duration  506ms (tests 44%, import 32%, transform 23%, worker 1%)
+    Duration  921ms (tests 43%, transform 32%, import 25%)
     __EXIT=0
 
 - eval: E1c
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1c-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1c-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
     (cùng lần chạy `chay.sh E1`)
-    Duration  506ms (tests 44%, import 32%, transform 23%, worker 1%)
+    Duration  921ms (tests 43%, transform 32%, import 25%)
     __EXIT=0
 
 - eval: E1d
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1d-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1d-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
     (cùng lần chạy `chay.sh E1`)
-    Duration  506ms (tests 44%, import 32%, transform 23%, worker 1%)
+    Duration  921ms (tests 43%, transform 32%, import 25%)
     __EXIT=0
 
 - eval: E1e
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1e-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E1e-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
     (cùng lần chạy `chay.sh E1`)
-    Duration  506ms (tests 44%, import 32%, transform 23%, worker 1%)
+    Duration  921ms (tests 43%, transform 32%, import 25%)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E2-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
-    Duration  762ms (tests 56%, transform 24%, import 19%)
+    Duration  1.22s (transform 39%, tests 37%, import 23%)
     __EXIT=0
 
 - eval: E3
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E3-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
-    may-phu-xuat-xu: Mini M6 phu
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E4
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E4-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
     (cùng lần chạy `chay.sh E3`)
-    may-phu-xuat-xu: Mini M6 phu
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E5
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E5-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
-    Duration  11.72s (tests 65%, import 17%, transform 14%, environment 3%)
+    Duration  12.40s (tests 61%, transform 19%, import 15%, environment 5%)
     __EXIT=0
 
 - eval: E6
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E6-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-22T12:13:13Z
-  screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/distracted-mclean-c7bc54/.acceptance-runs/nap-tep-co-khong-doc-dung-nghia/s4-ui/20261222121313/E6-step1.png
+  verified_at: 2026-12-22T15:43:52Z
+  screenshot: evidence/E6-step1.png
   observed: |
-    Da mo bang Read ca 4 frame moi va 4 frame da commit trong _acceptance/.../evidence/. 4 frame moi:
-    - E6-step1 (1440 sang): buoc 3 «Giá trị và mã», nam-o.csv 6 dong. Tieu de «Chữ của ô đi vào đâu», cau giai thich dung nguyen van. Ba khung: «đã cọc» co dung hai dong («Chính chủ để trống — ô không ghi có hay không», «đã cọc» vao ghi chu); «chưa cọc» hai dong («chưa» vao Chính chủ, «chưa cọc» vao ghi chu); «có, chủ đi vắng» («có» vao Chính chủ, «chủ đi vắng» vao ghi chu). Khong co khung cho «chưa có» va «N/A», khong khung rong, khong tran ngang.
-    - E6-step2 (1440 toi): cung noi dung tung dong, nen toi, chu doc duoc, khong tran.
-    - E6-step3 (1024 sang): cung tieu de, cau giai thich (xuong hai dong) va ba khung voi dung cac dong tren; khong tran ngang. Ten san o thanh tren bi cat bang dau ba cham.
-    - E6-step4 (1024 toi): nhu step3, nen toi.
-    4 frame da commit (chup 18:58) co cung noi dung tung khung, tung dong voi frame moi; chi khac ma so san thu.
-    Ngoai expected: tren cac khung co them dong «1 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.», khong mau thuan; nut goc duoi phai la nut cua Next dev.
+    Đã mở cả 4 frame bằng Read. Chụp mới từ mã tại 59092d9e2 (frame cũ trong evidence/ được commit lúc 18:59, mã imports còn sửa tới 20:24 nên không dùng).
+
+    E6-step1.png (1440, sáng): bước 3 «Giá trị và mã», nam-o.csv · 6 dòng. Tiêu đề «Chữ của ô đi vào đâu»; câu «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.»; dưới đó có dòng «1 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất.» (expected không nhắc, không mâu thuẫn). Ba khung: «đã cọc» ở cột Chính chủ có đúng 2 dòng «Chính chủ để trống — ô không ghi có hay không» và ««đã cọc» vào ghi chú»; «chưa cọc» có 2 dòng ««chưa» vào Chính chủ» và ««chưa cọc» vào ghi chú»; «có, chủ đi vắng» có ««có» vào Chính chủ» và ««chủ đi vắng» vào ghi chú». Không khung nào cho «chưa có» và «N/A», không khung rỗng, không tràn ngang.
+
+    E6-step2.png (1440, tối): cùng tiêu đề, câu giải thích, ba khung và sáu dòng như step1, đọc rõ trên nền tối; không khung rỗng, không tràn ngang.
+
+    E6-step3.png (1024, sáng): cùng nội dung; câu giải thích và dòng «Giữ nguyên mã…» xuống dòng trong khung; ba khung đúng sáu dòng; tên sàn thử trên thanh đầu bị rút bằng dấu ba chấm; không khung «chưa có»/«N/A», không khung rỗng, không tràn ngang.
+
+    E6-step4.png (1024, tối): giống step3 ở chế độ tối, đúng chữ, không khung rỗng, không tràn ngang.
   network_observed: unscoped-partial
   output: |
-    Origin la 127.0.0.1:4440 (server rieng cua Playwright), ngoai dev_server.url, nen ghi unscoped-partial. Chi tiet: E6-network.txt.
-    Frame luu trong .acceptance-runs/nap-tep-co-khong-doc-dung-nghia/s4-ui/20261222121313/: E6-step1.png (1440 sang), E6-step2.png (1440 toi), E6-step3.png (1024 sang), E6-step4.png (1024 toi); ban goc trong frames/.
-    Luc kiem, khung chua vao evidence/ cua ho so, con o cho tam.
+    NETWORK: 338 response, không có requestfailed, console.error, pageerror hay status từ 400 trở lên. Fetch app (login, auth, imports, preview, suggest) đều 200, nhưng ở origin http://127.0.0.1:4294 (server của Playwright), khác dev_server.url 127.0.0.1:3470, nên ghi unscoped-partial (note-only).
+
+    FILE (trong .acceptance-runs/nap-tep-co-khong-doc-dung-nghia/s4-ui/20261222154352/): E6-step1.png (1440 sáng), E6-step2.png (1440 tối), E6-step3.png (1024 sáng), E6-step4.png (1024 tối), E6-dom-1440.json, E6-dom-1024.json, E6-network.txt, E6-network-1440.txt, E6-network-1024.txt.
 
 - eval: E6b
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E6b-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-E6b-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
   output: |
-    Duration  2.80s (import 35%, transform 33%, environment 17%, tests 15%)
+    Duration  3.81s (import 37%, transform 33%, environment 18%, tests 12%)
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-make_check-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
 
 - cmd: npm run build
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-build-r1
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-22T12:13:13Z
+  verified_at: 2026-12-22T15:43:52Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-DATABASE_URL_make_e2e-r1
-  exit_code: 2
-  verified_at: 2026-12-22T12:13:13Z
+  run_id: minted-nap-tep-co-khong-doc-dung-nghia-SUITE-DATABASE_URL_make_e2e-r2
+  exit_code: 0
+  verified_at: 2026-12-22T15:43:52Z
 
 ## Known limits
 
 ## Ngoài hợp đồng
 
-Bảy mục chờ người quyết ở Gate 2, chi tiết và đề xuất ở `review-findings.md`:
+Chi tiết và đề xuất ở `review-findings.md`. Người quyết ở Gate 2.
 
-- readYesNo giữ luật cũ, lệch với readYesNoPart (low)
-- E5 đếm 15 tệp bài đã ký nhưng không chạy lại hai tệp tests/db (medium)
-- Chiều đỏ của E3 không chứng minh lô cuối (medium)
-- Ma trận E1 chỉ tự kiểm ba trục, trục tên trường và chữ «bán» chỉ có vài ô lẻ (medium)
-- Ba ca «never read whole» xanh cả khi hàm trả null hoặc sai giá trị (low)
-- «status changed without a person» chỉ loại trừ «Closed» (low)
+Mới ở vòng này:
+
+- Luật từ có/không nằm ở hai chỗ: `guessColumn` còn dùng `readYesNo`, vốn bỏ dấu (medium)
+- Phép quét «every spelling of the bare letters» bỏ sót nhiều từ của lớp nó tuyên (medium)
+- Ca «still holds a second answer» xanh cả khi hàm trả null (low)
+
+Mang từ vòng 1, vòng này không chấm lại:
+
+- readYesNo giữ luật cũ, lệch với readYesNoPart; chú thích «same rule» nay sai (r1)
+- E5 đếm 15 tệp bài đã ký nhưng không chạy lại hai tệp tests/db (r1)
+- Chiều đỏ của E3 không chứng minh lô cuối (r1)
+- Ma trận E1 chỉ tự kiểm ba trục, trục tên trường và chữ «bán» chỉ có vài ô lẻ (r1)
+- «never read whole» xanh cả khi hàm trả null hoặc sai giá trị (r1)
+- «status changed without a person» chỉ loại trừ «Closed» (r1)
 
 ## Analyst
 
-none — không eval nào được ghi là xanh trên cả HEAD lẫn baseline. Mọi eval đều mang baseline n-a, nên vòng này cũng chưa chứng minh được eval nào phân biệt code mới với code cũ.
+carried tu round 1 — baseline khong do lai round nay
+
+none — không eval nào được ghi là xanh trên cả HEAD lẫn baseline. Mọi eval đều mang baseline n-a, nên hồ sơ chưa chứng minh được bằng đối chứng rằng eval nào phân biệt code mới với code cũ.
 
 ### Baseline không đo
 
-- bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E6b: bo qua baseline: tep _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 6d751a4f5bdfba9aaef12afc9074bbd361489b7e — eval moi, chay tren code cu khong phan biet gi
+- Các lệnh `chay.sh E1`, `E2`, `E3`, `E5`, `E6b`: ở vòng 1 tệp `rang/chay.sh` có trên cây đang kiểm nhưng chưa có ở merge-base, nên là eval mới và không chạy trên code cũ.
+- Vòng này không đo lại vì `evals.yaml` được coi là không đổi từ lần baseline cuối.
 
 ## Variance
 
@@ -211,3 +217,5 @@ none — mỗi lệnh chạy một lần, không có kết quả lẫn.
 ## Iterations
 
 Round 1: không eval nào đỏ; `DATABASE_URL= make e2e` đỏ một ca (settle.spec.ts, 414) và soát mã nêu bốn lỗi trong hợp đồng (AC-3, AC-5, AC-7). Trả về bước thi công.
+
+Round 2: mọi eval và ba lệnh suite đạt; không có phát hiện trong hợp đồng; thêm ba mục ngoài hợp đồng chờ người quyết.
