@@ -334,6 +334,9 @@ describe("AC-5 the sample data is byte-identical to the signed sample-data row",
 // Row 13 (so-chu-nha, decision 0063, owner's scope and plan approval 2026-12-05): the unit record's owner part calls the
 // contacts module's ui door with the listing id, and contacts opens the identity door for its /api/v1 commands.
 const APPROVED_DEPENDENCIES = new Set([
+  // Row ZL-1 (noi-zalo-cua-san, owner's plan approval 2026-12-22): the doors of the messaging channel open the identity
+  // door (wiki/decisions/0093-zalo-cua-san.md).
+  "messaging → identity",
   "listings → contacts",
   "contacts → identity",
   "imports → identity",

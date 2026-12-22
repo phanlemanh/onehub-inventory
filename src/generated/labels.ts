@@ -320,6 +320,10 @@ export const LABELS = {
   LowRise: {"pref": "Thấp tầng"},
   ListingContractDate: {"pref": "Ngày nhận hàng"},
   PurchaseContractPrice: {"pref": "Giá gốc hợp đồng"},
+  MessagingChannel: {"pref": "Zalo của sàn"},
+  ViewMessagingChannel: {"pref": "Xem kết nối"},
+  ConnectMessagingChannel: {"pref": "Nối bằng quét mã"},
+  DisconnectMessagingChannel: {"pref": "Ngắt kết nối"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

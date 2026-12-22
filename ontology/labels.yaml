@@ -1673,3 +1673,25 @@ concepts:
     pref: Giá gốc hợp đồng
     en: Purchase contract price
     avoid: [Giá chào ban đầu]
+
+  # Row ZL-1 (noi-zalo-cua-san): the brokerage's own Zalo number.
+  MessagingChannel:
+    kind: entity
+    own: true
+    pref: Zalo của sàn
+    en: Brokerage Zalo
+  ViewMessagingChannel:
+    kind: action
+    own: true
+    pref: Xem kết nối
+    en: See the connection
+  ConnectMessagingChannel:
+    kind: action
+    own: true
+    pref: Nối bằng quét mã
+    en: Connect by scanning
+  DisconnectMessagingChannel:
+    kind: action
+    own: true
+    pref: Ngắt kết nối
+    en: Disconnect

@@ -26,3 +26,15 @@ Dòng đếm của `e9_cach_ly`, chạy nguyên văn trên cây đã gộp:
 | `/opt/homebrew/bin/bash` 5.3.20 | 70 | 70 |
 
 Phần chạy bộ cách ly của E9 trên DB do lượt ghim lại chạy ở máy phụ.
+
+## Hàng ZL-1 (PR #399), 2026-12-22 — chưa ghim lại
+
+Bảng quyền API nay dựng thêm cửa Zalo của sàn, nên bài đọc `paths` của E8 đòi canh `src/modules/messaging/**`. Hồ sơ phải
+ghim lại một lần, sát lúc #399 gộp; số ca đếm lại trên cây đã gộp trước khi ghim.
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `evals.yaml` E8 `paths`: thêm `src/modules/messaging/**` ngay sau `src/modules/metrics/**` | Không: E8 chạy thêm khi mã Zalo đổi | Studio đồng ý lúc 14:26 ngày 22/12 (07:26Z), G chuyển lời |
+
+Còn lại cho lượt ghim ấy, chưa sửa: `CACH_LY_CA` ở `rang/chay.sh` vẫn là 70, trong khi nhánh chính đã có 79 ca trước hàng
+này và ZL-1 thêm một ca (`zalo-theo-san`). Đếm trên cây đã gộp rồi mới sửa, có lời đồng ý riêng.
