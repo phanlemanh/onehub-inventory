@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { manyNumbers, manyRows, xlsxOf, xlsxShared } from "../fixtures/nhap-excel/xlsx-sinh";
 
+import { dungYen } from "./dung-yen";
 import { chupAnh } from "./sua-trang";
 
 const TIDY = join(process.cwd(), "tests/fixtures/nhap-excel/gon.xlsx");
@@ -55,13 +56,11 @@ const sheets = (page: Page) => page.getByRole("group", { name: "Trang" });
 const longSheet = (page: Page) =>
   sheets(page).getByRole("button", { name: "Lưu trữ · hơn 50.000 dòng" });
 const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
-const settle = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
 
 async function axeBothThemes(page: Page, where: string) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await settle(page);
+    await dungYen(page);
     const r = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude("nextjs-portal").analyze();
     expect(
       r.violations.map((v) => v.id),
@@ -147,12 +146,12 @@ test.describe("nap-tep-trang-dau (E3)", () => {
     await open(page);
     await choose(page, "kho.xlsx", xlsxOf([long, forSale]));
     await expect(page.getByText(WHY, { exact: true })).toBeVisible({ timeout: 15_000 });
-    await settle(page);
+    await dungYen(page);
     await chupAnh(page, { path: join(evidence, "e4-1-trang-qua-dai-1440.png"), fullPage: true });
     await open(page);
     await choose(page, "dai.xlsx", xlsxOf([long]));
     await expect(page.getByText(REFUSED)).toBeVisible({ timeout: 15_000 });
-    await settle(page);
+    await dungYen(page);
     await chupAnh(page, { path: join(evidence, "e4-2-tu-choi-1440.png"), fullPage: true });
   });
 });
