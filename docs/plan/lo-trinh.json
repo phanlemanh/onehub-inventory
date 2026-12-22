@@ -3680,6 +3680,32 @@
       "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
     },
     {
+      "ma": "BHH2",
+      "cau_giao": "Đầu chủ chia Bảng hàng theo thẻ loại hình (Tất cả, Căn hộ, Nhà phố, Biệt thự) và mỗi thẻ hiện bộ cột hợp với loại ấy",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Chủ kho nêu từ 15:24 ngày 16/12 và đã thấy ở bản thử. Ngày 22/12, khi được hỏi có mở hàng này ngay sau hàng 3i không, chủ kho trả lời: «Mở, sau 3i». Không gộp vào 3i vì 3i đã đủ cỡ một hàng, và thẻ cần loại hình thật của từng căn mà NT-D và 3i mang tới",
+      "hang": "T2",
+      "dung_tren": [
+        "3i"
+      ],
+      "slug": "the-loai-hinh-bang-hang",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: Bảng hàng có thẻ Tất cả, Căn hộ, Nhà phố, Biệt thự, dùng tên loại hình và bộ trường theo loại đã khai ở DT-4, không khai lại; bấm một thẻ thì chỉ còn căn của loại ấy và bộ cột đổi theo; thẻ và ô lọc cột Loại hình của 3i là một trạng thái lọc, mở lại đúng từ đường dẫn; căn chưa rõ loại hình vẫn thấy ở Tất cả; góc nhìn đã lưu vẫn mở được; ở 1440 cột Về tay vẫn nằm trong khung nhìn đầu ở mọi thẻ; điện thoại chọn được loại hình; không thêm số đếm ở cột thứ hai",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "phu": [
+        "LH1",
+        "LH2"
+      ],
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "src/app/(app)/inventory/**",
+        "design/patterns/luoi.md"
+      ],
+      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1, chủ kho chưa có lời: liền kề, song lập, tứ lập và shophouse vào thẻ nào; cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Dự kiến cùng dãy với 3i trên MacBook. Chưa gắn mốc nào"
+    },
+    {
       "ma": "CM-1",
       "cau_giao": "Lượt chấm chờ bộ bài trình duyệt chung quá 30 phút mà vẫn ra phán quyết, để một lượt thôi mất trắng vì đồng hồ",
       "vai": "nen",
@@ -4364,17 +4390,6 @@
         "TD2"
       ],
       "mo_lai_khi": "Hàng DT-4 đã giao, và chủ kho trả lời Hỏi 1 (tên đường lấy từ danh mục dùng chung hay từ sàn, ghi theo căn hay theo dãy, ai đưa bảng tên đường của dự án đầu tiên) và Hỏi 2 (chưa có tên đường nào thì cột Đường có hiện không); hai câu ở mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
-    },
-    {
-      "ma": "BHH2",
-      "dot": "bo-cuc-bang-hang",
-      "cau_giao": "Đầu chủ chia Bảng hàng theo thẻ loại hình (Tất cả, Căn hộ, Nhà phố, Biệt thự), mỗi thẻ có bộ cột hợp với loại ấy",
-      "ly_do": "Chủ kho nêu từ 15:24 ngày 16/12 và đã thấy ở bản thử, nhưng chưa chốt. Giáp với hàng 3i «Bảng hàng đủ cột» (Loại hình, Tầng, Hướng): 3i thêm cột, mục này chia thẻ; mở cùng hoặc ngay sau 3i. Bộ trường theo loại hình khai ở hàng DT-4 (mã MH5 của đợt dung-thu-1512), bộ cột ở đây đọc từ đó, không khai lại. Cột loại hình phải đứng sau Về tay thì lời hứa của hàng Thuế phí ở 1440 mới giữ được (Hỏi 3 và mục 3a của đầu bài)",
-      "phu": [
-        "LH1",
-        "LH2"
-      ],
-      "mo_lai_khi": "Chủ kho trả lời Hỏi 4 (có làm thẻ loại hình và bộ cột theo loại không), mục 2 của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md"
     },
     {
       "ma": "DTH1",
