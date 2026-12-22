@@ -7,9 +7,9 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-loi-excel-moi-design.md
-status: draft
-approved_by:
-approved_at:
+status: approved
+approved_by: Manh Phan
+approved_at: 2026-12-22
 ---
 
 # Acceptance Contract: nap-tep-loi-excel-moi
