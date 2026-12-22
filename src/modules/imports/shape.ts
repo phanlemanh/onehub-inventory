@@ -3,6 +3,7 @@
 // docs/plan/pham-vi-nap-tep-1.md).
 import { fold } from "@/modules/company-config";
 
+import type { FileOrigin } from "./file-context";
 import { isBrokenHeader } from "./guess";
 
 /** A merged range of a sheet, 0-based and inclusive. */
@@ -19,6 +20,8 @@ export interface BookSheet {
   name: string | null;
   rows: string[][];
   merges: Merge[];
+  /** Row NT-I: more rows with a value than this, so the sheet was never read: `rows` and `merges` are empty. */
+  tooLong?: number;
 }
 
 /** What the header rules read of a sheet. */
@@ -37,8 +40,19 @@ export interface SheetInfo {
   headerRow: number;
   /** Data rows under the header the machine found. */
   rowCount: number;
+  /** False when the count stopped early: the sheet has more rows than `rowCount` (row NT-I). */
+  exact: boolean;
   overLimit: boolean;
 }
+
+/** A sheet over the row limit as the screen names it: its rows under the header, or the early stop when not exact. */
+export type LongSheet = { name: string; rows: number; exact: boolean };
+
+/** The named sheets over the limit, in workbook order. */
+export const longSheets = (info: readonly SheetInfo[]): LongSheet[] =>
+  info.flatMap((s) =>
+    s.overLimit && s.name !== null ? [{ name: s.name, rows: s.rowCount, exact: s.exact }] : [],
+  );
 
 /** How many rows with a value the header is looked for in (HD2: «trong mười dòng đầu»). */
 export const HEADER_SEARCH_ROWS = 10;
@@ -215,9 +229,11 @@ export function sheetsInfo(
   chosen?: Pick<Shape, "sheet" | "headerRow">,
 ): SheetInfo[] {
   return book.map((s, i) => {
+    if (s.tooLong !== undefined)
+      return { name: s.name, headerRow: -1, rowCount: s.tooLong, exact: false, overLimit: true };
     const headerRow = i === chosen?.sheet ? chosen.headerRow : headerRowOf(s.rows, s.merges);
     const rowCount = headerRow < 0 ? 0 : dataRows(s, headerRow).length;
-    return { name: s.name, headerRow, rowCount, overLimit: rowCount > rowLimit };
+    return { name: s.name, headerRow, rowCount, exact: true, overLimit: rowCount > rowLimit };
   });
 }
 
@@ -253,23 +269,49 @@ export function sameHeaderOf(book: readonly BookSheet[], shape: Shape, rowLimit:
   if (key === "") return [];
   const out: number[] = [];
   info.forEach((s, i) => {
-    if (i === shape.sheet || s.headerRow < 0 || s.rowCount === 0) return;
+    if (i === shape.sheet || s.headerRow < 0 || s.rowCount === 0 || s.overLimit) return;
     if (headerKey(headersAt(book[i]!, s.headerRow)) === key) out.push(i);
   });
   return out;
 }
 
+/** At most this many rows above a header, and this much of each, say what the sheet is about (row NT-D). */
+const TITLE_ROWS = 10;
+const TITLE_LIMIT = 200;
+/** The words above a header row, the nearest rows when there are many. */
+const titlesAbove = (sheet: BookSheet, h: number): string[] =>
+  sheet.rows
+    .slice(0, h)
+    .flatMap(
+      (r) =>
+        r
+          .filter((c) => (c ?? "").trim() !== "")
+          .join(" ")
+          .trim() || [],
+    )
+    .slice(-TITLE_ROWS)
+    .map((t) => t.slice(0, TITLE_LIMIT));
+
 /** The table of a shape: the chosen sheet's header, then the data rows of it and of the merged sheets, in workbook order. */
 export function tableOfShape(
   book: readonly BookSheet[],
   shape: Shape,
-): { headers: string[]; rows: string[][]; sheetLabel: string | null; borrowed: Borrowed[] } {
+): {
+  headers: string[];
+  rows: string[][];
+  sheetLabel: string | null;
+  borrowed: Borrowed[];
+  origin: Omit<FileOrigin, "fileName">;
+} {
   const order = [shape.sheet, ...shape.merged].sort((a, b) => a - b);
   const rows: string[][] = [];
+  const sheets: FileOrigin["sheets"] = [];
   for (const i of order) {
     const s = book[i]!;
     const h = i === shape.sheet ? shape.headerRow : headerRowOf(s.rows, s.merges);
+    const from = rows.length;
     for (const r of dataRows(s, h)) rows.push(r.map((c) => c ?? ""));
+    sheets.push({ name: s.name, from, to: rows.length, titleRows: titlesAbove(s, h) });
   }
   const names = order.map((i) => book[i]!.name).filter((n): n is string => n !== null);
   const b = borrowHeaders(book, shape);
@@ -280,5 +322,6 @@ export function tableOfShape(
     borrowed: b.borrowed
       .map((x) => ({ index: keep.indexOf(x.index), sheet: x.sheet }))
       .filter((x) => x.index >= 0),
+    origin: { sheets },
   };
 }

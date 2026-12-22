@@ -1,15 +1,26 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
-import { ROW_LIMIT, type ReadProblem } from "../read-file";
+import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
 import { formatMoney } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
+import type { AboutField, AboutLine, ContextSource } from "../file-context";
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
+import type { LongSheet } from "../shape";
 import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
 const word = (c: Parameters<typeof label>[0]) => label(c).toLocaleLowerCase("vi");
+
+/** Row NT-I: at most three sheets by name, then how many more; and the limit with what to do about it. */
+const NAMED_SHEETS = 3;
+const sheetList = (parts: readonly string[]) => {
+  const more = parts.length - NAMED_SHEETS;
+  return `Trang ${parts.slice(0, NAMED_SHEETS).join(", ")}${more > 0 ? ` và ${more} trang khác` : ""}`;
+};
+const perSheet = `mỗi trang tối đa ${ROW_LIMIT.toLocaleString("vi")} dòng`;
+const splitSheets = (n: number) => `Tách ${n > 1 ? "các trang" : "trang"} này rồi nạp từng phần.`;
 
 /** Row NT-C: what one cell asked for each reason is called in a count. */
 const ASKED_CELLS: Record<AskedReason, string> = {
@@ -17,6 +28,8 @@ const ASKED_CELLS: Record<AskedReason, string> = {
   "excel-date": "ô Excel đổi thành ngày",
   "number-two-ways": "ô số đọc được hai cách",
   "duplicate-unit": "dòng trùng mã",
+  "other-project": "căn đang ở dự án khác",
+  "price-per-sqm": "ô giá mỗi m²",
 };
 /** The same reasons as a sentence beside the cell, saying what to type where an answer helps. */
 const ASKED_WHY: Record<AskedReason, string> = {
@@ -24,6 +37,8 @@ const ASKED_WHY: Record<AskedReason, string> = {
   "excel-date": "Excel đã đổi chữ gốc thành ngày — gõ lại đúng như lúc đầu",
   "number-two-ways": "Đọc được hai cách — gõ liền nếu là hàng nghìn, gõ dấu phẩy nếu là phần lẻ",
   "duplicate-unit": "Mã này đã lấy ở dòng khác của tệp",
+  "other-project": "Mã này đang ở một dự án khác — dòng này chưa thành căn mới",
+  "price-per-sqm": "Giá mỗi m² — gõ giá cả căn",
 };
 
 /** A cell the machine could not read at all: what to type; any other text it does not know gets the last sentence. */
@@ -48,8 +63,18 @@ export const IMPORT_COPY = {
   readFrom: "Đọc từ tệp",
   sheetsLabel: "Trang",
   sheetButton: (name: string, n: number) => `${name} · ${n.toLocaleString("vi")} dòng`,
-  sheetOver: (name: string) => `${name} · hơn ${ROW_LIMIT.toLocaleString("vi")} dòng`,
-  sheetOverWhy: `Trang này hơn ${ROW_LIMIT.toLocaleString("vi")} dòng — tách thành tệp nhỏ hơn rồi nạp.`,
+  /** A sheet whose count stopped early (row NT-I): `n` is the count it is past. */
+  sheetOver: (name: string, n: number) => `${name} · hơn ${n.toLocaleString("vi")} dòng`,
+  /** Under the list: which sheets cannot be chosen, and why. */
+  longWhy: (names: readonly string[]) =>
+    `${sheetList(names.map((n) => `«${n}»`))} không chọn được: ${perSheet}. ${splitSheets(names.length)}`,
+  /** The file is refused: no sheet fits, or the header row chosen makes the open one too long. */
+  longRefused: (sheets: readonly LongSheet[]) =>
+    `${sheetList(
+      sheets.map(
+        (s) => `«${s.name}» có ${s.exact ? "" : "hơn "}${s.rows.toLocaleString("vi")} dòng`,
+      ),
+    )}, ${perSheet}. ${splitSheets(sheets.length)}`,
   sameHeader: (names: string[]) =>
     `${names.length > 1 ? "Các trang" : "Trang"} ${names.map((n) => `«${n}»`).join(", ")} cùng tiêu đề với trang này.`,
   merge: (sheets: number, rows: number) =>
@@ -177,6 +202,10 @@ export const IMPORT_COPY = {
   retry: "Thử lại",
   changed: `Dữ liệu của ${word("Company")} vừa đổi — xem lại trước khi áp.`,
   failed: "Chưa ghi được — lỗi máy chủ.",
+  /** Row NT-D: the project the file was settled on is gone since the preview. */
+  projectRefused: `Chưa ghi gì — ${word("Subdivision")} đã chọn không còn dùng được. Quay lại bước Chọn tệp để chọn lại.`,
+  /** Row NT-D: under the name of a preview column the file does not have. */
+  supplied: label("SourceSupplemented"),
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
   batchStopped: (written: number, total: number, offline: boolean) =>
     `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
@@ -263,6 +292,10 @@ export const PROBLEM_WORDS: Record<ReadProblem, string> = {
   "not-utf8":
     "Tệp .csv không lưu bằng UTF-8, dấu tiếng Việt sẽ hỏng. Trong Excel: Lưu thành → CSV UTF-8, rồi chọn lại.",
 };
+
+/** Why a file is refused, naming the long sheets when the reader knows them (row NT-I). */
+export const problemWords = (r: Refused): string =>
+  r.long?.length ? IMPORT_COPY.longRefused(r.long) : PROBLEM_WORDS[r.problem];
 
 export const WHY_WORDS: Record<string, string> = {
   template: `Theo ${word("ImportTemplate")} của ${word("Company")}`,
@@ -363,4 +396,109 @@ export const MAPPING_COPY = {
     single_select: "Chọn một",
     boolean: "Có/không",
   },
+};
+
+const project = word("Subdivision");
+const complex = word("Complex");
+const kindOf = word("PropertySubType");
+/** Where the file says it, as the subject of a sentence. */
+const PLACE: Partial<Record<ContextSource, string>> = {
+  "file-name": "Tên tệp",
+  "sheet-name": "Tên trang",
+  "title-row": "Dòng phía trên bảng",
+  "unit-codes": "Mã căn",
+};
+const FIELD: Record<AboutField, string> = {
+  project: `tên ${project}`,
+  complex: `tên ${complex}`,
+  kind: kindOf,
+  priceUnit: word("PriceUnit"),
+};
+
+/** Row NT-D: the block «what is this file about» of the first step. */
+export const ABOUT_COPY = {
+  title: "Tệp này nói về đâu?",
+  intro: "Máy đã điền sẵn, mọi dòng của tệp mang theo. Bấm Tiếp là chốt; lần sau máy nhớ.",
+  heads: ["Cần biết", "Máy điền", "Ví dụ trong tệp", "Máy đoán thế nào"] as const,
+  sheet: (name: string) => `Trang ${name}`,
+  column: (name: string) => `Cột ${name}`,
+  byColumn: (name: string) => `Theo cột ${name}`,
+  // Not the word of a vacant home (OccupantVacant), which a sentence may not write by hand.
+  blank: "Bỏ trống",
+  yes: "Đúng",
+  otherProject: `${label("Subdivision")} khác`,
+  codes: (share: string) => `${share} mã căn`,
+  moreNames: (n: number) => `${n} tên khác`,
+  source: {
+    "unit-codes": "nguồn: mã căn",
+    "file-name": "nguồn: tên tệp",
+    "sheet-name": "nguồn: tên trang",
+    "title-row": "nguồn: dòng phía trên bảng",
+    column: "nguồn: chính tệp",
+    "group-row": "nguồn: chính tệp",
+    values: "nguồn: chính tệp",
+    "work-area": `nguồn: ${word("CompanyWorkArea")}`,
+    person: "nguồn: người chốt",
+  } satisfies Record<ContextSource, string>,
+  /** One sentence for a line: how the machine knows, or what is left to say. */
+  why: (l: AboutLine): string => {
+    switch (l.why) {
+      case "answered":
+        return l.mark === "keep" ? "Bạn bỏ trống" : "Bạn đã chọn";
+      case "other":
+        return `Chọn ${project} trong danh sách, hoặc bỏ trống`;
+      case "none":
+        return l.field === "project"
+          ? `Tệp không nói ${project} nào. Bỏ trống thì căn vào ${word("Inventory")} chưa có ${project}`
+          : "Tệp không có";
+      case "initials":
+        return `${PLACE[l.source!] ?? "Tệp"} chỉ có chữ viết tắt của ${project} này`;
+      case "two-places":
+        return `${PLACE[l.also!.source] ?? "Chỗ khác trong tệp"} lại nói ${l.also!.name}`;
+      case "few-codes":
+        return `Chỉ một phần mã căn có trong ${word("Catalog")}, ở ${project} này`;
+      case "two-areas":
+        return `Các lần nạp trước ở nhiều ${project}; đây là ${project} gần nhất`;
+      case "unknown-name":
+        return l.count
+          ? `Chưa có ${project} nào mang các tên này. Chưa chọn thì các dòng ấy vào không có ${project}`
+          : `Chưa có ${project} nào tên này: chọn ${project} đúng, hoặc bỏ trống`;
+    }
+    if (l.source === "work-area") return "Như lần nạp trước";
+    if (l.source === "unit-codes") return `Mã căn của tệp có trong ${word("Catalog")}`;
+    if (l.field === "complex" && l.source === "column")
+      return `Cột ${l.at} có ${l.contexts.length} tên; tên ${word("Catalog")} không có thì giữ chữ của ${word("Company")}`;
+    if (l.source === "column") return `Tên trong cột ${l.at} là ${FIELD[l.field]}`;
+    if (l.source === "values") return "Đọc từ chữ trong cột";
+    return `${PLACE[l.source!] ?? "Tệp"} có ${FIELD[l.field]}`;
+  },
+  groups: (n: number, example: string) =>
+    `${n} dòng tiêu đề nhóm trong bảng («${example}»${n > 1 ? "…" : ""}) là bối cảnh của các dòng dưới, không thành căn.`,
+  notes: "Dòng chữ giữa bảng",
+  notesValue: (n: number) => `${n} dòng`,
+  notesWhy: "Máy chưa hiểu các dòng này nói gì. Chưa trả lời thì chúng không thành căn",
+  notUnits: "Không phải căn",
+  stillRows: "Vẫn là dòng hàng",
+};
+
+/** Row NT-D: the block of the column step that says what the machine supplies for the fields the file leaves out. */
+export const SUPPLEMENT_COPY = {
+  title: "Tệp không có, máy bổ sung theo chuẩn",
+  intro: `Máy chỉ điền ô trống. Ô ${word("Company")} đã ghi thì máy đề xuất, không tự đổi.`,
+  heads: ["Trường", "Giá trị", "Ô", "Lấy từ đâu"] as const,
+  empty: (n: number) => `${n} ô trống`,
+  written: (n: number, raw: string) => `${n} ô ghi «${raw}»`,
+  fromContext: "nguồn: bối cảnh tệp",
+  fromFile: "nguồn: chính tệp",
+  settled: "Bạn đã chốt ở bước Chọn tệp",
+  group: "Theo dòng tiêu đề nhóm",
+  column: "Theo cột của tệp",
+  differs: `${label("Company")} đã ghi khác bối cảnh. Chưa trả lời thì giữ chữ của ${word("Company")}`,
+  stories: (raw: string) => `Đọc từ cột hoàn thiện: «${raw}». Chưa trả lời thì bỏ trống`,
+  blank: "Bỏ trống",
+  keep: `Giữ của ${word("Company")}`,
+  change: (to: string) => `Đổi thành ${to}`,
+  take: "Lấy",
+  again: "Chọn lại",
+  chose: (what: string) => `Bạn chọn: ${what}`,
 };

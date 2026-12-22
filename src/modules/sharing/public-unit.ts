@@ -26,19 +26,6 @@ export const PUBLIC_UNIT_FIELDS = [
 
 export type PublicUnitField = (typeof PUBLIC_UNIT_FIELDS)[number];
 
-/** One unit as a customer may see it. Built only by publicUnit; every value may be missing. */
-export type PublicUnit = {
-  propertySubType: ListingPropertySubType | null;
-  bedrooms: number | null;
-  building: string | null;
-  project: string | null;
-  livingArea: number | null;
-  directionFaces: string | null;
-  furnished: ListingFurnished | null;
-  floorBand: FloorBand | null;
-  price: number | null;
-};
-
 /** The words the text is written with; the page passes the label table's words (ontology/labels.yaml). */
 export interface PublicWords {
   subType: Readonly<Record<ListingPropertySubType, string>>;
@@ -71,24 +58,35 @@ const text = (v: unknown): string | null =>
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 
+/** What a public field is read from: the listing, and its five unit attributes as the grid shows them (row 3h). */
+type Source = { listing: Listing; effective: ReturnType<typeof effectiveAttributes> };
+
 /**
- * The public part of a listing: each public field read by name, nothing copied wholesale. The five unit attributes are
- * the listing's effective ones, as the grid shows them (row 3h): its own value, else its catalog unit's.
+ * How each public field is read. The list above decides what goes out: a listed field without a reader, or a reader for
+ * a field not listed, fails the type check, and such a reader is never called.
+ */
+const READERS = {
+  propertySubType: ({ effective }) => effective.propertySubType.value,
+  bedrooms: ({ effective }) => num(effective.bedroomsTotal.value),
+  building: ({ listing }) => text(listing.buildingName),
+  project: ({ listing }) => text(listing.subdivisionName),
+  livingArea: ({ effective }) => num(effective.livingArea.value),
+  directionFaces: ({ effective }) => text(effective.directionFaces.value),
+  furnished: ({ listing }) => listing.furnished ?? null,
+  floorBand: ({ effective }) => floorBand(effective.floor.value),
+  price: ({ listing }) => num(listing.listPrice),
+} satisfies { [K in PublicUnitField]: (from: Source) => unknown };
+
+/** One unit as a customer may see it. Built only by publicUnit; every value may be missing. */
+export type PublicUnit = { [K in PublicUnitField]: ReturnType<(typeof READERS)[K]> };
+
+/**
+ * The public part of a listing: the fields of PUBLIC_UNIT_FIELDS and no other, each read by name. The five unit
+ * attributes are the listing's effective ones: its own value, else its catalog unit's.
  */
 export function publicUnit(listing: Listing, catalogUnit?: CatalogAttributes | null): PublicUnit {
-  const e = effectiveAttributes(listing, catalogUnit);
-  const unit: PublicUnit = {
-    propertySubType: e.propertySubType.value,
-    bedrooms: num(e.bedroomsTotal.value),
-    building: text(listing.buildingName),
-    project: text(listing.subdivisionName),
-    livingArea: num(e.livingArea.value),
-    directionFaces: text(e.directionFaces.value),
-    furnished: listing.furnished ?? null,
-    floorBand: floorBand(e.floor.value),
-    price: num(listing.listPrice),
-  };
-  return unit;
+  const from: Source = { listing, effective: effectiveAttributes(listing, catalogUnit) };
+  return Object.fromEntries(PUBLIC_UNIT_FIELDS.map((f) => [f, READERS[f](from)])) as PublicUnit;
 }
 
 /**

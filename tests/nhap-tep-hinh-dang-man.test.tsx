@@ -303,9 +303,13 @@ describe("doc-tu-tep (E2)", () => {
     await choose("lon-nho.xlsx", book as BlobPart);
     await waitFor(() => expect(s.previews()).toHaveLength(1));
     const [big, small] = sheetButtons();
-    expect(big!.textContent).toBe(C.sheetOver("Lưu trữ"));
+    expect(big!.textContent).toBe("Lưu trữ · 6.000 dòng");
     expect((big as HTMLButtonElement).disabled).toBe(true);
-    expect(big!.getAttribute("title")).toBe(C.sheetOverWhy);
+    expect(big!.getAttribute("aria-describedby")).toBe(
+      screen.getByText(
+        "Trang «Lưu trữ» không chọn được: mỗi trang tối đa 5.000 dòng. Tách trang này rồi nạp từng phần.",
+      ).id,
+    );
     expect(small!.getAttribute("aria-pressed")).toBe("true");
     expect(s.previews()[0]!.rows).toHaveLength(40);
     expect(screen.queryByText(PROBLEM_WORDS["too-many-rows"])).toBeNull();
@@ -319,7 +323,11 @@ describe("doc-tu-tep (E2)", () => {
       { name: "Quỹ hàng", rows: manyRows(5_001) },
     ]);
     await choose("lon-lon.xlsx", book as BlobPart);
-    expect(await screen.findByText(PROBLEM_WORDS["too-many-rows"])).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Trang «Lưu trữ» có 6.000 dòng, «Quỹ hàng» có 5.001 dòng, mỗi trang tối đa 5.000 dòng. Tách các trang này rồi nạp từng phần.",
+      ),
+    ).toBeTruthy();
     expect(s.previews()).toHaveLength(0);
     expect(document.querySelector('[data-slot="doc-tu-tep"]')).toBeNull();
   });

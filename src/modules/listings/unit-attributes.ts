@@ -1,7 +1,8 @@
 // A listing's own values of five unit attributes (roadmap row 3h, _acceptance/tin-rao-giu-gia-tri-rieng): living area,
 // floor, bedrooms, direction and property sub type. Each own value remembers its source (Typed, File); without one the
 // listing follows the shared catalog. Typed beats File beats the catalog, and the catalog never overwrites an own value
-// (ontology rule own-value-beats-catalog). Every screen that shows the five reads them through `effectiveAttributes`, and
+// (ontology rule own-value-beats-catalog). Below them all stands what the machine supplied for an import that left the
+// field out (Supplemented, row NT-D): the catalog's value shows over it. Every screen that shows the five reads them through `effectiveAttributes`, and
 // every editor reads a typed value through the readers below: one rule, one place. Pure and browser-safe.
 import type { Listing, ListingPropertySubType } from "../../generated/ontology";
 import { DIRECTION_VALUES, isFloor, type DirectionValue } from "../catalog";
@@ -20,6 +21,8 @@ export type UnitAttributeField = (typeof UNIT_ATTRIBUTE_FIELDS)[number];
 
 /** Who wrote an own value (AttributeSource): the company typed it, or an imported file brought it. */
 export type AttributeSource = "Typed" | "File";
+/** The kind of unit may also be supplied by the machine from what an imported file is about (row NT-D). */
+export type ValueSource = AttributeSource | "Supplemented";
 /** Where a shown value comes from: an own value's source, the catalog, or nowhere (no value at all). */
 export type EffectiveSource = AttributeSource | "Catalog";
 
@@ -49,9 +52,12 @@ export const SOURCE_OF = {
   propertySubType: "propertySubTypeSource",
 } as const satisfies Record<UnitAttributeField, keyof Listing>;
 
-/** What a listing holds of the five: its own values and their sources. */
+/** What a listing holds of the five, and the stories an import took (row NT-D): its own values and their sources. */
 export type OwnAttributes = Partial<
-  Pick<Listing, UnitAttributeField | (typeof SOURCE_OF)[UnitAttributeField]>
+  Pick<
+    Listing,
+    UnitAttributeField | (typeof SOURCE_OF)[UnitAttributeField] | "stories" | "storiesSource"
+  >
 >;
 
 /** A listing's own attribute values and their sources, nothing else of it. */
@@ -61,6 +67,8 @@ export function ownAttributesOf(l: OwnAttributes): OwnAttributes {
     if (l[f] !== undefined) own[f] = l[f];
     if (l[SOURCE_OF[f]] !== undefined) own[SOURCE_OF[f]] = l[SOURCE_OF[f]];
   }
+  if (l.stories !== undefined) own.stories = l.stories;
+  if (l.storiesSource !== undefined) own.storiesSource = l.storiesSource;
   return own as OwnAttributes;
 }
 
@@ -75,7 +83,7 @@ export type CatalogAttributes = Partial<{
 export interface EffectiveAttribute<V> {
   /** The value that wins: the own value, else the catalog's; null when neither has one. */
   value: V | null;
-  source: EffectiveSource | null;
+  source: EffectiveSource | ValueSource | null;
   /** The catalog's value, whether it wins or not. */
   catalogValue: V | null;
   /** An own value and a catalog value are both there and are not the same. */
@@ -109,6 +117,35 @@ function catalogValueOf<K extends UnitAttributeField>(
   return v as UnitAttributeValues[K];
 }
 
+/** Which of an own value and the catalog's shows. What the machine supplied never hides the catalog (row NT-D, Hỏi-4). */
+function effectiveOf<V>(
+  own: V | null,
+  source: ValueSource | undefined,
+  catalogValue: V | null,
+): EffectiveAttribute<V> {
+  if (own === null || (source === "Supplemented" && catalogValue !== null))
+    return {
+      value: catalogValue,
+      source: catalogValue === null ? null : "Catalog",
+      catalogValue,
+      differs: false,
+    };
+  return {
+    value: own,
+    source: source ?? "Typed",
+    catalogValue,
+    differs: catalogValue !== null && !sameAttribute(own, catalogValue),
+  };
+}
+
+/** A listing's number of stories: its own, taken from a file by a person's yes (row NT-D), else the catalog unit's. */
+export function effectiveStories(
+  own: Pick<Listing, "stories" | "storiesSource">,
+  catalog: number | null | undefined,
+): EffectiveAttribute<number> {
+  return effectiveOf(own.stories ?? null, own.storiesSource, catalog ?? null);
+}
+
 /** The five attributes of a listing on its catalog unit (none for a pending unit): which value wins, and whether it differs. */
 export function effectiveAttributes(
   listing: OwnAttributes,
@@ -119,19 +156,11 @@ export function effectiveAttributes(
   ): EffectiveAttribute<UnitAttributeValues[K]> => {
     const own = listing[field] as UnitAttributeValues[K] | undefined;
     const catalogValue = catalogValueOf(field, catalogUnit);
-    if (present(own))
-      return {
-        value: own as UnitAttributeValues[K],
-        source: (listing[SOURCE_OF[field]] as AttributeSource | undefined) ?? "Typed",
-        catalogValue,
-        differs: catalogValue !== null && !sameAttribute(own, catalogValue),
-      };
-    return {
-      value: catalogValue,
-      source: catalogValue === null ? null : "Catalog",
+    return effectiveOf(
+      present(own) ? (own as UnitAttributeValues[K]) : null,
+      listing[SOURCE_OF[field]] as ValueSource | undefined,
       catalogValue,
-      differs: false,
-    };
+    );
   };
   return {
     livingArea: one("livingArea"),
@@ -142,16 +171,25 @@ export function effectiveAttributes(
   };
 }
 
-const RANK: Readonly<Record<AttributeSource, number>> = { File: 1, Typed: 2 };
+const RANK: Readonly<Record<ValueSource, number>> = {
+  Supplemented: 0,
+  File: 1,
+  Typed: 2,
+};
 
 /**
  * Whether a value from `incoming` may replace the own value written by `current` (none: always): typed beats a file,
  * so a file read again (row 11b) never overwrites what the company typed.
  */
 export const sourceWins = (
-  current: AttributeSource | null | undefined,
-  incoming: AttributeSource,
+  current: ValueSource | null | undefined,
+  incoming: ValueSource,
 ): boolean => !current || RANK[incoming] >= RANK[current];
+
+/** A source a person's «Hoàn tác» gives back with its value; a typed one needs no name. */
+export type RestoredSource = Exclude<ValueSource, "Typed">;
+export const restoredSource = (source: unknown): RestoredSource | null =>
+  source === "File" || source === "Supplemented" ? source : null;
 
 /** Why a typed attribute was not taken; the screens say it in words (ui/unit-attribute-copy.ts). */
 export type AttributeProblem =
