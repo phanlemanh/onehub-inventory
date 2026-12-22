@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: eb0001d495009c5613ba6028083c65b71ba7f373
+verified_commit: 69b375b5910abb73641963399134c801dbca88cf
 human_signoff: Phan Le Manh 2026-12-22
 ---
 
@@ -169,3 +169,7 @@ none — không eval nào chạy nhiều lần.
 Round 1: E2 đỏ — bản bỏ lời chờ trước ArrowDown vẫn xanh dưới `DELAY_RAF=150`, nên phép tiêm không làm lộ lỗi ở chỗ này. E5 và E7 chưa có kết quả vì công cụ dừng lệnh. Lượt chấm kết thúc BLOCKED.
 
 Round 2: tại commit eb0001d49 (khung hình trễ 1000 ms, phép kiểm tĩnh đọc trọn câu lời chờ), E1–E8 và ba lệnh suite đều đạt. Còn mục soát chờ người quyết.
+
+### Re-pin lần 1 — 2026-12-22, do gộp nhánh chính có #413 (hàm chờ ngăn mở) và siết phép làm chậm lời báo của E5
+run_id: repin-20261222T162805Z-42347
+sha: 69b375b5910abb73641963399134c801dbca88cf · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/e2e-cho-tieu-diem-va-dung/rang/doi-chieu.mjs)
