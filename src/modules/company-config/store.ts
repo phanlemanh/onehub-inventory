@@ -19,7 +19,6 @@ import {
   type LayerTemplate,
   type TemplateTarget,
 } from "./layer-types";
-import { heldBack, holdMatches, type Hold } from "./match-hold";
 import {
   resolveProject,
   type ProjectChoice,
@@ -442,7 +441,7 @@ export async function lookupManyInCompany(
         (r): r is { code: string } & WaitingUnit =>
           r.id !== null && r.unit_key === null && r.subdivision_key !== null,
       );
-      const matched = await matchInCatalog(c, waiting, "second-offer");
+      const matched = await matchInCatalog(c, waiting);
       for (const r of read)
         if (!out.has(r.code))
           out.set(
@@ -560,15 +559,15 @@ interface WaitingUnit {
  * one, and returns the catalog unit of each row it changed, by id: a unit with no match, with several, or on a row the
  * row rules do not let change is not there. One write for all of them, naming each row by its key: a write a unit, or
  * one that compares id::text, makes the first preview of a large file wait for minutes. A unit whose project somebody
- * changed since it was read is left out: its catalog unit was looked up in the project it had then. So is a unit that
- * would put a second open listing on its catalog unit (heldBack, row NT-D): it keeps its project and waits.
+ * changed since it was read is left out: its catalog unit was looked up in the project it had then.
  */
 async function matchInCatalog(
   c: DbClient,
   units: readonly Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">[],
-  hold: Hold,
 ): Promise<Map<string, string>> {
-  const all: { id: string; unitKey: string; project: string | null }[] = [];
+  const ids: string[] = [];
+  const unitKeys: string[] = [];
+  const projects: (string | null)[] = [];
   for (const p of units) {
     const found = await resolveUnitCode(
       c,
@@ -576,18 +575,18 @@ async function matchInCatalog(
       p.subdivision_key ? { project: p.subdivision_key } : undefined,
     );
     if (!found.source || found.unitKeys.length !== 1) continue;
-    all.push({ id: p.id, unitKey: found.unitKeys[0]!, project: p.subdivision_key });
+    ids.push(p.id);
+    unitKeys.push(found.unitKeys[0]!);
+    projects.push(p.subdivision_key);
   }
-  const held = await heldBack(c, all, hold);
-  const free = all.filter((p) => !held.has(p.id));
-  if (!free.length) return new Map();
+  if (!ids.length) return new Map();
   const { rows } = await c.query(
     `update company_pending_units p set unit_key = m.unit_key, matched_at = now()
        from unnest($1::uuid[], $2::text[], $3::text[]) as m (id, unit_key, subdivision_key)
       where p.id = m.id and p.unit_key is null and p.retired_at is null
         and p.subdivision_key is not distinct from m.subdivision_key and p.pending_subdivision_id is null
       returning p.id::text as id, p.unit_key`,
-    [free.map((p) => p.id), free.map((p) => p.unitKey), free.map((p) => p.project)],
+    [ids, unitKeys, projects],
   );
   return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));
 }
@@ -603,13 +602,12 @@ export async function matchPendingUnits(
   run: RunAs,
   only?: MatchScope,
 ): Promise<{ matched: number; waiting: number }> {
-  return run((c) => matchPendingIn(c, only, "second-offer"));
+  return run((c) => matchPendingIn(c, only));
 }
 
 async function matchPendingIn(
   c: DbClient,
-  only: MatchScope | undefined,
-  hold: Hold,
+  only?: MatchScope,
 ): Promise<{ matched: number; waiting: number }> {
   const where = ["retired_at is null", "unit_key is null"];
   const args: unknown[] = [];
@@ -619,7 +617,7 @@ async function matchPendingIn(
   }
   const { rows } = await c.query(
     `select id::text, raw_code, subdivision_key, pending_subdivision_id is not null as of_company
-       from company_pending_units where ${where.join(" and ")} order by created_at, id`,
+       from company_pending_units where ${where.join(" and ")}`,
     args,
   );
   const waiting = rows as (Omit<WaitingUnit, "unit_key"> & { of_company?: boolean })[];
@@ -627,7 +625,6 @@ async function matchPendingIn(
     await matchInCatalog(
       c,
       waiting.filter((p) => !p.of_company),
-      hold,
     )
   ).size;
   return { matched, waiting: rows.length - matched };
@@ -638,17 +635,15 @@ async function matchPendingIn(
  * already matched, retired or of another company changes nothing. `onlyWithout` leaves out a unit that has a project by
  * the time its row is written, so of two people giving one unit a project at once the second changes nothing. A unit
  * whose project is taken off keeps waiting: its code alone does not say which project it is in.
- * `hold` is for a pass over many units; one unit saved by hand is matched, and its save refuses a second open listing.
  */
 export async function setUnitProject(
   c: DbClient,
   ids: readonly string[],
   project: ResolvedProject | null,
-  only: { onlyWithout?: boolean; hold?: Hold } = {},
+  only: { onlyWithout?: boolean } = {},
 ): Promise<{ changed: number; matched: number; waiting: number }> {
   const catalog = project && "subdivisionKey" in project ? project.subdivisionKey : null;
   const own = project && "pendingSubdivisionId" in project ? project.pendingSubdivisionId : null;
-  if ((only.hold ?? "none") !== "none") await holdMatches(c);
   const res = await c.query(
     `update company_pending_units set subdivision_key = $2, pending_subdivision_id = $3::uuid
       where id::text = any($1::text[]) and unit_key is null and retired_at is null
@@ -656,7 +651,7 @@ export async function setUnitProject(
     [[...ids], catalog, own],
   );
   const changed = res.rowCount ?? 0;
-  if (catalog) return { changed, ...(await matchPendingIn(c, { ids }, only.hold ?? "none")) };
+  if (catalog) return { changed, ...(await matchPendingIn(c, { ids })) };
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
     [[...ids]],
@@ -675,8 +670,6 @@ export async function assignPendingUnitProject(
 ): Promise<{ assigned: number; matched: number; waiting: number } | ProjectRefused> {
   return run(async (c) => {
     const { ids, ...choice } = input;
-    // Before the project, which a new name writes: an import takes them in this order too (match-hold.ts).
-    await holdMatches(c);
     if ("newSubdivisionName" in choice) {
       const live = await c.query(
         "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null limit 1",
@@ -686,9 +679,7 @@ export async function assignPendingUnitProject(
     }
     const project = await resolveProject(c, choice);
     if ("problem" in project) return project;
-    const { changed, matched, waiting } = await setUnitProject(c, ids, project, {
-      hold: "second-offer",
-    });
+    const { changed, matched, waiting } = await setUnitProject(c, ids, project);
     return { assigned: changed, matched, waiting };
   });
 }

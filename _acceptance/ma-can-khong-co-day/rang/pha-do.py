@@ -35,6 +35,9 @@ GUESS = "src/modules/listings/field-set.ts"
 PUBLIC = "src/modules/sharing/public-unit.ts"
 T = "tests/ma-can-khong-co-day"
 DBT = "tests/db/ma-can-khong-co-day.db.test.ts"
+GUARD = "tests/db/mot-can-mot-lan-chao.db.test.ts"
+ADD = "src/modules/listings/add-listing.ts"
+SAVE = "src/modules/listings/listings-http.ts"
 KINDS = ("unit", "db", "web")
 WEB = "tests/e2e-db/ma-can-khong-co-day.spec.ts"
 OLD = "tests/ma-can-thap-tang.test.ts"
@@ -47,8 +50,8 @@ def unit(file: str, title: str) -> list[str]:
     return ["npx", "vitest", "run", "--coverage.enabled=false", file, "-t", title]
 
 
-def db(title: str) -> list[str]:
-    return ["npx", "vitest", "run", "--config", "vitest.db.config.ts", "--coverage.enabled=false", DBT, "-t", title]
+def db(title: str, file: str = DBT) -> list[str]:
+    return ["npx", "vitest", "run", "--config", "vitest.db.config.ts", "--coverage.enabled=false", file, "-t", title]
 
 
 def web(title: str) -> list[str]:
@@ -133,6 +136,31 @@ CASES = {
         "two imports at once do not wait for each other",
         [(HOLD, "  await holdMatches(c);\n  const { rows }", "  const { rows }")],
         db("tu khop"), r"two open listings on one unit in no row, from two imports at once"),
+    # The guard taken from row NT-D, with the sentences its own record pins (decision 0092).
+    "E6-chao-khong-giu": (
+        "no waiting unit is ever held back",
+        [(HOLD, 'if (hold === "none" || !found.length) return new Set();', "if (found.length >= 0) return new Set();")],
+        db("mot lan chao", GUARD), r"two open listings on one unit after a lookup"),
+    "E6-chao-giu-qua-tay": (
+        "a waiting unit without a listing is held back too",
+        [(HOLD, "    if (!own.has(f.id)) continue;\n", "")],
+        db("mot lan chao", GUARD), r"a unit without a listing was held back"),
+    "E6-chao-hai-luot": (
+        "two passes at once do not wait for each other",
+        [(HOLD, "select pg_advisory_xact_lock(", "select (")],
+        db("mot lan chao", GUARD), r"two open listings on one unit from two passes at once"),
+    "E6-chao-gan-giua-luot": (
+        "an assignment does not wait for a pass",
+        [(HOLD, "select pg_advisory_xact_lock(", "select (")],
+        db("mot lan chao", GUARD), r"an assignment did not wait for the pass"),
+    "E6-chao-them-tay": (
+        "an add by hand does not wait for a pass",
+        [(ADD, "  await holdMatches(c);\n", "")],
+        db("mot lan chao", GUARD), r"two open listings on one unit after an add by hand"),
+    "E6-chao-luu-ho-so": (
+        "a record save does not wait for a pass",
+        [(SAVE, "if (project !== undefined) await holdMatches(c);", "")],
+        db("mot lan chao", GUARD), r"two open listings on one unit after a record is saved"),
     "E7-loc-ca-du-an": (
         "a complex with units in no row filters by its project alone",
         [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", "    void outsideComplex;")],

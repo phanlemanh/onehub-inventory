@@ -60,7 +60,10 @@ case "${1:-}" in
     group "do sql" vdb "$DBT"
     ;;
   E5) group "tra ma" vdb "$DBT" ;;
-  E6) group "tu khop" vdb "$DBT" ;;
+  E6)
+    group "tu khop" vdb "$DBT"
+    group "mot lan chao" vdb tests/db/mot-can-mot-lan-chao.db.test.ts
+    ;;
   E7)
     group "noi" vt "$T-noi.test.ts"
     group "nhom" vt "$T-nhom.test.ts"
