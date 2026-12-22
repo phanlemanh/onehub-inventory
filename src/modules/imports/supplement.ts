@@ -52,9 +52,13 @@ export interface Fill {
 const STORIES =
   /(?<![\d.,]|\d\s*[-–/]\s*|\d\s*(?:den|toi|hoac)\s+)(\d{1,2})\s*tang(?![\p{L}\d])(?!\s*(?:ham|lung|tret))/gu;
 
+/** Words that fold onto «tầng» and are not it: a gift («tặng») and a rise («tăng»). */
+const NOT_STORIES = /(?<!\p{L})(?:tặng|tăng)(?!\p{L})/gu;
+
 /** The number of stories a text says, when it says one only. */
 export function storiesIn(text: string): number | null {
-  const said = new Set([...fold(text).matchAll(STORIES)].map((m) => Number(m[1])));
+  const words = fold(text.normalize("NFC").toLowerCase().replace(NOT_STORIES, "~"));
+  const said = new Set([...words.matchAll(STORIES)].map((m) => Number(m[1])));
   const [only] = said;
   return said.size === 1 && only ? only : null;
 }

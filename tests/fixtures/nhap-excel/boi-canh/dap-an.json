@@ -1477,6 +1477,43 @@
       ]
     },
     {
+      "id": "gia-cot-gom-thue",
+      "note": "«thuế» không phải «thuê»",
+      "in": {
+        "file": "Hàng Sông Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 2,
+            "titles": []
+          }
+        ],
+        "headers": ["Mã căn", "Giá gồm thuế (triệu)"],
+        "targets": ["unitCode", "Listing.listPrice"],
+        "rows": [
+          ["A0", "12500"],
+          ["A1", "9800"]
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Sông Mẫu",
+          "mark": "fixed",
+          "source": "file-name",
+          "why": "sure"
+        },
+        {
+          "field": "priceUnit",
+          "value": "Million",
+          "mark": "fixed",
+          "source": "column",
+          "why": "sure",
+          "at": "Giá gồm thuế (triệu)"
+        }
+      ]
+    },
+    {
       "id": "gia-tep-thang-vung",
       "note": "",
       "in": {

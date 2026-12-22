@@ -585,9 +585,10 @@ const FULL_PRICE = 1_000_000;
 const NO_UNIT =
   / (?:(?:hop|bat|cong|hoat|lao|hoi) dong|dong (?:gia|so huu|y|thuan)|cong ty|ty (?:le|gia|suat))(?= )/g;
 
-/** The unit a price header names. */
+/** The unit a price header names. A price with its tax («thuế») is not a rent («thuê»), which it folds onto. */
 function unitInHeader(header: string): PriceUnit | "other" | null {
-  const words = wordsIn(header).replace(NO_UNIT, "");
+  const said = header.normalize("NFC").replace(/(?<!\p{L})thuế(?!\p{L})/giu, " ");
+  const words = wordsIn(said).replace(NO_UNIT, "");
   if (OTHER_PRICE.test(words) || header.includes("$")) return "other";
   if (/ (?:don gia|\S*m2|sqm|met vuong) /.test(words)) return "MillionPerSqm";
   if (/ (?:trieu|tr)(?:d|dong|vnd)? /.test(words)) return "Million";

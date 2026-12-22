@@ -558,14 +558,17 @@ async function office(suffix: string) {
     return { m, id: id! };
   };
   /** One change of a listing through its own door, as the record sends it. */
-  const change = async (who: Person, id: string, body: unknown) => {
+  const asked = async (who: Person, id: string, body: unknown) => {
     const { version } = (
       await sql<{ version: number }>("select version from listings where id::text = $1", [id])
     )[0]!;
-    const res = await listings.change(
+    return listings.change(
       request(`listings/${id}`, "PATCH", { version, change: body }, await cookieOf(who)),
       id,
     );
+  };
+  const change = async (who: Person, id: string, body: unknown) => {
+    const res = await asked(who, id, body);
     expect(res.status, await res.clone().text()).toBe(200);
   };
   const undo = async (who: Person, id: string) => {
@@ -597,6 +600,7 @@ async function office(suffix: string) {
     h,
     request,
     cookieOf,
+    asked,
     preview,
     open,
     batch,
@@ -1213,11 +1217,14 @@ describe("AC-5 · several projects in one file, applied", () => {
     const stands = async () =>
       (
         await o.sql<{ own: string | null }>(
-          "select pending_subdivision_id::text as own from company_pending_units where raw_code = 'HL01-07'",
+          "select coalesce(subdivision_key, pending_subdivision_id::text) as own from company_pending_units where raw_code = 'HL01-07'",
         )
       )[0]!.own;
+    expect(await stands()).toBe(mine!.id);
     await o.undo("TL", a7);
-    expect(await stands(), "an undo took a project another import said by its name").toBe(mine!.id);
+    expect(await stands(), "an undo took a project another import said by its name").toBe(
+      "mau-tu-dat",
+    );
     await o.undo("TL", b7);
     expect(await stands()).toBe(null);
 
@@ -1241,6 +1248,452 @@ describe("AC-5 · several projects in one file, applied", () => {
     await o.undo("TL", a5);
     expect(await place("HL01-05")).toBe("");
   });
+});
+
+/**
+ * The one rule every undo of an import follows, for any order of events on a unit: the unit stands as if the import had
+ * never run, with all the others not undone and everything people did. Each chain runs twice through the real doors, as
+ * it was and without the undone imports, on two codes; the chains are drawn from one seed, after those written by hand.
+ */
+describe("AC-5 · an undo as if the import had never run", () => {
+  type Key = "A" | "B" | "C";
+  /** P and Q are projects of the catalog, P1 and P2 are P with a phân khu; Own is one the company made before the
+   * catalog had one of that name, which is Twin. */
+  type Says = "nothing" | "complex" | "P" | "P1" | "P2" | "Q" | "Own" | "Twin";
+  type Event =
+    | { do: "import"; key: Key; says: Says; kept?: boolean }
+    | { do: "undo"; key: Key }
+    | { do: "set" | "record"; to: "P" | "Q" | "none" }
+    | { do: "add"; says: "P" | "nothing" }
+    | { do: "catalog" };
+  interface Chain {
+    /** The unit waits before the first event, on a listing a person put there and closed. */
+    before: boolean;
+    events: Event[];
+  }
+  interface State {
+    project: string | null;
+    by: string | null;
+    complex: string | null;
+    complexBy: string | null;
+    matched: boolean;
+  }
+  const NOTHING: State = {
+    project: null,
+    by: null,
+    complex: null,
+    complexBy: null,
+    matched: false,
+  };
+  /** Said by no one: the listings stand on the unit of the catalog. */
+  const LISTED = "the catalog";
+  const TWIN = "[MAU] Khu Trùng Tên";
+  let own = "";
+  const contextOf = (says: Says): Partial<ImportContext>[] =>
+    ({
+      nothing: [],
+      complex: [{ complexName: "Khu Lẻ" }],
+      P: [{ project: DOI_MAU }],
+      P1: [{ project: DOI_MAU, complexName: "Khu Một" }],
+      P2: [{ project: DOI_MAU, complexName: "Khu Hai" }],
+      Q: [{ project: SONG_MAU }],
+      Own: [{ project: { choice: { pendingSubdivisionId: own }, name: TWIN } }],
+      Twin: [{ project: { choice: { subdivisionKey: "mau-trung-ten" }, name: TWIN } }],
+    })[says];
+  const PROJECT = { P: DOI_MAU.choice, Q: SONG_MAU.choice };
+  const told = (e: Event) =>
+    e.do === "import"
+      ? `${e.key} says ${e.says}${e.kept ? " (its listing is changed)" : ""}`
+      : e.do === "undo"
+        ? `undo ${e.key}`
+        : e.do === "set" || e.do === "record"
+          ? `a person sets ${e.to}${e.do === "record" ? " in the record" : ""}`
+          : e.do === "add"
+            ? `a person adds it saying ${e.says}`
+            : "the catalog gets it";
+
+  const imp = (key: Key, says: Says, kept = false): Event => ({ do: "import", key, says, kept });
+  const undo = (key: Key): Event => ({ do: "undo", key });
+  const set = (to: "P" | "Q" | "none"): Event => ({ do: "set", to });
+  const record = (to: "P" | "Q" | "none"): Event => ({ do: "record", to });
+  const add = (says: "P" | "nothing"): Event => ({ do: "add", says });
+  const BY_HAND: Event[][] = [
+    [imp("A", "P"), imp("B", "P"), undo("A")],
+    [imp("A", "P"), imp("B", "P"), undo("B")],
+    [imp("A", "P"), imp("B", "P"), undo("A"), undo("B")],
+    [imp("A", "P"), imp("B", "P"), undo("B"), undo("A")],
+    [imp("A", "nothing", true), imp("B", "P"), undo("A")],
+    [imp("A", "nothing"), imp("B", "P"), undo("A"), undo("B")],
+    [imp("A", "P"), imp("B", "complex"), undo("A")],
+    [imp("A", "P"), imp("B", "complex"), undo("B")],
+    [imp("A", "P1"), imp("B", "P2"), undo("A")],
+    [imp("A", "P1"), imp("B", "P2"), imp("C", "P"), undo("A"), undo("B")],
+    [imp("A", "P"), set("none"), imp("B", "P"), undo("B")],
+    [imp("A", "P"), set("none"), imp("B", "Q"), undo("A")],
+    [imp("A", "P"), imp("B", "P"), set("none"), undo("A")],
+    [imp("A", "P1"), add("P"), undo("A")],
+    [imp("A", "P1"), add("P"), imp("B", "P2"), undo("A")],
+    [imp("A", "P1"), imp("B", "P2"), add("P"), undo("A")],
+    [imp("A", "P1"), set("Q"), undo("A")],
+    [imp("A", "P"), add("nothing"), undo("A")],
+    [imp("A", "P"), { do: "catalog" }, imp("B", "P"), undo("A")],
+    [imp("A", "nothing"), { do: "catalog" }, imp("B", "P"), undo("A"), undo("B")],
+    [{ do: "catalog" }, imp("A", "P"), add("P"), undo("A")],
+    [imp("A", "Own"), imp("B", "Twin"), undo("A")],
+    [imp("A", "Own"), imp("B", "Twin"), undo("B"), undo("A")],
+    [imp("A", "P"), record("Q"), undo("A")],
+    [imp("A", "P1"), record("none"), imp("B", "P2"), undo("B")],
+  ];
+  const SEED = 20261222;
+  const DRAWN = 120;
+  function* numbers(seed: number): Generator<number> {
+    let a = seed;
+    for (;;) {
+      a = (a + 0x6d2b79f5) | 0;
+      let x = Math.imul(a ^ (a >>> 15), 1 | a);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      yield ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    }
+  }
+  function drawn(count: number): Chain[] {
+    const next = numbers(SEED);
+    const one = <T>(from: readonly T[]): T => from[Math.floor(next.next().value! * from.length)]!;
+    return Array.from({ length: count }, () => {
+      const events: Event[] = [];
+      const ran: Key[] = [];
+      const waits: Key[] = ["A", "B", "C"];
+      const size = one([3, 4, 5, 6]);
+      let has = false;
+      while (events.length < size) {
+        const kind = one([
+          "import",
+          "import",
+          "import",
+          "undo",
+          "undo",
+          "set",
+          "record",
+          "add",
+          "catalog",
+        ] as const);
+        if (kind === "import" && waits.length > 0) {
+          const key = waits.shift()!;
+          ran.push(key);
+          const says = one([
+            "nothing",
+            "complex",
+            "P",
+            "P",
+            "P1",
+            "P2",
+            "Q",
+            "Own",
+            "Twin",
+          ] as const);
+          events.push(imp(key, says, one([true, false, false])));
+        } else if (kind === "undo" && ran.length > 0)
+          events.push(undo(ran.splice(Math.floor(next.next().value! * ran.length), 1)[0]!));
+        else if (kind === "set" || kind === "record")
+          events.push({ do: kind, to: one(["P", "Q", "none"] as const) });
+        else if (kind === "add") events.push(add(one(["P", "nothing"] as const)));
+        else if (kind === "catalog" && !has) {
+          has = true;
+          events.push({ do: "catalog" });
+        }
+      }
+      if (ran.length > 0) events.push(undo(one(ran)));
+      return { before: one([true, false]), events };
+    });
+  }
+
+  let o: Awaited<ReturnType<typeof office>>;
+  let add_: ReturnType<typeof createAddListingHandlers>;
+  let cookie: string;
+  beforeAll(async () => {
+    o = await office("boi_canh_mo_hinh");
+    [{ id: own }] = (await o.sql<{ id: string }>(
+      `insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text`,
+      [o.w.A, TWIN],
+    )) as [{ id: string }];
+    await o.sql(
+      "insert into catalog_nodes (slug, name, node_type) values ('mau-trung-ten', $1, 'project')",
+      [TWIN],
+    );
+    const door = (r: Request, action: ActionName) => openDoor(() => o.w.pool, tokenFrom(r), action);
+    add_ = createAddListingHandlers({ door, withCompany });
+    cookie = await o.cookieOf("TL");
+  });
+  afterAll(() => dropWorld(o.w));
+
+  /** Takes the listing off the market, so that the unit may come again; `changed` is a person's change of it. */
+  const close = (id: string, changed: boolean) =>
+    o.sql(
+      `with closed as (
+         update listings set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                version = version + $2::int where id::text = $1 returning id)
+       update listing_pending_units set open = false where listing_id in (select id from closed)`,
+      [id, changed ? 1 : 0],
+    );
+  const byHand = async (code: string, project?: { subdivisionKey: string }) => {
+    const res = await add_.add(
+      o.request("listings", "POST", { unit: { code, ...(project ? { project } : {}) } }, cookie),
+    );
+    if (res.status !== 201) return false;
+    await close(((await res.json()) as { id: string }).id, true);
+    return true;
+  };
+  const live = async (code: string) =>
+    (
+      await o.sql<{ id: string }>(
+        "select id::text from company_pending_units where raw_code = $1 and retired_at is null",
+        [code],
+      )
+    )[0]?.id;
+  let nth = 0;
+  /** What each event does; false when the product refuses it. */
+  async function happens(e: Event, code: string, runs: Map<Key, string>): Promise<boolean> {
+    if (e.do === "import") {
+      const t = { headers: HEADERS, rows: [[code, "5,2 tỷ", ""]] };
+      const about = { origin: originOf(1), contexts: contextOf(e.says).map(said) };
+      const { id, status } = await o.open("TL", t, about);
+      if (status !== 201) return false;
+      const res = await o.batch("TL", id!, t, 0, about);
+      expect(res.status, await res.clone().text()).toBe(200);
+      for (const l of await o.sql<{ id: string }>(
+        "select id::text from listings where import_run_id::text = $1",
+        [id],
+      ))
+        await close(l.id, !!e.kept);
+      runs.set(e.key, id!);
+      return true;
+    }
+    if (e.do === "undo") {
+      const id = runs.get(e.key);
+      if (!id) return false;
+      await o.undo("TL", id);
+      return true;
+    }
+    if (e.do === "add") return byHand(code, e.says === "P" ? PROJECT.P : undefined);
+    if (e.do === "catalog") {
+      const at = ++nth;
+      const n = String(at).padStart(26, "0");
+      const [building, unit] = code.split("-") as [string, string];
+      await o.sql(
+        `insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, 'mau-doi', $2, $3)`,
+        [`bld_${n}`, building, `urn:onehub:upi:thu:nha-${at}`],
+      );
+      await o.sql(
+        `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                    property_type, property_sub_type, low_rise_type, stories)
+         values ($1, $2, 'mau-doi', $3, $4, $5, 'Residential', 'Townhouse', 'Attached', 3)`,
+        [`unt_${n}`, `urn:onehub:upi:thu:can-${at}`, `bld_${n}`, building, unit],
+      );
+      return true;
+    }
+    const id = await live(code);
+    if (!id) return false;
+    if (e.do === "record") {
+      // On a listing a person put there, so that the listings of the imports stay as the chain left them.
+      const [listing] = await o.sql<{ id: string }>(
+        `select l.id::text from listings l join listing_pending_units x on x.listing_id = l.id
+          where x.pending_unit_id::text = $1 and l.import_run_id is null limit 1`,
+        [id],
+      );
+      if (!listing) return false;
+      const project = e.to === "none" ? null : PROJECT[e.to];
+      // The record of a closed listing is locked: it is on offer again for the change, then closed as before.
+      await o.sql(
+        `with offered as (update listings set standard_status = 'Active', close_price = null, close_date = null
+                           where id::text = $1 returning id)
+         update listing_pending_units set open = true where listing_id in (select id from offered)`,
+        [listing.id],
+      );
+      const res = await o.asked("TL", listing.id, { field: "record", project });
+      await close(listing.id, true);
+      return res.status === 200;
+    }
+    const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.TL, companyId: o.w.A }, fn);
+    if (e.to !== "none") {
+      const r = await assignPendingUnitProject(run, { ids: [id], ...PROJECT[e.to] });
+      return "assigned" in r && r.assigned > 0;
+    }
+    return (await run((c) => setUnitProject(c, [id], null))).changed > 0;
+  }
+  /** The project of the catalog's unit of a code, when a listing stands on it. */
+  const onCatalogUnit = async (code: string) =>
+    (
+      await o.sql<{ project: string }>(
+        `select distinct u.subdivision_key as project from listing_units l join catalog_units u on u.upi = l.upi
+          where u.building_name || '-' || u.unit_number = $1`,
+        [code],
+      )
+    )[0]?.project;
+  /** Where the unit of a code stands: the waiting one, or the catalog's when only listings on that one stand. */
+  async function stateOf(code: string): Promise<State | null> {
+    const rows = await o.sql<State>(
+      `select coalesce(subdivision_key, pending_subdivision_id::text) as project, project_source as by,
+              complex_name as complex, complex_source as "complexBy",
+              coalesce((select u.building_name || '-' || u.unit_number = raw_code from catalog_units u
+                         where u.unit_key = p.unit_key), false) as matched
+         from company_pending_units p where raw_code = $1 and retired_at is null`,
+      [code],
+    );
+    if (rows[0]) return rows[0];
+    const project = await onCatalogUnit(code);
+    return project ? { ...NOTHING, project, matched: true, by: LISTED } : null;
+  }
+  /** Runs the events on a code; answers the ones the product took, and where the unit stands after. */
+  async function play(chain: Chain, code: string) {
+    const runs = new Map<Key, string>();
+    if (chain.before) expect(await byHand(code)).toBe(true);
+    const took: Event[] = [];
+    for (const e of chain.events) if (await happens(e, code, runs)) took.push(e);
+    // Another import of the company looks every waiting unit up in the catalog at its end: here it always has.
+    await matchPendingUnits((fn) =>
+      withCompany(o.w.pool, { userId: o.w.id.TL, companyId: o.w.A }, fn),
+    );
+    return { took, state: await stateOf(code) };
+  }
+
+  /** How often each kind of event happened: a door that refuses them all would leave the rule unasked. */
+  const seen = new Map<string, number>();
+  /** Why a chain breaks the rule, or null. */
+  async function fault(chain: Chain, i: number): Promise<string | null> {
+    // One building to a code: the catalog gets a whole building with its one unit.
+    const code = (block: string) => `${block}${String(i + 1).padStart(3, "0")}-01`;
+    const real = await play(chain, code("MR"));
+    for (const e of real.took) {
+      const kind = e.do === "import" ? e.says : e.do;
+      seen.set(kind, (seen.get(kind) ?? 0) + 1);
+    }
+    const undone = new Set(real.took.flatMap((e) => (e.do === "undo" ? [e.key] : [])));
+    // A listing a person changed stands on after the undo of its import, so its unit does too: as if that import had
+    // said nothing of the place. Any other undone import never ran.
+    const kept = real.took.flatMap((e): Event[] => {
+      if (e.do === "undo") return [];
+      if (e.do !== "import" || !undone.has(e.key)) return [e];
+      return e.kept ? [{ ...e, says: "nothing" }] : [];
+    });
+    const without = await play({ ...chain, events: kept }, code("MX"));
+    if (JSON.stringify(real.state) === JSON.stringify(without.state)) return null;
+    // On a unit of the catalog the screens show the catalog's place, whether a waiting unit was matched to it or the
+    // listings stand on it (inventory-read.ts).
+    if (
+      real.state?.matched &&
+      without.state?.matched &&
+      real.state.project === without.state.project &&
+      [real.state.by, without.state.by].includes(LISTED)
+    )
+      return null;
+    // A listing an import put straight on the catalog's unit stays there, as every kept listing stays on its unit.
+    if (real.state?.by === LISTED && JSON.stringify(without.state) === JSON.stringify(NOTHING))
+      return null;
+    // The person's listing went on the catalog's unit while the waiting one stood in another project: two units, and
+    // what the person said stands on the first.
+    if (
+      JSON.stringify(real.state) === JSON.stringify(NOTHING) &&
+      without.state?.by === "Typed" &&
+      (await onCatalogUnit(code("MR"))) === without.state.project
+    )
+      return null;
+    // Without the import there was no unit for a person to say the project of: what the person said stands.
+    const refused = kept.find(
+      (e) => (e.do === "set" || e.do === "record") && !without.took.includes(e),
+    );
+    const last = real.took.findLast(
+      (e) => e.do === "set" || e.do === "record" || (e.do === "add" && e.says === "P"),
+    );
+    if (refused && last && real.state) {
+      const to = last.do === "add" ? "P" : (last as { to: "P" | "Q" | "none" }).to;
+      const project = to === "none" ? null : PROJECT[to].subdivisionKey;
+      if (real.state.project === project && real.state.by === (project && "Typed")) return null;
+    }
+    return [
+      `${chain.before ? "waiting before" : "not there before"}: ${real.took.map(told).join(" → ")}`,
+      `  stands  ${JSON.stringify(real.state)}`,
+      `  without ${JSON.stringify(without.state)}`,
+    ].join("\n");
+  }
+
+  it("an import that kept no word of its own is not one that said nothing", async () => {
+    const runs = new Map<Key, string>();
+    const forget = (key: Key) =>
+      o.sql("update import_runs set learned = learned - 'places' where id::text = $1", [
+        runs.get(key),
+      ]);
+    const says = async (code: string) => {
+      const state = await stateOf(code);
+      return [state?.project, state?.by];
+    };
+    // The first gave the project and no version of the product wrote that down; the second says it as well.
+    expect(await happens(imp("A", "P", true), "MC001-01", runs)).toBe(true);
+    await forget("A");
+    expect(await happens(imp("B", "P", true), "MC001-01", runs)).toBe(true);
+    await happens(undo("B"), "MC001-01", runs);
+    expect(await says("MC001-01"), "an undo took a project an older import gave").toEqual([
+      "mau-doi",
+      "Supplemented",
+    ]);
+    await happens(undo("A"), "MC001-01", runs);
+    expect(await says("MC001-01"), "a project was taken without a word of who gave it").toEqual([
+      "mau-doi",
+      "Supplemented",
+    ]);
+
+    // A project given before its source was kept: only people gave one then.
+    expect(await byHand("MC002-01", PROJECT.Q)).toBe(true);
+    await o.sql(
+      "update company_pending_units set project_source = null where raw_code = 'MC002-01'",
+    );
+    expect(await happens(imp("C", "nothing", true), "MC002-01", runs)).toBe(true);
+    await forget("C");
+    await happens(undo("C"), "MC002-01", runs);
+    expect(await says("MC002-01"), "an undo took a project a person had given").toEqual([
+      "mau-song",
+      null,
+    ]);
+  });
+
+  it(
+    "a unit stands after an undo as if the import had never run",
+    { timeout: 600_000 },
+    async () => {
+      const chains = [
+        ...BY_HAND.flatMap((events) => [true, false].map((before): Chain => ({ before, events }))),
+        ...drawn(DRAWN),
+      ];
+      const faults: string[] = [];
+      const left = chains.map((chain, i) => ({ chain, i }));
+      await Promise.all(
+        Array.from({ length: 6 }, async () => {
+          for (let next = left.shift(); next; next = left.shift()) {
+            const why = await fault(next.chain, next.i);
+            if (why) faults.push(why);
+          }
+        }),
+      );
+      expect(
+        faults.length,
+        `an undo left a unit otherwise than if the import had never run (seed ${SEED}):\n${faults.join("\n")}`,
+      ).toBe(0);
+      const rare = [
+        "nothing",
+        "complex",
+        "P",
+        "P1",
+        "P2",
+        "Q",
+        "Own",
+        "Twin",
+        "undo",
+        "set",
+        "record",
+        "add",
+        "catalog",
+      ].filter((kind) => (seen.get(kind) ?? 0) < 5);
+      expect(rare, "a kind of event hardly happened").toEqual([]);
+    },
+  );
 });
 
 describe("AC-4 · group rows, applied", () => {

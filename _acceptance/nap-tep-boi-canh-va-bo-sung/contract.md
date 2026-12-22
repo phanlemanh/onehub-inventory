@@ -157,12 +157,18 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Cho thẻ Cổng Bằng chứng — lỗi «Hoàn tác» thứ tư, vòng chấm 2 tìm ra, do bản sửa ngày 22/12 của hàng này, đã sửa: hoàn tác một lần nạp
   từng xoá cả dự án và lần khớp mà một lần nạp khác còn hiệu lực đã cho căn ấy; nay mỗi lần nạp ghi lại căn nào nó nói thuộc dự án nào,
   và hoàn tác chỉ lấy lại điều không lần nạp còn hiệu lực nào khác nói.
-- Giới hạn đã biết: căn giữ dự án sau hoàn tác, vì người hay lần nạp khác cũng nói dự án ấy, thì giữ luôn phân khu do tệp đã hoàn tác
-  ghi. Không tiêu chí nào nói về ca này.
-- Giới hạn đã biết về hoàn tác, đều hiếm và người dùng sửa tay được: (1) người đổi dự án ở hồ sơ, rồi lần nạp bị hoàn tác, rồi người ấy
-  bấm «Hoàn tác» trên lần đổi của mình thì dự án cũ của lần nạp quay lại; (2) hai lần nạp cùng nói một dự án mà người gỡ dự án ở giữa thì
-  hoàn tác lần nạp sau vẫn để dự án ấy, vì lần nạp trước còn nói; (3) lần nạp trước tạo căn, lần nạp sau dùng lại, hoàn tác cả hai theo
-  thứ tự ấy thì căn có thể còn trong danh sách chờ khớp mà không có tin nào.
+- Cho thẻ Cổng Bằng chứng — đóng cả lớp lỗi «Hoàn tác» (quyết định 0056, luật L3): sau hoàn tác một lần nạp, dự án, phân khu, nguồn
+  và lần khớp của mỗi căn bằng trạng thái nếu lần nạp ấy chưa từng chạy, còn lần nạp khác và việc người làm vẫn giữ. Bài kiểm chạy 170
+  chuỗi việc qua cửa thật, so với chạy lại chuỗi ấy bỏ lần nạp đã hoàn tác. Ngoại lệ, đều không mất gì:
+  - Tin người đã sửa thì ở lại trên căn, nên căn ở lại; lần nạp ấy coi như không nói gì về dự án.
+  - Tin mà lần nạp đặt thẳng lên căn danh mục thì ở nguyên căn ấy.
+- Giới hạn đã biết: người đổi dự án ở hồ sơ, rồi lần nạp bị hoàn tác, rồi người ấy bấm «Hoàn tác» trên lần đổi của mình thì dự án cũ của
+  lần nạp quay lại, nguồn ghi «Máy bổ sung». Không mất gì; sửa lại ở hồ sơ được.
+- Giới hạn đã biết: người đổi căn sang dự án khác rồi đổi về đúng dự án cũ, sau đó một lần nạp bị hoàn tác, thì phân khu mà một lần nạp
+  còn hiệu lực nói cho dự án ấy có thể hiện lại. Không mất gì; đổi ở hồ sơ được.
+- Giới hạn đã biết: căn đang chờ vì căn danh mục có lần chào mở thì không tự khớp ngay khi hoàn tác làm lần chào ấy mất đi; nút khớp hoặc
+  lần nạp kế tiếp sẽ khớp, như khi một lần chào đóng lại.
+- Lần nạp có từ trước hàng này không ghi lời của nó. Hoàn tác không coi đó là «không ai nói»: dự án của căn giữ nguyên.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi
