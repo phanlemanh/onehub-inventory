@@ -31,7 +31,8 @@ rules:
       a project is assigned, when an import brings the code again, and after a catalog load. A unit on a project the
       company made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open listing of its own is
       not matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of Listing): it keeps its
-      project and goes on waiting.
+      project and goes on waiting. Undoing an import takes back the project it gave a unit and the match looked
+      up in that project, whatever listings still stand on the unit; a project a person gave since stays.
     implemented_in: src/modules/company-config/store.ts
   - id: pending-unit-one-project
     description: >-

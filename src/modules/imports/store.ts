@@ -1179,16 +1179,20 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   // out, so it still matches nothing and never fails the cast.
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const pendingIds = [...new Set(l.pendingUnits.map((p) => p.id))].filter((id) => uuid.test(id));
+  // The units the import made that a listing still stands on: they are not retired, so they give back their place.
+  let standing: string[] = [];
   if (pendingIds.length > 0) {
     const r = await c.query(
       `update company_pending_units p set retired_at = now()
-        where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null
+        where p.id = any($1::uuid[]) and p.retired_at is null
+          and (p.unit_key is null or p.project_source in ('File', 'Supplemented'))
           and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)`,
       [pendingIds],
     );
     retired += r.rowCount ?? 0;
+    if ((r.rowCount ?? 0) < pendingIds.length) standing = pendingIds;
   }
-  await forgetPlaces(c, runAs, run);
+  await forgetPlaces(c, runAs, run, standing);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
@@ -1198,18 +1202,25 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
 
 /**
  * Row NT-D: what an undone import said of its projects goes too. A unit that took its project from it waits without one
- * again, unless a person has said one since; a work area stays only as the imports not undone say it.
+ * again, unless a person has said one since; the match looked up in that project goes with it, or the unit would stay in a
+ * project nobody says any more. So does a unit the import made that a listing still stands on (owner, 2026-12-22). A work
+ * area stays only as the imports not undone say it.
  */
-async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<void> {
+async function forgetPlaces(
+  c: Queryable,
+  runAs: RunAs,
+  run: RunRow,
+  madeUnits: readonly string[],
+): Promise<void> {
   const { placedUnits, workAreas } = run.learned;
-  if (placedUnits?.length)
+  const units = [...new Set([...(placedUnits ?? []), ...madeUnits])];
+  if (units.length > 0)
     await c.query(
-      `update company_pending_units
+      `update company_pending_units p
           set subdivision_key = null, pending_subdivision_id = null, project_source = null,
-              complex_name = null, complex_source = null
-        where id = any($1::uuid[]) and unit_key is null and retired_at is null
-          and project_source in ('File', 'Supplemented')`,
-      [placedUnits],
+              complex_name = null, complex_source = null, unit_key = null, matched_at = null
+        where p.id = any($1::uuid[]) and p.retired_at is null and p.project_source in ('File', 'Supplemented')`,
+      [units],
     );
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;

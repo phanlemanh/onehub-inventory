@@ -1,18 +1,23 @@
 // Row NT-D (nap-tep-boi-canh-va-bo-sung), E9: the value the machine supplied stands below the catalog, the file and the
 // company's own word, and loses its source the moment a person writes over it. One describe, run by name from chay.sh.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
 import {
   applyChange,
   effectiveAttributes,
   effectiveStories,
+  ownOverCatalog,
   sourceWins,
   undoRecord,
+  unitBefore,
   type ValueSource,
 } from "@/modules/listings";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { attributeUndo } from "@/modules/listings/ui/attribute-cells";
 import { publicUnit } from "@/modules/sharing/public-unit";
+
+vi.mock("server-only", () => ({}));
 
 const NOW = "2026-12-22T00:00:00.000Z";
 const listing = (over: Partial<Listing> = {}): Listing => ({
@@ -44,6 +49,23 @@ describe("where a value came from", () => {
     const e = effectiveAttributes(own(source), { propertySubType: catalog }).propertySubType;
     expect(e.value, "catalog value hidden by a supplemented one").toBe(value);
     expect(e).toEqual({ value, source: shown, catalogValue: catalog, differs });
+  });
+
+  it("an edit starts from what the record shows: a supplied kind is no word of the company where the catalog has one", () => {
+    const of = (source: ValueSource, catalog: string | null) =>
+      ownOverCatalog(own(source), { propertySubType: catalog }).propertySubType;
+    expect(
+      of("Supplemented", HOUSE),
+      "the edit state shows the supplied kind over the catalog's",
+    ).toBeUndefined();
+    expect(of("Supplemented", null)).toBe("Townhouse");
+    for (const source of ["File", "Typed"] as const) expect(of(source, HOUSE)).toBe("Townhouse");
+    // The rest of what the listing holds stays as it is.
+    const kept = { ...own("Supplemented"), livingArea: 72, livingAreaSource: "File" } as const;
+    expect(ownOverCatalog(kept, { propertySubType: HOUSE })).toMatchObject({
+      livingArea: 72,
+      livingAreaSource: "File",
+    });
   });
 
   // The machine supplies the kind of unit alone (the check of migration 066): no other source may move what a customer gets.
@@ -127,6 +149,65 @@ describe("where a value came from", () => {
     }
   });
 
+  it("undoing a change of project carries the phân khu and who said each", () => {
+    const project = { subdivisionKey: "song-mau" };
+    const change = { field: "record", project: null } as const;
+    const back = (waiting: Parameters<typeof unitBefore>[0]) =>
+      undoRecord(listing(), change, unitBefore(waiting));
+    const complex = { name: "Khu Bến Thuyền", source: "File" } as const;
+    const whole = back({
+      project,
+      projectSource: "Supplemented",
+      complexName: complex.name,
+      complexSource: complex.source,
+    });
+    expect(whole, "an undo lost the subdivision or who said it").toEqual({
+      field: "record",
+      project,
+      projectSaid: { source: "Supplemented", complex },
+    });
+    // One a person typed needs no word more, nor does one from before the sources were kept: only people gave one then.
+    expect(back({ project })).toEqual({ field: "record", project });
+    expect(back({ project, projectSource: "Typed" })).toEqual({ field: "record", project });
+    expect(back(undefined)).toEqual({ field: "record", project: null });
+  });
+
+  it("the door takes the phân khu of an undo only with a project, and only from the three sources", async () => {
+    const opened: string[] = [];
+    const h = createListingsHandlers({
+      door: async (_req, action) => {
+        opened.push(action);
+        return "forbidden";
+      },
+      withCompany: () => Promise.reject(new Error("the refused request reached the database")),
+    });
+    const send = async (change: object) => {
+      const res = await h.change(
+        new Request("http://localhost/api/v1/listings/x", {
+          method: "PATCH",
+          headers: { "content-type": "application/json", origin: "http://localhost" },
+          body: JSON.stringify({ version: 1, change: { field: "record", ...change } }),
+        }),
+        "4d415500-0001-4000-8000-000000000002",
+      );
+      return res.status;
+    };
+    const project = { subdivisionKey: "song-mau" };
+    const said = (over: object = {}) => ({
+      projectSaid: { source: "File", complex: { name: "Khu 1", source: "File", ...over } },
+    });
+    for (const change of [
+      { project: null, ...said() },
+      { listPrice: 1_000_000_000, ...said() },
+      { project, ...said({ source: "Catalog" }) },
+      { project, ...said({ name: " " }) },
+      { project, ...said({ name: "x".repeat(201) }) },
+    ])
+      expect(await send(change), JSON.stringify(change).slice(0, 120)).toBe(400);
+    expect(opened).toEqual([]);
+    expect(await send({ project, ...said() })).toBe(403);
+  });
+
   it("only the kind of unit may carry the machine's source", () => {
     const r = applyChange(
       listing(),
@@ -137,18 +218,21 @@ describe("where a value came from", () => {
   });
 
   it("the customer's page holds no source of any value", () => {
-    const page = JSON.stringify(
-      publicUnit(
-        {
-          ...own("Supplemented"),
-          stories: 5,
-          storiesSource: "File",
-          complexName: "Khu Bến Thuyền",
-        } as Listing,
-        { propertySubType: null },
-      ),
+    const unit = publicUnit(
+      {
+        ...own("Supplemented"),
+        stories: 5,
+        storiesSource: "File",
+        complexName: "Khu Bến Thuyền",
+      } as Listing,
+      { propertySubType: null },
     );
+    // The page has the kind, so the words missing below are left out of a page that says something.
+    expect(unit, "the customer's page says nothing of the kind").toMatchObject({
+      propertySubType: "Townhouse",
+    });
+    const page = JSON.stringify(unit);
     for (const word of ["Supplemented", "Source", "File", "Typed"])
-      expect(page).not.toContain(word);
+      expect(page, `the customer's page holds «${word}»`).not.toContain(word);
   });
 });

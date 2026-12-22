@@ -26,7 +26,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
-import type { UnitProject } from "./inventory-data";
+import type { UnitProject, WaitingUnitRead } from "./inventory-data";
 import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
@@ -170,7 +170,15 @@ export type RecordChange = {
    * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
    */
   project?: ProjectChoice | null;
+  /** Row NT-D: with a project an undo gives back, who had said it and the phân khu that left with it. */
+  projectSaid?: PlaceSaid;
 };
+
+/** Who said the project of a pending unit, and its phân khu. */
+export interface PlaceSaid {
+  source: ValueSource;
+  complex?: { name: string; source: ValueSource };
+}
 
 /**
  * «Gắn sang căn khác» (row 3h, AC-10): the listing points at another unit of the shared catalog. Its own values stay; the
@@ -468,16 +476,35 @@ function applyCall(
   return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
 }
 
+/** The project a pending unit had, for an undo; with who said it and its phân khu when it had one (row NT-D). */
+export interface UnitBefore {
+  project: UnitProject | null;
+  said?: PlaceSaid;
+}
+export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {
+  if (!waiting?.project) return { project: null };
+  const { project, projectSource, complexName, complexSource } = waiting;
+  // A person's own word needs no naming: it is what the save writes for any project it is given. So does the project of a
+  // unit from before the sources were kept: only people gave one then.
+  const source = projectSource ?? "Typed";
+  if (source === "Typed" && !complexName) return { project };
+  return {
+    project,
+    said: {
+      source,
+      ...(complexName && complexSource
+        ? { complex: { name: complexName, source: complexSource } }
+        : {}),
+    },
+  };
+}
+
 /**
  * The record change that puts back what `change` replaced (VP10-4, «Hoàn tác»): every named part's old value, an
  * attribute with the source it had, `null` where the listing had none. Pure. `unit` says which project the unit had
  * (row DT-5); left out when the save matched the unit, whose project is the catalog's from then on and stays.
  */
-export function undoRecord(
-  before: Listing,
-  change: RecordChange,
-  unit?: { project: UnitProject | null },
-): RecordChange {
+export function undoRecord(before: Listing, change: RecordChange, unit?: UnitBefore): RecordChange {
   const back: RecordChange = { field: "record" };
   // A price is changed, never cleared: a listing that had none keeps the new one.
   if (change.listPrice !== undefined && before.listPrice !== undefined)
@@ -503,7 +530,10 @@ export function undoRecord(
       details.occupantType = before.occupantType ?? null;
     back.details = details;
   }
-  if (change.project !== undefined && unit) back.project = unit.project;
+  if (change.project !== undefined && unit) {
+    back.project = unit.project;
+    if (unit.said) back.projectSaid = unit.said;
+  }
   return back;
 }
 

@@ -2,6 +2,7 @@
 // _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh runs each by its name.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import type { Listing } from "@/generated/ontology";
 import {
   addPendingUnit,
   assignPendingUnitProject,
@@ -36,6 +37,7 @@ import { matchPendingUnits } from "@/modules/company-config/server";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
+import { undoRecord, unitBefore } from "@/modules/listings/save-door";
 import { effectiveAttributes, effectiveStories } from "@/modules/listings/unit-attributes";
 
 import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
@@ -829,6 +831,29 @@ describe("AC-5 · several projects in one file, applied", () => {
     expect(units.get(codeAt(9, "BT"))!.said).toBe("Supplemented");
   });
 
+  it("a sheet whose project nobody has said is written without one, not with the file's", async () => {
+    const headers = [label("Unit"), label("ListPrice")];
+    const sheet = (name: string, title: string, block: string) => ({
+      name,
+      rows: [[title], headers, ...rowsOf(3, undefined, block).map((r) => r.slice(0, 2))],
+      merges: [],
+    });
+    const t = tableOfShape(
+      [sheet("T12", "Bảng hàng", "PA"), sheet("Đồi Mẫu", "Khu đô thị Sông Mẫu", "PB")],
+      { sheet: 0, headerRow: 1, merged: [1] },
+    );
+    const table = { headers: t.headers, rows: t.rows };
+    const origin = { fileName: "Hàng Sông Mẫu.xlsx", ...t.origin };
+    const m = await o.preview("LA", table, { origin });
+    expect(m.about!.lines.map((l) => l.why)).toContain("two-places");
+    const { id } = await o.apply("LA", table, settledAbout(origin, m));
+    const units = await o.units(id);
+    expect(
+      ["PA", "PB"].map((b) => units.get(codeAt(0, b))!.project),
+      "rows of a sheet still asked about were written with the file's project",
+    ).toEqual(["Khu đô thị Sông Mẫu", null]);
+  });
+
   it("a formula's error in the columns of projects and phân khu is written nowhere and asks nothing", async () => {
     const rows = [
       [codeAt(1, "LO"), "5,2 tỷ", "Đồi Mẫu", "Khu Lạ"],
@@ -906,6 +931,184 @@ describe("AC-5 · several projects in one file, applied", () => {
       "SH01-02": "mau-doi",
     });
   });
+
+  it("an undo takes back the match its project made, and the right project is then taken", async () => {
+    const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+    const tail = "0".repeat(24);
+    const inCatalog = (project: "mau-song" | "mau-doi", n: number) =>
+      o.sql(
+        `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                    property_type, property_sub_type, low_rise_type, stories)
+         values ($1, $2, $3, $4, 'MS08', $5, 'Residential', 'Townhouse', 'Attached', 3)`,
+        [
+          `unt_${project === "mau-song" ? 1 : 2}${tail}${n}`,
+          `urn:onehub:upi:thu:${project}-ms08-0${n}`,
+          project,
+          project === "mau-song" ? `bld_1${tail}8` : `bld_2${tail}8`,
+          `0${n}`,
+        ],
+      );
+    await o.sql(
+      `insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+       values ($1, 'mau-song', 'MS08', 'urn:onehub:upi:thu:song-ms08'), ($2, 'mau-doi', 'MS08', 'urn:onehub:upi:thu:doi-ms08')`,
+      [`bld_1${tail}8`, `bld_2${tail}8`],
+    );
+    await inCatalog("mau-doi", 1);
+    // One unit waited before the file, one the file makes.
+    await addPendingUnit(run, { rawCode: "MS08-01" });
+    const t = {
+      headers: HEADERS,
+      rows: rowsOf(2, undefined, "MS").map((r, i) => [`MS08-0${i + 1}`, ...r.slice(1)]),
+    };
+    const as = (project: typeof SONG_MAU) => ({
+      origin: originOf(2),
+      contexts: [said({ project })],
+    });
+    const units = async () =>
+      Object.fromEntries(
+        (
+          await o.sql<{ code: string; project: string | null; unit: string | null }>(
+            `select p.raw_code as code, p.subdivision_key as project, u.upi as unit
+               from company_pending_units p left join catalog_units u on u.unit_key = p.unit_key
+              where p.raw_code like 'MS08-0%' and p.retired_at is null`,
+          )
+        ).map(({ code: c, ...rest }) => [c, rest]),
+      );
+    const wrong = await o.apply("LA", t, as(DOI_MAU));
+    // The catalog gets the second unit later, and the button matches it in the project the file said.
+    await inCatalog("mau-doi", 2);
+    await matchPendingUnits(run);
+    expect(await units()).toEqual({
+      "MS08-01": { project: "mau-doi", unit: "urn:onehub:upi:thu:mau-doi-ms08-01" },
+      "MS08-02": { project: "mau-doi", unit: "urn:onehub:upi:thu:mau-doi-ms08-02" },
+    });
+    await o.undo("LA", wrong.id);
+    expect(await units(), "a unit kept the match of an undone import").toEqual({
+      "MS08-01": { project: null, unit: null },
+    });
+    // Two more the wrong project matched: one another listing was put on since, one whose own listing a person changed.
+    await inCatalog("mau-doi", 3);
+    await inCatalog("mau-doi", 4);
+    const third = await addPendingUnit(run, { rawCode: "MS08-03" });
+    const again = await o.apply(
+      "LA",
+      { headers: HEADERS, rows: [3, 4].map((n) => [`MS08-0${n}`, "5,2 tỷ", ""]) },
+      { ...as(DOI_MAU), origin: originOf(2) },
+    );
+    await matchPendingUnits(run);
+    const [later] = await o.sql<{ id: string }>(
+      `insert into listings (id, company_id, standard_status, list_price, close_price, close_date)
+       values (gen_random_uuid(), $1, 'Closed', 3000000000, 3000000000, '2026-12-01') returning id::text`,
+      [o.w.A],
+    );
+    await o.sql(
+      "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)",
+      [later!.id, o.w.A, third.ok ? third.id : null],
+    );
+    const [changed] = await o.sql<{ id: string }>(
+      `select l.id::text from listings l join listing_pending_units x on x.listing_id = l.id
+         join company_pending_units p on p.id = x.pending_unit_id where p.raw_code = 'MS08-04'`,
+    );
+    await o.change("LA", changed!.id, { field: "listPrice", listPrice: 5_300_000_000 });
+    await o.undo("LA", again.id);
+    const all = await units();
+    expect(
+      [all["MS08-03"], all["MS08-04"]],
+      "a unit with a listing kept the project of an undone import",
+    ).toEqual([
+      { project: null, unit: null },
+      { project: null, unit: null },
+    ]);
+    await inCatalog("mau-song", 1);
+    const right = await o.apply("LA", t, as(SONG_MAU));
+    expect(right.m.createCount, "the right project was refused after the undo").toBe(2);
+    expect((await units())["MS08-01"]).toEqual({
+      project: "mau-song",
+      unit: "urn:onehub:upi:thu:mau-song-ms08-01",
+    });
+  });
+
+  it("a project a file gave and a person then said again stays when the import is undone", async () => {
+    const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+    const door = (r: Request, action: ActionName) => openDoor(() => o.w.pool, tokenFrom(r), action);
+    const adding = createAddListingHandlers({ door, withCompany });
+    const codes = [1, 2, 3, 4, 5, 6].map((n) => `MS09-0${n}`);
+    const file = await o.apply(
+      "LA",
+      { headers: HEADERS, rows: codes.map((c) => [c, "5,2 tỷ", ""]) },
+      { origin: originOf(codes.length), contexts: [said({ project: DOI_MAU })] },
+    );
+    // The catalog gets the third unit later, and the button matches it in the project the file said.
+    const tail = "0".repeat(24);
+    await o.sql(
+      "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, 'mau-doi', 'MS09', 'urn:onehub:upi:thu:doi-ms09')",
+      [`bld_2${tail}9`],
+    );
+    await o.sql(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type, low_rise_type, stories)
+       values ($1, 'urn:onehub:upi:thu:mau-doi-ms09-03', 'mau-doi', $2, 'MS09', '03', 'Residential', 'Townhouse', 'Attached', 3)`,
+      [`unt_2${tail}9`, `bld_2${tail}9`],
+    );
+    await matchPendingUnits(run);
+    // All but the last are off the market, so each can be added again.
+    await o.sql(
+      `with closed as (
+         update listings l set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                version = l.version + 1
+           from listing_pending_units x join company_pending_units p on p.id = x.pending_unit_id
+          where x.listing_id = l.id and l.import_run_id::text = $1 and p.raw_code <> $2 returning l.id)
+       update listing_pending_units set open = false where listing_id in (select id from closed)`,
+      [file.id, codes[5]],
+    );
+    const units = async () =>
+      o.sql<{ id: string; said: string; matched: boolean }>(
+        `select id::text, concat_ws(' · ', subdivision_key, project_source) as said, unit_key is not null as matched
+           from company_pending_units where raw_code = any($1) order by raw_code`,
+        [codes],
+      );
+    // The first unit stands for one whose project was read in the file; the others took the answer about the whole file.
+    await o.sql("update company_pending_units set project_source = 'File' where raw_code = $1", [
+      codes[0],
+    ]);
+    const before = await units();
+    const MACHINE = "mau-doi · Supplemented";
+    expect(before.map((u) => u.said)).toEqual([
+      "mau-doi · File",
+      ...codes.slice(1).map(() => MACHINE),
+    ]);
+    expect(before.map((u) => u.matched)).toEqual([false, false, true, false, false, false]);
+    const project = DOI_MAU.choice;
+    const TYPED = "mau-doi · Typed";
+    const adds: readonly [what: string, unit: unknown, status: number, after: string][] = [
+      ["by its code", { code: codes[0], project }, 201, TYPED],
+      ["as the waiting unit", { pendingUnitId: before[1]!.id, project }, 201, TYPED],
+      ["a unit the catalog has by now", { code: codes[2], project }, 201, TYPED],
+      ["no project said", { pendingUnitId: before[3]!.id }, 201, MACHINE],
+      ["by its code, no project said", { code: codes[4] }, 201, MACHINE],
+      ["an add that is refused", { code: codes[5], project }, 409, MACHINE],
+    ];
+    for (const [what, unit, status] of adds) {
+      const res = await adding.add(o.request("listings", "POST", { unit }, await o.cookieOf("LA")));
+      expect(res.status, `${what}: ${await res.clone().text()}`).toBe(status);
+    }
+    const after = (await units()).map((u) => u.said);
+    await o.undo("LA", file.id);
+    const left = await units();
+    expect(
+      left.slice(0, 3).map((u) => [u.said, u.matched]),
+      "an undo took a project a person had said",
+    ).toEqual([
+      [TYPED, false],
+      [TYPED, false],
+      [TYPED, true],
+    ]);
+    expect(
+      left.slice(3, 5).map((u) => u.said),
+      "an undo left a project only the file had said",
+    ).toEqual(["", ""]);
+    expect(after, "whose word the project is").toEqual(adds.map(([, , , said]) => said));
+  });
 });
 
 describe("AC-4 · group rows, applied", () => {
@@ -966,7 +1169,7 @@ describe("AC-8 · the company's own kind, applied", () => {
         {
           origin: originOf(2),
           contexts: [said({ project: SONG_MAU }), said({ propertySubType: "Townhouse" })],
-          ...(answer ? { supplement: { kinds: { "biet thu": answer } } } : {}),
+          ...(answer ? { supplement: { kinds: { "Townhouse|biet thu": answer } } } : {}),
         },
       );
       expect(
@@ -1435,6 +1638,27 @@ describe("AC-6 · the price that is written", () => {
       expect(sum(m.cells.map((r) => r[1]!.value as number | null))).toBe(total);
     });
 
+  it("a unit of past imports gives way to what the price column says, on every batch", async () => {
+    const TY = ["4,65", "5,2", "6,1", "3,9", "4,1"];
+    const t = { headers: HEADERS, rows: rowsOf(450, (i) => TY[i % 5]!, "GC") };
+    const { id } = await o.apply("LA", t, {
+      origin: originOf(450),
+      contexts: [
+        said({ project: SONG_MAU }),
+        { scope: "file", priceUnit: "Million", source: "work-area" },
+      ],
+    });
+    const units = await o.units(id);
+    for (const row of [0, 200, 400])
+      expect(units.get(codeAt(row, "GC"))!.price, `row ${row + 1} written in an old unit`).toBe(
+        4_650_000_000,
+      );
+    const [past] = await o.sql<{ price_unit: string }>(
+      "select price_unit from company_work_areas order by last_used_at desc limit 1",
+    );
+    expect(past!.price_unit, "the unit that gave way is remembered").toBe("Billion");
+  });
+
   it("a price per square metre is written nowhere", async () => {
     const t = table("NP", (i) => String(60 + (i % 5)));
     const about = {
@@ -1456,6 +1680,48 @@ describe("AC-7 · where a value came from", () => {
   let o: Office;
   beforeAll(async () => void (o = await office("boi_canh_nguon")));
   afterAll(() => dropWorld(o.w));
+
+  it("undoing a change of project gives back the phân khu and who said each", async () => {
+    const t = { headers: HEADERS, rows: rowsOf(2, undefined, "HT") };
+    const { id } = await o.apply("LA", t, {
+      origin: originOf(2),
+      contexts: [
+        said({ project: SONG_MAU, source: "file-name" }),
+        said({ complexName: "Khu Bến Thuyền", source: "file-name" }),
+      ],
+    });
+    const places = async () =>
+      (
+        await o.sql(
+          `select p.raw_code, p.subdivision_key, p.project_source, p.complex_name, p.complex_source
+             from company_pending_units p where p.raw_code like 'HT01-%' order by 1`,
+        )
+      ).map((r) => Object.values(r as object));
+    const before = await places();
+    expect(before[0]).toEqual([
+      "HT01-01",
+      "mau-song",
+      "Supplemented",
+      "Khu Bến Thuyền",
+      "Supplemented",
+    ]);
+    const listings = await o.sql<{ id: string; code: string }>(
+      `select l.id::text, p.raw_code as code from listings l join listing_pending_units x on x.listing_id = l.id
+         join company_pending_units p on p.id = x.pending_unit_id where l.import_run_id::text = $1`,
+      [id],
+    );
+    const change = { field: "record" as const, project: DOI_MAU.choice };
+    for (const l of listings) {
+      const read = await withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, (c) =>
+        readInventory(c, o.w.id.LA),
+      );
+      const upi = read.listingUnits.find((x) => x.listingId === l.id)!.upi;
+      const was = read.waiting![upi]!;
+      await o.change("LA", l.id, change);
+      await o.change("LA", l.id, undoRecord({} as Listing, change, unitBefore(was)));
+    }
+    expect(await places(), "an undo lost the subdivision or who said it").toEqual(before);
+  });
   const TABLE = {
     headers: [...HEADERS, "Hoàn thiện"],
     rows: [
@@ -1471,7 +1737,7 @@ describe("AC-7 · where a value came from", () => {
       said({ complexName: "Khu Bến Thuyền" }),
       said({ propertySubType: "Townhouse" }),
     ],
-    supplement: { stories: "take", kinds: { "biet thu": "change" } },
+    supplement: { stories: "take", kinds: { "Townhouse|biet thu": "change" } },
   };
   /** The record of one unit as the inventory reads it: its listing, its unit, and what waits of it. */
   const record = async (rawCode: string) => {

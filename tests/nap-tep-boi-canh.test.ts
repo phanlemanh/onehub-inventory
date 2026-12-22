@@ -2,7 +2,7 @@
 // tests/fixtures/nhap-excel/boi-canh/dap-an.json. One describe, run by name from the record's chay.sh.
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ProjectChoice } from "@/modules/company-config";
 import {
@@ -18,7 +18,10 @@ import {
   type PriceUnit,
 } from "@/modules/imports";
 import type { ColumnMatch, StandardTarget } from "@/modules/imports";
+import { AboutSchema } from "@/modules/imports/imports-http";
 import { FORMULA_ERRORS } from "@/modules/imports/mark";
+
+vi.mock("server-only", () => ({}));
 
 interface AnswerLine {
   field: AboutLine["field"];
@@ -65,6 +68,8 @@ const ANSWERS = JSON.parse(
     complexes: [string, string][];
   };
   guess: GuessCase[];
+  /** Each pair of places the design ranks: the case with projects of the catalog, and the one with a company's own. */
+  pairs: Record<string, [string, string]>;
   rows: RowCase[];
 };
 
@@ -199,6 +204,23 @@ describe("file context guess", () => {
     for (const l of lines) expect(["keep", "fixed", "ask", "block"]).toContain(l.mark);
   });
 
+  it("every pair of places is answered for a project of the catalog and for one the company made", () => {
+    expect(Object.keys(ANSWERS.pairs)).toHaveLength(8);
+    const own = ANSWERS.names.projects.find((p) => p.own)!;
+    const names = (id: string) => {
+      const c = ANSWERS.guess.find((g) => g.id === id);
+      expect(c, `no answer for «${id}»`).toBeDefined();
+      return JSON.stringify([c!.lines, c!.in]);
+    };
+    for (const [pair, [catalog, company]] of Object.entries(ANSWERS.pairs)) {
+      expect(names(catalog), `«${pair}» has no project of the catalog`).toContain("Mẫu");
+      expect(
+        names(company).includes(own.name) || names(company).includes(`"${own.key}"`),
+        `«${pair}» has no project the company made`,
+      ).toBe(true);
+    }
+  });
+
   it.each(ANSWERS.rows.map((c) => [c.id, c] as const))("row in its context: %s", (_, c) => {
     const all = c.contexts.map((x): ImportContext => ({
       ...x,
@@ -220,6 +242,75 @@ describe("file context guess", () => {
     const settled = settledOf(guess(c));
     const at = c.in.rows!.map((cells, i) => contextAt(settled, i, cells).project?.name ?? null);
     expect(at).toEqual(["Khu đô thị Đồi Mẫu", null, null, "Khu đô thị Đồi Mẫu"]);
+  });
+
+  it("a sheet nobody has answered for stays out of the file's project, asked or turned down", () => {
+    const lines = guess({
+      id: "",
+      in: {
+        file: "Hàng Sông Mẫu.xlsx",
+        sheets: [
+          { name: "T12", rows: 2, titles: [] },
+          { name: "Đồi Mẫu", rows: 2, titles: ["Khu đô thị Sông Mẫu"] },
+        ],
+      },
+      lines: [],
+    });
+    const asked = lines.find((l) => l.why === "two-places")!;
+    const at = (said: readonly AboutLine[]) =>
+      [0, 2].map((r) => contextAt(settledOf(said), r, [])).map((x) => x.project?.name ?? null);
+    const want = ["Khu đô thị Sông Mẫu", null];
+    const why = "rows of a sheet still asked about took the file's project";
+    expect(at(lines), why).toEqual(want);
+    expect(at(answered(lines, { [asked.id]: "other" })), why).toEqual(want);
+    expect(at(answered(lines, { [asked.id]: { project: null } })), why).toEqual(want);
+    expect(at(answered(lines, { [asked.id]: "yes" }))).toEqual([want[0], "Khu đô thị Đồi Mẫu"]);
+  });
+
+  it("a name of a project column turned down keeps its rows out of the file's project", () => {
+    const c = caseOf("cot-du-an-ten-la");
+    const lines = guess(c);
+    const unknown = lines.find((l) => l.why === "unknown-name")!;
+    const settled = settledOf(answered(lines, { [unknown.id]: "other" }));
+    const at = c.in.rows!.map((cells, i) => contextAt(settled, i, cells).project?.name ?? null);
+    expect(at, "rows whose name was turned down took the file's project").toEqual([
+      "Khu đô thị Đồi Mẫu",
+      null,
+      null,
+      "Khu đô thị Đồi Mẫu",
+    ]);
+  });
+
+  it("the import's door takes whatever the machine settles by itself", () => {
+    const rows = Array.from({ length: 5000 }, (_, i) => [
+      `A${i}`,
+      `Vịnh Lạ ${i}`,
+      i === 0 ? `Ghi chú ${"rất dài ".repeat(60)}` : `Khu ${i}`,
+    ]);
+    const settled = settledOf(
+      guess({
+        id: "",
+        in: {
+          file: "Hàng Sông Mẫu.xlsx",
+          sheets: [{ name: "T", rows: rows.length, titles: [] }],
+          headers: ["Mã căn", "Dự án", "Phân khu"],
+          rows,
+        },
+        lines: [],
+      }),
+    );
+    expect(settled.length).toBeGreaterThan(9_000);
+    const read = AboutSchema.safeParse({
+      origin: { fileName: "a.xlsx", sheets: [] },
+      contexts: settled,
+    });
+    expect(
+      read.error?.issues.slice(0, 3) ?? [],
+      "the door refuses the machine's own guess",
+    ).toEqual([]);
+    const t0 = performance.now();
+    rows.forEach((cells, r) => contextAt(settled, r, cells));
+    expect(performance.now() - t0, "ms to read 5,000 rows in 10,000 contexts").toBeLessThan(5_000);
   });
 
   it("asks about ten unknown names at most, and counts the others in one more line", () => {

@@ -132,8 +132,11 @@ const ChoicesSchema = z
       .optional(),
   })
   .strict();
-/** Row NT-D: at most this many contexts, one for each different word of a column that names projects. */
-const CONTEXT_LIMIT = 2000;
+/**
+ * Row NT-D: at most this many contexts: one for each different word of a column of projects and one of phân khu, over the
+ * most rows a file has, one for each sheet, and the file's own four.
+ */
+const CONTEXT_LIMIT = 2 * 5000 + 500 + 4;
 const ProjectSaid = z
   .object({ choice: z.custom<ProjectChoice>(isProjectChoice), name: z.string().min(1).max(200) })
   .strict()
@@ -170,7 +173,7 @@ const ContextSchema = z
   .refine((c) => c.scope !== "sheet" || (c.from ?? 0) < (c.to ?? 0))
   .refine((c) => c.scope !== "column" || (c.column !== undefined && c.text !== undefined));
 const SUPPLIED = ["project", "complex", "kind", "stories"] as const satisfies SuppliedField[];
-const AboutSchema = z
+export const AboutSchema = z
   .object({
     origin: z
       .object({
@@ -195,7 +198,8 @@ const AboutSchema = z
     supplement: z
       .object({
         blank: z.array(z.enum(SUPPLIED)).max(SUPPLIED.length).optional(),
-        kinds: z.record(Cell, z.enum(["keep", "change"])).optional(),
+        // The kind proposed stands before the cell's word in the key (kindAnswerKey).
+        kinds: z.record(z.string().max(2100), z.enum(["keep", "change"])).optional(),
         stories: z.enum(["take", "blank"]).optional(),
       })
       .strict()
