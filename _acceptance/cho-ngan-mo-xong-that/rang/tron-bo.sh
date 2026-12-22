@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # E8 (AC-8): the whole browser suite at four sizes, then two checks against the base 51ea28c0a. The callers are the files
-# that import the shared waits (24 at the base: 9 in tests/e2e, 15 in tests/e2e-db). None of them may change except
+# that import the shared waits (24 at the base) and the specs that reach them through a helper (noi-goi.mjs: 25 specs, 9
+# in tests/e2e and 16 in tests/e2e-db). None of them may change except
 # settle.spec.ts, and every test of theirs must be in the Playwright report as passed. tests/e2e-db needs this lane's
 # DB first (make db-up DB_LANE=a DB_PORT=5583). Run from the repository root, on a mini slot.
 set -uo pipefail
@@ -11,12 +12,14 @@ BASE=51ea28c0a
 OUT=.acceptance-runs/cho-ngan-mo-xong-that/tron-bo
 mkdir -p "$OUT"
 
-callers=$(git grep -l 'e2e_templates/settle' "$BASE" -- tests | sed "s/^$BASE://")
-echo "noi goi o goc: $(printf '%s\n' "$callers" | wc -l | tr -d ' ') tep"
+lists=$(node "$RANG/noi-goi.mjs" "$BASE") || { echo "khong doc duoc noi goi o goc" >&2; exit 1; }
+files=$(printf '%s\n' "$lists" | sed -n 's/^tep //p')
+callers=$(printf '%s\n' "$lists" | sed -n 's/^bai //p')
+echo "noi goi o goc: $(printf '%s\n' "$files" | wc -l | tr -d ' ') tep, $(printf '%s\n' "$callers" | wc -l | tr -d ' ') tep bai"
 printf '%s\n' "$callers"
 
 bad=0
-for f in $(git diff --name-only "$BASE"..HEAD -- $callers); do
+for f in $(git diff --name-only "$BASE"..HEAD -- $files); do
   [ "$f" = tests/e2e/settle.spec.ts ] && continue
   echo "tep goi ham doi: $f" >&2
   bad=1

@@ -18,6 +18,10 @@ bài qua thành bỏ qua trong bản sao báo cáo thì script thoát 1 và gọ
 Lý do bỏ qua lớn nhất, theo chữ ghi trong bài: 714 «ban cham chi chay o kho 1440», 480 «can dang nhap», 183 và 81 bài tự
 đi các khổ từ một lượt, 147 bài tự đặt khung nhìn. 23 trong 905 bài không chạy ở khổ nào, và cũng không chạy ở mã gốc.
 
-## tests/e2e-db (15 tệp gọi hàm)
+## tests/e2e-db (14 tệp bài nhập thẳng): bằng main
 
-Chưa có số: nửa hai của E8 đang chạy.
+Gốc: các phần `e2e-db-phan` của cùng lượt CI (phần `cach-ly-bai-db` của main đỏ, chín phần kia xanh). Gốc 460 lượt, bỏ
+qua 176; nhánh 460 lượt, bỏ qua 176, qua 284 (cộng một lượt đăng nhập bốn vai). 0 bài bỏ qua mới, 0 bài mất.
+
+Tệp thứ 15, `dang-nhap-vai.ts`, là tệp trợ giúp nên không có bài. Hai tệp bài gọi `openSheet` qua nó, `login.spec.ts` và
+`va-dang-nhap.spec.ts`, chưa chạy ở lượt này; bàn E8 nay đòi cả hai.
