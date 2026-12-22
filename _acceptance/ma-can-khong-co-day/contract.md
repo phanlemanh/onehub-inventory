@@ -5,6 +5,7 @@ slug: ma-can-khong-co-day
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
+screens: [inventory, company-layer]
 status: draft
 approved_by:
 approved_at:
@@ -56,6 +57,15 @@ Dữ liệu mẫu mang nhãn [MAU], mã dạng `MauThoiDai-LK-9M-101`; không d�
   chữ rỗng hay gạch thừa ở chỗ toà. (cross-layer)
 - AC-10: Given hai sàn và các vai, When chạy bộ kiểm cách ly và trọn bộ bài cơ sở dữ liệu, Then xanh; vai API vẫn không ghi
   được danh mục; bài cũ của căn hộ và căn có dãy xanh mà không sửa kỳ vọng nào.
+
+## Vai × Màn
+
+Hàng này không đổi quyền của vai nào; khối ghi ai gặp phần đổi. Màn nạp tệp giữ nguyên hình: câu hỏi khi mã không rõ đã có sẵn.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| inventory | được — cây, nhóm, tìm, hồ sơ của căn không dãy (AC-7, AC-8); phần gửi cho khách (AC-9) | được — xem và gửi cho khách như Đầu chủ (AC-7…9) | được — như Đầu chủ | được — xem như Đầu chủ (AC-7, AC-8) |
+| company-layer | được — gán dự án thì căn chờ không dãy tự khớp (AC-6) | được — chỉ xem danh sách căn chờ | được — như Đầu chủ (AC-6) | được — như Đầu chủ (AC-6) |
 
 ## Coverage
 
