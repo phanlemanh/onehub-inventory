@@ -12,7 +12,6 @@ import { manyNumbers, manyRows, xlsxOf, xlsxShared } from "../fixtures/nhap-exce
 import { chupAnh } from "./sua-trang";
 
 const TIDY = join(process.cwd(), "tests/fixtures/nhap-excel/gon.xlsx");
-const EVIDENCE = join("_acceptance", "nap-tep-trang-dau-qua-dai", "evidence");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const WIDTHS = ["1024", "1440"];
 const LIMIT = 10 * 1024 * 1024;
@@ -142,17 +141,18 @@ test.describe("nap-tep-trang-dau (E3)", () => {
 
   test("pictures for E4", async ({ page }, info) => {
     test.skip(process.env["NAP_TEP_ANH"] !== "1", "only on a capture run (rang/chay.sh anh)");
+    const evidence = join("_acceptance", "nap-tep-trang-dau-qua-dai", "evidence");
     test.skip(info.project.name !== "1440", "one width");
     const long = { name: "Lưu trữ", rows: manyRows(60_000) };
     await open(page);
     await choose(page, "kho.xlsx", xlsxOf([long, forSale]));
     await expect(page.getByText(WHY, { exact: true })).toBeVisible({ timeout: 15_000 });
     await settle(page);
-    await chupAnh(page, { path: join(EVIDENCE, "e4-1-trang-qua-dai-1440.png"), fullPage: true });
+    await chupAnh(page, { path: join(evidence, "e4-1-trang-qua-dai-1440.png"), fullPage: true });
     await open(page);
     await choose(page, "dai.xlsx", xlsxOf([long]));
     await expect(page.getByText(REFUSED)).toBeVisible({ timeout: 15_000 });
     await settle(page);
-    await chupAnh(page, { path: join(EVIDENCE, "e4-2-tu-choi-1440.png"), fullPage: true });
+    await chupAnh(page, { path: join(evidence, "e4-2-tu-choi-1440.png"), fullPage: true });
   });
 });
