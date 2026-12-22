@@ -107,23 +107,29 @@ async function resolveInProject(
   { row, number }: LowRiseCodeReading,
   typed: string,
 ): Promise<UnitResolution> {
-  // Asked as typed too: a company or a file may have stored the code with a long dash.
   const code = `${row}-${number}`;
-  const own = await c.query(
+  // Asked as typed too: a company or a file may have stored the code with a long dash.
+  const ask = async (sql: string, values: (code: string) => unknown[]): Promise<string[]> => {
+    const found = new Set<string>();
+    for (const each of new Set([code, typed]))
+      for (const key of keys((await c.query(sql, values(each))).rows)) found.add(key);
+    return [...found].sort();
+  };
+  const own = await ask(
     `select distinct a.unit_key from company_catalog_aliases a
        join catalog_units u on u.unit_key = a.unit_key
-      where a.kind = 'ma' and a.retired_at is null and upper(btrim(a.value)) in ($1, $3) and u.subdivision_key = $2
+      where a.kind = 'ma' and a.retired_at is null and upper(btrim(a.value)) = $1 and u.subdivision_key = $2
       order by 1`,
-    [code, project, typed],
+    (each) => [each, project],
   );
-  if (own.rows.length) return { source: "company", unitKeys: keys(own.rows) };
-  const original = await c.query(
+  if (own.length) return { source: "company", unitKeys: own };
+  const original = await ask(
     `select distinct object_key as unit_key from catalog_aliases
-      where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%' and upper(value) in ($1, $2)
+      where kind = 'ma_goc' and retired_at is null and object_key like 'unt\\_%' and upper(value) = $1
       order by 1`,
-    [`${project}/${code}`.toUpperCase(), `${project}/${typed}`.toUpperCase()],
+    (each) => [`${project}/${each}`.toUpperCase()],
   );
-  if (original.rows.length) return { source: "catalog", unitKeys: keys(original.rows) };
+  if (original.length) return { source: "catalog", unitKeys: original };
   const read = await c.query(
     `select unit_key from catalog_units
       where subdivision_key = $1 and upper(building_name) = $2 and upper(unit_number) = $3

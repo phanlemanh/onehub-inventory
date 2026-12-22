@@ -319,9 +319,8 @@ describe("doc ma (E2)", () => {
       { project: "mau-du-an" },
     );
     const own = "stored code with a long dash is not asked for";
-    expect(asked[0], own).toEqual(expect.arrayContaining(["LK05–12", "LK05-12"]));
-    expect(asked[1], own).toEqual(
-      expect.arrayContaining(["MAU-DU-AN/LK05–12", "MAU-DU-AN/LK05-12"]),
-    );
+    const words = asked.map((values) => values[0]);
+    expect(words.slice(0, 2).sort(), own).toEqual(["LK05-12", "LK05–12"]);
+    expect(words.slice(2, 4).sort(), own).toEqual(["MAU-DU-AN/LK05-12", "MAU-DU-AN/LK05–12"]);
   });
 });
