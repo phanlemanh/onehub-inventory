@@ -74,7 +74,7 @@ case "${1:-}" in
   E20) group "AC-4 · the project picked is the project kept" vdb "$DBT" ;;
   E21) group "AC-10 · the remembered work area" vdb "$DBT" ;;
   E22) group "AC-10 · an import under way" vdb "$DBT" ;;
-  anh) browser 2 "anh · the pictures" 360 1440 ;;
+  anh) VNRE_ANH=1 browser 2 "anh · the pictures" 360 1440 ;;
   *)
     echo "usage: chay.sh <E1..E15|E17|E20..E22|anh>" >&2
     exit 2

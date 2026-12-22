@@ -40,9 +40,10 @@ function folder(files: Record<string, CatalogFile>): string {
 
 /** The real command, as `make nap-danh-muc` runs it. */
 function command(w: World, dir: string): { code: number | null; out: string } {
+  const { url: ownerUrl } = w.db;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    MIGRATE_DATABASE_URL: w.db.url,
+    MIGRATE_DATABASE_URL: ownerUrl,
     DATABASE_URL: w.db.appUrl,
   };
   delete env["DB"];

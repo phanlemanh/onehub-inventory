@@ -1,7 +1,7 @@
-// Row DT-11 (danh-muc-du-an-vnre), eval E7, on this lane's Postgres, signed in for real. The projects come from one load
+// Row DT-11 (danh-muc-du-an-vnre), eval E7 and the pictures of E16, on this lane's Postgres, signed in for real. The projects come from one load
 // of a fake VNRE that is closed before anybody types, so whatever the field shows comes from our own catalog. Each red
 // side is one pinned sentence. Values are read after a reload, from the screen and from the row.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -10,7 +10,9 @@ import { loadVnre, readAll, vnreAddress } from "../../db/scripts/nap-du-an-vnre"
 import { label } from "../../src/modules/company-config";
 import { LAYER_COPY, layerPartHref } from "../../src/modules/company-config/ui/copy";
 
+import { dungYen } from "../e2e/dung-yen";
 import { isPhone } from "../e2e/phone-list";
+import { chupAnh } from "../e2e/sua-trang";
 import { fakeVnre, type FakeProject } from "../fixtures/vnre/server";
 import { draftPanel, isAdd, openDraft, saveButton, startByHand } from "./them-can-ban-nhap";
 import {
@@ -187,5 +189,36 @@ test("AC-4 · pick a VNRE project", async ({ browser }, info) => {
   await dialog.getByRole("button", { name: LAYER_COPY.save, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await isIn(page, waiting, SECOND);
+  await context.close();
+});
+
+test("anh · the pictures", async ({ browser }, info) => {
+  test.skip(process.env["VNRE_ANH"] !== "1", "pictures only with VNRE_ANH=1");
+  test.skip(!["360", "1440"].includes(info.project.name), "pictures at 360 and 1440");
+  test.setTimeout(150_000);
+  const folder = "_acceptance/danh-muc-du-an-vnre/evidence";
+  mkdirSync(folder, { recursive: true });
+  await loadOnce();
+  const w = await world(info);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  await openInventory(page);
+  await openDraft(page);
+  await startByHand(page, `ZZ-${w.stamp}-1`);
+  const field = draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`).getByRole("combobox");
+  await typeProject(page, field, "hồ đoi");
+  const twins = options(page).filter({ hasText: SECOND.name });
+  await expect(twins).toHaveCount(2);
+  for (const [scheme, tail] of [
+    ["light", "sang"],
+    ["dark", "toi"],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await dungYen(page);
+    // The list closes when the field loses the focus: a picture without its two rows shows nothing.
+    await expect(twins, "the picture has no list").toHaveCount(2);
+    const path = join(folder, `o-du-an-${info.project.name}-${tail}.png`);
+    await chupAnh(page, { path });
+    expect(existsSync(path), "a picture is missing").toBe(true);
+  }
   await context.close();
 });
