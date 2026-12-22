@@ -620,6 +620,7 @@ describe("AC-8 · the word is Căn", () => {
   /** The states each of the three places has, written from the contract's table «Chỗ nào có gì». */
   const STATES: readonly [name: string, doors: Doors, draw: () => Promise<unknown>][] = [
     ["draft: empty", {}, inDraft("")],
+    ["draft: saved empty", {}, inDraft("", save)],
     ["draft: searching", { search: never }, inDraft("khu", () => wait(1500))],
     ["draft: search failed", { search: fail }, inDraft("khu")],
     ["draft: found by words", found, inDraft("khu")],
@@ -671,7 +672,7 @@ describe("AC-8 · the word is Căn", () => {
       window.history.replaceState(null, "", "/inventory");
       ran += 1;
     }
-    expect(ran).toBe(28);
+    expect(ran).toBe(29);
     // The check can fail, in either case of the word.
     for (const old of ["Mã căn", "Gõ mã căn."])
       expect(() => expectNewWord(old)).toThrow("the old word is back");

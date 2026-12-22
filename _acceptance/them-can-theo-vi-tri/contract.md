@@ -146,3 +146,5 @@ Quét hình thái trên bốn trục của issue #327, đối chiếu với mã 
 | tests/e2e-db/them-can-tren-luoi.spec.ts, tests/them-can-tren-luoi.test.ts | tên ô và câu lỗi có chữ «mã căn» |
 | tests/e2e-db/du-an-cho-khop.spec.ts, tests/du-an-cho-khop-o.test.tsx, tests/du-an-cho-khop-man.test.tsx | ô Dự án của bản nháp đứng trước toà và số căn; ca «để trống Dự án» của bản nháp theo Hỏi-2 |
 | src/modules/listings/ui/record-parts/draft-*.test.ts(x), src/modules/listings/unit-search.test.ts | chữ và luật của khe `draft-unit`; ca về mã giữ nguyên |
+| tests/them-can-kiem.test.ts | một dòng: câu nhắc khi lưu lúc ô «Căn» trống, «Gõ mã căn.» thành «Gõ hoặc chọn căn.» (chủ kho «Cho đổi», 22/12) |
+| tests/vong-doi-thao-tac.test.ts | thêm căn chờ khớp (`PendingUnit`) vào danh sách những thứ màn Bảng hàng hiển thị (chủ kho «Cho đổi», 22/12) |

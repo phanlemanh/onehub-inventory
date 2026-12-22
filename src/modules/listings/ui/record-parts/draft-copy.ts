@@ -24,8 +24,8 @@ export const DRAFT_COPY = {
   openRecord: "Mở hồ sơ",
   /** A pending unit of the company, in the list and once chosen: «S1.05-1260 · <PendingUnit>». */
   pendingLine: (code: string): string => `${code} · ${label("PendingUnit")}`,
-  /** A typed code that is empty once trimmed. */
-  codeEmpty: (): string => `Gõ ${lower(RECORD_COPY.unitCode(label("Unit")))}.`,
+  /** Save pressed with nothing typed in the search input (DT-6: it takes more than a code). */
+  codeEmpty: (): string => `Gõ hoặc chọn ${unitWord()}.`,
   /** A typed value longer than a pending unit takes (migration 010). */
   tooLong: (limit: number): string => RECORD_COPY.detailsTooLong(limit),
   /** Save pressed with a text typed but no unit chosen and no place pointed at. */
