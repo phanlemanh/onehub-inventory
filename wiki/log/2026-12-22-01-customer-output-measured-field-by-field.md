@@ -1,0 +1,1 @@
+Customer output measured field by field: PUBLIC_UNIT_FIELDS now drives publicUnit, and a changed internal field of Listing or Unit that moves any of five output layers fails by name — row DT-10, PR #398

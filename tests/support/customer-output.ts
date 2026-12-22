@@ -1,0 +1,321 @@
+// Roadmap row DT-10 (_acceptance/do-dau-ra-trang-khach, PRODUCT-INVARIANTS SP-4): what a customer receives, measured by
+// changing one internal field at a time. Everything the customer path builds is built twice from the same unit, the two
+// differing in that one field; an output that moves carries the field. Comparing two builds also catches a value that
+// changed form on the way (a number written the Vietnamese way, a choice turned into its label), which a search for a
+// canary string misses. The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import type { InventorySendProps } from "@/modules/sharing/ui";
+import type { InventoryData } from "@/modules/listings";
+import type { Listing, Unit } from "@/generated/ontology";
+import type * as SendInput from "@/app/(app)/inventory-send-input";
+import type * as InventoryView from "@/app/(app)/inventory-view";
+import type * as CustomerCopyDoor from "@/modules/sharing/customer-copy";
+import type * as Rule from "@/modules/sharing/public-unit";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+
+import { tempDir } from "./temp-dir";
+
+const ROOT = join(import.meta.dirname, "../..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+
+/** The generated types, as text: the list of fields comes from here when the test runs, so a new field is measured too. */
+export const ONTOLOGY = read("src/generated/ontology.ts");
+
+export type Entity = "Listing" | "Unit";
+export type Layer = "data" | "text" | "copy" | "page" | "copy-all";
+export const DATA_LAYERS: readonly Layer[] = ["data", "text"];
+export const COPY_LAYERS: readonly Layer[] = ["copy", "page", "copy-all"];
+type Values = Record<string, unknown>;
+type SentUnit = InventorySendProps["units"][string];
+
+/** The functions a unit's values go through on their way to the customer, in order. */
+export interface Doors {
+  publicUnit: typeof Rule.publicUnit;
+  publicUnitText: typeof Rule.publicUnitText;
+  customerCopies: typeof CustomerCopyDoor.customerCopies;
+  rowsOf: typeof InventoryView.rowsOf;
+  catalogAttributesOf: typeof InventoryView.catalogAttributesOf;
+  inventorySendInput: typeof SendInput.inventorySendInput;
+  /** The real function takes two arguments; the units are there for a broken copy that reads more than the texts. */
+  copyAllText: (greeting: string, texts: readonly string[], units: readonly SentUnit[]) => string;
+}
+
+/** The approved public inputs, written once: nine fields of the listing, and the five the catalog may stand in for. */
+export const PUBLIC_INPUTS: Readonly<Record<Entity, readonly string[]>> = {
+  Listing: [
+    "propertySubType",
+    "bedroomsTotal",
+    "buildingName",
+    "subdivisionName",
+    "livingArea",
+    "directionFaces",
+    "furnished",
+    "floor",
+    "listPrice",
+  ],
+  Unit: ["propertySubType", "bedroomsTotal", "livingArea", "directionFaces", "floor"],
+};
+
+/** Only one value lets a unit through the copy door, so it cannot be changed there; the data layers measure it. */
+export const NOT_IN_COPY_LAYERS = "Listing.standardStatus";
+
+/** Every field of a generated interface with its type; a string the generator marks as a date reads as "date". */
+export function fieldsOf(source: string, entity: Entity): { field: string; type: string }[] {
+  const block = new RegExp(`export interface ${entity} \\{([\\s\\S]*?)\\n\\}`).exec(source)?.[1];
+  if (!block) throw new Error(`${entity} interface not found in src/generated/ontology.ts`);
+  const out: { field: string; type: string }[] = [];
+  let date = false;
+  for (const line of block.split("\n")) {
+    if (/^\s*\/\*\* ISO date/.test(line)) date = true;
+    const m = /^ {2}(\w+)\??: (.+);$/.exec(line);
+    if (!m) continue;
+    out.push({ field: m[1]!, type: date && m[2] === "string" ? "date" : m[2]! });
+    date = false;
+  }
+  return out;
+}
+
+/** The fields that must never reach a customer: all of them but the public inputs. */
+export function internalFields(source: string, entity: Entity) {
+  return fieldsOf(source, entity).filter((f) => !PUBLIC_INPUTS[entity].includes(f.field));
+}
+
+/**
+ * Two different values of a field's own type. Numbers, and the numbers texts start with, lie in different floor bands,
+ * so a rule that only lets a band out still moves. A type not known here is an error: a field is never skipped.
+ */
+export function twoValues(
+  source: string,
+  entity: Entity,
+  field: string,
+  type: string,
+): [unknown, unknown] {
+  if (type === "string") return [`3-CANH-${field}-A`, `57-CANH-${field}-B`];
+  if (type === "date") return ["1987-03-14T04:05:06.000Z", "2031-11-25T04:05:06.000Z"];
+  if (type === "number") return [3, 57];
+  if (type === "boolean") return [true, false];
+  if (type.startsWith("Record<string, unknown>")) return [{ a: "[Tên]" }, { a: "0900 000 001" }];
+  const union = /^\w+$/.test(type) && new RegExp(`export type ${type} = ([^;]+);`).exec(source);
+  const choices = union ? [...union[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!) : [];
+  if (choices.length < 2) throw new Error(`no two values for ${entity}.${field}`);
+  return [choices[0], choices[1]];
+}
+
+export interface Base {
+  name: "full" | "empty";
+  listing: Values;
+  unit: Values;
+}
+
+/** What a listing needs to go to a customer at all (notSendableWhy). */
+const SENDABLE = {
+  id: "can-1",
+  standardStatus: "Active",
+  unitNumber: "[Mã]",
+  legalStatus: "[Sổ]",
+  occupantType: "Owner",
+  buildingName: "[Toà A]",
+  listPrice: 3_200_000_000,
+};
+
+/** Every internal field of an entity filled with its first value. */
+const filled = (source: string, entity: Entity): Values =>
+  Object.fromEntries(
+    internalFields(source, entity).map((f) => [
+      f.field,
+      twoValues(source, entity, f.field, f.type)[0],
+    ]),
+  );
+
+/**
+ * Two units to change fields on. The full one has every public value, the five attributes from the catalog, and every
+ * internal field filled. The empty one has no public value but the two a sendable unit must have, and no internal field
+ * it can do without, so a fallback («no area, take the lot size») runs.
+ */
+export function bases(source: string): Base[] {
+  return [
+    {
+      name: "full",
+      listing: {
+        ...filled(source, "Listing"),
+        ...SENDABLE,
+        subdivisionName: "[Dự án B]",
+        furnished: "Partially",
+      },
+      unit: {
+        ...filled(source, "Unit"),
+        upi: "upi-1",
+        livingArea: 68.5,
+        bedroomsTotal: 2,
+        directionFaces: "Đông Nam",
+        propertySubType: "Condominium",
+        floor: "15A",
+      },
+    },
+    { name: "empty", listing: { ...SENDABLE }, unit: { upi: "upi-1" } },
+  ];
+}
+
+/** The company's inventory holding this one unit, its link following the two ids. */
+function inventoryOf(listing: Values, unit: Values): InventoryData {
+  return {
+    current: [listing],
+    earlier: [],
+    listingUnits: [{ listingId: listing.id, upi: unit.upi }],
+    units: [unit],
+    keepers: {},
+  } as unknown as InventoryData;
+}
+
+/** The grid row of the unit, for the case that shows the rows are rebuilt from the changed unit. */
+export const rowOf = (doors: Doors, { listing, unit }: Pick<Base, "listing" | "unit">) =>
+  doors.rowsOf(inventoryOf(listing, unit))[0]!;
+
+const GREETING = "[Lời chào]";
+
+/**
+ * What each layer gives for one unit, built from nothing each time. The copy layers walk the inventory page's own path:
+ * rows, the catalog's values, the copy door, the panel's units, «Chép tất cả».
+ */
+export function outputs(
+  doors: Doors,
+  { listing, unit }: Pick<Base, "listing" | "unit">,
+  layers: readonly Layer[],
+  key = "the unit",
+): Partial<Record<Layer, string>> {
+  const out: Partial<Record<Layer, string>> = {};
+  if (layers.some((l) => DATA_LAYERS.includes(l))) {
+    const data = doors.publicUnit(listing as unknown as Listing, unit as unknown as Unit);
+    out.data = JSON.stringify(data);
+    out.text = doors.publicUnitText(data, PUBLIC_UNIT_WORDS);
+  }
+  if (layers.some((l) => COPY_LAYERS.includes(l))) {
+    const inventory = inventoryOf(listing, unit);
+    const catalog = doors.catalogAttributesOf(inventory);
+    const copy = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog)[0]?.copyText;
+    const sent = doors.inventorySendInput(inventory.current, doors.rowsOf(inventory), catalog);
+    const panel = sent.units[listing.id as string];
+    if (!copy || !panel?.copyText) throw new Error(`no copy was built for ${key}`);
+    out.copy = copy;
+    out.page = panel.copyText;
+    out["copy-all"] = doors.copyAllText(GREETING, [panel.copyText], [panel]);
+  }
+  return Object.fromEntries(layers.map((l) => [l, out[l]]));
+}
+
+/** The base with one field of one entity set. */
+export const withField = (base: Base, entity: Entity, field: string, value: unknown): Base =>
+  entity === "Listing"
+    ? { ...base, listing: { ...base.listing, [field]: value } }
+    : { ...base, unit: { ...base.unit, [field]: value } };
+
+/** Two floors of one band: the floor itself is internal, only its band is public. */
+export const SAME_BAND = ["15A", "16"] as const;
+
+/**
+ * Changes every internal field, one at a time, on each base, and names each that moved a layer. `compared` lists the
+ * fields changed; the raw floor is measured with them, by two floors of one band, and is not in that list.
+ */
+export function leaks(
+  doors: Doors,
+  source: string,
+  layers: readonly Layer[],
+  on: readonly Base[] = bases(source),
+): { found: string[]; compared: string[] } {
+  const compared: string[] = [];
+  const changes: { entity: Entity; field: string; values: readonly [unknown, unknown] }[] = [];
+  const copies = layers.some((l) => COPY_LAYERS.includes(l));
+  for (const entity of ["Listing", "Unit"] as const) {
+    for (const { field, type } of internalFields(source, entity)) {
+      if (copies && `${entity}.${field}` === NOT_IN_COPY_LAYERS) continue;
+      changes.push({ entity, field, values: twoValues(source, entity, field, type) });
+      compared.push(`${entity}.${field}`);
+    }
+    changes.push({ entity, field: "floor", values: SAME_BAND });
+  }
+  const found = new Set<string>();
+  for (const { entity, field, values } of changes)
+    for (const base of on) {
+      const key = `${entity}.${field}`;
+      const [a, b] = values.map((v) =>
+        outputs(doors, withField(base, entity, field, v), layers, key),
+      );
+      for (const layer of layers)
+        if (a![layer] !== b![layer])
+          found.add(`internal field reached the customer: ${layer} ${key}`);
+    }
+  return { found: [...found], compared };
+}
+
+/** The keys of the public data that its own list does not name. */
+export function assertOnlyListed(unit: object, list: readonly string[]): void {
+  for (const key of Object.keys(unit))
+    if (!list.includes(key)) throw new Error(`public data carries a key outside the list: ${key}`);
+}
+
+// ---- Broken copies of the source: the measure must go red on them. ----
+
+/** The files of the path, and how a copy reads its neighbours: another copy when that file is copied too. */
+const COPIED = {
+  "public-unit.ts": { from: "src/modules/sharing/public-unit.ts", imports: [] },
+  "customer-copy.ts": {
+    from: "src/modules/sharing/customer-copy.ts",
+    imports: [
+      ['from "./pick"', 'from "@/modules/sharing/pick"'],
+      ['from "./public-unit"', 'from "./public-unit.ts"'],
+    ],
+  },
+  "inventory-view.ts": { from: "src/app/(app)/inventory-view.ts", imports: [] },
+  "inventory-send-input.ts": {
+    from: "src/app/(app)/inventory-send-input.ts",
+    imports: [
+      ['from "@/modules/sharing"', 'from "./sharing.ts"'],
+      ['from "./public-unit-words"', 'from "@/app/(app)/public-unit-words"'],
+    ],
+  },
+  "copy-text.ts": {
+    from: "src/modules/sharing/ui/copy-text.ts",
+    imports: [['from "../../../generated/labels"', 'from "@/generated/labels"']],
+  },
+} as const satisfies Record<
+  string,
+  { from: string; imports: readonly (readonly [string, string])[] }
+>;
+export type CopiedFile = keyof typeof COPIED;
+export type Edit = readonly [file: CopiedFile, find: string, put: string];
+
+function replaceOnce(text: string, find: string, put: string, file: string): string {
+  if (text.split(find).length !== 2 || find === put)
+    throw new Error(`the edit changed nothing: ${file}: ${find}`);
+  return text.replace(find, () => put);
+}
+
+/** The whole path copied into a temporary folder with `edits` made, its files reading each other. */
+export async function brokenDoors(
+  edits: readonly Edit[],
+): Promise<Doors & { PUBLIC_UNIT_FIELDS: readonly string[] }> {
+  const dir = tempDir("dt10-");
+  // What the page imports from the sharing module, taken from the copies.
+  writeFileSync(
+    join(dir, "sharing.ts"),
+    'export { customerCopies } from "./customer-copy.ts";\nexport { notSendableWhy } from "@/modules/sharing/pick";\n',
+  );
+  for (const [file, { from, imports }] of Object.entries(COPIED)) {
+    let text = read(from);
+    for (const [, find, put] of edits.filter((e) => e[0] === file))
+      text = replaceOnce(text, find, put, file);
+    for (const [find, put] of imports) text = replaceOnce(text, find, put, file);
+    writeFileSync(join(dir, file), text);
+  }
+  const load = (file: CopiedFile) => import(/* @vite-ignore */ join(dir, file));
+  const [rule, copy, view, page, all] = await Promise.all([
+    load("public-unit.ts"),
+    load("customer-copy.ts"),
+    load("inventory-view.ts"),
+    load("inventory-send-input.ts"),
+    load("copy-text.ts"),
+  ]);
+  return { ...rule, ...copy, ...view, ...page, ...all };
+}
