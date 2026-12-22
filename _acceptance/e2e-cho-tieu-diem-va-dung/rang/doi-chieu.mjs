@@ -187,7 +187,7 @@ function results(report) {
             title: spec.title,
             project: t.projectName,
             status: r.status === "passed" || r.status === "skipped" ? r.status : "failed",
-            error: err.split("\n").filter((l) => l.trim()).slice(0, 6).join(" ⏎ "),
+            error: err.split("\n").filter((l) => l.trim()).slice(0, 16).join(" ⏎ "),
           });
         }
   };
