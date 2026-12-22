@@ -2,7 +2,7 @@
 // shared catalog made for this one test. Their names carry the test's mark, one word nobody else has, so a search by words
 // answers with this test's places alone. Below it, where the three fields are on the page, how a person fills them, and the
 // checks whose red sentence evals.yaml pins. Test data only: `[MAU]`, `[Tên]`, example.test.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
@@ -40,9 +40,8 @@ export async function placesWorld(tag: string, roles: readonly Role[]): Promise<
   const mark = `m${tag}${made}${Date.now().toString(36)}`;
   const star = { slug: `mau-sao-${mark}`, name: `[MAU] Phố Sao ${mark}` };
   const isle = { slug: `mau-dao-${mark}`, name: `[MAU] Đảo Xanh ${mark}` };
-  const [a, b, c, d] = randomBytes(4);
-  const letter = (n: number) => String.fromCharCode(65 + (n % 26));
-  const row = `${letter(a!)}${letter(b!)}${letter(c!)}${100 + (d! % 900)}`;
+  const letter = () => String.fromCharCode(65 + randomInt(26));
+  const row = `${letter()}${letter()}${letter()}${randomInt(100, 1000)}`;
   const key = (prefix: "bld" | "unt") => mintKey(prefix, Date.now(), [...randomBytes(16)]);
   const towers = [
     {
