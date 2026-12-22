@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 
 import { xlsxOf } from "../fixtures/nhap-excel/xlsx-sinh";
 
+import { dungYen } from "./dung-yen";
 import { chupAnh } from "./sua-trang";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -74,9 +75,7 @@ test("nap-tep-loi-excel-moi (E4): pictures of the new errors, axe clean", async 
     "#CALC!",
     "#UNKNOWN!",
   ]);
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== "running"),
-  );
+  await dungYen(page);
   const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude("nextjs-portal").analyze();
   expect(
     axe.violations.map((v) => v.id),
