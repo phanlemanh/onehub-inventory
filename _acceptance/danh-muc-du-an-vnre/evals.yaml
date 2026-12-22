@@ -1,0 +1,213 @@
+schema_version: 1
+feature_slug: danh-muc-du-an-vnre
+# The record's own command is _acceptance/danh-muc-du-an-vnre/rang/chay.sh E<n>. Evals with a database run on the lane's Postgres (DB_LANE, DB_PORT) and share one lock,
+# so long_running gives the last one its time. VNRE is always the fake server of tests/fixtures/vnre; every project name carries [MAU].
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E1
+    paths: ["db/scripts/nap-du-an-vnre.ts", "src/modules/catalog/**", "tests/danh-muc-du-an-vnre.test.ts", "tests/fixtures/vnre/**"]
+    expected: "exit 0; đơn vị «vnre reader» với máy chủ giả chạy thật trên máy: danh sách viết trước 0, 1, 99, 100, 101 và 250 dự án → đúng tập mã và đúng số lượt gọi; một mã lặp ở hai trang → một dự án; tên trống → bỏ qua và đếm; mọi trường khác trống → vẫn nhận; bảng ghép tên với dự án sẵn có viết trước (trùng một-một · khác dấu · hai dự án VNRE cùng tên · hai dự án sẵn có cùng tên · không trùng) ra đúng quyết định gắn hay tạo. Chiều đỏ: dừng ở trang đầu → đỏ với 'read 100 of 250 projects'; gắn khi VNRE có hai dự án cùng tên → đỏ với 'joined an ambiguous name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E2
+    long_running: 30
+    paths: ["db/scripts/nap-du-an-vnre.ts", "src/modules/catalog/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts", "tests/fixtures/vnre/**"]
+    expected: "exit 0; db «AC-1 · load twice»: nạp 250 dự án [MAU] từ máy chủ giả → bảng có đúng 250 dự án kèm mã, phường, chủ đầu tư, số toà bằng đáp án; nạp lại → số dòng và khoá không đổi; đổi một tên ở máy chủ giả rồi nạp → tên mới, khoá cũ, căn đang mang nó đọc ra tên mới; dự án từ tệp trùng tên → một dự án, giữ khoá và tên của tệp, có mã VNRE. Chiều đỏ: khoá lấy từ tên → đỏ với 'unit lost its project after a rename'; bỏ ghép tên → đỏ với '2 catalog projects for one name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E3
+    long_running: 30
+    paths: ["db/scripts/nap-du-an-vnre.ts", "src/modules/catalog/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts", "tests/fixtures/vnre/**"]
+    expected: "exit 0; db «AC-2 · a failed load changes nothing» trên mười ca viết trước (401 · 403 · 429 · 500 · 503 · quá giờ · đứt ở trang 2 · không phải JSON · một dòng sai khuôn · danh sách trống) cộng hai ca biên của ngưỡng (vắng đúng 10% → nhận, vắng 11% → từ chối): ở mỗi ca bị từ chối, băm mọi dòng danh mục trước và sau bằng nhau, mã thoát 1, dòng in có lý do đúng ca và không chứa khoá giả; địa chỉ http ngoài máy hay tên máy khác VNRE → từ chối trước khi gửi, máy chủ giả đếm 0 lượt. Bài khẳng định đủ mười hai ca; đối chứng dương là một lần nạp đủ có đổi bảng. Chiều đỏ: ghi theo từng trang → đỏ với 'catalog changed after a failed load'; in cả yêu cầu khi lỗi → đỏ với 'the key was printed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-2
+    executor: test
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E4
+    paths: ["tools/deploy/**", "db/scripts/nap-du-an-vnre.ts", "docs/van-hanh/README.md", ".env.example", "mk/**"]
+    expected: "exit 0; đơn vị «deploy step vnre» với lệnh giả: nạp được → bước xanh; nạp hỏng → bước vẫn xanh, có dòng «giữ danh mục dự án cũ» kèm lý do, các bước sau vẫn chạy; chưa có khoá → dòng «bỏ qua», lệnh nạp không được gọi; khoá không vào biến của máy chủ web và không hiện ở dòng nào; `make dat-khoa` nhận khoá này là tuỳ chọn; `.env.example` và sổ tay vận hành có tên biến. Chiều đỏ: để lỗi nạp chặn bản lên → đỏ với 'deploy stopped by VNRE'; đẩy khoá sang máy chủ web → đỏ với 'VNRE_API_KEY pushed to Vercel'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E5
+    long_running: 30
+    paths: ["db/scripts/nap-du-an-vnre.ts", "src/modules/catalog/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts", "tests/fixtures/vnre/**"]
+    expected: "exit 0; db «AC-3 · a project leaves the list»: ba sàn (chưa dùng · đang có căn · đã nối tên mình vào), bỏ dự án khỏi máy chủ giả rồi nạp → sàn một tìm không thấy và gửi thẳng khoá thì bị từ chối; sàn hai và ba tìm thấy và gán được căn mới; căn đang có giữ dự án, sửa giá lần chào vẫn lưu; dự án có lại → cả ba thấy. Chiều đỏ: xoá hay ẩn với mọi sàn → đỏ với 'a company lost the project its units are in'; không ẩn → đỏ với 'a project VNRE dropped is still offered'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-4
+    executor: test
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E6
+    paths: ["src/modules/company-config/**", "tests/danh-muc-du-an-vnre.test.ts", "tests/danh-muc-du-an-vnre-o.test.tsx"]
+    expected: "exit 0; đơn vị «tell two projects apart» trên bảng viết trước tám ca (không trùng, có phường · không trùng, không phường · trùng, khác phường · trùng, cùng phường khác chủ đầu tư · trùng, chỉ khác số toà · trùng, một bên trống hết · trùng, giống hết · ba dự án trùng): chữ của mỗi dòng bằng đáp án và mọi cặp dòng khác nhau; trường trống không để lại dấu chấm giữa thừa. Chiều đỏ: chỉ dùng phường → đỏ với 'two rows read the same'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-4
+    executor: script
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E7
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/modules/catalog/**", "db/migrations/**", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
+    expected: "exit 0; e2e «AC-4 · pick a VNRE project» ở 360 và 1440, sau một lần nạp từ máy chủ giả rồi tắt máy chủ ấy: ở bản nháp, hồ sơ và hộp «Gán dự án», gõ tên sai dấu → dòng có phường, chọn, lưu, tải lại → hồ sơ và Bảng hàng hiện đúng dự án; hai dự án [MAU] trùng tên → hai dòng khác chữ, chọn dòng thứ hai thì căn mang đúng mã thứ hai. Quét nguồn `src/`: không chỗ nào gọi địa chỉ VNRE hay đọc khoá. Chiều đỏ: ô gọi VNRE → đỏ với 'the project field needs VNRE'; lấy dòng đầu khi trùng tên → đỏ với 'picked the other project of that name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E8
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-5 · link once»: dự án sàn tự tạo có 2.000 căn đang dùng, 3 căn đã ngừng dùng và 5 căn ở dự án khác → nối một lần thì đúng 2.000 căn mang dự án danh mục, 8 căn kia không đổi, số trả về bằng đáp án; căn có đúng một mã trong dự án danh mục thì khớp, đối chứng căn không có mã thì chờ; ép hỏng sau khi đã đổi căn → 0 căn đổi, dự án chưa nối; hai lời gọi cùng lúc sang hai dự án, lặp 20 lần → đúng một chỗ nối, lời sau bị từ chối kèm tên dự án đã nối; danh mục có dự án trùng tên mà không ai bấm → chưa căn nào đổi; đích là phân khu hay khoá lạ → từ chối. Chiều đỏ: bỏ khoá dòng → đỏ với 'one project linked twice'; tự nối khi trùng tên → đỏ với 'units moved without a person'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-5
+    covers: [AC-5, AC-7]
+    executor: script
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E9
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/app/**", "db/migrations/**", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
+    expected: "exit 0; e2e «AC-5 AC-7 · link and take back» ở 360 và 1440: Cài đặt → Dự án chờ khớp có dòng [MAU] kèm số căn và «Có trong danh mục»; mở hộp → câu nói 3 căn sẽ chuyển, chưa dự án nào được chọn, bấm lưu ngay → câu lỗi ở ô, 0 lời ghi; chọn, lưu → câu kết quả đúng số, tải lại → dòng ghi dự án đã nối, Bảng hàng hiện dự án danh mục ở cả 3 căn; gỡ → hỏi lại, xác nhận → 3 căn về tên cũ sau khi tải lại; lưu trả 500 → hộp giữ lựa chọn và nói hỏng. Chiều đỏ: chọn sẵn dự án trùng tên → đỏ với 'a project was chosen for the person'; đếm sai → đỏ với 'the dialog said <n> units, moved <m>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E10
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-6 · the company's own name»: sau khi nối, bốn cách viết của tên cũ gửi vào cửa tìm và cửa thêm căn → đều ra dự án đã nối, số dự án sàn tự tạo không tăng, căn mới nhớ mình đến qua tên ấy; danh mục có dự án khác trùng đúng tên ấy → gửi tên thì vào dự án đã nối, tìm thì thấy cả hai; sàn khác gửi cùng tên → không ra chỗ nối này; sau khi gỡ, tên ấy lại là dự án của sàn. Chiều đỏ: xét danh mục trước tên gọi riêng → đỏ với 'the own name went to another project'; bỏ điều kiện sàn → đỏ với 'another company name was read'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-7
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E11
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-7 · take a link back» trên sáu loại căn viết trước (chờ · khớp nhờ chỗ nối · thêm sau bằng tên cũ · người đã đổi dự án sau khi nối · lần chào đã chuyển sang căn danh mục · căn danh mục khác cùng dự án, không đến qua tên ấy): gỡ → ba loại đầu về dự án của sàn và không còn khớp, ba loại sau không đổi dòng nào, hai số trả về bằng đáp án; băm giá, trạng thái, người giữ của mọi lần chào trước và sau bằng nhau; gỡ rồi nối sang dự án khác được; gỡ dự án chưa nối → từ chối. Chiều đỏ: trả về mọi căn của dự án danh mục → đỏ với 'a unit that never came through the link moved'; giữ căn đã khớp → đỏ với 'a unit stayed matched after the link was taken back'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-8
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E12
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/catalog/**", "src/modules/listings/**", "db/**", "src/app/api/v1/**", "ontology/actions.yaml", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; bộ kiểm cách ly của dãy xanh và có ca cho cột nối, cột «đến qua dự án nào» và bảng nguồn; db «AC-8 · roles and two companies»: bốn vai × hai cửa nối và gỡ, tám ô bằng bảng viết trước, Đầu khách 403 và 0 dòng đổi; sàn B gửi mã dự án tự tạo của sàn A vào cả hai cửa → từ chối như mã không có; sàn A nối thì băm căn và câu trả lời ô tìm của sàn B không đổi; vai ứng dụng thêm, sửa, xoá ở danh mục và bảng nguồn → bị từ chối; đối chứng dương sàn A tự nối được. Chiều đỏ: bỏ luật sàn ở quyền sửa → đỏ với 'company B changed a project of company A'; bỏ kiểm quyền → đỏ với 'BuyerAgent linked a project: 200'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-8
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E13
+    long_running: 30
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/company-config/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-8 · the customer never sees it»: căn ở dự án VNRE có đủ phường, chủ đầu tư, số toà, và căn đến qua tên gọi riêng → dựng phần trang khách và bản chép thật rồi đọc đầu ra: có tên dự án danh mục (đối chứng dương), không có giá trị nào của sáu trường viết trước. Bài khẳng định đủ sáu trường × hai đầu ra. Chiều đỏ: đưa phường vào phần trang khách → đỏ với 'the customer page carries <trường>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-9
+    executor: test
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E14
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/catalog/**", "src/modules/listings/**", "tests/**", "db/migrations/**"]
+    expected: "exit 0; các bài cũ về dự án, thêm căn, gán, Cài đặt và nạp danh mục từ tệp xanh, số bài không giảm so với commit gốc, tệp bài cũ bị đổi đều nằm trong bảng «Bài cũ đổi»; quét nguồn: `src/modules/listings` không còn câu đọc bảng dự án danh mục hay bảng dự án sàn tự tạo; câu trả lời của Cài đặt không còn danh sách dự án danh mục. Chiều đỏ: thêm lại một câu đọc thẳng → đỏ với 'listings reads a project table'; sửa một bài ngoài bảng → đỏ với 'old test changed outside the list'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E15
+    criterion: AC-9
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E15
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/catalog/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-9 · a thousand projects»: danh mục 1.000 dự án [MAU], 20 lượt tìm bằng năm chữ viết trước → mỗi lượt đúng tập đáp án, trung vị không quá 300 ms, in cả trung vị lẫn lượt chậm nhất. Chiều đỏ: chèn chờ 400 ms ở phép tìm → đỏ với 'project search median'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E16
+    criterion: AC-4
+    covers: [AC-4, AC-5, AC-7]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.ui-check
+    cmd: config:executors.ui-check
+    steps:
+      - "Ảnh do `bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh anh` chụp ở đúng commit được chấm, trên bản dựng thật đã đăng nhập, dữ liệu [MAU]."
+      - "Mở từng ảnh trong evidence/ và so với ảnh lối đã chọn trong phac/."
+    paths: ["src/modules/company-config/ui/**", "src/modules/listings/ui/**"]
+    expected: "Đủ 24 ảnh (danh sách, hộp nối, đã nối, hỏi gỡ, phần trống, ô Dự án có hai dự án trùng tên × 360 và 1440 × sáng và tối); lệnh chụp đỏ khi thiếu ảnh nào. Bố cục đúng ảnh lối chủ kho chọn ở Cổng Phạm vi; đọc được ngay dự án nào đã nối, nối với đâu; hai dự án trùng tên phân biệt được bằng chữ; tên dài và phường không đè nhau; phần mới cùng kiểu với «Căn chờ khớp»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+
+  - id: E17
+    criterion: AC-9
+    covers: [AC-8, AC-9]
+    executor: script
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E17
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/app/**", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
+    expected: "exit 0; e2e «AC-9 · keyboard, axe and widths»: chỉ bằng bàn phím mở phần mới, nối và gỡ; Đầu khách đọc được danh sách, không có nút nối lẫn gỡ; axe không lỗi nặng, không cuộn ngang ở 360, 414, 1024 và 1440, sáng và tối. Chiều đỏ: bỏ cổng quyền của nút → đỏ với 'a link button for a role without the right'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E18
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/company-config/ui/**"]
+    expected: "exit 0; không hex thô ở tệp giao diện hàng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E19
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luoi.md", "src/modules/company-config/ui/**"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E20
+    criterion: AC-4
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
+    cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E20
+    long_running: 30
+    paths: ["src/modules/company-config/**", "src/modules/catalog/**", "src/modules/listings/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre.db.test.ts"]
+    expected: "exit 0; db «AC-4 · the project picked is the project kept»: tìm một tên có hai dự án → cửa trả cả hai kèm phường, chủ đầu tư, số toà, mã; ghi căn mới, đổi dự án ở hồ sơ và gán nhiều căn bằng khoá của dự án thứ hai → cả ba lối, cột dự án của căn mang đúng khoá thứ hai; gửi khoá của phân khu hay khoá lạ → từ chối, 0 dòng đổi. Chiều đỏ: tìm dự án theo tên lúc ghi → đỏ với 'the unit went to the other project of that name'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

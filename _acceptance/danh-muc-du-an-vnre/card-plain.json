@@ -1,0 +1,70 @@
+{
+ "feature_plain": "Đầu chủ chọn được dự án từ danh sách của VNRE. Dự án sàn đã tự tạo thì nối một lần, mọi căn chuyển theo.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ đưa danh sách dự án của VNRE vào danh mục chung. Chạy lại không sinh dự án trùng; VNRE đổi tên thì căn không mất dự án."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ giữ nguyên danh mục khi VNRE hỏng, hết lượt hay trả thiếu. Việc ấy không chặn đưa bản lên, và khoá không bị lộ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ thôi gợi ý dự án VNRE không còn liệt kê cho sàn chưa dùng. Sàn đang có căn ở đó thì không mất gì."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho chọn dự án VNRE ở ô Dự án đang có, kèm phường. Hai dự án cùng tên luôn phân biệt được."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho nối một dự án sàn tự tạo với danh mục một lần, nói trước bao nhiêu căn chuyển. Máy không tự nối."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ nhớ tên cũ của sàn: gõ tên ấy ra dự án đã nối, không sinh dự án thứ hai."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ có nút «Gỡ nối» khi nối nhầm: căn về dự án cũ của sàn, không mất lần chào nào."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ giữ đúng quyền: Đầu chủ, Trưởng nhóm, Quản trị sàn nối được; Đầu khách chỉ xem. Sàn khác và khách không thấy gì."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ các lối cũ chạy như trước, và ô tìm vẫn nhanh khi có 1.000 dự án."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "Chưa lấy toà, căn, giá hay tin rao của VNRE; chỉ lấy danh sách dự án."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa đọc dự án từ tệp nạp; đó là hàng NT-D. Căn chưa có dãy là hàng DT-9."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa tự nhận ra hai dự án VNRE đã gộp làm một, vì VNRE không báo."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa nạp theo lịch hằng ngày, chưa có màn quản lý danh mục chung."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa cho thêm tay một mã căn vào dự án sàn tự tạo khi danh mục có mã ấy ở dự án khác."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chưa có phân khu, chưa lọc căn theo phường."
+  }
+ ],
+ "scope_plain": "Đủ để sàn có sẵn dự án mà chọn ở bản thử trước 25/12. Bản chính thức chờ VNRE trả lời về điều khoản, nếu anh giữ khuyến nghị ở Hỏi-4.",
+ "coverage_plain": "Đã quét năm mặt: dự án giữa hai lần nạp, các kiểu trùng tên, các kiểu VNRE hỏng, từng loại căn khi nối và gỡ, và từng vai của hai sàn.",
+ "gap_probe_plain": ""
+}
