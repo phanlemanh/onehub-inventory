@@ -321,7 +321,7 @@ def main() -> int:
         return 2
     out = pathlib.Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    kind = {n: "db" if DBT in c[2] else "web" if WEB in c[2] else "unit" for n, c in CASES.items()}
+    kind = {n: "db" if "vitest.db.config.ts" in c[2] else "web" if WEB in c[2] else "unit" for n, c in CASES.items()}
     asked = sys.argv[2:] or list(KINDS)
     names = [n for n in CASES if n in asked or kind[n] in asked]
     if unknown := set(asked) - {*KINDS, *CASES}:

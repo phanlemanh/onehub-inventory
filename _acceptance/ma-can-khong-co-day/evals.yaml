@@ -61,7 +61,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E6
     layer: backend-effect
     long_running: 30
-    paths: ["src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "src/modules/listings/add-listing.ts", "src/modules/listings/listings-http.ts", "tests/db/ma-can-khong-co-day.db.test.ts", "tests/db/mot-can-mot-lan-chao.db.test.ts", "db/**"]
+    paths: ["src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "tests/db/ma-can-khong-co-day.db.test.ts", "db/**"]
     expected: "exit 0; ba lúc tự khớp, mỗi lúc một ca; mã dạng B12-07-08 có căn hộ cùng mã ở dự án khác vẫn khớp vào căn của dự án đã gán; căn chưa có dự án vẫn chờ; dòng nạp có mã ở cả hai loại thì màn xem trước hỏi, 0 căn được gắn; băm các dòng của sàn B trước và sau bằng nhau. Chiều đỏ: giữ điều kiện mã hai phần → 'waiting unit with an apartment-like code never matched'; khớp không cần dự án → 'matched without a project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

@@ -17,6 +17,10 @@ ALLOWED = {
     # of a project, again), so each line gains that name and loses none.
     ("tests/db/danh-muc.db.test.ts", 'system: ["node_type", "parent_type"],'): 1,
     ("tests/db/danh-muc.db.test.ts", 'catalog_nodes: ["name", "node_type", "parent_type", "slug", "subdivision_slug"],'): 1,
+    # The count of functions the API role may run: migration 067 adds the two that say which units are on offer. No test
+    # of an apartment or of a unit in a row says it. While DT-9 stood on NT-D, that row carried this line.
+    ("tests/db/bang-quyen.db.test.ts", "// caller): thirty-two."): 1,
+    ("tests/db/bang-quyen.db.test.ts", "expect(r.scanned).toBe(32);"): 1,
 }
 
 

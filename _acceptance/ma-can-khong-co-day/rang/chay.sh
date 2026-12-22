@@ -41,6 +41,36 @@ browser() {
   printf '%s\n' "$out" | grep -qE "^ *$want passed" || { echo "fewer than $want cases passed" >&2; exit 1; }
 }
 
+# every_db: all of tests/db. One after another they take over an hour, so files that are independent run in three lanes;
+# those that touch the roles of the cluster, share a database name with another file or measure time run alone after them.
+# Every file must have passed in exactly one lane: fewer files than the folder holds is red.
+every_db() {
+  local out=.acceptance-runs/ma-can-khong-co-day/moi-bai-csdl bad=0 n pids=() all ran
+  mkdir -p "$out"
+  python3 - "$out" <<'PY'
+import glob, pathlib, re, sys
+ALONE = re.compile(r"(vai-|mat-khau|chu-khong|thu-quyen|cach-ly|sao-luu|migrate|khoa-ban-giao|moi-nguoi|dang-nhap|bang-quyen|hoan-tac-lan-nhap-lon)")
+TOGETHER = re.compile(r"(nhap-tep-ghep-cot|ghep-cot-noi-ro)")  # one database name between them
+files = sorted(glob.glob("tests/db/*.db.test.ts"))
+name = lambda f: f.split("/")[-1]
+lanes = {"alone": [f for f in files if ALONE.match(name(f))], "a": [f for f in files if TOGETHER.match(name(f))], "b": [], "c": []}
+for f in sorted(set(files) - set(lanes["alone"]) - set(lanes["a"]), key=lambda f: -pathlib.Path(f).stat().st_size):
+    min((lanes[n] for n in "abc"), key=lambda l: sum(pathlib.Path(x).stat().st_size for x in l)).append(f)
+for n, l in lanes.items():
+    pathlib.Path(sys.argv[1], f"{n}.txt").write_text("\n".join(l) + "\n")
+PY
+  # shellcheck disable=SC2046
+  for n in a b c; do vdb $(cat "$out/$n.txt") >"$out/$n.log" 2>&1 & pids+=($!); done
+  for n in "${pids[@]}"; do wait "$n" || bad=1; done
+  # shellcheck disable=SC2046
+  vdb $(cat "$out/alone.txt") >"$out/alone.log" 2>&1 || bad=1
+  for n in a b c alone; do cat "$out/$n.log"; done
+  all=$(find tests/db -maxdepth 1 -name '*.db.test.ts' | wc -l)
+  ran=$(sed $'s/\x1b\\[[0-9;]*m//g' "$out"/{a,b,c,alone}.log | sed -nE 's/^ *Test Files .*[^0-9]([0-9]+) passed.*/\1/p' | paste -sd+ - | bc)
+  echo "every_db: $((ran + 0)) of $((all + 0)) test files passed"
+  [ "$bad" = 0 ] && [ "$((ran + 0))" = "$((all + 0))" ]
+}
+
 case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | E13 | anh) one_at_a_time ;; esac
 
 case "${1:-}" in
@@ -87,7 +117,7 @@ case "${1:-}" in
   E11)
     lane bash db/scripts/cach-ly.sh
     group "vai api" vdb "$DBT"
-    vdb
+    every_db
     ;;
   E12)
     python3 _acceptance/ma-can-khong-co-day/rang/bai-cu.py
