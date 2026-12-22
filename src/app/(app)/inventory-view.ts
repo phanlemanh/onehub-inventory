@@ -15,18 +15,25 @@ import {
 import { inventoryRows, type BuildingPlace, type ListingRecordData } from "@/modules/listings/ui";
 
 /**
- * One grid row per current listing. A unit waiting for the catalog in a building the catalog knows takes that building's
- * complex (row DT-9): the tree has it under that complex, and a complex with units in no row opens by its name.
+ * The same data, where a unit waiting for the catalog in a building the catalog knows takes that building's complex (row
+ * DT-9): the tree has it under that complex, and a complex with units in no row opens by its name.
  */
-export function rowsOf(data: InventoryData) {
+function withKnownComplexes(data: InventoryData): InventoryData {
   const complexOf = new Map(placesOf(data).map((p) => [`${p.project}|${p.building}`, p.complex]));
+  const units = data.units.map((u) => {
+    const complexName = u.complexName ?? complexOf.get(`${u.subdivisionName}|${u.buildingName}`);
+    return complexName === undefined ? u : { ...u, complexName };
+  });
+  return { ...data, units };
+}
+
+/** One grid row per current listing. */
+export function rowsOf(read: InventoryData) {
+  const data = withKnownComplexes(read);
   return inventoryRows({
     listings: data.current,
     listingUnits: data.listingUnits,
-    units: data.units.map((u) => {
-      const complexName = u.complexName ?? complexOf.get(`${u.subdivisionName}|${u.buildingName}`);
-      return complexName === undefined ? u : { ...u, complexName };
-    }),
+    units: data.units,
   });
 }
 
