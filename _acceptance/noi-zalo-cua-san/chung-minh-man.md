@@ -1,6 +1,6 @@
 # Chứng minh màn — noi-zalo-cua-san
 
-Dáng của màn là lời chủ kho ở Hỏi-2; dòng `Chọn` để trống tới khi chủ kho chọn. Ảnh so ba lối: `anh/so-loi-1440.jpg`,
+Dáng của màn là lời chủ kho ở Hỏi-2: chọn lối A, 22/12/2026. Ảnh so ba lối: `anh/so-loi-1440.jpg`,
 `anh/so-loi-360.jpg`.
 
 ## Màn company-zalo
@@ -21,7 +21,7 @@ Dáng của màn là lời chủ kho ở Hỏi-2; dòng `Chọn` để trống t
 
 | Hướng | Ảnh | Chọn |
 | --- | --- | --- |
-| A — hàng cài đặt, mã trong hộp | anh/loi-A-da-noi-1440.png | |
+| A — hàng cài đặt, mã trong hộp | anh/loi-A-da-noi-1440.png | x |
 | B — mã nằm ngay trong trang | anh/loi-B-cho-quet-1440.png | |
 | C — một thẻ gọn, mã trong hộp (theo `settings-16`) | anh/loi-C-da-noi-1440.png | |
 
