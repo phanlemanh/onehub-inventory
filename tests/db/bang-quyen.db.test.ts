@@ -74,7 +74,8 @@ type Seen = "company" | "own" | null;
 // table door, − 4 + 12.
 // Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors
 // × 4 roles — 8.
-const DB_CELLS = 580; // row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row DT-11: the source of each catalog project (migration 069), read under readCatalog, 1 door × 4 roles — 4.
+const DB_CELLS = 584; // row DT-11: + 4; row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -146,6 +147,11 @@ function catalogFixture(w: World): Promise<{ unit: string; codeA: string }> {
     p = (async () => {
       const c = sampleCatalog();
       for (const s of catalogLoadStatements(c)) await w.db.owner.query(s.text, s.values);
+      // Row DT-11: where one of its projects comes from.
+      await w.db.owner.query(
+        `insert into catalog_project_sources (source, source_id, subdivision_key, name)
+         select 'vnre', 'mau-1', slug, name from catalog_nodes where node_type = 'project' order by slug limit 1`,
+      );
       const unit = c.units[0]!.unitKey;
       const add = (company: string) =>
         w.db.owner.query(
@@ -920,6 +926,8 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
       return readShared(w, who, "catalog_units");
     case "table catalog_aliases select":
       return readShared(w, who, "catalog_aliases");
+    case "table catalog_project_sources select": // row DT-11
+      return readShared(w, who, "catalog_project_sources");
     case "table company_catalog_aliases select":
       await catalogFixture(w);
       return asPerson(w, who, A, async (c) => {

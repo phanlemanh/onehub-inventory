@@ -183,6 +183,7 @@ actions:
           "table catalog_stacks select",
           "table catalog_units select",
           "table catalog_aliases select",
+          "table catalog_project_sources select",
         ]
 
   - name: readCompanyCodes

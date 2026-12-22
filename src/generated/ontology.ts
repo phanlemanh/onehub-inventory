@@ -1529,7 +1529,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/catalog/units", "GET /api/v1/catalog/projects"],
-      db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
+      db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select", "table catalog_project_sources select"],
     },
   },
   {

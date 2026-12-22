@@ -654,7 +654,9 @@ begin
     if r.ten <> all (array['app.permissions',
                            -- 007_danh_muc_nhu_invest.sql (hàng 7d): danh mục căn dùng chung.
                            'public.catalog_nodes', 'public.catalog_buildings', 'public.catalog_stacks',
-                           'public.catalog_units', 'public.catalog_aliases']) then
+                           'public.catalog_units', 'public.catalog_aliases',
+                           -- 069_nguon_du_an.sql (hàng DT-11): dự án của danh mục đến từ nguồn nào.
+                           'public.catalog_project_sources']) then
       raise exception 'HỎNG vai-api-chi-cham-bang-co-luat: % — bảng không có company_id mà vai chạm được, không phải danh mục chung đã khai', r.ten;
     end if;
     if has_any_column_privilege('quy_hang_app', r.oid, 'INSERT')
