@@ -1,0 +1,15 @@
+[
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", "AC-1 · drag: a column pinned right is taken by its left edge, one pinned left by its right edge"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", "AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home and End go to the limits"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", "AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps is names and numbers"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", "AC-5 · kept: a broken value and a browser that blocks storage open at the automatic widths"],
+  ["tests/e2e/can-cu-tra-gia.spec.ts", "axe-so-gia"],
+  ["tests/e2e/chuan-hoa-mau.spec.ts", "the check fails on a page where two statuses share a colour"],
+  ["tests/e2e/chuan-hoa-mau.spec.ts", "the check fails on the record at the grid's grey, a hover at the menu's grey, no record"],
+  ["tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts", "AC-1 · column holds places only"],
+  ["tests/e2e/ghi-cuoc-goi.spec.ts", "axe-goi"],
+  ["tests/e2e/ho-so-can.spec.ts", "scans light and dark"],
+  ["tests/e2e/khung-luoi-3.spec.ts", "AC-1 · red: the same measures fail on a broken page"],
+  ["tests/e2e/lien-he.spec.ts", "axe (light): the grid, the record, the draft, the remove and the merge dialogs"],
+  ["tests/e2e/sua-thong-tin-can.spec.ts", "axe-sang-toi: the record with «Sửa» and its edit state, light and dark"]
+]
