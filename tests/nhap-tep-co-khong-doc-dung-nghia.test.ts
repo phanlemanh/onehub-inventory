@@ -11,7 +11,12 @@ import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { markTable, NO_CHOICES, type Choices, type LayerView } from "@/modules/imports";
 import { readYesNoPart } from "@/modules/imports/guess";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
-import { depositOf, saleSignalOf } from "@/modules/imports/split-cell";
+import {
+  depositOf,
+  holdsPersonalPart,
+  planSplit,
+  saleSignalOf,
+} from "@/modules/imports/split-cell";
 
 const DEED = "Sổ hồng riêng";
 const OWNER = "Chính chủ";
@@ -693,6 +698,85 @@ describe("readYesNoPart meaning: every spelling of the bare letters", () => {
     ])
       expect(saleSignalOf(text), text).toBe("sold");
     for (const text of ["đã cọc", "da coc", "cọc rồi"]) expect(depositOf(text), text).toBe(true);
+  });
+
+  // Every column that splits shares the sale words (NT-C3): the right ones, however they are typed, still propose.
+  it.each([
+    "đã bán",
+    "ĐÃ BÁN",
+    "đã bán.",
+    "da ban",
+    "đã ban",
+    "da bán",
+    "bán rồi",
+    "ban roi",
+    "bán roi",
+    "ban rồi",
+    "sold",
+    "đã bán T11/2024",
+    "da ban thang 5",
+    "đã bán thang 5",
+  ])("«%s» still proposes a sale in every column that splits, composed or not", (sale) => {
+    for (const text of [sale.normalize("NFC"), sale.normalize("NFD")]) {
+      expect.soft(saleSignalOf(text), `sale not proposed: ${text}`).toBe("sold");
+      for (const kind of ["closed", "free", "field"] as const) {
+        const out = planSplit(`Đông Nam, ${text}`, kind, (part) => part === "Đông Nam");
+        expect.soft(out, `sale not proposed in ${kind}: ${text}`).toMatchObject({ signal: "sold" });
+      }
+      const own = outcomeWords(`có, ${text}`, OWNER);
+      expect
+        .soft(own, `sale not proposed in yes-no: ${text}`)
+        .toMatchObject({ value: true, sold: true });
+    }
+  });
+
+  it.each(["đã bẩn", "bạn rồi", "bán rời", "đã bàn", "đã bận"])(
+    "«%s» proposes no sale in any column that splits, composed or not",
+    (other) => {
+      for (const text of [other.normalize("NFC"), other.normalize("NFD")]) {
+        for (const kind of ["closed", "free", "field"] as const) {
+          const out = planSplit(`Đông Nam, ${text}`, kind, (part) => part === "Đông Nam");
+          expect
+            .soft("signal" in out ? out.signal : null, `proposed as sold in ${kind}: ${text}`)
+            .toBeNull();
+        }
+        expect.soft(outcomeWords(`có, ${text}`, OWNER), `proposed as sold: ${text}`).toMatchObject({
+          sold: false,
+          note: text,
+        });
+      }
+    },
+  );
+
+  it.each([
+    ["có đá", "Mặt bếp", { value: true, read: "có", rest: "đá" }],
+    ["đã có rồi", OWNER, { value: true, read: "đã có rồi", rest: "" }],
+    ["chưa có điện và nước", "Điện/nước", { value: false, read: "chưa có điện và nước", rest: "" }],
+    ["đã cọc", OWNER, { value: null, read: "", rest: "đã cọc" }],
+    ["da cọc", OWNER, { value: null, read: "", rest: "da cọc" }],
+    ["đã coc", OWNER, { value: null, read: "", rest: "đã coc" }],
+    ["đã bán", "Ban công", { value: null, read: "", rest: "đã bán" }],
+  ])("«%s» in «%s» reads the same composed and not", (cell, field, want) => {
+    for (const form of ["NFC", "NFD"] as const) {
+      const inForm = { ...want, read: want.read.normalize(form), rest: want.rest.normalize(form) };
+      expect(readYesNoPart(cell.normalize(form), field), `${form} ${cell}`).toEqual(inForm);
+      expect(readYesNoPart(cell, field.normalize(form)), `field ${form} ${field}`).toEqual({
+        ...want,
+      });
+    }
+  });
+
+  it("a person's name or number in decomposed letters still keeps its cell whole", () => {
+    for (const cell of ["đã cọc, anh Mẫu", "có, chị Nguyễn Thị Mẫu", "chưa cọc 0900 000 001"])
+      for (const form of ["NFC", "NFD"] as const) {
+        const text = cell.normalize(form);
+        expect(holdsPersonalPart(text), `personal data not seen: ${form} ${cell}`).toBe(true);
+        expect(outcomeWords(text, OWNER), `cell split: ${form} ${cell}`).toMatchObject({
+          read: text,
+          note: "",
+        });
+      }
+    expect(holdsPersonalPart("đã cọc, chủ vắng".normalize("NFD"))).toBe(false);
   });
 
   it.each(["da bò", "co giãn tốt", "chua chát", "roi mây"])(

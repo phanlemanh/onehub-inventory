@@ -123,6 +123,11 @@ else
     'another word read as an answer: da bò' "$U"
   red "E1 · «đã bẩn» proposed as sold" "$SPLIT" ' && spelledSo(part) ? "sold" : null;' ' ? "sold" : null;' \
     'proposed as sold: đã bẩn' "$U"
+  red "E1 · a sale typed half without accents lost" "$SPLIT" 'written === undefined || isWord(w, written);' \
+    'written === undefined || isWord(w, written, true);' 'sale not proposed: đã ban' "$U"
+  red "E1 · a cell in decomposed letters taken for personal data" "$SPLIT" \
+    'redactCell(raw.trim()) !== raw.trim().normalize("NFC");' 'redactCell(raw.trim()) !== raw.trim();' \
+    'sale not proposed in yes-no: ' "$U"
   red "E2 · only the first word is read" "$GUESS" \
     'if (left.every(names) && !denied) return' 'if (left.length >= 0) return' 'char lost: ' \
     "$U -t 'word order'"

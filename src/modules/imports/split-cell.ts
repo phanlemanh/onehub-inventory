@@ -331,8 +331,12 @@ export const saleTextsOf = (raw: string, plan: Pick<SplitPlan, "sale">): readonl
 /** Whether a cell has a «đã cọc» part: the preview counts every such cell of a column that splits (d-…-094128Z-16). */
 export const hasDeposit = (raw: string): boolean => splitCell(raw).some((p) => depositOf(p.text));
 
-/** Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). */
-export const holdsPersonalData = (raw: string): boolean => redactCell(raw.trim()) !== raw.trim();
+/**
+ * Whether a cell may hold personal data, by the rule that redacts a cell (row NT-C2, AC-1). The rule gives its text back
+ * composed, so a cell typed in decomposed letters is compared composed: the form alone is no personal data.
+ */
+export const holdsPersonalData = (raw: string): boolean =>
+  redactCell(raw.trim()) !== raw.trim().normalize("NFC");
 
 /** Whether a cell or one of its parts may hold personal data: such a cell never splits. */
 export const holdsPersonalPart = (raw: string): boolean =>

@@ -37,6 +37,12 @@ Dấu thử: cách, «,», «/», «;», «-», «–», «—», «và» (hai c
 | Đếm ô đã cọc | «đã cóc» được đếm | không đếm |
 | Từ phủ định đứng trước chữ báo bán | dùng chung cách đọc từ đầu | như hàng đầu |
 
+## Cùng một chữ, hai dạng mã
+
+Tệp từ macOS có thể ghi «đã» bằng chữ và dấu tách rời (NFD). `holdsPersonalData` so ô với bản đã che, mà bản đã che luôn ở
+dạng dựng sẵn, nên mọi ô NFD bị coi là có dữ liệu người và không bao giờ được tách (có sẵn trên main). Nay so trên cùng một
+dạng. Ô NFD có tên hay số điện thoại vẫn giữ nguyên cả ô: có ca kiểm.
+
 ## Cố ý không đổi
 
 | Chỗ | Vì sao |

@@ -151,8 +151,6 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
   if (noDataHeadOf(text) !== null) return noAnswer;
   const word = firstWordOf(text);
   const accented = hasAccents(text);
-  const value = readYesNoWord(word, accented);
-  if (value === null) return null;
   const words = wordsOfCell(text);
   const named = wordOfName(text, fieldName);
   const names = (w: CellWord) => named(w.text);
@@ -165,6 +163,8 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
     : 0;
   const inName = (w: CellWord) => named(bareWord(w.text));
   if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;
+  const value = readYesNoWord(word, accented);
+  if (value === null) return null;
   const again = againAfter(words, value, accented);
   const left = after.slice(again);
   const denied = left.some((w) => w.marked && readYesNoWord(w.text, accented) === !value);
