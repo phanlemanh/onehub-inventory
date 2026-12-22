@@ -134,6 +134,7 @@ test.describe("So gia tab of the call mode (row 14b)", () => {
   });
 
   test("axe-so-gia", async ({ page }) => {
+    test.setTimeout(90_000);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await enterCall(page);

@@ -52,10 +52,12 @@ Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng �
 khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
 vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này.
 
-Hoàn tác một lần nạp (hàng NT-D) thì căn trả lại dự án, phân khu mà lần nạp ấy đã cho, và cả lần khớp tra trong dự án ấy; căn
-do chính lần nạp tạo mà không còn tin nào thì thôi dùng. Căn còn tin đứng trên cũng về chờ khớp, tin giữ nguyên;
-dự án do người gán sau đó thì ở lại (chủ kho chọn 22/12)
-(`src/modules/imports/store.ts`). Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
+Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
+chạy, còn các lần nạp khác và việc người làm vẫn giữ. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
+của lần nạp sớm nhất còn hiệu lực; không ai nói thì căn về chờ khớp, tin giữ nguyên (chủ kho chọn 22/12). Căn do các lần nạp đã
+hoàn tác tạo mà không còn tin nào thì thôi dùng. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
+`src/modules/imports/store.ts` tính, `settleUnitPlaces` ở `src/modules/company-config/store.ts` ghi); bài kiểm sinh các chuỗi
+việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần nạp đã hoàn tác. Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
 (`src/modules/listings/save-door.ts`).
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,

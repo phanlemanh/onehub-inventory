@@ -70,3 +70,30 @@ Lệnh: `grep -rn "setUnitProject(" src --include='*.ts'`
 | Sửa hồ sơ căn | cửa ghi nguồn «sàn gõ»; màn không gửi khi chọn lại đúng dự án đang có, theo luật đã ký của DT-5 | đúng |
 
 4 chỗ, sửa 2. Lần thêm bị từ chối thì không đổi gì, và thêm căn mà không nói dự án thì nguồn vẫn là của tệp.
+
+## 6. Hoàn tác một lần nạp làm mất điều lần nạp khác hay người đã nói
+
+Lỗi cùng hình đã gặp bốn lần, nên lớp này đóng bằng một luật, không bằng từng ca: sau hoàn tác X, căn đứng như X chưa từng chạy.
+Lệnh: `bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E6` (nhóm «an undo as if the import had never run»).
+
+| Mã được đo | Chuỗi sai trên 282 chuỗi |
+| --- | --- |
+| `158ee6355`, đỉnh của vòng chấm 2 | 37 |
+| `e673520ad`, sau khi sửa từng ca | 45, theo mốc so ban đầu còn chặt hơn |
+| bản tính lại từ lời của mọi lần nạp | 0; bài bản cuối có 170 chuỗi, và 0 khi thử rộng 290 chuỗi với ba hạt giống |
+
+## 7. Bỏ dấu làm hai chữ thành một
+
+Quét mọi chữ của 103 tệp mẫu, khoảng 29.000 chữ khác nhau, với từng từ khoá mà hàng này tìm trên chữ đã bỏ dấu.
+
+| Từ khoá | Chữ khác rơi vào cùng dạng | Kết luận |
+| --- | --- | --- |
+| «quý» ở cột hỏi ngày | quy cách, quy chuẩn, quỹ | **đã sửa**: đọc theo dấu |
+| «tháng» ở cột hỏi ngày | thang máy, thắng | **đã sửa**: đọc theo dấu |
+| «tầng» ở ô mức hoàn thiện | tặng, tăng: «Mua 1 tặng 1» thành 1 tầng | **đã sửa** |
+| «thuê» ở tiêu đề cột giá | thuế: «Giá gồm thuế (triệu)» mất đơn vị | **đã sửa** |
+| «tỷ», «đồng» ở tiêu đề cột giá | tỷ lệ, công ty, hợp đồng | đúng: bỏ từ ghép trước khi tìm (mục 4) |
+| «hoàn thiện», «bàn giao» | không có trong bộ mẫu | đúng |
+| «đất» trong tên tệp và tên trang | đặt | đúng: chữ này không dùng để đoán loại hình |
+
+7 từ khoá, sửa 4. Chữ gõ không dấu thì vẫn hai nghĩa: máy hỏi hoặc để trống, không tự ghi.
