@@ -1519,6 +1519,266 @@
           "why": "sure"
         }
       ]
+    },
+    {
+      "id": "ten-tep-trai-dong-tieu-de-san-tu-tao",
+      "note": "",
+      "in": {
+        "file": "Hàng Sông Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": ["LÀNG HỒ MẪU"]
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Sông Mẫu",
+          "mark": "ask",
+          "source": "file-name",
+          "why": "two-places",
+          "also": ["title-row", "Làng Hồ Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "ma-can-trai-dong-tieu-de",
+      "note": "",
+      "in": {
+        "file": "bang hang.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": ["Khu đô thị Sông Mẫu"]
+          }
+        ],
+        "codes": [["doi-mau", 4]],
+        "codeRows": 4
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Đồi Mẫu",
+          "mark": "ask",
+          "source": "unit-codes",
+          "why": "two-places",
+          "also": ["title-row", "Khu đô thị Sông Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "ma-can-trai-dong-tieu-de-san-tu-tao",
+      "note": "",
+      "in": {
+        "file": "bang hang.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": ["Làng Hồ Mẫu"]
+          }
+        ],
+        "codes": [["doi-mau", 4]],
+        "codeRows": 4
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Đồi Mẫu",
+          "mark": "ask",
+          "source": "unit-codes",
+          "why": "two-places",
+          "also": ["title-row", "Làng Hồ Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "ma-can-trai-ten-tep-san-tu-tao",
+      "note": "mã căn chỉ có trong danh mục, nên phía sàn tự tạo là tên tệp",
+      "in": {
+        "file": "Làng Hồ Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": []
+          }
+        ],
+        "codes": [["doi-mau", 4]],
+        "codeRows": 4
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Đồi Mẫu",
+          "mark": "ask",
+          "source": "unit-codes",
+          "why": "two-places",
+          "also": ["file-name", "Làng Hồ Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "mot-ten-tep-hai-du-an-san-tu-tao",
+      "note": "",
+      "in": {
+        "file": "Làng Hồ Mẫu và Đồi Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": []
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Làng Hồ Mẫu",
+          "mark": "ask",
+          "source": "file-name",
+          "why": "two-places",
+          "also": ["file-name", "Khu đô thị Đồi Mẫu"]
+        }
+      ]
+    },
+    {
+      "id": "trang-trai-tep-mot-trang-san-tu-tao",
+      "note": "",
+      "in": {
+        "file": "Hàng Sông Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Làng Hồ Mẫu",
+            "rows": 4,
+            "titles": []
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Làng Hồ Mẫu",
+          "mark": "fixed",
+          "source": "sheet-name",
+          "why": "sure"
+        }
+      ]
+    },
+    {
+      "id": "ten-tep-a-trang-a-b-san-tu-tao",
+      "note": "",
+      "in": {
+        "file": "Hàng Sông Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Sông Mẫu",
+            "rows": 2,
+            "titles": []
+          },
+          {
+            "name": "Làng Hồ Mẫu",
+            "rows": 2,
+            "titles": []
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Sông Mẫu",
+          "mark": "fixed",
+          "source": "sheet-name",
+          "why": "sure",
+          "at": "Sông Mẫu"
+        },
+        {
+          "field": "project",
+          "value": "Làng Hồ Mẫu",
+          "mark": "fixed",
+          "source": "sheet-name",
+          "why": "sure",
+          "at": "Làng Hồ Mẫu"
+        }
+      ]
+    },
+    {
+      "id": "tep-thang-vung-san-tu-tao",
+      "note": "tệp nói dự án danh mục, vùng là dự án sàn tự tạo",
+      "in": {
+        "file": "Hàng Đồi Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": []
+          }
+        ],
+        "areas": [
+          {
+            "project": "lang-ho",
+            "at": 1,
+            "complex": "Khu 1",
+            "kind": "Townhouse"
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Khu đô thị Đồi Mẫu",
+          "mark": "fixed",
+          "source": "file-name",
+          "why": "sure"
+        },
+        {
+          "field": "complex",
+          "value": null,
+          "mark": "keep",
+          "why": "none"
+        }
+      ]
+    },
+    {
+      "id": "tep-san-tu-tao-thang-vung",
+      "note": "",
+      "in": {
+        "file": "Hàng Làng Hồ Mẫu.xlsx",
+        "sheets": [
+          {
+            "name": "Trang tính1",
+            "rows": 4,
+            "titles": []
+          }
+        ],
+        "areas": [
+          {
+            "project": "song-mau",
+            "at": 1,
+            "complex": "Khu Bến Thuyền",
+            "kind": "Townhouse"
+          }
+        ]
+      },
+      "lines": [
+        {
+          "field": "project",
+          "value": "Làng Hồ Mẫu",
+          "mark": "fixed",
+          "source": "file-name",
+          "why": "sure"
+        },
+        {
+          "field": "complex",
+          "value": null,
+          "mark": "keep",
+          "why": "none"
+        }
+      ]
     }
   ],
   "rows": [
@@ -1861,5 +2121,21 @@
         ["LK02-02", "6,2 tỷ"]
       ]
     }
+  },
+  "pairs": {
+    "mã căn trái tên tệp": ["ma-can-trai-ten-tep", "ma-can-trai-ten-tep-san-tu-tao"],
+    "mã căn trái dòng trên tiêu đề": [
+      "ma-can-trai-dong-tieu-de",
+      "ma-can-trai-dong-tieu-de-san-tu-tao"
+    ],
+    "tên tệp trái dòng trên tiêu đề": [
+      "ten-tep-trai-dong-tieu-de",
+      "ten-tep-trai-dong-tieu-de-san-tu-tao"
+    ],
+    "một tên tệp hai dự án": ["mot-ten-tep-hai-du-an", "mot-ten-tep-hai-du-an-san-tu-tao"],
+    "tên trang với tên tệp": ["trang-trai-tep-mot-trang", "trang-trai-tep-mot-trang-san-tu-tao"],
+    "nhiều trang với tên tệp": ["ten-tep-a-trang-a-b", "ten-tep-a-trang-a-b-san-tu-tao"],
+    "cột với cả tệp": ["cot-thang-ten-tep", "cot-thang-ten-tep"],
+    "tệp với vùng làm việc": ["tep-thang-vung", "tep-thang-vung-san-tu-tao"]
   }
 }

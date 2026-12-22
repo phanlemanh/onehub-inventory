@@ -290,7 +290,7 @@ describe("supplement rules", () => {
     await waitFor(() =>
       expect(previews().at(-1)!.about!.supplement).toEqual({
         stories: "take",
-        kinds: { "biet thu": "change" },
+        kinds: { "Townhouse|biet thu": "change" },
       }),
     );
     await press(next());

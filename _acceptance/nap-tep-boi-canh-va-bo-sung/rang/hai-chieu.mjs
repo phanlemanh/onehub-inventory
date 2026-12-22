@@ -5,13 +5,14 @@
 // Breaks of evals without a database run four at a time, each in a copy of its own; the others share the lane, one by one.
 // Usage: node _acceptance/nap-tep-boi-canh-va-bo-sung/rang/hai-chieu.mjs [E1 E5 …]   (no name: every eval of pha.json)
 import { execFile, execFileSync } from "node:child_process";
-import { constants, cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../..");
+const RANG = "_acceptance/nap-tep-boi-canh-va-bo-sung/rang";
 const WORKERS = 4;
 /** Evals of chay.sh that read no database. */
 const PURE = new Set(["E1", "E2", "E7", "E10"]);
@@ -30,11 +31,49 @@ for (const b of breaks)
     process.exit(2);
   }
 
+// Every red sentence evals.yaml pins has a break that must say it, so a sentence added later is not left unseen.
+const yaml = readFileSync(join(HERE, "../evals.yaml"), "utf8");
+const all = JSON.parse(readFileSync(join(HERE, "pha.json"), "utf8"));
+const unseen = yaml.split(/\n {2}- id: /).slice(1).flatMap((part) => {
+  const name = part.split("\n", 1)[0];
+  const red = /expected: "((?:[^"\\]|\\.)*)"/.exec(part)?.[1].split("Chiều đỏ")[1] ?? "";
+  return [...red.matchAll(/cho '((?:[^']|'(?=s ))+)'/g)]
+    .map((m) => m[1])
+    .filter((sentence) => {
+      const says = new RegExp(
+        sentence
+          .split(/<[^>]*>|\b[AB]\b/) // «<tên>» and a bare A or B stand for a name of the test's own
+          .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+          .join(".*"),
+      );
+      return !all.some((b) => b.eval === name && (says.test(b.says) || sentence.startsWith(b.says)));
+    })
+    .map((sentence) => `${name}: no break for '${sentence}'`);
+});
+if (unseen.length > 0) {
+  console.error(unseen.join("\n"));
+  process.exit(2);
+}
+
 const scratch = mkdtempSync(join(tmpdir(), "nt-d-hai-chieu-"));
-const run = (tree, name) =>
+/** E16 compares with a commit: it reads this repository's history against the copy, through an index of its own. */
+function history(tree, name) {
+  if (name !== "E16") return process.env;
+  const git = (...a) => execFileSync("git", ["rev-parse", ...a], { cwd: ROOT, encoding: "utf8" }).trim();
+  const index = join(scratch, "index");
+  copyFileSync(resolve(ROOT, git("--git-path", "index")), index);
+  return {
+    ...process.env,
+    GIT_DIR: resolve(ROOT, git("--absolute-git-dir")),
+    GIT_WORK_TREE: tree,
+    GIT_INDEX_FILE: index,
+    GIT_OPTIONAL_LOCKS: "0",
+  };
+}
+/** One eval, or the narrower command a break names when the whole eval would take an hour. */
+const run = (tree, name, [bin, ...args] = ["bash", `${RANG}/chay.sh`, name]) =>
   new Promise((done) => {
-    const chay = "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh";
-    execFile("bash", [chay, name], { cwd: tree, maxBuffer: 64 * 1024 * 1024 }, (err, out, bad) =>
+    execFile(bin, args, { cwd: tree, maxBuffer: 64 * 1024 * 1024, env: history(tree, name) }, (err, out, bad) =>
       done({ code: err ? err.code : 0, out: `${out}${bad}` }),
     );
   });
@@ -43,16 +82,20 @@ async function broken(tree, b) {
   const file = join(tree, b.file);
   const sound = readFileSync(file, "utf8");
   writeFileSync(file, sound.replace(b.from, () => b.to));
-  const r = await run(tree, b.eval);
+  const r = await run(tree, b.eval, b.cmd);
   writeFileSync(file, sound);
   const ok = r.code === 1 && r.out.includes(b.says);
   console.log(`${ok ? "red " : "MISS"} ${b.eval} · ${b.says}`);
   if (!ok) faults.push(`${b.eval} · ${b.says}: exit ${r.code}\n${r.out.slice(-1500)}`);
 }
+/** Green again with every break undone; an eval whose breaks name a narrower command is asked by those. */
 async function whole(tree, name) {
-  const r = await run(tree, name);
-  console.log(`${r.code === 0 ? "green" : "MISS"} ${name} on the sound tree`);
-  if (r.code !== 0) faults.push(`${name} on the sound tree: exit ${r.code}\n${r.out.slice(-1500)}`);
+  const own = breaks.filter((b) => b.eval === name).map((b) => b.cmd);
+  for (const cmd of own.every(Boolean) ? own : [undefined]) {
+    const r = await run(tree, name, cmd);
+    console.log(`${r.code === 0 ? "green" : "MISS"} ${name} on the sound tree`);
+    if (r.code !== 0) faults.push(`${name} on the sound tree: exit ${r.code}\n${r.out.slice(-1500)}`);
+  }
 }
 try {
   // Only files git knows or would take, so no .env of this machine is ever copied (decision 0056); of the records, this one.

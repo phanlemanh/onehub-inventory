@@ -143,6 +143,22 @@ function effectiveOf<V>(
   };
 }
 
+/**
+ * What an edit of the listing starts from: its own values, without the kind the machine supplied where the catalog has one.
+ * The record shows the catalog's there (effectiveAttributes), so that is what the edit state follows and what a change is
+ * measured against: picking the supplied kind by hand makes it the company's.
+ */
+export function ownOverCatalog(
+  own: OwnAttributes,
+  catalogUnit: CatalogAttributes | null | undefined,
+): OwnAttributes {
+  const { propertySubType, propertySubTypeSource, ...rest } = own;
+  const gives =
+    isSupplied("propertySubType", propertySubTypeSource) &&
+    catalogValueOf("propertySubType", catalogUnit) !== null;
+  return propertySubType !== undefined && gives ? rest : own;
+}
+
 /** A listing's number of stories: its own, taken from a file by a person's yes (row NT-D), else the catalog unit's. */
 export function effectiveStories(
   own: Pick<Listing, "stories" | "storiesSource">,

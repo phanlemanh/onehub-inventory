@@ -27,6 +27,12 @@ import {
 import { createImportsHandlers, type ImportsDeps } from "@/modules/imports/imports-http";
 import { suggestFrom } from "@/modules/imports/suggest";
 
+const BEFORE = JSON.parse(
+  readFileSync(
+    new URL("./fixtures/nhap-excel/boi-canh/truoc-hang-nay.json", import.meta.url),
+    "utf8",
+  ),
+) as { tables: { id: string; headers: string[]; rows: string[][]; marked: unknown }[] };
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const UNIT = label("Unit");
 const PRICE = label("ListPrice");
@@ -146,12 +152,12 @@ describe("the preview reads each row in its context", () => {
     ]);
     const kept = preview(HEADERS, ROWS, {
       contexts,
-      supplement: { kinds: { "biet thu": "keep" } },
+      supplement: { kinds: { "Townhouse|biet thu": "keep" } },
     }).marked;
     expect(kept.cells[1]![2]!.mark).not.toBe("ask");
     const changed = preview(HEADERS, ROWS, {
       contexts,
-      supplement: { kinds: { "biet thu": "change" } },
+      supplement: { kinds: { "Townhouse|biet thu": "change" } },
     }).marked;
     expect(changed.cells[1]![2]).toMatchObject({ mark: "fixed", value: "Townhouse" });
     // The question stays in the block after its answer, so it can be taken back.
@@ -277,6 +283,24 @@ describe("the preview reads each row in its context", () => {
     expect("about" in plain).toBe(false);
     expect(plain.rows.every((r) => !("context" in r) && !("settled" in r))).toBe(true);
     expect(JSON.stringify(plain)).not.toMatch(/textRows|priceAs|context/);
+    // Four files as the code before this row marked them, every column, cell, row, count and question.
+    expect(BEFORE.tables).toHaveLength(4);
+    for (const { id, headers, rows, marked } of BEFORE.tables)
+      expect(
+        JSON.parse(
+          JSON.stringify(
+            markTable(
+              {
+                headers: headers.map((h) => (h.startsWith("@") ? label(h.slice(1) as "Unit") : h)),
+                rows,
+              },
+              { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() },
+              NO_CHOICES,
+            ),
+          ),
+        ),
+        `the file «${id}», which says nothing of itself, is read otherwise than before this row`,
+      ).toEqual(marked);
   });
 
   it("the shape says where each sheet stands and the words above its header", () => {

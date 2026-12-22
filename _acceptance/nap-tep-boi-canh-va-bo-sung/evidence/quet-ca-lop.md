@@ -1,0 +1,59 @@
+# Quét cả lớp trước vòng chấm 2
+
+Quyết định 0056, luật L3: một dạng lỗi gặp hai lần thì quét mọi chỗ trước lượt sau. Vòng 1 có bốn dạng. Lệnh quét chạy từ gốc kho.
+
+## 1. Một câu trả lời lan sang chỗ người trả lời không nhìn thấy
+
+Lệnh: `grep -n "answers\[\|a\.kinds\|a\.blank\|a\.stories\|about\.notes" src/modules/imports/*.ts src/modules/imports/ui/*.tsx`
+
+| Câu trả lời | Trả lời cho | Kết luận |
+| --- | --- | --- |
+| Dòng của khối «Tệp này nói về đâu?» | đúng một dòng: cả tệp, từng trang, từng tên lạ trong cột | đúng |
+| Dự án chưa ai chốt của một trang hay một tên trong cột | trang ấy, tên ấy | **đã sửa**: trước đây rơi về dự án của tệp |
+| Các dòng chữ không phải căn | mọi dòng chữ của tệp | đúng hợp đồng: một câu cho cả tệp |
+| «Để trống» của khối «Máy bổ sung» | một thông tin, cả tệp | đúng hợp đồng: một câu cho mỗi thông tin |
+| «Đổi thành…» của loại hình | loại hình được đề xuất và chữ của ô | **đã sửa**: trước đây chỉ theo chữ của ô |
+| «Lấy» số tầng | cả tệp | đúng hợp đồng: một câu cho cả tệp |
+
+6 chỗ, sửa 2.
+
+## 2. Điều máy chốt ở bước 1 mà bước 2 đổi được cột
+
+Lệnh: `grep -n "columnOf(\|columnNamed(\|finishColumnOf(" src/modules/imports/*.ts`
+
+| Điều đã chốt | Đọc từ cột nào | Kết luận |
+| --- | --- | --- |
+| Dự án, phân khu theo cột | cột có tiêu đề «Dự án», «Khu»; ghép lại cột không đổi | đúng |
+| Dự án theo mã căn | cột mã căn; đổi cột thì căn thuộc dự án khác vẫn bị hỏi từng dòng | đúng |
+| Loại hình của tệp | cột loại hình; ô của sàn khác đề xuất thì được hỏi | đúng |
+| Đơn vị giá | cột giá | **đã sửa**: xét lại theo cột giá đã ghép, trừ khi người đã chọn đơn vị |
+| Cột mức hoàn thiện (số tầng) | đọc lại ở mỗi lần xem trước | **đã sửa** cách chọn cột: bỏ cột hỏi ngày |
+
+5 chỗ, sửa 2.
+
+## 3. Cửa máy chủ từ chối điều chính máy đoán
+
+Lệnh: `grep -n "\.max(" src/modules/imports/imports-http.ts`
+
+| Giới hạn ở cửa | Máy sinh ra nhiều nhất | Kết luận |
+| --- | --- | --- |
+| Tên phân khu 200 ký tự | chữ của ô, tới 2.000 | **đã sửa**: cắt bằng cùng một luật với lúc ghi |
+| Số bối cảnh | 10.504: hai cột × 5.000 dòng, 500 trang, bốn dòng của tệp | **đã sửa**: trước đây 2.000 |
+| Khoá câu hỏi loại hình | loại hình và chữ của ô | **đã sửa**: 2.100 |
+| Dòng trên tiêu đề: 10 dòng, 200 ký tự | cắt sẵn ở `shape.ts` | đúng |
+| Dòng của trang: 0 đến 5.000 | tệp quá 5.000 dòng đã bị chặn khi đọc | đúng |
+| Tên dự án 200 ký tự | tên lấy từ danh mục và dự án của sàn, không lấy từ ô | đúng |
+
+6 chỗ, sửa 3. Bối cảnh nhiều hơn năm lần nên đọc theo chỉ mục: 5.000 dòng × 10.000 bối cảnh từ gần 4 giây còn dưới 0,1 giây.
+
+## 4. Một chữ nằm trong từ ghép bị đọc thành nghĩa khác
+
+Lệnh: `grep -n "wordsIn(\|_HEADERS = \|ASKS_WHEN\|NO_UNIT" src/modules/imports/*.ts`
+
+| Chỗ đọc tiêu đề | Cách đọc | Kết luận |
+| --- | --- | --- |
+| Đơn vị giá | tìm chữ «tỷ», «triệu», «đồng» trong tiêu đề | **đã sửa**: bỏ từ ghép (hợp đồng, công ty, bất động sản…) trước khi tìm |
+| Mức hoàn thiện | tìm «hoàn thiện», «bàn giao» | **đã sửa**: tên nói hoàn thiện đứng trước, bỏ cột hỏi ngày |
+| Dự án, phân khu | cả tiêu đề phải bằng tên | đúng |
+
+3 chỗ, sửa 2.

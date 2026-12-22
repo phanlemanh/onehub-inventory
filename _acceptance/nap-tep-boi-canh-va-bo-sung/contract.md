@@ -145,6 +145,12 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Giới hạn đã biết, có từ trước hàng này: «Gắn sang căn khác» (`moveUnit`) đọc «căn đã có lần chào mở chưa» rồi mới ghi, không
   giữ khoá lượt khớp; trùng đúng lúc với một lượt nạp thì về lý vẫn có thể để hai lần chào mở trên một căn. Chưa đo. Khuyến nghị: sửa
   ở hàng sau bằng một lời gọi `holdMatches`.
+- Cho thẻ Cổng Bằng chứng — hai lỗi «Hoàn tác» chạm dữ liệu, thấy ở vòng chấm 1, đã sửa trong hàng này (quyết định 0056, luật L2):
+  - Hoàn tác một lần đổi dự án ở hồ sơ căn từng làm mất phân khu và nguồn; nay trả lại đủ.
+  - Hoàn tác một lần nạp từng để căn đã khớp danh mục ở lại dự án sai, và nạp lại đúng dự án thì bị chặn; nay trả lại cả lần khớp.
+- Chờ chữ chủ kho: căn đã khớp nhờ một lần nạp, rồi có người đặt tin khác lên căn ấy, thì hoàn tác lần nạp giữ nguyên căn (như hành
+  vi trước bản sửa). Lối kia: trả căn về chờ khớp, tin đặt sau đi theo căn.
+- Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi
 
