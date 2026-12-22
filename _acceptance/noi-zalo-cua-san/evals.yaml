@@ -1,0 +1,120 @@
+schema_version: 1
+feature_slug: noi-zalo-cua-san
+evals:
+
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**"]
+    expected: "exit 0; trên Postgres và dịch vụ thật chạy với Zalo giả, trình duyệt đăng nhập Quản trị sàn: mã hiện ≤10 giây; «Đã quét» rồi hộp tự đóng; «Đã nối» ≤5 giây sau khi đăng nhập xong; tên trên Zalo, người nối, giờ nối đúng dòng trong bảng; đọc thẳng cơ sở dữ liệu thấy 0 dòng còn giữ ảnh mã. ca quét lại bằng số khác: tên đổi theo. Chiều đỏ: dịch vụ bỏ qua sự kiện đăng nhập xong thì bài đỏ «still connecting»; bỏ câu lệnh xoá ảnh mã thì đỏ «code image left»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E2
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**"]
+    expected: "exit 0; năm ca: hết hạn (mã mới khác mã cũ), từ chối, đóng hộp (sự kiện đăng nhập xong đến sau đó không đổi trạng thái), dịch vụ tắt (lời báo và «Thử lại» trong khoảng giây 20–25; mã tới muộn của lần cũ bị bỏ), hai Quản trị sàn (cùng một ảnh mã; một người đóng, người kia nối được); mỗi ca, và ca SIGKILL dịch vụ lúc mã đang mở: trạng thái và băm tệp chìa phiên trước, sau bằng nhau, 0 dòng còn ảnh mã, chạy cả khi kênh đang «Hết phiên». Chiều đỏ, mỗi ca một bản phá ở mã sản phẩm: trả lại mã cũ khi lấy mã mới; nhận lần đã huỷ («closed attempt connected»); ghi tệp trước khi sản phẩm nhận («key written for a dropped attempt»); không xoá ảnh khi hết hạn; huỷ khi một trong hai người đóng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E3
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, "src/app/api/v1/messaging/**"]
+    expected: "exit 0; tin mang chuỗi đánh dấu ở nội dung, tên và mã người gửi: chữ ở hàng «Tin gần nhất tới số này» trên màn đổi ≤60 giây; tìm chuỗi trong bản đổ cơ sở dữ liệu, thân mọi lời gọi được ghi lại, nhật ký và thư mục dữ liệu của dịch vụ ra 0; tin nhóm không đổi giờ. Chiều đỏ: thêm nội dung vào báo cáo thì đỏ kèm nơi thấy chuỗi; bỏ lọc nhóm thì đỏ «group message counted»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E4
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**"]
+    expected: "exit 0; dừng dịch vụ bằng SIGKILL: đo bằng đồng hồ thật từ lúc dừng tới lúc chữ trên màn đổi, ≤150 giây, giờ mất là lần báo cuối; dừng 5 giây rồi chạy lại, và dừng 3 phút rồi chạy lại: «Đã nối» ≤60 giây, 0 lần lấy mã mới; rớt mạng rồi có lại: như trên, giờ mất là lúc rớt và đứng yên qua ba lần báo, băm tệp chìa phiên không đổi; bản dịch vụ thứ hai, và bản đầu bị cắt đường tới sản phẩm: số kết nối mở cùng lúc ở Zalo giả không bao giờ quá 1, bản bị cắt đóng ≤75 giây. Chiều đỏ: bỏ lần thuê, và bỏ lệnh tự đóng, mỗi ca đếm ra 2; đổi tên bản ở mỗi lần khởi động thì ca 5 giây đỏ; coi lỗi mạng là bị từ chối thì đỏ «session dropped on network error»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E5
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, src/components/templates/**, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**"]
+    expected: "exit 0; ba nguyên nhân (chìa bị từ chối, bị đá 3003, mở nơi khác 3000), mỗi ca: trạng thái «Hết phiên», câu lý do đúng bảng viết trước, số lần thử lại sau đó bằng 0; trình duyệt của Quản trị sàn đang ở Bảng hàng thấy lời báo ≤90 giây không tải lại, bấm tới đúng màn; ba vai kia: 0 lời báo và 0 lời gọi trạng thái; quét lại xong thì lời báo mất; dịch vụ khởi động lại khi «Hết phiên»: 0 kết nối mở; «Mất kết nối» 9 phút không có lời báo, 11 phút có (đồng hồ giả). Chiều đỏ: giữ tệp chìa khi hết phiên thì đỏ «reconnected after expiry»; bỏ phép kiểm vai ở App Shell thì đỏ tên vai thấy lời báo"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E6
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**"]
+    expected: "exit 0; «Giữ kết nối» không đổi dòng nào; «Ngắt»: kết nối đóng, tệp chìa phiên không còn ≤10 giây, «Đã ngắt» kèm người và giờ, dịch vụ chạy lại không mở kết nối; ngắt khi dịch vụ dừng: trạng thái đổi ngay, lúc chạy lại thứ tự ghi được là xoá tệp trước, số kết nối mở bằng 0, cả khi «Nối Zalo» đã bấm trước lúc chạy lại; phát lại báo cáo «đã nối» mang số cũ sau khi ngắt: dòng kênh không đổi; ngắt lúc đang quét lại: đăng nhập sau đó không nối; tên trên Zalo rỗng. Chiều đỏ: bỏ phép so số lần nối thì đỏ «late report revived channel»; nối trước khi hỏi sản phẩm thì đỏ «connected before asking»; bỏ lệnh xoá tệp thì đỏ «key file left»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E7
+    layer: backend-effect
+    paths: [src/modules/messaging/**, db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", "src/app/api/v1/messaging/**", ontology/actions.yaml, tests/db/**]
+    expected: "exit 0; ma trận 4 vai × (mục, màn, từng cửa, từng bảng đọc và ghi) và Quản trị sàn khác, so với bảng viết trước: chỉ ô Quản trị sàn của chính sàn mở; cửa dịch vụ: thiếu khoá, sai khoá 401 và không đọc cơ sở dữ liệu; biến chưa đặt, rỗng, ngắn hơn 32 ký tự mà lời gọi mang đúng chuỗi ấy: vẫn từ chối; báo cáo kênh của S ghi mã sàn khác trong thân thì dòng sàn khác giữ nguyên từng byte; bộ kiểm cách ly của kho có hai bảng mới. Chiều đỏ: bỏ luật thu hẹp theo quyền ở bản chép migration thì đỏ tên vai đọc được"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E8
+    layer: backend-effect
+    paths: [services/zalo/**, src/modules/messaging/**, db/migrations/064_*.sql, "src/app/api/v1/messaging/**"]
+    expected: "exit 0; chuỗi đánh dấu trong chìa phiên, khoá mã hoá và khoá dịch vụ: 0 lần thấy ở bản đổ cơ sở dữ liệu, lời gọi, nhật ký (kể cả nhánh thư viện ném lỗi mang chìa phiên), tệp; quyền tệp 600; mở bằng khoá sai, sai mã sàn, tệp sửa một byte đều bị từ chối; ảnh mã và tên người giữ số: 0 lần thấy ở nhật ký và tệp; thiếu hay ngắn khoá thì thoát khác 0 kèm tên biến, không kèm giá trị. Chiều đỏ: ghi tệp không mã hoá, và in lỗi thô của thư viện, mỗi ca đỏ kèm nơi thấy"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E9
+    paths: [services/zalo/**, src/**]
+    expected: "exit 0; quét cây cú pháp của services/zalo và src: đúng một tệp nhập thư viện, mọi lời gọi thuộc danh sách cho phép; bốn bản phá (gọi sendMessage, gọi api[tên ghép], nhập thư viện ở tệp khác, gọi mạng thẳng tới tên miền Zalo) mỗi bản đỏ kèm tệp và dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E10
+    paths: ["src/app/(app)/settings/zalo/**", src/modules/messaging/ui/**, src/components/templates/**, ontology/**, architecture/modules.yaml, design/screens/**]
+    expected: "exit 0; mỗi trạng thái của bảng trạng thái ở 360, 414, 1024, 1440: đúng câu viết trước, không cuộn ngang, 0 vi phạm axe ở sáng và tối; nối, đóng hộp, ngắt được chỉ bằng bàn phím; lưới chứng minh màn và make ontology xanh. Chiều đỏ: đổi một câu, và bỏ company-zalo khỏi sổ màn, mỗi ca đỏ kèm tên"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10U
+    criterion: AC-10
+    executor: ui-check
+    layer: ui-observed
+    paths: ["src/app/(app)/settings/zalo/**", "src/modules/messaging/ui/**", "src/components/templates/**"]
+    steps:
+      - "Run bash _acceptance/noi-zalo-cua-san/rang/chay.sh anh: the real page signed in as the company admin of a made-up brokerage, with the fake Zalo service; it saves <state>-<360|1440>.png, bao-<360|1440>.png, and the dark frames waiting-<360|1440>-dark.png and bao-<360|1440>-dark.png in .acceptance-runs/noi-zalo-cua-san/e10u/."
+      - "Open each frame beside the picture of the option the owner chose at the scope gate (evidence/loi-chon.png, evidence/bao-chon.png) and answer every point with yes or no, naming the frame."
+    question: "Trên ảnh 360 và 1440: màn nằm trong Cài đặt; trạng thái đọc được bằng chữ; «Hết phiên» có đúng một nút chính là «Quét lại mã»; «Mất kết nối» không mời quét lại; mã QR đủ lớn, nền trắng ở cả chế độ tối; không số điện thoại nào hiện; lời báo hết phiên nằm đúng chỗ đã chọn và không che nội dung; dáng giống ảnh lối đã chọn?"
+    expected: "Mỗi điều trả lời có/không kèm tên ảnh, tất cả là có"
+    evidence_required: [screenshot, observed]
+
+  - id: E11
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: [design/patterns/trang-cai-dat.md, "src/app/(app)/settings/zalo/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp của màn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/noi-zalo-cua-san/rang/chay.sh E12
+    layer: backend-effect
+    paths: [services/zalo/**, src/modules/messaging/**, "src/app/api/v1/messaging/**", db/migrations/064_*.sql, "src/app/(app)/settings/zalo/**", src/components/templates/**]
+    expected: "exit 0; đọc nhật ký lần thử thật của chủ kho (evidence/thu-that.jsonl; mỗi dòng đúng các trường step, at, source, adapter, env, commit): đủ các bước theo thứ tự: connected (service), connected-shown (screen), message-sent (person), inbound-shown (screen), service-stopped, reconnected, connected-shown, expired, notice-shown (screen); inbound-shown cách message-sent ≤60 giây; giữa service-stopped và reconnected không có code-created; adapter là thư viện thật ở mọi dòng; các tệp trong paths không đổi từ commit của lần thử. Chiều đỏ: thiếu một bước, bước màn mang nguồn dịch vụ, adapter giả, trường ngoài danh sách, hay một tệp trong paths đổi sau lần thử, mỗi ca đỏ kèm tên"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

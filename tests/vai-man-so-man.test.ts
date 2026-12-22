@@ -141,6 +141,8 @@ describe("tap-cap-bang-tich", () => {
       proto: "dev",
       "proto-can-cu-tra-gia": "dev",
       "proto-ghi-cuoc-goi": "dev",
+      // Row ZL-1: declared ahead at its scope gate, no page yet.
+      "company-zalo": "planned",
       "proto-permitted-actions": "dev",
     });
     const blocked = all.filter((p) => p.expect === "chan").map((p) => `${p.screen}×${p.role}`);

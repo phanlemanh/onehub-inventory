@@ -1,0 +1,28 @@
+id: company-zalo
+# Row ZL-1: «Cài đặt › Zalo của sàn» — the brokerage's own Zalo number, connected by a scanned code, seen alive or lost,
+# and disconnected. Planned at the scope gate; S3 fills vao, nut and hien once the actions are in ontology/actions.yaml.
+route: /settings/zalo
+title: Settings
+family: settings-page
+audience: staff
+status: planned
+vao: null
+nut: []
+nut_chung: []
+hien: []
+# The states of the state table of _acceptance/noi-zalo-cua-san/design.md.
+states:
+  - empty
+  - loading
+  - page-loading
+  - waiting
+  - scanned
+  - code-expired
+  - declined
+  - ready
+  - lost
+  - expired
+  - disconnected
+  - error
+  - no-results
+  - forbidden

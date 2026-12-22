@@ -154,6 +154,8 @@ describe("man-khai-hien", () => {
         "admin-log",
         // Row 18a: the handover of a locked member's listings and contacts (planned until its S3).
         "handover",
+        // Row ZL-1: the brokerage's Zalo connection, a place of the company's group (planned until its S3).
+        "company-zalo",
       ].sort(),
     );
   });
@@ -224,9 +226,11 @@ describe("may-thay-man-hien", () => {
       "admin-log": ["AdminEvent"],
       // Row 18a: the handover screen shows the handovers of the locked people.
       handover: ["MemberHandover"],
+      // Row ZL-1: planned, so it shows nothing yet; its S3 adds the connection.
+      "company-zalo": [],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(16);
+    expect(Object.keys(screens).length).toBe(17);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
