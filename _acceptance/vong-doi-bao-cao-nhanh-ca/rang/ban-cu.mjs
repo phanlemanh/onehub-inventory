@@ -28,7 +28,9 @@ export function baseRev(args, name) {
 // The tools/ folder of `rev`, written to a new temporary folder. The caller removes it with `drop`.
 export function toolsAt(rev) {
   const dir = mkdtempSync(join(tmpdir(), "vong-doi-nhanh-"));
-  const tar = spawnSync("sh", ["-c", `git archive ${rev} tools | tar -x -C "${dir}"`], { cwd: root });
+  // Two steps, not a shell pipe: a pipe reports only tar's exit code, and tar is content with an empty input.
+  const archive = spawnSync("git", ["archive", rev, "tools"], { cwd: root, maxBuffer: 256 << 20 });
+  const tar = archive.status === 0 ? spawnSync("tar", ["-x", "-C", dir], { input: archive.stdout }) : archive;
   if (tar.status !== 0) {
     rmSync(dir, { recursive: true, force: true });
     throw new Error(`không lấy được tools/ của ${rev}: ${String(tar.stderr)}`);

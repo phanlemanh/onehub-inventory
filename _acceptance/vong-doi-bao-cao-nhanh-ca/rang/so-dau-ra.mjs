@@ -5,7 +5,9 @@
 // broken copies so the error paths are compared too — Member without its edit cell, and the members screen opened to
 // every role. 3 trees × 5 commands = 15 comparisons.
 // Red side: this tree's tools/ run through vo-hong.py, whose used_files keeps only its first file, must differ on the
-// clean copy, and the measure says «so-dau-ra: đối chứng đỏ đúng».
+// clean copy, and the measure says «so-dau-ra: đối chứng đỏ đúng». Only one kind of difference counts: buttons --json
+// ends with exit 0 on both sides and prints something else. A wrapper that crashed, or never reached used_files
+// (exit 9), is a control that did not run, and that is red.
 // Usage: node so-dau-ra.mjs [--base <rev>]
 // Exit 0 when the 15 match and the broken tool is caught; 1 otherwise; 2 when there is no base to compare with.
 import { spawnSync } from "node:child_process";
@@ -24,6 +26,8 @@ const COMMANDS = [
   ["lifecycle.py", ["--report"]],
   ["lifecycle.py", ["--json"]],
 ];
+// The command the red side runs: its output lists what used_files found, so a broken used_files shows there.
+const CONTROL = COMMANDS[0];
 // What the two tools read: the ontology, the design folder (with the derived role table when it is there), the code,
 // the roadmap, and every dossier's ledger (cells point at ledger lines).
 const PARTS = ["ontology", "design", "src/app", "src/modules", "src/components", "docs/plan/lo-trinh.json", ".cho"];
@@ -101,11 +105,14 @@ try {
     exit = 1;
   } else console.log(`so-dau-ra: ${n}/${n} lần so giống từng byte với tools/ của ${base.slice(0, 9)} (3 cây × 5 lệnh)`);
 
-  const red = compare(plain(oldTools), shim(newTools), trees["sạch"], "đối chứng");
-  if (red.some((l) => l.includes("mã thoát 9 "))) {
-    console.log("so-dau-ra: đối chứng không chạy — lớp bọc không gọi tới used_files");
+  const good = plain(oldTools)(...CONTROL, trees["sạch"]);
+  const bad = shim(newTools)(...CONTROL, trees["sạch"]);
+  if (good.code !== 0 || bad.code !== 0) {
+    const why = bad.code === 9 ? "lớp bọc không gọi tới used_files" : String(bad.err).trim().split("\n").at(-1);
+    console.log(`so-dau-ra: đối chứng không chạy — mã thoát ${good.code} và ${bad.code}: ${why}`);
     exit = 1;
-  } else if (red.length) console.log(`so-dau-ra: đối chứng đỏ đúng — used_files chỉ giữ tệp đầu: ${red[0].replace("so-dau-ra: ", "")}`);
+  } else if (!good.out.equals(bad.out))
+    console.log(`so-dau-ra: đối chứng đỏ đúng — used_files chỉ giữ tệp đầu: lệch ${label(CONTROL)} (đối chứng) — stdout ${firstDiff(good.out, bad.out)}`);
   else {
     console.log("so-dau-ra: đối chứng KHÔNG đỏ — phép so không thấy used_files hỏng");
     exit = 1;
