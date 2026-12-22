@@ -82,15 +82,15 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await tell(
       guide,
       "Gửi một tin tới số này",
-      "Dùng một điện thoại khác, nhắn một tin bất kỳ tới số Zalo thử. Vừa gửi xong thì bấm nút dưới đây.",
+      "Đã nối. Giờ dùng một điện thoại khác, nhắn một tin bất kỳ tới số Zalo thử. Vừa gửi xong thì bấm nút dưới đây.",
       "Tôi vừa gửi tin",
     );
     note("message-sent", "person");
     await page.bringToFront();
-    await expect(rowOf(page, "last-message")).not.toContainText("Chưa có", { timeout: 90_000 });
+    await expect(rowOf(page, "last-message")).not.toContainText("Chưa có", { timeout: 60_000 });
     note("inbound-shown", "screen");
 
-    await tell(guide, "Máy đang thử tự nối lại", "Bạn không cần làm gì. Khoảng một phút.");
+    await tell(guide, "Máy đang thử tự nối lại", "Đã thấy tin tới. Giờ bạn không cần làm gì, chờ khoảng hai phút.");
     await w.kill(first);
     note("service-stopped", "service");
     const second = start();
@@ -109,7 +109,7 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await tell(
       guide,
       "Kết thúc phiên từ điện thoại",
-      "Trên điện thoại giữ số thử: mở Zalo, vào Cài đặt › Tài khoản và bảo mật › Quản lý các thiết bị, đăng xuất thiết bị vừa nối.",
+      "Đã tự nối lại, không cần quét mã. Giờ trên điện thoại giữ số thử: mở Zalo, vào Cài đặt › Tài khoản và bảo mật › Quản lý các thiết bị, đăng xuất thiết bị vừa nối.",
     );
     await logged(second, "expired", "expired", 15 * MINUTES);
     await page.bringToFront();
@@ -123,7 +123,7 @@ test("thử thật", async ({ page, context, baseURL }) => {
     mkdirSync(dirname(FILE), { recursive: true });
     writeFileSync(`${FILE}.tmp`, `${lines.map((l) => JSON.stringify(l)).join("\n")}\n`);
     renameSync(`${FILE}.tmp`, FILE);
-    await tell(guide, "Xong", "Bài thử đạt. Bạn có thể đóng cửa sổ này.", "Đóng");
+    await tell(guide, "Xong", "Đã thấy lời báo hết phiên. Bài thử đạt. Bạn có thể đóng cửa sổ này.", "Đóng");
   } finally {
     await w.stop();
     await owner.end();
