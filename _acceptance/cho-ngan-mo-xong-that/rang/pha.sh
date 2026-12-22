@@ -59,4 +59,10 @@ edit '    if ((await sheet.count()) === 0) await button.click({ timeout: SETTLE_
     }' || exit 9
 lot 2 "ngan bam tre( |$)" "ngan bi dong lai" || ok=1
 restore
+
+# Lot 3 — no <html> yet: the hydration wait reads documentElement without «?.», as first written.
+edit 'document.documentElement?.hasAttribute("data-hydrated") === true' \
+  'document.documentElement.hasAttribute("data-hydrated")' || exit 9
+lot 3 "ngan khi chua co trang( |$)" "ngan khong mo" || ok=1
+restore
 exit $ok

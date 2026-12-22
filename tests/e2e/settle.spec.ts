@@ -233,6 +233,22 @@ test.describe("cho ngan, tiem", () => {
     await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
   });
 
+  test("ngan khi chua co trang", { tag: "@cho" }, async ({ page }) => {
+    await page.addInitScript(COUNT_PRESSES, false);
+    await page.goto(PROTO);
+    await waitReady(page);
+    // The page as right after a navigation commits: no <html> for a while (E6 under load, 22/12: a wait that read
+    // `document.documentElement` threw and gave up at once). It comes back 500 ms later, already hydrated.
+    await page.evaluate(() => {
+      const html = document.documentElement;
+      html.remove();
+      setTimeout(() => document.appendChild(html), 500);
+    });
+    await openSheet(page);
+    expect(await pressesOf(page), "bam khi chua co trang").toBe(1);
+    await expect(page.locator(SHEET).first()).toBeVisible({ timeout: 1 });
+  });
+
   test("ngan da mo san", { tag: "@cho" }, async ({ page }) => {
     await page.addInitScript(COUNT_PRESSES, false);
     await page.goto(PROTO);

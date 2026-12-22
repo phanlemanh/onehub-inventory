@@ -30,7 +30,8 @@ export async function openSheet(page: Page): Promise<void> {
   const button = page.getByRole("button", { name: SHEET_BUTTON }).first();
   try {
     await page.waitForFunction(
-      () => document.documentElement.hasAttribute("data-hydrated"),
+      // Right after a navigation commits there may be no <html> yet: a predicate that throws ends the wait at once.
+      () => document.documentElement?.hasAttribute("data-hydrated") === true,
       undefined,
       { timeout: SETTLE_MS },
     );
@@ -202,6 +203,7 @@ export const CHO_TESTS: Readonly<Record<string, readonly string[]>> = {
     "ngan bam tre",
     "ngan bam tre: ham cu bam hai lan",
     "ngan truoc hydrate",
+    "ngan khi chua co trang",
     "ngan da mo san",
     "bang hien",
     "bang trong toast",
