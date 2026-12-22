@@ -25,21 +25,21 @@ evals:
     cmd: bash _acceptance/don-bai-chap-chon/rang/chay.sh E3
     long_running: 10
     paths: ["tests/e2e-db/**", "tests/e2e/sua-trang.ts", "tests/db/can-mau.ts", "playwright.db.config.ts", "tools/e2e_templates/fixture.ts", "db/migrations/**", "src/**", "_acceptance/don-bai-chap-chon/rang/**"]
-    expected: "exit 0; bản sao của tệp spec đặt cạnh bản gốc trong tests/e2e-db và luôn bị gỡ khi xong. Lịch sử của căn được làm chậm 3 giây NGAY TRONG TRANG, trước khi yêu cầu rời trình duyệt (bọc fetch bằng init script), vì yêu cầu đang treo thì bước chờ mạng yên tự chờ nó. In 'e8-cham: có chờ, 5/5 xanh' và 'e8-cham: bỏ chờ, 5/5 đỏ ở phép so chữ trước và sau', cùng dòng chứng dấu data-history=loading còn trên trang lúc chụp «trước» của bản bỏ chờ. Đỏ ở chỗ khác thì thoát 1"
+    expected: "exit 0; bản sao của tệp spec và cấu hình của nó đặt trong .acceptance-runs/, ngoài cây mà lint đọc, và luôn bị gỡ khi xong. Lịch sử của căn được làm chậm 3 giây NGAY TRONG TRANG, trước khi yêu cầu rời trình duyệt (bọc fetch bằng init script), vì yêu cầu đang treo thì bước chờ mạng yên tự chờ nó. In 'e8-cham: có chờ, 5/5 xanh' và 'e8-cham: bỏ chờ, 5/5 đỏ ở phép so chữ trước và sau', cùng dòng chứng dấu data-history=loading còn trên trang lúc chụp «trước» của bản bỏ chờ. Đỏ ở chỗ khác thì thoát 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-3
     executor: script
     cmd: bash _acceptance/don-bai-chap-chon/rang/chay.sh E4
     paths: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "tools/**/*.test.ts", "src/**/*.test.ts", "src/**/*.test.tsx", "vitest.config.ts", "_acceptance/don-bai-chap-chon/**"]
-    expected: "exit 0; so-do/vitest-ci/<mã lượt>.json chứa MỌI ca của từng lượt; số ca khớp dòng tổng kết của vitest, lệch thì thoát 1. Lượt được xếp trước hay sau #400 bằng quan hệ tổ tiên của commit, không bằng nhãn. Cần ít nhất ba lượt sau #400, trong đó ít nhất một lượt có e2e-templates.test.ts từ 200 giây; thiếu thì thoát 1. In 'sat-tran vitest: 0 ca từ 10 giây dưới trần chung, <n> lượt'. Chiều đỏ: 13 lượt trước gọi tên đúng năm ca của tests/vong-doi-thao-tac.test.ts. Ca có số đo mà không thấy trong mã, và ca trong mã mà không có số đo, đều được in ra"
+    expected: "exit 0; so-do/vitest-ci/<mã lượt>.json chứa MỌI tệp bài của từng lượt kèm số ca, và mọi ca vitest in riêng (từ 300 ms); cộng số ca theo tệp phải khớp dòng tổng kết của vitest, lệch thì thoát 2. Lượt được xếp trước hay sau #400 bằng quan hệ tổ tiên của commit, không bằng nhãn. Cần ít nhất ba lượt sau #400, trong đó ít nhất một lượt có e2e-templates.test.ts từ 200 giây; thiếu thì thoát 2. In 'sat-tran vitest: 0 ca từ 10 giây dưới trần chung, <n> lượt'. Chiều đỏ: 13 lượt trước gọi tên đúng năm ca của tests/vong-doi-thao-tac.test.ts. Ca từ 10 giây mà không thấy trong mã thì đỏ; tệp bài có trong mã mà lượt mới nhất không đo thì được in ra"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-4
     executor: script
     cmd: bash _acceptance/don-bai-chap-chon/rang/chay.sh E5
     paths: ["tests/e2e/**", "playwright.config.ts", "_acceptance/don-bai-chap-chon/**"]
-    expected: "exit 0; so-do/e2e-ci/<mã lượt>.json chứa MỌI ca của bốn lượt CI, số ca khớp tổng kết của Playwright (2457, 2469, 2513, 2513). Hạn riêng đọc bằng cú pháp ở thân ca, describe bao quanh, beforeEach hay đầu tệp; hạn đặt trong một nhánh if thì tính là không chắc và in ra. In 'sat-tran e2e: 0 ca từ 20 giây thiếu hạn riêng' và đúng 13 dòng '<tệp>:<dòng> 90000'. Chiều đỏ: bản ở main 2973a26ac gọi tên đủ 13 chỗ; một bản sao thêm ca 20 giây không có hạn riêng gọi tên ca ấy; một bản sao có hạn riêng 60 giây cũng đỏ"
+    expected: "exit 0; so-do/e2e-ci/<mã lượt>.json chứa MỌI ca của bốn lượt CI, số ca khớp tổng kết của Playwright (2457, 2469, 2513, 2513). Hạn riêng đọc bằng cú pháp ở thân ca, describe bao quanh, beforeEach hay đầu tệp; hạn đặt trong một nhánh if thì tính là không chắc và in ra, chỗ mới chưa soát thì đỏ. In 'sat-tran e2e: 0 ca từ 20 giây thiếu hạn riêng' và đúng 13 dòng '<tệp>:<dòng> 90000'. Chiều đỏ: bản ở main 2973a26ac gọi tên đủ 13 chỗ; một bản sao thêm ca 20 giây không có hạn riêng gọi tên ca ấy; một bản sao có hạn riêng 60 giây cũng đỏ"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-5
