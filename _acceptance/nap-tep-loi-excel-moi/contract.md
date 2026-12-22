@@ -27,17 +27,18 @@ Source input: `_acceptance/nap-tep-loi-excel-moi/opportunity.md` (hàng NT-H c�
 
 ## Criteria
 
-- AC-1: Given một tệp .csv có ô mang đúng một chữ lỗi mới, hoặc một tệp .xlsx có ô lỗi ghi thẳng chữ ấy, When Đầu chủ đi tới Xem trước rồi Áp, Then ô ấy được xử như ô lỗi công thức ở NT-A: hiện trống với dấu «Giữ nguyên — ô lỗi trong tệp», không sinh câu hỏi, không chặn Áp, không thành căn hay tên căn; sau Áp tin không mang giá trị nào từ ô ấy và bản ghi lần nạp giữ nguyên chữ lỗi. (cross-layer)
-- AC-2: Given một tệp .xlsx theo cách Excel 365 lưu — ô lỗi ghi #VALUE! kèm dấu trỏ tới lỗi thật — When máy đọc tệp, Then lỗi thật là #SPILL! hay #CALC! thì chữ hiện và chữ giữ lại là #SPILL! hay #CALC!; mã lỗi khác, thiếu phần hay phần hỏng thì ô vẫn là ô lỗi với chữ #VALUE! như hôm nay và tệp vẫn đọc được.
-- AC-3: Given tệp ở AC-1 hay AC-2 đã đọc xong, When người nhìn bước Chọn tệp, Then ô lỗi mang dấu trong bảng xem nhanh, và dưới bảng mỗi chữ lỗi có mặt một dòng nêu chữ lỗi, số ô trên cả trang và nghĩa riêng của nó bằng lời thường.
-- AC-4: Given ô chỉ giống lỗi («#SPILL! xem lại», «SPILL!», «#CALC»), tệp không có chữ lỗi mới, và các lần nạp đã có, When máy đọc, Then ô ấy vẫn là chữ, tệp đọc y như trước, và các bài đã có của Nạp tệp đều xanh mà không điều khẳng định nào bị đổi; chỉ một bài được thêm dòng dữ liệu, nêu ở Notes.
+- AC-1: Given một tệp .csv có ô mang đúng một chữ lỗi mới, hoặc một tệp .xlsx có ô lỗi ghi thẳng chữ ấy, When Đầu chủ đi tới Xem trước rồi Áp, Then ô ấy được xử như ô lỗi công thức ở NT-A: hiện trống với dấu «Giữ nguyên — ô lỗi trong tệp», không sinh câu hỏi, không chặn Áp; sau Áp tin không mang giá trị nào từ ô ấy và bản ghi lần nạp giữ nguyên chữ lỗi (cột người dùng bỏ thì không giữ gì, như hôm nay). (cross-layer)
+- AC-2: Given ô mang chữ lỗi, cũ hay mới, ở cột mã căn, hoặc ở cột Toà, Tầng hay Căn mà máy ghép thành mã căn, When đọc tệp rồi Áp, Then dòng ấy không thành tin và được đếm riêng kèm lý do ô lỗi, không căn hay câu hỏi nào mang chữ lỗi, và các dòng khác vẫn ghép được mã và Áp được, kể cả khi ô lỗi nằm trong mười dòng đầu. (cross-layer)
+- AC-3: Given một tệp .xlsx theo cách Excel 365 lưu — ô lỗi ghi #VALUE! kèm dấu trỏ tới lỗi thật — When máy đọc tệp, Then chữ hiện và chữ giữ lại là đúng tên lỗi theo bảng mã của Microsoft ở design doc; mã không có trong bảng, thiếu phần hay phần hỏng thì ô vẫn là ô lỗi với chữ #VALUE! như hôm nay và tệp vẫn đọc được.
+- AC-4: Given tệp đã đọc xong có ô lỗi mới, When người nhìn bước Chọn tệp, Then ô lỗi mang dấu trong bảng xem nhanh, và dưới bảng mỗi chữ lỗi có mặt một dòng nêu chữ lỗi, số ô trên cả trang và nghĩa riêng của nó đúng bảng nghĩa ở design doc.
+- AC-5: Given ô chỉ giống lỗi («#SPILL! xem lại», «SPILL!», «#CALC»), cột lẫn ô lỗi với giá trị thường, tệp không có ô lỗi, và các lần nạp đã có, When máy đọc, Then ô chỉ giống lỗi vẫn là chữ; cột được đoán y như khi các ô lỗi ấy để trống và không lựa chọn nào của trường mới mang chữ lỗi; tệp không có ô lỗi đọc y như trước; và các bài đã có đều xanh mà không điều khẳng định nào bị đổi, chỉ một bài được thêm dòng dữ liệu, nêu ở Notes.
 
 ## Đường đo
 
-- Thước: ô lỗi mới từ .xlsx hay .csv thành ô trống mang dấu, giữ nguyên chữ lỗi · số từ: E1, E3 · bảo đảm bởi: AC-1, AC-2
-- Thước: không sinh câu hỏi giá trị, không thành căn hay tên căn · số từ: E1, E3 · bảo đảm bởi: AC-1
-- Thước: chữ chỉ giống lỗi vẫn là chữ · số từ: E1 · bảo đảm bởi: AC-4
-- Thước: tệp thử có ô lỗi mới không mất ô nào · số từ: E1 ca (5) · bảo đảm bởi: AC-1, AC-4
+- Thước: ô lỗi mới từ .xlsx hay .csv thành ô trống mang dấu, giữ nguyên chữ lỗi · số từ: E1, E3 · bảo đảm bởi: AC-1, AC-3
+- Thước: không sinh câu hỏi giá trị, không thành căn hay tên căn · số từ: E1, E3 · bảo đảm bởi: AC-1, AC-2
+- Thước: chữ chỉ giống lỗi vẫn là chữ · số từ: E1 · bảo đảm bởi: AC-5
+- Thước: tệp thử có ô lỗi mới không mất ô nào · số từ: E1 ca (6) · bảo đảm bởi: AC-1, AC-5
 
 ## Vai × Màn
 
@@ -49,23 +50,26 @@ Hàng này không đổi vai nào vào màn nào.
 
 ## Coverage
 
-- Trục chữ lỗi: mười một chữ mới, #ERROR! theo Hỏi-1, và bảy chữ cũ làm đối chứng [thước CE: ma trận của E1] → AC-1, AC-3.
-- Trục đường vào: .csv · .xlsx ghi thẳng chữ lỗi · .xlsx theo cách Excel lưu [thước CE: ma trận của E1] → AC-1, AC-2.
-- Trục cột: mã căn · giá · điện thoại chủ đã bỏ · diện tích [thước CE: ma trận của E1] → AC-1.
-- Trục phần dữ liệu riêng: mã 8 · mã 13 · mã khác · thiếu từng phần · hỏng · khoá đổi chỗ · dấu trỏ ra ngoài [thước CE: ma trận của E1] → AC-2.
-- Trục chữ giống lỗi: thêm chữ sau · thiếu dấu · chữ thường · khoảng trắng hai đầu [thước CE: ma trận của E1] → AC-4.
-- Trục khổ và nền: 1024 · 1440 × sáng · tối [thước CE: E4] → AC-3.
+- Trục chữ lỗi: mười một chữ mới, #ERROR! theo Hỏi-1, và bảy chữ cũ làm đối chứng [thước CE: ma trận của E1] → AC-1, AC-4.
+- Trục đường vào: .csv · .xlsx ghi thẳng chữ lỗi · .xlsx theo cách Excel lưu · dán vào Bảng hàng [thước CE: ma trận của E1] → AC-1, AC-3.
+- Trục cột: mã căn · Toà · Tầng · Căn khi ghép mã · giá · điện thoại chủ đã bỏ · diện tích · cột máy chưa biết [thước CE: ma trận của E1] → AC-1, AC-2, AC-5.
+- Trục chỗ của dòng lỗi khi ghép mã: trong mười dòng đầu · sau mười dòng đầu [thước CE: E1 ca (3)] → AC-2.
+- Trục phần dữ liệu riêng: mười mã có trong bảng · mã 18 và mã lạ · thiếu từng phần · hỏng · khoá đổi chỗ · dấu trỏ ra ngoài [thước CE: ma trận của E1] → AC-3.
+- Trục chữ giống lỗi: thêm chữ sau · thiếu dấu · chữ thường · khoảng trắng hai đầu [thước CE: ma trận của E1] → AC-5.
+- Trục khổ và nền: 1024 · 1440 × sáng · tối [thước CE: E4] → AC-4.
 
 ## Out of scope
 
-- Mã của chín lỗi mới còn lại trong tệp do Excel lưu: chưa có nguồn của Microsoft, ô giữ #VALUE!.
-- Đổi cách xử lý hay lời giải thích của bảy lỗi cũ.
+- Tên lỗi của dịch vụ ngoài (mã 18, như #PYTHON!) trong tệp do Excel lưu: tệp không ghi chữ Excel hiện, ô giữ #VALUE!.
+- Ô tiêu đề mang chữ lỗi: vẫn thành tên cột như chữ ấy, như hôm nay.
+- Đổi lời giải thích của bảy lỗi cũ, hay cách xử lý chúng ngoài hai chỗ hở ở AC-2 và AC-5.
 - Đổi chữ đã giữ trong các lần nạp trước hàng này.
 - Sửa ô lỗi ngay trên màn.
 
 ## Notes
 
-- Nhánh còn lại của Hỏi-1: chủ kho chọn không gồm thì #ERROR! vẫn là chữ, E1 đưa nó sang nhóm chữ giống lỗi, câu nghĩa của nó không viết.
+- Nhánh còn lại của Hỏi-1: chủ kho chọn không gồm thì #ERROR! vẫn là chữ, E1 đưa nó sang nhóm chữ giống lỗi, câu nghĩa và câu «sửa trong Google Sheets» của nó không viết.
+- Bảng hàng: hộp «dán từ Excel» dùng chung luật đọc ô, nên dòng dán có giá là lỗi mới đổi từ bị giữ lại sang được thêm với giá trống, như bảy lỗi cũ hôm nay. Không đổi chữ hay bố cục của hộp; E1 ca (8) ghim kết quả.
 - Bài cũ thêm dòng dữ liệu (một chỗ): `tests/nap-tep-chon-tep-ro.test.ts`, ca «%s, %i cells» của hàng NT-P, tệp dựng từ 12 lên 24 dòng. Ca ấy chạy trên cả danh sách chữ lỗi nên cần đủ dòng cho các chữ mới; không điều khẳng định nào đổi.
 - Mã viết sau khi NT-D và NT-I vào main (thứ tự giám sát chốt 22/12), vì cả ba cùng sửa `read-file.ts`.
 - Giới hạn: chưa có tệp do chính Excel 365 lưu để thử; tệp thử dựng theo đặc tả của Microsoft và ba báo cáo công khai. Ghi vào Known limits ở Cổng Bằng chứng nếu tới lúc ấy vẫn chưa có.

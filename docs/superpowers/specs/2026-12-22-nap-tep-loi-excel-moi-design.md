@@ -17,10 +17,10 @@ mới như #SPILL! và #CALC!. Lỗi mới tới màn Nạp tệp theo hai đư�
 
 ## Phạm vi
 
-Gồm: mười một chữ lỗi mới đọc như bảy chữ cũ; tệp do Excel lưu hiện đúng #SPILL! và #CALC!; mỗi chữ lỗi mới có một dòng giải thích ở
-bước Chọn tệp.
+Gồm: mười một chữ lỗi mới đọc như bảy chữ cũ; tệp do Excel lưu hiện đúng tên lỗi mà Excel hiện; ô lỗi ở cột Toà, Tầng hay Căn không
+ghép thành mã căn; ô lỗi không tham gia đoán cột; mỗi chữ lỗi mới có một dòng giải thích ở bước Chọn tệp.
 
-Không làm: đổi cách xử lý bảy lỗi cũ; sửa ô lỗi ngay trên màn; đọc lại các lần nạp cũ để đổi chữ đã giữ.
+Không làm: sửa ô lỗi ngay trên màn; đọc lại các lần nạp cũ để đổi chữ đã giữ; đổi cách đọc ô tiêu đề mang chữ lỗi.
 
 ## Cách làm
 
@@ -28,18 +28,35 @@ Không làm: đổi cách xử lý bảy lỗi cũ; sửa ô lỗi ngay trên m�
 
 - Thêm vào danh sách chung: #SPILL!, #CALC!, #FIELD!, #BLOCKED!, #CONNECT!, #UNKNOWN!, #BUSY!, #PYTHON!, #GETTING_DATA, #EXTERNAL!,
   #TIMEOUT!. #ERROR! của Google Sheets: Hỏi-1.
-- Mọi chỗ khác (đánh dấu ô, đếm, bỏ khỏi gợi ý, không gửi cho AI, ghi chú bước 1) đã hỏi qua cùng một luật `isFormulaError`, nên
-  không có danh sách thứ hai.
+- Đánh dấu ô, đếm, bỏ khỏi gợi ý, không gửi cho AI và ghi chú bước 1 đã hỏi qua cùng một luật `isFormulaError`, nên không có danh sách
+  thứ hai. Hai chỗ chưa hỏi luật ấy, phải thêm ở hàng này:
+  - **Ghép mã căn** (`compose.ts`): tệp có cột Toà, Tầng, Căn mà không có cột mã căn thì máy ghép ba ô thành mã. Ô lỗi hôm nay ghép
+    thành «S02-#SPILL!-05», một căn mới mang tên ấy; nằm trong mười dòng đầu thì cả tệp không ghép được và Áp bị chặn. Sửa: dòng có ô lỗi
+    ở một trong ba cột được xử như ô lỗi ở cột mã căn, và không vào mười dòng thử.
+  - **Đoán cột** (`mark.ts`, `guess.ts`): ô lỗi được tính như một giá trị, nên có thể thành một lựa chọn của trường mới, hay kéo cột giá
+    xuống dưới ngưỡng nhận. Sửa: ô lỗi tính như ô trống khi đoán.
+    Hai chỗ này hở với cả bảy lỗi cũ; sửa một lần cho mọi chữ trong danh sách.
 - Chữ chỉ giống lỗi («#SPILL! xem lại», «SPILL!») vẫn là chữ, theo luật sẵn có: phải đúng nguyên chữ lỗi, bỏ qua khoảng trắng hai đầu.
 
 ### Tệp do Excel 365 lưu (`read-file.ts`)
 
 - Ô lỗi có dấu trỏ sang phần dữ liệu riêng (`vm`) thì máy lần theo dấu ấy: `xl/metadata.xml` → `xl/richData/rdrichvalue.xml` →
-  `xl/richData/rdrichvaluestructure.xml`, lấy khoá `errorType` theo tên. Mã 8 là #SPILL!, mã 13 là #CALC!.
-- Hai mã ấy có trong đặc tả của Microsoft ([Spill Error Type](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/7a27b5fb-48a8-4a1c-b67a-2ca5edc07514),
-  [Calc Error Type](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/a4cdc4c3-45b4-45c4-be49-d244f598a538)). Mã của chín lỗi kia chỉ thấy
-  ở một dự án cộng đồng ([XLibur #478](https://github.com/XLibur/XLibur/pull/478)), chưa đối chiếu được với đặc tả, nên máy không dùng: ô giữ #VALUE! như hôm nay.
-- Mã khác, thiếu phần, hay phần hỏng: giữ #VALUE!, tệp vẫn đọc được. Không đoán.
+  `xl/richData/rdrichvaluestructure.xml`, lấy khoá `errorType` theo tên.
+- Mã lấy từ đặc tả của Microsoft, mục Error Types (MS-XLSX 2.3.6.1.3), mỗi lỗi một trang:
+
+| Mã  | Chữ lỗi                                                                                                                | Mã     | Chữ lỗi                                                                                                                |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 4   | [#NAME?](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/90329a0f-d8ec-4469-bee5-b79537fd0c94)    | 11     | [#UNKNOWN!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/98d06bc5-fa31-4bcc-8425-2665aa251288) |
+| 8   | [#SPILL!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/7a27b5fb-48a8-4a1c-b67a-2ca5edc07514)   | 12     | [#FIELD!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/d469f4db-4b6a-4cca-a770-31e1df8e9ffb)   |
+| 9   | [#CONNECT!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/1a9d45a3-918f-406f-be11-49593321d5f2) | 13     | [#CALC!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/a4cdc4c3-45b4-45c4-be49-d244f598a538)    |
+| 10  | [#BLOCKED!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/45d97d9a-d89f-486a-adb3-b59a4061f92b) | 14, 17 | [#BUSY!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/7b230ce4-8a82-47e5-802a-22984e56b20a)    |
+|     |                                                                                                                        | 19     | [#TIMEOUT!](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/47351058-9301-4c32-a27a-222e48d0114b) |
+
+- Mã 18 là lỗi của dịch vụ ngoài Excel; đặc tả nói chữ hiện tuỳ dịch vụ (ví dụ #PYTHON!) mà tệp không ghi chữ ấy. Máy không đoán: ô giữ
+  #VALUE!. #GETTING_DATA không có trang trong mục này, cũng giữ như Excel ghi.
+- Việc Excel ghi sẵn #VALUE! vào ô là theo ba báo cáo công khai ([calamine #754](https://github.com/tafia/calamine/issues/754),
+  [docxy #657](https://github.com/yeroo/docxy/issues/657), [sheetrs #62](https://github.com/cosmoscalibur/sheetrs/issues/62)), không phải câu của Microsoft.
+- Mã khác, thiếu phần, hay phần hỏng: giữ chữ đang có trong ô, tệp vẫn đọc được. Không đoán.
 
 Lối khác đã bỏ: chỉ thêm chữ lỗi, không đọc phần dữ liệu riêng — rẻ hơn, nhưng tệp do chính Excel 365 lưu vẫn hiện #VALUE!, trái câu
 giao «giữ nguyên chữ lỗi».
@@ -51,19 +68,20 @@ Khối ghi chú của hàng NT-P không đổi; mỗi chữ lỗi mới thêm m�
 | Chữ lỗi                      | Nghĩa trên màn                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------- |
 | #SPILL!                      | công thức ra nhiều ô, nhưng các ô ấy đang có chữ khác nên Excel không điền được |
-| #CALC!                       | công thức ra một kết quả Excel chưa tính được, như một danh sách rỗng           |
+| #CALC!                       | công thức ra một kết quả Excel không ghi được vào ô, như một danh sách rỗng     |
 | #FIELD!                      | công thức hỏi một thông tin mà ô dữ liệu liên kết không có                      |
 | #BLOCKED!                    | Excel bị chặn, không lấy được dữ liệu của công thức                             |
 | #CONNECT!                    | Excel không nối được tới nơi giữ dữ liệu của công thức                          |
-| #UNKNOWN!                    | công thức dùng một kiểu dữ liệu mà bản Excel này không biết                     |
+| #UNKNOWN!                    | công thức dùng một kiểu dữ liệu mà bản Excel đã lưu tệp không biết              |
 | #BUSY!                       | Excel chưa tính xong công thức lúc tệp được lưu                                 |
-| #PYTHON!                     | đoạn mã Python trong ô bị lỗi                                                   |
+| #PYTHON!                     | lệnh Python viết trong ô bị lỗi                                                 |
 | #GETTING_DATA                | Excel đang chờ dữ liệu từ nơi khác lúc tệp được lưu                             |
 | #EXTERNAL!                   | dịch vụ ngoài Excel mà công thức gọi tới bị lỗi                                 |
 | #TIMEOUT!                    | công thức chạy quá lâu nên Excel dừng lại                                       |
 | #ERROR! (nếu Hỏi-1 chọn gồm) | Google Sheets không đọc được công thức                                          |
 
-Câu chung bên dưới («Đây là lỗi trong tệp…») giữ nguyên từng chữ, kể cả «sửa trong Excel»: một bài đã ký của NT-P ghim câu ấy.
+Câu chung bên dưới («Đây là lỗi trong tệp…») giữ nguyên từng chữ. Riêng tệp có #ERROR! (nếu Hỏi-1 chọn gồm) thì câu cuối là «Muốn có giá
+trị, bạn sửa trong Google Sheets, tải về rồi chọn lại tệp.», vì chỉ Google Sheets ghi chữ ấy.
 
 ### Một bài cũ phải thêm dòng dữ liệu
 
@@ -73,14 +91,16 @@ nguyên, và chính bài ấy từ đó kiểm luôn các chữ mới.
 
 ## Viết trên mã của NT-D và NT-I
 
-Thứ tự giám sát chốt 22/12: NT-D → NT-I → NT-H. Cả hai hàng trước đều sửa `read-file.ts`, NT-D còn sửa `cell-readers.ts` (24 dòng).
+Thứ tự giám sát chốt 22/12: NT-D → NT-I → NT-H. Cả hai hàng trước đều sửa `read-file.ts`, NT-D còn sửa `cell-readers.ts` (24 dòng); `compose.ts`, `mark.ts` và `guess.ts` đọc lại
+trên mã của NT-D trước khi sửa.
 Mã viết sau khi NT-I vào main; phần này chỉ chốt điều người thấy và luật đọc.
 
 ## Giới hạn
 
 - Tệp thử dựng theo cấu trúc trong đặc tả và ba báo cáo công khai, chưa có tệp do chính Excel 365 lưu. Gỡ được bằng một tệp trống hai
   công thức, không cần dữ liệu của sàn.
-- Chín lỗi mới còn lại trong tệp do Excel lưu vẫn hiện #VALUE!: ô vẫn trống đúng, chỉ lời giải thích chưa trúng.
+- Lỗi #PYTHON! và các lỗi khác của dịch vụ ngoài trong tệp do Excel lưu vẫn hiện #VALUE!: ô vẫn trống đúng, chỉ lời giải thích chưa trúng.
+- Ô tiêu đề mang chữ lỗi vẫn thành tên cột như chữ ấy, như bảy lỗi cũ hôm nay.
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 
@@ -151,4 +171,6 @@ Căn cứ: màn đã là luồng năm bước của họ `luong-nhieu-buoc`; hà
 
 ## Màn cùng khối
 
-Không chạm khối dùng chung nào: ghi chú ô lỗi chỉ có ở màn Nạp tệp.
+Khối ghi chú ô lỗi chỉ có ở màn Nạp tệp. Hộp «dán từ Excel» của Bảng hàng dùng chung luật đọc ô, nên đổi theo mà không sửa chữ hay
+bố cục: dòng dán có giá #SPILL! hôm nay bị giữ lại vì không đọc được giá; sau hàng này nó được thêm với giá trống, đúng như dòng có
+#REF! hôm nay.

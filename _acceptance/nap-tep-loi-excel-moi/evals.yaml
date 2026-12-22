@@ -3,59 +3,59 @@ feature_slug: nap-tep-loi-excel-moi
 evals:
   - id: E1
     criterion: AC-1
-    covers: [AC-1, AC-2, AC-3, AC-4]
+    covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
     executor: test
     cmd: bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E1
-    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/read-file.ts, src/modules/imports/table.ts, src/modules/imports/suggest.ts, src/modules/imports/send-rule.ts, src/modules/imports/ui/file-words.ts, tests/nhap-tep-loi-excel-moi.test.ts]
-    expected: "exit 0; tests/nhap-tep-loi-excel-moi.test.ts đọc tệp thật qua readTable rồi markTable, danh sách chữ lỗi chép tay trong bài (không lấy từ FORMULA_ERRORS), mỗi ca một kết cục ghim: (1) từng chữ lỗi mới × .csv · .xlsx ghi thẳng × cột mã căn · giá · điện thoại chủ đã bỏ · diện tích → ô trống, lý do formula-error, 0 câu hỏi, giữ đúng chữ; ở cột mã căn thì dòng không thành tin; (2) tệp theo cách Excel lưu (t=e, vm, metadata.xml, rdrichvalue.xml, rdrichvaluestructure.xml): mã 8 → #SPILL!, mã 13 → #CALC!, khoá errorType đứng thứ nhất và thứ hai, hai ô hai mã trong một tệp, ô lỗi cũ không có vm bên cạnh giữ chữ của nó; (3) mã 7, 9, 12, 18, 99, thiếu từng tệp trong ba tệp, XML hỏng, vm trỏ ra ngoài, cấu trúc không phải _error → #VALUE!, tệp đọc được, không ném lỗi; (4) chữ giống lỗi: «#SPILL! xem lại», «SPILL!», «#CALC», «# SPILL!» → chữ, còn « #spill! » → ô lỗi; đối chứng dương cùng sổ; (5) sổ 200 ô trộn bảy lỗi cũ, lỗi mới và giá trị thường: số ô có giá trị cộng số ô lỗi giữ lại bằng số ô có chữ của tệp; (6) mẫu gửi AI và gợi ý cột không chứa chữ lỗi mới nào; (7) mỗi chữ lỗi mới có một câu nghĩa, không câu nào trùng nhau hay trùng bảy câu cũ. Chiều đỏ: trên main aa56d4bd ca (1) .csv đỏ vì #SPILL! là chữ, ca (2) đỏ với #VALUE!"
+    paths: [src/modules/imports/cell-readers.ts, src/modules/imports/read-file.ts, src/modules/imports/compose.ts, src/modules/imports/mark.ts, src/modules/imports/guess.ts, src/modules/imports/table.ts, src/modules/imports/suggest.ts, src/modules/imports/send-rule.ts, src/modules/imports/ui/file-words.ts, src/modules/imports/ui/paste-add-plan.ts, tests/nhap-tep-loi-excel-moi.test.ts]
+    expected: "exit 0; tests/nhap-tep-loi-excel-moi.test.ts đọc tệp thật qua readTable rồi markTable, danh sách chữ lỗi và bảng mã chép tay trong bài (không lấy từ FORMULA_ERRORS), mỗi ca một kết cục ghim: (1) từng chữ lỗi mới × .csv · .xlsx ghi thẳng × cột giá · diện tích · điện thoại chủ đã bỏ → ô trống, lý do formula-error, 0 câu hỏi, Áp được; bản ghi giữ đúng chữ ở giá và diện tích, giữ 0 ô ở cột đã bỏ; (2) từng chữ lỗi mới và bảy chữ cũ ở cột mã căn → dòng không thành tin, đếm vào unitRows; (3) tệp Toà / Tầng / Căn không có cột mã căn, chữ lỗi lần lượt ở từng cột trong ba cột × dòng 2 · dòng 11 → dòng ấy không thành tin với lý do formula-error, các dòng khác ghép đúng mã, cột không bị chặn, không mã hay câu hỏi nào có dấu #; (4) tệp theo cách Excel lưu (t=e, vm, metadata.xml, rdrichvalue.xml, rdrichvaluestructure.xml): mã 4, 8, 9, 10, 11, 12, 13, 14, 17, 19 → đúng chữ của bảng, khoá errorType đứng thứ nhất và thứ hai, hai ô hai mã trong một tệp, ô lỗi cũ không có vm bên cạnh giữ chữ của nó; (5) mã 7, 18, 99, thiếu từng tệp trong ba tệp, XML hỏng, vm trỏ ra ngoài, cấu trúc không phải _error → #VALUE!, tệp đọc được, không ném lỗi; (6) sổ 200 ô trộn bảy lỗi cũ, lỗi mới và giá trị thường: số ô có giá trị cộng số ô lỗi giữ lại bằng số ô có chữ của tệp; (7) đoán cột: cột giá có 30% ô lỗi giữ nguyên đích và dấu như khi các ô ấy để trống; cột A/B lặp có một ô #SPILL! ra trường một lựa chọn chỉ gồm A và B; mẫu và lựa chọn gửi AI không chứa chữ lỗi nào; (8) pasteVerdicts: dòng dán có giá #SPILL! → add với giá trống như #REF!, có mã căn #SPILL! → blocked; (9) chữ giống lỗi: «#SPILL! xem lại», «SPILL!», «#CALC», «# SPILL!» → chữ, còn « #spill! » → ô lỗi; đối chứng dương cùng sổ; (10) câu nghĩa của từng chữ lỗi mới đúng từng chữ bảng nghĩa của design doc, chép tay trong bài. Chiều đỏ: trên main aa56d4bd ca (1) .csv đỏ vì #SPILL! là chữ, ca (3) đỏ với mã S02-#REF!-05, ca (4) đỏ với #VALUE!, ca (7) đỏ vì #SPILL! là một lựa chọn"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
-    criterion: AC-3
-    covers: [AC-1, AC-3]
+    criterion: AC-4
+    covers: [AC-1, AC-4]
     executor: test
     cmd: bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E2
     paths: [src/modules/imports/cell-readers.ts, src/modules/imports/read-file.ts, src/modules/imports/ui/**, tests/nhap-tep-loi-excel-moi-man.test.tsx]
-    expected: "exit 0; tests/nhap-tep-loi-excel-moi-man.test.tsx dựng ImportWizard thật (jsdom, vai ListAgent, xem trước trả lời bằng markTable thật): (1) .csv có #SPILL! ở dòng 3 và #CALC! ở dòng 2, 5 và 40 → hai ô đầu mang data-o-loi trong bảng xem nhanh, hai dòng ghi chú đúng từng chữ bảng nghĩa của design doc, «1 ô» và «3 ô»; (2) .xlsx theo cách Excel lưu có mã 8 → «#SPILL! · 1 ô», không có dòng #VALUE!; (3) tệp có #REF! và #SPILL! → hai dòng, #REF! trước; (4) bước Xem trước: ô trống mang dấu «Giữ nguyên — ô lỗi trong tệp», không có câu hỏi nào nhắc chữ lỗi; (5) tệp không có ô lỗi → không có khối ghi chú. Chiều đỏ: trên main aa56d4bd ca (1) đỏ vì không có khối ghi chú"
+    expected: "exit 0; tests/nhap-tep-loi-excel-moi-man.test.tsx dựng ImportWizard thật (jsdom, vai ListAgent, xem trước trả lời bằng markTable thật): (1) .csv có #SPILL! ở dòng 3 và #CALC! ở dòng 2, 5 và 40 → đúng ba ô mang data-o-loi trong bảng xem nhanh, hai dòng ghi chú đúng từng chữ bảng nghĩa của design doc, «1 ô» và «3 ô»; (2) .xlsx theo cách Excel lưu có mã 8 → «#SPILL! · 1 ô», không có dòng #VALUE!; (3) tệp có #REF! và #SPILL! → hai dòng, #REF! trước, câu cuối «sửa trong Excel»; tệp có #ERROR! → câu cuối «sửa trong Google Sheets» (ca này chỉ có khi Hỏi-1 chọn gồm); (4) bước Xem trước: ô trống mang dấu «Giữ nguyên — ô lỗi trong tệp», không có câu hỏi nào nhắc chữ lỗi; (5) tệp không có ô lỗi → không có khối ghi chú. Chiều đỏ: trên main aa56d4bd ca (1) đỏ vì không có khối ghi chú"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
-    criterion: AC-1
-    covers: [AC-1, AC-2, AC-4]
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3, AC-5]
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E3
     paths: [src/modules/imports/**, tests/db/nhap-tep-loi-excel-moi.db.test.ts]
-    expected: "exit 0; tests/db/nhap-tep-loi-excel-moi.db.test.ts trên Postgres của dãy: Áp một tệp có #SPILL! ở giá, #CALC! ở diện tích và #SPILL! ở mã căn, cùng một dòng thường → số tin mới đúng bằng số dòng có mã căn đọc được; tin của dòng có lỗi không mang giá hay diện tích; không tin, căn hay tên nào mang chữ lỗi (đếm trong cơ sở dữ liệu bằng 0, đối chứng dương: dòng thường có giá); import_runs.kept giữ đúng từng chữ lỗi với lý do formula-error; đọc lại (reread) một lần nạp cũ đã giữ «#SPILL!» như chữ → không ghi giá trị nào từ ô ấy. Chiều đỏ: trên main aa56d4bd ô #SPILL! ở mã căn thành một tin"
+    expected: "exit 0; tests/db/nhap-tep-loi-excel-moi.db.test.ts trên Postgres của dãy: (1) Áp một tệp có #SPILL! ở giá, #CALC! ở diện tích và #SPILL! ở mã căn, cùng một dòng thường → số tin mới đúng bằng số dòng có mã căn đọc được; tin của dòng có lỗi không mang giá hay diện tích; import_runs.kept giữ đúng từng chữ lỗi với lý do formula-error; (2) Áp một tệp Toà / Tầng / Căn có #SPILL! ở Tầng, dòng 2 và dòng 11 → hai dòng ấy không thành tin, các dòng khác thành tin; (3) sau (1) và (2), số tin, căn, giá trị trường và lựa chọn mang chữ lỗi đếm trong cơ sở dữ liệu bằng 0, đối chứng dương: dòng thường có giá; (4) đối chứng, xanh cả trước hàng này: đọc lại một lần nạp cũ đã giữ «#SPILL!» như chữ → không ghi giá trị nào từ ô ấy. Chiều đỏ: trên main aa56d4bd ca (1) đỏ vì #SPILL! ở mã căn thành một tin"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
-    criterion: AC-3
-    covers: [AC-3]
+    criterion: AC-4
+    covers: [AC-4]
     executor: ui-check
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
     paths: [src/modules/imports/ui/file-words.ts, src/modules/imports/ui/read-from-file.tsx]
     steps:
-      - "Open _acceptance/nap-tep-loi-excel-moi/evidence/e4-1-loi-moi-1440.png and evidence/e4-2-loi-moi-1024-toi.png: step 1 of the import screen after a file with #SPILL! and #CALC! cells was read, light at 1440 and dark at 1024. Both images come from one run of `bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh anh` at the graded commit, on /proto/nap-tep-chon-tep-ro (the real ImportWizard); the run also checks axe on both and is red on a violation."
+      - "Open _acceptance/nap-tep-loi-excel-moi/evidence/e4-1-loi-moi-1440.png and evidence/e4-2-loi-moi-1024-toi.png: step 1 of the import screen after a file with #SPILL!, #CALC! and #UNKNOWN! cells was read, every such cell within the first ten rows, light at 1440 and dark at 1024. Both images come from one run of `bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh anh` at the graded commit, on /proto/nap-tep-chon-tep-ro (the real ImportWizard); the run also checks axe on both and is red on a violation."
       - "Read the marked cells in the preview table and the notes under it; answer each question of this eval from the images only."
-    question: "Người không rành Excel nhìn hai ảnh: có thấy ô nào là ô lỗi không? Có hiểu #SPILL! và #CALC! nghĩa là gì bằng lời thường không? Có hiểu đây là lỗi trong tệp chứ không phải lỗi của sàn, và máy sẽ làm gì với ô ấy không? Số ô ghi trong ghi chú có khớp số ô mang dấu nhìn thấy không?"
+    question: "Người không rành Excel nhìn hai ảnh: có thấy ô nào là ô lỗi không? Có hiểu mỗi chữ lỗi nghĩa là gì bằng lời thường, và không câu nào khiến họ tưởng chỉ cần chờ không? Có hiểu đây là lỗi trong tệp chứ không phải lỗi của sàn, và máy sẽ làm gì với ô ấy không? Số ô ghi trong ghi chú có khớp số ô mang dấu nhìn thấy không?"
     expected: "Hai ảnh ở _acceptance/nap-tep-loi-excel-moi/evidence/; mỗi câu trả lời có, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
 
   - id: E5
-    criterion: AC-4
-    covers: [AC-4]
+    criterion: AC-5
+    covers: [AC-5]
     executor: test
     cmd: bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E5
     paths: [src/modules/imports/**, "tests/**", _acceptance/nap-tep-loi-excel-moi/rang/chay.sh]
-    expected: "exit 0; mọi bài đơn vị và bài màn của kho có nhập từ modules/imports (danh sách dò từ cây lúc chạy theo câu lệnh nhập; in số tệp, đỏ khi dưới 40) trừ hai bài mới của hàng đều xanh; các tệp bài ấy không khác bản ở điểm rẽ khỏi main một dòng nào, trừ đúng một dòng dữ liệu của tests/nap-tep-chon-tep-ro.test.ts (length: 12 thành length: 24); khác thêm một dòng, ở bất kỳ tệp nào, là đỏ và nêu tệp. Chiều đỏ: thêm một dòng trống vào một bài cũ thì lệnh thoát 1. Bài e2e-db và db cũ đọc từ lượt CI trên PR"
+    expected: "exit 0; mọi bài đơn vị và bài màn có nhập từ modules/imports ở điểm rẽ khỏi main (liệt từ cây của điểm rẽ, trong tests/ trừ db và e2e, và src/modules/imports/; in số tệp, đỏ khi dưới 60) đều xanh; so toàn bộ tests/ và mọi tệp bài trong src/ với điểm rẽ: chỉ có bốn tệp mới của hàng, và đúng một dòng dữ liệu đổi ở tests/nap-tep-chon-tep-ro.test.ts (length: 12 thành length: 24); sửa thêm một dòng, xoá hay đổi tên một tệp là đỏ và nêu tệp. Khi nhánh đã vào main thì không còn điểm rẽ: lệnh nói rõ và chỉ chạy bài. Bài db và e2e-db cũ chạy ở lượt CI của PR. Chiều đỏ: thêm một dòng trống vào một bài cũ thì lệnh thoát 1"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
-    criterion: AC-3
-    covers: [AC-3]
+    criterion: AC-4
+    covers: [AC-4]
     executor: script
     cmd: config:executors.design.khuon
     paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
