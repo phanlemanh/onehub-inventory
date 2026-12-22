@@ -8,7 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { REGION, type Break } from "../../tools/e2e_templates/recipes";
-import { runBreak, type Base } from "../../tools/e2e_templates/runner";
+import { open, runBreak, type Base } from "../../tools/e2e_templates/runner";
 import { suaTrang, themKieu } from "./sua-trang";
 
 const URL = "/inventory";
@@ -77,7 +77,8 @@ function growsBack(run: readonly number[], row = 24): number {
 }
 
 test.describe("at 1440 with the CPU slowed 8 times", () => {
-  const SLOW: Base = { ...BASE, cpu: 8 };
+  const RATE = 8;
+  const SLOW: Base = { ...BASE, cpu: RATE };
   // A slowed page and a whole scroll of the run, twice: more than the default.
   test.setTimeout(120_000);
 
@@ -107,58 +108,77 @@ test.describe("at 1440 with the CPU slowed 8 times", () => {
   }) => {
     // The old break: every result row numbered past the first window taken out of the layout, re-applied on every
     // change of the page.
-    const old: Break = {
-      name: "chi con khung dau (display none)",
-      message: PINNED,
-      apply: async ({ page: p }) => {
-        await suaTrang(p, () => {
-          const viewport = document.querySelector(
-            '[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]',
-          )!;
-          const box = viewport.getBoundingClientRect();
-          const cut = [...viewport.querySelectorAll("tbody tr")].filter((tr) => {
-            if (!tr.querySelector('[data-slot="row-number"]')) return false;
-            const r = tr.getBoundingClientRect();
-            return r.bottom > box.top && r.top < box.bottom;
-          }).length;
-          const run = () => {
-            const input = document.querySelector<HTMLInputElement>(
-              '[data-slot="data-region"] [data-slot="column-filter"] input',
-            );
-            if (!input?.value) return;
-            document.querySelectorAll('[data-slot="data-region-body"] tbody tr').forEach((tr) => {
-              const n = Number(tr.querySelector('[data-slot="row-number"]')?.textContent ?? "0");
-              if (n > cut) (tr as HTMLElement).style.display = "none";
-            });
-          };
-          new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
-          document.addEventListener("input", () => setTimeout(run, 0), true);
-        });
-      },
-    };
-    // The old way never settles, so the case does not wait for the check: it watches the run while the check scrolls
-    // and stops as soon as the run has grown back twice (on GitHub the whole check ran past two minutes, ca8e9110).
-    const wrapped: Break = {
-      ...old,
-      apply: async (ctx) => {
-        await recordRun(ctx.page);
-        await old.apply?.(ctx);
-      },
-    };
-    // Left running: the test closes the page under it, and its end is not what this case measures.
-    void runBreak(page, URL, RECIPE, wrapped, SLOW).catch(() => undefined);
-    const grows = async () =>
-      growsBack(
-        (await page
-          .evaluate(() => (window as unknown as { __run?: number[] }).__run ?? [])
-          .catch(() => [])) as number[],
-      );
+    const hideOutOfLayout = () =>
+      suaTrang(page, () => {
+        const viewport = document.querySelector(
+          '[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]',
+        )!;
+        const box = viewport.getBoundingClientRect();
+        const cut = [...viewport.querySelectorAll("tbody tr")].filter((tr) => {
+          if (!tr.querySelector('[data-slot="row-number"]')) return false;
+          const r = tr.getBoundingClientRect();
+          return r.bottom > box.top && r.top < box.bottom;
+        }).length;
+        const run = () => {
+          const input = document.querySelector<HTMLInputElement>(
+            '[data-slot="data-region"] [data-slot="column-filter"] input',
+          );
+          if (!input?.value) return;
+          document.querySelectorAll('[data-slot="data-region-body"] tbody tr').forEach((tr) => {
+            const n = Number(tr.querySelector('[data-slot="row-number"]')?.textContent ?? "0");
+            if (n > cut) (tr as HTMLElement).style.display = "none";
+          });
+        };
+        new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+        document.addEventListener("input", () => setTimeout(run, 0), true);
+      });
+    // The case filters and scrolls by itself. It used to watch the whole check within 90 s, and that check first reads
+    // the unfiltered run to its end: on a slow GitHub runner the 90 s ended before the scroll that proves anything
+    // (50567939825 and two runs before it). Nothing runs unwatched here, so a step that fails says which one.
+    // Only what is measured is slowed: a page opened under the slowing can miss the 30 s it has to hydrate.
+    await open(page, URL, RECIPE, BASE);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE });
+    await recordRun(page);
+    await hideOutOfLayout();
+
+    await page
+      .locator('[data-slot="data-region"] [data-slot="column-filter"] input')
+      .first()
+      .fill("1");
+    // «41 / 67»: the footer names both numbers while a filter is on, so this is the filter at work, not yet the break.
+    await expect(
+      page.locator('[data-slot="region-footer-count"]:visible').first(),
+      "the filter «1» never came on",
+    ).toHaveText(/^\d+ \/ \d+/, { timeout: 20_000 });
+
+    const viewport = page
+      .locator('[data-slot="data-region-body"] [data-slot="scroll-area-viewport"]')
+      .first();
+    const hidden = () =>
+      viewport
+        .locator("tbody tr")
+        .evaluateAll(
+          (rows) => rows.filter((tr) => (tr as HTMLElement).style.display === "none").length,
+        );
     await expect
-      .poll(grows, {
-        timeout: 90_000,
-        intervals: [1_000],
-        message: "the run did not grow back over and over",
+      .poll(hidden, {
+        timeout: 20_000,
+        message: "the old break hid no row: nothing shrinks the run",
       })
-      .toBeGreaterThan(1);
+      .toBeGreaterThan(0);
+
+    await viewport.hover();
+    const heights = () => page.evaluate(() => (window as unknown as { __run: number[] }).__run);
+    let run = await heights();
+    for (const end = Date.now() + 45_000; growsBack(run) <= 1 && Date.now() < end;) {
+      await page.mouse.wheel(0, 400);
+      await page.waitForTimeout(250);
+      run = await heights();
+    }
+    expect(
+      growsBack(run),
+      `the run did not grow back over and over: ${run.join(" → ")}`,
+    ).toBeGreaterThan(1);
   });
 });

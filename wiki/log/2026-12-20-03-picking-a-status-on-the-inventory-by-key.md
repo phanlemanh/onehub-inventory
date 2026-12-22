@@ -1,0 +1,1 @@
+Picking a status on the inventory by keys gives the keyboard back to the new grid's status button even when the browser draws a frame before that grid: on a slow machine the focus went to the old button and was lost (BH-4 AC-9, seen on main run 50583638872)

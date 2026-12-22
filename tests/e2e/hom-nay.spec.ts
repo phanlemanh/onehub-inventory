@@ -90,6 +90,7 @@ test.describe("Today (row 14)", () => {
   test("khong-cuon-ngang", async ({ page }) => {
     for (const state of ["", "?state=empty", "?role=TeamLead"]) {
       await page.goto(`/${state}`);
+      await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
