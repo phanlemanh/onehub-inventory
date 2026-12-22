@@ -15,6 +15,7 @@ import {
   projectIn,
   sameContextProject,
   settledOf,
+  wordsAt,
   type AboutLine,
   type ContextProject,
   type FileOrigin,
@@ -173,7 +174,7 @@ function unitProjectsOf(
   const counts = new Map<string, number>();
   let codeRows = 0;
   for (const cells of rows) {
-    const code = (cells[unitAt] ?? "").trim();
+    const code = wordsAt(cells, unitAt);
     if (code === "" || onlyWords(cells)) continue;
     codeRows += 1;
     const found = units.get(fold(code));

@@ -335,6 +335,13 @@ describe("review focus of the plan", () => {
     expect(await readOk(stored)).toEqual(await readOk(bytes));
   });
 
+  it("60,000 rows with a border and no value under 320 units: not too long, and it is the sheet opened", async () => {
+    const sale = { name: "Đang bán", rows: manyRows(320), styledCells: 60_000 };
+    const t = await readOk(xlsxOf([sale, { name: "Ghi chú", rows: manyRows(12) }]));
+    expect([t.sheet, t.rows.length]).toEqual(["Đang bán", 320]);
+    expect(sheetsInfo(t.book!, ROW_LIMIT).map((i) => i.overLimit)).toEqual([false, false]);
+  });
+
   it("a broken header whose twin is past 50,000 rows: no name is borrowed from it", async () => {
     const units = {
       name: "Đang bán",

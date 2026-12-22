@@ -1,0 +1,170 @@
+[
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "if (long.length > 0 && counted.every((s) => s.over || s.rows === 0))",
+  "to": "if (long.length > 0)",
+  "says": "E1 (1), (2), (4)",
+  "why": "one long sheet refuses the whole file, as before the row"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "long.length > 0 ? withoutSheets(bytes, new Set(long.map((s) => s.path))) : bytes",
+  "to": "bytes",
+  "says": "E1 (7), (9)",
+  "why": "the full reader is handed the long sheet"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "return { name: s.sheet, rows: [], merges: [], tooLong: EARLY_ROW_LIMIT };",
+  "to": "return { name: s.sheet, rows: [], merges: [] };",
+  "says": "(4) two long sheets",
+  "why": "a long sheet is listed as an empty one"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "if (long.length > 0) return tooMany(long);\n  }",
+  "to": "}",
+  "says": "E1 (5)",
+  "why": "a long sheet beside a header-only one is told as «no rows»"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "rows: EARLY_ROW_LIMIT, exact: false })));",
+  "to": "rows: EARLY_ROW_LIMIT, exact: true })));",
+  "says": "E1 (5)",
+  "why": "the refusal gives the early stop as an exact count"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/shape.ts",
+  "from": "s.rowCount === 0 || s.overLimit) return;",
+  "to": "s.rowCount === 0) return;",
+  "says": "E1 (6)",
+  "why": "a long sheet is offered for the merge"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/shape.ts",
+  "from": "rowCount: s.tooLong, exact: false,",
+  "to": "rowCount: s.tooLong, exact: true,",
+  "says": "(4) two long sheets",
+  "why": "a stopped count reads as exact"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/shape.ts",
+  "from": "exact: true, overLimit: rowCount > rowLimit",
+  "to": "exact: true, overLimit: rowCount >= rowLimit",
+  "says": "(2) exactly 5,000 rows",
+  "why": "exactly 5,000 rows is too long"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/sheet-rows.ts",
+  "from": "if (this.rows > this.stopAbove) {",
+  "to": "if (this.rows >= this.stopAbove) {",
+  "says": "E1 (10)",
+  "why": "the count stops one row early"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/sheet-rows.ts",
+  "from": "if (this.valued) this.rows += 1;",
+  "to": "this.rows += 1;",
+  "says": "60,000 rows with a border and no value",
+  "why": "rows with formatting and no value count towards the limit"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/sheet-rows.ts",
+  "from": "for (const path of paths) parts[path] = EMPTY_SHEET;",
+  "to": "",
+  "says": "E1 (1), (2), (4)",
+  "why": "the long sheet leaves the package without an empty one in its place"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "disabled={s.overLimit}\n                  aria-describedby",
+  "to": "disabled={false}\n                  aria-describedby",
+  "says": "a too long sheet beside one that fits",
+  "why": "a long sheet can be pressed"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "aria-describedby={cannotPick(i) ? LONG_WHY_ID : undefined}",
+  "to": "aria-describedby={undefined}",
+  "says": "a too long sheet beside one that fits",
+  "why": "the button does not point at its reason"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "{sheetWords(s)}\n                </Button>",
+  "to": "{C.sheetButton(s.name ?? \"\", s.rowCount)}\n                </Button>",
+  "says": "a too long sheet beside one that fits",
+  "why": "«50.000 dòng» in the place of «hơn 50.000 dòng»"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "info[i]!.overLimit && i !== shape.sheet;",
+  "to": "info[i]!.overLimit;",
+  "says": "E2 (7)",
+  "why": "the open sheet is named among those that cannot be chosen"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "{named > 1 && longNames.length > 0 ? (",
+  "to": "{named > 1 ? (",
+  "says": "(4) no long sheet, no reason",
+  "why": "a reason with nothing to explain"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/copy.ts",
+  "from": "const NAMED_SHEETS = 3;",
+  "to": "const NAMED_SHEETS = 5;",
+  "says": "a file with no sheet that fits",
+  "why": "five long sheets are all named"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/copy.ts",
+  "from": "không chọn được: ${perSheet}",
+  "to": "quá dài: ${perSheet}",
+  "says": "a too long sheet beside one that fits",
+  "why": "the reason is not the approved sentence"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "if (!t.ok) return setProblem(problemWords(t));",
+  "to": "if (!t.ok) return setProblem(problemWords({ ok: false, problem: t.problem }));",
+  "says": "a file with no sheet that fits",
+  "why": "the refusal names no sheet"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "export const EARLY_ROW_LIMIT = 10 * ROW_LIMIT;",
+  "to": "export const EARLY_ROW_LIMIT = 1000 * ROW_LIMIT;",
+  "says": "(1), (3)–(5)",
+  "why": "the long sheet is read through: no list within five seconds"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/ui/read-from-file.tsx",
+  "from": "data-state=\"trang-qua-tran\" className=\"text-sm",
+  "to": "data-state=\"trang-qua-tran\" className=\"w-[3000px] text-sm",
+  "says": "(1), (3)–(5)",
+  "why": "the reason widens the page"
+ }
+]

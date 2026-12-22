@@ -22,3 +22,8 @@ ledger	tests/lop-rieng-ontology.test.ts	.map((m) => `a computed column exists: $
 contract	tests/nhap-excel-ontology.test.ts	expect(columns.size).toBe(20);
 contract	tests/db/bang-quyen.db.test.ts	// caller): thirty-two.
 contract	tests/db/bang-quyen.db.test.ts	expect(r.scanned).toBe(32);
+contract	tests/db/du-an-cho-khop.db.test.ts	const d = doors(w);
+contract	tests/db/du-an-cho-khop.db.test.ts	// The match has read its units and found their catalog units; a colleague saves; then the match writes.
+contract	tests/db/du-an-cho-khop.db.test.ts	const choice =
+contract	tests/db/du-an-cho-khop.db.test.ts	to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
+contract	tests/db/du-an-cho-khop.db.test.ts	expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);
