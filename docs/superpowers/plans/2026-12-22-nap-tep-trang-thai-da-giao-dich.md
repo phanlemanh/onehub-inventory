@@ -1,7 +1,7 @@
-# NT-S · Căn đã cọc, đã bán trong tệp nạp — kế hoạch thi công (nháp)
+# NT-S · Căn đã cọc, đã bán trong tệp nạp — kế hoạch thi công
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans. Hạng T3: chủ kho chốt kế hoạch này (Cổng 1.5) trước dòng mã đầu tiên.
-> Viết theo các khuyến nghị của Cổng Phạm vi; câu nào chọn khác thì sửa trước khi trình.
+> Phạm vi đã duyệt ngày 22/12/2026, cả bốn câu theo khuyến nghị. Đối chiếu lại mã trên main `aa56d4bde`.
 
 **Goal:** Đầu chủ trả lời mỗi nhóm chữ đã giao dịch một lần, và thấy chữ gốc trên căn; không câu nào tự đưa căn đã cọc của tệp sau lên Đang bán.
 
@@ -15,9 +15,16 @@ Câu «Đang bán» cho chữ đã giao dịch bị bỏ qua khi đọc từ đi
 ## Global Constraints
 
 - Không migration. Không chạm `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`. Không sửa bài cũ; `events.test.ts` chỉ thêm ca.
-- Bảy tệp trùng NT-D: chỉ sửa trong hàm của mình. `store.ts`, `mark.ts`, `column-facts.ts` chờ `nap-tep-co-khong-giu-chu` vào main.
+- Bảy tệp trùng NT-D: chỉ sửa trong hàm của mình. `store.ts`, `mark.ts`, `column-facts.ts` chờ `nap-tep-co-khong-giu-chu` (PR #405) vào main.
 - Chữ trạng thái và lý do lấy từ nhãn; không chữ nhãn nào trong chú thích hay tên bài ở `src/`.
 - Tệp mẫu chỉ dùng tên giả và `0900 000 0xx`. Bài chạy Postgres chạy ở mini.
+
+## Thứ tự và mốc
+
+- Bắt đầu khi có đủ hai điều: chủ kho duyệt kế hoạch này, và PR #405 vào main (đã ký, đang chờ CI). Gộp main rồi mới viết dòng đầu.
+- Trong lúc chờ #405: viết trước `deal-words.ts` (Việc 4) và bài đỏ của nó, vì là tệp mới, không ai khác chạm.
+- Gộp trước khi NT-D mở vòng chấm đầu, hoặc sau khi NT-D vào main; giám sát chọn. Mốc đích: 25/12.
+- Năm việc làm lần lượt trong một phiên, mỗi việc một commit xanh.
 
 ## Chỗ NT-D đã đổi ở tệp chung (dãy U báo 22/12, so với main 2973a26ac)
 
