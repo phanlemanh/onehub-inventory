@@ -2,7 +2,7 @@
 # Commands of the record nap-tep-boi-canh-va-bo-sung (row NT-D), one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh <E1..E12|E16|E17|anh>
 # Exit codes: 1 a measure is red, 2 unknown eval, 3 no case ran, 4 a test file is missing.
-# E3, E4, E6, E9, E11, E12, E16 and E17 need the lane first: make db-up DB_LANE=ntg DB_PORT=5640.
+# E3 to E6, E8, E9, E11, E12, E16 and E17 need the lane first: make db-up DB_LANE=ntg DB_PORT=5640.
 # E12 takes no picture; `anh` takes the five E13 reads, once, before grading. No command calls the real API.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -70,19 +70,23 @@ whole_db() {
   return "$red"
 }
 
-case "${1:-}" in E3 | E4 | E6 | E9 | E11 | E12 | E16 | E17 | anh) one_at_a_time ;; esac
+case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | E16 | E17 | anh) one_at_a_time ;; esac
 
 case "${1:-}" in
   E1) unit "file context guess" tests/nap-tep-boi-canh.test.ts ;;
   E2) unit "what is this file about" tests/nap-tep-boi-canh-man.test.tsx ;;
   E3) db "AC-2 · every row carries the context" "$DBT" ;;
   E4) db "AC-3 · the company's work areas" "$DBT" ;;
-  E5) unit "group rows" tests/nap-tep-boi-canh-nhom.test.ts ;;
+  E5)
+    unit "group rows" tests/nap-tep-boi-canh-nhom.test.ts
+    db "AC-4 · group rows, applied" "$DBT"
+    ;;
   E6) db "AC-5 · several projects in one file" "$DBT" ;;
   E7) unit "price unit of the file" tests/nap-tep-boi-canh-gia.test.ts ;;
   E8)
     unit "supplement rules" tests/nap-tep-boi-canh-bo-sung.test.ts
     unit "supplement rules" tests/nap-tep-boi-canh-man.test.tsx
+    db "AC-8 · the company's own kind, applied" "$DBT"
     ;;
   E9)
     unit "where a value came from" tests/nap-tep-boi-canh-nguon.test.ts

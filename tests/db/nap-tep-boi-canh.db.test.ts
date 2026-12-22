@@ -768,6 +768,80 @@ describe("AC-5 · several projects in one file, applied", () => {
   });
 });
 
+describe("AC-4 · group rows, applied", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_dong_nhom")));
+  afterAll(() => dropWorld(o.w));
+
+  it("a group row makes no unit and holds the rows under it over two batches; the next one changes only what it says", async () => {
+    const rows = rowsOf(260);
+    rows.splice(150, 0, ["Khu đô thị Đồi Mẫu", "", ""]);
+    rows.splice(0, 0, ["DÃY MẪU 1 · NHÀ LIỀN KỀ", "", ""]);
+    const t = { headers: HEADERS, rows };
+    const about = { origin: originOf(rows.length), contexts: [said({ project: SONG_MAU })] };
+    const { m, id } = await o.apply("LA", t, about);
+    expect(m.about!.groupRows.count, "group rows the preview counts").toBe(2);
+    expect(m.createCount, "a group row became a unit").toBe(260);
+    const units = await o.units(id);
+    expect([...units.keys()].sort()).toEqual(
+      rowsOf(260)
+        .map((r) => r[0]!)
+        .sort(),
+    );
+    for (let i = 0; i < 260; i += 1) {
+      const u = units.get(codeAt(i))!;
+      expect
+        .soft(u.kind, `unit ${codeAt(i)} lost the kind of the first group row`)
+        .toBe("Townhouse");
+      expect
+        .soft(u.project, `unit ${codeAt(i)} has another project than its group`)
+        .toBe(i < 150 ? SONG_MAU.name : DOI_MAU.name);
+    }
+    expect(units.get(codeAt(259))).toMatchObject({ kind_said: "Supplemented" });
+  });
+});
+
+describe("AC-8 · the company's own kind, applied", () => {
+  let o: Office;
+  beforeAll(async () => void (o = await office("boi_canh_loai_cua_san")));
+  afterAll(() => dropWorld(o.w));
+
+  for (const [name, answer, want, by] of [
+    ["not answered", undefined, "Single Family Residence", "File"],
+    ["«keep»", "keep", "Single Family Residence", "File"],
+    ["«change»", "change", "Townhouse", "Typed"],
+  ] as const)
+    it(`a kind the company wrote against the context, ${name}`, async () => {
+      const block = { undefined: "LK", keep: "BT", change: "SH" }[String(answer)]!;
+      const rows = [
+        [codeAt(0, block), "5,2 tỷ", "Biệt thự"],
+        [codeAt(1, block), "5,3 tỷ", "Nhà phố"],
+      ];
+      const { m, id } = await o.apply(
+        "LA",
+        { headers: HEADERS, rows },
+        {
+          origin: originOf(2),
+          contexts: [said({ project: SONG_MAU }), said({ propertySubType: "Townhouse" })],
+          ...(answer ? { supplement: { kinds: { "biet thu": answer } } } : {}),
+        },
+      );
+      expect(
+        m.cells.map((r) => r.some((c) => c.why === "context-differs")),
+        "only the cell that differs is asked, until it is answered",
+      ).toEqual([answer === undefined, false]);
+      const units = await o.units(id);
+      expect(
+        units.get(rows[0]![0]!),
+        `the company's «Biệt thự», ${name}, was not written as said`,
+      ).toMatchObject({ kind: want, kind_said: by });
+      expect(units.get(rows[1]![0]!), "a kind that agrees is the file's").toMatchObject({
+        kind: "Townhouse",
+        kind_said: "File",
+      });
+    });
+});
+
 describe("AC-6 · the price that is written", () => {
   let o: Office;
   beforeAll(async () => void (o = await office("boi_canh_gia")));

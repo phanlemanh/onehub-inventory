@@ -14,7 +14,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../..");
 const WORKERS = 4;
 /** Evals of chay.sh that read no database. */
-const PURE = new Set(["E1", "E2", "E5", "E7", "E8", "E10"]);
+const PURE = new Set(["E1", "E2", "E7", "E10"]);
 const asked = process.argv.slice(2);
 const breaks = JSON.parse(readFileSync(join(HERE, "pha.json"), "utf8")).filter(
   (b) => asked.length === 0 || asked.includes(b.eval),

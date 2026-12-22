@@ -301,5 +301,7 @@
   "says": "edited value still says supplemented"
  },
 {"eval": "E12", "file": "src/modules/imports/store.ts", "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),", "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),", "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"},
-{"eval": "E12", "file": "src/modules/listings/inventory-read.ts", "from": "      const complex = m ? m.complexName : r.pending_complex;", "to": "      const complex = m?.complexName;", "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"}
+{"eval": "E12", "file": "src/modules/listings/inventory-read.ts", "from": "      const complex = m ? m.complexName : r.pending_complex;", "to": "      const complex = m?.complexName;", "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"},
+{"eval": "E5", "file": "src/modules/imports/file-context.ts", "from": "    const from = Math.max(c.from - rowOffset, 0);", "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;", "says": "lost the kind of the first group row"},
+{"eval": "E8", "file": "src/modules/imports/table.ts", "from": "new Set([\"proposal-against\", \"context-differs\"])", "to": "new Set([\"proposal-against\"])", "says": "the company's «Biệt thự», not answered, was not written as said"}
 ]

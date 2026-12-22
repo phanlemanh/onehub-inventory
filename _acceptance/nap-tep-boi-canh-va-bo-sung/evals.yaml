@@ -51,10 +51,12 @@ evals:
     criterion: AC-4
     covers: [AC-4]
     executor: test
+    layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E5
-    paths: ["src/modules/imports/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị «group rows» trên tệp mẫu có đáp án viết tay: dòng một ô chữ (ô đầu · ô giữa · ô gộp) là dòng nhóm; chữ đọc ra dự án, phân khu, loại hình theo đáp án; dự án rồi phân khu → dòng dưới có cả hai; phân khu rồi dự án mới → phân khu cũ bỏ; «Giá đã gồm VAT» giữa nhóm → nhóm vẫn chạy; hai mươi dòng chữ lạ → đúng một câu hỏi chung, hai lối trả lời cho kết quả theo đáp án; các dòng không phải nhóm giữ nguyên là dòng: thiếu mã có giá · chỉ có một ô là mã căn · chỉ có một ô là số · dòng trống · dòng tổng cộng có số. Chiều đỏ: coi mọi dòng thiếu mã là nhóm cho 'row <n> with a price became a group'; để dòng nhóm thành căn cho 'group row <n> made a unit'; giữ dự án cũ sau dòng dự án mới cho 'row <n> kept the project of the group above'; xoá hết ở dòng phân khu cho 'row <n> lost its project at a subdivision row'; để ghi chú cắt nhóm cho 'a note row ended the group'."
+    long_running: 10
+    paths: ["src/modules/imports/**", "tests/fixtures/nhap-excel/boi-canh/**", "tests/nap-tep-boi-canh*.test.ts*", "tests/db/nap-tep-boi-canh.db.test.ts"]
+    expected: "exit 0; đơn vị «group rows» trên tệp mẫu có đáp án viết tay: dòng một ô chữ (ô đầu · ô giữa · ô gộp) là dòng nhóm; chữ đọc ra dự án, phân khu, loại hình theo đáp án; dự án rồi phân khu → dòng dưới có cả hai; phân khu rồi dự án mới → phân khu cũ bỏ; «Giá đã gồm VAT» giữa nhóm → nhóm vẫn chạy; hai mươi dòng chữ lạ → đúng một câu hỏi chung, hai lối trả lời cho kết quả theo đáp án; các dòng không phải nhóm giữ nguyên là dòng: thiếu mã có giá · chỉ có một ô là mã căn · chỉ có một ô là số · dòng trống · dòng tổng cộng có số; db «AC-4 · group rows, applied»: tệp 262 dòng có dòng nhóm ghi loại hình ở đầu và dòng nhóm ghi dự án ở giữa → 260 căn, mọi căn mang loại hình của dòng nhóm đầu qua hai lượt ghi, dự án đổi từ dòng nhóm sau. Chiều đỏ: coi mọi dòng thiếu mã là nhóm cho 'row <n> with a price became a group'; để dòng nhóm thành căn cho 'group row <n> made a unit'; giữ dự án cũ sau dòng dự án mới cho 'row <n> kept the project of the group above'; xoá hết ở dòng phân khu cho 'row <n> lost its project at a subdivision row'; để ghi chú cắt nhóm cho 'a note row ended the group'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -83,10 +85,12 @@ evals:
     criterion: AC-8
     covers: [AC-7, AC-8, AC-9]
     executor: test
+    layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E8
-    paths: ["src/modules/imports/**", "ontology/labels.yaml", "tests/nap-tep-boi-canh*.test.ts*"]
-    expected: "exit 0; đơn vị và jsdom «supplement rules» trên ma trận ô (trống · trùng · khác · lỗi công thức) × trả lời (chưa · giữ · đổi · để trống): giá trị ghi, dấu, nguồn và số ô bằng đáp án viết trước; khối ở bước Ghép cột nói đúng các số ấy; số tầng: «Thô 5 tầng», «hoàn thiện 4 tầng», «5 tầng 1 tum» đọc ra 5, 4, 5, «tầng 5» và «Thô» không đọc ra gì, và chỉ ghi khi bấm «Lấy»; quét mọi ô: tập trường được bổ sung nằm gọn trong dự án, phân khu, loại hình, số tầng, và mỗi dấu thuộc bốn dấu của mark.ts. Chiều đỏ: đè ô của sàn cho 'company cell «Biệt thự» overwritten without an answer'; ghi số tầng khi chưa trả lời cho 'stories written before «Lấy»'; điền ô lỗi cho 'formula error taken as an empty cell'; thêm hướng cho 'direction supplemented'."
+    long_running: 10
+    paths: ["src/modules/imports/**", "ontology/labels.yaml", "tests/nap-tep-boi-canh*.test.ts*", "tests/db/nap-tep-boi-canh.db.test.ts"]
+    expected: "exit 0; đơn vị và jsdom «supplement rules» trên ma trận ô (trống · trùng · khác · lỗi công thức) × trả lời (chưa · giữ · đổi · để trống): giá trị ghi, dấu, nguồn và số ô bằng đáp án viết trước; khối ở bước Ghép cột nói đúng các số ấy; số tầng: «Thô 5 tầng», «hoàn thiện 4 tầng», «5 tầng 1 tum» đọc ra 5, 4, 5, «tầng 5» và «Thô» không đọc ra gì, và chỉ ghi khi bấm «Lấy»; quét mọi ô: tập trường được bổ sung nằm gọn trong dự án, phân khu, loại hình, số tầng, và mỗi dấu thuộc bốn dấu của mark.ts; db «AC-8 · the company's own kind, applied»: sàn ghi «Biệt thự» trái bối cảnh, chưa trả lời hay «Giữ của sàn» → cột loại hình đúng chữ của sàn với nguồn của tệp, «Đổi thành …» → loại hình của bối cảnh với nguồn sàn gõ, ô trùng thì không hỏi. Chiều đỏ: đè ô của sàn cho 'company cell «Biệt thự» overwritten without an answer'; ghi số tầng khi chưa trả lời cho 'stories written before «Lấy»'; điền ô lỗi cho 'formula error taken as an empty cell'; thêm hướng cho 'direction supplemented'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
