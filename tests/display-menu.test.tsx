@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Row BH-4 (bang-hang-mot-dong-cong-cu) × AC-6: «Hiển thị» on a grid whose toolbar holds one line. Its menu has the
 // grouping tick first, then «Hiện cột» and one tick per column but the first; a tick does what the old buttons did and
-// the menu stays open; the two old buttons are gone from the line. The break draws the same grid without the one-line
-// toolbar: the old buttons are back, and the same check names them.
+// the menu stays open; the two old buttons are gone from the line. Row BH-7: a grid with no filter at the left of its
+// toolbar has the same menu. The break puts the old buttons back on the line, and the same check names them.
 // Row BH-5 (bang-hang-keo-gian-cot) × AC-4: the line that gives every column its automatic width back stands beside the
 // grouping tick, only while a column has a dragged width; a hidden column's dragged width counts too.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -100,8 +100,22 @@ describe("«Hiển thị» (AC-6)", () => {
     expect(order).toEqual(["status-menu", "display-menu"]);
   });
 
-  it("break: the same grid without the one-line toolbar keeps the old buttons, and the check names them", () => {
+  it("a grid with no left filter has «Hiển thị» and not the old buttons either (row BH-7)", () => {
     renderGrid(false);
+    expect(oldButtons()).toEqual([]);
+    expect(
+      document.querySelector('[data-slot="region-toolbar"] [data-slot="display-menu"]'),
+    ).not.toBeNull();
+  });
+
+  it("break: the old buttons put back on the line are named by the check", () => {
+    renderGrid(false);
+    const bar = document.querySelector('[data-slot="region-toolbar"]')!;
+    for (const slot of ["group-toggle", "columns-toggle"]) {
+      const old = document.createElement("button");
+      old.dataset["slot"] = slot;
+      bar.append(old);
+    }
     expect(oldButtons()).toEqual([
       "group-toggle still on the line",
       "columns-toggle still on the line",

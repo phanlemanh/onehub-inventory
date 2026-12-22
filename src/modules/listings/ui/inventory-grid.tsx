@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   CONTENT_WIDTH_KINDS,
@@ -104,6 +104,7 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
   title,
+  headAction,
   headers,
   customColumns,
   feeHeaders,
@@ -133,6 +134,8 @@ export function InventoryGrid({
   keeperColumn: keeperGiven,
 }: {
   title: string;
+  /** The page head's main button, shown on the toolbar in full screen. */
+  headAction?: ReactNode;
   /** Headers of the standard columns; with the complex's (row NT-G) the grid has the complex column. */
   headers: InventoryHeaders;
   /** The company's own columns (row 7e), after the standard ones. */
@@ -617,6 +620,7 @@ export function InventoryGrid({
             onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
             record={record}
             emptyWhy={emptyWhy}
+            headAction={headAction}
             initialFilters={initialFilters}
             initialView={geo.view ?? saved}
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
