@@ -14,6 +14,7 @@ import {
   type ImportContext,
   type RowContext,
 } from "./file-context";
+import { wordsIn } from "./guess";
 import type { Mark } from "./mark";
 import type { MarkedTable } from "./table";
 
@@ -21,10 +22,17 @@ export type SuppliedField = "project" | "complex" | "kind" | "stories";
 export interface SupplementAnswers {
   /** The fields a person left empty. */
   blank?: SuppliedField[];
-  /** For each spelling of the company's kind that differs, by its group key. */
+  /** For each kind proposed over a spelling of the company's, by kindAnswerKey. */
   kinds?: Record<string, "keep" | "change">;
   stories?: "take" | "blank";
 }
+
+/**
+ * The question an answer about a kind is given to: the kind proposed and the cell's word. The same word against another
+ * kind — another group of rows, or the file after its own kind was changed — is another question.
+ */
+export const kindAnswerKey = (proposed: ListingPropertySubType, text: string): string =>
+  `${proposed}|${groupKey(text)}`;
 
 /** One line of the block «the file does not have it, the machine supplies it». */
 export interface Fill {
@@ -51,11 +59,18 @@ export function storiesIn(text: string): number | null {
   return said.size === 1 && only ? only : null;
 }
 
-/** The column that says how far a house is finished. */
-const isFinishHeader = (header: string) =>
-  / (?:hoan thien|ban giao) /.test(` ${fold(header).replace(/[^a-z0-9]+/g, " ")} `);
-export const finishColumnOf = (columns: MarkedTable["columns"]): number =>
-  columns.findIndex((c) => isFinishHeader(c.header));
+/** A header that asks when, not how far: its cells hold days. */
+const ASKS_WHEN = / (?:ngay|thoi gian|thoi diem|thang|quy|nam|han|lich|du kien) /;
+/** The column that says how far a house is finished: one that says so by name, before one about the handover. */
+export function finishColumnOf(columns: MarkedTable["columns"]): number {
+  const at = (named: string) =>
+    columns.findIndex((c) => {
+      const words = wordsIn(c.header);
+      return words.includes(named) && !ASKS_WHEN.test(words);
+    });
+  const byName = at(" hoan thien ");
+  return byName >= 0 ? byName : at(" ban giao ");
+}
 export const kindColumnOf = (columns: MarkedTable["columns"]): number =>
   columns.findIndex(
     (c) => !!c.target && "standard" in c.target && c.target.standard === "Unit.propertySubType",
@@ -96,7 +111,7 @@ function kindAgainst(ctx: RowContext, own: RowCells["kind"]): "empty" | "differs
 export function kindAsked(ctx: RowContext, own: RowCells, a: SupplementAnswers): CellMark | null {
   if (kindAgainst(ctx, own.kind) !== "differs") return null;
   const { text, cell } = own.kind!;
-  if (a.kinds?.[groupKey(text)] !== undefined) return null;
+  if (a.kinds?.[kindAnswerKey(ctx.propertySubType!, text)] !== undefined) return null;
   return { mark: "ask", value: cell.value, why: "context-differs" };
 }
 
@@ -107,7 +122,9 @@ export function supplementRow(ctx: RowContext, own: RowCells, a: SupplementAnswe
   // A phân khu says nothing without its project.
   const complex = project && !blank.has("complex") ? ctx.complexName : null;
   const against = kindAgainst(ctx, own.kind);
-  const changed = against === "differs" && a.kinds?.[groupKey(own.kind!.text)] === "change";
+  const changed =
+    against === "differs" &&
+    a.kinds?.[kindAnswerKey(ctx.propertySubType!, own.kind!.text)] === "change";
   const kind =
     against === "empty" && !blank.has("kind") ? "Supplemented" : changed ? "Typed" : null;
   const stories = a.stories === "take" ? storiesIn(own.finish ?? "") : null;
@@ -149,7 +166,7 @@ function linesOf(ctx: RowContext, own: RowCells, a: SupplementAnswers, waiting: 
       if (waiting) out.push({ ...line, mark: mark(takes.kind) });
     } else {
       const raw = own.kind!.text.trim();
-      const answered = a.kinds?.[groupKey(raw)] !== undefined;
+      const answered = a.kinds?.[kindAnswerKey(ctx.propertySubType!, raw)] !== undefined;
       out.push({ ...line, mark: answered ? mark(takes.kind) : "ask", ask: "change", raw });
     }
   }

@@ -340,7 +340,7 @@ describe("the block «the file does not have it»", () => {
     const at = (n: number) => rowsOf(supply())[n]!;
     const kind = label("SubTypeTownhouse");
     await press(button(at(2), "Giữ của sàn"));
-    expect(held.supplied).toEqual({ kinds: { "biet thu": "keep" } });
+    expect(held.supplied).toEqual({ kinds: { "Townhouse|biet thu": "keep" } });
     expect(count(supply())).toBe("Còn 1 câu");
     await press(button(at(2), "Chọn lại"));
     expect(held.supplied).toEqual({ kinds: {} });
@@ -348,7 +348,7 @@ describe("the block «the file does not have it»", () => {
     await press(button(at(3), "Lấy"));
     await press(button(at(0), "Bỏ trống"));
     expect(held.supplied).toEqual({
-      kinds: { "biet thu": "change" },
+      kinds: { "Townhouse|biet thu": "change" },
       stories: "take",
       blank: ["project"],
     });
@@ -357,7 +357,11 @@ describe("the block «the file does not have it»", () => {
     await press(button(at(0), "Chọn lại"));
     await press(button(at(3), "Chọn lại"));
     await press(button(at(3), "Bỏ trống"));
-    expect(held.supplied).toEqual({ kinds: { "biet thu": "change" }, stories: "blank", blank: [] });
+    expect(held.supplied).toEqual({
+      kinds: { "Townhouse|biet thu": "change" },
+      stories: "blank",
+      blank: [],
+    });
   });
 
   it("a person who has moved to another line keeps the keyboard there", async () => {

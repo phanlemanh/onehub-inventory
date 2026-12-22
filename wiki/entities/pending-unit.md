@@ -52,6 +52,11 @@ Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng �
 khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
 vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này.
 
+Hoàn tác một lần nạp (hàng NT-D) thì căn trả lại dự án, phân khu mà lần nạp ấy đã cho, và cả lần khớp tra trong dự án ấy; căn
+do chính lần nạp tạo mà không còn tin nào thì thôi dùng. Căn đã có tin khác đặt lên sau khi khớp thì giữ nguyên
+(`src/modules/imports/store.ts`). Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
+(`src/modules/listings/save-door.ts`).
+
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục
 hoặc sàn tự tạo; chọn cái này thì bỏ cái kia. Căn mang dự án sàn tự tạo không bao giờ tự khớp. Bảng hàng đọc tên dự án theo một thứ tự: của căn danh mục đã

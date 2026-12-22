@@ -6,11 +6,18 @@ import { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
-import { groupKey, label } from "@/modules/company-config";
+import type { ListingPropertySubType } from "@/generated/ontology";
+import { label } from "@/modules/company-config";
 
 import { KIND_CONCEPTS, type ContextSource } from "../file-context";
 import type { Mark } from "../mark";
-import { kindColumnOf, type Fill, type SuppliedField, type SupplementAnswers } from "../supplement";
+import {
+  kindAnswerKey,
+  kindColumnOf,
+  type Fill,
+  type SuppliedField,
+  type SupplementAnswers,
+} from "../supplement";
 import type { MarkedTable } from "../table";
 import { SUPPLEMENT_COPY as S } from "./copy";
 import { BlockRow, BlockTable, stayOn } from "./file-context";
@@ -67,11 +74,11 @@ function lineOf(fill: Fill, a: SupplementAnswers): Line {
   const value = shownValue(fill);
   const raw = fill.raw ?? "";
   if (fill.ask === "change") {
-    const key = groupKey(raw);
+    const key = kindAnswerKey(fill.value as ListingPropertySubType, raw);
     const said = a.kinds?.[key];
     const answer = (x: "keep" | "change") => ({ ...a, kinds: { ...a.kinds, [key]: x } });
     return {
-      id: `kind:${key}:${fill.value}`,
+      id: `kind:${key}`,
       fill,
       value,
       cells: S.written(fill.cells, raw),

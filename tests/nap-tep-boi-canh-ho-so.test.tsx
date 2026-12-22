@@ -2,7 +2,7 @@
 // Row NT-D (nap-tep-boi-canh-va-bo-sung), E9 on the record itself: under the project, the phân khu, the kind of unit and
 // the stories it says where the value came from, and what the catalog says stands over what the machine supplied. The
 // same describe on the rules is nap-tep-boi-canh-nguon.test.ts, on the database nap-tep-boi-canh.db.test.ts.
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -12,14 +12,17 @@ import {
 } from "../src/app/(app)/inventory-sample-rows";
 import { recordsOf } from "../src/app/(app)/inventory-view";
 import type { GridRow } from "../src/components/candidate/data-region";
+import type { Listing } from "../src/generated/ontology";
 import { label } from "../src/modules/company-config";
 import { SessionRoles } from "../src/modules/identity/ui";
-import { sampleId } from "../src/modules/listings";
+import { applyChange, sampleId, type ListingChange } from "../src/modules/listings";
 import type { InventoryData, WaitingUnitRead } from "../src/modules/listings/inventory-data";
 import type { OwnAttributes } from "../src/modules/listings/unit-attributes";
 import {
+  DetailsEditProvider,
   ListingRecordFull,
   listingView,
+  type DetailsEditApi,
   type InventoryField,
   type ListingRecordData,
   type RecordLabels,
@@ -109,23 +112,30 @@ const OPEN = sampleId(1, 2);
 
 const SUPPLIED = label("SourceSupplemented");
 /** The record of a unit: what the catalog, or the waiting unit, says of it and what its listing holds. */
-function open(unit: Partial<ListingRecordData["unit"]>, own: OwnAttributes = {}) {
+function open(
+  unit: Partial<ListingRecordData["unit"]>,
+  own: OwnAttributes = {},
+  api: DetailsEditApi | null = null,
+) {
   cleanup();
   const data = RECORDS[OPEN]!;
+  const record = (
+    <ListingRecordFull
+      view={listingView(
+        ROWS.find((r) => r.id === OPEN)!,
+        HEADERS,
+      )}
+      data={{
+        ...data,
+        unit: { ...data.unit, ...unit },
+        listings: data.listings.map((l) => ({ ...l, own })),
+      }}
+      labels={LABELS}
+    />
+  );
   render(
     <SessionRoles roles={["ListAgent"]}>
-      <ListingRecordFull
-        view={listingView(
-          ROWS.find((r) => r.id === OPEN)!,
-          HEADERS,
-        )}
-        data={{
-          ...data,
-          unit: { ...data.unit, ...unit },
-          listings: data.listings.map((l) => ({ ...l, own })),
-        }}
-        labels={LABELS}
-      />
+      {api ? <DetailsEditProvider api={api}>{record}</DetailsEditProvider> : record}
     </SessionRoles>,
   );
 }
@@ -206,5 +216,85 @@ describe("where a value came from", () => {
     const record = recordsOf(data, NOW)[OPEN]!;
     expect(record.unit.waiting).toEqual(waiting);
     expect(record.listings[0]!.own).toMatchObject({ stories: 5, storiesSource: "File" });
+  });
+
+  describe("the edit state", () => {
+    const TOWNHOUSE = {
+      propertySubType: "Townhouse",
+      propertySubTypeSource: "Supplemented",
+    } as const;
+    /** Saves as the door does, and keeps every change it was sent. */
+    function door() {
+      const writes: ListingChange[] = [];
+      let kept: Listing = {
+        ...sampleInventoryListings().find((l) => l.id === OPEN)!,
+        ...TOWNHOUSE,
+      };
+      let isSaved = false;
+      const api: DetailsEditApi = {
+        write: async (_id, change, at) => {
+          writes.push(change);
+          const next = applyChange(kept, change, at);
+          if (next.ok) [kept, isSaved] = [next.listing, true];
+          return next.ok ? "saved" : "fault";
+        },
+        saved: () => (isSaved ? kept : undefined),
+        refusal: () => null,
+        changed: () => {},
+        tick: 0,
+      };
+      return { api, writes, listing: () => kept };
+    }
+    const at = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+    const press = (selector: string) => act(async () => void fireEvent.click(at(selector)));
+    const EDIT = '[data-slot="record-edit"]';
+    const SAVE = '[data-slot="record-edit-save"]';
+    const FIELD = '[data-edit-field="propertySubType"]';
+    async function choose(name: string) {
+      await press(FIELD);
+      const option = await waitFor(() => {
+        const found = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+          (o) => o.textContent === name,
+        );
+        if (!found) throw new Error(`no option «${name}»`);
+        return found;
+      });
+      await act(async () => {
+        fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+        fireEvent.pointerUp(option, { pointerType: "mouse", button: 0 });
+        fireEvent.click(option);
+      });
+    }
+
+    it("follows the catalog's kind, not the one the machine supplied", async () => {
+      const { api } = door();
+      open({ propertySubType: "Condominium" }, TOWNHOUSE, api);
+      await press(EDIT);
+      expect(at(FIELD).textContent, "the edit state shows the supplied kind").not.toContain(
+        label("SubTypeTownhouse"),
+      );
+    });
+
+    it("the supplied kind picked by hand is saved as the company's own", async () => {
+      const { api, writes, listing } = door();
+      open({ propertySubType: "Condominium" }, TOWNHOUSE, api);
+      await press(EDIT);
+      await choose(label("SubTypeTownhouse"));
+      await press(SAVE);
+      expect(writes, "the kind picked by hand was not sent").toEqual([
+        { field: "record", unitAttributes: { propertySubType: "Townhouse" } },
+      ]);
+      expect(listing()).toMatchObject({
+        propertySubType: "Townhouse",
+        propertySubTypeSource: "Typed",
+      });
+    });
+
+    it("with no kind in the catalog the supplied one is what the person edits", async () => {
+      const { api } = door();
+      open({ propertySubType: null }, TOWNHOUSE, api);
+      await press(EDIT);
+      expect(at(FIELD).textContent).toContain(label("SubTypeTownhouse"));
+    });
   });
 });

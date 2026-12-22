@@ -79,8 +79,8 @@
  {
   "eval": "E8",
   "file": "src/modules/imports/supplement.ts",
-  "from": "against === \"differs\" && a.kinds?.[groupKey(own.kind!.text)] === \"change\"",
-  "to": "against === \"differs\"",
+  "from": "against === \"differs\" &&\n    a.kinds?.[kindAnswerKey(ctx.propertySubType!, own.kind!.text)] === \"change\";",
+  "to": "against === \"differs\";",
   "says": "company cell «Biệt thự» overwritten without an answer"
  },
  {
@@ -249,7 +249,7 @@
   "file": "src/modules/imports/shape.ts",
   "from": "    sheets.push({ name: s.name, from,",
   "to": "    sheets.push({ name: null, from,",
-  "says": "of sheet «Đồi Mẫu» has project"
+  "says": "row 5 of sheet «Đồi Mẫu» has project «null»"
  },
  {
   "eval": "E6",
@@ -300,18 +300,239 @@
   "to": "=== \"propertySubType\") ? named : (\"Supplemented\" as \"Typed\");",
   "says": "edited value still says supplemented"
  },
-{"eval": "E12", "file": "src/modules/imports/store.ts", "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),", "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),", "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"},
-{"eval": "E12", "file": "src/modules/listings/inventory-read.ts", "from": "      const complex = m ? m.complexName : r.pending_complex;", "to": "      const complex = m?.complexName;", "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"},
-{"eval": "E5", "file": "src/modules/imports/file-context.ts", "from": "    const from = Math.max(c.from - rowOffset, 0);", "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;", "says": "lost the kind of the first group row"},
-{"eval": "E8", "file": "src/modules/imports/table.ts", "from": "new Set([\"proposal-against\", \"context-differs\"])", "to": "new Set([\"proposal-against\"])", "says": "the company's «Biệt thự», not answered, was not written as said"},
-{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "if (hold === \"none\" || !found.length) return new Set();", "to": "if (found.length >= 0) return new Set();", "says": "two open listings on one unit after an import"},
-{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "    if (!own.has(f.id)) continue;\n", "to": "", "says": "a unit without a listing was held back"},
-{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "select pg_advisory_xact_lock(", "to": "select (", "says": "two open listings on one unit from two passes at once"},
-{"eval": "E6", "file": "src/modules/listings/add-listing.ts", "from": "  await holdMatches(c);\n", "to": "", "says": "two open listings on one unit after an add by hand"},
-{"eval": "E6", "file": "src/modules/listings/listings-http.ts", "from": "if (project !== undefined) await holdMatches(c);", "to": "", "says": "two open listings on one unit after a record is saved"},
-{"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "select pg_advisory_xact_lock(", "to": "select (", "says": "an assignment did not wait for the pass"},
-{"eval": "E1", "file": "src/modules/imports/file-context.ts", "from": "return isFormulaError(text) ? \"\" : text;", "to": "return text;", "says": "a formula's error was read as a word of the file"},
-{"eval": "E1", "file": "src/modules/imports/file-context.ts", "from": "!(noProject && isWider(c))", "to": "true", "says": "a formula's error was filled in like an empty cell"},
-{"eval": "E6", "file": "src/modules/imports/file-context.ts", "from": "return isFormulaError(text) ? \"\" : text;", "to": "return text;", "says": "a formula's error became a name"},
-{"eval": "E9", "file": "src/modules/listings/unit-attributes.ts", "from": "field === \"propertySubType\" && source === \"Supplemented\";", "to": "source === \"Supplemented\";", "says": "a source moved a value the machine never supplies"}
+ {
+  "eval": "E12",
+  "file": "src/modules/imports/store.ts",
+  "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),",
+  "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"
+ },
+ {
+  "eval": "E12",
+  "file": "src/modules/listings/inventory-read.ts",
+  "from": "      const complex = m ? m.complexName : r.pending_complex;",
+  "to": "      const complex = m?.complexName;",
+  "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    const from = Math.max(c.from - rowOffset, 0);",
+  "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;",
+  "says": "lost the kind of the first group row"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/table.ts",
+  "from": "new Set([\"proposal-against\", \"context-differs\"])",
+  "to": "new Set([\"proposal-against\"])",
+  "says": "the company's «Biệt thự», not answered, was not written as said"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "if (hold === \"none\" || !found.length) return new Set();",
+  "to": "if (found.length >= 0) return new Set();",
+  "says": "two open listings on one unit after an import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "    if (!own.has(f.id)) continue;\n",
+  "to": "",
+  "says": "a unit without a listing was held back"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "select pg_advisory_xact_lock(",
+  "to": "select (",
+  "says": "two open listings on one unit from two passes at once"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/add-listing.ts",
+  "from": "  await holdMatches(c);\n",
+  "to": "",
+  "says": "two open listings on one unit after an add by hand"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/listings-http.ts",
+  "from": "if (project !== undefined) await holdMatches(c);",
+  "to": "",
+  "says": "two open listings on one unit after a record is saved"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "select pg_advisory_xact_lock(",
+  "to": "select (",
+  "says": "an assignment did not wait for the pass"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "return isFormulaError(text) ? \"\" : text;",
+  "to": "return text;",
+  "says": "a formula's error was read as a word of the file"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "!(noProject && isWider(c))",
+  "to": "true",
+  "says": "a formula's error was filled in like an empty cell"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "return isFormulaError(text) ? \"\" : text;",
+  "to": "return text;",
+  "says": "a formula's error became a name"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "field === \"propertySubType\" && source === \"Supplemented\";",
+  "to": "source === \"Supplemented\";",
+  "says": "a source moved a value the machine never supplies"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      return l.contexts.flatMap((c) =>\n        c.scope === \"file\" || c.project === undefined ? [] : [{ ...c, project: null }],\n      );",
+  "to": "      return l.why === \"unknown-name\" ? l.contexts : [];",
+  "says": "rows of a sheet still asked about took the file's project"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "          complexNameOf(raw)!,",
+  "to": "          raw,",
+  "says": "the door refuses the machine's own guess"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/imports-http.ts",
+  "from": "const CONTEXT_LIMIT = 2 * 5000 + 500 + 4;",
+  "to": "const CONTEXT_LIMIT = 2000;",
+  "says": "the door refuses the machine's own guess"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      return l.contexts.flatMap((c) =>\n        c.scope === \"file\" || c.project === undefined ? [] : [{ ...c, project: null }],\n      );",
+  "to": "      return l.why === \"unknown-name\" ? l.contexts : [];",
+  "says": "rows of a sheet still asked about were written with the file's project"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines)",
+  "to": "about.contexts ?? settledOf(lines)",
+  "says": "an old unit was read over what the price column says"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "const words = wordsIn(header).replace(NO_UNIT, \"\");",
+  "to": "const words = wordsIn(header);",
+  "says": "«Giá công ty» was taken for a unit's name"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "if (inBillions && (said === null || said === \"Dong\"))",
+  "to": "if (inBillions && said === null)",
+  "says": "«Giá (VNĐ)» was read as a unit"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "  `${proposed}|${groupKey(text)}`;",
+  "to": "  `|${groupKey(text)}`;",
+  "says": "a question nobody answered changed the company's word"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "return words.includes(named) && !ASKS_WHEN.test(words);",
+  "to": "return words.includes(named);",
+  "says": "the stories were looked for in a column of days"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  return propertySubType !== undefined && gives ? rest : own;",
+  "to": "  return own;",
+  "says": "the edit state shows the supplied kind over the catalog's"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines)",
+  "to": "about.contexts ?? settledOf(lines)",
+  "says": "row 1 written in an old unit"
+ },
+ {
+  "eval": "E16",
+  "file": "tests/nhap-excel-chu.test.ts",
+  "from": "  it(\"counts and names are said in the sentence\"",
+  "to": "  it.skip(\"counts and names are said in the sentence\"",
+  "says": "old test changed outside the table: tests/nhap-excel-chu.test.ts",
+  "cmd": [
+   "python3",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.py",
+   "6d751a4f5"
+  ]
+ },
+ {
+  "eval": "E16",
+  "file": "tests/nhap-excel-chu.test.ts",
+  "from": "  it(\"counts and names are said in the sentence\"",
+  "to": "  it.skip(\"counts and names are said in the sentence\"",
+  "says": "old tests ran 2, expected at least 3",
+  "cmd": [
+   "bash",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh",
+   "6d751a4f5",
+   "tests/nhap-excel-chu.test.ts"
+  ]
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "complex_name = null, complex_source = null, unit_key = null, matched_at = null",
+  "to": "complex_name = null, complex_source = null",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "and (p.unit_key is null or p.project_source in ('File', 'Supplemented'))",
+  "to": "and p.unit_key is null",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/save-door.ts",
+  "from": "    if (unit.said) back.projectSaid = unit.said;\n",
+  "to": "",
+  "says": "an undo lost the subdivision or who said it"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesDraftOf(ownOverCatalog(target.own, target.catalog))",
+  "to": "attributesDraftOf(target.own)",
+  "says": "the edit state shows the supplied kind"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft)",
+  "to": "attributesChangeOf(target.own, draft)",
+  "says": "the kind picked by hand was not sent"
+ }
 ]

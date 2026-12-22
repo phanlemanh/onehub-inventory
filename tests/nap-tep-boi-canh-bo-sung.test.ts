@@ -9,6 +9,8 @@ import { label } from "@/modules/company-config";
 import {
   contextAt,
   fillsOf,
+  finishColumnOf,
+  kindAnswerKey,
   markTable,
   NO_CHOICES,
   storiesIn,
@@ -24,6 +26,7 @@ interface KindCase {
   id: string;
   /** Null: the file has no such column. */
   cell: string | null;
+  /** «kinds» is written by the cell's word; the question it answers is the one about the context's kind. */
   answer: SupplementAnswers;
   writes: ListingPropertySubType | null;
   source?: string;
@@ -76,10 +79,19 @@ function read(
     ),
   };
 }
+const about = (kind: ListingPropertySubType, a: SupplementAnswers): SupplementAnswers =>
+  a.kinds
+    ? {
+        ...a,
+        kinds: Object.fromEntries(
+          Object.entries(a.kinds).map(([word, said]) => [kindAnswerKey(kind, word), said]),
+        ),
+      }
+    : a;
 const kindCase = (c: KindCase) =>
   c.cell === null
-    ? read([UNIT], [["LK05-12"]], c.answer)
-    : read([UNIT, KIND], [["LK05-12", c.cell]], c.answer);
+    ? read([UNIT], [["LK05-12"]], about("Townhouse", c.answer))
+    : read([UNIT, KIND], [["LK05-12", c.cell]], about("Townhouse", c.answer));
 const byId = (id: string) => ANSWERS.kind.find((c) => c.id === id)!;
 
 describe("supplement rules", () => {
@@ -134,6 +146,74 @@ describe("supplement rules", () => {
       expect(mine).toHaveLength(1);
       expect(mine[0]).toMatchObject({ value: "Townhouse", source: "file-name", ...c.fill });
     }
+  });
+
+  it("the table answers every pair: four cells, four answers", () => {
+    const cellOf = (c: KindCase) =>
+      ({ "": "empty", "Nhà phố": "same", "Biệt thự": "other", "#REF!": "error" })[c.cell ?? "-"];
+    const saidOf = (c: KindCase) =>
+      Object.values(c.answer.kinds ?? {})[0] ?? c.answer.blank?.[0] ?? "none";
+    const pairs = new Set(
+      ANSWERS.kind.flatMap((c) => (cellOf(c) ? [`${cellOf(c)} ${saidOf(c)}`] : [])),
+    );
+    const every = ["empty", "same", "other", "error"].flatMap((c) =>
+      ["none", "keep", "change", "kind"].map((a) => `${c} ${a}`),
+    );
+    expect([...pairs].toSorted(), "a pair of the matrix has no answer").toEqual(every.toSorted());
+  });
+
+  it("one answer is about one proposal: another kind for the same word is another question", () => {
+    const all: ImportContext[] = [
+      { scope: "group", from: 0, to: 1, propertySubType: "Townhouse", source: "group-row" },
+      {
+        scope: "group",
+        from: 1,
+        to: 2,
+        propertySubType: "Single Family Residence",
+        source: "group-row",
+      },
+    ];
+    const rows = [
+      ["LK05-12", label("SubTypeCondominium")],
+      ["LK05-13", label("SubTypeCondominium")],
+    ];
+    const said = {
+      kinds: { [kindAnswerKey("Townhouse", label("SubTypeCondominium"))]: "change" as const },
+    };
+    const { writes, fills } = read([UNIT, KIND], rows, said, all);
+    expect(writes[0]!.kind).toEqual({ value: "Townhouse", source: "Typed" });
+    expect(
+      writes[1]!.kind,
+      "a question nobody answered changed the company's word",
+    ).toBeUndefined();
+    expect(fills.map((f) => [f.value, f.mark])).toEqual([
+      ["Townhouse", "fixed"],
+      ["Single Family Residence", "ask"],
+    ]);
+    // Back on the first step the file turns out to be about villas: the answer about town houses says nothing of them.
+    const villas: ImportContext[] = [
+      { scope: "file", propertySubType: "Single Family Residence", source: "person" },
+    ];
+    expect(
+      read([UNIT, KIND], rows, said, villas).writes.map((w) => w.kind),
+      "a question nobody answered changed the company's word",
+    ).toEqual([undefined, undefined]);
+  });
+
+  // The number of stories is read from the column that says how far the house is finished, never from a column of days.
+  it.each([
+    [["Ngày bàn giao", "Hoàn thiện"], 1],
+    [["Thời gian bàn giao", "Bàn giao"], 1],
+    [["Bàn giao", "Tình trạng hoàn thiện"], 1],
+    [["Ngày hoàn thiện", "Bàn giao thô/hoàn thiện"], 1],
+    [["Mã căn", "Tiêu chuẩn bàn giao"], 1],
+    [["Mã căn", "Ngày bàn giao"], -1],
+  ] as const)("of the columns %j the finish is column %d", (headers, at) => {
+    const columns = headers.map((header, index) => ({ index, header, target: null }));
+    expect(
+      finishColumnOf(columns as never),
+      "the stories were looked for in a column of days",
+    ).toBe(at);
   });
 
   it.each(ANSWERS.stories)("«%s» says %s stories", (text, stories) => {
