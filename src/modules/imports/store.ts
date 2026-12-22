@@ -847,6 +847,7 @@ async function placeUnits(
     await setUnitProject(c as never, without, place.project, {
       onlyWithout: true,
       source: place.projectSource,
+      hold: "second-offer",
       ...(place.complex ? { complex: place.complex } : {}),
     });
     taken.push(...without);

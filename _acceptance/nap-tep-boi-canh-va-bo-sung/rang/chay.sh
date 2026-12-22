@@ -81,7 +81,10 @@ case "${1:-}" in
     unit "group rows" tests/nap-tep-boi-canh-nhom.test.ts
     db "AC-4 · group rows, applied" "$DBT"
     ;;
-  E6) db "AC-5 · several projects in one file" "$DBT" ;;
+  E6)
+    db "AC-5 · several projects in one file" "$DBT"
+    db "AC-5 · one open listing for one unit" "$DBT"
+    ;;
   E7) unit "price unit of the file" tests/nap-tep-boi-canh-gia.test.ts ;;
   E8)
     unit "supplement rules" tests/nap-tep-boi-canh-bo-sung.test.ts

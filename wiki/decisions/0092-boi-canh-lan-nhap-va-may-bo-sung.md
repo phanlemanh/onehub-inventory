@@ -9,6 +9,7 @@ links:
     wiki/decisions/0091-du-an-cho-khop.md,
     db/migrations/066_boi_canh_va_vung_lam_viec.sql,
     db/migrations/067_boi_canh_cua_lan_nhap.sql,
+    db/migrations/067_mot_can_mot_lan_chao_khi_khop.sql,
   ]
 sources:
   [
@@ -39,6 +40,8 @@ Bảng hàng của sàn thường không ghi dự án, phân khu hay loại hìn
   không chép vào tin.
 - Vùng làm việc của sàn chỉ học từ lần nhập đã xong, và quên khi hoàn tác.
 - Căn chờ khớp đang ở dự án khác không bị đổi dự án; dòng ấy hỏi người.
+- Khớp không bao giờ tạo lần chào mở thứ hai trên một căn: căn chờ có lần chào riêng thì chờ tiếp. Module `company-config`
+  hỏi điều ấy qua hai hàm chỉ đọc của cơ sở dữ liệu, chạy bằng quyền người gọi, nên không thêm phụ thuộc sang `listings`.
 
 ## Consequences
 

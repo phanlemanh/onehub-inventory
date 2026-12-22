@@ -48,6 +48,10 @@ và kể cả khi mã chỉ có ở một dự án. Căn chờ đã có dự án
 nạp danh mục. Căn đã khớp không bị trỏ lại. Lần khớp sau khi nạp danh mục chạy qua vai đăng nhập của ứng dụng, trong `withCompany`, với tư
 cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin thì bỏ qua và được ghi tên.
 
+Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng đang có lần chào mở (hàng NT-D): nó nhận dự án và chờ tiếp, tới
+khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
+vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này.
+
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục
 hoặc sàn tự tạo; chọn cái này thì bỏ cái kia. Căn mang dự án sàn tự tạo không bao giờ tự khớp. Bảng hàng đọc tên dự án theo một thứ tự: của căn danh mục đã

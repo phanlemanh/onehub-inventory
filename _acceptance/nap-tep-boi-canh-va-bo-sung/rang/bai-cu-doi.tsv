@@ -20,3 +20,5 @@ ledger	tests/lop-rieng-ontology.test.ts	[...text.matchAll(add)]
 ledger	tests/lop-rieng-ontology.test.ts	.filter((m) => tableColumns(sql, later, m[1]!).includes(m[2]!))
 ledger	tests/lop-rieng-ontology.test.ts	.map((m) => `a computed column exists: ${m[1]}.${m[2]} (${file})`),
 contract	tests/nhap-excel-ontology.test.ts	expect(columns.size).toBe(20);
+contract	tests/db/bang-quyen.db.test.ts	// caller): thirty-two.
+contract	tests/db/bang-quyen.db.test.ts	expect(r.scanned).toBe(32);

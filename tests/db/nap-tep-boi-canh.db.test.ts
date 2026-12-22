@@ -2,7 +2,12 @@
 // _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh runs each by its name.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { addPendingUnit, setUnitProject, type RunAs } from "@/modules/company-config/store";
+import {
+  addPendingUnit,
+  assignPendingUnitProject,
+  setUnitProject,
+  type RunAs,
+} from "@/modules/company-config/store";
 import type { WorkArea } from "@/modules/company-config/work-area";
 import {
   forgetWorkAreas,
@@ -840,6 +845,146 @@ describe("AC-8 · the company's own kind, applied", () => {
         kind_said: "File",
       });
     });
+});
+
+describe("AC-5 · one open listing for one unit", () => {
+  let o: Office;
+  const tail = "0".repeat(25);
+  const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
+  const numbers = ["01", "02", "03", "04", "05", "06", "07", "08"];
+  const upiOf = (n: string) => `urn:onehub:upi:thu:lk09-${n}`;
+  const keyOf = (n: string) => `unt_0${tail.slice(2)}${n}`;
+  const about = { origin: originOf(1), contexts: [said({ project: SONG_MAU })] };
+  const file = (rawCode: string) => ({ headers: HEADERS, rows: [[rawCode, "5,2 tỷ", ""]] });
+  /** An open listing the owner of the tables puts on a catalog unit, or on a waiting one. */
+  const offer = async (on: { number: string } | { waiting: string }, company = o.w.A) => {
+    const [l] = await o.sql<{ id: string }>(
+      `insert into listings (id, company_id, standard_status, list_price)
+       values (gen_random_uuid(), $1, 'Incomplete', 3000000000) returning id::text`,
+      [company],
+    );
+    await ("number" in on
+      ? o.sql(
+          "insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, true)",
+          [l!.id, company, upiOf(on.number)],
+        )
+      : o.sql(
+          "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+          [l!.id, company, on.waiting],
+        ));
+  };
+  const waiting = async (rawCode: string) => {
+    const made = await addPendingUnit(run, { rawCode });
+    if (!made.ok) throw new Error(`no waiting unit ${rawCode}`);
+    return made.id;
+  };
+  const unit = async (rawCode: string) =>
+    (
+      await o.sql<{ project: string | null; unit: string | null }>(
+        "select subdivision_key as project, unit_key as unit from company_pending_units where raw_code = $1",
+        [rawCode],
+      )
+    )[0];
+  /** Every catalog unit the company offers twice: on the unit itself, or on a waiting unit matched to it. */
+  const twice = async () =>
+    (
+      await o.sql<{ upi: string }>(
+        `select upi from (
+           select upi from listing_units where open and company_id = $1
+           union all
+           select u.upi from listing_pending_units l join company_pending_units p on p.id = l.pending_unit_id
+             join catalog_units u on u.unit_key = p.unit_key where l.open and l.company_id = $1) t
+          group by upi having count(*) > 1`,
+        [o.w.A],
+      )
+    ).map((r) => r.upi);
+  const held = { project: "mau-song", unit: null };
+
+  beforeAll(async () => {
+    o = await office("boi_canh_mot_lan_chao");
+    await o.sql(
+      `insert into catalog_buildings (building_key, subdivision_key, building_name, upi)
+       values ($1, 'mau-song', 'LK09', 'urn:onehub:upi:thu:lk09')`,
+      [`bld_${tail}9`],
+    );
+    for (const n of numbers)
+      await o.sql(
+        `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                    property_type, property_sub_type, low_rise_type, stories)
+         values ($1, $2, 'mau-song', $3, 'LK09', $4, 'Residential', 'Single Family Residence', 'Detached', 4)`,
+        [keyOf(n), upiOf(n), `bld_${tail}9`, n],
+      );
+  });
+  afterAll(() => dropWorld(o.w));
+
+  it("a unit that waited takes the project of the file and goes on waiting while its catalog unit is on offer", async () => {
+    await offer({ number: "01" });
+    await waiting("LK09-01");
+    const { m } = await o.apply("LA", file("LK09-01"), about);
+    expect(m.createCount).toBe(1);
+    expect(await twice(), "two open listings on one unit after an import").toEqual([]);
+    expect(await unit("LK09-01")).toEqual(held);
+  });
+
+  it("a unit the file made is not matched into it later, by a lookup nor by the button", async () => {
+    await offer({ number: "02" });
+    await o.apply("LA", file("LK09-02"), about);
+    expect(await unit("LK09-02")).toEqual(held);
+    await o.preview("LA", file("LK09-02"));
+    expect(await twice(), "two open listings on one unit after a lookup").toEqual([]);
+    await matchPendingUnits(run);
+    expect(await twice(), "two open listings on one unit after the button").toEqual([]);
+    expect(await unit("LK09-02")).toEqual(held);
+  });
+
+  it("an assignment of many units gives the project and leaves it waiting as well", async () => {
+    await offer({ number: "03" });
+    const id = await waiting("LK09-03");
+    await offer({ waiting: id });
+    expect(await assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-song" })).toEqual({
+      assigned: 1,
+      matched: 0,
+      waiting: 1,
+    });
+    expect(await twice(), "two open listings on one unit after an assignment").toEqual([]);
+    expect(await unit("LK09-03")).toEqual(held);
+  });
+
+  it("of two waiting units on offer that find one catalog unit in one pass, one is matched", async () => {
+    const ids = [await waiting("LK09-04"), await waiting("LK09 - 04")];
+    for (const id of ids) await offer({ waiting: id });
+    expect(await assignPendingUnitProject(run, { ids, subdivisionKey: "mau-song" })).toEqual({
+      assigned: 2,
+      matched: 1,
+      waiting: 1,
+    });
+    expect(await twice(), "two open listings on one unit in one pass").toEqual([]);
+  });
+
+  it("a unit nothing stands against is matched as before", async () => {
+    // On offer in company B only: another company's listing is no reason, and is not seen.
+    await offer({ number: "05" }, o.w.B);
+    await waiting("LK09-05");
+    await o.apply("LA", file("LK09-05"), about);
+    expect(await unit("LK09-05"), "a free unit was held back").toEqual({
+      project: "mau-song",
+      unit: keyOf("05"),
+    });
+    // Without a listing of its own a waiting unit is no second offer.
+    await offer({ number: "06" });
+    const id = await waiting("LK09-06");
+    await assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-song" });
+    expect((await unit("LK09-06"))!.unit, "a unit without a listing was held back").toBe(
+      keyOf("06"),
+    );
+  });
+
+  it("a unit held back is matched once the other listing is closed", async () => {
+    await o.sql("update listing_units set open = false where upi = $1", [upiOf("01")]);
+    await o.preview("LA", file("LK09-01"));
+    expect((await unit("LK09-01"))!.unit).toBe(keyOf("01"));
+    expect(await twice()).toEqual([]);
+  });
 });
 
 describe("AC-6 · the price that is written", () => {
