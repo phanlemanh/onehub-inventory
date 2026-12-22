@@ -540,7 +540,6 @@ async function headerOf(page: Page, field: string): Promise<string> {
   );
 }
 
-/** The grid's columns hidden through its own «Cột» menu. */
 /** The fields of the columns the grid shows, in order, from the unit code column on: what a pasted row is read against. */
 async function shownFields(page: Page): Promise<string[]> {
   const ids = await page

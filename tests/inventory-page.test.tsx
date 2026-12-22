@@ -13,6 +13,7 @@ import {
   SAMPLE_ID_KIND,
 } from "../src/modules/listings";
 import { InventoryGrid } from "../src/modules/listings/ui";
+import { PageHeader } from "../src/components/templates/page-header";
 import { findPart, mapPageParts, mapPart, pageParts } from "./support/page-tree";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -221,5 +222,33 @@ describe("record-moi (row 1v, E4)", () => {
     await staleOf({});
     expect(askedSent).toHaveLength(1);
     expect(new Set(askedSent[0])).toEqual(new Set([...current, ...earlier].map((l) => l.id)));
+  });
+});
+
+// Row BH-7, AC-6: in full screen the page head is gone, so the grid holds the very button the head holds.
+describe("the main button of the page head and of the grid", () => {
+  async function buttons(): Promise<{ head: unknown; grid: unknown }> {
+    vi.stubEnv("NODE_ENV", "development");
+    const children = pageParts(
+      await (Page as unknown as PageFn)({ searchParams: Promise.resolve({}) }),
+    );
+    const head = findPart(children, (child) => child.type === PageHeader)!;
+    const grid = findPart(children, (child) => child.type === InventoryGrid)!;
+    return {
+      head: (head.props as { action?: unknown }).action,
+      grid: (grid.props as { headAction?: unknown }).headAction,
+    };
+  }
+  function checkSame({ head, grid }: { head: unknown; grid: unknown }): void {
+    if (!head || head !== grid) throw new Error("/inventory: no head action in full screen");
+  }
+
+  it("is one and the same", async () => checkSame(await buttons()));
+
+  it("break: a grid that is not given the button is caught", async () => {
+    const { head } = await buttons();
+    expect(() => checkSame({ head, grid: undefined })).toThrow(
+      "/inventory: no head action in full screen",
+    );
   });
 });
