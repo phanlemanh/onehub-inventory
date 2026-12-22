@@ -6,7 +6,7 @@ feature_slug: e2e-cho-tieu-diem-va-dung
 # working tree — rewrites their relative imports to the repository's files (the step file of AC-3 is copied too, old and
 # new), adds one test.beforeEach that installs an init script, runs one case with Playwright's JSON reporter, no retries,
 # one worker, and reads that case's status and first error. Init scripts: DELAY_RAF=1000 wraps requestAnimationFrame so
-# each callback runs 1000 ms late; SLOW_TOAST sets, inline with !important on each [data-sonner-toast] as it mounts, an opacity transition of 8 s (under the 20 s expect timeout of playwright.db.config.ts).
+# each callback runs 1000 ms late; SLOW_TOAST sets, inline with !important on each [data-sonner-toast] as it mounts, an opacity transition of 8 s held at 0.4 (under the 20 s expect timeout of playwright.db.config.ts).
 # The e2e-db evals run on the lane's Postgres (DB_LANE q, DB_PORT 5617 unless set).
 evals:
   - id: E1

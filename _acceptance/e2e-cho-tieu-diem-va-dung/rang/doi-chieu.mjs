@@ -7,7 +7,8 @@
 //           · toast (dong-hop-xoa «ảnh cổng · hai khổ · axe», e2e-db, lane Postgres)
 //     ban:  cu | moi | moi-bo-hang2 (the fix without the wait before ArrowDown) | moi-bo-toast (the fix without
 //           the toast's final-state wait, dungYen alone before the scan)
-//     tiem: DELAY_RAF=<ms> (each frame callback runs <ms> later) · SLOW_TOAST (the toast fades in over 8 s) · none
+//     tiem: DELAY_RAF=<ms> (each frame callback runs <ms> later) · SLOW_TOAST (the toast fades in over 8 s, held at
+//           opacity 0.4 until the last tenth of a second) · none
 //
 // The spec (and, for ac9, its step file) is copied into .acceptance-runs/<slug>/doi-chieu/<ban>-<ca>/; relative imports
 // are rewritten to the repository's own files, except the step file, which is copied with the spec so "cu" runs the
@@ -69,11 +70,12 @@ const INJECT = {
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (cb) => raf(() => setTimeout(() => raf(cb), ms));
     }, ${ms});`,
-  // Only the toast's fade is stretched; its slide keeps sonner's 400 ms. Set inline with !important on each toast as it
-  // mounts, so no stylesheet and no re-render of the page can take it back.
+  // Only the toast's fade is stretched; its slide keeps sonner's 400 ms. The fade jumps to 0.4 and is held there: on an
+  // eased curve a fast machine scans at opacity 0.002-0.009, where axe calls the contrast undecided and stays green.
+  // Set inline with !important on each toast as it mounts, so no stylesheet and no re-render of the page can take it back.
   SLOW_TOAST: () => `await page.addInitScript(() => {
       const slow = (el) =>
-        el.style.setProperty("transition", "transform 400ms, opacity 8s, height 400ms, box-shadow 200ms", "important");
+        el.style.setProperty("transition", "transform 400ms, opacity 8s linear(0, 0.4 1%, 0.4 99%, 1), height 400ms, box-shadow 200ms", "important");
       new MutationObserver((list) => {
         for (const m of list)
           for (const n of m.addedNodes) {
