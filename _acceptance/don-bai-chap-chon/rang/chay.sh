@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The evals of don-bai-chap-chon, one id per call: bash _acceptance/don-bai-chap-chon/rang/chay.sh <E1..E6>
 # E1, E4, E5 and E6 also run their red side, on the sources of main as the branch was cut from it (2973a26ac) or on a copy
-# broken in one way, and fail when it does not go red with its pinned message. E2 and E3 need DB_LANE and DB_PORT.
+# broken in one way, and fail when it does not go red with its pinned message. E2 and E3 use this record's lane
+# (make db-up DB_LANE=tbm DB_PORT=5652) unless the caller names another.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 2
 R=_acceptance/don-bai-chap-chon/rang
@@ -26,8 +27,8 @@ do_do() {
 
 case "${1:-}" in
   E1) node "$R/cong.mjs" ;;
-  E2) node "$R/e8.mjs" lien ;;
-  E3) node "$R/e8.mjs" cham ;;
+  E2) DB_LANE="${DB_LANE:-tbm}" DB_PORT="${DB_PORT:-5652}" node "$R/e8.mjs" lien ;;
+  E3) DB_LANE="${DB_LANE:-tbm}" DB_PORT="${DB_PORT:-5652}" node "$R/e8.mjs" cham ;;
   E4)
     # The red side first: it says the reading can name a case, whatever the runs with #400 hold.
     do_do "13 lượt không có #400: tổng" 1 "sat-tran vitest: 5 ca" node "$R/sat-tran-vitest.mjs" --truoc

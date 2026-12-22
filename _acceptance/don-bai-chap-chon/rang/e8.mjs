@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 
 const ROOT = resolve(".");
 const SPEC = "tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts";
@@ -42,7 +43,7 @@ function chay(config, ...args) {
     for (const sp of s.specs ?? [])
       for (const t of sp.tests)
         for (const k of t.results)
-          rows.push({ file: sp.file.split("/").pop(), title: sp.title, status: k.status, retry: k.retry, line: k.error?.location?.line, message: k.error?.message ?? "", out: k.stdout.map((o) => o.text ?? "").join("") });
+          rows.push({ file: sp.file.split("/").pop(), title: sp.title, status: k.status, retry: k.retry, line: k.error?.location?.line, message: stripVTControlCharacters(k.error?.message ?? ""), out: k.stdout.map((o) => o.text ?? "").join("") });
   };
   j.suites.forEach(walk);
   if (j.errors?.length) die(`Playwright báo lỗi ngoài ca: ${j.errors[0].message}`);
