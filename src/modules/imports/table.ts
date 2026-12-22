@@ -708,8 +708,10 @@ export function keptCellsOf(
       if (col.target && "skip" in col.target) return;
       const cell = cells[j]!;
       const why = (w: string) => out.push({ row: r, col: j, why: w });
-      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
-      if (cell.why === "formula-error") return why("formula-error");
+      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7). The stack cell of a code
+      // refused for an error in its tower or floor column holds no error itself: it is one more cell of a row left out.
+      if (cell.why === "formula-error")
+        return why(isFormulaError(text) ? "formula-error" : "row-not-created");
       // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
       if (cell.why === "field-overflow") return why("field-overflow");
       // A row of words is kept whole (row NT-D): it says what the rows under it are about, and makes no unit.

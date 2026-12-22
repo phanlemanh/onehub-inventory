@@ -1,11 +1,27 @@
-// E1 of row NT-H (nap-tep-loi-excel-moi), the part that needs nothing of row NT-D: the real error behind a cell Excel
-// 365 saved as #VALUE!. The packages are built here after the structure in Microsoft's specification and three public
-// reports (design doc); no file saved by Excel 365 itself was at hand. The table of numbers is copied from the design
-// doc, never read from the code.
-import { strToU8, unzipSync, zipSync } from "fflate";
-import { describe, expect, it } from "vitest";
+// E1 of row NT-H (nap-tep-loi-excel-moi): the new Excel 365 errors and Google Sheets' #ERROR! read as formula errors, and
+// the real error behind a cell Excel 365 saved as #VALUE!. The packages are built here after the structure in Microsoft's
+// specification and three public reports (design doc); no file saved by Excel 365 itself was at hand. The errors, their
+// numbers and their meanings are copied from the design doc, never read from the code.
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
+import {
+  formulaErrorsOf,
+  keptCellsOf,
+  markTable,
+  matchColumns,
+  NO_CHOICES,
+  readTable,
+  type Choices,
+  type LayerView,
+  type UnitFound,
+} from "@/modules/imports";
 import { richErrors } from "@/modules/imports/rich-errors";
+import { requestOf } from "@/modules/imports/suggest";
+import { FILE_WORDS } from "@/modules/imports/ui/file-words";
+import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
 import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
 
@@ -141,5 +157,355 @@ describe("E1 (5): anything the file does not tell gives nothing, and never throw
   it("a workbook with none of the parts, and bytes that are no package", () => {
     expect(richErrors(packed({}))(1)).toBeNull();
     expect(richErrors(strToU8("không phải tệp"))(1)).toBeNull();
+  });
+});
+
+// ---- The errors in a whole file, read by readTable and marked by markTable.
+
+const OLD = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NULL!", "#NUM!"];
+/** Each new error with its meaning, word for word from the design doc. */
+const MEANINGS: [error: string, meaning: string][] = [
+  ["#SPILL!", "công thức ra nhiều ô, nhưng các ô ấy đang có chữ khác nên Excel không điền được"],
+  ["#CALC!", "công thức ra một kết quả Excel không ghi được vào ô, như một danh sách rỗng"],
+  ["#FIELD!", "công thức hỏi một thông tin mà ô dữ liệu liên kết không có"],
+  ["#BLOCKED!", "Excel bị chặn, không lấy được dữ liệu của công thức"],
+  ["#CONNECT!", "Excel không nối được tới nơi giữ dữ liệu của công thức"],
+  ["#UNKNOWN!", "công thức dùng một kiểu dữ liệu mà bản Excel đã lưu tệp không biết"],
+  ["#BUSY!", "Excel chưa tính xong công thức lúc tệp được lưu"],
+  ["#PYTHON!", "lệnh Python viết trong ô bị lỗi"],
+  ["#GETTING_DATA", "Excel đang chờ dữ liệu từ nơi khác lúc tệp được lưu"],
+  ["#EXTERNAL!", "dịch vụ ngoài Excel mà công thức gọi tới bị lỗi"],
+  ["#TIMEOUT!", "công thức chạy quá lâu nên Excel dừng lại"],
+  ["#ERROR!", "Google Sheets không đọc được công thức"],
+];
+const NEW = MEANINGS.map(([e]) => e);
+const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+const ERROR_MARK = { mark: "keep", value: null, why: "formula-error" };
+
+const csvOf = (rows: string[][]) =>
+  new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")]);
+/** A .xlsx whose error cells are error cells, the error written straight into them. */
+function xlsxWithErrors(rows: string[][]): Blob {
+  const files = unzipSync(xlsxOf([{ name: "Quỹ căn", rows }]));
+  const path = Object.keys(files).find((p) => p.startsWith("xl/worksheets/"))!;
+  let n = 0;
+  const xml = strFromU8(files[path]!).replace(
+    /<c r="([A-Z]+\d+)"[^>]*>(?:(?!<\/c>).)*>(#[A-Z_/0]+[!?]?)<(?:(?!<\/c>).)*<\/c>/g,
+    (_, ref: string, e: string) => {
+      n += 1;
+      return `<c r="${ref}" t="e"><v>${e}</v></c>`;
+    },
+  );
+  expect(n, "no error cell was written").toBeGreaterThan(0);
+  files[path] = strToU8(xml);
+  return new Blob([zipSync(files) as BlobPart]);
+}
+const WAYS: [string, (rows: string[][]) => Blob][] = [
+  ["csv", csvOf],
+  ["xlsx", xlsxWithErrors],
+];
+
+async function read(blob: Blob, kind: string) {
+  const t = await readTable(blob, `tep.${kind}`);
+  if (!t.ok) throw new Error(t.problem);
+  return t;
+}
+const markOf = (t: { headers: string[]; rows: string[][] }, choices: Choices = NO_CHOICES) =>
+  markTable(t, { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() }, choices);
+const keptAt = (m: ReturnType<typeof markOf>, rows: string[][]) =>
+  keptCellsOf(m, rows).map((k) => [k.row, k.col, k.why]);
+
+const HEAD = ["Mã căn", "Giá chào", "Diện tích", "SĐT chủ nhà"];
+const row = (n: number) => [`C-${n}`, "4650000000", "70,5", `0900 000 00${n}`];
+const DROP_PHONE: Choices = { ...NO_CHOICES, columns: { 3: { target: { skip: true } } } };
+/** Row 2 of the file holds the error in one column. */
+const withError = (e: string, col: number) => {
+  const rows = [HEAD, row(1), row(2), row(3)];
+  rows[2] = rows[2]!.with(col, e);
+  return rows;
+};
+
+describe.each(WAYS)("E1 (1), (2): a new error in a .%s", (kind, blobOf) => {
+  it.each(NEW)("%s in a price or an area: empty, kept as written, nothing asked", async (e) => {
+    for (const col of [1, 2]) {
+      const t = await read(blobOf(withError(e, col)), kind);
+      expect(t.rows[1]![col]).toBe(e);
+      const m = markOf(t, DROP_PHONE);
+      expect(m.cells[1]![col]).toEqual(ERROR_MARK);
+      expect(m.questions.filter((q) => q.kind !== "unit-missing")).toEqual([]);
+      expect(m.canApply).toBe(true);
+      expect(m.rows[1]!.fate).toBe("create");
+      expect(keptAt(m, t.rows)).toContainEqual([1, col, "formula-error"]);
+    }
+  });
+
+  it.each(NEW)("%s in a dropped column: nothing is kept", async (e) => {
+    const t = await read(blobOf(withError(e, 3)), kind);
+    const m = markOf(t, DROP_PHONE);
+    expect(formulaErrorsOf(m, t.rows)).toEqual({ cells: 0, unitRows: 0 });
+    expect(m.canApply).toBe(true);
+    expect(m.createCount).toBe(3);
+  });
+
+  it.each([...OLD, ...NEW])("%s in the unit code: the row makes no listing", async (e) => {
+    const t = await read(blobOf(withError(e, 0)), kind);
+    const m = markOf(t, DROP_PHONE);
+    expect(m.rows.map((r) => r.fate)).toEqual(["create", "blocked", "create"]);
+    expect(formulaErrorsOf(m, t.rows)).toEqual({ cells: 1, unitRows: 1 });
+    expect(m.canApply).toBe(true);
+    expect(JSON.stringify(m.questions)).not.toContain("#");
+  });
+});
+
+describe("E1 (3): a unit code composed from three columns, one cell an error", () => {
+  const HEADERS3 = ["Toà", "Tầng", "Căn", "Giá chào"];
+  const unit = (k: number) => [`S0${(k % 3) + 1}`, String(k + 2), `0${(k % 8) + 1}`, "4650000000"];
+  const code = (k: number) => `S0${(k % 3) + 1}-${String(k + 2).padStart(2, "0")}-0${(k % 8) + 1}`;
+  const table = (at: number[], col: number, e: string) =>
+    Array.from({ length: 14 }, (_, k) => (at.includes(k) ? unit(k).with(col, e) : unit(k)));
+  const unitOf = (m: ReturnType<typeof markOf>, r: number) => m.rows[r]!.unit;
+
+  it("control: without an error every row composes", () => {
+    const m = markOf({ headers: HEADERS3, rows: table([], 0, "") });
+    expect(m.columns[2]!.why).toBe("composed");
+    expect(m.rows.map((_, r) => unitOf(m, r))).toEqual(
+      m.rows.map((_, k) => ({ newPending: code(k) })),
+    );
+  });
+
+  it.each(
+    ["#REF!", "#SPILL!", "#ERROR!"].flatMap((e) =>
+      [0, 1, 2].flatMap((col) => [0, 9].map((at) => [e, HEADERS3[col]!, at + 2, col] as const)),
+    ),
+  )("%s in %s, file row %i", async (e, _, fileRow, col) => {
+    const at = fileRow - 2;
+    const t = await read(csvOf([HEADERS3, ...table([at], col, e)]), "csv");
+    const m = markOf(t);
+    expect(m.columns[2]!.why, "the error stopped the composing").toBe("composed");
+    expect(m.columns.some((c) => c.mark === "block")).toBe(false);
+    m.rows.forEach((r, k) => {
+      if (k === at) expect(r.fate).toBe("blocked");
+      else expect(r.unit).toEqual({ newPending: code(k) });
+    });
+    expect(m.cells[at]![2]!.why).toBe("formula-error");
+    // One error cell in the file is one error cell in the count, wherever of the three it stands.
+    expect(formulaErrorsOf(m, t.rows)).toEqual({ cells: 1, unitRows: 1 });
+    expect(m.canApply).toBe(true);
+    expect(JSON.stringify([m.questions, m.rows])).not.toContain("#");
+  });
+
+  it("an error in the tower and a value in the stack: the reason is the error, not a missing code", () => {
+    const m = markOf({ headers: HEADERS3, rows: table([4], 0, "#CALC!") });
+    expect(m.cells[4]![2]).toEqual(ERROR_MARK);
+    expect(m.questions.filter((q) => q.kind === "unit-missing").flatMap((q) => q.codes)).toEqual(
+      m.rows.flatMap((_, k) => (k === 4 ? [] : [code(k)])),
+    );
+  });
+
+  it("an error in the floor of each of the first eleven rows: the rows after them still compose", () => {
+    const eleven = Array.from({ length: 11 }, (_, k) => k);
+    const m = markOf({ headers: HEADERS3, rows: table(eleven, 1, "#SPILL!") });
+    expect(m.columns[2]!.why).toBe("composed");
+    expect([11, 12, 13].map((k) => unitOf(m, k))).toEqual(
+      [11, 12, 13].map((k) => ({ newPending: code(k) })),
+    );
+  });
+});
+
+describe("E1 (4), (5) through the reader: the error Excel shows, not the one it writes", () => {
+  type Cell = [ref: string, text: string, vm?: number];
+  /** A workbook the way Excel 365 saves one: each of these cells an error cell, with its mark. */
+  function saved(sheets: { name: string; cells: Cell[] }[], parts: Record<string, string | null>) {
+    const rows = [HEAD, row(1), row(2), row(3)];
+    const files = unzipSync(xlsxOf(sheets.map((s) => ({ name: s.name, rows }))));
+    const paths = Object.keys(files)
+      .filter((p) => p.startsWith("xl/worksheets/") && p.endsWith(".xml"))
+      .toSorted();
+    sheets.forEach((s, i) => {
+      let xml = strFromU8(files[paths[i]!]!);
+      for (const [ref, text, vm] of s.cells) {
+        const cell = new RegExp(`<c r="${ref}"[^>]*>(?:(?!</c>).)*</c>`);
+        expect(xml).toMatch(cell);
+        const mark = vm === undefined ? "" : ` vm="${vm}"`;
+        xml = xml.replace(cell, `<c r="${ref}" t="e"${mark}><v>${text}</v></c>`);
+      }
+      files[paths[i]!] = strToU8(xml);
+    });
+    for (const [path, xml] of Object.entries(parts)) if (xml !== null) files[path] = strToU8(xml);
+    return new Blob([zipSync(files) as BlobPart]);
+  }
+  const one = (cells: Cell[], parts: Record<string, string | null>) =>
+    read(saved([{ name: "Quỹ căn", cells }], parts), "xlsx");
+
+  it.each(TABLE)("the number %i reads as %s and is kept so", async (code, name) => {
+    const t = await one([["B3", "#VALUE!", 1]], richParts([error(code)]));
+    expect(t.rows[1]![1]).toBe(name);
+    const m = markOf(t, DROP_PHONE);
+    expect(m.cells[1]![1]).toEqual(ERROR_MARK);
+    expect(keptAt(m, t.rows)).toContainEqual([1, 1, "formula-error"]);
+  });
+
+  it("two cells with two numbers, beside an old error with no mark", async () => {
+    const t = await one(
+      [
+        ["B2", "#VALUE!", 2],
+        ["B3", "#VALUE!", 1],
+        ["C3", "#DIV/0!"],
+        ["B4", "#VALUE!"],
+      ],
+      richParts([error(8), error(13)]),
+    );
+    expect(t.rows.map((r) => r[1])).toEqual(["#CALC!", "#SPILL!", "#VALUE!"]);
+    expect(t.rows[1]![2]).toBe("#DIV/0!");
+  });
+
+  it("only the second sheet has marked cells", async () => {
+    const t = await read(
+      saved(
+        [
+          { name: "Một", cells: [] },
+          { name: "Hai", cells: [["C2", "#VALUE!", 1]] },
+        ],
+        richParts([error(12)]),
+      ),
+      "xlsx",
+    );
+    expect(t.book!.map((s) => s.rows[1]![2])).toEqual(["70,5", "#FIELD!"]);
+  });
+
+  const whole = richParts([error(8)]);
+  it.each([
+    ["the number 7", richParts([error(7)]), 1],
+    ["the number 18", richParts([error(18)]), 1],
+    ["the number 99", richParts([error(99)]), 1],
+    ...[METADATA, VALUES, STRUCTURES].map(
+      (p) => [`no ${p}`, { ...whole, [p]: null }, 1] as [string, typeof whole, number],
+    ),
+    ...[METADATA, VALUES, STRUCTURES].map(
+      (p) => [`a broken ${p}`, { ...whole, [p]: "<bk" }, 1] as [string, typeof whole, number],
+    ),
+    ["a mark past the list", whole, 9],
+    ["a structure that is no error", richParts([error(8)], ERROR_SHAPE.replace("_error", "x")), 1],
+  ] as [string, Record<string, string | null>, number][])(
+    "%s: the cell keeps #VALUE! and the file reads",
+    async (_, parts, vm) => {
+      const t = await one([["B3", "#VALUE!", vm]], parts);
+      expect(t.rows[1]![1]).toBe("#VALUE!");
+      expect(t.rows).toHaveLength(3);
+    },
+  );
+});
+
+describe("E1 (6): no cell is lost", () => {
+  it("200 cells of old errors, new errors and values", async () => {
+    const errors = [...OLD, ...NEW];
+    const rows = Array.from({ length: 100 }, (_, i) => [
+      `D-${i}`,
+      i % 2 ? errors[i % errors.length]! : "4650000000",
+      i % 3 ? "70,5" : errors[(i * 7) % errors.length]!,
+    ]);
+    const t = await read(csvOf([["Mã căn", "Giá chào", "Diện tích"], ...rows]), "csv");
+    const m = markOf(t);
+    const written = rows.flatMap((r) => r.slice(1));
+    const values = m.cells.flatMap((r) => r.slice(1)).filter((c) => c.value !== null).length;
+    expect(written).toHaveLength(200);
+    expect(values).toBe(written.filter((c) => !c.startsWith("#")).length);
+    expect(values + formulaErrorsOf(m, t.rows).cells).toBe(200);
+  });
+});
+
+describe("E1 (7): an error says nothing about what a column holds", () => {
+  const codes = Array.from({ length: 20 }, (_, i) => `E-${i}`);
+  const column = (header: string, cells: string[]) => {
+    const headers = ["Mã căn", header];
+    const rows = codes.map((c, i) => [c, cells[i]!]);
+    return { headers, rows, column: matchColumns(headers, LAYER, NO_CHOICES, rows)[1]! };
+  };
+  const readAs = (c: ReturnType<typeof column>["column"]) => [c.target, c.mark, c.why];
+
+  it.each(["#SPILL!", "#REF!"])("30%% of a price column is %s: as if those were empty", (e) => {
+    const prices = codes.map((_, i) => `${(4 + i * 0.13).toFixed(2).replace(".", ",")}`);
+    const broken = (x: string) => prices.map((p, i) => (i % 10 < 3 ? x : p));
+    const seen = column("Giá bán (tỷ)", broken(e)).column;
+    expect(readAs(seen)).toEqual(readAs(column("Giá bán (tỷ)", broken("")).column));
+    expect(seen.target).toEqual({ standard: "Listing.listPrice" });
+  });
+
+  it.each(["#SPILL!", "#REF!"])("A and B with one %s: a choice of A and B alone", (e) => {
+    const cells = codes.map((_, i) => (i === 5 ? e : i % 2 ? "L1x" : "L2x"));
+    const c = column("Loại x", cells);
+    expect(c.column.target).toEqual({
+      newField: { name: "Loại x", kind: "single_select", options: ["L2x", "L1x"] },
+    });
+    expect(JSON.stringify(requestOf([c.column], c.rows))).not.toContain(e.replace("!", ""));
+  });
+
+  it("a column with nothing but errors: no choice, no question, every error kept", () => {
+    const c = column("Loại x", Array(20).fill("#SPILL!"));
+    const m = markOf(c);
+    expect(JSON.stringify(m.columns[1]!.target)).not.toContain("#");
+    expect(m.questions.filter((q) => q.kind !== "unit-missing")).toEqual([]);
+    expect(formulaErrorsOf(m, c.rows).cells).toBe(20);
+  });
+
+  it("a running number with an error in it is not dropped, so the error is kept", () => {
+    const counted = (x: string) => codes.map((_, i) => (i === 5 ? x : String(i + 1)));
+    // Without an error the machine drops such a column, which keeps nothing.
+    expect(column("Thứ tự x", counted("6")).column.target).toEqual({ skip: true });
+    const c = column("Thứ tự x", counted("#CALC!"));
+    expect(formulaErrorsOf(markOf(c), c.rows).cells).toBe(1);
+  });
+});
+
+describe("E1 (8): a paste into the grid", () => {
+  it.each(["#REF!", "#SPILL!", "#ERROR!"])("%s in the price adds the row, in the code not", (e) => {
+    const m = markOf({
+      headers: ["Mã căn", "Giá chào"],
+      rows: [
+        ["C-1", e],
+        [e, "4650000000"],
+      ],
+    });
+    expect(m.cells[0]![1]).toEqual(ERROR_MARK);
+    expect(pasteVerdicts(m)).toEqual([
+      { kind: "pending" },
+      // The word a paste says today for #REF! in the code.
+      { kind: "blocked", why: "blocked" },
+    ]);
+  });
+
+  it("a unit the catalog knows is added", () => {
+    const units = new Map<string, UnitFound>([
+      ["c-1", { kind: "catalog", via: "catalog", unitKeys: ["unt_c_1"] }],
+    ]);
+    const m = markTable(
+      { headers: ["Mã căn", "Giá chào"], rows: [["C-1", "#SPILL!"]] },
+      { layer: LAYER, today: "2026-12-22", units, listed: new Set() },
+      NO_CHOICES,
+    );
+    expect(pasteVerdicts(m)).toEqual([{ kind: "add" }]);
+  });
+});
+
+describe("E1 (9): what only looks like an error is text", () => {
+  it.each(["#SPILL! xem lại", "SPILL!", "#CALC", "# SPILL!", "#GETTING DATA", "#ERROR"])(
+    "«%s»",
+    async (text) => {
+      const t = await read(csvOf(withError(text, 1)), "csv");
+      expect(markOf(t, DROP_PHONE).cells[1]![1]!.why).not.toBe("formula-error");
+    },
+  );
+
+  it("control: « #spill! » is one", async () => {
+    const t = await read(csvOf(withError(" #spill! ", 1)), "csv");
+    expect(markOf(t, DROP_PHONE).cells[1]![1]).toEqual(ERROR_MARK);
+  });
+});
+
+describe("E1 (10): what each new error means, word for word", () => {
+  it.each(MEANINGS)("%s", (e, meaning) => {
+    expect(FILE_WORDS.errorLine(e as Parameters<typeof FILE_WORDS.errorLine>[0], 3)).toBe(
+      `${e} · 3 ô — ${meaning}.`,
+    );
   });
 });

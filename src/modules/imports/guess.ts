@@ -292,6 +292,11 @@ export interface GuessContext {
   unitCodes?: readonly string[];
   /** Standard targets another column already holds by its header: a guess never takes them. */
   taken: ReadonlySet<StandardTarget>;
+  /**
+   * The column has cells with a formula's error, given here as empty (row NT-H). The two readings that drop a column,
+   * empty and a running number, are then left out: a dropped column keeps nothing, and its errors are to be kept.
+   */
+  hasErrors?: boolean;
 }
 
 /**
@@ -307,12 +312,14 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
       rows.push({ text: text.trim(), code: ctx.unitCodes?.[i]?.trim() ?? "" });
   });
   const sample = rows.map((r) => r.text);
-  if (sample.length === 0) return { kind: "empty" };
+  if (sample.length === 0)
+    return ctx.hasErrors ? { kind: "field", fieldKind: "text", options: [] } : { kind: "empty" };
   // Options are every distinct value of the whole column, not of the sample: a value past the sample must still fit.
   const all = cells.filter((c) => c.trim() !== "");
 
   const numbers = sample.map(numberOf);
   if (
+    !ctx.hasErrors &&
     sample.length >= 3 &&
     numbers.every((n) => n !== null && Number.isInteger(n)) &&
     numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9
