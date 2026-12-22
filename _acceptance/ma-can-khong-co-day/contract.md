@@ -4,7 +4,7 @@ feature: Đầu chủ nạp danh mục và tìm căn của dự án thấp tần
 slug: ma-can-khong-co-day
 owner: phanlemanh@gmail.com
 risk_tier: T3
-surfaces: [ui, api, db, config]
+surfaces: [ui, api, config]
 status: draft
 approved_by:
 approved_at:

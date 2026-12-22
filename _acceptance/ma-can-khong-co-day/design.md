@@ -79,6 +79,7 @@ thì không đổi.
 - Chưa biết dự án: không trả căn thấp tầng nào, như luật hiện có. Mã là mã gốc của căn thấp tầng thì trả lời «cần dự án».
 - Chưa biết dự án mà mã vừa là căn hộ của một dự án, vừa là căn không dãy của dự án khác: trả lời «cần dự án», không tự lấy
   căn hộ. Màn xem trước của lần nạp hỏi người, không tự gắn, vì căn đã khớp nhầm thì không gỡ được. Mã chỉ là căn hộ thì như cũ.
+  Phép tra nhiều mã trả «không rõ» cho mã ấy, và màn xem trước đã có sẵn câu hỏi cho trường hợp đó, nên không sửa phần nạp tệp.
 - `UNIT_CODE_FORMS` và `LOW_RISE_CODE` không thêm khuôn nào.
 - Căn chờ đã có dự án tự khớp ở ba lúc đã có: gán dự án, nạp tệp, sau lần nạp danh mục.
 - Mã giống căn hộ của căn chờ đã có dự án: `lookupManyInCompany` tra lại trong dự án của căn chờ, thay điều kiện «mã hai
@@ -91,6 +92,7 @@ thì không đổi.
   đủ cả hai. Bộ lọc của nơi, phép nhận lại nơi từ bộ lọc, và địa chỉ của nơi cùng biết thêm cột Phân khu.
 - **Nhóm theo Toà (Hỏi-3):** căn không có toà vào nhóm mang tên phân khu, không có thì tên dự án. Lưới nhận thêm một tuỳ
   chọn «tên nhóm khi ô trống»; lưới khác không truyền thì như cũ. Hai dự án có phân khu cùng tên thì tên nhóm kèm dự án.
+  Cột Toà hẹp nên tên bị cắt: nút gập và «—» ở cột Toà, còn tên nhóm đứng cùng số dòng ở cột kế. Nhóm có toà giữ như cũ.
   Căn chờ khớp đã có dự án mà chưa ghi toà, căn hộ cũng vậy, sang nhóm tên dự án; chưa có dự án thì vẫn ở «Chưa ghi».
 - **Hồ sơ căn:** đủ trường thấp tầng, không có dòng Dãy. So giá nói «Căn này không thuộc dãy nào nên chưa có căn để so».
 - **Tìm:** gõ mã trọn, hoặc số trần, ra căn như luật hiện có.
@@ -188,8 +190,14 @@ Căn cứ: Màn Bảng hàng đang chạy, nhóm khuôn «luoi»; hàng này kh�
 
 ## 9. Thứ tự và rủi ro
 
-- Mã chỉ viết sau khi duyệt và sau khi BH-7 vào main. `company-config/store.ts` chờ NT-D. DT-6, DT-11 cùng chạm `catalog`,
-  `listings`: hàng vào sau lấy main về và xử căn không có toà ở phần của mình.
+- Thứ tự trên từng tệp, hai máy đã thống nhất 22/12:
+  - `listings/inventory-read.ts`, `company-config/store.ts`, `src/generated/**`: NT-D → DT-9 → DT-11. Các tệp này làm cuối.
+  - `catalog/load-sql.ts`, `db/scripts/nap-danh-muc.ts`: DT-9 → DT-11.
+  - `candidate/data-region.tsx`: `tra-tieu-diem-khi-dong-o` → DT-9.
+  - `listings/messages.ts` và phần chung với DT-6: DT-9 trước.
+- Vì vậy hàng này vào bản chính sớm nhất sau NT-D, khoảng 23–24/12.
+- Mã chỉ viết sau khi duyệt và sau khi BH-7 vào main. Hàng vào sau lấy main
+  về và xử căn không có toà ở phần của mình.
 - Chưa có danh mục thật của dự án nào như vậy: ba tệp ở `db/danh-muc/` chưa có căn nào. Chủ kho chỉ thấy kết quả trên hàng
   thật khi có tệp thật (Hỏi-4).
 - Nới một cột bắt buộc: bộ kiểm kiểu bắt chỗ đọc qua kiểu sinh, câu SQL thì không. E4 dò câu SQL nối bắt buộc vào bảng dãy.

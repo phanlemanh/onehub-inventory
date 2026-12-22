@@ -71,7 +71,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E7
     paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts"]
-    expected: "exit 0; cây, bộ lọc của nơi, phép nhận lại nơi và tên nhóm trên dữ liệu có hai phân khu không dãy, một phân khu có cả hai loại, một dự án không phân khu, hai dự án có phân khu cùng tên một căn hộ chờ có dự án, một phân khu trùng tên một toà và một căn không biết dự án; địa chỉ nơi cũ lấy từ hàm sinh địa chỉ ở chỗ rời nhánh chính: số căn, bộ lọc, nơi đang mở và nhóm bằng đáp án viết trước; lưới không truyền tuỳ chọn mới thì nhóm như cũ. Chiều đỏ: lọc như hôm nay → 'opening a complex shows the whole project'; bỏ phân khu khỏi khoá nơi → 'two complexes read as one place'; bỏ dự án khỏi tên nhóm trùng → 'two projects share one group'; đổi khoá của nơi cũ → 'old place address opens another place'."
+    expected: "exit 0; cây, bộ lọc của nơi, phép nhận lại nơi và tên nhóm trên dữ liệu có hai phân khu không dãy, một phân khu có cả hai loại, một dự án không phân khu, hai dự án có phân khu cùng tên, một căn hộ chờ có dự án, một phân khu trùng tên một toà và một căn không biết dự án; địa chỉ nơi cũ lấy từ hàm sinh địa chỉ ở chỗ rời nhánh chính: số căn, bộ lọc, nơi đang mở và nhóm bằng đáp án viết trước; lưới không truyền tuỳ chọn mới thì nhóm như cũ. Chiều đỏ: lọc như hôm nay → 'opening a complex shows the whole project'; bỏ phân khu khỏi khoá nơi → 'two complexes read as one place'; bỏ dự án khỏi tên nhóm trùng → 'two projects share one group'; đổi khoá của nơi cũ → 'old place address opens another place'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -106,7 +106,7 @@ evals:
     steps:
       - "Open the pictures listed in _acceptance/ma-can-khong-co-day/evidence/anh.txt; one run of `bash _acceptance/ma-can-khong-co-day/rang/chay.sh anh` at the graded commit takes them."
       - "Read the grouped grid, the tree of places and the record of one unit without a row."
-    expected: "Ở 360 và 1440, sáng và tối: tên nhóm đọc được là tên phân khu hay dự án; phân khu không dãy là một mục của cây như mọi mục, không số; hồ sơ căn không dãy có mã trọn ở tựa, không dòng Dãy, không chỗ trống trông như lỗi; chữ không đè nhau."
+    expected: "Ở 360 và 1440, sáng và tối: tên nhóm đọc được trọn là tên phân khu hay dự án, đứng cùng số dòng ở cột kế cột Toà; phân khu không dãy là một mục của cây như mọi mục, không số; hồ sơ căn không dãy có mã trọn ở tựa, không dòng Dãy, không chỗ trống trông như lỗi; chữ không đè nhau."
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E11
