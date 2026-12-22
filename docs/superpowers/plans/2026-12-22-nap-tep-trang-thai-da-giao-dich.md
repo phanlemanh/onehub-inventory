@@ -19,6 +19,13 @@ Câu «Đang bán» cho chữ đã giao dịch bị bỏ qua khi đọc từ đi
 - Chữ trạng thái và lý do lấy từ nhãn; không chữ nhãn nào trong chú thích hay tên bài ở `src/`.
 - Tệp mẫu chỉ dùng tên giả và `0900 000 0xx`. Bài chạy Postgres chạy ở mini.
 
+## Chỗ NT-D đã đổi ở tệp chung (dãy U báo 22/12, so với main 2973a26ac)
+
+- `table.ts`, `imports-http.ts`: chưa đổi; NT-D sẽ đổi `markTable`, `RowOutcome` và lược đồ PREVIEW, OPEN, BATCH, không chạm đoạn `status-needs`. NT-S vào trước thì NT-D gộp theo.
+- `ui/copy.ts`: NT-D thêm hai khối ở cuối tệp. NT-S sửa ngay tại `UNKNOWN_WORD` và `UNREAD_WHY`, không nối vào cuối tệp.
+- `listings/create.ts`: NT-D đã đổi kiểu `NewListing`, câu insert của `createListings` và danh sách cột của `createListingFrom`. NT-S chỉ thêm một trường vào `NewListing` và một đối số khi dựng sự kiện tạo.
+- `listing-record-full.tsx`, `inventory-read.ts`: NT-S không chạm.
+
 ## Review Focus
 
 1. Người chọn lý do cho nhóm rồi đổi câu trả lời của nhóm sang «Tạm ngừng»: lý do cũ không được dính lại. → Việc 2
