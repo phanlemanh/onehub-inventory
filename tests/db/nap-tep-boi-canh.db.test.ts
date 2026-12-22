@@ -1277,13 +1277,15 @@ describe("AC-5 · one open listing for one unit", () => {
   );
 
   it("an assignment in the middle of a pass waits for it, and moves no unit the pass has matched", async () => {
-    const id = await waiting("LK09-12");
+    // The catalog has the first; the second it does not, so the pass leaves it waiting.
+    const ids = [await waiting("LK09-12"), await waiting("LK77-12")];
     await o.sql(
-      "update company_pending_units set subdivision_key = 'mau-song', project_source = 'Typed' where id = $1",
-      [id],
+      "update company_pending_units set subdivision_key = 'mau-song', project_source = 'Typed' where id = any($1::uuid[])",
+      [ids],
     );
     let given: ReturnType<typeof assignPendingUnitProject> | undefined;
-    // The pass has read its units; a colleague gives one of them another project; then the pass writes.
+    let early = false;
+    // The pass has read its units; a colleague gives both another project; then the pass writes.
     const halfway: RunAs = (fn) =>
       run((c) =>
         fn(
@@ -1292,9 +1294,12 @@ describe("AC-5 · one open listing for one unit", () => {
               if (key !== "query") return Reflect.get(target, key) as unknown;
               return async (text: string, values?: unknown[]) => {
                 if (/update company_pending_units p set unit_key/.test(text) && !given) {
-                  given = assignPendingUnitProject(run, { ids: [id], subdivisionKey: "mau-doi" });
+                  given = assignPendingUnitProject(run, { ids, subdivisionKey: "mau-doi" });
                   // Long enough for the assignment to be written, were nothing to hold it.
-                  await Promise.race([given, new Promise((r) => setTimeout(r, 500))]);
+                  early = await Promise.race([
+                    given.then(() => true),
+                    new Promise<boolean>((r) => setTimeout(() => r(false), 500)),
+                  ]);
                 }
                 return target.query(text, values);
               };
@@ -1305,8 +1310,13 @@ describe("AC-5 · one open listing for one unit", () => {
     await matchPendingUnits(halfway);
     const said = "an assignment did not wait for the pass";
     expect(given, "the pass never reached its write").toBeDefined();
-    expect(await given, said).toEqual({ assigned: 0, matched: 0, waiting: 0 });
+    expect(early, said).toBe(false);
+    expect(await given, said).toEqual({ assigned: 1, matched: 0, waiting: 1 });
     expect(await unit("LK09-12"), said).toEqual({ project: "mau-song", unit: keyOf("12") });
+    expect(await unit("LK77-12"), "the unit still waiting did not take the project").toEqual({
+      project: "mau-doi",
+      unit: null,
+    });
   });
 
   it("a unit held back is matched once the other listing is closed", async () => {
