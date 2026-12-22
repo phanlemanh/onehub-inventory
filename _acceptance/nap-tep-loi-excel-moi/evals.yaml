@@ -2,7 +2,7 @@ schema_version: 1
 feature_slug: nap-tep-loi-excel-moi
 evals:
   - id: E1
-    criterion: AC-1
+    criterion: AC-3
     covers: [AC-1, AC-2, AC-3, AC-4, AC-5]
     executor: test
     cmd: bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E1
@@ -20,7 +20,7 @@ evals:
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
-    criterion: AC-2
+    criterion: AC-1
     covers: [AC-1, AC-2, AC-3, AC-5]
     executor: test
     layer: backend-effect
