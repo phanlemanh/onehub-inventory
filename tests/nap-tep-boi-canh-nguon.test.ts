@@ -1,6 +1,6 @@
 // Row NT-D (nap-tep-boi-canh-va-bo-sung), E9: the value the machine supplied stands below the catalog, the file and the
 // company's own word, and loses its source the moment a person writes over it. One describe, run by name from chay.sh.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Listing } from "@/generated/ontology";
 import {
@@ -10,10 +10,14 @@ import {
   ownOverCatalog,
   sourceWins,
   undoRecord,
+  unitBefore,
   type ValueSource,
 } from "@/modules/listings";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
 import { attributeUndo } from "@/modules/listings/ui/attribute-cells";
 import { publicUnit } from "@/modules/sharing/public-unit";
+
+vi.mock("server-only", () => ({}));
 
 const NOW = "2026-12-22T00:00:00.000Z";
 const listing = (over: Partial<Listing> = {}): Listing => ({
@@ -143,6 +147,65 @@ describe("where a value came from", () => {
         propertySubTypeSource: "Supplemented",
       });
     }
+  });
+
+  it("undoing a change of project carries the phân khu and who said each", () => {
+    const project = { subdivisionKey: "song-mau" };
+    const change = { field: "record", project: null } as const;
+    const back = (waiting: Parameters<typeof unitBefore>[0]) =>
+      undoRecord(listing(), change, unitBefore(waiting));
+    const complex = { name: "Khu Bến Thuyền", source: "File" } as const;
+    const whole = back({
+      project,
+      projectSource: "Supplemented",
+      complexName: complex.name,
+      complexSource: complex.source,
+    });
+    expect(whole).toEqual({
+      field: "record",
+      project,
+      projectSaid: { source: "Supplemented", complex },
+    });
+    // A unit from before the sources were kept goes back to none; one a person typed needs no word more.
+    expect(back({ project })).toMatchObject({ projectSaid: { source: null } });
+    expect(back({ project, projectSource: "Typed" })).toEqual({ field: "record", project });
+    expect(back(undefined)).toEqual({ field: "record", project: null });
+  });
+
+  it("the door takes the phân khu of an undo only with a project, and only from the three sources", async () => {
+    const opened: string[] = [];
+    const h = createListingsHandlers({
+      door: async (_req, action) => {
+        opened.push(action);
+        return "forbidden";
+      },
+      withCompany: () => Promise.reject(new Error("the refused request reached the database")),
+    });
+    const send = async (change: object) => {
+      const res = await h.change(
+        new Request("http://localhost/api/v1/listings/x", {
+          method: "PATCH",
+          headers: { "content-type": "application/json", origin: "http://localhost" },
+          body: JSON.stringify({ version: 1, change: { field: "record", ...change } }),
+        }),
+        "4d415500-0001-4000-8000-000000000002",
+      );
+      return res.status;
+    };
+    const project = { subdivisionKey: "song-mau" };
+    const said = (over: object = {}) => ({
+      projectSaid: { source: "File", complex: { name: "Khu 1", source: "File", ...over } },
+    });
+    for (const change of [
+      { project: null, ...said() },
+      { listPrice: 1_000_000_000, ...said() },
+      { project, ...said({ source: "Catalog" }) },
+      { project, ...said({ name: " " }) },
+      { project, ...said({ name: "x".repeat(201) }) },
+    ])
+      expect(await send(change), JSON.stringify(change).slice(0, 120)).toBe(400);
+    expect(opened).toEqual([]);
+    expect(await send({ project, ...said() })).toBe(403);
   });
 
   it("only the kind of unit may carry the machine's source", () => {

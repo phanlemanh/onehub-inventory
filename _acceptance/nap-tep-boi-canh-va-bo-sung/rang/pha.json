@@ -499,5 +499,40 @@
    "6d751a4f5",
    "tests/nhap-excel-chu.test.ts"
   ]
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "complex_name = null, complex_source = null, unit_key = null, matched_at = null",
+  "to": "complex_name = null, complex_source = null",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "and (p.unit_key is null or p.project_source in ('File', 'Supplemented'))",
+  "to": "and p.unit_key is null",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/save-door.ts",
+  "from": "    if (unit.said) back.projectSaid = unit.said;\n",
+  "to": "",
+  "says": "an undo lost the subdivision or who said it"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesDraftOf(ownOverCatalog(target.own, target.catalog))",
+  "to": "attributesDraftOf(target.own)",
+  "says": "the edit state shows the supplied kind"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft)",
+  "to": "attributesChangeOf(target.own, draft)",
+  "says": "the kind picked by hand was not sent"
  }
 ]

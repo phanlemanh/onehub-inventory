@@ -146,6 +146,16 @@ const NOTE = z.string().transform((raw, ctx) => {
   return text === "" ? null : text;
 });
 
+const SAID_BY = z.enum(["Typed", "File", "Supplemented"]);
+const PLACE_SAID = z
+  .object({
+    source: SAID_BY.nullable(),
+    complex: z
+      .object({ name: z.string().trim().min(1).max(200), source: SAID_BY })
+      .strict()
+      .optional(),
+  })
+  .strict();
 const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
@@ -202,8 +212,11 @@ const Change = z.discriminatedUnion("field", [
       details: z.object(DETAILS).strict().optional(),
       // Row DT-5: the project of the pending unit, or null to take it off; absent, it stays.
       project: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
+      // Row NT-D: what an undo gives back with the project; without a project it says nothing.
+      projectSaid: PLACE_SAID.optional(),
     })
     .strict()
+    .refine((c) => c.projectSaid === undefined || Boolean(c.project))
     .refine(({ field: _field, ...parts }) => Object.values(parts).some((p) => p !== undefined)),
 ]);
 const Body = z
@@ -431,6 +444,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
                     unitKey: row.pending_unit_key,
                   },
                   project,
+                  change.field === "record" ? change.projectSaid : undefined,
                 );
           if (given && "refused" in given) return { kind: "invalid", why: given.refused };
           // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
