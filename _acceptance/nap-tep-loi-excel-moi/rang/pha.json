@@ -1,0 +1,170 @@
+[
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  \"#SPILL!\",\n",
+  "to": "",
+  "says": "#SPILL! in a price or an area",
+  "why": "a new error is text again"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  \"#GETTING_DATA\",\n",
+  "to": "",
+  "says": "#GETTING_DATA in a price or an area",
+  "why": "the error with no mark at its end is text again"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": ".includes(raw.trim().toUpperCase())",
+  "to": ".includes(raw.trim())",
+  "says": "« #spill! » is one",
+  "why": "an error in small letters is text"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "return (FORMULA_ERRORS as readonly string[]).includes(raw.trim().toUpperCase());",
+  "to": "return FORMULA_ERRORS.some((e) => raw.trim().toUpperCase().startsWith(e));",
+  "says": "#SPILL! xem lại",
+  "why": "a text that begins with an error is an error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/compose.ts",
+  "from": "    .filter((r) => errorIn(r, at) === undefined)\n",
+  "to": "",
+  "says": "each of the first eleven rows",
+  "why": "an error counts among the ten rows tried"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/compose.ts",
+  "from": "      errorIn(r, at) ??\n",
+  "to": "",
+  "says": "the reason is the error, not a missing code",
+  "why": "a composed code is built from an error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/guess.ts",
+  "from": "return ctx.hasErrors ? { kind: \"field\", fieldKind: \"text\", options: [] } : { kind: \"empty\" };",
+  "to": "return { kind: \"empty\" };",
+  "says": "a column with nothing but errors",
+  "why": "a column of errors alone is dropped"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/guess.ts",
+  "from": "    !ctx.hasErrors &&\n",
+  "to": "",
+  "says": "a running number with an error in it",
+  "why": "a running number with an error is dropped"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/mark.ts",
+  "from": "return isFormulaError(raw) ? \"\" : raw;",
+  "to": "return raw;",
+  "says": "as if those were empty",
+  "why": "an error is guessed from"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": "isFormulaError(text) ? \"formula-error\" : \"row-not-created\"",
+  "to": "\"formula-error\"",
+  "says": "#SPILL! in Toà, file row 2",
+  "why": "the stack beside an error is counted as an error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "(vm === null ? null : realError(vm)) ?? text",
+  "to": "text",
+  "says": "the number 8 reads as #SPILL!",
+  "why": "the error Excel keeps apart is not read"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/rich-errors.ts",
+  "from": "  [13, \"#CALC!\"],",
+  "to": "  [13, \"#FIELD!\"],",
+  "says": "13 is #CALC!",
+  "why": "one number gives another error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/rich-errors.ts",
+  "from": "shape.keys.indexOf(\"errorType\")",
+  "to": "0",
+  "says": "errorType is found by its name",
+  "why": "the first value is taken for the number"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/rich-errors.ts",
+  "from": "shape?.type !== \"_error\"",
+  "to": "!shape",
+  "says": "a structure that is not an error",
+  "why": "any rich value is read as an error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/rich-errors.ts",
+  "from": "cellBlocks[vm - 1]",
+  "to": "cellBlocks[vm]",
+  "says": "several cells of one file each get their own",
+  "why": "the mark is counted from 0"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "return isFormulaError(text) ? \"\" : text;",
+  "to": "return text;",
+  "says": "names no project",
+  "why": "an error is the name of a project"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/ui/file-words.ts",
+  "from": "các ô ấy đang có chữ khác nên Excel không điền được",
+  "to": "Excel không điền được",
+  "says": "word for word > #SPILL!",
+  "why": "one meaning is another"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-words.ts",
+  "from": "các ô ấy đang có chữ khác nên Excel không điền được",
+  "to": "Excel không điền được",
+  "says": "(1) a .csv",
+  "why": "one meaning is another on the screen"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/read-file.ts",
+  "from": "(vm === null ? null : realError(vm)) ?? text",
+  "to": "text",
+  "says": "(2) a .xlsx",
+  "why": "the screen names #VALUE! where Excel shows #SPILL!"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-words.ts",
+  "from": "errorsWhy: (fromSheets = false) =>",
+  "to": "errorsWhy: (fromSheets = false, _ = (fromSheets = false)) =>",
+  "says": "is mended in Google Sheets",
+  "why": "a Google Sheets error is sent to Excel"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "wordsAt(input.rows[r]!, buildingAt).slice(0, 80)",
+  "to": "(input.rows[r]![buildingAt] ?? \"\").trim().slice(0, 80)",
+  "says": "(5) an error in the tower",
+  "why": "an error is the name of a tower"
+ }
+]
