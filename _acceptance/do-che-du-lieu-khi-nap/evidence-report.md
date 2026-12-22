@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: be24658da522e9d4b4f881662180282d48c9d891
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-23
 ---
 
 # Evidence Report: do-che-du-lieu-khi-nap

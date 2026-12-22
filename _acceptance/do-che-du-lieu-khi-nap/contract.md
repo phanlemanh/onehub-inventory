@@ -5,7 +5,7 @@ slug: do-che-du-lieu-khi-nap
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/do-che-du-lieu-khi-nap/design.md
@@ -70,3 +70,13 @@ dòng «bỏ coverage-scan» trong sổ quyết định.
 - Ngoài-7 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Phép kiểm tốc độ về cách viết riêng của công ty có thể vẫn báo đạt dù phần đó không còn được đo. Nếu nạp tệp chậm đi vì chỗ này, sẽ không có cảnh báo. — `tests/nhap-tep-gia-tri-nhom-toc-do.test.ts`
 - Ngoài-8 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Một số tình huống như thừa ca hay ca bị bỏ qua chưa được thử riêng, nên nếu phần đếm bị sửa hỏng ở đó thì không ai được báo. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
 - Ngoài-9 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Cảnh báo dành cho máy chấm dùng bản nhánh chính đã cũ mới được thử một phần, nên nếu nó hỏng thì có thể không ai biết. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Người dùng sản phẩm không gặp gì. Người chấm đọc hồ sơ sẽ thấy một bước tự kiểm được mô tả nhưng không chạy được như đã viết, và có thể tưởng việc bỏ qua ca đã được thử là đỏ.
+  - Ngoài-2: Khi phần đọc tệp hay che dữ liệu cá nhân được sửa sau này, hai phép kiểm của hồ sơ này có thể vẫn hiện kết quả đạt cũ mà không chạy lại.
+  - Ngoài-3: Người dùng sản phẩm không gặp gì. Người trong nhóm sẽ không thấy việc này trong sổ ghi chép của kho, trừ khi nó được ghi ở một lượt thay đổi khác.
+  - Ngoài-4: Người dùng sản phẩm không gặp gì. Người chấm làm theo mô tả sẽ gặp lỗi hoặc tin rằng một đường kiểm đã được thử trong khi chưa.
+  - Ngoài-5: Nếu sau này có ai dời một tệp của sản phẩm vào thư mục hồ sơ, phép kiểm giới hạn phạm vi có thể không báo. Lần thay đổi này không có việc dời nào như vậy.
+  - Ngoài-6: Nếu phần đếm kết quả sau này hỏng và tính cả ca bị bỏ qua là đạt, bước tự kiểm sẽ không phát hiện. Người dùng sản phẩm không thấy khác gì.
+  - Ngoài-7: Phép kiểm tốc độ về cách viết riêng của công ty có thể vẫn báo đạt dù phần đó không còn được đo. Nếu nạp tệp chậm đi vì chỗ này, sẽ không có cảnh báo.
+  - Ngoài-8: Người dùng sản phẩm không gặp gì. Một số tình huống như thừa ca hay ca bị bỏ qua chưa được thử riêng, nên nếu phần đếm bị sửa hỏng ở đó thì không ai được báo.
+  - Ngoài-9: Người dùng sản phẩm không gặp gì. Cảnh báo dành cho máy chấm dùng bản nhánh chính đã cũ mới được thử một phần, nên nếu nó hỏng thì có thể không ai biết.
