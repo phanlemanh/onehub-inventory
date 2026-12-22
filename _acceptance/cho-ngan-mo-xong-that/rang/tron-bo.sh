@@ -4,7 +4,8 @@
 # settle.spec.ts, and every test of theirs must be in the Playwright report as passed. tests/e2e-db needs this lane's
 # DB first (make db-up DB_LANE=a DB_PORT=5583). Run from the repository root, on a mini slot.
 set -uo pipefail
-cd "$(dirname "$0")/../../.."
+RANG="$(cd "$(dirname "$0")" && pwd)"
+cd "$RANG/../../.."
 export NO_COLOR=1 ANTHROPIC_API_KEY= DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}"
 BASE=51ea28c0a
 OUT=.acceptance-runs/cho-ngan-mo-xong-that/tron-bo
@@ -21,34 +22,13 @@ for f in $(git diff --name-only "$BASE"..HEAD -- $callers); do
   bad=1
 done
 
-PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e2e.json" npx playwright test --reporter=json,line; e1=$?
+# The configs' own guards stay on (gac-hydration.ts turns a run red on a server/page mismatch): naming a reporter on the
+# command line replaces the configured list, so each run names its own configuration's guards again beside the JSON one.
+HYDRATION=./tests/e2e/gac-hydration.ts
+PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e2e.json" npx playwright test --reporter="json,line,$HYDRATION,./tests/e2e/gac-bien-dich.ts"; e1=$?
 PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/e2e-db.json" npx playwright test -c playwright.db.config.ts \
-  $(printf '%s\n' "$callers" | grep '^tests/e2e-db/') --reporter=json,line; e2=$?
-echo "make e2e: ma thoat $e1 · e2e-db (noi goi): ma thoat $e2"
+  $(printf '%s\n' "$callers" | grep '^tests/e2e-db/') --reporter="json,line,$HYDRATION"; e2=$?
+echo "tests/e2e tron: ma thoat $e1 · tests/e2e-db (noi goi): ma thoat $e2"
 
-node - "$OUT/e2e.json" "$OUT/e2e-db.json" $callers <<'JS' || bad=1
-const [, , a, b, ...callers] = process.argv;
-const fs = require("node:fs");
-const results = new Map();
-const walk = (suite, file) => {
-  const f = suite.file ? suite.file : file;
-  for (const s of suite.specs ?? [])
-    for (const t of s.tests ?? [])
-      for (const r of t.results ?? []) {
-        const key = `${f} › ${s.title} [${t.projectName}]`;
-        results.set(key, (results.get(key) ?? []).concat(r.status));
-      }
-  for (const c of suite.suites ?? []) walk(c, f);
-};
-for (const p of [a, b]) if (fs.existsSync(p)) for (const s of JSON.parse(fs.readFileSync(p, "utf8")).suites) walk(s, "");
-let red = 0;
-for (const caller of callers) {
-  const name = caller.replace(/^tests\/e2e(-db)?\//, "");
-  const mine = [...results].filter(([k]) => k.startsWith(`${name} ›`));
-  if (mine.length === 0) { console.error(`khong co bai nao trong bao cao: ${caller}`); red += 1; }
-  for (const [k, st] of mine) if (st.at(-1) !== "passed") { console.error(`do: ${k} (${st.join(",")})`); red += 1; }
-}
-console.log(`bai cua noi goi trong bao cao: ${[...results].filter(([k]) => callers.some((c) => k.startsWith(c.replace(/^tests\/e2e(-db)?\//, "") + " ›"))).length}`);
-process.exit(red === 0 ? 0 : 1);
-JS
+node "$RANG/doi-chieu.mjs" "$OUT/e2e.json" "$OUT/e2e-db.json" $callers || bad=1
 [ "$e1" -eq 0 ] && [ "$e2" -eq 0 ] && [ "$bad" -eq 0 ]
