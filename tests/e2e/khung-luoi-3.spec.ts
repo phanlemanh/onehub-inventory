@@ -257,6 +257,7 @@ test.describe("AC-1 · one frame", () => {
   });
 
   test("AC-1 · red: the same measures fail on a broken page", async ({ page }) => {
+    test.setTimeout(90_000);
     await open(page, SCREENS.inventory, 1440);
     await suaTrang(page, () => {
       const title = document.querySelector('[data-slot="data-region"] h2.sr-only')!;

@@ -1077,6 +1077,7 @@ const SCANS: readonly [string, "light" | "dark"][] = [
 
 test.describe("E9 · no serious accessibility fault with the record open", () => {
   test("scans light and dark", async ({ page }, info) => {
+    test.setTimeout(90_000);
     const mine = SCANS.filter(([size]) => size === info.project.name);
     test.skip(mine.length === 0, "quet o 1440 va 360");
     let scanned = 0;

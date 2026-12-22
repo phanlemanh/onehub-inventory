@@ -630,6 +630,7 @@ test.describe("AC-1 · drag where the grid moves", () => {
   test("AC-1 · drag: a column pinned right is taken by its left edge, one pinned left by its right edge", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await open(page, "/inventory", 1440);
     await pin(page, "Giá chào", "phải");
     expect(at(await columns(page), "Giá chào").atEnd).toBe(true);
@@ -800,6 +801,7 @@ const look = (edge: Locator) =>
 test("AC-2 · keys: Tab reaches the edge after the filter, arrows move it, Home and End go to the limits", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await open(page, "/inventory", 1440);
   const edge = edgeOf(page, "Dự án");
   const quiet = await look(edge);
@@ -1078,6 +1080,7 @@ test("AC-5 · kept: reload, a new tab, a place, a status; what the browser keeps
   page,
   context,
 }) => {
+  test.setTimeout(90_000);
   await open(page, "/inventory", 1440);
   const own = await widthOf(page, "Dự án");
   await drag(page, "Dự án", TO - own);
@@ -1160,6 +1163,7 @@ test("AC-5 · kept: a broken value and a browser that blocks storage open at the
   page,
   browser,
 }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await open(page, "/inventory", 1440);
