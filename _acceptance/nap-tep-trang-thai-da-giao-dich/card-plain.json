@@ -1,0 +1,144 @@
+{
+ "feature_plain": "Nạp bảng hàng có căn đã cọc, đã bán hay đang thuê: trả lời mỗi nhóm chữ một lần, và mở căn ra vẫn thấy chữ gốc của tệp.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hỏi lý do ngừng một lần cho mỗi cách viết: một hộp có số ô, ba nút lý do và các nút trạng thái khác, không nút nào chọn sẵn. Bấm nhầm thì đổi được tới lúc Áp; ai cần trả lời riêng từng dòng vẫn làm được."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ nói đúng ở nhóm «Đã bán»: căn mới nạp chưa đặt được trạng thái này. Mọi cách viết vào một hộp, chọn bằng nút thay vì gõ lại."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ ghi nguyên văn chữ trạng thái của tệp vào lịch sử căn, kể cả khi người nạp đã bấm một trạng thái khác. Ô mà máy nhận ra có số điện thoại hay tên người thì không ghi."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ không nhớ câu «Đang bán» cho chữ đã giao dịch, nên tệp sau có «Đã cọc» thì máy hỏi lại. Các câu trả lời khác vẫn nhớ như hôm nay."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giữ nguyên cách đọc mọi tệp khác: nạp lại các tệp thử của kho với câu trả lời cũ thì kết quả không đổi."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ ghi đúng một lý do cho mỗi căn Ngừng hẳn, theo thứ tự: lý do trong tệp, lý do người chọn, rồi mới tới đề xuất bán đã nhận."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-4",
+   "p": "Chặn gửi khách: căn có ô chỉ gồm chữ đã giao dịch mà chưa ai trả lời ở chính tệp ấy thì không lên Đang bán, kể cả khi sàn từng dạy từ ấy là Đang bán; máy chủ từ chối tạo liên kết. Trang khách không hiện chữ gốc."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG nạp thẳng thành Đang giao dịch hay Đã bán, theo Hỏi-2."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG thêm từ vào từ điển chung, như «Sold» hay «Còn»; việc ấy thuộc hàng NT-J."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG biến «Đang thuê» thành tình trạng ở của căn; chữ ấy chỉ hiện lại nguyên văn."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG đổi ô ghi cả hai như «Đang bán, đã bán» hay «Đang bán, đã cọc»: người không làm gì thì căn vẫn là Đang bán và gửi khách được, như anh đã ký ở hàng tách ô nhiều nghĩa. Bản xem trước có nói số ô ấy, và lịch sử căn nay có chữ gốc."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG bù chữ gốc cho căn đã nạp trước hàng này."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG sửa câu của hộp dán nhiều dòng: dòng dán «Đã bán» vẫn bị giữ lại như hôm nay. Căn dán vào thì có chữ gốc ở lịch sử."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Chữ trong ô: đã cọc, đã bán, đang giao dịch, đang thuê, Ngừng hẳn, ô nhiều phần, ô có tên hay số; lấy từ 41 nhóm chữ mà phép đếm của hàng NT-J thấy không nút nào đúng (AC-1, AC-2, AC-3, AC-4)."
+  },
+  {
+   "i": 1,
+   "p": "Cách trả lời: chưa trả lời, chọn trạng thái, giữ chữ gốc, Ngừng hẳn rồi lý do; đủ các nút của hộp câu hỏi (AC-1, AC-2, AC-5)."
+  },
+  {
+   "i": 2,
+   "p": "Lý do đến từ đâu: cột của tệp, chữ máy chưa đọc được, người chọn, đề xuất nhận trước hay sau, hay thiếu (AC-1, AC-7)."
+  },
+  {
+   "i": 3,
+   "p": "Câu «Đang bán» vào từ điển bằng đường nào: bấm ở tệp này, bấm từ trước, thêm ở Cài đặt (AC-4, AC-5)."
+  },
+  {
+   "i": 4,
+   "p": "Tệp ngắn ghi một lượt và tệp dài ghi hai lượt (AC-1)."
+  },
+  {
+   "i": 5,
+   "p": "Người đọc: bốn vai trong sàn, sàn khác, và khách (AC-3, AC-4)."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ sửa cách hỏi và chỗ giữ chữ gốc; không thêm trạng thái nào.",
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bài đã ký giữ mỗi dòng một câu, còn hàng này muốn hỏi một lần: nay hộp gom đứng trên, câu từng dòng nằm trong phần mở ra được, bài cũ giữ nguyên."
+  },
+  {
+   "i": 1,
+   "p": "Sàn từng dạy «Đã cọc» là Đang bán thì căn vẫn tự lên: nay câu ấy bị bỏ qua khi nạp tệp."
+  },
+  {
+   "i": 2,
+   "p": "«Đã bán» và «đã bán.» là hai câu hỏi: nay gom vào một hộp."
+  },
+  {
+   "i": 3,
+   "p": "Dòng tệp ghi Ngừng hẳn không còn đường chọn trạng thái khác: nay hộp có đủ các nút ấy."
+  },
+  {
+   "i": 4,
+   "p": "Nhận đề xuất bán trước rồi chọn lý do sau thì không rõ bên nào thắng: nay có thứ tự lý do."
+  },
+  {
+   "i": 5,
+   "p": "Ô lý do có chữ lạ thì hai hộp hỏi cùng một điều: nay chỉ hỏi ở cột lý do."
+  },
+  {
+   "i": 6,
+   "p": "Danh sách chữ đã giao dịch thiếu «off market» và ô nhiều phần: đã thêm."
+  },
+  {
+   "i": 7,
+   "p": "Trái một quyết định cũ không cho lịch sử giữ chữ tự do: nay ghi ngoại lệ ở một trang quyết định mới, và nói rõ ở Hỏi-4."
+  },
+  {
+   "i": 8,
+   "p": "Tên người viết thường có thể lọt vào lịch sử: nay dùng luật nhận tên trùng trên cả tệp."
+  },
+  {
+   "i": 9,
+   "p": "Ghi sai mã luật sản phẩm: đã sửa thành luật «phần nội bộ không ra trang khách»."
+  },
+  {
+   "i": 10,
+   "p": "«Đã bán» luôn được hỏi nên phép đo có thể xanh giả: nay kiểm riêng bảng từ điển."
+  },
+  {
+   "i": 11,
+   "p": "Phép đo bỏ sót hộp dán và cách gom ở màn: đã thêm."
+  },
+  {
+   "i": 12,
+   "p": "Bấm nhầm lý do thì không sửa được: nay hộp ở lại tới lúc Áp."
+  },
+  {
+   "i": 13,
+   "p": "Trên điện thoại, căn có nhiều việc thì phải bấm xem cả mới thấy chữ gốc: ghi thành giới hạn."
+  }
+ ]
+}

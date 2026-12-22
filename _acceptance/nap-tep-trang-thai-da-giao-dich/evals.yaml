@@ -1,0 +1,138 @@
+schema_version: 1
+feature_slug: nap-tep-trang-thai-da-giao-dich
+# One command per eval: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E<n>, written with the tests in the build step.
+# Database evals run on the lane's own Postgres, on rows each test makes with its own nonce. Each red direction pins its message.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: test
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; «AC-1 · one reason for each spelling» trên ImportWizard thật: 40 dòng «Ngừng hẳn», 3 dòng «Đã bán» đã trả lời Ngừng hẳn, 1 dòng đã có lý do → hai hộp lý do ghi 40 ô và 3 ô, ba nút lý do và các nút trạng thái khác, không nút nào aria-pressed; bấm một lý do → thân gửi đi có đúng 40 câu theo dòng cùng lý do, không câu nào ở choices.values, hộp còn đó với đúng nút ấy aria-pressed; bấm lý do khác → cả 40 câu đổi; bấm Tạm ngừng → 40 câu mang trạng thái, không còn lý do; mở phần từng dòng → 40 câu theo dòng như trước. Chiều đỏ: luật đọc bỏ qua lý do → đỏ với 'the reason question came back'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-1
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E2
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-1 · every row keeps its reason» nạp 201 dòng qua cửa thật, hai lượt ghi, dòng Ngừng hẳn ở cả hai lượt: đủ số căn Withdrawn với lý do đã chọn. Bài khẳng định cả hai lượt có dòng như vậy. Chiều đỏ: bỏ reason khỏi khuôn cửa → đỏ với 'a row lost its reason'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-2
+    executor: test
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; «AC-2 · the question says what an import can set» với tệp có «Đã bán», «đã bán.», «ĐÃ BÁN», «Đang giao dịch»: đúng hai hộp, hộp đầu ghi 3 ô; chữ của hộp bằng đúng câu trong design.md mục 2, không có 'Máy chưa hiểu'; đúng bốn nút trạng thái và nút giữ chữ gốc, không ô gõ, không nút Đang giao dịch hay Đã bán; bấm từng nút trong bốn nút → cả ba cách viết nhận đúng trạng thái, riêng Ngừng hẳn → hỏi lý do. Chiều đỏ: trả câu chung → đỏ với 'the old sentence is back'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E4
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-3 · the file's own word is in the history» nạp qua cửa thật rồi đọc cửa lịch sử, bảng ca viết trước: chưa trả lời, bấm từng trạng thái, giữ chữ gốc, ô nhiều phần → có nguyên văn; chữ trùng tên trạng thái, ô trống, tệp không có cột trạng thái → không khoá nào thêm; ô có «0900 000 012» hay «Nguyễn Văn Mẫu» → không có ở lịch sử, vẫn có ở bản ghi lần nhập; «Nguyễn Văn Mẫu đã cọc» ở lượt ghi đầu và «nguyễn văn mẫu đã cọc» ở lượt ghi hai → cả hai không có ở lịch sử; căn dán vào có chữ gốc như căn nạp; hoàn tác → 0 sự kiện; sàn B đọc → 404, đối chứng sàn A đọc được cả bốn vai. Chiều đỏ: bỏ chuyển chữ → đỏ với 'the word of the file is lost'; bỏ bước che → đỏ với 'personal data reached the history'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-4
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E5
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "src/modules/sharing/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-4 · a dealt unit cannot be sent» nạp đủ mọi chữ của danh sách đóng, không trả lời, ở ba sàn: từ điển trống · từ điển đã có câu Đang bán cho từng chữ từ trước · câu ấy thêm qua cửa Cài đặt: 0 căn Active; bảng chữ không thuộc danh sách («Chưa cọc», «Cho thuê», «Còn hàng») đọc theo từ điển như trước; cửa tạo liên kết trả listing_not_active cho từng căn; đối chứng: căn «Đang bán» đủ thông tin gửi được. Căn «Đã cọc» người bấm Đang bán, gửi, mở trang khách: thân trả lời không chứa chữ gốc. Bài khẳng định số chữ đã chạy bằng số chữ của danh sách. Chiều đỏ: đọc «Đã cọc» thành Active → đỏ với 'a dealt unit can be sent'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E6
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-5 · one press never answers the next file»: với từng chữ của danh sách đóng và ô «Đã cọc - gọi lại sau», bấm Đang bán có remember → căn Active, từ điển của sàn không có chữ ấy, tệp sau hỏi lại; đối chứng: «Còn hàng» → Đang bán được nhớ và tệp sau không hỏi; «Đã cọc» → Tạm ngừng được nhớ và tệp sau không hỏi. Phần đọc bảng từ điển chạy riêng cho từng chữ, để «Đã bán» luôn hỏi không che lỗi. Chiều đỏ: bỏ luật ở lượt ghi cuối → đỏ với 'the dictionary learned a dealt word as active'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-6
+    executor: script
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E7
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "tests/**", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; chạy trọn các bài cũ của nạp tệp và lịch sử căn (tests/nhap-*, tests/nap-tep-*, tests/them-can-tren-luoi*, tests/db/nhap-*, tests/db/lich-su-*, tests/e2e-db nạp tệp và dán, src/modules/imports, events.test.ts và history.test.tsx của listings), không bài nào bị bỏ qua thêm so với main; git diff với gốc nhánh: không tệp bài cũ nào đổi, trừ events.test.ts chỉ thêm dòng. Chiều đỏ: sửa một dòng của một bài cũ → đỏ với 'an old case was changed'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-3
+    covers: [AC-1, AC-2, AC-3]
+    executor: script
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E8
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "tests/e2e-db/nap-tep-trang-thai-da-giao-dich.spec.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; e2e trên bản dựng thật ở 1440: nạp tệp giả có «Đã cọc», «Đã bán», «Đang bán» → bấm Ngừng hẳn cho «Đã bán», chọn lý do, Áp → mở căn từ Bảng hàng → trạng thái Ngừng hẳn, dòng tạo lần chào có «Đã bán»; căn «Đã cọc» chưa trả lời ở Chưa đủ để rao, lịch sử có «Đã cọc»; căn «Đang bán» không có dòng thêm. Chiều đỏ: màn không vẽ chữ gốc → đỏ với 'the record hides the word of the file'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-1
+    covers: [AC-1, AC-2]
+    executor: script
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E9
+    paths: ["src/modules/imports/**", "evals/nap-tep-ai/**", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; phép đếm `do/dem-nts.ts` trên 55 tệp thử, bấm Ngừng hẳn cho mọi nhóm đã giao dịch rồi bấm một lý do cho mỗi hộp mà hàm gom của màn trả ra: 31 tệp, 49 nhóm, 53 ô như số nền, còn 0 câu. Chiều đỏ: chạy trên luật đọc của main → 53 câu còn lại, đỏ với 'questions left unanswered: 53'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3]
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.ui-check
+    steps:
+      - "Ảnh do `bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh anh` chụp ở đúng commit được chấm, trên bản dựng thật đã đăng nhập."
+      - "Mở evidence/<trạng thái>-<khổ>-{sang,toi}.png cho từng dòng của bảng trạng thái trong design.md."
+    cmd: config:executors.ui-check
+    paths: ["src/modules/imports/ui/**", "src/modules/listings/ui/**"]
+    expected: "Đủ 16 ảnh (4 trạng thái × 2 khổ × sáng và tối); lệnh chụp đỏ khi thiếu ảnh nào. Câu của nhóm «Đã bán» và hộp lý do đọc được trọn, không bị cắt; nút đang chọn phân biệt được không chỉ bằng màu; số ô hiện cạnh chữ; dòng chữ gốc trong lịch sử đọc trọn ở 390"
+    evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
+  - id: E11
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx", "design/patterns/ho-so-can.md", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc và ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-6
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/imports/ui/**", "src/modules/listings/ui/**"]
+    expected: "exit 0; không hex thô mới trên tệp giao diện mà vòng chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-7
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E13
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-7 · one reason, in one order», qua cửa thật, bảng ca viết trước: tệp ghi lý do · chữ lý do chưa đọc được rồi trả lời ở cột lý do · chọn «Chủ đổi ý» rồi nhận đề xuất → owner_changed_mind · nhận đề xuất rồi không chọn gì → Chủ bán nơi khác và dòng không có trong hộp · không nguồn nào → Chưa đủ để rao. Bài khẳng định số ca đã chạy bằng số ca của bảng. Chiều đỏ: đề xuất đè lý do → đỏ với 'the sale proposal took the reason'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
