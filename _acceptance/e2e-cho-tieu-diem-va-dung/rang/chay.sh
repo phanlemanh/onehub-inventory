@@ -4,7 +4,7 @@
 # case goes green under the same injection (doi-chieu.mjs). E2, E4: the class sweep and its red direction (kiem-lop.mjs).
 # E6: no check dropped or loosened, and its red direction (kiem-bo.mjs). E7: the three cases with no injection at every
 # width the config runs them, two more runs at 1440 for the two e2e cases. E8: the row's area (vung.mjs).
-# The e2e-db cases run on the lane's Postgres: DB_LANE and DB_PORT from the environment, q and 5617 when unset.
+# The e2e-db cases run on the lane's Postgres: DB_LANE and DB_PORT from the environment, lane U's ntg and 5640 when unset.
 # Logs go under .acceptance-runs/e2e-cho-tieu-diem-va-dung/.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -12,7 +12,7 @@ T=e2e-cho-tieu-diem-va-dung
 R="_acceptance/$T/rang"
 LOG=".acceptance-runs/$T/log"
 mkdir -p "$LOG"
-export DB_LANE="${DB_LANE:-q}" DB_PORT="${DB_PORT:-5617}" DATABASE_URL=
+export DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}" DATABASE_URL=
 
 # Runs doi-chieu into a log named $1; the rest are its arguments. Its own exit code 2 (no report) stops the eval.
 chay() {
