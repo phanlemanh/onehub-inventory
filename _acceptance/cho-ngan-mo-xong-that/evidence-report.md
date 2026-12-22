@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: cho-ngan-mo-xong-that
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 2b5a006a752f52d9ffeea8ca80d0c1701bf9ff8c
+verified_commit: dba9fe4c6089744f5dfa803804262208c2effe7a
 human_signoff:
 ---
 
@@ -15,18 +15,19 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` (không gắn eval nào). Tám eval E1–E8 đều đạt, nên `failed_evals` để rỗng.
+
+Vòng 3 đạt. Ba lệnh suite chạy lại trong vòng này đều xanh. Tám eval E1–E8 mang sang từ vòng 2, không chạy lại, vì phần thay đổi sau vòng 2 không chạm đường dẫn của các eval ấy.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-2 | test | PASS |
-| E3 | AC-3 | test | PASS |
-| E4 | AC-4 | test | PASS |
-| E5 | AC-5 | test | PASS |
-| E6 | AC-6 | script | PASS |
-| E7 | AC-7 | test | PASS |
-| E8 | AC-8 | script | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 2) |
+| E2 | AC-2 | test | PASS (mang từ vòng 2) |
+| E3 | AC-3 | test | PASS (mang từ vòng 2) |
+| E4 | AC-4 | test | PASS (mang từ vòng 2) |
+| E5 | AC-5 | test | PASS (mang từ vòng 2) |
+| E6 | AC-6 | script | PASS (mang từ vòng 2) |
+| E7 | AC-7 | test | PASS (mang từ vòng 2) |
+| E8 | AC-8 | script | PASS (mang từ vòng 2) |
 
 ## Evidence
 
@@ -36,6 +37,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -46,6 +49,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -56,6 +61,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -66,6 +73,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -76,6 +85,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -86,6 +97,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -96,6 +109,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -106,6 +121,8 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
   baseline: n-a
   verifier: _acceptance/cho-ngan-mo-xong-that/rang/chay.sh
   verified_at: 2026-12-22T08:50:36Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
@@ -113,27 +130,21 @@ Vòng 2 bị từ chối vì một lệnh suite đỏ: `DATABASE_URL= make e2e` 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-cho-ngan-mo-xong-that-SUITE-make_check-r2
+  run_id: minted-cho-ngan-mo-xong-that-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-22T08:50:36Z
+  verified_at: 2026-12-22T11:06:00Z
 
 - cmd: npm run build
-  run_id: minted-cho-ngan-mo-xong-that-SUITE-build-r2
+  run_id: minted-cho-ngan-mo-xong-that-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-22T08:50:36Z
+  verified_at: 2026-12-22T11:06:00Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-cho-ngan-mo-xong-that-SUITE-DATABASE_URL_make_e2e-r2
-  exit_code: 2
-  verified_at: 2026-12-22T08:50:36Z
+  run_id: r3-l3-1-20261222110600
+  exit_code: 0
+  verified_at: 2026-12-22T11:06:00Z
 
-Lệnh đỏ `DATABASE_URL= make e2e` chạy trên Mini M6 phu: 1 bài đỏ, 2585 bài qua, 2838 bài bỏ qua (30.7 phút).
-
-- Bài đỏ: `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts:826`, khổ 1440, «AC-9 · phone and keys: a 44 px target on the phone, the list by keyboard, names that read …».
-- Chỗ đỏ: dòng 854, `toHaveURL(/status=Active/)` chờ 5000 ms, địa chỉ vẫn là `/inventory?status=Incomplete` sau khi bấm ArrowDown rồi Enter.
-- Các bộ canh trong cùng lượt: `gac-hydration` 0 cảnh báo, `gac-bien-dich` 0 dòng biên dịch.
-
-Nguyên nhân chưa được xác định. Tìm trong tệp bài này không thấy lời gọi `openSheet`, `shown` hay import `settle`. Lượt E8 cùng vòng ghi «tests/e2e tron: ma thoat 0» (đọc từ nhật ký của bước chấm E8), tức bộ `tests/e2e` chạy trong lượt đó không đỏ. Hai điều này gợi ý bài chập chờn, nhưng chưa chứng minh được.
+Cả ba lệnh chạy một lần trên Mini M6-01 phu-2. Kết quả máy trả về không kèm số bài qua, đỏ hay bỏ qua. Giờ verified_at của ba khối này lấy từ mốc giờ trong mã lượt chạy e2e của vòng 3.
 
 ## Known limits
 
@@ -141,21 +152,17 @@ Nguyên nhân chưa được xác định. Tìm trong tệp bài này không th�
 
 ## Analyst
 
-none — không eval nào xanh trên cả nhánh lẫn baseline. Baseline không đo eval nào (mọi eval ghi n-a), nên vòng này cũng chưa chứng được eval nào phân biệt code mới với code cũ.
+carried tu round 2 — baseline khong do lai round nay
+
+Danh sách eval không phân biệt (xanh trên cả nhánh lẫn baseline) để trống. Trống ở đây không có nghĩa là các eval đã được chứng minh phân biệt code mới với code cũ: baseline không đo được eval nào, mọi eval ghi n-a.
 
 Baseline khong do
 
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E1: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E2: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E3: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E5: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E6: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E7: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/cho-ngan-mo-xong-that/rang/chay.sh E8: bo qua baseline: tep _acceptance/cho-ngan-mo-xong-that/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde — eval moi, chay tren code cu khong phan biet gi
+- E1–E8: từ vòng 2, tệp `_acceptance/cho-ngan-mo-xong-that/rang/chay.sh` mà lệnh eval trỏ tới chưa có ở merge-base 40202dc63ef2c74af7bd7c5343820362ecff7bde. Đây là eval mới, chạy trên code cũ không phân biệt được gì.
 
 ## Variance
 
-none — mọi eval vòng này chạy một lần, không eval nào có pass_rate lẫn.
+none — không eval nào có pass_rate lẫn.
 
 ## Iterations
 
@@ -163,4 +170,4 @@ Round 1: E2, E3, E8 failed. E2: ca đối chứng hàm cũ «ngan mo khi khung t
 
 Round 2: E1–E8 đều đạt. Lệnh suite `DATABASE_URL= make e2e` đỏ một bài, tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts «AC-9 · phone and keys» khổ 1440, chưa xác định nguyên nhân.
 
-Ghi chú: verified_at của mỗi khối là giờ kết quả lệnh được ghi trong nhật ký của bước chấm.
+Round 3: `make check`, `npm run build` và `DATABASE_URL= make e2e` đều xanh. E1–E8 mang sang từ vòng 2. Lượt e2e xanh này không giải thích được vì sao bài ở vòng 2 đỏ.

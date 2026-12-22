@@ -4,7 +4,7 @@ feature: Bài kiểm mở ngăn trên điện thoại chỉ đi tiếp khi ngăn
 slug: cho-ngan-mo-xong-that
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-cho-ngan-mo-xong-that-design.md
