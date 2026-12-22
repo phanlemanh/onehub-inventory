@@ -2,7 +2,7 @@
 // its parts, and the words of a part that say the unit is sold or holds a deposit. Pure and safe in the browser. The cut
 // runs before the group key of row NT-C2 (company-config groupKey), which reads «-», «,» and «/» as spaces and would leave
 // nothing to cut. Every character that is not a separator stays in exactly one part, in order (AC-2).
-import { groupKey } from "@/modules/company-config";
+import { fold, groupKey } from "@/modules/company-config";
 
 import { redactCell } from "./redact";
 
@@ -84,6 +84,35 @@ const SOLD_IN_MONTH = /^da ban (?:t ?|thang )(?:[1-9]|1[0-2])(?: (?:\d{2}|\d{4})
 /** Deposit words by their group key: they go to the note as written and only count (Cổng 1.5, d-20261220T084447Z-9). */
 const DEPOSIT_WORDS = new Set(["da coc", "coc roi"]);
 
+/** How a sheet writes «no data» (nap-tep-co-khong-doc-dung-nghia, AC-4), at the head of a text and as a word of its own. */
+const NO_DATA_HEAD = /^(?:n\/a|n\.a\.|na)(?=$|[\s\p{P}])/iu;
+
+/**
+ * The «no data» spelling a text starts with, as written, else null. Read on the raw text, never folded: «Nam» and «nã»
+ * are words of their own.
+ */
+export const noDataHeadOf = (text: string): string | null => NO_DATA_HEAD.exec(text)?.[0] ?? null;
+
+/** The words of a deal, each phrase by its folded words; behind «đã» they say what happened to the unit, not a yes. */
+const DEAL_PHRASES: readonly (readonly string[])[] = [
+  ["dat", "coc"],
+  ["coc"],
+  ["cho", "thue"],
+  ["thue"],
+  ["giao", "dich"],
+  ["ban"],
+];
+/** Words that fold to a deal word and mean something else: «bàn giao» is a handover, «thuế» a tax. */
+const NO_DEAL_WORDS = new Set(["bàn", "thuế"]);
+
+/** How many of the first words make a deal phrase, 0 when none does. Words come as written, so an accent still counts. */
+export function dealWordsAt(words: readonly string[]): number {
+  const folded = words.slice(0, 2).map(fold);
+  if (NO_DEAL_WORDS.has((words[0] ?? "").normalize("NFC").toLowerCase())) return 0;
+  if (folded[0] === "ban" && folded[1] === "giao") return 0;
+  return DEAL_PHRASES.find((p) => p.every((word, i) => folded[i] === word))?.length ?? 0;
+}
+
 /** Whether a part says the unit is sold, read by its group key; anything else, a deposit included, is null. */
 export function saleSignalOf(part: string): SaleSignal | null {
   const f = groupKey(part);
@@ -105,7 +134,7 @@ export type SplitKind = "closed" | "free" | "field" | "yes-no";
 /**
  * How a yes-or-no field reads the first part of a cell (nap-tep-co-khong-giu-chu): the text it reads, what is left after
  * the yes or no word, and whether the text read denies the words right after it; null when the part does not start with a
- * yes or no word. Passed in by the column, which knows its field's name (guess.ts readYesNoPart, deniesNext).
+ * yes or no word. An empty `read` is a text that gives no answer («đã cọc», «N/A»): its field stays empty. Passed in by the column, which knows its field's name (guess.ts readYesNoPart, deniesNext).
  */
 export type YesNoReader = (part: string) => { read: string; rest: string; denies: boolean } | null;
 
@@ -200,8 +229,11 @@ function cutBeforeSale(text: string, yesNo: YesNoReader): { read: string; sale: 
 }
 
 /**
- * A cell of a yes-or-no field (nap-tep-co-khong-giu-chu): the first part that is not a sale gives the value when it starts
- * with a yes or no word, and every other word of the cell goes to the note in order — what follows that word in its own
+ * A cell of a yes-or-no field (nap-tep-co-khong-giu-chu, nap-tep-co-khong-doc-dung-nghia). The cell less its sale parts
+ * is read first, before any cut: one answer («có ảnh/video» in a field of that name) is the value with nothing to note,
+ * and a text that gives no answer («đã cọc», «N/A chờ sổ») leaves the field empty and goes whole to the note, a «no data»
+ * spelling alone to nothing. Otherwise the first part that is not a sale gives the value when it starts
+ * with a yes or no word, and every other word of the cell goes to the note in order — what the reader leaves of its own
  * part, then the later parts; sale parts become the signal, one that follows the read text with no separator included. A
  * cell whose first part starts with no yes or no word reads as an own field of text does: only its sale parts come out,
  * and the rest asks as a whole.
@@ -211,6 +243,21 @@ function planYesNo(raw: string, yesNo: YesNoReader): SplitOutcome {
   const sold = parts.map((p) => isYesNoSale(p.text));
   const first = sold.indexOf(false);
   const text = first >= 0 ? parts[first]!.text : "";
+  const kept = sold.map((s) => !s);
+  const own = restOf(raw, parts, kept);
+  const whole = yesNo(own);
+  if (whole && (whole.read === "" || whole.rest === "")) {
+    const texts = parts.flatMap((p, i) => (sold[i] ? [p.text] : []));
+    const said = whole.read === "" && noDataHeadOf(own) !== own;
+    if (whole.read !== "" && texts.length === 0) return { split: false, why: "one-part" };
+    return {
+      split: true,
+      read: whole.read,
+      note: said ? [own] : [],
+      signal: texts.length > 0 ? "sold" : null,
+      ...(texts.length > 0 ? { sale: texts } : {}),
+    };
+  }
   const cut = cutBeforeSale(text, yesNo);
   const part = cut ? { read: cut.read, rest: "" } : yesNo(text);
   const sale = parts.flatMap((p, i) => (sold[i] ? [p.text] : i === first && cut ? [cut.sale] : []));
@@ -218,8 +265,7 @@ function planYesNo(raw: string, yesNo: YesNoReader): SplitOutcome {
   if (!part) {
     if (parts.length < 2) return { split: false, why: "one-part" };
     if (!signal) return { split: false, why: "no-signal" };
-    const kept = sold.map((s) => !s);
-    return { split: true, read: restOf(raw, parts, kept), note: [], signal, sale };
+    return { split: true, read: own, note: [], signal, sale };
   }
   const later = parts.filter((p, i) => i > first && !sold[i]).map((p) => p.text);
   const note = [...(part.rest === "" ? [] : [part.rest]), ...later];

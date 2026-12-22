@@ -1,0 +1,329 @@
+// nap-tep-co-khong-doc-dung-nghia: a cell of an own yes-or-no field read by its meaning. The note never says the opposite of
+// the cell, deal words at its head are no yes, and a way of writing «no data» is an empty cell (contract AC-1 to AC-5).
+// Every answer below is written by hand, before the code.
+import { describe, expect, it } from "vitest";
+
+import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
+import { markTable, NO_CHOICES, type Choices, type LayerView } from "@/modules/imports";
+import { readYesNoPart } from "@/modules/imports/guess";
+import { NOTE_HEADER } from "@/modules/imports/known-words";
+
+const DEED = "Sổ hồng riêng";
+const OWNER = "Chính chủ";
+const LIFT = "Thang máy";
+
+describe("readYesNoPart meaning", () => {
+  it.each([
+    { raw: "chưa có", field: DEED, value: false, read: "chưa có", rest: "" },
+    { raw: "đã có rồi", field: DEED, value: true, read: "đã có rồi", rest: "" },
+    { raw: "chưa có sổ", field: DEED, value: false, read: "chưa có sổ", rest: "" },
+    { raw: "có rồi chủ vắng", field: OWNER, value: true, read: "có rồi", rest: "chủ vắng" },
+    { raw: "có sổ rồi", field: OWNER, value: true, read: "có", rest: "sổ rồi" },
+    { raw: "chưa cọc", field: OWNER, value: false, read: "chưa", rest: "chưa cọc" },
+    { raw: "không có người ở", field: LIFT, value: false, read: "không", rest: "không có người ở" },
+    { raw: "đã cọc", field: OWNER, value: null, read: "", rest: "đã cọc" },
+    { raw: "đã cọc", field: "Đã cọc", value: true, read: "đã cọc", rest: "" },
+    { raw: "có đã cọc", field: OWNER, value: true, read: "có", rest: "đã cọc" },
+    { raw: "đã xác nhận", field: OWNER, value: true, read: "đã", rest: "xác nhận" },
+    { raw: "N/A", field: LIFT, value: null, read: "", rest: "N/A" },
+    { raw: "n.a. chờ sổ", field: LIFT, value: null, read: "", rest: "n.a. chờ sổ" },
+    { raw: "n", field: LIFT, value: false, read: "n", rest: "" },
+    { raw: "có ảnh/video", field: "Có ảnh/video", value: true, read: "có ảnh/video", rest: "" },
+    // Handed over is no deal, though it folds to the letters of a sale word.
+    { raw: "đã bàn giao", field: OWNER, value: true, read: "đã", rest: "bàn giao" },
+    { raw: "da ban giao", field: OWNER, value: true, read: "da", rest: "ban giao" },
+    { raw: "đã thuế", field: OWNER, value: true, read: "đã", rest: "thuế" },
+    { raw: "DA COC", field: OWNER, value: null, read: "", rest: "DA COC" },
+  ])("$raw in field «$field» → $value, read «$read», rest «$rest»", ({ raw, field, ...want }) => {
+    expect(readYesNoPart(raw, field)).toEqual(want);
+  });
+
+  it.each([
+    ["Không, có", OWNER],
+    ["Không, có", "Có sổ"],
+    ["đã sang tên, chưa", "Đã sang tên chưa"],
+  ])("«%s» in field «%s» holds a second answer: never read whole", (raw, field) => {
+    expect(readYesNoPart(raw, field)?.rest).not.toBe("");
+  });
+
+  it.each(["Nam giữ chìa", "nã", "nã".normalize("NFD"), "nam"])(
+    "«%s» only starts like a no-data spelling: null",
+    (raw) => {
+      expect(readYesNoPart(raw, LIFT)).toBeNull();
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The table part: markTable as the preview and every batch call it, under each home a note can have.
+
+const TODAY = "2026-12-22";
+const CATALOG = { kind: "catalog" as const, via: "catalog" as const };
+type Home = "field" | "column" | "none" | "too long";
+type Own = "existing" | "new";
+const HOMES: readonly Home[] = ["field", "column", "none", "too long"];
+const OWNS: readonly Own[] = ["existing", "new"];
+const NOTE_CODE = "ghi_chu";
+const FIELD_CODE = "co_khong";
+
+/** One row: the unit code, the yes-or-no cell and, for the column home, the file's own note column. */
+function outcomeOf(cell: string, fieldName: string, home: Home, own: Own) {
+  const withColumn = home === "column" || home === "too long";
+  const headers = ["Mã căn", fieldName, ...(withColumn ? [NOTE_HEADER] : [])];
+  const written = home === "too long" ? "x".repeat(TEXT_VALUE_LIMIT - 1) : "";
+  const rows = [["TO-1", cell, ...(withColumn ? [written] : [])]];
+  const text = { kind: "text" as const, options: [] };
+  const yesNo = { name: fieldName, kind: "boolean" as const, options: [] };
+  const layer: LayerView = {
+    labels: [],
+    fields: [
+      ...(home === "field" ? [{ code: NOTE_CODE, name: NOTE_HEADER, ...text }] : []),
+      ...(own === "existing" ? [{ code: FIELD_CODE, ...yesNo }] : []),
+    ],
+    aliases: [],
+    templates: [],
+  };
+  const target = own === "existing" ? { custom: FIELD_CODE } : { newField: yesNo };
+  const columns: Choices["columns"] = withColumn
+    ? { 1: { target }, 2: { target: { newField: { name: NOTE_HEADER, ...text } } } }
+    : { 1: { target } };
+  const units = new Map(rows.map((r) => [fold(r[0]!), { ...CATALOG, unitKeys: ["k-to-1"] }]));
+  const ctx = { layer, today: TODAY, units, listed: new Set<string>() };
+  const t = markTable({ headers, rows }, ctx, { ...NO_CHOICES, columns });
+  return { mark: t.cells[0]![1]!, row: t.rows[0]! };
+}
+
+describe("a cell that gives no answer leaves the field empty", () => {
+  it("«đã cọc» in «Chính chủ», the note in the file's own column", () => {
+    const { mark, row } = outcomeOf("đã cọc", OWNER, "column", "existing");
+    expect([mark.value, mark.mark === "ask", row.note]).toEqual([null, false, "đã cọc"]);
+  });
+});
+
+const HEADS = ["có", "không", "đã", "rồi", "N/A"] as const;
+const TAILS = ["nothing", "same", "name", "deal", "other", "sale", "opposite"] as const;
+const JOINS = ["space", "mark"] as const;
+type At = `${(typeof HEADS)[number]} × ${(typeof TAILS)[number]} × ${(typeof JOINS)[number]}`;
+
+interface Row {
+  cell: string;
+  /** The field, «Chính chủ» when not said. */
+  field?: string;
+  /** Its place in the product of the contract's axes, when it stands for one. */
+  at?: At;
+  /** What the field gets; null leaves it empty with no question. */
+  value: boolean | null;
+  note?: string;
+  sold?: true;
+}
+
+const NO_DATA = ["N/A", "n/a", "N.A.", "n.a.", "NA", "na"];
+const DEALS = ["cọc", "đặt cọc", "thuê", "cho thuê", "giao dịch"];
+
+const MATRIX: readonly Row[] = [
+  // The product of the contract's axes, one row each; the pairs that cannot exist are in NOT_THERE.
+  { at: "có × nothing × space", cell: "có", value: true },
+  { at: "có × same × space", cell: "có rồi", value: true },
+  { at: "có × same × mark", cell: "có, rồi", value: true, note: "rồi" },
+  { at: "có × name × space", cell: "có chính chủ", value: true },
+  { at: "có × name × mark", cell: "có, chính chủ", value: true },
+  { at: "có × deal × space", cell: "có đã cọc", value: true, note: "đã cọc" },
+  { at: "có × deal × mark", cell: "có, đã cọc", value: true, note: "đã cọc" },
+  { at: "có × other × space", cell: "có người ở", value: true, note: "người ở" },
+  { at: "có × other × mark", cell: "có, chủ đi vắng", value: true, note: "chủ đi vắng" },
+  { at: "có × sale × space", cell: "có đã bán", value: true, sold: true },
+  { at: "có × sale × mark", cell: "có, đã bán", value: true, sold: true },
+  { at: "có × opposite × space", cell: "có không", value: true, note: "không" },
+  { at: "có × opposite × mark", cell: "có/không", value: true, note: "không" },
+  { at: "không × nothing × space", cell: "không", value: false },
+  { at: "không × same × space", cell: "không có", value: false },
+  { at: "không × name × space", cell: "không chính chủ", value: false },
+  { at: "không × name × mark", cell: "không, chính chủ", value: false },
+  { at: "không × deal × space", cell: "chưa cọc", value: false, note: "chưa cọc" },
+  { at: "không × deal × mark", cell: "không, đã cọc", value: false, note: "đã cọc" },
+  { at: "không × other × space", cell: "không có người ở", value: false, note: "không có người ở" },
+  { at: "không × other × mark", cell: "Không, chủ đi vắng", value: false, note: "chủ đi vắng" },
+  { at: "không × sale × space", cell: "chưa sold", value: false, note: "chưa sold" },
+  { at: "không × sale × mark", cell: "không, đã bán", value: false, sold: true },
+  { at: "không × opposite × space", cell: "không rồi", value: false, note: "không rồi" },
+  { at: "không × opposite × mark", cell: "Không, có", value: false, note: "có" },
+  { at: "đã × nothing × space", cell: "đã", value: true },
+  { at: "đã × same × space", cell: "đã có", value: true },
+  { at: "đã × same × mark", cell: "đã, có", value: true, note: "có" },
+  { at: "đã × name × space", cell: "đã chính chủ", value: true },
+  { at: "đã × name × mark", cell: "đã, chính chủ", value: true },
+  { at: "đã × deal × space", cell: "đã cọc", value: null, note: "đã cọc" },
+  { at: "đã × deal × mark", cell: "đã, cọc", value: null, note: "đã, cọc" },
+  { at: "đã × other × space", cell: "đã xác nhận", value: true, note: "xác nhận" },
+  { at: "đã × other × mark", cell: "đã, chủ đi vắng", value: true, note: "chủ đi vắng" },
+  { at: "đã × sale × mark", cell: "đã, đã bán", value: true, sold: true },
+  { at: "đã × opposite × space", cell: "đã không", value: true, note: "không" },
+  { at: "đã × opposite × mark", cell: "đã, chưa", value: true, note: "chưa" },
+  { at: "rồi × nothing × space", cell: "rồi", value: true },
+  { at: "rồi × same × space", cell: "rồi có", value: true },
+  { at: "rồi × same × mark", cell: "rồi, có", value: true, note: "có" },
+  { at: "rồi × name × space", cell: "rồi chính chủ", value: true },
+  { at: "rồi × name × mark", cell: "rồi, chính chủ", value: true },
+  { at: "rồi × deal × space", cell: "rồi đã cọc", value: true, note: "đã cọc" },
+  { at: "rồi × deal × mark", cell: "rồi, đã cọc", value: true, note: "đã cọc" },
+  { at: "rồi × other × space", cell: "rồi đấy", value: true, note: "đấy" },
+  { at: "rồi × other × mark", cell: "rồi, chủ đi vắng", value: true, note: "chủ đi vắng" },
+  { at: "rồi × sale × space", cell: "rồi đã bán", value: true, sold: true },
+  { at: "rồi × sale × mark", cell: "rồi, đã bán", value: true, sold: true },
+  { at: "rồi × opposite × space", cell: "rồi chưa", value: true, note: "chưa" },
+  { at: "rồi × opposite × mark", cell: "rồi, chưa", value: true, note: "chưa" },
+  { at: "N/A × nothing × space", cell: "N/A", value: null },
+  { at: "N/A × same × space", cell: "N/A rồi", value: null, note: "N/A rồi" },
+  { at: "N/A × same × mark", cell: "N/A, có", value: null, note: "N/A, có" },
+  { at: "N/A × name × space", cell: "N/A chính chủ", value: null, note: "N/A chính chủ" },
+  { at: "N/A × name × mark", cell: "N/A, chính chủ", value: null, note: "N/A, chính chủ" },
+  { at: "N/A × deal × space", cell: "N/A đã cọc", value: null, note: "N/A đã cọc" },
+  { at: "N/A × deal × mark", cell: "N/A, đã cọc", value: null, note: "N/A, đã cọc" },
+  { at: "N/A × other × space", cell: "N/A chờ sổ", value: null, note: "N/A chờ sổ" },
+  { at: "N/A × other × mark", cell: "N/A, chưa đo", value: null, note: "N/A, chưa đo" },
+  { at: "N/A × sale × space", cell: "N/A đã bán", value: null, note: "N/A đã bán" },
+  { at: "N/A × sale × mark", cell: "N/A, đã bán", value: null, sold: true },
+
+  // AC-1, on a field whose name has no «có».
+  ...["Chưa có", "Không có", "k có", "chưa có sổ", "Không có sổ hồng"].map((cell) => ({
+    cell,
+    field: DEED,
+    value: false,
+  })),
+  ...["Đã có", "Có rồi", "đã có rồi", "đã có sổ hồng"].map((cell) => ({
+    cell,
+    field: DEED,
+    value: true,
+  })),
+  { cell: "có rồi chủ vắng", value: true, note: "chủ vắng" },
+  { cell: "có sổ rồi", value: true, note: "sổ rồi" },
+
+  // AC-2: a no keeps its whole phrase.
+  ...["chưa bán", "chưa cho thuê", "chưa có người ở", "k rõ"].map((cell) => ({
+    cell,
+    field: LIFT,
+    value: false,
+    note: cell,
+  })),
+  { cell: "chưa cọc, chủ đi vắng", value: false, note: "chưa cọc, chủ đi vắng" },
+
+  // AC-3: every deal word, by where it stands.
+  ...DEALS.flatMap((deal): Row[] => [
+    { cell: `đã ${deal}`, value: null, note: `đã ${deal}` },
+    { cell: `đã ${deal} chủ vắng`, value: null, note: `đã ${deal} chủ vắng` },
+    { cell: `đã ${deal}, không`, value: null, note: `đã ${deal}, không` },
+    { cell: `có đã ${deal}`, value: true, note: `đã ${deal}` },
+    { cell: `rồi đã ${deal}`, value: true, note: `đã ${deal}` },
+    { cell: `có, đã ${deal}`, value: true, note: `đã ${deal}` },
+    { cell: `không, đã ${deal}`, value: false, note: `đã ${deal}` },
+    { cell: `đã ${deal}`, field: `Đã ${deal}`, value: true },
+  ]),
+  { cell: "đã bán cho khách quen", value: null, note: "đã bán cho khách quen" },
+  { cell: "đã cọc, đã bán", value: null, note: "đã cọc", sold: true },
+  { cell: "đã bán, đã cọc", value: null, note: "đã cọc", sold: true },
+  { cell: "đã bán, có sổ", value: true, note: "sổ", sold: true },
+  { cell: "đã bàn giao", value: true, note: "bàn giao" },
+
+  // AC-4: every spelling, alone and at the head.
+  ...NO_DATA.flatMap((na): Row[] => [
+    { cell: na, field: LIFT, value: null },
+    { cell: `${na} chờ sổ`, field: LIFT, value: null, note: `${na} chờ sổ` },
+    { cell: `${na}, chưa đo`, field: LIFT, value: null, note: `${na}, chưa đo` },
+    { cell: `đã bán, ${na}`, field: LIFT, value: null, sold: true },
+  ]),
+  ...["n", "no", "No"].map((cell) => ({ cell, field: LIFT, value: false })),
+
+  // AC-5: a field whose name has a separator of its own.
+  { cell: "có ảnh/video", field: "Có ảnh/video", value: true },
+  { cell: "chưa có ảnh/video", field: "Có ảnh/video", value: false },
+  { cell: "có ảnh", field: "Có ảnh/video", value: true },
+  { cell: "có ảnh/video, đã bán", field: "Có ảnh/video", value: true, sold: true },
+  { cell: "có điện và nước", field: "Điện và nước", value: true },
+  { cell: "không điện và nước", field: "Điện và nước", value: false },
+  { cell: "có điện, nước", field: "Điện, nước", value: true },
+  { cell: "có điện, chưa nước", field: "Điện và nước", value: true, note: "chưa nước" },
+  { cell: "có điện, chưa nước", field: "Điện, nước", value: true, note: "chưa nước" },
+  // The no word of the field's own name, past a mark, is an answer of its own.
+  { cell: "đã sang tên, chưa", field: "Đã sang tên chưa", value: true, note: "chưa" },
+];
+
+/** The places of the product with no row, each with why. */
+const NOT_THERE: Readonly<Partial<Record<At, string>>> = {
+  "có × nothing × mark": "nothing follows, so nothing is joined",
+  "không × nothing × mark": "nothing follows, so nothing is joined",
+  "đã × nothing × mark": "nothing follows, so nothing is joined",
+  "rồi × nothing × mark": "nothing follows, so nothing is joined",
+  "N/A × nothing × mark": "nothing follows, so nothing is joined",
+  "không × same × mark": "past a mark «có» is the opposite answer, and that place has its row",
+  "đã × sale × space": "«đã bán» is the sale phrase itself and asks, as signed in the row before",
+  "N/A × opposite × space": "«N/A» gives no answer to be the opposite of",
+  "N/A × opposite × mark": "«N/A» gives no answer to be the opposite of",
+};
+
+const isNoData = ({ cell }: Row) => /(^|, )(n\/a|n\.a\.|na)(?=$|[ ,])/i.test(cell);
+const hasDeal = ({ cell }: Row) => DEALS.some((d) => cell.includes(`đã ${d}`));
+
+/** What a wrong value says, by the rule the row stands for (the messages pinned in evals E1 to E1e). */
+const valueMessage = (row: Row): string => {
+  if (isNoData(row)) return `no-data read as no: ${row.cell}`;
+  if (row.value === null) return `deal words read as yes: ${row.cell}`;
+  return `value: ${row.cell}`;
+};
+/** What a wrong note says. */
+const noteMessage = (row: Row): string => {
+  if (isNoData(row)) return `no-data read as no: ${row.cell}`;
+  if (hasDeal(row)) return `deal words cut: ${row.cell}`;
+  if (row.value === false && row.note) return `note says the opposite: ${row.cell}`;
+  if (row.note) return `yes-no rest lost: ${row.cell}`;
+  return /[,/]| và /.test(row.cell)
+    ? `field-name words noted: ${row.cell}`
+    : `yes-no word noted: ${row.cell}`;
+};
+
+describe("markTable yes-no meaning matrix (E1)", () => {
+  it("answers every place of the contract's axes, once", () => {
+    const answered = MATRIX.flatMap(({ at }) => (at ? [at] : []));
+    expect(new Set(answered).size, "a place answered twice").toBe(answered.length);
+    for (const head of HEADS)
+      for (const tail of TAILS)
+        for (const join of JOINS) {
+          const at: At = `${head} × ${tail} × ${join}`;
+          expect
+            .soft(
+              answered.includes(at) !== (NOT_THERE[at] !== undefined),
+              `cell of the matrix without an answer: ${at}`,
+            )
+            .toBe(true);
+        }
+  });
+
+  for (const row of MATRIX)
+    for (const home of HOMES)
+      for (const own of OWNS) {
+        const { cell, field = OWNER, value, note = "", sold } = row;
+        it(`«${cell}» in «${field}», note home ${home}, ${own} field`, () => {
+          const { mark, row: out } = outcomeOf(cell, field, home, own);
+          const homeless = home === "none" || home === "too long";
+          if (note !== "" && homeless) {
+            expect.soft(mark.mark, `read without a question: ${cell}`).toBe("ask");
+            expect.soft(mark.value, `value next to a question: ${cell}`).toBeNull();
+            expect.soft(out.note ?? "", `note with no home: ${cell}`).toBe("");
+            return;
+          }
+          expect.soft(mark.mark, `asked: ${cell}`).not.toBe("ask");
+          expect.soft(mark.value, valueMessage(row)).toBe(value);
+          expect.soft(out.note ?? "", noteMessage(row)).toBe(note);
+          expect.soft(out.proposal ?? null, `proposal: ${cell}`).toBe(sold ? "sold" : null);
+          expect.soft(out.statusTaken, "status changed without a person").toBeUndefined();
+        });
+      }
+
+  it("counts as many deposit cells as hold the deposit phrase as a part of their own", () => {
+    const held = ["đã cọc", "có đã cọc", "có, đã cọc", "không, đã cọc", "rồi, đã cọc"];
+    const not = ["chưa cọc", "có", "N/A", "đã thuê"];
+    const counted = [...held, ...not].filter(
+      (cell) => outcomeOf(cell, OWNER, "field", "existing").mark.deposit,
+    );
+    expect(counted).toEqual(held);
+  });
+});

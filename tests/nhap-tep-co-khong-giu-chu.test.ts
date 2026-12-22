@@ -40,7 +40,7 @@ describe("readYesNoPart", () => {
     { raw: "có ảnh?", field: "Có ảnh?", value: true, read: "có ảnh?", rest: "" },
     // A mark in the cell is the person's own: «có ảnh?» doubts, and the doubt is never dropped (AC-5).
     { raw: "có ảnh?", field: "Có ảnh", value: true, read: "có", rest: "ảnh?" },
-    { raw: "chưa có ảnh?", field: "Có ảnh", value: false, read: "chưa", rest: "có ảnh?" },
+    { raw: "chưa có ảnh?", field: "Có ảnh", value: false, read: "chưa", rest: "chưa có ảnh?" },
     { raw: "có (ảnh)", field: "Có ảnh", value: true, read: "có", rest: "(ảnh)" },
     // A sign that means something is no mark: it stays in the note with its words, and so does a lone mark.
     { raw: "có ảnh 👍", field: "Có ảnh?", value: true, read: "có", rest: "ảnh 👍" },
@@ -134,8 +134,8 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
   { cell: "đã bán rồi, có sổ", want: { value: true, sold: true } },
   { cell: "có sổ?", want: { value: true, note: "sổ?", homeless: "ask" } },
   // A no word right before the sale words denies them: no proposal, the words stay in the note.
-  { cell: "chưa-sold", want: { value: false, note: "-sold", homeless: "ask" } },
-  { cell: "chưa: sold", want: { value: false, note: ": sold", homeless: "ask" } },
+  { cell: "chưa-sold", want: { value: false, note: "chưa-sold", homeless: "ask" } },
+  { cell: "chưa: sold", want: { value: false, note: "chưa: sold", homeless: "ask" } },
   { cell: "có không bán rồi", want: { value: true, note: "không bán rồi", homeless: "ask" } },
   // The no word at the end of a field's name asks about the field and denies nothing.
   {
@@ -143,9 +143,9 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
     field: "Đã sang tên chưa",
     want: { value: true, sold: true },
   },
-  { cell: "chưa có sold", want: { value: false, note: "có sold", homeless: "ask" } },
-  { cell: "chưa sold", want: { value: false, note: "sold", homeless: "ask" } },
-  { cell: "không bán rồi", want: { value: false, note: "bán rồi", homeless: "ask" } },
+  { cell: "chưa có sold", want: { value: false, note: "chưa có sold", homeless: "ask" } },
+  { cell: "chưa sold", want: { value: false, note: "chưa sold", homeless: "ask" } },
+  { cell: "không bán rồi", want: { value: false, note: "không bán rồi", homeless: "ask" } },
   { cell: "có sổ đã bán", want: { value: true, sold: true } },
   { cell: "có sổ: đã bán T11/2024", want: { value: true, sold: true } },
   { cell: "k có sổ sold", want: { value: false, sold: true } },
@@ -310,10 +310,14 @@ function placesOf(raw: string, field: string): Record<string, string[]> {
   if (mark.mark === "ask") return { question: [raw] };
   const read = mark.split ? mark.split.read : raw;
   const words = read.trim().split(/\s+/);
+  const note = row.note ? row.note.split(NOTE_PARTS) : [];
+  // nap-tep-co-khong-doc-dung-nghia, AC-2: a no stands in the field and again at the head of the note that keeps its
+  // whole phrase, and there alone: it counts once, in the note.
+  const noAgain = mark.value === false && note[0]?.startsWith(words[0]!) === true;
   return {
-    value: [words[0]!],
+    value: noAgain ? [] : [words[0]!],
     fieldName: words.length > 1 ? [words.slice(1).join(" ")] : [],
-    note: row.note ? row.note.split(NOTE_PARTS) : [],
+    note,
     sale: row.proposal === "sold" ? [...raw.matchAll(SALE)].map((m) => m[0]) : [],
   };
 }
