@@ -12,6 +12,8 @@ import InventoryPage from "../../inventory/page";
 
 import { GridShowcase } from "./grid-showcase";
 import { RecordShowcase } from "./record-showcase";
+import { ThemCanTheoViTriShowcase } from "./them-can-theo-vi-tri";
+import { wayOf } from "./them-can-theo-vi-tri-data";
 
 const FRAME_SLUG = "khung-va-giao-dien";
 const GRID_SLUG = "luoi-va-o-theo-kieu";
@@ -48,6 +50,12 @@ export default async function ProtoPage({ params, searchParams }: Props) {
       </RecordShowcase>
     );
   }
+  if (slug === "them-can-theo-vi-tri")
+    return (
+      <ThemCanTheoViTriShowcase way={wayOf((await searchParams)["loi"])}>
+        <InventoryPage searchParams={searchParams} />
+      </ThemCanTheoViTriShowcase>
+    );
   if (slug === BEHAVIOR_SLUG) {
     return (
       <>
