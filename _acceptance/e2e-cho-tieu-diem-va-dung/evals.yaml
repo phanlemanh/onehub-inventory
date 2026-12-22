@@ -64,4 +64,4 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/e2e-cho-tieu-diem-va-dung/rang/chay.sh E8
     paths: [src/**, tests/**, tools/**, _acceptance/e2e-cho-tieu-diem-va-dung/**]
-    expected: "exit 0; rang/vung.mjs lists git diff --name-only <merge-base> HEAD and finds only the four test files and files under _acceptance/e2e-cho-tieu-diem-va-dung/. Red direction (--thu): a list holding src/x.ts, tests/e2e/dung-yen.ts or tools/e2e_templates/settle.ts prints 'outside the row: <file>' and exits 1."
+    expected: "exit 0; rang/vung.mjs lists git diff --name-only <merge-base> HEAD and finds only the four test files, files under _acceptance/e2e-cho-tieu-diem-va-dung/, and tools/e2e_templates/e2e-templates.test.ts, which must equal the merge-base's text with two line numbers of bang-hang-mot-dong-cong-cu.spec.ts moved (570 to 571, 909 to 908) and nothing else. Red direction (--thu): a list holding src/x.ts, tests/e2e/dung-yen.ts or tools/e2e_templates/settle.ts prints 'outside the row: <file>' and exits 1; a copy of the table with any other change is refused."

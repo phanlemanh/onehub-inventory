@@ -86,7 +86,9 @@ kiểm, không đổi mã sản phẩm.
 - **AC-8** — chỉ đổi đúng vùng hàng
   - Given: diff của nhánh so với gốc nhánh.
   - When: máy liệt các tệp đổi.
-  - Then: chỉ có bốn tệp bài kiểm và các tệp trong `_acceptance/e2e-cho-tieu-diem-va-dung/`. Không tệp nào dưới `src/`,
+  - Then: chỉ có bốn tệp bài kiểm, các tệp trong `_acceptance/e2e-cho-tieu-diem-va-dung/`, và đúng hai số dòng của
+    `bang-hang-mot-dong-cong-cu.spec.ts` trong bảng `HAND_WAITS` của `tools/e2e_templates/e2e-templates.test.ts` (570 → 571,
+    909 → 908; chủ kho cho thêm ngày 2026-12-23, dòng sổ 27). Không tệp nào dưới `src/`,
     không đổi `tests/e2e/dung-yen.ts`, `tools/e2e_templates/settle.ts` hay `tests/e2e/settle.spec.ts`.
 
 ## Coverage
