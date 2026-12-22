@@ -29,11 +29,16 @@ export const noReveals: RevealsReader = async () => new Map();
 
 // The two reads only cut rows down to the latest one per key; which row counts is the rule's (reminderMarksOf).
 const STATUS_EVENTS = `
-  select distinct on (listing_id, change -> 'standardStatus' ->> 'to')
-         listing_id::text as id, change -> 'standardStatus' ->> 'to' as status, occurred_at as at
-    from listing_events
-   where listing_id = any($1::uuid[]) and kind = 'StatusChanged' and change ? 'standardStatus'
-   order by listing_id, change -> 'standardStatus' ->> 'to', occurred_at desc, seq desc`;
+  select l.listing_id::text as id, s.status, s.at
+    from unnest($1::uuid[]) as l (listing_id)
+   cross join lateral (
+     select distinct on (change -> 'standardStatus' ->> 'to')
+            change -> 'standardStatus' ->> 'to' as status, occurred_at as at
+       from listing_events e
+      where e.listing_id = l.listing_id and e.kind = 'StatusChanged' and e.change ? 'standardStatus'
+      order by change -> 'standardStatus' ->> 'to', occurred_at desc, seq desc
+   ) s
+   order by l.listing_id, s.status`;
 
 const CALLS = `
   select distinct on (listing_id, outcome) listing_id::text as id, outcome, called_at as at

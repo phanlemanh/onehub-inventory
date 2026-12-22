@@ -289,6 +289,7 @@ export function CompanyLayerScreen({
       <p className="text-sm text-muted-foreground">{C.partWhy[part]}</p>
       <DataRegion
         title={title}
+        resizeName={`layer-${part}`}
         columns={grid.columns}
         rows={grid.rows}
         status={status}

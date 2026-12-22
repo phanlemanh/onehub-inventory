@@ -35,7 +35,7 @@ nut:
   - viewInternalPhotos
   - createShareLink
 mo_san: [saveView]
-nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
+nut_chung: [Chép đường dẫn, Lọc, Hiển thị, Toàn màn hình, Ghim, Trước, Sau, Đóng]
 hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink, Contact]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).

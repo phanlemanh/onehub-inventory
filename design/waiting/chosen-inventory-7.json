@@ -1,0 +1,15 @@
+{
+  "id": "chosen-inventory-7",
+  "kind": "chosen",
+  "item": "chosen:inventory",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used: no word a reader sees is new. The columns moved under «Hiển thị», a word the owner approved with row BH-4, and the main button keeps its own words in full screen",
+      "where": "design/behaviors.md:27",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-22",
+  "filed": "0dc1d0621a480654"
+}

@@ -1,0 +1,21 @@
+{
+  "id": "chosen-company-layer-3",
+  "kind": "chosen",
+  "item": "chosen:company-layer",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used: no word a reader sees is new. The columns moved under «Hiển thị», a word the owner approved with row BH-4, and the main button keeps its own words in full screen",
+      "where": "design/behaviors.md:27",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "rules",
+      "what": "In a table of two data columns only the first stands still, so the second can take and give room when an edge is dragged; longer tables keep two",
+      "where": "src/components/candidate/data-region.tsx:1503",
+      "basis": "AC-10 of row BH-7: the dragged column takes what was dragged and the table fills its frame; the limits of row BH-5 stay"
+    }
+  ],
+  "chosen_on": "2026-12-22",
+  "filed": "d41d5a08c467bd28"
+}

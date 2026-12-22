@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at 7c942880956c. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at f99a2fc165c3. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -11,7 +11,7 @@ Written from the design ledgers at 7c942880956c. Do not change it here: change a
 - **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
 - **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
-- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, resetWidths
+- **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, besideViews, resetWidths
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
@@ -29,7 +29,7 @@ Written from the design ledgers at 7c942880956c. Do not change it here: change a
 - **RecordFoot** (organism), `src/components/candidate/record-panel.tsx`
 - **RecordPanel** (template), `src/components/candidate/record-panel.tsx`: ids, openId, onNavigate, render, returnFocus, draft, guardRef
 - **RegionTitle** (atom), `src/components/candidate/region-header.tsx`: title
-- **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, tools, trailing, showCount
+- **RegionToolbar** (atom), `src/components/candidate/region-header.tsx`: total, shown, action, showCount
 - **RegionHeader** (atom), `src/components/candidate/region-header.tsx`
 - **RegionLoading** (molecule), `src/components/candidate/region-state.tsx`: columns, rows, onCancel
 - **RegionEmpty** (molecule), `src/components/candidate/region-state.tsx`: why, action

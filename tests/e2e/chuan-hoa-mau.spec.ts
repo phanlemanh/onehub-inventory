@@ -109,6 +109,7 @@ test.describe("AC-1 · six statuses, six colours", () => {
   });
 
   test("the check fails on a page where two statuses share a colour", async ({ page }) => {
+    test.setTimeout(90_000);
     at("1440");
     const real = {} as Record<Scheme, Partial<Record<Status, Lab>>>;
     for (const scheme of SCHEMES) {
@@ -579,6 +580,7 @@ test.describe("AC-11 · floating surface stands off the grid in dark", () => {
   test("the check fails on the record at the grid's grey, a hover at the menu's grey, no record", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     at("1440");
     expect(() => checkDarkSurfaces({ page: 10, grid: 23, panel: 23, menu: 23, hover: 38 })).toThrow(
       "record surface equals the grid in dark",

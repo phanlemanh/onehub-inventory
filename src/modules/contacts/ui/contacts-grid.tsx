@@ -1004,7 +1004,6 @@ function CreateContactButton({
       data-slot="create-contact"
       render={<Link href={draftHref(pathname, search?.toString() ?? "")} onClick={open} />}
     >
-      <PlusIcon aria-hidden data-icon="inline-start" />
       {w.create}
     </Button>
   );
@@ -1481,6 +1480,7 @@ export function ContactsGrid({
       ) : null}
       <DataRegion
         title={title}
+        resizeName="contacts"
         columns={columnsOf(w)}
         rows={shown}
         status={status}

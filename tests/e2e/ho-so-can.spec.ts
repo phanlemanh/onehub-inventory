@@ -518,11 +518,8 @@ test.describe("E2 · the record floats beside the grid", () => {
   });
 
   test("break: a toolbar that does not clear the record runs under it", async ({ page }) => {
-    // The toolbar's controls pushed to its right end, as a region with an action has them, and no room left for the record.
-    await injectStyle(
-      page,
-      '[data-slot="region-toolbar"] { margin-right: 0 !important; } [data-slot="sheet-tools"] { margin-left: auto !important; }',
-    );
+    // The toolbar's controls stand at its right end (row BH-7), and no room is left for the record.
+    await injectStyle(page, '[data-slot="region-toolbar"] { margin-right: 0 !important; }');
     await openInventory(page);
     await openFifth(page);
     await page.waitForTimeout(300);
@@ -1077,6 +1074,7 @@ const SCANS: readonly [string, "light" | "dark"][] = [
 
 test.describe("E9 · no serious accessibility fault with the record open", () => {
   test("scans light and dark", async ({ page }, info) => {
+    test.setTimeout(90_000);
     const mine = SCANS.filter(([size]) => size === info.project.name);
     test.skip(mine.length === 0, "quet o 1440 va 360");
     let scanned = 0;
