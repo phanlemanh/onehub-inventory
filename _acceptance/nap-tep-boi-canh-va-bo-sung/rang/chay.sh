@@ -12,7 +12,7 @@ RANG=_acceptance/$SLUG/rang
 DBT=tests/db/nap-tep-boi-canh.db.test.ts
 SPEC=tests/e2e-db/nap-tep-boi-canh.spec.ts
 # The main this branch last merged, a fixed commit: a merge of a newer main moves it in the same commit.
-BASE=d746b6d63
+BASE=6d751a4f5
 # Blank on purpose: a developer's own environment never reaches a measure.
 export DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}"
 
