@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-chon-tep-ro-design.md
 approved_by: Manh Phan
 approved_at: 2026-12-21
@@ -89,3 +89,14 @@ mở cho đúng những vai có `importListings` như hôm nay.
 - Ngoài-2 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Chạy phép kiểm này từ dãy khác mà quên chỉ rõ dãy thì có thể ghi đè cơ sở dữ liệu thử của một dãy khác. Đó chỉ là dữ liệu thử dùng tạm, người dùng thật không bị ảnh hưởng. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
 - Ngoài-3 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Một số phép đo của hàng này có thể bỏ lọt cảnh báo lệch giao diện khi mở trang, nên báo xanh sớm hơn thực tế. Người dùng không thấy gì khác ngay, nhưng độ tin của phép đo thấp hơn lời ghi. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
 - Ngoài-4 (máy định tuyến 2026-12-21, đề xuất S4 known-limits): Phép kiểm tương thích của màn Nạp tệp bỏ sót một bài kiểm cũng dựng màn này, nên nếu nút «Chọn tệp» hỏng ở chỗ đó thì phép kiểm riêng có thể không báo. Người dùng không thấy khác biệt. — `_acceptance/nap-tep-chon-tep-ro/rang/chay.sh`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-1: phép kiểm chạy thử trước khi chấm có thể báo xanh dù trình duyệt có cảnh báo lệch giao diện; bộ kiểm chính thức vẫn bắt trước khi gộp.
+  - Ngoài-2: chạy phép kiểm này từ dãy khác mà quên chỉ rõ dãy thì có thể ghi đè cơ sở dữ liệu thử của một dãy khác; không chạm dữ liệu thật.
+  - Ngoài-3: hai phép đo trên trình duyệt của hàng này có thể bỏ lọt cảnh báo lệch giao diện khi mở trang; bộ kiểm chung vẫn bắt được.
+  - Ngoài-4: phép kiểm tương thích của hàng bỏ sót bài kiểm viền sáng khi chọn «Chọn tệp» bằng bàn phím; bộ kiểm chung vẫn chạy bài ấy.
+  - Ngoài-5: phép kiểm tương thích của hàng bỏ sót hai bài cũ cùng chọn tệp ở bước 1; bộ kiểm chung vẫn chạy hai bài ấy.
+  - Ngoài-7: phép kiểm tương thích chọn bài theo tên tệp nên bỏ sót hai bài cũng dựng màn Nạp tệp.
+  - Ngoài-8: nếu luật giữ cột sau này chỉ đổi ở một nơi, ghi chú bước 1 có thể gọi sai tên cột so với bước Ghép cột.
+  - Ngoài-9: nếu sau này ai đó bỏ sót một chữ lỗi bảng tính khỏi danh sách, bài kiểm vẫn xanh và ô lỗi ấy có thể không được giải thích.
+  - Ngoài-10: bài kiểm có thể báo xanh dù tên cột ở ghi chú bước 1 khác tên cột ở bước Ghép cột.
+  - Ngoài-11: bài kiểm chưa đối chiếu tên «Cột N» ở ghi chú với bước Ghép cột, nên một lệch số thứ tự cột sau này có thể lọt qua.
