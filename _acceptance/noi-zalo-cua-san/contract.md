@@ -25,7 +25,8 @@ mọi hàng Zalo sau đứng trên nó. Luật sản phẩm chạm: SP-1 (hai b�
 
 ## Đổi sau khi duyệt
 
-Hai chỗ thêm ngày 22/12/2026, sau lời duyệt Cổng Phạm vi. **Chờ chủ kho duyệt cùng kế hoạch viết mã.**
+Hai chỗ thêm ngày 22/12/2026, sau lời duyệt Cổng Phạm vi. Chủ kho duyệt cả hai cùng kế hoạch viết mã,
+22/12/2026: «Kế hoạch: duyệt».
 
 1. **Luật «mỗi số một chủ, một nơi giữ».** Mỗi số Zalo có đúng một chủ, tin tới số ấy chỉ về chủ ấy, và chỉ dịch vụ này giữ kết
    nối của nó. Căn cứ: chủ kho trả lời «Gom về một nơi». Ở hàng này luật giữ bằng AC-4 (không bao giờ hai kết nối cùng mở), AC-7
