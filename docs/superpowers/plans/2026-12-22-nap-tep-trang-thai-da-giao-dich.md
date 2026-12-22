@@ -56,6 +56,7 @@ Câu «Đang bán» cho chữ đã giao dịch bị bỏ qua khi đọc từ đi
 - [ ] Các câu theo dòng nằm trong `<details>` dưới hộp; `tests/nhap-tep-tach-o-man.test.tsx` xanh mà không sửa.
 - [ ] Dòng có câu mở ở cột lý do, hay đã có `statusTaken` từ đề xuất, không vào hộp.
 - [ ] Bài đỏ: «Đã bán», «Đang giao dịch» có đúng câu của design.md mục 2, bốn nút trạng thái và nút giữ chữ gốc, không `input`; ba cách viết của «Đã bán» vào một hộp ghi 3 ô.
+- [ ] Bài đỏ: hộp «Đã cọc» và dòng `depositCells` có đúng câu mới; hộp chữ lạ ở cột khác giữ câu cũ.
 - [ ] Thêm hai câu vào `UNREAD_WHY` cho `status-not-reachable`, `status-needs`; thêm hộp gom theo khoá cách viết.
 - [ ] Chạy tệp bài và `tests/language.test.ts` → xanh. Commit.
 

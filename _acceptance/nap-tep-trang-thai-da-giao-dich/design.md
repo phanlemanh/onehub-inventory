@@ -27,7 +27,11 @@ Trên 55 tệp thử, 31 tệp có cột trạng thái và cả 31 có chữ đ�
 | | Trước | Sau |
 |---|---|---|
 | «Đã bán», «Đang giao dịch» | Máy chưa hiểu chữ này — gõ cách viết đúng | Căn mới nạp chưa đặt được trạng thái này. Chọn trạng thái khác; chưa chọn thì căn ở «Chưa đủ để rao». |
+| «Đã cọc», «Đang thuê» và chữ trạng thái khác đã có nút | Máy chưa hiểu chữ này — gõ cách viết đúng | Máy chưa biết chữ này. Chọn một trạng thái; chưa chọn thì căn ở «Chưa đủ để rao». |
+| Dòng đếm ô đã cọc | 2 ô ghi đã cọc — giữ nguyên chữ trong ghi chú, không thành đề xuất. | 2 ô ghi đã cọc — giữ nguyên chữ, không thành đề xuất. |
 | Ngừng hẳn thiếu lý do | Máy chưa hiểu chữ này — gõ cách viết đúng | Cần lý do ngừng. Chưa chọn thì căn ở «Chưa đủ để rao». |
+
+Dòng đếm bỏ chữ «trong ghi chú» vì ô chỉ ghi «Đã cọc» không tách, nên chữ ấy không vào ghi chú (AC-1 của NT-C3); ô nhiều phần thì có.
 
 «Đã bán», «đã bán.» và «ĐÃ BÁN» vào một hộp có bốn nút trạng thái như nhóm «Đã cọc», thay cho ô gõ. Gom cũng ở màn, nên luật đọc và bài cũ giữ nguyên. Tên trạng thái lấy từ nhãn.
 

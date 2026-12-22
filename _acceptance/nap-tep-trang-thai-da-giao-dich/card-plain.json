@@ -7,7 +7,7 @@
   },
   {
    "id": "AC-2",
-   "p": "Sẽ nói đúng ở nhóm «Đã bán»: căn mới nạp chưa đặt được trạng thái này. Mọi cách viết vào một hộp, chọn bằng nút thay vì gõ lại."
+   "p": "Sẽ sửa các câu nói sai ở cột trạng thái: nhóm «Đã bán» nói rõ căn mới nạp chưa đặt được trạng thái này và chọn bằng nút, mọi cách viết vào một hộp; nhóm «Đã cọc» không bảo gõ khi chỉ có nút; dòng đếm ô đã cọc không nói chữ nằm trong ghi chú."
   },
   {
    "id": "AC-3",

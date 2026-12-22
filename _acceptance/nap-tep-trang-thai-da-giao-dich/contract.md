@@ -20,6 +20,8 @@ Hàng NT-S của `docs/plan/lo-trinh.json`, mốc «Đưa hàng vào» 25/12; ch
 
 Đọc mã ngày 22/12 trên `d2639df8a`, bốn chỗ hở khi tệp có căn đã cọc, đã bán hay đang thuê:
 
+Ảnh màn hôm nay: `evidence/hom-nay/`.
+
 - Trả lời «Ngừng hẳn» mà tệp không có lý do thì máy hỏi lại mãi, mỗi dòng một câu, và màn không có chỗ nhập lý do.
 - Nhóm «Đã bán» hiện «Máy chưa hiểu chữ này — gõ cách viết đúng». Máy hiểu; nó chỉ không đặt được trạng thái ấy cho căn mới nạp.
 - Chữ gốc chỉ nằm ở bản ghi lần nhập, không màn nào hiện; đã bấm một trạng thái thì không giữ ở đâu.
@@ -35,7 +37,8 @@ Cụm có «chưa» hay «không» đứng ngay trước thì không tính.
   một hộp, ghi số ô, với ba nút lý do và các nút trạng thái khác, không nút nào chọn sẵn; bấm một nút thì mọi dòng ấy nhận câu trả lời đó, kể cả khi chúng nằm ở hai lượt ghi, và
   hộp ở lại để đổi tới lúc Áp; ai cần trả lời khác nhau thì mở phần trả lời từng dòng, như hôm nay.
 - AC-2: Given nhóm «Đã bán» hay «Đang giao dịch», viết một hay nhiều cách, When câu hỏi hiện, Then mỗi trạng thái có đúng một hộp, nói căn mới nạp chưa đặt được trạng thái này và
-  chưa chọn thì căn ở Chưa đủ để rao, không nói máy chưa hiểu chữ; người trả lời bằng nút của các trạng thái đặt được, không phải ô gõ.
+  chưa chọn thì căn ở Chưa đủ để rao, không nói máy chưa hiểu chữ; người trả lời bằng nút của các trạng thái đặt được, không phải ô gõ. Nhóm trạng thái đã có nút, như «Đã cọc», không bảo người gõ; và dòng
+  đếm ô ghi đã cọc không nói chữ nằm trong ghi chú.
 - AC-3 (cross-layer): Given một căn tạo từ tệp hay khối dán có chữ trạng thái khác tên trạng thái căn nhận, When người của sàn mở lịch sử của căn, Then dòng tạo lần chào có nguyên
   văn chữ ấy, dù câu hỏi đã trả lời hay chưa; chữ trùng tên trạng thái hay ô trống thì không thêm gì; ô mà luật che thấy có số điện thoại hay tên người, và ô viết lại tên ấy ở
   bất kỳ dòng nào của tệp, thì không vào lịch sử; hoàn tác lần nhập thì chữ mất cùng căn; sàn khác không đọc được.

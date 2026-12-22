@@ -30,7 +30,7 @@ evals:
     ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
     cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E3
     paths: ["src/modules/imports/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
-    expected: "exit 0; «AC-2 · the question says what an import can set» với tệp có «Đã bán», «đã bán.», «ĐÃ BÁN», «Đang giao dịch»: đúng hai hộp, hộp đầu ghi 3 ô; chữ của hộp bằng đúng câu trong design.md mục 2, không có 'Máy chưa hiểu'; đúng bốn nút trạng thái và nút giữ chữ gốc, không ô gõ, không nút Đang giao dịch hay Đã bán; bấm từng nút trong bốn nút → cả ba cách viết nhận đúng trạng thái, riêng Ngừng hẳn → hỏi lý do. Chiều đỏ: trả câu chung → đỏ với 'the old sentence is back'"
+    expected: "exit 0; «AC-2 · the question says what an import can set» với tệp có «Đã bán», «đã bán.», «ĐÃ BÁN», «Đang giao dịch»: đúng hai hộp, hộp đầu ghi 3 ô; chữ của hộp bằng đúng câu trong design.md mục 2, không có 'Máy chưa hiểu'; đúng bốn nút trạng thái và nút giữ chữ gốc, không ô gõ, không nút Đang giao dịch hay Đã bán; bấm từng nút trong bốn nút → cả ba cách viết nhận đúng trạng thái, riêng Ngừng hẳn → hỏi lý do; hộp «Đã cọc» có đúng câu trong design.md và không có chữ 'gõ'; dòng đếm ô đã cọc không có chữ 'ghi chú'; hộp chữ lạ ở cột khác giữ câu cũ. Chiều đỏ: trả câu chung → đỏ với 'the old sentence is back'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
