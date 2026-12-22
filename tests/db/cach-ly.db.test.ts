@@ -524,7 +524,7 @@ describe("admin log break file (row 19a, sàn khác)", () => {
     ]);
     const suite = readFileSync(join(ROOT, "db/tests/cach-ly.sql"), "utf8");
     expect(suite).toContain(
-      "('admin_events', 'admin_events_read_by_permission', '(app.allowed(''viewAdminLog''::text) IS NOT NULL)')",
+      "('admin_events', 'admin_events_read_by_permission', '(( SELECT app.allowed(''viewAdminLog''::text) AS allowed) IS NOT NULL)')",
     );
   });
 });
