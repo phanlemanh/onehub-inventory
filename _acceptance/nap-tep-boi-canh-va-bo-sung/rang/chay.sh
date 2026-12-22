@@ -12,7 +12,7 @@ RANG=_acceptance/$SLUG/rang
 DBT=tests/db/nap-tep-boi-canh.db.test.ts
 SPEC=tests/e2e-db/nap-tep-boi-canh.spec.ts
 # The main this branch last merged, a fixed commit: a merge of a newer main moves it in the same commit.
-BASE=40202dc63
+BASE=d746b6d63
 # Blank on purpose: a developer's own environment never reaches a measure.
 export DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}"
 
@@ -47,6 +47,29 @@ browser() {
   printf '%s\n' "$out" | grep -E "^ *$want passed" >/dev/null || { echo "no case ran at one of the widths asked" >&2; exit 3; }
 }
 
+# The whole of tests/db in two turns at once: the two files that start the isolation runner many times, on a lane of their
+# own that is made for them and removed; every other file here. In one turn they took 80 minutes. The join of the record
+# nhan-can-va-doi-nguoi-giu then wants every file vitest lists in exactly one turn, and no case red.
+whole_db() {
+  local out=.acceptance-runs/$SLUG/tests-db lane=${DB_LANE}cl port=$((DB_PORT + 30)) red=0 f skip=()
+  local own=(tests/db/cach-ly.db.test.ts tests/db/cach-ly-hai-luot.db.test.ts)
+  mkdir -p "$out"
+  rm -f "$out"/*.json
+  npx vitest list -c vitest.db.config.ts --filesOnly --json="$out/files.json" >/dev/null
+  make db-down DB_LANE="$lane" DB_PORT="$port" >/dev/null 2>&1 || true # left by a run that was cut
+  make db-up DB_LANE="$lane" DB_PORT="$port" >/dev/null
+  for f in "${own[@]}"; do skip+=(--exclude "$f"); done
+  DB_LANE=$lane DB_PORT=$port npx vitest run -c vitest.db.config.ts "${own[@]}" \
+    --reporter=default --reporter=json --outputFile.json="$out/turn-2.json" >"$out/turn-2.log" 2>&1 &
+  npx vitest run -c vitest.db.config.ts "${skip[@]}" \
+    --reporter=default --reporter=json --outputFile.json="$out/turn-1.json" || red=1
+  wait $! || red=1
+  tail -n 40 "$out/turn-2.log"
+  make db-down DB_LANE="$lane" DB_PORT="$port" >/dev/null
+  node _acceptance/nhan-can-va-doi-nguoi-giu/rang/gop-db.mjs "$out/files.json" "$out/turn-1.json" "$out/turn-2.json" || red=1
+  return "$red"
+}
+
 case "${1:-}" in E3 | E4 | E6 | E9 | E11 | E12 | E16 | E17 | anh) one_at_a_time ;; esac
 
 case "${1:-}" in
@@ -74,7 +97,7 @@ case "${1:-}" in
     # The named cases first: a break of a rule is said in words before the whole suites run into it.
     db "AC-10 · two companies" "$DBT"
     bash db/scripts/cach-ly.sh
-    npx vitest run -c vitest.db.config.ts
+    whole_db
     ;;
   E12) browser 3 "AC-2 · the browser" 360 1024 1440 ;;
   E16)

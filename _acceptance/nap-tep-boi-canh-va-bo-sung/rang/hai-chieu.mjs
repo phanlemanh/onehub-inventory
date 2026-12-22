@@ -56,8 +56,12 @@ async function whole(tree, name) {
 }
 try {
   // Only files git knows or would take, so no .env of this machine is ever copied (decision 0056); of the records, this one.
-  // One more record: an older test of E10 reads its evals.
-  const OWN = ["_acceptance/nap-tep-boi-canh-va-bo-sung/", "_acceptance/nap-tep-ai-siet-bai-canh/"];
+  // Of two more: an older test of E10 reads the evals of one, and E11 joins its two turns with a script of the other.
+  const OWN = [
+    "_acceptance/nap-tep-boi-canh-va-bo-sung/",
+    "_acceptance/nap-tep-ai-siet-bai-canh/",
+    "_acceptance/nhan-can-va-doi-nguoi-giu/rang/gop-db.mjs",
+  ];
   const files = execFileSync("git", ["ls-files", "-coz", "--exclude-standard"], {
     cwd: ROOT,
     encoding: "utf8",
