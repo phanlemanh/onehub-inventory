@@ -1,7 +1,7 @@
 # Quét cả lớp — phép chờ hoạt ảnh tự viết (E7, AC-7)
 
 Mẫu nhận diện (ghim): một dòng trong `tests/e2e` hay `tests/e2e-db` chứa `getAnimations(` (có hay không đối số), `.playState` hay `.finished`.
-Số chốt ở gốc 51ea28c0a bằng `git grep`: 40 dòng `getAnimations(` trong 29 tệp, 37 dòng `.playState`/`.finished`, gộp lại 48 dòng. Ở đỉnh nhánh là 50 dòng: 48 dòng của gốc (bài `ngan mo` của `settle.spec.ts` đổi một dòng lấy một dòng) và hai dòng của bản hàm cũ chép vào `settle.spec.ts` làm đối chứng. Sau khi gộp main 40202dc63: thêm một dòng của #394, thành 51; sáu dòng khác chỉ đổi số dòng.
+Số chốt ở gốc 51ea28c0a bằng `git grep`: 40 dòng `getAnimations(` trong 29 tệp, 37 dòng `.playState`/`.finished`, gộp lại 48 dòng. Ở đỉnh nhánh là 50 dòng: 48 dòng của gốc (bài `ngan mo` của `settle.spec.ts` đổi một dòng lấy một dòng) và hai dòng của bản hàm cũ chép vào `settle.spec.ts` làm đối chứng. Sau khi gộp main 40202dc63: thêm một dòng của #394, thành 51; sáu dòng khác chỉ đổi số dòng. Sau khi gộp 8fbb9dbbb (đầu của #411, main 6d751a4f5 ở trong): thêm bốn dòng của hàng `luoi-mot-kieu`, thành 55; ba dòng khác chỉ đổi số dòng.
 
 «Câu lệnh đứng trước» theo một luật tất định, bài canh dùng y hệt: đi ngược từ dòng có phép chờ tới dòng mở câu lệnh (bắt đầu bằng `await `, `const `, `let `, `return `, `expect`, `() =>`, `async function`, `export async function`, `function `), rồi lấy dòng mã gần nhất phía trên dòng ấy (bỏ dòng trống và chú thích), chép nguyên văn sau khi bỏ khoảng trắng đầu cuối.
 
@@ -23,6 +23,9 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts:149` | `await frames();` | sau `await frames();`; chờ các hoạt ảnh đang có xong — bỏ sót hoạt ảnh chưa bắt đầu; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts:159` | `await expect(page.locator(SHEET).first()).toBeHidden();` | sau `await expect(page.locator(SHEET).first()).toBeHidden();`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts:369` | `async function seriousViolations(page: Page): Promise<string[]> {` | trong hàm `seriousViolations`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e-db/luoi-mot-kieu.spec.ts:387` | `}` | sau khi mở trình đơn bằng chạm (đến từ main, hàng `luoi-mot-kieu`); chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e-db/luoi-mot-kieu.spec.ts:766` | `if (open) await openDisplay(page);` | trước khi quét axe (đến từ main, hàng `luoi-mot-kieu`); chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e-db/luoi-mot-kieu.spec.ts:1095` | `await expect(page.locator("[data-record-beside]")).toHaveCount(1);` | sau khi mở hồ sơ bên cạnh (đến từ main, hàng `luoi-mot-kieu`); chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/mot-cho-cai-dat.spec.ts:121` | `await frames();` | sau `await frames();`; chờ các hoạt ảnh đang có xong — bỏ sót hoạt ảnh chưa bắt đầu; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/mot-cho-cai-dat.spec.ts:131` | `await expect(page.locator(SHEET).first()).toBeHidden();` | sau `await expect(page.locator(SHEET).first()).toBeHidden();`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/nap-tep-ai.spec.ts:143` | `async function seriousAxe(page: Page): Promise<string[]> {` | trong hàm `seriousAxe`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
@@ -41,8 +44,8 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e-db/thap-tang.spec.ts:70` | `async function still(page: Page): Promise<void> {` | trong hàm `still`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e-db/vp13.spec.ts:124` | `await frames();` | sau `await frames();`; chờ các hoạt ảnh đang có xong — bỏ sót hoạt ảnh chưa bắt đầu; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/bang-hang-keo-gian-cot.spec.ts:64` | `await regionReady(page);` | sau `await regionReady(page);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
-| `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts:568` | `);` | sau `);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
-| `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts:907` | `async function still(page: Page): Promise<void> {` | trong hàm `still`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts:570` | `);` | sau `);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts:909` | `async function still(page: Page): Promise<void> {` | trong hàm `still`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/chuan-hoa-mo-can.spec.ts:810` | `const begun = performance.now();` | đo hoạt ảnh (lấy mẫu, so trước và sau), không phải chờ — giữ nguyên |
 | `tests/e2e/chuan-hoa-mo-can.spec.ts:835` | `});` | đo hoạt ảnh (lấy mẫu, so trước và sau), không phải chờ — giữ nguyên |
 | `tests/e2e/chuan-hoa-mo-can.spec.ts:841` | `const el = document.querySelector<HTMLElement>(sel);` | đo hoạt ảnh (lấy mẫu, so trước và sau), không phải chờ — giữ nguyên |
@@ -52,6 +55,7 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e/ho-so-can.spec.ts:370` | `async function seriousViolations(page: Page): Promise<string[]> {` | trong hàm `seriousViolations`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/ho-so-du-thong-tin.spec.ts:324` | `async function seriousViolations(page: Page): Promise<string[]> {` | trong hàm `seriousViolations`, trước khi chụp hay đo; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/loi-vao-ho-so.spec.ts:533` | `expect(width[2], "record head scrolls sideways").toBeLessThanOrEqual(width[1]! + 0.5);` | sau `expect(width[2], "record head scrolls sideways").toBeLessTha`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e/luoi-mot-kieu.spec.ts:45` | `await expect(page.locator("[data-record-beside]")).toHaveCount(1);` | sau khi mở hồ sơ bên cạnh (đến từ main, hàng `luoi-mot-kieu`); chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/nut-cho-do.ts:212` | `.waitForFunction(` | sau `.waitForFunction(`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/nut-cho-do.ts:215` | `.waitForFunction(` | sau `.waitForFunction(`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 | `tests/e2e/nap-tep-chon-tep-ro.spec.ts:46` | `}` | trong hàm `settle` của tệp (đến từ main, #394); chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
@@ -59,6 +63,6 @@ Hỏi-1 đã chốt: hàng này không sửa các phép chờ này. Cột kết 
 | `tests/e2e/settle.spec.ts:52` | `.poll(` | bản hàm cũ `shownCu`, đối chứng của hàng này: giữ nguyên lỗi là chủ ý |
 | `tests/e2e/settle.spec.ts:84` | `const el = document.querySelector(sheetAt);` | phép đo của chính hàng này, đọc ngay sau openSheet — không phải chờ |
 | `tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts:468` | `await openPriceSheet(page);` | sau `await openPriceSheet(page);`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
-| `tests/e2e/sua-thong-tin-can.spec.ts:105` | `await page.emulateMedia({ colorScheme });` | sau `await page.emulateMedia({ colorScheme });`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
+| `tests/e2e/sua-thong-tin-can.spec.ts:106` | `await page.emulateMedia({ colorScheme });` | sau `await page.emulateMedia({ colorScheme });`; chờ không còn hoạt ảnh chạy — thoả rỗng ở khe trước transition; cùng dáng hàm cũ, để hàng sau đổi sang hàm chung |
 
-Tổng: 51 hàng, 30 tệp.
+Tổng: 55 hàng, 32 tệp.

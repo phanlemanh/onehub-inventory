@@ -1041,6 +1041,13 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     369,
     "async function seriousViolations(page: Page): Promise<string[]> {",
   ],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 387, "}"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 766, "if (open) await openDisplay(page);"],
+  [
+    "tests/e2e-db/luoi-mot-kieu.spec.ts",
+    1095,
+    'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
+  ],
   ["tests/e2e-db/mot-cho-cai-dat.spec.ts", 121, "await frames();"],
   [
     "tests/e2e-db/mot-cho-cai-dat.spec.ts",
@@ -1103,10 +1110,10 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
   ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
   ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
-  ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 568, ");"],
+  ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 570, ");"],
   [
     "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
-    907,
+    909,
     "async function still(page: Page): Promise<void> {",
   ],
   ["tests/e2e/chuan-hoa-mo-can.spec.ts", 810, "const begun = performance.now();"],
@@ -1138,6 +1145,11 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     533,
     'expect(width[2], "record head scrolls sideways").toBeLessThanOrEqual(width[1]! + 0.5);',
   ],
+  [
+    "tests/e2e/luoi-mot-kieu.spec.ts",
+    45,
+    'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
+  ],
   ["tests/e2e/nut-cho-do.ts", 212, ".waitForFunction("],
   ["tests/e2e/nut-cho-do.ts", 215, ".waitForFunction("],
   // The old waits kept as the control of cho-ngan-mo-xong-that: 48 rows at the base, these two are the only new ones.
@@ -1146,7 +1158,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e/settle.spec.ts", 52, ".poll("],
   ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
   ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 468, "await openPriceSheet(page);"],
-  ["tests/e2e/sua-thong-tin-can.spec.ts", 105, "await page.emulateMedia({ colorScheme });"],
+  ["tests/e2e/sua-thong-tin-can.spec.ts", 106, "await page.emulateMedia({ colorScheme });"],
 ];
 
 /** A line that waits on animations by hand: `getAnimations(` with or without arguments, `.playState` or `.finished`. */
@@ -1202,7 +1214,7 @@ function handWaitDrift(files: readonly SpecFile[], table = HAND_WAITS): string[]
 describe("hand-written animation waits (AC-7)", () => {
   it("every hand-written wait is in the table, and every row of the table is in the code", () => {
     const files = browserTestFiles();
-    expect(HAND_WAITS).toHaveLength(51);
+    expect(HAND_WAITS).toHaveLength(55);
     expect(handWaitDrift(files)).toEqual([]);
   });
 
