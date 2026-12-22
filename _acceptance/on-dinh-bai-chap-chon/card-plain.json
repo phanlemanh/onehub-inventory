@@ -1,0 +1,21 @@
+{
+  "feature_plain": "Bài kiểm trình duyệt của kho thôi đỏ ngẫu nhiên vì đọc tiêu đề trang lúc trang còn hai tiêu đề (ca điện thoại đã đỏ và 20 chỗ cùng kiểu); không nới khẳng định nào, không chạy lại cho qua. Hai ca chập chờn của màn phân lớp đã cắt khỏi bản này, để #377 sửa gốc.",
+  "will_do": [
+    {
+      "id": "AC-3",
+      "p": "Sẽ làm mọi bài kiểm trình duyệt chờ trang còn đúng một tiêu đề rồi mới đọc tiêu đề, ở cả 21 chỗ phép quét tìm ra, không chỉ ở ca điện thoại đã đỏ."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chạy ca điện thoại đã đỏ mười lần liền ở khổ 360, cả nền sáng lẫn nền tối, không thử lại; đây là phép canh hồi quy, không phải bằng chứng duy nhất của bản sửa."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG nới bài khẳng định nào, không xoá tệp bài kiểm nào, không thêm chạy lại, không bỏ qua ca nào; tệp bài kiểm của màn phân lớp không được đổi."
+    }
+  ],
+  "scope_plain": "Đã cắt sau Cổng Phạm vi: AC-1 và AC-2 (G duyệt trước), cùng AC-5 (đo đúng hai ca đã cắt; bản vá nó đo đã bỏ) — anh quyết cả ba khi ký.",
+  "analyst_plain": ""
+}
