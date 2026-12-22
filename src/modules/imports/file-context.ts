@@ -15,7 +15,7 @@ import {
 } from "@/modules/company-config";
 
 import { isFormulaError, readNumber, saysBillions } from "./cell-readers";
-import { wordsIn } from "./guess";
+import { readPriceHeader } from "./column-facts";
 import type { ColumnMatch, Mark } from "./mark";
 import { VALUE_CONCEPTS, VALUE_DICTIONARY } from "./targets";
 
@@ -577,33 +577,16 @@ function kindLine(i: GuessInput, areas: readonly WorkArea[]): AboutLine {
 const columnOf = (columns: readonly ColumnMatch[], target: string) =>
   columns.find((c) => c.target && "standard" in c.target && c.target.standard === target);
 
-/** A price header that is about a rent or a dollar: none of the four units. */
-const OTHER_PRICE = / (?:thue|rent|thang|month|monthly|usd|dollars?|do la) |\$/;
 const FULL_PRICE = 1_000_000;
-
-/** Words that hold the word of a unit and name none: a contract, a real estate, a company, a rate. */
-const NO_UNIT =
-  / (?:(?:hop|bat|cong|hoat|lao|hoi) dong|dong (?:gia|so huu|y|thuan)|cong ty|ty (?:le|gia|suat))(?= )/g;
-
-/** The unit a price header names. A price with its tax («thuế») is not a rent («thuê»), which it folds onto. */
-function unitInHeader(header: string): PriceUnit | "other" | null {
-  const said = header.normalize("NFC").replace(/(?<!\p{L})thuế(?!\p{L})/giu, " ");
-  const words = wordsIn(said).replace(NO_UNIT, "");
-  if (OTHER_PRICE.test(words) || header.includes("$")) return "other";
-  if (/ (?:don gia|\S*m2|sqm|met vuong) /.test(words)) return "MillionPerSqm";
-  if (/ (?:trieu|tr)(?:d|dong|vnd)? /.test(words)) return "Million";
-  if (/ ty(?:d|dong|vnd)? /.test(words)) return "Billion";
-  return / (?:dong|vnd) /.test(words) ? "Dong" : null;
-}
 
 /** What the price column says of its own unit, by its header and then by its numbers; null when it says nothing. */
 function priceOfColumn(column: ColumnMatch, rows: GuessInput["rows"]): AboutLine | null {
   const cells = rows.map((r) => wordsAt(r, column.index)).filter((t) => t !== "");
   const bare = cells.filter((t) => readNumber(t) !== null);
-  const said = unitInHeader(column.header);
-  if (said === "other") return blank("priceUnit");
-  // The same evidence the price column is read by today (column-facts.ts). It stands over «đồng» in the header, which
-  // many files write above prices in billions: no home costs 1 to 100 đồng.
+  // The rule the price column is read by (column-facts.ts): a header with a word it does not know leaves it to the person.
+  const { sure, unit: said } = readPriceHeader(column.header);
+  if (!sure) return blank("priceUnit");
+  // So is this evidence. It stands over «đồng» in the header, which many files write above prices in billions.
   const inBillions = cells.filter(saysBillions).length * 2 > cells.length;
   if (inBillions && (said === null || said === "Dong"))
     return fileLine("priceUnit", { priceUnit: "Billion" }, "values", examples(bare));

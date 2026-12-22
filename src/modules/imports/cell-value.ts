@@ -362,7 +362,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
       const said = ctx.facts?.priceAs;
       const p = said
-        ? readPriceIn(raw, said)
+        ? readPriceIn(raw, said, ctx.facts?.priceGuessed)
         : readPriceCell(raw, ctx.facts?.priceUnit === "billion");
       if (!p)
         return ask(
