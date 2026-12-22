@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/do-hoan-tac-lon-het-may-rui/design.md
@@ -99,3 +99,7 @@ Bỏ quét hình thái (sổ quyết định, dòng `descope`); các ca kê tay:
 - Số 071 do giám sát đợt giữ; trình áp migration nhận số nhảy cóc nên 071 vào trước 064–070 được.
 - Tạo chỉ mục khoá ghi bảng trong lúc tạo, và phải chờ các lần ghi đang dở xong trước. Ước lượng dưới một giây vì bảng nhỏ; chưa đo trên
   bản chính thức.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Nếu sau này bài kiểm không còn đo được số dòng đã đọc, nó vẫn báo đạt. Khi đó việc hoàn tác lô lớn có thể chậm trở lại mà không ai được báo.
+  - Ngoài-2: Bài kiểm có thể không nhận ra rằng nó đã không đo đúng tình huống cơ sở dữ liệu mới dựng. Người dùng không thấy gì khác trên sản phẩm.
+  - Ngoài-3: Việc khẳng định bản cập nhật cơ sở dữ liệu không đổi gì ngoài phần tăng tốc mới được chứng chắc cho một phần các loại thay đổi. Nếu có thay đổi ngoài ý muốn ở loại khác, bài kiểm có thể bỏ lọt.
