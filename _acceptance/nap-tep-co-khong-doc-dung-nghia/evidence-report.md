@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 59092d9e2f144e339a2603ef5bd1f612c8cc3b0e
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-23
 ---
 
 # Evidence Report: nap-tep-co-khong-doc-dung-nghia

@@ -5,7 +5,7 @@ slug: nap-tep-co-khong-doc-dung-nghia
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-co-khong-doc-dung-nghia-design.md
@@ -127,3 +127,13 @@ Không có `opportunity.md`: hàng mở từ chữ ký của #405, không qua C�
   (NFD) và ô có «m²» («80 m², đã bán») nay được tách như ô thường; ô có tên hay số điện thoại vẫn giữ nguyên. Lên thẻ Cổng
   Bằng chứng thành một mục riêng: cách máy đọc ô có tách chữ.
 - Lượt chấm đọc riêng: hàm `holdsPersonalData` của `src/modules/imports/split-cell.ts` canh dữ liệu người trước khi tách ô.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Khi nạp cột mới toàn chữ như «đá», «cổ điển», máy có thể đề xuất nhầm đó là cột có/không. Sau đó máy không đọc được các ô ấy và hỏi lại người nạp.
+  - Ngoài-2: Hôm nay người dùng không gặp gì khác. Nếu sau này ai sửa làm máy lẫn các chữ khác dấu (như «nó» với «no», «đá» với «đã»), bộ kiểm tự động có thể không báo.
+  - Ngoài-3: Hôm nay người dùng không gặp gì khác. Một ca kiểm cho ô có hai câu trả lời như «Không – có» sẽ không tự báo nếu sau này máy đọc những ô đó sai đi.
+  - Ngoài-4: Một cột chỉ gồm các ô như «đã cọc», «đã thuê», «N/A» vẫn có thể được gợi ý là cột có/không, dù khi nạp thì các ô ấy để trống trường.
+  - Ngoài-5: Phần kiểm lại các đáp án đã ký không chạy hai nhóm bài ghi vào tin thật, nên một sai lệch ở đó có thể không bị phát hiện trong đợt nghiệm thu này dù báo cáo đếm đủ.
+  - Ngoài-6: Chưa có bằng chứng rằng phép kiểm sẽ báo động nếu riêng đợt nạp cuối đọc sai ô có/không.
+  - Ngoài-7: Một vài tổ hợp tên trường và chữ «bán» chưa được kiểm, dù hiện chạy đúng; sau này nếu hỏng thì có thể không ai được báo.
+  - Ngoài-8: Một phép kiểm cho ô mang hai câu trả lời còn lỏng, nên vài sai lệch ở loại ô này có thể không bị phát hiện sau này.
+  - Ngoài-9: Phép kiểm chỉ bảo đảm tin không tự chuyển sang đã đóng; nếu nạp tệp tự đổi tin sang một trạng thái khác thì phép này không báo.
