@@ -3,10 +3,10 @@ schema_version: 1
 slug: do-dau-ra-trang-khach
 feature: Phép đo «số nhà không lộ ra trang khách» đọc chính phần trang khách nhận được, nên một trường nội bộ mới lọt ra ngoài thì phép đo đỏ ngay
 owner: phanlemanh@gmail.com
-stage: discovery              # discovery | decided | archived
-decision:         # build | iterate | park | kill — người ký Cổng 0 điền
-decided_by:
-decided_at:     # ISO UTC
+stage: decided              # discovery | decided | archived
+decision: build
+decided_by: Manh Phan
+decided_at: 2026-12-22T02:05:42Z
 prototype:
   base_commit:     # điểm cắt nhánh proto khỏi nhánh chính — guard diffBase khi keep
   disposition:     # keep | archive
@@ -30,3 +30,8 @@ Vì sao: Cổng Bằng chứng của hàng DT-4 (PR #358), mục Ngoài-7: chủ
 - Kết quả nào là SỐNG: [đề xuất] Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phép đo dựng phần trang khách thật từ một căn có đủ số nhà, tên đường và trường nội bộ, rồi đọc đầu ra; thêm một trường nội bộ vào đầu ra thì phép đo đỏ, bỏ ra thì xanh; trang khách và bản chép cho khách đều được đo; danh sách trường công khai và hàm dựng là một chỗ, không hai
 - Kết quả nào là CHẾT: [đề xuất] chưa đạt «Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: phép đo dựng phần trang khách thật từ một căn có đủ số nhà, tên đường và trường nội bộ, rồi đọc đầu ra; thêm một trường nội bộ vào đầu ra thì phép đo đỏ, bỏ ra thì xanh; trang khách và bản chép cho khách đều được đo; danh sách trường công khai và hàm dựng là một chỗ, không hai» khi hết timebox
 - Timebox: [đề xuất] 2026-12-27 (mốc «Các hạng mục còn lại»)
+
+## Lời chủ kho ở Cổng Đáng
+
+22/12/2026, tại phiên dãy I, trả lời lần trình gộp Cổng Đáng và Cổng Phạm vi: «Làm, duyệt phạm vi DT-10». Lời trình đã nói chọn làm
+cũng là nhận ngưỡng máy đề xuất trên thẻ, hạn 27/12.
