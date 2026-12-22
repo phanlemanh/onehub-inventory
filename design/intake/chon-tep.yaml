@@ -1,0 +1,7 @@
+ten: FilePick
+tep: src/modules/imports/ui/file-pick.tsx
+nguon: c-file-upload-4
+nhu_cau: chon-tep
+mo_ta: Khung thả có nút «Chọn tệp» thấy được, rồi một dòng tên tệp với «Đổi tệp» khi tệp đã đọc
+ho_so: nap-tep-chon-tep-ro
+duyet: 2026-12-21

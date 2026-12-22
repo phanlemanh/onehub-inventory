@@ -1,0 +1,1 @@
+NT-P nap-tep-chon-tep-ro: bước Chọn tệp có nút «Chọn tệp» và dòng tên tệp với «Đổi tệp»; xem nhanh mười dòng thành bảng cột thẳng; ghi chú ô lỗi bảng tính và ô tiêu đề hỏng — nhánh claude/nt-p-chon-tep-ro
