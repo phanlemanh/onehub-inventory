@@ -1168,6 +1168,59 @@ describe("AC-5 · several projects in one file, applied", () => {
       expect(await place(code), "no import left says it").toBe("");
     }
 
+    // The catalog has the unit before the second file, which then lands on the catalog unit and says the project as well.
+    const a6 = await file("TL", "MS07-01", about(DOI_MAU));
+    const tail = "0".repeat(24);
+    await o.sql(
+      "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, 'mau-doi', 'MS07', 'urn:onehub:upi:thu:doi-ms07')",
+      [`bld_2${tail}7`],
+    );
+    await o.sql(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type, low_rise_type, stories)
+       values ($1, 'urn:onehub:upi:thu:mau-doi-ms07-01', 'mau-doi', $2, 'MS07', '01', 'Residential', 'Townhouse', 'Attached', 3)`,
+      [`unt_2${tail}7`, `bld_2${tail}7`],
+    );
+    const b6 = await file("TL", "MS07-01", about(DOI_MAU));
+    const matched = async () =>
+      (
+        await o.sql<{ on: boolean }>(
+          "select unit_key is not null as on from company_pending_units where raw_code = 'MS07-01'",
+        )
+      )[0]!.on;
+    expect(await matched(), "the second file did not find the unit in the catalog").toBe(true);
+    await o.undo("TL", a6);
+    expect(await place("MS07-01"), "an undo took a project another import said as well").toBe(DOI);
+    expect(await matched(), "an undo took a match another import stands on").toBe(true);
+    await o.undo("TL", b6);
+    expect([await place("MS07-01"), await matched()]).toEqual(["", false]);
+
+    // The company made the project before the catalog had one of that name: the two names are one project.
+    const [mine] = await o.sql<{ id: string }>(
+      `insert into company_pending_subdivisions (company_id, name, name_key) values ($1, '[MAU] Khu Tự Đặt', '[mau] khu tự đặt') returning id::text`,
+      [o.w.A],
+    );
+    const own = { choice: { pendingSubdivisionId: mine!.id }, name: "[MAU] Khu Tự Đặt" };
+    const a7 = await file("TL", "HL01-07", about(own as never));
+    await o.sql(
+      "insert into catalog_nodes (slug, name, node_type) values ('mau-tu-dat', '[MAU] Khu Tự Đặt', 'project')",
+    );
+    const b7 = await file(
+      "TL",
+      "HL01-07",
+      about({ choice: { subdivisionKey: "mau-tu-dat" }, name: own.name } as never),
+    );
+    const stands = async () =>
+      (
+        await o.sql<{ own: string | null }>(
+          "select pending_subdivision_id::text as own from company_pending_units where raw_code = 'HL01-07'",
+        )
+      )[0]!.own;
+    await o.undo("TL", a7);
+    expect(await stands(), "an undo took a project another import said by its name").toBe(mine!.id);
+    await o.undo("TL", b7);
+    expect(await stands()).toBe(null);
+
     // The first gave one project, a person took it off, the second gave another.
     const a4 = await file("TL", "HL01-04", about(DOI_MAU));
     await clear("HL01-04");

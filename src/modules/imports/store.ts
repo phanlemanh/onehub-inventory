@@ -15,6 +15,7 @@ import {
   fold,
   groupKey,
   label,
+  projectNameKey,
   templateSignature,
   type FieldDraft,
   type WorkArea,
@@ -625,6 +626,8 @@ export async function writeBatch(
   const items: NewListing[] = [];
   /** The units that were waiting before this row, by the listing that stands on them, with the place the row says. */
   const placed: { listing: string; unit: string; place: UnitPlace }[] = [];
+  /** The units of the catalog the rows land on: a waiting unit matched to one is said to be in that place as well. */
+  const onCatalog: { listing: string; unitKey: string; place: UnitPlace }[] = [];
   const buildingAt = marked.columns.find(
     (x) => x.target && "standard" in x.target && x.target.standard === "Unit.buildingName",
   )?.index;
@@ -669,6 +672,12 @@ export async function writeBatch(
         await c.query(`select upi from catalog_units where unit_key = $1`, [outcome.unit.unitKey])
       ).rows[0] as { upi: string };
       unit = { upi: u.upi };
+      if (place)
+        onCatalog.push({
+          listing: listingIdOf(runId, input.rowOffset + r),
+          unitKey: outcome.unit.unitKey,
+          place,
+        });
     } else if ("pendingUnitId" in outcome.unit) {
       unit = { pendingUnitId: outcome.unit.pendingUnitId };
       if (place)
@@ -709,7 +718,7 @@ export async function writeBatch(
         // row in silence (S4-r1 t10); the batch writes nothing and the screen offers to send it again.
         if (!made) throw new Error("import: pending unit refused");
         learned.pendingUnits.push(made);
-        if (place) learned.places = { ...learned.places, [made.id]: projectKeyOf(place) };
+        if (place) learned.places = { ...learned.places, [made.id]: projectKeyOf(place.project) };
         unit = { pendingUnitId: made.id };
       }
     }
@@ -768,7 +777,7 @@ export async function writeBatch(
   const made = new Set(done.created);
   const placedNow = await placeUnits(
     c,
-    placed.filter((p) => made.has(p.listing)),
+    [...placed, ...(await matchedTo(c, onCatalog))].filter((p) => made.has(p.listing)),
   );
   if (placedNow.length > 0)
     learned.places = { ...learned.places, ...Object.fromEntries(placedNow) };
@@ -830,8 +839,26 @@ const settledValues = ({ kind, stories }: Supplied): NonNullable<NewListing["set
 });
 
 /** The key of a place's project, the catalog's or the company's own. */
-const projectKeyOf = ({ project }: UnitPlace): string =>
+const projectKeyOf = (project: UnitPlace["project"]): string =>
   "subdivisionKey" in project ? project.subdivisionKey : project.pendingSubdivisionId;
+
+/** The waiting units matched to the catalog units some rows land on, each with the place its row says. */
+async function matchedTo(
+  c: Queryable,
+  rows: readonly { listing: string; unitKey: string; place: UnitPlace }[],
+): Promise<{ listing: string; unit: string; place: UnitPlace }[]> {
+  if (rows.length === 0) return [];
+  const found = await c.query(
+    `select id::text, unit_key from company_pending_units
+      where unit_key = any($1::text[]) and retired_at is null`,
+    [rows.map((r) => r.unitKey)],
+  );
+  const byKey = new Map(rows.map((r) => [r.unitKey, r]));
+  return (found.rows as { id: string; unit_key: string }[]).map((p) => {
+    const { listing, place } = byKey.get(p.unit_key)!;
+    return { listing, unit: p.id, place };
+  });
+}
 
 /**
  * Give the units that still have no project the place their rows say. Answers every unit that stands in the project its
@@ -865,16 +892,38 @@ async function placeUnits(
         hold: "second-offer",
         ...(place.complex ? { complex: place.complex } : {}),
       });
-    const key = projectKeyOf(place);
-    const there = await c.query(
-      `select id::text from company_pending_units
-        where id = any($1::uuid[]) and retired_at is null
-          and coalesce(subdivision_key, pending_subdivision_id::text) = $2`,
-      [ids, key],
-    );
-    said.push(...(there.rows as { id: string }[]).map((r): [string, string] => [r.id, key]));
+    said.push(...(await standingIn(c, ids, place.project)));
   }
   return said;
+}
+
+/**
+ * Which of the units stand in a project, each with the key it has there. A project the company made counts as the
+ * catalog's of the same name, as the preview and an add by hand take it (row DT-5, AC-7).
+ */
+async function standingIn(
+  c: Queryable,
+  ids: readonly string[],
+  project: UnitPlace["project"],
+): Promise<[unit: string, project: string][]> {
+  const key = projectKeyOf(project);
+  const { rows } = await c.query(
+    `select p.id::text, coalesce(p.subdivision_key, s.id::text) as key, coalesce(n.name, s.name) as name,
+            coalesce((select name from catalog_nodes where slug = $2),
+                     (select name from company_pending_subdivisions where id::text = $2)) as said
+       from company_pending_units p
+       left join catalog_nodes n on n.slug = p.subdivision_key
+       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
+      where p.id = any($1::uuid[]) and p.retired_at is null
+        and (p.subdivision_key is not null or s.id is not null)`,
+    [ids, key],
+  );
+  return (rows as { id: string; key: string; name: string | null; said: string | null }[])
+    .filter(
+      (r) =>
+        r.key === key || (r.name && r.said && projectNameKey(r.name) === projectNameKey(r.said)),
+    )
+    .map((r) => [r.id, r.key]);
 }
 
 /** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */

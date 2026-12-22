@@ -159,6 +159,10 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   và hoàn tác chỉ lấy lại điều không lần nạp còn hiệu lực nào khác nói.
 - Giới hạn đã biết: căn giữ dự án sau hoàn tác, vì người hay lần nạp khác cũng nói dự án ấy, thì giữ luôn phân khu do tệp đã hoàn tác
   ghi. Không tiêu chí nào nói về ca này.
+- Giới hạn đã biết về hoàn tác, đều hiếm và người dùng sửa tay được: (1) người đổi dự án ở hồ sơ, rồi lần nạp bị hoàn tác, rồi người ấy
+  bấm «Hoàn tác» trên lần đổi của mình thì dự án cũ của lần nạp quay lại; (2) hai lần nạp cùng nói một dự án mà người gỡ dự án ở giữa thì
+  hoàn tác lần nạp sau vẫn để dự án ấy, vì lần nạp trước còn nói; (3) lần nạp trước tạo căn, lần nạp sau dùng lại, hoàn tác cả hai theo
+  thứ tự ấy thì căn có thể còn trong danh sách chờ khớp mà không có tin nào.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi
