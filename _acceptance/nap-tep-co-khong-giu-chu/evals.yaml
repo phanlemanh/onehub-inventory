@@ -90,8 +90,14 @@ evals:
     criterion: AC-8
     executor: ui-check
     layer: ui-observed
-    cmd: config:executors.ui.check
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
     paths: ["src/modules/imports/ui/**", "src/app/**/nhap-tep/**"]
+    steps:
+      - "Open the frames evidence/co-khong-*-sang.png and evidence/co-khong-*-toi.png, taken in one run of `bash _acceptance/nap-tep-co-khong-giu-chu/rang/chay.sh anh`: tach and xem-truoc (co-ghi-chu.csv), hoi, go-tra-loi and da-tra-loi (khong-ghi-chu.csv) at 1024 and 1440, dien-thoai at 360 and 414."
+      - "On tach, read the group of the cell «Có, chủ k nghe máy»: which part goes to the field «Có sổ riêng» and which to the note. On xem-truoc, read what the field column and the note column show for the same row."
+      - "On hoi, read the question about the same cell and its box; on go-tra-loi, read the typed answer; on da-tra-loi, check that the count on «Tiếp» went from 2 to 1."
+      - "On dien-thoai, read the sentence that sends the import to a computer: below 768 px the screen draws no step."
     expected: "Màn Nạp tệp, tệp thử có ô «Có, chủ k nghe máy» ở trường có/không riêng (có cột ghi chú) và cùng ô ở tệp không có cột ghi chú: bản xem trước hiện «Có» ở cột trường và «chủ k nghe máy» ở cột ghi chú; tệp thứ hai hiện câu hỏi cho ô ấy, trả lời được. Bốn khổ, sáng và tối."
     evidence_required: [run_id, verifier, verified_at, screenshots]
 

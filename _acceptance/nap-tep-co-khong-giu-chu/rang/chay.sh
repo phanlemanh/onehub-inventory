@@ -42,5 +42,10 @@ case "${1:-}" in
     need tests/nap-tep-ai-cho-qua.test.ts tests/nhap-excel-gia-tri.test.ts tests/nhap-tep-tach-o.test.ts
     vt tests/nap-tep-ai-cho-qua.test.ts tests/nhap-excel-gia-tri.test.ts tests/nhap-tep-tach-o*.test.ts
     ;;
+  # E6's frames: the import screen on the two trial files at the four widths, light and dark, into evidence/.
+  anh)
+    need _acceptance/nap-tep-co-khong-giu-chu/rang/anh.spec.ts
+    CO_KHONG_ANH=1 npx playwright test -c _acceptance/nap-tep-co-khong-giu-chu/rang/anh.config.ts
+    ;;
   *) echo "unknown eval: ${1:-}" >&2; exit 2 ;;
 esac
