@@ -5,9 +5,11 @@
 import type { DbClient } from "@/modules/identity/server";
 
 import {
+  projectHints,
   projectName,
   projectNameKey,
   searchProjectNames,
+  type CatalogProject,
   type ProjectChoice,
   type ProjectOption,
   type ProjectSearch,
@@ -24,23 +26,60 @@ export interface ProjectRefused {
   options?: ProjectOption[];
 }
 
-/** Every project of the shared catalog; two of one name each say which is which. */
-async function catalogProjects(c: DbClient): Promise<ProjectOption[]> {
+/**
+ * Which catalog projects `n` this company may choose (row DT-11). A project that came from VNRE's list and left it is
+ * hidden, unless a file of our own has it, or this company has a live unit in it or joined a name of its own to it. The
+ * search and the save read this one condition, so a project offered is never refused; the company's tables answer through
+ * row level security, so each company gets its own answer.
+ */
+const OFFERED = `n.node_type = 'project' and (
+  n.slug not like 'vnre-%'
+  or n.slug in (select s.subdivision_key from catalog_project_sources s where s.source = 'kho' or s.missing_at is null)
+  or n.slug in (select u.subdivision_key from company_pending_units u
+                 where u.retired_at is null and u.subdivision_key is not null)
+  or n.slug in (select o.subdivision_key from company_pending_subdivisions o
+                 where o.retired_at is null and o.subdivision_key is not null))`;
+
+interface CatalogRow {
+  slug: string;
+  name: string;
+  ward: string | null;
+  builder_name: string | null;
+  building_count: number | null;
+  source_id: string | null;
+}
+
+/** The projects of the shared catalog this company may choose, each with what VNRE says of it. */
+async function catalogProjects(c: DbClient): Promise<CatalogProject[]> {
   const { rows } = await c.query(
-    "select slug, name from catalog_nodes where node_type = 'project' order by slug",
+    `select n.slug, n.name, v.ward, v.builder_name, v.building_count, v.source_id
+       from catalog_nodes n
+       left join (select distinct on (subdivision_key) *
+                    from catalog_project_sources where source = 'vnre'
+                   order by subdivision_key, missing_at desc nulls first, source_id) v on v.subdivision_key = n.slug
+      where ${OFFERED}
+      order by n.slug`,
   );
-  const read = rows as { slug: string; name: string }[];
-  const times = new Map<string, number>();
-  for (const p of read) {
-    const key = projectNameKey(p.name);
-    times.set(key, (times.get(key) ?? 0) + 1);
-  }
-  return read.map((p) => ({
-    source: "catalog",
-    subdivisionKey: p.slug,
-    name: p.name,
-    ...(times.get(projectNameKey(p.name))! > 1 ? { hint: p.slug } : {}),
+  return (rows as CatalogRow[]).map((r) => ({
+    subdivisionKey: r.slug,
+    name: r.name,
+    ...(r.ward ? { ward: r.ward } : {}),
+    ...(r.builder_name ? { builderName: r.builder_name } : {}),
+    ...(r.building_count ? { buildingCount: r.building_count } : {}),
+    ...(r.source_id ? { sourceId: r.source_id } : {}),
   }));
+}
+
+/** The catalog's projects as rows to choose from; two of one name each say which is which. */
+async function catalogOptions(
+  c: DbClient,
+): Promise<Extract<ProjectOption, { source: "catalog" }>[]> {
+  const all = await catalogProjects(c);
+  const hints = projectHints(all);
+  return all.map(({ subdivisionKey, name }) => {
+    const hint = hints.get(subdivisionKey);
+    return { source: "catalog", subdivisionKey, name, ...(hint ? { hint } : {}) };
+  });
 }
 
 /** The projects the company made that a live pending unit still carries. */
@@ -62,7 +101,7 @@ async function companyProjects(c: DbClient): Promise<ProjectOption[]> {
 /** The projects a typed text finds in this company. One the catalog has by now is offered as the catalog's only. */
 export async function searchProjects(run: RunAs, typed: string): Promise<ProjectSearch> {
   return run(async (c) => {
-    const catalog = await catalogProjects(c);
+    const catalog = await catalogOptions(c);
     const known = new Set(catalog.map((p) => projectNameKey(p.name)));
     const own = (await companyProjects(c)).filter((p) => !known.has(projectNameKey(p.name)));
     return searchProjectNames(typed, [...catalog, ...own]);
@@ -87,10 +126,10 @@ async function inCatalog(
   c: DbClient,
   key: string,
 ): Promise<{ subdivisionKey: string } | ProjectRefused | null> {
-  const same = (await catalogProjects(c)).filter((p) => projectNameKey(p.name) === key);
+  const same = (await catalogOptions(c)).filter((p) => projectNameKey(p.name) === key);
   if (same.length > 1) return { problem: "project-ambiguous", options: same };
   const only = same[0];
-  return only?.source === "catalog" ? { subdivisionKey: only.subdivisionKey } : null;
+  return only ? { subdivisionKey: only.subdivisionKey } : null;
 }
 
 /**
@@ -105,7 +144,7 @@ export async function resolveProject(
 ): Promise<ResolvedProject | ProjectRefused> {
   if ("subdivisionKey" in choice) {
     const { rowCount } = await c.query(
-      "select 1 from catalog_nodes where slug = $1 and node_type = 'project'",
+      `select 1 from catalog_nodes n where n.slug = $1 and ${OFFERED}`,
       [choice.subdivisionKey],
     );
     return rowCount ? { subdivisionKey: choice.subdivisionKey } : { problem: "project-unknown" };

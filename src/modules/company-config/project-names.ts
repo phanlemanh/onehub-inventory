@@ -4,6 +4,8 @@
 // one-keystroke rule (nearCodes), so there is no second rule for «close».
 import { foldCode, NEAR_LIMIT, nearCodes } from "@/modules/catalog";
 
+import { LABELS } from "../../generated/labels";
+
 import { fold } from "./rules";
 
 /** The longest name a company may give a project. */
@@ -19,10 +21,21 @@ export type ProjectOption =
       source: "catalog";
       subdivisionKey: string;
       name: string;
-      /** What tells it from another catalog project of the same name. */
+      /** Its ward, and what else tells it from another catalog project of the same name ({@link projectHints}). */
       hint?: string;
     }
   | { source: "company"; pendingSubdivisionId: string; name: string };
+
+/** A project of the shared catalog with what its source says of it (row DT-11). For the company's own screens only. */
+export interface CatalogProject {
+  subdivisionKey: string;
+  name: string;
+  ward?: string;
+  builderName?: string;
+  buildingCount?: number;
+  /** VNRE's id of it. */
+  sourceId?: string;
+}
 
 /** What a person chose: a project of the catalog, one the company made, or a name that becomes one at the save. */
 export type ProjectChoice =
@@ -123,4 +136,41 @@ export function searchProjectNames(typed: string, all: readonly ProjectOption[])
     canCreate: same.length === 0 && projectName(typed) !== null,
     more: holds.length > shown.size,
   };
+}
+
+/** What may tell two projects of one name apart, the most telling first; the key only when nothing else is known. */
+const TELLS: readonly ((p: CatalogProject) => string | undefined)[] = [
+  (p) => p.builderName,
+  (p) =>
+    p.buildingCount
+      ? `${p.buildingCount} ${LABELS.Building.pref.toLocaleLowerCase("vi")}`
+      : undefined,
+  (p) => (p.sourceId ? `mã VNRE ${p.sourceId}` : undefined),
+  (p) => p.subdivisionKey,
+];
+
+/**
+ * The words after a catalog project's name, by its key: its ward whenever it is known, then only as much more as two
+ * projects of one name still need to read differently. A project with nothing to say is absent.
+ */
+export function projectHints(all: readonly CatalogProject[]): Map<string, string> {
+  const rows = all.map((project) => ({
+    project,
+    name: projectNameKey(project.name),
+    words: project.ward ? [project.ward] : [],
+  }));
+  const reads = (r: (typeof rows)[number]) => `${r.name}\n${projectNameKey(r.words.join(" · "))}`;
+  const told = TELLS.reduce((now, tell) => {
+    const times = new Map<string, number>();
+    for (const r of now) times.set(reads(r), (times.get(reads(r)) ?? 0) + 1);
+    return now.map((r) => {
+      const more = times.get(reads(r))! > 1 ? tell(r.project) : undefined;
+      return more ? { ...r, words: [...r.words, more] } : r;
+    });
+  }, rows);
+  return new Map(
+    told
+      .filter((r) => r.words.length > 0)
+      .map((r) => [r.project.subdivisionKey, r.words.join(" · ")]),
+  );
 }
