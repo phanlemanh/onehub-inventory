@@ -152,6 +152,9 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Chủ kho chọn ngày 22/12: «Trả về chờ khớp» (h-20261222T130520Z-213). Hoàn tác một lần nạp thì mọi căn nhận dự án từ lần nạp ấy bỏ
   dự án và lần khớp, kể cả căn còn tin đứng trên: tin khác đặt lên sau, hay tin của lần nạp đã được người sửa nên giữ lại. Tin giữ
   nguyên; dự án do người gán sau đó cũng giữ. Giá: dự án vốn đúng thì phải gán lại một lần.
+- Cho thẻ Cổng Bằng chứng — lỗi «Hoàn tác» thứ ba, thấy khi đọc mã trước vòng chấm 2, đã sửa: thêm căn và chọn lại đúng dự án mà tệp đã
+  cho thì hoàn tác lần nạp từng xoá luôn dự án người vừa chọn; nay dự án ấy là lời của người và ở lại.
+- Giới hạn đã biết: căn mà người đã nói lại dự án thì sau hoàn tác vẫn giữ phân khu do tệp ghi. Không tiêu chí nào nói về ca này.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
 ### Bài cũ đổi

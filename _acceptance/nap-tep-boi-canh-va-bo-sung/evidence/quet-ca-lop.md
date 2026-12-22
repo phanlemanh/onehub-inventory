@@ -57,3 +57,16 @@ Lệnh: `grep -n "wordsIn(\|_HEADERS = \|ASKS_WHEN\|NO_UNIT" src/modules/imports
 | Dự án, phân khu | cả tiêu đề phải bằng tên | đúng |
 
 3 chỗ, sửa 2.
+
+## 5. Người nói lại đúng dự án mà lần nạp đã cho, rồi lần nạp bị hoàn tác
+
+Lệnh: `grep -rn "setUnitProject(" src --include='*.ts'`
+
+| Cửa người dùng nói dự án | Trước khi sửa | Kết luận |
+| --- | --- | --- |
+| Thêm căn, căn chờ khớp đã có đúng dự án ấy | nguồn vẫn là của tệp, hoàn tác xoá mất dự án người chọn | **đã sửa**: nguồn thành «sàn gõ» |
+| Thêm căn, căn ấy đã khớp danh mục | như trên, mất cả lần khớp | **đã sửa**: như trên, giữ lần khớp |
+| Gán ở Cài đặt | luôn ghi nguồn «sàn gõ»; căn đã khớp không nằm trong danh sách để gán | đúng |
+| Sửa hồ sơ căn | cửa ghi nguồn «sàn gõ»; màn không gửi khi chọn lại đúng dự án đang có, theo luật đã ký của DT-5 | đúng |
+
+4 chỗ, sửa 2. Lần thêm bị từ chối thì không đổi gì, và thêm căn mà không nói dự án thì nguồn vẫn là của tệp.

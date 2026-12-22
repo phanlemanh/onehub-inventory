@@ -724,6 +724,18 @@ export async function setUnitProject(
 }
 
 /**
+ * A person says the project a unit has already, one an import had given: it is their word from now on, so undoing that
+ * import leaves it (row NT-D). Neither the project, the phân khu nor the match changes, and a matched unit counts too.
+ */
+export async function keepUnitProject(c: DbClient, id: string): Promise<void> {
+  await c.query(
+    `update company_pending_units set project_source = 'Typed'
+      where id = $1::uuid and retired_at is null and project_source in ('File', 'Supplemented')`,
+    [id],
+  );
+}
+
+/**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
  * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
  * name for units that are all gone by now makes no project.
