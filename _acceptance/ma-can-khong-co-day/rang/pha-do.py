@@ -19,6 +19,8 @@ import tempfile
 FILE = "src/modules/catalog/catalog-file.ts"
 CODE = "src/modules/catalog/unit-code.ts"
 RESOLVE = "src/modules/catalog/resolve.ts"
+STORE = "src/modules/company-config/store.ts"
+HOLD = "src/modules/company-config/match-hold.ts"
 LOAD = "db/scripts/nap-danh-muc.ts"
 M068 = "db/migrations/068_can_khong_co_day.sql"
 TREE = "src/modules/listings/ui/geo-tree.ts"
@@ -104,13 +106,25 @@ CASES = {
         [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
         db("tra ma"), r"apartment-like code matched another project"),
     "E6-can-ho-thang-luc-nap": (
-        "an import takes the apartment and leaves the unit waiting under the same code",
+        "without a project the apartment answers for a unit waiting under the same code",
         [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
-        db("tu khop"), r"waiting unit with an apartment-like code never matched"),
+        db("tu khop"), r"matched without a project"),
     "E6-khop-khong-can-du-an": (
         "a unit in no row is found without a project",
         [(RESOLVE, "    if (!project && (original.rows as { in_no_row?: boolean }[]).some((r) => r.in_no_row))\n      return needsProject();\n", "")],
         db("tu khop"), r"matched without a project"),
+    "E6-ma-da-co-cau-tra-loi": (
+        "an import does not read the units waiting under a code that has an answer",
+        [(STORE, "        [asked],\n", "        [asked.filter((code) => !out.has(code))],\n")],
+        db("tu khop"), r"waiting unit with an apartment-like code never matched"),
+    "E6-hai-lan-chao": (
+        "a unit already on offer takes a waiting unit that is on offer too",
+        [(HOLD, "    if (gone.has(f.unitKey)) held.add(f.id);\n    else gone.add(f.unitKey);", "    gone.add(f.unitKey);")],
+        db("tu khop"), r"two open listings on one unit in no row"),
+    "E6-hai-lan-cung-luc": (
+        "two imports at once do not wait for each other",
+        [(HOLD, "  await holdMatches(c);\n  const { rows }", "  const { rows }")],
+        db("tu khop"), r"two open listings on one unit in no row, from two imports at once"),
     "E7-loc-ca-du-an": (
         "a complex with units in no row filters by its project alone",
         [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", "    void outsideComplex;")],
@@ -165,18 +179,18 @@ CASES = {
         r"old expectation changed: tests/ma-can-thap-tang\.test\.ts"),
     "E13-lo-ma-can": (
         "the customer text says the unit code",
-        [(PUBLIC, "    building: text(listing.buildingName),",
-          "    building: text(listing.buildingName) ?? text(listing.unitNumber),")],
+        [(PUBLIC, "  building: ({ listing }) => text(listing.buildingName),",
+          "  building: ({ listing }) => text(listing.buildingName) ?? text(listing.unitNumber),")],
         unit(f"{T}-man.test.ts", "phan khach"), r"unit code in the customer text"),
     "E13-toa-rong": (
         "an empty building goes into the customer text",
-        [(PUBLIC, "    building: text(listing.buildingName),", '    building: listing.buildingName ?? "",'),
+        [(PUBLIC, "  building: ({ listing }) => text(listing.buildingName),", '  building: ({ listing }) => listing.buildingName ?? "",'),
          (PUBLIC, "      unit.building ? `", "      unit.building !== null ? `")],
         unit(f"{T}-man.test.ts", "phan khach"), r"empty building in the customer text"),
     "E13-lo-ma-can-that": (
         "the customer text of a loaded unit says its code",
-        [(PUBLIC, "    building: text(listing.buildingName),",
-          "    building: text(listing.buildingName) ?? text(listing.unitNumber),")],
+        [(PUBLIC, "  building: ({ listing }) => text(listing.buildingName),",
+          "  building: ({ listing }) => text(listing.buildingName) ?? text(listing.unitNumber),")],
         db("phan khach"), r"unit code in the customer text"),
 }
 
