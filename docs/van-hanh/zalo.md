@@ -1,0 +1,152 @@
+# Dịch vụ nối Zalo của sàn
+
+Dịch vụ giữ kết nối Zalo của từng sàn và báo trạng thái về sản phẩm
+([quyết định 0093](../../wiki/decisions/0093-zalo-cua-san.md)). Nó chạy trên một máy bật suốt ngày đêm; trong đợt chạy thử
+là Mac mini. Khi mở cho nhiều sàn, máy chạy dịch vụ nằm ở Việt Nam. Dịch vụ chỉ gọi ra ngoài, không mở cổng nào, không có
+chuỗi nối cơ sở dữ liệu và không có lệnh gửi tin.
+
+Sổ này không ghi giá trị khoá, tên người dùng của máy hay địa chỉ mạng. Hai vai:
+
+- **Chủ kho**: tạo và giữ khoá, quét mã. Không ai làm thay hai việc này.
+- **Máy**: phiên Claude làm mọi bước còn lại.
+
+## Khi nào dùng
+
+- Cài dịch vụ lần đầu, hay cài lại trên máy khác.
+- Màn «Zalo của sàn» báo dịch vụ không phản hồi.
+- Đổi khoá, theo hạn hoặc vì nghi lộ.
+
+## Cần có trước
+
+- Một số Zalo riêng của sàn. Số ấy **chưa nối ở hệ thống nào khác**: mỗi số chỉ giữ được một kết nối kiểu này, nối thêm chỗ
+  thứ hai thì hai bên đá nhau ra.
+- Bản sản phẩm đã có màn «Zalo của sàn», và môi trường của nó có `MESSAGING_SERVICE_KEY`.
+- Máy có Node 24 (`node --version`) và lệnh `git`.
+
+Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việc:
+
+| Đường dẫn                | Là gì                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| `~/zalo-san/kho`         | Bản sao kho riêng cho dịch vụ, để việc chấm bài đổi nhánh không đụng tới nó           |
+| `~/zalo-san/bien.env`    | Năm biến của dịch vụ, chỉ chủ máy đọc được                                            |
+| `~/zalo-san/du-lieu`     | Tên của bản dịch vụ này và tệp chìa phiên đã mã hoá. **Không chép sang máy khác**     |
+| `~/zalo-san/nhat-ky.log` | Nhật ký: mỗi dòng một sự kiện và giờ, không có chìa phiên, nội dung tin hay tên người |
+
+## Các bước
+
+### 1. Lấy mã và thư viện
+
+- **Ở đâu:** máy chạy dịch vụ.
+- **Gõ hay bấm:** `mkdir -p -m 700 ~/zalo-san`, rồi `git clone https://github.com/phanlemanh/onehub-inventory.git
+~/zalo-san/kho`, rồi `npm ci --prefix ~/zalo-san/kho/services/zalo`.
+- **Đạt khi:** lệnh cuối in `added … packages` và không có dòng `ERR!`.
+- **Đỏ thì:** báo sai bản Node — cài Node 24 rồi chạy lại lệnh cuối.
+
+### 2. Tạo hai khoá (chỉ chủ kho)
+
+- **Ở đâu:** Terminal của máy chạy dịch vụ.
+- **Gõ hay bấm:** chạy `openssl rand -base64 32` hai lần, được hai chuỗi khác nhau. Mở tệp `~/zalo-san/bien.env` bằng trình
+  soạn thảo, ghi năm dòng dưới đây, dán chuỗi thứ nhất sau `MESSAGING_SERVICE_KEY=` và chuỗi thứ hai sau
+  `ZALO_SESSION_KEY=`. Lưu rồi chạy `chmod 600 ~/zalo-san/bien.env`.
+
+  ```text
+  MESSAGING_PRODUCT_URL=<địa chỉ https của sản phẩm>
+  MESSAGING_SERVICE_KEY=
+  ZALO_SESSION_KEY=
+  ZALO_DATA_DIR=<đường dẫn đầy đủ tới thư mục du-lieu>
+  PRODUCT_BYPASS_SECRET=
+  ```
+
+  `PRODUCT_BYPASS_SECRET` để trống, trừ khi bản thử bật lớp bảo vệ của Vercel. Đừng dán khoá vào chat, issue hay kho.
+
+- **Đạt khi:** `ls -l ~/zalo-san/bien.env` hiện `-rw-------`.
+- **Đỏ thì:** lỡ dán khoá vào nơi khác — bỏ chuỗi ấy, tạo chuỗi mới.
+
+### 3. Đặt khoá chung cho sản phẩm (chỉ chủ kho)
+
+- **Ở đâu:** máy của chủ kho, trong bản sao của kho.
+- **Gõ hay bấm:** `make dat-khoa ENV=staging`, dán chuỗi thứ nhất khi lệnh hỏi `MESSAGING_SERVICE_KEY`, Enter ở mọi câu
+  khác. Khoá tới bản đang chạy ở lần đưa bản kế tiếp. Chuỗi thứ hai không rời máy chạy dịch vụ.
+- **Đạt khi:** lệnh in `dat-khoa staging: đặt MESSAGING_SERVICE_KEY` và `dat-khoa staging: xong`.
+- **Đỏ thì:** `ngắn hơn 32 ký tự` hay `có khoảng trắng` — dán lại trọn chuỗi.
+
+### 4. Cho dịch vụ chạy cùng máy
+
+- **Ở đâu:** máy chạy dịch vụ.
+- **Gõ hay bấm:** ba lệnh, lần lượt:
+
+  ```bash
+  sed -e "s|__NODE__|$(command -v node)|" -e "s|__HOME__|$HOME|g" ~/zalo-san/kho/ops/zalo/center.onehub.inventory.zalo.plist > ~/Library/LaunchAgents/center.onehub.inventory.zalo.plist
+  ```
+
+  ```bash
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/center.onehub.inventory.zalo.plist
+  ```
+
+  ```bash
+  tail -n 5 ~/zalo-san/nhat-ky.log
+  ```
+
+  Từ đây máy tự chạy dịch vụ khi khởi động lại, và chạy lại khi nó dừng.
+
+- **Đạt khi:** nhật ký có dòng `"event":"started"` và sau 10 giây không có `door-refused` hay `product-unreachable`.
+- **Đỏ thì:** xem bảng «Đỏ thì làm gì».
+
+### 5. Quét mã (chỉ chủ kho)
+
+- **Ở đâu:** sản phẩm, đăng nhập Quản trị sàn, **Cài đặt › Zalo của sàn**.
+- **Gõ hay bấm:** bấm **Nối Zalo**, mở Zalo trên điện thoại giữ số của sàn, quét mã rồi bấm Đăng nhập trên điện thoại.
+- **Đạt khi:** hộp mã tự đóng, màn hiện «Đã nối» và tên trên Zalo.
+- **Đỏ thì:** sau khoảng 20 giây hộp báo dịch vụ chưa chạy — làm lại bước 4.
+
+## Xem, dừng và cập nhật
+
+| Việc        | Lệnh trên máy chạy dịch vụ                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Xem nhật ký | `tail -f ~/zalo-san/nhat-ky.log`                                                                     |
+| Dừng        | `launchctl bootout gui/$(id -u)/center.onehub.inventory.zalo`                                        |
+| Chạy lại    | `launchctl kickstart -k gui/$(id -u)/center.onehub.inventory.zalo`                                   |
+| Lấy bản mới | `git -C ~/zalo-san/kho pull --ff-only && npm ci --prefix ~/zalo-san/kho/services/zalo`, rồi chạy lại |
+
+Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, không cần quét mã.
+
+## Đổi khoá
+
+**`MESSAGING_SERVICE_KEY`** — làm liền một lượt, trong lúc ấy màn báo mất kết nối nhưng phiên Zalo còn nguyên:
+
+1. Chủ kho tạo chuỗi mới và đặt cho sản phẩm (bước 3), rồi đưa lại bản.
+2. Chủ kho thay chuỗi trong `~/zalo-san/bien.env`, rồi chạy lại dịch vụ. Màn trở về «Đã nối» trong một phút.
+
+**`ZALO_SESSION_KEY`** — tệp chìa phiên cũ không mở được bằng khoá mới, nên phải quét lại mã:
+
+1. Bấm **Ngắt** trên màn, chờ nhật ký có dòng `key-removed`, rồi dừng dịch vụ.
+2. Đổi tên thư mục `~/zalo-san/du-lieu` thành `~/zalo-san/du-lieu-cu`.
+3. Chủ kho thay chuỗi trong `~/zalo-san/bien.env`. Chạy lại dịch vụ rồi quét mã.
+4. Nối xong thì chủ kho xoá thư mục `du-lieu-cu`.
+
+## Chuyển sang máy khác
+
+Bấm **Ngắt** trên màn, chờ dòng `key-removed`, dừng dịch vụ ở máy cũ. Cài ở máy mới từ bước 1 rồi quét mã. Không chép thư
+mục `du-lieu`: hai máy cùng giữ một phiên thì đá nhau ra khỏi Zalo.
+
+## Đỏ thì làm gì
+
+| Thấy gì                                                | Nghĩa là                                               | Làm gì                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| Nhật ký ghi tên một biến rồi dịch vụ chạy lại liên tục | Biến ấy thiếu, ngắn hay sai dạng                       | Chủ kho sửa đúng biến ấy trong `bien.env`                          |
+| `another process of the service uses this folder`      | Có hai dịch vụ trên cùng thư mục                       | Dừng bản chạy tay, giữ bản do máy tự chạy                          |
+| `door-refused`                                         | Khoá hai bên khác nhau, hay bản đang chạy chưa có khoá | Làm lại bước 3 rồi đưa lại bản                                     |
+| `product-unreachable`                                  | Không gọi được sản phẩm                                | Kiểm mạng và `MESSAGING_PRODUCT_URL`; dịch vụ tự thử lại           |
+| `login-timeout`, `login-failed`                        | Mạng tới Zalo chập chờn                                | Chờ; dịch vụ tự thử lại, chậm nhất 10 giây một lần                 |
+| `expired`, màn báo «Hết phiên»                         | Zalo đã kết thúc phiên, hoặc số được mở ở nơi khác     | Quét lại mã. Đừng mở số ấy bằng Zalo trên máy tính hay trình duyệt |
+| `key-unreadable`                                       | Tệp chìa phiên hỏng                                    | Quét lại mã                                                        |
+| `self-closed`                                          | Mất liên lạc với sản phẩm quá 75 giây nên tự đóng      | Không cần làm gì: có mạng lại thì tự nối                           |
+
+## Lần thử thật đầu tiên
+
+Trong lần thử, chủ kho mở số của sàn một lần bằng Zalo trên máy tính. Máy ghi mã đóng của dòng `expired` hay `dropped` ngay
+sau đó vào bảng dưới: thư viện có thể báo mã khác với mã dịch vụ đang chờ (3000).
+
+| Ngày | Mã đóng khi mở số ở máy tính |
+| ---- | ---------------------------- |
+|      | chưa đo                      |
