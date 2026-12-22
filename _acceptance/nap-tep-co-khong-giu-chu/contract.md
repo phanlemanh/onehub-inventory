@@ -5,7 +5,7 @@ slug: nap-tep-co-khong-giu-chu
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-co-khong-giu-chu-design.md
@@ -13,11 +13,6 @@ owner: phanlemanh@gmail.com
 ---
 
 # Acceptance Contract: nap-tep-co-khong-giu-chu
-
-> NHÁP của dãy A, 21/12. Soạn ngoài nhánh, trong lúc chờ #391 (NT-C3) gộp. Đọc mã trên nhánh NT-C3 `c59d9f13b`.
-> Khi #391 vào main: cắt nhánh từ main, chép tệp này vào `_acceptance/nap-tep-co-khong-giu-chu/`, rồi chạy S1 đủ bước
-> (đường nền, luật sản phẩm, tra tri thức, quét hình thái, gap-probe) trước Cổng Phạm vi. `owner` điền bằng
-> `git config user.email` lúc mở hồ sơ.
 
 ## Context
 
