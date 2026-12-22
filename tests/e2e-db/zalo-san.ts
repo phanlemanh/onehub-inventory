@@ -39,17 +39,18 @@ export async function until(
   }
 }
 
-/** The line between a service and the product. */
+/** The line between a service and the product. It leads to the service's one door only, wherever a request asks to go. */
 export async function startLine(product: string) {
   const bodies: string[] = [];
   let cut = false;
   const server = createServer(async (request, response) => {
     if (cut) return void request.socket.destroy();
+    if (request.url !== SERVICE_DOOR) return void response.writeHead(404).end();
     let body = "";
     for await (const chunk of request) body += String(chunk);
     bodies.push(body);
     try {
-      const answer = await fetch(new URL(request.url!, product), {
+      const answer = await fetch(new URL(SERVICE_DOOR, product), {
         method: "POST",
         headers: {
           "content-type": "application/json",
