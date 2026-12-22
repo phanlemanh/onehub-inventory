@@ -1,0 +1,107 @@
+[
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      mark: \"ask\",\n      why: \"two-places\",",
+  "to": "      mark: \"fixed\",\n      why: \"two-places\",",
+  "says": "settled «Khu đô thị Sông Mẫu» though the title row says another"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    ? [{ project: choiceOf(short), source, example: text, sure: false, why: \"initials\" }]",
+  "to": "    ? [{ project: choiceOf(short), source, example: text, sure: true, why: \"initials\" }]",
+  "says": "initials «SM» settled without a question"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    if (!x) return;\n",
+  "to": "    if (!x || wide) return;\n",
+  "says": "sheet «B» lost to the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "const one = areas.every((a) => sameProject(a.project, last.project));",
+  "to": "const one = areas.length === 1;",
+  "says": "one project with three subdivisions still asked"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  const out: AboutLine[] = [];\n",
+  "to": "  const out: AboutLine[] = [];\n  if (names.areas.length > 0) return [fromAreas(names.areas)];\n",
+  "says": "work area beat the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  if (!last) return blank(\"project\", \"ask\");",
+  "to": "  if (!last) return { ...blank(\"project\", \"ask\"), contexts: [{ scope: \"file\", project: null, source: \"person\" }] };",
+  "says": "project guessed from nothing"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "filled.length === 1 ? filled[0]!",
+  "to": "filled.length >= 1 ? filled[0]!",
+  "says": "row 0 with a price became a group"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "[...read.textRows, ...read.notes]",
+  "to": "[...read.notes]",
+  "says": "group row 0 made a unit"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "...(project ? { project } : {}),",
+  "to": "...(project && !running.project ? { project } : {}),",
+  "says": "row 4 kept the project of the group above"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "    ...rest,\n",
+  "to": "",
+  "says": "row 2 lost its project at a subdivision row"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "else if (words.at !== unitAt || !looksLikeCode(words.text)) out.notes.push(r);",
+  "to": "else if (words.at !== unitAt || !looksLikeCode(words.text)) {\n      out.notes.push(r);\n      close(r);\n      running = {};\n    }",
+  "says": "a note row ended the group"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "against === \"differs\" && a.kinds?.[groupKey(own.kind!.text)] === \"change\"",
+  "to": "against === \"differs\"",
+  "says": "company cell «Biệt thự» overwritten without an answer"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "a.stories === \"take\" ? storiesIn",
+  "to": "a.stories !== \"blank\" ? storiesIn",
+  "says": "stories written before «Lấy»"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "if (isFormulaError(own.text) || own.cell.value === null) return null;",
+  "to": "if (isFormulaError(own.text)) return \"empty\";\n  if (own.cell.value === null) return null;",
+  "says": "formula error taken as an empty cell"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "    ...(complex ? { complex } : {}),\n",
+  "to": "    ...(complex ? { complex } : {}),\n    ...({ direction: \"East\" } as object),\n",
+  "says": "direction supplemented"
+ }
+]

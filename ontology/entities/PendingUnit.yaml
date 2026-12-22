@@ -12,6 +12,10 @@ properties:
   unitText: { type: string, display: text }
   subdivisionKey: { type: ref, target: Subdivision, display: text }
   pendingSubdivisionId: { type: ref, target: PendingSubdivision, display: none }
+  # Row NT-D: which AttributeSource said the project and the phân khu; none on a unit from before that row.
+  projectSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  complexName: { type: string, max: 200, display: text, reso: ComplexName }
+  complexSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   unitKey: { type: ref, target: Unit, display: none }
   matchedAt: { type: datetime, display: datetime }
   createdAt: { type: datetime, required: true, display: none }

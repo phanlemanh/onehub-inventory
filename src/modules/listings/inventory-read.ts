@@ -3,7 +3,12 @@
 // security of migration 013 keeps it to the company's rows and to roles that may view listings; the statements add no
 // company filter of their own, so nothing here can widen what the database allows.
 import type { Listing } from "../../generated/ontology";
-import { SOURCE_OF, UNIT_ATTRIBUTE_FIELDS, type AttributeSource } from "./unit-attributes";
+import {
+  SOURCE_OF,
+  UNIT_ATTRIBUTE_FIELDS,
+  type AttributeSource,
+  type ValueSource,
+} from "./unit-attributes";
 import {
   LAND_COLUMN,
   LAND_NUMERIC_FIELDS,
@@ -67,7 +72,10 @@ interface Row extends LandRoadColumns {
   direction_faces: string | null;
   direction_faces_source: AttributeSource | null;
   property_sub_type: Listing["propertySubType"] | null;
-  property_sub_type_source: AttributeSource | null;
+  property_sub_type_source: ValueSource | null;
+  /** Row NT-D: the number of stories an import read out of the file's words (migration 066). */
+  stories?: number | null;
+  stories_source?: "Typed" | "File" | null;
   /** The catalog unit's UPI, or `pending:<id>` for a listing on a pending unit (row 11). */
   upi: string;
   pending_code: string | null;
@@ -94,7 +102,7 @@ const OWN_COLUMNS = `
   l.withdrawn_reason, l.fee_inclusion, l.furnished, l.occupant_type, l.legal_status, l.financing, l.custom_fields,
   l.list_agent_user_id, l.list_agent_full_name, l.original_entry_timestamp, l.last_confirmed_at, l.version, l.price_set_at,
   l.living_area, l.living_area_source, l.floor, l.floor_source, l.bedrooms_total, l.bedrooms_total_source,
-  l.direction_faces, l.direction_faces_source, l.property_sub_type, l.property_sub_type_source,
+  l.direction_faces, l.direction_faces_source, l.property_sub_type, l.property_sub_type_source, l.stories, l.stories_source,
   ${LAND_ROAD_FIELDS.map((f) => `l.${LAND_COLUMN[f]}, l.${LAND_COLUMN[f]}_source`).join(", ")}`;
 
 /** The columns of a listing, with its unit link; also what the write path returns. */
@@ -165,6 +173,8 @@ export function toListing(
   if (r.list_agent_user_id) out.listAgentKey = r.list_agent_user_id;
   if (r.list_agent_full_name) out.listAgentFullName = r.list_agent_full_name;
   if (r.last_confirmed_at) out.lastConfirmedAt = r.last_confirmed_at.toISOString();
+  if (r.stories && r.stories_source)
+    Object.assign(out, { stories: r.stories, storiesSource: r.stories_source });
   const own = ownColumnsOf(r);
   const sourceOf: Readonly<Record<string, string>> = { ...SOURCE_OF, ...LAND_SOURCE_OF };
   for (const f of [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]) {

@@ -16,9 +16,10 @@ const INSERT_LISTING = `
                         fee_inclusion, furnished, occupant_type, legal_status, financing, custom_fields,
                         list_agent_user_id, list_agent_full_name, original_entry_timestamp, last_confirmed_at, version,
                         living_area, living_area_source, floor, floor_source, bedrooms_total, bedrooms_total_source,
-                        direction_faces, direction_faces_source, property_sub_type, property_sub_type_source)
+                        direction_faces, direction_faces_source, property_sub_type, property_sub_type_source,
+                        stories, stories_source)
   values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, coalesce($16::timestamptz, now()), $17, $18,
-          $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)`;
+          $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)`;
 
 const INSERT_LINK = `
   insert into listing_units (listing_id, company_id, upi, open) values ($1, $2, $3, $4)`;
@@ -75,6 +76,8 @@ export function listingLoadStatements(
         l.directionFacesSource ?? null,
         l.propertySubType ?? null,
         l.propertySubTypeSource ?? null,
+        l.stories ?? null,
+        l.storiesSource ?? null,
       ],
     });
     out.push({

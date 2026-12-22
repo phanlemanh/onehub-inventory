@@ -119,9 +119,16 @@ const UNIT_ATTRIBUTES = {
   roadFrontageType: z.string().max(32).nullable().optional(),
   roadWidth: z.number().nullable().optional(),
   openSides: z.number().int().nullable().optional(),
-  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
+  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23) or the kind of
+  // unit the machine supplied (row NT-D).
   sources: z
-    .partialRecord(z.enum([...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]), z.literal("File"))
+    .partialRecord(
+      z.enum([...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]),
+      z.enum(["File", "Supplemented"]),
+    )
+    .refine((s) =>
+      Object.entries(s).every(([f, source]) => source === "File" || f === "propertySubType"),
+    )
     .optional(),
 };
 

@@ -590,6 +590,7 @@ actions:
           "table import_ai_call_days select",
           "table import_ai_call_days insert",
           "table import_ai_call_days update (calls)",
+          "table company_work_areas select",
         ]
 
   - name: viewImports
@@ -610,7 +611,13 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/batches"]
-      db: ["table import_runs update", "table company_pending_units update"]
+      db:
+        [
+          "table import_runs update",
+          "table company_pending_units update",
+          "table company_work_areas insert",
+          "table company_work_areas update",
+        ]
 
   - name: undoImport
     description: >-
@@ -622,7 +629,13 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/undo"]
-      db: ["table import_runs update", "table listings delete"]
+      db:
+        [
+          "table import_runs update",
+          "table listings delete",
+          "table company_work_areas update",
+          "table company_work_areas delete",
+        ]
 
   - name: viewOwnerPhone
     description: See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps).

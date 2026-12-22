@@ -46,10 +46,15 @@ export {
   type LayerProject,
   type LayerTemplate,
   type NearCode,
+  type PlaceSource,
   type RunAs,
   type TemplateTarget,
+  type UnitPlace,
   type Write,
 } from "./store";
+
+// Row NT-D: what past imports of the company were about, and every name a file's context may recognise.
+export { forgetWorkAreas, readContextNames, rememberWorkAreas } from "./work-areas";
 
 export {
   readFeeSchedule,
