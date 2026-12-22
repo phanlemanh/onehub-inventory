@@ -3,19 +3,22 @@
 // value of that one field, no value among them; an output that moves carries the field. Comparing builds also catches a
 // value that changed form on the way (a number written the Vietnamese way, a choice turned into its label) and one that
 // only shows as being there, which a search for a canary string misses. A leak that waits for a value nobody tried moves
-// nothing, so what the path reads is counted as well (`overReads`). The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
+// nothing, so what the path reads is counted as well (`overReads`), against a table written here by hand. And since both
+// compare the path with itself, what it gives is also held against the approved text, written here from the public
+// inputs alone (`wrongTexts`): a word that is not in it is a leak, wherever it came from. The path is
+// passed in as `doors`, so the real code and a broken copy of it go through one measure.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { InventorySendProps } from "@/modules/sharing/ui";
-import { effectiveAttributes, READY_CONDITIONS, type InventoryData } from "@/modules/listings";
-import { notSendableWhy } from "@/modules/sharing";
+import { READY_CONDITIONS, type InventoryData } from "@/modules/listings";
 import type { Listing, Unit } from "@/generated/ontology";
 import type * as SendInput from "@/app/(app)/inventory-send-input";
 import type * as InventoryView from "@/app/(app)/inventory-view";
 import type * as CustomerCopyDoor from "@/modules/sharing/customer-copy";
 import type * as Rule from "@/modules/sharing/public-unit";
 import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+import { formatArea, formatCount, formatMoney } from "@/lib/format";
 
 import { tempDir } from "./temp-dir";
 
@@ -24,6 +27,9 @@ const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
 /** The generated types, as text: the list of fields comes from here when the test runs, so a new field is measured too. */
 export const ONTOLOGY = read("src/generated/ontology.ts");
+
+/** What the inventory page reads of a catalog unit beside the generated type: its other codes, its number, its road. */
+const UNIT_READ = read("src/modules/listings/inventory-data.ts");
 
 export type Entity = "Listing" | "Unit";
 export type Layer = "data" | "text" | "copy" | "page" | "copy-all";
@@ -90,10 +96,38 @@ export function fieldsOf(source: string, entity: Entity): Field[] {
   return out;
 }
 
+/** The values of what only the page's read of a unit has. A field added there and not here is an error, never skipped. */
+const READ_VALUES: Readonly<Record<string, readonly unknown[]>> = {
+  unitCodes: [["S1.02-1508"], ["0703", "0704"], undefined],
+  bareNumber: ["1508", "0703", undefined],
+  subdivisionName: ["[Dự án danh mục]", "[Dự án khác]", undefined],
+  complexName: ["[Khu danh mục]", "[Khu khác]", undefined],
+  rowRoad: [{ roadWidth: 3 }, { roadWidth: 57 }, undefined],
+};
+export function readFields(source: string): { field: string; values: readonly unknown[] }[] {
+  const block = /export interface InventoryUnitRead [^{]*\{([\s\S]*?)\n\}/.exec(UNIT_READ)?.[1];
+  if (!block) throw new Error("InventoryUnitRead not found in inventory-data.ts");
+  const known = new Set(fieldsOf(source, "Unit").map((f) => f.field));
+  return [...block.matchAll(/^ {2}(\w+)\??: /gm)]
+    .map((m) => m[1]!)
+    .filter((field) => !known.has(field))
+    .map((field) => {
+      const values = READ_VALUES[field];
+      if (!values) throw new Error(`no values for InventoryUnitRead.${field}`);
+      return { field, values };
+    });
+}
+
 /** The fields that must never reach a customer: all of them but the public inputs. */
 export function internalFields(source: string, entity: Entity) {
   return fieldsOf(source, entity).filter((f) => !PUBLIC_INPUTS[entity].includes(f.field));
 }
+
+/** Values as people write them, for the texts the path reads anyway: a leak may wait for something that looks like one. */
+const AS_WRITTEN: Readonly<Record<string, readonly string[]>> = {
+  unitNumber: ["S1.02-1508", "0703"],
+  legalStatus: ["Sổ hồng", "Sổ đỏ", "Hợp đồng mua bán"],
+};
 
 /**
  * The values a field is given, all of its own type, at least two: every choice of a union, both booleans, and no value
@@ -107,7 +141,8 @@ export function valuesOf(
   { field, type, optional }: Field,
 ): unknown[] {
   const none = optional ? [undefined] : [];
-  if (type === "string") return [`3-CANH-${field}-A`, `57-CANH-${field}-B`, ...none];
+  if (type === "string")
+    return [`3-CANH-${field}-A`, `57-CANH-${field}-B`, ...(AS_WRITTEN[field] ?? []), ...none];
   if (type === "date") return ["1987-03-14T04:05:06.000Z", "2031-11-25T04:05:06.000Z", ...none];
   if (type === "number") return [3, 57, 9_000_000_000_000, ...none];
   if (type === "boolean") return [true, false, ...none];
@@ -120,10 +155,13 @@ export function valuesOf(
 }
 
 export interface Base {
-  name: "full" | "empty" | "own";
+  name: "full" | "empty" | "own" | "pending";
   listing: Values;
   unit: Values;
+  /** The listing has no catalog unit yet: `unit` is not linked, and the rule gets none. */
+  pending?: true;
 }
+type Unnamed = Omit<Base, "name">;
 
 /** What a listing needs to go to a customer at all (notSendableWhy). */
 const SENDABLE = {
@@ -143,12 +181,12 @@ const filled = (source: string, entity: Entity): Values =>
   );
 
 /**
- * Three units to change fields on. The full one has every public value, the five attributes from the catalog, and every
+ * Four units to change fields on. The full one has every public value, the five attributes from the catalog, and every
  * internal field filled. The empty one has no public value but the two a sendable unit must have, and no internal field
  * it can do without, so a fallback («no area, take the lot size») runs. The own one is the full one with the listing's
- * own values of the five, so where each came from is read (`effectiveAttributes` asks only when an own value is there).
+ * own values of the five, so where each came from is read (`effectiveAttributes` asks only when an own value is there). The pending one is the own one with no catalog unit.
  */
-export function bases(source: string): [full: Base, empty: Base, own: Base] {
+export function bases(source: string): [full: Base, empty: Base, own: Base, pending: Base] {
   const full: Base = {
     name: "full",
     listing: {
@@ -159,6 +197,7 @@ export function bases(source: string): [full: Base, empty: Base, own: Base] {
     },
     unit: {
       ...filled(source, "Unit"),
+      ...Object.fromEntries(readFields(source).map((f) => [f.field, f.values[0]])),
       upi: "upi-1",
       livingArea: 68.5,
       bedroomsTotal: 2,
@@ -178,25 +217,107 @@ export function bases(source: string): [full: Base, empty: Base, own: Base] {
     full,
     { name: "empty", listing: { ...SENDABLE }, unit: { upi: "upi-1" } },
     { name: "own", listing: { ...full.listing, ...own }, unit: full.unit },
+    { name: "pending", listing: { ...full.listing, ...own }, unit: full.unit, pending: true },
   ];
 }
 
-/** The company's inventory holding this one unit, its link following the two ids. */
-function inventoryOf(listing: Values, unit: Values): InventoryData {
+/** Public values a condition is likely to turn on, beside those of `bases`: a studio, a rent, a price in each range. */
+const PUBLIC_TRIES: readonly (readonly [string, unknown])[] = [
+  ["bedroomsTotal", 0],
+  ["listPrice", 18_000_000],
+  ["listPrice", 7_000_000_000],
+  ["listPrice", 45_000_000_000],
+];
+
+/**
+ * The bases in every mix of sub type and furnishing, and at each of `PUBLIC_TRIES`: a value the path may read can still
+ * go to the wrong place on one kind of unit only. The catalog's five are set where the base takes them from.
+ */
+export function wideBases(source: string): Base[] {
+  const of = (entity: Entity, field: string) =>
+    valuesOf(
+      source,
+      entity,
+      fieldsOf(source, entity).find((f) => f.field === field)!,
+    );
+  const put = (base: Base, field: string, value: unknown) =>
+    withField(
+      base,
+      PUBLIC_INPUTS.Unit.includes(field) && base.listing[field] === undefined ? "Unit" : "Listing",
+      field,
+      value,
+    );
+  return bases(source).flatMap((base) => [
+    base,
+    ...of("Listing", "propertySubType").flatMap((kind) =>
+      of("Listing", "furnished").map((furnished) =>
+        put(put(base, "propertySubType", kind), "furnished", furnished),
+      ),
+    ),
+    ...PUBLIC_TRIES.map(([field, value]) => put(base, field, value)),
+  ]);
+}
+
+/** Lists of units sent together, made around the one unit measured. */
+type Lists = (one: Unnamed) => readonly (readonly Unnamed[])[];
+/** A second unit of the same company, never changed: what is sent together must not depend on what is internal. */
+const OTHER_UNIT: Unnamed = {
+  listing: {
+    ...SENDABLE,
+    id: "can-2",
+    unitNumber: "[Mã khác]",
+    buildingName: "[Toà E]",
+    closePrice: 2_900_000_000,
+  },
+  unit: { upi: "upi-2", livingArea: 54, streetNumber: "[Số khác]", floor: "12" },
+};
+export const ALONE: Lists = (one) => [[one]];
+/** The one unit alone, first of two, and second of two. */
+const listsWith: Lists = (one) => [[one], [one, OTHER_UNIT], [OTHER_UNIT, one]];
+
+/** The company's inventory holding these units, each link following the two ids, with every other part of it filled. */
+function inventoryOf(units: readonly Unnamed[]): InventoryData {
+  const linked = units.filter((u) => !u.pending);
   return {
-    current: [listing],
-    earlier: [],
-    listingUnits: [{ listingId: listing.id, upi: unit.upi }],
-    units: [unit],
-    keepers: {},
+    current: units.map((u) => u.listing),
+    earlier: units.map((u) => ({
+      ...u.listing,
+      id: `cu-${u.listing.id}`,
+      standardStatus: "Closed",
+    })),
+    listingUnits: linked.map((u) => ({ listingId: u.listing.id, upi: u.unit.upi })),
+    units: linked.map((u) => u.unit),
+    waiting: Object.fromEntries(units.map((u) => [u.unit.upi, { projectName: "[Dự án chờ]" }])),
+    keepers: Object.fromEntries(
+      units.map((u) => [u.listing.id, { kind: "other", name: "[Tên] 0900 000 001" }]),
+    ),
   } as unknown as InventoryData;
 }
 
 /** The grid row of the unit, for the case that shows the rows are rebuilt from the changed unit. */
-export const rowOf = (doors: Doors, { listing, unit }: Pick<Base, "listing" | "unit">) =>
-  doors.rowsOf(inventoryOf(listing, unit))[0]!;
+export const rowOf = (doors: Doors, base: Unnamed) => doors.rowsOf(inventoryOf([base]))[0]!;
 
 const GREETING = "[Lời chào]";
+
+/** What the copy layers give for a list of units; the last one with the greeting and with an empty one. */
+function walk(doors: Doors, units: readonly Unnamed[], key: string): Record<string, string> {
+  const inventory = inventoryOf(units);
+  const catalog = doors.catalogAttributesOf(inventory);
+  const copies = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog);
+  const sent = doors.inventorySendInput(inventory.current, doors.rowsOf(inventory), catalog);
+  const panels = units.map((u) => sent.units[u.listing.id as string]);
+  const texts = panels.map((p) => p?.copyText);
+  if (copies.length !== units.length || copies.some((c) => !c.copyText) || texts.some((t) => !t))
+    throw new Error(`no copy was built for ${key}`);
+  const all = (greeting: string) =>
+    doors.copyAllText(greeting, texts as string[], panels as SentUnit[]);
+  return {
+    copy: copies.map((c) => c.copyText).join("\n\n"),
+    page: texts.join("\n\n"),
+    "copy-all": all(GREETING),
+    "no greeting": all(""),
+  };
+}
 
 /**
  * What each layer gives for one unit, built from nothing each time. The copy layers walk the inventory page's own path:
@@ -204,28 +325,216 @@ const GREETING = "[Lời chào]";
  */
 export function outputs(
   doors: Doors,
-  { listing, unit }: Pick<Base, "listing" | "unit">,
+  base: Unnamed,
   layers: readonly Layer[],
   key = "the unit",
 ): Partial<Record<Layer, string>> {
   const out: Partial<Record<Layer, string>> = {};
   if (layers.some((l) => DATA_LAYERS.includes(l))) {
-    const data = doors.publicUnit(listing as unknown as Listing, unit as unknown as Unit);
+    const data = doors.publicUnit(
+      base.listing as unknown as Listing,
+      base.pending ? undefined : (base.unit as unknown as Unit),
+    );
     out.data = JSON.stringify(data);
     out.text = doors.publicUnitText(data, PUBLIC_UNIT_WORDS);
   }
-  if (layers.some((l) => COPY_LAYERS.includes(l))) {
-    const inventory = inventoryOf(listing, unit);
-    const catalog = doors.catalogAttributesOf(inventory);
-    const copy = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog)[0]?.copyText;
-    const sent = doors.inventorySendInput(inventory.current, doors.rowsOf(inventory), catalog);
-    const panel = sent.units[listing.id as string];
-    if (!copy || !panel?.copyText) throw new Error(`no copy was built for ${key}`);
-    out.copy = copy;
-    out.page = panel.copyText;
-    out["copy-all"] = doors.copyAllText(GREETING, [panel.copyText], [panel]);
-  }
+  if (layers.some((l) => COPY_LAYERS.includes(l))) Object.assign(out, walk(doors, [base], key));
   return Object.fromEntries(layers.map((l) => [l, out[l]]));
+}
+
+/** The same, for comparing: the copy layers for the unit alone, before another one and after it, and with no greeting. */
+function outputsInLists(
+  doors: Doors,
+  base: Unnamed,
+  layers: readonly Layer[],
+  key: string,
+  lists: Lists,
+): Partial<Record<Layer, string>> {
+  const out = layers.some((l) => DATA_LAYERS.includes(l))
+    ? outputs(doors, base, DATA_LAYERS, key)
+    : {};
+  if (layers.some((l) => COPY_LAYERS.includes(l))) {
+    const walks = lists(base).map((units) => walk(doors, units, key));
+    out.copy = walks.map((w) => w.copy).join("\n--\n");
+    out.page = walks.map((w) => w.page).join("\n--\n");
+    out["copy-all"] = walks.flatMap((w) => [w["copy-all"], w["no greeting"]]).join("\n--\n");
+  }
+  return out;
+}
+
+/** The same unit again under other ids and another code: its neighbour in the same building, at the same price. */
+const twin = (one: Unnamed, n: number): Unnamed => ({
+  ...one,
+  listing: { ...one.listing, id: `can-1${n}`, unitNumber: `[Mã ${n}]` },
+  unit: { ...one.unit, upi: `upi-1${n}` },
+});
+/** A unit in a deal: it may be among the listings a door gets, and gives no copy. */
+const IN_A_DEAL: Unnamed = {
+  listing: { ...OTHER_UNIT.listing, id: "can-3", standardStatus: "Pending" },
+  unit: { ...OTHER_UNIT.unit, upi: "upi-3" },
+};
+/** The lists of `listsWith`, the unit last and first of three alike, and beside a unit that may not go. */
+const longLists: Lists = (one) => [
+  ...listsWith(one),
+  [twin(one, 1), twin(one, 2), one],
+  [one, twin(one, 1), twin(one, 2)],
+  [IN_A_DEAL, one],
+  [one, IN_A_DEAL],
+];
+
+/** Each layer that gives a copy of a unit that may not go: one with another status, or without what it must have. */
+export function refusedCopies(
+  doors: Doors,
+  source: string,
+  on: readonly Base[] = wideBases(source),
+): string[] {
+  const status = fieldsOf(source, "Listing").find((f) => f.field === "standardStatus")!;
+  const bad = [
+    ...valuesOf(source, "Listing", status)
+      .filter((v) => v !== "Active")
+      .map((v) => ["standardStatus", v] as const),
+    ...READY_CONDITIONS.map((f) => [f, undefined] as const),
+  ];
+  const found = new Set<string>();
+  for (const [field, value] of bad)
+    for (const good of on) {
+      const base = withField(good, "Listing", field, value);
+      const say = (layer: Layer) =>
+        found.add(`a unit that may not go has a copy: ${layer} ${field} ${String(value)}`);
+      for (const units of listsWith(base)) {
+        const inventory = inventoryOf(units);
+        const catalog = doors.catalogAttributesOf(inventory);
+        const copies = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog);
+        if (copies.some((c) => c.id === base.listing.id)) say("copy");
+        const sent = doors.inventorySendInput(inventory.current, doors.rowsOf(inventory), catalog);
+        if (sent.units[base.listing.id as string]?.copyText !== undefined) say("page");
+      }
+    }
+  return [...found];
+}
+
+/**
+ * What a customer may get of one unit, written by hand from the public inputs and nothing else: the public data, and
+ * the four lines of row 16a. It calls none of the path's own code; only the number formats and the label words are shared.
+ */
+export function approved({ listing: l, unit, pending }: Unnamed): {
+  data: Record<string, unknown>;
+  text: string;
+} {
+  const u = pending ? {} : unit;
+  const w = PUBLIC_UNIT_WORDS;
+  const five = (field: string) => l[field] ?? u[field] ?? null;
+  const kind = five("propertySubType") as keyof typeof w.subType | null;
+  const bedrooms = five("bedroomsTotal") as number | null;
+  const area = five("livingArea") as number | null;
+  const direction = five("directionFaces") as string | null;
+  const furnished = (l.furnished ?? null) as keyof typeof w.furnished | null;
+  const level = Number.parseInt(String(five("floor") ?? ""), 10);
+  const floorBand = !(level > 0) ? null : level <= 10 ? "low" : level <= 20 ? "middle" : "high";
+  const building = l.buildingName ?? null;
+  const project = l.subdivisionName ?? null;
+  const price = l.listPrice as number;
+  const said = [
+    [
+      kind && w.subType[kind],
+      bedrooms !== null && `${formatCount(bedrooms)} ${w.bedrooms}`,
+      area !== null && formatArea(area),
+    ],
+    [building && `${w.building} ${String(building)}`, project && `${w.project} ${String(project)}`],
+    [
+      direction && `${w.direction} ${direction}`,
+      furnished && w.furnished[furnished],
+      floorBand && w.band[floorBand],
+    ],
+    [`${w.price} ${formatMoney(price)}`],
+  ];
+  return {
+    data: {
+      propertySubType: kind,
+      bedrooms,
+      building,
+      project,
+      livingArea: area,
+      directionFaces: direction,
+      furnished,
+      floorBand,
+      price,
+    },
+    text: said
+      .map((parts) => parts.filter(Boolean).join(" · "))
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
+
+/**
+ * The units the approved text is held against: the wide bases, and each base with no building, with every floor from 0
+ * to 60 and those that are no plain number, and with own values that are the catalog's own.
+ */
+function textBases(source: string): Base[] {
+  const floors = [...Array.from({ length: 61 }, (_, n) => String(n)), "12A", "99", "B1", "G"];
+  return [
+    ...wideBases(source),
+    ...bases(source).flatMap((base) => [
+      withField(base, "Listing", "buildingName", undefined),
+      ...floors.flatMap((floor) => [
+        withField(base, "Listing", "floor", floor),
+        withField(withField(base, "Listing", "floor", undefined), "Unit", "floor", floor),
+      ]),
+      ...[PUBLIC_INPUTS.Unit, ...PUBLIC_INPUTS.Unit.map((f) => [f])].map((same) =>
+        same.reduce((b, f) => withField(b, "Listing", f, base.unit[f]), base),
+      ),
+    ]),
+  ];
+}
+
+/** Every value but the ids replaced by a word of its own: shown to the customer, it is not in the approved text. */
+const marked = <T extends object>(of: T, keep: readonly string[]): T =>
+  Object.fromEntries(
+    Object.entries(of).map(([k, v]) => [k, keep.includes(k) ? v : `[Ô ${k}]`]),
+  ) as T;
+
+/**
+ * Each layer whose customer text is not the approved one, letter for letter, with the first unit it was seen on. The
+ * grid rows and the panel's units go in twice, as they are and with every value marked: a door may use them for the
+ * staff's own list, so nothing put into them earlier may come out here.
+ */
+export function wrongTexts(
+  doors: Doors,
+  source: string,
+  on: readonly Base[] = textBases(source),
+): string[] {
+  const found = new Map<Layer, string>();
+  for (const base of on) {
+    const hold = (layer: Layer, got: unknown, want: unknown) => {
+      if (got !== want && !found.has(layer))
+        found.set(layer, `not the approved text: ${layer}, first on the ${base.name} unit`);
+    };
+    const one = outputs(doors, base, DATA_LAYERS);
+    const want = approved(base);
+    hold("data", one.data, JSON.stringify(want.data));
+    hold("text", one.text, want.text);
+    for (const units of longLists(base)) {
+      const inventory = inventoryOf(units);
+      const go = units.filter((u) => u !== IN_A_DEAL);
+      const texts = go.map((u) => approved(u).text);
+      const catalog = doors.catalogAttributesOf(inventory);
+      const copies = doors.customerCopies(inventory.current, PUBLIC_UNIT_WORDS, catalog);
+      hold("copy", JSON.stringify(copies.map((c) => c.copyText)), JSON.stringify(texts));
+      const rows = doors.rowsOf(inventory);
+      for (const given of [rows, rows.map((r) => marked(r, ["id"]))]) {
+        const { units: sent } = doors.inventorySendInput(inventory.current, given, catalog);
+        const panels = go.map((u) => sent[u.listing.id as string]!);
+        hold("page", JSON.stringify(panels.map((p) => p.copyText)), JSON.stringify(texts));
+        const list = texts.map((t, i) => `${i + 1}. ${t}`).join("\n\n");
+        for (const p of [panels, panels.map((x) => marked(x, []))]) {
+          hold("copy-all", doors.copyAllText(GREETING, texts, p), `${GREETING}\n\n${list}`);
+          hold("copy-all", doors.copyAllText("", texts, p), list);
+        }
+      }
+    }
+  }
+  return [...found.values()];
 }
 
 /** The base with one field of one entity set. */
@@ -246,18 +555,20 @@ const FLOOR_PAIRS = Object.values(SAME_BAND);
 /**
  * Changes every internal field, one at a time, on each base, and names each that moved a layer. `compared` lists the
  * fields changed. Measured with them and not in that list: the raw floor, by two floors of each band, and the catalog's
- * five on a unit whose listing has its own.
+ * five on a unit whose listing has its own. On the wide bases when none are given.
  */
 export function leaks(
   doors: Doors,
   source: string,
   layers: readonly Layer[],
-  on: readonly Base[] = bases(source),
+  on: readonly Base[] = wideBases(source),
+  lists: Lists = listsWith,
 ): { found: string[]; compared: string[] } {
   const compared: string[] = [];
   const changes: {
     entity: Entity;
     field: string;
+    key?: string;
     values: readonly unknown[];
     behindOwn?: true;
   }[] = [];
@@ -274,6 +585,10 @@ export function leaks(
     }
     for (const pair of FLOOR_PAIRS) changes.push({ entity, field: "floor", values: pair });
   }
+  for (const { field, values } of readFields(source)) {
+    changes.push({ entity: "Unit", field, key: `UnitRead.${field}`, values });
+    compared.push(`UnitRead.${field}`);
+  }
   // The catalog's five are public only while they stand in; behind the listing's own value they are internal.
   for (const f of fieldsOf(source, "Unit"))
     if (PUBLIC_INPUTS.Unit.includes(f.field))
@@ -284,12 +599,12 @@ export function leaks(
         behindOwn: true,
       });
   const found = new Set<string>();
-  for (const { entity, field, values, behindOwn } of changes)
+  for (const { entity, field, key = `${entity}.${field}`, values, behindOwn } of changes)
     for (const base of on) {
+      if (entity === "Unit" && base.pending) continue;
       if (behindOwn && base.listing[field] === undefined) continue;
-      const key = `${entity}.${field}`;
       const [first, ...rest] = values.map((v) =>
-        outputs(doors, withField(base, entity, field, v), layers, key),
+        outputsInLists(doors, withField(base, entity, field, v), layers, key, lists),
       );
       for (const layer of layers)
         if (rest.some((other) => other[layer] !== first![layer]))
@@ -322,122 +637,177 @@ function watched<T extends object>(target: T, reads: Reads, name: (field: string
   });
 }
 
-/** Read freely: ids that only join rows, and the public inputs but the floor, of which only the band is public. */
+/** The five attributes a listing may have its own value of, and where it keeps the source of each. */
+const FIVE = PUBLIC_INPUTS.Unit;
+
+/** Read as often as a door likes: ids that only join rows, and the public inputs that come from one place only. */
 const FREE = new Set([
   "Listing.id",
   "Unit.upi",
-  "id",
-  ...(["Listing", "Unit"] as const).flatMap((e) =>
-    PUBLIC_INPUTS[e].filter((f) => f !== "floor").map((f) => `${e}.${f}`),
-  ),
+  "row id",
+  ...PUBLIC_INPUTS.Listing.filter((f) => !FIVE.includes(f)).map((f) => `Listing.${f}`),
 ]);
 
+/**
+ * How often each door may read a field for one unit, written by hand. It is never counted by running the product's own
+ * helpers: a read added inside a helper would then raise its own allowance. A door must read exactly this often. One
+ * read less is named as well, because it would leave room for a new one.
+ */
+function allowed(door: Door, base: Unnamed): Record<string, number> {
+  const five = (prefix: string, n = 1) =>
+    Object.fromEntries(FIVE.map((f) => [`${prefix}.${f}`, n]));
+  const catalog = base.pending ? {} : five("Unit");
+  const rule = {
+    ...five("Listing"),
+    ...Object.fromEntries(
+      FIVE.filter((f) => base.listing[f] !== undefined).map((f) => [`Listing.${f}Source`, 1]),
+    ),
+    ...catalog,
+  };
+  /** The send rule: the status, and what a ready listing must have (the price is a public input). */
+  const send = (n: number) => ({
+    "Listing.standardStatus": n,
+    "Listing.unitNumber": n,
+    "Listing.legalStatus": n,
+    "Listing.occupantType": n,
+  });
+  switch (door) {
+    case "rule":
+      return rule;
+    case "catalog":
+      return { "data.units": 1, "data.listingUnits": 1, ...catalog };
+    case "copy":
+      return { ...rule, ...send(1) };
+    // The page asks the send rule itself, to say why a unit cannot go, and the copy door asks it again.
+    case "page":
+      return {
+        ...rule,
+        ...send(2),
+        "row Listing.unitNumber": 1,
+        "row Listing.buildingName": 1,
+        "row transaction": 1,
+      };
+    case "copy-all":
+      return {};
+  }
+}
+
 /** Each base, and each base with one public input at another value, so a read behind a public value is reached too. */
-function variants(source: string, on: readonly Base[]): Base[] {
+export function variants(source: string, on: readonly Base[]): Base[] {
   const values = (entity: Entity, f: Field): readonly unknown[] =>
     f.field === "floor"
       ? [...FLOOR_PAIRS.map(([floor]) => floor), undefined]
-      : valuesOf(source, entity, f);
+      : [
+          ...valuesOf(source, entity, f),
+          ...PUBLIC_TRIES.filter(([field]) => field === f.field).map(([, value]) => value),
+        ];
   return on.flatMap((base) => [
     base,
     ...(["Listing", "Unit"] as const).flatMap((entity) =>
       fieldsOf(source, entity)
         .filter((f) => PUBLIC_INPUTS[entity].includes(f.field))
-        .flatMap((f) => values(entity, f).map((v) => withField(base, entity, f.field, v))),
+        .flatMap((f) => values(entity, f).map((v) => withField(base, entity, f.field, v)))
+        // Without a price a unit may not go at all.
+        .filter(({ listing }) => listing.listPrice !== undefined),
     ),
   ]);
 }
 
 /**
- * Names each internal field a door reads more often than its work needs. What it needs is counted by running that work
- * alone on the same unit: the rule needs the listing's effective attributes; the copy door needs the send rule once and
- * the redaction rule once; the page needs the send rule and the copy door, and the unit's code and transaction from the
- * grid row; «Chép tất cả» needs the texts only. So a field read behind any condition is named, whatever its value.
+ * Names each field a door reads more or less often than its line in `allowed` says, whatever the field's value: on each
+ * base and public value, with the unit alone and at each place of the longer lists. The parts of the inventory a door is
+ * given and the keys of a grid row are watched like fields, and what the catalog step hands on is passed on as it is.
  */
 export function overReads(
   doors: Doors,
   source: string,
-  on: readonly Base[] = bases(source),
+  on: readonly Base[] = [...variants(source, bases(source)), ...wideBases(source)],
 ): string[] {
   const found = new Set<string>();
-  const count = (
-    run: (w: <T extends object>(o: T, name: (f: string) => string) => T) => void,
-  ): Reads => {
-    const reads: Reads = new Map();
-    run((o, name) => watched(o, reads, name));
-    return reads;
-  };
-  const check = (door: Door, reads: Reads, need: Reads) => {
-    for (const [key, n] of reads)
-      if (!FREE.has(key) && n > (need.get(key) ?? 0))
-        found.add(`internal field read on the way to the customer: ${door} ${key}`);
-  };
-  const L = (f: string) => `Listing.${f}`;
-  const U = (f: string) => `Unit.${f}`;
-  for (const base of variants(source, on)) {
-    const listing = base.listing as unknown as Listing;
-    const unit = base.unit as unknown as Unit;
-    const id = listing.id;
-    check(
-      "rule",
-      count((w) =>
-        doors.publicUnitText(doors.publicUnit(w(listing, L), w(unit, U)), PUBLIC_UNIT_WORDS),
-      ),
-      count((w) => effectiveAttributes(w(listing, L), w(unit, U))),
-    );
-    const inventory = inventoryOf(base.listing, base.unit);
-    check(
-      "catalog",
-      count((w) =>
-        doors.catalogAttributesOf({
-          ...inventory,
-          current: [w(listing, L)],
-          units: [w(unit, U)],
-        } as unknown as InventoryData),
-      ),
-      new Map([["Unit.floor", 1]]),
-    );
-    if (notSendableWhy(listing) !== null) continue;
-    const catalog = doors.catalogAttributesOf(inventory)[id]!;
-    check(
-      "copy",
-      count((w) =>
-        doors.customerCopies([w(listing, L)], PUBLIC_UNIT_WORDS, { [id]: w(catalog, U) }),
-      ),
-      count((w) => {
-        const l = w(listing, L);
-        notSendableWhy(l);
-        doors.publicUnit(l, w(catalog, U));
-      }),
-    );
-    const row = doors.rowsOf(inventory)[0]!;
-    const needed = count((w) => {
-      const l = w(listing, L);
-      notSendableWhy(l);
-      doors.customerCopies([l], PUBLIC_UNIT_WORDS, { [id]: w(catalog, U) });
-      const r = w(row, (f) => f);
-      void [r["Listing.unitNumber"], r.transaction];
-    });
-    check(
-      "page",
-      count((w) =>
-        doors.inventorySendInput([w(listing, L)], [w(row, (f) => f)], { [id]: w(catalog, U) }),
-      ),
-      needed,
-    );
-    const panel = doors.inventorySendInput([listing], [row], { [id]: catalog }).units[id]!;
-    const shown: Record<string, string> = {
-      code: "Listing.unitNumber",
-      building: "Listing.buildingName",
-    };
-    check(
-      "copy-all",
-      count((w) =>
-        doors.copyAllText(GREETING, [panel.copyText!], [w(panel, (f) => shown[f] ?? f)]),
-      ),
-      new Map(),
-    );
-  }
+  for (const base of on)
+    for (const units of longLists(base)) {
+      const at = units.indexOf(base);
+      const id = base.listing.id as string;
+      const check = (door: Door, run: (w: typeof watched, reads: Reads) => void) => {
+        const reads: Reads = new Map();
+        run(watched, reads);
+        const may = allowed(door, base);
+        for (const key of new Set([...reads.keys(), ...Object.keys(may)])) {
+          if (FREE.has(key)) continue;
+          const [n, most] = [reads.get(key) ?? 0, may[key] ?? 0];
+          if (n > most) found.add(`internal field read on the way to the customer: ${door} ${key}`);
+          if (n < most) found.add(`a read the table allows is no longer made: ${door} ${key}`);
+        }
+      };
+      const L = (f: string) => `Listing.${f}`;
+      const U = (f: string) => `Unit.${f}`;
+      /** The list with the entry of the unit watched. */
+      const only = <T extends object>(all: readonly T[], i: number, see: (one: T) => T): T[] =>
+        all.map((x, k) => (k === i ? see(x) : x));
+
+      if (units.length === 1)
+        check("rule", (w, reads) =>
+          doors.publicUnitText(
+            doors.publicUnit(
+              w(base.listing, reads, L) as unknown as Listing,
+              base.pending ? undefined : (w(base.unit, reads, U) as unknown as Unit),
+            ),
+            PUBLIC_UNIT_WORDS,
+          ),
+        );
+      const inventory = inventoryOf(units);
+      const unitAt = inventory.units.indexOf(base.unit as never);
+      check("catalog", (w, reads) =>
+        doors.catalogAttributesOf(
+          w(
+            {
+              ...inventory,
+              current: only(inventory.current, at, (l) => w(l, reads, L)),
+              units: only(inventory.units, unitAt, (u) => w(u, reads, U)),
+            },
+            reads,
+            (f) => `data.${f}`,
+          ),
+        ),
+      );
+      const catalog = doors.catalogAttributesOf(inventory);
+      const ids = new Set(units.map((u) => u.listing.id as string));
+      for (const [key, value] of Object.entries(catalog)) {
+        if (!ids.has(key)) found.add(`the catalog step hands on more than its units: ${key}`);
+        else
+          for (const field of Object.keys(value))
+            if (!FIVE.includes(field))
+              found.add(`the catalog step hands on more than the five: ${field}`);
+      }
+      const seen = (w: typeof watched, reads: Reads) => ({
+        listings: only(inventory.current, at, (l) => w(l, reads, L)),
+        catalog: catalog[id] ? { ...catalog, [id]: w(catalog[id], reads, U) } : catalog,
+      });
+      check("copy", (w, reads) => {
+        const given = seen(w, reads);
+        doors.customerCopies(given.listings, PUBLIC_UNIT_WORDS, given.catalog);
+      });
+      const rows = doors.rowsOf(inventory);
+      check("page", (w, reads) => {
+        const given = seen(w, reads);
+        doors.inventorySendInput(
+          given.listings,
+          only(rows, at, (r) => w(r, reads, (f) => `row ${f}`)),
+          given.catalog,
+        );
+      });
+      const sent = doors.inventorySendInput(inventory.current, rows, catalog);
+      const panels = units.map((u) => sent.units[u.listing.id as string]!);
+      if (panels.some((p) => !p.copyText)) continue;
+      for (const greeting of [GREETING, ""])
+        check("copy-all", (w, reads) =>
+          doors.copyAllText(
+            greeting,
+            panels.map((p) => p.copyText!),
+            only(panels, at, (p) => w(p, reads, (f) => `panel ${f}`)),
+          ),
+        );
+    }
   return [...found];
 }
 
@@ -483,6 +853,13 @@ export function leakCells(source: string): LeakCell[] {
   };
   for (const entity of ["Listing", "Unit"] as const)
     for (const f of internalFields(source, entity)) add(entity, f);
+  for (const { field } of readFields(source)) {
+    const key = `UnitRead.${field}`;
+    cells.push(
+      { key, form: "value", layers: all, shows: (_, u) => JSON.stringify(u?.[field]) },
+      { key, form: "present", layers: all, shows: (_, u) => u?.[field] !== undefined },
+    );
+  }
   for (const f of fieldsOf(source, "Unit").filter((x) => PUBLIC_INPUTS.Unit.includes(x.field)))
     add("Unit", f, (listing) => listing[f.field] !== undefined);
   for (const entity of ["Listing", "Unit"] as const)
@@ -507,11 +884,25 @@ export function assertOnlyListed(unit: object, list: readonly string[]): void {
 
 /** The files of the path, and how a copy reads its neighbours: another copy when that file is copied too. */
 const COPIED = {
-  "public-unit.ts": { from: "src/modules/sharing/public-unit.ts", imports: [] },
+  "unit-attributes.ts": {
+    from: "src/modules/listings/unit-attributes.ts",
+    imports: [
+      ['from "../catalog"', 'from "@/modules/catalog"'],
+      ['from "./edit-rules"', 'from "@/modules/listings/edit-rules"'],
+    ],
+  },
+  "pick.ts": {
+    from: "src/modules/sharing/pick.ts",
+    imports: [['from "./send"', 'from "@/modules/sharing/send"']],
+  },
+  "public-unit.ts": {
+    from: "src/modules/sharing/public-unit.ts",
+    imports: [['from "@/modules/listings"', 'from "./unit-attributes.ts"']],
+  },
   "customer-copy.ts": {
     from: "src/modules/sharing/customer-copy.ts",
     imports: [
-      ['from "./pick"', 'from "@/modules/sharing/pick"'],
+      ['from "./pick"', 'from "./pick.ts"'],
       ['from "./public-unit"', 'from "./public-unit.ts"'],
     ],
   },
@@ -548,7 +939,7 @@ export async function brokenDoors(
   // What the page imports from the sharing module, taken from the copies.
   writeFileSync(
     join(dir, "sharing.ts"),
-    'export { customerCopies } from "./customer-copy.ts";\nexport { notSendableWhy } from "@/modules/sharing/pick";\n',
+    'export { customerCopies } from "./customer-copy.ts";\nexport { notSendableWhy } from "./pick.ts";\n',
   );
   for (const [file, { from, imports }] of Object.entries(COPIED)) {
     let text = read(from);

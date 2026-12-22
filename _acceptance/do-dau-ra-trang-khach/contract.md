@@ -72,8 +72,15 @@ Bỏ quét hình thái: `bat_khi` của hàng đã cắt đủ phạm vi (dòng 
 ## Notes
 
 - Luật sản phẩm chạm: SP-4. SP-1 và SP-3 không chạm.
-- Known limits (chủ kho chọn «Đổi cách đo» ngày 22/12, sau vòng chấm 2): phép đo đếm mỗi lần một trường nội bộ bị đọc trên đường gửi
-  khách, nên bắt được mọi kiểu lộ phải đọc thêm trường ấy, kể cả khi chỗ lộ chờ đúng một giá trị. Ba thứ mà luật ẩn hay màn vốn đã đọc
-  rồi thì chỉ đo bằng cách thử giá trị: số tầng thật (hai số tầng mỗi nấc, và tầng không có số), nơi lấy giá trị và số liệu danh mục
-  đứng sau giá trị riêng của tin rao, mã nội bộ dùng để nối căn với dòng của nó. Chỗ lộ ba thứ ấy mà chờ đúng một giá trị ngoài các
-  giá trị đã thử thì lọt. AC-4 đọc trong giới hạn này.
+- Known limits (chủ kho chọn «Đổi cách đo» ngày 22/12, sau vòng chấm 2). Phép đo giữ ba điều cùng lúc: đổi một thông tin nội bộ thì
+  chữ khách nhận không đổi; mỗi thông tin nội bộ bị đọc đúng số lần một bảng viết tay cho phép; và chữ khách nhận bằng đúng từng chữ
+  bản viết tay từ các ô công khai. Những điều sau nằm **ngoài khả năng** của cách đo này; AC-4 đọc trong giới hạn ấy:
+  1. Thông tin mà đường gửi vốn phải đọc (số tầng thật, nơi lấy số liệu, số liệu danh mục đứng sau giá trị riêng của tin rao, mã căn,
+     trạng thái, pháp lý, tình trạng ở, mã nối căn với dòng của nó) chỉ đo được bằng cách thử giá trị. Chỗ lộ chờ đúng một giá trị
+     ngoài các giá trị đã thử thì lọt.
+  2. Chỗ lộ chỉ hiện ở một giá trị công khai, một tổ hợp giá trị công khai, hay một số lượng căn chưa thử. Đã thử: bốn loại hình × mức
+     nội thất, căn studio, bốn mức giá, mọi tầng từ 0 tới 60 cùng vài tầng có chữ, căn không có toà, căn chưa có trong danh mục, gửi
+     một tới ba căn, có căn đang giao dịch đứng cạnh.
+  3. Chặng ngoài đường được đo: bước tính phí của màn đứng giữa dòng lưới và ngăn gửi, và ngăn «Gửi cho khách» trong trình duyệt (lời
+     chào mặc định, chữ chia sẻ của điện thoại). Bài của hàng 16a giữ một phần chặng sau.
+  4. Mã cố tình viết để né phép đo (vd nhận ra bản theo dõi rồi đổi cách chạy).
