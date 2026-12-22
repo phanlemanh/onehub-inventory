@@ -94,7 +94,7 @@ else
     'if (whole && (whole.read === "" || whole.rest === "")) {' 'if (whole && whole.read === "") {' \
     'field-name words noted: có ảnh/video' "$U"
   red "E1e · «đã» read as a yes" "$GUESS" \
-    'if (deal > 0 && !after.slice(0, deal).every(names)) return noAnswer;' '' \
+    'if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;' '' \
     'deal words read as yes: đã cọc' "$U"
   red "E1e · «đã» swallowed after an answer" "$GUESS" \
     'return fold(w.text) === "da" && dealWordsAt(words.slice(i + 1).map((x) => x.text)) > 0;' \

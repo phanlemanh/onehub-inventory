@@ -105,10 +105,17 @@ const DEAL_PHRASES: readonly (readonly string[])[] = [
 /** Words that fold to a deal word and mean something else: «bàn giao» is a handover, «thuế» a tax. */
 const NO_DEAL_WORDS = new Set(["bàn", "thuế"]);
 
-/** How many of the first words make a deal phrase, 0 when none does. Words come as written, so an accent still counts. */
+/** A word less the marks written on it: «cọc?» and «(cọc)» are «cọc». */
+export const bareWord = (word: string): string => word.replace(/\p{P}+/gu, "");
+
+/**
+ * How many of the first words make a deal phrase, 0 when none does. Words come as written, so an accent still counts and
+ * a mark on a word does not.
+ */
 export function dealWordsAt(words: readonly string[]): number {
-  const folded = words.slice(0, 2).map(fold);
-  if (NO_DEAL_WORDS.has((words[0] ?? "").normalize("NFC").toLowerCase())) return 0;
+  const bare = words.slice(0, 2).map(bareWord);
+  const folded = bare.map(fold);
+  if (NO_DEAL_WORDS.has((bare[0] ?? "").normalize("NFC").toLowerCase())) return 0;
   if (folded[0] === "ban" && folded[1] === "giao") return 0;
   return DEAL_PHRASES.find((p) => p.every((word, i) => folded[i] === word))?.length ?? 0;
 }

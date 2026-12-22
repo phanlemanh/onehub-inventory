@@ -37,6 +37,10 @@ describe("readYesNoPart meaning", () => {
     { raw: "đã bàn giao", field: OWNER, value: true, read: "đã", rest: "bàn giao" },
     { raw: "da ban giao", field: OWNER, value: true, read: "da", rest: "ban giao" },
     { raw: "đã thuế", field: OWNER, value: true, read: "đã", rest: "thuế" },
+    // A mark on the deal word changes nothing about what it says; in a field of that name the mark still goes to the note.
+    { raw: "đã cọc?", field: OWNER, value: null, read: "", rest: "đã cọc?" },
+    { raw: "đã (cọc)", field: OWNER, value: null, read: "", rest: "đã (cọc)" },
+    { raw: "đã cọc?", field: "Đã cọc", value: true, read: "đã", rest: "cọc?" },
     { raw: "DA COC", field: OWNER, value: null, read: "", rest: "DA COC" },
   ])("$raw in field «$field» → $value, read «$read», rest «$rest»", ({ raw, field, ...want }) => {
     expect(readYesNoPart(raw, field)).toEqual(want);
@@ -223,6 +227,8 @@ const MATRIX: readonly Row[] = [
     { cell: `đã ${deal}`, field: `Đã ${deal}`, value: true },
   ]),
   { cell: "đã bán cho khách quen", value: null, note: "đã bán cho khách quen" },
+  { cell: "đã cọc!", value: null, note: "đã cọc!" },
+  { cell: "có đã cọc!", value: true, note: "đã cọc!" },
   { cell: "đã cọc, đã bán", value: null, note: "đã cọc", sold: true },
   { cell: "đã bán, đã cọc", value: null, note: "đã cọc", sold: true },
   { cell: "đã bán, có sổ", value: true, note: "sổ", sold: true },

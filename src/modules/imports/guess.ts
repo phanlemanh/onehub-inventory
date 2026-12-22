@@ -4,7 +4,7 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
-import { dealWordsAt, fieldReadsOf, noDataHeadOf } from "./split-cell";
+import { bareWord, dealWordsAt, fieldReadsOf, noDataHeadOf } from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -140,7 +140,8 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
   const names = (w: CellWord) => named.has(fold(w.text));
   const after = words.slice(1);
   const deal = fold(word) === "da" ? dealWordsAt(after.map((w) => w.text)) : 0;
-  if (deal > 0 && !after.slice(0, deal).every(names)) return noAnswer;
+  const inName = (w: CellWord) => named.has(fold(bareWord(w.text)));
+  if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;
   const again = againAfter(words, value);
   const left = after.slice(again);
   const denied = left.some((w) => w.marked && readYesNoWord(w.text) === !value);
