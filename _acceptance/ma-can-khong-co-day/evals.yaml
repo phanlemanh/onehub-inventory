@@ -29,7 +29,7 @@ evals:
     layer: backend-effect
     long_running: 30
     paths: ["src/modules/catalog/**", "db/**", "tests/db/ma-can-khong-co-day.db.test.ts", "tests/fixtures/danh-muc/**"]
-    expected: "exit 0; lệnh nạp thật trên Postgres: số dãy trước và sau bằng nhau; từng căn đọc bằng SQL bằng đáp án viết trước; nạp lần hai 0 dòng; căn có sẵn khác về dãy được nêu tên mà không đổi; khoá căn đã thuộc dự án khác thì từ chối và danh mục giữ nguyên từng dòng. Chiều đỏ: sinh dãy ẩn → 'load added a building'; hạ mã gốc thành chữ thường → 'original code changed'; bỏ phép so dự án → 'unit of another project taken as known'."
+    expected: "exit 0; lệnh nạp thật trên Postgres: số dãy trước và sau bằng nhau; từng căn đọc bằng SQL bằng đáp án viết trước; nạp lần hai 0 dòng, kể cả tệp chỉ viết khác hoa thường; căn có sẵn khác về dãy được nêu tên mà không đổi; khoá căn đã thuộc dự án khác thì từ chối và danh mục giữ nguyên từng dòng. Chiều đỏ: sinh dãy ẩn → 'load added a building'; hạ mã gốc thành chữ thường → 'original code changed'; khoá giữ hoa thường → 'same code in two loads made two units'; bỏ phép so dự án → 'unit of another project taken as known'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -51,7 +51,7 @@ evals:
     layer: backend-effect
     long_running: 30
     paths: ["src/modules/catalog/**", "tests/db/ma-can-khong-co-day.db.test.ts"]
-    expected: "exit 0; qua cửa thật của danh mục trên Postgres, hai dự án cùng một mã: kèm dự án ra đúng căn; chữ thường, khoảng trắng quanh gạch, gạch dài ra cùng căn; không kèm dự án ra 'needs project' và 0 căn; mã không có ở đâu vẫn là không thấy. Chiều đỏ: bỏ lọc dự án → 'code found a unit of another project'."
+    expected: "exit 0; qua cửa thật của danh mục trên Postgres, hai dự án cùng một mã: kèm dự án ra đúng căn; chữ thường, khoảng trắng quanh gạch, gạch dài ra cùng căn; không kèm dự án ra 'needs project' và 0 căn; mã không có ở đâu vẫn là không thấy. Ma trận viết trước, mỗi ô một assert: mã chỉ là căn hộ | chỉ là căn không dãy | có ở cả hai × không dự án | dự án của căn hộ | dự án của căn không dãy | dự án sàn tự tạo. Chiều đỏ: bỏ lọc dự án → 'code found a unit of another project'; để căn hộ thắng khi mã có ở cả hai → 'apartment-like code matched another project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -62,7 +62,7 @@ evals:
     layer: backend-effect
     long_running: 30
     paths: ["src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "tests/db/ma-can-khong-co-day.db.test.ts"]
-    expected: "exit 0; ba lúc tự khớp, mỗi lúc một ca; mã dạng B12-07-08 có căn hộ cùng mã ở dự án khác vẫn khớp vào căn của dự án đã gán; căn chưa có dự án vẫn chờ; băm các dòng của sàn B trước và sau bằng nhau. Chiều đỏ: giữ điều kiện mã hai phần → 'waiting unit with an apartment-like code never matched'; khớp không cần dự án → 'matched without a project'."
+    expected: "exit 0; ba lúc tự khớp, mỗi lúc một ca; mã dạng B12-07-08 có căn hộ cùng mã ở dự án khác vẫn khớp vào căn của dự án đã gán; căn chưa có dự án vẫn chờ; dòng nạp có mã ở cả hai loại thì màn xem trước hỏi, 0 căn được gắn; băm các dòng của sàn B trước và sau bằng nhau. Chiều đỏ: giữ điều kiện mã hai phần → 'waiting unit with an apartment-like code never matched'; khớp không cần dự án → 'matched without a project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -71,7 +71,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E7
     paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts"]
-    expected: "exit 0; cây, bộ lọc của nơi, phép nhận lại nơi và tên nhóm trên dữ liệu có hai phân khu không dãy, một phân khu có cả hai loại, một dự án không phân khu, hai dự án có phân khu cùng tên và một căn không biết dự án: số căn, bộ lọc, nơi đang mở và nhóm bằng đáp án viết trước; lưới không truyền tuỳ chọn mới thì nhóm như cũ. Chiều đỏ: lọc như hôm nay → 'opening a complex shows the whole project'; bỏ phân khu khỏi khoá nơi → 'two complexes read as one place'; bỏ dự án khỏi tên nhóm trùng → 'two projects share one group'."
+    expected: "exit 0; cây, bộ lọc của nơi, phép nhận lại nơi và tên nhóm trên dữ liệu có hai phân khu không dãy, một phân khu có cả hai loại, một dự án không phân khu, hai dự án có phân khu cùng tên một căn hộ chờ có dự án, một phân khu trùng tên một toà và một căn không biết dự án; địa chỉ nơi cũ lấy từ hàm sinh địa chỉ ở chỗ rời nhánh chính: số căn, bộ lọc, nơi đang mở và nhóm bằng đáp án viết trước; lưới không truyền tuỳ chọn mới thì nhóm như cũ. Chiều đỏ: lọc như hôm nay → 'opening a complex shows the whole project'; bỏ phân khu khỏi khoá nơi → 'two complexes read as one place'; bỏ dự án khỏi tên nhóm trùng → 'two projects share one group'; đổi khoá của nơi cũ → 'old place address opens another place'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
@@ -79,19 +79,20 @@ evals:
     covers: [AC-8]
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E8
-    paths: ["src/modules/listings/**", "tests/ma-can-khong-co-day*.test.ts"]
-    expected: "exit 0; tên căn trong tóm tắt và nhật ký, hàng trường của hồ sơ, câu so giá, tin báo sai căn và bộ đoán loại hình trên một căn không dãy bằng đáp án viết trước. Chiều đỏ: trả lại câu ghép tên toà → 'unit has an empty name in the log'; trả lại dòng toà → 'empty building line in the report'; bỏ phép xử căn không toà ở bộ đoán → 'subtype guess fails on a unit without a building'."
+    long_running: 30
+    paths: ["src/modules/listings/**", "tests/ma-can-khong-co-day*.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts"]
+    expected: "exit 0; tên căn trong tóm tắt và nhật ký, hàng trường của hồ sơ, câu so giá, tin báo sai căn và bộ đoán loại hình trên căn không dãy nạp bằng lệnh nạp thật và đọc bằng readInventory (toà trống hẳn ở danh mục, chữ rỗng ở tin rao) bằng đáp án viết trước. Chiều đỏ: trả lại câu ghép tên toà → 'unit has an empty name in the log'; trả lại dòng toà → 'empty building line in the report'; bỏ phép xử căn không toà ở bộ đoán → 'subtype guess fails on a unit without a building'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
     criterion: AC-7
-    covers: [AC-6, AC-7, AC-8]
+    covers: [AC-6, AC-7, AC-8, AC-9]
     executor: script
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E9
     layer: backend-effect
     long_running: 50
     paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "src/modules/catalog/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts"]
-    expected: "exit 0; trình duyệt trên Postgres của dãy, 360, 414, 1024, 1440: nạp danh mục mẫu, gán dự án cho căn chờ, mở từng nơi của cây, nhóm, gõ mã trọn và số trần, mở hồ sơ; axe không lỗi nặng, sáng và tối. Chiều đỏ: để phân khu trống → 'complex <tên> lists <n> units, expected <m>'."
+    expected: "exit 0; trình duyệt trên Postgres của dãy, 360, 414, 1024, 1440: nạp danh mục mẫu, gán dự án cho căn chờ, mở từng nơi của cây, nhóm, gõ mã trọn và số trần, mở hồ sơ; mở «Gửi cho khách» cho một căn không dãy và một căn có dãy rồi đọc phần chép: không mã căn, không dấu ngăn thừa, căn có dãy vẫn hiện tên dãy; axe không lỗi nặng, sáng và tối. Chiều đỏ: để phân khu trống → 'complex <tên> lists <n> units, expected <m>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E10
@@ -135,8 +136,9 @@ evals:
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E13
     layer: backend-effect
+    long_running: 30
     paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts"]
-    expected: "exit 0; phần chép cho khách và dữ liệu trang khách của một căn không dãy, dựng bằng hàm thật: không chứa mã căn, số căn, chữ rỗng hay gạch thừa; đối chứng dương: căn có dãy vẫn hiện tên dãy. Chiều đỏ: đưa mã vào phần chép → 'unit code in the customer text'; để toà rỗng đi qua → 'empty building in the customer text'."
+    expected: "exit 0; phần chép cho khách và dữ liệu công khai của một căn không dãy, đọc từ cơ sở dữ liệu rồi dựng bằng hàm thật: không chứa mã căn, số căn, chữ rỗng hay gạch thừa; đối chứng dương: căn có dãy vẫn hiện tên dãy. Chiều đỏ: đưa mã vào phần chép → 'unit code in the customer text'; để toà rỗng đi qua → 'empty building in the customer text'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14

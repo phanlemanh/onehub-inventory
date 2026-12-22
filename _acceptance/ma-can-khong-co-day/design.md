@@ -68,7 +68,8 @@ Hồ sơ viết theo A.
 
 **Khoá tự nhiên của căn (UPI)** giữ công thức hôm nay, dự án nối mã bằng gạch. Với mã nhiều phần, hai dự án có thể ra cùng
 một khoá: dự án `mau` mã `thoi-1-2` và dự án `mau-thoi` mã `1-2`. Lệnh nạp hôm nay sẽ coi căn của dự án kia là căn đã có.
-Nên lệnh nạp so dự án của căn đã có, khác thì từ chối cả lần nạp và nêu hai dự án. Không đổi công thức vì khoá đã phát ra
+Nên lệnh nạp so dự án của căn đã có, khác thì từ chối cả lần nạp và nêu hai dự án. Khoá viết chữ thường, nên tệp sau chỉ
+khác hoa thường vẫn là căn đã có. Mã đã nạp thì không đổi được trong hàng này: nạp sai mã thật thì mỗi căn thành hai. Không đổi công thức vì khoá đã phát ra
 thì không đổi.
 
 ## 4. Tra mã và khớp căn chờ
@@ -76,6 +77,8 @@ thì không đổi.
 - Biết dự án: chuẩn hoá mã gõ (hoa thường, khoảng trắng quanh gạch, gạch dài) rồi tra theo thứ tự có sẵn, mã riêng của sàn
   trước, mã gốc sau. Ra đúng một căn của dự án ấy.
 - Chưa biết dự án: không trả căn thấp tầng nào, như luật hiện có. Mã là mã gốc của căn thấp tầng thì trả lời «cần dự án».
+- Chưa biết dự án mà mã vừa là căn hộ của một dự án, vừa là căn không dãy của dự án khác: trả lời «cần dự án», không tự lấy
+  căn hộ. Màn xem trước của lần nạp hỏi người, không tự gắn, vì căn đã khớp nhầm thì không gỡ được. Mã chỉ là căn hộ thì như cũ.
 - `UNIT_CODE_FORMS` và `LOW_RISE_CODE` không thêm khuôn nào.
 - Căn chờ đã có dự án tự khớp ở ba lúc đã có: gán dự án, nạp tệp, sau lần nạp danh mục.
 - Mã giống căn hộ của căn chờ đã có dự án: `lookupManyInCompany` tra lại trong dự án của căn chờ, thay điều kiện «mã hai
@@ -88,16 +91,18 @@ thì không đổi.
   đủ cả hai. Bộ lọc của nơi, phép nhận lại nơi từ bộ lọc, và địa chỉ của nơi cùng biết thêm cột Phân khu.
 - **Nhóm theo Toà (Hỏi-3):** căn không có toà vào nhóm mang tên phân khu, không có thì tên dự án. Lưới nhận thêm một tuỳ
   chọn «tên nhóm khi ô trống»; lưới khác không truyền thì như cũ. Hai dự án có phân khu cùng tên thì tên nhóm kèm dự án.
-  Căn chờ khớp đã có dự án cũng vào nhóm tên dự án; chưa có dự án thì vẫn ở «Chưa ghi».
+  Căn chờ khớp đã có dự án mà chưa ghi toà, căn hộ cũng vậy, sang nhóm tên dự án; chưa có dự án thì vẫn ở «Chưa ghi».
 - **Hồ sơ căn:** đủ trường thấp tầng, không có dòng Dãy. So giá nói «Căn này không thuộc dãy nào nên chưa có căn để so».
 - **Tìm:** gõ mã trọn, hoặc số trần, ra căn như luật hiện có.
 - **Tin báo sai căn:** không có toà thì bỏ dòng Toà.
-- **Trang khách và phần chép:** toà trống thì bỏ, không gạch thừa; mã căn vẫn không ra (SP-4).
+- **Phần gửi cho khách:** toà trống thì bỏ, không gạch thừa; mã căn vẫn không ra (SP-4). Kho chưa có trang khách; khi có, trang
+  dùng cùng cửa dữ liệu công khai này.
 
 ## 6. Đường của căn (Hỏi-2)
 
 Mỗi căn trong danh mục đã có cột tên đường, loại đường, bề rộng (DT-4). Căn không dãy đọc giá trị của chính nó, không có thì
-trống. Không thêm cột.
+trống. Không thêm cột, và tệp danh mục chưa nhận tên đường (OOS-4). Ô tên đường vì vậy
+trống tới khi có hàng cho danh mục nhận nó. Loại đường và bề rộng thì Đầu chủ đã tự ghi được ở hồ sơ căn (DT-8).
 
 ## 7. Đổi ontology
 

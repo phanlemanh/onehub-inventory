@@ -30,26 +30,29 @@ Dữ liệu mẫu mang nhãn [MAU], mã dạng `MauThoiDai-LK-9M-101`; không d�
   không tăng; nạp lần hai không thêm dòng nào. Tệp nói khác về dãy của căn đã có thì căn giữ nguyên và lệnh nêu căn ấy.
 - AC-2: Given tệp sai (số căn không phải phần cuối của mã, mã trùng kể cả chỉ khác hoa thường, mã trùng một căn có dãy, phân
   khu lạ, mã có «/», cột ngoài khuôn), When chạy lệnh nạp, Then lệnh từ chối cả tệp trước khi nối cơ sở dữ liệu, nêu chỗ và
-  lý do. Given khoá căn đã thuộc một dự án khác, When nạp, Then lệnh từ chối cả lần nạp và nêu hai dự án. Cả hai ca danh mục
-  không đổi.
+  lý do. Given căn đã có mà tệp sau chỉ viết khác hoa thường, When nạp, Then không sinh căn thứ hai. Given khoá căn đã thuộc một dự án khác, When nạp, Then lệnh từ chối cả lần nạp và nêu hai dự án. Danh mục không
+  đổi ở mọi ca.
 - AC-3: Given bảng danh mục sau migration, When ghi thẳng một căn hộ không toà, một căn chỉ có một trong hai cột dãy, một căn
   không dãy có trục, một căn không dãy trỏ dự án không có, hay một căn không dãy trỏ phân khu của dự án khác, Then cơ sở dữ
   liệu từ chối từng ca; mọi căn có trước migration giữ nguyên từng giá trị.
 - AC-4: Given cùng một mã trọn ở hai dự án, When tra kèm dự án, Then ra đúng căn của dự án ấy, dù gõ chữ thường, có khoảng
-  trắng quanh gạch hay gạch dài; When tra không kèm dự án, Then không ra căn nào và nói cần dự án.
-- AC-5: Given bảng ca mã căn hộ và mã dãy-số đang có, When tra, Then từng mã ra đúng kết cục cũ; `LK-101` và `LK9M-101` là căn
+  trắng quanh gạch hay gạch dài; When tra không kèm dự án, Then không ra căn nào và nói cần dự án, kể cả khi mã ấy cũng là một
+  căn hộ của dự án khác. (cross-layer)
+- AC-5: Given bảng ca mã căn hộ và mã dãy-số đang có, không trùng mã căn không dãy nào, When tra, Then từng mã ra đúng kết cục cũ; `LK-101` và `LK9M-101` là căn
   không dãy của một dự án thì tra trong dự án ấy ra đúng căn.
 - AC-6: Given căn chờ khớp của sàn mang mã ngoài khuôn và đã có dự án, When gán dự án, nạp tệp có mã ấy, hay sau một lần nạp
   danh mục, Then căn tự khớp khi danh mục có đúng một căn trong dự án ấy, kể cả mã trông giống căn hộ của dự án khác; căn chưa
-  có dự án vẫn chờ; sàn khác không đổi dòng nào. (cross-layer)
+  có dự án vẫn chờ; dòng nạp mang mã có ở cả căn hộ lẫn căn không dãy thì hỏi người, không tự gắn; sàn khác không đổi dòng
+  nào. (cross-layer)
 - AC-7: Given Bảng hàng có căn không dãy ở hai phân khu, ở một phân khu có cả dãy, và ở một dự án không phân khu, When Đầu chủ
   mở từng nơi trên cây, lọc và nhóm theo Toà, Then mỗi nơi mở ra đúng căn của nơi ấy và mục ấy sáng lên; căn không có toà nằm
   ở nhóm mang tên phân khu, không có thì tên dự án; hai dự án có phân khu cùng tên là hai nhóm; căn không biết dự án ở nhóm
-  «Chưa ghi». (cross-layer)
+  «Chưa ghi»; căn chờ khớp đã có dự án mà chưa ghi toà theo cùng cách nhóm ấy. Địa chỉ của nơi đã lưu trước hàng này mở ra
+  đúng nơi cũ. (cross-layer)
 - AC-8: Given một căn không dãy, When Đầu chủ gõ mã trọn hay số trần ở ô tìm rồi mở hồ sơ, Then hồ sơ có đủ trường của căn
   thấp tầng, không dòng Dãy, thẻ so giá nói căn không thuộc dãy nào; tóm tắt lần nạp và nhật ký gọi căn bằng mã; tin báo sai
   căn không có dòng Toà trống. (cross-layer)
-- AC-9: Given một căn không dãy được chép hay gửi cho khách, When đọc phần chép và trang khách, Then không có mã căn, không có
+- AC-9: Given một căn không dãy, When Đầu chủ mở «Gửi cho khách» rồi chép hay gửi, và khách đọc phần nhận được, Then không có mã căn, không có
   chữ rỗng hay gạch thừa ở chỗ toà. (cross-layer)
 - AC-10: Given hai sàn và các vai, When chạy bộ kiểm cách ly và trọn bộ bài cơ sở dữ liệu, Then xanh; vai API vẫn không ghi
   được danh mục; bài cũ của căn hộ và căn có dãy xanh mà không sửa kỳ vọng nào.
@@ -63,7 +66,7 @@ Quét bằng `morphological-scan`, khuôn entity-feature trên thực thể Unit
 - Trục B — chỗ đứng: có phân khu | phân khu có cả dãy | không phân khu [thước CE: hai loại nút của `catalog_nodes`]
 - Trục C — đường vào: tệp danh mục | gán dự án | nạp tệp | sau lần nạp danh mục [thước CE: các chỗ gọi `resolveUnitCode`]
 - Trục D — chỗ đọc: lưới | cây | nhóm | tìm | hồ sơ | so giá | đoán loại hình | tóm tắt nạp, nhật ký | tin báo sai | phần
-  chép, trang khách [thước CE: grep `building_key|building_name|buildingName` trên `src`, 22/12]
+  chép và gửi cho khách [thước CE: grep `building_key|building_name|buildingName` trên `src`, 22/12]
 - Core: A × C (AC-1, 2, 4, 5, 6), B × D (AC-7, 8, 9), ràng buộc bảng (AC-3), không đổi cái cũ và cách ly (AC-10).
 - Later: OOS-1 tới OOS-6. Never: dãy giả trong danh mục; khuôn đọc mã đoán từ hình dạng chữ.
 
@@ -93,5 +96,8 @@ Quét bằng `morphological-scan`, khuôn entity-feature trên thực thể Unit
   - Hỏi-2 lối khác (đường ở phân khu): thêm cột đường cho phân khu, thêm một tiêu chí; đổi ontology `Complex`.
   - Hỏi-3 lối khác (một nhóm chung): AC-7 đổi vế nhóm, bỏ phần sửa lưới chung.
   - Hỏi-4 có danh sách thật: dùng để đối chiếu khuôn mã trước khi dựng; danh sách không vào kho công khai.
+- Hàng này không đưa căn thật nào vào danh mục: lập và nạp tệp thật là việc riêng, chờ nguồn chủ kho duyệt.
+- Mã đã nạp thì hàng này không có đường đổi; nạp sai khuôn mã thì mỗi căn thật thành hai căn danh mục.
+- Kho chưa có trang khách; AC-9 đo phần chép và gửi đang có, dùng cùng cửa dữ liệu công khai.
 - Đổi ontology: `Unit.buildingKey` và `Unit.buildingName` hết bắt buộc, thêm luật `unit-without-row`.
 - E9 và E10 đo trên dữ liệu mẫu; chưa có danh mục thật để thử.
