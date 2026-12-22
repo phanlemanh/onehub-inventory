@@ -10,8 +10,7 @@
 //     separator, and the text of a unit in a row still names the row.
 // Fixtures are written as the database owner; what the person does goes through the screen and /api/v1. Sample data only.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
@@ -32,6 +31,7 @@ import { dungYen } from "../e2e/dung-yen";
 import { panelOf, seen, standInDevice, stripOf, tickShown } from "../e2e/gui-link-chon";
 import { closePhoneSheet, isPhone, phoneFilterBox, regionReady } from "../e2e/phone-list";
 import { chupAnh, themKieu } from "../e2e/sua-trang";
+import { tempDir } from "../support/temp-dir";
 import { reachPlaceIn } from "./cot-trai-mo";
 import { signInWithCode } from "./dang-nhap-vai";
 
@@ -87,7 +87,7 @@ async function one<T>(text: string, values: unknown[]): Promise<T> {
 /** Loads the project by the command `make nap-danh-muc` runs; the widths share one catalog, so one loads at a time. */
 async function loadCatalog(): Promise<void> {
   const LOCK = 20261222;
-  const dir = mkdtempSync(join(tmpdir(), "ma-can-khong-co-day-"));
+  const dir = tempDir("ma-can-khong-co-day-");
   await owner.query("select pg_advisory_lock($1)", [LOCK]);
   try {
     copyFileSync("tests/fixtures/danh-muc/khong-co-day.json", join(dir, "khu.json"));
@@ -106,7 +106,6 @@ async function loadCatalog(): Promise<void> {
     if (run.status !== 0) throw new Error(`catalog not loaded: ${run.stdout}${run.stderr}`);
   } finally {
     await owner.query("select pg_advisory_unlock($1)", [LOCK]);
-    rmSync(dir, { recursive: true, force: true });
   }
 }
 
