@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Break tests of cho-ngan-mo-xong-that: each lot takes one condition of the new waits away, runs only the cases aimed at
+# Break tests of cho-ngan-mo-xong-that: each lot takes one condition of the new waits away (the
+# first takes the whole end state away), runs only the cases aimed at
 # it at the four sizes, and restores settle.ts. A lot passes when every run of every aimed case is red with that case's
 # own message (pha-doc.mjs). Run from the repository root, on a mini slot.
 set -uo pipefail
@@ -8,6 +9,7 @@ cd "$RANG/../../.."
 export NO_COLOR=1 DATABASE_URL= ANTHROPIC_API_KEY=
 F=tools/e2e_templates/settle.ts
 SPEC=tests/e2e/settle.spec.ts
+git diff --quiet HEAD -- "$F" || { echo "pha: $F has uncommitted changes" >&2; exit 9; }
 OUT=.acceptance-runs/cho-ngan-mo-xong-that/pha
 mkdir -p "$OUT"
 GOC="$OUT/settle.goc.ts"
@@ -29,6 +31,7 @@ lot() { # name, then one «title=>message» for each aimed case
   local name=$1 grep="" aim
   shift
   for aim in "$@"; do grep="$grep|${aim%%=>*}"; done
+  rm -f "$OUT/$name.json" # a run that dies early must not pass on an older report
   PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/$name.json" npx playwright test "$SPEC" --reporter=json \
     --grep "(${grep#|})( @cho)?\$" >/dev/null 2>"$OUT/$name.err"
   if said=$(node "$RANG/pha-doc.mjs" "$OUT/$name.json" 4 "$@"); then echo "lo $name DAT: $said"
@@ -61,9 +64,12 @@ lot mot-lan-bam "ngan bam tre=>ngan bi dong lai"
 edit '        holders.every(' '        ([] as Element[]).every(' || exit 9
 lot phan-tu-cha "bang trong toast=>toast chua hien xong"
 
-edit '    while (!(await settledOrGone(locator, until - Date.now())));' '    void until;' || exit 9
-lot bang-cho-dung "bang chua dung=>bang mat mang: chua dung" "bang chay muon=>bang chua chay xong"
+edit '    while (!(await settledOrGone(locator, until)));' '    void until;' || exit 9
+lot bang-cho-dung "bang chua dung=>Received: +null" "bang chay muon=>bang chua chay xong"
 
 edit '      if (!el.isConnected) return "gone";' '' || exit 9
 lot bang-bi-thay "bang bi thay giua chung=>bang thay roi ma ham cho khong thay"
+edit 'throw new Error("ngan khong mo")' 'throw new Error("khong mo")' || exit 9
+edit 'throw new Error("ngan chua dung")' 'throw new Error("chua dung")' || exit 9
+lot chuoi-nem "ngan khong mo=>Received: +\"khong mo\"" "ngan chua dung=>Received: +\"chua dung\""
 exit $ok

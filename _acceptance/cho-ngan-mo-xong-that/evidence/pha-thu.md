@@ -32,14 +32,14 @@ Chạy ca này 20 lần ở bốn khổ, bóp CPU ×4, 8 worker. Hai lượt đ�
 `openSheet` làm đúng; trang hỏng vì ca gỡ gốc khỏi một trang React đang sống. Ngoài đời `<html>` chỉ vắng trước khi có
 React. Từ 4dcd3f8ab ca chạy trên một trang tĩnh và kiểm rằng `<html>` vắng thật lúc gọi hàm chờ.
 
-## Sau vòng chấm 1 (22/12): bảy lô, mỗi lô một điều kiện
+## Sau vòng chấm 1 (22/12): bảy lô
 
 Các bảng ở trên là của bàn cũ. Bàn cũ đạt khi chỉ một lượt đỏ; bàn mới (`pha.sh` với `pha-doc.mjs`) đọc báo cáo JSON và đòi mọi lượt
 của mọi ca nhắm đều đỏ, mỗi ca với thông điệp của chính nó. Chạy trên Studio, bốn khổ:
 
 | Lô | Gỡ điều kiện | Ca nhắm | Đỏ đúng thông điệp |
 | --- | --- | --- | --- |
-| trang-thai-cuoi | `openSheet` xét trạng thái cuối, giữ hai khung | ngan mo khi khung tre, ngan truot vao muon | 8 / 8 |
+| trang-thai-cuoi | `openSheet` xét trạng thái cuối và giữ hai khung (gỡ cả nhóm cùng lúc) | ngan mo khi khung tre, ngan truot vao muon | 8 / 8 |
 | cho-hydrate | chờ `data-hydrated` | ngan truoc hydrate | 4 / 4 |
 | chua-co-trang | `documentElement` có `?.` | ngan khi chua co trang | 4 / 4 |
 | mot-lan-bam | chỉ bấm khi chưa có ngăn | ngan bam tre | 4 / 4 |

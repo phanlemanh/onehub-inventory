@@ -17,7 +17,7 @@ echo "tong lan chay qua: ${total:-0}"
 
 # Late frames, not the CPU throttle, open the gap the old wait returns in (evidence of 22/12): 150 ms a frame.
 ctl=$(CHO_DOI_CHUNG=1 CHO_KHUNG_TRE=150 npx playwright test "$SPEC" --grep "cho ngan ngan mo( |$)" "${LOAD[@]}" 2>&1); crc=$?
-red=$(printf '%s\n' "$ctl" | grep -cE 'running animations after openSheet|ngan chua mo xong' || true)
+red=$(printf '%s\n' "$ctl" | sed $'s/\033\\[[0-9;]*m//g' | grep -cE '^ +Error: (running animations after openSheet|ngan chua mo xong)' || true)
 echo "doi chung (ham cu, khung tre 150 ms): ma thoat $crc, $red dong do ghim"
 if [ "$crc" -eq 0 ] || [ "$red" -eq 0 ]; then
   echo "tai khong tai hien loi" >&2

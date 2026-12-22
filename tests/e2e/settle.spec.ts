@@ -97,7 +97,8 @@ const release = (page: Page) =>
  * Injected before the page loads: every frame callback of the page runs `ms` later, as on a loaded machine where frames
  * come late against Playwright's commands. CPU throttling does not show the gap between a sheet being attached and its
  * transition starting; late frames do (evidence of 22/12, side-session-notes/phan-tich-e2e-devtools). With `heldAt`, no
- * frame callback runs once an element matches it.
+ * frame callback of the page runs once an element matches it. Only frames asked for by the page's own scripts are late:
+ * Playwright's polling asks through the same function, and held with the rest it could never read the page again.
  */
 const LATE_FRAMES = ({ ms, heldAt }: { ms: number; heldAt?: string }) => {
   const raf = window.requestAnimationFrame.bind(window);
@@ -107,13 +108,15 @@ const LATE_FRAMES = ({ ms, heldAt }: { ms: number; heldAt?: string }) => {
     open = true;
     for (const cb of waiting.splice(0)) raf(cb);
   };
-  window.requestAnimationFrame = (cb) =>
-    raf(() =>
+  window.requestAnimationFrame = (cb) => {
+    if (!new Error().stack?.includes("/_next/")) return raf(cb);
+    return raf(() =>
       setTimeout(() => {
         if (heldAt && !open && document.querySelector(heldAt)) waiting.push(cb);
         else raf(cb);
       }, ms),
     );
+  };
 };
 const LATE_MS = 150;
 
@@ -357,7 +360,7 @@ test.describe("cho ngan, trang tinh", () => {
     await page.setContent(SHEET_PAGE);
     // The page as right after a navigation commits: no <html> (E6 under load, 22/12: a wait that read
     // `document.documentElement` threw and gave up at once). It comes back, already hydrated, only once the call has been
-    // made: Playwright runs the commands of a page in order, so the wait's first read finds no <html>.
+    // made. The half second is for the wait's first read to land; the right wait passes however long it is.
     await suaTrang(page, () => {
       const html = document.documentElement;
       html.remove();

@@ -72,9 +72,15 @@ export async function openSheet(page: Page): Promise<void> {
 }
 
 /** Waits on the element `locator` finds now: true once it is settled, false when the page took it away meanwhile. */
-async function settledOrGone(locator: Locator, timeout: number): Promise<boolean> {
-  if (timeout <= 0) throw new Error("not settled in time");
-  const handle = await locator.elementHandle({ timeout });
+async function settledOrGone(locator: Locator, until: number): Promise<boolean> {
+  const left = () => {
+    const ms = until - Date.now();
+    if (ms <= 0) throw new Error("not settled in time");
+    return ms;
+  };
+  // Again for an element the page put in place of the first: the new one has to show too.
+  await expect(locator).toBeVisible({ timeout: left() });
+  const handle = await locator.elementHandle({ timeout: left() });
   if (!handle) return false;
   // A count left by an earlier call must not count for this one.
   await handle.evaluate((el) => delete (el as Element & { choKhung?: number }).choKhung);
@@ -107,7 +113,7 @@ async function settledOrGone(locator: Locator, timeout: number): Promise<boolean
       return held.choKhung >= 2 ? "settled" : false;
     },
     handle,
-    { timeout, polling: "raf" },
+    { timeout: left(), polling: "raf" },
   );
   return (await end.jsonValue()) === "settled";
 }
@@ -126,7 +132,7 @@ export async function shown(locator: Locator, name: string): Promise<void> {
   }
   try {
     const until = Date.now() + SETTLE_MS;
-    while (!(await settledOrGone(locator, until - Date.now())));
+    while (!(await settledOrGone(locator, until)));
   } catch {
     throw new Error(`${name}: chua dung`);
   }
