@@ -256,17 +256,21 @@ async function shownGroups(page: Page): Promise<[string, number][]> {
     );
 }
 
-/** The names of the groups in no row that a person cannot read whole: cut with «…», or covered where they end. */
+/** The groups in no row whose name or number of rows a person cannot read whole: cut, or covered where they end. */
 async function cutGroups(page: Page): Promise<string[]> {
   if (isPhone(page)) return [];
   return region(page)
-    .locator('[data-slot="group-name-text"]')
+    .locator('[data-slot="group-name"]')
     .evaluateAll((names) =>
       names
         .filter((n) => {
           const box = n.getBoundingClientRect();
-          const end = document.elementFromPoint(box.right - 2, box.top + box.height / 2);
-          return n.scrollWidth > n.clientWidth || !end || !n.contains(end);
+          // An empty cell beside it may lie on top, unpainted; what is cut is not under the point at all.
+          const under = document.elementsFromPoint(box.right - 2, box.top + box.height / 2);
+          const own = under.findIndex((e) => n.contains(e));
+          const paints = (e: Element) =>
+            !["transparent", "rgba(0, 0, 0, 0)"].includes(getComputedStyle(e).backgroundColor);
+          return n.scrollWidth > n.clientWidth || own < 0 || under.slice(0, own).some(paints);
         })
         .map((n) => (n.textContent ?? "").trim()),
     );

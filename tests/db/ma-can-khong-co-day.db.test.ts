@@ -783,16 +783,17 @@ describe("ten can (E8)", () => {
         "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Incomplete', 3000000000)",
         [listing, w.A],
       );
+      const { rows } = await w.db.owner.query<{ id: string }>(
+        `insert into company_pending_units (company_id, raw_code, building_text, unit_key, matched_at)
+         select $1::uuid, $2::text, $3::text,
+                case when $4::boolean then u.unit_key end, case when $4::boolean then now() end
+           from catalog_units u where u.upi = $5::text
+         returning id::text`,
+        [w.A, `${code}-${listing}`, building, matched, upiOf.get(code)],
+      );
       await w.db.owner.query(
-        `with p as (
-           insert into company_pending_units (company_id, raw_code, building_text, unit_key, matched_at)
-           select $2, $3 || '-' || $1::text, $5,
-                  case when $4 then u.unit_key end, case when $4 then now() end
-             from catalog_units u where u.upi = $6
-           returning id)
-         insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
-         select $1, $2, p.id, false from p`,
-        [listing, w.A, code, matched, building, upiOf.get(code)],
+        "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, false)",
+        [listing, w.A, rows[0]!.id],
       );
       return view(listing);
     };
