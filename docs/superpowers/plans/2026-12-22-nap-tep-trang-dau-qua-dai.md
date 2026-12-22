@@ -131,6 +131,13 @@ export function problemWords(r: { problem: ReadProblem; long?: LongSheet[] }): s
 - [ ] Run E5 and the self-check; update the wiki page and the log; `/verify`, `make check`.
 - [ ] Push, wait for CI, write `ci-e2e-db.json` from the green database run, set the contract to `implemented`, run `make check` again.
 
+## When main is merged in
+
+- `tools/e2e_templates/e2e-templates.test.ts` (row CM-6b, not in main on 22/12) holds the line of every wait on an animation
+  written by hand, in its table `HAND_WAITS`. Once that row is in main, bring the table up to date in the same merge: the waits of
+  `tests/e2e-db/nhap-excel.spec.ts` moved down, and `tests/e2e/nap-tep-trang-dau.spec.ts` has one of its own. Read the lines from the
+  merged tree, and try the table's own helper for a wait before a new line is added to it.
+
 ## Where each criterion lands
 
 | Criterion | Tasks | Evals          |
