@@ -53,7 +53,8 @@ export interface InventoryUnitRead extends KindFieldsRead {
   /** Row DT-8: the road of the unit's row in the catalog, which a low-rise unit without its own road shows. */
   rowRoad?: RowRoad;
   unitNumber: string;
-  buildingName: string;
+  /** Absent for a low-rise unit or a plot in no row (row DT-9). */
+  buildingName?: string;
   subdivisionName?: string;
   complexName?: string;
   floor?: string;
