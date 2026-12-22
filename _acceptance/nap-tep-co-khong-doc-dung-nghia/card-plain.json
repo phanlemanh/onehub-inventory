@@ -1,38 +1,119 @@
 {
   "feature_plain": "Khi nạp tệp, ô của trường có/không sẽ được đọc đúng nghĩa: ghi chú của tin không còn nói ngược ô gốc, «đã cọc» không thành «có», và «N/A» là ô trống.",
   "will_do": [
-    {"id": "AC-2", "p": "Sẽ giữ nguyên cả cụm phủ định trong ghi chú: ô «chưa cọc» để lại ghi chú «chưa cọc», không phải «cọc» (Hỏi-1)."},
-    {"id": "AC-3", "p": "Sẽ để trống trường khi ô mở đầu bằng «đã cọc», «đã thuê», và giữ cả ô ở ghi chú. Ô «có, đã cọc» vẫn ra có (Hỏi-2)."},
-    {"id": "AC-5", "p": "Sẽ nhận ra chữ của tên trường dù tên có dấu «/», «,» hay chữ «và», nên chữ ấy không rơi vào ghi chú."},
-    {"id": "AC-6", "p": "Sẽ giữ mọi đáp án của các hàng đã ký, trừ đúng bảy đáp án ghi chú được liệt kê từng ô trong hợp đồng."},
-    {"id": "AC-7", "p": "Sẽ đếm từng chữ của ô: chữ nào cũng có mặt ở giá trị, ghi chú, đề xuất hoặc câu hỏi, trừ hai ngoại lệ đã nêu tên."},
-    {"id": "AC-8", "p": "Sẽ xử tên người và số điện thoại trong các ô này đúng như hôm nay, ở cả lô thường lẫn lô cuối."},
-    {"id": "AC-9", "p": "Sẽ nói rõ ở bước «Giá trị và mã» từng chữ của ô đi đâu, và không để lại khung rỗng cho ô «N/A»."}
+    {
+      "id": "AC-2",
+      "p": "Sẽ giữ nguyên cả cụm phủ định trong ghi chú: ô «chưa cọc» để lại ghi chú «chưa cọc», không phải «cọc» (Hỏi-1)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ để trống trường khi ô mở đầu bằng «đã cọc», «đã thuê», và giữ cả ô ở ghi chú. Ô «có, đã cọc» vẫn ra có (Hỏi-2)."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ nhận ra chữ của tên trường dù tên có dấu «/», «,» hay chữ «và», nên chữ ấy không rơi vào ghi chú."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ giữ mọi đáp án đã ký, trừ ghi chú của sáu ô anh vừa ký ở #405 (ô → hôm nay ghi → sẽ ghi): «chưa sold» → «sold» → «chưa sold» (ở hai bài: đọc ô và màn) · «chưa-sold» → «-sold» → «chưa-sold» · «chưa: sold» → «: sold» → «chưa: sold» · «chưa có sold» → «có sold» → «chưa có sold» · «không bán rồi» → «bán rồi» → «không bán rồi» · «chưa có ảnh?» → «có ảnh?» → «chưa có ảnh?». Giá trị có/không của cả sáu ô giữ nguyên."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ đếm từng chữ của ô: chữ nào cũng có mặt ở giá trị, ghi chú, đề xuất hoặc câu hỏi, trừ hai ngoại lệ đã nêu tên."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ xử tên người và số điện thoại trong các ô này đúng như hôm nay, ở cả lô thường lẫn lô cuối."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ nói rõ ở bước «Giá trị và mã» từng chữ của ô đi đâu, và không để lại khung rỗng cho ô «N/A»."
+    }
   ],
   "wont_do": [
-    {"id": "AC-1", "p": "Sẽ KHÔNG để chữ thừa ở ghi chú khi ô chỉ là câu trả lời: «chưa có» là không, «đã có rồi» là có, cả hai không có ghi chú."},
-    {"id": "AC-4", "p": "Sẽ KHÔNG đọc «N/A» thành không: trường trống, không ghi chú, không câu hỏi. «N/A chờ sổ» thì giữ cả ô ở ghi chú (Hỏi-3)."},
-    {"id": "OOS-1", "p": "Không sửa lại ghi chú hay giá trị của tin đã nạp trước hàng này."},
-    {"id": "OOS-2", "p": "Ô có hai từ trái nhau («có/không») vẫn đọc theo từ đầu, như anh đã ghi giới hạn khi ký #405."},
-    {"id": "OOS-3", "p": "Không đụng cột trạng thái ghi «Đã cọc», «Đã bán»: việc của hàng NT-S."},
-    {"id": "OOS-4", "p": "«đã xác nhận», «đã sửa» vẫn đọc là có, chữ sau vào ghi chú, như #405."},
-    {"id": "OOS-5", "p": "Khi máy hỏi cả ô, tin nhận câu trả lời của người nạp, không nhận chữ gốc, như hôm nay."},
-    {"id": "OOS-6", "p": "Bảng «Xem trước» ở bước 4 vẫn in chữ gốc của ô, như giới hạn đã duyệt ở #405."},
-    {"id": "OOS-7", "p": "Không nhận thêm cách viết tắt khác như «K/C», «Y/N»."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG để chữ thừa ở ghi chú khi ô chỉ là câu trả lời: «chưa có» là không, «đã có rồi» là có, cả hai không có ghi chú."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG đọc «N/A» thành không: trường trống, không ghi chú, không câu hỏi. «N/A chờ sổ» thì giữ cả ô ở ghi chú (Hỏi-3)."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa lại ghi chú hay giá trị của tin đã nạp trước hàng này."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Ô có hai từ trái nhau («có/không») vẫn đọc theo từ đầu, như anh đã ghi giới hạn khi ký #405."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đụng cột trạng thái ghi «Đã cọc», «Đã bán»: việc của hàng NT-S."
+    },
+    {
+      "id": "OOS-4",
+      "p": "«đã xác nhận», «đã sửa» vẫn đọc là có, chữ sau vào ghi chú, như #405."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Khi máy hỏi cả ô, tin nhận câu trả lời của người nạp, không nhận chữ gốc, như hôm nay."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Bảng «Xem trước» ở bước 4 vẫn in chữ gốc của ô, như giới hạn đã duyệt ở #405."
+    },
+    {
+      "id": "OOS-7",
+      "p": "Không nhận thêm cách viết tắt khác như «K/C», «Y/N»."
+    }
   ],
   "coverage_plain": [
-    {"i": 0, "p": "Mọi từ mở đầu ô: có, không, chưa, k, đã, rồi, và các cách viết «N/A» (AC-1 tới AC-4)."},
-    {"i": 1, "p": "Mọi loại chữ theo sau: không có gì, từ cùng ý, chữ tên trường, chữ giao dịch, chữ báo bán, từ trái ý, chữ khác (AC-1 tới AC-5)."},
-    {"i": 2, "p": "«đã cọc» đứng đầu ô, sau «có», sau «không», có và không có dấu tách (AC-3)."},
-    {"i": 3, "p": "Hai cách nối: dấu cách và dấu tách (AC-2, AC-3)."},
-    {"i": 4, "p": "Tên trường có chữ «có», không có, có dấu tách, hoặc tự nói chữ giao dịch (AC-1, AC-3, AC-5)."},
-    {"i": 5, "p": "Có hay không có chỗ ghi chú, lô thường và lô cuối, có và không có tên hay số điện thoại (AC-2, AC-3, AC-8)."}
+    {
+      "i": 0,
+      "p": "Mọi từ mở đầu ô: có, không, chưa, k, đã, rồi, và các cách viết «N/A» (AC-1 tới AC-4)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi loại chữ theo sau: không có gì, từ cùng ý, chữ tên trường, chữ giao dịch, chữ báo bán, từ trái ý, chữ khác (AC-1 tới AC-5)."
+    },
+    {
+      "i": 2,
+      "p": "«đã cọc» đứng đầu ô, sau «có», sau «không», có và không có dấu tách (AC-3)."
+    },
+    {
+      "i": 3,
+      "p": "Hai cách nối: dấu cách và dấu tách (AC-2, AC-3)."
+    },
+    {
+      "i": 4,
+      "p": "Tên trường có chữ «có», không có, có dấu tách, hoặc tự nói chữ giao dịch (AC-1, AC-3, AC-5)."
+    },
+    {
+      "i": 5,
+      "p": "Có hay không có chỗ ghi chú, lô thường và lô cuối, có và không có tên hay số điện thoại (AC-2, AC-3, AC-8)."
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Ô «có, đã cọc» và «không, đã cọc» có nhiều đáp án trái nhau, và câu hỏi cho anh không nói tới. Đã sửa: câu trả lời của người viết được giữ, và Hỏi-2 nói rõ."},
-    {"i": 1, "p": "Ô «N/A chờ sổ» chưa có đáp án. Đã sửa: trường trống, ghi chú giữ cả ô, và có phép đo cho ba cách viết."},
-    {"i": 2, "p": "Phép đếm chữ chưa nói chữ nào được phép bỏ. Đã sửa: nêu tên đúng hai ngoại lệ, có ca thử chứng minh bỏ chữ khác thì đỏ."},
-    {"i": 3, "p": "Hai chỗ nói khác nhau về đáp án đã ký được đổi. Đã sửa: liệt kê đúng bảy ô, máy so bằng nhau hai chiều."},
-    {"i": 4, "p": "Không phép đo nào nhìn màn với loại ô mới. Đã sửa: thêm AC-9, một lượt chụp màn thật và một bài đọc từng dòng chữ trên màn."}
+    {
+      "i": 0,
+      "p": "Ô «có, đã cọc» và «không, đã cọc» có nhiều đáp án trái nhau, và câu hỏi cho anh không nói tới. Đã sửa: câu trả lời của người viết được giữ, và Hỏi-2 nói rõ."
+    },
+    {
+      "i": 1,
+      "p": "Ô «N/A chờ sổ» chưa có đáp án. Đã sửa: trường trống, ghi chú giữ cả ô, và có phép đo cho ba cách viết."
+    },
+    {
+      "i": 2,
+      "p": "Phép đếm chữ chưa nói chữ nào được phép bỏ. Đã sửa: nêu tên đúng hai ngoại lệ, có ca thử chứng minh bỏ chữ khác thì đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Hai chỗ nói khác nhau về đáp án đã ký được đổi. Đã sửa: liệt kê đúng bảy ô, máy so bằng nhau hai chiều."
+    },
+    {
+      "i": 4,
+      "p": "Không phép đo nào nhìn màn với loại ô mới. Đã sửa: thêm AC-9, một lượt chụp màn thật và một bài đọc từng dòng chữ trên màn."
+    }
   ]
 }

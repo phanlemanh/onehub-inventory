@@ -118,5 +118,6 @@ Không có `opportunity.md`: hàng mở từ chữ ký của #405, không qua C�
 
 - Hạng T3: đổi luật trong `ontology/entities/ImportRun.yaml` và đổi thứ ghi vào tin.
 - Tệp mã: `src/modules/imports/guess.ts`, `src/modules/imports/split-cell.ts`, và hàm `splitGroupsOf` của `src/modules/imports/ui/value-questions.tsx` (bỏ
-  khung rỗng của «N/A», AC-9) khi giám sát mở. Cần tệp khác thì xin trước.
+  khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12). Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
+  được thì bỏ phần sửa ấy, tệp màn giữ nguyên. Cần tệp khác thì xin trước.
 - Mã viết sau khi #405 vào main. Không khai eval riêng cho `make e2e` (chủ kho, 22/12).
