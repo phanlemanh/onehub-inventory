@@ -55,6 +55,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E3
+    chay_rieng: true
     paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
     expected: "exit 0; tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts nạp tệp thật qua /api/v1/imports, Áp, đọc lại tin bằng vai chủ bảng: ô AC-2 và AC-3 × (cột ghi chú của tệp, trường Ghi chú của sàn, không chỗ) × lô (thường, cuối) × trường (có sẵn, tạo từ tệp), mỗi ô một expect.soft mang tên. custom_fields không có giá trị có cho «đã cọc», ghi chú có đúng cụm; đối chứng dương: «có, chủ đi vắng» có giá trị và ghi chú. Chiều đỏ: lô cuối đọc theo chữ đầu → đỏ gọi tên ô lô cuối."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -64,6 +65,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E3
+    chay_rieng: true
     paths: ["src/modules/imports/**", "tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
     expected: "exit 0; cùng lần chạy của E3, trục dữ liệu người: số điện thoại, tên người, ô bị che, bản sao của ô bị che, cụm phủ định có tên người × hai lô; ghi chú đọc lại từ tin không chứa số hay tên. Đối chứng dương dùng CHÍNH ô ấy bỏ số và tên: khi đó ô tách và có ghi chú. Chiều đỏ: bỏ kiểm dữ liệu người ở nhánh có/không → đỏ 'personal data in the note: <ô>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
