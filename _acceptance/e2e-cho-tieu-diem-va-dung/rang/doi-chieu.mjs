@@ -147,7 +147,9 @@ function withInjection(text, inject) {
 
 function measureConfig(dir, c) {
   const report = join(dir, "report.json");
-  const conf = join(dir, "do.config.ts");
+  // The config sits at the repository root under a run-only name: the global setups find src/ from the config's own
+  // folder (tests/e2e/lam-nong.ts reads dirname(config.configFile)). It is removed when the run ends.
+  const conf = join(ROOT, `.doi-chieu-${process.pid}.config.ts`);
   const baseConf = join(ROOT, c.config);
   writeFileSync(
     conf,
@@ -210,12 +212,18 @@ if (a.repeat > 1) cli.push("--repeat-each", String(a.repeat));
 const list = spawnSync("npx", [...cli, "--list", "--reporter", "list"], { cwd: ROOT, encoding: "utf8", env: process.env });
 const listed = Number(/Total: (\d+) tests? in/.exec(list.stdout ?? "")?.[1] ?? NaN);
 if (process.env["DOI_CHIEU_LIST"]) {
+  rmSync(conf, { force: true });
   // A dry look: the copies and the config are built, the case is listed, nothing runs.
   console.log(list.stdout.trim().split("\n").slice(-6).join("\n"));
   console.log(`listed ${listed}${list.status ? ` (list exited ${list.status}: ${(list.stderr ?? "").slice(0, 400)})` : ""}`);
   process.exit(list.status ? 2 : 0);
 }
-const run = spawnSync("npx", cli, { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"], env: process.env });
+let run;
+try {
+  run = spawnSync("npx", cli, { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"], env: process.env });
+} finally {
+  rmSync(conf, { force: true });
+}
 const got = results(report);
 if (!got) fail(`no report at ${report} (playwright exited ${run.status})`);
 for (const r of got) console.log(`${a.ca} ${a.ban} ${a.tiem} ${r.project} ${r.status} ${r.error}`);
