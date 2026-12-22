@@ -829,6 +829,48 @@ describe("AC-5 · several projects in one file, applied", () => {
     expect(units.get(codeAt(9, "BT"))!.said).toBe("Supplemented");
   });
 
+  it("a formula's error in the columns of projects and phân khu is written nowhere and asks nothing", async () => {
+    const rows = [
+      [codeAt(1, "LO"), "5,2 tỷ", "Đồi Mẫu", "Khu Lạ"],
+      [codeAt(2, "LO"), "5,2 tỷ", "#REF!", "Khu Lạ"],
+      [codeAt(3, "LO"), "5,2 tỷ", "", "#N/A"],
+      [codeAt(4, "LO"), "5,2 tỷ", "#VALUE!", "#REF!"],
+    ];
+    const table = { headers: [label("Unit"), label("ListPrice"), "Dự án", "Phân khu"], rows };
+    const origin = originOf(rows.length, "hang Sông Mẫu.xlsx");
+    const m = await o.preview("LA", table, { origin });
+    const NAME = "a formula's error became a name";
+    expect.soft(JSON.stringify(m.about), NAME).not.toMatch(/#|"ref|n\/a/i);
+    expect
+      .soft(
+        m.about!.lines.filter((l) => l.mark === "ask"),
+        NAME,
+      )
+      .toEqual([]);
+    const { id } = await o.apply("LA", table, settledAbout(origin, m));
+    const units = await o.units(id);
+    expect
+      .soft(
+        rows.map((r) => {
+          const u = units.get(r[0]!)!;
+          return [u.project, u.complex];
+        }),
+        NAME,
+      )
+      .toEqual([
+        ["Khu đô thị Đồi Mẫu", "Khu Lạ"],
+        [null, null],
+        ["Khu đô thị Sông Mẫu", null],
+        [null, null],
+      ]);
+    const written = await o.sql<{ n: string }>(
+      `select name as n from company_pending_subdivisions where name like '#%'
+       union all select complex_name from company_work_areas where complex_name like '#%'
+       union all select complex_name from company_pending_units where complex_name like '#%'`,
+    );
+    expect(written, NAME).toEqual([]);
+  });
+
   it("a waiting unit takes a project only when it has none, and an undo gives it back", async () => {
     const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
     await addPendingUnit(run, { rawCode: "SH01-01" });
