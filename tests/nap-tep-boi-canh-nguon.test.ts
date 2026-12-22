@@ -46,6 +46,25 @@ describe("where a value came from", () => {
     expect(e).toEqual({ value, source: shown, catalogValue: catalog, differs });
   });
 
+  // The machine supplies the kind of unit alone (the check of migration 066): no other source may move what a customer gets.
+  it.each([
+    ["livingArea", "livingAreaSource", 72.5, 68.5],
+    ["floor", "floorSource", "8", "15A"],
+    ["bedroomsTotal", "bedroomsTotalSource", 3, 2],
+    ["directionFaces", "directionFacesSource", "Tây Bắc", "Đông Nam"],
+  ] as const)("%s never gives way to the catalog by its source", (field, source, value, other) => {
+    const shown = (["Typed", "File", "Supplemented"] as const).map(
+      (from) =>
+        effectiveAttributes(listing({ [field]: value, [source]: from }), { [field]: other })[field]
+          .value,
+    );
+    expect(shown, "a source moved a value the machine never supplies").toEqual([
+      value,
+      value,
+      value,
+    ]);
+  });
+
   it("an empty value follows the catalog", () => {
     expect(effectiveAttributes(listing(), { propertySubType: HOUSE }).propertySubType).toEqual({
       value: HOUSE,
