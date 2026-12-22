@@ -1,7 +1,7 @@
 # NT-D · Tệp này nói về đâu, và máy bổ sung trường tệp không có — thiết kế
 
-> Bản nháp 2026-12-22, phần dữ liệu và luật. Phần màn (mục «Màn») chờ bản mẫu chủ kho chốt 09/12 (G-0912-37), đang ở máy
-> MacBook; tới 02:45Z ngày 22/12 chưa có thì vẽ mới từ BC1–BC6 và ghi rõ trên thẻ là bản vẽ mới. Đọc trên main `d2639df8a`.
+> Đọc trên main `d2639df8a`, ngày 2026-12-22. Phần màn **dựng lại từ mô tả của mẫu chốt 09/12, không phải tệp gốc**: tệp gốc
+> dựng từ bảng hàng thật của một sàn nên không vào kho công khai này. Mô tả ở issue #243, 01:52Z. Dữ liệu trong ảnh là hư cấu.
 
 ## Câu giao
 
@@ -14,6 +14,7 @@ trống điền kèm nguồn, ô sàn đã ghi chỉ đề xuất sửa.
   không nói được dự án; máy đoán được từ tên tệp, tên trang, dòng phía trên tiêu đề và vùng làm việc. Căn hộ cao tầng thì
   mã căn đoán được dự án. Chốt dự án chưa làm căn thấp tầng nào khớp ngay; nó làm căn mang đúng dự án và khớp được khi danh
   mục có căn (`TT3`).
+- Căn chờ khớp giữ được dự án, chưa giữ được phân khu, và không ghi ai cho nó dự án ấy.
 - Mỗi sàn chỉ có một căn chờ khớp còn dùng cho mỗi mã (`company_pending_units_one_live`, migration 010), không kể dự án. Hai
   dự án trong một tệp cùng có mã `A1-01` hôm nay sẽ dính vào một căn.
 - `CompanyWorkArea.propertyType` chỉ có `Residential`, `Land`. Hàng 3i và DT-7 chờ loại hình của từng căn
@@ -28,14 +29,17 @@ Xét từng trường, tầm hẹp thắng: dòng → nhóm dòng → cột → 
 vì mỗi lượt ghi chỉ đọc lát 200 dòng của nó: dòng nhóm ở lượt trước phải còn hiệu lực ở lượt sau.
 
 **2. Đoán.** Một hàm thuần nhận các bằng chứng và trả về đoán kèm lý do. Thứ tự: mã căn khớp danh mục của một dự án → tên dự án
-trong tên tệp, tên trang hay dòng phía trên tiêu đề → vùng làm việc khi sàn chỉ có một. Hai bằng chứng trái nhau thì để
-trống và nói vì sao; không chọn đại. Người bấm «Tiếp» là chốt. Để trống vẫn nạp được như hôm nay.
+trong tên tệp, tên trang hay dòng phía trên tiêu đề → vùng làm việc khi sàn chỉ có một. Chữ viết tắt của tên dự án («SM»)
+chỉ là gợi ý: máy điền sẵn nhưng hỏi «Đúng» hay «Dự án khác». Hai bằng chứng trái nhau thì để trống và nói vì sao; không
+chọn đại. Phân khu theo cột Khu của tệp: khớp danh mục thì lấy tên danh mục, không khớp thì giữ chữ của sàn. Người bấm
+«Tiếp» là chốt, không thêm nút xác nhận. Để trống vẫn nạp được như hôm nay.
 
 **3. Dòng nhóm.** Dòng dưới tiêu đề có đúng một ô mang chữ (tính cả ô gộp), chữ ấy không đọc được là mã căn, và cột mã căn trống
 → bối cảnh của các dòng dưới tới dòng nhóm kế. Nó không thành căn và không tính vào số căn; chữ của nó giữ nguyên ở bản ghi
 lần nhập. Chữ không khớp dự án, phân khu hay loại hình nào thì hỏi, không đoán.
 
-**4. Dự án của căn.** Căn chờ khớp mới tạo kèm dự án và phân khu của bối cảnh. Căn chờ khớp đã có mà chưa có dự án thì nhận dự
+**4. Dự án của căn.** Căn chờ khớp mới tạo kèm dự án và phân khu của bối cảnh, mỗi thứ kèm nguồn, để hồ sơ căn nói được «Máy
+bổ sung». Ô chọn dự án là đúng `ProjectField` của DT-5 (luật «một khối, một kiểu», 19/12), nên tạo dự án mới cũng ở đó. Căn chờ khớp đã có mà chưa có dự án thì nhận dự
 án (`onlyWithout`). Căn đã có dự án khác thì dòng ấy mang dấu «cần người»: không đổi dự án và không gộp hai căn. Nới khoá duy
 nhất theo dự án chạm mọi lối tra mã, nên để ngoài hàng này.
 
@@ -50,29 +54,37 @@ phạm vi và NT-F; vùng làm việc chỉ vào qua bối cảnh người đã 
 | Sàn đã ghi, trái nguồn | Giữ chữ của sàn, đề xuất sửa | cần người | Nhập từ tệp |
 
 Không chép giá trị danh mục, vì chép là đóng băng: danh mục sửa sau này thì tin không theo. Thứ hạng nguồn: máy bổ sung <
-nhập từ tệp < sàn gõ.
+theo danh mục < nhập từ tệp < sàn gõ. Vậy khi căn khớp danh mục, giá trị danh mục thay giá trị máy bổ sung; giá trị của sàn
+vẫn đứng trên danh mục như luật 27/11. Người chọn «Đổi thành …» ở một ô sàn đã ghi thì giá trị ấy là của sàn (sàn gõ).
+
+**Số tầng.** Máy đọc số đứng ngay trước chữ «tầng» trong cột hoàn thiện («Thô 5 tầng» → 5) và luôn hỏi «Lấy» hay «Để trống»;
+chưa trả lời thì để trống. Hướng, diện tích và giá không bao giờ do máy bổ sung.
 
 **6. Đơn vị giá.** Bối cảnh nói cách đọc số trần trong cột giá: tỷ, triệu hay đồng. «Triệu/m²» thì ô giá mang dấu «cần
 người», máy không tự nhân với diện tích, cùng tinh thần `GT4` «không tự chia».
 
-**7. Vùng làm việc.** Bảng `company_work_areas`, khoá sàn, cách ly theo dòng, qua một cửa `withCompany`. Ghi khi lần nhập xong;
-hoàn tác lần nhập thì gỡ dòng mà chính lần ấy tạo ra.
+**7. Vùng làm việc.** Bảng `company_work_areas`, khoá sàn, cách ly theo dòng, qua một cửa `withCompany`. Ghi khi lần nhập xong,
+mỗi cặp dự án và phân khu một dòng; hoàn tác lần nhập thì gỡ dòng mà chính lần ấy tạo ra và trả lại dòng nó đã sửa. Sàn đổi
+bằng cách chọn khác ở lần nạp sau; màn xem và gỡ vùng làm việc ở Cài đặt để hàng sau.
 
 ## Dữ liệu — migration 066
 
 - `import_runs.contexts jsonb`, cùng thuộc tính `ImportRun.contexts`. Phép đo `on1` của `nap-tep-khai-niem-moi` thôi đòi nó vắng.
 - `company_work_areas` với luật theo dòng như migration 061, một ca A/B trong `db/tests/cach-ly.sql`.
 - `Supplemented` trong ràng buộc của cột nguồn mà hàng này ghi (`property_sub_type_source`), không mở sẵn các cột khác.
-- Chữ phân khu trên căn chờ khớp, vì hôm nay không cột nào giữ.
+- `listings.stories` và `stories_source` (theo Hỏi-1).
+- `company_pending_units`: chữ phân khu, nguồn của dự án và nguồn của phân khu.
 - Chạm luật theo dòng nên chạy trọn `tests/db`.
 
-## Câu dự kiến ở Cổng Phạm vi
+## Câu ở Cổng Phạm vi
 
-1. **Mười thuộc tính NT-F để lại** (số tầng, hoàn thiện, vị trí lô, loại hình thấp tầng, bốn cột nguồn, ngày và giá hợp đồng):
-   khuyến nghị tách thành hàng riêng. Chúng không thuộc BC1–BC6, và hai hàng đứng trên NT-D trong lộ trình (NT-J, 3i) không
-   nhắc tới. NT-Q chưa có trong lộ trình ở #396 nên chưa kiểm được.
-2. **Ô máy bổ sung hiện trên Bảng hàng thế nào**: lộ trình để dành cho cổng này. Trình bằng ảnh từng lối.
-3. **Loại hàng của vùng làm việc**: khuyến nghị giữ theo loại hình của căn, thay vì chỉ nhà ở hay đất. Đổi ontology.
+1. **Mười thuộc tính NT-F để lại cho NT-D.** Khuyến nghị: làm số tầng và nguồn của nó ở đây, vì mẫu đã chốt có; tách tám cái
+   còn lại (hoàn thiện, vị trí lô, loại hình thấp tầng, ba cột nguồn, ngày nhận hàng, giá gốc hợp đồng) thành hàng riêng. Đã
+   tìm trong lộ trình ở #396: ngoài NT-F, nơi đặt tên chúng, không hàng nào còn lại nhắc tới tám cái ấy. Làm cả mười thì hàng
+   này thêm khoảng bốn tiêu chí, vượt trần.
+2. **Ô máy bổ sung hiện trên Bảng hàng thế nào.** Lộ trình để dành cho cổng này. Hình `figures/hoi-2-bang-hang.png`.
+3. **Loại hàng của vùng làm việc.** Khuyến nghị nhớ theo loại hình của căn thay vì chỉ nhà ở hay đất. Đổi ontology
+   (`CompanyWorkArea.propertyType` → `propertySubType`); chưa có dữ liệu nào phải chuyển.
 
 ## Ngoài phạm vi
 
@@ -80,10 +92,87 @@ hoàn tác lần nhập thì gỡ dòng mà chính lần ấy tạo ra.
 - Ba cột Loại hình, Tầng, Hướng trên Bảng hàng (3i).
 - Hai căn chờ khớp cùng mã ở hai dự án.
 - Tự tính giá từ đơn giá mỗi m².
+- Xem, sửa, gỡ vùng làm việc ở Cài đặt.
 
-## Màn
+<!-- <<<UX-SPEC-TEMPLATE -->
+## Đặc tả UX
 
-Chờ bản mẫu. Chỗ đặt đã rõ: bước «Chọn tệp» của `import-wizard.tsx`, ngay dưới khối đọc từ tệp (`read-from-file.tsx`).
+### 1. Luồng
+
+- Suôn sẻ: chọn tệp → khối «Tệp này nói về đâu?» đã điền sẵn → «Tiếp» → bảng ghép, dưới nó khối «Tệp không có, máy bổ sung
+  theo chuẩn» → xem trước → áp (điểm ra: Bảng hàng, căn mang đủ dự án, phân khu, loại hình)
+- Biên: tệp không nói dự án nào · tệp nhiều trang, mỗi trang một dự án · sàn đã nạp trước đó · dòng tiêu đề nhóm giữa bảng
+- Lỗi & quay lại: chọn sai dự án → «Quay lại» về bước 1, đổi, các bước sau tính lại; đã áp rồi → hoàn tác cả lần nhập
+
+### 2. Kiểm kê màn
+
+| Màn | MỘT việc của màn | Vào từ / ra tới |
+|---|---|---|
+| ImportScreen (nhap-tep) | Đưa tệp hàng vào Bảng hàng, thấy trước mọi ô sẽ ghi | «Nạp tệp» ở Bảng hàng / Bảng hàng |
+| Inventory (inventory) | Không đổi việc; hồ sơ căn nói thêm nguồn «Máy bổ sung» dưới Dự án, Phân khu, Loại hình, Số tầng | — |
+
+### 3. Bảng trạng thái
+
+<!-- <<<UX-STATE-TABLE -->
+| Trạng thái | Màn | Hiển thị gì | Người làm gì tiếp |
+|---|---|---|---|
+| ST-nhap-tep-chua-chon | nhap-tep | Vùng thả tệp như hôm nay, chưa có khối bối cảnh | Chọn tệp |
+| ST-nhap-tep-dang-doc | nhap-tep | «Đang đọc tệp…» như hôm nay | Chờ |
+| ST-nhap-tep-da-doc | nhap-tep | Khối «Tệp này nói về đâu?» bốn dòng, «Còn N câu» hay «Không còn câu nào» | Trả lời dòng vàng, hoặc «Tiếp» |
+| ST-nhap-tep-goi-y-gop | nhap-tep | Như hôm nay; gộp trang thì mỗi trang một dòng Dự án khi tên trang nói khác nhau | Gộp hay không, rồi như trên |
+| ST-nhap-tep-trang-qua-tran | nhap-tep | Như hôm nay, không có khối bối cảnh | Chọn trang khác |
+| ST-nhap-tep-tep-loi | nhap-tep | Như hôm nay, không có khối bối cảnh | Chọn tệp khác |
+| ST-nhap-tep-o-loi | nhap-tep | Như hôm nay; ô lỗi công thức không được coi là ô trống để máy điền | Như hôm nay |
+| ST-nhap-tep-may-doan | nhap-tep | Bảng ghép có đề xuất của AI như hôm nay; khối bổ sung ở dưới không dùng AI | Như hôm nay |
+| ST-nhap-tep-may-doan-hong | nhap-tep | Bảng ghép như không có AI; khối bổ sung vẫn đủ | Như hôm nay |
+<!-- UX-STATE-TABLE>>> -->
+
+### 4. Hành vi
+
+- Chưa trả lời dòng vàng vẫn bấm «Tiếp» được: dự án chưa chắc thì để trống, ô sàn đã ghi thì giữ chữ của sàn, số tầng thì trống.
+- «Đúng» chốt dự án máy đoán. «Dự án khác» xoá chữ trong ô và đưa con trỏ vào ô, danh sách gợi ý mở ra.
+- «Để trống» cạnh mỗi giá trị máy điền; bấm rồi thì cả cột ấy không được điền.
+- Dưới 768 px màn nói dùng trên máy tính, như hôm nay.
+
+### 5. Xuất xứ component
+
+| Component | Nấc (dùng / ghép / mở rộng / tạo) | Vì sao (1 dòng) |
+|---|---|---|
+| Frame, Stepper, Badge, Button, Select | dùng | Đúng các phần màn Nạp tệp đang dùng |
+| ProjectField | dùng | Ô chọn dự án duy nhất của kho (DT-5) |
+| Bảng bốn cột của khối bối cảnh và khối bổ sung | ghép | Cùng lưới, dòng vàng và dấu của bảng ghép cột (NT-B) |
+
+### 6. Khuôn IA đã chọn + căn cứ
+
+Khuôn IA: wizard
+Căn cứ: màn đang là luồng năm bước (`design/patterns/luong-nhieu-buoc.md`); hai khối nằm trong bước 1 và bước 2 có sẵn, không
+thêm bước. Chỗ đặt theo mẫu chủ kho chốt 09/12.
+
+### 7. Thẻ việc
+
+| Trường | Giá trị |
+|---|---|
+| Ai dùng | Đầu chủ |
+| Việc chính | Đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập |
+| Tần suất | mỗi tuần |
+| Số bản ghi | hàng trăm trở lên |
+| Thiết bị | máy tính |
+<!-- UX-SPEC-TEMPLATE>>> -->
+
+## Tệp sẽ chạm
+
+Danh sách gửi giám sát trước khi viết mã (luật 28). Tệp mới đứng trước.
+
+- Mới: `src/modules/imports/{file-context,group-rows,supplement}.ts`, `src/modules/imports/ui/{file-context,supplement}.tsx`,
+  `src/modules/company-config/work-areas.ts`, `db/migrations/066_boi_canh_va_vung_lam_viec.sql`, bài trong `tests/`,
+  `tests/db/`, `tests/e2e-db/`, tệp mẫu `tests/fixtures/nhap-excel/boi-canh/`, một trang quyết định, `wiki/entities/company-work-area.md`.
+- Sửa trong `imports`: `store.ts`, `table.ts`, `column-facts.ts`, `shape.ts`, `imports-http.ts`, `index.ts`,
+  `ui/{import-wizard,read-from-file,column-mapping,copy}`.
+- Sửa ngoài `imports`: `company-config/{import-learn,store,server}.ts`; `listings/{unit-attributes,inventory-read,record}.ts`,
+  `listings/ui/{listing-record-full,unit-fields}`; `src/app/(app)/unit-attribute-words.ts`.
+- Khai báo: `ontology/entities/{ImportRun,CompanyWorkArea,PendingUnit,Listing}.yaml`, `ontology/labels.yaml`,
+  `design/patterns/luong-nhieu-buoc.md` (hai ngoại lệ), `design/screens/nhap-tep.yaml`, `architecture/modules.yaml`,
+  `db/tests/cach-ly.sql`, `_acceptance/nap-tep-khai-niem-moi/rang/khai-niem.mjs` (`on1`).
 
 ## Phụ thuộc
 
