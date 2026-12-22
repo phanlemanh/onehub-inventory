@@ -43,6 +43,12 @@ Có hiệu lực khi chủ kho duyệt Cổng Phạm vi.
 4. PR riêng, không lẫn vào PR tính năng: `tools/deploy/**`, `mk/db.mk` và dòng của `deploy.yml`. E4 đo bước đưa bản lên, nên Cổng Kế hoạch
    phải định PR ấy vào trước lượt chấm, hoặc chuyển E4 sang hồ sơ của PR ấy.
 
+Giám sát chỉnh sau khi chủ kho duyệt Cổng Phạm vi, cùng ngày:
+
+- Phần nối dự án có migration riêng, số 070.
+- Mục 4 đổi: `tools/deploy/{len-ban,dat-khoa}.mjs` và `mk/db.mk` đi cùng PR của hàng này. Dòng của `deploy.yml` vẫn là việc của chủ kho.
+- DT-9 kê thêm `company-config/store.ts` và `listings/inventory-read.ts`: ba hàng xếp NT-D, DT-9, rồi DT-11.
+
 ## Chờ chủ kho
 
 `.github/workflows/deploy.yml`: các phiên máy đều bị chặn sửa thư mục ấy. Thêm đúng dòng này ngay dưới dòng `ANTHROPIC_API_KEY` ở cả hai

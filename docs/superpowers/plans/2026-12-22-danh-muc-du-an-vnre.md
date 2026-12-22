@@ -33,12 +33,11 @@ the exact cases and the pinned red messages; tasks below name the eval and do no
 
 ## Order
 
-| Stage | Waits for      | Tasks               |
-| ----- | -------------- | ------------------- |
-| 1     | Gate 1.5       | 1, 2, 3             |
-| 2     | NT-D in `main` | 4, 5, 6, 7          |
-| 3     | DT-9 in `main` | 8                   |
-| 4     | all above      | 9, 10, then grading |
+| Stage | Waits for                  | Tasks               |
+| ----- | -------------------------- | ------------------- |
+| 1     | Gate 1.5                   | 1, 2, 3             |
+| 2     | NT-D, then DT-9, in `main` | 4, 5, 6, 7, 8       |
+| 3     | all above                  | 9, 10, then grading |
 
 **Half-way mark.** After Task 3 the first half stands by itself: E1, E3, E5 (without the linked company), E6, E7, E13 (without the old name),
 E15, E20, and E2 without the later-file case, green on one commit, and the DT-5 tests green. Record that commit in `decisions.jsonl` and tell the
@@ -48,6 +47,9 @@ field are free. What it would still need before going to `main` alone: `Subdivis
 contract is one row. If NT-D is late, that is the question to ask; nothing is split before the owner says so.
 
 Dates are the supervisor's estimate, promised by nobody: NT-D the evening of 23/12 at the earliest, DT-9 about 24/12.
+
+DT-9 also changes `company-config/store.ts` and `listings/inventory-read.ts`, so the order of the three rows is NT-D, DT-9, DT-11. If DT-9 is later
+than this row, ask the supervisor to swap them instead of waiting.
 
 Tasks run one after another in this session (`independent: false` for all): they share `projects.ts` and one test file each.
 
@@ -140,7 +142,7 @@ export function projectHints(all: readonly CatalogProject[]): Map<string, string
 
 ### Task 4: Link and take back, on the server
 
-**Files:** create `db/migrations/<number from the supervisor>_noi_du_an.sql`, `src/modules/company-config/project-link.ts`,
+**Files:** create `db/migrations/070_noi_du_an.sql`, `src/modules/company-config/project-link.ts`,
 `src/app/api/v1/company-layer/pending-projects/[id]/link/route.ts`; modify `projects.ts`, `store.ts`, `server.ts`, `index.ts`, `layer-types.ts`,
 `company-layer-http.ts`, `ontology/{actions,labels,relations}.yaml`, `ontology/entities/{PendingSubdivision,PendingUnit,Subdivision}.yaml`,
 `db/tests/cach-ly.sql`, `tests/db/bang-quyen*.db.test.ts`; run `make gen`. **Serves:** E8, E10, E11, E12, the rest of E5.
@@ -225,7 +227,7 @@ own; otherwise the DT-5 rule. It reads the row `for share`; link and unlink take
 
 - [ ] Write «deploy step vnre»; expect red. Add the step `du-an-vnre` right after `danh-muc`: no key prints the skip line; a failed load prints
       «giữ danh mục dự án cũ» with the reason and the deploy goes on. A refused file of ours (Task 8) does not stop a deploy either.
-- [ ] `make dat-khoa` takes the key as optional; it never reaches the Vercel project. Run E4 and all of `deploy.test.ts`; commit.
+- [ ] `make dat-khoa` takes the key as optional; it never reaches the Vercel project. The pull request describes this part under a heading of its own. Run E4 and all of `deploy.test.ts`; commit.
 
 ### Task 10: Records and the whole check
 
