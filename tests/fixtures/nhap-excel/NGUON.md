@@ -18,3 +18,7 @@ Mọi tệp do `tao.mjs` ở thư mục này ghi; chạy lại `node tests/fixtu
 Giới hạn đã khai: máy dựng không có Excel hay LibreOffice nên không có tệp do chính ứng dụng ấy lưu (gap-probe P1). Chủ
 kho thả một tệp Excel thật đã thay tên và số bằng `[Tên]`, `0900 000 0xx` vào đây thì thêm một ca vào
 `tests/nhap-excel-doc-tep.test.ts`.
+
+- `chon-tep/nhieu-cot.csv` — hàng NT-P (nap-tep-chon-tep-ro): 28 cột, dòng tên tài liệu và dòng trống trên tiêu đề, ô tiêu đề
+  trống ở cột F và «Column 22» ở cột V (cả hai cột có dữ liệu), ô lỗi #VALUE! ×4, #REF! ×1, #N/A ×1 ở cột M, E, V, W. Viết
+  bằng tay một lần (không do `tao.mjs` sinh); dữ liệu `[Tên]`, `0900 000 0xx`.

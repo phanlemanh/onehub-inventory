@@ -24,6 +24,8 @@ ngoai_le:
     ly_do: "Các câu hỏi về giá trị và mã (hàng NT-C) — một vùng trong thân bước «Giá trị và mã» do ImportWizard vẽ: câu hỏi kèm lý do, dòng dữ liệu người, nút chọn dòng của mã trùng; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
   - tep: src/modules/imports/ui/asked-reasons.tsx
     ly_do: "Dòng tổng các ô cần người theo lý do (hàng NT-C) — một vùng trong thân bước «Xem trước» do ImportWizard vẽ: một danh sách chữ dưới bốn số đếm; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/file-pick.tsx
+    ly_do: "Khung chọn tệp (hàng NT-P) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: khung thả có nút «Chọn tệp», rồi một dòng tên tệp với «Đổi tệp»; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 
@@ -36,6 +38,8 @@ khuôn của kit đọc; bốn mục Triết lý, Màn mẫu, Khổ so, Mặt so
 Một khung, một thanh bước ngang ở trên, thân bước ở giữa, chân bước với «Quay lại» và «Tiếp» ở dưới (khối ReUI
 `solution-crm-6`, chủ kho chọn lối A ở Cổng Phạm vi hàng 11 ngày 2026-11-17). Bước sau chỉ mở khi bước trước xong; con
 số trên màn là con số máy chủ trả, màn không tự đếm. Dưới 768 px màn nói thẳng là dùng trên máy tính.
+Khung chọn tệp ở bước đầu chỉ có nút viền: «Chọn tệp» khi chưa có tệp, «Đổi tệp» ở dòng tên tệp; nút đặc của bước là
+«Tiếp» ở chân bước (chủ kho chọn ở Cổng Bằng chứng hàng NT-P, 2026-12-22).
 
 ## Màn mẫu
 

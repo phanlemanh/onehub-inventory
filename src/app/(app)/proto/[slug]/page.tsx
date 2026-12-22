@@ -11,6 +11,7 @@ import { BrokenOnClient, FrameShowcase } from "./frame-showcase";
 import InventoryPage from "../../inventory/page";
 
 import { GridShowcase } from "./grid-showcase";
+import { NapTepChonTepRoShowcase } from "./nap-tep-chon-tep-ro";
 import { RecordShowcase } from "./record-showcase";
 
 const FRAME_SLUG = "khung-va-giao-dien";
@@ -22,6 +23,8 @@ const RECORD_SLUG = "ho-so-can";
 const CONTACTS_SLUG = "lien-he-tren-luoi";
 /** The permission table and admin log of row 19a, three options each, for its scope gate (_acceptance/bang-quyen-va-nhat-ky). */
 const PERMISSIONS_SLUG = "bang-quyen-va-nhat-ky";
+/** The import screen of row NT-P for its browser test and picture check (_acceptance/nap-tep-chon-tep-ro). */
+const NAP_TEP_SLUG = "nap-tep-chon-tep-ro";
 const SLOW_MS = 4000;
 
 type Props = {
@@ -40,6 +43,14 @@ export default async function ProtoPage({ params, searchParams }: Props) {
   const { state, columns, permission } = await searchParams;
   if (slug === CONTACTS_SLUG) return <ContactsShowcase searchParams={searchParams} />;
   if (slug === PERMISSIONS_SLUG) return <BangQuyenShowcase searchParams={searchParams} />;
+  if (slug === NAP_TEP_SLUG) {
+    return (
+      <>
+        <PageHeader title="Bản mẫu bước Chọn tệp" />
+        <NapTepChonTepRoShowcase />
+      </>
+    );
+  }
   if (slug === RECORD_SLUG) {
     const { khe } = (await searchParams) as { khe?: string };
     return (
