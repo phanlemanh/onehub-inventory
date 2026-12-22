@@ -32,3 +32,9 @@ Dáng của màn là lời chủ kho ở Hỏi-2: chọn lối A, 22/12/2026. �
 | màn | settings-16 | evidence/reui/settings-16.png | |
 | màn | settings-4 | evidence/reui/settings-4.png | |
 | màn | profile-4 | evidence/reui/profile-4.png | |
+
+### Khối
+
+| Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
+| --- | --- | --- | --- | --- | --- |
+| CodeDialog | ve-tay | `tra.mjs qr code`, `scan code`, `pairing`, `two-factor`, `authenticator` (ghim 2026-11-11) | dialog-2 | Kho ReUI không có khối quét mã; dialog-2 là hộp biểu mẫu, không có chỗ cho một mã đổi theo thời gian và dòng báo bước | |

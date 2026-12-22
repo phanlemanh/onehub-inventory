@@ -1,0 +1,119 @@
+// The sentences of the brokerage's messaging channel, word for word as the owner approved them (row ZL-1: the state
+// table of the design and task 7 of the plan). The chat app's name is the label of row 13a's lead source.
+import { LABELS } from "@/generated/labels";
+import { formatDate, formatTime } from "@/lib/format";
+
+import type { ChannelView, CodeView } from "../channel";
+import { TIMES, type ExpiredReason } from "../service-protocol";
+
+const ZALO = LABELS.LeadSourceSocialZalo.pref;
+/** The phone's own button, which happens to read as our word for it. */
+const SIGN_IN = LABELS.SignIn.pref;
+const RESCAN = "Quét lại mã để nối tiếp.";
+const EXPIRED: Record<ExpiredReason, (at: string) => string> = {
+  refused: (at) => `${ZALO} đã kết thúc phiên lúc ${at}. ${RESCAN}`,
+  kicked: (at) => `Phiên này đã bị đăng xuất khỏi ${ZALO} lúc ${at}. ${RESCAN}`,
+  "opened-elsewhere": (at) =>
+    `Số này được mở ở ${ZALO} trên máy tính hoặc trình duyệt lúc ${at}. ${RESCAN}`,
+  "key-missing": (at) => `Dịch vụ không còn giữ phiên đăng nhập từ ${at}. ${RESCAN}`,
+};
+
+const withDay = (at: string | undefined) => `${formatTime(at)} ngày ${formatDate(at)}`;
+
+/** The hour alone for today, with the day for any other: «từ 09:12» three days later would mislead. */
+function moment(at: string | undefined, now: Date): string {
+  return formatDate(at) === formatDate(now) ? formatTime(at) : withDay(at);
+}
+
+/** What the line under the state says. */
+export function channelSentence(view: ChannelView, now: Date): string {
+  const since = moment(view.since, now);
+  switch (view.state) {
+    case "new":
+      return `${LABELS.Company.pref} chưa nối số ${ZALO} nào.`;
+    case "connected":
+      return "Sản phẩm đang nhận tin tới số này.";
+    case "lost":
+      return view.lostBy === "service"
+        ? `Dịch vụ nối ${ZALO} không phản hồi từ ${since}.`
+        : `Mất kết nối từ ${since}. Đang tự nối lại, không cần quét lại mã.`;
+    case "expired":
+      return EXPIRED[view.reason ?? "refused"](since);
+    case "disconnected": {
+      const at = withDay(view.disconnectedAt);
+      return view.disconnectedBy ? `${view.disconnectedBy} ngắt lúc ${at}.` : `Đã ngắt lúc ${at}.`;
+    }
+  }
+}
+
+/** How long a code can still be scanned, or null when its time is over. */
+export function codeTimeLeft(expiresAt: string, now: Date): string | null {
+  const seconds = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 1_000);
+  if (!(seconds > 0)) return null;
+  const parts = [
+    seconds >= 60 ? `${Math.floor(seconds / 60)} phút` : "",
+    seconds % 60 ? `${seconds % 60} giây` : "",
+  ];
+  return `Mã còn dùng được ${parts.filter(Boolean).join(" ")}`;
+}
+
+/** What the dialog shows of a scan; `next` is the button under it. */
+export type CodeShown = {
+  picture: "waiting" | "ready" | "over";
+  image?: string;
+  line: string;
+  ticking?: string;
+  next?: "new-code" | "retry";
+};
+
+/** A service that has not brought a code by then is not running. */
+const NO_SERVICE_MS = 20_000;
+
+const over = (line: string): CodeShown => ({ picture: "over", line, next: "new-code" });
+
+/** `waitedMs` is how long the page has been asking for this code; `code` is null until the first answer. */
+export function codeShown(code: CodeView | null, waitedMs: number, now: Date): CodeShown {
+  switch (code?.step) {
+    case undefined:
+    case "asking":
+      return waitedMs < NO_SERVICE_MS
+        ? { picture: "waiting", line: `Đang lấy mã từ ${ZALO}…` }
+        : { picture: "over", line: `Dịch vụ nối ${ZALO} chưa chạy.`, next: "retry" };
+    case "waiting": {
+      const { image, expiresAt } = code;
+      const ticking = expiresAt && codeTimeLeft(expiresAt, now);
+      if (!image || !ticking) return over("Mã đã hết hạn.");
+      // The line a screen reader hears is the whole life of the code, so that it does not change every second.
+      const line = codeTimeLeft(new Date(TIMES.codeMs).toISOString(), new Date(0)) ?? ticking;
+      return { picture: "ready", image, line, ticking };
+    }
+    case "scanned":
+      return {
+        picture: "over",
+        line: `Đã quét${code.name ? ` bằng ${code.name}` : ""}. Bấm ${SIGN_IN} trên điện thoại để nối xong.`,
+      };
+    case "expired":
+      return over("Mã đã hết hạn.");
+    case "declined":
+      return over("Điện thoại đã từ chối đăng nhập.");
+    case "failed":
+      return over(`Chưa nối được với ${ZALO}.`);
+    case "cancelled":
+      return over("Lần quét này đã dừng.");
+    case "connected":
+      return { picture: "over", line: "Đã nối." };
+  }
+}
+
+/** The notice above every screen of a company admin, or null when there is nothing to tell. */
+export function noticeOf(
+  view: ChannelView,
+  name: string,
+  now: Date,
+): { title: string; detail: string } | null {
+  if (!view.notice) return null;
+  return {
+    title: `${name} ${view.notice === "expired" ? "hết phiên" : "mất kết nối"}`,
+    detail: `Từ ${moment(view.since, now)} sản phẩm không nhận được tin ${ZALO} mới.`,
+  };
+}
