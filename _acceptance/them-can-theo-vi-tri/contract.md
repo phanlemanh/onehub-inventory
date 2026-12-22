@@ -148,3 +148,4 @@ Quét hình thái trên bốn trục của issue #327, đối chiếu với mã 
 | src/modules/listings/ui/record-parts/draft-*.test.ts(x), src/modules/listings/unit-search.test.ts | chữ và luật của khe `draft-unit`; ca về mã giữ nguyên |
 | tests/them-can-kiem.test.ts | một dòng: câu nhắc khi lưu lúc ô «Căn» trống, «Gõ mã căn.» thành «Gõ hoặc chọn căn.» (chủ kho «Cho đổi», 22/12) |
 | tests/vong-doi-thao-tac.test.ts | thêm căn chờ khớp (`PendingUnit`) vào danh sách những thứ màn Bảng hàng hiển thị (chủ kho «Cho đổi», 22/12) |
+| tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts, tests/e2e-db/dat-va-duong-thap-tang.spec.ts | chỉ bước chọn căn thấp tầng trong bản nháp: gõ đúng mã căn rồi bấm dòng gợi ý, thay cho gõ mã căn bên cạnh; các phần kiểm giữ nguyên (chủ kho «Cho đổi», 23/12) |
