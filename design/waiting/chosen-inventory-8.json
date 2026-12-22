@@ -12,13 +12,13 @@
     {
       "kind": "states",
       "what": "Gõ tay đúng số của một căn đã có trong toà thì căn ấy được chọn luôn, chữ người gõ giữ nguyên trong ô",
-      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:80",
+      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:66",
       "basis": "Hàng DT-6, AC-5: gõ một căn đã có thì dùng lại căn ấy, không tạo căn thứ hai"
     },
     {
       "kind": "actions",
       "what": "Mở ba ô, hay chọn xong một toà, thì con trỏ nhảy tới ô còn trống kế tiếp",
-      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:289",
+      "where": "src/modules/listings/ui/record-parts/draft-place-fields.tsx:290",
       "basis": "Hàng DT-6, AC-10: thêm căn dùng trọn bằng bàn phím"
     },
     {
@@ -40,12 +40,18 @@
       "basis": "Hàng DT-6, AC-3 và AC-5: nhãn «Căn chờ khớp» đứng ở dòng vị trí"
     },
     {
+      "kind": "states",
+      "what": "Rời ô khi máy còn đang tìm thì danh sách không bật lên nữa; bấm «Thử lại» thì danh sách ở lại để kết quả hiện ngay tại chỗ",
+      "where": "src/modules/listings/ui/record-parts/draft-asked.ts:100",
+      "basis": "Hàng DT-6, AC-10: kết quả tới muộn không che thứ người dùng đang xem, tìm hỏng thì thử lại được"
+    },
+    {
       "kind": "rules",
-      "what": "ux-copy đã soát chữ của ô tìm, ba ô vị trí, dòng vị trí và các câu lỗi trên chữ, chưa soát trên ảnh vì màn chưa chạy lượt trình duyệt; kết quả: thêm một câu riêng cho mã đã thuộc căn khác, các câu còn lại giữ nguyên",
+      "what": "ux-copy đã soát chữ của ô tìm, ba ô vị trí, dòng vị trí và các câu lỗi trên chữ rồi trên 40 ảnh chụp màn chạy thật (mười trạng thái, 360 và 1440, sáng và tối); kết quả: thêm một câu riêng cho mã đã thuộc căn khác, các câu còn lại giữ nguyên, không câu nào bị cắt",
       "where": "src/modules/listings/ui/place-copy.ts:54",
       "basis": "decision:plug-content"
     }
   ],
   "chosen_on": "2026-12-22",
-  "filed": "e17a31919ba36507"
+  "filed": "985f99d81ba2c2bd"
 }
