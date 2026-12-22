@@ -86,7 +86,7 @@ evals:
     steps:
       - "Open the frames evidence/doc-dung-nghia-*-sang.png and -toi.png, taken in one run of `bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh anh` with _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/nam-o.csv, at step 3 «Giá trị và mã», widths 1440 and 1024"
       - "For each of the five cells, read every line under it: which word goes to the field and which to the note"
-    expected: "«đã cọc» có đúng một dòng, vào ghi chú, không dòng nào vào trường; «chưa cọc» có hai dòng, «chưa» vào trường và «chưa cọc» vào ghi chú; «chưa có» và «N/A» không có khung nào; đối chứng dương «có, chủ đi vắng» có cả giá trị lẫn ghi chú. Không khung rỗng, không tràn ngang."
+    expected: "tiêu đề khối «Chữ của ô đi vào đâu» và câu giải thích «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.»; «đã cọc» có đúng hai dòng: «Chính chủ để trống — ô không ghi có hay không» và «đã cọc» vào ghi chú; «chưa cọc» có hai dòng, «chưa» vào trường và «chưa cọc» vào ghi chú; «chưa có» và «N/A» không có khung nào; đối chứng dương «có, chủ đi vắng» có cả giá trị lẫn ghi chú. Không khung rỗng, không tràn ngang."
     evidence_required: [run_id, verifier, verified_at, screenshots]
 
   - id: E6b
@@ -94,5 +94,5 @@ evals:
     executor: test
     cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E6b
     paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia-man.test.tsx", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
-    expected: "exit 0; tests/nhap-tep-co-khong-doc-dung-nghia-man.test.tsx dựng bước «Giá trị và mã» thật bằng chính năm ô của E6 và so từng dòng chữ với đáp án viết trước. Chiều đỏ trên bản sao: vẽ cả ô tách không có phần nào → đỏ 'empty split box: N/A'."
+    expected: "exit 0; tests/nhap-tep-co-khong-doc-dung-nghia-man.test.tsx dựng bước «Giá trị và mã» thật bằng chính năm ô của E6 và so từng dòng chữ, tiêu đề và câu giải thích với đáp án viết trước bằng chữ, không lấy từ copy.ts. Dòng «để trống» không hiện ở ô nào của cột khác loại có/không trong ma trận NT-C3, và không ở «có, chủ đi vắng». Chiều đỏ trên bản sao: vẽ cả ô tách không có phần nào → đỏ 'empty split box: N/A'; bỏ dòng «để trống» → đỏ 'blank field not said: đã cọc'; hiện dòng ấy ở cột khác → đỏ 'blank field said for another column: <ô>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

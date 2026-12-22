@@ -27,7 +27,7 @@
     },
     {
       "id": "AC-9",
-      "p": "Sẽ nói rõ ở bước «Giá trị và mã» từng chữ của ô đi đâu, và không để lại khung rỗng cho ô «N/A»."
+      "p": "Sẽ nói rõ ở bước «Giá trị và mã» từng chữ của ô đi đâu, bằng ba câu anh chọn: tiêu đề «Chữ của ô đi vào đâu»; «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.»; và «Chính chủ để trống — ô không ghi có hay không» cho ô «đã cọc». Ô «N/A» không để lại khung rỗng."
     }
   ],
   "wont_do": [

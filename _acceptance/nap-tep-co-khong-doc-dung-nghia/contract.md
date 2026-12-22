@@ -63,8 +63,10 @@ trạng thái là việc của NT-S. Dãy C xác nhận 22/12: hai hàng không 
 - **AC-8** (cross-layer) — Given ô AC-2 hay AC-3 có tên người, số điện thoại, hoặc là bản sao của ô bị che, When Áp xong ở lô thường
   và lô cuối, Then ô không tách, và ghi chú của tin không có tên hay số ấy.
 - **AC-9** (ui) — Given bước «Giá trị và mã» của màn Nạp tệp, When tệp có ô «đã cọc», «chưa cọc», «chưa có» và «N/A», Then màn nói rõ
-  từng chữ đi đâu: «đã cọc» chỉ vào ghi chú, không dòng nào nói nó vào trường; «chưa cọc» có cả «chưa» vào trường và «chưa cọc» vào
-  ghi chú; «chưa có» và «N/A» không để lại khung rỗng. Không có chữ mới trên màn.
+  từng chữ đi đâu: ô «đã cọc» ở trường «Chính chủ» có dòng «Chính chủ để trống — ô không ghi có hay không» rồi dòng «đã cọc» vào ghi chú; «chưa cọc» có cả «chưa» vào trường và «chưa cọc» vào
+  ghi chú; «chưa có» và «N/A» không để lại khung rỗng. Tiêu đề khối là «Chữ của ô đi vào đâu»;
+  câu giải thích là «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.» Dòng «để trống» chỉ hiện ở cột có/không
+  có phần đọc rỗng và có chữ vào ghi chú, không ở loại cột nào khác (chủ kho chọn ba câu này ngày 22/12).
 
 ### Đáp án đã ký sẽ đổi (AC-6)
 
@@ -118,6 +120,6 @@ Không có `opportunity.md`: hàng mở từ chữ ký của #405, không qua C�
 
 - Hạng T3: đổi luật trong `ontology/entities/ImportRun.yaml` và đổi thứ ghi vào tin.
 - Tệp mã: `src/modules/imports/guess.ts`, `src/modules/imports/split-cell.ts`, và hàm `splitGroupsOf` của `src/modules/imports/ui/value-questions.tsx` (bỏ
-  khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12). Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
+  khung rỗng của «N/A», AC-9; giám sát mở ngày 22/12) cùng dòng «để trống» ở `SplitBox`; ba câu chữ ở `src/modules/imports/ui/copy.ts` khi giám sát mở. Khung rỗng mới suy từ đọc mã: bài màn phải thấy nó đỏ trước khi sửa; không tái hiện
   được thì bỏ phần sửa ấy, tệp màn giữ nguyên. Cần tệp khác thì xin trước.
 - Mã viết sau khi #405 vào main. Không khai eval riêng cho `make e2e` (chủ kho, 22/12).

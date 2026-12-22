@@ -26,8 +26,9 @@ chạy; ca đầu tiên của kế hoạch phải chứng điều này trước 
 Từ phủ định vì thế có mặt ở hai nơi: giá trị của trường và ghi chú. Bộ đếm chữ của #405 cấm một chữ ở hai nơi, nên hàng này khai
 đúng ngoại lệ ấy cho từ phủ định.
 
-Màn: `SplitBox` đã vẽ được ô không có phần giá trị (`value-questions.tsx`, nhánh `g.read ? … : null`), nên «đã cọc» hiện đúng một dòng
-«vào ghi chú». Ô «N/A» không có phần nào sẽ thành khung rỗng; `splitGroupsOf` bỏ qua ô tách không có phần nào để hiện.
+Màn: `SplitBox` đã vẽ được ô không có phần giá trị (`value-questions.tsx`, nhánh `g.read ? … : null`), nên «đã cọc» hôm nay hiện đúng một dòng
+«vào ghi chú» và không nói trường trống. Chủ kho chọn thêm dòng «<tên trường> để trống — ô không ghi có hay không», tiêu đề «Chữ của ô đi vào đâu» và
+câu giải thích «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.»: câu cũ nói «phần còn lại vào ghi chú», sai với ô «chưa cọc» giữ cả cụm. Ô «N/A» không có phần nào sẽ thành khung rỗng; `splitGroupsOf` bỏ qua ô tách không có phần nào để hiện.
 
 ## Lối đã bỏ
 
