@@ -355,7 +355,7 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
     await searchPlace(page, codeInput(page), `sao s1.05 ${number} ${p.mark}`);
     await found(page, "unit").click();
     await expect(error).toContainText(openListingRefusal(`S1.05-${number}`));
-    await expect(error).toContainText(keeperSentence(keeper)!);
+    await expect(error, "nobody is named").toContainText(keeperSentence(keeper)!);
     await expect(openRecordButton(page)).toHaveText(DRAFT_COPY.openRecord);
     await expect(askButton(page)).toHaveCount(asks ? 1 : 0);
     if (!asks) continue;
@@ -440,12 +440,12 @@ test("AC-2 · codes on the real door", async ({ browser }, info) => {
   // A low-rise code that is in two projects: both, with their project, and neither chosen.
   const code = `${p.row}-12`;
   await searchPlace(page, codeInput(page), code);
+  await page.waitForLoadState("networkidle");
+  expectNotSettled({ badges: await placeBadge(page).count(), adds: 0 });
   await expect(found(page, "unit")).toHaveCount(2);
   const said = (await found(page, "unit").allTextContents()).join("\n");
   for (const name of [p.star.name, p.isle.name]) expect(said).toContain(name);
   await expect(page.getByText(DRAFT_COPY.notInCatalog(code))).toHaveCount(0);
-  await page.waitForLoadState("networkidle");
-  expectNotSettled({ badges: await placeBadge(page).count(), adds: 0 });
   expect(() => expectNotSettled({ badges: 1, adds: 0 })).toThrow("chosen without being asked");
 
   if (!isPhone(page)) {
@@ -480,9 +480,9 @@ test("AC-5 · make a unit from its place", async ({ browser }, info) => {
   await found(page, "place").click();
   await expect(unitTextInput(page)).toHaveValue("0305");
   await saveButton(page).click();
-  await expect(fieldError(page, PROJECT_FIELD)).toHaveText(PLACE_COPY.projectMissing());
   await page.waitForLoadState("networkidle");
   expectNoSave(adds);
+  await expect(fieldError(page, PROJECT_FIELD)).toHaveText(PLACE_COPY.projectMissing());
   expect(() => expectNoSave(1)).toThrow("saved without a project");
   expect(await listingCount(p.w)).toBe(0);
 
