@@ -57,8 +57,8 @@ Source input: lời giao K-2212-54, K-2212-56 · AC-7 của `_acceptance/nap-tep
   bài xanh ba lần chạy liền; phép đo AC-7 của hồ sơ đã ký, cả chiều xanh lẫn chiều đỏ, vẫn đạt trên cây này.
 - AC-5 (cross-layer): Given cơ sở dữ liệu ở bản trước, When chạy migration 071, Then thêm đúng một chỉ mục; bảng, cột, ràng buộc, luật theo dòng,
   quyền, hàm và trigger không đổi; chạy lần hai không làm gì; một migration số nhỏ hơn tới sau 071 vẫn được áp; bộ kiểm cách ly giữa các sàn vẫn xanh.
-- AC-6: Given PR của hàng, When so với main, Then chỉ đổi migration 071, bài đo hoàn tác, hồ sơ này và trang wiki; không tệp nào
-  trong `src/` đổi; tệp bài đo chỉ thêm dòng, không bỏ hay sửa dòng nào.
+- AC-6: Given PR của hàng, When so với main, Then chỉ đổi migration 071, bài đo hoàn tác, hồ sơ này, trang wiki, và sổ chạy
+  cùng báo cáo của hồ sơ khác phải ghim lại; không tệp nào trong `src/` đổi; tệp bài đo chỉ thêm dòng, không bỏ hay sửa dòng nào.
 
 ## Coverage
 
