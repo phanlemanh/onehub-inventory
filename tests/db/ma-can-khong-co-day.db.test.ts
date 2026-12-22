@@ -1,0 +1,956 @@
+// Row DT-9 (ma-can-khong-co-day) on this lane's Postgres: a low-rise unit whose project has no rows. Filters of
+// _acceptance/ma-can-khong-co-day/rang/chay.sh:
+//   «rang buoc» — E4: what the catalog's tables refuse of a unit without a row, and that migration 068 changes no unit;
+//   «do sql»    — E4: no query under src leaves out a unit because it has no row;
+//   «nap»       — E3: the load command on files whose units stand in no row, and what it refuses;
+//   «ten can»   — E8: the unit's name in the import summary and the admin log, and why «So giá» has nothing to compare;
+//   «tra ma»    — E5: which unit a code finds, by the project it is asked in, and «LK-101» in a row or in none (E2).
+// Fixtures are written as the owner. Each measure is a function that names what it found, so its red side breaks the
+// real thing (a constraint, a query) and reads the pinned message from the same measure. Sample codes only: [MAU].
+import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { resolveUnitCode, sampleCatalog, type UnitResolution } from "@/modules/catalog";
+import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import {
+  assignPendingUnitProject,
+  lookupManyInCompany,
+  matchPendingUnits,
+  type RunAs,
+} from "@/modules/company-config/store";
+import { withCompany } from "@/modules/identity/with-company";
+import { NO_CHOICES } from "@/modules/imports";
+import { previewImport } from "@/modules/imports/store";
+import { readComparables } from "@/modules/listings/comparables-read";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { listingUnitCodes } from "@/modules/listings/unit-codes";
+
+import {
+  loadCatalogDir,
+  matchAfterCatalogLoad,
+  UnitOfAnotherProject,
+  type CatalogWrite,
+} from "../../db/scripts/nap-danh-muc";
+import { tempDir } from "../support/temp-dir";
+import { dropWorld, world, type World } from "./bang-quyen-world";
+import { offer } from "./can-cu-tra-gia-world";
+import { migrate, scratchDb, type ScratchDb } from "./helpers";
+
+// Server doors guard themselves with "server-only"; outside Next.js there is nothing to guard.
+vi.mock("server-only", () => ({}));
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** A catalog key of a prefix, made from a number: fixtures only. */
+const key = (prefix: "bld" | "stk" | "unt", n: number): string =>
+  `${prefix}_${String(n).padStart(26, "0")}`;
+
+interface PgError extends Error {
+  constraint?: string;
+  column?: string;
+}
+
+// ---- E4: what the tables refuse ------------------------------------------------------------------------------------
+
+/** Two projects, a complex in each, and one row with a stack in the first. */
+async function seedTwoProjects(db: ScratchDb): Promise<void> {
+  const o = db.owner;
+  await o.query(
+    `insert into catalog_nodes (slug, node_type, name) values
+       ('mau-mot', 'project', '[MAU] Một'), ('mau-hai', 'project', '[MAU] Hai')`,
+  );
+  await o.query(
+    `insert into catalog_nodes (slug, node_type, name, subdivision_slug) values
+       ('mau-mot-pk', 'complex', '[MAU] Phân khu', 'mau-mot'), ('mau-hai-pk', 'complex', '[MAU] Phân khu', 'mau-hai')`,
+  );
+  await o.query(
+    `insert into catalog_buildings (building_key, subdivision_key, complex_key, building_name, upi)
+     values ($1, 'mau-mot', 'mau-mot-pk', 'LK01', 'urn:onehub:upi:mau-mot-lk01')`,
+    [key("bld", 1)],
+  );
+  await o.query(
+    "insert into catalog_stacks (stack_key, building_key, stack_code) values ($1, $2, '05')",
+    [key("stk", 1), key("bld", 1)],
+  );
+}
+
+interface DirectUnit {
+  project: string;
+  complex?: string;
+  building?: string;
+  buildingName?: string;
+  stack?: string;
+  subType?: string;
+}
+
+/** Writes one unit straight into the table, as the owner; `null` when it went in, else the error. */
+async function writeUnit(db: ScratchDb, u: DirectUnit): Promise<PgError | null> {
+  await db.owner.query("savepoint can");
+  try {
+    await db.owner.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, complex_key, building_key, building_name, stack_key,
+         stack, unit_number, property_type, property_sub_type)
+       values ($1, 'urn:onehub:upi:mau-thu', $2, $3, $4, $5, $6, $7, '101', 'Residential', $8)`,
+      [
+        key("unt", 1),
+        u.project,
+        u.complex ?? null,
+        u.building ?? null,
+        u.buildingName ?? null,
+        u.stack ?? null,
+        u.stack ? "05" : null,
+        u.subType ?? "Townhouse",
+      ],
+    );
+    return null;
+  } catch (err) {
+    return err as PgError;
+  } finally {
+    await db.owner.query("rollback to savepoint can");
+  }
+}
+
+/** The six wrong units, the constraint that refuses each and what it means when none does. */
+const REFUSED: readonly { unit: DirectUnit; constraint: string; accepted: string }[] = [
+  {
+    unit: { project: "mau-mot", subType: "Condominium" },
+    constraint: "catalog_units_apartment_has_building",
+    accepted: "apartment without a building accepted",
+  },
+  {
+    unit: { project: "mau-mot", buildingName: "LK01" },
+    constraint: "catalog_units_building_pair",
+    accepted: "building name without its key accepted",
+  },
+  {
+    unit: { project: "mau-mot", stack: key("stk", 1) },
+    constraint: "catalog_units_stack_needs_building",
+    accepted: "stack without a building accepted",
+  },
+  {
+    unit: { project: "mau-khong-co" },
+    constraint: "catalog_units_project_fk",
+    accepted: "unit without a building points to no project",
+  },
+  {
+    // A complex is a node too: the project column takes a project only.
+    unit: { project: "mau-mot-pk" },
+    constraint: "catalog_units_project_fk",
+    accepted: "unit without a building points to no project",
+  },
+  {
+    unit: { project: "mau-mot", complex: "mau-hai-pk" },
+    constraint: "catalog_units_complex_of_project",
+    accepted: "complex of another project accepted",
+  },
+];
+
+/** What the tables let through that they must not, and what they refuse that they must take. */
+async function constraintFaults(db: ScratchDb): Promise<string[]> {
+  const faults: string[] = [];
+  for (const { unit, constraint, accepted } of REFUSED) {
+    const err = await writeUnit(db, unit);
+    if (!err) faults.push(accepted);
+    else if (err.constraint !== constraint)
+      faults.push(
+        `${constraint}: refused by ${err.constraint ?? (err.column ? `not null ${err.column}` : err.message)}`,
+      );
+  }
+  for (const unit of [
+    { project: "mau-mot" },
+    { project: "mau-mot", complex: "mau-mot-pk" },
+    { project: "mau-mot", complex: "mau-mot-pk", building: key("bld", 1), buildingName: "LK01" },
+  ]) {
+    const err = await writeUnit(db, unit);
+    if (err)
+      faults.push(
+        `right unit refused: ${err.constraint ?? (err.column ? `not null ${err.column}` : err.message)}`,
+      );
+  }
+  return faults;
+}
+
+describe("rang buoc (E4)", () => {
+  let db: ScratchDb;
+  beforeAll(async () => {
+    db = await scratchDb("rang_buoc", undefined, { prefix: "khong_day" });
+    await seedTwoProjects(db);
+  });
+  afterAll(() => db?.drop());
+
+  it("rang buoc: wrong units are refused, each by its own constraint; a right unit without a row goes in", async () => {
+    await db.owner.query("begin");
+    try {
+      expect(await constraintFaults(db)).toEqual([]);
+    } finally {
+      await db.owner.query("rollback");
+    }
+  });
+
+  it("rang buoc, red: without its foreign key to the project or the complex, the measure says so", async () => {
+    for (const [constraint, says] of [
+      ["catalog_units_project_fk", "unit without a building points to no project"],
+      ["catalog_units_complex_of_project", "complex of another project accepted"],
+    ] as const) {
+      await db.owner.query("begin");
+      try {
+        await db.owner.query(`alter table catalog_units drop constraint ${constraint}`);
+        expect(new Set(await constraintFaults(db))).toEqual(new Set([says]));
+      } finally {
+        await db.owner.query("rollback");
+      }
+    }
+  });
+
+  it("rang buoc: migration 068 changes no value of the units before it", async () => {
+    const old = await scratchDb("truoc_068", undefined, { prefix: "khong_day", upTo: 67 });
+    try {
+      for (const s of catalogLoadStatements(sampleCatalog()))
+        await old.owner.query(s.text, s.values);
+      const cols = await old.owner.query(
+        `select string_agg(quote_ident(column_name), ', ' order by ordinal_position) as list
+           from information_schema.columns where table_name = 'catalog_units'`,
+      );
+      const list = (cols.rows[0] as { list: string }).list;
+      const digest = async () =>
+        (
+          await old.owner.query(
+            `select count(*)::int as n, md5(string_agg(row(${list})::text, '|' order by unit_key)) as h from catalog_units`,
+          )
+        ).rows[0] as { n: number; h: string };
+      const before = await digest();
+      expect(before.n).toBeGreaterThan(100);
+      migrate(old.name, 68);
+      const has068 = await old.owner.query(
+        "select 1 from pg_constraint where conname = 'catalog_units_project_fk'",
+      );
+      expect(has068.rowCount, "migration 068 did not run").toBe(1);
+      expect(await digest()).toEqual(before);
+    } finally {
+      await old.drop();
+    }
+  });
+});
+
+// ---- E4: no query drops a unit without a row -----------------------------------------------------------------------
+
+/** The places of a source text where a query joins the rows and keeps only units that have one. */
+function innerRowJoins(text: string): number {
+  return [...text.matchAll(/(\b\w+\s+)?\bjoin\s+(?:public\.)?catalog_buildings\b/gi)].filter(
+    (m) => !/^(left|outer)\s+$/i.test(m[1] ?? ""),
+  ).length;
+}
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true, recursive: true })
+    .filter((f) => f.isFile() && /\.tsx?$/.test(f.name) && !/\.test\.tsx?$/.test(f.name))
+    .map((f) => join(f.parentPath, f.name));
+}
+
+describe("do sql (E4)", () => {
+  it("do sql: no query under src needs a unit to have a row; a planted one is caught", () => {
+    const files = sourceFiles(join(ROOT, "src"));
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter((f) => innerRowJoins(readFileSync(f, "utf8")) > 0)).toEqual([]);
+    expect(innerRowJoins("from catalog_units u\n join catalog_buildings b on true")).toBe(1);
+    expect(innerRowJoins("from catalog_units u inner join catalog_buildings b on true")).toBe(1);
+    expect(innerRowJoins("from catalog_units u left join catalog_buildings b on true")).toBe(0);
+    expect(innerRowJoins("from catalog_units u left outer join catalog_buildings b on true")).toBe(
+      0,
+    );
+  });
+});
+
+// ---- E3: the load command -------------------------------------------------------------------------------------------
+
+const FIXTURE = JSON.parse(
+  readFileSync(join(ROOT, "tests", "fixtures", "danh-muc", "khong-co-day.json"), "utf8"),
+) as { rows: unknown[]; units: { code: string; number: string }[] };
+const PROJECT = "mau-thoi-dai";
+
+/** A new folder of catalog files. */
+function catalogDir(files: Record<string, unknown>): string {
+  const dir = tempDir("danh-muc-");
+  for (const [name, json] of Object.entries(files))
+    writeFileSync(join(dir, name), JSON.stringify(json));
+  return dir;
+}
+
+/** A file of one project whose units stand in no row. */
+const rowlessFile = (
+  project: string,
+  codes: readonly (readonly [code: string, number: string])[],
+) => ({
+  project: { slug: project, name: `[MAU] ${project}` },
+  rows: [],
+  units: codes.map(([code, number]) => ({ code, number, type: "Attached" })),
+});
+
+/** The real command, as `make nap-danh-muc` runs it. */
+function runCommand(db: ScratchDb, dir: string): { code: number | null; out: string } {
+  const { url: ownerUrl, appUrl: loginUrl } = db;
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    MIGRATE_DATABASE_URL: ownerUrl,
+    DATABASE_URL: loginUrl,
+  };
+  delete env["DB"];
+  const r = spawnSync(
+    join(ROOT, "node_modules", ".bin", "tsx"),
+    [
+      "--tsconfig",
+      join(ROOT, "tsconfig.json"),
+      "--conditions=react-server",
+      join(ROOT, "db", "scripts", "nap-danh-muc.ts"),
+      dir,
+    ],
+    { cwd: ROOT, env, encoding: "utf8" },
+  );
+  return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
+const CATALOG = [
+  "catalog_nodes",
+  "catalog_buildings",
+  "catalog_stacks",
+  "catalog_units",
+  "catalog_aliases",
+] as const;
+
+/** Every row of the catalog, as one digest per table. */
+async function catalogState(db: ScratchDb): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const t of CATALOG) {
+    const r = await db.owner.query(
+      `select count(*)::int as n, coalesce(md5(string_agg(x::text, '|' order by x::text)), '') as h from ${t} x`,
+    );
+    const row = r.rows[0] as { n: number; h: string };
+    out[t] = `${row.n}:${row.h}`;
+  }
+  return out;
+}
+
+/** Empties the catalog between cases: one database serves every load below. */
+const emptyCatalog = (db: ScratchDb) =>
+  db.owner.query(`truncate ${CATALOG.join(", ")} restart identity cascade`);
+
+const countOf = async (db: ScratchDb, table: (typeof CATALOG)[number]) =>
+  (await db.owner.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0]!.n;
+
+// The units of khong-co-day.json in no row, by code, written from the file by hand.
+const ANSWER = [
+  ["77a", "77A", null, "Attached", "Townhouse", null],
+  ["LK-101", "101", null, "Quad", "Single Family Residence", null],
+  ["LK9M-101", "101", null, "SemiDetached", "Single Family Residence", null],
+  ["MauThoiDai-BT-12-05", "12-05", "mau-thoi-dai-b", "Detached", "Single Family Residence", 3],
+  ["MauThoiDai-LK-9M-101", "101", "mau-thoi-dai-a", "Attached", "Townhouse", 4],
+  ["MauThoiDai-LK-9M-102", "102", "mau-thoi-dai-a", "Shophouse", "Townhouse", null],
+  ["S1.07", "07", null, "Attached", "Townhouse", null],
+];
+
+describe("nap (E3)", () => {
+  let db: ScratchDb;
+  beforeAll(async () => {
+    db = await scratchDb("nap", undefined, { prefix: "khong_day" });
+  });
+  afterAll(() => db?.drop());
+
+  it("nap: the command puts each unit in its project and complex, in no row, and adds no building", async () => {
+    await emptyCatalog(db);
+    const before = await countOf(db, "catalog_buildings");
+    const run = runCommand(db, catalogDir({ "khu.json": { ...FIXTURE, rows: [] } }));
+    expect(run.code, run.out).toBe(0);
+    expect(run.out).toContain("nap-danh-muc: 1 tệp, thêm 7 căn");
+    expect(await countOf(db, "catalog_buildings"), "load added a building").toBe(before);
+    const units = await db.owner.query(
+      `select split_part(a.value, '/', 1) as project, split_part(a.value, '/', 2) as code, u.unit_number, u.complex_key,
+              u.low_rise_type, u.property_sub_type, u.stories, u.subdivision_key, u.building_key, u.building_name, u.floor
+         from catalog_units u join catalog_aliases a on a.object_key = u.unit_key and a.kind = 'ma_goc'`,
+    );
+    const rows = units.rows as Record<string, string | number | null>[];
+    rows.sort((a, b) => (String(a["code"]) < String(b["code"]) ? -1 : 1));
+    expect(
+      rows.map((r) => r["code"]),
+      "original code changed",
+    ).toEqual(ANSWER.map((x) => x[0]));
+    expect(
+      rows.map((r) => [
+        r["code"],
+        r["unit_number"],
+        r["complex_key"],
+        r["low_rise_type"],
+        r["property_sub_type"],
+        r["stories"],
+      ]),
+    ).toEqual(ANSWER);
+    for (const r of rows)
+      expect([
+        r["project"],
+        r["subdivision_key"],
+        r["building_key"],
+        r["building_name"],
+        r["floor"],
+      ]).toEqual([PROJECT, PROJECT, null, null, null]);
+  });
+
+  it("nap: a file with rows and units in none loads both", async () => {
+    await emptyCatalog(db);
+    expect(await loadCatalogDir(db.owner, catalogDir({ "khu.json": FIXTURE }))).toEqual({
+      loaded: 8,
+      kept: 0,
+    });
+    expect(await countOf(db, "catalog_buildings")).toBe(1);
+  });
+
+  it("nap: a second load adds no row, also when the file only writes its codes in another case", async () => {
+    await emptyCatalog(db);
+    await loadCatalogDir(db.owner, catalogDir({ "khu.json": FIXTURE }));
+    const before = await catalogState(db);
+    expect(await loadCatalogDir(db.owner, catalogDir({ "khu.json": FIXTURE }))).toEqual({
+      loaded: 0,
+      kept: 0,
+    });
+    expect(await catalogState(db)).toEqual(before);
+    const other = {
+      ...FIXTURE,
+      units: FIXTURE.units.map((u) => ({ ...u, code: u.code.toUpperCase() })),
+    };
+    const again = await loadCatalogDir(db.owner, catalogDir({ "khu.json": other }));
+    expect(again.loaded, "same code in two loads made two units").toBe(0);
+    expect(await catalogState(db)).toEqual(before);
+  });
+
+  it("nap: a unit whose row the file changes stays as it is and is named", async () => {
+    await emptyCatalog(db);
+    const inRow = {
+      project: { slug: PROJECT, name: "[MAU] Thời Đại" },
+      rows: [
+        {
+          code: "LK01",
+          units: [
+            { number: "05", type: "Attached" },
+            { number: "06", type: "Attached" },
+          ],
+        },
+      ],
+    };
+    const inNone = rowlessFile(PROJECT, [["LK01-05", "05"]]);
+    const unitRows = async () =>
+      (await db.owner.query("select * from catalog_units order by unit_key")).rows;
+
+    await loadCatalogDir(db.owner, catalogDir({ "khu.json": inRow }));
+    const before = await catalogState(db);
+    const run = runCommand(db, catalogDir({ "khu.json": inNone }));
+    expect(run.code, run.out).toBe(0);
+    expect(run.out).toContain("đã có, giữ nguyên: 1");
+    expect(run.out).toContain(`nap-danh-muc: khác về dãy, giữ nguyên: ${PROJECT}/LK01-05`);
+    expect(await catalogState(db)).toEqual(before);
+
+    // The other way round: the unit stood in no row, and the file puts it in one.
+    await emptyCatalog(db);
+    await loadCatalogDir(db.owner, catalogDir({ "khu.json": inNone }));
+    const units = await unitRows();
+    expect(await loadCatalogDir(db.owner, catalogDir({ "khu.json": inRow }))).toEqual({
+      loaded: 1,
+      kept: 1,
+      differentRow: [`${PROJECT}/LK01-05`],
+    } satisfies CatalogWrite);
+    expect(await unitRows()).toEqual(expect.arrayContaining(units));
+  });
+
+  // Two projects whose codes give one UPI: mau + thoi-1-2, and mau-thoi + 1-2.
+  const FIRST = rowlessFile("mau", [["thoi-1-2", "2"]]);
+  const SECOND = rowlessFile("mau-thoi", [
+    ["1-1", "1"],
+    ["1-2", "2"],
+  ]);
+
+  /** What the load of `dir` threw, or the pinned message when it threw nothing. */
+  async function refused(dir: string): Promise<unknown> {
+    try {
+      await loadCatalogDir(db.owner, dir);
+    } catch (err) {
+      return err;
+    }
+    throw new Error("unit of another project taken as known");
+  }
+
+  it("nap: a unit key that is another project's refuses the whole load and names both projects", async () => {
+    await emptyCatalog(db);
+    await loadCatalogDir(db.owner, catalogDir({ "a.json": FIRST }));
+    const before = await catalogState(db);
+    const err = await refused(catalogDir({ "b.json": SECOND }));
+    expect(err).toBeInstanceOf(UnitOfAnotherProject);
+    expect(err).toMatchObject({
+      upi: "urn:onehub:upi:mau-thoi-1-2",
+      inCatalog: "mau",
+      inFile: "mau-thoi",
+    });
+    expect(await catalogState(db)).toEqual(before);
+    const run = runCommand(db, catalogDir({ "b.json": SECOND }));
+    expect(run.code).toBe(1);
+    expect(run.out).toContain("nap-danh-muc: nạp lỗi, chưa ghi gì");
+    expect(run.out).toMatch(/dự án mau,.*mau-thoi/);
+    expect(await catalogState(db)).toEqual(before);
+  });
+
+  it("nap: when the second of two files is refused by the load, nothing of the first stays", async () => {
+    await emptyCatalog(db);
+    const before = await catalogState(db);
+    const err = await refused(catalogDir({ "a.json": FIRST, "b.json": SECOND }));
+    expect(err).toBeInstanceOf(UnitOfAnotherProject);
+    expect(await catalogState(db)).toEqual(before);
+  });
+});
+
+// ---- E5: which unit a code finds ------------------------------------------------------------------------------------
+
+/** The apartment project: one tower with an apartment of each code, its original code `<project>/<CODE>`. */
+async function seedApartments(o: ScratchDb["owner"], project: string, codes: readonly string[]) {
+  await o.query("insert into catalog_nodes (slug, node_type, name) values ($1, 'project', $2)", [
+    project,
+    `[MAU] ${project}`,
+  ]);
+  await o.query(
+    "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, $2, 'B12', $3)",
+    [key("bld", 900), project, `urn:onehub:upi:${project}-b12`],
+  );
+  for (const [i, code] of codes.entries()) {
+    await o.query(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number, floor, stack_key,
+         property_type, property_sub_type)
+       values ($1, $2, $3, $4, 'B12', $5, '7', null, 'Residential', 'Condominium')`,
+      [
+        key("unt", 900 + i),
+        `urn:onehub:upi:${project}-${code.toLowerCase()}`,
+        project,
+        key("bld", 900),
+        code,
+      ],
+    );
+    await o.query(
+      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')",
+      [key("unt", 900 + i), `${project}/${code}`],
+    );
+  }
+}
+
+describe("tra ma (E5)", () => {
+  const FLATS = "mau-can-ho";
+  const HOUSES = "mau-nha-pho";
+  const ROWS = "mau-co-day";
+  // Three codes that look alike: one is an apartment's, one a unit's in no row, one is both.
+  const FLAT_ONLY = "B12-07-01";
+  const HOUSE_ONLY = "B12-07-02";
+  const BOTH = "B12-07-08";
+  const LONG = "MauNhaPho-LK-9M-101";
+
+  let w: World;
+  /** A project the company made: its id is no catalog project's. */
+  let ours: string;
+  const unitName = new Map<string, string>();
+
+  beforeAll(async () => {
+    w = await world("khong_day_tra_ma");
+    const o = w.db.owner;
+    await seedApartments(o, FLATS, [FLAT_ONLY, BOTH]);
+    const houses = rowlessFile(HOUSES, [
+      [HOUSE_ONLY, "02"],
+      [BOTH, "08"],
+      [LONG, "101"],
+      ["LK-101", "101"],
+      ["LK9M-101", "101"],
+    ]);
+    const rows = {
+      project: { slug: ROWS, name: "[MAU] Có dãy" },
+      rows: ["LK", "LK9M"].map((code) => ({ code, units: [{ number: "101", type: "Attached" }] })),
+    };
+    await loadCatalogDir(o, catalogDir({ "a.json": houses, "b.json": rows }));
+    const named = await o.query<{ unit_key: string; value: string }>(
+      "select object_key as unit_key, value from catalog_aliases where object_key like 'unt%'",
+    );
+    for (const r of named.rows) unitName.set(r.unit_key, r.value);
+    ours = (
+      await o.query<{ id: string }>(
+        `insert into company_pending_subdivisions (company_id, name, name_key)
+         values ($1, '[MAU] Dự án sàn tạo', 'mau du an san tao') returning id::text`,
+        [w.A],
+      )
+    ).rows[0]!.id;
+  });
+  afterAll(async () => {
+    if (w) await dropWorld(w);
+  });
+
+  /** The lookup as the product runs it: inside the company, on the app's login role. */
+  const find = (code: string, project?: string): Promise<UnitResolution> =>
+    withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+      resolveUnitCode(c, code, project ? { project } : {}),
+    );
+  /** What a lookup said, in words: the units by project and code, «needs project», or «not found». */
+  const said = (r: UnitResolution): string =>
+    r.source
+      ? r.unitKeys.map((k) => unitName.get(k) ?? k).join(" + ")
+      : "reason" in r
+        ? r.reason
+        : "not found";
+
+  const FOUND_ELSEWHERE = "code found a unit of another project";
+  const LOOKS_ALIKE = "apartment-like code matched another project";
+  // The whole matrix, written before the code: what each code answers in each project.
+  const MATRIX: readonly (readonly [
+    code: string,
+    project: string | null,
+    says: string,
+    wrong: string,
+  ])[] = [
+    [FLAT_ONLY, null, `${FLATS}/${FLAT_ONLY}`, "apartment lost without a project"],
+    [FLAT_ONLY, FLATS, `${FLATS}/${FLAT_ONLY}`, "apartment lost in its project"],
+    [FLAT_ONLY, HOUSES, "not found", FOUND_ELSEWHERE],
+    [FLAT_ONLY, "ours", "not found", FOUND_ELSEWHERE],
+    [HOUSE_ONLY, null, "needs project", "unit without a row found without a project"],
+    [HOUSE_ONLY, FLATS, "not found", FOUND_ELSEWHERE],
+    [HOUSE_ONLY, HOUSES, `${HOUSES}/${HOUSE_ONLY}`, "unit without a row lost in its project"],
+    [HOUSE_ONLY, "ours", "not found", FOUND_ELSEWHERE],
+    [BOTH, null, "needs project", LOOKS_ALIKE],
+    [BOTH, FLATS, `${FLATS}/${BOTH}`, FOUND_ELSEWHERE],
+    [BOTH, HOUSES, `${HOUSES}/${BOTH}`, FOUND_ELSEWHERE],
+    [BOTH, "ours", "not found", FOUND_ELSEWHERE],
+  ];
+
+  it.each(MATRIX)("tra ma: %s in %s answers «%s»", async (code, project, says, wrong) => {
+    const r = await find(code, project === "ours" ? ours : (project ?? undefined));
+    expect(said(r), wrong).toBe(says);
+  });
+
+  it("tra ma: the whole code finds its unit however it is typed, only inside its project", async () => {
+    for (const typed of [
+      LONG,
+      LONG.toLowerCase(),
+      LONG.replaceAll("-", " - "),
+      LONG.replaceAll("-", "\u2013"),
+      ` ${LONG.replaceAll("-", "\u2014")} `,
+    ]) {
+      expect(said(await find(typed, HOUSES)), typed).toBe(`${HOUSES}/${LONG}`);
+      expect(said(await find(typed)), typed).toBe("needs project");
+      expect(said(await find(typed, FLATS)), typed).toBe("not found");
+    }
+    expect(said(await find("MauNhaPho-LK-9M-999", HOUSES))).toBe("not found");
+    expect(said(await find("MauNhaPho-LK-9M-999"))).toBe("not found");
+  });
+
+  it("tra ma: LK-101 and LK9M-101 find the unit of the project asked, in a row or in none", async () => {
+    for (const code of ["LK-101", "LK9M-101", "lk9m \u2013 101"]) {
+      const whole = code.startsWith("lk") ? "LK9M-101" : code;
+      expect(said(await find(code, HOUSES)), code).toBe(`${HOUSES}/${whole}`);
+      expect(said(await find(code, ROWS)), code).toBe(`${ROWS}/${whole}`);
+      expect(said(await find(code)), code).toBe("needs project");
+    }
+  });
+
+  it("tra ma: a company's own code of an apartment wins over the same code of a unit without a row", async () => {
+    const o = w.db.owner;
+    await o.query(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', $3)",
+      [w.A, key("unt", 900), HOUSE_ONLY],
+    );
+    try {
+      const r = await find(HOUSE_ONLY);
+      expect(r.source).toBe("company");
+      expect(said(r)).toBe(`${FLATS}/${FLAT_ONLY}`);
+      expect(said(await find(HOUSE_ONLY, HOUSES))).toBe(`${HOUSES}/${HOUSE_ONLY}`);
+    } finally {
+      await o.query("delete from company_catalog_aliases where value = $1", [HOUSE_ONLY]);
+    }
+  });
+});
+
+// ---- E8: what a unit in no row is called ------------------------------------------------------------------------------
+
+describe("ten can (E8)", () => {
+  const CODES = ["MauDuAn-LK-9M-101", "77a"] as const;
+  let w: World;
+  const upiOf = new Map<string, string>();
+
+  beforeAll(async () => {
+    w = await world("khong_day_ten_can");
+    await loadCatalogDir(
+      w.db.owner,
+      catalogDir({
+        "a.json": {
+          ...rowlessFile("mau-du-an", [
+            [CODES[0], "101"],
+            [CODES[1], "77A"],
+          ]),
+          rows: [
+            {
+              code: "LK01",
+              units: ["05", "06"].map((number) => ({ number, type: "Attached" })),
+            },
+          ],
+        },
+      }),
+    );
+    const { rows } = await w.db.owner.query<{ upi: string; code: string }>(
+      `select u.upi, split_part(a.value, '/', 2) as code
+         from catalog_units u join catalog_aliases a on a.object_key = u.unit_key where a.kind = 'ma_goc'`,
+    );
+    for (const r of rows) upiOf.set(r.code, r.upi);
+  });
+  afterAll(async () => {
+    if (w) await dropWorld(w);
+  });
+
+  const inA = <T>(fn: Parameters<typeof withCompany<T>>[2]): Promise<T> =>
+    withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, fn);
+
+  it("ten can: a unit in no row goes by its original code, never by nothing; a unit in a row keeps its name", async () => {
+    const ids = {
+      long: await offer(w, upiOf.get(CODES[0])!),
+      short: await offer(w, upiOf.get(CODES[1])!),
+      inRow: await offer(w, upiOf.get("LK01-05")!),
+    };
+    const named = async () =>
+      new Map(
+        (await inA((c) => listingUnitCodes(c, Object.values(ids)))).map((r) => [r.id, r.code]),
+      );
+    const names = await named();
+    expect(names.get(ids.long), "unit has an empty name in the log").toBe(CODES[0]);
+    expect(names.get(ids.short), "unit has an empty name in the log").toBe(CODES[1]);
+    expect(names.get(ids.inRow)).toBe("LK01 05");
+    // With its original code retired the unit still has a name: its number.
+    const retire = (at: string) =>
+      w.db.owner.query(
+        `update catalog_aliases set retired_at = ${at} where value = 'mau-du-an/${CODES[0]}'`,
+      );
+    await retire("now()");
+    try {
+      expect((await named()).get(ids.long), "unit has an empty name in the log").toBe("101");
+    } finally {
+      await retire("null");
+    }
+  });
+
+  it("ten can: «So giá» of a unit in no row lists nothing and says why; in a row or still waiting it says nothing of it", async () => {
+    const alone = await offer(w, upiOf.get(CODES[0])!, { status: "Withdrawn" });
+    const inRow = await offer(w, upiOf.get("LK01-06")!);
+    const waiting = await offer(w, upiOf.get("LK01-06")!, { status: "Withdrawn" });
+    await w.db.owner.query("delete from listing_units where listing_id = $1", [waiting]);
+    const view = (id: string) => inA((c) => readComparables(c, id));
+    expect(await view(alone)).toMatchObject({ noRow: true, buildingName: null, items: [] });
+    expect(await view(inRow)).toMatchObject({ buildingName: "LK01" });
+    expect(await view(inRow)).not.toHaveProperty("noRow");
+    expect(await view(waiting)).toMatchObject({ buildingName: null });
+    expect(await view(waiting)).not.toHaveProperty("noRow");
+  });
+});
+
+// ---- E11: the API role reads the shared catalog and never writes it ---------------------------------------------------
+
+describe("vai api (E11)", () => {
+  let w: World;
+  beforeAll(async () => {
+    w = await world("khong_day_vai_api");
+  });
+  afterAll(async () => {
+    if (w) await dropWorld(w);
+  });
+
+  const WRITES = [
+    "insert into catalog_units default values",
+    "update catalog_units set building_key = null, building_name = null where false",
+    "delete from catalog_units where false",
+  ];
+  const asMember = <T>(fn: Parameters<typeof withCompany<T>>[2]): Promise<T> =>
+    withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, fn);
+  /** What the API role may do to the units of the catalog and must not; empty when every write is refused by grants. */
+  async function apiWrites(): Promise<string[]> {
+    const faults: string[] = [];
+    for (const sql of WRITES) {
+      const said = await asMember((c) => c.query(sql)).then(
+        () => "",
+        (e: Error) => e.message,
+      );
+      if (said !== "permission denied for table catalog_units")
+        faults.push(`api role writes the shared catalog: ${sql}`);
+    }
+    return faults;
+  }
+
+  it("vai api: after migration 068 every write to the catalog's units is still refused; granted ones are named", async () => {
+    // The positive control: the same role on the same door reads the table.
+    await asMember((c) => c.query("select count(*) from catalog_units"));
+    expect(await apiWrites()).toEqual([]);
+    const { rows } = await asMember((c) => c.query("select quote_ident(current_user) as name"));
+    const role = (rows[0] as { name: string }).name;
+    await w.db.owner.query(`grant insert, update, delete on catalog_units to ${role}`);
+    try {
+      expect(await apiWrites()).toEqual(
+        WRITES.map((sql) => `api role writes the shared catalog: ${sql}`),
+      );
+    } finally {
+      await w.db.owner.query(`revoke insert, update, delete on catalog_units from ${role}`);
+    }
+  });
+});
+
+// ---- E6: a waiting unit matches by any code, only inside the project it was given ------------------------------------
+
+describe("tu khop (E6)", () => {
+  const FLATS = "mau-can-ho";
+  const HOUSES = "mau-nha-pho";
+  /** Written like an apartment's code: an apartment of FLATS and a unit in no row of HOUSES both have it. */
+  const BOTH = "B12-07-08";
+  const LONG = "MauNhaPho-LK-9M-101";
+  const LATER = "B12-07-09";
+  const NEVER = "waiting unit with an apartment-like code never matched";
+  const LOOSE = "matched without a project";
+
+  let w: World;
+  const houses = (more: readonly (readonly [string, string])[] = []) =>
+    catalogDir({ "a.json": rowlessFile(HOUSES, [[BOTH, "08"], [LONG, "101"], ...more]) });
+
+  beforeAll(async () => {
+    w = await world("khong_day_tu_khop");
+    await seedApartments(w.db.owner, FLATS, [BOTH]);
+    await loadCatalogDir(w.db.owner, houses());
+  });
+  afterAll(async () => {
+    if (w) await dropWorld(w);
+  });
+  afterEach(async () => {
+    await w.db.owner.query("delete from company_pending_units where company_id = $1", [w.A]);
+  });
+
+  const inA: RunAs = (fn) => withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, fn);
+  const waits = async (code: string, project: string | null = null, company = w.A) =>
+    (
+      await w.db.owner.query<{ id: string }>(
+        `insert into company_pending_units (company_id, raw_code, subdivision_key) values ($1, $2, $3)
+         returning id::text`,
+        [company, code, project],
+      )
+    ).rows[0]!.id;
+  /** The catalog unit a waiting unit stands on, as «project/code»; null while it waits. */
+  const standsOn = async (id: string): Promise<string | null> =>
+    (
+      await w.db.owner.query<{ value: string | null }>(
+        `select (select a.value from catalog_aliases a
+                  where a.object_key = p.unit_key and a.kind = 'ma_goc' limit 1) as value
+           from company_pending_units p where p.id = $1`,
+        [id],
+      )
+    ).rows[0]!.value;
+
+  it("tu khop: giving the project matches a unit of any code inside it, not the apartment of another project", async () => {
+    for (const code of [BOTH, LONG]) {
+      const id = await waits(code);
+      expect(
+        await assignPendingUnitProject(inA, { ids: [id], subdivisionKey: HOUSES }),
+        NEVER,
+      ).toEqual({ assigned: 1, matched: 1, waiting: 0 });
+      expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${code}`);
+    }
+  });
+
+  it("tu khop: a file import matches a waiting unit of any code that has a project; one without keeps waiting", async () => {
+    for (const code of [BOTH, LONG]) {
+      const id = await waits(code, HOUSES);
+      const found = (await lookupManyInCompany(inA, [code])).get(code);
+      expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${code}`);
+      expect(found).toMatchObject({ source: "pending", pendingId: id });
+      expect((found as { unitKey: string | null }).unitKey, NEVER).not.toBeNull();
+      await w.db.owner.query("delete from company_pending_units where id = $1", [id]);
+
+      const loose = await waits(code);
+      const still = (await lookupManyInCompany(inA, [code])).get(code);
+      expect(await standsOn(loose), LOOSE).toBeNull();
+      expect(still).toEqual({ source: "pending", pendingId: loose, unitKey: null });
+      expect(await matchPendingUnits(inA), LOOSE).toEqual({ matched: 0, waiting: 1 });
+      await w.db.owner.query("delete from company_pending_units where id = $1", [loose]);
+    }
+  });
+
+  it("tu khop: a code only an apartment of another project has keeps that answer, and the unit waiting under it stays", async () => {
+    // An apartment's code only FLATS has, and a unit of HOUSES waiting under the same code: the answer stays the flat.
+    await w.db.owner.query(
+      `insert into catalog_aliases (object_key, kind, value, source, first_seen)
+       values ($1, 'ma_goc', $2, 'danh-muc/thu.json', now())`,
+      [key("unt", 900), `${FLATS}/B12-07-10`],
+    );
+    const id = await waits("B12-07-10", HOUSES);
+    expect((await lookupManyInCompany(inA, ["B12-07-10"])).get("B12-07-10")).toEqual({
+      source: "catalog",
+      unitKeys: [key("unt", 900)],
+    });
+    expect(await standsOn(id), "matched into another project").toBeNull();
+  });
+
+  it("tu khop: a later catalog load matches the unit that has a project and leaves the one without", async () => {
+    const told = await waits(LATER, HOUSES);
+    const loose = await waits(`${LATER}a`);
+    const app = w.pool as Parameters<typeof matchAfterCatalogLoad>[0];
+    expect(await matchAfterCatalogLoad(app, w.db.owner)).toMatchObject({ matched: 0 });
+    await loadCatalogDir(
+      w.db.owner,
+      houses([
+        [LATER, "09"],
+        [`${LATER}a`, "09A"],
+      ]),
+    );
+    expect(await matchAfterCatalogLoad(app, w.db.owner), NEVER).toMatchObject({ matched: 1 });
+    expect(await standsOn(told), NEVER).toBe(`${HOUSES}/${LATER}`);
+    expect(await standsOn(loose), LOOSE).toBeNull();
+  });
+
+  it("tu khop: a file whose code is an apartment's and a unit's in no row is asked about and attaches no unit", async () => {
+    const marked = await inA((c) =>
+      previewImport(c, { headers: ["Mã căn", "Giá"], rows: [[BOTH, "5 tỷ"]] }, NO_CHOICES),
+    );
+    const cell = marked.cells[0]![0]!;
+    expect(cell, "a code of two kinds was attached").toMatchObject({ mark: "ask", value: null });
+    expect(marked.counts.ask).toBeGreaterThan(0);
+    const { rows } = await w.db.owner.query("select 1 from company_pending_units");
+    expect(rows).toHaveLength(0);
+  });
+
+  it("tu khop: matching the units of company A leaves every row of company B as it was", async () => {
+    await waits(BOTH, HOUSES, w.B);
+    await waits(LONG, null, w.B);
+    const ofB = async () =>
+      (
+        await w.db.owner.query<{ h: string }>(
+          "select md5(string_agg(p::text, '|' order by p.id)) as h from company_pending_units p where company_id = $1",
+          [w.B],
+        )
+      ).rows[0]!.h;
+    const before = await ofB();
+    try {
+      const id = await waits(BOTH, HOUSES);
+      await lookupManyInCompany(inA, [BOTH, LONG]);
+      await matchPendingUnits(inA);
+      expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${BOTH}`);
+      expect(await ofB(), "company B changed").toBe(before);
+    } finally {
+      await w.db.owner.query("delete from company_pending_units where company_id = $1", [w.B]);
+    }
+  });
+
+  it("tu khop: the inventory reads a catalog unit in no row with no building, never with a made-up one", async () => {
+    const { rows } = await w.db.owner.query<{ upi: string }>(
+      `select u.upi from catalog_units u join catalog_aliases a on a.object_key = u.unit_key where a.value = $1`,
+      [`${HOUSES}/${LONG}`],
+    );
+    const upi = rows[0]!.upi;
+    const id = await offer(w, upi);
+    const read = await inA((c) => readInventory(c, w.id.LA));
+    expect(read.current.find((l) => l.id === id)).toMatchObject({ buildingName: "" });
+    const unit = read.units.find((u) => u.upi === upi)!;
+    expect(unit.buildingName ?? null, "unit in no row reads a building").toBeNull();
+    expect([unit.unitNumber, unit.bareNumber]).toEqual([LONG, "101"]);
+  });
+});
