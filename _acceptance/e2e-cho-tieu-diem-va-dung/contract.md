@@ -5,7 +5,7 @@ slug: e2e-cho-tieu-diem-va-dung
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 veto_state: mo
 veto_opened_at: 2026-12-21T23:34:45Z
 design_doc: _acceptance/e2e-cho-tieu-diem-va-dung/design.md
@@ -116,3 +116,14 @@ kiểm, không đổi mã sản phẩm.
   lượt chấm; lưới đòi ghim lại hồ sơ nào thì dừng, báo giám sát.
 
 ## Notes
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-1: Phép kiểm tĩnh có vế cấm bài kiểm ngủ chờ, nhưng không phép bẻ nào chứng riêng vế đó, nên nếu nó hỏng thì phần tự thử không báo.
+  - Ngoài-2: Mô tả của phép đo E4 nói bẻ cả mười dòng và mọi luật; thực tế bẻ chín dòng và một luật, vì dòng thứ ba là dòng miễn.
+  - Ngoài-3: Ghi chú đầu tệp tiêu chí còn ghi cơ sở dữ liệu thử của dãy khác (q, cổng 5617); lệnh chạy thật dùng ntg, cổng 5640.
+  - Ngoài-4: Bản thiết kế nói bước mở danh sách trạng thái tự đặt tiêu điểm vào nút, nhưng hàm thật không làm bước đó.
+  - Ngoài-5: Lượt đo bị cắt ngang có thể để lại một tệp cấu hình tạm ở gốc kho, phải xoá tay.
+  - Ngoài-6: Trùng Ngoài-3: ghi chú cơ sở dữ liệu thử trong tệp tiêu chí đã cũ.
+  - Ngoài-7: Phép đo E7 đếm số ca bị bỏ qua, không tự xác nhận mỗi lần bỏ qua đúng ở cỡ màn hình mà bài đã khai.
+  - Trong hợp đồng, AC-4 (hai mục cùng một lỗ): Phép kiểm tĩnh bỏ cả dấu cách trong bộ chọn, nên lời chờ đổi sang phần tử khác chỉ lệch một dấu cách thì nó không báo.
+  - Trong hợp đồng, AC-4: Phép kiểm tĩnh không xét điều kiện đứng trước lời chờ lời báo đứng yên, nên lời chờ bị điều kiện tắt đi vẫn qua E4 và E5.
