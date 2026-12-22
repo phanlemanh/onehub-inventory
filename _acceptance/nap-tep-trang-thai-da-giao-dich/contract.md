@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep, inventory]
-status: approved
+status: implemented
 design_doc: _acceptance/nap-tep-trang-thai-da-giao-dich/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
