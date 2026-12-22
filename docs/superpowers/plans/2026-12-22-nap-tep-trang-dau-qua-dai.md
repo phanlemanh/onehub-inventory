@@ -133,7 +133,7 @@ export function problemWords(r: { problem: ReadProblem; long?: LongSheet[] }): s
 
 ## When main is merged in
 
-- `tools/e2e_templates/e2e-templates.test.ts` (row CM-6b, in main since 548172936) holds the line of every wait on an animation written by hand. This row adds two lines above three of them in `tests/e2e-db/nhap-excel.spec.ts`: in `HAND_WAITS` 1065, 1259 and 1386 become 1067, 1261 and 1388, nothing else. That file is outside the files the contract names, so the change waits for a word first. The browser test of this row waits with `dungYen` and needs no row.
+- `tools/e2e_templates/e2e-templates.test.ts` (row CM-6b, in main since 548172936) holds the line of every wait on an animation written by hand. This row adds two lines above three of them in `tests/e2e-db/nhap-excel.spec.ts`: in `HAND_WAITS` 1065, 1259 and 1386 become 1067, 1261 and 1388, nothing else. That file is outside the files the contract names, so the supervisor of the batch allowed exactly these three (G-1912-381, 22/12), not the owner, who may refuse it: one line on the evidence card says so. The browser test of this row waits with `dungYen` and needs no row.
 
 ## Where each criterion lands
 
