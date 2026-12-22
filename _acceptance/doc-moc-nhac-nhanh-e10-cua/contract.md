@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-21
 design_doc: _acceptance/doc-moc-nhac-nhanh-e10-cua/design.md
@@ -76,3 +76,13 @@ dừng ở 062 và cơ sở dữ liệu sau 063.
 
 - Chẩn đoán: `chan-doan-e10.txt`. Quét lớp ngưỡng thời gian: `quet-lop-nguong-thoi-gian.md`.
 - Tiền lệ: `db/migrations/062_can_cho_hoi_quyen_mot_lan.sql`, `tests/db/can-cho-hoi-quyen-mot-lan.db.test.ts`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - AC-6 (mục trong hợp đồng): ở commit đã chấm, bài 19a của `tests/db/cach-ly.db.test.ts` đỏ vì còn tìm dòng cũ của bộ quét cách ly;
+    luật quyền không sai. Bài được sửa ngay sau chữ ký, trên cùng PR.
+  - Ngoài-2: ghi chú của một hằng số trong bài kiểm nói sai con số sau lần gộp nhánh chính.
+  - Ngoài-4, Ngoài-10: bài đo câu đọc trạng thái của Hôm nay đo trên một bản chép của câu ấy; đổi câu thật mà quên bản chép thì
+    bài vẫn xanh.
+  - Ngoài-5, Ngoài-11: lời báo «bọc tương quan» của bài quét luật quyền chỉ được thử trên chuỗi viết tay, chưa đi qua PostgreSQL.
+  - Ngoài-6, Ngoài-7: bảy phép đo cùng chạy `rang/chay.sh` mà không khai tệp ấy, nên sửa tệp ấy về sau có thể không làm chúng chạy lại.
+  - Ngoài-8: ghi chú của bộ quét cách ly còn trỏ migration cũ cho 65 biểu thức mà migration 063 đặt lại.
+  - Ngoài-9, Ngoài-12: thẻ Cổng Phạm vi còn ghi phạm vi trước khi đếm lại và trước Hỏi-2; phạm vi đúng nằm ở hợp đồng và sổ quyết định.

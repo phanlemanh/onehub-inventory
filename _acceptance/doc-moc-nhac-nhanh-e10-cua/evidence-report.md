@@ -1,19 +1,19 @@
 ---
 schema_version: 2
 feature_slug: doc-moc-nhac-nhanh-e10-cua
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 58f93d892202c938385a238f66f47769a92f6d17
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-22
 ---
 
 # Evidence Report: doc-moc-nhac-nhanh-e10-cua
 
-còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+1 mục trong hợp đồng (AC-6, bài 19a) đã được người ký định đoạt ở Cổng Bằng chứng 2026-12-22: ghi thành giới hạn đã biết, sửa bài ngay sau chữ ký.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
