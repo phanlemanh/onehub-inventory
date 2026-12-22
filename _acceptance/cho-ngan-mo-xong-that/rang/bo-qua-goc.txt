@@ -1,0 +1,318 @@
+[1024] tests/e2e-db/app-shell-verve.spec.ts › a long company name is cut before the search box at 768, 1024 and 1440
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-1 · three levels on the sample company
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-3 · fold by keyboard
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-4 · open from an address
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-5 · the place changes in the page
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-7 · phone sheet
+[1024] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-9 · axe with a complex open and a project folded
+[1024] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai mở trang quyền
+[1024] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai đọc nhật ký
+[1024] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ghi đổi vai
+[1024] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › đọc nhật ký
+[1024] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ảnh cạnh màn mẫu
+[1024] tests/e2e-db/bo-nut-members.spec.ts › thanh-ben-theo-o
+[1024] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-1 · heads in capitals › AC-1 · every head of the three columns in capitals at 12 px, the label's own words
+[1024] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · a press on «Người mua» opens its type, lit
+[1024] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (dark)
+[1024] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (light)
+[1024] tests/e2e-db/cot-trai-mot-kieu.spec.ts › the checks › AC-1 · AC-2 · AC-3 · AC-5 · the checks fail on a broken column
+[1024] tests/e2e-db/dia-ly.spec.ts › E11 phone sheet closes on a pick
+[1024] tests/e2e-db/dia-ly.spec.ts › E12 axe at 1440, light and dark
+[1024] tests/e2e-db/dia-ly.spec.ts › E12 axe on the phone sheet, light and dark
+[1024] tests/e2e-db/dia-ly.spec.ts › E12 keyboard: Tab reaches S1.01, Enter opens it
+[1024] tests/e2e-db/dia-ly.spec.ts › E4 four places: count and the one lit entry
+[1024] tests/e2e-db/dia-ly.spec.ts › E7 the tree follows the filter boxes
+[1024] tests/e2e-db/dia-ly.spec.ts › E8 a place keeps the other filters
+[1024] tests/e2e-db/dia-ly.spec.ts › E8 a press before the page comes alive keeps the other filters
+[1024] tests/e2e-db/dia-ly.spec.ts › E9 reload, a copied link, a saved view, an unknown place
+[1024] tests/e2e-db/dia-ly.spec.ts › IA-3 · a saved place opens from the «Góc nhìn» button, lit there
+[1024] tests/e2e-db/dia-ly.spec.ts › a modified click opens a new tab; this tab keeps its place and a later pick reloads right
+[1024] tests/e2e-db/dia-ly.spec.ts › «Tất cả hàng» after a pick drops the place; a status entry changes only its column
+[1024] tests/e2e-db/goc-nhin.spec.ts › E15 frames
+[1024] tests/e2e-db/goc-nhin.spec.ts › axe › axe catches a «…» without a name
+[1024] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, remove confirmation open
+[1024] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, «…» of a view open
+[1024] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, remove confirmation open
+[1024] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, «…» of a view open
+[1024] tests/e2e-db/goc-nhin.spec.ts › old address: a search parameter filters nothing and is never sent
+[1024] tests/e2e-db/goc-nhin.spec.ts › phone toolbar
+[1024] tests/e2e-db/goc-nhin.spec.ts › remove
+[1024] tests/e2e-db/goc-nhin.spec.ts › rename
+[1024] tests/e2e-db/goc-nhin.spec.ts › save changes · save as new · reselect discards changes
+[1024] tests/e2e-db/goc-nhin.spec.ts › saved view round trip
+[1024] tests/e2e-db/khoa-ban-giao.spec.ts › anh-canh-man-mau
+[1024] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › Nạp tệp ở Tuỳ chỉnh · chiều đỏ
+[1024] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › Nạp tệp ở Tuỳ chỉnh: /nhap-tep lights the company layer and its link right above «Mẫu nhập»
+[1024] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › pictures: the company layer and the inventory, as the list agent
+[1024] tests/e2e-db/khuon-tao-moi.spec.ts › một Lưu › one PATCH with three parts; a reload reads them; «Hoàn tác» is one PATCH; a refused part and a cut request
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › add and edit on screen
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › company words on inventory
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route images
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route names
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › proof images
+[1024] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › review screen
+[1024] tests/e2e/app-shell.spec.ts › App Shell on a phone › no column takes the screen and nothing scrolls sideways (dark)
+[1024] tests/e2e/app-shell.spec.ts › App Shell on a phone › no column takes the screen and nothing scrolls sideways (light)
+[1024] tests/e2e/app-shell.spec.ts › App Shell on a phone › the in-view check fails on a closed sheet and on a sheet still off screen
+[1024] tests/e2e/app-shell.spec.ts › App Shell on a phone › the sheet check fails while the sheet is still open
+[1024] tests/e2e/app-shell.spec.ts › App Shell on a phone › the sheet holds the rail and the second column, and closes after a choice
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · column holds places only
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · the place checks fail on a status group, a view entry, a tall list and a short count
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · status strip filters in place
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · the in-place checks fail on a reload, a dropped place, a count and a dropped view
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · one status filter
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · the one-filter checks fail when the strip and the filter disagree
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · phone strip
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · the phone checks fail on a short chip and a page wider than the screen
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the grid's toolbar stays on one line on a computer
+[1024] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the one-line check fails on a wrapped toolbar and on no button
+[1024] tests/e2e/frame.spec.ts › frame › phone sidebar opens as a sheet and closes after choosing
+[1024] tests/e2e/grid.spec.ts › grid › density check fails when normal rows are forced on a dense grid
+[1024] tests/e2e/grid.spec.ts › grid › few columns on a wide screen render normal
+[1024] tests/e2e/grid.spec.ts › grid › many columns on a phone render dense
+[1024] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: dark
+[1024] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: light
+[1024] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › cot-chi-doc
+[1024] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › dien-thoai-khong-sua
+[1024] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › khong-quyen-chu-thuong
+[1024] tests/e2e/thanh-duoi.spec.ts › thanh duoi › thanh duoi: on the phone, flush, marked, 44 px, none from 768
+[1440] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-7 · phone sheet
+[1440] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ảnh cạnh màn mẫu
+[1440] tests/e2e-db/dia-ly.spec.ts › E11 phone sheet closes on a pick
+[1440] tests/e2e-db/dia-ly.spec.ts › E12 axe on the phone sheet, light and dark
+[1440] tests/e2e-db/goc-nhin.spec.ts › E15 frames
+[1440] tests/e2e-db/goc-nhin.spec.ts › phone toolbar
+[1440] tests/e2e-db/khoa-ban-giao.spec.ts › anh-canh-man-mau
+[1440] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › pictures: the company layer and the inventory, as the list agent
+[1440] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route images
+[1440] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › proof images
+[1440] tests/e2e/app-shell.spec.ts › App Shell on a phone › no column takes the screen and nothing scrolls sideways (dark)
+[1440] tests/e2e/app-shell.spec.ts › App Shell on a phone › no column takes the screen and nothing scrolls sideways (light)
+[1440] tests/e2e/app-shell.spec.ts › App Shell on a phone › the in-view check fails on a closed sheet and on a sheet still off screen
+[1440] tests/e2e/app-shell.spec.ts › App Shell on a phone › the sheet check fails while the sheet is still open
+[1440] tests/e2e/app-shell.spec.ts › App Shell on a phone › the sheet holds the rail and the second column, and closes after a choice
+[1440] tests/e2e/frame.spec.ts › frame › phone sidebar opens as a sheet and closes after choosing
+[1440] tests/e2e/grid.spec.ts › grid › density check fails when normal rows are forced on a dense grid
+[1440] tests/e2e/grid.spec.ts › grid › many columns on a phone render dense
+[1440] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › dien-thoai-khong-sua
+[1440] tests/e2e/thanh-duoi.spec.ts › thanh duoi › thanh duoi: on the phone, flush, marked, 44 px, none from 768
+[1440] tests/e2e/thanh-duoi.spec.ts › x tren tam › x tren tam: the sheet's × and Esc close it, focus back on the menu button
+[360] tests/e2e-db/app-shell-verve.spec.ts › a long company name is cut before the search box at 768, 1024 and 1440
+[360] tests/e2e-db/app-shell-verve.spec.ts › members and company layer: one thin head with the primary action at its end; the company layer's column edge runs full height
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-1 · three levels on the sample company
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-2 · fold by mouse
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-3 · fold by keyboard
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-4 · open from an address
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-5 · the place changes in the page
+[360] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-6 · drag the fold
+[360] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai mở trang quyền
+[360] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai đọc nhật ký
+[360] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ghi đổi vai
+[360] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › đọc nhật ký
+[360] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ảnh cạnh màn mẫu
+[360] tests/e2e-db/bo-nut-members.spec.ts › thanh-ben-theo-o
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-1 · heads in capitals › AC-1 · every head of the three columns in capitals at 12 px, the label's own words
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-2 · one edge › AC-2 · each first-level entry: an icon or a dot on the head's edge, no line, no count
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · a press on «Người mua» opens its type, lit
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (dark)
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (light)
+[360] tests/e2e-db/cot-trai-mot-kieu.spec.ts › the checks › AC-1 · AC-2 · AC-3 · AC-5 · the checks fail on a broken column
+[360] tests/e2e-db/dia-ly.spec.ts › E11 project names show whole at 1024 and 1440
+[360] tests/e2e-db/dia-ly.spec.ts › E12 axe at 1440, light and dark
+[360] tests/e2e-db/dia-ly.spec.ts › E12 keyboard: Tab reaches S1.01, Enter opens it
+[360] tests/e2e-db/dia-ly.spec.ts › E4 four places: count and the one lit entry
+[360] tests/e2e-db/dia-ly.spec.ts › E7 the tree follows the filter boxes
+[360] tests/e2e-db/dia-ly.spec.ts › E8 a place keeps the other filters
+[360] tests/e2e-db/dia-ly.spec.ts › E8 a press before the page comes alive keeps the other filters
+[360] tests/e2e-db/dia-ly.spec.ts › E9 reload, a copied link, a saved view, an unknown place
+[360] tests/e2e-db/dia-ly.spec.ts › IA-3 · a saved place opens from the «Góc nhìn» button, lit there
+[360] tests/e2e-db/dia-ly.spec.ts › a modified click opens a new tab; this tab keeps its place and a later pick reloads right
+[360] tests/e2e-db/dia-ly.spec.ts › «Tất cả hàng» after a pick drops the place; a status entry changes only its column
+[360] tests/e2e-db/goc-nhin.spec.ts › E15 frames
+[360] tests/e2e-db/goc-nhin.spec.ts › axe › axe catches a «…» without a name
+[360] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, remove confirmation open
+[360] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, «…» of a view open
+[360] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, remove confirmation open
+[360] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, «…» of a view open
+[360] tests/e2e-db/goc-nhin.spec.ts › old address: a search parameter filters nothing and is never sent
+[360] tests/e2e-db/goc-nhin.spec.ts › remove
+[360] tests/e2e-db/goc-nhin.spec.ts › rename
+[360] tests/e2e-db/goc-nhin.spec.ts › save changes · save as new · reselect discards changes
+[360] tests/e2e-db/goc-nhin.spec.ts › saved view round trip
+[360] tests/e2e-db/khoa-ban-giao.spec.ts › anh-canh-man-mau
+[360] tests/e2e-db/khoa-ban-giao.spec.ts › cot-thang-hang-ban-giao
+[360] tests/e2e-db/khoa-ban-giao.spec.ts › cot-thang-hang-thanh-vien
+[360] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › Nạp tệp ở Tuỳ chỉnh · chiều đỏ
+[360] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › pictures: the company layer and the inventory, as the list agent
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › add and edit on screen
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › company words on inventory
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route images
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route names
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › proof images
+[360] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › review screen
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › a click on the rail opens that screen in the same App Shell
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › rail, second column and top bar on every screen (dark)
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › rail, second column and top bar on every screen (light)
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the account menu at the foot of the rail holds the three looks and sign-in
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the account menu is wide enough for one-line name and email, and the arrow keys reach the looks
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the current-entry check fails when the mark is on another screen
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the edge check fails on a short edge, a fold off the edge and a gutter before the screen
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the fold's strokes bend when the mouse rests on it
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the fold's two strokes bend into an arrow when focused, the other way when folded
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the head is one thin row: a small h1, at most 64px from the top bar to the first frame
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the head of a screen names the place open in the second column
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the middle check fails on a box at the end of the bar
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the reload check fails when the folded column comes back open
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the search box stands in the middle of the top bar
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column folds, stays folded after a reload, and opens again
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column holds the places of each screen
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column's edge runs the whole height on every screen, its fold on that edge at the column's middle
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the thin-head check fails on the old large title
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the top bar has the company and the one search box, nothing from the block's demo
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › the whole-hint check fails on a search box too narrow for its hint
+[360] tests/e2e/app-shell.spec.ts › App Shell on a computer › ⌘B does not unfold the rail into names on a computer
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · a press on the fold's hint does not fold the column (round 3, out of contract)
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · fold handle like Verve
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · the fold checks fail on a short target, a target off the middle and a late hint
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-7 · dragging the edge changes the width within 192–320 px, the arrows too, a reload keeps it
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-7 · the width check fails on a width past the bounds
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · column holds places only
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · the place checks fail on a status group, a view entry, a tall list and a short count
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · status strip filters in place
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · the in-place checks fail on a reload, a dropped place, a count and a dropped view
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · one status filter
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · the one-filter checks fail when the strip and the filter disagree
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · phone strip
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · the phone checks fail on a short chip and a page wider than the screen
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the grid's toolbar stays on one line on a computer
+[360] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the one-line check fails on a wrapped toolbar and on no button
+[360] tests/e2e/frame.spec.ts › frame › the record's call mode has no serious violations in light and dark
+[360] tests/e2e/grid.spec.ts › grid › few columns on a wide screen render normal
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: dark
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: light
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › cot-chi-doc
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › da-ban-khoa
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › gia-chua-hieu-khong-ghi
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › hoi-lai-tai-o
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › khong-quyen-chu-thuong
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › phim-giu-nguyen
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › sua-gia-mot-lan-ghi
+[360] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › trang-thai-chi-nac-hop-le
+[414] tests/e2e-db/app-shell-verve.spec.ts › a long company name is cut before the search box at 768, 1024 and 1440
+[414] tests/e2e-db/app-shell-verve.spec.ts › members and company layer: one thin head with the primary action at its end; the company layer's column edge runs full height
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-1 · three levels on the sample company
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-2 · fold by mouse
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-3 · fold by keyboard
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-4 · open from an address
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-5 · the place changes in the page
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-6 · drag the fold
+[414] tests/e2e-db/bang-hang-cot-trai-gap.spec.ts › AC-9 · axe with a complex open and a project folded
+[414] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai mở trang quyền
+[414] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ai đọc nhật ký
+[414] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ghi đổi vai
+[414] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › đọc nhật ký
+[414] tests/e2e-db/bang-quyen-va-nhat-ky.spec.ts › ảnh cạnh màn mẫu
+[414] tests/e2e-db/bo-nut-members.spec.ts › thanh-ben-theo-o
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-1 · heads in capitals › AC-1 · every head of the three columns in capitals at 12 px, the label's own words
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-2 · one edge › AC-2 · each first-level entry: an icon or a dot on the head's edge, no line, no count
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · a press on «Người mua» opens its type, lit
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (dark)
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › AC-3 · contact types › AC-3 · four dots of four colors (light)
+[414] tests/e2e-db/cot-trai-mot-kieu.spec.ts › the checks › AC-1 · AC-2 · AC-3 · AC-5 · the checks fail on a broken column
+[414] tests/e2e-db/dia-ly.spec.ts › E11 project names show whole at 1024 and 1440
+[414] tests/e2e-db/dia-ly.spec.ts › E12 axe at 1440, light and dark
+[414] tests/e2e-db/dia-ly.spec.ts › E12 axe on the phone sheet, light and dark
+[414] tests/e2e-db/dia-ly.spec.ts › E12 keyboard: Tab reaches S1.01, Enter opens it
+[414] tests/e2e-db/dia-ly.spec.ts › E4 four places: count and the one lit entry
+[414] tests/e2e-db/dia-ly.spec.ts › E7 the tree follows the filter boxes
+[414] tests/e2e-db/dia-ly.spec.ts › E8 a place keeps the other filters
+[414] tests/e2e-db/dia-ly.spec.ts › E8 a press before the page comes alive keeps the other filters
+[414] tests/e2e-db/dia-ly.spec.ts › E9 reload, a copied link, a saved view, an unknown place
+[414] tests/e2e-db/dia-ly.spec.ts › IA-3 · a saved place opens from the «Góc nhìn» button, lit there
+[414] tests/e2e-db/dia-ly.spec.ts › a modified click opens a new tab; this tab keeps its place and a later pick reloads right
+[414] tests/e2e-db/dia-ly.spec.ts › «Tất cả hàng» after a pick drops the place; a status entry changes only its column
+[414] tests/e2e-db/goc-nhin.spec.ts › E15 frames
+[414] tests/e2e-db/goc-nhin.spec.ts › axe › axe catches a «…» without a name
+[414] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, remove confirmation open
+[414] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: dark, «…» of a view open
+[414] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, remove confirmation open
+[414] tests/e2e-db/goc-nhin.spec.ts › axe › no serious violations: light, «…» of a view open
+[414] tests/e2e-db/goc-nhin.spec.ts › old address: a search parameter filters nothing and is never sent
+[414] tests/e2e-db/goc-nhin.spec.ts › phone toolbar
+[414] tests/e2e-db/goc-nhin.spec.ts › remove
+[414] tests/e2e-db/goc-nhin.spec.ts › rename
+[414] tests/e2e-db/goc-nhin.spec.ts › save changes · save as new · reselect discards changes
+[414] tests/e2e-db/goc-nhin.spec.ts › saved view round trip
+[414] tests/e2e-db/khoa-ban-giao.spec.ts › anh-canh-man-mau
+[414] tests/e2e-db/khoa-ban-giao.spec.ts › cot-thang-hang-ban-giao
+[414] tests/e2e-db/khoa-ban-giao.spec.ts › cot-thang-hang-thanh-vien
+[414] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › Nạp tệp ở Tuỳ chỉnh · chiều đỏ
+[414] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › Nạp tệp ở Tuỳ chỉnh: /nhap-tep lights the company layer and its link right above «Mẫu nhập»
+[414] tests/e2e-db/khuon-tao-moi.spec.ts › khuon tao moi › pictures: the company layer and the inventory, as the list agent
+[414] tests/e2e-db/khuon-tao-moi.spec.ts › một Lưu › one PATCH with three parts; a reload reads them; «Hoàn tác» is one PATCH; a refused part and a cut request
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › add and edit on screen
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › company words on inventory
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route images
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › english route names
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › proof images
+[414] tests/e2e-db/lop-rieng.spec.ts › lop rieng tren bang hang › review screen
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › a click on the rail opens that screen in the same App Shell
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › rail, second column and top bar on every screen (dark)
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › rail, second column and top bar on every screen (light)
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the account menu at the foot of the rail holds the three looks and sign-in
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the account menu is wide enough for one-line name and email, and the arrow keys reach the looks
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the current-entry check fails when the mark is on another screen
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the edge check fails on a short edge, a fold off the edge and a gutter before the screen
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the fold's strokes bend when the mouse rests on it
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the fold's two strokes bend into an arrow when focused, the other way when folded
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the head is one thin row: a small h1, at most 64px from the top bar to the first frame
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the head of a screen names the place open in the second column
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the middle check fails on a box at the end of the bar
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the reload check fails when the folded column comes back open
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the search box stands in the middle of the top bar
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column folds, stays folded after a reload, and opens again
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column holds the places of each screen
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the second column's edge runs the whole height on every screen, its fold on that edge at the column's middle
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the thin-head check fails on the old large title
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the top bar has the company and the one search box, nothing from the block's demo
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › the whole-hint check fails on a search box too narrow for its hint
+[414] tests/e2e/app-shell.spec.ts › App Shell on a computer › ⌘B does not unfold the rail into names on a computer
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · a press on the fold's hint does not fold the column (round 3, out of contract)
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · fold handle like Verve
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-6 · the fold checks fail on a short target, a target off the middle and a late hint
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-7 · dragging the edge changes the width within 192–320 px, the arrows too, a reload keeps it
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-7 · the width check fails on a width past the bounds
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · a press on the lit edge away from the fold folds the column (L1)
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the edge check fails when the press leaves the column open
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the frame check fails on a frame taller than the button
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 on a computer › AC-8 · the hover frame of the fold is the fold's own box (L2)
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · column holds places only
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-1 · the place checks fail on a status group, a view entry, a tall list and a short count
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · status strip filters in place
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-2 · the in-place checks fail on a reload, a dropped place, a count and a dropped view
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · one status filter
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-3 · the one-filter checks fail when the strip and the filter disagree
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · phone strip
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › AC-4 · the phone checks fail on a short chip and a page wider than the screen
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the grid's toolbar stays on one line on a computer
+[414] tests/e2e/cot-thu-hai-chi-noi-chon.spec.ts › IA-3 · the column and the chips › round 5 · the one-line check fails on a wrapped toolbar and on no button
+[414] tests/e2e/frame.spec.ts › frame › the record's call mode has no serious violations in light and dark
+[414] tests/e2e/grid.spec.ts › grid › few columns on a wide screen render normal
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: dark
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › axe-sang-toi: light
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › cot-chi-doc
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › da-ban-khoa
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › gia-chua-hieu-khong-ghi
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › hoi-lai-tai-o
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › khong-quyen-chu-thuong
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › phim-giu-nguyen
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › sua-gia-mot-lan-ghi
+[414] tests/e2e/sua-tren-o.spec.ts › sua-tren-o › trang-thai-chi-nac-hop-le
+[414] tests/e2e/thanh-duoi.spec.ts › thanh duoi › thanh duoi: on the phone, flush, marked, 44 px, none from 768
+[414] tests/e2e/thanh-duoi.spec.ts › x tren tam › x tren tam: the sheet's × and Esc close it, focus back on the menu button
+[vai-1024] tests/e2e-db/vai-man.spec.ts › thanh ben theo vai
+[vai-414] tests/e2e-db/vai-man.spec.ts › thanh ben theo vai
