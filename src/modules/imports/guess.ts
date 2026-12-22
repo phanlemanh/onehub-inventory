@@ -4,7 +4,18 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
-import { bareWord, dealWordsAt, fieldReadsOf, noDataHeadOf } from "./split-cell";
+import {
+  bareWord,
+  dealWordsAt,
+  fieldReadsOf,
+  hasAccents,
+  isAndWord,
+  isWord,
+  noDataHeadOf,
+  spellingOf,
+  WORD_CUT,
+  WORDS,
+} from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -77,18 +88,21 @@ export interface YesNoPart {
   rest: string;
 }
 
-const YES_NO_CUT = /[\s,.;:/-]+/;
-const firstWordOf = (text: string): string => text.split(YES_NO_CUT)[0] ?? "";
+const firstWordOf = (text: string): string => text.split(WORD_CUT)[0] ?? "";
 /**
- * The words that name a field: those of its name as written and with no punctuation, as the name comes from a heading
- * («Có ảnh?», «Ảnh (thực tế)»). Only the name is cleaned, never the cell: a mark there is the person's own.
+ * Whether a word of a cell is a word of its field's name, as written or with no punctuation, as the name comes from a
+ * heading («Có ảnh?», «Ảnh (thực tế)»). Only the name is cleaned, never the cell: a mark there is the person's own.
+ * Accents count when both the cell and the name are written with them: «bán» is no word of «Ban công».
  */
-const nameWordsOf = (fieldName: string): ReadonlySet<string> => {
-  const name = fold(fieldName);
-  return new Set([...name.split(YES_NO_CUT), ...name.split(/[\s\p{P}]+/u)]);
-};
+function wordOfName(cell: string, fieldName: string): (word: string) => boolean {
+  const key = hasAccents(cell) && hasAccents(fieldName) ? spellingOf : fold;
+  const words = new Set(
+    [...fieldName.split(WORD_CUT), ...fieldName.split(/[\s\p{P}]+/u)].map((w) => key(w)),
+  );
+  return (word) => words.has(key(word));
+}
 
-/** A word of a cell as written, where it ends, and whether a mark other than a space stands before it. */
+/** A word of a cell as written, where it ends, and whether a mark or «và» stands before it. */
 interface CellWord {
   text: string;
   end: number;
@@ -97,24 +111,27 @@ interface CellWord {
 
 function wordsOfCell(text: string): CellWord[] {
   let end = 0;
-  return [...text.matchAll(/[^\s,.;:/-]+/g)].map((m) => {
+  return [...text.matchAll(WORDS)].flatMap((m) => {
+    // «và» cuts a cell as a comma does, so it is a mark before the next word and no word itself.
+    if (isAndWord(m[0])) return [];
     const marked = text.slice(end, m.index).trim() !== "";
     end = m.index + m[0].length;
-    return { text: m[0], end, marked };
+    return [{ text: m[0], end, marked }];
   });
 }
 
 /** The words that say a yes again right after it: «có rồi», «đã có rồi». After a no only «có» does: «chưa có». */
-const YES_AGAIN: ReadonlySet<string> = new Set(["co", "roi", "da"]);
-const NO_AGAIN: ReadonlySet<string> = new Set(["co"]);
+const YES_AGAIN = ["có", "rồi", "đã"];
+const NO_AGAIN = ["có"];
 
 /** How many words after the first say the same answer again, joined by spaces only; never the «đã» of «đã cọc». */
-function againAfter(words: readonly CellWord[], value: boolean): number {
+function againAfter(words: readonly CellWord[], value: boolean, accented: boolean): number {
   const again = value ? YES_AGAIN : NO_AGAIN;
   const ends = words.findIndex((w, i) => {
     if (i === 0) return false;
-    if (w.marked || !again.has(fold(w.text))) return true;
-    return fold(w.text) === "da" && dealWordsAt(words.slice(i + 1).map((x) => x.text)) > 0;
+    if (w.marked || !again.some((a) => isWord(w.text, a, accented))) return true;
+    const next = words.slice(i + 1).map((x) => x.text);
+    return isWord(w.text, "đã") && dealWordsAt(next, accented) > 0;
   });
   return (ends < 0 ? words.length : ends) - 1;
 }
@@ -133,27 +150,38 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
   const noAnswer = { value: null, read: "", rest: text };
   if (noDataHeadOf(text) !== null) return noAnswer;
   const word = firstWordOf(text);
-  const value = readYesNoWord(word);
+  const accented = hasAccents(text);
+  const value = readYesNoWord(word, accented);
   if (value === null) return null;
   const words = wordsOfCell(text);
-  const named = nameWordsOf(fieldName);
-  const names = (w: CellWord) => named.has(fold(w.text));
+  const named = wordOfName(text, fieldName);
+  const names = (w: CellWord) => named(w.text);
   const after = words.slice(1);
-  const deal = fold(word) === "da" ? dealWordsAt(after.map((w) => w.text)) : 0;
-  const inName = (w: CellWord) => named.has(fold(bareWord(w.text)));
+  const deal = isWord(word, "đã")
+    ? dealWordsAt(
+        after.map((w) => w.text),
+        accented,
+      )
+    : 0;
+  const inName = (w: CellWord) => named(bareWord(w.text));
   if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;
-  const again = againAfter(words, value);
+  const again = againAfter(words, value, accented);
   const left = after.slice(again);
-  const denied = left.some((w) => w.marked && readYesNoWord(w.text) === !value);
+  const denied = left.some((w) => w.marked && readYesNoWord(w.text, accented) === !value);
   if (left.every(names) && !denied) return { value, read: text, rest: "" };
   if (!value) return { value, read: word, rest: text };
   const end = words[again]!.end;
   return { value, read: text.slice(0, end), rest: text.slice(end).trim() };
 }
 
-/** One word as a yes or a no; null for any other word. */
-function readYesNoWord(word: string): boolean | null {
+/** The answers that are written with an accent; any other accented word is another word, «đá», «cổ», «cô». */
+const ACCENTED_ANSWERS = ["có", "rồi", "đã", "không", "chưa"];
+
+/** One word of a cell as a yes or a no; null for any other word, one that only shares its bare letters included. */
+function readYesNoWord(word: string, accented: boolean): boolean | null {
   const folded = fold(word);
+  const answer = ACCENTED_ANSWERS.find((a) => fold(a) === folded);
+  if (answer ? !isWord(word, answer, accented) : hasAccents(word)) return null;
   if (YES_WORDS.has(folded)) return true;
   return NO_WORDS.has(folded) ? false : null;
 }
@@ -164,11 +192,9 @@ function readYesNoWord(word: string): boolean | null {
  * «đã sang tên chưa» in a field of that name) speaks of the field alone.
  */
 export function deniesNext({ value, read }: Pick<YesNoPart, "value" | "read">): boolean {
-  const words = fold(read)
-    .split(YES_NO_CUT)
-    .filter((w) => w !== "");
-  const namesNothing = words.every((w) => YES_WORDS.has(w) || NO_WORDS.has(w));
-  return namesNothing && (!value || NO_WORDS.has(words.at(-1) ?? ""));
+  const words = read.split(WORD_CUT).filter((w) => w !== "");
+  const says = words.map((w) => readYesNoWord(w, hasAccents(read)));
+  return says.every((s) => s !== null) && (!value || says.at(-1) === false);
 }
 
 /** A whole cell of a yes-or-no field: its value only when nothing is left after the yes or no word; else null (ask). */

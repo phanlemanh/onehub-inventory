@@ -11,6 +11,7 @@ import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
 import { markTable, NO_CHOICES, type Choices, type LayerView } from "@/modules/imports";
 import { readYesNoPart } from "@/modules/imports/guess";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
+import { depositOf, saleSignalOf } from "@/modules/imports/split-cell";
 
 const DEED = "Sổ hồng riêng";
 const OWNER = "Chính chủ";
@@ -349,7 +350,7 @@ const WORKBOOKS = 13;
 const UNREADABLE = ["hong.xlsx", "khoa.xlsx"];
 const WORKBOOK_CELLS = 28;
 
-const WORDS = /[^\s,.;:/-]+/g;
+const WORDS = /[^\s,.;:/\-–—]+/g;
 /** A yes or no word as a sheet writes it, by its folded text. */
 const ANSWERS = [
   "co",
@@ -374,15 +375,17 @@ const ANSWERS = [
 const NOTHING = ["n/a", "n.a.", "na"];
 /** AC-7, second exception: these right behind the first word say the same again and are part of the value. */
 const AGAIN: Readonly<Record<"yes" | "no", readonly string[]>> = {
-  yes: ["co", "roi", "da"],
-  no: ["co"],
+  yes: ["có", "co", "rồi", "roi", "đã", "da"],
+  no: ["có", "co"],
 };
 /** A sale phrase as the contract writes it: its words live in the proposal, and only when there is one. */
 const SALE = /(đã bán rồi|đã sold|đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
 
-/** The words of a text by their folded text, less the «và» that cuts a cell. */
+/** The words of a text as spelled, in small letters, less the «và» that cuts a cell. */
 const wordsIn = (text: string): string[] =>
-  [...text.normalize("NFC").matchAll(WORDS)].map((m) => fold(m[0])).filter((w) => w !== "va");
+  [...text.normalize("NFC").matchAll(WORDS)]
+    .map((m) => m[0].toLowerCase())
+    .filter((w) => w !== "và");
 
 interface Outcome {
   asked: boolean;
@@ -408,12 +411,12 @@ function wordsWrong(cell: string, field: string, out: Outcome): string | null {
       : `char lost: ${cell}`;
   const read = out.value === null ? [] : wordsIn(out.read);
   // The marks of a field's name («Có ảnh?») belong to the heading, not to its words.
-  const name = [...wordsIn(field), ...wordsIn(field.replace(/\p{P}/gu, " "))];
+  const name = [...wordsIn(field), ...wordsIn(field.replace(/\p{P}/gu, " "))].map(fold);
   const again = AGAIN[out.value === false ? "no" : "yes"];
   // What the field may hold: an answer, words that say it again, and words of its own name.
   let tail = read.slice(1);
   while (tail.length > 0 && again.includes(tail[0]!)) tail = tail.slice(1);
-  if (tail.some((w) => !name.includes(w))) return `char lost: ${cell}`;
+  if (tail.some((w) => !name.includes(fold(w)))) return `char lost: ${cell}`;
   const note = wordsIn(out.note);
   // A no stands in the field and again at the head of the note that keeps its whole phrase (AC-2).
   const twice = out.value === false && read.length === 1 && note[0] === read[0];
@@ -432,6 +435,289 @@ function outcomeWords(cell: string, field: string): Outcome {
     sold: row.proposal === "sold",
   };
 }
+
+// Round 1 of the grading: two ways one word was taken for another. Each class is swept, not only the cells it named.
+describe("readYesNoPart meaning: every mark that joins two words", () => {
+  const JOINS = [
+    " ",
+    ", ",
+    "/",
+    "; ",
+    " - ",
+    " – ",
+    " — ",
+    " và ",
+    ` ${"và".normalize("NFD")} `,
+    "\n",
+  ];
+  const PAIRS = [
+    ["điện", "nước"],
+    ["ảnh", "video"],
+  ] as const;
+  const NAME_JOINS = ["/", ", ", " và ", " – ", " "];
+  const HEADS = [
+    ["có", true],
+    ["không", false],
+    ["chưa có", false],
+  ] as const;
+
+  it.each(
+    PAIRS.flatMap(([a, b]) =>
+      NAME_JOINS.flatMap((n) =>
+        HEADS.map(([head, value]) => [head, `${a}${n}${b}`, a, b, value] as const),
+      ),
+    ),
+  )(
+    "«%s …» in «%s»: the name's own words leave no note, whatever joins them",
+    (head, field, a, b, value) => {
+      for (const join of JOINS) {
+        const cell = `${head} ${a}${join}${b}`;
+        expect
+          .soft(readYesNoPart(cell, field), `field-name words noted: ${cell}`)
+          .toEqual({ value, read: cell, rest: "" });
+        const out = outcomeWords(cell, field);
+        expect.soft([out.value, out.note], `field-name words noted: ${cell}`).toEqual([value, ""]);
+      }
+    },
+  );
+
+  it.each(["cọc", "đặt cọc", "bán", "thuê", "cho thuê", "giao dịch"])(
+    "«đã» joined to «%s» by any mark gives no answer and keeps the whole cell",
+    (deal) => {
+      for (const join of JOINS) {
+        const cell = `đã${join}${deal}`;
+        expect
+          .soft(readYesNoPart(cell, OWNER), `deal words read as yes: ${cell}`)
+          .toEqual({ value: null, read: "", rest: cell });
+      }
+    },
+  );
+
+  it.each(["Không – có", "Không và có", "Có — không"])(
+    "«%s» still holds a second answer",
+    (cell) => {
+      expect(readYesNoPart(cell, "Có không")?.rest).not.toBe("");
+    },
+  );
+});
+
+describe("readYesNoPart meaning: a word is read as it is written, accents included", () => {
+  it.each([
+    ["có đá", "Mặt bếp", "có", "đá"],
+    ["có cỏ", "Sân vườn", "có", "cỏ"],
+    ["có cô giữ chìa", OWNER, "có", "cô giữ chìa"],
+    ["có rơi vữa", OWNER, "có", "rơi vữa"],
+    ["có dạ", OWNER, "có", "dạ"],
+    ["có da", "Ghế", "có", "da"],
+    ["không cổ", OWNER, "không", "không cổ"],
+    ["không cò", OWNER, "không", "không cò"],
+  ])("«%s» in «%s»: the word after the answer is kept", (cell, field, read, rest) => {
+    expect(readYesNoPart(cell, field), `word lost: ${cell}`).toEqual({
+      value: read === "có",
+      read,
+      rest,
+    });
+    expect(outcomeWords(cell, field).note, `word lost: ${cell}`).toBe(rest);
+  });
+
+  it.each([
+    "đá granite",
+    "cỏ nhân tạo",
+    "cô chủ đi vắng",
+    "cổ kính",
+    "cò giữ chìa",
+    "cờ",
+    "dạ",
+    "rơi vữa",
+    "chùa",
+  ])("«%s» only folds to a yes or no word: null, the person is asked", (cell) => {
+    expect(readYesNoPart(cell, OWNER), `another word read as an answer: ${cell}`).toBeNull();
+  });
+
+  it.each([
+    ["Có", true],
+    ["CÓ", true],
+    ["có".normalize("NFD"), true],
+    ["co", true],
+    ["Đã", true],
+    ["da", true],
+    ["rồi", true],
+    ["roi", true],
+    ["x", true],
+    ["Không", false],
+    ["khong", false],
+    ["KO", false],
+    ["Chưa", false],
+    ["chua", false],
+  ])("«%s» is still the answer %s", (cell, value) => {
+    expect(readYesNoPart(cell, OWNER)).toEqual({ value, read: cell, rest: "" });
+  });
+
+  it.each([
+    ["đã bán cho khách quen", "Ban công"],
+    ["đã bán cho khách quen", "Đã bàn giao"],
+    ["đã thuê", "Đã đóng thuế"],
+    ["đã thuê đến T12", "Đã đóng thuế"],
+  ])("«%s» in «%s»: the name has another word, so the field stays empty", (cell, field) => {
+    expect(readYesNoPart(cell, field), `deal words read as yes: ${cell}`).toEqual({
+      value: null,
+      read: "",
+      rest: cell,
+    });
+  });
+
+  it.each([
+    ["đã bẩn", "bẩn"],
+    ["đã bận", "bận"],
+    ["đã đạt chuẩn", "đạt chuẩn"],
+    ["đã bàn giao", "bàn giao"],
+  ])("«%s» is no deal: a yes, and the rest in the note", (cell, rest) => {
+    expect(readYesNoPart(cell, OWNER)).toEqual({ value: true, read: "đã", rest });
+  });
+
+  it.each([
+    ["đã bán", "Đã bán"],
+    ["da ban", "Đã bán"],
+    ["đã bán", "da ban"],
+    ["có hòa lưới", "Hoà lưới"],
+    ["co dien nuoc", "Điện/nước"],
+    ["có điện nước", "dien nuoc"],
+  ])(
+    "«%s» in «%s»: the same words, one of the two written without accents or with the mark elsewhere",
+    (cell, field) => {
+      expect(readYesNoPart(cell, field), `field-name words noted: ${cell}`).toEqual({
+        value: true,
+        read: cell,
+        rest: "",
+      });
+    },
+  );
+});
+
+// The sweep of the class: every way the letters of a word can carry accents is made here, not typed, so no word that
+// shares its bare letters with an answer, a deal word or a sale word is left out.
+const TONED = ["", "\u0300", "\u0301", "\u0303", "\u0309", "\u0323"];
+const SHAPES: Readonly<Record<string, readonly string[]>> = {
+  a: ["a", "ă", "â"],
+  e: ["e", "ê"],
+  o: ["o", "ô", "ơ"],
+  u: ["u", "ư"],
+  d: ["d", "đ"],
+};
+/** Every spelling of bare letters: each letter in each of its shapes, and one tone at most, on any vowel. */
+function spellingsOf(bare: string): string[] {
+  const shaped = [...bare].reduce<string[]>(
+    (all, ch) => all.flatMap((head) => (SHAPES[ch] ?? [ch]).map((c) => head + c)),
+    [""],
+  );
+  return [
+    ...new Set(
+      shaped.flatMap((word) =>
+        [...word].flatMap((ch, i) =>
+          /[aăâeêioôơuưy]/.test(ch)
+            ? TONED.map((t) => (word.slice(0, i + 1) + t + word.slice(i + 1)).normalize("NFC"))
+            : [],
+        ),
+      ),
+    ),
+  ];
+}
+/** The letters and the tone of a word, wherever the tone sits: «rồi» with its tone on the last letter is still «rồi». */
+const lettersOf = (word: string) => [...word.normalize("NFD")].sort().join("");
+const others = (written: string) =>
+  spellingsOf(fold(written)).filter(
+    (w) => lettersOf(w) !== lettersOf(written) && w !== fold(written),
+  );
+
+describe("readYesNoPart meaning: every spelling of the bare letters", () => {
+  it("control: the sweep makes the words the grading named, and many more", () => {
+    expect(others("đã")).toEqual(expect.arrayContaining(["đá", "dạ", "đa", "dã"]));
+    expect(others("có")).toEqual(expect.arrayContaining(["cỏ", "cổ", "cô", "cờ", "cò"]));
+    expect(others("bán")).toEqual(expect.arrayContaining(["bàn", "bẩn", "bận", "bản", "bạn"]));
+    expect(others("thuê")).toEqual(expect.arrayContaining(["thuế"]));
+    expect(others("đã").length).toBeGreaterThanOrEqual(30);
+  });
+
+  it.each(["có", "đã", "rồi", "không", "chưa"])("«%s» alone is the answer", (answer) => {
+    for (const word of others(answer))
+      expect
+        .soft(readYesNoPart(`${word} đẹp`, OWNER), `another word read as an answer: ${word}`)
+        .toBeNull();
+  });
+
+  it.each([
+    ["có", "có"],
+    ["có", "rồi"],
+    ["có", "đã"],
+    ["không", "có"],
+  ])("after «%s», only «%s» itself says it again", (head, again) => {
+    for (const word of others(again))
+      expect
+        .soft(readYesNoPart(`${head} ${word}`, OWNER)?.rest, `word lost: ${head} ${word}`)
+        .toBe(head === "có" ? word : `${head} ${word}`);
+  });
+
+  it.each(["cọc", "bán", "thuê"])("behind «đã», only «%s» itself is a deal", (deal) => {
+    for (const word of others(deal)) {
+      const cell = `đã ${word}`;
+      expect
+        .soft(readYesNoPart(cell, OWNER), `another word read as a deal: ${cell}`)
+        .toEqual({ value: true, read: "đã", rest: word });
+      const field = `Có ${word}`;
+      expect
+        .soft(readYesNoPart(`đã ${deal}`, field), `deal words read as yes in «${field}»`)
+        .toEqual({ value: null, read: "", rest: `đã ${deal}` });
+    }
+  });
+
+  it("only the sale words themselves propose a sale, and only the deposit words count", () => {
+    for (const word of others("bán")) {
+      expect.soft(saleSignalOf(`đã ${word}`), `proposed as sold: đã ${word}`).toBeNull();
+      expect.soft(saleSignalOf(`${word} rồi`), `proposed as sold: ${word} rồi`).toBeNull();
+      expect.soft(outcomeWords(`có, đã ${word}`, OWNER).sold, `có, đã ${word}`).toBe(false);
+      expect.soft(outcomeWords(`có đã ${word} rồi`, OWNER).sold, `có đã ${word} rồi`).toBe(false);
+    }
+    for (const word of others("rồi"))
+      expect.soft(saleSignalOf(`bán ${word}`), `proposed as sold: bán ${word}`).toBeNull();
+    for (const word of others("cọc"))
+      expect.soft(depositOf(`đã ${word}`), `counted as a deposit: đã ${word}`).toBe(false);
+    for (const text of [
+      "đã bán",
+      "Đã Bán.",
+      "da ban",
+      "đã ban",
+      "bán rồi",
+      "ban roi",
+      "sold",
+      "đã bán T11/2024",
+    ])
+      expect(saleSignalOf(text), text).toBe("sold");
+    for (const text of ["đã cọc", "da coc", "cọc rồi"]) expect(depositOf(text), text).toBe(true);
+  });
+
+  it.each(["da bò", "co giãn tốt", "chua chát", "roi mây"])(
+    "«%s»: a word that is whole without accents, in a cell that has them, is no answer",
+    (cell) => {
+      expect(readYesNoPart(cell, OWNER), `another word read as an answer: ${cell}`).toBeNull();
+    },
+  );
+
+  it.each([
+    ["đã ban hành sổ", true, "đã", "ban hành sổ"],
+    ["có da bò", true, "có", "da bò"],
+    ["khong có sổ", false, "khong", "khong có sổ"],
+    ["da co so", true, "da co", "so"],
+  ])("«%s» → %s, read «%s», rest «%s»", (cell, value, read, rest) => {
+    expect(readYesNoPart(cell, OWNER)).toEqual({ value, read, rest });
+  });
+
+  it.each(["có–đã bán", "có—đã bán", "có - đã bán", "có/đã bán", "có: đã bán"])(
+    "«%s»: a sale behind any mark is proposed",
+    (cell) => {
+      expect(outcomeWords(cell, OWNER)).toMatchObject({ value: true, note: "", sold: true });
+    },
+  );
+});
 
 describe("word order (E2)", () => {
   it.each(MATRIX.map(({ cell, field = OWNER }) => [cell, field] as const))(
@@ -463,7 +749,7 @@ describe("word order (E2)", () => {
       const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
       for (const { data } of await readXlsxFile(buffer as ArrayBuffer))
         for (const value of data.flat())
-          if (typeof value === "string" && ANSWERS.includes(wordsIn(value)[0] ?? ""))
+          if (typeof value === "string" && ANSWERS.includes(fold(wordsIn(value)[0] ?? "")))
             cells.add(value.trim());
     }
     console.log(`files=${files.length} cells=${cells.size}`);

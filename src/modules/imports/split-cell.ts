@@ -23,6 +23,37 @@ const DASHES = new Set(["-", "–", "—"]);
 /** The word «và» as Vietnamese writes it, composed or decomposed. */
 const AND_WORDS = ["và", "va\u0300"];
 
+/**
+ * What stands between two words of a cell or of a field's name: spaces, the marks above and a dash of any length, spaces
+ * around it or not. The word «và» joins words too ({@link isAndWord}).
+ */
+const MARKS = "\\s,.;:/\\-–—";
+export const WORD_CUT = new RegExp(`[${MARKS}]+`);
+/** A word of a cell: what {@link WORD_CUT} leaves. */
+export const WORDS = new RegExp(`[^${MARKS}]+`, "g");
+export const isAndWord = (word: string): boolean => AND_WORDS.includes(word.toLowerCase());
+
+/** The tone marks of Vietnamese: on which vowel of a word one sits is a habit of the writer, never another word. */
+const TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
+/** A word as it is spelled, accents included: «đá» is not «đã», «cổ» is not «có». */
+export function spellingOf(word: string): string {
+  const letters = word.normalize("NFD").toLowerCase();
+  return letters.replace(TONES, "").normalize("NFC") + (letters.match(TONES) ?? []).join("");
+}
+/** Whether a text is written with accents. One that has none at all is read by its bare letters. */
+export const hasAccents = (text: string): boolean => /[\p{M}đ]/iu.test(text.normalize("NFD"));
+/** Words that are whole without accents too («da bò», «ban hành»): in a cell that has accents they are not «đã», «bán». */
+const WHOLE_WHEN_BARE = new Set(["da", "co", "roi", "chua", "ban"]);
+/**
+ * Whether a word of a cell is `written`, a word spelled with its accents: the same spelling, or the bare letters of it.
+ * In an `accented` cell the bare letters of another whole word are that word.
+ */
+export function isWord(word: string, written: string, accented = false): boolean {
+  if (hasAccents(word)) return spellingOf(word) === spellingOf(written);
+  const bare = fold(word);
+  return bare === fold(written) && !(accented && WHOLE_WHEN_BARE.has(bare));
+}
+
 const isSpace = (ch: string | undefined): boolean => ch !== undefined && /\s/.test(ch);
 const isDigit = (ch: string | undefined): boolean => ch !== undefined && /\d/.test(ch);
 
@@ -83,6 +114,13 @@ const SOLD_WORDS = new Set(["da ban", "ban roi", "sold"]);
 const SOLD_IN_MONTH = /^da ban (?:t ?|thang )(?:[1-9]|1[0-2])(?: (?:\d{2}|\d{4}))?$/;
 /** Deposit words by their group key: they go to the note as written and only count (Cổng 1.5, d-20261220T084447Z-9). */
 const DEPOSIT_WORDS = new Set(["da coc", "coc roi"]);
+/** The words of both lists as they are spelled, by their bare letters: «đã bẩn» and «bán rời» share the key, not the words. */
+const SPELLED = new Map(["đã", "bán", "rồi", "cọc", "tháng"].map((w) => [fold(w), w]));
+const spelledSo = (part: string): boolean =>
+  part.split(/[\s\p{P}]+/u).every((w) => {
+    const written = SPELLED.get(fold(w));
+    return written === undefined || isWord(w, written);
+  });
 
 /** How a sheet writes «no data» (nap-tep-co-khong-doc-dung-nghia, AC-4), at the head of a text and as a word of its own. */
 const NO_DATA_HEAD = /^(?:n\/a|n\.a\.|na)(?=$|[\s\p{P}])/iu;
@@ -93,42 +131,42 @@ const NO_DATA_HEAD = /^(?:n\/a|n\.a\.|na)(?=$|[\s\p{P}])/iu;
  */
 export const noDataHeadOf = (text: string): string | null => NO_DATA_HEAD.exec(text)?.[0] ?? null;
 
-/** The words of a deal, each phrase by its folded words; behind «đã» they say what happened to the unit, not a yes. */
+/** The words of a deal; behind «đã» they say what happened to the unit, not a yes. «bàn» and «thuế» are other words. */
 const DEAL_PHRASES: readonly (readonly string[])[] = [
-  ["dat", "coc"],
-  ["coc"],
-  ["cho", "thue"],
-  ["thue"],
-  ["giao", "dich"],
-  ["ban"],
+  ["đặt", "cọc"],
+  ["cọc"],
+  ["cho", "thuê"],
+  ["thuê"],
+  ["giao", "dịch"],
+  ["bán"],
 ];
-/** Words that fold to a deal word and mean something else: «bàn giao» is a handover, «thuế» a tax. */
-const NO_DEAL_WORDS = new Set(["bàn", "thuế"]);
 
 /** A word less the marks written on it: «cọc?» and «(cọc)» are «cọc». */
 export const bareWord = (word: string): string => word.replace(/\p{P}+/gu, "");
 
 /**
  * How many of the first words make a deal phrase, 0 when none does. Words come as written, so an accent still counts and
- * a mark on a word does not.
+ * a mark on a word does not; `accented` tells whether their cell is written with accents.
  */
-export function dealWordsAt(words: readonly string[]): number {
+export function dealWordsAt(words: readonly string[], accented: boolean): number {
   const bare = words.slice(0, 2).map(bareWord);
-  const folded = bare.map(fold);
-  if (NO_DEAL_WORDS.has((bare[0] ?? "").normalize("NFC").toLowerCase())) return 0;
-  if (folded[0] === "ban" && folded[1] === "giao") return 0;
-  return DEAL_PHRASES.find((p) => p.every((word, i) => folded[i] === word))?.length ?? 0;
+  // Without accents «ban giao» is a handover, «bàn giao», and never «bán».
+  if (bare[0]?.toLowerCase() === "ban" && fold(bare[1] ?? "") === "giao") return 0;
+  return (
+    DEAL_PHRASES.find((p) => p.every((word, i) => isWord(bare[i] ?? "", word, accented)))?.length ??
+    0
+  );
 }
 
 /** Whether a part says the unit is sold, read by its group key; anything else, a deposit included, is null. */
 export function saleSignalOf(part: string): SaleSignal | null {
   const f = groupKey(part);
-  return SOLD_WORDS.has(f) || SOLD_IN_MONTH.test(f) ? "sold" : null;
+  return (SOLD_WORDS.has(f) || SOLD_IN_MONTH.test(f)) && spelledSo(part) ? "sold" : null;
 }
 
 /** Whether a part says the unit holds a deposit («đã cọc», «cọc rồi»): counted by the preview, never a proposal. */
 export function depositOf(part: string): boolean {
-  return DEPOSIT_WORDS.has(groupKey(part));
+  return DEPOSIT_WORDS.has(groupKey(part)) && spelledSo(part);
 }
 
 /**
@@ -215,8 +253,11 @@ export function planSplit(
  * Whether a part of a yes-or-no cell is its sale part: a sale part of any column, or one behind «đã», which there would
  * read as a yes («đã bán rồi», «đã sold»).
  */
-const isYesNoSale = (part: string): boolean =>
-  saleSignalOf(part) !== null || saleSignalOf(groupKey(part).replace(/^da /, "")) !== null;
+function isYesNoSale(part: string): boolean {
+  if (saleSignalOf(part) !== null) return true;
+  const [, head = "", tail = ""] = /^[\s\p{P}]*([^\s\p{P}]+)[\s\p{P}]+(.+)$/su.exec(part) ?? [];
+  return isWord(head, "đã") && saleSignalOf(tail) !== null;
+}
 
 /**
  * A yes-or-no part whose rest is a sale part and nothing else, no separator needed: «có đã bán», «có. đã bán», «có sổ đã
@@ -224,7 +265,7 @@ const isYesNoSale = (part: string): boolean =>
  * no right before them denies them («chưa sold»), unless a full stop ends it («không. đã bán»).
  */
 function cutBeforeSale(text: string, yesNo: YesNoReader): { read: string; sale: string } | null {
-  for (const gap of text.matchAll(/[\s.:/-]+/g)) {
+  for (const gap of text.matchAll(new RegExp(WORD_CUT, "g"))) {
     const at = gap.index + gap[0].length;
     const sale = text.slice(at);
     if (!isYesNoSale(sale)) continue;

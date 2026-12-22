@@ -97,8 +97,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   (`src/modules/imports/guess.ts`, `split-cell.ts`, `column-facts.ts`).
   Ô có/không đọc theo nghĩa (hàng nap-tep-co-khong-doc-dung-nghia): từ cùng ý đứng liền sau («chưa có», «đã có rồi») là một
   câu trả lời; ô phủ định giữ cả cụm ở ghi chú («chưa cọc»), nên ghi chú không nói ngược ô; ô mở đầu bằng «đã cọc»,
-  «đã thuê» ở trường không nói chữ ấy thì trường để trống và cả ô vào ghi chú; «N/A», «n.a.», «NA» là ô trống. «Đã bàn
-  giao» không phải chữ giao dịch dù bỏ dấu thì giống «đã bán».
+  «đã thuê» ở trường không nói chữ ấy thì trường để trống và cả ô vào ghi chú; «N/A», «n.a.», «NA» là ô trống. Chữ có
+  dấu chỉ là chính nó: «đá», «cổ», «bẩn» không phải «đã», «có», «bán», ở câu trả lời, tên trường, chữ giao dịch hay chữ báo
+  bán của mọi cột; chỉ chữ viết không dấu mới đọc theo chữ trần. Gạch dài và «và» nối chữ như dấu phẩy.
 - Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
   toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
 - Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết

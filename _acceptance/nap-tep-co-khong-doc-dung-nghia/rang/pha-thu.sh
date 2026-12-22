@@ -81,7 +81,7 @@ else
   done
   echo "ban sao xanh truoc khi pha"
   red "E1 · words of the same answer" "$GUESS" \
-    'const again = againAfter(words, value);' 'const again = 0;' 'yes-no word noted: Chưa có' "$U"
+    'const again = againAfter(words, value, accented);' 'const again = 0;' 'yes-no word noted: Chưa có' "$U"
   red "E1 · a place of the matrix without an answer" "$UNIT" \
     '{ at: "đã × other × space", cell: "đã xác nhận", value: true, note: "xác nhận" },' '' \
     'cell of the matrix without an answer: đã × other × space' "$U"
@@ -102,8 +102,27 @@ else
     'if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;' '' \
     'deal words read as yes: đã cọc' "$U"
   red "E1e · «đã» swallowed after an answer" "$GUESS" \
-    'return fold(w.text) === "da" && dealWordsAt(words.slice(i + 1).map((x) => x.text)) > 0;' \
+    'return isWord(w.text, "đã") && dealWordsAt(next, accented) > 0;' \
     'return false;' 'deal words cut: có đã cọc' "$U"
+  # Round 1 of the grading, two roots: the marks that join words, and words that share their bare letters.
+  red "E1d · a long dash joins no words" "$SPLIT" 'const MARKS = "\\s,.;:/\\-–—";' 'const MARKS = "\\s,.;:/\\-";' \
+    'field-name words noted: có điện – nước' "$U"
+  red "E1d · «và» read as a word" "$GUESS" 'if (isAndWord(m[0])) return [];' '' \
+    'field-name words noted: có điện và nước' "$U"
+  red "E1e · a long dash after «đã»" "$SPLIT" 'const MARKS = "\\s,.;:/\\-–—";' 'const MARKS = "\\s,.;:/\\-";' \
+    'deal words read as yes: đã – cọc' "$U"
+  red "E1e · the name of the field compared without accents" "$GUESS" \
+    'hasAccents(cell) && hasAccents(fieldName) ? spellingOf : fold' 'fold' \
+    'deal words read as yes: đã bán cho khách quen' "$U"
+  red "E1 · a word compared by its bare letters" "$SPLIT" \
+    'if (hasAccents(word)) return spellingOf(word) === spellingOf(written);' '' 'word lost: có đá' "$U"
+  red "E1 · «đá» at the head read as «đã»" "$GUESS" \
+    'if (answer ? !isWord(word, answer, accented) : hasAccents(word)) return null;' '' \
+    'another word read as an answer: đá granite' "$U"
+  red "E1 · «da bò» read as «đã»" "$SPLIT" ' && !(accented && WHOLE_WHEN_BARE.has(bare))' '' \
+    'another word read as an answer: da bò' "$U"
+  red "E1 · «đã bẩn» proposed as sold" "$SPLIT" ' && spelledSo(part) ? "sold" : null;' ' ? "sold" : null;' \
+    'proposed as sold: đã bẩn' "$U"
   red "E2 · only the first word is read" "$GUESS" \
     'if (left.every(names) && !denied) return' 'if (left.length >= 0) return' 'char lost: ' \
     "$U -t 'word order'"
