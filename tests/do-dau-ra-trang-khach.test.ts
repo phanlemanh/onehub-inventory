@@ -1,7 +1,7 @@
 // Roadmap row DT-10 (_acceptance/do-dau-ra-trang-khach, E1–E4, PRODUCT-INVARIANTS SP-4): no internal field of a listing
 // or of its catalog unit reaches what a customer receives. The measure is tests/support/customer-output.ts; the last
 // group runs it on broken copies of the source, so its red side is proven on every run.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { inventorySendInput } from "@/app/(app)/inventory-send-input";
 import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
@@ -15,6 +15,7 @@ import {
   COPY_LAYERS,
   DATA_LAYERS,
   fieldsOf,
+  leakCells,
   leaks,
   NEEDED_FOR_A_COPY,
   NOT_IN_COPY_LAYERS,
@@ -282,7 +283,11 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       dataWith("all: [listing, catalogUnit].map((x) => ({ ...x, floor: undefined }))"),
     ]);
     const { found: named, compared } = leaks(doors, ONTOLOGY, DATA_LAYERS);
-    expect(named).toEqual(compared.flatMap((k) => lines(k, ["data"])));
+    // The floor is left out of this copy, so the catalog's other four are the ones that show behind an own value.
+    const behindOwn = PUBLIC_INPUTS.Unit.filter((f) => f !== "floor").map((f) => `Unit.${f}`);
+    expect([...named].sort()).toEqual(
+      [...compared, ...behindOwn].flatMap((k) => lines(k, ["data"])).sort(),
+    );
   });
 
   it("(4) the copy door adds the unit code: the copy and what reads it", async () => {
@@ -373,6 +378,48 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
       expect(found(doors)).toEqual(lines(`Listing.${field}Source`, ALL_LAYERS));
     },
   );
+
+  it("(13) every internal field × every way it can show: each cell goes red and names its field", async () => {
+    const doors = await brokenDoors([
+      dataWith(
+        "seed: (globalThis as any).dt10Leak(listing, (catalogUnit as any)?.raw ?? catalogUnit)",
+      ),
+      ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed].join("\\n");'],
+      [
+        "inventory-view.ts",
+        "propertySubType: u.propertySubType ?? null,",
+        "propertySubType: u.propertySubType ?? null, raw: u,",
+      ],
+    ]);
+    const cells = leakCells(ONTOLOGY);
+    const wrong: string[] = [];
+    try {
+      for (const cell of cells) {
+        vi.stubGlobal(
+          "dt10Leak",
+          (l: Record<string, unknown>, u: Record<string, unknown> | undefined) =>
+            String(cell.shows(l, u)),
+        );
+        const got = found(doors).join("\n");
+        if (got !== lines(cell.key, cell.layers).join("\n"))
+          wrong.push(`${cell.key} ${cell.form}: ${got}`);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const forms: Record<string, number> = {};
+    for (const { form } of cells) {
+      const kind = form.split(":")[0]!;
+      forms[kind] = (forms[kind] ?? 0) + 1;
+    }
+    console.log(`leak cells: ${cells.length} ${JSON.stringify(forms)}`);
+    expect(wrong).toEqual([]);
+    // No field is without a cell: the compared ones, the raw floor, and the catalog's five behind an own value.
+    const keys = new Set(cells.map((c) => c.key));
+    for (const key of leaks(REAL, ONTOLOGY, DATA_LAYERS).compared) expect(keys).toContain(key);
+    for (const field of PUBLIC_INPUTS.Unit) expect(keys).toContain(`Unit.${field}`);
+    expect(keys).toContain("Listing.floor");
+  });
 
   /** The generated types with one more field on Listing. */
   const withNewField = (line: string) =>

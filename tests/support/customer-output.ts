@@ -237,7 +237,8 @@ export const SAME_BAND = ["15A", "16"] as const;
 
 /**
  * Changes every internal field, one at a time, on each base, and names each that moved a layer. `compared` lists the
- * fields changed; the raw floor is measured with them, by two floors of one band, and is not in that list.
+ * fields changed. Measured with them and not in that list: the raw floor, by two floors of one band, and the catalog's
+ * five on a unit whose listing has its own.
  */
 export function leaks(
   doors: Doors,
@@ -246,7 +247,12 @@ export function leaks(
   on: readonly Base[] = bases(source),
 ): { found: string[]; compared: string[] } {
   const compared: string[] = [];
-  const changes: { entity: Entity; field: string; values: readonly unknown[] }[] = [];
+  const changes: {
+    entity: Entity;
+    field: string;
+    values: readonly unknown[];
+    behindOwn?: true;
+  }[] = [];
   const copies = layers.some((l) => COPY_LAYERS.includes(l));
   for (const entity of ["Listing", "Unit"] as const) {
     for (const f of internalFields(source, entity)) {
@@ -260,9 +266,19 @@ export function leaks(
     }
     changes.push({ entity, field: "floor", values: SAME_BAND });
   }
+  // The catalog's five are public only while they stand in; behind the listing's own value they are internal.
+  for (const f of fieldsOf(source, "Unit"))
+    if (PUBLIC_INPUTS.Unit.includes(f.field))
+      changes.push({
+        entity: "Unit",
+        field: f.field,
+        values: valuesOf(source, "Unit", f),
+        behindOwn: true,
+      });
   const found = new Set<string>();
-  for (const { entity, field, values } of changes)
+  for (const { entity, field, values, behindOwn } of changes)
     for (const base of on) {
+      if (behindOwn && base.listing[field] === undefined) continue;
       const key = `${entity}.${field}`;
       const [first, ...rest] = values.map((v) =>
         outputs(doors, withField(base, entity, field, v), layers, key),
@@ -272,6 +288,61 @@ export function leaks(
           found.add(`internal field reached the customer: ${layer} ${key}`);
     }
   return { found: [...found], compared };
+}
+
+/** One way one field can show in what a customer gets: what a broken path would say of it, and where it is measured. */
+export interface LeakCell {
+  key: string;
+  form: string;
+  shows: (listing: Values, unit: Values | undefined) => unknown;
+  layers: readonly Layer[];
+}
+
+/**
+ * The table of ways: every internal field, as its value, as being there or not, as each single choice, and for a number
+ * as above the asking price; the raw floor; and the catalog's five while the listing's own value stands before them.
+ * A cell the type or the send rule makes impossible is not made: no «being there» for a required field, and in the copy
+ * layers none for the status and none for what a ready listing needs.
+ */
+export function leakCells(source: string): LeakCell[] {
+  const cells: LeakCell[] = [];
+  const all: readonly Layer[] = [...DATA_LAYERS, ...COPY_LAYERS];
+  const add = (entity: Entity, f: Field, when: (listing: Values) => boolean = () => true) => {
+    const key = `${entity}.${f.field}`;
+    const layers = key === NOT_IN_COPY_LAYERS ? DATA_LAYERS : all;
+    const cell = (form: string, says: (v: unknown, l: Values) => unknown, on = layers) =>
+      cells.push({
+        key,
+        form,
+        layers: on,
+        shows: (l, u) => (when(l) ? says((entity === "Listing" ? l : (u ?? {}))[f.field], l) : ""),
+      });
+    const values = valuesOf(source, entity, f);
+    cell("value", (v) => JSON.stringify(v));
+    if (f.optional)
+      cell(
+        "present",
+        (v) => v !== undefined,
+        NEEDED_FOR_A_COPY.includes(key) ? DATA_LAYERS : layers,
+      );
+    if (f.type === "number") cell("above the price", (v, l) => Number(v) > Number(l.listPrice));
+    if (!["string", "date", "number"].includes(f.type) && !f.type.startsWith("Record"))
+      for (const choice of values.filter((v) => v !== undefined))
+        cell(`choice: ${String(choice)}`, (v) => v === choice);
+  };
+  for (const entity of ["Listing", "Unit"] as const)
+    for (const f of internalFields(source, entity)) add(entity, f);
+  for (const f of fieldsOf(source, "Unit").filter((x) => PUBLIC_INPUTS.Unit.includes(x.field)))
+    add("Unit", f, (listing) => listing[f.field] !== undefined);
+  for (const entity of ["Listing", "Unit"] as const)
+    cells.push({
+      key: `${entity}.floor`,
+      form: "raw floor",
+      layers: all,
+      shows: (l, u) =>
+        (SAME_BAND as readonly unknown[]).find((x) => x === (entity === "Listing" ? l : u)?.floor),
+    });
+  return cells;
 }
 
 /** The keys of the public data that its own list does not name. */
