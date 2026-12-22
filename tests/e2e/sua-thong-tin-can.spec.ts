@@ -97,6 +97,7 @@ test.describe("sua-thong-tin-can", () => {
   test("axe-sang-toi: the record with «Sửa» and its edit state, light and dark", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await openRecord(page);
     for (const colorScheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme });

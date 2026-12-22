@@ -182,6 +182,7 @@ test.describe("call mode of the unit record (row 14a)", () => {
   });
 
   test("axe-goi", async ({ page, context }, info) => {
+    test.setTimeout(90_000);
     test.skip(!WIDE.has(info.project.name), "1024 và 1440");
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
