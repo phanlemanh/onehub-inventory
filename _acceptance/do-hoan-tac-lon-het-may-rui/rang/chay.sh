@@ -109,18 +109,24 @@ e2() {
     "${SUA[@]}" "$STORE" "p.retired_at is null and p.unit_key is null" "p.retired_at is null"
 }
 
+# The undo as it was before 32ec8d0e7, one statement per unit. The second limit is lifted in this copy only: a slow machine
+# would otherwise stop the case at the clock, before it counts the statements.
+ma_cu() {
+  "${SUA[@]}" "$UNDO" "const LIMIT_S = 15;" "const LIMIT_S = 3600;" && "${SUA[@]}" "$STORE" \
+    $'  if (pendingIds.length > 0) {\n' $'  for (const p of l.pendingUnits) {\n' \
+    'update company_pending_units p set retired_at' 'update company_pending_units set retired_at' \
+    'where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null' 'where id::text = $1 and retired_at is null and unit_key is null' \
+    'x where x.pending_unit_id = p.id)`' 'x where x.pending_unit_id::text = $1)`' \
+    $'      [pendingIds],\n' $'      [p.id],\n'
+}
+
 e3() {
   local C a b
   db_lock
   that "E3 số câu lệnh của chín lượt" 1 "$GIO"
   grep -E '^\[E7\] statements of one undo: 400 → [1-9]' <<<"$OUT" || hong "E3: không in số câu lệnh"
   new_copy C HEAD
-  pha "gỡ từng căn một như trước 32ec8d0e7" "$C" "$GIO" "undo of 1600 sent [0-9]+ statements, undo of 400 sent [0-9]+" "${SUA[@]}" "$STORE" \
-    $'  if (pendingIds.length > 0) {\n' $'  for (const p of l.pendingUnits) {\n' \
-    'update company_pending_units p set retired_at' 'update company_pending_units set retired_at' \
-    'where p.id = any($1::uuid[]) and p.retired_at is null and p.unit_key is null' 'where id::text = $1 and retired_at is null and unit_key is null' \
-    'x where x.pending_unit_id = p.id)`' 'x where x.pending_unit_id::text = $1)`' \
-    $'      [pendingIds],\n' $'      [p.id],\n'
+  pha "gỡ từng căn một như trước 32ec8d0e7" "$C" "$GIO" "undo of 1600 sent [0-9]+ statements, undo of 400 sent [0-9]+" ma_cu
   read -r a b < <(grep -oE 'undo of 1600 sent [0-9]+ statements, undo of 400 sent [0-9]+' <<<"$OUT" | head -1 | awk '{ print $5, $NF }')
   [ $((${a:-0} - ${b:-0})) -eq 1200 ] || hong "E3: hai số lệch ${a:-?} - ${b:-?}, cần đúng 1.200"
 }

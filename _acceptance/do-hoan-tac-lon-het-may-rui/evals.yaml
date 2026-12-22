@@ -9,7 +9,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/do-hoan-tac-lon-het-may-rui/rang/chay.sh E1
     long_running: 90
-    paths: ["db/migrations/**", "src/modules/imports/store.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/listings/create.ts", "src/modules/company-config/**", "src/modules/catalog/company-alias.ts", "src/modules/identity/with-company.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
     expected: "exit 0; ca «reads no pending listing of other imports»: hai thế giới, sàn có sẵn 400 và 2.000 tin trên căn chờ từ một lần nhập trước, tự làm mới thống kê tắt; mỗi thế giới nhập 200 căn rồi hoàn tác lúc thống kê trống, nhập 200 căn khác, làm mới thống kê rồi hoàn tác, qua cửa /api/v1/imports thật dưới vai không sở hữu bảng. Trước mỗi lần đo bài đọc danh mục hệ thống: lúc trống thì last_analyze và last_autoanalyze của ba bảng mà lần hoàn tác đọc (listings, listing_pending_units, company_pending_units) đều rỗng, lúc vừa làm mới thì last_analyze của ba bảng ấy đều mới hơn lúc nhập xong; sai thì đỏ và gọi tên bảng. EXPLAIN (ANALYZE, FORMAT JSON) của chính câu gỡ căn chạy trong savepoint rồi quay lui, sau đó câu gốc chạy; tổng dòng đọc ở listing_pending_units (dòng trả về cộng dòng bị loại, nhân số vòng) không quá 200 ở cả bốn lần; in bốn số. Đối chứng dương trên câu gốc: gỡ đủ 200 căn, phản hồi 200, tin có sẵn còn nguyên. Chiều đỏ: cùng ca trong cơ sở nháp đã bỏ chỉ mục của 071 → đỏ với «undo of 200 units read <số> rows of listing_pending_units», số từ 80.000 trở lên"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
@@ -27,7 +27,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/do-hoan-tac-lon-het-may-rui/rang/chay.sh E3
     long_running: 90
-    paths: ["db/migrations/**", "src/modules/imports/store.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/listings/create.ts", "src/modules/company-config/**", "src/modules/catalog/company-alias.ts", "src/modules/identity/with-company.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
     expected: "exit 0; trong ca «undoes 400, 800 and 1,600 pending units within the limits of Hỏi-1», bài đếm mọi câu lệnh mà lần hoàn tác gửi qua cửa thật: chín lượt cùng một số, in số ấy, và số ấy lớn hơn 0; mỗi lượt gỡ đủ số căn. Chiều đỏ: cùng bài trên bản sao cây có vòng hoàn tác từng căn một của mã trước 32ec8d0e7 → đỏ với «undo of 1600 sent <số> statements, undo of 400 sent <số>», hai số lệch nhau đúng 1.200"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
@@ -36,7 +36,7 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/do-hoan-tac-lon-het-may-rui/rang/chay.sh E4
     long_running: 90
-    paths: ["db/migrations/**", "src/modules/imports/store.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/listings/create.ts", "src/modules/company-config/**", "src/modules/catalog/company-alias.ts", "src/modules/identity/with-company.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
     expected: "exit 0; ca ấy xanh ba lần chạy liền, mỗi lần một cơ sở mới tinh, in giây của chín lượt và tỉ lệ từng lần; trước mỗi mốc giờ, last_analyze của listings, listing_pending_units, company_pending_units mới hơn lúc nhập xong, sai thì đỏ và gọi tên bảng; SIZES, RUNS, LIMIT_S, MAX_RATIO đúng giá trị trên main (400/800/1600, 3, 15, 6). Chiều đỏ, trên bản sao của bài: câu làm mới chạy dưới vai API thay vì vai chủ → đỏ gọi tên bảng chưa được làm mới; hạ MAX_RATIO xuống 1 → đỏ với «ratio»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
@@ -61,6 +61,6 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/do-hoan-tac-lon-het-may-rui/rang/chay.sh E7
     long_running: 90
-    paths: ["db/migrations/**", "src/modules/imports/store.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**"]
+    paths: ["db/migrations/**", "src/modules/imports/**", "src/modules/listings/create.ts", "src/modules/company-config/**", "src/modules/catalog/company-alias.ts", "src/modules/identity/with-company.ts", "tests/db/hoan-tac-lan-nhap-lon.db.test.ts", "_acceptance/nap-tep-ai-siet-bai-canh/rang/**", "_acceptance/do-hoan-tac-lon-het-may-rui/rang/**"]
     expected: "exit 0; chạy nguyên phép đo E7 của hồ sơ đã ký (bash _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh E7) trên cây này: mọi dòng «thật» xanh và mọi ca phá đỏ đúng lời đã ghim, gồm bài chạy trên mã gốc 9e3f87bca đỏ vì vượt 15 giây hay vượt tỉ lệ 6; tệp bàn chấm ấy giống hệt bản trên main theo băm git. Chiều đỏ nằm sẵn trong phép đo ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

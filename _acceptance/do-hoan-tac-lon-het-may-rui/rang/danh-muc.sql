@@ -12,7 +12,8 @@ with n as (
 )
 select replace(dong, E'\n', ' ') from (
   select 'bang|' || ten || '|' || relkind || '|chu ' || pg_get_userbyid(relowner)
-         || '|bat luat ' || relrowsecurity || '|ep luat ' || relforcerowsecurity as dong from t
+         || '|bat luat ' || relrowsecurity || '|ep luat ' || relforcerowsecurity
+         || '|' || coalesce(array_to_string(reloptions, ','), '') || '|' || relreplident as dong from t
   union all
   select 'cot|' || t.ten || '|' || a.attname || '|' || format_type(a.atttypid, a.atttypmod) || '|not null '
          || a.attnotnull || '|' || coalesce(pg_get_expr(d.adbin, d.adrelid), '')
@@ -31,9 +32,9 @@ select replace(dong, E'\n', ' ') from (
   select 'quyen cot|' || t.ten || '|' || a.attname || '|' || v.rolname || '|' || x.privilege_type
     from t join pg_attribute a on a.attrelid = t.oid, aclexplode(a.attacl) x join vai v on v.oid = x.grantee
   union all
-  select 'ham|' || p.oid::regprocedure || '|' || md5(p.prosrc) || '|dac quyen ' || p.prosecdef || '|chu '
-         || pg_get_userbyid(p.proowner) || '|' || coalesce(array_to_string(p.proconfig, ','), '')
-    from pg_proc p join n on n.oid = p.pronamespace
+  select 'ham|' || p.oid::regprocedure || '|' || md5(pg_get_functiondef(p.oid)) || '|dac quyen ' || p.prosecdef || '|chu '
+         || pg_get_userbyid(p.proowner)
+    from pg_proc p join n on n.oid = p.pronamespace where p.prokind in ('f', 'p', 'w')
   union all
   select 'quyen ham|' || p.oid::regprocedure || '|' || v.rolname || '|' || x.privilege_type
     from pg_proc p join n on n.oid = p.pronamespace,
@@ -43,4 +44,26 @@ select replace(dong, E'\n', ' ') from (
     from t join pg_trigger g on g.tgrelid = t.oid where not g.tgisinternal
   union all
   select 'chi muc|' || i.schemaname || '.' || i.tablename || '|' || i.indexdef from pg_indexes i join n on n.nspname = i.schemaname
+  union all
+  select 'dang xem|' || t.ten || '|' || md5(pg_get_viewdef(t.oid)) from t where t.relkind in ('v', 'm')
+  union all
+  select 'schema|' || s.nspname || '|chu ' || pg_get_userbyid(s.nspowner) || '|' || v.rolname || '|' || x.privilege_type
+    from pg_namespace s join n on n.oid = s.oid,
+         aclexplode(coalesce(s.nspacl, acldefault('n', s.nspowner))) x join vai v on v.oid = x.grantee
+  union all
+  select 'quyen mac dinh|' || pg_get_userbyid(d.defaclrole) || '|' || coalesce(d.defaclnamespace::regnamespace::text, '')
+         || '|' || d.defaclobjtype || '|' || v.rolname || '|' || x.privilege_type
+    from pg_default_acl d, aclexplode(d.defaclacl) x join vai v on v.oid = x.grantee
+  union all
+  select 'vai|' || rolname || '|' || concat_ws(' ', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls)
+    from pg_roles
+  union all
+  select 'thanh vien vai|' || pg_get_userbyid(roleid) || '|' || pg_get_userbyid(member) || '|'
+         || concat_ws(' ', admin_option, inherit_option, set_option) from pg_auth_members
+  union all
+  select 'kieu|' || n.nspname || '.' || y.typname || '|' || y.typtype || '|' || coalesce(format_type(y.typbasetype, y.typtypmod), '')
+         || '|' || coalesce((select string_agg(e.enumlabel, ',' order by e.enumsortorder) from pg_enum e where e.enumtypid = y.oid), '')
+    from pg_type y join n on n.oid = y.typnamespace where y.typtype in ('e', 'd', 'r')
+  union all
+  select 'phan mo rong|' || extname || '|' || extversion from pg_extension
 ) x order by dong collate "C";
