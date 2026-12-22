@@ -195,22 +195,33 @@ CASES = {
 }
 
 
-def copy_tree(to: pathlib.Path) -> None:
-    """Every file git knows or would add, as it stands now; the packages are shared by a link."""
+def copy_tree(to: pathlib.Path, own_packages: bool = False) -> None:
+    """Every file git knows or would add, as it stands now. The packages are shared by a link; a browser case gets its
+    own clone of them without the cache, since Next builds nothing through a link that leaves its folder."""
     names = subprocess.run(["git", "ls-files", "-coz", "--exclude-standard", "--", ":(exclude)_acceptance", ":(exclude)wiki", ":(exclude)docs"],
                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
     for name in filter(None, names):
         if (ROOT / name).is_file():
             (to / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, to / name)
-    (to / "node_modules").symlink_to((ROOT / "node_modules").resolve())
+    packages = (ROOT / "node_modules").resolve()
+    if not own_packages:
+        (to / "node_modules").symlink_to(packages)
+        return
+    (to / "node_modules").mkdir()
+    parts = [str(p) for p in packages.iterdir() if p.name != ".cache"]
+    # -c clones the files on APFS, so the copy takes no space; elsewhere a plain copy does the same.
+    flags = "-Rc" if sys.platform == "darwin" else "-R"
+    subprocess.run(["cp", flags, *parts, str(to / "node_modules")], check=True)
+    # The signed-in suite asks git whether it wrote into the records: an empty repository of the copy's own answers it.
+    subprocess.run(["git", "init", "-q", str(to)], check=True)
 
 
 def run(name: str, out: pathlib.Path) -> bool:
     what, edits, cmd, pinned = CASES[name]
     with tempfile.TemporaryDirectory(prefix=f"pha-{name}-") as tmp:
         tree = pathlib.Path(tmp).resolve()
-        copy_tree(tree)
+        copy_tree(tree, own_packages=WEB in cmd)
         for f, old, new in edits:
             text = (tree / f).read_text(encoding="utf-8")
             if text.count(old) != 1:

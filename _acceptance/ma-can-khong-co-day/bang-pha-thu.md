@@ -35,10 +35,10 @@ Mỗi dòng là một lần cố ý phá bản chép của mã; dòng đạt khi
 | E8 | Như trên, với căn nạp thật từ cơ sở dữ liệu | `empty building line in the report` | đỏ đúng câu |
 | E8 | Gợi ý tìm nối thêm một toà rỗng | `bang ca: search names every kind of unit` | đỏ đúng câu |
 | E8 | Đoán loại hình đòi căn nào cũng có toà | `subtype guess fails on a unit without a building` | đỏ đúng câu |
-| E9 | Mở phân khu có căn không dãy ra màn trống | `—` | chưa chạy |
+| E9 | Mở phân khu có căn không dãy ra màn trống | `complex [MAU] Phân khu A lists 0 units, expected 2` | đỏ đúng câu |
 | E12 | Một bài cũ bị đổi kỳ vọng | `old expectation changed: tests/ma-can-thap-tang.test.ts` | đỏ đúng câu |
 | E13 | Phần gửi khách mang mã căn | `unit code in the customer text` | đỏ đúng câu |
 | E13 | Phần gửi khách mang toà rỗng | `empty building in the customer text` | đỏ đúng câu |
 | E13 | Phần gửi khách mang mã căn, với căn nạp thật từ cơ sở dữ liệu | `unit code in the customer text` | đỏ đúng câu |
 
-Cộng 29/30 ca đỏ đúng câu; chưa chạy: E9-phan-khu-trong.
+Cộng 30/30 ca đỏ đúng câu.

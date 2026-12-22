@@ -547,6 +547,13 @@ const TICKED_ROW_TINT =
  */
 const MUTED_ROW_TEXT = "[&_tr:has([data-row-muted])>td]:text-muted-foreground";
 
+/**
+ * Row DT-9: a group name the screen gave runs on over the empty cells to its right, as text does in a spreadsheet. Its
+ * own column is too narrow for it: two complexes of one project would read the same once cut.
+ */
+const GROUP_NAME_RUNS_ON =
+  "[&_td:has([data-slot=group-name])]:overflow-visible [&_td_:has(>[data-slot=group-name])]:overflow-visible";
+
 /** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
 interface RowTicks {
   shownIds: readonly string[];
@@ -1675,9 +1682,11 @@ export function DataRegion({
               const alone = groupCountField === groupLabelField;
               if (row.group.named && column.field === groupCountField) {
                 return (
-                  <span data-slot="group-name" className="flex min-w-0 items-center gap-2">
+                  <span data-slot="group-name" className="flex w-max items-center gap-2">
                     {alone ? <DataGridTableRowExpand row={info.row} indent={0} /> : null}
-                    <span className="truncate font-medium">{row.group.label}</span>
+                    <span data-slot="group-name-text" className="font-medium">
+                      {row.group.label}
+                    </span>
                     {count}
                   </span>
                 );
@@ -2679,6 +2688,7 @@ export function DataRegion({
                   OPEN_ROW_TINT,
                   selectable && TICKED_ROW_TINT,
                   MUTED_ROW_TEXT,
+                  GROUP_NAME_RUNS_ON,
                 )}
               >
                 <OpenRowContext.Provider value={openRow}>

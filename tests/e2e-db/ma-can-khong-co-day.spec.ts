@@ -248,12 +248,28 @@ async function shownGroups(page: Page): Promise<[string, number][]> {
     .evaluateAll((heads) =>
       heads.map((h) => {
         const named = h.querySelector('[data-slot="group-name"]');
-        const said = (named ?? h.querySelector('[data-slot="group-label"]'))?.querySelector(
-          ".truncate",
-        );
+        const said = named
+          ? named.querySelector('[data-slot="group-name-text"]')
+          : h.querySelector('[data-slot="group-label"] .truncate');
         const count = h.querySelector('[data-slot="group-count"]')?.textContent ?? "0";
         return [(said?.textContent ?? "").trim(), Number.parseInt(count, 10)];
       }),
+    );
+}
+
+/** The names of the groups in no row that a person cannot read whole: cut with «…», or covered where they end. */
+async function cutGroups(page: Page): Promise<string[]> {
+  if (isPhone(page)) return [];
+  return region(page)
+    .locator('[data-slot="group-name-text"]')
+    .evaluateAll((names) =>
+      names
+        .filter((n) => {
+          const box = n.getBoundingClientRect();
+          const end = document.elementFromPoint(box.right - 2, box.top + box.height / 2);
+          return n.scrollWidth > n.clientWidth || !end || !n.contains(end);
+        })
+        .map((n) => (n.textContent ?? "").trim()),
     );
 }
 
@@ -393,6 +409,7 @@ test("places and groups: a unit in no row stands in its complex, else its projec
   await expect
     .poll(async () => (await shownGroups(page)).map(([name, n]) => `${name}: ${n}`))
     .toEqual(GROUPS.map(([name, n]) => `${name}: ${n}`));
+  await expect.poll(() => cutGroups(page), { message: "group name is cut" }).toEqual([]);
   await holds(page, "grouped inventory");
 });
 
@@ -420,8 +437,19 @@ test("find, read and send: a unit in no row is found by its code and leaves with
   await expect(recordField(page, "Unit.stories").first()).toContainText("4");
   await expect(recordField(page, "Listing.buildingName"), "empty row line").toHaveCount(0);
   await holds(page, "record of a unit in no row");
-  await page.getByRole("tab", { name: COMPARE_COPY.tab }).click();
-  await expect(record(page)).toContainText(COMPARE_COPY.list.noRow((code) => label(code)));
+  // A phone's call sheet has no «So giá» (row 14); wider, it is a part of the record while a call is written down.
+  if (!isPhone(page)) {
+    // Below 1200 px the App Shell's second column is folded first: open at 1024 it leaves the call no room.
+    if (page.viewportSize()!.width < 1200)
+      await page
+        .context()
+        .addCookies([{ name: "app_shell_cot2", value: "0", url: new URL(page.url()).origin }]);
+    await openInventory(page, `?record=${w.ids[ROWLESS]!}`);
+    await page.locator('[data-slot="record-call-open"]').click();
+    await expect(page.locator('[data-record-mode="call"]')).toBeVisible();
+    await page.getByRole("tab", { name: COMPARE_COPY.tab }).click();
+    await expect(record(page)).toContainText(COMPARE_COPY.list.noRow((code) => label(code)));
+  }
   // The positive control: the unit that stands in a row says it.
   await openInventory(page, `?record=${w.ids[IN_ROW]!}`);
   await expect(recordField(page, "Listing.buildingName").first()).toContainText(ROW);
