@@ -5,7 +5,7 @@ slug: nap-tep-co-khong-giu-chu
 risk_tier: T3
 surfaces: [ui, backend]
 screens: [nhap-tep]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: docs/superpowers/specs/2026-12-21-nap-tep-co-khong-giu-chu-design.md
@@ -133,3 +133,22 @@ Hồ sơ không có `opportunity.md` (mở từ Ngoài-A của NT-C3, không qua
 - AC-8, chủ kho chốt 22/12 «Giữ như NT-C3»: phần tách của ô có/không hiện ở bước 3 «Giá trị và mã»; bảng ở bước 4 «Xem trước»
   còn in chữ gốc của ô ở cột trường và để trống cột ghi chú, như ô tách của NT-C3. Dữ liệu ghi vào tin vẫn tách đúng.
   Sửa bảng ấy cho cả hai hàng là một việc riêng. Đây là giới hạn đã biết của hàng này.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - AC-1: Khi tên trường có «/», «,» hoặc «và» (như «Có ảnh/video»), ô chỉ lặp lại tên trường vẫn đọc đúng có/không, nhưng ghi chú của tin bị thêm một mẩu tên trường («video»). Sửa ở hàng mới.
+  - Ngoài-1: Cùng chữ «đã bán rồi» được đề xuất đổi trạng thái ở cột có/không nhưng không được ở cột khác, và tài liệu nghiệp vụ không ghi sự khác nhau này.
+  - Ngoài-3: Với cột có tên kết thúc bằng «chưa», ô nói căn chưa bán vẫn có thể được đề xuất là đã bán, và nếu người dùng nhận chung cả loạt thì căn chưa bán bị đổi trạng thái.
+  - Ngoài-4: Con số căn đã cọc ở bản xem trước có thể đếm thừa căn ghi là chưa cọc hoặc bỏ sót căn đã cọc.
+  - Ngoài-5: Bài kiểm đếm chữ không phát hiện được nếu sau này chữ trong ô lại bị mất hoặc ghi chú bị đảo thứ tự; người dùng chưa gặp gì ở bản hiện tại.
+  - Ngoài-6: Việc kiểm không mất chữ mới chạy trên các ô viết tay, chưa chạy trên các ô của bộ tệp thử, nên có thể còn cách viết ô chưa được kiểm.
+  - Ngoài-7: Bài kiểm chưa chứng minh được chính số điện thoại hay tên là lý do ô không bị tách; người dùng không thấy khác gì.
+  - Ngoài-8: Người dùng không thấy gì khác. Người bảo trì sau này có thể hiểu sai ô có/không đang được đọc theo luật nào.
+  - Ngoài-9: Hiện người dùng không thấy gì khác. Nếu sau này chỉ sửa một trong hai chỗ, việc đoán loại cột và việc đọc ô có thể lệch nhau.
+  - Ngoài-12: Người dùng sản phẩm không gặp gì. Người chấm đọc hướng dẫn dữ liệu thử có thể chờ bước Xem trước hiện phần chữ ở cột ghi chú trong khi màn vẫn in nguyên chữ gốc.
+  - Ngoài-15: Ô mẫu chưa điền như «có/không» được ghi là có, chữ «không» nằm ở ghi chú. Người nhập không được hỏi lại.
+  - Ngoài-16: Người dùng chưa gặp lỗi nào từ việc này. Việc kiểm không mất chữ mới chạy trên các ô mẫu, chưa chạy trên bộ tệp thử như đã hứa.
+  - Ngoài-17: Chưa thấy lỗi nào với người dùng. Trường hợp ô lặp lại nội dung đã bị che chưa được thử đến lúc ghi vào tin, nên nếu hỏng thì tên người có thể lọt vào ghi chú mà phép kiểm không báo.
+  - Ngoài-18: Người dùng chưa gặp lỗi nào từ việc này. Riêng phép đếm chữ không phát hiện được nếu lỗi mất chữ cũ quay lại, chỉ các phép thử ví dụ khác mới bắt.
+  - Ngoài-19: Chưa thấy lỗi nào với người dùng. Nếu sau này tin bị tự rút mà không ai bấm đồng ý, phép thử ở tầng dữ liệu sẽ không báo.
+  - Ngoài-20: Chưa thấy lỗi nào với người dùng. Mới thử ba trong năm kiểu ô có dữ liệu người, nên hai kiểu còn lại chưa được chứng là không lọt tên hay số vào ghi chú.
+  - Ngoài-21: Người dùng chưa gặp lỗi nào từ việc này. Phép đếm không mất chữ chỉ chạy trên một nhóm ô mẫu nhỏ, hẹp hơn lời hứa.
+  - Ngoài-22: Hiện người dùng không gặp lỗi. Nếu sau này câu hỏi hiện sai lời giải thích, phép thử sẽ không phát hiện.

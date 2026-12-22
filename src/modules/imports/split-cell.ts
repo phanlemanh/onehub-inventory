@@ -183,9 +183,9 @@ const isYesNoSale = (part: string): boolean =>
   saleSignalOf(part) !== null || saleSignalOf(groupKey(part).replace(/^da /, "")) !== null;
 
 /**
- * A yes-or-no part whose rest is a sale part and nothing else, no separator needed: «có đã bán», «Có. Đã bán», «có sổ đã
+ * A yes-or-no part whose rest is a sale part and nothing else, no separator needed: «có đã bán», «có. đã bán», «có sổ đã
  * bán» in «Có sổ». Null otherwise: sale words among other words are no sale part, as in every column that splits, and a
- * no right before them denies them («chưa sold»), unless a full stop ends it («Không. Đã bán»).
+ * no right before them denies them («chưa sold»), unless a full stop ends it («không. đã bán»).
  */
 function cutBeforeSale(text: string, yesNo: YesNoReader): { read: string; sale: string } | null {
   for (const gap of text.matchAll(/[\s.:/-]+/g)) {

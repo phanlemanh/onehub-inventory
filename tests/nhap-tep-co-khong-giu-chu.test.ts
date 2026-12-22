@@ -136,6 +136,13 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
   // A no word right before the sale words denies them: no proposal, the words stay in the note.
   { cell: "chưa-sold", want: { value: false, note: "-sold", homeless: "ask" } },
   { cell: "chưa: sold", want: { value: false, note: ": sold", homeless: "ask" } },
+  { cell: "có không bán rồi", want: { value: true, note: "không bán rồi", homeless: "ask" } },
+  // The no word at the end of a field's name asks about the field and denies nothing.
+  {
+    cell: "đã sang tên chưa đã bán",
+    field: "Đã sang tên chưa",
+    want: { value: true, sold: true },
+  },
   { cell: "chưa có sold", want: { value: false, note: "có sold", homeless: "ask" } },
   { cell: "chưa sold", want: { value: false, note: "sold", homeless: "ask" } },
   { cell: "không bán rồi", want: { value: false, note: "bán rồi", homeless: "ask" } },

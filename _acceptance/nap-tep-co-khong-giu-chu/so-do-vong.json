@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-co-khong-giu-chu",
-  "ghi_luc": "2026-12-22T04:54:58Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-22T07:05:00Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
@@ -10,6 +10,11 @@
       "tang": [
         "nghiep-vu"
       ]
+    },
+    {
+      "vong": 2,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -34,18 +39,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      292,
+      28
     ],
     "thuoc": [
-      172,
-      2
+      180,
+      5
     ],
     "nhat": 3
   },
   "gio_may": {
-    "gio_may": 10.75,
+    "gio_may": 12.87,
     "gio_cho": 1.74,
-    "phan_tram_tuan": 11.18
+    "phan_tram_tuan": 10.4
   }
 }

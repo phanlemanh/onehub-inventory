@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "894b5e6c5e57e7baa0b41b70d96cb3f6fedd008c",
-  "base": "2973a26ac43084fc6fdc7b765c12a9eb7cfe38a6",
+  "den": "7a91558b53f1ceb1748aa849c64ba3091a7cd62a",
+  "base": "40202dc63ef2c74af7bd7c5343820362ecff7bde",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -16,7 +16,7 @@
   "lech_moi": [],
   "no_cu": [],
   "khong_do": [],
-  "ngoai_ban_do": 0,
+  "ngoai_ban_do": 1,
   "nhom": [
     "app-frame",
     "dang-nhap",
