@@ -14,12 +14,19 @@ import {
 } from "@/modules/listings";
 import { inventoryRows, type BuildingPlace, type ListingRecordData } from "@/modules/listings/ui";
 
-/** One grid row per current listing. */
+/**
+ * One grid row per current listing. A unit waiting for the catalog in a building the catalog knows takes that building's
+ * complex (row DT-9): the tree has it under that complex, and a complex with units in no row opens by its name.
+ */
 export function rowsOf(data: InventoryData) {
+  const complexOf = new Map(placesOf(data).map((p) => [`${p.project}|${p.building}`, p.complex]));
   return inventoryRows({
     listings: data.current,
     listingUnits: data.listingUnits,
-    units: data.units,
+    units: data.units.map((u) => {
+      const complexName = u.complexName ?? complexOf.get(`${u.subdivisionName}|${u.buildingName}`);
+      return complexName === undefined ? u : { ...u, complexName };
+    }),
   });
 }
 
@@ -72,11 +79,17 @@ function ownLandOf(l: Parameters<typeof ownLandRoadOf>[0]): {
   return Object.keys(ownLand).length > 0 ? { ownLand } : {};
 }
 
-/** Where each building of these listings stands: its project and its complex (row 2d's tree). */
+/**
+ * Where each building of these listings stands: its project and its complex (row 2d's tree). A unit in no row names no
+ * building (row DT-9): the tree reads its complex from its row. A unit waiting for the catalog knows no complex, so the
+ * catalog's unit of the same building says it, whichever comes first.
+ */
 export function placesOf(data: InventoryData): BuildingPlace[] {
   const seen = new Map<string, BuildingPlace>();
   for (const u of data.units) {
-    if (!u.subdivisionName || seen.has(`${u.subdivisionName}|${u.buildingName}`)) continue;
+    if (!u.subdivisionName || !u.buildingName) continue;
+    const before = seen.get(`${u.subdivisionName}|${u.buildingName}`);
+    if (before && (before.complex || !u.complexName)) continue;
     seen.set(`${u.subdivisionName}|${u.buildingName}`, {
       project: u.subdivisionName,
       ...(u.complexName ? { complex: u.complexName } : {}),
@@ -108,7 +121,8 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         livingArea: unit.livingArea ?? null,
         floor: unit.floor ?? null,
         directionFaces: unit.directionFaces ?? null,
-        buildingName: unit.buildingName,
+        // Empty for a unit in no row (row DT-9), as for a waiting unit without a building: the record drops the line.
+        buildingName: unit.buildingName ?? "",
         subdivisionName: unit.subdivisionName ?? null,
         propertySubType: (unit.propertySubType ??
           null) as ListingRecordData["unit"]["propertySubType"],
