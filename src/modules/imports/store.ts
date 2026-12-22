@@ -449,6 +449,8 @@ export async function openImport(
   },
   people: { importedBy: string; listAgentUserId: string },
 ): Promise<OpenResult> {
+  // Before the units the preview matches and the projects made after it (company-config match-hold.ts).
+  await holdMatches(c as never);
   const marked = await previewImport(c, input, input.choices, { about: input.about });
   if (!marked.canApply) return { ok: false, problem: "blocked-cells" };
   const got: Counts = { ...marked.counts, createCount: marked.createCount };

@@ -695,8 +695,7 @@ export async function setUnitProject(
   } = {},
 ): Promise<{ changed: number; matched: number; waiting: number }> {
   const [catalog, own] = projectKeys(project);
-  // A project the company made is never matched, and the caller may have just made it: no lock is asked for then.
-  if (catalog && (only.hold ?? "none") !== "none") await holdMatches(c);
+  if ((only.hold ?? "none") !== "none") await holdMatches(c);
   const complex = project ? complexNameOf(only.complex?.name) : null;
   const res = await c.query(
     `update company_pending_units
@@ -738,6 +737,8 @@ export async function assignPendingUnitProject(
 ): Promise<{ assigned: number; matched: number; waiting: number } | ProjectRefused> {
   return run(async (c) => {
     const { ids, ...choice } = input;
+    // Before the project, which a new name writes: an import takes them in this order too (match-hold.ts).
+    await holdMatches(c);
     if ("newSubdivisionName" in choice) {
       const live = await c.query(
         "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null limit 1",

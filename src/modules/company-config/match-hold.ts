@@ -17,9 +17,9 @@ export interface FoundUnit {
 
 /**
  * One pass over many units at a time in a company, until the caller's transaction ends: what is on offer is read and the
- * units are written after it, so two passes at once would both see none. It is taken before any waiting unit is written,
- * and never by somebody who holds a project just made (setUnitProject), so nobody waits in a ring. One lock for the
- * company, not one a unit: a pass over thousands of units would fill the lock table.
+ * units are written after it, so two passes at once would both see none. Whoever writes projects or waiting units as well
+ * takes it before them, first of all, so nobody waits in a ring; asking again in one transaction costs nothing. One lock
+ * for the company, not one a unit: a pass over thousands of units would fill the lock table.
  */
 export async function holdMatches(c: DbClient): Promise<void> {
   await c.query(
