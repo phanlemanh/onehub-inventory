@@ -40,7 +40,9 @@ import {
   SOURCE_OF,
   UNIT_ATTRIBUTE_FIELDS,
   attributeFits,
-  type AttributeSource,
+  restoredSource,
+  type RestoredSource,
+  type ValueSource,
   type UnitAttributeField,
   type UnitAttributeValues,
 } from "./unit-attributes";
@@ -88,6 +90,10 @@ export function ownSourceOf(field: OwnField): keyof Listing {
   return isLandRoad(field) ? LAND_SOURCE_OF[field] : SOURCE_OF[field];
 }
 
+/** The source an own value is saved with: the one an undo names, else the company's. */
+const writtenSource = (field: OwnField, named: RestoredSource | undefined): ValueSource =>
+  named === "File" || (named === "Supplemented" && field === "propertySubType") ? named : "Typed";
+
 /** Whether the door takes a value for that field: the rule of row 3h or of DT-8 (land-road.ts). */
 function ownFits(field: OwnField, value: unknown): boolean {
   return isLandRoad(field) ? landRoadFits(field, value) : attributeFits(field, value);
@@ -102,10 +108,10 @@ function ownFits(field: OwnField, value: unknown): boolean {
 export type UnitAttributesChange = {
   field: "unitAttributes";
   /**
-   * Only «Hoàn tác» names a source: it writes back a value an imported file brought with the source it had. Any other
-   * write is the company typing, so its source is Typed.
+   * Only «Hoàn tác» names a source: it writes back a value an import brought with the source it had. Any other write is
+   * the company typing, so its source is Typed. Only the kind of unit is ever Supplemented (row NT-D).
    */
-  sources?: Partial<Record<OwnField, AttributeSource>>;
+  sources?: Partial<Record<OwnField, RestoredSource>>;
 } & {
   [K in keyof OwnValues]?: OwnValues[K] | null;
 };
@@ -308,7 +314,7 @@ export function applyChange(
         delete fields[ownSourceOf(f)];
       } else {
         fields[f] = value;
-        fields[ownSourceOf(f)] = change.sources?.[f] === "File" ? "File" : "Typed";
+        fields[ownSourceOf(f)] = writtenSource(f, change.sources?.[f]);
       }
     }
     return { ok: true, listing: next };
@@ -483,7 +489,8 @@ export function undoRecord(
       if (change.unitAttributes[f] === undefined) continue;
       const value = before[f];
       (attributes as Record<string, unknown>)[f] = value ?? null;
-      if (value !== undefined && before[ownSourceOf(f)] === "File") sources[f] = "File";
+      const source = restoredSource(before[ownSourceOf(f)]);
+      if (value !== undefined && source) sources[f] = source;
     }
     back.unitAttributes = Object.keys(sources).length > 0 ? { ...attributes, sources } : attributes;
   }

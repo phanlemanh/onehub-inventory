@@ -51,11 +51,13 @@ import {
 import { OPEN_STATUSES } from "../sample";
 import {
   effectiveAttributes,
+  effectiveStories,
   type EffectiveAttribute,
   type OwnAttributes,
   UNIT_ATTRIBUTE_FIELDS,
   type UnitAttributeField,
   type UnitAttributeValues,
+  type ValueSource,
 } from "../unit-attributes";
 
 import { placeBesideCode } from "./inventory-rows";
@@ -159,6 +161,13 @@ export interface RecordLabels {
 
 const shown = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === "" ? EMPTY : String(value);
+
+/** Who wrote a value, after it: the company, its file, or the machine for a field the file left out (row NT-D). */
+const SourceText = ({ children }: { children: string }) => (
+  <span data-slot="attribute-source" className="text-xs text-muted-foreground">
+    {children}
+  </span>
+);
 
 export function Section({
   slot,
@@ -427,6 +436,8 @@ export function ListingRecordFull({
   const attrs = effectiveAttributes(own, catalogUnit);
   // Row DT-8 (AC-1): the eight land and road values that win — own › the catalog unit's › the road of its row.
   const land = effectiveLandRoad(ownLand, catalogUnit, catalogUnit.rowRoad);
+  // Row NT-D (AC-7): the stories a person took from an imported file stand over the catalog's.
+  const stories = effectiveStories(own, catalogUnit.stories);
   // What the record shows of the unit: its effective attributes (row 3h) and land values (DT-8), the rest from the
   // catalog.
   const unit = {
@@ -437,6 +448,7 @@ export function ListingRecordFull({
     bedroomsTotal: attrs.bedroomsTotal.value,
     directionFaces: attrs.directionFaces.value,
     propertySubType: attrs.propertySubType.value,
+    stories: stories.value,
   };
   // The mark's «Lấy lại» says the lock in row 3g's words to a person who may edit (row 3h).
   const markLock = words && revert ? lockedWhy : undefined;
@@ -453,6 +465,10 @@ export function ListingRecordFull({
     },
     subTypeValues: labels.propertyTypeValues,
   };
+  const sourceWord = (source: ValueSource): string =>
+    source === "Supplemented"
+      ? label("SourceSupplemented")
+      : (words?.sources[source] ?? label(source === "File" ? "SourceFile" : "SourceTyped"));
   /** The source and the mark after an attribute's value. */
   const after = <K extends UnitAttributeField>(
     field: K,
@@ -468,12 +484,14 @@ export function ListingRecordFull({
       name,
     );
   function sourceAndMark(
-    field: UnitAttributeField | LandRoadField,
+    field: UnitAttributeField | LandRoadField | "stories",
     e: { source: EffectiveAttribute<unknown>["source"]; differs: boolean },
     catalogShown: string,
     name?: string,
   ): ReactNode {
-    if (!words || (e.source !== "Typed" && e.source !== "File")) return undefined;
+    if (!words || e.source === null || e.source === "Catalog") return undefined;
+    // The record has no input for the stories, so its mark offers no way back.
+    const back = field === "stories" ? undefined : revert;
     // The mark sits right after the value, as on the grid; the source word follows it.
     return (
       <>
@@ -481,14 +499,16 @@ export function ListingRecordFull({
           <AttributeDiffersMark
             words={words}
             catalogShown={catalogShown}
-            sourceWord={words.sources[e.source]}
-            onRevert={editable && revert ? () => revert(field, catalogShown, name) : undefined}
-            lockedReason={markLock}
+            sourceWord={sourceWord(e.source)}
+            onRevert={
+              editable && back && field !== "stories"
+                ? () => back(field, catalogShown, name)
+                : undefined
+            }
+            lockedReason={back ? markLock : undefined}
           />
         ) : null}
-        <span data-slot="attribute-source" className="text-xs text-muted-foreground">
-          {words.sources[e.source]}
-        </span>
+        <SourceText>{sourceWord(e.source)}</SourceText>
       </>
     );
   }
@@ -681,7 +701,8 @@ export function ListingRecordFull({
     </>
   );
   // Row DT-5 (AC-4): the unit's project is one the company made.
-  const companyMade = "pendingSubdivisionId" in (data.unit.waiting?.project ?? {});
+  const waiting = data.unit.waiting;
+  const companyMade = "pendingSubdivisionId" in (waiting?.project ?? {});
   /** A line the edit state keeps as read text (T4): the building, a catalog unit's project, the kind of unit. */
   const readText = (key: string, label: string, value: ReactNode) => (
     <RecordField key={key} label={label} mode="edit" field={key} readOnly>
@@ -718,6 +739,9 @@ export function ListingRecordFull({
               labels.subdivision,
               <ProjectText name={shown(unit.subdivisionName)} companyMade={companyMade} />,
             )}
+          {waiting?.complexName
+            ? readText("Unit.complexName", label("Complex"), waiting.complexName)
+            : null}
           {data.unit.waiting ? null : (
             // Row DT-6 (AC-6): why the place of a unit the catalog has is read text here.
             <RecordField label="" mode="edit" readOnly>
@@ -743,14 +767,39 @@ export function ListingRecordFull({
                 ? { after: after(row.field, attrs[row.field]) }
                 : isLand(row.field)
                   ? { after: afterLand(row.field, row.label) }
-                  : {}),
+                  : row.field === "stories"
+                    ? { after: sourceAndMark("stories", stories, shown(stories.catalogValue)) }
+                    : {}),
             })),
             {
               key: "Listing.subdivisionName",
               label: labels.subdivision,
               value: shown(unit.subdivisionName),
-              ...(companyMade ? { after: <CompanyMadeMark /> } : {}),
+              ...(companyMade || waiting?.projectSource
+                ? {
+                    after: (
+                      <>
+                        {waiting?.projectSource ? (
+                          <SourceText>{sourceWord(waiting.projectSource)}</SourceText>
+                        ) : null}
+                        {companyMade ? <CompanyMadeMark /> : null}
+                      </>
+                    ),
+                  }
+                : {}),
             },
+            ...(waiting?.complexName
+              ? [
+                  {
+                    key: "Unit.complexName",
+                    label: label("Complex"),
+                    value: waiting.complexName,
+                    ...(waiting.complexSource
+                      ? { after: <SourceText>{sourceWord(waiting.complexSource)}</SourceText> }
+                      : {}),
+                  },
+                ]
+              : []),
           ]}
         />
       )}

@@ -1673,3 +1673,29 @@ concepts:
     pref: Giá gốc hợp đồng
     en: Purchase contract price
     avoid: [Giá chào ban đầu]
+  # Row NT-D (nap-tep-boi-canh-va-bo-sung): how a file writes a bare price.
+  PriceUnit:
+    kind: field
+    own: true
+    pref: Đơn vị giá
+    en: Price unit
+  PriceUnitBillion:
+    kind: value
+    own: true
+    pref: Tỷ đồng
+    en: Billion đồng
+  PriceUnitMillion:
+    kind: value
+    own: true
+    pref: Triệu đồng
+    en: Million đồng
+  PriceUnitDong:
+    kind: value
+    own: true
+    pref: Đồng, viết đủ số
+    en: Đồng, in full
+  PriceUnitMillionPerSqm:
+    kind: value
+    own: true
+    pref: Triệu đồng mỗi m²
+    en: Million đồng per square metre

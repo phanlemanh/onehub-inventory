@@ -5,7 +5,8 @@
 // such a cell is marked exactly as before.
 import { groupKey } from "@/modules/company-config";
 
-import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
+import { isShortDate, readDate, readPriceCell, readPriceIn, saysBillions } from "./cell-readers";
+import type { PriceUnit } from "./file-context";
 import { deniesNext, readYesNoPart, wordsIn } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
@@ -26,6 +27,8 @@ export const ASKED_REASONS = [
   "excel-date",
   "number-two-ways",
   "duplicate-unit",
+  "other-project",
+  "price-per-sqm",
 ] as const;
 export type AskedReason = (typeof ASKED_REASONS)[number];
 export const isAskedReason = (why: string): why is AskedReason =>
@@ -34,6 +37,8 @@ export const isAskedReason = (why: string): why is AskedReason =>
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
   priceUnit?: "billion";
+  /** Row NT-D (AC-6): the unit said for the file's prices; it stands over the one the column shows. */
+  priceAs?: PriceUnit;
   /** The middle price of the column, in đồng: a price more than FAR times away from it is asked. */
   priceMedian?: number;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
@@ -43,6 +48,8 @@ export interface ColumnFacts {
    * file was taken for the same unit.
    */
   leftRows?: number[];
+  /** Row NT-D, on the unit code column: the rows (0-based) of words alone, which make no unit. */
+  textRows?: number[];
   /**
    * Row NT-C2, on a free text column of a standard field: the group key of each spelling written more than one way, and
    * the spelling on most cells of the group, which every cell of it takes.
@@ -210,13 +217,19 @@ function medianOf(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
+function priceFacts(header: string, cells: readonly string[], said?: PriceUnit): ColumnFacts {
   const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
   const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
+  const prices = cells.flatMap(
+    (c) => (said ? readPriceIn(c, said) : readPriceCell(c, inBillions)) ?? [],
+  );
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
-    ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
+    ...(said
+      ? { priceAs: said }
+      : prices.some((p) => p.why === "price-billion")
+        ? { priceUnit: "billion" as const }
+        : {}),
     ...(median !== undefined && prices.some((p) => isFarPrice(p.value, median))
       ? { priceMedian: median }
       : {}),
@@ -260,7 +273,14 @@ export function holds(
 export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
-  ctx: { layer: LayerView; today: string; values: Choices["values"]; readsPart: ReadsPart },
+  ctx: {
+    layer: LayerView;
+    today: string;
+    values: Choices["values"];
+    readsPart: ReadsPart;
+    /** Row NT-D: the price unit said for the file. */
+    priceAs?: PriceUnit | undefined;
+  },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
@@ -273,7 +293,7 @@ export function withFacts(
     const kind = holds(c.target, ctx.layer);
     const split = splitFacts(c, all, ctx.layer, ctx.readsPart);
     let facts: ColumnFacts = {};
-    if (kind === "price") facts = priceFacts(c.header, cells);
+    if (kind === "price") facts = priceFacts(c.header, cells, ctx.priceAs);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
@@ -299,12 +319,13 @@ export const factsAt = (
   const shift = (rows: readonly number[]) =>
     rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
   return columns.map((c) =>
-    c.facts?.leftRows || c.facts?.wholeRows
+    c.facts?.leftRows || c.facts?.wholeRows || c.facts?.textRows
       ? {
           ...c,
           facts: {
             ...c.facts,
             ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
+            ...(c.facts.textRows ? { textRows: shift(c.facts.textRows) } : {}),
             ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
           },
         }

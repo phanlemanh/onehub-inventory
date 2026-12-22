@@ -320,6 +320,11 @@ export const LABELS = {
   LowRise: {"pref": "Thấp tầng"},
   ListingContractDate: {"pref": "Ngày nhận hàng"},
   PurchaseContractPrice: {"pref": "Giá gốc hợp đồng"},
+  PriceUnit: {"pref": "Đơn vị giá"},
+  PriceUnitBillion: {"pref": "Tỷ đồng"},
+  PriceUnitMillion: {"pref": "Triệu đồng"},
+  PriceUnitDong: {"pref": "Đồng, viết đủ số"},
+  PriceUnitMillionPerSqm: {"pref": "Triệu đồng mỗi m²"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;
