@@ -1,0 +1,30 @@
+schema_version: 1
+feature_slug: on-dinh-bai-chap-chon
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh (không thêm khoá vào _acceptance/config.yaml). E1, E2 và E6 (AC-1, AC-2,
+# AC-5, hai ca layer-screen) rời hồ sơ ngày 21/12 cùng ba AC ấy (G, K-2012-59; #377 sửa gốc); chay.sh còn giữ nhánh của
+# chúng nhưng lượt chấm không chạy. E4 và E7 là phép đo mới,
+# mỗi phép có chiều xanh trên tệp thật và chiều đỏ trên bản ở main 8302e8aa (mốc ghim, phải là tổ tiên của HEAD) hay một
+# bản sao bị phá đúng một kiểu, với thông điệp ghim. E5 chạy ca có sẵn, không thử lại.
+evals:
+  - id: E4
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E4
+    paths: ["tests/e2e/**", "_acceptance/on-dinh-bai-chap-chon/rang/**"]
+    expected: "exit 0; kiem-h1.mjs quét mọi tệp .ts/.tsx do git theo dõi trong tests/e2e và in 'kiem-h1: <N> lần đọc h1 trong tests/e2e, <N-1> lần có chờ một thẻ, 1 lần miễn có lý do' với N ≥ 28, cùng dòng 'kiem-h1: miễn tests/e2e/frame.spec.ts:96 — <lý do>'. Lần đọc là dòng dùng page.locator(\"h1\"), page.getByRole(\"heading\", { level: 1 }) không lọc tên, hay tên biến gắn với một trong hai (trong cùng hàm); với mỗi lần đọc, đi ngược lên phải gặp toHaveCount(1) trên tiêu đề, pageReady(, pageShown(, blocksGone( hay đếm [hidden][id^=\"S:\"] trước khi gặp lần chuyển trang (goto, click, reload, waitForURL, goBack, goForward, press Enter) hay đầu hàm. Không thấy lần đọc nào thì thoát 2. Chiều đỏ 1: sáu tệp account, app-shell, bo-nut, frame, hom-nay, shell ở 8302e8aa thoát 1 với đúng 21 dòng 'đọc h1 không chờ một thẻ:', trong đó có '<bản>/app-shell.spec.ts:548'. Chiều đỏ 2: bản sao app-shell của nhánh bỏ bước chờ đầu tiên trong describe «App Shell on a phone» thoát 1 với 'đọc h1 không chờ một thẻ: <bản sao>:<dòng>' Ma trận: 13 bản sao, mỗi bản một bước chuyển trang (goto, reload, goBack, goForward, waitForURL, click, dblclick, tap, check, selectOption, press Enter trên phần tử, keyboard.press Enter, gán location trong page.evaluate) giữa một lần chờ và một lần đọc, mỗi bản thoát 1 với 'đọc h1 không chờ một thẻ: <bản sao>:4'; bản đối chứng không bước nào thoát 0."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E5
+    long_running: 20
+    paths: ["tests/e2e/app-shell.spec.ts", "tests/e2e/sua-trang.ts", "src/**", "_acceptance/on-dinh-bai-chap-chon/rang/**"]
+    expected: "exit 0; DATABASE_URL= (trống, như CI và như suite e2e của kho) npx playwright test tests/e2e/app-shell.spec.ts --project=360 -g \"no column takes the screen\" --repeat-each=10 --retries=0: 0 failed; bao-e5.mjs in 'bao-e5: light: 10/10 lượt xanh ở 360, lâu nhất <ms> ms' và 'bao-e5: dark: 10/10 lượt xanh ở 360, lâu nhất <ms> ms'. Thiếu lượt, có lượt đỏ hay chập chờn thì thoát 1 'bao-e5: cần 10/10 lượt xanh cho mỗi chế độ màu, không thử lại'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E7
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/on-dinh-bai-chap-chon/rang/chay.sh E7
+    paths: ["src/modules/company-config/ui/layer-screen.test.tsx", "tests/e2e/**", "_acceptance/on-dinh-bai-chap-chon/rang/**", "tests/dang-nhap-giu-loi.test.ts"]
+    expected: "exit 0; kiem-diff.mjs so mọi tệp nhánh đổi ngoài _acceptance/ và wiki/ với merge-base của HEAD và origin/main (diff -U0) và in 'kiem-diff: <k> tệp, <a> dòng thêm, <b> dòng bỏ, đều trong phép; không dòng expect nào bị bỏ'. Tệp chỉ thuộc tests/e2e/*.spec.ts và tệp canh tests/dang-nhap-giu-loi.test.ts (ở đó chỉ dòng băm của account.spec.ts 1e0eebd6… → 2e4f0c75… và một câu chú thích); layer-screen.test.tsx không được đổi; tệp spec không bỏ dòng nào; dòng thêm chỉ là 'await expect(…).toHaveCount(1);', không dòng thêm nào chứa retries, test.slow, describe.configure, testTimeout, setConfig, .skip(, .fixme(, .only(. Nhánh đã nằm trong origin/main thì thoát 2 'không còn thay đổi riêng để soi'. Chiều đỏ 1: bản sao shell.spec.ts thêm 'test.describe.configure({ retries: 1 });' thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: thêm «test.describe.configure({ retries: 1 });»'. Chiều đỏ 2: bản sao shell.spec.ts bỏ dòng expect(page.locator(\"h1\")).toBeVisible() thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: bỏ «await expect('. Chiều đỏ 3: bản sao layer-screen.test.tsx thêm một dòng thoát 1 với 'ngoài phép: src/modules/company-config/ui/layer-screen.test.tsx: tệp ngoài danh sách'. Đối chứng của chiều đỏ 3: bản sao layer-screen.test.tsx y nguyên thoát 0. Chiều đỏ 4: shell.spec.ts trỏ vào một tệp không có (tệp bị xoá) thoát 1 với 'ngoài phép: tests/e2e/shell.spec.ts: tệp bị xoá'. Chiều đỏ 5: một tệp spec mới tests/e2e/moi.spec.ts có một ca test thoát 1 với 'ngoài phép: tests/e2e/moi.spec.ts: thêm «test('. Tệp mới so với tệp rỗng; dòng nội dung mở đầu bằng -- hay ++ vẫn được soi."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

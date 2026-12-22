@@ -1,0 +1,8 @@
+case: E1-gop-trung-ten
+broken: two catalog projects of one name are one
+files: src/modules/company-config/project-names.ts
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop.test.ts -t project search
+exit: 1
+pinned: 1 row for 2 catalog projects named «
+said: AssertionError: 1 row for 2 catalog projects named «Song Sinh Mẫu»: expected '1 row for 2 catalog projects named «S…' to be null
+result: red as pinned

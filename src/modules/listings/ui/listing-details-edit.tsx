@@ -39,6 +39,11 @@ export interface DetailsEditApi {
    * the record's edit puts the error under the part's input). Null after any other answer.
    */
   refusal?: (id: string) => Invalid | null;
+  /**
+   * Whether the last write of a listing saved and matched its unit to the catalog (row DT-5): the project is the
+   * catalog's from then on, so undoing that save leaves it alone.
+   */
+  matched?: (id: string) => boolean;
   /** Tells the record a listing changed, so it shows the saved details. */
   changed: () => void;
   /** Moves on with every change: a new value of the context, so every open record reads `saved` again. */

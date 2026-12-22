@@ -2,6 +2,16 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-21: rule written: `decision:focus-follows-the-reopened-grid`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:focus-follows-the-reopened-grid` written: when a status pick reopens the grid, the new status button gets the keyboard once the new grid stands, never on an animation frame
+- why: the escape of 2026-12-20 in design/escapes.md: on a slow machine focus went to the button of the grid about to be removed, and the user had to Tab again from the top
+- answered by: no answer on the decision sheet yet; a machine proposal of the record tieu-diem-ve-nut-trang-thai, shown on its Gate 2 card
+- screens to bring over: none, only the inventory grid has the status button
+- files: design/decisions.yaml
+
 ## 2026-12-19: rule written: `structure:Listing/changeListAgent`
 
 <!-- design-assembly: rule -->

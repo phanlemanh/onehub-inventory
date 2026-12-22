@@ -1,0 +1,1 @@
+test: e2e page-heading reads wait for a single h1 (21 sites in tests/e2e), the phone case :541 included; nothing loosened, no retries; the two layer-screen cases left to #377 — dossier _acceptance/on-dinh-bai-chap-chon

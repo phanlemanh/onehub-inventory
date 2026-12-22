@@ -1,0 +1,30 @@
+{
+  "feature_plain": "Mọi phiên làm việc và mọi lượt kiểm trên GitHub của kho chuyển sang bộ nghiệm thu bản mới 3.10.0, chấm y như bản cũ, không bật tính năng mới nào.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ cho mọi phiên mới mở trong kho dùng bộ nghiệm thu bản 3.10.0 — đổi đúng một dòng cài đặt phiên."},
+    {"id": "AC-2", "p": "Sẽ chứng bản 3.10.0 trên GitHub là đúng bản đã chấm (khớp mã bản), đủ sáu gói đúng số bản."},
+    {"id": "AC-3", "p": "Sẽ cho lượt kiểm trên GitHub chạy cùng bản 3.10.0 bằng một bản vá một dòng anh tự áp (theo Hỏi-1)."},
+    {"id": "AC-4", "p": "Sẽ cài thử bản 3.10.0 vào chỗ cô lập và chứng mọi mục tự kiểm của bộ đều đạt."},
+    {"id": "AC-5", "p": "Sẽ chứng phần chấm và phần dựng thẻ không đổi một byte, và chỉ đọc tệp của chính nó — kết luận trên các hồ sơ cũ giữ nguyên."},
+    {"id": "AC-7", "p": "Sẽ chứng ba gói đợt đang có của kho vẫn hợp lệ với bản mới, không gói nào phải sửa."},
+    {"id": "AC-8", "p": "Sẽ chạy thật lượt kiểm trước-gộp trên nhánh này bằng bản mới và thấy nó chặn rồi thả đúng lúc."},
+    {"id": "AC-9", "p": "Sẽ để toàn bộ bài kiểm của kho xanh như trước."},
+    {"id": "AC-10", "p": "Sẽ chứng mỗi phép đo ở trên biết đỏ khi có lỗi thật, không chỉ biết xanh."}
+  ],
+  "wont_do": [
+    {"id": "AC-6", "p": "Sẽ KHÔNG đổi cách chấm của vòng nằm ngoài đợt: lệnh chấm, dữ liệu chấm và cách chạy trùng y bản cũ, không tự đưa sang máy phụ."},
+    {"id": "OOS-1", "p": "Không cài, gỡ hay cập nhật gói trên máy nào, không đụng cài đặt riêng của máy."},
+    {"id": "OOS-2", "p": "Không bật nhiều máy phụ hay đổi cấu hình đợt đang chạy — đó là việc của đợt."},
+    {"id": "OOS-3", "p": "Không khai bước soát mã riêng của kho — để PR riêng như đã chốt ở lần nâng trước."},
+    {"id": "OOS-4", "p": "Không vẽ lại thẻ hay chấm lại hồ sơ đã ký, không sửa luật quản trị hay kho bộ nghiệm thu."},
+    {"id": "OOS-5", "p": "Không gộp khi chưa có chữ ký kèm lời gộp của anh."}
+  ],
+  "scope_plain": "Năm việc để ngoài lần nâng này:",
+  "gap_probe_plain": [
+    {"i": 0, "p": "Căn cứ cho «ghim bằng tên bản, không bằng mã bản» trích nhầm một câu không liên quan — đã tách thành hai dòng, mỗi dòng có căn cứ đúng."},
+    {"i": 1, "p": "Phép đo «vòng ngoài đợt không đổi» chỉ nhìn lệnh vào, bỏ sót lỗi ở bước bọc lệnh — đã thêm vế chạy thật bước bọc và ba ca đỏ."},
+    {"i": 2, "p": "Hồ sơ chưa nói lượt chấm chạy ở máy nào — đã ghi: nền chạy ở Mini M6 theo lời G, lượt chấm do G xếp."},
+    {"i": 3, "p": "Danh sách 22 tệp đổi chưa hiện trên thẻ — đã chép đủ vào hợp đồng, mỗi tệp một tiêu chí hay lý do, có bài kiểm canh."},
+    {"i": 4, "p": "«Phần chấm không đổi» chưa chứng nó không đọc tệp bên ngoài — đã thêm phép đo chạy với bản chỉ còn phần chấm."}
+  ]
+}

@@ -1,0 +1,8 @@
+case: E4-cau-khop-luon
+broken: the dialog promises a match for any project
+files: src/modules/company-config/ui/assign-project.tsx
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop-gan.test.tsx -t AC-6 · the assign dialog uses the project field
+exit: 1
+pinned: match sentence shown for a company project
+said: AssertionError: match sentence shown for a company project: expected 'Gán dự án3 căn đã chọn sẽ thuộc dự án…' not to contain 'Máy khớp ngay'
+result: red as pinned

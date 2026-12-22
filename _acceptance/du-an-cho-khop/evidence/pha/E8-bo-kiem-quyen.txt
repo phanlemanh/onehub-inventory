@@ -1,0 +1,8 @@
+case: E8-bo-kiem-quyen
+broken: whoever changes a listing may change its project
+files: src/modules/listings/listings-http.ts, db/migrations/046_can_cho_khop_du_an.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-5 · the unit changes, once
+exit: 1
+pinned: BuyerAgent changed the project: 200
+said: AssertionError: BuyerAgent changed the project: 200: expected 200 to be 403 // Object.is equality
+result: red as pinned

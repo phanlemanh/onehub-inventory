@@ -32,7 +32,7 @@ import {
   type FeeItemKind,
   type FeeProblem,
 } from "../fee-schedule";
-import type { FeeItemSource, FeeItemView, FeeScheduleView } from "../fee-store";
+import type { FeeItemSource, FeeItemView, FeeScheduleView } from "../fee-types";
 import { label } from "../index";
 
 import { FEE_COPY as C, FEE_PROBLEM_COPY as P } from "./fee-copy";

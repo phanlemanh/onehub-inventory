@@ -1,0 +1,8 @@
+case: E9-khop-nham
+broken: the match reads a unit of a company project as one without a project
+files: src/modules/company-config/store.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-6 · one project for many units
+exit: 1
+pinned: unit of company project X matched into Y
+said: AssertionError: unit of company project X matched into Y: match button: expected 'unt_01M6YSNJ00GTTFYNWQQHCGEMRJ' to be null
+result: red as pinned

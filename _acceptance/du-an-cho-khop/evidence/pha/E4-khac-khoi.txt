@@ -1,0 +1,8 @@
+case: E4-khac-khoi
+broken: the project field draws its rows its own way
+files: src/modules/company-config/ui/project-field.tsx
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop-o.test.tsx -t ask before creating
+exit: 1
+pinned: the two fields are drawn differently
+said: AssertionError: the two fields are drawn differently: expected { input: [ …(3) ], …(1) } to deeply equal { input: [ …(3) ], …(1) }
+result: red as pinned

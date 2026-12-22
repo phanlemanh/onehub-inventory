@@ -311,6 +311,14 @@ export function InventoryGrid({
     active: !openView,
     openId: openView?.id ?? null,
   });
+  // BH-4 AC-9: a status pick reopens the region (its key holds `geo.picked`), and the button the keyboard was on goes
+  // with the old one. The new button takes the keyboard once the new region stands, however late that is.
+  const statusPicked = useRef(false);
+  useEffect(() => {
+    if (!statusPicked.current) return;
+    statusPicked.current = false;
+    focusStatusMenu();
+  }, [geo.picked]);
   // BH-1 AC-5: a saved view's address carries the view only; the second column opens the branch of the place it shows.
   const { setShown } = place;
   const shownHref = openView && geo.place ? geoHref(geo.place) : null;
@@ -561,12 +569,13 @@ export function InventoryGrid({
             write: writeListing,
             saved: savedListing,
             refusal: refusalOf,
+            matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
             editLabels,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
+    [listings, editLabels, writeListing, savedListing, refusalOf, edit.matchedBy, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
@@ -620,8 +629,8 @@ export function InventoryGrid({
                   lit={lit}
                   counts={statusCounts}
                   onPick={(picked) => {
+                    statusPicked.current = true;
                     geo.pickStatus(picked);
-                    focusStatusMenu();
                   }}
                 />
               ),

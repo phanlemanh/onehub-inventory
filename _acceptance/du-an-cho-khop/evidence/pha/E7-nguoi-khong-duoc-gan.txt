@@ -1,0 +1,8 @@
+case: E7-nguoi-khong-duoc-gan
+broken: whoever edits the record may give the unit a project
+files: src/modules/listings/ui/listing-record-edit.tsx
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/du-an-cho-khop.spec.ts -g AC-5 · change it in the record --project=1440 --reporter=list
+exit: 1
+pinned: project field open for BuyerAgent
+said: Error: project field open for BuyerAgent
+result: red as pinned
