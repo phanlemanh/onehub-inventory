@@ -115,7 +115,8 @@ async function says(words: string) {
   expect(alert?.getAttribute("role")).toBe("alert");
   expect(alert?.textContent).toContain(words);
   expect(alert?.textContent).toContain(C.chooseAgain);
-  expect(screen.getByText(C.drop)).toBeTruthy();
+  // Row NT-P (AC-3): the drop zone with its «Chọn tệp» button is back, and no row names the file that failed.
+  expect(document.querySelector('[data-slot="file-pick"][data-state="chua-chon"]')).not.toBeNull();
   // The step's wait is a DataRegion shown only while the file is read.
   expect(document.querySelector('[data-slot="data-region"]')).toBeNull();
 }
