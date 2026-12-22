@@ -5,7 +5,7 @@ slug: e2e-cho-tieu-diem-va-dung
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: implemented
+status: verified
 veto_state: mo
 veto_opened_at: 2026-12-21T23:34:45Z
 design_doc: _acceptance/e2e-cho-tieu-diem-va-dung/design.md
