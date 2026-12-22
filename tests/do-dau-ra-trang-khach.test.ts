@@ -16,6 +16,7 @@ import {
   DATA_LAYERS,
   fieldsOf,
   leaks,
+  NEEDED_FOR_A_COPY,
   NOT_IN_COPY_LAYERS,
   ONTOLOGY,
   outputs,
@@ -23,6 +24,7 @@ import {
   rowOf,
   SAME_BAND,
   withField,
+  type Base,
   type Doors,
   type Edit,
   type Entity,
@@ -39,7 +41,7 @@ const REAL: Doors = {
   copyAllText,
 };
 const ALL_LAYERS: readonly Layer[] = [...DATA_LAYERS, ...COPY_LAYERS];
-const [FULL, EMPTY] = bases(ONTOLOGY) as [ReturnType<typeof bases>[0], ReturnType<typeof bases>[0]];
+const [FULL, EMPTY, OWN] = bases(ONTOLOGY);
 
 /** The nine approved keys, written here so that a change of the list is a change of this test. */
 const APPROVED = [
@@ -185,6 +187,26 @@ describe("bản chép — cửa chép, màn Bảng hàng và «Chép tất cả�
     );
   });
 
+  it("gives no copy of a unit that lacks what a ready listing needs, so that field keeps a value", () => {
+    expect(NEEDED_FOR_A_COPY.length).toBeGreaterThan(0);
+    for (const key of NEEDED_FOR_A_COPY) {
+      const without = withField(FULL, "Listing", key.replace("Listing.", ""), undefined);
+      expect(() => outputs(REAL, without, COPY_LAYERS, key)).toThrow(
+        `no copy was built for ${key}`,
+      );
+    }
+  });
+
+  it("has a base whose listing holds its own five values, and the copy says those", () => {
+    for (const field of PUBLIC_INPUTS.Unit) {
+      expect(OWN.listing[field]).toBeDefined();
+      expect(OWN.listing[field]).not.toBe(OWN.unit[field]);
+    }
+    const { page } = outputs(REAL, OWN, COPY_LAYERS);
+    expect(page).toContain("72,5 m²");
+    expect(page).not.toContain("68,5 m²");
+  });
+
   it("carries every catalog field through the page's own path, and takes the five from there", () => {
     for (const { field } of fieldsOf(ONTOLOGY, "Unit")) expect(FULL.unit[field]).toBeDefined();
     for (const field of PUBLIC_INPUTS.Unit) expect(FULL.listing[field]).toBeUndefined();
@@ -213,7 +235,7 @@ describe("bản chép — cửa chép, màn Bảng hàng và «Chép tất cả�
 const lines = (key: string, layers: readonly Layer[]) =>
   layers.map((l) => `internal field reached the customer: ${l} ${key}`);
 /** Every line the measure gives on a broken copy, on all five layers. */
-const found = (doors: Doors, source = ONTOLOGY, on = bases(source)) => [
+const found = (doors: Doors, source = ONTOLOGY, on: readonly Base[] = bases(source)) => [
   ...leaks(doors, source, DATA_LAYERS, on).found,
   ...leaks(doors, source, COPY_LAYERS, on).found,
 ];
@@ -321,6 +343,36 @@ describe("chiều đỏ — bản chép đã phá bị gọi đúng tên (E4)", 
     ]);
     expect(found(page)).toEqual(lines("Listing.floor", ["page", "copy-all"]));
   });
+
+  it.each([
+    ["that a closing price is there", "Listing.closePrice", 'l.closePrice ? " đã chốt" : ""'],
+    ["a third choice", "Listing.occupantType", 'l.occupantType === "Vacant" ? " trống" : ""'],
+    [
+      "a comparison with the asking price",
+      "Listing.closePrice",
+      '(l.closePrice ?? 0) > (l.listPrice ?? 0) ? " chốt cao" : ""',
+    ],
+  ])("(11) the copy door tells %s, not the value itself", async (_, key, extra) => {
+    const doors = await brokenDoors([
+      [
+        "customer-copy.ts",
+        COPY_LINE,
+        `copyText: publicUnitText(publicUnit(l, catalog[l.id]), words) + (${extra}),`,
+      ],
+    ]);
+    expect(found(doors)).toEqual(lines(key, COPY_LAYERS));
+  });
+
+  it.each(PUBLIC_INPUTS.Unit)(
+    "(12) where the listing's own %s came from goes out: named on the unit with own values",
+    async (field) => {
+      const doors = await brokenDoors([
+        dataWith(`seed: from.effective.${field}.source`),
+        ["public-unit.ts", TEXT_END, 'return [...lines, (unit as any).seed].join("\\n");'],
+      ]);
+      expect(found(doors)).toEqual(lines(`Listing.${field}Source`, ALL_LAYERS));
+    },
+  );
 
   /** The generated types with one more field on Listing. */
   const withNewField = (line: string) =>

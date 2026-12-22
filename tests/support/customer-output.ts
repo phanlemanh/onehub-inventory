@@ -1,13 +1,13 @@
 // Roadmap row DT-10 (_acceptance/do-dau-ra-trang-khach, PRODUCT-INVARIANTS SP-4): what a customer receives, measured by
-// changing one internal field at a time. Everything the customer path builds is built twice from the same unit, the two
-// differing in that one field; an output that moves carries the field. Comparing two builds also catches a value that
-// changed form on the way (a number written the Vietnamese way, a choice turned into its label), which a search for a
-// canary string misses. The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
+// changing one internal field at a time. Everything the customer path builds is built again from the same unit for each
+// value of that one field, no value among them; an output that moves carries the field. Comparing builds also catches a
+// value that changed form on the way (a number written the Vietnamese way, a choice turned into its label) and one that
+// only shows as being there, which a search for a canary string misses. The path is passed in as `doors`, so the real code and a broken copy of it go through one measure.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { InventorySendProps } from "@/modules/sharing/ui";
-import type { InventoryData } from "@/modules/listings";
+import { READY_CONDITIONS, type InventoryData } from "@/modules/listings";
 import type { Listing, Unit } from "@/generated/ontology";
 import type * as SendInput from "@/app/(app)/inventory-send-input";
 import type * as InventoryView from "@/app/(app)/inventory-view";
@@ -61,17 +61,28 @@ export const PUBLIC_INPUTS: Readonly<Record<Entity, readonly string[]>> = {
 /** Only one value lets a unit through the copy door, so it cannot be changed there; the data layers measure it. */
 export const NOT_IN_COPY_LAYERS = "Listing.standardStatus";
 
+/** What a listing must have before it may be sent: with no value here there is no copy. */
+export const NEEDED_FOR_A_COPY: readonly string[] = READY_CONDITIONS.map((f) => `Listing.${f}`);
+
+export interface Field {
+  field: string;
+  type: string;
+  /** The entity may have no value here. */
+  optional: boolean;
+}
+
 /** Every field of a generated interface with its type; a string the generator marks as a date reads as "date". */
-export function fieldsOf(source: string, entity: Entity): { field: string; type: string }[] {
+export function fieldsOf(source: string, entity: Entity): Field[] {
   const block = new RegExp(`export interface ${entity} \\{([\\s\\S]*?)\\n\\}`).exec(source)?.[1];
   if (!block) throw new Error(`${entity} interface not found in src/generated/ontology.ts`);
-  const out: { field: string; type: string }[] = [];
+  const out: Field[] = [];
   let date = false;
   for (const line of block.split("\n")) {
     if (/^\s*\/\*\* ISO date/.test(line)) date = true;
-    const m = /^ {2}(\w+)\??: (.+);$/.exec(line);
+    const m = /^ {2}(\w+)(\??): (.+);$/.exec(line);
     if (!m) continue;
-    out.push({ field: m[1]!, type: date && m[2] === "string" ? "date" : m[2]! });
+    const type = date && m[3] === "string" ? "date" : m[3]!;
+    out.push({ field: m[1]!, type, optional: m[2] === "?" });
     date = false;
   }
   return out;
@@ -83,28 +94,31 @@ export function internalFields(source: string, entity: Entity) {
 }
 
 /**
- * Two different values of a field's own type. Numbers, and the numbers texts start with, lie in different floor bands,
- * so a rule that only lets a band out still moves. A type not known here is an error: a field is never skipped.
+ * The values a field is given, all of its own type, at least two: every choice of a union, both booleans, and no value
+ * when the field is optional. Numbers, and the numbers texts start with, lie in different floor bands, so a rule that
+ * only lets a band out still moves; the last number is above any asking price, so a comparison with the price moves too.
+ * A type not known here is an error: a field is never skipped.
  */
-export function twoValues(
+export function valuesOf(
   source: string,
   entity: Entity,
-  field: string,
-  type: string,
-): [unknown, unknown] {
-  if (type === "string") return [`3-CANH-${field}-A`, `57-CANH-${field}-B`];
-  if (type === "date") return ["1987-03-14T04:05:06.000Z", "2031-11-25T04:05:06.000Z"];
-  if (type === "number") return [3, 57];
-  if (type === "boolean") return [true, false];
-  if (type.startsWith("Record<string, unknown>")) return [{ a: "[Tên]" }, { a: "0900 000 001" }];
+  { field, type, optional }: Field,
+): unknown[] {
+  const none = optional ? [undefined] : [];
+  if (type === "string") return [`3-CANH-${field}-A`, `57-CANH-${field}-B`, ...none];
+  if (type === "date") return ["1987-03-14T04:05:06.000Z", "2031-11-25T04:05:06.000Z", ...none];
+  if (type === "number") return [3, 57, 9_000_000_000_000, ...none];
+  if (type === "boolean") return [true, false, ...none];
+  if (type.startsWith("Record<string, unknown>"))
+    return [{ a: "[Tên]" }, { a: "0900 000 001" }, ...none];
   const union = /^\w+$/.test(type) && new RegExp(`export type ${type} = ([^;]+);`).exec(source);
   const choices = union ? [...union[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!) : [];
   if (choices.length < 2) throw new Error(`no two values for ${entity}.${field}`);
-  return [choices[0], choices[1]];
+  return [...choices, ...none];
 }
 
 export interface Base {
-  name: "full" | "empty";
+  name: "full" | "empty" | "own";
   listing: Values;
   unit: Values;
 }
@@ -123,38 +137,45 @@ const SENDABLE = {
 /** Every internal field of an entity filled with its first value. */
 const filled = (source: string, entity: Entity): Values =>
   Object.fromEntries(
-    internalFields(source, entity).map((f) => [
-      f.field,
-      twoValues(source, entity, f.field, f.type)[0],
-    ]),
+    internalFields(source, entity).map((f) => [f.field, valuesOf(source, entity, f)[0]]),
   );
 
 /**
- * Two units to change fields on. The full one has every public value, the five attributes from the catalog, and every
+ * Three units to change fields on. The full one has every public value, the five attributes from the catalog, and every
  * internal field filled. The empty one has no public value but the two a sendable unit must have, and no internal field
- * it can do without, so a fallback («no area, take the lot size») runs.
+ * it can do without, so a fallback («no area, take the lot size») runs. The own one is the full one with the listing's
+ * own values of the five, so where each came from is read (`effectiveAttributes` asks only when an own value is there).
  */
-export function bases(source: string): Base[] {
-  return [
-    {
-      name: "full",
-      listing: {
-        ...filled(source, "Listing"),
-        ...SENDABLE,
-        subdivisionName: "[Dự án B]",
-        furnished: "Partially",
-      },
-      unit: {
-        ...filled(source, "Unit"),
-        upi: "upi-1",
-        livingArea: 68.5,
-        bedroomsTotal: 2,
-        directionFaces: "Đông Nam",
-        propertySubType: "Condominium",
-        floor: "15A",
-      },
+export function bases(source: string): [full: Base, empty: Base, own: Base] {
+  const full: Base = {
+    name: "full",
+    listing: {
+      ...filled(source, "Listing"),
+      ...SENDABLE,
+      subdivisionName: "[Dự án B]",
+      furnished: "Partially",
     },
+    unit: {
+      ...filled(source, "Unit"),
+      upi: "upi-1",
+      livingArea: 68.5,
+      bedroomsTotal: 2,
+      directionFaces: "Đông Nam",
+      propertySubType: "Condominium",
+      floor: "15A",
+    },
+  };
+  const own = {
+    livingArea: 72.5,
+    bedroomsTotal: 3,
+    directionFaces: "Tây Bắc",
+    propertySubType: "Townhouse",
+    floor: "8",
+  };
+  return [
+    full,
     { name: "empty", listing: { ...SENDABLE }, unit: { upi: "upi-1" } },
+    { name: "own", listing: { ...full.listing, ...own }, unit: full.unit },
   ];
 }
 
@@ -225,13 +246,17 @@ export function leaks(
   on: readonly Base[] = bases(source),
 ): { found: string[]; compared: string[] } {
   const compared: string[] = [];
-  const changes: { entity: Entity; field: string; values: readonly [unknown, unknown] }[] = [];
+  const changes: { entity: Entity; field: string; values: readonly unknown[] }[] = [];
   const copies = layers.some((l) => COPY_LAYERS.includes(l));
   for (const entity of ["Listing", "Unit"] as const) {
-    for (const { field, type } of internalFields(source, entity)) {
-      if (copies && `${entity}.${field}` === NOT_IN_COPY_LAYERS) continue;
-      changes.push({ entity, field, values: twoValues(source, entity, field, type) });
-      compared.push(`${entity}.${field}`);
+    for (const f of internalFields(source, entity)) {
+      const key = `${entity}.${f.field}`;
+      if (copies && key === NOT_IN_COPY_LAYERS) continue;
+      // A listing without one of these has no copy to compare; the data layers measure it with no value.
+      const needed = copies && NEEDED_FOR_A_COPY.includes(key);
+      const values = valuesOf(source, entity, f).filter((v) => !needed || v !== undefined);
+      changes.push({ entity, field: f.field, values });
+      compared.push(key);
     }
     changes.push({ entity, field: "floor", values: SAME_BAND });
   }
@@ -239,11 +264,11 @@ export function leaks(
   for (const { entity, field, values } of changes)
     for (const base of on) {
       const key = `${entity}.${field}`;
-      const [a, b] = values.map((v) =>
+      const [first, ...rest] = values.map((v) =>
         outputs(doors, withField(base, entity, field, v), layers, key),
       );
       for (const layer of layers)
-        if (a![layer] !== b![layer])
+        if (rest.some((other) => other[layer] !== first![layer]))
           found.add(`internal field reached the customer: ${layer} ${key}`);
     }
   return { found: [...found], compared };
