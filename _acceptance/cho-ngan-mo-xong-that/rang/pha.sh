@@ -43,7 +43,8 @@ edit 'held.choKhung >= 2;
       { sheetAt' || exit 9
 edit '          holders.every(' '          ([] as Element[]).every(' || exit 9
 edit '    await page.waitForFunction(
-      () => document.documentElement.hasAttribute("data-hydrated"),
+      // Right after a navigation commits there may be no <html> yet: a predicate that throws ends the wait at once.
+      () => document.documentElement?.hasAttribute("data-hydrated") === true,
       undefined,
       { timeout: SETTLE_MS },
     );' '' || exit 9
