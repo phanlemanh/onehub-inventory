@@ -153,5 +153,5 @@ Quét hình thái trên năm trục.
 | tests/db/ten-du-an-can-cho.db.test.ts | thôi đọc danh sách dự án mà Cài đặt không dùng |
 | tests/du-an-cho-khop.test.ts, tests/du-an-cho-khop-o.test.tsx, tests/du-an-cho-khop-gan.test.tsx, tests/db/du-an-cho-khop.db.test.ts | dấu phân biệt hai dự án cùng tên; cột nối không còn luôn trống |
 | tests/vp13-trong.test.tsx, tests/mot-cho-cai-dat.test.ts, tests/cot-trai-mot-kieu-vai.json, tests/e2e-db/mot-cho-cai-dat.spec.ts, tests/company-layer-route.test.ts, src/modules/company-config/ui/layer-screen.test.tsx, src/modules/company-config/ui/layer-cell-edit.test.tsx | danh sách phần của Cài đặt có thêm «Dự án chờ khớp» |
-| tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/danh-muc.db.test.ts, tests/lop-rieng-ontology.test.ts | bảng mới, hai thao tác mới, quyền sửa hai cột nối |
-| tools/deploy/deploy.test.ts, tools/deploy/dat-khoa.test.ts | bước nạp mới và khoá tuỳ chọn mới |
+| tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/danh-muc.db.test.ts, tests/db/du-lieu-thu.db.test.ts, tests/lop-rieng-ontology.test.ts | bảng mới, hai thao tác mới, quyền sửa hai cột nối |
+| tools/deploy/deploy.test.ts, tools/deploy/dat-khoa.test.ts, tools/deploy/so-tay-khop.test.ts, tests/so-tay-lui-ban.test.ts | bước nạp mới và khoá tuỳ chọn mới |
