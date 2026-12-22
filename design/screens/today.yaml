@@ -5,9 +5,9 @@ family: home
 audience: staff
 status: built
 vao: null
-nut: [updateListing, viewOwnerPhone]
+nut: [updateListing, viewOwnerPhone, recordOwnerCall]
 nut_chung: []
-hien: [Listing, ListingOwner]
+hien: [Listing, ListingOwner, OwnerCall]
 # The call result panel's states (row NQ-A; the state table of _acceptance/ngan-goi-hoi-truoc-khi-bo/design.md): the
 # question before typed input is dropped, and «Lưu» pressed with something missing.
 states:

@@ -91,7 +91,8 @@
         "1w",
         "1x",
         "V-1"
-      ]
+      ],
+      "that": "2026-12-14"
     },
     {
       "ten": "Gửi căn cho khách: Đầu khách chép hoặc gửi phần công khai của căn cho khách",
@@ -102,7 +103,8 @@
         "16",
         "16a",
         "NT-E"
-      ]
+      ],
+      "that": "2026-12-17"
     },
     {
       "ten": "Ra mắt: sàn đầu tiên dùng bản chạy thật, có quản trị và số đo",
@@ -140,11 +142,58 @@
         "DT-2",
         "DT-3",
         "DT-4",
-        "DT-5",
-        "DT-6",
         "DT-7",
         "DT-8",
         "BH-6"
+      ],
+      "that": "2026-12-21"
+    },
+    {
+      "ten": "Bản thử để test: bản main lên bản thử cho chủ kho thử, và bộ kiểm thôi đỏ chập chờn",
+      "ngay": "2026-12-23",
+      "loai": "phat-hanh",
+      "hang": [
+        "CM-6a",
+        "CM-6b",
+        "CM-6"
+      ]
+    },
+    {
+      "ten": "Đưa hàng vào: sàn đưa quỹ hàng vào sản phẩm, lên bản thử rồi bản chính thức để các sàn dùng chính thức",
+      "ngay": "2026-12-25",
+      "loai": "phat-hanh",
+      "hang": [
+        "NT-D",
+        "NT-J",
+        "DT-6",
+        "DT-9",
+        "NT-H",
+        "NT-I",
+        "NT-S",
+        "DT-11"
+      ]
+    },
+    {
+      "ten": "Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức",
+      "ngay": "2026-12-27",
+      "loai": "phat-hanh",
+      "hang": [
+        "3i",
+        "NQ-B",
+        "NQ-C",
+        "DT-10",
+        "CM-1",
+        "CM-2",
+        "CM-3",
+        "CM-4",
+        "ZL-1",
+        "ZL-2",
+        "ZL-3",
+        "ZL-4",
+        "ZL-5",
+        "ZL-6",
+        "ZL-7",
+        "ZL-8"
       ]
     }
   ],
@@ -3237,6 +3286,29 @@
       "ghi_chu": "Cụm Mac Studio, dãy U, chạy sau 18d. Cùng vùng src/modules/listings/ui với BH-1…BH-5 của cụm MacBook, xem luật 28 trong docs/plan/dot-macbook/LUAT-rieng.md: Studio hỏi MacBook trên issue #243 trước khi mở hàng. Vùng là dự kiến, Cổng Phạm vi chốt lại. Ba việc khác chủ kho cũng cho để sau ở Hỏi-7 của 18d, ghi ở đây làm mục chờ, chưa có mã: (1) Đầu chủ tự trả căn mình đang giữ; (2) nhận hay đổi người giữ cho nhiều căn một lần; (3) ghi lần nhận và lần đổi người giữ vào Nhật ký quản trị"
     },
     {
+      "ma": "BH-7",
+      "cau_giao": "Người dùng thấy mọi bảng của ứng dụng có cùng một dòng công cụ: bên trái là thứ lọc dòng, bên phải là «Hiển thị» rồi «Toàn màn hình», không bảng nào còn nút «Cột» riêng; và kéo giãn được cột ở mọi bảng",
+      "vai": "Đầu chủ",
+      "tieu_chi": 10,
+      "vi_sao": "Chủ kho 19/12, khi xem bản chạy có BH-4: «Tôi thấy logic đang không nhất quán cần xem lại IA hoặc bố cục sắp xếp ví dụ như bảng hàng thì \"hiển thị\", Liên hệ thì \"Cột\" lúc bên trái lúc bên phải. Thống nhất hết về một nguyên tắc và nằm bên phải.»",
+      "hang": "T2",
+      "dung_tren": [
+        "BH-5"
+      ],
+      "slug": "luoi-mot-kieu-dong-cong-cu",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: tám bảng (Bảng hàng, Liên hệ, Đã gửi, Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Mẫu nhập) dùng một kiểu dòng công cụ; ẩn hiện cột và nhóm dòng chỉ nằm trong «Hiển thị» ở bên phải; bảy bảng ngoài Bảng hàng kéo giãn được cột bằng khung chung của BH-5; một phép kiểm máy đỏ khi một bảng lệch kiểu; design/behaviors.md ghi nguyên tắc thành một câu",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/components/candidate/**",
+        "src/modules/contacts/ui/**",
+        "src/modules/sharing/ui/**",
+        "src/modules/company-config/ui/**",
+        "design/behaviors.md"
+      ],
+      "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Sau ra mắt, hàng đầu tiên; không gắn mốc (chủ kho duyệt ở Cổng Phạm vi ngày 19/12, nhận khuyến nghị của Hỏi-1). Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
+    },
+    {
       "ma": "DT-1",
       "cau_giao": "Đầu chủ đưa căn mình giữ lên «Đang bán» và thấy nút «Ghi cuộc gọi» ngay ở chân hồ sơ, không phải tải lại trang",
       "vai": "Đầu chủ",
@@ -3364,7 +3436,7 @@
     },
     {
       "ma": "DT-5",
-      "cau_giao": "Đầu chủ chọn dự án của căn, hoặc gõ tên dự án mà danh mục chưa có, và về sau khớp một lần là mọi căn của dự án ấy vào đúng chỗ",
+      "cau_giao": "Đầu chủ chọn dự án của căn từ những dự án đã có, chưa có thì tạo cho cả sàn dùng chung, và sàn không có hai cách viết của một dự án",
       "vai": "Đầu chủ",
       "tieu_chi": 10,
       "vi_sao": "Issue #327 mục 2, chủ kho nêu 15/12: không nhập được dự án, cũng không sửa được dự án. Căn chờ khớp chỉ giữ chữ toà và số căn nên căn tạo tay luôn có «Dự án —»",
@@ -3374,14 +3446,12 @@
         "NT-G"
       ],
       "slug": "du-an-cho-khop",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ô Dự án tìm trong danh mục, gõ sai dấu vẫn ra; chưa có thì dùng chữ vừa gõ sau câu «Có phải dự án này?», và thành dự án chờ khớp của riêng sàn; người sau chọn lại được, không sinh cách viết thứ hai; căn chờ khớp mang dự án ấy trên Bảng hàng và hồ sơ; khớp một lần thì mọi căn chuyển theo; chữ của sàn thành tên gọi riêng để lần nạp tệp sau nhận ra; sàn khác không thấy; bộ kiểm cách ly xanh",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ô Dự án tìm trong danh mục, gõ sai dấu vẫn ra; chưa có thì dùng chữ vừa gõ sau câu «Có phải dự án này?», và thành dự án chờ khớp của riêng sàn; người sau chọn lại được, không sinh cách viết thứ hai; căn chờ khớp mang dự án ấy trên Bảng hàng và hồ sơ; sàn khác không thấy; bộ kiểm cách ly xanh",
       "nhom": "dua-hang",
       "dot": "dung-thu-1512",
       "phu": [
         "DA1",
-        "DA2",
-        "DA3",
-        "DA4"
+        "DA2"
       ],
       "vung": [
         "src/modules/company-config/**",
@@ -3390,7 +3460,7 @@
         "db/migrations/**",
         "tests/db/**"
       ],
-      "ghi_chu": "Bảng mới của sàn, có company_id và luật theo dòng (SP-1). Dùng nếp CompanyCatalogAlias đang làm cho toà và căn. Giáp NT-D: khối «Tệp này nói về đâu?» cũng chốt dự án, nên dự án chưa có trong danh mục phải là cùng một dự án chờ khớp. Giả định của issue, hỏi ở Cổng 1: các dự án của sàn khách đầu tiên đều đã có trong danh mục; nếu đúng thì hàng này lùi được. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Bảng mới của sàn, có company_id và luật theo dòng (SP-1). Dùng nếp CompanyCatalogAlias đang làm cho toà và căn. Giáp NT-D: khối «Tệp này nói về đâu?» cũng chốt dự án, nên dự án chưa có trong danh mục phải là cùng một dự án chờ khớp. Giả định của issue, hỏi ở Cổng 1: các dự án của sàn khách đầu tiên đều đã có trong danh mục; nếu đúng thì hàng này lùi được. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Lời chủ kho 19/12 ở Cổng Phạm vi: chọn trước khi tạo mới, chưa có thì cho phép sàn tạo, chừa lối cho danh mục dự án của VNRE; vế khớp một lần (DA3) và tên gọi riêng (DA4) sang DT-11, theo Hỏi-3 của hồ sơ. Rời mốc «Ra mắt» 21/12: chủ kho duyệt Cổng Phạm vi 19/12, nhận lối a của Hỏi-1 «Ra mắt 21/12, không chờ» (_acceptance/du-an-cho-khop), thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-6",
@@ -3419,7 +3489,7 @@
         "src/modules/listings/**",
         "src/modules/catalog/**"
       ],
-      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md"
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-7",
@@ -3518,6 +3588,32 @@
       "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Vùng là dự kiến, Cổng Phạm vi chốt lại. Giữ luật bất biến số 3 của AGENTS.md: dữ liệu công khai dựng từ luật che, không ẩn ở giao diện"
     },
     {
+      "ma": "DT-11",
+      "cau_giao": "Đầu chủ chọn được dự án từ danh mục dự án của VNRE, và dự án sàn đã tự tạo được nối với danh mục một lần là mọi căn của nó chuyển theo",
+      "vai": "Đầu chủ",
+      "tieu_chi": 9,
+      "vi_sao": "Lời chủ kho 19/12 tại Cổng Phạm vi của DT-5: «chừa một lối cho https://vnre.io/docs tôi sẽ nhanh chóng đưa API của danh mục dự án để sàn có thể chọn trước nếu không có mới tạo mới». Danh mục bản chính thức ngày 19/12 có 0 dự án",
+      "hang": "T3",
+      "dung_tren": [
+        "DT-5"
+      ],
+      "slug": "danh-muc-du-an-vnre",
+      "bat_khi": "Mở khi VNRE có cửa trả danh sách dự án. Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: dự án của VNRE nạp vào danh mục dùng chung kèm mã của VNRE, chạy lại không sinh dự án trùng; ô Dự án của DT-5 thấy dự án mới mà không phải sửa màn; một dự án sàn tự tạo nối với một dự án của danh mục một lần thì mọi căn chuyển theo, nối nhầm có đường chữa; tên sàn đã tạo được giữ làm tên gọi riêng để lần nạp tệp sau nhận ra; VNRE hỏng hay hết hạn mức thì ô Dự án vẫn chạy; sàn khác không thấy; bộ kiểm cách ly xanh",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "DA3",
+        "DA4"
+      ],
+      "vung": [
+        "src/modules/catalog/**",
+        "src/modules/company-config/**",
+        "db/**",
+        "tests/db/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
+    },
+    {
       "ma": "NT-H",
       "cau_giao": "Đầu chủ nạp một bảng tính viết bằng Excel 365 và thấy ô lỗi kiểu mới (#SPILL!, #CALC! và các lỗi khác Excel 365 ghi) được coi như ô lỗi công thức của NT-A — ô trống có dấu, giữ nguyên chữ lỗi — thay vì thành chữ thường sinh câu hỏi hay căn thừa",
       "vai": "Đầu chủ",
@@ -3559,6 +3655,30 @@
       "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
     },
     {
+      "ma": "NT-S",
+      "cau_giao": "Đầu chủ nạp bảng hàng có căn ghi «Đã cọc», «Đã bán» hay «Đang thuê» thì trả lời được từng nhóm chữ ấy đúng một lần, kể cả khi tệp không có cột lý do, và sau khi nạp vẫn thấy chữ trạng thái gốc trên căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Dãy U đọc mã và chạy bộ đọc tệp trên main d2639df8a ngày 22/12: các căn này không tự thành tin đang bán và không gửi khách được, nhưng nạp xong màn không còn cho biết căn đã cọc hay đã bán, nên Đầu chủ có thể chuyển nhầm sang «Đang bán». Ba chỗ hỏng: nút «Ngừng hẳn» không có tác dụng khi tệp thiếu cột lý do; nhóm «Đã bán» báo «Máy chưa hiểu chữ này» trong khi máy hiểu mà không đặt được trạng thái ấy; chữ gốc không hiện trên căn, và không được lưu khi người dùng đã bấm một nút trạng thái. Chủ kho ngày 2026-12-22, trả lời câu giám sát hỏi mở hàng này trước 25/12 hay để sau: «Mở hàng Đã cọc / Đã bán»",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-C3"
+      ],
+      "slug": "nap-tep-trang-thai-da-giao-dich",
+      "bat_khi": "Nút «Ngừng hẳn» có tác dụng khi tệp thiếu cột lý do, trả lời một lần cho cả nhóm và không bị hỏi lại từng dòng; câu ở nhóm «Đã bán» nói đúng điều máy làm; căn đã nạp hiện chữ trạng thái gốc của tệp, kể cả khi người dùng đã bấm một nút trạng thái cho nhóm ấy; không căn nào như vậy thành tin gửi khách được",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/ui/value-questions.tsx",
+        "src/modules/imports/ui/copy.ts",
+        "src/modules/listings/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Có cho nạp thẳng thành «Đang giao dịch» hay «Đã bán» không: hỏi chủ kho ở Cổng Phạm vi của hàng. Trùng tệp src/modules/imports/table.ts với NT-D, nên hai hàng không sửa tệp ấy cùng lúc"
+    },
+    {
       "ma": "3i",
       "cau_giao": "Đầu chủ thấy Loại hình, Tầng và Hướng của căn thành cột trên Bảng hàng và sửa nhanh được ngay trên ô",
       "vai": "Đầu chủ",
@@ -3589,6 +3709,7 @@
       "tieu_chi": 3,
       "vi_sao": "Từ 09/12 tới 15/12 bộ bài trình duyệt chung chạy 79 lần ở 30 hồ sơ, 17 lần không ra phán quyết: 12 lần ghi quá mốc 30 phút, 5 lần ghi lệnh bị đẩy xuống nền sau 600 giây; ngày 15/12 cả hai lần chạy đều như vậy. Mỗi lần mất khoảng 30 phút khoá chấm mà không có kết quả. Bộ bài nay dài 30,6 phút trên máy chính. Kit 3.8.0 có khoá `feature_loop.suite_long_running`; kho đang ghim 3.7.0 và bản ấy bỏ qua khoá này mà không báo, nên hàng này làm sau khi hồ sơ `nang-kit-3-8-0` vào nhánh chính. 44 hồ sơ đang chữa tạm bằng một phép đo riêng gọi cùng lệnh. Chủ kho ngày 2026-12-16: «Có, khai ngay»",
       "hang": "T2",
+      "slug": "cham-cho-e2e-qua-30-phut",
       "dung_tren": [],
       "nhom": "cum-may",
       "dot": "cum-may-1",
@@ -3628,6 +3749,7 @@
       "tieu_chi": 5,
       "vi_sao": "Một lượt chấm dài trung vị 38 phút và bộ bài trình duyệt chung chiếm khoảng bốn phần năm: 30,6 phút trên máy chính ngày 15/12. Trong 86 giờ của đợt studio khoá chấm bị giữ 51 % thời gian. Buổi đo 14/12 trên máy phụ (12 nhân) thấy một phần ba đồng hồ là mười một nhân chờ một nhân chạy 269 bài nối đuôi, chuỗi 408 giây của bản «hãm CPU» trong bộ kiểm sinh từ sổ màn. Bản vá thử cắt chuỗi ấy ra bốn tệp bài theo nhóm màn: 1585 giây còn 1222 giây (−23 %), không bài nào đỏ, tập bài không đổi. Số trên máy chính chưa đo: 24 phút là số máy phụ nhân 1,16. Chủ kho ngày 2026-12-16, về thứ tự làm việc này trước rồi tới hàng danh sách đường dẫn kèm bản tách: «Đồng ý thứ tự». Hàng này sửa cùng tệp với CM-5 nên đứng trên CM-5",
       "hang": "T3",
+      "slug": "bai-man-sinh-chay-song-song",
       "dung_tren": [
         "1f",
         "CM-5"
@@ -3650,6 +3772,7 @@
       "tieu_chi": 8,
       "vi_sao": "Trong 51 lần chạy lại bộ bài trình duyệt chung từ 09/12 tới 15/12, 32 lần là chạy đúng (lần sửa chạm thứ bộ bài đọc, lượt trước đỏ, hay lượt trước bỏ bộ bài). Luật mang sang của kit chỉ dùng được khi kho khai `feature_loop.suite_paths`; kho chưa khai, nên bộ bài luôn chạy lại. Với danh sách hẹp 24 đường dẫn đọc ra từ mã, mô phỏng trên sổ chạy cho 7 lần được mang; bộ bài còn đọc hợp đồng của mọi hồ sơ và tệp lộ trình chỉ vì một phép kiểm của máy giữ nút (hàng VP12), tách phép ấy ra bài đơn vị thì được 9 lần, khoảng 4 giờ khoá chấm một tuần. Bản tách đã viết thử ngày 16/12: 9 tệp, 58 trên 58 bài đơn vị đạt, hai bài trình duyệt thật chưa chạy; phiếu hàng và bản vá nằm ở thư mục ghi chú của đợt, ngoài git. Danh sách sót một tệp thì bộ bài bị bỏ oan, nên bài gác phải có trước khi bật khoá. Chủ kho ngày 2026-12-15: «Đưa vào hàng»; ngày 2026-12-16: «Đồng ý thứ tự». Cổng Phạm vi của hàng chọn danh sách hẹp hay rộng và có đưa bản tách vào không",
       "hang": "T3",
+      "slug": "e2e-chay-lai-theo-tep-doc",
       "dung_tren": [
         "VP12"
       ],
@@ -3681,6 +3804,7 @@
       "tieu_chi": 5,
       "vi_sao": "Hàng 1z cho bước bài cơ sở dữ liệu chạy cùng lúc với phần trình duyệt, nhưng chính chuỗi ấy vẫn chạy từng tệp một trên một Postgres. Đo ngày 15/12 trên máy phụ: chuỗi chạy một mình mất 1236 giây cho 42 tệp, 627 bài, dùng chưa tới một nhân; chạy chen với phần trình duyệt thì 1977 giây. Phép thử cùng ngày chia 42 tệp ấy thành ba phần, mỗi phần một Postgres riêng: 729 giây (−41 %), đủ 627 trên 627 bài. Ba phần chưa cân; chia theo số giây đã đo của từng tệp thì ước còn 450 giây. Chủ kho ngày 2026-12-16, về việc đưa các việc của cụm máy vào lộ trình: «Có, mở PR»",
       "hang": "T3",
+      "slug": "bai-db-chia-phan-tren-may-phu",
       "dung_tren": [
         "1z"
       ],
@@ -3714,7 +3838,42 @@
         "tests/vong-doi-thao-tac.test.ts",
         "src/modules/company-config/ui/layer-screen.test.tsx"
       ],
-      "ghi_chu": "Chưa gắn mốc nào; ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Hai phần đã làm trong đợt Studio thành hai hàng riêng, CM-6a và CM-6b, vì mỗi hàng chỉ mang một hồ sơ; hàng này còn ba chỗ của vi_sao. Ô Cổng Đáng để trống cho chủ kho. Lượt quét cả lớp có thể tìm thêm tệp ngoài vùng này; khi ấy xin nới vùng như luật 31 của đợt"
+    },
+    {
+      "ma": "CM-6a",
+      "cau_giao": "Ba bài e2e chập chờn chờ đúng tín hiệu trước bước kế: Space chờ bảng nhận tiêu điểm sau Escape, phím mũi tên chờ dòng đầu của danh sách trạng thái nhận tiêu điểm, quét axe chờ lời báo đứng yên",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Ba ca e2e đỏ thất thường trên máy tải cao và bị gọi là «chập chờn của main» ở nhiều lượt chấm: tests/e2e/sua-tren-o.spec.ts (ca «phim-giu-nguyen»), tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts (ca «AC-9 · phone and keys») và tests/e2e-db/dong-hop-xoa.spec.ts (ca «ảnh cổng · hai khổ · axe»). Bản phân tích bằng Chrome DevTools ngày 22/12 tìm ra gốc ở bài kiểm: bài đi tiếp khi khung hình chưa tới",
+      "hang": "T2",
+      "slug": "e2e-cho-tieu-diem-va-dung",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tests/e2e/sua-tren-o.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
+        "tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts",
+        "tests/e2e-db/dong-hop-xoa.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy U) 21–22/12; chỉ sửa bài kiểm, không đổi mã sản phẩm"
+    },
+    {
+      "ma": "CM-6b",
+      "cau_giao": "Bài kiểm mở ngăn trên điện thoại chỉ đi tiếp khi ngăn đã trượt vào xong, nên hết đỏ oan dưới tải và không bấm hai lần làm ngăn đóng lại",
+      "vai": "nen",
+      "tieu_chi": 8,
+      "vi_sao": "Hàm dùng chung openSheet của tools/e2e_templates/settle.ts mở ngăn cho khoảng 25 tệp bài kiểm trình duyệt và trả về khi ngăn chưa trượt vào: bài tests/e2e/settle.spec.ts «ngan mo» đỏ khoảng 1/5 trong make e2e trọn, 0/80 khi chạy riêng (vết trên mini 18/12)",
+      "hang": "T3",
+      "slug": "cho-ngan-mo-xong-that",
+      "nhom": "cum-may",
+      "dot": "cum-may-1",
+      "vung": [
+        "tools/e2e_templates/settle.ts",
+        "tools/e2e_templates/e2e-templates.test.ts",
+        "tests/e2e/settle.spec.ts"
+      ],
+      "ghi_chu": "Chủ kho 2026-12-22: «Gắn hai hàng e2e vào CM-6». Phần của CM-6, làm trong đợt Studio (dãy A) 22/12"
     },
     {
       "ma": "NQ-A",

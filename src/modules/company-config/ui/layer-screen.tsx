@@ -14,7 +14,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
-import type { CompanyLayer } from "../store";
+import type { CompanyLayer } from "../layer-types";
 
 import { useAssignPick } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
@@ -248,7 +248,6 @@ export function CompanyLayerScreen({
   const assignPick = useAssignPick({
     on: part === "pending-units" && permitted("assignPendingUnitProject"),
     rowIds: grid.rows.map((r) => r.id),
-    projects: layer?.projects ?? [],
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
   });
@@ -290,6 +289,7 @@ export function CompanyLayerScreen({
       <p className="text-sm text-muted-foreground">{C.partWhy[part]}</p>
       <DataRegion
         title={title}
+        resizeName={`layer-${part}`}
         columns={grid.columns}
         rows={grid.rows}
         status={status}

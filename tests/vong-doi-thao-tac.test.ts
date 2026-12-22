@@ -77,6 +77,8 @@ const PARTS = [
   "_acceptance/bo-nut-theo-quyen/decisions.jsonl",
   // Row 18a: its scope gate holds the handover no one removes (Hỏi-D).
   "_acceptance/khoa-nguoi-ban-giao/decisions.jsonl",
+  // Row DT-3: its scope gate (Hỏi-5) holds the owner call no one changes nor removes.
+  "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -181,7 +183,7 @@ describe("may-thay-man-hien", () => {
     const want: Record<string, string[]> = {
       khung: ["Listing", "Unit"],
       // Row 14 (hom-nay): Today lists units to call and reveals an owner's number.
-      today: ["Listing", "ListingOwner"],
+      today: ["Listing", "ListingOwner", "OwnerCall"],
       // Row 16 (gui-link): Inventory sends the picked units as a share link («Gửi cho khách»).
       // Row 18b (Hỏi-6): the owner part edits the owner's contact (updateContact).
       inventory: [
@@ -881,6 +883,9 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "khong",
     },
+    // Row DT-3: Today records a call, so OwnerCall's lifecycle of 12/12 (ghi-cuoc-goi, said again at DT-3's scope gate, Hỏi-5: added by
+    // recordOwnerCall, never changed nor removed) is written cell by cell; it is read with its listing.
+    OwnerCall: { them: "recordOwnerCall", xem: "viewListings", sua: "khong", go: "khong" },
   };
   type Cell = {
     co?: string;
@@ -921,7 +926,8 @@ describe("bang-da-duyet", () => {
     // Row 15 adds the four cells of ListingPhoto, row 19a the four of AdminEvent, row 1x the four of FeeScheduleVersion.
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
-    expect(cells).toBe(83);
+    // Row DT-3 adds the four of OwnerCall: 83 + 4.
+    expect(cells).toBe(87);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -986,7 +992,11 @@ describe("bang-da-duyet", () => {
     expect(refs.filter((r) => r === "bo-nut-theo-quyen#d-20261112T132606Z-19")).toHaveLength(1);
     // Row 18a's answer to Hỏi-D of 14/12 holds the handover no one removes.
     expect(refs.filter((r) => r === "khoa-nguoi-ban-giao#d-20261214T022851Z-53")).toHaveLength(1);
-    expect(refs).toHaveLength(17);
+    // Row DT-3's scope gate of 20/12 (Hỏi-5) holds the owner call no one changes or removes.
+    expect(
+      refs.filter((r) => r === "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"),
+    ).toHaveLength(2);
+    expect(refs).toHaveLength(19);
   });
 });
 

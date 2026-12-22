@@ -50,6 +50,7 @@ function menuOf(screen: (typeof SCREENS)[number]): [string, string, boolean][] {
 
 async function open(page: Page, screen: string, role: Role) {
   await page.goto(`/proto/permitted-actions?board=hidden&screen=${screen}&role=${role}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(LABELS[role].pref);
 }
 
@@ -196,6 +197,7 @@ test("dia-chi-cu-khong-con", async ({ page }, info) => {
   expect(new URL(page.url()).pathname, "dia-chi-cu-khong-con: ban mau cu khong chuyen huong").toBe(
     "/proto/bo-nut-theo-quyen",
   );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("bo-nut-theo-quyen");
   await expect(
     page.locator('[data-slot="data-region"]'),

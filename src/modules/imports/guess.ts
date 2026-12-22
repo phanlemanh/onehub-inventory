@@ -4,6 +4,7 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
+import { fieldReadsOf } from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -64,6 +65,62 @@ export function readYesNo(raw: string): boolean | null {
   if (YES_WORDS.has(first)) return true;
   if (NO_WORDS.has(first)) return false;
   return null;
+}
+
+/** One part of a yes-or-no cell: its value, the text the field reads as written, and what is left after it. */
+export interface YesNoPart {
+  value: boolean;
+  read: string;
+  rest: string;
+}
+
+const YES_NO_CUT = /[\s,.;:/-]+/;
+const firstWordOf = (text: string): string => text.split(YES_NO_CUT)[0] ?? "";
+/**
+ * The words that name a field: those of its name as written and with no punctuation, as the name comes from a heading
+ * («Có ảnh?», «Ảnh (thực tế)»). Only the name is cleaned, never the cell: a mark there is the person's own.
+ */
+const nameWordsOf = (fieldName: string): ReadonlySet<string> => {
+  const name = fold(fieldName);
+  return new Set([...name.split(YES_NO_CUT), ...name.split(/[\s\p{P}]+/u)]);
+};
+
+/**
+ * One part of a cell of a yes-or-no field (nap-tep-co-khong-giu-chu), read on the raw text so `read` and `rest` keep the
+ * cell's own spelling: the first word must be a yes or no word, else null. The words after it that all name the field
+ * («có ảnh» in «Có ảnh» or «Có ảnh?») read with it as before; one other word, or one with a mark the name does not have
+ * («có ảnh?» in «Có ảnh»), sends everything after the yes or no word to `rest`.
+ */
+export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null {
+  const text = raw.trim();
+  const word = firstWordOf(text);
+  const folded = fold(word);
+  const value = YES_WORDS.has(folded) ? true : NO_WORDS.has(folded) ? false : null;
+  if (value === null || word === "") return null;
+  const tail = text.slice(word.length);
+  const tailWords = tail.split(YES_NO_CUT).filter((w) => w !== "");
+  const named = nameWordsOf(fieldName);
+  if (tailWords.every((w) => named.has(fold(w)))) return { value, read: text, rest: "" };
+  return { value, read: word, rest: tail.trim() };
+}
+
+/**
+ * Whether the text a yes-or-no field read denies the words right after it: it names nothing, only yes and no words, and
+ * says no or ends in a no word («chưa sold», «chưa có sold»). Text that names the field («chưa có sổ», or
+ * «đã sang tên chưa» in a field of that name) speaks of the field alone.
+ */
+export function deniesNext({ value, read }: Pick<YesNoPart, "value" | "read">): boolean {
+  const words = fold(read)
+    .split(YES_NO_CUT)
+    .filter((w) => w !== "");
+  const namesNothing = words.every((w) => YES_WORDS.has(w) || NO_WORDS.has(w));
+  return namesNothing && (!value || NO_WORDS.has(words.at(-1) ?? ""));
+}
+
+/** A whole cell of a yes-or-no field: its value only when nothing is left after the yes or no word; else null (ask). */
+export function readYesNoWhole(raw: string, fieldName: string): boolean | null {
+  const part = readYesNoPart(raw, fieldName);
+  return part && part.rest === "" ? part.value : null;
 }
 
 /** The words a closed standard value is written with: its label, and the short spellings of the dictionary. */
@@ -280,10 +337,12 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
     return { kind: "code-part", options: options.length <= OPTION_LIMIT ? options : [] };
   }
 
+  // Each cell of the sample is folded once, not once for each closed field it is held against (NT-C3, CI quick suite).
+  const folded = sample.map(fold);
   const scored = CLOSED_TARGETS.filter((t) => !ctx.taken.has(t))
     .map((t) => {
       const words = wordsOf(t);
-      return { t, s: share(sample, (c) => words.has(fold(c))) };
+      return { t, s: share(folded, (f) => words.has(f)) };
     })
     .filter((x) => x.s >= 0.5)
     .sort((a, b) => b.s - a.s);
@@ -296,10 +355,7 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
 
   // Row NT-B (design §2): legal status is free text, but sheets write it in a few short words — «ĐLS», «có sổ»,
   // «chưa sổ», «HĐMB». Most cells in those words name the field; the cells themselves are kept as written.
-  if (
-    !ctx.taken.has("Listing.legalStatus") &&
-    share(sample, (c) => LEGAL_WORDS.test(fold(c))) >= MOST
-  )
+  if (!ctx.taken.has("Listing.legalStatus") && share(folded, (f) => LEGAL_WORDS.test(f)) >= MOST)
     return { kind: "standard", target: "Listing.legalStatus" };
 
   const numeric = numbers.filter((n): n is number => n !== null);
@@ -336,7 +392,8 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
   )
     return { kind: "field", fieldKind: "number", options: [] };
 
-  const options = choicesOf(all);
+  // A choice is the text a cell reads once its sale part is out: «thô, đã bán» gives «thô» (d-20261220T094128Z-16).
+  const options = choicesOf(fieldReadsOf(all));
   if (options.length >= 2 && isList(options, all))
     return { kind: "field", fieldKind: "single_select", options };
 

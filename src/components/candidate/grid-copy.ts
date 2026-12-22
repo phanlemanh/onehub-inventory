@@ -83,7 +83,6 @@ export const GRID_COPY = {
   sheet: {
     filter: "Lọc",
     filterOn: (count: number) => `Lọc (${count})`,
-    columns: "Cột",
     fullScreen: "Toàn màn hình",
     leaveFullScreen: "Thoát toàn màn hình",
     columnsMenu: "Hiện cột",

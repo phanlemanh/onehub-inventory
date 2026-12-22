@@ -1,0 +1,8 @@
+case: E4-bo-cau-hoi
+broken: near names are shown without their question
+files: src/modules/company-config/ui/project-suggest.ts
+command: npx vitest run --coverage.enabled=false tests/du-an-cho-khop-o.test.tsx -t ask before creating
+exit: 1
+pinned: near names shown without the question
+said: AssertionError: near names shown without the question: expected null not to be null
+result: red as pinned

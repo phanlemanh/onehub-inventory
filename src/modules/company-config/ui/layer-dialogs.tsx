@@ -20,7 +20,7 @@ import type { ConceptCode } from "@/generated/labels";
 
 import { label } from "../index";
 import { FIELD_KINDS, type FieldKind } from "../rules";
-import type { LayerProblem } from "../store";
+import type { LayerProblem } from "../layer-types";
 
 import { LAYER_COPY as C, PROBLEM_COPY } from "./copy";
 

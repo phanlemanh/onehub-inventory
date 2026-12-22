@@ -35,7 +35,7 @@ nut:
   - viewInternalPhotos
   - createShareLink
 mo_san: [saveView]
-nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
+nut_chung: [Chép đường dẫn, Lọc, Hiển thị, Toàn màn hình, Ghim, Trước, Sau, Đóng]
 hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink, Contact]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
@@ -110,6 +110,8 @@ states:
   - chua-keo
   - dang-keo
   - da-keo
+  # The keeper column filtered to the units nobody keeps (row BH-6, _acceptance/bang-hang-loc-nguoi-giu/design.md §4).
+  - loc-nguoi-giu
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

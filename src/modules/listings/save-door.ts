@@ -12,6 +12,8 @@ import type {
   OwnerCallOutcome,
 } from "../../generated/ontology";
 
+import type { ProjectChoice, ProjectOption } from "@/modules/company-config";
+
 import {
   DETAILS_TEXT_LIMIT,
   FURNISHED_VALUES,
@@ -24,6 +26,8 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
+import type { UnitProject } from "./inventory-data";
+import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
   LAND_SOURCE_OF,
@@ -155,6 +159,11 @@ export type RecordChange = {
   listPrice?: number;
   unitAttributes?: Omit<UnitAttributesChange, "field">;
   details?: Omit<DetailsChange, "field">;
+  /**
+   * Row DT-5: the project of the pending unit the listing is on; `null` takes it off. It is the unit's, so every listing
+   * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
+   */
+  project?: ProjectChoice | null;
 };
 
 /**
@@ -175,12 +184,20 @@ export type Invalid =
   | { rule: "custom"; reason: string }
   /** A unit attribute the readers of unit-attributes.ts do not take (row 3h). */
   | { rule: "attributes" }
-  /** The unit to move to already has an open listing of the company, named by its unit number (row 3h). */
+  /** The unit to move to, or the one a new project matches (DT-5), already has an open listing of the company (row 3h). */
   | { rule: "unit-open"; unitNumber: string }
   /** The unit to move to is not in the shared catalog, or is the unit the listing already points at (row 3h). */
   | { rule: "unit" }
   /** A part of a record change breaks its own rule (VP10-4): the first such part, and why; no part is saved. */
   | { rule: "record"; part: RecordPart; why: Invalid }
+  /** The unit is the catalog's, or was matched to it, so its project is the catalog's to say (row DT-5). */
+  | { rule: "project-locked" }
+  /** The project chosen cannot be used (row DT-5); `options` are the catalog's projects that share the name. */
+  | {
+      rule: "project";
+      problem: "project-unknown" | "project-ambiguous" | "project-name";
+      options?: ProjectOption[];
+    }
   /** A record change that names no part. */
   | { rule: "record-empty" }
   /** The record's move-to-Active button (row 15, via "record-ready") on a listing that misses these, in order. */
@@ -189,7 +206,8 @@ export type Invalid =
   | { rule: "call" };
 
 export type SaveOutcome =
-  | { kind: "saved"; listing: Listing }
+  /** `matched`: the project chosen has the unit's code, so the unit is the catalog's from now on (row DT-5). */
+  | { kind: "saved"; listing: Listing; matched?: true }
   | { kind: "refused" }
   | { kind: "offline" }
   /** The listing changed (or was removed: no `current`) since the person read it. */
@@ -368,58 +386,75 @@ function applyRecord(
       };
     next = out.listing;
   }
+  if (change.project !== undefined) {
+    if (detailsLocked(listing.standardStatus)) return { ok: false, why: { rule: "locked" } };
+    named += 1;
+  }
   if (named === 0) return { ok: false, why: { rule: "record-empty" } };
   return { ok: true, listing: { ...next, version: listing.version + 1, lastConfirmedAt: at } };
 }
 
 /**
- * The change an outcome of a call makes to the listing, as an ordinary change kind (the same as row 14's panel writes),
- * or "bad" when the call carries what its outcome does not take. Null for «no answer»: nothing changes.
+ * The changes an outcome of a call makes to the listing, in the order they apply — the details answered, the price, then
+ * the outcome's own change — as ordinary change kinds (the same as row 14's panel writes). An empty list for an outcome
+ * that only records (row DT-2, Hỏi-4); "bad" when the outcome does not fit the listing's status (OUTCOMES_BY_STATUS) or
+ * the call carries what its outcome does not take.
  */
-function callPart(change: CallChange): ListingChange | null | "bad" {
-  const { outcome, listPrice, closePrice, closeDate } = change;
-  const closing = closePrice !== undefined || closeDate !== undefined;
-  if (outcome !== "PriceLowered" && listPrice !== undefined) return "bad";
-  if (outcome !== "SoldHere" && closing) return "bad";
-  switch (outcome) {
-    case "NoAnswer":
-      return change.details === undefined ? null : "bad";
-    case "PriceLowered":
-      return listPrice === undefined ? "bad" : { field: "listPrice", listPrice };
-    case "PriceKept":
-      return { field: "ownerConfirmed" };
-    case "Deposited":
-      return { field: "standardStatus", standardStatus: "Pending" };
-    case "SoldHere":
-      return { field: "standardStatus", standardStatus: "Closed", closePrice, closeDate };
-    case "SoldElsewhere":
-      return {
-        field: "standardStatus",
-        standardStatus: "Withdrawn",
-        withdrawnReason: "sold_elsewhere",
-      };
-  }
+export function callParts(
+  change: CallChange,
+  status: ListingStandardStatus,
+): ListingChange[] | "bad" {
+  const { outcome, listPrice, closePrice, closeDate, details, floorPrice } = change;
+  if (!outcomeFits(status, outcome)) return "bad";
+  if (RECORD_ONLY_OUTCOMES.has(outcome))
+    return details === undefined &&
+      listPrice === undefined &&
+      floorPrice === undefined &&
+      closePrice === undefined &&
+      closeDate === undefined
+      ? []
+      : "bad";
+  const pricing = outcome === "PriceLowered" || outcome === "DetailsCompleted";
+  if (!pricing && listPrice !== undefined) return "bad";
+  if (outcome !== "SoldHere" && (closePrice !== undefined || closeDate !== undefined)) return "bad";
+  if (outcome === "PriceLowered" && listPrice === undefined) return "bad";
+  const parts: ListingChange[] = [];
+  if (details !== undefined) parts.push({ ...details, field: "details" });
+  if (listPrice !== undefined) parts.push({ field: "listPrice", listPrice });
+  const target = OUTCOME_TARGET[outcome];
+  if (outcome === "PriceKept") parts.push({ field: "ownerConfirmed" });
+  else if (outcome === "SoldHere")
+    parts.push({ field: "standardStatus", standardStatus: "Closed", closePrice, closeDate });
+  else if (target === "Withdrawn")
+    parts.push({
+      field: "standardStatus",
+      standardStatus: "Withdrawn",
+      withdrawnReason: outcome === "SoldElsewhere" ? "sold_elsewhere" : "owner_changed_mind",
+    });
+  else if (target !== undefined) parts.push({ field: "standardStatus", standardStatus: target });
+  return parts;
 }
 
 /**
- * A call (row 14a): the details first, while the listing still takes them, then the outcome's change, each by the rules
- * of its own kind, on one copy; the version rises by one and the call counts as confirmed once. «No answer» leaves the
- * listing as it is: same version, same confirmation.
+ * A call (row 14a, row DT-2): its parts in order, each by the rules of its own kind, on one copy; the version rises by
+ * one and the call counts as confirmed once. «Details completed» and «owner resumed» move to Active only a listing that
+ * is ready to list once the call's own details and price are in (readyToList, as the record's button). A record-only
+ * outcome leaves the listing as it is: same version, same confirmation.
  */
 function applyCall(
   listing: Listing,
   change: CallChange,
   at: string,
 ): { ok: true; listing: Listing } | { ok: false; why: Invalid } {
-  const part = callPart(change);
-  if (part === "bad") return { ok: false, why: { rule: "call" } };
-  if (part === null) return { ok: true, listing };
+  const parts = callParts(change, listing.standardStatus);
+  if (parts === "bad") return { ok: false, why: { rule: "call" } };
+  if (parts.length === 0) return { ok: true, listing };
   let next = listing;
-  for (const one of [
-    change.details === undefined ? undefined : ({ ...change.details, field: "details" } as const),
-    part,
-  ]) {
-    if (one === undefined) continue;
+  for (const one of parts) {
+    if (one.field === "standardStatus" && NEEDS_READY.has(change.outcome)) {
+      const ready = readyToList(next);
+      if (!ready.ready) return { ok: false, why: { rule: "not-ready", missing: ready.missing } };
+    }
     const out = applyChange(next, one, at);
     if (!out.ok) return out;
     next = out.listing;
@@ -429,9 +464,14 @@ function applyCall(
 
 /**
  * The record change that puts back what `change` replaced (VP10-4, «Hoàn tác»): every named part's old value, an
- * attribute with the source it had, `null` where the listing had none. Pure.
+ * attribute with the source it had, `null` where the listing had none. Pure. `unit` says which project the unit had
+ * (row DT-5); left out when the save matched the unit, whose project is the catalog's from then on and stays.
  */
-export function undoRecord(before: Listing, change: RecordChange): RecordChange {
+export function undoRecord(
+  before: Listing,
+  change: RecordChange,
+  unit?: { project: UnitProject | null },
+): RecordChange {
   const back: RecordChange = { field: "record" };
   // A price is changed, never cleared: a listing that had none keeps the new one.
   if (change.listPrice !== undefined && before.listPrice !== undefined)
@@ -456,6 +496,7 @@ export function undoRecord(before: Listing, change: RecordChange): RecordChange 
       details.occupantType = before.occupantType ?? null;
     back.details = details;
   }
+  if (change.project !== undefined && unit) back.project = unit.project;
   return back;
 }
 

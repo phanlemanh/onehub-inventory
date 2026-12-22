@@ -70,3 +70,12 @@ export function unitErrorReport(r: UnitErrorReport): string {
 export function openListingRefusal(code: string): string {
   return `${code} đã có tin đang mở.`;
 }
+
+/** Row DT-5, AC-2: a waiting unit already belongs to another project; `projectLabel` is label("Subdivision"). */
+export function projectOtherRefusal(
+  code: string,
+  projectLabel: string,
+  projectName: string,
+): string {
+  return `${code} đang ở ${lower(projectLabel)} ${projectName}.`;
+}

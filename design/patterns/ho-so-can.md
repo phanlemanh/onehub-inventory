@@ -107,6 +107,9 @@ Trạng thái thứ ba của khuôn (VP10-4, chủ kho chốt lối A ngày 2026
 - Bấm «Sửa»: giá chào (phần 2), năm thuộc tính của căn (phần 5) và bốn chi tiết lần chào (phần 6) thành ô tại chỗ theo luật
   trường T1–T10 (`RecordField`), cùng thứ tự với hồ sơ đọc; Toà, Dự án, Loại căn vẫn là chữ đọc. Tiêu điểm vào ô giá chào;
   «Còn thiếu: <dòng>» vào trạng thái này với tiêu điểm ở ô của dòng ấy.
+- Riêng căn chờ khớp, dòng Dự án thành ô chọn dự án (`ProjectField`, hàng DT-5) khi người xem vừa sửa được lần chào vừa gán
+  được dự án (`assignPendingUnitProject`); đi chung một lần «Lưu». Dự án của căn danh mục và căn đã khớp vẫn là chữ đọc. Dự
+  án do sàn tạo có dòng phụ «Sàn tự tạo» dưới tên, ở cả lúc đọc.
 - Đáy: «Thôi» (nút viền) và «Lưu» (nút chính), thay chỗ nút đáy của hồ sơ đọc. «Lưu» gửi một thay đổi `record` gồm các phần
   đã đổi, một lần ghi; Ctrl/Cmd+Enter cũng là «Lưu». Lỗi một ô ngay dưới ô; lỗi cả lần lưu một dòng ngay trên hai nút; chữ
   đã gõ giữ nguyên.
@@ -123,6 +126,8 @@ hồ sơ, không phải một hộp hay một màn khác. «Thêm căn» ở đ�
 - Phần 2 giữ dáng hồ sơ đọc: trạng thái «Chưa đủ để rao» bên trái, giá bên phải.
 - Phần 5 «Căn», phần 6 «Lần chào đang mở» và phần 8 «Các lần chào» chỉ hiện dòng do khe nháp trao; khe rỗng thì phần ấy
   không để dấu. Các phần khác không có ở bản nháp.
+- Căn danh mục không có: phần 5 có thêm ô Dự án, cùng `ProjectField` và cùng dáng ô mã căn; để trống vẫn lưu được. Căn chờ
+  khớp đã có dự án thì dòng ấy là chữ đọc.
 - Đáy: đúng một nút chính, do khe `draft-save` trao.
 - Đóng hay Esc: chưa gõ gì thì đóng ngay, tiêu điểm về «Thêm căn»; đã gõ thì hỏi «Bỏ bản nháp này?» với «Bỏ bản nháp» và
   «Ở lại».
@@ -144,14 +149,20 @@ trang thử `/proto/ho-so-can` điền phần đứng thay vào cả bốn.
 Trạng thái thứ tư của khuôn (hàng 14a `ghi-cuoc-goi`; chủ kho «Chọn A» và «Chọn B» ngày 2026-12-11): người giữ căn ghi
 một cuộc gọi chủ nhà ngay trong hồ sơ, bảng vẫn thấy bên cạnh. Đặc tả: `docs/superpowers/specs/2026-12-11-ghi-cuoc-goi-design.md`.
 
-- Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi;
-  hẹp hơn thì mở ngăn kết quả của hàng 14 như cũ. Ngưỡng theo vùng làm việc, không theo khổ màn.
+- Mở: nút «Ghi cuộc gọi» của khe `record-footer` (hàng 14), cho người giữ căn ở mọi trạng thái của căn (hàng DT-2
+  `ghi-cuoc-goi-moi-trang-thai`, quyết định 0087). Vùng làm việc lúc bấm từ 800 thì hồ sơ vào trạng thái Gọi; hẹp hơn thì
+  mở ngăn kết quả, cùng danh sách kết quả của trạng thái ấy. Ngưỡng theo vùng làm việc, không theo khổ màn.
 - Rộng: nhỏ nhất của 768, ba phần năm vùng làm việc, vùng làm việc trừ 480; không dưới 320 (`callWidth`, `record-pin.ts`).
   Rời Gọi thì hồ sơ về độ rộng cũ, nổi hay ghim; cookie ghim không đổi.
-- Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; bốn kết quả H · G · B · K luôn thấy, ngoài tab; hàng tab «Tính
+- Kết quả theo trạng thái của căn (`callOptions`, bảng ở `owner-call.ts`): căn Đang bán giữ hàng H · G · B · K (ba lối 1–3
+  của B) và thêm hàng thứ hai «Chủ tạm ngừng» · «Chủ đổi ý» · «Đã nói chuyện», phím 4–6; trạng thái khác một hàng, phím số
+  từ 1, kết quả đổi căn trước rồi kết quả chỉ ghi. Kết quả chỉ ghi mang ghi chú, khoá tab «Còn thiếu» và ô giá đáy kèm lý do.
+  «Đã đủ thông tin» và «Chủ bán lại» bị từ chối khi căn chưa đủ để rao: ngăn nói mục còn thiếu bằng chữ của nút «Đưa lên
+  Đang bán», giữ mọi ô.
+- Thứ tự: đầu ngăn năm dữ kiện và dòng «Gọi lần trước»; các hàng kết quả luôn thấy, ngoài tab; hàng tab «Tính
   giá» · «Còn thiếu» (kèm số) · «Lịch sử» · «So giá» (căn bán, hàng 14b); đáy ô ghi chú, «Thôi» và «Lưu cuộc gọi». Đổi tab
   không mất chữ đã gõ.
-- Phím: H G B K chọn kết quả khi không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
+- Phím: H G B K (căn Đang bán) và phím số của hàng kết quả chọn kết quả khi tiêu điểm ở nhóm kết quả và không gõ chữ; Alt+1/Alt+2 đổi điều kiện phí; Ctrl/Cmd+Enter lưu; Esc rời, hỏi «Bỏ thay
   đổi?» khi đã gõ. Vào Gọi thì tiêu điểm ở nhóm kết quả; rời thì tiêu điểm về nút đã mở.
 - Lưu một lần, qua cửa ghi của căn: một dòng cuộc gọi (`OwnerCall`) cùng giao dịch với thay đổi của căn. Lỗi lưu giữ mọi
   ô và nói lý do trên hai nút; không ghi gì vào trình duyệt.

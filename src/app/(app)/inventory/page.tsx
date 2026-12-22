@@ -39,6 +39,7 @@ import {
   inventoryParams,
   inventoryStateFrom,
   inventoryEdgeRowsFrom,
+  keeperLabels,
   markLookFrom,
   type InventoryHeaders,
   type RecordLabels,
@@ -266,21 +267,20 @@ export default async function Page({ searchParams }: Props) {
       : listings
           .filter((l) => activate === null || data?.keepers[l.id]?.kind === "other")
           .map((l) => l.id);
+  // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is filled
+  // (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit (CreateListing),
+  // which opens the record panel as a draft on this same page. It stands in the page head and, in full screen, on the
+  // grid's toolbar (row BH-7).
+  const headAction = (
+    <InventoryHeadAction
+      importHref={IMPORT_HREF}
+      importWord={label("ImportScreen")}
+      createWord={label("CreateListing")}
+    />
+  );
   const page = (
     <>
-      <PageHeader
-        title={openView ? openView.name : label("Inventory")}
-        action={
-          // One button, chosen by one condition (VP10-4, Hỏi-2): import (ImportScreen) until the draft record's save slot is
-          // filled (row 12, `record-parts/draft-save.tsx`; the showcase's stand-in on /proto/ho-so-can), then add a unit
-          // (CreateListing), which opens the record panel as a draft on this same page.
-          <InventoryHeadAction
-            importHref={IMPORT_HREF}
-            importWord={label("ImportScreen")}
-            createWord={label("CreateListing")}
-          />
-        }
-      />
+      <PageHeader title={openView ? openView.name : label("Inventory")} action={headAction} />
       {/* Always present, so the sentence about a view that is gone is read out when it appears. */}
       <p
         role="status"
@@ -296,6 +296,7 @@ export default async function Page({ searchParams }: Props) {
       </p>
       <InventoryGrid
         key={JSON.stringify(filters ?? null)}
+        headAction={headAction}
         savedViews={savedViews}
         openView={openView}
         viewLabels={viewLabels}
@@ -312,6 +313,10 @@ export default async function Page({ searchParams }: Props) {
           occupantValues: RECORD_LABELS.occupantValues,
         }}
         feeHeaders={FEE_HEADERS}
+        keeperColumn={{
+          header: label("ListAgent", { overrides }),
+          valueLabels: keeperLabels(listings, label("NoListAgent", { overrides })),
+        }}
         rows={rows}
         listings={listings}
         editLabels={cellEditLabels((concept, transaction) => label(concept, { transaction }))}

@@ -1,0 +1,1 @@
+The members-screen browser case mo-khoa-tren-man opens the row menu and waits for the trigger to say open before pressing Escape: a menu closing after the last pick still drew the reloaded row's items, so Escape landed before the new menu opened (red 3/5 at 414 on main 8b421ff07)

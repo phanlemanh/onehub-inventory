@@ -90,8 +90,8 @@ gắn tên miền, một bước đỏ không đổi gì ở bản đang phục 
 
 Gửi một lần, ngay sau khi bản có cột Phân khu chạy ở bản thật. Chép nguyên câu này cho mỗi sàn đang dùng:
 
-> Bảng hàng có thêm cột Phân khu, đứng ngay sau cột Dự án. Dán một khối chép theo thứ tự cột cũ thì ẩn cột này trước: bấm «Cột»
-> trên Bảng hàng rồi bỏ chọn «Phân khu». Nếu không ẩn, trạng thái và giá có thể rơi sang cột bên cạnh. Luôn xem lại màn xem
+> Bảng hàng có thêm cột Phân khu, đứng ngay sau cột Dự án. Dán một khối chép theo thứ tự cột cũ thì ẩn cột này trước: bấm «Hiển thị»
+> ở bên phải Bảng hàng rồi bỏ chọn «Phân khu». Nếu không ẩn, trạng thái và giá có thể rơi sang cột bên cạnh. Luôn xem lại màn xem
 > trước rồi mới bấm áp. Hay dán kiểu này thì lưu cách bày ấy thành một Góc nhìn.
 
 ## Đỏ thì làm gì

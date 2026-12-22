@@ -1,0 +1,79 @@
+{
+ "feature_plain": "Bảng nào trong ứng dụng cũng có cùng một dòng công cụ: bên trái là thứ lọc dòng, bên phải là «Hiển thị» rồi «Toàn màn hình»; không còn nút «Cột», và cột ở bảng nào cũng kéo giãn được.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ xếp mọi bảng của ứng dụng (hôm nay tám) theo một kiểu: trái là thứ lọc dòng, phải là Góc nhìn (nếu có), «Hiển thị», «Toàn màn hình», trên đúng một dòng ở 1024 và 1440."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ đủ chữ «Hiển thị» ở bên phải trên điện thoại, dễ bấm bằng ngón tay; Bảng hàng trên điện thoại giữ như hôm nay."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ có đường kẻ trên đầu mọi bảng như Bảng hàng, không làm bảng thấp đi."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ đưa nút việc chính ở đầu màn về cùng cỡ, chỉ có chữ: «Thêm liên hệ» bỏ dấu cộng, «Gửi căn» nhỏ lại."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giữ các nút trên dòng công cụ không bị che khi mở hồ sơ (nút ở đầu màn vẫn bị ngăn che như hôm nay, giống nhau ở ba màn); vào toàn màn hình thì nút việc chính hiện trên dòng công cụ ở mọi bảng, kể cả «Thêm căn» và «Gửi căn» đang bị mất."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ dùng được «Hiển thị» bằng bàn phím và trình đọc màn hình ở mọi bảng, nền sáng và nền tối."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ có bộ kiểm báo đỏ và gọi tên bảng khi một bảng mới hay cũ xếp khác kiểu, chưa kéo giãn được cột, hoặc nút «Cột» quay lại."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ ghi nguyên tắc thành một câu trong sổ hành vi, viết lại ba dòng từng dành riêng cho Bảng hàng thành luật của mọi bảng, và sửa hết bài thử cũ còn bấm «Cột»."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ cho kéo giãn cột ở mọi bảng còn lại như Bảng hàng của BH-5: kéo bằng chuột hay phím, trả về trong «Hiển thị», nhớ trên máy, mỗi bảng nhớ riêng."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG còn nút «Cột» hay nút nhóm riêng ở bảng nào; ẩn hiện cột nằm trong «Hiển thị», tích xong menu vẫn mở."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không thêm nút lọc nhanh bên trái cho bảy bảng kia; riêng Căn chờ khớp có tình trạng, nút ấy làm ở hàng NQ-C, sau ra mắt."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không làm góc nhìn lưu cho Liên hệ, Đã gửi và Cài đặt."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không làm dạng thẻ trên điện thoại cho bảy bảng kia."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không đụng danh sách Thành viên, Bàn giao và trang khách."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không đổi màn trống, lỗi, chờ tải, không đủ quyền."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không đo lại phần kéo dùng chung và không tự đặt mức hẹp nhất, rộng nhất; hàng BH-5 bạn đã duyệt làm hai việc ấy."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Không so mọi thiết lập khác của bảng; đó là hàng NQ-B, sau ra mắt."
+  },
+  {
+   "id": "OOS-8",
+   "p": "Không sửa nút đầu màn ở Thành viên, Thuế phí, hay nút ở màn trống của Đã gửi; đó là hàng NQ-C, sau ra mắt."
+  }
+ ]
+}
