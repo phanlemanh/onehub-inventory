@@ -782,6 +782,11 @@ describe("doc that (E8, E13)", () => {
     );
     const upi = new Map(rows.map((r) => [r.code, r.upi]));
     for (const code of [...UNITS, "LK01-05"]) idOf[code] = await offer(w, upi.get(code)!);
+    // Ready to list, so the units may go to a customer.
+    await w.db.owner.query(
+      "update listings set legal_status = 'SPA', occupant_type = 'Vacant' where company_id = $1",
+      [w.A],
+    );
     data = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
       readInventory(c, w.id.LA),
     );
@@ -800,11 +805,16 @@ describe("doc that (E8, E13)", () => {
   it("doc that: the record of a unit in no row has its low-rise lines and no line for a row", () => {
     const fields = (code: string) =>
       unitFieldRows(recordOf(code), words as never).map((r) => r.field as string);
-    expect(fields("LK01-05")).toContain("buildingName");
-    for (const code of UNITS)
-      expect(fields(code), "empty row line in the record").toEqual(
-        fields("LK01-05").filter((f) => f !== "buildingName"),
+    const inRow = fields("LK01-05");
+    expect(inRow).toContain("buildingName");
+    for (const code of UNITS) {
+      expect(fields(code), "empty row line in the record").not.toContain("buildingName");
+      expect(fields(code), code).toEqual(
+        expect.arrayContaining(inRow.filter((f) => f !== "buildingName")),
       );
+    }
+    // What the file says of this unit alone is there too.
+    expect(fields(ROWLESS)).toEqual(expect.arrayContaining(["finishLevel", "lotPosition"]));
     expect(recordOf(ROWLESS)).toMatchObject({ unitNumber: ROWLESS, stories: 4 });
   });
 
@@ -936,10 +946,24 @@ describe("tu khop (E6)", () => {
   const LATER = "B12-07-09";
   const NEVER = "waiting unit with an apartment-like code never matched";
   const LOOSE = "matched without a project";
+  const TWICE = "two open listings on one unit in no row";
+  /** Units in no row of HOUSES: one whose code the company gave to an apartment, one on offer, one of two at once. */
+  const OWN = "MauNhaPho-LK-9M-103";
+  const OFFERED = "MauNhaPho-LK-9M-104";
+  const RACED = "MauNhaPho-LK-9M-105";
 
   let w: World;
   const houses = (more: readonly (readonly [string, string])[] = []) =>
-    catalogDir({ "a.json": rowlessFile(HOUSES, [[BOTH, "08"], [LONG, "101"], ...more]) });
+    catalogDir({
+      "a.json": rowlessFile(HOUSES, [
+        [BOTH, "08"],
+        [LONG, "101"],
+        [OWN, "103"],
+        [OFFERED, "104"],
+        [RACED, "105"],
+        ...more,
+      ]),
+    });
 
   beforeAll(async () => {
     w = await world("khong_day_tu_khop");
@@ -950,6 +974,7 @@ describe("tu khop (E6)", () => {
     if (w) await dropWorld(w);
   });
   afterEach(async () => {
+    await w.db.owner.query("delete from listing_pending_units where company_id = $1", [w.A]);
     await w.db.owner.query("delete from company_pending_units where company_id = $1", [w.A]);
   });
 
@@ -986,19 +1011,19 @@ describe("tu khop (E6)", () => {
 
   it("tu khop: a file import matches a waiting unit of any code that has a project; one without keeps waiting", async () => {
     for (const code of [BOTH, LONG]) {
-      const id = await waits(code, HOUSES);
-      const found = (await lookupManyInCompany(inA, [code])).get(code);
-      expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${code}`);
-      expect(found).toMatchObject({ source: "pending", pendingId: id });
-      expect((found as { unitKey: string | null }).unitKey, NEVER).not.toBeNull();
-      await w.db.owner.query("delete from company_pending_units where id = $1", [id]);
-
       const loose = await waits(code);
       const still = (await lookupManyInCompany(inA, [code])).get(code);
       expect(await standsOn(loose), LOOSE).toBeNull();
       expect(still, LOOSE).toEqual({ source: "pending", pendingId: loose, unitKey: null });
       expect(await matchPendingUnits(inA), LOOSE).toEqual({ matched: 0, waiting: 1 });
       await w.db.owner.query("delete from company_pending_units where id = $1", [loose]);
+
+      const id = await waits(code, HOUSES);
+      const found = (await lookupManyInCompany(inA, [code])).get(code);
+      expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${code}`);
+      expect(found).toMatchObject({ source: "pending", pendingId: id });
+      expect((found as { unitKey: string | null }).unitKey, NEVER).not.toBeNull();
+      await w.db.owner.query("delete from company_pending_units where id = $1", [id]);
     }
   });
 
@@ -1015,6 +1040,105 @@ describe("tu khop (E6)", () => {
       unitKeys: [key("unt", 900)],
     });
     expect(await standsOn(id), "matched into another project").toBeNull();
+  });
+
+  it("tu khop: a code the company uses for another unit keeps that answer, and the unit waiting under it still matches", async () => {
+    await w.db.owner.query(
+      `insert into company_catalog_aliases (company_id, unit_key, kind, value)
+       select $1, object_key, 'ma', $2 from catalog_aliases where kind = 'ma_goc' and value = $3`,
+      [w.A, OWN, `${FLATS}/${BOTH}`],
+    );
+    const flat = await w.db.owner.query<{ unit_key: string }>(
+      "select unit_key from company_catalog_aliases where company_id = $1 and value = $2",
+      [w.A, OWN],
+    );
+    expect(flat.rows).toHaveLength(1);
+    const id = await waits(OWN, HOUSES);
+    expect((await lookupManyInCompany(inA, [OWN])).get(OWN), "answer of the code changed").toEqual({
+      source: "company",
+      unitKeys: [flat.rows[0]!.unit_key],
+    });
+    expect(await standsOn(id), NEVER).toBe(`${HOUSES}/${OWN}`);
+  });
+
+  /** An open listing on a waiting unit, as the owner of the tables. */
+  const offerWaiting = async (id: string) => {
+    const listing = crypto.randomUUID();
+    await w.db.owner.query(
+      "insert into listings (id, company_id, standard_status, list_price) values ($1, $2, 'Incomplete', 3000000000)",
+      [listing, w.A],
+    );
+    await w.db.owner.query(
+      "insert into listing_pending_units (listing_id, company_id, pending_unit_id, open) values ($1, $2, $3, true)",
+      [listing, w.A, id],
+    );
+  };
+  /** The units in no row company A offers twice: on the unit itself, or on a waiting unit matched to it. */
+  const twice = async () =>
+    (
+      await w.db.owner.query<{ value: string }>(
+        `select a.value from (
+           select u.unit_key from listing_units l join catalog_units u on u.upi = l.upi
+            where l.open and l.company_id = $1
+           union all
+           select p.unit_key from listing_pending_units l join company_pending_units p on p.id = l.pending_unit_id
+            where l.open and l.company_id = $1) t
+           join catalog_aliases a on a.object_key = t.unit_key and a.kind = 'ma_goc'
+          group by a.value having count(*) > 1`,
+        [w.A],
+      )
+    ).rows.map((r) => r.value);
+
+  it("tu khop: a unit in no row already on offer takes no second open listing, at an import, at the button or when the project is given", async () => {
+    const { rows } = await w.db.owner.query<{ upi: string }>(
+      `select u.upi from catalog_units u join catalog_aliases a on a.object_key = u.unit_key where a.value = $1`,
+      [`${HOUSES}/${OFFERED}`],
+    );
+    await offer(w, rows[0]!.upi);
+    const id = await waits(OFFERED, HOUSES);
+    await offerWaiting(id);
+    expect((await lookupManyInCompany(inA, [OFFERED])).get(OFFERED), TWICE).toEqual({
+      source: "pending",
+      pendingId: id,
+      unitKey: null,
+    });
+    expect(await matchPendingUnits(inA), TWICE).toEqual({ matched: 0, waiting: 1 });
+    expect(
+      await assignPendingUnitProject(inA, { ids: [id], subdivisionKey: HOUSES }),
+      TWICE,
+    ).toEqual({ assigned: 1, matched: 0, waiting: 1 });
+    expect(await twice(), TWICE).toEqual([]);
+  });
+
+  it("tu khop: of two imports at once on one unit in no row, the second reads what the first wrote", async () => {
+    // One unit under two spellings, each waiting with an open listing of its own.
+    const codes = [RACED, RACED.replaceAll("-", " - ")];
+    const ids: string[] = [];
+    for (const code of codes) {
+      const id = await waits(code, HOUSES);
+      await offerWaiting(id);
+      ids.push(id);
+    }
+    let finish!: () => void;
+    const held = new Promise<void>((r) => (finish = r));
+    let reach!: () => void;
+    const reached = new Promise<void>((r) => (reach = r));
+    const first = inA(async (c) => {
+      const found = await lookupManyInCompany((fn) => fn(c), [codes[0]!]);
+      reach();
+      await held;
+      return found;
+    });
+    await Promise.race([reached, first]);
+    const second = lookupManyInCompany(inA, [codes[1]!]);
+    // Long enough for the second to read what is on offer, were nothing to hold it.
+    setTimeout(finish, 500);
+    await Promise.all([first, second]);
+    expect(await twice(), `${TWICE}, from two imports at once`).toEqual([]);
+    expect([await standsOn(ids[0]!), await standsOn(ids[1]!)]).toEqual([
+      `${HOUSES}/${RACED}`,
+      null,
+    ]);
   });
 
   it("tu khop: a later catalog load matches the unit that has a project and leaves the one without", async () => {
