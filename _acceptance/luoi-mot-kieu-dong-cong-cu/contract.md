@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ui]
 screens: [inventory, contacts, sent, company-layer]
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-19
 design_doc: _acceptance/luoi-mot-kieu-dong-cong-cu/design.md

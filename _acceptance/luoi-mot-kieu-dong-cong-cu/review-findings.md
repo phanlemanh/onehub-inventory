@@ -1,4 +1,4 @@
-# Review findings: luoi-mot-kieu-dong-cong-cu (round 3)
+# Review findings: luoi-mot-kieu-dong-cong-cu (round 4)
 
 ## Trong hợp đồng
 
@@ -8,7 +8,7 @@ Không có.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Merge e4fe838c dropped the '- files: design/decisions.yaml' line from the BH-7 release-note entry**
+- **Merge e4fe838c dropped the '- files: design/decisions.yaml' line from the BH-7 release-note entry (r3)**
   Người dùng thấy gì: Người dùng ứng dụng không thấy gì khác. Chỉ người đọc ghi chú phát hành sẽ không biết mục về dòng công cụ bảng đã đổi sổ quyết định thiết kế.
   Căn cứ: Đây là thiếu sót trong ghi chú nội bộ, không ảnh hưởng màn hình hay dữ liệu, và bổ sung sau rất rẻ.
   file: `design/release-notes.md`
