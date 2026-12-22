@@ -15,3 +15,19 @@ Ca không tất định: ở lượt trước (202f0ea) «ngan truoc hydrate» k
 đỏ 15 / 16. Lần bấm rơi sau khi trang hydrate xong dù các mảnh mã bị giữ 1,5 s.
 
 Giới hạn của bàn: `pha.sh` đếm thông điệp ghim theo lô, không giữ thông điệp của từng ca.
+
+## Ca «ngan khi chua co trang» đỏ 2 trên 80 dưới tải (22/12, 0f9695523)
+
+Chạy ca này 20 lần ở bốn khổ, bóp CPU ×4, 8 worker. Hai lượt đỏ `ngan khong mo`; vết ghi của cả hai kể cùng một chuyện
+(giây tính theo đồng hồ của vết ghi):
+
+| | [360], lần 16 | [414], lần 9 |
+| --- | --- | --- |
+| Ca gỡ `<html>` | 41,69–41,70 | 48,61–48,62 |
+| React của trang hỏng: `pageError … null (reading 'insertBefore')` | 41,80 | 48,82 |
+| `openSheet` thấy lại `data-hydrated` | 42,25 | 49,19 |
+| Bấm nút, một lần | 42,27–42,35 | 49,20–49,35 |
+| Hết 20 giây không có ngăn | 62,36 | 69,38 |
+
+`openSheet` làm đúng; trang hỏng vì ca gỡ gốc khỏi một trang React đang sống. Ngoài đời `<html>` chỉ vắng trước khi có
+React. Từ 4dcd3f8ab ca chạy trên một trang tĩnh và kiểm rằng `<html>` vắng thật lúc gọi hàm chờ.
