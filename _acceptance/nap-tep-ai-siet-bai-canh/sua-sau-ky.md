@@ -27,14 +27,21 @@ Dòng đếm của `e9_cach_ly`, chạy nguyên văn trên cây đã gộp:
 
 Phần chạy bộ cách ly của E9 trên DB do lượt ghim lại chạy ở máy phụ.
 
-## Hàng ZL-1 (PR #399), 2026-12-22 — chưa ghim lại
+## Ghim lại cho hàng ZL-1 (PR #399), 2026-12-22
 
-Bảng quyền API nay dựng thêm cửa Zalo của sàn, nên bài đọc `paths` của E8 đòi canh `src/modules/messaging/**`. Hồ sơ phải
-ghim lại một lần, sát lúc #399 gộp; số ca đếm lại trên cây đã gộp trước khi ghim.
+Bảng quyền API nay dựng thêm cửa Zalo của sàn, nên bài đọc `paths` của E8 đòi canh `src/modules/messaging/**`. Số ca cách
+ly cũng đã tăng ở nhánh chính và ở hàng này. Hồ sơ ghim lại trên cây đã gộp main `6d751a4f`.
 
 | Chỗ | Người dùng thấy khác gì | Phép |
 | --- | --- | --- |
 | `evals.yaml` E8 `paths`: thêm `src/modules/messaging/**` ngay sau `src/modules/metrics/**` | Không: E8 chạy thêm khi mã Zalo đổi | Studio đồng ý lúc 14:26 ngày 22/12 (07:26Z), G chuyển lời |
+| `rang/chay.sh` `CACH_LY_CA` 70 → 80 và dòng chú thích trên nó | Không: số ca cách ly ghim đúng cây đã gộp | Studio đồng ý ngày 22/12, G chuyển lời; điều kiện: số lấy từ dòng cuối của lượt chạy thật, nêu tên từng ca thêm |
 
-Còn lại cho lượt ghim ấy, chưa sửa: `CACH_LY_CA` ở `rang/chay.sh` vẫn là 70, trong khi nhánh chính đã có 79 ca trước hàng
-này và ZL-1 thêm một ca (`zalo-theo-san`). Đếm trên cây đã gộp rồi mới sửa, có lời đồng ý riêng.
+Dòng cuối của `bash db/scripts/cach-ly.sh` chạy thật trên cây đã gộp, ngay trước lượt ghim: `cach-ly: 80 ca đạt, vai
+quy_hang_app, nối bằng quy_hang_login`. Mười ca thêm kể từ 70, đều thuộc mảng `CA_SQL` (52 → 62):
+
+| Ca | Từ hàng |
+| --- | --- |
+| `du-an-cho-theo-san` | DT-5 (#377) |
+| `ghi-cuoc-goi-Talked`, `ghi-cuoc-goi-OwnerPaused`, `ghi-cuoc-goi-DetailsCompleted`, `ghi-cuoc-goi-DepositFell`, `ghi-cuoc-goi-OwnerResumed`, `ghi-cuoc-goi-StillPaused`, `ghi-cuoc-goi-OwnerChangedMind`, `ghi-cuoc-goi-WantsToRelist` | DT-2 và DT-3 (#390) |
+| `zalo-theo-san` | ZL-1 (#399) |
