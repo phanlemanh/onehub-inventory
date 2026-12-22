@@ -735,8 +735,11 @@ async function learnAtEnd(
   const cellLayer = await readLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
   // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
+  // The rule reads the layer the preview read (`file.layer`, as writeFileNotes does): the layer read after this import
+  // made its fields already holds the file's note column as a field, so the note would lose its column and the file's
+  // own note, and a cell the preview kept whole would split here (nap-tep-co-khong-giu-chu, E3 on a new yes-or-no field).
   const { whole } = fileNoteRulesOf(file.columns, input.allNewFieldCells ?? {}, {
-    layer: cellLayer,
+    layer: file.layer,
     today: today(),
   });
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
