@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: c51f7573ef9e8dcfa64e9dc4c2af301630def9ea
+verified_commit: 36cac75026c05f28f340437caeaa5d6e9a3eeafb
 human_signoff:
 ---
 
@@ -226,3 +226,7 @@ Round 1: bản chấm lượt 1 trả về — bằng chứng màn hình chưa �
 Round 2: E9, E11 failed — E9: bài cũ tests/luoi-mot-kieu.test.tsx vẫn mang chữ «Cột» ở 5 dòng chưa nằm trong danh sách miễn; E11: ngăn hồ sơ mở trên /sent che nút «Gửi căn». Returned to implementation.
 Round 3: cả 12 eval đạt; lệnh hồi quy `DATABASE_URL= make e2e` đỏ cả bộ bài trình duyệt, nên lượt ấy bị trả về. Ghi chú của commit c51f7573 cho biết máy tính xách tay đã ngủ khi gập nắp trong lúc bộ bài đang chạy.
 Round 4: chạy lại ba lệnh hồi quy trên c51f7573, cả ba đạt; 12 eval mang sang từ round 3.
+
+### Re-pin lần 1 — 2026-12-22, do main moved to 40202dc6 (#394, #401): its files meet the paths of E8 and E9; the comparison pin moved with it
+run_id: repin-20261222T045226Z-69459
+sha: 36cac75026c05f28f340437caeaa5d6e9a3eeafb · suites: 3 lệnh exit 0 · evals: 11/11 eval máy đạt kỳ vọng · ngoài làn máy: E11 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/luoi-mot-kieu-dong-cong-cu/rang/chay.sh)
