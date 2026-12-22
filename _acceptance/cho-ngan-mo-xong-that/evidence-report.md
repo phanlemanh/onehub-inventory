@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: dba9fe4c6089744f5dfa803804262208c2effe7a
+verified_commit: 8deb1f3162f9e7c58c30915c8922bef8e0fadf69
 human_signoff: Phan Le Manh 2026-12-22
 ---
 
@@ -171,3 +171,7 @@ Round 1: E2, E3, E8 failed. E2: ca đối chứng hàm cũ «ngan mo khi khung t
 Round 2: E1–E8 đều đạt. Lệnh suite `DATABASE_URL= make e2e` đỏ một bài, tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts «AC-9 · phone and keys» khổ 1440, chưa xác định nguyên nhân.
 
 Round 3: `make check`, `npm run build` và `DATABASE_URL= make e2e` đều xanh. E1–E8 mang sang từ vòng 2. Lượt e2e xanh này không giải thích được vì sao bài ở vòng 2 đỏ.
+
+### Re-pin lần 1 — 2026-12-22, do gộp đầu của #411 vào nhánh sau chữ ký
+run_id: repin-20261222T131054Z-55951
+sha: 8deb1f3162f9e7c58c30915c8922bef8e0fadf69 · suites: 3 lệnh exit 0 · evals: 8/8 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/cho-ngan-mo-xong-that/rang/tron-bo.sh)
