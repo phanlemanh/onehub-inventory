@@ -11,7 +11,7 @@ SPEC=tests/e2e-db/them-can-theo-vi-tri.spec.ts
 # The older tests are compared with this fixed commit: the tip of row DT-9 (#404, with
 # row NT-D in it), which this branch is built on. It moves
 # only in a commit that merges a newer base, since a merge-base would move onto the branch once it merges.
-BASE=988967213e3edd62aabf14372110958e49e72637
+BASE=1e1deb3f6401ec24a53d13a90b3a13b832dd4de8
 OUT=.acceptance-runs/them-can-theo-vi-tri
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane I has its own Postgres on 5591.
