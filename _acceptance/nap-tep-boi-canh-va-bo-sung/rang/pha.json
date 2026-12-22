@@ -268,14 +268,14 @@
  {
   "eval": "E9",
   "file": "src/modules/listings/unit-attributes.ts",
-  "from": "  if (own === null || (source === \"Supplemented\" && catalogValue !== null))",
+  "from": "  if (own === null || (supplied && catalogValue !== null))",
   "to": "  if (own === null)",
   "says": "catalog value hidden by a supplemented one"
  },
  {
   "eval": "E9",
   "file": "src/modules/listings/unit-attributes.ts",
-  "from": "  if (own === null || (source === \"Supplemented\" && catalogValue !== null))",
+  "from": "  if (own === null || (supplied && catalogValue !== null))",
   "to": "  if (own === null || (source !== \"Typed\" && catalogValue !== null))",
   "says": "answered stories replaced by the catalog"
  },
@@ -312,5 +312,6 @@
 {"eval": "E6", "file": "src/modules/company-config/match-hold.ts", "from": "select pg_advisory_xact_lock(", "to": "select (", "says": "an assignment did not wait for the pass"},
 {"eval": "E1", "file": "src/modules/imports/file-context.ts", "from": "return isFormulaError(text) ? \"\" : text;", "to": "return text;", "says": "a formula's error was read as a word of the file"},
 {"eval": "E1", "file": "src/modules/imports/file-context.ts", "from": "!(noProject && isWider(c))", "to": "true", "says": "a formula's error was filled in like an empty cell"},
-{"eval": "E6", "file": "src/modules/imports/file-context.ts", "from": "return isFormulaError(text) ? \"\" : text;", "to": "return text;", "says": "a formula's error became a name"}
+{"eval": "E6", "file": "src/modules/imports/file-context.ts", "from": "return isFormulaError(text) ? \"\" : text;", "to": "return text;", "says": "a formula's error became a name"},
+{"eval": "E9", "file": "src/modules/listings/unit-attributes.ts", "from": "field === \"propertySubType\" && source === \"Supplemented\";", "to": "source === \"Supplemented\";", "says": "a source moved a value the machine never supplies"}
 ]
