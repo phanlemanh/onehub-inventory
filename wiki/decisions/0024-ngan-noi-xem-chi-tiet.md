@@ -60,4 +60,5 @@ còn lại dưới dạng nút ghim.
 - Đã gửi, Liên hệ, Hôm nay, Thành viên mở chi tiết bằng chính ngăn này khi tới lượt; không màn nào dựng ngăn riêng (rào
   `tests/behavior-guard.test.ts`).
 - Khung chi tiết là khuôn của kho: đổi ở một chỗ, áp mọi nơi đang dùng (quyết định 0023, điều 8).
-- Hàng 2a (dùng tay như Sheet) đặt các nút Lọc, Cột, Toàn màn sát ô tìm để ngăn không che.
+- Hàng 2a (dùng tay như Sheet) đặt các nút Lọc, Cột, Toàn màn sát ô tìm để ngăn không che. Từ hàng BH-7 nút cột nằm trong «Hiển thị» ở bên
+  phải dòng công cụ; dòng công cụ co theo ngăn nên ngăn vẫn không che nút nào.

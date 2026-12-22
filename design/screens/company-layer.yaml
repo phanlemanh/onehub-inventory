@@ -25,7 +25,7 @@ vao: readCompanyLayer
 # prettier-ignore
 nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, assignPendingUnitProject, matchPendingUnits, setFeeSchedule]
 mo_san: [addCompanyLayer]
-nut_chung: [Lọc, Cột, Toàn màn hình]
+nut_chung: [Lọc, Hiển thị, Toàn màn hình]
 hien:
   - CompanyLabel
   - CustomField

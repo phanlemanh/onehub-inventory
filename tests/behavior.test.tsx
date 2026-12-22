@@ -186,8 +186,12 @@ function assertHeader(container: HTMLElement, status: RegionStatus): void {
   if (rows && !count) throw new Error(`header lost count: ${status}`);
 }
 
+/** Where the region's own button stands: beside «Hiển thị» on the grid's line (row BH-7), or on a region with no grid. */
+const ACTION =
+  '[data-slot="region-toolbar"] [role="group"] button:not([data-slot="display-menu"]), [data-slot="region-action"]';
+
 function assertActionHidden(container: HTMLElement): void {
-  if (container.querySelector('[data-slot="region-action"]')) {
+  if (container.querySelector(ACTION)) {
     throw new Error("action shown without permission");
   }
 }

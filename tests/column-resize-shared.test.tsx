@@ -75,6 +75,8 @@ interface Table {
   name?: string;
   display?: boolean;
   actions?: boolean;
+  /** How many of the columns it has; all of them when not said. */
+  columns?: number;
   onViewChange?: (view: unknown) => void;
 }
 const tables = (list: Table[]) => (
@@ -83,7 +85,7 @@ const tables = (list: Table[]) => (
       <div key={t.id} data-table={t.id}>
         <DataRegion
           title={t.id}
-          columns={COLUMNS}
+          columns={COLUMNS.slice(0, t.columns)}
           rows={ROWS}
           emptyWhy="x"
           resizeName={t.name}
@@ -189,6 +191,20 @@ describe("two named tables on one page (AC-10)", () => {
     expect(widths("hai")).toEqual(hai);
   });
 
+  // Row BH-7: one component draws the five tables of Cài đặt, and opening another part changes its name in place.
+  it("a table whose name changes in place takes the new name's widths, and gets its own back", () => {
+    const part = (name: string) => tables([{ id: "mot", name }]);
+    const page = render(part("layer-labels"));
+    const first = widths("mot");
+    press("mot", "Dự án", "ArrowRight", 3);
+    const dragged = widths("mot");
+    expect(() => checkStill("mot", "its own drag", first)).toThrow(/^table mot moved with/);
+    page.rerender(part("layer-fields"));
+    checkStill("mot", "the widths of layer-labels", first);
+    page.rerender(part("layer-labels"));
+    checkStill("mot", "a visit to layer-fields", dragged);
+  });
+
   it("break: one place for both tables moves the second with the first", () => {
     render(tables(TWO.map((t) => ({ ...t, name: "chung" }))));
     const second = widths("hai");
@@ -276,6 +292,49 @@ describe("a table with a «…» column (AC-10, AC-6)", () => {
         before.filter((id) => id !== "Listing.buildingName"),
       ),
     ).toThrow(/^frozen columns changed by a drag: /);
+  });
+});
+
+// Row BH-7: with both its columns frozen, a table of two had nobody to give room or take it.
+describe("a table of two columns (BH-7 · AC-10)", () => {
+  const SHORT: Table = { id: "ngan", name: "ngan", actions: true, columns: 2 };
+  const [FIRST, SECOND] = ["Listing.unitNumber", "Listing.buildingName"] as const;
+  const frozen = (id: string) =>
+    [...box(id).querySelectorAll<HTMLElement>('thead tr:first-child th[data-pinned="start"]')].map(
+      (th) => th.dataset["colId"]!,
+    );
+  const total = () => Object.values(widths("ngan")).reduce((sum, w) => sum + w, 0);
+  function checkScrolls(id: string): void {
+    const free = edges(id).filter((e) => !e.closest("th")!.hasAttribute("data-pinned"));
+    if (free.length === 0) throw new Error(`table ${id}: every column stands still`);
+  }
+
+  it("keeps the first frozen; the second takes its drag and fills the grid when the first gives room", () => {
+    render(tables([SHORT, { id: "bon", name: "bon", actions: true }]));
+    checkScrolls("ngan");
+    expect(frozen("ngan")).toContain(FIRST);
+    expect(frozen("ngan")).not.toContain(SECOND);
+    // A longer table keeps its first two.
+    expect(frozen("bon")).toEqual(expect.arrayContaining([FIRST, SECOND]));
+
+    // Stretched by the browser until a drag, so what stood on screen is read off the edges.
+    const drawn = (title: string) => Number(edge("ngan", title).getAttribute("aria-valuenow"));
+    const [first, second] = [drawn("Căn"), drawn("Toà")];
+    press("ngan", "Toà", "ArrowRight", 3);
+    expect(drawn("Toà")).toBe(second + 48);
+    expect(drawn("Căn")).toBe(first);
+    press("ngan", "Toà", "Enter");
+
+    press("ngan", "Căn", "ArrowLeft", 3);
+    expect(drawn("Căn")).toBe(first - 48);
+    expect(drawn("Toà")).toBe(second + 48);
+    expect(total()).toBeCloseTo(gridWidth, 0);
+  });
+
+  it("break: a table whose columns all stand still is caught", () => {
+    render(tables([SHORT]));
+    for (const e of edges("ngan")) e.closest("th")!.setAttribute("data-pinned", "start");
+    expect(() => checkScrolls("ngan")).toThrow("table ngan: every column stands still");
   });
 });
 

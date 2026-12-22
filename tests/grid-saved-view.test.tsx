@@ -13,7 +13,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { typedColumn, type FieldKey } from "../src/components/candidate/column-kind";
-import { DataRegion, type GridRow } from "../src/components/candidate/data-region";
+import { DataRegion, GRID_COPY, type GridRow } from "../src/components/candidate/data-region";
 import {
   EMPTY_VIEW,
   filterRows,
@@ -256,11 +256,11 @@ describe("reports each change", () => {
     expect(last(spy).sort).toEqual([{ field: "Listing.listPrice", direction: "desc" }]);
     cells += 1;
 
-    fireEvent.click(screen.getByRole("button", { name: "Nhóm theo Toà" }));
+    openMenu(screen.getByRole("button", { name: GRID_COPY.sheet.display }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Nhóm theo Toà" }));
     expect(last(spy).grouped).toBe(true);
     cells += 1;
 
-    openMenu(screen.getByRole("button", { name: "Cột" }));
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Dự án" }));
     expect(last(spy).hidden).toEqual(["Listing.subdivisionName"]);
     cells += 1;
