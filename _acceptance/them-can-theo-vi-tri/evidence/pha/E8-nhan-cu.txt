@@ -1,0 +1,8 @@
+case: E8-nhan-cu
+broken: the search input's hint says the old word
+files: src/modules/listings/ui/place-copy.ts
+command: npx vitest run --coverage.enabled=false tests/them-can-theo-vi-tri-man.test.tsx -t AC-8 · the word is Căn
+exit: 1
+pinned: the old word is back
+said: AssertionError: the old word is back: draft: empty: Căn | Mã căn, dự án hoặc toà | : expected true to be false // Object.is equality
+result: red as pinned
