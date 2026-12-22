@@ -69,16 +69,19 @@ const INJECT = {
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (cb) => raf(() => setTimeout(() => raf(cb), ms));
     }, ${ms});`,
-  // Only the toast's fade is stretched; its slide keeps sonner's 400 ms.
+  // Only the toast's fade is stretched; its slide keeps sonner's 400 ms. Set inline with !important on each toast as it
+  // mounts, so no stylesheet and no re-render of the page can take it back.
   SLOW_TOAST: () => `await page.addInitScript(() => {
-      const add = () => {
-        const style = document.createElement("style");
-        style.textContent =
-          "[data-sonner-toast]{transition:transform 400ms, opacity 8s, height 400ms, box-shadow 200ms !important}";
-        document.head.appendChild(style);
-      };
-      if (document.head) add();
-      else document.addEventListener("DOMContentLoaded", add);
+      const slow = (el) =>
+        el.style.setProperty("transition", "transform 400ms, opacity 8s, height 400ms, box-shadow 200ms", "important");
+      new MutationObserver((list) => {
+        for (const m of list)
+          for (const n of m.addedNodes) {
+            if (n.nodeType !== 1) continue;
+            if (n.matches("[data-sonner-toast]")) slow(n);
+            n.querySelectorAll("[data-sonner-toast]").forEach(slow);
+          }
+      }).observe(document, { childList: true, subtree: true });
     });`,
 };
 

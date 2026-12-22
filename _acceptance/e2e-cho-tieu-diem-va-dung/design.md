@@ -81,7 +81,7 @@ reporter (JSON ra tệp) và đường tuyệt đối của `globalSetup`. Kết
 đúng ca ấy.
 
 - `DELAY_RAF=150`: bọc `requestAnimationFrame` để mỗi callback chạy trễ 150 ms, giống máy tải cao (dùng cho AC-1, AC-3).
-- `SLOW_TOAST`: thêm một thẻ style kéo dài riêng chuyển cảnh độ mờ của `[data-sonner-toast]` thành 8 s, giữ
+- `SLOW_TOAST`: đặt inline, `!important`, lên mỗi `[data-sonner-toast]` lúc nó gắn vào trang, chuyển cảnh độ mờ 8 s, giữ
   transform 400 ms (dùng cho AC-5). Phép tiêm này phải riêng cho toast: `DELAY_RAF` không chạm `data-mounted` của
   sonner, vì sonner bật thuộc tính ấy trong một effect của React, không qua `requestAnimationFrame`. Kéo dài độ mờ
   giữ đúng cơ chế lỗi: phép quét chạy khi độ mờ còn thấp. Đổi lại, lời chờ mới phải đợi đủ 8 s, nên ca sửa chạy lâu

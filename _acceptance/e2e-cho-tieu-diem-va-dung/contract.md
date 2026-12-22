@@ -44,7 +44,7 @@ kiểm, không đổi mã sản phẩm.
   - Then: chỗ ấy cũng chờ bảng nhận tiêu điểm trước phím, bằng cùng hàm `gridHasKeys`. Hàm ấy chứa `toBeFocused()` trên
     đúng phần tử bảng nhận phím và không chứa `waitForTimeout(` hay `setTimeout(`. Bảng quét lớp (AC-4) liệt cả hai chỗ.
     Trong trình duyệt, bản sửa bỏ riêng lời chờ trước ArrowDown, dưới cùng phép làm chậm khung hình của AC-1, đỏ ở bước
-    chờ ô kế được chọn (`data-cell-focused`): bản trên nhánh chính đỏ ngay ở Space nên không chạm được chỗ này.
+    chờ ô kế (căn 1202) được chọn: bản trên nhánh chính đỏ ngay ở Space nên không chạm được chỗ này.
 - **AC-3** — phím mũi tên chờ dòng đầu của danh sách trạng thái nhận tiêu điểm
   - Given: ca «AC-9 · phone and keys» ở khổ 1440, mỗi `requestAnimationFrame` trễ 150 ms.
   - When: bài mở danh sách trạng thái bằng phím (Enter, rồi sau đó Space) và bấm phím kế.

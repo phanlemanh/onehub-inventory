@@ -38,9 +38,9 @@ case "${1:-}" in
   E2)
     node "$R/kiem-lop.mjs" --lop A
     node "$R/kiem-lop.mjs" --thu
-    # Row 2 in the browser: the fix without its wait before ArrowDown goes red at the focused cell under late frames.
+    # Row 2 in the browser: the fix without its wait before ArrowDown goes red at the next cell (1202) under late frames.
     chay space-bo-hang2 space moi-bo-hang2 DELAY_RAF=150 --project 1440
-    node "$R/ket.mjs" do "$LOG/space-bo-hang2.log" data-cell-focused
+    node "$R/ket.mjs" do "$LOG/space-bo-hang2.log" "/^1202$/"
     ;;
   E3) hai_chieu ac9 DELAY_RAF=150 1440 status=Active ;;
   E4)
