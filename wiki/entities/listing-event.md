@@ -26,6 +26,8 @@ chào vẫn là nguồn giá trị; sổ việc chỉ kể lại lịch sử, kh
 - Giữ cũ → mới chỉ cho trường trong danh sách cho phép (giá, trạng thái, giá trị chọn sẵn, số, ngày, năm giá trị riêng
   và tám giá trị đất, đường của hàng DT-8 kèm nguồn, mã căn); trường khác, chữ tự do và trường hàng sau thêm vào chỉ ghi
   «đã đổi».
+- Ngoại lệ duy nhất cho chữ tự do (quyết định 0100): việc «Tạo lần chào» của căn nạp từ tệp mang thêm chữ trạng thái như
+  tệp ghi, khi chữ ấy khác tên trạng thái căn nhận và luật che không thấy số điện thoại hay tên người trong ô.
 - Lần chào có trước sổ không được dựng lại việc cũ; lịch sử của nó nói «Việc trước ngày … chưa được ghi».
 
 ## Where in the code
@@ -37,3 +39,4 @@ chào vẫn là nguồn giá trị; sổ việc chỉ kể lại lịch sử, kh
 ## History
 
 - 2026-11-29 — hàng 3c `lich-su-cua-can` thêm khái niệm, bảng và luật ghi (quyết định 0057).
+- 2026-12-22 — hàng NT-S `nap-tep-trang-thai-da-giao-dich` cho việc tạo giữ chữ trạng thái gốc của tệp (quyết định 0100).

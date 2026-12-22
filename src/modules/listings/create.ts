@@ -29,6 +29,8 @@ export interface NewListing {
   furnished: "Furnished" | "Partially" | "Unfurnished" | null;
   occupantType: "Owner" | "Tenant" | "Vacant" | null;
   withdrawnReason: "sold_elsewhere" | "owner_changed_mind" | "unreachable" | null;
+  /** Row NT-S: the status as the file wrote it, already past the import's redaction rule; only the history keeps it. */
+  statusWritten?: string | null;
   legalStatus: string | null;
   financing: string | null;
   customFields: Record<string, unknown>;
@@ -121,7 +123,13 @@ export async function createListings(
     // Row 3c: each new listing's history starts with its one «Tạo lần chào», in the same transaction.
     // A listing added by hand (row 12) carries no import run, so its source is «Typed».
     const source: CreatedSource =
-      importRunId === null ? { kind: "Typed" } : { kind: "File", importRunId };
+      importRunId === null
+        ? { kind: "Typed" }
+        : {
+            kind: "File",
+            importRunId,
+            ...(l.statusWritten ? { statusWritten: l.statusWritten } : {}),
+          };
     await recordListingEvents(c, l.id, [createdEvent(source)]);
     created.push(l.id);
   }
