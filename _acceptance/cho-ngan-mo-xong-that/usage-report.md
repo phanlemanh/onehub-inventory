@@ -38,3 +38,40 @@ wall: 4094s
 - **claude-haiku-5-5**: 7 agent · 52 calls · out 51,179 · in 104 · cache_read 2,525,174 · cache_create 342,096
 - **claude-sonnet-5-6**: 7 agent · 20 calls · out 35,070 · in 40 · cache_read 640,039 · cache_create 424,945
 - **claude-opus-5-6**: 3 agent · 20 calls · out 36,012 · in 42 · cache_read 1,448,420 · cache_create 399,045
+### S4 round 2 — wf_e1a94bd3-7a6 (17 agent, 136,373 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 27 | 25,771 | 54 | 1,565,338 | 2600 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 21 | 20,115 | 42 | 1,134,386 | 1875 |
+| synthesize:report | claude-sonnet-5-6 | 14 | 18,399 | 28 | 1,532,505 | 118 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 17 | 17,919 | 34 | 861,464 | 1426 |
+| review:measurement | claude-opus-5-6 | 7 | 12,690 | 14 | 628,694 | 126 |
+| review:bugs | claude-opus-5-6 | 6 | 11,016 | 12 | 482,949 | 176 |
+| review:conventions | claude-opus-5-6 | 6 | 10,285 | 12 | 512,040 | 172 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 6,563 | 6 | 96,177 | 50 |
+| triage | claude-sonnet-5-6 | 2 | 3,910 | 4 | 40,421 | 25 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 2 | 3,338 | 4 | 38,350 | 74 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 2 | 2,584 | 4 | 38,143 | 65 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 918 | 4 | 38,094 | 30 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 2 | 667 | 4 | 38,143 | 101 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 2 | 615 | 4 | 38,143 | 75 |
+| machine:bash _acceptance/cho-ngan-mo-xong-that/r | claude-haiku-5-5 | 2 | 597 | 4 | 38,350 | 108 |
+| machine:make check | claude-haiku-5-5 | 2 | 585 | 4 | 34,554 | 284 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 401 | 4 | 33,481 | 6 |
+
+
+wall: 6792s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 10 | 73,109 | 3,824,965 | 6643 | 08:50:42 | 10:41:25 |
+| baseline | 1 | 6,563 | 96,177 | 50 | 08:50:42 | 08:51:33 |
+| review | 3 | 33,991 | 1,623,683 | 177 | 08:50:42 | 08:53:40 |
+| triage | 1 | 3,910 | 40,421 | 25 | 10:41:25 | 10:41:50 |
+| capture | 1 | 401 | 33,481 | 6 | 10:41:50 | 10:41:56 |
+| synthesize | 1 | 18,399 | 1,532,505 | 118 | 10:41:56 | 10:43:55 |
+
+- **claude-haiku-5-5**: 10 agent · 79 calls · out 73,109 · in 158 · cache_read 3,824,965 · cache_create 500,073
+- **claude-sonnet-5-6**: 4 agent · 21 calls · out 29,273 · in 42 · cache_read 1,702,584 · cache_create 311,145
+- **claude-opus-5-6**: 3 agent · 19 calls · out 33,991 · in 38 · cache_read 1,623,683 · cache_create 436,045
