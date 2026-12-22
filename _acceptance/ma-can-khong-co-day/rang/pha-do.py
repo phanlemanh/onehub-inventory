@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""The red side of the record ma-can-khong-co-day: breaks the product on purpose, runs the case that must see it, and
+looks for the sentence evals.yaml pins. A case counts as red only when the run fails AND its output carries the sentence.
+Every case works in its own copy of the tree under a temporary folder, so the worktree people work in is never edited;
+unit cases run three at a time, database and browser cases one at a time (they share one
+Postgres).
+Usage: python3 pha-do.py <folder for the outputs> [unit|db|web|<case>...]; DB_LANE and DB_PORT as chay.sh.
+Exit 0 when all are red.
+"""
+import concurrent.futures
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+FILE = "src/modules/catalog/catalog-file.ts"
+CODE = "src/modules/catalog/unit-code.ts"
+RESOLVE = "src/modules/catalog/resolve.ts"
+LOAD = "db/scripts/nap-danh-muc.ts"
+M068 = "db/migrations/068_can_khong_co_day.sql"
+TREE = "src/modules/listings/ui/geo-tree.ts"
+ROWS = "src/modules/listings/ui/inventory-rows.ts"
+NAMES = "src/modules/listings/unit-codes.ts"
+REPORT = "src/modules/listings/messages.ts"
+GUESS = "src/modules/listings/field-set.ts"
+PUBLIC = "src/modules/sharing/public-unit.ts"
+T = "tests/ma-can-khong-co-day"
+DBT = "tests/db/ma-can-khong-co-day.db.test.ts"
+KINDS = ("unit", "db", "web")
+WEB = "tests/e2e-db/ma-can-khong-co-day.spec.ts"
+OLD = "tests/ma-can-thap-tang.test.ts"
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+
+
+def unit(file: str, title: str) -> list[str]:
+    return ["npx", "vitest", "run", "--coverage.enabled=false", file, "-t", title]
+
+
+def db(title: str) -> list[str]:
+    return ["npx", "vitest", "run", "--config", "vitest.db.config.ts", "--coverage.enabled=false", DBT, "-t", title]
+
+
+def web(title: str) -> list[str]:
+    return ["npx", "playwright", "test", "-c", "playwright.db.config.ts", WEB, "-g", title, "--project=1440", "--reporter=line"]
+
+
+# case: (what is broken, [(file, text, text instead)], command, the pinned sentence as a pattern)
+CASES = {
+    "E1-so-khong-o-cuoi-ma": (
+        "the number is not compared with the end of the code",
+        [(FILE, '      this.fail(`${at}.number`, "number is not the end of the code");', "      void 0;")],
+        unit(f"{T}.test.ts", "tep sai"), r"number is not the end of the code accepted"),
+    "E1-trung-phan-biet-hoa": (
+        "two codes are one only when their case is the same",
+        [(FILE, "if (codeOk && this.codes.has(whole)) ", "if (codeOk && this.codes.has(code)) ")],
+        unit(f"{T}.test.ts", "tep sai"), r"same code in two cases accepted"),
+    "E2-them-khuon": (
+        "the reader takes a row written with a dash in it",
+        [(CODE, r"/^[A-Z]{1,3}\d{0,3}[A-Z]?-\d{1,3}[A-Z]?$/", r"/^[A-Z]{1,3}-?\d{0,3}[A-Z]?-\d{1,3}[A-Z]?$/")],
+        unit(f"{T}.test.ts", "doc ma"), r"old code reads differently: LK-9M-101"),
+    "E3-day-an": (
+        "a unit without a row gets a row of its own",
+        [(FILE, """    this.unit(u, number, code, {
+      subdivisionKey: this.project,
+      ...(u.complex !== undefined ? { complexKey: u.complex as string } : {}),
+    });""", "    this.unit(u, number, code, this.building(`DAY ${whole}`, u.complex as string | undefined)!);")],
+        db("nap"), r"load added a building"),
+    "E3-ma-goc-chu-thuong": (
+        "the original code is stored in small letters",
+        [(FILE, "this.alias(unit.unitKey, `${place.subdivisionKey}/${code}`);",
+          "this.alias(unit.unitKey, `${place.subdivisionKey}/${code}`.toLowerCase());")],
+        db("nap"), r"original code changed"),
+    "E3-khoa-giu-hoa-thuong": (
+        "the unit's key keeps the case of its code",
+        [(FILE, "const natural = `${place.subdivisionKey}-${code}`.toLowerCase();",
+          "const natural = `${place.subdivisionKey}-${code}`;")],
+        db("nap"), r"same code in two loads made two units"),
+    "E3-khong-so-du-an": (
+        "a unit already there is known by its key alone",
+        [(LOAD, "    if (was.subdivision_key !== u.subdivisionKey)\n", "    if (was.subdivision_key === null)\n")],
+        db("nap"), r"unit of another project taken as known"),
+    "E4-bo-khoa-du-an": (
+        "nothing points a unit to its project",
+        [(M068, "  add constraint catalog_units_project_fk foreign key (subdivision_key) references catalog_nodes (project_slug),\n", "")],
+        db("rang buoc"), r"unit without a building points to no project"),
+    "E4-bo-khoa-phan-khu": (
+        "nothing points a unit to a complex of its project",
+        [(M068, """catalog_nodes (project_slug),
+  add constraint catalog_units_complex_of_project foreign key (complex_key, subdivision_key)
+    references catalog_nodes (slug, subdivision_slug);""", "catalog_nodes (project_slug);")],
+        db("rang buoc"), r"complex of another project accepted"),
+    "E5-bo-loc-du-an": (
+        "a code is found in any project",
+        [(RESOLVE, "(select f.subdivision_key from catalog_units f where f.unit_key = ${key}) = $2",
+          "$2::text is not null")],
+        db("tra ma"), r"code found a unit of another project"),
+    "E5-can-ho-thang": (
+        "an apartment wins when a unit in no row has the same code",
+        [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
+        db("tra ma"), r"apartment-like code matched another project"),
+    "E7-loc-ca-du-an": (
+        "a complex with units in no row filters by its project alone",
+        [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", "    void outsideComplex;")],
+        unit(f"{T}-noi.test.ts", "noi"), r"opening a complex shows the whole project"),
+    "E7-khoa-thieu-phan-khu": (
+        "a complex's place key does not say the complex",
+        [(TREE, "      key: keyOf(project.name, name),\n", "      key: keyOf(project.name),\n")],
+        unit(f"{T}-noi.test.ts", "noi"), r"two complexes read as one place"),
+    "E7-doi-khoa-noi-cu": (
+        "a building's place key is written in another order",
+        [(TREE, 'key: keyOf(place.project, place.complex ?? "", place.building),',
+          'key: keyOf(place.project, place.building, place.complex ?? ""),')],
+        unit(f"{T}-noi.test.ts", "noi"), r"old place address opens another place"),
+    "E7-nhom-thieu-du-an": (
+        "a group is known by its complex alone",
+        [(ROWS, "      key: JSON.stringify([project, complex]),", "      key: complex || project,")],
+        unit(f"{T}-nhom.test.ts", "nhom"), r"two projects share one group"),
+    "E8-ten-ghep-toa": (
+        "a unit is named by its building and number only",
+        [(NAMES, """              (select split_part(a.value, '/', 2) from catalog_aliases a
+                where a.object_key = cu.unit_key and a.kind = 'ma_goc' and a.retired_at is null
+                order by a.first_seen, a.id limit 1),
+              cu.unit_number, cpu.raw_code""", "              cpu.raw_code")],
+        db("ten can"), r"unit has an empty name in the log"),
+    "E8-dong-toa-trong": (
+        "the report always has a building line",
+        [(REPORT, '    ...(r.building.trim() === "" ? [] : [`${r.buildingLabel}: ${r.building}`]),',
+          "    `${r.buildingLabel}: ${r.building}`,")],
+        unit(f"{T}-man.test.ts", "cau"), r"empty building line in the report"),
+    "E8-goi-y-thua-dau": (
+        "a suggestion joins a building the unit does not have",
+        [(ROWS, "    if (building && !suggestion", "    if (!suggestion")],
+        unit(f"{T}-bang-ca.test.ts", "bang ca"), r"bang ca: search names every kind of unit"),
+    "E8-doan-loai-hinh": (
+        "the subtype guess reads a building every unit has",
+        [(GUESS, "buildingName && foldBuilding(buildingName) ===", "foldBuilding(buildingName!) ===")],
+        unit(f"{T}.test.ts", "doan loai hinh"), r"subtype guess fails on a unit without a building"),
+    "E9-phan-khu-trong": (
+        "a complex with units in no row opens on nothing",
+        [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", '    if (!outsideComplex) filters[COMPLEX] = ["[MAU] Trống"];')],
+        web("places and groups"), r"complex \[MAU\] Phân khu A lists 0 units, expected 2"),
+    "E12-sua-ky-vong-cu": (
+        "an old test expects something else",
+        [(OLD, 'expect(a.unitKeys, "low-rise code refused").toEqual(["unt_a_lk05_12"]);',
+          'expect(a.unitKeys, "low-rise code refused").toEqual([]);')],
+        ["python3", str(ROOT / "_acceptance/ma-can-khong-co-day/rang/bai-cu.py"), "."],
+        r"old expectation changed: tests/ma-can-thap-tang\.test\.ts"),
+    "E13-lo-ma-can": (
+        "the customer text says the unit code",
+        [(PUBLIC, "    building: text(listing.buildingName),",
+          "    building: text(listing.buildingName) ?? text(listing.unitNumber),")],
+        unit(f"{T}-man.test.ts", "phan khach"), r"unit code in the customer text"),
+    "E13-toa-rong": (
+        "an empty building goes into the customer text",
+        [(PUBLIC, "    building: text(listing.buildingName),", '    building: listing.buildingName ?? "",'),
+         (PUBLIC, "      unit.building ? `", "      unit.building !== null ? `")],
+        unit(f"{T}-man.test.ts", "phan khach"), r"empty building in the customer text"),
+}
+
+
+def copy_tree(to: pathlib.Path) -> None:
+    """Every file git knows or would add, as it stands now; the packages are shared by a link."""
+    names = subprocess.run(["git", "ls-files", "-coz", "--exclude-standard", "--", ":(exclude)_acceptance", ":(exclude)wiki", ":(exclude)docs"],
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\0")
+    for name in filter(None, names):
+        if (ROOT / name).is_file():
+            (to / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, to / name)
+    (to / "node_modules").symlink_to((ROOT / "node_modules").resolve())
+
+
+def run(name: str, out: pathlib.Path) -> bool:
+    what, edits, cmd, pinned = CASES[name]
+    with tempfile.TemporaryDirectory(prefix=f"pha-{name}-") as tmp:
+        tree = pathlib.Path(tmp).resolve()
+        copy_tree(tree)
+        for f, old, new in edits:
+            text = (tree / f).read_text(encoding="utf-8")
+            if text.count(old) != 1:
+                print(f"{name}: the text to break is there {text.count(old)} times in {f}", file=sys.stderr)
+                return False
+            (tree / f).write_text(text.replace(old, new), encoding="utf-8")
+        env = {**os.environ, "DATABASE_URL": "", "DB_LANE": os.environ.get("DB_LANE", "b"),
+               "DB_PORT": os.environ.get("DB_PORT", "5584")}
+        done = subprocess.run(cmd, cwd=tree, capture_output=True, text=True, env=env)
+    said = re.sub(r"\x1b\[[0-9;]*m", "", done.stdout + done.stderr)
+    # A sentence quoted in the code excerpt of a failure is not the failure: drop those lines.
+    said = re.sub(r"(?m)^\s*>?\s*\d+ ?\|.*\n?", "", said)
+    found = re.search(pinned, said)
+    red = done.returncode != 0 and found is not None
+    at = said.rfind("\n", 0, found.start()) + 1 if found else 0
+    line = said[at:].split("\n", 1)[0].strip() if found else "the sentence is not in the output"
+    lines = [f"case: {name}", f"broken: {what}", f"files: {', '.join(dict.fromkeys(f for f, _, _ in edits))}",
+             f"command: {' '.join(cmd)}", f"exit: {done.returncode}", f"pinned: {pinned}", f"said: {line}",
+             f"result: {'red as pinned' if red else 'NOT PROVEN'}"]
+    (out / f"{name}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if not red:
+        print(said[-3000:], file=sys.stderr)
+    print("\n".join([lines[0], *lines[-2:], ""]), flush=True)
+    return red
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    out = pathlib.Path(sys.argv[1]).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    kind = {n: "db" if DBT in c[2] else "web" if WEB in c[2] else "unit" for n, c in CASES.items()}
+    asked = sys.argv[2:] or list(KINDS)
+    names = [n for n in CASES if n in asked or kind[n] in asked]
+    if unknown := set(asked) - {*KINDS, *CASES}:
+        print(f"pha-do: unknown case {', '.join(sorted(unknown))}", file=sys.stderr)
+        return 2
+    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(lambda n: run(n, out), [n for n in names if kind[n] == "unit"]))
+    results += [run(n, out) for n in names if kind[n] != "unit"]
+    print(f"pha-do: {sum(results)} of {len(results)} red as pinned")
+    return 0 if results and all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
