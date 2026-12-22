@@ -18,8 +18,8 @@ export interface Place {
 const LEADING_WORD = /^(toa|day)\s+(?=\S)/;
 
 /**
- * The text two spellings of one tower, or of one unit number, share (AC-5): without case, marks, spaces, the leading
- * the leading word, and leading zeros. Null when nothing is left to compare.
+ * The text two spellings of one tower, or of one unit number, share (AC-5): without case, marks, spaces, the word
+ * in front, and leading zeros. Null when nothing is left to compare.
  */
 export function placeKey(text: string | null | undefined): string | null {
   const key = fold(text ?? "")
