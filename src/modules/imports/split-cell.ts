@@ -212,6 +212,20 @@ function planYesNo(raw: string, yesNo: YesNoReader): SplitOutcome {
   return { split: true, read: part.read, note, signal };
 }
 
+/**
+ * The sale parts of a split cell as written, for the screen: its parts that say the unit is sold, and the one a yes-or-no
+ * field took from behind the text it read, with no separator («có đã bán» read as «có»). The one place that finds them.
+ */
+export function saleTextsOf(raw: string, plan: Pick<SplitPlan, "read" | "signal">): string[] {
+  if (plan.signal === null) return [];
+  return splitCell(raw).flatMap(({ text }) => {
+    if (saleSignalOf(text) !== null) return [text];
+    if (plan.read === "" || !text.startsWith(plan.read)) return [];
+    const behind = text.slice(plan.read.length).trim();
+    return saleSignalOf(behind) === null ? [] : [behind];
+  });
+}
+
 /** Whether a cell has a «đã cọc» part: the preview counts every such cell of a column that splits (d-…-094128Z-16). */
 export const hasDeposit = (raw: string): boolean => splitCell(raw).some((p) => depositOf(p.text));
 

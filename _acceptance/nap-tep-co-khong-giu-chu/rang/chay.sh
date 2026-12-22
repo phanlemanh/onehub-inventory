@@ -24,12 +24,17 @@ need() {
 }
 export DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 UNIT=tests/nhap-tep-co-khong-giu-chu.test.ts
+SCREEN=tests/nhap-tep-co-khong-giu-chu-man.test.tsx
 DB=tests/db/nhap-tep-co-khong-giu-chu.db.test.ts
 vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 vdb() { passed npx vitest run -c vitest.db.config.ts "$@" --reporter=verbose; }
 
 case "${1:-}" in
-  E1) need "$UNIT"; vt "$UNIT" -t "readYesNo|markTable yes-no|whole-cell question|one-word cells" ;;
+  E1)
+    need "$UNIT" "$SCREEN"
+    vt "$UNIT" -t "readYesNo|markTable yes-no|whole-cell question|one-word cells"
+    vt "$SCREEN"
+    ;;
   E2) need "$UNIT"; vt "$UNIT" -t "char count" ;;
   E4) need "$UNIT"; vt "$UNIT" -t "personal data" ;;
   E3)
