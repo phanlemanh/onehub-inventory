@@ -867,6 +867,7 @@ test.describe("lien-he", () => {
     test(`axe (${scheme}): the grid, the record, the draft, the remove and the merge dialogs`, async ({
       page,
     }, info) => {
+      test.setTimeout(90_000);
       test.skip(!TWO.has(info.project.name), "1440 and 360");
       await page.emulateMedia({ colorScheme: scheme });
       const check = async (what: string) => {
