@@ -5,7 +5,7 @@ slug: do-che-du-lieu-khi-nap
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/do-che-du-lieu-khi-nap/design.md
@@ -60,3 +60,13 @@ dòng «bỏ coverage-scan» trong sổ quyết định.
 - Không sửa các mục Ngoài-13, Ngoài-15, Ngoài-16 của 18d: mỗi mục một hàng riêng của dãy U.
 
 ## Notes
+
+- Ngoài-1 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Người chấm đọc hồ sơ sẽ thấy một bước tự kiểm được mô tả nhưng không chạy được như đã viết, và có thể tưởng việc bỏ qua ca đã được thử là đỏ. — `_acceptance/do-che-du-lieu-khi-nap/evals.yaml`
+- Ngoài-2 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Khi phần đọc tệp hay che dữ liệu cá nhân được sửa sau này, hai phép kiểm của hồ sơ này có thể vẫn hiện kết quả đạt cũ mà không chạy lại. — `_acceptance/do-che-du-lieu-khi-nap/evals.yaml`
+- Ngoài-3 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Người trong nhóm sẽ không thấy việc này trong sổ ghi chép của kho, trừ khi nó được ghi ở một lượt thay đổi khác. — `_acceptance/do-che-du-lieu-khi-nap/rang/vung.mjs`
+- Ngoài-4 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Người chấm làm theo mô tả sẽ gặp lỗi hoặc tin rằng một đường kiểm đã được thử trong khi chưa. — `_acceptance/do-che-du-lieu-khi-nap/evals.yaml`
+- Ngoài-5 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Nếu sau này có ai dời một tệp của sản phẩm vào thư mục hồ sơ, phép kiểm giới hạn phạm vi có thể không báo. Lần thay đổi này không có việc dời nào như vậy. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
+- Ngoài-6 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Nếu phần đếm kết quả sau này hỏng và tính cả ca bị bỏ qua là đạt, bước tự kiểm sẽ không phát hiện. Người dùng sản phẩm không thấy khác gì. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
+- Ngoài-7 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Phép kiểm tốc độ về cách viết riêng của công ty có thể vẫn báo đạt dù phần đó không còn được đo. Nếu nạp tệp chậm đi vì chỗ này, sẽ không có cảnh báo. — `tests/nhap-tep-gia-tri-nhom-toc-do.test.ts`
+- Ngoài-8 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Một số tình huống như thừa ca hay ca bị bỏ qua chưa được thử riêng, nên nếu phần đếm bị sửa hỏng ở đó thì không ai được báo. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
+- Ngoài-9 (máy định tuyến 2026-12-22, đề xuất S4 known-limits): Người dùng sản phẩm không gặp gì. Cảnh báo dành cho máy chấm dùng bản nhánh chính đã cũ mới được thử một phần, nên nếu nó hỏng thì có thể không ai biết. — `_acceptance/do-che-du-lieu-khi-nap/rang/chay.sh`
