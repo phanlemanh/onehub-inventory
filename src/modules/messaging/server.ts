@@ -8,7 +8,6 @@ import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createServiceHandler } from "./service-http";
 
 export { readChannel } from "./channel-store";
-export { errorCode } from "./service-http";
 
 let channel: ChannelHandlers | undefined;
 

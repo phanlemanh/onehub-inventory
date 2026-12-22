@@ -9,10 +9,7 @@ vi.mock("@/modules/identity/server", () => ({
     throw Object.assign(new Error("marker of the row"), { code: "42501" });
   },
 }));
-vi.mock("@/modules/messaging/server", async () => ({
-  readChannel: vi.fn(),
-  errorCode: (await import("../src/modules/messaging/service-http")).errorCode,
-}));
+vi.mock("@/modules/messaging/server", () => ({ readChannel: vi.fn() }));
 vi.mock("@/modules/messaging/ui", () => ({ ChannelSettings: () => null }));
 
 const { default: Page } = await import("../src/app/(app)/settings/zalo/page");
