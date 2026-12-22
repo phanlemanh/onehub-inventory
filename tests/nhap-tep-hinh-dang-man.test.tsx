@@ -121,8 +121,13 @@ const block = () => {
 };
 const sheetButtons = () =>
   within(within(block()).getByRole("group", { name: C.sheetsLabel })).getAllByRole("button");
+// Row NT-P (AC-4): the quick preview is a table; each body row carries its marks on its sheet-row number.
 const previewRows = () =>
-  within(within(block()).getByRole("list", { name: C.previewLabel })).getAllByRole("listitem");
+  within(within(block()).getByRole("region", { name: C.previewLabel }))
+    .getAllByRole("row")
+    .map((r) => r.querySelector<HTMLElement>("[data-dong]"))
+    .filter((m): m is HTMLElement => m !== null);
+const previewRowOf = (mark: HTMLElement) => mark.closest("tr") as HTMLElement;
 /** Which preview row holds the header badge, as «true»/«false» per row. */
 const headerMarks = () => previewRows().map((r) => String(r.hasAttribute("data-tieu-de")));
 const pick = (sheetRow: number) =>
@@ -188,9 +193,9 @@ describe("doc-tu-tep (E2)", () => {
       "11",
     ]);
     expect(headerMarks()).toEqual(["false", "false", "true", ...Array(7).fill("false")]);
-    expect(within(rows[2]!).getByText(C.headerBadge)).toBeTruthy();
+    expect(within(previewRowOf(rows[2]!)).getByText(C.headerBadge)).toBeTruthy();
     // The header row has no button of its own; every other row has one.
-    expect(within(rows[2]!).queryByRole("button")).toBeNull();
+    expect(within(previewRowOf(rows[2]!)).queryByRole("button")).toBeNull();
     await act(async () => fireEvent.click(pick(5)));
     await waitFor(() => expect(s.previews()).toHaveLength(2));
     expect(headerMarks()[3]).toBe("true");
@@ -254,7 +259,7 @@ describe("doc-tu-tep (E2)", () => {
     );
     mount();
     await choose("nhieu-trang.xlsx", readFileSync(join(DIR, "hinh-dang", "nhieu-trang.xlsx")));
-    await waitFor(() => expect(within(block()).getAllByRole("listitem").length).toBeGreaterThan(0));
+    await waitFor(() => expect(previewRows().length).toBeGreaterThan(0));
     await act(async () => fireEvent.click(sheetButtons()[1]!));
     await act(async () => fireEvent.click(sheetButtons()[2]!));
     await waitFor(() => expect(held).toHaveLength(2));

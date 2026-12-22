@@ -101,6 +101,12 @@ const MA_TRAN: readonly (readonly [string, string, string | null])[] = [
     "chân bước với «Quay lại» và «Tiếp» ở dưới",
     "chan-khung",
   ],
+  // Row NT-P (CI-a, owner 2026-12-22): the file zone of the import screen's first step.
+  [
+    "design/patterns/luong-nhieu-buoc.md",
+    "Khung chọn tệp ở bước đầu chỉ có nút viền",
+    "khung-chon-tep",
+  ],
   // The 04/12 additions of row VP12: 44 px for the menu button, the top-bar search and the page-head button.
   ["docs/plan/lo-trinh.json", "nút trình đơn", "nut-trinh-don"],
   ["docs/plan/lo-trinh.json", "nút tìm ở thanh trên", "nut-tim"],

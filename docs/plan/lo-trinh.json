@@ -169,6 +169,7 @@
         "DT-9",
         "NT-H",
         "NT-I",
+        "NT-S",
         "DT-11"
       ]
     },
@@ -3629,6 +3630,30 @@
         "tests/**"
       ],
       "ghi_chu": "Tách từ mục Ngoài-14 của NT-A (review-findings của nap-tep-doc-dung-hinh-dang). Mục Ngoài-15 cùng tệp (tệp csv có dòng tên tài liệu và đúng 5.000 dòng bị báo quá dài) chủ kho chấp nhận không sửa, không thuộc hàng này. Chưa gắn mốc nào"
+    },
+    {
+      "ma": "NT-S",
+      "cau_giao": "Đầu chủ nạp bảng hàng có căn ghi «Đã cọc», «Đã bán» hay «Đang thuê» thì trả lời được từng nhóm chữ ấy đúng một lần, kể cả khi tệp không có cột lý do, và sau khi nạp vẫn thấy chữ trạng thái gốc trên căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 6,
+      "vi_sao": "Dãy U đọc mã và chạy bộ đọc tệp trên main d2639df8a ngày 22/12: các căn này không tự thành tin đang bán và không gửi khách được, nhưng nạp xong màn không còn cho biết căn đã cọc hay đã bán, nên Đầu chủ có thể chuyển nhầm sang «Đang bán». Ba chỗ hỏng: nút «Ngừng hẳn» không có tác dụng khi tệp thiếu cột lý do; nhóm «Đã bán» báo «Máy chưa hiểu chữ này» trong khi máy hiểu mà không đặt được trạng thái ấy; chữ gốc không hiện trên căn, và không được lưu khi người dùng đã bấm một nút trạng thái. Chủ kho ngày 2026-12-22, trả lời câu giám sát hỏi mở hàng này trước 25/12 hay để sau: «Mở hàng Đã cọc / Đã bán»",
+      "hang": "T2",
+      "dung_tren": [
+        "NT-C3"
+      ],
+      "slug": "nap-tep-trang-thai-da-giao-dich",
+      "bat_khi": "Nút «Ngừng hẳn» có tác dụng khi tệp thiếu cột lý do, trả lời một lần cho cả nhóm và không bị hỏi lại từng dòng; câu ở nhóm «Đã bán» nói đúng điều máy làm; căn đã nạp hiện chữ trạng thái gốc của tệp, kể cả khi người dùng đã bấm một nút trạng thái cho nhóm ấy; không căn nào như vậy thành tin gửi khách được",
+      "nhom": "dua-hang",
+      "dot": "nap-tep-1",
+      "vung": [
+        "src/modules/imports/table.ts",
+        "src/modules/imports/store.ts",
+        "src/modules/imports/ui/value-questions.tsx",
+        "src/modules/imports/ui/copy.ts",
+        "src/modules/listings/**",
+        "tests/**"
+      ],
+      "ghi_chu": "Có cho nạp thẳng thành «Đang giao dịch» hay «Đã bán» không: hỏi chủ kho ở Cổng Phạm vi của hàng. Trùng tệp src/modules/imports/table.ts với NT-D, nên hai hàng không sửa tệp ấy cùng lúc"
     },
     {
       "ma": "3i",
