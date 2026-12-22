@@ -412,7 +412,21 @@ test("places and groups: a unit in no row stands in its complex, else its projec
   await expect
     .poll(async () => (await shownGroups(page)).map(([name, n]) => `${name}: ${n}`))
     .toEqual(GROUPS.map(([name, n]) => `${name}: ${n}`));
-  await expect.poll(() => cutGroups(page), { message: "group name is cut" }).toEqual([]);
+  if (!isPhone(page)) {
+    // The sample's names fit their column as it is laid; at its narrowest none does, so a cut name has nowhere to hide.
+    const edge = region(page).locator(
+      'thead th[data-col-id="Listing.subdivisionName"] [data-slot="column-resize-handle"]',
+    );
+    await edge.press("Home");
+    await expect
+      .poll(() => edge.evaluate((el) => el.ariaValueNow === el.ariaValueMin), {
+        message: "the name's column is at its narrowest",
+      })
+      .toBe(true);
+  }
+  await expect
+    .poll(() => cutGroups(page), { message: "group name is cut in a loose column" })
+    .toEqual([]);
   await holds(page, "grouped inventory");
   if (page.viewportSize()!.width < 1440) return;
 

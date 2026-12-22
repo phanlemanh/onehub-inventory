@@ -550,11 +550,12 @@ const MUTED_ROW_TEXT = "[&_tr:has([data-row-muted])>td]:text-muted-foreground";
 /**
  * Row DT-9: a group name the screen gave runs on over the empty cells to its right, as text does in a spreadsheet. Its
  * own column is too narrow for it: two complexes of one project would read the same once cut. A pinned cell shows nothing
- * outside itself, so there the name goes on over more lines.
+ * outside itself, so there the name goes on over more lines, and its number of rows drops below it.
  */
 const GROUP_NAME_RUNS_ON =
   "[&_td:has([data-slot=group-name])]:overflow-visible [&_td_:has(>[data-slot=group-name])]:overflow-visible " +
-  "[&_td[data-pinned]_[data-slot=group-name]]:w-auto [&_td[data-pinned]_[data-slot=group-name-text]]:whitespace-normal";
+  "[&_td[data-pinned]_[data-slot=group-name]]:w-auto [&_td[data-pinned]_[data-slot=group-name]]:flex-wrap " +
+  "[&_td[data-pinned]_[data-slot=group-name-text]]:whitespace-normal";
 
 /** What the number column's boxes use of the region: the rows shown, in the order shown, and the tick itself. */
 interface RowTicks {

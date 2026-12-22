@@ -195,11 +195,16 @@ CASES = {
         unit(f"{T}-man.test.ts", "cau"), r"phone card does not say the complex"),
     "E9-ten-nhom-bi-cat": (
         "a group's name keeps to its column",
-        [(REGION, "                  GROUP_NAME_RUNS_ON,\n", "")],
-        web("places and groups"), r"group name is cut"),
+        [(REGION, '<span data-slot="group-name" className="flex w-max items-center gap-2">',
+          '<span data-slot="group-name" className="flex min-w-0 items-center gap-2 overflow-hidden">')],
+        web("places and groups"), r"group name is cut in a loose column"),
     "E9-ten-nhom-ghim": (
         "a group's name stays on one line in a pinned column",
-        [(REGION, "[&_td[data-pinned]_[data-slot=group-name-text]]:whitespace-normal", "")],
+        [(REGION, "[&_td[data-pinned]_[data-slot=group-name]]:w-auto ", "")],
+        web("places and groups"), r"group name is cut in a pinned column"),
+    "E9-so-dong-ghim-hep": (
+        "a group's number of rows stays beside its name in a narrow pinned column",
+        [(REGION, "[&_td[data-pinned]_[data-slot=group-name]]:flex-wrap ", "")],
         web("places and groups"), r"group name is cut in a pinned column"),
     "E9-phan-khu-trong": (
         "a complex with units in no row opens on nothing",
