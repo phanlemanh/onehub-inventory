@@ -1,6 +1,10 @@
 // nap-tep-co-khong-doc-dung-nghia: a cell of an own yes-or-no field read by its meaning. The note never says the opposite of
 // the cell, deal words at its head are no yes, and a way of writing «no data» is an empty cell (contract AC-1 to AC-5).
 // Every answer below is written by hand, before the code.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import readXlsxFile from "read-excel-file/universal";
 import { describe, expect, it } from "vitest";
 
 import { fold, TEXT_VALUE_LIMIT } from "@/modules/company-config";
@@ -325,5 +329,161 @@ describe("markTable yes-no meaning matrix (E1)", () => {
       (cell) => outcomeOf(cell, OWNER, "field", "existing").mark.deposit,
     );
     expect(counted).toEqual(held);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// E2: every word of a cell, in the cell's order, in a place of the outcome. The counter is its own: it asks the outcome
+// where the words went and never calls the split to know where they should go. Its word lists are typed here.
+
+/** The least each source must give, so an empty list cannot pass. */
+const SIGNED_CELLS = 38;
+const WORKBOOKS = 13;
+/** Workbooks that no reader opens, on purpose: a broken file and a locked one. */
+const UNREADABLE = ["hong.xlsx", "khoa.xlsx"];
+const WORKBOOK_CELLS = 28;
+
+const WORDS = /[^\s,.;:/-]+/g;
+/** A yes or no word as a sheet writes it, by its folded text. */
+const ANSWERS = [
+  "co",
+  "c",
+  "x",
+  "yes",
+  "y",
+  "roi",
+  "da",
+  "true",
+  "1",
+  "khong",
+  "k",
+  "ko",
+  "chua",
+  "no",
+  "n",
+  "false",
+  "0",
+];
+/** AC-7, first exception: a cell that holds only one of these gives its text to nothing, on purpose. */
+const NOTHING = ["n/a", "n.a.", "na"];
+/** AC-7, second exception: these right behind the first word say the same again and are part of the value. */
+const AGAIN: Readonly<Record<"yes" | "no", readonly string[]>> = {
+  yes: ["co", "roi", "da"],
+  no: ["co"],
+};
+/** A sale phrase as the contract writes it: its words live in the proposal, and only when there is one. */
+const SALE = /(đã bán rồi|đã sold|đã bán|bán rồi|sold)( (t ?|tháng )\d{1,2}(\/\d{2,4})?)?/giu;
+
+/** The words of a text by their folded text, less the «và» that cuts a cell. */
+const wordsIn = (text: string): string[] =>
+  [...text.normalize("NFC").matchAll(WORDS)].map((m) => fold(m[0])).filter((w) => w !== "va");
+
+interface Outcome {
+  asked: boolean;
+  /** The text the field read, the whole cell when it did not split; its value, null for an empty field. */
+  read: string;
+  value: unknown;
+  note: string;
+  sold: boolean;
+}
+
+/** What went wrong with the words of a cell, or null: «char lost» or «order changed». */
+function wordsWrong(cell: string, field: string, out: Outcome): string | null {
+  if (out.asked) return null;
+  const left = wordsIn(out.sold ? cell.replace(SALE, " , ") : cell);
+  if (out.value === null && out.note === "")
+    return NOTHING.includes(
+      cell
+        .replace(SALE, "")
+        .replace(/^[\s,]+|[\s,]+$/g, "")
+        .toLowerCase(),
+    )
+      ? null
+      : `char lost: ${cell}`;
+  const read = out.value === null ? [] : wordsIn(out.read);
+  // The marks of a field's name («Có ảnh?») belong to the heading, not to its words.
+  const name = [...wordsIn(field), ...wordsIn(field.replace(/\p{P}/gu, " "))];
+  const again = AGAIN[out.value === false ? "no" : "yes"];
+  // What the field may hold: an answer, words that say it again, and words of its own name.
+  let tail = read.slice(1);
+  while (tail.length > 0 && again.includes(tail[0]!)) tail = tail.slice(1);
+  if (tail.some((w) => !name.includes(w))) return `char lost: ${cell}`;
+  const note = wordsIn(out.note);
+  // A no stands in the field and again at the head of the note that keeps its whole phrase (AC-2).
+  const twice = out.value === false && read.length === 1 && note[0] === read[0];
+  const got = [...(twice ? [] : read), ...note];
+  if ([...got].sort().join(" ") !== [...left].sort().join(" ")) return `char lost: ${cell}`;
+  return got.join(" ") === left.join(" ") ? null : `order changed: ${cell}`;
+}
+
+function outcomeWords(cell: string, field: string): Outcome {
+  const { mark, row } = outcomeOf(cell, field, "field", "existing");
+  return {
+    asked: mark.mark === "ask",
+    read: mark.split ? mark.split.read : cell,
+    value: mark.value,
+    note: row.note ?? "",
+    sold: row.proposal === "sold",
+  };
+}
+
+describe("word order (E2)", () => {
+  it.each(MATRIX.map(({ cell, field = OWNER }) => [cell, field] as const))(
+    "«%s» in «%s»",
+    (cell, field) => {
+      expect(wordsWrong(cell, field, outcomeWords(cell, field))).toBeNull();
+    },
+  );
+
+  it("every cell of the signed matrix of nap-tep-co-khong-giu-chu", () => {
+    const signed = readFileSync(
+      join(import.meta.dirname, "nhap-tep-co-khong-giu-chu.test.ts"),
+      "utf8",
+    );
+    const rows = [...signed.matchAll(/\bcell: "([^"]+)",(?:\s*field: "([^"]+)",)?\s*want:/g)];
+    expect(rows.length, "cells of the signed matrix").toBeGreaterThanOrEqual(SIGNED_CELLS);
+    for (const [, cell, field = "Có sổ"] of rows)
+      expect.soft(wordsWrong(cell!, field, outcomeWords(cell!, field))).toBeNull();
+  });
+
+  it("every cell of the repository's workbooks that starts with a yes or no word", async () => {
+    const root = join(import.meta.dirname, "fixtures", "nhap-excel");
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(
+      (f) => f.endsWith(".xlsx") && !UNREADABLE.includes(f),
+    );
+    const cells = new Set<string>();
+    for (const f of files) {
+      const bytes = readFileSync(join(root, f));
+      const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      for (const { data } of await readXlsxFile(buffer as ArrayBuffer))
+        for (const value of data.flat())
+          if (typeof value === "string" && ANSWERS.includes(wordsIn(value)[0] ?? ""))
+            cells.add(value.trim());
+    }
+    console.log(`files=${files.length} cells=${cells.size}`);
+    expect(files.length, "workbooks read").toBeGreaterThanOrEqual(WORKBOOKS);
+    expect(cells.size, "cells that start with a yes or no word").toBeGreaterThanOrEqual(
+      WORKBOOK_CELLS,
+    );
+    for (const cell of cells) {
+      const same = [...cell.matchAll(WORDS)]
+        .slice(1)
+        .map((m) => m[0])
+        .join(" ");
+      for (const field of [OWNER, ...(same === "" ? [] : [same])])
+        expect.soft(wordsWrong(cell, field, outcomeWords(cell, field)), `in «${field}»`).toBeNull();
+    }
+  });
+
+  it("control: a word dropped, a word moved and a value with a foreign word are each seen", () => {
+    const cell = "có sổ rồi";
+    const right = outcomeWords(cell, OWNER);
+    expect(wordsWrong(cell, OWNER, right)).toBeNull();
+    expect(wordsWrong(cell, OWNER, { ...right, note: "sổ" })).toBe(`char lost: ${cell}`);
+    expect(wordsWrong(cell, OWNER, { ...right, note: "rồi sổ" })).toBe(`order changed: ${cell}`);
+    expect(wordsWrong(cell, OWNER, { ...right, read: cell, note: "" })).toBe(`char lost: ${cell}`);
+    expect(wordsWrong("đã cọc", OWNER, { ...right, value: null, note: "" })).toBe(
+      "char lost: đã cọc",
+    );
   });
 });
