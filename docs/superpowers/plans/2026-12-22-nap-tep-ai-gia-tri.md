@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Viết trên nhánh PR nháp của NT-D (lệnh của giám sát). Không chấm, không gộp trước khi NT-D vào main.
+- Đứng thẳng trên main; chấm và gộp sau NT-S, trước NT-D (chủ kho đồng ý ngày 23/12, dòng sổ 21; thay câu chờ NT-D vào main).
 - Chỉ chạm: `src/modules/imports/{cell-value,shared-words,reread}.ts`, `tests/nap-tep-ai-gia-tri.test.ts`, `tests/db/nap-tep-ai-gia-tri.db.test.ts`, ba ca «ĐN» của `tests/nhap-excel-gia-tri.test.ts`,
   và hồ sơ. Không chạm `targets.ts`, `guess.ts`, `known-words.ts`, `table.ts`, tệp giao diện nào.
 - Đúng 46 từ của bảng trong `design.md`. Không từ trạng thái, không chữ viết tắt loại nhà, không «Đã gồm», không «N».
@@ -51,7 +51,7 @@
 
 **Files:** Create `_acceptance/nap-tep-ai-gia-tri/rang/{chay.sh,hai-chieu.mjs}`. **Phục vụ:** mọi eval. **independent:** false
 
-- [ ] Sau khi NT-D vào main: gộp main, đo lại nền và `do/bam-goc.json` ở commit main ấy, trước khi có bảng từ; ghi sha vào tệp. Ngưỡng 141 không nới.
+- [ ] Sau khi NT-S vào main: gộp main, đo lại nền và `do/bam-goc.json` ở commit main ấy, trước khi có bảng từ; ghi sha vào tệp. Ngưỡng 141 không nới.
 - [ ] E3 trong `tests/nap-tep-ai-gia-tri.test.ts` đọc `do/bam-goc.json`; E6 đếm ca và so bài cũ với danh sách dòng viết tay.
 - [ ] `hai-chieu.mjs` chạy từng chiều đỏ với đúng thông điệp của `evals.yaml`.
 - [ ] Chạy thử trọn ở mini, `make check` xanh, rồi mới xin lượt chấm.
