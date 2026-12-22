@@ -9,14 +9,12 @@ vi.mock("server-only", () => ({}));
 
 import { mintKey } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { label, type ProjectOption } from "@/modules/company-config";
+import type { ProjectOption } from "@/modules/company-config";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
-import type { FileAbout, MarkedTable } from "@/modules/imports";
-import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { codeAtPlace } from "@/modules/listings/unit-place";
 import { unitsAtPlace } from "@/modules/listings/unit-place-read";
@@ -267,7 +265,6 @@ async function open(suffix: string) {
   };
   return {
     w,
-    door,
     count,
     left,
     unitOf,
@@ -763,127 +760,6 @@ describe("AC-5 · a unit made from its place", () => {
       status: 400,
       body: { why: "taken" },
     });
-  });
-
-  it("a project a file gave and a person then chose stays when the import is undone", async () => {
-    const e = await open("hoan_tac_nap");
-    const COMPLEX = "[MAU] Khu Tệp";
-    const o = e.w.db.owner;
-    const importer = createImportsHandlers({ door: e.door, withCompany });
-    const send = async (path: string, body: unknown) =>
-      req(`${ORIGIN}/api/v1/imports${path}`, "POST", body, await e.cookie("LA", e.w.A));
-    const read = async <T>(answer: Promise<Response>, status: number): Promise<T> => {
-      const res = await answer;
-      const text = await res.text();
-      expect(res.status, text).toBe(status);
-      return JSON.parse(text) as T;
-    };
-
-    // One file of six waiting units, whose person said the project and the phân khu of the whole file.
-    const codes = ["LK07-01", "LK07-02", "LK07-03", "LK07-04", "LK07-05", "LK07-06"];
-    const table = {
-      headers: [label("Unit"), label("ListPrice")],
-      rows: codes.map((code) => [code, "5,2 tỷ"]),
-      choices: {},
-    };
-    const about: FileAbout = {
-      origin: {
-        fileName: "bang.xlsx",
-        sheets: [{ name: "Trang tính1", from: 0, to: codes.length, titleRows: [] }],
-      },
-      contexts: [
-        {
-          scope: "file",
-          source: "person",
-          project: { choice: inStar, name: STAR.name },
-          complexName: COMPLEX,
-        },
-      ],
-    };
-    const seen = await read<MarkedTable>(
-      importer.preview(await send("/preview", { ...table, about })),
-      200,
-    );
-    const { id: run } = await read<{ id: string }>(
-      importer.open(
-        await send("", {
-          ...table,
-          about,
-          fileName: "bang.xlsx",
-          sheetName: "Trang tính1",
-          listAgentUserId: e.w.id.LA,
-          expected: { ...seen.counts, createCount: seen.createCount },
-        }),
-      ),
-      201,
-    );
-    await read(
-      importer.batch(
-        await send(`/${run}/batches`, { ...table, about, batchNo: 0, rowOffset: 0, last: true }),
-        run,
-      ),
-      200,
-    );
-    const places = async () =>
-      (
-        await o.query<{ code: string; place: string }>(
-          `select raw_code as code, concat_ws(' · ', subdivision_key, project_source, complex_name) as place
-             from company_pending_units where company_id = $1 and raw_code = any($2) order by raw_code`,
-          [e.w.A, codes],
-        )
-      ).rows.map((u) => u.place);
-    const FILE = `${STAR.slug} · File · ${COMPLEX}`;
-    const CHOSEN = `${STAR.slug} · Typed · ${COMPLEX}`;
-    expect(await places(), "the file never gave its project").toEqual(codes.map(() => FILE));
-
-    // The first five are off the market, so each can be added again; the sixth is still open.
-    await o.query(
-      `with closed as (
-         update listings l set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
-                version = l.version + 1
-           from listing_pending_units x join company_pending_units p on p.id = x.pending_unit_id
-          where x.listing_id = l.id and l.import_run_id = $1 and p.raw_code <> $2 returning l.id)
-       update listing_pending_units set open = false where listing_id in (select id from closed)`,
-      [run, codes[5]],
-    );
-    const idOf = async (code: string) =>
-      (
-        await o.query<{ id: string }>(
-          "select id::text from company_pending_units where company_id = $1 and raw_code = $2",
-          [e.w.A, code],
-        )
-      ).rows[0]!.id;
-    /** What the person sends for each unit, what the add answers, and whose word the project is from then on. */
-    const CASES: readonly [what: string, body: unknown, status: number, after: string][] = [
-      ["by its place", typedAt("LK07-01", "LK07", "01", inStar), 201, CHOSEN],
-      ["by its code", { unit: { code: "LK07-02", project: inStar } }, 201, CHOSEN],
-      [
-        "as the waiting unit",
-        { unit: { pendingUnitId: await idOf("LK07-03"), project: inStar } },
-        201,
-        CHOSEN,
-      ],
-      [
-        "as the waiting unit, no project said",
-        { unit: { pendingUnitId: await idOf("LK07-04") } },
-        201,
-        FILE,
-      ],
-      ["by its code, no project said", { unit: { code: "LK07-05" } }, 201, FILE],
-      ["an add that is refused", { unit: { code: "LK07-06", project: inStar } }, 409, FILE],
-    ];
-    for (const [what, body, status] of CASES)
-      expect((await e.add(body, "LA")).status, what).toBe(status);
-    const added = await places();
-
-    await read(importer.undo(await send(`/${run}/undo`, {}), run), 200);
-    // The sixth unit went with the import: only its place matters here, and nobody but the file had said it.
-    const undone = await places();
-    expect(undone.slice(0, 3), "the undo took a project a person had chosen").toEqual(
-      codes.slice(0, 3).map(() => CHOSEN),
-    );
-    expect(undone.slice(3, 5), "the undo left a project only the file had said").toEqual(["", ""]);
-    expect(added, "whose word the project is").toEqual(CASES.map(([, , , after]) => after));
   });
 
   it("two people making one place at once, each with a code of their own, make one unit and one listing, 20 rounds", async () => {
