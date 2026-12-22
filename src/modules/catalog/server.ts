@@ -16,3 +16,12 @@ export {
 export { addCompanyUnitCode, retireCompanyUnitCode } from "./company-alias";
 // Row DT-5a: project names for units the catalog does not have yet.
 export { readCatalogProjectNames } from "./project-names";
+// Row DT-6: the catalog read by project, tower and unit, for finding a unit by its place.
+export {
+  readPlaceBuildings,
+  readPlaceProjects,
+  readUnitsIn,
+  readUnitsLike,
+  type PlaceBuildingRow,
+  type PlaceProjectRow,
+} from "./place-read";

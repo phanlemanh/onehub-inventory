@@ -1,0 +1,120 @@
+// The place of a unit (row DT-6, them-can-theo-vi-tri; decision 0095): its project, its tower or row, and its number.
+// Pure and browser-safe. The add door asks samePlace before it makes a pending unit, the draft asks savedCode for the code
+// of a new one, and every screen of the row reads the place line here, so «the same place» has one meaning. A tower is
+// optional everywhere: a unit without one is at the same place as another without one, never at no place at all.
+import { fold } from "@/modules/company-config";
+import { readLowRiseCode, readUnitCode } from "@/modules/catalog";
+import { EMPTY } from "@/lib/format";
+
+import type { FoundUnit } from "./unit-search-types";
+
+/** Where a unit stands inside its project. */
+export interface Place {
+  building?: string | null | undefined;
+  unit: string;
+}
+
+/** The word a person may put before a tower's or a row's name, folded: «Toà S1.05», «Dãy LK01». */
+const LEADING_WORD = /^(toa|day)\s+(?=\S)/;
+
+/**
+ * The text two spellings of one tower, or of one unit number, share (AC-5): without case, marks, spaces, the leading
+ * «Toà» or «Dãy», and leading zeros. Null when nothing is left to compare.
+ */
+export function placeKey(text: string | null | undefined): string | null {
+  const key = fold(text ?? "")
+    .replace(LEADING_WORD, "")
+    .replace(/\s+/g, "")
+    .replace(/^0+(?=\d)/, "");
+  return key === "" ? null : key;
+}
+
+/** Whether two places of one project are one place; no tower equals no tower, and only that. */
+export const samePlace = (a: Place, b: Place): boolean =>
+  placeKey(a.building) === placeKey(b.building) && placeKey(a.unit) === placeKey(b.unit);
+
+const two = (part: string): string => part.replace(/^\d(?=\D|$)/, (digit) => `0${digit}`);
+
+/** «tower-number» as a person writes it («S1.05-1260»), which no form of the catalog's reader takes. */
+const JOINED = /^(\S*\d\S*)-(\d{1,4}[a-z]?)$/i;
+
+/** The tower and the number a typed code names: as the catalog's readers take it, else as «tower-number». */
+function placeOfCode(typed: string): Place | null {
+  const code = typed.trim();
+  const lowRise = readLowRiseCode(code);
+  if (lowRise) return { building: lowRise.row, unit: lowRise.number };
+  const read = readUnitCode(code);
+  if ("building" in read)
+    return { building: read.building, unit: `${two(read.floor)}${read.stack}` };
+  const joined = JOINED.exec(code);
+  return joined ? { building: joined[1]!, unit: joined[2]! } : null;
+}
+
+/** The place of a waiting unit: what was typed for it, else what its code says; a code nobody reads is its number. */
+export function placeOfPending(p: {
+  rawCode: string;
+  buildingText?: string | null | undefined;
+  unitText?: string | null | undefined;
+}): Place {
+  const read = p.buildingText && p.unitText ? null : placeOfCode(p.rawCode);
+  return {
+    building: p.buildingText ?? read?.building ?? null,
+    unit: p.unitText ?? read?.unit ?? p.rawCode,
+  };
+}
+
+/**
+ * The code a new unit is saved with (design.md, «Cửa ghi»): the person's own text while a reader takes it for this very
+ * place; otherwise «tower-number», or the number alone without a tower.
+ */
+export function savedCode(typed: string, place: Place): string {
+  const text = typed.trim();
+  const read = text === "" ? null : placeOfCode(text);
+  if (read && samePlace(read, place)) return text;
+  const unit = place.unit.trim();
+  const building = place.building?.trim();
+  return building ? `${building}-${unit}` : unit;
+}
+
+/** The three parts of a place as a person reads them; null where the part is not known. */
+export interface PlaceParts {
+  project: string | null;
+  building: string | null;
+  unit: string | null;
+}
+
+export function placeParts(unit: FoundUnit): PlaceParts {
+  if (unit.kind === "unit")
+    return {
+      project: unit.subdivisionName || null,
+      building: unit.buildingName || null,
+      unit: unit.unitNumber || null,
+    };
+  const place = placeOfPending(unit);
+  return {
+    project: unit.project?.name ?? null,
+    building: place.building ?? null,
+    unit: place.unit,
+  };
+}
+
+/** «dự án › toà › căn» (AC-3); a part nobody knows is «—», never left out. */
+export const placeText = (p: PlaceParts): string =>
+  [p.project, p.building, p.unit].map((part) => part?.trim() || EMPTY).join(" › ");
+
+/** The one label beside a place: the catalog has the unit, or it waits to be matched. */
+export type PlaceBadge = "InCatalog" | "PendingUnit";
+
+/** The label of a unit; null is a unit about to be made, which will wait (AC-3). */
+export const placeBadge = (unit: FoundUnit | null): PlaceBadge =>
+  unit?.kind === "unit" ? "InCatalog" : "PendingUnit";
+
+/** The code of a unit reached by its place: the one a person would type for it. */
+export function codeAtPlace(unit: FoundUnit): string {
+  if (unit.kind === "pending") return unit.rawCode;
+  const building = unit.buildingName;
+  // A unit number that already says its tower is the whole code.
+  if (building && placeKey(placeOfCode(unit.unitNumber)?.building) === placeKey(building))
+    return unit.unitNumber;
+  return savedCode("", { building, unit: unit.unitNumber });
+}
