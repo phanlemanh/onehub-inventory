@@ -3,6 +3,7 @@
 // before touching data (decision 0026). Error bodies are fixed codes; nothing about the file is logged.
 import { z } from "zod";
 import { isProjectChoice, NAME_LIMIT, type ProjectChoice } from "@/modules/company-config";
+import { MatchesBusyError } from "@/modules/company-config/server";
 
 import type { ListingPropertySubType } from "@/generated/ontology";
 import type { ActionName } from "@/modules/identity";
@@ -65,7 +66,8 @@ type Code =
   | "project-refused"
   | "already-undone"
   | "owner-column"
-  | "rate-limited";
+  | "rate-limited"
+  | "matches-busy";
 const STATUS: Record<Code, number> = {
   unauthenticated: 401,
   forbidden: 403,
@@ -82,6 +84,7 @@ const STATUS: Record<Code, number> = {
   "already-undone": 409,
   "owner-column": 422,
   "rate-limited": 429,
+  "matches-busy": 503,
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
@@ -287,6 +290,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       if (typeof door === "string") return error(door);
       return await deps.withCompany(door.pool, door.ctx, (c) => fn(door, c));
     } catch (err) {
+      if (err instanceof MatchesBusyError) return error("matches-busy");
       console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
       return error("server-error");
     }

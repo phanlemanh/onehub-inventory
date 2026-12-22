@@ -43,6 +43,7 @@ import {
   type SuggestionGroup,
 } from "./record-parts/draft-suggest";
 import { OpenRecordLink } from "./record-parts/draft-unit";
+import { RECORD_COPY } from "./record-copy";
 
 /** What the row says after an Enter: the unit already listed, the add that failed, or the unit just added. */
 type RowMessage =
@@ -328,7 +329,12 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
         </Autocomplete>
       </span>
       <span aria-live="polite" className="flex min-w-0 items-center gap-2">
-        <Message message={message} />
+        {/* Rule (e): an import of the company at work can keep the add waiting for a while. */}
+        {busy ? (
+          <span className="text-muted-foreground">{RECORD_COPY.saving}</span>
+        ) : (
+          <Message message={message} />
+        )}
       </span>
     </div>
   );

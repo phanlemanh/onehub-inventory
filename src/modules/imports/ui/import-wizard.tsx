@@ -1,7 +1,7 @@
 "use client";
 // The import screen (row 11, nhap-excel): five steps across the top as ReUI solution-crm-6 lays them out (owner's
 // answer to Hỏi-3). The file is read in the browser; every count shown is the count the server answered.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { DataRegion } from "@/components/candidate/data-region";
 import type { TypedColumn } from "@/components/candidate/column-kind";
@@ -78,7 +78,11 @@ type Table = {
   /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
   borrowed?: { index: number; sheet: string }[];
 };
-type Banner = "offline" | "changed" | "failed" | "projectRefused" | null;
+type Banner = "offline" | "changed" | "failed" | "busy" | "projectRefused" | null;
+
+/** Another import of the company held the units longer than the server waits: nothing is wrong, and a later press goes through. */
+const isBusy = (r: { status: number; body: unknown }) =>
+  r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 export async function answer<T>(
@@ -236,6 +240,12 @@ export function ImportWizard({
     if (table) void refresh(table, next, about);
   };
 
+  // A step opens at its start. Left where the last step ended, the browser holds the reader's place from the bottom, and
+  // the column table jumped when a late guess made it longer.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [step]);
+
   /** «Tiếp» and the step bar: leaving the first step settles what the file is about; coming back opens it again. */
   async function go(to: number) {
     if (!table) return;
@@ -357,6 +367,7 @@ export function ImportWizard({
       return (setBanner("projectRefused"), null);
     if (open.status === 409)
       return (setBanner("changed"), void refresh(table, choices, about, "changed"), null);
+    if (isBusy(open)) return (setBanner("busy"), null);
     if (open.status !== 201 || !open.body) return (setBanner("failed"), null);
     return open.body.id;
   }
@@ -427,7 +438,8 @@ export function ImportWizard({
               className="flex items-center justify-between gap-3"
             >
               <span>{C[banner]}</span>
-              {table ? (
+              {/* «Thử lại» here reads the preview again; a busy company is met by pressing «Áp», which stays where it is. */}
+              {table && banner !== "busy" ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -794,21 +806,25 @@ export function ImportWizard({
               </Button>
             ) : null}
             {step < 4 ? (
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  if (!marked) {
-                    setNextPressed(true);
-                    fileInput.current?.focus();
-                    return;
-                  }
-                  setNextPressed(false);
-                  void go(step + 1);
-                }}
-              >
-                {C.next}
-                {step === 2 || step === 3 ? ` (${asks})` : ""}
-              </Button>
+              // The button keeps the focus while the file is read again: a person on the keyboard goes on from it.
+              <span className={busy ? "flex opacity-50" : "flex"}>
+                <Button
+                  disabled={busy}
+                  focusableWhenDisabled
+                  onClick={() => {
+                    if (!marked) {
+                      setNextPressed(true);
+                      fileInput.current?.focus();
+                      return;
+                    }
+                    setNextPressed(false);
+                    void go(step + 1);
+                  }}
+                >
+                  {C.next}
+                  {step === 2 || step === 3 ? ` (${asks})` : ""}
+                </Button>
+              </span>
             ) : null}
             {step === 4 && marked ? (
               <>
@@ -890,7 +906,7 @@ export function ApplyBatches(props: {
     created: number;
     learned: LearnedItem[];
   } | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | "reopen" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
@@ -947,7 +963,9 @@ export function ApplyBatches(props: {
             ? "offline"
             : res.status === 409 && error === "table-changed"
               ? "reopen"
-              : "server",
+              : isBusy(res)
+                ? "busy"
+                : "server",
         );
         return props.onBusy(false);
       }
@@ -983,6 +1001,7 @@ export function ApplyBatches(props: {
             Math.min(progress.next * BATCH, props.table.rows.length),
             props.table.rows.length,
             failed === "offline",
+            failed === "busy",
           )}
         </p>
         <Button variant="outline" disabled={writing} onClick={() => void run()}>
@@ -1003,7 +1022,7 @@ export function ApplyBatches(props: {
 /** Undo a whole import. */
 function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }) {
   // The undo is one transaction: when it fails nothing was removed, and the screen says so with «Thử lại» right here.
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | null>(null);
   async function run() {
     const r = await answer<{ keptCodes?: string[] }>(
       fetch(`/api/v1/imports/${props.id}/undo`, {
@@ -1013,11 +1032,11 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
       }),
     );
     if (r.status === 200) return (setFailed(null), props.onDone(r.body?.keptCodes ?? []));
-    setFailed(r.status === 0 ? "offline" : "server");
+    setFailed(r.status === 0 ? "offline" : isBusy(r) ? "busy" : "server");
   }
   return failed ? (
     <div role="alert" data-state="hoan-tac-loi" className="flex items-center gap-3">
-      <p>{failed === "offline" ? C.undoOffline : C.undoFailed}</p>
+      <p>{{ offline: C.undoOffline, busy: C.undoBusy, server: C.undoFailed }[failed]}</p>
       <Button variant="outline" size="sm" onClick={() => void run()}>
         {C.retry}
       </Button>

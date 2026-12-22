@@ -169,6 +169,7 @@ export const IMPORT_COPY = {
     `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa sau ${word("ImportRun")}: ${codes.join(", ")}.`,
   undoFailed: `Chưa gỡ ${word("Unit")} nào — máy chủ chưa hoàn tác được. ${label("ImportRun")} vẫn còn nguyên.`,
   undoOffline: `Chưa gỡ ${word("Unit")} nào — mất kết nối mạng. ${label("ImportRun")} vẫn còn nguyên.`,
+  undoBusy: `Chưa gỡ ${word("Unit")} nào — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Thử lại sau ít phút.`,
   keptCells: (n: number) => `${n} ô giữ chữ gốc của tệp`,
   /** Rows left out because their unit code names several units and nobody chose one (VP11 S4-r2, G-2811-84). */
   notCreated: (n: number) =>
@@ -182,13 +183,15 @@ export const IMPORT_COPY = {
   retry: "Thử lại",
   changed: `Dữ liệu của ${word("Company")} vừa đổi — xem lại trước khi áp.`,
   failed: "Chưa ghi được — lỗi máy chủ.",
+  /** Row NT-D: another import of the company held the units longer than this one waits (match-hold.ts). */
+  busy: `Chưa ghi gì — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Áp lại sau ít phút.`,
   /** Row NT-D: the project the file was settled on is gone since the preview. */
   projectRefused: `Chưa ghi gì — ${word("Subdivision")} đã chọn không còn dùng được. Quay lại bước Chọn tệp để chọn lại.`,
   /** Row NT-D: under the name of a preview column the file does not have. */
   supplied: label("SourceSupplemented"),
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
-  batchStopped: (written: number, total: number, offline: boolean) =>
-    `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
+  batchStopped: (written: number, total: number, offline: boolean, busy = false) =>
+    `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : busy ? `${word("Company")} đang có ${word("ImportRun")} khác chạy` : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
   /**
    * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 036, whose
    * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
