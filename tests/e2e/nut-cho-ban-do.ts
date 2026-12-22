@@ -330,6 +330,21 @@ export const CHO: readonly Cho[] = [
     ],
   },
   {
+    // Row NT-P (CI-a, owner at the evidence gate 2026-12-22): the file zone of the import screen's first step, its
+    // drop zone with «Chọn tệp» and its file row with «Đổi tệp»; the step's one solid button stays «Tiếp».
+    id: "khung-chon-tep",
+    ten: "Khung chọn tệp",
+    chon: '[data-slot="file-pick"]',
+    phone44: false,
+    kieu: ["vien"],
+    nguon: [
+      {
+        tep: "design/patterns/luong-nhieu-buoc.md",
+        trich: "Khung chọn tệp ở bước đầu chỉ có nút viền",
+      },
+    ],
+  },
+  {
     id: "dang-nhap",
     ten: "Ô nhập và nút của màn đăng nhập",
     chon: '[data-slot="login-column"]',
