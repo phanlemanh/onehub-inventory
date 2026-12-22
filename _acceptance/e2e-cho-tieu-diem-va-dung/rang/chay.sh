@@ -34,15 +34,15 @@ hai_chieu() {
 }
 
 case "${1:-}" in
-  E1) hai_chieu space DELAY_RAF=150 1440 record-panel ;;
+  E1) hai_chieu space DELAY_RAF=1000 1440 record-panel ;;
   E2)
     node "$R/kiem-lop.mjs" --lop A
     node "$R/kiem-lop.mjs" --thu
     # Row 2 in the browser: the fix without its wait before ArrowDown goes red at the next cell (1202) under late frames.
-    chay space-bo-hang2 space moi-bo-hang2 DELAY_RAF=150 --project 1440
+    chay space-bo-hang2 space moi-bo-hang2 DELAY_RAF=1000 --project 1440
     node "$R/ket.mjs" do "$LOG/space-bo-hang2.log" "/^1202$/"
     ;;
-  E3) hai_chieu ac9 DELAY_RAF=150 1440 status=Active ;;
+  E3) hai_chieu ac9 DELAY_RAF=1000 1440 status=Active ;;
   E4)
     node "$R/kiem-lop.mjs"
     node "$R/kiem-lop.mjs" --thu

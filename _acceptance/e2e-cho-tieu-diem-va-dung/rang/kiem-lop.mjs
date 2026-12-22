@@ -42,16 +42,32 @@ const TABLE = {
     { row: 10, file: XOA, what: "toast" },
   ],
 };
+// Each wait body holds these statements whole: the signal applied to its target, not the two as separate words.
 const BODIES = [
   {
     name: "gridHasKeys",
     file: SUA,
-    must: ["toBeFocused()", `'[data-slot="data-region-scroll-content"] [tabindex="0"]'`],
+    must: [`await expect(page.locator('[data-slot="data-region-scroll-content"] [tabindex="0"]').first()).toBeFocused();`],
     signal: "focus",
   },
-  { name: "openStatusListByKey", file: BUOC, must: ["toBeFocused()", "statusLines(page).first()"], signal: "focus" },
-  { name: "toastSettled", file: XOA, must: [`"data-mounted", "true"`, `toHaveCSS("opacity", "1")`], signal: "final-state" },
+  {
+    name: "openStatusListByKey",
+    file: BUOC,
+    must: ["await expect(statusLines(page).first()).toBeFocused();"],
+    signal: "focus",
+  },
+  {
+    name: "toastSettled",
+    file: XOA,
+    must: [
+      `await expect(toast).toHaveAttribute("data-mounted", "true");`,
+      `await expect(toast).toHaveCSS("opacity", "1");`,
+    ],
+    signal: "final-state",
+  },
 ];
+/** One spelling for a statement however Prettier breaks it: no white space, no comma before a closing bracket. */
+const bare = (t) => t.replace(/\s+/g, "").replace(/,(?=[)\]])/g, "");
 const SLEEP = /waitForTimeout\(|setTimeout\(/;
 const BETWEEN = /^(await )?expect[.(]|^await (gridHasKeys|shown|dungYen|toastSettled)\(|\.waitFor\(/;
 const KEY = /(?:keyboard|\))\.press\("([^"]*)"\)/;
@@ -189,7 +205,8 @@ export function sweep(head, baseSrc, only) {
       red.push(`wait function not found: ${b.name}`);
       continue;
     }
-    if (b.must.some((m) => !text.includes(m)) || SLEEP.test(text))
+    const whole = new Set(statements(text).map((s) => bare(s.text)));
+    if (b.must.some((m) => !whole.has(bare(m))) || SLEEP.test(text))
       red.push(`wait body has no ${b.signal} signal: ${b.name}`);
   }
   return { red, lines };
@@ -220,6 +237,9 @@ const BREAKS = [
   { name: "row 4 pressed on the button", file: BANG, edit: (s) => nth(s, `    await openStatusListByKey(page, "Enter");\n`, 1, `    await statusButton(page).press("Enter");\n`), want: "list opened by key without openStatusListByKey (button-press)" },
   { name: "row 5 wait removed", file: BANG, edit: (s) => nth(s, `    await openStatusListByKey(page, "Space");\n`, 1, `    await page.keyboard.press("Space");\n    await statusLines(page).first().waitFor();\n`), want: "list opened by key without openStatusListByKey (old-pair)" },
   { name: "openStatusListByKey sleeps", file: BUOC, edit: (s) => swapBody(s, "openStatusListByKey", "\n  await page.keyboard.press(key);\n  await page.waitForTimeout(400);\n"), want: "wait body has no focus signal: openStatusListByKey" },
+  { name: "gridHasKeys waits for focus on the wrong element", file: SUA, edit: (s) => swapBody(s, "gridHasKeys", `\n  await page.locator('[data-slot="data-region-scroll-content"] [tabindex="0"]').first().waitFor();\n  await expect(page.locator("body")).toBeFocused();\n`), want: "wait body has no focus signal: gridHasKeys" },
+  { name: "openStatusListByKey waits for focus on the button", file: BUOC, edit: (s) => nth(s, "await expect(statusLines(page).first()).toBeFocused();", 1, "await expect(statusButton(page)).toBeFocused();"), want: "wait body has no focus signal: openStatusListByKey" },
+  { name: "toastSettled reads the wrong element", file: XOA, edit: (s) => swapBody(s, "toastSettled", `\n  const other = toast.page().locator("body");\n  await expect(other).toHaveAttribute("data-mounted", "true");\n  await expect(other).toHaveCSS("opacity", "1");\n`), want: "wait body has no final-state signal: toastSettled" },
   { name: "row 6 shown removed", file: SUA, edit: (s) => nth(s, `      await shown(editor(page), "khung giá");\n`, 1, ""), want: "no shown( before the scan: sua-tren-o.spec.ts:" },
   { name: "row 7 shown removed", file: SUA, edit: (s) => nth(s, `      await shown(page.locator('[data-slot="price-ask"]'), "hỏi lại");\n`, 1, ""), want: "no shown( before the scan: sua-tren-o.spec.ts:" },
   { name: "row 8 shown removed", file: SUA, edit: (s) => nth(s, `      await shown(editor(page).getByRole("listbox"), "khung trạng thái");\n`, 1, ""), want: "no shown( before the scan: sua-tren-o.spec.ts:" },

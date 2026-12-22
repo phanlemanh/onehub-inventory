@@ -5,8 +5,8 @@ feature_slug: e2e-cho-tieu-diem-va-dung
 # .acceptance-runs/e2e-cho-tieu-diem-va-dung/doi-chieu/ — "cu" from the merge-base with origin/main, "moi" from the
 # working tree — rewrites their relative imports to the repository's files (the step file of AC-3 is copied too, old and
 # new), adds one test.beforeEach that installs an init script, runs one case with Playwright's JSON reporter, no retries,
-# one worker, and reads that case's status and first error. Init scripts: DELAY_RAF=150 wraps requestAnimationFrame so
-# each callback runs 150 ms late; SLOW_TOAST sets, inline with !important on each [data-sonner-toast] as it mounts, an opacity transition of 8 s (under the 20 s expect timeout of playwright.db.config.ts).
+# one worker, and reads that case's status and first error. Init scripts: DELAY_RAF=1000 wraps requestAnimationFrame so
+# each callback runs 1000 ms late; SLOW_TOAST sets, inline with !important on each [data-sonner-toast] as it mounts, an opacity transition of 8 s (under the 20 s expect timeout of playwright.db.config.ts).
 # The e2e-db evals run on the lane's Postgres (DB_LANE q, DB_PORT 5617 unless set).
 evals:
   - id: E1
@@ -15,21 +15,21 @@ evals:
     layer: backend-effect
     cmd: bash _acceptance/e2e-cho-tieu-diem-va-dung/rang/chay.sh E1
     paths: [tests/e2e/sua-tren-o.spec.ts, _acceptance/e2e-cho-tieu-diem-va-dung/rang/**]
-    expected: "exit 0; under DELAY_RAF=150 at 1440 the case «phim-giu-nguyen» of the merge-base copy is failed with a first error naming record-panel (pinned: 'cu red as expected: record-panel'), and the case of the working-tree copy is passed. Positive control and red direction run on the same injection; a passed old copy prints 'cu did not go red — the injection does not show the race' and exits 1."
+    expected: "exit 0; under DELAY_RAF=1000 at 1440 the case «phim-giu-nguyen» of the merge-base copy is failed with a first error naming record-panel (pinned: 'cu red as expected: record-panel'), and the case of the working-tree copy is passed. Positive control and red direction run on the same injection; a passed old copy prints 'cu did not go red — the injection does not show the race' and exits 1."
   - id: E2
     criterion: AC-2
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/e2e-cho-tieu-diem-va-dung/rang/chay.sh E2
     paths: [tests/e2e/sua-tren-o.spec.ts, _acceptance/e2e-cho-tieu-diem-va-dung/rang/**]
-    expected: "exit 0; rang/kiem-lop.mjs --lop A on sua-tren-o.spec.ts finds exactly the three class-A places of the design table (rows 1–3): rows 1 and 2 have gridHasKeys(page) as the statement right before the key, row 3 is the exempt Escape-Escape pair; the body of gridHasKeys holds toBeFocused() on [data-slot=\"data-region-scroll-content\"] [tabindex=\"0\"] and no waitForTimeout( or setTimeout(. Red direction (--thu, each on a copy): the wait removed at row 1 or row 2 prints 'no focus wait before the key: sua-tren-o.spec.ts:<line>' and exits 1; gridHasKeys rewritten as a waitForTimeout sleep prints 'wait body has no focus signal: gridHasKeys' and exits 1; one more Escape-then-key place prints 'a place the table does not list: <file>:<line>' and exits 1. In the browser: the fixed file with only the wait before ArrowDown taken out (doi-chieu moi-bo-hang2), under DELAY_RAF=150 at 1440, is failed at the wait for the next cell, unit 1202, to be selected (pinned: 'cu red as expected: /^1202$/')."
+    expected: "exit 0; rang/kiem-lop.mjs --lop A on sua-tren-o.spec.ts finds exactly the three class-A places of the design table (rows 1–3): rows 1 and 2 have gridHasKeys(page) as the statement right before the key, row 3 is the exempt Escape-Escape pair; the body of gridHasKeys holds toBeFocused() on [data-slot=\"data-region-scroll-content\"] [tabindex=\"0\"] and no waitForTimeout( or setTimeout(. Red direction (--thu, each on a copy): the wait removed at row 1 or row 2 prints 'no focus wait before the key: sua-tren-o.spec.ts:<line>' and exits 1; gridHasKeys rewritten as a waitForTimeout sleep prints 'wait body has no focus signal: gridHasKeys' and exits 1; one more Escape-then-key place prints 'a place the table does not list: <file>:<line>' and exits 1. In the browser: the fixed file with only the wait before ArrowDown taken out (doi-chieu moi-bo-hang2), under DELAY_RAF=1000 at 1440, is failed at the wait for the next cell, unit 1202, to be selected (pinned: 'cu red as expected: /^1202$/')."
   - id: E3
     criterion: AC-3
     executor: script
     layer: backend-effect
     cmd: bash _acceptance/e2e-cho-tieu-diem-va-dung/rang/chay.sh E3
     paths: [tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts, tests/e2e/bang-hang-mot-dong-cong-cu-buoc.ts, _acceptance/e2e-cho-tieu-diem-va-dung/rang/**]
-    expected: "exit 0; under DELAY_RAF=150 at 1440 the case «AC-9 · phone and keys» of the merge-base copies (spec and step file) is failed with a first error naming status=Active (pinned: 'cu red as expected: status=Active'), and the case of the working-tree copies is passed. A passed old copy prints 'cu did not go red' and exits 1."
+    expected: "exit 0; under DELAY_RAF=1000 at 1440 the case «AC-9 · phone and keys» of the merge-base copies (spec and step file) is failed with a first error naming status=Active (pinned: 'cu red as expected: status=Active'), and the case of the working-tree copies is passed. A passed old copy prints 'cu did not go red' and exits 1."
   - id: E4
     criterion: AC-4
     executor: script

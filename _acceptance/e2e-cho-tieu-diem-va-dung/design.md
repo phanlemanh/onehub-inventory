@@ -80,7 +80,9 @@ của kho; riêng ca AC-3 thì tệp bước cũng được chép theo bản, đ
 reporter (JSON ra tệp) và đường tuyệt đối của `globalSetup`. Kết quả đọc từ báo cáo JSON: trạng thái và lỗi đầu của
 đúng ca ấy.
 
-- `DELAY_RAF=150`: bọc `requestAnimationFrame` để mỗi callback chạy trễ 150 ms, giống máy tải cao (dùng cho AC-1, AC-3).
+- `DELAY_RAF=1000`: bọc `requestAnimationFrame` để mỗi callback chạy trễ 1000 ms (dùng cho AC-1, AC-2, AC-3). Lượt chấm 1
+  dùng 150 ms và hỏng ở E2: khi máy bận, Playwright hỏi trang chậm hơn 150 ms, tiêu điểm kịp về trước phím. 1000 ms
+  dài hơn hẳn khoảng ấy và vẫn dưới thời hạn 5 s của mỗi lời chờ.
 - `SLOW_TOAST`: đặt inline, `!important`, lên mỗi `[data-sonner-toast]` lúc nó gắn vào trang, chuyển cảnh độ mờ 8 s, giữ
   transform 400 ms (dùng cho AC-5). Phép tiêm này phải riêng cho toast: `DELAY_RAF` không chạm `data-mounted` của
   sonner, vì sonner bật thuộc tính ấy trong một effect của React, không qua `requestAnimationFrame`. Kéo dài độ mờ

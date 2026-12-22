@@ -28,13 +28,13 @@ không ở thiếu thời gian:
 - axe quét khi lời báo (toast) còn đang hiện dần với độ mờ thấp, nên chữ mờ trượt phép tương phản.
 
 Ba lỗi lộ ra khi khung hình đến muộn so với lệnh của Playwright. Giả CPU chậm tới 10 lần không làm lộ chúng, còn tiêm
-trễ 150 ms vào mỗi `requestAnimationFrame` (`DELAY_RAF=150`) thì làm lộ một cách tất định. Hàng này chỉ sửa bốn tệp bài
+trễ 1000 ms vào mỗi `requestAnimationFrame` (`DELAY_RAF=1000`) thì làm lộ kể cả khi máy đang bận. Hàng này chỉ sửa bốn tệp bài
 kiểm, không đổi mã sản phẩm.
 
 ## Criteria
 
 - **AC-1** — Space sau Escape chờ bảng nhận tiêu điểm
-  - Given: ca «phim-giu-nguyen» ở khổ 1440, mỗi `requestAnimationFrame` của trang trễ 150 ms.
+  - Given: ca «phim-giu-nguyen» ở khổ 1440, mỗi `requestAnimationFrame` của trang trễ 1000 ms.
   - When: bài đóng trình sửa ô bằng Escape rồi nhấn Space để mở hồ sơ.
   - Then: bản sửa chờ phần tử bảng nhận tiêu điểm rồi mới nhấn, và ca xanh trọn. Bản trên nhánh chính, cùng phép tiêm,
     đỏ ở bước chờ khung hồ sơ (`record-panel`) hiện ra.
@@ -46,7 +46,7 @@ kiểm, không đổi mã sản phẩm.
     Trong trình duyệt, bản sửa bỏ riêng lời chờ trước ArrowDown, dưới cùng phép làm chậm khung hình của AC-1, đỏ ở bước
     chờ ô kế (căn 1202) được chọn: bản trên nhánh chính đỏ ngay ở Space nên không chạm được chỗ này.
 - **AC-3** — phím mũi tên chờ dòng đầu của danh sách trạng thái nhận tiêu điểm
-  - Given: ca «AC-9 · phone and keys» ở khổ 1440, mỗi `requestAnimationFrame` trễ 150 ms.
+  - Given: ca «AC-9 · phone and keys» ở khổ 1440, mỗi `requestAnimationFrame` trễ 1000 ms.
   - When: bài mở danh sách trạng thái bằng phím (Enter, rồi sau đó Space) và bấm phím kế.
   - Then: tệp bước có một hàm mở danh sách bằng phím (`openStatusListByKey`), chờ dòng đầu nhận tiêu điểm
     (`toBeFocused()` trên dòng đầu, không có giấc ngủ cố định) rồi mới trả về. Hai chỗ mở bằng phím
