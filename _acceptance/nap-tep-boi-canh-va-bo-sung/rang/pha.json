@@ -534,5 +534,12 @@
   "from": "attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft)",
   "to": "attributesChangeOf(target.own, draft)",
   "says": "the kind picked by hand was not sent"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "[...new Set([...(placedUnits ?? []), ...madeUnits])]",
+  "to": "[...new Set(placedUnits ?? [])]",
+  "says": "a unit with a listing kept the project of an undone import"
  }
 ]

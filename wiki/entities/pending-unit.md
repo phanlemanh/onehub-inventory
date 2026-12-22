@@ -53,7 +53,8 @@ khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều că
 vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này.
 
 Hoàn tác một lần nạp (hàng NT-D) thì căn trả lại dự án, phân khu mà lần nạp ấy đã cho, và cả lần khớp tra trong dự án ấy; căn
-do chính lần nạp tạo mà không còn tin nào thì thôi dùng. Căn đã có tin khác đặt lên sau khi khớp thì giữ nguyên
+do chính lần nạp tạo mà không còn tin nào thì thôi dùng. Căn còn tin đứng trên cũng về chờ khớp, tin giữ nguyên;
+dự án do người gán sau đó thì ở lại (chủ kho chọn 22/12)
 (`src/modules/imports/store.ts`). Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
 (`src/modules/listings/save-door.ts`).
 
