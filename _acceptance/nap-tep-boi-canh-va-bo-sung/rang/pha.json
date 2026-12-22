@@ -192,7 +192,7 @@
   "eval": "E17",
   "file": "src/modules/imports/store.ts",
   "from": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length);",
-  "to": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) =>\n    input.rowOffset > 0 && x.facts?.priceAs ? { ...x, facts: { ...x.facts, priceAs: \"Billion\" as const } } : x,\n  );",
+  "to": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) =>\n    input.rowOffset > 0 && x.facts?.priceAs ? { ...x, facts: { ...x.facts, priceAs: \"Billion\" as const, priceMedian: undefined } } : x,\n  );",
   "says": "row 201 price written as billions, expected millions"
  },
  {
@@ -299,5 +299,7 @@
   "from": "=== \"propertySubType\") ? named : \"Typed\";",
   "to": "=== \"propertySubType\") ? named : (\"Supplemented\" as \"Typed\");",
   "says": "edited value still says supplemented"
- }
+ },
+{"eval": "E12", "file": "src/modules/imports/store.ts", "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),", "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),", "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"},
+{"eval": "E12", "file": "src/modules/listings/inventory-read.ts", "from": "      const complex = m ? m.complexName : r.pending_complex;", "to": "      const complex = m?.complexName;", "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"}
 ]

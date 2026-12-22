@@ -105,6 +105,8 @@ async function openFile(page: Page, name: string, table: readonly string[][]): P
 
 /** Presses a control as a person at the keyboard does. */
 async function enter(page: Page, control: Locator): Promise<void> {
+  // A step waits for the last answer of the server before its button can be pressed.
+  await expect(control).toBeEnabled();
   await control.focus();
   await expect(control).toBeFocused();
   await page.keyboard.press("Enter");
@@ -149,6 +151,22 @@ async function holds(page: Page, where: string): Promise<void> {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
+/** No word of a block is cut: its table does not scroll inside itself, and every button is whole within it. */
+async function whole(block: Locator, where: string): Promise<void> {
+  const cut = await block.locator('[role="table"]').evaluateAll((tables) =>
+    tables.flatMap((t) => {
+      const right = t.getBoundingClientRect().right;
+      return [
+        ...(t.scrollWidth > t.clientWidth ? [`table ${t.scrollWidth} > ${t.clientWidth}`] : []),
+        ...[...t.querySelectorAll("button")]
+          .filter((b) => b.getBoundingClientRect().right > right)
+          .map((b) => `button «${b.textContent}»`),
+      ];
+    }),
+  );
+  expect(cut, `${where} cuts`).toEqual([]);
+}
+
 async function listingOf(w: World, code: string): Promise<string> {
   const [found] = await rows<{ id: string }>(
     `select x.listing_id::text as id from listing_pending_units x join company_pending_units p on p.id = x.pending_unit_id
@@ -185,6 +203,7 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   await asks(about(page), KEY.con_cau_1);
   await expect(about(page)).toContainText(A.groups(1, KEY.rows[2]![0]!));
   await holds(page, "step 1");
+  await whole(about(page), "step 1");
 
   // «Dự án khác», the first letters, the arrow and Enter: the shared field, no mouse.
   await enter(page, line(page, "project").getByRole("button", { name: A.otherProject }));
@@ -203,6 +222,9 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   await reads(supply(page), KEY.bo_sung);
   await asks(supply(page), KEY.con_cau_2);
   await holds(page, "step 2");
+  await whole(supply(page), "step 2");
+  // The words of a group row are no example of a unit code.
+  await expect(page.getByRole("row", { name: /LK01-01/ })).not.toContainText(KEY.rows[2]![0]!);
   await enter(page, supply(page).getByRole("button", { name: S.take, exact: true }));
   await enter(page, supply(page).getByRole("button", { name: S.change(KEY.can.kind) }));
   await asks(supply(page), 0);
@@ -220,18 +242,20 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   // Everything is read after a fresh load.
   const listing = await listingOf(w, KEY.can.code);
   await openInventory(page);
-  const got = (
-    await page
-      .locator(`tr[data-row-id="${listing}"] td[data-col-id="Listing.subdivisionName"]`)
-      .innerText()
-  ).trim();
-  if (got !== KEY.can.project)
-    throw new Error(`project of ${KEY.can.code} reads ${got}, expected ${KEY.can.project}`);
+  for (const [name, field, want] of [
+    ["project", "Listing.subdivisionName", KEY.can.project],
+    ["phân khu", "Listing.complexName", KEY.can.complex],
+  ] as const) {
+    const cell = page.locator(`tr[data-row-id="${listing}"] td[data-col-id="${field}"]`);
+    const got = (await cell.innerText()).trim();
+    if (got !== want) throw new Error(`${name} of ${KEY.can.code} reads ${got}, expected ${want}`);
+  }
   await openRecord(page, listing);
   const says = (field: string) => record(page).locator(`[data-field="${field}"]`).first();
   await expect(says("Listing.subdivisionName")).toContainText(KEY.can.project);
   await expect(says("Listing.subdivisionName")).toContainText(SUPPLIED);
-  await expect(record(page)).toContainText(KEY.can.complex);
+  await expect(says("Unit.complexName")).toContainText(KEY.can.complex);
+  await expect(says("Unit.complexName")).toContainText(label("SourceFile"));
   await expect(says("Unit.propertySubType")).toContainText(KEY.can.kind);
   await expect(says("Unit.propertySubType")).toContainText(SUPPLIED);
   await holds(page, "record");
@@ -262,7 +286,7 @@ test("AC-2 · the browser: a phone is told to use a computer", async ({ browser 
   await context.close();
 });
 
-test("anh · the two blocks and the record", async ({ browser }, info) => {
+test("pictures · the two blocks and the record", async ({ browser }, info) => {
   test.skip(process.env["BOI_CANH_ANH"] !== "1", "pictures only for rang/chay.sh anh");
   test.setTimeout(180_000);
   const w = await company(info);
@@ -271,6 +295,7 @@ test("anh · the two blocks and the record", async ({ browser }, info) => {
     info.project.name === "1440" ? (["light", "sang"] as const) : (["dark", "toi"] as const);
   mkdirSync(EVIDENCE, { recursive: true });
   const take = async (name: string) => {
+    await page.evaluate(() => window.scrollTo(0, 0));
     await dungYen(page);
     await chupAnh(page, {
       path: join(EVIDENCE, `${name}-${info.project.name}-${tail}.png`),
@@ -287,6 +312,11 @@ test("anh · the two blocks and the record", async ({ browser }, info) => {
   if (info.project.name === "1440") {
     await apply(page);
     await openRecord(page, await listingOf(w, KEY.can.code));
+    // The project and its source stand below the unit's own values.
+    await record(page)
+      .locator('[data-field="Listing.subdivisionName"]')
+      .first()
+      .scrollIntoViewIfNeeded();
     await take("ho-so");
   }
   await context.close();

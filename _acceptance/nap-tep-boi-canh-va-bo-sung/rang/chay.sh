@@ -12,7 +12,7 @@ RANG=_acceptance/$SLUG/rang
 DBT=tests/db/nap-tep-boi-canh.db.test.ts
 SPEC=tests/e2e-db/nap-tep-boi-canh.spec.ts
 # The main this branch last merged, a fixed commit: a merge of a newer main moves it in the same commit.
-BASE=2973a26ac
+BASE=40202dc63
 # Blank on purpose: a developer's own environment never reaches a measure.
 export DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1 DB_LANE="${DB_LANE:-ntg}" DB_PORT="${DB_PORT:-5640}"
 
@@ -83,7 +83,7 @@ case "${1:-}" in
     bash "$RANG/bai-cu.sh" "$BASE"
     ;;
   E17) db "AC-6 · the price that is written" "$DBT" ;;
-  anh) BOI_CANH_ANH=1 browser 2 "anh" 1024 1440 ;;
+  anh) BOI_CANH_ANH=1 browser 2 "pictures" 1024 1440 ;;
   *)
     echo "unknown eval: ${1:-}" >&2
     exit 2

@@ -291,7 +291,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
-  // Matched units come first: the tree takes a tower's complex from the first unit on it, and a waiting one has none.
+  // Matched units come first: the tree takes a tower's complex from the first unit on it, and the catalog's stands over the
+  // one an import gave a waiting unit (row NT-D).
   const placed = new Set(units.map((u) => u.upi));
   for (const r of [...listingRows].sort(
     (a, b) => Number(!a.pending_unit_key) - Number(!b.pending_unit_key),
@@ -315,6 +316,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ? m.subdivisionName
         : (projectNames.get(r.pending_subdivision_key ?? "") ??
           companyNames.get(r.pending_subdivision_id ?? ""));
+      const complex = m ? m.complexName : r.pending_complex;
       if (!r.pending_unit_key)
         waiting[r.upi] = {
           ...(r.pending_subdivision_key
@@ -334,7 +336,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(project ? { subdivisionName: project } : {}),
-        ...(m?.complexName ? { complexName: m.complexName } : {}),
+        ...(complex ? { complexName: complex } : {}),
         // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
         ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
         // Row DT-8 (AC-5): the road of the matched unit's row, as a unit read by UPI has.

@@ -147,7 +147,7 @@ export function BlockRow({
         {source ? <span className="text-xs text-muted-foreground">{source}</span> : null}
         <span className="text-muted-foreground">{why}</span>
         {presses?.length ? (
-          <span className="flex basis-full gap-2">
+          <span className="flex basis-full flex-wrap gap-2">
             {presses.map((p, i) => (
               <Button
                 key={p.word}
@@ -165,14 +165,17 @@ export function BlockRow({
   );
 }
 
-/** A press that answers a row is gone after it: the keyboard stays on the row, on its field or its first control. */
+/**
+ * A press that answers a row is gone after it: the keyboard stays on the row, on its field or its first control. A
+ * person already on another control keeps it, or their next Enter would press the answered row again.
+ */
 export const stayOn = (root: HTMLElement | null, id: string) =>
-  setTimeout(() =>
-    root
-      ?.querySelector(`[data-line="${CSS.escape(id)}"]`)
-      ?.querySelector<HTMLElement>("input, [role=combobox], button")
-      ?.focus(),
-  );
+  setTimeout(() => {
+    const row = root?.querySelector(`[data-line="${CSS.escape(id)}"]`);
+    const on = document.activeElement;
+    if (on && on !== document.body && !row?.contains(on)) return;
+    row?.querySelector<HTMLElement>("input, [role=combobox], button")?.focus();
+  });
 
 // ---- the block --------------------------------------------------------------------------------------------------------
 

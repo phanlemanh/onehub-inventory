@@ -54,6 +54,7 @@ CA_SQL=(
   dang-xem-ghi-khong-vuot-luat
   lop-rieng-theo-san
   du-an-cho-theo-san
+  vung-lam-viec-theo-san
   thue-phi-theo-san
   can-chao-theo-san
   nhap-excel-theo-san

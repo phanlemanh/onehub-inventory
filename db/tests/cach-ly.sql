@@ -264,6 +264,21 @@ insert into luat_thu_hep values
   ('import_ai_call_days', 'import_ai_call_days_read_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
   ('import_ai_call_days', 'import_ai_call_days_insert_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
   ('import_ai_call_days', 'import_ai_call_days_update_by_permission', '(app.allowed(''importListings''::text) IS NOT NULL)'),
+  -- 066_boi_canh_va_vung_lam_viec.sql (hàng NT-D): the places a company works in. All four are safe for one reason: each
+  -- only narrows the company policy of its own command, and asks a permission once for each statement. A work area belongs
+  -- to the company, not to a person, so any scope of the permission is enough. Case 21c measures it.
+  -- Read: only a person who may import files, whose next file is guessed from it; the admin and the buyer agent read none.
+  ('company_work_areas', 'company_work_areas_read_by_permission',
+   '(( SELECT app.allowed(''importListings''::text) AS allowed) IS NOT NULL)'),
+  -- Add: only the last batch of an import writes one, so the permission is the one of that batch.
+  ('company_work_areas', 'company_work_areas_insert_by_permission',
+   '(( SELECT app.allowed(''continueImport''::text) AS allowed) IS NOT NULL)'),
+  -- Change: a later import says its kind and price unit again, and an undo takes them back; no third action does.
+  ('company_work_areas', 'company_work_areas_update_by_permission',
+   '((( SELECT app.allowed(''continueImport''::text) AS allowed) IS NOT NULL) OR (( SELECT app.allowed(''undoImport''::text) AS allowed) IS NOT NULL))'),
+  -- Remove: only an undo, when no import left standing used the place.
+  ('company_work_areas', 'company_work_areas_delete_by_permission',
+   '(( SELECT app.allowed(''undoImport''::text) AS allowed) IS NOT NULL)'),
   -- 051_so_do_toc_do.sql (hàng 20a): a speed sample is added only when the permission table allows recordWebVitals.
   ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(app.allowed(''recordWebVitals''::text) IS NOT NULL)');
 
@@ -1019,6 +1034,82 @@ begin
     raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A nối % căn', dong;
   end if;
   raise notice 'ok du-an-cho-theo-san';
+end $$;
+rollback;
+
+-- 21c. The places a company works in (row NT-D, hồ sơ nap-tep-boi-canh-va-bo-sung, migration 066): a work area of A shows to
+--     A's list agent and to nobody else; B's list agent, who may import in B, neither writes one in A's name nor points one
+--     at A's project, and B's change and removal touch no row of A; A's admin, who may not import, sees none. Positive
+--     control: A's list agent reads it, adds one, changes and removes it.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into company_pending_subdivisions (id, company_id, name, name_key)
+  values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Dự án A]', '[du an a]');
+insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name)
+  values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '[Dự án A]');
+set local role quy_hang_app;
+do $$
+declare dong int;
+begin
+  -- B first, so a table left without its row rule is named here.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select count(*) into dong from company_work_areas;
+  if dong <> 0 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: sàn B thấy % vùng làm việc của A', dong;
+  end if;
+  update company_work_areas set price_unit = 'Dong';
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: sàn B sửa % vùng làm việc của A', dong;
+  end if;
+  delete from company_work_areas;
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: sàn B gỡ % vùng làm việc của A', dong;
+  end if;
+  perform pg_temp.phai_loi('vung-lam-viec-theo-san',
+    'insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name) values (''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000d1'', ''X'')',
+    'row-level security');
+  perform pg_temp.phai_loi('vung-lam-viec-theo-san',
+    'insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name) values (''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000d1'', ''X'')',
+    'foreign key');
+  perform set_config('app.company_id', '', true);
+  select count(*) into dong from company_work_areas;
+  if dong <> 0 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: phiên chưa chọn sàn thấy % vùng làm việc', dong;
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select count(*) into dong from company_work_areas;
+  if dong <> 0 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: quản trị sàn A không nạp tệp mà thấy % vùng làm việc', dong;
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name, complex_name, complex_key)
+    values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '[Dự án A]', '[Khu]', '[khu]');
+  select count(*) into dong from company_work_areas;
+  if dong <> 2 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: đối chứng — Đầu chủ sàn A thấy % vùng làm việc', dong;
+  end if;
+  update company_work_areas set price_unit = 'Billion';
+  get diagnostics dong = row_count;
+  if dong <> 2 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: đối chứng — Đầu chủ sàn A sửa % vùng làm việc', dong;
+  end if;
+  delete from company_work_areas where complex_key <> '';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG vung-lam-viec-theo-san: đối chứng — Đầu chủ sàn A gỡ % vùng làm việc', dong;
+  end if;
+  raise notice 'ok vung-lam-viec-theo-san';
 end $$;
 rollback;
 

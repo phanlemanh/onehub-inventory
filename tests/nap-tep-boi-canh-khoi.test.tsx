@@ -360,6 +360,19 @@ describe("the block «the file does not have it»", () => {
     expect(held.supplied).toEqual({ kinds: { "biet thu": "change" }, stories: "blank", blank: [] });
   });
 
+  it("a person who has moved to another line keeps the keyboard there", async () => {
+    render(<Supply />);
+    const at = (n: number) => rowsOf(supply())[n]!;
+    act(() => button(at(3), "Lấy").focus());
+    await act(async () => fireEvent.click(button(at(3), "Lấy")));
+    const next = button(at(2), "Giữ của sàn");
+    act(() => next.focus());
+    await wait(50);
+    expect(document.activeElement, "the keyboard was pulled back to the answered line").toBe(next);
+    await press(next);
+    expect(at(2).contains(document.activeElement)).toBe(true);
+  });
+
   it("nothing to supply draws no block", () => {
     render(<Supply fills={[]} />);
     expect(supply()).toBeNull();

@@ -2,12 +2,7 @@
 // _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh runs each by its name.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  addPendingUnit,
-  lookupManyInCompany,
-  setUnitProject,
-  type RunAs,
-} from "@/modules/company-config/store";
+import { addPendingUnit, setUnitProject, type RunAs } from "@/modules/company-config/store";
 import {
   forgetWorkAreas,
   readContextNames,
@@ -344,8 +339,6 @@ describe("AC-5 · several projects in one file", () => {
       complex: "Khu Bến Thuyền",
       by: "File",
     });
-    const found = await lookupManyInCompany(run, ["LK05-12"]);
-    expect(found.get("LK05-12")).toMatchObject({ source: "pending", project: SONG });
   });
 
   it("an import gives a project only to a unit that has none; a person's change makes it the company's", async () => {
@@ -779,29 +772,54 @@ describe("AC-6 · the price that is written", () => {
   let o: Office;
   beforeAll(async () => void (o = await office("boi_canh_gia")));
   afterAll(() => dropWorld(o.w));
-  /** A price of its own every hundred rows; the others are bare numbers that stand near each other. */
-  const table = (block: string, bare: (i: number) => string) => ({
+  /** Every hundred rows a cell says its own unit; the others are bare numbers. All stand near each other: a price far
+   *  from the middle of its column is asked about, not written. */
+  const table = (block: string, bare: (i: number) => string, own = "12,5 tỷ") => ({
     headers: HEADERS,
-    rows: rowsOf(450, (i) => (i % 100 === 50 ? "12,5 tỷ" : bare(i)), block),
+    rows: rowsOf(450, (i) => (i % 100 === 50 ? own : bare(i)), block),
   });
   const UNITS = [
-    ["Billion", "LK", (i: number) => String(10 + (i % 5)), 1_000_000_000, "billions"],
+    [
+      "Billion",
+      "LK",
+      (i: number) => String(10 + (i % 5)),
+      1_000_000_000,
+      "billions",
+      "12,5 tỷ",
+      12_500_000_000,
+    ],
     // 500 is a price in both units, so a unit lost on the way writes another price instead of asking.
-    ["Million", "BT", (i: number) => String(500 + (i % 5)), 1_000_000, "millions"],
-    ["Dong", "SH", (i: number) => String((10 + (i % 5)) * 1_000_000_000), 1, "đồng"],
+    [
+      "Million",
+      "BT",
+      (i: number) => String(500 + (i % 5)),
+      1_000_000,
+      "millions",
+      "600 triệu",
+      600_000_000,
+    ],
+    [
+      "Dong",
+      "SH",
+      (i: number) => String((10 + (i % 5)) * 1_000_000_000),
+      1,
+      "đồng",
+      "12,5 tỷ",
+      12_500_000_000,
+    ],
   ] as const;
 
   const readAs = (price: unknown, bare: string) =>
     ({ 1: "đồng", 1_000_000: "millions", 1_000_000_000: "billions" })[
       Number(price) / Number(bare)
     ] ?? String(price);
-  for (const [priceUnit, block, bare, times, name] of UNITS)
+  for (const [priceUnit, block, bare, times, name, own, ownPrice] of UNITS)
     it(`a file in ${name}: every batch writes the price the preview shows`, async () => {
-      const t = table(block, bare);
+      const t = table(block, bare, own);
       const about = { origin: originOf(450), contexts: [said({ priceUnit })] };
       const { m, id } = await o.apply("LA", t, about);
       const units = await o.units(id);
-      const want = (i: number) => (i % 100 === 50 ? 12_500_000_000 : Number(bare(i)) * times);
+      const want = (i: number) => (i % 100 === 50 ? ownPrice : Number(bare(i)) * times);
       for (const row of [0, 200, 400])
         expect
           .soft(
@@ -809,7 +827,7 @@ describe("AC-6 · the price that is written", () => {
             `row ${row + 1} price written as ${readAs(units.get(codeAt(row, block))!.price, bare(row))}, expected ${name}`,
           )
           .toBe(want(row));
-      expect(units.get(codeAt(50, block))!.price).toBe(12_500_000_000);
+      expect(units.get(codeAt(50, block))!.price).toBe(ownPrice);
       const sum = (values: (number | null)[]) => values.reduce<number>((a, v) => a + (v ?? 0), 0);
       const total = sum(Array.from({ length: 450 }, (_, i) => want(i)));
       expect(sum([...units.values()].map((u) => u.price as number | null))).toBe(total);
@@ -823,7 +841,8 @@ describe("AC-6 · the price that is written", () => {
       contexts: [said({ priceUnit: "MillionPerSqm" as const })],
     };
     const { m, id } = await o.apply("LA", t, about);
-    expect(m.cells.filter((r) => r[1]!.why === "price-per-sqm")).toHaveLength(446);
+    // Soft, so the price that was written is named too.
+    expect.soft(m.cells.filter((r) => r[1]!.why === "price-per-sqm")).toHaveLength(446);
     const units = await o.units(id);
     const written = [...units].filter(([, u]) => u.price !== null).map(([c]) => c);
     expect(written.toSorted(), "price per square metre written as a whole price").toEqual(

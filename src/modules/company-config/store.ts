@@ -421,13 +421,7 @@ export async function addPendingUnit(
 
 export type CodeLookupResult =
   | { source: "company" | "catalog" | "reader"; unitKeys: string[] }
-  | {
-      source: "pending";
-      pendingId: string;
-      unitKey: string | null;
-      /** Row NT-D: the project the unit has, on the lookup of many codes only. */
-      project?: ResolvedProject | null;
-    }
+  | { source: "pending"; pendingId: string; unitKey: string | null }
   | null;
 
 /**
@@ -478,16 +472,13 @@ export async function lookupManyInCompany(
     }
     if (rest.length) {
       const { rows } = await c.query(
-        `select distinct on (w.code) w.code, p.id::text as id, p.raw_code, p.unit_key, p.subdivision_key,
-                p.pending_subdivision_id::text
+        `select distinct on (w.code) w.code, p.id::text as id, p.raw_code, p.unit_key, p.subdivision_key
            from unnest($1::text[]) as w (code)
            left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
           order by w.code`,
         [rest],
       );
-      const read = rows as ({ code: string; pending_subdivision_id?: string | null } & (
-        WaitingUnit | { id: null }
-      ))[];
+      const read = rows as ({ code: string } & (WaitingUnit | { id: null }))[];
       const waiting = read.filter(
         (r): r is { code: string } & WaitingUnit =>
           r.id !== null && r.unit_key === null && r.subdivision_key !== null,
@@ -499,16 +490,7 @@ export async function lookupManyInCompany(
             r.code,
             r.id === null
               ? null
-              : {
-                  source: "pending",
-                  pendingId: r.id,
-                  unitKey: r.unit_key ?? matched.get(r.id) ?? null,
-                  project: r.subdivision_key
-                    ? { subdivisionKey: r.subdivision_key }
-                    : r.pending_subdivision_id
-                      ? { pendingSubdivisionId: r.pending_subdivision_id }
-                      : null,
-                },
+              : pendingFound({ id: r.id, unit_key: r.unit_key ?? matched.get(r.id) ?? null }),
           );
     }
     return out;

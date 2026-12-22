@@ -106,6 +106,10 @@ const WAIT_COLUMNS: readonly TypedColumn[] = [C.columnHead, C.targetHead, C.mark
 /** The one panel every step tab controls: the body shows the active step. */
 const STEP_PANEL = "nhap-tep-buoc";
 
+/** Row NT-D: a row of words only, the context of the rows below it and no unit of its own. */
+const isGroupRow = (marked: MarkedTable, row: number): boolean =>
+  !!marked.cells[row]?.some((c) => c.why === "context-row");
+
 export function ImportWizard({
   attributeWords,
 }: {
@@ -506,7 +510,7 @@ export function ImportWizard({
               <div className="flex flex-col gap-6">
                 <ColumnMapping
                   columns={marked.columns}
-                  rows={table.rows}
+                  rows={table.rows.filter((_, i) => !isGroupRow(marked, i))}
                   choices={choices}
                   choose={choose}
                   {...(table.borrowed ? { borrowed: table.borrowed } : {})}
@@ -645,7 +649,7 @@ export function ImportWizard({
                   </div>
                   {table!.rows.slice(0, 50).map((r, i) =>
                     // Row NT-D: a row of words is no unit, so it has no cells and nothing to leave out.
-                    marked.cells[i]?.some((c) => c.why === "context-row") ? (
+                    isGroupRow(marked, i) ? (
                       <div
                         role="listitem"
                         key={i}
