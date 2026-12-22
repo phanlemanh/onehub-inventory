@@ -50,7 +50,8 @@ cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin t
 
 Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng đang có lần chào mở (hàng NT-D): nó nhận dự án và chờ tiếp, tới
 khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
-vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này.
+vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này. Thêm căn, đổi dự án ở hồ sơ và
+chuyển tin sang căn khác cũng đợi lượt ấy trước khi đặt một lần chào lên căn.
 
 Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
 chạy, còn các lần nạp khác và việc người làm vẫn giữ. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời

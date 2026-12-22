@@ -471,7 +471,8 @@ async function office(suffix: string) {
   };
   const auth = createAuthHandlers(() => deps);
   const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
-  const h = createImportsHandlers({ door, withCompany });
+  const importsAs = (as: typeof withCompany) => createImportsHandlers({ door, withCompany: as });
+  const h = importsAs(withCompany);
   const listings = createListingsHandlers({
     door,
     withCompany,
@@ -509,9 +510,9 @@ async function office(suffix: string) {
     expect(res.status).toBe(200);
     return (await res.json()) as MarkedTable;
   };
-  const open = async (who: Person, t: Table, about?: FileAbout) => {
-    const m = await preview(who, t, about);
-    const res = await h.open(
+  const open = async (who: Person, t: Table, about?: FileAbout, seen?: MarkedTable, as = h) => {
+    const m = seen ?? (await preview(who, t, about));
+    const res = await as.open(
       request(
         "imports",
         "POST",
@@ -530,8 +531,8 @@ async function office(suffix: string) {
     const body = (await res.json()) as { id?: string; error?: string };
     return { m, status: res.status, ...body };
   };
-  const batch = async (who: Person, id: string, t: Table, b: number, about?: FileAbout) =>
-    h.batch(
+  const batch = async (who: Person, id: string, t: Table, b: number, about?: FileAbout, as = h) =>
+    as.batch(
       request(
         `imports/${id}/batches`,
         "POST",
@@ -599,6 +600,7 @@ async function office(suffix: string) {
   return {
     w,
     h,
+    importsAs,
     request,
     cookieOf,
     asked,
@@ -1790,7 +1792,7 @@ describe("AC-5 · one open listing for one unit", () => {
   const tail = "0".repeat(25);
   const run: RunAs = (fn) => withCompany(o.w.pool, { userId: o.w.id.LA, companyId: o.w.A }, fn);
   /** One number for each case of its own, then twenty for each of the three cases with two people at once. */
-  const SINGLES = 12;
+  const SINGLES = 26;
   const ROUNDS = 20;
   const numbers = Array.from({ length: SINGLES + 3 * ROUNDS }, (_, i) =>
     String(i + 1).padStart(2, "0"),
@@ -2026,6 +2028,18 @@ describe("AC-5 · one open listing for one unit", () => {
             listing,
           )
         ).status,
+      move: async (listing: string, n: string) =>
+        (
+          await saving.change(
+            o.request(
+              `listings/${listing}`,
+              "PATCH",
+              { version: 1, change: { field: "unit", upi: upiOf(n) } },
+              await o.cookieOf("TL"),
+            ),
+            listing,
+          )
+        ).status,
     };
   };
   /** Runs `first`, holds its transaction open until `second` had time to read, and gives both answers. */
@@ -2061,6 +2075,7 @@ describe("AC-5 · one open listing for one unit", () => {
   };
   const ONE_ADD = "two open listings on one unit after an add by hand";
   const ONE_SAVE = "two open listings on one unit after a record is saved";
+  const ONE_MOVE = "two open listings on one unit after a listing is moved";
 
   it("an add by hand and a pass at once, either one first: one open listing", async () => {
     for (const [n, addFirst] of [
@@ -2090,6 +2105,93 @@ describe("AC-5 · one open listing for one unit", () => {
       expect.soft(got, ONE_SAVE).toEqual(saveFirst ? [200, 0] : [1, 400]);
     }
   });
+
+  it.each([
+    ["a catalog unit", "13", true, async () => offer({ number: "17" })],
+    ["a catalog unit", "14", false, async () => offer({ number: "18" })],
+    ["a waiting unit", "15", true, async () => offer({ waiting: await waiting("LK77-15") })],
+    ["a waiting unit", "16", false, async () => offer({ waiting: await waiting("LK77-16") })],
+  ] as const)(
+    "a listing moved from %s to %s and a pass at once (the move first: %s): one open listing",
+    async (_, n, moveFirst, made) => {
+      const other = await waiting(`LK09-${n}`);
+      await offer({ waiting: other });
+      const listing = await made();
+      const move = (as: typeof withCompany) => byHand(as).move(listing, n);
+      const got = await (moveFirst ? crossed(move, passOf(other)) : crossed(passOf(other), move));
+      expect
+        .soft(
+          (await twice()).filter((u) => u === upiOf(n)),
+          ONE_MOVE,
+        )
+        .toEqual([]);
+      expect.soft(got, ONE_MOVE).toEqual(moveFirst ? [200, 0] : [1, 400]);
+    },
+  );
+
+  // The other pass is a file a person loads: its batch puts a listing on a waiting unit that is matched to the unit.
+  it.each([
+    ["19", "21", true],
+    ["20", "22", false],
+  ] as const)(
+    "a listing moved to %s from %s and a file loaded at once (the move first: %s): one open listing",
+    async (n, from, moveFirst) => {
+      const id = await waiting(`LK09-${n}`);
+      expect(await passOf(id)(withCompany), "the waiting unit is not matched").toBe(1);
+      const listing = await offer({ number: from });
+      const t = file(`LK09-${n}`);
+      const run = await o.open("LA", t, about);
+      expect(run.status, run.error).toBe(201);
+      expect(run.m.createCount, "the file makes no listing").toBe(1);
+      const load = async (as: typeof withCompany) => {
+        const res = await o.batch("LA", run.id!, t, 0, about, o.importsAs(as));
+        return ((await res.json()) as { created?: number }).created;
+      };
+      const move = (as: typeof withCompany) => byHand(as).move(listing, n);
+      const got = await (moveFirst ? crossed(move, load) : crossed(load, move));
+      expect
+        .soft(
+          (await twice()).filter((u) => u === upiOf(n)),
+          ONE_MOVE,
+        )
+        .toEqual([]);
+      expect.soft(got, ONE_MOVE).toEqual(moveFirst ? [200, 0] : [1, 400]);
+    },
+  );
+
+  // Opening a file matches the waiting units it names: such a unit, with a listing of its own, goes to the same unit.
+  it.each([
+    ["23", "25", true],
+    ["24", "26", false],
+  ] as const)(
+    "a listing moved to %s from %s and a file opened at once (the move first: %s): one open listing",
+    async (n, from, moveFirst) => {
+      await offer({ waiting: await waiting(`LK09-${n}`) });
+      const listing = await offer({ number: from });
+      const t = file(`LK09-${n}`);
+      t.rows.push(...file(`LK55-${n}`).rows); // and one listing for the file to make
+      // Seen before the unit has its project, so the opening is what matches it.
+      const seen = await o.preview("LA", t);
+      await o.sql(
+        "update company_pending_units set subdivision_key = 'mau-song', project_source = 'Typed' where raw_code = $1",
+        [`LK09-${n}`],
+      );
+      const open = async (as: typeof withCompany) =>
+        (await o.open("LA", t, undefined, seen, o.importsAs(as))).status;
+      const move = (as: typeof withCompany) => byHand(as).move(listing, n);
+      const got = await (moveFirst ? crossed(move, open) : crossed(open, move));
+      expect
+        .soft(
+          (await twice()).filter((u) => u === upiOf(n)),
+          ONE_MOVE,
+        )
+        .toEqual([]);
+      expect.soft(got, ONE_MOVE).toEqual(moveFirst ? [200, 201] : [201, 400]);
+      expect
+        .soft((await unit(`LK09-${n}`))!.unit, "the file matched it, or left it waiting")
+        .toBe(moveFirst ? null : keyOf(n));
+    },
+  );
 
   it.each([
     ["an add by hand", 1, ONE_ADD, [201, 409]],
@@ -2764,6 +2866,8 @@ describe("AC-10 · one company waiting never stops another", () => {
       add: () =>
         adding.add(post("listings", { unit: { upi: "urn:onehub:upi:thu:mau-song-kh09-01" } })),
       record: () => o.asked("LA", listing!.id, { field: "record", project: DOI_MAU.choice }),
+      move: () =>
+        o.asked("LA", listing!.id, { field: "unit", upi: "urn:onehub:upi:thu:mau-song-kh09-01" }),
       open: () =>
         o.h.open(
           post("imports", {

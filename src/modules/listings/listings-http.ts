@@ -377,9 +377,10 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
         const save = async (c: DbClient): Promise<Outcome> => {
-          // A project may match the unit: before the listing, the project and the unit this writes, as every pass that
-          // matches many units takes it, so an open listing one makes at this moment is seen (row NT-D, match-hold.ts).
-          if (project !== undefined) await holdMatches(c, "press");
+          // A project may match the unit, and a move puts an open listing on another one: before the listing, the project
+          // and the unit this writes, as every pass that matches many units takes it, so an open listing one makes at this
+          // moment is seen (row NT-D, match-hold.ts). No other change puts a listing on a unit or opens a closed one.
+          if (project !== undefined || change.field === "unit") await holdMatches(c, "press");
           // Read once the wait is over: the time of the change, not of the press.
           const at = (deps.now?.() ?? new Date()).toISOString();
           const { rows } = await c.query(
