@@ -41,7 +41,7 @@ browser() {
   printf '%s\n' "$out" | grep -qE "^ *$want passed" || { echo "fewer than $want cases passed" >&2; exit 1; }
 }
 
-case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | anh) one_at_a_time ;; esac
+case "${1:-}" in E3 | E4 | E5 | E6 | E8 | E9 | E11 | E12 | E13 | anh) one_at_a_time ;; esac
 
 case "${1:-}" in
   E1)
@@ -71,8 +71,12 @@ case "${1:-}" in
     group "cau" vt "$T-man.test.ts"
     group "bang ca" vt "$T-bang-ca.test.ts"
     group "ten can" vdb "$DBT"
+    group "doc that" vdb "$DBT"
     ;;
-  E13) group "phan khach" vt "$T-man.test.ts" ;;
+  E13)
+    group "phan khach" vt "$T-man.test.ts"
+    group "phan khach" vdb "$DBT"
+    ;;
   E9)
     browser 4 "places and groups" 360 414 1024 1440
     browser 4 "find, read and send" 360 414 1024 1440

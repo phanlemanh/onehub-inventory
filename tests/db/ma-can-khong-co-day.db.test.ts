@@ -3,6 +3,8 @@
 //   «rang buoc» — E4: what the catalog's tables refuse of a unit without a row, and that migration 068 changes no unit;
 //   «do sql»    — E4: no query under src leaves out a unit because it has no row;
 //   «nap»       — E3: the load command on files whose units stand in no row, and what it refuses;
+//   «tu khop»   — E6: when a waiting unit matches, and only inside the project it was given;
+//   «doc that»  — E8, E13 («phan khach»): loaded by the command, read by the inventory, said by the real functions;
 //   «ten can»   — E8: the unit's name in the import summary and the admin log, and why «So giá» has nothing to compare;
 //   «tra ma»    — E5: which unit a code finds, by the project it is asked in, and «LK-101» in a row or in none (E2).
 // Fixtures are written as the owner. Each measure is a function that names what it found, so its red side breaks the
@@ -14,8 +16,13 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { inventorySendInput } from "@/app/(app)/inventory-send-input";
+import { recordsOf, rowsOf } from "@/app/(app)/inventory-view";
+import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+import { LABELS } from "@/generated/labels";
 import { resolveUnitCode, sampleCatalog, type UnitResolution } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { readUnitsAround } from "@/modules/catalog/read-units";
 import {
   assignPendingUnitProject,
   lookupManyInCompany,
@@ -26,8 +33,13 @@ import { withCompany } from "@/modules/identity/with-company";
 import { NO_CHOICES } from "@/modules/imports";
 import { previewImport } from "@/modules/imports/store";
 import { readComparables } from "@/modules/listings/comparables-read";
+import { guessAround } from "@/modules/listings/field-set";
+import type { InventoryData } from "@/modules/listings/inventory-data";
 import { readInventory } from "@/modules/listings/inventory-read";
+import { unitErrorReport } from "@/modules/listings/messages";
+import { unitFieldRows } from "@/modules/listings/ui/unit-fields";
 import { listingUnitCodes } from "@/modules/listings/unit-codes";
+import { publicUnit } from "@/modules/sharing";
 
 import {
   loadCatalogDir,
@@ -749,6 +761,121 @@ describe("ten can (E8)", () => {
   });
 });
 
+// ---- E8, E13: the real load, the real read, then the functions that say it to a person --------------------------------
+
+describe("doc that (E8, E13)", () => {
+  const PROJECT_NAME = "[MAU] Thời Đại";
+  const ROWLESS = "MauThoiDai-LK-9M-101";
+  /** Each unit of the file, with the number that stands in its code. */
+  const UNITS = [ROWLESS, "MauThoiDai-BT-12-05", "77a", "S1.07"] as const;
+  let w: World;
+  let data: InventoryData;
+  const idOf: Record<string, string> = {};
+
+  beforeAll(async () => {
+    w = await world("khong_day_doc_that");
+    const run = runCommand(w.db, catalogDir({ "khu.json": FIXTURE }));
+    expect(run.code, run.out).toBe(0);
+    const { rows } = await w.db.owner.query<{ upi: string; code: string }>(
+      `select u.upi, split_part(a.value, '/', 2) as code
+         from catalog_units u join catalog_aliases a on a.object_key = u.unit_key where a.kind = 'ma_goc'`,
+    );
+    const upi = new Map(rows.map((r) => [r.code, r.upi]));
+    for (const code of [...UNITS, "LK01-05"]) idOf[code] = await offer(w, upi.get(code)!);
+    data = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+      readInventory(c, w.id.LA),
+    );
+  });
+  afterAll(async () => {
+    if (w) await dropWorld(w);
+  });
+
+  const words = {
+    word: (code: string) => (LABELS[code as keyof typeof LABELS] as { pref: string }).pref,
+    known: {},
+    subTypeValues: {},
+  };
+  const recordOf = (code: string) => recordsOf(data, new Date())[idOf[code]!]!.unit;
+
+  it("doc that: the record of a unit in no row has its low-rise lines and no line for a row", () => {
+    const fields = (code: string) =>
+      unitFieldRows(recordOf(code), words as never).map((r) => r.field as string);
+    expect(fields("LK01-05")).toContain("buildingName");
+    for (const code of UNITS)
+      expect(fields(code), "empty row line in the record").toEqual(
+        fields("LK01-05").filter((f) => f !== "buildingName"),
+      );
+    expect(recordOf(ROWLESS)).toMatchObject({ unitNumber: ROWLESS, stories: 4 });
+  });
+
+  it("doc that: the wrong-unit report of a unit in no row has no line for a building", () => {
+    const report = (code: string) => {
+      const listing = data.current.find((l) => l.id === idOf[code])!;
+      return unitErrorReport({
+        reportLabel: "[MAU] Báo sai",
+        unitLabel: "Căn",
+        unitNumber: listing.unitNumber!,
+        building: listing.buildingName,
+        subdivision: listing.subdivisionName!,
+        buildingLabel: "Toà",
+        subdivisionLabel: "Dự án",
+        field: "Diện tích",
+        shown: "80 m²",
+        right: "82 m²",
+        basis: "",
+      }).split("\n");
+    };
+    for (const code of UNITS)
+      expect(report(code).slice(0, 3), "empty building line in the report").toEqual([
+        `[MAU] Báo sai căn ${code}`,
+        `Dự án: ${PROJECT_NAME}`,
+        "Thuộc tính: Diện tích",
+      ]);
+    expect(report("LK01-05")[1]).toBe("Toà: LK01");
+  });
+
+  it("doc that: the subtype guess reads the project though most of its units stand in no row", async () => {
+    const around = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+      readUnitsAround(c, [PROJECT]),
+    );
+    expect(around.filter((u) => u.buildingName === undefined)).toHaveLength(7);
+    const guess = (building: string | null) => {
+      try {
+        return guessAround(around, PROJECT, building);
+      } catch {
+        throw new Error("subtype guess fails on a unit without a building");
+      }
+    };
+    expect(guess("LK01")).toEqual({ value: "Townhouse", from: "stack" });
+    // The units of the project are of two subtypes, so a building nobody knows says nothing.
+    expect(guess("LK99")).toBeNull();
+    expect(guess(null)).toBeNull();
+  });
+
+  it("phan khach: what a customer gets of a loaded unit in no row is its project alone; in a row, its row too", () => {
+    const send = inventorySendInput(data.current, rowsOf(data));
+    const textOf = (code: string) => send.units[idOf[code]!]!.copyText!;
+    for (const code of UNITS) {
+      expect(textOf(code), "unit code in the customer text").not.toContain(code);
+      const lines = textOf(code).split("\n");
+      expect(lines, "empty building in the customer text").toContain(
+        `${PUBLIC_UNIT_WORDS.project} ${PROJECT_NAME}`,
+      );
+      expect(textOf(code), "empty building in the customer text").not.toMatch(
+        /(^|\n)\s*·|·\s*(·|\n|$)|\n\n|undefined|null/,
+      );
+      const listing = data.current.find((l) => l.id === idOf[code])!;
+      expect(publicUnit(listing).building, "empty building in the customer text").toBeNull();
+      expect(JSON.stringify(publicUnit(listing)), "unit code in the customer text").not.toContain(
+        code,
+      );
+    }
+    expect(textOf("LK01-05").split("\n")).toContain(
+      `${PUBLIC_UNIT_WORDS.building} LK01 · ${PUBLIC_UNIT_WORDS.project} ${PROJECT_NAME}`,
+    );
+  });
+});
+
 // ---- E11: the API role reads the shared catalog and never writes it ---------------------------------------------------
 
 describe("vai api (E11)", () => {
@@ -869,7 +996,7 @@ describe("tu khop (E6)", () => {
       const loose = await waits(code);
       const still = (await lookupManyInCompany(inA, [code])).get(code);
       expect(await standsOn(loose), LOOSE).toBeNull();
-      expect(still).toEqual({ source: "pending", pendingId: loose, unitKey: null });
+      expect(still, LOOSE).toEqual({ source: "pending", pendingId: loose, unitKey: null });
       expect(await matchPendingUnits(inA), LOOSE).toEqual({ matched: 0, waiting: 1 });
       await w.db.owner.query("delete from company_pending_units where id = $1", [loose]);
     }

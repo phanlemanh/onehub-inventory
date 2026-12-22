@@ -61,7 +61,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E6
     layer: backend-effect
     long_running: 30
-    paths: ["src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "tests/db/ma-can-khong-co-day.db.test.ts"]
+    paths: ["src/modules/catalog/**", "src/modules/company-config/**", "src/modules/imports/**", "tests/db/ma-can-khong-co-day.db.test.ts", "db/**"]
     expected: "exit 0; ba lúc tự khớp, mỗi lúc một ca; mã dạng B12-07-08 có căn hộ cùng mã ở dự án khác vẫn khớp vào căn của dự án đã gán; căn chưa có dự án vẫn chờ; dòng nạp có mã ở cả hai loại thì màn xem trước hỏi, 0 căn được gắn; băm các dòng của sàn B trước và sau bằng nhau. Chiều đỏ: giữ điều kiện mã hai phần → 'waiting unit with an apartment-like code never matched'; khớp không cần dự án → 'matched without a project'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -80,7 +80,7 @@ evals:
     executor: test
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E8
     long_running: 30
-    paths: ["src/modules/listings/**", "tests/ma-can-khong-co-day*.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts"]
+    paths: ["src/modules/listings/**", "tests/ma-can-khong-co-day*.test.ts", "tests/db/ma-can-khong-co-day.db.test.ts", "src/modules/catalog/**", "src/modules/sharing/**", "src/app/(app)/**", "db/**"]
     expected: "exit 0; tên căn trong tóm tắt và nhật ký, hàng trường của hồ sơ, câu so giá, tin báo sai căn và bộ đoán loại hình trên căn không dãy nạp bằng lệnh nạp thật và đọc bằng readInventory (toà trống hẳn ở danh mục, chữ rỗng ở tin rao) bằng đáp án viết trước. Chiều đỏ: trả lại câu ghép tên toà → 'unit has an empty name in the log'; trả lại dòng toà → 'empty building line in the report'; bỏ phép xử căn không toà ở bộ đoán → 'subtype guess fails on a unit without a building'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -91,7 +91,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E9
     layer: backend-effect
     long_running: 50
-    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "src/modules/catalog/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts"]
+    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "src/modules/catalog/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts", "src/modules/company-config/**", "src/modules/sharing/**", "db/**", "tests/fixtures/danh-muc/**"]
     expected: "exit 0; trình duyệt trên Postgres của dãy, 360, 414, 1024, 1440: nạp danh mục mẫu, gán dự án cho căn chờ, mở từng nơi của cây, nhóm, gõ mã trọn và số trần, mở hồ sơ; mở «Gửi cho khách» cho một căn không dãy và một căn có dãy rồi đọc phần chép: không mã căn, không dấu ngăn thừa, căn có dãy vẫn hiện tên dãy; axe không lỗi nặng, sáng và tối. Chiều đỏ: để phân khu trống → 'complex <tên> lists <n> units, expected <m>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -102,7 +102,7 @@ evals:
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
-    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**"]
+    paths: ["src/modules/listings/**", "src/components/candidate/**", "src/app/(app)/**", "src/modules/company-config/**", "tests/e2e-db/ma-can-khong-co-day.spec.ts"]
     steps:
       - "Open the pictures listed in _acceptance/ma-can-khong-co-day/evidence/anh.txt; one run of `bash _acceptance/ma-can-khong-co-day/rang/chay.sh anh` at the graded commit takes them."
       - "Read the grouped grid, the tree of places and the record of one unit without a row."
@@ -126,7 +126,7 @@ evals:
     executor: script
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E12
     long_running: 60
-    paths: ["src/**", "tests/**"]
+    paths: ["src/**", "tests/**", "db/**"]
     expected: "exit 0; bài của NT-G, BH-2, DT-5, DT-7, DT-8 xanh; so với chỗ rời nhánh chính, không dòng kỳ vọng nào của các bài ấy bị sửa hay bỏ. Chiều đỏ: sửa một kỳ vọng trong bản chép tạm → 'old expectation changed: <tệp>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -137,7 +137,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E13
     layer: backend-effect
     long_running: 30
-    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts"]
+    paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/app/(app)/**", "tests/ma-can-khong-co-day*.test.ts", "src/modules/catalog/**", "db/**", "tests/db/ma-can-khong-co-day.db.test.ts"]
     expected: "exit 0; phần chép cho khách và dữ liệu công khai của một căn không dãy, đọc từ cơ sở dữ liệu rồi dựng bằng hàm thật: không chứa mã căn, số căn, chữ rỗng hay gạch thừa; đối chứng dương: căn có dãy vẫn hiện tên dãy. Chiều đỏ: đưa mã vào phần chép → 'unit code in the customer text'; để toà rỗng đi qua → 'empty building in the customer text'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

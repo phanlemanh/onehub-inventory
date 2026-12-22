@@ -103,6 +103,14 @@ CASES = {
         "an apartment wins when a unit in no row has the same code",
         [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
         db("tra ma"), r"apartment-like code matched another project"),
+    "E6-can-ho-thang-luc-nap": (
+        "an import takes the apartment and leaves the unit waiting under the same code",
+        [(RESOLVE, '${project ? "" : ` or ${inNoRow}`}', "")],
+        db("tu khop"), r"waiting unit with an apartment-like code never matched"),
+    "E6-khop-khong-can-du-an": (
+        "a unit in no row is found without a project",
+        [(RESOLVE, "    if (!project && (original.rows as { in_no_row?: boolean }[]).some((r) => r.in_no_row))\n      return needsProject();\n", "")],
+        db("tu khop"), r"matched without a project"),
     "E7-loc-ca-du-an": (
         "a complex with units in no row filters by its project alone",
         [(TREE, "    if (!outsideComplex) filters[COMPLEX] = [...complexes];", "    void outsideComplex;")],
@@ -132,6 +140,11 @@ CASES = {
         [(REPORT, '    ...(r.building.trim() === "" ? [] : [`${r.buildingLabel}: ${r.building}`]),',
           "    `${r.buildingLabel}: ${r.building}`,")],
         unit(f"{T}-man.test.ts", "cau"), r"empty building line in the report"),
+    "E8-dong-toa-trong-that": (
+        "the report of a loaded unit always has a building line",
+        [(REPORT, '    ...(r.building.trim() === "" ? [] : [`${r.buildingLabel}: ${r.building}`]),',
+          "    `${r.buildingLabel}: ${r.building}`,")],
+        db("doc that"), r"empty building line in the report"),
     "E8-goi-y-thua-dau": (
         "a suggestion joins a building the unit does not have",
         [(ROWS, "    if (building && !suggestion", "    if (!suggestion")],
@@ -160,6 +173,11 @@ CASES = {
         [(PUBLIC, "    building: text(listing.buildingName),", '    building: listing.buildingName ?? "",'),
          (PUBLIC, "      unit.building ? `", "      unit.building !== null ? `")],
         unit(f"{T}-man.test.ts", "phan khach"), r"empty building in the customer text"),
+    "E13-lo-ma-can-that": (
+        "the customer text of a loaded unit says its code",
+        [(PUBLIC, "    building: text(listing.buildingName),",
+          "    building: text(listing.buildingName) ?? text(listing.unitNumber),")],
+        db("phan khach"), r"unit code in the customer text"),
 }
 
 
