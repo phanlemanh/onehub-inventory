@@ -100,8 +100,9 @@ CASES = {
         [(READ, "await readPlaceBuildings(c, ref.subdivisionKey)", "await readPlaceBuildings(c)")],
         db("AC-4 · the steps of a place"), "a tower of another project"),
     "E16-bo-chan-tin-mo": (
-        "the add door does not ask whether the unit has an open listing",
-        [(ADD, "  if (open) {\n    const keepers", "  if (open && !ref) {\n    const keepers")],
+        "the add door does not ask whether the unit has an open listing, nor does the table",
+        [(ADD, "  if (open) {\n    const keepers", "  if (open && !ref) {\n    const keepers"),
+         ("db/migrations/013_bang_can_chao.sql", "create unique index listing_units_one_open", "create index listing_units_one_open")],
         db("AC-7 · an open unit is refused"), "a second open listing"),
     "E17-chon-san-thap-tang": (
         "the first unit of a low-rise code without its project is chosen",

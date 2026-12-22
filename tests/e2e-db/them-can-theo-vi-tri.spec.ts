@@ -679,6 +679,8 @@ test("anh: the ten states", async ({ browser }, info) => {
   await waitingAt(p.w, "S8.02-0808", { project: p.isle.slug, building: "S8.02", unit: "0808" });
   const { context, page } = await signedIn(browser, info, p.w, "ListAgent");
   const shoot = (state: string) => picture(page, info, `vi-tri-${state}`);
+  // A press on the draft's title closes an open list; Esc would reach the panel when no list is open.
+  const closeList = () => panel(page).getByRole("heading", { level: 2 }).click();
 
   await drafting(page);
   await searchPlace(page, codeInput(page), `sao s1.05 ${p.mark}`);
@@ -712,7 +714,7 @@ test("anh: the ten states", async ({ browser }, info) => {
   await searchPlace(page, codeInput(page), `sao ${p.mark}`);
   await found(page, "place").click();
   await expect(buildingInput(page)).toBeDisabled();
-  await page.keyboard.press("Escape");
+  await closeList();
   await shoot("ba-o");
 
   await saveButton(page).click();
@@ -723,7 +725,7 @@ test("anh: the ten states", async ({ browser }, info) => {
   await buildingInput(page).fill("S9.07");
   await unitTextInput(page).fill("0305");
   await expect(placeBadge(page)).toHaveText(WAITS);
-  await page.keyboard.press("Escape");
+  await closeList();
   await shoot("cho-khop");
 
   await buildingInput(page).fill("S8.02");

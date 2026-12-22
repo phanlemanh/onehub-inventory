@@ -389,9 +389,9 @@ test("ma tran gia tri", async ({ browser }, info) => {
   async function run(
     name: string,
     change?: (body: Record<string, unknown>) => Record<string, unknown>,
-    code?: string,
+    other?: { code: string; unitText: string },
   ): Promise<{ id: string; tokens: Record<string, string> }> {
-    const c = { ...MATRIX.cases[name]!, ...(code ? { code } : {}) };
+    const c = { ...MATRIX.cases[name]!, ...other };
     const { page } = pages[c.who];
     const before = await listingIds(w);
     const pendingBefore = await rows<{ id: string }>(
@@ -498,8 +498,8 @@ test("ma tran gia tri", async ({ browser }, info) => {
   info.annotations.push({ type: "ma tran", description: `${right}/${MATRIX_CELLS} o dung` });
   expect(all).toEqual([]);
 
-  // Break in the test: the screen leaves the tower out of the body it sends (a code of its own: the case's code is a
-  // pending unit of the company by now).
+  // Break in the test: the screen leaves the tower out of the body it sends (a code and a number of its own: the case's
+  // place is a unit with an open listing by now, which the draft refuses, row DT-6).
   const broken = await run(
     "pending-new-full",
     (body) => {
@@ -507,7 +507,7 @@ test("ma tran gia tri", async ({ browser }, info) => {
       delete unit["buildingText"];
       return { ...body, unit };
     },
-    "ZZ-{stamp}-PHA",
+    { code: "ZZ-{stamp}-PHA", unitText: "12.09" },
   );
   const cell = MATRIX.cells.find((x) => x.case === "pending-new-full" && x.value === "building")!;
   const read = await readListing(broken.id);
