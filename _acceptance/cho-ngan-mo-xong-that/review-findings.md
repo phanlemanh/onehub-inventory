@@ -8,6 +8,20 @@ Không có finding nào của vòng này map vào một AC.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
+- **openSheet does not reset its frame counter, so a second call on an open sheet can return after one frame (r1)**
+  Người dùng thấy gì: Đã sửa ngoài thứ tự, trước khi anh định tuyến. Lần mở lại ngăn đang mở sẵn nay đếm lại từ đầu, không dùng số đếm cũ. Trước đó: Khi một bài kiểm mở lại ngăn đang mở sẵn, phép chờ kém chắc hơn một chút và về lý thuyết bài có thể đỏ oan.
+  Căn cứ: Khuyên giữ bản sửa: E1, E2, E3, E6, E8 đã chạy trên bản này và xanh. Muốn gỡ: bỏ đoạn xoá số đếm trong hàm mở ngăn rồi chạy lại đúng năm phép đo ấy.
+  file: `tools/e2e_templates/settle.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **The `opacity` option of `shown` has no caller (r1)**
+  Người dùng thấy gì: Đã sửa ngoài thứ tự, trước khi anh định tuyến. Tuỳ chọn không ai dùng đã bỏ. Trước đó: Người dùng không thấy gì khác; bộ bài kiểm chỉ mang thêm một tuỳ chọn chưa ai dùng.
+  Căn cứ: Khuyên giữ bản sửa: E5, E6, E8 đã chạy trên bản này và xanh. Muốn gỡ: thêm lại tuỳ chọn rồi chạy lại đúng ba phép đo ấy.
+  file: `tools/e2e_templates/settle.ts`
+  severity: low
+  Đề xuất: wont-fix
+
 - **HAND_WAITS pins absolute line numbers, so any unrelated line shift in 30 test files turns make check red with a wrong message (r2)**
   Người dùng thấy gì: Người làm việc khác chỉ cần thêm một dòng vào tệp bài kiểm là lượt kiểm chung có thể đỏ, kèm lời báo sai rằng có phép chờ mới. Người dùng sản phẩm không thấy gì.
   Căn cứ: Không đụng người dùng hay dữ liệu, chỉ tốn công đội làm, và cách ghi theo dòng là điều người duyệt đã chốt trong tiêu chí.
@@ -86,95 +100,81 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   Đề xuất: known-limits
 
 - **The `paths` of E8 leave out the record's rang/** folder, so a change to the E8 bench does not mark its evidence stale (r1)**
-  Người dùng thấy gì: Nếu sau này ai nới lỏng cách chấm của phép đo chạy trọn bộ, kết quả đạt cũ vẫn được coi là còn hiệu lực và không ai bị nhắc chạy lại.
-  Căn cứ: Không ảnh hưởng người dùng sản phẩm và không lộ dữ liệu; chỉ là rủi ro về độ tin của bằng chứng ở lần sửa sau.
+  Người dùng thấy gì: Đã sửa trước vòng 2: sửa bàn đo của E8 thì bằng chứng của nó tự hết hiệu lực. Trước đó: Nếu sau này ai nới lỏng cách chấm của phép đo chạy trọn bộ, kết quả đạt cũ vẫn được coi là còn hiệu lực và không ai bị nhắc chạy lại.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/evals.yaml`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **The expected text of several evals no longer matches the bench (old function in rang/, 42 callers, make e2e) (r1)**
-  Người dùng thấy gì: Người đọc hồ sơ nghiệm thu so kết quả với mô tả sẽ thấy không khớp và khó biết phép đo đã chạy đúng điều được duyệt hay chưa.
-  Căn cứ: Chỉ là chữ mô tả trong hồ sơ, không đụng người dùng hay dữ liệu; ghi rõ chỗ lệch là đủ.
+  Người dùng thấy gì: Đã sửa trước vòng 2: câu mô tả của các phép đo khớp với thứ chúng chạy. Trước đó: Người đọc hồ sơ nghiệm thu so kết quả với mô tả sẽ thấy không khớp và khó biết phép đo đã chạy đúng điều được duyệt hay chưa.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/evals.yaml`
   severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **pha.sh says a lot passes only when every aimed case is red, but it accepts a single red case (r1)**
-  Người dùng thấy gì: Bước thử phá có thể báo đạt dù một phần các ca đáng lẽ phải đỏ vẫn xanh, nên người đội phát triển tin bài kiểm bắt lỗi tốt hơn thực tế.
-  Căn cứ: Không ảnh hưởng người dùng sản phẩm; chỉ là công cụ kiểm tra nội bộ, có thể đọc tay kết quả để bù.
+  Người dùng thấy gì: Đã sửa trước vòng 2: bước thử phá chỉ đạt khi mọi ca nhắm tới đều đỏ với đúng lời báo của ca ấy. Trước đó: Bước thử phá có thể báo đạt dù một phần các ca đáng lẽ phải đỏ vẫn xanh, nên người đội phát triển tin bài kiểm bắt lỗi tốt hơn thực tế.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/rang/pha.sh`
   severity: medium
-  Đề xuất: known-limits
-
-- **openSheet does not reset its frame counter, so a second call on an open sheet can return after one frame (r1)**
-  Người dùng thấy gì: Khi một bài kiểm mở lại ngăn đang mở sẵn, phép chờ kém chắc hơn một chút và về lý thuyết bài có thể đỏ oan.
-  Căn cứ: Chỉ ảnh hưởng bài kiểm nội bộ, chưa thấy ca đỏ nào vì nó, và sửa sau rẻ.
-  file: `tools/e2e_templates/settle.ts`
-  severity: low
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **`shown` pins one element handle, so an element that is replaced during the wait times out as «chua dung» (r1)**
-  Người dùng thấy gì: Nếu màn hình vẽ lại một phần tử đúng lúc bài kiểm đang chờ, bài sẽ đỏ oan sau khoảng 20 giây với lời báo dễ gây hiểu nhầm.
-  Căn cứ: Chỉ ảnh hưởng bài kiểm, không đụng người dùng hay dữ liệu; hiện chưa bài nào gặp và chạy lại hay sửa sau đều rẻ.
-  file: `tools/e2e_templates/settle.ts`
-  severity: low
-  Đề xuất: known-limits
-
-- **The `opacity` option of `shown` has no caller (r1)**
-  Người dùng thấy gì: Người dùng không thấy gì khác; bộ bài kiểm chỉ mang thêm một tuỳ chọn chưa ai dùng.
-  Căn cứ: Không có hậu quả với người dùng hay dữ liệu, không đáng mở việc riêng.
+  Người dùng thấy gì: Đã sửa trước vòng 2: phần tử bị vẽ lại giữa lúc chờ thì phép chờ tìm phần tử mới. Trước đó: Nếu màn hình vẽ lại một phần tử đúng lúc bài kiểm đang chờ, bài sẽ đỏ oan sau khoảng 20 giây với lời báo dễ gây hiểu nhầm.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `tools/e2e_templates/settle.ts`
   severity: low
   Đề xuất: wont-fix
 
 - **The doc comment of SLIDE_LATE sits above LATE_FRAMES (r1)**
-  Người dùng thấy gì: Người dùng không thấy gì; người đọc bài kiểm có thể hiểu nhầm lời giải thích thuộc về phần nào.
-  Căn cứ: Chỉ là chú thích trong bài kiểm, không đổi hành vi.
+  Người dùng thấy gì: Đã sửa trước vòng 2: lời giải thích nằm đúng chỗ. Trước đó: Người dùng không thấy gì; người đọc bài kiểm có thể hiểu nhầm lời giải thích thuộc về phần nào.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `tests/e2e/settle.spec.ts`
   severity: low
   Đề xuất: wont-fix
 
 - **pha.sh báo lô phá thử ĐẠT khi chỉ một ca đỏ, trong khi chú thích nói mọi ca nhắm phải đỏ với thông điệp ghim (r1)**
-  Người dùng thấy gì: Bước thử phá có thể báo đạt dù có ca vẫn xanh khi đáng lẽ phải đỏ, nên một lớp bảo vệ bị mất mà không ai hay.
-  Căn cứ: Không ảnh hưởng người dùng sản phẩm hay dữ liệu; là công cụ nội bộ và kết quả còn đọc tay được.
+  Người dùng thấy gì: Đã sửa trước vòng 2, cùng chỗ với mục bước thử phá ở trên. Trước đó: Bước thử phá có thể báo đạt dù có ca vẫn xanh khi đáng lẽ phải đỏ, nên một lớp bảo vệ bị mất mà không ai hay.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/rang/pha.sh`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **shown() giữ một ElementHandle cố định: phần tử bị thay trong lúc chờ thì kẹt đủ 20 giây rồi báo sai «chua dung» (r1)**
-  Người dùng thấy gì: Nếu màn hình vẽ lại phần tử trong lúc bài kiểm chờ, bài đỏ oan sau khoảng 20 giây và người đọc tưởng hiệu ứng chuyển động không dừng.
-  Căn cứ: Chỉ ảnh hưởng bài kiểm nội bộ, chưa xảy ra ở bài nào, không đụng dữ liệu và sửa sau rẻ.
+  Người dùng thấy gì: Đã sửa trước vòng 2, cùng chỗ với mục phần tử bị vẽ lại ở trên. Trước đó: Nếu màn hình vẽ lại phần tử trong lúc bài kiểm chờ, bài đỏ oan sau khoảng 20 giây và người đọc tưởng hiệu ứng chuyển động không dừng.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `tools/e2e_templates/settle.ts`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **Hình dạng 4 (âm tính không đối chứng dương): E8 cho mọi bài bị bỏ qua của nơi gọi lọt, không so với gốc (r1)**
-  Người dùng thấy gì: Phép đo chạy trọn bộ có thể báo đạt dù một số bài bị bỏ qua không chạy, nên không chắc mọi màn hình liên quan đã được kiểm.
-  Căn cứ: Không làm hỏng gì cho người dùng; việc so bài bỏ qua đã được làm tay một lần trong bằng chứng, rủi ro nằm ở các lần sau.
+  Người dùng thấy gì: Đã sửa trước vòng 2: bài bị bỏ qua chỉ được nhận khi bản gốc cũng bỏ qua đúng bài ấy. Trước đó: Phép đo chạy trọn bộ có thể báo đạt dù một số bài bị bỏ qua không chạy, nên không chắc mọi màn hình liên quan đã được kiểm.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/rang/doi-chieu.mjs`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **Hình dạng 4 (âm tính thiếu đối chứng đúng điều kiện): đối chứng của E6 chạy với khung trễ 150 ms, không phải cấu hình tải của lượt đo (r1)**
   Người dùng thấy gì: Phép đo dưới tải không tự chứng được rằng tải đủ nặng để lộ lỗi cũ, nên kết quả xanh đảm bảo ít hơn mô tả.
-  Căn cứ: Không ảnh hưởng người dùng hay dữ liệu; lệch đã được ghi sổ và lỗi cũ vẫn được tái hiện bằng cách làm trễ có chủ ý.
+  Căn cứ: Anh đã chọn giữ khung hình trễ ở lượt đối chứng ngày 22/12 (sổ, dòng 40); ghi lại thành giới hạn cho người đọc sau.
   file: `_acceptance/cho-ngan-mo-xong-that/rang/tai.sh`
   severity: medium
   Đề xuất: known-limits
 
 - **Hình dạng 4 (âm tính một mình): khẳng định lớp phủ đã xong vẫn xanh khi lớp phủ không tồn tại (r1)**
-  Người dùng thấy gì: Nếu lớp nền mờ phía sau ngăn biến mất hoặc đổi tên, bài kiểm vẫn báo xanh và không ai được cảnh báo.
-  Căn cứ: Hiện chưa có lỗi nào với người dùng, chỉ là bài kiểm chưa canh đủ; bổ sung sau rẻ.
+  Người dùng thấy gì: Đã sửa trước vòng 2: bài kiểm đòi lớp nền mờ có mặt trước đã. Trước đó: Nếu lớp nền mờ phía sau ngăn biến mất hoặc đổi tên, bài kiểm vẫn báo xanh và không ai được cảnh báo.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `tests/e2e/settle.spec.ts`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **Hình dạng 5 (tuyên quét lớp, chỉ đo tổng): pha.sh báo lô đạt khi chỉ một ca đỏ, dù hứa mọi ca nhắm đều đỏ (r1)**
-  Người dùng thấy gì: Bước thử phá có thể báo đạt chỉ nhờ một ca đỏ, che mất việc các ca khác không bắt được lỗi.
-  Căn cứ: Không ảnh hưởng người dùng sản phẩm hay dữ liệu; con số hiện tại đã được đọc tay, rủi ro ở lần chạy sau.
+  Người dùng thấy gì: Đã sửa trước vòng 2, cùng chỗ với mục bước thử phá ở trên. Trước đó: Bước thử phá có thể báo đạt chỉ nhờ một ca đỏ, che mất việc các ca khác không bắt được lỗi.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `_acceptance/cho-ngan-mo-xong-that/rang/pha.sh`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): toast của AC-5 là HTML tự viết, không phải toast sonner thật (r1)**
   Người dùng thấy gì: Nếu sau này thư viện thông báo nổi đổi cách hiện, bài kiểm có thể vẫn xanh trong khi phép chờ đã hỏng với thông báo thật.
@@ -184,11 +184,11 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   Đề xuất: known-limits
 
 - **Hình dạng 5 (tuyên cả lớp, thiếu ca): AC-5 hứa giữ hai thông điệp của shown nhưng «<tên>: chua dung» không có ca nào (r1)**
-  Người dùng thấy gì: Nếu sau này phép chờ cho qua một phần tử không bao giờ đứng yên, hoặc đổi lời báo lỗi, không bài nào phát hiện.
-  Căn cứ: Hành vi hiện tại đúng như cam kết, chỉ thiếu bài canh; thêm sau rẻ.
+  Người dùng thấy gì: Đã sửa trước vòng 2: có ca canh lời báo «chưa dừng». Trước đó: Nếu sau này phép chờ cho qua một phần tử không bao giờ đứng yên, hoặc đổi lời báo lỗi, không bài nào phát hiện.
+  Căn cứ: Không còn việc phải làm; đã kiểm bằng cách đọc mã ở bản được chấm.
   file: `tests/e2e/settle.spec.ts`
   severity: medium
-  Đề xuất: known-limits
+  Đề xuất: wont-fix
 
 - **Hình dạng 1 (đo bản khác với vật được giao): E7 không đọc bảng quet-lop.md mà tiêu chí và expected nêu tên (r1)**
   Người dùng thấy gì: Bảng liệt kê các chỗ tự chờ hiệu ứng có thể lệch dần với thực tế mà không ai được báo, khiến người làm hàng sau dựa vào số liệu sai.

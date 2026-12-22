@@ -1,33 +1,100 @@
 {
   "feature_plain": "Bài kiểm mở ngăn bên trên điện thoại chỉ đi tiếp khi ngăn đã trượt vào xong, và bấm nút đúng một lần — hết đỏ oan khi máy bận, nhóm ca chập chờn như settle.spec.ts:32 hết gốc.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ chỉ cho bài kiểm đi tiếp khi ngăn mở hẳn: hiện rõ hoàn toàn, không còn đang vào hay ra, không còn gì chạy."},
-    {"id": "AC-2", "p": "Sẽ chờ đúng khi phần trượt vào của ngăn bắt đầu trễ — đúng khe làm bài cũ đỏ oan."},
-    {"id": "AC-3", "p": "Sẽ bấm nút mở ngăn đúng một lần, sau khi trang sẵn sàng, kể cả khi lần bấm tới trễ."},
-    {"id": "AC-5", "p": "Sẽ sửa cả hàm chờ bảng báo dùng chung, vì nó cùng một dáng lỗi."},
-    {"id": "AC-6", "p": "Sẽ chạy bài mở ngăn dưới tải nặng ở bốn khổ, 20 lần mỗi bài, không ca nào đỏ — và chứng rằng tải ấy làm hàm cũ đỏ."},
-    {"id": "AC-7", "p": "Sẽ lập bảng mọi chỗ bài kiểm tự viết phép chờ hoạt ảnh, kèm bài canh đỏ khi có chỗ mới ngoài bảng."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ chỉ cho bài kiểm đi tiếp khi ngăn mở hẳn: hiện rõ hoàn toàn, không còn đang vào hay ra, không còn gì chạy."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chờ đúng khi phần trượt vào của ngăn bắt đầu trễ — đúng khe làm bài cũ đỏ oan."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ bấm nút mở ngăn đúng một lần, sau khi trang sẵn sàng, kể cả khi lần bấm tới trễ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ sửa cả hàm chờ bảng báo dùng chung, vì nó cùng một dáng lỗi."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chạy bài mở ngăn dưới tải nặng ở bốn khổ, 20 lần mỗi bài, không ca nào đỏ — và chứng rằng tải ấy làm hàm cũ đỏ."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ lập bảng mọi chỗ bài kiểm tự viết phép chờ hoạt ảnh, kèm bài canh đỏ khi có chỗ mới ngoài bảng."
+    }
   ],
   "wont_do": [
-    {"id": "AC-4", "p": "Sẽ KHÔNG đổi hai thông báo lỗi hiện có khi ngăn không mở hay không bao giờ dừng."},
-    {"id": "AC-8", "p": "Sẽ KHÔNG phải sửa tệp nào trong 42 tệp bài kiểm đang gọi hai hàm này; mọi bài của chúng vẫn xanh."},
-    {"id": "OOS-1", "p": "Không đổi ngăn của sản phẩm hay thời lượng hoạt ảnh của nó."},
-    {"id": "OOS-2", "p": "Không sửa các phép chờ hoạt ảnh tự viết trong từng bài kiểm; bảng của AC-7 liệt chúng cho một hàng sau."},
-    {"id": "OOS-3", "p": "Không xử các ca chập chờn cùng đợt mà không đi qua hai hàm dùng chung."},
-    {"id": "OOS-4", "p": "Không đổi thời gian chờ tối đa hay cách bài kiểm làm chậm máy."}
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG đổi hai thông báo lỗi hiện có khi ngăn không mở hay không bao giờ dừng."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG phải sửa tệp nào trong 42 tệp bài kiểm đang gọi hai hàm này; mọi bài của chúng vẫn xanh."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không đổi ngăn của sản phẩm hay thời lượng hoạt ảnh của nó."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa các phép chờ hoạt ảnh tự viết trong từng bài kiểm; bảng của AC-7 liệt chúng cho một hàng sau."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không xử các ca chập chờn cùng đợt mà không đi qua hai hàm dùng chung."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đổi thời gian chờ tối đa hay cách bài kiểm làm chậm máy."
+    }
   ],
   "coverage_plain": [
-    {"i": 0, "p": "Ba bước của hàm — bấm, chờ hiện, chờ trượt vào xong — đều có phép đo (AC-1 tới AC-3)."},
-    {"i": 1, "p": "Hoạt ảnh bắt đầu ngay, bắt đầu trễ, hay không bao giờ dừng (AC-1, AC-2, AC-4)."},
-    {"i": 2, "p": "Lần bấm tới ngay, tới trễ, gọi trước khi trang sẵn sàng, hay nút không có (AC-3, AC-4)."},
-    {"i": 3, "p": "Hai hàm dùng chung và các phép chờ tự viết trong bài (AC-1 tới AC-5, AC-7)."},
-    {"i": 4, "p": "Chạy riêng và chạy dưới tải (AC-6)."}
+    {
+      "i": 0,
+      "p": "Ba bước của hàm — bấm, chờ hiện, chờ trượt vào xong — đều có phép đo (AC-1 tới AC-3)."
+    },
+    {
+      "i": 1,
+      "p": "Hoạt ảnh bắt đầu ngay, bắt đầu trễ, hay không bao giờ dừng (AC-1, AC-2, AC-4)."
+    },
+    {
+      "i": 2,
+      "p": "Lần bấm tới ngay, tới trễ, gọi trước khi trang sẵn sàng, hay nút không có (AC-3, AC-4)."
+    },
+    {
+      "i": 3,
+      "p": "Hai hàm dùng chung và các phép chờ tự viết trong bài (AC-1 tới AC-5, AC-7)."
+    },
+    {
+      "i": 4,
+      "p": "Chạy riêng và chạy dưới tải (AC-6)."
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Cách bấm đầu tiên vẫn bấm hai lần đúng ở ca đo — đã đổi: chờ trang sẵn sàng rồi bấm đúng một lần."},
-    {"i": 1, "p": "Phép đo 42 tệp gọi hàm không chạy bài trình duyệt — đã đổi sang chạy trọn bộ bài trình duyệt ở bốn khổ."},
-    {"i": 2, "p": "Ca gọi trước khi trang sẵn sàng chưa có phép đo — đã thêm vào AC-3."},
-    {"i": 3, "p": "Phép đo dưới tải chưa chứng nó làm hàm cũ đỏ — nay bắt buộc hàm cũ đỏ ít nhất một lần."},
-    {"i": 4, "p": "Bảng quét cả lớp chưa ghim mẫu và số đếm — đã ghim ba dạng và số đếm ở gốc."}
-  ]
+    {
+      "i": 0,
+      "p": "Cách bấm đầu tiên vẫn bấm hai lần đúng ở ca đo — đã đổi: chờ trang sẵn sàng rồi bấm đúng một lần."
+    },
+    {
+      "i": 1,
+      "p": "Phép đo 42 tệp gọi hàm không chạy bài trình duyệt — đã đổi sang chạy trọn bộ bài trình duyệt ở bốn khổ."
+    },
+    {
+      "i": 2,
+      "p": "Ca gọi trước khi trang sẵn sàng chưa có phép đo — đã thêm vào AC-3."
+    },
+    {
+      "i": 3,
+      "p": "Phép đo dưới tải chưa chứng nó làm hàm cũ đỏ — nay bắt buộc hàm cũ đỏ ít nhất một lần."
+    },
+    {
+      "i": 4,
+      "p": "Bảng quét cả lớp chưa ghim mẫu và số đếm — đã ghim ba dạng và số đếm ở gốc."
+    }
+  ],
+  "scope_plain": "Ngăn của sản phẩm không đổi. Các phép chờ tự viết trong từng bài kiểm đã được liệt thành bảng, để một hàng sau đổi."
 }
