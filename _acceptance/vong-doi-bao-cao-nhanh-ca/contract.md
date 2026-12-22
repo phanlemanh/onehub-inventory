@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli]
 screens: []
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
 design_doc: _acceptance/vong-doi-bao-cao-nhanh-ca/design.md
@@ -78,3 +78,9 @@ Hàng công cụ, không dựng hay đổi màn nào (`screens: []`).
 - Bộ nhớ đệm sống trong một tiến trình; chỉ `lifecycle.py` nạp `buttons.py` (AC-4 kiểm), cả hai chạy một lần rồi thoát.
 - Răng của hồ sơ (`rang/dem-doc.py`, `rang/vo-hong.py`) nạp `buttons.py` trong tiến trình riêng của phép đo, ngoài `tools/`.
 - Known limits (đề xuất): chiều đỏ của AC-5 không tái tạo được trên máy chấm — chỉ máy CI chậm mới đẩy ca lên 19,5 s.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-22:
+  - Ngoài-3: Nếu sau này có người nới giới hạn giờ của bài kiểm bằng một cách viết khác, phép soát thay đổi có thể vẫn báo đạt.
+  - Ngoài-4: Khi công cụ kiểm thử không khởi động được, người chấm chỉ thấy lỗi thiếu tệp, không thấy nguyên nhân thật.
+  - Ngoài-5: Phép soát chỉ nhận ra một số cách nới giờ hay bỏ ca, không phải mọi cách.
+  - Ngoài-6: Phép soát nơi dùng bảng nút thực ra chỉ đọc một khu mã trong ba khu đã nêu; chỗ dùng mới ở hai khu kia sẽ không bị phát hiện.
+  - Ngoài-7: Trên máy bật màu cho công cụ quản lý mã, phép soát thay đổi có thể không thấy dòng nào bị sửa mà vẫn báo đạt.
