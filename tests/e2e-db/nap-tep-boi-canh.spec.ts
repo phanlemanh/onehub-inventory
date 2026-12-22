@@ -50,7 +50,6 @@ const PROJECTS = [
   { slug: "mau-ntd-song-mau", name: "Khu đô thị Sông Mẫu" },
   { slug: "mau-ntd-doi-mau", name: "Khu đô thị Đồi Mẫu" },
 ];
-const EVIDENCE = "_acceptance/nap-tep-boi-canh-va-bo-sung/evidence";
 const SUPPLIED = label("SourceSupplemented");
 
 let made = 0;
@@ -293,6 +292,7 @@ test("pictures · the two blocks and the record", async ({ browser }, info) => {
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
   const [scheme, tail] =
     info.project.name === "1440" ? (["light", "sang"] as const) : (["dark", "toi"] as const);
+  const EVIDENCE = "_acceptance/nap-tep-boi-canh-va-bo-sung/evidence";
   mkdirSync(EVIDENCE, { recursive: true });
   const take = async (name: string) => {
     await page.evaluate(() => window.scrollTo(0, 0));

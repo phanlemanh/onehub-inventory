@@ -8,11 +8,10 @@ import { Button } from "@/components/ui/button";
 import type { ConceptCode } from "@/generated/labels";
 import { groupKey, label } from "@/modules/company-config";
 
-import type { ContextSource } from "../file-context";
+import { KIND_CONCEPTS, type ContextSource } from "../file-context";
 import type { Mark } from "../mark";
 import { kindColumnOf, type Fill, type SuppliedField, type SupplementAnswers } from "../supplement";
 import type { MarkedTable } from "../table";
-import { VALUE_CONCEPTS } from "../targets";
 import { SUPPLEMENT_COPY as S } from "./copy";
 import { BlockRow, BlockTable, stayOn } from "./file-context";
 
@@ -24,9 +23,7 @@ const NAME: Record<SuppliedField, ConceptCode> = {
 };
 
 const shownValue = (f: Fill): string =>
-  f.field === "kind"
-    ? label(VALUE_CONCEPTS["Unit.propertySubType"]![String(f.value)]!)
-    : String(f.value);
+  f.field === "kind" ? label(KIND_CONCEPTS[String(f.value)]!) : String(f.value);
 
 /** Where a filled value comes from, and why in one sentence. */
 function sourceOf(f: Fill): { source: string; why: string } {
@@ -205,10 +202,7 @@ export function suppliedShown(
     case "complex":
       return from(s.complex, context?.complexSource);
     case "kind":
-      return from(
-        s.kind && label(VALUE_CONCEPTS["Unit.propertySubType"]![s.kind.value]!),
-        context?.kindSource,
-      );
+      return from(s.kind && label(KIND_CONCEPTS[s.kind.value]!), context?.kindSource);
     case "stories":
       return s.stories ? { text: String(s.stories.value), source: S.fromFile } : null;
   }

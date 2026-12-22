@@ -55,7 +55,7 @@ export {
 } from "./rules";
 
 // Row NT-D: what past imports were about, and the names a file's context is guessed with.
-export type { ContextNames, WorkArea } from "./work-areas";
+export type { ContextNames, WorkArea } from "./work-area";
 // Row DT-5: the one rule for project names, and the choice a person sends.
 export {
   PROJECT_NAME_LIMIT,

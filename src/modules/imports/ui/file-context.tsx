@@ -21,6 +21,7 @@ import { ProjectField, projectToSend, type ProjectDraft } from "@/modules/compan
 
 import {
   answered,
+  KIND_CONCEPTS,
   settledOf,
   type AboutAnswer,
   type AboutAnswers,
@@ -34,7 +35,6 @@ import {
 import type { FileAbout, NotesAnswer, TextRowsRead } from "../group-rows";
 import type { Choices, Mark } from "../mark";
 import type { SupplementAnswers } from "../supplement";
-import { VALUE_CONCEPTS } from "../targets";
 import { ABOUT_COPY as A, MAPPING_COPY as M } from "./copy";
 
 // ---- the parts both blocks of row NT-D are drawn with -----------------------------------------------------------------
@@ -220,7 +220,7 @@ function choicesOf(line: AboutLine, guess: AboutLine) {
   if (line.field === "kind")
     return {
       value: now?.propertySubType,
-      items: Object.entries(VALUE_CONCEPTS["Unit.propertySubType"]!).map(([value, concept]) => ({
+      items: Object.entries(KIND_CONCEPTS).map(([value, concept]) => ({
         value,
         label: label(concept),
       })),

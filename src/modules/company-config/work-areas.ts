@@ -5,29 +5,10 @@ import type {
   CompanyWorkAreaPropertySubType,
 } from "@/generated/ontology";
 
-import { projectNameKey, type ProjectOption } from "./project-names";
-import type { ResolvedProject } from "./projects";
+import { projectNameKey } from "./project-names";
 import { fold } from "./rules";
 import { complexNameOf, projectKeys, type RunAs } from "./store";
-
-/** What finished imports of this company were about: one project, and one phân khu of it when they said one. */
-export interface WorkArea {
-  project: ResolvedProject;
-  subdivisionName: string;
-  complexName?: string;
-  propertySubType?: CompanyWorkAreaPropertySubType;
-  priceUnit?: CompanyWorkAreaPriceUnit;
-  /** ISO time of the last import that used it. */
-  lastUsedAt: string;
-}
-
-/** Every name the guess of a file's context may recognise. */
-export interface ContextNames {
-  projects: readonly ProjectOption[];
-  /** The phân khu of the catalog's projects. */
-  complexes: readonly { subdivisionKey: string; name: string }[];
-  areas: readonly WorkArea[];
-}
+import type { ContextNames, WorkArea } from "./work-area";
 
 /** The items of each key, in their order. */
 function grouped<T>(items: readonly T[], key: (item: T) => string): Map<string, T[]> {

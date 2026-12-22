@@ -3,11 +3,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { addPendingUnit, setUnitProject, type RunAs } from "@/modules/company-config/store";
+import type { WorkArea } from "@/modules/company-config/work-area";
 import {
   forgetWorkAreas,
   readContextNames,
   rememberWorkAreas,
-  type WorkArea,
 } from "@/modules/company-config/work-areas";
 import {
   answered,

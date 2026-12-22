@@ -173,9 +173,11 @@ const choiceOf = (p: ProjectOption): ContextProject => ({
 });
 const sameProject = (a: ProjectChoice, b: ProjectChoice) => JSON.stringify(a) === JSON.stringify(b);
 
+/** The label of each kind of unit, by its value. */
+export const KIND_CONCEPTS = VALUE_CONCEPTS["Unit.propertySubType"]!;
 /** The words of the four kinds of unit, longest first. The word for land alone is left out: folded it is «đặt», and it opens names. */
 const KIND_WORDS: readonly { name: string; kind: ListingPropertySubType }[] = [
-  ...Object.entries(VALUE_CONCEPTS["Unit.propertySubType"]!).map(([kind, concept]) => ({
+  ...Object.entries(KIND_CONCEPTS).map(([kind, concept]) => ({
     name: label(concept),
     kind: kind as ListingPropertySubType,
   })),
