@@ -49,7 +49,7 @@ import type { BookSheet, Shape } from "../shape";
 import { formulaErrorsOf, isAskedReason, type MarkedTable } from "../table";
 import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
-import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
+import { IMPORT_COPY as C, MARK_WORDS, problemWords, STEP_WORDS } from "./copy";
 import { ColumnMapping } from "./column-mapping";
 import { FilePick, type PickedFile } from "./file-pick";
 import { ReadFromFile } from "./read-from-file";
@@ -236,9 +236,7 @@ export function ImportWizard({
     const t = readShape(sheets, next);
     if (!t.ok) {
       setTable(null);
-      return setShapeProblem(
-        t.problem === "header-only" ? C.noRowsUnderHeader : PROBLEM_WORDS[t.problem],
-      );
+      return setShapeProblem(t.problem === "header-only" ? C.noRowsUnderHeader : problemWords(t));
     }
     const tab = {
       headers: t.headers,
@@ -276,7 +274,7 @@ export function ImportWizard({
     }
     if (mine !== reading.current) return;
     setBusy(false);
-    if (!t.ok) return setProblem(PROBLEM_WORDS[t.problem]);
+    if (!t.ok) return setProblem(problemWords(t));
     if (t.book && t.shape) {
       setBook({ sheets: t.book, fileName: file.name });
       setShape(t.shape);

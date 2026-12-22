@@ -29,6 +29,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Tệp nhiều trang: máy chọn sẵn trang có nhiều dòng căn nhất trong giới hạn số dòng (bằng nhau thì trang đứng trước),
   người đổi được trang; trang có cùng dòng tiêu đề được gộp khi người chọn và tổng số dòng còn trong giới hạn (hàng NT-A,
   `src/modules/imports/shape.ts`).
+- Trang quá giới hạn không chặn cả tệp (hàng NT-I): trang dài hơn 50.000 dòng không được mở, các trang khác vẫn đọc;
+  màn nêu tên, số dòng và lý do của trang không chọn được. Tệp chỉ bị từ chối khi không trang nào vừa, câu báo nêu đúng trang.
 - Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
   trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
@@ -145,3 +147,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
+- 2026-12-22 — Hàng NT-I «Nạp tệp có trang đầu quá dài» (`_acceptance/nap-tep-trang-dau-qua-dai/`): đếm dòng riêng từng
+  trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
