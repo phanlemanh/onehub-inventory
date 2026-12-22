@@ -105,15 +105,16 @@ export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null 
 }
 
 /**
- * Whether the text a yes-or-no field read denies the words right after it («chưa sold», «chưa có sold»): it ends in a no
- * word, or says no and names nothing. «chưa có sổ» names the field, so its no is about the field alone.
+ * Whether the text a yes-or-no field read denies the words right after it: it names nothing, only yes and no words, and
+ * says no or ends in a no word («chưa sold», «chưa có sold»). Text that names the field («chưa có sổ», or
+ * «đã sang tên chưa» in a field of that name) speaks of the field alone.
  */
 export function deniesNext({ value, read }: Pick<YesNoPart, "value" | "read">): boolean {
   const words = fold(read)
     .split(YES_NO_CUT)
     .filter((w) => w !== "");
-  if (NO_WORDS.has(words.at(-1) ?? "")) return true;
-  return !value && words.every((w) => YES_WORDS.has(w) || NO_WORDS.has(w));
+  const namesNothing = words.every((w) => YES_WORDS.has(w) || NO_WORDS.has(w));
+  return namesNothing && (!value || NO_WORDS.has(words.at(-1) ?? ""));
 }
 
 /** A whole cell of a yes-or-no field: its value only when nothing is left after the yes or no word; else null (ask). */
