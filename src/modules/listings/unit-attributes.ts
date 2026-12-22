@@ -117,13 +117,18 @@ function catalogValueOf<K extends UnitAttributeField>(
   return v as UnitAttributeValues[K];
 }
 
+/** Whether the machine supplied this value: it does so for the kind of unit alone (the check of migration 066). */
+const isSupplied = (field: UnitAttributeField, source: ValueSource | undefined): boolean =>
+  field === "propertySubType" && source === "Supplemented";
+
 /** Which of an own value and the catalog's shows. What the machine supplied never hides the catalog (row NT-D, Hỏi-4). */
 function effectiveOf<V>(
   own: V | null,
   source: ValueSource | undefined,
   catalogValue: V | null,
+  supplied = false,
 ): EffectiveAttribute<V> {
-  if (own === null || (source === "Supplemented" && catalogValue !== null))
+  if (own === null || (supplied && catalogValue !== null))
     return {
       value: catalogValue,
       source: catalogValue === null ? null : "Catalog",
@@ -155,11 +160,14 @@ export function effectiveAttributes(
     field: K,
   ): EffectiveAttribute<UnitAttributeValues[K]> => {
     const own = listing[field] as UnitAttributeValues[K] | undefined;
-    const catalogValue = catalogValueOf(field, catalogUnit);
+    const has = present(own);
+    // Where a value came from is asked only when there is one (tests/support/customer-output.ts counts the reads).
+    const source = has ? (listing[SOURCE_OF[field]] as ValueSource | undefined) : undefined;
     return effectiveOf(
-      present(own) ? (own as UnitAttributeValues[K]) : null,
-      listing[SOURCE_OF[field]] as ValueSource | undefined,
-      catalogValue,
+      has ? (own as UnitAttributeValues[K]) : null,
+      source,
+      catalogValueOf(field, catalogUnit),
+      isSupplied(field, source),
     );
   };
   return {
