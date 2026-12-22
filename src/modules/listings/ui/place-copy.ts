@@ -58,6 +58,6 @@ export const PLACE_COPY = {
  */
 export function keeperSentence(keeper: UnitKeeper | null | undefined): string | null {
   if (keeper === undefined) return null;
-  if (keeper === null) return "Chưa ai giữ.";
+  if (keeper === null) return `${label("NoListAgent")}.`;
   return keeper.self ? "Bạn đang giữ." : `${keeper.name} đang giữ.`;
 }

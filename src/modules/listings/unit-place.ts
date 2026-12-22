@@ -14,12 +14,12 @@ export interface Place {
   unit: string;
 }
 
-/** The word a person may put before a tower's or a row's name, folded: «Toà S1.05», «Dãy LK01». */
+/** The word a person may put before a tower's or a row's name, folded («toa s1.05», «day lk01»). */
 const LEADING_WORD = /^(toa|day)\s+(?=\S)/;
 
 /**
  * The text two spellings of one tower, or of one unit number, share (AC-5): without case, marks, spaces, the leading
- * «Toà» or «Dãy», and leading zeros. Null when nothing is left to compare.
+ * the leading word, and leading zeros. Null when nothing is left to compare.
  */
 export function placeKey(text: string | null | undefined): string | null {
   const key = fold(text ?? "")

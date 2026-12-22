@@ -1,6 +1,6 @@
 "use client";
 // The ways on from a unit that already has an open listing (row 12, AC-3; row DT-6, AC-7): «Mở hồ sơ», and in the draft
-// «Hỏi đầu chủ» when somebody else keeps it. Asking only writes the message and opens the device's share sheet: the
+// the ask (label AskListAgent) when somebody else keeps it. Asking only writes the message and opens the device's share sheet: the
 // person picks where and presses send (SP-3). The sentence itself stands under the input that names the unit (T8).
 import { useState, type MouseEvent, type ReactNode } from "react";
 

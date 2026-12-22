@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
-import type { ProjectOption } from "@/modules/company-config";
+import { label, type ProjectOption } from "@/modules/company-config";
 import { pickOf } from "@/modules/company-config/ui";
 
 import { openListingRefusal } from "../../messages";
@@ -305,9 +305,9 @@ describe("a unit pointed at by its place (DT-6)", () => {
     const at = setProject(own, { typed: P1.name, pick: pickOf(P1), exact: [] });
     const project = { subdivisionKey: "p1" };
     expect(await sent(at)).toEqual({ code: "ZZ-MA-1", project });
-    expect(await sent(setPlaceBuilding(at, "Toà A"))).toEqual({
+    expect(await sent(setPlaceBuilding(at, `${label("Building")} A`))).toEqual({
       code: "ZZ-MA-1",
-      buildingText: "Toà A",
+      buildingText: `${label("Building")} A`,
       unitText: "ZZ-MA-1",
       project,
     });

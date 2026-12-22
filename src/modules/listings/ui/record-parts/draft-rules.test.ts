@@ -233,7 +233,9 @@ describe("the three fields of a place (DT-6, AC-1, AC-4, AC-5)", () => {
     const other = setPlaceBuilding(chosen(), "S1.06");
     expectNoUnit(other);
     expect(other).toMatchObject({ buildingText: "S1.06", unitText: "" });
-    expect(setPlaceBuilding(chosen(), "Toà s1.05")).toMatchObject({ unitText: "1260" });
+    expect(setPlaceBuilding(chosen(), `${label("Building")} s1.05`)).toMatchObject({
+      unitText: "1260",
+    });
   });
 
   it("another number drops the unit and the code that named it", () => {
