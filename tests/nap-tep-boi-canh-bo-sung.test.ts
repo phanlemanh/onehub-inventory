@@ -208,6 +208,17 @@ describe("supplement rules", () => {
     [["Ngày hoàn thiện", "Bàn giao thô/hoàn thiện"], 1],
     [["Mã căn", "Tiêu chuẩn bàn giao"], 1],
     [["Mã căn", "Ngày bàn giao"], -1],
+    [["Mã căn", "NGAY BAN GIAO"], -1],
+    [["Mã căn", "Quý bàn giao"], -1],
+    [["Mã căn", "Quy ban giao"], -1],
+    [["Mã căn", "Năm hoàn thiện"], -1],
+    [["Mã căn", "Hạn_bàn giao"], -1],
+    // A word of time without its accents is another word here.
+    [["Mã căn", "Quy cách hoàn thiện"], 1],
+    [["Mã căn", "Quy  cách bàn giao"], 1],
+    [["Mã căn", "QUY CACH HOAN THIEN"], 1],
+    [["Mã căn", "Quy chuẩn bàn giao"], 1],
+    [["Mã căn", "Hoàn thiện thang máy"], 1],
   ] as const)("of the columns %j the finish is column %d", (headers, at) => {
     const columns = headers.map((header, index) => ({ index, header, target: null }));
     expect(
