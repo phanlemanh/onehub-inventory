@@ -187,6 +187,30 @@ describe("nap-tep-loi-excel-moi (E3)", () => {
     expect((await rowsWithAnError(e)).found).toEqual({ "public.import_runs": 1 });
   });
 
+  it("(5) an error in the tower beside a unit code of its own: the waiting unit has no tower, the record keeps the error", async () => {
+    const e = await setUp("toa");
+    const r = await applyCsv(e, [
+      ["Mã căn", "Toà", "Giá chào"],
+      ["ZZ-01", "Z1", "4650000000"],
+      ["ZZ-02", "#SPILL!", "4650000000"],
+    ]);
+    expect([...r.listings.keys()].sort()).toEqual([2, 3]);
+    const units = await e.w.db.owner.query<{ code: string; tower: string | null }>(
+      "select raw_code as code, building_text as tower from company_pending_units order by raw_code",
+    );
+    expect(
+      units.rows.map((u) => [u.code, u.tower]),
+      "a formula's error is the name of a tower",
+    ).toEqual([
+      ["ZZ-01", "Z1"],
+      ["ZZ-02", null],
+    ]);
+    expect(r.kept.filter((k) => k.why === "formula-error").map((k) => [k.row, k.raw])).toEqual([
+      [1, "#SPILL!"],
+    ]);
+    expect((await rowsWithAnError(e)).found).toEqual({ "public.import_runs": 1 });
+  });
+
   it("(4) control, green before this row too: an old import that kept #SPILL! as text gives no value when read again", async () => {
     const e = await setUp("doc_lai");
     const r = await applyCsv(e, [

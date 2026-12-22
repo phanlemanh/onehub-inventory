@@ -44,7 +44,7 @@ import {
 
 import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
-import { contextsAt, type ContextProject, type ImportContext } from "./file-context";
+import { contextsAt, wordsAt, type ContextProject, type ImportContext } from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import type { Supplied } from "./supplement";
@@ -178,7 +178,7 @@ async function context(
   // The first spelling of each code, looked up together: one read of the pending units for the whole table.
   const firstRaw = new Map<string, string>();
   if (at >= 0)
-    for (const raw of new Set(codeRows.map((r) => (r[at] ?? "").trim()).filter(Boolean)))
+    for (const raw of new Set(codeRows.map((r) => wordsAt(r, at)).filter(Boolean)))
       if (!firstRaw.has(fold(raw))) firstRaw.set(fold(raw), raw);
   const looked = await lookupManyInCompany(run, [...firstRaw.values()]);
   for (const [f, raw] of firstRaw) {
@@ -685,7 +685,9 @@ export async function writeBatch(
         unit = { pendingUnitId: known.id };
       } else {
         // A tower text longer than the pending unit holds is kept whole by the rule as well.
-        const building = buildingRaw.trim().slice(0, 80);
+        // A formula's error names no tower (row NT-H, AC-1): the import's record keeps it, the unit does not.
+        const building =
+          buildingAt === undefined ? "" : wordsAt(input.rows[r]!, buildingAt).slice(0, 80);
         const w = await learnFromImport(
           runAs,
           {

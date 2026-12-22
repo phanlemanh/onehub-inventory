@@ -127,6 +127,10 @@ function richErrors(bytes: Uint8Array): (vm: number) => string | null; // null o
   (two old tests went red on it).
 - `table.ts` `keptCellsOf` changes: in a row refused for an error in the tower or floor, the stack cell holds its own text and is kept
   as `row-not-created`, so one error in the file is one error in the count.
+- `store.ts` changes: beside a unit code column of its own, an error in the tower column was written as the tower of the new
+  waiting unit. It reads the cell through `wordsAt` now. Found by going through every read of a cell in the module; the other
+  reads ask `isFormulaError` or never reach a cell with an error. `file-context.ts`, `group-rows.ts` and `shape.ts` are row
+  NT-D's own fix.
 
 ## Where each criterion lands
 

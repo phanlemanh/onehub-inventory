@@ -8,13 +8,17 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import {
+  contextAt,
   formulaErrorsOf,
+  guessContexts,
   keptCellsOf,
   markTable,
   matchColumns,
   NO_CHOICES,
   readTable,
+  settledOf,
   type Choices,
+  type ContextNames,
   type LayerView,
   type UnitFound,
 } from "@/modules/imports";
@@ -454,6 +458,46 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
     expect(column("Thứ tự x", counted("6")).column.target).toEqual({ skip: true });
     const c = column("Thứ tự x", counted("#CALC!"));
     expect(formulaErrorsOf(markOf(c), c.rows).cells).toBe(1);
+  });
+});
+
+describe.each(WAYS)("E1 (11): a new error in the project column of a .%s", (kind, blobOf) => {
+  const names: ContextNames = {
+    projects: [
+      { source: "catalog", subdivisionKey: "sub-song", name: "Khu đô thị Sông Mẫu" },
+      { source: "catalog", subdivisionKey: "sub-doi", name: "Khu đô thị Đồi Mẫu" },
+    ],
+    complexes: [],
+    areas: [],
+  };
+  const about = async (rows: string[][]) => {
+    const t = await read(blobOf(rows), kind);
+    const lines = guessContexts({
+      origin: { ...t.origin!, fileName: `Hàng Sông Mẫu.${kind}` },
+      columns: matchColumns(t.headers, LAYER, NO_CHOICES, t.rows),
+      rows: t.rows,
+      unitProjects: [],
+      codeRows: t.rows.length,
+      names,
+    });
+    return { t, lines };
+  };
+
+  it.each(NEW)("%s names no project, and the file's project is not filled in there", async (e) => {
+    const rows = (broken: string) => [
+      ["Mã căn", "Dự án", "Giá chào"],
+      ["C-1", "Đồi Mẫu", "4650000000"],
+      ["C-2", broken, "4650000000"],
+      ["C-3", "", "4650000000"],
+    ];
+    const { t, lines } = await about(rows(e));
+    expect(JSON.stringify(lines), "the error is read as a name").not.toContain(e);
+    const settled = settledOf(lines);
+    expect(t.rows.map((cells, i) => contextAt(settled, i, cells).project?.name)).toEqual([
+      "Khu đô thị Đồi Mẫu",
+      undefined,
+      "Khu đô thị Sông Mẫu",
+    ]);
   });
 });
 
