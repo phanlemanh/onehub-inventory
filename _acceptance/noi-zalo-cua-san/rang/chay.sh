@@ -23,9 +23,11 @@ case "${1:-}" in
   E9) ZALO_LIBRARY_REQUIRED=1 $V tests/zalo-khong-gui.test.ts services/zalo/test/main.test.ts ;;
   E10) $PW --grep "E10 · " && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;
   E12) node "$R/doc-thu-that.mjs" ;;
+  # The trial of E12 with the fake Zalo, whole and then without the cause of each step on the screen.
+  dien-lai) node "$R/thu-that.mjs" dien-lai ;;
   # The frames E10U judges.
   anh) ZALO_ANH_DIR=.acceptance-runs/noi-zalo-cua-san/e10u $PW --grep "mọi trạng thái" --project=360 --project=1440 ;;
   # The pictures beside the reference screen, for chung-minh-man.md.
   canh) CANH_ANH="$PWD/_acceptance/noi-zalo-cua-san/evidence" $PW --grep "ảnh cạnh màn mẫu" ;;
-  *) echo "usage: chay.sh E1..E10 | E12 | anh | canh (E10U is a ui-check, E11 is config:executors.design.khuon)" >&2; exit 2 ;;
+  *) echo "usage: chay.sh E1..E10 | E12 | dien-lai | anh | canh (E10U is a ui-check, E11 is config:executors.design.khuon)" >&2; exit 2 ;;
 esac

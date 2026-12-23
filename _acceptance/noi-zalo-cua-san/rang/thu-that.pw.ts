@@ -1,5 +1,7 @@
 // The trial thu-that.mjs starts. The browser shows the product in one tab and what to do next in another. Each step is
-// written when it was seen: by the service (its own log), on the screen, or told by the person.
+// written when it was seen: by the service (its own log), on the screen, or told by the person. Before each step the
+// screen is seen without it, so the step cannot be true already. thu-that.mjs dien-lai runs the same steps with the fake
+// Zalo in the person's place, once whole and once without the cause of each step on the screen (thu-that.mjs).
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -16,11 +18,19 @@ import {
   openPage,
   rowOf,
   settings,
+  sleep,
   until,
   type Service,
 } from "../../../tests/e2e-db/zalo-san";
 
-const FILE = resolve("_acceptance/noi-zalo-cua-san/evidence/thu-that.jsonl");
+/** A rehearsal with the fake Zalo: "du" for the whole of it, or the name of the cause left out. */
+const REHEARSAL = process.env["ZALO_DIEN_LAI"];
+const without = (cause: string) => REHEARSAL === cause;
+const FILE = resolve(
+  REHEARSAL
+    ? `.acceptance-runs/noi-zalo-cua-san/dien-lai/${REHEARSAL}.jsonl`
+    : "_acceptance/noi-zalo-cua-san/evidence/thu-that.jsonl",
+);
 const REAL_MAIN = resolve("services/zalo/src/main.ts");
 const MINUTES = 60_000;
 
@@ -33,10 +43,11 @@ async function tell(tab: Page, title: string, what: string, done?: string): Prom
      </body></html>`,
   );
   await tab.bringToFront();
-  if (done) await expect(tab.locator("body[data-done]")).toBeAttached({ timeout: 10 * MINUTES });
+  if (done && !REHEARSAL)
+    await expect(tab.locator("body[data-done]")).toBeAttached({ timeout: 10 * MINUTES });
 }
 
-test("thử thật", async ({ page, context, baseURL }) => {
+test(REHEARSAL ? `diễn lại: ${REHEARSAL}` : "thử thật", async ({ page, context, baseURL }) => {
   test.setTimeout(60 * MINUTES);
   const owner = new pg.Client({ connectionString: DB_URL });
   await owner.connect();
@@ -51,7 +62,7 @@ test("thử thật", async ({ page, context, baseURL }) => {
       step,
       at: at.toISOString(),
       source,
-      adapter: `zca-js@${version}`,
+      adapter: REHEARSAL ? "fake" : `zca-js@${version}`,
       env: "trial",
       commit,
     } as { at: string });
@@ -69,12 +80,21 @@ test("thử thật", async ({ page, context, baseURL }) => {
       "Dùng một số Zalo thử, chưa nối ở hệ thống nào khác. Bài thử mất khoảng 10 phút. Khi nào cần bạn làm gì, thẻ này sẽ hiện lên.",
       "Bắt đầu",
     );
-    const start = () => w.startService({ MESSAGING_PRODUCT_URL: baseURL! }, REAL_MAIN);
+    const start = () =>
+      REHEARSAL
+        ? w.startService()
+        : w.startService({ MESSAGING_PRODUCT_URL: baseURL! }, REAL_MAIN);
     const first = start();
     await signInWithCode(page, w.people.CompanyAdmin.email);
     await openPage(page);
     await page.bringToFront();
+    await expect(settings(page)).not.toHaveAttribute("data-state", "connected");
     await page.getByRole("button", { name: "Nối Zalo", exact: true }).click();
+    if (REHEARSAL) {
+      await until(async () => (await w.code())?.step === "waiting", "the code never came");
+      w.zalo.scan("[Tên] Số của sàn");
+      w.zalo.confirm();
+    }
     await logged(first, "connected", "connected", 10 * MINUTES);
     await expect(settings(page)).toHaveAttribute("data-state", "connected", { timeout: 60_000 });
     note("connected-shown", "screen");
@@ -82,16 +102,30 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await tell(
       guide,
       "Gửi một tin tới số này",
-      "Đã nối. Giờ dùng một điện thoại khác, nhắn một tin bất kỳ tới số Zalo thử. Vừa gửi xong thì bấm nút dưới đây.",
-      "Tôi vừa gửi tin",
+      "Đã nối. Giờ dùng một điện thoại khác, soạn sẵn một tin bất kỳ tới số Zalo thử nhưng chưa gửi. Bấm nút dưới đây trước, rồi bấm gửi ngay trên điện thoại.",
+      "Tôi gửi ngay đây",
     );
-    note("message-sent", "person");
+    // The time counts from before the message leaves, so it is never shorter than the truth.
+    const sent = Date.now();
+    const before = await rowOf(page, "last-message").innerText();
+    note("message-sent", "person", new Date(sent));
+    if (REHEARSAL && !without("tin")) w.zalo.message({ text: "x" });
     await page.bringToFront();
-    await expect(rowOf(page, "last-message")).not.toContainText("Chưa có", { timeout: 60_000 });
+    await until(
+      async () => {
+        await sleep(250);
+        const row = rowOf(page, "last-message");
+        const last = (await w.row())?.["last_message_at"] as Date | null | undefined;
+        // A message that came before this one does not count.
+        return !!last && last.getTime() >= sent - 1_000 && (await row.innerText()) !== before;
+      },
+      "the page never showed the message",
+      60_000,
+    );
     note("inbound-shown", "screen");
 
     await tell(guide, "Máy đang thử tự nối lại", "Đã thấy tin tới. Giờ bạn không cần làm gì, chờ khoảng ba phút.");
-    await w.kill(first);
+    if (!without("dung")) await w.kill(first);
     note("service-stopped", "service");
     // The page keeps «Đã nối» for 90 seconds after the service falls silent. Only once it says the connection is lost
     // can «Đã nối» on the screen come from the service that started again.
@@ -104,8 +138,9 @@ test("thử thật", async ({ page, context, baseURL }) => {
       4 * MINUTES,
     );
     note("lost-shown", "screen");
-    const second = start();
-    await logged(second, "connected", "reconnected", 5 * MINUTES);
+    const second = without("noi-lai") ? first : start();
+    if (without("noi-lai")) note("reconnected", "service");
+    else await logged(second, "connected", "reconnected", 5 * MINUTES);
     await until(
       async () => {
         await openPage(page);
@@ -117,12 +152,18 @@ test("thử thật", async ({ page, context, baseURL }) => {
     note("connected-shown", "screen");
 
     await page.goto("/");
+    await expect(page.locator("html[data-hydrated]")).toBeAttached();
+    await expect(banner(page), "a notice before the session ended").toHaveCount(0);
     await tell(
       guide,
       "Kết thúc phiên từ điện thoại",
       "Đã tự nối lại, không cần quét mã. Giờ trên điện thoại giữ số thử: mở Zalo, vào Cài đặt › Tài khoản và bảo mật › Quản lý các thiết bị, đăng xuất thiết bị vừa nối. Xong thì chờ tới khi thẻ này ghi «Xong», có thể mất hơn một phút; đừng bấm gì ở thẻ sản phẩm.",
     );
-    await logged(second, "expired", "expired", 15 * MINUTES);
+    if (without("het-phien")) note("expired", "service");
+    else {
+      if (REHEARSAL) w.zalo.kick();
+      await logged(second, "expired", "expired", 15 * MINUTES);
+    }
     await page.bringToFront();
     // The Zalo page says it itself and shows no notice there: whoever opened it meanwhile is taken back to the inventory.
     const place = new URL(page.url()).pathname;

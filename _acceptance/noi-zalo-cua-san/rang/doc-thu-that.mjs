@@ -66,78 +66,83 @@ export function problems(lines, changed) {
   return out;
 }
 
-if (!existsSync(file)) {
-  console.error("no trial yet: evidence/thu-that.jsonl is missing (thu-that.mjs, by the owner)");
-  process.exit(1);
-}
-const lines = readFileSync(file, "utf8")
-  .split("\n")
-  .filter(Boolean)
-  .map((l) => JSON.parse(l));
-const changed = (commit) =>
-  /^[0-9a-f]{40}$/.test(String(commit))
-    ? execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
-        encoding: "utf8",
-      })
-        .split("\n")
-        .filter(Boolean)
-    : ["no commit"];
-const found = problems(lines, changed);
-if (found.length) {
-  console.error(found.join("\n"));
-  process.exit(1);
+function main() {
+  if (!existsSync(file)) {
+    console.error("no trial yet: evidence/thu-that.jsonl is missing (thu-that.mjs, by the owner)");
+    process.exit(1);
+  }
+  const lines = readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l));
+  const changed = (commit) =>
+    /^[0-9a-f]{40}$/.test(String(commit))
+      ? execFileSync("git", ["-C", root, "diff", "--name-only", commit, "--", ...PATHS], {
+          encoding: "utf8",
+        })
+          .split("\n")
+          .filter(Boolean)
+      : ["no commit"];
+  const found = problems(lines, changed);
+  if (found.length) {
+    console.error(found.join("\n"));
+    process.exit(1);
+  }
+
+  const none = () => [];
+  const with_ = (i, more) => lines.map((l, n) => (n === i ? { ...l, ...more } : l));
+  const index = (step) => lines.findIndex((l) => l.step === step);
+  const reds = [
+    [
+      "a step is missing",
+      lines.filter((_, i) => i !== index("inbound-shown")),
+      none,
+      "is not inbound-shown",
+    ],
+    [
+      "the reconnection read while the screen still showed the old one",
+      lines.filter((l) => l.step !== "lost-shown"),
+      none,
+      "is not lost-shown",
+    ],
+    [
+      "the screen step told by the service",
+      with_(index("notice-shown"), { source: "service" }),
+      none,
+      "notice-shown does not come from the screen",
+    ],
+    ["a stand-in library", with_(0, { adapter: "fake" }), none, "not the real library"],
+    ["a field off the list", with_(0, { name: "x" }), none, "other fields"],
+    [
+      "a new scan before the reconnection",
+      lines.toSpliced(index("reconnected"), 0, {
+        ...lines[index("service-stopped")],
+        step: "code-created",
+      }),
+      none,
+      "a new scan before the reconnection",
+    ],
+    [
+      "the scans not copied from the log",
+      lines.filter((l) => l.step !== "code-created"),
+      none,
+      "the scan of the first connection is not told",
+    ],
+    [
+      "a file changed since",
+      lines,
+      () => ["services/zalo/src/main.ts"],
+      "changed since the trial: services/zalo/src/main.ts",
+    ],
+  ];
+  let ok = true;
+  for (const [name, copy, change, want] of reds) {
+    const red = problems(copy, change).some((p) => p.includes(want));
+    console.log(`${name}: ${red ? `red with «${want}»` : "STAYED GREEN"}`);
+    ok &&= red;
+  }
+  process.exit(ok ? 0 : 1);
 }
 
-const none = () => [];
-const with_ = (i, more) => lines.map((l, n) => (n === i ? { ...l, ...more } : l));
-const index = (step) => lines.findIndex((l) => l.step === step);
-const reds = [
-  [
-    "a step is missing",
-    lines.filter((_, i) => i !== index("inbound-shown")),
-    none,
-    "is not inbound-shown",
-  ],
-  [
-    "the reconnection read while the screen still showed the old one",
-    lines.filter((l) => l.step !== "lost-shown"),
-    none,
-    "is not lost-shown",
-  ],
-  [
-    "the screen step told by the service",
-    with_(index("notice-shown"), { source: "service" }),
-    none,
-    "notice-shown does not come from the screen",
-  ],
-  ["a stand-in library", with_(0, { adapter: "fake" }), none, "not the real library"],
-  ["a field off the list", with_(0, { name: "x" }), none, "other fields"],
-  [
-    "a new scan before the reconnection",
-    lines.toSpliced(index("reconnected"), 0, {
-      ...lines[index("service-stopped")],
-      step: "code-created",
-    }),
-    none,
-    "a new scan before the reconnection",
-  ],
-  [
-    "the scans not copied from the log",
-    lines.filter((l) => l.step !== "code-created"),
-    none,
-    "the scan of the first connection is not told",
-  ],
-  [
-    "a file changed since",
-    lines,
-    () => ["services/zalo/src/main.ts"],
-    "changed since the trial: services/zalo/src/main.ts",
-  ],
-];
-let ok = true;
-for (const [name, copy, change, want] of reds) {
-  const red = problems(copy, change).some((p) => p.includes(want));
-  console.log(`${name}: ${red ? `red with «${want}»` : "STAYED GREEN"}`);
-  ok &&= red;
-}
-process.exit(ok ? 0 : 1);
+// Read by itself; thu-that.mjs only takes `problems`.
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
