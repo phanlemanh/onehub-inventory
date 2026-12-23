@@ -443,6 +443,9 @@ describe("AC-4 · a word left out of the table is read as before", () => {
     [FACES, "Đ/N™"],
     [FACES, "Đ/Ⓝ"],
     [FACES, "Đ Ⓝ"],
+    [FACES, "Đ/Ⓝ™"],
+    [FACES, "Đ/№Ｎ"],
+    [FURNISHED, "Full/Ｃ™Ｂ"],
     [KIND, "Villa/№LK"],
   ])("%s: «%s» holds a word left out: it is asked", (header, raw) => {
     expect(outcome(header, raw), "something written on a word left out hid it").toEqual([
@@ -452,6 +455,14 @@ describe("AC-4 · a word left out of the table is read as before", () => {
       undefined,
       undefined,
     ]);
+  });
+
+  it("a part kept by the split is not read by the table when the cell holds a word left out", () => {
+    const t = mark([FACES], [["TB, Ⓝ đã bán"], ["TB, đã bán"]]);
+    expect(
+      t.cells.map((r) => r[1]!.value),
+      "the split took a cell the table may not read",
+    ).toEqual([null, "Tây Bắc"]);
   });
 
   it.each([

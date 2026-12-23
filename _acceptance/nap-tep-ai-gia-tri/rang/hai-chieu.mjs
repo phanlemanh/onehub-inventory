@@ -74,7 +74,7 @@ const PAIRS = [
     eval: "E4",
     name: "ô có phần để ngoài vẫn đọc theo bảng",
     red: "a cell was read by one part: Đ/N",
-    edits: [[`${IMPORTS}/cell-value.ts`, "...(isKeptOut ? { sharedWords: false } : {}),", ""]],
+    edits: [[`${IMPORTS}/cell-value.ts`, "if (!holdsKeptOutWord(field, raw)) return ctx;", "return ctx;"]],
   },
   {
     eval: "E4",
@@ -96,9 +96,15 @@ const PAIRS = [
   },
   {
     eval: "E4",
+    name: "phần đã tách vẫn tra bảng",
+    red: "the split took a cell the table may not read",
+    edits: [[`${IMPORTS}/cell-value.ts`, "markWhole(target, read, tableFor(target, raw, ctx))", "markWhole(target, read, ctx)"]],
+  },
+  {
+    eval: "E4",
     name: "chữ để ngoài mà sàn đã dạy vẫn tắt bảng",
     red: "one of two words was taken",
-    edits: [[`${IMPORTS}/cell-value.ts`, " && !splitCell(raw).some((part) => isTaught(part.text))", ""]],
+    edits: [[`${IMPORTS}/cell-value.ts`, "splitCell(raw).some((part) => isTaught(part.text)) ? ctx : noTable", "noTable"]],
   },
   {
     eval: "E4",
