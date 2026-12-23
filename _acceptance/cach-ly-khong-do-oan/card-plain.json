@@ -1,0 +1,115 @@
+{
+  "feature_plain": "Bài kiểm canh cho sàn này không xem được dữ liệu của sàn kia sẽ thôi báo đỏ oan. Hôm nay nó đỏ vì hai lý do không liên quan tới dữ liệu: đọc nhầm danh sách của chính nó, và chạy quá lâu nên bị cắt giờ. Sản phẩm và dữ liệu thật không đổi gì.",
+  "will_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ vẫn nêu đúng tên một phép kiểm lạ, kể cả khi tên ấy gần giống một tên có thật."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ chạy bài cũ và bài mới trên cùng một bản, và hai bên phải báo ra giống nhau từng dòng: cùng số phép kiểm, cùng số chỗ phá thử."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ dựng cơ sở dữ liệu từ đầu đúng hai lần mỗi lượt, thay vì 53 lần."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ so bản mẫu với một cơ sở dựng từ đầu ở mọi lượt, trên mười ba loại vật; lệch một chỗ là dừng, báo đỏ và nêu tên chỗ lệch."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ báo đỏ khi không dựng được bản mẫu, không lặng lẽ quay về cách cũ."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ in kèm lý do ngay trong lời báo đỏ, để lần sau không phải đoán."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ chạy xong trong nửa thời hạn hiện có, đo đúng lúc Mac Studio tải nặng như lượt đã bị cắt giờ; 200 lần sao trong lúc ấy không lần nào bị từ chối."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ KHÔNG còn báo một phép kiểm có thật là lạ."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ báo đỏ khi có thiết lập mà bản sao không mang theo được, hay khi một chỗ phá thử làm đổi quyền của tài khoản dùng chung. Hôm nay chưa có trường hợp nào."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ KHÔNG nới thời hạn, không bớt phép kiểm, không đổi điều bài kiểm đòi."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không nới hạn, không chạy thiếu phép kiểm."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đụng lệnh đưa thay đổi cơ sở dữ liệu lên máy thật."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Chưa áp cách này cho các bài kiểm cơ sở dữ liệu khác; có thể lợi hơn, nhưng là một hàng riêng."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không thêm, không sửa luật quyền hay phép kiểm cách ly nào."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Chưa sửa các chỗ khác trong kho có cùng kiểu đọc nhầm; đã liệt kê."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Bốn mặt kê thẳng, không dùng bước quét riêng."
+    },
+    {
+      "i": 1,
+      "p": "Mỗi dòng dưới: mặt cần phủ, các trường hợp, tiêu chí giữ nó."
+    },
+    {
+      "i": 2,
+      "p": "Vì sao đỏ oan: đọc nhầm danh sách (AC-1, AC-2) và hết giờ (AC-4, AC-10)."
+    },
+    {
+      "i": 3,
+      "p": "Bản mẫu: giống bản dựng từ đầu, lệch bên trong, lệch ở thứ nằm ngoài, không dựng được, bị từ chối sao (AC-3, AC-5, AC-6, AC-7, AC-10)."
+    },
+    {
+      "i": 4,
+      "p": "Bài kiểm có yếu đi không: số phép kiểm, chỗ phá thử, lời báo, thời hạn, điều nó đòi (AC-3, AC-9)."
+    },
+    {
+      "i": 5,
+      "p": "Lượt đỏ có đọc được lý do không, cho cả bốn kiểu đỏ (AC-5 tới AC-8)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Phép so bài cũ với bài mới có thể đỏ oan vì chính lỗi đọc nhầm của bài cũ. Đã chữa riêng chỗ ấy ở bài cũ trước khi so."
+    },
+    {
+      "i": 1,
+      "p": "Phép so bản mẫu bỏ sót vài loại vật, như bảng quyền theo vai. Nay so mười ba loại, mỗi loại đều có chỗ phá thử."
+    },
+    {
+      "i": 2,
+      "p": "Quyền của tài khoản dùng chung nằm ngoài bản sao, phép so không thấy. Đã thêm một chốt riêng; hôm nay chưa có trường hợp nào vướng."
+    },
+    {
+      "i": 3,
+      "p": "Bản đầu đo lúc máy nhẹ hơn lượt đã bị cắt giờ. Nay đo đúng mức tải ấy."
+    },
+    {
+      "i": 4,
+      "p": "Con số 43 giây là của bản thử, chưa gồm các chốt mới. Câu hỏi nay nói rõ điều đó."
+    }
+  ]
+}
