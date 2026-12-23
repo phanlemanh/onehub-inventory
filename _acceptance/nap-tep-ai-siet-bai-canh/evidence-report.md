@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 918cc33480a9a07fbed99f42807bfd475a085670
+verified_commit: c544d6bedfb6a82a4b2f644c09661f7802fc6dc5
 human_signoff: Phan Le Manh 2026-12-19
 ---
 
@@ -172,3 +172,7 @@ sha: 73c97c60dffbfcc8de8ba4f075d9db938a751976 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 4 — 2026-12-23, do main mang #414, NT-D, #424, #426 và #418 vào cây của hàng ZL-1
 run_id: repin-20261223T144028Z-16781
 sha: 918cc33480a9a07fbed99f42807bfd475a085670 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh)
+
+### Re-pin lần 5 — 2026-12-23, do #425 tách bài cơ sở dữ liệu của CI làm hai phần, đổi db/scripts
+run_id: repin-20261223T181217Z-29590
+sha: c544d6bedfb6a82a4b2f644c09661f7802fc6dc5 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 918cc33 (paths không giao phần đổi, không chạy lại): E1←repin-20261223T144028Z-16781, E2←repin-20261223T144028Z-16781, E3←repin-20261223T144028Z-16781, E4←repin-20261223T144028Z-16781, E5←repin-20261223T144028Z-16781, E6←repin-20261223T144028Z-16781, E7←repin-20261223T144028Z-16781, E8←repin-20261223T144028Z-16781 · chạy lại theo phần đổi: E9 (vùng bị chạm: db/scripts/bai-do.sh)
