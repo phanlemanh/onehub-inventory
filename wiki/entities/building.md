@@ -19,6 +19,10 @@ Toà trong danh mục dùng chung, RESO `Building`: khoá `BuildingKey` dạng `
 Ở dự án thấp tầng, cùng cấp này là dãy: một dãy là một `Building`, các căn nhà trong dãy là căn của nó (hàng NT-F,
 nhãn thay thế «Dãy»). Không có thực thể dãy riêng; căn vẫn bắt buộc có `buildingKey`.
 
+**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 3): toà là một khối nhà có dãy số căn riêng, như S1.05. Cụm S1 chỉ là
+phần đầu của tên toà, không phải một cấp. Dự án chỉ có một toà vẫn lưu cả dự án lẫn toà. Toà hay dãy còn là chỗ ghi phường (hàng
+`DTH5`) và tình trạng đã xây xong hay chưa ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md), câu 3, hàng `DTH7`); căn lấy theo, căn nào khác thì ghi riêng.
+
 ## Rules
 
 Khoá cấp một lần, không suy từ nội dung (luật `prefixed-keys`); mã toà người gõ là bí danh, không phải khoá.
@@ -43,3 +47,5 @@ Thêm ở hàng 7d (danh mục căn lưu như onehub-invest), 12/11/2026. Hàng 
 tầng. Hàng NT-G, 15/12/2026: dãy
 thấp tầng nạp từ tệp danh mục, mã dãy-số tra trong dự án đã biết. Hàng DT-4, 18/12/2026: đường của dãy
 và luật `street-of-row`.
+
+Luật, 23/12/2026: ghi luật xếp cấp dự án ([0097](../decisions/0097-luat-xep-cap-du-an.md)) và luật nhà đã, chưa hình thành ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md)) vào trang này. Mô hình và mã chưa đổi.

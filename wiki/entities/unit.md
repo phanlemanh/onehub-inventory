@@ -12,11 +12,16 @@ summary: căn trong danh mục dùng chung
 
 Vật thể trong danh mục dùng chung: dự án → phân khu → toà → trục → căn, khoá `unt_`; tầng là chữ theo RESO `UnitFloorLocation`. Danh mục dùng chung mọi sàn nên căn không có `company_id`.
 Trường theo RESO `Property`; RESO không có tài nguyên riêng cho căn.
+Luật đã chốt ngày 23/12/2026 ([0097](../decisions/0097-luat-xep-cap-du-an.md)): căn là đơn vị bán riêng hoặc cho thuê riêng được, nên căn chỉ cho thuê cũng là căn.
 
 ## Rules
 
 Loại hình chỉ gồm bốn cặp `PropertyType` / `PropertySubType` đã chốt. Khi chuyển mô-đun danh mục cần chốt: toà có ánh xạ
 tài nguyên `Building` mới ở DD 2.1 không, và căn cho thuê có dùng `Residential Lease` không.
+
+**Luật loại hình đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0098](../decisions/0098-luat-loai-hinh-nha.md), câu 1, 2 và 4): loại chuẩn lấy đúng từ RESO, tên Việt Nam mà RESO
+không có nằm ở tầng dưới. Đất nhận bằng nhóm `Land`, loại con để trống; `Unimproved Land` của RESO chỉ dành cho đất thương mại. Bốn cặp ở
+trên và loại con `Land` ở dưới còn dùng `Unimproved Land` cho đất nền tới khi hàng `DTH6` được dựng.
 
 Căn thấp tầng (hàng NT-F) là cả ngôi nhà: `stories` là số tầng của chính căn (RESO `Stories`, không phải `StoriesTotal` của
 toà); `finishLevel` là mức hoàn thiện khi bàn giao (thô, hoàn thiện ngoài, hoàn thiện cơ bản, hoàn thiện đầy đủ);
@@ -66,3 +71,5 @@ thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùn
 11/12); lần nạp danh mục điền chúng ở NT-G. Hàng DT-4 (18/12/2026): thêm đất, đường, số nhà, khái niệm địa chỉ
 và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`. Hàng BH-2 (19/12/2026): ghi hai luật
 mã căn `unit-code-shown` và `unit-code-finds`; thêm chỉ mục mã riêng theo căn (`db/migrations/060_chi_muc_ma_rieng_theo_can.sql`).
+
+Luật, 23/12/2026: ghi luật loại hình nhà ([0098](../decisions/0098-luat-loai-hinh-nha.md)) và câu «căn là gì» ([0097](../decisions/0097-luat-xep-cap-du-an.md)) vào trang này. Mô hình và mã chưa đổi.
