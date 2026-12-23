@@ -43,6 +43,8 @@ Hai chỗ dễ sai:
 
 - DT-6 (#423): `src/app/(app)/inventory/page.tsx`, `design/screens/inventory.yaml` và trang `proto`. Không chung tệp lưới, ô, dán.
 - DT-11 (#403; #420 đã đóng), ZL-1 (#399), NT-H (#407): không chung tệp nào của mục 3. ZL-1 sửa `ontology/labels.yaml`, hàng này không sửa.
+- NT-S (#417): chung `attribute-cells.ts`. Hàng này viết mã sau khi DT-6 và NT-I vào main (lịch đợt, G-1912-515); lúc ấy đọc lại tệp.
+- Trong `src/components/candidate/` chỉ cần `column-kind.ts` và `data-region.tsx`; ZL-1 không sửa hai tệp ấy.
 
 ## Đặc tả UX
 
