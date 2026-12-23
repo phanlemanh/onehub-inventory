@@ -1,0 +1,79 @@
+{
+  "feature_plain": "Ba bài kiểm trình duyệt hay đỏ thất thường sẽ chờ đúng tín hiệu trước bước kế, để lượt chấm và CI thôi đỏ vì chúng; chỉ sửa bài kiểm, sản phẩm không đổi.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho bài «phím giữ nguyên» chờ bảng nhận phím sau Escape rồi mới nhấn Space; bản cũ đỏ, bản sửa xanh dưới cùng phép làm chậm khung hình."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ cho chỗ Escape rồi mũi tên xuống trong cùng bài chờ như vậy, bằng một hàm chờ có tín hiệu tiêu điểm thật, không bằng giấc ngủ cố định."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ thêm một hàm mở danh sách trạng thái bằng phím, chờ dòng đầu nhận phím rồi mới đi tiếp; bản cũ đỏ vì chọn nhầm trạng thái, bản sửa xanh."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ quét mọi chỗ cùng dáng trong bốn tệp theo luật đếm viết trước (10 chỗ, đếm trên nhánh chính), không chỉ ba dòng đã đỏ."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho bài «ảnh cổng» chờ lời báo hiện hẳn rồi mới quét độ tương phản; bản cũ đỏ khi lời báo hiện chậm, bản sửa xanh."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ chỉ đổi bốn tệp bài kiểm và hồ sơ của hàng; không chạm mã sản phẩm hay hàm chờ dùng chung của dãy A."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG bỏ hay nới phép kiểm nào: mọi câu kiểm cũ còn nguyên văn, bộ lọc axe không đổi, không thêm bỏ qua, thử lại hay giấc ngủ."
+    },
+    {
+      "id": "AC-7",
+      "p": "Chặn lời chờ mới làm hỏng đường chạy thường: ba bài vẫn xanh ở mọi khổ mà kho chạy chúng, không thử lại."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa hàm chờ dùng chung (dung-yen, settle): dãy A đang sửa ở đó."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không quét các tệp khác ngoài vùng hàng có cùng dáng: để một hàng riêng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không sửa sản phẩm cho Escape trả phím về bảng ngay: người gõ rất nhanh vẫn có thể mất phím, là một hàng sản phẩm riêng nếu anh muốn."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không xử lý bài hết giờ khi máy tải cao ở màn lớp và độ chậm mở hồ sơ: chưa thấy gốc nằm ở bài kiểm."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không ghim lại bảy hồ sơ đã ký có bài đo chạy bốn tệp này: giám sát chọn vậy ngày 22/12, với điều kiện lưới trước-gộp không đòi."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Ba bài × hai bản (nhánh chính đỏ, bản sửa xanh) dưới phép làm chậm: sáu lần chạy, mỗi lần ghim thông điệp lỗi (AC-1, AC-3, AC-5)."
+    },
+    {
+      "i": 1,
+      "p": "Có làm chậm thì lộ lỗi chắc chắn; không làm chậm thì bài vẫn xanh như đường thường (AC-7)."
+    },
+    {
+      "i": 2,
+      "p": "Mọi chỗ cùng dáng trong vùng hàng, không chỉ ba dòng đã đỏ (AC-2, AC-4)."
+    },
+    {
+      "i": 3,
+      "p": "Không bỏ phép kiểm (AC-6) và không ra ngoài vùng hàng (AC-8)."
+    }
+  ],
+  "scope_plain": "Hàng này chỉ sửa ba bài kiểm trình duyệt. Các bài khác cùng dáng, và việc người gõ rất nhanh Escape rồi Space có thể mất phím trong sản phẩm, để cho hàng riêng.",
+  "analyst_plain": "Tám phép đo đều mới, nên không chạy được trên mã cũ theo cách chung. Bốn phép đo tự dựng lại bản cũ, hoặc bản bỏ một lời chờ, và thấy nó đỏ đúng chỗ."
+}
