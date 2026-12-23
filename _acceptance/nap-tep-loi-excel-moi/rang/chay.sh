@@ -15,21 +15,20 @@ case "${1:-}" in
   anh) NAP_TEP_ANH=1 npx playwright test tests/e2e/nhap-tep-loi-excel-moi.spec.ts --project=1024 --project=1440 --reporter=list ;;
   E5) base=$(git merge-base origin/main HEAD)
       # Rows this branch stands on that are not in main yet (rang/nen-chong.txt, one commit a line): their tests are old
-      # tests too, so the base is the tree git makes of those rows. Once all are in main, main alone is the base.
+      # tests too, so the base is main with those rows merged into it, one after another. Once all are in main, main alone
+      # is the base.
       stacked=$(grep -E '^[0-9a-f]{40}$' _acceptance/nap-tep-loi-excel-moi/rang/nen-chong.txt 2>/dev/null || true)
-      waiting=0
       for row in $stacked; do
         git merge-base --is-ancestor "$row" HEAD || { echo "the branch does not hold the row $row" >&2; exit 1; }
-        git merge-base --is-ancestor "$row" "$base" || waiting=1
-      done
-      if [ "$waiting" = 1 ]; then
-        # shellcheck disable=SC2086
-        merged=$(git merge-tree --write-tree --name-only --no-messages $stacked || true)
-        base=$(echo "$merged" | head -1)
+        git merge-base --is-ancestor "$row" "$base" && continue
+        merged=$(git merge-tree --write-tree --name-only --no-messages "$base" "$row" || true)
         clash=$(echo "$merged" | tail -n +2 | grep -E '^tests/|\.test\.tsx?$' || true)
-        [ -z "$clash" ] || { echo "the rows clash in a test, no base to compare with: $clash" >&2; exit 1; }
-        echo "E5 compares with the rows below, not in main yet:" $stacked
-      fi
+        [ -z "$clash" ] || { echo "the row $row clashes in a test, no base to compare with: $clash" >&2; exit 1; }
+        # A commit no branch points at: the next row is merged into it.
+        base=$(GIT_AUTHOR_NAME=e5 GIT_AUTHOR_EMAIL=e5@localhost GIT_COMMITTER_NAME=e5 GIT_COMMITTER_EMAIL=e5@localhost \
+          git commit-tree "$(echo "$merged" | head -1)" -p "$base" -p "$row" -m "E5 base")
+        echo "E5 compares with a row not in main yet: $row"
+      done
       # The old tests are listed from the base, so a deleted one is missed by name, not silently skipped.
       old=$({ git grep -lE "modules/imports" "$base" -- 'tests/*.test.ts' 'tests/*.test.tsx'
         git grep -l "" "$base" -- 'src/modules/imports/*.test.ts'; } | sed "s/^$base://" | grep -vE '^tests/(db|e2e)')
