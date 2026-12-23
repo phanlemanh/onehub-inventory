@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep, inventory]
-status: implemented
+status: signed-off
 design_doc: _acceptance/nap-tep-boi-canh-va-bo-sung/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -186,6 +186,22 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   - Số trần từ một triệu trở lên đọc là đồng, kể cả dưới «$» hay «nghìn đồng»; bản đang chạy cũng vậy.
   - Mở một tệp khoảng 5.000 dòng thì khoảng một nửa số lượt bấm của năm người cùng sàn có thể bị báo bận. Các hạn chờ là tạm, chốt sau khi đo
     trên bản thử.
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Sửa bộ kiểm cách ly giữa các sàn thì phép E11 không tự bị coi là cũ; người sửa phải tự chạy lại.
+  - Ngoài-2: Bảy phép kiểm còn xếp hàng chờ chung một cơ sở dữ liệu, nên chạy cả bộ có thể hết giờ và phải chạy lại riêng.
+  - Ngoài-3: Bản mô tả nghiệp vụ về đơn vị giá còn theo cách đọc cũ, chưa ghi luật «một từ lạ thì hỏi».
+  - Ngoài-5: Hai người cùng bấm khớp căn thì người bấm sau có thể thấy sai số căn còn chờ; tải lại là đúng.
+  - Ngoài-6: Chưa có bài kiểm chứng minh các cửa đổi dự án, chuyển tin, gán dự án không ghi gì khi báo sàn bận.
+  - Ngoài-7: Bài kiểm giá lạ chỉ thấy ô trống, chưa kiểm việc máy có hỏi người.
+  - Ngoài-8: Bốn trên mười hai cảnh «chuyển tin đúng lúc có người nạp tệp» chưa có bài kiểm.
+  - Ngoài-10: Lệnh cho căn chờ thôi dùng khi hoàn tác còn nằm ở phần nạp tệp, chưa ở phần giữ căn chờ.
+  - Ngoài-11: Bản mô tả nghiệp vụ chưa ghi rằng hoàn tác có thể cho thôi dùng cả căn do lần nạp đã hoàn tác trước đó tạo ra.
+  - Ngoài-12: Bản mô tả nghiệp vụ chưa chỉ tới chỗ trong mã quyết định dự án của căn sau hoàn tác.
+  - Ngoài-14: Bài kiểm hoàn tác theo chuỗi có bốn trường hợp bỏ qua khác biệt mà không đếm.
+  - Ngoài-15: Bài kiểm hoàn tác theo chuỗi tra lại danh mục trước khi so, nên không thấy một lần khớp bị mất; chỉ có bài riêng canh việc ấy.
+  - Ngoài-17: Cảnh mã căn nói một dự án, tên trang nói dự án khác chưa có bài kiểm.
+  - Nút «Tiếp»: tệp 1.515 dòng chờ khoảng 1,85 giây, bản trước hàng này chưa tới 0,1 giây; đo trên bản thử rồi mới quyết có sửa.
 
 ### Bài cũ đổi
 
