@@ -91,7 +91,7 @@ phẩm thu tiền. Chín điểm dưới đây chặn năm chỗ ấy.
    - [`catalog-confirmation/v1`](../../docs/contracts/catalog-confirmation/v1.schema.json): một trang sự kiện Invest kéo,
      gồm bốn loại: thuộc tính căn, khung toà, báo sai, rút lại.
 
-### Tên người dùng thấy (thêm 22/12/2026)
+### Tên người dùng thấy (lời ngày 22/12, ghi ngày 23/12/2026)
 
 Ngày 22/12, ở phiên ZL-1, khi bàn một nơi giữ kết nối Zalo chung cho Invest và Inventory, chủ kho nói, nguyên văn:
 

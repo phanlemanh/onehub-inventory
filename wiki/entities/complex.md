@@ -12,9 +12,9 @@ summary: phân khu của một dự án
 
 Phân khu của một dự án, RESO `Building.ComplexName`. Lưu ở `catalog_nodes` với `node_type = complex`.
 
-**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 4 và 5): phân khu là nhóm toà hoặc nhà trong một dự án, chỉ một cấp; một
+**Luật đã chốt ngày 23/12/2026** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 4 và 5): phân khu là nhóm toà hoặc nhà trong một dự án, chỉ một cấp; một
 toà thuộc nhiều nhóm lồng nhau thì lấy nhóm gần toà nhất. Tên chỉ là đợt mở bán hoặc loại hàng thì là tên gọi khác, không phải phân khu.
-Toà lấy từ VNRE về đúng phân khu là việc của mục chờ `DTH4`.
+Phần mềm đã giữ một cấp; tên gọi khác và việc đưa toà lấy từ VNRE về đúng phân khu nằm ở mục chờ `DTH4`.
 
 ## Rules
 

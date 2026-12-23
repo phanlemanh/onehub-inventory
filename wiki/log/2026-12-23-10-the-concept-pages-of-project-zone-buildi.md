@@ -1,1 +1,1 @@
-the concept pages of project, zone, building, unit, listing and company label say what the four rules of 2026-12-23 settled and that the software does not follow yet; page 0065 records that users see the name VNRE — PR #386
+the concept pages of project, zone, building, unit, listing and company label say what the four rules of 2026-12-23 settled and that the software does not fully follow yet; page 0065 records that users see the name VNRE — PR #386

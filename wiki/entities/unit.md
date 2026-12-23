@@ -19,7 +19,7 @@ Luật đã chốt ngày 23/12/2026 ([0097](../decisions/0097-luat-xep-cap-du-an
 Loại hình chỉ gồm bốn cặp `PropertyType` / `PropertySubType` đã chốt. Khi chuyển mô-đun danh mục cần chốt: toà có ánh xạ
 tài nguyên `Building` mới ở DD 2.1 không, và căn cho thuê có dùng `Residential Lease` không.
 
-**Luật loại hình đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0098](../decisions/0098-luat-loai-hinh-nha.md), câu 1, 2 và 4): loại chuẩn lấy đúng từ RESO, tên Việt Nam mà RESO
+**Luật loại hình đã chốt ngày 23/12/2026, phần mềm còn ô Đất chưa theo** ([0098](../decisions/0098-luat-loai-hinh-nha.md), câu 1, 2 và 4): loại chuẩn lấy đúng từ RESO, tên Việt Nam mà RESO
 không có nằm ở tầng dưới. Đất nhận bằng nhóm `Land`, loại con để trống; `Unimproved Land` của RESO chỉ dành cho đất thương mại. Bốn cặp ở
 trên và loại con `Land` ở dưới còn dùng `Unimproved Land` cho đất nền tới khi hàng `DTH6` được dựng.
 

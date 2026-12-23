@@ -12,10 +12,10 @@ summary: dự án, gốc của danh mục dùng chung
 
 Gốc của danh mục dùng chung, RESO `SubdivisionName`. Mọi sàn đọc, không sàn nào sửa; không có `company_id`. Lưu ở `catalog_nodes` với `node_type = project`, như `asset_nodes` của onehub-invest.
 
-**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 1, 2 và 6): một tên là dự án khi có quyết định đầu tư riêng, hoặc do
+**Luật đã chốt ngày 23/12/2026** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 1, 2 và 6): một tên là dự án khi có quyết định đầu tư riêng, hoặc do
 chủ đầu tư khác đứng tên mở bán, kể cả khi nằm trong dự án khác. Tên chỉ gom nhiều dự án (như Ocean Park) là khu lớn, chỉ để tìm và lọc.
 Chưa đủ căn cứ thì để là dự án riêng của sàn, giữ chữ sàn gõ. Câu «Dự án không có cha» ở mục Rules vẫn đúng với phần mềm hôm nay, và
-sẽ đổi khi mục chờ `DTH4` được dựng.
+sẽ đổi khi mục chờ `DTH4` được dựng. Dự án riêng của sàn đã có trong phần mềm; khu lớn và dự án mẹ thì chưa.
 
 ## Rules
 

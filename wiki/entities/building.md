@@ -17,11 +17,13 @@ summary: toà, khoá `bld_`
 
 Toà trong danh mục dùng chung, RESO `Building`: khoá `BuildingKey` dạng `bld_` + 26 ký tự Crockford, tên `BuildingName`. Đứng dưới phân khu khi biết, không thì thẳng dưới dự án.
 Ở dự án thấp tầng, cùng cấp này là dãy: một dãy là một `Building`, các căn nhà trong dãy là căn của nó (hàng NT-F,
-nhãn thay thế «Dãy»). Không có thực thể dãy riêng; căn vẫn bắt buộc có `buildingKey`.
+nhãn thay thế «Dãy»). Không có thực thể dãy riêng; căn vẫn bắt buộc có `buildingKey`, trừ căn thấp tầng và đất từ hàng DT-9.
 
-**Luật đã chốt ngày 23/12/2026, phần mềm chưa theo** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 3): toà là một khối nhà có dãy số căn riêng, như S1.05. Cụm S1 chỉ là
+**Luật đã chốt ngày 23/12/2026** ([0097](../decisions/0097-luat-xep-cap-du-an.md), câu 3): toà là một khối nhà có dãy số căn riêng, như S1.05. Cụm S1 chỉ là
 phần đầu của tên toà, không phải một cấp. Dự án chỉ có một toà vẫn lưu cả dự án lẫn toà. Toà hay dãy còn là chỗ ghi phường (hàng
 `DTH5`) và tình trạng đã xây xong hay chưa ([0099](../decisions/0099-luat-nha-da-chua-hinh-thanh.md), câu 3, hàng `DTH7`); căn lấy theo, căn nào khác thì ghi riêng.
+Phần mềm đã buộc mỗi toà thuộc một dự án và mỗi căn hộ thuộc một toà; hàng DT-9 cho phép căn thấp tầng và đất không có dãy. Chỗ ghi
+phường và tình trạng xây thì chưa có.
 
 ## Rules
 
