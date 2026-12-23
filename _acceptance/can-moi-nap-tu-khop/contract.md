@@ -1,0 +1,82 @@
+---
+schema_version: 1
+feature: Đầu chủ nạp xong một tệp thì căn thấp tầng mà danh mục có đúng một căn cùng mã trong dự án đã chốt khớp danh mục luôn, không phải bấm nút khớp
+slug: can-moi-nap-tu-khop
+owner: phanlemanh@gmail.com
+risk_tier: T2
+surfaces: [api]
+screens: []
+status: draft
+design_doc: _acceptance/can-moi-nap-tu-khop/design.md
+---
+
+# Acceptance Contract: can-moi-nap-tu-khop
+
+## Context
+
+Chủ kho duyệt 14/12 (hồ sơ `thap-tang-danh-muc-bang-hang`, Hỏi-3): «Dự án trên căn chờ + Gán dự án + tự khớp ở ba lúc, chỉ khi đúng một căn
+trong dự án». Một trong ba lúc là lúc áp nhập. Tới NT-D, lúc ấy mới chạy cho căn đã chờ từ trước; căn thấp tầng do lần nạp tạo ra còn chờ một
+lần bấm. Ngày 23/12 chủ kho chọn «Gộp, ghi hạn chế» cho NT-D, kèm một hàng riêng làm nốt việc này, xong trước khi nạp căn thấp tầng vào danh mục
+ở bất kỳ môi trường nào.
+
+Căn hộ cao tầng không nằm trong hàng này: mã của chúng gắn thẳng vào căn danh mục lúc nạp.
+
+## Criteria
+
+- **AC-1** (cross-layer) — nạp xong là khớp
+  - Given: danh mục có đúng một căn thấp tầng cùng mã trong dự án người nạp đã chốt, và sàn chưa từng có mã ấy.
+  - When: Đầu chủ nạp tệp có mã ấy.
+  - Then: nạp xong căn đã khớp, không ai bấm gì; dòng tin, dòng Bảng hàng và hồ sơ căn giống hệt khi khớp bằng nút. Danh sách «Vừa học cho lần
+    sau» kể đúng những căn còn chờ của cả tệp, kể cả tệp dài nhiều lượt.
+- **AC-2** (cross-layer) — không đoán
+  - Given: danh mục không có mã ấy, có hai căn cùng mã trong dự án, mã chỉ có ở dự án khác, dự án do sàn tự thêm, hoặc tệp không nói dự án.
+  - When: nạp.
+  - Then: căn chờ như hôm nay, ở cả năm ca.
+- **AC-3** (cross-layer) — không bao giờ hai lần chào mở cho một căn
+  - Given: căn danh mục ấy đang có lần chào mở của sàn, hoặc hai cách viết trong cùng tệp cùng chỉ một căn danh mục.
+  - When: nạp.
+  - Then: căn danh mục có đúng một lần chào mở; căn đến sau vẫn chờ và giữ dự án.
+- **AC-4** (cross-layer) — hoàn tác về như chưa nạp
+  - Given: một lần nạp đã tự khớp căn.
+  - When: hoàn tác lần nạp ấy, ở ba ca: nó đứng một mình; một lần nạp khác cũng nói cùng dự án cho căn ấy; người đã sửa giá của tin nên tin ở lại.
+  - Then: (một mình) sàn giống hệt khi lần nạp chưa từng chạy. (còn lần nạp khác) dù hoàn tác lần tạo ra căn hay lần sau, căn còn đó, giữ dự án và
+    khớp, giống hệt khi chỉ có lần nạp còn lại. (tin đã sửa) tin và giá người sửa ở lại; căn về chờ và mất dự án mà chỉ tệp đã nói, như luật
+    hoàn tác đang có.
+- **AC-5** (cross-layer) — người sửa trước lúc khớp thì lời người còn nguyên
+  - Given: căn còn chờ vì danh mục chưa có căn ấy lúc nạp.
+  - When: người sửa giá, loại hình hay dự án, danh mục có thêm căn ấy, rồi căn được khớp ở lần nạp sau.
+  - Then: giá, loại hình và dự án người đã sửa còn nguyên dù tệp sau và danh mục ghi khác; căn khớp trong dự án người chọn, không theo dự án tệp
+    nói trước đó.
+- **AC-6** — nạp không chậm quá mức đã báo
+  - Given: một lượt 200 dòng thấp tầng đúng khuôn dãy-số; hôm nay lượt ấy tốn khoảng 1.850 câu lệnh.
+  - When: nạp ba kiểu, mỗi kiểu so với cùng tệp và cùng danh mục trên bản không có bước tự khớp: dự án chưa có căn thấp tầng nào trong danh mục;
+    danh mục có cả 200 căn; dự án có căn thấp tầng nhưng không có mã nào của tệp.
+  - Then: thêm không quá 5, 450 và 650 câu lệnh theo thứ tự ấy. Thời gian được in ra để người đọc, không dùng để chấm.
+- **AC-7** (cross-layer) — hai người nạp cùng lúc
+  - Given: hai người của một sàn nạp hai tệp có chung mã.
+  - When: hai lần nạp chạy đồng thời.
+  - Then: cả hai lần nạp xong, không khoá chéo; mỗi căn danh mục của các mã chung đã khớp và có đúng một lần chào mở.
+- **AC-8** (cross-layer) — sàn khác không đổi
+  - Given: một sàn khác có căn chờ cùng mã, cùng dự án.
+  - When: sàn này nạp và khớp.
+  - Then: không dòng nào của sàn kia đổi.
+
+## Coverage
+
+- Căn: danh mục có đúng một · không có · có hai · ở dự án khác · đã có lần chào mở [CE: các nhánh của `findInCatalog` và `heldBack`]
+- Dự án: của danh mục · sàn tự thêm · tệp không nói · người đổi sau [CE: các nguồn dự án của căn chờ, wiki/entities/pending-unit.md]
+- Danh mục của dự án: chưa có căn thấp tầng · có nhưng thiếu mã · có đủ [CE: ba kiểu của AC-6]
+- Lúc: trong lần nạp · hoàn tác · nạp lần sau · hai người cùng lúc [CE: các bước ghi của `imports/store.ts`]
+- Ranh giới sàn: sàn này · sàn khác [CE: SP-1]
+
+## Out of scope
+
+- Câu ở bước «Giá trị và mã» trước khi nạp: vẫn nói mã mới sẽ thành căn chờ khớp, kể cả khi lát nữa nó khớp (Hỏi-1).
+- Hai giới hạn hoàn tác vừa tìm ra ở NT-D: căn chưa khớp bị rút cùng lần nạp đã tạo ra nó, và căn mang tên gọi riêng (Hỏi-2).
+- Phân khu của danh mục khi sàn chưa có căn khớp nào trong toà.
+- Tra mã cả lượt bằng một câu lệnh.
+
+## Notes
+
+- Mã bắt đầu sau khi NT-S (#417) vào nhánh chính, vì hai hàng cùng sửa `src/modules/imports/store.ts`.
+- Trước khi đẩy: chạy trọn `tests/db`.

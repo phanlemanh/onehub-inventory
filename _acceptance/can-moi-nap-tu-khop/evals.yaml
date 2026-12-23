@@ -1,0 +1,63 @@
+schema_version: 1
+feature_slug: can-moi-nap-tu-khop
+# Every command runs through bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh <E>, from the repository root, on the lane's Postgres
+# (DB_LANE, DB_PORT) through the real doors: preview, open, batch, undo. The cases live in tests/db/can-moi-nap-tu-khop.db.test.ts, one
+# describe per eval; chay.sh fails when a pinned case name did not run or the number of passed cases differs. No case writes a matched unit by
+# hand: a match is always the product's own. Red directions run on a copy of the tree with one line changed (rang/pha.json), never on the tree.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E1
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; a file with one low-rise code the catalog has once in the chosen project leaves the unit matched with no press, and the listing rows, inventory rows and records are deep-equal, ids and times aside, to a second company where the same catalog unit came after the import and the button matched it. A file of 450 rows, three batches with matched and waiting codes in each: the learned list the last batch answers equals the set of codes still waiting in the whole file, counted, while the run's own ledger keeps every code it made. Red directions, exit 1 each: made units left out of the match prints 'a unit the import made still waits'; the list filtered by the last batch only prints 'a matched unit is called waiting'."
+  - id: E2
+    criterion: AC-2
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E2
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/catalog/resolve.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; five written cases, each beside a sixth code in the same file that does match (positive control): not in the catalog; twice in the project; only in another project; a project the company made; no project said. All five wait with the project they had, the sixth is matched. Red direction: the lookup without the project prints 'matched outside the project' and exits 1."
+  - id: E3
+    criterion: AC-3
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E3
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/company-config/match-hold.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; with an open listing already on the catalog unit, and with two spellings of one catalog unit in one file, the count of open listings on that unit, direct and through its waiting units, is exactly 1, and the later unit waits with its project. Control: the same file with the first listing closed matches. Red direction: hold 'none' in place of 'second-offer' prints 'two open listings on one unit' and exits 1."
+  - id: E4
+    criterion: AC-4
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E4
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; four written cases, each first asserting the unit was matched before the undo. Alone: units and listings equal those of a company where the import never ran. Two imports saying the same project, undoing the one that made the unit, then in another company the later one: each equals a company where only the remaining import ran, and the unit is there, in the project, matched. A listing whose price a person changed: the listing and that price stay, the unit waits with no project. Red direction: the undo keeping unit_key prints 'an undone import left its match'; the undo taking the unit another import still says prints 'an undo took what another import said'; exit 1 each."
+  - id: E5
+    criterion: AC-5
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E5
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/listings/unit-project.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; three written cases — price, subtype, project changed through the listings door while the unit waits. The values are pairwise different and pinned: first file, person, later file; and file, person, catalog for the subtype. Then the catalog gets the unit in both projects and a later import matches it; each case asserts the match first, then that the person's value stands and the match is in the project the person chose. Red directions, exit 1 each: the match read with the file's project prints 'matched in the file project, not the person one'; the match writing the price prints 'a price a person changed was overwritten'; the match writing the subtype prints 'a subtype a person chose was overwritten'."
+  - id: E6
+    criterion: AC-6
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E6
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/catalog/resolve.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; one batch of 200 low-rise rows, statements counted at the pg client, on the tree and on a copy with the match of made units taken out, same file and same catalog. Three written cases: a project with no low-rise unit in the catalog, at most 5 more; all 200 there, at most 450 more and all 200 matched (0 on the copy); low-rise units there but none of the file's codes, at most 650 more and 0 matched. Times are printed, not judged. Red directions, exit 1 each: every unit looked up twice, and the question about the project taken out, both print 'a batch takes N statements more' with the case and N over its limit."
+  - id: E7
+    criterion: AC-7
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E7
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/company-config/match-hold.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; two people import files sharing 40 codes at once, ten rounds with the codes in opposite orders. Each round first asserts the two batches overlapped, by a held step; then both imports answered 200 and stand as done, no deadlock is logged, and each of the 40 catalog units has exactly one matched unit and exactly one open listing. Red directions, one broken copy each, exit 1: the hold taken after the units prints 'deadlock'; the hold 'none' prints 'two open listings on one unit'."
+  - id: E8
+    criterion: AC-8
+    executor: script
+    layer: backend-effect
+    cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E8
+    paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
+    expected: "exit 0; another company has the same code waiting in the same project; every row of its units, listings and import runs, read as the table owner, is the same before and after this company's import, whose own unit is matched. Red direction: the match run as the table owner without the company prints 'a row of another company changed' and exits 1."
