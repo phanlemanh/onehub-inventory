@@ -1,0 +1,532 @@
+{
+  "$note": "Đáp án viết tay trước mã (E5, E8). Hàng đếm từ 0; from ≤ dòng < to.",
+  "groups": [
+    {
+      "id": "o-dau",
+      "note": "một ô chữ ở ô đầu; cột mã căn trống ở ô khác",
+      "unitAt": 1,
+      "rows": [
+        ["Dự án Sông Mẫu", "", ""],
+        ["1", "A1-01", "5,2"],
+        ["2", "A1-02", "5,3"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 3,
+          "project": "song-mau"
+        }
+      ],
+      "text": [0],
+      "notes": []
+    },
+    {
+      "id": "o-giua",
+      "note": "ô giữa, như ô gộp chỉ giữ chữ ở một ô",
+      "unitAt": 0,
+      "rows": [
+        ["A1-01", "", "5,2"],
+        ["", "Khu Bến Thuyền", ""],
+        ["A1-02", "", "5,3"]
+      ],
+      "wide": "song-mau",
+      "groups": [
+        {
+          "from": 2,
+          "to": 3,
+          "complex": "Khu Bến Thuyền"
+        }
+      ],
+      "text": [1],
+      "notes": []
+    },
+    {
+      "id": "o-ma-can",
+      "note": "chữ nằm ngay ở cột mã căn",
+      "unitAt": 0,
+      "rows": [
+        ["LIỀN KỀ", ""],
+        ["LK05-12", "5,2"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 2,
+          "kind": "Townhouse"
+        }
+      ],
+      "text": [0],
+      "notes": []
+    },
+    {
+      "id": "du-an-roi-phan-khu",
+      "note": "dòng dưới có cả hai",
+      "unitAt": 0,
+      "rows": [
+        ["Khu đô thị Sông Mẫu", ""],
+        ["Khu Bến Thuyền", ""],
+        ["LK05-12", "5,2"]
+      ],
+      "groups": [
+        {
+          "from": 2,
+          "to": 3,
+          "project": "song-mau",
+          "complex": "Khu Bến Thuyền"
+        }
+      ],
+      "text": [0, 1],
+      "notes": []
+    },
+    {
+      "id": "du-an-moi-bo-phan-khu",
+      "note": "dự án mới bỏ phân khu trước, giữ loại hình",
+      "unitAt": 0,
+      "rows": [
+        ["Khu đô thị Sông Mẫu", ""],
+        ["Khu Bến Thuyền - Liền kề", ""],
+        ["LK05-12", "5,2"],
+        ["Khu đô thị Đồi Mẫu", ""],
+        ["LK05-13", "5,2"]
+      ],
+      "groups": [
+        {
+          "from": 2,
+          "to": 3,
+          "project": "song-mau",
+          "complex": "Khu Bến Thuyền",
+          "kind": "Townhouse"
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "project": "doi-mau",
+          "kind": "Townhouse"
+        }
+      ],
+      "text": [0, 1, 3],
+      "notes": []
+    },
+    {
+      "id": "noi-lai-cung-du-an",
+      "note": "nói lại chính dự án ấy thì phân khu còn",
+      "unitAt": 0,
+      "rows": [
+        ["Sông Mẫu", ""],
+        ["Khu Bến Thuyền", ""],
+        ["LK05-12", "5"],
+        ["Sông Mẫu", ""],
+        ["LK05-13", "5"]
+      ],
+      "groups": [
+        {
+          "from": 2,
+          "to": 3,
+          "project": "song-mau",
+          "complex": "Khu Bến Thuyền"
+        },
+        {
+          "from": 4,
+          "to": 5,
+          "project": "song-mau",
+          "complex": "Khu Bến Thuyền"
+        }
+      ],
+      "text": [0, 1, 3],
+      "notes": []
+    },
+    {
+      "id": "ca-hai-mot-dong",
+      "unitAt": 0,
+      "note": "",
+      "rows": [
+        ["Sông Mẫu, khu Vườn Cọ", ""],
+        ["LK05-12", "5"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 2,
+          "project": "song-mau",
+          "complex": "Khu Vườn Cọ"
+        }
+      ],
+      "text": [0],
+      "notes": []
+    },
+    {
+      "id": "phan-khu-cua-du-an-khac",
+      "note": "phân khu của Đồi Mẫu dưới dự án Sông Mẫu: không nhận",
+      "unitAt": 0,
+      "rows": [
+        ["Sông Mẫu", ""],
+        ["Khu Rừng Thông", ""],
+        ["LK05-12", "5"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 3,
+          "project": "song-mau"
+        }
+      ],
+      "text": [0],
+      "notes": [1]
+    },
+    {
+      "id": "ghi-chu-giua-nhom",
+      "note": "ghi chú không cắt nhóm",
+      "unitAt": 0,
+      "rows": [
+        ["Sông Mẫu", ""],
+        ["LK05-12", "5"],
+        ["Giá đã gồm VAT", ""],
+        ["LK05-13", "5"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 4,
+          "project": "song-mau"
+        }
+      ],
+      "text": [0],
+      "notes": [2]
+    },
+    {
+      "id": "van-la-dong",
+      "note": "thiếu mã có giá; chỉ mã căn; chỉ một số; giá có đơn vị; ngày; dòng trống; tổng cộng có số; ô lỗi",
+      "unitAt": 0,
+      "rows": [
+        ["", "Căn góc", "5,2"],
+        ["LK05-12", "", ""],
+        ["", "", "12"],
+        ["", "", "5,2 tỷ"],
+        ["", "12/03/2026", ""],
+        ["", "", ""],
+        ["Tổng cộng", "", "120"],
+        ["#REF!", "", ""]
+      ],
+      "groups": [],
+      "text": [],
+      "notes": []
+    },
+    {
+      "id": "ma-la-mot-minh",
+      "note": "mã sàn tự đặt, không dấu cách và có số, đứng một mình ở cột mã căn: vẫn là căn",
+      "unitAt": 0,
+      "rows": [
+        ["TK1/7/B", ""],
+        ["M12", ""],
+        ["Dãy M1", ""]
+      ],
+      "groups": [],
+      "text": [],
+      "notes": [2]
+    },
+    {
+      "id": "het-trang-het-nhom",
+      "note": "nhóm dừng ở cuối trang của nó",
+      "unitAt": 0,
+      "sheets": [
+        [0, 3],
+        [3, 5]
+      ],
+      "rows": [
+        ["Sông Mẫu", ""],
+        ["LK05-12", "5"],
+        ["LK05-13", "5"],
+        ["LK05-14", "5"],
+        ["LK05-15", "5"]
+      ],
+      "groups": [
+        {
+          "from": 1,
+          "to": 3,
+          "project": "song-mau"
+        }
+      ],
+      "text": [0],
+      "notes": []
+    },
+    {
+      "id": "dong-cuoi",
+      "note": "dòng nhóm ở cuối bảng không áp cho dòng nào",
+      "unitAt": 0,
+      "rows": [
+        ["LK05-12", "5"],
+        ["Sông Mẫu", ""]
+      ],
+      "groups": [],
+      "text": [1],
+      "notes": []
+    },
+    {
+      "id": "hai-muoi-dong-la",
+      "note": "hai mươi dòng chữ lạ, một câu hỏi",
+      "unitAt": 0,
+      "rows": [
+        ["Ghi chú số a", ""],
+        ["Ghi chú số b", ""],
+        ["Ghi chú số c", ""],
+        ["Ghi chú số d", ""],
+        ["Ghi chú số e", ""],
+        ["Ghi chú số f", ""],
+        ["Ghi chú số g", ""],
+        ["Ghi chú số h", ""],
+        ["Ghi chú số i", ""],
+        ["Ghi chú số j", ""],
+        ["Ghi chú số k", ""],
+        ["Ghi chú số l", ""],
+        ["Ghi chú số m", ""],
+        ["Ghi chú số n", ""],
+        ["Ghi chú số o", ""],
+        ["Ghi chú số p", ""],
+        ["Ghi chú số q", ""],
+        ["Ghi chú số r", ""],
+        ["Ghi chú số s", ""],
+        ["Ghi chú số t", ""],
+        ["LK05-12", "5"]
+      ],
+      "groups": [],
+      "text": [],
+      "notes": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    }
+  ],
+  "kind": [
+    {
+      "id": "trong",
+      "cell": "",
+      "answer": {},
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trong-khong-cot",
+      "cell": null,
+      "answer": {},
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trong-de-trong",
+      "cell": "",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": {
+        "mark": "keep",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trung",
+      "cell": "Nhà phố",
+      "answer": {},
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "trung-doi",
+      "cell": "Nhà phố",
+      "answer": {
+        "kinds": {
+          "nha pho": "change"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "khac-chua",
+      "cell": "Biệt thự",
+      "answer": {},
+      "writes": null,
+      "fill": {
+        "mark": "ask",
+        "cells": 1,
+        "ask": "change",
+        "raw": "Biệt thự"
+      }
+    },
+    {
+      "id": "khac-giu",
+      "cell": "Biệt thự",
+      "answer": {
+        "kinds": {
+          "biet thu": "keep"
+        }
+      },
+      "writes": null,
+      "fill": {
+        "mark": "keep",
+        "cells": 1,
+        "ask": "change",
+        "raw": "Biệt thự"
+      }
+    },
+    {
+      "id": "khac-doi",
+      "cell": "Biệt thự",
+      "answer": {
+        "kinds": {
+          "biet thu": "change"
+        }
+      },
+      "writes": "Townhouse",
+      "source": "Typed",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1,
+        "ask": "change",
+        "raw": "Biệt thự"
+      }
+    },
+    {
+      "id": "khac-de-trong",
+      "cell": "Biệt thự",
+      "note": "«Để trống» là cho ô trống, không xoá chữ của sàn",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": {
+        "mark": "ask",
+        "cells": 1,
+        "ask": "change",
+        "raw": "Biệt thự"
+      }
+    },
+    {
+      "id": "loi",
+      "cell": "#REF!",
+      "answer": {},
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "loi-doi",
+      "cell": "#REF!",
+      "answer": {
+        "kinds": {
+          "ref": "change"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "khong-doc-duoc",
+      "cell": "nhà đẹp",
+      "note": "câu hỏi giá trị đã có sẵn ở bảng",
+      "answer": {},
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "trong-giu",
+      "cell": "",
+      "note": "một câu trả lời về chữ không đụng ô trống",
+      "answer": {
+        "kinds": {
+          "": "keep"
+        }
+      },
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trong-doi",
+      "cell": "",
+      "answer": {
+        "kinds": {
+          "": "change"
+        }
+      },
+      "writes": "Townhouse",
+      "source": "Supplemented",
+      "fill": {
+        "mark": "fixed",
+        "cells": 1
+      }
+    },
+    {
+      "id": "trung-giu",
+      "cell": "Nhà phố",
+      "answer": {
+        "kinds": {
+          "nha pho": "keep"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "trung-de-trong",
+      "cell": "Nhà phố",
+      "note": "trùng thì không có gì để để trống",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "loi-giu",
+      "cell": "#REF!",
+      "answer": {
+        "kinds": {
+          "ref": "keep"
+        }
+      },
+      "writes": null,
+      "fill": null
+    },
+    {
+      "id": "loi-de-trong",
+      "cell": "#REF!",
+      "answer": {
+        "blank": ["kind"]
+      },
+      "writes": null,
+      "fill": null
+    }
+  ],
+  "stories": [
+    ["Thô 5 tầng", 5],
+    ["hoàn thiện 4 tầng", 4],
+    ["5 tầng 1 tum", 5],
+    ["Thô - 5 tầng", 5],
+    ["Thô, 5 tầng", 5],
+    ["Xây 12 tầng", 12],
+    ["3-5 tầng", null],
+    ["3 - 5 tầng", null],
+    ["3 đến 5 tầng", null],
+    ["3,5 tầng", null],
+    ["3.5 tầng", null],
+    ["tầng 5", null],
+    ["Thô", null],
+    ["0 tầng", null],
+    ["Mua 1 tặng 1", null],
+    ["Thô 5 tầng, mua 1 tặng 1", 5],
+    ["Đợt 3 tăng giá", null],
+    ["THÔ 5 TANG", 5],
+    ["105 tầng", null],
+    ["1 tầng hầm, 5 tầng", 5],
+    ["Khối A 3 tầng, khối B 5 tầng", null],
+    ["", null]
+  ]
+}

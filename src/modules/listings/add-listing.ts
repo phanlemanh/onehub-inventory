@@ -26,6 +26,7 @@ import {
   pressAgain,
   lookupInCompany,
   resolveProject,
+  keepUnitProject,
   setUnitProject,
   type LayerProblem,
   type ProjectChoice,
@@ -300,6 +301,7 @@ async function standingAt(
  * A unit that takes its project now gets a place in it: when another unit stands there already, the refusal names it, so
  * one place never becomes two units and the listing never goes to a unit the person did not choose. Not when the catalog
  * has its very code, nor when it is on offer itself.
+ * A project only an import had said is the person's word from here on.
  */
 async function onPending(c: DbClient, id: string, project: ResolvedProject): Promise<Placed> {
   const before = await livePending(c, { id });
@@ -326,6 +328,7 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
       why: "project-other",
       message: projectOtherRefusal(unit.raw_code, label("Subdivision"), unit.project_name ?? ""),
     };
+  await keepUnitProject(c, unit.id);
   return unit.upi
     ? { upi: unit.upi, code: unit.raw_code }
     : { pendingUnitId: unit.id, code: unit.raw_code };
