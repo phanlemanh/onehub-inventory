@@ -88,6 +88,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E8
+    chay_rieng: true
     long_running: 10
     paths: ["src/modules/imports/**", "ontology/labels.yaml", "tests/nap-tep-boi-canh*.test.ts*", "tests/db/nap-tep-boi-canh.db.test.ts"]
     expected: "exit 0; đơn vị và jsdom «supplement rules» trên ma trận ô (trống · trùng · khác · lỗi công thức) × trả lời (chưa · giữ · đổi · để trống): giá trị ghi, dấu, nguồn và số ô bằng đáp án viết trước; khối ở bước Ghép cột nói đúng các số ấy; số tầng: «Thô 5 tầng», «hoàn thiện 4 tầng», «5 tầng 1 tum» đọc ra 5, 4, 5, «tầng 5» và «Thô» không đọc ra gì, và chỉ ghi khi bấm «Lấy»; quét mọi ô: tập trường được bổ sung nằm gọn trong dự án, phân khu, loại hình, số tầng, và mỗi dấu thuộc bốn dấu của mark.ts; db «AC-8 · the company's own kind, applied»: sàn ghi «Biệt thự» trái bối cảnh, chưa trả lời hay «Giữ của sàn» → cột loại hình đúng chữ của sàn với nguồn của tệp, «Đổi thành …» → loại hình của bối cảnh với nguồn sàn gõ, ô trùng thì không hỏi. Chiều đỏ: đè ô của sàn cho 'company cell «Biệt thự» overwritten without an answer'; ghi số tầng khi chưa trả lời cho 'stories written before «Lấy»'; điền ô lỗi cho 'formula error taken as an empty cell'; thêm hướng cho 'direction supplemented'."
@@ -122,6 +123,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E11
+    chay_rieng: true
     long_running: 70
     paths: ["db/migrations/**", "db/tests/**", "src/modules/company-config/**", "src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/**"]
     expected: "exit 0; bộ kiểm cách ly db/scripts/cach-ly.sh xanh và có ca A/B cho company_work_areas (đọc, thêm, sửa, gỡ); db «AC-10 · two companies»: sàn B không thấy vùng của A, gửi thẳng mã của A thì 0 dòng đổi, tệp của B không đoán theo A; Đầu khách và Quản trị sàn gọi thẳng cửa mở lần nạp có bối cảnh → bị từ chối, 0 dòng; chạy trọn tests/db. Chiều đỏ: bỏ ép RLS cho 'company_work_areas: row security not forced'; đọc thiếu khoá sàn cho 'company B guessed from company A'."
@@ -187,6 +189,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E17
+    chay_rieng: true
     long_running: 30
     paths: ["src/modules/imports/**", "db/migrations/**", "tests/db/nap-tep-boi-canh.db.test.ts"]
     expected: "exit 0; db «AC-6 · the price that is written» qua cửa thật: tệp 450 dòng (ba lượt ghi) áp với từng đơn vị tỷ, triệu, đồng → giá đọc bằng SQL ở dòng 1, 201, 401 và tổng cả tệp bằng đáp án viết trước và bằng giá ở bước xem trước; ô «12,5 tỷ» cho cùng một giá ở cả ba đơn vị (đối chứng dương); triệu mỗi m² → các ô số trần là ask và cột giá trống ở mọi dòng ấy. Chiều đỏ: bỏ đơn vị ở lượt sau cho 'row 201 price written as billions, expected millions'; ghi đơn giá như tổng giá cho 'price per square metre written as a whole price'."
@@ -199,6 +202,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E18
+    chay_rieng: true
     long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/nap-tep-boi-canh*.test.ts*", "tests/nhap-excel-man.test.tsx", "tests/db/nap-tep-boi-canh.db.test.ts"]
     expected: "exit 0; đơn vị «taking the units of a company» và «people pressing while imports of a real length run», màn «a press that has to wait says so» và «an undo that waits says so», db «AC-10 · one company waiting never stops another»: mười người của sàn A cùng đợi → sàn B đọc và ghi được ngay, người của A được báo bận và không ghi gì; hai lần nạp cùng lúc với năm người bấm ở bốn cửa → không ai bị từ chối; nút khớp căn tra mã trước khi giữ khoá, mã riêng bị gỡ giữa chừng thì không khớp; bước nạp bị từ chối giữa tệp rồi bấm lại → mọi dòng đúng một lần. Chiều đỏ: bỏ hạn số chỗ đợi cho 'a third press waits too'; tra mã trong lúc giữ khoá cho 'the others wait while the codes are looked up'; bỏ kiểm lại mã riêng cho 'matched by a code that is no longer the company's'; bỏ chữ đang đợi cho 'nothing says the add is waiting' và 'nothing says the undo is waiting'; cho bấm lần hai lúc đang hoàn tác cho 'a second press was sent'."

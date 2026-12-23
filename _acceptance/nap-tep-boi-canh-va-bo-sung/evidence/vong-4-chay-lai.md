@@ -1,4 +1,4 @@
-# Vòng 4: vì sao chấm lại cùng vòng (luật 48 mục 3)
+# Vòng 4: vì sao chạy lại (luật 48 mục 3)
 
 Vòng 4 mở 02:05Z ngày 23/12 ở `8c2228f15`, trả BLOCKED lúc 02:53Z. Mười bốn lệnh và lần chấm giao diện đạt; mã sản phẩm không đổi từ đó.
 
@@ -23,3 +23,11 @@ bị báo «ca không có trong danh sách». Lỗi có trên main từ trước
 | Trọn tệp `cach-ly.db.test.ts` | 18/18 | 18/18 |
 
 Sửa ống là việc của một hàng riêng, không nằm trong NT-D.
+
+## Lượt chạy lại
+
+Kit đánh số lượt này là 5. Nó là lượt chạy lại theo luật 48 mục 3, và là lượt duy nhất: mã sản phẩm không đổi từ `8c2228f15`, 15 phép đã đạt
+được mang sang, chỉ chạy E8, E11, E17, E18 và ba bộ cuối. Bốn phép khai `chay_rieng: true` để không tranh khoá cơ sở dữ liệu; lệnh đo và câu
+kỳ vọng giữ nguyên. Đỏ bất cứ phép nào thì dừng và trình chủ kho.
+
+Trước lượt này E11 đã được mở bằng tay hai lần rồi tự dừng, cả hai chưa có kết quả: 03:03:59Z (khoảng 20 giây) và 03:06:43Z (khoảng một phút).
