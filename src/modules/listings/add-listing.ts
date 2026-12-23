@@ -121,20 +121,46 @@ async function pendingCode(c: DbClient, id: string): Promise<string | null> {
   return (rows[0] as { raw_code: string } | undefined)?.raw_code ?? null;
 }
 
+/** The company's live waiting unit of a code; the catalog is not asked. */
+async function pendingIdOf(c: DbClient, code: string): Promise<string | null> {
+  const { rows } = await c.query(
+    `select id::text from company_pending_units
+      where retired_at is null and upper(raw_code) = upper(btrim($1))`,
+    [code],
+  );
+  return (rows[0] as { id: string } | undefined)?.id ?? null;
+}
+
+/** The company's waiting unit of a typed code, unless the fields say another place than its own. */
+async function waitingAs(
+  c: DbClient,
+  id: string,
+  unit: TypedUnit,
+): Promise<Target | { invalid: AddInvalid }> {
+  const waiting = inFields(unit) ? await livePending(c, { id }) : null;
+  if (waiting && (await standsElsewhere(c, waiting, unit))) return { invalid: "taken" };
+  return { pendingUnitId: id, code: unit.code };
+}
+
 /**
- * The pending unit of a typed code: the company's own one in use, or a new one with the tower and unit typed (AC-4).
+ * The pending unit of a code typed without a project (AC-4): the company's own one in use, or a new one. The code is all
+ * there is, so a unit of the catalog that has it in any project refuses the add: the person has to say which is meant.
+ */
+async function pendingOf(c: DbClient, unit: TypedUnit): Promise<Target | { invalid: AddInvalid }> {
+  const found = await lookupInCompany((fn) => fn(c), unit.code);
+  if (found?.source === "pending") return waitingAs(c, found.pendingId, unit);
+  if (found) return { invalid: "unit-in-catalog" };
+  return newPending(c, unit);
+}
+
+/**
+ * A new pending unit with the tower and unit typed. It never asks the catalog: with a project, that was done inside the
+ * project, and a unit of another one that has the same code is another unit (row DT-6, AC-5).
  * Two people adding the same new code at once: the second one's insert waits for the first, is refused as taken,
  * and takes the first one's pending unit; a savepoint keeps the transaction usable after that refusal.
  */
-async function pendingOf(c: DbClient, unit: TypedUnit): Promise<Target | { invalid: AddInvalid }> {
+async function newPending(c: DbClient, unit: TypedUnit): Promise<Target | { invalid: AddInvalid }> {
   const run: RunAs = (fn) => fn(c);
-  const found = await lookupInCompany(run, unit.code);
-  if (found?.source === "pending") {
-    const waiting = inFields(unit) ? await livePending(c, { id: found.pendingId }) : null;
-    if (waiting && (await standsElsewhere(c, waiting, unit))) return { invalid: "taken" };
-    return { pendingUnitId: found.pendingId, code: unit.code };
-  }
-  if (found) return { invalid: "unit-in-catalog" };
   await c.query("savepoint add_pending_unit");
   const added = await addPendingUnit(run, {
     rawCode: unit.code,
@@ -147,8 +173,8 @@ async function pendingOf(c: DbClient, unit: TypedUnit): Promise<Target | { inval
   }
   await c.query("rollback to savepoint add_pending_unit");
   if (added.problem === "taken") {
-    const again = await lookupInCompany(run, unit.code);
-    if (again?.source === "pending") return { pendingUnitId: again.pendingId, code: unit.code };
+    const again = await pendingIdOf(c, unit.code);
+    if (again) return waitingAs(c, again, unit);
   }
   return { invalid: added.problem };
 }
@@ -242,6 +268,15 @@ async function standsElsewhere(c: DbClient, p: LivePending, unit: TypedUnit): Pr
   return Boolean(known) && !samePlace(placeOfPending(own), placeOf(unit));
 }
 
+/** Whether the typed code means this waiting unit: neither its project nor its place says it is another one. */
+const meantByCode = async (
+  c: DbClient,
+  p: LivePending,
+  unit: TypedUnit,
+  project: ResolvedProject,
+): Promise<boolean> =>
+  (!hasProject(p) || (await inProject(c, p, project))) && !(await standsElsewhere(c, p, unit));
+
 type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
 
 const several: Placed = { kind: "invalid", why: "place-several" };
@@ -281,37 +316,33 @@ const inCatalog = async (
  * The one look-up of a place (decision 0095): the unit that stands there, whatever its code; two are the person's to
  * choose; null when nobody has one. Every way of adding a unit that is not picked by itself comes through here.
  * A unit that waits under that code without a project stands nowhere yet, so the look-up does not see it. When its code is
- * the catalog unit's, it is that unit: it takes the project and is matched. When only its place says so, nothing can match
- * it, but an open listing on it still refuses the add: one unit never gets a second one.
+ * the catalog unit's, it is that unit: it takes the project and is matched. Otherwise the unit that stands there is taken,
+ * but an open listing on the unit the code means refuses the add, whoever stands there, as it does when nobody does
+ * (withProject): one unit never gets a second one (AC-7).
  */
 async function standingAt(
   c: DbClient,
   project: ResolvedProject,
-  place: Place,
-  code: string,
+  unit: TypedUnit,
 ): Promise<Placed | null> {
-  const there = await unitsAtPlace(c, project, place);
+  const { code } = unit;
+  const there = await unitsAtPlace(c, project, placeOf(unit));
   if (there.length > 1) return several;
   const [one] = there;
   if (!one) return null;
-  if ("pendingUnitId" in one) return onPending(c, one.pendingUnitId, project);
   const waiting = await livePending(c, { code });
-  if (waiting && !hasProject(waiting)) {
+  if (waiting && !hasProject(waiting) && "upi" in one) {
     const { unitKeys } = await inCatalog(c, waiting.raw_code, project);
     const [named] = unitKeys.length === 1 ? await readCatalogUnitsByKey(c, unitKeys) : [];
-    const own = {
-      rawCode: waiting.raw_code,
-      buildingText: waiting.building_text,
-      unitText: waiting.unit_text,
-    };
-    if (
-      named?.upi === one.upi ||
-      (samePlace(placeOfPending(own), place) &&
-        (await openListingOnPlace(c, { pendingUnitId: waiting.id })))
-    )
-      return onPending(c, waiting.id, project);
+    if (named?.upi === one.upi) return onPending(c, waiting.id, project);
   }
-  return { upi: one.upi, code };
+  if (
+    waiting &&
+    (await meantByCode(c, waiting, unit, project)) &&
+    (await openListingOnPlace(c, { pendingUnitId: waiting.id }))
+  )
+    return onPending(c, waiting.id, project);
+  return "upi" in one ? { upi: one.upi, code } : onPending(c, one.pendingUnitId, project);
 }
 
 /**
@@ -390,7 +421,7 @@ async function withProject(
     };
   if ("pendingUnitId" in unit) return onPending(c, unit.pendingUnitId, project);
   const said = saysPlace(unit);
-  const there = said ? await standingAt(c, project, placeOf(unit), unit.code) : null;
+  const there = said ? await standingAt(c, project, unit) : null;
   if (there) return there;
   const waiting = await livePending(c, { code: unit.code });
   if (waiting && (!hasProject(waiting) || (await inProject(c, waiting, project))))
@@ -409,7 +440,7 @@ async function withProject(
     return here ? { upi: one!.upi, code: unit.code } : elsewhere;
   }
   if (waiting) return onPending(c, waiting.id, project);
-  const made = await pendingOf(c, unit);
+  const made = await newPending(c, unit);
   if ("invalid" in made) return { kind: "invalid", why: made.invalid };
   return "upi" in made ? made : onPending(c, made.pendingUnitId, project);
 }

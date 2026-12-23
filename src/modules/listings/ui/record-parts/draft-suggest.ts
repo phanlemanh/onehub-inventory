@@ -18,14 +18,19 @@ import { DRAFT_COPY } from "./draft-copy";
 import { kindWord, PLACE_COPY } from "../place-copy";
 import { codeOf } from "./draft-rules";
 
+/**
+ * What the search by words gave: its answer, that it failed, or that nobody waited for it, since a unit this list may show
+ * has the code itself. The last two are never one value: only a failure is worth «Thử lại».
+ */
+export type WordsAnswer = PlaceSearch | "failed" | "not-asked";
+
 /** Where a search stands: nothing to search, typed and waiting, more than a second, failed, or answered. */
 export type SearchView =
   | { status: "idle" }
   | { status: "waiting" }
   | { status: "slow" }
   | { status: "failed" }
-  /** `places` is null when a unit has the code itself, or when the search by words failed. */
-  | { status: "done"; result: UnitSearch; places: PlaceSearch | null };
+  | { status: "done"; result: UnitSearch; places: WordsAnswer };
 
 /** One unit to choose, with the code it goes in by and who keeps its open listing. */
 export interface UnitRow {
@@ -77,27 +82,32 @@ const unitRow = (
 const projectKey = (p: ProjectOption): string =>
   p.source === "catalog" ? `catalog:${p.subdivisionKey}` : `company:${p.pendingSubdivisionId}`;
 
-/** The units that have the typed code itself: a low-rise code's in every project, then the others. */
-export function exactUnits(result: UnitSearch): FoundUnit[] {
+/** Whether a list may show the unit: the move takes units of the catalog only (PATCH {field:"unit", upi}). */
+const fitsList = (byPlace: boolean) => (u: FoundUnit) => byPlace || u.kind === "unit";
+
+/** The units this list may show that have the typed code itself: a low-rise code's in every project, then the others. */
+export function exactUnits(result: UnitSearch, byPlace: boolean): FoundUnit[] {
   const lowRise = result.lowRise ?? [];
   const held = new Set(lowRise.map(keyOf));
-  return [...lowRise, ...result.units.filter((u) => !held.has(keyOf(u)))];
+  return [...lowRise, ...result.units.filter((u) => !held.has(keyOf(u)))].filter(fitsList(byPlace));
 }
 
-/** What of an answer this list may show: the move takes units of the catalog only (PATCH {field:"unit", upi}). */
+/** What of an answer this list may show. */
 function shownOf(view: Extract<SearchView, { status: "done" }>, byPlace: boolean) {
-  const fits = (u: FoundUnit) => byPlace || u.kind === "unit";
-  const exact = exactUnits(view.result).filter(fits);
-  const words = view.places?.units.filter(fits) ?? [];
+  const fits = fitsList(byPlace);
+  const found = typeof view.places === "string" ? null : view.places;
+  const words = found?.units.filter(fits) ?? [];
   const said = new Set(words.map(keyOf));
   return {
-    exact,
+    exact: exactUnits(view.result, byPlace),
     words,
-    projects: byPlace ? (view.places?.projects ?? []) : [],
-    buildings: byPlace ? (view.places?.buildings ?? []) : [],
+    projects: byPlace ? (found?.projects ?? []) : [],
+    buildings: byPlace ? (found?.buildings ?? []) : [],
     near: view.result.near.filter((u) => fits(u) && !said.has(keyOf(u))),
-    /** No unit has the code and the words could not be asked: the answer is not whole. */
-    halfFailed: exact.length === 0 && view.places === null,
+    keepers: found?.keepers,
+    more: found?.more ?? false,
+    /** The words could not be asked: the answer is not whole. */
+    halfFailed: view.places === "failed",
   };
 }
 
@@ -119,8 +129,8 @@ export function suggestionGroups(
   if (view.status === "failed")
     return filled([{ key: "retry", label: null, items: [retry] }, placeGroup]);
   if (view.status !== "done") return [];
-  const { result, places } = view;
-  const { exact, words, projects, buildings, near, halfFailed } = shownOf(view, byPlace);
+  const { result } = view;
+  const { exact, words, projects, buildings, near, keepers, halfFailed } = shownOf(view, byPlace);
   if (exact.length > 0) {
     // A low-rise code without its project names units of several places, and the one meant may be in none of them.
     if (result.lowRise?.length)
@@ -159,7 +169,7 @@ export function suggestionGroups(
     {
       key: "units",
       label: label("Unit"),
-      items: words.map((u) => unitRow(u, codeAtPlace(u), places?.keepers, true)),
+      items: words.map((u) => unitRow(u, codeAtPlace(u), keepers, true)),
     },
     // The way to the place ends the near group, as «none of these».
     ...(near.length > 0
@@ -179,10 +189,10 @@ export function statusLine(view: SearchView, typed: string, byPlace: boolean): s
   if (view.status === "slow") return DRAFT_COPY.searching;
   if (view.status === "failed") return DRAFT_COPY.searchFailed;
   if (view.status !== "done") return null;
-  const { exact, words, projects, buildings, near, halfFailed } = shownOf(view, byPlace);
+  const { exact, words, projects, buildings, near, more, halfFailed } = shownOf(view, byPlace);
   if (exact.length > 0) return null;
   if (halfFailed) return DRAFT_COPY.searchFailed;
-  if (view.places?.more) return PLACE_COPY.more;
+  if (more) return PLACE_COPY.more;
   const found = words.length + projects.length + buildings.length + near.length > 0;
   return found ? null : DRAFT_COPY.notInCatalog(typed);
 }
@@ -245,7 +255,7 @@ export function suggestionDetail(s: Suggestion): string | null {
  */
 export function soleUnit(result: UnitSearch, typed: string, byPlace: boolean): FoundUnit | null {
   if (result.code !== typed.trim() || result.lowRise?.length) return null;
-  const units = result.units.filter((u) => byPlace || u.kind === "unit");
+  const units = result.units.filter(fitsList(byPlace));
   return units.length === 1 ? units[0]! : null;
 }
 
