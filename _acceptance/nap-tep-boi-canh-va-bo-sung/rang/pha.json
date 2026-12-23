@@ -758,5 +758,12 @@
   "from": "const waiting = { disabled: undoing, focusableWhenDisabled: true,",
   "to": "const waiting = { disabled: false, focusableWhenDisabled: true,",
   "says": "a second press was sent"
+ },
+ {
+  "eval": "E9",
+  "file": "src/app/(app)/inventory-view.ts",
+  "from": "complexName: complexOf.get(upi) }",
+  "to": "complexName: data.waiting[upi].complexName }",
+  "says": "the grid and the record name two phân khu for one unit"
  }
 ]

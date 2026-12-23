@@ -126,6 +126,8 @@ export interface ListingRecordData {
     propertySubType: string | null;
     /** Row DT-5: the unit waits for the catalog, with the project it has now; absent for a catalog unit. */
     waiting?: WaitingUnitRead;
+    /** Row NT-D: the phân khu of a waiting unit as the grid shows it; the file's own stands beside it when it differs. */
+    complexName?: string | undefined;
     /** Row DT-8: the road of the unit's row, shown where the unit has no road of its own. */
     rowRoad?: RowRoad;
   } & KindFieldsRead;
@@ -702,6 +704,15 @@ export function ListingRecordFull({
   // Row DT-5 (AC-4): the unit's project is one the company made.
   const waiting = data.unit.waiting;
   const companyMade = "pendingSubdivisionId" in (waiting?.project ?? {});
+  // Row NT-D: one phân khu on the grid and here. Who said it follows; a name an import gave and the catalog does not
+  // share is kept beside it, whole.
+  const complex = data.unit.complexName ?? waiting?.complexName;
+  const saidBy = waiting?.complexSource;
+  const said = waiting?.complexName;
+  const other = said !== undefined && said !== complex;
+  const complexSaid = other
+    ? `${saidBy && saidBy !== "File" ? sourceWord(saidBy) : "tệp ghi"}: ${said}`
+    : said && saidBy && sourceWord(saidBy);
   /** A line the edit state keeps as read text (T4): the building, a catalog unit's project, the kind of unit. */
   const readText = (key: string, label: string, value: ReactNode) => (
     <RecordField key={key} label={label} mode="edit" field={key} readOnly>
@@ -738,9 +749,7 @@ export function ListingRecordFull({
               labels.subdivision,
               <ProjectText name={shown(unit.subdivisionName)} companyMade={companyMade} />,
             )}
-          {waiting?.complexName
-            ? readText("Unit.complexName", label("Complex"), waiting.complexName)
-            : null}
+          {complex ? readText("Unit.complexName", label("Complex"), complex) : null}
         </div>
       ) : (
         <Rows
@@ -779,15 +788,13 @@ export function ListingRecordFull({
                   }
                 : {}),
             },
-            ...(waiting?.complexName
+            ...(complex
               ? [
                   {
                     key: "Unit.complexName",
                     label: label("Complex"),
-                    value: waiting.complexName,
-                    ...(waiting.complexSource
-                      ? { after: <SourceText>{sourceWord(waiting.complexSource)}</SourceText> }
-                      : {}),
+                    value: complex,
+                    ...(complexSaid ? { after: <SourceText>{complexSaid}</SourceText> } : {}),
                   },
                 ]
               : []),

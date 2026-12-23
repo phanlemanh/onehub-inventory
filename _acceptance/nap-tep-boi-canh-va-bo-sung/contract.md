@@ -57,7 +57,8 @@ mô tả mẫu 09/12 ở issue #243.
   bổ sung theo chuẩn» nói trường, giá trị, bao nhiêu ô trống và lấy từ đâu; bấm «Để trống» thì trường ấy không được điền; ô được
   điền hiện ở bước Xem trước, và sau khi áp hồ sơ căn ghi nguồn «Máy bổ sung», riêng số tầng đã «Lấy» ghi «Nhập từ tệp»; người
   sửa giá trị ấy thì nguồn đổi theo người sửa; căn khớp danh mục thì giá trị của danh mục thay giá trị máy bổ sung, còn điều
-  người đã trả lời riêng thì giữ (theo Hỏi-4); giá trị danh mục được mượn để hiện như hôm nay, không chép vào tin.
+  người đã trả lời riêng thì giữ (theo Hỏi-4); giá trị danh mục được mượn để hiện như hôm nay, không chép vào tin. Căn chờ khớp
+  nằm trong toà danh mục đã có thì hồ sơ căn hiện phân khu của danh mục như Bảng hàng; tệp ghi khác thì hiện thêm «tệp ghi: …».
 - AC-8 (cross-layer): Given sàn đã ghi một loại hình khác với bối cảnh, When tới bước Ghép cột, Then máy chỉ đề xuất với dấu «Cần người» và số ô;
   chưa trả lời hay chọn «Giữ của sàn» thì ghi đúng chữ của sàn, chọn «Đổi thành …» thì mới đổi; trùng nhau thì không hỏi.
 - AC-9: Given máy bổ sung, When kiểm mọi ô nó điền, Then mỗi giá trị truy được về bối cảnh đã chốt hay chính tệp, và giá trị theo danh mục mang nguồn «Theo danh mục»; số tầng chỉ
