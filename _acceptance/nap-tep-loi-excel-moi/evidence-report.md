@@ -1,0 +1,141 @@
+---
+schema_version: 2
+feature_slug: nap-tep-loi-excel-moi
+verdict: PENDING-JUDGMENT
+failed_evals: []
+reason:
+verified_by: fresh-context verification subagent
+enforcement_mode: strict
+bypass_used: false
+verified_commit: c2f601ac7ba317b48258ecd9efdb806824391eb2
+human_signoff:
+---
+
+# Evidence Report: nap-tep-loi-excel-moi
+
+lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
+
+còn 3 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+
+Sáu phép đo đều đạt, nhưng soát mã tìm thấy hai lỗi trong hợp đồng mà các phép đo chưa bắt được (AC-1: ô trạng thái lỗi vẫn bị hỏi và mất chữ gốc khi cột lý do ngừng nêu lý do khác; AC-5: cột số thứ tự có ô lỗi được đoán khác với khi ô để trống). Đọc `review-findings.md` trước khi ký.
+
+| Eval | Criterion | Executor | Verdict |
+|---|---|---|---|
+| E1 | AC-3 | test | PASS |
+| E2 | AC-4 | test | PASS |
+| E3 | AC-1 | test | PASS |
+| E4 | AC-4 | ui-check | PASS |
+| E5 | AC-5 | test | PASS |
+| E6 | AC-4 | script | PASS |
+
+## Evidence
+
+- eval: E1
+  run_id: minted-nap-tep-loi-excel-moi-E1-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-loi-excel-moi/rang/chay.sh
+  verified_at: 2026-12-23T13:53:08Z
+  output: |
+    __EXIT=0
+
+- eval: E2
+  run_id: minted-nap-tep-loi-excel-moi-E2-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-loi-excel-moi/rang/chay.sh
+  verified_at: 2026-12-23T13:53:08Z
+  output: |
+    __EXIT=0
+
+- eval: E3
+  run_id: minted-nap-tep-loi-excel-moi-E3-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-loi-excel-moi/rang/chay.sh
+  verified_at: 2026-12-23T13:53:08Z
+  output: |
+    __EXIT=0
+
+- eval: E4
+  run_id: 20261223135308
+  exit_code: 0
+  baseline: n-a
+  verifier: config:executors.design.ui_check
+  verified_at: 2026-12-23T13:53:08Z
+  screenshot: evidence/E4-step1.png
+  observed: |
+    Đã mở bằng Read bốn ảnh: hai ảnh đã commit (evidence/e4-1-loi-moi-1440.png, e4-2-loi-moi-1024-toi.png) và hai ảnh tự chụp lại trên dev server ở HEAD c2f601ac7 (E4-step1.png, E4-step2.png).
+    E4-step1.png (sáng, rộng 1440): bước 1 «Chọn tệp», tệp bang-hang.xlsx, 17 dòng, bảng xem 10 dòng. Bốn ô mang dấu nền cam: D2 #SPILL!, C3 #CALC!, C5 #CALC!, D6 #UNKNOWN!. Dưới bảng có ba ghi chú «#SPILL! · 1 ô», «#CALC! · 2 ô», «#UNKNOWN! · 1 ô», mỗi ghi chú kèm một câu giải nghĩa, rồi đoạn «Đây là lỗi trong tệp, không phải lỗi của sàn hay quyền của bạn. Máy để trống các ô này ở hàng nạp vào và giữ chữ gốc trong lần nạp tệp. Muốn có giá trị, bạn sửa trong Excel rồi chọn lại tệp.» Có nút nổi «N» của next dev ở mép phải, không thuộc sản phẩm.
+    E4-step2.png (tối, rộng 1024): cùng nội dung; bốn ô lỗi nền cam sẫm, chữ cam, nhìn rõ trên nền tối; ba ghi chú và đoạn giải thích hiện đủ, không bị cắt; cũng có nút «N» của next dev.
+    Hai ảnh đã commit khớp hai ảnh chụp lại về ô mang dấu, ghi chú, số ô và chữ (khác ở chỗ không có nút «N»).
+    Trả lời câu hỏi của eval, chỉ từ ảnh: (1) thấy ô lỗi: CÓ, huy hiệu cam ở D2, C3, C5, D6, khác hẳn ô thường. (2) Hiểu nghĩa bằng lời thường và không tưởng chỉ cần chờ: CÓ, ba câu dưới bảng, không câu nào bảo chờ hay đang tính; hai câu #CALC! và #UNKNOWN! trừu tượng hơn câu #SPILL! (ghi nhận, không làm trượt). (3) Hiểu lỗi ở tệp, không phải ở sàn, và máy làm gì: CÓ, đoạn xám cuối nói rõ. (4) Số trong ghi chú khớp số ô mang dấu: CÓ, #SPILL! 1/1, #CALC! 2/2, #UNKNOWN! 1/1.
+  network_observed: clean
+
+- eval: E5
+  run_id: minted-nap-tep-loi-excel-moi-E5-r1
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/nap-tep-loi-excel-moi/rang/chay.sh
+  verified_at: 2026-12-23T13:53:08Z
+  output: |
+    __EXIT=0
+
+- eval: E6
+  run_id: minted-nap-tep-loi-excel-moi-E6-r1
+  exit_code: 0
+  baseline: green
+  verifier: config:executors.design.khuon
+  verified_at: 2026-12-23T13:53:08Z
+  output: |
+    25 tệp giao diện ngoài bản đồ
+    __EXIT=0
+
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-nap-tep-loi-excel-moi-SUITE-make_check-r1
+  exit_code: 0
+  verified_at: 2026-12-23T13:53:08Z
+
+- cmd: npm run build
+  run_id: minted-nap-tep-loi-excel-moi-SUITE-build-r1
+  exit_code: 0
+  verified_at: 2026-12-23T13:53:08Z
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-nap-tep-loi-excel-moi-SUITE-DATABASE_URL_make_e2e-r1
+  exit_code: 0
+  verified_at: 2026-12-23T13:53:08Z
+
+## Known limits
+
+- Chưa có tệp do chính Excel 365 lưu để thử; tệp thử dựng theo đặc tả của Microsoft và ba báo cáo công khai (mục Notes của hợp đồng).
+- Sau khi hàng này vào nhánh chính, phần «không sửa bài cũ» của E5 so nhánh chính với chính nó nên không còn gì để bắt; phần chạy bài vẫn đo thật.
+- E4: người soát không chạy lại lệnh chụp ảnh của bài (lệnh ấy ghi vào thư mục hồ sơ), nên nguồn gốc của hai ảnh đã commit chỉ được đối chiếu bằng ảnh chụp lại khớp nội dung.
+
+## Ngoài hợp đồng
+
+- Số ô giữ chữ gốc ở Xem trước có thể dư so với bản ghi khi Toà hoặc Tầng lỗi mà ô Căn trống (hai mục soát cùng một lỗi). Đề xuất: known-limits.
+- Phép thử «mẫu gửi AI không chứa chữ lỗi» chạy trên mảng rỗng nên không đo được gì. Đề xuất: known-limits.
+- Mọi tệp «theo cách Excel 365 lưu» đều do bài tự dựng. Đề xuất: known-limits.
+
+## Analyst
+
+Eval không phân biệt (đạt trên cả HEAD lẫn baseline, chứng minh bộ chạy chứ không chứng minh tính năng; cần xác nhận là lưới hồi quy có chủ ý):
+- E6 (`R="${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}" && node "$R/scripts/design-floor-khuon.mjs" --kiem --root .`)
+
+### Baseline khong do
+
+- bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-loi-excel-moi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b57738e8a2e1e6dcadee8e90a79072a6935cc67 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-loi-excel-moi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b57738e8a2e1e6dcadee8e90a79072a6935cc67 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-loi-excel-moi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b57738e8a2e1e6dcadee8e90a79072a6935cc67 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-loi-excel-moi/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9b57738e8a2e1e6dcadee8e90a79072a6935cc67 — eval moi, chay tren code cu khong phan biet gi
+
+## Variance
+
+none — every multi-run eval is uniform
+
+## Iterations
+
+Round 1: E1–E6 và ba lệnh suite đều đạt tại c2f601ac7; soát mã nêu lỗi ở AC-1 và AC-5 cùng các mục ngoài hợp đồng, chờ người quyết.
