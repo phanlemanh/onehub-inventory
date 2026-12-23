@@ -5,7 +5,7 @@ slug: ci-bai-db-ba-luong
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: verified
+status: signed-off
 design_doc: _acceptance/ci-bai-db-ba-luong/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-23
@@ -79,6 +79,13 @@ bỏ, để khỏi đổi mã hàng.
 - Agent không được sửa `.github/workflows/`. Bản vá nằm trong hồ sơ, chủ kho áp bằng một lệnh trên nhánh. PR sửa một hàng đang có của `ci.yml`,
   nên cần lời gộp của chủ kho.
 - Hồ sơ đã ký `ci-db-chia-phan-tren-may` hứa mười phần và mười hai bước cho lệnh trên máy của dãy; hàng này đổi thành mười một và mười ba.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Phần đầu của lệnh xem bài đỏ chưa nói tới trường hợp kết quả chưa đủ; khi chạy thì lệnh vẫn báo đúng.
+  - Ngoài-3: Cả hai nửa cùng mất báo cáo thì `make bai-do` vẫn nói không có bài đỏ; phần hỏng vẫn hiện ở trang của lượt CI.
+  - Ngoài-4: Ba nhánh đỏ của phép đo «không nới gì» (E8) chưa được thử là sẽ báo đỏ.
+  - Ngoài-5: Phép đo ấy mới thử một trong ba dòng cũ của `ci.yml` quay lại.
+  - Ngoài-8: PR kèm một sửa nhỏ ở bài trình duyệt của DT-9: đợi trang có tiêu đề rồi mới kiểm.
+  - Ngoài-14: Ca «đúng 65 phút thì không cảnh báo» vẫn xanh khi bước đếm dừng giữa chừng, và chỉ thử ở một nửa.
 
 ### Hồ sơ đã ký chịu ảnh hưởng
 
