@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a3521791144e3f923ee78a4de7fd7a5d26a64b17
+verified_commit: 7d37d3381f5cfeb58c7b6a96b6721aeeb3ff222e
 human_signoff: Phan Le Manh 2026-12-23
 ---
 
@@ -276,3 +276,7 @@ Round 3: E11 đỏ (ba ca đỏ ở tests/db/cach-ly-hai-luot.db.test.ts, tests/
 Round 4 (chạy theo chữ của chủ kho ở thẻ «Lối ra», ghi trong Notes của hợp đồng): BLOCKED. E11 đỏ (một ca ở tests/db/cach-ly.db.test.ts; cộng hai lượt 1250 đạt, 1 đỏ). E17 và E18 vượt thời lượng khai, E8 không có kết quả. Các eval còn lại đạt, gồm E19 mới. Bộ test không chạy vì eval đỏ E11.
 
 Round 5 (lượt chạy lại theo luật 48 mục 3, xem evidence/vong-4-chay-lai.md): chạy E8, E11, E17, E18 và ba lệnh suite, tất cả đạt; 15 eval còn lại mang sang từ round 4.
+
+### Re-pin lần 1 — 2026-12-23, do ghép DT-9 và hàng đọc ô có hay không, thêm lối (b) chủ kho chọn 23/12
+run_id: repin-20261223T081829Z-25003
+sha: 7d37d3381f5cfeb58c7b6a96b6721aeeb3ff222e · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E13 · diff chạm vật đo ngoài làn máy: E13 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E14 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E15 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E16 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E17 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E18 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh), E19 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh)
