@@ -87,3 +87,44 @@ wall: 2340s
 - **claude-opus-5-6**: 3 agent · 30 calls · out 62,662 · in 60 · cache_read 3,901,483 · cache_create 720,241
 - **claude-sonnet-5-6**: 6 agent · 25 calls · out 34,527 · in 50 · cache_read 1,259,204 · cache_create 404,966
 - **claude-haiku-5-5**: 13 agent · 42 calls · out 34,143 · in 84 · cache_read 854,618 · cache_create 408,898
+### S4 round 3 — wf_13e5d6f0-9e9 (21 agent, 110,838 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 22 | 23,599 | 44 | 874,079 | 2105 |
+| synthesize:report | claude-sonnet-5-6 | 6 | 13,550 | 12 | 436,447 | 76 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 10 | 10,705 | 20 | 300,289 | 747 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 8 | 10,251 | 16 | 222,061 | 540 |
+| review:measurement | claude-opus-5-6 | 7 | 9,572 | 14 | 543,340 | 85 |
+| review:bugs | claude-opus-5-6 | 6 | 9,338 | 12 | 354,830 | 86 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 8,807 | 6 | 74,162 | 54 |
+| review:conventions | claude-opus-5-6 | 4 | 6,887 | 8 | 163,044 | 62 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 4 | 3,865 | 8 | 87,290 | 134 |
+| triage | claude-sonnet-5-6 | 2 | 3,492 | 4 | 27,319 | 21 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 1,672 | 4 | 25,922 | 224 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 1,661 | 4 | 7,072 | 318 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,450 | 4 | 25,872 | 297 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 1,073 | 4 | 25,922 | 110 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 945 | 4 | 22,386 | 110 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 885 | 4 | 25,922 | 118 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 879 | 4 | 25,922 | 6 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 681 | 4 | 25,922 | 148 |
+| machine:bash _acceptance/noi-zalo-cua-san/rang/c | claude-haiku-5-5 | 2 | 679 | 4 | 25,922 | 13 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 493 | 4 | 25,876 | 9 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 354 | 4 | 21,127 | 4 |
+
+
+wall: 4480s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 25,797 | 1,061,214 | 87 | 09:47:33 | 09:49:01 |
+| baseline | 1 | 8,807 | 74,162 | 54 | 09:47:34 | 09:48:28 |
+| machine | 14 | 58,838 | 1,720,457 | 4379 | 09:47:34 | 11:00:32 |
+| triage | 1 | 3,492 | 27,319 | 21 | 11:00:32 | 11:00:53 |
+| capture | 1 | 354 | 21,127 | 4 | 11:00:53 | 11:00:57 |
+| synthesize | 1 | 13,550 | 436,447 | 77 | 11:00:57 | 11:02:14 |
+
+- **claude-haiku-5-5**: 14 agent · 64 calls · out 58,838 · in 128 · cache_read 1,720,457 · cache_create 417,178
+- **claude-sonnet-5-6**: 4 agent · 13 calls · out 26,203 · in 26 · cache_read 559,055 · cache_create 233,384
+- **claude-opus-5-6**: 3 agent · 17 calls · out 25,797 · in 34 · cache_read 1,061,214 · cache_create 334,708

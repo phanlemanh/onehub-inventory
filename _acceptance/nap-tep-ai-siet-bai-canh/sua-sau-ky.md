@@ -45,3 +45,26 @@ quy_hang_app, nối bằng quy_hang_login`. Mười ca thêm kể từ 70, đề
 | `du-an-cho-theo-san` | DT-5 (#377) |
 | `ghi-cuoc-goi-Talked`, `ghi-cuoc-goi-OwnerPaused`, `ghi-cuoc-goi-DetailsCompleted`, `ghi-cuoc-goi-DepositFell`, `ghi-cuoc-goi-OwnerResumed`, `ghi-cuoc-goi-StillPaused`, `ghi-cuoc-goi-OwnerChangedMind`, `ghi-cuoc-goi-WantsToRelist` | DT-2 và DT-3 (#390) |
 | `zalo-theo-san` | ZL-1 (#399) |
+
+## Ghim lại cho hàng ZL-1 (PR #399) sau khi NT-D vào nhánh chính, 2026-12-23
+
+Hồ sơ ghim lại trên cây đã gộp main `fc61af88`, mang #414 và NT-D (#410).
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `rang/chay.sh` `CACH_LY_CA` 80 → 81 và dòng chú thích trên nó | Không: số ca cách ly ghim đúng cây đã gộp | Theo điều kiện Studio đã đồng ý ngày 22/12: chỉ tăng, số lấy từ dòng cuối của lượt chạy thật, mọi ca xanh, nêu tên ca thêm |
+
+Dòng cuối của `bash db/scripts/cach-ly.sh` chạy thật trên cây đã gộp, ngay trước lượt ghim: `cach-ly: 81 ca đạt, vai
+quy_hang_app, nối bằng quy_hang_login`. Một ca thêm kể từ 80, thuộc mảng `CA_SQL` (62 → 63): `vung-lam-viec-theo-san`, từ
+hàng NT-D (#410).
+
+### Neo lại hai ca phá của E7, 2026-12-23
+
+Làn ghim trên `091e7d4bc` đỏ ở đúng E7: phần đo thật đạt, hai ca phá không còn bám đúng chỗ. NT-D viết lại câu lệnh hoàn
+tác trong `src/modules/imports/store.ts`: một mẫu chữ không còn gặp, một mẫu chỉ còn gặp ở câu lệnh khác.
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `rang/chay.sh` `NOT_EXISTS`, `BY_ID`, `BY_RAW_CODE`: chữ của câu lệnh hoàn tác mới | Không: chỉ là chỗ đặt ca phá | Giám sát G cho phép ngày 23/12 (G-1912-519), đúng ba dòng |
+
+Điều phải đỏ không đổi: vẫn hai ca phá ấy, với lời «company B changed: » và «undo differs: »; ngưỡng và bài giữ nguyên.
