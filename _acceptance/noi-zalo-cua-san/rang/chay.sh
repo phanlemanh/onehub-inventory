@@ -19,7 +19,7 @@ case "${1:-}" in
       && bash db/scripts/cach-ly.sh && canh E7 ;;
   E8) $V services/zalo/test/key-file.test.ts services/zalo/test/config.test.ts services/zalo/test/main.test.ts \
       && canh E8 ;;
-  # The four breaks of this rule are cases of the test itself. The real library must be installed to pass.
+  # The breaks of this rule are cases of the test itself. The real library must be installed to pass.
   E9) ZALO_LIBRARY_REQUIRED=1 $V tests/zalo-khong-gui.test.ts services/zalo/test/main.test.ts ;;
   E10) $PW --grep "E10 · " && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;
   E12) node "$R/doc-thu-that.mjs" ;;
