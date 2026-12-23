@@ -320,7 +320,12 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
   });
 
   it("each case by the hand table, a name met again in lower case in the second batch among them", async () => {
-    expect(FORMULA_ERRORS).toHaveLength(7);
+    // Typed by hand: a word that left the code's list would take its case with it. A word added there is a case of its own.
+    const SEVEN = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!"];
+    expect(
+      SEVEN.filter((e) => !(FORMULA_ERRORS as readonly string[]).includes(e)),
+      "a formula's error is read as a word",
+    ).toEqual([]);
     const e = await setUp("e4", 202);
     const cookie = await e.signIn("LA", e.w.A);
     const filler: Row = { raw: "Đang bán", status: "Active", kept: null };
