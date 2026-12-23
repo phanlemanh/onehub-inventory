@@ -98,7 +98,7 @@ Không hồ sơ nào phải ghim lại để gộp hàng này. Ai chạy lại c
 | Tệp | Được đổi gì |
 | --- | --- |
 | tests/ci-yml-patch.test.ts | danh sách phần đã chốt: hàng `cach-ly-bai-db` chạy nửa 2, thêm hàng `bai-db-1`; số phần 10 thành 11 |
-| tests/ci-db-chia-phan.test.ts | số phần 10 thành 11, số bước 12 thành 13, ca của Postgres thứ hai nhận hai nửa nối đuôi |
+| tests/ci-db-chia-phan.test.ts | số phần 10 thành 11, số bước 12 thành 13, ca của Postgres thứ hai nhận hai nửa nối đuôi; `ci-db.sh` giả và luật quy đổi nhận hai phần cơ sở dữ liệu |
 | tests/ci-db.test.ts | chỉ thêm ca |
 | tests/dem-giao-nhan.test.ts | chỉ thêm ca |
 | tests/bai-do.test.ts | chỉ thêm ca |
