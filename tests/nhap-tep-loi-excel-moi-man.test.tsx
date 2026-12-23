@@ -62,7 +62,7 @@ function server() {
 }
 
 /** Opens the screen, chooses the file and waits until its preview came back. */
-async function read(name: string, content: BlobPart) {
+async function read(name: string, content: BlobPart): Promise<Body[]> {
   const previews = server();
   render(
     <SessionRoles roles={["ListAgent"]}>
@@ -76,6 +76,7 @@ async function read(name: string, content: BlobPart) {
   });
   await waitFor(() => expect(previews).toHaveLength(1));
   await waitFor(() => expect(document.querySelector('[data-slot="doc-tu-tep"]')).not.toBeNull());
+  return previews;
 }
 
 const HEAD = ["Mã căn", "Giá chào", "Diện tích"];
@@ -226,6 +227,27 @@ describe("nap-tep-loi-excel-moi (E2)", () => {
     );
     expect(document.body.textContent).toContain(told);
     expect(document.body.textContent).not.toContain(C.againstCell);
+  });
+
+  it("(7) a running number with an error in it is kept as a field of the company, said in a folded line, and one press there drops it", async () => {
+    const rows = rowsWith([]).map((r, i) => [
+      i === 0 ? "STT" : i === 6 ? "#REF!" : String(i),
+      ...r,
+    ]);
+    const previews = await read("loi.csv", csv(rows));
+    const press = (name: string | RegExp) =>
+      act(async () => fireEvent.click(screen.getByRole("button", { name })));
+    await press(new RegExp(`^${C.next}`));
+    // Nothing asks about it: the person learns of it from the folded line alone.
+    expect(screen.queryByRole("button", { name: "Bỏ cột" })).toBeNull();
+    await press(/^1 cột giữ làm trường riêng của sàn/);
+    const own = document.querySelector<HTMLElement>('[data-slot="truong-rieng"]')!;
+    expect(own.textContent).toContain("STT");
+    await press("Bỏ cột");
+    await waitFor(() =>
+      expect(previews.at(-1)!.choices.columns).toEqual({ 0: { target: { skip: true } } }),
+    );
+    await waitFor(() => expect(document.querySelector('[data-slot="truong-rieng"]')).toBeNull());
   });
 
   it("(5) a file with no error has no note", async () => {
