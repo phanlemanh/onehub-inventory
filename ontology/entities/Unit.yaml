@@ -7,8 +7,9 @@ properties:
   upi: { type: string, required: true, unique: true, display: none }
   subdivisionKey: { type: ref, target: Subdivision, required: true, display: none }
   complexKey: { type: ref, target: Complex, display: none }
-  buildingKey: { type: ref, target: Building, required: true, display: none }
-  buildingName: { type: string, required: true, display: text }
+  # Row DT-9: a low-rise unit or a plot may stand in no row (rule unit-without-row).
+  buildingKey: { type: ref, target: Building, display: none }
+  buildingName: { type: string, display: text }
   stackKey: { type: ref, target: Stack, display: none }
   stack: { type: string, display: text }
   unitNumber: { type: string, required: true, display: text }
@@ -135,6 +136,12 @@ subtypes:
     counts: [lotSizeArea, directionFaces]
 
 rules:
+  - id: unit-without-row
+    description: >-
+      Row DT-9: project, complex and row are planning levels, written when they exist. A low-rise unit or a plot may
+      belong to no row; it then stands at the deepest level known. An apartment always has a building. The shared catalog
+      holds homes inside a project only today; a home outside one is known by its address and is a row of its own.
+    implemented_in: db/migrations/068_can_khong_co_day.sql
   - id: unit-subtype-guess
     description: >-
       Row DT-7: when a listing's unit has no PropertySubType of its own, the machine fills it from the catalog: the

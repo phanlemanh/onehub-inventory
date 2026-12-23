@@ -367,7 +367,7 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
   for (const w of STEP_WORDS.slice(1, 4)) {
     await tabTo(new RegExp(`^${C.next}`));
     await page.keyboard.press("Enter");
-    await expect(page.getByText(w, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("tab", { selected: true })).toContainText(w);
   }
   await tabTo(/^Áp /);
   await page.keyboard.press("Space");

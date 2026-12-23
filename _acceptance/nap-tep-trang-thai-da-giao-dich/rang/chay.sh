@@ -56,9 +56,25 @@ every_case_at_some_width() {
 }
 
 # AC-6: against the point this branch left main, no old test or fixture changed; events.test.ts only gained lines.
+# The point this row starts from: where the branch left main, or the commit of the row it stands on (do/dung-tren.txt)
+# until main holds that row. That commit must be in this branch, hold all of main this branch has, and be from before
+# this row, or it would hide what this row changed.
+start_of_row() {
+  local left on
+  left="$(git merge-base HEAD origin/main)"
+  on="$(cat "$RECORD/do/dung-tren.txt")"
+  if git merge-base --is-ancestor "$on" origin/main; then
+    echo "$left"
+    return
+  fi
+  git merge-base --is-ancestor "$on" HEAD && git merge-base --is-ancestor "$left" "$on" &&
+    [ -z "$(git ls-tree --name-only "$on" src/modules/imports/deal-words.ts)" ] ||
+    { echo "$on is not a row this branch stands on" >&2; return 6; }
+  echo "$on"
+}
 old_cases_unchanged() {
   local base changed
-  base="$(git merge-base HEAD origin/main)"
+  base="$(start_of_row)" || return 6
   changed="$(git diff --name-only --diff-filter=a "$base" -- tests 'src/**/*.test.ts' 'src/**/*.test.tsx' evals |
     grep -vx src/modules/listings/events.test.ts || true)"
   # Nothing at all once the branch is in main; else no line taken away.

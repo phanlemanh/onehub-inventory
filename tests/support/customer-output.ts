@@ -69,6 +69,14 @@ export const PUBLIC_INPUTS: Readonly<Record<Entity, readonly string[]>> = {
 /** Only one value lets a unit through the copy door, so it cannot be changed there; the data layers measure it. */
 export const NOT_IN_COPY_LAYERS = "Listing.standardStatus";
 
+/**
+ * The one internal field that chooses between two public values, by the owner's word (row NT-D, _acceptance/
+ * nap-tep-boi-canh-va-bo-sung): a kind of unit the machine supplied gives way to the catalog's, a kind from a file or
+ * from a person never does. It is still measured: it may choose the kind and move nothing else, and its word never goes
+ * out. Written by name: another source that steers the customer's text is a leak.
+ */
+export const CHOOSES_THE_KIND = "Listing.propertySubTypeSource";
+
 /** What a listing must have before it may be sent: with no value here there is no copy. */
 export const NEEDED_FOR_A_COPY: readonly string[] = READY_CONDITIONS.map((f) => `Listing.${f}`);
 
@@ -428,7 +436,8 @@ export function approved({ listing: l, unit, pending }: Unnamed): {
   const u = pending ? {} : unit;
   const w = PUBLIC_UNIT_WORDS;
   const five = (field: string) => l[field] ?? u[field] ?? null;
-  const kind = five("propertySubType") as keyof typeof w.subType | null;
+  const supplied = l.propertySubTypeSource === "Supplemented" && u.propertySubType;
+  const kind = (supplied || five("propertySubType")) as keyof typeof w.subType | null;
   const bedrooms = five("bedroomsTotal") as number | null;
   const area = five("livingArea") as number | null;
   const direction = five("directionFaces") as string | null;
@@ -548,6 +557,15 @@ export const withField = (base: Base, entity: Entity, field: string, value: unkn
     ? { ...base, listing: { ...base.listing, [field]: value } }
     : { ...base, unit: { ...base.unit, [field]: value } };
 
+/** The unit whose text a source of the kind may give at most: the kind it chooses, written by a person. */
+function asChosen(base: Base): Base {
+  const typed = withField(base, "Listing", "propertySubTypeSource", "Typed");
+  const kind = approved(base).data.propertySubType;
+  return kind === approved(typed).data.propertySubType
+    ? typed
+    : withField(typed, "Listing", "propertySubType", kind);
+}
+
 /** Two floors of each band, and two with no number so no band: the floor itself is internal, only its band is public. */
 export const SAME_BAND = {
   low: ["7A", "9"],
@@ -560,7 +578,8 @@ const FLOOR_PAIRS = Object.values(SAME_BAND);
 /**
  * Changes every internal field, one at a time, on each base, and names each that moved a layer. `compared` lists the
  * fields changed. Measured with them and not in that list: the raw floor, by two floors of each band, and the catalog's
- * five on a unit whose listing has its own. On the wide bases when none are given.
+ * five on a unit whose listing has its own. `CHOOSES_THE_KIND` is held, value by value, against the same unit with the
+ * kind it chooses. On the wide bases when none are given.
  */
 export function leaks(
   doors: Doors,
@@ -608,11 +627,12 @@ export function leaks(
     for (const base of on) {
       if (entity === "Unit" && base.pending) continue;
       if (behindOwn && base.listing[field] === undefined) continue;
-      const [first, ...rest] = values.map((v) =>
-        outputsInLists(doors, withField(base, entity, field, v), layers, key, lists),
-      );
+      const give = (one: Base) => outputsInLists(doors, one, layers, key, lists);
+      const units = values.map((v) => withField(base, entity, field, v));
+      const given = units.map(give);
+      const want = key === CHOOSES_THE_KIND ? units.map((u) => give(asChosen(u))) : [];
       for (const layer of layers)
-        if (rest.some((other) => other[layer] !== first![layer]))
+        if (given.some((one, i) => one[layer] !== (want[i] ?? given[0]!)[layer]))
           found.add(`internal field reached the customer: ${layer} ${key}`);
     }
   return { found: [...found], compared };

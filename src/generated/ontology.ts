@@ -139,20 +139,28 @@ export interface CompanyValueAlias {
   retiredAt?: string;
 }
 
-export type CompanyWorkAreaPropertyType = "Residential" | "Land";
+export type CompanyWorkAreaPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
+
+export type CompanyWorkAreaPriceUnit = "Billion" | "Million" | "Dong" | "MillionPerSqm";
 
 /** A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`, `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the module `workspace` is the app's home and navigation. */
 export interface CompanyWorkArea {
   id: string;
   /** id of Company */
   companyId: string;
+  /** id of Subdivision */
+  subdivisionKey?: string;
+  /** id of PendingSubdivision */
+  pendingSubdivisionId?: string;
   subdivisionName: string;
   complexName?: string;
-  propertyType?: CompanyWorkAreaPropertyType;
-  /** How the company's people write prices in this project, as an import met it (for example a whole price or a price per square metre); NT-D reads it to guess the price unit of the next file. */
-  priceUnit?: string;
+  propertySubType?: CompanyWorkAreaPropertySubType;
+  /** How the company's people write a bare price in this project, as the last import settled it: billions, millions or whole đồng of the price, or millions of đồng per square metre. */
+  priceUnit?: CompanyWorkAreaPriceUnit;
   /** ISO datetime */
   createdAt: string;
+  /** ISO datetime */
+  lastUsedAt: string;
 }
 
 /** A subdivision of a project (phân khu), child of exactly one Subdivision; shared catalog, no companyId. Stored in catalog_nodes with node_type complex. */
@@ -298,6 +306,8 @@ export interface ImportRun {
   fileValuesReadAt?: string;
   /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
   columns?: Record<string, unknown> | unknown[];
+  /** What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its rows by them. Empty when nothing was settled. */
+  contexts: Record<string, unknown> | unknown[];
 }
 
 /** The shape of a sheet a company imported — its column names in order — and where each column goes: a standard field, a custom field, or left out on purpose. The next sheet of the same shape needs no matching again. */
@@ -639,6 +649,10 @@ export interface PendingSubdivision {
   retiredAt?: string;
 }
 
+export type PendingUnitProjectSource = "Typed" | "File" | "Supplemented";
+
+export type PendingUnitComplexSource = "Typed" | "File" | "Supplemented";
+
 /** A unit a company has that the shared catalog does not have yet, kept with the code the company typed; usable at once and matched to the catalog's unit when the catalog has it. Belongs to that company only; the catalog never changes. */
 export interface PendingUnit {
   id: string;
@@ -651,6 +665,9 @@ export interface PendingUnit {
   subdivisionKey?: string;
   /** id of PendingSubdivision */
   pendingSubdivisionId?: string;
+  projectSource?: PendingUnitProjectSource;
+  complexName?: string;
+  complexSource?: PendingUnitComplexSource;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -732,8 +749,8 @@ export interface Unit {
   /** id of Complex */
   complexKey?: string;
   /** id of Building */
-  buildingKey: string;
-  buildingName: string;
+  buildingKey?: string;
+  buildingName?: string;
   /** id of Stack */
   stackKey?: string;
   stack?: string;
@@ -2211,7 +2228,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
-      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update", "table import_ai_call_days select", "table import_ai_call_days insert", "table import_ai_call_days update (calls)"],
+      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update", "table import_ai_call_days select", "table import_ai_call_days insert", "table import_ai_call_days update (calls)", "table company_work_areas select"],
     },
   },
   {
@@ -2261,7 +2278,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/batches"],
-      db: ["table import_runs update", "table company_pending_units update"],
+      db: ["table import_runs update", "table company_pending_units update", "table company_work_areas insert", "table company_work_areas update"],
     },
   },
   {
@@ -2286,7 +2303,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/undo"],
-      db: ["table import_runs update", "table listings delete"],
+      db: ["table import_runs update", "table listings delete", "table company_work_areas update", "table company_work_areas delete"],
     },
   },
   {
@@ -2697,6 +2714,16 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     door: "function app.listing_kept_by_me(uuid)",
     reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
     reads: ["table listings select"],
+  },
+  {
+    door: "function app.catalog_units_on_offer(text[])",
+    reason: "Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.",
+    reads: ["table listing_units select", "table listing_pending_units select"],
+  },
+  {
+    door: "function app.pending_units_on_offer(uuid[])",
+    reason: "Reads which of these waiting units the company has on offer, for the same question (row NT-D); runs as the caller as well.",
+    reads: ["table listing_pending_units select"],
   },
 ];
 
