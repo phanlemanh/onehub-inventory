@@ -109,11 +109,17 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await tell(
       guide,
       "Kết thúc phiên từ điện thoại",
-      "Đã tự nối lại, không cần quét mã. Giờ trên điện thoại giữ số thử: mở Zalo, vào Cài đặt › Tài khoản và bảo mật › Quản lý các thiết bị, đăng xuất thiết bị vừa nối.",
+      "Đã tự nối lại, không cần quét mã. Giờ trên điện thoại giữ số thử: mở Zalo, vào Cài đặt › Tài khoản và bảo mật › Quản lý các thiết bị, đăng xuất thiết bị vừa nối. Xong thì chờ tới khi thẻ này ghi «Xong», có thể mất hơn một phút; đừng bấm gì ở thẻ sản phẩm.",
     );
     await logged(second, "expired", "expired", 15 * MINUTES);
     await page.bringToFront();
-    await expect(banner(page)).toContainText("Zalo của sàn hết phiên", { timeout: 90_000 });
+    // The Zalo page says it itself and shows no notice there: whoever opened it meanwhile is taken back to the inventory.
+    const place = new URL(page.url()).pathname;
+    if (place !== "/") await page.goto("/");
+    await expect(banner(page), `no notice; the product was left on ${place}`).toContainText(
+      "Zalo của sàn hết phiên",
+      { timeout: 90_000 },
+    );
     note("notice-shown", "screen");
     // Every code either service asked Zalo for: none may stand between the stop and the reconnection.
     for (const { output } of [first, second])
