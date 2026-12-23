@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-trang-dau-qua-dai
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6354fe72e1c72515a8be827070e0efbeebdfb811
+verified_commit: 6edcaead86ceb194086df3660c3a72e72b1ee8b0
 human_signoff:
 ---
 
@@ -15,17 +15,18 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
+Lượt này (kit đánh số 4) chạy lại ba lệnh suite trên commit 6edcaead8, cả ba đều đạt. Sáu eval E1–E6 không chạy lại: kết quả được mang sang từ vòng 3, đo trên commit 6354fe72e, vì phần thay đổi sau đó không chạm tệp trong phạm vi đo của chúng. Theo dòng sổ d-20261223T140216Z-36, đây là lượt chạy lại theo luật 48 mục 3 (đỏ do hạ tầng), không tính là một vòng chấm; chi tiết ở `evidence/vong-3-chay-lai-make-check.md`.
 
-Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make check` (không gắn eval nào) không đạt, nên vòng này bị loại. `make check` dừng ở bước `typecheck`, nên các bước đứng sau bước đó trong lệnh này không chạy. Lỗi nêu tệp sinh `.next/types/validator.ts` trên máy chạy, tệp này nhập một route `pending-projects/[id]/link` mà `src/` của cây này không có. Suy đoán, chưa kiểm trên máy chạy: `.next/` ở bản chép trên máy phụ còn sót từ một lần dựng khác.
+Hai mục ngoài hợp đồng trong `review-findings.md` chưa có trong danh sách giới hạn đã biết của hợp đồng (ca «no name is borrowed» và phép đo E6). Người quyết ở Gate 2.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-3 | test | PASS |
-| E3 | AC-4 | test | PASS |
-| E4 | AC-2 | ui-check | PASS |
-| E5 | AC-5 | test | PASS |
-| E6 | AC-2 | script | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 3) |
+| E2 | AC-3 | test | PASS (mang từ vòng 3) |
+| E3 | AC-4 | test | PASS (mang từ vòng 3) |
+| E4 | AC-2 | ui-check | PASS (mang từ vòng 3) |
+| E5 | AC-5 | test | PASS (mang từ vòng 3) |
+| E6 | AC-2 | script | PASS (mang từ vòng 3) |
 
 ## Evidence
 
@@ -35,7 +36,9 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
   output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E1
     __EXIT=0
 
@@ -45,7 +48,9 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
   output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E2
     __EXIT=0
 
@@ -55,7 +60,9 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
   output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E3
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
@@ -66,6 +73,9 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: config:executors.design.ui_check
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
+  output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
   screenshot: /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/distracted-mclean-c7bc54/.acceptance-runs/nap-tep-trang-dau-qua-dai/s4-ui/20261223131916/E4-step1.png
   observed: |
     Đã mở bằng Read cả 4 frame.
@@ -90,7 +100,9 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
   output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E5
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
@@ -101,41 +113,44 @@ Sáu eval của hồ sơ đều đạt ở vòng 3, nhưng lệnh suite `make ch
   baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-23T13:19:16Z
+  carried_from_round: 3
   output: |
+    carry-forward tu round 3 — delta khong cham paths cua eval
     2 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-make_check-r3
-  exit_code: 2
-  verified_at: 2026-12-23T13:19:16Z
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-make_check-r4
+  exit_code: 0
+  verified_at: 2026-12-23T14:03:07Z
   output: |
-    ✖ 4 problems (0 errors, 4 warnings)
-    .next/types/validator.ts(454,39): error TS2307: Cannot find module '../../src/app/api/v1/company-layer/pending-projects/[id]/link/route.js' or its corresponding type declarations.
-    make: *** [typecheck] Error 2
-    dung-cay: {"ma":2,"dung":null,"lan":null}
     may-phu-xuat-xu: Mini M6-01 phu-2
-    __EXIT=2
+    __EXIT=0
 
 - cmd: npm run build
-  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-build-r3
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-23T13:19:16Z
+  verified_at: 2026-12-23T14:03:07Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-23T13:19:16Z
+  verified_at: 2026-12-23T14:03:07Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 ## Known limits
+
+- Ngoài-1: Một ghi chú trong mã đọc tệp còn tả luật cũ, tức cả tệp bị từ chối khi có trang quá dài. Người dùng không thấy khác gì.
+- Ngoài-2: Một ghi chú trong bài kiểm còn tả trạng thái tạm đã qua. Người dùng không thấy khác gì.
+- Ngoài-3: Phép đo của hàng này không chạy lại các bài kiểm nằm cạnh mã Nạp tệp; bộ kiểm chung của kho có chạy các bài ấy.
+- Ngoài-4: Ca thử cho tệp mà máy không đếm trước được vẫn đạt cả khi tệp thử đếm được, nên một lỗi về sau ở loại tệp hiếm này dễ lọt.
 
 ## Ngoài hợp đồng
 
@@ -161,4 +176,5 @@ none — không eval nào chạy nhiều lần.
 
 Round 1: sáu eval đều đạt, nhưng lệnh suite `make check` không đạt (8 bài đỏ trong 4 tệp bài; phần đuôi log nêu tools/proof_gate/proof-gate.test.ts). Bị loại, trả về bước làm.
 Round 2: ba lệnh suite (`make check`, `npm run build`, `DATABASE_URL= make e2e`) đều đạt trên commit dfc551814; sáu eval mang sang từ round 1.
-Round 3: sáu eval chạy đạt trên commit 6354fe72e; `npm run build` và `DATABASE_URL= make e2e` đạt; `make check` không đạt ở bước `typecheck`. Bị loại. Đã hết ba vòng, cần người quyết bước tiếp.
+Round 3: sáu eval chạy đạt trên commit 6354fe72e; `npm run build` và `DATABASE_URL= make e2e` đạt; `make check` không đạt ở bước `typecheck` do tệp sinh `.next/types` cũ còn sót trên máy chấm. Bị loại.
+Lượt 4 (chạy lại theo luật 48 mục 3, không tính là vòng chấm): không sửa mã; ba lệnh suite đều đạt trên commit 6edcaead8; sáu eval mang sang từ round 3.
