@@ -84,8 +84,10 @@ e1() {
 
 e2() {
   local C n m
+  # No database, as the suite command `DATABASE_URL= make e2e` runs: with the one of a local .env file the screens ask for
+  # a sign-in and their cases skip themselves.
   chay_that() { # <checkout> <report>
-    (cd "$1" && PLAYWRIGHT_JSON_OUTPUT_FILE="$2" npx playwright test tests/e2e/screens/screens.spec.ts --project=1440 --retries=0 --reporter=json >/dev/null 2>"$2.err")
+    (cd "$1" && DATABASE_URL='' PLAYWRIGHT_JSON_OUTPUT_FILE="$2" npx playwright test tests/e2e/screens/screens.spec.ts --project=1440 --retries=0 --reporter=json >/dev/null 2>"$2.err")
   }
   chay_that "$ROOT" "$TMP/moi.json" || { tail -5 "$TMP/moi.json.err"; hong "E2: bộ bài đỏ trên cây thật"; }
   OUT=$(node "$RANG/tien-trinh.mjs" "$TMP/moi.json" 2>&1) || hong "E2: cách xếp trên cây thật"
