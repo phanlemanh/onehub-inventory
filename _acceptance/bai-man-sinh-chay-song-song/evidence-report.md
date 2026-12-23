@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e709000f13d3486e0baee9c7d878613b0b896680
+verified_commit: 669faee8137d8f5feac1c6828e3a11531615dbb7
 human_signoff:
 ---
 
@@ -134,3 +134,7 @@ Round 1: E2 failed — trên cây thật chỉ 99 bài chạy ở khổ 1440 (9 
 Round 2: cả sáu eval và ba lệnh suite đạt. Giữa hai round, commit 293812f26 sửa bàn đo để E2 khởi máy chủ không kèm cơ sở dữ liệu, và main được gộp vào nhánh (commit e709000f1).
 
 Ghi chú: verified_at trong các khối trên là mốc gọi lượt chấm (invokedAt trong s4-args.json), không phải giờ xong của từng lệnh. Đuôi đầu ra của E2 lượt này chỉ có dòng xuất xứ máy phụ và dòng kết thúc, nên số bài và số nhóm đo được không có trong báo cáo.
+
+### Re-pin lần 1 — 2026-12-23, do main 71c1601bc (#414) vào nhánh sau vòng chấm 2
+run_id: repin-20261223T100755Z-75287
+sha: 669faee8137d8f5feac1c6828e3a11531615dbb7 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e709000 (paths không giao phần đổi, không chạy lại): E1←minted-bai-man-sinh-chay-song-song-E1-r2, E3←minted-bai-man-sinh-chay-song-song-E3-r2, E4←minted-bai-man-sinh-chay-song-song-E4-r2, E5←minted-bai-man-sinh-chay-song-song-E5-r2, E6←minted-bai-man-sinh-chay-song-song-E6-r2 · chạy lại theo phần đổi: E2 (vùng bị chạm: src/modules/imports/guess.ts)
