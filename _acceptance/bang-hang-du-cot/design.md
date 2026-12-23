@@ -10,25 +10,30 @@ thì phải soát ba thông tin ấy của cả trăm căn. Sau hàng này, ba t
 ## 2. Ba chỗ chờ chủ kho
 
 1. **Hỏi-1, thứ tự cột sau Đầu chủ.**
-   - Lối A (khuyên): **Loại hình**, Diện tích, Phòng ngủ, **Tầng**, **Hướng**, rồi các cột cũ.
-   - Lối B: Diện tích, Phòng ngủ, **Tầng**, **Hướng**, **Loại hình**, rồi các cột cũ. Đây là dạng thử đã có từ hàng 3h.
-   - Vì sao A: loại hình quyết định các ô sau có nghĩa hay không (nhà phố không có Tầng), và hồ sơ căn cũng ghi Loại hình đầu tiên.
-   - Giá của A: dán khối Sheet theo thứ tự cũ thì lệch ngay từ Diện tích; B chỉ lệch sau Phòng ngủ.
+   - Lối B (khuyên): Diện tích, Phòng ngủ, **Loại hình**, **Tầng**, **Hướng**, rồi các cột cũ.
+   - Lối A: **Loại hình**, Diện tích, Phòng ngủ, **Tầng**, **Hướng**.
+   - Đo trên bản bấm được ở 1440, cột trái gập, khung lưới 1294 px: lối B giữ Diện tích trong màn đầu như hôm nay; lối A thay
+     Diện tích bằng Loại hình. Cột trái mở thì hai lối như nhau: màn đầu dừng ở Đầu chủ. Lối B vẫn để Loại hình sát Tầng, nên
+     thấy ngay vì sao ô Tầng trống. Dán khối Sheet cũ: B lệch từ sau Phòng ngủ, A lệch từ Diện tích.
 2. **Hỏi-2, dán từ Sheet vào ba cột.** Khuyên cho dán, như Diện tích và Phòng ngủ.
-3. **Hỏi-3, lọc Tầng.** Khuyên danh sách chọn, xếp theo số tầng, có ô gõ tìm. Lối kia là khoảng «từ … tới …»: tìm nhanh hơn cho
-   «tầng 10 tới 20» nhưng thêm một kiểu lọc mới cho lưới, địa chỉ và góc nhìn.
+3. **Hỏi-3, lọc Tầng.** Khuyên ô khoảng, dùng lại ô của Diện tích và Phòng ngủ. Lối kia là danh sách chọn: lọc riêng được tầng 8A,
+   nhưng «tầng 10 tới 20» phải tích từng tầng. Giá của ô khoảng: sửa thêm ba tệp chung (`grid-view.ts`, `filter-words.ts`,
+   `column-filter-cell.tsx`), vì ô phải hiện «15A» mà lọc theo số 15.
+
+Bản bấm được: `?columns=type-near` (lối B), `?columns=type-first` (lối A), `?columns=floor-range` và `floor-list` (Hỏi-3), chỉ ngoài
+bản chính thức. Bề rộng cột Tầng ở ảnh (174 px) còn thừa, bản dựng thu lại theo chữ.
 
 ## 3. Chỗ đặt trong mã
 
 | Phần | Tệp | Việc |
 | --- | --- | --- |
-| Thứ tự, kiểu cột | `src/modules/listings/ui/inventory-rows.ts` | `inventoryColumns` thêm ba cột theo Hỏi-1; Loại hình mang `valueLabels` (mã → chữ); Hướng, Tầng, Loại hình kiểu chọn giá trị, có thứ tự khai sẵn |
+| Thứ tự, kiểu cột | `src/modules/listings/ui/inventory-rows.ts` | `inventoryColumns` thêm ba cột theo Hỏi-1; Loại hình mang `valueLabels` (mã → chữ); Hướng, Loại hình kiểu chọn giá trị theo thứ tự danh mục; Tầng lọc theo khoảng trên phần số (Hỏi-3), ô vẫn hiện nguyên chữ |
 | Giá trị ô | `attribute-cells.ts` | ô Loại hình giữ mã; ô Tầng trống khi loại hình hiệu lực không có trường Tầng (`subtypeOf`, `fieldsFor`); một danh sách năm thuộc tính, bỏ `GRID_ATTRIBUTES`/`MORE_ATTRIBUTES` |
-| Lưới | `inventory-grid.tsx` | bỏ nhánh `more`; chấm không vẽ ở ô Tầng bị ẩn theo loại |
+| Lưới | `inventory-grid.tsx` | bỏ nhánh `more` và `columns-proto.ts`; chấm không vẽ ở ô Tầng bị ẩn theo loại |
 | Khoá, ô sửa | `listing-cell-edit.tsx`, `use-listing-cell-edit.tsx` | thêm lý do khoá của ô Tầng theo loại hình, đứng sau lý do «đã bán»; ô chọn nhận mã và chữ |
 | Dán | `listing-paste.ts` | theo Hỏi-2: đọc bằng `readFloor`, `readDirection`, và chữ loại hình đang hiện; Tầng xét theo loại hình sau khi dán |
 | Trang | `src/app/(app)/inventory/page.tsx`, `query-words.ts` | tên cột theo chữ riêng của sàn; bỏ `?columns=five` |
-| Phần chung | `src/components/candidate/column-kind.ts`, `data-region.tsx` | hai khai báo tuỳ chọn trên cột: thứ tự danh sách lọc, chỗ cho chấm ở cột vừa chữ. Cột không khai thì y như cũ |
+| Phần chung | `src/components/candidate/column-kind.ts`, `data-region.tsx`; thêm ba tệp ở mục 2 nếu Hỏi-3 chọn khoảng | hai khai báo tuỳ chọn trên cột: cách đọc giá trị khi xếp và lọc, chỗ cho chấm ở cột vừa chữ. Cột không khai thì y như cũ |
 | Chữ | `cell-edit-copy.ts` | hai câu lý do của ô Tầng; tên khái niệm lấy từ `ontology/labels.yaml`, không nhãn mới |
 
 Không migration, không đổi `ontology/`, không đổi cửa ghi.
@@ -44,7 +49,8 @@ Hai chỗ dễ sai:
 - DT-6 (#423): `src/app/(app)/inventory/page.tsx`, `design/screens/inventory.yaml` và trang `proto`. Không chung tệp lưới, ô, dán.
 - DT-11 (#403; #420 đã đóng), ZL-1 (#399), NT-H (#407): không chung tệp nào của mục 3. ZL-1 sửa `ontology/labels.yaml`, hàng này không sửa.
 - NT-S (#417): chung `attribute-cells.ts`. Hàng này viết mã sau khi DT-6 và NT-I vào main (lịch đợt, G-1912-515); lúc ấy đọc lại tệp.
-- Trong `src/components/candidate/` chỉ cần `column-kind.ts` và `data-region.tsx`; ZL-1 không sửa hai tệp ấy.
+- Trong `src/components/candidate/`: luôn cần `column-kind.ts` và `data-region.tsx`; chọn khoảng ở Hỏi-3 thì thêm `grid-view.ts`,
+  `filter-words.ts`, `column-filter-cell.tsx`. Các PR đang mở nêu ở mục này không sửa tệp nào trong thư mục ấy.
 
 ## Đặc tả UX
 

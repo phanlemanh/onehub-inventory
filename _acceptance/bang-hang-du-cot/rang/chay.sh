@@ -46,7 +46,7 @@ case "${1:-}" in
     dem 2 "doi-chu-giu-loc|ma-la" "${UNIT[@]}"
     pwdem 1 "goc-nhin-luu-that" "${DB[@]}" --project=1440
     ;;
-  E4) dem 3 "loc-dung-gia-tri|thu-tu-danh-sach|sap-tang" "${UNIT[@]}" ;;
+  E4) dem 3 "loc-dung-gia-tri|loc-khoang-tang|sap-tang" "${UNIT[@]}" ;;
   # Editing on the cell exists from 1024 up; the record at all four widths.
   E5)
     pwdem 4 "sua-tren-o|o-khoa" "${DB[@]}" --project=1024 --project=1440

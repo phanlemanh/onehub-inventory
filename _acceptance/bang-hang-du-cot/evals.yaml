@@ -57,7 +57,7 @@ evals:
   - src/modules/listings/ui/**
   - src/components/candidate/**
   - tests/bang-hang-du-cot.test.tsx
-  expected: 'exit 0; ca ''loc-dung-gia-tri'' trên lưới thật: chọn «Đông» ra đúng tập căn hướng Đông viết trước, không căn Đông Nam hay Đông Bắc; chọn hai hướng ra hợp của hai tập; cộng lọc Trạng thái ra giao; hướng Đông Nam và các tầng từ 10 tới 20, trên dữ liệu có 9, 10, 12A, 15A, 20, 21, ra đúng tập viết trước. Ca ''thu-tu-danh-sach'': dữ liệu vào theo thứ tự 15A, 2, 10, 8A thì danh sách Tầng là 2, 8A, 10, 15A; Hướng và Loại hình theo thứ tự khai của danh mục. Ca ''sap-tang'': xếp lên và xếp xuống đúng thứ tự ấy, ô trống và ô Tầng của nhà phố đứng cuối cả hai chiều. Chiều đỏ: xếp theo chữ thì ca in ''thu-tu-danh-sach: 10 đứng trước 2'''
+  expected: 'exit 0; ca ''loc-dung-gia-tri'' trên lưới thật: chọn «Đông» ra đúng tập căn hướng Đông viết trước, không căn Đông Nam hay Đông Bắc; chọn hai hướng ra hợp của hai tập; Hướng và Loại hình xếp theo thứ tự khai của danh mục. Ca ''loc-khoang-tang'', trên dữ liệu có 2, 8, 8A, 9, 10, 12A, 15A, 20, 21: bảng viết trước các chữ gõ («10-20», «8», «<=9», «>=15», «10-») và tập căn của từng chữ; cộng hướng Đông Nam ra giao; ghi địa chỉ và góc nhìn bằng bộ ghi thật rồi đọc lại ra cùng tập; ô hiện «15A», không hiện 15. Ca ''sap-tang'': dữ liệu vào lộn xộn, xếp lên và xuống đúng thứ tự viết trước, ô trống và ô Tầng của nhà phố đứng cuối cả hai chiều. Chiều đỏ: so tầng theo chữ thì ca in ''loc-khoang-tang: 10-20 mất tầng 15A'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E5
   criterion: AC-5

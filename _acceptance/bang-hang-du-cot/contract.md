@@ -47,9 +47,11 @@ câu ấy trước khi dựng.
 - AC-3 (cross-layer): Given P lọc cột Loại hình theo «Biệt thự» rồi lưu góc nhìn, hay chép địa chỉ, When chữ của loại ấy đổi (ví dụ thành «Nhà
   vườn») rồi mở lại góc nhìn hay địa chỉ, Then bảng vẫn ra đúng tập căn cũ và mọi chỗ hiện chữ mới. Góc nhìn và địa chỉ mang mã
   chuẩn, không mang chữ. Mã lạ trên địa chỉ bị bỏ, dải lọc nói «không áp được», không hiện mã.
-- AC-4 (Tầng theo Hỏi-3): Given bảng có căn hướng Đông, Đông Nam, Đông Bắc và các tầng 2, 8A, 10, 15A, When P mở lọc của từng cột, Then lọc là danh sách
-  để chọn; chọn «Đông» chỉ còn căn hướng Đông; chọn hai giá trị thì ra cả hai; cộng dồn với lọc khác. Danh sách Tầng xếp 2, 8A, 10,
-  15A; Hướng và Loại hình xếp theo thứ tự của danh mục. Sắp cột Tầng cho đúng thứ tự ấy, ô trống đứng cuối cả hai chiều.
+- AC-4 (Tầng theo Hỏi-3): Given bảng có căn hướng Đông, Đông Nam, Đông Bắc và các tầng 2, 8, 8A, 10, 12A, 15A, 20, 21, When P mở lọc
+  của từng cột, Then Hướng và Loại hình là danh sách để chọn, xếp theo thứ tự của danh mục: chọn «Đông» chỉ còn căn hướng Đông, chọn
+  hai giá trị thì ra cả hai. Tầng là ô khoảng như Phòng ngủ: gõ «10-20» ra 10, 12A, 15A, 20; gõ «8» ra cả 8 và 8A; dải lọc nói «từ 10
+  đến 20». Mọi lọc cộng dồn; lọc Tầng còn nguyên khi tải lại, gửi địa chỉ hay mở lại góc nhìn đã lưu. Sắp cột Tầng ra 2, 8, 8A, 10,
+  12A, 15A, 20, 21; ô trống đứng cuối cả hai chiều. Ô vẫn hiện nguyên chữ «15A».
 - AC-5 (cross-layer): Given P ở máy tính, When sửa Loại hình, Tầng hay Hướng của căn A ngay trên ô, Then mở, lưu, huỷ và Hoàn tác như
   ô Diện tích: Loại hình và Hướng chọn trong danh sách có dòng «theo danh mục», Tầng gõ theo luật tầng của danh mục (gõ «07» hay
   chữ thì ô nói lỗi, không ghi). Tải lại trang thấy giá trị mới, nguồn «Sàn gõ»; danh mục không đổi. Căn đã bán, căn ngừng hẳn và
@@ -114,8 +116,9 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
 ## Notes
 
 - Dán nhiều cột đi theo thứ tự cột đang hiện, nên khối Sheet xếp theo thứ tự cũ sẽ lệch từ chỗ có cột mới; từ Căn tới Đầu chủ
-  không lệch. Lối khuyên của Hỏi-1 lệch ngay từ Diện tích: «Diện tích 72, Phòng ngủ 2» thành Loại hình 72 (bị bỏ) và Diện tích 2.
-  Lối kia chỉ lệch sau Phòng ngủ. Hộp xem trước nêu tên cột đích trước khi ghi (E7).
+  không lệch. Lối khuyên của Hỏi-1 chỉ lệch từ sau
+  Phòng ngủ. Lối kia lệch ngay từ Diện tích: «Diện tích 72, Phòng ngủ 2» thành Loại hình 72 (bị bỏ) và Diện tích 2. Hộp xem trước
+  nêu tên cột đích trước khi ghi (E7).
 - Kỳ vọng cũ sẽ đổi vì có thêm ba cột (ghi từng dòng ở `rang/mien-ky-vong.json` khi dựng):
   - `tests/loc-loi-thuong.test.ts`: danh sách cột đầy đủ và bảng ghim cách ghi địa chỉ thêm ba dòng;
   - `tests/e2e/loc-loi-thuong.spec.ts`: ca dùng `?columns=five` để dựng «cột người xem không có» phải dựng bằng cách khác, giữ
@@ -124,6 +127,9 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
   - `tests/e2e/dan-tu-excel.spec.ts`, `tests/e2e/sheet.spec.ts`, `tests/e2e/bang-hang-keo-gian-cot.spec.ts`,
     `tests/e2e/ho-so-du-thong-tin.spec.ts`, `tests/e2e-db/lop-rieng.spec.ts`: danh sách tiêu đề và số ô lọc.
   - `tests/inventory.test.tsx` ghim tám cột đã duyệt: không đổi.
-- Phần chung của mọi lưới chỉ sửa hai tệp: `src/components/candidate/column-kind.ts` và `src/components/candidate/data-region.tsx`. Thêm
-  hai khai báo tuỳ chọn cho cột: thứ tự của danh sách lọc, chỗ chừa cho chấm. Cột không khai thì y như trước, E11 chứng điều đó.
-  Giám sát xét việc sửa hai tệp này khi soi trang Cổng Phạm vi (G-1912-516).
+- Phần chung của mọi lưới (`src/components/candidate/`): thêm hai khai báo tuỳ chọn cho cột — cách đọc giá trị khi xếp và lọc (thứ tự
+  danh sách, phần số của tầng), chỗ chừa cho chấm. Cột không khai thì y như trước, E11 chứng điều đó.
+  - Luôn sửa: `column-kind.ts`, `data-region.tsx` (G-1912-516).
+  - Sửa thêm khi Hỏi-3 chọn khoảng: `grid-view.ts` (thử một dòng với luật số), `filter-words.ts` (lời của dải lọc),
+    `column-filter-cell.tsx` (ô gõ). Hôm nay kiểu lọc suy từ kiểu cột, nên cột chữ không lọc theo khoảng được. Ba tệp này
+    chưa có trong vùng giám sát đã duyệt; giám sát xét khi soi trang Cổng Phạm vi.
