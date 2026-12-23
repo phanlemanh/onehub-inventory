@@ -78,5 +78,6 @@ Căn hộ cao tầng không nằm trong hàng này: mã của chúng gắn thẳ
 
 ## Notes
 
-- Mã bắt đầu sau khi NT-S (#417) vào nhánh chính, vì hai hàng cùng sửa `src/modules/imports/store.ts`.
+- Mã bắt đầu sau khi NT-S (#417) vào nhánh chính, vì hai hàng cùng sửa `src/modules/imports/store.ts`. NT-H cũng sửa tệp ấy: ghép thử với NT-H
+  trước khi viết mã.
 - Trước khi đẩy: chạy trọn `tests/db`.
