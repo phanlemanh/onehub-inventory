@@ -1,0 +1,179 @@
+schema_version: 1
+feature_slug: bang-hang-du-cot
+# Mọi lệnh chạy từ gốc kho. Mỗi bước đỏ khi lọc không ra đủ số ca ghi trước ở rang/chay.sh (dem-ca.mjs).
+#
+# Bài đơn vị tests/bang-hang-du-cot.test.ts và .test.tsx; bài trình duyệt trên bảng mẫu tests/e2e/bang-hang-du-cot.spec.ts;
+# bài có cơ sở dữ liệu tests/e2e-db/bang-hang-du-cot.spec.ts. Mỗi ca mang đúng tên nêu ở «expected» và tự chạy bản phá của nó:
+# vật lành thì xanh, vật phá thì đỏ với câu ghi sẵn.
+# Dữ liệu có cơ sở dữ liệu đi qua cửa thật: thêm căn, sửa căn, nạp tệp; không chèn tay dòng nào mà bộ đọc sẽ đọc.
+evals:
+- id: E1
+  criterion: AC-1
+  executor: script
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E1
+  paths:
+  - src/modules/listings/ui/**
+  - src/modules/listings/saved-view.ts
+  - src/app/(app)/inventory/**
+  - src/app/(app)/unit-attribute-words.ts
+  - src/components/candidate/**
+  - ontology/labels.yaml
+  - tests/bang-hang-du-cot.test.ts
+  - tests/bang-hang-du-cot.test.tsx
+  expected: 'exit 0; ca ''thu-tu-cot'': danh sách tiêu đề đầy đủ bằng đúng danh sách 18 cột viết trước theo Hỏi-1, và bỏ ba cột mới ra thì bằng đúng 15 cột cũ theo thứ tự cũ. Ca ''ten-cot-theo-san'': sàn đặt chữ riêng cho Tầng thì tiêu đề là chữ ấy. Ca ''goc-nhin-cu'': góc nhìn ghi bằng bộ ghi thật khi chưa có ba cột, mở lại thấy ba cột và vẫn ẩn các cột đã ẩn; ẩn một cột mới qua «Cột», lưu, mở lại thì cột ấy vẫn ẩn. Chiều đỏ: đặt Loại hình trước Về tay thì ca in ''thu-tu-cot: Loại hình đứng trước Về tay'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E2
+  criterion: AC-2
+  covers: [AC-2, AC-6]
+  executor: script
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E2
+  paths:
+  - src/modules/listings/**
+  - tests/bang-hang-du-cot.test.ts
+  - tests/bang-hang-du-cot.test.tsx
+  expected: 'exit 0; ca ''gia-tri-o'': ma trận viết trước 3 cột × 5 nguồn (sàn gõ, từ tệp, danh mục, máy bổ sung, không có), ô nào không thể có thì ghi rõ lý do; mỗi ô so giá trị, chữ hiện, có chấm hay không, và bằng giá trị hồ sơ căn đọc từ cùng tin; số phép so bằng số ô của ma trận. Ca ''tang-theo-loai'': năm loại (căn hộ, nhà phố, biệt thự, đất, chưa rõ) × tin có và không có giá trị tầng: chỉ căn hộ hiện giá trị và chấm. Chiều đỏ: bỏ cổng loại hình thì ca in ''tang-theo-loai: Nhà phố hiện tầng 12'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E3
+  criterion: AC-3
+  executor: script
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E3
+  paths:
+  - src/modules/listings/ui/**
+  - src/modules/listings/saved-view.ts
+  - src/components/candidate/**
+  - tests/bang-hang-du-cot.test.ts
+  - tests/bang-hang-du-cot.test.tsx
+  expected: 'exit 0; ca ''doi-chu-giu-loc'': bật lọc «Biệt thự» trên lưới thật, ghi địa chỉ và góc nhìn bằng bộ ghi thật, đọc lại với bảng chữ đã đổi thành «Nhà vườn»: cùng tập mã căn viết trước; ô, danh sách lọc, dải lọc, nhóm và bản chép đều hiện «Nhà vườn»; chuỗi địa chỉ và góc nhìn chứa mã chuẩn, không chứa chữ nào của bảng chữ. Ca ''ma-la'': mã lạ bị bỏ và đếm, dải lọc nói «không áp được», không hiện mã. Chiều đỏ: ô mang chữ thay vì mã thì ca in ''doi-chu-giu-loc: lọc còn 0 căn'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E4
+  criterion: AC-4
+  covers: [AC-4, AC-6]
+  executor: script
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E4
+  paths:
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - tests/bang-hang-du-cot.test.tsx
+  expected: 'exit 0; ca ''loc-dung-gia-tri'' trên lưới thật: chọn «Đông» ra đúng tập căn hướng Đông viết trước, không căn Đông Nam hay Đông Bắc; chọn hai hướng ra hợp của hai tập; cộng lọc Trạng thái ra giao. Ca ''thu-tu-danh-sach'': dữ liệu vào theo thứ tự 15A, 2, 10, 8A thì danh sách Tầng là 2, 8A, 10, 15A; Hướng và Loại hình theo thứ tự khai của danh mục. Ca ''sap-tang'': xếp lên và xếp xuống đúng thứ tự ấy, ô trống và ô Tầng của nhà phố đứng cuối cả hai chiều. Chiều đỏ: xếp theo chữ thì ca in ''thu-tu-danh-sach: 10 đứng trước 2'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E5
+  criterion: AC-5
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E5
+  paths:
+  - src/modules/listings/**
+  - src/app/(app)/inventory/**
+  - src/app/api/v1/**
+  - src/components/candidate/**
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  expected: 'exit 0; ca ''sua-tren-o'' ở 1024 và 1440: P sửa lần lượt Loại hình, Tầng, Hướng của căn A trên ô, tải lại, đọc lại từ cơ sở dữ liệu thấy giá trị mới với nguồn sàn gõ và dòng danh mục không đổi; Hoàn tác trả giá trị lẫn nguồn cũ; chọn «theo danh mục» xoá giá trị riêng; gõ «07» và «abc» vào Tầng thì ô nói lỗi và cơ sở dữ liệu không đổi. Ca ''o-khoa'': căn đã bán nói lý do, Đầu khách K không mở được ô nào, và gọi thẳng cửa ghi bằng phiên của K bị từ chối. Ca ''ho-so-khop-bang'' ở 360, 414, 1024, 1440: sửa ba thông tin trong hồ sơ rồi về bảng (hay thẻ) thấy khớp. Chiều đỏ: ô Loại hình gửi chữ thay vì mã thì ca in ''sua-tren-o: Loại hình không ghi được'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E6
+  criterion: AC-6
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E6
+  paths:
+  - src/modules/listings/**
+  - src/app/(app)/inventory/**
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  expected: 'exit 0; ca ''doi-loai-giu-tang'' ở 1440: căn A có Tầng 12 sàn gõ; đổi Loại hình sang Nhà phố trên ô thì ô Tầng trống ngay, cơ sở dữ liệu vẫn giữ 12; tải lại vẫn trống; đổi về Căn hộ thì hiện lại 12. Ca ''o-tang-khoa-theo-loai'': bấm ô Tầng của nhà phố, đất và căn chưa rõ loại thì không mở, mỗi ô nói đúng câu viết trước; ô Tầng của căn hộ bên cạnh mở được. Chiều đỏ: đổi loại mà xoá giá trị tầng thì ca in ''doi-loai-giu-tang: mất tầng 12'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E7
+  criterion: AC-7
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E7
+  paths:
+  - src/modules/listings/**
+  - src/modules/imports/**
+  - src/app/(app)/inventory/**
+  - tests/bang-hang-du-cot.test.ts
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  expected: 'exit 0; ca đơn vị ''doc-o-dan'': bảng viết trước các chữ dán (đúng, khác hoa thường, thiếu dấu, tầng 15A, tầng 07, hướng lạ, loại lạ, ô rỗng) × ba cột, mỗi ô ghi trước là giá trị hay lý do bỏ. Ca ''dan-loai-va-tang'': khối đổi căn hộ thành nhà phố kèm tầng thì bỏ tầng, khối đổi nhà phố thành căn hộ kèm tầng thì nhận tầng. Ca có cơ sở dữ liệu ''dan-mot-lan'' ở 1440: dán khối ba cột qua cả căn đã bán, hộp xem trước liệt đúng ô đổi và ô bỏ kèm lý do, áp rồi đọc lại cơ sở dữ liệu đúng, Hoàn tác một lần trả giá trị và nguồn cũ. Ca ''dan-dong-them-can'': dòng thêm căn bỏ ba cột và nói tên chúng. Chiều đỏ: bỏ ba cột khỏi danh sách dán thì ca in ''dan-mot-lan: Hướng bị bỏ'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E8
+  criterion: AC-8
+  covers: [AC-2, AC-8]
+  executor: script
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E8
+  paths:
+  - src/modules/listings/ui/**
+  - src/app/(app)/inventory/**
+  - src/components/candidate/**
+  - tests/e2e/bang-hang-du-cot.spec.ts
+  - tests/e2e/screens/inventory-width.spec.ts
+  expected: 'exit 0; ca ''bon-kho-sang-toi'' ở 360, 414, 1024, 1440, sáng và tối: trang không cuộn ngang; chữ dài nhất của mỗi cột mới nằm trọn trong ô; hộp của chấm và hộp của chữ không giao nhau, đo trên ô có chấm của cả ba cột. Ca ''the-can-giu-nguyen'': các dòng của thẻ căn ở 360 và 414 bằng danh sách viết trước. Ca ''cot-hai-khong-so'': cột thứ hai không có chữ số đếm nào. Ca ''axe (light)'', ''axe (dark)'': không lỗi nặng mới. Bài cũ inventory-width: từ Căn tới Về tay trọn trong màn đầu ở 1440, cột thứ hai mở và gập. Chiều đỏ: bỏ chỗ chừa cho chấm thì ca in ''bon-kho-sang-toi: chấm đè chữ ở Loại hình'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E9
+  criterion: AC-9
+  executor: script
+  long_running: 50
+  cmd: config:executors.script.e2e
+  paths:
+  - src/**
+  - tests/e2e/**
+  expected: 'exit 0; trọn bộ bài trình duyệt không cơ sở dữ liệu như CI. Chiều đỏ: một bài cũ hỏng thì lệnh thoát khác 0 và in tên bài'
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E10
+  criterion: AC-9
+  executor: script
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E10
+  paths:
+  - src/**
+  - tests/**
+  expected: 'exit 0; make check xanh; không tệp nào dưới src/ còn đọc columns=five; bước soát kỳ vọng (rang/chi-mot-ky-vong.mjs) chỉ cho đổi những dòng ghi trước ở rang/mien-ky-vong.json. Chiều đỏ: đổi một tiêu đề của APPROVED_HEADERS trong bản sao thì bước soát in ''chi-mot-ky-vong: tests/inventory.test.tsx'' kèm «đổi ngoài hợp đồng»'
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E11
+  criterion: AC-9
+  executor: script
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E11
+  paths:
+  - src/components/candidate/**
+  - src/modules/contacts/ui/contacts-grid.tsx
+  - src/modules/sharing/ui/sent-rows.ts
+  - src/modules/listings/ui/inventory-rows.ts
+  - tests/bang-hang-du-cot.test.ts
+  - tests/support/luoi-khac-quan-sat.ts
+  expected: 'exit 0; ca ''cot-cu-giu-nguyen'': chụp trước trên đỉnh main lúc mở hàng rồi so sau thay đổi cho mọi cột không khai hai thuộc tính mới (15 cột cũ của Bảng hàng, bảy cột Liên hệ, sáu cột Đã gửi, năm kiểu trường riêng): chữ ô, danh sách lọc và thứ tự, thứ tự xếp, bề rộng, chữ chip, chuỗi địa chỉ đều bằng bảng chụp; thiếu một cột cũng đỏ. Mọi bài cũ của src/components/candidate/ xanh. Chiều đỏ: cho mọi cột chừa chỗ chấm thì ca in ''cot-cu-giu-nguyen: <lưới> › <cột> đổi bề rộng'''
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E12
+  criterion: AC-1
+  covers: [AC-1, AC-8]
+  executor: script
+  cmd: config:executors.design.khuon
+  paths:
+  - design/patterns/luoi.md
+  - src/app/(app)/inventory/**/*.tsx
+  - src/app/(app)/sent/**/*.tsx
+  - src/app/(app)/contacts/**/*.tsx
+  - src/modules/listings/ui/inventory-grid.tsx
+  - src/modules/sharing/ui/sent-grid.tsx
+  - src/modules/contacts/ui/contacts-grid.tsx
+  expected: 'exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luoi. Chiều đỏ: cột mới tự vẽ ô ngoài thành phần lưới thì bước chấm in «lệch:» kèm tên tệp'
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E13
+  criterion: AC-8
+  covers: [AC-1, AC-2, AC-5, AC-6, AC-8]
+  executor: ui-check
+  layer: ui-observed
+  paths:
+  - src/modules/listings/ui/**
+  - src/app/(app)/inventory/**
+  - src/components/candidate/**
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  steps:
+  - 'Môi trường: ứng dụng thử do bộ chạy bài của kho dựng trên Postgres của lượt, cổng riêng, không phải 3470.'
+  - 'Chạy `bash _acceptance/bang-hang-du-cot/rang/chay.sh E13`: đi các bước dưới bằng bàn phím ở 1440 rồi 360, sáng rồi tối, để ảnh ở .acceptance-runs/bang-hang-du-cot/anh/. Không tạo hay sửa tệp nào dưới src/ và tests/.'
+  - Mở Bảng hàng; ảnh đầu bảng, rồi ảnh sau khi cuộn ngang tới ba cột
+  - Mở lọc cột Hướng, chọn «Đông»; ảnh danh sách và ảnh bảng đã lọc
+  - Bấm ô Tầng của một nhà phố; ảnh câu lý do
+  - Mở từng ảnh để nhìn, ghi điều thấy; chép ảnh đã nhìn vào evidence/ của hồ sơ
+  expected: ba cột đúng thứ tự của Hỏi-1 và đọc được; chấm phân biệt được với chữ; danh sách lọc không bị che; câu lý do của ô Tầng dễ hiểu và nằm cạnh ô; ở 360 thẻ căn như cũ; sáng và tối
+  evidence_required: [run_id, screenshot, observed, verifier, verified_at]
