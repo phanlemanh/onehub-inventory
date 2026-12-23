@@ -1,0 +1,127 @@
+{
+  "feature_plain": "Khi nạp tệp, giá không còn bị ghi sai mà không ai hay khi tiêu đề cột nói một đơn vị khác đồng: máy đọc đúng, hoặc hỏi. Bước Xem trước hiện giá máy đã đọc.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ hỏi khi cột ghi triệu, tỷ hay đô mà ô chỉ có số từ 1 triệu tới 100 triệu. Hôm nay «Giá (triệu)» ô 4.650.000 ghi lặng thành 4,65 triệu."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ đọc «Giá (nghìn đồng)» ô 4.650.000 thành 4,65 tỷ, chỉ khi giá ra từ 1 tới 100 tỷ và cả cột viết nhất quán. Tiêu đề có chữ thuê thì không nhân, mà hỏi (Hỏi-1)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hỏi khi cột giá mỗi m² có ô như «75 triệu». Hôm nay ô ấy thành giá cả căn 75 triệu (Hỏi-2). Ô trên 500 triệu vẫn là giá cả căn."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ giữ nguyên cột giá thuê: «Giá thuê» và «Giá thuê (triệu)» ô 25.000.000 vẫn là 25 triệu. Tiêu đề có chữ lạ thì hỏi."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ nghe người nạp trước tiên: chọn «Đồng, viết đủ số» thì mọi số từ 1 triệu là đồng; gõ câu trả lời có đơn vị thì nhận đúng giá đã gõ."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ giữ nguyên mọi ô còn lại, kể cả ô đã ghi đơn vị như «4,65 tỷ» ở cột thường. Bài đã ký không sửa dòng nào."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ ghi vào Bảng hàng đúng giá đã đọc ở Xem trước, kể cả tệp dài phải ghi nhiều lượt. Ô chưa trả lời thì không có giá."
+    },
+    {
+      "id": "AC-9",
+      "p": "Sẽ hiện dòng «đọc là 4,65 tỷ» dưới chữ gốc của ô giá ở Xem trước. Hôm nay bước này chỉ hiện chữ gốc. Đoán sai thì chọn lại đơn vị cho cả tệp, dòng ấy đổi theo (Hỏi-1)."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-5",
+      "p": "Sẽ KHÔNG nhận cột tiền thuế hay tiền phí làm giá căn: hôm nay ô 2 ở cột thuế thành 2 tỷ, sau này máy hỏi. Tiêu đề «Giá (ĐVT: tỷ)» thì đọc luôn, không hỏi nữa."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Sẽ KHÔNG thêm lựa chọn «Nghìn đồng» ở khối «Tệp này nói về đâu?»."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Sẽ KHÔNG đổi đô la sang đồng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Sẽ KHÔNG tự tính giá cả căn từ giá mỗi m²."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Sẽ KHÔNG hỏi khi «Giá bán» không ghi đơn vị và ô là 4.650.000: vẫn ghi 4,65 triệu, nhưng Xem trước nói rõ «đọc là 4,65 triệu»."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Sẽ KHÔNG tự sửa giá đã ghi sai từ các lần nạp trước."
+    },
+    {
+      "id": "OOS-6",
+      "p": "Sẽ KHÔNG đổi cách đọc khi dán vào Bảng hàng hay ở màn sửa giá."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi đơn vị cột có thể ghi: nghìn, triệu, tỷ, đô, mỗi m², đồng, không ghi, chữ lạ, thuế và phí."
+    },
+    {
+      "i": 1,
+      "p": "Cột giá bán và cột giá thuê, mỗi loại kèm từng đơn vị ở trên."
+    },
+    {
+      "i": 2,
+      "p": "Số nhỏ, số từ 1 tới 100 triệu, số lớn hơn, và số quá trần giá."
+    },
+    {
+      "i": 3,
+      "p": "Bốn cách viết một số: liền, chấm nghìn, phẩy nghìn, có phần lẻ."
+    },
+    {
+      "i": 4,
+      "p": "Ô có ghi đơn vị của chính nó hay không."
+    },
+    {
+      "i": 5,
+      "p": "Ai nói đơn vị: tiêu đề, người nạp, lần nạp trước, hay các số trong cột; gồm cả khi hai bên nói khác nhau."
+    },
+    {
+      "i": 6,
+      "p": "Cột viết đều một kiểu, cột lẫn hai kiểu, và cột ít hơn 5 giá."
+    },
+    {
+      "i": 7,
+      "p": "Ba chỗ người dùng thấy giá: Xem trước, Bảng hàng, và giá chốt giữ ở lần nạp."
+    },
+    {
+      "i": 8,
+      "p": "Tệp có hai cột giá, tệp ghi nhiều lượt, và ô đã được trả lời."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Cột «Giá thuê (nghìn đồng)» gõ đủ 25.000.000 sẽ thành 25 tỷ. Đã sửa: tiêu đề có chữ thuê thì hỏi, không nhân. Trường hợp tiêu đề không có chữ thuê nêu ở Hỏi-1."
+    },
+    {
+      "i": 1,
+      "p": "Người chọn «Đồng», cột mỗi m² có ô «75 triệu»: hai tiêu chí cho hai kết quả khác nhau. Đã sửa: luôn hỏi, và đưa vào Hỏi-2."
+    },
+    {
+      "i": 2,
+      "p": "Mốc 100 triệu là số máy tự chọn mà hồ sơ ghi như suy ra được. Đã sửa: thành Hỏi-3; cột thuế hỏi mọi số; giá thuê giữ như hôm nay."
+    },
+    {
+      "i": 3,
+      "p": "Hồ sơ chưa nói luật nào thắng khi một ô khớp hai luật. Đã sửa: ghi rõ thứ tự và thêm bảng kiểm chéo."
+    },
+    {
+      "i": 4,
+      "p": "Bài kiểm nạp tệp dài có thể vẫn xanh trên bản hỏng. Đã sửa: thêm tệp có một số lớn chỉ ở phần cuối."
+    }
+  ]
+}

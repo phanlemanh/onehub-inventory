@@ -1,0 +1,112 @@
+---
+schema_version: 1
+feature: Nạp tệp không ghi giá sai lặng khi tiêu đề cột nói một đơn vị khác đồng — máy đọc đúng hoặc hỏi
+slug: gia-so-tran-dung-don-vi
+risk_tier: T2
+surfaces: [ui, api]
+screens: [nhap-tep]
+status: draft
+approved_by:
+approved_at:
+design_doc: _acceptance/gia-so-tran-dung-don-vi/design.md
+owner: phanlemanh@gmail.com
+---
+
+# Acceptance Contract: gia-so-tran-dung-don-vi
+
+> Đo trên main `0b702d7e9` ngày 24/12: ma trận 56 tiêu đề × 23 ô ở `evidence/ma-tran-main-truoc.txt`. Mã chỉ bắt đầu sau khi NT-J (#419),
+> NT-S (#417) và NT-H (#407) vào main; lúc ấy đo lại. Ô nào khác bảng này mà đổi nghĩa một tiêu chí thì trình lại, không tự sửa hợp đồng.
+
+## Context
+
+Chủ kho 23/12: «Mở cả hai». Cột ghi «Giá (nghìn đồng)», ô `4.650.000`: người viết nói 4,65 tỷ, máy ghi 4,65 triệu đồng, thấp hơn
+1.000 lần, không hỏi. Cả cột cùng sai một kiểu nên câu hỏi «xa các giá khác» không bắt được. Xem trước chỉ hiện chữ gốc của tệp, không
+hiện giá máy đã đọc, nên người nạp chỉ thấy giá sai khi nó đã nằm trên Bảng hàng.
+
+«Số trần» là ô chỉ có chữ số, không ghi đơn vị. «Hỏi» là ô thành «Cần người», không ghi giá.
+
+| Tiêu đề cột | Ô trong tệp | Hôm nay máy ghi | Sau hàng này |
+| --- | --- | --- | --- |
+| Giá (nghìn đồng) | 4.650.000 | 4,65 triệu, sai | 4,65 tỷ (Hỏi-1) |
+| Giá (nghìn đồng) | 650.000 | hỏi | hỏi: nhân ra 650 triệu, ngoài khoảng 1–100 tỷ |
+| Giá (nghìn đồng), cả cột gõ đủ đồng cho căn thuê | 25.000.000 | 25 triệu, đúng | **25 tỷ, sai: ca máy đoán nhầm** (Hỏi-1) |
+| Giá (triệu), Giá (tỷ), Giá USD | 4.650.000 | 4,65 triệu, sai | hỏi |
+| Giá (ĐVT: tỷ) | 4,65 | hỏi | 4,65 tỷ |
+| Giá/m2 | 75 triệu | 75 triệu cho cả căn, sai | hỏi (Hỏi-2) |
+| Giá/m2 | 75.000.000 | hỏi | hỏi |
+| Số tiền thuế đã gồm phí | 2 | 2 tỷ, sai | hỏi |
+| Giá thuê, Giá thuê (triệu) | 25.000.000 | 25 triệu, đúng | giữ nguyên |
+| Giá thuê (nghìn đồng) | 25.000.000 | 25 triệu | hỏi, không nhân |
+| Mọi cột không phải mỗi m² | 4,65 tỷ · 75 triệu · 980 triệu | theo đơn vị trong ô | giữ nguyên |
+| Giá, Giá bán, Giá (đồng) | 4.650.000.000 · 4,65 | 4,65 tỷ | giữ nguyên |
+
+Một ô khớp nhiều luật thì theo thứ tự: đơn vị người chọn cho cả tệp, rồi mỗi m², rồi nghìn đồng, rồi đơn vị khác hay chữ lạ. Riêng ô tự ghi
+đơn vị ở cột mỗi m² luôn theo AC-3, người chọn gì cũng vậy.
+
+## Criteria
+
+- AC-1: Given cột đang đọc theo triệu, tỷ hay ngoại tệ, kể cả khi đơn vị ấy do người chọn, do máy đoán hay nhớ từ lần nạp trước, When ô là số
+  trần từ 1 triệu tới 100 triệu (gồm hai đầu), Then ô được hỏi. Mọi cách viết của cùng một số ra cùng kết quả: `4650000`, `4.650.000`,
+  `4,650,000`. Tiêu đề giá thuê theo AC-4.
+- AC-2 (theo Hỏi-1): Given tiêu đề ghi nghìn đồng, không có chữ thuê, mọi chữ còn lại máy đều biết, và cột không có số trần nào trên 100 triệu,
+  When số trần nhân 1.000 ra từ 1 tới 100 tỷ, Then ô đọc thành giá ấy; ô nhân ra ngoài khoảng thì chỉ ô ấy bị hỏi. Tiêu đề có chữ thuê hay chữ
+  lạ, hoặc cột có một số trần trên 100 triệu, thì mọi số trần dưới 1 tỷ của cột được hỏi.
+- AC-3 (theo Hỏi-2): Given tiêu đề có m², sqm, mét vuông hay đơn giá, dù còn chữ khác, hoặc người chọn «Triệu đồng mỗi m²», When ô tự ghi đơn vị
+  mà ra từ 500 triệu đồng trở xuống, Then ô được hỏi với lý do «Giá mỗi m² — gõ giá cả căn», kể cả khi người chọn «Đồng». Số trần cũng được
+  hỏi với lý do ấy khi chưa ai chọn đơn vị, hoặc chọn «Triệu đồng mỗi m²». Máy không tự nhân diện tích. Ô tự ghi đơn vị mà ra trên 500 triệu, như «980 triệu» hay «7,5 tỷ», vẫn là giá cả căn như hôm nay.
+- AC-4: Given tiêu đề không nói đơn vị mà có chữ máy không biết, When số trần từ 1 triệu tới 100 triệu, Then ô được hỏi. Given tiêu đề giá thuê (danh
+  sách chữ ở bản thiết kế), không ghi nghìn, ngoại tệ hay mỗi m², Then số trần từ 1 triệu vẫn là đồng như hôm nay, kể cả «Giá thuê (triệu)».
+- AC-5: Given «ĐVT» hay «đơn vị» đứng ngay trước tỷ, triệu, nghìn hay đồng, When đọc, Then như tiêu đề không có chữ ấy; «Giá đơn vị» không phải ca
+  này. Tiêu đề gọi tên tiền thuế hay tiền phí («Giá phí chưa gồm thuế», «Số tiền thuế đã gồm phí») thì mọi số trần được hỏi, dù lớn; «Giá gồm
+  thuế phí», «Giá VAT chưa KPBT» vẫn đọc như hôm nay.
+- AC-6: Given Đầu chủ chọn «Đồng, viết đủ số» cho cả tệp, When đọc, Then mọi số trần từ 1 triệu là đồng ở mọi cột giá, không số trần nào bị hỏi vì
+  hàng này. Ở mọi cột, gõ câu trả lời có đơn vị thì ô nhận đúng giá đã gõ, kể cả «25 triệu».
+- AC-7: Given một ô không thuộc AC-1…AC-5, When đọc, Then giá và dấu giống hệt trước hàng này. Các bài đã ký của nạp tệp vẫn xanh, không sửa; cột
+  không có ô nào bị ảnh hưởng thì không mang thêm dữ kiện.
+- AC-8 (cross-layer): Given một tệp dài hơn một lượt ghi, When Đầu chủ áp, Then giá chào trên Bảng hàng và giá chốt giữ ở lần nạp đúng bằng giá đã
+  đọc ở Xem trước, ở mọi lượt; ô được hỏi mà chưa trả lời thì không có giá; mỗi cột giá theo tiêu đề của nó.
+- AC-9 (theo Hỏi-1): Given một ô số trần ở cột giá mà máy đã đọc thành giá, When Đầu chủ mở Xem trước, Then dưới chữ gốc có dòng «đọc là 4,65 tỷ»,
+  lấy từ giá sẽ ghi, làm tròn tới triệu đồng. Ô được hỏi, ô tự ghi đơn vị và cột khác không có dòng này. Đầu chủ quay lại chọn đơn vị khác ở khối «Tệp này nói về
+  đâu?» thì dòng ấy đổi theo.
+
+## Coverage
+
+- Trục đơn vị của cột: nghìn · triệu · tỷ · ngoại tệ · mỗi m² (đứng một mình, kèm chữ khác, kèm đơn vị khác) · đồng · không ghi · chữ lạ · thuế, phí
+  [thước CE: bốn giá trị `PriceUnit` của ontology cộng danh sách tiêu đề lạ trong bài đã ký của NT-D] → AC-1…AC-5, AC-7.
+- Trục bán hay thuê: tiêu đề không có chữ thuê · có chữ thuê, kèm từng đơn vị ở trên → AC-2, AC-4.
+- Trục độ lớn: dưới 1 triệu · 1 triệu tới 100 triệu · trên 100 triệu · trên trần giá [thước CE: phân hoạch kín của trục số] → AC-1, AC-5, AC-7.
+- Trục cách viết: liền · chấm nghìn · phẩy nghìn · thập phân [thước CE: các dạng `readPrice` nhận] → AC-1, AC-3.
+- Trục ô tự ghi đơn vị: không · tỷ · triệu · đồng · mỗi m² · chữ khác → AC-3, AC-7.
+- Trục ai nói đơn vị: tiêu đề · người chọn (bốn lựa chọn) · lần nạp trước · số trong cột, chéo với tiêu đề nói khác → AC-1, AC-3, AC-6.
+- Trục cột trộn: mọi ô cùng cách viết · lẫn số ghi đủ đồng · dưới 5 giá [thước CE: ngưỡng 5 giá của câu hỏi «xa các giá khác»] → AC-1, AC-2.
+- Trục chỗ thấy: Xem trước (đọc được, bị hỏi, tự ghi đơn vị) · Bảng hàng · giá chốt giữ ở lần nạp → AC-8, AC-9.
+- Cắt ngang: hai cột giá, nhiều lượt ghi, câu trả lời → AC-6, AC-8.
+
+## Out of scope
+
+- OOS-1 — Thêm lựa chọn «Nghìn đồng» ở khối «Tệp này nói về đâu?»: cần đổi ontology, nhãn và migration.
+- OOS-2 — Đổi ngoại tệ sang đồng.
+- OOS-3 — Tự tính giá cả căn từ giá mỗi m².
+- OOS-4 — «Giá bán» không ghi đơn vị, cả cột đều là số như 4.650.000: vẫn ghi 4,65 triệu như hôm nay; từ nay Xem trước nói rõ «đọc là 4,65 triệu».
+- OOS-5 — Giá đã ghi sai từ các lần nạp trước: máy không tự sửa.
+- OOS-6 — Dán vào Bảng hàng và màn sửa giá: vẫn đọc như hôm nay.
+
+## Notes
+
+- **Hỏi-1, khuyến nghị (a):** cột ghi rõ «nghìn đồng» thì (a) máy tự nhân 1.000 khi giá ra từ 1 tới 100 tỷ, và Xem trước hiện «đọc là …» ở mọi ô số
+  trần (AC-2, AC-9); hay (b) hỏi từng ô, không đổi màn. Rủi ro của (a): tệp căn thuê ghi «Giá (nghìn đồng)», không có chữ thuê, mà gõ đủ
+  25.000.000 thì hôm nay đúng 25 triệu, sau hàng này thành 25 tỷ; người nạp thấy «đọc là 25 tỷ» ở Xem trước và chọn «Đồng, viết đủ số» là đúng lại.
+  Giá của (b): mỗi giá khác nhau trong cột là một câu hỏi, vì khối đơn vị giá chưa có lựa chọn «Nghìn đồng».
+- **Hỏi-2, khuyến nghị (a): hàng này đổi một câu đã ký.** AC-6 của `nap-tep-boi-canh-va-bo-sung` ghi «ô tự ghi đơn vị thì theo đơn vị của ô». (a) Đổi:
+  cột mỗi m² có ô «75 triệu» thì hỏi, kể cả khi đã chọn «Đồng» (AC-3). (b) Giữ câu cũ: 75 triệu vẫn thành giá cả căn, không ai được hỏi.
+- **Hỏi-3, khuyến nghị (a): hai mốc số do máy chọn.** (a) Số trần tới 100 triệu ở cột triệu, tỷ, ngoại tệ thì hỏi; ô tới 500 triệu ở cột mỗi m² thì hỏi.
+  (b) Hỏi rộng hơn, tới 1 tỷ ở cả hai chỗ. Giá của (a): ô 850.000.000 ở cột USD vẫn đọc là 850 triệu đồng, ô «600 triệu» ở cột mỗi m² vẫn là giá cả
+  căn. Giá của (b): ô ghi đủ 850.000.000 đang đọc đúng ở cột triệu bị hỏi, và trái bài đã ký ghim 980 triệu ở cột mỗi m² là giá cả căn.
+- Người nạp sửa phần máy đoán: chọn đơn vị cho cả tệp ở khối «Tệp này nói về đâu?», rồi Xem trước lại. Một ô đã đọc thì không sửa riêng ở bước nạp; sửa
+  trên Bảng hàng sau khi áp, hoặc hoàn tác lần nạp.
+- Xem trước chỉ vẽ 50 dòng đầu, như hôm nay. Ô đoán nhầm nằm sau dòng 50 thì không thấy ở bước này.
+- Hàng này gỡ ba giới hạn chủ kho đã đọc ở Cổng Bằng chứng của `nap-tep-boi-canh-va-bo-sung`: «Giá (ĐVT: tỷ)» còn bị hỏi; cột thuế, phí đọc 2 thành 2 tỷ;
+  số trần từ một triệu đọc là đồng kể cả dưới «$» hay «nghìn đồng». Căn cứ: lời «Mở cả hai» 23/12.
+- **Tần suất trên tệp thật: chưa đếm được** (24/12). Kho và ghi chú của đợt không giữ tệp thật nào. Bảng đầu nói điều gì xảy ra khi gặp lỗi, chưa nói lỗi
+  thường gặp tới đâu.
+- Một dòng chữ mới trên màn: «đọc là …». Không thêm nhãn, quyền, bảng hay migration.
