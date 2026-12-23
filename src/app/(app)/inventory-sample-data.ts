@@ -100,7 +100,7 @@ export function sampleInventoryData(): InventoryData {
       ...kindFieldsOf(u),
       upi: u.upi,
       unitNumber: u.unitNumber,
-      buildingName: u.buildingName,
+      ...(u.buildingName !== undefined ? { buildingName: u.buildingName } : {}),
       ...(u.subdivisionName ? { subdivisionName: u.subdivisionName } : {}),
       ...(complexOf.get(u.subdivisionKey) ? { complexName: complexOf.get(u.subdivisionKey) } : {}),
       ...(u.floor !== undefined ? { floor: u.floor } : {}),

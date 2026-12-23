@@ -142,6 +142,8 @@ export interface ComparablesView {
   subjectNet: number | null;
   scope: ComparableScope;
   buildingName: string | null;
+  /** Row DT-9: the unit is in the catalog and stands in no row, so no unit shares its building. Absent for any other. */
+  noRow?: true;
   bedrooms: number | null;
   items: ComparableView[];
 }

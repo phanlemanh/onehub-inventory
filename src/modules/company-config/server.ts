@@ -51,6 +51,9 @@ export {
   type Write,
 } from "./store";
 
+// Row NT-D: one pass that matches many waiting units at a time in a company.
+export { holdMatches, MatchesBusyError, pressAgain } from "./match-hold";
+
 export {
   readFeeSchedule,
   saveFeeSchedule,

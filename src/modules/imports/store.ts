@@ -19,6 +19,7 @@ import {
   type FieldDraft,
 } from "@/modules/company-config";
 import {
+  holdMatches,
   learnFromImport,
   lookupManyInCompany,
   readLayer,
@@ -281,6 +282,8 @@ export async function openImport(
   },
   people: { importedBy: string; listAgentUserId: string },
 ): Promise<OpenResult> {
+  // Before the units the preview matches and the projects made after it (company-config match-hold.ts).
+  await holdMatches(c as never, "import");
   const marked = await previewImport(c, input, input.choices);
   if (!marked.canApply) return { ok: false, problem: "blocked-cells" };
   const got: Counts = { ...marked.counts, createCount: marked.createCount };
@@ -414,6 +417,8 @@ export async function writeBatch(
     Array.from({ length: input.batchNo }, (_, b) => b).some((b) => !run.batches_done.includes(b))
   )
     return { ok: false, problem: "batches-missing" };
+  // Two imports at once never make two open listings of one unit: the second reads what the first one wrote.
+  await holdMatches(c as never, "import");
   const runAs = savepointRun(c);
   // Rows the person left out are counted in the whole file; this batch reads them at its own place (S4-r1 t8).
   const skipRows = (input.choices.skipRows ?? [])
@@ -889,6 +894,8 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   const run = await lockRun(c, runId);
   if (!run) return { ok: false, problem: "not-found" };
   if (run.status === "undone") return { ok: false, problem: "already-undone" };
+  // Before the listings and the units it takes back, the order an import writes them in (match-hold.ts).
+  await holdMatches(c as never, "import");
   const runAs = savepointRun(c);
   const { removed, kept, keptCodes } = await removeImportListings(c, runId);
   const l = run.learned;

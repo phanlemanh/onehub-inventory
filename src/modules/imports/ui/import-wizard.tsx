@@ -75,7 +75,11 @@ type Table = {
   /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
   borrowed?: { index: number; sheet: string }[];
 };
-type Banner = "offline" | "changed" | "failed" | null;
+type Banner = "offline" | "changed" | "failed" | "busy" | null;
+
+/** Another import of the company held the units longer than the server waits: nothing is wrong, and a later press goes through. */
+const isBusy = (r: { status: number; body: unknown }) =>
+  r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 export async function answer<T>(
@@ -316,6 +320,7 @@ export function ImportWizard({
     if (open.status === 0) return (setBanner("offline"), null);
     if (open.status === 409)
       return (setBanner("changed"), void refresh(table, choices, "changed"), null);
+    if (isBusy(open)) return (setBanner("busy"), null);
     if (open.status !== 201 || !open.body) return (setBanner("failed"), null);
     return open.body.id;
   }
@@ -388,7 +393,8 @@ export function ImportWizard({
               className="flex items-center justify-between gap-3"
             >
               <span>{C[banner]}</span>
-              {table ? (
+              {/* «Thử lại» here reads the preview again; a busy company is met by pressing «Áp», which stays where it is. */}
+              {table && banner !== "busy" ? (
                 <Button variant="outline" size="sm" onClick={() => void refresh(table, choices)}>
                   {C.retry}
                 </Button>
@@ -756,7 +762,7 @@ export function ApplyBatches(props: {
   newFieldColumns: number[];
   open: () => Promise<string | null>;
   onBusy: (b: boolean) => void;
-  onBanner: (b: Banner) => void;
+  onBanner: (b: null) => void;
   onDone: (r: { id: string; created: number; learned: LearnedItem[] }) => void;
 }) {
   // The import opened and how far it got: a batch that fails keeps both, so «Thử lại» sends that very batch again on
@@ -767,7 +773,7 @@ export function ApplyBatches(props: {
     created: number;
     learned: LearnedItem[];
   } | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | "reopen" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
@@ -823,7 +829,9 @@ export function ApplyBatches(props: {
             ? "offline"
             : res.status === 409 && error === "table-changed"
               ? "reopen"
-              : "server",
+              : isBusy(res)
+                ? "busy"
+                : "server",
         );
         return props.onBusy(false);
       }
@@ -859,6 +867,7 @@ export function ApplyBatches(props: {
             Math.min(progress.next * BATCH, props.table.rows.length),
             props.table.rows.length,
             failed === "offline",
+            failed === "busy",
           )}
         </p>
         <Button variant="outline" disabled={writing} onClick={() => void run()}>
@@ -879,8 +888,13 @@ export function ApplyBatches(props: {
 /** Undo a whole import. */
 function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }) {
   // The undo is one transaction: when it fails nothing was removed, and the screen says so with «Thử lại» right here.
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | null>(null);
+  // It waits its turn beside another import of the company: said in words, one press at a time, the focus kept.
+  const [undoing, setUndoing] = useState(false);
+  const waiting = { disabled: undoing, focusableWhenDisabled: true, onClick: () => void run() };
+  const words = (idle: string) => <span aria-live="polite">{undoing ? C.undoing : idle}</span>;
   async function run() {
+    setUndoing(true);
     const r = await answer<{ keptCodes?: string[] }>(
       fetch(`/api/v1/imports/${props.id}/undo`, {
         method: "POST",
@@ -888,19 +902,20 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
         body: "{}",
       }),
     );
+    setUndoing(false);
     if (r.status === 200) return (setFailed(null), props.onDone(r.body?.keptCodes ?? []));
-    setFailed(r.status === 0 ? "offline" : "server");
+    setFailed(r.status === 0 ? "offline" : isBusy(r) ? "busy" : "server");
   }
   return failed ? (
     <div role="alert" data-state="hoan-tac-loi" className="flex items-center gap-3">
-      <p>{failed === "offline" ? C.undoOffline : C.undoFailed}</p>
-      <Button variant="outline" size="sm" onClick={() => void run()}>
-        {C.retry}
+      <p>{{ offline: C.undoOffline, busy: C.undoBusy, server: C.undoFailed }[failed]}</p>
+      <Button variant="outline" size="sm" {...waiting}>
+        {words(C.retry)}
       </Button>
     </div>
   ) : (
-    <Button variant="outline" onClick={() => void run()}>
-      {C.undo}
+    <Button variant="outline" {...waiting}>
+      {words(C.undo)}
     </Button>
   );
 }
