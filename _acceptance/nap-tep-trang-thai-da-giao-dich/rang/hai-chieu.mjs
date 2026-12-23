@@ -51,18 +51,6 @@ const PAIRS = [
     edits: [[`${IMPORTS}/table.ts`, "  ...(before.names ? { names: before.names } : {}),\n", ""]],
   },
   {
-    eval: "E3",
-    name: "ô lỗi công thức là lời của tệp",
-    red: "a formula's error was asked about",
-    edits: [[`${IMPORTS}/table.ts`, 'const isStatusError = statusAt >= 0 && row[statusAt]!.why === "formula-error";', "const isStatusError = false as boolean;"]],
-  },
-  {
-    eval: "E3",
-    name: "chỉ vá vế trạng thái, bỏ vế lý do ngừng",
-    red: "a formula's error was asked about",
-    edits: [[`${IMPORTS}/table.ts`, "if (statusAt >= 0 && !isStatusError) {", "if (statusAt >= 0) {"]],
-  },
-  {
     eval: "E4",
     name: "không chuyển chữ của tệp sang lịch sử",
     red: "the word of the file is lost",

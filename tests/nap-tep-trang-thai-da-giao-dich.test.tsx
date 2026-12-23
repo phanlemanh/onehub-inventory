@@ -26,7 +26,7 @@ import { saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
 import { KNOWN_STATUS_PHRASES, saysOnlyStatus } from "@/modules/imports/status-written";
-import { keptCellsOf, writtenValueOf } from "@/modules/imports/table";
+import { writtenValueOf } from "@/modules/imports/table";
 import { VALUE_CONCEPTS, type StandardTarget, type Target } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
@@ -829,18 +829,6 @@ describe("AC-2 · the question says what an import can set, and no rule of a row
               );
             }
   };
-
-  it.each(["#REF!", "#N/A"])("%s asks nothing and stays on the record", (error) => {
-    const asked: string[] = [];
-    const lost: string[] = [];
-    everyRow(error, (t, choices, rows, said) => {
-      if (t.cells[0]![1]!.mark === "ask") asked.push(said);
-      if (!keptCellsOf(t, rows).some((k) => k.col === 1 && k.why === "formula-error"))
-        lost.push(said);
-    });
-    expect(asked, "a formula's error was asked about").toEqual([]);
-    expect(lost, "a formula's error left the record").toEqual([]);
-  });
 
   it.each(["Đã bán", "Đang giao dịch", "Sold"])(
     "%s keeps its box, whatever was answered",

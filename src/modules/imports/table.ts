@@ -580,14 +580,8 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         choice: choices.values[valueKey(c.index, text)],
       });
     });
-    // A formula's error in the status column says nothing: it is never the file's word against a proposal, and no rule
-    // takes its place, so it asks nothing and stays on the import's record (row NT-A, AC-7).
-    const isStatusError = statusAt >= 0 && row[statusAt]!.why === "formula-error";
     // What the file's status column says, before the rules below change the cell.
-    let written =
-      statusAt >= 0 && !isStatusError && (raw[statusAt] ?? "").trim() !== ""
-        ? row[statusAt]
-        : undefined;
+    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     // Row NT-S: the reason a person gave for this row, read only where the file gives none (AC-7).
@@ -641,7 +635,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       // row's own status cell asks, for that row alone (Q11).
       const accepted = choices.proposals?.sold === true;
       if (accepted && against) {
-        if (statusAt >= 0 && !isStatusError) {
+        if (statusAt >= 0) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
