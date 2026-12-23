@@ -1,13 +1,14 @@
 // E3 (AC-3): nothing a test asserts is loosened, and nothing retries, skips or stretches a test.
-// Usage: node kiem-diff.mjs [--base <rev>] [--tep <repo path>=<copy>]...
+// Usage: node kiem-diff.mjs [--base <rev>] [--at <rev>] [--tep <repo path>=<copy>]...
 // Compares every file this branch changes, outside this dossier and wiki/log/, with the merge-base of HEAD and
-// origin/main, line by line (diff -U0). Files: only the three test files of the dossier. No removed line may hold
+// origin/main, line by line (diff -U0). Once the row is on main, chay.sh gives --base and --at: the main it was merged
+// into and the merge itself, so what other rows change later never shows up here. Files: only the three test files of the dossier. No removed line may hold
 // `expect(`; no added line may hold retries, test.slow, describe.configure, setTimeout(, .skip(, .fixme( or .only(.
 // A copy given with --tep stands in for the file, so a red side can be read without touching the tree.
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: …» per line or file out of bounds; 2 when there is nothing of the
 // branch's own to read.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SLUG = "thong-bao-khong-che-menu";
@@ -31,6 +32,7 @@ const git = (...a) =>
 // this branch's change. Once the branch is in main there is nothing of its own to read.
 const head = git("rev-parse", "HEAD").trim();
 const base = opt("--base") ?? git("merge-base", "HEAD", "origin/main").trim();
+const at = opt("--at");
 if (base === head && !opt("--base")) {
   console.error("kiem-diff: không còn thay đổi riêng để soi (nhánh đã nằm trong origin/main)");
   process.exit(2);
@@ -45,7 +47,7 @@ const EXEMPT = [`_acceptance/${SLUG}/`, "wiki/log/"];
 const ADDED_BAD = /retries|test\.slow|describe\.configure|setTimeout\(|\.skip\(|\.fixme\(|\.only\(/;
 const REMOVED_BAD = /expect\(/;
 
-const changed = git("diff", "--name-only", base, "--")
+const changed = git("diff", "--name-only", base, ...(at ? [at] : []), "--")
   .split("\n")
   .filter((f) => f && !EXEMPT.some((p) => f.startsWith(p)));
 const files = [...new Set([...changed, ...Object.keys(copies)])];
@@ -65,7 +67,16 @@ for (const f of files) {
     before = "";
   }
   writeFileSync(a, before);
-  const b = copies[f] ?? join(root, f);
+  let b = copies[f] ?? join(root, f);
+  if (at && !copies[f]) {
+    b = join(out, "kiem-diff.b");
+    rmSync(b, { force: true });
+    try {
+      writeFileSync(b, git("show", `${at}:${f}`));
+    } catch {
+      // Not in that tree: read as deleted just below.
+    }
+  }
   // A deleted file is the strongest loosening there is: never read it as «no line changed».
   if (!existsSync(b)) {
     errors.push(`ngoài phép: ${f}: tệp bị xoá`);

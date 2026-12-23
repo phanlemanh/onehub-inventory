@@ -16,6 +16,13 @@ WORLD=tests/e2e-db/anh-can-the-gioi.ts
 CHE=tests/e2e-db/thong-bao-che-menu.spec.ts
 RF5_TITLE="Review Focus 5"
 CHE_TITLE="a notice over a menu item"
+# What the row is compared with: the branch point, or once the row is on main, the main it was merged into.
+GOP=$(git log -s --first-parent --diff-merges=first-parent --diff-filter=A --format=%H -1 refs/remotes/origin/main -- "$CHE")
+if [ -n "$GOP" ]; then
+  BASE=$(git rev-parse "$GOP^1") SO=(--base "$BASE" --at "$GOP")
+else
+  BASE=$(git merge-base HEAD refs/remotes/origin/main) SO=()
+fi
 
 # do_do <label> <pinned text> <command...>: the command must exit 1 and print the pinned text.
 do_do() {
@@ -76,10 +83,10 @@ case "${1:-}" in
     exit "$code"
     ;;
   E3)
-    node "$R/kiem-diff.mjs"
+    node "$R/kiem-diff.mjs" ${SO[@]+"${SO[@]}"}
     code=$?
     [ "$code" = 0 ] || exit "$code"
-    node "$R/two-way.mjs" || exit 1
+    node "$R/two-way.mjs" ${SO[@]+"${SO[@]}"} || exit 1
     ;;
   E4)
     # The cover needs DT-2's record footer. DT-2's code reaches main in the same pull request as its dossier, and its
@@ -97,11 +104,11 @@ case "${1:-}" in
     node "$R/bao.mjs" "$OUT/e4-rf5-1440.json" --nhom "RF5 1440" --du-an 1440 --ten "$RF5_TITLE" --can 20 || fail=1
     node "$R/bao.mjs" "$OUT/e4-rf5-360.json" --nhom "RF5 360" --du-an 360 --ten "$RF5_TITLE" --can 5 || fail=1
     node "$R/bao.mjs" "$OUT/e4-che-1440.json" --nhom "che-menu 1440" --du-an 1440 --ten "$CHE_TITLE" --can 10 || fail=1
-    # Control, information only: the old Review Focus 5 (as at the merge-base), same tree, same machine. It runs from a
+    # Control, information only: the old Review Focus 5 (as at $BASE), same tree, same machine. It runs from a
     # copy beside the real file and the copy is always taken away again.
     COPY=tests/e2e-db/rf5-doi-chung-k.spec.ts
     trap 'rm -f "$COPY"' EXIT
-    if git show "$(git merge-base HEAD origin/main):$RF5" >"$COPY" 2>/dev/null; then
+    if git show "$BASE:$RF5" >"$COPY" 2>/dev/null; then
       pw e4-doi-chung "$COPY" -g "$RF5_TITLE" --project=1440 --repeat-each=20 >/dev/null
       node "$R/bao.mjs" "$OUT/e4-doi-chung.json" --doi-chung --nhom "RF5 cũ" --du-an 1440 --ten "$RF5_TITLE" --can 20
     else

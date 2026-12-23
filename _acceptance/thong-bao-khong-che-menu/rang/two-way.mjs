@@ -1,7 +1,7 @@
 // E3 (AC-3), the red side of kiem-diff.mjs: the matrix written ahead in evals.yaml, ten copies each broken in one way.
 // Every copy must make kiem-diff exit 1 with its pinned message; the copy left as it is must keep it at 0. A measure
 // that never went red proves nothing. Copies live under .acceptance-runs/<slug>/two-way/; the tree is not touched.
-// Usage: node two-way.mjs   → exit 0 «two-way: 10/10 chiều đỏ đúng thông điệp», or 1 naming the direction that failed.
+// Usage: node two-way.mjs [--base <rev> --at <rev>]   (both passed on to kiem-diff; the copies are then made from <at>)   → exit 0 «two-way: 10/10 chiều đỏ đúng thông điệp», or 1 naming the direction that failed.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,7 +17,12 @@ const RF5 = "tests/e2e-db/san-sang-ban.spec.ts";
 const WORLD = "tests/e2e-db/anh-can-the-gioi.ts";
 const CHE = "tests/e2e-db/thong-bao-che-menu.spec.ts";
 const CONFIG = "_acceptance/config.yaml";
-const read = (f) => readFileSync(join(root, f), "utf8");
+const passed = process.argv.slice(2);
+const at = passed.includes("--at") ? passed[passed.indexOf("--at") + 1] : undefined;
+const read = (f) =>
+  at
+    ? execFileSync("git", ["show", `${at}:${f}`], { cwd: root, encoding: "utf8", maxBuffer: 64 << 20 })
+    : readFileSync(join(root, f), "utf8");
 const append = (f, line) => `${read(f).replace(/\n?$/, "\n")}${line}\n`;
 const dropFirst = (f, needle) => {
   const lines = read(f).split("\n");
@@ -42,7 +47,7 @@ const ways = [
 
 const run = (file, copy) => {
   try {
-    const stdout = execFileSync("node", [join(here, "kiem-diff.mjs"), "--tep", `${file}=${copy}`], {
+    const stdout = execFileSync("node", [join(here, "kiem-diff.mjs"), ...passed, "--tep", `${file}=${copy}`], {
       cwd: root,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
