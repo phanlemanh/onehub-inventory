@@ -160,6 +160,29 @@ function judgeControls() {
   caseLess.reports[2].testResults[3].assertionResults = [];
   const notNumber = made();
   notNumber.phan[0].giay = NaN;
+  // One half alone is wrong, and the message must name that half: a check that reads one half passes the pairs above.
+  const slowHalf = (ten) => ({ ...made(), phan: made().phan.map((p) => (p.ten === ten ? { ...p, giay: 70.1 * 60 } : p)) });
+  const fewShared = (half) => {
+    const m = made();
+    for (const t of m.reports[half].testResults.slice(0, 6)) delete m.moc.giay_tung_tep[t.name];
+    return m;
+  };
+  const oneCase = (half, change) => {
+    const m = made();
+    change(m.reports[half].testResults[3].assertionResults);
+    return m;
+  };
+  // Written out, not read from HALVES: a control that reads the list it guards goes blind with it.
+  const halves = [["bai-db-1", "1"], ["cach-ly-bai-db", "2"]].flatMap(([ten, half]) => [
+    [`only ${ten} takes 70.1 minutes`, slowHalf(ten), `HP-6 HONG: too long: ${ten} `],
+    [`only ${ten} shares 19 files`, fewShared(half), `HP-6 HONG: cannot scale: ${ten} shares 19 `],
+    ...["failed", "skipped", "pending"].map((s) => [
+      `a case ${s} in half ${half}`, oneCase(half, (a) => (a[0].status = s)), "HP-6 HONG: case not passed",
+    ]),
+    [`a case run twice in half ${half}`, oneCase(half, (a) => a.push({ ...a[0] })), "HP-6 HONG: case too many"],
+    [`a case of half ${half} that HEAD does not have`, oneCase(half, (a) => a.push({ ...a[0], title: "la" })), "HP-6 HONG: case too many"],
+  ]);
+  const strange = { ...made(), phan: [...made().phan, { ten: "phan-la", ket_luan: "success", giay: 60 }] };
   return [
     ["a green run", made(), null],
     ["exactly 70 minutes", made({ minutes: 70 }), null],
@@ -172,6 +195,8 @@ function judgeControls() {
     ["19 shared files", made({ files: 19 }), "HP-6 HONG: cannot scale"],
     ["20 shared files", made({ files: 20 }), null],
     ["seconds that are not a number", notNumber, "HP-6 HONG: cannot scale"],
+    ["a part the plan does not have", strange, "HP-6 HONG: strange part"],
+    ...halves,
   ].map(([name, data, want]) => [name, judge(data), want]);
 }
 
@@ -252,7 +277,7 @@ if (!existsSync(join(DO, "luot-ci/luot.json"))) {
   process.exit(1);
 }
 const luot = load("luot-ci/luot.json");
-console.log(`luot-ci: run ${luot.lan_chay}, ${luot.nhanh.slice(0, 9)} into ${luot.main.slice(0, 9)}`);
+console.log(`luot-ci: run ${luot.lan_chay}, attempt ${luot.lan_thu}, ${luot.nhanh.slice(0, 9)} into ${luot.main.slice(0, 9)}`);
 const found = [
   ...stale(ROOT, luot),
   ...judge(

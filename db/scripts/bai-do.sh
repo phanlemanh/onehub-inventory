@@ -138,4 +138,9 @@ for l in "${lenh[@]}"; do
   fi
 done
 echo "bai-do: $dat/${#lenh[@]} lenh dat"
-[ "$dat" -eq "${#lenh[@]}" ]
+# The red tests of a half without a report were never run again: the last line says so, and the run is not a pass.
+if [ "$thieu_nua" != "" ]; then
+  echo "bai-do: chua du: thieu bao cao bai-db-$thieu_nua.json"
+fi
+[ "$dat" -eq "${#lenh[@]}" ] || exit 1
+[ "$thieu_nua" = "" ] || exit 2

@@ -265,6 +265,45 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
     put("e2e-db-cach-ly-bai-db", "bai-db-2.json", whole.replaceAll("do (1)", "do (2)"));
     return d;
   }
+  /** The report of a green run: the same test file, its red test not selected. */
+  let greenReport = "";
+  beforeAll(() => {
+    const out = join(tempDir("bai-do-vt-xanh-"), "bai-db.json");
+    const v = sh("npx", [
+      "vitest",
+      "run",
+      "--root",
+      vt,
+      "--globals",
+      "-t",
+      "^nhom > xanh$",
+      "--reporter=json",
+      `--outputFile.json=${out}`,
+    ]);
+    expect(v.code, v.err).toBe(0);
+    greenReport = readFileSync(out, "utf8");
+    expect(greenReport).toContain('"passed"');
+  }, 60_000);
+
+  /** bai-do.sh run for real on `folder`: Postgres is not prepared, and `npx` answers with `code` and runs nothing. */
+  function runFor(folder: string, code: number, edit: (s: string) => string = (s) => s): Ran {
+    const d = copyWorld(edit);
+    writeFileSync(join(d, "db/scripts/ci-db.sh"), "exit 0\n");
+    const bin = tempDir("bai-do-npx-");
+    writeFileSync(join(bin, "npx"), `#!/bin/sh\nexit ${code}\n`);
+    chmodSync(join(bin, "npx"), 0o755);
+    return sh(
+      "bash",
+      [join(d, "db/scripts/bai-do.sh"), folder],
+      { PATH: `${bin}:${process.env.PATH ?? ""}` },
+      d,
+    );
+  }
+  const lastLine = (r: Ran) => r.out.trim().split("\n").at(-1);
+  const PATHS = {
+    "1": "e2e-db-bai-db-1/bai-db-1.json",
+    "2": "e2e-db-cach-ly-bai-db/bai-db-2.json",
+  } as const;
   const wanted = () =>
     ["1", "2"].map(
       (n) => `npx vitest run -c vitest.db.config.ts ${vitestFile()} -t '^nhom > do \\(${n}\\)$'`,
@@ -274,6 +313,52 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
     const r = sh("bash", ["db/scripts/bai-do.sh", twoHalves(), "--in"]);
     expect(r.code).toBe(0);
     expect(r.out.trim().split("\n")).toEqual(wanted());
+    expect(r.err).not.toContain("thieu bao cao");
+  });
+
+  it("both halves there, every red test green when run again: all pass, no half is called missing", () => {
+    const r = runFor(twoHalves(), 0);
+    expect(lastLine(r)).toBe("bai-do: 2/2 lenh dat");
+    expect(r.out + r.err).not.toContain("thieu bao cao");
+    expect(r.code).toBe(0);
+  });
+
+  it("both halves green: 'khong co bai do', exit 0, no half is called missing", () => {
+    const d = twoHalves();
+    for (const path of Object.values(PATHS)) writeFileSync(join(d, path), greenReport);
+    const r = runFor(d, 0);
+    expect(r.out.trim()).toBe("bai-do: khong co bai do");
+    expect(r.err).not.toContain("thieu bao cao");
+    expect(r.code).toBe(0);
+  });
+
+  it.each(["1", "2"] as const)(
+    "half %s left no report, the red test of the other green when run again: not a pass, and the last line says which",
+    (n) => {
+      const d = twoHalves();
+      rmSync(join(d, PATHS[n]));
+      const r = runFor(d, 0);
+      expect(r.out).toContain("bai-do: 1/1 lenh dat");
+      expect(lastLine(r)).toBe(`bai-do: chua du: thieu bao cao bai-db-${n}.json`);
+      expect(r.code).toBe(2);
+    },
+  );
+
+  it("half 2 left no report and the red test is red again: exit 1, and the last line still says which half", () => {
+    const d = twoHalves();
+    rmSync(join(d, PATHS["2"]));
+    const r = runFor(d, 1);
+    expect(r.out).toContain("bai-do: 0/1 lenh dat");
+    expect(lastLine(r)).toBe("bai-do: chua du: thieu bao cao bai-db-2.json");
+    expect(r.code).toBe(1);
+  });
+
+  it("break: a copy that always calls half 2 missing is caught by a run with both halves", () => {
+    const blind = (s: string) => s.replace('"" | *1*2* | *2*1*) ;;', '"") ;;');
+    expect(blind(readFileSync(join(ROOT, "db/scripts/bai-do.sh"), "utf8"))).toContain('"") ;;');
+    const r = runFor(twoHalves(), 0, blind);
+    expect(r.code).toBe(2);
+    expect(r.out + r.err).toContain("thieu bao cao");
   });
 
   it.each([
@@ -291,10 +376,7 @@ describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
   it("one half green, the other without a report: exit 2, never 'khong co bai do'", () => {
     const d = tempDir("bai-do-mot-nua-");
     mkdirSync(join(d, "e2e-db-bai-db-1"));
-    writeFileSync(
-      join(d, "e2e-db-bai-db-1/bai-db-1.json"),
-      JSON.stringify({ testResults: [{ name: vitestFile(), assertionResults: [] }] }),
-    );
+    writeFileSync(join(d, "e2e-db-bai-db-1/bai-db-1.json"), greenReport);
     const r = sh("bash", ["db/scripts/bai-do.sh", d]);
     expect(r.code).toBe(2);
     expect(r.err).toContain("bai-do: thieu bao cao bai-db-2.json");

@@ -6,7 +6,9 @@
 //   - no added line skips, retries or shards a test, or raises a time limit.
 //   node _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs [--goc <ref>]   base: merge-base of origin/main, or of <ref>
 // Before the verdict it runs four broken copies of the change, each pinned to its message: a control that is not caught
-// is red. Once the branch is in main there is no difference to read: then it checks the lines of ci.yml, and says so.
+// is red. Once this row is in main (the base has every new line of ci.yml and none of the old ones), a difference belongs
+// to a later row: then it checks that HEAD keeps the lines of ci.yml, and says so. A base with only some of them is not
+// that case, and gets the whole check.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -158,6 +160,22 @@ function problems({ base, head, hunks }) {
   return out;
 }
 
+/** This row's lines that a ci.yml misses, and the old ones it still has. */
+function notAgreed(ci, hunks) {
+  const lines = ci.split("\n");
+  return [
+    ...hunks.flatMap((x) => x.add).filter((l) => !lines.includes(l)),
+    ...hunks.flatMap((x) => x.del).filter((l) => lines.includes(l)),
+  ];
+}
+
+/** Is this row in the base already, and every reason HEAD is not as agreed. */
+function verdict(change) {
+  if (notAgreed(change.base.get(CI) ?? "", change.hunks).length > 0) return { later: false, out: problems(change) };
+  const bad = notAgreed(change.head.get(CI) ?? "", change.hunks);
+  return { later: true, out: bad.map((l) => `HP-8 HONG: ci.yml differs from the design: ${l.trim()}`) };
+}
+
 /** The change with one file of HEAD edited; the edit must bite. */
 function broken(change, file, edit) {
   const before = change.head.get(file) ?? "";
@@ -187,6 +205,26 @@ const SAMPLES = [
   ...['const only = files[0];', "# a red first part does not skip the second", 'expect(t.status === "skipped").toBe(true);'].map((l) => [l, false]),
 ];
 
+/** Branches opened after this row is in main, made here: their base has a ci.yml with the design's lines. */
+function laterControls(hunks) {
+  const old = `on: push\n${hunks.map((x) => x.del.join("\n")).join("\n    # between\n")}\n`;
+  const now = `on: push\n${hunks.map((x) => x.add.join("\n")).join("\n    # between\n")}\n`;
+  const add = hunks.flatMap((x) => x.add);
+  const without = (l) => now.replace(`${l}\n`, "");
+  const at = (from, to, more = []) => ({ base: new Map([[CI, from]]), head: new Map([[CI, to], ...more]), hunks });
+  const differs = "HP-8 HONG: ci.yml differs from the design";
+  return [
+    ["a later branch that edits a test of this row", at(now, now, [["tests/ci-db.test.ts", "// a remark\n"]]), true, null],
+    ["a later branch that changes another line of ci.yml", at(now, `${now}# a later row\n`), true, null],
+    ...add.map((l, i) => [`a later branch that drops new line ${i + 1} of ci.yml`, at(now, without(l)), true, differs]),
+    ["a later branch that puts an old line back", at(now, `${now}${hunks[0].del[0]}\n`), true, differs],
+    ["a base with the old lines, and a test skipped", at(old, now, [["tests/ci-db.test.ts", 'it.skip("x", f);\n']]), false,
+      "HP-8 HONG: loosened"],
+    ...add.map((l, i) => [`a base without new line ${i + 1}, and a test skipped`,
+      at(without(l), now, [["tests/ci-db.test.ts", 'it.skip("x", f);\n']]), false, "HP-8 HONG: loosened"]),
+  ];
+}
+
 const at = process.argv.indexOf("--goc");
 const ref = at > 0 ? process.argv[at + 1] : "origin/main";
 const base = git("merge-base", "HEAD", ref).trim();
@@ -199,17 +237,6 @@ if (counts.join() !== "3,4") {
 }
 console.log(`khong-noi: ${head.slice(0, 9)} against ${base.slice(0, 9)} (${ref})`);
 
-if (base === head) {
-  const lines = show("HEAD", CI).split("\n");
-  const bad = [
-    ...hunks.flatMap((x) => x.add).filter((l) => !lines.includes(l)),
-    ...hunks.flatMap((x) => x.del).filter((l) => lines.includes(l)),
-  ];
-  for (const l of bad) console.log(`HP-8 HONG: ci.yml differs from the design: ${l.trim()}`);
-  console.log("khong-noi: the branch is in main, no difference to read: only the lines of ci.yml were checked");
-  process.exit(bad.length > 0 ? 1 : 0);
-}
-
 const changed = git("diff", "--name-only", "--no-renames", base, "HEAD").split("\n").filter(Boolean);
 // The files the controls edit are read even when this change leaves them alone.
 const wanted = [...new Set([...changed, ...CONTROLS.map((c) => c[1])])];
@@ -217,7 +244,15 @@ const read = (rev) => new Map(wanted.map((f) => [f, LOCKED.test(f) || SCANNED.te
 const change = { base: read(base), head: read("HEAD"), hunks };
 
 let red = false;
-for (const [name, file, edit, want] of CONTROLS) {
+for (const [name, made, later, want] of laterControls(hunks)) {
+  const got = verdict(made);
+  const ok = got.later === later && (want === null ? got.out.length === 0 : got.out.some((p) => p.startsWith(want)));
+  red ||= !ok;
+  console.log(`control (${name}): ${ok ? (want === null ? "green" : "red as it must be") : `WRONG: ${got.out[0] ?? "green"}`}`);
+}
+const { later, out: found } = verdict(change);
+// The next controls edit the difference this row makes. A later row's difference is not that one.
+for (const [name, file, edit, want] of later ? [] : CONTROLS) {
   // The control must add its message to what the real change gives.
   const before = new Set(problems(change));
   const got = problems(broken(change, file, edit)).filter((p) => !before.has(p) || p === want);
@@ -229,7 +264,10 @@ const wrong = SAMPLES.filter(([line, stop]) => LOOSE.some((re) => re.test(line))
 for (const [line] of wrong) console.log(`control (lines written here): WRONG on: ${line}`);
 if (wrong.length === 0) console.log(`control (${SAMPLES.length} lines written here): each stopped or let through as written`);
 red ||= wrong.length > 0;
-const found = problems(change);
 for (const p of found) console.log(p);
 if (red || found.length > 0) process.exit(1);
-console.log(`khong-noi: ok, ${changed.length} files changed, nothing loosened`);
+console.log(
+  later
+    ? "khong-noi: ok, this row is in the base: only its lines of ci.yml were checked"
+    : `khong-noi: ok, ${changed.length} files changed, nothing loosened`,
+);
