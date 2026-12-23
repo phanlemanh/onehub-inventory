@@ -18,7 +18,7 @@ const LISTINGS = "src/modules/listings";
 const PROJECT_TABLE = /\b(?:from|join|update|into)\s+(?:only\s+)?(catalog_nodes|company_pending_subdivisions)\b/i;
 // The old tests are compared with this fixed commit: main 3806429ea with rows ZL-1 (#399), NT-I (#418) and DT-6 merged,
 // which this branch is built on. It moves only in a commit that merges a newer base.
-const BASE = "d9c3f1450732f2425237ccb2d898680ce4e144e9";
+const BASE = "ec41c6e5f8ff9c19c4810d4956a4e44a967f77cc";
 const TEST_FILE = /^tests\/|\.(?:test|spec)\.tsx?$/;
 
 /** The first place a listings source reads a project table itself, or null. `sources` is path → text. */
