@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [company-zalo]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: _acceptance/noi-zalo-cua-san/design.md
@@ -143,3 +143,22 @@ Ngưỡng SỐNG của ô cơ hội (máy đề xuất từ câu «đạt khi» 
 - Tiêu chí viết theo lối khuyên. Chủ kho chọn khác thì máy sửa trước khi dựng: Hỏi-2 lối B đổi chữ «hộp» ở AC-1, AC-2, E1, E2;
   Hỏi-3 lối B hay C đổi chỗ nhìn ở AC-5, E5; Hỏi-5 lối khác thêm một ca vào AC-5.
 - Migration 064, số giám sát giữ. Phụ thuộc mới `zca-js` nằm riêng ở `services/zalo`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - SP-1: hai cửa riêng của dịch vụ nối Zalo nhìn qua được ranh giới sàn, chỉ đọc và sửa hai bảng kết nối Zalo; một lỗi ở đó có thể chạm trạng thái Zalo của sàn khác.
+  - Ngoài-1: Cách thử với Zalo thật có thể bị sửa sau lần chủ kho thử mà kết quả cũ vẫn được báo là đạt. Người dùng sản phẩm không thấy khác gì; người ký có thể tin bằng chứng mới hơn mức thật.
+  - Ngoài-2: Nếu sau này các bài kiểm hoặc bản Zalo giả bị nới lỏng, những kết quả đạt cũ vẫn có thể được giữ nguyên mà không chạy lại. Người dùng không thấy gì ngay, nhưng một lỗi về sau có thể lọt qua.
+  - Ngoài-3: Một vài quy tắc soát nhật ký thử, gồm cả mốc một phút, chưa từng được chứng minh là bắt được lỗi. Nếu quy tắc ấy hỏng, một lần thử chậm vẫn có thể được báo đạt.
+  - Ngoài-4: Các kịch bản dùng để thử với Zalo thật có thể được viết lại sau lần thử mà nhật ký cũ vẫn được chấp nhận. Người ký có thể không biết bằng chứng đã không còn khớp cách thử.
+  - Ngoài-5: Nếu lần thử với Zalo thật chạy trên bản đang sửa dở, nhật ký vẫn ghi như thể đã thử đúng bản được lưu. Chưa thấy dấu hiệu lần thử đã ghi bị như vậy.
+  - Ngoài-6: Phép soát lần thử thật không nhận ra khi chính cách thử bị đổi về sau, nên bằng chứng cũ vẫn được tính là đạt.
+  - Ngoài-8: Trong trường hợp hiếm có hai tin tới trong cùng một phút, lần thử thật có thể ghi là màn đã cập nhật dù màn đứng yên. Khi đó người quản trị sẽ thấy giờ tin gần nhất không đổi mà lần thử không báo.
+  - Ngoài-9: Người dùng vẫn thấy đúng chữ đã duyệt trên nút, nhưng cùng một thao tác có hai tên, và đổi tên trong từ điển thì nút không đổi theo.
+  - Ngoài-10: Hôm nay màn Zalo hiện đúng chữ, nhưng nếu sau này đổi tên trạng thái của tin rao thì chữ trên màn Zalo cũng đổi theo một cách sai.
+  - Ngoài-11: Nếu sản phẩm gặp lỗi hoặc phiên đăng nhập của quản trị đã hết, trang vẫn ghi «Đã nối» như cũ và lời báo hết phiên không hiện, nên quản trị sàn tưởng tin vẫn đang tới.
+  - Ngoài-12: Khi sản phẩm lỗi giữa lúc quét, hộp mã có thể đứng mãi ở «Đã quét» hoặc báo nhầm là dịch vụ Zalo chưa chạy, khiến người vận hành đi sửa sai chỗ.
+  - Ngoài-13: Người bấm «Đăng nhập» trên điện thoại vào những giây cuối của mã có thể bị báo «Mã đã hết hạn», và điện thoại có thể còn ghi một thiết bị mà sản phẩm không giữ.
+  - Ngoài-14: Nếu sản phẩm mất liên lạc đúng lúc vừa quét xong và kéo dài hơn một phút, kết nối mới sẽ thành «Hết phiên» và quản trị phải quét lại.
+  - Ngoài-15: Người dùng không thấy gì khác hôm nay; rủi ro là nếu sau này sản phẩm lỡ tính cả tin nhóm thì bài kiểm trọn vòng không phát hiện được.
+  - Ngoài-16: Một vài trạng thái ít gặp của màn Zalo chưa được kiểm ở màn hình nhỏ và chế độ tối, nên nếu chữ bị tràn hay khó đọc ở đó thì chưa ai biết.
+  - Ngoài-17: Nếu dòng «Tin gần nhất» hiện sai giờ, chẳng hạn lệch múi giờ, bài kiểm trọn vòng sẽ không bắt được.
+  - Ngoài-18: Nếu sau này nâng phiên bản thư viện Zalo mà cách nó báo sự kiện thay đổi, bài kiểm vẫn xanh và người dùng có thể gặp lỗi nối hoặc báo sai lý do hết phiên.
