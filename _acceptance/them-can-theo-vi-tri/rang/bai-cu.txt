@@ -10,7 +10,7 @@ unit	8	src/modules/listings/ui/record-parts/draft-keeper.test.tsx
 unit	5	src/modules/listings/ui/record-parts/draft-move.test.ts
 unit	25	src/modules/listings/ui/record-parts/draft-rules.test.ts
 unit	3	src/modules/listings/ui/record-parts/draft-save.test.tsx
-unit	14	src/modules/listings/ui/record-parts/draft-search.test.tsx
+unit	21	src/modules/listings/ui/record-parts/draft-search.test.tsx
 unit	21	src/modules/listings/ui/record-parts/draft-submit.test.ts
 unit	8	src/modules/listings/ui/record-parts/draft-suggest.test.ts
 unit	3	src/modules/listings/ui/record-parts/draft-summary.test.ts
@@ -25,12 +25,15 @@ unit	27	tests/them-can-gan-dung.test.ts
 unit	12	tests/them-can-kiem.test.ts
 unit	5	tests/them-can-mo-hinh.test.ts
 unit	55	tests/them-can-tren-luoi.test.ts
+unit	77	tests/vong-doi-thao-tac.test.ts
 db	48	tests/db/du-an-cho-khop.db.test.ts
 db	1	tests/db/nap-tep-ap-theo-lo.db.test.ts
 db	77	tests/db/nap-tep-boi-canh.db.test.ts
 db	40	tests/db/nhap-excel.db.test.ts
 db	9	tests/db/them-can-tren-luoi.db.test.ts
 db	16	tests/db/them-can.db.test.ts
+e2e	10	tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts
+e2e	6	tests/e2e-db/dat-va-duong-thap-tang.spec.ts
 e2e	13	tests/e2e-db/du-an-cho-khop.spec.ts
 e2e	13	tests/e2e-db/them-can-tren-luoi.spec.ts
 e2e	16	tests/e2e-db/them-can.spec.ts

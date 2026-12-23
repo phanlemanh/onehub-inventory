@@ -76,7 +76,7 @@ export function UnitCodeField({
     onChoose(sole, code, keeperOf(sole, result.keepers));
     setOpen(false);
   };
-  const { view, retry } = useUnitSearch(code, choosesSole);
+  const { view, retry } = useUnitSearch(code, choosesSole, byPlace);
   const typed = code.trim();
   const groups = suggestionGroups(view, typed, byPlace);
   const status = statusLine(view, typed, byPlace);
