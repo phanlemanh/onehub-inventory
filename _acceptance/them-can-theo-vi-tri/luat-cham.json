@@ -1,11 +1,9 @@
 {
  "ban": "482f143f4ce073dcffc564ab3715f7208e9f60bd",
- "base": "c7fbe2631af26267d653042925807618d62bc5f7",
- "den": "5f0881a9958e9b7a61be1c8f98b70851af654bb4",
+ "base": "ce5a2bf7b4e7a1962dc8f59584a517fab2d93163",
+ "den": "b6a270ef4e8e020bae4f33fc911e2fc81bf323df",
  "sua_tep_luat": {
-  "may": [
-   "a99c686ab64c57a3ca8594021e8ce00c20a5342d"
-  ],
+  "may": [],
   "nguoi": []
  },
  "cham": []

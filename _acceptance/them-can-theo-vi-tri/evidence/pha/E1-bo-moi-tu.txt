@@ -1,6 +1,7 @@
 case: E1-bo-moi-tu
 broken: a unit is found by its tower alone, whatever else was typed
 files: src/modules/listings/unit-place-read.ts
+measured: b6db0e0a502d394c3193a7f979c470e965674737c6993a2b3c82c2fe5ad2cf08
 command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-1 · search by words
 exit: 1
 pinned: units found differ
