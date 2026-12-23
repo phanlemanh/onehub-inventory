@@ -1,0 +1,25 @@
+{
+  "feature_plain": "Bài kiểm tốc độ của bước nạp tệp sẽ báo đỏ nếu việc che số điện thoại và tên người thôi chạy, thay vì vẫn xanh như hôm nay.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ làm bài đếm lần che dữ liệu đỏ với lời «redaction never ran» khi luật che không chạy lần nào, và giữ lời đỏ cũ khi luật che chạy cho từng ô."},
+    {"id": "AC-2", "p": "Sẽ thêm một ca chứng: một ô ghi số điện thoại 0900 000 012 trong tệp 500 dòng và 2000 dòng luôn có câu hỏi riêng, không bị gộp với các cách viết khác."},
+    {"id": "AC-3", "p": "Sẽ chứng ngay trong tệp rằng mỗi lời báo đỏ mới thật sự hiện ra khi tắt luật che, và biến mất khi bật lại."},
+    {"id": "AC-4", "p": "Sẽ đếm đúng sáu ca theo tên: ca nào bị đổi tên, bị bỏ qua hay bị xoá thì bộ đo đỏ và nêu tên."},
+    {"id": "AC-5", "p": "Sẽ chỉ đổi tệp bài kiểm và hồ sơ; mã của bước nạp tệp và luật che không đổi dòng nào."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa luật che hay cách bước nạp tệp đọc ô."},
+    {"id": "OOS-2", "p": "Không thêm bài đo dấu che khi dữ liệu gửi ra ngoài: đã có bài kiểm rò rỉ riêng."},
+    {"id": "OOS-3", "p": "Không sửa hai ca «không được nhớ» của 18d: anh đã chọn ghi nó vào giới hạn đã biết."},
+    {"id": "OOS-4", "p": "Không làm các mục Ngoài-13, 15, 16 của 18d ở đây: mỗi mục là một hàng riêng của dãy U."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Không quét rộng: chỉ một chỗ hở của một bài kiểm, cách sửa đã nêu trong mục Ngoài-6 của 18d."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Thiết kế đo «ô số điện thoại không bị gộp» chứ không đo dấu che trên màn, mà hợp đồng chưa trích câu gốc của Ngoài-6. Đã sửa: hợp đồng trích nguyên câu, và ghi rõ vì sao màn nạp tệp giữ chữ gốc cho chính người nạp."},
+    {"i": 1, "p": "Hai lời báo đỏ chưa có ca nào làm chúng hiện ra (luật che chạy cho từng ô; ô số điện thoại mất khỏi câu hỏi). Đã sửa: hai ca tự kiểm chứng cả hai, tệp vẫn sáu ca."},
+    {"i": 2, "p": "Bộ đo phạm vi có thể đỏ oan khi máy chấm giữ bản nhánh chính cũ. Đã sửa: nó nhận ra ca ấy và báo riêng, không kể tệp của nhánh chính."},
+    {"i": 3, "p": "Lý do chọn công tắc trong bài kiểm thay cho bản chép phá thử ghi chưa đúng. Đã sửa: ghi lại là một lựa chọn, đưa lên thẻ thành Hỏi-1."}
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "feature_plain": "Sau khi gộp main, vòng chấm 3 xanh cả 8 bài đo và 3 bộ kiểm chung, E10 trên CI còn 52 ms. Ba bài đã ký của hàng khác đỏ hay chập chờn trên CI vì #393 bỏ chi phí hỏi quyền từng dòng — không bài nào chậm đi hay để lộ dữ liệu: bài phá thử cách ly của hàng 19a (máy xếp vào trong hợp đồng, AC-6, anh quyết ở mục Trong hợp đồng), bài đếm của gan-can-tra-mot-tin và tỉ số E7 của hoàn tác (đứng đầu phần Ngoài). Thông tin, không cần anh quyết: bài doi-luat của hàng này được sửa phần dựng dữ liệu sau khi gộp main (G cho, chứng hai chiều 67 đỏ, 65 xanh); kho có hai migration cùng số 063 (của DT-5 chạy trước, rồi của hàng này), G quyết giữ nguyên theo tiền lệ 001/015/020. Màn Hôm nay đọc chậm (529–535 ms trên máy CI, trần 300 ms) vì cơ sở dữ liệu hỏi quyền lại cho từng dòng. Bản sửa cho nó hỏi một lần cho cả câu đọc, trên cả 65 luật của 28 bảng, và viết lại câu đọc trạng thái của Hôm nay (phần anh mở ở Hỏi-2) để nó luôn dùng chỉ mục theo căn. Ai đọc được gì không đổi: bài hai chiều chứng trên bản trước và bản sau.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chứng ai đọc được gì không đổi: mười một kiểu người, bốn bảng, chạy trên bản trước và bản sau sửa; mỗi người thấy đúng số dòng đã ghim, không ai thấy dòng của sàn khác, việc thêm và sửa bị nhận hay chặn như cũ."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ có bài quét tự đỏ khi còn luật nào hỏi quyền theo từng dòng, kể cả cách bọc sai nhìn giống đúng."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ chứng mỗi luật chỉ đổi đúng chỗ bọc, không luật nào đổi loại chặn thành loại mở, không luật nào thêm hay mất."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ chứng câu đọc của màn Hôm nay hỏi quyền một lần cho cả câu."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên bài đo 300 ms; bài phải xanh trên máy CI của PR, và trên Mini M6 nhanh hơn ít nhất 40%."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chạy lại bộ kiểm cách ly và bảng quyền sau khi sửa, phải xanh."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "OOS-1",
+      "p": "Không nới ngưỡng 300 ms."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi chỉ mục hay câu đọc của màn Hôm nay: đo cho thấy chỉ mục đã dùng đúng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đổi ai được làm việc gì trong bảng quyền."
+    }
+  ],
+  "scope_plain": "Câu duy nhất cần anh: sửa cả lớp 50 luật, hay chỉ một luật làm chậm màn Hôm nay.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Người đọc: một vai, hai vai, sàn khác, người ngoài, người bị khoá, bị gỡ, chưa chọn sàn — đủ khi mỗi người thấy đúng số dòng ghim trước ở cả bản trước và bản sau (AC-1)."
+    },
+    {
+      "i": 1,
+      "p": "Bảng: bốn bảng đại diện chạy thật (sổ việc, căn, liên hệ, cuộc gọi); 46 luật còn lại do bài quét và bài so luật canh (AC-1, AC-2, AC-3)."
+    },
+    {
+      "i": 2,
+      "p": "Lệnh: đọc, và thêm, sửa chạy thật trên hai bảng; mọi luật còn lại qua bài quét và so đủ bảy thuộc tính (AC-1, AC-2, AC-3, AC-6)."
+    },
+    {
+      "i": 3,
+      "p": "Các cách sửa hỏng có bài đỏ gọi tên: bỏ điều kiện theo sàn, đổi luật chặn thành luật mở, bọc sai kiểu, quên bọc (AC-1, AC-2, AC-3)."
+    },
+    {
+      "i": 4,
+      "p": "Nơi đo tốc độ: máy CI của PR (dưới 300 ms) và Mini M6 (nhanh hơn ít nhất 40%) (AC-5)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Câu phạm vi lẽ ra máy đã tự chọn thay anh. Đã sửa: câu ấy nay là câu của anh, ghi là việc khó đảo, kèm đúng con số 50 luật trên 22 bảng và danh sách."
+    },
+    {
+      "i": 1,
+      "p": "Bài «ai đọc gì» có thể so bản sau với chính nó, hai bên cùng sai vẫn bằng nhau. Đã sửa: bản trước là một cơ sở dữ liệu dừng ở migration 062, mỗi ô so số dòng ghim trước, và có ca cố tình bỏ điều kiện theo sàn để bài phải đỏ."
+    },
+    {
+      "i": 2,
+      "p": "Tạo lại một luật mà quên loại «chặn» thì luật thành «mở», mở dữ liệu giữa hai sàn, mà bài so chữ không thấy. Đã sửa: so đủ bảy thuộc tính của luật, có ca đỏ cho đúng lỗi ấy, thêm ô ghi chạy thật; cách sửa dùng «alter policy» giữ nguyên loại."
+    },
+    {
+      "i": 3,
+      "p": "Bài đo tốc độ chỉ chạy trên Mini, nơi trước sửa đã qua. Đã sửa: bắt buộc link run CI của PR dưới 300 ms, và trên Mini phải nhanh hơn ít nhất 40%."
+    },
+    {
+      "i": 4,
+      "p": "Bài quét chỉ dò chữ, một cách bọc sai vẫn lọt. Đã sửa: chỉ nhận đúng một dạng, có ca đỏ cho cách bọc sai, và soi kế hoạch chạy của mỗi bảng."
+    }
+  ],
+  "analyst_plain": ""
+}

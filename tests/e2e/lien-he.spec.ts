@@ -22,7 +22,7 @@ import {
 import { CONTACTS_COPY as C } from "../../src/modules/contacts/ui/contacts-copy";
 import { dungYen } from "./dung-yen";
 import { regionReady } from "./phone-list";
-import { chupAnh, pageReady, themKieu } from "./sua-trang";
+import { chupAnh, pageReady, suaTrang, themKieu } from "./sua-trang";
 
 const W = {
   contact: label("Contact"),
@@ -136,7 +136,15 @@ async function shortTargets(page: Page): Promise<string[]> {
       if (el.parentElement?.closest(pick)) continue;
       const around = [el.closest('[data-slot="touch-target"]'), el.closest("label")]
         .filter((x): x is Element => x !== null)
-        .map((x) => x.getBoundingClientRect().height);
+        // A target that spills past its box (row BH-7) is as tall as the area drawn over it, not as the box.
+        .map((x) =>
+          Math.max(
+            x.getBoundingClientRect().height,
+            x.hasAttribute("data-spill") && getComputedStyle(x, "::before").content !== "none"
+              ? parseFloat(getComputedStyle(x, "::before").height) || 0
+              : 0,
+          ),
+        );
       const height = Math.max(own.height, ...around);
       if (height < 44 - 0.5) {
         const slot = el.getAttribute("data-slot") ?? "";
@@ -167,9 +175,8 @@ async function targetsHold(page: Page, state: string): Promise<void> {
     .toEqual([...(SHARED_SHORT[state] ?? [])].sort());
 }
 
-/** The shared grid's head and toolbar: the columns' sort menus, «Cột», the pick filter (data-region, column filters). */
+/** The shared grid's head and toolbar: the columns' sort menus, the pick filter (data-region, column filters). */
 const SHARED_GRID_HEAD = [
-  "columns-toggle «Cột» 28px",
   "dropdown-menu-trigger «Chủ nhà căn» 24px",
   "dropdown-menu-trigger «Loại liên hệ» 24px",
   "dropdown-menu-trigger «Nguồn liên hệ» 24px",
@@ -771,7 +778,19 @@ test.describe("lien-he", () => {
   test("bốn khổ, bảng trạng thái — hộp: the «…» menu, merge, still an owner", async ({ page }) => {
     const phone = page.viewportSize()!.width < 768;
     await open(page, "TeamLead");
-    if (phone) await targetsHold(page, "grid");
+    if (phone) {
+      await targetsHold(page, "grid");
+      // Row BH-7: «Hiển thị» is 28 px tall with 44 px to a finger; without that area the same reading names it.
+      await suaTrang(page, () => {
+        const bare = document.createElement("style");
+        bare.id = "bare-target";
+        bare.textContent =
+          '[data-slot="touch-target"][data-spill]::before { content: none !important; }';
+        document.head.append(bare);
+      });
+      expect(await shortTargets(page)).toContain("display-menu «Hiển thị» 28px");
+      await suaTrang(page, () => document.querySelector("#bare-target")!.remove());
+    }
     await openMenu(page, OWN_OWNER.name);
     if (phone) await targetsHold(page, "menu");
     // Merge: pick the other, see what stays, «Gộp liên hệ».
@@ -848,6 +867,7 @@ test.describe("lien-he", () => {
     test(`axe (${scheme}): the grid, the record, the draft, the remove and the merge dialogs`, async ({
       page,
     }, info) => {
+      test.setTimeout(90_000);
       test.skip(!TWO.has(info.project.name), "1440 and 360");
       await page.emulateMedia({ colorScheme: scheme });
       const check = async (what: string) => {

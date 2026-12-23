@@ -472,6 +472,103 @@ function table(seconds: Record<number, number[]>): string {
   return lines.join("\n");
 }
 
+// ---- What one undo costs, without a clock (record do-hoan-tac-lon-het-may-rui) ---------------------------------------
+
+/** The tables the two heavy statements of an undo read. */
+const UNDO_TABLES = ["company_pending_units", "listing_pending_units", "listings"] as const;
+
+/** Refreshes the planner's statistics as the owner, and says so in the database's own words: Postgres skips a table the
+ * role may not analyze with a warning only. */
+async function freshStatistics(e: Env): Promise<void> {
+  const o = e.w.db.owner;
+  const since = (await o.query<{ t: string }>("select clock_timestamp()::text as t")).rows[0]!.t;
+  await o.query("analyze");
+  const stale = await o.query<{ relname: string }>(
+    `select relname from pg_stat_user_tables
+      where schemaname = 'public' and relname = any($1)
+        and (last_analyze is null or last_analyze < $2::timestamptz) order by 1`,
+    [[...UNDO_TABLES], since],
+  );
+  expect(
+    stale.rows.map((r) => r.relname),
+    "statistics not refreshed",
+  ).toEqual([]);
+}
+
+interface PlanNode {
+  "Relation Name"?: string;
+  "Actual Rows": number;
+  "Actual Loops": number;
+  "Rows Removed by Filter"?: number;
+  "Rows Removed by Index Recheck"?: number;
+  Plans?: PlanNode[];
+}
+/** Every row the plan read from the table: kept or dropped by the scan, over all its loops. */
+function rowsRead(node: PlanNode, relation: string): number {
+  const own =
+    node["Relation Name"] === relation
+      ? (node["Actual Rows"] +
+          (node["Rows Removed by Filter"] ?? 0) +
+          (node["Rows Removed by Index Recheck"] ?? 0)) *
+        node["Actual Loops"]
+      : 0;
+  return (node.Plans ?? []).reduce((sum, n) => sum + rowsRead(n, relation), own);
+}
+
+type Ask = (text: string, values?: unknown[]) => Promise<{ rows: unknown[] }>;
+/**
+ * Watches every statement the product sends through the pool until `stop`. With `explain`, the statement that retires the
+ * pending units is first run under EXPLAIN ANALYZE behind a savepoint and rolled back, so the product's own run of it
+ * finds the same rows.
+ */
+function watchStatements(e: Env, explain = false) {
+  const seen = { sent: 0, retiring: 0, read: 0 };
+  const pool = e.w.pool as unknown as { connect: () => Promise<{ query: Ask }> };
+  const connect = pool.connect;
+  // A pool lends the same client again and again: wrap each one once, or its statements count twice.
+  const wrapped = new Map<{ query: Ask }, Ask>();
+  pool.connect = async () => {
+    const client = await connect.call(pool);
+    if (wrapped.has(client)) return client;
+    const query = client.query;
+    wrapped.set(client, query);
+    const ask: Ask = (text, values) => query.call(client, text, values);
+    client.query = async (text, values) => {
+      seen.sent += 1;
+      if (/^\s*update company_pending_units\b/.test(text)) {
+        seen.retiring += 1;
+        if (explain) {
+          await ask("savepoint watch_plan");
+          const { rows } = await ask(`explain (analyze, format json) ${text}`, values);
+          await ask("rollback to savepoint watch_plan");
+          const [plan] = (rows as { "QUERY PLAN": { Plan: PlanNode }[] }[])[0]!["QUERY PLAN"];
+          seen.read += rowsRead(plan!.Plan, "listing_pending_units");
+        }
+      }
+      return ask(text, values);
+    };
+    return client;
+  };
+  return {
+    seen,
+    stop: () => {
+      pool.connect = connect;
+      for (const [client, query] of wrapped) client.query = query;
+    },
+  };
+}
+
+/** Imports `n` units the catalog does not have, each with its listing. */
+function importPending(e: Env, prefix: string, n: number): Promise<string> {
+  const codes = Array.from({ length: n }, (_, i) => `${prefix}${String(i).padStart(4, "0")}`);
+  return importAll(
+    e,
+    ["Mã căn"],
+    codes.map((c) => [c]),
+    pendingChoices(codes),
+  );
+}
+
 describe("hoan tac lan nhap lon (E7, AC-7)", () => {
   it(
     "snapshot: undoes a small import exactly as the code before the fix did",
@@ -547,6 +644,7 @@ describe("hoan tac lan nhap lon (E7, AC-7)", () => {
         listing_pending_units: true,
       });
       const seconds: Record<number, number[]> = Object.fromEntries(SIZES.map((n) => [n, []]));
+      const statements: Record<number, number[]> = Object.fromEntries(SIZES.map((n) => [n, []]));
       const problems: string[] = [];
       // Rounds interleave the sizes, and each import is undone before the next one starts, so every undo meets a
       // database of the same shape.
@@ -563,10 +661,16 @@ describe("hoan tac lan nhap lon (E7, AC-7)", () => {
             codes.map((c) => [c]),
             pendingChoices(codes),
           );
+          // Every measured undo meets fresh statistics: without them Postgres walks the whole company for each listing it
+          // deletes, and the ratio jumps with the moment autovacuum happens to pass.
+          await freshStatistics(e);
+          const watched = watchStatements(e);
           const t0 = performance.now();
           const res = await undo(e, runId);
           const took = (performance.now() - t0) / 1000;
           seconds[n]!.push(took);
+          watched.stop();
+          statements[n]!.push(watched.seen.sent);
           if (res.status !== 200) problems.push(`undo of ${n} answered ${res.status}`);
           const live = Number(
             (
@@ -590,9 +694,77 @@ describe("hoan tac lan nhap lon (E7, AC-7)", () => {
         `${table(seconds)}\n[E7] medians: ${SIZES.map((n) => `${n} → ${secs(median(seconds[n]!))} s`).join(" · ")} · ratio ${ratio.toFixed(2)}`,
       );
       if (ratio > MAX_RATIO) problems.push(`ratio ${ratio.toFixed(2)} over ${MAX_RATIO}`);
+      // One statement for all the units, whatever their number: the code before 32ec8d0e7 sent one for each, and since
+      // migrations 062 and 063 the clock alone no longer tells the two apart.
+      console.log(
+        `[E7] statements of one undo: ${SIZES.map((n) => `${n} → ${statements[n]!.join("/")}`).join(" · ")}`,
+      );
+      expect(statements[400]![0]).toBeGreaterThan(0);
+      if (new Set(SIZES.flatMap((n) => statements[n]!)).size !== 1)
+        problems.push(
+          `undo of 1600 sent ${statements[1600]![0]} statements, undo of 400 sent ${statements[400]![0]}`,
+        );
       expect(problems).toEqual([]);
     },
     60 * MINUTE,
+  );
+
+  it(
+    "reads no pending listing of other imports: the rows read do not grow with the listings the company already has",
+    async () => {
+      const problems: string[] = [];
+      const units = 200;
+      for (const existing of [400, 2000]) {
+        const e = await importWorld(`doc_${existing}`);
+        const o = e.w.db.owner;
+        // The two states of the statistics must stand still while they are measured.
+        const tables = await o.query<{ t: string }>(
+          "select format('%I.%I', schemaname, tablename) as t from pg_tables where schemaname = 'public'",
+        );
+        for (const { t } of tables.rows)
+          await o.query(`alter table ${t} set (autovacuum_enabled = false)`);
+        await importPending(e, "K3-CU-", existing);
+        for (const state of ["empty", "fresh"] as const) {
+          const prefix = `K3-${state.slice(0, 1).toUpperCase()}-`;
+          const runId = await importPending(e, prefix, units);
+          if (state === "fresh") await freshStatistics(e);
+          else {
+            const known = await o.query<{ relname: string }>(
+              `select relname from pg_stat_user_tables
+                where schemaname = 'public' and relname = any($1)
+                  and coalesce(last_analyze, last_autoanalyze) is not null order by 1`,
+              [[...UNDO_TABLES]],
+            );
+            expect(
+              known.rows.map((r) => r.relname),
+              "statistics not empty",
+            ).toEqual([]);
+          }
+          const watched = watchStatements(e, true);
+          const res = await undo(e, runId);
+          watched.stop();
+          const { retiring, read } = watched.seen;
+          console.log(
+            `[E1] ${existing} listings already there, ${state} statistics: undo of ${units} units read ${read} rows of listing_pending_units`,
+          );
+          expect([res.status, res.body.removed.length, retiring]).toEqual([200, units, 1]);
+          const left = await o.query<{ old: string; own: string }>(
+            `select count(*) filter (where p.raw_code like 'K3-CU-%' and l.listing_id is not null) as old,
+                    count(*) filter (where p.raw_code like $2 || '%' and p.retired_at is null) as own
+               from company_pending_units p left join listing_pending_units l on l.pending_unit_id = p.id
+              where p.company_id = $1`,
+            [e.w.A, prefix],
+          );
+          expect(left.rows[0]).toEqual({ old: String(existing), own: "0" });
+          if (read > units)
+            problems.push(
+              `undo of ${units} units read ${read} rows of listing_pending_units (${existing} listings already there, ${state} statistics)`,
+            );
+        }
+      }
+      expect(problems).toEqual([]);
+    },
+    20 * MINUTE,
   );
 
   it(

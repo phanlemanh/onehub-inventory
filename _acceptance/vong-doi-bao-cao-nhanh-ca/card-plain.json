@@ -1,0 +1,35 @@
+{
+  "feature_plain": "Bộ kiểm vòng đời của kho chạy nhanh gấp đôi, nói y hệt như cũ, nên bài kiểm của nó thôi làm đỏ các PR khác mà không phải nới giới hạn 20 giây.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ nói đúng từng chữ như bản đang chạy trên main, cả khi kho sạch lẫn khi kho có chỗ sai (so trên ba bản chép, 15 lần so)."},
+    {"id": "AC-2", "p": "Sẽ đọc mỗi tệp mã nguồn nhiều nhất một lần trong một lượt kiểm, thay vì đọc đi đọc lại cả trăm lần như hôm nay."},
+    {"id": "AC-3", "p": "Sẽ chạy nhanh hơn bản trên main ít nhất 40 % khi đo xen kẽ trên cùng máy (trên Studio khoảng 1,5 giây thay vì 2,4 giây)."},
+    {"id": "AC-4", "p": "Sẽ KHÔNG nới giới hạn 20 giây, không làm bài kiểm nào dễ đi, và chỉ đụng hai tệp công cụ G đã giao."},
+    {"id": "AC-5", "p": "Sẽ cho ca kiểm chậm nhất của bài xong trong nửa giới hạn (10 giây) trên máy chấm — một phép soát sơ bộ."},
+    {"id": "AC-6", "p": "Sẽ giữ bộ kiểm chung của kho (make check) xanh, kể cả bước ghi lại bảng vai × màn × nút."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "KHÔNG nới giới hạn 20 giây hay cho ca này một hạn giờ riêng — việc ấy là của anh."},
+    {"id": "OOS-2", "p": "KHÔNG tìm vì sao máy CI của GitHub chậm gấp đôi từ hôm nay — ngoài kho."},
+    {"id": "OOS-3", "p": "KHÔNG làm nhanh các bài kiểm chậm khác — G mở hàng riêng khi cần."},
+    {"id": "OOS-4", "p": "KHÔNG đổi điều bộ kiểm vòng đời hay bảng nút khẳng định — đầu ra giữ nguyên từng chữ."}
+  ],
+  "scope_plain": "Bốn việc cố ý để ngoài, mỗi việc nói ai quyết:",
+  "coverage_plain": [
+    {"i": 0, "p": "Đầu ra: năm lệnh của bộ công cụ được so từng chữ trên ba bản kho — sạch, thiếu một ô vòng đời, một màn mở cho mọi vai (AC-1); bảng vai × màn × nút ghi qua bộ kiểm chung (AC-6)."},
+    {"i": 1, "p": "Chỗ tốn giờ: số lần mở tệp được đếm (AC-2), giờ chạy được đo cả gói (AC-3), ca chạy công cụ ba lần được bấm giờ (AC-5)."},
+    {"i": 2, "p": "Máy: đo tỉ lệ so bản main trên cùng máy nên đúng ở mọi máy chấm (AC-3); máy CI không đo được ở đây — đề xuất ghi vào hạn chế đã biết."},
+    {"i": 3, "p": "Giới hạn giờ: cấu hình bộ chạy, hạn giờ theo ca, chạy lại, bỏ ca, sửa phần chuẩn bị của bài đều bị chặn (AC-4)."},
+    {"i": 4, "p": "Dữ liệu cũ của bộ nhớ: chỉ một công cụ được nạp bảng nút (AC-4); bộ nhớ trả bản sao, người gọi không làm hỏng được nó."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Bài kiểm có thể bị làm rẻ đi bằng cách sửa phần chuẩn bị mà phép soát không thấy — đã sửa: tệp bài chỉ được thêm dòng, thêm một ca đối chứng."},
+    {"i": 1, "p": "Ngưỡng giây cứng sẽ đỏ oan khi máy chấm bận — đã sửa: ngưỡng là tỉ lệ so bản main đo cùng lúc, cùng máy."},
+    {"i": 2, "p": "Phép so chữ có thể đọc trúng tệp bảng quyền đang được bộ kiểm chung ghi lại — đã sửa: so trên bản chép trong thư mục tạm."},
+    {"i": 3, "p": "Bản hỏng dùng để chứng phép so dựa vào hình dạng mã — đã sửa: làm hỏng từ bên ngoài, và lượt thử cho thấy cách cũ không đổi đầu ra."},
+    {"i": 4, "p": "Phép đếm bỏ sót vài cách mở tệp — đã sửa: đếm mọi lần mở tệp qua cơ chế kiểm toán của Python."},
+    {"i": 5, "p": "Chỉ so chữ khi kho sạch, đường báo lỗi không được so — đã sửa: so thêm trên hai bản kho có lỗi."},
+    {"i": 6, "p": "Ca 10 giây không có chiều đỏ trên máy chấm — đã ghi rõ là soát sơ bộ, đề xuất vào hạn chế đã biết."},
+    {"i": 7, "p": "Bộ nhớ có thể trả dữ liệu cũ nếu công cụ khác nạp nó — đã sửa: phép soát chặn công cụ thứ hai, bộ nhớ trả bản sao."}
+  ]
+}
