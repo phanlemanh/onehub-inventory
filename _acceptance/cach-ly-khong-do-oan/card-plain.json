@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bài kiểm canh cho sàn này không xem được dữ liệu của sàn kia sẽ thôi báo đỏ oan. Hôm nay nó đỏ vì hai lý do không liên quan tới dữ liệu: đọc nhầm danh sách của chính nó, và chạy quá lâu nên bị cắt giờ. Sản phẩm và dữ liệu thật không đổi gì.",
+  "feature_plain": "Bài kiểm canh cho sàn này không xem được dữ liệu của sàn kia sẽ thôi báo đỏ oan. Hôm nay nó đỏ vì hai lý do không liên quan tới dữ liệu: đọc nhầm danh sách của chính nó, và chạy quá lâu nên bị cắt giờ. Bản thử chạy một lượt còn 43 giây thay vì 202; mỗi tính năng mới chạm cơ sở dữ liệu từ nay làm bài dài thêm chưa tới 1 giây, thay vì khoảng 6. Sản phẩm và dữ liệu thật không đổi gì.",
   "will_do": [
     {
       "id": "AC-2",
@@ -27,7 +27,7 @@
     },
     {
       "id": "AC-10",
-      "p": "Sẽ chạy xong trong nửa thời hạn hiện có, đo đúng lúc Mac Studio tải nặng như lượt đã bị cắt giờ; 200 lần sao trong lúc ấy không lần nào bị từ chối."
+      "p": "Sẽ chạy xong trong nửa thời hạn hiện có, đo lúc Mac Studio tải nặng như lượt đã bị cắt giờ; nếu máy hoá ra không tải, phép đo tự báo đỏ."
     }
   ],
   "wont_do": [

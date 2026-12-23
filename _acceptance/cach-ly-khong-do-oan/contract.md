@@ -20,6 +20,10 @@ Bộ kiểm cách ly (`db/scripts/cach-ly.sh`) là bài canh luật SP-1: sàn n
 lý do không dính tới cách ly. Một: nó tra tên ca qua một cái ống, thỉnh thoảng báo ca có trong danh sách là lạ (3 trong 60 lượt trên
 main). Hai: nó hết giờ, vì mỗi lượt áp lại mọi migration cho từng cơ sở nháp; ca đối chứng đã chạy 309,9 giây trên trần 300.
 
+**Được gì:** trên M6-01, bản thử chạy một lượt còn 43 giây thay vì 202. Một hàng mới thêm một migration và một tệp phá thì mỗi lượt hôm nay dài
+thêm khoảng 6 giây; sau khi sửa còn dưới 1 giây (ước từ số đo của dãy U: áp một migration khoảng 0,05 giây cho mỗi cơ sở, 53 cơ sở còn 2; một tệp
+phá khoảng 3,7 giây còn 0,7).
+
 Hàng này sửa cả hai mà không nới hạn, không bớt ca, không sửa khẳng định. Sản phẩm và cơ sở dữ liệu thật không đổi.
 
 Source input: chủ kho cho mở hàng nhỏ này sau NT-D («bài kiểm cách ly: mở hàng nhỏ, làm sau NT-D»); NT-D đã vào main. Chẩn đoán và số đo
@@ -52,9 +56,11 @@ lần để sao ra các bản phá; **bản phá** là cơ sở nháp bị phá 
 - **AC-8** — Given một lượt thoát khác 0 trong hai tệp bài cách ly, When bài báo lỗi, Then lời báo có nguyên các dòng HỎNG của lượt ấy.
 - **AC-9** — Given hai tệp bài cách ly trước và sau khi sửa, When so, Then không hạn giờ nào tăng, không ca nào mất, không khẳng định nào
   mất hay đổi giá trị; chỉ lời báo kèm theo được đổi.
-- **AC-10** — Given `tests/db` chạy trọn bốn luồng trên Studio, đúng tải đã làm ca đối chứng chạy 309,9 giây, When đọc giờ từng ca, Then mọi bài
-  xanh; ca dài nhất của `cach-ly.db.test.ts` không quá 150 giây (nửa hạn 300), ca hai lượt cùng lúc không quá 240 giây (nửa hạn 480); và trong lúc
-  ấy 200 lần sao một cơ sở mẫu, mỗi lần ngay sau khi một phiên trên mẫu vừa đóng, không lần nào bị Postgres từ chối.
+- **AC-10** — Given Studio dưới tải bốn luồng, đúng tải đã làm ca đối chứng chạy 309,9 giây: một luồng chạy hai tệp bài cách ly, ba luồng kia
+  chạy các tệp khác của `tests/db`, lặp lại tới khi luồng cách ly xong, When đọc giờ từng ca, Then mọi ca cách ly xanh; ca dài nhất của
+  `cach-ly.db.test.ts` không quá 150 giây (nửa hạn 300), ca hai lượt cùng lúc không quá 240 giây (nửa hạn 480); và trong lúc ấy 200 lần sao một
+  cơ sở mẫu, mỗi lần ngay sau khi một phiên trên mẫu vừa đóng, không lần nào bị Postgres từ chối. Một luồng tải dừng trước luồng cách ly thì
+  phép đo tự đỏ, vì nó đã đo lúc máy yên.
 
 ## Coverage
 
