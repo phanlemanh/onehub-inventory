@@ -99,6 +99,10 @@ function asAsciiDigits(ch: string): string {
   return String((code - zero) % 10);
 }
 
+/** A text the way the rule reads it, before anything is masked: one encoding of each letter, every numeral in 0-9. */
+export const asTheRuleReads = (raw: string): string =>
+  raw.normalize("NFC").replace(NUMERIC, asAsciiDigits);
+
 /** What a run of digits is: a Vietnamese phone (+84 or 0, nine to eleven digits in all), an account, or neither. */
 function digitRunMark(run: string, before: string): string {
   const digits = run.replace(/[^0-9]/g, "");
@@ -202,9 +206,7 @@ function maskRuns(
  * `was` says what each mark stands for, so a caller that must know what was masked asks the rule, never a second look.
  */
 export function redactedParts(raw: string, opts?: RedactOptions): readonly RedactedPart[] {
-  let parts: readonly RedactedPart[] = [
-    { text: raw.normalize("NFC").replace(NUMERIC, asAsciiDigits) },
-  ];
+  let parts: readonly RedactedPart[] = [{ text: asTheRuleReads(raw) }];
   // Numbers first: a mail address read first could swallow the middle of a number and leave its ends in clear.
   parts = maskRuns(parts, DIGIT_RUN, (found, text) => {
     const mark = digitRunMark(found[0], text.slice(0, found.index));

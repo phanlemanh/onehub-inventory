@@ -260,6 +260,60 @@ describe("AC-3 · a name masked on one row is held back wherever the column writ
     ]);
   });
 
+  // Every way one name is typed twice, by hand: how it is masked first × how it is written again.
+  const FIRST = [
+    "Đã cọc chị Nguyễn Thị Mẫu",
+    "NGUYỄN THỊ MẪU ĐÃ CỌC",
+    "Nguyen Thi Mau da coc",
+    "Nguyễn Thị Mẫu đã cọc".normalize("NFD"),
+    "Nguyễn  Thị   Mẫu, đã cọc",
+    "Đã cọc-Nguyễn.Thị.Mẫu",
+    "DANG BAN CHO NGUYEN THI MAU",
+  ];
+  const WAYS: [string, string][] = [
+    ["lower case", "nguyễn thị mẫu đang thuê"],
+    ["mixed case", "nGUYỄN tHỊ mẪU đang thuê"],
+    ["no marks", "dang thue nguyen thi mau"],
+    ["another encoding", "đang thuê nguyễn thị mẫu".normalize("NFD")],
+    ["more spaces", "đang thuê  nguyễn   thị\u00a0mẫu "],
+    ["signs touching it", "đang thuê(nguyễn.thị-mẫu)?"],
+    ["a mark after it", "đang thuê nguyễn thị mẫu?"],
+    ["an invisible sign inside", "đang thuê nguyễn\u200bthị mẫu"],
+    ["the given name after an honorific", "chị mẫu: đang thuê"],
+    ["the same with a mark after it", "đang thuê, c.mẫu?"],
+  ];
+  it.each(WAYS)("one table of variants: %s", (_, again) => {
+    for (const first of FIRST)
+      expect(
+        [first, heldIn([again, first, ...CLEAN])],
+        "personal data reached the history",
+      ).toEqual([first, [again, first]]);
+  });
+
+  it("a name masked in another column holds the status that writes it; a one-word name there does not", () => {
+    const rows = [
+      ["A-1", "nguyễn thị mẫu đã cọc", ""],
+      ["A-2", "đã thanh toán", "Chị Nguyễn Thị Mẫu"],
+      ["A-3", "chị thanh đã cọc", "Anh Thanh 0900 000 012"],
+      ["A-4", "Đã cọc", "Nguyễn Thị Mẫu"],
+    ];
+    for (const header of ["Ghi chú", "Chủ nhà"]) {
+      const t = mark([CODE, STATUS, header], rows);
+      expect([header, t.columns[1]!.facts?.twinRows], "personal data reached the history").toEqual([
+        header,
+        [0, 2],
+      ]);
+    }
+  });
+
+  it.each(["ANH THU ĐÃ CỌC", "Chị Đang Bán", "Cô Thuê đã cọc", "NGUYỄN VĂN BÁN ĐÃ THUÊ"])(
+    "«%s» in the column takes no plain status word with it",
+    (masked) => {
+      const plain = ["Đã cọc", "Đang thuê", "Đang bán", "Đã thuê", "Tạm ngừng", "Đang giao dịch"];
+      expect(heldIn([...plain, masked]), "the word of the file is lost").toEqual([masked]);
+    },
+  );
+
   it("the same cells with no masked name in the column hold nothing (declared limit)", () => {
     expect(heldIn([...AGAIN.slice(0, 4), ...CLEAN])).toEqual([]);
   });
@@ -374,6 +428,16 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
       { value: "Active" },
       { value: "Withdrawn" },
       { value: "Withdrawn", reason: "owner_changed_mind" as const },
+      // The rest of what the door takes: other statuses, one an import cannot set, a name typed, a word nobody knows, a
+      // reason beside another status or beside no answer.
+      { value: "Hold" },
+      { value: "Incomplete" },
+      { value: "Pending" },
+      { value: "Closed" },
+      { value: "Ngừng hẳn", reason: "unreachable" as const },
+      { value: "chữ lạ", reason: "unreachable" as const },
+      { value: "Active", reason: "unreachable" as const },
+      { value: null, reason: "unreachable" as const },
     ];
     const seen: string[] = [];
     for (const status of ["Ngừng hẳn", "Đang bán", "Đã cọc", "Tạm ngừng", ""])
@@ -389,12 +453,15 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
               const written = taken?.standardStatus ?? writtenValueOf(t.cells[0]![1]!);
               const reason = taken?.withdrawnReason ?? writtenValueOf(t.cells[0]![2]!);
               const said = JSON.stringify([status, inFile, legal, sold, answer]);
+              expect([null, "Incomplete", "Active", "Hold", "Withdrawn"], said).toContain(written);
+              if (written !== "Withdrawn") expect(taken, said).toBeUndefined();
               if (written === "Withdrawn") {
                 seen.push(said);
                 expect(reason, `a withdrawn row has no reason: ${said}`).not.toBeNull();
                 if (inFile)
                   expect(reason, `the file's reason was lost: ${said}`).toBe("unreachable");
-                else if (answer?.reason) expect(reason, said).toBe(answer.reason);
+                else if (answer?.reason && ["Withdrawn", "Ngừng hẳn"].includes(answer.value ?? ""))
+                  expect(reason, said).toBe(answer.reason);
               }
             }
     // A row whose file says «Đang bán» is withdrawn only by its own answer: the case the first round found must be here.

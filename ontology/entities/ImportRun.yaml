@@ -187,7 +187,7 @@ rules:
     description: >-
       The status as the file wrote it goes to the listing's history when it differs from the status the listing took,
       unless the redaction rule masks something in the cell, the cell writes again a name or an account the rule masked
-      on any row of the column, or the cell holds a formula's error.
+      in any cell of the file, or the cell holds a formula's error.
     implemented_in: src/modules/imports/status-written.ts
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with

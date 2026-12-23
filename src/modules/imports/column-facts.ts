@@ -61,7 +61,7 @@ export interface ColumnFacts {
   wholeRows?: number[];
   /**
    * Row NT-S, on the status column: the rows (0-based, of the table the facts are read with) whose cell the redaction
-   * rule masks, or writes again a name or account it masked on any row of the file: the text never goes to a history.
+   * rule masks, or writes again a name or account it masked in any cell of the file: the text never goes to a history.
    */
   twinRows?: number[];
   /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
@@ -293,7 +293,10 @@ export function withFacts(
     }
     facts = { ...facts, ...split.facts };
     if ("standard" in c.target && c.target.standard === "Listing.standardStatus") {
-      const twinRows = heldRowsOf(all);
+      const twinRows = heldRowsOf(
+        all,
+        rows.flatMap((r) => r.filter((_, i) => i !== c.index)),
+      );
       if (twinRows.length > 0) facts = { ...facts, twinRows };
     }
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;

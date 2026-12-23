@@ -68,7 +68,11 @@ case "${1:-}" in
   E1) need "$UNIT"; vt "$UNIT" -t "AC-1 · one reason for each spelling" ;;
   E2) vdb "AC-1 · every row keeps its reason" ;;
   E3) need "$UNIT"; vt "$UNIT" -t "AC-2 · the question says what an import can set" ;;
-  E4) vdb "AC-3 · the file's own word is in the history" ;;
+  E4)
+    need "$UNIT"
+    vt "$UNIT" -t "AC-3 · a name masked on one row is held back wherever the column writes it again"
+    vdb "AC-3 · the file's own word is in the history"
+    ;;
   E5) vdb "AC-4 · a dealt unit cannot be sent" ;;
   E6) vdb "AC-5 · one press never answers the next file" ;;
   E7)
