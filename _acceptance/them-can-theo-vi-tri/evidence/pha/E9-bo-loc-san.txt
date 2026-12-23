@@ -1,0 +1,8 @@
+case: E9-bo-loc-san
+broken: the waiting units of every company are read
+files: db/migrations/062_can_cho_hoi_quyen_mot_lan.sql
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-9 · who may search, and what never comes
+exit: 1
+pinned: another company is seen
+said: AssertionError: another company is seen: {"code":"LK09-03"}: expected [ Array(1) ] to deeply equal []
+result: red as pinned

@@ -20,6 +20,7 @@ import { readPrice } from "../../src/modules/listings/edit-rules";
 import { CELL_EDIT_COPY } from "../../src/modules/listings/ui/cell-edit-copy";
 import { READY_COPY } from "../../src/modules/listings/ui/photos/copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
+import { PLACE_COPY } from "../../src/modules/listings/ui/place-copy";
 import { DRAFT_COPY } from "../../src/modules/listings/ui/record-parts/draft-copy";
 
 import { dungYen } from "../e2e/dung-yen";
@@ -43,6 +44,7 @@ import {
   nearGroupLabel,
   openDraft,
   openRecordLink,
+  placeBadge,
   panel,
   panelTitle,
   previousPart,
@@ -248,7 +250,7 @@ test("them can tren man", async ({ browser }, info) => {
   // Break in the test: the POST cut on its way, so no row may appear.
   await openDraft(page);
   await chooseSole(page, pendingCode, true);
-  await expect(readRow(page, "Listing.unitNumber")).toHaveText(DRAFT_COPY.pendingLine(pendingCode));
+  await expect(placeBadge(page)).toHaveText(label("PendingUnit"));
   await page.route("**/api/v1/listings", (route) =>
     isAdd(route.request()) ? route.abort("internetdisconnected") : route.continue(),
   );
@@ -296,7 +298,7 @@ test("da co tin tren man", async ({ browser }, info) => {
 
   await codeInput(page).fill(taken!.code);
   const error = fieldError(page, "Listing.unitNumber");
-  await expect(error).toHaveText(openListingRefusal(taken!.code));
+  await expect(error).toContainText(openListingRefusal(taken!.code));
   expect(refusalProblems(await error.textContent(), taken!.code)).toEqual([]);
   expect(refusalProblems("", taken!.code)).toEqual(["already-listed message missing"]);
   // «Mở hồ sơ» right under the sentence, on the value column.
@@ -387,9 +389,9 @@ test("ma tran gia tri", async ({ browser }, info) => {
   async function run(
     name: string,
     change?: (body: Record<string, unknown>) => Record<string, unknown>,
-    code?: string,
+    other?: { code: string; unitText: string },
   ): Promise<{ id: string; tokens: Record<string, string> }> {
-    const c = { ...MATRIX.cases[name]!, ...(code ? { code } : {}) };
+    const c = { ...MATRIX.cases[name]!, ...other };
     const { page } = pages[c.who];
     const before = await listingIds(w);
     const pendingBefore = await rows<{ id: string }>(
@@ -437,7 +439,13 @@ test("ma tran gia tri", async ({ browser }, info) => {
     const added = await newListings(w, before);
     expect(added, `${name}: one listing`).toHaveLength(1);
     const id = added[0]!;
-    if (c.code) tokens["$code.trimmed"] = fill(c.code).trim();
+    // Row DT-6: a unit pointed at by its tower and number is saved with the code of that place, «tower-number»; the
+    // person's own code stays while no tower is named.
+    if (c.code)
+      tokens["$code.trimmed"] =
+        c.unit === "new" && c.building && c.unitText
+          ? `${c.building}-${c.unitText}`
+          : fill(c.code).trim();
     const made = await rows<{ id: string }>(
       "select id::text from company_pending_units where company_id = $1 and id <> all($2::uuid[])",
       [w.companyId, pendingBefore.map((p) => p.id)],
@@ -490,8 +498,8 @@ test("ma tran gia tri", async ({ browser }, info) => {
   info.annotations.push({ type: "ma tran", description: `${right}/${MATRIX_CELLS} o dung` });
   expect(all).toEqual([]);
 
-  // Break in the test: the screen leaves the tower out of the body it sends (a code of its own: the case's code is a
-  // pending unit of the company by now).
+  // Break in the test: the screen leaves the tower out of the body it sends (a code and a number of its own: the case's
+  // place is a unit with an open listing by now, which the draft refuses, row DT-6).
   const broken = await run(
     "pending-new-full",
     (body) => {
@@ -499,7 +507,7 @@ test("ma tran gia tri", async ({ browser }, info) => {
       delete unit["buildingText"];
       return { ...body, unit };
     },
-    "ZZ-{stamp}-PHA",
+    { code: "ZZ-{stamp}-PHA", unitText: "12.09" },
   );
   const cell = MATRIX.cells.find((x) => x.case === "pending-new-full" && x.value === "building")!;
   const read = await readListing(broken.id);
@@ -687,7 +695,7 @@ test("gan-sang-can-khac-tren-man", async ({ browser }, info) => {
   // A unit that already has an open listing: its code is named, nothing is sent, the record does not change.
   await typeMoveCode(page, taken.code);
   const refusal = moveDialog(page).locator('[data-slot="record-field-error"]');
-  await expect(refusal).toHaveText(openListingRefusal(taken.unitNumber));
+  await expect(refusal).toContainText(openListingRefusal(taken.unitNumber));
   await moveDialog(page).locator('button[type="submit"]').click();
   await page.waitForLoadState("networkidle");
   expect(patches, "no PATCH for a taken unit").toHaveLength(0);
@@ -1352,19 +1360,21 @@ test("chup them can", async ({ browser }, info) => {
   await page.keyboard.press("Escape");
 
   await codeInput(page).fill(taken!.code);
-  await expect(fieldError(page, "Listing.unitNumber")).toHaveText(openListingRefusal(taken!.code));
+  await expect(fieldError(page, "Listing.unitNumber")).toContainText(
+    openListingRefusal(taken!.code),
+  );
   await expect(openRecordLink(page)).toBeVisible();
   await at("da-co-tin");
 
   const missing = `KHONG-CO-${w.stamp}`;
   await codeInput(page).fill(missing);
   await expect(suggestionStatus(page)).toHaveText(DRAFT_COPY.notInCatalog(missing));
-  await expect(suggestions(page)).toHaveText([DRAFT_COPY.createByHand()]);
+  await expect(suggestions(page)).toHaveText([PLACE_COPY.pointAt()]);
   await at("khong-thay");
 
   await codeInput(page).fill(`${near!.code}X`);
   await expect(nearGroupLabel(page)).toHaveText(WORDS.near);
-  await expect(suggestions(page).last()).toHaveText(DRAFT_COPY.notThisOne());
+  await expect(suggestions(page).last()).toHaveText(PLACE_COPY.pointAt());
   await at("gan-dung");
   await page.keyboard.press("Escape");
 
@@ -1443,7 +1453,7 @@ test("chup them can", async ({ browser }, info) => {
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await at("gan-can-chon");
   await typeMoveCode(page, taken!.code);
-  await expect(moveDialog(page).locator('[data-slot="record-field-error"]')).toHaveText(
+  await expect(moveDialog(page).locator('[data-slot="record-field-error"]')).toContainText(
     openListingRefusal(taken!.unitNumber),
   );
   await at("gan-can-tu-choi");

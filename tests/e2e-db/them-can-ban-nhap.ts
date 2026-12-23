@@ -100,21 +100,42 @@ export async function dropDraft(page: Page): Promise<void> {
   await expect(panel(page)).toHaveCount(0);
 }
 
+/** The one label of the place line: the catalog has the unit, or it waits (row DT-6). */
+export const placeBadge = (page: Page): Locator => page.locator('[data-slot="draft-place-badge"]');
+
 /** Types a code that names one unit and waits until the draft chose it (its unit values show). */
 export async function chooseSole(page: Page, code: string, pending = false): Promise<void> {
   await codeInput(page).fill(code);
-  await expect(
-    pending ? readRow(page, "Listing.unitNumber") : unitInput(page, "floor"),
-  ).toBeVisible();
+  if (pending) await expect(placeBadge(page)).toHaveText(label("PendingUnit"));
+  else await expect(unitInput(page, "floor")).toBeVisible();
 }
 
-/** Types a code the catalog does not have and takes «Tạo căn tay» (or the near group's last row). */
-export async function startByHand(page: Page, code: string): Promise<void> {
+/** The project a unit made by hand goes in when a test does not care which: one the company makes. */
+export const HAND_PROJECT = "[MAU] Khu tay";
+
+/**
+ * Types a code the catalog does not have and takes «Chỉ vị trí» (the list's last row), then names the project, which a
+ * new unit has to have (row DT-6, Hỏi-2). `project` null leaves it to the test.
+ */
+export async function startByHand(
+  page: Page,
+  code: string,
+  project: string | null = HAND_PROJECT,
+): Promise<void> {
   await codeInput(page).fill(code);
-  const manual = suggestions(page).and(page.locator('[data-suggestion="manual"]'));
-  await expect(manual).toBeVisible();
-  await manual.click();
+  const place = suggestions(page).and(page.locator('[data-suggestion="place"]'));
+  await expect(place).toBeVisible();
+  await place.click();
   await expect(buildingInput(page)).toBeVisible();
+  if (project === null) return;
+  await page.locator("#draft-project").fill(project);
+  await page
+    .getByRole("option")
+    .filter({ hasText: project })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await expect(buildingInput(page)).toBeEnabled();
 }
 
 /**
