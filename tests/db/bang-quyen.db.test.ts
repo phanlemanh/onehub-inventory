@@ -139,6 +139,9 @@ const EXEMPT_DB = [
   // Row ZL-1 (migration 064, decision 0093): the two functions of the messaging service, which is no person and no company.
   "function app.messaging_service_report(text, jsonb)",
   "function app.messaging_service_work(text, jsonb)",
+  // Row NT-D (migration 067): which units are on offer, asked before a match, as the caller (reads the listing links).
+  "function app.catalog_units_on_offer(text[])",
+  "function app.pending_units_on_offer(uuid[])",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -2066,8 +2069,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and
     // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the
     // caller): thirty-two; plus row ZL-1's app.messaging_service_report and app.messaging_service_work (privileged,
-    // REVIEWED_DEFINERS; migration 064) and app.messaging_clean_codes (the caller's rights): thirty-five.
-    expect(r.scanned).toBe(35);
+    // REVIEWED_DEFINERS; migration 064) and app.messaging_clean_codes (the caller's rights): thirty-five; plus row
+    // NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's rights; migration 067): thirty-seven.
+    expect(r.scanned).toBe(37);
   });
 
   it("the rule of Member points at the permission table", () => {

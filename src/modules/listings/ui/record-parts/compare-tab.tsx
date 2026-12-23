@@ -238,7 +238,7 @@ function CompareList({ load, w }: { load: Load<ComparablesView>; w: Word }) {
         <Failed slot="call-compare-failed" text={C.failed.compare} retry={load.retry} />
       ) : !view || view.items.length === 0 ? (
         <p data-slot="compare-empty" className="text-sm text-muted-foreground">
-          {C.list.empty(w)}
+          {view?.noRow ? C.list.noRow(w) : C.list.empty(w)}
         </p>
       ) : (
         <>

@@ -761,8 +761,8 @@ export interface Unit {
   /** id of Complex */
   complexKey?: string;
   /** id of Building */
-  buildingKey: string;
-  buildingName: string;
+  buildingKey?: string;
+  buildingName?: string;
   /** id of Stack */
   stackKey?: string;
   stack?: string;
@@ -2828,6 +2828,16 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     door: "function app.messaging_service_work(text, jsonb)",
     reason: "Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).",
     reads: [],
+  },
+  {
+    door: "function app.catalog_units_on_offer(text[])",
+    reason: "Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.",
+    reads: ["table listing_units select", "table listing_pending_units select"],
+  },
+  {
+    door: "function app.pending_units_on_offer(uuid[])",
+    reason: "Reads which of these waiting units the company has on offer, for the same question (row NT-D); runs as the caller as well.",
+    reads: ["table listing_pending_units select"],
   },
 ];
 

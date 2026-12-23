@@ -54,20 +54,29 @@ interface Row {
   own_bedrooms: number | null;
   catalog_bedrooms: number | null;
   price_set_at: Date | null;
+  /** Only of the listing asked about: its catalog unit, also one a waiting unit was matched with, stands in no row. */
+  no_row?: boolean;
   building_key: string | null;
   building_name: string | null;
 }
 
-// A listing with its catalog unit; a listing on a pending unit has no building key and compares with nothing.
+// A listing with its catalog unit; a listing on a pending unit has no building key and compares with nothing, and
+// neither does one on a catalog unit in no row (row DT-9), which the view names so the tab can say why. A listing whose
+// waiting unit was matched stays on that unit: it is in no row when the catalog says so and its file named no building.
 const COLUMNS = `
   l.id::text as id, cu.unit_number, coalesce(l.living_area, cu.living_area)::text as living_area,
   l.list_price::text as list_price, l.fee_inclusion, l.standard_status, l.bedrooms_total as own_bedrooms,
   cu.bedrooms_total as catalog_bedrooms, l.price_set_at, cu.building_key, cu.building_name`;
 const SUBJECT = `
-  select ${COLUMNS}
+  select ${COLUMNS},
+         case when cu.upi is not null then cu.building_key is null
+              else mu.upi is not null and mu.building_key is null and p.building_text is null end as no_row
     from listings l
     left join listing_units lu on lu.listing_id = l.id
     left join catalog_units cu on cu.upi = lu.upi
+    left join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
+    left join company_pending_units p on p.id = lp.pending_unit_id
+    left join catalog_units mu on mu.unit_key = p.unit_key
    where l.id = $1`;
 // Every listing of the company on a unit of the same building key; which of them compare is comparables.ts's rule.
 const SAME_BUILDING = `
@@ -125,6 +134,7 @@ export async function readComparables(c: DbClient, id: string): Promise<Comparab
     subjectNet: netOf(subject),
     scope,
     buildingName: subject.building_name,
+    ...(subject.no_row ? { noRow: true as const } : {}),
     bedrooms: bedroomsOf(self),
     items: items.map(
       ({ listingId, unitCode, livingArea, listPrice, feeInclusion, net, status }) => ({
