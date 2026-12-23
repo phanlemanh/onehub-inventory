@@ -379,13 +379,10 @@ export type DraftCheck =
  */
 export function checkPlace(s: DraftState): readonly DraftProblemAt[] {
   if (!s.manual || s.chosen) return [];
-  const problems: DraftProblemAt[] = [];
+  // The tower and the number wait for the project: while they are off, only what can be filled in now is asked for.
   if (projectOf(s) === null)
-    problems.push({
-      field: "project",
-      problem: "project-missing",
-      message: PLACE_COPY.projectMissing(),
-    });
+    return [{ field: "project", problem: "project-missing", message: PLACE_COPY.projectMissing() }];
+  const problems: DraftProblemAt[] = [];
   if (placeTyped(s).unit.trim() === "")
     problems.push({
       field: "unitText",

@@ -29,9 +29,49 @@ export function placeKey(text: string | null | undefined): string | null {
   return key === "" ? null : key;
 }
 
+/** The keys of a place. A number that is a whole code («BT-07») says its tower itself, unless another one is named. */
+function keysOf(place: Place): { building: string | null; unit: string | null } {
+  const building = placeKey(place.building);
+  const said = placeOfCode(place.unit);
+  if (said && (building === null || building === placeKey(said.building)))
+    return { building: placeKey(said.building), unit: placeKey(said.unit) };
+  return { building, unit: placeKey(place.unit) };
+}
+
 /** Whether two places of one project are one place; no tower equals no tower, and only that. */
-export const samePlace = (a: Place, b: Place): boolean =>
-  placeKey(a.building) === placeKey(b.building) && placeKey(a.unit) === placeKey(b.unit);
+export function samePlace(a: Place, b: Place): boolean {
+  const [x, y] = [keysOf(a), keysOf(b)];
+  return x.building === y.building && x.unit === y.unit;
+}
+
+/** A catalog unit as its place is compared: its tower if it is in one, its number, and the catalog's codes of it. */
+export interface CatalogPlace {
+  buildingName?: string | null | undefined;
+  unitNumber: string;
+  codes: readonly string[];
+}
+
+/** The places a catalog unit goes by: its own, and what each code of it says (a unit in no row can be «LK09-07», 07). */
+const placesOf = (u: CatalogPlace): Place[] => [
+  { building: u.buildingName, unit: u.unitNumber },
+  ...u.codes.map((code) => ({ unit: code })),
+];
+
+/** Whether the catalog unit stands at this place, by any of the ways it is written. */
+export function standsAt(u: CatalogPlace, place: Place): boolean {
+  // «BT» and «12-05» are the code «BT-12-05», which its reader splits another way.
+  const building = placeKey(place.building);
+  const joined = building ? { unit: `${building}-${place.unit.trim()}` } : place;
+  return placesOf(u).some((own) => samePlace(own, place) || samePlace(own, joined));
+}
+
+/** Whether a place is in this tower, or a catalog unit in no row says it is; null asks for those that name none. */
+export const inBuilding = (place: Place, building: string | null): boolean =>
+  keysOf(place).building === placeKey(building);
+
+/** The same of a catalog unit in no row: listed without a tower, and in the tower its number or a code of it says. */
+export const rowlessInBuilding = (u: CatalogPlace, building: string | null): boolean =>
+  placeKey(building) === null || placesOf(u).some((own) => inBuilding(own, building));
 
 const two = (part: string): string => part.replace(/^\d(?=\D|$)/, (digit) => `0${digit}`);
 
@@ -72,7 +112,9 @@ export function placeOfPending(p: {
   buildingText?: string | null | undefined;
   unitText?: string | null | undefined;
 }): Place {
-  const read = p.buildingText && p.unitText ? null : placeOfCode(p.rawCode);
+  const code = p.buildingText && p.unitText ? null : placeOfCode(p.rawCode);
+  // A code that says another number than the one typed says nothing of the tower either («BT-07» typed as the number).
+  const read = code && p.unitText && placeKey(code.unit) !== placeKey(p.unitText) ? null : code;
   return {
     building: p.buildingText ?? read?.building ?? null,
     unit: p.unitText ?? read?.unit ?? p.rawCode,

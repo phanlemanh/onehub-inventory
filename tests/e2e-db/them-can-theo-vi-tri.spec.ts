@@ -7,7 +7,14 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Request, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Request,
+  type TestInfo,
+} from "@playwright/test";
 
 import type { Role } from "../../src/generated/ontology";
 import { label } from "../../src/modules/company-config";
@@ -301,6 +308,18 @@ test("AC-4 · point at the place step by step", async ({ browser }, info) => {
 
 // ---- E7 --------------------------------------------------------------------------------------------------------------
 
+/** What the record's «…» holds once it is open; nothing when the record has no «…» for this person. */
+async function moreOf(page: Page, record: Locator): Promise<string[]> {
+  const more = record.locator('[data-slot="record-more"] [data-slot="row-actions"]');
+  if ((await more.count()) === 0) return [];
+  await more.click();
+  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  const rows = await page.getByRole("menuitem").allTextContents();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  return rows.map((r) => r.trim());
+}
+
 test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) => {
   only(info, ["360", "1440"]);
   test.setTimeout(240_000);
@@ -335,11 +354,7 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
     await openInventory(page, `?record=${listing}`);
     const record = recordPanel(page, listing);
     await expect(record.locator('[data-slot="report-unit-error-open"]')).toBeVisible();
-    await record.locator('[data-slot="record-more"] [data-slot="row-actions"]').click();
-    await expect(
-      page.getByRole("menuitem", { name: DRAFT_COPY.moveToOtherUnit(label("Unit")) }),
-    ).toBeVisible();
-    await page.keyboard.press("Escape");
+    expect(await moreOf(page, record)).toContain(DRAFT_COPY.moveToOtherUnit(label("Unit")));
     await record.locator('[data-slot="record-edit"]').first().click();
     await expect(lockedLine(page)).toHaveText(PLACE_COPY.locked());
     await page.locator('[data-slot="record-edit-cancel"]').click();
@@ -407,14 +422,21 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
   expect(await listingCount(p.w)).toBe(count);
   expect(adds.length, "only the place typed by hand reached the door").toBeLessThanOrEqual(2);
 
-  // The permission table gives a company admin no change of a listing: neither way on is offered.
+  // The permission table gives a company admin no change of a listing: what the record's «…» holds is read, not counted
+  // while it is closed. The same record offers the other way on, which the table does give them.
   const admin = await signedIn(browser, info, p.w, "CompanyAdmin");
   await openInventory(admin.page, `?record=${mine}`);
-  await expect(recordPanel(admin.page, mine)).toBeVisible();
-  await expect(recordPanel(admin.page, mine).locator('[data-slot="record-edit"]')).toHaveCount(0);
-  await expect(
-    admin.page.getByRole("menuitem", { name: DRAFT_COPY.moveToOtherUnit(label("Unit")) }),
-  ).toHaveCount(0);
+  const theirRecord = recordPanel(admin.page, mine);
+  await expect(theirRecord.locator('[data-slot="report-unit-error-open"]')).toBeVisible();
+  await expect(theirRecord.locator('[data-slot="record-edit"]')).toHaveCount(0);
+  const expectNoMove = (rows: string[]) =>
+    expect(rows, "a way to move for a role without the right").not.toContain(
+      DRAFT_COPY.moveToOtherUnit(label("Unit")),
+    );
+  expectNoMove(await moreOf(admin.page, theirRecord));
+  expect(() => expectNoMove([DRAFT_COPY.moveToOtherUnit(label("Unit"))])).toThrow(
+    "a way to move for a role without the right",
+  );
   await admin.context.close();
 });
 

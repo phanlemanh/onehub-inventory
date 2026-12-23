@@ -57,6 +57,7 @@ export function requestOf(
   const project = "choice" in named && named.choice ? { project: named.choice } : {};
   // A whole code no reader splits stands in the number field for the person to see; without a tower it says nothing the
   // code does not, so the unit goes with its code alone, as before the three fields.
+  // So does a code whose tower and number are both left empty: the add door reads the place the screen says out of it.
   const codeOnly = !typed.buildingText && typed.unitText === typed.code && isWholeCode(typed.code);
   const unit: AddListingBody["unit"] = !chosen
     ? {
@@ -155,7 +156,7 @@ export function outcomeOf(
       if (b.why === "unit-in-catalog")
         return { kind: "field", field: unitField(s), message: DRAFT_COPY.unitInCatalog() };
       if (b.why === "place-several")
-        return { kind: "field", field: "unitText", message: PLACE_COPY.several() };
+        return { kind: "field", field: unitField(s), message: PLACE_COPY.several() };
       if (b.why === "taken")
         return { kind: "field", field: unitField(s), message: PLACE_COPY.codeElsewhere() };
       if (b.why === "unit-attribute")

@@ -32,10 +32,12 @@ import {
   type RecordLabels,
 } from "@/modules/listings/ui";
 import { AddRow } from "@/modules/listings/ui/add-row";
+import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter } from "@/modules/listings/ui/add-row-state";
 import { keeperSentence, PLACE_COPY } from "@/modules/listings/ui/place-copy";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 import { MoveToOtherUnitDialog, openMove } from "@/modules/listings/ui/record-parts/draft-move";
+import { DraftOffer } from "@/modules/listings/ui/record-parts/draft-offer";
 import { OpenRecordLink } from "@/modules/listings/ui/record-parts/draft-open-unit";
 import { setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { readDraft, resetDraft, updateDraft } from "@/modules/listings/ui/record-parts/draft-state";
@@ -246,6 +248,13 @@ const addRow = (draftOnly = false) => (
 );
 const rowInput = () => at("them-can-dong-trong")!.querySelector("input")!;
 const draft = () => <DraftUnit labels={RECORD_LABELS} />;
+/** The draft with the part that says why a save did not go through. */
+const wholeDraft = () => (
+  <>
+    {draft()}
+    <DraftOffer labels={RECORD_LABELS} />
+  </>
+);
 const search = () => input("draft-unit-code");
 const save = () =>
   act(async () => submitDraft({ fetch: globalThis.fetch, online: () => true, open: () => {} }));
@@ -398,6 +407,83 @@ describe("AC-10 · «Thử lại» answers in the open list", () => {
     doors = answers;
     await take(DRAFT_COPY.retry);
     expect(rowsNow(), "the answer is not shown").toEqual(["S1.05"]);
+  });
+});
+
+describe("AC-10 · «Thử lại» in the add row", () => {
+  it("asks again and shows the rows in the list, without another key", async () => {
+    const answers: Doors = { words: { khu: { projects: [PROJECT], units: [unit("1260")] } } };
+    doors = { search: () => Promise.resolve(Response.json({}, { status: 500 })) };
+    show(addRow());
+    await type(rowInput(), "khu");
+    doors = answers;
+    await take(DRAFT_COPY.retry);
+    expect(rowInput().value).toBe("khu");
+    expect(
+      options().some((o) => o.textContent?.startsWith("S1.05-1260")),
+      "the answer is not shown",
+    ).toBe(true);
+    expect(writes).toEqual([]);
+  });
+});
+
+describe("AC-10 · the cursor goes to the next step, and is never taken from who typed on", () => {
+  const pickTower = async () => {
+    doors = {
+      words: {
+        khu: { buildings: [{ name: "S1.05", project: PROJECT }] },
+        sao: { units: [unit("1260")] },
+      },
+    };
+    show(draft());
+    search().focus();
+    await type(search(), "khu");
+    // The row is pressed and the next frame has not come yet.
+    fireEvent.click(options().find((o) => o.textContent?.startsWith("S1.05"))!);
+  };
+
+  it("a tower picked puts it in the number", async () => {
+    await pickTower();
+    await wait();
+    expect(document.activeElement).toBe(input("draft-unit-text"));
+  });
+
+  it("words typed before that keep it, and their answer is shown", async () => {
+    await pickTower();
+    fireEvent.input(search(), { target: { value: "sao" }, inputType: "insertText" });
+    await wait();
+    expect(document.activeElement, "the cursor was taken away").toBe(search());
+    expect(options().map((o) => o.textContent ?? "")[0]).toMatch(/^S1\.05-1260/);
+  });
+});
+
+describe("AC-5 · what a missing part says", () => {
+  it("a number is asked for only once its field is on", async () => {
+    show(draft());
+    await type(search(), "khu");
+    await take(PLACE_COPY.pointAt());
+    await save();
+    expect(readDraft().errors, "a field that is off asks for its number").toEqual({
+      project: PLACE_COPY.projectMissing(),
+    });
+    await type(input("draft-project"), "khu");
+    await take(PROJECT.name);
+    // «khu» in the search input is words, not a number.
+    await save();
+    expect(readDraft().errors).toEqual({ unitText: PLACE_COPY.unitMissing() });
+    expect(writes).toEqual([]);
+  });
+
+  it("a unit of the catalog in no row is found under the tower its code says", async () => {
+    const alone = unit("07", { buildingName: undefined, propertySubType: "Townhouse" } as never);
+    doors = { units: { "catalog:p1|LK09": [alone] } };
+    show(draft());
+    await type(search(), "LK09-07");
+    await take(PLACE_COPY.pointAt());
+    await type(input("draft-project"), "khu");
+    await take(PROJECT.name);
+    expect(readDraft().chosen, "the screen says it waits").toMatchObject({ upi: "u-07" });
+    expect(at("draft-place-badge")!.textContent).toBe(label("InCatalog"));
   });
 });
 
@@ -690,7 +776,7 @@ describe("AC-8 · the word is Căn", () => {
     add: () => Response.json(body, { status }),
   });
   const inDraft = (text: string, then?: () => Promise<unknown>) => async () => {
-    show(draft());
+    show(wholeDraft());
     if (text) await type(search(), text);
     await then?.();
   };
@@ -718,54 +804,79 @@ describe("AC-8 · the word is Căn", () => {
     await wait();
   };
 
-  /** The states each of the three places has, written from the contract's table «Chỗ nào có gì». */
-  const STATES: readonly [name: string, doors: Doors, draw: () => Promise<unknown>][] = [
-    ["draft: empty", {}, inDraft("")],
-    ["draft: saved empty", {}, inDraft("", save)],
-    ["draft: searching", { search: never }, inDraft("khu", () => wait(1500))],
-    ["draft: search failed", { search: fail }, inDraft("khu")],
-    ["draft: found by words", found, inDraft("khu")],
-    ["draft: near codes", near, inDraft(CODE)],
-    ["draft: no such unit", {}, inDraft(CODE)],
-    ["draft: catalog unit", one, inDraft(CODE)],
-    ["draft: waiting unit", waits, inDraft(CODE)],
-    ["draft: unit already listed", taken, inDraft(CODE)],
-    ["draft: three fields", {}, inDraft(CODE, place)],
+  /**
+   * The states each of the three places has, written from the contract's table «Chỗ nào có gì», each with the words only
+   * that state shows: a state that was not reached is not read.
+   */
+  const STATES: readonly [
+    name: string,
+    doors: Doors,
+    draw: () => Promise<unknown>,
+    shows: string,
+  ][] = [
+    ["draft: empty", {}, inDraft(""), PLACE_COPY.searchHint()],
+    ["draft: saved empty", {}, inDraft("", save), DRAFT_COPY.codeEmpty()],
+    ["draft: searching", { search: never }, inDraft("khu", () => wait(1500)), DRAFT_COPY.searching],
+    ["draft: search failed", { search: fail }, inDraft("khu"), DRAFT_COPY.searchFailed],
+    ["draft: found by words", found, inDraft("khu"), PLACE_COPY.more],
+    ["draft: near codes", near, inDraft(CODE), label("IsThisTheUnit")],
+    ["draft: no such unit", {}, inDraft(CODE), DRAFT_COPY.notInCatalog(CODE)],
+    ["draft: catalog unit", one, inDraft(CODE), PLACE_COPY.locked()],
+    ["draft: waiting unit", waits, inDraft(CODE), label("PendingUnit")],
+    ["draft: unit already listed", taken, inDraft(CODE), keeperSentence(KEEPER)!],
+    ["draft: three fields", {}, inDraft(CODE, place), PLACE_COPY.projectFirst()],
     [
       "draft: three fields, nothing filled",
       {},
       inDraft("khu", async () => (await place(), save())),
+      PLACE_COPY.projectMissing(),
     ],
-    ["draft: no unit chosen", {}, inDraft(CODE, save)],
-    ["draft: gone", refused({ error: "gone" }, 404), inDraft(CODE, save)],
-    ["draft: in the catalog", refused({ why: "unit-in-catalog" }), inDraft(CODE, save)],
-    ["draft: several there", refused({ why: "place-several" }), inDraft(CODE, save)],
-    ["draft: code refused", refused({ why: "code" }), inDraft(CODE, save)],
-    ["row: empty", {}, inRow("")],
-    ["row: found by words", found, inRow("khu")],
-    ["row: no such unit", {}, inRow(CODE)],
-    ["row: added", one, inRow(CODE, true)],
+    ["draft: no unit chosen", {}, inDraft(CODE, save), DRAFT_COPY.notChosen()],
+    [
+      "draft: gone",
+      refused({ error: "gone" }, 404),
+      inDraft(CODE, save),
+      DRAFT_COPY.saveFailed("gone"),
+    ],
+    [
+      "draft: in the catalog",
+      refused({ why: "unit-in-catalog" }),
+      inDraft(CODE, save),
+      DRAFT_COPY.unitInCatalog(),
+    ],
+    [
+      "draft: several there",
+      refused({ why: "place-several" }),
+      inDraft(CODE, save),
+      PLACE_COPY.several(),
+    ],
+    ["draft: code refused", refused({ why: "code" }), inDraft(CODE, save), DRAFT_COPY.codeRefused],
+    ["row: empty", {}, inRow(""), ADD_ROW_COPY.placeholder()],
+    ["row: found by words", found, inRow("khu"), PLACE_COPY.more],
+    ["row: no such unit", {}, inRow(CODE), DRAFT_COPY.notInCatalog(CODE)],
+    ["row: added", one, inRow(CODE, true), ADD_ROW_COPY.added(CODE)],
     [
       "row: already listed",
       { ...taken, ...refused({ error: "conflict" }, 409) },
       inRow(CODE, true),
+      ADD_ROW_COPY.alreadyListed(),
     ],
-    ["row: failed", refused({}, 500), inRow(CODE, true)],
-    ["move: empty", {}, inMove("")],
-    ["move: found by words", found, inMove("khu")],
-    ["move: no such unit", {}, inMove(CODE)],
-    ["move: none chosen", {}, inMove("", pressMove)],
-    ["move: unit chosen", one, inMove(CODE)],
-    ["move: unit already listed", taken, inMove(CODE)],
+    ["row: failed", refused({}, 500), inRow(CODE, true), ADD_ROW_COPY.failed(false)],
+    ["move: empty", {}, inMove(""), DRAFT_COPY.moveNow("S1.01-0101")],
+    ["move: found by words", found, inMove("khu"), PLACE_COPY.more],
+    ["move: no such unit", {}, inMove(CODE), DRAFT_COPY.notInCatalog(CODE)],
+    ["move: none chosen", {}, inMove("", pressMove), DRAFT_COPY.moveMissing()],
+    ["move: unit chosen", one, inMove(CODE), PLACE_COPY.locked()],
+    ["move: unit already listed", taken, inMove(CODE), keeperSentence(KEEPER)!],
   ];
 
   it("no place to add a unit says «mã căn», in any of its states", async () => {
     let ran = 0;
-    for (const [name, answers, draw] of STATES) {
+    for (const [name, answers, draw, shows] of STATES) {
       doors = answers;
       await draw();
       const said = words();
-      expect(said.length, `${name}: nothing drawn`).toBeGreaterThan(20);
+      expect(said, `${name}: this state was not reached`).toContain(shows);
       expectNewWord(`${name}: ${said}`);
       if (name.startsWith("move")) await closeMove();
       cleanup();

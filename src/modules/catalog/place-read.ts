@@ -24,6 +24,14 @@ export interface PlaceUnitRow {
   unitNumber: string;
 }
 
+/** A unit that stands in no row (row DT-9), with the catalog's codes of it: they can say more than its number. */
+export interface RowlessUnitRow {
+  unitKey: string;
+  upi: string;
+  unitNumber: string;
+  codes: string[];
+}
+
 /** Every project of the catalog. */
 export async function readPlaceProjects(c: QueryClient): Promise<PlaceProjectRow[]> {
   const { rows } = await c.query(
@@ -111,6 +119,81 @@ export async function readUnitsIn(
     [[...new Set(buildingKeys)]],
   );
   return rows.map(toUnit);
+}
+
+const ROWLESS = `select u.unit_key, u.upi, u.unit_number,
+         array(select split_part(a.value, '/', 2) from catalog_aliases a
+                where a.object_key = u.unit_key and a.kind = 'ma_goc' and a.retired_at is null order by a.id) as codes`;
+
+const toRowless = (r: unknown): RowlessUnitRow => {
+  const row = r as { unit_key: string; upi: string; unit_number: string; codes: string[] };
+  return { unitKey: row.unit_key, upi: row.upi, unitNumber: row.unit_number, codes: row.codes };
+};
+
+/** Every unit of a project that stands in no row, in the order of its number. */
+export async function readRowlessUnits(
+  c: QueryClient,
+  subdivisionKey: string,
+): Promise<RowlessUnitRow[]> {
+  const { rows } = await c.query(
+    `${ROWLESS} from catalog_units u
+      where u.building_key is null and u.subdivision_key = $1 order by ${UNIT_ORDER}`,
+    [subdivisionKey],
+  );
+  return rows.map(toRowless);
+}
+
+/** The projects that have units in no row, once for each complex those units are in. */
+export async function readRowlessGroups(
+  c: QueryClient,
+): Promise<{ subdivisionKey: string; complexKey: string | null; complexName: string | null }[]> {
+  const { rows } = await c.query(
+    `select g.subdivision_key, g.complex_key, x.name as complex_name
+       from (select distinct subdivision_key, complex_key from catalog_units where building_key is null) g
+       left join catalog_nodes x on x.slug = g.complex_key`,
+  );
+  return (
+    rows as { subdivision_key: string; complex_key: string | null; complex_name: string | null }[]
+  ).map((r) => ({
+    subdivisionKey: r.subdivision_key,
+    complexKey: r.complex_key,
+    complexName: r.complex_name,
+  }));
+}
+
+/** The first units in no row whose number or code holds every word asked of their group; the words as in readUnitsLike. */
+export async function readRowlessUnitsLike(
+  c: QueryClient,
+  wanted: readonly {
+    subdivisionKey: string;
+    complexKey: string | null;
+    words: readonly string[];
+    at: number;
+  }[],
+  limit: number,
+): Promise<(RowlessUnitRow & { at: number })[]> {
+  if (wanted.length === 0) return [];
+  const { rows } = await c.query(
+    `select * from (
+       ${ROWLESS}, w.words, w.at
+         from unnest($1::text[], $2::text[], $3::text[], $4::int[]) as w(subdivision_key, complex_key, words, at)
+         join catalog_units u on u.building_key is null and u.subdivision_key = w.subdivision_key
+                             and u.complex_key is not distinct from w.complex_key) u
+      where not exists (
+              select 1 from unnest(string_to_array(u.words, ' ')) as word
+               where word <> ''
+                 and position(word in lower(u.unit_number || ' ' || array_to_string(u.codes, ' '))) = 0)
+      order by u.at, ${UNIT_ORDER}
+      limit $5`,
+    [
+      wanted.map((w) => w.subdivisionKey),
+      wanted.map((w) => w.complexKey),
+      wanted.map((w) => w.words.join(" ")),
+      wanted.map((w) => w.at),
+      limit,
+    ],
+  );
+  return rows.map((r) => ({ ...toRowless(r), at: (r as { at: number }).at }));
 }
 
 /**

@@ -20,6 +20,9 @@ export { readCatalogProjectNames } from "./project-names";
 export {
   readPlaceBuildings,
   readPlaceProjects,
+  readRowlessGroups,
+  readRowlessUnits,
+  readRowlessUnitsLike,
   readUnitKeysInEveryProject,
   readUnitsIn,
   readUnitsLike,

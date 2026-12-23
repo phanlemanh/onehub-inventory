@@ -283,6 +283,47 @@ async function open(suffix: string) {
   };
 }
 
+/** A low-rise or rowless unit written straight into the catalog, with its original code. */
+async function unitIn(
+  e: Awaited<ReturnType<typeof open>>,
+  project: string,
+  code: string,
+  at: { row?: string; number: string; type?: string; complex?: string },
+): Promise<string> {
+  const o = e.w.db.owner;
+  const key = (prefix: "bld" | "unt") => mintKey(prefix, Date.now(), [...randomBytes(16)]);
+  let building: string | null = null;
+  if (at.row) {
+    building = key("bld");
+    await o.query(
+      "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, $2, $3, $4)",
+      [building, project, at.row, `${project}:${at.row}`],
+    );
+  }
+  const unitKey = key("unt");
+  const upi = `${project}:${code}`;
+  await o.query(
+    `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number, complex_key,
+                                property_type, property_sub_type)
+     values ($1, $2, $3, $4, $5, $6, $8, 'Residential', $7)`,
+    [
+      unitKey,
+      upi,
+      project,
+      building,
+      at.row ?? null,
+      at.number,
+      at.type ?? "Townhouse",
+      at.complex ?? null,
+    ],
+  );
+  await o.query(
+    "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+    [unitKey, `${project}/${code}`],
+  );
+  return upi;
+}
+
 /** One unit as the tables below write it: its project's name, and the code of its place. */
 const said = (u: FoundUnit): string =>
   u.kind === "unit"
@@ -383,6 +424,26 @@ describe("AC-1 · search by words", () => {
     expect(() => expectFound("s1.05 sao", loose, WORDS[2]![2])).toThrow("units found differ");
   });
 
+  it("a catalog unit in no row is found by its project or complex with its number or code", async () => {
+    const e = await open("chu_khong_day");
+    await unitIn(e, STAR.slug, "LK09-07", { number: "07", complex: "mau-the-ngoc" });
+    await unitIn(e, ISLE.slug, "BT-12-05", { number: "05" });
+    for (const [typed, want] of [
+      ["sao lk09-07", `${STAR.name} 07`],
+      ["the ngoc lk09", `${STAR.name} 07`],
+      ["bt-12 xanh", `${ISLE.name} 05`],
+      ["bt-12-05", `${ISLE.name} 05`],
+    ] as const)
+      expect(
+        (await e.found<PlaceSearch>({ text: typed })).units.map(said),
+        `units found differ: ${typed}`,
+      ).toEqual([want]);
+    expect((await e.found<PlaceSearch>({ text: "sao bt-12" })).units).toEqual([]);
+    expect((await e.found<PlaceSearch>({ text: "xanh" })).projects.map(nameOf)).toEqual([
+      ISLE.name,
+    ]);
+  });
+
   it("every unit found says its project, its tower and its kind", async () => {
     const e = await open("du_ba");
     const { units } = await e.found<PlaceSearch>({ text: "xan" });
@@ -399,37 +460,6 @@ describe("AC-1 · search by words", () => {
 // ---- E3 --------------------------------------------------------------------------------------------------------------
 
 describe("AC-2 · a full code answers as before", () => {
-  /** A low-rise or rowless unit written straight into the catalog, with its original code. */
-  async function unitIn(
-    e: Awaited<ReturnType<typeof open>>,
-    project: string,
-    code: string,
-    at: { row?: string; number: string; type?: string },
-  ): Promise<string> {
-    const o = e.w.db.owner;
-    const key = (prefix: "bld" | "unt") => mintKey(prefix, Date.now(), [...randomBytes(16)]);
-    let building: string | null = null;
-    if (at.row) {
-      building = key("bld");
-      await o.query(
-        "insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, $2, $3, $4)",
-        [building, project, at.row, `${project}:${at.row}`],
-      );
-    }
-    const unitKey = key("unt");
-    const upi = `${project}:${code}`;
-    await o.query(
-      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
-                                  property_type, property_sub_type)
-       values ($1, $2, $3, $4, $5, $6, 'Residential', $7)`,
-      [unitKey, upi, project, building, at.row ?? null, at.number, at.type ?? "Townhouse"],
-    );
-    await o.query(
-      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
-      [unitKey, `${project}/${code}`],
-    );
-    return upi;
-  }
   const inAll = (r: UnitSearch): string[] | undefined => r.lowRise?.map(said);
   const expectListed = (got: string[] | undefined, want: string[]) =>
     expect(got, "low-rise code says nothing").toEqual(want);
@@ -474,7 +504,23 @@ describe("AC-2 · a full code answers as before", () => {
       expect(Object.hasOwn(r, "lowRise"), code).toBe(false);
       ran += 1;
     }
-    expect(ran).toBe(7);
+    // One code two apartments have: both, and none is left out.
+    const twin = upiOf(ISLE.slug, "S1.05", "0701");
+    await o.query(
+      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+      [e.keyOf(twin), `${ISLE.slug}/S1.05-1260`],
+    );
+    const both = await byCode(e, "S1.05-1260");
+    expect(units(both).sort(), "a unit of the code is left out").toEqual([flat, twin].sort());
+    expect(both.near).toEqual([]);
+    ran += 1;
+    // One that is on offer: the same unit, with its open listing and who keeps it.
+    const kept = await e.listed(e.w.A, { upi: flat }, "TL");
+    const open_ = await byCode(e, "QG-07");
+    expect(open_.units).toMatchObject([{ upi: flat, openListingId: kept }]);
+    expect(open_.keepers).toEqual({ [kept]: { name: "[Tên] TL", self: false } });
+    ran += 1;
+    expect(ran).toBe(9);
   });
 
   it("a low-rise code without its project lists its unit in every project, one too, with who keeps it", async () => {
@@ -591,6 +637,20 @@ describe("AC-4 · the steps of a place", () => {
     const own = await e.found<PlaceUnits>({ project: `company:${e.made}`, building: "LK09" });
     expect(own.units.map(said)).toEqual([`${MADE} LK09-03 (waits)`]);
   });
+
+  it("a catalog unit in no row stands with those without a tower, and in the tower its code says", async () => {
+    const e = await open("can_khong_day");
+    const deep = await unitIn(e, STAR.slug, "LK09-07", { number: "07" });
+    const listing = await e.listed(e.w.A, { upi: deep }, "TL");
+    const units = async (building: string, slug: string = STAR.slug) => {
+      const r = await e.found<PlaceUnits>({ project: `catalog:${slug}`, building });
+      return r.units.map((u) => [u.kind === "unit" && u.upi, u.openListingId]);
+    };
+    expect(await units(""), "a unit in no row is not listed").toEqual([[deep, listing]]);
+    expect(await units("lk09"), "a unit in no row is not listed").toEqual([[deep, listing]]);
+    expect(await units("LK08")).toEqual([]);
+    expect(await units("", ISLE.slug)).toEqual([]);
+  });
 });
 
 // ---- the place looked up before a unit is made -------------------------------------------------------------------------
@@ -623,6 +683,29 @@ describe("AC-5 · the units at a place", () => {
     expect((await at("S1.05", "1502")).map((u) => Object.values(u)[0]).sort()).toEqual(
       [e.standing, second].sort(),
     );
+  });
+
+  it("a catalog unit in no row is at its number, and in the tower its code says", async () => {
+    const e = await open("tai_cho_khong_day");
+    const at = (building: string | null, unit: string, slug: string = STAR.slug) =>
+      asPerson(e.w, "LA", e.w.A, (c) =>
+        unitsAtPlace(c, { subdivisionKey: slug }, { building, unit }),
+      );
+    const deep = await unitIn(e, STAR.slug, "LK09-07", { number: "07" });
+    const cut = await unitIn(e, STAR.slug, "BT-12-05", { number: "05" });
+    for (const [building, unit, upi] of [
+      [null, "7", deep],
+      ["LK09", "07", deep],
+      [null, "LK09-07", deep],
+      [null, "05", cut],
+      ["BT", "12-05", cut],
+      ["BT-12", "5", cut],
+    ] as const)
+      expect(await at(building, unit), `a unit in no row is not seen: ${building} ${unit}`).toEqual(
+        [{ upi }],
+      );
+    expect(await at("LK08", "07")).toEqual([]);
+    expect(await at(null, "07", ISLE.slug)).toEqual([]);
   });
 });
 
@@ -763,6 +846,131 @@ describe("AC-5 · a unit made from its place", () => {
       status: 400,
       body: { why: "taken" },
     });
+  });
+
+  // The table of every way to add a unit (review round 1): the place is looked up at the door, however it was said.
+  it("a place said only by the code is looked up like one said in the fields", async () => {
+    const e = await open("chi_ma");
+    const byCodeAlone = (code: string) => ({ unit: { code, project: inStar } });
+    const before = await e.left();
+    expectOneUnit(
+      await added(e, byCodeAlone("S1.05-701")),
+      (await e.left()).waiting - before.waiting,
+      S0701,
+    );
+    expect(await added(e, byCodeAlone("S1.05-1502")), "a second unit at one place").toEqual([
+      "Căn góc",
+      STAR.slug,
+      "Toà S1.05",
+      "1502",
+    ]);
+    expect((await e.left()).waiting).toBe(before.waiting);
+    // Both are on offer now: neither takes a second listing.
+    for (const code of ["S1.05-701", "S1.05-1502"])
+      expect(await refused(e, byCodeAlone(code))).toMatchObject({ status: 409 });
+  });
+
+  it("a catalog unit in no row is the unit of its place, and never gets a waiting twin", async () => {
+    const e = await open("them_khong_day");
+    const deep = await unitIn(e, STAR.slug, "LK09-07", { number: "07" });
+    const cut = await unitIn(e, STAR.slug, "BT-12-05", { number: "05" });
+    const before = await e.left();
+    for (const [code, tower, number, upi] of [
+      ["Góc vườn", "LK09", "7", deep],
+      ["05", null, "05", cut],
+    ] as const)
+      expectOneUnit(
+        await added(e, typedAt(code, tower, number, inStar)),
+        (await e.left()).waiting - before.waiting,
+        upi,
+      );
+    // On offer now, by every way to say the place.
+    for (const body of [
+      typedAt("7", null, "7", inStar),
+      typedAt("Lô khác", "LK09", "07", inStar),
+      typedAt("BT-12-05", "BT", "12-05", inStar),
+      { unit: { code: "LK09-07", project: inStar } },
+    ])
+      expect(await refused(e, body), "a second open listing").toMatchObject({ status: 409 });
+  });
+
+  it("a waiting unit beside a catalog unit in no row: two at one place, the person chooses", async () => {
+    const e = await open("hai_can_mot_cho");
+    await unitIn(e, STAR.slug, "LK09-07", { number: "07" });
+    await e.waiting(e.w.A, "Vườn", { building: "LK09", unit: "7", catalog: STAR.slug });
+    expect(await refused(e, typedAt("LK09-07", "LK09", "07", inStar))).toMatchObject({
+      status: 400,
+      body: { why: "place-several" },
+    });
+  });
+
+  it("a whole code typed as the number is the same unit the second time", async () => {
+    const e = await open("ma_tron");
+    const body = typedAt("BT-07", null, "BT-07", inStar);
+    await added(e, body);
+    expect(await refused(e, body), "its own code is said to be another unit's").toMatchObject({
+      status: 409,
+    });
+  });
+
+  it("a code of a unit that stands somewhere else is refused, whoever gave the code", async () => {
+    const e = await open("ma_cho_khac_2");
+    // Three owners of a code: a waiting unit whose code says its place, the company, and the catalog.
+    await e.waiting(e.w.A, "S1.06-0202", { catalog: STAR.slug });
+    const flat = upiOf(STAR.slug, "S1.06", "1260");
+    await e.w.db.owner.query(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'S1.05-0999')",
+      [e.w.A, e.keyOf(flat)],
+    );
+    await e.w.db.owner.query(
+      "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+      [e.keyOf(flat), `${STAR.slug}/S1.05-0888`],
+    );
+    let ran = 0;
+    for (const body of [
+      typedAt("S1.06-0202", "S1.05", "0303", inStar),
+      typedAt("S1.05-0999", "S1.05", "0999", inStar),
+      typedAt("S1.05-0888", "S1.05", "0887", inStar),
+      { unit: { code: "S1.05-0999", project: inStar } },
+      // Without a project the code alone finds the waiting unit: not when another place was said.
+      { unit: { code: "Căn góc", buildingText: "S1.05", unitText: "1111" } },
+    ]) {
+      expect(await refused(e, body), "the listing went to a unit somewhere else").toMatchObject({
+        status: 400,
+        body: { why: "taken" },
+      });
+      ran += 1;
+    }
+    expect(ran).toBe(5);
+    // A code that says no place is only a code: the company's own name for a unit still finds it.
+    await e.w.db.owner.query(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'View hồ')",
+      [e.w.A, e.keyOf(flat)],
+    );
+    expect(await added(e, { unit: { code: "View hồ", project: inStar } })).toBe(flat);
+  });
+
+  it("a waiting unit that gets its project now is the unit that stands there already", async () => {
+    const e = await open("cho_co_du_an");
+    const pick = (pendingUnitId: string) => ({ unit: { pendingUnitId, project: inStar } });
+    const flat = await e.waiting(e.w.A, "Goc A", { building: "S1.05", unit: "0701" });
+    expect(await added(e, pick(flat)), "one place, two units").toBe(S0701);
+    const corner = await e.waiting(e.w.A, "Goc B", { building: "S1.05", unit: "1502" });
+    expect(await added(e, pick(corner)), "one place, two units").toEqual([
+      "Căn góc",
+      STAR.slug,
+      "Toà S1.05",
+      "1502",
+    ]);
+    await e.waiting(e.w.A, "Goc C", { building: "S1.06", unit: "1260", catalog: STAR.slug });
+    const third = await e.waiting(e.w.A, "Goc D", { building: "S1.06", unit: "1260" });
+    expect(await refused(e, pick(third))).toMatchObject({
+      status: 400,
+      body: { why: "place-several" },
+    });
+    // Nobody stands there: it takes the project and stays itself.
+    const free = await e.waiting(e.w.A, "Goc E", { building: "S1.06", unit: "3030" });
+    expect(await added(e, pick(free))).toEqual(["Goc E", STAR.slug, "S1.06", "3030"]);
   });
 
   // Two duties that wait for row NT-D, which this row does not stand on. Its migration 066 lets an import say a unit's project and
@@ -915,12 +1123,21 @@ describe("AC-9 · who may search, and what never comes", () => {
       const seen = mine.filter((thing) => answered(body).includes(thing));
       expect(seen, `another company is seen: ${question}`).toEqual([]);
     };
+    const expectNoUnit = (r: UnitSearch) =>
+      expect(
+        [...r.units, ...r.near, ...(r.lowRise ?? [])],
+        "another company's code answers",
+      ).toEqual([]);
     for (const [question, things] of QUESTIONS) {
       const a = await e.found(question);
       for (const thing of things) expect(answered(a), JSON.stringify(question)).toContain(thing);
       const b = await e.found(question, "Y", e.w.B);
       expectUnseen(b, JSON.stringify(question));
-      if (question["code"]) expect((b as UnitSearch).units).toEqual([]);
+      // By a code of A's own nothing answers B, not even the shared unit A calls so.
+      if (question["code"]) {
+        expectNoUnit(b as UnitSearch);
+        expect(() => expectNoUnit(a as UnitSearch)).toThrow("another company's code answers");
+      }
       // The check can fail: A's own answer, handed to B, is caught.
       if (things.some((t) => mine.includes(t)))
         expect(() => expectUnseen(a, "a leak")).toThrow("another company is seen");

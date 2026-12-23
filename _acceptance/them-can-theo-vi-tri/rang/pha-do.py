@@ -66,7 +66,7 @@ CASES = {
         e2e("AC-4 · point at the place step by step"), "the old unit is still chosen"),
     "E6-bo-tra-vi-tri": (
         "the add door makes the unit without looking its place up",
-        [(ADD, "  if (unit.unitText) {\n    const there", "  if (unit.unitText && !c) {\n    const there")],
+        [(ADD, "  const there = await unitsAtPlace(c, project, place);\n", "  const there = (await unitsAtPlace(c, project, place)).slice(0, 0);\n")],
         db("AC-5 · a unit made from its place"), "a waiting twin of a catalog unit"),
     "E7-bo-ten": (
         "the draft does not say who keeps an open unit",
@@ -111,7 +111,7 @@ CASES = {
         e2e("AC-2 · codes on the real door"), "chosen without being asked"),
     "E18-bo-kiem-du-an": (
         "the draft saves a new unit without its project",
-        [(RULES, "  if (projectOf(s) === null)\n    problems.push", "  if (projectOf(s) === null && !s)\n    problems.push")],
+        [(RULES, "  if (projectOf(s) === null)\n    return [", "  if (projectOf(s) === null && !s)\n    return [")],
         e2e("AC-5 · make a unit from its place"), "saved without a project"),
     "E19-bo-cong-quyen": (
         "the add row is there for every role",

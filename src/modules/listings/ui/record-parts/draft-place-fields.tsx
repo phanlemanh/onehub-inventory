@@ -70,8 +70,9 @@ export function unitTyped(
   if (!found || draft.unitText.trim() === "") return null;
   const at = placeTyped(draft);
   const here = found.units.filter((u) => {
-    const parts = placeParts(u);
-    return parts.unit !== null && samePlace({ building: parts.building, unit: parts.unit }, at);
+    // The door gave the units of the tower asked for, those in no row whose code says that tower among them.
+    const { unit } = placeParts(u);
+    return unit !== null && samePlace({ building: at.building, unit }, at);
   });
   return here.length === 1 ? here[0]! : null;
 }
@@ -286,9 +287,22 @@ export function PlaceFields({
   );
 }
 
-/** Puts the cursor in one of the three inputs once it is drawn and on. */
+/**
+ * Puts the cursor in one of the three inputs once it is drawn and on. A person who typed or pressed something else before
+ * that keeps the cursor: taking it from the search input would close the list they are waiting for.
+ */
 export function focusPlace(which: keyof typeof PLACE_INPUT_IDS): void {
-  requestAnimationFrame(() => document.getElementById(PLACE_INPUT_IDS[which])?.focus());
+  const wentOn = new AbortController();
+  for (const type of ["keydown", "input", "pointerdown"])
+    document.addEventListener(type, () => wentOn.abort(), {
+      capture: true,
+      signal: wentOn.signal,
+    });
+  requestAnimationFrame(() => {
+    if (wentOn.signal.aborted) return;
+    wentOn.abort();
+    document.getElementById(PLACE_INPUT_IDS[which])?.focus();
+  });
 }
 
 /** Puts the cursor in the first of the three inputs that still waits for something (AC-10: the keyboard is enough). */

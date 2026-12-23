@@ -7,6 +7,9 @@ import type { DbClient } from "@/modules/identity/server";
 import {
   readPlaceBuildings,
   readPlaceProjects,
+  readRowlessGroups,
+  readRowlessUnits,
+  readRowlessUnitsLike,
   readUnitsIn,
   readUnitsLike,
   type PlaceBuildingRow,
@@ -15,7 +18,15 @@ import {
 import { fold, projectNameKey, type ProjectOption } from "@/modules/company-config";
 
 import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
-import { placeKey, placeOfPending, samePlace, type Place } from "./unit-place";
+import {
+  inBuilding,
+  placeKey,
+  placeOfPending,
+  rowlessInBuilding,
+  samePlace,
+  standsAt,
+  type Place,
+} from "./unit-place";
 import { openListingsOf } from "./unit-search-place";
 import {
   FOUND_PLACES_LIMIT,
@@ -135,7 +146,7 @@ function wordsOf(text: string): string[] {
 /** A tower of one project with the texts words are looked for in. */
 interface Tower {
   project: ProjectOption | null;
-  /** The tower's name; null gathers a project's waiting units without one. */
+  /** The tower's name; null gathers a project's units that stand in none. */
   name: string | null;
   /** The catalog rows that are this tower: more than one only when the catalog spells one tower twice. */
   keys: string[];
@@ -152,6 +163,7 @@ function towersOf(
   options: readonly ProjectOption[],
   buildings: readonly PlaceBuildingRow[],
   waiting: readonly Waiting[],
+  rowless: readonly { subdivisionKey: string }[],
 ): Map<string, Tower> {
   const towers = new Map<string, Tower>();
   const add = (
@@ -181,6 +193,8 @@ function towersOf(
     if (project) add(project, b.buildingName, b.complexName, b.buildingKey);
   }
   for (const w of waiting) if (!w.upi) add(w.project, w.place.building?.trim() || null, null);
+  for (const g of rowless)
+    add(byKey.get(refKey({ subdivisionKey: g.subdivisionKey }))!, null, null);
   return towers;
 }
 
@@ -236,7 +250,8 @@ export async function searchPlaces(
     ),
   );
   const options = [...catalog, ...made.values()];
-  const towers = [...towersOf(options, await readPlaceBuildings(c), waiting).values()].sort(
+  const groups = await readRowlessGroups(c);
+  const towers = [...towersOf(options, await readPlaceBuildings(c), waiting, groups).values()].sort(
     (a, b) =>
       Number(a.project === null) - Number(b.project === null) ||
       byText(a.project?.name ?? "", b.project?.name ?? "") ||
@@ -251,9 +266,19 @@ export async function searchPlaces(
       ? [{ project: t.project, name: t.name }]
       : [],
   );
-  const whole = new Set(
-    towers.flatMap((t) => (t.project && missing(t.all).length === 0 ? [optionKey(t.project)] : [])),
-  );
+  // The catalog's units in no row, by the complex they are in: they stand where a project's units without a tower do.
+  const optionOf = new Map(options.map((o) => [optionKey(o), o]));
+  const inNoTower = groups.map((g) => {
+    const project = optionOf.get(refKey({ subdivisionKey: g.subdivisionKey }))!;
+    const words = missing(fold([project.name, g.complexName].filter(Boolean).join(" ")));
+    return { ...g, project, words };
+  });
+  const whole = new Set([
+    ...inNoTower.flatMap((g) => (g.words.length === 0 ? [optionKey(g.project)] : [])),
+    ...towers.flatMap((t) =>
+      t.project && missing(t.all).length === 0 ? [optionKey(t.project)] : [],
+    ),
+  ]);
   const projects = options
     .filter((o) => {
       const left = missing(fold(o.name)).length;
@@ -269,6 +294,11 @@ export async function searchPlaces(
     towers.flatMap((t) => t.keys.map((buildingKey) => ({ buildingKey, words: missing(t.all) }))),
     limit,
   );
+  const inNoRow = await readRowlessUnitsLike(
+    c,
+    inNoTower.map((g) => ({ ...g, at: at.get(towerKey(g.project, null))! })),
+    limit,
+  );
   const inCompany = waiting.filter((w) => {
     if (w.upi) return false;
     const tower = towers[at.get(towerKey(w.project, w.place.building))!]!;
@@ -280,6 +310,11 @@ export async function searchPlaces(
     ...inCatalog.map((u) => ({
       ref: { unitKey: u.unitKey } as const,
       tower: atBuilding.get(u.buildingKey)!,
+      unit: u.unitNumber,
+    })),
+    ...inNoRow.map((u) => ({
+      ref: { unitKey: u.unitKey } as const,
+      tower: u.at,
       unit: u.unitNumber,
     })),
     ...inCompany.map((w) => ({
@@ -305,7 +340,7 @@ export async function searchPlaces(
   };
 }
 
-/** One project's towers and waiting units; a project nobody has gives none of both. */
+/** One project's towers and waiting units, with the catalog's units in no row; a project nobody has gives none. */
 async function insideProject(
   c: DbClient,
   ref: ProjectRef,
@@ -334,7 +369,7 @@ export async function buildingsOfProject(c: DbClient, ref: ProjectRef): Promise<
   return { buildings: [...names.values()].sort(byText) };
 }
 
-/** The units of one tower of a project; with no tower, the waiting units of the project that have none (AC-4). */
+/** The units of one tower of a project; with no tower, those of the project that stand in none (AC-4). */
 export async function unitsOfBuilding(
   c: DbClient,
   ref: ProjectRef,
@@ -349,10 +384,14 @@ export async function unitsOfBuilding(
       ? buildings.filter((b) => placeKey(b.buildingName) === want).map((b) => b.buildingKey)
       : [],
   );
+  const inNoRow = (await rowlessOf(c, ref)).filter((u) => rowlessInBuilding(u, building));
   const order = [
-    ...inCatalog.map((u) => ({ ref: { unitKey: u.unitKey } as const, unit: u.unitNumber })),
+    ...[...inCatalog, ...inNoRow].map((u) => ({
+      ref: { unitKey: u.unitKey } as const,
+      unit: u.unitNumber,
+    })),
     ...waiting
-      .filter((w) => !w.upi && placeKey(w.place.building) === want)
+      .filter((w) => !w.upi && (placeKey(w.place.building) === want || inBuilding(w.place, want)))
       .map((w) => ({ ref: { pendingId: w.id } as const, unit: w.place.unit })),
   ].sort((a, b) => byUnit(a.unit, b.unit));
   const units = await foundUnits(
@@ -361,6 +400,10 @@ export async function unitsOfBuilding(
   );
   return { units, keepers: await keepersOf(c, units, viewerId) };
 }
+
+/** The catalog's units of a project that stand in no row (row DT-9); a company's own project has none. */
+const rowlessOf = (c: DbClient, ref: ProjectRef) =>
+  "subdivisionKey" in ref ? readRowlessUnits(c, ref.subdivisionKey) : Promise.resolve([]);
 
 /**
  * The units that stand at exactly this place of a project (AC-5): of the catalog, and of the company's waiting ones. A
@@ -372,10 +415,9 @@ export async function unitsAtPlace(
   place: Place,
 ): Promise<({ upi: string } | { pendingUnitId: string })[]> {
   const { buildings, waiting } = await insideProject(c, ref);
-  const want = placeKey(place.building);
   const nameOf = new Map(
     buildings
-      .filter((b) => want !== null && placeKey(b.buildingName) === want)
+      .filter((b) => inBuilding(place, b.buildingName))
       .map((b) => [b.buildingKey, b.buildingName]),
   );
   const upis = new Set(
@@ -383,6 +425,7 @@ export async function unitsAtPlace(
       .filter((u) => samePlace({ building: nameOf.get(u.buildingKey), unit: u.unitNumber }, place))
       .map((u) => u.upi),
   );
+  for (const u of await rowlessOf(c, ref)) if (standsAt(u, place)) upis.add(u.upi);
   const own: string[] = [];
   for (const w of waiting) {
     if (!samePlace(w.place, place)) continue;

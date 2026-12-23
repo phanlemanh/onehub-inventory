@@ -26,6 +26,7 @@ import type { UnitKeeper } from "../unit-search-types";
 import { ADD_ROW_COPY } from "./add-row-copy";
 import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
+import { useListOpen } from "./record-parts/draft-asked";
 import { OpenRecordLink } from "./record-parts/draft-open-unit";
 import { keeperSentence } from "./place-copy";
 import { seedPlace, type DraftStart } from "./record-parts/draft-place-seed";
@@ -141,7 +142,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   const [own] = useState(newAddRowMemory);
   const memory = given ?? own;
   const [typed, setTyped] = useState("");
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, again, onOpenChange } = useListOpen();
   const [message, setMessage] = useState<RowMessage>(() => memory.read().message);
   const [busy, setBusy] = useState(false);
   // The lock of Review Focus 2: set before the request goes, so a second Enter in the same tick sends nothing.
@@ -265,7 +266,11 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   }
 
   const pick = (s: Suggestion) => {
-    if (s.kind === "retry") return retry();
+    if (s.kind === "retry") {
+      // The list stays for the answer: it is what the person asked to see.
+      again();
+      return retry();
+    }
     setOpen(false);
     if (s.kind === "unit") return void run(s);
     openDraft(code, { kind: "place", at: placeAt(s) });
@@ -303,8 +308,8 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
           mode="none"
           value={typed}
           open={open && (groups.length > 0 || status !== null)}
-          onOpenChange={(next) => {
-            setOpen(next);
+          onOpenChange={(next, details) => {
+            onOpenChange(next, details);
             if (!next) highlighted.current = undefined;
           }}
           onItemHighlighted={(item) => {

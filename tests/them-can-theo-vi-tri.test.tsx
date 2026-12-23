@@ -1,20 +1,29 @@
 // Row DT-6 (them-can-theo-vi-tri), the parts that need no server: the rules of a place, the list of suggestions, the
 // place line, and the words of the three add places. Groups are the describe names of rang/chay.sh (E4, E8). Every red
 // side has its pinned message.
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { label } from "@/modules/company-config";
 import {
   codeAtPlace,
-  placeBadge,
+  inBuilding,
   placeKey,
   placeOfPending,
-  placeParts,
-  placeText,
+  rowlessInBuilding,
   samePlace,
   savedCode,
+  standsAt,
 } from "@/modules/listings/unit-place";
 import type { FoundUnit, PlaceSearch, UnitSearch } from "@/modules/listings/unit-search-types";
+import { PlaceLine } from "@/modules/listings/ui/record-parts/draft-place-line";
+import {
+  EMPTY_DRAFT,
+  openPlace,
+  setPlaceBuilding,
+  setPlaceUnit,
+  type DraftState,
+} from "@/modules/listings/ui/record-parts/draft-rules";
 import {
   soleUnit,
   suggestionGroups,
@@ -98,6 +107,50 @@ describe("AC-5 · one place, many spellings", () => {
     ).toBe(true);
   });
 
+  it("a number that is a whole code says its tower itself, unless another tower is named", () => {
+    const at = { building: "BT", unit: "07" };
+    for (const same of [{ unit: "BT-07" }, { unit: "bt-7" }, { building: "BT", unit: "BT-07" }])
+      expect(samePlace(same, at), JSON.stringify(same)).toBe(true);
+    expect(samePlace({ building: "LK09", unit: "BT-07" }, at)).toBe(false);
+    expect(samePlace({ unit: "07" }, at)).toBe(false);
+    // Typed as the number of a new unit, it stands where it says the second time too.
+    expect(
+      samePlace(placeOfPending({ rawCode: "BT-07", unitText: "BT-07" }), { unit: "BT-07" }),
+    ).toBe(true);
+    expect(inBuilding({ unit: "BT-07" }, "bt")).toBe(true);
+    expect(inBuilding({ unit: "07" }, "bt")).toBe(false);
+  });
+
+  it("a catalog unit in no row stands where its number, or a code of it, says", () => {
+    const deep = { buildingName: null, unitNumber: "07", codes: ["LK09-07"] };
+    const cut = { buildingName: null, unitNumber: "05", codes: ["BT-12-05"] };
+    const plain = { buildingName: null, unitNumber: "11", codes: [] };
+    const table: readonly [unit: typeof deep, tower: string | null, number: string, boolean][] = [
+      [deep, null, "7", true],
+      [deep, "LK09", "07", true],
+      [deep, null, "LK09-07", true],
+      [deep, "LK08", "07", false],
+      [deep, "LK09", "08", false],
+      [cut, "BT-12", "05", true],
+      [cut, "BT", "12-05", true],
+      [cut, null, "BT-12-05", true],
+      [plain, null, "11", true],
+      [plain, "LK09", "11", false],
+    ];
+    for (const [unit, building, number, want] of table)
+      expect(
+        standsAt(unit, { building, unit: number }),
+        `${unit.codes[0] ?? "no code"} at ${building ?? "—"} ${number}`,
+      ).toBe(want);
+    // In a tower, the same number in another tower is another unit.
+    const flat = { buildingName: "S1.05", unitNumber: "0701", codes: [] };
+    expect(standsAt(flat, { building: "Toà S1.05", unit: "701" })).toBe(true);
+    expect(standsAt(flat, { unit: "0701" })).toBe(false);
+    expect(rowlessInBuilding(deep, null)).toBe(true);
+    expect(rowlessInBuilding(deep, "lk09")).toBe(true);
+    expect(rowlessInBuilding(deep, "LK08")).toBe(false);
+  });
+
   it("a catalog unit reached by its place has the code a person would type", () => {
     expect(codeAtPlace(catalogUnit("1260", "S1.05"))).toBe("S1.05-1260");
     expect(codeAtPlace(catalogUnit("S1.05-1260", "S1.05"))).toBe("S1.05-1260");
@@ -107,7 +160,12 @@ describe("AC-5 · one place, many spellings", () => {
 });
 
 /** The 12 cells of the place line, written before the code (E4): kind of unit × with and without a tower. */
-const LINES: readonly [name: string, unit: FoundUnit | null, line: string, badge: string][] = [
+const LINES: readonly [
+  name: string,
+  unit: FoundUnit | null,
+  line: string,
+  badge: "InCatalog" | "PendingUnit",
+][] = [
   ["catalog apartment", catalogUnit("1260", "S1.05"), `${PROJECT} › S1.05 › 1260`, "InCatalog"],
   [
     "catalog apartment, no tower",
@@ -170,6 +228,22 @@ const LINES: readonly [name: string, unit: FoundUnit | null, line: string, badge
   ["new unit", null, `${PROJECT} › A › 7`, "PendingUnit"],
   ["new unit, no tower", null, `${PROJECT} › — › 7`, "PendingUnit"],
 ];
+
+/** The line as the draft draws it: of a unit chosen, or of a new one typed in the three fields as a person types it. */
+function drawnLine(unit: FoundUnit | null, tower: string) {
+  const project = { source: "catalog", subdivisionKey: "p", name: PROJECT } as const;
+  const typed = [
+    (s: DraftState) => openPlace(s, { project }),
+    (s: DraftState) => setPlaceBuilding(s, tower),
+    (s: DraftState) => setPlaceUnit(s, "7"),
+  ].reduce((s, step) => step(s), EMPTY_DRAFT);
+  const html = renderToStaticMarkup(
+    unit ? <PlaceLine unit={unit} /> : <PlaceLine unit={null} draft={typed} />,
+  );
+  const textOf = (slot: string) =>
+    new RegExp(`data-slot="${slot}"[^>]*>([^<]*)<`).exec(html)?.[1] ?? null;
+  return { line: textOf("draft-place-text"), badge: textOf("draft-place-badge") };
+}
 
 const TYPED = "LK01-05";
 /** One answer of the door for the cell: how many units have the code, and which of the other three parts it has. */
@@ -252,11 +326,9 @@ describe("AC-2 · AC-3 · the place line", () => {
   it("says project, tower and unit with one label, in each of its 12 cells", () => {
     let ran = 0;
     for (const [name, unit, line, badge] of LINES) {
-      const parts = unit
-        ? placeParts(unit)
-        : { project: PROJECT, building: name.includes("no tower") ? null : "A", unit: "7" };
-      expect(placeText(parts), name).toBe(line);
-      expect(placeBadge(unit), `wrong place badge: ${name}`).toBe(badge);
+      const drawn = drawnLine(unit, name.includes("no tower") ? "" : "A");
+      expect(drawn.line, name).toBe(line);
+      expect(drawn.badge, `wrong place badge: ${name}`).toBe(label(badge));
       ran += 1;
     }
     expect(ran).toBe(12);

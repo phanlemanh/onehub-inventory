@@ -32,10 +32,16 @@ danh mục của chính nó.
 - Vị trí gồm dự án, toà hay dãy, số căn. Trong một dự án, hai cách viết là một vị trí khi giống nhau sau khi bỏ hoa thường, dấu,
   khoảng trắng, chữ «Toà» hay «Dãy» đứng đầu và số 0 đứng đầu. Luật nằm ở một chỗ: `placeKey` và `samePlace` trong
   `src/modules/listings/unit-place.ts`.
-- Toà không bắt buộc. Căn không có toà chỉ trùng vị trí với căn không có toà.
-- Cửa thêm tra vị trí trong danh mục và trong căn chờ của sàn trước khi tạo căn. Ra một căn thì lần chào vào căn ấy, bất kể
+- Toà không bắt buộc. Căn không có toà chỉ trùng vị trí với căn không có toà, trừ khi số căn hay mã gốc của nó tự nói toà:
+  số căn «BT-07» đứng ở dãy BT, căn danh mục số «07» mang mã gốc «LK09-07» đứng ở dãy LK09.
+- Mọi cách thêm căn có nêu dự án đi qua một lần tra vị trí duy nhất ở máy chủ, `standingAt` trong
+  `src/modules/listings/add-listing.ts`. Vị trí lấy ở ba ô; ba ô trống mà mã đọc ra được vị trí thì vị trí ấy là vị trí đã nói,
+  như màn đang hiện. Mã không đọc ra vị trí nào («Căn góc») thì chỉ là mã.
+- Cửa thêm tra vị trí trong danh mục, kể cả căn không có toà, và trong căn chờ của sàn trước khi tạo căn. Ra một căn thì lần chào vào căn ấy, bất kể
   mã đã gõ. Ra từ hai căn thì không ghi, người chọn. Không ra căn nào mới tạo căn chờ.
-- Một mã đang thuộc căn đứng ở chỗ khác thì bị từ chối: lần chào không bao giờ rơi vào căn khác với vị trí trên màn.
+- Căn chờ chưa có dự án chưa đứng ở vị trí nào. Khi người chọn nó và nêu dự án mà chỗ ấy đã có căn, lần chào vào căn đang đứng
+  đó, trừ khi danh mục có đúng mã của nó.
+- Một mã đang thuộc căn đứng ở chỗ khác thì bị từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn: lần chào không bao giờ rơi vào căn khác với vị trí trên màn.
 - Căn mới ở bản nháp phải có dự án và số căn. Dán nhiều dòng và nạp tệp vẫn nhận căn chưa có dự án.
 - Mã của căn mới là chữ người gõ khi bộ đọc mã hiểu chữ ấy đúng là vị trí này; còn lại máy ghép «toà-số căn» và nói ra mã sẽ lưu.
 - Mã thấp tầng không kèm dự án liệt mọi căn mang mã ấy và không tự chọn, kể cả khi chỉ có một.
