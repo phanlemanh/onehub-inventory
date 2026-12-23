@@ -1,8 +1,13 @@
 {
-  "run_id": 51325678166,
-  "job": "e2e-db",
-  "job_id": 158614257519,
-  "sha": "ef5f8fb17338f4c8ccae0adaa8f16b3ec7cd608e",
+  "run_id": 51347213236,
+  "job": "e2e-db-phan (co-phien-360-1, co-phien-414-1, co-phien-1024-1, co-phien-1440-1)",
+  "job_id": [
+    158716125748,
+    158716125589,
+    158716126164,
+    158716126655
+  ],
+  "sha": "8a1f7bd863ddc15d05e2e04e69339701fb49a3d7",
   "conclusion": "success",
-  "note": "result of the job e2e-db and its ten parts; the whole run is red only at gate, which waits for the grading and the signature"
+  "note": "result of the four parts that run tests/e2e-db/nhap-excel.spec.ts, one per screen size, not of the whole job e2e-db: in attempt 1 the part cach-ly-bai-db, which does not run this test, was cut at its 90 minute limit with 74 of 81 files green and none red; attempt 2 of that part was running when this was written, and the branch is pushed only after it is green"
 }
