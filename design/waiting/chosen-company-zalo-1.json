@@ -1,0 +1,27 @@
+{
+  "id": "chosen-company-zalo-1",
+  "kind": "chosen",
+  "item": "chosen:company-zalo",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy was not used at the scope gate: the words of the prototype follow design/language.md; ux-copy reads them when the screen is built",
+      "where": "_acceptance/noi-zalo-cua-san/ban-mau/copy.ts.txt:1",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "kind",
+      "what": "the screen is of the family settings-page, like the other places of Settings",
+      "where": "design/screens/company-zalo.yaml:6",
+      "basis": "design/patterns, the settings page family"
+    },
+    {
+      "kind": "states",
+      "what": "fourteen states, among them a lost connection kept apart from an ended session, and a code that was scanned, expired or declined",
+      "where": "design/screens/company-zalo.yaml:14",
+      "basis": "the state table of _acceptance/noi-zalo-cua-san/design.md"
+    }
+  ],
+  "chosen_on": "2026-12-22",
+  "filed": "8d2884915dfa0fc2"
+}
