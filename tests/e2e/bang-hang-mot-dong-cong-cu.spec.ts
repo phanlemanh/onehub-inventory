@@ -16,6 +16,7 @@ import {
   GROUP_TICK,
   openDisplay,
   openStatusList,
+  openStatusListByKey,
   pickStatus,
   statusButton,
   statusLines,
@@ -848,8 +849,7 @@ test.describe("AC-9 · phone and keys", () => {
     await open(page, "/inventory", 1440);
     await expect(statusButton(page)).toHaveAccessibleName(CONCEPT);
     await statusButton(page).focus();
-    await page.keyboard.press("Enter");
-    await statusLines(page).first().waitFor();
+    await openStatusListByKey(page, "Enter");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
@@ -862,8 +862,7 @@ test.describe("AC-9 · phone and keys", () => {
         `${CONCEPT}: ${statusLabel("Active")}`,
       ),
     ).toEqual([]);
-    await page.keyboard.press("Space");
-    await statusLines(page).first().waitFor();
+    await openStatusListByKey(page, "Space");
     await page.keyboard.press("Escape");
     await statusLines(page).first().waitFor({ state: "hidden" });
 
