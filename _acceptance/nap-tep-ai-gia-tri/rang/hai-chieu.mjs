@@ -63,15 +63,54 @@ const PAIRS = [
   },
   {
     eval: "E4",
-    name: "thêm «lk» vào bảng",
+    name: "chuyển «lk» từ danh sách để ngoài vào bảng",
     red: "word outside the table was read: LK",
-    edits: [[`${IMPORTS}/shared-words.ts`, '    villa: "Single', '    lk: "Townhouse",\n    villa: "Single']],
+    edits: [
+      [`${IMPORTS}/shared-words.ts`, '    villa: "Single', '    lk: "Townhouse",\n    villa: "Single'],
+      [`${IMPORTS}/shared-words.ts`, '    "lk",\n', ""],
+    ],
   },
   {
     eval: "E4",
     name: "ô có phần để ngoài vẫn đọc theo bảng",
     red: "a cell was read by one part: Đ/N",
-    edits: [[`${IMPORTS}/cell-value.ts`, "...(isKeptOut ? { sharedWords: false } : {}),", ""]],
+    edits: [[`${IMPORTS}/cell-value.ts`, "if (!holdsKeptOutWord(field, raw)) return ctx;", "return ctx;"]],
+  },
+  {
+    eval: "E4",
+    name: "dấu nghi ngờ che chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/shared-words.ts`, "/[\\p{L}\\p{M}]+/gu", "/[\\p{L}\\p{M}?<>+~≤≥%=]+/gu"]],
+  },
+  {
+    eval: "E4",
+    name: "số dính liền che chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/shared-words.ts`, "/[\\p{L}\\p{M}]+/gu", "/[\\p{L}\\p{M}\\d]+/gu"]],
+  },
+  {
+    eval: "E4",
+    name: "cả ô tra bảng mà không xét chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/cell-value.ts`, " && !holdsKeptOutWord(field, raw)", ""]],
+  },
+  {
+    eval: "E4",
+    name: "phần đã tách vẫn tra bảng",
+    red: "the split took a cell the table may not read",
+    edits: [[`${IMPORTS}/cell-value.ts`, "markWhole(target, read, tableFor(target, raw, ctx))", "markWhole(target, read, ctx)"]],
+  },
+  {
+    eval: "E4",
+    name: "chữ để ngoài mà sàn đã dạy vẫn tắt bảng",
+    red: "one of two words was taken",
+    edits: [[`${IMPORTS}/cell-value.ts`, "splitCell(raw).some((part) => isTaught(part.text)) ? ctx : noTable", "noTable"]],
+  },
+  {
+    eval: "E4",
+    name: "coi «có ban công» là «cơ bản»",
+    red: "a balcony or a table was taken for «cơ bản»",
+    edits: [[`${IMPORTS}/shared-words.ts`, '      .replace(HAS_BALCONY_OR_TABLE, "$1$2")\n', ""]],
   },
   {
     eval: "E4",

@@ -41,3 +41,42 @@ wall: 4151s
 - **claude-haiku-5-5**: 9 agent · 55 calls · out 48,807 · in 110 · cache_read 2,456,278 · cache_create 477,758
 - **claude-opus-5-6**: 3 agent · 21 calls · out 26,977 · in 42 · cache_read 1,851,652 · cache_create 379,836
 - **claude-sonnet-5-6**: 8 agent · 30 calls · out 30,652 · in 60 · cache_read 1,154,856 · cache_create 474,400
+### S4 round 2 — wf_d81ef3d7-52b (18 agent, 115,929 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 21 | 22,197 | 42 | 1,158,846 | 2027 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 17 | 17,468 | 34 | 891,080 | 1489 |
+| review:bugs | claude-opus-5-6 | 9 | 15,834 | 18 | 846,486 | 150 |
+| review:conventions | claude-opus-5-6 | 8 | 13,837 | 16 | 743,871 | 140 |
+| synthesize:report | claude-sonnet-5-6 | 7 | 9,843 | 14 | 426,102 | 63 |
+| review:measurement | claude-opus-5-6 | 7 | 9,407 | 14 | 493,691 | 115 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 5,846 | 6 | 96,855 | 42 |
+| refute:shared-words.ts | claude-sonnet-5-6 | 6 | 3,770 | 12 | 288,378 | 37 |
+| refute:shared-words.ts | claude-sonnet-5-6 | 6 | 3,751 | 12 | 264,674 | 34 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 2 | 3,228 | 4 | 39,416 | 14 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 3 | 2,314 | 6 | 87,907 | 19 |
+| triage | claude-sonnet-5-6 | 2 | 2,281 | 4 | 40,387 | 16 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 3 | 2,280 | 6 | 87,788 | 13 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,046 | 4 | 39,366 | 12 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 2 | 983 | 4 | 39,416 | 8 |
+| machine:bash _acceptance/nap-tep-ai-gia-tri/rang | claude-haiku-5-5 | 2 | 801 | 4 | 39,416 | 8 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 540 | 4 | 34,784 | 8 |
+| machine:make check | claude-haiku-5-5 | 2 | 503 | 4 | 7,072 | 404 |
+
+
+wall: 4107s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 5,846 | 96,855 | 42 | 13:21:31 | 13:22:13 |
+| machine | 9 | 50,820 | 2,390,307 | 3982 | 13:21:31 | 14:27:53 |
+| review | 3 | 39,078 | 2,084,048 | 151 | 13:21:31 | 13:24:02 |
+| triage | 1 | 2,281 | 40,387 | 16 | 14:27:53 | 14:28:09 |
+| refute | 2 | 7,521 | 553,052 | 38 | 14:28:09 | 14:28:47 |
+| capture | 1 | 540 | 34,784 | 8 | 14:28:47 | 14:28:56 |
+| synthesize | 1 | 9,843 | 426,102 | 63 | 14:28:56 | 14:29:58 |
+
+- **claude-haiku-5-5**: 9 agent · 54 calls · out 50,820 · in 108 · cache_read 2,390,307 · cache_create 469,149
+- **claude-opus-5-6**: 3 agent · 24 calls · out 39,078 · in 48 · cache_read 2,084,048 · cache_create 421,195
+- **claude-sonnet-5-6**: 6 agent · 26 calls · out 26,031 · in 52 · cache_read 1,151,180 · cache_create 362,398

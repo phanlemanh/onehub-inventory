@@ -3,7 +3,7 @@
 // on a sheet with a note column, so a cell of several parts splits as it does for a person.
 import { describe, expect, it } from "vitest";
 
-import { fold } from "@/modules/company-config";
+import { fold, groupKey, label } from "@/modules/company-config";
 import {
   markTable,
   NO_CHOICES,
@@ -14,6 +14,7 @@ import {
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { SHARED_WORDS } from "@/modules/imports/shared-words";
+import { VALUE_CONCEPTS } from "@/modules/imports/targets";
 import { pasteTable, pasteVerdicts, skippedColumns } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
@@ -125,6 +126,11 @@ const WORDS: readonly (readonly [string, string, string])[] = [
   [FACES, "T", "Tây"],
   [FACES, "B", "Bắc"],
 ];
+/** The standard word of a value, as the product writes it: its label, or the direction itself. */
+const standardOf = (header: string, value: string): string => {
+  const concept = VALUE_CONCEPTS[TARGET[header as keyof typeof TARGET]]?.[value];
+  return concept ? label(concept) : value;
+};
 const bare = (word: string) =>
   word.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 
@@ -244,7 +250,7 @@ describe("AC-4 · a word left out of the table is read as before", () => {
 
   // Typed by hand from design.md, «Để ngoài»: every word each of the three columns leaves to a person.
   const KEPT_OUT: Record<string, string[]> = {
-    [FURNISHED]: ["Cơ bản", "Basic", "CB", "Cao cấp"],
+    [FURNISHED]: ["Cơ bản", "Basic", "CB", "HTCB", "NTCB", "Cao cấp"],
     [KIND]: [
       "LK",
       "LK góc",
@@ -289,6 +295,200 @@ describe("AC-4 · a word left out of the table is read as before", () => {
           ]);
         }
   });
+
+  /** The signs groupKey keeps on a word, each a doubt or a comparison; the sweep below holds this list to the code. */
+  const KEPT_SIGNS = [..."?<>+~≤≥%=≠≮≯≰≱"];
+  /** Every punctuation mark and symbol of the first plane. */
+  const SIGNS = Array.from({ length: 0xffff }, (_, i) => String.fromCharCode(i + 1)).filter((ch) =>
+    /[\p{P}\p{S}]/u.test(ch),
+  );
+  it("the signs written here are all the signs that stay on a word", () => {
+    expect(SIGNS.length).toBeGreaterThan(1000);
+    expect(SIGNS.filter((ch) => groupKey(`a${ch}`) !== "a").toSorted()).toEqual(
+      KEPT_SIGNS.toSorted(),
+    );
+  });
+
+  const SOME_SIGNS = [
+    ...KEPT_SIGNS,
+    "!",
+    "*",
+    "(",
+    ")",
+    ".",
+    "'",
+    "’",
+    "…",
+    "_",
+    "#",
+    "&",
+    "•",
+    "×",
+  ];
+  /** The ways a sheet writes a word: a sign before, after, on both sides or inside it, a number beside it, its letters apart. */
+  const waysOf = (word: string): string[] => {
+    const letters = [...word.replace(/ /g, "")];
+    const inside = (by: string) => [
+      word.replace(/ /g, by),
+      ...(letters.length <= 3 ? [letters.join(by)] : []),
+    ];
+    return [
+      ...SOME_SIGNS.flatMap((ch) => [
+        `${word}${ch}`,
+        `${ch}${word}`,
+        `${ch}${word}${ch}`,
+        `${word} ${ch}`,
+        `${ch} ${word}`,
+        `${word}${ch}${ch}`,
+        `hướng ${word}${ch} đẹp`,
+        ...inside(ch),
+      ]),
+      ...["2", "12", "2.5"].flatMap((n) => [
+        `${word}${n}`,
+        `${n}${word}`,
+        `${word} ${n}`,
+        `${n} ${word}`,
+        `${word}${n}?`,
+        `${word}-${n}`,
+      ]),
+      ...["", " ", ".", ". ", "\u200b", "\u00a0"].flatMap(inside),
+      word.normalize("NFD"),
+      word.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)),
+    ];
+  };
+  const rowsOf = (header: string, raws: readonly string[]) => {
+    const t = mark(
+      [header],
+      raws.map((raw) => [raw]),
+    );
+    return raws.map((raw, i) => ({ raw, mark: t.cells[i]![1]!, note: t.rows[i]!.note }));
+  };
+
+  it.each(WORDS)(
+    "%s: «%s» beside a word left out is asked, whatever is written on that word",
+    (header, word) => {
+      // Every way of writing the word stands beside a slash and beside one of the other separators, in both orders.
+      const cuts = [" / ", " - ", ", ", "; ", "\n", " và "];
+      const raws = [
+        ...new Set(
+          KEPT_OUT[header]!.flatMap((out) =>
+            waysOf(out).flatMap((way, i) =>
+              ["/", cuts[i % cuts.length]!].flatMap((cut) => [
+                `${word}${cut}${way}`,
+                `${way}${cut}${word}`,
+              ]),
+            ),
+          ),
+        ),
+      ];
+      expect(raws.length).toBeGreaterThan(500);
+      const read = rowsOf(header, raws).filter(
+        (r) => r.mark.mark !== "ask" || r.mark.value !== null || r.note,
+      );
+      expect(
+        read.map((r) => `${r.raw} → ${r.mark.value}`).slice(0, 40),
+        `something written on a word left out hid it: ${read.length} of ${raws.length}`,
+      ).toEqual([]);
+    },
+  );
+
+  it.each(WORDS)(
+    "%s: «%s» with a sign on it ends as the standard word with that sign",
+    (header, word, value) => {
+      const standard = standardOf(header, value);
+      const ends = (w: string) =>
+        rowsOf(
+          header,
+          SOME_SIGNS.flatMap((ch) =>
+            [`${w}${ch}`, `${ch}${w}`, ` ${ch} ${w} ${ch} `].flatMap((x) => [x, `${x}, view hồ`]),
+          ),
+        ).map((r) => [r.mark.mark, r.mark.value, r.note]);
+      const mine = ends(word);
+      expect(mine, `a sign reads otherwise on «${word}» than on «${standard}»`).toEqual(
+        ends(standard),
+      );
+      // A mark at the edge changes nothing (AC-1); a sign that says a doubt is asked, as on a standard word.
+      const alone = Object.fromEntries(SOME_SIGNS.map((ch, i) => [ch, mine[i * 6]![0]]));
+      for (const ch of SOME_SIGNS)
+        expect([ch, alone[ch]]).toEqual([ch, KEPT_SIGNS.includes(ch) ? "ask" : "fixed"]);
+    },
+  );
+
+  // Found by an independent reader before round 3, each a cell of its own kind.
+  it.each([
+    [FURNISHED, "Full, có ban công"],
+    [FURNISHED, "Full, CÓ BAN CÔNG rộng"],
+    [FURNISHED, "Full, có bàn ghế"],
+    [FURNISHED, "Đầy đủ, có bàn ăn"],
+    [FURNISHED, "Full, có bán kèm xe"],
+    [FURNISHED, "Full, co ban cong"],
+  ])("%s: «%s» holds no word left out: the word of the table is read", (header, raw) => {
+    const note = raw.slice(raw.indexOf(",") + 2);
+    expect(outcome(header, raw), "a balcony or a table was taken for «cơ bản»").toEqual([
+      raw,
+      "fixed",
+      F,
+      note,
+      undefined,
+    ]);
+  });
+
+  it.each([
+    [FURNISHED, "Full, có bản"],
+    [FURNISHED, "Full, cơ bàn"],
+    [FURNISHED, "Full, co ban"],
+    [FURNISHED, "Full/HTCB"],
+    [FURNISHED, "Thô, NTCB"],
+    [FURNISHED, "Full/CB™"],
+    [FACES, "Đ/N™"],
+    [FACES, "Đ/Ⓝ"],
+    [FACES, "Đ Ⓝ"],
+    [FACES, "Đ/Ⓝ™"],
+    [FACES, "Đ/№Ｎ"],
+    [FURNISHED, "Full/Ｃ™Ｂ"],
+    [KIND, "Villa/№LK"],
+  ])("%s: «%s» holds a word left out: it is asked", (header, raw) => {
+    expect(outcome(header, raw), "something written on a word left out hid it").toEqual([
+      raw,
+      "ask",
+      null,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("a part kept by the split is not read by the table when the cell holds a word left out", () => {
+    const t = mark([FACES], [["TB, Ⓝ đã bán"], ["TB, đã bán"]]);
+    expect(
+      t.cells.map((r) => r[1]!.value),
+      "the split took a cell the table may not read",
+    ).toEqual([null, "Tây Bắc"]);
+  });
+
+  it.each([
+    [FACES, "N", "Nam", "Đ/N", "Đông/N"],
+    [FACES, "N", "Nam", "N - ĐN", "N - Đông Nam"],
+    [FURNISHED, "Cơ bản", "Partially", "Full/Cơ bản", "Đầy đủ nội thất/Cơ bản"],
+    [KIND, "SH", "Townhouse", "Villa/SH", "Căn hộ/SH"],
+  ] as const)(
+    "%s: a company that taught «%s» as %s has two words in «%s», as in «%s»",
+    (header, raw, value, mine, standard) => {
+      const layer = { ...LAYER, aliases: [{ field: TARGET[header], raw, value }] };
+      const alone = (text: string, others: string[]) => {
+        const t = mark([header], [[text], ...others.map((o) => [o])], {}, layer);
+        return [t.cells[0]![1]!.mark, t.cells[0]![1]!.value, t.rows[0]!.note];
+      };
+      for (const others of [[], [`${raw}, view hồ`], [raw, "Full, view hồ"]]) {
+        expect(alone(standard, others)).toEqual(["ask", null, undefined]);
+        expect(alone(mine, others), `one of two words was taken: ${mine}`).toEqual([
+          "ask",
+          null,
+          undefined,
+        ]);
+      }
+      expect(alone(raw, [])).toEqual(["fixed", value, undefined]);
+    },
+  );
 
   it("a word left out inside a longer part is asked too, and a standard word reads as before", () => {
     expect(outcome(FACES, "T, hướng N").slice(1, 3)).toEqual(["ask", null]);

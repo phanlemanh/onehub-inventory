@@ -29,10 +29,10 @@ import {
   holdsPersonalPart,
   oncePerText,
   planSplit,
-  splitCell,
   type SaleSignal,
   type SplitKind,
   type SplitOutcome,
+  splitCell,
 } from "./split-cell";
 import { holdsKeptOutWord, SHARED_WORDS } from "./shared-words";
 import {
@@ -182,7 +182,9 @@ function closedValue(
   if (own !== undefined) return { mark: "fixed", value: own, why: "company-alias" };
   const shared =
     ctx.sharedWords === false ? undefined : entryOf(SHARED_WORDS[field as StandardTarget], g);
-  if (shared !== undefined) return { mark: "fixed", value: shared, why: "short-spelling" };
+  // The group key drops a sign it has no letters for: «Đ Ⓝ» has the key of «Đ».
+  if (shared !== undefined && !holdsKeptOutWord(field, raw))
+    return { mark: "fixed", value: shared, why: "short-spelling" };
   if (ctx.choice)
     return ctx.choice.value === null
       ? ask("kept-as-written")
@@ -208,7 +210,7 @@ export function markValue(target: Target, raw: string, ctx: ValueContext): CellM
       : {};
   if (!outcome?.split) return { ...markWhole(target, raw, ctx), ...deposit };
   const { read, note, signal, sale } = outcome;
-  const value = markWhole(target, read, ctx);
+  const value = markWhole(target, read, tableFor(target, raw, ctx));
   // The column read the part as it reads a cell; a cell that reads as written is still changed by its split.
   const mark = value.mark === "keep" ? { mark: "fixed" as const, why: "split" } : {};
   return {
@@ -238,6 +240,21 @@ export function splitOf(target: Target, raw: string, ctx: ValueContext): SplitOu
   return out;
 }
 
+/**
+ * What a cell with parts is read by: without the table of shared words when it holds a word kept out of it. «Đ/N» may be
+ * Đông Nam, so the shared word beside that word is not the one part that reads: the cell splits as it did before the
+ * table, and is asked (row NT-J, AC-4). Once the company has taught that word, its part reads by itself; the shared word
+ * then stays read too, so the cell holds two words and is asked, as «Đông/N» is.
+ */
+function tableFor(target: Target, raw: string, ctx: ValueContext): ValueContext {
+  const field = "standard" in target ? target.standard : "";
+  if (!holdsKeptOutWord(field, raw)) return ctx;
+  const noTable: ValueContext = { ...ctx, sharedWords: false };
+  const isTaught = (part: string) =>
+    holdsKeptOutWord(field, part) && readsAsValue(target, part, noTable);
+  return splitCell(raw).some((part) => isTaught(part.text)) ? ctx : noTable;
+}
+
 function splitOfText(
   target: Target,
   raw: string,
@@ -246,14 +263,7 @@ function splitOfText(
 ): SplitOutcome | null {
   if (personalPart(raw)) return null;
   const field = "standard" in target ? target.standard : "";
-  // Row NT-J (AC-4): «Đ/N» may be Đông Nam, so a shared word beside a word kept out of the table is not the one part that
-  // reads: such a cell splits as it did before the table, and is asked.
-  const isKeptOut = splitCell(raw).some((p) => holdsKeptOutWord(field, p.text));
-  const noChoice: ValueContext = {
-    ...ctx,
-    choice: undefined,
-    ...(isKeptOut ? { sharedWords: false } : {}),
-  };
+  const noChoice: ValueContext = { ...tableFor(target, raw, ctx), choice: undefined };
   const reads = (part: string): boolean => {
     if (kind === "closed") return readsAsValue(target, part, noChoice);
     const key = groupKey(part);
