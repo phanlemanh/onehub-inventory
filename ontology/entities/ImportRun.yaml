@@ -172,6 +172,23 @@ rules:
     functions:
       - src/modules/imports/guess.ts#sureMeasure
       - src/modules/imports/guess.ts#measureNamed
+  - id: dealt-word-never-on-sale
+    description: >-
+      A status cell that says the unit is dealt with (a deposit, a deal, a lease or a sale, from a closed list, «Đã cọc»
+      among them) is never read as on sale by the company's dictionary, whoever taught it, and an answer that puts it on
+      sale is good for one file: the dictionary never learns it.
+    implemented_in: src/modules/imports/deal-words.ts
+  - id: one-withdrawn-reason
+    description: >-
+      A withdrawn row has one reason: the one its file gives, else the one a person gave for the row, else the one of
+      the sale proposal a person accepted. With none, the row asks, once for each spelling of its status.
+    implemented_in: src/modules/imports/table.ts
+  - id: status-text-to-history
+    description: >-
+      The status as the file wrote it goes to the listing's history when it differs from the status the listing took,
+      unless the redaction rule masks something in the cell, the cell writes again a name or an account the rule masked
+      on any row of the column, or the cell holds a formula's error.
+    implemented_in: src/modules/imports/status-written.ts
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
 # its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).

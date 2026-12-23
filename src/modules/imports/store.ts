@@ -61,6 +61,7 @@ import {
   withFileNote,
   type NoteHome,
 } from "./split-write";
+import { holdsMasked } from "./status-written";
 import {
   factsAt,
   keptCellsOf,
@@ -615,7 +616,7 @@ function statusForHistory(raw: string, status: NewListing["standardStatus"]): st
   const concept = VALUE_CONCEPTS["Listing.standardStatus"]?.[status];
   if (text === "" || isFormulaError(text)) return null;
   if (concept && groupKey(text) === groupKey(label(concept))) return null;
-  if (redactCell(text) !== text) return null;
+  if (holdsMasked(text)) return null;
   return text.length > STATUS_WRITTEN_LIMIT ? `${text.slice(0, STATUS_WRITTEN_LIMIT - 1)}…` : text;
 }
 

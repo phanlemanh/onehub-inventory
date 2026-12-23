@@ -34,7 +34,8 @@ với chữ tự do, vì chữ tự do có thể mang tên hay số điện tho�
 - Việc «Tạo lần chào» của căn tạo từ một lần nhập mang thêm `statusWritten`, là chữ trạng thái như tệp ghi. Chỉ việc tạo có
   khoá này; đổi trạng thái về sau vẫn ghi cũ → mới bằng mã.
 - Chỉ ghi khi chữ khác tên trạng thái căn nhận. Ô mà luật che thấy số điện thoại hay tên người, và ô viết lại tên ấy ở dòng
-  khác của tệp, thì không ghi.
+  khác của tệp, thì không ghi. So theo đoạn chữ mà luật che đã thay, không theo cả ô: phần chữ quanh tên khác đi vẫn bị
+  giữ. Luật che là nơi duy nhất nhận ra tên; mã khác hỏi nó đã thay đoạn nào.
 - Module nạp tệp quyết định ghi hay không, vì luật che và cả tệp nằm ở đó. Luật của lịch sử chỉ nhận chữ đã qua cửa ấy.
 - Lối bị loại: chép vào trường «Ghi chú» của sàn. Sàn chưa có trường ấy thì không thấy chữ gốc.
 

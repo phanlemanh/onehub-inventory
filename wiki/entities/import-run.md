@@ -112,6 +112,12 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
+- Chữ báo căn đã giao dịch ở cột trạng thái («Đã cọc», «Đang thuê», «Đã bán»…, một danh sách đóng) không bao giờ thành Đang
+  bán nhờ từ điển của sàn; người bấm Đang bán thì chỉ có giá trị cho tệp ấy (hàng NT-S, `src/modules/imports/deal-words.ts`).
+- Dòng Ngừng hẳn có đúng một lý do: của tệp, rồi của người trả lời cho dòng, rồi của đề xuất bán đã nhận (hàng NT-S,
+  `src/modules/imports/table.ts`).
+- Chữ trạng thái gốc vào lịch sử của căn, trừ ô mà luật che thấy tên hay số, ô viết lại tên hay số ấy ở dòng khác của cột, và
+  ô lỗi công thức (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
 
 ## Where in the code
 
@@ -145,3 +151,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
+- 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
+  chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.

@@ -3,6 +3,8 @@
 // two questions a person answers about it on the step of values. The words come from the contract, typed here by hand,
 // never read from the code. markTable, the door's schema and ImportWizard are real; the server is a fake that answers each
 // preview with markTable's own table.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +15,7 @@ import {
   cellKey,
   markTable,
   NO_CHOICES,
+  readTable,
   type Choices,
   type LayerView,
   type MarkedTable,
@@ -20,7 +23,10 @@ import {
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
 import { saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
+import { redactCell, redactedParts } from "@/modules/imports/redact";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
+import { holdsMasked } from "@/modules/imports/status-written";
+import { writtenValueOf } from "@/modules/imports/table";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 import { createListings, type NewListing } from "@/modules/listings/create";
@@ -181,6 +187,13 @@ const mark = (
   choices: Partial<Choices> = {},
   layer: LayerView = LAYER,
 ): MarkedTable => markTable({ headers, rows }, ctxOf(rows, layer), { ...NO_CHOICES, ...choices });
+/** The dirty set of the leak suite: files with seeded personal data, and the seeds. */
+const DIRTY = "evals/nap-tep-ai";
+const filesIn = (dir: string): string[] =>
+  readdirSync(dir).flatMap((f) => {
+    const p = `${dir}/${f}`;
+    return statSync(p).isDirectory() ? filesIn(p) : /\.(xlsx|csv)$/.test(f) ? [p] : [];
+  });
 const CODE = "Mã căn";
 const STATUS = "Trạng thái";
 const REASON = "Lý do ngừng";
@@ -202,6 +215,82 @@ describe("AC-3, AC-4 · a formula's error in the status cell says nothing", () =
       });
     expect(t.questions).toEqual([]);
     expect(statusGroupsOf(t, rows, NO_CHOICES)).toEqual([]);
+  });
+});
+
+describe("AC-3 · a name masked on one row is held back wherever the column writes it again", () => {
+  /** Cells the redaction rule masks: a name in title case, one in capitals, one after an honorific, an account. */
+  const MASKED = [
+    "Đã cọc chị Nguyễn Thị Mẫu",
+    "TRẦN VĂN THỬ ĐÃ CỌC",
+    "Anh Mẫu đã cọc",
+    "Đã thuê, stk 123456",
+  ];
+  const AGAIN = [
+    "nguyễn thị mẫu đang thuê",
+    "đã cọc nguyễn thị mẫu",
+    "đặt cọc - nguyen thi mau, chờ ký",
+    "đang thuê (trần văn thử)",
+    "chị mẫu đang thuê",
+    "đang thuê mẫu",
+    "đã cọc 123456",
+  ];
+  const CLEAN = [
+    "Đã cọc",
+    "đang thuê",
+    "Đang giao dịch",
+    "Đã cọc đợt 1",
+    "Đang bán, view sông",
+    "Đi vắng",
+    "",
+  ];
+  const heldIn = (cells: readonly string[]) => {
+    const t = mark(
+      [CODE, STATUS],
+      cells.map((c, i) => [`A-${i}`, c]),
+    );
+    const rows = new Set(t.columns[1]!.facts?.twinRows ?? []);
+    return cells.filter((_, r) => rows.has(r));
+  };
+
+  it("with other words around it, in lower case, without marks, or by the given name after an honorific", () => {
+    expect(heldIn([...AGAIN, ...CLEAN, ...MASKED]), "personal data reached the history").toEqual([
+      ...AGAIN,
+      ...MASKED,
+    ]);
+  });
+
+  it("the same cells with no masked name in the column hold nothing (declared limit)", () => {
+    expect(heldIn([...AGAIN.slice(0, 4), ...CLEAN])).toEqual([]);
+  });
+
+  it("a cell that only differs in how its letters are encoded is no personal data, nor are its twins", () => {
+    const cells = ["Đã cọc".normalize("NFD"), "Đã cọc", "Đã cọc giữ", "Đã cọc ½", "Đang thuê"];
+    expect(cells[0]).not.toBe(cells[1]);
+    expect(heldIn(cells), "the word of the file is lost").toEqual([]);
+    expect(cells.map(holdsMasked), "the word of the file is lost").toEqual(cells.map(() => false));
+  });
+
+  it("the parts of a cell put together are the cell as it may leave, and what they stood for is the cell", async () => {
+    const { seeds } = JSON.parse(readFileSync(`${DIRTY}/gieo.json`, "utf8")) as { seeds: string[] };
+    const cells = new Set([...MASKED, ...AGAIN, ...CLEAN]);
+    for (const s of seeds) for (const c of [s, `Đã cọc ${s} gọi lại`]) cells.add(c);
+    for (const f of [...filesIn(DIRTY), ...filesIn("tests/fixtures/nhap-excel")]) {
+      const read = await readTable(new File([readFileSync(f)], f), f);
+      if (read.ok) for (const c of [...read.headers, ...read.rows.flat()]) cells.add(c);
+    }
+    expect(cells.size).toBeGreaterThan(1000);
+    let masked = 0;
+    for (const c of cells) {
+      const parts = redactedParts(c);
+      const out = parts.map((p) => p.text).join("");
+      expect(out).toBe(redactCell(c));
+      if (parts.some((p) => p.was !== undefined)) masked += 1;
+      // Nothing is lost between the parts: only the way a letter or a digit is encoded differs from the cell.
+      const back = parts.map((p) => p.was ?? p.text).join("");
+      if (!/\p{N}/u.test(c.replace(/[0-9]/g, ""))) expect(back).toBe(c.normalize("NFC"));
+    }
+    expect(masked).toBeGreaterThan(seeds.length);
   });
 });
 
@@ -277,6 +366,40 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
       expect(boxes.flatMap((g) => g.rows)).toEqual([1]);
     },
   );
+
+  it("no row is withdrawn without a reason, whatever the file, the person and the proposal say", () => {
+    const answers = [
+      undefined,
+      { value: null },
+      { value: "Active" },
+      { value: "Withdrawn" },
+      { value: "Withdrawn", reason: "owner_changed_mind" as const },
+    ];
+    const seen: string[] = [];
+    for (const status of ["Ngừng hẳn", "Đang bán", "Đã cọc", "Tạm ngừng", ""])
+      for (const inFile of ["", "Mất liên lạc"])
+        for (const legal of ["Sổ hồng", "Sổ hồng, đã bán"])
+          for (const sold of [undefined, false, true])
+            for (const answer of answers) {
+              const t = mark(HEADERS, [["A-1", status, inFile, legal]], {
+                ...(answer ? { cells: { [cellKey(0, 1)]: answer } } : {}),
+                ...(sold === undefined ? {} : { proposals: { sold } }),
+              });
+              const taken = t.rows[0]!.statusTaken;
+              const written = taken?.standardStatus ?? writtenValueOf(t.cells[0]![1]!);
+              const reason = taken?.withdrawnReason ?? writtenValueOf(t.cells[0]![2]!);
+              const said = JSON.stringify([status, inFile, legal, sold, answer]);
+              if (written === "Withdrawn") {
+                seen.push(said);
+                expect(reason, `a withdrawn row has no reason: ${said}`).not.toBeNull();
+                if (inFile)
+                  expect(reason, `the file's reason was lost: ${said}`).toBe("unreachable");
+                else if (answer?.reason) expect(reason, said).toBe(answer.reason);
+              }
+            }
+    // A row whose file says «Đang bán» is withdrawn only by its own answer: the case the first round found must be here.
+    expect(seen.filter((s) => s.startsWith('["Đang bán"')).length).toBeGreaterThan(2);
+  });
 
   it("the person's reason answers one row, never another row written the same", () => {
     const t = mark(
@@ -469,6 +592,13 @@ const pressedIn = (box: HTMLElement) =>
     .filter((b) => b.getAttribute("aria-pressed") === "true")
     .map((b) => b.textContent);
 
+/** The buttons that carry a drawn mark: the chosen one is told by it, not by its colour alone (E10). */
+const ticksIn = (box: HTMLElement) =>
+  within(box)
+    .getAllByRole("button")
+    .filter((b) => b.querySelector("svg"))
+    .map((b) => b.textContent);
+
 const REASONS = ["Chủ bán nơi khác", "Chủ đổi ý", "Mất liên lạc"];
 const OTHERS = ["Chưa đủ để rao", "Đang bán", "Tạm ngừng"];
 
@@ -504,6 +634,9 @@ describe("AC-1 · one reason for each spelling", () => {
     const forty = () => boxOf("Ngừng hẳn", reasonBoxes());
     const values = s.choices().values;
     await s.press(button(forty(), "Mất liên lạc"));
+    expect(ticksIn(forty()), "the chosen button is told by its colour alone").toEqual([
+      "Mất liên lạc",
+    ]);
     const cells = () => Object.values(s.choices().cells ?? {});
     expect(cells()).toEqual(Array(40).fill({ value: "Withdrawn", reason: "unreachable" }));
     expect(s.choices().values, "a row answer reached the dictionary's answers").toEqual(values);
@@ -675,6 +808,19 @@ describe("AC-2 · the question says what an import can set", () => {
     await openRows(FILE);
     expect(whyOf(boxOf("Đã cọc"))).toBe(NOT_KNOWN);
     expect(whyOf(boxOf("abc"))).toBe("Máy chưa hiểu chữ này — gõ cách viết đúng");
+    cleanup();
+    await openRows([
+      [CODE, STATUS],
+      ["A-1", "Đã cọc 0900 000 012"],
+    ]);
+    const typed = boxOf("Đã cọc 0900 000 012");
+    expect([
+      within(typed).queryAllByRole("button"),
+      typed.querySelectorAll("input").length,
+    ]).toEqual([[], 1]);
+    expect(whyOf(typed), "a box to type tells to press a button").toBe(
+      "Máy chưa hiểu chữ này — gõ cách viết đúng",
+    );
     expect(C.depositCells(2)).toBe("2 ô ghi đã cọc — giữ nguyên chữ, không thành đề xuất.");
     expect(C.unreadWhy("status-needs")).toBe(
       "Cần lý do ngừng. Chưa chọn thì căn ở «Chưa đủ để rao».",

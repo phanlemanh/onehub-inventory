@@ -2,7 +2,9 @@
 // The questions of the import's third step (rows 11, NT-C and NT-C3): a value the machine could not place, with the
 // reason it asks, the row to take where one unit stands on several rows, the sale proposal a person answers, and how each
 // group of split cells is cut.
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
+
+import { CheckIcon } from "lucide-react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +44,30 @@ const BOX = "flex min-w-0 flex-col gap-2 rounded-xl border px-4 py-3";
 const LEGEND = "px-1 text-sm wrap-break-word";
 /** A unit on more rows than this shows the first ones and the one taken; a word typed in the code column can have 200. */
 const ROWS_SHOWN = 8;
+
+/** One answer of a question: the chosen one carries a mark, so it is told from the others without its colour (E10). */
+function AnswerButton({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={pressed ? "secondary" : "outline"}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
+      {children}
+    </Button>
+  );
+}
 
 interface ValueQuestionsProps {
   marked: MarkedTable;
@@ -135,15 +161,13 @@ function QuestionBox({
           <legend className={LEGEND}>{C.repeatedUnit(q.code, shown, hidden)}</legend>
           <div className="flex flex-wrap items-center gap-2">
             {shown.map((row) => (
-              <Button
+              <AnswerButton
                 key={row}
-                size="sm"
-                variant={row === q.picked ? "secondary" : "outline"}
-                aria-pressed={row === q.picked}
+                pressed={row === q.picked}
                 onClick={() => answer(q.key, String(row + 1), false)}
               >
                 {C.rowNumber(row)}
-              </Button>
+              </AnswerButton>
             ))}
             {hidden > 0 ? (
               <span className="text-muted-foreground text-sm">{C.moreRows(hidden)}</span>
@@ -226,24 +250,12 @@ function ProposalBox({
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={said === true ? "secondary" : "outline"}
-          aria-pressed={said === true}
-          onClick={() => answer(true)}
-        >
+        <AnswerButton pressed={said === true} onClick={() => answer(true)}>
           {C.acceptProposal}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={said === false ? "secondary" : "outline"}
-          aria-pressed={said === false}
-          onClick={() => answer(false)}
-        >
+        </AnswerButton>
+        <AnswerButton pressed={said === false} onClick={() => answer(false)}>
           {C.refuseProposal}
-        </Button>
+        </AnswerButton>
       </div>
     </fieldset>
   );
@@ -425,16 +437,9 @@ function ReasonBox({
         {buttons.map(({ name, choice }) => {
           const pressed = g.chosen?.value === choice.value && g.chosen.reason === choice.reason;
           return (
-            <Button
-              key={name}
-              type="button"
-              size="sm"
-              variant={pressed ? "secondary" : "outline"}
-              aria-pressed={pressed}
-              onClick={() => answer(choice)}
-            >
+            <AnswerButton key={name} pressed={pressed} onClick={() => answer(choice)}>
               {name}
-            </Button>
+            </AnswerButton>
           );
         })}
       </div>
@@ -505,6 +510,11 @@ function ValueBox(
   // The answer to a doubt about one cell mends this file; it is no way of writing the company should learn.
   const doubt = isAskedReason(q.why) ? q.why : null;
   const others = (q.spellings ?? []).slice(1, 1 + SPELLINGS_SHOWN).map((s) => s.raw);
+  // A cell that may hold personal data has no buttons: it is typed, so it is told to type (row NT-S).
+  const buttons =
+    !doubt && q.spellings && q.options && q.options.length > 0
+      ? { spellings: q.spellings, options: q.options }
+      : null;
   return (
     <fieldset className={BOX}>
       <legend className={LEGEND}>{legendOf(q, marked)}</legend>
@@ -516,11 +526,11 @@ function ValueBox(
           {says ??
             (doubt
               ? C.askedWhy(doubt, column.facts?.priceMedian)
-              : C.unreadWhy(q.why, q.column === statusColumnOf(marked)))}
+              : C.unreadWhy(q.why, buttons !== null && q.column === statusColumnOf(marked)))}
         </p>
       )}
-      {!doubt && q.spellings && q.options && q.options.length > 0 ? (
-        <GroupButtons {...props} spellings={q.spellings} options={q.options} />
+      {buttons ? (
+        <GroupButtons {...props} {...buttons} />
       ) : (
         <TypedAnswer {...props} remember={doubt === null} />
       )}
@@ -571,26 +581,13 @@ function GroupButtons({
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <Button
-          key={o.value}
-          type="button"
-          size="sm"
-          variant={pressed(o.value) ? "secondary" : "outline"}
-          aria-pressed={pressed(o.value)}
-          onClick={() => answer(o.value)}
-        >
+        <AnswerButton key={o.value} pressed={pressed(o.value)} onClick={() => answer(o.value)}>
           {o.label}
-        </Button>
+        </AnswerButton>
       ))}
-      <Button
-        type="button"
-        size="sm"
-        variant={pressed(null) ? "secondary" : "outline"}
-        aria-pressed={pressed(null)}
-        onClick={() => answer(null)}
-      >
+      <AnswerButton pressed={pressed(null)} onClick={() => answer(null)}>
         {C.keepAsWritten}
-      </Button>
+      </AnswerButton>
     </div>
   );
 }

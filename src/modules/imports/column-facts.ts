@@ -18,6 +18,7 @@ import {
   type SplitKind,
   type YesNoReader,
 } from "./split-cell";
+import { heldRowsOf } from "./status-written";
 import { VALUE_CONCEPTS, type Target } from "./targets";
 
 /** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
@@ -59,8 +60,8 @@ export interface ColumnFacts {
    */
   wholeRows?: number[];
   /**
-   * Row NT-S, on the status column: the rows (0-based, of the table the facts are read with) whose cell holds the words
-   * of a masked cell of the column, on any row of the file: its text never goes to a listing's history.
+   * Row NT-S, on the status column: the rows (0-based, of the table the facts are read with) whose cell the redaction
+   * rule masks, or writes again a name or account it masked on any row of the file: the text never goes to a history.
    */
   twinRows?: number[];
   /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
@@ -208,12 +209,6 @@ const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])(?!\s+thị)/iu;
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
 
-/** The rows whose text holds the words of a masked cell of the column, the masked cells among them. */
-function twinRowsOf(cells: readonly string[]): number[] {
-  const twin = twinsOf(cells);
-  return cells.flatMap((raw, r) => (raw.trim() !== "" && twin(raw) ? [r] : []));
-}
-
 /** The middle value; between the two middle ones when there is an even number of them. */
 function medianOf(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b);
@@ -298,7 +293,7 @@ export function withFacts(
     }
     facts = { ...facts, ...split.facts };
     if ("standard" in c.target && c.target.standard === "Listing.standardStatus") {
-      const twinRows = twinRowsOf(all);
+      const twinRows = heldRowsOf(all);
       if (twinRows.length > 0) facts = { ...facts, twinRows };
     }
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;

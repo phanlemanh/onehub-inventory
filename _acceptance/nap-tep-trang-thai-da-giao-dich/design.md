@@ -113,4 +113,7 @@ Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`,
 - Tệp sau cùng cách viết được hỏi lại lý do một lần: từ điển nhớ trạng thái, không nhớ lý do.
 - Trên điện thoại, căn có từ ba việc mới hơn thì phải bấm «Xem cả…» mới thấy dòng tạo lần chào.
 - Chữ đã giao dịch ngoài danh sách đóng thì theo luật cũ: máy hỏi lần đầu, và nhớ câu trả lời.
-- Luật che không bắt hết tên người viết thường, nên tên như vậy trong ô trạng thái có thể vào lịch sử.
+- Luật che không bắt tên viết thường. Khi một dòng của cột viết tên ấy ở dạng luật che bắt được thì mọi dòng viết lại nó
+  đều bị giữ khỏi lịch sử, dù phần chữ còn lại khác; khi không dòng nào viết như vậy thì tên viết thường có thể vào lịch sử.
+- Ô viết lại một phần tên mà không có họ và cũng không có tiếng xưng hô ngay trước («thử đang thuê» cạnh «Trần Văn Thử») thì
+  không nhận ra. Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với một tên đã che.

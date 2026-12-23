@@ -407,8 +407,15 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
     if (answer.value === null) return { cell: asWritten, taken: false };
     return {
       cell: { mark: "fixed", value: answer.value, why: "chosen" },
-      // Row NT-S (AC-7): an answer with a reason of its own is no yes to the proposal: the file's reason, or it, stands.
-      taken: answer.value === SOLD_ELSEWHERE.standardStatus && !answer.reason,
+      taken: answer.value === SOLD_ELSEWHERE.standardStatus,
+    };
+  };
+  /** Row NT-S (AC-7): what a row that takes the proposal is written with: the person's reason for it, else the proposal's. */
+  const withdrawnBy = (r: number): Required<Pick<RowOutcome, "statusTaken">> => {
+    const person =
+      statusAt >= 0 ? rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer)?.reason : undefined;
+    return {
+      statusTaken: person ? { ...SOLD_ELSEWHERE, withdrawnReason: person } : SOLD_ELSEWHERE,
     };
   };
   table.rows.forEach((raw, r) => {
@@ -494,7 +501,8 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
     if (said.proposal === "sold") {
       // The row says otherwise when its status is not the proposal's, or when its reason column gives another reason: a
       // yes then shows both and takes neither (AC-3), so the file's reason is never overwritten (S4 round 2 review).
-      const reason = (reasonAt >= 0 ? row[reasonAt]!.value : null) ?? personReason;
+      const inFile = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const reason = inFile ?? personReason;
       const against =
         (written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus) ||
         (reason !== null && reason !== SOLD_ELSEWHERE.withdrawnReason);
@@ -509,9 +517,10 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
-          if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+          // Row NT-S (AC-7): the file's own reason stands, written by its cell; a yes for the row never takes its place.
+          if (contested.taken) taken = inFile === null ? withdrawnBy(r) : {};
         }
-      } else if (accepted) taken = { statusTaken: SOLD_ELSEWHERE };
+      } else if (accepted) taken = withdrawnBy(r);
     }
     cells.push(row);
     rows.push({ fate, unit, ...said, ...taken });

@@ -10,7 +10,7 @@ import { inventorySendInput } from "@/app/(app)/inventory-send-input";
 import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { fold, label } from "@/modules/company-config";
+import { fold, groupKey, label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
@@ -21,6 +21,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { cellKey, NO_CHOICES, valueKey, type Choices, type MarkedTable } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { FORMULA_ERRORS, isFormulaError } from "@/modules/imports/cell-readers";
+import { DEALT_WORDS } from "@/modules/imports/deal-words";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { BATCH_ROWS, listingIdOf } from "@/modules/imports/server";
 import { sentAtEnd } from "@/modules/imports/split-write";
@@ -281,6 +282,8 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
       kept: "Đã bán",
     },
     { raw: "Đang bán, view sông", status: "Active", kept: "Đang bán, view sông" },
+    // The same letters in another encoding: no personal data, kept as the file wrote them.
+    { raw: "Đang thuê".normalize("NFD"), status: "Incomplete", kept: "Đang thuê".normalize("NFD") },
     // The history keeps 200 characters at most, the last one a mark that the rest is on the import's record.
     { raw: LONG, status: "Incomplete", kept: `${LONG.slice(0, 199)}…` },
     { raw: "Đang bán", status: "Active", kept: null },
@@ -313,7 +316,8 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
   });
 
   it("each case by the hand table, a name met again in lower case in the second batch among them", async () => {
-    const e = await setUp("e4", 201);
+    expect(FORMULA_ERRORS).toHaveLength(7);
+    const e = await setUp("e4", 202);
     const cookie = await e.signIn("LA", e.w.A);
     const filler: Row = { raw: "Đang bán", status: "Active", kept: null };
     const lower: Row = {
@@ -321,16 +325,23 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
       status: "Incomplete",
       kept: null,
     };
+    // The name alone, without its marks and with other words around it.
+    const again: Row = {
+      raw: "đang thuê - nguyen van mau",
+      status: "Incomplete",
+      kept: null,
+    };
     const cases = [
       ...CASES,
       ...Array.from({ length: BATCH_ROWS - CASES.length }, () => filler),
       lower,
+      again,
     ];
     const t = sheetOf(e.codes, cases);
     const { id } = await applyFile(e, cookie, t, choicesOf(cases));
     const statuses = await writtenOf(e, id, t.rows.length);
     expect(statuses.map((s) => s?.[0])).toEqual(cases.map((c) => c.status));
-    for (const i of [...CASES.keys(), BATCH_ROWS]) {
+    for (const i of [...CASES.keys(), BATCH_ROWS, BATCH_ROWS + 1]) {
       const c = cases[i]!;
       const h = await historyOf(e, cookie, listingIdOf(id, i));
       const why = isFormulaError(c.raw)
@@ -342,7 +353,7 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
         c.raw,
         { source: "File", importRunId: id, ...(c.kept === null ? {} : { statusWritten: c.kept }) },
       ]);
-      for (const secret of ["0900 000 012", NAME, NAME.toLocaleLowerCase("vi")])
+      for (const secret of ["0900 000 012", NAME, NAME.toLocaleLowerCase("vi"), "nguyen van mau"])
         expect(h.body.includes(secret), "personal data reached the history").toBe(false);
     }
     // The import's own record keeps every cell that asked, as before this row.
@@ -447,6 +458,7 @@ const DEALT = [
   "Cọc",
   "Thuê",
   "Off",
+  "Đã bán T11",
 ];
 const NOT_DEALT = ["Chưa cọc", "Cho thuê", "Còn hàng"];
 
@@ -456,7 +468,9 @@ describe("AC-4 · a dealt unit cannot be sent (E5)", () => {
   const ready = (code: string, status: string) => [code, status, "Sổ hồng", "4,65 tỷ", "Để trống"];
 
   it("the whole list, unanswered, in three companies: none is on sale and no link carries one", async () => {
-    expect(DEALT).toHaveLength(15);
+    const read = new Set(DEALT.map((w) => groupKey(w)));
+    expect(DEALT_WORDS.filter((w) => !read.has(w))).toEqual([]);
+    expect(DEALT).toHaveLength(DEALT_WORDS.length + 1);
     const e = await setUp("e5");
     const taughtBefore = [...DEALT, ...NOT_DEALT];
     // Company C holds the spellings from before this row, whoever taught them; company B adds them in Settings.
@@ -632,35 +646,39 @@ describe("AC-7 · one reason, in one order (E13)", () => {
     const e = await setUp("e13");
     const cookie = await e.signIn("LA", e.w.A);
     const SOLD = "Sổ hồng, đã bán";
+    const OUT = "Ngừng hẳn";
     const person = { value: "Withdrawn", reason: "owner_changed_mind" } as const;
-    /** Reason in the file, legal status, the person's answer, what is written, whether the reason box holds the row. */
+    /** Status and reason in the file, legal status, the person's answer, what is written, whether the reason box holds it. */
     const cases = [
-      ["Mất liên lạc", SOLD, person, ["Withdrawn", "unreachable"], false],
-      ["không bán nữa", "Sổ hồng", null, ["Withdrawn", "owner_changed_mind"], false],
-      ["", SOLD, person, ["Withdrawn", "owner_changed_mind"], true],
-      ["", SOLD, null, ["Withdrawn", "sold_elsewhere"], false],
-      ["", "Sổ hồng", null, ["Incomplete", null], true],
+      [OUT, "Mất liên lạc", SOLD, person, ["Withdrawn", "unreachable"], false],
+      [OUT, "không bán nữa", "Sổ hồng", null, ["Withdrawn", "owner_changed_mind"], false],
+      [OUT, "", SOLD, person, ["Withdrawn", "owner_changed_mind"], true],
+      [OUT, "", SOLD, null, ["Withdrawn", "sold_elsewhere"], false],
+      [OUT, "", "Sổ hồng", null, ["Incomplete", null], true],
+      // A row the sale word contradicts, answered through the door with a reason: the write used to fail (S4 round 1).
+      ["Đang bán", "", SOLD, person, ["Withdrawn", "owner_changed_mind"], false],
+      ["Đang bán", "Mất liên lạc", SOLD, person, ["Withdrawn", "unreachable"], false],
     ] as const;
-    expect(cases).toHaveLength(5);
+    expect(cases).toHaveLength(7);
     const t = {
       headers: [CODE, STATUS, REASON, LEGAL, NOTE_HEADER],
-      rows: cases.map(([reason, legal], i) => [e.codes[i]!, "Ngừng hẳn", reason, legal, ""]),
+      rows: cases.map(([status, reason, legal], i) => [e.codes[i]!, status, reason, legal, ""]),
     };
     const choices: Choices = {
       ...NO_CHOICES,
       values: {
         [valueKey(2, "không bán nữa")]: { value: "owner_changed_mind", remember: false },
       },
-      cells: Object.fromEntries(cases.flatMap(([, , p], i) => (p ? [[cellKey(i, 1), p]] : []))),
+      cells: Object.fromEntries(cases.flatMap(([, , , p], i) => (p ? [[cellKey(i, 1), p]] : []))),
       proposals: { sold: true },
     };
     const { m, id } = await applyFile(e, cookie, t, choices);
     expect(await writtenOf(e, id, cases.length), "the sale proposal took the reason").toEqual(
-      cases.map(([, , , written]) => written),
+      cases.map(([, , , , written]) => written),
     );
     const boxed = statusGroupsOf(m, t.rows, choices)
       .filter((g) => g.kind === "reason")
       .flatMap((g) => g.rows);
-    expect(boxed).toEqual(cases.flatMap(([, , , , inBox], i) => (inBox ? [i] : [])));
+    expect(boxed).toEqual(cases.flatMap(([, , , , , inBox], i) => (inBox ? [i] : [])));
   });
 });

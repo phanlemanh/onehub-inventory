@@ -24,7 +24,7 @@ const PAIRS = [
     eval: "E2",
     name: "cửa không nhận lý do",
     red: "a row lost its reason",
-    edits: [[`${IMPORTS}/imports-http.ts`, '            reason: z.enum(["sold_elsewhere", "owner_changed_mind", "unreachable"]).optional(),\n', ""]],
+    edits: [[`${IMPORTS}/imports-http.ts`, '            reason: z.enum(REASON_VALUES).optional(),\n', ""]],
   },
   {
     eval: "E3",
@@ -42,7 +42,7 @@ const PAIRS = [
     eval: "E4",
     name: "bỏ bước che",
     red: "personal data reached the history",
-    edits: [[`${IMPORTS}/store.ts`, "  if (redactCell(text) !== text) return null;\n", ""]],
+    edits: [[`${IMPORTS}/store.ts`, "  if (holdsMasked(text)) return null;\n", ""]],
   },
   {
     eval: "E4",
@@ -55,6 +55,18 @@ const PAIRS = [
     name: "bỏ luật ô viết lại một tên đã che",
     red: "personal data reached the history",
     edits: [[`${IMPORTS}/store.ts`, "if (statusAt >= 0 && !twinRows.has(r))", "if (statusAt >= 0 && twinRows.size >= 0)"]],
+  },
+  {
+    eval: "E4",
+    name: "chỉ giữ ô viết lại cả câu đã che, không giữ riêng cái tên",
+    red: "personal data reached the history",
+    edits: [[`${IMPORTS}/status-written.ts`, "data(raw) || twin(raw) || writesAgain(raw)", "data(raw) || twin(raw)"]],
+  },
+  {
+    eval: "E4",
+    name: "coi ô khác cách mã hoá là dữ liệu người",
+    red: "the word of the file is lost",
+    edits: [[`${IMPORTS}/store.ts`, "  if (holdsMasked(text)) return null;\n", "  if (redactCell(text) !== text) return null;\n"]],
   },
   {
     eval: "E5",
@@ -76,6 +88,13 @@ const PAIRS = [
     edits: [["tests/nhap-excel-gia-tri.test.ts", 'describe("gia-tri"', 'describe("gia-tri "']],
   },
   {
+    eval: "E7",
+    name: "bỏ qua một bài",
+    red: "a case was skipped",
+    unproven: true,
+    edits: [["tests/nap-tep-trang-thai-da-giao-dich.test.tsx", 'describe("AC-4 · the dictionary', 'describe.skip("AC-4 · the dictionary']],
+  },
+  {
     eval: "E8",
     name: "màn không vẽ chữ gốc",
     red: "the record hides the word of the file",
@@ -91,7 +110,7 @@ const PAIRS = [
     eval: "E13",
     name: "đề xuất đè lý do của tệp và của người",
     red: "the sale proposal took the reason",
-    edits: [[`${IMPORTS}/table.ts`, "answer.value === SOLD_ELSEWHERE.standardStatus && !answer.reason", "answer.value === SOLD_ELSEWHERE.standardStatus"]],
+    edits: [[`${IMPORTS}/table.ts`, "rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer)?.reason : undefined", "undefined : undefined"]],
   },
 ];
 

@@ -58,10 +58,11 @@ const SURNAMES = [...VIET_SURNAMES, ...BARE_SURNAMES].flatMap((w) => [
   w.toLocaleUpperCase("vi"),
 ]);
 
-const HONORIFICS = [
+export const HONORIFIC_WORDS = [
   ...["anh", "chị", "cô", "chú", "ông", "bà", "em", "bác", "dì", "cậu", "thím", "mợ", "thầy"],
   ...["mr", "ms", "mrs"],
 ];
+const HONORIFICS = HONORIFIC_WORDS;
 // One letter is an honorific only with its dot; after a whole word the dot is part of the gap («Mr. Mẫu»).
 const SHORT_HONORIFICS = ["a.", "c."];
 
@@ -149,24 +150,79 @@ export interface RedactOptions {
   plainAfterHonorific?: (run: string) => boolean;
 }
 
+/** A stretch of a text as it may leave the machine; `was` is there when it is a mark, and is what the mark stands for. */
+export interface RedactedPart {
+  readonly text: string;
+  readonly was?: string;
+}
+
+/** The parts between two places of their joined text; a mark cut in two keeps what it stood for on its first half. */
+function cutParts(parts: readonly RedactedPart[], from: number, to: number): RedactedPart[] {
+  const out: RedactedPart[] = [];
+  let at = 0;
+  for (const p of parts) {
+    const start = at;
+    at += p.text.length;
+    if (at <= from || start >= to) continue;
+    const text = p.text.slice(Math.max(0, from - start), to - start);
+    out.push(p.was === undefined ? { text } : { text, was: start >= from ? p.was : "" });
+  }
+  return out;
+}
+
+const textOf = (parts: readonly RedactedPart[]) => parts.map((p) => p.text).join("");
+const wasOf = (parts: readonly RedactedPart[]) => parts.map((p) => p.was ?? p.text).join("");
+
+/**
+ * One pass of the rule over what the passes before it left: each run found becomes its mark, from the place `markOf`
+ * gives (after an honorific, which stays); null leaves the run as typed.
+ */
+function maskRuns(
+  parts: readonly RedactedPart[],
+  run: RegExp,
+  markOf: (found: RegExpExecArray, text: string) => { mark: string; after?: number } | null,
+): readonly RedactedPart[] {
+  const text = textOf(parts);
+  const out: RedactedPart[] = [];
+  let done = 0;
+  for (const found of text.matchAll(run)) {
+    const read = markOf(found, text);
+    if (!read) continue;
+    const from = found.index + (read.after ?? 0);
+    const to = found.index + found[0].length;
+    const was = wasOf(cutParts(parts, from, to));
+    out.push(...cutParts(parts, done, from), { text: read.mark, was });
+    done = to;
+  }
+  return out.length === 0 ? parts : [...out, ...cutParts(parts, done, text.length)];
+}
+
+/**
+ * The redaction rule, as the parts of the text it leaves: joined, their `text` is the text as it may leave the machine;
+ * `was` says what each mark stands for, so a caller that must know what was masked asks the rule, never a second look.
+ */
+export function redactedParts(raw: string, opts?: RedactOptions): readonly RedactedPart[] {
+  let parts: readonly RedactedPart[] = [
+    { text: raw.normalize("NFC").replace(NUMERIC, asAsciiDigits) },
+  ];
+  // Numbers first: a mail address read first could swallow the middle of a number and leave its ends in clear.
+  parts = maskRuns(parts, DIGIT_RUN, (found, text) => {
+    const mark = digitRunMark(found[0], text.slice(0, found.index));
+    return mark === found[0] ? null : { mark };
+  });
+  parts = maskRuns(parts, EMAIL, () => ({ mark: REDACT_MARKS.email }));
+  parts = maskRuns(parts, AFTER_HONORIFIC, (found) => {
+    const honorific = found[1]!;
+    return opts?.plainAfterHonorific?.(found[0].slice(honorific.length))
+      ? null
+      : { mark: REDACT_MARKS.name, after: honorific.length };
+  });
+  return maskRuns(parts, FROM_SURNAME, () => ({ mark: REDACT_MARKS.name }));
+}
+
 /** A text as it may leave the machine: phones, accounts, mails and the names the rule reads masked. */
 export function redactText(raw: string, opts?: RedactOptions): string {
-  return (
-    raw
-      .normalize("NFC")
-      .replace(NUMERIC, asAsciiDigits)
-      // Numbers first: a mail address read first could swallow the middle of a number and leave its ends in clear.
-      .replace(DIGIT_RUN, (run: string, at: number, text: string) =>
-        digitRunMark(run, text.slice(0, at)),
-      )
-      .replace(EMAIL, REDACT_MARKS.email)
-      .replace(AFTER_HONORIFIC, (found: string, honorific: string) =>
-        opts?.plainAfterHonorific?.(found.slice(honorific.length))
-          ? found
-          : `${honorific}${REDACT_MARKS.name}`,
-      )
-      .replace(FROM_SURNAME, REDACT_MARKS.name)
-  );
+  return textOf(redactedParts(raw, opts));
 }
 
 /** A cell's text as it may leave the machine: no exception, a run after an honorific is always masked. */

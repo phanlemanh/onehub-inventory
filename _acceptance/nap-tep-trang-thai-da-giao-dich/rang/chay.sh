@@ -31,6 +31,28 @@ DB=tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts
 vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 vdb() { need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" -t "$1" --reporter=verbose; }
 
+# AC-6: no old case is left out. vitest skips none at all; a browser case may skip a width, never every width. The frames
+# of this record are the one case that runs only when asked (chay.sh anh).
+whole() {
+  local out rc=0
+  out="$(passed "$@")" || rc=$?
+  printf '%s\n' "$out"
+  [ "$rc" -eq 0 ] || return "$rc"
+  ! printf '%s\n' "$out" | grep -E '^ *Tests +.*(skipped|todo)' || { echo "a case was skipped" >&2; return 6; }
+}
+every_case_at_some_width() {
+  local out rc=0 ran left
+  out="$("$@" 2>&1)" || rc=$?
+  printf '%s\n' "$out"
+  [ "$rc" -eq 0 ] || return "$rc"
+  at() { grep -E "^ +$1 " | grep -v "pictures of the four states" | grep -oE 'tests/e2e-db/[^ ]+:[0-9]+:[0-9]+' | sort -u; }
+  ran="$(printf '%s\n' "$out" | at '(✓|ok)' || true)"
+  left="$(printf '%s\n' "$out" | at '-' || true)"
+  [ -n "$ran" ] || { echo "no case ran" >&2; return 3; }
+  left="$(comm -13 <(printf '%s\n' "$ran") <(printf '%s\n' "$left") | grep . || true)"
+  [ -z "$left" ] || { echo "a case was skipped at every width: $left" >&2; return 6; }
+}
+
 # AC-6: against the point this branch left main, no old test or fixture changed; events.test.ts only gained lines.
 old_cases_unchanged() {
   local base changed
@@ -51,10 +73,10 @@ case "${1:-}" in
   E6) vdb "AC-5 · one press never answers the next file" ;;
   E7)
     old_cases_unchanged
-    vt tests/nhap- tests/nap-tep- tests/them-can-tren-luoi src/modules/imports \
-      src/modules/listings/events.test.ts src/modules/listings/ui/record-parts/history.test.tsx
-    passed npx vitest run -c vitest.db.config.ts tests/db/nhap- tests/db/lich-su-
-    npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap- tests/e2e-db/nap-tep- tests/e2e-db/dan- \
+    whole npx vitest run --coverage.enabled=false --reporter=verbose tests/nhap- tests/nap-tep- tests/them-can-tren-luoi \
+      src/modules/imports src/modules/listings/events.test.ts src/modules/listings/ui/record-parts/history.test.tsx
+    whole npx vitest run -c vitest.db.config.ts tests/db/nhap- tests/db/nap-tep- tests/db/lich-su-
+    every_case_at_some_width npx playwright test -c playwright.db.config.ts tests/e2e-db/nhap- tests/e2e-db/nap-tep- tests/e2e-db/dan- \
       --reporter=list
     ;;
   E8)
