@@ -3644,7 +3644,7 @@
         "db/migrations/**",
         "tests/**"
       ],
-      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3"
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3. Câu hỏi về mức hiện địa chỉ trên trang khách: luật tạm chốt ngày 23/12 (wiki/decisions/0097-luat-xep-cap-du-an.md, ý 6) đã trả lời là khách thấy tới đường và phường, số nhà chỉ dùng trong sàn; Cổng 1 chỉ cần xác nhận. Hàng này còn chờ mục DTH6 (ô Đất) xong trước"
     },
     {
       "ma": "NT-H",
@@ -3733,7 +3733,7 @@
         "ontology/labels.yaml",
         "tests/**"
       ],
-      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào"
+      "ghi_chu": "Đứng sau NT-D để cột Loại hình có dữ liệu thật: tệp đầu tiên của sàn ghi loại hình ở bối cảnh tệp, và NT-D mới đưa bối cảnh ấy vào từng căn. Cùng sửa src/modules/listings/inventory-read.ts và các cột của lưới với NT-G; mở sau khi NT-G đã vào nhánh chính, hoặc báo máy kia trước. Dự kiến cho dãy B của MacBook. Chưa gắn mốc nào. Theo luật loại hình (wiki/decisions/0098-luat-loai-hinh-nha.md): cột Loại hình giữ mã loại chuẩn, chữ qua bảng nhãn của cột, như cột Đầu chủ của BH-6; để chữ trong ô thì góc nhìn đã lưu ra trống khi chữ đổi"
     },
     {
       "ma": "BHH2",
@@ -3759,7 +3759,7 @@
         "src/app/(app)/inventory/**",
         "design/patterns/luoi.md"
       ],
-      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1, chủ kho chưa có lời: liền kề, song lập, tứ lập và shophouse vào thẻ nào; cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Dự kiến cùng dãy với 3i trên MacBook. Chưa gắn mốc nào"
+      "ghi_chu": "Bản thử 16/12 không giữ được cột Về tay trong khung nhìn đầu ở ba trong bốn thẻ (mục 3a của docs/tri-thuc/raw/2026-12-17-bo-cuc-bang-hang/dau-bai.md, đo ở 1440), nên cột Loại hình đứng sau Về tay. Hỏi ở Cổng 1, chủ kho chưa có lời: liền kề, song lập, tứ lập và shophouse vào thẻ nào; cột nào ẩn ở từng thẻ. Cột Đường không thuộc hàng này (mục chờ BHH1). Dự kiến cùng dãy với 3i trên MacBook. Chưa gắn mốc nào. Đề xuất theo luật loại hình (wiki/decisions/0098-luat-loai-hinh-nha.md), hỏi lại ở Cổng Phạm vi: liền kề và shophouse vào thẻ Nhà phố; song lập, tứ lập và đơn lập vào thẻ Biệt thự"
     },
     {
       "ma": "CM-1",
@@ -4472,6 +4472,14 @@
       "ly_do": "Luật phân vùng hành chính và đường mới tạm chốt ngày 23/12 (chủ kho: «Tạm chốt.»): wiki/decisions/0097-luat-xep-cap-du-an.md. Tách thành việc riêng là đề xuất, chưa qua Cổng Đáng. Gồm: danh sách tỉnh, phường kèm mã nhà nước và tên cũ; gắn phường cho dự án, toà, dãy, căn, chưa biết thì ghi «Chưa rõ phường»; lọc Bảng hàng theo tỉnh, phường, bộ lọc giữ mã chứ không giữ tên. Tách khỏi DT-12 vì DT-12 cần phường mà chưa hàng nào làm ra phường, gộp vào thì DT-12 từ 12 lên khoảng 16 tiêu chí, và căn trong dự án cũng cần lọc theo phường. Ước khoảng 8 tiêu chí, hạng T3 vì có migration và đổi ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D",
       "phu": [],
       "mo_lai_khi": "Nửa đầu của DT-11 đã vào main và chủ kho quyết ở Cổng Đáng; phải xong trước khi mở DT-12"
+    },
+    {
+      "ma": "DTH6",
+      "dot": "dung-thu-1512",
+      "cau_giao": "Đầu chủ ghi và lọc được đất nền là Đất đúng nghĩa, không lẫn với đất thương mại hay căn chưa rõ loại hình",
+      "ly_do": "Luật loại hình nhà chủ kho chốt ngày 23/12 («Chốt»): wiki/decisions/0098-luat-loai-hinh-nha.md, câu 4. Hôm nay mọi lô đất ghi là Unimproved Land, mà RESO chỉ dành từ ấy cho đất thương mại chưa xây. Các chỗ phải đổi cùng lúc: ba bảng (db/migrations/007_danh_muc_nhu_invest.sql, 020_tin_rao_gia_tri_rieng.sql, 066_boi_canh_va_vung_lam_viec.sql của NT-D), bằng migration mới; hai khuôn trao đổi docs/contracts/catalog-source và docs/contracts/catalog-confirmation, báo VNRE trước; ontology Unit, Listing, CompanyWorkArea và labels.yaml; mã đọc giá trị ấy ở nạp tệp, cài đặt sàn, tin rao và trang khách. Tin rao chưa có ô nhóm nhà hay đất, nên để trống loại con thôi thì không phân biệt được với căn chưa rõ loại hình. Tách thành việc riêng là đề xuất, chưa qua Cổng Đáng, chưa ước số tiêu chí. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của NT-D, DT-9 và DT-11",
+      "phu": [],
+      "mo_lai_khi": "NT-D đã vào main và chủ kho quyết ở Cổng Đáng; phải xong trước khi mở DT-12, vì hàng ấy đưa đất nền thật vào"
     },
     {
       "ma": "NTH1",

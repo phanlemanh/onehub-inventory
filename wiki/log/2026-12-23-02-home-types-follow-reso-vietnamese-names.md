@@ -1,0 +1,1 @@
+home types follow RESO, Vietnamese names sit one level below and each brokerage sets its own words (decision 0098, settled by the owner); nothing is built, the land value waits in the roadmap as DTH6 — PR #386
