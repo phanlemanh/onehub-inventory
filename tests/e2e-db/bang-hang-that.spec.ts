@@ -329,6 +329,7 @@ test("chuot-giua-the-moi: a middle click on a tree entry opens a new tab and lea
   await openInventory(page);
   const before = page.url();
   const building = UNIT_OF.get(DATA.current[0]!.id)!.buildingName;
+  if (!building) throw new Error("the first sample unit has no building");
   const column = page.locator('[data-slot="app-shell-second-column"]');
   const entry = await reachPlace(column, building);
   const opened = context.waitForEvent("page");

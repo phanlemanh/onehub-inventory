@@ -355,32 +355,63 @@ export interface RowGroup<R> {
   /** The value the rows share, as shown («» when the cell is empty). */
   label: string;
   rows: R[];
+  /** The screen named this group for rows whose cell is empty (EmptyGroup): the label is not the cell's value. */
+  named?: true;
 }
+
+/**
+ * The group a screen gives a row whose grouping cell is empty (row DT-9: a unit in no building goes by its complex or
+ * project), or null to leave it in the empty group. Rows with one `key` are one group; two keys never are, whatever
+ * their labels.
+ */
+export type EmptyGroup = (row: ViewRow) => { key: string; label: string } | null;
 
 /** Prefix of a group row's id; data row ids never start with it. */
 export const GROUP_ID_PREFIX = "nhom:";
 
 /**
  * Rows grouped under one field, groups in reading order (numbers as numbers, the empty group last), rows inside a
- * group in the order given, so a sort applies within each group.
+ * group in the order given, so a sort applies within each group. With `emptyGroup` the rows with an empty cell stand in
+ * the groups it names, by label, after the groups of a value and before the empty group.
  */
 export function groupRows<R extends ViewRow>(
   rows: readonly R[],
   column: TypedColumn,
+  emptyGroup?: EmptyGroup,
 ): RowGroup<R>[] {
   const groups = new Map<string, R[]>();
+  const namedGroups = new Map<string, { label: string; rows: R[] }>();
   for (const row of rows) {
     const label = columnCellText(column, row[column.field], row.transaction);
+    const named = label.trim() === "" ? (emptyGroup?.(row) ?? null) : null;
+    if (named) {
+      const same = namedGroups.get(named.key);
+      if (same) same.rows.push(row);
+      else namedGroups.set(named.key, { label: named.label, rows: [row] });
+      continue;
+    }
     const list = groups.get(label);
     if (list) list.push(row);
     else groups.set(label, [row]);
   }
-  return [...groups.entries()]
+  const valued = [...groups.entries()]
     .sort(([a], [b]) => {
       if (a === "" || b === "") return a === b ? 0 : a === "" ? 1 : -1;
       return collator.compare(a, b);
     })
     .map(([label, list]) => ({ id: `${GROUP_ID_PREFIX}${label}`, label, rows: list }));
+  if (namedGroups.size === 0) return valued;
+  const named = [...namedGroups.entries()]
+    .sort(([ka, a], [kb, b]) => collator.compare(a.label, b.label) || (ka < kb ? -1 : 1))
+    .map(([key, g]) => ({
+      // A cell's text is trimmed where it is stored, so no value's id has the space after the prefix.
+      id: `${GROUP_ID_PREFIX} ${key}`,
+      label: g.label,
+      rows: g.rows,
+      named: true as const,
+    }));
+  const noValue = valued.filter((g) => g.label.trim() === "");
+  return [...valued.filter((g) => g.label.trim() !== ""), ...named, ...noValue];
 }
 
 /** Row numbers in the order rows are read: one on from the other through every group, group rows have none. */

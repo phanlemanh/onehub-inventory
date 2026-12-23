@@ -29,7 +29,7 @@ import {
   type NetBasis,
 } from "./inventory-rows";
 import { ReportUnitError } from "./report-unit-error";
-import { placeBesideCode } from "./inventory-rows";
+import { COMPLEX_FIELD, placeBesideCode } from "./inventory-rows";
 
 /** The catalog properties a person may report wrong (row 3e): the shared unit catalog's, not the company's own. */
 const CATALOG_FIELDS: readonly InventoryField[] = [
@@ -89,6 +89,17 @@ function Value({
 const text = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
+/** Where a row's unit is: its building and project, or its complex and project when it stands in no building (row DT-9). */
+function placeOf(row: GridRow): string {
+  const building = text(row["Listing.buildingName"]);
+  const project = text(row["Listing.subdivisionName"]);
+  const complex = text(row[COMPLEX_FIELD]).trim();
+  if (building.trim() === "" && complex !== "")
+    return [complex, project].filter((part) => part !== "").join(" · ");
+  // Row BH-2 (AC-6): the building only when the code does not already start with it.
+  return placeBesideCode(text(row["Listing.unitNumber"]), building, project);
+}
+
 /** The view of one row: the unit number names it; building and subdivision say where it is. */
 export function listingView(row: GridRow, headers: InventoryHeaders): ListingView {
   const columns = inventoryColumns(headers);
@@ -100,12 +111,7 @@ export function listingView(row: GridRow, headers: InventoryHeaders): ListingVie
   return {
     id: row.id,
     unitNumber: text(row["Listing.unitNumber"]),
-    // Row BH-2 (AC-6): the building only when the code does not already start with it.
-    place: placeBesideCode(
-      text(row["Listing.unitNumber"]),
-      text(row["Listing.buildingName"]),
-      text(row["Listing.subdivisionName"]),
-    ),
+    place: placeOf(row),
     status: row["Listing.standardStatus"],
     price: row["Listing.listPrice"],
     transaction: row.transaction,

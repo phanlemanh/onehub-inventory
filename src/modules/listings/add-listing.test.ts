@@ -48,18 +48,20 @@ function scripted(rules: Script) {
 const pgError = (code: string, constraint?: string) =>
   Object.assign(new Error(code), { code, ...(constraint ? { constraint } : {}) });
 
-/** The common answers: the caller is a member, the catalog has u1, nothing is open, no closed listing. */
+/** The common answers: no other pass runs, the caller is a member, the catalog has u1, nothing is open or closed. */
 const base =
   (over: Script = () => undefined): Script =>
   (text, values) =>
     over(text, values) ??
-    (text.includes("from company_members")
-      ? { rows: [{ name: "[Tên] 01" }], rowCount: 1 }
-      : text.includes("from catalog_units u") && (values[0] as string[])?.includes("u1")
-        ? { rows: [UNIT_ROW], rowCount: 1 }
-        : text.trim().startsWith("insert into")
-          ? { rows: [], rowCount: 1 }
-          : undefined);
+    (text.includes("pg_try_advisory_xact_lock")
+      ? { rows: [{ held: true }], rowCount: 1 }
+      : text.includes("from company_members")
+        ? { rows: [{ name: "[Tên] 01" }], rowCount: 1 }
+        : text.includes("from catalog_units u") && (values[0] as string[])?.includes("u1")
+          ? { rows: [UNIT_ROW], rowCount: 1 }
+          : text.trim().startsWith("insert into")
+            ? { rows: [], rowCount: 1 }
+            : undefined);
 
 function handler(rules: Script, door: { scope?: "own" | "company"; refuse?: string } = {}) {
   const s = scripted(rules);

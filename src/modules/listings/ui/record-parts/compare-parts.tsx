@@ -35,6 +35,7 @@ export function bandOfRead(view: ComparablesView): Band | null {
 /** Why there is no middle, in a few words under «Mức giữa cùng loại». */
 export function noBandWord(load: Load<ComparablesView>): string {
   if (load.state !== "ready") return C.noBand.failed;
+  if (load.data.noRow) return C.noBand.none;
   if (load.data.scope === "whole-building") return C.noBand.noBedrooms;
   const nets = load.data.items.filter((i) => i.net !== null).length;
   return nets === 0 ? C.noBand.none : C.noBand.one;
