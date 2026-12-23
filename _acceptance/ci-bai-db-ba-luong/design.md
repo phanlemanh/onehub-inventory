@@ -70,7 +70,7 @@ Sau         bai-db-1       : chuan-bi → tệp lẻ            máy 1, Postgres
 +            echo "e2e-db runs: eleven parts"
 ```
 
-Không dòng nào khác của `ci.yml` được đổi. Bản vá đầy đủ nằm ở `rang/ci-yml.patch`, viết sau khi duyệt; phép đo E8 so `ci.yml` với khối ở trên,
+Không dòng nào khác của `ci.yml` được đổi. Bản vá đầy đủ nằm ở `rang/ci-yml.patch`, soạn từ khối này; phép đo E8 so `ci.yml` với khối ở trên,
 không với bản vá. Chủ kho áp bằng một lệnh trên nhánh của hàng này.
 
 ## Tệp
