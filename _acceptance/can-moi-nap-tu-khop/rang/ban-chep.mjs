@@ -28,8 +28,10 @@ export function copyTree(tree) {
   execFileSync("rsync", ["-a", "--from0", "--files-from=-", `${ROOT}/`, `${tree}/`], {
     input: files.join("\0"),
   });
-  symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"));
   execFileSync("git", ["init", "-q"], { cwd: tree });
+  // Every file, those .gitignore names too: a copy of this copy must have them, and it asks git which files there are.
+  execFileSync("git", ["add", "-Af"], { cwd: tree });
+  symlinkSync(join(ROOT, "node_modules"), join(tree, "node_modules"));
   return tree;
 }
 

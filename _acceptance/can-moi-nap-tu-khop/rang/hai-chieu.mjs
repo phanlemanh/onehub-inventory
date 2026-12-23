@@ -26,7 +26,7 @@ const unseen = yaml
     return [...red.matchAll(/'((?:[^']|'(?=s ))+)'/g)]
       .map((m) => m[1])
       .filter((s) => /^[a-z]{2}/.test(s) && s !== "none" && s !== "second-offer")
-      .filter((s) => !BREAKS.some((b) => b.eval === name && b.says.startsWith(s.split(" N ")[0])))
+      .filter((s) => !BREAKS.some((b) => b.eval === name && b.says.includes(s.split(" N ")[0])))
       .map((s) => `${name}: no break for '${s}'`);
   });
 if (unseen.length > 0) {
@@ -54,7 +54,8 @@ try {
     const mend = breakTree(tree, b);
     const r = run(tree, b.eval);
     mend();
-    judge(r.code === 1 && r.out.includes(b.says), `red ${b.eval} · ${b.says}`, r);
+    const said = r.out.includes(b.says) && (!b.with || r.out.includes(b.with));
+    judge(r.code === 1 && said, `red ${b.eval} · ${b.says}${b.with ? ` … ${b.with}` : ""}`, r);
   }
   for (const name of new Set(breaks.map((b) => b.eval))) {
     const r = run(tree, name);

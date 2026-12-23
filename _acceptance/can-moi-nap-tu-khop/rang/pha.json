@@ -1,0 +1,103 @@
+[
+ {
+  "id": "no-match",
+  "eval": "E1",
+  "file": "src/modules/imports/store.ts",
+  "from": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n",
+  "to": "    if (made.length < 0 && \"subdivisionKey\" in place.project) {\n",
+  "says": "a unit the import made still waits"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/store.ts",
+  "from": ".filter((p) => waits.has(p.id))",
+  "to": ".filter((p) => waits.has(p.id) || !input.rows.some((r) => r.includes(p.rawCode)))",
+  "says": "a matched unit is called waiting"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/catalog/resolve.ts",
+  "from": "      where subdivision_key = $1 and upper(building_name) = $2",
+  "to": "      where $1::text is not null and upper(building_name) = $2",
+  "says": "matched outside the project"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      hold: \"second-offer\" as const,\n",
+  "to": "      hold: \"none\" as const,\n",
+  "says": "two open listings on one unit"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/store.ts",
+  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
+  "to": "            unit_key = p.unit_key,\n            matched_at = p.matched_at,\n",
+  "says": "an undone import left its match"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "    const next = holding.find((s) => s.run !== undone && !s.undone);\n",
+  "to": "    const next = holding.find((s) => s.run !== undone && s.undone);\n",
+  "says": "an undo took what another import said"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/company-config/store.ts",
+  "from": "      p.subdivision_key ? { project: p.subdivision_key } : undefined,\n",
+  "to": "      p.subdivision_key ? { project: \"mau-song\" } : undefined,\n",
+  "says": "matched in the file project, not the person one"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "to": "  await c.query(\n    \"update listings set list_price = 6300000000, version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "says": "a price a person changed was overwritten"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Townhouse', version = version + 1 where id in (select listing_id from listing_pending_units where pending_unit_id = any($1::uuid[]))\",\n    [(rows as { id: string }[]).map((r) => r.id)],\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));\n",
+  "says": "a subtype a person chose was overwritten"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/store.ts",
+  "from": "    const found = await resolveUnitCode(\n",
+  "to": "    await resolveUnitCode(c, p.raw_code, { project: p.subdivision_key ?? undefined });\n    const found = await resolveUnitCode(\n",
+  "says": "a batch takes",
+  "with": "statements more: all-there"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "      if (lowRise.get(key)) await",
+  "to": "      await",
+  "says": "a batch takes",
+  "with": "statements more: no-low-rise"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/store.ts",
+  "from": "  // Two imports at once never make two open listings of one unit: the second reads what the first one wrote.\n  await holdMatches(c as never, \"import\");\n  const runAs",
+  "to": "  const runAs",
+  "says": "AssertionError: deadlock"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/store.ts",
+  "from": "      hold: \"second-offer\" as const,\n",
+  "to": "      hold: \"none\" as const,\n",
+  "says": "two open listings on one unit"
+ },
+ {
+  "eval": "E8",
+  "file": "tests/db/can-moi-nap-tu-khop.db.test.ts",
+  "from": "    await o.load(sheetOf([code]));\n    expect((await o.units()).get(code)?.upi, \"a unit the import made still waits\").toBe(upi);\n    expect(await rowsOfB()",
+  "to": "    await o.load(sheetOf([code]));\n    await o.sql(\n      `update company_pending_units p set unit_key = u.unit_key, matched_at = now() from catalog_units u\n        where u.upi = $1 and p.raw_code = $2 and p.unit_key is null`,\n      [upi, code],\n    );\n    expect(await rowsOfB()",
+  "says": "a row of another company changed"
+ }
+]
