@@ -46,7 +46,7 @@ export {
   type LayerPart,
   type LayerPendingUnit,
   type LayerProblem,
-  type LayerProject,
+  type LayerPendingProject,
   type LayerTemplate,
   type NearCode,
   type PlaceSource,
@@ -84,6 +84,7 @@ export {
 
 // Row DT-5 (du-an-cho-khop): the projects a pending unit can belong to, their search and their one write rule.
 export {
+  followLinks,
   readCompanyProjectNames,
   resolveProject,
   searchProjects,

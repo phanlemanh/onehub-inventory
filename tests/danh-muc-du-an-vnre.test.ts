@@ -1,6 +1,6 @@
 // Row DT-11 (danh-muc-du-an-vnre), the parts without a database. Filters of rang/chay.sh are the describe names. The
 // reader talks to a fake VNRE that really listens on this machine; every red side has its pinned message.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   planJoin,
@@ -15,9 +15,24 @@ import {
   projectNameKey,
   type CatalogProject,
 } from "@/modules/company-config/project-names";
+import { guessContexts, type ContextNames } from "@/modules/imports";
+import { placesAfter } from "@/modules/imports/store";
 
 import { readAll, vnreAddress } from "../db/scripts/nap-du-an-vnre";
 import { fakeProjects, fakeVnre, type FakeProject, type FakeVnre } from "./fixtures/vnre/server";
+import {
+  ALONE,
+  bases,
+  brokenDoors,
+  COPY_LAYERS,
+  DATA_LAYERS,
+  leaks,
+  ONTOLOGY,
+  overReads,
+  type Edit,
+} from "./support/customer-output";
+
+vi.mock("server-only", () => ({}));
 
 const open: FakeVnre[] = [];
 afterEach(async () => {
@@ -288,5 +303,140 @@ describe("tell two projects apart", () => {
       ["sinh-a", "sinh-a"],
       ["sinh-b", "sinh-b"],
     ]);
+  });
+});
+
+describe("AC-10 · the guess reads two names of one project", () => {
+  const OWN = "00000000-0000-4000-8000-00000000000a";
+  const SONG = "[MAU] Sông Xanh";
+  const LAND = "[MAU] Khu Đất Mẫu";
+  const linked = (areas: ContextNames["areas"] = []): ContextNames => ({
+    projects: [
+      { source: "catalog", subdivisionKey: "mau-song", name: SONG },
+      {
+        source: "company",
+        pendingSubdivisionId: OWN,
+        name: LAND,
+        linkedTo: { subdivisionKey: "mau-song", name: SONG },
+      },
+    ],
+    links: [{ pendingSubdivisionId: OWN, subdivisionKey: "mau-song" }],
+    complexes: [{ subdivisionKey: "mau-song", name: "[MAU] Khu Bến" }],
+    areas,
+  });
+  const guess = (fileName: string, names: ContextNames, sheet = "Sheet1") =>
+    guessContexts({
+      origin: { fileName, sheets: [{ name: sheet, from: 0, to: 1, titleRows: [] }] },
+      columns: [],
+      rows: [["A1-01"]],
+      unitProjects: [],
+      codeRows: 1,
+      names,
+    });
+  const project = (lines: ReturnType<typeof guess>) => lines.find((l) => l.field === "project")!;
+
+  it("the old name in a file name is the catalog project by name, and the company's own underneath", () => {
+    const line = project(guess(`${LAND}.xlsx`, linked()));
+    expect(line).toMatchObject({ mark: "fixed", source: "file-name" });
+    expect(line.contexts[0]!.project).toEqual({
+      choice: { pendingSubdivisionId: OWN },
+      name: SONG,
+    });
+  });
+
+  it("a file that writes both names names one project", () => {
+    const line = project(guess(`${LAND} (${SONG}).xlsx`, linked()));
+    expect(line.mark, "one project was asked as two places").toBe("fixed");
+    expect(line.also).toBeUndefined();
+    expect(project(guess(`${LAND}.xlsx`, linked(), SONG)).mark).toBe("fixed");
+  });
+
+  it("the phân khu of the catalog project is offered and read under the old name too", () => {
+    const lines = guess(`${LAND} [MAU] Khu Bến.xlsx`, linked());
+    expect(lines.find((l) => l.field === "complex")).toMatchObject({
+      contexts: [{ complexName: "[MAU] Khu Bến" }],
+      options: ["[MAU] Khu Bến"],
+    });
+  });
+
+  it("without the link the two names are two projects", () => {
+    const { links: _none, ...apart } = linked();
+    expect(project(guess(`${LAND} (${SONG}).xlsx`, apart))).toMatchObject({
+      mark: "ask",
+      why: "two-places",
+    });
+  });
+});
+
+// The inventory read carries the project's key since this row; do-dau-ra-trang-khach.test.ts tries it with every other
+// field. Here by name: the real way to the customer never reads it, and a way that lets it out is named.
+describe("AC-8 · the customer never sees it: the project's key", () => {
+  const KEY = "UnitRead.projectKey";
+  const measured = async (edits: readonly Edit[]) => {
+    const doors = await brokenDoors(edits);
+    const on = bases(ONTOLOGY);
+    return [
+      ...[DATA_LAYERS, COPY_LAYERS].flatMap((l) => leaks(doors, ONTOLOGY, l, on, ALONE).found),
+      ...overReads(doors, ONTOLOGY, on),
+    ].filter((line) => line.includes("projectKey"));
+  };
+
+  it("is tried, and reaches no text and no data of the customer", async () => {
+    expect(leaks(await brokenDoors([]), ONTOLOGY, DATA_LAYERS).compared).toContain(KEY);
+    expect(await measured([])).toEqual([]);
+  });
+
+  // Two doors stand in the way: the page hands on five values of the catalog unit, and the copy writes the listed fields.
+  const HANDED_ON: Edit = [
+    "inventory-view.ts",
+    "propertySubType: u.propertySubType ?? null,",
+    "propertySubType: u.propertySubType ?? null, projectKey: u.projectKey,",
+  ];
+  const LINE = "copyText: publicUnitText(publicUnit(l, catalog[l.id]), words),";
+  const WRITTEN: Edit = [
+    "customer-copy.ts",
+    LINE,
+    `${LINE.slice(0, -1)} + ((catalog[l.id] as { projectKey?: string } | undefined)?.projectKey ?? ""),`,
+  ];
+  it("red when both doors let it out, at every copy", async () => {
+    const said = await measured([HANDED_ON, WRITTEN]);
+    for (const layer of COPY_LAYERS)
+      expect(said).toContain(`internal field reached the customer: ${layer} ${KEY}`);
+  });
+
+  it("red when the page only hands it on: it is read more often than allowed", async () => {
+    const said = await measured([HANDED_ON]);
+    expect(said.join("\n")).toContain("internal field read on the way to the customer: ");
+  });
+});
+
+// Undoing an import finds its units by the project it said (row NT-D). A link moves them to the catalog's project and its
+// taking back moves them home, so the unit may stand in either one by the time of the undo.
+describe("AC-10 · an undo after the link: the projects a unit may stand in", () => {
+  const OWN = "00000000-0000-4000-8000-00000000000a";
+  const said = (run: string, at: number, project: { subdivisionKey: string; via: string }) => ({
+    run,
+    undone: false,
+    units: ["u1"],
+    said: {
+      place: { project, projectSource: "File" as const },
+      key: project.subdivisionKey,
+      gave: at === 1,
+      at,
+    },
+  });
+  it("a file that said the linked project looks for its units in the company's one too", () => {
+    const linked = { subdivisionKey: "mau-song", via: OWN };
+    const [alone] = placesAfter("a", [said("a", 1, linked)]);
+    expect(alone!.keys, "a unit back in the company's project was missed").toEqual([
+      "mau-song",
+      OWN,
+    ]);
+    expect(alone!.place).toBeNull();
+    const [held] = placesAfter("a", [said("a", 1, linked), said("b", 2, linked)]);
+    expect(held!.place, "the other file's word was lost").toEqual({
+      project: linked,
+      projectSource: "File",
+    });
   });
 });

@@ -21,7 +21,6 @@ import {
   type FakeVnre,
 } from "../fixtures/vnre/server";
 import type { Person } from "./bang-quyen-world";
-import { fileCases } from "./danh-muc-du-an-vnre-tep";
 import {
   copiedWorlds,
   doors,
@@ -29,6 +28,10 @@ import {
   type CopiedWorlds,
   type World,
 } from "./danh-muc-du-an-vnre-world";
+import { importCases } from "./danh-muc-du-an-vnre-import";
+import { linkCases } from "./danh-muc-du-an-vnre-link";
+import { breakCases } from "./danh-muc-du-an-vnre-pha";
+import { fileCases } from "./danh-muc-du-an-vnre-tep";
 
 vi.mock("server-only", () => ({}));
 
@@ -579,6 +582,22 @@ describe("AC-4 · the project picked is the project kept", () => {
     const kept = async () => (await projectsOf(w, w.A, codes)).map((r) => r.slug);
     expect(await kept(), other).toEqual(codes.map(() => "vnre-6"));
 
+    // The inventory says which of the two each unit is in, by key: a unit of a named project never comes without one.
+    const own = await a.add({ code: "S-06", project: { newSubdivisionName: "[MAU] Khu Của Sàn" } });
+    expect(own.status, JSON.stringify(own.body)).toBe(201);
+    const inventory = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
+      readInventory(c, w.id.LA),
+    );
+    const named = inventory.units.filter((u) => u.subdivisionName);
+    expect(named.length).toBeGreaterThan(2);
+    expect(
+      named.filter((u) => !u.projectKey).map((u) => u.unitNumber),
+      "a unit of a named project without the project's key",
+    ).toEqual([]);
+    const keyOfUnit = new Map(named.map((u) => [u.unitNumber, u.projectKey]));
+    expect([keyOfUnit.get("S-01"), keyOfUnit.get("S-02")]).toEqual(["vnre-6", "vnre-6"]);
+    expect(keyOfUnit.get("S-06")).not.toMatch(/^vnre-/);
+
     // A complex is no project, and neither is a key nobody has: three doors refuse both and change nothing.
     for (const subdivisionKey of ["mau-phan-khu", "vnre-999"]) {
       const project = { subdivisionKey };
@@ -650,17 +669,26 @@ describe("AC-8 · the customer never sees it", () => {
        values ($1, '[MAU] Tên Kín', '[mau] ten kin', $2, now())`,
       [w.A, slug],
     );
+    // The second unit comes by the company's own name of the project, and remembers that it did.
+    const byName = await a.add({ code: "K-02", project: { newSubdivisionName: "[MAU] Tên Kín" } });
+    expect(byName.status, JSON.stringify(byName.body)).toBe(201);
+    const via = await w.db.owner.query(
+      "select 1 from company_pending_units where raw_code = 'K-02' and via_pending_subdivision_id is not null",
+    );
+    expect(via.rowCount, "K-02 came through the company's own name").toBe(1);
     await w.db.owner.query(
       "update listings set standard_status = 'Active', legal_status = '[Sổ]', occupant_type = 'Vacant', list_price = 9e9",
     );
     const data = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
       readInventory(c, w.id.LA),
     );
-    const listing = data.current.find((l) => l.id === added.body["id"])!;
-    const outputs = {
-      "customer page": JSON.stringify(publicUnit(listing)),
-      "copied text": customerCopies([listing], PUBLIC_UNIT_WORDS)[0]!.copyText,
-    };
+    const outputs = [added, byName].flatMap(({ body }) => {
+      const listing = data.current.find((l) => l.id === body["id"])!;
+      return [
+        ["customer page", JSON.stringify(publicUnit(listing))],
+        ["copied text", customerCopies([listing], PUBLIC_UNIT_WORDS)[0]!.copyText],
+      ] as const;
+    });
     const SECRETS = {
       ward: "Phường Kín",
       builderName: "Chủ Kín",
@@ -670,7 +698,7 @@ describe("AC-8 · the customer never sees it", () => {
       source: "VNRE",
     };
     let looked = 0;
-    for (const [where, text] of Object.entries(outputs)) {
+    for (const [where, text] of outputs) {
       expect(text, `positive control: the ${where} names the project`).toContain("[MAU] Vườn Sen");
       for (const [field, value] of Object.entries(SECRETS)) {
         expect(
@@ -680,6 +708,10 @@ describe("AC-8 · the customer never sees it", () => {
         looked += 1;
       }
     }
-    expect(looked).toBe(12);
+    expect(looked).toBe(24);
   });
 });
+
+linkCases(() => worlds.open());
+importCases(() => worlds.open());
+breakCases(() => worlds.open());

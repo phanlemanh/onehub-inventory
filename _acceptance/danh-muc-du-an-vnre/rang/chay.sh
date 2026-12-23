@@ -64,7 +64,10 @@ case "${1:-}" in
     group "AC-8 · roles and two companies" vdb "$DBT"
     lane bash db/scripts/cach-ly.sh
     ;;
-  E13) group "AC-8 · the customer never sees it" vdb "$DBT" ;;
+  E13)
+    group "AC-8 · the customer never sees it" vdb "$DBT"
+    group "AC-8 · the customer never sees it" vt "$UT"
+    ;;
   E14)
     need "$CU"
     lane node "$CU"

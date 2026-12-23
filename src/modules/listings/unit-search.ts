@@ -8,8 +8,13 @@ import { z } from "zod";
 
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
-import { readCatalogUnitsByKey } from "@/modules/catalog/server";
-import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
+import { readCatalogProjectNames, readCatalogUnitsByKey } from "@/modules/catalog/server";
+import {
+  lookupInCompany,
+  nearInCompany,
+  readCompanyProjectNames,
+  type RunAs,
+} from "@/modules/company-config/server";
 
 import { guessPendingSubTypes } from "./subtype-guess-read";
 import { latestClosedOnPlace, openListingsOf } from "./unit-search-place";
@@ -29,9 +34,10 @@ interface PendingRow {
   raw_code: string;
   building_text: string | null;
   unit_text: string | null;
-  catalog_project: string | null;
-  company_project: string | null;
   subdivision_key: string | null;
+  pending_subdivision_id: string | null;
+  /** The project it is in, by name and by who keeps that name. */
+  project?: { name: string; source: "catalog" | "company" };
   /** The catalog unit the pending unit was matched to, if any. */
   unit_key: string | null;
   /** Row DT-7: the subtype the machine fills for it (Hỏi-4 a), when its project or building tells one. */
@@ -41,10 +47,15 @@ interface PendingRow {
 /** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
 async function catalogUnits(c: DbClient, keys: readonly string[]) {
   const read = await readCatalogUnitsByKey(c, keys);
-  // The catalog read also carries the unit's codes for the inventory (row BH-2); the search answers its wire type only
+  // The catalog read also carries the unit's codes and its project's key for the inventory (rows BH-2, DT-11); the search answers its wire type only
   // (FoundUnit), so nothing beyond it reaches the person.
   const byKey = new Map(
-    read.map(({ companyCodes: _company, catalogCodes: _catalog, ...wire }) => [wire.unitKey, wire]),
+    read.map(
+      ({ companyCodes: _company, catalogCodes: _catalog, subdivisionKey: _project, ...wire }) => [
+        wire.unitKey,
+        wire,
+      ],
+    ),
   );
   return keys.flatMap((k) => byKey.get(k) ?? []);
 }
@@ -52,10 +63,7 @@ async function catalogUnits(c: DbClient, keys: readonly string[]) {
 async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
   if (ids.length === 0) return [];
   const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key,
-            (select n.name from catalog_nodes n where n.slug = company_pending_units.subdivision_key) as catalog_project,
-            (select s.name from company_pending_subdivisions s
-              where s.id = company_pending_units.pending_subdivision_id) as company_project
+    `select id::text, raw_code, building_text, unit_text, subdivision_key, pending_subdivision_id::text, unit_key
        from company_pending_units
       where retired_at is null and id = any($1::uuid[])`,
     [[...new Set(ids)]],
@@ -70,8 +78,25 @@ async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<Pendin
       unitKey: r.unit_key,
     })),
   );
+  const inCatalog = await readCatalogProjectNames(
+    c,
+    read.flatMap((r) => r.subdivision_key ?? []),
+  );
+  const ofCompany = await readCompanyProjectNames(
+    c,
+    read.flatMap((r) => r.pending_subdivision_id ?? []),
+  );
+  const projectOf = (r: PendingRow): Pick<PendingRow, "project"> => {
+    const catalog = inCatalog.get(r.subdivision_key ?? "");
+    if (catalog !== undefined) return { project: { name: catalog, source: "catalog" } };
+    const company = ofCompany.get(r.pending_subdivision_id ?? "");
+    return company !== undefined ? { project: { name: company, source: "company" } } : {};
+  };
   const byId = new Map(
-    read.map((r) => [r.id, guesses.has(r.id) ? { ...r, guess: guesses.get(r.id)! } : r]),
+    read.map((r) => [
+      r.id,
+      { ...r, ...projectOf(r), ...(guesses.has(r.id) ? { guess: guesses.get(r.id)! } : {}) },
+    ]),
   );
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
@@ -90,19 +115,13 @@ async function waitingInProject(c: DbClient, code: string): Promise<string[]> {
   return (rows as { id: string }[]).map((r) => r.id);
 }
 
-function projectOf(p: PendingRow): { name: string; source: "catalog" | "company" } | undefined {
-  if (p.catalog_project) return { name: p.catalog_project, source: "catalog" };
-  if (p.company_project) return { name: p.company_project, source: "company" };
-  return undefined;
-}
-
 const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
   kind: "pending",
   pendingId: p.id,
   rawCode: p.raw_code,
   ...(p.building_text ? { buildingText: p.building_text } : {}),
   ...(p.unit_text ? { unitText: p.unit_text } : {}),
-  ...(projectOf(p) ? { project: projectOf(p)! } : {}),
+  ...(p.project ? { project: p.project } : {}),
   ...(p.guess ? { propertySubType: p.guess } : {}),
   ...(open ? { openListingId: open } : {}),
 });

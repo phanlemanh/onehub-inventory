@@ -16,6 +16,7 @@ import {
   projectToSend,
   type ProjectDraft,
 } from "@/modules/company-config/ui";
+import { projectRows } from "@/modules/company-config/ui/project-suggest";
 
 const TWIN = { name: "[MAU] Song Sinh", ward: "[MAU] Phường 1", builderName: "[MAU] Chủ A" };
 const CATALOG: CatalogProject[] = [
@@ -92,5 +93,20 @@ describe("tell two projects apart", () => {
     expect(projectToSend(draft).ok).toBe(false);
     fireEvent.click(screen.getByRole("option", { name: /5 toà/ }));
     expect(projectToSend(draft)).toEqual({ ok: true, choice: { subdivisionKey: "vnre-2" } });
+  });
+
+  it("a name the company linked says both names, and what is sent stays the company's project", () => {
+    const linked = {
+      source: "company" as const,
+      pendingSubdivisionId: "own-1",
+      name: "[MAU] Khu Cũ",
+      linkedTo: { subdivisionKey: "vnre-3", name: "[MAU] Đồng Lúa" },
+    };
+    const result = searchProjectNames("[MAU] Khu Cũ", [linked]);
+    const [row] = projectRows({ status: "done", result }, "[MAU] Khu Cũ").flatMap((g) => g.items);
+    expect(row).toMatchObject({
+      text: "[MAU] Khu Cũ · Trong danh mục là [MAU] Đồng Lúa",
+      pick: { kind: "company", pendingSubdivisionId: "own-1" },
+    });
   });
 });

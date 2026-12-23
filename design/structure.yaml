@@ -287,6 +287,30 @@ rows:
     entry:
       - screen
     decided: "«Giữ khuyến nghị — hàng chờ screens-layout-pendingunit-assignpendingunitproj», 2026-12-15"
+  - entity: PendingSubdivision
+    task: linkPendingSubdivision
+    actions:
+      - linkPendingSubdivision
+    surface: dialog
+    mode: edit
+    screen: company-layer
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve danh-muc-du-an-vnre duyệt» (Hỏi-2, lối A), 2026-12-22"
+  - entity: PendingSubdivision
+    task: unlinkPendingSubdivision
+    actions:
+      - unlinkPendingSubdivision
+    surface: dialog
+    mode: edit
+    screen: company-layer
+    then: same-surface-read
+    save: whole
+    entry:
+      - screen
+    decided: "«/acceptance-gate:approve danh-muc-du-an-vnre duyệt» (Hỏi-2, lối A), 2026-12-22"
   - entity: Member
     task: remove
     actions:

@@ -1,18 +1,38 @@
 #!/usr/bin/env node
-// E14 of row DT-11: what was there before still works. Two looks, the cheap one first:
-//   1. an old test file this row changed is named in the table «Bài cũ đổi» of the contract;
-//   2. the old suites of bai-cu.json are green, none with fewer cases than it had at the commit this row left.
+// E14 of row DT-11: what was there before still works. Four looks, the cheap ones first:
+//   1. src/modules/listings reads no project table itself: names come through the doors of catalog and company-config;
+//   2. the answer of Settings carries no list of the catalog's projects;
+//   3. an old test file this row changed is named in the table «Bài cũ đổi» of the contract;
+//   4. the old suites of bai-cu.json are green, none with fewer cases than it had at the commit this row left.
 // Run from the repository root. Usage: node bai-cu.mjs [--thu | --quet [--goc <ref>]]
-//   --thu   shows, on made-up input, that both looks name what is wrong
-//   --quet  the first look only; --goc compares with that commit instead of the one this branch left main at
+//   --thu   shows, on made-up input, that each look names what is wrong
+//   --quet  looks 1 to 3 only; --goc compares with that commit instead of the one this branch left main at
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const LISTINGS = "src/modules/listings";
+const PROJECT_TABLE = /\b(?:from|join|update|into)\s+(?:only\s+)?(catalog_nodes|company_pending_subdivisions)\b/i;
 const TEST_FILE = /^tests\/|\.(?:test|spec)\.tsx?$/;
+
+/** The first place a listings source reads a project table itself, or null. `sources` is path → text. */
+export function readsProjectTable(sources) {
+  for (const [path, text] of Object.entries(sources)) {
+    const found = PROJECT_TABLE.exec(text);
+    if (found) return `listings reads a project table: ${path} reads ${found[1]}`;
+  }
+  return null;
+}
+
+/** Whether the answer of Settings names the catalog's projects again; `text` is the file of its type. */
+export function settingsCarriesProjects(text) {
+  const body = /export interface CompanyLayer \{([\s\S]*?)\n\}/.exec(text)?.[1];
+  if (body === undefined) return "the type of the answer of Settings was not found";
+  return /^\s*projects\??:/m.test(body) ? "the answer of Settings carries a list of projects" : null;
+}
 
 /** The files named in the first column of the table «Bài cũ đổi». */
 export function allowedOldTests(contract) {
@@ -66,7 +86,14 @@ function selfCheck() {
   const green = { "a.test.ts": { passed: 3, failed: 0 } };
   const report = (assertionResults, status = "passed") =>
     JSON.stringify({ testResults: [{ name: "/r/a.test.ts", status, assertionResults }] });
+  const layer = (line) => `export interface CompanyLayer {\n${line}\n}`;
   const cases = [
+    ["door", readsProjectTable({ "x.ts": "readCatalogProjectNames(c, [k])" }), null],
+    ["select", readsProjectTable({ "x.ts": "select name\n from catalog_nodes n" }), "listings reads a project table: x.ts reads catalog_nodes"],
+    ["join", readsProjectTable({ "x.ts": "left join company_pending_subdivisions s" }), "listings reads a project table: x.ts reads company_pending_subdivisions"],
+    ["settings", settingsCarriesProjects(layer("  pendingProjects: P[];")), null],
+    ["settings-list", settingsCarriesProjects(layer("  projects: P[];")), "the answer of Settings carries a list of projects"],
+    ["settings-gone", settingsCarriesProjects("type X = 1"), "the type of the answer of Settings was not found"],
     ["named", outsideTheList(["tests/a.test.ts", "tests/b.json", "src/x.ts"], allowedOldTests(table)), null],
     ["not-named", outsideTheList(["tests/c.test.ts"], allowedOldTests(table)), "old test changed outside the list: tests/c.test.ts"],
     ["beside-the-code", outsideTheList(["src/m/x.test.tsx"], []), "old test changed outside the list: src/m/x.test.tsx"],
@@ -88,12 +115,23 @@ function selfCheck() {
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 
 function look(base) {
+  const sources = Object.fromEntries(
+    readdirSync(LISTINGS, { recursive: true })
+      .map((f) => join(LISTINGS, String(f)))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => [f, readFileSync(f, "utf8")]),
+  );
+  if (Object.keys(sources).length < 20) return `only ${Object.keys(sources).length} sources of listings were read`;
   const allowed = allowedOldTests(readFileSync(join(HERE, "../contract.md"), "utf8"));
   if (allowed.length === 0) return "the table «Bài cũ đổi» was not read";
   // Against the working tree, so an edit not committed yet counts too.
   const changed = git("diff", "--name-only", "--no-renames", "--diff-filter=MD", base).split("\n").filter(Boolean);
-  console.log(`${changed.length} old files changed since ${base.slice(0, 9)}, ${allowed.length} old tests named`);
-  return outsideTheList(changed, allowed);
+  console.log(`${Object.keys(sources).length} sources of listings, ${changed.length} old files changed since ${base.slice(0, 9)}, ${allowed.length} old tests named`);
+  return (
+    readsProjectTable(sources) ??
+    settingsCarriesProjects(readFileSync("src/modules/company-config/layer-types.ts", "utf8")) ??
+    outsideTheList(changed, allowed)
+  );
 }
 
 function runSuites(pinned, config) {

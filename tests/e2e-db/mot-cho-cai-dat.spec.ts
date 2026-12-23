@@ -173,6 +173,7 @@ const COMPANY_ADMIN_ITEMS = [
   "Trường riêng",
   "Từ điển giá trị",
   "Căn chờ khớp",
+  "Dự án chờ khớp",
   "Mẫu nhập",
   "Thuế phí",
 ];
@@ -317,7 +318,7 @@ test.describe("mot-cho-cai-dat", () => {
         [lead.name],
       );
       await signInWithCode(page, lead.email);
-      // Written beforehand: nine addresses, nine checks.
+      // Written beforehand: ten addresses, ten checks (nine before row DT-11 added «Dự án chờ khớp»).
       const places: [string, string][] = [
         ["/settings/appearance", "Giao diện"],
         ["/settings/members", "Thành viên"],
@@ -325,6 +326,7 @@ test.describe("mot-cho-cai-dat", () => {
         ["/settings/fields", "Trường riêng"],
         ["/settings/aliases", "Từ điển giá trị"],
         ["/settings/pending-units", "Căn chờ khớp"],
+        ["/settings/pending-projects", "Dự án chờ khớp"],
         ["/nhap-tep", "Nạp tệp"],
         ["/settings/templates", "Mẫu nhập"],
         ["/settings/fee-schedule", "Thuế phí"],
@@ -345,7 +347,7 @@ test.describe("mot-cho-cai-dat", () => {
         }
         checked++;
       }
-      expect(checked).toBe(9);
+      expect(checked).toBe(10);
     },
   );
 

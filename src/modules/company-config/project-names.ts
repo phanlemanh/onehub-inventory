@@ -24,7 +24,13 @@ export type ProjectOption =
       /** Its ward, and what else tells it from another catalog project of the same name ({@link projectHints}). */
       hint?: string;
     }
-  | { source: "company"; pendingSubdivisionId: string; name: string };
+  | {
+      source: "company";
+      pendingSubdivisionId: string;
+      name: string;
+      /** The catalog project it is linked to (row DT-11): the unit goes there, and `name` is the company's name of it. */
+      linkedTo?: { subdivisionKey: string; name: string };
+    };
 
 /** A project of the shared catalog with what its source says of it (row DT-11). For the company's own screens only. */
 export interface CatalogProject {

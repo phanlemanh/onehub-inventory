@@ -228,14 +228,18 @@ function landRoadOf(r: Row): Record<string, unknown> {
 export type ListingRow = Row;
 
 /** A catalog unit with the code it shows, the active codes it is found by and its bare number (row BH-2). */
-function withCode<U extends InventoryUnitRead & Partial<UnitCodes>>(u: U): InventoryUnitRead {
-  const { companyCodes, catalogCodes, ...unit } = u;
+function withCode<
+  U extends Omit<InventoryUnitRead, "projectKey"> &
+    Partial<UnitCodes> & { subdivisionKey?: string },
+>(u: U): InventoryUnitRead {
+  const { companyCodes, catalogCodes, subdivisionKey, ...unit } = u;
   const code = unitCodeOf(u.unitNumber, {
     ...(companyCodes ? { companyCodes } : {}),
     ...(catalogCodes ? { catalogCodes } : {}),
   });
   return {
     ...unit,
+    ...(subdivisionKey ? { projectKey: subdivisionKey } : {}),
     unitNumber: code.shown,
     bareNumber: code.bare,
     ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
@@ -316,6 +320,9 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ? m.subdivisionName
         : (projectNames.get(r.pending_subdivision_key ?? "") ??
           companyNames.get(r.pending_subdivision_id ?? ""));
+      const projectKey = m
+        ? m.subdivisionKey
+        : (r.pending_subdivision_key ?? r.pending_subdivision_id ?? undefined);
       const complex = m ? m.complexName : r.pending_complex;
       if (!r.pending_unit_key)
         waiting[r.upi] = {
@@ -336,6 +343,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(project ? { subdivisionName: project } : {}),
+        ...(project && projectKey ? { projectKey } : {}),
         ...(complex ? { complexName: complex } : {}),
         // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
         ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),

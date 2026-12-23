@@ -21,6 +21,7 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 import {
+  followLinks,
   forgetWorkAreas,
   holdMatches,
   learnFromImport,
@@ -378,21 +379,47 @@ const choiceKey = (p: ContextProject) => JSON.stringify(p.choice);
 
 /**
  * The contexts an import is opened with, every project in them that a row writes settled once: a new name becomes the one
- * project it names here, so no batch makes a second. Null when a project is refused: gone since, or two of one name.
+ * project it names here, so no batch makes a second. A project the company made that is linked to the catalog is pinned as
+ * the company's own, so each batch asks where it leads (row DT-11). Null when a project is refused: gone since, or two of
+ * one name.
  */
 async function settledContexts(c: Queryable, marked: MarkedTable): Promise<ImportContext[] | null> {
   const settled = new Map<string, ContextProject>();
   for (const row of marked.rows) {
     const project = projectWritten(row);
     if (!project || settled.has(choiceKey(project))) continue;
-    const choice = await resolveProject(c as never, project.choice);
-    if ("problem" in choice) return null;
+    const found = await resolveProject(c as never, project.choice);
+    if ("problem" in found) return null;
+    const choice = "via" in found && found.via ? { pendingSubdivisionId: found.via } : found;
     settled.set(choiceKey(project), { choice, name: project.name.trim() });
   }
   return (marked.about?.contexts ?? []).map((x) =>
     x.project ? { ...x, project: settled.get(choiceKey(x.project)) ?? x.project } : x,
   );
 }
+
+/** Where the company's own projects of these contexts lead now, and the contexts under the names they go by there. */
+async function followed(
+  c: Queryable,
+  contexts: readonly ImportContext[],
+): Promise<{ contexts: ImportContext[]; led: Led }> {
+  const ownOf = (x: ImportContext) =>
+    x.project && "pendingSubdivisionId" in x.project.choice
+      ? x.project.choice.pendingSubdivisionId
+      : null;
+  const led = await followLinks(
+    c as never,
+    contexts.flatMap((x) => ownOf(x) ?? []),
+  );
+  return {
+    led,
+    contexts: contexts.map((x) => {
+      const now = led.get(ownOf(x) ?? "");
+      return now && x.project ? { ...x, project: { ...x.project, name: now.name } } : x;
+    }),
+  };
+}
+type Led = Awaited<ReturnType<typeof followLinks>>;
 
 /** What the rows an import creates are about: one area for each project and phân khu, with what all its rows agree on. */
 function workAreasOf(
@@ -603,8 +630,10 @@ export async function writeBatch(
     .map((r) => r - input.rowOffset);
   // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
   const columns = factsAt(run.columns, input.rowOffset, input.rows.length);
+  // Asked before any unit is touched, and held to the end of the batch: a link pressed now moves these units after it.
+  const { contexts, led } = await followed(c, run.contexts);
   const pinned: TableAbout | undefined = input.about && {
-    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),
+    contexts: contextsAt(contexts, input.rowOffset, input.rows.length),
     ...(input.about.supplement ? { supplement: input.about.supplement } : {}),
   };
   // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
@@ -666,7 +695,7 @@ export async function writeBatch(
     };
     if (outcome.fate !== "create" || !outcome.unit) continue;
     let unit: NewListing["unit"];
-    const place = placeOf(outcome);
+    const place = placeOf(outcome, led);
     if ("unitKey" in outcome.unit) {
       const u = (
         await c.query(`select upi from catalog_units where unit_key = $1`, [outcome.unit.unitKey])
@@ -824,12 +853,15 @@ export async function writeBatch(
 }
 
 /** The place a row says its waiting unit is in (row NT-D): a name in the row's own cell is the file's word. */
-function placeOf({ settled, context }: RowOutcome): UnitPlace | null {
+function placeOf({ settled, context }: RowOutcome, led: Led): UnitPlace | null {
   const project = settled?.project;
   if (!project || "newSubdivisionName" in project.choice) return null;
   const from = (source: string | undefined) => (source === "column" ? "File" : "Supplemented");
   return {
-    project: project.choice,
+    project:
+      ("pendingSubdivisionId" in project.choice &&
+        led.get(project.choice.pendingSubdivisionId)?.project) ||
+      project.choice,
     projectSource: from(context?.projectSource),
     ...(settled.complex
       ? { complex: { name: settled.complex, source: from(context?.complexSource) } }
@@ -846,6 +878,10 @@ const settledValues = ({ kind, stories }: Supplied): NonNullable<NewListing["set
 /** The key of a project, the catalog's or the company's own. */
 const projectKeyOf = (project: UnitPlace["project"]): string =>
   "subdivisionKey" in project ? project.subdivisionKey : project.pendingSubdivisionId;
+
+/** The company's own project a place names or came through (row DT-11). */
+const ownProjectOf = (project: UnitPlace["project"]): string | null =>
+  "subdivisionKey" in project ? (project.via ?? null) : project.pendingSubdivisionId;
 
 /** One place an import said of some waiting units that stand in its project, by an import's word and not a person's. */
 interface SaidPlace {
@@ -1325,7 +1361,13 @@ export function placesAfter(undone: string, all: readonly SaidOfUnits[]): Settle
     // An import of a version that kept no word of its own gave the project: nobody can tell what stands without this one.
     if (!holding[0]!.said.gave || !holding.some((s) => s.run === undone)) return [];
     const next = holding.find((s) => s.run !== undone && !s.undone);
-    const keys = holding.flatMap((s) => [s.said.key, projectKeyOf(s.said.place.project)]);
+    const keys = holding
+      .flatMap((s) => [
+        s.said.key,
+        projectKeyOf(s.said.place.project),
+        ownProjectOf(s.said.place.project),
+      ])
+      .filter((key) => key !== null);
     const had = holding.find((s) => !s.undone)?.said.place.complex?.name;
     return [{ unit, keys: [...new Set(keys)], had, place: next?.said.place ?? null }];
   });
@@ -1347,7 +1389,19 @@ async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<vo
         where r.learned ? 'places'`,
       [units],
     );
-    await settleUnitPlaces(c as never, placesAfter(run.id, rows as SaidOfUnits[]));
+    const settled = placesAfter(run.id, rows as SaidOfUnits[]);
+    // What another import said of a project of the company leads where that project leads now (row DT-11).
+    const led = await followLinks(
+      c as never,
+      settled.flatMap((s) => (s.place && ownProjectOf(s.place.project)) ?? []),
+    );
+    await settleUnitPlaces(
+      c as never,
+      settled.map((s) => {
+        const now = s.place && led.get(ownProjectOf(s.place.project) ?? "");
+        return s.place && now ? { ...s, place: { ...s.place, project: now.project } } : s;
+      }),
+    );
   }
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;

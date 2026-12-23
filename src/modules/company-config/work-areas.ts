@@ -6,6 +6,12 @@ import type {
 } from "@/generated/ontology";
 
 import { projectNameKey } from "./project-names";
+import {
+  catalogOptions,
+  companyOptions,
+  readCompanyProjects,
+  type CompanyProjectRow,
+} from "./projects";
 import { fold } from "./rules";
 import { projectKeys, type RunAs } from "./store";
 import { complexNameOf } from "./work-area";
@@ -33,26 +39,22 @@ interface AreaRow {
 }
 
 /**
- * The names a file's context is guessed with, for the company of the caller: the catalog's projects and their phân khu,
- * the projects the company made that a waiting unit still carries, and its work areas. A company project the catalog has
- * by now is the catalog's; a work area whose project nobody uses any more is left out.
+ * The names a file's context is guessed with, for the company of the caller: the catalog's projects it may choose and
+ * their phân khu, the projects the company made that a unit or a link still keeps, and its work areas. A company project
+ * reads as the catalog's when it is linked to it, or when the catalog has the one project of its name and nobody took a
+ * link back; its work area says so by name and keeps the company's own id when a link did it, so what is remembered
+ * meanwhile goes back with the link. A work area whose project nobody uses any more is left out.
  */
 export async function readContextNames(run: RunAs): Promise<ContextNames> {
   return run(async (c) => {
-    const nodes = (
+    const catalog = await catalogOptions(c);
+    const complexes = (
       await c.query(
-        "select slug, name, node_type, subdivision_slug from catalog_nodes order by node_type, slug",
+        `select subdivision_slug as "subdivisionKey", name from catalog_nodes
+          where node_type = 'complex' and subdivision_slug is not null order by slug`,
       )
-    ).rows as { slug: string; name: string; node_type: string; subdivision_slug: string | null }[];
-    const own = (
-      await c.query(
-        `select s.id::text, s.name from company_pending_subdivisions s
-          where s.retired_at is null
-            and exists (select 1 from company_pending_units u
-                         where u.pending_subdivision_id = s.id and u.retired_at is null)
-          order by s.name, s.id`,
-      )
-    ).rows as { id: string; name: string }[];
+    ).rows as { subdivisionKey: string; name: string }[];
+    const own = await readCompanyProjects(c);
     const rows = (
       await c.query(
         `select subdivision_key, pending_subdivision_id::text, subdivision_name, complex_name, property_sub_type,
@@ -60,46 +62,52 @@ export async function readContextNames(run: RunAs): Promise<ContextNames> {
            from company_work_areas order by last_used_at desc, id`,
       )
     ).rows as AreaRow[];
-    const catalog = nodes.filter((n) => n.node_type === "project");
     // Two catalog projects of one name are no answer for the company's own of that name: it stays its own.
-    const byName = grouped(catalog, (n) => projectNameKey(n.name));
-    const catalogOf = (name: string) => {
-      const same = byName.get(projectNameKey(name)) ?? [];
-      return same.length === 1 ? same[0]! : null;
+    const byName = grouped(catalog, (p) => projectNameKey(p.name));
+    const bySlug = new Map(catalog.map((p) => [p.subdivisionKey, p]));
+    const leadsTo = (p: CompanyProjectRow) => {
+      if (p.subdivision_key !== null) return bySlug.get(p.subdivision_key);
+      const same = p.unlinked ? [] : (byName.get(projectNameKey(p.name)) ?? []);
+      return same.length === 1 ? same[0] : undefined;
     };
     const live = new Map(own.map((p) => [p.id, p]));
-    const slugs = new Map(catalog.map((n) => [n.slug, n]));
-    const areas = rows.flatMap((r): WorkArea[] => {
-      const mine = r.pending_subdivision_id ? live.get(r.pending_subdivision_id) : undefined;
-      const node = mine ? catalogOf(mine.name) : slugs.get(r.subdivision_key ?? "");
+    const read = rows.flatMap((r): { place: string; area: WorkArea }[] => {
+      const mine = live.get(r.pending_subdivision_id ?? "");
+      const node = mine ? leadsTo(mine) : bySlug.get(r.subdivision_key ?? "");
       if (!node && !mine) return [];
+      const byLink = !node || mine?.subdivision_key;
       return [
         {
-          project: node ? { subdivisionKey: node.slug } : { pendingSubdivisionId: mine!.id },
-          subdivisionName: node?.name ?? mine!.name,
-          ...(r.complex_name ? { complexName: r.complex_name } : {}),
-          ...(r.property_sub_type ? { propertySubType: r.property_sub_type } : {}),
-          ...(r.price_unit ? { priceUnit: r.price_unit } : {}),
-          lastUsedAt: r.last_used_at.toISOString(),
+          place: JSON.stringify([
+            node?.subdivisionKey ?? mine!.id,
+            r.complex_name ? fold(r.complex_name) : "",
+          ]),
+          area: {
+            project:
+              mine && byLink
+                ? { pendingSubdivisionId: mine.id }
+                : { subdivisionKey: node!.subdivisionKey },
+            subdivisionName: node?.name ?? mine!.name,
+            ...(r.complex_name ? { complexName: r.complex_name } : {}),
+            ...(r.property_sub_type ? { propertySubType: r.property_sub_type } : {}),
+            ...(r.price_unit ? { priceUnit: r.price_unit } : {}),
+            lastUsedAt: r.last_used_at.toISOString(),
+          },
         },
       ];
     });
+    // Two areas that lead to one place read as one; both rows stay, for the day the link is taken back.
+    const areas = [...grouped(read, (x) => x.place).values()].map((same) =>
+      together(same.map((x) => x.area)),
+    );
+    const single = new Set([...byName].flatMap(([key, same]) => (same.length === 1 ? [key] : [])));
     return {
-      projects: [
-        ...catalog.map((n) => ({
-          source: "catalog" as const,
-          subdivisionKey: n.slug,
-          name: n.name,
-        })),
-        ...own
-          .filter((p) => !catalogOf(p.name))
-          .map((p) => ({ source: "company" as const, pendingSubdivisionId: p.id, name: p.name })),
-      ],
-      complexes: nodes.flatMap((n) =>
-        n.node_type === "complex" && n.subdivision_slug
-          ? [{ subdivisionKey: n.subdivision_slug, name: n.name }]
-          : [],
-      ),
+      projects: [...catalog, ...companyOptions(own, single)],
+      links: own.flatMap((p) => {
+        const node = leadsTo(p);
+        return node ? [{ pendingSubdivisionId: p.id, subdivisionKey: node.subdivisionKey }] : [];
+      }),
+      complexes,
       areas,
     };
   });

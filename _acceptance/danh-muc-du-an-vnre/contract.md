@@ -154,4 +154,11 @@ Quét hình thái trên năm trục.
 | tests/du-an-cho-khop.test.ts, tests/du-an-cho-khop-o.test.tsx, tests/du-an-cho-khop-gan.test.tsx, tests/db/du-an-cho-khop.db.test.ts | dấu phân biệt hai dự án cùng tên; cột nối không còn luôn trống |
 | tests/vp13-trong.test.tsx, tests/mot-cho-cai-dat.test.ts, tests/cot-trai-mot-kieu-vai.json, tests/e2e-db/mot-cho-cai-dat.spec.ts, tests/company-layer-route.test.ts, src/modules/company-config/ui/layer-screen.test.tsx, src/modules/company-config/ui/layer-cell-edit.test.tsx | danh sách phần của Cài đặt có thêm «Dự án chờ khớp» |
 | tests/db/bang-quyen.db.test.ts, tests/db/bang-quyen-api.db.test.ts, tests/db/danh-muc.db.test.ts, tests/db/du-lieu-thu.db.test.ts, tests/lop-rieng-ontology.test.ts | bảng mới, hai thao tác mới, quyền sửa hai cột nối |
+| tests/db/khoa-ban-giao-scene.ts | danh sách cửa của Đầu chủ có thêm nối và gỡ nối, và cảnh có thêm một dự án sàn tự tạo để hai cửa ấy chạm tới một dòng |
+| tests/support/customer-output.ts | thêm giá trị thử cho khoá dự án của căn, để bài trang khách đo cả nó |
+| db/tests/cach-ly.sql | danh sách bảng dùng chung có thêm `catalog_project_sources`, bảng không thuộc sàn nào và vai ứng dụng chỉ đọc (SP-1); luật sửa của hai thao tác nối và gỡ nối |
 | tools/deploy/deploy.test.ts, tools/deploy/dat-khoa.test.ts, tools/deploy/so-tay-khop.test.ts, tests/so-tay-lui-ban.test.ts | bước nạp mới và khoá tuỳ chọn mới |
+| src/modules/identity/permission-table.test.ts, src/modules/identity/permissions.test.ts, src/modules/identity/permitted-action.test.tsx, tests/vong-doi-thao-tac.test.ts | số ô quyền và số thao tác tăng vì có thêm nối và gỡ nối |
+| tests/khuon-tao-moi-nav.test.ts, tests/luoi-mot-kieu.test.tsx, tests/e2e/luoi-mot-kieu-buoc.ts, tests/e2e-db/luoi-mot-kieu.spec.ts | danh sách màn và danh sách lưới có thêm «Dự án chờ khớp»; ba ca đếm lưới vẫn đo đủ bảy lưới cũ |
+| tools/e2e_templates/e2e-templates.test.ts | chỉ số dòng của ba chỗ chờ có sẵn trong `tests/e2e-db/luoi-mot-kieu.spec.ts`, vì tệp ấy thêm dòng ở trên |
+| src/components/candidate/row-actions.test.tsx | chỉ thêm ca: nút hiện thẳng ở dòng, và lưới không dùng nút ấy vẫn như cũ |

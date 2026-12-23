@@ -13,6 +13,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { createPool, withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
 
 import { world, type Person, type World as TwoCompanies } from "./bang-quyen-world";
@@ -97,6 +98,59 @@ export async function copiedWorlds(suffix: string): Promise<CopiedWorlds> {
   };
 }
 
+/**
+ * `match`: one pass over many units at a time in a company (match-hold.ts). `project`: the row of the company's project,
+ * held by whoever links it, takes the link back or writes a unit into it (project-link.ts, projects.ts).
+ */
+export type Lock = "match" | "project";
+
+/**
+ * The same world with these locks taken out of every statement the product sends. Where the match lock was, a transaction
+ * waits up to 150 ms for another one to get there, so two presses really meet. `taken()` says how many were taken out: a
+ * break that takes nothing out proves nothing.
+ */
+export function withoutLocks(w: World, ...locks: Lock[]): { broken: World; taken: () => number } {
+  let count = 0;
+  let first: (() => void) | null = null;
+  const meet = async (): Promise<void> => {
+    if (first) {
+      first();
+      first = null;
+      return;
+    }
+    await new Promise<void>((go) => {
+      first = go;
+      setTimeout(() => {
+        if (first === go) first = null;
+        go();
+      }, 150);
+    });
+  };
+  const pool: World["pool"] = {
+    async connect() {
+      const c = await w.pool.connect();
+      return {
+        async query(text, params) {
+          if (locks.includes("match") && text.includes("company_unit_matches:")) {
+            count += 1;
+            await meet();
+            // A press only looks whether the units are free (pressForMatches): it is told that they are.
+            return { rows: [{ held: true }], rowCount: 1 };
+          }
+          const free =
+            locks.includes("project") && text.includes("from company_pending_subdivisions")
+              ? text.replace(/\sfor (update|share)\s*$/, "")
+              : text;
+          if (free !== text) count += 1;
+          return c.query(free, params);
+        },
+        release: () => c.release(),
+      };
+    },
+  };
+  return { broken: { ...w, pool }, taken: () => count };
+}
+
 // ---- the product's doors over HTTP, one session per person and company -------------------------------------------------
 
 const ORIGIN = "http://127.0.0.1:3000";
@@ -171,6 +225,41 @@ export function doors(w: World, who: Person, company: string) {
           req("/api/v1/company-layer/pending-units/assign", "POST", body, await session()),
         ),
       ),
+    link: async (id: string, subdivisionKey: unknown) =>
+      answer(
+        await createCompanyLayerHandlers(deps).link(
+          req(
+            `/api/v1/company-layer/pending-projects/${id}/link`,
+            "POST",
+            { subdivisionKey },
+            await session(),
+          ),
+          id,
+        ),
+      ),
+    unlink: async (id: string) =>
+      answer(
+        await createCompanyLayerHandlers(deps).unlink(
+          req(
+            `/api/v1/company-layer/pending-projects/${id}/link`,
+            "DELETE",
+            undefined,
+            await session(),
+          ),
+          id,
+        ),
+      ),
+    /** One step of an import, as the import screen sends it. */
+    imports: async (
+      step: "preview" | "open" | "batch" | "undo",
+      body: unknown,
+      id = "",
+    ): Promise<Answer> => {
+      const h = createImportsHandlers(deps);
+      const path = { preview: "/preview", open: "", batch: `/${id}/batches`, undo: `/${id}/undo` };
+      const r = req(`/api/v1/imports${path[step]}`, "POST", body, await session());
+      return answer(await (step === "batch" || step === "undo" ? h[step](r, id) : h[step](r)));
+    },
     /** Saves the record of a listing, as its edit form does. */
     save: async (listingId: string, version: number, over: Record<string, unknown>) =>
       answer(

@@ -10,7 +10,7 @@
 //    or in none (row DT-9). A UPI joins the project and the code by a dash, so two projects can give one UPI: a unit
 //    whose UPI is already another project's refuses the whole load.
 //    Before any of it (row DT-11): a file that would make a second project of a name VNRE already has is left out, the
-//    command says its name and the key to use, and the rest load.
+//    command says its name and the key to use, and the rest load. That file's units are not looked at any more.
 // 3. After the commit matchAfterCatalogLoad matches each company's live,
 //    unmatched pending units that have a project, through the door, withCompany, on the app's login role, as that
 //    company's earliest CompanyAdmin member. The owner connection only reads which companies have such units; it never
@@ -78,10 +78,10 @@ export interface CatalogWrite {
   loaded: number;
   /** Units already in the catalog whose attributes in the file differ: kept as they are. */
   kept: number;
-  /** Row DT-11: the files left out, each with its project's name and the keys VNRE's projects of that name have. */
-  leftOut?: { file: string; name: string; use: string[] }[];
   /** Row DT-9: the original codes of the kept units the file puts in another row, or in none; absent when none. */
   differentRow?: string[];
+  /** Row DT-11: the files left out, each with its project's name and the keys VNRE's projects of that name have. */
+  leftOut?: { file: string; name: string; use: string[] }[];
 }
 
 /** Thrown by the load when a unit of the file has the UPI of a unit of another project; nothing of the load stays. */

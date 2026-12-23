@@ -57,6 +57,11 @@ export interface InventoryUnitRead extends KindFieldsRead {
   /** Absent for a low-rise unit or a plot in no row (row DT-9). */
   buildingName?: string;
   subdivisionName?: string;
+  /**
+   * Row DT-11: which project that is — the key of the catalog's, or the id of one the company made. Two projects may have
+   * one name, so units are put together by this. For the server's own work: no screen shows it and no answer carries it.
+   */
+  projectKey?: string;
   complexName?: string;
   floor?: string;
   livingArea?: number;

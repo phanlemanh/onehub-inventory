@@ -79,6 +79,8 @@ const PARTS = [
   "_acceptance/khoa-nguoi-ban-giao/decisions.jsonl",
   // Row DT-3: its scope gate (Hỏi-5) holds the owner call no one changes nor removes.
   "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
+  // Row DT-11: the owner's word on the project a company made, which nobody renames nor removes.
+  "_acceptance/danh-muc-du-an-vnre/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -206,6 +208,7 @@ describe("may-thay-man-hien", () => {
         "FeeItem",
         "ImportTemplate",
         "Listing",
+        "PendingSubdivision",
         "PendingUnit",
         "Unit",
       ],
@@ -829,6 +832,16 @@ describe("bang-da-duyet", () => {
       // Row NT-G: the owner approved the assign cell on 15/12 («Đồng ý cả bốn»).
       gan_du_an: "assignPendingUnitProject",
     },
+    // Row DT-11 (danh-muc-du-an-vnre): saving a waiting unit makes the project; the two presses came with the scope gate of
+    // 22/12. Renaming and removing stay out, as the owner signed at row DT-5.
+    PendingSubdivision: {
+      them: "luu_cua PendingUnit",
+      xem: "readCompanyLayer",
+      sua: "khong",
+      go: "khong",
+      noi: "linkPendingSubdivision",
+      go_noi: "unlinkPendingSubdivision",
+    },
     // Row 11 (nhap-excel): an import is started, seen, continued and undone on the Nạp tệp screen; the owner sees these
     // cells at row 11's evidence gate.
     ImportRun: {
@@ -927,7 +940,8 @@ describe("bang-da-duyet", () => {
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
-    expect(cells).toBe(87);
+    // Row DT-11 adds the four of PendingSubdivision and its link and take-back: 87 + 6.
+    expect(cells).toBe(93);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -996,7 +1010,9 @@ describe("bang-da-duyet", () => {
     expect(
       refs.filter((r) => r === "hom-nay-nhac-coc-va-tam-ngung#d-20261220T114713Z-22"),
     ).toHaveLength(2);
-    expect(refs).toHaveLength(19);
+    // Row DT-11: the owner's word of 22/12 holds the two cells of a project the company made: not renamed, not removed.
+    expect(refs.filter((r) => r === "danh-muc-du-an-vnre#d-20261222T092821Z-42")).toHaveLength(2);
+    expect(refs).toHaveLength(21);
   });
 });
 

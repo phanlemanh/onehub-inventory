@@ -1,12 +1,13 @@
 // The cases of row DT-11 where a catalog file of ours comes after VNRE's list (AC-1), called by
-// danh-muc-du-an-vnre.db.test.ts: a file that repeats a name of VNRE is left out alone, and the others load.
+// danh-muc-du-an-vnre.db.test.ts: a file that repeats a name of VNRE is left out alone, and only then the rule of row
+// DT-9 looks at the rest — a unit of another project refuses the whole load.
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { loadCatalogDir } from "../../db/scripts/nap-danh-muc";
+import { loadCatalogDir, UnitOfAnotherProject } from "../../db/scripts/nap-danh-muc";
 import type { FakeProject, FakeVnre } from "../fixtures/vnre/server";
 import { tempDir } from "../support/temp-dir";
 import type { World } from "./bang-quyen-world";
@@ -23,11 +24,11 @@ interface Doors {
   load(s: Scene): Promise<{ code: number; out: string }>;
 }
 
-/** A file of one project with one row; each code is a unit's number in it. */
-const fileOf = (slug: string, name: string, ...numbers: string[]) => ({
+/** A file of one project whose units stand in no row; each code ends in its number. */
+const fileOf = (slug: string, name: string, ...codes: string[]) => ({
   project: { slug, name },
-  complexes: [],
-  rows: [{ code: "S", units: numbers.map((number) => ({ number, type: "Attached" })) }],
+  rows: [],
+  units: codes.map((code) => ({ code, number: code.split("-").pop()!, type: "Attached" })),
 });
 type CatalogFile = ReturnType<typeof fileOf>;
 
@@ -82,13 +83,13 @@ export function fileCases({ scene, load }: Doors) {
       expect(await catalog(s.w)).toEqual([VNRE]);
       return s;
     };
-    const GOOD = fileOf("mau-doi", "[MAU] Đồi", "01");
-    const DOI = { slug: "mau-doi", name: "[MAU] Đồi", upis: [upi("mau-doi-s-01")], by: ["kho"] };
+    const GOOD = fileOf("mau-doi", "[MAU] Đồi", "D-01");
+    const DOI = { slug: "mau-doi", name: "[MAU] Đồi", upis: [upi("mau-doi-d-01")], by: ["kho"] };
 
     it("a file that repeats a name of VNRE is left out with the key to use, and the others load", async () => {
       const s = await open();
       const dir = folder({
-        "a.json": fileOf("mau-song-xanh", "[MAU] SONG XANH", "01"),
+        "a.json": fileOf("mau-song-xanh", "[MAU] SONG XANH", "S-01"),
         "b.json": GOOD,
       });
       const run = command(s.w, dir);
@@ -100,7 +101,7 @@ export function fileCases({ scene, load }: Doors) {
       expect(await catalog(s.w), "2 catalog projects for one name").toEqual([DOI, VNRE]);
 
       // With the key it was told, the same file loads into VNRE's project, which is now also one of ours.
-      const again = command(s.w, folder({ "a.json": fileOf("vnre-7", SONG, "01") }));
+      const again = command(s.w, folder({ "a.json": fileOf("vnre-7", SONG, "S-01") }));
       expect(again.code, again.out).toBe(0);
       expect(await catalog(s.w)).toEqual([
         DOI,
@@ -113,16 +114,46 @@ export function fileCases({ scene, load }: Doors) {
         { projectId: 8, subdivisionName: SONG },
         { projectId: 9, subdivisionName: SONG },
       ]);
-      const ours = { "a.json": fileOf("mau-song-xanh", SONG, "01") };
+      const ours = { "a.json": fileOf("mau-song-xanh", SONG, "S-01") };
       await loadCatalogDir(s.w.db.owner, folder(ours));
       await load(s);
       expect(await loadCatalogDir(s.w.db.owner, folder(ours))).toEqual({ loaded: 0, kept: 0 });
-      const late = folder({ "b.json": fileOf("mau-song-hai", SONG, "02") });
+      const late = folder({ "b.json": fileOf("mau-song-hai", SONG, "S-02") });
       expect(await loadCatalogDir(s.w.db.owner, late)).toEqual({
         loaded: 0,
         kept: 0,
         leftOut: [{ file: "b.json", name: SONG, use: ["vnre-8", "vnre-9"] }],
       });
+    });
+
+    // The two rules meet (ruling of the batch supervisor, 2026-12-22): the name first, then the units of what is left.
+    // «mau» with the code «song-1-2» and «mau-song» with «1-2» give one UPI.
+    const FIRST = fileOf("mau", "[MAU] Một", "song-1-2");
+    const CLASH = (name: string) => fileOf("mau-song", name, "1-2");
+    const MOT = { slug: "mau", name: "[MAU] Một", upis: [upi("mau-song-1-2")], by: ["kho"] };
+
+    it("a file left out for its name does not refuse the load for a unit of another project in it", async () => {
+      const s = await open();
+      await loadCatalogDir(s.w.db.owner, folder({ "0.json": FIRST }));
+      const run = command(s.w, folder({ "a.json": CLASH(SONG), "b.json": GOOD }));
+      expect(run.code, run.out).toBe(3);
+      expect(run.out).toContain("nap-danh-muc: bỏ a.json: ");
+      expect(await catalog(s.w)).toEqual([MOT, DOI, VNRE]);
+    });
+
+    it("a file of a name of its own with a unit of another project refuses the whole load", async () => {
+      const s = await open();
+      await loadCatalogDir(s.w.db.owner, folder({ "0.json": FIRST }));
+      const files = {
+        "a.json": fileOf("mau-song-xanh", SONG, "S-01"),
+        "b.json": GOOD,
+        "c.json": CLASH("[MAU] Tên Riêng"),
+      };
+      await expect(loadCatalogDir(s.w.db.owner, folder(files))).rejects.toBeInstanceOf(
+        UnitOfAnotherProject,
+      );
+      expect(await catalog(s.w), "a refused load left something").toEqual([MOT, VNRE]);
+      expect(command(s.w, folder(files)).code).toBe(1);
     });
   });
 }

@@ -14,3 +14,6 @@ export * from "./low-rise";
 export * from "./catalog-file";
 // Row DT-11: the projects of VNRE's list (pure; the load runs in db/scripts/nap-du-an-vnre.ts).
 export * from "./project-sources";
+// Row DT-11: the names of catalog projects, read on the caller's client like the code lookup above (no server guard, so a
+// store that reads them is still tested without Next.js).
+export * from "./project-names";

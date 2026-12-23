@@ -19,7 +19,8 @@ rules:
   - id: subdivision-dropped-by-its-source
     description: >-
       A project VNRE no longer lists (`missingAt`) is never deleted and keeps every unit. A company that does not use it
-      is not offered it; a company with a live unit in it still is. A project of our own files is always offered.
+      is not offered it; a company with a live unit in it, or a name of its own linked to it, still is. A project of our
+      own files is always offered.
     implemented_in: src/modules/company-config/projects.ts
 
 code:

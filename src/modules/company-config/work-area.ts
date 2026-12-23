@@ -9,6 +9,7 @@ import type { ProjectChoice, ProjectOption } from "./project-names";
 
 /** What finished imports of this company were about: one project, and one phân khu of it when they said one. */
 export interface WorkArea {
+  /** As the import said it: the company's own project stays its own here, so a link and its taking back both count. */
   project: Exclude<ProjectChoice, { newSubdivisionName: string }>;
   subdivisionName: string;
   complexName?: string;
@@ -27,6 +28,8 @@ export const complexNameOf = (text: string | undefined): string | null =>
 /** Every name the guess of a file's context may recognise. */
 export interface ContextNames {
   projects: readonly ProjectOption[];
+  /** The company's own projects that lead to one of the catalog, by their link or by one name (row DT-11). */
+  links?: readonly { pendingSubdivisionId: string; subdivisionKey: string }[];
   /** The phân khu of the catalog's projects. */
   complexes: readonly { subdivisionKey: string; name: string }[];
   areas: readonly WorkArea[];

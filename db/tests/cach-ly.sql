@@ -116,11 +116,14 @@ insert into luat_thu_hep values
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''matchPendingUnits''::text) AS allowed) = ''company''::text))'),
   -- 061_du_an_cho_khop.sql (hàng DT-5): the projects a company made are read with readCompanyLayer and added with
-  -- assignPendingUnitProject; the API role never changes one. 063_du_an_cho_hoi_quyen_mot_lan.sql asks each permission once for each statement.
+  -- assignPendingUnitProject. 063_du_an_cho_hoi_quyen_mot_lan.sql asks each permission once for each statement.
+  -- 070_noi_du_an.sql (hàng DT-11): one is joined to the catalog and taken back with the two link permissions.
   ('company_pending_subdivisions', 'company_pending_subdivisions_read_by_permission',
    '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_pending_subdivisions', 'company_pending_subdivisions_insert_by_permission',
    '(( SELECT app.allowed(''assignPendingUnitProject''::text) AS allowed) = ''company''::text)'),
+  ('company_pending_subdivisions', 'company_pending_subdivisions_update_by_permission',
+   '((( SELECT app.allowed(''linkPendingSubdivision''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''unlinkPendingSubdivision''::text) AS allowed) = ''company''::text))'),
   ('company_import_templates', 'company_import_templates_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',

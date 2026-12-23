@@ -1158,6 +1158,16 @@ concepts:
     own: true
     pref: Gán dự án
     en: Assign project
+  LinkPendingSubdivision:
+    kind: action
+    own: true
+    pref: Nối danh mục
+    en: Link to catalog
+  UnlinkPendingSubdivision:
+    kind: action
+    own: true
+    pref: Gỡ nối
+    en: Take link back
   CompanyMadeProject:
     kind: value
     own: true

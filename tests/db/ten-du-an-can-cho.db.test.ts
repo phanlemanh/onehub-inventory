@@ -20,6 +20,7 @@ import type { GridRow } from "@/components/candidate/data-region";
 import { filterRows } from "@/components/candidate/grid-view";
 import { mintKey, readCatalogFile, sampleCatalog, type KeyPrefix } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
+import { searchProjects } from "@/modules/company-config/projects";
 import { assignPendingUnitProject, readLayer } from "@/modules/company-config/server";
 import { withCompany } from "@/modules/identity/with-company";
 import type { InventoryData } from "@/modules/listings/inventory-data";
@@ -432,6 +433,12 @@ function loadFolder(w: World, dir: string): string {
   return out;
 }
 
+/** What the project field offers a person before they type (row DT-11: Settings no longer sends the catalog's list). */
+const offered = async (w: World, who: Person, company: string) =>
+  (await asPerson(w, who, company, (c) => searchProjects((fn) => fn(c), ""))).found.flatMap((p) =>
+    p.source === "catalog" ? [{ slug: p.subdivisionKey, name: p.name }] : [],
+  );
+
 describe("nap ten (E6)", () => {
   it("nap ten: a file that only names a project fills the assign box of every company and adds no unit", async () => {
     const w = await made("nap_ten");
@@ -441,9 +448,7 @@ describe("nap ten (E6)", () => {
       (await w.db.owner.query<{ n: number }>("select count(*)::int as n from catalog_units"))
         .rows[0]!.n;
     const choices = async (who: Person, company: string) =>
-      (await asPerson(w, who, company, (c) => readLayer((fn) => fn(c)))).projects.find(
-        (p) => p.slug === slug,
-      )?.name;
+      (await offered(w, who, company)).find((p) => p.slug === slug)?.name;
     const units = await unitsInCatalog();
     expect(await choices("LA", w.A)).toBeUndefined();
 
@@ -471,11 +476,8 @@ describe("nap ten (E6)", () => {
     expect(files.length).toBeGreaterThan(0);
     const out = loadFolder(w, join(ROOT, DEFAULT_DIR));
     expect(out).toContain("thêm 0 căn");
-    const layer = await asPerson(w, "LA", w.A, (c) => readLayer((fn) => fn(c)));
     const bySlug = (a: { slug: string }, b: { slug: string }) => (a.slug < b.slug ? -1 : 1);
-    expect(layer.projects.map(({ slug, name }) => ({ slug, name })).sort(bySlug)).toEqual(
-      [...files].sort(bySlug),
-    );
+    expect((await offered(w, "LA", w.A)).sort(bySlug)).toEqual([...files].sort(bySlug));
 
     const units = new Map<string, Waiting>();
     for (const [i, { slug, name }] of files.entries()) {

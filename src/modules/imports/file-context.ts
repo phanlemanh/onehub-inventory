@@ -177,9 +177,28 @@ const choiceOf = (p: ProjectOption): ContextProject => ({
     p.source === "catalog"
       ? { subdivisionKey: p.subdivisionKey }
       : { pendingSubdivisionId: p.pendingSubdivisionId },
-  name: p.name,
+  // A company project linked to the catalog goes by the catalog's name; the file may write either.
+  name: p.source === "company" && p.linkedTo ? p.linkedTo.name : p.name,
 });
 const sameProject = (a: ProjectChoice, b: ProjectChoice) => JSON.stringify(a) === JSON.stringify(b);
+/** The catalog project a choice leads to, by itself or through the company's link (row DT-11). */
+function catalogKeyOf(choice: ProjectChoice, names: ContextNames): string | null {
+  if ("subdivisionKey" in choice) return choice.subdivisionKey;
+  if (!("pendingSubdivisionId" in choice)) return null;
+  const { pendingSubdivisionId } = choice;
+  const link = names.links?.find((l) => l.pendingSubdivisionId === pendingSubdivisionId);
+  return link?.subdivisionKey ?? null;
+}
+/** Whether two choices are one place once links are followed. */
+function samePlace(a: ProjectChoice, b: ProjectChoice, names: ContextNames): boolean {
+  const key = catalogKeyOf(a, names);
+  return key === null ? sameProject(a, b) : key === catalogKeyOf(b, names);
+}
+/** One of each place, the first said. */
+const placesIn = (found: readonly ProjectOption[], names: ContextNames): ContextProject[] =>
+  found
+    .map(choiceOf)
+    .filter((p, i, all) => all.findIndex((q) => samePlace(q.choice, p.choice, names)) === i);
 
 /** The label of each kind of unit, by its value. */
 export const KIND_CONCEPTS = VALUE_CONCEPTS["Unit.propertySubType"]!;
@@ -203,8 +222,8 @@ export function kindIn(text: string): ListingPropertySubType | null {
 }
 /** The project a text names, when it names one only. */
 export function projectIn(text: string, names: ContextNames): ContextProject | null {
-  const found = named(text, names.projects);
-  return found.length === 1 ? choiceOf(found[0]!) : null;
+  const found = placesIn(named(text, names.projects), names);
+  return found.length === 1 ? found[0]! : null;
 }
 /** The phân khu of a project a text names, in the catalog's words, when it names one only. */
 export function complexIn(
@@ -212,11 +231,11 @@ export function complexIn(
   names: ContextNames,
   project: ContextProject | null | undefined,
 ): string | null {
-  const choice = project?.choice;
-  if (!choice || !("subdivisionKey" in choice)) return null;
+  const key = project ? catalogKeyOf(project.choice, names) : null;
+  if (key === null) return null;
   const found = named(
     text,
-    names.complexes.filter((x) => x.subdivisionKey === choice.subdivisionKey),
+    names.complexes.filter((x) => x.subdivisionKey === key),
   );
   return found.length === 1 ? found[0]!.name : null;
 }
@@ -246,10 +265,10 @@ interface Clue {
 }
 
 function cluesIn(text: string, source: ContextSource, names: ContextNames): Clue[] {
-  const full = named(text, names.projects);
+  const full = placesIn(named(text, names.projects), names);
   if (full.length > 0)
-    return full.map((p) => ({
-      project: choiceOf(p),
+    return full.map((project) => ({
+      project,
       source,
       example: text,
       sure: true,
@@ -285,7 +304,7 @@ type Verdict = Pick<AboutLine, "example" | "mark" | "source" | "also" | "why"> &
 };
 
 /** The clues of one reach, in their order, as one answer: the first outright one, asked when another says otherwise. */
-function verdict(clues: readonly Clue[]): Verdict | null {
+function verdict(clues: readonly Clue[], names: ContextNames): Verdict | null {
   const outright = clues.filter((c) => c.sure);
   // A few codes against a full name are two places too: both could be right about their own rows.
   const heard = outright.length > 0 ? clues.filter((c) => c.sure || c.why === "few-codes") : clues;
@@ -294,10 +313,10 @@ function verdict(clues: readonly Clue[]): Verdict | null {
       (c) =>
         c.sure ||
         outright.length === 0 ||
-        outright.every((o) => !sameProject(o.project.choice, c.project.choice)),
+        outright.every((o) => !samePlace(o.project.choice, c.project.choice, names)),
     ) ?? null;
   if (!first) return null;
-  const other = heard.find((c) => !sameProject(c.project.choice, first.project.choice));
+  const other = heard.find((c) => !samePlace(c.project.choice, first.project.choice, names));
   const base = { project: first.project, example: first.example, source: first.source };
   if (other)
     return {
@@ -332,21 +351,24 @@ function projectLines(i: GuessInput): AboutLine[] {
   const several = origin.sheets.length > 1;
   const titled = (s: FileOrigin["sheets"][number]) =>
     s.titleRows.flatMap((t) => cluesIn(t, "title-row", names));
-  const wide = verdict([
-    ...codeClues(i),
-    ...cluesIn(origin.fileName.replace(/\.[^.]*$/, ""), "file-name", names).map((c) => ({
-      ...c,
-      example: origin.fileName,
-    })),
-    // With several sheets a title row speaks for its own sheet.
-    ...(several ? [] : origin.sheets.flatMap(titled)),
-  ]);
+  const wide = verdict(
+    [
+      ...codeClues(i),
+      ...cluesIn(origin.fileName.replace(/\.[^.]*$/, ""), "file-name", names).map((c) => ({
+        ...c,
+        example: origin.fileName,
+      })),
+      // With several sheets a title row speaks for its own sheet.
+      ...(several ? [] : origin.sheets.flatMap(titled)),
+    ],
+    names,
+  );
   const settledWide = wide?.mark === "fixed";
   const sheets = origin.sheets.map((s) => {
-    const own = verdict([
-      ...(s.name ? cluesIn(s.name, "sheet-name", names) : []),
-      ...(several ? titled(s) : []),
-    ]);
+    const own = verdict(
+      [...(s.name ? cluesIn(s.name, "sheet-name", names) : []), ...(several ? titled(s) : [])],
+      names,
+    );
     // Initials on a sheet do not speak against a project the file names in full.
     return own && !(own.why === "initials" && settledWide) ? { s, own } : null;
   });
@@ -365,7 +387,7 @@ function projectLines(i: GuessInput): AboutLine[] {
     const line = projectLine(several ? `project:sheet:${n}` : "project", reach, x.own);
     out.push(several && x.s.name ? { ...line, at: x.s.name } : line);
   });
-  if (out.length === 0 && byColumn.length === 0) out.push(fromAreas(names.areas));
+  if (out.length === 0 && byColumn.length === 0) out.push(fromAreas(names));
   return [...out, ...byColumn];
 }
 
@@ -389,10 +411,11 @@ const newestFirst = (areas: readonly WorkArea[]) =>
   areas.toSorted((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt));
 
 /** The project the company's last imports were about: filled in, and always asked, for this file names none. */
-function fromAreas(areas: readonly WorkArea[]): AboutLine {
+function fromAreas(names: ContextNames): AboutLine {
+  const { areas } = names;
   const last = newestFirst(areas)[0];
   if (!last) return blank("project", "ask");
-  const one = areas.every((a) => sameProject(a.project, last.project));
+  const one = areas.every((a) => samePlace(a.project, last.project, names));
   return {
     id: "project",
     field: "project",
@@ -421,12 +444,13 @@ function columnProjects(i: GuessInput, column: ColumnMatch): AboutLine[] {
     const exact = i.names.projects.filter((p) => projectNameKey(p.name) === key);
     const same =
       exact.length > 0 ? exact : i.names.projects.filter((p) => core(p.name) === core(text));
-    const project = same.length === 1 ? same[0] : undefined;
+    const places = placesIn(same, i.names);
+    const project = places.length === 1 ? places[0]! : null;
     const context: ImportContext = {
       scope: "column",
       column: column.index,
       text: key,
-      project: project ? choiceOf(project) : null,
+      project,
       source: "column",
     };
     (project ? known : unknown).push({ context, text });
@@ -493,7 +517,7 @@ export function guessContexts(i: GuessInput): AboutLine[] {
       ? guessed
       : guessed.map((l) => (l.id === "project" ? answeredLine(l, { project }) : l));
   const wide = projects.find((l) => l.contexts[0]?.scope === "file")?.contexts[0]?.project;
-  const areas = wide ? i.names.areas.filter((a) => sameProject(a.project, wide.choice)) : [];
+  const areas = wide ? i.names.areas.filter((a) => samePlace(a.project, wide.choice, i.names)) : [];
   return [
     ...projects,
     withOptions(complexLine(i, projects, wide, areas), i.names, wide),
@@ -511,9 +535,11 @@ function withOptions(
   if (!wide) return line;
   const { choice } = wide;
   const all = [
-    ...names.complexes.filter((c) => sameProject({ subdivisionKey: c.subdivisionKey }, choice)),
+    ...names.complexes.filter((c) =>
+      samePlace({ subdivisionKey: c.subdivisionKey }, choice, names),
+    ),
     ...names.areas.flatMap((a) =>
-      sameProject(a.project, choice) && a.complexName ? [{ name: a.complexName }] : [],
+      samePlace(a.project, choice, names) && a.complexName ? [{ name: a.complexName }] : [],
     ),
   ];
   const byKey = new Map(all.toReversed().map((c) => [fold(c.name), c.name]));

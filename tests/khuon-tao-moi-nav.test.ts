@@ -103,6 +103,8 @@ describe("khong-con-o-dai, cot-hai-tuy-chinh, luat-vao-man (AC-2)", () => {
       label("CustomField"),
       label("ValueDictionary"),
       label("PendingUnit"),
+      // Row DT-11: the projects the company made, linked to the catalog's.
+      label("PendingSubdivision"),
     ];
     const tail = [TEMPLATES, label("FeeSchedule")];
     expect(layerTitles(NAV, "ListAgent")).toEqual([...head, IMPORT, ...tail]);
