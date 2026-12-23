@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: noi-zalo-cua-san
-verdict: REJECT
-failed_evals: ["E2","E5"]
+verdict: PASS
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 7895b80e74f689c24d6ac4e38adfbaf65c4d03de
+verified_commit: 6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147
 human_signoff:
 ---
 
@@ -15,134 +15,119 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | FAIL |
+| E2 | AC-2 | script | PASS |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | FAIL |
+| E5 | AC-5 | script | PASS |
 | E6 | AC-6 | script | PASS |
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
 | E10 | AC-10 | script | PASS |
-| E10U | AC-10 | ui-check | PASS |
-| E11 | AC-10 | script | PASS |
+| E10U | AC-10 | ui-check | PASS (mang từ vòng 2) |
+| E11 | AC-10 | script | PASS (mang từ vòng 2) |
 | E12 | AC-11 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-noi-zalo-cua-san-E1-r2
+  run_id: minted-noi-zalo-cua-san-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    2 passed (39.6s)
+    __EXIT=0
+
+- eval: E2
+  run_id: minted-noi-zalo-cua-san-E2-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    6 passed (2.1m)
+    __EXIT=0
+
+- eval: E3
+  run_id: minted-noi-zalo-cua-san-E3-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
+  verified_at: 2026-12-23T09:47:15Z
   output: |
     2 passed (1.1m)
     __EXIT=0
 
-- eval: E2
-  run_id: minted-noi-zalo-cua-san-E2-r2
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
-  output: |
-    ✘  6 [1440] › _acceptance/noi-zalo-cua-san/rang/pha.pw.ts:370:3 › E2 huỷ khi một trong hai người đóng (1.9m)
-    Error: the dev server never served the change
-    > 355 |   throw new Error("the dev server never served the change");
-    1 failed
-    [1440] › _acceptance/noi-zalo-cua-san/rang/pha.pw.ts:370:3 › E2 huỷ khi một trong hai người đóng
-    5 passed (4.0m)
-    __EXIT=1
-
-- eval: E3
-  run_id: minted-noi-zalo-cua-san-E3-r2
-  exit_code: 0
-  baseline: n-a
-  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
-  output: |
-    2 passed (1.5m)
-    __EXIT=0
-
 - eval: E4
-  run_id: minted-noi-zalo-cua-san-E4-r2
+  run_id: minted-noi-zalo-cua-san-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
-    5 passed (5.0m)
+    5 passed (4.9m)
     __EXIT=0
 
 - eval: E5
-  run_id: minted-noi-zalo-cua-san-E5-r2
-  exit_code: 1
-  baseline: n-a
-  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
-  output: |
-    5 passed (2.4m)
-    gac-hydration: 0 canh bao
-    Running 3 tests using 1 worker
-    ✓  1 [1440] › _acceptance/noi-zalo-cua-san/rang/pha.pw.ts:370:3 › E5 giữ tệp chìa khi hết phiên (12.1s)
-    ✓  2 [1440] › _acceptance/noi-zalo-cua-san/rang/pha.pw.ts:370:3 › E5 thử lại chìa đã bị từ chối (30.4s)
-    ✘  3 [1440] › _acceptance/noi-zalo-cua-san/rang/pha.pw.ts:370:3 › E5 bỏ phép kiểm vai ở App Shell (1.5m)
-    Expected substring: "ListAgent is told"
-    Received string:    "the dev server never served the change"
-    1 failed
-    2 passed (2.7m)
-    __EXIT=1
-
-- eval: E6
-  run_id: minted-noi-zalo-cua-san-E6-r2
+  run_id: minted-noi-zalo-cua-san-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
-    4 passed (58.8s)
+    3 passed (1.1m)
+    __EXIT=0
+
+- eval: E6
+  run_id: minted-noi-zalo-cua-san-E6-r3
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    4 passed (49.2s)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-noi-zalo-cua-san-E7-r2
+  run_id: minted-noi-zalo-cua-san-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
     E7 the narrowing by permission is gone: red with «+   "LA channel read": 1»
     __EXIT=0
 
 - eval: E8
-  run_id: minted-noi-zalo-cua-san-E8-r2
+  run_id: minted-noi-zalo-cua-san-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
-    3 passed (44.8s)
+    3 passed (35.0s)
     __EXIT=0
 
 - eval: E9
-  run_id: minted-noi-zalo-cua-san-E9-r2
+  run_id: minted-noi-zalo-cua-san-E9-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
     __EXIT=0
 
 - eval: E10
-  run_id: minted-noi-zalo-cua-san-E10-r2
+  run_id: r3-l10-1-20261223094715
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
     E10 the page is not in the register of screens: red with «company-zalo»
     __EXIT=0
@@ -150,9 +135,10 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 - eval: E10U
   run_id: minted-noi-zalo-cua-san-E10U-r2
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
   verified_at: 2026-12-23T06:02:03Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   screenshot: evidence/E10U-step1.png
   observed: |
     step1 (empty, ready, expired, lost, lost-service, disconnected ở 1440 sáng): mỗi khung có cột Cài đặt bên trái với mục "Zalo của sàn" được chọn, đường dẫn "Cài đặt > Zalo của sàn", một khung viền ở giữa. empty: nhãn "Chưa nối", nút xanh "Nối Zalo", ba gạch đầu dòng lưu ý. ready: "Đã nối", nút viền "Ngắt", các dòng Tên trên Zalo, Người nối, Tin gần nhất (Chưa có). expired: "Hết phiên", "Zalo đã kết thúc phiên lúc 13:06...", một nút xanh "Quét lại mã". lost: "Mất kết nối", "Đang tự nối lại, không cần quét lại mã", chỉ "Ngắt". lost-service: "Mất kết nối", "Dịch vụ nối Zalo không phản hồi từ 13:02", chỉ "Ngắt". disconnected: "Đã ngắt", người và giờ ngắt, nút "Nối Zalo".
@@ -171,24 +157,48 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 - eval: E11
   run_id: minted-noi-zalo-cua-san-E11-r2
   exit_code: 0
-  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-23T06:02:03Z
+  carried_from_round: 2
+  note: carry-forward tu round 2 — delta khong cham paths cua eval
   output: |
     34 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 - eval: E12
-  run_id: minted-noi-zalo-cua-san-E12-r2
+  run_id: minted-noi-zalo-cua-san-E12-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/noi-zalo-cua-san/rang/chay.sh
-  verified_at: 2026-12-23T06:02:03Z
+  verified_at: 2026-12-23T09:47:15Z
   output: |
     a file changed since: red with «changed since the trial: services/zalo/src/main.ts»
     __EXIT=0
 
-Bộ test không chạy: eval đỏ E2, E5 (`make check`, `npm run build`, `DATABASE_URL= make e2e`).
+### Lệnh suite (hồi quy)
+
+- cmd: make check
+  run_id: minted-noi-zalo-cua-san-SUITE-make_check-r3
+  exit_code: 0
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+    __EXIT=0
+
+- cmd: npm run build
+  run_id: minted-noi-zalo-cua-san-SUITE-build-r3
+  exit_code: 0
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    __EXIT=0
+
+- cmd: DATABASE_URL= make e2e
+  run_id: minted-noi-zalo-cua-san-SUITE-DATABASE_URL_make_e2e-r3
+  exit_code: 0
+  verified_at: 2026-12-23T09:47:15Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    __EXIT=0
 
 ## Known limits
 
@@ -196,11 +206,23 @@ Bộ test không chạy: eval đỏ E2, E5 (`make check`, `npm run build`, `DATA
 
 ## Analyst
 
-carried tu round 1 — baseline khong do lai round nay
+Eval không phân biệt trong danh sách của lượt này: none. Câu này không có nghĩa là các eval đã đỏ trên code cũ: baseline của các eval chạy lại đều là n-a (lý do ở dưới), nên lượt này không đo được tính phân biệt của chúng.
 
-Eval không phân biệt (xanh cả trên nhánh lẫn trên baseline):
+E11 (mang sang) đã được đo ở round 1 là xanh cả trên nhánh lẫn trên baseline: nó chứng minh bộ đo chạy, không chứng minh tính năng. Cần xác nhận đây là phép giữ hồi quy có chủ ý.
 
-- E11 (`design-floor-khuon.mjs --kiem`): chứng minh bộ đo chạy, không chứng minh tính năng. Cần xác nhận đây là phép giữ hồi quy có chủ ý, hoặc viết lại để khẳng định hành vi mới.
+Baseline khong do:
+
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E1: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E2: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E3: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E4: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E5: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E6: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E7: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E8: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E9: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E10: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/noi-zalo-cua-san/rang/chay.sh E12: bo qua baseline: tep _acceptance/noi-zalo-cua-san/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7fbe2631af26267d653042925807618d62bc5f7 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -211,3 +233,5 @@ none — every multi-run eval is uniform
 Round 1: E5 failed — phép phá «bỏ phép kiểm vai ở App Shell» không làm bài đỏ («the break stayed green»); E12 chưa đo được vì chưa có lần thử Zalo thật của chủ kho. Lượt ấy ghi BLOCKED. Bộ test không chạy.
 
 Round 2: E2, E5 failed — ở cả hai, một bản phá thử dừng với «the dev server never served the change»: E2 «huỷ khi một trong hai người đóng», E5 «bỏ phép kiểm vai ở App Shell». Chiều đỏ của hai ca này chưa được chứng minh. E12 đạt ở vòng này. Bộ test không chạy: eval đỏ E2, E5. Trả về bước làm.
+
+Round 3: mọi eval đạt, ba lệnh suite đạt. E1–E10 và E12 chạy lại; E10U, E11 mang sang từ round 2. Giữa hai vòng, máy chủ dựng thử của bản sao phá được sửa để tự dò tệp đổi (gốc của hai ca đỏ ở E2, E5), bài gác của E9 và bài thử Zalo thật được siết, chủ kho thử lại với Zalo thật.
