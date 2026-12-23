@@ -1,0 +1,9 @@
+case: E10-hop-gan-thoi-cho
+broken: the move stops at a waiting unit with the code, which it may not show, and never hears the words
+files: src/modules/listings/ui/record-parts/draft-search.ts
+measured: 916db2390c76528c90b6b890861397d8046b1189863c1745634f8be65774482d
+command: npx vitest run --coverage.enabled=false src/modules/listings/ui/record-parts/draft-search.test.tsx
+exit: 1
+pinned: the move asks to try again for ever
+said: AssertionError: the move asks to try again for ever: expected { rows: [], …(1) } to deeply equal { rows: [ 'unit:u2' ], line: null }
+result: red as pinned
