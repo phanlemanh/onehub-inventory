@@ -1,0 +1,3 @@
+# The rows this branch stands on and that are not in main yet: NT-D (PR 410), then NT-I (PR 418). Read by chay.sh E5.
+8c2228f159dc690692ecd7d9ece406fcb04345db
+f3b2e44201c340ede2726f46cd068aebe642c49c
