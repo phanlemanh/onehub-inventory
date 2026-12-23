@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
 screens: []
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-23
 design_doc: _acceptance/can-moi-nap-tu-khop/design.md
@@ -88,3 +88,6 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Mã viết trên nhánh chính `fc61af886`, không chờ NT-S (#417): hai hàng cùng sửa `src/modules/imports/store.ts` nhưng ghép thử không xung đột, hàng
   nào xong sau thì ghép lại. Trước vòng chấm đầu: ghép thử với #418, DT-6 (#423) và NT-H.
 - Trước khi đẩy: chạy trọn `tests/db`.
+- Vòng chấm đầu chạy trên gốc thử chung `81435d3cd` (nhánh chính `d39afba9c`, #418, #399, NT-H, NT-J và DT-6), vì các hàng ấy đứng trước mà chưa
+  vào nhánh chính. Gốc này là tạm: khi chúng vào, ghép nhánh chính một lần và chạy lại phần cổng đòi.
+- Hồ sơ `do-hoan-tac-lon-het-may-rui` ghim lại một lần khi #399 đã ở nhánh chính.
