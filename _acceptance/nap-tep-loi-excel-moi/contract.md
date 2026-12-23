@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-loi-excel-moi-design.md
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -83,3 +83,6 @@ Hàng này không đổi vai nào vào màn nào.
 - Cho thẻ Cổng Bằng chứng — siết phép thử gửi AI trong E1 ca (7) sau vòng 1: bài cũ chạy trên danh sách rỗng nên không đỏ được; nay đọc đúng gói chữ gửi đi và so với gói khi ô để trống. Sản phẩm không đổi: chữ lỗi chưa từng được gửi đi.
 - Giới hạn, cho thẻ Cổng Bằng chứng: khi Toà hoặc Tầng là ô lỗi mà ô Căn trống, bước Xem trước đếm số ô giữ chữ gốc dư một ô mỗi dòng; bản ghi sau Áp đúng.
 - Cho thẻ Cổng Bằng chứng — đã chốt, không phải câu hỏi: AC-5 thêm một ngoại lệ sau khi duyệt phạm vi. Chủ kho chốt «Xét tên cột» (phiên giám sát, 23/12, 22:11, câu h-20261223T144619Z-82); lời ấy không phải chữ ký cổng. Giới hạn còn lại: chữ lỗi trong cột số thứ tự bị máy tự bỏ thì không được giữ. Giới hạn này cũng áp cho vế «bản ghi lần nạp giữ nguyên chữ lỗi» của AC-1, riêng với cột ấy: câu trình chủ kho đã nêu chữ lỗi trong cột ấy không giữ, nên AC-1 giữ nguyên câu chữ. Vì sao: hai vế của AC-5 trái nhau ở cột chạy liền số có ô lỗi. «Đoán y như khi ô ấy để trống» đòi bỏ cột; «các bài đã có đều xanh» đòi giữ, vì tệp mẫu của NT-A có một cột diện tích chạy liền số với một ô lỗi và bỏ cột ấy là mất 1.500 giá trị. Nay máy nhìn tên cột: «STT», «Số TT», «Số thứ tự», «Thứ tự», «No.», «#» thì bỏ như khi không có ô lỗi; tên khác thì giữ, thành diện tích của tin khi tên cột nói vậy và tệp chưa có cột diện tích khác, còn lại thành trường của sàn. Người dùng thấy gì: bước ghép cột không hỏi về hai loại cột này; cột bị bỏ được nêu ở nhóm gập «1 cột số thứ tự», cột giữ thành trường của sàn nằm ở nhóm gập «1 cột giữ làm trường riêng của sàn», mở ra thì có nút «Bỏ cột». Không có ô lỗi thì mọi cột đọc như trước. Phép đo: E1 ca (7), E2 ca (7).
+- Ngoài-1 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Khi Toà hoặc Tầng là ô lỗi mà ô Căn để trống, màn Xem trước báo số ô giữ chữ gốc nhiều hơn một ô cho mỗi dòng như vậy so với bản ghi sau khi Áp. — `src/modules/imports/compose.ts`
+- Ngoài-2 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Màn Xem trước có thể báo số ô giữ chữ gốc dư so với bản ghi lần nạp khi Toà hoặc Tầng bị lỗi mà ô Căn để trống. — `src/modules/imports/compose.ts`
+- Ngoài-4 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Tính năng đọc đúng tên lỗi trong tệp Excel 365 chưa được thử với tệp do chính Excel lưu; nếu Excel ghi khác đặc tả, người dùng vẫn thấy lỗi chung #VALUE!. — `tests/nhap-tep-loi-excel-moi.test.ts`
