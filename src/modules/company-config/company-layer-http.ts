@@ -31,8 +31,10 @@ import {
   type RunAs,
   type Write,
 } from "./store";
+import { MatchesBusyError } from "./match-hold";
 
-export type CompanyLayerErrorCode = DoorError | LayerProblem | "bad-request" | ProjectProblem;
+export type CompanyLayerErrorCode =
+  DoorError | LayerProblem | "bad-request" | ProjectProblem | "matches-busy";
 
 /** A project choice nobody can keep: the body is well formed, the project is not one. */
 const PROJECT_PROBLEMS: ReadonlySet<string> = new Set<ProjectProblem>([
@@ -50,9 +52,11 @@ const status = (code: CompanyLayerErrorCode): number =>
         ? 404
         : code === "server-error"
           ? 500
-          : PROJECT_PROBLEMS.has(code)
-            ? 422
-            : 400;
+          : code === "matches-busy"
+            ? 503
+            : PROJECT_PROBLEMS.has(code)
+              ? 422
+              : 400;
 
 function error(code: CompanyLayerErrorCode, extra: Record<string, unknown> = {}): Response {
   return Response.json({ error: code, ...extra }, { status: status(code) });
@@ -173,6 +177,7 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
       const run: RunAs = (f) => deps.withCompany(door.pool, door.ctx, f);
       return await fn(run);
     } catch (err) {
+      if (err instanceof MatchesBusyError) return error("matches-busy");
       console.error("[lop-rieng] lỗi máy chủ:", err instanceof Error ? err.message : "không rõ");
       return error("server-error");
     }
@@ -267,7 +272,9 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
       ),
 
     match: (req) =>
-      guarded(req, "matchPendingUnits", async (run) => Response.json(await matchPendingUnits(run))),
+      guarded(req, "matchPendingUnits", async (run) =>
+        Response.json(await matchPendingUnits(run, undefined, "press")),
+      ),
 
     assign: (req) =>
       guarded(req, "assignPendingUnitProject", async (run) => {

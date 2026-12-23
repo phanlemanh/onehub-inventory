@@ -52,6 +52,20 @@ export function readUnitCode(
   return hits[0]!;
 }
 
+/** Every dash people and phones type for «-»: hyphen, figure dash, en dash, em dash, minus. */
+const DASHES = /[\u2010-\u2015\u2212]/g;
+
+/**
+ * A typed code in the one form codes are compared in (row DT-9): upper case, every dash a «-», no space around a dash.
+ * It only tidies the writing and reads nothing in the code.
+ */
+export const tidyCode = (code: string): string =>
+  code
+    .trim()
+    .toUpperCase()
+    .replace(DASHES, "-")
+    .replace(/\s*-\s*/g, "-");
+
 /** A low-rise code: a row (letters, then digits, then an optional letter), a dash, and the unit's number in the row. */
 export const LOW_RISE_CODE = /^[A-Z]{1,3}\d{0,3}[A-Z]?-\d{1,3}[A-Z]?$/;
 

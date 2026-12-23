@@ -3947,7 +3947,7 @@
         "tools/e2e_templates/**",
         "tests/e2e/screens/**"
       ],
-      "bat_khi": "Trên cùng một commit: bộ bài trình duyệt chung chạy trên máy chính từ 24 phút trở xuống, tập bài trước và sau bằng nhau, không bài nào đỏ; một bài gác đỏ khi có màn trong sổ không thuộc nhóm nào hay thuộc hai nhóm; bài «hãm CPU» xanh ba lượt liền; không bài nào bị bỏ hay nới; số giây của hai cách nằm trong hồ sơ"
+      "bat_khi": "Trên cùng một commit: bộ bài trình duyệt chung chạy trên máy chính từ 24 phút trở xuống, tập bài trước và sau bằng nhau, không bài nào đỏ; một bài gác đỏ khi có màn được phủ trong sổ không phải là đúng một nhóm chạy cho mỗi bản (thường và hãm CPU); bài «hãm CPU» xanh ba lượt liền; không bài nào bị bỏ hay nới; số giây của hai cách nằm trong hồ sơ"
     },
     {
       "ma": "CM-3",
