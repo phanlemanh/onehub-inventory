@@ -29,6 +29,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Tệp nhiều trang: máy chọn sẵn trang có nhiều dòng căn nhất trong giới hạn số dòng (bằng nhau thì trang đứng trước),
   người đổi được trang; trang có cùng dòng tiêu đề được gộp khi người chọn và tổng số dòng còn trong giới hạn (hàng NT-A,
   `src/modules/imports/shape.ts`).
+- Trang quá giới hạn không chặn cả tệp (hàng NT-I): trang dài hơn 50.000 dòng không được mở, các trang khác vẫn đọc;
+  màn nêu tên, số dòng và lý do của trang không chọn được. Tệp chỉ bị từ chối khi không trang nào vừa, câu báo nêu đúng trang.
 - Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
   trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
@@ -165,5 +167,7 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-22 — Hàng NT-D «Nạp tệp theo bối cảnh và máy bổ sung» (`_acceptance/nap-tep-boi-canh-va-bo-sung/`): hai khối người trả
   lời một lần, dòng tiêu đề nhóm, nhiều dự án một tệp, đơn vị giá của tệp, nguồn «Máy bổ sung»; quyết định
   [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
+- 2026-12-22 — Hàng NT-I «Nạp tệp có trang đầu quá dài» (`_acceptance/nap-tep-trang-dau-qua-dai/`): đếm dòng riêng từng
+  trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
 - 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
   chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.

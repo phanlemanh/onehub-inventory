@@ -1,16 +1,26 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
-import { ROW_LIMIT, type ReadProblem } from "../read-file";
+import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
 import { formatMoney } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
 import type { LearnedItem } from "../learned";
 import type { Mark } from "../mark";
+import type { LongSheet } from "../shape";
 import type { AskedReason } from "../table";
 
 /** A concept's label inside a sentence: the product's word, lower case (the same as src/app/(app)/layout.tsx). */
 const word = (c: Parameters<typeof label>[0]) => label(c).toLocaleLowerCase("vi");
+
+/** Row NT-I: at most three sheets by name, then how many more; and the limit with what to do about it. */
+const NAMED_SHEETS = 3;
+const sheetList = (parts: readonly string[]) => {
+  const more = parts.length - NAMED_SHEETS;
+  return `Trang ${parts.slice(0, NAMED_SHEETS).join(", ")}${more > 0 ? ` và ${more} trang khác` : ""}`;
+};
+const perSheet = `mỗi trang tối đa ${ROW_LIMIT.toLocaleString("vi")} dòng`;
+const splitSheets = (n: number) => `Tách ${n > 1 ? "các trang" : "trang"} này rồi nạp từng phần.`;
 
 /** Row NT-C: what one cell asked for each reason is called in a count. */
 const ASKED_CELLS: Record<AskedReason, string> = {
@@ -58,8 +68,18 @@ export const IMPORT_COPY = {
   readFrom: "Đọc từ tệp",
   sheetsLabel: "Trang",
   sheetButton: (name: string, n: number) => `${name} · ${n.toLocaleString("vi")} dòng`,
-  sheetOver: (name: string) => `${name} · hơn ${ROW_LIMIT.toLocaleString("vi")} dòng`,
-  sheetOverWhy: `Trang này hơn ${ROW_LIMIT.toLocaleString("vi")} dòng — tách thành tệp nhỏ hơn rồi nạp.`,
+  /** A sheet whose count stopped early (row NT-I): `n` is the count it is past. */
+  sheetOver: (name: string, n: number) => `${name} · hơn ${n.toLocaleString("vi")} dòng`,
+  /** Under the list: which sheets cannot be chosen, and why. */
+  longWhy: (names: readonly string[]) =>
+    `${sheetList(names.map((n) => `«${n}»`))} không chọn được: ${perSheet}. ${splitSheets(names.length)}`,
+  /** The file is refused: no sheet fits, or the header row chosen makes the open one too long. */
+  longRefused: (sheets: readonly LongSheet[]) =>
+    `${sheetList(
+      sheets.map(
+        (s) => `«${s.name}» có ${s.exact ? "" : "hơn "}${s.rows.toLocaleString("vi")} dòng`,
+      ),
+    )}, ${perSheet}. ${splitSheets(sheets.length)}`,
   sameHeader: (names: string[]) =>
     `${names.length > 1 ? "Các trang" : "Trang"} ${names.map((n) => `«${n}»`).join(", ")} cùng tiêu đề với trang này.`,
   merge: (sheets: number, rows: number) =>
@@ -285,6 +305,10 @@ export const PROBLEM_WORDS: Record<ReadProblem, string> = {
   "not-utf8":
     "Tệp .csv không lưu bằng UTF-8, dấu tiếng Việt sẽ hỏng. Trong Excel: Lưu thành → CSV UTF-8, rồi chọn lại.",
 };
+
+/** Why a file is refused, naming the long sheets when the reader knows them (row NT-I). */
+export const problemWords = (r: Refused): string =>
+  r.long?.length ? IMPORT_COPY.longRefused(r.long) : PROBLEM_WORDS[r.problem];
 
 export const WHY_WORDS: Record<string, string> = {
   template: `Theo ${word("ImportTemplate")} của ${word("Company")}`,
