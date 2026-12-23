@@ -3,7 +3,7 @@
 // on a sheet with a note column, so a cell of several parts splits as it does for a person.
 import { describe, expect, it } from "vitest";
 
-import { fold } from "@/modules/company-config";
+import { fold, groupKey, label } from "@/modules/company-config";
 import {
   markTable,
   NO_CHOICES,
@@ -14,6 +14,7 @@ import {
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { SHARED_WORDS } from "@/modules/imports/shared-words";
+import { VALUE_CONCEPTS } from "@/modules/imports/targets";
 import { pasteTable, pasteVerdicts, skippedColumns } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
@@ -125,6 +126,11 @@ const WORDS: readonly (readonly [string, string, string])[] = [
   [FACES, "T", "Tây"],
   [FACES, "B", "Bắc"],
 ];
+/** The standard word of a value, as the product writes it: its label, or the direction itself. */
+const standardOf = (header: string, value: string): string => {
+  const concept = VALUE_CONCEPTS[TARGET[header as keyof typeof TARGET]]?.[value];
+  return concept ? label(concept) : value;
+};
 const bare = (word: string) =>
   word.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
 
@@ -289,6 +295,124 @@ describe("AC-4 · a word left out of the table is read as before", () => {
           ]);
         }
   });
+
+  /** The signs groupKey keeps on a word, each a doubt or a comparison; the sweep below holds this list to the code. */
+  const KEPT_SIGNS = [..."?<>+~≤≥%=≠≮≯≰≱"];
+  /** Every punctuation mark and symbol of the first plane. */
+  const SIGNS = Array.from({ length: 0xffff }, (_, i) => String.fromCharCode(i + 1)).filter((ch) =>
+    /[\p{P}\p{S}]/u.test(ch),
+  );
+  it("the signs written here are all the signs that stay on a word", () => {
+    expect(SIGNS.length).toBeGreaterThan(1000);
+    expect(SIGNS.filter((ch) => groupKey(`a${ch}`) !== "a").toSorted()).toEqual(
+      KEPT_SIGNS.toSorted(),
+    );
+  });
+
+  const SOME_SIGNS = [
+    ...KEPT_SIGNS,
+    "!",
+    "*",
+    "(",
+    ")",
+    ".",
+    "'",
+    "’",
+    "…",
+    "_",
+    "#",
+    "&",
+    "•",
+    "×",
+  ];
+  /** The ways a sheet writes a word: a sign before, after, on both sides or inside it, a number beside it, its letters apart. */
+  const waysOf = (word: string): string[] => {
+    const letters = [...word.replace(/ /g, "")];
+    const inside = (by: string) => [
+      word.replace(/ /g, by),
+      ...(letters.length <= 3 ? [letters.join(by)] : []),
+    ];
+    return [
+      ...SOME_SIGNS.flatMap((ch) => [
+        `${word}${ch}`,
+        `${ch}${word}`,
+        `${ch}${word}${ch}`,
+        `${word} ${ch}`,
+        `${ch} ${word}`,
+        `${word}${ch}${ch}`,
+        `hướng ${word}${ch} đẹp`,
+        ...inside(ch),
+      ]),
+      ...["2", "12", "2.5"].flatMap((n) => [
+        `${word}${n}`,
+        `${n}${word}`,
+        `${word} ${n}`,
+        `${n} ${word}`,
+        `${word}${n}?`,
+        `${word}-${n}`,
+      ]),
+      ...["", " ", ".", ". ", "\u200b", "\u00a0"].flatMap(inside),
+      word.normalize("NFD"),
+      word.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)),
+    ];
+  };
+  const rowsOf = (header: string, raws: readonly string[]) => {
+    const t = mark(
+      [header],
+      raws.map((raw) => [raw]),
+    );
+    return raws.map((raw, i) => ({ raw, mark: t.cells[i]![1]!, note: t.rows[i]!.note }));
+  };
+
+  it.each(WORDS)(
+    "%s: «%s» beside a word left out is asked, whatever is written on that word",
+    (header, word) => {
+      // Every way of writing the word stands beside a slash and beside one of the other separators, in both orders.
+      const cuts = [" / ", " - ", ", ", "; ", "\n", " và "];
+      const raws = [
+        ...new Set(
+          KEPT_OUT[header]!.flatMap((out) =>
+            waysOf(out).flatMap((way, i) =>
+              ["/", cuts[i % cuts.length]!].flatMap((cut) => [
+                `${word}${cut}${way}`,
+                `${way}${cut}${word}`,
+              ]),
+            ),
+          ),
+        ),
+      ];
+      expect(raws.length).toBeGreaterThan(500);
+      const read = rowsOf(header, raws).filter(
+        (r) => r.mark.mark !== "ask" || r.mark.value !== null || r.note,
+      );
+      expect(
+        read.map((r) => `${r.raw} → ${r.mark.value}`).slice(0, 40),
+        `something written on a word left out hid it: ${read.length} of ${raws.length}`,
+      ).toEqual([]);
+    },
+  );
+
+  it.each(WORDS)(
+    "%s: «%s» with a sign on it ends as the standard word with that sign",
+    (header, word, value) => {
+      const standard = standardOf(header, value);
+      const ends = (w: string) =>
+        rowsOf(
+          header,
+          SOME_SIGNS.flatMap((ch) =>
+            [`${w}${ch}`, `${ch}${w}`, ` ${ch} ${w} ${ch} `].flatMap((x) => [x, `${x}, view hồ`]),
+          ),
+        ).map((r) => [r.mark.mark, r.mark.value, r.note]);
+      const mine = ends(word);
+      expect(mine, `a sign reads otherwise on «${word}» than on «${standard}»`).toEqual(
+        ends(standard),
+      );
+      // A mark at the edge changes nothing (AC-1); a sign that says a doubt is asked, as on a standard word.
+      const alone = Object.fromEntries(SOME_SIGNS.map((ch, i) => [ch, mine[i * 6]![0]]));
+      for (const ch of SOME_SIGNS)
+        expect([ch, alone[ch]]).toEqual([ch, KEPT_SIGNS.includes(ch) ? "ask" : "fixed"]);
+    },
+  );
 
   it("a word left out inside a longer part is asked too, and a standard word reads as before", () => {
     expect(outcome(FACES, "T, hướng N").slice(1, 3)).toEqual(["ask", null]);

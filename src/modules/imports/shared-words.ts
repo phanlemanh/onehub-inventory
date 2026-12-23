@@ -3,7 +3,7 @@
 // VALUE_DICTIONARY: that one also guides the column guess and what may be sent to the AI, and neither may move with a
 // word added here. Left out on purpose (_acceptance/nap-tep-ai-gia-tri/design.md): status words, the short forms of a
 // house kind, and any word two companies read differently.
-import { groupKey } from "@/modules/company-config";
+import { fold } from "@/modules/company-config";
 
 import type { StandardTarget } from "./targets";
 
@@ -67,6 +67,8 @@ const KEPT_OUT: Partial<Record<StandardTarget, readonly string[]>> = {
   "Listing.furnished": ["co ban", "basic", "cb", "cao cap"],
   "Unit.propertySubType": [
     "lk",
+    "lk goc",
+    "lk xk",
     "np",
     "sh",
     "sl",
@@ -79,10 +81,31 @@ const KEPT_OUT: Partial<Record<StandardTarget, readonly string[]>> = {
   "Unit.directionFaces": ["n"],
 };
 
-/** Whether a part of a cell of this column holds one of those words, alone or among others («hướng N»). */
-export function holdsKeptOutWord(field: string, part: string): boolean {
-  const words = KEPT_OUT[field as StandardTarget];
-  if (!words) return false;
-  const text = ` ${groupKey(part)} `;
-  return words.some((word) => text.includes(` ${word} `));
+/** Those words with nothing between their letters: «cơ bản» is «coban». */
+const KEPT_OUT_LETTERS = new Map(
+  Object.entries(KEPT_OUT).map(([field, words]) => [
+    field,
+    new Set(words.map((w) => w.replaceAll(" ", ""))),
+  ]),
+);
+
+/**
+ * Whether a cell of this column holds one of those words, alone or among others («hướng N»). Only its letters count, so
+ * nothing written on, in or beside the word hides it: a doubt («N?»), a number («LK2»), its letters apart («C.B»). It is
+ * not read by the group key, which keeps the signs of a doubt on a word on purpose. When it takes a cell for one that
+ * holds such a word and is wrong, the cell is asked as it was before the table.
+ */
+export function holdsKeptOutWord(field: string, cell: string): boolean {
+  const kept = KEPT_OUT_LETTERS.get(field);
+  if (!kept) return false;
+  const words = fold(cell.normalize("NFKC")).match(/\p{L}+/gu) ?? [];
+  const longest = Math.max(...[...kept].map((w) => w.length));
+  return words.some((_, from) => {
+    let run = "";
+    for (let to = from; to < words.length && run.length < longest; to += 1) {
+      run += words[to]!;
+      if (kept.has(run)) return true;
+    }
+    return false;
+  });
 }

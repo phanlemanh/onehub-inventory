@@ -75,6 +75,18 @@ const PAIRS = [
   },
   {
     eval: "E4",
+    name: "dấu nghi ngờ che chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/shared-words.ts`, "match(/\\p{L}+/gu)", "match(/[\\p{L}?<>+~≤≥%=]+/gu)"]],
+  },
+  {
+    eval: "E4",
+    name: "số dính liền che chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/shared-words.ts`, "match(/\\p{L}+/gu)", "match(/[\\p{L}\\d]+/gu)"]],
+  },
+  {
+    eval: "E4",
     name: "tra bảng không kiểm khoá riêng",
     red: "a cell read as code: constructor",
     edits: [[`${IMPORTS}/cell-value.ts`, "list && Object.hasOwn(list, word) ? list[word] : undefined", "list?.[word]"]],

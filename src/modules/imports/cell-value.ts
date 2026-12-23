@@ -29,7 +29,6 @@ import {
   holdsPersonalPart,
   oncePerText,
   planSplit,
-  splitCell,
   type SaleSignal,
   type SplitKind,
   type SplitOutcome,
@@ -243,7 +242,7 @@ function splitOfText(
   const field = "standard" in target ? target.standard : "";
   // Row NT-J (AC-4): «Đ/N» may be Đông Nam, so a shared word beside a word kept out of the table is not the one part that
   // reads: such a cell splits as it did before the table, and is asked.
-  const isKeptOut = splitCell(raw).some((p) => holdsKeptOutWord(field, p.text));
+  const isKeptOut = holdsKeptOutWord(field, raw);
   const noChoice: ValueContext = {
     ...ctx,
     choice: undefined,
