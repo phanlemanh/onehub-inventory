@@ -57,3 +57,14 @@ Hồ sơ ghim lại trên cây đã gộp main `fc61af88`, mang #414 và NT-D (#
 Dòng cuối của `bash db/scripts/cach-ly.sh` chạy thật trên cây đã gộp, ngay trước lượt ghim: `cach-ly: 81 ca đạt, vai
 quy_hang_app, nối bằng quy_hang_login`. Một ca thêm kể từ 80, thuộc mảng `CA_SQL` (62 → 63): `vung-lam-viec-theo-san`, từ
 hàng NT-D (#410).
+
+### Neo lại hai ca phá của E7, 2026-12-23
+
+Làn ghim trên `091e7d4bc` đỏ ở đúng E7: phần đo thật đạt, hai ca phá không còn bám đúng chỗ. NT-D viết lại câu lệnh hoàn
+tác trong `src/modules/imports/store.ts`: một mẫu chữ không còn gặp, một mẫu chỉ còn gặp ở câu lệnh khác.
+
+| Chỗ | Người dùng thấy khác gì | Phép |
+| --- | --- | --- |
+| `rang/chay.sh` `NOT_EXISTS`, `BY_ID`, `BY_RAW_CODE`: chữ của câu lệnh hoàn tác mới | Không: chỉ là chỗ đặt ca phá | Giám sát G cho phép ngày 23/12 (G-1912-519), đúng ba dòng |
+
+Điều phải đỏ không đổi: vẫn hai ca phá ấy, với lời «company B changed: » và «undo differs: »; ngưỡng và bài giữ nguyên.
