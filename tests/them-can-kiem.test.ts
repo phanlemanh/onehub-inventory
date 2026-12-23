@@ -28,7 +28,7 @@ const CASES: readonly Case[] = [
   {
     name: "empty code",
     typed: { code: "   " },
-    expected: { valid: false, problem: "code-empty", message: "Gõ mã căn." },
+    expected: { valid: false, problem: "code-empty", message: "Gõ hoặc chọn căn." },
   },
   {
     name: "code of 81 characters",

@@ -1,0 +1,8 @@
+case: E10-bot-bai
+broken: an older case is left out of the run
+files: tests/them-can-mo-hinh.test.ts
+command: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh bai-cu-don-vi
+exit: 1
+pinned: fewer old cases ran
+said: fewer old cases ran: tests/them-can-mo-hinh.test.ts: 4 of 5
+result: red as pinned

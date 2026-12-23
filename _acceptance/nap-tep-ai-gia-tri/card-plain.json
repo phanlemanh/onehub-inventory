@@ -1,0 +1,136 @@
+{
+ "feature_plain": "XEM TRƯỚC, CHƯA KÝ: ký sau khi hàng đã ghép main và CI xanh. Nạp bảng hàng có chữ nghĩa rõ như «Full», «ĐN», «South», «Townhouse» thì máy đọc luôn, bớt hơn bốn phần mười câu hỏi ở bước Giá trị. Ba điều người dùng sẽ thấy khác hoặc thiếu: (1) ô có hai từ máy đều biết nay hỏi, như «Đông, T»; (2) ô song ngữ «Căn hộ / Apartment», «Đông Nam / SE» nay hỏi; (3) tệp chỉ có «Villa» hay «Townhouse» có thể thiếu dòng tóm tắt loại nhà. So với main trên khoảng 2 triệu ô máy sinh, không phải tệp thật: 0 ô đổi sang giá trị khác, 1.093.355 ô nay tự đọc, 13.764 ô nay phải hỏi. Ngoài-4 và Ngoài-6 là cùng một việc. Ngoài-1 khuyên ghi giới hạn, kèm hàng tài liệu bù ngay sau khi NT-J và NT-S vào main.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ đọc luôn 46 từ, dù viết hoa hay thường, có dấu hay không. Dán thêm căn trên Bảng hàng thì như hiện nay: cột Loại nhà và Hướng không được ghi, bước xem trước nêu tên cột kèm chữ đã dán. Nội thất: Đầy đủ, Full, Fully, Fully furnished là đầy đủ; Partly, Part là một phần; Không, No, None, Bare, Unfurnished, Thô là không nội thất. Loại nhà: Villa, Twin villa, Biệt thự đơn lập, Biệt thự song lập là Biệt thự; Townhouse, Nhà phố liền kề là Nhà phố; Apartment, Apt, Penthouse, Studio là Căn hộ; Land, Đất nền là Đất. Hướng: tám hướng tiếng Anh, viết tắt SE, NE, SW, NW, E, W, S và ĐN, ĐB, TN, TB, Đ, T, B."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ để từ của sàn thắng: sàn đã dạy «Full» nghĩa khác thì tệp của sàn ấy đọc theo nghĩa đã dạy, sàn khác không bị ảnh hưởng."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ vẫn hỏi như hôm nay với «Còn», «Available» ở cột trạng thái, chữ viết tắt loại nhà như «LK», «SH», và chữ tuỳ sàn như «Cơ bản». Hàng này không làm căn nào mà dòng ghi đã bán tự lên Đang bán."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ để nguyên các ô còn trống của những lần nạp cũ, không điền theo bảng mới."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ giữ mọi bài kiểm cũ của phần nạp tệp; chỉ ba ca lấy «ĐN» làm chữ lạ được đổi, theo Hỏi-3."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG để quá 2,56 câu hỏi mỗi tệp trên 55 tệp thử (hôm nay 4,49). Cách ghép cột và những gì gửi cho AI không đổi."
+  },
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG làm phần AI đề xuất nghĩa chữ và gợi ý tách ô; thành một hàng khác, chờ ít nhất ba tệp thật của ba sàn, theo Hỏi-1."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG đụng cột trạng thái; «Đã cọc», «Đã bán», «Sold» là việc của hàng NT-S."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG tự hiểu bảy chữ viết tắt LK, LK góc, LK-XK, NP, SH, SL, TL; tệp theo dạng thật vẫn hỏi 6 câu ở lần đầu."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG hiện giá trị máy đã đọc cạnh chữ gốc: bản xem trước vẫn in chữ của tệp và dấu «Máy sửa»."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG dùng các từ mới để đoán nghĩa cột, và không gửi chúng cho AI."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG gom câu trả lời của các sàn thành từ điển chung."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ bớt câu hỏi ở tệp đầu của mỗi sàn; chữ nào đọc sai thì đắt vẫn để người trả lời một lần.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Cột: ba cột có từ mới, bốn cột còn lại giữ nguyên (AC-1, AC-4)."
+  },
+  {
+   "i": 1,
+   "p": "Loại chữ: nghĩa rõ, tuỳ sàn, trạng thái, viết tắt, một chữ cái hai nghĩa; lấy từ 95 chữ khác nhau mà 55 tệp còn để lại (AC-1, AC-4)."
+  },
+  {
+   "i": 2,
+   "p": "Dạng ô: chỉ có một từ, có dấu câu, nhiều phần, có phần ghi đã bán (AC-1, AC-4)."
+  },
+  {
+   "i": 3,
+   "p": "Nghĩa đến từ đâu: chữ chuẩn, từ chung, từ của sàn, bảng mới, người chọn (AC-1, AC-2)."
+  },
+  {
+   "i": 4,
+   "p": "Nơi dùng: xem trước, lúc ghi, dán nhiều dòng (chỉ tình trạng, giá, cột riêng), đọc lại lần nạp cũ (AC-1, AC-2, AC-5)."
+  },
+  {
+   "i": 5,
+   "p": "Từ điển còn dùng để đoán cột và quyết chữ nào được gửi cho AI; hai chỗ ấy không đổi (AC-3)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Bản đầu đọc cả «Còn», nên dòng có ô khác ghi đã bán sẽ tự lên Đang bán: nay bỏ chữ trạng thái khỏi bảng."
+  },
+  {
+   "i": 1,
+   "p": "Bản đầu đếm thiếu bài kiểm đã ký phải sửa: nay bỏ chữ viết tắt, còn đúng ba ca."
+  },
+  {
+   "i": 2,
+   "p": "Ô «Full, view hồ» trái luật tách ô anh đã ký: nay đọc như chữ chuẩn."
+  },
+  {
+   "i": 3,
+   "p": "Phép đo không thấy ô nhiều phần: nay chạy qua cả bảng."
+  },
+  {
+   "i": 4,
+   "p": "Chưa nói câu người chọn đứng ở đâu: nay có thứ tự đọc."
+  },
+  {
+   "i": 5,
+   "p": "«Đã gồm» trong tệp nói về phí quản lý toà nhà, không phải thuế phí của giá: nay bỏ."
+  },
+  {
+   "i": 6,
+   "p": "Máy đọc sai thì màn không cho thấy: nay ghi thành giới hạn và nói ở Hỏi-2."
+  },
+  {
+   "i": 7,
+   "p": "Bảy chữ viết tắt không được viết đủ nghĩa: nay kê rõ và để ngoài."
+  },
+  {
+   "i": 8,
+   "p": "Phép so trước và sau tự so với chính nó: nay so với bản ghim ở mã cũ."
+  },
+  {
+   "i": 9,
+   "p": "Phép đo bỏ bài trình duyệt và không thấy kết quả bị đổi: nay soi từng dòng."
+  },
+  {
+   "i": 10,
+   "p": "Lượt đọc lại lần nạp cũ sẽ đoán thay người: nay không dùng bảng."
+  },
+  {
+   "i": 11,
+   "p": "Dán nhiều dòng chưa có phép đo: đã thêm."
+  },
+  {
+   "i": 12,
+   "p": "Lộ trình vẫn hứa phần AI: chọn chỉ từ điển thì sửa lời hàng và mở hàng mới."
+  }
+ ]
+}

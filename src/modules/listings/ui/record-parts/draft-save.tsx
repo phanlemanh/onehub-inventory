@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { label } from "@/modules/company-config";
 
+import { moveCursorNextFrame } from "./draft-cursor";
 import { focusFirstInvalid } from "./draft-focus";
 import { useKeeperRequired } from "./draft-keeper";
 import { submitDraft } from "./draft-submit";
@@ -37,7 +38,7 @@ export async function submitInBrowser(refresh: () => void, keeperRequired: boole
     open: (id) => openSavedRecord(id, refresh),
     keeperRequired,
   });
-  requestAnimationFrame(() => {
+  moveCursorNextFrame(() => {
     const panel = document.querySelector(DRAFT_PANEL);
     if (panel) focusFirstInvalid(panel);
   });

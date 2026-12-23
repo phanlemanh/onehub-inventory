@@ -1,0 +1,67 @@
+schema_version: 1
+feature_slug: nap-tep-ai-gia-tri
+# One command per eval: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E<n>, written with the tests in the build step.
+# E2 and E5 use the lane's own Postgres, on rows they make with their own nonce. They and E6 run one after another (chay_rieng).
+# Each red direction pins its message. No API call.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-ai-gia-tri.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; mọi ca qua markTable thật với bảng có cột ghi chú, không gọi thẳng markValue: bảng ca viết tay đủ 46 từ, mỗi từ ở bốn cách viết (thường, hoa, bỏ dấu, có dấu câu ở mép) ra đúng giá trị, mark fixed; số từ của mã bằng số từ của bài; mỗi từ ở một cột đóng khác thì không đọc theo bảng; «Full, view hồ» cho cùng kết cục với «Đầy đủ nội thất, view hồ», «ĐN/TN» vẫn ask; một khối dán thêm căn có «Villa» ở cột Loại nhà và «ĐN» ở cột Hướng → hai cột bị bỏ, không sinh câu hỏi, và danh sách cột không ghi của bước xem trước nêu đúng tên hai cột kèm chữ đã dán. Chiều đỏ: bỏ một từ → 'word of the table still asked: <từ>'; đọc bảng không theo cột → 'word read in another column: <từ>'; cho dán ghi cột Loại nhà → 'a pasted column was written, or dropped without a word'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E2
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-ai-gia-tri.db.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; Postgres thật, qua cửa thật: sàn A có «Full» là Một phần nội thất theo hai đường (trả lời ở lần nạp trước khi có bảng, thêm ở Cài đặt), sàn B không có gì; cùng một tệp 201 dòng, hai lượt ghi → mọi căn của A là Partially, của B là Furnished, và bản xem trước khớp dữ liệu đã ghi. Chiều đỏ: cho bảng đọc trước từ của sàn → 'shared word beat the company word'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "src/ai/**", "evals/nap-tep-ai/**", "tests/nap-tep-ai-gia-tri.test.ts", "_acceptance/nap-tep-ai-gia-tri/do/**", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; đếm trên đúng 55 tệp, in tổng, trung bình, nhiều nhất và tệp theo dạng thật: tổng không quá 141; băm kết cục ghép cột và thân lời gọi AI của từng tệp bằng do/bam-goc.json, là tệp sinh ở commit trước khi thêm từ và nêu sha của commit ấy. Chiều đỏ: bảng rỗng → 'value groups left: 247'; đưa bảng vào VALUE_DICTIONARY → 'request changed: <tệp>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: test
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E4
+    paths: ["src/modules/imports/**", "tests/nap-tep-ai-gia-tri.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; markTable thật và luật dán nhiều dòng thật: bốn chữ trạng thái đứng một mình, trong ô «Còn - đã bán», và ở dòng có cột pháp lý «Sổ hồng, đã bán» khi đề xuất bán chưa trả lời, nhận, bỏ → không ô nào ghi Active, dòng dán vẫn bị giữ; bảy chữ viết tắt, «Đã gồm», «Chưa gồm», «N», «Cơ bản», «CB», «House» vẫn ask; mỗi từ của bảng đứng cạnh mỗi chữ để ngoài của cột ấy («Đ/N», «Full - Cơ bản»), bốn kiểu dấu ngăn kể cả dấu cách, hai thứ tự, chữ hoa và chữ thường, có và không có phần «đã bán» → vẫn ask, không ghi chú gì; «constructor» ở năm cột → vẫn ask; mười chín chữ lỗi công thức viết tay, đúng bằng danh sách của máy (bảy chữ cũ và mười hai chữ của NT-H), ở năm cột → để trống với dấu ô lỗi, không thành từ nào, không sinh câu hỏi. Đối chứng dương: «Đang bán» đứng một mình là Active. Chiều đỏ: thêm «còn» vào bảng → 'a sold row went on sale: Còn'; chuyển «lk» vào bảng → 'word outside the table was read: lk'; ô có phần để ngoài vẫn đọc theo bảng → 'a cell was read by one part: Đ/N'; tra bảng không kiểm khoá riêng → 'a cell read as code: constructor'; bỏ luật ô lỗi → 'a formula's error became a word'; dấu nghi ngờ hay số dính liền che chữ để ngoài → 'something written on a word left out hid it'. Bảng sinh, không theo ví dụ: mỗi từ của bảng × mỗi chữ để ngoài của cột × 27 dấu (14 dấu máy giữ lại trên chữ, đối chiếu với cả bảng mã dấu; 13 dấu câu thường) ở trước, sau, hai bên, giữa chữ × số dính liền × chữ viết rời hay dính × bảy dấu ngăn, hai thứ tự → vẫn ask, không ghi chú gì. Chiều ngược: mỗi từ của bảng kèm mỗi dấu ấy, đứng một mình hay cạnh một phần khác, ra đúng như chữ chuẩn kèm cùng dấu; dấu câu thường ở mép thì vẫn đọc; ô «Đ Ⓝ», «Đ/N™» → vẫn ask; phần được giữ sau khi tách cũng không tra bảng, «TB, Ⓝ đã bán» → 'the split took a cell the table may not read'; sàn đã dạy «N» là Nam thì «Đ/N» hỏi như «Đông/N» → bỏ thì đỏ 'one of two words was taken'; «Full, có ban công», «có bàn ghế» vẫn đọc, «có bản» vẫn hỏi → coi là «cơ bản» thì đỏ 'a balcony or a table was taken for «cơ bản»'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E5
+    chay_rieng: true
+    long_running: 20
+    paths: ["src/modules/imports/**", "src/modules/listings/**", "tests/db/nap-tep-ai-gia-tri.db.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; Postgres thật: lần nạp cũ chưa đọc lại giữ hai ô không có giá trị, «ĐN» và «Đông Nam»; chạy lượt đọc lại → căn «Đông Nam» có hướng, căn «ĐN» vẫn trống và được đếm là chưa đọc. Chiều đỏ: bỏ cờ → 'an asked cell was guessed on re-read: ĐN'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E6
+    chay_rieng: true
+    long_running: 40
+    paths: ["src/modules/imports/**", "tests/nhap-*.test.ts*", "tests/nap-tep-*.test.ts*", "tests/db/nhap-*.db.test.ts", "tests/db/nap-tep-*.db.test.ts", "tests/e2e-db/nhap-*.spec.ts", "tests/e2e-db/nap-tep-*.spec.ts", "tests/e2e-db/dan-*.spec.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-ai-gia-tri/do/**", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
+    expected: "exit 0; mọi bài nạp tệp xanh: bài thường, bài Postgres, và mọi bài trình duyệt nạp tệp và dán của tests/e2e-db (nhap-*, nap-tep-*, dan-*), đủ mọi khổ; số ca mỗi tệp không ít hơn bản ghi ở commit gốc; so với commit gốc, trong các tệp bài và tệp mẫu đã có, chỉ ba ca «ĐN» của nhap-excel-gia-tri đổi, theo danh sách dòng viết tay. Chiều đỏ: bỏ một ca → 'cases lost: <tệp>'; đổi một kết quả ngoài danh sách → 'signed test changed: <tệp>'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
