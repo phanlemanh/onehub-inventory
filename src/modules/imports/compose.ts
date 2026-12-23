@@ -4,6 +4,8 @@
 // marks and its unit lookup all read the codes through composedRows.
 import { normaliseFloor, readUnitCode, type UnitCodeForm } from "@/modules/catalog";
 
+import { isFormulaError } from "./cell-readers";
+
 /** How many rows with values are tried: the design's «mười dòng đầu». Fewer rows: all of them. */
 export const TRIED_ROWS = 10;
 
@@ -17,6 +19,10 @@ export type Joiner = "-" | ".";
 const JOINERS: readonly Joiner[] = ["-", "."];
 
 const part = (row: readonly string[], i: number) => (row[i] ?? "").trim();
+
+/** The first of the three cells that holds a formula's error, as written: such a row has no code (row NT-H). */
+const errorIn = (row: readonly string[], at: ComposeAt) =>
+  [at.tower, at.floor, at.stack].map((i) => row[i] ?? "").find(isFormulaError);
 
 /** The code of one row: tower, floor (a bare digit padded to two), stack, joined. */
 export function codeOf(row: readonly string[], at: ComposeAt, joiner: Joiner): string {
@@ -35,6 +41,7 @@ export function composeUnitCode(
 ): { joiner: Joiner; form: string } | null {
   const tried = rows
     .filter((r) => part(r, at.tower) !== "" && part(r, at.floor) !== "" && part(r, at.stack) !== "")
+    .filter((r) => errorIn(r, at) === undefined)
     .slice(0, TRIED_ROWS);
   if (tried.length === 0) return null;
   const fits = JOINERS.flatMap((joiner) => {
@@ -60,16 +67,19 @@ export function composeUnitCode(
  */
 const STACK = /^(\d{1,2}[A-Z]?|S\d{2})$/i;
 
-/** True when most cells of a column are stacks, not whole unit codes. */
+/** True when most cells of a column are stacks, not whole unit codes; a formula's error counts as an empty cell. */
 export function stackLike(cells: readonly string[]): boolean {
   const filled = cells
     .map((c) => c.trim())
-    .filter(Boolean)
+    .filter((c) => c !== "" && !isFormulaError(c))
     .slice(0, 200);
   return filled.length > 0 && filled.filter((c) => STACK.test(c)).length / filled.length >= 0.8;
 }
 
-/** The rows with each composed unit code written into its stack column, for every reader of unit codes. */
+/**
+ * The rows with each composed unit code written into its stack column, for every reader of unit codes. A row with a
+ * formula's error in one of the three gets that error there, so it is refused the way an error in a unit code column is.
+ */
 export function composedRows(
   columns: readonly { index: number; composed?: ComposeAt & { joiner: Joiner } }[],
   rows: readonly (readonly string[])[],
@@ -80,7 +90,8 @@ export function composedRows(
   return rows.map((r) => {
     const out = [...r];
     out[c.index] =
-      part(r, at.tower) && part(r, at.floor) && part(r, at.stack) ? codeOf(r, at, at.joiner) : "";
+      errorIn(r, at) ??
+      (part(r, at.tower) && part(r, at.floor) && part(r, at.stack) ? codeOf(r, at, at.joiner) : "");
     return out;
   });
 }

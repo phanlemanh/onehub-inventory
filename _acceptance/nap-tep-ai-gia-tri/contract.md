@@ -70,7 +70,6 @@ Hợp đồng này viết theo khuyến nghị: chỉ làm phần từ điển [
   - Hướng viết tắt đứng cạnh số phòng ngủ viết tắt («ĐN, 2N») vẫn hỏi, như hôm nay.
   - «Đầy đủ, nội thất» đọc đúng như trước, chỉ có thêm chữ «nội thất» ở ghi chú.
   - Chữ cái lạ mà bảng quy đổi Unicode không biết («🅽», chữ Hy Lạp hay Nga trông giống chữ Latinh) vẫn có thể che một chữ để ngoài bảng.
-  - Danh sách bảy lỗi công thức dùng để đo ở hàng này là danh sách trước hàng NT-H.
 - Số ở AC-3 và `do/bam-goc.json` đo trên `aa56d4bde`. Lúc viết mã thì đo lại trên main mới nhất, trước khi thêm từ; ngưỡng không được nới.
 - Chọn «chỉ từ điển» ở Hỏi-1 thì giám sát sửa lời hàng NT-J trên lộ trình và mở hàng mới cho phần AI, để hàng này không bị coi là đã giao phần AI.
 
