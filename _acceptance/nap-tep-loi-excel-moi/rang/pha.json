@@ -170,16 +170,16 @@
  {
   "eval": "E1",
   "file": "src/modules/imports/table.ts",
-  "from": "statusText !== \"\" && !isFormulaError(statusText) ? row[statusAt]",
-  "to": "statusText !== \"\" ? row[statusAt]",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
   "says": "a yes asks nothing of the error and the record keeps it",
   "why": "an error in the status cell is a word against the sale word"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/table.ts",
-  "from": "statusText !== \"\" && !isFormulaError(statusText) ? row[statusAt]",
-  "to": "statusText !== \"\" ? row[statusAt]",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
   "says": "(6) an error in the status",
   "why": "an error in the status cell is a word against the sale word"
  },
@@ -194,24 +194,24 @@
  {
   "eval": "E1",
   "file": "src/modules/imports/table.ts",
-  "from": " && !isErrorCell(row[statusAt]!)",
-  "to": "",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
   "says": "sold, and the reason says otherwise > an error in",
   "why": "an error is asked about when the reason is against the sale word"
  },
  {
   "eval": "E2",
   "file": "src/modules/imports/table.ts",
-  "from": " && !isErrorCell(row[statusAt]!)",
-  "to": "",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
   "says": "(6) an error in the status",
   "why": "the screen asks about an error once the sale is accepted"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/table.ts",
-  "from": " && !isErrorCell(row[statusAt]!)",
-  "to": "",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
   "says": "(7) an error in the status",
   "why": "the record loses the error when the reason is against the sale word"
  },
@@ -230,5 +230,21 @@
   "to": ".filter((c) => c !== \"\")",
   "says": "what is sent to Claude for a column with",
   "why": "a cell with an error is an example sent"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": "const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);",
+  "to": "const statusSpeaks = statusAt >= 0;",
+  "says": "E1 (14)",
+  "why": "an error in the status cell speaks for the file"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": "        if (statusSpeaks) {",
+  "to": "        if (statusAt >= 0) {",
+  "says": "E1 (14)",
+  "why": "round 1 again: an error is no word of the file, yet asked about when the reason is against"
  }
 ]

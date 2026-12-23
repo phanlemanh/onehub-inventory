@@ -742,3 +742,74 @@ describe("E1 (13): no rule of a row writes over an error", () => {
     },
   );
 });
+
+// The status cell of a sold row, every way its row can stand: the error is never the file's word, so the reason column
+// alone says whether the row is against the sale, and no answer changes the cell.
+describe("E1 (14): an error in the status of a sold row, over every reason, answer to the sale and answer of the row", () => {
+  const REASONS: [name: string, text: string | null, against: boolean][] = [
+    ["no reason column", null, false],
+    ["an empty reason", "", false],
+    ["the sale's own reason", "Chủ bán nơi khác", false],
+    ["another reason", "Chủ đổi ý", true],
+    ["an error for a reason", "#REF!", false],
+  ];
+  const ANSWERS = [undefined, "Withdrawn", "Hold", null];
+  const marked = (e: string, reason: string | null, sold?: boolean, answer?: string | null) => {
+    const rows = [
+      ["TT-1", "Sổ hồng, đã bán", e, ...(reason === null ? [] : [reason])],
+      ["TT-2", "Sổ hồng", "Đang bán", ...(reason === null ? [] : [""])],
+    ];
+    const headers = [
+      "Mã căn",
+      "Pháp lý",
+      "Trạng thái",
+      ...(reason === null ? [] : ["Lý do ngừng"]),
+    ];
+    const m = markTable(
+      { headers, rows },
+      { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() },
+      {
+        ...NO_CHOICES,
+        ...(sold === undefined ? {} : { proposals: { sold } }),
+        ...(answer === undefined ? {} : { cells: { [cellKey(0, 2)]: { value: answer } } }),
+      },
+    );
+    return { m, rows };
+  };
+
+  describe.each(REASONS)("%s", (_, reason, against) => {
+    it.each([
+      ["no answer to the sale", undefined],
+      ["the sale accepted", true],
+      ["the sale refused", false],
+    ] as [string, boolean | undefined][])("%s", (_name, sold) => {
+      for (const e of [...OLD, ...NEW])
+        for (const answer of ANSWERS) {
+          const { m, rows } = marked(e, reason, sold, answer);
+          const at = `${e}, the row answered ${answer}`;
+          expect(m.cells[0]![2], at).toEqual(ERROR_MARK);
+          expect(keptCellsOf(m, rows), at).toContainEqual({ row: 0, col: 2, why: "formula-error" });
+          expect(
+            m.questions.filter((q) => q.kind !== "unit-missing"),
+            at,
+          ).toEqual([
+            {
+              kind: "status-proposal",
+              signal: "sold",
+              rows: [0],
+              cells: 1,
+              against: against ? [0] : [],
+            },
+          ]);
+          expect(!!m.rows[0]!.statusTaken, at).toBe(sold === true && !against);
+        }
+    });
+  });
+
+  it("control: with a word in the status the row is asked about, whatever the reason", () => {
+    for (const [name, reason] of REASONS) {
+      const { m } = marked("Đang bán", reason, true);
+      expect(m.cells[0]![2]!.why, name).toBe("proposal-against");
+    }
+  });
+});

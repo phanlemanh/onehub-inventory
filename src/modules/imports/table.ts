@@ -555,9 +555,9 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       });
     });
     // What the file's status column says, before the rules below change the cell. A formula's error says nothing (row
-    // NT-H, AC-1), so it is never against the row's sale word: it asks nothing and stays on the record as written.
-    const statusText = statusAt >= 0 ? (raw[statusAt] ?? "").trim() : "";
-    let written = statusText !== "" && !isFormulaError(statusText) ? row[statusAt] : undefined;
+    // NT-H, AC-1): it is never against the row's sale word, asks nothing and stays on the record as written.
+    const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);
+    let written = statusSpeaks && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
@@ -605,7 +605,7 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       // row's own status cell asks, for that row alone (Q11). A formula's error there asks nothing: the proposal, not taken,
       // still names the row among those against it.
       if (choices.proposals?.sold === true && against) {
-        if (statusAt >= 0 && !isErrorCell(row[statusAt]!)) {
+        if (statusSpeaks) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
