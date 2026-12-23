@@ -71,18 +71,26 @@ evals:
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E5
     paths: ["src/modules/imports/ui/import-wizard.tsx", "src/modules/imports/ui/copy.ts", "src/modules/imports/cell-value.ts", "src/modules/imports/cell-readers.ts", "src/lib/format/index.ts", "tests/gia-so-tran-dung-don-vi-man.test.tsx", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
-    expected: "exit 0; dựng ImportWizard thật tới Xem trước với câu trả lời lấy từ hàm đọc thật: bốn loại ô (nghìn đã nhân, tỷ, triệu, đủ đồng) có dòng «đọc là», chữ trong dòng bằng formatMoneyPrecise của giá sẽ ghi, 4.657.000.000 ra «4,657 tỷ»; ba loại ô (bị hỏi, tự ghi đơn vị, cột không phải giá) không có dòng ấy; chọn lại «Đồng, viết đủ số» thì dòng của ô 4.650.000 đổi từ 4,65 tỷ sang 4,65 triệu. Chiều đỏ: bỏ dòng → 'read price not shown: <ô>'; hiện cả ở ô bị hỏi → 'read price shown on an asked cell'; dùng bản hai số lẻ («4,66 tỷ») → 'shown price is not the written price'."
+    expected: "exit 0; dựng ImportWizard thật tới Xem trước với câu trả lời lấy từ hàm đọc thật: ô nghìn đã nhân có «nhân 1.000: », ba loại ô khác (tỷ, triệu, đủ đồng) có «đọc là », chữ sau đó bằng formatMoneyPrecise của giá sẽ ghi, 4.657.000.000 ra «4,657 tỷ»; ba loại ô (bị hỏi, tự ghi đơn vị, cột không phải giá) không có dòng nào. Chiều đỏ: bỏ dòng → 'read price not shown: <ô>'; ô nhân dùng câu thường → 'multiplied cell not told apart'; hiện cả ở ô bị hỏi → 'read price shown on an asked cell'; dùng bản hai số lẻ («4,66 tỷ») → 'shown price is not the written price'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5b
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E5
+    paths: ["src/modules/imports/ui/import-wizard.tsx", "src/modules/imports/ui/copy.ts", "src/modules/imports/ui/file-context.tsx", "src/modules/imports/file-context.ts", "src/modules/imports/column-facts.ts", "src/modules/imports/cell-readers.ts", "tests/gia-so-tran-dung-don-vi-man.test.tsx", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    expected: "exit 0; cùng lần chạy E5, nhìn từ AC-10: tệp 60 dòng có 57 ô được nhân, 9 ô nằm dưới dòng 50, dòng tổng ghi 57; tệp không có ô nào được nhân thì không có dòng tổng. Người bấm «Quay lại» tới «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số», đi tiếp: 0 ô được nhân, 57 ô ấy có giá theo đồng, dòng tổng mất, cột đã ghép tay và một câu đã trả lời còn nguyên. Chiều đỏ: đếm trên 50 dòng đầu → 'multiplied cells counted on the drawn rows only'; tiêu đề thắng người → 'still multiplied after the person said đồng'; xoá lựa chọn khi quay lại → 'an answer was lost on the way back'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-9
+    covers: [AC-9, AC-10]
     executor: ui-check
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
     paths: ["src/modules/imports/ui/import-wizard.tsx", "src/modules/imports/ui/copy.ts", "tests/e2e/gia-so-tran-dung-don-vi.spec.ts"]
     steps:
-      - "Open _acceptance/gia-so-tran-dung-don-vi/evidence/e6-1-xem-truoc-1440.png and e6-2-xem-truoc-360.png: the preview step of the import screen for a file whose price column says «Giá (nghìn đồng)». Both come from one run of `bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh anh` at the graded commit, on the real ImportWizard."
+      - "Open _acceptance/gia-so-tran-dung-don-vi/evidence/e6-1-xem-truoc-1440.png and e6-2-xem-truoc-390.png: the preview step of the import screen for a file whose price column says «Giá (nghìn đồng)». Both come from one run of `bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh anh` at the graded commit, on the real ImportWizard; at 390 the table is scrolled to the price column."
       - "Answer each question of this eval from the images only."
-    question: "Người nạp có thấy ngay máy đọc ô 4.650.000 thành 4,65 tỷ không? Chữ gốc và giá đã đọc có phân biệt được không? Ô «Cần người» có trông khác ô đã đọc không? Ở khổ 360, dòng giá đã đọc có bị cắt hay đẩy rộng trang không?"
-    expected: "Hai ảnh ở _acceptance/gia-so-tran-dung-don-vi/evidence/; ba câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
+    question: "Người nạp có đọc được ngay máy đã nhân 1.000 cho bao nhiêu ô, và làm gì nếu sai không? Có thấy ô 4.650.000 thành 4,65 tỷ không? Ô đã nhân có khác ô đọc thường không, kể cả khi không phân biệt được màu? Ô «Cần người» có trông khác hai loại ấy không? Ở khổ 390, chữ nào của ô giá hay dòng tổng bị cắt, hoặc trang có bị đẩy rộng không?"
+    expected: "Hai ảnh ở _acceptance/gia-so-tran-dung-don-vi/evidence/; bốn câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]

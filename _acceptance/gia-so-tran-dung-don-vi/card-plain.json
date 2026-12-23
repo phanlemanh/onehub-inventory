@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Khi nạp tệp, giá không còn bị ghi sai mà không ai hay khi tiêu đề cột nói một đơn vị khác đồng: máy đọc đúng, hoặc hỏi. Bước Xem trước hiện giá máy đã đọc.",
+  "feature_plain": "Khi nạp tệp, giá không còn bị ghi sai mà không ai hay khi tiêu đề cột nói một đơn vị khác đồng: máy đọc đúng, hoặc hỏi. Bước Xem trước nói rõ máy đã đọc ra giá nào.",
   "will_do": [
     {
       "id": "AC-1",
@@ -31,7 +31,11 @@
     },
     {
       "id": "AC-9",
-      "p": "Sẽ hiện dòng «đọc là 4,65 tỷ» dưới chữ gốc của ô giá ở Xem trước. Hôm nay bước này chỉ hiện chữ gốc. Đoán sai thì chọn lại đơn vị cho cả tệp, dòng ấy đổi theo (Hỏi-1)."
+      "p": "Sẽ hiện ở Xem trước, dưới chữ gốc của ô giá chỉ có số: «đọc là 4,65 tỷ», hoặc «nhân 1.000: 4,65 tỷ» chữ đậm hơn khi máy đã nhân. Hôm nay bước này chỉ hiện chữ gốc (Hỏi-1)."
+    },
+    {
+      "id": "AC-10",
+      "p": "Sẽ có một dòng tổng ở Xem trước: «Máy đã nhân 1.000 cho 246 ô giá», đếm cả tệp, kèm cách bỏ cả loạt: quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số» (Hỏi-1)."
     }
   ],
   "wont_do": [
@@ -95,7 +99,7 @@
     },
     {
       "i": 7,
-      "p": "Ba chỗ người dùng thấy giá: Xem trước, Bảng hàng, và giá chốt giữ ở lần nạp."
+      "p": "Các chỗ người dùng thấy giá: Xem trước, cả trong và ngoài 50 dòng đầu; Bảng hàng; và giá chốt giữ ở lần nạp."
     },
     {
       "i": 8,

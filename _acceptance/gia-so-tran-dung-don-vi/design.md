@@ -25,15 +25,21 @@ per month. Chữ lạ thì hỏi: thiếu một chữ chỉ tốn một câu h�
 thứ thuế, phí khác. Dữ kiện chỉ ghi vào cột khi có ô bị ảnh hưởng, vì bài đã ký đòi cột bình thường không mang dữ kiện.
 
 ## Người nạp thấy gì
-Hôm nay ô ở Xem trước vẽ chữ gốc (`import-wizard.tsx`), không màn nạp tệp nào hiện giá đã đọc. Hàng này thêm dưới chữ gốc một dòng nhỏ «đọc là 4,65 tỷ»
-ở mọi ô số trần đã thành giá, kể cả «Giá bán» ô 4.650.000 («đọc là 4,65 triệu»). Dùng hàm viết tiền có sẵn, bản giữ tới triệu đồng (`formatMoneyPrecise`). Giá lấy từ chính ô mà mọi lượt ghi dùng, không tính lại ở màn.
+Hôm nay ô ở Xem trước vẽ chữ gốc (`import-wizard.tsx`), không màn nạp tệp nào hiện giá đã đọc. Hàng này thêm:
+- Dưới chữ gốc của mọi ô số trần đã thành giá: «đọc là 4,65 tỷ», chữ nhỏ, màu phụ. Ô đã nhân: «nhân 1.000: 4,65 tỷ», màu chữ chính, đậm vừa. Câu ngắn vì cột
+  rộng 160 px, lề 12 px mỗi bên.
+- Trên bảng, cạnh các dòng tóm tắt sẵn có: «Máy đã nhân 1.000 cho N ô giá. Sai thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số».» N đếm từ các ô có lý do
+  đọc mới `price-thousand` trên cả tệp, như dòng «ô giá lệch xa» đang đếm.
+- Giá lấy từ chính ô mà mọi lượt ghi dùng, viết bằng `formatMoneyPrecise` (giữ tới triệu đồng), không tính lại ở màn.
+
+Đường lùi có sẵn, đã đọc mã: về bước một thì `choices` không bị xoá (`go`), và `unitFor` để lời người (`source: person`) đứng trên tiêu đề ở mọi cột giá.
 
 ## Chỗ sửa (ba tệp đọc ô, hai tệp màn)
 - `src/modules/imports/cell-readers.ts` — nhận số trần ở mọi cách viết; luật 2–4.
 - `src/modules/imports/column-facts.ts` — dữ kiện của cột, tính một lần trên cả tệp và đi theo mọi lượt ghi; chữ «ĐVT», «đơn vị»; tiền thuế
   và phí. Giá giữa cột phải tính bằng CÙNG hàm đọc với ô.
 - `src/modules/imports/cell-value.ts` — gọi luật mới, một chỗ.
-- `src/modules/imports/ui/import-wizard.tsx`, `ui/copy.ts` — dòng «đọc là …». Giám sát chưa mở vùng cho hai tệp này; chỉ cần cho lối (a) của Hỏi-1.
+- `src/modules/imports/ui/import-wizard.tsx`, `ui/copy.ts` — hai dòng ở ô giá và dòng tổng. Giám sát mở vùng 24/12.
 - `tests/gia-so-tran-dung-don-vi.test.ts` — ma trận viết tay.
 - Bài: `tests/db/gia-so-tran-dung-don-vi.db.test.ts` (E4), `tests/gia-so-tran-dung-don-vi-man.test.tsx` (E5), `tests/e2e/gia-so-tran-dung-don-vi.spec.ts` (E6), `tests/fixtures/nhap-excel/gia-so-tran/**`.
 
