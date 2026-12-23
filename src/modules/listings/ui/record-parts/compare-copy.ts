@@ -1,6 +1,8 @@
 // Words of the call mode's «So giá» tab (row 14b, can-cu-tra-gia), as the owner chose the «gọn» layout and the contract
 // fixed them. Concept words come from the label table through `w`; the words here are the tab's own sentences. Nothing
 // here proposes a price: the tab shows what the company has on offer and what the owner said, never what to ask.
+import { label } from "@/modules/company-config";
+
 import type { ConceptCode } from "../../../../generated/labels";
 
 import type { PercentOff } from "../../comparables";
@@ -65,6 +67,9 @@ export const COMPARE_COPY = {
         ? `${w("Unit")} này chưa có số phòng ngủ nên liệt cả ${lower(w("Building"))}. `
         : "") +
       `${w("StatusActive")} và ${w("StatusPending")} · chỉ ${lower(w("Unit"))} của sàn · tính theo ${lower(w("NetToSeller"))}`,
+    /** Row DT-9: a low-rise unit in no row; the building word's alternative names the row (DT-7 Hỏi-6). */
+    noRow: (w: Word) =>
+      `${w("Unit")} này không thuộc ${lower(label("Building", { alt: true }))} nào nên chưa có ${lower(w("Unit"))} để so.`,
     empty: (w: Word) => `${w("Building")} này chưa có ${lower(w("Unit"))} cùng loại đang chào giá.`,
     area: "m²",
     fee: (w: Word, included: boolean) => lower(w(included ? "FeeIncluded" : "FeeExcluded")),

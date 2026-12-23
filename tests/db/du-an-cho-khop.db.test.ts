@@ -780,17 +780,19 @@ describe("AC-6 · one project for many units", () => {
     "a unit given %s while a match runs keeps it, and the others are matched",
     async (_, to) => {
       const w = await open("doi_luc_khop");
-      const d = doors(w);
       const n = nonce();
       const x = await catalogWithUnits(w, `Khu X ${n}`, ["LK08-01", "LK08-02"]);
       const y = await catalogProject(w, `Khu Y ${n}`);
+      const z = await companyProject(w, w.A, `Khu Z ${n}`);
       const moved = await pendingUnit(w, w.A, "LK08-01");
       const other = await pendingUnit(w, w.A, "LK08-02");
       await w.db.owner.query(
         "update company_pending_units set subdivision_key = $1 where id = any($2::uuid[])",
         [x, [moved, other]],
       );
-      // The match has read its units and found their catalog units; a colleague saves; then the match writes.
+      // The match has read its units and found their catalog units; one is given another project; then the match writes.
+      // Written past the doors: since row NT-D the assign door waits for a match (its own case measures that), and a
+      // write that does not wait is still never matched into the project it had left.
       let saved = 0;
       const halfway: RunAs = (fn) =>
         runAs(
@@ -804,9 +806,11 @@ describe("AC-6 · one project for many units", () => {
                 if (key !== "query") return Reflect.get(target, key) as unknown;
                 return async (text: string, values?: unknown[]) => {
                   if (/update company_pending_units p set unit_key/.test(text) && saved++ === 0) {
-                    const choice =
-                      to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
-                    expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);
+                    const given = await w.db.owner.query(
+                      "update company_pending_units set subdivision_key = $2, pending_subdivision_id = $3::uuid where id = $1",
+                      to === "made" ? [moved, null, z] : [moved, y, null],
+                    );
+                    expect(given.rowCount).toBe(1);
                   }
                   return target.query(text, values);
                 };
@@ -824,6 +828,74 @@ describe("AC-6 · one project for many units", () => {
       expect(one!.unit_key, "matched into the project it had left").toBeNull();
       expect(one!.subdivision_key).toBe(to === "made" ? null : y);
       expect(two!.unit_key).not.toBeNull();
+    },
+  );
+
+  // The other half of the case above, through the door a person presses: it waits for the match, answers 200 in the end
+  // and writes the project on every unit the match left waiting. A unit the match has taken is no longer its to change.
+  it.each([
+    ["a project the company made", "made"],
+    ["another catalog project", "catalog"],
+  ] as const)(
+    "giving %s through the door while a match runs succeeds after the match, and the project is written",
+    async (_, to) => {
+      const w = await open("doi_luc_khop");
+      const d = doors(w);
+      const n = nonce();
+      const x = await catalogWithUnits(w, `Khu X ${n}`, ["LK18-01"]);
+      const y = await catalogProject(w, `Khu Y ${n}`);
+      const taken = await pendingUnit(w, w.A, "LK18-01");
+      const left = await pendingUnit(w, w.A, "LK88-01");
+      const ids = [taken, left];
+      await w.db.owner.query(
+        "update company_pending_units set subdivision_key = $1 where id = any($2::uuid[])",
+        [x, ids],
+      );
+      const choice = to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
+      let given: ReturnType<typeof d.assign> | undefined;
+      let early = false;
+      const halfway: RunAs = (fn) =>
+        runAs(
+          w,
+          "CA",
+          w.A,
+        )((c) =>
+          fn(
+            new Proxy(c, {
+              get(target, key) {
+                if (key !== "query") return Reflect.get(target, key) as unknown;
+                return async (text: string, values?: unknown[]) => {
+                  if (/update company_pending_units p set unit_key/.test(text) && !given) {
+                    given = d.assign("LA", { ids, ...choice });
+                    early = await Promise.race([
+                      given.then(() => true),
+                      new Promise<boolean>((r) => setTimeout(() => r(false), 500)),
+                    ]);
+                  }
+                  return target.query(text, values);
+                };
+              },
+            }),
+          ),
+        );
+      await matchPendingUnits(halfway);
+      expect(given, "the match never reached its write").toBeDefined();
+      expect(early, "the door did not wait for the match").toBe(false);
+      const answer = await given!;
+      expect(answer.status, "the assignment did not succeed after the match").toBe(200);
+      expect(answer.body).toEqual({ assigned: 1, matched: 0, waiting: 1 });
+      const [one, two] = await pendingRows(w, ["LK18-01", "LK88-01"]);
+      expect(one!.unit_key).not.toBeNull();
+      expect(one!.subdivision_key).toBe(x);
+      const made = await w.db.owner.query<{ id: string }>(
+        "select id::text from company_pending_subdivisions where company_id = $1 and name = $2",
+        [w.A, `Khu Z ${n}`],
+      );
+      expect(two, "the project was not written").toMatchObject(
+        to === "made"
+          ? { unit_key: null, subdivision_key: null, pending_subdivision_id: made.rows[0]!.id }
+          : { unit_key: null, subdivision_key: y, pending_subdivision_id: null },
+      );
     },
   );
 

@@ -1,0 +1,119 @@
+{
+ "feature_plain": "Đầu chủ tìm, mở và nạp được căn thấp tầng của dự án không chia dãy, như mọi căn thấp tầng khác.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ nhận danh mục có căn không thuộc dãy nào: mỗi căn đứng dưới phân khu của nó, không có phân khu thì dưới dự án."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ luật cũ của danh mục: căn hộ vẫn phải có toà, căn có dãy vẫn phải đủ thông tin dãy."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ tìm ra đúng căn khi biết mã và dự án, dù gõ chữ thường hay thừa khoảng trắng. Chưa biết dự án thì nói cần dự án."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ đọc mã căn hộ và mã căn có dãy y như hôm nay."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ tự khớp căn đang chờ của sàn khi đã biết dự án. Mã không rõ thuộc căn nào thì hỏi người, không tự gắn."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ tìm được bằng mã đủ hoặc số căn, rồi mở hồ sơ đủ trường của căn thấp tầng, không có dòng Dãy trống."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ giữ dữ liệu các sàn tách nhau như hôm nay."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Chặn cả lần nạp khi tệp danh mục sai, nói rõ lý do, và nạp lại cùng tệp thì không sinh căn thứ hai."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG để căn lẫn nơi: mỗi mục trên cây mở ra đúng căn của nơi ấy, và nhóm theo Toà tách theo phân khu hoặc dự án."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ KHÔNG đưa mã căn vào phần gửi cho khách, và không để dấu gạch thừa ở chỗ dãy trống."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không tạo danh mục thật cho dự án nào; đó là việc riêng, cần nguồn anh duyệt."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không đọc dãy có gạch hay số căn trên ba chữ số thành dãy; các căn ấy nạp được như căn không có dãy."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không so giá theo phân khu cho căn không có dãy."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không nhận tên đường và kích thước lô từ tệp danh mục."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không chuyển một căn đã nạp từ không có dãy sang có dãy."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không làm cách thêm căn bằng chỉ vị trí; việc đó thuộc hàng DT-6."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Các kiểu mã: có dãy, nhiều phần, trông như có dãy, trông như căn hộ, và các kiểu gõ lệch. Đối chiếu với bảng khuôn mã trong thiết kế."
+  },
+  {
+   "i": 1,
+   "p": "Các chỗ đứng: có phân khu, phân khu có cả dãy, không có phân khu."
+  },
+  {
+   "i": 2,
+   "p": "Các đường căn đi vào: tệp danh mục, gán dự án, nạp tệp, và sau mỗi lần nạp danh mục."
+  },
+  {
+   "i": 3,
+   "p": "Mọi chỗ sản phẩm đang đọc tên dãy, từ Bảng hàng tới phần gửi cho khách; đã dò trên toàn bộ mã ngày 22/12."
+  },
+  {
+   "i": 4,
+   "p": "Mười tiêu chí phủ hết các tổ hợp cần cho lần này."
+  },
+  {
+   "i": 5,
+   "p": "Sáu việc để sau. Không bao giờ làm: dãy giả trong danh mục, và đoán dãy từ hình dạng mã."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Thiếu cách xử một mã vừa là căn hộ của dự án này, vừa là căn không dãy của dự án kia. Đã thêm: máy hỏi người, không tự gắn."
+  },
+  {
+   "i": 1,
+   "p": "Cách nhóm mới áp cả cho căn hộ đang chờ mà câu hỏi không nói, và địa chỉ đã lưu chưa được đo. Đã nói rõ ở Hỏi-3 và thêm phép đo."
+  },
+  {
+   "i": 2,
+   "p": "Hứa về phần khách nhận mà không phép đo nào mở phần ấy. Đã thêm bước mở «Gửi cho khách» và đọc nội dung."
+  },
+  {
+   "i": 3,
+   "p": "Mã đã nạp thì không đổi được mà thẻ chưa nói. Đã nói ở Hỏi-4 và thêm ca nạp lại chỉ khác hoa thường. Không gắn nhãn khó đảo, vì hàng này không nạp căn thật nào."
+  },
+  {
+   "i": 4,
+   "p": "Hỏi-2 và Hỏi-4 dễ hiểu nhầm là sẽ có ngay tên đường và căn thật. Đã nói thẳng phần chưa có."
+  }
+ ]
+}

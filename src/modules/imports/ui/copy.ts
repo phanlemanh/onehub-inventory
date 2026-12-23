@@ -131,9 +131,11 @@ export const IMPORT_COPY = {
   moreRows: (n: number) => `và ${n} dòng nữa`,
   rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
   /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
-  splitTitle: "Ô máy tách thành nhiều phần",
+  splitTitle: "Chữ của ô đi vào đâu",
   splitHow:
-    "Phần đọc được vào trường của cột, phần còn lại vào ghi chú; chữ báo đã bán chỉ thành đề xuất.",
+    "Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.",
+  /** A yes-or-no cell that gives no answer: its field gets nothing, and its words go to the note. */
+  fieldBlank: (field: string) => `${field} để trống — ô không ghi có hay không`,
   /** One part of a split cell and where it goes. */
   partTo: (part: string, where: string) => `«${part}» vào ${where}`,
   toNote: "ghi chú",
@@ -158,12 +160,14 @@ export const IMPORT_COPY = {
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */
   learnedItem: (item: LearnedItem) => `${label(item.concept)}: ${item.name}`,
   undo: `Hoàn tác ${word("ImportRun")}`,
+  undoing: "Đang hoàn tác…",
   undone: `Đã hoàn tác ${word("ImportRun")}.`,
   undoneShort: "đã hoàn tác",
   undoneKept: (codes: string[]) =>
     `Đã hoàn tác ${word("ImportRun")}. Còn ${codes.length} ${word("Unit")} chưa gỡ vì đã có người sửa sau ${word("ImportRun")}: ${codes.join(", ")}.`,
   undoFailed: `Chưa gỡ ${word("Unit")} nào — máy chủ chưa hoàn tác được. ${label("ImportRun")} vẫn còn nguyên.`,
   undoOffline: `Chưa gỡ ${word("Unit")} nào — mất kết nối mạng. ${label("ImportRun")} vẫn còn nguyên.`,
+  undoBusy: `Chưa gỡ ${word("Unit")} nào — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Thử lại sau ít phút.`,
   keptCells: (n: number) => `${n} ô giữ chữ gốc của tệp`,
   /** Rows left out because their unit code names several units and nobody chose one (VP11 S4-r2, G-2811-84). */
   notCreated: (n: number) =>
@@ -177,9 +181,11 @@ export const IMPORT_COPY = {
   retry: "Thử lại",
   changed: `Dữ liệu của ${word("Company")} vừa đổi — xem lại trước khi áp.`,
   failed: "Chưa ghi được — lỗi máy chủ.",
+  /** Another import of the company held the units longer than this one waits (company-config, match-hold.ts). */
+  busy: `Chưa ghi gì — ${word("Company")} đang có ${word("ImportRun")} khác chạy. Bấm Áp lại sau ít phút.`,
   /** A batch stopped the writing part way: what is written stays, «Thử lại» writes the rest on the same import. */
-  batchStopped: (written: number, total: number, offline: boolean) =>
-    `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
+  batchStopped: (written: number, total: number, offline: boolean, busy = false) =>
+    `Đã ghi ${written}/${total} dòng; phần còn lại chưa ghi — ${offline ? "mất kết nối mạng" : busy ? `${word("Company")} đang có ${word("ImportRun")} khác chạy` : "lỗi máy chủ"}. Bấm Thử lại để ghi tiếp.`,
   /**
    * Row NT-B (S4-r1 t1/t3): a batch refused as a changed table — in practice an import opened before migration 036, whose
    * columns were never pinned. «Thử lại» would be refused again, so the person loads the file again instead.
