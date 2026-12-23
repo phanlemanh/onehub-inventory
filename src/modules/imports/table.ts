@@ -370,6 +370,13 @@ const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
   ...(before.names ? { names: before.names } : {}),
 });
 
+/**
+ * A formula's error stays as it was read whatever a rule of its row says (row NT-H, AC-1): it is no word of the file, so
+ * nothing is asked about it, and the import's record keeps it. A rule that writes over a cell already read asks this first,
+ * unless only a cell with a value or a split can reach it.
+ */
+const isErrorCell = (cell: CellMark) => cell.why === FORMULA_ERROR_MARK.why;
+
 /** A row's note and signal, as its outcome carries them. */
 function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "proposal"> {
   const note = noteOf(row);
@@ -580,8 +587,10 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         choice: choices.values[valueKey(c.index, text)],
       });
     });
-    // What the file's status column says, before the rules below change the cell.
-    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    // What the file's status column says, before the rules below change the cell. A formula's error says nothing (row
+    // NT-H, AC-1): it is never against the row's sale word, asks nothing and stays on the record as written.
+    const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);
+    let written = statusSpeaks && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     // Row NT-S: the reason a person gave for this row, read only where the file gives none (AC-7).
@@ -608,7 +617,8 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       } else if (ctx.listed.has(id)) {
         fate = "listed";
         for (let i = 0; i < row.length; i += 1)
-          if (i !== unitAt && (raw[i] ?? "").trim() !== "") row[i] = asksAs("already-listed");
+          if (i !== unitAt && (raw[i] ?? "").trim() !== "" && !isErrorCell(row[i]!))
+            row[i] = asksAs("already-listed");
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
@@ -632,10 +642,11 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       sold.cells += row.filter((c) => c.split?.signal === "sold").length;
       if (against) sold.against.push(r);
       // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
-      // row's own status cell asks, for that row alone (Q11).
+      // row's own status cell asks, for that row alone (Q11). A formula's error there asks nothing: the proposal, not taken,
+      // still names the row among those against it.
       const accepted = choices.proposals?.sold === true;
       if (accepted && against) {
-        if (statusAt >= 0) {
+        if (statusSpeaks) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
@@ -761,8 +772,10 @@ export function keptCellsOf(
       if (col.target && "skip" in col.target) return;
       const cell = cells[j]!;
       const why = (w: string) => out.push({ row: r, col: j, why: w });
-      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
-      if (cell.why === "formula-error") return why("formula-error");
+      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7). The stack cell of a code
+      // refused for an error in its tower or floor column holds no error itself: it is one more cell of a row left out.
+      if (cell.why === "formula-error")
+        return why(isFormulaError(text) ? "formula-error" : "row-not-created");
       // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
       if (cell.why === "field-overflow") return why("field-overflow");
       // A row of words is kept whole (row NT-D): it says what the rows under it are about, and makes no unit.
