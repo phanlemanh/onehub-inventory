@@ -1,0 +1,16 @@
+---
+slug: e2e-cho-tieu-diem-va-dung
+at: 2026-12-21T23:34:53Z
+verdict: findings
+p0: 1
+p1: 4
+p2: 0
+---
+## Findings
+| Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
+|---|---|---|---|---|---|
+| P0 | contract | Out of scope nêu việc ghim lại bảy hồ sơ đã ký có eval chạy bốn tệp này là chờ giám sát quyết, mà sổ không có dòng nào cho lựa chọn ấy. | Cổng Phạm vi duyệt mà không thấy bảy hồ sơ sẽ không được ghim lại; người ký Gate 2 gặp điều này lần đầu, hoặc máy tự chọn mặc định không ai đồng ý. | Một dòng sổ S1 ghi người quyết, câu Hỏi và mặc định; thẻ Cổng 1 nêu tên bảy hồ sơ. | fixed: giám sát đã trả lời lối (a) ngày 22/12; dòng descope có can_cu đã ghi vào sổ, Out of scope nêu tên bảy hồ sơ và điều kiện chạy lưới trước-gộp với --base origin/main mới nhất trước khi đẩy và trước lượt chấm. Eval liệt hồ sơ hoãn: rejected, lưới trước-gộp của kho đã làm đúng việc ấy và giám sát đặt nó làm điều kiện. |
+| P1 | evals | E2, E4 chỉ nhận lời chờ theo tên hàm; không đo ruột lời chờ là quan hệ tiêu điểm; E6 không cấm waitForTimeout. | Hàm chờ viết thành một giấc ngủ cố định vẫn mang đúng tên, E1, E3, E5 xanh dưới mức tiêm 150 ms, E2, E4, E6 xanh. | Đọc thân hàm đòi toBeFocused trên đúng phần tử, cấm waitForTimeout, thêm mức tiêm thứ hai. | fixed: AC-2, AC-3, AC-4 và E2, E4 đòi ruột lời chờ có toBeFocused trên đúng phần tử (lời báo: data-mounted true và độ mờ 1) và không có waitForTimeout hay setTimeout, kèm đối chứng đỏ thân hàm là giấc ngủ; E6 cấm waitForTimeout và setTimeout ở dòng thêm. Mức tiêm thứ hai: rejected, ca phim-giu-nguyen có lời chờ trình sửa 1 s của chính nó (dòng 73) nên mức trễ lớn làm đỏ vì lý do ngoài hàng; đo ruột hàm đã chặn bản giấc ngủ. |
+| P1 | evals | E6 chỉ so dòng chứa expect( và không giữ chuỗi AxeBuilder. | Thêm .exclude hay .disableRules vào AxeBuilder, hoặc đổi dòng matcher dưới await expect(, E5 và E6 vẫn xanh. | So nguyên câu expect tới dấu chấm phẩy, so nguyên chuỗi AxeBuilder tới .analyze(), đối chứng đỏ. | fixed: AC-6 và E6 so nguyên câu expect kể cả nhiều dòng và ngoài chú thích, so nguyên chuỗi new AxeBuilder( tới .analyze(), cấm exclude( và disableRules( ở dòng thêm, mốc timeout là số lớn nhất của tệp ở gốc nhánh; đối chứng đỏ cho từng dạng. |
+| P1 | design | Luật đếm của AC-4 tự mâu thuẫn, «mở bằng phím» không có dạng cú pháp, và lớp axe ghi một chỗ mà chưa đếm trên tệp thật. | Đếm theo câu chữ ra 0 chỗ nên E4 đỏ trên bản đúng, hoặc luật bị nới sau khi nhìn tệp; một AxeBuilder khác trong ba tệp làm bảng sai. | Viết luật theo cú pháp, chạy trên gốc nhánh, ghi số đếm thật. | fixed: design viết lại ba luật theo cú pháp (câu lệnh, cái gì được chen giữa), đếm tay trên gốc nhánh ed6dea59b: lớp A 3, lớp B 2, lớp C 5; bảng thành mười dòng, gồm AxeBuilder thứ hai ở sua-tren-o.spec.ts:322 (bốn lời gọi check, đã có shown trước) và cặp Escape–Escape dòng 336 được miễn có lý do; E4 ghim số đếm gốc nhánh và có đối chứng đỏ mở bằng .press(Enter) không qua hàm. |
+| P1 | evals | AC-7 chỉ chạy hai ca e2e ở khổ 1440. | Ở khổ hẹp lời chờ tiêu điểm có thể hết giờ và ca đỏ trên CI sau khi gộp mà E7 vẫn xanh. | Chạy mỗi ca ở mọi khổ cấu hình, danh sách lấy từ --list. | fixed: AC-7 và E7 chạy mỗi ca ở mọi khổ mà cấu hình kho chạy nó, danh sách lấy từ playwright test --list, thêm hai lượt ở 1440 cho hai ca e2e; bỏ qua chỉ được tính khi chính ca tự bỏ qua theo khổ. |
