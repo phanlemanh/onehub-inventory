@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: ci-bai-db-ba-luong
-verdict: PENDING-JUDGMENT
+verdict: REJECT
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: b86804b5e4b263d973872ec68dab062fe3a36600
+verified_commit: 6e42d44b175d1617732603f755df5f35356d7218
 human_signoff:
 ---
 
@@ -15,20 +15,20 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh này không gắn eval nào, nên `failed_evals` để trống. Tám eval đều đạt: bốn eval chạy lại ở round này (E3, E4, E6, E8), bốn eval mang sang từ round 1 (E1, E2, E5, E7).
+
+`make check` dừng ở bước `typecheck`, chạy trên Mini M6-01 (khe phu-2). Lỗi nằm trong `.next/types/validator.ts`, tệp này trỏ tới trang `settings/zalo` và các route `api/v1/messaging`. Cây đang chấm không có các tệp ấy. Nhiều khả năng đó là phần sinh ra còn sót trong bản checkout của máy phụ từ một cây khác; điều này chưa được kiểm trên máy ấy. Các bước đứng sau `typecheck` trong lệnh này chưa có kết quả ở round này.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | script | PASS |
-| E2 | AC-2 | script | PASS |
+| E1 | AC-1 | script | PASS (mang từ vòng 1) |
+| E2 | AC-2 | script | PASS (mang từ vòng 1) |
 | E3 | AC-3 | script | PASS |
 | E4 | AC-4 | script | PASS |
-| E5 | AC-5 | script | PASS |
+| E5 | AC-5 | script | PASS (mang từ vòng 1) |
 | E6 | AC-6 | script | PASS |
-| E7 | AC-7 | script | PASS |
+| E7 | AC-7 | script | PASS (mang từ vòng 1) |
 | E8 | AC-8 | script | PASS |
-
-Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC-4, mức low: `make bai-do` vẫn kết luận đạt trọn khi một nửa không có báo cáo) và chín mục ngoài hợp đồng, ghi đầy đủ ở `review-findings.md`.
 
 ## Evidence
 
@@ -38,8 +38,9 @@ Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T16:05:04Z
+  carried_from_round: 1
   output: |
-    vitest.sh: HP-1 ok (tests/ci-db.test.ts: 12 passed | 25 skipped (37), exit 0)
+    carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E2
   run_id: minted-ci-bai-db-ba-luong-E2-r1
@@ -47,26 +48,27 @@ Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T16:05:04Z
+  carried_from_round: 1
   output: |
-    vitest.sh: HP-2 ok (tests/ci-db.test.ts: 9 passed | 28 skipped (37), exit 0)
+    carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E3
-  run_id: minted-ci-bai-db-ba-luong-E3-r1
+  run_id: minted-ci-bai-db-ba-luong-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
   output: |
     vitest.sh: HP-3 ok (tests/ci-yml-patch.test.ts: 5 passed | 99 skipped (104), exit 0)
 
 - eval: E4
-  run_id: minted-ci-bai-db-ba-luong-E4-r1
+  run_id: minted-ci-bai-db-ba-luong-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
   output: |
-    vitest.sh: HP-4 ok (tests/dem-giao-nhan.test.ts: 9 passed | 21 skipped (30), exit 0; tests/bai-do.test.ts: 5 passed | 7 skipped (12), exit 0)
+    vitest.sh: HP-4 ok (tests/dem-giao-nhan.test.ts: 9 passed | 21 skipped (30), exit 0; tests/bai-do.test.ts: 11 passed | 7 skipped (18), exit 0)
 
 - eval: E5
   run_id: minted-ci-bai-db-ba-luong-E5-r1
@@ -74,15 +76,16 @@ Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T16:05:04Z
+  carried_from_round: 1
   output: |
-    vitest.sh: HP-5 ok (tests/ci-db-chia-phan.test.ts: 8 passed | 54 skipped (62), exit 0)
+    carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E6
-  run_id: 51326068555
+  run_id: 51389707778
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/luot-ci.mjs
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
   output: |
     luot-ci: ok
 
@@ -92,34 +95,42 @@ Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T16:05:04Z
+  carried_from_round: 1
   output: |
-    vitest.sh: HP-7 ok (tests/dem-giao-nhan.test.ts: 5 passed | 25 skipped (30), exit 0)
+    carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E8
-  run_id: minted-ci-bai-db-ba-luong-E8-r1
+  run_id: minted-ci-bai-db-ba-luong-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
   output: |
-    khong-noi: ok, 38 files changed, nothing loosened
+    khong-noi: ok, 43 files changed, nothing loosened
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-ci-bai-db-ba-luong-SUITE-make_check-r1
-  exit_code: 0
-  verified_at: 2026-12-23T16:05:04Z
+  run_id: minted-ci-bai-db-ba-luong-SUITE-make_check-r2
+  exit_code: 2
+  verified_at: 2026-12-23T18:19:59Z
+  output: |
+    .next/types/validator.ts(347,39): error TS2307: Cannot find module '../../src/app/(app)/settings/zalo/page.js' or its corresponding type declarations.
+    .next/types/validator.ts(355,69): error TS2344: Type '__InvalidParamMatchingKeys' does not satisfy the constraint 'never'.
+    .next/types/validator.ts(841,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/channel/code/route.js' or its corresponding type declarations.
+    .next/types/validator.ts(881,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/service/route.js' or its corresponding type declarations.
+    make: *** [typecheck] Error 2
+    may-phu-xuat-xu: Mini M6-01 phu-2
 
 - cmd: npm run build
-  run_id: minted-ci-bai-db-ba-luong-SUITE-build-r1
+  run_id: minted-ci-bai-db-ba-luong-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-ci-bai-db-ba-luong-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-ci-bai-db-ba-luong-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-23T16:05:04Z
+  verified_at: 2026-12-23T18:19:59Z
 
 ## Known limits
 
@@ -129,30 +140,28 @@ Các eval máy đều đạt. Rà soát còn một lỗi trong hợp đồng (AC
 
 ## Ngoài hợp đồng
 
-- Phép đo E8 (khong-noi.mjs) đỏ oan trên mọi nhánh mở sau khi hàng này vào main
-- E6 bỏ qua số lần chạy: lượt CI đã lưu là lần 2, sau khi bai-db-1 đỏ ở lần 1
-- PR chia CI kèm một sửa đổi không liên quan ở bài trình duyệt của DT-9
-- Import trùng cùng một module trong hai tệp bài
-- Đối chứng của E6 không phân biệt hai nửa
-- Ba nhánh đỏ của judge() trong E6 không có đối chứng
-- Cảnh báo «thieu bao cao» của bai-do không được kiểm khi đủ cả hai nửa
-- Báo cáo nửa «xanh» trong một ca của bai-do viết tay
-- Ca «đúng 65 phút thì không cảnh báo» chỉ có khẳng định âm tính
+- Chú thích đầu bai-do.sh còn nêu luật mã thoát cũ, trái với hành vi vừa sửa
+- Chữ trên thẻ nêu 70,7 phút là của lượt CI cũ, không phải lượt đang lưu làm bằng chứng
+- bai-do vẫn kết luận «khong co bai do» khi cả hai nửa bài cơ sở dữ liệu không để lại báo cáo đọc được
+- khong-noi.mjs (E8) có ba nhánh đỏ của AC-8 không có đối chứng nào
+- Đối chứng «puts an old line back» chỉ thử một trong ba dòng cũ của ci.yml
+- (r1) Phép đo E8 (khong-noi.mjs) đỏ oan trên mọi nhánh mở sau khi hàng này vào main
+- (r1) E6 bỏ qua số lần chạy: lượt CI đã lưu là lần 2, sau khi bai-db-1 đỏ ở lần 1
+- (r1) PR chia CI kèm một sửa đổi không liên quan ở bài trình duyệt của DT-9
+- (r1) Import trùng cùng một module trong hai tệp bài
+- (r1) Đối chứng của E6 không phân biệt hai nửa
+- (r1) Ba nhánh đỏ của judge() trong E6 không có đối chứng
+- (r1) Cảnh báo «thieu bao cao» của bai-do không được kiểm khi đủ cả hai nửa
+- (r1) Báo cáo nửa «xanh» trong một ca của bai-do viết tay
+- (r1) Ca «đúng 65 phút thì không cảnh báo» chỉ có khẳng định âm tính
 
 ## Analyst
 
-none — không eval nào được ghi là xanh trên cả hai phía. Mọi eval có baseline n-a, nên lượt này chưa đo được eval nào phân biệt so với mã cũ.
+carried từ round 1 — baseline không đo lại round này
 
-Baseline khong do
+Không eval nào được ghi là xanh trên cả hai phía. Mọi eval có baseline n-a, nên chưa đo được eval nào phân biệt so với mã cũ.
 
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-1: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-2: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-3: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-4: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-5: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- node _acceptance/ci-bai-db-ba-luong/rang/luot-ci.mjs: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/luot-ci.mjs co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-7: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/vitest.sh co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
-- node _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs: bo qua baseline: tep _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs co o cay dang kiem nhung chua co o merge-base fc61af88654a9b7d658828f801fdb96072f2aa57 — eval moi, chay tren code cu khong phan biet gi
+Baseline không đo: ở round 1, các tệp lệnh của cả tám eval chưa có trên merge-base fc61af88654a9b7d658828f801fdb96072f2aa57. Đây là eval mới, chạy trên mã cũ không phân biệt được gì.
 
 ## Variance
 
@@ -161,3 +170,4 @@ none — không eval nào chạy nhiều lần với kết quả lẫn lộn.
 ## Iterations
 
 Round 1: không eval nào trượt. Rà soát ghi một lỗi trong hợp đồng (AC-4) và chín mục ngoài hợp đồng.
+Round 2: tám eval đạt (bốn chạy lại, bốn mang sang). `make check` không đạt ở bước `typecheck` vì `.next/types` trỏ tới tệp không có trong cây. Rà soát không ghi lỗi trong hợp đồng, thêm năm mục ngoài hợp đồng.
