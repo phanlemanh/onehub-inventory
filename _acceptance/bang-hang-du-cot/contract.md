@@ -124,5 +124,6 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
   - `tests/e2e/dan-tu-excel.spec.ts`, `tests/e2e/sheet.spec.ts`, `tests/e2e/bang-hang-keo-gian-cot.spec.ts`,
     `tests/e2e/ho-so-du-thong-tin.spec.ts`, `tests/e2e-db/lop-rieng.spec.ts`: danh sách tiêu đề và số ô lọc.
   - `tests/inventory.test.tsx` ghim tám cột đã duyệt: không đổi.
-- Hàng thêm một khai báo tuỳ chọn ở `src/components/candidate/` (thứ tự của danh sách lọc, chỗ cho chấm ở cột có bảng chữ). Đó là
-  phần chung của mọi lưới nên cần giám sát cho phép trước khi chạm (luật 31).
+- Phần chung của mọi lưới chỉ sửa hai tệp: `src/components/candidate/column-kind.ts` và `src/components/candidate/data-region.tsx`. Thêm
+  hai khai báo tuỳ chọn cho cột: thứ tự của danh sách lọc, chỗ chừa cho chấm. Cột không khai thì y như trước, E11 chứng điều đó.
+  Giám sát xét việc sửa hai tệp này khi soi trang Cổng Phạm vi (G-1912-516).
