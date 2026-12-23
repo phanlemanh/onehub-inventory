@@ -80,6 +80,6 @@ Căn hộ cao tầng không nằm trong hàng này: mã của chúng gắn thẳ
 
 ## Notes
 
-- Mã bắt đầu sau khi NT-S (#417) vào nhánh chính, vì hai hàng cùng sửa `src/modules/imports/store.ts`. NT-H cũng sửa tệp ấy: ghép thử với NT-H
-  trước khi viết mã.
+- Mã viết trên nhánh chính `fc61af886`, không chờ NT-S (#417): hai hàng cùng sửa `src/modules/imports/store.ts` nhưng ghép thử không xung đột, hàng
+  nào xong sau thì ghép lại. Trước vòng chấm đầu: ghép thử với #418, DT-6 (#423) và NT-H.
 - Trước khi đẩy: chạy trọn `tests/db`.

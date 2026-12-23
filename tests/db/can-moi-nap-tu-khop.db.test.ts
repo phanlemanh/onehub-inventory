@@ -1,0 +1,671 @@
+// Record can-moi-nap-tu-khop: a low-rise unit an import makes is matched to the catalog as the import ends, with no press.
+// On this lane's Postgres, through the real doors: preview, open, batch, undo. No case writes a matched unit by hand: a
+// match is always the product's own. One describe per eval; the red sentences of evals.yaml are the messages here.
+import { appendFileSync } from "node:fs";
+import pg from "pg";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { recordsOf, rowsOf as gridOf } from "@/app/(app)/inventory-view";
+import { label } from "@/modules/company-config";
+import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
+import { holdMatches } from "@/modules/company-config/server";
+import { addPendingUnit, type RunAs } from "@/modules/company-config/store";
+import { openDoor } from "@/modules/identity/action-door";
+import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
+import type { LoginDeps } from "@/modules/identity/login";
+import type { ActionName } from "@/modules/identity/permissions";
+import { captureSender } from "@/modules/identity/sender";
+import { withCompany } from "@/modules/identity/with-company";
+import { NO_CHOICES } from "@/modules/imports";
+import { createImportsHandlers } from "@/modules/imports/imports-http";
+import type { LearnedItem } from "@/modules/imports/learned";
+import { BATCH_ROWS } from "@/modules/imports/server";
+import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { createListingsHandlers } from "@/modules/listings/listings-http";
+
+import { asPerson, dropWorld, world, type Person } from "./bang-quyen-world";
+
+const ORIGIN = "http://127.0.0.1:3486";
+const SONG = { choice: { subdivisionKey: "mau-song" }, name: "Khu đô thị Sông Mẫu" };
+type Project = { choice: Record<string, string>; name: string };
+
+/** Rows of a file, each with the project its group says; null for a row nothing says a project of. */
+interface Sheet {
+  rows: [code: string, price: string][];
+  projects: (Project | null)[];
+}
+const sheetOf = (codes: readonly string[], project: Project | null = SONG, price = "5,2 tỷ") => ({
+  rows: codes.map((c): [string, string] => [c, price]),
+  projects: codes.map(() => project),
+});
+const two = (n: number) => String(n).padStart(2, "0");
+/** Forty houses to a row: NA01-01, NA01-02 … */
+const codesOf = (n: number, block: string) =>
+  Array.from(
+    { length: n },
+    (_, i) => `${block}${two(Math.floor(i / 40) + 1)}-${two((i % 40) + 1)}`,
+  );
+
+/** One company with two projects of the catalog and no house in them, its doors and what its people do through them. */
+async function office(suffix: string) {
+  const w = await world(`tu_khop_${suffix}`);
+  const sent = captureSender();
+  const deps: LoginDeps = { pool: w.pool, secret: "test-secret-tu-khop", sender: sent.sender };
+  const auth = createAuthHandlers(() => deps);
+  const door = (r: Request, action: ActionName) => openDoor(() => w.pool, tokenFrom(r), action);
+  const h = createImportsHandlers({ door, withCompany });
+  const listings = createListingsHandlers({ door, withCompany });
+  const adding = createAddListingHandlers({ door, withCompany });
+  const layer = createCompanyLayerHandlers({ door, withCompany });
+  const sql = async <T extends Record<string, unknown>>(text: string, values: unknown[] = []) =>
+    (await w.db.owner.query<T>(text, values)).rows;
+  await sql(
+    `insert into catalog_nodes (slug, name, node_type, subdivision_slug) values
+       ('mau-song', 'Khu đô thị Sông Mẫu', 'project', null), ('mau-doi', 'Khu đô thị Đồi Mẫu', 'project', null)`,
+  );
+
+  const request = (path: string, method: string, body?: unknown, cookie?: string) =>
+    new Request(`${ORIGIN}/api/v1/${path}`, {
+      method,
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const cookies = new Map<Person, string>();
+  const cookieOf = async (who: Person) => {
+    const known = cookies.get(who);
+    if (known) return known;
+    const email = w.email[who];
+    await auth.requestCode(request("auth/code", "POST", { email }));
+    const otp = [...sent.sent]
+      .reverse()
+      .find((m) => m.email === email)
+      ?.text.match(/\b\d{6}\b/)?.[0];
+    const res = await auth.verifyCode(request("auth/session", "POST", { email, code: otp }));
+    const cookie = (res.headers.get("set-cookie") ?? "").split(";")[0]!;
+    cookies.set(who, cookie);
+    return cookie;
+  };
+  const post = async (path: string, body: unknown, who: Person = "LA") =>
+    request(path, "POST", body, await cookieOf(who));
+  const sound = async (res: Response, status = 200) => {
+    expect(res.status, await res.clone().text()).toBe(status);
+    return (await res.json()) as Record<string, unknown>;
+  };
+
+  let made = 0;
+  const key = (kind: string) => `${kind}_${String((made += 1)).padStart(26, "0")}`;
+  const rows = new Map<string, string>();
+  /** The catalog gets one house of a project, the way a load writes it; `again` is one more house of that code. */
+  const house = async (project: string, code: string, kind = "Townhouse", again = "") => {
+    const [row, number] = code.split("-") as [string, string];
+    const at = `${project}/${row}${again}`;
+    if (!rows.has(at)) {
+      rows.set(at, key("bld"));
+      await sql(
+        `insert into catalog_buildings (building_key, subdivision_key, building_name, upi) values ($1, $2, $3, $4)`,
+        [rows.get(at), project, row, `urn:onehub:upi:thu:${at}`],
+      );
+    }
+    const unit = key("unt");
+    await sql(
+      `insert into catalog_units (unit_key, upi, subdivision_key, building_key, building_name, unit_number,
+                                  property_type, property_sub_type, low_rise_type, stories)
+       values ($1, $2, $3, $4, $5, $6, 'Residential', $7, 'Attached', 3)`,
+      [unit, `urn:onehub:upi:thu:${at}-${number}`, project, rows.get(at), row, number, kind],
+    );
+    await sql(
+      `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, $3)`,
+      [unit, `${project}/${code}`, `mau${again}`],
+    );
+    return { unit, upi: `urn:onehub:upi:thu:${at}-${number}` };
+  };
+
+  /** The table as the screen sends it: the headers, the choices and what the file was said to be about. */
+  const told = (t: Sheet) => ({
+    headers: [label("Unit"), label("ListPrice")],
+    choices: NO_CHOICES,
+    about: {
+      origin: {
+        fileName: "bang.xlsx",
+        sheets: [{ name: "Trang tính1", from: 0, to: t.rows.length, titleRows: [] }],
+      },
+      contexts: t.projects.flatMap((project, r) =>
+        project ? [{ scope: "group", from: r, to: r + 1, source: "person", project }] : [],
+      ),
+    },
+  });
+  const preview = async (t: Sheet, who: Person = "LA") =>
+    (await sound(
+      await h.preview(await post("imports/preview", { ...told(t), rows: t.rows }, who)),
+    )) as unknown as { counts: Record<string, number>; createCount: number };
+  const open = async (t: Sheet, who: Person = "LA") => {
+    const m = await preview(t, who);
+    const body = {
+      ...told(t),
+      rows: t.rows,
+      fileName: "bang.xlsx",
+      sheetName: "Trang tính1",
+      listAgentUserId: w.id.LA,
+      expected: { ...m.counts, createCount: m.createCount },
+    };
+    return (await sound(await h.open(await post("imports", body, who)), 201))["id"] as string;
+  };
+  const batch = async (id: string, t: Sheet, b: number, who: Person = "LA") => {
+    const from = b * BATCH_ROWS;
+    const body = {
+      ...told(t),
+      rows: t.rows.slice(from, from + BATCH_ROWS),
+      batchNo: b,
+      rowOffset: from,
+      last: from + BATCH_ROWS >= t.rows.length,
+    };
+    return h.batch(await post(`imports/${id}/batches`, body, who), id);
+  };
+  /** The whole import as the screen does it; what the last batch answers with. */
+  const load = async (t: Sheet, who: Person = "LA") => {
+    const id = await open(t, who);
+    let last: Record<string, unknown> = {};
+    for (let b = 0; b * BATCH_ROWS < t.rows.length; b += 1)
+      last = await sound(await batch(id, t, b, who));
+    return { id, learned: (last["learned"] ?? []) as LearnedItem[] };
+  };
+  const undo = async (id: string) =>
+    void (await sound(await h.undo(await post(`imports/${id}/undo`, {}), id)));
+  const press = async () =>
+    void (await sound(await layer.match(await post("company-layer/pending-units/match", {}))));
+  const add = async (unit: unknown) =>
+    void (await sound(await adding.add(await post("listings", { unit })), 201));
+
+  /** The listing on offer of a waiting code, and one change of it through its own door. */
+  const listingOf = async (code: string) =>
+    (
+      await sql<{ id: string; version: number }>(
+        `select l.id::text, l.version from listings l join listing_pending_units x on x.listing_id = l.id
+           join company_pending_units p on p.id = x.pending_unit_id
+          where p.raw_code = $1 and p.company_id = $2 and x.open`,
+        [code, w.A],
+      )
+    )[0]!;
+  const change = async (code: string, body: unknown) => {
+    const { id, version } = await listingOf(code);
+    await sound(
+      await listings.change(
+        request(`listings/${id}`, "PATCH", { version, change: body }, await cookieOf("LA")),
+        id,
+      ),
+    );
+  };
+  const close = async (code: string) => {
+    const { id } = await listingOf(code);
+    await sql(
+      `update listings set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                           version = version + 1 where id::text = $1`,
+      [id],
+    );
+    await sql(`update listing_pending_units set open = false where listing_id::text = $1`, [id]);
+  };
+
+  /** The live units of a company by code: the project, who said it, and the catalog unit each is matched to. */
+  const units = async (company = w.A) =>
+    new Map(
+      (
+        await sql<{
+          code: string;
+          project: string | null;
+          said: string | null;
+          upi: string | null;
+        }>(
+          `select p.raw_code as code, coalesce(p.subdivision_key, s.name) as project, p.project_source as said, u.upi
+             from company_pending_units p left join catalog_units u on u.unit_key = p.unit_key
+             left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
+            where p.company_id = $1 and p.retired_at is null order by p.raw_code`,
+          [company],
+        )
+      ).map(({ code, ...rest }) => [code, rest]),
+    );
+  /** How many open listings stand on a catalog unit, on it or through a waiting unit matched to it. */
+  const offers = async (upi: string) =>
+    (
+      await sql<{ n: number }>(
+        `select count(distinct l.id)::int as n from listings l
+           left join listing_units d on d.listing_id = l.id and d.open and d.upi = $1
+           left join (listing_pending_units x join company_pending_units p on p.id = x.pending_unit_id
+                      join catalog_units u on u.unit_key = p.unit_key and u.upi = $1)
+                  on x.listing_id = l.id and x.open
+          where l.company_id = $2 and (d.listing_id is not null or x.listing_id is not null)`,
+        [upi, w.A],
+      )
+    )[0]!.n;
+  /** What the company sees: its listings, the rows of Bảng hàng and the records, ids and times aside. */
+  const seen = async () => {
+    const data = await asPerson(w, "LA", w.A, (c) => readInventory(c, w.id.LA));
+    const bare = (x: unknown) =>
+      JSON.parse(
+        JSON.stringify(x, (k, v: unknown) =>
+          /^(id|listingId|version|pendingUnitId|importRunId|.*At|.*Timestamp|.*Date)$/.test(k)
+            ? undefined
+            : v,
+        )
+          .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "#")
+          .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "T"),
+      ) as unknown;
+    return {
+      grid: bare(gridOf(data)),
+      records: bare(recordsOf(data, new Date("2026-12-23T00:00:00Z"))),
+      units: Object.fromEntries(await units()),
+    };
+  };
+  const runIn =
+    (companyId: string, who: Person): RunAs =>
+    (fn) =>
+      withCompany(w.pool, { userId: w.id[who], companyId }, fn);
+  return {
+    w,
+    sql,
+    house,
+    preview,
+    open,
+    batch,
+    load,
+    undo,
+    press,
+    add,
+    change,
+    close,
+    units,
+    offers,
+    seen,
+    runIn,
+    layer,
+    post,
+  };
+}
+type Office = Awaited<ReturnType<typeof office>>;
+
+const opened: Office[] = [];
+const start = async (suffix: string) => {
+  const o = await office(suffix);
+  opened.push(o);
+  return o;
+};
+afterEach(async () => {
+  for (const o of opened.splice(0)) await dropWorld(o.w);
+});
+
+const waitingOf = async (o: Office) =>
+  [...(await o.units())].filter(([, u]) => u.upi === null).map(([code]) => code);
+
+describe("E1 · an import matches the units it made", () => {
+  it("a code the catalog has once in the chosen project is matched with no press, as the button would", async () => {
+    const byImport = await start("e1a");
+    const { upi } = await byImport.house("mau-song", "LK09-01");
+    await byImport.load(sheetOf(["LK09-01"]));
+    expect((await byImport.units()).get("LK09-01")?.upi, "a unit the import made still waits").toBe(
+      upi,
+    );
+
+    const byButton = await start("e1b");
+    await byButton.load(sheetOf(["LK09-01"]));
+    expect((await byButton.units()).get("LK09-01")?.upi).toBeNull();
+    await byButton.house("mau-song", "LK09-01");
+    await byButton.press();
+    expect(await byImport.seen()).toEqual(await byButton.seen());
+  }, 120_000);
+
+  it("the learned list names the codes still waiting in the whole file, and the import remembers them all", async () => {
+    const o = await start("e1c");
+    const codes = codesOf(450, "NA");
+    // Every third code is in no catalog, so each of the three batches has both kinds.
+    const missing = codes.filter((_, i) => i % 3 === 0);
+    for (const c of codes) if (!missing.includes(c)) await o.house("mau-song", c);
+    const { id, learned } = await o.load(sheetOf(codes));
+    const named = learned.filter((x) => x.concept === "PendingUnit").map((x) => x.name);
+    expect((await waitingOf(o)).sort()).toEqual([...missing].sort());
+    expect(
+      named.filter((c) => !missing.includes(c)),
+      "a matched unit is called waiting",
+    ).toEqual([]);
+    expect([...named].sort()).toEqual([...missing].sort());
+    const [run] = await o.sql<{ n: number }>(
+      `select jsonb_array_length(learned -> 'pendingUnits')::int as n from import_runs where id::text = $1`,
+      [id],
+    );
+    expect(run!.n, "the import forgot units it made").toBe(codes.length);
+  }, 240_000);
+});
+
+describe("E2 · nothing is guessed", () => {
+  it("absent, twice, elsewhere, a project of the company, no project: five wait and the sixth is matched", async () => {
+    const o = await start("e2");
+    const { upi } = await o.house("mau-song", "LK01-01");
+    await o.house("mau-song", "LK03-01");
+    await o.house("mau-song", "LK03-01", "Townhouse", "-b");
+    await o.house("mau-doi", "LK04-01");
+    for (const c of ["LK05-01", "LK06-01"]) await o.house("mau-song", c);
+    const [own] = await o.sql<{ id: string }>(
+      `insert into company_pending_subdivisions (company_id, name, name_key) values ($1, '[MAU] Khu của sàn', '[mau] khu của sàn')
+       returning id::text`,
+      [o.w.A],
+    );
+    const ours: Project = {
+      choice: { pendingSubdivisionId: own!.id },
+      name: "[MAU] Khu của sàn",
+    };
+    await o.load({
+      rows: ["LK01-01", "LK02-01", "LK03-01", "LK04-01", "LK05-01", "LK06-01"].map((c) => [
+        c,
+        "5,2 tỷ",
+      ]),
+      projects: [SONG, SONG, SONG, SONG, ours, null],
+    });
+    const now = await o.units();
+    expect(now.get("LK01-01")?.upi, "a unit the import made still waits").toBe(upi);
+    const rest = ["LK02-01", "LK03-01", "LK04-01", "LK05-01", "LK06-01"].map((c) => [
+      c,
+      now.get(c),
+    ]);
+    expect(rest, "matched outside the project").toEqual([
+      ["LK02-01", { project: "mau-song", said: "Supplemented", upi: null }],
+      ["LK03-01", { project: "mau-song", said: "Supplemented", upi: null }],
+      ["LK04-01", { project: "mau-song", said: "Supplemented", upi: null }],
+      ["LK05-01", { project: "[MAU] Khu của sàn", said: "Supplemented", upi: null }],
+      ["LK06-01", { project: null, said: null, upi: null }],
+    ]);
+  }, 120_000);
+});
+
+describe("E3 · one open listing on a catalog unit", () => {
+  it("a unit already on offer keeps the new one waiting; with that listing closed the same file matches", async () => {
+    const o = await start("e3a");
+    const { upi } = await o.house("mau-song", "LK09-01");
+    await o.add({ upi });
+    await o.load(sheetOf(["LK09-01"]));
+    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    expect((await o.units()).get("LK09-01")).toEqual({
+      project: "mau-song",
+      said: "Supplemented",
+      upi: null,
+    });
+
+    const control = await start("e3b");
+    const free = await control.house("mau-song", "LK09-01");
+    await control.add({ upi: free.upi });
+    await control.sql(
+      `with closed as (update listings set standard_status = 'Closed', close_price = 3000000000,
+                              close_date = '2026-12-01', version = version + 1 where company_id = $1 returning id)
+       update listing_units set open = false where listing_id in (select id from closed)`,
+      [control.w.A],
+    );
+    expect(await control.offers(free.upi)).toBe(0);
+    await control.load(sheetOf(["LK09-01"]));
+    expect(await control.offers(free.upi)).toBe(1);
+    expect((await control.units()).get("LK09-01")?.upi).toBe(free.upi);
+  }, 120_000);
+
+  it("two spellings of one catalog unit in one file: one is matched, the other waits in its project", async () => {
+    const o = await start("e3c");
+    const { unit, upi } = await o.house("mau-song", "LK09-01");
+    await o.sql(
+      `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', 'mau-song/GOC-1', 'mau')`,
+      [unit],
+    );
+    await o.load(sheetOf(["LK09-01", "GOC-1"]));
+    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    const now = [...(await o.units()).values()];
+    expect(now.map((u) => u.project)).toEqual(["mau-song", "mau-song"]);
+    expect(now.filter((u) => u.upi === upi)).toHaveLength(1);
+  }, 120_000);
+});
+
+describe("E4 · undoing the import takes its match back", () => {
+  const CODE = "LK09-01";
+  const matched = async (o: Office, upi: string) =>
+    expect((await o.units()).get(CODE)?.upi, "a unit the import made still waits").toBe(upi);
+
+  it("alone: the company stands as if the import never ran", async () => {
+    const o = await start("e4a");
+    const { upi } = await o.house("mau-song", CODE);
+    const before = await o.seen();
+    const { id } = await o.load(sheetOf([CODE]));
+    await matched(o, upi);
+    await o.undo(id);
+    expect(await o.offers(upi), "an undone import left its match").toBe(0);
+    expect(await o.seen(), "an undone import left its match").toEqual(before);
+  }, 120_000);
+
+  it.each(["the import that made the unit", "the later import"])(
+    "two imports say its project and %s is undone: the unit stays, in the project and matched",
+    async (which) => {
+      const first = which === "the import that made the unit";
+      const o = await start(first ? "e4b" : "e4c");
+      const { upi } = await o.house("mau-song", CODE);
+      const one = await o.load(sheetOf([CODE]));
+      await matched(o, upi);
+      // A unit is on offer once, so the second file comes after the first listing is closed.
+      await o.close(CODE);
+      const later = await o.load(sheetOf([CODE], SONG, "6,3 tỷ"));
+      expect(await o.offers(upi)).toBe(1);
+      await o.undo(first ? one.id : later.id);
+      expect((await o.units()).get(CODE), "an undo took what another import said").toEqual({
+        project: "mau-song",
+        said: "Supplemented",
+        upi,
+      });
+      expect(await o.offers(upi)).toBe(first ? 1 : 0);
+    },
+    120_000,
+  );
+
+  it("a listing whose price a person changed stays with that price; its unit waits with no project", async () => {
+    const o = await start("e4d");
+    const { upi } = await o.house("mau-song", CODE);
+    const { id } = await o.load(sheetOf([CODE]));
+    await matched(o, upi);
+    await o.change(CODE, { field: "listPrice", listPrice: 7_100_000_000 });
+    await o.undo(id);
+    expect((await o.units()).get(CODE), "an undone import left its match").toEqual({
+      project: null,
+      said: null,
+      upi: null,
+    });
+    const rows = await o.sql<{ price: number }>(
+      "select list_price::float8 as price from listings where company_id = $1",
+      [o.w.A],
+    );
+    expect(rows).toEqual([{ price: 7_100_000_000 }]);
+  }, 120_000);
+});
+
+describe("E5 · what a person changed before the match stands", () => {
+  // Pairwise different: the first file, the person, the later file; the person, the catalog.
+  const CASES = [
+    ["price", { field: "listPrice", listPrice: 7_100_000_000 }, "mau-song"],
+    [
+      "subtype",
+      { field: "unitAttributes", propertySubType: "Single Family Residence" },
+      "mau-song",
+    ],
+    ["project", { field: "record", project: { subdivisionKey: "mau-doi" } }, "mau-doi"],
+  ] as const;
+  it.each(CASES)(
+    "%s",
+    async (what, body, project) => {
+      const o = await start(`e5_${what}`);
+      const code = "LK09-01";
+      await o.load(sheetOf([code], SONG, "5,2 tỷ"));
+      await o.change(code, body);
+      const upi = {
+        "mau-song": (await o.house("mau-song", code, "Townhouse")).upi,
+        "mau-doi": (await o.house("mau-doi", code, "Townhouse")).upi,
+      };
+      await o.load(sheetOf(["LK77-01", code], SONG, "6,3 tỷ"));
+      const now = (await o.units()).get(code);
+      expect(now?.upi, "the later import did not match the unit").toBeTruthy();
+      expect(now?.upi, "matched in the file project, not the person one").toBe(upi[project]);
+      expect(now?.project).toBe(project);
+      const [row] = await o.sql<{ price: number; kind: string | null }>(
+        `select l.list_price::float8 as price, l.property_sub_type as kind from listings l
+         join listing_pending_units x on x.listing_id = l.id join company_pending_units p on p.id = x.pending_unit_id
+        where p.raw_code = $1 and l.company_id = $2`,
+        [code, o.w.A],
+      );
+      expect(row!.price, "a price a person changed was overwritten").toBe(
+        what === "price" ? 7_100_000_000 : 5_200_000_000,
+      );
+      if (what === "subtype")
+        expect(row!.kind, "a subtype a person chose was overwritten").toBe(
+          "Single Family Residence",
+        );
+    },
+    120_000,
+  );
+});
+
+describe("E6 · what a batch costs", () => {
+  // The counts are judged beside a copy of the tree without the match (rang/dem-cau.mjs); alone they only say what happened.
+  const CASES = [
+    ["no-low-rise", 0],
+    ["all-there", 200],
+    ["none-of-the-codes", 0],
+  ] as const;
+  it.each(CASES)(
+    "one batch of 200 rows, %s",
+    async (name, matched) => {
+      const o = await start(`e6_${name.replaceAll("-", "_")}`);
+      const codes = codesOf(200, "NA");
+      if (name === "all-there") for (const c of codes) await o.house("mau-song", c);
+      if (name === "none-of-the-codes")
+        for (const c of codesOf(40, "ZZ")) await o.house("mau-song", c);
+      const t = sheetOf(codes);
+      const id = await o.open(t);
+      let statements = 0;
+      const real = pg.Client.prototype.query;
+      const spy = vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
+        this: pg.Client,
+        ...args: unknown[]
+      ) {
+        statements += 1;
+        return (real as (...a: unknown[]) => unknown).apply(this, args) as never;
+      } as never);
+      const from = performance.now();
+      const res = await o.batch(id, t, 0);
+      const took = Math.round(performance.now() - from);
+      spy.mockRestore();
+      expect(res.status, await res.clone().text()).toBe(200);
+      const got = [...(await o.units()).values()].filter((u) => u.upi !== null).length;
+      console.info(`[tu-khop] ${name}: ${statements} statements, ${got} matched, ${took} ms`);
+      const out = process.env["TU_KHOP_OUT"];
+      if (out) appendFileSync(out, `${JSON.stringify({ name, statements, matched: got })}\n`);
+      else expect(got, "a unit the import made still waits").toBe(matched);
+    },
+    240_000,
+  );
+});
+
+describe("E7 · two people import at once", () => {
+  const LETTERS = "-ABCDEFGHIJ";
+  /** What Postgres counted on this database; a session tells it within a second of going idle. */
+  const deadlocks = async (o: Office) => {
+    await new Promise((r) => setTimeout(r, 1_200));
+    const [row] = await o.sql<{ n: number }>(
+      "select deadlocks::int as n from pg_stat_database where datname = current_database()",
+    );
+    return row!.n;
+  };
+  it("ten rounds of forty shared units in opposite orders: both end, each unit matched and on offer once", async () => {
+    const o = await start("e7");
+    const run = o.runIn(o.w.A, "LA");
+    for (let round = 1; round <= 10; round += 1) {
+      const codes = codesOf(40, `N${LETTERS[round]}`);
+      const upis: string[] = [];
+      // The second file writes half of the units by another code the catalog keeps of them: those make units of their own.
+      const theirCodes: string[] = [];
+      for (const [i, c] of codes.entries()) {
+        const { unit, upi } = await o.house("mau-song", c);
+        upis.push(upi);
+        const other = c.replace(/^N/, "G");
+        if (i >= 20)
+          await o.sql(
+            `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
+            [unit, `mau-song/${other}`],
+          );
+        theirCodes.push(i >= 20 ? other : c);
+      }
+      const mine = sheetOf(codes);
+      const theirs = sheetOf(theirCodes.reverse());
+      const ids = [await o.open(mine, "LA"), await o.open(theirs, "TL")] as const;
+      // Both batches stand at the company's hold before either goes on: they do overlap.
+      let free!: () => void;
+      const go = new Promise<void>((r) => (free = r));
+      let held!: () => void;
+      const taken = new Promise<void>((r) => (held = r));
+      const holder = run(async (c) => {
+        await holdMatches(c, "import");
+        held();
+        await go;
+      });
+      await taken;
+      const both = Promise.all([o.batch(ids[0], mine, 0, "LA"), o.batch(ids[1], theirs, 0, "TL")]);
+      try {
+        await expect
+          .poll(
+            async () =>
+              (
+                await o.sql<{ n: number }>(
+                  `select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted
+                      and database = (select oid from pg_database where datname = current_database())`,
+                )
+              )[0]!.n,
+            { message: "the two batches did not overlap", timeout: 5_000 },
+          )
+          .toBe(2);
+      } finally {
+        free();
+        await holder;
+      }
+      const answers = await both;
+      expect(await deadlocks(o), "deadlock").toBe(0);
+      for (const res of answers) expect(res.status, await res.clone().text()).toBe(200);
+      const runs = await o.sql<{ status: string }>(
+        "select status from import_runs where id::text = any($1::text[])",
+        [[...ids]],
+      );
+      expect(runs.map((r) => r.status)).toEqual(["done", "done"]);
+      const now = [...(await o.units()).values()].map((u) => u.upi);
+      expect(
+        upis.map((upi) => now.filter((x) => x === upi).length),
+        "a unit the import made still waits",
+      ).toEqual(upis.map(() => 1));
+      for (const upi of upis) expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    }
+  }, 300_000);
+});
+
+describe("E8 · another company", () => {
+  it("the same code waiting in the same project of another company: none of its rows change", async () => {
+    const o = await start("e8");
+    const code = "LK09-01";
+    const theirs = o.runIn(o.w.B, "Y");
+    await addPendingUnit(theirs, {
+      rawCode: code,
+      place: { project: { subdivisionKey: "mau-song" }, projectSource: "File" },
+    });
+    const { upi } = await o.house("mau-song", code);
+    const TABLES = ["company_pending_units", "listings", "listing_pending_units", "import_runs"];
+    const rowsOfB = () =>
+      Promise.all(
+        TABLES.map((t) =>
+          o.sql(`select to_jsonb(t) as row from ${t} t where company_id = $1 order by 1`, [o.w.B]),
+        ),
+      );
+    const before = await rowsOfB();
+    expect(before[0], "the other company has no waiting unit to compare").toHaveLength(1);
+    expect((await o.units(o.w.B)).get(code)?.project).toBe("mau-song");
+    await o.load(sheetOf([code]));
+    expect((await o.units()).get(code)?.upi, "a unit the import made still waits").toBe(upi);
+    expect(await rowsOfB(), "a row of another company changed").toEqual(before);
+  }, 120_000);
+});

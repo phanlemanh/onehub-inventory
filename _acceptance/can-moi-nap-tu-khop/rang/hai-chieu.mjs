@@ -1,0 +1,70 @@
+// The two-way measure: every red sentence evals.yaml pins is seen once. In a copy of the tree it makes one break of
+// pha.json at a time, runs that eval, wants exit 1 with the pinned sentence, puts the file back, and at the end wants
+// every eval it broke green again. The cases share the lane, so the breaks run one after another.
+// Usage: node _acceptance/can-moi-nap-tu-khop/rang/hai-chieu.mjs [E1 E5 …]   (no name: every eval of pha.json)
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { BREAKS, RANG, ROOT, breakTree, copyTree } from "./ban-chep.mjs";
+
+const asked = process.argv.slice(2);
+const breaks = BREAKS.filter((b) => asked.length === 0 || asked.includes(b.eval));
+if (breaks.length === 0) {
+  console.error(`no break for ${asked.join(" ") || "any eval"}`);
+  process.exit(2);
+}
+// Every sentence between single quotes that evals.yaml says a red direction prints has a break that must say it.
+const yaml = readFileSync(join(ROOT, RANG, "../evals.yaml"), "utf8");
+const unseen = yaml
+  .split(/\n {2}- id: /)
+  .slice(1)
+  .flatMap((part) => {
+    const name = part.split("\n", 1)[0];
+    const red = part.split(/Red directions?/)[1] ?? "";
+    return [...red.matchAll(/'((?:[^']|'(?=s ))+)'/g)]
+      .map((m) => m[1])
+      .filter((s) => /^[a-z]{2}/.test(s) && s !== "none" && s !== "second-offer")
+      .filter((s) => !BREAKS.some((b) => b.eval === name && b.says.startsWith(s.split(" N ")[0])))
+      .map((s) => `${name}: no break for '${s}'`);
+  });
+if (unseen.length > 0) {
+  console.error(unseen.join("\n"));
+  process.exit(2);
+}
+
+const scratch = mkdtempSync(join(tmpdir(), "tu-khop-hai-chieu-"));
+const faults = [];
+const run = (tree, name) => {
+  const r = spawnSync("bash", [`${RANG}/chay.sh`, name], {
+    cwd: tree,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+};
+const judge = (ok, line, r) => {
+  console.log(`${ok ? "ok  " : "MISS"} ${line}`);
+  if (!ok) faults.push(`${line}: exit ${r.code}\n${r.out.slice(-1500)}`);
+};
+try {
+  const tree = copyTree(join(scratch, "tree"));
+  for (const b of breaks) {
+    const mend = breakTree(tree, b);
+    const r = run(tree, b.eval);
+    mend();
+    judge(r.code === 1 && r.out.includes(b.says), `red ${b.eval} · ${b.says}`, r);
+  }
+  for (const name of new Set(breaks.map((b) => b.eval))) {
+    const r = run(tree, name);
+    judge(r.code === 0, `green ${name} on the sound tree`, r);
+  }
+} finally {
+  rmSync(scratch, { recursive: true, force: true });
+}
+if (faults.length > 0) {
+  console.error(`\n${faults.join("\n\n")}`);
+  process.exit(1);
+}
+console.log(`${breaks.length} breaks seen red, each eval green again`);
