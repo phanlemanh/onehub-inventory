@@ -131,5 +131,5 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
   danh sách, phần số của tầng), chỗ chừa cho chấm. Cột không khai thì y như trước, E11 chứng điều đó.
   - Luôn sửa: `column-kind.ts`, `data-region.tsx` (G-1912-516).
   - Sửa thêm khi Hỏi-3 chọn khoảng: `grid-view.ts` (thử một dòng với luật số), `filter-words.ts` (lời của dải lọc),
-    `column-filter-cell.tsx` (ô gõ). Hôm nay kiểu lọc suy từ kiểu cột, nên cột chữ không lọc theo khoảng được. Ba tệp này
-    chưa có trong vùng giám sát đã duyệt; giám sát xét khi soi trang Cổng Phạm vi.
+    `column-filter-cell.tsx` (ô gõ). Hôm nay kiểu lọc suy từ kiểu cột, nên cột chữ không lọc theo khoảng được. Giám sát
+    cho phép ba tệp này, chỉ khi chủ kho chọn khoảng (G-1912-523).

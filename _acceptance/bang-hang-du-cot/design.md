@@ -50,7 +50,8 @@ Hai chỗ dễ sai:
 - DT-11 (#403; #420 đã đóng), ZL-1 (#399), NT-H (#407): không chung tệp nào của mục 3. ZL-1 sửa `ontology/labels.yaml`, hàng này không sửa.
 - NT-S (#417): chung `attribute-cells.ts`. Hàng này viết mã sau khi DT-6 và NT-I vào main (lịch đợt, G-1912-515); lúc ấy đọc lại tệp.
 - Trong `src/components/candidate/`: luôn cần `column-kind.ts` và `data-region.tsx`; chọn khoảng ở Hỏi-3 thì thêm `grid-view.ts`,
-  `filter-words.ts`, `column-filter-cell.tsx`. Các PR đang mở nêu ở mục này không sửa tệp nào trong thư mục ấy.
+  `filter-words.ts`, `column-filter-cell.tsx`. Không PR đang mở nào sửa năm tệp ấy;
+  #399 sửa tệp khác trong cùng thư mục (G-1912-523).
 
 ## Đặc tả UX
 
