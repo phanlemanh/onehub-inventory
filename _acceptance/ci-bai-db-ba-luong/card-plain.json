@@ -1,100 +1,101 @@
 {
- "feature_plain": "Phần kiểm cơ sở dữ liệu của CI chia làm hai phần chạy cùng lúc, để không PR nào đỏ vì hết 90 phút. Không bớt bài nào.",
- "scope_plain": "Những việc hàng này không làm:",
- "will_do": [
-  {
-   "id": "AC-1",
-   "p": "Sẽ chia mọi tệp bài vào đúng một trong hai nửa; tệp mới tự có chỗ, không ai phải nhớ khai. Tệp bị sót hay chạy hai lần thì báo đỏ và nêu tên."
-  },
-  {
-   "id": "AC-2",
-   "p": "Sẽ chạy được từng nửa bằng lệnh đang có, và báo đỏ khi có một bài đỏ. Lệnh chạy trọn bộ giữ như hôm nay."
-  },
-  {
-   "id": "AC-3",
-   "p": "Sẽ đổi CI từ mười phần (số anh chốt ngày 05/12) thành mười một phần; chín phần trình duyệt và hạn 90 phút giữ nguyên."
-  },
-  {
-   "id": "AC-4",
-   "p": "Sẽ đọc báo cáo của hai nửa như một: bước đếm bài báo đỏ khi thiếu một nửa, lệnh chạy lại bài đỏ dùng được cho cả hai."
-  },
-  {
-   "id": "AC-5",
-   "p": "Sẽ cho lệnh chia phần trên máy của các dãy chạy đúng mười một phần ấy mà không làm máy nặng thêm."
-  },
-  {
-   "id": "AC-6",
-   "p": "Sẽ chỉ coi là xong khi một lượt CI thật trên đúng mã ấy xanh trọn, đủ bài, và mỗi nửa không quá 70 phút khi tính theo máy chậm nhất đã gặp."
-  },
-  {
-   "id": "AC-7",
-   "p": "Sẽ cảnh báo trên trang của lượt CI khi một nửa dài quá 65 phút, để biết lúc phải chia lại; không chặn PR."
-  }
- ],
- "wont_do": [
-  {
-   "id": "AC-8",
-   "p": "Sẽ KHÔNG sửa bài nào trong bộ kiểm cơ sở dữ liệu, không nới hạn giờ, không cho bỏ qua hay chạy lại để ra xanh."
-  },
-  {
-   "id": "OOS-1",
-   "p": "Không đổi hạn 90 phút, không bớt bài."
-  },
-  {
-   "id": "OOS-2",
-   "p": "Không tự cân hai nửa theo số giờ; có cảnh báo thì chia lại bằng một việc riêng."
-  },
-  {
-   "id": "OOS-3",
-   "p": "Không chia thêm các phần trình duyệt; phần lâu nhất đã đo là 56 phút."
-  },
-  {
-   "id": "OOS-4",
-   "p": "Không chạy hai nửa cùng lúc trên máy của các dãy."
-  }
- ],
- "coverage_plain": [
-  {
-   "i": 0,
-   "p": "Mọi tình huống của một tệp bài: ở nửa này, nửa kia, mới thêm, bị sót, chạy hai lần (AC-1 chia tệp)."
-  },
-  {
-   "i": 1,
-   "p": "Mọi cách gọi lệnh: từng nửa, trọn bộ, trên máy của dãy, trên CI (AC-2 lệnh, AC-3 CI, AC-5 máy của dãy)."
-  },
-  {
-   "i": 2,
-   "p": "Mọi nơi đọc báo cáo: bước đếm bài, lệnh chạy lại bài đỏ, bộ kiểm của hồ sơ đã ký (AC-3 tên phần, AC-4 báo cáo)."
-  },
-  {
-   "i": 3,
-   "p": "Mọi kết cục: xanh, có bài đỏ, thiếu báo cáo, báo cáo trùng, quá dài (AC-2, AC-4 báo cáo, AC-7 cảnh báo)."
-  },
-  {
-   "i": 4,
-   "p": "Máy GitHub nhanh và máy chậm nhất đã gặp trong mười lượt (AC-6 số phút)."
-  }
- ],
- "gap_probe_plain": [
-  {
-   "i": 0,
-   "p": "Bản đầu không nói rõ những phép đo cũ nào sẽ đỏ vì số phần đổi. Nay hợp đồng có bảng nêu từng phép đo; không việc nào đã ký phải làm lại."
-  },
-  {
-   "i": 1,
-   "p": "Phép kiểm cấu hình CI so với một bản viết sau khi anh duyệt, nên luôn khớp. Nay nó so với đúng bảy dòng đã viết sẵn trong thiết kế, dòng lạ là đỏ."
-  },
-  {
-   "i": 2,
-   "p": "Có thể nghiệm thu bằng lượt CI của mã khác. Nay lượt CI phải chạy trên đúng mã đem nghiệm thu."
-  },
-  {
-   "i": 3,
-   "p": "Thứ tự vào bản chính không được nói ra. Nay ghi rõ và hỏi anh ở Hỏi-1."
-  },
-  {
-   "i": 4,
-   "p": "Có hai mốc số phút chỏi nhau. Nay chỉ còn một: 70 phút, tính theo máy chậm nhất đã gặp."
-  }
- ]
+  "feature_plain": "Phần kiểm cơ sở dữ liệu của CI chia làm hai phần chạy cùng lúc, để không PR nào đỏ vì hết 90 phút. Không bớt bài nào.",
+  "scope_plain": "Những việc hàng này không làm:",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ chia mọi tệp bài vào đúng một trong hai nửa; tệp mới tự có chỗ, không ai phải nhớ khai. Tệp bị sót hay chạy hai lần thì báo đỏ và nêu tên."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chạy được từng nửa bằng lệnh đang có, và báo đỏ khi có một bài đỏ. Lệnh chạy trọn bộ giữ như hôm nay."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ đổi CI từ mười phần (số anh chốt ngày 05/12) thành mười một phần; chín phần trình duyệt và hạn 90 phút giữ nguyên."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ đọc báo cáo của hai nửa như một: bước đếm bài báo đỏ khi thiếu một nửa, lệnh chạy lại bài đỏ dùng được cho cả hai."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ cho lệnh chia phần trên máy của các dãy chạy đúng mười một phần ấy mà không làm máy nặng thêm."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ chỉ coi là xong khi một lượt CI thật trên đúng mã ấy xanh trọn, đủ bài, và mỗi nửa không quá 70 phút khi tính theo máy chậm nhất đã gặp."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ cảnh báo trên trang của lượt CI khi một nửa dài quá 65 phút, để biết lúc phải chia lại; không chặn PR."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG sửa bài nào trong bộ kiểm cơ sở dữ liệu, không nới hạn giờ, không cho bỏ qua hay chạy lại để ra xanh."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không đổi hạn 90 phút, không bớt bài."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không tự cân hai nửa theo số giờ; có cảnh báo thì chia lại bằng một việc riêng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không chia thêm các phần trình duyệt; phần lâu nhất ở lượt nghiệm thu là 70,7 phút."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không chạy hai nửa cùng lúc trên máy của các dãy."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Mọi tình huống của một tệp bài: ở nửa này, nửa kia, mới thêm, bị sót, chạy hai lần (AC-1 chia tệp)."
+    },
+    {
+      "i": 1,
+      "p": "Mọi cách gọi lệnh: từng nửa, trọn bộ, trên máy của dãy, trên CI (AC-2 lệnh, AC-3 CI, AC-5 máy của dãy)."
+    },
+    {
+      "i": 2,
+      "p": "Mọi nơi đọc báo cáo: bước đếm bài, lệnh chạy lại bài đỏ, bộ kiểm của hồ sơ đã ký (AC-3 tên phần, AC-4 báo cáo)."
+    },
+    {
+      "i": 3,
+      "p": "Mọi kết cục: xanh, có bài đỏ, thiếu báo cáo, báo cáo trùng, quá dài (AC-2, AC-4 báo cáo, AC-7 cảnh báo)."
+    },
+    {
+      "i": 4,
+      "p": "Máy GitHub nhanh và máy chậm nhất đã gặp trong mười lượt (AC-6 số phút)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Bản đầu không nói rõ những phép đo cũ nào sẽ đỏ vì số phần đổi. Nay hợp đồng có bảng nêu từng phép đo; không việc nào đã ký phải làm lại."
+    },
+    {
+      "i": 1,
+      "p": "Phép kiểm cấu hình CI so với một bản viết sau khi anh duyệt, nên luôn khớp. Nay nó so với đúng bảy dòng đã viết sẵn trong thiết kế, dòng lạ là đỏ."
+    },
+    {
+      "i": 2,
+      "p": "Có thể nghiệm thu bằng lượt CI của mã khác. Nay lượt CI phải chạy trên đúng mã đem nghiệm thu."
+    },
+    {
+      "i": 3,
+      "p": "Thứ tự vào bản chính không được nói ra. Nay ghi rõ và hỏi anh ở Hỏi-1."
+    },
+    {
+      "i": 4,
+      "p": "Có hai mốc số phút chỏi nhau. Nay chỉ còn một: 70 phút, tính theo máy chậm nhất đã gặp."
+    }
+  ],
+  "analyst_plain": "Tám phép đo đều mới, nên chưa so được với mã cũ. Mỗi phép đo có chiều đỏ riêng; lượt soát chỉ ra vài chiều đỏ còn thiếu, liệt ở phần ngoài hợp đồng."
 }

@@ -5,7 +5,7 @@ slug: ci-bai-db-ba-luong
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: verified
 design_doc: _acceptance/ci-bai-db-ba-luong/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-23
