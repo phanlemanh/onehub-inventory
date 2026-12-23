@@ -109,22 +109,25 @@ export function databaseConfigured(): boolean {
   }
 }
 
-/** The pool of the running server, or null when the database is not configured here; a bad configuration throws. */
-function livePool(): DbPool | null {
+/**
+ * The pool of the running server, or null when the database is not configured here; a bad configuration throws. Another
+ * module takes it only for a caller that is no person (row ZL-1, decision 0093), and still queries through withCompany.
+ */
+export function serverPool(): DbPool | null {
   return liveDeps()?.pool ?? null;
 }
 
 /** The shared action door (row 2c) for an API request of another module: who calls, and may they run `action`. */
 export function actionDoor(req: Request, action: ActionName): Promise<OpenedDoor | DoorError> {
-  return openDoor(livePool, tokenFrom(req), action);
+  return openDoor(serverPool, tokenFrom(req), action);
 }
 
 /** The same door for a server component of this request, through the session cookie. */
 export async function sessionDoor(action: ActionName): Promise<OpenedDoor | DoorError> {
-  return openDoor(livePool, (await cookies()).get(SESSION_COOKIE)?.value, action);
+  return openDoor(serverPool, (await cookies()).get(SESSION_COOKIE)?.value, action);
 }
 
 /** The health of the running process, through the same pool the server signs in with (AC-6). */
 export function liveHealth(): Promise<Health> {
-  return healthOf({ env: process.env, pool: livePool });
+  return healthOf({ env: process.env, pool: serverPool });
 }

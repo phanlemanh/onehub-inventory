@@ -18,7 +18,9 @@ const AI_VARS = [
   "IMPORT_AI_CALLS_PER_DAY",
   "IMPORT_AI_MAX_COLUMNS",
 ];
-const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", ...AI_VARS];
+/** Row ZL-1: the key of the Zalo service, passed and skipped the same way. */
+const APP_OPTIONAL = [...AI_VARS, "MESSAGING_SERVICE_KEY"];
+const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", ...APP_OPTIONAL];
 const JOBS = ["staging", "production"] as const;
 const GONE = ["LOGIN_DATABASE_URL", "Environment Variables", "alter role quy_hang_login password"];
 
@@ -98,21 +100,22 @@ describe("E8 · khối deploy.yml của sổ tay khớp biến lệnh đưa bả
     expect(blockFindings(extra)).toEqual(["khối deploy.yml thừa LOGIN_DATABASE_URL ở production"]);
   });
 
-  it("NT-K E5 · bốn biến của máy đoán là đúng bốn biến lệnh đưa bản lên biết; chỉ khoá AI đọc từ khoá bí mật", () => {
-    expect(OPTIONAL_VERCEL_VARS.map(([name]) => name)).toEqual(AI_VARS);
+  it("NT-K E5 · bốn biến của máy đoán và khoá dịch vụ Zalo là đúng năm biến lệnh đưa bản lên biết; chỉ hai khoá đọc từ khoá bí mật", () => {
+    expect(OPTIONAL_VERCEL_VARS.map(([name]) => name)).toEqual(APP_OPTIONAL);
     const block = deployBlock(README);
     for (const job of JOBS) {
       const env = deployEnv(block, job);
-      expect(AI_VARS.map((name) => env.get(name))).toEqual([
+      expect(APP_OPTIONAL.map((name) => env.get(name))).toEqual([
         "secrets.ANTHROPIC_API_KEY",
         "vars.CLAUDE_MODEL",
         "vars.IMPORT_AI_CALLS_PER_DAY",
         "vars.IMPORT_AI_MAX_COLUMNS",
+        "secrets.MESSAGING_SERVICE_KEY",
       ]);
     }
   });
 
-  it.each(AI_VARS)(
+  it.each(APP_OPTIONAL)(
     "NT-K E5 · chiều đỏ: bỏ %s khỏi việc staging thì hàm so gọi đúng tên ấy",
     (name) => {
       const block = deployBlock(README);
