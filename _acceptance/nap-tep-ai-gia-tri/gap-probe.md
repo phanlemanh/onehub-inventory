@@ -26,5 +26,5 @@ Một tác tử chưa dự buổi thiết kế đọc hợp đồng, thiết k�
 | P1 | evals | E3 so mã mới với chính nó. | Sửa luật gửi mà vẫn xanh. | Băm từng tệp ghim ở mã gốc. | fixed: do/bam-goc.json, E3 |
 | P1 | evals | Bài trình duyệt không được chạy, và phép đo không thấy kết quả bị đổi. | Bài yếu đi mà số ca giữ nguyên. | E6 so theo danh sách dòng. | fixed: E6 |
 | P2 | contract | Đọc lại lần nạp cũ sẽ đoán chỗ người từng được hỏi. | Ô người đã trả lời khác bị điền theo bảng. | E5. | fixed: AC-5 |
-| P2 | evals | Dán nhiều dòng không có phép đo. | Dòng bị giữ hôm nay vào thẳng. | E1, E4. | fixed: E1, E4 |
+| P2 | evals | Dán nhiều dòng không có phép đo. | Dòng bị giữ hôm nay vào thẳng. | E1, E4. | fixed: E1, E4; vòng 1 thấy E1 chưa có ca dán và ba cột không được dán ghi — sửa câu AC-1 theo lời chủ kho 23/12, thêm ca |
 | P2 | contract | Lộ trình vẫn hứa phần AI. | Hàng được đánh dấu xong khi chưa giao lời hứa. | Lời hàng NT-J. | fixed: Notes, Hỏi-1 |

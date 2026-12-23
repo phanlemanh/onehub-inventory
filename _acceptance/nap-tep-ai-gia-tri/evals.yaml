@@ -10,7 +10,7 @@ evals:
     ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
     cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E1
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-ai-gia-tri.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
-    expected: "exit 0; mọi ca qua markTable thật với bảng có cột ghi chú, không gọi thẳng markValue: bảng ca viết tay đủ 46 từ, mỗi từ ở bốn cách viết (thường, hoa, bỏ dấu, có dấu câu ở mép) ra đúng giá trị, mark fixed; số từ của mã bằng số từ của bài; mỗi từ ở một cột đóng khác thì không đọc theo bảng; «Full, view hồ» cho cùng kết cục với «Đầy đủ nội thất, view hồ», «ĐN/TN» vẫn ask; một dòng dán có «Full» và «ĐN» đọc như tệp. Chiều đỏ: bỏ một từ → 'word of the table still asked: <từ>'; đọc bảng không theo cột → 'word read in another column: <từ>'"
+    expected: "exit 0; mọi ca qua markTable thật với bảng có cột ghi chú, không gọi thẳng markValue: bảng ca viết tay đủ 46 từ, mỗi từ ở bốn cách viết (thường, hoa, bỏ dấu, có dấu câu ở mép) ra đúng giá trị, mark fixed; số từ của mã bằng số từ của bài; mỗi từ ở một cột đóng khác thì không đọc theo bảng; «Full, view hồ» cho cùng kết cục với «Đầy đủ nội thất, view hồ», «ĐN/TN» vẫn ask; một khối dán thêm căn có «Villa» ở cột Loại nhà và «ĐN» ở cột Hướng → hai cột bị bỏ, không sinh câu hỏi, và danh sách cột không ghi của bước xem trước nêu đúng tên hai cột kèm chữ đã dán. Chiều đỏ: bỏ một từ → 'word of the table still asked: <từ>'; đọc bảng không theo cột → 'word read in another column: <từ>'; cho dán ghi cột Loại nhà → 'a pasted column was written, or dropped without a word'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2

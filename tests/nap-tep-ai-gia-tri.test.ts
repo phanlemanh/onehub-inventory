@@ -181,11 +181,12 @@ describe("AC-1 · a word of the table is read in its own column", () => {
     );
     expect(
       skippedColumns(plan, t.columns).map((c) => [c.header, c.samples]),
-      "a pasted column was dropped without a word",
+      "a pasted column was written, or dropped without a word",
     ).toEqual([
       [KIND, ["Villa"]],
       [FACES, ["ĐN"]],
     ]);
+    expect(t.questions.filter((q) => q.kind === "value")).toEqual([]);
   });
 
   it("the company's own meaning stands over the table, however the cell writes the word", () => {

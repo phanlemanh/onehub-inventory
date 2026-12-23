@@ -29,6 +29,12 @@ const PAIRS = [
     edits: [[`${IMPORTS}/cell-value.ts`, "entryOf(SHARED_WORDS[field as StandardTarget], g)", "entryOf(Object.assign({}, ...Object.values(SHARED_WORDS)) as Record<string, string>, g)"]],
   },
   {
+    eval: "E1",
+    name: "cho dán ghi cột Loại nhà",
+    red: "a pasted column was written, or dropped without a word",
+    edits: [[`${IMPORTS}/ui/paste-add-plan.ts`, '  "Listing.listPrice": "Listing.listPrice",\n', '  "Listing.listPrice": "Listing.listPrice",\n  "Unit.propertySubType": "Unit.propertySubType",\n']],
+  },
+  {
     eval: "E2",
     name: "bảng đọc trước từ của sàn",
     red: "shared word beat the company word",

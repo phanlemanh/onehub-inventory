@@ -24,7 +24,7 @@ Hợp đồng này viết theo khuyến nghị: chỉ làm phần từ điển [
 
 - AC-1: Given một ô ở cột Nội thất, Loại nhà hay Hướng mang một từ của bảng từ cho đúng cột ấy, viết hoa hay thường, có dấu hay không, có dấu câu ở mép hay không, When máy đọc ô, Then
   ô nhận đúng giá trị của bảng, mang dấu máy đã sửa và không thành câu hỏi. Trong ô nhiều phần, từ ấy được đọc như chữ chuẩn theo luật tách của NT-C3. Cùng từ ở cột khác thì không
-  đọc theo bảng. Dán nhiều dòng cũng vậy.
+  đọc theo bảng. Dán thêm căn trên Bảng hàng thì như trước hàng này: cột Loại nhà và Hướng không được ghi, và bước xem trước nêu tên cột kèm chữ đã dán.
 - AC-2 (cross-layer): Given sàn A có sẵn nghĩa riêng cho một từ của bảng (dạy khi nạp tệp trước, hay thêm ở Cài đặt), When A nạp tệp có từ ấy, Then nghĩa của A thắng ở bản xem trước
   và ở dữ liệu đã ghi; sàn B vẫn đọc theo bảng.
 - AC-3: Given 55 tệp thử với cột ghép theo đáp án, When đếm lại sau khi có bảng, Then còn không quá 141 nhóm chữ phải hỏi, tức 2,56 mỗi tệp; kết cục ghép cột và thân lời gọi AI của
