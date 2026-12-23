@@ -10,6 +10,7 @@ vi.mock("server-only", () => ({}));
 import { mintKey } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
 import type { ProjectOption } from "@/modules/company-config";
+import { settleUnitPlaces } from "@/modules/company-config/server";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { ActionName } from "@/modules/identity/permissions";
@@ -1043,6 +1044,78 @@ describe("AC-5 · a unit made from its place", () => {
       Object.fromEntries(rows.map((r) => [r.raw_code, r.project_source])),
       "an undo of the import would take the project of a matched unit",
     ).toEqual({ "Căn giữa": "Typed", "Căn đầu": "File", "Căn dời": "File" });
+  });
+
+  // The bodies the screens send: the draft (typed, code alone, picked step by step), a waiting unit picked before the
+  // catalog matched it, and the grid's row, which sends a picked unit with no project. A catalog unit takes no project
+  // (row DT-5): what the person said is their listing on it. An undo then leaves its waiting unit as if no import had run.
+  it("each way to add a unit that is matched since, then the undo of the import: what a person said stays, the file's phân khu goes", async () => {
+    const e = await open("moi_than_gui");
+    const inCloud = { subdivisionKey: CLOUD.slug };
+    const project: ProjectOption = {
+      source: "catalog",
+      subdivisionKey: CLOUD.slug,
+      name: CLOUD.name,
+    };
+    const steps = await e.found<PlaceUnits>({ project: `catalog:${CLOUD.slug}`, building: "M2" });
+    const drafted = (n: string) => {
+      const unit = steps.units.find((u) => u.kind === "unit" && u.unitNumber === n)!;
+      const draft = choosePlaceUnit(openPlace(EMPTY_DRAFT, { project }), unit);
+      const request = requestOf(draft, { code: draft.code });
+      return request.ok ? request.body : null;
+    };
+    const kept = { project: CLOUD.slug, by: "Typed", complex: null, matched: true };
+    const never = { project: null, by: null, complex: null, matched: false };
+    const ways: [string, string, (id: string) => unknown, unknown][] = [
+      ["its place", "0101", () => typedAt("M2-0101", "M2", "0101", inCloud), kept],
+      ["its code", "0102", () => ({ unit: { code: "M2-0102", project: inCloud } }), kept],
+      [
+        "picked while waiting",
+        "0103",
+        (id) => ({ unit: { pendingUnitId: id, project: inCloud } }),
+        kept,
+      ],
+      ["picked step by step", "0104", () => drafted("0104"), never],
+      [
+        "picked in the grid",
+        "0105",
+        () => ({ unit: { upi: upiOf(CLOUD.slug, "M2", "0105") } }),
+        never,
+      ],
+    ];
+    let ran = 0;
+    for (const [way, n, body, want] of ways) {
+      const upi = upiOf(CLOUD.slug, "M2", n);
+      const id = await e.waiting(e.w.A, `M2-${n}`, { catalog: CLOUD.slug, unitKey: e.keyOf(upi) });
+      await e.w.db.owner.query(
+        `update company_pending_units set project_source = 'File', complex_name = 'Khu Thử', complex_source = 'File'
+          where id = $1`,
+        [id],
+      );
+      expect(await added(e, body(id)), way).toBe(upi);
+      await withCompany(e.w.pool, { userId: e.w.id.TL, companyId: e.w.A }, (c) =>
+        settleUnitPlaces(c, [{ unit: id, keys: [CLOUD.slug], had: "Khu Thử", place: null }]),
+      );
+      const { rows } = await e.w.db.owner.query(
+        `select subdivision_key as project, project_source as by, complex_name as complex, unit_key is not null as matched
+           from company_pending_units where id = $1`,
+        [id],
+      );
+      expect(rows[0], `${way}: the undo left the waiting unit otherwise`).toEqual(want);
+      // Whatever the undo left, the person's listing is the unit's one open listing: a unit still matched is on offer, one
+      // that waits again without its project is told which unit stands at its place.
+      expect(
+        await refused(e, { unit: { pendingUnitId: id, project: inCloud } }),
+        `${way}: a second open listing after the undo`,
+      ).toMatchObject(
+        want === kept
+          ? { status: 409, body: { error: "conflict" } }
+          : { status: 400, body: { error: "invalid", why: "place-standing" } },
+      );
+      ran += 1;
+    }
+    expect(ran).toBe(5);
+    expect(drafted("0104")).toMatchObject({ unit: { upi: upiOf(CLOUD.slug, "M2", "0104") } });
   });
 
   it("a unit waiting under that very code without a project is the catalog's unit: matched, and its open listing counts", async () => {
