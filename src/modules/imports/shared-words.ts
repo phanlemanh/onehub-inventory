@@ -64,7 +64,7 @@ export const SHARED_WORDS: Partial<Record<StandardTarget, Readonly<Record<string
 
 /** The words of these columns left to a person, by group key: each may mean two things («n» is Nam or North). */
 const KEPT_OUT: Partial<Record<StandardTarget, readonly string[]>> = {
-  "Listing.furnished": ["co ban", "basic", "cb", "cao cap"],
+  "Listing.furnished": ["co ban", "basic", "cb", "htcb", "ntcb", "cao cap"],
   "Unit.propertySubType": [
     "lk",
     "lk goc",
@@ -90,22 +90,39 @@ const KEPT_OUT_LETTERS = new Map(
 );
 
 /**
+ * «Có ban công», «có bàn ghế», «có bán»: words of their own that fold to «co ban» too. Only these spellings: «có bản» may
+ * be «cơ bản» typed wrong, and is asked.
+ */
+const HAS_BALCONY_OR_TABLE =
+  /(?<!\p{L})(?:(có)\s+b[aàá]n(?!\p{L})|(co)\s+ban(?=\s+cong(?!\p{L})))/giu;
+
+const wordsOf = (text: string): string[] =>
+  (
+    text
+      .normalize("NFC")
+      .replace(HAS_BALCONY_OR_TABLE, "$1$2")
+      .match(/[\p{L}\p{M}]+/gu) ?? []
+  ).map(fold);
+
+/**
  * Whether a cell of this column holds one of those words, alone or among others («hướng N»). Only its letters count, so
  * nothing written on, in or beside the word hides it: a doubt («N?»), a number («LK2»), its letters apart («C.B»). It is
- * not read by the group key, which keeps the signs of a doubt on a word on purpose. When it takes a cell for one that
- * holds such a word and is wrong, the cell is asked as it was before the table.
+ * not read by the group key, which keeps the signs of a doubt on a word on purpose. The cell is read as written, where
+ * «N™» is N and a sign, and in its plain letters, where «Ⓝ» is N. When it takes a cell for one that holds such a word and
+ * is wrong, the cell is asked as it was before the table.
  */
 export function holdsKeptOutWord(field: string, cell: string): boolean {
   const kept = KEPT_OUT_LETTERS.get(field);
   if (!kept) return false;
-  const words = fold(cell.normalize("NFKC")).match(/\p{L}+/gu) ?? [];
   const longest = Math.max(...[...kept].map((w) => w.length));
-  return words.some((_, from) => {
-    let run = "";
-    for (let to = from; to < words.length && run.length < longest; to += 1) {
-      run += words[to]!;
-      if (kept.has(run)) return true;
-    }
-    return false;
-  });
+  return [...new Set([cell, cell.normalize("NFKC")])].map(wordsOf).some((words) =>
+    words.some((_, from) => {
+      let run = "";
+      for (let to = from; to < words.length && run.length < longest; to += 1) {
+        run += words[to]!;
+        if (kept.has(run)) return true;
+      }
+      return false;
+    }),
+  );
 }

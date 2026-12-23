@@ -32,6 +32,7 @@ import {
   type SaleSignal,
   type SplitKind,
   type SplitOutcome,
+  splitCell,
 } from "./split-cell";
 import { holdsKeptOutWord, SHARED_WORDS } from "./shared-words";
 import {
@@ -176,7 +177,9 @@ function closedValue(
   if (own !== undefined) return { mark: "fixed", value: own, why: "company-alias" };
   const shared =
     ctx.sharedWords === false ? undefined : entryOf(SHARED_WORDS[field as StandardTarget], g);
-  if (shared !== undefined) return { mark: "fixed", value: shared, why: "short-spelling" };
+  // The group key drops a sign it has no letters for: «Đ Ⓝ» has the key of «Đ».
+  if (shared !== undefined && !holdsKeptOutWord(field, raw))
+    return { mark: "fixed", value: shared, why: "short-spelling" };
   if (ctx.choice)
     return ctx.choice.value === null
       ? ask("kept-as-written")
@@ -241,8 +244,13 @@ function splitOfText(
   if (personalPart(raw)) return null;
   const field = "standard" in target ? target.standard : "";
   // Row NT-J (AC-4): «Đ/N» may be Đông Nam, so a shared word beside a word kept out of the table is not the one part that
-  // reads: such a cell splits as it did before the table, and is asked.
-  const isKeptOut = holdsKeptOutWord(field, raw);
+  // reads: such a cell splits as it did before the table, and is asked. Once the company has taught that word, its part
+  // reads by itself; the shared word then stays read too, so the cell holds two words and is asked, as «Đông/N» is.
+  const noTable: ValueContext = { ...ctx, choice: undefined, sharedWords: false };
+  const isTaught = (part: string) =>
+    holdsKeptOutWord(field, part) && readsAsValue(target, part, noTable);
+  const isKeptOut =
+    holdsKeptOutWord(field, raw) && !splitCell(raw).some((part) => isTaught(part.text));
   const noChoice: ValueContext = {
     ...ctx,
     choice: undefined,

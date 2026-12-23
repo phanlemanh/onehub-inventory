@@ -250,7 +250,7 @@ describe("AC-4 · a word left out of the table is read as before", () => {
 
   // Typed by hand from design.md, «Để ngoài»: every word each of the three columns leaves to a person.
   const KEPT_OUT: Record<string, string[]> = {
-    [FURNISHED]: ["Cơ bản", "Basic", "CB", "Cao cấp"],
+    [FURNISHED]: ["Cơ bản", "Basic", "CB", "HTCB", "NTCB", "Cao cấp"],
     [KIND]: [
       "LK",
       "LK góc",
@@ -411,6 +411,71 @@ describe("AC-4 · a word left out of the table is read as before", () => {
       const alone = Object.fromEntries(SOME_SIGNS.map((ch, i) => [ch, mine[i * 6]![0]]));
       for (const ch of SOME_SIGNS)
         expect([ch, alone[ch]]).toEqual([ch, KEPT_SIGNS.includes(ch) ? "ask" : "fixed"]);
+    },
+  );
+
+  // Found by an independent reader before round 3, each a cell of its own kind.
+  it.each([
+    [FURNISHED, "Full, có ban công"],
+    [FURNISHED, "Full, CÓ BAN CÔNG rộng"],
+    [FURNISHED, "Full, có bàn ghế"],
+    [FURNISHED, "Đầy đủ, có bàn ăn"],
+    [FURNISHED, "Full, có bán kèm xe"],
+    [FURNISHED, "Full, co ban cong"],
+  ])("%s: «%s» holds no word left out: the word of the table is read", (header, raw) => {
+    const note = raw.slice(raw.indexOf(",") + 2);
+    expect(outcome(header, raw), "a balcony or a table was taken for «cơ bản»").toEqual([
+      raw,
+      "fixed",
+      F,
+      note,
+      undefined,
+    ]);
+  });
+
+  it.each([
+    [FURNISHED, "Full, có bản"],
+    [FURNISHED, "Full, cơ bàn"],
+    [FURNISHED, "Full, co ban"],
+    [FURNISHED, "Full/HTCB"],
+    [FURNISHED, "Thô, NTCB"],
+    [FURNISHED, "Full/CB™"],
+    [FACES, "Đ/N™"],
+    [FACES, "Đ/Ⓝ"],
+    [FACES, "Đ Ⓝ"],
+    [KIND, "Villa/№LK"],
+  ])("%s: «%s» holds a word left out: it is asked", (header, raw) => {
+    expect(outcome(header, raw), "something written on a word left out hid it").toEqual([
+      raw,
+      "ask",
+      null,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it.each([
+    [FACES, "N", "Nam", "Đ/N", "Đông/N"],
+    [FACES, "N", "Nam", "N - ĐN", "N - Đông Nam"],
+    [FURNISHED, "Cơ bản", "Partially", "Full/Cơ bản", "Đầy đủ nội thất/Cơ bản"],
+    [KIND, "SH", "Townhouse", "Villa/SH", "Căn hộ/SH"],
+  ] as const)(
+    "%s: a company that taught «%s» as %s has two words in «%s», as in «%s»",
+    (header, raw, value, mine, standard) => {
+      const layer = { ...LAYER, aliases: [{ field: TARGET[header], raw, value }] };
+      const alone = (text: string, others: string[]) => {
+        const t = mark([header], [[text], ...others.map((o) => [o])], {}, layer);
+        return [t.cells[0]![1]!.mark, t.cells[0]![1]!.value, t.rows[0]!.note];
+      };
+      for (const others of [[], [`${raw}, view hồ`], [raw, "Full, view hồ"]]) {
+        expect(alone(standard, others)).toEqual(["ask", null, undefined]);
+        expect(alone(mine, others), `one of two words was taken: ${mine}`).toEqual([
+          "ask",
+          null,
+          undefined,
+        ]);
+      }
+      expect(alone(raw, [])).toEqual(["fixed", value, undefined]);
     },
   );
 

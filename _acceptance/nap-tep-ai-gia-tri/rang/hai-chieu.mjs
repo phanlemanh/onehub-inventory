@@ -77,13 +77,31 @@ const PAIRS = [
     eval: "E4",
     name: "dấu nghi ngờ che chữ để ngoài",
     red: "something written on a word left out hid it",
-    edits: [[`${IMPORTS}/shared-words.ts`, "match(/\\p{L}+/gu)", "match(/[\\p{L}?<>+~≤≥%=]+/gu)"]],
+    edits: [[`${IMPORTS}/shared-words.ts`, "/[\\p{L}\\p{M}]+/gu", "/[\\p{L}\\p{M}?<>+~≤≥%=]+/gu"]],
   },
   {
     eval: "E4",
     name: "số dính liền che chữ để ngoài",
     red: "something written on a word left out hid it",
-    edits: [[`${IMPORTS}/shared-words.ts`, "match(/\\p{L}+/gu)", "match(/[\\p{L}\\d]+/gu)"]],
+    edits: [[`${IMPORTS}/shared-words.ts`, "/[\\p{L}\\p{M}]+/gu", "/[\\p{L}\\p{M}\\d]+/gu"]],
+  },
+  {
+    eval: "E4",
+    name: "cả ô tra bảng mà không xét chữ để ngoài",
+    red: "something written on a word left out hid it",
+    edits: [[`${IMPORTS}/cell-value.ts`, " && !holdsKeptOutWord(field, raw)", ""]],
+  },
+  {
+    eval: "E4",
+    name: "chữ để ngoài mà sàn đã dạy vẫn tắt bảng",
+    red: "one of two words was taken",
+    edits: [[`${IMPORTS}/cell-value.ts`, " && !splitCell(raw).some((part) => isTaught(part.text))", ""]],
+  },
+  {
+    eval: "E4",
+    name: "coi «có ban công» là «cơ bản»",
+    red: "a balcony or a table was taken for «cơ bản»",
+    edits: [[`${IMPORTS}/shared-words.ts`, '      .replace(HAS_BALCONY_OR_TABLE, "$1$2")\n', ""]],
   },
   {
     eval: "E4",
