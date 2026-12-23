@@ -268,6 +268,28 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
   };
   const NAME = "Nguyễn Văn Mẫu";
   const LONG = "Đã cọc, ".repeat(30).trim();
+  // Typed by hand (row NT-H): a case taken from the code's own list would leave with the word.
+  const ERRORS = [
+    "#REF!",
+    "#N/A",
+    "#VALUE!",
+    "#DIV/0!",
+    "#NAME?",
+    "#NUM!",
+    "#NULL!",
+    "#SPILL!",
+    "#CALC!",
+    "#FIELD!",
+    "#BLOCKED!",
+    "#CONNECT!",
+    "#UNKNOWN!",
+    "#BUSY!",
+    "#PYTHON!",
+    "#GETTING_DATA",
+    "#EXTERNAL!",
+    "#TIMEOUT!",
+    "#ERROR!",
+  ];
   const CASES: Row[] = [
     { raw: "Đã cọc", status: "Incomplete", kept: "Đã cọc" },
     { raw: "Cọc rồi", answer: "Active", status: "Active", kept: "Cọc rồi" },
@@ -294,7 +316,7 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
     { raw: "đang bán.", status: "Active", kept: null },
     { raw: "", status: "Incomplete", kept: null },
     // A formula's error is no word of the file: it stays on the import's record and never reaches a history.
-    ...FORMULA_ERRORS.map((raw): Row => ({ raw, status: "Incomplete", kept: null })),
+    ...ERRORS.map((raw): Row => ({ raw, status: "Incomplete", kept: null })),
     { raw: " #ref! ", status: "Incomplete", kept: null },
     { raw: "Đã cọc 0900 000 012", status: "Incomplete", kept: null },
     { raw: `${NAME} đã cọc`, status: "Incomplete", kept: null },
@@ -320,12 +342,10 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
   });
 
   it("each case by the hand table, a name met again in lower case in the second batch among them", async () => {
-    // Typed by hand: a word that left the code's list would take its case with it. A word added there is a case of its own.
-    const SEVEN = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!"];
     expect(
-      SEVEN.filter((e) => !(FORMULA_ERRORS as readonly string[]).includes(e)),
-      "a formula's error is read as a word",
-    ).toEqual([]);
+      [...FORMULA_ERRORS].toSorted(),
+      "the errors here are not the ones the import knows",
+    ).toEqual(ERRORS.toSorted());
     const e = await setUp("e4", 202);
     const cookie = await e.signIn("LA", e.w.A);
     const filler: Row = { raw: "Đang bán", status: "Active", kept: null };

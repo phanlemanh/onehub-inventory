@@ -195,12 +195,41 @@ const filesIn = (dir: string): string[] =>
     const p = `${dir}/${f}`;
     return statSync(p).isDirectory() ? filesIn(p) : /\.(xlsx|csv)$/.test(f) ? [p] : [];
   });
+// The words of a failed formula, typed by hand (row NT-H): a case taken from the code's own list would leave with the word.
+const ERRORS = [
+  "#REF!",
+  "#N/A",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NUM!",
+  "#NULL!",
+  "#SPILL!",
+  "#CALC!",
+  "#FIELD!",
+  "#BLOCKED!",
+  "#CONNECT!",
+  "#UNKNOWN!",
+  "#BUSY!",
+  "#PYTHON!",
+  "#GETTING_DATA",
+  "#EXTERNAL!",
+  "#TIMEOUT!",
+  "#ERROR!",
+];
 const CODE = "Mã căn";
 const STATUS = "Trạng thái";
 const REASON = "Lý do ngừng";
 
 describe("AC-3, AC-4 · a formula's error in the status cell says nothing", () => {
-  it.each(FORMULA_ERRORS)("%s is no dealt word and asks nothing", (error) => {
+  it("the errors written here are the ones the import knows", () => {
+    expect(
+      [...FORMULA_ERRORS].toSorted(),
+      "the errors here are not the ones the import knows",
+    ).toEqual(ERRORS.toSorted());
+  });
+
+  it.each(ERRORS)("%s is no dealt word and asks nothing", (error) => {
     expect(saysDealt(error)).toBe(false);
     const rows = [
       ["A-1", error],
@@ -535,18 +564,7 @@ describe("AC-3 · the history keeps known status phrases and nothing else", () =
   it("a cell that says more than a status stays out whole, and so does a formula's error", () => {
     const more = ["Đang bán, view sông", "Đã cọc đợt 1", "Đã cọc 12/2026", "ĐÃ cọc - gọi lại"];
     expect(
-      kept([
-        ...more,
-        ...FORMULA_ERRORS,
-        "#ERROR!",
-        "Err:502",
-        "",
-        " ",
-        "-",
-        "?",
-        " , / - ",
-        "\t\n",
-      ]),
+      kept([...more, ...ERRORS, "#ERROR!", "Err:502", "", " ", "-", "?", " , / - ", "\t\n"]),
     ).toEqual([]);
   });
 

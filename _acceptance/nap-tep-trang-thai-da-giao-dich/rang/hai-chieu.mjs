@@ -99,6 +99,12 @@ const PAIRS = [
     edits: [[`${IMPORTS}/status-written.ts`, "phrase.every((p, i) => words[i] === p.plain)", "phrase.every((p, i) => words[i] === p.typed || words[i] === p.plain)"]],
   },
   {
+    eval: "E4",
+    name: "máy bỏ một chữ lỗi công thức",
+    red: "the errors here are not the ones the import knows",
+    edits: [[`${IMPORTS}/cell-readers.ts`, '  "#SPILL!",\n', ""]],
+  },
+  {
     eval: "E5",
     name: "từ điển đưa chữ đã giao dịch lên Đang bán",
     red: "a dealt unit can be sent",
