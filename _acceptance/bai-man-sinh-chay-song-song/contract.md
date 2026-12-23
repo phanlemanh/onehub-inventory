@@ -5,7 +5,7 @@ slug: bai-man-sinh-chay-song-song
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [tests]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-23
 design_doc: _acceptance/bai-man-sinh-chay-song-song/design.md
@@ -104,3 +104,11 @@ Trục là chỗ một bài có thể bị xếp sai nhóm. Bỏ quét hình th�
   giờ lại, vì lúc ấy máy không yên.
 - Nếu main vào nhánh sau khi bấm giờ mà `suite.ts` và `playwright.config.ts` không đổi thì không bấm giờ lại; số giây là của commit đã đo.
 - Bài gác đọc một thuộc tính nội bộ của Playwright (chế độ chạy của khối). Bản Playwright mới đổi tên nó thì bài gác đỏ, không im lặng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Hiện 15 màn vẫn được kiểm đủ. Nhưng nếu sau này cách in danh sách màn thay đổi, một màn có thể rơi khỏi bộ kiểm mà bước nghiệm thu này không báo.
+  - Ngoài-2: Kết quả đo hiện tại đọc đúng. Nhưng bộ nghiệm thu không tự chứng minh rằng nó sẽ báo khi bài của một màn bị chia đôi hoặc chạy chồng nhau.
+  - Ngoài-3: Khi một bài kiểm bị mất hoặc đổi kết quả, bộ nghiệm thu vẫn báo đỏ. Nó chưa tự chứng minh rằng tên được nêu đúng là bài đã mất hay đổi.
+  - Ngoài-4: Nếu sau này ai đó ngắt một lượt đo đang chậm rồi đo lại, bước kiểm vẫn báo đạt và chỉ ghi thêm một dòng, nên con số «dưới 24 phút» có thể đẹp hơn thực tế. Số đo nộp lần này không bị ảnh hưởng.
+  - Ngoài-5: Một lượt đo đang chậm có thể bị dừng giữa chừng rồi thay bằng loạt đo mới mà bước kiểm không báo đỏ. Kết quả đo hiện tại vẫn đúng vì chỉ có một loạt đo, không lượt nào bị dừng.
+  - Ngoài-6: Bước kiểm thời gian không tự bắt được việc bỏ dở một lượt chậm rồi đo lại cho ra số đẹp. Lần đo này không xảy ra chuyện đó.
+  - Ngoài-7: Chưa từng thử cho thấy bước kiểm sẽ báo đỏ khi bài của một màn bị chia ra hai nơi chạy hoặc chạy chồng nhau. Nếu nó đọc sai, lỗi xếp nhóm kiểu này có thể lọt qua mà không ai biết.

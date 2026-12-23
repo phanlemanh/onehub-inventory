@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 669faee8137d8f5feac1c6828e3a11531615dbb7
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-23
 ---
 
 # Evidence Report: bai-man-sinh-chay-song-song
