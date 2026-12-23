@@ -97,3 +97,21 @@ máy 1,6–3,5.
 | 2 | Chiều xanh mở menu ở chỗ khác | Cú bấm của locator vào «…» tự cuộn; mở lại bằng bàn phím, cuộn về chỗ cũ |
 | 3 | Chiều xanh đọc lệch 8–10 px | Menu trượt vào khi mở; thêm bước chờ đứng yên; mở lại có thể lệch vài px nên so bằng khung thông báo cũ |
 | 4 | Xanh: thông báo nhận 3 sự kiện, mục 0; chiều xanh bấm xong sau 127 ms | — |
+
+## Lượt thử trước vòng chấm (Mini M6-01, mã `9bdee3f7a`, main `3806429ea`, 24/12 01:02–01:14)
+
+Đây là lượt thử, không phải vòng chấm. Vòng chấm chạy trên Mini M6 như AC-4 ghi. E1, E2 chạy cùng lúc với E4; mỗi lượt
+Playwright có cơ sở dữ liệu, cổng và thư mục dựng riêng.
+
+| Phép | Mã thoát | Kết quả |
+|---|---|---|
+| E1 | 0 | Review Focus 5 xanh ở 1440 và 360 |
+| E2 | 0 | ca bị che, hai chiều, xanh |
+| E3 | 0 | 10/10 chiều đỏ đúng thông điệp |
+| E4 | 0 | 20/20 ở 1440, 5/5 ở 360, 10/10 bài mới; bài cũ đỏ 4/20 |
+| Năm tệp bài dùng `anh-can-the-gioi.ts`, bốn khổ | 0 | 37 đạt, 43 bỏ qua, 0 đỏ |
+
+- **Đối chứng nói được gì.** Bài cũ, cùng cây và cùng máy, còn chập chờn: 4 trong 20 lượt đỏ, đều hết 90 giây như lỗi
+  gốc.
+- **Đối chứng không nói được gì.** Log của bốn lượt đỏ không ghi vì sao cú bấm không xong (0 dòng «intercepts pointer
+  events»). Kết luận «thông báo che mục menu» dựa vào E2 và cặp phá ép vị trí ngày 21/12, không dựa vào đối chứng này.
