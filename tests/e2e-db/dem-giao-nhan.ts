@@ -1,13 +1,16 @@
 // Hand-over count between the two runs of the register-driven suite (row 1s, _acceptance/ci-co-postgres AC-4; Ngoài-4
 // of row 1r), and passed tests per file. Reads the JSON reports `make ci-db` writes into one folder:
 //   khong-phien.json — signed-out run (main configuration), co-phien.json — signed-in run (playwright.db.config.ts),
-//   bai-db.json      — database tests (vitest), optional: absent when the step did not run.
+//   bai-db.json      — database tests (vitest), optional: absent when the step did not run. In two halves they are
+//                      bai-db-1.json and bai-db-2.json (_acceptance/ci-bai-db-ba-luong), read as one report: one half
+//                      without the other is red (`thieu bao cao:`), so is a file both halves ran. A half longer than
+//                      HALF_WARN_MINUTES prints a GitHub warning and changes no exit code.
 // Row 1w: the signed-in run may come in parts, co-phien-<size>-<half>.json, each in a sub-folder of its own (one CI
 // artifact per part); they are read as one report. A report name found twice is red (`bao cao trung phan:`).
 //
 //   node tests/e2e-db/dem-giao-nhan.ts <folder> [--tep-bai <list>]
 //
-// Every test file of the repo (`tests/e2e-db/*.spec.ts`, and `tests/db/*.db.test.ts` when bai-db.json is there) must
+// Every test file of the repo (`tests/e2e-db/*.spec.ts`, and `tests/db/*.db.test.ts` when their report is there) must
 // have at least one passed test. By default the files are the ones on disk — the only form `make ci-db` and CI use.
 // `--tep-bai <list>` (one repo-relative path per line) replaces that listing; it exists so tests/dem-giao-nhan.test.ts
 // can run the command on its stored reports with the files those reports came from, not the files of today's tree.
@@ -134,12 +137,19 @@ export function handOver(signedOut: PwReport, signedIn: PwReport): Count {
 
 /**
  * Test files matching `re` directly under `dir`, repo-relative and sorted: the files on disk under `root`, or, when
- * `list` is given, the entries of that list instead.
+ * `list` is given, the entries of that list instead. `deep` reads the sub-folders of `dir` too.
  */
-export function testFiles(root: string, dir: string, re: RegExp, list?: string[]): string[] {
+export function testFiles(
+  root: string,
+  dir: string,
+  re: RegExp,
+  list?: string[],
+  deep = false,
+): string[] {
+  const under = (p: string) => (deep ? p.startsWith(`${dir}/`) : dirname(p) === dir);
   const all = list
-    ? list.filter((p) => dirname(p) === dir && re.test(basename(p)))
-    : readdirSync(join(root, dir))
+    ? list.filter((p) => under(p) && re.test(basename(p)))
+    : readdirSync(join(root, dir), { recursive: deep, encoding: "utf8" })
         .filter((f) => re.test(f))
         .map((f) => join(dir, f));
   return [...new Set(all)].sort();
@@ -151,13 +161,28 @@ export function filesWithoutPass(files: string[], passed: Map<string, number>): 
 }
 
 interface VitestReport {
-  testResults: { name: string; assertionResults: { status: string }[] }[];
+  startTime: number;
+  testResults: { name: string; endTime: number; assertionResults: { status: string }[] }[];
+}
+
+/** A half of the database tests longer than this is near the 90 minutes of its CI part: split the files again. */
+const HALF_WARN_MINUTES = 65;
+
+/** Minutes from the start of a Vitest run to the end of its last file. */
+function reportMinutes(report: VitestReport): number {
+  const end = Math.max(report.startTime, ...report.testResults.map((t) => t.endTime));
+  return (end - report.startTime) / 60_000;
 }
 
 /** A signed-in report: the whole run (`co-phien.json`) or one part (`co-phien-<size>-<half>.json`, row 1w). */
 const SIGNED_IN_REPORT = /^co-phien(-\d+-\d)?\.json$/;
+/** The database tests' reports when they come in two halves. */
+const DB_HALVES = ["bai-db-1.json", "bai-db-2.json"];
 const KNOWN_REPORT = (name: string) =>
-  name === "khong-phien.json" || name === "bai-db.json" || SIGNED_IN_REPORT.test(name);
+  name === "khong-phien.json" ||
+  name === "bai-db.json" ||
+  DB_HALVES.includes(name) ||
+  SIGNED_IN_REPORT.test(name);
 
 /**
  * The reports under `folder`, searched in sub-folders too (row 1w: CI downloads each part's artifact into a folder of
@@ -182,6 +207,9 @@ export function findReports(folder: string): { byName: Map<string, string>; twic
   const parts = [...byName.keys()].filter((n) => SIGNED_IN_REPORT.test(n) && n !== "co-phien.json");
   if (byName.has("co-phien.json") && parts.length > 0)
     twice.push(`bao cao trung phan: co-phien.json cung ${parts.join(", ")}`);
+  const halves = DB_HALVES.filter((n) => byName.has(n));
+  if (byName.has("bai-db.json") && halves.length > 0)
+    twice.push(`bao cao trung phan: bai-db.json cung ${halves.join(", ")}`);
   return { byName, twice };
 }
 
@@ -197,8 +225,11 @@ function main(folder: string, list?: string[]): number {
     ...(byName.has("khong-phien.json") ? [] : ["khong-phien.json"]),
     ...(signedInFiles.length > 0 ? [] : ["co-phien.json"]),
   ];
-  if (need.length > 0) {
+  const dbHalves = DB_HALVES.filter((n) => byName.has(n));
+  const lostHalves = dbHalves.length > 0 ? DB_HALVES.filter((n) => !byName.has(n)) : [];
+  if (need.length > 0 || lostHalves.length > 0) {
     for (const f of need) console.log(`thieu bao cao: ${join(folder, f)}`);
+    for (const f of lostHalves) console.log(`thieu bao cao: ${f}`);
     return 1;
   }
   const read = <T>(f: string) => JSON.parse(readFileSync(byName.get(f)!, "utf8")) as T;
@@ -218,21 +249,36 @@ function main(folder: string, list?: string[]): number {
     perSpec.set(f, (perSpec.get(f) ?? 0) + (r.outcome === "passed" ? 1 : 0));
   }
   const perDb = new Map<string, number>();
-  const dbReport = byName.get("bai-db.json");
-  if (dbReport !== undefined) {
-    for (const t of read<VitestReport>("bai-db.json").testResults) {
+  const dbReports = byName.has("bai-db.json") ? ["bai-db.json"] : dbHalves;
+  for (const name of dbReports) {
+    const report = read<VitestReport>(name);
+    for (const t of report.testResults) {
       const f = relative(root, t.name);
+      if (perDb.has(f)) {
+        console.log(`bao cao trung phan: ${f} o ca hai nua`);
+        red = true;
+      }
       perDb.set(f, t.assertionResults.filter((a) => a.status === "passed").length);
     }
-  } else {
+    const minutes = reportMinutes(report);
+    if (DB_HALVES.includes(name) && minutes > HALF_WARN_MINUTES) {
+      const half = basename(name, ".json");
+      const shown = (Math.ceil(minutes * 10) / 10).toFixed(1);
+      console.log(
+        `::warning::${half} dai ${shown} phut, qua moc ${HALF_WARN_MINUTES}: chia lai hai nua`,
+      );
+    }
+  }
+  if (dbReports.length === 0) {
     console.log("bai-db: khong co bao cao (buoc khong chay)");
   }
   const groups: [string, RegExp, Map<string, number>][] = [
     ["tests/e2e-db", /\.spec\.ts$/, perSpec],
   ];
-  if (dbReport !== undefined) groups.unshift(["tests/db", /\.db\.test\.ts$/, perDb]);
+  if (dbReports.length > 0) groups.unshift(["tests/db", /\.db\.test\.ts$/, perDb]);
   for (const [dir, re, m] of groups) {
-    const files = testFiles(root, dir, re, list);
+    // The database tests are run from the sub-folders too (vitest.db.config.ts, ci-db.sh).
+    const files = testFiles(root, dir, re, list, dir === "tests/db");
     for (const f of files) console.log(`tep: ${f} dat ${m.get(f) ?? 0}`);
     for (const f of filesWithoutPass(files, m)) {
       console.log(`tep khong co bai dat: ${f}`);

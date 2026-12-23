@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147
+verified_commit: 918cc33480a9a07fbed99f42807bfd475a085670
 human_signoff: Manh Phan 2026-12-23
 ---
 
@@ -235,3 +235,7 @@ Round 1: E5 failed — phép phá «bỏ phép kiểm vai ở App Shell» không
 Round 2: E2, E5 failed — ở cả hai, một bản phá thử dừng với «the dev server never served the change»: E2 «huỷ khi một trong hai người đóng», E5 «bỏ phép kiểm vai ở App Shell». Chiều đỏ của hai ca này chưa được chứng minh. E12 đạt ở vòng này. Bộ test không chạy: eval đỏ E2, E5. Trả về bước làm.
 
 Round 3: mọi eval đạt, ba lệnh suite đạt. E1–E10 và E12 chạy lại; E10U, E11 mang sang từ round 2. Giữa hai vòng, máy chủ dựng thử của bản sao phá được sửa để tự dò tệp đổi (gốc của hai ca đỏ ở E2, E5), bài gác của E9 và bài thử Zalo thật được siết, chủ kho thử lại với Zalo thật.
+
+### Re-pin lần 1 — 2026-12-23, do main mang #414, NT-D, #424, #426 và #418 vào cây của hàng ZL-1
+run_id: repin-20261223T144028Z-16781
+sha: 918cc33480a9a07fbed99f42807bfd475a085670 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E10U · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 6eae651 (paths không giao phần đổi, không chạy lại): E1←minted-noi-zalo-cua-san-E1-r3, E2←minted-noi-zalo-cua-san-E2-r3, E3←minted-noi-zalo-cua-san-E3-r3, E4←minted-noi-zalo-cua-san-E4-r3, E5←minted-noi-zalo-cua-san-E5-r3, E6←minted-noi-zalo-cua-san-E6-r3, E8←minted-noi-zalo-cua-san-E8-r3, E12←minted-noi-zalo-cua-san-E12-r3 · chạy lại theo phần đổi: E7 (vùng bị chạm: ontology/actions.yaml), E9 (vùng bị chạm: src/app/(app)/inventory-view.ts), E10 (vùng bị chạm: ontology/actions.yaml), E11 (lệnh mang biến shell — không biết lệnh đọc tệp nào)

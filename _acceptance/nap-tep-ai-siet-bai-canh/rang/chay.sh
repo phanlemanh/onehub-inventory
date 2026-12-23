@@ -137,9 +137,9 @@ RORI=tests/nap-tep-ai-ro-ri.test.ts
 UNDO=tests/db/hoan-tac-lan-nhap-lon.db.test.ts
 SNAP=$RANG/hoan-tac-goc.json
 STORE=src/modules/imports/store.ts
-NOT_EXISTS=$'\n          and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)'
-BY_ID='where p.id = any($1::uuid[]) and p.retired_at is null'
-BY_RAW_CODE='where p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[])) and p.retired_at is null'
+NOT_EXISTS=$'\n        and not exists (select from listing_pending_units x where x.pending_unit_id = p.id)'
+BY_ID='where (p.id = any($1::uuid[])'
+BY_RAW_CODE='where (p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[]))'
 # E9's totals, pinned: the leak suite keeps its eight cases (only its (c) reader changed under AC-5), and the isolation
 # suite its 81 (63 SQL, 14 command, 4 login cases on the branch of row ZL-1 merged with main fc61af88, 2026-12-23: the
 # last line of a real run; the cases added since 70 are named in sua-sau-ky.md).
