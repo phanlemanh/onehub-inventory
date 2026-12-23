@@ -49,7 +49,10 @@ Năm chỗ dễ sai mà thiết kế chưa nói tới. Mỗi chỗ có bài ở 
 | 5 | bộ kiểm của hồ sơ | E6, E8 | có | máy |
 | 6 | chạy thử, PR, một lượt CI trọn, lượt chấm | E1 tới E8 | không | máy, rồi chủ kho ký |
 
-Từ việc 3 tới lúc chủ kho áp bản vá, hai tệp bài đọc `ci.yml` đỏ trên nhánh. Đó là chủ đích. Không đẩy nhánh trong lúc ấy.
+Chủ kho áp bản vá một lần, ngay khi duyệt kế hoạch, trước khi có mã. Từ lúc ấy tới hết việc 4, hai tệp bài đọc `ci.yml` đỏ trên nhánh. Đó là
+chủ đích. Không đẩy nhánh trong lúc ấy.
+
+Thứ tự vào `main`: #422 (DT-9), #414, hàng này, rồi NT-D. Nhánh đứng trên bản ghép sẵn của #422 và #414 để lượt CI chạy song song với hai PR ấy.
 
 ---
 
@@ -125,9 +128,8 @@ Từ việc 3 tới lúc chủ kho áp bản vá, hai tệp bài đọc `ci.yml`
   nên hạn 90, `fail-fast`, `postgres:16`, tải báo cáo và phần tổng đều được xét; bản sao bỏ `bai-db-1` đỏ;
   bản sao cho `cach-ly-bai-db` chạy trọn `bai-db` đỏ; mọi tên viết đủ trong `e2e-db-phan (<tên>)` ở `_acceptance/*/rang` có trong ma trận. Tên viết đủ là chỉ có
   chữ thường, số và gạch nối (bỏ qua `${name}`, `…`, `co-phien-<khổ>-<nửa>`), và danh sách ấy phải có `cach-ly-bai-db`; bản sao đổi tên đỏ `HP-3 HONG: a signed record reads part cach-ly-bai-db`.
-- [ ] Chạy `rang/vitest.sh HP-3`. Chờ: đỏ `parts are not the eleven agreed`. Commit `test(ci): agree on eleven parts of e2e-db`.
-- [ ] Kiểm bản vá còn áp được lên nhánh, rồi gửi chủ kho một lệnh vừa áp vừa commit.
-- [ ] Sau khi chủ kho áp: `HP-3`, `HP-5`, `(1Z-1)`, `(1W-1)`, `(1W-3)` xanh.
+- [ ] Trước khi sửa: `(1W-1)` đỏ `parts are not the ten agreed`, đúng vì `ci.yml` đã có mười một phần. Sửa xong thì commit `test(ci): agree on eleven parts of e2e-db`.
+- [ ] Chạy lại, chờ xanh vì chủ kho đã áp bản vá: `HP-3`, `HP-5`, `(1Z-1)`, `(1W-1)`, `(1W-3)` xanh.
 
 ### Việc 5: Bộ kiểm của hồ sơ
 
@@ -153,9 +155,13 @@ Từ việc 3 tới lúc chủ kho áp bản vá, hai tệp bài đọc `ci.yml`
 
 - [ ] Một người soi mới đọc trọn nhánh (`/review-change`); sửa phát hiện nặng.
 - [ ] Trên mini, từng thứ một: đường nền, `make check`, rồi `make ci-db-chia-phan` thật một lần trên cây đã áp bản vá.
-- [ ] `make log`, đẩy nhánh, mở PR. PR đổi `ci.yml` nên CI chạy trọn, không dùng lại lượt xanh cũ.
+- [ ] Ghép bản đã chốt của #422 và #414 vào nhánh, chạy lại bài của vùng này.
+- [ ] `make log`, đẩy nhánh, mở PR ở trạng thái sẵn sàng, không bật tự gộp. PR nháp thì CI bỏ qua cả nhóm e2e-db nên không có gì để đo. Mô tả ghi:
+  đứng trên #422 và #414, gộp sau cả hai. PR đổi `ci.yml` nên CI chạy trọn, không dùng lại lượt xanh cũ.
 - [ ] Lượt CI xanh: chạy `lay-luot-ci.mjs`, `luot-ci.mjs`, rồi lượt chấm và thẻ bằng chứng.
-- [ ] Nếu `main` nhận thêm mã hay bài sau lượt CI thì lượt ấy cũ: ghép `main` và chờ một lượt CI trọn nữa.
+- [ ] Chấm sau khi #422 và #414 đã vào `main` và nhánh đã ghép `main`: trước lúc ấy, E8 thấy bài của hai PR kia như bài của nhánh này. So cây đã đo
+  với cây sẽ gộp: 0 tệp khác ngoài `_acceptance/`.
+- [ ] #422, #414 hay `main` có thêm mã hoặc bài sau lượt CI thì lượt ấy cũ: ghép lại và chờ một lượt CI trọn nữa.
 
 ## Ước lượng và cách lùi
 
