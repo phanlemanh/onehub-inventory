@@ -1,1 +1,4 @@
-{"feature_plain":"Đầu chủ nạp danh mục, tìm và mở được căn thấp tầng của dự án không chia dãy như mọi căn khác, và một căn chỉ có một tin đang mở."}
+{
+  "feature_plain": "Đầu chủ nạp danh mục, tìm và mở được căn thấp tầng của dự án không chia dãy như mọi căn khác, và một căn chỉ có một tin đang mở.",
+  "analyst_plain": "Hai phép đo chuẩn thiết kế (E14 sàn thiết kế, E15 khuôn màn) đạt cả trên bản chưa có DT-9. Chúng chỉ canh cho giao diện không lệch chuẩn, không chứng minh phần mới. Phần mới do 13 phép đo còn lại chứng minh."
+}
