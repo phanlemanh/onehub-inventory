@@ -103,7 +103,7 @@ describe("qua-nhieu-dong: a file past the limit is refused, never thrown", () =>
     async () => {
       expect(
         await read(xlsxOf([{ name: "Bảng hàng", rows: manyRows(200_000) }]), "nhieu.xlsx"),
-      ).toEqual(TOO_MANY);
+      ).toEqual({ ...TOO_MANY, long: [{ name: "Bảng hàng", rows: 50_000, exact: false }] });
     },
     SLOW,
   );
@@ -113,7 +113,10 @@ describe("qua-nhieu-dong: a file past the limit is refused, never thrown", () =>
     async () => {
       const bytes = xlsxOf([{ name: "Bảng hàng", rows: manyNumbers(1_600_000) }]);
       expect(bytes.length).toBeLessThan(FILE_LIMIT_BYTES);
-      expect(await read(bytes, "rat-nhieu.xlsx")).toEqual(TOO_MANY);
+      expect(await read(bytes, "rat-nhieu.xlsx")).toEqual({
+        ...TOO_MANY,
+        long: [{ name: "Bảng hàng", rows: 50_000, exact: false }],
+      });
     },
     SLOW,
   );
@@ -146,7 +149,7 @@ describe("ranh-gioi: 5,000 data rows read, 5,001 refused; blank and formatted-on
   it("(8) .xlsx: one row more is refused", async () => {
     expect(
       await read(xlsxOf([{ name: "Bảng hàng", rows: withBlanks(ROW_LIMIT + 1) }]), "thua.xlsx"),
-    ).toEqual(TOO_MANY);
+    ).toEqual({ ...TOO_MANY, long: [{ name: "Bảng hàng", rows: 5_001, exact: true }] });
   });
 
   it("(9) .xlsx: 3,000 data rows then 10,000 rows that carry only a style read 3,000 rows", async () => {
@@ -240,7 +243,10 @@ describe("dem-truoc: the count stops at the limit, before the file is read throu
         { name: "Bìa", rows: [] },
         { name: "Bảng hàng", rows: manyRows(200_000) },
       ]);
-      expect(await read(bytes, "hai-trang.xlsx")).toEqual(TOO_MANY);
+      expect(await read(bytes, "hai-trang.xlsx")).toEqual({
+        ...TOO_MANY,
+        long: [{ name: "Bảng hàng", rows: 50_000, exact: false }],
+      });
       expect(fullReads.n, "full reader called for a file past the limit").toBe(0);
     },
     SLOW,
@@ -257,8 +263,12 @@ describe("dem-truoc: the count stops at the limit, before the file is read throu
         ],
         { filesReversed: true },
       );
-      expect(await read(bigFirst, "thu-tu.xlsx")).toEqual(TOO_MANY);
-      expect(fullReads.n, "full reader called for a file past the limit").toBe(0);
+      const small = await read(bigFirst, "thu-tu.xlsx");
+      expect(small.ok && [small.sheet, small.rows.length]).toEqual(["Nhỏ", 3_000]);
+      expect(
+        [fullReads.n, small.ok && small.book?.[0]?.rows.length],
+        "full reader called once, with no row of the long sheet",
+      ).toEqual([1, 0]);
       const smallFirst = xlsxOf(
         [
           { name: "Bảng hàng", rows: manyRows(3_000) },
@@ -277,7 +287,10 @@ describe("dem-truoc: the count stops at the limit, before the file is read throu
     async () => {
       fullReads.n = 0;
       const bytes = xlsxOf([{ name: "Bảng hàng", rows: manyRows(200_000) }], { prefix: "x" });
-      expect(await read(bytes, "tien-to.xlsx")).toEqual(TOO_MANY);
+      expect(await read(bytes, "tien-to.xlsx")).toEqual({
+        ...TOO_MANY,
+        long: [{ name: "Bảng hàng", rows: 50_000, exact: false }],
+      });
       expect(fullReads.n, "full reader called for a file past the limit").toBe(0);
     },
     SLOW,

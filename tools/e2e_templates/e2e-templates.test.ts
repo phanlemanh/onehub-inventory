@@ -1074,9 +1074,9 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     135,
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1065, "async function shot(page: Page, name: string) {"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1259, "await page.emulateMedia({ colorScheme: scheme });"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1386, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1067, "async function shot(page: Page, name: string) {"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1261, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1388, "await page.emulateMedia({ colorScheme: scheme });"],
   [
     "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
     77,
