@@ -1,7 +1,8 @@
 schema_version: 1
 feature_slug: nap-tep-ai-gia-tri
 # One command per eval: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E<n>, written with the tests in the build step.
-# E2 and E5 use the lane's own Postgres, on rows they make with their own nonce. Each red direction pins its message. No API call.
+# E2 and E5 use the lane's own Postgres, on rows they make with their own nonce. They and E6 run one after another (chay_rieng).
+# Each red direction pins its message. No API call.
 evals:
   - id: E1
     criterion: AC-1
@@ -18,6 +19,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
     cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E2
+    chay_rieng: true
     long_running: 30
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-ai-gia-tri.db.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
     expected: "exit 0; Postgres thật, qua cửa thật: sàn A có «Full» là Một phần nội thất theo hai đường (trả lời ở lần nạp trước khi có bảng, thêm ở Cài đặt), sàn B không có gì; cùng một tệp 201 dòng, hai lượt ghi → mọi căn của A là Partially, của B là Furnished, và bản xem trước khớp dữ liệu đã ghi. Chiều đỏ: cho bảng đọc trước từ của sàn → 'shared word beat the company word'"
@@ -47,6 +49,7 @@ evals:
     layer: backend-effect
     ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
     cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E5
+    chay_rieng: true
     long_running: 20
     paths: ["src/modules/imports/**", "src/modules/listings/**", "tests/db/nap-tep-ai-gia-tri.db.test.ts", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
     expected: "exit 0; Postgres thật: lần nạp cũ chưa đọc lại giữ hai ô không có giá trị, «ĐN» và «Đông Nam»; chạy lượt đọc lại → căn «Đông Nam» có hướng, căn «ĐN» vẫn trống và được đếm là chưa đọc. Chiều đỏ: bỏ cờ → 'an asked cell was guessed on re-read: ĐN'"
@@ -57,6 +60,7 @@ evals:
     executor: test
     ref: _acceptance/nap-tep-ai-gia-tri/rang/chay.sh
     cmd: bash _acceptance/nap-tep-ai-gia-tri/rang/chay.sh E6
+    chay_rieng: true
     long_running: 40
     paths: ["src/modules/imports/**", "tests/nhap-*.test.ts*", "tests/nap-tep-*.test.ts*", "tests/db/nhap-*.db.test.ts", "tests/db/nap-tep-*.db.test.ts", "tests/e2e-db/nhap-*.spec.ts", "tests/e2e-db/nap-tep-*.spec.ts", "tests/e2e-db/dan-*.spec.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-ai-gia-tri/rang/chay.sh"]
     expected: "exit 0; mọi bài nạp tệp xanh: bài thường, bài Postgres, và mọi bài trình duyệt nạp tệp và dán của tests/e2e-db (nhap-*, nap-tep-*, dan-*), đủ mọi khổ; số ca mỗi tệp không ít hơn bản ghi ở commit gốc; so với commit gốc, trong các tệp bài và tệp mẫu đã có, chỉ ba ca «ĐN» của nhap-excel-gia-tri đổi, theo danh sách dòng viết tay. Chiều đỏ: bỏ một ca → 'cases lost: <tệp>'; đổi một kết quả ngoài danh sách → 'signed test changed: <tệp>'"

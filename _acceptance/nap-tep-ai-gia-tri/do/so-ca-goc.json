@@ -1,5 +1,5 @@
 {
-  "commit": "6d751a4f5bdfba9aaef12afc9074bbd361489b7e",
+  "commit": "baa0d969cbf107b366dd950fa0fd43346797d499",
   "files": {
     "src/modules/imports/catalog-differs.test.ts": 2,
     "src/modules/imports/compose.test.ts": 8,
@@ -51,7 +51,7 @@
     "tests/nhap-tep-gia-tri-dong.test.ts": 7,
     "tests/nhap-tep-gia-tri-man.test.tsx": 15,
     "tests/nhap-tep-gia-tri-nhom-man.test.tsx": 4,
-    "tests/nhap-tep-gia-tri-nhom-toc-do.test.ts": 3,
+    "tests/nhap-tep-gia-tri-nhom-toc-do.test.ts": 6,
     "tests/nhap-tep-gia-tri-nhom.test.ts": 22,
     "tests/nhap-tep-gia-tri.test.ts": 10,
     "tests/nhap-tep-hinh-dang-man.test.tsx": 9,
