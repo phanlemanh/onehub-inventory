@@ -213,5 +213,5 @@ evals:
     cmd: bash _acceptance/nap-tep-boi-canh-va-bo-sung/rang/chay.sh E19
     long_running: 150
     paths: ["src/**", "db/migrations/**", "tests/e2e-db/**", "playwright.db.config.ts", "db/scripts/ci-db.sh"]
-    expected: "exit 0; trọn tests/e2e-db ở 360, 414, 1024 và 1440, chia tám phần đúng như CI (db/scripts/ci-db.sh), mỗi phần một Postgres riêng: tám phần cùng đạt, mỗi phần có ít nhất một bài đạt, không cảnh báo hydration. Phép đo này nằm trong hồ sơ vì ba vòng trước không vòng nào chạy bộ này. Chiều đỏ: một phần đỏ hay không bài nào chạy cho 'signed-in part <khổ>-<nửa> is not green'."
+    expected: "exit 0; trọn tests/e2e-db ở 360, 414, 1024 và 1440, chia tám phần đúng như CI (db/scripts/ci-db.sh), mỗi phần một Postgres riêng: tám phần cùng đạt, mỗi phần có ít nhất một bài đạt, không cảnh báo hydration. Phép đo này nằm trong hồ sơ vì ba vòng trước không vòng nào chạy bộ này. Một phần đỏ hay không bài nào chạy thì in «signed-in part <khổ>-<nửa> is not green» kèm tên bài. Chiều đỏ: màn điện thoại thôi nói phải dùng máy tính cho 'AC-2 · the browser: a phone is told to use a computer'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

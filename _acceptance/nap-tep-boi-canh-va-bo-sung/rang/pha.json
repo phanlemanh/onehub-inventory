@@ -719,7 +719,7 @@
   "file": "src/modules/imports/ui/import-wizard.tsx",
   "from": "data-state=\"dien-thoai\"",
   "to": "data-state=\"may-tinh\"",
-  "says": "signed-in part 360-1 is not green",
+  "says": "AC-2 · the browser: a phone is told to use a computer",
   "cmd": [
    "bash",
    "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/trinh-duyet.sh",

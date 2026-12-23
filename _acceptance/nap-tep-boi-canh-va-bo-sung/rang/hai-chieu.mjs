@@ -124,6 +124,10 @@ try {
       cpSync(here, there, { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
       // The browser run's guard asks git which files of a record changed: the copy is a repository of its own.
       execFileSync("git", ["init", "-q"], { cwd: tree });
+      // Drawn files are not in git and no browser test starts without them. Copied, not drawn again: the role table
+      // is drawn from every record, and the copy holds only some.
+      for (const f of ["component-registry.json", "intake.yaml", "role-screen-buttons.md", "screens.yaml"])
+        copyFileSync(join(ROOT, "design", f), join(tree, "design", f));
     } else symlinkSync(here, there);
     return tree;
   };
