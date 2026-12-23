@@ -1,0 +1,535 @@
+CD trong n=400 status=200 cau=25 tong=69ms
+  40ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  8ms update company_pending_units p set retired_at = now() where p.id = any
+  3ms select id, version from listings where import_run_id = $1 order by ori
+  2ms update import_runs set status = 'undone', undone_at = now(), undone_by
+CDPLAN trong n=400
+Delete on listings l  (cost=5.07..28.42 rows=1 width=12) (actual time=1.106..5.663 rows=400 loops=1)
+  Buffers: shared hit=3690
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.292..0.293 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=4.55..27.90 rows=1 width=12) (actual time=1.079..5.309 rows=400 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=2466
+        ->  Index Scan using listings_import_run_idx on listings l  (cost=0.14..17.63 rows=1 width=22) (actual time=1.039..3.137 rows=400 loops=1)
+              Index Cond: ((import_run_id IS NOT NULL) AND (import_run_id = '989d84db-1afd-46c9-8f65-d53f2cdf9a48'::uuid))
+              Filter: ((removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (hashed SubPlan 8) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=866
+              SubPlan 8
+                ->  Index Scan using import_runs_company_idx on import_runs r  (cost=1.18..9.21 rows=1 width=16) (actual time=0.663..0.664 rows=1 loops=1)
+                      Index Cond: (company_id = app.current_company_id())
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Buffers: shared hit=38
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.210..0.210 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.227..0.227 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.222..0.222 rows=1 loops=1)
+                              Buffers: shared hit=12
+        ->  Bitmap Heap Scan on owner_calls o  (cost=4.41..10.26 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=400)
+              Recheck Cond: (company_id = app.current_company_id())
+              Filter: ($9 = 'company'::text)
+              Buffers: shared hit=800
+              ->  Bitmap Index Scan on owner_calls_company_idx  (cost=0.00..4.41 rows=2 width=0) (actual time=0.000..0.000 rows=0 loops=400)
+                    Index Cond: (company_id = app.current_company_id())
+                    Buffers: shared hit=800
+Planning:
+  Buffers: shared hit=128 read=4
+Planning Time: 0.426 ms
+Trigger for constraint listing_pending_units_listing: time=1.272 calls=400
+Trigger for constraint listing_units_listing: time=0.865 calls=400
+Trigger for constraint listing_owners_listing: time=1.243 calls=400
+Trigger for constraint owner_phone_reveals_listing: time=0.957 calls=400
+Trigger for constraint listing_photos_listing: time=7.012 calls=400
+Trigger for constraint share_link_listing_listing: time=6.839 calls=400
+Trigger for constraint listing_events_listing: time=7.229 calls=400
+Trigger for constraint owner_calls_listing: time=1.224 calls=400
+Trigger for constraint owner_floor_prices_listing: time=1.053 calls=400
+Trigger for constraint member_handover_items_listing: time=7.098 calls=400
+Execution Time: 40.747 ms
+CDPLAN trong n=400
+Update on company_pending_units p  (cost=3.34..275.79 rows=0 width=0) (actual time=6.651..6.653 rows=0 loops=1)
+  Buffers: shared hit=6906 dirtied=8 written=8
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.251..0.251 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.235..0.235 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.235..0.235 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.264..0.264 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=1.52..273.97 rows=1 width=20) (actual time=0.561..2.193 rows=400 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=2041
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=1.52..9.55 rows=1 width=22) (actual time=0.551..0.661 rows=400 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{286e9c3e-ad26-40f5-8027-52c69927a57d,ebb88031-4860-4864-87d8-318e2f58e02a,35d46e50-10ed-43d6-b
+              Buffers: shared hit=41
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..264.40 rows=1 width=22) (actual time=0.003..0.003 rows=0 loops=400)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=2000
+Planning:
+  Buffers: shared hit=9
+Planning Time: 0.231 ms
+Execution Time: 6.677 ms
+CD trong n=1600 status=200 cau=25 tong=502ms
+  396ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  74ms update company_pending_units p set retired_at = now() where p.id = any
+  9ms select id, version from listings where import_run_id = $1 order by ori
+  6ms update import_runs set status = 'undone', undone_at = now(), undone_by
+CDPLAN trong n=1600
+Delete on listings l  (cost=5.20..28.55 rows=1 width=12) (actual time=1.136..18.759 rows=1600 loops=1)
+  Buffers: shared hit=14492
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.326..0.327 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=4.68..28.03 rows=1 width=12) (actual time=1.129..17.573 rows=1600 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=9692
+        ->  Index Scan using listings_import_run_idx on listings l  (cost=0.27..17.76 rows=1 width=22) (actual time=1.081..8.712 rows=1600 loops=1)
+              Index Cond: ((import_run_id IS NOT NULL) AND (import_run_id = 'ed61b3d1-0f7c-4def-87fa-49ae4f3f9a94'::uuid))
+              Filter: ((removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (hashed SubPlan 8) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=3292
+              SubPlan 8
+                ->  Index Scan using import_runs_company_idx on import_runs r  (cost=1.18..9.21 rows=1 width=16) (actual time=0.659..0.662 rows=1 loops=1)
+                      Index Cond: (company_id = app.current_company_id())
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Rows Removed by Filter: 1
+                      Buffers: shared hit=38
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.214..0.214 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.212..0.212 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.229..0.229 rows=1 loops=1)
+                              Buffers: shared hit=12
+        ->  Bitmap Heap Scan on owner_calls o  (cost=4.41..10.26 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=1600)
+              Recheck Cond: (company_id = app.current_company_id())
+              Filter: ($9 = 'company'::text)
+              Buffers: shared hit=3200
+              ->  Bitmap Index Scan on owner_calls_company_idx  (cost=0.00..4.41 rows=2 width=0) (actual time=0.000..0.000 rows=0 loops=1600)
+                    Index Cond: (company_id = app.current_company_id())
+                    Buffers: shared hit=3200
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.395 ms
+Trigger for constraint listing_pending_units_listing: time=5.885 calls=1600
+Trigger for constraint listing_units_listing: time=3.183 calls=1600
+Trigger for constraint listing_owners_listing: time=3.784 calls=1600
+Trigger for constraint owner_phone_reveals_listing: time=3.611 calls=1600
+Trigger for constraint listing_photos_listing: time=82.502 calls=1600
+Trigger for constraint share_link_listing_listing: time=82.366 calls=1600
+Trigger for constraint listing_events_listing: time=101.612 calls=1600
+Trigger for constraint owner_calls_listing: time=4.825 calls=1600
+Trigger for constraint owner_floor_prices_listing: time=3.772 calls=1600
+Trigger for constraint member_handover_items_listing: time=86.563 calls=1600
+Execution Time: 397.850 ms
+CDPLAN trong n=1600
+Update on company_pending_units p  (cost=6.35..569.63 rows=0 width=0) (actual time=42.692..42.694 rows=0 loops=1)
+  Buffers: shared hit=53068 dirtied=25 written=25
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.232..0.232 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.238..0.238 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.237..0.237 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.323..0.323 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=4.53..567.81 rows=1 width=20) (actual time=0.669..23.955 rows=1600 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=33671
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=4.53..12.56 rows=1 width=22) (actual time=0.637..1.152 rows=1600 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{51288ebd-f26d-4c6c-809a-bd0de775727a,98140dda-5b5b-45fc-9243-da7b5c1eebde,a1d561eb-11e5-4244-b
+              Buffers: shared hit=71
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..555.24 rows=1 width=22) (actual time=0.014..0.014 rows=0 loops=1600)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=33600
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.296 ms
+Execution Time: 42.714 ms
+CD trong n=5000 status=200 cau=25 tong=4069ms
+  3712ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  315ms update company_pending_units p set retired_at = now() where p.id = any
+  9ms select id, status, list_agent_user_id, file_name, batches_done, learne
+  8ms select id, version from listings where import_run_id = $1 order by ori
+CDPLAN trong n=5000
+Delete on listings l  (cost=14.05..33.40 rows=1 width=12) (actual time=1.426..33.127 rows=5000 loops=1)
+  Buffers: shared hit=35172
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.311..0.311 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=13.53..32.88 rows=1 width=12) (actual time=1.417..29.568 rows=5000 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=20172
+        ->  Bitmap Heap Scan on listings l  (cost=9.12..22.61 rows=1 width=22) (actual time=1.366..2.704 rows=5000 loops=1)
+              Recheck Cond: ((import_run_id IS NOT NULL) AND (import_run_id = 'f11aa6e4-29b5-4ae3-84be-43e30e917281'::uuid) AND (company_id = app.current_company_id()))
+              Filter: ((removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (hashed SubPlan 8))
+              Heap Blocks: exact=103
+              Buffers: shared hit=172
+              ->  BitmapAnd  (cost=9.12..9.12 rows=1 width=0) (actual time=0.127..0.127 rows=0 loops=1)
+                    Buffers: shared hit=13
+                    ->  Bitmap Index Scan on listings_import_run_idx  (cost=0.00..4.32 rows=4 width=0) (actual time=0.042..0.042 rows=5000 loops=1)
+                          Index Cond: ((import_run_id IS NOT NULL) AND (import_run_id = 'f11aa6e4-29b5-4ae3-84be-43e30e917281'::uuid))
+                          Buffers: shared hit=5
+                    ->  Bitmap Index Scan on listings_company_idx  (cost=0.00..4.56 rows=4 width=0) (actual time=0.082..0.083 rows=5000 loops=1)
+                          Index Cond: (company_id = app.current_company_id())
+                          Buffers: shared hit=8
+              SubPlan 8
+                ->  Index Scan using import_runs_company_idx on import_runs r  (cost=1.18..9.21 rows=1 width=16) (actual time=0.874..0.877 rows=1 loops=1)
+                      Index Cond: (company_id = app.current_company_id())
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Rows Removed by Filter: 2
+                      Buffers: shared hit=38
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.255..0.255 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.225..0.225 rows=1 loops=1)
+                              Buffers: shared hit=12
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.388..0.388 rows=1 loops=1)
+                              Buffers: shared hit=12
+        ->  Bitmap Heap Scan on owner_calls o  (cost=4.41..10.26 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=5000)
+              Recheck Cond: (company_id = app.current_company_id())
+              Filter: ($9 = 'company'::text)
+              Buffers: shared hit=10000
+              ->  Bitmap Index Scan on owner_calls_company_idx  (cost=0.00..4.41 rows=2 width=0) (actual time=0.000..0.000 rows=0 loops=5000)
+                    Index Cond: (company_id = app.current_company_id())
+                    Buffers: shared hit=10000
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.428 ms
+Trigger for constraint listing_pending_units_listing: time=26.354 calls=5000
+Trigger for constraint listing_units_listing: time=12.488 calls=5000
+Trigger for constraint listing_owners_listing: time=14.971 calls=5000
+Trigger for constraint owner_phone_reveals_listing: time=14.093 calls=5000
+Trigger for constraint listing_photos_listing: time=779.059 calls=5000
+Trigger for constraint share_link_listing_listing: time=771.013 calls=5000
+Trigger for constraint listing_events_listing: time=1167.344 calls=5000
+Trigger for constraint owner_calls_listing: time=23.401 calls=5000
+Trigger for constraint owner_floor_prices_listing: time=14.719 calls=5000
+Trigger for constraint member_handover_items_listing: time=808.052 calls=5000
+Execution Time: 3668.521 ms
+CDPLAN trong n=5000
+Update on company_pending_units p  (cost=14.85..1953.02 rows=0 width=0) (actual time=292.514..292.517 rows=0 loops=1)
+  Buffers: shared hit=425615 dirtied=80 written=80
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.573..0.574 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.289..0.289 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.714..0.714 rows=1 loops=1)
+          Buffers: shared hit=14
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.282..0.282 rows=1 loops=1)
+          Buffers: shared hit=16
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=13.03..1951.20 rows=1 width=20) (actual time=1.236..227.780 rows=5000 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=365139
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=13.03..21.06 rows=1 width=22) (actual time=1.132..3.151 rows=5000 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{fb42b3a5-f61d-4a43-9e31-c0abac20a070,a9a911f5-a690-4f81-8c91-d5d0496837b6,1a380a42-e9f6-4066-8
+              Buffers: shared hit=139
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..1930.12 rows=1 width=22) (actual time=0.044..0.044 rows=0 loops=5000)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=365000
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.460 ms
+Execution Time: 292.541 ms
+CD moi n=400 status=200 cau=25 tong=42ms
+  12ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  7ms update company_pending_units p set retired_at = now() where p.id = any
+  4ms update import_runs set status = 'undone', undone_at = now(), undone_by
+  3ms update company_import_templates set retired_at = now() where id::text
+CDPLAN moi n=400
+Delete on listings l  (cost=0.92..856.93 rows=1 width=12) (actual time=1.366..1.823 rows=400 loops=1)
+  Buffers: shared hit=1279
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.374..0.374 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=0.40..856.41 rows=1 width=12) (actual time=1.313..1.539 rows=400 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=43
+        ->  Index Scan using listings_company_idx on listings l  (cost=0.40..856.40 rows=1 width=22) (actual time=1.311..1.406 rows=400 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((import_run_id IS NOT NULL) AND (removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (import_run_id = '45f7fe05-db81-441d-89b9-831e8fa046ef'::uuid) AND (hashed SubPlan 8))
+              Buffers: shared hit=43
+              SubPlan 8
+                ->  Seq Scan on import_runs r  (cost=0.78..2.06 rows=1 width=16) (actual time=0.892..0.892 rows=1 loops=1)
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (company_id = app.current_company_id()) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Buffers: shared hit=23
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.277..0.277 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.276..0.276 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.298..0.298 rows=1 loops=1)
+                              Buffers: shared hit=7
+        ->  Seq Scan on owner_calls o  (cost=0.00..0.00 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=400)
+              Filter: (($9 = 'company'::text) AND (company_id = app.current_company_id()))
+Planning:
+  Buffers: shared hit=114 read=4
+Planning Time: 0.492 ms
+Trigger for constraint listing_pending_units_listing: time=1.196 calls=400
+Trigger for constraint listing_units_listing: time=0.715 calls=400
+Trigger for constraint listing_owners_listing: time=0.726 calls=400
+Trigger for constraint owner_phone_reveals_listing: time=0.706 calls=400
+Trigger for constraint listing_photos_listing: time=1.715 calls=400
+Trigger for constraint share_link_listing_listing: time=1.532 calls=400
+Trigger for constraint listing_events_listing: time=2.014 calls=400
+Trigger for constraint owner_calls_listing: time=0.749 calls=400
+Trigger for constraint owner_floor_prices_listing: time=0.890 calls=400
+Trigger for constraint member_handover_items_listing: time=1.545 calls=400
+Execution Time: 13.849 ms
+CDPLAN moi n=400
+Update on company_pending_units p  (cost=3.34..159.62 rows=0 width=0) (actual time=5.839..5.841 rows=0 loops=1)
+  Buffers: shared hit=6477 dirtied=7 written=7
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.325..0.325 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.351..0.351 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.317..0.317 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.457..0.457 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=1.52..157.80 rows=1 width=20) (actual time=0.850..2.354 rows=400 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=2027
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=1.52..46.77 rows=1 width=22) (actual time=0.841..0.934 rows=400 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{8852fe39-81ec-43ca-ac51-f9a6fc4eb8d1,fbcac927-b5f7-4fed-ba37-486ddac9229f,8edb7f7c-61cf-45bb-b
+              Buffers: shared hit=27
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..111.00 rows=2 width=22) (actual time=0.003..0.003 rows=0 loops=400)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=2000
+Planning:
+  Buffers: shared hit=89
+Planning Time: 0.594 ms
+Execution Time: 5.865 ms
+CD moi n=1600 status=200 cau=25 tong=111ms
+  44ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  41ms update company_pending_units p set retired_at = now() where p.id = any
+  4ms update import_runs set status = 'undone', undone_at = now(), undone_by
+  4ms select id, status, list_agent_user_id, file_name, batches_done, learne
+CDPLAN moi n=1600
+Delete on listings l  (cost=1.05..3861.10 rows=4 width=12) (actual time=1.299..2.907 rows=1600 loops=1)
+  Buffers: shared hit=4874
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.377..0.377 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=0.53..3860.58 rows=4 width=12) (actual time=1.290..2.045 rows=1600 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=74
+        ->  Index Scan using listings_company_idx on listings l  (cost=0.53..3860.53 rows=4 width=22) (actual time=1.288..1.605 rows=1600 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((import_run_id IS NOT NULL) AND (removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (import_run_id = '3b41693e-077d-4087-8019-ae52b547aa38'::uuid) AND (hashed SubPlan 8))
+              Buffers: shared hit=74
+              SubPlan 8
+                ->  Seq Scan on import_runs r  (cost=0.78..2.34 rows=1 width=16) (actual time=0.862..0.863 rows=1 loops=1)
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (company_id = app.current_company_id()) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Rows Removed by Filter: 1
+                      Buffers: shared hit=23
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.286..0.286 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.263..0.263 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.272..0.273 rows=1 loops=1)
+                              Buffers: shared hit=7
+        ->  Seq Scan on owner_calls o  (cost=0.00..0.00 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=1600)
+              Filter: (($9 = 'company'::text) AND (company_id = app.current_company_id()))
+Planning:
+  Buffers: shared hit=51
+Planning Time: 0.352 ms
+Trigger for constraint listing_pending_units_listing: time=4.691 calls=1600
+Trigger for constraint listing_units_listing: time=2.446 calls=1600
+Trigger for constraint listing_owners_listing: time=2.187 calls=1600
+Trigger for constraint owner_phone_reveals_listing: time=2.233 calls=1600
+Trigger for constraint listing_photos_listing: time=6.076 calls=1600
+Trigger for constraint share_link_listing_listing: time=5.650 calls=1600
+Trigger for constraint listing_events_listing: time=6.220 calls=1600
+Trigger for constraint owner_calls_listing: time=2.410 calls=1600
+Trigger for constraint owner_floor_prices_listing: time=2.181 calls=1600
+Trigger for constraint member_handover_items_listing: time=5.727 calls=1600
+Execution Time: 43.502 ms
+CDPLAN moi n=1600
+Update on company_pending_units p  (cost=6.35..658.08 rows=0 width=0) (actual time=37.757..37.759 rows=0 loops=1)
+  Buffers: shared hit=51443 dirtied=28 written=28
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.306..0.306 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.305..0.306 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.310..0.311 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.397..0.397 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=4.53..656.26 rows=1 width=20) (actual time=0.816..23.270 rows=1600 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=33657
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=4.53..211.15 rows=1 width=22) (actual time=0.784..1.272 rows=1600 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{3c65e1c9-5246-493f-a9de-18e6534313e1,0870869d-bf74-4480-9ec9-a314f9854858,00ace622-9856-4b07-8
+              Buffers: shared hit=57
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..445.00 rows=8 width=22) (actual time=0.013..0.013 rows=0 loops=1600)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=33600
+Planning:
+  Buffers: shared hit=81
+Planning Time: 0.462 ms
+Execution Time: 37.783 ms
+CD moi n=5000 status=200 cau=25 tong=464ms
+  299ms update company_pending_units p set retired_at = now() where p.id = any
+  132ms delete from listings l where l.import_run_id = $1 and l.version = 1 an
+  8ms select id, status, list_agent_user_id, file_name, batches_done, learne
+  7ms select id, version from listings where import_run_id = $1 order by ori
+CDPLAN moi n=5000
+Delete on listings l  (cost=1.05..13479.20 rows=12 width=12) (actual time=1.454..6.378 rows=5000 loops=1)
+  Buffers: shared hit=15145
+  InitPlan 9 (returns $8)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.477..0.477 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 10 (returns $9)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=0.53..13478.68 rows=12 width=12) (actual time=1.445..3.781 rows=5000 loops=1)
+        Join Filter: (o.listing_id = l.id)
+        Buffers: shared hit=145
+        ->  Index Scan using listings_company_idx on listings l  (cost=0.53..13478.53 rows=12 width=22) (actual time=1.443..2.415 rows=5000 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((import_run_id IS NOT NULL) AND (removed_at IS NULL) AND (version = 1) AND ($8 = 'company'::text) AND (import_run_id = '331b2691-5179-4e1c-8e00-c6dbd733f5a2'::uuid) AND (hashed SubPlan 8))
+              Buffers: shared hit=145
+              SubPlan 8
+                ->  Seq Scan on import_runs r  (cost=0.78..2.63 rows=1 width=16) (actual time=0.917..0.918 rows=1 loops=1)
+                      Filter: ((status <> 'undone'::text) AND ($7 = 'company'::text) AND (company_id = app.current_company_id()) AND (($5 = 'company'::text) OR (($6 = 'own'::text) AND ((imported_by)::text = current_setting('app.user_id'::text, true)))))
+                      Rows Removed by Filter: 2
+                      Buffers: shared hit=23
+                      InitPlan 5 (returns $5)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.278..0.279 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 6 (returns $6)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.277..0.277 rows=1 loops=1)
+                              Buffers: shared hit=7
+                      InitPlan 7 (returns $7)
+                        ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.314..0.315 rows=1 loops=1)
+                              Buffers: shared hit=7
+        ->  Seq Scan on owner_calls o  (cost=0.00..0.00 rows=1 width=22) (actual time=0.000..0.000 rows=0 loops=5000)
+              Filter: (($9 = 'company'::text) AND (company_id = app.current_company_id()))
+Planning:
+  Buffers: shared hit=51
+Planning Time: 0.368 ms
+Trigger for constraint listing_pending_units_listing: time=14.462 calls=5000
+Trigger for constraint listing_units_listing: time=7.577 calls=5000
+Trigger for constraint listing_owners_listing: time=6.924 calls=5000
+Trigger for constraint owner_phone_reveals_listing: time=7.036 calls=5000
+Trigger for constraint listing_photos_listing: time=20.077 calls=5000
+Trigger for constraint share_link_listing_listing: time=17.675 calls=5000
+Trigger for constraint listing_events_listing: time=20.396 calls=5000
+Trigger for constraint owner_calls_listing: time=7.731 calls=5000
+Trigger for constraint owner_floor_prices_listing: time=7.071 calls=5000
+Trigger for constraint member_handover_items_listing: time=17.898 calls=5000
+Execution Time: 135.557 ms
+CDPLAN moi n=5000
+Update on company_pending_units p  (cost=14.85..2046.92 rows=0 width=0) (actual time=283.093..283.094 rows=0 loops=1)
+  Buffers: shared hit=420628 dirtied=85 written=85
+  InitPlan 1 (returns $0)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.309..0.310 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 2 (returns $1)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 3 (returns $2)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.342..0.342 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 4 (returns $3)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.308..0.308 rows=1 loops=1)
+          Buffers: shared hit=8
+  InitPlan 5 (returns $4)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  InitPlan 6 (returns $5)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (actual time=0.389..0.389 rows=1 loops=1)
+          Buffers: shared hit=9
+  InitPlan 7 (returns $6)
+    ->  Result  (cost=0.00..0.26 rows=1 width=32) (never executed)
+  ->  Nested Loop Anti Join  (cost=13.03..2045.10 rows=1 width=20) (actual time=0.937..228.908 rows=5000 loops=1)
+        Join Filter: (x.pending_unit_id = p.id)
+        Buffers: shared hit=365125
+        ->  Index Scan using company_pending_units_one_live on company_pending_units p  (cost=13.03..646.78 rows=1 width=22) (actual time=0.830..2.922 rows=5000 loops=1)
+              Index Cond: (company_id = app.current_company_id())
+              Filter: ((retired_at IS NULL) AND (unit_key IS NULL) AND ($5 = 'company'::text) AND (($3 = 'company'::text) OR ($4 = 'company'::text)) AND (id = ANY ('{d5b09fbd-ed1a-4858-af15-b260d3e4abd7,32e26d65-cbb9-47d3-91d4-352891d224db,edf4a6f4-0333-4eae-b
+              Buffers: shared hit=125
+        ->  Seq Scan on listing_pending_units x  (cost=0.00..1398.00 rows=25 width=22) (actual time=0.045..0.045 rows=0 loops=5000)
+              Filter: (($6 = 'company'::text) AND (company_id = app.current_company_id()))
+              Buffers: shared hit=365000
+Planning:
+  Buffers: shared hit=71
+Planning Time: 0.723 ms
+Execution Time: 283.128 ms

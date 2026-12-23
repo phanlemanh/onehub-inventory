@@ -1148,11 +1148,12 @@ describe("tu khop (E6)", () => {
           ]);
         return inA(fn);
       };
-      expect(await matchPendingUnits(between, { ids: [gone] }, "press")).toEqual({
+      const LATE = "matched by a code that is no longer the company's";
+      expect(await matchPendingUnits(between, { ids: [gone] }, "press"), LATE).toEqual({
         matched: 0,
         waiting: 1,
       });
-      expect(await standsOn(gone), "matched by a code that is no longer the company's").toBeNull();
+      expect(await standsOn(gone), LATE).toBeNull();
     } finally {
       await o.query("delete from company_catalog_aliases where unit_key = $1", [flat.rows[0]!.key]);
     }

@@ -56,8 +56,8 @@ cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin t
 Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng đang có lần chào mở (hàng NT-D): nó nhận dự án và chờ tiếp, tới
 khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
 vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này. Mỗi sàn chỉ một lượt khớp
-chạy một lúc: một lô nạp tệp giữ các căn chờ tới khi ghi xong lô ấy. Thêm căn, gán dự án, khớp với danh mục và lưu dự án
-trong hồ sơ thì chờ tới lượt rồi mới báo bận (503 `matches-busy`), không ghi gì khi bị từ chối; sàn khác không bị ảnh hưởng.
+chạy một lúc: một lô nạp tệp giữ các căn chờ tới khi ghi xong lô ấy. Thêm căn, gán dự án, khớp với danh mục, lưu dự án
+trong hồ sơ và «Gắn sang căn khác» thì chờ tới lượt rồi mới báo bận (503 `matches-busy`), không ghi gì khi bị từ chối; sàn khác không bị ảnh hưởng.
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục

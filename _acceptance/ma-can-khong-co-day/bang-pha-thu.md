@@ -51,7 +51,41 @@ Mỗi dòng là một lần cố ý phá bản chép của mã; dòng đạt khi
 
 Cộng 38/38 ca đỏ đúng câu.
 
-Bảng này đo khi hàng còn đứng trên NT-D. Trên nhánh đứng thẳng trên main, sáu ca của luật «một căn một lần chào mở» và mọi ca khác chưa chạy lại.
+Bảng trên đo khi hàng còn đứng trên NT-D. Ba ca «một lần chào mở» của E6 đã chạy lại ngày 23/12 trên cây đã ghép main
+`d9215a671`, vẫn đỏ đúng câu; các ca khác của bảng trên chưa chạy lại trên cây ấy.
+
+## Ca phá của lượt khớp (23/12, trên cây đã ghép main `d9215a671`)
+
+| Phép đo | Phá chỗ nào | Câu ghim | Kết quả |
+|---|---|---|---|
+| E6 | Không căn chờ nào bị giữ lại | `two open listings on one unit after a lookup` | đỏ đúng câu |
+| E6 | Căn chờ không có tin cũng bị giữ lại | `a unit without a listing was held back` | đỏ đúng câu |
+| E6 | Hai lượt khớp không chờ nhau | `two open listings on one unit from two passes at once` | đỏ đúng câu |
+| E6 | Gán dự án không chờ lượt khớp | `an assignment did not wait for the pass` | đỏ đúng câu |
+| E6 | Thêm căn không chờ lượt khớp | `two open listings on one unit after an add by hand` | đỏ đúng câu |
+| E6 | Lưu hồ sơ kèm dự án không chờ lượt khớp | `two open listings on one unit after a record is saved` | đỏ đúng câu |
+| E6 | «Gắn sang căn khác» không chờ lượt khớp | `two open listings on one unit after a listing is moved` | đỏ đúng câu |
+| E11 | Mọi lệnh bấm đứng chờ trong cơ sở dữ liệu, mỗi lệnh một kết nối | `one company waiting stopped another from reading` | đỏ đúng câu |
+| E11 | Không có trần số người chờ | `busy companies together stopped one at rest` | đỏ đúng câu |
+| E11 | Không ai chờ trong cơ sở dữ liệu | `a person was refused while two imports ran` | đỏ đúng câu |
+| E11 | Mỗi sàn chỉ một chỗ chờ | `a person was refused` | đỏ đúng câu |
+| E11 | Tra mã trong lúc đang giữ lượt | `the others wait while the codes are looked up` | đỏ đúng câu |
+| E11 | Mã riêng của sàn đã gỡ giữa lúc tra và lúc ghi vẫn khớp | `matched by a code that is no longer the company's` | đỏ đúng câu |
+| E11 | Mã riêng chỉ so một lối viết | `«riêng–a–1» lost` | đỏ đúng câu |
+| E11 | Màn Nạp tệp không nói đang có lần nạp khác | `Unable to find an element with the text: Chưa ghi gì — .* đang có .* khác chạy` | đỏ đúng câu |
+| E11 | Thêm căn không báo đang chờ | `nothing says the add is waiting\|Unable to find an element with the text: Đang lưu` | đỏ đúng câu |
+| E11 | Nút khớp không báo đang chờ | `nothing says the match is waiting` | đỏ đúng câu |
+| E11 | Nút «Hoàn tác» không báo đang chờ | `nothing says the undo is waiting` | đỏ đúng câu |
+| E11 | Nút «Hoàn tác» đang chờ vẫn nhận bấm | `a second press was sent` | đỏ đúng câu |
+| E11 | Hạn chờ của lượt nạp còn áp cho mọi khoá sau đó | `every later lock of the import has the limit too` | đỏ đúng câu |
+| E11 | Xem trước tệp phải chờ lượt | `a preview waited` | đỏ đúng câu |
+| E11 | Gán dự án chỉ thử một lần | `a person was refused though the units came free` | đỏ đúng câu |
+| E11 | Nút khớp chỉ thử một lần | `a person was refused though the units came free` | đỏ đúng câu |
+| E11 | Thêm căn chỉ thử một lần | `a person was refused though the units came free` | đỏ đúng câu |
+| E11 | Lưu hồ sơ chỉ thử một lần | `a person was refused though the units came free` | đỏ đúng câu |
+
+Cộng 25/25 ca đỏ đúng câu. Ca «mã riêng đã gỡ» lượt đầu đỏ ở câu so số căn khớp, câu ấy chưa có lời; đã thêm lời vào bài,
+kỳ vọng giữ nguyên, rồi chạy lại riêng ca ấy trên bản chép.
 
 ## Phép đo đã sửa sau khi phá thử không đỏ (22/12)
 

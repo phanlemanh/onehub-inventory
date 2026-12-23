@@ -8,9 +8,9 @@ cd "$(dirname "$0")/../../.."
 RANG=_acceptance/them-can-theo-vi-tri/rang
 DBT=tests/db/them-can-theo-vi-tri.db.test.ts
 SPEC=tests/e2e-db/them-can-theo-vi-tri.spec.ts
-# The older tests are compared with this fixed commit: the tip of row DT-9 split from row NT-D, on main 548172936, which
+# The older tests are compared with this fixed commit: the tip of row DT-9 split from row NT-D, on main d9215a671, which
 # this branch is built on. It moves only in a commit that merges a newer base, since a merge-base would move onto the branch once it merges.
-BASE=a26c73c72d6425684964fc9a3f998f79cc2e67ba
+BASE=f6587bd4175dd3185dc537e5be18c4213a36a754
 OUT=.acceptance-runs/them-can-theo-vi-tri
 
 # DATABASE_URL is blank: a developer's .env.local never reaches a measure. Lane I has its own Postgres on 5591.

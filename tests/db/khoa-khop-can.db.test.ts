@@ -345,6 +345,8 @@ describe("khoa khop · one company waiting never stops another", () => {
         adding.add(post("listings", { unit: { upi: "urn:onehub:upi:thu:mau-song-kh09-01" } })),
       record: () =>
         o.asked("LA", listing!.id, { field: "record", project: { subdivisionKey: "mau-doi" } }),
+      move: () =>
+        o.asked("LA", listing!.id, { field: "unit", upi: "urn:onehub:upi:thu:mau-song-kh09-01" }),
       open: () =>
         o.h.open(
           post("imports", {
@@ -440,6 +442,8 @@ describe("khoa khop · one company waiting never stops another", () => {
           field: "record",
           project: { subdivisionKey: "mau-doi" },
         }),
+        // Refused by its own rule once it gets in: the catalog has no such unit.
+        move: o.asked("LA", listing!.id, { field: "unit", upi: "urn:onehub:upi:thu:khong-co" }),
       };
       await new Promise((r) => setTimeout(r, 500));
       await free();
@@ -453,6 +457,7 @@ describe("khoa khop · one company waiting never stops another", () => {
       match: 200,
       add: 201,
       record: 200,
+      move: 400,
     });
   }, 40_000);
 
