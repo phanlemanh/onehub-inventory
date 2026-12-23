@@ -559,8 +559,28 @@ describe("AC-4 · a word left out of the table is read as before", () => {
   });
 
   // Typed by hand: a case taken from the code's own list would leave with the word.
-  const ERRORS = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!"];
-  it("the errors written here are the seven the import knows", () => {
+  const ERRORS = [
+    "#REF!",
+    "#N/A",
+    "#VALUE!",
+    "#DIV/0!",
+    "#NAME?",
+    "#NUM!",
+    "#NULL!",
+    "#SPILL!",
+    "#CALC!",
+    "#FIELD!",
+    "#BLOCKED!",
+    "#CONNECT!",
+    "#UNKNOWN!",
+    "#BUSY!",
+    "#PYTHON!",
+    "#GETTING_DATA",
+    "#EXTERNAL!",
+    "#TIMEOUT!",
+    "#ERROR!",
+  ];
+  it("the errors written here are the nineteen the import knows", () => {
     expect([...FORMULA_ERRORS].toSorted()).toEqual(ERRORS.toSorted());
   });
 
