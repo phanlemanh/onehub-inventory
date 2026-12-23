@@ -11,8 +11,8 @@
 // The read-only isolation suite (db/scripts/cach-ly-dich.sh) runs on production too: the job already holds both
 // connection strings, so nobody keeps a key on a machine to check the real database (SP-1).
 // Row dat-khoa-mot-lenh added vai-dang-nhap (the login role's password, set as a SCRAM verifier) and bien (the app's
-// variables pushed to the Vercel project before the build; eight since row 15, and up to four optional ones of the AI
-// column guess since row NT-K), so the first deploy no longer stops for a password typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
+// variables pushed to the Vercel project before the build; eight since row 15, and up to five optional ones: the AI
+// column guess since row NT-K, the key of the Zalo service since row ZL-1), so the first deploy no longer stops for a password typed by hand and nobody sets variables on Vercel. Row bien-do-sau-xoay-mat-khau (decision 0048) runs bien before
 // vai-dang-nhap: a Vercel failure while the login password is being rotated never changes the database password, so
 // the running deployment keeps its connection.
 // Row NT-G (Hỏi-7) added danh-muc right after migration: db/scripts/nap-danh-muc.ts loads the public catalog files of
@@ -33,6 +33,7 @@
 //   STAGING_APP_URL      — production: the staging address, whose health must already run this commit
 // Optional, pushed to the Vercel project when set and left as they are there when blank (row NT-K, decision 0084):
 //   ANTHROPIC_API_KEY (encrypted), CLAUDE_MODEL, IMPORT_AI_CALLS_PER_DAY, IMPORT_AI_MAX_COLUMNS (plain)
+//   and, row ZL-1 (decision 0093), MESSAGING_SERVICE_KEY (encrypted)
 // Optional: PSQL_DICH (psql command line, default `psql`), CACH_LY_CMD (isolation command, default
 // `bash db/scripts/cach-ly-dich.sh`), DANH_MUC_CMD (catalog load command, given the folder as its last argument; default
 // tsx on db/scripts/nap-danh-muc.ts), VERCEL_AUTOMATION_BYPASS_SECRET (protected deployment urls), VERCEL_API_URL
@@ -127,7 +128,8 @@ export const VERCEL_VARS = [
 ];
 
 /**
- * Row NT-K (decision 0084): the key and the limits of the import's column guess. The app runs without them, so a blank
+ * Row NT-K (decision 0084): the key and the limits of the import's column guess; row ZL-1 (decision 0093): the key of the
+ * Zalo service, whose door stays shut without it. The app runs without them, so a blank
  * one is skipped, never sent: an empty value would overwrite the one a running project holds.
  */
 export const OPTIONAL_VERCEL_VARS = [
@@ -135,6 +137,7 @@ export const OPTIONAL_VERCEL_VARS = [
   ["CLAUDE_MODEL", "plain"],
   ["IMPORT_AI_CALLS_PER_DAY", "plain"],
   ["IMPORT_AI_MAX_COLUMNS", "plain"],
+  ["MESSAGING_SERVICE_KEY", "encrypted"],
 ];
 
 /** The smallest value of each limit, and the largest one the app's counter holds (src/modules/imports/suggest.ts limitOf). */

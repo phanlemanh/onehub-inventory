@@ -55,6 +55,8 @@ interface ChangeBase {
   /** The toast after the change, e.g. «Đã đổi giá căn S1.01-0201.» */
   done: string;
   apply: Work;
+  /** The button that leaves things as they are, when it says more than «Thôi» (e.g. «Giữ kết nối», row ZL-1). */
+  keep?: string;
   /** The change sends something outside the company (a link, a message): always confirmed. */
   leavesCompany?: boolean;
   /** The change removes something: the confirm button is red. No caller sets it yet: the red button reads under
@@ -145,7 +147,7 @@ export function useChange(): { run: (change: Change) => Promise<boolean>; dialog
         </DialogHeader>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
-            {FRAME_COPY.confirm.cancel}
+            {pending?.keep ?? FRAME_COPY.confirm.cancel}
           </DialogClose>
           <Button variant={pending?.danger ? "destructive" : "default"} onClick={() => close(true)}>
             {pending?.verb}
