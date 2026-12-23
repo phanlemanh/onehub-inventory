@@ -44,6 +44,7 @@ import {
   type FieldDraft,
   type FieldKind,
 } from "./rules";
+import { complexNameOf } from "./work-area";
 
 /** Runs `fn` in one transaction as the person of the opened door. */
 export type RunAs = <T>(fn: (client: DbClient) => Promise<T>) => Promise<T>;
@@ -365,19 +366,51 @@ export async function resolveSpelling(
 
 // ---- pending units -------------------------------------------------------------------------------------------------
 
+/** Where a waiting unit is, and who said each part (row NT-D): a phân khu says nothing without its project. */
+export interface UnitPlace {
+  project: ResolvedProject;
+  projectSource: PlaceSource;
+  complex?: { name: string; source: PlaceSource };
+}
+export type PlaceSource = "Typed" | "File" | "Supplemented";
+const PLACE_COLUMNS =
+  ", subdivision_key, pending_subdivision_id, project_source, complex_name, complex_source";
+
+/** The project's two keys, one of them null. */
+export const projectKeys = (project: ResolvedProject | null): [string | null, string | null] => [
+  project && "subdivisionKey" in project ? project.subdivisionKey : null,
+  project && "pendingSubdivisionId" in project ? project.pendingSubdivisionId : null,
+];
+
+function placeParams(place: UnitPlace): unknown[] {
+  const complex = complexNameOf(place.complex?.name);
+  return [
+    ...projectKeys(place.project),
+    place.projectSource,
+    complex,
+    complex === null ? null : place.complex!.source,
+  ];
+}
+
 export async function addPendingUnit(
   run: RunAs,
-  input: { rawCode: string; buildingText?: string; unitText?: string },
+  input: { rawCode: string; buildingText?: string; unitText?: string; place?: UnitPlace },
 ): Promise<Write> {
   const code = input.rawCode.trim();
   if (!code) return fail("code-empty");
   if (code.length > PENDING_CODE_LIMIT) return fail("code-too-long");
+  const place = input.place ? placeParams(input.place) : null;
   return run(async (c) => {
     try {
       const { rows } = await c.query(
-        `insert into company_pending_units (company_id, raw_code, building_text, unit_text)
-         values (app.current_company_id(), $1, $2, $3) returning id::text`,
-        [code, input.buildingText?.trim() || null, input.unitText?.trim() || null],
+        `insert into company_pending_units (company_id, raw_code, building_text, unit_text${place ? PLACE_COLUMNS : ""})
+         values (app.current_company_id(), $1, $2, $3${place ? ", $4, $5::uuid, $6, $7, $8" : ""}) returning id::text`,
+        [
+          code,
+          input.buildingText?.trim() || null,
+          input.unitText?.trim() || null,
+          ...(place ?? []),
+        ],
       );
       return { ok: true, id: (rows[0] as { id: string }).id };
     } catch (err) {
@@ -716,22 +749,42 @@ async function matchPendingIn(
  * already matched, retired or of another company changes nothing. `onlyWithout` leaves out a unit that has a project by
  * the time its row is written, so of two people giving one unit a project at once the second changes nothing. A unit
  * whose project is taken off keeps waiting: its code alone does not say which project it is in.
+ * `source` is who says it, a person unless an import does (row NT-D), which an undo gives back. The phân khu stays only while the project does.
  * `hold` is for a pass over many units; one unit saved by hand is matched, and its save refuses a second open listing.
  */
 export async function setUnitProject(
   c: DbClient,
   ids: readonly string[],
   project: ResolvedProject | null,
-  only: { onlyWithout?: boolean; hold?: Hold } = {},
+  only: {
+    onlyWithout?: boolean;
+    source?: PlaceSource;
+    complex?: UnitPlace["complex"];
+    hold?: Hold;
+  } = {},
 ): Promise<{ changed: number; matched: number; waiting: number }> {
-  const catalog = project && "subdivisionKey" in project ? project.subdivisionKey : null;
-  const own = project && "pendingSubdivisionId" in project ? project.pendingSubdivisionId : null;
+  const [catalog, own] = projectKeys(project);
   if ((only.hold ?? "none") !== "none") await holdMatches(c, "import");
+  const complex = project ? complexNameOf(only.complex?.name) : null;
   const res = await c.query(
-    `update company_pending_units set subdivision_key = $2, pending_subdivision_id = $3::uuid
+    `update company_pending_units
+        set subdivision_key = $2, pending_subdivision_id = $3::uuid, project_source = $4,
+            complex_name = case when $5::text is not null then $5::text
+                                when subdivision_key is not distinct from $2
+                                 and pending_subdivision_id is not distinct from $3::uuid then complex_name end,
+            complex_source = case when $5::text is not null then $6::text
+                                  when subdivision_key is not distinct from $2
+                                   and pending_subdivision_id is not distinct from $3::uuid then complex_source end
       where id::text = any($1::text[]) and unit_key is null and retired_at is null
         ${only.onlyWithout ? "and subdivision_key is null and pending_subdivision_id is null" : ""}`,
-    [[...ids], catalog, own],
+    [
+      [...ids],
+      catalog,
+      own,
+      project ? (only.source ?? "Typed") : null,
+      complex,
+      complex === null ? null : only.complex!.source,
+    ],
   );
   const changed = res.rowCount ?? 0;
   if (catalog) return { changed, ...(await matchPendingIn(c, { ids }, only.hold ?? "none")) };
@@ -740,6 +793,67 @@ export async function setUnitProject(
     [[...ids]],
   );
   return { changed, matched: 0, waiting: left.rowCount ?? 0 };
+}
+
+/**
+ * A person says the project a unit has already, one an import had given: it is their word from now on, so undoing that
+ * import leaves it (row NT-D). Neither the project, the phân khu nor the match changes, and a matched unit counts too.
+ */
+export async function keepUnitProject(c: DbClient, id: string): Promise<void> {
+  await c.query(
+    `update company_pending_units set project_source = 'Typed'
+      where id = $1::uuid and retired_at is null and project_source in ('File', 'Supplemented')`,
+    [id],
+  );
+}
+
+/** Where a unit stands once an import is undone, when it is still in one of these projects by key. */
+export interface SettledPlace {
+  unit: string;
+  keys: readonly string[];
+  /** The phân khu the imports had said, the undone one among them; another one is a person's. */
+  had?: string;
+  /** The place another import says, or none. */
+  place: UnitPlace | null;
+}
+
+/**
+ * Puts units where they stand without an undone import (row NT-D). A project only imports say becomes the place given:
+ * another import's, looked up in the catalog again, or none, and then the match goes with it. A project a person said
+ * stays with its match, and beside it only a phân khu that is still the one the imports had said follows the place given.
+ */
+export async function settleUnitPlaces(
+  c: DbClient,
+  settled: readonly SettledPlace[],
+): Promise<void> {
+  if (settled.length === 0) return;
+  await c.query(
+    `update company_pending_units p
+        set subdivision_key = case when p.project_source = 'Typed' then p.subdivision_key else s.catalog end,
+            pending_subdivision_id = case when p.project_source = 'Typed' then p.pending_subdivision_id else s.own end,
+            project_source = case when p.project_source = 'Typed' then 'Typed' else s.source end,
+            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,
+            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,
+            complex_name = case when p.project_source <> 'Typed' or p.complex_name is not distinct from s.had
+                                then s.complex else p.complex_name end,
+            complex_source = case when p.project_source <> 'Typed' or p.complex_name is not distinct from s.had
+                                  then s.complex_by else p.complex_source end
+       from jsonb_to_recordset($1::jsonb)
+            s(unit uuid, keys jsonb, had text, catalog text, own uuid, source text, complex text, complex_by text)
+      where p.id = s.unit and p.retired_at is null and p.project_source is not null
+        and s.keys ? coalesce(p.subdivision_key, p.pending_subdivision_id::text)`,
+    [
+      JSON.stringify(
+        settled.map(({ unit, keys, had, place }) => {
+          const [catalog, own, source, complex, complex_by] = place ? placeParams(place) : [];
+          return { unit, keys, had: complexNameOf(had), catalog, own, source, complex, complex_by };
+        }),
+      ),
+    ],
+  );
+  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did.
+  const ids = settled.filter((s) => s.place && s.keys.length > 1).map((s) => s.unit);
+  if (ids.length > 0) await matchPendingIn(c, { ids }, "second-offer");
 }
 
 /**

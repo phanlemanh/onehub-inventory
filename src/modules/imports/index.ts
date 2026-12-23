@@ -8,3 +8,6 @@ export * from "./table";
 export * from "./learned";
 export * from "./shape";
 export * from "./suggestion";
+export * from "./file-context";
+export * from "./group-rows";
+export * from "./supplement";
