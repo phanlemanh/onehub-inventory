@@ -718,6 +718,9 @@ const SCAN_TABLES: readonly string[] = [
   "public.company_pending_subdivisions",
   "public.company_pending_units",
   "public.company_value_aliases",
+  // Only a company, a project, a phân khu, a kind, a price unit and a time (row NT-D, migration 066): no name, number or
+  // text of a person, so the scan reads it and erasing a contact has nothing to remove here.
+  "public.company_work_areas",
   "public.contact_phone_reveals",
   "public.contacts",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing

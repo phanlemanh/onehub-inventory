@@ -287,6 +287,12 @@ describe("chuyển đổi của migration 024 (E7, AC-7)", () => {
           delete rest[column];
         }
       }
+      // Migration 066 (row NT-D) adds a listing's own number of stories and its source, empty on every row that was there
+      // before. Named the same way: any other new column still turns this case red.
+      for (const column of ["stories", "stories_source"]) {
+        expect(rest[column], `chuyen-doi-luc-dat-gia: ${id} có cột ${column}`).toBeNull();
+        delete rest[column];
+      }
       expect(rest, `chuyen-doi-luc-dat-gia: ${id} đổi cột khác`).toEqual(old);
     }
   });

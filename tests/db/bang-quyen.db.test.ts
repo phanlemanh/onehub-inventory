@@ -76,7 +76,7 @@ type Seen = "company" | "own" | null;
 // × 4 roles — 8.
 // Row ZL-1 (migration 064): the messaging channel, 3 doors of viewMessagingChannel, 6 of connectMessagingChannel and 8 of
 // disconnectMessagingChannel × 4 roles — 68.
-const DB_CELLS = 648; // row ZL-1: + 68; row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+const DB_CELLS = 668; // row ZL-1: + 68; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -718,6 +718,45 @@ function callDaysFixture(w: World): Promise<unknown> {
   return p;
 }
 
+// Row NT-D: one work area of A and one of B, each on a project its company made, loaded once per world by the owner.
+const WORK_AREA_SQL = {
+  select: "select company_id from company_work_areas",
+  insert:
+    "insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name, complex_name, complex_key) values ($1, $2, '[Khu A]', 'Khu 9', 'khu 9')",
+  update: "update company_work_areas set last_used_at = now()",
+  delete: "delete from company_work_areas",
+};
+/** The action whose scope the database answers for each command (migration 066). */
+const WORK_AREA_ACTION = {
+  select: "importListings",
+  insert: "continueImport",
+  update: "continueImport",
+  delete: "undoImport",
+};
+const workAreas = new WeakMap<World, Promise<string>>();
+function workAreaFixture(w: World): Promise<string> {
+  const p =
+    workAreas.get(w) ??
+    (async () => {
+      const project = async (company: string, name: string) =>
+        (
+          await w.db.owner.query<{ id: string }>(
+            "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text",
+            [company, name],
+          )
+        ).rows[0]!.id;
+      const [a, b] = [await project(w.A, "[Khu vùng A]"), await project(w.B, "[Khu vùng B]")];
+      await w.db.owner.query(
+        `insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name)
+         values ($1, $2, '[Khu vùng A]'), ($3, $4, '[Khu vùng B]')`,
+        [w.A, a, w.B, b],
+      );
+      return a;
+    })();
+  workAreas.set(w, p);
+  return p;
+}
+
 /** Reads one shared catalog table: every role reads it, a role without the cell gets permission denied. */
 const readShared = (w: World, who: Person, table: string) =>
   catalogFixture(w).then(() =>
@@ -1279,6 +1318,29 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
           if (r.rowCount === 0) return null;
           if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
           const { rows } = await c.query("select app.allowed('importListings') as scope");
+          return (rows[0] as { scope: Seen }).scope;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
+      });
+    }
+    // Row NT-D: a work area belongs to the company, to no one person, so «own» has no row of its own here, like the count
+    // above. The door is measured (A's row and no other), and the scope is the one the database answers for this person.
+    case "table company_work_areas select":
+    case "table company_work_areas insert":
+    case "table company_work_areas update":
+    case "table company_work_areas delete": {
+      const project = await workAreaFixture(w);
+      const cmd = door.split(" ")[2] as keyof typeof WORK_AREA_SQL;
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(WORK_AREA_SQL[cmd], cmd === "insert" ? [A, project] : []);
+          if (r.rowCount === 0) return null;
+          if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
+          const { rows } = await c.query("select app.allowed($1) as scope", [
+            WORK_AREA_ACTION[cmd],
+          ]);
           return (rows[0] as { scope: Seen }).scope;
         } catch (err) {
           if (code(err) === "42501") return null;
