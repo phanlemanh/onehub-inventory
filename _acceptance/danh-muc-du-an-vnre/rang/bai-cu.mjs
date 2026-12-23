@@ -6,7 +6,7 @@
 //   4. the old suites of bai-cu.json are green, none with fewer cases than it had at the commit this row left.
 // Run from the repository root. Usage: node bai-cu.mjs [--thu | --quet [--goc <ref>]]
 //   --thu   shows, on made-up input, that each look names what is wrong
-//   --quet  looks 1 to 3 only; --goc compares with that commit instead of the one this branch left main at
+//   --quet  looks 1 to 3 only; --goc compares with that commit instead of BASE
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,6 +16,9 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LISTINGS = "src/modules/listings";
 const PROJECT_TABLE = /\b(?:from|join|update|into)\s+(?:only\s+)?(catalog_nodes|company_pending_subdivisions)\b/i;
+// The old tests are compared with this fixed commit: main 3806429ea with rows ZL-1 (#399), NT-I (#418) and DT-6 merged,
+// which this branch is built on. It moves only in a commit that merges a newer base.
+const BASE = "d9c3f1450732f2425237ccb2d898680ce4e144e9";
 const TEST_FILE = /^tests\/|\.(?:test|spec)\.tsx?$/;
 
 /** The first place a listings source reads a project table itself, or null. `sources` is path → text. */
@@ -154,7 +157,7 @@ function main(args) {
   if (args[0] === "--thu") return selfCheck();
   selfCheck();
   const goc = args.indexOf("--goc");
-  const wrong = look(goc < 0 ? git("merge-base", "HEAD", "origin/main") : git("rev-parse", args[goc + 1]));
+  const wrong = look(goc < 0 ? BASE : git("rev-parse", args[goc + 1]));
   if (wrong) throw new Error(wrong);
   if (args[0] === "--quet") return;
   const pinned = JSON.parse(readFileSync(join(HERE, "bai-cu.json"), "utf8"));

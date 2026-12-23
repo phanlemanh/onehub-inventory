@@ -14,7 +14,7 @@ import {
   type PlaceBuildingRow,
 } from "@/modules/catalog/server";
 import { fold, type ProjectOption } from "@/modules/company-config";
-import { catalogOptions, leadsAmong } from "@/modules/company-config/server";
+import { catalogOptions, linkOf, readOwnProjects } from "@/modules/company-config/server";
 
 import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
 import {
@@ -59,9 +59,19 @@ const refKey = (ref: ProjectRef): string =>
 const optionKey = (o: ProjectOption): string =>
   o.source === "catalog" ? refKey(o) : refKey({ pendingSubdivisionId: o.pendingSubdivisionId });
 
+/** The project a unit is in by one the company made: the catalog's it leads to, or that one itself. */
+function madeProject(
+  id: string | null,
+  own: Awaited<ReturnType<typeof readOwnProjects>>,
+): ProjectOption | null {
+  const made = id === null ? undefined : own.get(id);
+  if (id === null || made === undefined) return null;
+  return made.leadsTo ?? { source: "company", pendingSubdivisionId: id, name: made.name };
+}
+
 /**
  * Every live waiting unit of the company. A project the company made counts as the catalog's it leads to, as the add door
- * counts it (leadsAmong): the person looks for one project, not two. One whose link was taken back is itself (row DT-11).
+ * counts it (readOwnProjects): the person looks for one project, not two. One whose link was taken back is itself (row DT-11).
  */
 async function waitingUnits(
   c: DbClient,
@@ -69,16 +79,14 @@ async function waitingUnits(
 ): Promise<Waiting[]> {
   const { rows } = await c.query(
     `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.complex_name, p.subdivision_key,
-            u.upi, s.id::text as made_id, s.name as made_name, s.subdivision_key as made_link,
-            s.unlinked_at is not null as made_unlinked
+            u.upi, p.pending_subdivision_id::text as made_id
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
-       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
       where p.retired_at is null
       order by p.created_at, p.id`,
   );
   const bySlug = new Map(catalog.map((o) => [o.subdivisionKey, o]));
-  const leadsTo = leadsAmong(catalog);
+  const own = await readOwnProjects(c, catalog);
   return (
     rows as {
       id: string;
@@ -89,9 +97,6 @@ async function waitingUnits(
       subdivision_key: string | null;
       upi: string | null;
       made_id: string | null;
-      made_name: string | null;
-      made_link: string | null;
-      made_unlinked: boolean;
     }[]
   ).map((r) => ({
     id: r.id,
@@ -105,17 +110,7 @@ async function waitingUnits(
     madeId: r.made_id,
     project: r.subdivision_key
       ? (bySlug.get(r.subdivision_key) ?? null)
-      : r.made_id && r.made_name
-        ? (leadsTo({
-            name: r.made_name,
-            subdivision_key: r.made_link,
-            unlinked: r.made_unlinked,
-          }) ?? {
-            source: "company",
-            pendingSubdivisionId: r.made_id,
-            name: r.made_name,
-          })
-        : null,
+      : madeProject(r.made_id, own),
   }));
 }
 
@@ -356,13 +351,8 @@ export async function searchPlaces(
  */
 async function throughLink(c: DbClient, ref: ProjectRef): Promise<ProjectRef> {
   if ("subdivisionKey" in ref) return ref;
-  const { rows } = await c.query(
-    `select subdivision_key as key from company_pending_subdivisions
-      where id = $1::uuid and retired_at is null and subdivision_key is not null`,
-    [ref.pendingSubdivisionId],
-  );
-  const [link] = rows as { key: string }[];
-  return link ? { subdivisionKey: link.key } : ref;
+  const key = await linkOf(c, ref.pendingSubdivisionId);
+  return key === null ? ref : { subdivisionKey: key };
 }
 
 /** One project's towers and waiting units, with the catalog's units in no row; a project nobody has gives none. */

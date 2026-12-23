@@ -199,6 +199,40 @@ export function leadsAmong(
   };
 }
 
+/** A project the company made, by the name it typed, and the catalog's one it leads to, if any (leadsAmong). */
+export interface OwnProjectRead {
+  name: string;
+  leadsTo?: CatalogOption;
+}
+
+/** Every project the company made, by id, for a read that says which project each of its units is in (row DT-6). */
+export async function readOwnProjects(
+  c: DbClient,
+  catalog: readonly CatalogOption[],
+): Promise<Map<string, OwnProjectRead>> {
+  const { rows } = await c.query(
+    `select id::text, name, subdivision_key, unlinked_at is not null as unlinked
+       from company_pending_subdivisions`,
+  );
+  const leads = leadsAmong(catalog);
+  return new Map(
+    (rows as Pick<CompanyProjectRow, "id" | "name" | "subdivision_key" | "unlinked">[]).map((p) => {
+      const leadsTo = leads(p);
+      return [p.id, { name: p.name, ...(leadsTo ? { leadsTo } : {}) }];
+    }),
+  );
+}
+
+/** The key of the catalog project this project of the company is joined to, or null. */
+export async function linkOf(c: DbClient, id: string): Promise<string | null> {
+  const { rows } = await c.query(
+    `select subdivision_key as key from company_pending_subdivisions
+      where id = $1::uuid and retired_at is null`,
+    [id],
+  );
+  return (rows as { key: string | null }[])[0]?.key ?? null;
+}
+
 /** The projects a typed text finds in this company, the catalog's before the company's own. */
 export async function searchProjects(run: RunAs, typed: string): Promise<ProjectSearch> {
   return run(async (c) => {

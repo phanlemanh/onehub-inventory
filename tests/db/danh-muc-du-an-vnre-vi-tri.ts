@@ -156,5 +156,50 @@ export function placeCases(open: () => Promise<World>): void {
         "vnre-7",
       ]);
     });
+
+    it("no unit goes missing and none of another company shows: joined, taken back, and with the project off the list", async () => {
+      const w = await open();
+      await catalogProject(w, "vnre-7", NAME);
+      await w.db.owner.query(
+        `insert into catalog_project_sources (source, source_id, subdivision_key, name)
+         values ('vnre', '7', 'vnre-7', '${NAME}')`,
+      );
+      const own = await ownWithUnit(w);
+      const theirs = await companyProject(w, w.B, NAME);
+      // A: its own project (above), the catalog's, and none. B has one of each at the very same place.
+      await w.db.owner.query(
+        `insert into company_pending_units
+           (company_id, raw_code, building_text, unit_text, pending_subdivision_id, subdivision_key)
+         values ($1, 'A-DM', 'T9', '0902', null, 'vnre-7'), ($1, 'A-KHONG', 'T9', '0903', null, null),
+                ($2, 'B-SAN', 'T9', '0901', $3, null), ($2, 'B-DM', 'T9', '0902', null, 'vnre-7'),
+                ($2, 'B-KHONG', 'T9', '0903', null, null)`,
+        [w.A, w.B, theirs],
+      );
+      const seen = (who: "LA" | "Y", company: string) =>
+        as(
+          w,
+          who,
+          company,
+        )(async (c) =>
+          (await searchPlaces(c, "t9", w.id[who])).units
+            .map((u) => (u.kind === "pending" ? u.rawCode : u.upi))
+            .sort(),
+        );
+      const steps: [string, () => Promise<unknown>][] = [
+        ["at the start", async () => undefined],
+        ["joined", () => link(w, own, "vnre-7")],
+        ["taken back", () => unlink(w, own)],
+        [
+          "off the list",
+          () => w.db.owner.query("update catalog_project_sources set missing_at = now()"),
+        ],
+      ];
+      for (const [step, press] of steps) {
+        await press();
+        const why = `the units a company finds changed: ${step}`;
+        expect(await seen("LA", w.A), why).toEqual(["A-DM", "A-KHONG", "T9-0901"]);
+        expect(await seen("Y", w.B), why).toEqual(["B-DM", "B-KHONG", "B-SAN"]);
+      }
+    });
   });
 }

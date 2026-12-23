@@ -86,7 +86,8 @@ export {
 export {
   catalogOptions,
   followLinks,
-  leadsAmong,
+  linkOf,
+  readOwnProjects,
   readCompanyProjectNames,
   resolveProject,
   searchProjects,
