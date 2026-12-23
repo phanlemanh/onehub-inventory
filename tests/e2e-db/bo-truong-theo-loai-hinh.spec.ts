@@ -449,6 +449,7 @@ function watchWrites(page: Page): Request[] {
  * Types a code in the draft and waits until the draft chose that one unit (its rows are drawn). A bare low-rise code
  * chooses no unit by itself without a project (catalog/resolve.ts, «needs project»): the person presses the unit in the
  * list (row DT-6).
+ * Each line of that list names its project, so a person can tell one code of two projects apart before the press.
  */
 async function chooseInDraft(
   page: Page,
