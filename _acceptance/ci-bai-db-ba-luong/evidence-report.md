@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: ci-bai-db-ba-luong
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6e42d44b175d1617732603f755df5f35356d7218
+verified_commit: 24b51e9addd24ec17794bdb653b5f744aae39683
 human_signoff:
 ---
 
@@ -15,20 +15,20 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh này không gắn eval nào, nên `failed_evals` để trống. Tám eval đều đạt: bốn eval chạy lại ở round này (E3, E4, E6, E8), bốn eval mang sang từ round 1 (E1, E2, E5, E7).
+Round 3 chỉ chạy lại ba lệnh chung: `make check`, `npm run build` và `DATABASE_URL= make e2e`. Cả ba đạt, chạy trên Mini M6-01 (khe phu-2). Không eval nào chạy lại ở round này: E1, E2, E5, E7 mang sang từ round 1; E3, E4, E6, E8 mang sang từ round 2.
 
-`make check` dừng ở bước `typecheck`, chạy trên Mini M6-01 (khe phu-2). Lỗi nằm trong `.next/types/validator.ts`, tệp này trỏ tới trang `settings/zalo` và các route `api/v1/messaging`. Cây đang chấm không có các tệp ấy. Nhiều khả năng đó là phần sinh ra còn sót trong bản checkout của máy phụ từ một cây khác; điều này chưa được kiểm trên máy ấy. Các bước đứng sau `typecheck` trong lệnh này chưa có kết quả ở round này.
+`verified_at` của ba lệnh chung là giờ phiên chấm nhận báo xong của lượt chạy nền `bg86865g9` (lượt `make e2e`). Hai lệnh còn lại không có giờ riêng trong dữ liệu được giao nên ghi cùng giờ ấy.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | script | PASS (mang từ vòng 1) |
 | E2 | AC-2 | script | PASS (mang từ vòng 1) |
-| E3 | AC-3 | script | PASS |
-| E4 | AC-4 | script | PASS |
+| E3 | AC-3 | script | PASS (mang từ vòng 2) |
+| E4 | AC-4 | script | PASS (mang từ vòng 2) |
 | E5 | AC-5 | script | PASS (mang từ vòng 1) |
-| E6 | AC-6 | script | PASS |
+| E6 | AC-6 | script | PASS (mang từ vòng 2) |
 | E7 | AC-7 | script | PASS (mang từ vòng 1) |
-| E8 | AC-8 | script | PASS |
+| E8 | AC-8 | script | PASS (mang từ vòng 2) |
 
 ## Evidence
 
@@ -58,8 +58,9 @@ Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh nà
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T18:19:59Z
+  carried_from_round: 2
   output: |
-    vitest.sh: HP-3 ok (tests/ci-yml-patch.test.ts: 5 passed | 99 skipped (104), exit 0)
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E4
   run_id: minted-ci-bai-db-ba-luong-E4-r2
@@ -67,8 +68,9 @@ Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh nà
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/vitest.sh
   verified_at: 2026-12-23T18:19:59Z
+  carried_from_round: 2
   output: |
-    vitest.sh: HP-4 ok (tests/dem-giao-nhan.test.ts: 9 passed | 21 skipped (30), exit 0; tests/bai-do.test.ts: 11 passed | 7 skipped (18), exit 0)
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E5
   run_id: minted-ci-bai-db-ba-luong-E5-r1
@@ -86,8 +88,9 @@ Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh nà
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/luot-ci.mjs
   verified_at: 2026-12-23T18:19:59Z
+  carried_from_round: 2
   output: |
-    luot-ci: ok
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 - eval: E7
   run_id: minted-ci-bai-db-ba-luong-E7-r1
@@ -105,32 +108,32 @@ Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh nà
   baseline: n-a
   verifier: _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs
   verified_at: 2026-12-23T18:19:59Z
+  carried_from_round: 2
   output: |
-    khong-noi: ok, 43 files changed, nothing loosened
+    carry-forward từ round 2 — delta không chạm paths của eval
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-ci-bai-db-ba-luong-SUITE-make_check-r2
-  exit_code: 2
-  verified_at: 2026-12-23T18:19:59Z
+  run_id: minted-ci-bai-db-ba-luong-SUITE-make_check-r3
+  exit_code: 0
+  verified_at: 2026-12-23T18:52:46Z
   output: |
-    .next/types/validator.ts(347,39): error TS2307: Cannot find module '../../src/app/(app)/settings/zalo/page.js' or its corresponding type declarations.
-    .next/types/validator.ts(355,69): error TS2344: Type '__InvalidParamMatchingKeys' does not satisfy the constraint 'never'.
-    .next/types/validator.ts(841,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/channel/code/route.js' or its corresponding type declarations.
-    .next/types/validator.ts(881,39): error TS2307: Cannot find module '../../src/app/api/v1/messaging/service/route.js' or its corresponding type declarations.
-    make: *** [typecheck] Error 2
     may-phu-xuat-xu: Mini M6-01 phu-2
 
 - cmd: npm run build
-  run_id: minted-ci-bai-db-ba-luong-SUITE-build-r2
+  run_id: minted-ci-bai-db-ba-luong-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-23T18:19:59Z
+  verified_at: 2026-12-23T18:52:46Z
+  output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-ci-bai-db-ba-luong-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: bg86865g9
   exit_code: 0
-  verified_at: 2026-12-23T18:19:59Z
+  verified_at: 2026-12-23T18:52:46Z
+  output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
 
 ## Known limits
 
@@ -140,11 +143,11 @@ Round 2 bị từ chối vì lệnh chung `make check` không đạt. Lệnh nà
 
 ## Ngoài hợp đồng
 
-- Chú thích đầu bai-do.sh còn nêu luật mã thoát cũ, trái với hành vi vừa sửa
-- Chữ trên thẻ nêu 70,7 phút là của lượt CI cũ, không phải lượt đang lưu làm bằng chứng
-- bai-do vẫn kết luận «khong co bai do» khi cả hai nửa bài cơ sở dữ liệu không để lại báo cáo đọc được
-- khong-noi.mjs (E8) có ba nhánh đỏ của AC-8 không có đối chứng nào
-- Đối chứng «puts an old line back» chỉ thử một trong ba dòng cũ của ci.yml
+- (r2) Chú thích đầu bai-do.sh còn nêu luật mã thoát cũ, trái với hành vi vừa sửa
+- (r2) Chữ trên thẻ nêu 70,7 phút là của lượt CI cũ, không phải lượt đang lưu làm bằng chứng
+- (r2) bai-do vẫn kết luận «khong co bai do» khi cả hai nửa bài cơ sở dữ liệu không để lại báo cáo đọc được
+- (r2) khong-noi.mjs (E8) có ba nhánh đỏ của AC-8 không có đối chứng nào
+- (r2) Đối chứng «puts an old line back» chỉ thử một trong ba dòng cũ của ci.yml
 - (r1) Phép đo E8 (khong-noi.mjs) đỏ oan trên mọi nhánh mở sau khi hàng này vào main
 - (r1) E6 bỏ qua số lần chạy: lượt CI đã lưu là lần 2, sau khi bai-db-1 đỏ ở lần 1
 - (r1) PR chia CI kèm một sửa đổi không liên quan ở bài trình duyệt của DT-9
@@ -170,4 +173,6 @@ none — không eval nào chạy nhiều lần với kết quả lẫn lộn.
 ## Iterations
 
 Round 1: không eval nào trượt. Rà soát ghi một lỗi trong hợp đồng (AC-4) và chín mục ngoài hợp đồng.
-Round 2: tám eval đạt (bốn chạy lại, bốn mang sang). `make check` không đạt ở bước `typecheck` vì `.next/types` trỏ tới tệp không có trong cây. Rà soát không ghi lỗi trong hợp đồng, thêm năm mục ngoài hợp đồng.
+Round 2: bị từ chối vì lệnh chung `make check` không đạt ở bước `typecheck`; tám eval đều đạt. Rà soát không ghi lỗi trong hợp đồng, thêm năm mục ngoài hợp đồng.
+Giữa round 2 và round 3: theo `evidence/vong-2-chay-lai-make-check.md`, nguyên nhân là thư mục `.next` còn sót từ bản build của PR #399 trên cùng máy, và một lần chạy lại `make check` tại 6e42d44b1 đã đạt. Tệp ấy ghi lượt chạy lại ba lệnh chung không tính là vòng chấm theo luật 48 của đợt; bộ công cụ đánh số nó là 3.
+Round 3: ba lệnh chung đạt tại 24b51e9ad. Tám eval mang sang, không chạy lại.
