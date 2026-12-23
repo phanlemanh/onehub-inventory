@@ -74,7 +74,8 @@ describe("nhap-excel-ontology (E11)", () => {
     const columns = columnsOf("import_runs", MIGRATIONS);
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
     // Row NT-B added columns: the whole file's column marks every batch writes by (S4-r1 t1/t3).
-    expect(columns.size).toBe(20);
+    // Row NT-D added contexts (migration 067): what the import was opened to be about.
+    expect(columns.size).toBe(21);
     expect(modelFaults(PROPERTIES, columns)).toEqual([]);
   });
 

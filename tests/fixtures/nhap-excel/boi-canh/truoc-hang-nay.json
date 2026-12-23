@@ -1,0 +1,733 @@
+{
+  "$note": "Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay.",
+  "tables": [
+    {
+      "id": "gia-ty-loai-hinh",
+      "headers": ["@Unit", "@ListPrice", "@PropertySubType"],
+      "rows": [
+        ["LK1-01", "4,65", "Biệt thự"],
+        ["LK1-02", "5,2", "Nhà phố"],
+        ["LK1-03", "6,1 tỷ", ""],
+        ["LK1-04", "liên hệ", "nhà đẹp"],
+        ["LK1-05", "3,9", "#REF!"]
+      ],
+      "marked": {
+        "columns": [
+          {
+            "index": 0,
+            "header": "Căn",
+            "target": {
+              "standard": "unitCode"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Căn (tệp)"
+          },
+          {
+            "index": 1,
+            "header": "Giá chào",
+            "target": {
+              "standard": "Listing.listPrice"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Giá chào (tệp)",
+            "facts": {
+              "priceUnit": "billion"
+            }
+          },
+          {
+            "index": 2,
+            "header": "Loại hình",
+            "target": {
+              "standard": "Unit.propertySubType"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null
+          }
+        ],
+        "cells": [
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 4650000000,
+              "why": "price-billion"
+            },
+            {
+              "mark": "keep",
+              "value": "Single Family Residence",
+              "why": "standard"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 5200000000,
+              "why": "price-billion"
+            },
+            {
+              "mark": "keep",
+              "value": "Townhouse",
+              "why": "standard"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 6100000000,
+              "why": "price-read"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "price-unread"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "unknown-value"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 3900000000,
+              "why": "price-billion"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "formula-error"
+            }
+          ]
+        ],
+        "rows": [
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-01"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-02"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-03"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-04"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-05"
+            }
+          }
+        ],
+        "counts": {
+          "keep": 4,
+          "fixed": 4,
+          "ask": 7,
+          "block": 0
+        },
+        "createCount": 5,
+        "keptCount": 5,
+        "notCreatedCount": 0,
+        "canApply": true,
+        "questions": [
+          {
+            "kind": "value",
+            "key": "1|lien he",
+            "column": 1,
+            "raw": "liên hệ",
+            "cells": 1,
+            "why": "price-unread"
+          },
+          {
+            "kind": "value",
+            "key": "2|nha dep",
+            "column": 2,
+            "raw": "nhà đẹp",
+            "cells": 1,
+            "why": "unknown-value",
+            "spellings": [
+              {
+                "raw": "nhà đẹp",
+                "key": "2|nha dep",
+                "cells": 1
+              }
+            ],
+            "options": [
+              {
+                "value": "Condominium",
+                "label": "Căn hộ"
+              },
+              {
+                "value": "Townhouse",
+                "label": "Nhà phố"
+              },
+              {
+                "value": "Single Family Residence",
+                "label": "Biệt thự"
+              },
+              {
+                "value": "Unimproved Land",
+                "label": "Đất"
+              }
+            ]
+          },
+          {
+            "kind": "unit-missing",
+            "codes": ["LK1-01", "LK1-02", "LK1-03", "LK1-04", "LK1-05"],
+            "cells": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "dong-chu-va-ghi-chu",
+      "headers": ["@Unit", "@ListPrice", "@PropertySubType"],
+      "rows": [
+        ["Khu Bến Thuyền", "", ""],
+        ["LK1-01", "5,2 tỷ", "Biệt thự"],
+        ["LK1-02", "5,3 tỷ", ""],
+        ["Ghi chú: chưa gồm thuế", "", ""],
+        ["LK1-03", "5,4 tỷ", "Liền kề"]
+      ],
+      "marked": {
+        "columns": [
+          {
+            "index": 0,
+            "header": "Căn",
+            "target": {
+              "standard": "unitCode"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Căn (tệp)"
+          },
+          {
+            "index": 1,
+            "header": "Giá chào",
+            "target": {
+              "standard": "Listing.listPrice"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Giá chào (tệp)"
+          },
+          {
+            "index": 2,
+            "header": "Loại hình",
+            "target": {
+              "standard": "Unit.propertySubType"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null
+          }
+        ],
+        "cells": [
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 5200000000,
+              "why": "price-read"
+            },
+            {
+              "mark": "keep",
+              "value": "Single Family Residence",
+              "why": "standard"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 5300000000,
+              "why": "price-read"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "fixed",
+              "value": 5400000000,
+              "why": "price-read"
+            },
+            {
+              "mark": "fixed",
+              "value": "Townhouse",
+              "why": "short-spelling"
+            }
+          ]
+        ],
+        "rows": [
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "Khu Bến Thuyền"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-01"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-02"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "Ghi chú: chưa gồm thuế"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-03"
+            }
+          }
+        ],
+        "counts": {
+          "keep": 6,
+          "fixed": 4,
+          "ask": 5,
+          "block": 0
+        },
+        "createCount": 5,
+        "keptCount": 2,
+        "notCreatedCount": 0,
+        "canApply": true,
+        "questions": [
+          {
+            "kind": "unit-missing",
+            "codes": ["Khu Bến Thuyền", "LK1-01", "LK1-02", "Ghi chú: chưa gồm thuế", "LK1-03"],
+            "cells": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "cot-du-an-khu-hoan-thien",
+      "headers": ["@Unit", "Dự án", "Khu", "@ListPrice", "Tình trạng hoàn thiện"],
+      "rows": [
+        ["LK1-01", "Sông Mẫu", "Bến Thuyền", "12500", "Thô 5 tầng"],
+        ["LK1-02", "Đồi Mẫu", "", "12,5", ""],
+        ["LK1-02", "", "A", "9800000000", "Hoàn thiện"]
+      ],
+      "marked": {
+        "columns": [
+          {
+            "index": 0,
+            "header": "Căn",
+            "target": {
+              "standard": "unitCode"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Căn (tệp)",
+            "facts": {
+              "leftRows": [2]
+            }
+          },
+          {
+            "index": 1,
+            "header": "Dự án",
+            "target": {
+              "newField": {
+                "name": "Dự án (tệp)",
+                "kind": "text",
+                "options": []
+              }
+            },
+            "mark": "fixed",
+            "why": "new-field",
+            "learnLabel": null
+          },
+          {
+            "index": 2,
+            "header": "Khu",
+            "target": {
+              "newField": {
+                "name": "Khu",
+                "kind": "text",
+                "options": []
+              }
+            },
+            "mark": "fixed",
+            "why": "new-field",
+            "learnLabel": null
+          },
+          {
+            "index": 3,
+            "header": "Giá chào",
+            "target": {
+              "standard": "Listing.listPrice"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Giá chào (tệp)"
+          },
+          {
+            "index": 4,
+            "header": "Tình trạng hoàn thiện",
+            "target": {
+              "newField": {
+                "name": "Tình trạng hoàn thiện",
+                "kind": "text",
+                "options": []
+              }
+            },
+            "mark": "fixed",
+            "why": "new-field",
+            "learnLabel": null
+          }
+        ],
+        "cells": [
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "keep",
+              "value": "Sông Mẫu",
+              "why": "custom"
+            },
+            {
+              "mark": "keep",
+              "value": "Bến Thuyền",
+              "why": "custom"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "price-unread"
+            },
+            {
+              "mark": "keep",
+              "value": "Thô 5 tầng",
+              "why": "custom"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "keep",
+              "value": "Đồi Mẫu",
+              "why": "custom"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "price-unread"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "duplicate-unit"
+            },
+            {
+              "mark": "keep",
+              "value": null,
+              "why": "empty"
+            },
+            {
+              "mark": "keep",
+              "value": "A",
+              "why": "custom"
+            },
+            {
+              "mark": "keep",
+              "value": 9800000000,
+              "why": "price-read"
+            },
+            {
+              "mark": "keep",
+              "value": "Hoàn thiện",
+              "why": "custom"
+            }
+          ]
+        ],
+        "rows": [
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-01"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-02"
+            }
+          },
+          {
+            "fate": "blocked",
+            "unit": {
+              "newPending": "LK1-02"
+            }
+          }
+        ],
+        "counts": {
+          "keep": 10,
+          "fixed": 0,
+          "ask": 5,
+          "block": 0
+        },
+        "createCount": 2,
+        "keptCount": 6,
+        "notCreatedCount": 0,
+        "canApply": true,
+        "questions": [
+          {
+            "kind": "value",
+            "key": "3|12500",
+            "column": 3,
+            "raw": "12500",
+            "cells": 1,
+            "why": "price-unread"
+          },
+          {
+            "kind": "value",
+            "key": "3|12,5",
+            "column": 3,
+            "raw": "12,5",
+            "cells": 1,
+            "why": "price-unread"
+          },
+          {
+            "kind": "unit-repeated",
+            "key": "0|lk1-02",
+            "code": "LK1-02",
+            "rows": [1, 2],
+            "picked": 1
+          },
+          {
+            "kind": "unit-missing",
+            "codes": ["LK1-01", "LK1-02"],
+            "cells": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "gia-cot-ghi-trieu",
+      "headers": ["@Unit", "Giá (triệu)"],
+      "rows": [
+        ["LK1-01", "4650"],
+        ["LK1-02", "5200"]
+      ],
+      "marked": {
+        "columns": [
+          {
+            "index": 0,
+            "header": "Căn",
+            "target": {
+              "standard": "unitCode"
+            },
+            "mark": "keep",
+            "why": "standard-label",
+            "learnLabel": null,
+            "freeName": "Căn (tệp)"
+          },
+          {
+            "index": 1,
+            "header": "Giá (triệu)",
+            "target": null,
+            "mark": "ask",
+            "why": "header-hint",
+            "learnLabel": null,
+            "candidates": ["Listing.listPrice"]
+          }
+        ],
+        "cells": [
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "header-hint"
+            }
+          ],
+          [
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "not-in-catalog"
+            },
+            {
+              "mark": "ask",
+              "value": null,
+              "why": "header-hint"
+            }
+          ]
+        ],
+        "rows": [
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-01"
+            }
+          },
+          {
+            "fate": "create",
+            "unit": {
+              "newPending": "LK1-02"
+            }
+          }
+        ],
+        "counts": {
+          "keep": 0,
+          "fixed": 0,
+          "ask": 4,
+          "block": 0
+        },
+        "createCount": 2,
+        "keptCount": 2,
+        "notCreatedCount": 0,
+        "canApply": true,
+        "questions": [
+          {
+            "kind": "column",
+            "column": 1,
+            "header": "Giá (triệu)",
+            "why": "header-hint"
+          },
+          {
+            "kind": "unit-missing",
+            "codes": ["LK1-01", "LK1-02"],
+            "cells": 2
+          }
+        ]
+      }
+    }
+  ]
+}

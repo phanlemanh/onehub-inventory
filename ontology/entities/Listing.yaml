@@ -48,8 +48,8 @@ properties:
   # The company's own values of five unit attributes (row 3h, _acceptance/tin-rao-giu-gia-tri-rieng): same RESO names as
   # the catalog unit (Unit), so a listing reads them with the same meaning. No own value follows the catalog; the catalog
   # never overwrites one and the company never edits the catalog. Each value remembers its AttributeSource (who wrote it).
-  # Supplemented (row NT-F) is a value the machine fills in from what it can check; the listings table stores it from
-  # NT-D (a migration), and its rank against Typed and File is NT-D's to set.
+  # Supplemented (row NT-F) is a value the machine fills in from what it can check. Row NT-D stores it on propertySubType
+  # only, and ranks it below the catalog: a matched unit shows the catalog's value instead.
   livingArea: { type: number, min: 0, display: area, reso: LivingArea }
   livingAreaSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   floor: { type: string, display: text, reso: UnitFloorLocation }
@@ -144,23 +144,22 @@ rules:
     description: A link never takes a removed listing, not even when the send and the removal run at the same moment (row 18b).
     implemented_in: db/migrations/045_tra_lien_he_da_go.sql
   - id: own-value-beats-catalog
-    description: For each of the five unit attributes, and of the eight land and road attributes of a low-rise unit, a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together (rows 3h and DT-8; the eight in src/modules/listings/land-road.ts).
+    description: For each of the five unit attributes, and of the eight land and road attributes of a low-rise unit, a listing shows its own value when it has one, typed by the company before one read from an imported file, and the catalog unit's value otherwise; the catalog never overwrites an own value, and an own value and its source are set and cleared together. An own value the machine supplemented comes after the catalog's (row NT-D). (Rows 3h and DT-8; the eight in src/modules/listings/land-road.ts).
     implemented_in: src/modules/listings/unit-attributes.ts
 
-# Row NT-F names these ten properties; no action writes them yet. The import that fills them is row NT-D, and the
-# listings table gains their columns there.
+# Row NT-F names these ten properties. Row NT-D gave the listings table the first two, which only an import writes; the
+# other eight wait for a row of their own (its Hỏi-1, 2026-12-22), and no action writes them yet.
 not_set:
+  import: [stories, storiesSource]
   later:
-    stories: "NT-D"
-    storiesSource: "NT-D"
-    finishLevel: "NT-D"
-    finishLevelSource: "NT-D"
-    lotPosition: "NT-D"
-    lotPositionSource: "NT-D"
-    lowRiseType: "NT-D"
-    lowRiseTypeSource: "NT-D"
-    listingContractDate: "NT-D"
-    purchaseContractPrice: "NT-D"
+    finishLevel: "a row after NT-D (its OOS-3)"
+    finishLevelSource: "a row after NT-D (its OOS-3)"
+    lotPosition: "a row after NT-D (its OOS-3)"
+    lotPositionSource: "a row after NT-D (its OOS-3)"
+    lowRiseType: "a row after NT-D (its OOS-3)"
+    lowRiseTypeSource: "a row after NT-D (its OOS-3)"
+    listingContractDate: "a row after NT-D (its OOS-3)"
+    purchaseContractPrice: "a row after NT-D (its OOS-3)"
 
 code:
   model: src/modules/listings/

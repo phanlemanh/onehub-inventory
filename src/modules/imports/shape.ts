@@ -3,6 +3,8 @@
 // docs/plan/pham-vi-nap-tep-1.md).
 import { fold } from "@/modules/company-config";
 
+import { isFormulaError } from "./cell-readers";
+import type { FileOrigin } from "./file-context";
 import { isBrokenHeader } from "./guess";
 
 /** A merged range of a sheet, 0-based and inclusive. */
@@ -274,17 +276,43 @@ export function sameHeaderOf(book: readonly BookSheet[], shape: Shape, rowLimit:
   return out;
 }
 
+/** At most this many rows above a header, and this much of each, say what the sheet is about (row NT-D). */
+const TITLE_ROWS = 10;
+const TITLE_LIMIT = 200;
+/** The words above a header row, the nearest rows when there are many. */
+const titlesAbove = (sheet: BookSheet, h: number): string[] =>
+  sheet.rows
+    .slice(0, h)
+    .flatMap(
+      (r) =>
+        r
+          .filter((c) => (c ?? "").trim() !== "" && !isFormulaError(c))
+          .join(" ")
+          .trim() || [],
+    )
+    .slice(-TITLE_ROWS)
+    .map((t) => t.slice(0, TITLE_LIMIT));
+
 /** The table of a shape: the chosen sheet's header, then the data rows of it and of the merged sheets, in workbook order. */
 export function tableOfShape(
   book: readonly BookSheet[],
   shape: Shape,
-): { headers: string[]; rows: string[][]; sheetLabel: string | null; borrowed: Borrowed[] } {
+): {
+  headers: string[];
+  rows: string[][];
+  sheetLabel: string | null;
+  borrowed: Borrowed[];
+  origin: Omit<FileOrigin, "fileName">;
+} {
   const order = [shape.sheet, ...shape.merged].sort((a, b) => a - b);
   const rows: string[][] = [];
+  const sheets: FileOrigin["sheets"] = [];
   for (const i of order) {
     const s = book[i]!;
     const h = i === shape.sheet ? shape.headerRow : headerRowOf(s.rows, s.merges);
+    const from = rows.length;
     for (const r of dataRows(s, h)) rows.push(r.map((c) => c ?? ""));
+    sheets.push({ name: s.name, from, to: rows.length, titleRows: titlesAbove(s, h) });
   }
   const names = order.map((i) => book[i]!.name).filter((n): n is string => n !== null);
   const b = borrowHeaders(book, shape);
@@ -295,5 +323,6 @@ export function tableOfShape(
     borrowed: b.borrowed
       .map((x) => ({ index: keep.indexOf(x.index), sheet: x.sheet }))
       .filter((x) => x.index >= 0),
+    origin: { sheets },
   };
 }

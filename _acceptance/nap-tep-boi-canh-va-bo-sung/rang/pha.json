@@ -1,0 +1,769 @@
+[
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      mark: \"ask\",\n      why: \"two-places\",",
+  "to": "      mark: \"fixed\",\n      why: \"two-places\",",
+  "says": "settled «Khu đô thị Sông Mẫu» though the title row says another"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    ? [{ project: choiceOf(short), source, example: text, sure: false, why: \"initials\" }]",
+  "to": "    ? [{ project: choiceOf(short), source, example: text, sure: true, why: \"initials\" }]",
+  "says": "initials «SM» settled without a question"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    if (!x) return;\n",
+  "to": "    if (!x || wide) return;\n",
+  "says": "sheet «B» lost to the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    mark: \"ask\",\n    source: \"work-area\",\n    why: one",
+  "to": "    mark: one ? \"fixed\" : \"ask\",\n    source: \"work-area\",\n    why: one",
+  "says": "a project only the last imports name was taken without a word from anybody"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  const out: AboutLine[] = [];\n",
+  "to": "  const out: AboutLine[] = [];\n  if (names.areas.length > 0) return [fromAreas(names.areas)];\n",
+  "says": "work area beat the file name"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  if (!last) return blank(\"project\", \"ask\");",
+  "to": "  if (!last) return { ...blank(\"project\", \"ask\"), contexts: [{ scope: \"file\", project: null, source: \"person\" }] };",
+  "says": "project guessed from nothing"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "filled.length === 1 ? filled[0]!",
+  "to": "filled.length >= 1 ? filled[0]!",
+  "says": "row 0 with a price became a group"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "[...read.textRows, ...read.notes]",
+  "to": "[...read.notes]",
+  "says": "group row 0 made a unit"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "...(project ? { project } : {}),",
+  "to": "...(project && !running.project ? { project } : {}),",
+  "says": "row 4 kept the project of the group above"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "    ...rest,\n",
+  "to": "",
+  "says": "row 2 lost its project at a subdivision row"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "else if (words.at !== unitAt || !looksLikeCode(words.text)) out.notes.push(r);",
+  "to": "else if (words.at !== unitAt || !looksLikeCode(words.text)) {\n      out.notes.push(r);\n      close(r);\n      running = {};\n    }",
+  "says": "a note row ended the group"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "against === \"differs\" &&\n    a.kinds?.[kindAnswerKey(ctx.propertySubType!, own.kind!.text)] === \"change\";",
+  "to": "against === \"differs\";",
+  "says": "company cell «Biệt thự» overwritten without an answer"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "a.stories === \"take\" ? storiesIn",
+  "to": "a.stories !== \"blank\" ? storiesIn",
+  "says": "stories written before «Lấy»"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "if (isFormulaError(own.text) || own.cell.value === null) return null;",
+  "to": "if (isFormulaError(own.text)) return \"empty\";\n  if (own.cell.value === null) return null;",
+  "says": "formula error taken as an empty cell"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "    ...(complex ? { complex } : {}),\n",
+  "to": "    ...(complex ? { complex } : {}),\n    ...({ direction: \"East\" } as object),\n",
+  "says": "direction supplemented"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "property_sub_type = coalesce(excluded.property_sub_type, w.property_sub_type)",
+  "to": "property_sub_type = excluded.property_sub_type",
+  "says": "a later import wiped what an earlier one said"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": "      if (!same) {\n",
+  "to": "      if (same || !same) {\n",
+  "says": "undo removed a work area another import still uses"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/work-areas.ts",
+  "from": ".toSorted(([a], [b]) => (a < b ? -1 : 1))",
+  "to": "",
+  "says": "an import that finished at the same time failed"
+ },
+ {
+  "eval": "E11",
+  "file": "db/migrations/066_boi_canh_va_vung_lam_viec.sql",
+  "from": "alter table company_work_areas force row level security;",
+  "to": "",
+  "says": "company_work_areas: row security not forced"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/store.ts",
+  "from": "${only.onlyWithout ? \"and subdivision_key is null and pending_subdivision_id is null\" : \"\"}",
+  "to": "",
+  "says": "unit LK05-12 moved to another project"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-context.tsx",
+  "from": "contexts: settledOf(answered(lines, a.answers)),",
+  "to": "contexts: answered(lines, a.answers).flatMap((l) => l.contexts),",
+  "says": "unanswered guess was sent as settled"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "        if (!(await refresh(table, choices, next))) return;\n",
+  "to": "        if (!(await refresh(table, choices, next))) return;\n        void fetch(\"/api/v1/company-layer/work-areas\", { method: \"POST\", body: \"{}\" });\n",
+  "says": "1 write before apply, expected 0"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/file-context.tsx",
+  "from": "import { ProjectField, projectToSend, type ProjectDraft } from \"@/modules/company-config/ui\";",
+  "to": "import { projectToSend, type ProjectDraft } from \"@/modules/company-config/ui\";\nconst ProjectField = ({ id, draft }: { id: string; draft: ProjectDraft; onChange: unknown }) => (\n  <input id={id} role=\"combobox\" readOnly value={draft.pick?.name ?? \"\"} />\n);",
+  "says": "project row is not the shared project field"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "about: bodyOf(a) }",
+  "to": "about: a ? bodyOf(openAgain(a)) : undefined }",
+  "says": "preview call carries no context"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (full.ok) return { value: full.value, why: \"price-read\" };\n  if (!bare ||",
+  "to": "  if (full.ok)\n    return { value: full.value * (unit === \"Billion\" && /tr/.test(raw) ? 1000 : 1), why: \"price-read\" };\n  if (!bare ||",
+  "says": "cell «980tr» read as billions"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (bare && unit === \"MillionPerSqm\") return null;",
+  "to": "  if (bare && unit === \"MillionPerSqm\") return { value: 7_500_000_000, why: \"price-read\" };",
+  "says": "price computed from the area"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (bare && unit === \"MillionPerSqm\") return null;",
+  "to": "  if (bare && unit === \"MillionPerSqm\") return { value: 7_500_000_000, why: \"price-read\" };",
+  "says": "price per square metre written as a whole price"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/store.ts",
+  "from": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length);",
+  "to": "  const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) =>\n    input.rowOffset > 0 && x.facts?.priceAs ? { ...x, facts: { ...x.facts, priceAs: \"Billion\" as const, priceMedian: undefined } } : x,\n  );",
+  "says": "row 201 price written as billions, expected millions"
+ },
+ {
+  "eval": "E10",
+  "file": "src/modules/imports/table.ts",
+  "from": "  if (words.size === 0) return columns;",
+  "to": "  if (words.size === 0)\n    return columns.map((c) => ({\n      ...c,\n      header: `${c.header} ${ctx.about?.contexts[0]?.project?.name ?? \"\"}`.trim(),\n    }));",
+  "says": "the model input changed with the context"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "to": "    contexts: input.rowOffset > 0 ? [] : contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "says": "row 201 has no project"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    .update(JSON.stringify([headers, choices, ...(about ? [about] : [])]))",
+  "to": "    .update(JSON.stringify([headers, choices, about === undefined]))",
+  "says": "batch 2 wrote with another context"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "  ...(kind ? { propertySubType: kind } : {}),",
+  "to": "  propertySubType: kind ?? { value: \"Townhouse\" as const, source: \"Supplemented\" as const },",
+  "says": "blank context wrote kind"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "  let learnedWords: LearnedItem[] | undefined;",
+  "to": "  if (learned.workAreas && !input.last)\n    await rememberWorkAreas(\n      runAs,\n      learned.workAreas.map((x) => ({ ...x, lastUsedAt: new Date().toISOString() })),\n    );\n  let learnedWords: LearnedItem[] | undefined;",
+  "says": "work area kept from an unfinished import"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "  if (!areas?.length) return;\n",
+  "to": "  if (areas !== null) return;\n",
+  "says": "undone import still guessed"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "  areas.toSorted((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt));",
+  "to": "  areas.toSorted((a, b) => a.lastUsedAt.localeCompare(b.lastUsedAt));",
+  "says": "guessed Sông, the last import chose Đồi"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/shape.ts",
+  "from": "    sheets.push({ name: s.name, from,",
+  "to": "    sheets.push({ name: null, from,",
+  "says": "row 5 of sheet «Đồi Mẫu» has project «null»"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    const from = Math.max(c.from - rowOffset, 0);",
+  "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;",
+  "says": "row 201 lost the group of row 190"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/imports/store.ts",
+  "from": "(source === \"column\" ? \"File\" : \"Supplemented\");",
+  "to": "(source === undefined ? \"Supplemented\" : \"File\");",
+  "says": "filled project reads as from the file"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  if (own === null || (supplied && catalogValue !== null))",
+  "to": "  if (own === null)",
+  "says": "catalog value hidden by a supplemented one"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  if (own === null || (supplied && catalogValue !== null))",
+  "to": "  if (own === null || (source !== \"Typed\" && catalogValue !== null))",
+  "says": "answered stories replaced by the catalog"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));",
+  "to": "  await c.query(\n    \"update listings set property_sub_type = 'Single Family Residence' where property_sub_type_source = 'Supplemented'\",\n  );\n  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));",
+  "says": "catalog value copied into the listing"
+ },
+ {
+  "eval": "E11",
+  "file": "db/migrations/066_boi_canh_va_vung_lam_viec.sql",
+  "from": "for select\n  using (company_id = app.current_company_id());",
+  "to": "for select\n  using (true);",
+  "says": "company B guessed from company A"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/save-door.ts",
+  "from": "=== \"propertySubType\") ? named : \"Typed\";",
+  "to": "=== \"propertySubType\") ? named : (\"Supplemented\" as \"Typed\");",
+  "says": "edited value still says supplemented"
+ },
+ {
+  "eval": "E12",
+  "file": "src/modules/imports/store.ts",
+  "from": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),",
+  "to": "    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length).slice(0, 0),",
+  "says": "project of LK01-01 reads —, expected Khu đô thị Sông Mẫu"
+ },
+ {
+  "eval": "E12",
+  "file": "src/modules/listings/inventory-read.ts",
+  "from": "      const complex = m ? m.complexName : r.pending_complex;",
+  "to": "      const complex = m?.complexName;",
+  "says": "phân khu of LK01-01 reads —, expected Khu Bến Thuyền"
+ },
+ {
+  "eval": "E5",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    const from = Math.max(c.from - rowOffset, 0);",
+  "to": "    if (c.from < rowOffset) return [];\n    const from = c.from - rowOffset;",
+  "says": "lost the kind of the first group row"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/table.ts",
+  "from": "new Set([\"proposal-against\", \"context-differs\"])",
+  "to": "new Set([\"proposal-against\"])",
+  "says": "the company's «Biệt thự», not answered, was not written as said"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "if (hold === \"none\" || !found.length) return new Set();",
+  "to": "if (found.length >= 0) return new Set();",
+  "says": "two open listings on one unit after an import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "    if (!own.has(f.id)) continue;\n",
+  "to": "",
+  "says": "a unit without a listing was held back"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "select pg_advisory_xact_lock(",
+  "to": "select (",
+  "says": "two open listings on one unit from two passes at once"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/add-listing.ts",
+  "from": "  await holdMatches(c, \"press\");\n",
+  "to": "",
+  "says": "two open listings on one unit after an add by hand"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/listings-http.ts",
+  "from": "if (project !== undefined || change.field === \"unit\") await holdMatches(c, \"press\");",
+  "to": "if (change.field === \"unit\") await holdMatches(c, \"press\");",
+  "says": "two open listings on one unit after a record is saved"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "select pg_advisory_xact_lock(",
+  "to": "select (",
+  "says": "an assignment did not wait for the pass"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "return isFormulaError(text) ? \"\" : text;",
+  "to": "return text;",
+  "says": "a formula's error was read as a word of the file"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "!(noProject && isWider(c))",
+  "to": "true",
+  "says": "a formula's error was filled in like an empty cell"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "return isFormulaError(text) ? \"\" : text;",
+  "to": "return text;",
+  "says": "a formula's error became a name"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "field === \"propertySubType\" && source === \"Supplemented\";",
+  "to": "source === \"Supplemented\";",
+  "says": "a source moved a value the machine never supplies"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      return l.contexts.flatMap((c) =>\n        c.scope === \"file\" || c.project === undefined ? [] : [{ ...c, project: null }],\n      );",
+  "to": "      return l.why === \"unknown-name\" ? l.contexts : [];",
+  "says": "rows of a sheet still asked about took the file's project"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "          complexNameOf(raw)!,",
+  "to": "          raw,",
+  "says": "the door refuses the machine's own guess"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/imports-http.ts",
+  "from": "const CONTEXT_LIMIT = 2 * 5000 + 500 + 4;",
+  "to": "const CONTEXT_LIMIT = 2000;",
+  "says": "the door refuses the machine's own guess"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "      return l.contexts.flatMap((c) =>\n        c.scope === \"file\" || c.project === undefined ? [] : [{ ...c, project: null }],\n      );",
+  "to": "      return l.why === \"unknown-name\" ? l.contexts : [];",
+  "says": "rows of a sheet still asked about were written with the file's project"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines)",
+  "to": "about.contexts ?? settledOf(lines)",
+  "says": "an old unit was read over what the price column says"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "    else if (w !== \"\" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;\n",
+  "to": "",
+  "says": "«Giá cộng đồng» was taken for a unit's name"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "if (inBillions && (said === null || said === \"Dong\"))",
+  "to": "if (inBillions && said === null)",
+  "says": "«Giá (₫)» was not read"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "  `${proposed}|${groupKey(text)}`;",
+  "to": "  `|${groupKey(text)}`;",
+  "says": "a question nobody answered changed the company's word"
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "wordsIn(c.header).includes(named) && !asksWhen(c.header)",
+  "to": "wordsIn(c.header).includes(named)",
+  "says": "the stories were looked for in a column of days"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/unit-attributes.ts",
+  "from": "  return propertySubType !== undefined && gives ? rest : own;",
+  "to": "  return own;",
+  "says": "the edit state shows the supplied kind over the catalog's"
+ },
+ {
+  "eval": "E17",
+  "file": "src/modules/imports/group-rows.ts",
+  "from": "about.contexts ? pricedByColumn(about.contexts, columns, rows) : settledOf(lines)",
+  "to": "about.contexts ?? settledOf(lines)",
+  "says": "row 1 written in an old unit"
+ },
+ {
+  "eval": "E16",
+  "file": "tests/nhap-excel-chu.test.ts",
+  "from": "  it(\"counts and names are said in the sentence\"",
+  "to": "  it.skip(\"counts and names are said in the sentence\"",
+  "says": "old test changed outside the table: tests/nhap-excel-chu.test.ts",
+  "cmd": [
+   "python3",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.py",
+   "d9215a671"
+  ]
+ },
+ {
+  "eval": "E16",
+  "file": "tests/nhap-excel-chu.test.ts",
+  "from": "  it(\"counts and names are said in the sentence\"",
+  "to": "  it.skip(\"counts and names are said in the sentence\"",
+  "says": "old tests ran 2, expected at least 3",
+  "cmd": [
+   "bash",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh",
+   "d9215a671",
+   "tests/nhap-excel-chu.test.ts"
+  ]
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/company-config/store.ts",
+  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
+  "to": "",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "and (p.unit_key is null or p.project_source in ('File', 'Supplemented'))",
+  "to": "and p.unit_key is null",
+  "says": "a unit kept the match of an undone import"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/save-door.ts",
+  "from": "    if (unit.said) back.projectSaid = unit.said;\n",
+  "to": "",
+  "says": "an undo lost the subdivision or who said it"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesDraftOf(ownOverCatalog(target.own, target.catalog))",
+  "to": "attributesDraftOf(target.own)",
+  "says": "the edit state shows the supplied kind"
+ },
+ {
+  "eval": "E9",
+  "file": "src/modules/listings/ui/listing-record-edit.tsx",
+  "from": "attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft)",
+  "to": "attributesChangeOf(target.own, draft)",
+  "says": "the kind picked by hand was not sent"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "        if (place)\n          placed.push({\n            listing: listingIdOf(runId, input.rowOffset + r),\n            unit: made.id,\n            place,\n            made: true,\n          });\n",
+  "to": "",
+  "says": "a unit with a listing kept the project of an undone import"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/add-listing.ts",
+  "from": "  await keepUnitProject(c, unit.id);\n",
+  "to": "",
+  "says": "an undo took a project a person had said"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "s.run !== undone && !s.undone",
+  "to": "s.run === \"\"",
+  "says": "an undo took a project another import said as well"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "inOrder.findLastIndex((s) => s.said.gave)",
+  "to": "0",
+  "says": "an undo left a unit otherwise than if the import had never run",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "an undo as if the import had never run"
+  ]
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": "quy(?! (?:cách|cach|chuẩn|chuan|định|dinh|trình|trinh|mô|mo|hoạch|hoach|ước|uoc))",
+  "to": "quy",
+  "says": "the stories were looked for in a column of days"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "[...placed, ...(await matchedTo(c, onCatalog))]",
+  "to": "[...placed, ...(await matchedTo(c, []))]",
+  "says": "an undo took a project another import said as well"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "projectNameKey(r.name) === projectNameKey(r.said)",
+  "to": "r.key === wanted",
+  "says": "an undo took a project another import said by its name"
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/imports/store.ts",
+  "from": "where r.status = 'undone'))",
+  "to": "where false))",
+  "says": "an undo left a unit otherwise than if the import had never run",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "an undo as if the import had never run"
+  ]
+ },
+ {
+  "eval": "E8",
+  "file": "src/modules/imports/supplement.ts",
+  "from": ".replace(NOT_STORIES, \"~\")",
+  "to": "",
+  "says": "«Mua 1 tặng 1» says null stories"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "|lệ phí|thuế|phí|",
+  "to": "|lệ phí|phí|",
+  "says": "gia-cot-gom-thue"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/file-context.ts",
+  "from": "    mark: \"ask\",\n    source: \"work-area\",\n    why: one",
+  "to": "    mark: one ? \"fixed\" : \"ask\",\n    source: \"work-area\",\n    why: one",
+  "says": "a project nobody confirmed was written",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "the company's work areas, from one import to the next",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "    else if (w !== \"\" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;\n",
+  "to": "",
+  "says": "«Giá bán (triệu đô)» gave a unit nobody said"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/cell-readers.ts",
+  "from": "  if (!read.ok || (guessed && !inRange(read.value / BILLION))) return null;",
+  "to": "  if (!read.ok) return null;",
+  "says": "«450» was taken for a price nobody confirmed"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/column-facts.ts",
+  "from": "  if (file.guessed === \"from-column\") return asking ? file : undefined;",
+  "to": "  if (file.guessed === \"from-column\") return file;",
+  "says": "a price per square metre was read in billions"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/match-hold.ts",
+  "from": "  if (queued.length >= QUEUE_LIMIT || mine >= COMPANY_LIMIT) return false;\n",
+  "to": "",
+  "says": "a third press waits too"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/store.ts",
+  "from": "  const { read, found } = await run(async (c) => {\n",
+  "to": "  const { read, found } = await run(async (c) => {\n    await holdMatches(c, waits);\n",
+  "says": "the others wait while the codes are looked up",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "matching many waiting units keeps nobody waiting",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/company-config/store.ts",
+  "from": "await writeMatches(c, await stillFound(c, found), ",
+  "to": "await writeMatches(c, found, ",
+  "says": "matched by a code that is no longer the company's",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "a company code taken back while the codes are looked up",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/listings/ui/add-row.tsx",
+  "from": "<span className=\"text-muted-foreground\">{RECORD_COPY.saving}</span>",
+  "to": "<span />",
+  "says": "nothing says the add is waiting"
+ },
+ {
+  "eval": "E19",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "data-state=\"dien-thoai\"",
+  "to": "data-state=\"may-tinh\"",
+  "says": "AC-2 · the browser: a phone is told to use a computer",
+  "cmd": [
+   "bash",
+   "_acceptance/nap-tep-boi-canh-va-bo-sung/rang/trinh-duyet.sh",
+   "360",
+   "1"
+  ]
+ },
+ {
+  "eval": "E6",
+  "file": "src/modules/listings/listings-http.ts",
+  "from": "if (project !== undefined || change.field === \"unit\") await holdMatches(c, \"press\");",
+  "to": "if (project !== undefined) await holdMatches(c, \"press\");",
+  "says": "two open listings on one unit after a listing is moved",
+  "cmd": [
+   "npx",
+   "vitest",
+   "run",
+   "-c",
+   "vitest.db.config.ts",
+   "tests/db/nap-tep-boi-canh.db.test.ts",
+   "-t",
+   "a listing moved",
+   "--reporter=verbose"
+  ]
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "{undoing ? C.undoing : idle}",
+  "to": "{idle}",
+  "says": "nothing says the undo is waiting"
+ },
+ {
+  "eval": "E18",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "from": "const waiting = { disabled: undoing, focusableWhenDisabled: true,",
+  "to": "const waiting = { disabled: false, focusableWhenDisabled: true,",
+  "says": "a second press was sent"
+ },
+ {
+  "eval": "E9",
+  "file": "src/app/(app)/inventory-view.ts",
+  "from": "complexName: complexOf.get(upi) }",
+  "to": "complexName: data.waiting[upi].complexName }",
+  "says": "the grid and the record name two phân khu for one unit"
+ }
+]

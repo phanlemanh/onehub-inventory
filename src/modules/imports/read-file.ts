@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import readXlsxFile, { InvalidInputError } from "read-excel-file/universal";
 
 import { readCsv } from "./csv";
+import type { FileOrigin } from "./file-context";
 import {
   defaultShape,
   longSheets,
@@ -50,6 +51,8 @@ export type ReadTable =
       shape?: Shape;
       /** Row NT-B, GH3: the columns whose broken header took a name from a sheet of the same shape. */
       borrowed?: Borrowed[];
+      /** Row NT-D: where each sheet stands in the table, and the words above its header. */
+      origin?: Omit<FileOrigin, "fileName">;
     }
   | Refused;
 
@@ -275,6 +278,7 @@ export function readShape(book: readonly BookSheet[], shape: Shape | null): Read
       : read;
   return {
     ...read,
+    origin: t.origin,
     ...(t.borrowed.length > 0 ? { borrowed: t.borrowed } : {}),
   };
 }

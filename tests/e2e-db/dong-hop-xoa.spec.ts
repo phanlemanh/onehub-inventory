@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type Route, type TestInfo } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route, type TestInfo } from "@playwright/test";
 import pg from "pg";
 
 import { DB_URL, OUTBOX } from "../../playwright.db.config";
@@ -24,6 +24,12 @@ import { regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
 import { seedSampleInventory } from "../db/can-mau";
 import { shellReady } from "./dang-nhap-vai";
+
+/** A sonner toast stands in its last state: mounted, and faded in to full opacity. */
+async function toastSettled(toast: Locator): Promise<void> {
+  await expect(toast).toHaveAttribute("data-mounted", "true");
+  await expect(toast).toHaveCSS("opacity", "1");
+}
 
 let owner: pg.Client;
 test.beforeAll(async () => {
@@ -512,6 +518,9 @@ test.describe("dong-hop-xoa (Postgres của dãy)", () => {
         await page.emulateMedia({ colorScheme: scheme });
         const toast = page.locator("[data-sonner-toast]").first();
         if (s.state !== "hop-chua-ro") await toast.hover();
+        // The toast mounts faded and fades in: read it only once it stands in its last state, or axe sees faint words.
+        if (s.state !== "hop-chua-ro") await toastSettled(toast);
+        await dungYen(page);
         const spill = await page.evaluate(() => {
           const frame = document.documentElement.clientWidth;
           const out: string[] = [];

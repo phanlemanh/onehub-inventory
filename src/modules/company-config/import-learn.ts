@@ -10,6 +10,7 @@ import {
   saveTemplate,
   type RunAs,
   type TemplateTarget,
+  type UnitPlace,
 } from "./store";
 import type { FieldDraft } from "./rules";
 
@@ -18,7 +19,8 @@ export interface LearnInput {
   labels: readonly { concept: string; label: string }[];
   fields: readonly FieldDraft[];
   aliases: readonly { field: string; raw: string; value: string }[];
-  pendingUnits: readonly { rawCode: string; buildingText?: string }[];
+  /** `place` (row NT-D): where the import says the unit is. */
+  pendingUnits: readonly { rawCode: string; buildingText?: string; place?: UnitPlace }[];
 }
 
 export interface LearnedIds {
@@ -63,6 +65,7 @@ export async function learnFromImport(
     const w = await addPendingUnit(run, {
       rawCode: p.rawCode,
       ...(p.buildingText ? { buildingText: p.buildingText } : {}),
+      ...(p.place ? { place: p.place } : {}),
     });
     if (w.ok) out.pendingUnits.push({ rawCode: p.rawCode, id: w.id });
   }
