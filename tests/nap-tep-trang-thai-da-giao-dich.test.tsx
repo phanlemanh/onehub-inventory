@@ -21,11 +21,10 @@ import {
   type MarkedTable,
 } from "@/modules/imports";
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
-import { DEALT_WORDS, saysDealt } from "@/modules/imports/deal-words";
+import { saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
-import { redactCell, redactedParts } from "@/modules/imports/redact";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
-import { DEALT_AS_TYPED, holdsMasked, STATUS_PLAIN } from "@/modules/imports/status-written";
+import { KNOWN_STATUS_PHRASES, saysOnlyStatus } from "@/modules/imports/status-written";
 import { writtenValueOf } from "@/modules/imports/table";
 import { VALUE_CONCEPTS } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
@@ -219,262 +218,245 @@ describe("AC-3, AC-4 · a formula's error in the status cell says nothing", () =
   });
 });
 
-describe("AC-3 · a name masked on one row is held back wherever the column writes it again", () => {
-  /** Cells the redaction rule masks: a name in title case, one in capitals, one after an honorific, an account. */
-  const MASKED = [
-    "Đã cọc chị Nguyễn Thị Mẫu",
-    "TRẦN VĂN THỬ ĐÃ CỌC",
-    "Anh Mẫu đã cọc",
-    "Đã thuê, stk 123456",
-  ];
-  const AGAIN = [
-    "nguyễn thị mẫu đang thuê",
-    "đã cọc nguyễn thị mẫu",
-    "đặt cọc - nguyen thi mau, chờ ký",
-    "đang thuê (trần văn thử)",
-    "chị mẫu đang thuê",
-    "đang thuê mẫu",
-    "đã cọc 123456",
-  ];
-  const CLEAN = [
+describe("AC-3 · the history keeps known status phrases and nothing else", () => {
+  /** The statuses a file may write in its own words, by hand; the labels of the statuses themselves come after. */
+  const KEPT = [
     "Đã cọc",
-    "đang thuê",
+    "ĐÃ CỌC",
+    "da coc",
+    "đã cọc.",
+    "  Đã   cọc ",
+    "Đã\u00a0cọc",
+    "Đã cọc".normalize("NFD"),
+    "Cọc rồi",
+    "Đặt cọc",
+    "dat coc",
     "Đang giao dịch",
-    "Đã cọc đợt 1",
-    "Đang bán, view sông",
-    "Đi vắng",
-    "",
+    "DANG THUE",
+    "Đã cho thuê",
+    "Đã bán",
+    "Đã bán / SOLD",
+    "Off market",
+    "off-market",
+    "(Đã bán)",
+    "Còn hàng",
+    "Trống",
+    "Giữ chỗ",
+    "Under offer",
+    "Deposit paid",
+    "Chưa mở bán",
   ];
-  const heldIn = (cells: readonly string[]) => {
-    const t = mark(
-      [CODE, STATUS],
-      cells.map((c, i) => [`A-${i}`, c]),
+  const lost = (cells: readonly string[]) => cells.filter((c) => !saysOnlyStatus(c));
+  const kept = (cells: readonly string[]) => cells.filter(saysOnlyStatus);
+
+  it("every known phrase, in capitals, without its marks, in another encoding, with signs around it", () => {
+    expect(lost(KEPT), "the word of the file is lost").toEqual([]);
+    const labels = Object.values(VALUE_CONCEPTS["Listing.standardStatus"]!).map((c) => label(c));
+    const all = [...KNOWN_STATUS_PHRASES, ...labels];
+    expect(all.length).toBeGreaterThan(60);
+    const ways = all.flatMap((p) => [
+      p,
+      p.toLocaleUpperCase("vi"),
+      fold(p),
+      p.normalize("NFD"),
+      ` ${p}. `,
+      `${p} / ${all[0]!}`,
+    ]);
+    expect(lost(ways), "the word of the file is lost").toEqual([]);
+  });
+
+  it("every dealt word of the contract is a known phrase", () => {
+    const dealt = ["đã cọc", "cọc rồi", "đặt cọc", "deposit", "đang giao dịch", "đang thuê"];
+    const more = ["đã cho thuê", "đã thuê", "off market", "đã bán", "bán rồi", "sold"];
+    const alone = ["cọc", "thuê", "off"];
+    const cells = [...dealt, ...more, ...alone];
+    expect(cells.filter((c) => !saysDealt(c))).toEqual([]);
+    expect(lost(cells), "the word of the file is lost").toEqual([]);
+  });
+
+  /** Names and numbers written every way three readers found, by hand: none may pass, whatever stands beside it. */
+  const PEOPLE = [
+    ...["Nguyễn Văn Mẫu", "nguyễn văn mẫu", "NGUYỄN VĂN MẪU", "nguyen van mau", "nguyenvanmau"],
+    ...[
+      "Nguyễn Đạt",
+      "nguyễn tiến đạt",
+      "Nguyen Tien Dat",
+      "anh dat",
+      "dat",
+      "Đạt",
+      "ĐẠT",
+      "dat nguyen",
+    ],
+    ...[
+      "chị giao linh",
+      "giao",
+      "Dang Dat",
+      "dang tam dan",
+      "đặng",
+      "chị tâm",
+      "tâm",
+      "hân",
+      "anh hằng",
+    ],
+    ...[
+      "mẫu nguyễn",
+      "ng. thị mẫu",
+      "n.t. mẫu",
+      "lê t.t. hà",
+      "Ðỗ Văn Mẫu",
+      "lí mẫu",
+      "Trương Văn Mẫu",
+    ],
+    ...[
+      "Đinh Thị Mẫu",
+      "cháu mẫu",
+      "sếp mẫu",
+      "bạn mẫu",
+      "khách Mẫu Thử",
+      "chi mau",
+      "ong mau",
+      "a.mẫu",
+    ],
+    ...[
+      "0900 000 012",
+      "0900000012",
+      "+84 900 000 012",
+      "0900 000 zalo 012",
+      "stk 123456",
+      "123 456",
+    ],
+    ...[
+      "mau.nguyen@example.com",
+      "mau.nguyen @ example.com",
+      "[Tên]",
+      "zalo mẫu",
+      "nguyễn\u200bthị mẫu",
+    ],
+  ];
+
+  it("no name and no number, alone or beside any phrase, on either side, whatever joins them", () => {
+    expect(kept(PEOPLE), "personal data reached the history").toEqual([]);
+    const cells = PEOPLE.flatMap((who) =>
+      KNOWN_STATUS_PHRASES.flatMap((phrase) =>
+        [" ", ", ", " - ", "\n", "/"].flatMap((by) => [
+          `${who}${by}${phrase}`,
+          `${phrase}${by}${who}`,
+        ]),
+      ),
     );
-    const rows = new Set(t.columns[1]!.facts?.twinRows ?? []);
-    return cells.filter((_, r) => rows.has(r));
-  };
+    // Only a person called by one word that is a whole phrase could pass; no name of the table is one.
+    expect(cells.length).toBe(PEOPLE.length * KNOWN_STATUS_PHRASES.length * 10);
+    expect(kept(cells), "personal data reached the history").toEqual([]);
+  });
 
-  it("with other words around it, in lower case, without marks, or by the given name after an honorific", () => {
-    expect(heldIn([...AGAIN, ...CLEAN, ...MASKED]), "personal data reached the history").toEqual([
-      ...AGAIN,
-      ...MASKED,
+  it("a word of the vocabulary is no phrase: a name that reads as one passes nowhere, alone or doubled", () => {
+    const phrases = new Set(
+      [
+        ...KNOWN_STATUS_PHRASES,
+        ...Object.values(VALUE_CONCEPTS["Listing.standardStatus"]!).map((c) => label(c)),
+      ].map((p) => fold(p)),
+    );
+    const words = [...new Set([...phrases].flatMap((p) => p.split(" ")))];
+    const loose = words.filter((w) => !phrases.has(w));
+    expect(loose).toEqual(expect.arrayContaining(["dat", "giao", "dang", "cho", "tam", "hang"]));
+    const cells = loose.flatMap((w) => [
+      w,
+      `anh ${w}`,
+      `${w} dang thue`,
+      `da coc ${w}`,
+      `${w} ${w}`,
     ]);
+    expect(
+      kept(cells).filter((c) => !phrases.has(c)),
+      "personal data reached the history",
+    ).toEqual([]);
+    // «trong» is «Trống» and also «Trọng»: the two are one text only when the whole part is that word.
+    expect(kept(["trong", "anh trong", "trong dang thue", "Trọng", "chị hold"])).toEqual(["trong"]);
   });
 
-  // Every way one name is typed twice, by hand: how it is masked first × how it is written again.
-  const FIRST = [
-    "Đã cọc chị Nguyễn Thị Mẫu",
-    "NGUYỄN THỊ MẪU ĐÃ CỌC",
-    "Nguyen Thi Mau da coc",
-    "Nguyễn Thị Mẫu đã cọc".normalize("NFD"),
-    "Nguyễn  Thị   Mẫu, đã cọc",
-    "Đã cọc-Nguyễn.Thị.Mẫu",
-    "DANG BAN CHO NGUYEN THI MAU",
-  ];
-  const WAYS: [string, string][] = [
-    ["lower case", "nguyễn thị mẫu đang thuê"],
-    ["mixed case", "nGUYỄN tHỊ mẪU đang thuê"],
-    ["no marks", "dang thue nguyen thi mau"],
-    ["another encoding", "đang thuê nguyễn thị mẫu".normalize("NFD")],
-    ["more spaces", "đang thuê  nguyễn   thị\u00a0mẫu "],
-    ["signs touching it", "đang thuê(nguyễn.thị-mẫu)?"],
-    ["a mark after it", "đang thuê nguyễn thị mẫu?"],
-    ["an invisible sign inside", "đang thuê nguyễn\u200bthị mẫu"],
-    ["the given name after an honorific", "chị mẫu: đang thuê"],
-    ["the same with a mark after it", "đang thuê, c.mẫu?"],
-  ];
-  it.each(WAYS)("one table of variants: %s", (_, again) => {
-    for (const first of FIRST)
-      expect(
-        [first, heldIn([again, first, ...CLEAN])],
-        "personal data reached the history",
-      ).toEqual([first, [again, first]]);
-  });
-
-  it("a name masked in another column holds the status that writes it; a one-word name there does not", () => {
-    const rows = [
-      ["A-1", "nguyễn thị mẫu đã cọc", ""],
-      ["A-2", "đã thanh toán", "Chị Nguyễn Thị Mẫu"],
-      ["A-3", "chị thanh đã cọc", "Anh Thanh 0900 000 012"],
-      ["A-4", "Đã cọc", "Nguyễn Thị Mẫu"],
-    ];
-    for (const header of ["Ghi chú", "Chủ nhà"]) {
-      const t = mark([CODE, STATUS, header], rows);
-      expect([header, t.columns[1]!.facts?.twinRows], "personal data reached the history").toEqual([
-        header,
-        [0, 2],
-      ]);
-    }
-  });
-
-  // Found by an independent reader: how a name is masked, then a cell that is the same person again.
-  it.each([
-    ["Anh Đạt đã cọc", "anh đạt đang thuê"],
-    ["Chị Tâm đã cọc", "chị tâm đang thuê"],
-    ["Anh Hân đã cọc", "gửi anh hân, đang thuê"],
-    ["Anh Dat da coc", "anh dat dang thue"],
-    ["Trần Văn Thử đã cọc", "trần thử đang thuê"],
-    ["Nguyễn Văn Giao đã cọc", "nguyễn giao đang thuê"],
-    ["NGUYỄN VĂN GIAO ĐÃ CỌC", "anh giao đang thuê"],
-    ["Nguyễn V. Mẫu", "nguyễn văn mẫu đang thuê"],
-    ["Nguyễn Văn Mẫu", "đang thuê nguyễn v. mẫu"],
-    ["Anh Đinh Văn Mẫu Giữ Chỗ", "đinh văn mẫu đang thuê"],
-    ["Đặng Văn Mẫu đã cọc", "đặng mẫu đang thuê"],
-    ["DANG VAN MAU DA COC", "đặng văn mẫu đang thuê"],
-  ])("«%s» masked: «%s» is that person again", (first, again) => {
-    expect(heldIn([again, first, ...CLEAN]), "personal data reached the history").toEqual([
-      again,
-      first,
-    ]);
-  });
-
-  // The whole class round 2 found one member of: a given name that, typed with no marks, reads as a word a status is made
-  // of («Dat» is «Đạt» and «đặt»). The words are the rule's own vocabulary, so a status word added later is covered here
-  // by itself. Every such word × what stands before it × how the person is written again.
-  describe("a given name that reads as a status word", () => {
-    const WORDS = [...STATUS_PLAIN];
-    const title = (w: string) => w[0]!.toUpperCase() + w.slice(1);
-    const BEFORE = ["Nguyen Tien", "Tran Quoc", "Le Thanh", "Pham Ngoc", "Nguyen Van", "Vu"];
-    const masked = BEFORE.flatMap((b) =>
-      WORDS.flatMap((w) => {
-        const name = `${b} ${title(w)}`;
-        return [`${name} da coc`, `Dang thue, ${name}`, `${name} da coc`.toUpperCase()].map(
-          (first) => ({ first, surname: b.split(" ")[0]!.toLowerCase(), w }),
-        );
+  it("the class round 2 found one member of: every word of the vocabulary as a given name, written again", () => {
+    const before = ["Nguyen Tien", "Tran Quoc", "Le Thanh", "Pham Ngoc", "Nguyen Van", "Vu"];
+    const words = [...new Set(KNOWN_STATUS_PHRASES.flatMap((p) => fold(p).split(" ")))];
+    const cells = before.flatMap((b) =>
+      words.flatMap((w) => {
+        const surname = b.split(" ")[0]!.toLowerCase();
+        const name = `${b} ${w[0]!.toUpperCase()}${w.slice(1)}`;
+        return [
+          ...[`${name} da coc`, `Dang thue, ${name}`, `${name} da coc`.toUpperCase()],
+          ...[`anh ${w} dang thue`, `da coc, chi ${w}`, `${surname} ${w} dang thue`],
+          ...[`Dang thue (a.${w})`, `dang ban, goi  ${surname}\u00a0${w}?`],
+          ...[`đang thuê - ông ${w}`.normalize("NFD"), `đã cọc ${surname}_${w}`],
+        ];
       }),
     );
-
-    it("the table is the whole closed list", () => {
-      expect(WORDS).toEqual(expect.arrayContaining(["dat", "giao", "dang", "cho", "tam", "han"]));
-      const labels = Object.values(VALUE_CONCEPTS["Listing.standardStatus"]!).map((c) => label(c));
-      const vocabulary = [...DEALT_WORDS, ...labels].flatMap((t) => fold(t).split(" "));
-      expect(new Set(WORDS)).toEqual(new Set(vocabulary));
-      expect(masked).toHaveLength(6 * 3 * WORDS.length);
-      expect(masked.every((m) => holdsMasked(m.first))).toBe(true);
-    });
-
-    it("is that person again after a surname or an honorific, in the column and from another column", () => {
-      const leaks = masked.flatMap(({ first, surname, w }) =>
-        [
-          `anh ${w} dang thue`,
-          `da coc, chi ${w}`,
-          `${surname} ${w} dang thue`,
-          `Dang thue (a.${w})`,
-          `dang ban, goi  ${surname}\u00a0${w}?`,
-          `đang thuê - ông ${w}`.normalize("NFD"),
-          `đã cọc ${title(surname)}_${w}`,
-        ].flatMap((again) => {
-          const here = heldIn([again, first]).includes(again);
-          const t = mark([CODE, STATUS, "Chủ nhà"], [["A-1", again, first]]);
-          const there = t.columns[1]!.facts?.twinRows?.includes(0) === true;
-          return here && there ? [] : [[first, again, here, there]];
-        }),
-      );
-      expect(leaks, "personal data reached the history").toEqual([]);
-    });
-
-    it("takes no status typed with its marks, and no short one typed without", () => {
-      const plain = ["Đã cọc", "Đặt cọc", "Đang thuê", "Đang bán", "Đang giao dịch", "Cho thuê"];
-      const bare = ["da coc", "dat coc", "dang thue", "dang ban", "cho thue"];
-      for (const { first } of masked)
-        expect([first, heldIn([...plain, ...bare, first])], "the word of the file is lost").toEqual(
-          [first, [first]],
-        );
-    });
+    expect(cells.length).toBe(6 * 10 * words.length);
+    expect(words).toEqual(expect.arrayContaining(["dat", "ban", "trong", "giao"]));
+    expect(kept(cells), "personal data reached the history").toEqual([]);
   });
 
-  it("an account of another column is the same number however its digits are grouped", () => {
-    for (const [note, again] of [
-      ["STK 123456", "Đã cọc 123 456"],
-      ["STK 123.456.78", "Đã cọc 12345678"],
-      ["stk: 1234-567", "đang thuê (1234567)"],
-    ] as const) {
-      const t = mark(
-        [CODE, STATUS, "Ghi chú"],
-        [
-          ["A-1", again, note],
-          ["A-2", "Đã cọc 12/2026", ""],
-        ],
-      );
-      expect([again, t.columns[1]!.facts?.twinRows], "personal data reached the history").toEqual([
-        again,
-        [0],
-      ]);
-    }
+  it("a cell with one strange part stays out whole, never cut to its known part", () => {
+    const cells = [
+      "Đã cọc, Nguyễn Đạt",
+      "Đã cọc / view sông",
+      "Đã bán; SOLD; anh Mẫu",
+      "Đã cọc\nMẫu",
+    ];
+    expect(kept(cells), "personal data reached the history").toEqual([]);
+    expect(kept(["Đã cọc, đã bán", "ĐÃ CỌC / da ban"])).toHaveLength(2);
   });
 
-  // What the rule masks is written here by hand, so a rule that stops masking one of them is seen.
-  it.each([
-    ["DANG THUE", true],
-    ["Dang Giao Dich", true],
-    ["DANG BAN", true],
-    ["Đặng Văn Mẫu đã cọc", true],
-    ["Anh Đạt đã cọc", true],
-    ["Chị Tâm", true],
-  ])("«%s» in the column holds back no status typed with its marks", (masked, isMasked) => {
-    const plain = ["Đã cọc", "Đặt cọc", "Đang thuê", "Đang bán", "Đang giao dịch", "Tạm ngừng"];
-    const more = ["Đang thuê văn phòng", "Đã đặt cọc", "Chưa đủ để rao", "Ngừng hẳn"];
-    expect(holdsMasked(masked)).toBe(isMasked);
-    expect(heldIn([...plain, ...more, masked]), "the word of the file is lost").toEqual([masked]);
+  it("a word typed with marks must carry the phrase's own", () => {
+    const cells = [
+      "Đạt cọc",
+      "đạt đang thuê",
+      "Đã bạn",
+      "Cho thuế",
+      "Trọng",
+      "con hằng",
+      "Giữ chó",
+    ];
+    expect(kept(cells), "personal data reached the history").toEqual([]);
   });
 
-  it("the dealt words with their marks are the words of the closed list, and no other", () => {
-    const folded = (texts: readonly string[]) =>
-      [...new Set(texts.flatMap((t) => fold(t).split(" ")))].sort();
-    expect(folded([DEALT_AS_TYPED])).toEqual(folded(DEALT_WORDS));
+  it("a cell that says more than a status stays out whole, and so does a formula's error", () => {
+    const more = ["Đang bán, view sông", "Đã cọc đợt 1", "Đã cọc 12/2026", "ĐÃ cọc - gọi lại"];
+    expect(
+      kept([
+        ...more,
+        ...FORMULA_ERRORS,
+        "#ERROR!",
+        "Err:502",
+        "",
+        " ",
+        "-",
+        "?",
+        " , / - ",
+        "\t\n",
+      ]),
+    ).toEqual([]);
   });
 
-  it.each(["ANH THU ĐÃ CỌC", "Chị Đang Bán", "Cô Thuê đã cọc", "NGUYỄN VĂN BÁN ĐÃ THUÊ"])(
-    "«%s» in the column takes no plain status word with it",
-    (masked) => {
-      const plain = ["Đã cọc", "Đang thuê", "Đang bán", "Đã thuê", "Tạm ngừng", "Đang giao dịch"];
-      expect(heldIn([...plain, masked]), "the word of the file is lost").toEqual([masked]);
-    },
-  );
-
-  it("the same cells with no masked name in the column hold nothing (declared limit)", () => {
-    expect(heldIn([...AGAIN.slice(0, 4), ...CLEAN])).toEqual([]);
-  });
-
-  it("a cell that only differs in how its letters are encoded is no personal data, nor are its twins", () => {
-    const cells = ["Đã cọc".normalize("NFD"), "Đã cọc", "Đã cọc giữ", "Đã cọc ½", "Đang thuê"];
-    expect(cells[0]).not.toBe(cells[1]);
-    expect(heldIn(cells), "the word of the file is lost").toEqual([]);
-    expect(cells.map(holdsMasked), "the word of the file is lost").toEqual(cells.map(() => false));
-  });
-
-  it("the parts of a cell put together are the cell as it may leave, and what they stood for is the cell", async () => {
+  it("no cell of the dirty set and the fixtures that holds a seeded person or number passes", async () => {
     const { seeds } = JSON.parse(readFileSync(`${DIRTY}/gieo.json`, "utf8")) as { seeds: string[] };
-    const cells = new Set([...MASKED, ...AGAIN, ...CLEAN]);
-    for (const s of seeds) for (const c of [s, `Đã cọc ${s} gọi lại`]) cells.add(c);
+    const cells = new Set(seeds.flatMap((x) => [x, `Đã cọc ${x}`, `${x}, đã cọc`]));
     for (const f of [...filesIn(DIRTY), ...filesIn("tests/fixtures/nhap-excel")]) {
       const read = await readTable(new File([readFileSync(f)], f), f);
       if (read.ok) for (const c of [...read.headers, ...read.rows.flat()]) cells.add(c);
     }
     expect(cells.size).toBeGreaterThan(1000);
-    // Written by hand: redactCell is these parts put together, so it alone could not say they are right.
-    for (const [cell, leaves, was] of [
-      ["Đã cọc chị Nguyễn Thị Mẫu", "Đã cọc chị [Tên]", ["Nguyễn Thị Mẫu"]],
-      ["TRẦN VĂN THỬ ĐÃ CỌC", "[Tên]", ["TRẦN VĂN THỬ ĐÃ CỌC"]],
-      ["Đã thuê, stk 123456", "Đã thuê, stk [STK]", ["123456"]],
-      ["gọi 0900 000 012 gặp anh Mẫu", "gọi [SĐT] gặp anh [Tên]", ["0900 000 012", "Mẫu"]],
-      ["Đã cọc đợt 1", "Đã cọc đợt 1", []],
-    ] as const) {
-      const parts = redactedParts(cell);
-      expect(parts.map((p) => p.text).join(""), "the rule masks another stretch").toBe(leaves);
-      expect(parts.flatMap((p) => (p.was === undefined ? [] : [p.was]))).toEqual(was);
-    }
-    let masked = 0;
-    for (const c of cells) {
-      const parts = redactedParts(c);
-      const out = parts.map((p) => p.text).join("");
-      expect(out).toBe(redactCell(c));
-      if (parts.some((p) => p.was !== undefined)) masked += 1;
-      // Nothing is lost between the parts: only the way a letter or a digit is encoded differs from the cell.
-      const back = parts.map((p) => p.was ?? p.text).join("");
-      if (!/\p{N}/u.test(c.replace(/[0-9]/g, ""))) expect(back).toBe(c.normalize("NFC"));
-    }
-    expect(masked).toBeGreaterThan(seeds.length);
+    const through = kept([...cells]);
+    expect(through.length).toBeGreaterThan(5);
+    const words = (x: string) =>
+      ` ${(
+        x
+          .normalize("NFC")
+          .toLocaleLowerCase("vi")
+          .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+      ).join(" ")} `;
+    expect(
+      through.filter((c) => seeds.some((x) => words(c).includes(words(x)))),
+      "personal data reached the history",
+    ).toEqual([]);
   });
 });
 

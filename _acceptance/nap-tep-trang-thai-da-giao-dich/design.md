@@ -38,8 +38,9 @@ Dòng đếm bỏ chữ «trong ghi chú» vì ô chỉ ghi «Đã cọc» khôn
 ### 3. Chữ gốc hiện lại ở căn
 
 - Dòng «Tạo lần chào» trong lịch sử căn thêm: `Trạng thái gốc: «Đã cọc»`. Câu này đúng cho cả căn nạp từ tệp và căn dán vào.
-- Chỉ khi chữ trong ô khác tên trạng thái căn nhận. Ô luật che thấy có số điện thoại hay tên người thì không ghi; chữ vẫn ở bản ghi lần nhập như hôm nay.
-- Ô viết thường trùng tên với một ô bị che ở dòng khác cũng không ghi: dùng lại luật cặp trùng của NT-C3, tính trên cả tệp rồi mang theo cột, không tính theo từng lượt 200 dòng.
+- Chỉ khi chữ trong ô khác tên trạng thái căn nhận, và mỗi phần của ô là đúng một cụm trong danh sách đóng các chữ trạng thái
+  (`KNOWN_STATUS_PHRASES` trong `status-written.ts`, cộng tên sáu trạng thái). Ô có chữ khác, số hay tên thì không ghi; chữ vẫn ở bản ghi lần nhập như hôm nay.
+- Hai vòng chấm đầu dùng phép đoán tên: giữ lại ô luật che bắt được và ô viết lại tên ấy. Người đọc độc lập vẫn tìm ra bảy lớp lọt, nên bỏ phép đoán.
 - Quyết định 0057 chỉ cho lịch sử giữ «đã đổi» với chữ tự do. Một trang quyết định mới ghi ngoại lệ này và nối với 0057.
 - Hoàn tác lần nhập xoá căn cùng lịch sử, như hôm nay.
 
@@ -91,7 +92,6 @@ Lối khác: «Ghi chú» của sàn, thấy ngay trên Bảng hàng và hàng x
 |---|---|---|
 | `src/modules/imports/table.ts` | nhánh Ngừng hẳn thiếu lý do; thứ tự lý do; lọc từ điển | NT-D |
 | `src/modules/imports/mark.ts`, `imports-http.ts` | câu trả lời của dòng nhận `reason` | NT-D |
-| `src/modules/imports/column-facts.ts` | cột trạng thái mang danh sách dòng trùng tên bị che | NT-D, dãy A |
 | `src/modules/imports/store.ts` | chuyển chữ gốc sang căn mới; không nhớ câu ở mục 4 | NT-D, dãy A |
 | `src/modules/imports/deal-words.ts`, `status-questions.ts` (mới) | danh sách chữ đã giao dịch; hàm gom câu hỏi trạng thái | không |
 | `src/modules/imports/ui/copy.ts` | hai câu | NT-D |
@@ -104,7 +104,7 @@ Lối khác: «Ghi chú» của sàn, thấy ngay trên Bảng hàng và hàng x
 | `tests/nap-tep-trang-thai-da-giao-dich.test.tsx`, `tests/db/…db.test.ts`, `tests/e2e-db/…spec.ts` | bài mới | không |
 
 Bảy tệp trùng NT-D: chỉ sửa trong hàm của mình, không sắp lại, không đổi tên. `store.ts`, `mark.ts` và `column-facts.ts` chờ `nap-tep-co-khong-giu-chu` vào main.
-Từ 23/12 hàng này đứng thẳng trên main và vào trước NT-D; NT-D vào sau thì gỡ chỗ chung ở `column-facts.ts`, `store.ts` và `table.ts`.
+Từ 23/12 hàng này đứng thẳng trên main và vào trước NT-D; NT-D vào sau thì gỡ chỗ chung ở `store.ts` và `table.ts`; `column-facts.ts` nay y như main.
 Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`, phần còn lại của hồ sơ căn.
 
 ## Giới hạn đã biết trước
@@ -113,9 +113,8 @@ Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`,
 - Tệp sau cùng cách viết được hỏi lại lý do một lần: từ điển nhớ trạng thái, không nhớ lý do.
 - Trên điện thoại, căn có từ ba việc mới hơn thì phải bấm «Xem cả…» mới thấy dòng tạo lần chào.
 - Chữ đã giao dịch ngoài danh sách đóng thì theo luật cũ: máy hỏi lần đầu, và nhớ câu trả lời.
-- Luật che không bắt tên viết thường. Khi một ô của tệp viết tên ấy ở dạng luật che bắt được thì mọi dòng viết lại nó
-  đều bị giữ khỏi lịch sử, dù phần chữ còn lại khác; khi không dòng nào viết như vậy thì tên viết thường có thể vào lịch sử.
-- Ô viết lại một phần tên mà không có họ và cũng không có tiếng xưng hô ngay trước («thử đang thuê» cạnh «Trần Văn Thử») thì
-  không nhận ra. Cũng không nhận ra: họ mà luật che không có trong danh sách khi chỉ viết lại họ và tên («cao mẫu» cạnh «Cao
-  Hoàng Mẫu»), tên không dấu trùng cả hai chữ với chữ trạng thái («Dang Dat»), và «anh bán». Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với
-  một tên đã che: chữ gõ không dấu như «dat», «giao» trong ô bị che được coi là tên, nên «Lẻ, đã bán» cạnh «LE VAN MAU DA COC» không vào lịch sử.
+- Ô trạng thái có lời thêm, như «Đang bán, view sông» hay «Đã cọc đợt 1», không có dòng chữ gốc trong lịch sử. Trên 254 ô trạng thái của 31 tệp thử
+  chỉ một ô rơi vào đây («Đang ở»), nhưng gần hết là tệp giả; tệp thật có lời thêm sẽ mất nhiều hơn. Chữ ấy vẫn nằm trong tệp của sàn.
+- Thêm một cách nói trạng thái mới vào lịch sử thì phải thêm cụm vào danh sách đóng.
+- Tên người viết không dấu mà trùng hẳn một cụm thì không phân biệt được: «Dang Ban», «Dang Trong», «Dang Thue» đứng riêng một phần được ghi như «Đang bán», «Đang
+  trống», «Đang thuê». Quét 1.507.968 ô sinh máy (17 họ × 6 đệm × 16 tên × 11 lối viết × 7 trạng thái): 336 ô qua, gồm 26 cách viết của chín cụm, mọi cách viết đều là cụm trong danh sách.

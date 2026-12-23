@@ -73,7 +73,7 @@ case "${1:-}" in
   E3) need "$UNIT"; vt "$UNIT" -t "AC-2 · the question says what an import can set" ;;
   E4)
     need "$UNIT"
-    vt "$UNIT" -t "AC-3 · a name masked on one row is held back wherever the column writes it again"
+    vt "$UNIT" -t "AC-3 · the history keeps known status phrases and nothing else"
     vdb "AC-3 · the file's own word is in the history"
     ;;
   E5) vdb "AC-4 · a dealt unit cannot be sent" ;;

@@ -18,7 +18,6 @@ import {
   type SplitKind,
   type YesNoReader,
 } from "./split-cell";
-import { heldRowsOf } from "./status-written";
 import { VALUE_CONCEPTS, type Target } from "./targets";
 
 /** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
@@ -59,11 +58,6 @@ export interface ColumnFacts {
    * parts holds the words of a masked cell of the column, on any row of the file (d-20261220T084447Z-10, -094128Z-15).
    */
   wholeRows?: number[];
-  /**
-   * Row NT-S, on the status column: the rows (0-based, of the table the facts are read with) whose cell the redaction
-   * rule masks, or writes again a name or account it masked in any cell of the file: the text never goes to a history.
-   */
-  twinRows?: number[];
   /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
   partKeys?: string[];
 }
@@ -292,13 +286,6 @@ export function withFacts(
         facts = { readOn: ctx.today };
     }
     facts = { ...facts, ...split.facts };
-    if ("standard" in c.target && c.target.standard === "Listing.standardStatus") {
-      const twinRows = heldRowsOf(
-        all,
-        rows.flatMap((r) => r.filter((_, i) => i !== c.index)),
-      );
-      if (twinRows.length > 0) facts = { ...facts, twinRows };
-    }
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;
   });
 }
@@ -312,14 +299,13 @@ export const factsAt = (
   const shift = (rows: readonly number[]) =>
     rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
   return columns.map((c) =>
-    c.facts?.leftRows || c.facts?.wholeRows || c.facts?.twinRows
+    c.facts?.leftRows || c.facts?.wholeRows
       ? {
           ...c,
           facts: {
             ...c.facts,
             ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
             ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
-            ...(c.facts.twinRows ? { twinRows: shift(c.facts.twinRows) } : {}),
           },
         }
       : c,

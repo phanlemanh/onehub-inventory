@@ -267,7 +267,7 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
     kept: string | null;
   };
   const NAME = "Nguyễn Văn Mẫu";
-  const LONG = `Đã cọc${" chờ ký công chứng".repeat(12)}`;
+  const LONG = "Đã cọc, ".repeat(30).trim();
   const CASES: Row[] = [
     { raw: "Đã cọc", status: "Incomplete", kept: "Đã cọc" },
     { raw: "Cọc rồi", answer: "Active", status: "Active", kept: "Cọc rồi" },
@@ -281,11 +281,15 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
       status: "Withdrawn",
       kept: "Đã bán",
     },
-    { raw: "Đang bán, view sông", status: "Active", kept: "Đang bán, view sông" },
+    { raw: "Đã bán / SOLD", status: "Incomplete", kept: "Đã bán / SOLD" },
+    // A cell that says more than known status phrases stays out whole: nobody can tell a name from any other word.
+    { raw: "Đang bán, view sông", status: "Active", kept: null },
+    { raw: "Trương Mẫu đã cọc", status: "Incomplete", kept: null },
+    { raw: "anh dat dang thue", status: "Incomplete", kept: null },
     // The same letters in another encoding: no personal data, kept as the file wrote them.
     { raw: "Đang thuê".normalize("NFD"), status: "Incomplete", kept: "Đang thuê".normalize("NFD") },
-    // The history keeps 200 characters at most, the last one a mark that the rest is on the import's record.
-    { raw: LONG, status: "Incomplete", kept: `${LONG.slice(0, 199)}…` },
+    // Known phrases only, however long the cell: kept whole, never cut.
+    { raw: LONG, status: "Incomplete", kept: LONG },
     { raw: "Đang bán", status: "Active", kept: null },
     { raw: "đang bán.", status: "Active", kept: null },
     { raw: "", status: "Incomplete", kept: null },
@@ -387,27 +391,6 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
     const undo = await e.imports.undo(req(`${URL_}/${id}/undo`, "POST", {}, cookie), id);
     expect(undo.status).toBe(200);
     expect(await count(), "an event outlived its listing").toBe(0);
-  });
-
-  it("an import opened before the rows of a name were pinned still keeps the name out of the history", async () => {
-    const e = await setUp("e4c");
-    const cookie = await e.signIn("LA", e.w.A);
-    const words = ["Đã cọc 0900 000 012", `${NAME} đã cọc`, "Đã cọc"];
-    const t = { headers: [CODE, STATUS], rows: words.map((x, i) => [e.codes[i]!, x]) };
-    const { id } = await applyFile(e, cookie, t, NO_CHOICES, async (runId) => {
-      const { rowCount } = await e.w.db.owner.query(
-        `update import_runs set columns = (
-           select jsonb_agg(c #- '{facts,twinRows}' order by n)
-             from jsonb_array_elements(columns) with ordinality as x(c, n))
-          where id::text = $1 and columns::text like '%twinRows%'`,
-        [runId],
-      );
-      expect(rowCount, "the import had pinned no row of a name").toBe(1);
-    });
-    const kept = [];
-    for (const i of words.keys())
-      kept.push((await historyOf(e, cookie, listingIdOf(id, i))).change?.["statusWritten"] ?? null);
-    expect(kept, "personal data reached the history").toEqual([null, null, "Đã cọc"]);
   });
 
   it("a file with no status column adds no key; a pasted block keeps the word as a file does", async () => {

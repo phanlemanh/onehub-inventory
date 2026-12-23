@@ -185,9 +185,9 @@ rules:
     implemented_in: src/modules/imports/table.ts
   - id: status-text-to-history
     description: >-
-      The status as the file wrote it goes to the listing's history when it differs from the status the listing took,
-      unless the redaction rule masks something in the cell, the cell writes again a name or an account the rule masked
-      in any cell of the file, or the cell holds a formula's error.
+      The status as the file wrote it goes to the listing's history when it differs from the status the listing took and
+      each part of the cell is one whole phrase of a closed list of status words. A cell that says anything else, a name
+      or a number among it, stays out whole.
     implemented_in: src/modules/imports/status-written.ts
 
 # Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with

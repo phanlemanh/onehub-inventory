@@ -90,7 +90,7 @@ Hàng này chỉ thêm một dòng chữ vào việc đầu tiên của lịch s
 | Không có dòng nào khớp | đạt | không đổi từ hàng 10: tests/e2e-db/bang-hang-that.spec.ts (nam-trang-thai, lọc không khớp) |
 | Lỗi | đạt | src/modules/listings/ui/record-parts/history.test.tsx (a failed read says it and «Thử lại» reads again) |
 | Một phần hỏng | đạt | tests/nap-tep-trang-thai-da-giao-dich.test.tsx (AC-3: giá trị không phải chữ thì không vẽ) |
-| Chữ dài | đạt | tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts (AC-3: chữ quá 200 ký tự bị cắt, có dấu «…») |
+| Chữ dài | đạt | tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts (AC-3: ô dài toàn chữ trạng thái được giữ trọn, không cắt) |
 | Không đủ quyền | đạt | tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts (AC-3: bốn vai đọc được, sàn khác nhận 404) |
 | Xung đột khi lưu | không áp | lịch sử chỉ để đọc |
 | Phiên hết hạn | không áp | lịch sử chỉ để đọc; bài của khung App Shell |

@@ -22,7 +22,7 @@ const DEALT_PHRASES = [
 ] as const;
 /** Words that say it only when a cell, or one part of it, holds nothing else: «cọc tre» is not a deposit. */
 const DEALT_ALONE = new Set(["coc", "thue", "off"]);
-/** Every word and phrase of the list, for a reader that must not take one for a name (status-written.ts). */
+/** The whole closed list, so a test can say it covers every member. */
 export const DEALT_WORDS: readonly string[] = [...DEALT_PHRASES, ...DEALT_ALONE];
 /** Right before a phrase, these turn it around: «chưa cọc». */
 const NEGATIONS = new Set(["chua", "khong"]);

@@ -116,8 +116,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   bán nhờ từ điển của sàn; người bấm Đang bán thì chỉ có giá trị cho tệp ấy (hàng NT-S, `src/modules/imports/deal-words.ts`).
 - Dòng Ngừng hẳn có đúng một lý do: của tệp, rồi của người trả lời cho dòng, rồi của đề xuất bán đã nhận (hàng NT-S,
   `src/modules/imports/table.ts`).
-- Chữ trạng thái gốc vào lịch sử của căn, trừ ô mà luật che thấy tên hay số, ô viết lại tên hay số ấy của một ô khác trong tệp, và
-  ô lỗi công thức (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
+- Chữ trạng thái gốc vào lịch sử của căn chỉ khi mỗi phần của ô là đúng một cụm trong danh sách đóng các chữ trạng thái; ô có
+  chữ khác, số hay tên thì không vào (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
 
 ## Where in the code
 

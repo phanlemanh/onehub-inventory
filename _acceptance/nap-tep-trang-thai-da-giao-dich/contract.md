@@ -40,8 +40,8 @@ Cụm có «chưa» hay «không» đứng ngay trước thì không tính.
   chưa chọn thì căn ở Chưa đủ để rao, không nói máy chưa hiểu chữ; người trả lời bằng nút của các trạng thái đặt được, không phải ô gõ. Nhóm trạng thái đã có nút, như «Đã cọc», không bảo người gõ; và dòng
   đếm ô ghi đã cọc không nói chữ nằm trong ghi chú.
 - AC-3 (cross-layer): Given một căn tạo từ tệp hay khối dán có chữ trạng thái khác tên trạng thái căn nhận, When người của sàn mở lịch sử của căn, Then dòng tạo lần chào có nguyên
-  văn chữ ấy, dù câu hỏi đã trả lời hay chưa; chữ trùng tên trạng thái hay ô trống thì không thêm gì; ô mà luật che thấy có số điện thoại hay tên người, và ô viết lại tên ấy ở
-  bất kỳ dòng nào của tệp, thì không vào lịch sử; hoàn tác lần nhập thì chữ mất cùng căn; sàn khác không đọc được.
+  văn chữ ấy, dù câu hỏi đã trả lời hay chưa, khi mỗi phần của ô là đúng một cụm trong danh sách chữ trạng thái đã biết; ô có chữ khác, số hay tên thì không thêm gì; chữ
+  trùng tên trạng thái hay ô trống thì không thêm gì; hoàn tác lần nhập thì chữ mất cùng căn; sàn khác không đọc được.
 - AC-4 (cross-layer): Given tệp có chữ đã giao dịch mà người chưa trả lời ở chính tệp ấy, When Áp xong, Then không căn nào có ô chỉ gồm chữ ấy ở Đang bán, kể cả khi từ điển của sàn
   đã có câu ấy là Đang bán từ trước hay do thêm ở Cài đặt, và máy chủ từ chối tạo liên kết gửi khách cho từng căn; trang khách của một căn đã gửi không chứa chữ gốc của tệp.
 - AC-5 (cross-layer): Given người bấm «Đang bán» cho một nhóm chữ đã giao dịch, When Áp xong rồi nạp tệp sau có cùng chữ, Then căn của tệp đầu là Đang bán như người chọn, từ điển của
@@ -92,7 +92,7 @@ Cụm có «chưa» hay «không» đứng ngay trước thì không tính.
 
 - Hạng T3 vì sửa mô tả `ListingEvent` ở `ontology/`. Không migration: `listing_events.change` là JSON. Lộ trình ghi dự kiến T2.
 - Đổi nghĩa mô hình: sự kiện tạo lần chào nay mang thêm chữ trạng thái của tệp. Quyết định 0057 nói chữ tự do trong lịch sử chỉ
-  ghi «đã đổi»; đây là ngoại lệ có tên, đi qua luật che, ghi ở một trang quyết định mới nối với 0057.
+  ghi «đã đổi»; đây là ngoại lệ có tên, chỉ nhận cụm trong danh sách đóng, ghi ở một trang quyết định mới nối với 0057.
 - Luật sản phẩm: SP-1 — chữ gốc nằm trong bảng đã ép luật theo sàn (AC-3). SP-4 — chữ ấy không ra trang khách (AC-4).
   SP-3 — không gửi gì thay người; hàng này chỉ làm việc gửi khó sai hơn.
 - Đổi lời một hồ sơ đã ký, theo Hỏi-1: `nap-tep-gia-tri-theo-nhom` nhớ mọi câu trả lời cho nhóm; nay trừ câu «Đang bán» cho chữ đã giao dịch.

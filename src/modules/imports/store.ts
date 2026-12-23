@@ -39,7 +39,6 @@ import { composedRows } from "./compose";
 import { saysDealt } from "./deal-words";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import {
-  isFormulaError,
   importableStatus,
   cellsAt,
   markValue,
@@ -61,7 +60,7 @@ import {
   withFileNote,
   type NoteHome,
 } from "./split-write";
-import { holdsMasked } from "./status-written";
+import { saysOnlyStatus } from "./status-written";
 import {
   factsAt,
   keptCellsOf,
@@ -448,7 +447,6 @@ export async function writeBatch(
     (x) => x.target && "standard" in x.target && x.target.standard === "Unit.buildingName",
   )?.index;
   const statusAt = statusColumnOf(marked);
-  const twinRows = new Set(pinned[statusAt]?.facts?.twinRows ?? []);
   // What the record keeps as written: the same rule the preview counted (table.ts keptCellsOf, G-2811-84).
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
@@ -565,7 +563,7 @@ export async function writeBatch(
       l.standardStatus = outcome.statusTaken.standardStatus;
       l.withdrawnReason = outcome.statusTaken.withdrawnReason;
     }
-    if (statusAt >= 0 && !twinRows.has(r))
+    if (statusAt >= 0)
       l.statusWritten = statusForHistory(input.rows[r]![statusAt] ?? "", l.standardStatus);
     items.push(l);
   }
@@ -603,21 +601,15 @@ export async function writeBatch(
   };
 }
 
-/** The most characters of a status cell a listing's history keeps. */
-const STATUS_WRITTEN_LIMIT = 200;
-
 /**
- * Row NT-S (AC-3): the status as the file wrote it, for the listing's history; null when the cell is empty, says the
- * status the listing took, is a formula's error, or holds a phone number or a name by the rule that redacts a cell. The
- * rows of the pinned `twinRows` hold those cells too; an import opened before they were pinned has only this rule.
+ * Row NT-S (AC-3): the status as the file wrote it, for the listing's history; null when the cell says the status the
+ * listing took, or says anything the closed list of status phrases does not hold (status-written.ts).
  */
 function statusForHistory(raw: string, status: NewListing["standardStatus"]): string | null {
   const text = raw.trim();
   const concept = VALUE_CONCEPTS["Listing.standardStatus"]?.[status];
-  if (text === "" || isFormulaError(text)) return null;
   if (concept && groupKey(text) === groupKey(label(concept))) return null;
-  if (holdsMasked(text)) return null;
-  return text.length > STATUS_WRITTEN_LIMIT ? `${text.slice(0, STATUS_WRITTEN_LIMIT - 1)}…` : text;
+  return saysOnlyStatus(text) ? text : null;
 }
 
 /** The unit attributes whose spellings the company's dictionary keeps; other unit attributes are kept as written. */
