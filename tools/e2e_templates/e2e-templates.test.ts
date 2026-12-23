@@ -385,7 +385,8 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * page inside the App Shell (112 became 128). Row IA-1 adds the look of the app, the settings entry's first place
        * (128 became 144). Row IA-2 adds the person's profile and companies (144 became 176). Row 13a builds the
        * Contacts screen (176 became 192). Row 19a builds the permission table and the admin log (192 became 224).
-       * Row 18a builds the handover of the locked members (224 became 240).
+       * Row 18a builds the handover of the locked members (224 became 240). Row ZL-1 builds the Zalo of the company
+       * (240 became 256).
        */
       const SCREENS = [
         "today",
@@ -403,17 +404,18 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "roles",
         "admin-log",
         "handover",
+        "company-zalo",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(240);
+      expect(expected).toHaveLength(256);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(240);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(256);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -432,11 +434,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(256);
+      expect(frameCases(added.lines, "khung")).toHaveLength(272);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(240);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(256);
     },
     SLOW * 3,
   );
@@ -1074,9 +1076,9 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
     135,
     "async function seriousAxe(page: Page): Promise<string[]> {",
   ],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1065, "async function shot(page: Page, name: string) {"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1259, "await page.emulateMedia({ colorScheme: scheme });"],
-  ["tests/e2e-db/nhap-excel.spec.ts", 1386, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1067, "async function shot(page: Page, name: string) {"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1261, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1388, "await page.emulateMedia({ colorScheme: scheme });"],
   [
     "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
     77,

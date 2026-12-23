@@ -1,11 +1,12 @@
 # Components
 
-Written from the design ledgers at d4879df16af6. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 2760998b43e8. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
+- **CodeDialog** (organism), `src/components/candidate/code-dialog.tsx`: open, onClose, title, steps, imageAlt, picture, image, line, ticking, action
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
 - **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title

@@ -59,6 +59,7 @@ describe("cot-hai", () => {
       "/settings/handover",
       "/settings/roles",
       "/settings/admin-log",
+      "/settings/zalo",
     ];
     const parts = items.filter(
       (i) => i.href.startsWith("/settings/") && !notParts.includes(i.href),
@@ -76,6 +77,7 @@ describe("cot-hai", () => {
           "/settings/handover",
           "/settings/roles",
           "/settings/admin-log",
+          "/settings/zalo",
         ].includes(i.href),
     );
     expect(parts).toHaveLength(7);
@@ -86,6 +88,7 @@ describe("cot-hai", () => {
       "/settings/handover",
       "/settings/roles",
       "/settings/admin-log",
+      "/settings/zalo",
       "/settings/labels",
       "/settings/fields",
       "/settings/aliases",
@@ -95,7 +98,7 @@ describe("cot-hai", () => {
       "/settings/templates",
       "/settings/fee-schedule",
     ]);
-    expect(items[9]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
+    expect(items[10]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
   });
   it("cot-hai: the address helper agrees with the written list", () => {
     for (const [href, part] of WRITTEN) expect(settingsPartHref(part)).toBe(href);

@@ -116,11 +116,12 @@ describe("khong-con-o-dai, cot-hai-tuy-chinh, luat-vao-man (AC-2)", () => {
       ...tail,
     ]);
     // Row IA-1: the company's group opens with the members, shown to the company admin alone; row 19a puts the
-    // permission table and the admin log right after it, for the company admin alone too.
+    // permission table and the admin log right after it, for the company admin alone too; row ZL-1 the Zalo of the company.
     expect(layerTitles(NAV, "CompanyAdmin")).toEqual([
       label("Member"),
       label("PermissionTable"),
       label("AdminLog"),
+      label("MessagingChannel"),
       ...head,
       ...tail,
     ]);

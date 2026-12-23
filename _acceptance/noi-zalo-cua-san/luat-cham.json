@@ -1,0 +1,25 @@
+{
+ "ban": "482f143f4ce073dcffc564ab3715f7208e9f60bd",
+ "base": "d5ad7e77e6f2916933b06024ecb0d0e21f69c540",
+ "den": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
+ "sua_tep_luat": {
+  "may": [
+   "2330486462dc2f62329d8b23b4e44646077d1519"
+  ],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/migrations/064_zalo_cua_san.sql",
+   "dong": 313,
+   "chu": "    create role quy_hang_messaging nologin nosuperuser nocreatedb nocreaterole bypassrls;"
+  },
+  {
+   "ma": "SP-1",
+   "tep": "db/tests/pha-thu/zalo-khong-ep.sql",
+   "dong": 4,
+   "chu": "alter table messaging_channels no force row level security;"
+  }
+ ]
+}

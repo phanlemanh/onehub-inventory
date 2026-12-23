@@ -44,6 +44,7 @@ import { checkSendable } from "@/modules/listings/send-check";
 import { newShareCode } from "@/modules/sharing/code";
 import { createShareLinksHandlers } from "@/modules/sharing/create-share-link";
 import { createListShareLinksHandler } from "@/modules/sharing/list-share-links";
+import { createChannelHandlers } from "@/modules/messaging/channel-http";
 import { createWebVitalsHandlers } from "@/modules/metrics/web-vitals-http";
 
 import {
@@ -93,7 +94,9 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row 20a: recordWebVitals, one door (POST /api/v1/web-vitals) × 4 roles — 4.
 // Row DT-11: linkPendingSubdivision and unlinkPendingSubdivision (POST and DELETE
 // /api/v1/company-layer/pending-projects/[id]/link), 2 doors × 4 roles — 8.
-const API_CELLS = 272;
+// Row ZL-1: the messaging channel (viewMessagingChannel, connectMessagingChannel with two doors,
+// disconnectMessagingChannel), 4 doors × 4 roles — 16.
+const API_CELLS = 288;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -230,6 +233,12 @@ async function apiWorld(suffix: string) {
   // Row 20a: the speed sample door. It opens its door before it reads the body, so an empty batch answers 403 when
   // refused and 400 when allowed — nothing is written either way.
   const vitals = createWebVitalsHandlers({
+    door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
+    withCompany,
+  });
+  // Row ZL-1: the messaging channel. Refused answers 403; allowed answers 200 or 404 (a scan nobody asked for), and an
+  // empty body for a code answers 400 after the door, so nobody's row is written.
+  const channel = createChannelHandlers({
     door: (r, action) => openDoor(() => w.pool, tokenFrom(r), action),
     withCompany,
   });
@@ -600,6 +609,23 @@ async function apiWorld(suffix: string) {
         );
       case "POST /api/v1/web-vitals":
         return vitals.record(req(`${ORIGIN}/api/v1/web-vitals`, "POST", {}, cookie));
+      case "GET /api/v1/messaging/channel":
+        return channel.read(req(`${ORIGIN}/api/v1/messaging/channel`, "GET", undefined, cookie));
+      case "POST /api/v1/messaging/channel/code":
+        return channel.code(req(`${ORIGIN}/api/v1/messaging/channel/code`, "POST", {}, cookie));
+      case "POST /api/v1/messaging/channel/code/watch":
+        return channel.watch(
+          req(
+            `${ORIGIN}/api/v1/messaging/channel/code/watch`,
+            "POST",
+            { attemptId: NO_VIEW },
+            cookie,
+          ),
+        );
+      case "POST /api/v1/messaging/channel/disconnect":
+        return channel.disconnect(
+          req(`${ORIGIN}/api/v1/messaging/channel/disconnect`, "POST", {}, cookie),
+        );
       default:
         throw new Error(`api-theo-bang: không biết gọi cửa ${door}`);
     }

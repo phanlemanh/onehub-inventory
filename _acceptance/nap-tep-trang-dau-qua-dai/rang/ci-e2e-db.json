@@ -1,0 +1,8 @@
+{
+  "run_id": 51201203470,
+  "job": "e2e-db",
+  "job_id": 158188492145,
+  "sha": "f3b2e44201c340ede2726f46cd068aebe642c49c",
+  "conclusion": "success",
+  "note": "result of the job e2e-db and its ten parts; the whole run is red only at gate, which waits for the grading and the signature"
+}

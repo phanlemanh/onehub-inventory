@@ -201,6 +201,7 @@ describe("E1 · đặt đúng sáu khoá, giá trị chỉ qua đầu vào chu�
       PHOTO,
       "",
       "",
+      "",
       POOLER("[YOUR-PASSWORD]"),
       PW,
       "re_MocResendProd012345",
@@ -420,7 +421,7 @@ describe("khoá AI: hỏi ở mỗi môi trường, để trống được, khô
   it("đặt khoá riêng cho bản thử và bản chính thức, giá trị chỉ qua đường nhập chuẩn", async () => {
     const ctx = fresh();
     const other = `${AI}-2`;
-    const r = await run(ctx, ["all"], [...GOOD, AI, ...GOOD.slice(1), other]);
+    const r = await run(ctx, ["all"], [...GOOD, AI, "", ...GOOD.slice(1), other]);
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(aiSets(r)).toEqual([
       ["staging", AI],
@@ -471,6 +472,28 @@ describe("khoá AI: hỏi ở mỗi môi trường, để trống được, khô
     expect(outputLeaks(r.stdout + r.stderr, { AI })).toEqual([]);
   });
 
+  // Row ZL-1: the key both the product and the Zalo service hold, asked after the AI key.
+  it("khoá dịch vụ Zalo: đặt được, để trống được, ngắn hay có khoảng trắng thì chưa khoá nào được đặt", async () => {
+    const zalo = "moc-bi-mat-MESSAGING_SERVICE_KEY";
+    const ctx = fresh();
+    const r = await run(ctx, ["staging"], [...GOOD, "", zalo]);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    expect(store(ctx.fake, "staging")["MESSAGING_SERVICE_KEY"]).toBe(zalo);
+    expect(argvLeaks(r.calls, { zalo })).toEqual([]);
+    expect(outputLeaks(r.stdout + r.stderr, { zalo })).toEqual([]);
+    const again = await run(ctx, ["staging"], ["", "", "", "", "", "", ""]);
+    expect(again.lines).toContain("dat-khoa staging: giữ MESSAGING_SERVICE_KEY");
+    for (const [value, why] of [
+      [zalo.slice(1), "ngắn hơn 32 ký tự"],
+      [zalo.replace("moc-", "moc "), "có khoảng trắng"],
+    ] as const) {
+      const bad = await run(fresh(), ["staging"], [...GOOD, "", value]);
+      expect([bad.code, bad.sets]).toEqual([1, []]);
+      expect(bad.lines).toContain(`dat-khoa: MESSAGING_SERVICE_KEY: ${why}`);
+      expect(outputLeaks(bad.stdout + bad.stderr, { value })).toEqual([]);
+    }
+  });
+
   it("nhật ký của lệnh đưa bản lên che khoá AI", () =>
     expect(redact(`x ${AI} y`, { ANTHROPIC_API_KEY: AI })).toBe("x *** y"));
 });
@@ -483,7 +506,7 @@ describe("khoá VNRE: hỏi một lần ở cuối, để trống được, khô
 
   it("một lần dán đặt cho cả hai môi trường, giá trị chỉ qua đường nhập chuẩn", async () => {
     const ctx = fresh();
-    const r = await run(ctx, ["all"], [...GOOD, "", ...GOOD.slice(1), "", VNRE]);
+    const r = await run(ctx, ["all"], [...GOOD, "", "", ...GOOD.slice(1), "", "", VNRE]);
     expect(r.code, r.stdout + r.stderr).toBe(0);
     expect(vnreSets(r)).toEqual([
       ["staging", VNRE],
@@ -494,10 +517,10 @@ describe("khoá VNRE: hỏi một lần ở cuối, để trống được, khô
   });
 
   it("để trống thì không đặt; có khoảng trắng thì chưa khoá nào được đặt", async () => {
-    const none = await run(fresh(), ["staging"], [...GOOD, "", ""]);
+    const none = await run(fresh(), ["staging"], [...GOOD, "", "", ""]);
     expect([none.code, vnreSets(none)]).toEqual([0, []]);
     expect(none.stderr).toContain("VNRE_API_KEY (tuỳ chọn");
-    const bad = await run(fresh(), ["staging"], [...GOOD, "", "moc bi mat"]);
+    const bad = await run(fresh(), ["staging"], [...GOOD, "", "", "moc bi mat"]);
     expect([bad.code, bad.sets]).toEqual([1, []]);
     expect(bad.lines).toContain("dat-khoa: VNRE_API_KEY: có khoảng trắng");
   });

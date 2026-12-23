@@ -157,6 +157,16 @@ async function checkApiCannotTouchIdentity(w: World): Promise<{ tables: number; 
   return { tables: tables.length, cells };
 }
 
+/**
+ * The only functions with raised rights that another role than the identity role may own. Row ZL-1 (migration 064, the
+ * plan the owner approved at Gate 1.5, _acceptance/noi-zalo-cua-san/decisions.jsonl d-20261222T034708Z-34): the two
+ * functions of the Zalo service. What their role reads and changes is held by tests/db/zalo-cua-san.db.test.ts.
+ */
+const OWNED_BY_ANOTHER_ROLE: Record<string, string> = {
+  messaging_service_report: "quy_hang_messaging",
+  messaging_service_work: "quy_hang_messaging",
+};
+
 async function checkIdentityRoleNarrow(w: World): Promise<number> {
   const role = (
     await w.db.owner.query<{ rolcanlogin: boolean; rolsuper: boolean; api_member: boolean }>(
@@ -182,7 +192,7 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
     )
   ).rows;
   for (const f of funcs) {
-    if (f.owner !== "quy_hang_identity")
+    if (f.owner !== (OWNED_BY_ANOTHER_ROLE[f.name] ?? "quy_hang_identity"))
       throw new Error(`vai-ham-danh-tinh-hep: hàm ${f.name} thuộc ${f.owner}`);
     if (!(f.config ?? []).some((c) => c.startsWith("search_path=")))
       throw new Error(`vai-ham-danh-tinh-hep: hàm ${f.name} không ghim search_path`);
@@ -226,7 +236,7 @@ async function checkIdentityRoleNarrow(w: World): Promise<number> {
     "select count(*) as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and pg_get_userbyid(c.relowner) = 'quy_hang_identity'",
   );
   if (owned > 0) throw new Error("vai-ham-danh-tinh-hep: vai sở hữu bảng của public");
-  return funcs.length;
+  return funcs.filter((f) => f.owner === "quy_hang_identity").length;
 }
 
 // ——— clean database ———
@@ -617,6 +627,16 @@ describe("dang-nhap — bản phá thử", () => {
     ["khong-dem-sai", checkThirdWrongKills, "ma-hong-cung-mot-loi: sai lần ba vẫn dùng được mã"],
     ["cap-quyen-bang", checkApiCannotTouchIdentity, "vai-api-khong-cham-danh-tinh: identity.users"],
     ["vai-ham-doc-them", checkIdentityRoleNarrow, "vai-ham-danh-tinh-hep: agreements"],
+    [
+      "ham-la-cua-vai-zalo",
+      checkIdentityRoleNarrow,
+      "vai-ham-danh-tinh-hep: hàm messaging_break thuộc quy_hang_messaging",
+    ],
+    [
+      "ham-zalo-doi-chu",
+      checkIdentityRoleNarrow,
+      "vai-ham-danh-tinh-hep: hàm messaging_service_work thuộc quy_hang_identity",
+    ],
   ];
   for (const [file, check, message] of cases) {
     it(`pha-thu-${file}`, async () => {

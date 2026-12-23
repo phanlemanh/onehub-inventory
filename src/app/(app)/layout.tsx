@@ -12,14 +12,15 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { label } from "@/modules/company-config";
 import { currentSession } from "@/modules/identity/server";
 import { SessionRoles } from "@/modules/identity/ui";
+import { ChannelNotice } from "@/modules/messaging/ui";
 import { UnitJump, geoSections, geoTree } from "@/modules/listings/ui";
 
 import { AccountMenu } from "./account-menu";
 import { CompanySwitch } from "./company-switch";
 import { inventorySource } from "./inventory-source";
 import { placesOf, rowsOf, searchRowsOf } from "./inventory-view";
-import { navFor, searchShownFor } from "./nav";
-import { PROFILE_HREF } from "./settings/routes";
+import { entryRefused, NAV, navFor, searchShownFor } from "./nav";
+import { PROFILE_HREF, ZALO_HREF } from "./settings/routes";
 
 /** Every internal screen stands in the frame; its error, loading and not-found states too. */
 export default async function FrameLayout({ children }: { children: React.ReactNode }) {
@@ -98,6 +99,9 @@ export default async function FrameLayout({ children }: { children: React.ReactN
             />
           }
         >
+          {session?.company && !entryRefused(NAV, ZALO_HREF, roles) ? (
+            <ChannelNotice href={ZALO_HREF} />
+          ) : null}
           {children}
         </AppShell>
       </PlaceChangeProvider>

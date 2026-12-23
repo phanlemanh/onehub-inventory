@@ -12,6 +12,30 @@ What changed in this repository's design system, newest first.
 - screens to bring over: none, only the company layer screen lists these projects
 - files: design/structure.yaml
 
+## 2026-12-22: rule written: `structure:MessagingChannel/remove`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/remove` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, hợp đồng AC-6: bấm «Ngắt» thì hộp hỏi lại»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/create` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: mã hiện trong hộp»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/view` written: surface page, mode read
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: các hàng cài đặt trong trang riêng»
+- screens to bring over: company-zalo
+
 ## 2026-12-22: rule written: `decision:group-name-of-an-empty-cell`
 
 <!-- design-assembly: rule -->

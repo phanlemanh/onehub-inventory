@@ -28,7 +28,9 @@ afterEach(() => cleanup());
 // 424 → 432 = 4 × 54 × 2. Row 18c (go-thanh-vien) adds removeMember: 432 → 440 = 4 × 55 × 2. Row 18d
 // (nhan-can-va-doi-nguoi-giu) adds claimListing and changeListAgent: 440 → 456; row 20a adds recordWebVitals:
 // 456 → 464 = 4 × 58 × 2. Row DT-11 adds linkPendingSubdivision and unlinkPendingSubdivision: 464 → 480 = 4 × 60 × 2.
-const CELLS_WRITTEN_BEFORE = 480;
+// Row ZL-1 (noi-zalo-cua-san) adds viewMessagingChannel, connectMessagingChannel and
+// disconnectMessagingChannel: 480 → 504 = 4 × 63 × 2.
+const CELLS_WRITTEN_BEFORE = 504;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

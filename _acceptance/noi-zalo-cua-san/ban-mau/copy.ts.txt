@@ -1,0 +1,76 @@
+import { label } from "@/modules/company-config";
+
+// Words of the clickable prototype of row ZL-1 (noi-zalo-cua-san), for its scope gate only. In S3 the concept names go
+// to ontology/labels.yaml and the sentences to the module's own copy file.
+const ZALO = "Zalo của sàn";
+
+export const PROTO_COPY = {
+  name: ZALO,
+  options: "Lối của bản mẫu",
+  about: "Số Zalo chung của sàn, nối vào sản phẩm bằng quét mã. Mỗi sàn một số.",
+  before: [
+    "Dùng một số Zalo riêng của sàn, không dùng số của một người.",
+    "Nối xong thì đừng mở số này bằng Zalo trên máy tính hay trình duyệt: mở ở đó thì kết nối ở đây mất.",
+    "Zalo không chính thức hỗ trợ cách nối này; số của sàn có thể bị Zalo hạn chế.",
+  ],
+  connect: "Nối Zalo",
+  disconnect: "Ngắt",
+  rescan: "Quét lại mã",
+  newCode: "Lấy mã mới",
+  close: "Đóng",
+  keep: "Giữ kết nối",
+  status: "Trạng thái",
+  states: {
+    "chua-noi": "Chưa nối",
+    "da-noi": "Đã nối",
+    "mat-ket-noi": "Mất kết nối",
+    "het-phien": "Hết phiên",
+    "da-ngat": "Đã ngắt",
+  },
+  detail: {
+    "chua-noi": "Sàn chưa nối số Zalo nào.",
+    "da-noi": "Sản phẩm đang nhận tin tới số này.",
+    "mat-ket-noi": "Mất kết nối từ 09:12. Đang tự nối lại, không cần quét lại mã.",
+    "het-phien": "Zalo đã kết thúc phiên lúc 09:12. Quét lại mã để nối tiếp.",
+    "da-ngat": "[Tên] 04 ngắt lúc 09:12 ngày 22/12/2026.",
+  },
+  account: "Tên trên Zalo",
+  accountValue: "[Sàn] Mẫu",
+  by: "Người nối",
+  byValue: "[Tên] 04 · 08:30 ngày 22/12/2026",
+  lastMessage: "Tin gần nhất tới số này",
+  lastMessageHint: "Chỉ ghi giờ, không giữ nội dung tin.",
+  lastMessageValue: "09:05 ngày 22/12/2026",
+  noMessage: "Chưa có",
+  qr: {
+    title: "Quét mã để nối Zalo của sàn",
+    steps:
+      "Trên điện thoại giữ số của sàn: mở Zalo, bấm biểu tượng quét mã, quét mã này rồi bấm Đăng nhập.",
+    left: "Mã còn dùng được 1 phút 32 giây",
+    loading: "Đang lấy mã từ Zalo…",
+    scanned: "Đã quét. Bấm Đăng nhập trên điện thoại để nối xong.",
+    expired: "Mã đã hết hạn.",
+    sample: "Mã mẫu — không quét được",
+  },
+  confirm: {
+    title: "Ngắt Zalo của sàn?",
+    body: "Sản phẩm thôi nhận tin tới số này. Muốn nối lại thì phải quét mã.",
+  },
+  notice: "Zalo của sàn hết phiên. Từ 09:12 sản phẩm không nhận được tin Zalo mới.",
+  settings: label("Settings"),
+} as const;
+
+/** The states of the page, then those of the code while a person connects, then the question before disconnecting. */
+export const ZALO_STATES = [
+  "chua-noi",
+  "da-noi",
+  "mat-ket-noi",
+  "het-phien",
+  "da-ngat",
+  "lay-ma",
+  "cho-quet",
+  "da-quet",
+  "het-ma",
+  "hoi-ngat",
+] as const;
+export type ZaloState = (typeof ZALO_STATES)[number];

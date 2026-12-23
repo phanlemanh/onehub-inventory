@@ -81,6 +81,8 @@ const PARTS = [
   "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
   // Row DT-11: the owner's word on the project a company made, which nobody renames nor removes.
   "_acceptance/danh-muc-du-an-vnre/decisions.jsonl",
+  // Row ZL-1: its scope gate holds the messaging channel that has no edit of its own.
+  "_acceptance/noi-zalo-cua-san/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -156,6 +158,8 @@ describe("man-khai-hien", () => {
         "admin-log",
         // Row 18a: the handover of a locked member's listings and contacts (planned until its S3).
         "handover",
+        // Row ZL-1: the brokerage's Zalo connection, a place of the company's group.
+        "company-zalo",
       ].sort(),
     );
   });
@@ -227,9 +231,11 @@ describe("may-thay-man-hien", () => {
       "admin-log": ["AdminEvent"],
       // Row 18a: the handover screen shows the handovers of the locked people.
       handover: ["MemberHandover"],
+      // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
+      "company-zalo": ["MessagingChannel"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(16);
+    expect(Object.keys(screens).length).toBe(17);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -899,6 +905,14 @@ describe("bang-da-duyet", () => {
     // Row DT-3: Today records a call, so OwnerCall's lifecycle of 12/12 (ghi-cuoc-goi, said again at DT-3's scope gate, Hỏi-5: added by
     // recordOwnerCall, never changed nor removed) is written cell by cell; it is read with its listing.
     OwnerCall: { them: "recordOwnerCall", xem: "viewListings", sua: "khong", go: "khong" },
+    // Row ZL-1 (its scope gate of 22/12, AC-1 to AC-6): the company admin connects, sees and disconnects the brokerage's
+    // channel; scanning again, with the right to connect, is the only change of one, so there is no edit of its own.
+    MessagingChannel: {
+      them: "connectMessagingChannel",
+      xem: "viewMessagingChannel",
+      sua: "khong",
+      go: "disconnectMessagingChannel",
+    },
   };
   type Cell = {
     co?: string;
@@ -940,8 +954,9 @@ describe("bang-da-duyet", () => {
     // Row 18a adds Member's two own cells, lock and unlock, and the four of MemberHandover.
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
-    // Row DT-11 adds the four of PendingSubdivision and its link and take-back: 87 + 6.
-    expect(cells).toBe(93);
+    // Row DT-11 adds the four of PendingSubdivision and its link and take-back, row ZL-1 the four of MessagingChannel:
+    // 87 + 6 + 4.
+    expect(cells).toBe(97);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {
@@ -1012,7 +1027,9 @@ describe("bang-da-duyet", () => {
     ).toHaveLength(2);
     // Row DT-11: the owner's word of 22/12 holds the two cells of a project the company made: not renamed, not removed.
     expect(refs.filter((r) => r === "danh-muc-du-an-vnre#d-20261222T092821Z-42")).toHaveLength(2);
-    expect(refs).toHaveLength(21);
+    // Row ZL-1's scope gate of 22/12 holds the channel with no edit of its own: scanning again is the change.
+    expect(refs.filter((r) => r === "noi-zalo-cua-san#d-20261222T032140Z-29")).toHaveLength(1);
+    expect(refs).toHaveLength(22);
   });
 });
 

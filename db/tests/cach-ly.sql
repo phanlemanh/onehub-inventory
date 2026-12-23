@@ -283,7 +283,24 @@ insert into luat_thu_hep values
   ('company_work_areas', 'company_work_areas_delete_by_permission',
    '(( SELECT app.allowed(''undoImport''::text) AS allowed) IS NOT NULL)'),
   -- 051_so_do_toc_do.sql (hàng 20a): a speed sample is added only when the permission table allows recordWebVitals.
-  ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(( SELECT app.allowed(''recordWebVitals''::text) AS allowed) IS NOT NULL)');
+  ('web_vital_samples', 'web_vital_samples_insert_by_permission', '(( SELECT app.allowed(''recordWebVitals''::text) AS allowed) IS NOT NULL)'),
+  -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging channel and its scan are read with viewMessagingChannel; a channel and a
+  -- scan are added with connectMessagingChannel, a scan by the person of the session; a person changes a channel to
+  -- disconnected only, in the own name. A changed row is also a locked row, so both write rules let either right in.
+  ('messaging_channels', 'messaging_channels_read_by_permission',
+   '(( SELECT app.allowed(''viewMessagingChannel''::text) AS allowed) = ''company''::text)'),
+  ('messaging_channels', 'messaging_channels_insert_by_permission',
+   '(( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text)'),
+  ('messaging_channels', 'messaging_channels_update_by_permission',
+   '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text))'),
+  ('messaging_channels', 'messaging_channels_update_by_permission',
+   '((( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text) AND (state = ''disconnected''::text) AND ((disconnected_by)::text = current_setting(''app.user_id''::text, true)))'),
+  ('messaging_channel_codes', 'messaging_channel_codes_read_by_permission',
+   '(( SELECT app.allowed(''viewMessagingChannel''::text) AS allowed) = ''company''::text)'),
+  ('messaging_channel_codes', 'messaging_channel_codes_insert_by_permission',
+   '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) AND ((requested_by)::text = current_setting(''app.user_id''::text, true)))'),
+  ('messaging_channel_codes', 'messaging_channel_codes_update_by_permission',
+   '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -747,8 +764,9 @@ end $$;
 --     (hom-nay#d-20261209T014624Z-45, Gate 1.5, the reveal marks of today), row 18a (khoa-nguoi-ban-giao#d-20261213T220250Z-25,
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
 --     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
---     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). A further function needs the owner's word
---     first.
+--     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). Row ZL-1 is the second exception, for the messaging
+--     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093). A further function needs the owner's
+--     word first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -812,7 +830,13 @@ insert into ham_cho_phep values
   -- read to another working list agent or to nobody. Company from the session, a code and the keeper's name returned
   -- (the owner approved the plan that names them at Gate 1.5, 2026-12-18).
   ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
-  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22');
+  ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
+  -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
+  -- what to do. They run as quy_hang_messaging, which reads and changes the two messaging tables and nothing else; the
+  -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
+  -- 2026-12-22). Case 52 holds them.
+  ('app.messaging_service_report', 'quy_hang_messaging', 'noi-zalo-cua-san#d-20261222T034708Z-34'),
+  ('app.messaging_service_work', 'quy_hang_messaging', 'noi-zalo-cua-san#d-20261222T034708Z-34');
 do $$
 declare r record; k int := 0;
 begin
@@ -3400,5 +3424,98 @@ begin
              '''00000000-0000-4000-8000-0000000000b2'', ''{ListAgent}'')', o), 'for table "owner_calls"');
     raise notice 'ok ghi-cuoc-goi-% — kết quả % chỉ người giữ căn của sàn A thêm được, chỉ sàn A đọc được', o, o;
   end loop;
+end $$;
+rollback;
+
+-- 52. The brokerage's messaging channel (row ZL-1, hồ sơ noi-zalo-cua-san, AC-7; migration 064): A's channel and its scan show
+--     to A's admin and to nobody else; B's admin neither adds a channel or a scan in A's name nor changes A's; the API role
+--     deletes neither and writes no connection of its own. The role of the service's two functions touches these two tables
+--     only, and both functions refuse a signed-in person.
+begin;
+select pg_temp.dung_hai_san();
+select pg_temp.them_quan_tri_a();
+insert into identity.users (id, email, name)
+  values ('00000000-0000-4000-8000-0000000000b1', 'quan-tri-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles)
+  values ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
+insert into messaging_channels (id, company_id, state, account_name, connected_by, connected_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '[Tên]',
+   '00000000-0000-4000-8000-0000000000a1', now());
+insert into messaging_channel_codes (company_id, channel_id, requested_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1',
+   '00000000-0000-4000-8000-0000000000a1');
+set local role quy_hang_app;
+do $$
+declare dong int; ham text;
+begin
+  -- B first, so a table left without its row rule is named here.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select (select count(*) from messaging_channels) + (select count(*) from messaging_channel_codes) into dong;
+  if dong <> 0 then
+    raise exception 'HỎNG zalo-theo-san: sàn B thấy % dòng của A', dong;
+  end if;
+  perform pg_temp.phai_loi('zalo-theo-san',
+    'insert into messaging_channels (company_id) values (''00000000-0000-4000-8000-00000000000a'')', 'row-level security');
+  perform pg_temp.phai_loi('zalo-theo-san',
+    'insert into messaging_channel_codes (company_id, channel_id, requested_by) values '
+    '(''00000000-0000-4000-8000-00000000000a'', ''00000000-0000-4000-8000-0000000000f1'', ''00000000-0000-4000-8000-0000000000b1'')',
+    'row-level security');
+  -- A scan of B's own on A's channel: the key pair of company and channel refuses it.
+  perform pg_temp.phai_loi('zalo-theo-san',
+    'insert into messaging_channel_codes (company_id, channel_id, requested_by) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000f1'', ''00000000-0000-4000-8000-0000000000b1'')',
+    'messaging_channel_codes_channel');
+  update messaging_channels set state = 'disconnected', account_name = null, disconnected_at = now(),
+    disconnected_by = '00000000-0000-4000-8000-0000000000b1';
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG zalo-theo-san: sàn B ngắt % kênh của A', dong;
+  end if;
+  update messaging_channel_codes set watched_at = now();
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG zalo-theo-san: sàn B sửa % lần quét của A', dong;
+  end if;
+  perform pg_temp.phai_loi('zalo-theo-san', 'delete from messaging_channels', 'permission denied');
+  perform pg_temp.phai_loi('zalo-theo-san', 'delete from messaging_channel_codes', 'permission denied');
+  perform pg_temp.phai_loi('zalo-theo-san', 'update messaging_channels set generation = 9', 'permission denied');
+  perform set_config('app.company_id', '', true);
+  select (select count(*) from messaging_channels) + (select count(*) from messaging_channel_codes) into dong;
+  if dong <> 0 then
+    raise exception 'HỎNG zalo-theo-san: phiên chưa chọn sàn thấy % dòng', dong;
+  end if;
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a1', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select (select count(*) from messaging_channels) + (select count(*) from messaging_channel_codes) into dong;
+  if dong <> 2 then
+    raise exception 'HỎNG zalo-theo-san: đối chứng — quản trị sàn A thấy % dòng', dong;
+  end if;
+  foreach ham in array array['report', 'work'] loop
+    perform pg_temp.phai_loi('zalo-theo-san',
+      format('select app.messaging_service_%s(''00000000-0000-4000-8000-0000000000c1'', ''[]'')', ham), 'not for a person');
+  end loop;
+  update messaging_channels set state = 'disconnected', account_name = null, disconnected_at = now(),
+    disconnected_by = '00000000-0000-4000-8000-0000000000a1';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG zalo-theo-san: đối chứng — quản trị sàn A ngắt % kênh', dong;
+  end if;
+end $$;
+reset role;
+do $$
+declare quyen text;
+begin
+  select string_agg(format('%s %s', c.relname, q), ', ' order by c.relname::text, q) into quyen
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    cross join unnest(array['DELETE', 'INSERT', 'SELECT', 'UPDATE']) q
+   where n.nspname in ('public', 'app', 'identity') and c.relkind in ('r', 'p', 'v', 'm', 'f')
+     and (has_table_privilege('quy_hang_messaging', c.oid, q)
+          or (q <> 'DELETE' and has_any_column_privilege('quy_hang_messaging', c.oid, q)));
+  if quyen is distinct from 'messaging_channel_codes SELECT, messaging_channel_codes UPDATE, '
+                            'messaging_channels SELECT, messaging_channels UPDATE' then
+    raise exception 'HỎNG zalo-theo-san: vai của dịch vụ có quyền %', quyen;
+  end if;
+  raise notice 'ok zalo-theo-san — chỉ Quản trị sàn A thấy và ngắt, dịch vụ chỉ chạm hai bảng của nó';
 end $$;
 rollback;

@@ -130,6 +130,7 @@
           "/settings/members",
           "/settings/roles",
           "/settings/admin-log",
+          "/settings/zalo",
           "/settings/labels",
           "/settings/fields",
           "/settings/aliases",

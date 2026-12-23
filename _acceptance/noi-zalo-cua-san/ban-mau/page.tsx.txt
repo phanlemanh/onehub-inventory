@@ -1,0 +1,49 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { PageHeader } from "@/components/templates/page-header";
+import { PageState } from "@/components/templates/page-state";
+
+import InventoryPage from "../../inventory/page";
+import TodayPage from "../../page";
+
+import { PROTO_COPY as COPY, ZALO_STATES, type ZaloState } from "./copy";
+import { NoticeProto, ZaloProto } from "./showcase";
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export const metadata: Metadata = { title: "noi-zalo-cua-san" };
+
+/**
+ * Development-only clickable prototype of row ZL-1 (noi-zalo-cua-san) for its scope gate, with made-up data and no Zalo:
+ * the settings page «Zalo của sàn» in three layouts (`?loi=A|B|C`, `?state=`), and where a lost session is told
+ * (`?bao=A|B|C` over the real inventory or Today screen of the sample company).
+ */
+export default async function Page({ searchParams }: Props) {
+  if (process.env.NODE_ENV === "production") notFound();
+  const q = await searchParams;
+  const pick = (["A", "B", "C"] as const).find((l) => l === q["loi"]) ?? "A";
+  const notice = (["A", "B", "C"] as const).find((l) => l === q["bao"]);
+  const state: ZaloState = ZALO_STATES.find((s) => s === q["state"]) ?? "chua-noi";
+  if (notice)
+    return (
+      <>
+        <NoticeProto place={notice} />
+        {notice === "C" ? (
+          <TodayPage searchParams={searchParams} />
+        ) : (
+          <InventoryPage searchParams={searchParams} />
+        )}
+      </>
+    );
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader title={`${COPY.settings} › ${COPY.name}`} />
+      {q["state"] === "khong-quyen" ? (
+        <PageState kind="forbidden" homeHref="/" />
+      ) : (
+        <ZaloProto key={`${pick}-${state}`} layout={pick} initial={state} />
+      )}
+    </div>
+  );
+}
