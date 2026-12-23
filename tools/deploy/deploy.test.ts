@@ -88,6 +88,7 @@ const SECRETS = [
   "RESEND_API_KEY",
   "PHOTO_STORE_KEY",
   "ANTHROPIC_API_KEY",
+  "MESSAGING_SERVICE_KEY",
 ];
 /** The owner's Session pooler string of the fake target; its password is a marker. */
 const MIGRATE_URL =
@@ -2289,12 +2290,14 @@ describe("E5 · tám biến đẩy sang dự án Vercel trước khi dựng", ()
 // ── Row NT-K: the AI key and its limits are optional — sent when set, left alone when blank (E5 of
 // _acceptance/nap-tep-ai-gioi-han-goi) ────────────────────────────────────────────────────────────────────────────
 
-/** The four optional variables, with their Vercel type and a value for the case that sets them all. */
+/** The five optional variables, with their Vercel type and a value for the case that sets them all. */
 const AI_VARS: Record<string, { type: string; value: string }> = {
   ANTHROPIC_API_KEY: { type: "encrypted", value: "moc-bi-mat-ANTHROPIC_API_KEY" },
   CLAUDE_MODEL: { type: "plain", value: "claude-opus-5-5" },
   IMPORT_AI_CALLS_PER_DAY: { type: "plain", value: "50" },
   IMPORT_AI_MAX_COLUMNS: { type: "plain", value: "40" },
+  // Row ZL-1: the key of the Zalo service travels the same way.
+  MESSAGING_SERVICE_KEY: { type: "encrypted", value: "moc-bi-mat-MESSAGING_SERVICE_KEY" },
 };
 const AI_NAMES = Object.keys(AI_VARS);
 const setAi = (ctx: Ctx, names = AI_NAMES) => {
@@ -2344,7 +2347,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
   });
 
   for (const appEnv of ["staging", "production"] as const) {
-    it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và bốn biến mới, khoá AI là loại mã hoá`, async () => {
+    it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và năm biến tuỳ chọn, hai khoá là loại mã hoá`, async () => {
       const ctx = await fresh(appEnv);
       setAi(ctx);
       const r = await deploy(ctx, appEnv);
@@ -2362,7 +2365,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
       ["rỗng", ""],
       ["chỉ khoảng trắng", " \t "],
     ] as const) {
-      it(`E5 · ${appEnv} · ${name}: không gửi biến nào trong bốn, xanh, mỗi biến một dòng bỏ qua`, async () => {
+      it(`E5 · ${appEnv} · ${name}: không gửi biến nào trong năm, xanh, mỗi biến một dòng bỏ qua`, async () => {
         const ctx = await fresh(appEnv);
         if (blank !== undefined) for (const key of AI_NAMES) ctx.env[key] = blank;
         const r = await deploy(ctx, appEnv);
@@ -2388,6 +2391,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
         `deploy ${appEnv}: bỏ qua biến ANTHROPIC_API_KEY (trống) — giá trị cũ trên Vercel còn nguyên`,
         `deploy ${appEnv}: bỏ qua biến IMPORT_AI_CALLS_PER_DAY (trống) — giá trị cũ trên Vercel còn nguyên`,
         `deploy ${appEnv}: bỏ qua biến IMPORT_AI_MAX_COLUMNS (trống) — Vercel chưa có giá trị`,
+        `deploy ${appEnv}: bỏ qua biến MESSAGING_SERVICE_KEY (trống) — Vercel chưa có giá trị`,
       ]);
     });
 

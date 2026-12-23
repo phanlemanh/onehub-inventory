@@ -60,3 +60,9 @@ modules:
     owns: [WebVitalSample]
     # Row 20a (decision 0086): the write door asks identity for the permission door and withCompany.
     depends_on: [identity]
+  - name: messaging
+    description: The brokerage's messaging channel — connecting it, seeing it alive or lost, disconnecting it
+    owns: [MessagingChannel]
+    # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
+    # process that holds the Zalo connection lives outside the app, in services/zalo.
+    depends_on: [identity]
