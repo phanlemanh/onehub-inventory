@@ -4,10 +4,18 @@
 // diff: what the patch agreed is checked on the job itself, and the job sits in the heavy tier, behind `quick`. `check`
 // does not wait for it (owner, 2026-11-18): a run that reaches its ceiling does not hold a merge.
 // Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05): e2e-db is split into e2e-db-khoa (key and
-// shortcuts), e2e-db-phan (ten parts at once) and e2e-db (the total). Each block below reads the job its assertion moved
+// shortcuts), e2e-db-phan (ten parts at once, eleven since row ci-bai-db-ba-luong) and e2e-db (the total). Each block below reads the job its assertion moved
 // to, as rang/doi-cho.txt of that record lists; no assertion is dropped.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -886,12 +894,16 @@ describe("main luon chay tron: buoc so voi main chi o pull_request (PH-6)", () =
   });
 });
 
-// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): the ten parts of e2e-db-phan and the
+// Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): the parts of e2e-db-phan and the
 // total e2e-db. Blocks «(1W-n)» map to that record's evals.
 
-/** The ten parts, as the scope gate agreed them: name, steps of make ci-db, size and half of the signed-in step. */
+/**
+ * The eleven parts, as the scope gates agreed them: name, steps of make ci-db, size and half of the signed-in step. Row
+ * ci-bai-db-ba-luong (owner, 2026-12-23) moved half of the database tests out of cach-ly-bai-db into bai-db-1.
+ */
 const AGREED_PARTS = [
-  ["cach-ly-bai-db", "chuan-bi cach-ly bai-db", "", ""],
+  ["bai-db-1", "chuan-bi bai-db-1", "", ""],
+  ["cach-ly-bai-db", "chuan-bi cach-ly bai-db-2", "", ""],
   ["khong-phien", "chuan-bi khong-phien", "", ""],
   ...["360", "414", "1024", "1440"].flatMap((k) =>
     ["1", "2"].map((n) => [`co-phien-${k}-${n}`, "chuan-bi co-phien", k, `${n}/2`]),
@@ -907,11 +919,11 @@ function partsOf(text: string): string[][] {
   ].map((m) => m.slice(1, 5));
 }
 
-/** Why e2e-db-phan is not the ten agreed parts run as agreed, or "". */
+/** Why e2e-db-phan is not the eleven agreed parts run as agreed, or "". */
 function partsProblem(text: string): string {
   const block = job(text, "e2e-db-phan");
   if (JSON.stringify(partsOf(text)) !== JSON.stringify(AGREED_PARTS))
-    return "1W-1 HONG: parts are not the ten agreed";
+    return "1W-1 HONG: parts are not the eleven agreed";
   // The sizes are the sizes db/scripts/ci-db.sh selects a part by.
   const sizes = /^KHO_CO=\(([^)]*)\)$/m.exec(
     readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8"),
@@ -936,16 +948,16 @@ function partsProblem(text: string): string {
   return "";
 }
 
-describe("muoi phan cua e2e-db (1W-1)", () => {
-  it("e2e-db-phan la ma tran dung muoi phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
-    expect(partsOf(workflow)).toHaveLength(10);
+describe("muoi mot phan cua e2e-db (1W-1)", () => {
+  it("e2e-db-phan la ma tran dung muoi mot phan da chot, moi phan mot Postgres, tai bao cao ca khi do", () => {
+    expect(partsOf(workflow)).toHaveLength(11);
     expect(partsProblem(workflow)).toBe("");
   });
 
   it("pha: ban sao bo co-phien-1024-2 thi bat duoc", () => {
     const copy = workflow.replace(/^ {10}- \{ phan: co-phien-1024-2, .*\n/m, "");
     expect(copy).not.toBe(workflow);
-    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the ten agreed");
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
   });
 
   it("pha: ban sao tai bao cao chi khi xanh thi bat duoc", () => {
@@ -1075,5 +1087,64 @@ describe("viec tong e2e-db (1W-3)", () => {
     const copy = workflow.replace(`${dem}\n${record}`, `${record}\n${dem}`);
     expect(copy).not.toBe(workflow);
     expect(totalProblem(copy)).toBe("1W-3 HONG: the green run is recorded before the count");
+  });
+});
+
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong, AC-3): the parts, their limits and the total stay as agreed,
+// and a part a signed record reads by name keeps that name.
+
+/** The parts named in full, `e2e-db-phan (<name>)`, in the measures of the acceptance records. */
+function namesInRecords(): string[] {
+  const out: string[] = [];
+  for (const slug of readdirSync(join(ROOT, "_acceptance"))) {
+    const rack = join(ROOT, "_acceptance", slug, "rang");
+    if (!existsSync(rack)) continue;
+    for (const f of readdirSync(rack, { recursive: true, encoding: "utf8" })) {
+      if (!statSync(join(rack, f)).isFile()) continue;
+      const text = readFileSync(join(rack, f), "utf8");
+      out.push(...[...text.matchAll(/e2e-db-phan \(([a-z0-9-]+)\)/g)].map((m) => m[1]!));
+    }
+  }
+  return [...new Set(out)].sort();
+}
+
+/** The name a signed record reads and the matrix no longer has, or "". */
+function namesProblem(text: string, names: string[]): string {
+  const have = partsOf(text).map((p) => p[0]);
+  const gone = names.find((n) => !have.includes(n));
+  return gone ? `HP-3 HONG: a signed record reads part ${gone}` : "";
+}
+
+describe("muoi mot phan, tran va ten giu nguyen (HP-3)", () => {
+  it("the parts, their ceiling, Postgres and reports, and the total are as agreed", () => {
+    expect(partsProblem(workflow)).toBe("");
+    expect(totalProblem(workflow)).toBe("");
+    expect(verdictProblem(verdictScript(workflow))).toBe("");
+  });
+
+  it("every part a record names in full is in the matrix", () => {
+    const names = namesInRecords();
+    expect(names).toContain("cach-ly-bai-db");
+    expect(namesProblem(workflow, names)).toBe("");
+  });
+
+  it("break: a copy without bai-db-1 is caught", () => {
+    const copy = workflow.replace(/^ {10}- \{ phan: bai-db-1, .*\n/m, "");
+    expect(copy).not.toBe(workflow);
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
+  });
+
+  it("break: a copy whose cach-ly-bai-db runs every database test again is caught", () => {
+    const copy = workflow.replace('"chuan-bi cach-ly bai-db-2"', '"chuan-bi cach-ly bai-db"');
+    expect(copy).not.toBe(workflow);
+    expect(partsProblem(copy)).toBe("1W-1 HONG: parts are not the eleven agreed");
+  });
+
+  it("break: a copy that renames cach-ly-bai-db is caught", () => {
+    const copy = workflow.replace("phan: cach-ly-bai-db,", "phan: cach-ly-bai-db-2,");
+    expect(copy).not.toBe(workflow);
+    expect(namesProblem(copy, namesInRecords())).toBe(
+      "HP-3 HONG: a signed record reads part cach-ly-bai-db",
+    );
   });
 });

@@ -108,7 +108,7 @@ const CASES: Case[] = [
     "Đông Nam",
     "standard-folded",
   ],
-  ["direction short unknown", S("Unit.directionFaces"), "ĐN", "ask", null, "unknown-value"],
+  ["direction short", S("Unit.directionFaces"), "ĐN", "fixed", "Đông Nam", "short-spelling"],
   [
     "direction company spelling",
     S("Unit.directionFaces"),
@@ -239,8 +239,8 @@ describe("gia-tri", () => {
     expect([t.cells[0]![1]!.mark, t.cells[0]![1]!.why]).toEqual(["ask", "status-needs"]);
   });
 
-  it("37 cells «ĐN» and «đn» in one column make exactly one question", () => {
-    const rows = Array.from({ length: 37 }, (_, i) => [`A-${i}`, i % 2 ? "ĐN" : "đn"]);
+  it("37 cells «Đ-N» and «đ-n» in one column make exactly one question", () => {
+    const rows = Array.from({ length: 37 }, (_, i) => [`A-${i}`, i % 2 ? "Đ-N" : "đ-n"]);
     const t = markTable({ headers: ["Mã căn", "Hướng"], rows }, ctx(rows), NO_CHOICES);
     expect(t.questions.filter((q) => q.kind === "value")).toHaveLength(1);
     expect(t.questions.find((q) => q.kind === "value")).toMatchObject({ cells: 37 });
@@ -248,9 +248,9 @@ describe("gia-tri", () => {
 
   it("break: grouping by the written text, not folded, asks twice", () => {
     const rows = [
-      ["A-1", "ĐN"],
-      ["A-2", "đn"],
-      ["A-3", "Đn"],
+      ["A-1", "Đ-N"],
+      ["A-2", "đ-n"],
+      ["A-3", "Đ - n"],
     ];
     const t = markTable({ headers: ["Mã căn", "Hướng"], rows }, ctx(rows), NO_CHOICES);
     const unfolded = new Set(rows.map((r) => r[1])).size;
