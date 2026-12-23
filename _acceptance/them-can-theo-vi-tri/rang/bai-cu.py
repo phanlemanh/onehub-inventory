@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """E10 of the record them-can-theo-vi-tri: the older tests of the add paths still run, as many as before, unchanged.
 
-  bai-cu.py doi <base>            no older test file changed outside the contract's table «Bài cũ đổi»
+  bai-cu.py doi <base>            no older test file changed outside the contract's table «Bài cũ đổi», and every older
+                                  test that did change is one bai-cu.txt runs and counts
   bai-cu.py tep <unit|db|e2e>     the files bai-cu.txt lists for one runner
   bai-cu.py dem <kind> <report>   the passes of a run, file by file, against the count bai-cu.txt gives
   bai-cu.py anh <folder>          the forty pictures of E12 are there
@@ -62,6 +63,12 @@ def changed(base: str) -> list[str]:
     return out
 
 
+def touched(base: str) -> list[str]:
+    """Older test files that read otherwise than in `base`, by a line gone or a line more; a helper is no test."""
+    names = git("diff", "--name-only", "--no-renames", "--diff-filter=M", base, "--", *TESTS).splitlines()
+    return [n for n in names if re.search(r"\.(test|spec)\.tsx?$", n)]
+
+
 def listed() -> dict[str, dict[str, int]]:
     out: dict[str, dict[str, int]] = collections.defaultdict(dict)
     for row in LIST.read_text(encoding="utf-8").splitlines():
@@ -100,7 +107,9 @@ def main(args: list[str]) -> int:
             allowed = table()
             red = [f"an old case changed: {name}" for name in changed(base)
                    if not any(fnmatch.fnmatchcase(name, p) for p in allowed)]
-            green = f"bai-cu: no older test changed outside the table since {base}"
+            counted = {name for files in listed().values() for name in files}
+            red += [f"a changed older test is not counted: {name}" for name in touched(base) if name not in counted]
+            green = f"bai-cu: no older test changed outside the table since {base}, and each that changed is counted"
         case ["tep", kind]:
             green = "\n".join(listed()[kind])
             if not green:

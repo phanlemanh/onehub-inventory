@@ -13,8 +13,10 @@ import {
   type UnitSearch,
 } from "../../unit-search-types";
 
+import { DRAFT_COPY } from "./draft-copy";
 import { projectQuery, usePlaceBuildings, usePlaceUnits } from "./draft-place-search";
 import { SEARCH_DELAY_MS, SLOW_AFTER_MS, useUnitSearch } from "./draft-search";
+import { statusLine, suggestionGroups } from "./draft-suggest";
 
 const FOUND: UnitSearch = { code: "S1.01-1202", units: [], near: [] };
 
@@ -130,7 +132,7 @@ describe("draft code search (them-can AC-2, AC-3)", () => {
     );
     const { result } = renderHook(() => useUnitSearch("S1.01-1202"));
     await after(SEARCH_DELAY_MS);
-    expect(result.current.view).toEqual({ status: "done", result: found, places: null });
+    expect(result.current.view).toEqual({ status: "done", result: found, places: "not-asked" });
   });
 
   it("words that could not be asked leave the code's own answer, marked as not whole", async () => {
@@ -143,7 +145,7 @@ describe("draft code search (them-can AC-2, AC-3)", () => {
     );
     const { result } = renderHook(() => useUnitSearch("S1.01-1202"));
     await after(SEARCH_DELAY_MS);
-    expect(result.current.view).toEqual({ status: "done", result: FOUND, places: null });
+    expect(result.current.view).toEqual({ status: "done", result: FOUND, places: "failed" });
   });
 
   it.each(["code", "text"])(
@@ -176,6 +178,79 @@ describe("draft code search (them-can AC-2, AC-3)", () => {
       expect(heard.mock.calls, "an old answer chose a unit").toEqual([[next]]);
     },
   );
+});
+
+describe("«Gắn sang căn khác» reads the search it asks for (DT-6, AC-10)", () => {
+  // The move takes units of the catalog only, so a waiting unit with the code is no answer of its own.
+  const CODE = "S1.01-1202";
+  const WAITS: FoundUnit = { kind: "pending", pendingId: "w", rawCode: CODE };
+  const waits: UnitSearch = { ...FOUND, units: [WAITS] };
+  const lowRise: UnitSearch = { ...FOUND, lowRise: [WAITS] };
+  const both: UnitSearch = { ...FOUND, units: [UNIT, WAITS] };
+  const some: PlaceSearch = { ...WORDS, units: [{ ...UNIT, upi: "u2" }, WAITS] };
+  const never = () => new Promise<Response>(() => {});
+  const broken = () => Promise.resolve(answer({}, false));
+  const says = (body: PlaceSearch) => () => Promise.resolve(answer(body));
+  /** What the list shows, by the same two functions the dialog draws it with. */
+  const shown = (view: ReturnType<typeof useUnitSearch>["view"]) => ({
+    rows: suggestionGroups(view, CODE, false).flatMap((g) => g.items.map((i) => i.key)),
+    line: statusLine(view, CODE, false),
+  });
+  const absent = { rows: [], line: DRAFT_COPY.notInCatalog(CODE) };
+
+  it.each([
+    ["one waits, the words find another", waits, says(some), { rows: ["unit:u2"], line: null }],
+    ["one waits, the words find nothing", waits, says(WORDS), absent],
+    [
+      "every low-rise one waits, the words find another",
+      lowRise,
+      says(some),
+      { rows: ["unit:u2"], line: null },
+    ],
+    ["every low-rise one waits, the words find nothing", lowRise, says(WORDS), absent],
+    [
+      "one is in the catalog: no waiting for the words",
+      both,
+      never,
+      { rows: ["unit:u"], line: null },
+    ],
+  ])("%s", async (_, code, words, want) => {
+    vi.stubGlobal(
+      "fetch",
+      door(() => Promise.resolve(answer(code)), words),
+    );
+    const { result } = renderHook(() => useUnitSearch(CODE, undefined, false));
+    await after(SEARCH_DELAY_MS);
+    expect(shown(result.current.view), "the move asks to try again for ever").toEqual(want);
+  });
+
+  it("only words that did fail offer «Thử lại», and it ends in an answer", async () => {
+    let words: () => Promise<Response> = broken;
+    vi.stubGlobal(
+      "fetch",
+      door(
+        () => Promise.resolve(answer(waits)),
+        () => words(),
+      ),
+    );
+    const { result } = renderHook(() => useUnitSearch(CODE, undefined, false));
+    await after(SEARCH_DELAY_MS);
+    expect(shown(result.current.view)).toEqual({ rows: ["retry"], line: DRAFT_COPY.searchFailed });
+    words = says(some);
+    act(() => result.current.retry());
+    await after(SEARCH_DELAY_MS);
+    expect(shown(result.current.view)).toEqual({ rows: ["unit:u2"], line: null });
+  });
+
+  it("the draft may show the waiting unit, so there it answers at once", async () => {
+    vi.stubGlobal(
+      "fetch",
+      door(() => Promise.resolve(answer(waits)), never),
+    );
+    const { result } = renderHook(() => useUnitSearch(CODE));
+    await after(SEARCH_DELAY_MS);
+    expect(result.current.view).toEqual({ status: "done", result: waits, places: "not-asked" });
+  });
 });
 
 describe("the steps of a place (DT-6, AC-4)", () => {
