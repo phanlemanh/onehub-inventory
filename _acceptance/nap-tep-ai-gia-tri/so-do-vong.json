@@ -1,11 +1,16 @@
 {
   "schema": 1,
   "slug": "nap-tep-ai-gia-tri",
-  "ghi_luc": "2026-12-23T10:29:48Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-23T14:33:08Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
+      "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 2,
       "verdict": "REJECT",
       "tang": []
     }
@@ -25,22 +30,23 @@
     "truy-cap": 0
   },
   "chua_phan": [
-    "r1"
+    "r1",
+    "r2"
   ],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      169,
+      21
     ],
     "thuoc": [
-      23,
-      2
+      44,
+      5
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 32.55,
+    "gio_may": 36.61,
     "gio_cho": 0.44,
-    "phan_tram_tuan": 18.94
+    "phan_tram_tuan": 21.01
   }
 }
