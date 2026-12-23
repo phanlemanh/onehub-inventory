@@ -29,11 +29,19 @@ import {
   holdsPersonalPart,
   oncePerText,
   planSplit,
+  splitCell,
   type SaleSignal,
   type SplitKind,
   type SplitOutcome,
 } from "./split-cell";
-import { FILE_VALUE_OF, VALUE_CONCEPTS, VALUE_DICTIONARY, type Target } from "./targets";
+import { holdsKeptOutWord, SHARED_WORDS } from "./shared-words";
+import {
+  FILE_VALUE_OF,
+  VALUE_CONCEPTS,
+  VALUE_DICTIONARY,
+  type StandardTarget,
+  type Target,
+} from "./targets";
 
 /**
  * Whether an import may set a listing to `status`: it starts the listing as Incomplete and moves it one step from there.
@@ -78,6 +86,11 @@ export interface ValueContext {
    * row never splits: whether it is a twin cannot be told.
    */
   row?: number | undefined;
+  /**
+   * Row NT-J: false reads without the shared words, for an import made before them: a cell that asked then stays unread
+   * (reread.ts).
+   */
+  sharedWords?: false;
 }
 
 const ask = (why: string): CellMark => ({ mark: "ask", value: null, why });
@@ -135,7 +148,11 @@ function aliasByGroup(aliases: Aliases, field: string, g: string): string | unde
   return byField.get(field)?.get(g)?.[0];
 }
 
-/** One value of a closed set: standard word, short spelling, the company's spelling, or the person's choice. */
+/** The entry a word of the file has in a list, never what every object answers to («constructor»). */
+const entryOf = <T>(list: Readonly<Record<string, T>> | undefined, word: string): T | undefined =>
+  list && Object.hasOwn(list, word) ? list[word] : undefined;
+
+/** One value of a closed set: standard word, short spelling, the company's spelling, a shared word, or the choice. */
 function closedValue(
   field: string,
   set: ClosedSet,
@@ -154,7 +171,7 @@ function closedValue(
       : { mark: "fixed", value, why: "standard-folded" };
   }
   const short =
-    dictionary?.[fold(raw)] ??
+    entryOf(dictionary, fold(raw)) ??
     (dictionary
       ? groupIndex(dictionary, () => Object.entries(dictionary).map(([k, v]): Entry => [v, k])).get(
           g,
@@ -163,6 +180,9 @@ function closedValue(
   if (short) return { mark: "fixed", value: short, why: "short-spelling" };
   const own = aliasByGroup(ctx.layer.aliases, field, g);
   if (own !== undefined) return { mark: "fixed", value: own, why: "company-alias" };
+  const shared =
+    ctx.sharedWords === false ? undefined : entryOf(SHARED_WORDS[field as StandardTarget], g);
+  if (shared !== undefined) return { mark: "fixed", value: shared, why: "short-spelling" };
   if (ctx.choice)
     return ctx.choice.value === null
       ? ask("kept-as-written")
@@ -225,10 +245,17 @@ function splitOfText(
   { kind, personalPart, partKeys }: SplitRead,
 ): SplitOutcome | null {
   if (personalPart(raw)) return null;
-  const noChoice = { ...ctx, choice: undefined };
   const field = "standard" in target ? target.standard : "";
+  // Row NT-J (AC-4): «Đ/N» may be Đông Nam, so a shared word beside a word kept out of the table is not the one part that
+  // reads: such a cell splits as it did before the table, and is asked.
+  const isKeptOut = splitCell(raw).some((p) => holdsKeptOutWord(field, p.text));
+  const noChoice: ValueContext = {
+    ...ctx,
+    choice: undefined,
+    ...(isKeptOut ? { sharedWords: false } : {}),
+  };
   const reads = (part: string): boolean => {
-    if (kind === "closed") return readsAsValue(target, part, ctx);
+    if (kind === "closed") return readsAsValue(target, part, noChoice);
     const key = groupKey(part);
     return partKeys.has(key) || aliasByGroup(ctx.layer.aliases, field, key) !== undefined;
   };
@@ -293,8 +320,14 @@ function outcomesOf(
 export const readsAsValue = (
   target: Target,
   part: string,
-  ctx: Pick<ValueContext, "layer" | "today">,
-): boolean => markWhole(target, part, { layer: ctx.layer, today: ctx.today }).mark !== "ask";
+  ctx: Pick<ValueContext, "layer" | "today" | "sharedWords">,
+): boolean => {
+  const { layer, today, sharedWords } = ctx;
+  return (
+    markWhole(target, part, { layer, today, ...(sharedWords === false ? { sharedWords } : {}) })
+      .mark !== "ask"
+  );
+};
 
 /** The mark of a cell read whole, as before row NT-C3: also the mark of a split cell whose note has no home. */
 export function markWhole(target: Target, raw: string, ctx: ValueContext): CellMark {
@@ -402,7 +435,7 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: d === raw.trim() ? "keep" : "fixed", value: d, why: "date-read" };
     }
     // Row NT-C2: a legal status or a financing written several ways takes the spelling on most cells of its group.
-    const lead = ctx.facts?.spellingOf?.[groupKey(raw)];
+    const lead = entryOf(ctx.facts?.spellingOf, groupKey(raw));
     if (lead !== undefined && lead !== raw.trim())
       return { mark: "fixed", value: lead, why: "group-spelling" };
     return { mark: "keep", value: raw.trim(), why: "text" };
