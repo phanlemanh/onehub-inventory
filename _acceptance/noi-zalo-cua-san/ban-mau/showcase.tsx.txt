@@ -1,0 +1,359 @@
+"use client";
+
+import { MessageCircleIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+import { SettingsGroup, SettingsRow, SettingsValue } from "@/components/candidate/settings-row";
+import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Spinner } from "@/components/ui/spinner";
+
+import { PROTO_COPY as COPY, type ZaloState } from "./copy";
+
+type ChannelState = keyof typeof COPY.states;
+type CodeState = "lay-ma" | "cho-quet" | "da-quet" | "het-ma";
+
+const CODE_STATES: readonly ZaloState[] = ["lay-ma", "cho-quet", "da-quet", "het-ma"];
+const isCode = (s: ZaloState): s is CodeState => CODE_STATES.includes(s);
+
+const TONE = {
+  "chua-noi": "secondary",
+  "da-noi": "success-light",
+  "mat-ket-noi": "warning-light",
+  "het-phien": "destructive-light",
+  "da-ngat": "secondary",
+} as const;
+
+const PROTO = "/proto/noi-zalo-cua-san";
+
+export function ZaloProto({ layout, initial }: { layout: "A" | "B" | "C"; initial: ZaloState }) {
+  const [state, setState] = useState<ZaloState>(initial);
+  const channel: ChannelState = isCode(state)
+    ? "chua-noi"
+    : state === "hoi-ngat"
+      ? "da-noi"
+      : state;
+  // Pressing the sample code plays the next step, so the whole path can be clicked through without Zalo.
+  const step = () =>
+    setState((s) => (s === "lay-ma" ? "cho-quet" : s === "cho-quet" ? "da-quet" : "da-noi"));
+  const parts = { state, channel, setState, step };
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6">
+      {layout === "A" ? (
+        <LayoutA {...parts} />
+      ) : layout === "B" ? (
+        <LayoutB {...parts} />
+      ) : (
+        <LayoutC {...parts} />
+      )}
+      <Dialog open={state === "hoi-ngat"} onOpenChange={(open) => !open && setState("da-noi")}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{COPY.confirm.title}</DialogTitle>
+            <DialogDescription>{COPY.confirm.body}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setState("da-noi")}>
+              {COPY.keep}
+            </Button>
+            <Button variant="destructive" onClick={() => setState("da-ngat")}>
+              {COPY.disconnect}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <nav aria-label={COPY.options} className="flex flex-wrap gap-2" data-slot="proto-options">
+        {(["A", "B", "C"] as const).map((l) => (
+          <Button
+            key={l}
+            size="sm"
+            variant={l === layout ? "secondary" : "ghost"}
+            nativeButton={false}
+            render={<Link href={`${PROTO}?loi=${l}`} />}
+          >
+            {l}
+          </Button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+type Parts = {
+  state: ZaloState;
+  channel: ChannelState;
+  setState: (s: ZaloState) => void;
+  step: () => void;
+};
+
+function StatusBadge({ channel }: { channel: ChannelState }) {
+  return <Badge variant={TONE[channel]}>{COPY.states[channel]}</Badge>;
+}
+
+function MainAction({ channel, setState }: Pick<Parts, "channel" | "setState">) {
+  if (channel === "da-noi" || channel === "mat-ket-noi")
+    return (
+      <Button variant="outline" size="sm" onClick={() => setState("hoi-ngat")}>
+        {COPY.disconnect}
+      </Button>
+    );
+  return (
+    <Button size="sm" onClick={() => setState("lay-ma")}>
+      {channel === "het-phien" ? COPY.rescan : COPY.connect}
+    </Button>
+  );
+}
+
+/** What is known of the connection, one line each; nothing before the first connection. */
+function Facts({ channel }: { channel: ChannelState }): ReactNode[] {
+  if (channel === "chua-noi" || channel === "da-ngat") return [];
+  return [
+    <SettingsRow key="account" title={COPY.account}>
+      <SettingsValue>{COPY.accountValue}</SettingsValue>
+    </SettingsRow>,
+    <SettingsRow key="by" title={COPY.by}>
+      <SettingsValue>{COPY.byValue}</SettingsValue>
+    </SettingsRow>,
+    <SettingsRow key="last" title={COPY.lastMessage} description={COPY.lastMessageHint}>
+      <SettingsValue>{COPY.lastMessageValue}</SettingsValue>
+    </SettingsRow>,
+  ];
+}
+
+function Before() {
+  return (
+    <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
+      {COPY.before.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** A made-up square of cells that no phone can read, in the place of the code Zalo gives. */
+function SampleCode({ dim }: { dim: boolean }) {
+  const cells: ReactNode[] = [];
+  for (let y = 0; y < 25; y++)
+    for (let x = 0; x < 25; x++) {
+      const eye = (x < 7 && y < 7) || (x > 17 && y < 7) || (x < 7 && y > 17);
+      if (!eye && (x * 7 + y * 13 + x * y) % 5 < 2)
+        cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />);
+    }
+  return (
+    <svg viewBox="-2 -2 29 29" className={dim ? "size-52 opacity-20" : "size-52"} aria-hidden>
+      <rect x="-2" y="-2" width="29" height="29" fill="white" />
+      <g fill="black">
+        {cells}
+        {[
+          [0, 0],
+          [18, 0],
+          [0, 18],
+        ].map(([x, y]) => (
+          <path
+            key={`${x}-${y}`}
+            fillRule="evenodd"
+            d={`M${x} ${y}h7v7h-7z M${x! + 1} ${y! + 1}v5h5v-5z M${x! + 2} ${y! + 2}h3v3h-3z`}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function CodeArea({
+  code,
+  setState,
+  step,
+}: { code: CodeState } & Pick<Parts, "setState" | "step">) {
+  const line =
+    code === "lay-ma"
+      ? COPY.qr.loading
+      : code === "cho-quet"
+        ? COPY.qr.left
+        : code === "da-quet"
+          ? COPY.qr.scanned
+          : COPY.qr.expired;
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="flex size-52 items-center justify-center rounded-lg border border-border">
+        {code === "lay-ma" ? <Spinner /> : <SampleCode dim={code !== "cho-quet"} />}
+      </div>
+      <p role="status" className="text-center text-sm">
+        {line}
+      </p>
+      {code === "het-ma" ? (
+        <Button size="sm" onClick={() => setState("lay-ma")}>
+          {COPY.newCode}
+        </Button>
+      ) : null}
+      <Button variant="ghost" size="xs" onClick={step}>
+        {COPY.qr.sample}
+      </Button>
+    </div>
+  );
+}
+
+function CodeDialog({ state, setState, step }: Pick<Parts, "state" | "setState" | "step">) {
+  return (
+    <Dialog open={isCode(state)} onOpenChange={(open) => !open && setState("chua-noi")}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{COPY.qr.title}</DialogTitle>
+          <DialogDescription>{COPY.qr.steps}</DialogDescription>
+        </DialogHeader>
+        {isCode(state) ? <CodeArea code={state} setState={setState} step={step} /> : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** A: the settings-page family as is — rows in one frame, the code in a dialog. */
+function LayoutA({ state, channel, setState, step }: Parts) {
+  return (
+    <>
+      <SettingsGroup label={COPY.name}>
+        <SettingsRow
+          title={
+            <>
+              {COPY.status} <StatusBadge channel={channel} />
+            </>
+          }
+          description={COPY.detail[channel]}
+        >
+          <MainAction channel={channel} setState={setState} />
+        </SettingsRow>
+        {Facts({ channel })}
+      </SettingsGroup>
+      {channel === "chua-noi" || channel === "da-ngat" ? <Before /> : null}
+      <CodeDialog state={state} setState={setState} step={step} />
+    </>
+  );
+}
+
+/** B: the code stands in the page, words on the left; once connected the page is A's rows. */
+function LayoutB({ state, channel, setState, step }: Parts) {
+  if (channel !== "chua-noi")
+    return <LayoutA state={state} channel={channel} setState={setState} step={step} />;
+  return (
+    <div className="flex flex-col gap-6 rounded-lg border border-border p-4 md:flex-row">
+      <div className="flex flex-1 flex-col items-start gap-3">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          {COPY.name} <StatusBadge channel={channel} />
+        </p>
+        <p className="text-sm">{isCode(state) ? COPY.qr.steps : COPY.about}</p>
+        <Before />
+      </div>
+      {isCode(state) ? (
+        <CodeArea code={state} setState={setState} step={step} />
+      ) : (
+        <div className="flex size-52 items-center justify-center justify-self-center rounded-lg border border-dashed border-border">
+          <MainAction channel={channel} setState={setState} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** C: one account card after ReUI settings-16 / profile-4 — mark, name, status, action — the code in a dialog. */
+function LayoutC({ state, channel, setState, step }: Parts) {
+  const known = channel !== "chua-noi" && channel !== "da-ngat";
+  return (
+    <>
+      <Item variant="outline">
+        <ItemMedia variant="icon">
+          <MessageCircleIcon aria-hidden />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>
+            {known ? COPY.accountValue : COPY.name} <StatusBadge channel={channel} />
+          </ItemTitle>
+          <ItemDescription>
+            {channel === "da-noi"
+              ? `${COPY.by}: ${COPY.byValue}. ${COPY.lastMessage}: ${COPY.lastMessageValue}.`
+              : COPY.detail[channel]}
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <MainAction channel={channel} setState={setState} />
+        </ItemActions>
+      </Item>
+      {known ? null : <Before />}
+      <CodeDialog state={state} setState={setState} step={step} />
+    </>
+  );
+}
+
+/** Where a lost session is told: A a banner over every screen, B a dot on the settings entry, C a line on Today. */
+export function NoticeProto({ place }: { place: "A" | "B" | "C" }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const node = document.createElement("div");
+    const main = document.querySelector("[data-slot=app-shell-content]");
+    const gear = document.querySelector<HTMLElement>('a[href="/settings"]');
+    if (place === "A") main?.before(node);
+    else if (place === "B") {
+      gear?.classList.add("relative");
+      gear?.append(node);
+    } else main?.prepend(node);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the place exists only once the App Shell is in the page
+    setHost(node);
+    return () => node.remove();
+  }, [place]);
+  if (!host) return null;
+  const go = (
+    <Button
+      size="sm"
+      variant="outline"
+      nativeButton={false}
+      render={<Link href={`${PROTO}?loi=A&state=het-phien`} />}
+    >
+      {COPY.rescan}
+    </Button>
+  );
+  return createPortal(
+    place === "A" ? (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-4 border-b border-warning/25 bg-warning/10 px-4 py-3 text-sm"
+      >
+        <p>{COPY.notice}</p>
+        {go}
+      </div>
+    ) : place === "B" ? (
+      <span className="absolute top-1 right-1 size-2 rounded-full bg-destructive">
+        <span className="sr-only">{COPY.notice}</span>
+      </span>
+    ) : (
+      <div>
+        <Item variant="outline" role="alert">
+          <ItemContent>
+            <ItemTitle>
+              {COPY.name} <StatusBadge channel="het-phien" />
+            </ItemTitle>
+            <ItemDescription>{COPY.notice}</ItemDescription>
+          </ItemContent>
+          <ItemActions>{go}</ItemActions>
+        </Item>
+      </div>
+    ),
+    host,
+  );
+}

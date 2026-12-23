@@ -29,6 +29,8 @@ export const SECRET_NAMES = [
   "PHOTO_STORE_KEY",
   // Row NT-K (decision 0084): the key of the import's column guess.
   "ANTHROPIC_API_KEY",
+  // Row ZL-1 (decision 0093): the key of the Zalo service.
+  "MESSAGING_SERVICE_KEY",
 ];
 
 /** Supabase prints its secret API keys with this prefix; a publishable key starts with sb_publishable_. */

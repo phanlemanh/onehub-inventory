@@ -49,6 +49,7 @@ import {
   updateDraft,
 } from "../src/modules/listings/ui/record-parts/draft-state";
 import { submitDraft } from "../src/modules/listings/ui/record-parts/draft-submit";
+import { PLACE_COPY } from "../src/modules/listings/ui/place-copy";
 import {
   suggestionText,
   type Suggestion,
@@ -271,11 +272,13 @@ describe("AC-1 · the project in the add-unit draft", () => {
     expect(open).toHaveBeenCalledWith("l-1");
   });
 
-  it("the field may stay blank: the unit is saved without a project", async () => {
+  // Row DT-6 (Hỏi-2): a new unit has its project; the blank field says so instead of saving a unit nobody can place.
+  it("the field may not stay blank: nothing is sent, and the field says why", async () => {
     await byHand();
     needInput("the draft");
     await save();
-    expect(sentUnit()).toEqual({ code: "LK05-12" });
+    expect(writes, "saved without a project").toEqual([]);
+    expect(errorUnderProject()).toBe(PLACE_COPY.projectMissing());
   });
 
   it("words that are no project are asked about under the field, and nothing is sent", async () => {
@@ -283,7 +286,7 @@ describe("AC-1 · the project in the add-unit draft", () => {
     await typeProject("the draft", "Khu Lạ");
     await save();
     expect(writes).toEqual([]);
-    expect(errorUnderProject()).toBe(PROJECT_COPY.chooseOrBlank);
+    expect(errorUnderProject()).toBe(PLACE_COPY.projectMissing());
     expect(projectInput()!.value).toBe("Khu Lạ");
     await typeProject("the draft", "Khu Lạ", PROJECT_COPY.create("Khu Lạ"));
     expect(errorUnderProject(), "the sentence outlived the choice").toBeNull();
