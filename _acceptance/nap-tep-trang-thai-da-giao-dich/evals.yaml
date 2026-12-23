@@ -144,3 +144,15 @@ evals:
     paths: ["src/modules/imports/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
     expected: "exit 0; db «AC-7 · one reason, in one order», qua cửa thật, bảng ca viết trước: tệp ghi lý do · chữ lý do chưa đọc được rồi trả lời ở cột lý do · chọn «Chủ đổi ý» rồi nhận đề xuất → owner_changed_mind · nhận đề xuất rồi không chọn gì → Chủ bán nơi khác và dòng không có trong hộp · không nguồn nào → Chưa đủ để rao · dòng tệp ghi «Đang bán» mà người trả lời Ngừng hẳn kèm lý do → ghi được, đúng lý do ấy, và lý do của tệp vẫn thắng. Bài khẳng định số ca đã chạy bằng số ca của bảng. Chiều đỏ: đề xuất đè lý do → đỏ với 'the sale proposal took the reason'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-6
+    executor: test
+    layer: backend-effect
+    ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
+    cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E14
+    chay_rieng: true
+    long_running: 30
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-4 · the notes written are the notes of the preview», qua cửa thật: chín ca viết trước (ô trạng thái, ghi chú của tệp, ghi chú phải lưu), mỗi ca ở cả hai lượt ghi; hai tệp nối nhau, tệp đầu tạo cột «Ghi chú», tệp sau ghi vào cột đã có; hai sàn: từ điển trống · đã dạy «Đã cọc», «Đang thuê» là Đang bán qua cửa Cài đặt. Ghi chú lưu của từng căn bằng ghi chú viết trước, và ghi chú viết trước bằng ghi chú bản xem trước hứa. Phần đơn vị: trong src/modules/imports chỉ hai lời gọi readLayer, một qua cửa đọc chung, một của lượt đọc lại thuộc tính căn. Chiều đỏ: lượt lưu đọc từ điển chưa lọc → đỏ với 'a note is not the one the preview promised'; một bước đọc từ điển ở chỗ khác → 'a step of the import reads the dictionary unfiltered'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

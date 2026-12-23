@@ -388,7 +388,7 @@ function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "prop
  * Row NT-S (AC-4): the company's spellings without those that would put a dealt unit on sale, whoever taught them. The
  * same layer when there is none: the index of the spellings is built once per list (cell-value.ts).
  */
-function withoutDealtOnSale(layer: LayerView): LayerView {
+export function withoutDealtOnSale(layer: LayerView): LayerView {
   const putsOnSale = (a: LayerView["aliases"][number]) =>
     a.field === "Listing.standardStatus" && a.value === "Active" && saysDealt(a.raw);
   return layer.aliases.some(putsOnSale)

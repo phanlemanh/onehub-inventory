@@ -791,3 +791,69 @@ describe("AC-7 · one reason, in one order (E13)", () => {
     expect(boxed).toEqual(cases.flatMap(([, , , , , inBox], i) => (inBox ? [i] : [])));
   });
 });
+
+describe("AC-4 · the notes written are the notes of the preview (E14)", () => {
+  // Cell of the status column, the file's own note, and the note the listing must hold; null: the cell is asked whole.
+  const CASES: readonly (readonly [string, string, string | null])[] = [
+    ["Đang bán, Đã cọc", "", "Đã cọc"],
+    ["Đang bán, đã cọc, view sông", "", "đã cọc, view sông"],
+    ["Đang bán, đã cọc, view sông", "chủ gấp", "chủ gấp · đã cọc, view sông"],
+    ["Đã cọc, view sông", "", null],
+    ["Đã cọc, view sông", "chủ gấp", null],
+    ["Đang thuê, tầng cao", "", null],
+    ["Đang bán, đang thuê, tầng cao", "", "đang thuê, tầng cao"],
+    ["Đang bán, view hồ", "", "view hồ"],
+    ["Đang bán", "chủ gấp", "chủ gấp"],
+  ];
+  const ROWS = BATCH_ROWS + CASES.length;
+  /** The cases at the top of the first batch and again in the last one; every row between is on sale. */
+  const caseAt = (i: number) => CASES[i] ?? CASES[i - BATCH_ROWS];
+
+  it.each([
+    ["nothing taught", []],
+    ["dealt words taught as on sale", ["Đã cọc", "Đang thuê"]],
+  ] as const)(
+    "%s: into a new note column, then into the company's own field",
+    async (_, taught) => {
+      const e = await setUp(taught.length ? "e14b" : "e14a", 2 * ROWS);
+      const cookie = await e.signIn("LA", e.w.A);
+      for (const raw of taught) {
+        const res = await e.layer.add(
+          req(
+            `${ORIGIN}/api/v1/company-layer/aliases`,
+            "POST",
+            { field: "Listing.standardStatus", raw, value: "Active" },
+            cookie,
+          ),
+          "aliases",
+        );
+        expect(res.status, await res.clone().text()).toBe(201);
+      }
+      for (const file of [0, 1]) {
+        const t = {
+          headers: [CODE, STATUS, NOTE_HEADER],
+          rows: Array.from({ length: ROWS }, (_x, i) => [
+            e.codes[file * ROWS + i]!,
+            caseAt(i)?.[0] ?? "Đang bán",
+            caseAt(i)?.[1] ?? "",
+          ]),
+        };
+        const { m, id } = await applyFile(e, cookie, t, NO_CHOICES);
+        console.log(JSON.stringify([file, m.columns[2]!.target, m.canApply, m.keptCount]));
+        const { rows } = await e.w.db.owner.query<{ id: string; custom_fields: object }>(
+          "select id::text, custom_fields from listings where import_run_id::text = $1",
+          [id],
+        );
+        const byId = new Map(rows.map((l) => [l.id, Object.values(l.custom_fields).join("|")]));
+        const got = t.rows.map((r, i) => [r[1], r[2], byId.get(listingIdOf(id, i))]);
+        expect(got, "a note is not the one the preview promised").toEqual(
+          t.rows.map((r, i) => [r[1], r[2], caseAt(i) ? (caseAt(i)![2] ?? r[2]) : ""]),
+        );
+        expect(
+          m.rows.map((x) => x.note ?? ""),
+          "the preview promised another note",
+        ).toEqual(t.rows.map((r, i) => (caseAt(i)?.[2] ?? "").replace(/^chủ gấp( · )?/, "")));
+      }
+    },
+  );
+});
