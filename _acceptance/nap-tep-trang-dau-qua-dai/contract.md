@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-trang-dau-qua-dai-design.md
-status: implemented
+status: verified
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -89,3 +89,7 @@ Hàng này không đổi vai nào vào màn nào.
 - Nhánh còn lại của Hỏi-2: chủ kho không cho đổi bài cũ thì hàng dừng, vì ca (13) đòi đúng hành vi mà hàng này sửa.
 - Chữ mới ở `src/modules/imports/ui/copy.ts`, theo lệ của màn (giám sát, 22/12).
 - Mã viết sau khi NT-D vào main, trên mã của NT-D (thứ tự NT-D → NT-I → NT-H, giám sát chốt 22/12). NT-D sửa `read-file.ts`, `shape.ts`, `ui/copy.ts`, `ui/import-wizard.tsx`; không sửa `ui/read-from-file.tsx` và bốn tệp bài ở mục «Bài cũ phải đổi». Ảnh trên thẻ chụp từ main trước NT-D.
+- Ngoài-1 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không thấy khác gì. Chỉ lời ghi chú cho người làm phần mềm về sau còn tả luật cũ, tức cả tệp bị từ chối khi có trang quá dài. — `src/modules/imports/read-file.ts`
+- Ngoài-2 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không thấy khác gì. Một ghi chú trong phần kiểm thử còn tả trạng thái tạm đã qua, khiến người làm sau có thể tưởng có hai cách đếm đang được đối chiếu. — `src/modules/imports/sheet-rows.test.ts`
+- Ngoài-3 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng chưa thấy lỗi nào. Lượt nghiệm thu không chạy lại một số bài kiểm cũ của Nạp tệp, nên nếu phần đó hỏng thì riêng lượt này không phát hiện. — `_acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh`
+- Ngoài-4 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng chưa thấy lỗi nào. Bài kiểm cho trường hợp tệp không đếm trước được có thể vẫn đạt dù không còn thử đúng trường hợp đó, nên lỗi về sau ở đường này dễ lọt. — `tests/nap-tep-trang-dau.test.ts`

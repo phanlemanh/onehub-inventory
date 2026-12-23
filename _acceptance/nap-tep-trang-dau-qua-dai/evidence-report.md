@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-trang-dau-qua-dai
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 64ecd7c8bdf6ef8d96df9f9b58e0be85615d0900
+verified_commit: dfc55181414a4e67846f8049a22def18ff68af3f
 human_signoff:
 ---
 
@@ -15,16 +15,16 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh suite `make check`, không gắn eval nào, không đạt: 4 tệp bài và 8 bài đỏ. Chi tiết ở mục «Lệnh suite (hồi quy)».
+Sáu eval của hồ sơ đều đạt và ba lệnh suite ở vòng 2 đều đạt. Sáu eval được mang sang từ vòng 1 vì phần thay đổi sau đó không chạm đường dẫn của chúng; chỉ ba lệnh suite chạy lại ở vòng này.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-3 | test | PASS |
-| E3 | AC-4 | test | PASS |
-| E4 | AC-2 | ui-check | PASS |
-| E5 | AC-5 | test | PASS |
-| E6 | AC-2 | script | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 1) |
+| E2 | AC-3 | test | PASS (mang từ vòng 1) |
+| E3 | AC-4 | test | PASS (mang từ vòng 1) |
+| E4 | AC-2 | ui-check | PASS (mang từ vòng 1) |
+| E5 | AC-5 | test | PASS (mang từ vòng 1) |
+| E6 | AC-2 | script | PASS (mang từ vòng 1) |
 
 ## Evidence
 
@@ -34,7 +34,9 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   output: |
+    carry-forward từ round 1 — delta không chạm paths của eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E1
     __EXIT=0
 
@@ -44,7 +46,9 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   output: |
+    carry-forward từ round 1 — delta không chạm paths của eval
     bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E2
     __EXIT=0
 
@@ -54,7 +58,9 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   output: |
+    carry-forward từ round 1 — delta không chạm paths của eval
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
@@ -64,6 +70,7 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
   baseline: n-a
   verifier: config:executors.design.ui_check
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   screenshot: evidence/E4-step1.png
   observed: |
     E4-step1.png (ảnh một, 1440, nền sáng; tiêu đề «Bản mẫu bước Chọn tệp», bước 1 «Chọn tệp» đang chọn, tệp kho.xlsx · 402 KB, đầu thẻ ghi «kho.xlsx · 320 dòng»): dưới «Đọc từ tệp» có hai nút trang. «Lưu trữ · hơn 50.000 dòng» chữ xám nhạt, viền mờ, không nền. «Đang bán · 320 dòng» chữ đậm trên nền xanh nhạt. Ngay dưới, hiện sẵn thành chữ trong trang (không phải tooltip): «Trang «Lưu trữ» không chọn được: mỗi trang tối đa 5.000 dòng. Tách trang này rồi nạp từng phần.» Bên dưới là câu chỉ dẫn dòng tiêu đề và bảng xem nhanh (Mã căn, X-0 đến X-8), nút «Tiếp». Trả lời: biết trang nào quá dài = CÓ (tên «Lưu trữ»); dài bao nhiêu = CÓ, ở dạng cận dưới «hơn 50.000 dòng» trên nút trang (tệp dựng có 60.000 dòng, đúng quy ước đếm dừng sớm ở AC-2); mức mỗi trang = CÓ («tối đa 5.000 dòng»); thấy trang đang đọc = CÓ (nút «Đang bán · 320 dòng» được tô, đầu thẻ cũng ghi 320 dòng); trang quá dài trông khác trang chọn được = CÓ (mờ, không nền).
@@ -76,44 +83,49 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   output: |
+    carry-forward từ round 1 — delta không chạm paths của eval
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E6
   run_id: minted-nap-tep-trang-dau-qua-dai-E6-r1
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-23T01:09:30Z
+  carried_from_round: 1
   output: |
+    carry-forward từ round 1 — delta không chạm paths của eval
     2 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-make_check-r1
-  exit_code: 2
-  verified_at: 2026-12-23T01:09:30Z
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-make_check-r2
+  exit_code: 0
+  verified_at: 2026-12-23T01:53:58Z
   output: |
-    FAIL tools/proof_gate/proof-gate.test.ts > kho thật > thêm vòng implemented khai Bảng hàng mà thiếu chứng minh thì đỏ
-    AssertionError: expected 1 to be +0 (proof-gate.test.ts:809)
-    Phần đuôi log còn cho thấy bài «lưới xanh trên chính kho» (proof-gate.test.ts:792) đỏ
-    Test Files  4 failed | 459 passed (463)
-    Tests  8 failed | 11523 passed | 3 skipped (11534)
-    make: *** [test] Error 1
     may-phu-xuat-xu: Mini M6-01 phu-2
+    __EXIT=0
 
 - cmd: npm run build
-  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-build-r1
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-23T01:09:30Z
+  verified_at: 2026-12-23T01:53:58Z
+  output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
+    __EXIT=0
 
 - cmd: DATABASE_URL= make e2e
-  run_id: r1-l8-1-20261223010930
+  run_id: minted-nap-tep-trang-dau-qua-dai-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-23T01:09:30Z
+  verified_at: 2026-12-23T01:53:58Z
+  output: |
+    may-phu-xuat-xu: Mini M6-01 phu-2
+    __EXIT=0
 
 ## Known limits
 
@@ -121,16 +133,17 @@ Cả sáu eval của hồ sơ đều đạt. Vòng này bị loại vì lệnh s
 
 ## Analyst
 
-Eval không phân biệt (đạt trên cả nhánh lẫn bản gốc):
+carried tu round 1 — baseline khong do lai round nay
+
+Eval không phân biệt (đạt trên cả nhánh lẫn bản gốc, đo ở round 1):
 
 - E6 (bước chấm khuôn): đạt cả trên code cũ, nên tự nó không chứng minh tính năng. Cần người xác nhận đây là chốt hồi quy có chủ ý, hoặc viết lại để khẳng định hành vi mới.
 
 Baseline khong do:
 
-- bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9215a671331c5fae06512bcd326fa06ac5dea52 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9215a671331c5fae06512bcd326fa06ac5dea52 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9215a671331c5fae06512bcd326fa06ac5dea52 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh co o cay dang kiem nhung chua co o merge-base d9215a671331c5fae06512bcd326fa06ac5dea52 — eval moi, chay tren code cu khong phan biet gi
+- E1, E2, E3, E5: ở round 1 bỏ qua đối chứng vì tệp `_acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh` chưa có ở merge-base d9215a671331c5fae06512bcd326fa06ac5dea52 (eval mới, chạy trên code cũ không phân biệt gì).
+- E4: không có kết quả đối chứng trên code cũ.
+- Cả sáu eval: field baseline ghi n-a vì round này không đo.
 
 ## Variance
 
@@ -138,4 +151,5 @@ none — không eval nào chạy nhiều lần.
 
 ## Iterations
 
-Round 1: sáu eval đều đạt, nhưng lệnh suite `make check` không đạt (8 bài đỏ trong 4 tệp bài; phần đuôi log nêu tools/proof_gate/proof-gate.test.ts). Trả về bước làm.
+Round 1: sáu eval đều đạt, nhưng lệnh suite `make check` không đạt (8 bài đỏ trong 4 tệp bài; phần đuôi log nêu tools/proof_gate/proof-gate.test.ts). Bị loại, trả về bước làm.
+Round 2: ba lệnh suite (`make check`, `npm run build`, `DATABASE_URL= make e2e`) đều đạt trên commit dfc551814; sáu eval mang sang từ round 1.

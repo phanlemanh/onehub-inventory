@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "den": "dfc55181414a4e67846f8049a22def18ff68af3f",
+  "base": "d9215a671331c5fae06512bcd326fa06ac5dea52",
+  "ghim": {
+    "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
+    "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
+    "danh-sach-khung": "718fde285963e50e4e31eeac95aa5c02b003671b",
+    "ho-so-can": "3ff3441a2e172a9951aa1a70b5b001f4c78e99c5",
+    "luoi": "3b7ca55fe5399c7b87db02527506cefd12118c74",
+    "luong-nhieu-buoc": "e655bdfa640f2eae14b0474905f33339a00d7088",
+    "trang-cai-dat": "48760d2cc2c030f3969c9906139850cf1f36e70b",
+    "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
+  },
+  "theo_khuon": [],
+  "lech_moi": [],
+  "no_cu": [],
+  "khong_do": [
+    "src/modules/imports/ui/import-wizard.tsx — nhập động"
+  ],
+  "ngoai_ban_do": 2,
+  "nhom": [
+    "app-frame",
+    "dang-nhap",
+    "danh-sach-khung",
+    "ho-so-can",
+    "luoi",
+    "luong-nhieu-buoc",
+    "trang-cai-dat",
+    "trang-chu"
+  ]
+}
