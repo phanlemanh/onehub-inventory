@@ -553,3 +553,45 @@ describe("E1 (10): what each new error means, word for word", () => {
     );
   });
 });
+
+describe("E1 (12): an error in the status cell of a row that says the unit is sold", () => {
+  const rows = (error: string) => [
+    ["TT-1", "Sổ hồng, đã bán", error],
+    ["TT-2", "Sổ hồng, đã bán", "Đang bán"],
+    ["TT-3", "Sổ hồng", "Đang bán"],
+  ];
+  const marked = (error: string, choices: Partial<Choices> = {}) =>
+    markTable(
+      { headers: ["Mã căn", "Pháp lý", "Trạng thái"], rows: rows(error) },
+      {
+        layer: LAYER,
+        today: "2026-12-22",
+        units: new Map(
+          rows(error).map((r): [string, UnitFound] => [
+            r[0]!.toLowerCase(),
+            { kind: "catalog", via: "catalog", unitKeys: [`k-${r[0]}`] },
+          ]),
+        ),
+        listed: new Set(),
+      },
+      { ...NO_CHOICES, ...choices },
+    );
+
+  it.each([...NEW, "#REF!"])("%s: a yes asks nothing of the error and the record keeps it", (e) => {
+    const t = marked(e, { proposals: { sold: true } });
+    expect(t.cells[0]![2]).toEqual(ERROR_MARK);
+    expect(t.rows[0]!.statusTaken).toEqual({
+      standardStatus: "Withdrawn",
+      withdrawnReason: "sold_elsewhere",
+    });
+    expect(keptCellsOf(t, rows(e))).toContainEqual({ row: 0, col: 2, why: "formula-error" });
+    // Control: a row whose status is a word against the sale word still asks, for itself alone.
+    expect(t.questions.flatMap((q) => (q.kind === "value" ? [q.row] : []))).toEqual([1]);
+  });
+
+  it.each([...NEW, "#REF!"])("%s: with no yes the row takes no status", (e) => {
+    const t = marked(e);
+    expect(t.cells[0]![2]).toEqual(ERROR_MARK);
+    expect(t.rows[0]!.statusTaken).toBeUndefined();
+  });
+});

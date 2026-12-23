@@ -547,8 +547,10 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         choice: choices.values[valueKey(c.index, text)],
       });
     });
-    // What the file's status column says, before the rules below change the cell.
-    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    // What the file's status column says, before the rules below change the cell. A formula's error says nothing (row
+    // NT-H, AC-1), so it is never against the row's sale word: it asks nothing and stays on the record as written.
+    const statusText = statusAt >= 0 ? (raw[statusAt] ?? "").trim() : "";
+    let written = statusText !== "" && !isFormulaError(statusText) ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
