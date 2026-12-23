@@ -30,6 +30,8 @@ Mỗi dòng là một lần cố ý phá bản chép của mã; dòng đạt khi
 | E7 | Mở phân khu ra cả dự án | `opening a complex shows the whole project` | đỏ đúng câu |
 | E7 | Địa chỉ của phân khu không nói tên phân khu | `two complexes read as one place` | đỏ đúng câu |
 | E7 | Địa chỉ nơi đã lưu mở ra nơi khác | `old place address opens another place` | đỏ đúng câu |
+| E7 | Phân khu giữ khoảng trắng thừa của danh mục trên cây nơi chốn | `one complex stands twice on the tree` | đỏ đúng câu |
+| E7 | Địa chỉ đã lưu mang khoảng trắng thừa bị đọc nguyên văn | `an address with stray spaces opens nothing` | đỏ đúng câu |
 | E7 | Phân khu của căn chờ kéo toà của danh mục đi nơi khác | `old place address opens another place` | đỏ đúng câu |
 | E7 | Căn chờ giữ cách ghi phân khu riêng nên mở phân khu bị sót | `opening a complex misses a waiting unit` | đỏ đúng câu |
 | E7 | Hai dự án có phân khu cùng tên gộp thành một nhóm | `two projects share one group` | đỏ đúng câu |
@@ -96,3 +98,20 @@ kỳ vọng giữ nguyên, rồi chạy lại riêng ca ấy trên bản chép.
   `src/components/candidate/data-region.tsx`: «n dòng» xuống dưới tên. Ca phá «n dòng» bị che canh chỗ này.
 - **«So giá» của căn khớp sau khi nhập (E8).** Ca mới dừng ở bước dựng dữ liệu vì câu lệnh thiếu kiểu, nên chưa đo được gì và
   ca phá không đỏ đúng câu. Đã sửa: dựng dữ liệu bằng hai câu lệnh có kiểu. Mã sản phẩm không đổi.
+
+## Quét mọi nơi so tên phân khu (sau vòng 1, 23/12)
+
+Lỗi vòng 1: danh mục ghi tên phân khu thừa một khoảng trắng ở giữa thì cột trái hiện phân khu ấy thành hai mục. Hai dòng E7
+có chữ «khoảng trắng» ở bảng đầu canh bản sửa; bảy ca phá E7 của cây nơi chốn đều chạy lại và đỏ đúng câu.
+
+| Nơi dùng tên phân khu | Trước khi sửa | Nay |
+|---|---|---|
+| Cây nơi chốn ở cột trái (`geo-tree.ts`, `geoTree`) | Sai: dãy đếm theo tên thô, căn không dãy đếm theo tên đã gộp | Đã sửa, một mục |
+| Mở một nơi theo địa chỉ (`geo-tree.ts`, `geoFiltersFor`) | Đúng với tên thô | Địa chỉ cũ còn khoảng trắng thừa vẫn mở, mục vẫn sáng |
+| Góc nhìn đã lưu (danh sách tên dãy hoặc tên phân khu, `grid-view.ts`) | Đúng: so tên đã gộp | Không đổi, có bài |
+| Bấm một nơi khi Bảng hàng đang mở (`use-geo-place.ts`, `filter-address.ts`) | Đi qua hai hàm trên | Không đổi |
+| Nhóm của căn không có toà (`inventory-rows.ts`, `placeGroupOf`) | Đúng: so tên đã gộp | Không đổi, có bài |
+| Phân khu cho căn chờ khớp (`inventory-view.ts`) | Đúng: so dự án và toà đã gộp, tên phân khu chỉ chép | Không đổi |
+| Dòng nơi chốn trên hồ sơ và thẻ, gợi ý khi thêm căn (`listing-record.tsx`, `draft-suggest.ts`) | Chỉ hiện chữ, không so | Không đổi |
+| Nạp danh mục (`catalog-file.ts`, `load-sql.ts`) | So bằng mã phân khu, không bằng tên | Không đổi |
+| Ô lọc gõ tay của cột Phân khu (`grid-view.ts`) | So chữ gõ với chữ thô: gõ một khoảng trắng không ra tên có hai | Để nguyên: có từ trước DT-9, chung cho mọi cột chữ của mọi lưới |

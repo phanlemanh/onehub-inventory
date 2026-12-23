@@ -26,6 +26,7 @@ import {
   COMPLEX_FIELD,
   INVENTORY_FIELDS,
   inventoryColumns,
+  placeGroupOf,
   type InventoryHeaders,
 } from "@/modules/listings/ui/inventory-rows";
 
@@ -359,5 +360,85 @@ describe("noi: addresses saved before this row (E7)", () => {
     });
     expect(SAVED.length).toBeGreaterThan(14);
     expect(now, "old place address opens another place").toEqual(SAVED);
+  });
+});
+
+describe("noi: a complex the catalog writes with stray spaces (E7)", () => {
+  // A catalog file keeps the spaces inside a name (catalog-file.ts trims the ends only), and rows show them as one.
+  const X = "[MAU] Khu X";
+  const RAW = "[MAU] Khu  X";
+  const unit = (id: string, building: string, complex: string) => ({ id, building, complex });
+  const UNITS = [unit("row1", "LK01", RAW), unit("row2", "LK02", RAW), unit("loose", "", RAW)];
+  const data = {
+    current: UNITS.map((u) => ({
+      id: u.id,
+      standardStatus: "Active",
+      subdivisionName: P,
+      buildingName: u.building,
+      complexName: u.complex,
+    })),
+    earlier: [],
+    listingUnits: UNITS.map((u) => ({ listingId: u.id, upi: `u-${u.id}` })),
+    units: UNITS.map((u) => ({
+      upi: `u-${u.id}`,
+      subdivisionName: P,
+      ...(u.building ? { buildingName: u.building } : {}),
+      complexName: u.complex,
+    })),
+  } as unknown as InventoryData;
+  const rows = rowsOf(data);
+  const tree = geoTree(rows, placesOf(data));
+  const shown = (filters: ColumnFilters) => ids(filterRows(rows, COLUMNS, filters));
+
+  it("noi: it is one entry that counts and opens its units in a row and in none", () => {
+    expect(
+      tree[0]!.children.map((n) => [n.kind, n.name, n.count]),
+      "one complex stands twice on the tree",
+    ).toEqual([["complex", X, 3]]);
+    const complex = tree[0]!.children[0]!;
+    expect(complex.children.map((n) => [n.name, n.count])).toEqual([
+      ["LK01", 1],
+      ["LK02", 1],
+    ]);
+    const filters = geoFiltersFor(tree, [complex.key]);
+    expect(shown(filters), "a complex opens other units than it counts").toEqual([
+      "loose",
+      "row1",
+      "row2",
+    ]);
+    expect(placeFor(tree, rows, COLUMNS, filters)?.key).toBe(complex.key);
+  });
+
+  it("noi: an address saved with the stray spaces opens the place and lights its entry", () => {
+    const saved = (...parts: string[]) => {
+      const filters = geoFiltersFor(tree, [parts.join("›")]);
+      return [shown(filters), placeFor(tree, rows, COLUMNS, filters)?.name];
+    };
+    const message = "an address with stray spaces opens nothing";
+    expect(saved(P, RAW), message).toEqual([["loose", "row1", "row2"], X]);
+    expect(saved(P, RAW, "LK02"), message).toEqual([["row2"], "LK02"]);
+  });
+
+  it("noi: a complex with every unit in a row keeps its saved address and its saved view", () => {
+    // What people hold today: the address says the name with its stray spaces, the view lists the buildings.
+    const inRows = [...rows.filter((r) => r.id !== "loose"), row("other", P, null, "S9")];
+    const placed = geoTree(inRows, [...placesOf(data), { project: P, building: "S9" }]);
+    const view: ColumnFilters = { [PROJECT]: [P], [BUILDING]: ["LK01", "LK02"] };
+    expect(
+      geoFiltersFor(placed, [[P, RAW].join("›")]),
+      "an address with stray spaces opens nothing",
+    ).toEqual(view);
+    expect(ids(filterRows(inRows, COLUMNS, view))).toEqual(["row1", "row2"]);
+    expect(placeFor(placed, inRows, COLUMNS, view)?.name).toBe(X);
+    // The same view once the complex has a unit in no row: the units it always showed, none more.
+    expect(shown(view)).toEqual(["row1", "row2"]);
+  });
+
+  it("noi: the group of its units in no row reads the name as one", () => {
+    const one = row("one", P, X, "");
+    const two = row("two", P, RAW, "");
+    const group = placeGroupOf([one, two]);
+    expect(group(two)).toEqual(group(one));
+    expect(group(one)?.label).toBe(X);
   });
 });
