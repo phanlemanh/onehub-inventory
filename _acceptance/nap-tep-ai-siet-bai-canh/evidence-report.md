@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e4127f6865a4b14306e1a3f8995629210f540d24
+verified_commit: 73c97c60dffbfcc8de8ba4f075d9db938a751976
 human_signoff: Phan Le Manh 2026-12-19
 ---
 
@@ -164,3 +164,7 @@ sha: 061b1cefb75e0d935917956bd9ac8aed7231d9a0 · suites: 3 lệnh exit 0 · eval
 ### Re-pin lần 2 — 2026-12-22, do hàng ZL-1 thêm cửa Zalo của sàn: E8 canh thêm mã Zalo, số ca cách ly 70 → 80 trên cây đã gộp main 6d751a4f
 run_id: repin-20261222T122321Z-70014
 sha: e4127f6865a4b14306e1a3f8995629210f540d24 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · chập chờn (đỏ lần đầu, đạt khi chạy lại): nap-tep-ai-siet-bai-canh E7 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-siet-bai-canh/rang/chay.sh)
+
+### Re-pin lần 3 — 2026-12-23, do main mang DT-9 và migration 071, hàng ZL-1 thêm thực thể MessagingChannel
+run_id: repin-20261223T084739Z-29356
+sha: 73c97c60dffbfcc8de8ba4f075d9db938a751976 · suites: 3 lệnh exit 0 · evals: 9/9 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e4127f6 (paths không giao phần đổi, không chạy lại): E1←repin-20261222T122321Z-70014, E2←repin-20261222T122321Z-70014, E3←repin-20261222T122321Z-70014, E4←repin-20261222T122321Z-70014, E6←repin-20261222T122321Z-70014 · chạy lại theo phần đổi: E5 (vùng bị chạm: ontology/entities/PendingUnit.yaml), E7 (vùng bị chạm: db/migrations/067_mot_can_mot_lan_chao_khi_khop.sql), E8 (vùng bị chạm: db/migrations/067_mot_can_mot_lan_chao_khi_khop.sql), E9 (vùng bị chạm: db/migrations/067_mot_can_mot_lan_chao_khi_khop.sql)
