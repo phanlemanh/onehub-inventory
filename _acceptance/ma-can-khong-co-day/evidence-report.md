@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: d5ad7e77e6f2916933b06024ecb0d0e21f69c540
-human_signoff:
+human_signoff: Manh Phan 2026-12-23
 ---
 
 # Evidence Report: ma-can-khong-co-day
