@@ -6,6 +6,7 @@ links:
     ontology/entities/Subdivision.yaml,
     ontology/entities/Complex.yaml,
     ontology/entities/Building.yaml,
+    ontology/entities/Unit.yaml,
     wiki/entities/subdivision.md,
     wiki/entities/complex.md,
     wiki/entities/building.md,
@@ -16,6 +17,8 @@ links:
 sources:
   [
     "user, 2026-12-23 07:06 (phiên hỏi đáp về định danh căn, tin và dự án: «Tạm chốt luật, nhưng…»)",
+    "user, 2026-12-23 07:52 (cùng phiên: «Tạm chốt.», trả lời câu chốt hai luật phân vùng và lấy danh sách ngày 06/11/2026 làm gốc)",
+    "onehub-quy-hang, packages/core/src/address/ (danh sách phường, xã của Cục Thống kê, bản 06/11/2026)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
     "https://hethongphapluat.com/luat-kinh-doanh-bat-dong-san-2023/dieu-39",
@@ -31,8 +34,12 @@ Proposed (ĐỀ XUẤT, tạm chốt), 2026-12-23. Lời chủ kho lúc 07:06 �
 
 > «Tạm chốt luật, nhưng tôi muốn còn một phân vùng theo ranh giới địa lý hành chính và đường. Đây là cách phân loại song song ví dụ như Tỉnh -> Phường/Xã để mapping vào nhà, dự án.»
 
-Luật dưới đây là bản tạm chốt, chưa phải bản cuối: còn thiếu trục song song mà chủ kho nêu. Chưa có việc dựng nào được chốt, chưa có hàng
-nào mở, `ontology/` và mã chưa đổi.
+Lúc 07:52, được hỏi «Chốt hai luật phân vùng, lấy danh sách ngày 06/11/2026 làm gốc?», chủ kho trả lời:
+
+> «Tạm chốt.»
+
+Lời ấy phủ sáu câu hỏi xếp cấp, sáu ý về hành chính và đường, và danh sách gốc. Cả hai luật là bản tạm chốt, chưa phải bản cuối. Chưa có
+việc dựng nào được chốt, chưa có hàng nào mở, `ontology/` và mã chưa đổi.
 
 ## Context
 
@@ -87,12 +94,57 @@ Chỗ sửa thứ nhất thay câu «So chủ đầu tư theo mã số doanh ngh
 
 ### Trục song song: hành chính và đường
 
-Đang phân tích.
+Phân vùng này chạy song song với luật dự án: một nhà có thể có cả dự án lẫn phường, hai nhánh không nằm trong nhau. Môi giới còn làm hàng
+ngoài dự án, nên chỉ xếp theo dự án thì không đủ.
+
+|     | Luật                                                           | Nghĩa là                                                                                               |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1   | Chỉ có hai cấp là tỉnh và phường, xã, theo danh sách nhà nước. | Lưu bằng mã nhà nước. Quận, huyện và phường cũ chỉ là tên để tìm và để đọc tệp cũ.                     |
+| 2   | Đường ghi riêng, không nằm dưới phường.                        | Một đường chạy qua nhiều phường. Trên màn vẫn mở được Tỉnh → Phường → Đường.                           |
+| 3   | Mỗi nhà thuộc đúng một phường.                                 | Toà hoặc dãy có phường thì nhà theo đó. Chưa biết thì ghi «Chưa rõ phường», máy không đoán.            |
+| 4   | Nhà không bắt buộc có dự án.                                   | Có ba câu trả lời: tên dự án, «Ngoài dự án», «Chưa rõ». Nhà ngoài dự án là dữ liệu riêng của từng sàn. |
+| 5   | Địa chỉ là tên gọi, không phải mã.                             | Đường đổi tên hay phường sáp nhập thì mã căn giữ nguyên. Hai nhà trùng địa chỉ thì hỏi người.          |
+| 6   | Số nhà chỉ dùng trong sàn.                                     | Khách thấy tới đường và phường.                                                                        |
+
+Cột «Luật» là chữ chủ kho đã đọc và tạm chốt; cột «Nghĩa là» là phần giải nghĩa của phiên hỏi đáp. Ý 5 và 6 khớp hai luật đang có,
+`address-is-a-name` và `street-number-internal` (`ontology/entities/Unit.yaml`). Luật thứ hai mới cho khách thấy tên đường, chưa nói tới
+phường.
+
+**Sang RESO:** tỉnh là `StateOrProvince`, đường là `StreetName`, số nhà là `StreetNumber`, thửa đất là `ParcelNumber`. RESO **không có** cấp
+phường, xã; gần nhất là `City`. Đề xuất: giữ tên riêng `ward` như DT-11 đang dùng, chỉ quy đổi sang `City` khi trao đổi ra ngoài, vì kho cấm
+dùng tên RESO cho nghĩa khác. Tên cuối do Cổng Phạm vi của hàng dựng nó quyết.
+
+**Danh sách gốc** là danh sách của Cục Thống kê, bản ngày 06/11/2026: 34 tỉnh, thành phố và 3.321 đơn vị dưới tỉnh (709 phường, 2.599 xã, 13
+đặc khu). Bản này đang nằm ở kho Quỹ hàng, `packages/core/src/address/`, kèm bảng nối 10.033 phường, xã trước sáp nhập sang tên mới. VNRE
+chép cùng danh sách nên mã hai bên khớp. Khi dựng:
+
+- Lấy lại danh sách một lần, vì phường, xã còn đổi. Nối theo mã, không theo tên.
+- Địa chỉ có quận, huyện thì đọc là tên cũ: 95,6% ra đúng một nơi, 441 tên bị tách thì hỏi người. Địa chỉ không có quận, huyện thì đọc tên
+  mới trước, và bản xem trước hiện phường máy đã đọc, vì 278 tên cũ sẽ ra nhầm nơi.
+- Sửa một lỗi của bản đang có: xã mã `06325` mang tên «xã Bắc Sơn», dính cả chữ «xã».
+
+**Dự án nằm trên nhiều phường:** dưới mỗi tỉnh có hai nhánh song song là Phường và Dự án, như VNRE đang làm.
+
+- Chọn dự án thì ra mọi căn của nó; chọn phường thì chỉ ra căn ở phường ấy.
+- Dự án có đúng một phường thì máy điền cho mọi toà, dãy và căn của nó.
+- Dự án nhiều phường mà chưa biết toà nằm ở đâu thì để «Chưa rõ phường», thành một mục riêng, không giấu.
+
+**Điều cần xin VNRE** (đề xuất, chưa gửi):
+
+1. Mã tỉnh của mỗi dự án.
+2. Danh sách mã phường của mỗi dự án, đủ cả khi dự án nằm trên nhiều phường.
+
+Hôm nay VNRE chỉ trả một tên phường, và để trống khi dự án nhiều phường mà không có phường chính. Tên thôi không đủ: 52 trên 168 phường, xã
+của TP.HCM và 35 trên 126 của Hà Nội trùng tên với một nơi ở tỉnh khác. Nên xin cùng lần với ba thứ mục `DTH4` đang chờ.
 
 ## Consequences
 
 - **Chưa dựng gì.** Ba việc chờ nằm ở mục `DTH4`, phần chờ điều kiện của `docs/plan/lo-trinh.json`: tên gọi khác cho dự án và phân khu,
   dự án mẹ, và nhận toà từ VNRE về đúng phân khu. Cả ba chờ VNRE trả thêm dữ liệu.
+- Phần tỉnh, phường nằm ở mục chờ `DTH5` (đề xuất tách riêng): sau nửa đầu của DT-11, xong trước DT-12. DT-12 giữ đường, số nhà, thửa và nhà
+  ngoài dự án. Bộ lọc và góc nhìn đã lưu theo phường phải giữ mã, không giữ tên.
+- Mã căn không chứa phường, nên gắn phường sau không phải đổi mã. Giá của việc chờ nằm ở nhà ngoài dự án: tới khi DT-12 xong, mỗi nhà như vậy
+  chỉ là một mã chờ khớp, sau phải đọc lại địa chỉ.
 - **Mốc khó đảo là lần nạp căn thật đầu tiên** vào danh mục dùng chung. Mã nối của căn chứa mã dự án
   (`src/modules/catalog/catalog-file.ts`), nên đổi dự án của căn sau đó là đổi mã nối. Ngày 23/12 danh mục trong kho chưa có căn nào.
 - Dự án mẹ trái với luật hiện hành «dự án không có cha» (`ontology/entities/Complex.yaml`, `wiki/entities/subdivision.md`). Hàng dựng nó phải
@@ -116,10 +168,15 @@ Nhờ ba thứ này mà xếp lại cấp về sau không mất dữ liệu:
   nhận. Kết quả xếp không phụ thuộc điều này, vì luật nhìn bên đứng tên mở bán.
 - **Luật mới đọc qua trang tổng hợp**, chưa đọc văn bản gốc. Theo trang ấy, Điều 39 Luật Kinh doanh bất động sản 2023 coi bên nhận một phần
   dự án là chủ đầu tư của phần ấy. Xếp The Sakura là phân khu là cố ý theo cách mở bán, không theo pháp lý.
-- Luật đã thử trên giấy với hơn 20 ca, chưa thử trên dữ liệu thật.
+- VNRE có nhận trả thêm mã tỉnh và mã phường không: chưa hỏi.
+- Sáu câu hỏi xếp cấp đã thử trên giấy với hơn 20 ca, chưa thử trên dữ liệu thật.
 
 ## Alternatives
 
 - So chủ đầu tư theo mã số doanh nghiệp: có thể tách The Sakura khỏi Smart City, trái cách thị trường gọi. Bỏ.
 - Thêm cấp cụm giữa phân khu và toà: cụm đã nằm trong tên toà, thêm cấp chỉ thêm chỗ xếp sai. Bỏ.
 - Dựng ngay cùng DT-11: VNRE chưa trả dự án mẹ, loại và tên gọi khác, nên chưa có dữ liệu để dựng. Để chờ.
+- Đặt dự án dưới phường: nhiều căn mới chỉ gắn tới tỉnh, xếp vậy thì chúng rơi khỏi cây. Bỏ.
+- Đặt đường dưới phường: một đường qua nhiều phường bị xé thành nhiều đường. Bỏ.
+- Giữ cấp quận, huyện: nhà nước đã bỏ cấp này từ 01/07/2025. Chỉ giữ làm tên để tìm.
+- Khu thị trường (Nội thành, Đông, Tây): là nhóm để lọc, không phải cấp hành chính, và chưa rõ quyền dùng cách chia đang có. Để sau.
