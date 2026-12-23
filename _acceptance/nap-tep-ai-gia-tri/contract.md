@@ -5,7 +5,7 @@ slug: nap-tep-ai-gia-tri
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: implemented
+status: verified
 design_doc: _acceptance/nap-tep-ai-gia-tri/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -64,6 +64,13 @@ Hợp đồng này viết theo khuyến nghị: chỉ làm phần từ điển [
 - Known limits:
   - Máy đọc sai một từ thì màn không hỏi ai: bản xem trước vẫn in chữ của tệp, chỉ có dấu «Máy sửa». Sàn hiểu khác thì thêm từ ở Cài đặt trước khi nạp, hoặc hoàn tác lần nạp. Từ điển chung hôm nay cũng vậy.
   - Từ chung đã có từ trước («chung cư», «KBP»…) vẫn thắng từ của sàn; hàng này không đổi.
+- Known limits — máy ghi sau vòng chấm 3, 2026-12-24, chờ người ký đọc ở Cổng Bằng chứng:
+  - Ô ghi hai từ mà máy đều biết thì máy hỏi, kể cả khi trước đây nó chỉ biết một: «Đông, T», «Đông, T, L10», «Căn hộ - Villa», «Căn hộ / Apartment».
+    Trước hàng này máy ghi từ nó biết và để phần kia ở ghi chú.
+  - Hướng viết tắt đứng cạnh số phòng ngủ viết tắt («ĐN, 2N») vẫn hỏi, như hôm nay.
+  - «Đầy đủ, nội thất» đọc đúng như trước, chỉ có thêm chữ «nội thất» ở ghi chú.
+  - Chữ cái lạ mà bảng quy đổi Unicode không biết («🅽», chữ Hy Lạp hay Nga trông giống chữ Latinh) vẫn có thể che một chữ để ngoài bảng.
+  - Danh sách bảy lỗi công thức dùng để đo ở hàng này là danh sách trước hàng NT-H.
 - Số ở AC-3 và `do/bam-goc.json` đo trên `aa56d4bde`. Lúc viết mã thì đo lại trên main mới nhất, trước khi thêm từ; ngưỡng không được nới.
 - Chọn «chỉ từ điển» ở Hỏi-1 thì giám sát sửa lời hàng NT-J trên lộ trình và mở hàng mới cho phần AI, để hàng này không bị coi là đã giao phần AI.
 
