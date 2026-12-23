@@ -179,6 +179,7 @@
       "loai": "phat-hanh",
       "hang": [
         "3i",
+        "BH-8",
         "NQ-B",
         "NQ-C",
         "DT-10",
@@ -3307,6 +3308,28 @@
         "design/behaviors.md"
       ],
       "ghi_chu": "Đứng sau BH-5 vì hai hàng cùng sửa data-region.tsx và display-menu.tsx (giám sát đợt macbook xếp ngày 19/12, G-1912-71). Sau ra mắt, hàng đầu tiên; không gắn mốc (chủ kho duyệt ở Cổng Phạm vi ngày 19/12, nhận khuyến nghị của Hỏi-1). Kéo giãn cột: sổ đợt ngày 19/12 ghi lời chủ kho «Mọi bảng, cùng BH-7» — BH-5 dựng khung chung và bật Bảng hàng, hàng này bật bảy bảng còn lại."
+    },
+    {
+      "ma": "BH-8",
+      "cau_giao": "Đầu chủ mở hồ sơ một căn trên điện thoại thì luôn biết đang ở căn nào, kể cả khi mã dài và khi bấm Trước, Sau",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Ở 360 và 414, đầu hồ sơ một dòng cắt mã dài («MauTh…») và phần đang thấy của màn không ghi đủ mã ở chỗ nào khác; ở 1024 và 1440 mã hiện trọn. Lộ ra ở hàng DT-9, vì mã của căn không có dãy dài hơn mã dãy-số. Ngày 23/12, được hỏi «DT-9: anh chọn chấm ngay rồi hiện đủ mã ở hàng riêng, hay sửa trước rồi mới chấm?», chủ kho trả lời: «Chấm ngay»",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-9"
+      ],
+      "slug": "du-ma-trong-ho-so-dien-thoai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: ở 360 và 414 đọc được đủ mã căn ngay khi mở hồ sơ và sau mỗi lần bấm Trước, Sau; đầu hồ sơ vẫn một dòng, trừ khi chủ kho đổi luật ở Cổng Phạm vi; mã ngắn và khổ 1024, 1440 không đổi; Cổng Phạm vi trình bằng hình, mỗi lối một ảnh trên màn thật",
+      "nhom": "bang-hang",
+      "dot": "bo-cuc-bang-hang",
+      "vung": [
+        "src/modules/listings/ui/**",
+        "src/components/candidate/**",
+        "design/behaviors.md",
+        "tests/**"
+      ],
+      "ghi_chu": "Hai luật chi phối ở design/behaviors.md: đầu hồ sơ một dòng ở mọi khổ (chủ kho 27/11, «Chốt một dòng») và «Mỗi điều nói một lần: đầu hồ sơ có mã căn»; hiện thêm mã ở thân thì luật sau có thể cần một ngoại lệ, hỏi chủ kho ở Cổng Phạm vi. Dòng dự án, loại hình của thân hồ sơ (record-place) bị bốn tệp bài ghim: tests/ho-so-du-thong-tin.test.tsx, tests/tin-rao-giu-gia-tri-rieng.test.tsx, tests/e2e/ho-so-can.spec.ts, tests/e2e-db/them-can.spec.ts. Cùng vùng src/modules/listings với các hàng BH và DT nên chạy lần lượt, không song song. Mốc 27/12, không thuộc mốc 25/12. Dưới mục tiêu 8–10 tiêu chí vì chưa có hàng Bảng hàng nào cùng nghĩa để gộp: BHH2 chia thẻ loại hình, 3i thêm cột"
     },
     {
       "ma": "DT-1",
