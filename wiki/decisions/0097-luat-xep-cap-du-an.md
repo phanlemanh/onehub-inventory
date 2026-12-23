@@ -15,7 +15,7 @@ links:
   ]
 sources:
   [
-    "user, 2026-12-23 07:03 (phiên hỏi đáp về định danh căn, tin và dự án: «Chốt luật»)",
+    "user, 2026-12-23 07:06 (phiên hỏi đáp về định danh căn, tin và dự án: «Tạm chốt luật, nhưng…»)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
     "https://hethongphapluat.com/luat-kinh-doanh-bat-dong-san-2023/dieu-39",
@@ -27,8 +27,12 @@ sources:
 
 ## Status
 
-Accepted, 2026-12-23. Chủ kho gõ «Chốt luật» ở phiên hỏi đáp lúc 07:03, sau một lần rà soát lại. Lời ấy chốt **luật**, chưa chốt việc
-dựng: chưa có hàng nào mở, `ontology/` và mã chưa đổi.
+Proposed (ĐỀ XUẤT, tạm chốt), 2026-12-23. Lời chủ kho lúc 07:06 ở phiên hỏi đáp:
+
+> «Tạm chốt luật, nhưng tôi muốn còn một phân vùng theo ranh giới địa lý hành chính và đường. Đây là cách phân loại song song ví dụ như Tỉnh -> Phường/Xã để mapping vào nhà, dự án.»
+
+Luật dưới đây là bản tạm chốt, chưa phải bản cuối: còn thiếu trục song song mà chủ kho nêu. Chưa có việc dựng nào được chốt, chưa có hàng
+nào mở, `ontology/` và mã chưa đổi.
 
 ## Context
 
@@ -80,6 +84,10 @@ Sang RESO Data Dictionary 2.1:
 
 Chỗ sửa thứ nhất thay câu «So chủ đầu tư theo mã số doanh nghiệp, không theo tên» ngày 10/12 (onehub-invest, `docs/ROADMAP.md`, mục 39).
 **Việc sửa ở kho ấy CHƯA làm.** Tới khi sửa xong, hai kho nói hai điều khác nhau, và danh sách lấy từ VNRE có thể xếp theo câu cũ.
+
+### Trục song song: hành chính và đường
+
+Đang phân tích.
 
 ## Consequences
 
