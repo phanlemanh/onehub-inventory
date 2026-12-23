@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 59092d9e2f144e339a2603ef5bd1f612c8cc3b0e
+verified_commit: 86f821c288ba31caa0f90323a3a3e828f354ffaa
 human_signoff: Phan Le Manh 2026-12-23
 ---
 
@@ -219,3 +219,7 @@ none — mỗi lệnh chạy một lần, không có kết quả lẫn.
 Round 1: không eval nào đỏ; `DATABASE_URL= make e2e` đỏ một ca (settle.spec.ts, 414) và soát mã nêu bốn lỗi trong hợp đồng (AC-3, AC-5, AC-7). Trả về bước thi công.
 
 Round 2: mọi eval và ba lệnh suite đạt; không có phát hiện trong hợp đồng; thêm ba mục ngoài hợp đồng chờ người quyết.
+
+### Re-pin lần 1 — 2026-12-23, do gộp đầu của #422 (DT-9, d5ad7e77e) vào nhánh sau chữ ký
+run_id: repin-20261223T042652Z-74512
+sha: 86f821c288ba31caa0f90323a3a3e828f354ffaa · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · ngoài làn máy: E6 · diff chạm vật đo ngoài làn máy: E6 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: src/modules/imports/imports-http.ts), E1b (vùng bị chạm: src/modules/imports/imports-http.ts), E1c (vùng bị chạm: src/modules/imports/imports-http.ts), E1d (vùng bị chạm: src/modules/imports/imports-http.ts), E1e (vùng bị chạm: src/modules/imports/imports-http.ts), E2 (vùng bị chạm: src/modules/imports/imports-http.ts), E3 (vùng bị chạm: src/modules/imports/imports-http.ts), E4 (vùng bị chạm: src/modules/imports/imports-http.ts), E5 (vùng bị chạm: src/modules/imports/imports-http.ts), E6b (vùng bị chạm: src/modules/imports/imports-http.ts)
