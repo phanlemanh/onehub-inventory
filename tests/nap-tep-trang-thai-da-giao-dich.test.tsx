@@ -21,11 +21,11 @@ import {
   type MarkedTable,
 } from "@/modules/imports";
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
-import { saysDealt } from "@/modules/imports/deal-words";
+import { DEALT_WORDS, saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { redactCell, redactedParts } from "@/modules/imports/redact";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
-import { holdsMasked } from "@/modules/imports/status-written";
+import { DEALT_AS_TYPED, holdsMasked } from "@/modules/imports/status-written";
 import { writtenValueOf } from "@/modules/imports/table";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
@@ -306,6 +306,48 @@ describe("AC-3 · a name masked on one row is held back wherever the column writ
     }
   });
 
+  // Found by an independent reader: how a name is masked, then a cell that is the same person again.
+  it.each([
+    ["Anh Đạt đã cọc", "anh đạt đang thuê"],
+    ["Chị Tâm đã cọc", "chị tâm đang thuê"],
+    ["Anh Hân đã cọc", "gửi anh hân, đang thuê"],
+    ["Anh Dat da coc", "anh dat dang thue"],
+    ["Trần Văn Thử đã cọc", "trần thử đang thuê"],
+    ["Nguyễn Văn Giao đã cọc", "nguyễn giao đang thuê"],
+    ["NGUYỄN VĂN GIAO ĐÃ CỌC", "anh giao đang thuê"],
+    ["Nguyễn V. Mẫu", "nguyễn văn mẫu đang thuê"],
+    ["Nguyễn Văn Mẫu", "đang thuê nguyễn v. mẫu"],
+    ["Anh Đinh Văn Mẫu Giữ Chỗ", "đinh văn mẫu đang thuê"],
+    ["Đặng Văn Mẫu đã cọc", "đặng mẫu đang thuê"],
+    ["DANG VAN MAU DA COC", "đặng văn mẫu đang thuê"],
+  ])("«%s» masked: «%s» is that person again", (first, again) => {
+    expect(heldIn([again, first, ...CLEAN]), "personal data reached the history").toEqual([
+      again,
+      first,
+    ]);
+  });
+
+  it.each([
+    "DANG THUE",
+    "Dang Giao Dich",
+    "DANG BAN",
+    "Đặng Văn Mẫu đã cọc",
+    "Anh Đạt đã cọc",
+    "Chị Tâm",
+  ])("«%s» in the column holds back no status typed with its marks", (masked) => {
+    const plain = ["Đã cọc", "Đặt cọc", "Đang thuê", "Đang bán", "Đang giao dịch", "Tạm ngừng"];
+    const more = ["Đang thuê văn phòng", "Đã đặt cọc", "Chưa đủ để rao", "Ngừng hẳn"];
+    expect(heldIn([...plain, ...more, masked]), "the word of the file is lost").toEqual(
+      holdsMasked(masked) ? [masked] : [],
+    );
+  });
+
+  it("the dealt words with their marks are the words of the closed list, and no other", () => {
+    const folded = (texts: readonly string[]) =>
+      [...new Set(texts.flatMap((t) => fold(t).split(" ")))].sort();
+    expect(folded([DEALT_AS_TYPED])).toEqual(folded(DEALT_WORDS));
+  });
+
   it.each(["ANH THU ĐÃ CỌC", "Chị Đang Bán", "Cô Thuê đã cọc", "NGUYỄN VĂN BÁN ĐÃ THUÊ"])(
     "«%s» in the column takes no plain status word with it",
     (masked) => {
@@ -441,7 +483,7 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
     ];
     const seen: string[] = [];
     for (const status of ["Ngừng hẳn", "Đang bán", "Đã cọc", "Tạm ngừng", ""])
-      for (const inFile of ["", "Mất liên lạc"])
+      for (const inFile of ["", "Mất liên lạc", "Chủ bán nơi khác"])
         for (const legal of ["Sổ hồng", "Sổ hồng, đã bán"])
           for (const sold of [undefined, false, true])
             for (const answer of answers) {
@@ -459,9 +501,13 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
                 seen.push(said);
                 expect(reason, `a withdrawn row has no reason: ${said}`).not.toBeNull();
                 if (inFile)
-                  expect(reason, `the file's reason was lost: ${said}`).toBe("unreachable");
+                  expect(reason, `the file's reason was lost: ${said}`).toBe(
+                    inFile === "Mất liên lạc" ? "unreachable" : "sold_elsewhere",
+                  );
                 else if (answer?.reason && ["Withdrawn", "Ngừng hẳn"].includes(answer.value ?? ""))
                   expect(reason, said).toBe(answer.reason);
+                // Only the proposal is left: a reason sent beside another status, or beside no status, is not read.
+                else expect([reason, sold], said).toEqual(["sold_elsewhere", true]);
               }
             }
     // A row whose file says «Đang bán» is withdrawn only by its own answer: the case the first round found must be here.

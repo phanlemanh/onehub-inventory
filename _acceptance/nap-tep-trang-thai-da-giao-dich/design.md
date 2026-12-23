@@ -116,4 +116,5 @@ Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`,
 - Luật che không bắt tên viết thường. Khi một ô của tệp viết tên ấy ở dạng luật che bắt được thì mọi dòng viết lại nó
   đều bị giữ khỏi lịch sử, dù phần chữ còn lại khác; khi không dòng nào viết như vậy thì tên viết thường có thể vào lịch sử.
 - Ô viết lại một phần tên mà không có họ và cũng không có tiếng xưng hô ngay trước («thử đang thuê» cạnh «Trần Văn Thử») thì
-  không nhận ra. Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với một tên đã che.
+  không nhận ra. Cũng không nhận ra: họ mà luật che không có trong danh sách khi chỉ viết lại họ và tên («cao mẫu» cạnh «Cao
+  Hoàng Mẫu»), tên không dấu trùng cả hai chữ với chữ trạng thái («Dang Dat»), và «anh bán». Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với một tên đã che.

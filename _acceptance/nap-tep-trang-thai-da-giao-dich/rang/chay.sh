@@ -31,8 +31,9 @@ DB=tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts
 vt() { passed npx vitest run "$@" --coverage.enabled=false --reporter=verbose; }
 vdb() { need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" -t "$1" --reporter=verbose; }
 
-# AC-6: no old case is left out. vitest skips none at all; a browser case may skip a width, never every width. The frames
-# of this record are the one case that runs only when asked (chay.sh anh).
+# AC-6: no old case is left out. vitest skips none at all; a browser case may skip a width, never every width. The cases
+# that only take pictures run when a round asks for them, each by its own variable: they are named here one by one.
+PICTURES='pictures of the four states|chup nhap-tep: every step of ban\.xlsx and gon\.xlsx to Xong, for the grader|chup dau chu: a team lead.s preview with the list agent picker, closed and open, for the grader|chup bang hang: the empty inventory, then the E15 file on it, for the grader|hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader|ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader|pictures of the hand-typed file on a company with its own field of four options|pictures of the step at the four widths, light and dark'
 whole() {
   local out rc=0
   out="$(passed "$@")" || rc=$?
@@ -45,7 +46,7 @@ every_case_at_some_width() {
   out="$("$@" 2>&1)" || rc=$?
   printf '%s\n' "$out"
   [ "$rc" -eq 0 ] || return "$rc"
-  at() { grep -E "^ +$1 " | grep -v "pictures of the four states" | grep -oE 'tests/e2e-db/[^ ]+:[0-9]+:[0-9]+' | sort -u; }
+  at() { grep -E "^ +$1 " | grep -vE "› ($PICTURES)" | grep -oE 'tests/e2e-db/[^ ]+:[0-9]+:[0-9]+' | sort -u; }
   ran="$(printf '%s\n' "$out" | at '(✓|ok)' || true)"
   left="$(printf '%s\n' "$out" | at '-' || true)"
   [ -n "$ran" ] || { echo "no case ran" >&2; return 3; }
@@ -59,7 +60,8 @@ old_cases_unchanged() {
   base="$(git merge-base HEAD origin/main)"
   changed="$(git diff --name-only --diff-filter=a "$base" -- tests 'src/**/*.test.ts' 'src/**/*.test.tsx' evals |
     grep -vx src/modules/listings/events.test.ts || true)"
-  [ "$(git diff --numstat "$base" -- src/modules/listings/events.test.ts | cut -f2)" = 0 ] ||
+  # Nothing at all once the branch is in main; else no line taken away.
+  [[ "$(git diff --numstat "$base" -- src/modules/listings/events.test.ts | cut -f2)" =~ ^0?$ ]] ||
     changed="$changed src/modules/listings/events.test.ts"
   [ -z "${changed// /}" ] || { echo "an old case was changed: $changed" >&2; return 5; }
 }

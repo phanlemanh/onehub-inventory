@@ -60,7 +60,7 @@ const PAIRS = [
     eval: "E4",
     name: "chỉ giữ ô viết lại cả câu đã che, không giữ riêng cái tên",
     red: "personal data reached the history",
-    edits: [[`${IMPORTS}/status-written.ts`, "data(raw) || twin(raw) || writesAgain(raw, own, true)", "data(raw) || twin(raw)"]],
+    edits: [[`${IMPORTS}/status-written.ts`, "isMasked(raw) || twin(raw) || writesAgain(raw, own, true)", "isMasked(raw) || twin(raw)"]],
   },
   {
     eval: "E4",

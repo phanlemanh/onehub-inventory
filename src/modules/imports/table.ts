@@ -116,7 +116,8 @@ function rowAnswerOf(
   layer: LayerView,
 ): CellChoice | undefined {
   const answer = choices.cells?.[cellKey(r, column.index)];
-  if (!answer || answer.value === null) return answer;
+  if (!answer) return undefined;
+  if (answer.value === null) return { value: null };
   const said = answer.value;
   const option = optionsOf(column.target, layer).find(
     (o) => o.value === said || groupKey(o.label) === groupKey(said),
@@ -520,7 +521,9 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
           // Row NT-S (AC-7): the file's own reason stands, written by its cell; a yes for the row never takes its place.
           if (contested.taken) taken = inFile === null ? withdrawnBy(r) : {};
         }
-      } else if (accepted) taken = withdrawnBy(r);
+        // Not against the file: its reason, where it gives one, is the proposal's own, and a person's never replaces it.
+      } else if (accepted)
+        taken = inFile === null ? withdrawnBy(r) : { statusTaken: SOLD_ELSEWHERE };
     }
     cells.push(row);
     rows.push({ fate, unit, ...said, ...taken });
