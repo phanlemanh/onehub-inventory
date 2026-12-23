@@ -715,17 +715,22 @@ export async function matchPendingUnits(
 
 type StillWaiting = Omit<WaitingUnit, "unit_key"> & { of_company?: boolean };
 
-/** The live units without a match, oldest first. */
+/**
+ * The live units without a match, oldest first. The units of one import batch are written at one moment: among those the
+ * order of `ids` decides, so of two that find one catalog unit the earlier row of the file gets it.
+ */
 async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<StillWaiting[]> {
   const where = ["retired_at is null", "unit_key is null"];
   const args: unknown[] = [];
+  let given = "";
   if (only?.ids) {
     args.push([...only.ids]);
     where.push(`id::text = any($${args.length}::text[])`);
+    given = ` array_position($${args.length}::text[], id::text),`;
   }
   const { rows } = await c.query(
     `select id::text, raw_code, subdivision_key, pending_subdivision_id is not null as of_company
-       from company_pending_units where ${where.join(" and ")} order by created_at, id`,
+       from company_pending_units where ${where.join(" and ")} order by created_at,${given} id`,
     args,
   );
   return rows as StillWaiting[];

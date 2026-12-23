@@ -29,7 +29,7 @@ evals:
     cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E3
     chay_rieng: true
     paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, src/modules/company-config/match-hold.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
-    expected: "exit 0; with an open listing already on the catalog unit, and with two spellings of one catalog unit in one file, the count of open listings on that unit, direct and through its waiting units, is exactly 1, and the later unit waits with its project. Control: the same file with the first listing closed matches. Red direction: hold 'none' in place of 'second-offer' prints 'two open listings on one unit' and exits 1."
+    expected: "exit 0; with an open listing already on the catalog unit, and with two spellings of one catalog unit in one file, the count of open listings on that unit, direct and through its waiting units, is exactly 1, and the later unit waits with its project. The two spellings: 30 pairs inside one batch and 6 across two batches, the spellings taking turns to come first, once for units the file makes and once for units that waited without a project; the earlier row is the matched one in all 36. Control: the same file with the first listing closed matches. Red directions, exit 1 each: hold 'none' in place of 'second-offer' prints 'two open listings on one unit'; the order of the file left out, for either kind of unit, prints 'the later row of two was matched'."
   - id: E4
     criterion: AC-4
     executor: script
@@ -69,4 +69,4 @@ evals:
     cmd: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E8
     chay_rieng: true
     paths: [src/modules/imports/store.ts, src/modules/company-config/store.ts, tests/db/can-moi-nap-tu-khop.db.test.ts, _acceptance/can-moi-nap-tu-khop/rang/**]
-    expected: "exit 0; another company has the same code waiting in the same project; every row of its units, listings and import runs, read as the table owner, is the same before and after this company's import, whose own unit is matched. Red direction: the match run as the table owner without the company prints 'a row of another company changed' and exits 1."
+    expected: "exit 0; another company has the same code waiting in the same project; it imported the same file itself, so its units, listings, their links and its import runs each have a row to compare; every one of those rows, read as the table owner, is the same before and after this company's import, whose own unit is matched. Red direction: the product matching by code with the row rules of the units off prints 'a row of another company changed' and exits 1."

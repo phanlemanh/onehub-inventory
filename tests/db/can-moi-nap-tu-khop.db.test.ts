@@ -11,7 +11,7 @@ import { recordsOf, rowsOf as gridOf } from "@/app/(app)/inventory-view";
 import { label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { holdMatches } from "@/modules/company-config/server";
-import { addPendingUnit, type RunAs } from "@/modules/company-config/store";
+import type { RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -36,6 +36,8 @@ type Project = { choice: Record<string, string>; name: string };
 interface Sheet {
   rows: [code: string, price: string][];
   projects: (Project | null)[];
+  /** The kind of unit the file is said to be about; the rows themselves name none. */
+  kind?: string;
 }
 const sheetOf = (codes: readonly string[], project: Project | null = SONG, price = "5,2 tỷ") => ({
   rows: codes.map((c): [string, string] => [c, price]),
@@ -148,7 +150,18 @@ async function office(suffix: string) {
           })),
         },
         contexts: spans.flatMap(({ from, to, project }) =>
-          project ? [{ scope: "sheet", from, to, source: "person", project }] : [],
+          project
+            ? [
+                {
+                  scope: "sheet",
+                  from,
+                  to,
+                  source: "person",
+                  project,
+                  ...(t.kind ? { propertySubType: t.kind } : {}),
+                },
+              ]
+            : [],
         ),
       },
     };
@@ -157,6 +170,7 @@ async function office(suffix: string) {
     (await sound(
       await h.preview(await post("imports/preview", { ...told(t), rows: t.rows }, who)),
     )) as unknown as { counts: Record<string, number>; createCount: number };
+  /** The people of the other company who import there keep what they import; at home the list agent does. */
   const open = async (t: Sheet, who: Person = "LA") => {
     const m = await preview(t, who);
     const body = {
@@ -164,7 +178,7 @@ async function office(suffix: string) {
       rows: t.rows,
       fileName: "bang.xlsx",
       sheetName: "Trang tính1",
-      listAgentUserId: w.id.LA,
+      listAgentUserId: who === "Y" ? w.id.Y : w.id.LA,
       expected: { ...m.counts, createCount: m.createCount },
     };
     return (await sound(await h.open(await post("imports", body, who)), 201))["id"] as string;
@@ -394,6 +408,8 @@ describe("E2 · nothing is guessed", () => {
 });
 
 describe("E3 · one open listing on a catalog unit", () => {
+  const IN_BATCH = 30;
+  const ACROSS = 6;
   it("a unit already on offer keeps the new one waiting; with that listing closed the same file matches", async () => {
     const o = await start("e3a");
     const { upi } = await o.house("mau-song", "LK09-01");
@@ -423,27 +439,76 @@ describe("E3 · one open listing on a catalog unit", () => {
     expect(await control.offers(free.upi)).toBe(1);
   }, 120_000);
 
-  it("two spellings of one catalog unit in one file: one is matched, the other waits in its project", async () => {
-    const o = await start("e3c");
-    const { unit, upi } = await o.house("mau-song", "LK09-01");
-    await o.sql(
-      `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', 'mau-song/GOC-1', 'mau')`,
-      [unit],
-    );
-    await o.load(sheetOf(["LK09-01", "GOC-1"]));
-    const now = [...(await o.units()).values()];
-    expect(now.map((u) => u.project)).toEqual(["mau-song", "mau-song"]);
-    expect(
-      now.filter((u) => u.upi === upi).length,
-      "a unit the import made still waits",
-    ).toBeGreaterThan(0);
-    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
-    expect(now.filter((u) => u.upi === upi)).toHaveLength(1);
-  }, 120_000);
+  it.each(["units the file makes", "units that waited without a project"])(
+    "two spellings of one catalog unit in one file, %s: the earlier row is matched, the later waits in its project",
+    async (which) => {
+      const waited = which === "units that waited without a project";
+      const o = await start(waited ? "e3d" : "e3c");
+      // The two spellings take turns to come first, so an order by code never gets every pair right; thirty pairs stand
+      // in one batch, where an order left to chance does once in a billion runs, and six more across two batches.
+      const pairs: { upi: string; first: string; later: string }[] = [];
+      for (let i = 1; i <= IN_BATCH + ACROSS; i += 1) {
+        const code = `LK09-${two(i)}`;
+        const { unit, upi } = await o.house("mau-song", code);
+        await o.sql(
+          `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
+          [unit, `mau-song/GOC-${i}`],
+        );
+        pairs.push(
+          i % 2 ? { upi, first: code, later: `GOC-${i}` } : { upi, first: `GOC-${i}`, later: code },
+        );
+      }
+      const inside = pairs.slice(0, IN_BATCH).flatMap((p) => [p.first, p.later]);
+      const across = pairs.slice(IN_BATCH);
+      const filler = codesOf(BATCH_ROWS - inside.length - ACROSS, "ZZ");
+      const rows = [
+        ...inside,
+        ...across.map((p) => p.first),
+        ...filler,
+        ...across.map((p) => p.later),
+      ];
+      const codes = pairs.flatMap((p) => [p.first, p.later]);
+      const projects = async () => {
+        const all = await o.units();
+        return new Set(codes.map((c) => all.get(c)?.project));
+      };
+      if (waited) {
+        await o.load(sheetOf(rows, null));
+        expect(await projects()).toEqual(new Set([null]));
+        // A unit is on offer once, so the file that names the project comes after the first listings are closed.
+        for (const c of codes) await o.close(c);
+      }
+      await o.load(sheetOf(rows));
+      const now = await o.units();
+      expect(await projects()).toEqual(new Set(["mau-song"]));
+      const wrong: string[] = [];
+      for (const { upi, first, later } of pairs) {
+        const matched = [first, later].filter((c) => now.get(c)?.upi === upi);
+        expect(matched.length, "a unit the import made still waits").toBeGreaterThan(0);
+        expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+        expect(matched).toHaveLength(1);
+        if (matched[0] !== first) wrong.push(later);
+      }
+      expect(wrong, `${which}: the later row of two was matched`).toEqual([]);
+    },
+    120_000,
+  );
 });
 
 describe("E4 · undoing the import takes its match back", () => {
   const CODE = "LK09-01";
+  type Seen = Awaited<ReturnType<Office["seen"]>>;
+  type Records = Record<string, { listings: { number: number; standardStatus: string }[] }>;
+  /** The same view without the closed listings of each record, and so without the place each listing has among them. */
+  const openOnly = (seen: Seen) => ({
+    ...seen,
+    records: Object.values(seen.records as Records).map((r) => ({
+      ...r,
+      listings: r.listings
+        .filter((l) => l.standardStatus !== "Closed")
+        .map((l) => ({ ...l, number: 0 })),
+    })),
+  });
   const matched = async (o: Office, upi: string) =>
     expect((await o.units()).get(CODE)?.upi, "a unit the import made still waits").toBe(upi);
 
@@ -477,6 +542,17 @@ describe("E4 · undoing the import takes its match back", () => {
         upi,
       });
       expect(await o.offers(upi)).toBe(first ? 1 : 0);
+
+      // A company where only the import that stays ran. The first listing was closed by hand, so no undo takes it: where
+      // its import is the undone one, it is the one thing left out of the comparison.
+      const only = await start(first ? "e4b_only" : "e4c_only");
+      await only.house("mau-song", CODE);
+      await only.load(first ? sheetOf([CODE], SONG, "6,3 tỷ") : sheetOf([CODE]));
+      if (!first) await only.close(CODE);
+      expect(
+        first ? openOnly(await o.seen()) : await o.seen(),
+        "an undo left another state",
+      ).toEqual(first ? openOnly(await only.seen()) : await only.seen());
     },
     120_000,
   );
@@ -502,7 +578,7 @@ describe("E4 · undoing the import takes its match back", () => {
 });
 
 describe("E5 · what a person changed before the match stands", () => {
-  // Pairwise different: the first file, the person, the later file; the person, the catalog.
+  // Pairwise different: the first file, the person, the later file, and for the subtype the catalog too.
   const CASES = [
     ["price", { field: "listPrice", listPrice: 7_100_000_000 }, "mau-song"],
     [
@@ -517,13 +593,24 @@ describe("E5 · what a person changed before the match stands", () => {
     async (what, body, project) => {
       const o = await start(`e5_${what}`);
       const code = "LK09-01";
-      await o.load(sheetOf([code], SONG, "5,2 tỷ"));
+      const said = (kind: string) => (what === "subtype" ? { kind } : {});
+      await o.load({ ...sheetOf([code], SONG, "5,2 tỷ"), ...said("Unimproved Land") });
+      const kindNow = async () =>
+        (
+          await o.sql<{ kind: string | null }>(
+            `select property_sub_type as kind from listings where company_id = $1`,
+            [o.w.A],
+          )
+        ).map((r) => r.kind);
+      expect(await kindNow(), "the first file did not say its subtype").toEqual([
+        what === "subtype" ? "Unimproved Land" : null,
+      ]);
       await o.change(code, body);
       const upi = {
         "mau-song": (await o.house("mau-song", code, "Townhouse")).upi,
         "mau-doi": (await o.house("mau-doi", code, "Townhouse")).upi,
       };
-      await o.load(sheetOf(["LK77-01", code], SONG, "6,3 tỷ"));
+      await o.load({ ...sheetOf(["LK77-01", code], SONG, "6,3 tỷ"), ...said("Condominium") });
       const now = (await o.units()).get(code);
       expect(now?.upi, "the later import did not match the unit").toBeTruthy();
       expect(now?.upi, "matched in the file project, not the person one").toBe(upi[project]);
@@ -678,11 +765,13 @@ describe("E8 · another company", () => {
   it("the same code waiting in the same project of another company: none of its rows change", async () => {
     const o = await start("e8");
     const code = "LK09-01";
-    const theirs = o.runIn(o.w.B, "Y");
-    await addPendingUnit(theirs, {
-      rawCode: code,
-      place: { project: { subdivisionKey: "mau-song" }, projectSource: "File" },
-    });
+    // The other company imports the same file first, while the catalog has no house: it has a unit that waits, its
+    // listing and an import of its own, so no table below is compared empty with empty.
+    await o.sql(
+      `update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2`,
+      [o.w.B, o.w.id.Y],
+    );
+    await o.load(sheetOf([code]), "Y");
     const { upi } = await o.house("mau-song", code);
     const TABLES = ["company_pending_units", "listings", "listing_pending_units", "import_runs"];
     const rowsOfB = () =>
@@ -692,7 +781,10 @@ describe("E8 · another company", () => {
         ),
       );
     const before = await rowsOfB();
-    expect(before[0], "the other company has no waiting unit to compare").toHaveLength(1);
+    expect(
+      before.map((rows) => rows.length),
+      "a table of the other company has nothing to compare",
+    ).toEqual([1, 1, 1, 1]);
     expect((await o.units(o.w.B)).get(code)?.project).toBe("mau-song");
     await o.load(sheetOf([code]));
     expect((await o.units()).get(code)?.upi, "a unit the import made still waits").toBe(upi);

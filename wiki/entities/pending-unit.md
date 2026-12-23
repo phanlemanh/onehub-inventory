@@ -72,7 +72,8 @@ việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần n�
 
 Căn thấp tầng mới do chính lần nạp tệp tạo ra cũng khớp ngay trong lần ấy (hàng can-moi-nap-tu-khop), không chỉ căn đã chờ từ
 trước: danh mục phải có đúng một căn cùng mã trong dự án đã chốt cho tệp, và căn ấy chưa có lần chào mở. Không đủ thì căn chờ và
-giữ dự án. Dự án chưa có căn thấp tầng nào trong danh mục thì lần nạp không tra từng căn. «Vừa học cho lần sau» chỉ kể những căn
+giữ dự án. Hai dòng của một tệp cùng chỉ một căn danh mục thì dòng đứng trước được khớp, dòng sau chờ; bấm «Khớp với danh mục»
+thì hai căn của cùng một lượt nạp chưa có thứ tự định trước. Dự án chưa có căn thấp tầng nào trong danh mục thì lần nạp không tra từng căn. «Vừa học cho lần sau» chỉ kể những căn
 còn chờ của cả tệp (`placeUnits` và `learnAtEnd` ở `src/modules/imports/store.ts`).
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,

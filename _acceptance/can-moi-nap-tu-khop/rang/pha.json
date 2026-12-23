@@ -29,6 +29,20 @@
   "says": "two open listings on one unit"
  },
  {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "order by created_at,${given} id`,",
+  "to": "order by created_at, id`,",
+  "says": "units the file makes: the later row of two was matched"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    const without = ids.filter((id) => free.has(id));\n",
+  "to": "    const without = [...free];\n",
+  "says": "units that waited without a project: the later row of two was matched"
+ },
+ {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
@@ -95,9 +109,16 @@
  },
  {
   "eval": "E8",
-  "file": "tests/db/can-moi-nap-tu-khop.db.test.ts",
-  "from": "    await o.load(sheetOf([code]));\n    expect((await o.units()).get(code)?.upi, \"a unit the import made still waits\").toBe(upi);\n    expect(await rowsOfB()",
-  "to": "    await o.load(sheetOf([code]));\n    await o.sql(\n      `update company_pending_units p set unit_key = u.unit_key, matched_at = now() from catalog_units u\n        where u.upi = $1 and p.raw_code = $2 and p.unit_key is null`,\n      [upi, code],\n    );\n    expect(await rowsOfB()",
+  "file": "src/modules/company-config/store.ts",
+  "from": "      where p.id = m.id and p.unit_key is null and p.retired_at is null\n        and p.subdivision_key is not distinct from m.subdivision_key",
+  "to": "      where (p.id = m.id or p.raw_code = (select o.raw_code from company_pending_units o where o.id = m.id)) and p.unit_key is null and p.retired_at is null\n        and p.subdivision_key is not distinct from m.subdivision_key",
+  "also": [
+   {
+    "file": "db/migrations/071_chi_muc_can_cho_cua_tin.sql",
+    "from": "create index if not exists listing_pending_units_unit_idx on listing_pending_units (pending_unit_id);",
+    "to": "create index if not exists listing_pending_units_unit_idx on listing_pending_units (pending_unit_id);\nalter table company_pending_units disable row level security;"
+   }
+  ],
   "says": "a row of another company changed"
  }
 ]

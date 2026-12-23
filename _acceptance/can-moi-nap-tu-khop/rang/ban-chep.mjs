@@ -35,8 +35,16 @@ export function copyTree(tree) {
   return tree;
 }
 
-/** Puts one break in the tree and gives back what puts it right again. Its text must be there exactly once. */
-export function breakTree(tree, { file, from, to }) {
+/** Puts one break in the tree and gives back what puts it right again; `also` names what must break with it. */
+export function breakTree(tree, { file, from, to, also = [] }) {
+  const mends = [{ file, from, to }, ...also].map((e) => breakFile(tree, e));
+  return () => {
+    for (const mend of mends.reverse()) mend();
+  };
+}
+
+/** The text to break must be in the file exactly once. */
+function breakFile(tree, { file, from, to }) {
   const path = join(tree, file);
   const sound = readFileSync(path, "utf8");
   if (sound.split(from).length !== 2) {

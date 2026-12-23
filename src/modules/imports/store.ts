@@ -925,7 +925,9 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
         order by id for update`,
       [ids],
     );
-    const without = (rows as { id: string }[]).map((r) => r.id);
+    // Taken in the order of their ids, so two imports never wait for each other; matched in the order of the file.
+    const free = new Set((rows as { id: string }[]).map((r) => r.id));
+    const without = ids.filter((id) => free.has(id));
     if (without.length > 0)
       await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });
     if (made.length > 0 && "subdivisionKey" in place.project) {
