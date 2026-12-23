@@ -13,7 +13,7 @@ import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
-import { NO_CHOICES, readTable, type MarkedTable } from "@/modules/imports";
+import { cellKey, NO_CHOICES, readTable, type Choices, type MarkedTable } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { asImporter, listingIdOf, rereadImportValues } from "@/modules/imports/server";
 
@@ -64,11 +64,11 @@ interface Kept {
 }
 
 /** Reads the file as the screen does, applies it in one batch, and gives back what the database holds of it. */
-async function applyCsv(e: Env, table: string[][]) {
+async function applyCsv(e: Env, table: string[][], choices: Choices = NO_CHOICES) {
   const text = table.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
   const t = await readTable(new Blob([text]), "loi.csv");
   if (!t.ok) throw new Error(t.problem);
-  const sheet = { headers: t.headers, rows: t.rows, choices: NO_CHOICES };
+  const sheet = { headers: t.headers, rows: t.rows, choices };
   const seen = await e.h.preview(req(`${URL_}/preview`, "POST", sheet, e.cookie));
   expect(seen.status).toBe(200);
   const m = (await seen.json()) as MarkedTable;
@@ -209,6 +209,40 @@ describe("nap-tep-loi-excel-moi (E3)", () => {
       [1, "#SPILL!"],
     ]);
     expect((await rowsWithAnError(e)).found).toEqual({ "public.import_runs": 1 });
+  });
+
+  it("(6) an error in the status of a row that says «đã bán», the sale accepted: withdrawn, and the record keeps the error", async () => {
+    const e = await setUp("trang_thai");
+    const file = (a: string, b: string) => [
+      ["Mã căn", "Pháp lý", "Trạng thái"],
+      [a, "Sổ hồng, đã bán", "#SPILL!"],
+      [b, "Sổ hồng", "Đang bán"],
+    ];
+    const yes: Choices = { ...NO_CHOICES, proposals: { sold: true } };
+    // The second import also carries an answer for that row, as a person asked about the error would have given it.
+    const answered: Choices = { ...yes, cells: { [cellKey(0, 2)]: { value: "Withdrawn" } } };
+    for (const [codes, choices] of [
+      [["ZZ-01", "ZZ-02"], yes],
+      [["ZZ-03", "ZZ-04"], answered],
+    ] as const) {
+      const r = await applyCsv(e, file(codes[0], codes[1]), choices);
+      expect(
+        r.kept.filter((k) => k.header === "Trạng thái").map((k) => [k.row, k.raw, k.why]),
+        "the record of the import lost the error",
+      ).toEqual([[0, "#SPILL!", "formula-error"]]);
+      const { rows } = await e.w.db.owner.query<{ status: string; reason: string | null }>(
+        `select standard_status as status, withdrawn_reason as reason from listings
+          where id::text = any($1) order by array_position($1, id::text)`,
+        [[listingIdOf(r.id, 0), listingIdOf(r.id, 1)]],
+      );
+      expect(rows).toEqual([
+        { status: "Withdrawn", reason: "sold_elsewhere" },
+        { status: "Active", reason: null },
+      ]);
+    }
+    expect((await rowsWithAnError(e)).found, "an error is written past the record").toEqual({
+      "public.import_runs": 2,
+    });
   });
 
   it("(4) control, green before this row too: an old import that kept #SPILL! as text gives no value when read again", async () => {

@@ -166,5 +166,21 @@
   "to": "(input.rows[r]![buildingAt] ?? \"\").trim().slice(0, 80)",
   "says": "(5) an error in the tower",
   "why": "an error is the name of a tower"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": "statusText !== \"\" && !isFormulaError(statusText) ? row[statusAt]",
+  "to": "statusText !== \"\" ? row[statusAt]",
+  "says": "a yes asks nothing of the error and the record keeps it",
+  "why": "an error in the status cell is a word against the sale word"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/table.ts",
+  "from": "statusText !== \"\" && !isFormulaError(statusText) ? row[statusAt]",
+  "to": "statusText !== \"\" ? row[statusAt]",
+  "says": "(6) an error in the status",
+  "why": "an error in the status cell is a word against the sale word"
  }
 ]

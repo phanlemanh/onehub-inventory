@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-loi-excel-moi-design.md
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -73,6 +73,9 @@ Hàng này không đổi vai nào vào màn nào.
 - Bài cũ thêm dòng dữ liệu (một chỗ): `tests/nap-tep-chon-tep-ro.test.ts`, ca «%s, %i cells» của hàng NT-P, tệp dựng từ 12 lên 24 dòng. Ca ấy chạy trên cả danh sách chữ lỗi nên cần đủ dòng cho các chữ mới; không điều khẳng định nào đổi.
 - Mã viết sau khi NT-D và NT-I vào main (thứ tự giám sát chốt 22/12), vì cả ba cùng sửa `read-file.ts`.
 - Giới hạn: chưa có tệp do chính Excel 365 lưu để thử; tệp thử dựng theo đặc tả của Microsoft và ba báo cáo công khai. Ghi vào Known limits ở Cổng Bằng chứng nếu tới lúc ấy vẫn chưa có.
-- Thực tế thứ tự: mã đã viết trên nhánh đứng trên NT-D và NT-I khi hai hàng ấy chưa vào main; hàng này vẫn vào main sau cả hai.
-- Cho thẻ Cổng Bằng chứng — phép đo E5 (bài cũ giữ nguyên) đổi sau khi duyệt phạm vi. Đổi gì: mốc so là bản gộp NT-D và NT-I khi hai hàng ấy chưa vào nhánh chính, rồi tự về so với nhánh chính khi cả hai đã vào. Vì sao: hàng này đứng trên hai hàng ấy, so thẳng với nhánh chính thì bài của chúng bị tính là bài cũ bị đổi. Điều bị cấm không đổi: chỉ một tệp bài cũ được thêm dòng dữ liệu; sửa thử một bài cũ khác thì phép đo vẫn đỏ.
+- Thực tế thứ tự: mã đã viết trên nhánh đứng trên NT-D và NT-I khi hai hàng ấy chưa vào main. NT-D vào main ngày 23/12; hàng này vào main sau NT-I.
+- Cho thẻ Cổng Bằng chứng — phép đo E5 (bài cũ giữ nguyên) đổi sau khi duyệt phạm vi. Đổi gì: mốc so là nhánh chính có thêm NT-I khi NT-I chưa vào nhánh chính, rồi tự về so với nhánh chính khi NT-I đã vào. Vì sao: hàng này đứng trên NT-I, so thẳng với nhánh chính thì bài của NT-I bị tính là bài cũ bị đổi. Điều bị cấm không đổi: chỉ một tệp bài cũ được thêm dòng dữ liệu; sửa thử một bài cũ khác thì phép đo vẫn đỏ. Mốc dời một lần ngày 23/12, trước vòng 1: từ bản gộp NT-D và NT-I sang nhánh chính có thêm NT-I, vì NT-D đã vào nhánh chính.
 - Cho thẻ Cổng Bằng chứng — phép đo E1, E2 và E4 khai rộng thêm sau khi duyệt phạm vi. Đổi gì: E1 và E2 chạy lại khi bất kỳ mã nào của phần nạp tệp hay tệp mẫu của bài đổi; E4 chạy lại khi bài chụp ảnh đổi. Vì sao: bản khai lúc duyệt thiếu một số tệp mà phép đo thật sự dùng. Đây là siết thêm; điều phép đo đòi không đổi.
+- Cho thẻ Cổng Bằng chứng — thêm ca (12) vào phép đo E1 ngày 23/12, trước vòng 1, cùng một chỗ sửa mã. Đổi gì: ô lỗi ở cột trạng thái không còn bị coi là chữ trái với «đã bán» ở cùng dòng; người nhận đề xuất bán thì dòng thành Ngừng hẳn, máy không hỏi về chữ lỗi và bản ghi giữ chữ ấy. Vì sao: soát lại trước vòng 1 thì thấy máy hỏi về chính chữ lỗi rồi bản ghi mất nó, trái AC-1; bảy chữ lỗi cũ cũng bị như vậy trên nhánh chính từ trước hàng này.
+- Giới hạn của ca (12): bài gọi thẳng luật giữ chữ mà lượt ghi dùng, chưa Áp thật một dòng như thế vào cơ sở dữ liệu. E3 Áp thật và đọc lại bản ghi với ô lỗi ở giá, diện tích, mã căn và toà, qua cùng luật ấy.
+- Cho thẻ Cổng Bằng chứng — thêm ca (6) vào phép đo E3 ngày 23/12, trước vòng 1. Đổi gì: Áp thật một dòng có ô trạng thái lỗi và chữ «đã bán», người nhận đề xuất bán, rồi đọc lại bản ghi lần nạp thấy còn nguyên chữ lỗi. Vì sao: ca (12) của E1 chỉ gọi luật giữ chữ, còn chỗ từng mất chữ là bản ghi sau Áp. Đây là siết thêm; danh sách phá thử có thêm hai chỗ phá đúng nơi vừa sửa, một cho E1 và một cho E3.

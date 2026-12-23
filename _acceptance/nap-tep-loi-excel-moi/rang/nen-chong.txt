@@ -1,3 +1,4 @@
-# The rows this branch stands on and that are not in main yet: NT-D (PR 410), then NT-I (PR 418). Read by chay.sh E5.
-8c2228f159dc690692ecd7d9ece406fcb04345db
-f3b2e44201c340ede2726f46cd068aebe642c49c
+# What this branch stands on, read by chay.sh E5: main fc61af886, then NT-I (PR 418), the one row not in main yet. Two
+# commits, because the command makes the base by merging them; NT-I holds main, so the base is NT-I's own tree.
+fc61af88654a9b7d658828f801fdb96072f2aa57
+ef5f8fb17338f4c8ccae0adaa8f16b3ec7cd608e
