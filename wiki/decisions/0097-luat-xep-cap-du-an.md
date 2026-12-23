@@ -19,6 +19,7 @@ sources:
     "user, 2026-12-23 07:06 (phiên hỏi đáp về định danh căn, tin và dự án: «Tạm chốt luật, nhưng…»)",
     "user, 2026-12-23 07:52 (cùng phiên: «Tạm chốt.», trả lời câu chốt hai luật phân vùng và lấy danh sách ngày 06/11/2026 làm gốc)",
     "user, 2026-12-23 09:24 (cùng phiên: «Chốt luôn hai luật dự án và phân vùng địa lý»)",
+    "user, 2026-12-23 09:29 (phiên giám sát: «Nên dùng chung danh bạ phường xã để khi đồng bộ nhất quán.»)",
     "onehub-quy-hang, packages/core/src/address/ (danh sách phường, xã của Cục Thống kê, bản 06/11/2026)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
@@ -100,7 +101,7 @@ Sang RESO Data Dictionary 2.1:
 ### Câu bên VNRE mà luật này sửa
 
 Chỗ sửa thứ nhất thay câu «So chủ đầu tư theo mã số doanh nghiệp, không theo tên» ngày 10/12 (onehub-invest, `docs/ROADMAP.md`, mục 39).
-**Việc sửa ở kho ấy CHƯA làm.** Tới khi sửa xong, hai kho nói hai điều khác nhau, và danh sách lấy từ VNRE có thể xếp theo câu cũ.
+Ngày 23/12 đã gửi bốn luật và bảy chỗ lệch sang kho ấy: [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844). **Việc sửa ở kho ấy CHƯA làm.** Tới khi sửa xong, hai kho nói hai điều khác nhau, và danh sách lấy từ VNRE có thể xếp theo câu cũ.
 
 ### Trục song song: hành chính và đường
 
@@ -126,12 +127,21 @@ dùng tên RESO cho nghĩa khác. Tên cuối do Cổng Phạm vi của hàng d�
 
 **Danh sách gốc** là danh sách của Cục Thống kê, bản ngày 06/11/2026: 34 tỉnh, thành phố và 3.321 đơn vị dưới tỉnh (709 phường, 2.599 xã, 13
 đặc khu). Bản này đang nằm ở kho Quỹ hàng, `packages/core/src/address/`, kèm bảng nối 10.033 phường, xã trước sáp nhập sang tên mới. VNRE
-chép cùng danh sách nên mã hai bên khớp. Khi dựng:
+chép cùng danh sách: đo ngày 23/12, ba tệp danh bạ của hai kho trùng từng byte, đủ 3.321 mã.
+
+**Dùng chung với VNRE.** Lúc 09:29 ngày 23/12 chủ kho nói:
+
+> «Nên dùng chung danh bạ phường xã để khi đồng bộ nhất quán.»
+
+Nên kho này không dựng danh bạ riêng mà dùng chung với VNRE, nối bằng mã nhà nước. Đề xuất, chưa phải lời chủ kho: VNRE giữ bản gốc và trả qua
+API, kho này giữ bản đồng bộ kèm ngày và mã băm. Nơi đặt và cách nối do Cổng Phạm vi chọn.
+
+Khi dựng:
 
 - Lấy lại danh sách một lần, vì phường, xã còn đổi. Nối theo mã, không theo tên.
 - Địa chỉ có quận, huyện thì đọc là tên cũ: 95,6% ra đúng một nơi, 441 tên bị tách thì hỏi người. Địa chỉ không có quận, huyện thì đọc tên
   mới trước, và bản xem trước hiện phường máy đã đọc, vì 278 tên cũ sẽ ra nhầm nơi.
-- Sửa một lỗi của bản đang có: xã mã `06325` mang tên «xã Bắc Sơn», dính cả chữ «xã».
+- Sửa một lỗi của bản đang có: xã mã `06325` mang tên «xã Bắc Sơn», dính cả chữ «xã». Tên sai ở cả VNRE lẫn Quỹ hàng.
 
 **Dự án nằm trên nhiều phường:** dưới mỗi tỉnh có hai nhánh song song là Phường và Dự án, như VNRE đang làm.
 
@@ -139,7 +149,7 @@ chép cùng danh sách nên mã hai bên khớp. Khi dựng:
 - Dự án có đúng một phường thì máy điền cho mọi toà, dãy và căn của nó.
 - Dự án nhiều phường mà chưa biết toà nằm ở đâu thì để «Chưa rõ phường», thành một mục riêng, không giấu.
 
-**Điều cần xin VNRE** (đề xuất, chưa gửi):
+**Điều cần xin VNRE** (đề xuất; đã gửi ngày 23/12 ở [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844), mục 7, chưa có trả lời):
 
 1. Mã tỉnh của mỗi dự án.
 2. Danh sách mã phường của mỗi dự án, đủ cả khi dự án nằm trên nhiều phường.
@@ -180,7 +190,7 @@ Nhờ ba thứ này mà xếp lại cấp về sau không mất dữ liệu:
   động sản số 29/2023/QH15, Điều 39 khoản 3, và luật thay nó từ 01/7/2027, số 48/2026/QH16, Điều 30 khoản 3. Đã đọc cả hai điều ở nguyên văn
   ngày 23/12. Khoản 3 của luật 2023 từng được sửa, nhưng chỉ đổi một cụm từ về quy hoạch. Xếp The Sakura là phân khu là cố ý theo cách mở
   bán, không theo pháp lý.
-- VNRE có nhận trả thêm mã tỉnh và mã phường không: chưa hỏi.
+- VNRE có nhận trả thêm mã tỉnh và mã phường không: đã gửi ngày 23/12, chưa có trả lời.
 - Sáu câu hỏi xếp cấp đã thử trên giấy với hơn 20 ca, chưa thử trên dữ liệu thật.
 
 ## Alternatives

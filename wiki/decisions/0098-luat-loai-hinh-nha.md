@@ -120,9 +120,10 @@ lưu cất bộ lọc ấy, nên khi sàn hay ta đổi chữ, góc nhìn sẽ r
 
 - NT-D, DT-9 và DT-11 không phải đổi vì luật này. NT-D thêm một chỗ nữa ghi `Unimproved Land`, nên `DTH6` mở sau khi NT-D vào main.
 - Ô Đất càng để càng đắt: có đất nền thật rồi mới sửa thì phải đổi cả dữ liệu của sàn lẫn khuôn trao đổi với VNRE.
-- **Shophouse đang lệch giữa hai kho.** VNRE xếp mọi shophouse vào hàng thương mại (chủ kho duyệt 18/11), kho này xếp shophouse có đất riêng
-  vào nhà phố (duyệt 10/12). Phải khớp trước khi lấy loại hình từ VNRE; DT-11 chưa lấy. Việc này ghi ở mục
-  chờ `DTH6`.
+- **Shophouse đang lệch, cả trong kho VNRE.** Bảng loại căn của một nguồn (chủ kho duyệt 18/11) và bộ đọc yêu cầu bên ấy xếp shophouse vào mặt
+  bằng; hai lời nhắc của máy đọc lại xếp là nhà. Kho này xếp shophouse có đất riêng vào nhà phố (duyệt 10/12). Phải khớp trước khi lấy loại
+  hình từ VNRE; DT-11 chưa lấy. Việc này ghi ở mục chờ `DTH6`.
+- **Đã gửi VNRE ngày 23/12:** luật này và các chỗ lệch, gồm shophouse và đất, ở [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844), mục 6. Việc sửa bên ấy **chưa làm**.
 - Căn officetel, condotel lỡ ghi là căn hộ thì sau phải hỏi lại từng căn.
 - Mỗi sàn một bộ chữ. Sàn có chi nhánh ở hai miền dùng chung một bộ (`design/language.md`).
 - Gợi ý chữ theo miền chưa có nguồn, người ở sàn phải soát.

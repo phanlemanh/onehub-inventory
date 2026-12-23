@@ -150,6 +150,8 @@ Việc dựng nằm ở mục chờ `DTH7` của lộ trình, kèm ba câu để
   này phải hỏi lại từng căn. Trang khách cũng không báo nhà chưa xây xong. Đọc từ mã, chưa chạy thử.
 - Giá ấy nhỏ khi sàn chỉ làm khu đã bàn giao, và tăng ngay khi có sàn đưa hàng đang xây vào.
 - «Đất không dùng ô này» cần biết chắc tin nào là đất, nên ô Đất (`DTH6`) đi trước.
+- **Đã gửi VNRE ngày 23/12:** luật này, chỗ lệch, và yêu cầu trả tình trạng xây cùng ngày dự kiến nhận nhà theo toà, ở [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844), mục 6 và 7. Việc sửa
+  bên ấy **chưa làm**.
 - Sơ cấp, thứ cấp để sau, tới khi có sàn bán hàng của chủ đầu tư.
 
 ## Alternatives
