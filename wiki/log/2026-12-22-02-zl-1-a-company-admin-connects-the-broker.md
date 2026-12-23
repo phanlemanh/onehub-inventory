@@ -1,0 +1,1 @@
+ZL-1: a company admin connects the brokerage's Zalo by scanning a code, sees whether it is alive, lost or expired, and disconnects it; the service beside the product is in services/zalo — https://github.com/phanlemanh/onehub-inventory/pull/399

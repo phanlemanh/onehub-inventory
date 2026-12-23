@@ -1,0 +1,8 @@
+case: E3-bo-liet-du-an
+broken: a code that needs its project does not list its units
+files: src/modules/listings/unit-search.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-2 · a full code answers as before
+exit: 1
+pinned: low-rise code says nothing
+said: AssertionError: low-rise code says nothing: expected undefined to deeply equal [ '[MAU] Đảo Xanh LK01-12', …(1) ]
+result: red as pinned

@@ -14,6 +14,7 @@ import type { Role } from "../../src/generated/ontology";
 import { mintKey, readCatalogFile } from "../../src/modules/catalog";
 import { label, projectNameKey } from "../../src/modules/company-config";
 import { LAYER_COPY, layerPartHref, PROJECT_COPY } from "../../src/modules/company-config/ui/copy";
+import { PLACE_COPY } from "../../src/modules/listings/ui/place-copy";
 import { RECORD_COPY } from "../../src/modules/listings/ui/record-copy";
 import { SEND_COPY } from "../../src/modules/sharing/ui/send-copy";
 
@@ -21,7 +22,15 @@ import { dungYen } from "../e2e/dung-yen";
 import { panelOf, stripOf, tickShown } from "../e2e/gui-link-chon";
 import { closePhoneSheet, isPhone, phoneFilterBox, regionReady } from "../e2e/phone-list";
 import { chupAnh, pageReady, themKieu } from "../e2e/sua-trang";
-import { draftPanel, isAdd, openDraft, saveButton, startByHand } from "./them-can-ban-nhap";
+import {
+  draftPanel,
+  fieldError,
+  isAdd,
+  openDraft,
+  saveButton,
+  startByHand,
+  watchAdds,
+} from "./them-can-ban-nhap";
 import {
   closeOwner,
   freeUnits,
@@ -318,7 +327,7 @@ test("AC-1 · pick or create a project", async ({ browser }, info) => {
     const code = codes[i]!;
     await openInventory(page);
     await openDraft(page);
-    await startByHand(page, code);
+    await startByHand(page, code, null);
     await typeProject(page, draftProject(page), turn.text);
     if (i === 2)
       await expect(createRow(page), "a name that is there offers a new one").toHaveCount(0);
@@ -560,7 +569,7 @@ test("AC-6 · one project for three units in Settings", async ({ browser }, info
   const words = "khu rach";
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, `ZZ-${w.stamp}-9`);
+  await startByHand(page, `ZZ-${w.stamp}-9`, null);
   await typeProject(page, draftProject(page), words);
   const inDraft = await options(page).allInnerTexts();
   expect(inDraft).toContain(byCompany(own));
@@ -587,30 +596,27 @@ test("AC-6 · one project for three units in Settings", async ({ browser }, info
 
 // ---- E12 -------------------------------------------------------------------------------------------------------------
 
-test("AC-9 · old paths stay: a unit without a project", async ({ browser }, info) => {
+// Row DT-6 (Hỏi-2): a new unit has its project. A waiting unit the company already has without one is still saved as it is
+// (tests/e2e-db/them-can.spec.ts, the matrix's «reuse»).
+test("AC-9 · a new unit without a project is not saved, and the field says why", async ({
+  browser,
+}, info) => {
   only(info, ["360", "1440"]);
   const w = await world(info, "trong", ["ListAgent"]);
   const code = `ZZ-${w.stamp}-TRONG`;
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, code);
+  await startByHand(page, code, null);
   await expect(draftProject(page)).toHaveValue("");
-  const [answer] = await Promise.all([
-    page.waitForResponse((r) => isAdd(r.request()), { timeout: 10_000 }).catch(() => null),
-    saveButton(page).click(),
-  ]);
-  if (answer?.status() !== 201) throw new Error("add without a project refused");
-  const { id } = (await answer.json()) as { id: string };
+  const adds = watchAdds(page);
+  await saveButton(page).click();
+  await expect(fieldError(page, "Listing.subdivisionName")).toHaveText(PLACE_COPY.projectMissing());
+  await page.waitForLoadState("networkidle");
+  expect(adds, "saved without a project").toEqual([]);
   expect(
-    await rows(
-      "select subdivision_key, pending_subdivision_id from company_pending_units where company_id = $1",
-      [w.companyId],
-    ),
-  ).toEqual([{ subdivision_key: null, pending_subdivision_id: null }]);
-  await openInventory(page);
-  await expect.poll(() => shownIds(page)).toEqual([id]);
-  if (!isPhone(page)) await gridSays(page, id, code, "—");
+    await rows("select id from company_pending_units where company_id = $1", [w.companyId]),
+  ).toEqual([]);
   await context.close();
 });
 
@@ -627,7 +633,7 @@ test("AC-9 · old paths stay: the field in its three places, axe and width", asy
 
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, `ZZ-${w.stamp}-MOI`);
+  await startByHand(page, `ZZ-${w.stamp}-MOI`, null);
   await typeProject(page, draftProject(page), "khu rach");
   await holds(page, "the draft, the list open");
 
@@ -759,7 +765,7 @@ test("anh: the field's three answers, the record, the grid, the dialog", async (
 
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, "LK05-18");
+  await startByHand(page, "LK05-18", null);
   for (const [name, text] of [
     ["o-du-an-chon", "khu rach"],
     ["o-du-an-gan-giong", "Khu Rách Mẫi"],

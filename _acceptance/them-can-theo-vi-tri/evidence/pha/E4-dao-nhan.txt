@@ -1,0 +1,8 @@
+case: E4-dao-nhan
+broken: the two labels of a place change sides
+files: src/modules/listings/unit-place.ts
+command: npx vitest run --coverage.enabled=false tests/them-can-theo-vi-tri.test.tsx -t AC-2 · AC-3 · the place line
+exit: 1
+pinned: wrong place badge
+said: AssertionError: wrong place badge: catalog apartment: expected 'PendingUnit' to be 'InCatalog' // Object.is equality
+result: red as pinned

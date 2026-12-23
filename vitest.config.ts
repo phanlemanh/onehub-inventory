@@ -14,7 +14,7 @@ export default defineConfig({
       "tests/e2e/**",
       "tests/e2e-db/**",
       "tests/db/**",
-      "node_modules/**",
+      "**/node_modules/**",
       ".next/**",
       ".acceptance-runs/**",
       ".claude/worktrees/**",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,13 @@ export interface ScreenBannerState {
   title: string;
   detail: string;
   retry?: () => void;
+  /** Where the person can put it right. */
+  action?: { label: string; href: string };
 }
 
 let current: ScreenBannerState | null = null;
+/** Stays for as long as its cause does, and gives way to any other banner. */
+let standing: ScreenBannerState | null = null;
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -32,8 +37,13 @@ export function clearScreenBanner(): void {
   emit();
 }
 
+export function setStandingBanner(state: ScreenBannerState | null): void {
+  standing = state;
+  emit();
+}
+
 export function getScreenBanner(): ScreenBannerState | null {
-  return current;
+  return current ?? standing;
 }
 
 function subscribe(listener: () => void): () => void {
@@ -106,6 +116,16 @@ export function ScreenBanner() {
       {banner.retry ? (
         <Button size="sm" variant="outline" onClick={banner.retry}>
           {FRAME_COPY.retry}
+        </Button>
+      ) : null}
+      {banner.action ? (
+        <Button
+          size="sm"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href={banner.action.href} />}
+        >
+          {banner.action.label}
         </Button>
       ) : null}
     </div>

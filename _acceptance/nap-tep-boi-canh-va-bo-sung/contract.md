@@ -58,7 +58,8 @@ mô tả mẫu 09/12 ở issue #243.
   điền hiện ở bước Xem trước, và sau khi áp hồ sơ căn ghi nguồn «Máy bổ sung», riêng số tầng đã «Lấy» ghi «Nhập từ tệp»; người
   sửa giá trị ấy thì nguồn đổi theo người sửa; căn khớp danh mục thì giá trị của danh mục thay giá trị máy bổ sung, còn điều
   người đã trả lời riêng thì giữ (theo Hỏi-4); giá trị danh mục được mượn để hiện như hôm nay, không chép vào tin. Căn chờ khớp
-  nằm trong toà danh mục đã có thì hồ sơ căn hiện phân khu của danh mục như Bảng hàng; tệp ghi khác thì hiện thêm «tệp ghi: …».
+  nằm trong toà mà sàn đã có căn khớp danh mục thì hồ sơ căn hiện phân khu của danh mục như Bảng hàng; tệp ghi khác thì hiện thêm
+  «tệp ghi: …». Toà ấy chưa có căn nào khớp thì cả hai màn hiện phân khu tệp ghi.
 - AC-8 (cross-layer): Given sàn đã ghi một loại hình khác với bối cảnh, When tới bước Ghép cột, Then máy chỉ đề xuất với dấu «Cần người» và số ô;
   chưa trả lời hay chọn «Giữ của sàn» thì ghi đúng chữ của sàn, chọn «Đổi thành …» thì mới đổi; trùng nhau thì không hỏi.
 - AC-9: Given máy bổ sung, When kiểm mọi ô nó điền, Then mỗi giá trị truy được về bối cảnh đã chốt hay chính tệp, và giá trị theo danh mục mang nguồn «Theo danh mục»; số tầng chỉ
@@ -203,6 +204,18 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
   - Ngoài-15: Bài kiểm hoàn tác theo chuỗi tra lại danh mục trước khi so, nên không thấy một lần khớp bị mất; chỉ có bài riêng canh việc ấy.
   - Ngoài-17: Cảnh mã căn nói một dự án, tên trang nói dự án khác chưa có bài kiểm.
   - Nút «Tiếp»: tệp 1.515 dòng chờ khoảng 1,85 giây, bản trước hàng này chưa tới 0,1 giây; đo trên bản thử rồi mới quyết có sửa.
+- Known limits — chủ kho chọn 2026-12-23 sau khi ghép với DT-9 («Gộp, ghi hạn chế»):
+  - Căn thấp tầng do lần nạp tạo ra mang đúng dự án nhưng chưa tự khớp danh mục ngay; bấm nút khớp ở «Căn chờ khớp», hoặc lần nạp sau
+    có mã ấy, thì khớp, và kết quả giống như khớp từ đầu. Căn hộ cao tầng gắn thẳng vào căn danh mục khi nạp. Một hàng riêng
+    làm việc tự khớp, xong trước khi nạp danh mục thấp tầng.
+  - Phân khu của danh mục chỉ hiện khi sàn đã có ít nhất một căn khớp trong toà ấy.
+  - Số trên nút «Tiếp» ở bước Ghép cột chỉ đếm câu hỏi về giá trị, không đếm câu của khối máy bổ sung.
+- Giới hạn đo thêm 2026-12-23, sau lời chọn trên; giám sát yêu cầu ghi, chủ kho chưa được hỏi riêng:
+  - Căn chờ chưa khớp, do chính lần nạp tạo ra và không còn tin nào, thì hoàn tác lần nạp rút cả căn, kể cả khi người đã gán dự án cho nó.
+    Nhánh chính trước hàng này cũng làm vậy.
+  - Căn chờ mang tên gọi riêng đã khớp danh mục trong dự án tệp nói, rồi người thêm tin bằng mã danh mục kèm đúng dự án ấy: tin mới gắn thẳng vào
+    căn danh mục, căn chờ không được ghi là lời của người, nên hoàn tác lần nạp gỡ dự án, phân khu và khớp của căn chờ. Tin vừa thêm giữ nguyên.
+    Đã tái hiện trên Postgres; DT-6 đóng đường này.
 
 ### Bài cũ đổi
 

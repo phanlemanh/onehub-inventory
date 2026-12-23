@@ -7,6 +7,7 @@ links:
     wiki/decisions/0029-cau-hinh-san-dua-vao-danh-tinh-va-danh-muc.md,
     wiki/decisions/0091-du-an-cho-khop.md,
     wiki/decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md,
+    wiki/decisions/0095-mot-vi-tri-mot-can.md,
   ]
 sources:
   [
@@ -16,6 +17,7 @@ sources:
     "_acceptance/du-an-cho-khop/contract.md",
     "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
     "_acceptance/nap-tep-boi-canh-va-bo-sung/contract.md",
+    "_acceptance/them-can-theo-vi-tri/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -34,6 +36,11 @@ Thêm căn bằng tay (hàng 12): mã không có trong danh mục thì «Tạo c
 nguyên văn (cắt khoảng trắng hai đầu), toà và căn đã gõ, cùng giao dịch với lần chào. Một tin đang trỏ căn chờ gắn được
 sang căn của danh mục; dòng liên kết căn chờ đóng lại, căn chờ còn nguyên
 ([0069](../decisions/0069-gan-tin-can-cho-sang-can-danh-muc.md)).
+
+Tạo từ vị trí (hàng DT-6, [0095](../decisions/0095-mot-vi-tri-mot-can.md)): bản nháp hỏi dự án, toà hay dãy, số căn; dự án và số
+căn bắt buộc, toà thì không. Cửa thêm tra đúng vị trí ấy trong danh mục và trong căn chờ của sàn trước, nên một vị trí không sinh
+căn chờ thứ hai dù mã gõ khác (`src/modules/listings/unit-place-read.ts`). Đoạn «Thêm căn bằng tay» ở trên còn đúng cho dán nhiều
+dòng và cho lời gọi không kèm dự án.
 
 Ở Bảng hàng, căn chờ hiện bằng mã và chữ toà của sàn. Đã khớp thì nó mượn của căn danh mục năm thuộc tính (hàng 3h), tên
 dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp
@@ -75,7 +82,7 @@ Lịch sử ghi «Dự án» đã đổi, không ghi tên (`src/modules/listings
 Căn do nạp tệp mang lại (hàng NT-D): căn chờ mới nhận dự án và phân khu đã chốt cho tệp, mỗi thứ kèm nguồn (`projectSource`,
 `complexSource`: sàn gõ, nhập từ tệp, máy bổ sung). Căn chờ đã có mà chưa có dự án thì nhận; căn đang ở dự án khác thì giữ
 nguyên và dòng ấy hỏi người. Phân khu chỉ sống cùng dự án: đổi hay bỏ dự án thì phân khu mất theo. Hoàn tác lần nhập trả các
-căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi. Căn chờ nằm trong toà danh mục đã có thì Bảng hàng và hồ sơ
+căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi. Căn chờ nằm trong toà mà sàn đã có căn khớp thì Bảng hàng và hồ sơ
 căn cùng hiện phân khu của danh mục; tệp ghi khác thì hồ sơ thêm «tệp ghi: …». Chữ của tệp vẫn nằm nguyên ở căn chờ
 (`src/app/(app)/inventory-view.ts`; chủ kho chọn 23/12/2026).
 
