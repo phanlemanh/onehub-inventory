@@ -18,6 +18,7 @@ export { FEE_VERSIONS_COPY, feeItemName, includedItemsLine } from "./fee-copy";
 export { ProjectField, type ProjectFieldProps } from "./project-field";
 export {
   NO_PROJECT,
+  pickOf,
   projectRefusal,
   projectToSend,
   sameProjectDraft,

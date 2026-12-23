@@ -23,6 +23,9 @@ export const ROLES_HREF = `${SETTINGS_ROUTE}/roles`;
 /** The company's admin log, read only (row 19a). */
 export const ADMIN_LOG_HREF = `${SETTINGS_ROUTE}/admin-log`;
 
+/** The brokerage's own messaging channel: connected, watched and disconnected (row ZL-1). */
+export const ZALO_HREF = `${SETTINGS_ROUTE}/zalo`;
+
 /** The locked members whose units and contacts a team lead hands over to someone working (row 18a). */
 export const HANDOVER_HREF = `${SETTINGS_ROUTE}/handover`;
 

@@ -1,0 +1,11 @@
+{"step":"code-created","at":"2026-12-23T08:25:48.762Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"connected","at":"2026-12-23T08:25:57.183Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"connected-shown","at":"2026-12-23T08:25:57.980Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"message-sent","at":"2026-12-23T08:26:39.629Z","source":"person","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"inbound-shown","at":"2026-12-23T08:26:58.109Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"service-stopped","at":"2026-12-23T08:26:58.130Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"lost-shown","at":"2026-12-23T08:28:27.825Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"reconnected","at":"2026-12-23T08:28:29.800Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"connected-shown","at":"2026-12-23T08:28:30.056Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"expired","at":"2026-12-23T08:31:36.633Z","source":"service","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}
+{"step":"notice-shown","at":"2026-12-23T08:32:30.215Z","source":"screen","adapter":"zca-js@2.4.0","env":"trial","commit":"efa15ab24cb6bc239b2e100342d35022fd49c673"}

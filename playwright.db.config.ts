@@ -2,7 +2,7 @@
 //   DB_LANE=n DB_PORT=5563 npx playwright test -c playwright.db.config.ts
 // Global setup makes the scratch database dang_nhap_e2e and seeds it; the dev server reads codes from an outbox file
 // (development only — production never writes codes anywhere). On CI through `make ci-db` (row 1s, db/scripts/ci-db.sh).
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,6 +70,8 @@ export const OUTBOX = join(tmpdir(), `onehub-e2e-db-outbox-${RUN}.jsonl`);
 // once through the real sign-in screen by the `phien` project; the browser state lives outside the repository.
 export const TEST_PERSON = `phien-thu-${RUN}@example.test`;
 export const SESSION_FILE = join(tmpdir(), `onehub-e2e-db-phien-${RUN}.json`);
+// Row ZL-1: the key the made-up Zalo service of these tests calls the product with, of this run only.
+export const SERVICE_KEY = (process.env["E2E_SERVICE_KEY"] ??= randomBytes(24).toString("hex"));
 const SUITE = /screens\.spec\.ts$/;
 const SIGN_IN_ONCE = /phien\.setup\.ts$/;
 // The role × screen suite (row 9b): the shared role door signs each role in once (`vai`), then one project per width.
@@ -133,6 +135,7 @@ export default defineConfig({
       NEXT_DIST_DIR: DIST_DIR,
       NEXT_TSCONFIG: join(TSCONFIG_DIR, "tsconfig.json"),
       AUTH_SECRET: "e2e-only-secret",
+      MESSAGING_SERVICE_KEY: SERVICE_KEY,
       LOGIN_CODE_OUTBOX: OUTBOX,
       // The permission button records its decisions for the role × screen suite (row 9b); dev builds only.
       NEXT_PUBLIC_E2E_BUTTON_RECORD: "1",

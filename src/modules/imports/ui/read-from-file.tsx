@@ -40,6 +40,7 @@ import {
   valuedRows,
   type BookSheet,
   type Shape,
+  type SheetInfo,
 } from "../shape";
 import { IMPORT_COPY as C } from "./copy";
 import { FILE_WORDS as W } from "./file-words";
@@ -139,6 +140,11 @@ interface PreviewRow {
   cells: readonly string[];
 }
 
+/** The button of a sheet: its name and its rows, or the count they are past (row NT-I). */
+const sheetWords = (s: SheetInfo) =>
+  s.exact ? C.sheetButton(s.name ?? "", s.rowCount) : C.sheetOver(s.name ?? "", s.rowCount);
+
+const LONG_WHY_ID = "trang-qua-dai-ly-do";
 const ROW_ID = "dong";
 const ACTION_ID = "tieu-de";
 
@@ -162,6 +168,10 @@ export function ReadFromFile({
   const canMerge = same.length > 0 && mergedRows <= ROW_LIMIT;
   const merged = shape.merged.length > 0;
   const named = book.filter((s) => s.name !== null).length;
+  // Row NT-I: the sheets that cannot be chosen, named in one line under the list. The open one is not among them: when
+  // its header row makes it too long, the wizard's own alert says so.
+  const cannotPick = (i: number) => info[i]!.overLimit && i !== shape.sheet;
+  const longNames = info.flatMap((s, i) => (cannotPick(i) ? [s.name ?? ""] : []));
   const pick = (i: number) => onShape({ sheet: i, headerRow: info[i]!.headerRow, merged: [] });
   const notes = useMemo(() => stepOneNotes(book, shape), [book, shape]);
 
@@ -293,12 +303,10 @@ export function ReadFromFile({
                   size="sm"
                   aria-pressed={on}
                   disabled={s.overLimit}
-                  title={s.overLimit ? C.sheetOverWhy : undefined}
+                  aria-describedby={cannotPick(i) ? LONG_WHY_ID : undefined}
                   onClick={() => pick(i)}
                 >
-                  {s.overLimit
-                    ? C.sheetOver(s.name ?? "")
-                    : C.sheetButton(s.name ?? "", s.rowCount)}
+                  {sheetWords(s)}
                 </Button>
               );
             })}
@@ -317,15 +325,19 @@ export function ReadFromFile({
               <SelectContent>
                 {info.map((s, i) => (
                   <SelectItem key={`${s.name}-${i}`} value={String(i)} disabled={s.overLimit}>
-                    {s.overLimit
-                      ? C.sheetOver(s.name ?? "")
-                      : C.sheetButton(s.name ?? "", s.rowCount)}
+                    {sheetWords(s)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
         )
+      ) : null}
+      {named > 1 && longNames.length > 0 ? (
+        // Plain text, not a tooltip: a disabled button takes neither the mouse nor the keyboard.
+        <p id={LONG_WHY_ID} data-state="trang-qua-tran" className="text-sm text-muted-foreground">
+          {C.longWhy(longNames)}
+        </p>
       ) : null}
       {canMerge || merged ? (
         <div className="flex flex-wrap items-center gap-3 text-sm" data-state="goi-y-gop">
@@ -389,7 +401,9 @@ export function ReadFromFile({
             </p>
           ))}
           {notes.errors.length > 0 ? (
-            <p className="text-muted-foreground">{W.errorsWhy()}</p>
+            <p className="text-muted-foreground">
+              {W.errorsWhy(notes.errors.some((e) => e.error === "#ERROR!"))}
+            </p>
           ) : null}
         </div>
       ) : null}

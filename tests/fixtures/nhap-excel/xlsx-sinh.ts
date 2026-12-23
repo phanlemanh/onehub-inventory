@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 
-import { deflateSync, strToU8, Zip, type ZipInputFile } from "fflate";
+import { deflateSync, strFromU8, strToU8, unzipSync, Zip, type ZipInputFile } from "fflate";
 
 export type SheetCell = string | number | null | { date: string };
 
@@ -298,3 +298,52 @@ export const manyNumbers = (n: number): (string | number)[][] => [
   ["Mã căn"],
   ...Array.from({ length: n }, (_, i) => [i + 1]),
 ];
+
+/**
+ * A workbook whose text cells sit in the shared table, the way Excel itself writes them (row NT-I): one table for every
+ * sheet, each distinct text once. The skeleton is xlsxOf's.
+ */
+export function xlsxShared(
+  sheets: readonly { name: string; rows: readonly (readonly string[])[] }[],
+): Uint8Array {
+  const files = unzipSync(xlsxOf(sheets.map((s) => ({ name: s.name, rows: [] }))));
+  const at = new Map<string, number>();
+  const indexOf = (text: string) => {
+    const known = at.get(text);
+    if (known !== undefined) return known;
+    at.set(text, at.size);
+    return at.size - 1;
+  };
+  sheets.forEach((s, i) => {
+    const rows = s.rows.map((row, r) => {
+      const cells = row.map((v, c) =>
+        v === "" ? "" : `<c r="${col(c)}${r + 1}" t="s"><v>${indexOf(v)}</v></c>`,
+      );
+      return `<row r="${r + 1}">${cells.join("")}</row>`;
+    });
+    files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+        `<sheetData>${rows.join("")}</sheetData></worksheet>`,
+    );
+  });
+  const texts = [...at.keys()].map((t) => `<si><t xml:space="preserve">${esc(t)}</t></si>`);
+  files["xl/sharedStrings.xml"] = strToU8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      `<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${texts.join("")}</sst>`,
+  );
+  const put = (part: string, before: string, tag: string) => {
+    files[part] = strToU8(strFromU8(files[part]!).replace(before, `${tag}${before}`));
+  };
+  put(
+    "[Content_Types].xml",
+    "</Types>",
+    '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>',
+  );
+  put(
+    "xl/_rels/workbook.xml.rels",
+    "</Relationships>",
+    '<Relationship Id="rIdShared" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>',
+  );
+  return zipped(files);
+}
