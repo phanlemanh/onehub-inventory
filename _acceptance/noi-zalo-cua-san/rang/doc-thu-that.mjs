@@ -24,6 +24,7 @@ const STEPS = [
   ["message-sent", "person"],
   ["inbound-shown", "screen"],
   ["service-stopped", "service"],
+  ["lost-shown", "screen"],
   ["reconnected", "service"],
   ["connected-shown", "screen"],
   ["expired", "service"],
@@ -96,6 +97,12 @@ const reds = [
     lines.filter((_, i) => i !== index("inbound-shown")),
     none,
     "is not inbound-shown",
+  ],
+  [
+    "the reconnection read while the screen still showed the old one",
+    lines.filter((l) => l.step !== "lost-shown"),
+    none,
+    "is not lost-shown",
   ],
   [
     "the screen step told by the service",

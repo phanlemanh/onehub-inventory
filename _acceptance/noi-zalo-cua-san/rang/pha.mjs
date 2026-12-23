@@ -143,6 +143,14 @@ try {
       join(dir, "src/app/api/pha-do/route.ts"),
       'export const dynamic = "force-dynamic";\nexport const GET = () => new Response("goc");\n',
     );
+    // The dev server of the copy looks at the files itself. macOS told it of a change seconds late, and minutes late when
+    // several measures ran at once (rounds 1 and 2: E5, then E2 and E5), so the break was never served.
+    edit(
+      dir,
+      "next.config.ts",
+      "const config: NextConfig = {\n",
+      "const config: NextConfig = {\n  watchOptions: { pollIntervalMs: 500 },\n",
+    );
     const r = spawnSync(
       "npx",
       ["playwright", "test", "-c", `${RANG}/playwright.config.ts`, "--grep", `${id} `],

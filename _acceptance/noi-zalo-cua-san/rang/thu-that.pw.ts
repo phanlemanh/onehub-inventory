@@ -90,9 +90,20 @@ test("thử thật", async ({ page, context, baseURL }) => {
     await expect(rowOf(page, "last-message")).not.toContainText("Chưa có", { timeout: 60_000 });
     note("inbound-shown", "screen");
 
-    await tell(guide, "Máy đang thử tự nối lại", "Đã thấy tin tới. Giờ bạn không cần làm gì, chờ khoảng hai phút.");
+    await tell(guide, "Máy đang thử tự nối lại", "Đã thấy tin tới. Giờ bạn không cần làm gì, chờ khoảng ba phút.");
     await w.kill(first);
     note("service-stopped", "service");
+    // The page keeps «Đã nối» for 90 seconds after the service falls silent. Only once it says the connection is lost
+    // can «Đã nối» on the screen come from the service that started again.
+    await until(
+      async () => {
+        await openPage(page);
+        return (await settings(page).getAttribute("data-state")) === "lost";
+      },
+      "the page never showed the lost connection",
+      4 * MINUTES,
+    );
+    note("lost-shown", "screen");
     const second = start();
     await logged(second, "connected", "reconnected", 5 * MINUTES);
     await until(

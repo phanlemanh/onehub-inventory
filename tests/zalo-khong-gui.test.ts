@@ -70,7 +70,12 @@ function breaks(files: Map<string, string>): string[] {
           say(node, "loads a module built at run time");
         if (inService && NETWORK_MODULE.test(name)) say(node, `opens the network with ${name}`);
       }
-      if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) {
+      // An address may stand before, between or after the values put into a template.
+      if (
+        ts.isStringLiteralLike(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddleOrTemplateTail(node)
+      ) {
         if (ZALO_ADDRESS.test(node.text)) say(node, "names a Zalo address");
       }
       // A declaration file only names types; it cannot open anything.
@@ -148,6 +153,18 @@ describe("no line of code sends a Zalo message", () => {
       "src/modules/messaging/planted.ts",
       'fetch("https://tt-chat1-wpa.chat.zalo.me/api/message/sms");',
       "src/modules/messaging/planted.ts:1 names a Zalo address",
+    ],
+    [
+      "a call straight to Zalo whose address ends after a value",
+      "src/modules/messaging/planted.ts",
+      "fetch(`https://${host}.chat.zalo.me/api/message/sms`);",
+      "src/modules/messaging/planted.ts:1 names a Zalo address",
+    ],
+    [
+      "a call straight to Zalo between two values, in the file that may open the network",
+      "services/zalo/src/product-client.ts",
+      "fetch(`https://${host}.chat.zalo.me/${path}`);",
+      `services/zalo/src/product-client.ts:${files.get("services/zalo/src/product-client.ts")?.split("\n").length ?? 0} names a Zalo address`,
     ],
     [
       "the network from another file of the service",
