@@ -3,7 +3,7 @@
 # config:executors. From anywhere in the repository:
 #   bash _acceptance/bang-hang-du-cot/rang/chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E10|E11|E13>
 # Every step writes down beforehand how many cases it must see pass; dem-ca.mjs is red when one is missing, skipped,
-# retried or failed, and when a name of the filter has no case. Each case carries its own red twin. E5, E6, E7, E13 need
+# retried or failed, and when a name of the filter has no case. Each case carries its own red twin. E3, E5, E6, E7, E13 need
 # this lane's Postgres (make db-up); E8 and E10 need a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -42,7 +42,10 @@ DB=(npx playwright test -c playwright.db.config.ts "tests/e2e-db/$T.spec.ts")
 case "${1:-}" in
   E1) dem 3 "thu-tu-cot|ten-cot-theo-san|goc-nhin-cu" "${UNIT[@]}" ;;
   E2) dem 2 "gia-tri-o|tang-theo-loai" "${UNIT[@]}" ;;
-  E3) dem 2 "doi-chu-giu-loc|ma-la" "${UNIT[@]}" ;;
+  E3)
+    dem 2 "doi-chu-giu-loc|ma-la" "${UNIT[@]}"
+    pwdem 1 "goc-nhin-luu-that" "${DB[@]}" --project=1440
+    ;;
   E4) dem 3 "loc-dung-gia-tri|thu-tu-danh-sach|sap-tang" "${UNIT[@]}" ;;
   # Editing on the cell exists from 1024 up; the record at all four widths.
   E5)
@@ -52,7 +55,7 @@ case "${1:-}" in
   E6) pwdem 2 "doi-loai-giu-tang|o-tang-khoa-theo-loai" "${DB[@]}" --project=1440 ;;
   E7)
     dem 2 "doc-o-dan|dan-loai-va-tang" "${UNIT[@]}"
-    pwdem 2 "dan-mot-lan|dan-dong-them-can" "${DB[@]}" --project=1440
+    pwdem 3 "dan-mot-lan|dan-khoi-cu|dan-dong-them-can" "${DB[@]}" --project=1440
     ;;
   # Three cases at four widths, the card on the two phones, the second column where it stands, then the older width test.
   E8)

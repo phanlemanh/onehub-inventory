@@ -7,13 +7,16 @@
 Đầu chủ quét danh sách để trả lời khách: «căn nào hướng Đông Nam, tầng 10 tới 20». Hôm nay phải mở từng hồ sơ mới biết. Nạp tệp xong
 thì phải soát ba thông tin ấy của cả trăm căn. Sau hàng này, ba thông tin nằm trên bảng, lọc được và sửa được tại chỗ.
 
-## 2. Hai chỗ chờ chủ kho
+## 2. Ba chỗ chờ chủ kho
 
 1. **Hỏi-1, thứ tự cột sau Đầu chủ.**
    - Lối A (khuyên): **Loại hình**, Diện tích, Phòng ngủ, **Tầng**, **Hướng**, rồi các cột cũ.
    - Lối B: Diện tích, Phòng ngủ, **Tầng**, **Hướng**, **Loại hình**, rồi các cột cũ. Đây là dạng thử đã có từ hàng 3h.
    - Vì sao A: loại hình quyết định các ô sau có nghĩa hay không (nhà phố không có Tầng), và hồ sơ căn cũng ghi Loại hình đầu tiên.
+   - Giá của A: dán khối Sheet theo thứ tự cũ thì lệch ngay từ Diện tích; B chỉ lệch sau Phòng ngủ.
 2. **Hỏi-2, dán từ Sheet vào ba cột.** Khuyên cho dán, như Diện tích và Phòng ngủ.
+3. **Hỏi-3, lọc Tầng.** Khuyên danh sách chọn, xếp theo số tầng, có ô gõ tìm. Lối kia là khoảng «từ … tới …»: tìm nhanh hơn cho
+   «tầng 10 tới 20» nhưng thêm một kiểu lọc mới cho lưới, địa chỉ và góc nhìn.
 
 ## 3. Chỗ đặt trong mã
 

@@ -44,23 +44,24 @@ câu ấy trước khi dựng.
   ô hiện đúng giá trị mà hồ sơ căn hiện: giá trị riêng, rồi danh mục, rồi máy bổ sung; không có thì ô trống. Giá trị riêng khác danh mục mang chấm
   như ô Diện tích, mở ra nói danh mục ghi gì, nguồn, và «Lấy lại danh mục» cho người được sửa. Loại hình do máy bổ sung không mang
   dấu nào trên lưới.
-- AC-3: Given P lọc cột Loại hình theo «Biệt thự» rồi lưu góc nhìn, hay chép địa chỉ, When chữ của loại ấy đổi (ví dụ thành «Nhà
+- AC-3 (cross-layer): Given P lọc cột Loại hình theo «Biệt thự» rồi lưu góc nhìn, hay chép địa chỉ, When chữ của loại ấy đổi (ví dụ thành «Nhà
   vườn») rồi mở lại góc nhìn hay địa chỉ, Then bảng vẫn ra đúng tập căn cũ và mọi chỗ hiện chữ mới. Góc nhìn và địa chỉ mang mã
   chuẩn, không mang chữ. Mã lạ trên địa chỉ bị bỏ, dải lọc nói «không áp được», không hiện mã.
-- AC-4: Given bảng có căn hướng Đông, Đông Nam, Đông Bắc và các tầng 2, 8A, 10, 15A, When P mở lọc của từng cột, Then lọc là danh sách
+- AC-4 (Tầng theo Hỏi-3): Given bảng có căn hướng Đông, Đông Nam, Đông Bắc và các tầng 2, 8A, 10, 15A, When P mở lọc của từng cột, Then lọc là danh sách
   để chọn; chọn «Đông» chỉ còn căn hướng Đông; chọn hai giá trị thì ra cả hai; cộng dồn với lọc khác. Danh sách Tầng xếp 2, 8A, 10,
   15A; Hướng và Loại hình xếp theo thứ tự của danh mục. Sắp cột Tầng cho đúng thứ tự ấy, ô trống đứng cuối cả hai chiều.
 - AC-5 (cross-layer): Given P ở máy tính, When sửa Loại hình, Tầng hay Hướng của căn A ngay trên ô, Then mở, lưu, huỷ và Hoàn tác như
   ô Diện tích: Loại hình và Hướng chọn trong danh sách có dòng «theo danh mục», Tầng gõ theo luật tầng của danh mục (gõ «07» hay
-  chữ thì ô nói lỗi, không ghi). Tải lại trang thấy giá trị mới, nguồn «Sàn gõ»; danh mục không đổi. Căn X và người không có quyền
-  sửa thì ô không mở, căn X nói lý do. Hồ sơ của căn A sửa được ba thông tin ấy ở cả bốn khổ và khớp với bảng ngay.
+  chữ thì ô nói lỗi, không ghi). Tải lại trang thấy giá trị mới, nguồn «Sàn gõ»; danh mục không đổi. Căn đã bán, căn ngừng hẳn và
+  người không có quyền sửa thì ba ô không mở, đúng như ô Diện tích cùng dòng; hai loại căn ấy nói lý do. Hồ sơ của căn A sửa được ba thông tin ấy ở cả bốn khổ và khớp với bảng ngay.
 - AC-6 (cross-layer): Given căn N, căn D, căn C và một căn hộ, When xem và bấm ô Tầng, Then chỉ căn hộ có giá trị và mở sửa được. Ô của
   N, D, C trống, không mang chấm, không mở; bấm vào thì nói lý do, riêng căn C nói cần chọn Loại hình trước. When P đổi Loại hình
   của căn A sang Nhà phố rồi đổi lại, Then ô Tầng trống ngay rồi hiện lại đúng giá trị cũ; tải lại vẫn đúng. Lọc và sắp theo Tầng
   không tính các ô trống ấy.
 - AC-7 (cross-layer; theo Hỏi-2): Given P chép một khối từ Sheet, When dán vào ba cột, Then hộp xem trước đọc từng ô theo đúng luật
-  của ô sửa; chữ loại hình nhận theo chữ đang hiện trên bảng, không kể hoa thường và dấu. Ô không đọc được, ô của căn X và ô Tầng của căn thấp tầng bị bỏ kèm
-  lý do. Khối có cả Loại hình và Tầng thì Tầng xét theo loại hình vừa dán của cùng dòng. Áp một lần, Hoàn tác một lần trả đúng giá
+  của ô sửa; chữ loại hình nhận theo chữ đang hiện trên bảng, không kể hoa thường và dấu. Ô không đọc được, ô của căn đã bán hay ngừng hẳn, ô Tầng của căn
+  thấp tầng và của căn chưa rõ loại hình bị bỏ kèm lý do. Khối có cả Loại hình và Tầng thì Tầng xét theo loại hình vừa dán của cùng dòng; loại hình dán
+  không đọc được thì xét theo loại đang có. Áp một lần, Hoàn tác một lần trả đúng giá
   trị và nguồn trước khi dán. Dán vào dòng thêm căn ở cuối bảng vẫn bỏ ba cột và nói tên chúng, như Diện tích hôm nay.
 - AC-8: Bốn khổ 360, 414, 1024, 1440, sáng và tối: ở 1440, từ Căn tới Về tay nằm trọn trong màn đầu cả khi cột thứ hai mở lẫn gập;
   chữ và chấm của ba cột không bị cắt, không đè nhau; trang không cuộn ngang ngoài lưới; thẻ căn trên điện thoại giữ nguyên; cột
@@ -112,8 +113,9 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
 
 ## Notes
 
-- Dán nhiều cột đi theo thứ tự cột đang hiện. Tệp Sheet xếp theo thứ tự cũ sẽ lệch từ chỗ có cột mới; từ Căn tới Đầu chủ không lệch.
-  Hộp xem trước cho thấy trước khi ghi.
+- Dán nhiều cột đi theo thứ tự cột đang hiện, nên khối Sheet xếp theo thứ tự cũ sẽ lệch từ chỗ có cột mới; từ Căn tới Đầu chủ
+  không lệch. Lối khuyên của Hỏi-1 lệch ngay từ Diện tích: «Diện tích 72, Phòng ngủ 2» thành Loại hình 72 (bị bỏ) và Diện tích 2.
+  Lối kia chỉ lệch sau Phòng ngủ. Hộp xem trước nêu tên cột đích trước khi ghi (E7).
 - Kỳ vọng cũ sẽ đổi vì có thêm ba cột (ghi từng dòng ở `rang/mien-ky-vong.json` khi dựng):
   - `tests/loc-loi-thuong.test.ts`: danh sách cột đầy đủ và bảng ghim cách ghi địa chỉ thêm ba dòng;
   - `tests/e2e/loc-loi-thuong.spec.ts`: ca dùng `?columns=five` để dựng «cột người xem không có» phải dựng bằng cách khác, giữ
