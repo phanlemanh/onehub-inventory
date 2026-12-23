@@ -63,9 +63,12 @@ const PAIRS = [
   },
   {
     eval: "E4",
-    name: "thêm «lk» vào bảng",
+    name: "chuyển «lk» từ danh sách để ngoài vào bảng",
     red: "word outside the table was read: LK",
-    edits: [[`${IMPORTS}/shared-words.ts`, '    villa: "Single', '    lk: "Townhouse",\n    villa: "Single']],
+    edits: [
+      [`${IMPORTS}/shared-words.ts`, '    villa: "Single', '    lk: "Townhouse",\n    villa: "Single'],
+      [`${IMPORTS}/shared-words.ts`, '    "lk",\n', ""],
+    ],
   },
   {
     eval: "E4",
