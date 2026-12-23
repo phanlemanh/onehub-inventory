@@ -36,7 +36,7 @@ evals:
     ref: config:executors.design.ui_check
     cmd: config:executors.design.ui_check
     layer: ui-observed
-    paths: [src/modules/imports/ui/file-words.ts, src/modules/imports/ui/read-from-file.tsx]
+    paths: [src/modules/imports/ui/file-words.ts, src/modules/imports/ui/read-from-file.tsx, tests/e2e/nhap-tep-loi-excel-moi.spec.ts]
     steps:
       - "Open _acceptance/nap-tep-loi-excel-moi/evidence/e4-1-loi-moi-1440.png and evidence/e4-2-loi-moi-1024-toi.png: step 1 of the import screen after a file with #SPILL!, #CALC! and #UNKNOWN! cells was read, every such cell within the first ten rows, light at 1440 and dark at 1024. Both images come from one run of `bash _acceptance/nap-tep-loi-excel-moi/rang/chay.sh anh` at the graded commit, on /proto/nap-tep-chon-tep-ro (the real ImportWizard); the run also checks axe on both and is red on a violation."
       - "Read the marked cells in the preview table and the notes under it; answer each question of this eval from the images only."
