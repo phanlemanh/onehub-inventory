@@ -358,6 +358,13 @@ const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
   ...(before.deposit ? { deposit: true } : {}),
 });
 
+/**
+ * A formula's error stays as it was read whatever a rule of its row says (row NT-H, AC-1): it is no word of the file, so
+ * nothing is asked about it, and the import's record keeps it. A rule that writes over a cell already read asks this first,
+ * unless only a cell with a value or a split can reach it.
+ */
+const isErrorCell = (cell: CellMark) => cell.why === FORMULA_ERROR_MARK.why;
+
 /** A row's note and signal, as its outcome carries them. */
 function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "proposal"> {
   const note = noteOf(row);
@@ -574,7 +581,8 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       } else if (ctx.listed.has(id)) {
         fate = "listed";
         for (let i = 0; i < row.length; i += 1)
-          if (i !== unitAt && (raw[i] ?? "").trim() !== "") row[i] = asksAs("already-listed");
+          if (i !== unitAt && (raw[i] ?? "").trim() !== "" && !isErrorCell(row[i]!))
+            row[i] = asksAs("already-listed");
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
@@ -594,9 +602,10 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       sold.cells += row.filter((c) => c.split?.signal === "sold").length;
       if (against) sold.against.push(r);
       // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
-      // row's own status cell asks, for that row alone (Q11).
+      // row's own status cell asks, for that row alone (Q11). A formula's error there asks nothing: the proposal, not taken,
+      // still names the row among those against it.
       if (choices.proposals?.sold === true && against) {
-        if (statusAt >= 0) {
+        if (statusAt >= 0 && !isErrorCell(row[statusAt]!)) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);

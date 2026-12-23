@@ -207,6 +207,27 @@ describe("nap-tep-loi-excel-moi (E2)", () => {
     }
   });
 
+  it("(6) an error in the status, «đã bán», another reason: after a yes the row is still told as not taken, and nothing asks about the error", async () => {
+    const rows = [
+      ["Mã căn", "Pháp lý", "Trạng thái", "Lý do ngừng"],
+      ["C-1", "Sổ hồng / đã bán", "#SPILL!", "Chủ đổi ý"],
+      ["C-2", "Sổ hồng", "Đang bán", ""],
+    ];
+    await read("loi.csv", csv(rows));
+    const next = () => screen.getByRole("button", { name: new RegExp(`^${C.next}`) });
+    for (let i = 0; i < 2; i += 1) await act(async () => fireEvent.click(next()));
+    const told = C.againstRow(0, "Trạng thái", "#SPILL!");
+    expect(document.body.textContent).toContain(told);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: C.acceptProposal })));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: C.acceptProposal }).getAttribute("aria-pressed"),
+      ).toBe("true"),
+    );
+    expect(document.body.textContent).toContain(told);
+    expect(document.body.textContent).not.toContain(C.againstCell);
+  });
+
   it("(5) a file with no error has no note", async () => {
     await read("gon.csv", csv(rowsWith([])));
     expect(notes()).toBeNull();

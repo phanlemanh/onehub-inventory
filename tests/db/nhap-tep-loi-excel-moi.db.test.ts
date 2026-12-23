@@ -245,6 +245,51 @@ describe("nap-tep-loi-excel-moi (E3)", () => {
     });
   });
 
+  it("(7) an error in the status, «đã bán», another reason in the file: the sale accepted is not taken, the reason stands, and the record keeps the error", async () => {
+    const e = await setUp("ly_do");
+    const r = await applyCsv(
+      e,
+      [
+        ["Mã căn", "Pháp lý", "Trạng thái", "Lý do ngừng"],
+        ["ZZ-01", "Sổ hồng / đã bán", "#SPILL!", "Chủ đổi ý"],
+        ["ZZ-02", "Sổ hồng", "Đang bán", ""],
+      ],
+      { ...NO_CHOICES, proposals: { sold: true }, cells: { [cellKey(0, 2)]: { value: "Hold" } } },
+    );
+    expect(
+      r.kept.filter((k) => k.header === "Trạng thái").map((k) => [k.row, k.raw, k.why]),
+      "the record of the import lost the error",
+    ).toEqual([[0, "#SPILL!", "formula-error"]]);
+    const { rows } = await e.w.db.owner.query<{ status: string; reason: string | null }>(
+      `select standard_status as status, withdrawn_reason as reason from listings
+        where id::text = any($1) order by array_position($1, id::text)`,
+      [[listingIdOf(r.id, 0), listingIdOf(r.id, 1)]],
+    );
+    expect(rows).toEqual([
+      { status: "Incomplete", reason: "owner_changed_mind" },
+      { status: "Active", reason: null },
+    ]);
+    expect((await rowsWithAnError(e)).found, "an error is written past the record").toEqual({
+      "public.import_runs": 1,
+    });
+  });
+
+  it("(8) an error on a row whose unit has an open listing: no listing, and the record says it is an error", async () => {
+    const e = await setUp("da_co_tin");
+    await applyCsv(e, [HEAD, ["ZZ-01", "4650000000", "70,5"]]);
+    const r = await applyCsv(e, [
+      HEAD,
+      ["ZZ-01", "#SPILL!", "71,5"],
+      ["ZZ-02", "4750000000", "72,5"],
+    ]);
+    expect([...r.listings.keys()]).toEqual([3]);
+    expect(
+      r.kept.filter((k) => k.row === 0 && k.raw.startsWith("#")).map((k) => [k.header, k.why]),
+      "the record of the import calls the error something else",
+    ).toEqual([["Giá chào", "formula-error"]]);
+    expect((await rowsWithAnError(e)).found).toEqual({ "public.import_runs": 1 });
+  });
+
   it("(4) control, green before this row too: an old import that kept #SPILL! as text gives no value when read again", async () => {
     const e = await setUp("doc_lai");
     const r = await applyCsv(e, [

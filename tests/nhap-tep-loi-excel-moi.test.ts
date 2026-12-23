@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import type { LLMClient } from "@/ai/llm";
 import {
+  cellKey,
   contextAt,
   formulaErrorsOf,
   guessContexts,
@@ -19,11 +21,12 @@ import {
   settledOf,
   type Choices,
   type ContextNames,
+  type ImportContext,
   type LayerView,
   type UnitFound,
 } from "@/modules/imports";
 import { richErrors } from "@/modules/imports/rich-errors";
-import { requestOf } from "@/modules/imports/suggest";
+import { suggestFrom } from "@/modules/imports/suggest";
 import { FILE_WORDS } from "@/modules/imports/ui/file-words";
 import { pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
 
@@ -441,8 +444,53 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
     expect(c.column.target).toEqual({
       newField: { name: "Loại x", kind: "single_select", options: ["L2x", "L1x"] },
     });
-    expect(JSON.stringify(requestOf([c.column], c.rows))).not.toContain(e.replace("!", ""));
   });
+
+  /** The words of the one request a guess sends for this file, read at the client: what leaves the machine. */
+  const sentFor = async (e: string) => {
+    const headers = ["Mã căn", "Giá chào", "Diện tích", "Loại x", "Số x"];
+    const rows = codes.map((c, i) => [
+      c,
+      `46500000${10 + i}`,
+      `${50 + i},5`,
+      i === 5 ? e : i % 2 ? "view hồ" : "view sông",
+      // Its examples go out as written, so one more of any kind shows; words go out as one mark, an error among them.
+      i === 5 ? e : i % 2 ? "15" : "25",
+    ]);
+    const sent: string[] = [];
+    const parse = async (params: { messages: { content: string }[] }) => {
+      sent.push(params.messages[0]!.content);
+      return { stop_reason: "end_turn", parsed_output: { columns: [] }, usage: {} };
+    };
+    await suggestFrom(
+      { columns: matchColumns(headers, LAYER, NO_CHOICES, rows), layer: LAYER },
+      rows,
+      {
+        client: () => ({ messages: { parse } }) as unknown as LLMClient,
+        log: () => {},
+        timeoutMs: 1000,
+      },
+    );
+    expect(sent, "the file asks nothing, so nothing is measured").toHaveLength(1);
+    return sent[0]!;
+  };
+
+  it.each([...NEW, "#REF!"])(
+    "what is sent to Claude for a column with %s: as if it were empty",
+    async (e) => {
+      const { columns } = JSON.parse(await sentFor("")) as {
+        columns: { header: string; values: string[] }[];
+      };
+      // Control: the request does carry both columns, with examples of them.
+      expect(columns.map((c) => [c.header, c.values])).toEqual([
+        ["Loại x", ["[chữ]"]],
+        ["Số x", ["25", "15"]],
+      ]);
+      const sent = await sentFor(e);
+      expect(sent).not.toContain(e.slice(0, 5));
+      expect(JSON.parse(sent)).toEqual({ columns });
+    },
+  );
 
   it("a column with nothing but errors: no choice, no question, every error kept", () => {
     const c = column("Loại x", Array(20).fill("#SPILL!"));
@@ -594,4 +642,103 @@ describe("E1 (12): an error in the status cell of a row that says the unit is so
     expect(t.cells[0]![2]).toEqual(ERROR_MARK);
     expect(t.rows[0]!.statusTaken).toBeUndefined();
   });
+});
+
+// Every rule that writes over a cell once it was read (table.ts), each on a row where it does so, and an error put into
+// each cell of that row in turn: it stays an error, nothing asks about it, and the import's record keeps it.
+describe("E1 (13): no rule of a row writes over an error", () => {
+  const headers = ["Mã căn", "Pháp lý", "Loại hình", "Trạng thái", "Lý do ngừng", "Giá chào"];
+  const PLAIN = ["LL-1", "Sổ hồng", "Chung cư", "Đang bán", "", "4650000000"];
+  const SOLD: Partial<Choices> = { proposals: { sold: true } };
+  interface Rule {
+    row: string[];
+    /** The cell the rule writes over when the row holds no error, and the reason it leaves there. */
+    fires: [col: number, why: string];
+    choices?: Partial<Choices>;
+    before?: string[];
+    listed?: boolean;
+    contexts?: ImportContext[];
+  }
+  const RULES: Record<string, Rule> = {
+    "a note with no field to go to": {
+      row: PLAIN.with(2, "Chung cư, view sông"),
+      fires: [2, "unknown-value"],
+    },
+    "Ngừng hẳn without a reason": { row: PLAIN.with(3, "Ngừng hẳn"), fires: [3, "status-needs"] },
+    "the unit stands on a row before": { row: PLAIN, before: PLAIN, fires: [0, "duplicate-unit"] },
+    "the unit has an open listing": { row: PLAIN, listed: true, fires: [5, "already-listed"] },
+    "sold, and the status says otherwise": {
+      row: PLAIN.with(1, "Sổ hồng, đã bán"),
+      choices: SOLD,
+      fires: [3, "proposal-against"],
+    },
+    "sold, and the reason says otherwise": {
+      row: PLAIN.with(1, "Sổ hồng, đã bán").with(3, "").with(4, "Chủ đổi ý"),
+      choices: SOLD,
+      fires: [3, "proposal-against"],
+    },
+    "a kind that differs from what the file is about": {
+      row: PLAIN,
+      contexts: [{ scope: "file", source: "person", propertySubType: "Townhouse" }],
+      fires: [2, "context-differs"],
+    },
+  };
+  const marked = (rule: Rule, row: string[], choices: Partial<Choices> = {}) => {
+    const other = ["LL-2", "Sổ hồng", "Chung cư", "Đang bán", "", "4650000000"];
+    const rows = [...(rule.before ? [rule.before] : []), row, other];
+    const m = markTable(
+      { headers, rows },
+      {
+        layer: LAYER,
+        today: "2026-12-22",
+        units: new Map(
+          ["ll-1", "ll-2"].map((c): [string, UnitFound] => [
+            c,
+            { kind: "catalog", via: "catalog", unitKeys: [`k-${c}`] },
+          ]),
+        ),
+        listed: new Set(rule.listed ? ["k-ll-1"] : []),
+        ...(rule.contexts ? { about: { contexts: rule.contexts } } : {}),
+      },
+      { ...NO_CHOICES, ...rule.choices, ...choices },
+    );
+    return { m, rows, r: rule.before ? 1 : 0 };
+  };
+
+  describe.each(Object.entries(RULES))("%s", (_, rule) => {
+    it("control: with no error the rule writes over a cell", () => {
+      const { m, r } = marked(rule, rule.row);
+      expect(m.cells[r]![rule.fires[0]]!.why).toBe(rule.fires[1]);
+    });
+
+    it.each(headers.slice(1).map((h, i): [string, number] => [h, i + 1]))(
+      "an error in %s",
+      (_h, col) => {
+        for (const e of ["#SPILL!", "#REF!"]) {
+          const { m, rows, r } = marked(rule, rule.row.with(col, e));
+          expect(m.cells[r]![col]).toEqual(ERROR_MARK);
+          expect(keptCellsOf(m, rows)).toContainEqual({ row: r, col, why: "formula-error" });
+          expect(formulaErrorsOf(m, rows).cells).toBe(1);
+          expect(JSON.stringify(m.questions)).not.toContain(e);
+        }
+      },
+    );
+  });
+
+  it.each([...NEW, "#REF!"])(
+    "%s in the status, «đã bán», another reason in the file: not taken, not asked, still told as against",
+    (e) => {
+      const rule = RULES["sold, and the reason says otherwise"]!;
+      // With no answer, and with one a person could have given the row when the error was asked about.
+      for (const cells of [undefined, { [cellKey(0, 3)]: { value: "Withdrawn" } }]) {
+        const { m } = marked(rule, rule.row.with(3, e), cells ? { cells } : {});
+        expect(m.rows[0]!.statusTaken).toBeUndefined();
+        expect(m.cells[0]![4]!.value).toBe("owner_changed_mind");
+        expect(m.questions.filter((q) => q.kind !== "status-proposal")).toEqual([]);
+        expect(m.questions).toEqual([
+          { kind: "status-proposal", signal: "sold", rows: [0], cells: 1, against: [0] },
+        ]);
+      }
+    },
+  );
 });

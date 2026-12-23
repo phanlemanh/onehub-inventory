@@ -182,5 +182,53 @@
   "to": "statusText !== \"\" ? row[statusAt]",
   "says": "(6) an error in the status",
   "why": "an error in the status cell is a word against the sale word"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": " && !isErrorCell(row[i]!)",
+  "to": "",
+  "says": "the unit has an open listing > an error in",
+  "why": "an error on a row already listed is a question of that row"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/table.ts",
+  "from": " && !isErrorCell(row[statusAt]!)",
+  "to": "",
+  "says": "sold, and the reason says otherwise > an error in",
+  "why": "an error is asked about when the reason is against the sale word"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/table.ts",
+  "from": " && !isErrorCell(row[statusAt]!)",
+  "to": "",
+  "says": "(6) an error in the status",
+  "why": "the screen asks about an error once the sale is accepted"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/table.ts",
+  "from": " && !isErrorCell(row[statusAt]!)",
+  "to": "",
+  "says": "(7) an error in the status",
+  "why": "the record loses the error when the reason is against the sale word"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/table.ts",
+  "from": " && !isErrorCell(row[i]!)",
+  "to": "",
+  "says": "(8) an error on a row whose unit",
+  "why": "the record says already listed where the cell is an error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/send-rule.ts",
+  "from": ".filter((c) => c !== \"\" && !isFormulaError(c))",
+  "to": ".filter((c) => c !== \"\")",
+  "says": "what is sent to Claude for a column with",
+  "why": "a cell with an error is an example sent"
  }
 ]
