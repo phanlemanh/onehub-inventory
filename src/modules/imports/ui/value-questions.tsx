@@ -250,6 +250,8 @@ function splitGroupsOf(marked: MarkedTable, rows: readonly (readonly string[])[]
       const raw = rows[r]?.[j] ?? "";
       // The sale words as written join the key: «đã bán T11» is shown going to the proposal, not hidden behind «đã bán».
       const sale = saleTextsOf(raw, cell.split);
+      // A cell that holds only «no data» gives nothing to any place: there is no line to show for it.
+      if (cell.split.read === "" && cell.split.note.length === 0 && sale.length === 0) return;
       const key = JSON.stringify([j, cell.split.read, cell.split.note, sale]);
       const known = groups.get(key);
       groups.set(
@@ -308,6 +310,8 @@ function SplitBox({ group: g, column }: { group: SplitGroup; column: ColumnMatch
       <ul className="flex flex-col gap-1 text-sm">
         {g.read ? (
           <li className="wrap-break-word">{C.partTo(g.read, fieldNameOf(column))}</li>
+        ) : g.note.length > 0 ? (
+          <li className="wrap-break-word">{C.fieldBlank(fieldNameOf(column))}</li>
         ) : null}
         {g.note.map((part, i) => (
           <li key={`note-${i}`} className="text-muted-foreground wrap-break-word">

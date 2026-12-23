@@ -1,7 +1,7 @@
 ---
 type: entity
 title: Unit (Căn)
-links: [ontology/entities/Unit.yaml]
+links: [ontology/entities/Unit.yaml, wiki/decisions/0088-can-khong-co-day.md]
 sources: [onehub-quy-hang/CONTEXT.md, "https://dd.reso.org/DD2.1/Property/"]
 summary: căn trong danh mục dùng chung
 ---
@@ -14,6 +14,11 @@ Vật thể trong danh mục dùng chung: dự án → phân khu → toà → tr
 Trường theo RESO `Property`; RESO không có tài nguyên riêng cho căn.
 
 ## Rules
+
+Dự án, phân khu, dãy là các cấp quy hoạch, có thì ghi (luật `unit-without-row`, hàng DT-9). Căn thấp tầng hay đất có thể
+không thuộc dãy nào; khi ấy `buildingKey` và `buildingName` cùng trống và căn đứng ở cấp sâu nhất đã biết: phân khu, không
+có thì dự án. Căn hộ luôn có toà. Danh mục chung hôm nay chỉ giữ nhà trong dự án; nhà ngoài dự án nhận biết bằng địa chỉ và
+là việc của hàng riêng. Vì sao: [quyết định 0088](../decisions/0088-can-khong-co-day.md).
 
 Loại hình chỉ gồm bốn cặp `PropertyType` / `PropertySubType` đã chốt. Khi chuyển mô-đun danh mục cần chốt: toà có ánh xạ
 tài nguyên `Building` mới ở DD 2.1 không, và căn cho thuê có dùng `Residential Lease` không.
@@ -54,7 +59,8 @@ Residence`) và `Land` (đất nền, `Unimproved Land`). Mỗi loại khai lu�
 ## Where in the code
 
 `src/modules/catalog/`, bảng `catalog_units` (`db/migrations/007_danh_muc_nhu_invest.sql`; bốn cột thấp tầng ở
-`db/migrations/033_can_thap_tang.sql`; mười cột đất và đường ở `db/migrations/055_dat_duong_danh_muc.sql`). Bộ trường
+`db/migrations/033_can_thap_tang.sql`; mười cột đất và đường ở `db/migrations/055_dat_duong_danh_muc.sql`; căn trống toà và hai khoá trỏ thẳng tới dự án,
+phân khu ở `db/migrations/068_can_khong_co_day.sql`). Bộ trường
 của ba loại con sinh thành `UNIT_FIELD_SETS` ở `src/generated/display.ts` (`tools/design_codegen.py`), hàm `isApartment`,
 `isLowRise`, `isLand` ở `src/generated/ontology.ts`. Mã căn hiện ra: `unitCodeOf` và `pendingCodeOf` ở `src/modules/listings/inventory-data.ts`; tìm theo
 mã: `findByCode` và `searchSuggestions` ở `src/modules/listings/ui/inventory-rows.ts`.
@@ -65,4 +71,5 @@ Lấy từ từ vựng của Quỹ hàng khi dựng kho, 09/11/2026. Hàng 7d (1
 thấp tầng và luật ghép loại thấp tầng với loại nhà RESO, cùng bốn cột không bắt buộc của chúng trong `catalog_units` (chủ kho chọn
 11/12); lần nạp danh mục điền chúng ở NT-G. Hàng DT-4 (18/12/2026): thêm đất, đường, số nhà, khái niệm địa chỉ
 và ba loại con kèm bộ trường, cùng mười cột không bắt buộc của chúng trong `catalog_units`. Hàng BH-2 (19/12/2026): ghi hai luật
-mã căn `unit-code-shown` và `unit-code-finds`; thêm chỉ mục mã riêng theo căn (`db/migrations/060_chi_muc_ma_rieng_theo_can.sql`).
+mã căn `unit-code-shown` và `unit-code-finds`; thêm chỉ mục mã riêng theo căn (`db/migrations/060_chi_muc_ma_rieng_theo_can.sql`). Hàng DT-9 (22/12/2026):
+căn thấp tầng và đất được trống dãy, luật `unit-without-row`.

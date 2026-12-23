@@ -97,7 +97,13 @@ rules:
       it does not read go to the listing's note in order, and a sale word becomes a proposal; no character of the cell is
       lost. An own yes-or-no field reads the yes-or-no word, with the words of the field's name that follow it
       (the marks of the name aside); a sale word alone after them is the sale word of the cell, even without a separator,
-      unless a no word right before it denies it; any other text goes to the note, or the cell asks as a whole. A cell with no
+      unless a no word right before it denies it; any other text goes to the note, or the cell asks as a whole. Words that
+      say the same answer again right after it («chưa có», «đã có rồi») belong to the answer. A no keeps its whole phrase in
+      the note, so the note never says the opposite of the cell («chưa cọc»). A cell that starts with «đã» and the word of a
+      deal the field's name does not have («đã cọc», «đã thuê») gives no answer: the field stays empty and the cell goes
+      whole to the note. A way of writing «no data» («N/A», «n.a.», «NA») is an empty cell, never a no. A word written with
+      accents is only itself: «đá», «cổ», «bẩn» are never «đã», «có», «bán», in an answer, a field's name, a deal or a sale;
+      a text with no accents at all is read by its bare letters. A cell with no
       separator, or of one meaning, reads exactly as before the split, except a yes-or-no cell, above.
     implemented_in: src/modules/imports/split-cell.ts
   - id: split-keeps-personal-whole

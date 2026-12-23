@@ -117,7 +117,7 @@ describe("the step of values shows the sale words of a yes-or-no cell going to t
 
   it("sale words a no word denies stay in the note and make no proposal: «chưa sold»", async () => {
     await openCell("chưa sold");
-    expect(linesOf()).toEqual([C.partTo("chưa", FIELD), C.partTo("sold", C.toNote)]);
+    expect(linesOf()).toEqual([C.partTo("chưa", FIELD), C.partTo("chưa sold", C.toNote)]);
     expect(document.querySelectorAll('[data-slot="de-xuat"]')).toHaveLength(0);
   });
 });

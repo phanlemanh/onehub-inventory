@@ -269,8 +269,9 @@ export async function addListing(
   // Row DT-7, S4 round 4: a wrong typed value is refused before anything is written; a code typed by hand makes its
   // pending unit below, and a refusal after it would leave that unit behind (withCompany commits a returned outcome).
   if (!typedAttributesFit(body.unitAttributes)) return { kind: "invalid", why: "unit-attribute" };
-  // First of all, so a press that has to come again has done nothing yet, and before the project and the unit this writes: a pass that matches many units (an import) takes them in this order,
-  // and an open listing it makes at this moment is then seen below (row NT-D, company-config match-hold.ts).
+  // First of all, so a press that has to come again has done nothing yet, and before the project and the unit this
+  // writes: a pass that matches many units (an import) takes them in this order, and an open listing it makes at this
+  // moment is then seen below (row NT-D, company-config match-hold.ts).
   await holdMatches(c, "press");
   const name = await keeperName(c, keeper, who.userId);
   if (!name) return { kind: "invalid", why: "keeper" };

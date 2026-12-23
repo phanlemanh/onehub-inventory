@@ -52,11 +52,11 @@ export interface UnitErrorReport {
   basis: string;
 }
 
-/** The report, one fact per line; «Ghi chú» only when the person gave a basis. */
+/** The report, one fact per line; no building line for a unit in no building, «Ghi chú» only when the person gave a basis. */
 export function unitErrorReport(r: UnitErrorReport): string {
   const lines = [
     reportTitle(r.reportLabel, r.unitLabel, r.unitNumber),
-    `${r.buildingLabel}: ${r.building}`,
+    ...(r.building.trim() === "" ? [] : [`${r.buildingLabel}: ${r.building}`]),
     `${r.subdivisionLabel}: ${r.subdivision}`,
     `Thuộc tính: ${r.field}`,
     `Đang hiện: ${r.shown}`,
