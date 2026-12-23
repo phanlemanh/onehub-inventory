@@ -202,16 +202,27 @@ function laterMigrations(root: string): { file: string; sql: string }[] {
     .map((file) => ({ file, sql: readFileSync(join(root, "db/migrations", file), "utf8") }));
 }
 
+/** Each `add column` or `drop column` of the text on one of `tables`, in order; one statement may hold several (066). */
+function columnChanges(
+  sql: string,
+  tables: readonly string[],
+): { table: string; add: boolean; column: string; clause: string }[] {
+  const statement = new RegExp(`alter table (${tables.join("|")})\\s([^;]*);`, "gi");
+  const change = /^\s*(add|drop) column (?:if (?:not )?exists )?([a-z_]+)/i;
+  return [...sql.matchAll(statement)].flatMap((m) =>
+    m[2]!.split(/,(?=\s*(?:add|drop|alter)\s)/i).flatMap((clause) => {
+      const c = change.exec(clause);
+      return c ? [{ table: m[1]!, add: c[1]!.toLowerCase() === "add", column: c[2]!, clause }] : [];
+    }),
+  );
+}
+
 /** Columns of one layer table once every migration ran: its create in 010, then each later add or drop, in order. */
 function tableColumns(sql: string, later: { sql: string }[], table: string): string[] {
   const cols = new Set(columnsOf(sql, table));
-  const change = new RegExp(
-    `alter table ${table} (add|drop) column (?:if (?:not )?exists )?([a-z_]+)`,
-    "g",
-  );
-  for (const m of later.flatMap((l) => [...l.sql.matchAll(change)]))
-    if (m[1] === "add") cols.add(m[2]!);
-    else cols.delete(m[2]!);
+  for (const c of later.flatMap((l) => columnChanges(l.sql, [table])))
+    if (c.add) cols.add(c.column);
+    else cols.delete(c.column);
   return [...cols];
 }
 
@@ -220,15 +231,11 @@ function tableColumns(sql: string, later: { sql: string }[], table: string): str
  * holds on the table as all migrations leave it.
  */
 function laterComputed(sql: string, later: { file: string; sql: string }[]): string[] {
-  const tables = Object.values(TABLE_OF).join("|");
-  const add = new RegExp(
-    `alter table (${tables}) add column (?:if not exists )?([a-z_]+)[^;]*?generated always as \\(`,
-    "gi",
-  );
   return later.flatMap(({ file, sql: text }) =>
-    [...text.matchAll(add)]
-      .filter((m) => tableColumns(sql, later, m[1]!).includes(m[2]!))
-      .map((m) => `a computed column exists: ${m[1]}.${m[2]} (${file})`),
+    columnChanges(text, Object.values(TABLE_OF))
+      .filter((c) => c.add && /generated always as \(/i.test(c.clause))
+      .filter((c) => tableColumns(sql, later, c.table).includes(c.column))
+      .map((c) => `a computed column exists: ${c.table}.${c.column} (${file})`),
   );
 }
 
@@ -336,6 +343,39 @@ describe("migration 010 matches the model and keeps the fence (E16)", () => {
     try {
       expect(migrationFailures(dir).join("\n")).toMatch(
         /^columns differ from CompanyLabel: .*secret_notes.* vs /m,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Row NT-D: migration 066 adds three columns in one statement; each of them is read, not the first alone.
+  it("break: the second column of one statement, without its property, is named", () => {
+    const dir = copyWith((m) =>
+      writeFileSync(
+        join(m, "999_thu.sql"),
+        "alter table company_labels\n  drop column if exists khong_co,\n  add column secret_notes numeric(10, 2);\n",
+      ),
+    );
+    try {
+      expect(migrationFailures(dir).join("\n")).toMatch(
+        /^columns differ from CompanyLabel: .*secret_notes.* vs /m,
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("break: a computed column that comes second in one statement is named", () => {
+    const dir = copyWith((m) =>
+      writeFileSync(
+        join(m, "999_thu.sql"),
+        "alter table company_labels\n  add column a_note text,\n  add column twice text generated always as (coalesce(label, '') || label) stored;\n",
+      ),
+    );
+    try {
+      expect(migrationFailures(dir)).toContain(
+        "a computed column exists: company_labels.twice (999_thu.sql)",
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -51,6 +51,14 @@ properties:
       the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare
       prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are
       refused as a changed table and the person opens the file again.
+  contexts:
+    type: json
+    required: true
+    display: none
+    description: >-
+      What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts
+      (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its
+      rows by them. Empty when nothing was settled.
 
 rules:
   - id: no-cell-lost
@@ -178,9 +186,6 @@ rules:
     functions:
       - src/modules/imports/guess.ts#sureMeasure
       - src/modules/imports/guess.ts#measureNamed
-
-# Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
-# its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).
 
 code:
   model: src/modules/imports/

@@ -1,0 +1,44 @@
+# Lines of older tests this row may change (E16): source, file, the old line. Read by bai-cu.py.
+# contract: the table «Bài cũ đổi» in the Notes of contract.md. ledger: beyond it, the reason is in decisions.jsonl.
+contract	tests/db/nhap-excel.db.test.ts	expect(columns.size).toBe(20);
+contract	tests/nap-tep-ai-man.test.tsx	expect(s.asks).toEqual([s.previews[0]]);
+contract	tests/db/bang-quyen.db.test.ts	const DB_CELLS = 580; // row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+contract	tests/nap-tep-ai-man.test.tsx	// The table and the person's choices, the same body the preview read: no list of columns goes up (AC-1).
+ledger	tests/lop-rieng-ontology.test.ts	const change = new RegExp(
+ledger	tests/lop-rieng-ontology.test.ts	`alter table ${table} (add|drop) column (?:if (?:not )?exists )?([a-z_]+)`,
+ledger	tests/lop-rieng-ontology.test.ts	"g",
+ledger	tests/lop-rieng-ontology.test.ts	);
+ledger	tests/lop-rieng-ontology.test.ts	for (const m of later.flatMap((l) => [...l.sql.matchAll(change)]))
+ledger	tests/lop-rieng-ontology.test.ts	if (m[1] === "add") cols.add(m[2]!);
+ledger	tests/lop-rieng-ontology.test.ts	else cols.delete(m[2]!);
+ledger	tests/lop-rieng-ontology.test.ts	const tables = Object.values(TABLE_OF).join("|");
+ledger	tests/lop-rieng-ontology.test.ts	const add = new RegExp(
+ledger	tests/lop-rieng-ontology.test.ts	`alter table (${tables}) add column (?:if not exists )?([a-z_]+)[^;]*?generated always as \\(`,
+ledger	tests/lop-rieng-ontology.test.ts	"gi",
+ledger	tests/lop-rieng-ontology.test.ts	);
+ledger	tests/lop-rieng-ontology.test.ts	[...text.matchAll(add)]
+ledger	tests/lop-rieng-ontology.test.ts	.filter((m) => tableColumns(sql, later, m[1]!).includes(m[2]!))
+ledger	tests/lop-rieng-ontology.test.ts	.map((m) => `a computed column exists: ${m[1]}.${m[2]} (${file})`),
+contract	tests/nhap-excel-ontology.test.ts	expect(columns.size).toBe(20);
+contract	tests/db/bang-quyen.db.test.ts	// caller): thirty-two.
+contract	tests/db/bang-quyen.db.test.ts	expect(r.scanned).toBe(32);
+contract	tests/db/du-an-cho-khop.db.test.ts	const d = doors(w);
+contract	tests/db/du-an-cho-khop.db.test.ts	// The match has read its units and found their catalog units; a colleague saves; then the match writes.
+contract	tests/db/du-an-cho-khop.db.test.ts	const choice =
+contract	tests/db/du-an-cho-khop.db.test.ts	to === "made" ? { newSubdivisionName: `Khu Z ${n}` } : { subdivisionKey: y };
+contract	tests/db/du-an-cho-khop.db.test.ts	expect((await d.assign("LA", { ids: [moved], ...choice })).status).toBe(200);
+contract	tests/support/customer-output.ts	const kind = five("propertySubType") as keyof typeof w.subType | null;
+contract	tests/support/customer-output.ts	* five on a unit whose listing has its own. On the wide bases when none are given.
+contract	tests/support/customer-output.ts	const [first, ...rest] = values.map((v) =>
+contract	tests/support/customer-output.ts	outputsInLists(doors, withField(base, entity, field, v), layers, key, lists),
+contract	tests/support/customer-output.ts	);
+contract	tests/support/customer-output.ts	if (rest.some((other) => other[layer] !== first![layer]))
+contract	tests/e2e-db/nhap-excel.spec.ts	await expect(page.getByText(w, { exact: true }).first()).toBeVisible();
+ledger	src/modules/listings/add-listing.test.ts	/** The common answers: the caller is a member, the catalog has u1, nothing is open, no closed listing. */
+ledger	src/modules/listings/add-listing.test.ts	(text.includes("from company_members")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [{ name: "[Tên] 01" }], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: text.includes("from catalog_units u") && (values[0] as string[])?.includes("u1")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [UNIT_ROW], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: text.trim().startsWith("insert into")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: undefined);
