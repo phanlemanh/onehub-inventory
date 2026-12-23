@@ -1,0 +1,49 @@
+schema_version: 1
+feature_slug: bai-man-sinh-chay-song-song
+# Lệnh riêng của hồ sơ chạy từ rang/chay.sh. Không khai eval `make e2e` riêng: bộ kiểm của kho đã chạy nó trong mọi lượt chấm.
+# E3, E4, E5 đọc nhật ký của bốn lượt bấm giờ trong so-do/, chạy trước lượt chấm khi Studio yên (design.md, «Đo thời gian»).
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E1
+    paths: ["tools/e2e_templates/**", "tests/bo-man-song-song.test.ts", "tests/e2e/screens/**", "design/screens/**", "playwright.config.ts"]
+    expected: "exit 0; chạy tests/bo-man-song-song.test.ts trên cây thật: xanh, in 'nhom: <số màn> màn, <số nhóm> nhóm mỗi khổ, 4 khổ, 0 nhóm chứa hai màn, 0 màn bị xé' và 'so man: <tổng>, phủ <n>, không phủ <m>: <tên — lý do>', số nhóm = 2 × số màn phủ + 3. Danh sách màn đọc thẳng từ design/screens, không mượn danh sách của suite.ts; màn không phủ chỉ được là màn nháp proto, và 15 màn được phủ lúc duyệt (admin-log, appearance, company-layer, contacts, handover, inventory, members, my-companies, nhap-tep, not-found, profile, roles, sent, sign-in, today) phải còn đủ. Chiều đỏ, mỗi lần một bản sao cây sửa một chỗ của suite.ts: bỏ mode parallel → đỏ với 'một nhóm chứa nhiều màn: '; bỏ mode default ở khối man → đỏ với 'màn bị xé ra nhiều nhóm: '; bỏ ở khối hieu-chuan → đỏ với 'màn bị xé ra nhiều nhóm: hieu-chuan'; bỏ một màn khỏi danh sách được phủ của suite.ts → đỏ với 'màn không có nhóm: <tên>'; danh sách rỗng → đỏ với 'không đọc được bài nào'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E2
+    long_running: 40
+    chay_rieng: true
+    paths: ["tools/e2e_templates/**", "tests/e2e/screens/**", "tests/e2e/*.ts", "design/screens/**", "playwright.config.ts", "src/**", "_acceptance/bai-man-sinh-chay-song-song/rang/**"]
+    expected: "exit 0; chạy npx playwright test tests/e2e/screens/screens.spec.ts --project=1440 --retries=0 kèm báo cáo JSON, trên cây thật rồi trên bản sao có suite.ts của main. Cây thật: 0 đỏ, in 'chay: <n> bài chạy, <g> nhóm, 0 nhóm ở hai tiến trình, 0 cặp chồng giờ trong nhóm, cao nhất <k> nhóm cùng lúc' với k từ 3. Bản của main: cùng phép đọc thoát 1 với 'cả bộ nằm trên 1 tiến trình'. Số bài chạy hai bên bằng nhau và lớn hơn 200"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E3
+    paths: ["_acceptance/bai-man-sinh-chay-song-song/rang/**", "_acceptance/bai-man-sinh-chay-song-song/so-do/**"]
+    expected: "exit 0; đọc bốn nhật ký trong so-do/, dựng tập (khổ, tệp, tên đầy đủ, kết quả) của từng lượt; số bài đọc được phải khớp dòng 'Running <n> tests' và các dòng tổng kết của Playwright trong chính nhật ký. Tập tên bài còn phải bằng tập mà npx playwright test --list in ra trên bản sao cây ở đúng commit đã đo. In 'tap: 4 lượt, <n> bài mỗi lượt, 0 lệch, bằng danh sách của commit', n từ 5000. Chiều đỏ trên bản sao nhật ký: xoá một dòng bài → đỏ vì lệch tổng kết; xoá một bài và sửa tổng kết → đỏ gọi tên bài thiếu; đổi một bài xanh thành bỏ qua → đỏ gọi tên bài; bớt cùng một bài ở cả bốn nhật ký và sửa tổng kết → đỏ 'thiếu so với danh sách của commit'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E4
+    paths: ["tools/e2e_templates/suite.ts", "playwright.config.ts", "_acceptance/bai-man-sinh-chay-song-song/rang/**", "_acceptance/bai-man-sinh-chay-song-song/so-do/**"]
+    expected: "exit 0; đọc bốn phiếu đo và bốn nhật ký: cùng máy Studio 14 nhân, cùng commit, commit ấy là tổ tiên của HEAD, băm git của suite.ts và playwright.config.ts ở lượt mới bằng băm ở HEAD, băm suite.ts ở lượt cũ bằng bản ở gốc nhánh; lượt cũ chạy trước, ba lượt mới liền nhau, mỗi phiếu ghi băm cây và cây sạch (lượt cũ chỉ khác suite.ts); đọc lịch sử git của so-do/so-luot.jsonl: chỉ có dòng thêm, mọi dòng mở lượt có dòng kết quả, mọi lượt trên Studio có phiếu, và ba lượt mới là ba lượt đầu tiên trên Studio của commit ấy; tải một phút trước mỗi lượt không quá 7 và 0 tiến trình kiểm khác; giờ bấm không nhỏ hơn giờ Playwright tự in. In số giây của bốn lượt và, nếu có, giờ make e2e của lượt chấm; ba lượt mới mỗi lượt không quá 1440 giây. Chiều đỏ trên bản sao phiếu: 1441 giây → đỏ 'vượt 24 phút'; tải 9 → đỏ 'máy không yên'; băm khác → đỏ 'phiếu của bản khác'; thiếu một phiếu → đỏ 'thiếu lượt'; cây bẩn → đỏ 'cây không sạch'; trong một kho git nháp, xoá một dòng của sổ lượt rồi commit → đỏ 'sổ lượt bị sửa'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E5
+    paths: ["_acceptance/bai-man-sinh-chay-song-song/rang/**", "_acceptance/bai-man-sinh-chay-song-song/so-do/**"]
+    expected: "exit 0; trong ba nhật ký cách mới đếm bài có khối 'cham' ở khổ 1440: in 'cham: lượt <i> <n> xanh, 0 đỏ, 0 thử lại', n bằng lượt cách cũ và lớn hơn 100; mã thoát của cả ba lượt là 0, không dòng '✘', 'flaky' hay 'retry'. Chiều đỏ trên bản sao nhật ký: đổi một dòng bài cham thành ✘ → đỏ gọi tên bài; thêm dòng retry → đỏ 'có thử lại'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh E6
+    paths: ["tools/e2e_templates/**", "tests/e2e/**", "tests/e2e-db/screens.spec.ts", "tests/bo-man-song-song.test.ts", "playwright.config.ts", "playwright.db.config.ts", "package-lock.json", "_acceptance/bai-man-sinh-chay-song-song/rang/**"]
+    expected: "exit 0; so với gốc nhánh trên main: ngoài _acceptance/ của hồ sơ và wiki/log/, đúng hai tệp đổi; mọi dòng đổi của suite.ts, trừ chú thích, thuộc đúng danh sách 1 thêm và 2 sửa; SLOW_RATE = 4. Liệt kê nhóm của lượt có đăng nhập trên cây thật và bản của main: tập bài và nhóm giống hệt, hơn 900 bài, danh sách rỗng thì đỏ. Chiều đỏ trên bản sao: hạn 90_000 thành 120_000 → đỏ gọi dòng; SLOW_RATE 2 → đỏ; thêm retries vào playwright.config.ts → đỏ gọi tên tệp; đặt mode parallel trước nhánh co-phien → đỏ 'lượt có đăng nhập đổi nhóm'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
