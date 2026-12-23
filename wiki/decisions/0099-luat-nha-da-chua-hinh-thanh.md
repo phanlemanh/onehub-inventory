@@ -19,6 +19,7 @@ sources:
     "user, 2026-12-23 08:45 (phiên hỏi đáp: yêu cầu làm rõ «Nhà đã hình thành và Nhà chưa hình thành»)",
     "user, 2026-12-23 09:22 (cùng phiên: «Chốt», trả lời câu chốt luật nhà đã hình thành, chưa hình thành năm câu)",
     "user, 2026-12-23 09:30 (cùng phiên: «Đưa bốn luật này vào lộ trình»)",
+    "user, 2026-12-23 11:05 (cùng phiên: «Làm cả năm», trả lời thẻ Cổng Đáng năm hàng của bốn luật)",
     "https://vbpl.vn/van-ban/chi-tiet/luat-kinh-doanh-bat-dong-san-so-29-2023-qh15--169027",
     "https://vbpl.vn/van-ban/chi-tiet/169032",
     "https://xaydungchinhsach.chinhphu.vn/toan-van-luat-kinh-doanh-bat-dong-san-119261217170822265.htm",
@@ -40,8 +41,7 @@ thêm? Tôi khuyên Chốt.» Lúc 09:22 chủ kho trả lời:
 
 **Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi.
 
-**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Việc dựng là hàng `DTH7`, phần nạp tệp là hàng `NT-T`. Cách tách, thứ tự, cỡ và hạng là đề xuất; hai hàng
-chưa qua Cổng Đáng, chưa gắn mốc.
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Việc dựng là hàng `DTH7`, phần nạp tệp là hàng `NT-T`. Lúc 11:05 chủ kho duyệt cả hai hàng ở Cổng Đáng, trong cùng thẻ với các hàng khác của bốn luật: «Làm cả năm». Cỡ và hạng vẫn là ước; chưa gắn mốc, chưa xếp thứ tự trong đợt, và phạm vi chi tiết chờ Cổng Phạm vi.
 
 ## Context
 

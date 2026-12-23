@@ -21,6 +21,7 @@ sources:
     "user, 2026-12-23 09:24 (cùng phiên: «Chốt luôn hai luật dự án và phân vùng địa lý»)",
     "user, 2026-12-23 09:29 (phiên giám sát: «Nên dùng chung danh bạ phường xã để khi đồng bộ nhất quán.»)",
     "user, 2026-12-23 09:30 (phiên hỏi đáp: «Đưa bốn luật này vào lộ trình»)",
+    "user, 2026-12-23 11:05 (phiên hỏi đáp: «Làm cả năm», trả lời thẻ Cổng Đáng năm hàng của bốn luật)",
     "onehub-quy-hang, packages/core/src/address/ (danh sách phường, xã của Cục Thống kê, bản 06/11/2026)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
@@ -51,8 +52,7 @@ Lúc 07:52, được hỏi «Chốt hai luật phân vùng, lấy danh sách ng�
 **Danh sách phường, xã ngày 06/11/2026:** lời lúc 09:24 không nhắc riêng danh sách. Tính nó vào phần đã chốt là cách hiểu của phiên hỏi đáp,
 vì câu được tạm chốt lúc 07:52 có cả danh sách. Phiên ấy đã nói rõ cách hiểu này với chủ kho ngay sau lời chốt.
 
-**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Phần tỉnh, phường là hàng `DTH5`. Ba việc của luật dự án vẫn chờ dữ liệu ở mục `DTH4`. Cách tách, thứ tự, cỡ
-và hạng là đề xuất; hàng chưa qua Cổng Đáng, chưa gắn mốc.
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Phần tỉnh, phường là hàng `DTH5`. Ba việc của luật dự án vẫn chờ dữ liệu ở mục `DTH4`. Lúc 11:05 chủ kho duyệt hàng `DTH5` ở Cổng Đáng, trong cùng thẻ với các hàng khác của bốn luật: «Làm cả năm». Cỡ và hạng vẫn là ước; chưa gắn mốc, chưa xếp thứ tự trong đợt, và phạm vi chi tiết chờ Cổng Phạm vi.
 
 **Chưa chốt:** việc dựng, tên ô phường và điều xin VNRE vẫn là đề xuất. `ontology/` và mã chưa đổi.
 

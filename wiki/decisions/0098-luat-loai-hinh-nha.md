@@ -18,6 +18,7 @@ sources:
     "user, 2026-12-23 07:52 (phiên hỏi đáp: yêu cầu rà loại hình nhà, «giữ RESO là chuẩn»)",
     "user, 2026-12-23 08:45 (cùng phiên: «Chốt», trả lời câu chốt luật loại hình năm câu)",
     "user, 2026-12-23 09:30 (cùng phiên: «Đưa bốn luật này vào lộ trình»)",
+    "user, 2026-12-23 11:05 (cùng phiên: «Làm cả năm», trả lời thẻ Cổng Đáng năm hàng của bốn luật)",
     "https://dd.reso.org/DD2.1/lookups/PropertySubType/",
     "https://dd.reso.org/DD2.1/lookups/PropertySubType/Unimproved%20Land/",
     "https://dd.reso.org/DD2.1/lookups/PropertyType/Land/",
@@ -37,8 +38,7 @@ kho trả lời:
 
 **Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi.
 
-**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Câu 4 là hàng `DTH6`, câu 5 là hàng `DT-14`; officetel và condotel ở mục chờ `DTH8`. Cách tách, thứ tự, cỡ và
-hạng là đề xuất; hai hàng chưa qua Cổng Đáng, chưa gắn mốc.
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Câu 4 là hàng `DTH6`, câu 5 là hàng `DT-14`; officetel và condotel ở mục chờ `DTH8`. Lúc 11:05 chủ kho duyệt cả hai hàng ở Cổng Đáng, trong cùng thẻ với các hàng khác của bốn luật: «Làm cả năm». Cỡ và hạng vẫn là ước; chưa gắn mốc, chưa xếp thứ tự trong đợt, và phạm vi chi tiết chờ Cổng Phạm vi.
 
 ## Context
 
