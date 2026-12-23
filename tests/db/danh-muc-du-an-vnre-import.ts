@@ -411,7 +411,7 @@ export function importCases(open: () => Promise<World>): void {
       expect(await mine.guess("SH")).toMatchObject({
         name: OWN,
         source: "work-area",
-        mark: "fixed",
+        mark: "ask",
       });
 
       await link(w, own, "mau-song", "CA");
@@ -419,7 +419,7 @@ export function importCases(open: () => Promise<World>): void {
       expect(joined, "the next file guesses the old project").toMatchObject({
         name: SONG,
         source: "work-area",
-        mark: "fixed",
+        mark: "ask",
       });
       // The next file takes the guess as it is, and says another phân khu: a second area, remembered while joined.
       await mine.apply(
@@ -439,7 +439,7 @@ export function importCases(open: () => Promise<World>): void {
       expect(
         await mine.guess("SH"),
         "the next file still guesses the project taken back",
-      ).toMatchObject({ name: OWN, source: "work-area", mark: "fixed" });
+      ).toMatchObject({ name: OWN, source: "work-area", mark: "ask" });
       expect(await areasOf(w)).toEqual([`${OWN} · [MAU] Khu Bến`, `${OWN} · `]);
       expect(await storedAreas(w, w.B), "another company's area changed").toEqual(before);
     });
@@ -482,7 +482,7 @@ export function importCases(open: () => Promise<World>): void {
       expect(areas, "one place read as two").toMatchObject([
         { subdivisionName: SONG, propertySubType: "Townhouse", priceUnit: "Billion" },
       ]);
-      expect(await mine.guess("SH")).toMatchObject({ name: SONG, mark: "fixed" });
+      expect(await mine.guess("SH")).toMatchObject({ name: SONG, mark: "ask" });
       await unlink(w, own);
       expect(await areasOf(w)).toEqual([`${SONG} · `, `${OWN} · `]);
     });

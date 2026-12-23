@@ -433,7 +433,9 @@ async function lookedAt(page: Page, where: string): Promise<void> {
       .exclude("nextjs-portal")
       .analyze();
     expect(
-      violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id),
+      violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => [v.id, ...v.nodes.map((n) => `${n.target.join(" ")}: ${n.failureSummary}`)]),
       `axe ${where} ${scheme}`,
     ).toEqual([]);
   }
