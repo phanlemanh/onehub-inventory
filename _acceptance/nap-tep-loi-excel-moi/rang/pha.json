@@ -58,10 +58,18 @@
  {
   "eval": "E1",
   "file": "src/modules/imports/guess.ts",
-  "from": "    !ctx.hasErrors &&\n",
+  "from": "    (!ctx.hasErrors || saysRowNumber(ctx.header ?? \"\")) &&\n",
   "to": "",
-  "says": "a running number with an error in it",
-  "why": "a running number with an error is dropped"
+  "says": "counting up, one #CALC!: kept",
+  "why": "an area that counts up is dropped for one error"
+ },
+ {
+  "eval": "E1",
+  "file": "src/modules/imports/guess.ts",
+  "from": "    (!ctx.hasErrors || saysRowNumber(ctx.header ?? \"\")) &&\n",
+  "to": "    !ctx.hasErrors &&\n",
+  "says": "counting up, one #CALC!: dropped",
+  "why": "a running number with an error is a new field"
  },
  {
   "eval": "E1",

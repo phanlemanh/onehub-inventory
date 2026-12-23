@@ -500,12 +500,44 @@ describe("E1 (7): an error says nothing about what a column holds", () => {
     expect(formulaErrorsOf(m, c.rows).cells).toBe(20);
   });
 
-  it("a running number with an error in it is not dropped, so the error is kept", () => {
-    const counted = (x: string) => codes.map((_, i) => (i === 5 ? x : String(i + 1)));
-    // Without an error the machine drops such a column, which keeps nothing.
-    expect(column("Thứ tự x", counted("6")).column.target).toEqual({ skip: true });
-    const c = column("Thứ tự x", counted("#CALC!"));
-    expect(formulaErrorsOf(markOf(c), c.rows).cells).toBe(1);
+  // Its name says a column numbers the rows, or not; an error in it or not; its numbers count up or not. With no error
+  // the name changes nothing, as before this row.
+  describe.each([
+    ...["STT", "stt.", "Số TT", "Số thứ tự", "Thứ tự", "No.", "#"].map((h) => [h, true] as const),
+    ...["Tim tường", "Thứ tự ưu tiên", "Nợ", "Cột 2", ""].map((h) => [h, false] as const),
+  ])("numbers under «%s»", (header, named) => {
+    // The columns before it hold the fields the word «số» or the size of a number would otherwise point at.
+    const guessed = (cell: (i: number) => string) => {
+      const headers = ["Mã căn", "Pháp lý", "Giá chào", "Diện tích", header];
+      const rows = codes.map((c, i) => [c, "Sổ hồng", "4650000000", "70,5", cell(i)]);
+      return { m: markOf({ headers, rows }), rows };
+    };
+    const upTo = (i: number) => String(i + 54);
+    const mixed = (i: number) => String((i * 37) % 101);
+
+    it("counting up, no error: dropped", () => {
+      expect(guessed(upTo).m.columns[4]!.why).toBe("sequence");
+    });
+    it.each(["#CALC!", "#REF!"])(`counting up, one %s: ${named ? "dropped" : "kept"}`, (e) => {
+      const { m, rows } = guessed((i) => (i === 5 ? e : upTo(i)));
+      expect(m.columns[4]!.target).toEqual(
+        named ? { skip: true } : expect.objectContaining({ newField: expect.anything() }),
+      );
+      expect(m.cells.filter((r) => r[4]!.value !== null)).toHaveLength(named ? 0 : 19);
+      // A dropped column keeps nothing, its error too.
+      expect(formulaErrorsOf(m, rows).cells).toBe(named ? 0 : 1);
+    });
+    it("not counting up: a field, with an error in it or not", () => {
+      for (const e of [undefined, "#CALC!", "#REF!"]) {
+        const { m } = guessed((i) => (i === 5 && e ? e : mixed(i)));
+        expect(m.columns[4]!.why).toBe("new-field");
+      }
+    });
+    it("nothing but errors: a field, every error kept", () => {
+      const { m, rows } = guessed(() => "#SPILL!");
+      expect(m.columns[4]!.why).toBe("new-field");
+      expect(formulaErrorsOf(m, rows).cells).toBe(20);
+    });
   });
 });
 

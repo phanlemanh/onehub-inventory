@@ -229,23 +229,27 @@ describe("nap-tep-loi-excel-moi (E2)", () => {
     expect(document.body.textContent).not.toContain(C.againstCell);
   });
 
-  it("(7) a running number with an error in it is kept as a field of the company, said in a folded line, and one press there drops it", async () => {
+  it("(7) an error in «STT»: dropped, and a folded line says so; in an area that counts up: kept, and one press drops it", async () => {
     const rows = rowsWith([]).map((r, i) => [
       i === 0 ? "STT" : i === 6 ? "#REF!" : String(i),
       ...r,
+      i === 0 ? "Tim tường" : i === 7 ? "#REF!" : String(i + 53),
     ]);
     const previews = await read("loi.csv", csv(rows));
     const press = (name: string | RegExp) =>
       act(async () => fireEvent.click(screen.getByRole("button", { name })));
     await press(new RegExp(`^${C.next}`));
-    // Nothing asks about it: the person learns of it from the folded line alone.
+    await press(/^1 cột số thứ tự/);
+    expect(document.body.textContent).toContain("STT (1 · 2 · 3) — Số thứ tự của dòng — bỏ.");
+    // Nothing asks about the other one: the person learns of it from its folded line alone.
     expect(screen.queryByRole("button", { name: "Bỏ cột" })).toBeNull();
     await press(/^1 cột giữ làm trường riêng của sàn/);
-    const own = document.querySelector<HTMLElement>('[data-slot="truong-rieng"]')!;
-    expect(own.textContent).toContain("STT");
+    expect(document.querySelector('[data-slot="truong-rieng"]')!.textContent).toContain(
+      "Tim tường",
+    );
     await press("Bỏ cột");
     await waitFor(() =>
-      expect(previews.at(-1)!.choices.columns).toEqual({ 0: { target: { skip: true } } }),
+      expect(previews.at(-1)!.choices.columns).toEqual({ 4: { target: { skip: true } } }),
     );
     await waitFor(() => expect(document.querySelector('[data-slot="truong-rieng"]')).toBeNull());
   });
