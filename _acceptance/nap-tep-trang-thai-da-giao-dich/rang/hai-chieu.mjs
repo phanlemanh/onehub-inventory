@@ -33,6 +33,18 @@ const PAIRS = [
     edits: [[`${IMPORTS}/ui/copy.ts`, "UNREAD_WHY[why] ?? (isStatus ? UNKNOWN_STATUS : UNKNOWN_WORD)", "(isStatus ? undefined : UNREAD_WHY[why]) ?? UNKNOWN_WORD"]],
   },
   {
+    eval: "E3",
+    name: "hỏi cả dòng tiêu đề nhóm",
+    red: "a line of words was asked about",
+    edits: [[`${IMPORTS}/status-questions.ts`, '"formula-error", "context-row"]', '"formula-error"]']],
+  },
+  {
+    eval: "E3",
+    name: "bỏ nghĩa sàn đã dạy",
+    red: "a taught word has a box of its own",
+    edits: [[`${IMPORTS}/status-questions.ts`, "statusNamed(text) ?? cell.names ?? null", "statusNamed(text)"]],
+  },
+  {
     eval: "E4",
     name: "không chuyển chữ của tệp sang lịch sử",
     red: "the word of the file is lost",
@@ -78,7 +90,13 @@ const PAIRS = [
     eval: "E6",
     name: "bỏ luật ở lượt ghi cuối",
     red: "the dictionary learned a dealt word as active",
-    edits: [[`${IMPORTS}/store.ts`, "      saysDealt(raw)\n", "      saysDealt(raw) &&\n      !raw\n"]],
+    edits: [[`${IMPORTS}/store.ts`, 'if (dealt && v.value === "Active") continue;', ""]],
+  },
+  {
+    eval: "E6",
+    name: "không thay câu cũ của sàn",
+    red: "the answer was not kept",
+    edits: [[`${IMPORTS}/store.ts`, '...(dealt ? { insteadOf: "Active" } : {}),', ""]],
   },
   {
     eval: "E7",

@@ -32,7 +32,7 @@ evals:
     ref: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
     cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E3
     paths: ["src/modules/imports/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
-    expected: "exit 0; «AC-2 · the question says what an import can set» với tệp có «Đã bán», «đã bán.», «ĐÃ BÁN», «Đang giao dịch»: đúng hai hộp, hộp đầu ghi 3 ô; chữ của hộp bằng đúng câu trong design.md mục 2, không có 'Máy chưa hiểu'; đúng bốn nút trạng thái và nút giữ chữ gốc, không ô gõ, không nút Đang giao dịch hay Đã bán; bấm từng nút trong bốn nút → cả ba cách viết nhận đúng trạng thái, riêng Ngừng hẳn → hỏi lý do; hộp «Đã cọc» có đúng câu trong design.md và không có chữ 'gõ'; dòng đếm ô đã cọc không có chữ 'ghi chú'; hộp chữ lạ ở cột khác giữ câu cũ. Chiều đỏ: trả câu chung → đỏ với 'the old sentence is back'"
+    expected: "exit 0; «AC-2 · the question says what an import can set» với tệp có «Đã bán», «đã bán.», «ĐÃ BÁN», «Đang giao dịch»: đúng hai hộp, hộp đầu ghi 3 ô; chữ của hộp bằng đúng câu trong design.md mục 2, không có 'Máy chưa hiểu'; đúng bốn nút trạng thái và nút giữ chữ gốc, không ô gõ, không nút Đang giao dịch hay Đã bán; bấm từng nút trong bốn nút → cả ba cách viết nhận đúng trạng thái, riêng Ngừng hẳn → hỏi lý do; hộp «Đã cọc» có đúng câu trong design.md và không có chữ 'gõ'; dòng đếm ô đã cọc không có chữ 'ghi chú'; hộp chữ lạ ở cột khác giữ câu cũ. Dòng tiêu đề nhóm nằm ở cột trạng thái không sinh hộp và không cộng vào số ô; chữ sàn dạy là Đã bán hay Đang giao dịch, như «Sold», nằm chung hộp của trạng thái ấy, trả lời bằng nút. Chiều đỏ: trả câu chung → đỏ với 'the old sentence is back'; hỏi cả dòng tiêu đề → 'a line of words was asked about'; bỏ nghĩa sàn dạy → 'a taught word has a box of its own'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
@@ -67,8 +67,8 @@ evals:
     cmd: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E6
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
-    expected: "exit 0; db «AC-5 · one press never answers the next file»: với từng chữ của danh sách đóng và ô «Đã cọc - gọi lại sau», bấm Đang bán có remember → căn Active, từ điển của sàn không có chữ ấy, tệp sau hỏi lại; đối chứng: «Còn hàng» → Đang bán được nhớ và tệp sau không hỏi; «Đã cọc» → Tạm ngừng được nhớ và tệp sau không hỏi. Phần đọc bảng từ điển chạy riêng cho từng chữ, để «Đã bán» luôn hỏi không che lỗi. Chiều đỏ: bỏ luật ở lượt ghi cuối → đỏ với 'the dictionary learned a dealt word as active'"
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-trang-thai-da-giao-dich.test.tsx", "tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts", "_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh"]
+    expected: "exit 0; db «AC-5 · one press never answers the next file»: với từng chữ của danh sách đóng và ô «Đã cọc - gọi lại sau», bấm Đang bán có remember → căn Active, từ điển của sàn không có chữ ấy, tệp sau hỏi lại; đối chứng: «Còn hàng» → Đang bán được nhớ và tệp sau không hỏi; «Đã cọc» → Tạm ngừng được nhớ và tệp sau không hỏi. Phần đọc bảng từ điển chạy riêng cho từng chữ, để «Đã bán» luôn hỏi không che lỗi. Sàn đã có «Đã cọc» là Đang bán từ trước: trả lời Tạm ngừng thì câu mới thay câu cũ, tệp sau không hỏi, hoàn tác trả câu cũ về; quét mọi cột có từ điển và một trường riêng: không chữ đã dạy nào khác bị hỏi lại. Chiều đỏ: bỏ luật ở lượt ghi cuối → đỏ với 'the dictionary learned a dealt word as active'; không thay câu cũ → 'the answer was not kept'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7

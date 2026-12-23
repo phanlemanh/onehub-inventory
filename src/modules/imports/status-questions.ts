@@ -49,7 +49,7 @@ const asValue = (answer: CellChoice | undefined): CellChoice | null =>
     : { ...answer, value: statusNamed(answer.value) ?? answer.value };
 
 /** Why the status cell of a row the import leaves out asks nothing. */
-const LEFT_OUT = new Set(["row-skipped", "already-listed", "formula-error"]);
+const LEFT_OUT = new Set(["row-skipped", "already-listed", "formula-error", "context-row"]);
 
 const sameAnswer = (a: CellChoice | null, b: CellChoice | null): boolean =>
   a !== null && b !== null && a.value === b.value && a.reason === b.reason;
@@ -112,7 +112,7 @@ export function statusGroupsOf(
     // A row the import leaves out, for its repeated code or on purpose, asks nothing (questionsOf).
     if (cells[unitAt]?.why === "duplicate-unit") return;
     const text = statusTextOf(marked, rows, r, column);
-    const named = statusNamed(text);
+    const named = statusNamed(text) ?? cell.names ?? null;
     if (named !== null && !importableStatus(named)) {
       const key = valueKey(column, text);
       const answer = choices.values[key];

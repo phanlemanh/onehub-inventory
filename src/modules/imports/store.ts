@@ -1022,7 +1022,7 @@ async function learnAtEnd(
       concept: conceptOf((col.target as { standard: StandardTarget }).standard),
       label: col.header.trim().slice(0, 40),
     }));
-  const aliases: { field: string; raw: string; value: string }[] = [];
+  const aliases: { field: string; raw: string; value: string; insteadOf?: string }[] = [];
   // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
   const newFieldCells = new Map<string, string[]>();
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
@@ -1046,14 +1046,17 @@ async function learnAtEnd(
     // of the file past it.
     const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
     // Row NT-S (AC-5): a word that says the unit is dealt with is never learned as on sale; the next file asks again.
-    if (
-      field === "Listing.standardStatus" &&
-      v.value === "Active" &&
-      raw !== null &&
-      saysDealt(raw)
-    )
-      continue;
-    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
+    const dealt = field === "Listing.standardStatus" && raw !== null && saysDealt(raw);
+    if (dealt && v.value === "Active") continue;
+    // The company may hold «on sale» for the word from before; no import reads it (withoutDealtOnSale), so the answer
+    // takes its place, or it would be refused as taken and every file would ask again.
+    if (field && raw !== null)
+      aliases.push({
+        field,
+        raw: raw.trim(),
+        value: v.value,
+        ...(dealt ? { insteadOf: "Active" } : {}),
+      });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -1074,6 +1077,8 @@ async function learnAtEnd(
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
+    if (ids.replacedAliasIds)
+      learned.replacedAliasIds = [...(learned.replacedAliasIds ?? []), ...ids.replacedAliasIds];
     if (ids.aliasIds.length) items.CompanyValueAlias.push(`«${a.raw}»`);
   }
   // Aliases of single choice fields this import created, now that their codes exist.

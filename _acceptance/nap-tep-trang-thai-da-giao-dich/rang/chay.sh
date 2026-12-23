@@ -34,7 +34,7 @@ vdb() { need "$DB"; passed npx vitest run -c vitest.db.config.ts "$DB" -t "$1" -
 
 # AC-6: no old case is left out. vitest skips none at all; a browser case may skip a width, never every width. The cases
 # that only take pictures run when a round asks for them, each by its own variable: they are named here one by one.
-PICTURES='pictures of the four states|chup nhap-tep: every step of ban\.xlsx and gon\.xlsx to Xong, for the grader|chup dau chu: a team lead.s preview with the list agent picker, closed and open, for the grader|chup bang hang: the empty inventory, then the E15 file on it, for the grader|hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader|ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader|pictures of the hand-typed file on a company with its own field of four options|pictures of the step at the four widths, light and dark'
+PICTURES='pictures of the four states|chup nhap-tep: every step of ban\.xlsx and gon\.xlsx to Xong, for the grader|chup dau chu: a team lead.s preview with the list agent picker, closed and open, for the grader|chup bang hang: the empty inventory, then the E15 file on it, for the grader|hinh dang anh: the pictures of the block, the merge offer and the error line, for the grader|ghep cot theo chuan anh: the column step of a real-shaped file, for the gate and the grader|pictures of the hand-typed file on a company with its own field of four options|pictures of the step at the four widths, light and dark|pictures · the two blocks and the record'
 whole() {
   local out rc=0
   out="$(passed "$@")" || rc=$?
@@ -93,7 +93,11 @@ case "${1:-}" in
     vdb "AC-3 · the file's own word is in the history"
     ;;
   E5) vdb "AC-4 · a dealt unit cannot be sent" ;;
-  E6) vdb "AC-5 · one press never answers the next file" ;;
+  E6)
+    need "$UNIT"
+    vt "$UNIT" -t "AC-5 · one press never answers the next file"
+    vdb "AC-5 · one press never answers the next file"
+    ;;
   E7)
     old_cases_unchanged
     whole npx vitest run --coverage.enabled=false --reporter=verbose tests/nhap- tests/nap-tep- tests/them-can-tren-luoi \

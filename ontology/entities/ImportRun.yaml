@@ -137,12 +137,14 @@ rules:
       never by its folded form.
     implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
-    description: The person's choices go into the company layer once, after the last batch is written.
+    description: >-
+      The person's choices go into the company layer once, after the last batch is written. An answer for a dealt word
+      takes the place of the company's old «on sale» spelling of it, which no import reads.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
-      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
-      listings it kept.
+      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, puts
+      back the spellings it took the place of, and lists the listings it kept.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column
     description: >-

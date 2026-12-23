@@ -16,6 +16,7 @@ import {
   markTable,
   NO_CHOICES,
   readTable,
+  valueKey,
   type Choices,
   type LayerView,
   type MarkedTable,
@@ -26,7 +27,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
 import { KNOWN_STATUS_PHRASES, saysOnlyStatus } from "@/modules/imports/status-written";
 import { writtenValueOf } from "@/modules/imports/table";
-import { VALUE_CONCEPTS } from "@/modules/imports/targets";
+import { VALUE_CONCEPTS, type StandardTarget, type Target } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 import { createListings, type NewListing } from "@/modules/listings/create";
@@ -215,6 +216,119 @@ describe("AC-3, AC-4 · a formula's error in the status cell says nothing", () =
       });
     expect(t.questions).toEqual([]);
     expect(statusGroupsOf(t, rows, NO_CHOICES)).toEqual([]);
+  });
+});
+
+describe("AC-2 · the question says what an import can set, and only of the units it makes", () => {
+  const TAUGHT: LayerView = {
+    ...LAYER,
+    aliases: [
+      { field: "Listing.standardStatus", raw: "Sold", value: "Closed" },
+      { field: "Listing.standardStatus", raw: "BQ", value: "Pending" },
+    ],
+  };
+  const boxesOf = (t: MarkedTable, rows: string[][], choices: Partial<Choices> = {}) =>
+    statusGroupsOf(t, rows, { ...NO_CHOICES, ...choices }).map((g) => [
+      g.kind,
+      g.spellings,
+      g.rows,
+    ]);
+
+  it.each([
+    ["alone", ["ĐÃ BÁN", "Đang bán", "Đang bán"], []],
+    ["beside a real unit", ["ĐÃ BÁN", "Đã bán", "Đang bán"], [["unreachable", ["Đã bán"], [1]]]],
+    ["the other status", ["Đang giao dịch", "Đang bán", "Đang bán"], []],
+    ["a withdrawal", ["Ngừng hẳn", "Đang bán", "Đang bán"], []],
+  ])("a line of words in the status column asks nothing: %s", (_, words, boxes) => {
+    const rows = words.map((w, i) => [i === 0 ? "" : `A-${i}`, w]);
+    const t = markTable(
+      { headers: [CODE, STATUS], rows },
+      { ...ctxOf(rows), about: { textRows: [0], contexts: [] } as never },
+      NO_CHOICES,
+    );
+    expect(t.rows[0]!.fate, "the line of words made a unit").toBe("skipped");
+    expect(boxesOf(t, rows), "a line of words was asked about").toEqual(boxes);
+  });
+
+  it("a word the company taught as such a status is in that status's one box", () => {
+    const rows = [
+      ["A-1", "Sold"],
+      ["A-2", "Đã bán"],
+      ["A-3", "BQ"],
+      ["A-4", "SOLD"],
+    ];
+    const t = mark([CODE, STATUS], rows, {}, TAUGHT);
+    expect(boxesOf(t, rows), "a taught word has a box of its own").toEqual([
+      ["unreachable", ["Sold", "Đã bán"], [0, 1, 3]],
+      ["unreachable", ["BQ"], [2]],
+    ]);
+  });
+
+  it("an answer of that box reaches every spelling and leaves the box there", () => {
+    const rows = [
+      ["A-1", "Sold"],
+      ["A-2", "Đã bán"],
+    ];
+    const values = Object.fromEntries(
+      ["Sold", "Đã bán"].map((w) => [valueKey(1, w), { value: "Hold", remember: false }]),
+    );
+    const t = mark([CODE, STATUS], rows, { values }, TAUGHT);
+    expect(t.cells.map((r) => r[1]!.value)).toEqual(["Hold", "Hold"]);
+    const [box] = statusGroupsOf(t, rows, { ...NO_CHOICES, values });
+    expect([box?.rows, box?.chosen], "the box went away once answered").toEqual([
+      [0, 1],
+      { value: "Hold" },
+    ]);
+  });
+});
+
+describe("AC-5 · one press never answers the next file, and no other taught spelling is asked again", () => {
+  const OWN = {
+    code: "f_1",
+    name: "Hướng cửa",
+    kind: "single_select" as const,
+    options: ["Trong", "Ngoài"],
+  };
+  const SETS: [string, Target, string[]][] = [
+    ...Object.entries(VALUE_CONCEPTS).map(([field, concepts]): [string, Target, string[]] => [
+      field,
+      { standard: field as StandardTarget },
+      Object.keys(concepts!),
+    ]),
+    ["Unit.directionFaces", { standard: "Unit.directionFaces" }, ["Đông", "Tây Nam"]],
+    [OWN.code, { custom: OWN.code }, OWN.options],
+  ];
+
+  it("only a status an import cannot set, and «on sale» for a dealt word, of every column with a dictionary", () => {
+    const asked = SETS.flatMap(([field, target, values]) =>
+      values.flatMap((value) =>
+        ["zz lạ", "Đã cọc"].flatMap((raw) => {
+          const layer = { ...LAYER, fields: [OWN], aliases: [{ field, raw, value }] };
+          const t = markTable(
+            { headers: [CODE, "Cột"], rows: [["A-1", raw]] },
+            ctxOf([["A-1", raw]], layer),
+            { ...NO_CHOICES, columns: { 1: { target, learnLabel: false } } },
+          );
+          expect(t.columns[1]!.target, field).toEqual(target);
+          const { mark: read, why } = t.cells[0]![1]!;
+          return read === "ask" ? [`${field} ${value} «${raw}» ${why}`] : [];
+        }),
+      ),
+    );
+    expect(SETS.length).toBeGreaterThanOrEqual(5);
+    // «Ngừng hẳn» is read and asks the row's reason: that answer is one row's and never a spelling (Q11).
+    const S = "Listing.standardStatus";
+    expect(asked.toSorted(), "a taught spelling of another column is asked again").toEqual(
+      [
+        `${S} Active «Đã cọc» unknown-value`,
+        ...["Pending", "Closed"].flatMap((v) => [
+          `${S} ${v} «zz lạ» status-not-reachable`,
+          `${S} ${v} «Đã cọc» status-not-reachable`,
+        ]),
+        `${S} Withdrawn «zz lạ» status-needs`,
+        `${S} Withdrawn «Đã cọc» status-needs`,
+      ].toSorted(),
+    );
   });
 });
 

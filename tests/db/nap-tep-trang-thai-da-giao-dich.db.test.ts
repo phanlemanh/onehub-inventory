@@ -388,7 +388,7 @@ describe("AC-3 · the file's own word is in the history (E4)", () => {
         ).rows[0]!.n,
       );
     expect(await count()).toBe(t.rows.length);
-    const undo = await e.imports.undo(req(`${URL_}/${id}/undo`, "POST", {}, cookie), id);
+    const undo = await e.imports.undo(req(`${URL_}/${id}/undo`, "POST", undefined, cookie), id);
     expect(undo.status).toBe(200);
     expect(await count(), "an event outlived its listing").toBe(0);
   });
@@ -621,6 +621,38 @@ describe("AC-5 · one press never answers the next file (E6)", () => {
       ]),
     );
     expect(await asksNext(e, cookie, ["Còn hàng", "Đã cọc"])).toEqual([false, false]);
+  });
+
+  it("another answer takes the place of an old «on sale» of a dealt word, and the undo puts the old one back", async () => {
+    const e = await setUp("e6c");
+    const cookie = await e.signIn("LA", e.w.A);
+    const old = { raw: "Đã cọc", value: "Active" };
+    const taught = await e.layer.add(
+      req(
+        `${ORIGIN}/api/v1/company-layer/aliases`,
+        "POST",
+        { field: "Listing.standardStatus", ...old },
+        cookie,
+      ),
+      "aliases",
+    );
+    expect(taught.status, await taught.clone().text()).toBe(201);
+    expect(await answerAll(e, cookie, ["ĐÃ CỌC"], "Hold")).toEqual(["Hold"]);
+    expect(await aliasesOf(e, e.w.A), "the answer was not kept").toEqual([
+      { raw: "ĐÃ CỌC", value: "Hold" },
+    ]);
+    expect(await asksNext(e, cookie, ["Đã cọc"]), "the next file asked again").toEqual([false]);
+    const { rows } = await e.w.db.owner.query<{ id: string }>(
+      "select id::text from import_runs where company_id = $1 and status = 'done'",
+      [e.w.A],
+    );
+    expect(rows).toHaveLength(1);
+    const undone = await e.imports.undo(
+      req(`${URL_}/${rows[0]!.id}/undo`, "POST", undefined, cookie),
+      rows[0]!.id,
+    );
+    expect(undone.status, await undone.clone().text()).toBe(200);
+    expect(await aliasesOf(e, e.w.A), "the undo lost the old spelling").toEqual([old]);
   });
 });
 
