@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-trang-dau-qua-dai-design.md
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -93,3 +93,8 @@ Hàng này không đổi vai nào vào màn nào.
 - Ngoài-2 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không thấy khác gì. Một ghi chú trong phần kiểm thử còn tả trạng thái tạm đã qua, khiến người làm sau có thể tưởng có hai cách đếm đang được đối chiếu. — `src/modules/imports/sheet-rows.test.ts`
 - Ngoài-3 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng chưa thấy lỗi nào. Lượt nghiệm thu không chạy lại một số bài kiểm cũ của Nạp tệp, nên nếu phần đó hỏng thì riêng lượt này không phát hiện. — `_acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh`
 - Ngoài-4 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng chưa thấy lỗi nào. Bài kiểm cho trường hợp tệp không đếm trước được có thể vẫn đạt dù không còn thử đúng trường hợp đó, nên lỗi về sau ở đường này dễ lọt. — `tests/nap-tep-trang-dau.test.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Một ghi chú trong mã đọc tệp còn tả luật cũ, tức cả tệp bị từ chối khi có trang quá dài. Người dùng không thấy khác gì.
+  - Ngoài-2: Một ghi chú trong bài kiểm còn tả trạng thái tạm đã qua. Người dùng không thấy khác gì.
+  - Ngoài-3: Phép đo của hàng này không chạy lại các bài kiểm nằm cạnh mã Nạp tệp; bộ kiểm chung của kho có chạy các bài ấy.
+  - Ngoài-4: Ca thử cho tệp mà máy không đếm trước được vẫn đạt cả khi tệp thử đếm được, nên một lỗi về sau ở loại tệp hiếm này dễ lọt.
