@@ -349,6 +349,9 @@ async function holds(page: Page, where: string): Promise<void> {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await dungYen(page);
+    // Next sends the page's title after its frame (streaming metadata), so a page just opened may not have it yet.
+    // A title that never comes is a fault of the page and fails here.
+    await expect(page, `${where} ${colorScheme} has no title`).toHaveTitle(/\S/);
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .exclude("nextjs-portal")

@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-trang-dau-qua-dai-design.md
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -96,5 +96,7 @@ Hàng này không đổi vai nào vào màn nào.
 - Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
   - Ngoài-1: Một ghi chú trong mã đọc tệp còn tả luật cũ, tức cả tệp bị từ chối khi có trang quá dài. Người dùng không thấy khác gì.
   - Ngoài-2: Một ghi chú trong bài kiểm còn tả trạng thái tạm đã qua. Người dùng không thấy khác gì.
-  - Ngoài-3: Phép đo của hàng này không chạy lại các bài kiểm nằm cạnh mã Nạp tệp; bộ kiểm chung của kho có chạy các bài ấy.
-  - Ngoài-4: Ca thử cho tệp mà máy không đếm trước được vẫn đạt cả khi tệp thử đếm được, nên một lỗi về sau ở loại tệp hiếm này dễ lọt.
+  - Ngoài-3: Bài kiểm «không lấy tên cột từ trang quá dài» vẫn đạt cả khi trang dài không bị loại, nên một lỗi về sau ở chỗ này dễ lọt.
+  - Ngoài-4: Phép đo khuôn màn (E6) đạt mà không đo tệp giao diện nào của hàng này, nên không phải bằng chứng rằng bố cục đúng khuôn; màn có ảnh chụp riêng ở E4.
+  - Ngoài-5: Ca thử cho tệp mà máy không đếm trước được vẫn đạt cả khi tệp thử đếm được, nên một lỗi về sau ở loại tệp hiếm này dễ lọt.
+  - Ngoài-6: Phép đo của hàng này không chạy lại các bài kiểm nằm cạnh mã Nạp tệp; bộ kiểm chung của kho có chạy các bài ấy.

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-trang-dau-qua-dai",
-  "ghi_luc": "2026-12-23T02:33:22Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-23T14:41:36Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -15,16 +15,32 @@
       "vong": 2,
       "verdict": "PASS",
       "tang": []
+    },
+    {
+      "vong": 3,
+      "verdict": "REJECT",
+      "tang": [
+        "bai-kiem-ha-tang"
+      ]
+    },
+    {
+      "vong": 4,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
     {
       "nguon": "r1",
       "tang": "bai-kiem-ha-tang"
+    },
+    {
+      "nguon": "r3",
+      "tang": "bai-kiem-ha-tang"
     }
   ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 1,
+    "bai-kiem-ha-tang": 2,
     "trang-thai-hanh-vi": 0,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
@@ -43,10 +59,10 @@
       0
     ],
     "thuoc": [
-      2,
-      0
+      5,
+      3
     ],
-    "nhat": 1
+    "nhat": 2
   },
   "gio_may": {
     "gio_may": 24.58,
