@@ -210,6 +210,12 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
     làm việc tự khớp, xong trước khi nạp danh mục thấp tầng.
   - Phân khu của danh mục chỉ hiện khi sàn đã có ít nhất một căn khớp trong toà ấy.
   - Số trên nút «Tiếp» ở bước Ghép cột chỉ đếm câu hỏi về giá trị, không đếm câu của khối máy bổ sung.
+- Giới hạn đo thêm 2026-12-23, sau lời chọn trên; giám sát yêu cầu ghi, chủ kho chưa được hỏi riêng:
+  - Căn chờ chưa khớp, do chính lần nạp tạo ra và không còn tin nào, thì hoàn tác lần nạp rút cả căn, kể cả khi người đã gán dự án cho nó.
+    Nhánh chính trước hàng này cũng làm vậy.
+  - Căn chờ mang tên gọi riêng đã khớp danh mục trong dự án tệp nói, rồi người thêm tin bằng mã danh mục kèm đúng dự án ấy: tin mới gắn thẳng vào
+    căn danh mục, căn chờ không được ghi là lời của người, nên hoàn tác lần nạp gỡ dự án, phân khu và khớp của căn chờ. Tin vừa thêm giữ nguyên.
+    Đã tái hiện trên Postgres; DT-6 đóng đường này.
 
 ### Bài cũ đổi
 
