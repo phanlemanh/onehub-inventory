@@ -3,6 +3,7 @@
 // code (evals.yaml).
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -263,5 +264,170 @@ describe("mot phan co-phien (1W-8)", () => {
     expect(readFileSync(join(d, "pw-report.txt"), "utf8").trim()).toBe(
       join(d, "out/co-phien-414-2.json"),
     );
+  });
+});
+
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database test files run in two halves, one CI part each.
+// Blocks «(HP-<n>)» map to that record's evals.
+const SCRIPT = readFileSync(join(ROOT, "db/scripts/ci-db.sh"), "utf8");
+
+/** Every database test file under a root, as vitest.db.config.ts includes them: sub-folders too. */
+const dbTests = (root: string): string[] =>
+  readdirSync(join(root, "tests/db"), { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".db.test.ts"))
+    .map((f) => join("tests/db", f))
+    .sort();
+
+/** Why the two halves are not the files on disk, each once, or "". */
+function halvesProblem(disk: string[], one: string[], two: string[]): string {
+  const ran = [...one, ...two];
+  const missing = disk.find((f) => !ran.includes(f));
+  if (missing) return `HP-1 HONG: missing: ${missing}`;
+  const twice = ran.find((f, i) => ran.indexOf(f) !== i);
+  if (twice) return `HP-1 HONG: twice: ${twice}`;
+  const strange = ran.find((f) => !disk.includes(f));
+  return strange ? `HP-1 HONG: not on disk: ${strange}` : "";
+}
+
+const listHalf = (root: string, half: string, script = join(root, "db/scripts/ci-db.sh")) => {
+  const r = spawnSync("bash", [script, "--tep-bai-db", half], { cwd: root, encoding: "utf8" });
+  return { code: r.status, files: r.stdout.split("\n").filter(Boolean), err: r.stderr };
+};
+
+/** A scratch copy with database test files of the given names and, on request, an edited ci-db.sh. */
+function dbWorld(files: string[], script?: string): string {
+  const d = world();
+  if (script !== undefined) writeFileSync(join(d, "db/scripts/ci-db.sh"), script);
+  mkdirSync(join(d, "tests/db"), { recursive: true });
+  for (const f of files) {
+    mkdirSync(dirname(join(d, "tests/db", f)), { recursive: true });
+    writeFileSync(join(d, "tests/db", f), "");
+  }
+  // npx writes down each vitest call, one line per call.
+  exe(
+    join(d, "bin/npx"),
+    'echo "$*" >> "$(dirname "$0")/../npx.log"\ncase "$*" in vitest*) exit "${FAIL_BAI_DB:-0}" ;; esac\nexit 0',
+  );
+  return d;
+}
+const npxCalls = (d: string): string[] =>
+  existsSync(join(d, "npx.log"))
+    ? readFileSync(join(d, "npx.log"), "utf8").trim().split("\n").filter(Boolean)
+    : [];
+const FIVE = ["b", "d", "f", "h", "k"].map((n) => `${n}.db.test.ts`);
+
+describe("hai nua cua bai co so du lieu (HP-1)", () => {
+  const problem = (d: string) =>
+    halvesProblem(dbTests(d), listHalf(d, "1").files, listHalf(d, "2").files);
+
+  it("the repository: every database test file is in exactly one half, both halves have files", () => {
+    const one = listHalf(ROOT, "1");
+    const two = listHalf(ROOT, "2");
+    expect([one.code, two.code]).toEqual([0, 0]);
+    expect(dbTests(ROOT).length).toBeGreaterThan(70);
+    expect(halvesProblem(dbTests(ROOT), one.files, two.files)).toBe("");
+    expect(Math.abs(one.files.length - two.files.length)).toBeLessThanOrEqual(1);
+  });
+
+  it.each(["a.db.test.ts", "e.db.test.ts", "z.db.test.ts", "nhom/c.db.test.ts"])(
+    "a new file %s finds its half by itself",
+    (name) => {
+      const d = dbWorld([...FIVE, name]);
+      expect(dbTests(d)).toHaveLength(6);
+      expect(problem(d)).toBe("");
+    },
+  );
+
+  it("odd places go to half 1, even places to half 2; other files of the folder to neither", () => {
+    const d = dbWorld([...FIVE, "helpers.ts", "c.test.ts"]);
+    expect(listHalf(d, "1").files).toEqual(["b", "f", "k"].map((n) => `tests/db/${n}.db.test.ts`));
+    expect(listHalf(d, "2").files).toEqual(["d", "h"].map((n) => `tests/db/${n}.db.test.ts`));
+  });
+
+  it.each([["3"], ["0"], [""], ["1/2"]])("half %j: exit 2, no file printed", (half) => {
+    const r = listHalf(ROOT, half);
+    expect(r.code).toBe(2);
+    expect(r.files).toEqual([]);
+  });
+
+  it("break: a copy that loses the last file is caught, naming it", () => {
+    const copy = SCRIPT.replace(/(find tests\/db [^|]*\| LC_ALL=C sort)/, "$1 | sed '$d'");
+    expect(copy).not.toBe(SCRIPT);
+    expect(problem(dbWorld(FIVE, copy))).toBe("HP-1 HONG: missing: tests/db/k.db.test.ts");
+  });
+
+  it("break: a copy whose half 2 takes the odd places too is caught, naming the file", () => {
+    const copy = SCRIPT.replace(
+      '[ $((i % 2 + 1)) = "$nua" ] && echo "$f"',
+      '{ [ "$nua" = 2 ] || [ $((i % 2 + 1)) = "$nua" ]; } && echo "$f"',
+    );
+    expect(copy).not.toBe(SCRIPT);
+    expect(problem(dbWorld(FIVE, copy))).toBe("HP-1 HONG: twice: tests/db/b.db.test.ts");
+  });
+});
+
+describe("buoc bai-db-1 va bai-db-2 (HP-2)", () => {
+  /** "" when a red half turns its step and the run red, else the pinned message. */
+  const redProblem = (r: { code: number | null; text: string }, step: string) =>
+    r.code === 1 && r.text.includes(`ci-db: ${step} HỎNG`) ? "" : "HP-2 HONG: red half, green step";
+
+  it.each([
+    ["bai-db-1", ["b", "f", "k"]],
+    ["bai-db-2", ["d", "h"]],
+  ])("%s runs vitest once on its half, with a report of its own", (step, names) => {
+    const d = dbWorld(FIVE);
+    const r = run(d, {}, [step]);
+    expect(r.code).toBe(0);
+    expect(r.last).toBe("ci-db: 1/1 bước đạt");
+    const files = names.map((n) => `tests/db/${n}.db.test.ts`).join(" ");
+    expect(npxCalls(d)).toEqual([
+      `vitest run -c vitest.db.config.ts ${files} --reporter=default --reporter=json --outputFile.json=${join(d, "out")}/${step}.json`,
+    ]);
+  });
+
+  it("bai-db still runs every file with the command line it had", () => {
+    const d = dbWorld(FIVE);
+    expect(run(d, {}, ["bai-db"]).code).toBe(0);
+    expect(npxCalls(d)).toEqual([
+      `vitest run -c vitest.db.config.ts --reporter=default --reporter=json --outputFile.json=${join(d, "out")}/bai-db.json`,
+    ]);
+  });
+
+  it("without arguments the six steps are the ones of before: no half among them", () => {
+    const r = run(dir);
+    expect(stepLines(r.text).map((l) => l.split(" ")[1])).toEqual(STEPS);
+  });
+
+  it("isolation comes before the half it shares a part with, whatever the order given", () => {
+    const d = dbWorld(FIVE);
+    const r = run(d, { BUOC: "bai-db-2 cach-ly chuan-bi" });
+    expect(stepLines(r.text).map((l) => l.split(" ")[1])).toEqual([
+      "chuan-bi",
+      "cach-ly",
+      "bai-db-2",
+    ]);
+  });
+
+  it.each(["bai-db-1", "bai-db-2"])("a red test in %s: the step and the run are red", (step) => {
+    const r = run(dbWorld(FIVE), { FAIL_BAI_DB: "1" }, [step]);
+    expect(redProblem(r, step)).toBe("");
+  });
+
+  it("a half without files is red and runs nothing: vitest without a file would run them all", () => {
+    const d = dbWorld(["b.db.test.ts"]);
+    const r = run(d, {}, ["bai-db-2"]);
+    expect(redProblem(r, "bai-db-2")).toBe("");
+    expect(r.text).toContain("ci-db: nửa 2 không có tệp bài nào");
+    expect(npxCalls(d)).toEqual([]);
+  });
+
+  it("break: a copy that swallows the exit code of a half is caught", () => {
+    const copy = SCRIPT.replace(
+      '--outputFile.json="$OUT/bai-db-$nua.json"',
+      '--outputFile.json="$OUT/bai-db-$nua.json" || true',
+    );
+    expect(copy).not.toBe(SCRIPT);
+    const r = run(dbWorld(FIVE, copy), { FAIL_BAI_DB: "1" }, ["bai-db-1"]);
+    expect(redProblem(r, "bai-db-1")).toBe("HP-2 HONG: red half, green step");
   });
 });
