@@ -17,6 +17,13 @@ import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { PLACE_COPY } from "@/modules/listings/ui/place-copy";
+import {
+  choosePlaceUnit,
+  chooseUnit,
+  EMPTY_DRAFT,
+  openPlace,
+} from "@/modules/listings/ui/record-parts/draft-rules";
+import { requestOf } from "@/modules/listings/ui/record-parts/draft-submit";
 import { codeAtPlace } from "@/modules/listings/unit-place";
 import { unitsAtPlace } from "@/modules/listings/unit-place-read";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
@@ -986,19 +993,10 @@ describe("AC-5 · a unit made from its place", () => {
     expect(await added(e, pick(free))).toEqual(["Goc F", STAR.slug, "S1.06", "3030"]);
   });
 
-  // Two duties that wait for row NT-D, which this row does not stand on. Its migration 066 lets an import say a unit's project and
-  // phân khu. Until that column is there the two cases say so and are skipped; the day it lands they run, and they are red
-  // unless add-listing.ts calls keepUnitProject and unit-place-read.ts reads complex_name.
-  const importsMaySay = (e: World5) =>
-    e.count(
-      "information_schema.columns where table_name = 'company_pending_units' and column_name = any($1)",
-      [["project_source", "complex_name"]],
-    );
-  const UNTIL = "no import says the place of a unit before row NT-D";
-
-  it("a project only a file said is the person's once they add a unit by its place there", async (ctx) => {
+  // Row NT-D: an import may say a unit's project and phân khu, and who said it is kept (migration 066). What a person says
+  // on the way to a unit is theirs, so undoing the import leaves it.
+  it("a project only a file said is the person's once they add a unit by its place there", async () => {
     const e = await open("loi_cua_nguoi");
-    ctx.skip((await importsMaySay(e)) === 0, UNTIL);
     const says = async () =>
       (
         await e.w.db.owner.query<{ project_source: string | null }>(
@@ -1016,17 +1014,73 @@ describe("AC-5 · a unit made from its place", () => {
     );
   });
 
-  it("a waiting unit is found by the phân khu a file gave it", async (ctx) => {
+  it("a project only a file said is the person's once they chose it on the way to the unit, not when a code found it", async () => {
+    let ran = 0;
+    for (const [suffix, way, source] of [
+      ["ba_o_chon_can", "step by step", "Typed"],
+      ["ma_chon_can", "by its code", "File"],
+    ] as const) {
+      const e = await open(suffix);
+      await e.w.db.owner.query(
+        "update company_pending_units set project_source = 'File' where id = $1",
+        [e.standing],
+      );
+      const steps = await e.found<PlaceUnits>({
+        project: `catalog:${STAR.slug}`,
+        building: "S1.05",
+      });
+      const unit = steps.units.find((u) => u.kind === "pending" && u.pendingId === e.standing)!;
+      const project: ProjectOption = {
+        source: "catalog",
+        subdivisionKey: STAR.slug,
+        name: STAR.name,
+      };
+      // The body the draft itself builds, so the case is red when the screen drops what the person said.
+      const draft =
+        source === "Typed"
+          ? choosePlaceUnit(openPlace(EMPTY_DRAFT, { project }), unit)
+          : chooseUnit(EMPTY_DRAFT, unit, "Căn góc");
+      const request = requestOf(draft, { code: draft.code });
+      expect(request.ok, way).toBe(true);
+      await added(e, request.ok ? request.body : null);
+      const { rows } = await e.w.db.owner.query<{ project_source: string | null }>(
+        "select project_source from company_pending_units where id = $1",
+        [e.standing],
+      );
+      expect(
+        rows[0]!.project_source,
+        `${way}: an undo of the import would take the project a person chose, or keep one nobody did`,
+      ).toBe(source);
+      ran += 1;
+    }
+    expect(ran).toBe(2);
+  });
+
+  it("a waiting unit is found by the phân khu a file gave it, and one beside it is not", async () => {
     const e = await open("phan_khu_tep");
-    ctx.skip((await importsMaySay(e)) === 0, UNTIL);
-    await e.w.db.owner.query(
-      "update company_pending_units set complex_name = '[MAU] Khu Tệp', complex_source = 'File' where id = $1",
-      [e.standing],
-    );
-    const { units } = await e.found<PlaceSearch>({ text: "khu tep" });
-    expect(units.map(said), "a phân khu of the company finds nothing").toEqual([
+    const give = (id: string, complex: string) =>
+      e.w.db.owner.query(
+        "update company_pending_units set complex_name = $2, complex_source = 'File' where id = $1",
+        [id, complex],
+      );
+    const units = async (text: string) => (await e.found<PlaceSearch>({ text })).units.map(said);
+    await give(e.standing, "[MAU] Khu Tệp");
+    expect(await units("khu tep"), "a phân khu of the company finds nothing").toEqual([
       `${STAR.name} Căn góc (waits)`,
     ]);
+    // A tower the catalog does not have, and no tower at all: two units each, of two phân khu or one without any.
+    const [a, , c] = [
+      await e.waiting(e.w.A, "S9-0101", { catalog: STAR.slug }),
+      await e.waiting(e.w.A, "S9-0102", { catalog: STAR.slug }),
+      await e.waiting(e.w.A, "Lô góc", { catalog: STAR.slug }),
+      await e.waiting(e.w.A, "Lô giữa", { catalog: STAR.slug }),
+    ];
+    await give(a, "[MAU] Khu Bến");
+    await give(c, "[MAU] Khu Bến");
+    expect(
+      (await units("khu ben")).sort(),
+      "a unit is found by the phân khu of the one beside it",
+    ).toEqual([`${STAR.name} Lô góc (waits)`, `${STAR.name} S9-0101 (waits)`].sort());
   });
 
   it("two people making one place at once, each with a code of their own, make one unit and one listing, 20 rounds", async () => {

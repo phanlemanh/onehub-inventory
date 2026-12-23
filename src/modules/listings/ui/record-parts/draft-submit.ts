@@ -52,7 +52,10 @@ export function requestOf(
     return { ok: false, field: unitField(s), message: openListingRefusal(typed.code) };
   if (!chosen && !s.manual) return { ok: false, field: "code", message: DRAFT_COPY.notChosen() };
   // Row DT-5: the project goes with the unit, and only with one that can take it.
-  const named = takesProject(s) ? projectToSend(s.project) : ({ ok: true } as const);
+  // A waiting unit reached through the three fields goes with it as well: the person said the project on the way there, so
+  // undoing the import that had given it does not take it back (row NT-D).
+  const said = takesProject(s) || (s.manual && chosen?.kind === "pending");
+  const named = said ? projectToSend(s.project) : ({ ok: true } as const);
   if (!named.ok) return { ok: false, field: "project", message: named.message };
   const project = "choice" in named && named.choice ? { project: named.choice } : {};
   // A whole code no reader splits stands in the number field for the person to see; without a tower it says nothing the

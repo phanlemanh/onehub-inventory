@@ -47,6 +47,8 @@ interface Waiting {
   /** The catalog unit it was matched to: that unit stands for it. */
   upi: string | null;
   place: Place;
+  /** The phân khu written on it, if any (row NT-D). */
+  complex: string | null;
   project: ProjectOption | null;
   /** The company's own project it is in, whatever project that counts as. */
   madeId: string | null;
@@ -77,12 +79,13 @@ function catalogOptions(rows: readonly PlaceProjectRow[]): ProjectOption[] {
  */
 async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Promise<Waiting[]> {
   const { rows } = await c.query(
-    `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.subdivision_key,
+    `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.complex_name, p.subdivision_key,
             u.upi, s.id::text as made_id, s.name as made_name
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
        left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
-      where p.retired_at is null`,
+      where p.retired_at is null
+      order by p.created_at, p.id`,
   );
   const bySlug = new Map(
     catalog.flatMap((o) => (o.source === "catalog" ? [[o.subdivisionKey, o] as const] : [])),
@@ -94,6 +97,7 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
       raw_code: string;
       building_text: string | null;
       unit_text: string | null;
+      complex_name: string | null;
       subdivision_key: string | null;
       upi: string | null;
       made_id: string | null;
@@ -107,6 +111,7 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
       buildingText: r.building_text,
       unitText: r.unit_text,
     }),
+    complex: r.complex_name,
     madeId: r.made_id,
     project: r.subdivision_key
       ? (bySlug.get(r.subdivision_key) ?? null)
@@ -192,7 +197,17 @@ function towersOf(
     const project = byKey.get(refKey({ subdivisionKey: b.subdivisionKey }));
     if (project) add(project, b.buildingName, b.complexName, b.buildingKey);
   }
-  for (const w of waiting) if (!w.upi) add(w.project, w.place.building?.trim() || null, null);
+  // A tower only waiting units name is in a phân khu when they all say the same one: else each unit answers for its own.
+  const own = waiting.filter((w) => !w.upi);
+  const said = new Map<string, Set<string>>();
+  for (const w of own) {
+    const at = towerKey(w.project, w.place.building);
+    said.set(at, (said.get(at) ?? new Set()).add(fold(w.complex ?? "")));
+  }
+  for (const w of own) {
+    const one = said.get(towerKey(w.project, w.place.building))!.size === 1;
+    add(w.project, w.place.building?.trim() || null, one ? w.complex : null);
+  }
   for (const g of rowless)
     add(byKey.get(refKey({ subdivisionKey: g.subdivisionKey }))!, null, null);
   return towers;
@@ -303,7 +318,7 @@ export async function searchPlaces(
     if (w.upi) return false;
     const tower = towers[at.get(towerKey(w.project, w.place.building))!]!;
     const place = [tower.name, w.place.unit].filter(Boolean).join("-");
-    const own = fold(place);
+    const own = fold(`${w.complex ?? ""} ${place}`);
     return missing(tower.all).every((word) => own.includes(word));
   });
   const order = [

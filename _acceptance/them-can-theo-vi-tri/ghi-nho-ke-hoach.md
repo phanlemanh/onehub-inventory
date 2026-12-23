@@ -10,14 +10,7 @@ Hợp đồng và thẻ Cổng Phạm vi (commit 8970d15c3) không đổi vì c�
 3. **Known limits ở Cổng Bằng chứng:** căn trong danh mục không thuộc dãy nào (DT-9 cho phép từ 22/12) tìm được bằng mã, kể cả khi chưa kèm dự
    án, nhưng chưa tìm được theo chữ và theo bước chỉ vị trí. DT-9 để phần này ngoài phạm vi (OOS-6 của hàng ấy), DT-6 cũng vậy (OOS-7). Hôm nay
    chưa dự án nào có căn như thế trong danh mục, nên chưa ai gặp.
-   **Một dòng nữa trên thẻ** (G-1912-390): căn chờ khớp chưa tìm được bằng tên phân khu, vì trước NT-D chưa căn chờ nào mang tên ấy; NT-D vào
-   thì có. Căn trong danh mục đã tìm được theo phân khu.
-4. **Hai việc phải làm khi NT-D vào main sau DT-6** (G-1912-388, 23/12). Nhánh này đứng trên bản DT-9 tách, không có NT-D, nên hôm nay chưa lần
-   nạp nào ghi được dự án hay phân khu lên căn chờ. Khi migration 066 của NT-D có mặt thì:
-   - `onPending` của `add-listing.ts` gọi `keepUnitProject`: người thêm căn vào đúng dự án do tệp nói thì dự án thành lời của người. Thiếu nó,
-     hoàn tác lần nạp lấy mất dự án người đã chọn: **mất dữ liệu**.
-   - `unit-place-read.ts` đọc lại `complex_name`: căn chờ tìm được bằng tên phân khu sàn ghi, đúng AC-1.
-
-   Hai bài canh ở nhóm «AC-5 · a unit made from its place» của `tests/db/them-can-theo-vi-tri.db.test.ts` giữ hai việc ấy: chưa có cột thì bài báo
-   bỏ qua kèm lý do, có cột thì chạy. Đã thử trên `045f9ce51` (có NT-D): giữ lời gọi thì xanh, bỏ thì đỏ với «an undo of the import would take the
-   project a person chose» và «a phân khu of the company finds nothing» (`evidence/canh-nt-d.txt`).
+4. **Hai việc hẹn cho lúc có NT-D đã làm khi ghép** (23/12). `onPending` của `add-listing.ts` gọi `keepUnitProject`, và `unit-place-read.ts` đọc
+   `complex_name`. Hai bài canh ở nhóm «AC-5 · a unit made from its place» nay luôn chạy, không còn tự bỏ qua. Lúc ghép thấy thêm hai chỗ, sửa cùng
+   lượt: chọn căn chờ bằng ba ô bỏ mất dự án người đã chọn, và một toà mượn phân khu của một căn trong nó. Số đo cũ trên `045f9ce51` ở
+   `evidence/canh-nt-d.txt`.

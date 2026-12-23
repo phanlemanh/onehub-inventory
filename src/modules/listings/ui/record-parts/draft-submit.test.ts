@@ -269,7 +269,7 @@ describe("a unit pointed at by its place (DT-6)", () => {
     return calls.length === 0 ? null : JSON.parse(String(calls[0]![1]?.body)).unit;
   };
 
-  it("a unit chosen step by step is sent as the same unit chosen by its code", () => {
+  it("a unit chosen step by step is sent as the same unit chosen by its code; a waiting one with the project said", () => {
     const apartment: FoundUnit = { ...unit, unitNumber: "1260", buildingName: "S1.05" };
     const waiting: FoundUnit = {
       kind: "pending",
@@ -283,9 +283,13 @@ describe("a unit pointed at by its place (DT-6)", () => {
     ] as const) {
       const steps = choosePlaceUnit(openPlace(EMPTY_DRAFT, { project: P1 }), u);
       expect(steps.manual).toBe(true);
-      expect(requestOf(steps, { code: steps.code })).toEqual(
-        requestOf(chooseUnit(EMPTY_DRAFT, u, code), { code }),
-      );
+      const byCode = requestOf(chooseUnit(EMPTY_DRAFT, u, code), { code });
+      const said = u === waiting ? { project: { subdivisionKey: "p1" } } : {};
+      expect(
+        requestOf(steps, { code: steps.code }),
+        "the project the person chose is not sent",
+      ).toEqual(byCode.ok && { ...byCode, body: { unit: { ...byCode.body.unit, ...said } } });
+      expect(byCode.ok && byCode.body.unit).not.toHaveProperty("project");
     }
   });
 
