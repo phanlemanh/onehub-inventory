@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NT-S: thẻ Lối ra</title><body style="margin:0;padding:24px"><style>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NT-S: thẻ Lối ra sau vòng 4</title><body style="margin:0;padding:24px"><style>
 .gc{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto;color:#1f1f1d;line-height:1.5}
 .gc .card{background:#fff;border:1px solid #e6e4de;border-radius:14px;padding:16px 18px}
 .gc .h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
@@ -29,20 +29,23 @@
 .gc .bn{border-color:#cfcdc4;color:#3f3e39}.gc .yes{background:#E1F5EE;border-color:#5DCAA5;color:#085041;font-weight:600}.gc .no{border-color:#F0997B;color:#993C1D}
 </style>
 <div class="gc"><div class="card">
-<div class="h"><div><div class="ft">Nạp bảng hàng có căn đã cọc, đã bán hay đang thuê: trả lời mỗi nhóm chữ một lần, và mở căn ra vẫn thấy chữ gốc của tệp.</div><div class="sub">Cổng 2 · tier T3 · CHƯA ký được</div></div><span class="chip coral">có eval fail — trả lại code</span></div>
-<div class="lab">Vì sao chưa ký được</div><div class="flag fred">Eval chưa đạt: E7 (AC-6) — quay lại sửa code, chưa ký.</div>
-<div class="lab">👉 VIỆC CỦA ANH — chọn một lối ra</div><div class="grp gnot"><p class="li"><b>Lối ra</b> — đã chấm 3 lượt (trần 3): lượt 1 REJECT · 60 phút — lượt 2 PENDING-JUDGMENT · 64 phút — lượt 3 REJECT · 71 phút</p><p class="li">1. thu phạm vi: đưa tiêu chí chưa đạt ra Known limits có tên, ký lại Cổng Phạm vi — một chạm ký lại; tiêu chí ấy ship không có bằng chứng máy; chấm lại phần còn lại</p><p class="li">2. sửa rồi chấm thêm một lượt (vượt trần 3 lượt) — khoảng 71 phút máy (lượt 3 đo được)</p><p class="li">3. dừng vòng, giữ nhánh và hồ sơ — không ship; quay lại được</p><p class="li">Không có lối ký: báo cáo REJECT không ký được.</p><p class="li">Máy khuyên lối 2: mỗi lượt hỏng một chỗ khác — vòng đang tiến</p></div>
-<div class="foot"><span class="rev">↻ Trả lại → quay về code; trạng thái này không có nút ký.</span><div class="btns"><button class="b no">Quay về code</button></div></div>
-</div></div><div class="gc" style="margin-bottom:16px"><div class="card">
-<h2 style="font-size:17px;margin:0 0 8px">Ba lượt đã hỏng ở đâu</h2>
-<ul style="padding-left:20px;margin:0 0 12px"><li><b>Lượt 1:</b> tên người còn lọt vào lịch sử căn.</li>
-<li><b>Lượt 2:</b> tên vẫn lọt theo cách viết khác. Anh đã duyệt lối A, lịch sử chỉ nhận cụm trong danh sách đóng; lượt 3 không còn thấy lỗi này.</li>
-<li><b>Lượt 3:</b> một phép đo đỏ vì danh sách miễn thiếu tên một ca chụp ảnh, và ba lỗi sản phẩm dưới đây.</li></ul>
-<h2 style="font-size:17px;margin:0 0 8px">Máy đã báo sai trước lượt 3</h2>
-<p style="margin:0 0 12px">Lượt thử lúc 16:30 trên mã đã ghép đã đỏ ở phép E7. Máy không đọc kết cục ấy, báo anh là «xanh hết» rồi mở lượt cuối. Từ nay báo «thử xanh» phải kèm mã thoát của từng phép.</p>
-<h2 style="font-size:17px;margin:0 0 8px">Ba lỗi: đều dựng lại được, đã sửa ở máy</h2>
-<ul style="padding-left:20px;margin:0 0 12px"><li>Dòng tiêu đề nhóm «ĐÃ BÁN» sinh một câu hỏi bấm gì cũng không mất, và làm dư số ô. Nay dòng ấy không hỏi gì.</li>
-<li>Sàn từng dạy «Đã cọc» là Đang bán thì câu trả lời mới không được nhớ, tệp nào cũng hỏi lại. Nay câu mới thay câu cũ; hoàn tác lần nạp thì câu cũ trở lại.</li>
-<li>Chữ sàn dạy là Đã bán, như «Sold», ra ô gõ và tách hộp riêng. Nay nằm chung hộp Đã bán, trả lời bằng nút.</li></ul>
-<p style="margin:0">Đã chạy trên bản sửa, thoát 0: 6.919 bài đơn vị của vùng nạp tệp, 9 ca database của hàng, kiểm kiểu, lint; năm cách cố ý làm hỏng đều bị bắt. <b>Chưa chạy:</b> make check, build, trọn bài trình duyệt và trọn bài database. Chúng phải xanh trước khi mở lượt 4.</p>
-</div></div><div class="gc" style="margin-top:16px"><div class="card"><p style="margin:0 0 8px">Chưa có gì được quyết cho tới khi anh gửi. Lối 2 không ký thay anh: lượt 4 đạt thì anh vẫn nhận thẻ Cổng Bằng chứng.</p><pre style="white-space:pre-wrap;margin:0">NT-S, lối ra: lối ___</pre></div></div>
+<div class="h"><div><div class="ft">NT-S · Nạp bảng hàng có căn đã cọc, đã bán hay đang thuê</div><div class="sub">Sau vòng chấm 4 · chưa mời ký</div></div><span class="chip coral">lỗi mất ghi chú</span></div>
+<div class="flag fred">Bảng máy ghi đạt, nhưng người soát tìm ra một lỗi làm mất chữ của người dùng. Luật chấm của kho (quyết định 0056) không cho lỗi mất dữ liệu đi tiếp nếu anh chưa quyết.</div>
+<h2 style="font-size:17px;margin:16px 0 8px">Lỗi là gì</h2>
+<p style="margin:0 0 8px">Chỉ gặp ở sàn từng dạy máy «Đã cọc» là Đang bán, khi cột «Ghi chú» của tệp được tạo thành cột mới. Bản xem trước và bản lưu thật không khớp nhau:</p>
+<table class="ngoai"><thead><tr><th style="width:auto">Ô trong tệp</th><th>Xem trước hứa</th><th>Lưu thật</th></tr></thead><tbody>
+<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đang bán, đã cọc, view sông</td><td data-cot="Xem trước hứa">ghi chú «đã cọc, view sông»</td><td data-cot="Lưu thật"><b>trống</b>; «view sông» cũng không có trong lịch sử căn</td></tr>
+<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đang bán, Đã cọc</td><td data-cot="Xem trước hứa">ghi chú «Đã cọc»</td><td data-cot="Lưu thật"><b>trống</b>; lịch sử căn còn chữ</td></tr>
+<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đã cọc, view sông</td><td data-cot="Xem trước hứa">hỏi lại, không có ghi chú</td><td data-cot="Lưu thật">tự thêm ghi chú «view sông»</td></tr></tbody></table>
+<p style="margin:0 0 8px">Lỗi do chính hàng này tạo ra: trước nó, hai ô đầu được hỏi lại và không mất chữ. Lỗi có từ vòng 1, ba vòng trước không bắt được. Đã dựng lại trên cơ sở dữ liệu thật.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Vòng 4 cho thấy gì</h2>
+<ul style="padding-left:20px;margin:0 0 8px"><li>13 phép đo và 3 bộ kiểm chung đều xanh, không tiêu chí nào trượt.</li><li>Còn một lỗi nhỏ trên màn: dòng «Đang bán» vừa trả lời câu đối chiếu có thể hiện nhầm hộp «Cần lý do ngừng».</li><li>Bốn mục còn lại là một trang tài liệu thiếu và ba bài kiểm chưa đủ chặt.</li></ul>
+<div class="lab">👉 Việc của anh: chọn một lối</div>
+<div class="grp gdo"><p class="li"><b>Lối 1 (máy khuyên): sửa rồi chấm thêm một vòng, vòng 5.</b> Khoảng 65 phút Mac Studio cho vòng chấm, chưa kể lượt thử trước đó. Sửa thử ở bản tạm: một chỗ, 15 ca của hàng đều xanh; các bộ khác chưa chạy. Trước vòng 5, máy soát mọi chỗ bước lưu đọc cách viết riêng của sàn, thêm bài so ghi chú xem trước với ghi chú đã lưu, và sửa luôn lỗi nhỏ trên màn.</p></div>
+<div class="grp gnot"><p class="li"><b>Lối 2: chấp nhận lỗi, đi tiếp tới thẻ ký, sửa ở một hàng riêng.</b> Không tốn vòng chấm. Giá: tới khi hàng kia xong, sàn từng dạy câu ấy mất ghi chú mà không được báo.</p>
+<p class="li"><b>Lối 3: dừng hàng, giữ nhánh và hồ sơ.</b> Tệp có căn đã cọc, đã bán vẫn nạp như hiện nay; quay lại được.</p></div>
+<p style="margin:8px 0 0"><b>Vì sao khuyên lối 1:</b> chỗ sửa nhỏ và đã rõ nguyên nhân. NT-S đứng cuối thứ tự gộp, nên thêm một vòng không giữ chân hàng nào.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Đã chấm bốn vòng, trần của kho là ba</h2>
+<ul style="padding-left:20px;margin:0 0 8px"><li><b>Vòng 1 và 2:</b> tên người lọt vào lịch sử căn. Đã hết sau lối A anh duyệt.</li><li><b>Vòng 3:</b> một phép đo đỏ và ba lỗi sản phẩm. Vòng 4 không còn thấy.</li><li><b>Vòng 4:</b> lỗi ghi chú ở trên.</li></ul>
+<div class="foot" style="display:block"><p style="margin:0 0 8px">Chưa có gì được quyết cho tới khi anh gửi. Lối 1 không ký thay anh: vòng 5 đạt thì anh vẫn nhận thẻ bằng chứng.</p><pre style="white-space:pre-wrap;margin:0">NT-S, lối ra sau vòng 4: lối ___</pre></div>
+</div></div>

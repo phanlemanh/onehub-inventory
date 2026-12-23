@@ -149,3 +149,49 @@ wall: 4136s
 - **claude-haiku-5-5**: 16 agent · 70 calls · out 71,220 · in 140 · cache_read 2,787,696 · cache_create 745,366
 - **claude-opus-5-6**: 3 agent · 30 calls · out 42,397 · in 64 · cache_read 3,616,325 · cache_create 566,808
 - **claude-sonnet-5-6**: 8 agent · 37 calls · out 47,848 · in 74 · cache_read 2,271,533 · cache_create 676,922
+### S4 round 4 — wf_9aaac998-1f6 (24 agent, 153,905 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 21 | 21,006 | 42 | 1,146,540 | 1669 |
+| synthesize:report | claude-sonnet-5-6 | 9 | 18,987 | 18 | 684,235 | 111 |
+| review:measurement | claude-opus-5-6 | 11 | 17,568 | 22 | 1,619,257 | 176 |
+| review:bugs | claude-opus-5-6 | 10 | 16,357 | 20 | 1,282,647 | 166 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 16 | 15,516 | 32 | 829,390 | 1455 |
+| review:conventions | claude-opus-5-6 | 11 | 12,573 | 22 | 1,298,196 | 132 |
+| ui:E10 | claude-sonnet-5-6 | 8 | 9,621 | 16 | 930,534 | 134 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 9,282 | 6 | 107,450 | 57 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 4,269 | 6 | 88,834 | 47 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 4,116 | 6 | 88,851 | 24 |
+| triage | claude-sonnet-5-6 | 2 | 4,071 | 4 | 42,219 | 26 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 3,282 | 6 | 88,825 | 24 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 3,251 | 6 | 88,832 | 17 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 2,771 | 6 | 88,922 | 30 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 3 | 2,351 | 6 | 88,922 | 15 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,646 | 4 | 3,536 | 457 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 2 | 1,219 | 4 | 36,365 | 11 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 1,189 | 4 | 39,941 | 9 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,099 | 4 | 39,848 | 12 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 2 | 1,073 | 4 | 39,901 | 9 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 883 | 4 | 35,140 | 6 |
+| machine:bash _acceptance/nap-tep-trang-thai-da-g | claude-haiku-5-5 | 2 | 636 | 4 | 39,901 | 9 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 596 | 4 | 39,936 | 7 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 543 | 4 | 35,086 | 8 |
+
+
+wall: 3917s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| review | 3 | 46,498 | 4,200,100 | 177 | 21:36:34 | 21:39:31 |
+| ui | 1 | 9,621 | 930,534 | 134 | 21:36:35 | 21:38:49 |
+| baseline | 1 | 9,282 | 107,450 | 57 | 21:36:35 | 21:37:32 |
+| machine | 15 | 64,020 | 2,748,544 | 3765 | 21:36:35 | 22:39:20 |
+| chep-anh | 1 | 883 | 35,140 | 6 | 22:39:20 | 22:39:26 |
+| triage | 1 | 4,071 | 42,219 | 26 | 22:39:26 | 22:39:52 |
+| capture | 1 | 543 | 35,086 | 8 | 22:39:52 | 22:40:01 |
+| synthesize | 1 | 18,987 | 684,235 | 111 | 22:40:01 | 22:41:51 |
+
+- **claude-haiku-5-5**: 16 agent · 71 calls · out 64,903 · in 142 · cache_read 2,783,684 · cache_create 792,867
+- **claude-sonnet-5-6**: 5 agent · 24 calls · out 42,504 · in 48 · cache_read 1,799,524 · cache_create 434,470
+- **claude-opus-5-6**: 3 agent · 32 calls · out 46,498 · in 64 · cache_read 4,200,100 · cache_create 624,185
