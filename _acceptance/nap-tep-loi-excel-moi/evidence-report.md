@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5965be2ba7325424103f1721387041a870514e81
+verified_commit: ed53980d25db8111003b277b7c213c603901a28c
 human_signoff:
 ---
 
@@ -147,3 +147,7 @@ none — every multi-run eval is uniform
 
 Round 1: E1–E6 và ba lệnh suite đều đạt tại c2f601ac7; soát mã nêu lỗi ở AC-1 (ô trạng thái lỗi khi tệp có lý do ngừng khác) và AC-5 (cột số thứ tự có ô lỗi), cùng các mục ngoài hợp đồng; chờ người quyết.
 Round 2: sau khi sửa (không luật nào của dòng ghi đè ô lỗi; cột chạy liền số có ô lỗi chỉ bị bỏ khi tên cột nói là số thứ tự), E1, E2, E3, E5 và ba lệnh suite đạt tại 5965be2ba; E4, E6 mang sang; soát mã không nêu mục mới.
+
+### Re-pin lần 1 — 2026-12-23, do ghép main 6173efabe có #425, #418, #399 trước chữ ký; bảy tệp bài của #425 làm E5 cũ
+run_id: repin-20261223T231731Z-78035
+sha: ed53980d25db8111003b277b7c213c603901a28c · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5965be2 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-loi-excel-moi-E1-r2, E2←minted-nap-tep-loi-excel-moi-E2-r2, E3←minted-nap-tep-loi-excel-moi-E3-r2 · chạy lại theo phần đổi: E5 (vùng bị chạm: tests/bai-do.test.ts), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
