@@ -463,6 +463,28 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
     },
   );
 
+  // On the screen such a row is asked about only once the proposal is taken, and «Withdrawn» then takes the proposal's
+  // reason; a reason of its own comes through the door.
+  it("a row the sale word contradicts is in the box for the reason a person gave it, never for the proposal's", () => {
+    const rows = [["A-1", "Đang bán", "", "Sổ hồng, đã bán"]];
+    const seen = (answer?: NonNullable<Choices["cells"]>[string]) => {
+      const choices = {
+        ...NO_CHOICES,
+        ...(answer ? { cells: { [cellKey(0, 1)]: answer } } : {}),
+        proposals: { sold: true },
+      };
+      const t = mark(HEADERS, rows, choices);
+      return {
+        reason: t.rows[0]!.statusTaken?.withdrawnReason ?? null,
+        boxes: statusGroupsOf(t, rows, choices).map((g) => [g.kind, g.rows, g.chosen]),
+      };
+    };
+    const own = { value: "Withdrawn", reason: "owner_changed_mind" } as const;
+    expect(seen()).toEqual({ reason: null, boxes: [] });
+    expect(seen({ value: "Withdrawn" })).toEqual({ reason: "sold_elsewhere", boxes: [] });
+    expect(seen(own)).toEqual({ reason: own.reason, boxes: [["reason", [0], own]] });
+  });
+
   it("no row is withdrawn without a reason, whatever the file, the person and the proposal say", () => {
     const answers = [
       undefined,

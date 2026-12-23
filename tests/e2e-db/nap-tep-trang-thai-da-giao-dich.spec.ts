@@ -178,7 +178,10 @@ test("pictures of the four states, light and dark", async ({ page }, info) => {
         ["dark", "toi"],
       ] as const) {
         await page.emulateMedia({ colorScheme: scheme });
-        await what.scrollIntoViewIfNeeded();
+        // The record draws its history again when its data comes in: an item taken before that is gone from the page.
+        await expect(() => what.scrollIntoViewIfNeeded({ timeout: 2_000 })).toPass({
+          timeout: 30_000,
+        });
         await expect(what).toBeVisible();
         await chupAnh(page, { path: join(evidence, `${state}-${width}-${tail}.png`) });
       }

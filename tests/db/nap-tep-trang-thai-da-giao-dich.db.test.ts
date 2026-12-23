@@ -656,7 +656,8 @@ describe("AC-7 · one reason, in one order (E13)", () => {
       [OUT, "", SOLD, null, ["Withdrawn", "sold_elsewhere"], false],
       [OUT, "", "Sổ hồng", null, ["Incomplete", null], true],
       // A row the sale word contradicts, answered through the door with a reason: the write used to fail (S4 round 1).
-      ["Đang bán", "", SOLD, person, ["Withdrawn", "owner_changed_mind"], false],
+      // The reason is the person's own, as in the third row: the box keeps the row, to change it.
+      ["Đang bán", "", SOLD, person, ["Withdrawn", "owner_changed_mind"], true],
       ["Đang bán", "Mất liên lạc", SOLD, person, ["Withdrawn", "unreachable"], false],
     ] as const;
     expect(cases).toHaveLength(7);
