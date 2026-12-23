@@ -10,7 +10,7 @@ import {
   sampleInventoryRows,
   sampleRecords,
 } from "../src/app/(app)/inventory-sample-rows";
-import { recordsOf } from "../src/app/(app)/inventory-view";
+import { recordsOf, rowsOf } from "../src/app/(app)/inventory-view";
 import type { GridRow } from "../src/components/candidate/data-region";
 import type { Listing } from "../src/generated/ontology";
 import { label } from "../src/modules/company-config";
@@ -216,6 +216,41 @@ describe("where a value came from", () => {
     const record = recordsOf(data, NOW)[OPEN]!;
     expect(record.unit.waiting).toEqual(waiting);
     expect(record.listings[0]!.own).toMatchObject({ stories: 5, storiesSource: "File" });
+  });
+
+  it("a waiting unit in a building the catalog has shows one phân khu on the grid and in the record", () => {
+    const waiting: WaitingUnitRead = { complexName: "Khu 1", complexSource: "File" };
+    /** Two units of one building: the first one's record is read; the second says what the catalog has. */
+    const read = (own: WaitingUnitRead, building: string) => {
+      const first = sampleInventoryListings().find((l) => l.id === OPEN)!;
+      const place = { buildingName: building, subdivisionName: "Khu đô thị Sông Mẫu" };
+      const data = {
+        current: [{ ...first, ...place, complexName: own.complexName }],
+        earlier: [],
+        listingUnits: [{ listingId: OPEN, upi: "pending:1" }],
+        units: [
+          { upi: "pending:1", unitNumber: "LK05-12", ...place, complexName: own.complexName },
+          { ...place, upi: "u-1", unitNumber: "01", buildingName: "LK05", complexName: "Khu Bến" },
+        ],
+        keepers: {},
+        waiting: { "pending:1": own },
+      } as unknown as InventoryData;
+      const grid = rowsOf(data).find((r) => r.id === OPEN)!["Listing.complexName"];
+      const { unit } = recordsOf(data, NOW)[OPEN]!;
+      open(unit);
+      return { grid, record: line(COMPLEX)?.textContent };
+    };
+    const TWO = "the grid and the record name two phân khu for one unit";
+    expect(read(waiting, "LK05"), TWO).toEqual({
+      grid: "Khu Bến",
+      record: "Khu Bếntệp ghi: Khu 1",
+    });
+    // The file says the same, or nothing: one name, and no word of the file's.
+    const same = read({ complexName: "Khu Bến", complexSource: "File" }, "LK05");
+    expect(same).toEqual({ grid: "Khu Bến", record: `Khu Bến${label("SourceFile")}` });
+    expect(read({}, "LK05"), TWO).toEqual({ grid: "Khu Bến", record: "Khu Bến" });
+    // A building the catalog does not have: the file's name stands on both, with who said it.
+    expect(read(waiting, "LK99")).toEqual({ grid: "Khu 1", record: `Khu 1${label("SourceFile")}` });
   });
 
   describe("the edit state", () => {

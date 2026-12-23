@@ -24,6 +24,7 @@ evals:
     covers: [AC-2, AC-3, AC-4]
     executor: test
     cmd: bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E3
+    chay_rieng: true
     paths: [src/modules/imports/read-file.ts, src/modules/imports/shape.ts, src/modules/imports/sheet-rows.ts, src/modules/imports/csv.ts, src/modules/imports/guess.ts, src/modules/imports/ui/read-from-file.tsx, src/modules/imports/ui/import-wizard.tsx, src/modules/imports/ui/copy.ts, "src/app/(app)/proto/[slug]/nap-tep-chon-tep-ro.tsx", src/modules/imports/ui/file-pick.tsx, tests/fixtures/nhap-excel/xlsx-sinh.ts, tests/e2e/nap-tep-trang-dau.spec.ts]
     expected: "exit 0; tests/e2e/nap-tep-trang-dau.spec.ts trên trình duyệt thật ở 1024 và 1440, màn ImportWizard thật tại /proto/nap-tep-chon-tep-ro: (1) hai tệp, mỗi tệp có trang đầu dài và trang «Đang bán» 320 dòng: 1.600.000 dòng số (gần 10 MB), và 900.000 dòng chữ khác nhau trong bảng chữ dùng chung (trên 7 MB, dưới trần 1.048.576 dòng của Excel) → danh sách trang hiện trong 5 giây kể từ setInputFiles, «Đang đọc tệp…» không còn; (2) chỉ trang 1.600.000 dòng → câu từ chối trong 5 giây, rồi gon.xlsx đọc được; (3) lý do nằm trong khung nhìn, không phải rê chuột; Tab qua danh sách trang không dừng ở trang quá dài; (4) danh sách trang và lý do không đẩy rộng trang (scrollWidth không đổi so với trước khi chọn tệp); (5) axe (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) 0 vi phạm ở hai trạng thái, nền sáng và tối. Chiều đỏ: trên main aa56d4bd ca (1) đỏ vì không có danh sách trang"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -49,6 +50,7 @@ evals:
     covers: [AC-3, AC-5]
     executor: test
     cmd: bash _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh E5
+    chay_rieng: true
     paths: [src/modules/imports/**, "tests/**", _acceptance/nap-tep-trang-dau-qua-dai/rang/chay.sh]
     expected: "exit 0; mọi bài đơn vị và bài màn của kho có nhập từ modules/imports (danh sách dò từ cây lúc chạy, theo câu lệnh nhập chứ không theo tên tệp; in số tệp, đỏ khi dưới 40) trừ hai bài mới của hàng đều xanh; phép đối chiếu so các tệp bài ấy và tests/e2e-db/nhap-excel.spec.ts với bản ở điểm rẽ khỏi main, coi MỌI dòng bị bỏ hay sửa (kể cả dữ liệu dựng, skip, timeout) là đỏ trừ mười hai điều ở mục «Bài cũ phải đổi» của hợp đồng, liệt trong rang/doi-khang-dinh.md với tên bài, dòng cũ, dòng mới. Bài e2e-db đọc từ CI: rang/ci-e2e-db.json ghi mã lượt CI, sha và kết quả; lệnh đỏ khi thiếu tệp ấy, khi kết quả không xanh, hay khi từ sha ấy tới bản đang chấm có tệp trong src hoặc tests đổi. Chiều đỏ, chạy trên bản chép tạm: xoá một dòng expect, hạ 6_000 xuống 4_000 trong dữ liệu dựng, thêm skip → ba lần đỏ, mỗi lần nêu đúng dòng ấy"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

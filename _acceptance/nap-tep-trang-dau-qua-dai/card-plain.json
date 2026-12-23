@@ -1,32 +1,96 @@
 {
   "feature_plain": "Đầu chủ nạp một bảng tính có trang đầu rất dài mà các căn nằm ở trang khác: tệp vẫn đọc được, trang quá dài hiện kèm lý do, và câu từ chối nói đúng trang nào.",
   "will_do": [
-    {"id": "AC-1", "p": "Sẽ đọc được tệp có trang quá dài ở bất kỳ chỗ nào, miễn còn một trang vừa mức; máy mở sẵn trang vừa mức nhiều dòng nhất và đọc nó đúng từng ô."},
-    {"id": "AC-2", "p": "Sẽ cho thấy trang quá dài với tên và số dòng, không chọn được, kèm lý do hiện sẵn; các trang vừa mức cùng khuôn vẫn gộp được."},
-    {"id": "AC-5", "p": "Sẽ giữ nguyên cách đọc mọi tệp đang nạp được hôm nay; chỉ mười hai điều trong bài kiểm cũ đổi, nếu anh cho ở Hỏi-2."}
+    {
+      "id": "AC-1",
+      "p": "Sẽ đọc được tệp có trang quá dài ở bất kỳ chỗ nào, miễn còn một trang vừa mức; máy mở sẵn trang vừa mức nhiều dòng nhất và đọc nó đúng từng ô."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ cho thấy trang quá dài với tên và số dòng, không chọn được, kèm lý do hiện sẵn; các trang vừa mức cùng khuôn vẫn gộp được."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên cách đọc mọi tệp đang nạp được hôm nay; chỉ mười hai điều trong bài kiểm cũ đổi, anh đã cho ở Hỏi-2."
+    }
   ],
   "wont_do": [
-    {"id": "AC-3", "p": "Sẽ KHÔNG nhận tệp mà mọi trang đều quá dài hoặc trống; câu từ chối nêu tên, số dòng từng trang và mức 5.000 dòng mỗi trang."},
-    {"id": "AC-4", "p": "Sẽ KHÔNG để màn đứng ở «Đang đọc tệp…»: tệp gần 10 MB có câu trả lời trong 5 giây."},
-    {"id": "OOS-1", "p": "Không đổi mức 5.000 dòng mỗi trang hay 10 MB mỗi tệp."},
-    {"id": "OOS-2", "p": "Không tự cắt trang quá dài thành nhiều lần nạp."},
-    {"id": "OOS-3", "p": "Không sửa ca tệp csv có dòng tên tài liệu và đúng 5.000 dòng; anh đã nhận giữ ca này."},
-    {"id": "OOS-4", "p": "Không đổi ô chọn tệp, bảng xem nhanh và bốn bước sau."},
-    {"id": "OOS-5", "p": "Không đổi màn điện thoại; ở đó màn nói dùng trên máy tính."}
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG nhận tệp mà mọi trang đều quá dài hoặc trống; câu từ chối nêu tên, số dòng từng trang và mức 5.000 dòng mỗi trang."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ KHÔNG để màn đứng ở «Đang đọc tệp…»: tệp gần 10 MB có câu trả lời trong 5 giây."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không đổi mức 5.000 dòng mỗi trang hay 10 MB mỗi tệp."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không tự cắt trang quá dài thành nhiều lần nạp."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không sửa ca tệp csv có dòng tên tài liệu và đúng 5.000 dòng; anh đã nhận giữ ca này."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đổi ô chọn tệp, bảng xem nhanh và bốn bước sau."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không đổi màn điện thoại; ở đó màn nói dùng trên máy tính."
+    }
   ],
   "coverage_plain": [
-    {"i": 0, "p": "Trang quá dài ở đầu, giữa, cuối, nhiều trang và mọi trang đều được thử (AC-1 đọc được tệp, AC-3 câu từ chối)."},
-    {"i": 1, "p": "Bảy cỡ trang từ 5.000 tới 1.600.000 dòng, gồm từng mốc sát mức, đều được thử (AC-1, AC-2, AC-4)."},
-    {"i": 2, "p": "Trang còn lại vừa mức, trống, chỉ có tiêu đề, hay cùng tiêu đề đều được thử (AC-1, AC-2, AC-3)."},
-    {"i": 3, "p": "Trang quá dài toàn số và toàn chữ đều được thử (AC-1, AC-4)."},
-    {"i": 4, "p": "Cả tệp Excel lẫn tệp csv đều được thử (AC-3, AC-5)."},
-    {"i": 5, "p": "Màn được chụp ở hai khổ máy tính, nền sáng và nền tối (AC-2)."}
+    {
+      "i": 0,
+      "p": "Trang quá dài ở đầu, giữa, cuối, nhiều trang và mọi trang đều được thử (AC-1 đọc được tệp, AC-3 câu từ chối)."
+    },
+    {
+      "i": 1,
+      "p": "Bảy cỡ trang từ 5.000 tới 1.600.000 dòng, gồm từng mốc sát mức, đều được thử (AC-1, AC-2, AC-4)."
+    },
+    {
+      "i": 2,
+      "p": "Trang còn lại vừa mức, trống, chỉ có tiêu đề, hay cùng tiêu đề đều được thử (AC-1, AC-2, AC-3)."
+    },
+    {
+      "i": 3,
+      "p": "Trang quá dài toàn số và toàn chữ đều được thử (AC-1, AC-4)."
+    },
+    {
+      "i": 4,
+      "p": "Cả tệp Excel lẫn tệp csv đều được thử (AC-3, AC-5)."
+    },
+    {
+      "i": 5,
+      "p": "Màn được chụp ở hai khổ máy tính, nền sáng và nền tối (AC-2)."
+    }
   ],
   "gap_probe_plain": [
-    {"i": 0, "p": "Câu hỏi về bài kiểm cũ đếm thiếu: thật ra mười hai điều đổi, không phải bốn. Đã đếm lại từng dòng; mọi dòng đổi ngoài danh sách sẽ báo đỏ."},
-    {"i": 1, "p": "Chưa thử trang dài toàn chữ, ca nặng nhất cho máy. Đã thêm, gồm một tệp 900.000 dòng chữ khác nhau."},
-    {"i": 2, "p": "Câu người dùng đọc chưa được viết ra. Đã viết nguyên văn cả sáu câu và phép đo so từng chữ."},
-    {"i": 3, "p": "Trang quá dài có thể chính là trang có căn, mà hồ sơ không nói. Đã nêu thành một dòng quyết định và một ca thử."},
-    {"i": 4, "p": "Trang đúng 50.000 dòng có thể bị ghi là hơn 50.000. Đã định nghĩa cách đếm và thử ba cỡ quanh mốc."}
-  ]
+    {
+      "i": 0,
+      "p": "Câu hỏi về bài kiểm cũ đếm thiếu: thật ra mười hai điều đổi, không phải bốn. Đã đếm lại từng dòng; mọi dòng đổi ngoài danh sách sẽ báo đỏ."
+    },
+    {
+      "i": 1,
+      "p": "Chưa thử trang dài toàn chữ, ca nặng nhất cho máy. Đã thêm, gồm một tệp 900.000 dòng chữ khác nhau."
+    },
+    {
+      "i": 2,
+      "p": "Câu người dùng đọc chưa được viết ra. Đã viết nguyên văn cả sáu câu và phép đo so từng chữ."
+    },
+    {
+      "i": 3,
+      "p": "Trang quá dài có thể chính là trang có căn, mà hồ sơ không nói. Đã nêu thành một dòng quyết định và một ca thử."
+    },
+    {
+      "i": 4,
+      "p": "Trang đúng 50.000 dòng có thể bị ghi là hơn 50.000. Đã định nghĩa cách đếm và thử ba cỡ quanh mốc."
+    }
+  ],
+  "analyst_plain": "Một trong sáu phép đo (khuôn màn, E6) cũng đạt trên mã cũ: nó chỉ canh cho màn không lệch khuôn, không chứng minh tính năng mới. Năm phép còn lại là phép mới."
 }
