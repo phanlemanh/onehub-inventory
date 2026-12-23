@@ -1,0 +1,115 @@
+{
+ "feature_plain": "Hoàn tác một lần nhập tệp lớn xong trong khoảng một giây dù sàn đang có nhiều tin, và bài kiểm việc này thôi báo đỏ oan.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hoàn tác nhanh như nhau dù sàn có 400 hay 2.000 tin trên căn mà danh mục chưa có. Trường hợp nặng nhất đã đo là 5.000 tin và tệp 5.000 căn: từ 79 đến 107 giây còn dưới 1 giây."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ cho đúng kết quả hoàn tác như hôm nay: tin nào bị xoá, tin và căn nào được giữ, sàn khác không đổi gì."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ có bài kiểm báo đỏ nếu sau này lệnh hoàn tác quay lại cách gỡ từng căn một, thứ từng làm nó mất gần 5 phút."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ giữ nguyên mọi mức bạn đã ký cho bài đo thời gian, chỉ đổi điều kiện đo để kết quả thôi nhảy giữa hai mức."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ chỉ thêm một chỉ mục vào cơ sở dữ liệu; quyền, luật tách sàn và dữ liệu giữ nguyên."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG đổi mã của sản phẩm, và không bỏ hay sửa dòng nào của bài đo đang có."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG chữa bước xoá tin khi cơ sở dữ liệu vừa dựng xong. Sàn đầu tiên nhập rồi hoàn tác ngay 5.000 căn có thể chờ 0,5 đến 4 giây."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG hứa mức cụ thể cho sàn có dưới 400 tin loại này; ở 60 tin, hoàn tác 5.000 căn hôm nay đã chỉ mất 1,4 giây."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG đo hay hứa Bảng hàng, tìm căn và gắn căn nhanh hơn."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG sửa lệnh nhập và hoàn tác trong mã, vì một việc khác đang sửa đúng tệp ấy."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG đo tốc độ nhập tệp. Mỗi tin loại này ghi thêm một mục nhỏ vào chỉ mục."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đo cả sàn trống (AC-3, AC-4) lẫn sàn đã có tin (AC-1)."
+  },
+  {
+   "i": 1,
+   "p": "Đo cả lúc Postgres chưa có thống kê lẫn lúc vừa làm mới (AC-1); riêng bài đo thời gian chỉ đo lúc vừa làm mới (AC-4)."
+  },
+  {
+   "i": 2,
+   "p": "Ba cỡ tệp 400, 800 và 1.600 căn (AC-3, AC-4). Cỡ 5.000 đã đo một lần trước khi trình thẻ, không đo lại lúc chấm."
+  },
+  {
+   "i": 3,
+   "p": "Đủ các kết quả của một lần hoàn tác: tin xoá, tin giữ, căn gỡ, căn giữ và sàn khác (AC-2)."
+  },
+  {
+   "i": 4,
+   "p": "Kiểm cấu trúc, quyền, luật tách sàn và việc chạy lại của thay đổi cơ sở dữ liệu (AC-5)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hợp đồng nói bài đỏ do may rủi mà chưa giải thích vì sao chỉ đỏ gần đây. Đã tách: chỉ đỏ từ khi có thay đổi về quyền ngày 21/12, và nói rõ phần nào là suy ra."
+  },
+  {
+   "i": 1,
+   "p": "Một lần xanh chưa chứng được là hết đỏ oan. Đã đổi: chạy ba lần liền, mỗi lần một cơ sở dữ liệu mới."
+  },
+  {
+   "i": 2,
+   "p": "Chưa kiểm việc làm mới thống kê có thật sự xảy ra. Đã thêm phép kiểm trước mỗi lần đo."
+  },
+  {
+   "i": 3,
+   "p": "Hồ sơ bạn đã ký dùng chung bài đo này nhưng chưa ai chạy lại phép đo của nó. Đã thêm."
+  },
+  {
+   "i": 4,
+   "p": "Bài đo có thể bị làm yếu mà không ai thấy. Đã đòi chỉ được thêm dòng, không bỏ hay sửa dòng nào."
+  },
+  {
+   "i": 5,
+   "p": "Hứa đúng với mọi sàn trong khi chỉ đo một mức. Đã đo hai mức và ghi rõ phần không hứa."
+  },
+  {
+   "i": 6,
+   "p": "Chưa kiểm một thay đổi cơ sở dữ liệu số nhỏ hơn tới sau có được áp không. Đã thêm."
+  },
+  {
+   "i": 7,
+   "p": "Con số 4 giây không nói từ đâu ra. Đã nêu điều kiện của từng số."
+  },
+  {
+   "i": 8,
+   "p": "Cách đọc kế hoạch truy vấn có thể làm hỏng lần hoàn tác thật. Đã chốt cách đọc không để lại dấu vết."
+  },
+  {
+   "i": 9,
+   "p": "Chưa thử trường hợp gỡ nhầm căn đã khớp danh mục. Đã thêm."
+  }
+ ]
+}
