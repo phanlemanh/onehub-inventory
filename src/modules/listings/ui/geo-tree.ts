@@ -84,10 +84,16 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
     count.set(keyOf(p, b), (count.get(keyOf(p, b)) ?? 0) + 1);
   }
   // One entry for each building: the places come by their raw text, and a file may write one tower with other spaces.
+  // The complex is read the same way, as its units in no row are counted: one name, one place.
   // The one that names its complex stays, so a waiting unit never takes a catalog tower off its complex.
   const known: BuildingPlace[] = [];
   for (const x of places) {
-    const place = { ...x, project: wholeName(x.project), building: wholeName(x.building) };
+    const place = {
+      ...x,
+      project: wholeName(x.project),
+      ...(x.complex === undefined ? {} : { complex: wholeName(x.complex) }),
+      building: wholeName(x.building),
+    };
     const at = known.findIndex((k) => k.project === place.project && k.building === place.building);
     if (at < 0) known.push(place);
     else if (place.complex && !known[at]!.complex) known[at] = place;
@@ -151,6 +157,9 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
   return projects;
 }
 
+/** A place's key with its names as the tree writes them: an address saved while a name kept its stray spaces still opens. */
+const wholeKey = (key: string): string => key.split(SEP).map(wholeName).join(SEP);
+
 function findNode(nodes: readonly GeoNode[], key: string): GeoNode | null {
   for (const n of nodes) {
     if (n.key === key) return n;
@@ -178,9 +187,9 @@ export function geoFiltersFor(tree: readonly GeoNode[], keys: readonly string[])
   let anyLoose = false;
   let outsideComplex = false;
   for (const key of keys) {
-    const node = findNode(tree, key);
+    const node = findNode(tree, wholeKey(key));
     if (!node) continue;
-    projects.add(readBack(key.split(SEP)[0]!));
+    projects.add(readBack(node.key.split(SEP)[0]!));
     if (node.kind === "project") {
       wholeProject = true;
       continue;

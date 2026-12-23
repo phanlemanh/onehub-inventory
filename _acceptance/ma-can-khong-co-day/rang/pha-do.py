@@ -257,6 +257,14 @@ CASES = {
         [(TREE, 'key: keyOf(place.project, place.complex ?? "", place.building),',
           'key: keyOf(place.project, place.building, place.complex ?? ""),')],
         unit(f"{T}-noi.test.ts", "noi"), r"old place address opens another place"),
+    "E7-hai-khoang-trang": (
+        "a complex keeps the stray spaces of the catalog on the tree",
+        [(TREE, "complex: wholeName(x.complex)", "complex: x.complex")],
+        unit(f"{T}-noi.test.ts", "noi"), r"one complex stands twice on the tree"),
+    "E7-dia-chi-hai-khoang-trang": (
+        "a saved address is read with its stray spaces",
+        [(TREE, "findNode(tree, wholeKey(key))", "findNode(tree, key)")],
+        unit(f"{T}-noi.test.ts", "noi"), r"an address with stray spaces opens nothing"),
     "E7-can-cho-doi-toa": (
         "a waiting unit's complex moves a building the catalog has in none",
         [(VIEW, "if (before && (!waiting || settled.has(key) || before.complex || !u.complexName)) continue;",
