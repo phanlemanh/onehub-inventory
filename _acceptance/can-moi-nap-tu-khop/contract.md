@@ -63,6 +63,10 @@ Căn hộ cao tầng không nằm trong hàng này: mã của chúng gắn thẳ
   - When: sàn này nạp và khớp.
   - Then: không dòng nào của sàn kia đổi.
 
+## Vai × Màn
+
+Hàng này không có màn, không đổi vai nào vào màn nào.
+
 ## Coverage
 
 - Căn: danh mục có đúng một · không có · có hai · ở dự án khác · đã có lần chào mở [CE: các nhánh của `findInCatalog` và `heldBack`]
