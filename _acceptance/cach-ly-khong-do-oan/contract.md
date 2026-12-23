@@ -5,7 +5,6 @@ slug: cach-ly-khong-do-oan
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-screens: []
 status: draft
 approved_by:
 approved_at:
