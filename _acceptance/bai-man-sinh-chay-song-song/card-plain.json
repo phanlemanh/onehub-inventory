@@ -1,5 +1,5 @@
 {
-  "feature_plain": "Bộ kiểm trình duyệt chung chạy nhanh hơn vì các màn được kiểm cùng lúc thay vì nối đuôi; không bài nào bị bỏ hay nới.",
+  "feature_plain": "Bộ kiểm trình duyệt chung trên máy chính nay chạy khoảng 22 phút thay vì gần 35 phút, vì các màn được kiểm cùng lúc; không bài nào bị bỏ hay nới.",
   "will_do": [
     {
       "id": "AC-1",
@@ -85,5 +85,6 @@
       "i": 8,
       "p": "Các bài viết tay: không đổi (AC-3, AC-6)."
     }
-  ]
+  ],
+  "scope_plain": "Những việc đã cố ý để ngoài, đúng như bản bạn duyệt ở Cổng Phạm vi:"
 }
