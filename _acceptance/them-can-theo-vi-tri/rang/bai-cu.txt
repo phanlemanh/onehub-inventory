@@ -27,7 +27,7 @@ unit	5	tests/them-can-mo-hinh.test.ts
 unit	55	tests/them-can-tren-luoi.test.ts
 db	48	tests/db/du-an-cho-khop.db.test.ts
 db	1	tests/db/nap-tep-ap-theo-lo.db.test.ts
-db	73	tests/db/nap-tep-boi-canh.db.test.ts
+db	77	tests/db/nap-tep-boi-canh.db.test.ts
 db	40	tests/db/nhap-excel.db.test.ts
 db	9	tests/db/them-can-tren-luoi.db.test.ts
 db	16	tests/db/them-can.db.test.ts

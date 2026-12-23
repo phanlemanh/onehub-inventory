@@ -65,8 +65,9 @@ CASES = {
         [(RULES, '  return atPlace(next, { code: "", buildingText: "", unitText: "" });', "  return next;")],
         e2e("AC-4 · point at the place step by step"), "the old unit is still chosen"),
     "E6-bo-tra-vi-tri": (
-        "the add door makes the unit without looking its place up",
-        [(ADD, "  const there = await unitsAtPlace(c, project, place);\n", "  const there = (await unitsAtPlace(c, project, place)).slice(0, 0);\n")],
+        "the add door makes the unit without looking its place up, before it is written or as it takes its project",
+        [(ADD, "  const there = await unitsAtPlace(c, project, place);\n", "  const there = (await unitsAtPlace(c, project, place)).slice(0, 0);\n"),
+         (ADD, "await unitsAtPlace(c, project, placeOfPending(own));", "(await unitsAtPlace(c, project, placeOfPending(own))).slice(0, 0);")],
         db("AC-5 · a unit made from its place"), "a waiting twin of a catalog unit"),
     "E7-bo-ten": (
         "the draft does not say who keeps an open unit",

@@ -335,6 +335,19 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
 }
 
 /**
+ * The waiting units matched to a catalog unit the person named with its project: the listing goes on the catalog unit, and
+ * the project an import had said of them is the person's word as well, so undoing that import leaves it (row NT-D).
+ */
+async function keepMatched(c: DbClient, upi: string): Promise<void> {
+  const { rows } = await c.query(
+    `select p.id::text from company_pending_units p join catalog_units u on u.unit_key = p.unit_key
+      where u.upi = $1 and p.retired_at is null`,
+    [upi],
+  );
+  for (const { id } of rows as { id: string }[]) await keepUnitProject(c, id);
+}
+
+/**
  * Where a listing goes when the person says the project (row DT-5, AC-2; row DT-6, AC-5). The place the person said comes
  * first: the unit that stands there is the unit meant, whatever code was typed. Then the code: a waiting unit that has no
  * project, or this one, and then the catalog's unit in this project; found somewhere else than the place said, it is
@@ -432,6 +445,7 @@ export async function addListing(
     target = placed;
     // The code was a catalog unit's, or the waiting unit just became one: the typed values follow that unit's kind.
     if ("upi" in placed) {
+      await keepMatched(c, placed.upi);
       const [unit] = await readCatalogUnits(c, [placed.upi]);
       catalogSubType = unit?.propertySubType ?? null;
     }

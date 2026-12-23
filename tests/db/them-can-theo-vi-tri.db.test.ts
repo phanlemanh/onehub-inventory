@@ -1014,6 +1014,35 @@ describe("AC-5 · a unit made from its place", () => {
     );
   });
 
+  it("the same when the unit was matched since: the listing goes on its catalog unit, the project stays a person's", async () => {
+    const e = await open("loi_can_da_khop");
+    // A nickname, so nothing but the place leads to it; S1.05-1260 is on offer, so an add there is refused.
+    const matched = async (code: string, number: string) => {
+      const upi = upiOf(STAR.slug, "S1.05", number);
+      const id = await e.waiting(e.w.A, code, { catalog: STAR.slug, unitKey: e.keyOf(upi) });
+      await e.w.db.owner.query(
+        "update company_pending_units set project_source = 'File' where id = $1",
+        [id],
+      );
+      return { upi, id };
+    };
+    const free = await matched("Căn giữa", "0701");
+    const busy = await matched("Căn đầu", "1260");
+    await e.listed(e.w.A, { upi: busy.upi }, "TL");
+    expect(await added(e, typedAt("S1.05-0701", "S1.05", "0701", inStar))).toBe(free.upi);
+    expect(await refused(e, typedAt("S1.05-1260", "S1.05", "1260", inStar))).toMatchObject({
+      status: 409,
+    });
+    const { rows } = await e.w.db.owner.query<{ raw_code: string; project_source: string }>(
+      "select raw_code, project_source from company_pending_units where id = any($1::uuid[]) order by raw_code desc",
+      [[free.id, busy.id]],
+    );
+    expect(
+      Object.fromEntries(rows.map((r) => [r.raw_code, r.project_source])),
+      "an undo of the import would take the project of a matched unit",
+    ).toEqual({ "Căn giữa": "Typed", "Căn đầu": "File" });
+  });
+
   it("a project only a file said is the person's once they chose it on the way to the unit, not when a code found it", async () => {
     let ran = 0;
     for (const [suffix, way, source] of [
