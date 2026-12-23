@@ -3,6 +3,8 @@
 // VALUE_DICTIONARY: that one also guides the column guess and what may be sent to the AI, and neither may move with a
 // word added here. Left out on purpose (_acceptance/nap-tep-ai-gia-tri/design.md): status words, the short forms of a
 // house kind, and any word two companies read differently.
+import { groupKey } from "@/modules/company-config";
+
 import type { StandardTarget } from "./targets";
 
 export const SHARED_WORDS: Partial<Record<StandardTarget, Readonly<Record<string, string>>>> = {
@@ -59,3 +61,28 @@ export const SHARED_WORDS: Partial<Record<StandardTarget, Readonly<Record<string
     b: "Bắc",
   },
 };
+
+/** The words of these columns left to a person, by group key: each may mean two things («n» is Nam or North). */
+const KEPT_OUT: Partial<Record<StandardTarget, readonly string[]>> = {
+  "Listing.furnished": ["co ban", "basic", "cb", "cao cap"],
+  "Unit.propertySubType": [
+    "lk",
+    "np",
+    "sh",
+    "sl",
+    "tl",
+    "house",
+    "nha hem",
+    "biet thu mini",
+    "phong tro",
+  ],
+  "Unit.directionFaces": ["n"],
+};
+
+/** Whether a part of a cell of this column holds one of those words, alone or among others («hướng N»). */
+export function holdsKeptOutWord(field: string, part: string): boolean {
+  const words = KEPT_OUT[field as StandardTarget];
+  if (!words) return false;
+  const text = ` ${groupKey(part)} `;
+  return words.some((word) => text.includes(` ${word} `));
+}

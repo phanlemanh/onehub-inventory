@@ -14,7 +14,7 @@ import {
 import { FORMULA_ERRORS } from "@/modules/imports/cell-readers";
 import { NOTE_HEADER } from "@/modules/imports/known-words";
 import { SHARED_WORDS } from "@/modules/imports/shared-words";
-import { pasteTable, pasteVerdicts } from "@/modules/imports/ui/paste-add-plan";
+import { pasteTable, pasteVerdicts, skippedColumns } from "@/modules/imports/ui/paste-add-plan";
 
 const LAYER: LayerView = {
   labels: [],
@@ -165,6 +165,29 @@ describe("AC-1 · a word of the table is read in its own column", () => {
     expect(cell(FACES, "ĐN/TN").mark, "two directions were taken for one").toBe("ask");
   });
 
+  it("a block pasted into the grid drops the kind and the direction, and the preview names both with their words", () => {
+    const plan = pasteTable(
+      [
+        { field: "Listing.unitNumber", header: CODE },
+        { field: "Unit.propertySubType", header: KIND },
+        { field: "Unit.directionFaces", header: FACES },
+      ],
+      [["A-1", "Villa", "ĐN"]],
+    );
+    const t = markTable(
+      plan,
+      { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set() },
+      plan.choices,
+    );
+    expect(
+      skippedColumns(plan, t.columns).map((c) => [c.header, c.samples]),
+      "a pasted column was dropped without a word",
+    ).toEqual([
+      [KIND, ["Villa"]],
+      [FACES, ["ĐN"]],
+    ]);
+  });
+
   it("the company's own meaning stands over the table, however the cell writes the word", () => {
     const layer: LayerView = {
       ...LAYER,
@@ -218,6 +241,81 @@ describe("AC-4 · a word left out of the table is read as before", () => {
       ]);
   });
 
+  // Typed by hand from design.md, «Để ngoài»: every word each of the three columns leaves to a person.
+  const KEPT_OUT: Record<string, string[]> = {
+    [FURNISHED]: ["Cơ bản", "Basic", "CB", "Cao cấp"],
+    [KIND]: [
+      "LK",
+      "LK góc",
+      "LK-XK",
+      "NP",
+      "SH",
+      "SL",
+      "TL",
+      "House",
+      "Nhà hẻm",
+      "Biệt thự mini",
+      "Phòng trọ",
+    ],
+    [FACES]: ["N"],
+  };
+  const outcome = (header: string, raw: string) => {
+    const t = mark([header], [[raw]]);
+    const { mark: m, value } = t.cells[0]![1]!;
+    return [raw, m, value, t.rows[0]!.note, t.rows[0]!.proposal];
+  };
+  it.each(WORDS)("%s: «%s» beside a word left out is asked, never taken alone", (header, word) => {
+    for (const out of KEPT_OUT[header]!)
+      for (const cut of ["/", " - ", ", ", " "])
+        for (const raw of [
+          `${word}${cut}${out}`,
+          `${out}${cut}${word}`,
+          `${word}${cut}${out}`.toLowerCase(),
+          `${out}${cut}${word}`.toUpperCase(),
+        ]) {
+          expect(outcome(header, raw), `a cell was read by one part: ${raw}`).toEqual([
+            raw,
+            "ask",
+            null,
+            undefined,
+            undefined,
+          ]);
+          expect(outcome(header, `${raw} - đã bán`).slice(1)).toEqual([
+            "ask",
+            null,
+            undefined,
+            "sold",
+          ]);
+        }
+  });
+
+  it("a word left out inside a longer part is asked too, and a standard word reads as before", () => {
+    expect(outcome(FACES, "T, hướng N").slice(1, 3)).toEqual(["ask", null]);
+    expect(outcome(FURNISHED, "Full, hoàn thiện cơ bản").slice(1, 3)).toEqual(["ask", null]);
+    expect(outcome(FACES, "Đông, N")).toEqual(["Đông, N", "fixed", "Đông", "N", undefined]);
+  });
+
+  it.each([FURNISHED, KIND, FACES, STATUS, "Phí"])(
+    "%s: a word every object answers to is a word like any other",
+    (header) => {
+      for (const word of [
+        "constructor",
+        "CONSTRUCTOR",
+        "toString",
+        "valueOf",
+        "__proto__",
+        "hasOwnProperty",
+      ])
+        expect(outcome(header, word), `a cell read as code: ${word}`).toEqual([
+          word,
+          "ask",
+          null,
+          undefined,
+          undefined,
+        ]);
+    },
+  );
+
   const LEFT = ["Còn", "Còn hàng", "Available", "Active"];
   it.each(LEFT)(
     "«%s» never puts a listing on sale, alone, in a sold cell or in a sold row",
@@ -259,18 +357,21 @@ describe("AC-4 · a word left out of the table is read as before", () => {
     expect(pasteVerdicts(t).map((v) => v.kind)).toEqual(["blocked", "pending"]);
   });
 
-  it.each(FORMULA_ERRORS)(
-    "a formula's error «%s» is no word and asks nothing, in any column",
-    (error) => {
-      const headers = [FURNISHED, KIND, FACES, STATUS, "Phí"];
-      const t = mark(headers, [headers.map(() => error), headers.map(() => error.toLowerCase())]);
-      for (const row of t.cells)
-        expect(row.slice(1, 1 + headers.length), "a formula's error became a word").toEqual(
-          headers.map(() => ({ mark: "keep", value: null, why: "formula-error" })),
-        );
-      expect(t.questions).toEqual([]);
-    },
-  );
+  // Typed by hand: a case taken from the code's own list would leave with the word.
+  const ERRORS = ["#REF!", "#N/A", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!"];
+  it("the errors written here are the seven the import knows", () => {
+    expect([...FORMULA_ERRORS].toSorted()).toEqual(ERRORS.toSorted());
+  });
+
+  it.each(ERRORS)("a formula's error «%s» is no word and asks nothing, in any column", (error) => {
+    const headers = [FURNISHED, KIND, FACES, STATUS, "Phí"];
+    const t = mark(headers, [headers.map(() => error), headers.map(() => error.toLowerCase())]);
+    for (const row of t.cells)
+      expect(row.slice(1, 1 + headers.length), "a formula's error became a word").toEqual(
+        headers.map(() => ({ mark: "keep", value: null, why: "formula-error" })),
+      );
+    expect(t.questions).toEqual([]);
+  });
 
   it("positive control: the standard word puts it on sale", () => {
     expect(cell(STATUS, "Đang bán").value).toBe("Active");

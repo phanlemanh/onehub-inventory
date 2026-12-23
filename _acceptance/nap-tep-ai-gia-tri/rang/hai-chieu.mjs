@@ -26,7 +26,7 @@ const PAIRS = [
     eval: "E1",
     name: "đọc bảng không theo cột",
     red: "word read in another column",
-    edits: [[`${IMPORTS}/cell-value.ts`, "SHARED_WORDS[field as StandardTarget]?.[g]", "Object.assign({}, ...Object.values(SHARED_WORDS))[g]"]],
+    edits: [[`${IMPORTS}/cell-value.ts`, "entryOf(SHARED_WORDS[field as StandardTarget], g)", "entryOf(Object.assign({}, ...Object.values(SHARED_WORDS)) as Record<string, string>, g)"]],
   },
   {
     eval: "E2",
@@ -60,6 +60,18 @@ const PAIRS = [
     name: "thêm «lk» vào bảng",
     red: "word outside the table was read: LK",
     edits: [[`${IMPORTS}/shared-words.ts`, '    villa: "Single', '    lk: "Townhouse",\n    villa: "Single']],
+  },
+  {
+    eval: "E4",
+    name: "ô có phần để ngoài vẫn đọc theo bảng",
+    red: "a cell was read by one part: Đ/N",
+    edits: [[`${IMPORTS}/cell-value.ts`, "...(isKeptOut ? { sharedWords: false } : {}),", ""]],
+  },
+  {
+    eval: "E4",
+    name: "tra bảng không kiểm khoá riêng",
+    red: "a cell read as code: constructor",
+    edits: [[`${IMPORTS}/cell-value.ts`, "list && Object.hasOwn(list, word) ? list[word] : undefined", "list?.[word]"]],
   },
   {
     eval: "E4",
