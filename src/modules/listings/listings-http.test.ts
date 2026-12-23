@@ -55,6 +55,8 @@ function handlers(opts: {
       params.push((values as unknown[] | undefined) ?? []);
       const own = opts.answer?.(text);
       if (own) return own;
+      if (text.includes("pg_try_advisory_xact_lock"))
+        return { rows: [{ held: true }], rowCount: 1 };
       if (/^\s*select/.test(text))
         return { rows: opts.found === null ? [] : [opts.found ?? row()], rowCount: 1 };
       return { rows: [], rowCount: opts.updated ?? 1 };
@@ -161,6 +163,17 @@ describe("listings-http", () => {
     const t = moving();
     expect((await t.patch(move)).status).toBe(200);
     expect(moved(t)).toEqual([ID, "u2"]);
+    // First of all, before the listing's row: a pass that matches units takes them in this order (match-hold.ts).
+    expect(t.queries[0], "the move takes its unit beside a pass").toContain("pg_try_advisory");
+  });
+
+  it("a change that moves no unit and no project asks for no turn", async () => {
+    const t = handlers({});
+    expect(
+      (await t.patch({ version: 1, change: { field: "listPrice", listPrice: 3_100_000_000 } }))
+        .status,
+    ).toBe(200);
+    expect(t.queries.filter((q) => q.includes("advisory"))).toEqual([]);
   });
 
   it("refuses a unit with an open listing (named), an unknown unit and the same unit", async () => {

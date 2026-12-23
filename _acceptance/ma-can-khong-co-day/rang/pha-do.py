@@ -166,8 +166,12 @@ CASES = {
         db("mot lan chao", GUARD), r"two open listings on one unit after an add by hand"),
     "E6-chao-luu-ho-so": (
         "a record save does not wait for a pass",
-        [(SAVE, 'if (project !== undefined) await holdMatches(c, "press");', "")],
+        [(SAVE, 'if (project !== undefined || change.field === "unit")', 'if (change.field === "unit")')],
         db("mot lan chao", GUARD), r"two open listings on one unit after a record is saved"),
+    "E6-chao-chuyen-can": (
+        "a listing moved to another unit does not wait for a pass",
+        [(SAVE, 'if (project !== undefined || change.field === "unit")', "if (project !== undefined)")],
+        db("mot lan chao", GUARD), r"two open listings on one unit after a listing is moved"),
     "E11-khoa-cho-khong-han": (
         "every press waits inside the database, on a connection of its own",
         [(HOLD, 'if (waits === "press") return pressForMatches(c);', 'if (waits === "press") return waitForMatches(c);')],
@@ -199,7 +203,7 @@ CASES = {
     "E11-khoa-loi-ban": (
         "a busy company reads as a fault of the server on the import screen",
         [(WIZARD, 'r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy"', "r.status === 599")],
-        unit("tests/nhap-excel-man.test.tsx", "another import of the company"), r"a busy company reads as a fault of the server"),
+        unit("tests/nhap-excel-man.test.tsx", "another import of the company"), r"Unable to find an element with the text: Chưa ghi gì — .* đang có .* khác chạy"),
     "E11-khoa-dang-luu": (
         "an add that waits says nothing",
         [(ADD_ROW, "{RECORD_COPY.saving}", "")],
@@ -208,6 +212,14 @@ CASES = {
         "a match that waits says nothing",
         [(LAYER, 'busy ? C.matching : label("MatchPendingUnits")', 'label("MatchPendingUnits")')],
         unit(WORDS, "matching the waiting units"), r"nothing says the match is waiting"),
+    "E11-khoa-dang-hoan-tac": (
+        "an undo that waits says nothing",
+        [(WIZARD, "{undoing ? C.undoing : idle}", "{idle}")],
+        unit("tests/nhap-excel-man.test.tsx", "an undo that waits"), r"nothing says the undo is waiting"),
+    "E11-khoa-hoan-tac-hai-lan": (
+        "an undo that waits takes more presses",
+        [(WIZARD, "{ disabled: undoing, focusableWhenDisabled", "{ focusableWhenDisabled")],
+        unit("tests/nhap-excel-man.test.tsx", "an undo that waits"), r"a second press was sent"),
     "E11-khoa-han-con-lai": (
         "the limit stays for every later lock of the import",
         [(HOLD, "; set local lock_timeout to default`", "`")],
@@ -389,6 +401,9 @@ def run(name: str, out: pathlib.Path) -> bool:
 def main() -> int:
     if len(sys.argv) < 2:
         print(__doc__, file=sys.stderr)
+        return 2
+    if flags := [a for a in sys.argv[1:] if a.startswith("-")]:
+        print(f"pha-do: no option {', '.join(flags)}: give a folder, then case names", file=sys.stderr)
         return 2
     out = pathlib.Path(sys.argv[1]).resolve()
     out.mkdir(parents=True, exist_ok=True)

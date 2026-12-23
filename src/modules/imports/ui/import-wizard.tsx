@@ -889,7 +889,12 @@ export function ApplyBatches(props: {
 function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }) {
   // The undo is one transaction: when it fails nothing was removed, and the screen says so with «Thử lại» right here.
   const [failed, setFailed] = useState<"offline" | "server" | "busy" | null>(null);
+  // It waits its turn beside another import of the company: said in words, one press at a time, the focus kept.
+  const [undoing, setUndoing] = useState(false);
+  const waiting = { disabled: undoing, focusableWhenDisabled: true, onClick: () => void run() };
+  const words = (idle: string) => <span aria-live="polite">{undoing ? C.undoing : idle}</span>;
   async function run() {
+    setUndoing(true);
     const r = await answer<{ keptCodes?: string[] }>(
       fetch(`/api/v1/imports/${props.id}/undo`, {
         method: "POST",
@@ -897,19 +902,20 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
         body: "{}",
       }),
     );
+    setUndoing(false);
     if (r.status === 200) return (setFailed(null), props.onDone(r.body?.keptCodes ?? []));
     setFailed(r.status === 0 ? "offline" : isBusy(r) ? "busy" : "server");
   }
   return failed ? (
     <div role="alert" data-state="hoan-tac-loi" className="flex items-center gap-3">
       <p>{{ offline: C.undoOffline, busy: C.undoBusy, server: C.undoFailed }[failed]}</p>
-      <Button variant="outline" size="sm" onClick={() => void run()}>
-        {C.retry}
+      <Button variant="outline" size="sm" {...waiting}>
+        {words(C.retry)}
       </Button>
     </div>
   ) : (
-    <Button variant="outline" onClick={() => void run()}>
-      {C.undo}
+    <Button variant="outline" {...waiting}>
+      {words(C.undo)}
     </Button>
   );
 }

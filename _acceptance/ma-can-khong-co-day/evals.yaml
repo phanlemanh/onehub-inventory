@@ -116,6 +116,7 @@ evals:
     cmd: bash _acceptance/ma-can-khong-co-day/rang/chay.sh E11
     layer: backend-effect
     long_running: 60
+    chay_rieng: true
     paths: ["db/**", "src/modules/**", "tests/db/**"]
     expected: "exit 0; bộ kiểm cách ly và trọn tests/db xanh; vai API ghi catalog_units bị từ chối. Chiều đỏ: cấp quyền ghi catalog_units cho vai API trên cơ sở dữ liệu tạm → 'api role writes the shared catalog'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

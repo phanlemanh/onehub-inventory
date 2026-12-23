@@ -158,6 +158,7 @@ export const IMPORT_COPY = {
   /** One item learned: the word of its concept (label()), a colon, then the name the person gave it. */
   learnedItem: (item: LearnedItem) => `${label(item.concept)}: ${item.name}`,
   undo: `Hoàn tác ${word("ImportRun")}`,
+  undoing: "Đang hoàn tác…",
   undone: `Đã hoàn tác ${word("ImportRun")}.`,
   undoneShort: "đã hoàn tác",
   undoneKept: (codes: string[]) =>
