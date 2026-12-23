@@ -10,6 +10,7 @@ import { notifyResult } from "@/components/templates/notify";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { openShare, sharedText } from "@/lib/share";
+import { cn } from "@/lib/utils";
 import { label } from "@/modules/company-config";
 
 import { askListAgentMessage } from "../../messages";
@@ -43,7 +44,7 @@ export function OpenRecordLink({
       data-slot="draft-open-record"
       className={
         asButton
-          ? buttonVariants({ variant: "outline", size: "sm" })
+          ? cn(buttonVariants({ variant: "outline", size: "sm" }))
           : "text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline"
       }
     >

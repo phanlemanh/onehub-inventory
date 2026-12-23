@@ -36,6 +36,7 @@ import { nextOnEnter } from "@/modules/listings/ui/add-row-state";
 import { keeperSentence, PLACE_COPY } from "@/modules/listings/ui/place-copy";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 import { MoveToOtherUnitDialog, openMove } from "@/modules/listings/ui/record-parts/draft-move";
+import { OpenRecordLink } from "@/modules/listings/ui/record-parts/draft-open-unit";
 import { setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { readDraft, resetDraft, updateDraft } from "@/modules/listings/ui/record-parts/draft-state";
 import { submitDraft } from "@/modules/listings/ui/record-parts/draft-submit";
@@ -594,6 +595,16 @@ describe("AC-7 · who keeps an open unit", () => {
     expectNamed(errorOf("Listing.unitNumber"));
     expect(at("draft-ask-list-agent")).toBeNull();
     await closeMove();
+  });
+});
+
+describe("AC-7 · the two ways on look like one pair", () => {
+  // A link drawn as a button takes its classes by hand: two border colours left side by side show no border in light.
+  it("the link to the open record has the border of the button beside it", () => {
+    const { container } = render(<OpenRecordLink listingId="L-9" asButton />);
+    const classes = container.querySelector("a")!.className.split(" ");
+    expect(classes, "the button's own border").toContain("border-border");
+    expect(classes, "a clear border over it").not.toContain("border-transparent");
   });
 });
 
