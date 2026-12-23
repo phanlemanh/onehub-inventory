@@ -47,6 +47,9 @@ const isStacked = Boolean(stackedOn) && !holds(stackedOn, "origin/main");
 if (isStacked && !(holds(stackedOn, "HEAD") && holds(leftMain, stackedOn)))
   throw new Error(`${stackedOn} is not a row this branch stands on`);
 const base = isStacked ? stackedOn : leftMain;
+// The point is from before this row: a commit that holds its table is this row's own and would hide what it changed.
+if (git("ls-tree", "--name-only", base, "src/modules/imports/shared-words.ts") !== "")
+  throw new Error(`${base} already holds the words of this row`);
 
 /**
  * The cases of each import test file of a tree, as `vitest list` names them: a table of cases counts once, so a row cut
