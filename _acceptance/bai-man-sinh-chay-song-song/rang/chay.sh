@@ -99,11 +99,11 @@ e2() {
 
 # so_do_nhap <var>: a throwaway git repository holding a copy of the runs, so the ledger's history can be broken too.
 so_do_nhap() {
-  local d
-  d=$(mktemp -d "$TMP/so-do.XXXX")
-  cp "$SO_DO"/so-luot.jsonl "$SO_DO"/luot-*.json "$SO_DO"/luot-*.log.gz "$d/" || { hong "không có bốn lượt bấm giờ trong $SO_DO"; exit 1; }
-  git -C "$d" init -q && luu "$d"
-  printf -v "$1" '%s' "$d"
+  local kho
+  kho=$(mktemp -d "$TMP/so-do.XXXX")
+  cp "$SO_DO"/so-luot.jsonl "$SO_DO"/luot-*.json "$SO_DO"/luot-*.log.gz "$kho/" || { hong "không có bốn lượt bấm giờ trong $SO_DO"; exit 1; }
+  git -C "$kho" init -q && luu "$kho"
+  printf -v "$1" '%s' "$kho"
 }
 luu() {
   git -C "$1" add -A

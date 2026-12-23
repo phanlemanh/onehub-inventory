@@ -28,7 +28,8 @@ for (const l of logs) bad.push(...l.problems.map((p) => `lượt ${l.run.stt}: $
 const [old, ...fresh] = logs;
 
 if (what === "tap" && old) {
-  const list = readList(readFileSync(arg("--list"), "utf8"));
+  const { names: list, count } = readList(readFileSync(arg("--list"), "utf8"));
+  if (list.size !== count) bad.push(`danh sách của commit có tên trùng: ${count} dòng, ${list.size} tên`);
   if (list.size < MIN_TESTS) bad.push(`danh sách của commit chỉ có ${list.size} bài`);
   for (const l of logs) {
     const name = `lượt ${l.run.stt}`;

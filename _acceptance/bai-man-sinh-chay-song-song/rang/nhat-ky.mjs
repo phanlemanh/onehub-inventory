@@ -7,6 +7,8 @@ import { gunzipSync } from "node:zlib";
 
 const LINE = /^\s+(✓|✘|-|ok|x)\s+\d+ \[([^\]]+)\] › (.+?):\d+:\d+ › (.+?)(?: \((?:[\d.]+(?:ms|s|m))\))?$/;
 const RESULT = { "✓": "xanh", ok: "xanh", "✘": "đỏ", x: "đỏ", "-": "bỏ qua" };
+// The list reporter prints a test's tags after its title, `--list` does not.
+const untag = (title) => title.replace(/(?: @[\w-]+)+$/, "");
 const SUM = ["passed", "failed", "skipped", "flaky", "did not run", "interrupted"];
 
 export const readText = (file) => (file.endsWith(".gz") ? gunzipSync(readFileSync(file)).toString("utf8") : readFileSync(file, "utf8"));
@@ -21,7 +23,7 @@ export function readLog(text) {
     const m = LINE.exec(l);
     if (!m) continue;
     if (/\(retry #\d+\)/.test(l)) retries++;
-    const name = `[${m[2]}] ${posix.normalize(m[3])} › ${m[4].replace(/ \(retry #\d+\)$/, "")}`;
+    const name = `[${m[2]}] ${posix.normalize(m[3])} › ${untag(m[4].replace(/ \(retry #\d+\)$/, ""))}`;
     if (tests.has(name) && !/\(retry #/.test(l)) problems.push(`tên trùng: ${name}`);
     tests.set(name, RESULT[m[1]]);
   }
@@ -42,14 +44,17 @@ export function readLog(text) {
   return { tests, sum, minutes, retries, problems };
 }
 
-/** Names of a plain `playwright test --list`, whose paths are relative to tests/e2e, in the form of readLog. */
+/** Names and line count of a plain `playwright test --list`, whose paths are relative to tests/e2e, in the form of readLog. */
 export function readList(text) {
   const names = new Set();
+  let count = 0;
   for (const l of text.split("\n")) {
     const m = /^\s+\[([^\]]+)\] › (.+?):\d+:\d+ › (.+)$/.exec(l.trimEnd());
-    if (m) names.add(`[${m[1]}] ${posix.join("tests/e2e", m[2])} › ${m[3]}`);
+    if (!m) continue;
+    count++;
+    names.add(`[${m[1]}] ${posix.join("tests/e2e", m[2])} › ${untag(m[3])}`);
   }
-  return names;
+  return { names, count };
 }
 
 /** A case of the slowed copy: the generated suite, under «cham». */
