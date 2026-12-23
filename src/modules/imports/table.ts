@@ -360,12 +360,14 @@ function keepNoteWhole(
 /**
  * A cell a row rule replaces keeps the parts its split gave: its note parts, its sale word and its «đã cọc» still reach
  * the row's note, the proposal and the count (AC-2, AC-3). The row's note and signal are read after these rules, so a
- * replacement without the split loses that text (S4 round 3, t3).
+ * replacement without the split loses that text (S4 round 3, t3). Row NT-S: it also keeps the status a taught word
+ * names, or the question of that word would go away once the row is answered.
  */
 const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
   ...after,
   ...(before.split ? { split: before.split } : {}),
   ...(before.deposit ? { deposit: true } : {}),
+  ...(before.names ? { names: before.names } : {}),
 });
 
 /** A row's note and signal, as its outcome carries them. */
@@ -578,8 +580,14 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
         choice: choices.values[valueKey(c.index, text)],
       });
     });
+    // A formula's error in the status column says nothing: it is never the file's word against a proposal, and no rule
+    // takes its place, so it asks nothing and stays on the import's record (row NT-A, AC-7).
+    const isStatusError = statusAt >= 0 && row[statusAt]!.why === "formula-error";
     // What the file's status column says, before the rules below change the cell.
-    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    let written =
+      statusAt >= 0 && !isStatusError && (raw[statusAt] ?? "").trim() !== ""
+        ? row[statusAt]
+        : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
     // Row NT-S: the reason a person gave for this row, read only where the file gives none (AC-7).
@@ -633,7 +641,7 @@ export function markTable(input: TableInput, given: TableContext, choices: Choic
       // row's own status cell asks, for that row alone (Q11).
       const accepted = choices.proposals?.sold === true;
       if (accepted && against) {
-        if (statusAt >= 0) {
+        if (statusAt >= 0 && !isStatusError) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);

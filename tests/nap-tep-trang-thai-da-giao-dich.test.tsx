@@ -26,7 +26,7 @@ import { saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
 import { KNOWN_STATUS_PHRASES, saysOnlyStatus } from "@/modules/imports/status-written";
-import { writtenValueOf } from "@/modules/imports/table";
+import { keptCellsOf, writtenValueOf } from "@/modules/imports/table";
 import { VALUE_CONCEPTS, type StandardTarget, type Target } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
@@ -778,6 +778,105 @@ describe("AC-7 · one reason, in one order: the file, the person, the sale propo
       );
     });
   });
+});
+
+/**
+ * Two rules of a row take the place of its status cell: the one that asks why a unit is withdrawn, and the one that shows
+ * it against the row's own sale word. A row is against that word by its status or by its reason, so each case below
+ * stands under every reason, every sale word, every answer to the proposal and every answer of the person.
+ */
+describe("AC-2 · the question says what an import can set, and no rule of a row takes the file's word away", () => {
+  const HEADERS = [CODE, STATUS, REASON, "Pháp lý"];
+  const TAUGHT: LayerView = {
+    ...LAYER,
+    aliases: [{ field: "Listing.standardStatus", raw: "Sold", value: "Closed" }],
+  };
+  const everyRow = (
+    status: string,
+    visit: (t: MarkedTable, c: Choices, rows: string[][], said: string) => void,
+  ) => {
+    const byRow = [
+      undefined,
+      { value: null },
+      { value: "Active" },
+      { value: "Hold" },
+      { value: "Withdrawn" },
+      { value: "Withdrawn", reason: "owner_changed_mind" as const },
+    ];
+    const byWord = [
+      undefined,
+      { value: null, remember: false },
+      { value: "Hold", remember: false },
+      { value: "Withdrawn", remember: false },
+    ];
+    for (const reason of ["", "Mất liên lạc", "Chủ bán nơi khác", "chữ lạ", "#REF!"])
+      for (const legal of ["Sổ hồng", "Sổ hồng, đã bán"])
+        for (const sold of [undefined, false, true])
+          for (const cell of byRow)
+            for (const word of byWord) {
+              const rows = [["A-1", status, reason, legal]];
+              const choices: Choices = {
+                ...NO_CHOICES,
+                ...(cell ? { cells: { [cellKey(0, 1)]: cell } } : {}),
+                ...(word ? { values: { [valueKey(1, status)]: word } } : {}),
+                ...(sold === undefined ? {} : { proposals: { sold } }),
+              };
+              visit(
+                mark(HEADERS, rows, choices, TAUGHT),
+                choices,
+                rows,
+                JSON.stringify([status, reason, legal, sold, cell, word]),
+              );
+            }
+  };
+
+  it.each(["#REF!", "#N/A"])("%s asks nothing and stays on the record", (error) => {
+    const asked: string[] = [];
+    const lost: string[] = [];
+    everyRow(error, (t, choices, rows, said) => {
+      if (t.cells[0]![1]!.mark === "ask") asked.push(said);
+      if (!keptCellsOf(t, rows).some((k) => k.col === 1 && k.why === "formula-error"))
+        lost.push(said);
+    });
+    expect(asked, "a formula's error was asked about").toEqual([]);
+    expect(lost, "a formula's error left the record").toEqual([]);
+  });
+
+  it.each(["Đã bán", "Đang giao dịch", "Sold"])(
+    "%s keeps its box, whatever was answered",
+    (status) => {
+      const lost: string[] = [];
+      everyRow(status, (t, choices, rows, said) => {
+        const boxes = statusGroupsOf(t, rows, choices).filter((g) => g.kind === "unreachable");
+        if (boxes.length !== 1 || boxes[0]!.rows[0] !== 0) lost.push(said);
+      });
+      expect(lost, "the box of a dealt word went away").toEqual([]);
+    },
+  );
+
+  it.each(["Đã cọc", "Đã bán", "Đang giao dịch", "Đang thuê", "Sold"])(
+    "%s beside a reason of the file: that reason stands, and the row is in no reason box",
+    (status) => {
+      const said: Record<string, string> = {
+        "Mất liên lạc": "unreachable",
+        "Chủ bán nơi khác": "sold_elsewhere",
+      };
+      const lost: string[] = [];
+      let withdrawn = 0;
+      everyRow(status, (t, choices, rows, at) => {
+        const [, , inFile] = rows[0]!;
+        const mine = said[inFile!];
+        if (!mine) return;
+        const taken = t.rows[0]!.statusTaken;
+        if (statusGroupsOf(t, rows, choices).some((g) => g.kind === "reason")) lost.push(at);
+        if ((taken?.withdrawnReason ?? writtenValueOf(t.cells[0]![2]!)) !== mine) lost.push(at);
+        if ((taken?.standardStatus ?? writtenValueOf(t.cells[0]![1]!)) === "Withdrawn")
+          withdrawn += 1;
+      });
+      expect(lost, "the file's own reason was lost or asked again").toEqual([]);
+      expect(withdrawn).toBeGreaterThan(10);
+    },
+  );
 });
 
 describe("AC-4 · the dictionary never puts a dealt word on sale", () => {
