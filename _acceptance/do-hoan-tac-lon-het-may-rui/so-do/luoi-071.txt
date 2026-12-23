@@ -1,0 +1,52 @@
+O idx=0 cu=400 n=400 trong status=200 tong=861 xoa=62 go=760
+   Rows Removed by Join Filter: 160000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..264.40 rows=1 width=22) (actual time=0.009..1.821 rows=400 loops=400)
+O idx=0 cu=400 n=400 moi status=200 tong=524 xoa=15 go=486
+   Rows Removed by Join Filter: 160000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..221.00 rows=4 width=22) (actual time=0.005..1.150 rows=400 loops=400)
+O idx=1 cu=400 n=400 trong status=200 tong=86 xoa=60 go=8
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.31..14.06 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=400) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.31 rows=5 width=0) (actual time=0.001..0.001 rows=1 loops=400)
+O idx=1 cu=400 n=400 moi status=200 tong=39 xoa=16 go=6
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.55 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=400)
+O idx=0 cu=400 n=1600 trong status=200 tong=3491 xoa=445 go=3010
+   Rows Removed by Join Filter: 640000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..555.24 rows=1 width=22) (actual time=0.008..1.877 rows=400 loops=1600)
+O idx=0 cu=400 n=1600 moi status=200 tong=1979 xoa=51 go=1900
+   Rows Removed by Join Filter: 640000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..551.00 rows=10 width=22) (actual time=0.005..1.152 rows=400 loops=1600)
+O idx=1 cu=400 n=1600 trong status=200 tong=452 xoa=406 go=19
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.35..25.35 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=1600) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.35 rows=10 width=0) (actual time=0.000..0.000 rows=1 loops=1600)
+O idx=1 cu=400 n=1600 moi status=200 tong=97 xoa=49 go=20
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.55 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=1600)
+O idx=1 cu=0 n=400 trong status=200 tong=93 xoa=59 go=7
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.31..14.06 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=400) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.31 rows=5 width=0) (actual time=0.000..0.000 rows=1 loops=400)
+O idx=1 cu=0 n=400 moi status=200 tong=49 xoa=15 go=7
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.27..8.55 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=400)
+O idx=1 cu=0 n=1600 trong status=200 tong=378 xoa=321 go=22
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.34..21.00 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=1600) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.34 rows=8 width=0) (actual time=0.000..0.000 rows=1 loops=1600)
+O idx=1 cu=0 n=1600 moi status=200 tong=111 xoa=45 go=22
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.55 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=1600)
+O idx=0 cu=400 n=5000 trong status=200 tong=9936 xoa=411 go=9473
+   Rows Removed by Join Filter: 2000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..1480.64 rows=1 width=22) (actual time=0.008..1.886 rows=400 loops=5000)
+O idx=0 cu=400 n=5000 moi status=200 tong=6277 xoa=129 go=6089
+   Rows Removed by Join Filter: 2000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..1487.00 rows=27 width=22) (actual time=0.005..1.179 rows=400 loops=5000)
+O idx=1 cu=400 n=5000 trong status=200 tong=513 xoa=390 go=70
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.49..58.34 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.48 rows=27 width=0) (actual time=0.001..0.001 rows=1 loops=5000)
+O idx=1 cu=400 n=5000 moi status=200 tong=239 xoa=130 go=55
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.56 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000)
+O idx=1 cu=0 n=5000 trong status=200 tong=506 xoa=382 go=66
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.47..55.12 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.47 rows=25 width=0) (actual time=0.001..0.001 rows=1 loops=5000)
+O idx=1 cu=0 n=5000 moi status=200 tong=264 xoa=134 go=58
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.56 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000)
+O idx=0 cu=2000 n=5000 trong status=200 tong=44176 xoa=446 go=43681
+   Rows Removed by Join Filter: 10000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..1930.12 rows=1 width=22) (actual time=0.007..8.727 rows=2000 loops=5000)
+O idx=0 cu=2000 n=5000 moi status=200 tong=30361 xoa=140 go=30167
+   Rows Removed by Join Filter: 10000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..1928.00 rows=35 width=22) (actual time=0.005..5.503 rows=2000 loops=5000)
+O idx=1 cu=2000 n=5000 trong status=200 tong=564 xoa=451 go=63
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.55..75.07 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.54 rows=35 width=0) (actual time=0.001..0.001 rows=1 loops=5000)
+O idx=1 cu=2000 n=5000 moi status=200 tong=260 xoa=145 go=49
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.28..8.56 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000)
+O idx=1 cu=5000 n=5000 trong status=200 tong=620 xoa=522 go=54
+   ->  Bitmap Heap Scan on listing_pending_units x  (cost=4.66..104.81 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000) | ->  Bitmap Index Scan on listing_pending_units_unit_idx  (cost=0.00..4.66 rows=50 width=0) (actual time=0.000..0.000 rows=1 loops=5000)
+O idx=1 cu=5000 n=5000 moi status=200 tong=238 xoa=126 go=48
+   ->  Index Scan using listing_pending_units_unit_idx on listing_pending_units x  (cost=0.29..8.56 rows=1 width=22) (actual time=0.001..0.001 rows=0 loops=5000)
+O idx=0 cu=5000 n=5000 trong status=200 tong=107307 xoa=536 go=106719
+   Rows Removed by Join Filter: 25000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..2749.76 rows=1 width=22) (actual time=0.008..20.787 rows=5000 loops=5000)
+O idx=0 cu=5000 n=5000 moi status=200 tong=79085 xoa=143 go=78890
+   Rows Removed by Join Filter: 25000000 | ->  Seq Scan on listing_pending_units x  (cost=0.00..2754.00 rows=50 width=22) (actual time=0.006..14.880 rows=5000 loops=5000)

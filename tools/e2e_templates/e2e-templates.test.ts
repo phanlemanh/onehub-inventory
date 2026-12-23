@@ -1112,10 +1112,10 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
   ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
   ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
-  ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 570, ");"],
+  ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 571, ");"],
   [
     "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
-    909,
+    908,
     "async function still(page: Page): Promise<void> {",
   ],
   ["tests/e2e/chuan-hoa-mo-can.spec.ts", 810, "const begun = performance.now();"],

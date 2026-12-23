@@ -28,6 +28,16 @@ const FIELDS = [
 
 const editor = (page: Page) => page.locator('[data-slot="cell-editor"]');
 const line = (page: Page) => page.locator('[data-slot="cell-edit-line"]');
+
+/**
+ * Closing an editor hands the keys back to the grid one frame later (`closeEditor` focuses it in a frame): a key pressed
+ * before then lands on the page. Wait for the element the grid focuses to hold the keys.
+ */
+async function gridHasKeys(page: Page): Promise<void> {
+  await expect(
+    page.locator('[data-slot="data-region-scroll-content"] [tabindex="0"]').first(),
+  ).toBeFocused();
+}
 const toasts = (page: Page) => page.locator("[data-sonner-toast]");
 
 /** Every change the sample save door received so far (outside production the page logs them, row 4). */
@@ -287,6 +297,7 @@ test.describe("sua-tren-o", () => {
     await expect(page.locator('[data-slot="record-panel"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(editor(page)).toHaveCount(0);
+    await gridHasKeys(page);
     await page.keyboard.press(" ");
     await expect(page.locator('[data-slot="record-panel"]')).toBeVisible();
     await expect(editor(page)).toHaveCount(0);
@@ -309,6 +320,7 @@ test.describe("sua-tren-o", () => {
     await page.keyboard.press("Escape");
     await expect(editor(page)).toHaveCount(0);
     await expect(cellOf(page, "1101", PRICE)).toHaveAttribute("data-cell-focused", /.*/);
+    await gridHasKeys(page);
     await page.keyboard.press("ArrowDown");
     await expect(cellOf(page, "1202", PRICE)).toHaveAttribute("data-cell-focused", /.*/);
   });
