@@ -639,7 +639,7 @@
    "vitest.db.config.ts",
    "tests/db/nap-tep-boi-canh.db.test.ts",
    "-t",
-   "the next file takes the project of the last import",
+   "the company's work areas, from one import to the next",
    "--reporter=verbose"
   ]
  },
