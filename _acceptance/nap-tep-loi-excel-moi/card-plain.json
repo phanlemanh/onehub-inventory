@@ -15,7 +15,7 @@
     },
     {
       "id": "AC-5",
-      "p": "Sẽ giữ nguyên ô chỉ giống lỗi, như «#SPILL! xem lại», là chữ; ô lỗi không làm máy đoán sai một cột; tệp khác đọc y như trước."
+      "p": "Sẽ giữ nguyên ô chỉ giống lỗi, như «#SPILL! xem lại», là chữ; ô lỗi không làm máy đoán sai một cột, và cột chạy liền số có ô lỗi chỉ tự bỏ khi tên cột nói là số thứ tự; tệp khác đọc y như trước."
     }
   ],
   "wont_do": [
