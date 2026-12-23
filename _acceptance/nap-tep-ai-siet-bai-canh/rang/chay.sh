@@ -141,10 +141,10 @@ NOT_EXISTS=$'\n          and not exists (select from listing_pending_units x whe
 BY_ID='where p.id = any($1::uuid[]) and p.retired_at is null'
 BY_RAW_CODE='where p.raw_code in (select y.raw_code from company_pending_units y where y.id = any($1::uuid[])) and p.retired_at is null'
 # E9's totals, pinned: the leak suite keeps its eight cases (only its (c) reader changed under AC-5), and the isolation
-# suite its 80 (62 SQL, 14 command, 4 login cases on the branch of row ZL-1 merged with main 6d751a4f, 2026-12-22: the
+# suite its 81 (63 SQL, 14 command, 4 login cases on the branch of row ZL-1 merged with main fc61af88, 2026-12-23: the
 # last line of a real run; the cases added since 70 are named in sua-sau-ky.md).
 RORI_TESTS=8
-CACH_LY_CA=80
+CACH_LY_CA=81
 
 e1() {
   that "E1 thật: de-xuat (16 họ × 3 cách gõ × mọi kính ngữ) và siet-bai" "${VT[@]}" "$DEXUAT" "$SIET"
