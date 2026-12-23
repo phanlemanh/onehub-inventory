@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 6edcaead86ceb194086df3660c3a72e72b1ee8b0
+verified_commit: a14888e3545c47c64fb6ac200cbe5b4048268373
 human_signoff: Manh Phan 2026-12-23
 ---
 
@@ -178,3 +178,7 @@ Round 1: sáu eval đều đạt, nhưng lệnh suite `make check` không đạt
 Round 2: ba lệnh suite (`make check`, `npm run build`, `DATABASE_URL= make e2e`) đều đạt trên commit dfc551814; sáu eval mang sang từ round 1.
 Round 3: sáu eval chạy đạt trên commit 6354fe72e; `npm run build` và `DATABASE_URL= make e2e` đạt; `make check` không đạt ở bước `typecheck` do tệp sinh `.next/types` cũ còn sót trên máy chấm. Bị loại.
 Lượt 4 (chạy lại theo luật 48 mục 3, không tính là vòng chấm): không sửa mã; ba lệnh suite đều đạt trên commit 6edcaead8; sáu eval mang sang từ round 3.
+
+### Re-pin lần 1 — 2026-12-23, do ghép main 3806429ea (#424, #426) vào nhánh sau vòng chấm
+run_id: repin-20261223T154343Z-62181
+sha: a14888e3545c47c64fb6ac200cbe5b4048268373 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json)
