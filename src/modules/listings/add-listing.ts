@@ -48,8 +48,16 @@ import { readPrice } from "./edit-rules";
 import { openListingRefusal, projectOtherRefusal } from "./messages";
 import { AddListingBodySchema as Body, type AddListingBody } from "./add-listing-body";
 import { guessPendingSubType } from "./subtype-guess-read";
+import { PLACE_COPY } from "./ui/place-copy";
 import { keepersOf } from "./unit-found";
-import { placeOfPending, placeOfTyped, samePlace, standsAt, type Place } from "./unit-place";
+import {
+  codeAtPlace,
+  placeOfPending,
+  placeOfTyped,
+  samePlace,
+  standsAt,
+  type Place,
+} from "./unit-place";
 import { unitsAtPlace } from "./unit-place-read";
 import { latestClosedOnPlace, openListingOnPlace } from "./unit-search-place";
 import type { UnitKeeper } from "./unit-search-types";
@@ -79,7 +87,8 @@ export type AddInvalid =
   | LayerProblem
   | ProjectProblem
   | "project-other"
-  | "place-several";
+  | "place-several"
+  | "place-standing";
 
 type Outcome =
   | { kind: "added"; id: string; code: string }
@@ -237,6 +246,26 @@ type Placed = Target | Exclude<Outcome, { kind: "added" | "conflict" }>;
 const several: Placed = { kind: "invalid", why: "place-several" };
 const elsewhere: Placed = { kind: "invalid", why: "taken" };
 
+/**
+ * The refusal that names the unit standing at a place (decision 0095): the person chose another one, so the change of unit
+ * is theirs to make, never the door's.
+ */
+async function standingThere(
+  c: DbClient,
+  one: { upi: string } | { pendingUnitId: string },
+): Promise<Placed> {
+  const [unit] = "upi" in one ? await readCatalogUnits(c, [one.upi]) : [];
+  const code = unit
+    ? unit.buildingName
+      ? codeAtPlace({ kind: "unit", ...unit })
+      : (unit.catalogCodes?.[0] ?? unit.unitNumber)
+    : "pendingUnitId" in one
+      ? await pendingCode(c, one.pendingUnitId)
+      : null;
+  if (!code) return { kind: "not-found" };
+  return { kind: "invalid", why: "place-standing", message: PLACE_COPY.standsThere(code) };
+}
+
 /** The project's units that a code names in the catalog; none for a project the company made. */
 const inCatalog = async (
   c: DbClient,
@@ -268,8 +297,9 @@ async function standingAt(
  * The target of a live pending unit that comes with a project: a unit without one takes it, a unit of another project
  * is refused with the name of its own. Once the project is the catalog's and has the code, the listing goes on the
  * catalog unit. The unit is read again after the write, so what somebody else wrote a moment before is what counts.
- * A unit that takes its project now gets a place in it: another unit that stands there already is the one meant, so one
- * place never becomes two units. Not when the catalog has its very code, nor when it is on offer itself.
+ * A unit that takes its project now gets a place in it: when another unit stands there already, the refusal names it, so
+ * one place never becomes two units and the listing never goes to a unit the person did not choose. Not when the catalog
+ * has its very code, nor when it is on offer itself.
  */
 async function onPending(c: DbClient, id: string, project: ResolvedProject): Promise<Placed> {
   const before = await livePending(c, { id });
@@ -284,8 +314,8 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
       buildingText: before.building_text,
       unitText: before.unit_text,
     };
-    const there = await standingAt(c, project, placeOfPending(own), before.raw_code);
-    if (there) return there;
+    const [one, second] = await unitsAtPlace(c, project, placeOfPending(own));
+    if (one) return second ? several : standingThere(c, one);
   }
   await setUnitProject(c, [id], project, { onlyWithout: true });
   const unit = await livePending(c, { id });

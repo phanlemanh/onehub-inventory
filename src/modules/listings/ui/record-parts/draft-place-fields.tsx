@@ -21,6 +21,7 @@ import type { FoundUnit, PlaceUnits } from "../../unit-search-types";
 
 import { useListOpen, type Asked } from "./draft-asked";
 import { DRAFT_COPY } from "./draft-copy";
+import { moveCursorNextFrame } from "./draft-cursor";
 import { kindWord, PLACE_COPY } from "../place-copy";
 import { projectQuery, usePlaceBuildings, usePlaceUnits } from "./draft-place-search";
 import {
@@ -287,22 +288,9 @@ export function PlaceFields({
   );
 }
 
-/**
- * Puts the cursor in one of the three inputs once it is drawn and on. A person who typed or pressed something else before
- * that keeps the cursor: taking it from the search input would close the list they are waiting for.
- */
+/** Puts the cursor in one of the three inputs once it is drawn and on. */
 export function focusPlace(which: keyof typeof PLACE_INPUT_IDS): void {
-  const wentOn = new AbortController();
-  for (const type of ["keydown", "input", "pointerdown"])
-    document.addEventListener(type, () => wentOn.abort(), {
-      capture: true,
-      signal: wentOn.signal,
-    });
-  requestAnimationFrame(() => {
-    if (wentOn.signal.aborted) return;
-    wentOn.abort();
-    document.getElementById(PLACE_INPUT_IDS[which])?.focus();
-  });
+  moveCursorNextFrame(() => document.getElementById(PLACE_INPUT_IDS[which])?.focus());
 }
 
 /** Puts the cursor in the first of the three inputs that still waits for something (AC-10: the keyboard is enough). */

@@ -39,8 +39,9 @@ danh mục của chính nó.
   như màn đang hiện. Mã không đọc ra vị trí nào («Căn góc») thì chỉ là mã.
 - Cửa thêm tra vị trí trong danh mục, kể cả căn không có toà, và trong căn chờ của sàn trước khi tạo căn. Ra một căn thì lần chào vào căn ấy, bất kể
   mã đã gõ. Ra từ hai căn thì không ghi, người chọn. Không ra căn nào mới tạo căn chờ.
-- Căn chờ chưa có dự án chưa đứng ở vị trí nào. Khi người chọn nó và nêu dự án mà chỗ ấy đã có căn, lần chào vào căn đang đứng
-  đó, trừ khi danh mục có đúng mã của nó.
+- Căn chờ chưa có dự án chưa đứng ở vị trí nào. Khi người chọn nó và nêu dự án mà chỗ ấy đã có căn khác, cửa thêm
+  từ chối và nêu tên căn đang đứng đó: đổi căn là việc của người, máy không tự chuyển. Danh mục có đúng mã của nó thì nó khớp
+  vào căn ấy như trước.
 - Một mã đang thuộc căn đứng ở chỗ khác thì bị từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn: lần chào không bao giờ rơi vào căn khác với vị trí trên màn.
 - Căn mới ở bản nháp phải có dự án và số căn. Dán nhiều dòng và nạp tệp vẫn nhận căn chưa có dự án.
 - Mã của căn mới là chữ người gõ khi bộ đọc mã hiểu chữ ấy đúng là vị trí này; còn lại máy ghép «toà-số căn» và nói ra mã sẽ lưu.

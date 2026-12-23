@@ -168,7 +168,11 @@ export const placeBadge = (unit: FoundUnit | null): PlaceBadge =>
   unit?.kind === "unit" ? "InCatalog" : "PendingUnit";
 
 /** The code of a unit reached by its place: the one a person would type for it. */
-export function codeAtPlace(unit: FoundUnit): string {
+export function codeAtPlace(
+  unit:
+    | Pick<Extract<FoundUnit, { kind: "pending" }>, "kind" | "rawCode">
+    | Pick<Extract<FoundUnit, { kind: "unit" }>, "kind" | "unitNumber" | "buildingName">,
+): string {
   if (unit.kind === "pending") return unit.rawCode;
   const building = unit.buildingName;
   // A unit number that already says its tower is the whole code.

@@ -16,6 +16,7 @@ import type { ActionName } from "@/modules/identity/permissions";
 import { captureSender } from "@/modules/identity/sender";
 import { withCompany } from "@/modules/identity/with-company";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
+import { PLACE_COPY } from "@/modules/listings/ui/place-copy";
 import { codeAtPlace } from "@/modules/listings/unit-place";
 import { unitsAtPlace } from "@/modules/listings/unit-place-read";
 import { createUnitSearchHandlers } from "@/modules/listings/unit-search";
@@ -950,27 +951,39 @@ describe("AC-5 · a unit made from its place", () => {
     expect(await added(e, { unit: { code: "View hồ", project: inStar } })).toBe(flat);
   });
 
-  it("a waiting unit that gets its project now is the unit that stands there already", async () => {
+  it("a waiting unit chosen for a place another unit has is refused, and the refusal names that unit", async () => {
     const e = await open("cho_co_du_an");
     const pick = (pendingUnitId: string) => ({ unit: { pendingUnitId, project: inStar } });
-    const flat = await e.waiting(e.w.A, "Goc A", { building: "S1.05", unit: "0701" });
-    expect(await added(e, pick(flat)), "one place, two units").toBe(S0701);
-    const corner = await e.waiting(e.w.A, "Goc B", { building: "S1.05", unit: "1502" });
-    expect(await added(e, pick(corner)), "one place, two units").toEqual([
-      "Căn góc",
-      STAR.slug,
-      "Toà S1.05",
-      "1502",
-    ]);
-    await e.waiting(e.w.A, "Goc C", { building: "S1.06", unit: "1260", catalog: STAR.slug });
-    const third = await e.waiting(e.w.A, "Goc D", { building: "S1.06", unit: "1260" });
+    const deep = await unitIn(e, STAR.slug, "LK09-07", { number: "07" });
+    let ran = 0;
+    for (const [code, building, unit, stands] of [
+      ["Goc A", "S1.05", "0701", "S1.05-0701"],
+      ["Goc B", "S1.05", "1502", "Căn góc"],
+      ["Goc C", "LK09", "7", "LK09-07"],
+    ] as const) {
+      const chosen = await e.waiting(e.w.A, code, { building, unit });
+      const answer = await refused(e, pick(chosen));
+      expect(answer, "the listing went to a unit nobody chose").toMatchObject({
+        status: 400,
+        body: { why: "place-standing", message: PLACE_COPY.standsThere(stands) },
+      });
+      // The unit chosen is as it was: still without a project.
+      const kept = "company_pending_units where id = $1 and subdivision_key is null";
+      expect(await e.count(kept, [chosen])).toBe(1);
+      ran += 1;
+    }
+    expect(ran).toBe(3);
+    expect(await e.count("listing_units where upi = $1", [deep])).toBe(0);
+    // Two stand there: the person chooses one.
+    await e.waiting(e.w.A, "Goc D", { building: "S1.06", unit: "1260", catalog: STAR.slug });
+    const third = await e.waiting(e.w.A, "Goc E", { building: "S1.06", unit: "1260" });
     expect(await refused(e, pick(third))).toMatchObject({
       status: 400,
       body: { why: "place-several" },
     });
     // Nobody stands there: it takes the project and stays itself.
-    const free = await e.waiting(e.w.A, "Goc E", { building: "S1.06", unit: "3030" });
-    expect(await added(e, pick(free))).toEqual(["Goc E", STAR.slug, "S1.06", "3030"]);
+    const free = await e.waiting(e.w.A, "Goc F", { building: "S1.06", unit: "3030" });
+    expect(await added(e, pick(free))).toEqual(["Goc F", STAR.slug, "S1.06", "3030"]);
   });
 
   // Two duties that wait for row NT-D, which this row does not stand on. Its migration 066 lets an import say a unit's project and

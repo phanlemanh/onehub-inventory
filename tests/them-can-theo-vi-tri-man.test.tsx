@@ -41,6 +41,7 @@ import { DraftOffer } from "@/modules/listings/ui/record-parts/draft-offer";
 import { OpenRecordLink } from "@/modules/listings/ui/record-parts/draft-open-unit";
 import { setText } from "@/modules/listings/ui/record-parts/draft-rules";
 import { readDraft, resetDraft, updateDraft } from "@/modules/listings/ui/record-parts/draft-state";
+import { submitInBrowser } from "@/modules/listings/ui/record-parts/draft-save";
 import { submitDraft } from "@/modules/listings/ui/record-parts/draft-submit";
 import { DraftUnit } from "@/modules/listings/ui/record-parts/draft-unit";
 import type { FoundUnit, PlaceSearch, UnitSearch } from "@/modules/listings/unit-search-types";
@@ -454,6 +455,92 @@ describe("AC-10 · the cursor goes to the next step, and is never taken from who
     await wait();
     expect(document.activeElement, "the cursor was taken away").toBe(search());
     expect(options().map((o) => o.textContent ?? "")[0]).toMatch(/^S1\.05-1260/);
+  });
+});
+
+describe("AC-10 · the cursor after an answer stays with who went on", () => {
+  /** Another control the person turned to while the answer was on its way. */
+  const elsewhere = () => {
+    const other = document.createElement("input");
+    document.body.append(other);
+    other.focus();
+    return other;
+  };
+  const late = () => {
+    let answer = (_: Response) => {};
+    const reply = new Promise<Response>((done) => (answer = done));
+    return { reply, answer };
+  };
+  const addInRow = async (then: () => HTMLElement | null) => {
+    const { reply, answer } = late();
+    doors = { codes: { "S1.05-1260": { units: [unit("1260")] } }, add: () => reply as never };
+    show(addRow());
+    rowInput().focus();
+    await type(rowInput(), "S1.05-1260");
+    fireEvent.keyDown(rowInput(), { key: "Enter" });
+    await wait(10);
+    const there = then();
+    answer(Response.json({ id: "new-1", code: "S1.05-1260" }, { status: 201 }));
+    await wait();
+    expect(at("them-can-dong-trong")!.textContent).toContain(ADD_ROW_COPY.added("S1.05-1260"));
+    return there;
+  };
+
+  it("the add row keeps it for the next code, and leaves it with a person who went elsewhere", async () => {
+    await addInRow(() => null);
+    expect(document.activeElement).toBe(rowInput());
+    cleanup();
+    const other = await addInRow(elsewhere);
+    expect(document.activeElement, "the cursor was taken away").toBe(other);
+    other!.remove();
+  });
+
+  it("a refused save puts it on the line that says why, unless the person went on", async () => {
+    const draftPanel = () => (
+      <div data-slot="record-panel" data-record-mode="draft">
+        {wholeDraft()}
+      </div>
+    );
+    const moved: (HTMLElement | null)[] = [];
+    for (const typesOn of [false, true]) {
+      show(draftPanel());
+      input("draft-list-price").focus();
+      await act(async () => submitInBrowser(() => {}, false));
+      if (typesOn)
+        fireEvent.input(input("draft-list-price"), {
+          target: { value: "5" },
+          inputType: "insertText",
+        });
+      await wait();
+      moved.push(document.activeElement as HTMLElement);
+      expect(document.activeElement?.id, "the cursor was taken away").toBe(
+        typesOn ? "draft-list-price" : "draft-unit-code",
+      );
+      cleanup();
+      act(() => resetDraft());
+    }
+    expect(moved).toHaveLength(2);
+  });
+});
+
+describe("AC-5 · what the door says of a chosen waiting unit", () => {
+  it("the unit that stands at its place already is named under the unit, and what was chosen stays", async () => {
+    const message = PLACE_COPY.standsThere("S1.05-0701");
+    expect(message).toBe("Ở vị trí này đã có căn S1.05-0701. Tìm và chọn căn ấy, hoặc sửa dự án.");
+    const loose: FoundUnit = { kind: "pending", pendingId: "w2", rawCode: "Goc-7A" };
+    doors = {
+      codes: { "Goc-7A": { units: [loose] } },
+      add: () =>
+        Response.json({ error: "invalid", why: "place-standing", message }, { status: 400 }),
+    };
+    show(draft());
+    await type(search(), "Goc-7A");
+    await type(input("draft-project"), "khu");
+    await take(PROJECT.name);
+    await save();
+    expect(writes).toHaveLength(1);
+    expect(document.body.textContent, "the unit that stands there is not named").toContain(message);
+    expect(readDraft().chosen).toMatchObject({ pendingId: "w2" });
   });
 });
 

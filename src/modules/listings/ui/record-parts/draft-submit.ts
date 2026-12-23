@@ -157,6 +157,8 @@ export function outcomeOf(
         return { kind: "field", field: unitField(s), message: DRAFT_COPY.unitInCatalog() };
       if (b.why === "place-several")
         return { kind: "field", field: unitField(s), message: PLACE_COPY.several() };
+      if (b.why === "place-standing" && typeof b.message === "string")
+        return { kind: "field", field: unitField(s), message: b.message };
       if (b.why === "taken")
         return { kind: "field", field: unitField(s), message: PLACE_COPY.codeElsewhere() };
       if (b.why === "unit-attribute")

@@ -27,6 +27,7 @@ import { ADD_ROW_COPY } from "./add-row-copy";
 import { nextOnEnter, settleAdded, type AddRowStep, type WaitingAdd } from "./add-row-state";
 import { useUnitSearch } from "./record-parts/draft-search";
 import { useListOpen } from "./record-parts/draft-asked";
+import { cursorIsFree } from "./record-parts/draft-cursor";
 import { OpenRecordLink } from "./record-parts/draft-open-unit";
 import { keeperSentence } from "./place-copy";
 import { seedPlace, type DraftStart } from "./record-parts/draft-place-seed";
@@ -156,8 +157,7 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   // A new mount of the row after an add (the region moved it) takes the focus back, unless the person went elsewhere.
   useEffect(() => {
     if (!memory.read().refocus) return;
-    const active = document.activeElement;
-    if (!active || active === document.body) input.current?.focus();
+    if (cursorIsFree()) input.current?.focus();
   }, [memory]);
   // The rows read again hold the units added: one the filters hide is said in a toast (AC-11c). A render with the rows
   // the grid had before says nothing; the context is a new object on every render and is not the signal.
@@ -252,10 +252,10 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
     if (answer.kind === "listed")
       return say({ ...answer, keeper: answer.keeper === undefined ? heldBy : answer.keeper });
     if (answer.kind !== "created") return say(answer);
-    // Added: the row empties for the next code and keeps the focus (AC-3).
+    // Added: the row empties for the next code and keeps the focus (AC-3), unless the person went elsewhere meanwhile.
     setTyped("");
     say({ kind: "added", code: answer.code });
-    input.current?.focus();
+    if (cursorIsFree()) input.current?.focus();
     const kept = memory.read();
     memory.write({
       ...kept,

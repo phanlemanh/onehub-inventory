@@ -50,6 +50,9 @@ export const PLACE_COPY = {
   /** The add door found more than one unit at the place typed (AC-5). */
   several: (): string =>
     `Có nhiều ${unit()} ở đúng vị trí này. Chọn một ${unit()} trong danh sách.`,
+  /** The waiting unit chosen would stand, in the project said, where another unit stands already (AC-5). */
+  standsThere: (code: string): string =>
+    `Ở vị trí này đã có ${unit()} ${code}. Tìm và chọn ${unit()} ấy, hoặc sửa ${project()}.`,
   /** The code is another unit's already, one that stands somewhere else. */
   codeElsewhere: (): string =>
     `Mã này đã thuộc một ${unit()} khác. Chọn ${unit()} ấy trong danh sách, hoặc sửa mã hay số ${unit()}.`,
