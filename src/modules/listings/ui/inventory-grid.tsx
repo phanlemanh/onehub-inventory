@@ -28,7 +28,12 @@ import { allowedScope } from "@/modules/identity";
 import { PermittedAction, usePermitted, useSessionRoles } from "@/modules/identity/ui";
 
 import type { ListingSaveDoor } from "../save-door";
-import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
+import { fieldsFor, subtypeOf } from "../field-set";
+import {
+  effectiveAttributes,
+  type CatalogAttributes,
+  type OwnAttributes,
+} from "../unit-attributes";
 import {
   GRID_ATTRIBUTES,
   MORE_ATTRIBUTES,
@@ -101,6 +106,10 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
     };
   });
 }
+
+/** Whether the unit's type has a floor (field-set.ts, row DT-7). */
+const floorShown = (l: OwnAttributes, unit: CatalogAttributes | undefined): boolean =>
+  fieldsFor(subtypeOf(effectiveAttributes(l, unit).propertySubType.value)).includes("floor");
 
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
@@ -190,13 +199,13 @@ export function InventoryGrid({
   detailWords?: DetailColumnWords;
   /**
    * Row 3h: the listing's own unit attributes — their words, what the catalog says for each listing, the mark's look
-   * (`?mark=`) and whether floor, direction and sub type show as columns too (`?columns=five`, variant B).
+   * (`?mark=`) and, in the prototype of row 3i, the order in which floor, direction and sub type show (`?columns=`).
    */
   unitAttributes?: {
     words: UnitAttributeWords;
     catalog: Readonly<Record<string, CatalogAttributes>>;
     look?: MarkLook;
-    more?: boolean;
+    more?: "five" | "type-first" | "type-near" | "floor-list" | "floor-range";
   };
   /**
    * Row 12b: the screen offers the add row under the grid (the company's real listings). It shows only to a session
@@ -277,7 +286,7 @@ export function InventoryGrid({
   // The same columns on every render: this grid renders again on each change of arrangement (the «changed» mark), and
   // new columns would draw the header cells, with the filter box being typed in, again.
   const attrWords = unitAttributes?.words;
-  const more = unitAttributes?.more === true;
+  const more = unitAttributes?.more;
   const look = unitAttributes?.look ?? "dot";
   const columns = useMemo(
     () =>
@@ -294,11 +303,17 @@ export function InventoryGrid({
                 floor: attrWords.names.floor,
                 directionFaces: attrWords.names.directionFaces,
                 propertySubType: attrWords.names.propertySubType,
+                typeFirst: more === "type-first",
+                typeNear: more !== "type-first" && more !== "five",
               }
             : undefined,
           keeperColumn,
         ),
         attrWords ? MARK_ROOM_CH[look] : 0,
+      ).map((c) =>
+        more === "floor-range" && c.field === "Unit.floor"
+          ? { ...c, kind: "count" as const, align: alignFor("count") }
+          : c,
       ),
     [headers, customColumns, feeHeaders, detailWords, more, attrWords, look, keeperColumn],
   );
@@ -395,7 +410,7 @@ export function InventoryGrid({
   const shownRows = useMemo(() => {
     if ((!detailWords && !unitAttributes) || !listings) return rows;
     const byId = new Map(listings.map((l) => [l.id, l]));
-    return rows.map((row) => {
+    const shown = rows.map((row) => {
       const l = byId.get(row.id);
       return l
         ? ({
@@ -404,10 +419,20 @@ export function InventoryGrid({
             ...(unitAttributes
               ? attributeCells(l, unitAttributes.catalog[l.id], unitAttributes.words)
               : {}),
+            // Row 3i: a floor belongs to an apartment (DT-7), so the cell of any other type stays empty.
+            ...(more && !floorShown(l, unitAttributes?.catalog[l.id])
+              ? { "Unit.floor": null }
+              : {}),
           } as GridRow)
         : row;
     });
-  }, [rows, listings, detailWords, unitAttributes]);
+    if (more !== "floor-list" && more !== "floor-range") return shown;
+    const floorOf = (row: GridRow) => parseInt(String(row["Unit.floor"] ?? 999), 10);
+    const sorted = shown.toSorted((a, b) => floorOf(a) - floorOf(b));
+    return more === "floor-list"
+      ? sorted
+      : sorted.map((r) => (r["Unit.floor"] ? ({ ...r, "Unit.floor": floorOf(r) } as GridRow) : r));
+  }, [rows, listings, detailWords, unitAttributes, more]);
   // Row 3h: the attribute cells edited on the grid (area and bedrooms; with variant B the three more).
   const attributeEdit = useMemo(
     () =>
@@ -485,6 +510,7 @@ export function InventoryGrid({
       if (!attribute || !unitAttributes) return null;
       const l = savedListing(row.id) ?? listingOf.get(row.id);
       if (!l) return null;
+      if (attribute === "floor" && !floorShown(l, unitAttributes.catalog[row.id])) return null;
       const e = effectiveAttributes(l, unitAttributes.catalog[row.id])[attribute];
       if (!e.differs || (e.source !== "Typed" && e.source !== "File")) return null;
       return {

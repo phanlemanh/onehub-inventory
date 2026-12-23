@@ -211,10 +211,13 @@ export function inventoryColumns(
   /** Row 3g (Hỏi-3 «lối C»): the four details as columns after the bedrooms, in Quỹ hàng's order. */
   details?: DetailColumnWords,
   /**
-   * Row 3h, variant B (`?columns=five`, for comparison at the scope gate only): floor, direction and property sub type as
-   * columns right after the bedrooms, by these headers.
+   * Row 3i's prototype (`?columns=`, for comparison at the scope gate only): floor, direction and property sub type as
+   * columns right after the bedrooms, by these headers; with `typeFirst` the type stands before the living area.
    */
-  moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>>,
+  moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>> & {
+    readonly typeFirst?: boolean;
+    readonly typeNear?: boolean;
+  },
   /** Row BH-6: with the keeper's words, the keeper column right after the net-to-seller column. */
   keeper?: KeeperColumnWords,
 ): TypedColumn[] {
@@ -241,10 +244,18 @@ export function inventoryColumns(
           : []),
       ];
     const more = moreAttributes
-      ? (["floor", "directionFaces", "propertySubType"] as const).map((a) =>
-          typedColumn({ field: `Unit.${a}`, header: moreAttributes[a] }),
+      ? (moreAttributes.typeNear
+          ? (["propertySubType", "floor", "directionFaces"] as const)
+          : (["floor", "directionFaces", "propertySubType"] as const)
         )
+          .filter((a) => !(moreAttributes.typeFirst && a === "propertySubType"))
+          .map((a) => typedColumn({ field: `Unit.${a}`, header: moreAttributes[a] }))
       : [];
+    if (moreAttributes?.typeFirst && field === "Unit.livingArea")
+      return [
+        typedColumn({ field: "Unit.propertySubType", header: moreAttributes.propertySubType }),
+        column,
+      ];
     if (field === "Unit.bedroomsTotal" && !details && more.length > 0) return [column, ...more];
     if (details && field === "Unit.bedroomsTotal")
       return [
