@@ -131,9 +131,11 @@ export const IMPORT_COPY = {
   moreRows: (n: number) => `và ${n} dòng nữa`,
   rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
   /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
-  splitTitle: "Ô máy tách thành nhiều phần",
+  splitTitle: "Chữ của ô đi vào đâu",
   splitHow:
-    "Phần đọc được vào trường của cột, phần còn lại vào ghi chú; chữ báo đã bán chỉ thành đề xuất.",
+    "Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.",
+  /** A yes-or-no cell that gives no answer: its field gets nothing, and its words go to the note. */
+  fieldBlank: (field: string) => `${field} để trống — ô không ghi có hay không`,
   /** One part of a split cell and where it goes. */
   partTo: (part: string, where: string) => `«${part}» vào ${where}`,
   toNote: "ghi chú",

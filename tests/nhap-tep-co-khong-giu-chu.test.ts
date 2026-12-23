@@ -40,7 +40,7 @@ describe("readYesNoPart", () => {
     { raw: "có ảnh?", field: "Có ảnh?", value: true, read: "có ảnh?", rest: "" },
     // A mark in the cell is the person's own: «có ảnh?» doubts, and the doubt is never dropped (AC-5).
     { raw: "có ảnh?", field: "Có ảnh", value: true, read: "có", rest: "ảnh?" },
-    { raw: "chưa có ảnh?", field: "Có ảnh", value: false, read: "chưa", rest: "có ảnh?" },
+    { raw: "chưa có ảnh?", field: "Có ảnh", value: false, read: "chưa", rest: "chưa có ảnh?" },
     { raw: "có (ảnh)", field: "Có ảnh", value: true, read: "có", rest: "(ảnh)" },
     // A sign that means something is no mark: it stays in the note with its words, and so does a lone mark.
     { raw: "có ảnh 👍", field: "Có ảnh?", value: true, read: "có", rest: "ảnh 👍" },
@@ -134,8 +134,8 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
   { cell: "đã bán rồi, có sổ", want: { value: true, sold: true } },
   { cell: "có sổ?", want: { value: true, note: "sổ?", homeless: "ask" } },
   // A no word right before the sale words denies them: no proposal, the words stay in the note.
-  { cell: "chưa-sold", want: { value: false, note: "-sold", homeless: "ask" } },
-  { cell: "chưa: sold", want: { value: false, note: ": sold", homeless: "ask" } },
+  { cell: "chưa-sold", want: { value: false, note: "chưa-sold", homeless: "ask" } },
+  { cell: "chưa: sold", want: { value: false, note: "chưa: sold", homeless: "ask" } },
   { cell: "có không bán rồi", want: { value: true, note: "không bán rồi", homeless: "ask" } },
   // The no word at the end of a field's name asks about the field and denies nothing.
   {
@@ -143,9 +143,9 @@ const MATRIX: readonly { cell: string; field?: string; want: Want }[] = [
     field: "Đã sang tên chưa",
     want: { value: true, sold: true },
   },
-  { cell: "chưa có sold", want: { value: false, note: "có sold", homeless: "ask" } },
-  { cell: "chưa sold", want: { value: false, note: "sold", homeless: "ask" } },
-  { cell: "không bán rồi", want: { value: false, note: "bán rồi", homeless: "ask" } },
+  { cell: "chưa có sold", want: { value: false, note: "chưa có sold", homeless: "ask" } },
+  { cell: "chưa sold", want: { value: false, note: "chưa sold", homeless: "ask" } },
+  { cell: "không bán rồi", want: { value: false, note: "không bán rồi", homeless: "ask" } },
   { cell: "có sổ đã bán", want: { value: true, sold: true } },
   { cell: "có sổ: đã bán T11/2024", want: { value: true, sold: true } },
   { cell: "k có sổ sold", want: { value: false, sold: true } },
@@ -304,16 +304,39 @@ const saleOnly = (text: string): boolean =>
     .replace(SALE, "")
     .trim() === "";
 
+/** A mark that cuts a cell, as the contract lists them. */
+const CUT = /[,;\n]|(?<!\d)\/|\/(?!\d)|\s[-–—]\s|(?:^|\s)và(?:\s|$)/iu;
+
+/**
+ * Where the no word of a cell stands next to its note (nap-tep-co-khong-doc-dung-nghia, AC-2). «kept»: the note's first
+ * part is the no word and what follows it, one unbroken run of the cell with no cut inside, so the word stands in the
+ * field and in the note. «dropped»: that run is in the cell and the note left the no word out. «apart»: anything else,
+ * and then the no word stands in the field alone.
+ */
+function noInNote(raw: string, no: string, first: string): "kept" | "dropped" | "apart" {
+  if (first === "" || CUT.test(first)) return "apart";
+  const head = first.match(/^[\p{L}\d]+/u)?.[0];
+  if (head === no && first.length > no.length && raw.includes(first)) return "kept";
+  const after = raw.indexOf(no) + no.length;
+  const at = raw.indexOf(first, after);
+  if (at < 0) return "apart";
+  const between = raw.slice(after, at);
+  return !CUT.test(between) && !/[\p{L}\d]/u.test(between) ? "dropped" : "apart";
+}
+
 /** The five places a character of a yes-or-no cell can land, from the cell's outcome. */
 function placesOf(raw: string, field: string): Record<string, string[]> {
   const { mark, row } = outcomeOf(raw, field, "field", "existing");
   if (mark.mark === "ask") return { question: [raw] };
   const read = mark.split ? mark.split.read : raw;
   const words = read.trim().split(/\s+/);
+  const note = row.note ? row.note.split(NOTE_PARTS) : [];
+  const no = mark.value === false ? noInNote(raw, words[0]!, note[0] ?? "") : "apart";
+  expect.soft(no, `no word dropped from the note: ${raw}`).not.toBe("dropped");
   return {
-    value: [words[0]!],
+    value: no === "kept" ? [] : [words[0]!],
     fieldName: words.length > 1 ? [words.slice(1).join(" ")] : [],
-    note: row.note ? row.note.split(NOTE_PARTS) : [],
+    note,
     sale: row.proposal === "sold" ? [...raw.matchAll(SALE)].map((m) => m[0]) : [],
   };
 }
@@ -352,6 +375,20 @@ describe("char count (E2)", () => {
       ).toBe(true);
     },
   );
+
+  it.each([
+    ["chưa sold", "chưa", "chưa sold", "kept"],
+    ["chưa-sold", "chưa", "chưa-sold", "kept"],
+    ["chưa sold", "chưa", "sold", "dropped"],
+    // Past a cut the no word belongs to the field alone: a note that repeats it counts it twice.
+    ["không, khách vắng", "không", "không", "apart"],
+    ["không; khách vắng", "không", "không; khách vắng", "apart"],
+    ["không, khách vắng", "không", "không khách vắng", "apart"],
+    ["không, khách vắng", "không", "khách vắng", "apart"],
+    ["k, khách vắng", "k", "khách vắng", "apart"],
+  ] as const)("«%s»: the no word «%s» next to the note «%s» is %s", (raw, no, first, want) => {
+    expect(noInNote(raw, no, first)).toBe(want);
+  });
 
   it("counted every cell of the matrix", () => {
     expect(chars).toBeGreaterThan(100);
