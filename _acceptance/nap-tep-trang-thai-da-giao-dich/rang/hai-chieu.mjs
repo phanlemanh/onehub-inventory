@@ -99,6 +99,18 @@ const PAIRS = [
     edits: [[`${IMPORTS}/store.ts`, '...(dealt ? { insteadOf: "Active" } : {}),', ""]],
   },
   {
+    eval: "E6",
+    name: "hoàn tác không trả câu cũ",
+    red: "the undo lost the old spelling",
+    edits: [["src/modules/company-config/import-learn.ts", "  for (const id of ids.replacedAliasIds ?? []) await putBack(run, id);\n", ""]],
+  },
+  {
+    eval: "E6",
+    name: "hoàn tác không xem chữ đã có câu khác",
+    red: "an undo was refused",
+    edits: [["src/modules/company-config/import-learn.ts", "b.raw_fold = a.raw_fold and b.retired_at is null)", "b.raw_fold = a.raw_fold and b.retired_at is null and false)"]],
+  },
+  {
     eval: "E7",
     name: "sửa một dòng của một bài cũ",
     red: "an old case was changed",

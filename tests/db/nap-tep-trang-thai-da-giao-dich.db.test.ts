@@ -623,37 +623,105 @@ describe("AC-5 · one press never answers the next file (E6)", () => {
     expect(await asksNext(e, cookie, ["Còn hàng", "Đã cọc"])).toEqual([false, false]);
   });
 
+  const WORD = { field: "Listing.standardStatus", raw: "Đã cọc" };
+  const LAYER_URL = `${ORIGIN}/api/v1/company-layer/aliases`;
+  /** Teaches the word in Settings, as a person does. */
+  async function teach(e: Env, cookie: string, value: string) {
+    const res = await e.layer.add(req(LAYER_URL, "POST", { ...WORD, value }, cookie), "aliases");
+    expect(res.status, await res.clone().text()).toBe(201);
+  }
+  /** Stops using what the company says of the word now, in Settings. */
+  async function forget(e: Env, cookie: string) {
+    const { rows } = await e.w.db.owner.query<{ id: string }>(
+      "select id::text from company_value_aliases where company_id = $1 and field = $2 and raw_fold = $3 and retired_at is null",
+      [e.w.A, WORD.field, fold(WORD.raw)],
+    );
+    expect(rows, "the word has one spelling in use").toHaveLength(1);
+    const { id } = rows[0]!;
+    const res = await e.layer.retire(
+      req(`${LAYER_URL}/${id}`, "DELETE", undefined, cookie),
+      "aliases",
+      id,
+    );
+    expect(res.status, await res.clone().text()).toBeLessThan(300);
+  }
+  /** One file whose word is answered and remembered; the import's id. */
+  async function answered(e: Env, cookie: string, value: string, at: number) {
+    expect(await answerAll(e, cookie, [WORD.raw], value, at)).toEqual([value]);
+    const { rows } = await e.w.db.owner.query<{ id: string }>(
+      "select id::text from import_runs where company_id = $1 and status = 'done' order by created_at desc limit 1",
+      [e.w.A],
+    );
+    return rows[0]!.id;
+  }
+  async function undo(e: Env, cookie: string, id: string) {
+    const res = await e.imports.undo(req(`${URL_}/${id}/undo`, "POST", undefined, cookie), id);
+    expect(res.status, `an undo was refused: ${await res.clone().text()}`).toBe(200);
+  }
+  const usedNow = async (e: Env) => (await aliasesOf(e, e.w.A)).map((a) => a.value);
+
   it("another answer takes the place of an old «on sale» of a dealt word, and the undo puts the old one back", async () => {
     const e = await setUp("e6c");
     const cookie = await e.signIn("LA", e.w.A);
-    const old = { raw: "Đã cọc", value: "Active" };
-    const taught = await e.layer.add(
-      req(
-        `${ORIGIN}/api/v1/company-layer/aliases`,
-        "POST",
-        { field: "Listing.standardStatus", ...old },
-        cookie,
-      ),
-      "aliases",
-    );
-    expect(taught.status, await taught.clone().text()).toBe(201);
-    expect(await answerAll(e, cookie, ["ĐÃ CỌC"], "Hold")).toEqual(["Hold"]);
-    expect(await aliasesOf(e, e.w.A), "the answer was not kept").toEqual([
-      { raw: "ĐÃ CỌC", value: "Hold" },
-    ]);
-    expect(await asksNext(e, cookie, ["Đã cọc"]), "the next file asked again").toEqual([false]);
-    const { rows } = await e.w.db.owner.query<{ id: string }>(
-      "select id::text from import_runs where company_id = $1 and status = 'done'",
-      [e.w.A],
-    );
-    expect(rows).toHaveLength(1);
-    const undone = await e.imports.undo(
-      req(`${URL_}/${rows[0]!.id}/undo`, "POST", undefined, cookie),
-      rows[0]!.id,
-    );
-    expect(undone.status, await undone.clone().text()).toBe(200);
-    expect(await aliasesOf(e, e.w.A), "the undo lost the old spelling").toEqual([old]);
+    await teach(e, cookie, "Active");
+    const id = await answered(e, cookie, "Hold", 0);
+    expect(await usedNow(e), "the answer was not kept").toEqual(["Hold"]);
+    expect(await asksNext(e, cookie, ["ĐÃ CỌC"]), "the next file asked again").toEqual([false]);
+    await undo(e, cookie, id);
+    expect(await usedNow(e), "the undo lost the old spelling").toEqual(["Active"]);
   });
+
+  it("another company with the same word and the same «on sale» keeps every line of its own", async () => {
+    const e = await setUp("e6d");
+    const cookie = await e.signIn("LA", e.w.A);
+    await teach(e, cookie, "Active");
+    await teach(e, await e.signIn("Y", e.w.B), "Active");
+    const ofB = async () =>
+      (
+        await e.w.db.owner.query("select * from company_value_aliases where company_id = $1", [
+          e.w.B,
+        ])
+      ).rows;
+    const before = await ofB();
+    expect(before).toHaveLength(1);
+    const id = await answered(e, cookie, "Hold", 0);
+    expect(await usedNow(e)).toEqual(["Hold"]);
+    expect(await ofB(), "an answer changed another company's words").toEqual(before);
+    await undo(e, cookie, id);
+    expect(await ofB(), "an undo changed another company's words").toEqual(before);
+  });
+
+  it("what a person taught after the import stays through its undo, and the old spelling does not return", async () => {
+    const e = await setUp("e6e");
+    const cookie = await e.signIn("LA", e.w.A);
+    await teach(e, cookie, "Active");
+    const id = await answered(e, cookie, "Hold", 0);
+    await forget(e, cookie);
+    await teach(e, cookie, "Incomplete");
+    await undo(e, cookie, id);
+    expect(await usedNow(e), "the undo touched what a person taught").toEqual(["Incomplete"]);
+  });
+
+  it.each([
+    ["the first, then the second", [0, 1], [["Hold"], ["Active"]]],
+    ["the second, then the first", [1, 0], [["Active"], ["Active"]]],
+  ] as const)(
+    "two imports that each took a place, undone %s: one spelling in use",
+    async (name, order, used) => {
+      const e = await setUp(order[0] === 0 ? "e6f" : "e6g");
+      const cookie = await e.signIn("LA", e.w.A);
+      await teach(e, cookie, "Active");
+      const runs = [await answered(e, cookie, "Incomplete", 0)];
+      await forget(e, cookie);
+      await teach(e, cookie, "Active");
+      runs.push(await answered(e, cookie, "Hold", 1));
+      expect(await usedNow(e)).toEqual(["Hold"]);
+      for (const [step, i] of order.entries()) {
+        await undo(e, cookie, runs[i]!);
+        expect(await usedNow(e), `after undoing ${name}, step ${step + 1}`).toEqual(used[step]);
+      }
+    },
+  );
 });
 
 describe("AC-7 · one reason, in one order (E13)", () => {
