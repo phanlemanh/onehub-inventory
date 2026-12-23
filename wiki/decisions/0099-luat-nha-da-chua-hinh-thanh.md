@@ -18,6 +18,7 @@ sources:
   [
     "user, 2026-12-23 08:45 (phiên hỏi đáp: yêu cầu làm rõ «Nhà đã hình thành và Nhà chưa hình thành»)",
     "user, 2026-12-23 09:22 (cùng phiên: «Chốt», trả lời câu chốt luật nhà đã hình thành, chưa hình thành năm câu)",
+    "user, 2026-12-23 09:30 (cùng phiên: «Đưa bốn luật này vào lộ trình»)",
     "https://vbpl.vn/van-ban/chi-tiet/luat-kinh-doanh-bat-dong-san-so-29-2023-qh15--169027",
     "https://vbpl.vn/van-ban/chi-tiet/169032",
     "https://xaydungchinhsach.chinhphu.vn/toan-van-luat-kinh-doanh-bat-dong-san-119261217170822265.htm",
@@ -37,7 +38,10 @@ thêm? Tôi khuyên Chốt.» Lúc 09:22 chủ kho trả lời:
 
 > «Chốt»
 
-**Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi, chưa có hàng nào mở từ trang này.
+**Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi.
+
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Việc dựng là hàng `DTH7`, phần nạp tệp là hàng `NT-T`. Cách tách, thứ tự, cỡ và hạng là đề xuất; hai hàng
+chưa qua Cổng Đáng, chưa gắn mốc.
 
 ## Context
 
@@ -141,7 +145,7 @@ tiến độ phát triển của toà hay khu đất; VNRE dùng ở cấp dự 
 - Nạp tệp phân biệt theo chữ trong ô, không theo tên cột: «bàn giao thô» là Hoàn thiện; «đã bàn giao», «nhận nhà quý 3/2027» là ô này.
 - Văn bản pháp lý dùng đúng chữ của luật: «nhà ở có sẵn», «nhà ở hình thành trong tương lai».
 
-Việc dựng nằm ở mục chờ `DTH7` của lộ trình, kèm ba câu để dành cho Cổng Phạm vi.
+Việc dựng là hàng `DTH7` của lộ trình, kèm ba câu để dành cho Cổng Phạm vi. Phần nạp tệp là hàng `NT-T`.
 
 ## Consequences
 
@@ -152,7 +156,7 @@ Việc dựng nằm ở mục chờ `DTH7` của lộ trình, kèm ba câu để
 - «Đất không dùng ô này» cần biết chắc tin nào là đất, nên ô Đất (`DTH6`) đi trước.
 - **Đã gửi VNRE ngày 23/12:** luật này, chỗ lệch, và yêu cầu trả tình trạng xây cùng ngày dự kiến nhận nhà theo toà, ở [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844), mục 6 và 7. Việc sửa
   bên ấy **chưa làm**.
-- Sơ cấp, thứ cấp để sau, tới khi có sàn bán hàng của chủ đầu tư.
+- Sơ cấp, thứ cấp để sau ở mục chờ `DTH9`, tới khi có sàn bán hàng của chủ đầu tư.
 
 ## Alternatives
 

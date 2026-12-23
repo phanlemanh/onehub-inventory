@@ -20,6 +20,7 @@ sources:
     "user, 2026-12-23 07:52 (cùng phiên: «Tạm chốt.», trả lời câu chốt hai luật phân vùng và lấy danh sách ngày 06/11/2026 làm gốc)",
     "user, 2026-12-23 09:24 (cùng phiên: «Chốt luôn hai luật dự án và phân vùng địa lý»)",
     "user, 2026-12-23 09:29 (phiên giám sát: «Nên dùng chung danh bạ phường xã để khi đồng bộ nhất quán.»)",
+    "user, 2026-12-23 09:30 (phiên hỏi đáp: «Đưa bốn luật này vào lộ trình»)",
     "onehub-quy-hang, packages/core/src/address/ (danh sách phường, xã của Cục Thống kê, bản 06/11/2026)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
@@ -50,7 +51,10 @@ Lúc 07:52, được hỏi «Chốt hai luật phân vùng, lấy danh sách ng�
 **Danh sách phường, xã ngày 06/11/2026:** lời lúc 09:24 không nhắc riêng danh sách. Tính nó vào phần đã chốt là cách hiểu của phiên hỏi đáp,
 vì câu được tạm chốt lúc 07:52 có cả danh sách. Phiên ấy đã nói rõ cách hiểu này với chủ kho ngay sau lời chốt.
 
-**Chưa chốt:** việc dựng, cách tách hàng, tên ô phường và điều xin VNRE vẫn là đề xuất. Chưa hàng nào mở, `ontology/` và mã chưa đổi.
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Phần tỉnh, phường là hàng `DTH5`. Ba việc của luật dự án vẫn chờ dữ liệu ở mục `DTH4`. Cách tách, thứ tự, cỡ
+và hạng là đề xuất; hàng chưa qua Cổng Đáng, chưa gắn mốc.
+
+**Chưa chốt:** việc dựng, tên ô phường và điều xin VNRE vẫn là đề xuất. `ontology/` và mã chưa đổi.
 
 ## Context
 
@@ -161,7 +165,7 @@ của TP.HCM và 35 trên 126 của Hà Nội trùng tên với một nơi ở t
 
 - **Chưa dựng gì.** Ba việc chờ nằm ở mục `DTH4`, phần chờ điều kiện của `docs/plan/lo-trinh.json`: tên gọi khác cho dự án và phân khu,
   dự án mẹ, và nhận toà từ VNRE về đúng phân khu. Cả ba chờ VNRE trả thêm dữ liệu.
-- Phần tỉnh, phường nằm ở mục chờ `DTH5` (đề xuất tách riêng): sau nửa đầu của DT-11, xong trước DT-12. DT-12 giữ đường, số nhà, thửa và nhà
+- Phần tỉnh, phường là hàng `DTH5`: sau nửa đầu của DT-11, xong trước DT-12. DT-12 giữ đường, số nhà, thửa và nhà
   ngoài dự án. Bộ lọc và góc nhìn đã lưu theo phường phải giữ mã, không giữ tên.
 - Mã căn không chứa phường, nên gắn phường sau không phải đổi mã. Giá của việc chờ nằm ở nhà ngoài dự án: tới khi DT-12 xong, mỗi nhà như vậy
   chỉ là một mã chờ khớp, sau phải đọc lại địa chỉ.

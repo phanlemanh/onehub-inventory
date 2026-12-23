@@ -17,6 +17,7 @@ sources:
   [
     "user, 2026-12-23 07:52 (phiên hỏi đáp: yêu cầu rà loại hình nhà, «giữ RESO là chuẩn»)",
     "user, 2026-12-23 08:45 (cùng phiên: «Chốt», trả lời câu chốt luật loại hình năm câu)",
+    "user, 2026-12-23 09:30 (cùng phiên: «Đưa bốn luật này vào lộ trình»)",
     "https://dd.reso.org/DD2.1/lookups/PropertySubType/",
     "https://dd.reso.org/DD2.1/lookups/PropertySubType/Unimproved%20Land/",
     "https://dd.reso.org/DD2.1/lookups/PropertyType/Land/",
@@ -34,7 +35,10 @@ kho trả lời:
 
 > «Chốt»
 
-**Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi, chưa có hàng nào mở từ trang này.
+**Đã chốt:** năm câu ở mục «Luật». **Chưa chốt:** mục «Đề xuất cách dựng». `ontology/` và mã chưa đổi.
+
+**Vào lộ trình:** lúc 09:30 chủ kho dặn «Đưa bốn luật này vào lộ trình». Câu 4 là hàng `DTH6`, câu 5 là hàng `DT-14`; officetel và condotel ở mục chờ `DTH8`. Cách tách, thứ tự, cỡ và
+hạng là đề xuất; hai hàng chưa qua Cổng Đáng, chưa gắn mốc.
 
 ## Context
 
@@ -107,14 +111,14 @@ lưu cất bộ lọc ấy, nên khi sàn hay ta đổi chữ, góc nhìn sẽ r
 
 ### Đề xuất cách dựng (chủ kho chưa quyết)
 
-- **Ô Đất** là mục chờ `DTH6`, xong trước DT-12, vì hàng ấy đưa đất nền thật vào. Mọi chỗ ghi `Unimproved Land` phải đổi cùng lúc: ba bảng dữ
+- **Ô Đất** là hàng `DTH6`, xong trước DT-12, vì hàng ấy đưa đất nền thật vào. Mọi chỗ ghi `Unimproved Land` phải đổi cùng lúc: ba bảng dữ
   liệu, hai khuôn trao đổi danh mục, mô hình, từ điển và mã đọc chúng. Tin rao hôm nay chỉ có loại con, không có nhóm: để trống loại con mà
   không thêm nhóm thì một lô đất trông y như căn chưa rõ loại hình.
-- **Chữ theo sàn:** thêm «Loại hình», bốn loại chuẩn, năm tên thấp tầng và hai tên ngõ vào danh sách sàn đổi được, hôm nay mới có tám tên. Dữ
+- **Chữ theo sàn** (hàng `DT-14`): thêm «Loại hình», bốn loại chuẩn, năm tên thấp tầng và hai tên ngõ vào danh sách sàn đổi được, hôm nay mới có tám tên. Dữ
   liệu không đổi. Tệp nạp đọc được cả chữ chung lẫn chữ của sàn. Chặn sàn đặt trùng tên của loại khác, nếu không máy xếp nhầm mà không hỏi.
-- **Thẻ của BHH2:** liền kề, shophouse vào thẻ Nhà phố; song lập, tứ lập, đơn lập vào thẻ Biệt thự. Hỏi lại ở Cổng Phạm vi.
+- **Thẻ của BHH2:** liền kề, shophouse vào thẻ Nhà phố; song lập, tứ lập, đơn lập vào thẻ Biệt thự. Suy từ câu 3 của luật, Cổng Phạm vi chỉ xác nhận.
 - **Chú thích về `CommonWalls` và `LotFeatures`** trong `ontology/entities/Unit.yaml` nói hai ô ấy mang nghĩa khác. Đọc lại thì `CommonWalls` đếm
-  đúng số vách chung của căn đang bán. Sửa khi có hàng chạm tệp ấy.
+  đúng số vách chung của căn đang bán. Sửa được ở `DTH6`, vì hàng ấy chạm đúng tệp này.
 
 ## Consequences
 
@@ -122,7 +126,7 @@ lưu cất bộ lọc ấy, nên khi sàn hay ta đổi chữ, góc nhìn sẽ r
 - Ô Đất càng để càng đắt: có đất nền thật rồi mới sửa thì phải đổi cả dữ liệu của sàn lẫn khuôn trao đổi với VNRE.
 - **Shophouse đang lệch, cả trong kho VNRE.** Bảng loại căn của một nguồn (chủ kho duyệt 18/11) và bộ đọc yêu cầu bên ấy xếp shophouse vào mặt
   bằng; hai lời nhắc của máy đọc lại xếp là nhà. Kho này xếp shophouse có đất riêng vào nhà phố (duyệt 10/12). Phải khớp trước khi lấy loại
-  hình từ VNRE; DT-11 chưa lấy. Việc này ghi ở mục chờ `DTH6`.
+  hình từ VNRE; DT-11 chưa lấy. Việc này ghi ở hàng `DTH6`.
 - **Đã gửi VNRE ngày 23/12:** luật này và các chỗ lệch, gồm shophouse và đất, ở [PR 844 của onehub-invest](https://github.com/phanlemanh/onehub-invest/pull/844), mục 6. Việc sửa bên ấy **chưa làm**.
 - Căn officetel, condotel lỡ ghi là căn hộ thì sau phải hỏi lại từng căn.
 - Mỗi sàn một bộ chữ. Sàn có chi nhánh ở hai miền dùng chung một bộ (`design/language.md`).
