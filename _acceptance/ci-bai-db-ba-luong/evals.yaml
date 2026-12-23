@@ -1,101 +1,68 @@
 schema_version: 1
 feature_slug: ci-bai-db-ba-luong
-# rang/vitest.sh BL-<n> runs exactly the block «(BL-<n>)» of tests/luong-db.test.ts or tests/ci-db.test.ts and asks for at least one
-# passed test and none red. Every block runs the real vitest on fake files and a fake docker; only E6b needs a Postgres.
+# rang/vitest.sh HP-<n> runs exactly the blocks «(HP-<n>)» of the test file named beside it and asks for at least one passed test and
+# none red. Fake npx, docker and ci-db.sh; no eval but E6 reads a real run, and none needs a Postgres.
 evals:
   - id: E1
     criterion: AC-1
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-1
-    paths: ["vitest.db.config.ts", "tests/support/luong-db.ts", "tests/luong-db.test.ts", "tests/db/**"]
-    expected: "exit 0; danh sách tệp vitest nhận ở chế độ ba luồng bằng đúng danh sách tệp *.db.test.ts đọc từ thư mục, mỗi tệp một lần. Chiều đỏ: bản sao bỏ một tệp khỏi hai nhóm đỏ với 'BL-1 HONG: missing'; bản sao cho một tệp vào cả hai nhóm đỏ với 'BL-1 HONG: twice'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E1b
-    criterion: AC-1
-    executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-1b
-    paths: ["db/scripts/ci-db.sh", "vitest.db.config.ts", "tests/support/luong-db.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; ci-db.sh thật gọi vitest trên chín tệp giả, docker giả: mỗi tệp ghi lại DB_PORT, PSQL, PSQL_LOGIN và DB_LANE nó thấy; ở mỗi tệp bốn giá trị cùng chỉ một Postgres, ba luồng ra ba Postgres khác nhau, và nhóm chạy riêng dùng Postgres của CI. Chiều đỏ: bản sao chỉ đổi DB_PORT mà để nguyên PSQL đỏ với 'BL-1 HONG: shared psql'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-1
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts", "tests/db/**"]
+    expected: "exit 0; danh sách tệp ci-db.sh in cho nửa 1 và nửa 2 cộng lại bằng đúng các tệp *.db.test.ts đọc từ thư mục, mỗi tệp một lần; thêm một tệp giả ở đầu, giữa và cuối thứ tự tên thì tệp ấy có mặt ở đúng một nửa. Chiều đỏ: bản sao ci-db.sh bỏ tệp cuối đỏ với 'HP-1 HONG: missing' kèm tên tệp; bản sao cho nửa 2 nhận cả tệp lẻ đỏ với 'HP-1 HONG: twice' kèm tên tệp"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E2
     criterion: AC-2
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-2
-    paths: ["vitest.db.config.ts", "tests/support/luong-db.ts", "tests/support/bao-luong-db.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; chín tệp giả, một tệp đỏ ở lần lượt từng luồng: mã thoát khác 0, tám tệp kia có mặt trong báo cáo với trạng thái đạt, tên tệp đỏ có trong nhật ký. Chiều đỏ: bản sao nuốt mã thoát đỏ với 'BL-2 HONG: red file, green step'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-2
+    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts"]
+    expected: "exit 0; npx giả ghi lệnh: bai-db-1 và bai-db-2 mỗi bước gọi vitest một lần, đúng các tệp của nửa ấy, cấu hình vitest.db.config.ts, báo cáo bai-db-1.json hoặc bai-db-2.json; vitest giả đỏ thì in 'ci-db: bai-db-1 HỎNG' và thoát 1; không tham số vẫn đúng sáu bước như cũ và bai-db gọi đúng dòng lệnh của hôm nay, viết trước trong bài. Chiều đỏ: bản sao nuốt mã thoát đỏ với 'HP-2 HONG: red half, green step'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E3
     criterion: AC-3
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-3
-    paths: ["vitest.db.config.ts", "tests/support/bao-luong-db.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; tệp giả tự giết luồng của nó bằng SIGKILL: mã thoát khác 0, nhật ký nêu tên tệp, bai-db.json không ghi tệp ấy là passed và không ghi success true. Chiều đỏ: bỏ bộ báo cáo riêng thì đỏ với 'BL-3 HONG: dead file reported as passed'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-3
+    paths: [".github/workflows/ci.yml", "tests/ci-yml-patch.test.ts", "_acceptance/*/rang/**"]
+    expected: "exit 0; ma trận e2e-db-phan của ci.yml đúng mười một phần viết trước trong bài, chín phần trình duyệt bằng từng chữ với danh sách cũ; hạn 90, fail-fast false, postgres:16, tải báo cáo ở always() và đoạn xét kết quả của phần tổng giữ nguyên. Chiều đỏ: bản sao bỏ bai-db-1 đỏ với 'HONG: parts are not the eleven agreed'; bản sao để cach-ly-bai-db chạy lại trọn bai-db đỏ cùng thông điệp. Mọi tên trong ngoặc của e2e-db-phan (…) đọc từ _acceptance/*/rang có trong ma trận, và danh sách đọc được không rỗng; bản sao đổi tên cach-ly-bai-db đỏ với 'HP-3 HONG: a signed record reads part cach-ly-bai-db'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E4
     criterion: AC-4
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-4
-    paths: ["tests/support/bao-luong-db.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; hạn đặt còn vài giây qua biến môi trường: một tệp giả treo trong mã và một tệp giả đứng trong lệnh con sleep đều làm bước dừng, đỏ, nêu tên tệp, và không còn pid nào của lệnh con; bài cũng khẳng định hạn mặc định là 20 phút. Chiều đỏ: chỉ dừng tiến trình cha đỏ với 'BL-4 HONG: child left running'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-4
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "db/scripts/bai-do.sh", "tests/dem-giao-nhan.test.ts", "tests/bai-do.test.ts"]
+    expected: "exit 0; báo cáo bai-db thật đã lưu, tách làm hai nửa: dem in cùng các dòng tep: như khi chưa tách và thoát 0; bai-do in đúng lệnh vitest cho một ca đỏ ở mỗi nửa. Chiều đỏ: thiếu một nửa thoát 1 với 'thieu bao cao: bai-db-2.json'; một nửa có hai lần, hay có cả bai-db.json lẫn một nửa, thoát 1 với 'bao cao trung phan'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E5
     criterion: AC-5
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-5
-    paths: ["vitest.db.config.ts", "tests/support/luong-db.ts", "tests/luong-db.test.ts", "tests/db/**"]
-    expected: "exit 0; các tệp giả ghi lúc bắt đầu và xong: không tệp đo giờ nào chồng lên tệp khác, tệp đo giờ đầu bắt đầu sau khi tệp song song cuối xong; quét tests/db thật thì mọi tệp có so ngưỡng thời gian đều ở trong danh sách. Chiều đỏ: cho một tệp đo giờ vào ba luồng đỏ với 'BL-5 HONG: timing file overlaps'; bỏ một tên khỏi danh sách đỏ với 'BL-5 HONG: timing file not listed'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-5
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0; kế hoạch --in khớp mười một phần của ci.yml; docker giả chỉ dựng một container; bai-db-1 bắt đầu sau khi cach-ly-bai-db xong, cả hai trên cổng của container ấy và trong lúc bể trình duyệt còn chạy; nửa trước đỏ thì nửa sau vẫn chạy; dòng cuối đếm 13 bước. Chiều đỏ: bản sao chạy hai nửa chồng nhau đỏ với 'HP-5 HONG: halves overlap'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
     criterion: AC-6
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-6
-    paths: ["db/scripts/ci-db.sh", "vitest.db.config.ts", "tests/support/bao-luong-db.ts", "tests/e2e-db/dem-giao-nhan.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; trên chín tệp giả, một luồng và ba luồng cho cùng tập tên ca trong một bai-db.json; dem và lệnh của make bai-do đọc tệp ấy. Chiều đỏ: bớt một ca khỏi báo cáo đỏ với 'BL-6 HONG: missing case'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E6b
-    criterion: AC-6
-    executor: script
-    long_running: 60
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/tron-bo.sh
-    paths: ["db/scripts/ci-db.sh", "vitest.db.config.ts", "tests/support/luong-db.ts", "tests/support/bao-luong-db.ts", "tests/db/**"]
-    expected: "exit 0; trọn tests/db thật bằng ba luồng trên máy chấm: 0 ca đỏ, và tập tên ca bằng tập mà vitest list đọc từ cùng commit. Chiều đỏ: --pha bớt một ca khỏi bản sao báo cáo thoát 1 với 'BL-6 HONG: missing case'"
+    cmd: node _acceptance/ci-bai-db-ba-luong/rang/luot-ci.mjs
+    paths: ["db/**", "src/**", "tests/**", "vitest.db.config.ts", ".github/workflows/ci.yml", "package-lock.json"]
+    expected: "exit 0; đọc lượt CI đã lưu ở do/ (mã lượt, commit, giờ từng phần, hai báo cáo): giữa commit ấy và HEAD chỉ khác những tệp mà ci.yml khai là việc nặng không đọc, mọi phần success, tập tên ca của hai báo cáo bằng tập vitest list in ở HEAD và mọi ca đạt, và số phút mỗi nửa quy về lượt 88 phút (trung vị tỉ số giờ của các tệp chung) ≤ 70; số phút thô chỉ in ra. Biên trên dữ liệu viết trước: đúng 70 thì KHÔNG đỏ, 70,1 thì đỏ; cùng một bộ giờ chia cho 1,8 cho cùng kết quả. Chiều đỏ: lượt ở commit có db/migrations khác HEAD thoát 1 với 'HP-6 HONG: stale run' kèm tên tệp, chỉ khác tệp trong _acceptance/ thì KHÔNG đỏ; bớt một ca thoát 1 với 'HP-6 HONG: missing case'; một phần đỏ thoát 1 với 'HP-6 HONG: part not green'; quá giờ thoát 1 với 'HP-6 HONG: too long'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
     criterion: AC-7
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-7
-    paths: ["db/scripts/ci-db.sh", "tests/ci-db.test.ts"]
-    expected: "exit 0; docker giả ghi lệnh: ở ca xanh, ca đỏ, và ca nhận TERM, đúng hai container do bước dựng được gỡ và không lệnh nào nêu container khác; docker giả hỏng lúc dựng thì in 'ci-db: bai-db HỎNG', thoát 1 và vitest không được gọi. Chiều đỏ: bản sao bỏ bước gỡ đỏ với 'BL-7 HONG: container left'; bản sao về một luồng khi dựng hỏng đỏ với 'BL-7 HONG: fell back to one stream'"
+    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh HP-7
+    paths: ["tests/e2e-db/dem-giao-nhan.ts", "tests/dem-giao-nhan.test.ts"]
+    expected: "exit 0; báo cáo giả dài 66 phút ở từng nửa: dem in một dòng '::warning::' nêu bai-db-1 hoặc bai-db-2 và số phút, mã thoát không đổi; đúng 65 phút thì KHÔNG in dòng ấy. Chiều đỏ: bản sao bỏ cảnh báo đỏ với 'HP-7 HONG: no warning'; bản sao làm đỏ bước đếm đỏ với 'HP-7 HONG: warning turned red'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E8
     criterion: AC-8
     executor: script
-    cmd: bash _acceptance/ci-bai-db-ba-luong/rang/vitest.sh BL-8
-    paths: ["db/scripts/ci-db.sh", "db/scripts/ci-db-chia-phan.sh", "tests/ci-db.test.ts"]
-    expected: "exit 0; không có GITHUB_ACTIONS thì docker giả không nhận lệnh nào và vitest được gọi đúng dòng lệnh của hôm nay, viết trước trong bài; có GITHUB_ACTIONS=true thì dựng hai Postgres. Chiều đỏ: bật luồng ở mọi nơi đỏ với 'BL-8 HONG: extra Postgres outside CI'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E9
-    criterion: AC-9
-    executor: script
-    cmd: node _acceptance/ci-bai-db-ba-luong/rang/gio-ci.mjs
-    paths: ["db/scripts/ci-db.sh", "vitest.db.config.ts", "tests/support/luong-db.ts"]
-    expected: "exit 0; đọc nhật ký đã lưu ở do/ của ba lượt CI, mỗi lượt có mã lượt, commit và dòng giờ do ci-db.sh in: ba lượt khác nhau, các tệp của hàng này ở commit ấy giống HEAD, bai-db chia cach-ly ≤ 10 và cả phần ≤ 60 phút ở từng lượt; in cả số trước. Biên, trên nhật ký viết trước: 10,0 lần và 60,0 phút thì KHÔNG báo đỏ; 10,1 lần hoặc 60,1 phút thì đỏ. Chiều đỏ: cùng lệnh trên nhật ký của các lượt trước hàng này thoát 1 với 'BL-9 HONG: ratio'; thiếu một lượt thoát 1 với 'BL-9 HONG: need 3 runs'"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E10
-    criterion: AC-10
-    executor: script
     cmd: node _acceptance/ci-bai-db-ba-luong/rang/khong-noi.mjs
-    paths: ["db/scripts/ci-db.sh", "vitest.db.config.ts", "tests/support/**", "tests/ci-db.test.ts", "tests/luong-db.test.ts"]
-    expected: "exit 0; diff so với merge-base của main: không tệp nào của tests/db, mk, .github đổi; tests/ci-db.test.ts không mất dòng nào; không dòng thêm nào có skip, retry hay hạn giờ lớn hơn hạn đang có. Chiều đỏ: diff viết trước có retry thoát 1 với 'BL-10 HONG: loosened'"
+    paths: [".github/workflows/ci.yml", "tests/**", "db/scripts/**", "mk/db.mk", "vitest.db.config.ts", "playwright.config.ts", "playwright.db.config.ts"]
+    expected: "exit 0; diff so với merge-base của main: không tệp nào của tests/db, vitest.db.config.ts, playwright.config.ts, playwright.db.config.ts đổi; diff của ci.yml bằng đúng ba dòng bỏ và bốn dòng thêm ở khối diff của design.md, viết trước khi có bản vá; các tệp «chỉ thêm ca» không mất dòng nào; ở hai tệp được sửa, không ca nào mất tên ngoài các ca nêu số phần hay số bước, và số expect của từng khối không giảm; không dòng thêm nào có skip, retry, --shard hay hạn giờ lớn hơn hạn đang có. Chiều đỏ: diff viết trước có retry thoát 1 với 'HP-8 HONG: loosened'; bản vá và ci.yml cùng có một dòng lạ thoát 1 với 'HP-8 HONG: ci.yml differs from the design'; bỏ một expect ở tests/ci-yml-patch.test.ts thoát 1 với 'HP-8 HONG: expect lost'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

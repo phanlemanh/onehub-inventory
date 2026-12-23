@@ -1,6 +1,6 @@
 ---
 schema_version: 1
-feature: Bài Postgres của CI chạy ba luồng, để phần cach-ly-bai-db không còn sát hạn 90 phút
+feature: Bài cơ sở dữ liệu của CI chia làm hai phần, để không còn sát hạn 90 phút
 slug: ci-bai-db-ba-luong
 owner: phanlemanh@gmail.com
 risk_tier: T3
@@ -15,64 +15,90 @@ approved_at:
 
 ## Context
 
-Phần `cach-ly-bai-db` của CI chạy các tệp `tests/db/*.db.test.ts` lần lượt trên một Postgres. Hạn của phần là 90 phút. Mười bảy lượt chạy
-trọn trong ngày 22/12/2026 (giờ UTC) mất từ 44 tới 79 phút, tuỳ máy GitHub nhanh hay chậm. Ba hàng sắp vào `main` cộng thêm khoảng sáu phút.
+Phần `cach-ly-bai-db` của CI chạy bộ kiểm cách ly rồi chạy lần lượt mọi tệp `tests/db/*.db.test.ts` trên một Postgres. Hạn của phần là 90
+phút. Ngày 23/12/2026, PR của DT-9 mất 88 phút: cách ly 257 giây, bài cơ sở dữ liệu 4.864 giây. Khi DT-9, NT-D và DT-11 cùng ở `main`, máy
+GitHub chậm như lượt ấy dự báo mất 94 tới 100 phút, tức là đỏ vì hết giờ.
 
-Hàng này cho các tệp ấy chạy trên ba Postgres cùng lúc. Không bớt bài, không nới hạn giờ, không sửa `.github/workflows/`.
+Hàng này chia các tệp ấy thành hai phần CI chạy cùng lúc, mỗi phần một máy và một Postgres. Không bớt bài, không nới hạn giờ.
 
-Source input: yêu cầu của giám sát đợt ngày 22/12/2026; chủ kho mở hàng ngày 23/12/2026 («Mở hàng»), xếp sau DT-11.
+Thứ tự vào `main`: DT-9, rồi hàng này, rồi NT-D. Chủ kho quyết ở Hỏi-1 của thẻ, cùng các lối khác và cái giá của chúng.
+
+Source input: yêu cầu của giám sát đợt ngày 22 và 23/12/2026; chủ kho mở hàng ngày 23/12/2026 («Mở hàng»). Tên hồ sơ giữ theo lối ba luồng đã
+bỏ, để khỏi đổi mã hàng.
 
 ## Criteria
 
-- AC-1: Given ba luồng, When chạy bước `bai-db`, Then mọi tệp `tests/db/*.db.test.ts` chạy đúng một lần: không tệp nào sót, không tệp nào
-  chạy hai lần. Tệp ở luồng nào chỉ chạm Postgres của luồng ấy, dù nối bằng cổng, bằng lệnh `psql` hay bằng vai đăng nhập.
-- AC-2: Given một ca đỏ ở luồng bất kỳ, When bước chạy, Then các tệp khác vẫn chạy hết, bước đỏ và in tên tệp đỏ.
-- AC-3: Given một luồng chết giữa chừng, When bước kết thúc, Then bước đỏ, in tên tệp đang chạy dở, và `bai-db.json` không ghi tệp ấy là đạt.
-- AC-4: Given một tệp chạy quá 20 phút, kể cả khi nó đứng trong một lệnh con, When quá hạn, Then bước dừng, đỏ, in tên tệp, và không còn tiến
-  trình con nào của nó.
-- AC-5: Given các tệp có đo giờ, When bước chạy, Then chúng chạy từng tệp một, sau khi ba luồng đã xong hết. Tệp mới có đo giờ mà chưa vào danh
-  sách thì bài canh đỏ và nêu tên tệp.
-- AC-6: Given ba luồng, When bước xong, Then vẫn có một `bai-db.json`, cùng tập tên ca với lượt chạy một luồng trên cùng mã; bước `dem` và
-  `make bai-do` đọc được như cũ.
-- AC-7: Given bước xong, đỏ hoặc bị dừng, When thoát, Then hai Postgres thừa đã được gỡ và Postgres của CI còn nguyên. Không dựng được Postgres
-  thừa thì bước đỏ, không lặng lẽ về một luồng.
-- AC-8: Given máy không phải CI, When chạy `make ci-db` hay `make ci-db-chia-phan`, Then bước chạy một luồng như hôm nay và không dựng thêm Postgres.
-- AC-9: Given ba lượt CI trên PR của hàng này, When đọc giờ từng bước, Then ở mỗi lượt giờ `bai-db` chia giờ `cach-ly` không quá 10, và cả
-  phần không quá 60 phút.
-- AC-10: Given hàng này xong, When so với `main`, Then không tệp nào trong `tests/db/`, `mk/`, `.github/` đổi, và không có thêm `skip`, `retry` hay
-  hạn giờ nào được nới.
+- AC-1: Given danh sách tệp `tests/db/*.db.test.ts` trong kho, When chia làm hai nửa theo thứ tự tên, tệp lẻ vào nửa 1 và tệp chẵn vào nửa 2, Then
+  mỗi tệp ở đúng một nửa. Tệp mới tự có chỗ, không ai phải khai. Tệp bị sót hay nằm ở cả hai nửa thì bài canh đỏ và nêu tên tệp.
+- AC-2: Given `make ci-db` với bước `bai-db-1` hoặc `bai-db-2`, When chạy, Then nó chạy đúng nửa ấy, từng tệp một như hôm nay, ghi
+  `bai-db-1.json` hoặc `bai-db-2.json`, và bước đỏ khi có một ca đỏ. Bước `bai-db` và lệnh `make ci-db` không tham số giữ nguyên như hôm nay.
+- AC-3: Given `ci.yml` sau khi chủ kho áp bản vá, When đọc ma trận `e2e-db-phan`, Then có đúng mười một phần: `bai-db-1`, `cach-ly-bai-db` (cách
+  ly rồi nửa 2), và chín phần trình duyệt không đổi. Hạn 90 phút, Postgres riêng, tải báo cáo và luật «một phần đỏ thì cả nhóm đỏ» giữ nguyên. Mọi
+  tên phần mà bộ kiểm của hồ sơ đã ký đang tìm vẫn có trong ma trận.
+- AC-4: Given báo cáo của hai nửa, When chạy bước `dem` và `make bai-do`, Then hai báo cáo được đọc như một. Thiếu một nửa, hoặc một nửa có hai
+  lần, thì `dem` đỏ và nêu tên báo cáo; `make bai-do` in đúng lệnh chạy lại ca đỏ của cả hai nửa.
+- AC-5: Given máy của dãy, When chạy `make ci-db-chia-phan`, Then nó chạy đúng mười một phần như `ci.yml`. Hai nửa chạy nối đuôi trên cùng một
+  Postgres thứ hai, nên máy không nặng hơn hôm nay.
+- AC-6: Given một lượt CI trọn trên PR của hàng này, When đọc kết quả, Then mọi phần xanh, tập tên ca cơ sở dữ liệu của hai nửa cộng lại bằng tập
+  tên ca của kho, và mỗi nửa không quá 70 phút khi quy về máy chậm nhất đã đo. Lượt ấy phải chạy trên đúng mã đem nghiệm thu.
+- AC-7: Given hai nửa lệch dần khi có thêm bài, When báo cáo của một nửa dài quá 65 phút, Then bước `dem` in cảnh báo ở trang của lượt CI, nêu
+  nửa ấy và số phút, và không làm đỏ. Đúng 65 phút thì chưa cảnh báo.
+- AC-8: Given hàng này xong, When so với `main`, Then không tệp nào trong `tests/db/` hay cấu hình chạy bài đổi, `ci.yml` chỉ đổi đúng những dòng
+  đã nêu trong thiết kế, và không có thêm `skip`, `retry` hay hạn giờ nào được nới.
 
 ## Đường đo
 
-- Thước: phần `cach-ly-bai-db` không quá 60 phút · số từ: E9 · bảo đảm bởi: AC-9
+- Thước: mỗi nửa không quá 70 phút khi quy về máy chậm nhất đã đo · số từ: E6 · bảo đảm bởi: AC-6
 
 ## Coverage
 
-- Trục một tệp bài: chạy song song · chạy riêng · mới thêm [thước CE: danh sách tệp mà `vitest.db.config.ts` nhận] → AC-1, AC-5
-- Trục đường nối tới Postgres: cổng · lệnh `psql` của chủ · lệnh `psql` của vai đăng nhập · tên dãy [thước CE: các biến `ci-db.sh` đang
-  xuất cho bài] → AC-1
-- Trục kết cục một luồng: xanh · ca đỏ · luồng chết · treo trong mã · treo trong lệnh con [thước CE: các kết cục đã thử bằng tệp giả] → AC-2,
-  AC-3, AC-4
-- Trục kết cục cả bước: xanh · đỏ · bị dừng · không dựng được Postgres [thước CE: các lối thoát của `ci-db.sh`] → AC-7
-- Trục nơi chạy: CI · máy của dãy, trọn bộ · máy của dãy, chia phần [thước CE: các lệnh gọi `ci-db.sh`] → AC-8
-- Trục người đọc báo cáo: `dem` · `make bai-do` · người đọc nhật ký [thước CE: các lệnh đọc `bai-db.json`] → AC-6
+- Trục một tệp bài: ở nửa 1 · ở nửa 2 · mới thêm · bị sót · chạy hai lần [thước CE: danh sách tệp trong `tests/db/`] → AC-1
+- Trục lệnh gọi: từng nửa · trọn bước cũ · không tham số · chia phần trên máy của dãy · CI [thước CE: các lệnh gọi `ci-db.sh`] → AC-2, AC-3, AC-5
+- Trục người đọc báo cáo: `dem` · `make bai-do` · bộ kiểm của hồ sơ đã ký tìm phần theo tên [thước CE: tìm `bai-db` trong kho] → AC-3, AC-4
+- Trục kết cục: xanh · ca đỏ · thiếu một báo cáo · báo cáo hai lần · quá dài [thước CE: các lối thoát của `ci-db.sh` và `dem`] → AC-2, AC-4, AC-7
+- Trục tốc độ máy GitHub: nhanh · chậm nhất đã đo [thước CE: mười lượt trọn 21 tới 23/12] → AC-6
 
 ## Out of scope
 
-- OOS-1 — Sửa `.github/workflows/`, đổi hạn 90 phút, bớt hay sửa bài trong `tests/db/`.
-- OOS-2 — Chia bước `cach-ly` và các phần trình duyệt. Sau hàng này phần lâu nhất là một phần trình duyệt, 57 phút ở lượt đã đo.
-- OOS-3 — Ca tỉ lệ của `hoan-tac-lan-nhap-lon`: https://github.com/phanlemanh/onehub-inventory/pull/416 đang chữa.
+- OOS-1 — Đổi hạn 90 phút, bớt hay sửa bài trong `tests/db/`.
+- OOS-2 — Tự cân hai nửa theo số giờ. Khi có cảnh báo của AC-7 thì chia lại bằng một việc riêng.
+- OOS-3 — Chia thêm các phần trình duyệt. Phần trình duyệt lâu nhất đã đo là 56 phút.
+- OOS-4 — Chạy hai nửa cùng lúc trên máy của dãy.
+
+## Giới hạn đã biết
+
+- Một PR chờ CI gần như không ngắn đi: sau hàng này phần lâu nhất vẫn là một phần cỡ 55 phút. Cái được là không còn hết giờ.
+- Mỗi lượt CI dùng thêm một máy GitHub.
+- Nếu cả hai nửa đều mất báo cáo mà vẫn xanh thì `dem` chỉ in một dòng, không đỏ, như hôm nay.
 
 ## Notes
 
 - Hạng T3 vì chạm `db/**`; có Cổng Kế hoạch.
-- Thước chính là phép chia, vì máy GitHub nhanh chậm lệch nhau tới 1,67 lần. Bước `cach-ly` chạy ngay trước, trên cùng máy, nên làm mốc cho tốc độ
-  của máy ấy. Trước hàng này phép chia nằm trong khoảng 15,0 tới 18,2.
-- `ci-db-chia-phan-tren-may` E9 đòi `ci-db.sh` và `tests/ci-db.test.ts` không đổi so với `main`: đỏ trên nhánh này, xanh lại sau khi gộp.
-- Để gộp thì không phải ghim lại hồ sơ nào khác. Hàng này làm cũ thêm một hồ sơ đã chốt: `doc-moc-nhac-nhanh-e10-cua`.
+- Mười phần của `e2e-db-phan` là số chủ kho đã chốt ngày 05/12/2026 (hồ sơ `bo-thu-dang-nhap-duoi-tran`). Duyệt hợp đồng này là đổi mười thành
+  mười một.
+- Agent không được sửa `.github/workflows/`. Bản vá nằm trong hồ sơ, chủ kho áp bằng một lệnh trên nhánh. PR sửa một hàng đang có của `ci.yml`,
+  nên cần lời gộp của chủ kho.
+- Hồ sơ đã ký `ci-db-chia-phan-tren-may` hứa mười phần và mười hai bước cho lệnh trên máy của dãy; hàng này đổi thành mười một và mười ba.
+
+### Hồ sơ đã ký chịu ảnh hưởng
+
+Không hồ sơ nào phải ghim lại để gộp hàng này. Ai chạy lại chúng về sau thì dự kiến gặp:
+
+| Hồ sơ | Phép đo | Sau hàng này |
+| --- | --- | --- |
+| `ci-db-chia-phan-tren-may` | E1 tới E6 | xanh: chạy các bài của kho, số mới nằm trong bài |
+| `ci-db-chia-phan-tren-may` | E7 | đỏ từ trước, đã chạy thử ngày 23/12: nó so với mã ngày 14/12 |
+| `ci-db-chia-phan-tren-may` | E9 | đỏ trên nhánh này, xanh lại sau khi gộp |
+| `bo-thu-dang-nhap-duoi-tran` | E1, E3, E4, E5, E8 | xanh: chạy các bài của kho |
+| `bo-thu-dang-nhap-duoi-tran` | E6 | đỏ hẳn nếu đo trên lượt CI mới, vì phép đo ghi cứng mười phần. Lượt cũ vẫn đọc được |
+| `sua-sau-gop-19a` | E4 | vế tên phần vẫn đúng, vì giữ tên `cach-ly-bai-db` |
 
 ### Bài cũ đổi
 
 | Tệp | Được đổi gì |
 | --- | --- |
-| tests/ci-db.test.ts | chỉ thêm ca; không ca cũ nào đổi |
+| tests/ci-yml-patch.test.ts | danh sách phần đã chốt: hàng `cach-ly-bai-db` chạy nửa 2, thêm hàng `bai-db-1`; số phần 10 thành 11 |
+| tests/ci-db-chia-phan.test.ts | số phần 10 thành 11, số bước 12 thành 13, ca của Postgres thứ hai nhận hai nửa nối đuôi |
+| tests/ci-db.test.ts | chỉ thêm ca |
+| tests/dem-giao-nhan.test.ts | chỉ thêm ca |
+| tests/bai-do.test.ts | chỉ thêm ca |
