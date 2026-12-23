@@ -123,20 +123,36 @@ async function office(suffix: string) {
     return { unit, upi: `urn:onehub:upi:thu:${at}-${number}` };
   };
 
-  /** The table as the screen sends it: the headers, the choices and what the file was said to be about. */
-  const told = (t: Sheet) => ({
-    headers: [label("Unit"), label("ListPrice")],
-    choices: NO_CHOICES,
-    about: {
-      origin: {
-        fileName: "bang.xlsx",
-        sheets: [{ name: "Trang tính1", from: 0, to: t.rows.length, titleRows: [] }],
+  /**
+   * The table as the screen sends it: the headers, the choices and what the file was said to be about. Rows in a run that
+   * share a project are one sheet of a joined file, the way one file says several projects.
+   */
+  const told = (t: Sheet) => {
+    const spans: { from: number; to: number; project: Project | null }[] = [];
+    for (const [r, project] of t.projects.entries()) {
+      const last = spans.at(-1);
+      if (last && last.project === project) last.to = r + 1;
+      else spans.push({ from: r, to: r + 1, project });
+    }
+    return {
+      headers: [label("Unit"), label("ListPrice")],
+      choices: NO_CHOICES,
+      about: {
+        origin: {
+          fileName: "bang.xlsx",
+          sheets: spans.map(({ from, to }, n) => ({
+            name: `Trang tính${n + 1}`,
+            from,
+            to,
+            titleRows: [],
+          })),
+        },
+        contexts: spans.flatMap(({ from, to, project }) =>
+          project ? [{ scope: "sheet", from, to, source: "person", project }] : [],
+        ),
       },
-      contexts: t.projects.flatMap((project, r) =>
-        project ? [{ scope: "group", from: r, to: r + 1, source: "person", project }] : [],
-      ),
-    },
-  });
+    };
+  };
   const preview = async (t: Sheet, who: Person = "LA") =>
     (await sound(
       await h.preview(await post("imports/preview", { ...told(t), rows: t.rows }, who)),
@@ -401,8 +417,10 @@ describe("E3 · one open listing on a catalog unit", () => {
     );
     expect(await control.offers(free.upi)).toBe(0);
     await control.load(sheetOf(["LK09-01"]));
+    expect((await control.units()).get("LK09-01")?.upi, "a unit the import made still waits").toBe(
+      free.upi,
+    );
     expect(await control.offers(free.upi)).toBe(1);
-    expect((await control.units()).get("LK09-01")?.upi).toBe(free.upi);
   }, 120_000);
 
   it("two spellings of one catalog unit in one file: one is matched, the other waits in its project", async () => {
@@ -413,9 +431,13 @@ describe("E3 · one open listing on a catalog unit", () => {
       [unit],
     );
     await o.load(sheetOf(["LK09-01", "GOC-1"]));
-    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
     const now = [...(await o.units()).values()];
     expect(now.map((u) => u.project)).toEqual(["mau-song", "mau-song"]);
+    expect(
+      now.filter((u) => u.upi === upi).length,
+      "a unit the import made still waits",
+    ).toBeGreaterThan(0);
+    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
     expect(now.filter((u) => u.upi === upi)).toHaveLength(1);
   }, 120_000);
 });
@@ -581,23 +603,28 @@ describe("E7 · two people import at once", () => {
     for (let round = 1; round <= 10; round += 1) {
       const codes = codesOf(40, `N${LETTERS[round]}`);
       const upis: string[] = [];
-      // The second file writes half of the units by another code the catalog keeps of them: those make units of their own.
-      const theirCodes: string[] = [];
-      for (const [i, c] of codes.entries()) {
+      // The second file has the first twenty in the opposite order, then the others by another code the catalog keeps of
+      // them: those make waiting units of their own.
+      const same: string[] = [];
+      const others: string[] = [];
+      for (const [n, c] of codes.entries()) {
         const { unit, upi } = await o.house("mau-song", c);
         upis.push(upi);
+        if (n < 20) {
+          same.unshift(c);
+          continue;
+        }
         const other = c.replace(/^N/, "G");
-        if (i >= 20)
-          await o.sql(
-            `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
-            [unit, `mau-song/${other}`],
-          );
-        theirCodes.push(i >= 20 ? other : c);
+        others.push(other);
+        await o.sql(
+          `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
+          [unit, `mau-song/${other}`],
+        );
       }
       const mine = sheetOf(codes);
-      const theirs = sheetOf(theirCodes.reverse());
+      const theirs = sheetOf([...same, ...others]);
       const ids = [await o.open(mine, "LA"), await o.open(theirs, "TL")] as const;
-      // Both batches stand at the company's hold before either goes on: they do overlap.
+      // Both batches stand waiting at once, on the company's hold or on each other: they do overlap.
       let free!: () => void;
       const go = new Promise<void>((r) => (free = r));
       let held!: () => void;
@@ -615,8 +642,8 @@ describe("E7 · two people import at once", () => {
             async () =>
               (
                 await o.sql<{ n: number }>(
-                  `select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted
-                      and database = (select oid from pg_database where datname = current_database())`,
+                  `select count(distinct l.pid)::int as n from pg_locks l join pg_stat_activity a on a.pid = l.pid
+                    where not l.granted and a.datname = current_database()`,
                 )
               )[0]!.n,
             { message: "the two batches did not overlap", timeout: 5_000 },
@@ -635,11 +662,14 @@ describe("E7 · two people import at once", () => {
       );
       expect(runs.map((r) => r.status)).toEqual(["done", "done"]);
       const now = [...(await o.units()).values()].map((u) => u.upi);
+      const onOffer: number[] = [];
+      for (const upi of upis) onOffer.push(await o.offers(upi));
+      expect(Math.max(...onOffer), "two open listings on one unit").toBeLessThanOrEqual(1);
       expect(
         upis.map((upi) => now.filter((x) => x === upi).length),
         "a unit the import made still waits",
       ).toEqual(upis.map(() => 1));
-      for (const upi of upis) expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+      expect(onOffer).toEqual(upis.map(() => 1));
     }
   }, 300_000);
 });

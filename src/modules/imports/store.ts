@@ -5,6 +5,7 @@ import "server-only";
 // again here so the numbers written are the numbers shown. A batch carries 200 rows at most and is written once.
 import { createHash } from "node:crypto";
 
+import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import {
   addCompanyUnitCode,
   readCatalogUnitsByKey,
@@ -884,7 +885,21 @@ async function matchedTo(
   });
 }
 
-/** Give the units that still have no project the place their rows say; what the import has said of all of them by then. */
+/** Whether the catalog has a low-rise unit of this project: where it has none, no code of a file is worth looking up. */
+async function hasLowRise(c: Queryable, project: string): Promise<boolean> {
+  const { rows } = await c.query(
+    `select exists (select from catalog_units
+                     where subdivision_key = $1 and property_sub_type = any($2::text[])) as has`,
+    [project, LOW_RISE_SUB_TYPES],
+  );
+  return (rows[0] as { has: boolean }).has;
+}
+
+/**
+ * Give the units that still have no project the place their rows say; what the import has said of all of them by then. The
+ * units the import made have their place already: they are matched in it here, as the button would (row
+ * can-moi-nap-tu-khop), so nobody has to press after an import.
+ */
 async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<SaidPlace[]> {
   const groups = new Map<string, { place: UnitPlace; ids: string[]; made: string[] }>();
   for (const { unit, place, made } of placed) {
@@ -894,7 +909,13 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
     groups.set(key, group);
   }
   const said: SaidPlace[] = [];
+  const lowRise = new Map<string, boolean>();
   for (const { place, ids, made } of groups.values()) {
+    const by = {
+      source: place.projectSource,
+      hold: "second-offer" as const,
+      ...(place.complex ? { complex: place.complex } : {}),
+    };
     const { rows } = await c.query(
       `select id::text from company_pending_units
         where id = any($1::uuid[]) and unit_key is null and retired_at is null
@@ -904,12 +925,12 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
     );
     const without = (rows as { id: string }[]).map((r) => r.id);
     if (without.length > 0)
-      await setUnitProject(c as never, without, place.project, {
-        onlyWithout: true,
-        source: place.projectSource,
-        hold: "second-offer",
-        ...(place.complex ? { complex: place.complex } : {}),
-      });
+      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });
+    if (made.length > 0 && "subdivisionKey" in place.project) {
+      const key = place.project.subdivisionKey;
+      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));
+      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);
+    }
     const given = new Set([...without, ...made]);
     const standing = await standingIn(c, [...ids, ...made], place.project);
     for (const { key, at } of standing)
@@ -1182,7 +1203,16 @@ async function learnAtEnd(
       }
     }
   }
-  items.PendingUnit.push(...learned.pendingUnits.map((p) => p.rawCode));
+  // A unit matched as the import wrote it waits no more, so it is not named; `learned` keeps it, for an undo.
+  const waiting = await c.query(
+    `select id::text from company_pending_units
+      where id = any($1::uuid[]) and unit_key is null and retired_at is null`,
+    [learned.pendingUnits.map((p) => p.id)],
+  );
+  const waits = new Set((waiting.rows as { id: string }[]).map((r) => r.id));
+  items.PendingUnit.push(
+    ...learned.pendingUnits.filter((p) => waits.has(p.id)).map((p) => p.rawCode),
+  );
   return (Object.keys(items) as LearnedConcept[]).flatMap((concept) =>
     items[concept].map((name) => ({ concept, name })),
   );
