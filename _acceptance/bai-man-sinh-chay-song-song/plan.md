@@ -13,6 +13,7 @@ Trình ở Cổng Kế hoạch, sau khi phạm vi được duyệt ngày 23/12. 
 1. **Lượt thử trên mini M6-01.** Bản nháp ba dòng, một lượt `make e2e` trọn bộ, khoảng 45 phút khe. Files: không commit gì vào nhánh, chỉ ghi số vào hồ sơ.
    Có bài đỏ hoặc quá 24 phút: dừng ở đây, báo chủ kho. Verify: nhật ký có đủ số bài như `--list`. Evals: không (đây không phải lượt chấm).
    independent: true.
+   **Đã chạy 23/12: 22 phút 27 giây, 0 đỏ, tập bài không đổi** (`so-do/thu-m601.md`).
 2. **Bài gác, đỏ trước.** Files: `tests/bo-man-song-song.test.ts`. Verify: trên `suite.ts` hiện nay bài đỏ với «một nhóm chứa nhiều màn».
    Evals: E1. independent: false.
 3. **Ba dòng cấu hình.** Files: `tools/e2e_templates/suite.ts`. Verify: bài ở bước 2 xanh; `npx vitest run tools/e2e_templates` xanh; danh sách bài
@@ -28,7 +29,7 @@ Bước 2, 3 và 4 không cần khe máy, nên làm trong lúc chờ khe của b
 
 ## Rủi ro
 
-- **Mức 24 phút có thể trượt.** Ước lúc Studio yên là 22,7 tới 25,7 phút. Bước 1 cho biết sớm trước khi tốn hai giờ Studio.
+- **Mức 24 phút trên Studio vẫn có thể trượt.** Sau lượt thử, ước lúc máy yên là 22,7 tới 24,3 phút.
 - **Bài «hãm CPU» đỏ thất thường** vì chạy lúc máy bận nhất. Đỏ thì dừng; không nới hạn giờ, không giảm mức hãm, không thêm thử lại.
 - **Khe máy.** Các hàng của mốc 25/12 được đi trước, nên bước 1 và bước 5 có thể phải chờ.
 - **Quay lại:** bỏ ba dòng cấu hình và bài gác; không gì khác phụ thuộc vào chúng.
