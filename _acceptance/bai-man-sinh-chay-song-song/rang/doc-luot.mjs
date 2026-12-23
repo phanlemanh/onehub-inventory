@@ -12,6 +12,8 @@ import { LEDGER, readRuns, STUDIO } from "./phieu.mjs";
 const LIMIT_S = 1440;
 const MAX_LOAD = 7;
 const MIN_TESTS = 5000;
+// Longest gap inside a series: the quiet wait of bam-gio.mjs (15 minutes) and a little for its own steps.
+const MAX_GAP_S = 17 * 60;
 const arg = (n) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : undefined);
 const what = process.argv[2];
 const root = arg("--root") ?? process.cwd();
@@ -21,7 +23,7 @@ const bad = [];
 const SUITE = "tools/e2e_templates/suite.ts";
 const CONFIG = "playwright.config.ts";
 
-const { runs, problems } = readRuns(dir, git(root, "rev-parse", `HEAD:${SUITE}`));
+const { runs, earlier, problems } = readRuns(dir);
 bad.push(...problems);
 const logs = runs.map((r) => ({ run: r, ...readLog(readText(r.log)) }));
 for (const l of logs) bad.push(...l.problems.map((p) => `lượt ${l.run.stt}: ${p}`));
@@ -53,6 +55,14 @@ if (what === "gio" && old) {
     bad.push(`phiếu của bản khác: commit ${commit} không phải tổ tiên của HEAD`);
   }
   const now = { suite: git(root, "rev-parse", `HEAD:${SUITE}`), config: git(root, "rev-parse", `HEAD:${CONFIG}`), old: git(root, "rev-parse", `${base}:${SUITE}`) };
+  const tree = git(root, "rev-parse", `${commit}^{tree}`);
+  // An earlier series is printed, and one that failed on the same code (comments aside) is never replaced by a later one.
+  const code = (blob) => git(root, "cat-file", "blob", blob).split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("//")).join("\n");
+  for (const r of earlier) {
+    console.log(`gio: loạt ${r.loat} trước đó, lượt ${r.stt} (cách ${r.ban === "cu" ? "cũ" : "mới"}): ${r.giay ?? "?"} giây, thoát ${r.ma}; đo lại vì: ${r.vi_sao}`);
+    const failed = typeof r.ma === "number" && (r.ma !== 0 || (r.ban === "moi" && r.giay > LIMIT_S));
+    if (failed && code(r.suite_moi) === code(now.suite)) bad.push(`đo lại cùng một bản: lượt ${r.stt} đã hỏng ở đúng mã này`);
+  }
   let end = 0;
   for (const { run: r, minutes } of logs) {
     const n = `lượt ${r.stt}`;
@@ -63,6 +73,8 @@ if (what === "gio" && old) {
     if (!(r.tai_truoc <= MAX_LOAD) || r.khac.length) bad.push(`${n}: máy không yên: tải ${r.tai_truoc}, ${r.khac.length} tiến trình kiểm khác`);
     if (r.ma !== 0) bad.push(`${n}: thoát ${r.ma}`);
     if (Date.parse(r.bat_dau) < end) bad.push(`${n}: chồng lên lượt trước`);
+    if (end && Date.parse(r.bat_dau) - end > MAX_GAP_S * 1000) bad.push(`${n}: không liền lượt trước`);
+    if (r.cay !== tree) bad.push(`${n}: phiếu của bản khác: băm cây ${r.cay}`);
     end = Date.parse(r.ket_thuc);
     if (Math.abs((end - Date.parse(r.bat_dau)) / 1000 - r.giay) > 2) bad.push(`${n}: số giây không khớp giờ bắt đầu và kết thúc`);
     if (minutes === null || r.giay < minutes * 60 - 4) bad.push(`${n}: bấm ${r.giay} giây, ít hơn ${minutes} phút Playwright tự in`);

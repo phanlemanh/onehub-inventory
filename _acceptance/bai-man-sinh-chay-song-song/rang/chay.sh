@@ -66,7 +66,8 @@ e1() {
   done
   grep -E "^so man: " <<<"$OUT" | sed 's/^[^:]*: [^:]*: //' | tr ',' '\n' | grep -vE '^ *proto' && hong "E1: có màn ngoài proto không được phủ"
   new_copy C HEAD
-  gac() { (cd "$C" && npx vitest run "$GUARD" --coverage.enabled=false); }
+  # Only the case that reads the real listing: the other one holds the pinned words in its own code.
+  gac() { (cd "$C" && npx vitest run "$GUARD" -t "gives every covered screen" --coverage.enabled=false); }
   lanh() { git -C "$C" checkout -q -- "$SUITE" "$GUARD"; }
   gac >/dev/null 2>&1 || hong "E1: bài gác đỏ trên bản sao lành"
   sua "$C/$SUITE" $'  test.describe.configure({ mode: "parallel" });\n' ""
@@ -148,13 +149,25 @@ e4() {
   pha "phiếu của suite.ts khác" "phiếu của bản khác" gio phieu DIR 3 suite '"0000000000000000000000000000000000000000"'
   pha "cây bẩn" "cây không sạch" gio phieu DIR 1 cay_ban '["tests/e2e/grid.spec.ts"]'
   so_do_nhap d
-  rm "$(ls "$d"/luot-*.json | tail -1)"
+  rm "$(ls "$d"/luot-*.json | sort -V | tail -1)"
   luu "$d"
   do_do "thiếu một phiếu" "thiếu lượt" node "$RANG/doc-luot.mjs" gio --dir "$d" "${THEM[@]}"
   so_do_nhap d
   sed '1d' "$d/so-luot.jsonl" >"$TMP/so" && cp "$TMP/so" "$d/so-luot.jsonl"
   luu "$d"
   do_do "xoá một dòng của sổ lượt" "sổ lượt bị sửa" node "$RANG/doc-luot.mjs" gio --dir "$d" "${THEM[@]}"
+  pha "băm cây khác" "phiếu của bản khác: băm cây" gio phieu DIR 3 cay '"0000000000000000000000000000000000000000"'
+  pha "phiếu sửa số giây sau khi đo" "phiếu và sổ lệch nhau ở giay" gio phieu DIR 2 giay 1300
+  # A failed series, then a new one of the same code: the later, better numbers must not stand in for it.
+  so_do_nhap d
+  node -e '
+    const fs = require("fs"), f = process.argv[1], l = fs.readFileSync(f, "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    const mo = l.find((x) => x.k === "mo" && x.ban === "moi");
+    const cu = [{ ...mo, loat: 0, stt: 900 }, { k: "ket", stt: 900, ma: 0, giay: 1500 }];
+    fs.writeFileSync(f, [...cu, ...l].map((x) => JSON.stringify(x)).join("\n") + "\n");
+  ' "$d/so-luot.jsonl"
+  luu "$d"
+  do_do "đo lại sau một loạt vượt giờ" "đo lại cùng một bản" node "$RANG/doc-luot.mjs" gio --dir "$d" "${THEM[@]}"
 }
 
 e5() {

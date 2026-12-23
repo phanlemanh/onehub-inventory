@@ -1,5 +1,5 @@
 // Breaks a throwaway copy of so-do/ in one way (the red sides of E3, E4 and E5):
-//   node pha.mjs phieu <dir> <which> <field> <json>       which: 0 the old run, 1 to 3 the new ones
+//   node pha.mjs phieu <dir> <which> <field> <json>       which: 0 the old run, 1 to 3 the new ones, of the last four
 //   node pha.mjs log <dir> <which|all> <xoa|xoa-sua|bo-qua|do|retry>
 // The log breaks work on the first green case of the slowed copy. «xoa» drops its line only; the others keep Playwright's
 // own counts right, so that only the comparison can notice.
@@ -10,7 +10,8 @@ import { gunzipSync, gzipSync } from "node:zlib";
 const [what, dir, which, how, json] = process.argv.slice(2);
 const slips = readdirSync(dir)
   .filter((f) => /^luot-\d+\.json$/.test(f))
-  .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)));
+  .sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)))
+  .slice(-4);
 const chosen = which === "all" ? slips : [slips[Number(which)]];
 if (!chosen[0]) throw new Error(`pha: không có lượt ${which}`);
 const change = (text, re, to) => {
