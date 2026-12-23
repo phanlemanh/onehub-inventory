@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
-  "base": "baa0d969cbf107b366dd950fa0fd43346797d499",
+  "den": "6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147",
+  "base": "c7fbe2631af26267d653042925807618d62bc5f7",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -13,37 +13,12 @@
     "trang-chu": "5c48f89124ce4c254ee247e5d6a885b8fa40cee6"
   },
   "theo_khuon": [
-    "src/app/(app)/layout.tsx",
-    "src/modules/listings/ui/inventory-grid.tsx"
+    "src/app/(app)/layout.tsx"
   ],
   "lech_moi": [],
-  "no_cu": [
-    {
-      "tep": "src/modules/listings/ui/listing-record.tsx",
-      "khoi": "RecordPanel",
-      "loai": "khuon",
-      "so": 1,
-      "nhom": "ho-so-can"
-    },
-    {
-      "tep": "src/modules/listings/ui/record-parts/compare-parts.tsx",
-      "khoi": "RecordPanel",
-      "loai": "khuon",
-      "so": 1,
-      "nhom": "ho-so-can"
-    },
-    {
-      "tep": "src/modules/listings/ui/record-parts/compare-tab.tsx",
-      "khoi": "RecordPanel",
-      "loai": "khuon",
-      "so": 1,
-      "nhom": "ho-so-can"
-    }
-  ],
-  "khong_do": [
-    "src/modules/imports/ui/import-wizard.tsx — nhập động"
-  ],
-  "ngoai_ban_do": 34,
+  "no_cu": [],
+  "khong_do": [],
+  "ngoai_ban_do": 22,
   "nhom": [
     "app-frame",
     "dang-nhap",
