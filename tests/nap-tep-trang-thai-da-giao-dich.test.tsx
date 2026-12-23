@@ -865,6 +865,34 @@ describe("AC-2 · the question says what an import can set, and no rule of a row
       expect(withdrawn).toBeGreaterThan(10);
     },
   );
+
+  // Where this row and row NT-H meet in markTable: a yes to the sale, and the file's own words against it.
+  it.each([
+    ["Đang bán", "", null],
+    ["Đang bán", "Chủ bán nơi khác", "sold_elsewhere"],
+    ["Đang bán", "Mất liên lạc", "unreachable"],
+    ["Tạm ngừng", "Chủ bán nơi khác", "sold_elsewhere"],
+    ["Ngừng hẳn", "Mất liên lạc", "unreachable"],
+  ])(
+    "«%s» with reason «%s»: a yes to the sale is not taken, and that row asks",
+    (status, reason, value) => {
+      const rows = [
+        ["A-1", status, reason, "Sổ hồng, đã bán"],
+        ["A-2", "", "Chủ bán nơi khác", "Sổ hồng, đã bán"],
+      ];
+      const t = mark(HEADERS, rows, { proposals: { sold: true } });
+      expect(t.rows[0]!.statusTaken, "the sale was taken against the file's word").toBeUndefined();
+      expect(t.cells[0]![1]!.why, "the row against the sale was not asked").toBe(
+        "proposal-against",
+      );
+      expect(t.cells[0]![2]!.value).toBe(value);
+      // Control: a row whose file says nothing against the sale takes it.
+      expect(t.rows[1]!.statusTaken).toEqual({
+        standardStatus: "Withdrawn",
+        withdrawnReason: "sold_elsewhere",
+      });
+    },
+  );
 });
 
 describe("AC-4 · the dictionary never puts a dealt word on sale", () => {

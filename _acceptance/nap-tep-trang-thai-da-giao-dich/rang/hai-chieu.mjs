@@ -51,6 +51,18 @@ const PAIRS = [
     edits: [[`${IMPORTS}/table.ts`, "  ...(before.names ? { names: before.names } : {}),\n", ""]],
   },
   {
+    eval: "E3",
+    name: "nhận đề xuất bán dù tệp nói khác",
+    red: "the sale was taken against the file's word",
+    edits: [[`${IMPORTS}/table.ts`, "if (accepted && against) {", "if (accepted && against && !statusSpeaks) {"]],
+  },
+  {
+    eval: "E3",
+    name: "dòng trái đề xuất không được hỏi",
+    red: "the row against the sale was not asked",
+    edits: [[`${IMPORTS}/table.ts`, "        if (statusSpeaks) {", "        if (!statusSpeaks) {"]],
+  },
+  {
     eval: "E4",
     name: "không chuyển chữ của tệp sang lịch sử",
     red: "the word of the file is lost",
