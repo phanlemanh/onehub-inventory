@@ -261,7 +261,7 @@ describe("E10 nap-mau-du", () => {
 
 describe("E11 danh-muc-chi-doc", () => {
   const READABLE: Record<(typeof SHARED)[number], string[]> = {
-    catalog_nodes: ["name", "node_type", "parent_type", "slug", "subdivision_slug"],
+    catalog_nodes: ["name", "node_type", "parent_type", "project_slug", "slug", "subdivision_slug"],
     catalog_buildings: [
       "building_key",
       "building_name",
@@ -388,7 +388,7 @@ const MAP: Array<{ table: string; entities: string[]; system: string[]; not?: st
   {
     table: "catalog_nodes",
     entities: ["Subdivision", "Complex"],
-    system: ["node_type", "parent_type"],
+    system: ["node_type", "parent_type", "project_slug"],
     not: OF_SOURCE,
   },
   {

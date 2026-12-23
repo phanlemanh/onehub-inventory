@@ -6,7 +6,9 @@
 //    written. Then one transaction under the table owner writes every file with load-sql.ts.
 // 2. Keys are minted once (rule prefixed-keys): a building or unit already in the catalog keeps its key, found by its
 //    UPI, so a second load adds no row. A unit already there whose attributes in the file differ is never overwritten;
-//    the command counts it («đã có, giữ nguyên: N», Review Focus 3).
+//    the command counts it («đã có, giữ nguyên: N», Review Focus 3), and names it when the file puts it in another row,
+//    or in none (row DT-9). A UPI joins the project and the code by a dash, so two projects can give one UPI: a unit
+//    whose UPI is already another project's refuses the whole load.
 //    Before any of it (row DT-11): a file that would make a second project of a name VNRE already has is left out, the
 //    command says its name and the key to use, and the rest load.
 // 3. After the commit matchAfterCatalogLoad matches each company's live,
@@ -78,6 +80,20 @@ export interface CatalogWrite {
   kept: number;
   /** Row DT-11: the files left out, each with its project's name and the keys VNRE's projects of that name have. */
   leftOut?: { file: string; name: string; use: string[] }[];
+  /** Row DT-9: the original codes of the kept units the file puts in another row, or in none; absent when none. */
+  differentRow?: string[];
+}
+
+/** Thrown by the load when a unit of the file has the UPI of a unit of another project; nothing of the load stays. */
+export class UnitOfAnotherProject extends Error {
+  constructor(
+    readonly upi: string,
+    readonly inCatalog: string,
+    readonly inFile: string,
+  ) {
+    super(`khoá căn ${upi} đã thuộc dự án ${inCatalog}, tệp lại ghi cho dự án ${inFile}`);
+    this.name = "UnitOfAnotherProject";
+  }
 }
 
 /** A key mint of the real clock and crypto randomness: the load command's (rule prefixed-keys). */
@@ -117,7 +133,9 @@ export function readCatalogDir(
 interface KnownUnit {
   upi: string;
   unit_key: string;
+  subdivision_key: string;
   complex_key: string | null;
+  building_key: string | null;
   living_area: number | null;
   stories: number | null;
   finish_level: string | null;
@@ -141,15 +159,18 @@ async function knownKeys(owner: Queryable, c: SampleCatalog) {
     if (k) keyOf.set(b.buildingKey, k);
   }
   const units = await owner.query(
-    `select upi, unit_key, complex_key, living_area::float8 as living_area, stories, finish_level, lot_position,
+    `select upi, unit_key, subdivision_key, complex_key, building_key, living_area::float8 as living_area, stories, finish_level, lot_position,
             low_rise_type, property_sub_type
        from catalog_units where upi = any($1::text[])`,
     [c.units.map((u) => u.upi)],
   );
   const unitOf = new Map((units.rows as KnownUnit[]).map((r) => [r.upi, r]));
   for (const u of c.units) {
-    const k = unitOf.get(u.upi)?.unit_key;
-    if (k) keyOf.set(u.unitKey, k);
+    const was = unitOf.get(u.upi);
+    if (!was) continue;
+    if (was.subdivision_key !== u.subdivisionKey)
+      throw new UnitOfAnotherProject(u.upi, was.subdivision_key, u.subdivisionKey);
+    keyOf.set(u.unitKey, was.unit_key);
   }
   return { keyOf, unitOf };
 }
@@ -165,16 +186,21 @@ function rekeyed(c: SampleCatalog, keyOf: ReadonlyMap<string, string>): SampleCa
     units: c.units.map((u) => ({
       ...u,
       unitKey: k(u.unitKey),
-      buildingKey: k(u.buildingKey),
+      ...(u.buildingKey ? { buildingKey: k(u.buildingKey) } : {}),
       ...(u.stackKey ? { stackKey: k(u.stackKey) } : {}),
     })),
     aliases: c.aliases.map((a) => ({ ...a, objectKey: k(a.objectKey) })),
   };
 }
 
+/** Whether the file puts a stored unit in another row than the catalog, or in none; `u` carries the catalog's keys. */
+const inAnotherRow = (was: KnownUnit, u: SampleCatalog["units"][number]): boolean =>
+  was.building_key !== (u.buildingKey ?? null);
+
 /** Whether a stored unit differs from the file's unit in what the file says about it. */
 function differs(was: KnownUnit, u: SampleCatalog["units"][number]): boolean {
   return (
+    inAnotherRow(was, u) ||
     was.complex_key !== (u.complexKey ?? null) ||
     was.living_area !== (u.livingArea ?? null) ||
     was.stories !== (u.stories ?? null) ||
@@ -194,16 +220,22 @@ const UNIT_INSERT = "insert into catalog_units ";
 export async function writeCatalog(owner: Queryable, c: SampleCatalog): Promise<CatalogWrite> {
   const { keyOf, unitOf } = await knownKeys(owner, c);
   const out = rekeyed(c, keyOf);
-  const kept = out.units.filter((u) => {
+  const keptUnits = out.units.filter((u) => {
     const was = unitOf.get(u.upi);
     return was !== undefined && differs(was, u);
-  }).length;
+  });
+  const codeOf = new Map(
+    out.aliases.filter((a) => a.kind === "ma_goc").map((a) => [a.objectKey, a.value]),
+  );
+  const differentRow = keptUnits
+    .filter((u) => inAnotherRow(unitOf.get(u.upi)!, u))
+    .map((u) => codeOf.get(u.unitKey) ?? u.upi);
   let loaded = 0;
   for (const s of catalogLoadStatements(out)) {
     const r = await owner.query(s.text, s.values);
     if (s.text.startsWith(UNIT_INSERT)) loaded += r.rowCount ?? 0;
   }
-  return { loaded, kept };
+  return { loaded, kept: keptUnits.length, ...(differentRow.length ? { differentRow } : {}) };
 }
 
 /** The files that would make a second project of a name VNRE already has (row DT-11). */
@@ -264,6 +296,7 @@ export async function loadCatalogs(
       await noteOwnProjects(owner, r.catalog);
       sum.loaded += w.loaded;
       sum.kept += w.kept;
+      if (w.differentRow) sum.differentRow = [...(sum.differentRow ?? []), ...w.differentRow];
     }
     await owner.query("commit");
     return sum;
@@ -426,6 +459,7 @@ async function main(): Promise<number> {
     const leftOut = w.leftOut ?? [];
     say(`${reads.length - leftOut.length} tệp, thêm ${w.loaded} căn`);
     console.log(`đã có, giữ nguyên: ${w.kept}`);
+    if (w.differentRow) say(`khác về dãy, giữ nguyên: ${w.differentRow.join(", ")}`);
     const matched = await matchPass(conn, owner);
     for (const x of leftOut)
       say(

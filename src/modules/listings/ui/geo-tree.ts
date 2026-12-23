@@ -12,7 +12,7 @@ import {
 import type { GridRow } from "@/components/candidate/data-region";
 import type { NavLink, NavSection } from "@/components/templates/app-shell";
 
-import { SEARCH_PARAM } from "./inventory-rows";
+import { COMPLEX_FIELD, SEARCH_PARAM } from "./inventory-rows";
 import { QUERY_WORD } from "./query-words";
 import { SAVED_VIEW_PARAM } from "./saved-view-api";
 
@@ -33,6 +33,11 @@ export interface GeoNode {
   name: string;
   count: number;
   children: GeoNode[];
+  /**
+   * Row DT-9: a complex that holds a unit in no row. Its buildings do not name every unit of it, so it filters by its
+   * own name.
+   */
+  loose?: true;
 }
 
 /** The inventory address parameter of a place (one or several, for picking several buildings). */
@@ -54,15 +59,24 @@ const keyOf = (...parts: (string | undefined)[]): string =>
 /**
  * The tree of places that hold at least one row, in the order the catalog lists them; a building the catalog does not
  * know stands directly under its project. Buildings without a complex stand directly under their project too. A row with
- * a project and no building (row DT-5a: a unit the catalog does not have) counts at its project, which opens it.
+ * a project and no building (row DT-5a: a unit the catalog does not have) counts at its project, which opens it; one
+ * whose complex is known (row DT-9: a low-rise unit in no row) counts at its complex. A complex only such rows name
+ * stands after the places the catalog lists, by name, so the order never follows the order of the rows.
  */
 export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace[]): GeoNode[] {
   const count = new Map<string, number>();
   const atProject = new Map<string, number>();
+  const atComplex = new Map<string, { project: string; complex: string; n: number }>();
   for (const r of rows) {
     const p = wholeName(String(r["Listing.subdivisionName"] ?? ""));
     const b = wholeName(String(r["Listing.buildingName"] ?? ""));
     if (!p) continue;
+    const c = wholeName(String(r[COMPLEX_FIELD] ?? ""));
+    if (!b && c) {
+      const seen = atComplex.get(keyOf(p, c)) ?? { project: p, complex: c, n: 0 };
+      atComplex.set(keyOf(p, c), { ...seen, n: seen.n + 1 });
+      continue;
+    }
     if (!b) {
       atProject.set(p, (atProject.get(p) ?? 0) + 1);
       continue;
@@ -70,10 +84,16 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
     count.set(keyOf(p, b), (count.get(keyOf(p, b)) ?? 0) + 1);
   }
   // One entry for each building: the places come by their raw text, and a file may write one tower with other spaces.
+  // The complex is read the same way, as its units in no row are counted: one name, one place.
   // The one that names its complex stays, so a waiting unit never takes a catalog tower off its complex.
   const known: BuildingPlace[] = [];
   for (const x of places) {
-    const place = { ...x, project: wholeName(x.project), building: wholeName(x.building) };
+    const place = {
+      ...x,
+      project: wholeName(x.project),
+      ...(x.complex === undefined ? {} : { complex: wholeName(x.complex) }),
+      building: wholeName(x.building),
+    };
     const at = known.findIndex((k) => k.project === place.project && k.building === place.building);
     if (at < 0) known.push(place);
     else if (place.complex && !known[at]!.complex) known[at] = place;
@@ -91,6 +111,19 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
     projects.push(made);
     return made;
   };
+  const complexOf = (project: GeoNode, name: string): GeoNode => {
+    const found = project.children.find((x) => x.kind === "complex" && x.name === name);
+    if (found) return found;
+    const made: GeoNode = {
+      kind: "complex",
+      key: keyOf(project.name, name),
+      name,
+      count: 0,
+      children: [],
+    };
+    project.children.push(made);
+    return made;
+  };
   for (const place of known) {
     const n = count.get(keyOf(place.project, place.building)) ?? 0;
     if (n === 0) continue;
@@ -98,17 +131,7 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
     project.count += n;
     let parent = project;
     if (place.complex) {
-      let complex = project.children.find((x) => x.kind === "complex" && x.name === place.complex);
-      if (!complex) {
-        complex = {
-          kind: "complex",
-          key: keyOf(place.project, place.complex),
-          name: place.complex,
-          count: 0,
-          children: [],
-        };
-        project.children.push(complex);
-      }
+      const complex = complexOf(project, place.complex);
       complex.count += n;
       parent = complex;
     }
@@ -120,9 +143,22 @@ export function geoTree(rows: readonly GridRow[], places: readonly BuildingPlace
       children: [],
     });
   }
+  const loose = [...atComplex.values()].sort((a, b) =>
+    a.complex.localeCompare(b.complex, "vi", { numeric: true }),
+  );
+  for (const { project: name, complex: complexName, n } of loose) {
+    const project = projectOf(name);
+    const complex = complexOf(project, complexName);
+    complex.loose = true;
+    complex.count += n;
+    project.count += n;
+  }
   for (const [name, n] of atProject) projectOf(name).count += n;
   return projects;
 }
+
+/** A place's key with its names as the tree writes them: an address saved while a name kept its stray spaces still opens. */
+const wholeKey = (key: string): string => key.split(SEP).map(wholeName).join(SEP);
 
 function findNode(nodes: readonly GeoNode[], key: string): GeoNode | null {
   for (const n of nodes) {
@@ -138,22 +174,41 @@ const buildingsUnder = (n: GeoNode): string[] =>
 
 /**
  * The column filters the chosen places ask for: whole names in the project and building columns. A project alone
- * filters the project column only; a complex or building also filters the building column to its buildings.
+ * filters the project column only; a complex or building also filters the building column to its buildings. A complex
+ * with a unit in no row (row DT-9) filters the complex column to its name instead. The columns narrow each other, so
+ * such a complex beside a building asks for both complexes, or for the whole project when the building stands in none:
+ * several places at once may show more than was chosen, never less.
  */
 export function geoFiltersFor(tree: readonly GeoNode[], keys: readonly string[]): ColumnFilters {
   const projects = new Set<string>();
   const buildings = new Set<string>();
+  const complexes = new Set<string>();
   let wholeProject = false;
+  let anyLoose = false;
+  let outsideComplex = false;
   for (const key of keys) {
-    const node = findNode(tree, key);
+    const node = findNode(tree, wholeKey(key));
     if (!node) continue;
-    projects.add(readBack(key.split(SEP)[0]!));
-    if (node.kind === "project") wholeProject = true;
-    else for (const b of buildingsUnder(node)) buildings.add(b);
+    projects.add(readBack(node.key.split(SEP)[0]!));
+    if (node.kind === "project") {
+      wholeProject = true;
+      continue;
+    }
+    if (node.loose) anyLoose = true;
+    const complex =
+      node.kind === "complex"
+        ? node
+        : flatten(tree).find((n) => n.kind === "complex" && n.children.includes(node));
+    if (complex) complexes.add(complex.name);
+    else outsideComplex = true;
+    for (const b of buildingsUnder(node)) buildings.add(b);
   }
   if (projects.size === 0) return {};
   const filters: ColumnFilters = { "Listing.subdivisionName": [...projects] };
-  if (!wholeProject && buildings.size > 0) filters["Listing.buildingName"] = [...buildings];
+  if (wholeProject) return filters;
+  if (anyLoose) {
+    if (!outsideComplex) filters[COMPLEX] = [...complexes];
+  } else if (buildings.size > 0) filters["Listing.buildingName"] = [...buildings];
   return filters;
 }
 
@@ -164,6 +219,11 @@ export function geoHref(key: string): string {
 
 const PROJECT = "Listing.subdivisionName";
 const BUILDING = "Listing.buildingName";
+const COMPLEX = COMPLEX_FIELD;
+
+/** The complex filter a picked place wrote: a list of whole names. Text typed in the box is the person's own. */
+const pickedComplex = (filters: ColumnFilters): ColumnFilter | undefined =>
+  Array.isArray(filters[COMPLEX]) ? filters[COMPLEX] : undefined;
 
 function flatten(nodes: readonly GeoNode[]): GeoNode[] {
   return nodes.flatMap((n) => [n, ...flatten(n.children)]);
@@ -175,7 +235,8 @@ const sameFilter = (a: ColumnFilter | undefined, b: ColumnFilter | undefined): b
 /**
  * The place the project and building filters amount to (AC-4): the place whose rows are exactly the rows those two
  * filters let through — typed or picked. A place whose own filters are the ones set wins (a complex and its project
- * may hold the same rows); otherwise the highest such place. None when no place holds exactly those rows.
+ * may hold the same rows); otherwise the highest such place. None when no place holds exactly those rows. The complex
+ * column counts only when a picked place filled it (row DT-9): typed there, it is a filter like any other.
  */
 export function placeFor(
   tree: readonly GeoNode[],
@@ -186,13 +247,17 @@ export function placeFor(
   const geo: ColumnFilters = {};
   if (!filterIsEmpty(filters[PROJECT])) geo[PROJECT] = filters[PROJECT];
   if (!filterIsEmpty(filters[BUILDING])) geo[BUILDING] = filters[BUILDING];
+  const complex = pickedComplex(filters);
+  if (!filterIsEmpty(complex)) geo[COMPLEX] = complex;
   if (Object.keys(geo).length === 0) return null;
   const ids = (filtered: readonly GridRow[]) =>
     filtered
       .map((r) => r.id)
       .sort()
       .join("\n");
-  const geoColumns = columns.filter((c) => c.field === PROJECT || c.field === BUILDING);
+  const geoColumns = columns.filter(
+    (c) => c.field === PROJECT || c.field === BUILDING || c.field === COMPLEX,
+  );
   const here = ids(filterRows(rows, geoColumns, geo));
   const nodes = flatten(tree).filter(
     (n) => ids(filterRows(rows, geoColumns, geoFiltersFor(tree, [n.key]))) === here,
@@ -200,17 +265,22 @@ export function placeFor(
   return (
     nodes.find((n) => {
       const own = geoFiltersFor(tree, [n.key]);
-      return sameFilter(own[PROJECT], geo[PROJECT]) && sameFilter(own[BUILDING], geo[BUILDING]);
+      return ([PROJECT, BUILDING, COMPLEX] as const).every((f) => sameFilter(own[f], geo[f]));
     }) ??
     nodes[0] ??
     null
   );
 }
 
-/** Filters without the project and building columns: what a picked place leaves as it was (AC-5). */
+/** Filters without the project and building columns, and without a complex a pick wrote: what a picked place leaves (AC-5). */
 export function withoutPlace(filters: ColumnFilters): ColumnFilters {
   return Object.fromEntries(
-    Object.entries(filters).filter(([field]) => field !== PROJECT && field !== BUILDING),
+    Object.entries(filters).filter(
+      ([field]) =>
+        field !== PROJECT &&
+        field !== BUILDING &&
+        !(field === COMPLEX && pickedComplex(filters) !== undefined),
+    ),
   ) as ColumnFilters;
 }
 

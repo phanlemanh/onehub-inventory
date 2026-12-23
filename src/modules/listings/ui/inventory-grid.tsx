@@ -48,6 +48,7 @@ import type { SavedView } from "../saved-view";
 import {
   FEE_INCLUSION_FIELD,
   INVENTORY_GROUP_BY,
+  placeGroupOf,
   cardNetOf,
   inventoryColumns,
   type InventoryCustomColumn,
@@ -588,6 +589,8 @@ export function InventoryGrid({
   const nowFilters = view?.filters ?? initialFilters ?? {};
   const lit = litStatus(nowFilters);
   const viewFilters = view?.filters;
+  // Row DT-9: read over every row the grid holds, so a group keeps its name while the person filters.
+  const emptyGroup = useMemo(() => placeGroupOf(edit.rows), [edit.rows]);
   const statusCounts = useMemo(
     () =>
       countByStatus(
@@ -678,6 +681,7 @@ export function InventoryGrid({
                 : undefined
             }
             groupBy={INVENTORY_GROUP_BY}
+            emptyGroup={emptyGroup}
             emptyAction={
               // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
               emptyLink && permitted("importListings") ? (

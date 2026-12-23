@@ -135,6 +135,9 @@ const EXEMPT_DB = [
   "function app.session_end(text)",
   // Row 13: the «own» rule of the owner tables, run by their row rules as the caller (reads listings).
   "function app.listing_kept_by_me(uuid)",
+  // Row NT-D (migration 067): which units are on offer, asked before a match, as the caller (reads the listing links).
+  "function app.catalog_units_on_offer(text[])",
+  "function app.pending_units_on_offer(uuid[])",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -1966,8 +1969,9 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // (privileged, REVIEWED_DEFINERS): twenty-nine; plus row 18c's app.member_remove (privileged, REVIEWED_DEFINERS;
     // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and
     // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the
-    // caller): thirty-two.
-    expect(r.scanned).toBe(32);
+    // caller): thirty-two; plus row NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's
+    // rights; migration 067): thirty-four.
+    expect(r.scanned).toBe(34);
   });
 
   it("the rule of Member points at the permission table", () => {

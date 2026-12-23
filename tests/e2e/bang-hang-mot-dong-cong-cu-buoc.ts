@@ -1,7 +1,7 @@
 // Row BH-4 (bang-hang-mot-dong-cong-cu): the steps a browser test takes on Bảng hàng's one-line toolbar, shared by the
 // row's own tests and the older tests it reworded (AC-10). The status chips became one button with a list, and the
 // buttons «Nhóm theo …» and «Cột» became the ticks of one menu, «Hiển thị», that stays open between ticks.
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 
@@ -46,6 +46,16 @@ export async function openStatusList(page: Page): Promise<void> {
   if (await standsOpen(page, "menuitemradio")) return;
   await statusButton(page).click();
   await statusLines(page).first().waitFor();
+}
+
+/**
+ * Opens the status list with a key from the focused status button. The list shows first and moves the keys to its
+ * first line a frame later: an arrow pressed before then lands on the button. Wait for the first line to hold the keys.
+ */
+export async function openStatusListByKey(page: Page, key: "Enter" | "Space"): Promise<void> {
+  await page.keyboard.press(key);
+  await statusLines(page).first().waitFor();
+  await expect(statusLines(page).first()).toBeFocused();
 }
 
 /** Picks a status, or «Mọi trạng thái», by its words, from the status button. */

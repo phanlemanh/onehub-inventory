@@ -10,7 +10,9 @@ import {
   STATUS_ORDER,
   foldCode,
   foldText,
+  wholeName,
   type ColumnFilters,
+  type EmptyGroup,
 } from "@/components/candidate/grid-view";
 import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
@@ -283,6 +285,37 @@ export function cardNetOf(
 export const INVENTORY_GROUP_BY = "Listing.buildingName" as const;
 
 /**
+ * The group of a unit in no building (row DT-9, Hỏi-3 a): its complex, else its project; a unit of no known project has
+ * none. `rows` is every row the grid holds, not the filtered ones, so a group keeps its name while the person filters. A
+ * complex name found in two projects is written with its project.
+ */
+export function placeGroupOf(rows: readonly GridRow[]): EmptyGroup {
+  const placeOf = (row: Parameters<EmptyGroup>[0]) => {
+    const name = (field: string) =>
+      wholeName(String((row as Readonly<Record<string, unknown>>)[field] ?? ""));
+    if (name(INVENTORY_GROUP_BY) !== "") return null;
+    const project = name("Listing.subdivisionName");
+    return project === "" ? null : { project, complex: name(COMPLEX_FIELD) };
+  };
+  const projectsOf = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const place = placeOf(row);
+    if (!place?.complex) continue;
+    projectsOf.set(place.complex, (projectsOf.get(place.complex) ?? new Set()).add(place.project));
+  }
+  return (row) => {
+    const place = placeOf(row);
+    if (!place) return null;
+    const { project, complex } = place;
+    const shared = (projectsOf.get(complex)?.size ?? 0) > 1;
+    return {
+      key: JSON.stringify([project, complex]),
+      label: complex === "" ? project : shared ? `${complex} · ${project}` : complex,
+    };
+  };
+}
+
+/**
  * The status filter a status shortcut asks for with `?status=<StandardStatus>` (several joined by commas); an unknown
  * status is dropped, and no known status leaves the grid unfiltered.
  */
@@ -490,10 +523,11 @@ export function searchSuggestions(rows: readonly GridRow[], typed: string): Sear
       if (!found) units.set(id, { kind: "unit", value: code, buildings: [], project });
       continue;
     }
-    const building = String(r["Listing.buildingName"] ?? "");
-    if (found) {
-      if (!found.buildings.includes(building)) found.buildings.push(building);
-    } else units.set(id, { kind: "unit", value: code, buildings: [building] });
+    // A unit waiting for the catalog may name no building (row DT-9): its suggestion is the code alone.
+    const building = String(r["Listing.buildingName"] ?? "").trim();
+    const suggestion = found ?? { kind: "unit", value: code, buildings: [] };
+    if (building && !suggestion.buildings.includes(building)) suggestion.buildings.push(building);
+    units.set(id, suggestion);
   }
   for (const [kind, field] of [
     ["building", "Listing.buildingName"],
