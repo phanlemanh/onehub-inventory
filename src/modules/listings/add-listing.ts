@@ -280,6 +280,9 @@ const inCatalog = async (
 /**
  * The one look-up of a place (decision 0095): the unit that stands there, whatever its code; two are the person's to
  * choose; null when nobody has one. Every way of adding a unit that is not picked by itself comes through here.
+ * A unit that waits under that code without a project stands nowhere yet, so the look-up does not see it. When its code is
+ * the catalog unit's, it is that unit: it takes the project and is matched. When only its place says so, nothing can match
+ * it, but an open listing on it still refuses the add: one unit never gets a second one.
  */
 async function standingAt(
   c: DbClient,
@@ -291,7 +294,24 @@ async function standingAt(
   if (there.length > 1) return several;
   const [one] = there;
   if (!one) return null;
-  return "upi" in one ? { upi: one.upi, code } : onPending(c, one.pendingUnitId, project);
+  if ("pendingUnitId" in one) return onPending(c, one.pendingUnitId, project);
+  const waiting = await livePending(c, { code });
+  if (waiting && !hasProject(waiting)) {
+    const { unitKeys } = await inCatalog(c, waiting.raw_code, project);
+    const [named] = unitKeys.length === 1 ? await readCatalogUnitsByKey(c, unitKeys) : [];
+    const own = {
+      rawCode: waiting.raw_code,
+      buildingText: waiting.building_text,
+      unitText: waiting.unit_text,
+    };
+    if (
+      named?.upi === one.upi ||
+      (samePlace(placeOfPending(own), place) &&
+        (await openListingOnPlace(c, { pendingUnitId: waiting.id })))
+    )
+      return onPending(c, waiting.id, project);
+  }
+  return { upi: one.upi, code };
 }
 
 /**
@@ -337,11 +357,13 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
 /**
  * The waiting units matched to a catalog unit the person named with its project: the listing goes on the catalog unit, and
  * the project an import had said of them is the person's word as well, so undoing that import leaves it (row NT-D).
+ * Only while both are in one project, the one the person said. A match is made inside a project and a catalog load moves no
+ * unit, so today they always are; the condition holds the day one can move.
  */
 async function keepMatched(c: DbClient, upi: string): Promise<void> {
   const { rows } = await c.query(
     `select p.id::text from company_pending_units p join catalog_units u on u.unit_key = p.unit_key
-      where u.upi = $1 and p.retired_at is null`,
+      where u.upi = $1 and p.retired_at is null and p.subdivision_key = u.subdivision_key`,
     [upi],
   );
   for (const { id } of rows as { id: string }[]) await keepUnitProject(c, id);

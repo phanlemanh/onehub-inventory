@@ -1017,9 +1017,9 @@ describe("AC-5 · a unit made from its place", () => {
   it("the same when the unit was matched since: the listing goes on its catalog unit, the project stays a person's", async () => {
     const e = await open("loi_can_da_khop");
     // A nickname, so nothing but the place leads to it; S1.05-1260 is on offer, so an add there is refused.
-    const matched = async (code: string, number: string) => {
+    const matched = async (code: string, number: string, project: string = STAR.slug) => {
       const upi = upiOf(STAR.slug, "S1.05", number);
-      const id = await e.waiting(e.w.A, code, { catalog: STAR.slug, unitKey: e.keyOf(upi) });
+      const id = await e.waiting(e.w.A, code, { catalog: project, unitKey: e.keyOf(upi) });
       await e.w.db.owner.query(
         "update company_pending_units set project_source = 'File' where id = $1",
         [id],
@@ -1028,6 +1028,8 @@ describe("AC-5 · a unit made from its place", () => {
     };
     const free = await matched("Căn giữa", "0701");
     const busy = await matched("Căn đầu", "1260");
+    // Written straight in, since nothing makes it today: a match across two projects is not what the person says below.
+    const moved = await matched("Căn dời", "0701", ISLE.slug);
     await e.listed(e.w.A, { upi: busy.upi }, "TL");
     expect(await added(e, typedAt("S1.05-0701", "S1.05", "0701", inStar))).toBe(free.upi);
     expect(await refused(e, typedAt("S1.05-1260", "S1.05", "1260", inStar))).toMatchObject({
@@ -1035,12 +1037,58 @@ describe("AC-5 · a unit made from its place", () => {
     });
     const { rows } = await e.w.db.owner.query<{ raw_code: string; project_source: string }>(
       "select raw_code, project_source from company_pending_units where id = any($1::uuid[]) order by raw_code desc",
-      [[free.id, busy.id]],
+      [[free.id, busy.id, moved.id]],
     );
     expect(
       Object.fromEntries(rows.map((r) => [r.raw_code, r.project_source])),
       "an undo of the import would take the project of a matched unit",
-    ).toEqual({ "Căn giữa": "Typed", "Căn đầu": "File" });
+    ).toEqual({ "Căn giữa": "Typed", "Căn đầu": "File", "Căn dời": "File" });
+  });
+
+  it("a unit waiting under that very code without a project is the catalog's unit: matched, and its open listing counts", async () => {
+    const e = await open("cho_cung_ma");
+    const LK = upiOf(ISLE.slug, "LK01", "12");
+    const inIsle = { subdivisionKey: ISLE.slug };
+    const free = await e.waiting(e.w.A, "LK01-12", {});
+    // The catalog has no code for the second one, only the tower and the number: its place alone says it is the same.
+    const byCode = await e.waiting(e.w.A, "LK01-05", {});
+    const byPlace = await e.waiting(e.w.A, "S1.05-1260", {});
+    const row = async (id: string) =>
+      (
+        await e.w.db.owner.query<{ row: unknown[] }>(
+          "select jsonb_build_array(subdivision_key, project_source, unit_key) as row from company_pending_units where id = $1",
+          [id],
+        )
+      ).rows[0]!.row;
+    expect(await added(e, typedAt("LK01-12", "LK01", "12", inIsle))).toBe(LK);
+    expect(await row(free), "the waiting unit is left beside its catalog unit").toEqual([
+      ISLE.slug,
+      "Typed",
+      e.keyOf(LK),
+    ]);
+    let ran = 0;
+    for (const [id, code, building, unit, project] of [
+      [byCode, "LK01-05", "LK01", "05", inIsle],
+      [byPlace, "S1.05-1260", "S1.05", "1260", inStar],
+    ] as const) {
+      const listing = await e.listed(e.w.A, { pending: id }, "TL");
+      for (const body of [typedAt(code, building, unit, project), { unit: { code, project } }]) {
+        const r = await e.add(body, "LA");
+        expect(
+          { status: r.status, body: await r.json() },
+          `a second open listing of one unit: ${code}`,
+        ).toMatchObject({ status: 409, body: { error: "conflict", listingId: listing } });
+        ran += 1;
+      }
+      expect(await row(id), "a refused add changed the waiting unit").toEqual([null, null, null]);
+    }
+    expect(ran).toBe(4);
+    // A nickname is no code of the catalog's unit: the place decides, and that unit goes on waiting.
+    const nick = await e.waiting(e.w.A, "Căn góc trong", {});
+    expect(await added(e, typedAt("Căn góc trong", "S1.06", "1260", inStar))).toBe(
+      upiOf(STAR.slug, "S1.06", "1260"),
+    );
+    expect(await row(nick)).toEqual([null, null, null]);
   });
 
   it("a project only a file said is the person's once they chose it on the way to the unit, not when a code found it", async () => {
