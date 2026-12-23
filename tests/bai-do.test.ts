@@ -249,3 +249,65 @@ describe("bai-do (1W-9)", () => {
     expect(check(same)).toBe("");
   });
 });
+
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong): the database tests come as two reports. Each half is the
+// report the repository's Vitest wrote above, its red test renamed in the second half.
+describe("bai-do doc hai nua bai co so du lieu (HP-4)", () => {
+  /** A run folder with one red test in each half, laid out as CI names the parts. */
+  function twoHalves(): string {
+    const d = tempDir("bai-do-hai-nua-");
+    const whole = readFileSync(join(red, "e2e-db-cach-ly-bai-db/bai-db.json"), "utf8");
+    const put = (folder: string, name: string, text: string) => {
+      mkdirSync(join(d, folder));
+      writeFileSync(join(d, folder, name), text);
+    };
+    put("e2e-db-bai-db-1", "bai-db-1.json", whole);
+    put("e2e-db-cach-ly-bai-db", "bai-db-2.json", whole.replaceAll("do (1)", "do (2)"));
+    return d;
+  }
+  const wanted = () =>
+    ["1", "2"].map(
+      (n) => `npx vitest run -c vitest.db.config.ts ${vitestFile()} -t '^nhom > do \\(${n}\\)$'`,
+    );
+
+  it("prints one Vitest command for the red test of each half", () => {
+    const r = sh("bash", ["db/scripts/bai-do.sh", twoHalves(), "--in"]);
+    expect(r.code).toBe(0);
+    expect(r.out.trim().split("\n")).toEqual(wanted());
+  });
+
+  it.each([
+    ["1", "e2e-db-bai-db-1/bai-db-1.json"],
+    ["2", "e2e-db-cach-ly-bai-db/bai-db-2.json"],
+  ])("half %s left no report: said, and the red test of the other half still listed", (n, path) => {
+    const d = twoHalves();
+    rmSync(join(d, path));
+    const r = sh("bash", ["db/scripts/bai-do.sh", d, "--in"]);
+    expect(r.code).toBe(0);
+    expect(r.out.trim().split("\n")).toEqual([wanted()[n === "1" ? 1 : 0]]);
+    expect(r.err).toContain(`bai-do: thieu bao cao bai-db-${n}.json`);
+  });
+
+  it("one half green, the other without a report: exit 2, never 'khong co bai do'", () => {
+    const d = tempDir("bai-do-mot-nua-");
+    mkdirSync(join(d, "e2e-db-bai-db-1"));
+    writeFileSync(
+      join(d, "e2e-db-bai-db-1/bai-db-1.json"),
+      JSON.stringify({ testResults: [{ name: vitestFile(), assertionResults: [] }] }),
+    );
+    const r = sh("bash", ["db/scripts/bai-do.sh", d]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("bai-do: thieu bao cao bai-db-2.json");
+    expect(r.out).not.toContain("khong co bai do");
+  });
+
+  it("break: a copy that knows only the whole report is caught: it finds no report at all", () => {
+    const src = readFileSync(join(ROOT, "db/scripts/bai-do.sh"), "utf8");
+    const old = src.replace("bai-db.json | bai-db-[12].json)", "bai-db.json)");
+    expect(old).not.toBe(src);
+    const d = copyWorld(() => old);
+    const r = sh("bash", [join(d, "db/scripts/bai-do.sh"), twoHalves(), "--in"], {}, d);
+    expect(r.code).toBe(2);
+    expect(r.out.trim()).toBe("bai-do: luot khong co bao cao tai duoc");
+  });
+});

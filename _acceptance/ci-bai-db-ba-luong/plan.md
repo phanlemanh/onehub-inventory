@@ -1,7 +1,7 @@
 ---
 slug: ci-bai-db-ba-luong
-plan_approved_by:
-plan_approved_at:
+plan_approved_by: Phan Le Manh
+plan_approved_at: 2026-12-23
 ---
 
 # Kế hoạch: bài cơ sở dữ liệu của CI chia làm hai phần
