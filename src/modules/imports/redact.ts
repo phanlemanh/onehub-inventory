@@ -77,7 +77,7 @@ export const NUMBER_GAP = "[^\\p{L}0-9]";
 const DIGIT_RUN = new RegExp(`(?<![0-9])(?:\\+${NUMBER_GAP}*)?[0-9](?:${NUMBER_GAP}*[0-9])*`, "gu");
 // A run from nine digits is an account; after a word that names an account, from six.
 const ACCOUNT_DIGITS = 9;
-const LABELLED_ACCOUNT_DIGITS = 6;
+export const LABELLED_ACCOUNT_DIGITS = 6;
 const ACCOUNT_LABEL = /(?:^|[^a-z])(?:stk|tk|tai khoan|account|acct|acc)(?: no| so)?\s*[:#.-]?$/u;
 // Every Unicode numeral is written in ASCII digits before a number is read, so none of them can sit between two
 // groups as a sign: a value of one digit 0-9 is that digit (the decimal digits of every script, the forms NFKC brings

@@ -27,7 +27,8 @@ chào vẫn là nguồn giá trị; sổ việc chỉ kể lại lịch sử, kh
   và tám giá trị đất, đường của hàng DT-8 kèm nguồn, mã căn); trường khác, chữ tự do và trường hàng sau thêm vào chỉ ghi
   «đã đổi».
 - Ngoại lệ duy nhất cho chữ tự do (quyết định 0100): việc «Tạo lần chào» của căn nạp từ tệp mang thêm chữ trạng thái như
-  tệp ghi, khi chữ ấy khác tên trạng thái căn nhận và luật che không thấy số điện thoại hay tên người trong ô.
+  tệp ghi, khi chữ ấy khác tên trạng thái căn nhận. Ba loại ô không
+  vào: ô luật che thấy có dữ liệu người, ô viết lại tên hay số đã bị che ở bất kỳ ô nào của tệp, và ô lỗi công thức.
 - Lần chào có trước sổ không được dựng lại việc cũ; lịch sử của nó nói «Việc trước ngày … chưa được ghi».
 
 ## Where in the code

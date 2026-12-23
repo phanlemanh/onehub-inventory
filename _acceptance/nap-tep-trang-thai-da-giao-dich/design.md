@@ -117,4 +117,5 @@ Không chạm: migration, `edit-rules.ts`, `cell-value.ts`, `import-wizard.tsx`,
   đều bị giữ khỏi lịch sử, dù phần chữ còn lại khác; khi không dòng nào viết như vậy thì tên viết thường có thể vào lịch sử.
 - Ô viết lại một phần tên mà không có họ và cũng không có tiếng xưng hô ngay trước («thử đang thuê» cạnh «Trần Văn Thử») thì
   không nhận ra. Cũng không nhận ra: họ mà luật che không có trong danh sách khi chỉ viết lại họ và tên («cao mẫu» cạnh «Cao
-  Hoàng Mẫu»), tên không dấu trùng cả hai chữ với chữ trạng thái («Dang Dat»), và «anh bán». Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với một tên đã che.
+  Hoàng Mẫu»), tên không dấu trùng cả hai chữ với chữ trạng thái («Dang Dat»), và «anh bán». Chiều ngược lại, vài ô sạch có thể mất chữ gốc vì trùng chữ với
+  một tên đã che: chữ gõ không dấu như «dat», «giao» trong ô bị che được coi là tên, nên «Lẻ, đã bán» cạnh «LE VAN MAU DA COC» không vào lịch sử.

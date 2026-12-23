@@ -9,6 +9,7 @@ import { DEALT_WORDS } from "./deal-words";
 import {
   asTheRuleReads,
   HONORIFIC_WORDS,
+  LABELLED_ACCOUNT_DIGITS,
   REDACT_MARKS,
   redactedParts,
   VIET_SURNAMES,
@@ -60,7 +61,8 @@ const STATUS_TYPED = new Set(
     .flatMap(wordsOf)
     .map((w) => w.typed),
 );
-const STATUS_PLAIN = new Set(
+/** Every word of the status vocabulary without its marks: the closed list and the labels, never a list typed here. */
+export const STATUS_PLAIN: ReadonlySet<string> = new Set(
   [...DEALT_WORDS, ...STATUS_TYPED].flatMap(wordsOf).map((w) => w.plain),
 );
 const isStatusWord = (w: Word) =>
@@ -88,12 +90,19 @@ const isMiddle = (w: Word | undefined) =>
 
 /**
  * The words of the name that follow a surname. The word right after a surname or a middle name is the person's, even one
- * a status is made of («Nguyễn Văn Giao»); past it, only the words no status is made of are.
+ * a status is made of («Nguyễn Văn Giao»), and so is the last word of the run. Past it, only the marks of a status word
+ * tell it from a name: «Dat» typed without them is «Đạt» as well as «đặt», so it counts as the name.
  */
 const nameAfter = (words: readonly Word[]): Word[] =>
   words.filter((w, i) => {
     const before = words[i - 1];
-    return !isStatusWord(w) || !before || isMiddle(before) || SURNAMES.has(before.plain);
+    return (
+      !isSurelyStatus(w) ||
+      i === words.length - 1 ||
+      !before ||
+      isMiddle(before) ||
+      SURNAMES.has(before.plain)
+    );
   });
 
 /**
@@ -218,7 +227,7 @@ export function heldRowsOf(cells: readonly string[], others: Iterable<string> = 
     distinct.filter((raw) => isMasked(raw) || twin(raw) || writesAgain(raw, own, true)),
   );
   // Only a cell with a word no status is made of can name anybody: most files have none, and then no other column is
-  // read. A text of another column is redacted only when it shares one of those words.
+  // read. A text of another column is redacted only when it shares one of those words, or may hold the same number.
   const open = distinct.filter((raw) => !held.has(raw));
   const shared = new Set(
     open.flatMap((raw) =>
@@ -228,8 +237,11 @@ export function heldRowsOf(cells: readonly string[], others: Iterable<string> = 
     ),
   );
   if (shared.size > 0) {
-    const near = [...new Set(others)].filter((raw) =>
-      wordsOf(raw).some((w) => shared.has(w.plain)),
+    // A number may be grouped another way there («123 456», «123456»): it shares no word, only its digits.
+    const isNumbered = (raw: string) => digitsOf(raw).length >= LABELLED_ACCOUNT_DIGITS;
+    const hasNumber = open.some(isNumbered);
+    const near = [...new Set(others)].filter(
+      (raw) => wordsOf(raw).some((w) => shared.has(w.plain)) || (hasNumber && isNumbered(raw)),
     );
     const theirs = maskedRunsOf(near);
     for (const raw of open) if (writesAgain(raw, theirs, false)) held.add(raw);

@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LABELS } from "@/generated/labels";
-import { fold } from "@/modules/company-config";
+import { fold, label } from "@/modules/company-config";
 import { SessionRoles } from "@/modules/identity/ui";
 import {
   cellKey,
@@ -25,8 +25,9 @@ import { DEALT_WORDS, saysDealt } from "@/modules/imports/deal-words";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { redactCell, redactedParts } from "@/modules/imports/redact";
 import { statusGroupsOf } from "@/modules/imports/status-questions";
-import { DEALT_AS_TYPED, holdsMasked } from "@/modules/imports/status-written";
+import { DEALT_AS_TYPED, holdsMasked, STATUS_PLAIN } from "@/modules/imports/status-written";
 import { writtenValueOf } from "@/modules/imports/table";
+import { VALUE_CONCEPTS } from "@/modules/imports/targets";
 import { ImportWizard } from "@/modules/imports/ui";
 import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 import { createListings, type NewListing } from "@/modules/listings/create";
@@ -327,19 +328,94 @@ describe("AC-3 · a name masked on one row is held back wherever the column writ
     ]);
   });
 
+  // The whole class round 2 found one member of: a given name that, typed with no marks, reads as a word a status is made
+  // of («Dat» is «Đạt» and «đặt»). The words are the rule's own vocabulary, so a status word added later is covered here
+  // by itself. Every such word × what stands before it × how the person is written again.
+  describe("a given name that reads as a status word", () => {
+    const WORDS = [...STATUS_PLAIN];
+    const title = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+    const BEFORE = ["Nguyen Tien", "Tran Quoc", "Le Thanh", "Pham Ngoc", "Nguyen Van", "Vu"];
+    const masked = BEFORE.flatMap((b) =>
+      WORDS.flatMap((w) => {
+        const name = `${b} ${title(w)}`;
+        return [`${name} da coc`, `Dang thue, ${name}`, `${name} da coc`.toUpperCase()].map(
+          (first) => ({ first, surname: b.split(" ")[0]!.toLowerCase(), w }),
+        );
+      }),
+    );
+
+    it("the table is the whole closed list", () => {
+      expect(WORDS).toEqual(expect.arrayContaining(["dat", "giao", "dang", "cho", "tam", "han"]));
+      const labels = Object.values(VALUE_CONCEPTS["Listing.standardStatus"]!).map((c) => label(c));
+      const vocabulary = [...DEALT_WORDS, ...labels].flatMap((t) => fold(t).split(" "));
+      expect(new Set(WORDS)).toEqual(new Set(vocabulary));
+      expect(masked).toHaveLength(6 * 3 * WORDS.length);
+      expect(masked.every((m) => holdsMasked(m.first))).toBe(true);
+    });
+
+    it("is that person again after a surname or an honorific, in the column and from another column", () => {
+      const leaks = masked.flatMap(({ first, surname, w }) =>
+        [
+          `anh ${w} dang thue`,
+          `da coc, chi ${w}`,
+          `${surname} ${w} dang thue`,
+          `Dang thue (a.${w})`,
+          `dang ban, goi  ${surname}\u00a0${w}?`,
+          `đang thuê - ông ${w}`.normalize("NFD"),
+          `đã cọc ${title(surname)}_${w}`,
+        ].flatMap((again) => {
+          const here = heldIn([again, first]).includes(again);
+          const t = mark([CODE, STATUS, "Chủ nhà"], [["A-1", again, first]]);
+          const there = t.columns[1]!.facts?.twinRows?.includes(0) === true;
+          return here && there ? [] : [[first, again, here, there]];
+        }),
+      );
+      expect(leaks, "personal data reached the history").toEqual([]);
+    });
+
+    it("takes no status typed with its marks, and no short one typed without", () => {
+      const plain = ["Đã cọc", "Đặt cọc", "Đang thuê", "Đang bán", "Đang giao dịch", "Cho thuê"];
+      const bare = ["da coc", "dat coc", "dang thue", "dang ban", "cho thue"];
+      for (const { first } of masked)
+        expect([first, heldIn([...plain, ...bare, first])], "the word of the file is lost").toEqual(
+          [first, [first]],
+        );
+    });
+  });
+
+  it("an account of another column is the same number however its digits are grouped", () => {
+    for (const [note, again] of [
+      ["STK 123456", "Đã cọc 123 456"],
+      ["STK 123.456.78", "Đã cọc 12345678"],
+      ["stk: 1234-567", "đang thuê (1234567)"],
+    ] as const) {
+      const t = mark(
+        [CODE, STATUS, "Ghi chú"],
+        [
+          ["A-1", again, note],
+          ["A-2", "Đã cọc 12/2026", ""],
+        ],
+      );
+      expect([again, t.columns[1]!.facts?.twinRows], "personal data reached the history").toEqual([
+        again,
+        [0],
+      ]);
+    }
+  });
+
+  // What the rule masks is written here by hand, so a rule that stops masking one of them is seen.
   it.each([
-    "DANG THUE",
-    "Dang Giao Dich",
-    "DANG BAN",
-    "Đặng Văn Mẫu đã cọc",
-    "Anh Đạt đã cọc",
-    "Chị Tâm",
-  ])("«%s» in the column holds back no status typed with its marks", (masked) => {
+    ["DANG THUE", true],
+    ["Dang Giao Dich", true],
+    ["DANG BAN", true],
+    ["Đặng Văn Mẫu đã cọc", true],
+    ["Anh Đạt đã cọc", true],
+    ["Chị Tâm", true],
+  ])("«%s» in the column holds back no status typed with its marks", (masked, isMasked) => {
     const plain = ["Đã cọc", "Đặt cọc", "Đang thuê", "Đang bán", "Đang giao dịch", "Tạm ngừng"];
     const more = ["Đang thuê văn phòng", "Đã đặt cọc", "Chưa đủ để rao", "Ngừng hẳn"];
-    expect(heldIn([...plain, ...more, masked]), "the word of the file is lost").toEqual(
-      holdsMasked(masked) ? [masked] : [],
-    );
+    expect(holdsMasked(masked)).toBe(isMasked);
+    expect(heldIn([...plain, ...more, masked]), "the word of the file is lost").toEqual([masked]);
   });
 
   it("the dealt words with their marks are the words of the closed list, and no other", () => {
@@ -376,6 +452,18 @@ describe("AC-3 · a name masked on one row is held back wherever the column writ
       if (read.ok) for (const c of [...read.headers, ...read.rows.flat()]) cells.add(c);
     }
     expect(cells.size).toBeGreaterThan(1000);
+    // Written by hand: redactCell is these parts put together, so it alone could not say they are right.
+    for (const [cell, leaves, was] of [
+      ["Đã cọc chị Nguyễn Thị Mẫu", "Đã cọc chị [Tên]", ["Nguyễn Thị Mẫu"]],
+      ["TRẦN VĂN THỬ ĐÃ CỌC", "[Tên]", ["TRẦN VĂN THỬ ĐÃ CỌC"]],
+      ["Đã thuê, stk 123456", "Đã thuê, stk [STK]", ["123456"]],
+      ["gọi 0900 000 012 gặp anh Mẫu", "gọi [SĐT] gặp anh [Tên]", ["0900 000 012", "Mẫu"]],
+      ["Đã cọc đợt 1", "Đã cọc đợt 1", []],
+    ] as const) {
+      const parts = redactedParts(cell);
+      expect(parts.map((p) => p.text).join(""), "the rule masks another stretch").toBe(leaves);
+      expect(parts.flatMap((p) => (p.was === undefined ? [] : [p.was]))).toEqual(was);
+    }
     let masked = 0;
     for (const c of cells) {
       const parts = redactedParts(c);
