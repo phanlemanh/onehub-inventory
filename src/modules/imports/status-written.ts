@@ -49,7 +49,7 @@ const isHonorific = (w: Word | undefined) => w !== undefined && HONORIFICS.has(w
 export const DEALT_AS_TYPED = "đã cọc rồi đặt đang giao dịch thuê cho bán off market deposit sold";
 /**
  * The words status cells are made of. In a cell typed in capitals the rule masks the name and the words after it as one
- * run («TRẦN VĂN THỬ ĐÃ CỌC»); these words are no part of the name, or every «Đã cọc» of the file would be held back.
+ * run («TRẦN VĂN THỬ ĐÃ CỌC»); these words are no part of the name, or every dealt cell of the file would be held back.
  * With its marks a word is judged as typed: «Đạt» is a person, «đặt» is a deposit.
  */
 const STATUS_TYPED = new Set(

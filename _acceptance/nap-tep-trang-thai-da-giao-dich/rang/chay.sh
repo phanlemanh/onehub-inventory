@@ -2,6 +2,7 @@
 # Commands of the record nap-tep-trang-thai-da-giao-dich (row NT-S), one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh <E-id | anh>
 # E2, E4, E5, E6, E7, E8, E13 and `anh` need this record's lane first: make db-up DB_LANE=c DB_PORT=5581.
+# Never two of them at once on a new Postgres: both create the shared roles, and one dies of a duplicate key.
 # No command calls the real API. The red direction of each: rang/hai-chieu.mjs.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
