@@ -145,7 +145,7 @@ trống tới khi có hàng cho danh mục nhận nó. Loại đường và bề
 | ST-inventory-error | inventory | Câu lỗi và nút tải lại, như hôm nay | Tải lại |
 | ST-inventory-no-results | inventory | Không dòng nào khớp bộ lọc, kèm chip đang lọc | Bỏ bớt lọc |
 | ST-inventory-dang-loc | inventory | Mở phân khu không có dãy: chip Dự án và Phân khu, chỉ căn của phân khu ấy | Đọc, bỏ chip, mở nơi khác |
-| ST-inventory-ho-so-khe-da-dien | inventory | Hồ sơ căn không dãy: mã trọn ở tựa, đủ trường thấp tầng, không dòng Dãy | Đọc, sửa, gọi chủ |
+| ST-inventory-ho-so-khe-da-dien | inventory | Hồ sơ căn không dãy: mã ở tựa (trên điện thoại một dòng, cắt «…» khi dài), đủ trường thấp tầng, không dòng Dãy | Đọc, sửa, gọi chủ |
 | ST-inventory-ho-so-goi-so-gia-trong | inventory | «Căn này không thuộc dãy nào nên chưa có căn để so» | Ghi giá đáy như thường |
 | ST-inventory-dien-thoai | inventory | Thẻ căn: mã trọn, dưới là phân khu hoặc dự án, không gạch thừa | Bấm thẻ mở hồ sơ |
 <!-- UX-STATE-TABLE>>> -->
