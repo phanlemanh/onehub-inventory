@@ -50,3 +50,42 @@ wall: 6681s
 - **claude-haiku-5-5**: 18 agent · 110 calls · out 112,407 · in 220 · cache_read 3,707,630 · cache_create 666,926
 - **claude-opus-5-6**: 3 agent · 29 calls · out 48,160 · in 58 · cache_read 3,389,124 · cache_create 598,749
 - **claude-sonnet-5-6**: 6 agent · 23 calls · out 38,978 · in 46 · cache_read 1,062,997 · cache_create 370,754
+### S4 round 2 — wf_7e754a29-e36 (19 agent, 131,018 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 30 | 31,403 | 60 | 1,362,315 | 2844 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 23 | 23,812 | 46 | 987,878 | 2152 |
+| synthesize:report | claude-sonnet-5-6 | 11 | 11,335 | 22 | 872,623 | 74 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 8 | 10,442 | 16 | 232,101 | 627 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 8 | 9,967 | 16 | 231,010 | 614 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 8 | 9,021 | 16 | 234,401 | 603 |
+| review:measurement | claude-opus-5-6 | 6 | 7,458 | 12 | 355,134 | 72 |
+| ui:E10 | claude-sonnet-5-6 | 8 | 7,176 | 16 | 697,668 | 50 |
+| review:bugs | claude-opus-5-6 | 5 | 4,711 | 10 | 262,692 | 50 |
+| review:conventions | claude-opus-5-6 | 5 | 3,692 | 10 | 201,111 | 45 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 3 | 3,580 | 6 | 58,766 | 109 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 2 | 2,743 | 4 | 22,325 | 13 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,635 | 4 | 25,813 | 308 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,039 | 4 | 25,817 | 12 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 720 | 4 | 25,910 | 6 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 681 | 4 | 25,905 | 6 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 611 | 4 | 21,104 | 4 |
+| machine:bash _acceptance/ma-can-khong-co-day/ran | claude-haiku-5-5 | 2 | 601 | 4 | 25,861 | 9 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 391 | 4 | 21,358 | 3 |
+
+
+wall: 6026s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 12 | 95,644 | 3,258,102 | 5944 | 04:04:52 | 05:43:57 |
+| review | 3 | 15,861 | 818,937 | 73 | 04:04:52 | 04:06:05 |
+| ui | 1 | 7,176 | 697,668 | 50 | 04:04:52 | 04:05:42 |
+| chep-anh | 1 | 611 | 21,104 | 4 | 05:43:57 | 05:44:01 |
+| capture | 1 | 391 | 21,358 | 3 | 05:44:01 | 05:44:05 |
+| synthesize | 1 | 11,335 | 872,623 | 74 | 05:44:05 | 05:45:18 |
+
+- **claude-haiku-5-5**: 13 agent · 94 calls · out 96,255 · in 188 · cache_read 3,279,206 · cache_create 454,946
+- **claude-sonnet-5-6**: 3 agent · 21 calls · out 18,902 · in 42 · cache_read 1,591,649 · cache_create 245,513
+- **claude-opus-5-6**: 3 agent · 16 calls · out 15,861 · in 32 · cache_read 818,937 · cache_create 293,562
