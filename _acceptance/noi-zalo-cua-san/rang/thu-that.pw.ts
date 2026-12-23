@@ -9,6 +9,7 @@ import { dirname, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import pg from "pg";
 
+import { formatTime } from "../../../src/lib/format";
 import { DB_URL } from "../../../playwright.db.config";
 import { signInWithCode } from "../../../tests/e2e-db/dang-nhap-vai";
 import { eventsOf } from "./nhat-ky.mjs";
@@ -107,17 +108,16 @@ test(REHEARSAL ? `diễn lại: ${REHEARSAL}` : "thử thật", async ({ page, c
     );
     // The time counts from before the message leaves, so it is never shorter than the truth.
     const sent = Date.now();
-    const before = await rowOf(page, "last-message").innerText();
     note("message-sent", "person", new Date(sent));
     if (REHEARSAL && !without("tin")) w.zalo.message({ text: "x" });
     await page.bringToFront();
     await until(
       async () => {
         await sleep(250);
-        const row = rowOf(page, "last-message");
         const last = (await w.row())?.["last_message_at"] as Date | null | undefined;
-        // A message that came before this one does not count.
-        return !!last && last.getTime() >= sent - 1_000 && (await row.innerText()) !== before;
+        // A message that came before this one does not count; the screen must say the minute of this one.
+        if (!last || last.getTime() < sent - 1_000) return false;
+        return (await rowOf(page, "last-message").innerText()).includes(formatTime(last));
       },
       "the page never showed the message",
       60_000,
