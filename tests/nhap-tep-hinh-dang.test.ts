@@ -175,7 +175,14 @@ describe("doc-dung-hinh-dang (E1)", () => {
       ),
       "qua-tran.xlsx",
     );
-    expect(t).toEqual({ ok: false, problem: "too-many-rows" });
+    expect(t).toEqual({
+      ok: false,
+      problem: "too-many-rows",
+      long: [
+        { name: "A", rows: 5001, exact: true },
+        { name: "B", rows: 6000, exact: true },
+      ],
+    });
   });
 
   it("(6) the header on the first row with a value: row 0 and the table tableOf gave", async () => {
