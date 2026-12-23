@@ -6,7 +6,9 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
 screens: []
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-23
 design_doc: _acceptance/can-moi-nap-tu-khop/design.md
 ---
 
