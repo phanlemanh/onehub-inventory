@@ -18,6 +18,7 @@ import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, sureMeasure } from "./guess";
+import type { ContextProject } from "./file-context";
 
 import {
   HEADER_DICTIONARY,
@@ -115,8 +116,15 @@ export interface ColumnChoice {
 }
 
 export type UnitFound =
-  | { kind: "catalog"; via: "company" | "catalog" | "reader"; unitKeys: string[] }
-  | { kind: "pending"; pendingUnitId: string }
+  | {
+      kind: "catalog";
+      via: "company" | "catalog" | "reader";
+      unitKeys: string[];
+      /** Row NT-D: the project of the one unit found. */
+      project?: ContextProject;
+    }
+  /** With a project: the one the waiting unit already stands in. */
+  | { kind: "pending"; pendingUnitId: string; project?: ContextProject }
   | { kind: "none" };
 
 export type UnitChoice =

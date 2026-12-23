@@ -118,6 +118,13 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
 
+- Bối cảnh của tệp (hàng NT-D): người chốt một lần dự án, phân khu, loại hình và đơn vị giá mà máy đã đoán sẵn; danh sách ấy
+  (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
+  Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
+  (`src/modules/imports/file-context.ts`, `group-rows.ts`).
+- Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
+  sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
+
 ## Where in the code
 
 `src/modules/imports/` (luật dấu, lưu lần nhập, cửa `/api/v1/imports`; ghép mã căn ở `compose.ts`, mượn tên cột ở `shape.ts`), bảng `import_runs` ở migration 015, dấu vân
@@ -150,3 +157,6 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
+- 2026-12-22 — Hàng NT-D «Nạp tệp theo bối cảnh và máy bổ sung» (`_acceptance/nap-tep-boi-canh-va-bo-sung/`): hai khối người trả
+  lời một lần, dòng tiêu đề nhóm, nhiều dự án một tệp, đơn vị giá của tệp, nguồn «Máy bổ sung»; quyết định
+  [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
