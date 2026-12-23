@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, config]
 screens: [inventory, company-layer]
-status: implemented
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 design_doc: _acceptance/ma-can-khong-co-day/design.md
@@ -111,3 +111,11 @@ Quét bằng `morphological-scan`, khuôn entity-feature trên thực thể Unit
 - Kho chưa có trang khách; AC-9 đo phần chép và gửi đang có, dùng cùng cửa dữ liệu công khai.
 - Đổi ontology: `Unit.buildingKey` và `Unit.buildingName` hết bắt buộc, thêm luật `unit-without-row`.
 - E9 và E10 đo trên dữ liệu mẫu; chưa có danh mục thật để thử.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-23:
+  - Ngoài-1: Ghi chú trong thay đổi cơ sở dữ liệu trỏ tới trang quyết định 0092 chưa có trong kho; người bảo trì chưa đọc được lý do mỗi sàn chỉ chạy một lượt khớp căn tại một thời điểm.
+  - Ngoài-2: Khi sàn đang bận khớp căn, người thêm căn, sửa hồ sơ, khớp hay gán dự án có thể chờ lâu rồi nhận câu báo máy chủ lỗi, không biết chỉ cần bấm lại sau.
+  - Ngoài-3: Khi sàn đặt mã riêng cho căn không dãy, tóm tắt lần nạp và nhật ký có thể gọi căn bằng mã khác mã trên Bảng hàng.
+  - Ngoài-4: Một phần bài kiểm nhóm của căn chờ khớp dùng dữ liệu mà hệ thống thật không tạo ra, nên chưa chứng tỏ chắc người dùng thấy đúng nhóm.
+  - Ngoài-5: Phép kiểm chống việc căn không dãy biến mất khỏi kết quả chỉ bắt được một cách viết truy vấn.
+  - Ngoài-6: Bài kiểm phần gửi khách trên cơ sở dữ liệu chỉ soát mã căn, chưa soát số căn; số căn mới soát ở một căn mẫu.
+  - Ngoài-7: Một ca phá thử của gợi ý tìm kiếm chưa chứng minh chắc bài đỏ đúng vì lỗi dấu ngăn thừa.
