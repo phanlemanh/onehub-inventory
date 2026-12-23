@@ -35,6 +35,8 @@ const run = spawnSync(
       DB_LANE: process.env.DB_LANE ?? "v",
       DB_PORT: process.env.DB_PORT ?? "5593",
       ZALO_RANG: "thu-that.pw.ts",
+      // This run writes into the record on purpose (tests/e2e-db/canh-ho-so.ts).
+      ZALO_THU_CHUP: "1",
     },
   },
 );
