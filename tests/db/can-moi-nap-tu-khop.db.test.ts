@@ -499,9 +499,11 @@ describe("E4 · undoing the import takes its match back", () => {
   const CODE = "LK09-01";
   type Seen = Awaited<ReturnType<Office["seen"]>>;
   type Records = Record<string, { listings: { number: number; standardStatus: string }[] }>;
-  /** The same view without the closed listings of each record, and so without the place each listing has among them. */
+  type Rows = { "Listing.standardStatus": string }[];
+  /** The same view without the closed listings, and so without the place each listing of a record has among them. */
   const openOnly = (seen: Seen) => ({
     ...seen,
+    grid: (seen.grid as Rows).filter((r) => r["Listing.standardStatus"] !== "Closed"),
     records: Object.values(seen.records as Records).map((r) => ({
       ...r,
       listings: r.listings
@@ -549,10 +551,15 @@ describe("E4 · undoing the import takes its match back", () => {
       await only.house("mau-song", CODE);
       await only.load(first ? sheetOf([CODE], SONG, "6,3 tỷ") : sheetOf([CODE]));
       if (!first) await only.close(CODE);
-      expect(
-        first ? openOnly(await o.seen()) : await o.seen(),
-        "an undo left another state",
-      ).toEqual(first ? openOnly(await only.seen()) : await only.seen());
+      const [now, wanted] = [await o.seen(), await only.seen()];
+      if (first) {
+        const left = openOnly(now);
+        expect(
+          (now.grid as Rows).length - left.grid.length,
+          "more than the closed one left out",
+        ).toBe(1);
+        expect(left, "an undo left another state").toEqual(openOnly(wanted));
+      } else expect(now, "an undo left another state").toEqual(wanted);
     },
     120_000,
   );
