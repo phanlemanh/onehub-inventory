@@ -146,7 +146,7 @@ describe("luu-lan-nhap", () => {
     expect(c.texts.at(-1)).toContain("update import_runs set status = 'undone'");
     expect(c.texts.filter((s) => s.includes("update company_pending_units"))).toHaveLength(1);
     // Before anything it writes, so that no two people wait for each other (row NT-D).
-    const locked = c.texts.findIndex((s) => s.includes("pg_advisory_xact_lock"));
+    const locked = c.texts.findIndex((s) => s.startsWith("set local lock_timeout"));
     const written = c.texts.findIndex((s) => /^\s*(update|delete|insert)\b/i.test(s));
     expect(locked, "an undo writes before it takes the lock").toBeGreaterThan(-1);
     expect(locked, "an undo writes before it takes the lock").toBeLessThan(written);

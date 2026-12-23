@@ -39,7 +39,7 @@ mô tả mẫu 09/12 ở issue #243.
   dự án, phân khu và loại hình đã chốt, ở cả tệp dài hơn một lượt ghi; đổi dự án rồi «Quay lại» và «Tiếp» thì số trên màn tính
   lại theo dự án mới; hoàn tác thì các căn ấy rời Bảng hàng như hôm nay; để trống cả bốn điều thì tệp vào y như hôm nay.
 - AC-3 (cross-layer): Given một người của sàn đã nạp xong một tệp có bối cảnh, When người khác của sàn nạp tệp sau mà tệp không nói dự án, Then khối điền sẵn theo lần trước và ghi nguồn «vùng làm việc»; tệp sau tự nói dự án khác thì lời của tệp thắng; sàn chỉ
-  có một dự án mà nhiều phân khu thì vẫn điền sẵn dự án; sàn đã nạp cho nhiều dự án thì điền dự án gần nhất và hỏi; hoàn tác thì
+  có một dự án thì vẫn điền sẵn dự án và hỏi; sàn đã nạp cho nhiều dự án thì điền dự án gần nhất và hỏi; hoàn tác thì
   chỉ quên điều mà không lần nạp nào còn sống nói; nạp dở thì chưa nhớ.
 - AC-4 (cross-layer): Given giữa bảng có dòng tiêu đề nhóm (một ô chữ, không có mã căn, kể cả ô gộp), When xem trước và áp, Then dòng ấy
   không thành căn, màn nói có bao nhiêu dòng như thế, và dự án, phân khu hay loại hình mà nó ghi áp cho các dòng dưới, kể cả khi
@@ -49,8 +49,9 @@ mô tả mẫu 09/12 ở issue #243.
 - AC-5 (cross-layer): Given một tệp có nhiều dự án, theo trang, theo một cột, hay theo dòng nhóm, When chốt và áp, Then mỗi căn mang đúng
   dự án của mình, chỗ nói hẹp hơn thắng chỗ nói rộng hơn mà không hỏi; căn chờ khớp đã có mà chưa có dự án thì nhận dự án ấy; căn đã ở một dự
   án khác thì dòng ấy là «Cần người», căn giữ dự án cũ và hai căn không bị gộp.
-- AC-6 (cross-layer): Given cột giá ghi số trần, When Đầu chủ để hoặc đổi đơn vị giá ở khối bối cảnh, Then mọi giá trần đọc theo tỷ, triệu hay đồng đã
-  chọn, ô tự ghi đơn vị thì theo đơn vị của ô; chọn «Triệu đồng mỗi m²» thì ô giá là «Cần người», máy không tự nhân; máy đoán
+- AC-6 (cross-layer): Given cột giá ghi số trần, When Đầu chủ chọn đơn vị giá ở khối bối cảnh, Then mọi giá trần đọc theo đơn vị ấy; khi chưa
+  ai chọn thì máy chỉ tự đặt đơn vị cho cột giá mà mọi từ trong tiêu đề đều đã biết, và số trần chỉ thành giá khi giá từ 1 đến 100
+  tỷ; ngoài ra ô là «Cần người»; ô tự ghi đơn vị thì theo đơn vị của ô; chọn «Triệu đồng mỗi m²» thì ô giá là «Cần người», máy không tự nhân; máy đoán
   tỷ khi phần lớn giá nằm trong 1–100 như hôm nay; giá ghi vào Bảng hàng bằng đúng giá đã thấy ở Xem trước, ở mọi lượt ghi.
 - AC-7 (cross-layer): Given tệp không có một trường mà bối cảnh hay chính tệp cho biết, When tới bước Ghép cột, Then khối «Tệp không có, máy
   bổ sung theo chuẩn» nói trường, giá trị, bao nhiêu ô trống và lấy từ đâu; bấm «Để trống» thì trường ấy không được điền; ô được
@@ -171,6 +172,21 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 - Lần nạp có từ trước hàng này không ghi lời của nó. Hoàn tác không coi đó là «không ai nói»: dự án của căn giữ nguyên.
 - Luật `pending-unit-matches-once` của `PendingUnit` ở `ontology/` thêm một câu về hoàn tác lần nạp.
 
+- **Chữ của chủ kho ngày 23/12** ở thẻ `loi-ra-vong-4.html` (h-20261222T225925Z-219): «Lối ra NT-D vòng 4: 1 ; dự án lần trước: c».
+  AC-3 và AC-6 mang câu mới của thẻ ấy. Chủ kho cũng nhận hành vi mới khi sàn đang bận:
+  - Ai nạp tệp hay hoàn tác lúc sàn có lần nạp khác chạy thì đợi tối đa 60 giây, rồi màn nói sàn đang bận; bấm tiếp thì đi từ đúng bước ấy.
+  - Ai thêm căn, gán dự án, khớp căn hay đổi dự án trong hồ sơ thì đợi tối đa khoảng 40 giây rồi được báo; không ghi gì. Trong lúc đợi,
+    chỗ bấm nói «Đang lưu…» hay «Đang khớp…» và không nhận bấm lần hai.
+- **Vá sau thẻ ấy, 23/12:** chuyển một tin sang căn khác đúng lúc có lượt khớp thì căn ấy thành hai lần chào mở (máy MacBook tìm ra khi đọc
+  mã, dựng lại được 4/4 cảnh). Cửa chuyển tin nay đợi như các cửa trên, nên người bấm cũng có thể được báo bận. Nút «Hoàn tác» và «Thử lại»
+  nói «Đang hoàn tác…» và không nhận bấm lần hai. Không câu tiêu chí nào đổi: AC-5 đã đòi một căn một lần chào mở.
+- Giới hạn đã biết, chủ kho đã đọc ở thẻ ấy:
+  - Tiêu đề cột giá có từ máy chưa biết thì mỗi tệp hỏi đơn vị một lần, kể cả vài tiêu đề đã ghi đủ đơn vị như «Giá (ĐVT: tỷ)».
+  - Người chọn nhầm cột thuế, phí có chữ «gồm», «chưa», «đã» làm cột giá thì ô 2 thành 2 tỷ mà không hỏi; bản đang chạy hỏi ở ca này.
+  - Số trần từ một triệu trở lên đọc là đồng, kể cả dưới «$» hay «nghìn đồng»; bản đang chạy cũng vậy.
+  - Mở một tệp khoảng 5.000 dòng thì khoảng một nửa số lượt bấm của năm người cùng sàn có thể bị báo bận. Các hạn chờ là tạm, chốt sau khi đo
+    trên bản thử.
+
 ### Bài cũ đổi
 
 | Tệp | Câu so cũ | Câu so mới | Vì sao |
@@ -184,5 +200,6 @@ Quét hình thái trên bốn trục; phần cắt ở Out of scope.
 | `tests/db/xoa-du-lieu-khong-sot.db.test.ts` | không có dòng cũ nào đổi | thêm `company_work_areas` vào danh sách bảng phải quét | bảng mới có `company_id` |
 | `tests/nhap-excel-luu.test.ts` | không có dòng cũ nào đổi | thêm một câu trả lời rỗng cho câu xin khoá, và hai câu so: khoá đứng trước lần ghi đầu tiên của một lượt gỡ | cơ sở dữ liệu giả của ca trả lời theo thứ tự câu hỏi, nay có thêm câu xin khoá |
 | `tests/db/du-an-cho-khop.db.test.ts` | giữa lúc máy đang khớp căn, một người gán căn ấy sang dự án khác qua cửa gán thì lời gán thắng | **hành vi đã ký bị đổi:** cửa gán nay đợi lượt khớp, nên lời gán không đổi căn vừa khớp. Ca ghi thẳng vào cơ sở dữ liệu thay cho gọi cửa; mọi câu so giữ nguyên. Việc đợi có ca riêng ở `tests/db/nap-tep-boi-canh.db.test.ts` (E6) | mỗi lúc một sàn chỉ một lượt khớp, mà gán vào dự án của danh mục cũng là một lượt khớp |
+| `tests/e2e-db/nhap-excel.spec.ts` | sau khi bấm «Tiếp», chờ thấy tên bước ở đâu đó trên màn | chờ đúng thẻ của bước ấy được chọn: chặt hơn, không đổi đáp án nào | tên bước luôn có trên màn, nên bài cũ không chờ gì; chủ kho đọc ở thẻ «Lối ra» ngày 23/12 |
 | `tests/support/customer-output.ts` | mọi thông tin nội bộ của tin và của căn: đổi giá trị thì phần khách nhận y nguyên | **bài đã ký bị nới ở một ô, chủ kho cho phép 22/12:** nguồn của loại hình được chọn giữa loại hình của tin và của danh mục, không được đổi gì khác; mọi ô còn lại đo như cũ. Không ca cũ nào bị bớt; thêm 35 ca ở `tests/do-dau-ra-trang-khach.test.ts` | Hỏi-4: loại hình do máy bổ sung nhường danh mục |
 | `tests/lop-rieng-ontology.test.ts` | bộ đọc migration chỉ thấy cột đầu của mỗi lệnh `alter table` | thấy mọi cột của một lệnh, ở cả hai hàng rào; thêm hai ca phá | 066 thêm ba cột trong một lệnh; bài đọc nhiều hơn, không nới |

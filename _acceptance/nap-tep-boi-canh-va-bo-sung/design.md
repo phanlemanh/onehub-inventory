@@ -73,13 +73,19 @@ tầng là nhập từ tệp, vì con số nằm trong chữ của tệp. Giá t
 chưa trả lời thì để trống. Hướng, diện tích và giá không bao giờ do máy bổ sung.
 
 **6. Đơn vị giá.** Bối cảnh nói cách đọc số trần trong cột giá: tỷ, triệu hay đồng. «Triệu/m²» thì ô giá mang dấu «cần
-người», máy không tự nhân với diện tích, cùng tinh thần `GT4` «không tự chia».
+người», máy không tự nhân với diện tích, cùng tinh thần `GT4` «không tự chia». Khi chưa ai chọn, máy chỉ tự đặt đơn vị nếu biết hết
+mọi từ của tiêu đề (`readPriceHeader`, một luật cho cả khối bối cảnh lẫn cột giá), và số trần chỉ thành giá từ 1 đến 100 tỷ. Đơn vị
+đoán từ cột giá chào không dùng cho cột giá chốt.
 
 **7. Vùng làm việc.** Bảng `company_work_areas`, khoá sàn, cách ly theo dòng, qua một cửa `withCompany`. Ghi khi lần nhập xong,
 mỗi cặp dự án và phân khu một dòng, kèm lúc dùng gần nhất. Lần sau đoán theo từng điều: các vùng cùng một dự án thì điền dự án
-ấy, phân khu chỉ điền khi có một; nhiều dự án thì điền sẵn dự án dùng gần nhất và hỏi. Hoàn tác thì vùng chỉ gỡ khi không lần
+ấy, phân khu chỉ điền khi có một; nhiều dự án thì điền sẵn dự án dùng gần nhất; cả hai đều hỏi (chủ kho chọn 23/12). Hoàn tác thì vùng chỉ gỡ khi không lần
 nạp nào còn sống dùng nó; còn thì về theo lần gần nhất còn lại. Giá phải trả: sàn đã chuyển hẳn sang dự án khác vẫn bị hỏi một
 chạm ở tệp không ghi dự án, cho tới khi có màn gỡ vùng cũ (để hàng sau).
+
+**8. Khoá khớp căn.** Mỗi sàn một lượt khớp một lúc (`company-config/match-hold.ts`), để hai lần nạp không cùng tạo hai lần chào cho
+một căn. Mọi sàn dùng chung mười kết nối, nên người đợi phải có hạn: tối đa hai chỗ đợi mỗi sàn, ba chỗ mỗi máy chủ; ai không có chỗ
+thì trả kết nối và thử lại. Nút khớp căn tra mã trước, giữ khoá sau.
 
 ## Dữ liệu — migration 066
 

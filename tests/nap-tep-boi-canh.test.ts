@@ -173,15 +173,15 @@ describe("file context guess", () => {
     expect(sheet.map((l) => l.mark)).toEqual(["fixed"]);
   });
 
-  it("the file beats the company's work areas, and one project of them needs no question", () => {
+  it("the file beats the company's work areas, and even one project of them is asked", () => {
     expect(
       project("tep-thang-vung")[0]?.contexts[0]?.project?.name,
       "work area beat the file name",
     ).toBe("Khu đô thị Đồi Mẫu");
     expect(
       project("vung-mot-du-an-ba-phan-khu").map((l) => l.mark),
-      "one project with three subdivisions still asked",
-    ).toEqual(["fixed"]);
+      "a project only the last imports name was taken without a word from anybody",
+    ).toEqual(["ask"]);
   });
 
   it("nothing is guessed from nothing", () => {

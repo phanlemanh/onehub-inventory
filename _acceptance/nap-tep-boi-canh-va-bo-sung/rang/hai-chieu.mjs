@@ -56,9 +56,11 @@ if (unseen.length > 0) {
 }
 
 const scratch = mkdtempSync(join(tmpdir(), "nt-d-hai-chieu-"));
+/** The lane chay.sh takes when none is named: a narrower command of a break does not go through it. */
+const LANE = { DATABASE_URL: "", NO_COLOR: "1", DB_LANE: process.env.DB_LANE || "ntg", DB_PORT: process.env.DB_PORT || "5640" };
 /** E16 compares with a commit: it reads this repository's history against the copy, through an index of its own. */
 function history(tree, name) {
-  if (name !== "E16") return process.env;
+  if (name !== "E16") return { ...process.env, ...LANE };
   const git = (...a) => execFileSync("git", ["rev-parse", ...a], { cwd: ROOT, encoding: "utf8" }).trim();
   const index = join(scratch, "index");
   copyFileSync(resolve(ROOT, git("--git-path", "index")), index);
@@ -118,10 +120,14 @@ try {
       input: files.join("\0"),
     });
     const [here, there] = [join(ROOT, "node_modules"), join(tree, "node_modules")];
-    if (breaks.some((b) => b.eval === "E12")) {
+    if (breaks.some((b) => b.eval === "E12" || b.eval === "E19")) {
       cpSync(here, there, { recursive: true, verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
       // The browser run's guard asks git which files of a record changed: the copy is a repository of its own.
       execFileSync("git", ["init", "-q"], { cwd: tree });
+      // Drawn files are not in git and no browser test starts without them. Copied, not drawn again: the role table
+      // is drawn from every record, and the copy holds only some.
+      for (const f of ["component-registry.json", "intake.yaml", "role-screen-buttons.md", "screens.yaml"])
+        copyFileSync(join(ROOT, "design", f), join(tree, "design", f));
     } else symlinkSync(here, there);
     return tree;
   };

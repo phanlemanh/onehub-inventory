@@ -33,3 +33,12 @@ contract	tests/support/customer-output.ts	const [first, ...rest] = values.map((v
 contract	tests/support/customer-output.ts	outputsInLists(doors, withField(base, entity, field, v), layers, key, lists),
 contract	tests/support/customer-output.ts	);
 contract	tests/support/customer-output.ts	if (rest.some((other) => other[layer] !== first![layer]))
+contract	tests/e2e-db/nhap-excel.spec.ts	await expect(page.getByText(w, { exact: true }).first()).toBeVisible();
+ledger	src/modules/listings/add-listing.test.ts	/** The common answers: the caller is a member, the catalog has u1, nothing is open, no closed listing. */
+ledger	src/modules/listings/add-listing.test.ts	(text.includes("from company_members")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [{ name: "[Tên] 01" }], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: text.includes("from catalog_units u") && (values[0] as string[])?.includes("u1")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [UNIT_ROW], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: text.trim().startsWith("insert into")
+ledger	src/modules/listings/add-listing.test.ts	? { rows: [], rowCount: 1 }
+ledger	src/modules/listings/add-listing.test.ts	: undefined);

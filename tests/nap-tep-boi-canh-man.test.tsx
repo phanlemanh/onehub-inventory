@@ -51,6 +51,10 @@ const FILE = "Hàng SM liền kề T12.csv";
 type Body = { headers: string[]; rows: string[][]; choices: Choices; about?: FileAbout };
 let calls: { url: string; method: string; body?: Body }[] = [];
 let refuse: string | null = null;
+/** The end of the one address that answers, once, that another import of the company holds the units. */
+let busyAt: string | null = null;
+/** The step of the import that answers so instead, once. */
+let busyBatch: number | null = null;
 
 function mark(b: Body): MarkedTable {
   const base = { layer: LAYER, today: "2026-12-22", units: new Map(), listed: new Set<string>() };
@@ -63,6 +67,8 @@ function mark(b: Body): MarkedTable {
 beforeEach(() => {
   calls = [];
   refuse = null;
+  busyAt = null;
+  busyBatch = null;
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -86,12 +92,18 @@ beforeEach(() => {
     }
     const body = JSON.parse(String(init!.body)) as Body;
     calls.push({ url, method, body });
+    const step = (body as { batchNo?: number }).batchNo;
+    if ((busyAt && url.endsWith(busyAt)) || (busyBatch !== null && step === busyBatch)) {
+      busyAt = busyBatch = null;
+      return Response.json({ error: "matches-busy" }, { status: 503 });
+    }
     if (url.endsWith("/preview")) return Response.json(mark(body));
     if (url.endsWith("/suggest")) return Response.json({ suggestions: [] });
     if (url === "/api/v1/imports")
       return refuse
         ? Response.json({ error: refuse }, { status: 409 })
         : Response.json({ id: "run-1" }, { status: 201 });
+    if (url.endsWith("/undo")) return Response.json({ keptCodes: [] });
     return Response.json({ created: 5, done: true, learned: [] });
   });
 });
@@ -200,6 +212,19 @@ describe("what is this file about", () => {
     expect(input().value).toBe("");
   });
 
+  // The block makes the first step taller than a 1024 screen: «Tiếp» is pressed at its bottom, and a step opened there
+  // moved under the reader when a late guess made it longer.
+  it("a step opens at its start, forward and back", async () => {
+    await choose();
+    const page = document.documentElement;
+    page.scrollTop = 184;
+    await goOn();
+    expect(page.scrollTop, "the next step opened where the last one was left").toBe(0);
+    page.scrollTop = 120;
+    await press(screen.getByRole("button", { name: C.back }));
+    expect(page.scrollTop, "the step before opened where this one was left").toBe(0);
+  });
+
   it("another project on the way back is the one the next preview reads", async () => {
     await choose();
     await press(button(row("project"), "Đúng"));
@@ -250,6 +275,65 @@ describe("what is this file about", () => {
     await press(screen.getByRole("button", { name: /^Áp/ }));
     await waitFor(() => expect(screen.getByText(C.projectRefused)).toBeTruthy());
     expect(writes()).toHaveLength(1);
+  });
+
+  it("another import of the company at work is said in words where rows are written or taken back, and pressing again goes on", async () => {
+    const again = () => press(screen.getByRole("button", { name: C.retry }));
+    const wrong = "a busy company reads as a fault of the server";
+    await choose();
+    await press(button(row("project"), "Đúng"));
+    await goOn();
+    await press(next());
+    await press(next());
+    const apply = () => press(screen.getByRole("button", { name: /^Áp/ }));
+    busyAt = "/api/v1/imports";
+    await apply();
+    await waitFor(() => expect(screen.getByText(C.busy), wrong).toBeTruthy());
+    expect(writes()).toHaveLength(1);
+    // Pressing «Áp» again is the way on; a «Thử lại» beside these words would only read the preview again.
+    expect(screen.queryByRole("button", { name: C.retry })).toBeNull();
+    busyAt = "/batches";
+    await apply();
+    const rows = ROWS.length;
+    await waitFor(() =>
+      expect(screen.getByText(C.batchStopped(0, rows, false, true)), wrong).toBeTruthy(),
+    );
+    await press(
+      within(document.querySelector<HTMLElement>("[data-state=ghi-do-dang]")!).getByRole("button"),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: C.undo })).toBeTruthy());
+    busyAt = "/undo";
+    await press(screen.getByRole("button", { name: C.undo }));
+    await waitFor(() => expect(screen.getByText(C.undoBusy), wrong).toBeTruthy());
+    await again();
+    await waitFor(() => expect(screen.getByText(C.undone)).toBeTruthy());
+  });
+
+  it("a step refused part way keeps what is written, and goes on from that very step of the same import", async () => {
+    const many = Array.from({ length: 450 }, (_, i) => `LK9-${i + 100},"5,2 tỷ",,`);
+    await choose(FILE, [CSV.split("\n")[0], ...many].join("\n"));
+    await press(button(row("project"), "Đúng"));
+    await goOn();
+    await press(next());
+    await press(next());
+    busyBatch = 1;
+    await press(screen.getByRole("button", { name: /^Áp/ }));
+    await waitFor(() =>
+      expect(screen.getByText(C.batchStopped(200, 450, false, true))).toBeTruthy(),
+    );
+    await press(
+      within(document.querySelector<HTMLElement>("[data-state=ghi-do-dang]")!).getByRole("button"),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: C.undo })).toBeTruthy());
+    const steps = writes().map((c) => [c.url, (c.body as { batchNo?: number }).batchNo]);
+    const at = (n: number) => ["/api/v1/imports/run-1/batches", n];
+    expect(steps, "a step was skipped, or the import opened twice").toEqual([
+      ["/api/v1/imports", undefined],
+      at(0),
+      at(1),
+      at(1),
+      at(2),
+    ]);
   });
 
   it("the answer about the rows of words goes with the rest", async () => {

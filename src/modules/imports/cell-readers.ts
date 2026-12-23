@@ -164,10 +164,14 @@ export function readPriceCell(
  * A price in the unit a person said for the whole file (row NT-D, AC-6). A cell that writes its own unit is read by it. A
  * bare number under a million is counted in the unit said, from a million on it is written in full; of a price per
  * square metre no bare number is a price. «4.650» is the one price both units give (readPriceCell).
+ *
+ * A unit the machine guessed (`guessed`) reads a bare number only as a price of 1 to 100 billion, as readPriceCell does:
+ * «450» is not 450 billion until a person says so.
  */
 export function readPriceIn(
   raw: string,
   unit: PriceUnit,
+  guessed = false,
 ): { value: number; why: "price-read" | "price-billion" | "price-million" } | null {
   const bare = numberText(fold(raw));
   if (bare && unit === "MillionPerSqm") return null;
@@ -178,7 +182,8 @@ export function readPriceIn(
   const n = bare.kind === "value" ? bare.value : billions ? bare.decimal : bare.decimal * 1000;
   // The same limits as a price in full: past the ceiling, or under a million, nobody means it.
   const read = readPrice(String(Math.round(n * (billions ? BILLION : MILLION))));
-  return read.ok ? { value: read.value, why: billions ? "price-billion" : "price-million" } : null;
+  if (!read.ok || (guessed && !inRange(read.value / BILLION))) return null;
+  return { value: read.value, why: billions ? "price-billion" : "price-million" };
 }
 
 /** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */

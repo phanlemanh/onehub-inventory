@@ -382,11 +382,13 @@ function headButton(
 
 function MatchButton({ done }: { done: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
+  // An import of the company at work can keep it waiting: off, in words, and still the place the keyboard stands on.
   return (
     <Button
       size="sm"
       variant="outline"
       disabled={busy}
+      focusableWhenDisabled
       onClick={async () => {
         setBusy(true);
         try {
@@ -404,7 +406,7 @@ function MatchButton({ done }: { done: (message: string) => void }) {
         }
       }}
     >
-      {label("MatchPendingUnits")}
+      <span aria-live="polite">{busy ? C.matching : label("MatchPendingUnits")}</span>
     </Button>
   );
 }

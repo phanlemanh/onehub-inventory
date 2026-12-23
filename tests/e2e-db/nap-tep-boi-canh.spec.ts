@@ -15,6 +15,7 @@ import { label } from "../../src/modules/company-config";
 import {
   ABOUT_COPY as A,
   IMPORT_COPY as C,
+  STEP_WORDS,
   SUPPLEMENT_COPY as S,
 } from "../../src/modules/imports/ui/copy";
 
@@ -89,6 +90,8 @@ const about = (page: Page) => page.locator('[data-slot="tep-noi-ve-dau"]').first
 const supply = (page: Page) => page.locator('[data-slot="may-bo-sung"]').first();
 const line = (page: Page, id: string) => about(page).locator(`[data-line="${id}"]`);
 const next = (page: Page) => page.getByRole("button", { name: new RegExp(`^${C.next}`) });
+
+const onPhone = (info: { project: { name: string } }) => Number(info.project.name) < 768;
 
 async function openFile(page: Page, name: string, table: readonly string[][]): Promise<void> {
   await page.goto("/nhap-tep");
@@ -193,7 +196,7 @@ async function apply(page: Page): Promise<void> {
 test("AC-2 · the browser: a file settled by keyboard is applied, read back, and remembered", async ({
   browser,
 }, info) => {
-  test.skip(info.project.name === "360", "the steps are drawn from 768 px");
+  test.skip(onPhone(info), "the steps are drawn from 768 px");
   test.setTimeout(240_000);
   const w = await company(info);
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
@@ -259,12 +262,31 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
   await expect(says("Unit.propertySubType")).toContainText(SUPPLIED);
   await holds(page, "record");
 
-  // The next file says no project: the block fills in what the last import settled, and asks nothing.
+  // The next file says no project: the block fills in what the last import settled, and asks whether it is the one.
   await openFile(page, KEY.tep_sau.file, KEY.tep_sau.rows);
   await expect(line(page, "project").getByRole("combobox")).toHaveValue(KEY.can.project);
   await expect(line(page, "project")).toContainText(A.source["work-area"]);
+  await asks(about(page), 1);
+  await enter(page, line(page, "project").getByRole("button", { name: A.yes, exact: true }));
   await asks(about(page), 0);
-  await enter(page, next(page));
+  // The first step reads the file again before it changes. A person on the keyboard keeps their place meanwhile, and a
+  // second press while it reads neither reads twice nor skips a step.
+  await expect(next(page)).toBeEnabled();
+  let readings = 0;
+  await page.route("**/api/v1/imports/preview", async (route) => {
+    readings += 1;
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await next(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(next(page)).toBeDisabled();
+  await expect(next(page), "the focus is lost while the file is read").toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[1]);
+  await expect(next(page), "the focus is lost when the step changes").toBeFocused();
+  expect(readings, "a second press read the file again").toBe(1);
+  await page.unroute("**/api/v1/imports/preview");
   await expect(supply(page)).toContainText(KEY.can.project);
   await apply(page);
   await openRecord(page, await listingOf(w, KEY.tep_sau.rows[1]![0]!));
@@ -273,7 +295,7 @@ test("AC-2 · the browser: a file settled by keyboard is applied, read back, and
 });
 
 test("AC-2 · the browser: a phone is told to use a computer", async ({ browser }, info) => {
-  test.skip(info.project.name !== "360", "the phone's screen");
+  test.skip(!onPhone(info), "the phone's screen");
   const w = await company(info);
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
   await page.goto("/nhap-tep");

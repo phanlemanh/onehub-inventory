@@ -429,9 +429,9 @@
         {
           "field": "project",
           "value": "Khu đô thị Sông Mẫu",
-          "mark": "fixed",
+          "mark": "ask",
           "source": "work-area",
-          "why": "sure"
+          "why": "one-area"
         },
         {
           "field": "complex",
@@ -489,9 +489,9 @@
         {
           "field": "project",
           "value": "Khu đô thị Sông Mẫu",
-          "mark": "fixed",
+          "mark": "ask",
           "source": "work-area",
-          "why": "sure"
+          "why": "one-area"
         },
         {
           "field": "complex",
@@ -565,9 +565,9 @@
         {
           "field": "project",
           "value": "Làng Hồ Mẫu",
-          "mark": "fixed",
+          "mark": "ask",
           "source": "work-area",
-          "why": "sure"
+          "why": "one-area"
         }
       ]
     },
