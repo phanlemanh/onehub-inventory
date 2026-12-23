@@ -749,14 +749,55 @@ async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<
 /** The catalog does not have a project the company made, so its units are not looked up. */
 const lookedUp = (units: readonly StillWaiting[]) => units.filter((p) => !p.of_company);
 
-/** One pass inside the caller's transaction; `heldBack` counts the units that wait because of an open listing. */
+/** What was looked up before the company's units were taken: every unit asked about, and those the catalog has. */
+export interface LookedUpBefore {
+  asked: ReadonlySet<string>;
+  found: readonly UnitInCatalog[];
+}
+
+/**
+ * The catalog units the waiting units of a project the company made would find in a catalog project, for a link about to
+ * move them there (row DT-11). Asked before the units are taken, two or three statements each, so nobody waits for that.
+ */
+export async function lookUpForLink(
+  c: DbClient,
+  own: string,
+  subdivisionKey: string,
+): Promise<LookedUpBefore> {
+  const { rows } = await c.query(
+    `select id::text, raw_code from company_pending_units
+      where pending_subdivision_id = $1::uuid and unit_key is null and retired_at is null`,
+    [own],
+  );
+  const units = (rows as Pick<WaitingUnit, "id" | "raw_code">[]).map(({ id, raw_code }) => ({
+    id,
+    raw_code,
+    subdivision_key: subdivisionKey,
+  }));
+  return { asked: new Set(units.map((u) => u.id)), found: await findInCatalog(c, units) };
+}
+
+/**
+ * One pass inside the caller's transaction; `heldBack` counts the units that wait because of an open listing. What was
+ * looked up `before` is not looked up again; a unit that came since is.
+ */
 export async function matchPendingIn(
   c: DbClient,
   only: MatchScope | undefined,
   hold: Hold,
+  before: LookedUpBefore = { asked: new Set(), found: [] },
 ): Promise<{ matched: number; waiting: number; heldBack: number }> {
   const waiting = await waitingUnits(c, only);
-  const { matched, held } = await matchInCatalog(c, lookedUp(waiting), hold);
+  const units = lookedUp(waiting);
+  const known = await stillFound(c, before.found);
+  const late = await findInCatalog(
+    c,
+    units.filter((u) => !before.asked.has(u.id)),
+  );
+  const byId = new Map([...known, ...late].map((u) => [u.id, u]));
+  // Oldest first, as every pass writes them: of two spellings of one unit the older one takes it.
+  const found = units.flatMap((u) => byId.get(u.id) ?? []);
+  const { matched, held } = await writeMatches(c, found, hold);
   return { matched: matched.size, waiting: waiting.length - matched.size, heldBack: held };
 }
 

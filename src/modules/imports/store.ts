@@ -48,7 +48,13 @@ import {
 
 import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
-import { contextsAt, type ContextProject, type ImportContext } from "./file-context";
+import {
+  contextsAt,
+  leadingTo,
+  withLeads,
+  type ContextProject,
+  type ImportContext,
+} from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import type { Supplied } from "./supplement";
@@ -215,15 +221,17 @@ async function context(
   if (!about && !pinned) return known;
   const placed = await withProjects(c, units);
   if (pinned) return { ...known, units: placed, about: pinned };
+  const names = await readContextNames(run);
+  const read = aboutOf(about!, {
+    columns: probe.columns,
+    rows: table.rows,
+    units: placed,
+    names,
+  });
   return {
     ...known,
     units: placed,
-    about: aboutOf(about!, {
-      columns: probe.columns,
-      rows: table.rows,
-      units: placed,
-      names: await readContextNames(run),
-    }),
+    about: { ...read, contexts: withLeads(read.contexts, names) },
   };
 }
 
@@ -380,8 +388,8 @@ const choiceKey = (p: ContextProject) => JSON.stringify(p.choice);
 /**
  * The contexts an import is opened with, every project in them that a row writes settled once: a new name becomes the one
  * project it names here, so no batch makes a second. A project the company made that is linked to the catalog is pinned as
- * the company's own, so each batch asks where it leads (row DT-11). Null when a project is refused: gone since, or two of
- * one name.
+ * the company's own with where it leads now, so each batch asks where it leads by then and still knows the units of the
+ * catalog the file was opened with (row DT-11). Null when a project is refused: gone since, or two of one name.
  */
 async function settledContexts(c: Queryable, marked: MarkedTable): Promise<ImportContext[] | null> {
   const settled = new Map<string, ContextProject>();
@@ -390,8 +398,12 @@ async function settledContexts(c: Queryable, marked: MarkedTable): Promise<Impor
     if (!project || settled.has(choiceKey(project))) continue;
     const found = await resolveProject(c as never, project.choice);
     if ("problem" in found) return null;
-    const choice = "via" in found && found.via ? { pendingSubdivisionId: found.via } : found;
-    settled.set(choiceKey(project), { choice, name: project.name.trim() });
+    const own = "via" in found && found.via ? { pendingSubdivisionId: found.via } : null;
+    const said = { choice: own ?? found, name: project.name.trim() };
+    settled.set(
+      choiceKey(project),
+      own && "subdivisionKey" in found ? leadingTo(said, found.subdivisionKey) : said,
+    );
   }
   return (marked.about?.contexts ?? []).map((x) =>
     x.project ? { ...x, project: settled.get(choiceKey(x.project)) ?? x.project } : x,
@@ -415,7 +427,9 @@ async function followed(
     led,
     contexts: contexts.map((x) => {
       const now = led.get(ownOf(x) ?? "");
-      return now && x.project ? { ...x, project: { ...x.project, name: now.name } } : x;
+      if (!now || !x.project) return x;
+      const key = "subdivisionKey" in now.project ? now.project.subdivisionKey : undefined;
+      return { ...x, project: leadingTo({ ...x.project, name: now.name }, key) };
     }),
   };
 }

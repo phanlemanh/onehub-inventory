@@ -35,6 +35,11 @@ export type ContextSource =
 export interface ContextProject {
   choice: ProjectChoice;
   name: string;
+  /**
+   * The catalog projects the company's own leads to, by its link or by one name, and led to when the import opened (row
+   * DT-11). Said by the server when rows are marked, never by the browser.
+   */
+  leadsTo?: readonly string[];
 }
 
 /** One context and how far it reaches. Rows are counted in the table that was read: from ≤ row < to. */
@@ -189,6 +194,24 @@ function catalogKeyOf(choice: ProjectChoice, names: ContextNames): string | null
   const link = names.links?.find((l) => l.pendingSubdivisionId === pendingSubdivisionId);
   return link?.subdivisionKey ?? null;
 }
+/** This project, leading to one more of the catalog; to none more when there is none. */
+export const leadingTo = (p: ContextProject, key: string | undefined): ContextProject =>
+  key === undefined || p.leadsTo?.includes(key)
+    ? p
+    : { ...p, leadsTo: [...(p.leadsTo ?? []), key] };
+/** The contexts as rows are marked by them: each project of the company with where it leads. */
+export const withLeads = (
+  contexts: readonly ImportContext[],
+  names: ContextNames,
+): ImportContext[] =>
+  contexts.map((x) =>
+    x.project && "pendingSubdivisionId" in x.project.choice
+      ? {
+          ...x,
+          project: leadingTo(x.project, catalogKeyOf(x.project.choice, names) ?? undefined),
+        }
+      : x,
+  );
 /** Whether two choices are one place once links are followed. */
 function samePlace(a: ProjectChoice, b: ProjectChoice, names: ContextNames): boolean {
   const key = catalogKeyOf(a, names);
@@ -745,14 +768,20 @@ export const contextsAt = (
     return from < to ? [{ ...c, from, to }] : [];
   });
 
+/** The catalog projects a place stands for: itself, or where the company's own leads. */
+const catalogKeysOf = (p: ContextProject): readonly string[] =>
+  "subdivisionKey" in p.choice ? [p.choice.subdivisionKey] : (p.leadsTo ?? []);
 /**
- * Whether two places are different projects: two of the catalog by their keys, any other by name, because a project the
- * company made and a name typed for this file may be the same one.
+ * Whether two places are different projects. By their keys when both stand for one of the catalog: two there may have one
+ * name, and a project of the company goes by its own name again once its link is taken back (row DT-11). Any other by
+ * name, because a project the company made and a name typed for this file may be the same one.
  */
-export const otherProject = (a: ContextProject, b: ContextProject): boolean =>
-  !sameProject(a.choice, b.choice) &&
-  (("subdivisionKey" in a.choice && "subdivisionKey" in b.choice) ||
-    projectNameKey(a.name) !== projectNameKey(b.name));
+export function otherProject(a: ContextProject, b: ContextProject): boolean {
+  if (sameProject(a.choice, b.choice)) return false;
+  const [ofA, ofB] = [catalogKeysOf(a), catalogKeysOf(b)];
+  if (ofA.length > 0 && ofB.length > 0) return !ofA.some((key) => ofB.includes(key));
+  return projectNameKey(a.name) !== projectNameKey(b.name);
+}
 
 const NARROWEST_FIRST = ["group", "column", "sheet", "file"] as const;
 const rank = (c: ImportContext) => NARROWEST_FIRST.indexOf(c.scope);

@@ -8,7 +8,7 @@ import type { DbClient } from "@/modules/identity/server";
 
 import { holdMatches, pressAgain } from "./match-hold";
 import { isOffered } from "./projects";
-import { matchPendingIn, type RunAs } from "./store";
+import { lookUpForLink, matchPendingIn, type RunAs } from "./store";
 
 export interface Linked {
   /** Units that carry the catalog project now. */
@@ -43,12 +43,16 @@ async function lockProject(
   return row ? { subdivisionKey: row.subdivision_key } : null;
 }
 
-/** Joins the company's project to a catalog project: every live unit of it moves, then the matching rule runs on them. */
+/**
+ * Joins the company's project to a catalog project: every live unit of it moves, then the matching rule runs on them. The
+ * codes are looked up before anything is held: a project of thousands of units would keep every other press waiting.
+ */
 export async function linkProject(
   run: RunAs,
   id: string,
   subdivisionKey: string,
 ): Promise<Linked | LinkRefused> {
+  const before = await run((c) => lookUpForLink(c, id, subdivisionKey));
   const press = async (c: DbClient): Promise<Linked | LinkRefused> => {
     await holdMatches(c, "press");
     const project = await lockProject(c, id);
@@ -74,7 +78,7 @@ export async function linkProject(
     );
     const ids = (rows as { id: string }[]).map((r) => r.id);
     if (ids.length === 0) return { moved: 0, matched: 0, heldBack: 0 };
-    const { matched, heldBack } = await matchPendingIn(c, { ids }, "taken");
+    const { matched, heldBack } = await matchPendingIn(c, { ids }, "taken", before);
     return { moved: ids.length, matched, heldBack };
   };
   return pressAgain(() => run(press));

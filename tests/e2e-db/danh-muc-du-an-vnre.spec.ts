@@ -600,3 +600,30 @@ test("anh · the pictures", async ({ browser }, info) => {
     "a picture is missing",
   ).toEqual([]);
 });
+
+// The screen proof's pairs (chung-minh-man.md, «Ảnh cạnh màn mẫu»): the part and the reference screen of one company.
+test("anh · beside the reference screen", async ({ browser }, info) => {
+  test.skip(process.env["VNRE_ANH"] !== "1", "pictures only with VNRE_ANH=1");
+  test.skip(!["360", "414", "1024", "1440"].includes(info.project.name), "measured at four widths");
+  test.setTimeout(150_000);
+  const folder = "_acceptance/danh-muc-du-an-vnre/evidence";
+  mkdirSync(folder, { recursive: true });
+  await loadOnce();
+  const w = await world(info);
+  const own = "[MAU] Khu Hoa Nắng";
+  await madeProject(w, own, [`ZZ-${w.stamp}-1`, `ZZ-${w.stamp}-2`]);
+  await madeProject(w, "[MAU] Vuon Sen", [`ZZ-${w.stamp}-3`]);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent");
+  const picture = async (screen: string) => {
+    await dungYen(page);
+    const path = join(folder, `${screen}-${info.project.name}.png`);
+    await chupAnh(page, { path });
+    expect(existsSync(path), "a picture is missing").toBe(true);
+  };
+  await openPart(page);
+  await expect(projectRow(page, own)).toBeVisible();
+  await picture("company-layer");
+  await openInventory(page);
+  await picture("inventory");
+  await context.close();
+});

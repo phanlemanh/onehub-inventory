@@ -280,7 +280,8 @@ export async function followLinks(
  * Turns a choice into the project a unit will point to, inside the caller's transaction; a new name is written here, so it
  * is kept only when the whole save is. What the company said of its own project comes first: a link leads to the catalog
  * project, and a link taken back leads to the company's. Otherwise a name the catalog has is the catalog's project, also
- * when the person chose the company's own a moment before the catalog got it. A name the company has already, unused or
+ * when the person chose the company's own a moment before the catalog got it; two of that name there are no answer for
+ * the company's own, which the field still offers: chosen by its id, it is itself. A name the company has already, unused or
  * made this instant by somebody else, gives back the same project: the unique index decides, not a read before the write.
  */
 export async function resolveProject(
@@ -294,7 +295,8 @@ export async function resolveProject(
   if ("pendingSubdivisionId" in choice) {
     const own = await ownProject(c, "id", choice.pendingSubdivisionId);
     if (!own) return { problem: "project-unknown" };
-    return decided(own) ?? (await inCatalog(c, own.name_key)) ?? { pendingSubdivisionId: own.id };
+    const led = decided(own) ?? (await inCatalog(c, own.name_key));
+    return led && !("problem" in led) ? led : { pendingSubdivisionId: own.id };
   }
   const name = projectName(choice.newSubdivisionName);
   if (name === null) return { problem: "project-name" };

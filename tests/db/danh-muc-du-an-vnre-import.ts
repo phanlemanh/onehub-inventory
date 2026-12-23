@@ -103,7 +103,7 @@ function importer(w: World, who: Person = "LA", company = w.A) {
     const said = line.contexts[0]?.project;
     return { name: said?.name ?? null, source: line.source, mark: line.mark, choice: said?.choice };
   };
-  return { open, batch, apply, guess, undo: (id: string) => must("undo", {}, id) };
+  return { preview, open, batch, apply, guess, undo: (id: string) => must("undo", {}, id) };
 }
 
 /** The areas the guess reads, as «project · phân khu», newest first. */
@@ -535,6 +535,56 @@ export function importCases(open: () => Promise<World>): void {
       expect(await unlink(w, own)).toEqual({ returned: 0, stayed: 0 });
       for (const n of [1, 2]) await mine.batch(id, t, said, n);
       expect(await placesOf(w, "LK")).toEqual({ count: ROWS, places: ["mau-song via -"] });
+    });
+
+    // The rows are units the catalog has: they stand in its project whatever the company's own is called by then.
+    it("the link taken back between two batches drops no row of a unit the catalog has", async () => {
+      const w = await open();
+      const codes = Array.from(
+        { length: BATCH_ROWS + 1 },
+        (_, i) => `M-${String(i + 1).padStart(4, "0")}`,
+      );
+      await catalogProject(w, "mau-song", SONG);
+      await catalogUnits(w, "mau-song", codes);
+      const own = await companyProject(w, w.A, OWN);
+      await link(w, own, "mau-song");
+      const mine = importer(w);
+      const [t, said] = [tableOf(...codes), about(codes.length, ofCompany(own, SONG))];
+      const id = await mine.open(t, said);
+      await mine.batch(id, t, said, 0);
+      expect(await unlink(w, own, "CA")).toHaveProperty("returned", 0);
+      await mine.batch(id, t, said, 1);
+      const made = await w.db.owner.query("select 1 from listings where import_run_id::text = $1", [
+        id,
+      ]);
+      expect(made.rowCount, "a row was dropped in silence").toBe(codes.length);
+    });
+
+    it("a unit of another catalog project of the linked one's name is asked about, not taken", async () => {
+      const w = await open();
+      await catalogProject(w, "mau-song", SONG);
+      await catalogProject(w, "mau-song-hai", SONG);
+      await catalogUnits(w, "mau-song", ["M-0001"]);
+      await catalogUnits(w, "mau-song-hai", ["N-0001"]);
+      const own = await companyProject(w, w.A, OWN);
+      await link(w, own, "mau-song");
+      const m = await importer(w).preview(
+        tableOf("M-0001", "N-0001"),
+        about(2, ofCompany(own, SONG)),
+      );
+      expect(
+        m.rows.map((r) => r.fate),
+        "a unit of another project was taken",
+      ).toEqual(["create", "blocked"]);
+      expect(m.cells[1]![0]).toMatchObject({ mark: "ask", why: "other-project" });
+    });
+
+    it("a file about the company's own project opens though the catalog has two of its name", async () => {
+      const w = await open();
+      const own = await companyProject(w, w.A, OWN);
+      for (const slug of ["mau-sinh-a", "mau-sinh-b"]) await catalogProject(w, slug, OWN);
+      await importer(w).apply(table("LK", 2), about(2, ofCompany(own)));
+      expect(await placesOf(w, "LK")).toEqual({ count: 2, places: IN_COMPANY });
     });
 
     it(

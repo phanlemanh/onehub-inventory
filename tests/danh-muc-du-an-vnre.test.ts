@@ -16,6 +16,9 @@ import {
   type CatalogProject,
 } from "@/modules/company-config/project-names";
 import { guessContexts, type ContextNames } from "@/modules/imports";
+import { linkProject } from "@/modules/company-config/project-link";
+import { resolveProject } from "@/modules/company-config/projects";
+import { leadingTo, otherProject } from "@/modules/imports/file-context";
 import { placesAfter } from "@/modules/imports/store";
 
 import { readAll, vnreAddress } from "../db/scripts/nap-du-an-vnre";
@@ -412,6 +415,105 @@ describe("AC-8 · the customer never sees it: the project's key", () => {
 
 // Undoing an import finds its units by the project it said (row NT-D). A link moves them to the catalog's project and its
 // taking back moves them home, so the unit may stand in either one by the time of the undo.
+describe("AC-10 · an import knows a unit of the linked project by its key", () => {
+  const SONG = "[MAU] Sông Xanh";
+  const own = {
+    choice: { pendingSubdivisionId: "00000000-0000-4000-8000-00000000000a" },
+    name: "[MAU] Khu Đất Mẫu",
+  };
+  const inCatalog = (subdivisionKey: string, name = SONG) => ({ choice: { subdivisionKey }, name });
+
+  it("the link was taken back after the file was opened: its units are not asked about again", () => {
+    const pinned = leadingTo({ ...own, name: SONG }, "mau-song");
+    const now = { ...pinned, name: own.name };
+    expect(otherProject(inCatalog("mau-song"), now), "a row was dropped in silence").toBe(false);
+    expect(otherProject(now, inCatalog("mau-song"))).toBe(false);
+  });
+
+  it("another catalog project of the linked one's name is another project", () => {
+    const linked = leadingTo({ ...own, name: SONG }, "mau-song");
+    expect(otherProject(inCatalog("mau-song-hai"), linked), "a unit of another project").toBe(true);
+  });
+
+  it("a project that leads nowhere is still told by its name", () => {
+    expect(leadingTo(own, undefined)).toEqual(own);
+    expect(otherProject(inCatalog("mau-song", own.name), own)).toBe(false);
+    expect(otherProject(inCatalog("mau-song"), own)).toBe(true);
+  });
+
+  it("linked while the file was being written: it leads where it led and where it leads now", () => {
+    const both = leadingTo(leadingTo(own, "mau-mot"), "mau-hai");
+    for (const key of ["mau-mot", "mau-hai"])
+      expect(otherProject(inCatalog(key), both), key).toBe(false);
+    expect(leadingTo(both, "mau-hai")).toEqual(both);
+  });
+});
+
+/** A database that knows one project of the company; `asked` is every statement in order. */
+function fakeDatabase(catalog: readonly { slug: string; name: string }[], units = 0) {
+  const OWN_ID = "00000000-0000-4000-8000-00000000000a";
+  const asked: string[] = [];
+  const waiting = Array.from({ length: units }, (_, i) => ({
+    id: String(i),
+    raw_code: `M-${i}`,
+    subdivision_key: null,
+  }));
+  const answer = (sql: string): unknown[] => {
+    if (/pg_try_advisory_xact_lock/.test(sql)) return [{ held: true, company: "a" }];
+    if (/from catalog_nodes/.test(sql)) return catalog.map((p) => ({ ...p, key: p.slug }));
+    if (/from company_pending_subdivisions/.test(sql))
+      return [
+        {
+          id: OWN_ID,
+          name: "[MAU] Song Sinh",
+          name_key: projectNameKey("[MAU] Song Sinh"),
+          subdivision_key: null,
+          unlinked: false,
+        },
+      ];
+    if (/company_pending_units/.test(sql)) return waiting;
+    return [];
+  };
+  const client = {
+    query: async (sql: string) => {
+      asked.push(sql);
+      const rows = answer(sql);
+      return { rows, rowCount: rows.length };
+    },
+  };
+  return { client: client as never, asked, OWN_ID };
+}
+
+describe("AC-6 · the company's own project beside two of its name", () => {
+  it("chosen by its own id it is itself, never a refusal", async () => {
+    const twins = ["a", "b"].map((k) => ({ slug: `sinh-${k}`, name: "[MAU] Song Sinh" }));
+    const { client, OWN_ID } = fakeDatabase(twins);
+    expect(
+      await resolveProject(client, { pendingSubdivisionId: OWN_ID }),
+      "the project the field offered was refused",
+    ).toEqual({ pendingSubdivisionId: OWN_ID });
+    expect(await resolveProject(client, { newSubdivisionName: "[MAU] Song Sinh" })).toMatchObject({
+      problem: "project-ambiguous",
+    });
+  });
+});
+
+describe("AC-5 · a link looks codes up before it holds the company's units", () => {
+  it("asks as much while others wait for 40 units as for 4", async () => {
+    const held = async (units: number) => {
+      const { client, asked, OWN_ID } = fakeDatabase([{ slug: "mau-song", name: "A" }], units);
+      const run = <T>(fn: (c: never) => Promise<T>) => fn(client);
+      expect(await linkProject(run as never, OWN_ID, "mau-song")).toMatchObject({ moved: units });
+      const lock = asked.findIndex((sql) => /pg_try_advisory_xact_lock/.test(sql));
+      expect(lock).toBeGreaterThan(-1);
+      return { before: lock, under: asked.length - lock };
+    };
+    const [few, many] = [await held(4), await held(40)];
+    expect(many.under, "every unit is looked up while others wait").toBe(few.under);
+    expect(many.before, "the codes were not looked up at all").toBeGreaterThan(few.before);
+  });
+});
+
 describe("AC-10 · an undo after the link: the projects a unit may stand in", () => {
   const OWN = "00000000-0000-4000-8000-00000000000a";
   const said = (run: string, at: number, project: { subdivisionKey: string; via: string }) => ({

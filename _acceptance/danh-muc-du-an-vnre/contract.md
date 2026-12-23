@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui, cli]
 screens: [company-layer, inventory]
-status: approved
+status: implemented
 design_doc: _acceptance/danh-muc-du-an-vnre/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
