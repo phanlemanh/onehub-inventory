@@ -644,3 +644,9 @@ decisions:
     source: "design/escapes.md, line of 2026-12-20: when a status pick reopens the grid, the new status button gets the keyboard once the new grid stands, never on an animation frame"
     check: "e2e:tests/e2e/tieu-diem-ve-nut-trang-thai.spec.ts"
     note: "read from the fix of 2026-12-20; a person has not confirmed it"
+  - id: group-name-of-an-empty-cell
+    layer: patterns
+    kind: closed
+    source: "row DT-9, the scope gate of 2026-12-22 (Hỏi-3 a): while the inventory is grouped by building, a unit in no building stands in the group of its complex, else of its project; the name is in the column after the building's, with the count, and the building cell says «—»"
+    check: "test:tests/ma-can-khong-co-day-luoi.test.tsx"
+    note: "approved by Manh Phan at the scope gate of ma-can-khong-co-day; the other grids name no such group and keep «Chưa ghi»"

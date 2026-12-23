@@ -166,7 +166,8 @@ export function buildSampleListings(input: {
     const listing: Listing = {
       id,
       companyId: input.companyId,
-      buildingName: unit.buildingName,
+      // A listing of a unit in no row carries an empty building, as a waiting unit without one does.
+      buildingName: unit.buildingName ?? "",
       unitNumber: unit.unitNumber,
       standardStatus: status,
       listPrice,
@@ -227,7 +228,7 @@ export function checkSampleListings(
       continue;
     }
     const unit = unitByUpi.get(link.upi);
-    if (unit && (unit.buildingName !== l.buildingName || unit.unitNumber !== l.unitNumber))
+    if (unit && ((unit.buildingName ?? "") !== l.buildingName || unit.unitNumber !== l.unitNumber))
       errors.push(`lần chào lệch căn: ${l.id}`);
   }
   return errors;

@@ -4,13 +4,7 @@
 // under the API role: migration 010's row rules keep each company to its own rows and the permission table to its
 // actions. Nothing is deleted — retiring sets retired_at. The shared catalog is only read.
 import { FIELD_DISPLAY } from "@/generated/display";
-import {
-  foldCode,
-  NEAR_LIMIT,
-  nearCodes,
-  readLowRiseCode,
-  resolveUnitCode,
-} from "@/modules/catalog";
+import { foldCode, NEAR_LIMIT, nearCodes, resolveUnitCode, tidyCode } from "@/modules/catalog";
 import type { DbClient } from "@/modules/identity/server";
 
 import {
@@ -456,12 +450,13 @@ const pendingFound = (row: unknown): CodeLookupResult => {
 };
 
 /**
- * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for every
- * code the first three steps left: the row level rules of the company layer run once for the codes, not once for each
+ * The same lookup for many codes at once, keyed by each code as given. The pending units are read in one query for all
+ * the codes: the row level rules of the company layer run once for the codes, not once for each
  * code, and a file of a few thousand codes no longer reads every pending unit of the company a few thousand times.
  * The same read matches what can be matched by now (row NT-G, AC-7 b): a waiting unit that has a project is looked up
- * inside it and answers with its catalog unit. A two-part code is asked for even when an apartment has it, since a
- * low-rise unit of a project may wait under the same code. Without the permission the row rules change no row and
+ * inside it and answers with its catalog unit. A code that already has an answer is asked for as well and keeps that
+ * answer: a unit of a project may wait under the code of an apartment, or under one the company uses for another unit,
+ * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  * While another pass has the units, a preview answers what would match and writes nothing; opening the import asks again.
  */
@@ -471,19 +466,18 @@ export async function lookupManyInCompany(
 ): Promise<Map<string, CodeLookupResult>> {
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
-    const rest: string[] = [];
-    for (const code of new Set(codes)) {
+    const asked = [...new Set(codes)];
+    for (const code of asked) {
       const found = await resolveUnitCode(c, code);
       if (found.source) out.set(code, found);
-      if (!found.source || readLowRiseCode(code)) rest.push(code);
     }
-    if (rest.length) {
+    if (asked.length) {
       const { rows } = await c.query(
         `select distinct on (w.code) w.code, p.id::text as id, p.raw_code, p.unit_key, p.subdivision_key
            from unnest($1::text[]) as w (code)
            left join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}
           order by w.code`,
-        [rest],
+        [asked],
       );
       const read = rows as ({ code: string } & (WaitingUnit | { id: null }))[];
       const waiting = read.filter(
@@ -623,8 +617,8 @@ async function matchInCatalog(
 /** A waiting unit, the one catalog unit its code finds and the project it was looked up in. */
 interface UnitInCatalog extends FoundUnit {
   project: string | null;
-  /** The code as the company's own codes are compared, when it is one of those that found the unit. */
-  ownCode?: string;
+  /** The ways the code is written when one of the company's own codes found the unit: as typed and tidied (row DT-9). */
+  ownCodes?: string[];
 }
 
 async function findInCatalog(
@@ -639,13 +633,13 @@ async function findInCatalog(
       p.subdivision_key ? { project: p.subdivision_key } : undefined,
     );
     if (!found.source || found.unitKeys.length !== 1) continue;
-    const row = p.subdivision_key ? readLowRiseCode(p.raw_code) : null;
-    const code = row ? `${row.row}-${row.number}` : p.raw_code.trim().toUpperCase();
     all.push({
       id: p.id,
       unitKey: found.unitKeys[0]!,
       project: p.subdivision_key,
-      ...(found.source === "company" ? { ownCode: code } : {}),
+      ...(found.source === "company"
+        ? { ownCodes: [p.raw_code.trim().toUpperCase(), tidyCode(p.raw_code)] }
+        : {}),
     });
   }
   return all;
@@ -659,17 +653,17 @@ async function stillFound(
   c: DbClient,
   all: readonly UnitInCatalog[],
 ): Promise<readonly UnitInCatalog[]> {
-  const own = all.filter((p) => p.ownCode !== undefined);
+  const own = all.flatMap((p) => (p.ownCodes ?? []).map((code) => ({ ...p, code })));
   if (!own.length) return all;
   const { rows } = await c.query(
     `select m.id from unnest($1::text[], $2::text[], $3::text[]) as m (id, code, unit_key)
-      where not exists (select from company_catalog_aliases a
-                         where a.kind = 'ma' and a.retired_at is null and a.unit_key = m.unit_key
-                           and upper(btrim(a.value)) = m.code)`,
-    [own.map((p) => p.id), own.map((p) => p.ownCode), own.map((p) => p.unitKey)],
+      where exists (select from company_catalog_aliases a
+                     where a.kind = 'ma' and a.retired_at is null and a.unit_key = m.unit_key
+                       and upper(btrim(a.value)) = m.code)`,
+    [own.map((p) => p.id), own.map((p) => p.code), own.map((p) => p.unitKey)],
   );
-  const gone = new Set((rows as { id: string }[]).map((r) => r.id));
-  return all.filter((p) => !gone.has(p.id));
+  const still = new Set((rows as { id: string }[]).map((r) => r.id));
+  return all.filter((p) => !p.ownCodes || still.has(p.id));
 }
 
 async function writeMatches(

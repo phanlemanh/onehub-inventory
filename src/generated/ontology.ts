@@ -749,8 +749,8 @@ export interface Unit {
   /** id of Complex */
   complexKey?: string;
   /** id of Building */
-  buildingKey: string;
-  buildingName: string;
+  buildingKey?: string;
+  buildingName?: string;
   /** id of Stack */
   stackKey?: string;
   stack?: string;

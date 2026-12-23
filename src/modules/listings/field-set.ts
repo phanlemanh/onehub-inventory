@@ -99,7 +99,8 @@ export function guessSubType(input: SubTypeGuessInput): SubTypeGuess | null {
 /** A catalog unit as the guess reads it (the catalog module's UnitAround, by shape). */
 export interface UnitAroundRead {
   subdivisionKey: string;
-  buildingName: string;
+  /** Absent for a unit in no row (row DT-9): it is never part of a waiting unit's building. */
+  buildingName?: string;
   propertySubType: string | null;
 }
 
@@ -125,7 +126,9 @@ export function guessAround(
   if (!project) return null;
   const inProject = around.filter((unit) => unit.subdivisionKey === project);
   const stack = building
-    ? inProject.filter((unit) => foldBuilding(unit.buildingName) === foldBuilding(building))
+    ? inProject.filter(
+        ({ buildingName }) => buildingName && foldBuilding(buildingName) === foldBuilding(building),
+      )
     : [];
   return guessSubType({
     own: null,
