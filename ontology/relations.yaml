@@ -286,3 +286,12 @@ relations:
       The floor the owner named in that call, when they named one (row 14b). Set as the floor is saved, with its call,
       and never changes.
     lifecycle: { via: OwnerFloorPrice }
+
+  - from: Company
+    name: has_messaging_channel
+    to: MessagingChannel
+    cardinality: one-to-one
+    description: >-
+      A company has one messaging channel, its own Zalo number (row ZL-1). The channel is made for its company at the first
+      scan and never moves to another; connecting another number changes the channel, not its company.
+    lifecycle: { via: MessagingChannel }

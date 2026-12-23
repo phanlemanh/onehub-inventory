@@ -75,7 +75,7 @@ Lịch sử ghi «Dự án» đã đổi, không ghi tên (`src/modules/listings
 Căn do nạp tệp mang lại (hàng NT-D): căn chờ mới nhận dự án và phân khu đã chốt cho tệp, mỗi thứ kèm nguồn (`projectSource`,
 `complexSource`: sàn gõ, nhập từ tệp, máy bổ sung). Căn chờ đã có mà chưa có dự án thì nhận; căn đang ở dự án khác thì giữ
 nguyên và dòng ấy hỏi người. Phân khu chỉ sống cùng dự án: đổi hay bỏ dự án thì phân khu mất theo. Hoàn tác lần nhập trả các
-căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi. Căn chờ nằm trong toà danh mục đã có thì Bảng hàng và hồ sơ
+căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi. Căn chờ nằm trong toà mà sàn đã có căn khớp thì Bảng hàng và hồ sơ
 căn cùng hiện phân khu của danh mục; tệp ghi khác thì hồ sơ thêm «tệp ghi: …». Chữ của tệp vẫn nằm nguyên ở căn chờ
 (`src/app/(app)/inventory-view.ts`; chủ kho chọn 23/12/2026).
 
