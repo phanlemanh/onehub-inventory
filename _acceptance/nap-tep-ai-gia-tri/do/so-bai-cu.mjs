@@ -2,6 +2,8 @@
 // old test or fixture changed but the three «ĐN» cases the owner let change (Hỏi-3), line by line as written here.
 //   node _acceptance/nap-tep-ai-gia-tri/do/so-bai-cu.mjs          compare, red with the name of the file
 //   node _acceptance/nap-tep-ai-gia-tri/do/so-bai-cu.mjs --ghi    count the cases at that point into so-ca-goc.json
+//   node _acceptance/nap-tep-ai-gia-tri/do/so-bai-cu.mjs --ghi --tren <sha>   the same, for a branch that stands on a row
+//     not in main yet: the point is that row's commit until main holds it, then the point this branch left main again
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -28,7 +30,23 @@ const ADDED = [
   '      ["A-3", "Đ - n"],',
 ];
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 }).trimEnd();
-const base = git("merge-base", "HEAD", "origin/main");
+const holds = (older, newer) => {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", older, newer], { cwd: ROOT, stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+const given = process.argv.indexOf("--tren");
+const stackedOn =
+  given > 0 ? git("rev-parse", "--verify", `${process.argv[given + 1]}^{commit}`) : JSON.parse(readFileSync(PINNED, "utf8")).stackedOn;
+const leftMain = git("merge-base", "HEAD", "origin/main");
+const isStacked = Boolean(stackedOn) && !holds(stackedOn, "origin/main");
+// The row underneath must be in this branch and hold all of main this branch has, or its commit would hide changes.
+if (isStacked && !(holds(stackedOn, "HEAD") && holds(leftMain, stackedOn)))
+  throw new Error(`${stackedOn} is not a row this branch stands on`);
+const base = isStacked ? stackedOn : leftMain;
 
 /**
  * The cases of each import test file of a tree, as `vitest list` names them: a table of cases counts once, so a row cut
@@ -61,7 +79,7 @@ if (process.argv.includes("--ghi")) {
   try {
     execFileSync("cp", ["-cR", join(ROOT, "node_modules"), join(tree, "node_modules")]);
     const files = casesOf(tree);
-    writeFileSync(PINNED, `${JSON.stringify({ commit: base, files }, null, 2)}\n`);
+    writeFileSync(PINNED, `${JSON.stringify({ commit: base, ...(isStacked ? { stackedOn } : {}), files }, null, 2)}\n`);
     console.log(`${Object.keys(files).length} tệp bài ở ${base}`);
   } finally {
     git("worktree", "remove", "--force", tree);

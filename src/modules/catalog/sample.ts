@@ -200,9 +200,9 @@ const BUILDING_CODE = new Map(
     .map((a) => [a.objectKey, a.value.split("/")[1]!]),
 );
 
-/** The unit code people type: `S1.05-1208` — the tower's original code, a dash, the unit number. */
-export const unitCode = (unit: Pick<Unit, "buildingKey" | "unitNumber">) =>
-  `${BUILDING_CODE.get(unit.buildingKey) ?? unit.buildingKey}-${unit.unitNumber}`;
+/** The unit code people type: `S1.05-1208` — the tower's original code, a dash, the unit number; else the number. */
+export const unitCode = ({ buildingKey, unitNumber }: Pick<Unit, "buildingKey" | "unitNumber">) =>
+  buildingKey ? `${BUILDING_CODE.get(buildingKey) ?? buildingKey}-${unitNumber}` : unitNumber;
 
 /**
  * Looks a sample unit code up through the original codes (not split: Hỏi-4) and returns that unit's tower key, floor
@@ -219,7 +219,7 @@ export function readSampleCode(
     });
     if (hit.source === "goc") {
       const u = SAMPLE.units.find((x) => x.unitKey === hit.objectKey);
-      if (u && u.floor && u.stack)
+      if (u?.buildingKey && u.floor && u.stack)
         return { buildingKey: u.buildingKey, floor: u.floor, stack: u.stack };
     }
   }
@@ -248,7 +248,8 @@ export function checkSampleCatalog(units: readonly Unit[]): string[] {
 
 /**
  * Hierarchy rules of a catalog: a complex sits under a project, a tower's complex belongs to the tower's own project,
- * and a unit's tower, project and complex agree with that tower.
+ * and a unit's tower, project and complex agree with that tower. A unit in no row (row DT-9) is never an apartment, and
+ * its complex belongs to its own project.
  */
 export function checkCatalogHierarchy(c: SampleCatalog): string[] {
   const errors: string[] = [];
@@ -263,6 +264,13 @@ export function checkCatalogHierarchy(c: SampleCatalog): string[] {
       errors.push(`toà và phân khu khác dự án: ${b.buildingKey}`);
   }
   for (const u of c.units) {
+    if (u.buildingKey === undefined) {
+      if (u.propertySubType === "Condominium") errors.push(`căn hộ không có toà: ${u.upi}`);
+      if (!projects.has(u.subdivisionKey)) errors.push(`căn không thuộc dự án: ${u.upi}`);
+      if (u.complexKey && complexOf.get(u.complexKey) !== u.subdivisionKey)
+        errors.push(`căn và phân khu khác dự án: ${u.upi}`);
+      continue;
+    }
     const b = buildings.get(u.buildingKey);
     if (!b || b.subdivisionKey !== u.subdivisionKey || b.complexKey !== u.complexKey)
       errors.push(`căn lệch toà: ${u.upi}`);

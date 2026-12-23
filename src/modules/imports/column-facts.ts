@@ -3,10 +3,11 @@
 // once, when the whole file is marked, and pinned on the column: a batch of an open import is a slice of the file and
 // reads its cells by these facts, never by its own rows. A fact is pinned only when a cell needs it, so a file without
 // such a cell is marked exactly as before.
-import { groupKey } from "@/modules/company-config";
+import { fold, groupKey } from "@/modules/company-config";
 
-import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
-import { deniesNext, readYesNoPart, wordsIn } from "./guess";
+import { isShortDate, readDate, readPriceCell, readPriceIn, saysBillions } from "./cell-readers";
+import type { PriceUnit } from "./file-context";
+import { deniesNext, isBrokenHeader, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
 import {
   hasDeposit,
@@ -26,6 +27,8 @@ export const ASKED_REASONS = [
   "excel-date",
   "number-two-ways",
   "duplicate-unit",
+  "other-project",
+  "price-per-sqm",
 ] as const;
 export type AskedReason = (typeof ASKED_REASONS)[number];
 export const isAskedReason = (why: string): why is AskedReason =>
@@ -34,6 +37,10 @@ export const isAskedReason = (why: string): why is AskedReason =>
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
   priceUnit?: "billion";
+  /** Row NT-D (AC-6): the unit said for the file's prices; it stands over the one the column shows. */
+  priceAs?: PriceUnit;
+  /** With priceAs: the machine guessed the unit and no person said it, so only a likely price is read by it. */
+  priceGuessed?: true;
   /** The middle price of the column, in đồng: a price more than FAR times away from it is asked. */
   priceMedian?: number;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
@@ -43,6 +50,8 @@ export interface ColumnFacts {
    * file was taken for the same unit.
    */
   leftRows?: number[];
+  /** Row NT-D, on the unit code column: the rows (0-based) of words alone, which make no unit. */
+  textRows?: number[];
   /**
    * Row NT-C2, on a free text column of a standard field: the group key of each spelling written more than one way, and
    * the spelling on most cells of the group, which every cell of it takes.
@@ -192,13 +201,105 @@ const FAR = 5;
 /** A column with fewer prices than this has no middle price to speak of. */
 const ENOUGH_PRICES = 5;
 /**
- * Words of a price header that say the numbers are not in billions, or not the price of the unit: millions in full,
- * shortened or run together with đồng («trđ»), a square metre, a rent, a dollar.
+ * What a price header says of the numbers under it. `sure`: every word of it is one this rule knows, so nothing in it can
+ * change what the numbers are; only then does the machine take a unit by itself. A rent, a dollar, a thousand, a deposit
+ * or any word met for the first time is not here, and the person is asked. A word missing here costs a question, never a
+ * wrong price.
  */
-const OTHER_UNIT =
-  / (?:(?:trieu|tr)(?:d|dong|vnd|m2)?|\d*m2|sqm|met vuong|thue|rent|thang|th|month|monthly|usd|do ?la|dollars?|million|mil) /;
-/** «Giá (đô)»: only with its marks, for «do» without them is another word. */
-const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])(?!\s+thị)/iu;
+export interface PriceHeader {
+  sure: boolean;
+  unit: PriceUnit | null;
+}
+
+/** One of these makes the column a price: a tax, a rate or a debt of its own is not one. */
+const PRICE_SAYS =
+  /(?<!\p{L})(?:gi[áa]|prices?|asking|tts|tttđ|tttd|thu về|thu ve|(?:thành|tổng|số) tiền|(?:thanh|tong|so) tien)(?!\p{L})/u;
+/** «Tỷ giá» is a rate of exchange, not a price in billions; «Giá (tỷ) · Giá» is one. */
+const RATE = /(?<!\p{L})(?:tỷ|tỉ|ty|ti)\s+gi[áa](?!\p{L})/u;
+const PRICE_WORDS =
+  "giá gia tiền bán chào rao chốt gốc vốn mới cũ ký tổng mức cuối cùng chủ nhà căn hộ của lô mua báo khách " +
+  "tốt rẻ hot full net và bao gồm đã chưa có không trước sau kèm cả cập nhật update " +
+  "hđ hđmb hđcn hd hdmb hdcn cđt cdt bđs bds cn tl kbp bp tts tttđ tttd shophouse " +
+  "price prices asking list listing sale selling resale total final gross offer current all " +
+  "in incl including included excl excluding excluded with and";
+/** Words that say nothing of the unit together, though one of them alone might, or is not known. */
+const PRICE_PHRASES = [
+  "hợp đồng|bất động sản|đồng sở hữu|công ty|chủ đầu tư|khu đô thị|nhà đất|nhà phố|biệt thự|liền kề|chung cư",
+  "thu về|mong muốn|thực tế|dự kiến|hiện tại|niêm yết|đề xuất|đề nghị|thị trường|thương lượng|chuyển nhượng",
+  "giá gửi|gửi bán|(?:chủ|ký|khách) gửi|giá trị|thành tiền|tổng tiền|số tiền|bán ra|bán lại|mua vào|trọn gói|bao sổ|bao sang tên|bớt lộc|cắt lỗ",
+  "(?:trước|sau) (?:chiết khấu|ck|giảm giá|giảm)|thanh toán sớm|(?:tốt|mới|rẻ|thấp|cao) nhất",
+  "(?:full|gồm|kèm|đủ) nội thất",
+].join("|");
+/** A tax or a fee is a price only when the header says it is in the price or out of it: «Giá thuế» is a tax. */
+const TAX = "phí môi giới|kinh phí bảo trì|lệ phí|thuế|phí|vat|gtgt|kpbt|taxes|tax|fees|fee";
+const TAX_IN_OR_OUT =
+  "gồm bao đã chưa có không trước sau kèm cả full net incl including included excl excluding excluded with in";
+/**
+ * Without marks these may be another word, one that changes the price: a period («kỳ»), a loss («lỗ»), a kilo («cân»), a
+ * million in slang («củ»), a rent («thuê»).
+ */
+const TWO_MEANINGS = new Set(["ky", "lo", "can", "cu", "ca", "thue"]);
+const PRICE_UNITS: readonly (readonly [PriceUnit, RegExp])[] = [
+  ["MillionPerSqm", /^\d*m2$|^sqm$/],
+  ["Million", /^(?:triệu|trieu|tr)(?:đồng|dong|vnđ|vnd|đ|d)?$/],
+  ["Billion", /^(?:(?:tỷ|tỉ|ty|ti)(?:đồng|dong|vnđ|vnd|đ|d)?|bn|billions?)$/],
+  ["Dong", /^(?:đồng|dong|vnđ|vnd|đ)$/],
+];
+/** A currency, bank notes, a percent: no price in đồng. Any other sign beside the words is ornament. */
+const OTHER_MONEY = /[\p{Sc}%‰\u{1F4B2}\u{1F4B4}-\u{1F4B8}]/u;
+/** When the price was given: a year, a month, a day. Any other number may be what the prices are counted in. */
+const DAY = /(?<!\p{L})ngày \d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/gu;
+const YEAR_OR_MONTH = /^(?:(?:19|20)\d\d|t(?:0?[1-9]|1[0-2]))$/;
+
+const phrases = (list: string) => new RegExp(`(?<= )(?:${list})(?= )`, "gu");
+const wordSet = (list: string) => new Set(list.split(" "));
+/** The words with their marks, and the same words for a header written with none. */
+const MARKED = {
+  phrases: phrases(PRICE_PHRASES),
+  tax: phrases(TAX),
+  inOrOut: wordSet(TAX_IN_OR_OUT),
+  words: wordSet(PRICE_WORDS),
+};
+const safe = (words: ReadonlySet<string>) =>
+  new Set([...words].map(fold).filter((w) => !TWO_MEANINGS.has(w)));
+const UNMARKED = {
+  phrases: phrases(fold(PRICE_PHRASES)),
+  tax: phrases(fold(TAX).replace("|thue|", "|")),
+  inOrOut: safe(MARKED.inOrOut),
+  words: safe(MARKED.words),
+};
+
+export function readPriceHeader(header: string): PriceHeader {
+  // One form for every way to type a letter, and «m²», «㎡» and «₫» as words.
+  const text = header.normalize("NFKC").toLowerCase().replaceAll("₫", " đồng ");
+  const asked = { sure: false, unit: null };
+  if (OTHER_MONEY.test(text) || RATE.test(text)) return asked;
+  if (isBrokenHeader(text)) return { sure: true, unit: null };
+  if (!PRICE_SAYS.test(text)) return asked;
+  let words = ` ${text
+    .replace(DAY, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `
+    .replace(/ (?:mét vuông|met vuong)(?= )/g, " m2")
+    .replace(/ (?:đơn giá|don gia)(?= )/g, " giá m2");
+  // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
+  const unitOf = (w: string) => PRICE_UNITS.find(([, says]) => says.test(w))?.[0];
+  const rest = words.split(" ").filter((w) => !unitOf(w));
+  const known = rest.some((w) => fold(w) !== w) ? MARKED : UNMARKED;
+  const all = new Set(words.split(" "));
+  words = words.replace(known.phrases, "");
+  const taxed = words.replace(known.tax, "");
+  if (taxed !== words && ![...known.inOrOut].some((w) => all.has(w))) return asked;
+  const units = new Set<PriceUnit>();
+  for (const w of taxed.trim().split(/ +/)) {
+    const unit = unitOf(w);
+    if (unit) units.add(unit);
+    else if (w !== "" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;
+  }
+  // «triệu đồng» and «triệu/m²» are one unit each; «(triệu/tỷ)» are two.
+  if (units.has("Million") && units.has("Billion")) return asked;
+  return { sure: true, unit: PRICE_UNITS.find(([u]) => units.has(u))?.[0] ?? null };
+}
 
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
@@ -210,13 +311,51 @@ function medianOf(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
-  const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
-  const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
+/**
+ * The price unit of the file. `guessed`: no person said it, so it reads only a likely price, and only where it holds:
+ * from the asking price column, that column alone; from an earlier import, a column whose header is sure and names no
+ * other unit.
+ */
+export interface FilePriceUnit {
+  unit: PriceUnit;
+  guessed: false | "from-column" | "from-past";
+}
+
+function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePriceUnit | undefined {
+  if (!file?.guessed) return file;
+  const asking =
+    column.target !== null &&
+    "standard" in column.target &&
+    column.target.standard === "Listing.listPrice";
+  if (file.guessed === "from-column") return asking ? file : undefined;
+  const { sure, unit } = readPriceHeader(column.header);
+  return sure && (unit === null || unit === file.unit) ? file : undefined;
+}
+
+function priceFacts(
+  column: ColumnMatch,
+  cells: readonly string[],
+  file?: FilePriceUnit,
+): ColumnFacts {
+  const said = unitFor(column, file);
+  const { sure, unit } = readPriceHeader(column.header);
+  // «đồng» in the header stands above prices in billions in many files, and no home costs 1 to 100 đồng.
+  const inBillions =
+    sure &&
+    (unit === null || unit === "Billion" || unit === "Dong") &&
+    cells.filter(saysBillions).length * 2 > cells.length;
+  const prices = cells.flatMap(
+    (c) =>
+      (said ? readPriceIn(c, said.unit, said.guessed !== false) : readPriceCell(c, inBillions)) ??
+      [],
+  );
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
-    ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
+    ...(said
+      ? { priceAs: said.unit, ...(said.guessed ? { priceGuessed: true as const } : {}) }
+      : prices.some((p) => p.why === "price-billion")
+        ? { priceUnit: "billion" as const }
+        : {}),
     ...(median !== undefined && prices.some((p) => isFarPrice(p.value, median))
       ? { priceMedian: median }
       : {}),
@@ -260,7 +399,14 @@ export function holds(
 export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
-  ctx: { layer: LayerView; today: string; values: Choices["values"]; readsPart: ReadsPart },
+  ctx: {
+    layer: LayerView;
+    today: string;
+    values: Choices["values"];
+    readsPart: ReadsPart;
+    /** Row NT-D: the price unit said for the file. */
+    priceAs?: FilePriceUnit | undefined;
+  },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
@@ -273,7 +419,7 @@ export function withFacts(
     const kind = holds(c.target, ctx.layer);
     const split = splitFacts(c, all, ctx.layer, ctx.readsPart);
     let facts: ColumnFacts = {};
-    if (kind === "price") facts = priceFacts(c.header, cells);
+    if (kind === "price") facts = priceFacts(c, cells, ctx.priceAs);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
@@ -299,12 +445,13 @@ export const factsAt = (
   const shift = (rows: readonly number[]) =>
     rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
   return columns.map((c) =>
-    c.facts?.leftRows || c.facts?.wholeRows
+    c.facts?.leftRows || c.facts?.wholeRows || c.facts?.textRows
       ? {
           ...c,
           facts: {
             ...c.facts,
             ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
+            ...(c.facts.textRows ? { textRows: shift(c.facts.textRows) } : {}),
             ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
           },
         }

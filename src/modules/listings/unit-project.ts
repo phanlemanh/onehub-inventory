@@ -9,7 +9,7 @@ import {
   type ResolvedProject,
 } from "@/modules/company-config/server";
 
-import type { Invalid } from "./save-door";
+import type { Invalid, PlaceSaid } from "./save-door";
 import { openListingBeside } from "./unit-search-place";
 
 const LOCKED = { refused: { rule: "project-locked" } } as const;
@@ -25,12 +25,13 @@ export interface ProjectUnit {
  * Gives the unit the project chosen, or takes it off for `null`. Only a pending unit the catalog has not matched takes
  * one. A catalog project with exactly this code matches the unit, as assigning it in Settings does: its listings stay on it
  * and show the catalog unit; refused when that catalog unit already has an open listing. `changed` is false when the unit
- * had that project already. The project is settled before the unit's row is locked, the order the assign door writes in.
+ * had that project already. `said` is an undo's: who had said the project, and the phân khu it had (row NT-D). The project is settled before the unit's row is locked, the order the assign door writes in.
  */
 export async function changeUnitProject(
   c: DbClient,
   unit: ProjectUnit,
   choice: ProjectChoice | null,
+  said?: PlaceSaid,
 ): Promise<{ changed: boolean; matched: boolean } | { refused: Invalid }> {
   const id = unit.pendingUnitId;
   if (!id || unit.unitKey) return LOCKED;
@@ -50,7 +51,7 @@ export async function changeUnitProject(
   const had = rows[0] as
     { subdivision_key: string | null; pending_subdivision_id: string | null } | undefined;
   // Read after the lock: somebody may have matched or retired the unit since the listing was read.
-  const { changed, matched } = await setUnitProject(c, [id], project);
+  const { changed, matched } = await setUnitProject(c, [id], project, said ?? {});
   if (!had || changed === 0) return LOCKED;
   if (matched > 0 && (await openListingBeside(c, id)))
     return { refused: { rule: "unit-open", unitNumber: unit.code } };

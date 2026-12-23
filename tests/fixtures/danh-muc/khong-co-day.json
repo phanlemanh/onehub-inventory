@@ -1,0 +1,74 @@
+{
+  "project": {
+    "slug": "mau-thoi-dai",
+    "name": "[MAU] Thời Đại"
+  },
+  "complexes": [
+    {
+      "slug": "mau-thoi-dai-a",
+      "name": "[MAU] Phân khu A"
+    },
+    {
+      "slug": "mau-thoi-dai-b",
+      "name": "[MAU] Phân khu B"
+    }
+  ],
+  "rows": [
+    {
+      "code": "LK01",
+      "complex": "mau-thoi-dai-b",
+      "units": [
+        {
+          "number": "05",
+          "type": "Attached",
+          "stories": 4
+        }
+      ]
+    }
+  ],
+  "units": [
+    {
+      "code": "MauThoiDai-LK-9M-101",
+      "number": "101",
+      "complex": "mau-thoi-dai-a",
+      "type": "Attached",
+      "stories": 4,
+      "finish": "Shell",
+      "lot": "Corner",
+      "area": 90.5
+    },
+    {
+      "code": "MauThoiDai-LK-9M-102",
+      "number": "102",
+      "complex": "mau-thoi-dai-a",
+      "type": "Shophouse"
+    },
+    {
+      "code": "MauThoiDai-BT-12-05",
+      "number": "12-05",
+      "complex": "mau-thoi-dai-b",
+      "type": "Detached",
+      "stories": 3
+    },
+    {
+      "code": "LK-101",
+      "number": "101",
+      "type": "Quad"
+    },
+    {
+      "code": "LK9M-101",
+      "number": "101",
+      "type": "SemiDetached"
+    },
+    {
+      "code": "S1.07",
+      "number": "07",
+      "type": "Attached"
+    },
+    {
+      "code": "77a",
+      "number": "77a",
+      "type": "Attached"
+    }
+  ]
+}

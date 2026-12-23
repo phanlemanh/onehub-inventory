@@ -1,7 +1,7 @@
 "use client";
 // The import screen (row 11, nhap-excel): five steps across the top as ReUI solution-crm-6 lays them out (owner's
 // answer to Hỏi-3). The file is read in the browser; every count shown is the count the server answered.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { DataRegion } from "@/components/candidate/data-region";
 import type { TypedColumn } from "@/components/candidate/column-kind";
@@ -40,6 +40,7 @@ import {
   type UnitAttributeWords,
 } from "@/modules/listings/ui";
 
+import type { FileAbout } from "../group-rows";
 import type { LearnedItem } from "../learned";
 import { NO_CHOICES, stuckInField, type Choices, type Mark } from "../mark";
 import { readShape, readTable } from "../read-file";
@@ -51,8 +52,10 @@ import { FILE_VALUE_OF as ATTRIBUTE_OF } from "../targets";
 import { AskedReasons } from "./asked-reasons";
 import { IMPORT_COPY as C, MARK_WORDS, PROBLEM_WORDS, STEP_WORDS } from "./copy";
 import { ColumnMapping } from "./column-mapping";
+import { bodyOf, FileContextBlock, openAgain, sayAbout, settle, type About } from "./file-context";
 import { FilePick, type PickedFile } from "./file-pick";
 import { ReadFromFile } from "./read-from-file";
+import { SupplementBlock, suppliedColumns, suppliedShown } from "./supplement";
 import { ValueQuestions } from "./value-questions";
 
 const MARK_VARIANT: Record<
@@ -75,7 +78,11 @@ type Table = {
   /** Row NT-B, GH3: columns whose broken header took a name from a sheet of the same shape. */
   borrowed?: { index: number; sheet: string }[];
 };
-type Banner = "offline" | "changed" | "failed" | null;
+type Banner = "offline" | "changed" | "failed" | "busy" | "projectRefused" | null;
+
+/** Another import of the company held the units longer than the server waits: nothing is wrong, and a later press goes through. */
+const isBusy = (r: { status: number; body: unknown }) =>
+  r.status === 503 && (r.body as { error?: string } | null)?.error === "matches-busy";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 export async function answer<T>(
@@ -103,6 +110,10 @@ const WAIT_COLUMNS: readonly TypedColumn[] = [C.columnHead, C.targetHead, C.mark
 /** The one panel every step tab controls: the body shows the active step. */
 const STEP_PANEL = "nhap-tep-buoc";
 
+/** Row NT-D: a row of words only, the context of the rows below it and no unit of its own. */
+const isGroupRow = (marked: MarkedTable, row: number): boolean =>
+  !!marked.cells[row]?.some((c) => c.why === "context-row");
+
 export function ImportWizard({
   attributeWords,
 }: {
@@ -120,6 +131,8 @@ export function ImportWizard({
   const [problem, setProblem] = useState<string | null>(null);
   const [marked, setMarked] = useState<MarkedTable | null>(null);
   const [choices, setChoices] = useState<Choices>(NO_CHOICES);
+  // Row NT-D: what the file is about — the machine's guess and what the person said — sent beside the choices.
+  const [about, setAbout] = useState<About | null>(null);
   const [banner, setBanner] = useState<Banner>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
@@ -197,32 +210,61 @@ export function ImportWizard({
     });
   }, [step, marked, table, choices]);
 
-  const refresh = useCallback(async (t: Table, c: Choices, keep: Banner = null) => {
-    const mine = ++asked.current;
-    setBusy(true);
-    const r = await answer<MarkedTable>(
-      fetch("/api/v1/imports/preview", {
-        method: "POST",
-        headers: JSON_HEADERS,
-        body: JSON.stringify({
-          headers: t.headers,
-          rows: t.rows,
-          choices: c,
+  const refresh = useCallback(
+    async (t: Table, c: Choices, a: About | null, keep: Banner = null): Promise<boolean> => {
+      const mine = ++asked.current;
+      setBusy(true);
+      const r = await answer<MarkedTable>(
+        fetch("/api/v1/imports/preview", {
+          method: "POST",
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ headers: t.headers, rows: t.rows, choices: c, about: bodyOf(a) }),
         }),
-      }),
-    );
-    if (mine !== asked.current) return;
-    setBusy(false);
-    if (r.status === 0) return setBanner("offline");
-    if (r.status !== 200 || !r.body) return setBanner("failed");
-    setBanner(keep);
-    setMarked(r.body);
-  }, []);
+      );
+      if (mine !== asked.current) return false;
+      setBusy(false);
+      if (r.status === 0) return (setBanner("offline"), false);
+      if (r.status !== 200 || !r.body) return (setBanner("failed"), false);
+      setBanner(keep);
+      setMarked(r.body);
+      // The guess is kept beside the answers; a preview of settled contexts brings none.
+      const lines = r.body.about?.lines;
+      if (a && !a.contexts && lines) setAbout((now) => now && { ...now, lines, guessedFrom: c });
+      return true;
+    },
+    [],
+  );
 
   const choose = (next: Choices) => {
     setChoices(next);
-    if (table) void refresh(table, next);
+    if (table) void refresh(table, next, about);
   };
+
+  // A step opens at its start. Left where the last step ended, the browser holds the reader's place from the bottom, and
+  // the column table jumped when a late guess made it longer.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [step]);
+
+  /** «Tiếp» and the step bar: leaving the first step settles what the file is about; coming back opens it again. */
+  async function go(to: number) {
+    if (!table) return;
+    if (step === 1 && to > 1) {
+      if (busy) return;
+      if (about?.lines) {
+        const next = settle(about, about.lines);
+        if (!(await refresh(table, choices, next))) return;
+        setAbout(next);
+      }
+    }
+    if (to === 1 && about?.contexts) {
+      const next = openAgain(about);
+      setAbout(next);
+      // Another choice of columns can say more about the file: the guess is asked again.
+      if (about.guessedFrom !== choices) void refresh(table, choices, next);
+    }
+    setStep(to);
+  }
 
   /** Build the table of one shape of the file and read the preview again from fresh choices (row NT-A, AC-2). */
   async function applyShape(sheets: BookSheet[], fileName: string, next: Shape) {
@@ -233,6 +275,7 @@ export function ImportWizard({
     setShapeProblem(null);
     setMarked(null);
     setChoices(NO_CHOICES);
+    setAbout(null);
     const t = readShape(sheets, next);
     if (!t.ok) {
       setTable(null);
@@ -248,8 +291,10 @@ export function ImportWizard({
       ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName,
     };
+    const start = t.origin ? { origin: { fileName, ...t.origin }, answers: {} } : null;
     setTable(tab);
-    await refresh(tab, NO_CHOICES);
+    setAbout(start);
+    await refresh(tab, NO_CHOICES, start);
   }
 
   async function onFile(file: File) {
@@ -265,6 +310,7 @@ export function ImportWizard({
     setShapeProblem(null);
     setBook(null);
     setShape(null);
+    setAbout(null);
     setPicked({ name: file.name, size: file.size });
     setBusy(true);
     // Whatever the reader throws, the step says the file cannot be read and is never left busy (row 11b).
@@ -289,16 +335,18 @@ export function ImportWizard({
       ...(t.borrowed ? { borrowed: t.borrowed } : {}),
       fileName: file.name,
     };
+    const start = t.origin ? { origin: { fileName: file.name, ...t.origin }, answers: {} } : null;
     setTable(tab);
     setChoices(NO_CHOICES);
-    await refresh(tab, NO_CHOICES);
+    setAbout(start);
+    await refresh(tab, NO_CHOICES, start);
   }
 
   /** Open the import (importListings); the batches are written by ApplyBatches under continueImport. */
   async function openImport(): Promise<string | null> {
     if (!table || !marked) return null;
     const expected = { ...marked.counts, createCount: marked.createCount };
-    const open = await answer<{ id: string }>(
+    const open = await answer<{ id: string; error?: string }>(
       fetch("/api/v1/imports", {
         method: "POST",
         headers: JSON_HEADERS,
@@ -309,17 +357,23 @@ export function ImportWizard({
           fileName: table.fileName,
           sheetName: table.sheet,
           expected,
+          about: settledAbout,
           ...(forOthers && agent ? { listAgentUserId: agent } : {}),
         }),
       }),
     );
     if (open.status === 0) return (setBanner("offline"), null);
+    if (open.status === 409 && open.body?.error === "project-refused")
+      return (setBanner("projectRefused"), null);
     if (open.status === 409)
-      return (setBanner("changed"), void refresh(table, choices, "changed"), null);
+      return (setBanner("changed"), void refresh(table, choices, about, "changed"), null);
+    if (isBusy(open)) return (setBanner("busy"), null);
     if (open.status !== 201 || !open.body) return (setBanner("failed"), null);
     return open.body.id;
   }
 
+  const settledAbout = about?.contexts ? bodyOf(about) : undefined;
+  const supplied = marked ? suppliedColumns(marked) : [];
   const asks = marked?.questions.length ?? 0;
   const skipped = choices.skipRows ?? [];
   const blocks = marked?.counts.block ?? 0;
@@ -350,11 +404,7 @@ export function ImportWizard({
             {/* The stepper's root is the tablist: it holds only the step bar, so the tabs are its own children.
                   StepperNav renders a <nav> landmark that would stand between the tablist and its tabs, so the
                   row here is a plain element with the same orientation hook. */}
-            <Stepper
-              value={step}
-              onValueChange={(s) => table && s < 5 && setStep(s)}
-              className="w-full"
-            >
+            <Stepper value={step} onValueChange={(s) => s < 5 && void go(s)} className="w-full">
               <div
                 data-slot="stepper-nav"
                 data-orientation="horizontal"
@@ -388,8 +438,13 @@ export function ImportWizard({
               className="flex items-center justify-between gap-3"
             >
               <span>{C[banner]}</span>
-              {table ? (
-                <Button variant="outline" size="sm" onClick={() => void refresh(table, choices)}>
+              {/* «Thử lại» here reads the preview again; a busy company is met by pressing «Áp», which stays where it is. */}
+              {table && banner !== "busy" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void refresh(table, choices, about)}
+                >
                   {C.retry}
                 </Button>
               ) : null}
@@ -416,7 +471,7 @@ export function ImportWizard({
                   </p>
                 ) : null}
                 {/* Over a second of reading or of the server's answer: rows laid out like the column table. */}
-                {busy ? (
+                {busy && !marked ? (
                   <DataRegion
                     title={C.columnHead}
                     columns={WAIT_COLUMNS}
@@ -431,6 +486,22 @@ export function ImportWizard({
                       {C.chooseAgain}
                     </Button>
                   </div>
+                ) : null}
+                {about?.lines ? (
+                  <FileContextBlock
+                    lines={about.lines}
+                    answers={about.answers}
+                    onAnswers={(answers) => {
+                      const { next, ask } = sayAbout(about, answers);
+                      setAbout(next);
+                      if (ask && table) void refresh(table, choices, next);
+                    }}
+                    {...(marked?.about
+                      ? { groupRows: marked.about.groupRows, noteRows: marked.about.noteRows }
+                      : {})}
+                    {...(about.notes ? { notes: about.notes } : {})}
+                    onNotes={(notes) => setAbout({ ...about, notes })}
+                  />
                 ) : null}
                 {book && shape ? (
                   <ReadFromFile
@@ -448,16 +519,29 @@ export function ImportWizard({
               </div>
             ) : null}
             {step === 2 && marked && table ? (
-              <ColumnMapping
-                columns={marked.columns}
-                rows={table.rows}
-                choices={choices}
-                choose={choose}
-                {...(table.borrowed ? { borrowed: table.borrowed } : {})}
-                suggestions={suggestions}
-                dismissed={dismissed}
-                onDismiss={(i) => setDismissed((d) => new Set([...d, i]))}
-              />
+              <div className="flex flex-col gap-6">
+                <ColumnMapping
+                  columns={marked.columns}
+                  rows={table.rows.filter((_, i) => !isGroupRow(marked, i))}
+                  choices={choices}
+                  choose={choose}
+                  {...(table.borrowed ? { borrowed: table.borrowed } : {})}
+                  suggestions={suggestions}
+                  dismissed={dismissed}
+                  onDismiss={(i) => setDismissed((d) => new Set([...d, i]))}
+                />
+                {about && marked.about ? (
+                  <SupplementBlock
+                    fills={marked.about.fills}
+                    answers={about.supplement ?? {}}
+                    onAnswers={(supplement) => {
+                      const next = { ...about, supplement };
+                      setAbout(next);
+                      void refresh(table, choices, next);
+                    }}
+                  />
+                ) : null}
+              </div>
             ) : null}
             {step === 3 && marked ? (
               <ValueQuestions
@@ -564,78 +648,125 @@ export function ImportWizard({
                         {c.header}
                       </span>
                     ))}
-                  </div>
-                  {table!.rows.slice(0, 50).map((r, i) => (
-                    <div
-                      role="listitem"
-                      key={i}
-                      data-skipped={skipped.includes(i) || undefined}
-                      className="flex w-max min-w-full border-b last:border-0 data-[skipped]:opacity-50"
-                    >
-                      <span className="w-28 shrink-0 px-2 py-1">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-pressed={skipped.includes(i)}
-                          aria-label={`${C.skipRow} ${i + 1}`}
-                          onClick={() =>
-                            choose({
-                              ...choices,
-                              skipRows: skipped.includes(i)
-                                ? skipped.filter((r) => r !== i)
-                                : [...skipped, i],
-                            })
-                          }
-                        >
-                          {skipped.includes(i) ? C.keepRow : C.skipRow}
-                        </Button>
+                    {supplied.map((c) => (
+                      <span
+                        key={c.field}
+                        data-bo-sung={c.field}
+                        className="w-40 shrink-0 truncate px-3 py-2"
+                      >
+                        {c.name}
+                        <span className="block text-xs">{C.supplied}</span>
                       </span>
-                      {marked.columns.map((c) => {
-                        const cell = marked.cells[i]?.[c.index];
-                        // Row 3h (AC-8): the file's value stays shown, the grid's mark after it holds the catalog's.
-                        const field =
-                          c.target && "standard" in c.target
-                            ? ATTRIBUTE_OF[c.target.standard]
-                            : undefined;
-                        const differs =
-                          attributeWords && field && cell?.catalog !== undefined ? (
-                            <AttributeDiffersSign
-                              words={attributeWords}
-                              catalogShown={attributeText(
-                                attributeWords,
-                                field,
-                                cell.catalog as UnitAttributeValues[typeof field],
-                              )}
-                            />
-                          ) : null;
-                        // Row NT-A, AC-7: a formula's error shows empty, its mark says it is kept as written.
-                        const error = cell?.why === "formula-error";
-                        // Row NT-C: a cell asked for one of its reasons says it, on hover and to a screen reader.
-                        const why =
-                          cell?.mark === "ask" && isAskedReason(cell.why)
-                            ? C.askedWhy(cell.why, c.facts?.priceMedian)
-                            : null;
-                        const mark = cell ? MARK_WORDS[cell.mark] : "";
-                        return (
-                          <span
-                            key={c.index}
-                            data-o-loi={error || undefined}
-                            data-why={why ? cell?.why : undefined}
-                            title={error ? C.formulaErrorMark : why ? `${mark} — ${why}` : mark}
-                            className={`w-40 shrink-0 truncate px-3 py-2 ${differs ? "flex items-center gap-1" : ""} ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
+                    ))}
+                  </div>
+                  {table!.rows.slice(0, 50).map((r, i) =>
+                    // Row NT-D: a row of words is no unit, so it has no cells and nothing to leave out.
+                    isGroupRow(marked, i) ? (
+                      <div
+                        role="listitem"
+                        key={i}
+                        data-dong-chu
+                        className="border-b bg-muted px-3 py-2 text-muted-foreground last:border-0"
+                      >
+                        {r.filter((c) => c.trim() !== "").join(" ")}
+                      </div>
+                    ) : (
+                      <div
+                        role="listitem"
+                        key={i}
+                        data-skipped={skipped.includes(i) || undefined}
+                        className="flex w-max min-w-full border-b last:border-0 data-[skipped]:opacity-50"
+                      >
+                        <span className="w-28 shrink-0 px-2 py-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-pressed={skipped.includes(i)}
+                            aria-label={`${C.skipRow} ${i + 1}`}
+                            onClick={() =>
+                              choose({
+                                ...choices,
+                                skipRows: skipped.includes(i)
+                                  ? skipped.filter((r) => r !== i)
+                                  : [...skipped, i],
+                              })
+                            }
                           >
-                            {error ? null : differs ? (
-                              <span className="truncate">{r[c.index]}</span>
-                            ) : (
-                              r[c.index]
-                            )}
-                            {differs}
-                            {why ? <span className="sr-only">{` ${mark}: ${why}`}</span> : null}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  ))}
+                            {skipped.includes(i) ? C.keepRow : C.skipRow}
+                          </Button>
+                        </span>
+                        {marked.columns.map((c) => {
+                          const cell = marked.cells[i]?.[c.index];
+                          // Row 3h (AC-8): the file's value stays shown, the grid's mark after it holds the catalog's.
+                          const field =
+                            c.target && "standard" in c.target
+                              ? ATTRIBUTE_OF[c.target.standard]
+                              : undefined;
+                          const differs =
+                            attributeWords && field && cell?.catalog !== undefined ? (
+                              <AttributeDiffersSign
+                                words={attributeWords}
+                                catalogShown={attributeText(
+                                  attributeWords,
+                                  field,
+                                  cell.catalog as UnitAttributeValues[typeof field],
+                                )}
+                              />
+                            ) : null;
+                          // Row NT-A, AC-7: a formula's error shows empty, its mark says it is kept as written.
+                          const error = cell?.why === "formula-error";
+                          // Row NT-C: a cell asked for one of its reasons says it, on hover and to a screen reader.
+                          const why =
+                            cell?.mark === "ask" && isAskedReason(cell.why)
+                              ? C.askedWhy(cell.why, c.facts?.priceMedian)
+                              : null;
+                          const mark = cell ? MARK_WORDS[cell.mark] : "";
+                          const ours = suppliedShown(marked, i, c.index);
+                          if (ours)
+                            return (
+                              <span
+                                key={c.index}
+                                data-bo-sung
+                                title={`${MARK_WORDS.fixed} — ${ours.source}`}
+                                className="w-40 shrink-0 truncate px-3 py-2 italic"
+                              >
+                                {ours.text}
+                              </span>
+                            );
+                          return (
+                            <span
+                              key={c.index}
+                              data-o-loi={error || undefined}
+                              data-why={why ? cell?.why : undefined}
+                              title={error ? C.formulaErrorMark : why ? `${mark} — ${why}` : mark}
+                              className={`w-40 shrink-0 truncate px-3 py-2 ${differs ? "flex items-center gap-1" : ""} ${cell?.mark === "ask" ? "bg-warning/10" : cell?.mark === "block" ? "bg-destructive/10" : ""}`}
+                            >
+                              {error ? null : differs ? (
+                                <span className="truncate">{r[c.index]}</span>
+                              ) : (
+                                r[c.index]
+                              )}
+                              {differs}
+                              {why ? <span className="sr-only">{` ${mark}: ${why}`}</span> : null}
+                            </span>
+                          );
+                        })}
+                        {supplied.map((c) => {
+                          const ours = suppliedShown(marked, i, c.field);
+                          return (
+                            <span
+                              key={c.field}
+                              data-bo-sung={c.field}
+                              title={ours ? `${MARK_WORDS.fixed} — ${ours.source}` : ""}
+                              className="w-40 shrink-0 truncate px-3 py-2 italic"
+                            >
+                              {ours?.text}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
             ) : null}
@@ -670,26 +801,30 @@ export function ImportWizard({
           </FramePanel>
           <FrameFooter className="flex-row flex-wrap items-center justify-end gap-2">
             {step > 1 && step < 5 ? (
-              <Button variant="outline" onClick={() => setStep(step - 1)}>
+              <Button variant="outline" onClick={() => void go(step - 1)}>
                 {C.back}
               </Button>
             ) : null}
             {step < 4 ? (
-              <Button
-                disabled={busy}
-                onClick={() => {
-                  if (!marked) {
-                    setNextPressed(true);
-                    fileInput.current?.focus();
-                    return;
-                  }
-                  setNextPressed(false);
-                  setStep(step + 1);
-                }}
-              >
-                {C.next}
-                {step === 2 || step === 3 ? ` (${asks})` : ""}
-              </Button>
+              // The button keeps the focus while the file is read again: a person on the keyboard goes on from it.
+              <span className={busy ? "flex opacity-50" : "flex"}>
+                <Button
+                  disabled={busy}
+                  focusableWhenDisabled
+                  onClick={() => {
+                    if (!marked) {
+                      setNextPressed(true);
+                      fileInput.current?.focus();
+                      return;
+                    }
+                    setNextPressed(false);
+                    void go(step + 1);
+                  }}
+                >
+                  {C.next}
+                  {step === 2 || step === 3 ? ` (${asks})` : ""}
+                </Button>
+              </span>
             ) : null}
             {step === 4 && marked ? (
               <>
@@ -710,6 +845,7 @@ export function ImportWizard({
                     words={C.apply(marked.createCount, marked.keptCount)}
                     table={table!}
                     choices={choices}
+                    about={settledAbout}
                     newFieldColumns={sentAtEnd(marked.columns)}
                     open={openImport}
                     onBusy={setBusy}
@@ -728,6 +864,7 @@ export function ImportWizard({
                       setResult(null),
                       setTable(null),
                       setMarked(null),
+                      setAbout(null),
                       setStep(1),
                       setProblem(keptCodes.length ? C.undoneKept(keptCodes) : C.undone)
                     )}
@@ -752,11 +889,13 @@ export function ApplyBatches(props: {
   words: string;
   table: Table;
   choices: Choices;
+  /** Row NT-D: what the file is about, as it was opened; the server refuses a batch that says anything else. */
+  about?: FileAbout | undefined;
   /** The columns whose cells the last batch carries for the whole file: new fields', and split ones (row NT-C3). */
   newFieldColumns: number[];
   open: () => Promise<string | null>;
   onBusy: (b: boolean) => void;
-  onBanner: (b: Banner) => void;
+  onBanner: (b: null) => void;
   onDone: (r: { id: string; created: number; learned: LearnedItem[] }) => void;
 }) {
   // The import opened and how far it got: a batch that fails keeps both, so «Thử lại» sends that very batch again on
@@ -767,7 +906,7 @@ export function ApplyBatches(props: {
     created: number;
     learned: LearnedItem[];
   } | null>(null);
-  const [failed, setFailed] = useState<"offline" | "server" | "reopen" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | "reopen" | null>(null);
   // One write loop at a time: a second press while one runs does nothing (S4-r3 t9).
   const running = useRef(false);
   const [writing, setWriting] = useState(false);
@@ -790,7 +929,7 @@ export function ApplyBatches(props: {
       if (!id) return props.onBusy(false);
       at = { id, next: 0, created: 0, learned: [] };
     }
-    const { table, choices } = props;
+    const { table, choices, about } = props;
     for (let b = at.next; b * BATCH < table.rows.length; b += 1) {
       const last = (b + 1) * BATCH >= table.rows.length;
       const allNewFieldCells: Record<string, string> = {};
@@ -808,6 +947,7 @@ export function ApplyBatches(props: {
               headers: table.headers,
               rows: table.rows.slice(b * BATCH, (b + 1) * BATCH),
               choices,
+              about,
               batchNo: b,
               rowOffset: b * BATCH,
               last,
@@ -823,7 +963,9 @@ export function ApplyBatches(props: {
             ? "offline"
             : res.status === 409 && error === "table-changed"
               ? "reopen"
-              : "server",
+              : isBusy(res)
+                ? "busy"
+                : "server",
         );
         return props.onBusy(false);
       }
@@ -859,6 +1001,7 @@ export function ApplyBatches(props: {
             Math.min(progress.next * BATCH, props.table.rows.length),
             props.table.rows.length,
             failed === "offline",
+            failed === "busy",
           )}
         </p>
         <Button variant="outline" disabled={writing} onClick={() => void run()}>
@@ -879,8 +1022,13 @@ export function ApplyBatches(props: {
 /** Undo a whole import. */
 function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }) {
   // The undo is one transaction: when it fails nothing was removed, and the screen says so with «Thử lại» right here.
-  const [failed, setFailed] = useState<"offline" | "server" | null>(null);
+  const [failed, setFailed] = useState<"offline" | "server" | "busy" | null>(null);
+  // It waits its turn beside another import of the company: said in words, one press at a time, the focus kept.
+  const [undoing, setUndoing] = useState(false);
+  const waiting = { disabled: undoing, focusableWhenDisabled: true, onClick: () => void run() };
+  const words = (idle: string) => <span aria-live="polite">{undoing ? C.undoing : idle}</span>;
   async function run() {
+    setUndoing(true);
     const r = await answer<{ keptCodes?: string[] }>(
       fetch(`/api/v1/imports/${props.id}/undo`, {
         method: "POST",
@@ -888,19 +1036,20 @@ function UndoImport(props: { id: string; onDone: (keptCodes: string[]) => void }
         body: "{}",
       }),
     );
+    setUndoing(false);
     if (r.status === 200) return (setFailed(null), props.onDone(r.body?.keptCodes ?? []));
-    setFailed(r.status === 0 ? "offline" : "server");
+    setFailed(r.status === 0 ? "offline" : isBusy(r) ? "busy" : "server");
   }
   return failed ? (
     <div role="alert" data-state="hoan-tac-loi" className="flex items-center gap-3">
-      <p>{failed === "offline" ? C.undoOffline : C.undoFailed}</p>
-      <Button variant="outline" size="sm" onClick={() => void run()}>
-        {C.retry}
+      <p>{{ offline: C.undoOffline, busy: C.undoBusy, server: C.undoFailed }[failed]}</p>
+      <Button variant="outline" size="sm" {...waiting}>
+        {words(C.retry)}
       </Button>
     </div>
   ) : (
-    <Button variant="outline" onClick={() => void run()}>
-      {C.undo}
+    <Button variant="outline" {...waiting}>
+      {words(C.undo)}
     </Button>
   );
 }

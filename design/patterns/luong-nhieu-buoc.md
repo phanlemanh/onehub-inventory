@@ -26,6 +26,10 @@ ngoai_le:
     ly_do: "Dòng tổng các ô cần người theo lý do (hàng NT-C) — một vùng trong thân bước «Xem trước» do ImportWizard vẽ: một danh sách chữ dưới bốn số đếm; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
   - tep: src/modules/imports/ui/file-pick.tsx
     ly_do: "Khung chọn tệp (hàng NT-P) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: khung thả có nút «Chọn tệp», rồi một dòng tên tệp với «Đổi tệp»; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/file-context.tsx
+    ly_do: "Khối «Tệp này nói về đâu?» (hàng NT-D) — một vùng trong thân bước «Chọn tệp» do ImportWizard vẽ: bốn dòng cùng dạng với bảng ghép cột, mỗi dòng một giá trị, một ví dụ, một dấu và một nguồn; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
+  - tep: src/modules/imports/ui/supplement.tsx
+    ly_do: "Khối «Tệp không có, máy bổ sung theo chuẩn» (hàng NT-D) — một vùng dưới bảng ghép trong thân bước «Ghép cột» do ImportWizard vẽ, vẽ bằng chính các dòng của khối bối cảnh; không có thanh bước, tiêu đề màn hay chân bước riêng, nên nó không phải một màn nhiều bước. Máy khai trước lượt chấm, theo tiền lệ khối «Đọc từ tệp» của NT-A và bảng ghép cột của NT-B; chủ kho xác nhận hay đảo ở Cổng Bằng chứng."
 nhan_viec: Đầu chủ đưa tệp hàng đang dùng vào Bảng hàng, xem trước từng ô và hoàn tác được cả lần nhập
 ---
 

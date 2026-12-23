@@ -5,7 +5,14 @@ import { attributeFits, canMove } from "@/modules/listings";
 import { checkCustomValue, fold, groupKey, label, valueSetOf } from "@/modules/company-config";
 import type { ListingStandardStatus } from "@/generated/ontology";
 
-import { isExcelDate, readDate, readFloor, readNumberText, readPriceCell } from "./cell-readers";
+import {
+  isExcelDate,
+  readDate,
+  readFloor,
+  readNumberText,
+  readPriceCell,
+  readPriceIn,
+} from "./cell-readers";
 import {
   holds,
   isAskedReason,
@@ -367,8 +374,14 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       return { mark: f === raw.trim() ? "keep" : "fixed", value: f, why: "floor-read" };
     }
     if (s === "Listing.listPrice" || s === "Listing.closePrice") {
-      const p = readPriceCell(raw, ctx.facts?.priceUnit === "billion");
-      if (!p) return ask("price-unread");
+      const said = ctx.facts?.priceAs;
+      const p = said
+        ? readPriceIn(raw, said, ctx.facts?.priceGuessed)
+        : readPriceCell(raw, ctx.facts?.priceUnit === "billion");
+      if (!p)
+        return ask(
+          said === "MillionPerSqm" && readNumberText(raw) ? "price-per-sqm" : "price-unread",
+        );
       return {
         mark: String(p.value) === raw.trim() ? "keep" : "fixed",
         value: p.value,
