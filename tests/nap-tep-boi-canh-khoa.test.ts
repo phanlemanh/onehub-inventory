@@ -39,17 +39,24 @@ describe("AC-10 · taking the units of a company", () => {
       };
       return { asked, done: holdMatches({ query, release: () => {} } as DbClient, "press") };
     };
+    /** What a press is told at once; one that waits has no answer, and says so here and not by a test out of time. */
+    const told = (p: { done: Promise<void> }) =>
+      Promise.race([
+        p.done.then(
+          () => "let in",
+          (err: unknown) => err,
+        ),
+        new Promise((r) => setTimeout(() => r("it waits"), 500)),
+      ]);
     const first = press("a");
     await vi.waitFor(() => expect(first.asked).toHaveLength(2));
     expect(first.asked[1]).toMatch(/lock_timeout = \d+; select pg_advisory_xact_lock/);
     const second = press("a");
     await vi.waitFor(() => expect(second.asked).toHaveLength(2));
-    await expect(press("a").done, "a third press waits too").rejects.toBeInstanceOf(
-      MatchesBusyError,
-    );
+    expect(await told(press("a")), "a third press waits too").toBeInstanceOf(MatchesBusyError);
     const other = press("b");
     await vi.waitFor(() => expect(other.asked).toHaveLength(2));
-    await expect(press("c").done, "a fourth press of the server waits").rejects.toBeInstanceOf(
+    expect(await told(press("c")), "a fourth press of the server waits").toBeInstanceOf(
       MatchesBusyError,
     );
     free();

@@ -55,7 +55,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const live = (words: string) => screen.getByText(words).closest("[aria-live=polite]");
+const live = (words: string) => screen.queryByText(words)?.closest("[aria-live=polite]");
 
 describe("AC-10 · a press that has to wait says so", () => {
   it("adding a unit: the row reads «Đang lưu…» until the answer, and a second Enter sends nothing", async () => {

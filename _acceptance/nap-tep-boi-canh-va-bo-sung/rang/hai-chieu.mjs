@@ -56,9 +56,11 @@ if (unseen.length > 0) {
 }
 
 const scratch = mkdtempSync(join(tmpdir(), "nt-d-hai-chieu-"));
+/** The lane chay.sh takes when none is named: a narrower command of a break does not go through it. */
+const LANE = { DATABASE_URL: "", NO_COLOR: "1", DB_LANE: process.env.DB_LANE || "ntg", DB_PORT: process.env.DB_PORT || "5640" };
 /** E16 compares with a commit: it reads this repository's history against the copy, through an index of its own. */
 function history(tree, name) {
-  if (name !== "E16") return process.env;
+  if (name !== "E16") return { ...process.env, ...LANE };
   const git = (...a) => execFileSync("git", ["rev-parse", ...a], { cwd: ROOT, encoding: "utf8" }).trim();
   const index = join(scratch, "index");
   copyFileSync(resolve(ROOT, git("--git-path", "index")), index);
