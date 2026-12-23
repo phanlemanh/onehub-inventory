@@ -12,7 +12,7 @@ vì `numberText` chỉ biết dấu chấm nhóm nghìn.
    đơn vị nào cũng vậy. Từ đây trở xuống chỉ nói về số trần.
 1. Người chọn đơn vị thì theo người: «Đồng» bỏ mọi nghi ngờ; «mỗi m²» → hỏi; triệu, tỷ vào luật 5.
 2. Tiêu đề mỗi m², dù còn chữ khác → hỏi `price-per-sqm`.
-3. Tiêu đề tiền thuế, tiền phí → hỏi mọi số trần.
+3. Tiêu đề tiền thuế, tiền phí → hỏi mọi số trần. Người đã chọn triệu hay tỷ thì theo luật 1, không tới đây: câu đã ký 22/12 đặt người lên trước.
 4. Tiêu đề nghìn: có chữ thuê hay chữ lạ, hoặc cột có số trần trên 100 triệu → số trần dưới 1 tỷ hỏi. Không thì nhân 1.000; chỉ ô ra ngoài 1–100 tỷ bị hỏi.
 5. Cột đang đọc theo đơn vị khác đồng (tiêu đề, máy đoán, lần nạp trước, người chọn triệu hay tỷ) hay tiêu đề có chữ lạ: số trần từ 1 triệu tới 100 triệu
    → hỏi `price-unread`. Trừ tiêu đề giá thuê ghi triệu, tỷ hay không ghi đơn vị: 25.000.000 ở «Giá thuê (triệu)» chỉ có một cách hiểu, giữ như hôm nay.
@@ -28,11 +28,13 @@ thứ thuế, phí khác. Dữ kiện chỉ ghi vào cột khi có ô bị ảnh
 Hôm nay ô ở Xem trước vẽ chữ gốc (`import-wizard.tsx`), không màn nạp tệp nào hiện giá đã đọc. Hàng này thêm:
 - Dưới chữ gốc của mọi ô số trần đã thành giá: «đọc là 4,65 tỷ», chữ nhỏ, màu phụ. Ô đã nhân: «nhân 1.000: 4,65 tỷ», màu chữ chính, đậm vừa. Câu ngắn vì cột
   rộng 160 px, lề 12 px mỗi bên.
-- Trên bảng, cạnh các dòng tóm tắt sẵn có: «Máy đã nhân 1.000 cho N ô giá. Sai thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số».» N đếm từ các ô có lý do
-  đọc mới `price-thousand` trên cả tệp, như dòng «ô giá lệch xa» đang đếm.
-- Giá lấy từ chính ô mà mọi lượt ghi dùng, viết bằng `formatMoneyPrecise` (giữ tới triệu đồng), không tính lại ở màn.
+- Trên bảng, cạnh các dòng tóm tắt sẵn có: «Máy đã nhân 1.000 cho N ô giá, từ X tới Y. Sai thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số».» N đếm từ các ô có lý do
+  đọc mới `price-thousand` trên cả tệp, như dòng «ô giá lệch xa» đang đếm; X và Y là giá thấp nhất và cao nhất của chính các ô ấy. Bảng chỉ vẽ 50 dòng, nên đây là chỗ duy nhất
+  người nạp thấy ô nhân ở dòng 51 trở đi.
+- Giá lấy từ chính ô mà mọi lượt ghi dùng, viết bằng `formatMoneyPrecise` (từ 1 tỷ ba số lẻ, dưới 1 tỷ một số lẻ của triệu), không tính lại ở màn.
+- Khung nạp tệp chỉ vẽ từ 768 px (`hidden md:block`), nên hàng này không có mặt ở điện thoại.
 
-Đường lùi có sẵn, đã đọc mã: về bước một thì `choices` không bị xoá (`go`), và `unitFor` để lời người (`source: person`) đứng trên tiêu đề ở mọi cột giá.
+Đường lùi có sẵn, đã chạy thử trên `ImportWizard` thật với bản thử vứt đi (`evidence/thu-duong-lui.txt`): về bước một thì `choices` không bị xoá (`go`), và `unitFor` để lời người (`source: person`) đứng trên tiêu đề ở mọi cột giá.
 
 ## Chỗ sửa (ba tệp đọc ô, hai tệp màn)
 - `src/modules/imports/cell-readers.ts` — nhận số trần ở mọi cách viết; luật 2–4.
@@ -54,3 +56,4 @@ Hôm nay ô ở Xem trước vẽ chữ gốc (`import-wizard.tsx`), không màn
 ## Hai lượt soát độc lập 24/12
 Lượt một: 2 lỗi nặng, 6 lỗi vừa, 2 ghi chú. Lượt hai (`gap-probe.md`): 3 nặng, 2 vừa. Đề nghị «chọn Đồng vẫn hỏi ô ở cột mỗi m²» của lượt một từng bị bác; lượt hai chỉ ra
 câu đã ký chỉ nói về số trần, nên nay ô tự ghi đơn vị vẫn hỏi và chủ kho quyết ở Hỏi-2.
+Lượt ba, chỉ trên phần đã đổi và có đọc mã: 2 nặng, 1 vừa, 4 nhẹ, đều đã sửa. Không theo một đề nghị: hỏi ô ở cột thuế cả khi người đã chọn «Tỷ», vì trái câu đã ký.

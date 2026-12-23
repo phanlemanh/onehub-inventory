@@ -11,7 +11,7 @@
     },
     {
       "id": "AC-3",
-      "p": "Sẽ hỏi khi cột giá mỗi m² có ô như «75 triệu». Hôm nay ô ấy thành giá cả căn 75 triệu (Hỏi-2). Ô trên 500 triệu vẫn là giá cả căn."
+      "p": "Sẽ hỏi khi cột giá mỗi m² được chỉ làm cột giá và có ô như «75 triệu». Hôm nay ô ấy thành giá cả căn 75 triệu (Hỏi-2). Ô trên 500 triệu vẫn là giá cả căn."
     },
     {
       "id": "AC-4",
@@ -35,13 +35,13 @@
     },
     {
       "id": "AC-10",
-      "p": "Sẽ có một dòng tổng ở Xem trước: «Máy đã nhân 1.000 cho 246 ô giá», đếm cả tệp, kèm cách bỏ cả loạt: quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số» (Hỏi-1)."
+      "p": "Sẽ có một dòng tổng ở Xem trước: «Máy đã nhân 1.000 cho 246 ô giá, từ 3,9 tỷ tới 12,345 tỷ», tính cả tệp vì bảng chỉ vẽ 50 dòng đầu. Kèm cách bỏ cả loạt: quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số» (Hỏi-1)."
     }
   ],
   "wont_do": [
     {
       "id": "AC-5",
-      "p": "Sẽ KHÔNG nhận cột tiền thuế hay tiền phí làm giá căn: hôm nay ô 2 ở cột thuế thành 2 tỷ, sau này máy hỏi. Tiêu đề «Giá (ĐVT: tỷ)» thì đọc luôn, không hỏi nữa."
+      "p": "Sẽ KHÔNG nhận cột tiền thuế hay tiền phí làm giá căn khi chưa ai chọn đơn vị: hôm nay ô 2 ở cột thuế thành 2 tỷ, sau này máy hỏi. Tiêu đề «Giá (ĐVT: tỷ)» thì đọc luôn, không hỏi nữa."
     },
     {
       "id": "OOS-1",
@@ -126,6 +126,34 @@
     {
       "i": 4,
       "p": "Bài kiểm nạp tệp dài có thể vẫn xanh trên bản hỏng. Đã sửa: thêm tệp có một số lớn chỉ ở phần cuối."
+    },
+    {
+      "i": 5,
+      "p": "Phép đo ảnh đòi khổ điện thoại, mà màn nạp tệp chỉ mở từ khổ máy tính bảng. Đã sửa: đo và phác ở khổ 768 và 1440."
+    },
+    {
+      "i": 6,
+      "p": "Cột thuế, ô 2, người nạp chọn «Tỷ đồng»: hai chỗ trong hồ sơ cho hai kết quả. Đã sửa: theo người chọn, đúng câu đã ký ngày 22/12; ghi thành giới hạn."
+    },
+    {
+      "i": 7,
+      "p": "Một phép đo ghi giá có thể vẫn xanh trên bản hỏng khi tệp ngắn. Đã sửa: tả lại cách phá."
+    },
+    {
+      "i": 8,
+      "p": "Giá xa hẳn các giá khác trong cột vẫn bị hỏi như hôm nay. Đã ghi rõ."
+    },
+    {
+      "i": 9,
+      "p": "Câu tả cách làm tròn sai với giá dưới 1 tỷ. Đã sửa câu."
+    },
+    {
+      "i": 10,
+      "p": "Chưa nói ô đã trả lời có hiện giá không. Đã ghi: có."
+    },
+    {
+      "i": 11,
+      "p": "Một phép đo quên hai tệp nó phụ thuộc. Đã thêm."
     }
   ]
 }
