@@ -157,7 +157,8 @@ test("AC-4 · pick a VNRE project", async ({ browser }, info) => {
   // The draft: the name typed with the wrong marks finds the project, its ward beside it.
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, `ZZ-${w.stamp}-1`);
+  // The project is left to this test: changing one that is chosen empties the unit again (AC-4 of DT-6).
+  await startByHand(page, `ZZ-${w.stamp}-1`, null);
   const inDraft = draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`).getByRole("combobox");
   const garden = `${GARDEN.name} · ${IN_CATALOG} · [MAU] Phường Sen`;
   expect(await typeProject(page, inDraft, "vuòn sèn")).toContain(garden);
@@ -331,7 +332,7 @@ test("AC-5 AC-7 · link and take back", async ({ browser }, info) => {
   // The old name still finds the project, says both names, and the unit added by it counts as one of the project's.
   await openInventory(page);
   await openDraft(page);
-  await startByHand(page, code(4));
+  await startByHand(page, code(4), null);
   const field = draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`).getByRole("combobox");
   const both = `${own} · ${PROJECT_COPY.inCatalogAs(GARDEN.name)}`;
   expect(await typeProject(page, field, own)).toContain(both);
