@@ -1,5 +1,5 @@
 {
- "feature_plain": "Nạp bảng hàng có chữ nghĩa rõ như «Full», «ĐN», «South», «Townhouse» thì máy đọc luôn, bớt hơn bốn phần mười câu hỏi ở bước Giá trị.",
+ "feature_plain": "XEM TRƯỚC, CHƯA KÝ: ký sau khi hàng đã ghép main và CI xanh. Nạp bảng hàng có chữ nghĩa rõ như «Full», «ĐN», «South», «Townhouse» thì máy đọc luôn, bớt hơn bốn phần mười câu hỏi ở bước Giá trị. Ba điều người dùng sẽ thấy khác hoặc thiếu: (1) ô có hai từ máy đều biết nay hỏi, như «Đông, T»; (2) ô song ngữ «Căn hộ / Apartment», «Đông Nam / SE» nay hỏi; (3) tệp chỉ có «Villa» hay «Townhouse» có thể thiếu dòng tóm tắt loại nhà. So với main trên khoảng 2 triệu ô máy sinh, không phải tệp thật: 0 ô đổi sang giá trị khác, 1.093.355 ô nay tự đọc, 13.764 ô nay phải hỏi. Ngoài-4 và Ngoài-6 là cùng một việc. Ngoài-1 khuyên ghi giới hạn, kèm hàng tài liệu bù ngay sau khi NT-J và NT-S vào main.",
  "will_do": [
   {
    "id": "AC-1",
