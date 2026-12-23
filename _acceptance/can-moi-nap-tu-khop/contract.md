@@ -65,7 +65,8 @@ Căn hộ cao tầng không nằm trong hàng này: mã của chúng gắn thẳ
 
 ## Vai × Màn
 
-Hàng này không có màn, không đổi vai nào vào màn nào.
+Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn khớp lúc nạp hiện đúng như căn khớp bằng nút hôm nay (AC-1), với mọi vai đang
+được thấy căn ấy.
 
 ## Coverage
 
