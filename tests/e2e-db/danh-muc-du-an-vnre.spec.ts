@@ -427,11 +427,11 @@ async function buttonsWhole(page: Page): Promise<void> {
 async function lookedAt(page: Page, where: string): Promise<void> {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    // Tab shows a button's hint and the next key takes it away: a hint half gone is no color of the page. One that is
-    // open stays and is measured.
+    // Tab shows a button's hint and the next key takes it away, some frames later: a hint half gone is no color of the
+    // page. None may stay once the focus has moved on.
     await expect(
-      page.locator('[data-slot="tooltip-content"]:not([data-open])'),
-      `${where} ${scheme}: a hint never finished closing`,
+      page.locator('[data-slot="tooltip-content"]'),
+      `${where} ${scheme}: a hint stayed on the page`,
     ).toHaveCount(0);
     await dungYen(page);
     const { violations } = await new AxeBuilder({ page })
