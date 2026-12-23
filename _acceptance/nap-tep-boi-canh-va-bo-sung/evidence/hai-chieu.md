@@ -11,7 +11,8 @@ Studio ngày 22 và 23/12, mã sản phẩm của `b94c9f7aa` (các commit sau c
 - E19: lượt đầu đỏ giả, vì cây chép thiếu các tệp máy vẽ ngoài git nên không bài trình duyệt nào khởi động; cây lành cũng đỏ nên bộ thử
   lộ ra. Bộ thử nay chép các tệp ấy. Đo lại phần 360-1: cây lành xanh 333 bài
   (01:44Z), cây hỏng đỏ ba bài, gồm đúng bài đã ghim (01:45Z).
-- E11, E12: 4 chỗ đỏ đúng câu lúc 01:41Z tới 01:50Z, xanh lại.
+- E12: 2 chỗ đỏ đúng câu, xanh lại. E11: 2 chỗ đỏ đúng câu lúc 01:50Z; lượt cây lành của E11 dừng giữa chừng, vì nó chạy lại trọn
+  `tests/db` đã xanh ở `b94c9f7aa` lúc 00:46Z và vòng 4 đo lại chính nó.
 - Hai ca cũ của DT-5 và chỗ phá điều kiện ghi: `ca-cu-dt-5.md`.
 
 ## E1
