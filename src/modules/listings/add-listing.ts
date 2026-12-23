@@ -335,7 +335,7 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
  * Where a listing goes when the person says the project (row DT-5, AC-2; row DT-6, AC-5). The place the person said comes
  * first: the unit that stands there is the unit meant, whatever code was typed. Then the code: a waiting unit that has no
  * project, or this one, and then the catalog's unit in this project; found somewhere else than the place said, it is
- * refused, so a listing never lands on a unit that is not where the screen says. A code that says no place («Căn góc») is
+ * refused, so a listing never lands on a unit that is not where the screen says. A code that says no place (a nickname) is
  * only a code. What is left is a unit waiting in another project, or a new one.
  */
 async function withProject(
