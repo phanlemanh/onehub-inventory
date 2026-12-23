@@ -175,6 +175,30 @@ export function companyOptions(
   });
 }
 
+type CatalogOption = Extract<ProjectOption, { source: "catalog" }>;
+
+/**
+ * Where a project the company made leads, for a read of many: the catalog project it is linked to, or the only one of its
+ * name. Itself (undefined) once its link was taken back, or while the catalog has two of that name or none. It is the rule
+ * of resolveProject, which asks for one project and holds its row.
+ */
+export function leadsAmong(
+  catalog: readonly CatalogOption[],
+): (
+  own: Pick<CompanyProjectRow, "name" | "subdivision_key" | "unlinked">,
+) => CatalogOption | undefined {
+  const bySlug = new Map(catalog.map((p) => [p.subdivisionKey, p]));
+  const byName = new Map<string, CatalogOption | undefined>();
+  for (const p of catalog) {
+    const key = projectNameKey(p.name);
+    byName.set(key, byName.has(key) ? undefined : p);
+  }
+  return (own) => {
+    if (own.subdivision_key !== null) return bySlug.get(own.subdivision_key);
+    return own.unlinked ? undefined : byName.get(projectNameKey(own.name));
+  };
+}
+
 /** The projects a typed text finds in this company, the catalog's before the company's own. */
 export async function searchProjects(run: RunAs, typed: string): Promise<ProjectSearch> {
   return run(async (c) => {

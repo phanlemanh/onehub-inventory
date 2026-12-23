@@ -6,12 +6,7 @@ import type {
 } from "@/generated/ontology";
 
 import { projectNameKey } from "./project-names";
-import {
-  catalogOptions,
-  companyOptions,
-  readCompanyProjects,
-  type CompanyProjectRow,
-} from "./projects";
+import { catalogOptions, companyOptions, leadsAmong, readCompanyProjects } from "./projects";
 import { fold } from "./rules";
 import { projectKeys, type RunAs } from "./store";
 import { complexNameOf } from "./work-area";
@@ -62,14 +57,9 @@ export async function readContextNames(run: RunAs): Promise<ContextNames> {
            from company_work_areas order by last_used_at desc, id`,
       )
     ).rows as AreaRow[];
-    // Two catalog projects of one name are no answer for the company's own of that name: it stays its own.
     const byName = grouped(catalog, (p) => projectNameKey(p.name));
     const bySlug = new Map(catalog.map((p) => [p.subdivisionKey, p]));
-    const leadsTo = (p: CompanyProjectRow) => {
-      if (p.subdivision_key !== null) return bySlug.get(p.subdivision_key);
-      const same = p.unlinked ? [] : (byName.get(projectNameKey(p.name)) ?? []);
-      return same.length === 1 ? same[0] : undefined;
-    };
+    const leadsTo = leadsAmong(catalog);
     const live = new Map(own.map((p) => [p.id, p]));
     const read = rows.flatMap((r): { place: string; area: WorkArea }[] => {
       const mine = live.get(r.pending_subdivision_id ?? "");

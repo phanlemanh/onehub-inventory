@@ -84,7 +84,9 @@ export {
 
 // Row DT-5 (du-an-cho-khop): the projects a pending unit can belong to, their search and their one write rule.
 export {
+  catalogOptions,
   followLinks,
+  leadsAmong,
   readCompanyProjectNames,
   resolveProject,
   searchProjects,

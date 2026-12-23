@@ -32,6 +32,7 @@ import { importCases } from "./danh-muc-du-an-vnre-import";
 import { linkCases } from "./danh-muc-du-an-vnre-link";
 import { breakCases } from "./danh-muc-du-an-vnre-pha";
 import { fileCases } from "./danh-muc-du-an-vnre-tep";
+import { placeCases } from "./danh-muc-du-an-vnre-vi-tri";
 
 vi.mock("server-only", () => ({}));
 
@@ -714,4 +715,5 @@ describe("AC-8 · the customer never sees it", () => {
 
 linkCases(() => worlds.open());
 importCases(() => worlds.open());
+placeCases(() => worlds.open());
 breakCases(() => worlds.open());
