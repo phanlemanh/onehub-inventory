@@ -23,13 +23,13 @@ const opt = (name) => {
 if (args.includes("--tu-kiem")) {
   const cases = [
     {
-      file: "mau/rf5-do-mini-dt2.log",
+      file: "mau/rf5-do-mini-dt2.txt",
       args: ["--nhom", "RF5 1440", "--du-an", "1440", "--ten", "Review Focus 5", "--can", "5"],
       code: 1,
       pinned: "bao: cần 5/5 lượt xanh cho RF5 1440",
     },
     {
-      file: "mau/cap-pha-A-xanh.log",
+      file: "mau/cap-pha-A-xanh.txt",
       args: ["--nhom", "cặp phá A 1440", "--du-an", "1440", "--ten", "K RF5", "--can", "3"],
       code: 0,
       pinned: "bao: cặp phá A 1440: 3/3 xanh",
