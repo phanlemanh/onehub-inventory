@@ -18,6 +18,8 @@ UNDO=tests/db/hoan-tac-lan-nhap-lon.db.test.ts
 STORE=src/modules/imports/store.ts
 MOI=071_chi_muc_can_cho_cua_tin.sql
 CHI_MUC='chi muc|public.listing_pending_units|CREATE INDEX listing_pending_units_unit_idx ON public.listing_pending_units USING btree (pending_unit_id)'
+# The signed record's bench as main has it since pull request 399, by git hash (decisions.jsonl has the one before).
+BAN_KY=67a454dad1e19334132c80f48bdfbb1a82a612d3
 SUA=(node "$ROOT/$KY/sua.mjs")
 VTDB=(npx vitest run -c vitest.db.config.ts --silent=false "$UNDO" -t)
 GIO="undoes 400, 800 and 1,600"
@@ -202,7 +204,7 @@ e6() {
 }
 
 e7() {
-  [ "$(git hash-object "$KY/chay.sh")" = "$(git rev-parse "$BASE:$KY/chay.sh")" ] || hong "E7: bàn chấm của hồ sơ đã ký khác bản trên main"
+  [ "$(git hash-object "$KY/chay.sh")" = "$BAN_KY" ] || hong "E7: bàn chấm của hồ sơ đã ký khác bản trên main"
   db_lock
   bash "$KY/chay.sh" E7 || hong "E7: phép đo của hồ sơ đã ký đỏ"
 }
