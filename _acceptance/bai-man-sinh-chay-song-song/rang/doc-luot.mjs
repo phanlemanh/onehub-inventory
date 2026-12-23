@@ -42,12 +42,15 @@ if (what === "tap" && old) {
   if (!bad.length) console.log(`tap: ${logs.length} lượt, ${list.size} bài mỗi lượt, 0 lệch, bằng danh sách của commit`);
 }
 
-if (what === "gio" && old) {
-  const base = arg("--base");
+if (what === "gio") {
   // The ledger may only grow: every commit that touched it added lines and took none away.
   const history = git(dir, "log", "--no-renames", "--diff-merges=off", "--format=@%H", "--numstat", "--", LEDGER).split("\n").filter((l) => /^\d/.test(l));
   if (history.length === 0) bad.push("sổ lượt chưa nằm trong git");
   if (history.some((l) => l.split("\t")[1] !== "0") || git(dir, "status", "--porcelain", "--", ".")) bad.push("sổ lượt bị sửa: có dòng bị bỏ hay thay, hoặc có tệp chưa commit");
+}
+
+if (what === "gio" && old) {
+  const base = arg("--base");
   const commit = old.run.commit;
   try {
     git(root, "merge-base", "--is-ancestor", commit, "HEAD");
