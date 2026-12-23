@@ -1,0 +1,33 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cổng Kế hoạch: CI chia đôi</title>
+<body style="margin:0;padding:20px;background:#fff">
+<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;color:#1f1f1d;line-height:1.55;font-size:15px">
+<p style="font-size:13px;color:#5f5f5a;margin:0">Cổng Kế hoạch · duyệt trước khi viết mã · hạng T3 · ci-bai-db-ba-luong</p>
+<h1 style="font-size:21px;margin:6px 0 12px">Kế hoạch: bài cơ sở dữ liệu của CI chạy ở hai phần cùng lúc</h1>
+<p>Bảy việc. Việc 1 là của anh, một lệnh, làm ngay khi duyệt. Việc 2 tới 7 máy làm. Cuối cùng anh ký bằng chứng và cho lời gộp.</p>
+<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:14px"><thead><tr style="background:#f3f2ee;text-align:left"><th style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">#</th><th style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Thấy gì khác</th><th style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Đụng đâu</th><th style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Phục vụ tiêu chí</th></tr></thead><tbody>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">1</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Anh áp bản vá: CI có mười một phần thay vì mười</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">ci.yml</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-3 (mười một phần)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">2</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Chạy được từng nửa bộ bài cơ sở dữ liệu; tệp mới tự rơi vào một nửa</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">ci-db.sh</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-1 (chia tệp), AC-2 (lệnh)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">3</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Bước đếm đọc hai nửa như một, báo đỏ khi thiếu hoặc trùng, cảnh báo khi một nửa quá 65 phút</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">dem-giao-nhan.ts, bai-do.sh</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-4 (báo cáo), AC-7 (cảnh báo)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">4</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Người chạy trên máy của các dãy thấy đúng mười một phần như CI, máy không nặng hơn</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">ci-db-chia-phan.sh, db.mk</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-5 (máy của dãy)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">5</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Bài canh báo đỏ khi CI lệch khỏi mười một phần đã duyệt</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">ci-yml-patch.test.ts</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-3 (mười một phần)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">6</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Có số đo thật từ một lượt CI, và chứng minh không bài nào bị bớt</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">bộ kiểm của hồ sơ</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-6 (số phút), AC-8 (không nới)</td></tr>
+<tr><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">7</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">Chạy thử trên mini, một lượt CI trọn, lượt chấm, rồi anh ký</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">PR</td><td style="padding:7px 8px;border-bottom:1px solid #e6e4dd;vertical-align:top">AC-1 tới AC-8</td></tr>
+</tbody></table></div>
+<h2 style="font-size:17px;margin:22px 0 6px">Thứ tự vào bản chính</h2>
+<ol style="display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0"><li style="border:1px solid #cfcdc5;padding:8px 12px;border-radius:6px;">1. DT-9 (PR 422)</li><li style="border:1px solid #cfcdc5;padding:8px 12px;border-radius:6px;">2. PR 414</li><li style="border:1px solid #1f5fbf;padding:8px 12px;border-radius:6px;font-weight:600">3. Hàng này</li><li style="border:1px solid #cfcdc5;padding:8px 12px;border-radius:6px;">4. NT-D</li></ol>
+<h2 style="font-size:17px;margin:22px 0 6px">Cần biết trước khi duyệt</h2>
+<ul style="padding-left:20px;margin:0">
+<li>Lâu nhất là chờ một lượt CI trọn. Phần trình duyệt lâu nhất đã đo là 56 phút, chưa tính bước đầu và bước tổng.</li>
+<li>PR 422 hay 414 đổi mã sau lượt CI ấy thì phải chạy lại một lượt.</li>
+<li>Số phút của cách mới đang là số tính, tới việc 6 mới có số đo thật.</li>
+<li>Đường nền chưa đo: chờ mini trống.</li>
+<li>Lùi lại bằng cách hoàn tác PR. Không có dữ liệu hay mã sản phẩm nào đổi.</li>
+</ul>
+<h2 style="font-size:17px;margin:22px 0 6px">Việc của anh, một lần</h2>
+<p style="margin:0 0 6px">1. Chạy lệnh áp bản vá trên Mac Studio. Lệnh đổi đúng bảy dòng của ci.yml và ghi thành một commit trên nhánh này.</p>
+<pre style="background:#f3f2ee;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px">cd /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/reference-ho-so-can-61f382 &amp;&amp; git apply --index _acceptance/ci-bai-db-ba-luong/rang/ci-yml.patch &amp;&amp; git commit -m &quot;ci: run the database tests in two parts&quot;</pre>
+<p style="margin:12px 0 6px">2. Gửi dòng này trong phiên:</p>
+<pre style="background:#f3f2ee;padding:10px;white-space:pre-wrap;font-size:13px">duyệt kế hoạch ci-bai-db-ba-luong</pre>
+<p>Muốn đổi thì gửi «sửa kế hoạch: …». Chưa có dòng nào thì chưa có mã.</p>
+</div>
+</body></html>
