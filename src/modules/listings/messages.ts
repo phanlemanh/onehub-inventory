@@ -52,11 +52,11 @@ export interface UnitErrorReport {
   basis: string;
 }
 
-/** The report, one fact per line; «Ghi chú» only when the person gave a basis. */
+/** The report, one fact per line; no building line for a unit in no building, «Ghi chú» only when the person gave a basis. */
 export function unitErrorReport(r: UnitErrorReport): string {
   const lines = [
     reportTitle(r.reportLabel, r.unitLabel, r.unitNumber),
-    `${r.buildingLabel}: ${r.building}`,
+    ...(r.building.trim() === "" ? [] : [`${r.buildingLabel}: ${r.building}`]),
     `${r.subdivisionLabel}: ${r.subdivision}`,
     `Thuộc tính: ${r.field}`,
     `Đang hiện: ${r.shown}`,
@@ -69,4 +69,13 @@ export function unitErrorReport(r: UnitErrorReport): string {
 /** Row 12, AC-3: the one sentence of a unit that already has an open listing, in the draft and from the add door. */
 export function openListingRefusal(code: string): string {
   return `${code} đã có tin đang mở.`;
+}
+
+/** Row DT-5, AC-2: a waiting unit already belongs to another project; `projectLabel` is label("Subdivision"). */
+export function projectOtherRefusal(
+  code: string,
+  projectLabel: string,
+  projectName: string,
+): string {
+  return `${code} đang ở ${lower(projectLabel)} ${projectName}.`;
 }

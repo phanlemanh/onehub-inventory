@@ -104,6 +104,17 @@ describe("http-save-door · bảy trả lời", () => {
     expect(invalid.kind === "invalid" ? invalid.why : null).toEqual({ rule: "locked" });
   });
 
+  it("a saved answer says when the project chosen matched the unit, and is silent otherwise (row DT-5)", async () => {
+    const answering = (body: unknown) => (async () => Response.json(body)) as typeof fetch;
+    const listing = { id: ID };
+    expect(await save(answering({ listing, matched: true }))).toEqual({
+      kind: "saved",
+      listing,
+      matched: true,
+    });
+    expect(await save(answering({ listing }))).toEqual({ kind: "saved", listing });
+  });
+
   it("offline sends nothing", async () => {
     const fetcher = vi.fn();
     const outcome = await httpSaveDoor({ online: () => false, fetch: fetcher }).save({

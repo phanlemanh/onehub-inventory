@@ -8,6 +8,8 @@ vao: null
 # Row 19b: part 3 of the unit record (slot record-net) shows the line «Về tay … · theo mức từ <ngày>: …», with «mức cũ»
 # when the schedule it used is no longer in force; composed by the page from the company's fee schedule versions.
 # Row 18b (Hỏi-6): the owner part of the unit record draws the Edit item of the owner's contact (updateContact).
+# Row 18d: the claim button at the foot of an unkept unit's record (claimListing) and the change-keeper item of the
+# record's «…» (changeListAgent).
 nut:
   - saveView
   - editView
@@ -16,6 +18,8 @@ nut:
   - updateListing
   - activateListing
   - removeListing
+  - claimListing
+  - changeListAgent
   - viewOwnerPhone
   - updateContact
   - addListingOwner
@@ -31,7 +35,7 @@ nut:
   - viewInternalPhotos
   - createShareLink
 mo_san: [saveView]
-nut_chung: [Chép đường dẫn, Lọc, Cột, Toàn màn hình, Ghim, Trước, Sau, Đóng]
+nut_chung: [Chép đường dẫn, Lọc, Hiển thị, Toàn màn hình, Ghim, Trước, Sau, Đóng]
 hien: [Listing, Unit, ListingOwner, SavedView, ImportRun, ListingPhoto, ShareLink, Contact]
 # The data region's states (src/components/candidate/data-region.tsx), as design/states.json requires them;
 # no-results is the region's «no-match» (a filter that leaves no row).
@@ -94,10 +98,20 @@ states:
   - xoa-can-confirm
   - chu-nha-da-xoa
   - sua-chu-nha
+  # Claiming a unit nobody keeps and changing who keeps it (row 18d, the state table of
+  # _acceptance/nhan-can-va-doi-nguoi-giu/design.md §3).
+  - nhan-can
+  - nhan-can-tre
+  - doi-nguoi-giu
+  - doi-nguoi-giu-xung-dot
+  - doi-nguoi-giu-tu-choi
+  - doi-nguoi-giu-het-dau-chu
   # Dragging a column's edge (row BH-5, the state table of _acceptance/bang-hang-keo-gian-cot/design.md).
   - chua-keo
   - dang-keo
   - da-keo
+  # The keeper column filtered to the units nobody keeps (row BH-6, _acceptance/bang-hang-loc-nguoi-giu/design.md §4).
+  - loc-nguoi-giu
 # Buttons the button keeper excuses on this screen, each with its reason (row VP12, AC-8; tests/e2e/nut-cho-luat.ts).
 # A name ending in * is a prefix: the mark carries its value in its name.
 nut_ngoai_le:

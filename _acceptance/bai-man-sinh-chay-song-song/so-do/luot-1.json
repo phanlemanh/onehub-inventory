@@ -1,0 +1,20 @@
+{
+  "stt": 1,
+  "ban": "cu",
+  "may": "Mac-Studio-cua-Phan",
+  "nhan": 14,
+  "commit": "df4897e9261c077b3bd32377bd90e1a6a6fef2f7",
+  "cay": "159fcce2d5f2738fc089c9e1456f1a71d6c2e289",
+  "cay_ban": [
+    "tools/e2e_templates/suite.ts"
+  ],
+  "suite": "dd138836a5c8f0ea5db570c4b5599e47083c45a2",
+  "config": "50bb28d499a8b4ffc98332c5ebf14aa8479562b1",
+  "tai_truoc": 7,
+  "khac": [],
+  "bat_dau": "2026-12-23T04:27:07.964Z",
+  "ket_thuc": "2026-12-23T05:01:58.705Z",
+  "giay": 2091,
+  "ma": 0,
+  "tai_sau": 5.08
+}

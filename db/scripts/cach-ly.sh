@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Company isolation suite (SP-1, hồ sơ cach-ly-moi-san). Runs on this lane's Postgres container, never on real data:
 #   1. a fresh scratch database, migrations applied twice (the second run applies nothing);
-#   2. db/tests/cach-ly.sql — 52 cases under the API role, using the door's own statements;
-#   3. thirteen break cases (forty-nine break files), each file on its own scratch database: the suite must go red with the
+#   2. db/tests/cach-ly.sql — 62 cases under the API role, using the door's own statements;
+#   3. thirteen break cases (fifty break files), each file on its own scratch database: the suite must go red with the
 #      pinned messages;
 #   4. the app's login role (row 7c): db/tests/vai-dang-nhap.sql on the clean database in a rolled-back transaction;
 #      db/tests/vai-dang-nhap-phien.sql on a connection logged in AS quy_hang_login; seven break files, each in one
 #      rolled-back transaction with the catalog case (roles belong to the whole cluster, so a break is never committed),
 #      then the catalog case once more — a trace left on the cluster fails it.
 # Every case prints `ok <case>` exactly once; the last line is
-# `cach-ly: 70 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
+# `cach-ly: 80 ca đạt, vai quy_hang_app, nối bằng quy_hang_login`.
 # Missing, repeated or failing cases are named and the exit code is not 0.
 #
 #   DB_LANE=n bash db/scripts/cach-ly.sh       (see db/scripts/psql.sh for DB_LANE and PSQL)
@@ -53,6 +53,8 @@ CA_SQL=(
   ham-dac-quyen-trong-danh-sach
   dang-xem-ghi-khong-vuot-luat
   lop-rieng-theo-san
+  du-an-cho-theo-san
+  vung-lam-viec-theo-san
   thue-phi-theo-san
   can-chao-theo-san
   nhap-excel-theo-san
@@ -73,6 +75,14 @@ CA_SQL=(
   gui-link-cach-ly
   dau-mo-so-hom-nay
   cuoc-goi-theo-san
+  ghi-cuoc-goi-Talked
+  ghi-cuoc-goi-OwnerPaused
+  ghi-cuoc-goi-DetailsCompleted
+  ghi-cuoc-goi-DepositFell
+  ghi-cuoc-goi-OwnerResumed
+  ghi-cuoc-goi-StillPaused
+  ghi-cuoc-goi-OwnerChangedMind
+  ghi-cuoc-goi-WantsToRelist
   gia-day-theo-san
   ban-giao-theo-san
   khoa-mat-moi-vai
@@ -127,7 +137,7 @@ vai_dang_nhap_ghim() {
 pha_thu_tep() {
   case "$1" in
     bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
-      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep ;;
+      anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep du-an-cho-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo \
@@ -162,6 +172,7 @@ pha_thu_ghim() {
       printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_fee_schedule_versions" "HỎNG muc-thue-phi" ;;
     gui-link-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: share_link" ;;
     luot-goi-ai-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: import_ai_call_days" ;;
+    du-an-cho-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_pending_subdivisions" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;

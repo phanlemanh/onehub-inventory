@@ -1,0 +1,13 @@
+{
+  "id": "screens-layout-listing-claimlisting",
+  "question": "Nhận căn (Listing × claimListing): mở ở đâu (page, panel, dialog, inline, steps, in-parent), chế độ nào (read, edit, draft), lưu thế nào và lưu xong về đâu?",
+  "recommendation": "Một nút ngay trong hồ sơ căn trên màn Bảng hàng (surface inline, mode edit, screen inventory): «Nhận căn» là nút chính ở đáy hồ sơ của căn đang mở chưa ai giữ; bấm một lần là lưu (save whole), rồi đọc lại đáy hồ sơ trên cùng màn (then same-surface-read)",
+  "basis": "Hỏi-5 của 18d, chủ kho trả lời «duyệt» ở Cổng Phạm vi 18/12: «Nhận căn» là nút chính ở đáy hồ sơ của căn đang mở chưa ai giữ, thay dòng chữ nhạt cho người nhận được; câu này chỉ ghi nó vào sổ cấu trúc",
+  "hard_to_undo": true,
+  "item": "screens:layout:Listing.claimListing",
+  "asked_on": "2026-12-19",
+  "filed": "d35233ca7068a59e",
+  "answer": "keep",
+  "by": "Phan Le Manh",
+  "on": "2026-12-19"
+}

@@ -69,7 +69,12 @@ type Seen = "company" | "own" | null;
 // Row 18c (migration 050): app.member_remove under removeMember, 1 door × 4 roles — 4.
 // Row NT-K (migration 052): the company's count of AI calls, read, opened and raised under importListings, 3 doors × 4
 // roles — 12.
-const DB_CELLS = 556; // row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row DT-5 (migration 061): the projects a company made, read under readCompanyLayer and added under
+// assignPendingUnitProject, 2 doors × 4 roles — 8; (migration 063) the adding is three column doors instead of one
+// table door, − 4 + 12.
+// Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors
+// × 4 roles — 8.
+const DB_CELLS = 600; // row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -129,6 +134,9 @@ const EXEMPT_DB = [
   "function app.session_end(text)",
   // Row 13: the «own» rule of the owner tables, run by their row rules as the caller (reads listings).
   "function app.listing_kept_by_me(uuid)",
+  // Row NT-D (migration 067): which units are on offer, asked before a match, as the caller (reads the listing links).
+  "function app.catalog_units_on_offer(text[])",
+  "function app.pending_units_on_offer(uuid[])",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -543,6 +551,12 @@ const LAYER_ROWS: Record<string, { insert: string; update: string }> = {
       "insert into company_pending_units (company_id, raw_code) values ($1, 'SA5-' || floor(random() * 1e6)::int) returning id::text",
     update: "update company_pending_units set retired_at = now() where id::text = $1",
   },
+  // Row DT-5: no update, the API role never changes a project.
+  company_pending_subdivisions: {
+    insert:
+      "with t as (select floor(random() * 1e6)::int::text as n) insert into company_pending_subdivisions (company_id, name, name_key) select $1::uuid, '[Khu ' || n || ']', '[khu ' || n || ']' from t returning id::text",
+    update: "",
+  },
   company_import_templates: {
     insert:
       "insert into company_import_templates (company_id, name, signature, columns) values ($1, 'Mẫu', array['ma can ' || floor(random() * 1e6)::int], '[{\"target\":\"Listing.unitNumber\"}]') returning id::text",
@@ -620,6 +634,45 @@ function callDaysFixture(w: World): Promise<unknown> {
       [w.A, w.B],
     );
   callDays.set(w, p);
+  return p;
+}
+
+// Row NT-D: one work area of A and one of B, each on a project its company made, loaded once per world by the owner.
+const WORK_AREA_SQL = {
+  select: "select company_id from company_work_areas",
+  insert:
+    "insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name, complex_name, complex_key) values ($1, $2, '[Khu A]', 'Khu 9', 'khu 9')",
+  update: "update company_work_areas set last_used_at = now()",
+  delete: "delete from company_work_areas",
+};
+/** The action whose scope the database answers for each command (migration 066). */
+const WORK_AREA_ACTION = {
+  select: "importListings",
+  insert: "continueImport",
+  update: "continueImport",
+  delete: "undoImport",
+};
+const workAreas = new WeakMap<World, Promise<string>>();
+function workAreaFixture(w: World): Promise<string> {
+  const p =
+    workAreas.get(w) ??
+    (async () => {
+      const project = async (company: string, name: string) =>
+        (
+          await w.db.owner.query<{ id: string }>(
+            "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text",
+            [company, name],
+          )
+        ).rows[0]!.id;
+      const [a, b] = [await project(w.A, "[Khu vùng A]"), await project(w.B, "[Khu vùng B]")];
+      await w.db.owner.query(
+        `insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name)
+         values ($1, $2, '[Khu vùng A]'), ($3, $4, '[Khu vùng B]')`,
+        [w.A, a, w.B, b],
+      );
+      return a;
+    })();
+  workAreas.set(w, p);
   return p;
 }
 
@@ -955,6 +1008,10 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
     case "table company_pending_units select":
     case "table company_pending_units insert":
     case "table company_pending_units update":
+    case "table company_pending_subdivisions select": // row DT-5
+    case "table company_pending_subdivisions insert (company_id)": // migration 063: three columns, one insert
+    case "table company_pending_subdivisions insert (name)":
+    case "table company_pending_subdivisions insert (name_key)":
     case "table company_import_templates select":
     case "table company_import_templates insert":
     case "table company_import_templates update":
@@ -1180,6 +1237,29 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
           if (r.rowCount === 0) return null;
           if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
           const { rows } = await c.query("select app.allowed('importListings') as scope");
+          return (rows[0] as { scope: Seen }).scope;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
+      });
+    }
+    // Row NT-D: a work area belongs to the company, to no one person, so «own» has no row of its own here, like the count
+    // above. The door is measured (A's row and no other), and the scope is the one the database answers for this person.
+    case "table company_work_areas select":
+    case "table company_work_areas insert":
+    case "table company_work_areas update":
+    case "table company_work_areas delete": {
+      const project = await workAreaFixture(w);
+      const cmd = door.split(" ")[2] as keyof typeof WORK_AREA_SQL;
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(WORK_AREA_SQL[cmd], cmd === "insert" ? [A, project] : []);
+          if (r.rowCount === 0) return null;
+          if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
+          const { rows } = await c.query("select app.allowed($1) as scope", [
+            WORK_AREA_ACTION[cmd],
+          ]);
           return (rows[0] as { scope: Seen }).scope;
         } catch (err) {
           if (code(err) === "42501") return null;
@@ -1595,6 +1675,34 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (rows[0] as { code: string }).code === "ok" ? 1 : 0;
       });
     }
+    // Row 18d (migration 054): take a unit of A nobody keeps; the claim is one's own, so a list agent's cell is own.
+    case "function app.claim_listing(uuid)": {
+      await w.db.owner.query(
+        `insert into listings (id, company_id, standard_status, list_price)
+         values ('00000000-0000-4000-8000-0000000d1801', $1, 'Active', 3000000000)
+         on conflict (id) do nothing`,
+        [w.A],
+      );
+      return asPerson(w, who, w.A, async (c) => {
+        const { rows } = await c.query("select code from app.claim_listing($1)", [
+          "00000000-0000-4000-8000-0000000d1801",
+        ]);
+        const k = (rows[0] as { code: string }).code;
+        return (k === "ok" ? "own" : k === "forbidden" ? null : `?${k}`) as Seen;
+      });
+    }
+    // Row 18d (migration 054): move the unit LA keeps to nobody; any unit of the company, so the cell is company.
+    case "function app.change_list_agent(uuid, uuid, uuid)": {
+      const f = await ownerFixture(w);
+      return asPerson(w, who, w.A, async (c) => {
+        const { rows } = await c.query("select code from app.change_list_agent($1, $2, null)", [
+          f.listing["LA"],
+          w.id.LA,
+        ]);
+        const k = (rows[0] as { code: string }).code;
+        return (k === "ok" ? "company" : k === "forbidden" ? null : `?${k}`) as Seen;
+      });
+    }
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -1804,11 +1912,14 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts and the call count of importListings", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts, the call count of importListings and the three a company project is added with", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
     ).toEqual([
+      "table company_pending_subdivisions insert (company_id)",
+      "table company_pending_subdivisions insert (name)",
+      "table company_pending_subdivisions insert (name_key)",
       "table contacts select (company_id)",
       "table contacts select (contact_types)",
       "table contacts select (created_at)",
@@ -1910,8 +2021,11 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // plus row 18b's app.removed_contact_for_phone (privileged, REVIEWED_DEFINERS; migration 045): twenty-eight; row
     // 18e's migration 049 drops it and adds app.removed_contacts_for_phone and app.mark_same_number_for_erase
     // (privileged, REVIEWED_DEFINERS): twenty-nine; plus row 18c's app.member_remove (privileged, REVIEWED_DEFINERS;
-    // migration 050; its guard trigger function is not the API role's): thirty.
-    expect(r.scanned).toBe(30);
+    // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and
+    // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the
+    // caller): thirty-two; plus row NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's
+    // rights; migration 067): thirty-four.
+    expect(r.scanned).toBe(34);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2091,6 +2205,11 @@ const REVIEWED_DEFINERS = [
   // (_acceptance/go-thanh-vien/contract.md, approved 2026-12-17).
   "app.member_remove",
   "app.member_not_removed_guard",
+  // Row 18d (migration 054): app.claim_listing(uuid), a list agent takes a unit nobody keeps, and
+  // app.change_list_agent(uuid, uuid, uuid), a team lead changes who keeps a unit — in the plan the owner approved at
+  // Gate 1.5 (_acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22).
+  "app.claim_listing",
+  "app.change_list_agent",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

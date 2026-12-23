@@ -14,7 +14,7 @@ import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { label } from "../index";
 import { STANDARD_VALUE_SETS, type FieldKind } from "../rules";
-import type { CompanyLayer } from "../store";
+import type { CompanyLayer } from "../layer-types";
 
 import { useAssignPick } from "./assign-project";
 import { LAYER_COPY as C, PART_TITLE, type ForcedState, type GridPart } from "./copy";
@@ -248,7 +248,6 @@ export function CompanyLayerScreen({
   const assignPick = useAssignPick({
     on: part === "pending-units" && permitted("assignPendingUnitProject"),
     rowIds: grid.rows.map((r) => r.id),
-    projects: layer?.projects ?? [],
     unitWord: label("Unit").toLocaleLowerCase("vi"),
     done,
   });
@@ -290,6 +289,7 @@ export function CompanyLayerScreen({
       <p className="text-sm text-muted-foreground">{C.partWhy[part]}</p>
       <DataRegion
         title={title}
+        resizeName={`layer-${part}`}
         columns={grid.columns}
         rows={grid.rows}
         status={status}
@@ -382,11 +382,13 @@ function headButton(
 
 function MatchButton({ done }: { done: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
+  // An import of the company at work can keep it waiting: off, in words, and still the place the keyboard stands on.
   return (
     <Button
       size="sm"
       variant="outline"
       disabled={busy}
+      focusableWhenDisabled
       onClick={async () => {
         setBusy(true);
         try {
@@ -404,7 +406,7 @@ function MatchButton({ done }: { done: (message: string) => void }) {
         }
       }}
     >
-      {label("MatchPendingUnits")}
+      <span aria-live="polite">{busy ? C.matching : label("MatchPendingUnits")}</span>
     </Button>
   );
 }

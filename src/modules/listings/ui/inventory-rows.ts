@@ -1,16 +1,24 @@
 // Pure parts of the inventory grid (roadmap row 2): rows, columns and the state a URL asks for. Safe on the server.
-import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+import {
+  customColumn,
+  typedColumn,
+  valueColumn,
+  type TypedColumn,
+} from "@/components/candidate/column-kind";
 
 import {
   STATUS_ORDER,
   foldCode,
   foldText,
+  wholeName,
   type ColumnFilters,
+  type EmptyGroup,
 } from "@/components/candidate/grid-view";
 import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
 import type { DisplayKind } from "@/generated/display";
 import type { Listing, ListingUnit, Unit } from "@/generated/ontology";
+import { EMPTY } from "@/lib/format";
 
 import type { CustomKind } from "../custom-rules";
 import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
@@ -65,6 +73,8 @@ export function inventoryRows(input: {
       // Row NT-G: the listing's complex, else the one of the catalog unit its link points at.
       [COMPLEX_FIELD]: l.complexName ?? unit?.complexName ?? null,
       "Listing.standardStatus": l.standardStatus,
+      // Row BH-6: the keeper's user key, or «nobody» — a code (L1), shown by name through the column's labels.
+      [KEEPER_FIELD]: l.listAgentKey ?? NOBODY_KEY,
       "Listing.listPrice": l.listPrice ?? null,
       "Unit.livingArea": e.livingArea.value,
       "Unit.bedroomsTotal": e.bedroomsTotal.value,
@@ -99,6 +109,42 @@ export const INVENTORY_FIELDS = [
   "Listing.lastConfirmedAt",
 ] as const;
 export type InventoryField = (typeof INVENTORY_FIELDS)[number];
+
+/**
+ * The keeper column (row BH-6): the listing's keeper by user key, right after the net-to-seller column. A code, never a name, so a
+ * filter on it puts no name in the page address (L1); `NOBODY_KEY` is the cell of a unit nobody keeps, a real value the
+ * value filter can pick.
+ */
+export const KEEPER_FIELD = "Listing.listAgentKey" as const;
+export const NOBODY_KEY = "nobody" as const;
+
+/**
+ * The reading length of the keeper column: at a person column's 20 a name of 31 characters is cut by 11px, and AC-1 says a
+ * long name is not cut. 24 shows it whole (letters are narrower than 1ch) and takes 36px more;
+ * a name of 20 characters or fewer gets the width it had.
+ */
+export const KEEPER_READING_CH = 24;
+
+/** What the page gives the grid for the keeper column: its header and the name shown for each code. */
+export interface KeeperColumnWords {
+  header: string;
+  valueLabels: Readonly<Record<string, string>>;
+}
+
+/**
+ * The name shown for each keeper code of `listings` — the name the company knows the keeper by, the same for every
+ * viewer — and `nobodyWord` for a unit nobody keeps. A keeper no listing names shows the dash of an empty value.
+ */
+export function keeperLabels(
+  listings: readonly Pick<Listing, "listAgentKey" | "listAgentFullName">[],
+  nobodyWord: string,
+): Record<string, string> {
+  const names: Record<string, string> = {};
+  for (const l of listings)
+    if (l.listAgentKey)
+      names[l.listAgentKey] = l.listAgentFullName || names[l.listAgentKey] || EMPTY;
+  return { ...names, [NOBODY_KEY]: nobodyWord };
+}
 
 /** The complex column (row NT-G): the catalog unit's complex, right after the project column. */
 export const COMPLEX_FIELD = "Listing.complexName" as const;
@@ -169,6 +215,8 @@ export function inventoryColumns(
    * columns right after the bedrooms, by these headers.
    */
   moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>>,
+  /** Row BH-6: with the keeper's words, the keeper column right after the net-to-seller column. */
+  keeper?: KeeperColumnWords,
 ): TypedColumn[] {
   const standard = INVENTORY_FIELDS.flatMap((field) => {
     const typed = typedColumn({ field, header: headers[field] });
@@ -177,10 +225,20 @@ export function inventoryColumns(
     const complex = headers[COMPLEX_FIELD];
     if (complex !== undefined && field === "Listing.subdivisionName")
       return [column, typedColumn({ field: COMPLEX_FIELD, header: complex })];
-    if (fees && field === "Listing.listPrice")
+    if ((fees || keeper) && field === "Listing.listPrice")
       return [
         column,
-        customColumn({ code: "netToSeller", header: fees.netToSeller, kind: "money" }),
+        ...(fees
+          ? [customColumn({ code: "netToSeller", header: fees.netToSeller, kind: "money" })]
+          : []),
+        ...(keeper
+          ? [
+              {
+                ...valueColumn({ field: KEEPER_FIELD, kind: "select", ...keeper }),
+                readingCh: KEEPER_READING_CH,
+              },
+            ]
+          : []),
       ];
     const more = moreAttributes
       ? (["floor", "directionFaces", "propertySubType"] as const).map((a) =>
@@ -225,6 +283,37 @@ export function cardNetOf(
 
 /** The field the inventory grid groups rows under: the building, as the owner's sheet does. */
 export const INVENTORY_GROUP_BY = "Listing.buildingName" as const;
+
+/**
+ * The group of a unit in no building (row DT-9, Hỏi-3 a): its complex, else its project; a unit of no known project has
+ * none. `rows` is every row the grid holds, not the filtered ones, so a group keeps its name while the person filters. A
+ * complex name found in two projects is written with its project.
+ */
+export function placeGroupOf(rows: readonly GridRow[]): EmptyGroup {
+  const placeOf = (row: Parameters<EmptyGroup>[0]) => {
+    const name = (field: string) =>
+      wholeName(String((row as Readonly<Record<string, unknown>>)[field] ?? ""));
+    if (name(INVENTORY_GROUP_BY) !== "") return null;
+    const project = name("Listing.subdivisionName");
+    return project === "" ? null : { project, complex: name(COMPLEX_FIELD) };
+  };
+  const projectsOf = new Map<string, Set<string>>();
+  for (const row of rows) {
+    const place = placeOf(row);
+    if (!place?.complex) continue;
+    projectsOf.set(place.complex, (projectsOf.get(place.complex) ?? new Set()).add(place.project));
+  }
+  return (row) => {
+    const place = placeOf(row);
+    if (!place) return null;
+    const { project, complex } = place;
+    const shared = (projectsOf.get(complex)?.size ?? 0) > 1;
+    return {
+      key: JSON.stringify([project, complex]),
+      label: complex === "" ? project : shared ? `${complex} · ${project}` : complex,
+    };
+  };
+}
 
 /**
  * The status filter a status shortcut asks for with `?status=<StandardStatus>` (several joined by commas); an unknown
@@ -434,10 +523,11 @@ export function searchSuggestions(rows: readonly GridRow[], typed: string): Sear
       if (!found) units.set(id, { kind: "unit", value: code, buildings: [], project });
       continue;
     }
-    const building = String(r["Listing.buildingName"] ?? "");
-    if (found) {
-      if (!found.buildings.includes(building)) found.buildings.push(building);
-    } else units.set(id, { kind: "unit", value: code, buildings: [building] });
+    // A unit waiting for the catalog may name no building (row DT-9): its suggestion is the code alone.
+    const building = String(r["Listing.buildingName"] ?? "").trim();
+    const suggestion = found ?? { kind: "unit", value: code, buildings: [] };
+    if (building && !suggestion.buildings.includes(building)) suggestion.buildings.push(building);
+    units.set(id, suggestion);
   }
   for (const [kind, field] of [
     ["building", "Listing.buildingName"],

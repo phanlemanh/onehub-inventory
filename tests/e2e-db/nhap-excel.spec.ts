@@ -26,6 +26,7 @@ import { sampleCatalog } from "../../src/modules/catalog";
 import { TARGET_CONCEPT, type LearnedItem } from "../../src/modules/imports";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
 import * as copy from "../../src/modules/imports/ui/copy";
+import { FILE_WORDS } from "../../src/modules/imports/ui/file-words";
 import { waitReady } from "../../tools/e2e_templates/runner";
 
 import { label } from "../../src/modules/company-config";
@@ -237,7 +238,11 @@ test("trang thai: every state of the screen at its widths, light and dark, axe c
 
   // ST-nhap-tep-mac-dinh.
   await openScreen(page);
-  await cell("ST-nhap-tep-mac-dinh", page.getByText(C.drop, { exact: true }));
+  // Row NT-P (AC-1): the empty step is the drop zone with its «Chọn tệp» button.
+  await cell(
+    "ST-nhap-tep-mac-dinh",
+    page.getByRole("button", { name: FILE_WORDS.choose, exact: true }),
+  );
   // The control of the buyer agent's «no file area» above: the same locator finds the file area here.
   await expect(page.getByLabel(C.drop)).toHaveCount(1);
 
@@ -362,7 +367,7 @@ test("ban phim: Tab, arrows, Space and Enter take gon.xlsx to Xong", async ({ pa
   for (const w of STEP_WORDS.slice(1, 4)) {
     await tabTo(new RegExp(`^${C.next}`));
     await page.keyboard.press("Enter");
-    await expect(page.getByText(w, { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("tab", { selected: true })).toContainText(w);
   }
   await tabTo(/^Áp /);
   await page.keyboard.press("Space");
@@ -801,7 +806,8 @@ test("qua nhieu dong: a .csv of 200,000 rows and a .xlsx of 1,600,000 rows say t
     await expect(problem).toHaveAttribute("role", "alert");
     await expect(problem.getByRole("button", { name: C.chooseAgain })).toBeVisible();
     await expect(page.getByText(C.reading)).toHaveCount(0);
-    await expect(page.getByText(C.drop, { exact: true })).toBeVisible();
+    // Row NT-P (AC-3): the drop zone and its «Chọn tệp» button are back.
+    await expect(page.getByRole("button", { name: FILE_WORDS.choose, exact: true })).toBeVisible();
     await expect(page.locator('[data-slot="data-region"]')).toHaveCount(0);
     await expect(page.getByRole("tab", { selected: true })).toContainText(STEP_WORDS[0]);
   };
@@ -1154,8 +1160,13 @@ async function stepBar(page: Page) {
 }
 
 const readBlock = (page: Page) => page.locator('[data-slot="doc-tu-tep"]');
-const previewRow = (page: Page, sheetRow: number) =>
+// Row NT-P (AC-4): the quick preview is a table; a row's marks ride on its sheet-row number, its button on its own row.
+const previewMark = (page: Page, sheetRow: number) =>
   readBlock(page).locator(`[data-dong="${sheetRow}"]`);
+const previewRow = (page: Page, sheetRow: number) =>
+  readBlock(page)
+    .locator("tbody tr")
+    .filter({ has: page.locator(`[data-dong="${sheetRow}"]`) });
 
 test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the header changes by keyboard, the step bar ends at the row's edge", async ({
   page,
@@ -1187,20 +1198,18 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   await choose(page, "hinh-dang/nhieu-trang.xlsx");
   const third = readBlock(page).getByRole("button", { name: C.sheetButton("Quỹ hàng", 1500) });
   await expect(third).toHaveAttribute("aria-pressed", "true", { timeout: 10_000 });
-  await expect(previewRow(page, 4)).toHaveAttribute("data-tieu-de", "true");
-  // Every preview row keeps its badge or button on the row's own line: a long header row is cut with «…», it does not
-  // push the badge under itself (seen at 1024 before the fix).
+  await expect(previewMark(page, 4)).toHaveAttribute("data-tieu-de", "true");
+  // Every preview row keeps one line: a long header cell is cut with «…», it does not wrap and push its row taller than
+  // the others (seen at 1024 before the fix of NT-A; the table of row NT-P keeps the same promise).
   const offLine = async () =>
-    page.locator('[data-slot="xem-nhanh"] [role="listitem"]').evaluateAll((rows) =>
-      rows
-        .filter((row) => {
-          const text = row.querySelector('[data-slot="item-content"]')!.getBoundingClientRect();
-          const side = row.querySelector('[data-slot="item-actions"]')!.getBoundingClientRect();
-          return side.top >= text.bottom - 1;
-        })
-        .map((row) => row.getAttribute("data-dong")),
-    );
-  expect(await offLine(), "badge or button pushed under its row").toEqual([]);
+    page.locator('[data-slot="xem-nhanh"] tbody tr').evaluateAll((rows) => {
+      const heights = rows.map((row) => row.getBoundingClientRect().height);
+      const least = Math.min(...heights);
+      return rows
+        .filter((_, i) => heights[i]! > least + 1)
+        .map((row) => row.querySelector("[data-dong]")?.getAttribute("data-dong"));
+    });
+  expect(await offLine(), "a preview row wraps onto a second line").toEqual([]);
   await expect(previewRow(page, 4).getByText(C.headerBadge)).toBeVisible();
   await fileRead(page);
   await lightAndDark(page, "ST-nhap-tep-da-doc", readBlock(page));
@@ -1216,7 +1225,7 @@ test("hinh dang: nhieu-trang.xlsx reads its units sheet and header row, the head
   await page.keyboard.press("Tab");
   await expect(previewRow(page, 5).getByRole("button")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(previewRow(page, 5)).toHaveAttribute("data-tieu-de", "true");
+  await expect(previewMark(page, 5)).toHaveAttribute("data-tieu-de", "true");
   await fileRead(page);
   await next(page).click();
   // The step reads the file from row 5 now: «Q-0001» is a column's name, one the unit row can take (S4 re-pin, 12/12).

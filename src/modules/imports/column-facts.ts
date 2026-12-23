@@ -1,17 +1,46 @@
 // What a whole column says about its own cells (row NT-C): the unit its bare prices are counted in, its middle price, the
-// day it is read on, the spelling one value of a free text takes (row NT-C2). Worked out once, when the whole file is marked, and pinned on the column: a batch of an open import
-// is a slice of the file and reads its cells by these facts, never by its own rows. A fact is pinned only when a cell
-// needs it, so a file without such a cell is marked exactly as before.
-import { groupKey } from "@/modules/company-config";
+// day it is read on, the spelling one value of a free text takes (row NT-C2), how its cells split (row NT-C3). Worked out
+// once, when the whole file is marked, and pinned on the column: a batch of an open import is a slice of the file and
+// reads its cells by these facts, never by its own rows. A fact is pinned only when a cell needs it, so a file without
+// such a cell is marked exactly as before.
+import { fold, groupKey } from "@/modules/company-config";
 
-import { isShortDate, readDate, readPriceCell, saysBillions } from "./cell-readers";
-import { wordsIn } from "./guess";
+import { isShortDate, readDate, readPriceCell, readPriceIn, saysBillions } from "./cell-readers";
+import type { PriceUnit } from "./file-context";
+import { deniesNext, isBrokenHeader, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
-import type { Target } from "./targets";
+import {
+  hasDeposit,
+  oncePerText,
+  personalLook,
+  planSplit,
+  splitCell,
+  twinsOf,
+  type SplitKind,
+  type YesNoReader,
+} from "./split-cell";
+import { VALUE_CONCEPTS, type Target } from "./targets";
+
+/** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
+export const ASKED_REASONS = [
+  "price-far",
+  "excel-date",
+  "number-two-ways",
+  "duplicate-unit",
+  "other-project",
+  "price-per-sqm",
+] as const;
+export type AskedReason = (typeof ASKED_REASONS)[number];
+export const isAskedReason = (why: string): why is AskedReason =>
+  (ASKED_REASONS as readonly string[]).includes(why);
 
 export interface ColumnFacts {
   /** Most cells of this price column are numbers from 1 to 100: a bare one is in billions. */
   priceUnit?: "billion";
+  /** Row NT-D (AC-6): the unit said for the file's prices; it stands over the one the column shows. */
+  priceAs?: PriceUnit;
+  /** With priceAs: the machine guessed the unit and no person said it, so only a likely price is read by it. */
+  priceGuessed?: true;
   /** The middle price of the column, in đồng: a price more than FAR times away from it is asked. */
   priceMedian?: number;
   /** The day the import was opened (YYYY-MM-DD): a day written without its year takes the year of it. */
@@ -21,15 +50,134 @@ export interface ColumnFacts {
    * file was taken for the same unit.
    */
   leftRows?: number[];
+  /** Row NT-D, on the unit code column: the rows (0-based) of words alone, which make no unit. */
+  textRows?: number[];
   /**
    * Row NT-C2, on a free text column of a standard field: the group key of each spelling written more than one way, and
    * the spelling on most cells of the group, which every cell of it takes.
    */
   spellingOf?: Record<string, string>;
+  /**
+   * Row NT-C3: how the column splits a cell of several parts (splitKindOf); set only when a cell of it splits or counts a
+   * deposit.
+   */
+  splitAs?: SplitKind;
+  /**
+   * Row NT-C3: the rows (0-based, of the table the facts are read with) whose cell never splits, because it or one of its
+   * parts holds the words of a masked cell of the column, on any row of the file (d-20261220T084447Z-10, -094128Z-15).
+   */
+  wholeRows?: number[];
+  /** Row NT-C3, on LegalStatus and Financing: the group keys of whole cells that a part of a split cell is spelled as. */
+  partKeys?: string[];
 }
 
 /** The standard fields of free text whose spellings of one value are written one way (Hỏi-2). */
 const ONE_SPELLING_FIELDS = new Set(["Listing.legalStatus", "Listing.financing"]);
+
+/**
+ * The kind of split a column takes: the allow-list of Task 3 «Luật đọc» (d-20261220T091320Z-14). A closed set (a value
+ * set of the ontology or the directions), LegalStatus and Financing, and an own field other than a part of the unit code;
+ * the unit code, the tower, a part of the code and every other column never split, so «Ocean Park 2 – The Empire» stays
+ * one name.
+ */
+export function splitKindOf(column: ColumnMatch, layer: LayerView): SplitKind | null {
+  const t = column.target;
+  if (!t || column.mark === "block" || "skip" in t) return null;
+  if ("standard" in t) {
+    if (VALUE_CONCEPTS[t.standard] || t.standard === "Unit.directionFaces") return "closed";
+    return ONE_SPELLING_FIELDS.has(t.standard) ? "free" : null;
+  }
+  if (column.why === "code-part") return null;
+  return ownFieldOf(t, layer)?.kind === "boolean" ? "yes-no" : "field";
+}
+
+/** The company's own field a target writes: one it has, or the one the file makes (code ""); undefined when retired. */
+export function ownFieldOf(
+  target: Target,
+  layer: LayerView,
+): LayerView["fields"][number] | undefined {
+  if ("custom" in target) return layer.fields.find((f) => f.code === target.custom);
+  if ("newField" in target) return { code: "", ...target.newField };
+  return undefined;
+}
+
+/** How a yes-or-no column reads the first part of a cell, by its field's name (readYesNoPart). */
+export const yesNoReaderOf =
+  (fieldName: string): YesNoReader =>
+  (part) => {
+    const read = readYesNoPart(part, fieldName);
+    return read && { read: read.read, rest: read.rest, denies: deniesNext(read) };
+  };
+
+/** Whether a closed column reads a part as one of its values, the way it reads a cell (mark.ts). */
+export type ReadsPart = (target: Target, part: string) => boolean;
+
+/**
+ * How a column splits (row NT-C3), from every row of the file: its kind, the rows that stay whole as twins of a masked
+ * cell, and, on a free column, the whole cells a part reads as; nothing when no cell splits or counts a deposit. `reads`
+ * is the text each row's column reads after the split, the cell itself when it stays whole; the groups of spellings of
+ * row NT-C2 are counted on it, so a split cell never joins the group of its whole text (Review Focus 1).
+ */
+function splitFacts(
+  column: ColumnMatch,
+  cells: readonly string[],
+  layer: LayerView,
+  readsPart: ReadsPart,
+): { facts: ColumnFacts; reads: string[] } {
+  const kind = splitKindOf(column, layer);
+  const yesNo = yesNoReaderOf(column.target ? (ownFieldOf(column.target, layer)?.name ?? "") : "");
+  // Every rule below reads a cell by its text alone, so each distinct text is read once: a column repeats its texts on
+  // every row, and the redaction rule run per cell cost most of a file's reading (CI quick suite, NT-C3).
+  const distinct = [...new Set(cells)];
+  const partsOf = oncePerText((raw) => splitCell(raw).length);
+  // A yes-or-no cell of one part still splits when words follow its yes or no word (nap-tep-co-khong-giu-chu).
+  const restOf = oncePerText((raw) => (yesNo(raw)?.rest ?? "") !== "");
+  const many = new Set(
+    cells.flatMap((raw, r) => (partsOf(raw) >= 2 || (kind === "yes-no" && restOf(raw)) ? [r] : [])),
+  );
+  const none = { facts: {}, reads: [...cells] };
+  // Every cell with a «đã cọc» part is counted, one part or not (d-20261220T094128Z-16), so it needs the kind too.
+  const deposits = kind !== null && distinct.some(hasDeposit);
+  if (!kind || (many.size === 0 && !deposits)) return none;
+  const look = personalLook();
+  const twin = twinsOf(cells, look);
+  const wholeRows = [...many].filter((r) => !look.part(cells[r]!) && twin(cells[r]!));
+  const whole = new Set(wholeRows);
+  const field = "standard" in column.target! ? column.target.standard : "";
+  const wholeKeys = new Set(
+    distinct.flatMap((raw) =>
+      raw.trim() !== "" && partsOf(raw) === 1 && !look.data(raw) ? [groupKey(raw)] : [],
+    ),
+  );
+  const aliasKeys = new Set(
+    layer.aliases.filter((a) => a.field === field).map((a) => groupKey(a.raw)),
+  );
+  const partKeys = new Set<string>();
+  const reads = oncePerText((part: string): boolean => {
+    if (kind === "closed") return readsPart(column.target!, part);
+    const key = groupKey(part);
+    if (wholeKeys.has(key)) partKeys.add(key);
+    return wholeKeys.has(key) || aliasKeys.has(key);
+  });
+  // A cell's plan, like whether it splits, holds personal data or is a twin, depends on its text alone.
+  const planOf = oncePerText((raw) => planSplit(raw, kind, reads, yesNo));
+  let needed = deposits;
+  const read = cells.map((raw, r) => {
+    if (!many.has(r) || look.part(raw) || whole.has(r)) return raw;
+    const plan = planOf(raw);
+    needed ||= plan.split;
+    return plan.split ? plan.read : raw;
+  });
+  if (!needed) return none;
+  return {
+    facts: {
+      splitAs: kind,
+      ...(wholeRows.length > 0 ? { wholeRows } : {}),
+      ...(partKeys.size > 0 ? { partKeys: [...partKeys].toSorted() } : {}),
+    },
+    reads: read,
+  };
+}
 
 /** The groups written more than one way, each with the spelling on most cells (a tie keeps the first met). */
 function spellingsOf(cells: readonly string[]): Record<string, string> {
@@ -53,13 +201,105 @@ const FAR = 5;
 /** A column with fewer prices than this has no middle price to speak of. */
 const ENOUGH_PRICES = 5;
 /**
- * Words of a price header that say the numbers are not in billions, or not the price of the unit: millions in full,
- * shortened or run together with đồng («trđ»), a square metre, a rent, a dollar.
+ * What a price header says of the numbers under it. `sure`: every word of it is one this rule knows, so nothing in it can
+ * change what the numbers are; only then does the machine take a unit by itself. A rent, a dollar, a thousand, a deposit
+ * or any word met for the first time is not here, and the person is asked. A word missing here costs a question, never a
+ * wrong price.
  */
-const OTHER_UNIT =
-  / (?:(?:trieu|tr)(?:d|dong|vnd|m2)?|\d*m2|sqm|met vuong|thue|rent|thang|th|month|monthly|usd|do ?la|dollars?|million|mil) /;
-/** «Giá (đô)»: only with its marks, for «do» without them is another word. */
-const DOLLAR = /\$|(?<![\p{L}\p{M}])đô(?![\p{L}\p{M}])(?!\s+thị)/iu;
+export interface PriceHeader {
+  sure: boolean;
+  unit: PriceUnit | null;
+}
+
+/** One of these makes the column a price: a tax, a rate or a debt of its own is not one. */
+const PRICE_SAYS =
+  /(?<!\p{L})(?:gi[áa]|prices?|asking|tts|tttđ|tttd|thu về|thu ve|(?:thành|tổng|số) tiền|(?:thanh|tong|so) tien)(?!\p{L})/u;
+/** «Tỷ giá» is a rate of exchange, not a price in billions; «Giá (tỷ) · Giá» is one. */
+const RATE = /(?<!\p{L})(?:tỷ|tỉ|ty|ti)\s+gi[áa](?!\p{L})/u;
+const PRICE_WORDS =
+  "giá gia tiền bán chào rao chốt gốc vốn mới cũ ký tổng mức cuối cùng chủ nhà căn hộ của lô mua báo khách " +
+  "tốt rẻ hot full net và bao gồm đã chưa có không trước sau kèm cả cập nhật update " +
+  "hđ hđmb hđcn hd hdmb hdcn cđt cdt bđs bds cn tl kbp bp tts tttđ tttd shophouse " +
+  "price prices asking list listing sale selling resale total final gross offer current all " +
+  "in incl including included excl excluding excluded with and";
+/** Words that say nothing of the unit together, though one of them alone might, or is not known. */
+const PRICE_PHRASES = [
+  "hợp đồng|bất động sản|đồng sở hữu|công ty|chủ đầu tư|khu đô thị|nhà đất|nhà phố|biệt thự|liền kề|chung cư",
+  "thu về|mong muốn|thực tế|dự kiến|hiện tại|niêm yết|đề xuất|đề nghị|thị trường|thương lượng|chuyển nhượng",
+  "giá gửi|gửi bán|(?:chủ|ký|khách) gửi|giá trị|thành tiền|tổng tiền|số tiền|bán ra|bán lại|mua vào|trọn gói|bao sổ|bao sang tên|bớt lộc|cắt lỗ",
+  "(?:trước|sau) (?:chiết khấu|ck|giảm giá|giảm)|thanh toán sớm|(?:tốt|mới|rẻ|thấp|cao) nhất",
+  "(?:full|gồm|kèm|đủ) nội thất",
+].join("|");
+/** A tax or a fee is a price only when the header says it is in the price or out of it: «Giá thuế» is a tax. */
+const TAX = "phí môi giới|kinh phí bảo trì|lệ phí|thuế|phí|vat|gtgt|kpbt|taxes|tax|fees|fee";
+const TAX_IN_OR_OUT =
+  "gồm bao đã chưa có không trước sau kèm cả full net incl including included excl excluding excluded with in";
+/**
+ * Without marks these may be another word, one that changes the price: a period («kỳ»), a loss («lỗ»), a kilo («cân»), a
+ * million in slang («củ»), a rent («thuê»).
+ */
+const TWO_MEANINGS = new Set(["ky", "lo", "can", "cu", "ca", "thue"]);
+const PRICE_UNITS: readonly (readonly [PriceUnit, RegExp])[] = [
+  ["MillionPerSqm", /^\d*m2$|^sqm$/],
+  ["Million", /^(?:triệu|trieu|tr)(?:đồng|dong|vnđ|vnd|đ|d)?$/],
+  ["Billion", /^(?:(?:tỷ|tỉ|ty|ti)(?:đồng|dong|vnđ|vnd|đ|d)?|bn|billions?)$/],
+  ["Dong", /^(?:đồng|dong|vnđ|vnd|đ)$/],
+];
+/** A currency, bank notes, a percent: no price in đồng. Any other sign beside the words is ornament. */
+const OTHER_MONEY = /[\p{Sc}%‰\u{1F4B2}\u{1F4B4}-\u{1F4B8}]/u;
+/** When the price was given: a year, a month, a day. Any other number may be what the prices are counted in. */
+const DAY = /(?<!\p{L})ngày \d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/gu;
+const YEAR_OR_MONTH = /^(?:(?:19|20)\d\d|t(?:0?[1-9]|1[0-2]))$/;
+
+const phrases = (list: string) => new RegExp(`(?<= )(?:${list})(?= )`, "gu");
+const wordSet = (list: string) => new Set(list.split(" "));
+/** The words with their marks, and the same words for a header written with none. */
+const MARKED = {
+  phrases: phrases(PRICE_PHRASES),
+  tax: phrases(TAX),
+  inOrOut: wordSet(TAX_IN_OR_OUT),
+  words: wordSet(PRICE_WORDS),
+};
+const safe = (words: ReadonlySet<string>) =>
+  new Set([...words].map(fold).filter((w) => !TWO_MEANINGS.has(w)));
+const UNMARKED = {
+  phrases: phrases(fold(PRICE_PHRASES)),
+  tax: phrases(fold(TAX).replace("|thue|", "|")),
+  inOrOut: safe(MARKED.inOrOut),
+  words: safe(MARKED.words),
+};
+
+export function readPriceHeader(header: string): PriceHeader {
+  // One form for every way to type a letter, and «m²», «㎡» and «₫» as words.
+  const text = header.normalize("NFKC").toLowerCase().replaceAll("₫", " đồng ");
+  const asked = { sure: false, unit: null };
+  if (OTHER_MONEY.test(text) || RATE.test(text)) return asked;
+  if (isBrokenHeader(text)) return { sure: true, unit: null };
+  if (!PRICE_SAYS.test(text)) return asked;
+  let words = ` ${text
+    .replace(DAY, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `
+    .replace(/ (?:mét vuông|met vuong)(?= )/g, " m2")
+    .replace(/ (?:đơn giá|don gia)(?= )/g, " giá m2");
+  // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
+  const unitOf = (w: string) => PRICE_UNITS.find(([, says]) => says.test(w))?.[0];
+  const rest = words.split(" ").filter((w) => !unitOf(w));
+  const known = rest.some((w) => fold(w) !== w) ? MARKED : UNMARKED;
+  const all = new Set(words.split(" "));
+  words = words.replace(known.phrases, "");
+  const taxed = words.replace(known.tax, "");
+  if (taxed !== words && ![...known.inOrOut].some((w) => all.has(w))) return asked;
+  const units = new Set<PriceUnit>();
+  for (const w of taxed.trim().split(/ +/)) {
+    const unit = unitOf(w);
+    if (unit) units.add(unit);
+    else if (w !== "" && !known.words.has(w) && !YEAR_OR_MONTH.test(w)) return asked;
+  }
+  // «triệu đồng» and «triệu/m²» are one unit each; «(triệu/tỷ)» are two.
+  if (units.has("Million") && units.has("Billion")) return asked;
+  return { sure: true, unit: PRICE_UNITS.find(([u]) => units.has(u))?.[0] ?? null };
+}
 
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
@@ -71,13 +311,51 @@ function medianOf(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-function priceFacts(header: string, cells: readonly string[]): ColumnFacts {
-  const otherUnit = DOLLAR.test(header.normalize("NFC")) || OTHER_UNIT.test(wordsIn(header));
-  const inBillions = !otherUnit && cells.filter(saysBillions).length * 2 > cells.length;
-  const prices = cells.flatMap((c) => readPriceCell(c, inBillions) ?? []);
+/**
+ * The price unit of the file. `guessed`: no person said it, so it reads only a likely price, and only where it holds:
+ * from the asking price column, that column alone; from an earlier import, a column whose header is sure and names no
+ * other unit.
+ */
+export interface FilePriceUnit {
+  unit: PriceUnit;
+  guessed: false | "from-column" | "from-past";
+}
+
+function unitFor(column: ColumnMatch, file: FilePriceUnit | undefined): FilePriceUnit | undefined {
+  if (!file?.guessed) return file;
+  const asking =
+    column.target !== null &&
+    "standard" in column.target &&
+    column.target.standard === "Listing.listPrice";
+  if (file.guessed === "from-column") return asking ? file : undefined;
+  const { sure, unit } = readPriceHeader(column.header);
+  return sure && (unit === null || unit === file.unit) ? file : undefined;
+}
+
+function priceFacts(
+  column: ColumnMatch,
+  cells: readonly string[],
+  file?: FilePriceUnit,
+): ColumnFacts {
+  const said = unitFor(column, file);
+  const { sure, unit } = readPriceHeader(column.header);
+  // «đồng» in the header stands above prices in billions in many files, and no home costs 1 to 100 đồng.
+  const inBillions =
+    sure &&
+    (unit === null || unit === "Billion" || unit === "Dong") &&
+    cells.filter(saysBillions).length * 2 > cells.length;
+  const prices = cells.flatMap(
+    (c) =>
+      (said ? readPriceIn(c, said.unit, said.guessed !== false) : readPriceCell(c, inBillions)) ??
+      [],
+  );
   const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
   return {
-    ...(prices.some((p) => p.why === "price-billion") ? { priceUnit: "billion" as const } : {}),
+    ...(said
+      ? { priceAs: said.unit, ...(said.guessed ? { priceGuessed: true as const } : {}) }
+      : prices.some((p) => p.why === "price-billion")
+        ? { priceUnit: "billion" as const }
+        : {}),
     ...(median !== undefined && prices.some((p) => isFarPrice(p.value, median))
       ? { priceMedian: median }
       : {}),
@@ -121,19 +399,29 @@ export function holds(
 export function withFacts(
   columns: readonly ColumnMatch[],
   rows: readonly (readonly string[])[],
-  ctx: { layer: LayerView; today: string; values: Choices["values"] },
+  ctx: {
+    layer: LayerView;
+    today: string;
+    values: Choices["values"];
+    readsPart: ReadsPart;
+    /** Row NT-D: the price unit said for the file. */
+    priceAs?: FilePriceUnit | undefined;
+  },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
-    const cells = rows
-      .map((r) => r[c.index] ?? "")
-      .filter((raw) => raw.trim() !== "" && !isError(raw));
+    const all = rows.map((r) => {
+      const raw = r[c.index] ?? "";
+      return isError(raw) ? "" : raw;
+    });
+    const cells = all.filter((raw) => raw.trim() !== "");
     const kind = holds(c.target, ctx.layer);
+    const split = splitFacts(c, all, ctx.layer, ctx.readsPart);
     let facts: ColumnFacts = {};
-    if (kind === "price") facts = priceFacts(c.header, cells);
+    if (kind === "price") facts = priceFacts(c, cells, ctx.priceAs);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
-      const spellingOf = spellingsOf(cells);
+      const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };
     } else if (kind === "day" || kind === "past-day") {
       const answers = Object.entries(ctx.values)
@@ -143,6 +431,7 @@ export function withFacts(
       if ([...cells, ...answers].some((raw) => isShortDate(raw) || ahead(raw)))
         facts = { readOn: ctx.today };
     }
+    facts = { ...facts, ...split.facts };
     return Object.keys(facts).length > 0 ? { ...c, facts } : c;
   });
 }
@@ -152,18 +441,23 @@ export const factsAt = (
   columns: readonly ColumnMatch[],
   rowOffset: number,
   count: number,
-): ColumnMatch[] =>
-  columns.map((c) =>
-    c.facts?.leftRows
+): ColumnMatch[] => {
+  const shift = (rows: readonly number[]) =>
+    rows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count);
+  return columns.map((c) =>
+    c.facts?.leftRows || c.facts?.wholeRows || c.facts?.textRows
       ? {
           ...c,
           facts: {
             ...c.facts,
-            leftRows: c.facts.leftRows.map((r) => r - rowOffset).filter((r) => r >= 0 && r < count),
+            ...(c.facts.leftRows ? { leftRows: shift(c.facts.leftRows) } : {}),
+            ...(c.facts.textRows ? { textRows: shift(c.facts.textRows) } : {}),
+            ...(c.facts.wholeRows ? { wholeRows: shift(c.facts.wholeRows) } : {}),
           },
         }
       : c,
   );
+};
 
 /** The rows of one unit the file names more than once, and the row taken for it. */
 export interface RepeatedUnit {

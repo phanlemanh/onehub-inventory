@@ -716,7 +716,9 @@ function askedKeys(headers: readonly string[], questions: readonly Question[]): 
           ? [`unit|${fold(q.code)}`]
           : q.kind === "unit-repeated"
             ? [`repeated|${fold(q.code)}`]
-            : q.codes.map((c) => `unit|${fold(c)}`),
+            : q.kind === "unit-missing"
+              ? q.codes.map((c) => `unit|${fold(c)}`)
+              : [],
   );
 }
 
@@ -1793,7 +1795,8 @@ describe("mo hinh khop bang that (VP11 r1)", () => {
     const properties = Object.keys(entity.properties);
     // Row 3h added file_values_read_at (migration 021): the one-time reading of older imports marks each import read.
     // Row NT-B added columns (migration 036): the whole file's column marks every batch writes by.
-    expect(columns.size).toBe(20);
+    // Row NT-D added contexts (migration 067): what the file is about, pinned for every batch.
+    expect(columns.size).toBe(21);
     expect(tableFaults(properties, columns)).toEqual([]);
     // Break: a column the table gains without a property, and a property the table lost, are named.
     const more = new Set([...columns, "secret_notes"]);

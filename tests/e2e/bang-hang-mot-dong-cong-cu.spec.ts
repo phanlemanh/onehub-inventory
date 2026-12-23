@@ -16,6 +16,7 @@ import {
   GROUP_TICK,
   openDisplay,
   openStatusList,
+  openStatusListByKey,
   pickStatus,
   statusButton,
   statusLines,
@@ -161,11 +162,13 @@ test.describe("AC-1 · one line", () => {
       strip.textContent = "x";
       bar.before(strip);
       // A real second line: the views' group breaks to a line of its own (a margin inside the button group is ignored).
+      // The break goes before the toolbar's own child that holds the group: since row BH-7 the group sits inside the
+      // wrapper that widens its press area, where a break would wrap nothing.
       const group = bar.querySelector('[data-slot="display-menu"]')!.closest('[role="group"]')!;
       const breakLine = document.createElement("div");
       breakLine.style.flexBasis = "100%";
       (bar as HTMLElement).style.flexWrap = "wrap";
-      group.before(breakLine);
+      group.closest('[data-slot="region-toolbar"] > *')!.before(breakLine);
     });
     const broken = lineProblems(await readLine(page), 1440, true);
     expect(broken).toContain("status strip still drawn");
@@ -846,8 +849,7 @@ test.describe("AC-9 · phone and keys", () => {
     await open(page, "/inventory", 1440);
     await expect(statusButton(page)).toHaveAccessibleName(CONCEPT);
     await statusButton(page).focus();
-    await page.keyboard.press("Enter");
-    await statusLines(page).first().waitFor();
+    await openStatusListByKey(page, "Enter");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
@@ -860,8 +862,7 @@ test.describe("AC-9 · phone and keys", () => {
         `${CONCEPT}: ${statusLabel("Active")}`,
       ),
     ).toEqual([]);
-    await page.keyboard.press("Space");
-    await statusLines(page).first().waitFor();
+    await openStatusListByKey(page, "Space");
     await page.keyboard.press("Escape");
     await statusLines(page).first().waitFor({ state: "hidden" });
 

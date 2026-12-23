@@ -154,7 +154,8 @@ export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidd
 
 const PARTIAL_ROWS = 12;
 
-function columnsOf(w: ContactsWords): TypedColumn[] {
+/** The columns of the contacts grid, in order. Exported for the check that a change of the shared grid leaves them as they are. */
+export function columnsOf(w: ContactsWords): TypedColumn[] {
   return [
     typedColumn({ field: "Contact.fullName", header: w.fullName }),
     customColumn({ code: "contactTypes", header: w.contactTypes, kind: "text" }),
@@ -1003,7 +1004,6 @@ function CreateContactButton({
       data-slot="create-contact"
       render={<Link href={draftHref(pathname, search?.toString() ?? "")} onClick={open} />}
     >
-      <PlusIcon aria-hidden data-icon="inline-start" />
       {w.create}
     </Button>
   );
@@ -1480,6 +1480,7 @@ export function ContactsGrid({
       ) : null}
       <DataRegion
         title={title}
+        resizeName="contacts"
         columns={columnsOf(w)}
         rows={shown}
         status={status}

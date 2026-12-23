@@ -1,0 +1,8 @@
+case: E5-goi-y-trong
+broken: a project no unit carries any more is still found
+files: src/modules/company-config/projects.ts
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/du-an-cho-khop.db.test.ts -t AC-3 · one project per name
+exit: 1
+pinned: empty project «.+» still suggested
+said: AssertionError: empty project «Khu Trống 4c7d781e» still suggested: expected [ 'company: Khu Trống 4c7d781e' ] to deeply equal []
+result: red as pinned

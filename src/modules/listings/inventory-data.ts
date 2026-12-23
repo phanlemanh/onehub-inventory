@@ -6,9 +6,12 @@ import type { Listing, Unit } from "../../generated/ontology";
 import { ALL_UNIT_FIELDS, type UnitField } from "./field-set";
 import type { RowRoad } from "./land-road";
 
+import type { ProjectChoice } from "@/modules/company-config";
+
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
 import { OPEN_STATUSES, type SampleKeeper } from "./sample";
+import type { ValueSource } from "./unit-attributes";
 
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
 export type Keeper = SampleKeeper;
@@ -51,7 +54,8 @@ export interface InventoryUnitRead extends KindFieldsRead {
   /** Row DT-8: the road of the unit's row in the catalog, which a low-rise unit without its own road shows. */
   rowRoad?: RowRoad;
   unitNumber: string;
-  buildingName: string;
+  /** Absent for a low-rise unit or a plot in no row (row DT-9). */
+  buildingName?: string;
   subdivisionName?: string;
   complexName?: string;
   floor?: string;
@@ -105,6 +109,21 @@ export function pendingCodeOf(rawCode: string): UnitCodeView {
   return { shown: rawCode, codes: [], bare };
 }
 
+/** The project a unit has now, by its key: one of the shared catalog, or one the company made (row DT-5). */
+export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>;
+
+/** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
+export interface WaitingUnitRead {
+  project?: UnitProject;
+  /** Row NT-D (AC-7): who gave the unit its project; absent for a project given before the source was kept. */
+  projectSource?: ValueSource;
+  /** Row NT-D: the phân khu an import gave the unit, by its name, and who said it. */
+  complexName?: string;
+  complexSource?: ValueSource;
+  /** Settings stopped using the unit while a listing stands on it: the project is read, no longer changed. */
+  retired?: true;
+}
+
 export interface InventoryData {
   /** One listing per unit: its open listing, or its newest one. */
   current: Listing[];
@@ -113,6 +132,8 @@ export interface InventoryData {
   /** The unit link of every listing above. */
   listingUnits: { listingId: string; upi: string }[];
   units: InventoryUnitRead[];
+  /** Row DT-5: the units above that still wait for the catalog, by their key; a unit not here keeps its project. */
+  waiting?: Record<string, WaitingUnitRead>;
   /** Who keeps each current listing. */
   keepers: Record<string, Keeper>;
 }

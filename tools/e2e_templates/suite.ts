@@ -77,6 +77,10 @@ export function registerSuite({ mode }: { mode: Mode }): void {
     return;
   }
 
+  // Each screen is a group of its own, so the workers share the screens instead of one worker taking them all (row CM-2).
+  // Its cases stay in order on one worker (`mode: "default"` below). The signed-in run has one worker and no such split.
+  test.describe.configure({ mode: "parallel" });
+
   console.log(
     throttled ? `ham cpu: ${throttled}` : `ham cpu: ${SLOW_RATE} (ban cham, kho ${SLOW_SIZE})`,
   );
@@ -108,7 +112,7 @@ function suites(covered: Screen[], cpu: number, mode: Mode): void {
   for (const screen of covered) {
     const base: Base = { screen: screen.id, title: screen.title_text, cpu, mode };
     test.describe(`man ${screen.id}`, () => {
-      test.describe.configure({ timeout: 90_000 });
+      test.describe.configure({ timeout: 90_000, mode: "default" });
 
       for (const recipe of recipes) {
         // The session recipe is not a frame check: its cases read `phien-thu` and `pha phien-thu: …`.
@@ -142,7 +146,7 @@ function suites(covered: Screen[], cpu: number, mode: Mode): void {
  */
 function calibration(cpu: number): void {
   test.describe("vung hieu-chuan", () => {
-    test.describe.configure({ timeout: 90_000 });
+    test.describe.configure({ timeout: 90_000, mode: "default" });
     gridSuite("hieu-chuan", CALIBRATION_URL, { screen: "hieu-chuan", title: null, cpu });
 
     test("mo lai cung trang khong do lai ham cpu", async ({ page }) => {

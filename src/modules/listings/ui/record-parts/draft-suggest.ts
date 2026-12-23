@@ -96,7 +96,10 @@ export function suggestionText(s: Suggestion): string {
   if (s.kind === "manual") return s.text;
   const u = s.unit;
   if (u.kind === "pending")
-    return [DRAFT_COPY.pendingLine(u.rawCode), u.buildingText].filter(Boolean).join(" · ");
+    // Row DT-5: one code can wait in two projects, so the row says which.
+    return [DRAFT_COPY.pendingLine(u.rawCode), u.buildingText, u.project?.name]
+      .filter(Boolean)
+      .join(" · ");
   return [codeOf(u), u.buildingName, u.complexName ?? u.subdivisionName]
     .filter(Boolean)
     .join(" · ");

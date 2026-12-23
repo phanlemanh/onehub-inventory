@@ -1,0 +1,133 @@
+{
+ "feature_plain": "Bộ kiểm của kho thôi báo đỏ oan ở bốn kiểu đã đo được, mà không bài nào bị bỏ hay kiểm ít đi.",
+ "will_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ chứng bài «hỏi Đầu chủ» xanh 20 lượt liền ở màn rộng 1440, và đỏ đúng lúc nếu bỏ bước chờ lịch sử căn tải xong."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chứng trên máy CI không còn bài kiểm nào chạy từ 10 giây mà vẫn dùng giới hạn chung 20 giây."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho 13 bài trình duyệt chạy lâu một giới hạn riêng 90 giây, và chứng không còn bài nào từ 20 giây trên CI thiếu giới hạn riêng."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ KHÔNG để bài kiểm cổng mạng đỏ chỉ vì một bài khác chạy cùng lúc đang giữ cổng ấy."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ KHÔNG bỏ hay làm yếu bài kiểm nào; chỉ đúng 12 tệp bài kiểm được đổi."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không làm nhanh hơn 20 bài chậm khác đã có giới hạn riêng: chưa bài nào từng đỏ vì hết giờ."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Không đụng bài màn cấu hình có tên trong hàng việc: việc khác đã sửa xong, nay chỉ còn 1,4 giây."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Không đụng các bài trình duyệt chạy 15 tới dưới 20 giây: chưa bài nào đỏ."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Không sửa bài phím trên bảng hàng (PR #397 đang chờ gộp) và bài cách ly hai lượt (dãy C đang tìm nguyên nhân); hai bài này còn có thể đỏ."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không viết lại 13 bài cho nhanh hơn hay tách nhỏ, vì dễ đổi điều chúng kiểm."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không đổi giới hạn chung, không thêm chạy lại tự động, không thêm chốt thường trực."
+  }
+ ],
+ "scope_plain": "Các việc để ngoài, mỗi việc kèm lý do:",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Phạm vi lấy theo nguyên nhân làm bài đỏ mà mã đúng; mọi nguyên nhân dưới đây đều có số đo."
+  },
+  {
+   "i": 1,
+   "p": "Mỗi dòng: nguyên nhân · số đo · có làm trong việc này không."
+  },
+  {
+   "i": 2,
+   "p": "Bài kiểm cổng bị bài khác tranh cổng: dựng lại được, 5 ca đỏ — có làm (AC-1, bài kiểm cổng)."
+  },
+  {
+   "i": 3,
+   "p": "Bài chụp trang khi trang còn tải: từng đỏ 2 trên 10 lượt — có làm (AC-2, 20 lượt liền)."
+  },
+  {
+   "i": 4,
+   "p": "Bài chạy sát giới hạn chung 20 giây: 5 ca, làm đỏ 2 lượt CI — có đo lại (AC-3); bản sửa nằm ở PR #400."
+  },
+  {
+   "i": 5,
+   "p": "Bài trình duyệt sát giới hạn chung 30 giây: 13 bài, làm đỏ 1 lượt CI và 1 lượt đường nền — có làm (AC-4, giới hạn riêng)."
+  },
+  {
+   "i": 6,
+   "p": "Bấm phím trước khi bảng sẵn sàng nhận phím — không làm, PR #397 đang chờ gộp."
+  },
+  {
+   "i": 7,
+   "p": "Bài cách ly hai lượt — không làm, dãy C đang tìm nguyên nhân."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Phép đo bỏ sót bài giữ cổng lâu nhất. Đã đổi cách sửa: bài kiểm cổng dùng chỗ giữ cổng riêng; thử hai chiều thấy đúng."
+  },
+  {
+   "i": 1,
+   "p": "Cách sửa ban đầu vẫn để một bài giữ một cổng. Đã sửa thiết kế."
+  },
+  {
+   "i": 2,
+   "p": "Phép thử «trang tải chậm» có thể không đỏ như hứa. Đã đổi cách làm chậm và đòi đỏ 5 trên 5 lượt."
+  },
+  {
+   "i": 3,
+   "p": "Một bài bị rút hết phần kiểm vẫn có thể báo đạt. Đã thêm phép đếm và ca phá thử."
+  },
+  {
+   "i": 4,
+   "p": "Số lượt CI dùng để so sánh ghi thừa một lượt. Đã sửa còn 13."
+  },
+  {
+   "i": 5,
+   "p": "Ba lượt CI sau bản sửa có thể đều rơi vào máy nhanh. Đã đòi ít nhất một lượt trên máy chậm."
+  },
+  {
+   "i": 6,
+   "p": "Hợp đồng nói một PR đã sửa xong trong khi nó còn mở, và không nói làm gì nếu PR #400 trễ. Đã sửa cả hai."
+  },
+  {
+   "i": 7,
+   "p": "Phần làm ít hơn hàng việc ban đầu bị giấu ở cuối. Đã đưa lên đầu và thành câu hỏi trên thẻ này."
+  },
+  {
+   "i": 8,
+   "p": "Năm bài phím đầu cột chậm khi Studio quá tải mà không được nói ra. Đã ghi vào hạn chế đã biết."
+  },
+  {
+   "i": 9,
+   "p": "Vài phép đo có thể xanh mà chưa đo đủ. Đã ghim số tệp, số dòng và đối chiếu tổng số ca."
+  },
+  {
+   "i": 10,
+   "p": "Vài con số về cái giá nói nhẹ hơn thật. Đã sửa: 13 bài là 22 lần chạy mỗi lượt."
+  }
+ ],
+ "decisions_plain": []
+}

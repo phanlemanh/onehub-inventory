@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   CONTENT_WIDTH_KINDS,
@@ -48,12 +48,16 @@ import type { SavedView } from "../saved-view";
 import {
   FEE_INCLUSION_FIELD,
   INVENTORY_GROUP_BY,
+  placeGroupOf,
   cardNetOf,
   inventoryColumns,
   type InventoryCustomColumn,
   type InventoryFeeHeaders,
   type InventoryHeaders,
   type InventoryState,
+  type KeeperColumnWords,
+  KEEPER_FIELD,
+  NOBODY_KEY,
 } from "./inventory-rows";
 import type { AskWords } from "./ask-copy";
 import { ListingCard, listingRecord, listingView, type FullRecordInput } from "./listing-record";
@@ -101,6 +105,7 @@ function withMarkRoom(columns: TypedColumn[], roomCh: number): TypedColumn[] {
 /** The inventory grid: the screen declares columns, rows, its empty reason and what one listing's record shows. */
 export function InventoryGrid({
   title,
+  headAction,
   headers,
   customColumns,
   feeHeaders,
@@ -127,8 +132,11 @@ export function InventoryGrid({
   detailWords,
   unitAttributes,
   addRow = false,
+  keeperColumn: keeperGiven,
 }: {
   title: string;
+  /** The page head's main button, shown on the toolbar in full screen. */
+  headAction?: ReactNode;
   /** Headers of the standard columns; with the complex's (row NT-G) the grid has the complex column. */
   headers: InventoryHeaders;
   /** The company's own columns (row 7e), after the standard ones. */
@@ -195,7 +203,25 @@ export function InventoryGrid({
    * with createListing; a block pasted into it opens the paste preview the screen's provider gives (`PasteAddOpener`).
    */
   addRow?: boolean;
+  /** Row BH-6: the keeper column after the net-to-seller column, by the keeper's name; absent, the grid has no keeper column. */
+  keeperColumn?: KeeperColumnWords;
 }) {
+  // Row BH-6, AC-4: the names of the keepers seen since the page opened. A read that fails, or one after the keeper
+  // filtered on gave up their last unit, no longer names them; the filter stays on, so the strip and the address still
+  // need who it is. The page opened afresh starts from the names it reads then.
+  const [seen, setSeen] = useState({ given: keeperGiven, column: keeperGiven });
+  const named =
+    seen.given === keeperGiven
+      ? seen
+      : {
+          given: keeperGiven,
+          column: keeperGiven && {
+            ...keeperGiven,
+            valueLabels: { ...seen.column?.valueLabels, ...keeperGiven.valueLabels },
+          },
+        };
+  if (named !== seen) setSeen(named);
+  const keeperColumn = named.column;
   const router = useRouter();
   const permitted = usePermitted();
   // Row 12b (AC-1): the add row, and paste past the bottom into it, only for a session that may create a listing.
@@ -270,10 +296,11 @@ export function InventoryGrid({
                 propertySubType: attrWords.names.propertySubType,
               }
             : undefined,
+          keeperColumn,
         ),
         attrWords ? MARK_ROOM_CH[look] : 0,
       ),
-    [headers, customColumns, feeHeaders, detailWords, more, attrWords, look],
+    [headers, customColumns, feeHeaders, detailWords, more, attrWords, look, keeperColumn],
   );
   const headerOf = useCallback(
     (field: FieldKey) => columns.find((c) => c.field === field)?.header ?? field,
@@ -288,6 +315,14 @@ export function InventoryGrid({
     active: !openView,
     openId: openView?.id ?? null,
   });
+  // BH-4 AC-9: a status pick reopens the region (its key holds `geo.picked`), and the button the keyboard was on goes
+  // with the old one. The new button takes the keyboard once the new region stands, however late that is.
+  const statusPicked = useRef(false);
+  useEffect(() => {
+    if (!statusPicked.current) return;
+    statusPicked.current = false;
+    focusStatusMenu();
+  }, [geo.picked]);
   // BH-1 AC-5: a saved view's address carries the view only; the second column opens the branch of the place it shows.
   const { setShown } = place;
   const shownHref = openView && geo.place ? geoHref(geo.place) : null;
@@ -297,19 +332,38 @@ export function InventoryGrid({
   useEffect(() => () => setShown(null), [setShown]);
   // VP11-3: the address's filters, read once on the viewer's own columns; `filter=` wins over a ⌘K word for its column.
   // A filter the grid cannot apply is told in the strip until removed (AC-8). Reopening the lit entry drops them.
-  const [fromAddress] = useState(() => readFilterAddress(addressFilters ?? [], columns));
+  const [asked] = useState(() => addressFilters ?? []);
+  const [fromAddress, setFromAddress] = useState(() => readFilterAddress(asked, columns));
   const [unapplied, setUnapplied] = useState(fromAddress.dropped);
   const [openedAt] = useState(place.reopened);
-  const [fromAddressFilters] = useState(() =>
+  const [fromAddressFilters, setFromAddressFilters] = useState(() =>
     openingFilters(filters, fromAddress, { tree: geoTree, rows, columns }),
   );
+  // Row BH-6, AC-4: a page whose read failed knows no keeper, so a keeper filter cannot be judged yet. The first read
+  // that works judges what the address asked for again, over the filters now on; until then the strip tells nothing.
+  const [unread, setUnread] = useState(readFailed);
+  const [judged, setJudged] = useState(0);
+  if (unread && !readFailed) {
+    setUnread(false);
+    if (fromAddress.dropped > 0) {
+      const again = readFilterAddress(asked, columns);
+      setFromAddress(again);
+      setUnapplied(again.dropped);
+      setFromAddressFilters(
+        openingFilters(view?.filters ?? filters, again, { tree: geoTree, rows, columns }),
+      );
+      setJudged((n) => n + 1);
+    }
+  }
   const initialFilters = openView || place.reopened !== openedAt ? filters : fromAddressFilters;
   const writeAddress = useFilterAddress({
     columns,
     view,
     opening: initialFilters ?? {},
     place: geo.place,
-    active: !openView,
+    // Row BH-6, AC-4: a read that failed gives no keepers, no places and maybe no columns of the company, so the
+    // address keeps what it has until a read works, the first or a later one.
+    active: !openView && !readFailed,
     held: geo.held,
   });
   // Below 768 px the region shows each row as the listing card's row layout (row 2b): the record head's own card.
@@ -485,6 +539,8 @@ export function InventoryGrid({
             },
           }
         : {}),
+      // Row BH-6: the keeper's line is the card's fourth.
+      compact: keeperColumn !== undefined,
       card: (row) => {
         const net = feeHeaders
           ? cardNetOf(row, inclusionOf.get(row.id), feeHeaders.netToSeller)
@@ -496,11 +552,19 @@ export function InventoryGrid({
             priceLabel={headers["Listing.listPrice"]}
             net={net}
             factMark={(field) => cardMark(row, field)}
+            keeper={
+              keeperColumn
+                ? {
+                    label: keeperColumn.header,
+                    name: keeperColumn.valueLabels[String(row[KEEPER_FIELD] ?? NOBODY_KEY)] ?? "",
+                  }
+                : null
+            }
           />
         );
       },
     }),
-    [headers, feeHeaders, inclusionOf, cardMark, pick],
+    [headers, feeHeaders, inclusionOf, cardMark, pick, keeperColumn],
   );
   const detailsApi = useMemo<DetailsEditApi | null>(
     () =>
@@ -509,12 +573,13 @@ export function InventoryGrid({
             write: writeListing,
             saved: savedListing,
             refusal: refusalOf,
+            matched: edit.matchedBy,
             changed: () => setDetailsTick((n) => n + 1),
             tick: detailsTick,
             editLabels,
           }
         : null,
-    [listings, editLabels, writeListing, savedListing, refusalOf, detailsTick],
+    [listings, editLabels, writeListing, savedListing, refusalOf, edit.matchedBy, detailsTick],
   );
   const status: RegionStatus = current === "empty" ? "ready" : current;
   const shown =
@@ -524,6 +589,8 @@ export function InventoryGrid({
   const nowFilters = view?.filters ?? initialFilters ?? {};
   const lit = litStatus(nowFilters);
   const viewFilters = view?.filters;
+  // Row DT-9: read over every row the grid holds, so a group keeps its name while the person filters.
+  const emptyGroup = useMemo(() => placeGroupOf(edit.rows), [edit.rows]);
   const statusCounts = useMemo(
     () =>
       countByStatus(
@@ -544,7 +611,7 @@ export function InventoryGrid({
           {edit.dialogs}
           <DataRegion
             // Pressing the open entry of the second column again opens it afresh, its unsaved changes dropped.
-            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}`}
+            key={`${openView?.id ?? ""}:${place.reopened}:${geo.picked}:${judged}`}
             title={title}
             // Hỏi-8 of row VP10-3 (AC-6): the unit code column stays pinned; its header only sorts.
             lockFirstColumn
@@ -556,6 +623,7 @@ export function InventoryGrid({
             onRetry={() => (readFailed ? router.refresh() : setCurrent("ready"))}
             record={record}
             emptyWhy={emptyWhy}
+            headAction={headAction}
             initialFilters={initialFilters}
             initialView={geo.view ?? saved}
             // Row IA-3: the status chips above the toolbar, read from and writing to the grid's one status filter.
@@ -568,8 +636,8 @@ export function InventoryGrid({
                   lit={lit}
                   counts={statusCounts}
                   onPick={(picked) => {
+                    statusPicked.current = true;
                     geo.pickStatus(picked);
-                    focusStatusMenu();
                   }}
                 />
               ),
@@ -577,7 +645,7 @@ export function InventoryGrid({
             hiddenAtFirst={feeHeaders ? HIDDEN_AT_FIRST : undefined}
             onViewChange={setView}
             unappliedFromAddress={
-              unapplied > 0
+              unapplied > 0 && !unread
                 ? {
                     count: unapplied,
                     onRemove: () => {
@@ -613,6 +681,7 @@ export function InventoryGrid({
                 : undefined
             }
             groupBy={INVENTORY_GROUP_BY}
+            emptyGroup={emptyGroup}
             emptyAction={
               // A role that imports is sent to the import screen from the sentence; any other keeps the reload button.
               emptyLink && permitted("importListings") ? (

@@ -2,7 +2,7 @@
 // server, row 12 adds the hand-made screen on top). Runs inside the caller's transaction opened through withCompany;
 // the database's rules decide who may add (createListing) and who may remove (undoImport, only listings of an import
 // nobody changed since). Nothing here reads a session.
-import type { ListingStandardStatus } from "../../generated/ontology";
+import type { ListingPropertySubType, ListingStandardStatus } from "../../generated/ontology";
 
 import { detailsLocked } from "./edit-rules";
 import { LAND_COLUMN, LAND_ROAD_FIELDS, type LandRoadValues } from "./land-road";
@@ -44,6 +44,14 @@ export interface NewListing {
    * «File»). A value outside the attribute's rule is left out, never written: the import keeps its cell as written.
    */
   fileValues?: Partial<UnitAttributeValues>;
+  /**
+   * Row NT-D: what the import settled beside the file's cells. The kind of unit is the machine's (Supplemented) or a
+   * person's answer (Typed) and stands over the file's; the stories were read out of the file's words on a yes.
+   */
+  settled?: {
+    propertySubType?: { value: ListingPropertySubType; source: "Supplemented" | "Typed" };
+    stories?: { value: number; source: "File" };
+  };
 }
 
 const OPEN = ["Incomplete", "Active", "Pending", "Hold"];
@@ -86,17 +94,26 @@ export async function createListings(
 ): Promise<{ created: string[] }> {
   const created: string[] = [];
   for (const l of items) {
+    const kind = l.settled?.propertySubType;
+    // Named one by one: the source is written into the statement, never taken from outside.
+    const kindSource =
+      kind === undefined ? "File" : kind.source === "Typed" ? "Typed" : "Supplemented";
+    const stories = l.settled?.stories?.value;
     await c.query(
       `insert into listings (id, company_id, standard_status, list_price, fee_inclusion, furnished, occupant_type,
          legal_status, financing, custom_fields, list_agent_user_id, list_agent_full_name, last_confirmed_at,
          import_run_id, withdrawn_reason, living_area, living_area_source, floor, floor_source, bedrooms_total,
-         bedrooms_total_source, direction_faces, direction_faces_source, property_sub_type, property_sub_type_source)
+         bedrooms_total_source, direction_faces, direction_faces_source, property_sub_type, property_sub_type_source${
+           stories === undefined ? "" : ", stories, stories_source"
+         })
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::date, $14, $15,
          $16, case when $16::numeric is null then null else 'File' end,
          $17, case when $17::text is null then null else 'File' end,
          $18, case when $18::integer is null then null else 'File' end,
          $19, case when $19::text is null then null else 'File' end,
-         $20, case when $20::text is null then null else 'File' end)`,
+         $20, case when $20::text is null then null else '${kindSource}' end${
+           stories === undefined ? "" : ", $21, 'File'"
+         })`,
       [
         l.id,
         companyId,
@@ -114,7 +131,8 @@ export async function createListings(
         importRunId,
         l.withdrawnReason,
         // Row 3h: each own value from the file with its source «File»; none, no source (migration 020).
-        ...fileParams(l.fileValues),
+        ...fileParams(kind ? { ...l.fileValues, propertySubType: kind.value } : l.fileValues),
+        ...(stories === undefined ? [] : [stories]),
       ],
     );
     await linkUnit(c, companyId, l.id, l.unit, OPEN.includes(l.standardStatus));
@@ -267,11 +285,12 @@ export async function createListingFrom(
     `insert into listings (id, company_id, standard_status, list_price, legal_status, furnished, financing,
        occupant_type, custom_fields, list_agent_user_id, list_agent_full_name, living_area, living_area_source,
        floor, floor_source, bedrooms_total, bedrooms_total_source, direction_faces, direction_faces_source,
-       property_sub_type, property_sub_type_source, ${LAND_OWN_COLUMNS.join(", ")})
+       property_sub_type, property_sub_type_source, stories, stories_source, ${LAND_OWN_COLUMNS.join(", ")})
      select $1, $2, $3, coalesce($4, case when $9::boolean then null else o.list_price end), o.legal_status,
             o.furnished, o.financing, o.occupant_type, o.custom_fields, $5, $6, o.living_area, o.living_area_source,
             o.floor, o.floor_source, o.bedrooms_total, o.bedrooms_total_source, o.direction_faces,
             o.direction_faces_source, o.property_sub_type, o.property_sub_type_source,
+            o.stories, o.stories_source,
             ${LAND_OWN_COLUMNS.map((c) => `o.${c}`).join(", ")}
        from listings o where o.id = $7 and o.standard_status = any($8::text[])`,
     [

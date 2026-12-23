@@ -364,6 +364,7 @@ const NEAR_KEYS: Record<KeysOf<NearUnit>, true> = {
   rawCode: true,
   buildingText: true,
   unitText: true,
+  project: true,
   code: true,
 };
 const marksOf = (u: object): string[] => Object.keys(u).filter((k) => !(k in NEAR_KEYS));

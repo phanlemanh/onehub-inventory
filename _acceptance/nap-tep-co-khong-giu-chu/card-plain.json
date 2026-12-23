@@ -1,0 +1,34 @@
+{
+  "feature_plain": "Khi nạp tệp, ô của trường có/không riêng mà viết thêm chữ (như «Có, chủ k nghe máy») sẽ không còn mất phần chữ ấy: giá trị vào trường, phần chữ vào ghi chú của tin, hoặc cả ô thành câu hỏi khi ghi chú không có chỗ đi.",
+  "will_do": [
+    {"id": "AC-4", "p": "Sẽ biến chữ báo bán trong ô có/không («Không, đã bán») thành đề xuất, như ô khác đã làm từ NT-C3."},
+    {"id": "AC-7", "p": "Sẽ quét các kiểu trường riêng còn lại (chữ, số, ngày, chọn một) để chắc không kiểu nào bỏ đuôi chữ của ô."}
+  ],
+  "wont_do": [
+    {"id": "AC-1", "p": "Sẽ KHÔNG đổi cách đọc ô chỉ có một từ có/không, hay từ ấy kèm đúng chữ của tên trường («có ảnh» ở trường «Có ảnh»)."},
+    {"id": "AC-2", "p": "Sẽ KHÔNG bỏ phần chữ còn lại: giá trị vào trường, phần chữ vào ghi chú của tin, ở bản xem trước lẫn tin đã áp."},
+    {"id": "AC-3", "p": "Sẽ KHÔNG đoán giá trị khi ghi chú không có chỗ đi, hay khi từ có/không không đứng đầu ô: cả ô thành câu hỏi."},
+    {"id": "AC-5", "p": "Sẽ KHÔNG để ký tự nào của ô mất: mỗi ký tự nằm ở đúng một trong năm chỗ, máy đếm từng ký tự."},
+    {"id": "AC-6", "p": "Sẽ KHÔNG đưa số điện thoại hay tên trong ô có/không vào ghi chú, ở bản xem trước lẫn tin đã áp, cả lô cuối."},
+    {"id": "AC-8", "p": "Sẽ KHÔNG giấu phần chữ: bản xem trước hiện giá trị có/không ở cột trường và phần chữ ở cột ghi chú."},
+    {"id": "OOS-1", "p": "Không lấy lại chữ đã mất ở tin nạp trước hàng này (Hỏi-2)."},
+    {"id": "OOS-2", "p": "Không đổi danh sách từ có/không, hay cách máy đoán một cột là cột có/không."},
+    {"id": "OOS-3", "p": "Không đụng cột chuẩn: không cột chuẩn nào đọc theo kiểu có/không."},
+    {"id": "OOS-4", "p": "Không làm đề xuất tách ô bằng AI (việc NT-J)."},
+    {"id": "OOS-5", "p": "Không xử chữ báo bán khi đề xuất bị bỏ (Ngoài-B của NT-C3, đã ghi giới hạn)."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Bảy dạng ô, từ một từ có/không tới ô không có từ có/không, đều có đáp án viết trước (AC-1 tới AC-4)."},
+    {"i": 1, "p": "Bốn chỗ đi của ghi chú: cột ghi chú của tệp, trường «Ghi chú» của sàn, không có chỗ, quá dài (AC-2, AC-3)."},
+    {"i": 2, "p": "Cả lô thường lẫn lô cuối có trường mới tạo từ tệp đều đọc qua cùng một luật (AC-2, AC-6)."},
+    {"i": 3, "p": "Trường riêng có sẵn của sàn và trường mới tạo từ tệp (AC-2, AC-7)."},
+    {"i": 4, "p": "Ô có và không có số điện thoại hay tên (AC-6)."}
+  ],
+  "gap_probe_plain": [
+    {"i": 0, "p": "Việc bỏ bản bấm được trước khi duyệt không phải điều máy tự quyết được — đã thành Hỏi-3 cho anh."},
+    {"i": 1, "p": "Ô «có 2 ảnh» ở trường «Có ảnh» chưa ghim chữ nào vào ghi chú — đã ghim: cả «2 ảnh» vào ghi chú, máy đếm quan hệ chứ không chỉ đếm ký tự."},
+    {"i": 2, "p": "Ô mà từ có/không không đứng đầu («chủ k nghe máy, có») chưa nói đi đâu — đã thêm: không tách, hỏi như trước, không đoán."},
+    {"i": 3, "p": "Số điện thoại trong ô có/không mới chỉ đo ở bản xem trước — đã thêm phép đo trên tin đã áp, cả lô cuối."},
+    {"i": 4, "p": "Phép quét cả lớp có thể bị bỏ qua khi sửa tệp tách ô — đã cho nó chạy lại mỗi khi mã nạp tệp đổi."}
+  ]
+}

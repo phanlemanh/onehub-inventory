@@ -47,15 +47,17 @@ trang này dành cho ai, không thấy việc của người khác.
 
 Danh sách việc kéo chỉ số nào lên:
 
-| Danh sách việc  | Chỉ số    |
-| --------------- | --------- |
-| «Gọi chỉnh giá» | Hàng tươi |
+| Danh sách việc     | Chỉ số          |
+| ------------------ | --------------- |
+| «Gọi chỉnh giá»    | Hàng tươi       |
+| «Hỏi lại hàng chờ» | Hàng chờ đã hỏi |
 
 Chỉ số nào có danh sách việc kéo lên:
 
-| Chỉ số    | Danh sách việc  |
-| --------- | --------------- |
-| Hàng tươi | «Gọi chỉnh giá» |
+| Chỉ số          | Danh sách việc     |
+| --------------- | ------------------ |
+| Hàng tươi       | «Gọi chỉnh giá»    |
+| Hàng chờ đã hỏi | «Hỏi lại hàng chờ» |
 
 ## Màn mẫu
 

@@ -1,0 +1,13 @@
+{
+  "id": "screens-layout-listing-changelistagent",
+  "question": "Đổi người giữ căn (Listing × changeListAgent): mở ở đâu (page, panel, dialog, inline, steps, in-parent), chế độ nào (read, edit, draft), lưu thế nào và lưu xong về đâu?",
+  "recommendation": "Hộp thoại sửa trên màn Bảng hàng (surface dialog, mode edit, screen inventory), mở từ mục «Đổi người giữ…» trong «…» ở đầu hồ sơ căn, ngay trước mục xoá căn; lưu cả một lần (save whole), rồi đọc lại hồ sơ trên cùng màn (then same-surface-read)",
+  "basis": "Thiết kế 18d chủ kho đã duyệt ở Cổng Phạm vi 18/12 (hợp đồng AC-3): việc của Trưởng nhóm, ít khi làm, cần chọn một người trong danh sách nên một hộp thoại có ô chọn và một nút; hồ sơ căn giữ nguyên phía sau, như hộp xoá căn của 18b",
+  "hard_to_undo": true,
+  "item": "screens:layout:Listing.changeListAgent",
+  "asked_on": "2026-12-19",
+  "filed": "66aceaeff1e05ffd",
+  "answer": "keep",
+  "by": "Phan Le Manh",
+  "on": "2026-12-19"
+}

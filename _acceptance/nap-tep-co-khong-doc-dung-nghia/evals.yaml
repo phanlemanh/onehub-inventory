@@ -1,0 +1,100 @@
+schema_version: 1
+feature_slug: nap-tep-co-khong-doc-dung-nghia
+# rang/chay.sh is written in S3, on the pattern of nap-tep-co-khong-giu-chu. Every red direction runs on a copy of the code.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; tests/nhap-tep-co-khong-doc-dung-nghia.test.ts gọi markTable thật trên một ma trận đáp án viết trước, mỗi ô một assert mang tên ô: từ đầu × phần theo sau × nối × tên trường × chỗ ghi chú (trục của mục Coverage). Hàng AC-1: «chưa có», «không có», «đã có», «có rồi», «đã có rồi», «chưa có sổ» ở «Sổ hồng riêng» ra đúng có/không, ghi chú rỗng, không câu hỏi. Ma trận tự kiểm: mỗi ô của tích trục có một đáp án hoặc một dòng lý do, thiếu → đỏ 'cell of the matrix without an answer: <ô>'. Chiều đỏ trên bản sao: bỏ luật từ cùng ý → đỏ 'yes-no word noted: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1b
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-2: «chưa cọc», «chưa bán», «không có người ở» ra trường = không và ghi chú bằng đúng cả cụm; «Không, chủ đi vắng» ra ghi chú «chủ đi vắng» như #405. Chiều đỏ: ghi chú bỏ từ phủ định → đỏ 'note says the opposite: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1c
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-4: sáu cách viết N/A ra trường trống, ghi chú rỗng, không câu hỏi; «n», «no», «No» vẫn là không; «N/A chờ sổ», «N/A, chưa đo», «n.a. chờ sổ» ra trường trống và ghi chú bằng đúng cả ô. Chiều đỏ: đọc theo chữ đầu như cũ → đỏ 'no-data read as no: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1d
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-5: tên trường có «/», «,», «và» × ô có hay không có dấu tách; ô chỉ gồm chữ tên trường không có ghi chú; «có điện, chưa nước» ra có và ghi chú «chưa nước». Chiều đỏ: cắt ô trước khi so tên → đỏ 'field-name words noted: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E1e
+    criterion: AC-3
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E1, nhìn từ AC-3: mỗi chữ giao dịch của danh sách × vị trí (đầu ô, đầu ô còn chữ khác, «có đã …», «rồi đã …», «có, đã …», «không, đã …», tên trường tự nói chữ ấy) × chỗ ghi chú, mỗi ô ba đáp án viết trước: giá trị, ghi chú, câu hỏi. Đầu ô: trường null và ghi chú bằng cả ô; sau câu trả lời: giữ có hay không và ghi chú «đã …» nguyên cụm; không chỗ ghi chú thì một câu hỏi cả ô; số ô đã cọc của bản xem trước bằng số ô có cụm ấy; «đã bán» và «có, đã bán» giữ đáp án của #405. Chiều đỏ: đọc «đã» thành có → đỏ 'deal words read as yes: <ô>'; nuốt «đã» sau câu trả lời → đỏ 'deal words cut: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E2
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia.test.ts", "tests/fixtures/nhap-excel/**", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; bộ đếm chữ viết riêng trong tests/nhap-tep-co-khong-doc-dung-nghia.test.ts, không gọi hàm tách để biết đáp án: so CHUỖI chữ theo thứ tự (không so tập ký tự) của ô gốc với chuỗi ghép từ giá trị, chữ tên trường, ghi chú, đề xuất, câu hỏi. Chạy trên ma trận hàng này, ma trận #405 và mọi ô của tests/fixtures/nhap-excel/**/*.xlsx bắt đầu bằng từ có/không, mỗi ô đọc dưới hai tên trường (trùng chữ, không trùng); in số tệp và số ô, dưới số chốt trong bài thì đỏ. Từ phủ định được phép ở cả giá trị lẫn ghi chú, chỉ khi ghi chú bắt đầu bằng nó. Hai ngoại lệ của AC-7 viết tay trong bài, không lấy từ mã; ca đối chứng: bỏ «rồi» của «có sổ rồi» ở «Chính chủ» phải đỏ 'char lost'. Chiều đỏ, chạy trên bản sao của mã: trả lại lỗi gốc «chỉ đọc chữ đầu» → đỏ 'char lost: <ô>'; đảo thứ tự ghi chú → đỏ 'order changed: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E3
+    chay_rieng: true
+    paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts nạp tệp thật qua /api/v1/imports, Áp, đọc lại tin bằng vai chủ bảng: ô AC-2 và AC-3 × (cột ghi chú của tệp, trường Ghi chú của sàn, không chỗ) × lô (thường, cuối) × trường (có sẵn, tạo từ tệp), mỗi ô một expect.soft mang tên. custom_fields không có giá trị có cho «đã cọc», ghi chú có đúng cụm; đối chứng dương: «có, chủ đi vắng» có giá trị và ghi chú. Chiều đỏ: lô cuối đọc theo chữ đầu → đỏ gọi tên ô lô cuối."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-8
+    executor: test
+    layer: backend-effect
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E3
+    chay_rieng: true
+    paths: ["src/modules/imports/**", "tests/db/nhap-tep-co-khong-doc-dung-nghia.db.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; cùng lần chạy của E3, trục dữ liệu người: số điện thoại, tên người, ô bị che, bản sao của ô bị che, cụm phủ định có tên người × hai lô; ghi chú đọc lại từ tin không chứa số hay tên. Đối chứng dương dùng CHÍNH ô ấy bỏ số và tên: khi đó ô tách và có ghi chú. Chiều đỏ: bỏ kiểm dữ liệu người ở nhánh có/không → đỏ 'personal data in the note: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E5
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-giu-chu.test.ts", "tests/nhap-tep-co-khong-giu-chu-man.test.tsx", "tests/nhap-tep-tach-o*.test.ts", "tests/nhap-excel-gia-tri.test.ts", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; bài đã ký của #405, NT-C3 và hàng 11 chạy lại. Một lệnh so các bài ấy với bản ở merge commit của #405: tập đáp án đổi thật phải BẰNG bảng «Đáp án đã ký sẽ đổi» của hợp đồng (chép tay vào bài), cả ô lẫn đáp án mới; ô đổi ngoài bảng → đỏ 'signed answer changed outside the list: <ô>'; ô trong bảng chưa đổi → đỏ 'listed answer not changed: <ô>'; bớt ca → đỏ 'signed case removed: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-9
+    executor: ui-check
+    layer: ui-observed
+    ref: config:executors.design.ui_check
+    cmd: config:executors.design.ui_check
+    paths: ["src/modules/imports/**", "src/app/**/nhap-tep/**"]
+    steps:
+      - "Open the frames evidence/doc-dung-nghia-*-sang.png and -toi.png, taken in one run of `bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh anh` with _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/nam-o.csv, at step 3 «Giá trị và mã», widths 1440 and 1024"
+      - "For each of the five cells, read every line under it: which word goes to the field and which to the note"
+    expected: "tiêu đề khối «Chữ của ô đi vào đâu» và câu giải thích «Mỗi ô dưới đây ghi rõ chữ nào vào trường, chữ nào vào ghi chú. Chữ báo đã bán chỉ thành đề xuất.»; «đã cọc» có đúng hai dòng: «Chính chủ để trống — ô không ghi có hay không» và «đã cọc» vào ghi chú; «chưa cọc» có hai dòng, «chưa» vào trường và «chưa cọc» vào ghi chú; «chưa có» và «N/A» không có khung nào; đối chứng dương «có, chủ đi vắng» có cả giá trị lẫn ghi chú. Không khung rỗng, không tràn ngang."
+    evidence_required: [run_id, verifier, verified_at, screenshots]
+
+  - id: E6b
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/nap-tep-co-khong-doc-dung-nghia/rang/chay.sh E6b
+    paths: ["src/modules/imports/**", "tests/nhap-tep-co-khong-doc-dung-nghia-man.test.tsx", "_acceptance/nap-tep-co-khong-doc-dung-nghia/rang/**"]
+    expected: "exit 0; tests/nhap-tep-co-khong-doc-dung-nghia-man.test.tsx dựng bước «Giá trị và mã» thật bằng chính năm ô của E6 và so từng dòng chữ, tiêu đề và câu giải thích với đáp án viết trước bằng chữ, không lấy từ copy.ts. Dòng «để trống» không hiện ở ô nào của cột khác loại có/không trong ma trận NT-C3, và không ở «có, chủ đi vắng». Chiều đỏ trên bản sao: vẽ cả ô tách không có phần nào → đỏ 'empty split box: N/A'; bỏ dòng «để trống» → đỏ 'blank field not said: đã cọc'; hiện dòng ấy ở cột khác → đỏ 'blank field said for another column: <ô>'."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

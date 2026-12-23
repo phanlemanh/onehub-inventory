@@ -1,0 +1,57 @@
+{
+  "id": "chosen-nhap-tep-2",
+  "kind": "chosen",
+  "item": "chosen:nhap-tep",
+  "choices": [
+    {
+      "kind": "components",
+      "what": "Dấu «Cần người» của đề xuất đổi trạng thái là huy hiệu warning-light, đặt trước câu «Máy không tự đổi»",
+      "where": "src/modules/imports/ui/value-questions.tsx:185",
+      "basis": "kho đã dùng warning-light cho dấu cần người nhìn lại trong bản xem trước (src/components/candidate/paste-preview.tsx:147) và cho dấu chỗ đã đổi (src/components/templates/app-shell/second-column.tsx:443); tông info chỉ dành cho «Đang giao dịch» (tests/mau-trang-thai.test.ts); outline trung tính đã là dấu «Máy đoán» của chosen-nhap-tep-1"
+    },
+    {
+      "kind": "other",
+      "what": "Ô bị tách gom thành nhóm theo cột và theo cách tách, chữ báo đã bán giữ nguyên như tệp ghi («đã bán T11» không gộp vào «đã bán»); mỗi nhóm hiện ô gốc, cột, số ô, rồi từng phần vào trường của cột, vào ghi chú hay vào đề xuất (cần người)",
+      "where": "src/modules/imports/ui/value-questions.tsx:260",
+      "basis": "AC-7 của hợp đồng nap-tep-tach-o-nhieu-nghia đòi mỗi nhóm ô hiện phần nào vào trường nào, phần nào vào ghi chú; AC-2 đòi không chữ nào mất nên phần đề xuất hiện đúng chữ tệp ghi"
+    },
+    {
+      "kind": "other",
+      "what": "Ô trạng thái của dòng mà cột trạng thái nói ngược chữ đã bán, khi đề xuất đã nhận, hiện cả hai bên (tiêu đề dòng, chữ cột ghi, và câu «Dòng này cũng ghi đã bán — máy không chọn bên nào.») và không có ô gõ trả lời",
+      "where": "src/modules/imports/ui/value-questions.tsx:226",
+      "basis": "AC-3: tín hiệu trái với cột trạng thái hiện cả hai, không tự chọn bên nào; một ô gõ ở đây sẽ trả lời mọi ô cùng cách viết của cột và dạy từ điển của sàn"
+    },
+    {
+      "kind": "other",
+      "what": "Câu hỏi gắn với một dòng ghi số dòng trước tiêu đề, và chữ gõ trả lời đi vào choices.cells cho riêng dòng ấy, không mang cách viết và không được nhớ",
+      "where": "src/modules/imports/ui/value-questions.tsx:471",
+      "basis": "Q11 của hàng NT-C3: hai dòng có thể ghi cùng chữ nên câu phải nêu dòng; câu trả lời cho một dòng không phải cách viết sàn nên học (AC-4: nhận hay bỏ đề xuất không ghi gì vào từ điển)"
+    },
+    {
+      "kind": "principles",
+      "what": "Dựng không dựa nguyên tắc thiết kế nào vì chủ kho chưa đặt nguyên tắc hay hướng; các hộp mới dùng lại khung BOX của các câu hỏi đã có ở bước 3 và bố cục của trang mẫu luong-nhieu-buoc",
+      "where": "src/modules/imports/ui/value-questions.tsx:25",
+      "basis": "brief nhap-tep, ô 8: chủ kho chưa đặt nguyên tắc thiết kế, chưa nhận hướng; design/patterns/luong-nhieu-buoc.md là trang của loại màn"
+    },
+    {
+      "kind": "navigation",
+      "what": "Không thêm đường dẫn: nhóm tách và đề xuất nằm trong bước 3 «Giá trị và mã» của trình nạp tệp ImportWizard ở /nhap-tep; chỗ của màn trong khung ứng dụng không đổi",
+      "where": "src/modules/imports/ui/import-wizard.tsx:487",
+      "basis": "design/structure.yaml, ImportRun × create: surface steps, template luong-nhieu-buoc, trên nhap-tep"
+    },
+    {
+      "kind": "touched-screens",
+      "what": "Hàng NT-C3 chỉ đổi màn nhap-tep; inventory dùng chung ImportRun và các hành động importListings, continueImport, undoImport nhưng không đổi; layer-screen.tsx của màn từ điển giá trị đổi trong các commit của hàng NT-C2 đã có trên nhánh, không phải của hàng này",
+      "where": "src/modules/imports/ui/import-wizard.tsx:487",
+      "basis": "git log origin/claude/nt-c2-gia-tri-theo-nhom..HEAD không có commit nào chạm src/app hay src/modules/company-config; hoàn tác của inventory gỡ ghi chú và trạng thái như mọi thứ lần nhập ghi (AC-5)"
+    },
+    {
+      "kind": "rules",
+      "what": "ux-copy đã soát chữ mới của bước 3 (tiêu đề và câu giải thích của nhóm tách, các phần vào trường, ghi chú, đề xuất, câu ô đã cọc, dấu Cần người, câu hỏi đề xuất, câu dòng ngược chiều, hai nút Nhận đề xuất và Bỏ đề xuất, câu ô bị tranh) trên ảnh 1440 sáng, 1440 trang 2 sáng, 1024 tối và 360 sáng: không chữ nào sai, không đổi chữ nào; hai chỗ có thể gọn hơn và một chỗ của hàng NT-C2 ghi ở evidence/ux-copy.md",
+      "where": "src/modules/imports/ui/copy.ts:134",
+      "basis": "decision:plug-content"
+    }
+  ],
+  "chosen_on": "2026-12-21",
+  "filed": "717f84aa481de3a0"
+}

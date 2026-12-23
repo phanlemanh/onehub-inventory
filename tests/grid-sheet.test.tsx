@@ -112,6 +112,12 @@ function openMenu(trigger: Element) {
     fireEvent.click(trigger);
   });
 }
+/** Row BH-7: grouping is the first tick of «Hiển thị» on every grid. The menu is shut again, so the grid is reachable. */
+async function tickGroup() {
+  openMenu(screen.getByRole("button", { name: GRID_COPY.sheet.display }));
+  fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Nhóm theo Toà" }));
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+}
 const headerButton = (name: string) =>
   screen.getAllByRole("button").find((b) => b.textContent?.trim() === name) as HTMLElement;
 
@@ -185,9 +191,9 @@ describe("group by tower", () => {
       if (tr.querySelector("[data-slot=row-number]")) throw new Error("group row numbered");
   }
 
-  it("shows one group row per tower with its count, numbers on through the groups, folds a group", () => {
+  it("shows one group row per tower with its count, numbers on through the groups, folds a group", async () => {
     region();
-    fireEvent.click(screen.getByRole("button", { name: "Nhóm theo Toà" }));
+    await tickGroup();
     const groups = groupRowsShown();
     expect(groups).toHaveLength(towers.length);
     for (const g of groups) {
@@ -213,17 +219,17 @@ describe("group by tower", () => {
     ).toBe(before);
   });
 
-  it("filter, group and sort together keep numbers 1..n", () => {
+  it("filter, group and sort together keep numbers 1..n", async () => {
     region({ initialFilters: { "Listing.standardStatus": ["Active"] } });
-    fireEvent.click(screen.getByRole("button", { name: "Nhóm theo Toà" }));
+    await tickGroup();
     const active = rows.filter((r) => r["Listing.standardStatus"] === "Active").length;
     expect(numbers()).toHaveLength(active);
     checkNumbers();
   });
 
-  it("the number check fails when numbering restarts in a group", () => {
+  it("the number check fails when numbering restarts in a group", async () => {
     region();
-    fireEvent.click(screen.getByRole("button", { name: "Nhóm theo Toà" }));
+    await tickGroup();
     const second = groupRowsShown()[1]?.nextElementSibling?.querySelector("[data-slot=row-number]");
     second?.setAttribute("data-row-number", "1");
     expect(() => checkNumbers()).toThrow("row numbers restart in group");
@@ -232,7 +238,10 @@ describe("group by tower", () => {
 
 describe("columns menu", () => {
   const menuItems = () =>
-    screen.getAllByRole("menuitemcheckbox").map((el) => el.textContent?.trim());
+    screen
+      .getAllByRole("menuitemcheckbox")
+      .map((el) => el.textContent?.trim())
+      .filter((text) => text !== "Nhóm theo Toà");
 
   /** The first column names the row and must never be hidden. */
   function checkFirstKept(items: readonly (string | undefined)[]): void {
@@ -241,7 +250,7 @@ describe("columns menu", () => {
 
   it("lists seven columns without Căn, hides and shows one in place, moves the group label", async () => {
     region();
-    openMenu(screen.getByRole("button", { name: "Cột" }));
+    openMenu(screen.getByRole("button", { name: GRID_COPY.sheet.display }));
     await screen.findAllByRole("menuitemcheckbox");
     expect(menuItems()).toEqual([
       "Toà",
@@ -261,7 +270,7 @@ describe("columns menu", () => {
     expect(names.indexOf("Dự án")).toBe(names.indexOf("Toà") + 1);
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Toà" }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: "Nhóm theo Toà" }));
+    await tickGroup();
     const firstGroup = document.querySelector('tbody tr[data-row-id^="nhom:"]') as Element;
     expect(
       cellOf(firstGroup, "Listing.unitNumber")?.querySelector("[data-slot=group-label]"),
@@ -277,7 +286,7 @@ describe("one template, one «open row» door", () => {
   it("another grid screen gets the sheet tools without asking for them", () => {
     render(<DataRegion title="Mẫu" columns={columns.slice(0, 3)} rows={rows} />);
     expect(document.querySelectorAll("[data-slot=column-filter]")).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Cột" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: GRID_COPY.sheet.display })).toBeTruthy();
     expect(document.querySelector('table[data-slot="data-grid-table"]')?.getAttribute("role")).toBe(
       "grid",
     );
@@ -315,7 +324,7 @@ describe("one template, one «open row» door", () => {
 // where they are; the body says so and each rule can be mended on its own. Row 2e: the box typed in is the Căn filter.
 describe("no match keeps the toolbar", () => {
   const codeBox = () => screen.getByLabelText("Lọc cột Căn") as HTMLInputElement;
-  const TOOLS = ["sheet-tools", "group-toggle", "columns-toggle"];
+  const TOOLS = ["region-toolbar", "display-menu"];
 
   /** The toolbar and the filter boxes are still there, and the Căn filter box is the same element as before. */
   function checkKept(before: HTMLInputElement): void {

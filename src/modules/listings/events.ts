@@ -124,6 +124,8 @@ export interface EventsContext {
   customKinds?: Readonly<Record<string, CustomFieldKind>>;
   /** The catalog unit codes before and after «Gắn sang căn khác»: the unit link is not on Listing. */
   unit?: { from: string; to: string };
+  /** Row DT-5: the record changed the unit's project; kept by name only, a company's project name is free text. */
+  project?: boolean;
 }
 
 const norm = (v: unknown) => (v === undefined ? null : v);
@@ -137,9 +139,12 @@ export function eventsOf(
   ctx: EventsContext = {},
 ): ListingEventDraft[] {
   if (change.field === "ownerConfirmed") return [{ kind: "OwnerConfirmed", change: {} }];
-  // Row 14a: «price kept» is a confirmation with the owner, as «Đã xác nhận» is; whatever else the call changed (its
+  // Row 14a: «price kept» (and row DT-2's «owner resumed») is a confirmation with the owner, as «Đã xác nhận» is; whatever else the call changed (its
   // details) follows by the same comparison as any edit.
-  if (change.field === "call" && change.outcome === "PriceKept")
+  if (
+    change.field === "call" &&
+    (change.outcome === "PriceKept" || change.outcome === "OwnerResumed")
+  )
     return [
       { kind: "OwnerConfirmed", change: {} },
       ...eventsOf(before, after, { field: "details" }, ctx),
@@ -172,6 +177,7 @@ export function eventsOf(
   }
   if (change.field === "unit" && ctx.unit && ctx.unit.from !== ctx.unit.to)
     details.unit = { from: ctx.unit.from, to: ctx.unit.to };
+  if (change.field === "record" && ctx.project) details.project = { changed: true };
   const out: ListingEventDraft[] = [];
   if (Object.keys(price).length) out.push({ kind: "PriceChanged", change: price });
   if (Object.keys(status).length) out.push({ kind: "StatusChanged", change: status });

@@ -34,6 +34,16 @@ import {
 } from "@/components/ui/select";
 import type { Listing } from "@/generated/ontology";
 import { formatMoneyPrecise } from "@/lib/format";
+import { label } from "@/modules/company-config";
+import {
+  NO_PROJECT,
+  ProjectField,
+  projectRefusal,
+  projectToSend,
+  sameProjectDraft,
+  type ProjectDraft,
+  type ProjectPick,
+} from "@/modules/company-config/ui";
 import { PermittedAction, usePermitted } from "@/modules/identity/ui";
 
 import { DIRECTION_VALUES } from "../../catalog";
@@ -44,9 +54,13 @@ import {
   detailUndoable,
   readPrice,
 } from "../edit-rules";
+import type { WaitingUnitRead } from "../inventory-data";
+import { openListingRefusal } from "../messages";
 import {
   RECORD_PARTS as CHANGE_PARTS,
   undoRecord,
+  unitBefore,
+  type Invalid,
   type RecordChange,
   type RecordPart,
 } from "../save-door";
@@ -54,6 +68,7 @@ import {
   PROPERTY_SUB_TYPES,
   UNIT_ATTRIBUTE_FIELDS,
   effectiveAttributes,
+  ownOverCatalog,
   sameAttribute,
   type CatalogAttributes,
   type OwnAttributes,
@@ -135,18 +150,22 @@ const KEYS_OF: Record<RecordPart, readonly EditKey[]> = {
   details: ["legalStatus", "furnished", "financing", "occupantType"],
 };
 
+/** Row DT-5: the project field of a waiting unit. It is the unit's, so it is no part of the listing's change. */
+type InputKey = EditKey | "project";
+
 /** The inputs in the order the record draws them for a unit of `kind`: the unit's in the model's order (DT-7). */
-const orderOf = (kind: UnitSubtype | null): readonly EditKey[] => [
+const orderOf = (kind: UnitSubtype | null): readonly InputKey[] => [
   ...KEYS_OF.listPrice,
   ...fieldsFor(kind).filter(
     (f): f is UnitAttributeField | LandRoadField =>
       (UNIT_ATTRIBUTE_FIELDS as readonly string[]).includes(f) || isLand(f),
   ),
+  "project",
   ...KEYS_OF.details,
 ];
 
 /** The id of an input, for its label and for the focus. */
-export const editInputId = (key: EditKey) => `record-edit-${key}`;
+export const editInputId = (key: InputKey) => `record-edit-${key}`;
 
 /** What the record is when the edit button is pressed: the newest listing, its own attributes and its details as last saved. */
 export interface RecordEditTarget {
@@ -156,11 +175,37 @@ export interface RecordEditTarget {
   own: OwnAttributes;
   catalog: CatalogAttributes | null;
   details: ListingDetails;
+  /** The project's name as the record shows it. */
+  subdivisionName: string | null;
+  /** Row DT-5: the unit waits for the catalog, with its project; absent for a catalog unit, whose project is read. */
+  waiting?: WaitingUnitRead;
   /** Row DT-8: the listing's own land and road values, the catalog unit's and the road of its row. */
   ownLand?: OwnLandRoad;
   catalogLand?: CatalogLandRoad | null;
   rowRoad?: RowRoad | undefined;
 }
+
+/** The project field as the record opens it: the project the unit has, or blank (row DT-5). */
+function projectDraftOf({ waiting, subdivisionName }: RecordEditTarget): ProjectDraft {
+  const has = waiting?.project;
+  const name = subdivisionName ?? "";
+  if (!has || !name) return NO_PROJECT;
+  const pick: ProjectPick =
+    "subdivisionKey" in has ? { kind: "catalog", name, ...has } : { kind: "company", name, ...has };
+  return { typed: name, pick, exact: [] };
+}
+
+/** What the field would send, as one text to compare; null for no project, undefined while the words are none. */
+function projectSent(draft: ProjectDraft): string | null | undefined {
+  const sent = projectToSend(draft);
+  if (!sent.ok) return undefined;
+  return sent.choice ? JSON.stringify(sent.choice) : null;
+}
+
+/** Whether the person changed the project: text typed back as it was, or the same project chosen again, is no change. */
+const projectChanged = (now: ProjectDraft, start: ProjectDraft): boolean =>
+  now.typed.trim() !== start.typed.trim() ||
+  (now.pick !== null && projectSent(now) !== projectSent(start));
 
 const priceText = (price: number | undefined) =>
   price === undefined ? "" : formatMoneyPrecise(price);
@@ -168,7 +213,7 @@ const priceText = (price: number | undefined) =>
 function draftOf(target: RecordEditTarget): EditDraft {
   return {
     listPrice: priceText(target.listPrice),
-    ...attributesDraftOf(target.own),
+    ...attributesDraftOf(ownOverCatalog(target.own, target.catalog)),
     ...landDraftOf(target.ownLand ?? {}),
     ...detailsDraftOf(target.details),
   };
@@ -199,6 +244,8 @@ export interface RecordEdit {
   editing: boolean;
   /** One field of the edit state, as a RecordField line with its input; null for a unit attribute without row 3h's words. */
   field: (key: EditKey, name?: string) => ReactNode;
+  /** Row DT-5: the project as a field; null when it is read text: a catalog unit, or a person who may not assign one. */
+  project: ReactNode;
   /** Enters the edit state; focus goes to `key`, the asking price by default. Nothing when the record cannot be edited. */
   start: (key?: EditKey) => boolean;
   /** Runs `go` at once, or after asking the discard question when a field changed; the edit state ends either way. */
@@ -242,11 +289,13 @@ export function useRecordEdit({
   const editing = may && editable && editFor === target.id;
   const [start, setStart] = useState<EditDraft>(() => draftOf(target));
   const [draft, setDraft] = useState<EditDraft>(start);
+  const [projectStart, setProjectStart] = useState<ProjectDraft>(() => projectDraftOf(target));
+  const [project, setProject] = useState<ProjectDraft>(projectStart);
   const [tried, setTried] = useState(false);
-  const [refused, setRefused] = useState<{ key: EditKey; text: string } | null>(null);
+  const [refused, setRefused] = useState<{ key: InputKey; text: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const focusNext = useRef<EditKey | "edit" | null>(null);
+  const focusNext = useRef<InputKey | "edit" | null>(null);
   const { ask, dialog } = useRecordAsk();
 
   // Focus moves after the state is drawn: into the asked input on entering, back to the edit button on leaving.
@@ -267,7 +316,15 @@ export function useRecordEdit({
     draft.propertySubType !== ATTRIBUTE_NONE ? draft.propertySubType : undefined;
   const kind = subtypeOf(chosenSubType ?? target.catalog?.propertySubType ?? null);
   const ORDER = orderOf(kind);
-  const dirty = editing && ORDER.some((k) => draft[k] !== start[k]);
+  // Row DT-5: the project of a waiting unit is a field for a person who may also give units a project (T4).
+  const projectOpen =
+    editing &&
+    target.waiting !== undefined &&
+    !target.waiting.retired &&
+    permitted("assignPendingUnitProject");
+  const projectDirty = projectOpen && projectChanged(project, projectStart);
+  const dirty =
+    editing && ORDER.some((k) => (k === "project" ? projectDirty : draft[k] !== start[k]));
   const stop = () => {
     setEditFor(null);
     setTried(false);
@@ -287,8 +344,12 @@ export function useRecordEdit({
   const effective = effectiveAttributes(target.own, target.catalog);
   const effectiveLand = effectiveLandRoad(target.ownLand ?? {}, target.catalogLand, target.rowRoad);
   /** What is wrong with each input now, by the rules of its own kind; only what the person changed is checked. */
-  const problems: Partial<Record<EditKey, string>> = {};
+  const problems: Partial<Record<InputKey, string>> = {};
   if (editing) {
+    if (projectDirty) {
+      const sent = projectToSend(project);
+      if (!sent.ok) problems.project = sent.message;
+    }
     // A price is changed, never cleared; a listing without one may stay without.
     const empty = draft.listPrice.trim() === "";
     if (draft.listPrice !== start.listPrice && !readPrice(draft.listPrice).ok) {
@@ -311,7 +372,7 @@ export function useRecordEdit({
       if (detailTooLong(target.details, key, draft[key]))
         problems[key] = RECORD_COPY.detailsTooLong(DETAILS_TEXT_LIMIT);
   }
-  const errorOf = (key: EditKey): string | undefined =>
+  const errorOf = (key: InputKey): string | undefined =>
     (tried ? problems[key] : undefined) ?? (refused?.key === key ? refused.text : undefined);
 
   /**
@@ -323,7 +384,11 @@ export function useRecordEdit({
     const price = readPrice(draft.listPrice);
     if (draft.listPrice !== start.listPrice && price.ok && price.value !== target.listPrice)
       change.listPrice = price.value;
-    const attributes = touchedOnly(attributesChangeOf(target.own, draft), draft, start);
+    const attributes = touchedOnly(
+      attributesChangeOf(ownOverCatalog(target.own, target.catalog), draft),
+      draft,
+      start,
+    );
     const landChange = landChangeOf(target.ownLand ?? {}, draft);
     const land = touchedOnly(
       landChange ? { field: "unitAttributes" as const, ...landChange } : null,
@@ -338,7 +403,11 @@ export function useRecordEdit({
     if (Object.keys(kept).length > 0) change.unitAttributes = kept;
     const details = touchedOnly(detailsChangeOf(target.details, draft), draft, start);
     if (details) change.details = partOf(details);
-    return CHANGE_PARTS.some((p) => change[p] !== undefined) ? change : null;
+    const sent = projectDirty ? projectToSend(project) : null;
+    if (sent?.ok) change.project = sent.choice ?? null;
+    return change.project !== undefined || CHANGE_PARTS.some((p) => change[p] !== undefined)
+      ? change
+      : null;
   };
 
   const begin = (key: EditKey = "listPrice"): boolean => {
@@ -346,6 +415,9 @@ export function useRecordEdit({
     const fresh = draftOf(target);
     setStart(fresh);
     setDraft(fresh);
+    const own = projectDraftOf(target);
+    setProjectStart(own);
+    setProject(own);
     setTried(false);
     setRefused(null);
     setFailed(null);
@@ -390,9 +462,14 @@ export function useRecordEdit({
     api.changed();
     if (outcome === "saved") {
       end();
-      const back = undoRecord(before, change);
+      // Row DT-5: a save that matched the unit leaves its project to the catalog, so the undo leaves it alone too.
+      const back = undoRecord(
+        before,
+        change,
+        api.matched?.(target.id) ? undefined : unitBefore(target.waiting),
+      );
       const undoable =
-        CHANGE_PARTS.some((p) => back[p] !== undefined) &&
+        (back.project !== undefined || CHANGE_PARTS.some((p) => back[p] !== undefined)) &&
         detailUndoable(back.details?.legalStatus) &&
         detailUndoable(back.details?.financing);
       const what = RECORD_COPY.detailsWhat(labels.unit, target.unitNumber);
@@ -420,7 +497,21 @@ export function useRecordEdit({
       focusNext.current = key;
       return;
     }
+    const aboutProject = change.project !== undefined && why ? projectWhy(why) : null;
+    if (aboutProject) {
+      setRefused({ key: "project", text: aboutProject });
+      focusNext.current = "project";
+      return;
+    }
     setFailed(outcome === "refused" ? FRAME_COPY.refusedAction : RECORD_COPY.editFailed(outcome));
+  };
+
+  /** Why the server would not take the project, for its own field; null when the refusal is about something else. */
+  const projectWhy = (why: Invalid): string | null => {
+    if (why.rule === "project") return projectRefusal(why.problem);
+    if (why.rule === "project-locked")
+      return RECORD_COPY.projectLocked(labels.unit, label("Catalog"), labels.subdivision);
+    return why.rule === "unit-open" ? openListingRefusal(why.unitNumber) : null;
   };
 
   const set = (key: EditKey, value: string) => {
@@ -610,6 +701,29 @@ export function useRecordEdit({
     return typed(key, name);
   };
 
+  const projectField: ReactNode = projectOpen ? (
+    <RecordField
+      label={labels.subdivision}
+      mode="edit"
+      field="Listing.subdivisionName"
+      htmlFor={editInputId("project")}
+      optional
+      error={errorOf("project")}
+    >
+      <ProjectField
+        id={editInputId("project")}
+        draft={project}
+        onChange={(next) => {
+          // An answer of the search changes the draft too; only the person's own change takes the sentence away.
+          if (!sameProjectDraft(next, project) && refused?.key === "project") setRefused(null);
+          setProject(next);
+        }}
+        invalid={errorOf("project") !== undefined}
+        disabled={busy}
+      />
+    </RecordField>
+  ) : null;
+
   const head: ReactNode = editing ? null : may && editable ? (
     <PermittedAction action="updateListing">
       <Button
@@ -690,6 +804,7 @@ export function useRecordEdit({
   return {
     editing,
     field,
+    project: projectField,
     start: begin,
     leave,
     head,

@@ -329,6 +329,7 @@ test("chuot-giua-the-moi: a middle click on a tree entry opens a new tab and lea
   await openInventory(page);
   const before = page.url();
   const building = UNIT_OF.get(DATA.current[0]!.id)!.buildingName;
+  if (!building) throw new Error("the first sample unit has no building");
   const column = page.locator('[data-slot="app-shell-second-column"]');
   const entry = await reachPlace(column, building);
   const opened = context.waitForEvent("page");
@@ -388,11 +389,15 @@ test("dang-ban-chi-nguoi-giu: Active is offered on one's own unit and on an unke
   );
   const none = sampleRow("none");
   await page.goto(`/inventory?record=${companyListingId(w.mau.id, none.id)}`);
-  // Row 3h (C2): an unkept unit's foot is one quiet line saying why, not a dimmed button.
+  // Row 18d (contract, scope gate 18/12): for a list agent, an open unkept unit's foot is the claim button in place of
+  // row 3h's quiet line; other roles keep the line.
   await expect(page.locator('[data-slot="ask-list-agent"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="claim-listing"]').filter({ visible: true })).toHaveCount(
+    1,
+  );
   await expect(
     page.locator('[data-slot="ask-locked-reason"]').filter({ visible: true }),
-  ).toHaveCount(1);
+  ).toHaveCount(0);
 });
 
 // ---- E6b · conflict at the cell, undo of the price only ------------------------------------------------------------

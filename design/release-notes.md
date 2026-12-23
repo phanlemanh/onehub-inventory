@@ -2,6 +2,52 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-22: rule written: `decision:group-name-of-an-empty-cell`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:group-name-of-an-empty-cell` written: while the inventory is grouped by building, a unit in no building stands in the group of its complex, else of its project; the name is in the column after the building's, with the count, and the building cell says «—»
+- why: row DT-9 (ma-can-khong-co-day); low-rise projects without rows put all their units into one group «Chưa ghi»
+- answered by: Manh Phan, at the scope gate of DT-9 on 2026-12-22 (Hỏi-3)
+- screens to bring over: none, only the inventory grid groups by building; the other grids keep «Chưa ghi»
+- files: design/decisions.yaml
+
+## 2026-12-22: rule written: `decision:grid-toolbar-one-look`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:grid-toolbar-one-look` written: every grid has one toolbar line, what narrows the rows on the left, how they are shown on the right (Góc nhìn, Hiển thị, Toàn màn hình); columns and grouping are ticked in «Hiển thị» only
+- why: row BH-7 (luoi-mot-kieu-dong-cong-cu); the owner saw one grid say «Hiển thị» and another «Cột», now on the left, now on the right
+- answered by: Manh Phan, at the scope gate of BH-7 on 2026-12-19
+- screens to bring over: none, all eight grids take it from the shared frame
+- files: design/decisions.yaml
+
+## 2026-12-21: rule written: `decision:focus-follows-the-reopened-grid`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:focus-follows-the-reopened-grid` written: when a status pick reopens the grid, the new status button gets the keyboard once the new grid stands, never on an animation frame
+- why: the escape of 2026-12-20 in design/escapes.md: on a slow machine focus went to the button of the grid about to be removed, and the user had to Tab again from the top
+- answered by: no answer on the decision sheet yet; a machine proposal of the record tieu-diem-ve-nut-trang-thai, shown on its Gate 2 card
+- screens to bring over: none, only the inventory grid has the status button
+- files: design/decisions.yaml
+
+## 2026-12-19: rule written: `structure:Listing/changeListAgent`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Listing/changeListAgent` written: surface dialog, mode edit
+- why: «Giữ cả hai»
+- screens to bring over: inventory
+
+## 2026-12-19: rule written: `structure:Listing/claimListing`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Listing/claimListing` written: surface inline, mode edit
+- why: «Giữ cả hai»
+- screens to bring over: inventory
+
 ## 2026-12-20: rule written: `decision:red-control-words`
 
 <!-- design-assembly: rule -->

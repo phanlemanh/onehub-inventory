@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:24px;font-family:system-ui,sans-serif;line-height:1.5;max-width:760px">
+<h2 style="margin:0 0 8px;font-size:18px">18d: vòng 7 trượt vì máy chấm quá tải, không vì tính năng — anh chọn cách chấm vòng 8</h2>
+<p style="color:#6b6b6b;font-size:13px;margin:0 0 16px">Dãy U viết thẻ này. 18d đã quá trần 3 vòng chấm, nên mỗi vòng thêm cần chữ của anh. Mốc: vòng 8 phải bắt đầu trước khoảng 06:45Z thì 18d mới kịp vào main trước 10:00Z.</p>
+
+<p><b>Vòng 7 đạt 15 trên 17 phép đo.</b> Hai việc của vòng 6 đã sửa xong: bộ kiểm cơ sở dữ liệu xanh trọn 1.006 ca, và bước ghép không còn báo thiếu ca (đủ 2.786/2.786). Hai phép đo còn đỏ, tổng cộng 5 ca. Mỗi ca đỏ đã chạy riêng 3 lần, một lượt một lúc:</p>
+
+<table style="border-collapse:collapse;margin:8px 0 12px;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px;vertical-align:top">Ca đỏ ở vòng 7</th><th style="padding:4px 8px;vertical-align:top">Chạy riêng: main</th><th style="padding:4px 8px;vertical-align:top">Chạy riêng: 18d</th></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">Hai ca kiểm vai trò và vòng đời thao tác (E13): quá 20 giây mỗi ca, lúc Studio tải gần 100</td><td style="padding:4px 8px;vertical-align:top">—</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3 mỗi ca, 4–5 giây, máy tải 6</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">Màn dọn hồ sơ, khổ 360 (độ tương phản)</td><td style="padding:4px 8px;vertical-align:top">đỏ 2/3 (chạy ở vòng 6)</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3 (chạy ở vòng 6)</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">Mở khoá người dùng, khổ 1024</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">Thêm căn trên lưới, khổ 1440</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3</td><td style="padding:4px 8px;vertical-align:top">xanh 3/3</td></tr>
+</table>
+<p>Không ca nào đỏ khi chạy riêng ở 18d. Các ca chỉ đỏ khi chạy chung, lúc máy quá tải. Tải ấy phần lớn do chính 17 phép đo của 18d chạy cùng lúc trên Studio, cộng thêm vài lượt kiểm của dãy K trong khoảng 04:30–05:00Z.</p>
+
+<table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+<tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:4px 8px;vertical-align:top">Lối</th><th style="padding:4px 8px;vertical-align:top">Làm gì</th><th style="padding:4px 8px;vertical-align:top">Giá</th></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">1</td><td style="padding:4px 8px;vertical-align:top"><b>Đổi cách chấm, rồi chấm vòng 8.</b>
+<br>(a) E13 chạy riêng, không chung với phép đo nào. Chỉ đổi cách chạy.
+<br>(b) Phép đo dài nhất (E15) giữ bộ kiểm cơ sở dữ liệu (chạy riêng) và bước soát «chỉ một kỳ vọng cũ được đổi», bỏ phần chạy trọn bộ kiểm trình duyệt. Chứng thay: bước kiểm cơ sở dữ liệu của CI (job «e2e-db») xanh trên đúng đầu nhánh PR #383. CI chia bước ấy thành mười phần, chạy cả bộ cơ sở dữ liệu lẫn bộ trình duyệt ở bốn khổ.
+<br>Phần (b) làm bài đo dễ hơn, nên theo luật 44 phải có chữ của anh.</td><td style="padding:4px 8px;vertical-align:top">Mất bốn điều dưới đây. Trước vòng, máy thử hai phép đo đã đổi, khoảng 25 phút. Vòng 8 khoảng 60–75 phút.</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">2</td><td style="padding:4px 8px;vertical-align:top"><b>Giữ cách chấm cũ</b>, chấm vòng 8 như vòng 7, với Studio yên suốt vòng</td><td style="padding:4px 8px;vertical-align:top">Khoảng 90–105 phút. Dễ đỏ lại theo cùng kiểu: chính 17 phép đo đẩy Studio lên tải gần 100 ngay đầu vòng.</td></tr>
+<tr><td style="padding:4px 8px;vertical-align:top">3</td><td style="padding:4px 8px;vertical-align:top"><b>Dừng</b>, 18d chưa vào main lúc này</td><td style="padding:4px 8px;vertical-align:top">DT-2 (đã ký), DT-3 và BH-6 chờ theo</td></tr>
+</table>
+
+<p><b>Lối 1 mất gì</b> (máy nói thẳng):</p>
+<ol style="padding-left:20px">
+<li>CI cho mỗi ca đỏ chạy lại một lần, E15 thì không. Một ca chập chờn, đỏ lần đầu mà xanh lần hai, sẽ qua CI mà lẽ ra đã làm E15 đỏ.</li>
+<li>CI có thể không chạy lại phần ấy khi đầu vào giống hệt một lần chạy xanh trước, hay giống main. Khi ấy chứng là «đầu vào không đổi», không phải một lần chạy mới.</li>
+<li>Chứng của phần bị bỏ nằm trên GitHub, không nằm trong báo cáo chấm. Thẻ Cổng 2 sẽ dẫn tên job và đầu nhánh.</li>
+<li>CI chạy trên đầu PR đã gộp main mới nhất, không phải đúng bản đã chấm. Đó lại là bản sẽ vào main.</li>
+</ol>
+<p>Hai tiêu chí E15 phủ vẫn còn phép đo riêng: quyền «của tôi» đi theo người giữ (AC-4) có E7 và E12; bảng người × việc × lớp (AC-5) có E8, E9, E12 và E13. Phần bị bỏ chỉ chứng rằng các màn cũ không hỏng.</p>
+<p><b>Máy khuyên lối 1.</b> Không ca đỏ nào lặp lại khi chạy riêng, nên chấm lại theo cách cũ dễ trượt lần nữa vì đúng tải ấy. CI vẫn chạy trọn phần bị bỏ trước khi gộp.</p>
+
+<p>Anh gõ trong phiên dãy U:</p>
+<pre style="background:#f4f4f5;padding:8px 12px;border-radius:6px">Lối ra 18d vòng 8: ___</pre>
+<p style="color:#6b6b6b;font-size:13px">Chưa có gì được quyết cho tới khi anh gửi.</p>
+</body>
