@@ -148,6 +148,8 @@ export function placesOf(data: InventoryData): BuildingPlace[] {
 export function recordsOf(data: InventoryData, now: Date): Record<string, ListingRecordData> {
   const all = [...data.current, ...data.earlier];
   const unitByUpi = new Map(data.units.map((u) => [u.upi, u]));
+  // Row NT-D: a waiting unit's phân khu as the grid shows it, so the two never name two for one unit.
+  const complexOf = new Map(withKnownComplexes(data).units.map((u) => [u.upi, u.complexName]));
   const upiOf = new Map(data.listingUnits.map((x) => [x.listingId, x.upi]));
   const records: Record<string, ListingRecordData> = {};
   for (const l of data.current) {
@@ -169,7 +171,9 @@ export function recordsOf(data: InventoryData, now: Date): Record<string, Listin
         propertySubType: (unit.propertySubType ??
           null) as ListingRecordData["unit"]["propertySubType"],
         // Row DT-5: the unit waits for the catalog, so its project may change.
-        ...(data.waiting?.[upi] ? { waiting: data.waiting[upi] } : {}),
+        ...(data.waiting?.[upi]
+          ? { waiting: data.waiting[upi], complexName: complexOf.get(upi) }
+          : {}),
         // Row DT-8: the row's road, for a low-rise unit without a road of its own.
         ...(unit.rowRoad ? { rowRoad: unit.rowRoad } : {}),
       },

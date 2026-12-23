@@ -1,0 +1,161 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lối ra NT-D vòng 4</title>
+<style>
+body{margin:0 auto;padding:24px 16px 48px;max-width:780px;font:16px/1.55 system-ui,sans-serif;color:#18181b;background:#fff}
+h1{font-size:22px;line-height:1.3;margin:0 0 8px}h2{font-size:17px;margin:32px 0 8px}
+.phu{color:#5b5b63;font-size:14px}.bang{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid #dcdce0}th{font-size:13px;color:#5b5b63}
+blockquote{margin:8px 0;padding:0 0 0 14px;border-left:3px solid #c9c9cf}pre{background:#f4f4f5;padding:12px;border-radius:6px;white-space:pre-wrap}
+code{font-size:.9em;overflow-wrap:anywhere}li{margin:4px 0}
+@media(prefers-color-scheme:dark){body{background:#18181b;color:#ececef}.phu,th{color:#a9a9b2}th,td{border-color:#3a3a40}blockquote{border-color:#55555c}pre{background:#27272a}}
+</style>
+<h1>NT-D (nạp tệp hiểu bối cảnh): vòng 3 trượt, và có một lỗi giá sai. Sửa rồi chấm vòng 4?</h1>
+<p class="phu">Dãy U viết. NT-D đã dùng hết ba vòng chấm, nên vòng thứ tư cần chữ của anh. Bản sửa đã làm nháp và đã thử, chưa ghi vào nhánh.</p>
+<p><b>Hai việc cần anh quyết:</b></p>
+<ol>
+<li>Sửa rồi chấm vòng 4, thu phạm vi, hay dừng. Dãy U khuyên <b>sửa rồi chấm (lối 1)</b>.</li>
+<li>Khi chỉ lần nạp trước nói dự án: giữ như đã duyệt, hoãn khớp căn, hay hỏi một câu. Dãy U khuyên <b>hỏi một câu (cách c)</b>.</li>
+</ol>
+<pre>Lối ra NT-D vòng 4: ___ ; dự án lần trước: ___</pre>
+<p class="phu">Ô đầu: 1, 2 hay 3. Chọn 1 là đồng ý cả hai điều: câu AC-6 mới về đơn vị giá, và lời từ chối mới khi sàn đang bận. Ô sau: a, b hay c. Chưa có gì được quyết cho tới khi anh gửi.</p>
+
+<h2>Lỗi nặng nhất: giá sai mà máy không hỏi</h2>
+<p>Tệp không ghi đơn vị giá. Phần lớn giá nằm trong 1–100 nên máy đoán là tỷ. Một ô ghi «450» bị đọc thành <b>450 tỷ</b>. Cột có từ 5 giá trở lên thì máy còn hỏi vì ô ấy lệch xa; ít hơn 5 giá thì <b>nhận luôn</b>. Hôm nay, trên bản đang chạy, ô ấy được hỏi.</p>
+<p>Chưa ai gặp lỗi này: NT-D chưa lên cả bản thử lẫn bản chính thức. Nó lọt qua cả ba vòng chấm; bộ kiểm trình duyệt trên GitHub mới là chỗ bắt được.</p>
+<p><b>Cùng loại lỗi, dãy A tìm ra khi soát bản nháp đầu của tôi:</b> tiêu đề cột có từ máy chưa biết. «Giá (triệu đô)» 25 bị đọc thành <b>25 tỷ</b>; «Giá/th» 25 cũng vậy. Bản đang chạy hỏi ở hai ca ấy, nhưng cũng tự đọc sai với «Giá (nghìn đồng)», «Giá (€)» và «Giá cọc».</p>
+<p><b>Sửa, khi chưa ai chọn đơn vị:</b></p>
+<ul>
+<li>Một số trần chỉ thành giá nếu giá ấy từ 1 đến 100 tỷ. Ngoài khoảng đó máy hỏi, như hôm nay.</li>
+<li>Máy chỉ tự đặt đơn vị khi <b>mọi từ trong tiêu đề cột giá đều đã biết</b>. Có một từ lạ thì máy hỏi. Trước đây máy làm ngược lại: giữ danh sách từ phải tránh, nên sót từ nào là sai ở từ ấy. Máy so từ có dấu, nên «Giá mướn» không bị hiểu là «Giá mong muốn».</li>
+<li>Đơn vị máy đoán từ cột giá chào không dùng cho cột giá chốt.</li>
+</ul>
+<p>Người đã chọn đơn vị thì máy đọc mọi số theo lời ấy.</p>
+<p>Câu đã duyệt (AC-6, giá của cả tệp) rộng hơn cách sửa này, nên cần anh đồng ý đổi câu:</p>
+<div class="bang"><table>
+<tr><th>Câu cũ</th><th>Câu mới</th></tr>
+<tr><td>«When Đầu chủ <b>để hoặc đổi</b> đơn vị giá ở khối bối cảnh, Then <b>mọi giá trần</b> đọc theo tỷ, triệu hay đồng đã chọn»</td>
+<td>«When Đầu chủ <b>chọn đơn vị giá</b> ở khối bối cảnh, Then mọi giá trần đọc theo đơn vị ấy; <b>khi chưa ai chọn</b> thì máy chỉ tự đặt đơn vị cho cột giá mà mọi từ trong tiêu đề đều đã biết, và số trần chỉ thành giá khi giá từ 1 đến 100 tỷ; ngoài ra ô là «Cần người»»</td></tr>
+</table></div>
+<p class="phu">Phần còn lại của AC-6 giữ nguyên.</p>
+
+<h2>Phép đo mới, để lỗi này không lọt nữa</h2>
+<ul>
+<li>Bài kiểm riêng cho cột 3, 4, 5 và 6 giá. Mã cũ làm bài đỏ, bản nháp làm bài xanh.</li>
+<li>Bài kiểm cho 68 ca phải hỏi, 78 tiêu đề phải tự đọc, và ca cột giá chốt đứng cạnh cột giá chào. Tôi sửa phần này hai lần: bản nháp đầu đỏ ở 29 bài, bản thứ hai đỏ ở 56 bài thêm sau, bản hiện tại xanh hết. Dãy A soát độc lập trên bản cuối: 547 ca và ba bảng tiêu đề, trong đó có 60 tiêu đề viết sau bản sửa mà tôi không được xem trước. Không còn ca nào bị coi là chặn; các chỗ còn đọc sai ghi ở phần giới hạn.</li>
+<li>So từng ô với bản đang chạy: 108 bảng mẫu, 124.011 ô. Bản nháp <b>không khác ô nào</b>. Bộ mẫu chỉ có khoảng mười kiểu tiêu đề giá, nên số này chưa nói hết việc máy có hỏi thừa ở tệp thật hay không.</li>
+<li>So thêm 6.300 bảng dựng. Bản nháp tự nhận <b>327 giá</b> mà bản đang chạy phải hỏi, tất cả từ 1 đến 100 tỷ: 108 giá do tiêu đề cột nói đơn vị, 219 giá do <b>lần nạp trước</b> dùng đơn vị ấy. Bản nháp cũng hỏi thêm 7 giá mà bản đang chạy tự đọc. 219 giá này là máy suy ra, không ai nói trong tệp. Tiêu đề và lần nạp trước nói khác nhau thì tiêu đề thắng; đã có bài kiểm.</li>
+<li>Vòng 4 chạy trọn bộ kiểm trình duyệt có cơ sở dữ liệu. Ba vòng trước không chạy bộ này, dù hồ sơ ghi là có. Đó là lỗi của tôi khi dựng phép đo.</li>
+</ul>
+
+<h2>Lỗi thứ hai: một sàn đông người có thể làm sàn khác đứng</h2>
+<p>Để hai lượt nạp không cùng tạo hai lần chào cho một căn, NT-D cho mỗi sàn làm việc khớp căn lần lượt. Ở mã đang chấm, ai tới sau thì đợi <b>không có hạn</b>, và mỗi người đợi giữ một chỗ trong 10 chỗ mà mọi sàn dùng chung. Mười người ở sàn A cùng đợi là sàn B đứng theo, kể cả khi chỉ mở danh sách. MacBook soát ra, tôi chạy thử và đúng như vậy. NT-D chưa lên cả bản thử lẫn bản chính thức nên chưa sàn nào gặp.</p>
+<div class="bang"><table>
+<tr><th>Việc</th><th>Mã đang chấm</th><th>Bản nháp</th></tr>
+<tr><td>Sàn khác mở danh sách lúc sàn A đang đông người đợi</td><td>Đứng theo sàn A</td><td>Mở ngay</td></tr>
+<tr><td>Trong lúc sàn đang nạp tệp, có người gán dự án, thêm căn, khớp căn hay đổi dự án trong hồ sơ</td><td>Đợi không có hạn</td><td>Được xen vào giữa các bước nạp. Đợi lâu nhất khoảng 40 giây rồi mới báo bận; không ghi gì, chữ đã gõ còn nguyên</td></tr>
+<tr><td>Hai người trong một sàn cùng nạp hay cùng hoàn tác</td><td>Đợi không có hạn</td><td>Người sau đợi có hạn, đang đặt 60 giây, rồi màn báo sàn đang có lần nạp khác chạy. Bấm tiếp thì đi từ đúng bước ấy, không ghi trùng</td></tr>
+</table></div>
+<p><b>Đã đo</b> trên máy thử với Postgres chạy thật, chèn thêm trung bình 2,42 phần nghìn giây cho mỗi câu để giống đường truyền tới máy chủ:</p>
+<div class="bang"><table>
+<tr><th>Cảnh</th><th>Lượt bấm</th><th>Bị báo bận</th><th>Đợi lâu nhất</th></tr>
+<tr><td>Hai người nạp tệp, năm người cùng sàn bấm liên tục ở bốn chỗ</td><td>36</td><td>0</td><td>27,2 giây</td></tr>
+<tr><td>Hai sàn cùng nạp, mỗi sàn hai người bấm</td><td>33</td><td>0</td><td>15,7 giây</td></tr>
+<tr><td>Sàn có năm người bấm, cạnh sàn có một người</td><td>36</td><td>0</td><td>25,4 giây; người lẻ 11,6 giây</td></tr>
+</table></div>
+<p>Trong lúc ấy, sàn không bận mở danh sách lâu nhất 0,06 giây. Các bản nháp trước chưa được như vậy ở cảnh đầu: có bản báo bận 14 trên 36 lượt, có bản 2 tới 4 trên 36. Nguyên nhân cuối cùng là nút khớp căn chiếm lượt tới 14,6 giây; bản nháp này đã chữa.</p>
+<p>Phần này đi cùng lối 1. Lời báo bận là hành vi mới, nên cần anh đồng ý. Chữ mới trên màn Nạp tệp:</p>
+<ul>
+<li>Khi bấm Áp: «Chưa ghi gì — sàn đang có lần nạp tệp khác chạy. Bấm Áp lại sau ít phút.»</li>
+<li>Khi đang ghi dở: «Đã ghi 200/450 dòng; phần còn lại chưa ghi — sàn đang có lần nạp tệp khác chạy. Bấm Thử lại để ghi tiếp.»</li>
+<li>Khi hoàn tác: «Chưa gỡ căn nào — sàn đang có lần nạp tệp khác chạy. Bấm Thử lại sau ít phút.»</li>
+</ul>
+<p>Trong lúc người bấm phải đợi, cả bốn chỗ đều báo và không nhận bấm lần hai: thêm căn, gán dự án và lưu hồ sơ hiện «Đang lưu…» như quy tắc anh đã chọn ngày 27/11; nút khớp căn hiện «Đang khớp…», là chữ mới.</p>
+
+<h2>Câu 1: chọn một trong ba lối</h2>
+<div class="bang"><table>
+<tr><th>Lối</th><th>Vì sao đổi được kết quả</th><th>Giá</th></tr>
+<tr><td><b>1. Sửa như trên, đổi câu AC-6, chấm vòng 4</b></td><td>Ba chỗ đỏ trên GitHub đã xanh ở nháp với bài cũ không đổi đáp án. Bài hoàn tác chập chờn được hàng 071 chữa trước khi chấm.</td><td>Ước chừng <b>3 giờ máy</b>, tính từ lúc 071 vào bản chính. Số này đã gồm việc viết cách c và bài kiểm của nó, vì tôi viết trong lúc chờ 071.</td></tr>
+<tr><td><b>2. Thu phạm vi</b></td><td>Cắt phần đơn vị giá sang hàng sau thì hết lỗi giá. Lỗi nhảy trang và bài hoàn tác vẫn phải sửa.</td><td>Vẫn phải gỡ mã, duyệt lại phạm vi rồi chấm vòng 4, nên lâu hơn lối 1. Mất phần đơn vị giá của cả tệp.</td></tr>
+<tr><td><b>3. Dừng NT-D</b></td><td>Không chấm nữa.</td><td>NT-D không vào sản phẩm. NT-H và một phần DT-6 chờ theo. Nhánh và hồ sơ còn giữ.</td></tr>
+</table></div>
+<p><b>Lối 1 đi theo thứ tự này:</b></p>
+<ol>
+<li>Hàng 071 (hoàn tác nhanh) vào bản chính.</li>
+<li>Ghép bản chính vào NT-D, kèm NT-I và NT-S nếu lúc ấy hai hàng đó đã vào. Khoảng nửa giờ, gồm chạy thử.</li>
+<li>Bộ kiểm trên GitHub xanh trọn trên nhánh. Lượt gần nhất mất 65 phút. Ba vòng trước tôi không chờ bước này.</li>
+<li>Mở vòng 4, ước khoảng một giờ.</li>
+</ol>
+<p>Vòng 4 mà đỏ nữa thì tôi dừng và trình lại thẻ này với nguyên nhân mới; không tự chấm vòng 5.</p>
+<p><b>Dãy U khuyên lối 1.</b> Bộ công cụ chấm tự khuyên cách khác: thu phạm vi bằng cách bỏ AC-10, vì cùng một phép đo đỏ ở hai vòng. Tôi không theo, vì AC-10 là bằng chứng <b>sàn này không thấy dữ liệu của sàn kia</b>. Các ca đỏ trong phép đo ấy đều xanh khi chạy riêng, trừ bài hoàn tác vốn chập chờn ở cả bản đang chạy.</p>
+<p>Không có lối ký ngay: báo cáo trượt thì không ký được.</p>
+
+<h2>Câu 2: dự án chỉ do lần nạp trước nói</h2>
+<blockquote>Sàn chỉ từng nạp Dự án A. Tệp mới của Dự án B không ghi tên dự án. Máy điền sẵn A, người bấm «Tiếp». Mọi căn trong tệp được ghi vào Dự án A, và căn nào trùng mã với một căn của A trong danh mục thì khớp nhầm vào căn ấy.</blockquote>
+<p>Câu anh đã duyệt (AC-3, nhớ dự án của lần trước): «sàn chỉ có một dự án mà nhiều phân khu thì vẫn điền sẵn dự án; sàn đã nạp cho nhiều dự án thì điền dự án gần nhất và hỏi». Câu này cho điền sẵn, nhưng không nói tới việc khớp căn. Tôi chưa từng nói hệ quả này với anh.</p>
+<ul>
+<li><b>Đã đo:</b> với danh mục dựng để mọi mã có ở cả hai dự án, 3.941 căn mẫu khớp theo cách này mà không hỏi. Sàn mới nạp lần đầu, hoặc sàn đã nạp hai dự án, thì không căn mẫu nào.</li>
+<li><b>Bao giờ xảy ra thật:</b> ghi nhầm dự án có thể xảy ra ngay khi NT-D ra mắt. Khớp nhầm căn thấp tầng thì chưa: ba tệp danh mục trong kho mã đang có 0 căn. DT-11 chỉ thêm danh sách dự án. DT-9 cho danh mục nhận căn không có dãy, nhưng không kèm căn thật nào.</li>
+<li><b>Vì sao vẫn nên lo:</b> khi có tệp danh mục chứa căn, lượt đưa bản lên sẽ tự khớp các căn đang chờ. Căn bị ghi nhầm từ trước sẽ khớp nhầm vào lúc ấy.</li>
+</ul>
+<div class="bang"><table>
+<tr><th>Cách</th><th>Người dùng thấy gì</th><th>Giá</th></tr>
+<tr><td><b>a.</b> Giữ như đã duyệt</td><td>Máy điền A, ghi «Như lần nạp trước». Bấm «Tiếp» là xác nhận.</td><td>Không đổi mã, không thêm lần bấm. Còn nguyên rủi ro trên.</td></tr>
+<tr><td><b>b.</b> Điền sẵn, nhưng căn chưa khớp cho tới khi có người chọn dự án</td><td>Căn vẫn mang Dự án A và nằm ở danh sách chờ, người phải vào chọn sau.</td><td>Phải lưu thêm «dự án do máy suy», sửa mọi chỗ khớp căn và cả phần hoàn tác, thêm thay đổi cơ sở dữ liệu. Không vừa vòng 4. Căn vẫn mang dự án sai cho tới khi có người sửa.</td></tr>
+<tr><td><b>c.</b> Điền sẵn và <b>hỏi «Đúng» hay «Dự án khác»</b></td><td>Như sàn có nhiều dự án hiện nay. Bỏ qua câu hỏi thì căn chờ mà không mang dự án nào.</td><td>Đổi một dòng mã, bốn đáp án trong bài đơn vị của NT-D, cùng bài cơ sở dữ liệu và bài trình duyệt nói về ca này. Vừa vòng 4. Thêm một lần bấm cho mỗi tệp không ghi dự án.</td></tr>
+</table></div>
+<p><b>Dãy U khuyên c.</b> Một lần bấm rẻ hơn việc gỡ cả tệp ghi nhầm dự án. Chọn c là đồng ý đổi câu AC-3 thành «sàn chỉ có một dự án thì vẫn điền sẵn dự án <b>và hỏi</b>». Cách c mới thử trên bản sao tạm để biết giá, chưa có trong bản nháp.</p>
+
+<h2>Những chỗ đỏ khác</h2>
+<div class="bang"><table>
+<tr><th>Đỏ ở đâu</th><th>Vì sao</th><th>Bây giờ</th></tr>
+<tr><td>GitHub, khổ 1024 và 1440: màn nạp tệp nhảy khi sang bước 2</td><td>Bước 1 dài hơn màn hình, bước 2 mở ra ở giữa trang</td><td>Đã sửa ở nháp: mỗi bước mở từ đầu trang</td></tr>
+<tr><td>GitHub, khổ 1024 và 1440: cột có giá lệch xa</td><td>Chính lỗi giá ở trên</td><td>Đã sửa ở nháp</td></tr>
+<tr><td>GitHub, khổ 414</td><td>Lỗi của bài kiểm: nó chỉ biết khổ điện thoại 360</td><td>Đã sửa bài; bài chạy thật ở cả 360 và 414</td></tr>
+<tr><td>Bản nháp, khổ 1440: bài nạp tệp chỉ bằng bàn phím</td><td>Hai lỗi cùng lúc. Trên màn: bấm «Tiếp» ở bước 1 thì NT-D tắt nút trong lúc đọc lại tệp, người dùng bàn phím mất chỗ đang đứng và phải bấm Tab 34 lần mới tới lại nút; bản đang chạy không bị. Ở bài kiểm: nó không chờ màn sang bước</td><td>Đã sửa cả hai ở nháp: nút vẫn mờ và chặn bấm lần hai, nhưng giữ chỗ đứng (0 lần Tab). Đã đo các nút còn lại của màn Nạp tệp: không nút nào kém bản đang chạy. <b>Một bài cũ đổi</b> đúng một dòng chờ, chặt hơn trước, không đổi đáp án nào</td></tr>
+<tr><td>Vòng 3: hoàn tác tệp lớn chậm quá mức (6,83 lần, trần 6); chạy lại 7,17</td><td>Bài đo chập chờn có sẵn: bản đang chạy cũng đỏ 1 trong 3 lượt (7,02). Rất có thể do số liệu thống kê của cơ sở dữ liệu đã cũ, chưa chứng được trong lượt ấy</td><td>Hàng 071 của dãy K chữa. Đã ghép 071 vào một bản nháp và chạy đúng bài ấy ba lượt: xanh cả ba. Bản nháp đó có trước lần sửa cuối của khoá khớp căn; vòng 4 sẽ chạy lại</td></tr>
+<tr><td>Vòng 3: bộ kiểm cách ly quá 300 giây</td><td>Hết giờ lúc máy bận</td><td>Xanh khi chạy riêng 18/18 và trong lượt chạy lại</td></tr>
+<tr><td>Vòng 3: bộ kiểm cách ly chạy hai lượt</td><td>Rất có thể là lỗi cũ, chưa chứng được: bài không giữ lại lời của lượt hai</td><td>Xanh khi chạy riêng 9/9 và trong lượt chạy lại</td></tr>
+</table></div>
+<p><b>Bản nháp đã thử:</b></p>
+<ul>
+<li><b>Bài đơn vị:</b> cả bộ xanh, 11.942 bài (3 bài bỏ qua sẵn).</li>
+<li><b>Cơ sở dữ liệu:</b> 842 bài của các phần dùng khoá khớp căn, nạp tệp và thêm căn xanh cả; riêng bộ của NT-D chạy hai lượt đều xanh. Không gồm bài hoàn tác tệp lớn, vì bài ấy chờ hàng 071.</li>
+<li><b>Trình duyệt:</b> 28 tệp bài có đăng nhập, chạy ở bốn khổ. Xanh cả: 67 bài ở 360, 41 ở 414, 63 ở 1024, 155 ở 1440. Bài chỉ dành cho khổ khác thì bỏ qua. Đây là các bài đụng tới nạp tệp, thêm căn và gán dự án; trọn bộ chạy ở bước GitHub trước vòng 4.</li>
+<li><b>Một bài hoàn tác từng đỏ một lần</b> khi thử một bản khoá trước đó. Tôi đã không giữ được lời báo đỏ. Tôi nghĩ do người bấm phải đợi quá lâu, và bản sau đã hết đợi như vậy; đây là bằng chứng gián tiếp. Từ đó bài này xanh ở mọi lượt.</li>
+</ul>
+
+<h2>Giới hạn và điều nên biết</h2>
+<ul>
+<li><b>Nhiều người cùng nạp ở một sàn.</b> Tới khoảng chín người cùng lúc thì sàn khác vẫn chạy bình thường. Đông hơn thì sàn khác phải đợi, nhiều nhất bằng hạn chờ của người nạp thứ hai.</li>
+<li><b>Từ bốn sàn cùng bận trở lên.</b> Người bấm ở sàn thứ tư có thể bị báo bận nhiều hơn. Sàn không bận vẫn chạy bình thường.</li>
+<li><b>Mở một tệp khoảng 5.000 dòng.</b> Trong chừng nửa phút, người khác của cùng sàn bấm «Thêm căn», gán dự án, đổi dự án hay khớp căn có thể bị báo bận; dãy B thử năm người bấm dồn thì khoảng một nửa số lượt. Số này tính từ độ trễ đo ở bản thử, chưa đo bằng tệp thật. Khi NT-D lên bản thử, việc đầu tiên là đo đúng ca này.</li>
+<li><b>Các hạn chờ</b> chốt sau khi đo trên bản thử. Số đang dùng: người nạp thứ hai 60 giây, người bấm khoảng 40 giây.</li>
+<li><b>Lời báo.</b> Màn Nạp tệp nói rõ sàn đang có lần nạp khác chạy. Các chỗ khác mới báo chung là chưa làm được hoặc máy chủ lỗi; lời riêng cho từng chỗ để hàng sau.</li>
+<li><b>Sàn tự đặt tên cột giá bằng từ lạ</b> thì mỗi tệp bị hỏi đơn vị giá một lần, kể cả khi lần nạp trước đã trả lời. Bảy tiêu đề thông dụng tôi cố ý để hỏi: «Giá (t)», «Giá đất», «Khoảng giá», «Giá 12/2026», «Giá tòa S1», «Giá hoà vốn», «Giá bán (+phí)». Dãy A thấy thêm một số tiêu đề cũng bị hỏi dù bản đang chạy đọc được. Đáng chú ý nhất là tiêu đề <b>đã ghi đủ đơn vị</b>: «Giá (ĐVT: tỷ)», «Giá bán (đơn vị: tỷ)»; giám sát đề xuất sửa cùng hàng với số trần từ một triệu. Ngoài ra có «Giá bán gấp», «Giá thỏa thuận», «Giá TT», «Giá bán căn góc», «Giá đang chào», «Giá sang nhượng», «Giá mở bán», «Giá khởi điểm», «Giá trung bình».</li>
+<li><b>Chọn nhầm cột thuế, phí làm cột giá</b> thì máy vẫn có thể đọc ra tỷ mà không hỏi, khi tiêu đề có chữ «gồm», «chưa», «đã» hay «có». Ví dụ «Giá phí chưa gồm thuế» ghi 2 thành 2 tỷ. <b>Đây là chỗ bản nháp kém bản đang chạy:</b> bản đang chạy hỏi ở ca này. Vài khoản tiền khác, như «Số tiền khách gửi», bị đọc như vậy ở cả hai bản. Máy không tự chọn các cột này; chỉ xảy ra khi người chọn tay.</li>
+<li><b>Số trần từ một triệu trở lên</b> đọc là đồng, kể cả khi tiêu đề ghi «$» hay «nghìn đồng». Bản đang chạy cũng vậy; giám sát đề xuất sửa ở một hàng riêng.</li>
+<li><b>Gán dự án đúng lúc máy vừa khớp căn.</b> Căn máy vừa khớp vào danh mục thì lệnh gán bấm cùng lúc không đổi được nữa. Trước đây lệnh gán thắng.</li>
+<li><b>Hoàn tác tệp lớn.</b> Tệp 5.000 căn có 5.000 lần chào: bản đang chạy 47,9 giây, NT-D 56,2 giây, NT-D cộng 071 còn 0,24 giây (dãy K đo trên Mini M6). Trên máy tôi, 1.600 căn với 0 đến 300 lần nạp cũ đã hoàn tác: từ 36–40 lên 103–120 phần nghìn giây.</li>
+<li><b>Giới hạn còn lại:</b> dự án sàn tự tạo trùng tên với dự án danh mục thì hoàn tác 5.000 căn mất 5,4 giây (15.029 câu lệnh). Tính theo đường truyền dãy K đo được thì khoảng 32–51 giây trên máy chủ thật; chưa chạy thật ca này.</li>
+<li><b>Hai phép đo đã sửa trước vòng 3:</b> E16 (bài cũ còn xanh) lấy đúng bản gốc sau khi ghép bản chính; E6 (nhiều dự án một tệp) cập nhật hai cách làm hỏng cho khớp mã hoàn tác mới.</li>
+<li><b>Tám phát hiện ngoài hợp đồng của vòng 3</b> không sửa trong vòng 4, trừ lời ghi sai về bộ kiểm trình duyệt (hai phát hiện cùng nói chỗ này). Sáu cái còn lại: hai chỗ mô tả nghiệp vụ chưa đủ, một chỗ mã nằm sai nơi, ba bài kiểm chưa chặt. Không cái nào là lỗi người dùng gặp. Chúng sẽ lên thẻ Cổng Bằng chứng để anh định đoạt.</li>
+</ul>
+
+<h2>Hàng nào chờ NT-D</h2>
+<ul>
+<li><b>Chờ:</b> NT-H; phần của DT-6 tìm căn chờ theo tên phân khu. Ngoài mốc 25/12: <code>luat-nhac-coc-tam-ngung-vao</code>, <code>cach-ly-khong-do-oan</code>.</li>
+<li><b>Đi trước được nếu anh đồng ý:</b> NT-I (#418), NT-S (#417), NT-J, DT-9. Cả bốn đã dựng trên bản chính; DT-9 còn chờ anh.</li>
+<li><b>DT-11:</b> phần đầu tách ra nếu NT-D chưa vào bản chính trước trưa 24/12, theo lời anh; phần còn lại chờ.</li>
+</ul>
+
+<h2>Phụ lục cho người soát</h2>
+<ul class="phu">
+<li>Mã đang chấm: <code>d4e4431b1</code>, PR #410. Bản nháp chưa có commit.</li>
+<li>Khoá khớp căn: <code>company-config/match-hold.ts</code>, sha256 <code>2d8e93d06f73c1e8fe7ada17cfb932d74775277fdab160cc1a1fb6bd1df98460</code>. Nút khớp căn: <code>company-config/store.ts</code>, sha256 <code>199f23c685a6fb25ce13e5520f01f5d3bf158b0b7eaa5de602d84f94c5e9edf3</code>.</li>
+<li>Bài kiểm khoá: nhóm «AC-10 · one company waiting never stops another» trong <code>tests/db/nap-tep-boi-canh.db.test.ts</code> và <code>tests/nap-tep-boi-canh-khoa.test.ts</code>. Bài hai sàn đỏ trên mã đang chấm; tám kiểu làm hỏng khoá, ba kiểu làm hỏng nút khớp căn và bốn kiểu làm hỏng hai chỗ báo đang đợi đều đỏ.</li>
+<li>Luật tiêu đề giá: hàm <code>readPriceHeader</code> trong <code>imports/column-facts.ts</code>, dùng ở cả hai nơi. Bài kiểm: <code>tests/nap-tep-boi-canh-gia.test.ts</code>. Bộ kiểm trình duyệt có cơ sở dữ liệu: <code>tests/e2e-db</code>.</li>
+</ul>
+
+<h2>Anh gõ trong phiên dãy U</h2>
+<pre>Lối ra NT-D vòng 4: ___ ; dự án lần trước: ___</pre>
+<p class="phu">Ô đầu: 1, 2 hay 3. Chọn 1 là đồng ý cả hai điều: câu AC-6 mới về đơn vị giá, và lời từ chối mới khi sàn đang bận. Ô sau: a, b hay c. Chưa có gì được quyết cho tới khi anh gửi.</p>
+</html>

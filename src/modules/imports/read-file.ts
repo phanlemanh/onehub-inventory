@@ -12,6 +12,7 @@ import {
 import readXlsxFile, { InvalidInputError } from "read-excel-file/universal";
 
 import { readCsv } from "./csv";
+import type { FileOrigin } from "./file-context";
 import {
   defaultShape,
   tableOfShape,
@@ -53,6 +54,8 @@ export type ReadTable =
       shape?: Shape;
       /** Row NT-B, GH3: the columns whose broken header took a name from a sheet of the same shape. */
       borrowed?: Borrowed[];
+      /** Row NT-D: where each sheet stands in the table, and the words above its header. */
+      origin?: Omit<FileOrigin, "fileName">;
     }
   | { ok: false; problem: ReadProblem };
 
@@ -381,7 +384,12 @@ export function readShape(book: readonly BookSheet[], shape: Shape | null): Read
     label,
     book.filter((s, i) => !used.has(i) && s.name !== null).map((s) => s.name!),
   );
-  return read.ok && t.borrowed.length > 0 ? { ...read, borrowed: t.borrowed } : read;
+  if (!read.ok) return read;
+  return {
+    ...read,
+    origin: t.origin,
+    ...(t.borrowed.length > 0 ? { borrowed: t.borrowed } : {}),
+  };
 }
 
 /**
