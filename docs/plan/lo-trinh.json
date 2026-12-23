@@ -3667,7 +3667,7 @@
         "db/migrations/**",
         "tests/**"
       ],
-      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3. Câu hỏi về mức hiện địa chỉ trên trang khách: luật tạm chốt ngày 23/12 (wiki/decisions/0097-luat-xep-cap-du-an.md, ý 6) đã trả lời là khách thấy tới đường và phường, số nhà chỉ dùng trong sàn; Cổng 1 chỉ cần xác nhận. Hàng này còn chờ mục DTH6 (ô Đất) xong trước"
+      "ghi_chu": "Chưa gắn mốc nào, ngoài mốc 25/12. Địa chỉ là một tên gọi của căn, có thể đổi, nên không làm khoá. Nhà ngoài dự án không vào danh mục dùng chung: đưa vào thì sàn khác có thể biết sàn này đang có căn nào. Hỏi ở Cổng 1: trang khách hiện địa chỉ tới mức nào (issue #327 đề xuất chỉ đường và phường, số nhà chỉ trong sàn). 12 tiêu chí là ước lượng, nằm ở mức trên của cỡ cho phép vì chủ kho duyệt gộp hai mục; Cổng 1 thấy từ 13 trở lên thì tách phần nạp tệp hiểu địa chỉ (DC3) thành hàng riêng. Đứng sau DT-6 vì cùng màn Thêm căn. Đất nền trong dự án vẫn ở mục chờ DTH3. Câu hỏi về mức hiện địa chỉ trên trang khách: luật chủ kho chốt ngày 23/12 (wiki/decisions/0097-luat-xep-cap-du-an.md, ý 6) đã trả lời là khách thấy tới đường và phường, số nhà chỉ dùng trong sàn; Cổng 1 chỉ cần xác nhận. Hàng này còn chờ mục DTH6 (ô Đất) xong trước"
     },
     {
       "ma": "NT-H",
@@ -4484,7 +4484,7 @@
       "ma": "DTH4",
       "dot": "dung-thu-1512",
       "cau_giao": "Đầu chủ tìm và lọc được căn theo mọi tên gọi của dự án và phân khu, theo dự án mẹ, và toà lấy từ VNRE nằm đúng phân khu của nó",
-      "ly_do": "Luật xếp cấp dự án mới tạm chốt ngày 23/12 (chủ kho: «Tạm chốt luật»), chưa chốt việc dựng: wiki/decisions/0097-luat-xep-cap-du-an.md. Ba việc: tên gọi khác cho dự án và phân khu; dự án mẹ, để lọc «Smart City» ra cả Imperia Smart City; nhận toà từ VNRE về đúng phân khu, như S1.05 về The Sapphire. Cả ba thiếu dữ liệu: VNRE chưa trả tên gọi khác, chưa dự án nào có dự án mẹ, và toà của Ocean Park 1 về không kèm dự án, phân khu ghi theo cụm «S1». Dự án mẹ đổi luật «dự án không có cha» của ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D",
+      "ly_do": "Luật xếp cấp dự án chủ kho chốt ngày 23/12 («Chốt luôn hai luật dự án và phân vùng địa lý»), chưa chốt việc dựng: wiki/decisions/0097-luat-xep-cap-du-an.md. Ba việc: tên gọi khác cho dự án và phân khu; dự án mẹ, để lọc «Smart City» ra cả Imperia Smart City; nhận toà từ VNRE về đúng phân khu, như S1.05 về The Sapphire. Cả ba thiếu dữ liệu: VNRE chưa trả tên gọi khác, chưa dự án nào có dự án mẹ, và toà của Ocean Park 1 về không kèm dự án, phân khu ghi theo cụm «S1». Dự án mẹ đổi luật «dự án không có cha» của ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D",
       "phu": [],
       "mo_lai_khi": "VNRE trả dự án mẹ, loại và tên gọi khác của dự án, phân khu; và phải xong trước lần nạp căn thật đầu tiên vào danh mục dùng chung, vì mã nối của căn chứa mã dự án"
     },
@@ -4492,7 +4492,7 @@
       "ma": "DTH5",
       "dot": "dung-thu-1512",
       "cau_giao": "Đầu chủ thấy mỗi nhà thuộc tỉnh, phường nào và lọc Bảng hàng theo tỉnh, phường, cả nhà trong dự án lẫn nhà ngoài dự án",
-      "ly_do": "Luật phân vùng hành chính và đường mới tạm chốt ngày 23/12 (chủ kho: «Tạm chốt.»): wiki/decisions/0097-luat-xep-cap-du-an.md. Tách thành việc riêng là đề xuất, chưa qua Cổng Đáng. Gồm: danh sách tỉnh, phường kèm mã nhà nước và tên cũ; gắn phường cho dự án, toà, dãy, căn, chưa biết thì ghi «Chưa rõ phường»; lọc Bảng hàng theo tỉnh, phường, bộ lọc giữ mã chứ không giữ tên. Tách khỏi DT-12 vì DT-12 cần phường mà chưa hàng nào làm ra phường, gộp vào thì DT-12 từ 12 lên khoảng 16 tiêu chí, và căn trong dự án cũng cần lọc theo phường. Ước khoảng 8 tiêu chí, hạng T3 vì có migration và đổi ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D",
+      "ly_do": "Luật phân vùng hành chính và đường chủ kho chốt ngày 23/12 («Chốt luôn hai luật dự án và phân vùng địa lý»): wiki/decisions/0097-luat-xep-cap-du-an.md. Tách thành việc riêng là đề xuất, chưa qua Cổng Đáng. Gồm: danh sách tỉnh, phường kèm mã nhà nước và tên cũ; gắn phường cho dự án, toà, dãy, căn, chưa biết thì ghi «Chưa rõ phường»; lọc Bảng hàng theo tỉnh, phường, bộ lọc giữ mã chứ không giữ tên. Tách khỏi DT-12 vì DT-12 cần phường mà chưa hàng nào làm ra phường, gộp vào thì DT-12 từ 12 lên khoảng 16 tiêu chí, và căn trong dự án cũng cần lọc theo phường. Ước khoảng 8 tiêu chí, hạng T3 vì có migration và đổi ontology. Mục này do lượt ghi luật tạo, không lấy từ mã nào của bản phạm vi. Không đổi phạm vi của DT-9, DT-11 và NT-D",
       "phu": [],
       "mo_lai_khi": "Nửa đầu của DT-11 đã vào main và chủ kho quyết ở Cổng Đáng; phải xong trước khi mở DT-12"
     },

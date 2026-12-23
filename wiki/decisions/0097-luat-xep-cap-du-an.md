@@ -18,10 +18,12 @@ sources:
   [
     "user, 2026-12-23 07:06 (phiên hỏi đáp về định danh căn, tin và dự án: «Tạm chốt luật, nhưng…»)",
     "user, 2026-12-23 07:52 (cùng phiên: «Tạm chốt.», trả lời câu chốt hai luật phân vùng và lấy danh sách ngày 06/11/2026 làm gốc)",
+    "user, 2026-12-23 09:24 (cùng phiên: «Chốt luôn hai luật dự án và phân vùng địa lý»)",
     "onehub-quy-hang, packages/core/src/address/ (danh sách phường, xã của Cục Thống kê, bản 06/11/2026)",
     "https://dd.reso.org/DD2.1/",
     "https://vnbusiness.vn/vinhomes-smart-city-mo-ban-sa2-toa-thap-can-ho-dau-tien-cua-phan-khu-the-sakura.html",
-    "https://hethongphapluat.com/luat-kinh-doanh-bat-dong-san-2023/dieu-39",
+    "https://vbpl.vn/van-ban/chi-tiet/luat-kinh-doanh-bat-dong-san-so-29-2023-qh15--169027",
+    "https://xaydungchinhsach.chinhphu.vn/toan-van-luat-kinh-doanh-bat-dong-san-119261217170822265.htm",
     "onehub-invest, CONTEXT.md (mục «Cụm», 24/11) và docs/ROADMAP.md (mục 39, sửa 10/12)",
   ]
 ---
@@ -30,7 +32,11 @@ sources:
 
 ## Status
 
-Proposed (ĐỀ XUẤT, tạm chốt), 2026-12-23. Lời chủ kho lúc 07:06 ở phiên hỏi đáp:
+Accepted, 2026-12-23. Lúc 09:24, ở phiên hỏi đáp, chủ kho nói:
+
+> «Chốt luôn hai luật dự án và phân vùng địa lý»
+
+Trước đó cả hai luật mới tạm chốt. Lời lúc 07:06:
 
 > «Tạm chốt luật, nhưng tôi muốn còn một phân vùng theo ranh giới địa lý hành chính và đường. Đây là cách phân loại song song ví dụ như Tỉnh -> Phường/Xã để mapping vào nhà, dự án.»
 
@@ -38,8 +44,12 @@ Lúc 07:52, được hỏi «Chốt hai luật phân vùng, lấy danh sách ng�
 
 > «Tạm chốt.»
 
-Lời ấy phủ sáu câu hỏi xếp cấp, sáu ý về hành chính và đường, và danh sách gốc. Cả hai luật là bản tạm chốt, chưa phải bản cuối. Chưa có
-việc dựng nào được chốt, chưa có hàng nào mở, `ontology/` và mã chưa đổi.
+**Đã chốt:** luật dự án (sáu câu hỏi xếp cấp, ba ý đi kèm, cách sang RESO, bốn chỗ sửa) và luật địa lý (sáu ý ở cột «Luật»).
+
+**Danh sách phường, xã ngày 06/11/2026:** lời lúc 09:24 không nhắc riêng danh sách. Tính nó vào phần đã chốt là cách hiểu của phiên hỏi đáp,
+vì câu được tạm chốt lúc 07:52 có cả danh sách. Phiên ấy đã nói rõ cách hiểu này với chủ kho ngay sau lời chốt.
+
+**Chưa chốt:** việc dựng, cách tách hàng, tên ô phường và điều xin VNRE vẫn là đề xuất. Chưa hàng nào mở, `ontology/` và mã chưa đổi.
 
 ## Context
 
@@ -106,7 +116,7 @@ ngoài dự án, nên chỉ xếp theo dự án thì không đủ.
 | 5   | Địa chỉ là tên gọi, không phải mã.                             | Đường đổi tên hay phường sáp nhập thì mã căn giữ nguyên. Hai nhà trùng địa chỉ thì hỏi người.          |
 | 6   | Số nhà chỉ dùng trong sàn.                                     | Khách thấy tới đường và phường.                                                                        |
 
-Cột «Luật» là chữ chủ kho đã đọc và tạm chốt; cột «Nghĩa là» là phần giải nghĩa của phiên hỏi đáp. Ý 5 và 6 khớp hai luật đang có,
+Cột «Luật» là chữ chủ kho đã đọc và chốt; cột «Nghĩa là» là phần giải nghĩa của phiên hỏi đáp. Ý 5 và 6 khớp hai luật đang có,
 `address-is-a-name` và `street-number-internal` (`ontology/entities/Unit.yaml`). Luật thứ hai mới cho khách thấy tên đường, chưa nói tới
 phường.
 
@@ -166,8 +176,10 @@ Nhờ ba thứ này mà xếp lại cấp về sau không mất dữ liệu:
 
 - **The Sakura là suy ra.** Việc phần đất của nó do một công ty khác nhận là suy từ diện tích trùng nhau trong tin báo, chưa có văn bản xác
   nhận. Kết quả xếp không phụ thuộc điều này, vì luật nhìn bên đứng tên mở bán.
-- **Luật mới đọc qua trang tổng hợp**, chưa đọc văn bản gốc. Theo trang ấy, Điều 39 Luật Kinh doanh bất động sản 2023 coi bên nhận một phần
-  dự án là chủ đầu tư của phần ấy. Xếp The Sakura là phân khu là cố ý theo cách mở bán, không theo pháp lý.
+- **Pháp lý và cách mở bán có thể khác nhau.** Theo luật, bên nhận chuyển nhượng một phần dự án là chủ đầu tư của phần ấy: Luật Kinh doanh bất
+  động sản số 29/2023/QH15, Điều 39 khoản 3, và luật thay nó từ 01/7/2027, số 48/2026/QH16, Điều 30 khoản 3. Đã đọc cả hai điều ở nguyên văn
+  ngày 23/12. Khoản 3 của luật 2023 từng được sửa, nhưng chỉ đổi một cụm từ về quy hoạch. Xếp The Sakura là phân khu là cố ý theo cách mở
+  bán, không theo pháp lý.
 - VNRE có nhận trả thêm mã tỉnh và mã phường không: chưa hỏi.
 - Sáu câu hỏi xếp cấp đã thử trên giấy với hơn 20 ca, chưa thử trên dữ liệu thật.
 

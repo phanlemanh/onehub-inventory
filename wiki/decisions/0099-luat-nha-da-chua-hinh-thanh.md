@@ -72,20 +72,20 @@ giao đến sau và tính theo từng căn: toà đã xong mà chủ đầu tư 
 
 ### Các ca dễ nhầm
 
-| Ca                                                       | Ghi là                                                         |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| Toà đã bàn giao, chưa ra sổ                              | Đã hình thành; Pháp lý ghi HĐMB                                |
-| Toà đang xây, chủ đầu tư bán hay người mua trước bán lại | Chưa hình thành                                                |
-| Toà đã xong, chủ đầu tư còn căn chưa bán                 | Đã hình thành                                                  |
-| Căn «sẵn sàng bàn giao»                                  | Đã hình thành nếu biết toà đã nghiệm thu; chưa rõ thì để trống |
-| Toà cho dân vào ở khi chưa nghiệm thu                    | Chưa hình thành                                                |
-| Nhà phố, biệt thự nhận thô                               | Đã hình thành; Hoàn thiện ghi Thô                              |
-| Nhà riêng đang xây, ngoài dự án                          | Chưa hình thành; ô Dự án để trống                              |
-| Nhà cũ đang sửa                                          | Đã hình thành                                                  |
-| Nhà cũ đã đập, đang xây lại                              | Chưa hình thành                                                |
-| Dự án nhiều đợt                                          | Theo từng toà, không ghi ở dự án                               |
-| Đã qua ngày dự kiến mà chưa ai xác nhận                  | Giữ Chưa hình thành; máy nhắc hỏi lại, không tự đổi            |
-| Đất nền                                                  | Không dùng ô                                                   |
+| Ca                                                       | Ghi là                                                            |
+| -------------------------------------------------------- | ----------------------------------------------------------------- |
+| Toà đã bàn giao, chưa ra sổ                              | Đã hình thành; Pháp lý ghi HĐMB                                   |
+| Toà đang xây, chủ đầu tư bán hay người mua trước bán lại | Chưa hình thành                                                   |
+| Toà đã xong, chủ đầu tư còn căn chưa bán                 | Đã hình thành                                                     |
+| Căn «sẵn sàng bàn giao»                                  | Đã hình thành nếu biết toà đã nghiệm thu; chưa rõ thì để trống    |
+| Toà cho dân vào ở khi chưa nghiệm thu                    | Chưa hình thành                                                   |
+| Nhà phố, biệt thự nhận thô                               | Đã hình thành; Hoàn thiện ghi Thô                                 |
+| Nhà riêng đang xây, ngoài dự án                          | Chưa hình thành; ô Dự án ghi «Ngoài dự án» (0097), không để trống |
+| Nhà cũ đang sửa                                          | Đã hình thành                                                     |
+| Nhà cũ đã đập, đang xây lại                              | Chưa hình thành                                                   |
+| Dự án nhiều đợt                                          | Theo từng toà, không ghi ở dự án                                  |
+| Đã qua ngày dự kiến mà chưa ai xác nhận                  | Giữ Chưa hình thành; máy nhắc hỏi lại, không tự đổi               |
+| Đất nền                                                  | Không dùng ô                                                      |
 
 Nhà tự xây không có biên bản nghiệm thu thì hỏi: đã xây xong, dọn vào ở được chưa.
 
@@ -106,9 +106,9 @@ Nhà tự xây không có biên bản nghiệm thu thì hỏi: đã xây xong, d
 - Thị trường gọi gộp là có lý do: nhà chưa hình thành đem bán phải nằm trong dự án. Chiều ngược lại không đúng, vì nhà trong dự án rồi sẽ
   xong, còn dự án vẫn là dự án.
 
-**Điểm chưa rõ.** Cơ sở dữ liệu quốc gia về pháp luật ghi hai luật 2023 «hết hiệu lực một phần». Mục lược đồ có kể tên các luật đã sửa chúng (số
-43/2024, 47/2024, 84/2025, 90/2025), nhưng không nói điều nào hết hiệu lực. Ghi chú nguồn nêu mốc 01/6/2026 cho việc này; lần đọc ngày 23/12 không
-thấy mốc ấy trên trang. Các điều dẫn ở trên vẫn còn nguyên chữ trên trang. Đây là đọc để đặt tên và đặt ô, không thay ý kiến luật sư.
+**«Hết hiệu lực một phần».** Cơ sở dữ liệu quốc gia về pháp luật ghi hai luật 2023 như vậy, và gắn nhãn ở từng điều đã được sửa, thay hay bãi
+bỏ. Rà ngày 23/12: không điều nào dẫn ở bảng trên có nhãn. **Điểm chưa rõ:** ghi chú nguồn nêu mốc 01/6/2026 cho tình trạng này, lần rà ấy không
+thấy mốc đó trên trang. Đây là đọc để đặt tên và đặt ô, không thay ý kiến luật sư.
 
 ### RESO nhận phần nào
 
