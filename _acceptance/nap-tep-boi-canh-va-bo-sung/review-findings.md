@@ -1,4 +1,4 @@
-# Review findings: nap-tep-boi-canh-va-bo-sung — round 3
+# Review findings: nap-tep-boi-canh-va-bo-sung — round 4
 
 ## Trong hợp đồng
 
@@ -8,56 +8,105 @@ Không có lỗi mới nào thuộc hợp đồng ở vòng này.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **The new retire rule for PendingUnit is written as an UPDATE from imports on a company-config table, though the same commit moved the place rule to the right module**
+- **Luật ontology `price-unit-from-column` trái với luật đơn vị giá mới trong mã**
+  Người dùng thấy gì: Người dùng không thấy gì khác trên màn. Bản mô tả luật nghiệp vụ về đơn vị giá còn theo cách cũ, nên người hay trợ lý máy đọc nó sau này sẽ hiểu sai lúc nào máy tự đọc giá và lúc nào hỏi.
+  Căn cứ: Không mất hay lộ dữ liệu và không đổi điều người dùng gặp; sửa rẻ, nhưng để lâu thì người làm sau có thể dựa vào mô tả sai khi đụng tới giá.
+  file: `ontology/entities/ImportRun.yaml`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Mã 503 «matches-busy» bị nuốt ở màn khớp căn và ô thêm căn: sàn chỉ đang bận mà người bấm được báo máy chủ gặp lỗi**
+  Người dùng thấy gì: Khi sàn đang có lần nạp tệp khác chạy, người bấm khớp căn hay thêm căn được báo là máy chủ gặp lỗi, thay vì được báo sàn đang bận. Câu ở nút khớp còn nhắc một nút «Thử lại» không có ở đó.
+  Căn cứ: Không mất dữ liệu và bấm lại sau thì được, nhưng câu báo sai gặp không hiếm khi sàn mở tệp lớn và lệch với điều chủ kho đã nhận là người bấm được báo bận, nên đáng mở một việc riêng.
+  file: `src/modules/company-config/ui/layer-screen.tsx`
+  severity: medium
+  Đề xuất: new-contract
+
+- **`matchPendingUnits` báo sai số căn còn chờ khi một lượt khác khớp hay gỡ căn trong lúc nút này đợi khoá**
+  Người dùng thấy gì: Khi hai người cùng bấm khớp căn, người bấm sau có thể thấy «còn 100 căn chờ» dù không còn căn nào chờ.
+  Căn cứ: Chỉ sai con số trong câu kết quả, dữ liệu không sai và tải lại màn là thấy đúng; chỉ xảy ra khi hai việc chạy trùng lúc.
+  file: `src/modules/company-config/store.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP, thước chỉ thấy vài điểm): ca «every door answers by name … and nothing is written» đếm ba con số không đổi được khi cửa record, move, assign ghi**
+  Người dùng thấy gì: Chưa thấy người dùng gặp lỗi nào. Bài kiểm chưa chứng minh được rằng khi sàn bận, việc đổi dự án, chuyển tin hay gán dự án thật sự không ghi gì.
+  Căn cứ: Đây là chỗ hở của phép kiểm chứ chưa phải lỗi đã thấy trên sản phẩm; nếu sau này có lần ghi lọt khi báo bận thì bài này không bắt được.
+  file: `tests/db/nap-tep-boi-canh.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình): các ca «… is asked» của E7 chỉ kiểm giá trị null, không kiểm dấu ask**
+  Người dùng thấy gì: Chưa thấy người dùng gặp lỗi nào. Nếu sau này máy lặng lẽ bỏ trống một giá lạ mà không hỏi ai, các bài kiểm này vẫn báo đạt.
+  Căn cứ: Đây là chỗ hở của phép kiểm, hành vi hiện tại chưa bị chỉ ra là sai; bổ sung rẻ, và đáng ghi lại vì liên quan tới việc giá có được hỏi người hay không.
+  file: `tests/nap-tep-boi-canh-gia.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP, chỉ có điểm-case): ma trận «chuyển tin sang căn khác» của E6 thiếu 4 trên 12 ô**
+  Người dùng thấy gì: Chưa thấy người dùng gặp lỗi nào. Vài tình huống chuyển một tin đang ở căn chờ đúng lúc có người nạp hay mở tệp chưa được kiểm.
+  Căn cứ: Đây là chỗ thiếu của phép kiểm ở một tình huống trùng lúc hiếm; chưa có bằng chứng sản phẩm xử lý sai các tình huống ấy.
+  file: `tests/db/nap-tep-boi-canh.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP, bộ lọc bỏ sót phần tử): hai-chieu.mjs nói mọi câu đỏ ghim trong evals.yaml đều có phép phá, nhưng bỏ qua câu thứ hai của E18**
+  Người dùng thấy gì: Người dùng không bị ảnh hưởng. Công cụ tự soát bài kiểm bỏ sót một câu, nhưng hôm nay câu ấy vẫn đang được kiểm.
+  Căn cứ: Không chạm sản phẩm hay dữ liệu, hiện chưa gây hở nào, nên công sửa lớn hơn lợi ích.
+  file: `_acceptance/nap-tep-boi-canh-va-bo-sung/rang/hai-chieu.mjs`
+  severity: low
+  Đề xuất: wont-fix
+
+- **The new retire rule for PendingUnit is written as an UPDATE from imports on a company-config table, though the same commit moved the place rule to the right module (r3 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy khác gì hôm nay. Rủi ro là lần sửa sau về việc khi nào một căn chờ thôi được dùng dễ bị sót một chỗ.
   Căn cứ: Không mất hay lộ dữ liệu, chỉ là nợ sắp xếp bên trong và dọn sau được khi có việc đụng tới phần này.
   file: `src/modules/imports/store.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **An undo now retires waiting units made by OTHER undone imports, but the ontology rule still says only what this import taught**
+- **An undo now retires waiting units made by OTHER undone imports, but the ontology rule still says only what this import taught (r3)**
   Người dùng thấy gì: Sau khi hoàn tác, số căn được báo là thôi dùng có thể gồm cả căn do lần nạp đã hoàn tác trước đó tạo ra, trong khi bản mô tả nghiệp vụ chưa nói điều này.
   Căn cứ: Không mất dữ liệu đang dùng; hành vi đã được ghi ở trang ghi chú, bổ sung câu mô tả sau thì rẻ.
   file: `ontology/entities/ImportRun.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **The rule for which import gives a unit its project after an undo is in imports/store.ts, but the ontology points only to company-config/store.ts**
+- **The rule for which import gives a unit its project after an undo is in imports/store.ts, but the ontology points only to company-config/store.ts (r3)**
   Người dùng thấy gì: Người dùng không bị ảnh hưởng. Người bảo trì đọc mô tả nghiệp vụ có thể khó tìm đúng chỗ quyết định dự án của căn sau khi hoàn tác.
   Căn cứ: Không có hậu quả với người dùng hay dữ liệu, và bổ sung chỉ dẫn sau rất rẻ.
   file: `ontology/entities/PendingUnit.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **bai-cu.sh nói `make e2e` chạy mọi bài trình duyệt cũ, nhưng `make e2e` không chạy tests/e2e-db, nơi có gần hết bài trình duyệt cũ của nạp tệp**
+- **bai-cu.sh nói `make e2e` chạy mọi bài trình duyệt cũ, nhưng `make e2e` không chạy tests/e2e-db, nơi có gần hết bài trình duyệt cũ của nạp tệp (r3 · tệp đã đổi)**
   Người dùng thấy gì: Vòng chấm không chạy phần lớn bài kiểm trên trình duyệt đã có của việc nạp tệp, nên một thao tác nạp tệp cũ bị hỏng có thể không bị vòng chấm phát hiện. Người ký không nên hiểu là vòng chấm đã đo chúng.
   Căn cứ: Chưa thấy lỗi nào với người dùng và hệ kiểm tự động lúc gửi thay đổi vẫn chạy các bài ấy, nhưng người ký cần biết vòng chấm không ghi kết quả của chúng.
   file: `_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 3 (lời hứa là QUAN HỆ bằng nhau, assert lỏng hơn): bài chuỗi «an undo as if the import had never run» có bốn lối thoát trả null khi hai trạng thái KHÁC nhau, không đếm và không báo**
+- **Hình dạng 3 (lời hứa là QUAN HỆ bằng nhau, assert lỏng hơn): bài chuỗi «an undo as if the import had never run» có bốn lối thoát trả null khi hai trạng thái KHÁC nhau, không đếm và không báo (r3 · tệp đã đổi)**
   Người dùng thấy gì: Bài kiểm về hoàn tác bỏ qua một số khác biệt, nên nếu sau này hoàn tác để sót dự án, phân khu hay lần khớp của lần nạp đã bỏ thì có thể không ai được báo.
   Căn cứ: Chưa thấy dữ liệu người dùng bị sai, đây là độ chặt của bài kiểm và siết thêm được ở việc sau.
   file: `tests/db/nap-tep-boi-canh.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 3 (đo giá trị sau chuẩn hoá, không đo QUAN HỆ đã hứa): bài chuỗi tra lại danh mục cho mọi căn chờ ngay trước khi đọc, nên hoàn tác làm mất lần khớp vẫn xanh**
+- **Hình dạng 3 (đo giá trị sau chuẩn hoá, không đo QUAN HỆ đã hứa): bài chuỗi tra lại danh mục cho mọi căn chờ ngay trước khi đọc, nên hoàn tác làm mất lần khớp vẫn xanh (r3 · tệp đã đổi)**
   Người dùng thấy gì: Nếu sau này hoàn tác làm một căn mất liên kết với danh mục dù đáng được giữ, bài kiểm hàng loạt sẽ không phát hiện; hiện chỉ một trường hợp riêng canh điều đó.
   Căn cứ: Hiện chưa thấy lỗi với người dùng, căn mất liên kết thì khớp lại được, và bổ sung bài kiểm sau thì rẻ.
   file: `tests/db/nap-tep-boi-canh.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP, bộ lọc bỏ sót phần tử): bai-cu.sh nói bài trình duyệt cũ do «make e2e» chạy hết, nhưng make e2e không chạy tests/e2e-db, nơi có gần như mọi bài trình duyệt nạp tệp**
+- **Hình dạng 5 (tuyên quét LỚP, bộ lọc bỏ sót phần tử): bai-cu.sh nói bài trình duyệt cũ do «make e2e» chạy hết, nhưng make e2e không chạy tests/e2e-db, nơi có gần như mọi bài trình duyệt nạp tệp (r3 · tệp đã đổi)**
   Người dùng thấy gì: Hồ sơ nói mọi bài kiểm cũ trên trình duyệt đã được chạy, nhưng phần lớn bài của việc nạp tệp không nằm trong vòng chấm. Một thao tác cũ bị hỏng có thể lọt qua vòng chấm.
   Căn cứ: Chưa thấy lỗi với người dùng và hệ kiểm tự động lúc gửi thay đổi vẫn chạy các bài ấy, nhưng lời khẳng định về độ phủ cần được người ký biết là không đúng.
   file: `_acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP, không có ma trận viết trước): ca «every pair of places…» chỉ duyệt các cặp có sẵn trong fixture, bỏ luôn số đếm cặp, và thiếu cặp «mã căn trái tên trang»**
+- **Hình dạng 5 (tuyên quét LỚP, không có ma trận viết trước): ca «every pair of places…» chỉ duyệt các cặp có sẵn trong fixture, bỏ luôn số đếm cặp, và thiếu cặp «mã căn trái tên trang» (r3 · tệp đã đổi)**
   Người dùng thấy gì: Trường hợp mã căn nói một dự án còn tên trang nói dự án khác chưa có đáp án nào được kiểm, nên nếu cách xử lý đổi sau này sẽ không ai được báo.
   Căn cứ: Chưa thấy lỗi với người dùng, người dùng còn xem lại được dự án trước khi áp, và thêm trường hợp kiểm sau thì rẻ.
   file: `tests/nap-tep-boi-canh.test.ts`
@@ -106,7 +155,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (assertion âm-tính-một-mình): ca «follows the catalog's kind…» chỉ kiểm ô KHÔNG có loại hình máy bổ sung, không kiểm ô có loại hình của danh mục (r2 · tệp đã đổi)**
+- **Hình dạng 4 (assertion âm-tính-một-mình): ca «follows the catalog's kind…» chỉ kiểm ô KHÔNG có loại hình máy bổ sung, không kiểm ô có loại hình của danh mục (r2)**
   Người dùng thấy gì: Người dùng chưa gặp lỗi nào. Nếu sau này ô loại hình ở hồ sơ căn hiện trống hoặc sai khi theo danh mục, bài kiểm này không báo.
   Căn cứ: Không mất hay lộ dữ liệu, và siết bài kiểm sau này rẻ.
   file: `tests/nap-tep-boi-canh-ho-so.test.tsx`
@@ -127,7 +176,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hai tệp vượt trần 800 dòng vì diff này, ba tệp đã vượt thì dài thêm (r1)**
+- **Hai tệp vượt trần 800 dòng vì diff này, ba tệp đã vượt thì dài thêm (r1 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy gì; chỉ người bảo trì đọc và sửa các phần này khó hơn.
   Căn cứ: Không ảnh hưởng người dùng hay dữ liệu, tách lúc này tốn công và có rủi ro hơn lợi ích.
   file: `src/modules/imports/table.ts`
@@ -141,7 +190,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): ma trận bổ sung E8 thiếu 6 trên 16 ô (r1 · tệp đã đổi)**
+- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): ma trận bổ sung E8 thiếu 6 trên 16 ô (r1)**
   Người dùng thấy gì: Một số tình huống trả lời về loại hình chưa được thử tự động, nên nếu chúng sai sau này thì người dùng gặp trước khi ai phát hiện.
   Căn cứ: Chưa có lỗi nào được chỉ ra trên sản phẩm, chỉ thiếu bằng chứng đo; bổ sung sau rẻ.
   file: `tests/nap-tep-boi-canh-bo-sung.test.ts`
@@ -155,7 +204,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): bộ đo hai chiều nói «every red sentence evals.yaml pins is seen once» nhưng bỏ cả hai câu đỏ của E16 (r1)**
+- **Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): bộ đo hai chiều nói «every red sentence evals.yaml pins is seen once» nhưng bỏ cả hai câu đỏ của E16 (r1 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng không thấy gì; phần kiểm giữ các bài cũ chưa được chứng minh là sẽ báo đỏ khi có người sửa bài cũ ngoài danh sách.
   Căn cứ: Không ảnh hưởng dữ liệu hay màn hình, chỉ làm niềm tin vào một phép kiểm nội bộ yếu hơn; bổ sung sau rẻ.
   file: `_acceptance/nap-tep-boi-canh-va-bo-sung/rang/hai-chieu.mjs`
@@ -176,4 +225,4 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: wont-fix
 
-⚠ Cụm ngoài vùng phủ: 4/8 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/ImportRun.yaml, ontology/entities/PendingUnit.yaml, _acceptance/nap-tep-boi-canh-va-bo-sung/rang/bai-cu.sh) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
+⚠ Cụm ngoài vùng phủ: 2/7 lỗi rơi vào file không bộ đo nào phủ (ontology/entities/ImportRun.yaml, _acceptance/nap-tep-boi-canh-va-bo-sung/rang/hai-chieu.mjs) — dừng và quyết: mở rộng hợp đồng hay rút phạm vi.
