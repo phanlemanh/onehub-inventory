@@ -20,6 +20,7 @@ import { linkProject } from "@/modules/company-config/project-link";
 import { resolveProject } from "@/modules/company-config/projects";
 import { leadingTo, otherProject } from "@/modules/imports/file-context";
 import { placesAfter } from "@/modules/imports/store";
+import { undoRecord, unitBefore } from "@/modules/listings/save-door";
 
 import { readAll, vnreAddress } from "../db/scripts/nap-du-an-vnre";
 import { fakeProjects, fakeVnre, type FakeProject, type FakeVnre } from "./fixtures/vnre/server";
@@ -415,6 +416,30 @@ describe("AC-8 · the customer never sees it: the project's key", () => {
 
 // Undoing an import finds its units by the project it said (row NT-D). A link moves them to the catalog's project and its
 // taking back moves them home, so the unit may stand in either one by the time of the undo.
+describe("AC-7 · an undone change of the project keeps how the unit got there", () => {
+  const OWN = "00000000-0000-4000-8000-00000000000a";
+  const change = { field: "record", project: { subdivisionKey: "mau-ho" } } as const;
+  const undone = (waiting: Parameters<typeof unitBefore>[0]) =>
+    undoRecord({} as Parameters<typeof undoRecord>[0], change, unitBefore(waiting));
+  const song = { project: { subdivisionKey: "mau-song" } };
+
+  it("a unit that came through a link goes back through it", () => {
+    expect(
+      undone({ ...song, via: OWN }),
+      "the unit would stay when the link is taken back",
+    ).toEqual({ field: "record", project: { pendingSubdivisionId: OWN } });
+    expect(undone({ ...song, via: OWN, projectSource: "File" })).toEqual({
+      field: "record",
+      project: { pendingSubdivisionId: OWN },
+      projectSaid: { source: "File" },
+    });
+  });
+
+  it("a unit that never came through one gets none", () => {
+    expect(undone(song)).toEqual({ field: "record", ...song });
+  });
+});
+
 describe("AC-10 · an import knows a unit of the linked project by its key", () => {
   const SONG = "[MAU] Sông Xanh";
   const own = {

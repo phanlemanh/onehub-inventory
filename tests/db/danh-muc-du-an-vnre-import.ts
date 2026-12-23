@@ -5,9 +5,13 @@ import { describe, expect, it } from "vitest";
 import { label } from "@/modules/company-config";
 import { holdMatches } from "@/modules/company-config/match-hold";
 import { resolveProject } from "@/modules/company-config/projects";
+import { matchPendingUnits } from "@/modules/company-config/store";
 import { readContextNames } from "@/modules/company-config/work-areas";
 import type { FileAbout, ImportContext, MarkedTable } from "@/modules/imports";
 import { BATCH_ROWS } from "@/modules/imports/server";
+import type { Listing } from "@/generated/ontology";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { undoRecord, unitBefore } from "@/modules/listings/save-door";
 
 import type { Person } from "./bang-quyen-world";
 import {
@@ -481,6 +485,90 @@ export function importCases(open: () => Promise<World>): void {
       expect(await mine.guess("SH")).toMatchObject({ name: SONG, mark: "fixed" });
       await unlink(w, own);
       expect(await areasOf(w)).toEqual([`${SONG} · `, `${OWN} · `]);
+    });
+  });
+
+  // Every door that gives a unit its project, once by the company's old name and once by the catalog's (asked by the
+  // supervisor, 2026-12-23). Written ahead: the first go back with the link, the others stay.
+  describe("AC-7 · take a link back", () => {
+    it("whatever door gave a unit its project, what came through the link goes back and nothing else", async () => {
+      const w = await open();
+      await catalogProject(w, "mau-song", SONG);
+      await catalogProject(w, "mau-ho", "[MAU] Hồ Tây");
+      const own = await companyProject(w, w.A, OWN);
+      await link(w, own, "mau-song");
+      const [byName, direct] = [{ newSubdivisionName: OWN }, { subdivisionKey: "mau-song" }];
+      const elsewhere = { subdivisionKey: "mau-ho" };
+      const [a, mine] = [doors(w, "LA", w.A), importer(w)];
+      const add = async (code: string, project: unknown) => {
+        const r = await a.add({ code, project });
+        expect(r.status, JSON.stringify(r.body)).toBe(201);
+      };
+      const unitOf = async (code: string) =>
+        (
+          await w.db.owner.query<{ unit: string; listing: string; version: number }>(
+            `select p.id::text as unit, l.id::text as listing, l.version
+               from company_pending_units p left join listing_pending_units x on x.pending_unit_id = p.id
+               left join listings l on l.id = x.listing_id where p.raw_code = $1`,
+            [code],
+          )
+        ).rows[0]!;
+      /** Changes the project in the record, as its form does; «Hoàn tác» then sends back what the form had read. */
+      const save = async (code: string, project: Record<string, string> | null, undo = false) => {
+        const { unit, listing, version } = await unitOf(code);
+        const read = await as(w, "LA", w.A)((c) => readInventory(c, w.id.LA));
+        const send = async (at: number, change: Record<string, unknown>) => {
+          const r = await a.save(listing, at, change);
+          expect(r.status, `${code}: ${JSON.stringify(r.body)}`).toBe(200);
+        };
+        await send(version, { project });
+        const change = { field: "record", project } as Parameters<typeof undoRecord>[1];
+        const back = undoRecord(
+          {} as Listing,
+          change,
+          unitBefore(read.waiting![`pending:${unit}`]),
+        );
+        if (undo) await send(version + 1, { ...back });
+      };
+      const assign = async (code: string, project: unknown) => {
+        const r = await a.assign({ ids: [(await unitOf(code)).unit], ...(project as object) });
+        expect(r.status, JSON.stringify(r.body)).toBe(200);
+      };
+
+      await wait(w, "G-0001", "G-0002", "T-0001");
+      await assign("G-0001", byName);
+      await assign("G-0002", direct);
+      for (const code of ["S-0001", "S-0002"]) await add(code, elsewhere);
+      await save("S-0001", byName);
+      await save("S-0002", direct);
+      await add("H-0001", byName);
+      await add("H-0002", direct);
+      for (const code of ["H-0001", "H-0002"]) await save(code, elsewhere, true);
+      await mine.apply(tableOf("T-0001", "T-0002"), about(2, ofCompany(own, SONG)));
+      await mine.apply(tableOf("T-0003"), about(1, ofCatalog));
+      await add("N-0001", byName);
+      await catalogUnits(w, "mau-song", ["N-0001"]);
+      expect(await matchPendingUnits(as(w, "LA", w.A))).toHaveProperty("matched", 1);
+      await add("B-0001", byName);
+      await save("B-0001", null);
+
+      const through = ["G-0001", "H-0001", "N-0001", "S-0001", "T-0001", "T-0002"];
+      const [stay, none] = [["G-0002", "H-0002", "S-0002", "T-0003"], ["B-0001"]];
+      const placed = async () =>
+        Object.fromEntries((await units(w, w.A)).map((u) => [u.code, [u.slug, u.own, u.via]]));
+      const every = (codes: string[], place: (string | null)[]) =>
+        Object.fromEntries(codes.map((code) => [code, place]));
+      expect(await placed(), "a door lost the link, or made one up").toEqual({
+        ...every(through, ["mau-song", null, own]),
+        ...every(stay, ["mau-song", null, null]),
+        ...every(none, [null, null, null]),
+      });
+      expect(await unlink(w, own)).toEqual({ returned: through.length, stayed: 0 });
+      expect(await placed()).toEqual({
+        ...every(through, [null, own, null]),
+        ...every(stay, ["mau-song", null, null]),
+        ...every(none, [null, null, null]),
+      });
     });
   });
 

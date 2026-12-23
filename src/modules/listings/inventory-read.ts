@@ -89,6 +89,8 @@ interface Row extends LandRoadColumns {
   pending_subdivision_key?: string | null;
   /** Row DT-5: the project the company made that it gave the pending unit; null when it gave none. */
   pending_subdivision_id?: string | null;
+  /** Row DT-11: the company's project whose link led the pending unit to its catalog project. */
+  pending_via?: string | null;
   /** Row NT-D (migration 066): who gave the pending unit its project, and its phân khu with who said it. */
   pending_project_source?: ValueSource | null;
   pending_complex?: string | null;
@@ -132,12 +134,13 @@ const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
            null::text as pending_unit_key, null::text as pending_subdivision_key,
-           null::text as pending_subdivision_id, null::boolean as pending_retired,
+           null::text as pending_subdivision_id, null::text as pending_via, null::boolean as pending_retired,
            null::text as pending_project_source, null::text as pending_complex, null::text as pending_complex_source
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
-           cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.retired_at is not null,
+           cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.via_pending_subdivision_id::text,
+           cpu.retired_at is not null,
            cpu.project_source, cpu.complex_name, cpu.complex_source
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
@@ -331,6 +334,7 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
             : r.pending_subdivision_id
               ? { project: { pendingSubdivisionId: r.pending_subdivision_id } }
               : {}),
+          ...(r.pending_via ? { via: r.pending_via } : {}),
           ...(r.pending_project_source ? { projectSource: r.pending_project_source } : {}),
           ...(r.pending_complex ? { complexName: r.pending_complex } : {}),
           ...(r.pending_complex_source ? { complexSource: r.pending_complex_source } : {}),

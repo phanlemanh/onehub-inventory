@@ -120,6 +120,8 @@ export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>
 /** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
 export interface WaitingUnitRead {
   project?: UnitProject;
+  /** Row DT-11: the company's project whose link led the unit to `project`; an undo sends it back through the same one. */
+  via?: string;
   /** Row NT-D (AC-7): who gave the unit its project; absent for a project given before the source was kept. */
   projectSource?: ValueSource;
   /** Row NT-D: the phân khu an import gave the unit, by its name, and who said it. */
