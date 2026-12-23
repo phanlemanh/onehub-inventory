@@ -9,5 +9,5 @@
   ],
   "sha": "8a1f7bd863ddc15d05e2e04e69339701fb49a3d7",
   "conclusion": "success",
-  "note": "result of the four parts that run tests/e2e-db/nhap-excel.spec.ts, one per screen size, not of the whole job e2e-db: in attempt 1 the part cach-ly-bai-db, which does not run this test, was cut at its 90 minute limit with 74 of 81 files green and none red; attempt 2 of that part was running when this was written, and the branch is pushed only after it is green"
+  "note": "result of the four parts that run tests/e2e-db/nhap-excel.spec.ts, one per screen size, not of the whole job e2e-db, which is red: the part cach-ly-bai-db, which does not run this test, was cut at its 90 minute limit in attempt 1 and again in attempt 2, each time with 74 of 81 files green and none red; the whole part was then run on our own machine, see evidence/cach-ly-bai-db-chay-o-may.md"
 }
