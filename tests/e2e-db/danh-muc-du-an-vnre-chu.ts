@@ -139,6 +139,31 @@ export async function allRead(root: Locator, cut: string): Promise<void> {
   }).toPass({ timeout: 5_000 });
 }
 
+/**
+ * The heading of a dialog leaves the corner to the × button: neither the box of the title nor that of the sentence under it
+ * meets the box of the button. Boxes, not words: where a line breaks depends on the fonts of the machine, a box does not.
+ */
+export async function clearOfClose(dialog: Locator): Promise<void> {
+  const met = await dialog.evaluate((el) => {
+    const close = el.querySelector('span > [data-slot="dialog-close"]')?.getBoundingClientRect();
+    const parts = [
+      ...el.querySelectorAll('[data-slot="dialog-title"], [data-slot="dialog-description"]'),
+    ];
+    if (!close?.width || parts.length < 2) return ["the dialog has no × button or no heading"];
+    return parts.flatMap((part) => {
+      const box = part.getBoundingClientRect();
+      const apart =
+        box.right <= close.left ||
+        close.right <= box.left ||
+        box.bottom <= close.top ||
+        close.bottom <= box.top;
+      const slot = part.getAttribute("data-slot");
+      return apart ? [] : [`${slot} ends at ${box.right} px, the × starts at ${close.left} px`];
+    });
+  });
+  expect(met, "the heading of the dialog runs under its × button").toEqual([]);
+}
+
 /** The two rows of one name, as a person sees them: they read apart, and nothing of either is hidden. */
 export async function readApart(both: Locator, name: string): Promise<void> {
   await expect(both, `the two projects named ${name}`).toHaveCount(2);

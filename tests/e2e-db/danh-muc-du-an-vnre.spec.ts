@@ -33,6 +33,7 @@ import { fakeVnre, type FakeProject } from "../fixtures/vnre/server";
 import {
   TWINS,
   allRead,
+  clearOfClose,
   importProject,
   openAssign,
   readApart,
@@ -468,6 +469,8 @@ async function readApartEverywhere(
   // Both dialogs, and what a link says once it is saved.
   await press(page, LINK_COPY.link.open, longOwn).click();
   const inLink = linkDialog(page).getByRole("combobox");
+  await dungYen(page);
+  await clearOfClose(linkDialog(page));
   await pairsReadApart(page, inLink, length);
   const last = TWINS[length][1]!;
   await typeProject(page, inLink, last.name);
@@ -480,6 +483,7 @@ async function readApartEverywhere(
   await press(page, LINK_COPY.unlink.open, longOwn).click();
   await expect(unlinkDialog(page)).toBeVisible();
   await dungYen(page);
+  await clearOfClose(unlinkDialog(page));
   await allRead(unlinkDialog(page), "the dialog cuts its words");
 
   // The project field of the record, of «Gán dự án» and of the draft, and the draft's search by place.
