@@ -1,6 +1,6 @@
 "use client";
 // BẢN MẪU cho Cổng Phạm vi của ZL-4: không phải mã sản phẩm, không gọi Zalo. Cất ở _acceptance/…/ban-mau rồi gỡ khỏi src.
-// ?zalo=tat|co|la-ban|khong|loi|mat|cho  ?moi=ok|tu-choi|chua-ro|treo  ?dau=da-moi|qua-han  ?tu=1 (tự xem)  ?trong=1 (lời chào trống)
+// ?zalo=tat|co|la-ban|khong|loi|mat|cho  ?moi=ok|tu-choi|het-luot|het-luot-gui|chua-ro|treo  ?dau=da-moi|qua-han  ?tu=1 (tự xem)  ?trong=1 (lời chào trống)
 import { useEffect, useId, useRef, useState } from "react";
 
 import { notifyResult } from "@/components/templates/notify";
@@ -61,7 +61,7 @@ type Found = "co" | "ho-moi" | "khac" | "la-ban" | "khong" | "loi" | "mat";
 export type ZaloState =
   | { at: "idle" }
   | { at: "looking" }
-  | { at: "found"; what: Found }
+  | { at: "found"; what: Found; full?: boolean }
   | { at: "composing"; text: string; sending?: boolean; problem?: string }
   | { at: "sent"; day: string; by: string; old?: boolean }
   | { at: "unclear" };
@@ -116,7 +116,7 @@ export function useZaloProto(first: string | null): ZaloProto {
       if (how === "treo") return;
       setTimeout(() => {
         if (how === "tu-choi") set(key, { at: "composing", text, problem: C.refused });
-        else if (how === "het-luot") set(key, { at: "composing", text, problem: C.dayFull });
+        else if (how === "het-luot-gui") set(key, { at: "composing", text, problem: C.dayFull });
         else if (how === "chua-ro") set(key, { at: "unclear" });
         else {
           set(key, { at: "sent", day: "24/12", by: NGUOI });
@@ -189,7 +189,10 @@ export function ZaloResult({ z, k, owner }: { z: ZaloProto; k: string; owner?: s
               <Button
                 variant="outline"
                 size="sm"
+                disabled={s.at === "found" && s.full}
                 onClick={() => {
+                  if (ask("moi") === "het-luot")
+                    return z.set(k, { at: "found", what: "co", full: true });
                   z.set(k, { at: "composing", text: ask("trong") ? "" : C.hello });
                   requestAnimationFrame(() => document.getElementById(id)?.focus());
                 }}
@@ -198,6 +201,11 @@ export function ZaloResult({ z, k, owner }: { z: ZaloProto; k: string; owner?: s
               </Button>
             </ItemActions>
           </div>
+        ) : null}
+        {s.at === "found" && s.full ? (
+          <p role="alert" className="basis-full text-sm text-destructive">
+            {C.dayFull}
+          </p>
         ) : null}
         {owner && composing ? (
           <div className="flex basis-full flex-col gap-2">
@@ -233,7 +241,10 @@ export function ZaloResult({ z, k, owner }: { z: ZaloProto; k: string; owner?: s
                 variant="outline"
                 size="sm"
                 disabled={
-                  composing.sending || !composing.text.trim() || composing.text.length > MAX
+                  composing.sending ||
+                  composing.problem === C.dayFull ||
+                  !composing.text.trim() ||
+                  composing.text.length > MAX
                 }
                 onClick={() => z.send(k, owner, composing.text)}
               >

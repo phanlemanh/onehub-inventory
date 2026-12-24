@@ -12,7 +12,7 @@ ds_skill: inventory-ui
 states: [zalo-chua-noi, zalo-san-sang, zalo-dang-xem, zalo-co, zalo-la-ban, zalo-ho-moi, zalo-lien-he-khac, zalo-khong-thay, zalo-loi, zalo-soan-moi, zalo-da-moi, zalo-moi-khong-di, zalo-het-luot, zalo-chua-ro]
 breakpoints: [mobile-360, mobile-414, tablet-1024, desktop-1440]
 themes: [light, dark]
-patched: 4
+patched: 5
 deferred: 2
 ---
 # design-pass — so-co-zalo-va-ket-ban
@@ -23,7 +23,7 @@ không nằm trong mã chạy.
 
 ## Ma trận capture
 
-75 ảnh ở `anh/`: mười bảy cảnh ở 1440 và 360; «có Zalo», «mời», «đã mời» thêm nền tối; «mời», «không thấy» thêm 414 và 1024. Không
+77 ảnh ở `anh/`: mười tám cảnh ở 1440 và 360; «có Zalo», «mời», «đã mời» thêm nền tối; «mời», «không thấy» thêm 414 và 1024. Không
 trang nào cuộn ngang, không lỗi trên trang. Chưa chụp «Đang gửi…», và chưa chạy bộ quét trợ năng: hai việc ấy thuộc E10.
 
 ## Findings
@@ -32,5 +32,6 @@ trang nào cuộn ngang, không lỗi trên trang. Chưa chụp «Đang gửi…
 - Dòng chú thích và số đếm dính vào ô lời chào (đã sửa).
 - Dòng «Đã mời» nằm gần chủ nhà dưới hơn chủ của nó (đã sửa).
 - Ở 360, nhãn «Lời chào» chiếm một cột nên ô chữ hẹp; nhãn chuyển lên trên ô (đã sửa).
+- Hết lượt mời mà nút vẫn bấm được, và chỉ báo sau khi đã soạn; nay báo lúc bấm «Kết bạn» và tắt nút (đã sửa, theo lời soi của giám sát).
 - Ở 360, thông báo sau khi lưu che nút «Kết bạn» và dòng «Đã mời» vài giây; là cách thông báo hôm nay của cả sản phẩm (để lại).
 - Chữ «Thử lại» và «Xem lại trên Zalo» lùi vào một chút khi xuống dòng ở 360 (để lại, xem lại lúc dựng).

@@ -69,6 +69,8 @@ Lần xem cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) đư�
 | Người bấm vừa mất quyền xem số | «Bạn không còn được xem số của chủ nhà này.» | Như bên trái, «Chưa gửi gì.» |
 | Hết lượt trong ngày | «Hôm nay sàn đã xem đủ 100 số. Mai xem tiếp.» | «Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.» |
 
+- Hết lượt mời thì báo ngay lúc bấm «Kết bạn», trước khi soạn: câu hết lượt hiện dưới tên, không mở ô lời chào, nút tắt. Lượt cuối bị người khác
+  dùng trong lúc đang soạn thì câu ấy hiện khi bấm «Gửi lời mời», nút tắt, chữ còn nguyên. Số lượt còn lại hỏi ở chỗ ZL-2 đếm.
 - Người Zalo này đã gắn với liên hệ khác của sàn: vẫn hiện tên, ảnh, kèm «Người này đang gắn với một liên hệ khác của sàn.», không có «Kết bạn».
 - «Đang gửi» mà đồng nghiệp mở hồ sơ thì họ thấy «[Tên] đang gửi lời mời…», không có nút. Quá 2 phút không có kết cục thì thành «Chưa rõ».
 - Hai người cùng mời một chủ nhà: cơ sở dữ liệu chỉ nhận một, người sau thấy «Đã mời» của người trước.
@@ -127,7 +129,7 @@ Lần xem cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) đư�
 | ST-inventory-zalo-loi | inventory | «Zalo chưa trả lời.», «Zalo của sàn đang mất kết nối.» hay «Bạn vừa xem nhiều số liền nhau.» | «Thử lại» |
 | ST-inventory-zalo-ho-moi | inventory | Ảnh, tên trên Zalo, «Người này đã mời kết bạn với Zalo của sàn.» | «Kết bạn» |
 | ST-inventory-zalo-lien-he-khac | inventory | Ảnh, tên trên Zalo, «Người này đang gắn với một liên hệ khác của sàn.» | Kiểm lại số; mời từ liên hệ kia |
-| ST-inventory-zalo-het-luot | inventory | «Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.» | Để hôm sau |
+| ST-inventory-zalo-het-luot | inventory | «Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.»; nút «Kết bạn» hay «Gửi lời mời» tắt | Để hôm sau |
 | ST-inventory-zalo-soan-moi | inventory | Ô «Lời chào» có sẵn chữ, đếm ký tự, «Zalo của sàn gửi lời mời này.» | «Gửi lời mời» hoặc «Thôi» |
 | ST-inventory-zalo-dang-moi | inventory | «Đang gửi…» trên nút | Chờ |
 | ST-inventory-zalo-da-moi | inventory | «Đã mời kết bạn 24/12 · [Tên]» | Không mời lại được trong 30 ngày |

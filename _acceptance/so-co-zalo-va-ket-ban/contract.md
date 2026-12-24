@@ -36,7 +36,8 @@ Luật chạm: SP-1 (bảng mới), SP-3 (mỗi lời mời một lần bấm), 
   được xem trước khi lưu và lời chào soạn lâu hơn 2 phút · When A bấm «Kết bạn», sửa
   lời chào, bấm «Gửi lời mời»; bấm đúp; trình duyệt gọi lại cùng lời gọi; dịch vụ chết ngay sau khi gửi · Then Zalo giả nhận đúng một lời
   mời, tới đúng người, chữ đúng từng ký tự A thấy trên màn; mở ô lời chào hay bấm «Thôi» thì không gửi gì; lời chào trống hay quá 150 ký tự
-  thì không gửi được, lời mời thứ 21 trong ngày của sàn cũng vậy. Trước khi lưu chủ nhà thì không có «Kết bạn». Xem
+  thì không gửi được. Sàn đã mời đủ 20 người trong ngày thì bấm «Kết bạn» ra ngay câu hết lượt, không mở ô lời chào, nút tắt; người khác
+  dùng mất lượt thứ 20 trong lúc A đang soạn thì «Gửi lời mời» ra câu ấy rồi tắt, chữ còn nguyên; cửa từ chối lời mời thứ 21. Trước khi lưu chủ nhà thì không có «Kết bạn». Xem
   xong quá 15 phút mới lưu thì dòng chủ nhà có lại «Xem trên Zalo», không có «Kết bạn», và máy không tự hỏi Zalo lần hai.
 - **AC-4 — Đã mời thì đồng nghiệp thấy, và không mời lại được ngay.** (cross-layer) Given A vừa mời xong · When A tải lại; Trưởng nhóm mở căn
   ấy; Đầu chủ khác mở một căn khác của cùng chủ nhà; hai người cùng bấm «Gửi lời mời» một lúc; gọi thẳng cửa mời; tới ngày 29 và ngày 31 · Then
