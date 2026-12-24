@@ -1,0 +1,386 @@
+Hai lưới của AC-10 chạy trên mã TRƯỚC khi sửa (231118b2c), 24/12/2026. Mỗi dòng: số điều sai · ca. Ca không có tên là xanh.
+
+   1 chong: Diện tích › dán chính ô › lưu–lưu
+   5 chong: Diện tích › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Diện tích › dán chính ô › lưu–lỗi
+   2 chong: Diện tích › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Diện tích › dán chính ô › lỗi–lưu
+   3 chong: Diện tích › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › dán chính ô › lỗi–lỗi
+   2 chong: Diện tích › dán chính ô › mạng–lưu
+   3 chong: Diện tích › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › dán chính ô › xung đột
+   1 chong: Diện tích › dán ô khác › lưu–lưu
+   2 chong: Diện tích › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Diện tích › dán ô khác › lưu–lỗi
+   2 chong: Diện tích › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Diện tích › dán ô khác › lỗi–lưu
+   2 chong: Diện tích › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › dán ô khác › lỗi–lỗi
+   1 chong: Diện tích › dán ô khác › mạng–lưu
+   2 chong: Diện tích › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › dán ô khác › xung đột
+   3 chong: Diện tích › dán ô thông tin khác › lưu–lưu
+   4 chong: Diện tích › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   4 chong: Diện tích › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   2 chong: Diện tích › dán ô thông tin khác › lưu–lỗi
+   3 chong: Diện tích › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Diện tích › dán ô thông tin khác › lỗi–lưu
+   3 chong: Diện tích › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › dán ô thông tin khác › lỗi–lỗi
+   2 chong: Diện tích › dán ô thông tin khác › mạng–lưu
+   3 chong: Diện tích › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › dán ô thông tin khác › xung đột
+   1 chong: Diện tích › sửa lại chính ô › lưu–lưu
+   2 chong: Diện tích › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa lại chính ô › lưu–lỗi
+   2 chong: Diện tích › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa lại chính ô › lỗi–lưu
+   2 chong: Diện tích › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › sửa lại chính ô › lỗi–lỗi
+   1 chong: Diện tích › sửa lại chính ô › mạng–lưu
+   2 chong: Diện tích › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › sửa ô khác › lưu–lưu
+   2 chong: Diện tích › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa ô khác › lưu–lỗi
+   2 chong: Diện tích › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa ô khác › lỗi–lưu
+   2 chong: Diện tích › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › sửa ô khác › lỗi–lỗi
+   1 chong: Diện tích › sửa ô khác › mạng–lưu
+   2 chong: Diện tích › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › sửa ô thông tin khác › lưu–lưu
+   2 chong: Diện tích › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Diện tích › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Diện tích › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Diện tích › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Diện tích › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Diện tích › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Diện tích › sửa ô thông tin khác › mạng–lưu
+   2 chong: Diện tích › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › dán chính ô › lưu–lưu
+   2 chong: Giá chào › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › dán chính ô › lưu–lỗi
+   2 chong: Giá chào › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Giá chào › dán chính ô › lỗi–lưu
+   5 chong: Giá chào › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › dán chính ô › lỗi–lỗi
+   2 chong: Giá chào › dán chính ô › mạng–lưu
+   5 chong: Giá chào › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › dán chính ô › xung đột
+   1 chong: Giá chào › dán ô khác › lưu–lưu
+   2 chong: Giá chào › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › dán ô khác › lưu–lỗi
+   2 chong: Giá chào › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Giá chào › dán ô khác › lỗi–lưu
+   2 chong: Giá chào › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › dán ô khác › lỗi–lỗi
+   1 chong: Giá chào › dán ô khác › mạng–lưu
+   2 chong: Giá chào › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › dán ô khác › xung đột
+   1 chong: Giá chào › dán ô thông tin khác › lưu–lưu
+   2 chong: Giá chào › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › dán ô thông tin khác › lưu–lỗi
+   2 chong: Giá chào › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Giá chào › dán ô thông tin khác › lỗi–lưu
+   2 chong: Giá chào › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › dán ô thông tin khác › lỗi–lỗi
+   1 chong: Giá chào › dán ô thông tin khác › mạng–lưu
+   2 chong: Giá chào › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › dán ô thông tin khác › xung đột
+   1 chong: Giá chào › sửa lại chính ô › lưu–lưu
+   2 chong: Giá chào › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › sửa lại chính ô › lưu–lỗi
+   2 chong: Giá chào › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Giá chào › sửa lại chính ô › lỗi–lưu
+   5 chong: Giá chào › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › sửa lại chính ô › lỗi–lỗi
+   2 chong: Giá chào › sửa lại chính ô › mạng–lưu
+   5 chong: Giá chào › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › sửa ô khác › lưu–lưu
+   2 chong: Giá chào › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › sửa ô khác › lưu–lỗi
+   2 chong: Giá chào › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Giá chào › sửa ô khác › lỗi–lưu
+   2 chong: Giá chào › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › sửa ô khác › lỗi–lỗi
+   1 chong: Giá chào › sửa ô khác › mạng–lưu
+   2 chong: Giá chào › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › sửa ô thông tin khác › lưu–lưu
+   2 chong: Giá chào › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Giá chào › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Giá chào › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Giá chào › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Giá chào › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Giá chào › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Giá chào › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Giá chào › sửa ô thông tin khác › mạng–lưu
+   2 chong: Giá chào › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Hướng › dán chính ô › lưu–lưu
+   5 chong: Hướng › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Hướng › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Hướng › dán chính ô › lưu–lỗi
+   2 chong: Hướng › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Hướng › dán chính ô › lỗi–lưu
+   3 chong: Hướng › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Hướng › dán chính ô › lỗi–lỗi
+   2 chong: Hướng › dán chính ô › mạng–lưu
+   3 chong: Hướng › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Hướng › dán chính ô › xung đột
+   1 chong: Hướng › dán ô khác › lưu–lưu
+   2 chong: Hướng › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Hướng › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Hướng › dán ô khác › lưu–lỗi
+   2 chong: Hướng › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Hướng › dán ô khác › lỗi–lưu
+   2 chong: Hướng › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Hướng › dán ô khác › lỗi–lỗi
+   1 chong: Hướng › dán ô khác › mạng–lưu
+   2 chong: Hướng › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Hướng › dán ô khác › xung đột
+   3 chong: Hướng › dán ô thông tin khác › lưu–lưu
+   4 chong: Hướng › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   4 chong: Hướng › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   2 chong: Hướng › dán ô thông tin khác › lưu–lỗi
+   3 chong: Hướng › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Hướng › dán ô thông tin khác › lỗi–lưu
+   3 chong: Hướng › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Hướng › dán ô thông tin khác › lỗi–lỗi
+   2 chong: Hướng › dán ô thông tin khác › mạng–lưu
+   3 chong: Hướng › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Hướng › dán ô thông tin khác › xung đột
+   1 chong: Hướng › sửa lại chính ô › lưu–lưu
+   2 chong: Hướng › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Hướng › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Hướng › sửa lại chính ô › lưu–lỗi
+   2 chong: Hướng › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Hướng › sửa lại chính ô › lỗi–lưu
+   2 chong: Hướng › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Hướng › sửa lại chính ô › lỗi–lỗi
+   1 chong: Hướng › sửa lại chính ô › mạng–lưu
+   2 chong: Hướng › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Hướng › sửa ô khác › lưu–lưu
+   2 chong: Hướng › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Hướng › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Hướng › sửa ô khác › lưu–lỗi
+   2 chong: Hướng › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Hướng › sửa ô khác › lỗi–lưu
+   2 chong: Hướng › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Hướng › sửa ô khác › lỗi–lỗi
+   1 chong: Hướng › sửa ô khác › mạng–lưu
+   2 chong: Hướng › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Hướng › sửa ô thông tin khác › lưu–lưu
+   2 chong: Hướng › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Hướng › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Hướng › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Hướng › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Hướng › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Hướng › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Hướng › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Hướng › sửa ô thông tin khác › mạng–lưu
+   2 chong: Hướng › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › dán chính ô › lưu–lưu
+   4 chong: Loại hình › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Loại hình › dán chính ô › lưu–lỗi
+   2 chong: Loại hình › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Loại hình › dán chính ô › lỗi–lưu
+   3 chong: Loại hình › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › dán chính ô › lỗi–lỗi
+   2 chong: Loại hình › dán chính ô › mạng–lưu
+   3 chong: Loại hình › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › dán chính ô › xung đột
+   1 chong: Loại hình › dán ô khác › lưu–lưu
+   2 chong: Loại hình › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Loại hình › dán ô khác › lưu–lỗi
+   2 chong: Loại hình › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Loại hình › dán ô khác › lỗi–lưu
+   2 chong: Loại hình › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › dán ô khác › lỗi–lỗi
+   1 chong: Loại hình › dán ô khác › mạng–lưu
+   2 chong: Loại hình › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › dán ô khác › xung đột
+   3 chong: Loại hình › dán ô thông tin khác › lưu–lưu
+   4 chong: Loại hình › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   4 chong: Loại hình › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   2 chong: Loại hình › dán ô thông tin khác › lưu–lỗi
+   3 chong: Loại hình › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Loại hình › dán ô thông tin khác › lỗi–lưu
+   3 chong: Loại hình › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › dán ô thông tin khác › lỗi–lỗi
+   2 chong: Loại hình › dán ô thông tin khác › mạng–lưu
+   3 chong: Loại hình › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › dán ô thông tin khác › xung đột
+   1 chong: Loại hình › sửa lại chính ô › lưu–lưu
+   2 chong: Loại hình › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa lại chính ô › lưu–lỗi
+   2 chong: Loại hình › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa lại chính ô › lỗi–lưu
+   2 chong: Loại hình › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › sửa lại chính ô › lỗi–lỗi
+   1 chong: Loại hình › sửa lại chính ô › mạng–lưu
+   2 chong: Loại hình › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › sửa ô khác › lưu–lưu
+   2 chong: Loại hình › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa ô khác › lưu–lỗi
+   2 chong: Loại hình › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa ô khác › lỗi–lưu
+   2 chong: Loại hình › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › sửa ô khác › lỗi–lỗi
+   1 chong: Loại hình › sửa ô khác › mạng–lưu
+   2 chong: Loại hình › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › sửa ô thông tin khác › lưu–lưu
+   2 chong: Loại hình › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Loại hình › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Loại hình › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Loại hình › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Loại hình › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Loại hình › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Loại hình › sửa ô thông tin khác › mạng–lưu
+   2 chong: Loại hình › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › dán chính ô › lưu–lưu
+   5 chong: Phòng ngủ › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › dán chính ô › lưu–lỗi
+   2 chong: Phòng ngủ › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Phòng ngủ › dán chính ô › lỗi–lưu
+   3 chong: Phòng ngủ › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › dán chính ô › lỗi–lỗi
+   2 chong: Phòng ngủ › dán chính ô › mạng–lưu
+   3 chong: Phòng ngủ › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › dán chính ô › xung đột
+   1 chong: Phòng ngủ › dán ô khác › lưu–lưu
+   2 chong: Phòng ngủ › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › dán ô khác › lưu–lỗi
+   2 chong: Phòng ngủ › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › dán ô khác › lỗi–lưu
+   2 chong: Phòng ngủ › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › dán ô khác › lỗi–lỗi
+   1 chong: Phòng ngủ › dán ô khác › mạng–lưu
+   2 chong: Phòng ngủ › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › dán ô khác › xung đột
+   3 chong: Phòng ngủ › dán ô thông tin khác › lưu–lưu
+   4 chong: Phòng ngủ › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   4 chong: Phòng ngủ › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   2 chong: Phòng ngủ › dán ô thông tin khác › lưu–lỗi
+   3 chong: Phòng ngủ › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Phòng ngủ › dán ô thông tin khác › lỗi–lưu
+   3 chong: Phòng ngủ › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › dán ô thông tin khác › lỗi–lỗi
+   2 chong: Phòng ngủ › dán ô thông tin khác › mạng–lưu
+   3 chong: Phòng ngủ › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › dán ô thông tin khác › xung đột
+   1 chong: Phòng ngủ › sửa lại chính ô › lưu–lưu
+   2 chong: Phòng ngủ › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa lại chính ô › lưu–lỗi
+   2 chong: Phòng ngủ › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa lại chính ô › lỗi–lưu
+   2 chong: Phòng ngủ › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › sửa lại chính ô › lỗi–lỗi
+   1 chong: Phòng ngủ › sửa lại chính ô › mạng–lưu
+   2 chong: Phòng ngủ › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › sửa ô khác › lưu–lưu
+   2 chong: Phòng ngủ › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa ô khác › lưu–lỗi
+   2 chong: Phòng ngủ › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa ô khác › lỗi–lưu
+   2 chong: Phòng ngủ › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › sửa ô khác › lỗi–lỗi
+   1 chong: Phòng ngủ › sửa ô khác › mạng–lưu
+   2 chong: Phòng ngủ › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › sửa ô thông tin khác › lưu–lưu
+   2 chong: Phòng ngủ › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Phòng ngủ › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Phòng ngủ › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Phòng ngủ › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Phòng ngủ › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Phòng ngủ › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Phòng ngủ › sửa ô thông tin khác › mạng–lưu
+   2 chong: Phòng ngủ › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Tầng › dán chính ô › lưu–lưu
+   5 chong: Tầng › dán chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Tầng › dán chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Tầng › dán chính ô › lưu–lỗi
+   2 chong: Tầng › dán chính ô › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Tầng › dán chính ô › lỗi–lưu
+   3 chong: Tầng › dán chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Tầng › dán chính ô › lỗi–lỗi
+   2 chong: Tầng › dán chính ô › mạng–lưu
+   3 chong: Tầng › dán chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Tầng › dán chính ô › xung đột
+   1 chong: Tầng › dán ô khác › lưu–lưu
+   2 chong: Tầng › dán ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Tầng › dán ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Tầng › dán ô khác › lưu–lỗi
+   2 chong: Tầng › dán ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Tầng › dán ô khác › lỗi–lưu
+   2 chong: Tầng › dán ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Tầng › dán ô khác › lỗi–lỗi
+   1 chong: Tầng › dán ô khác › mạng–lưu
+   2 chong: Tầng › dán ô khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Tầng › dán ô khác › xung đột
+   3 chong: Tầng › dán ô thông tin khác › lưu–lưu
+   4 chong: Tầng › dán ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   4 chong: Tầng › dán ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   2 chong: Tầng › dán ô thông tin khác › lưu–lỗi
+   3 chong: Tầng › dán ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   2 chong: Tầng › dán ô thông tin khác › lỗi–lưu
+   3 chong: Tầng › dán ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   2 chong: Tầng › dán ô thông tin khác › lỗi–lỗi
+   2 chong: Tầng › dán ô thông tin khác › mạng–lưu
+   3 chong: Tầng › dán ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+   2 chong: Tầng › dán ô thông tin khác › xung đột
+   1 chong: Tầng › sửa lại chính ô › lưu–lưu
+   2 chong: Tầng › sửa lại chính ô › lưu–lưu › Hoàn tác lần sau
+   2 chong: Tầng › sửa lại chính ô › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Tầng › sửa lại chính ô › lưu–lỗi
+   2 chong: Tầng › sửa lại chính ô › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Tầng › sửa lại chính ô › lỗi–lưu
+   2 chong: Tầng › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Tầng › sửa lại chính ô › lỗi–lỗi
+   1 chong: Tầng › sửa lại chính ô › mạng–lưu
+   2 chong: Tầng › sửa lại chính ô › mạng–lưu › Hoàn tác lần sau
+   1 chong: Tầng › sửa ô khác › lưu–lưu
+   2 chong: Tầng › sửa ô khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Tầng › sửa ô khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Tầng › sửa ô khác › lưu–lỗi
+   2 chong: Tầng › sửa ô khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Tầng › sửa ô khác › lỗi–lưu
+   2 chong: Tầng › sửa ô khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Tầng › sửa ô khác › lỗi–lỗi
+   1 chong: Tầng › sửa ô khác › mạng–lưu
+   2 chong: Tầng › sửa ô khác › mạng–lưu › Hoàn tác lần sau
+   1 chong: Tầng › sửa ô thông tin khác › lưu–lưu
+   2 chong: Tầng › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần sau
+   2 chong: Tầng › sửa ô thông tin khác › lưu–lưu › Hoàn tác lần đầu
+   1 chong: Tầng › sửa ô thông tin khác › lưu–lỗi
+   2 chong: Tầng › sửa ô thông tin khác › lưu–lỗi › Hoàn tác lần đầu
+   1 chong: Tầng › sửa ô thông tin khác › lỗi–lưu
+   2 chong: Tầng › sửa ô thông tin khác › lỗi–lưu › Hoàn tác lần sau
+   1 chong: Tầng › sửa ô thông tin khác › lỗi–lỗi
+   1 chong: Tầng › sửa ô thông tin khác › mạng–lưu
+   2 chong: Tầng › sửa ô thông tin khác › mạng–lưu › Hoàn tác lần sau
+
+Bốn lỗi đã biết trước, mỗi lỗi một dòng nguyên văn:
+chong: Hướng › dán ô thông tin khác › lưu–lưu › đang chờ: Unit.directionFaces hiện «Đông», chờ «Tây»
+chong: Giá chào › sửa lại chính ô › lỗi–lưu › xong: Listing.listPrice hiện «3 tỷ», chờ «3,2 tỷ»
+chong: Loại hình › sửa ô khác › lỗi–lỗi › xong: Listing.lastConfirmedAt hiện «14:15 24/12/2026», chờ «09:00 01/11/2026»
+chong: Giá chào › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau › sau Hoàn tác: cửa giữ listPrice=3100000000

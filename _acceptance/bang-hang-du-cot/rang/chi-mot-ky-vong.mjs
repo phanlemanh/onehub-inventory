@@ -2,7 +2,7 @@
 // E10 (bang-hang-du-cot): of the tests that stood before this row, only the lines written down in
 // mien-ky-vong.json may change. Built like the one of row 18d (nhan-can-va-doi-nguoi-giu).
 //
-// Reads the git diff of every tests/** file that existed at the branch's base (the merge base with origin/main, or
+// Reads the git diff of every file under tests/, and of every test beside the code under src/, that existed at the branch's base (the merge base with origin/main, or
 // BASE=<commit>) and gives each changed line of code to the case holding it, read from TypeScript's syntax tree
 // (ca-cua-dong.mjs): «describe › test», «describe › (thân)» for a line in a describe outside every case, «(ngoài ca)» for the rest. Comments and blank lines are free; a case this
 // branch adds is free; an old case that changes a line, or goes, is red unless its exact lines are in the table. Red
@@ -185,6 +185,11 @@ const CONTROLS = [
     edit: (t) => t.replace(/expect\(m\.total\)\.toBe\(\d+\)/, "expect(m.total).toBe(99)"),
   },
   {
+    name: "nới một câu kiểm của bài nằm cạnh mã, trong src/",
+    file: "src/modules/listings/ui/listing-cell-edit.test.tsx",
+    edit: (t) => t.replace('.toBe("2,8 tỷ");', ".toBeTruthy();"),
+  },
+  {
     name: "xoá một ca cũ",
     file: "tests/e2e/screens/inventory-width.spec.ts",
     edit: (t) => t.replace(/^ {2}test\("at 1440, second column open[\s\S]*?^ {2}\}\);\n/m, ""),
@@ -214,7 +219,7 @@ for (const c of CONTROLS) {
 // A file that reads the same as every row it stands on changed nothing; only the others are merged and read.
 const touched = new Set(
   stands.flatMap((ref) =>
-    git("diff", "--name-only", "--no-renames", ref, ...(tip ? [tip] : []), "--", "tests").split("\n").filter(Boolean),
+    git("diff", "--name-only", "--no-renames", ref, ...(tip ? [tip] : []), "--", "tests", ":(glob)src/**/*.test.ts", ":(glob)src/**/*.test.tsx").split("\n").filter(Boolean),
   ),
 );
 const changed = [...touched].sort().filter((f) => {

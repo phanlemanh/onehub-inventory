@@ -20,6 +20,7 @@ evals:
   - ontology/labels.yaml
   - tests/bang-hang-du-cot.test.ts
   - tests/bang-hang-du-cot.test.tsx
+  - tests/support/bang-hang-du-cot.tsx
   expected: 'exit 0; ca ''thu-tu-cot'': danh sách tiêu đề đầy đủ bằng đúng danh sách 18 cột viết trước theo Hỏi-1, và bỏ ba cột mới ra thì bằng đúng 15 cột cũ theo thứ tự cũ. Ca ''ten-cot-theo-san'': sàn đặt chữ riêng cho Tầng thì tiêu đề là chữ ấy. Ca ''goc-nhin-cu'': góc nhìn ghi bằng bộ ghi thật khi chưa có ba cột, mở lại thấy ba cột và vẫn ẩn các cột đã ẩn; ẩn một cột mới qua «Cột», lưu, mở lại thì cột ấy vẫn ẩn. Chiều đỏ: đặt Loại hình trước Về tay thì ca in ''thu-tu-cot: Loại hình đứng trước Về tay'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E2
@@ -31,6 +32,7 @@ evals:
   - src/modules/listings/**
   - tests/bang-hang-du-cot.test.ts
   - tests/bang-hang-du-cot.test.tsx
+  - tests/support/bang-hang-du-cot.tsx
   expected: 'exit 0; ca ''gia-tri-o'': ma trận viết trước 3 cột × 5 nguồn (sàn gõ, từ tệp, danh mục, máy bổ sung, không có), ô nào không thể có thì ghi rõ lý do; mỗi ô so giá trị, chữ hiện, có chấm hay không, và bằng giá trị hồ sơ căn đọc từ cùng tin; số phép so bằng số ô của ma trận. Ca ''tang-theo-loai'': năm loại (căn hộ, nhà phố, biệt thự, đất, chưa rõ) × tin có và không có giá trị tầng: chỉ căn hộ hiện giá trị và chấm. Chiều đỏ: bỏ cổng loại hình thì ca in ''tang-theo-loai: Nhà phố hiện tầng 12'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E3
@@ -45,8 +47,9 @@ evals:
   - src/components/candidate/**
   - tests/bang-hang-du-cot.test.ts
   - tests/bang-hang-du-cot.test.tsx
+  - tests/support/bang-hang-du-cot.tsx
   - tests/e2e-db/bang-hang-du-cot.spec.ts
-  expected: 'exit 0; ca ''doi-chu-giu-loc'': bật lọc «Biệt thự» trên lưới thật, ghi địa chỉ và góc nhìn bằng bộ ghi thật, đọc lại với bảng chữ đã đổi thành «Nhà vườn»: cùng tập mã căn viết trước; ô, danh sách lọc, dải lọc, nhóm và bản chép đều hiện «Nhà vườn»; chuỗi địa chỉ và góc nhìn chứa mã chuẩn, không chứa chữ nào của bảng chữ. Ca ''ma-la'': mã lạ bị bỏ và đếm, dải lọc nói «không áp được», không hiện mã. Ca có cơ sở dữ liệu ''goc-nhin-luu-that'' ở 1440: lưu góc nhìn đang lọc «Biệt thự» và ẩn cột Hướng, tải lại, mở lại: cùng tập căn, cột Hướng vẫn ẩn, bản ghi trong cơ sở dữ liệu mang mã chuẩn. Chiều đỏ: ô mang chữ thay vì mã thì ca in ''doi-chu-giu-loc: lọc còn 0 căn'''
+  expected: 'exit 0; ca ''doi-chu-giu-loc'': bật lọc «Biệt thự» trên lưới thật, ghi địa chỉ và góc nhìn bằng bộ ghi thật, đọc lại với bảng chữ đã đổi thành «Nhà vườn»: cùng tập mã căn viết trước; ô, danh sách lọc, dải lọc, nhóm và bản chép đều hiện «Nhà vườn», mỗi chỗ có một bản phá là chính chỗ ấy khi chữ chưa đổi; chuỗi địa chỉ và góc nhìn chứa mã chuẩn, không chứa chữ nào của bảng chữ. Ca ''ma-la'': mã lạ bị bỏ và đếm, dải lọc nói «không áp được», không hiện mã. Ca có cơ sở dữ liệu ''goc-nhin-luu-that'' ở 1440: lưu góc nhìn đang lọc «Biệt thự» và ẩn cột Hướng, tải lại, mở lại: cùng tập căn, cột Hướng vẫn ẩn, bản ghi trong cơ sở dữ liệu mang mã chuẩn. Chiều đỏ: ô mang chữ thay vì mã thì ca in ''doi-chu-giu-loc: lọc còn 0 căn'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E4
   criterion: AC-4
@@ -57,7 +60,8 @@ evals:
   - src/modules/listings/ui/**
   - src/components/candidate/**
   - tests/bang-hang-du-cot.test.tsx
-  expected: 'exit 0; ca ''loc-dung-gia-tri'' trên lưới thật: chọn «Đông» ra đúng tập căn hướng Đông viết trước, không căn Đông Nam hay Đông Bắc; chọn hai hướng ra hợp của hai tập; Hướng và Loại hình xếp theo thứ tự khai của danh mục. Ca ''loc-khoang-tang'', trên dữ liệu có 2, 8, 8A, 9, 10, 12A, 15A, 20, 21: bảng viết trước các chữ gõ («10-20», «8», «<=9», «>=15», «10-») và tập căn của từng chữ; cộng hướng Đông Nam ra giao; ghi địa chỉ và góc nhìn bằng bộ ghi thật rồi đọc lại ra cùng tập; ô hiện «15A», không hiện 15. Ca ''sap-tang'': dữ liệu vào lộn xộn, xếp lên và xuống đúng thứ tự viết trước, ô trống và ô Tầng của nhà phố đứng cuối cả hai chiều. Chiều đỏ: so tầng theo chữ thì ca in ''loc-khoang-tang: 10-20 mất tầng 15A'''
+  - tests/support/bang-hang-du-cot.tsx
+  expected: 'exit 0; ca ''loc-dung-gia-tri'' trên lưới thật: chọn «Đông» ra đúng tập căn hướng Đông viết trước, không căn Đông Nam hay Đông Bắc; chọn hai hướng ra hợp của hai tập; Hướng và Loại hình xếp theo thứ tự khai của danh mục. Ca ''loc-khoang-tang'', trên dữ liệu có 2, 8, 8A, 9, 10, 12A, 15A, 20, 21: bảng viết trước các chữ gõ («10-20», «8», «<=9», «>=15», «10-») và tập căn của từng chữ; cộng hướng Đông Nam ra giao; ghi địa chỉ và góc nhìn bằng bộ ghi thật rồi đọc lại ra cùng tập; ô hiện «15A», không hiện 15. Ca ''sap-tang'': dữ liệu vào lộn xộn, xếp lên và xuống đúng thứ tự viết trước, ô trống và ô Tầng của nhà phố đứng cuối cả hai chiều. Chiều đỏ: so tầng theo chữ thì ca in ''loc-khoang-tang: 10-20 mất tầng 15A''; lọc Hướng theo chữ thì «Đông» ra đúng năm căn viết trước thay vì hai; xếp bằng chính hàm xếp của lưới nhưng bỏ phần so số thì tầng 10 đứng trước tầng 2'
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E5
   criterion: AC-5
@@ -84,6 +88,7 @@ evals:
   - src/app/(app)/inventory/**
   - src/components/candidate/**
   - tests/bang-hang-du-cot.test.tsx
+  - tests/support/bang-hang-du-cot.tsx
   - tests/e2e-db/bang-hang-du-cot.spec.ts
   expected: 'exit 0; ca ''doi-loai-giu-tang'' ở 1440: căn A có Tầng 12 sàn gõ; đổi Loại hình sang Nhà phố trên ô thì ô Tầng trống ngay, cơ sở dữ liệu vẫn giữ 12; tải lại vẫn trống; đổi về Căn hộ thì hiện lại 12. Ca ''o-tang-khoa-theo-loai'': bấm ô Tầng của nhà phố, đất và căn chưa rõ loại thì không mở, mỗi ô nói đúng câu viết trước; ô Tầng của căn hộ bên cạnh mở được; bấm chuột ở 1440 và chạm trên máy tính bảng 1024 đều hiện câu ấy cạnh ô, ô vẫn được chọn, căn hộ không hiện câu nào. Ca ''bam-o-khoa'' (bấm hiện câu, bấm chỗ khác hay gõ phím thì tắt) và ''dang-chon-mot'' (danh sách chọn chỉ đánh dấu một mục đang chọn) đạt. Chiều đỏ: ẩn câu lý do thì ca in ''tap căn N không nói lý do''; đổi loại mà xoá giá trị tầng thì ca in ''doi-loai-giu-tang: mất tầng 12'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -97,7 +102,10 @@ evals:
   - src/modules/listings/**
   - src/modules/imports/**
   - src/app/(app)/inventory/**
+  - src/components/candidate/**
   - tests/bang-hang-du-cot.test.ts
+  - tests/bang-hang-du-cot.test.tsx
+  - tests/support/bang-hang-du-cot.tsx
   - tests/e2e-db/bang-hang-du-cot.spec.ts
   expected: 'exit 0; ca đơn vị ''doc-o-dan'': bảng viết trước các chữ dán (đúng, khác hoa thường, thiếu dấu, tầng 15A, tầng 07, hướng lạ, loại lạ, ô rỗng) × ba cột, mỗi ô ghi trước là giá trị hay lý do bỏ. Ca ''dan-loai-va-tang'': khối đổi căn hộ thành nhà phố kèm tầng thì bỏ tầng, khối đổi nhà phố thành căn hộ kèm tầng thì nhận tầng; căn chưa rõ loại chỉ dán tầng, và dán tầng kèm loại không đọc được, thì đều bỏ tầng với câu ''chọn Loại hình trước''. Ca có cơ sở dữ liệu ''dan-mot-lan'' ở 1440: dán khối ba cột qua cả căn đã bán, hộp xem trước liệt đúng ô đổi và ô bỏ kèm lý do, áp rồi đọc lại cơ sở dữ liệu đúng, Hoàn tác một lần trả giá trị và nguồn cũ. Ca ''dan-khoi-cu'': khối xếp theo 15 cột cũ, hộp xem trước nêu đúng tên cột đích và từng ô đổi hay bỏ theo bảng viết trước. Ca ''dan-dong-them-can'': dòng thêm căn bỏ ba cột và nói tên chúng. Chiều đỏ: bỏ ba cột khỏi danh sách dán thì ca in ''dan-mot-lan: Hướng bị bỏ'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -182,3 +190,45 @@ evals:
   - Mở từng ảnh để nhìn, ghi điều thấy; chép ảnh đã nhìn vào evidence/ của hồ sơ
   expected: ba cột đúng thứ tự của Hỏi-1 và đọc được; chấm phân biệt được với chữ; danh sách lọc không bị che; câu lý do của ô Tầng dễ hiểu và nằm cạnh ô; ở 360 thẻ căn như cũ; sáng và tối
   evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+- id: E14
+  criterion: AC-10
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E14
+  paths:
+  - src/modules/listings/**
+  - src/components/candidate/**
+  - src/app/(app)/inventory/**
+  - tests/bang-hang-du-cot-chong-1.test.tsx
+  - tests/bang-hang-du-cot-chong-2.test.tsx
+  - tests/bang-hang-du-cot-hoan-tac-1.test.tsx
+  - tests/bang-hang-du-cot-hoan-tac-2.test.tsx
+  - tests/bang-hang-du-cot-rieng.test.tsx
+  - tests/bang-hang-du-cot-chong-pha.test.tsx
+  - tests/db/bang-hang-du-cot-cua-ghi.db.test.ts
+  - tests/support/bang-hang-du-cot.tsx
+  - tests/support/bang-hang-du-cot-chong.tsx
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  expected: 'exit 0; ca ''luoi-chong'': sáu ô (Loại hình, Tầng, Hướng, Diện tích, Phòng ngủ, Giá chào) × sáu việc chồng (sửa hay dán, vào ô khác loại, ô thông tin khác, chính ô) × sáu kết cục (lưu–lưu, lỗi–lưu, mạng–lưu, lưu–lỗi, lỗi–lỗi, xung đột) = 216 ca; ca ''luoi-hoan-tac'': mọi Hoàn tác các ca ấy mời = 180 ca; hai bài đếm đủ số ca. Mỗi ca so mọi ô của dòng lúc đang chờ, lúc xong và sau Hoàn tác, cả giờ xác nhận của máy chủ, với giá trị viết tay, và so với bản cửa ghi giữ. Mười lăm ca ''rieng-'': về danh mục khi lần sửa trước đang lưu, dấu khác danh mục đi cùng giá trị ô hiện, khối dán gặp xung đột thì ô sau không ghi đè, trạng thái, bao phí, trường riêng, chi tiết căn, ba lần sửa, hai căn, Hoàn tác lỗi, trang đọc lại giữa chừng. Ca có cơ sở dữ liệu ''chong-tren-may-chu'' ở 1440, giữ từng lần lưu trên đường: dán Phòng ngủ khi Hướng đang lưu thì cả hai còn; giá thứ nhất lỗi, giá thứ hai lưu thì ô hiện giá thứ hai, Hoàn tác về giá đã lưu; tải lại trang thì dòng đọc y như trước, kể cả «Xác nhận lúc». Ca ''cua-tra-gia-tri-vua-ghi'' qua cửa ghi thật có cơ sở dữ liệu: mười bốn lần sửa (giá, bao phí, năm ô thông tin, về danh mục, ba kiểu trường riêng, tình trạng), câu trả lời «đã lưu» luôn mang giá trị vừa ghi và bằng đúng bản trang đọc lại. Chiều đỏ, ba bản phá của phần vẽ dòng và một cửa trả giá trị cũ: bỏ lần sửa đang chờ thì in ''Hướng › dán ô thông tin khác › lưu–lưu › đang chờ'', giữ giờ xác nhận của lần không lưu được thì in ''Giá chào › sửa ô khác › lỗi–lỗi › xong: Listing.lastConfirmedAt'', Hoàn tác về giá trị chưa từng lưu thì in ''Giá chào › sửa lại chính ô › lỗi–lưu › Hoàn tác lần sau''. cửa trả giá trị cũ thì in ''Giá chào › sửa ô khác › lưu–lưu › xong: Unit.directionFaces hiện «Đông»''. Danh sách ca đỏ trên mã trước khi sửa: evidence/s4-r2-chong-truoc-khi-sua.txt và evidence/s4-r2-soat-lai-truoc-khi-sua.txt'
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]
+- id: E15
+  criterion: AC-11
+  covers: [AC-1, AC-11]
+  executor: script
+  layer: backend-effect
+  long_running: 50
+  cmd: bash _acceptance/bang-hang-du-cot/rang/chay.sh E15
+  paths:
+  - src/modules/company-config/**
+  - src/modules/imports/targets.ts
+  - src/app/(app)/inventory/**
+  - src/app/(app)/settings/company-layer/**
+  - src/modules/listings/ui/**
+  - src/components/candidate/**
+  - ontology/labels.yaml
+  - tests/bang-hang-du-cot-ten-cot.test.ts
+  - tests/db/bang-hang-du-cot-ten-cot.db.test.ts
+  - tests/e2e-db/bang-hang-du-cot.spec.ts
+  expected: 'exit 0; ca ''ten-cot-chuan'': danh sách chữ sàn được đổi và danh sách tên cấm khi nạp tệp đều bằng đúng mười một cột viết tay. Ca ''ten-truong-rieng'': chín cách viết ba tên (hoa, thường, thừa khoảng trắng) bị từ chối, «Tầng hầm» được nhận, trường đã tên «Hướng» giữ tên thì sửa được, trường khác đổi sang «Hướng» thì không. Ca có cơ sở dữ liệu ''doi-chu-ba-cot'', qua cửa thật: đặt chữ riêng cho từng cột thì tiêu đề Bảng hàng đọc chữ ấy, sàn khác không đổi, bỏ chữ riêng thì về chữ chuẩn; người không có quyền bị từ chối 403 và không dòng nào được ghi. Ca ''truong-trung-ten-cot'': cửa thêm và cửa sửa trường trả lời đúng như ca đơn vị. Ca ''truong-co-tu-truoc'': sàn đã có trường «Tầng», «Hướng» thì giữ tên, sửa được lựa chọn, dữ liệu cũ còn nguyên; nạp tệp có cột cùng tên thì vào cột chuẩn như trước hàng này, hoặc vào trường cũ khi người nạp chọn. Ca ''doi-chu-tren-man'' ở 1440: Quản trị đổi Tầng thành «Lầu» trên màn cài đặt, Đầu chủ đọc «Lầu» ở tiêu đề, mục Hiển thị, dải lọc, hộp xem trước khi dán và câu lý do khoá. Chiều đỏ: thiếu một cột trong danh sách thì ca in ''ten-cot-chuan: bản phá thiếu Hướng''; trước khi đổi, năm chỗ trên màn đều đọc «Tầng»'
+  evidence_required: [run_id, exit_code, verifier, verified_at, output]

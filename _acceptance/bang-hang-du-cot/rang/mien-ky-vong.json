@@ -1,5 +1,5 @@
 {
-  "nguon": "Các dòng kỳ vọng cũ được đổi vì Bảng hàng có thêm ba cột Loại hình, Tầng, Hướng. Mỗi mục là đúng túi dòng mã bỏ đi và thêm vào của một ca. Để trống tới khi dựng: tên các tệp được phép đổi đã ghi ở Notes của hợp đồng, mỗi dòng ghi vào đây khi sửa bài. tests/support/luoi-khac-quan-sat.ts không có ở Notes: giám sát cho sửa một chỗ (G-1912-569), dòng sổ d-…-39.",
+  "nguon": "Các dòng kỳ vọng cũ được đổi vì Bảng hàng có thêm ba cột Loại hình, Tầng, Hướng. Mỗi mục là đúng túi dòng mã bỏ đi và thêm vào của một ca. Để trống tới khi dựng: tên các tệp được phép đổi đã ghi ở Notes của hợp đồng, mỗi dòng ghi vào đây khi sửa bài. tests/support/luoi-khac-quan-sat.ts không có ở Notes: giám sát cho sửa một chỗ (G-1912-569), dòng sổ d-…-39. Vòng 2 (24/12): bước soát xem cả bài nằm cạnh mã trong src/. Hai bài ở đó đổi theo lời đồng ý của giám sát: cửa giả hookWith trả đúng giá trị vừa ghi, và danh sách tên cột chuẩn từ tám thành mười một, kiểm cả tên (sổ, dòng 59 và 60). Bản chụp truoc-hang-nay.json thêm đúng hai dòng tên gợi ý và một câu ở $note (sổ, dòng 62).",
   "dung_tren": [],
   "cung_dong": [],
   "muc": [
@@ -175,6 +175,60 @@
       "them": [
         "  test(\"every unit code cell shows the whole code, seventeen columns\", async ({ page }) => {",
         "    ).toHaveCount(17);"
+      ]
+    },
+    {
+      "file": "src/modules/company-config/company-layer-http.test.ts",
+      "ca": "than-yeu-cau › adds go to the store of their part and answer 201 with the id",
+      "bo": [
+        "    expect(store.addField.mock.calls[0]![2]).toHaveLength(8);"
+      ],
+      "them": [
+        "    expect(store.addField.mock.calls[0]![2]).toHaveLength(11);",
+        "    expect(store.addField.mock.calls[0]![2]).toEqual(",
+        "      expect.arrayContaining([\"Loại hình\", \"Tầng\", \"Hướng\"]),",
+        "    );"
+      ]
+    },
+    {
+      "file": "src/modules/listings/ui/listing-cell-edit.test.tsx",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "import type { ListingSaveDoor, SaveOutcome } from \"../save-door\";",
+        "  const save = vi.fn(async (): Promise<SaveOutcome> => {",
+        "      ? { kind, listing: { ...LISTING, version: 2 } }"
+      ],
+      "them": [
+        "import {",
+        "  applyChange,",
+        "  type ListingSaveDoor,",
+        "  type SaveOutcome,",
+        "  type SaveRequest,",
+        "} from \"../save-door\";",
+        "  let kept = LISTING;",
+        "  const save = vi.fn(async (request: SaveRequest): Promise<SaveOutcome> => {",
+        "    if (kind === \"saved\") {",
+        "      const next = applyChange(kept, request.change, request.at);",
+        "      if (!next.ok) return { kind: \"invalid\", why: next.why };",
+        "      kept = next.listing;",
+        "    }",
+        "      ? { kind, listing: kept }"
+      ]
+    },
+    {
+      "file": "tests/fixtures/nhap-excel/boi-canh/truoc-hang-nay.json",
+      "ca": "(ngoài ca)",
+      "bo": [
+        "  \"$note\": \"Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay.\",",
+        "            \"learnLabel\": null",
+        "            \"learnLabel\": null"
+      ],
+      "them": [
+        "  \"$note\": \"Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay. Ngày 2026-12-24, hàng 3i (bang-hang-du-cot) thêm đúng hai dòng freeName «Loại hình (tệp)», ở gia-ty-loai-hinh và dong-chu-va-ghi-chu: Loại hình, Tầng, Hướng nay là cột chuẩn của Bảng hàng nên trường riêng không đặt trùng tên, tên gợi ý khi giữ cột làm trường riêng vì thế có thêm «(tệp)».\",",
+        "            \"learnLabel\": null,",
+        "            \"freeName\": \"Loại hình (tệp)\"",
+        "            \"learnLabel\": null,",
+        "            \"freeName\": \"Loại hình (tệp)\""
       ]
     }
   ]

@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory]
-status: verified
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-23
 design_doc: _acceptance/bang-hang-du-cot/design.md
@@ -71,6 +71,11 @@ câu ấy trước khi dựng.
 - AC-9: Given lưới Liên hệ, lưới Đã gửi, cột riêng của sàn và các cột cũ của Bảng hàng, When hàng này xong, Then chữ ô, danh sách lọc và
   thứ tự của nó, bề rộng, sắp xếp, địa chỉ lọc y như trước. Lối thử `?columns=five` không còn. Bài cũ xanh; mỗi kỳ vọng cũ phải đổi vì
   thêm ba cột có tên trước ở Notes, ngoài danh sách ấy thì đỏ.
+- AC-10 (cross-layer): Given một căn có nhiều lần sửa chồng nhau trên bảng (sửa ô, dán, Hoàn tác, lưu từ chi tiết căn), When mọi lần lưu
+  đã xong, dù lưu được, lỗi, mất mạng hay xung đột, Then mọi ô sửa được, kể cả giá và «Xác nhận lúc», hiện đúng giá trị đã lưu; trong
+  lúc chờ, mỗi ô hiện giá trị vừa gõ sau cùng. Hoàn tác chỉ về một giá trị đã từng lưu.
+- AC-11 (cross-layer): Given Quản trị sàn đặt tên trường riêng, When tên trùng Loại hình, Tầng hay Hướng, kể cả khác hoa thường và thừa
+  khoảng trắng, Then bị từ chối. Trường đã trùng tên từ trước vẫn dùng và sửa được khi giữ tên.
 
 ## Coverage
 
@@ -86,6 +91,10 @@ Quét theo khuôn entity-feature: ba thông tin × nơi giá trị đến từ �
 - Trục khoá: đã bán, ngừng hẳn · không có quyền · thông tin không thuộc loại căn → AC-5, AC-6, AC-7.
 - Trục khổ: 360 · 414 · 1024 · 1440 × sáng · tối → AC-8.
 - Lưới khác dùng chung thành phần → AC-9.
+- Trục hai việc chồng nhau trên một căn: ô đang lưu (sáu ô) × việc chồng (sửa hay dán, vào ô khác loại, ô
+  thông tin khác hay chính ô) × kết cục (lưu, lỗi, mất mạng, xung đột) × Hoàn tác từng lần đã lưu [thước CE: 216 ca và 180 ca, bài tự
+  đếm đủ] → AC-10.
+- Trục tên cột chuẩn: chữ riêng của sàn · tên trường riêng · trường đã trùng tên từ trước → AC-1, AC-11.
 
 Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lưới), chép ô ra ngoài (chép chữ đang hiện như mọi cột).
 
@@ -115,6 +124,7 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
 
 ## Notes
 
+- AC-10 và AC-11 thêm ngày 24/12 sau lượt chấm 1, theo lời chủ kho ở Cổng Bằng chứng: «Trả lại, sửa theo khuyến nghị» (sổ, dòng 48–51).
 - Dán nhiều cột đi theo thứ tự cột đang hiện, nên khối Sheet xếp theo thứ tự cũ sẽ lệch từ chỗ có cột mới; từ Căn tới Đầu chủ
   không lệch. Lối khuyên của Hỏi-1 chỉ lệch từ sau
   Phòng ngủ. Lối kia lệch ngay từ Diện tích: «Diện tích 72, Phòng ngủ 2» thành Loại hình 72 (bị bỏ) và Diện tích 2. Hộp xem trước

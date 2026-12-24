@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Grading commands of bang-hang-du-cot (row 3i), one step per eval id of evals.yaml; E9 and E12 run through
 # config:executors. From anywhere in the repository:
-#   bash _acceptance/bang-hang-du-cot/rang/chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E10|E11|E13>
+#   bash _acceptance/bang-hang-du-cot/rang/chay.sh <E1|E2|E3|E4|E5|E6|E7|E8|E10|E11|E13|E14|E15>
 # Every step writes down beforehand how many cases it must see pass; dem-ca.mjs is red when one is missing, skipped,
-# retried or failed, and when a name of the filter has no case. Each case carries its own red twin. E3, E5, E6, E7, E13 need
+# retried or failed, and when a name of the filter has no case. Each case carries its own red twin. E3, E5, E6, E7, E13, E14, E15 need
 # this lane's Postgres (make db-up); E8 and E10 need a machine turn.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -86,5 +86,21 @@ case "${1:-}" in
     BANG_HANG_DU_COT_ANH=1 pwdem 2 "di-bang-ban-phim" "${DB[@]}" --project=1440 --project=360
     ls "$RUNS"/anh/E13-*.png
     ;;
-  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E10 | E11 | E13" >&2; exit 2 ;;
+  # Edits that overlap on one unit: two grids in two halves each (three cells and the count a file), the cases of their
+  # own, the four red twins, what the real door answers for every cell, then one unit on the real server.
+  E14)
+    dem 16 "luoi-chong|luoi-hoan-tac" "tests/$T-chong-1.test.tsx" "tests/$T-chong-2.test.tsx" \
+      "tests/$T-hoan-tac-1.test.tsx" "tests/$T-hoan-tac-2.test.tsx"
+    dem 15 "rieng-" "tests/$T-rieng.test.tsx"
+    dem 4 "pha-cho|pha-gio|pha-chup|pha-cua" "tests/$T-chong-pha.test.tsx"
+    dem 1 "cua-tra-gia-tri-vua-ghi" -c vitest.db.config.ts "tests/db/$T-cua-ghi.db.test.ts"
+    pwdem 1 "chong-tren-may-chu" "${DB[@]}" --project=1440
+    ;;
+  # The company's own words of the three columns, and the names its own fields may not take.
+  E15)
+    dem 3 "ten-cot-chuan|ten-truong-rieng" "tests/$T-ten-cot.test.ts"
+    dem 6 "doi-chu-ba-cot|truong-trung-ten-cot|truong-co-tu-truoc" -c vitest.db.config.ts "tests/db/$T-ten-cot.db.test.ts"
+    pwdem 1 "doi-chu-tren-man" "${DB[@]}" --project=1440
+    ;;
+  *) echo "usage: chay.sh E1 | E2 | E3 | E4 | E5 | E6 | E7 | E8 | E10 | E11 | E13 | E14 | E15" >&2; exit 2 ;;
 esac
