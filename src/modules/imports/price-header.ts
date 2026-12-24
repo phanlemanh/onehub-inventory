@@ -317,6 +317,8 @@ const saysInOrOut = ({ words, table }: HeaderWords) =>
 
 /** «Thuế», «phí» and what they begin; an abbreviation («VAT») after «giá» may be a price, so it needs «tiền» or the head. */
 const TAX_NAME = /(?:^| )(?:thuế|phí|phi)(?: |$)/;
+/** «Khách chịu thuế», «After tax»: how the tax stands to the amount, so the amount is another one. */
+const STANDS_TO_TAX = /^(?:chịu|chiu|trả|tra|before|after)$/;
 /** A word that names a price: with none of them before it, a tax or a fee is what the whole header names. */
 const SAYS_PRICE = /(?:^| )(?:giá|gia|tiền|tien|bán|ban|chào|chao|chốt|chot|price|amount)(?: |$)/;
 /**
@@ -337,7 +339,8 @@ function isTaxAmount({ words, table }: HeaderWords): boolean {
             isTight(words[k + 1]!.gap) &&
             kind !== "rent" &&
             !SAYS_PRICE.test(text) &&
-            !table.inOrOut.has(text),
+            !table.inOrOut.has(text) &&
+            !STANDS_TO_TAX.test(text),
         ) &&
       !words
         .slice(i + 1)

@@ -125,6 +125,8 @@ else
     'a tax read as the price: Phí công chứng | 232.500.000' "$R"
   red "E1e · «bên mua chịu thuế» taken for a tax" "$HEAD" ' && /^giá$/.test(words[i - 2]?.text ?? "")' '' \
     'price asked beside its tax: Giá bên mua chịu thuế | 232.500.000' "$R"
+  red "E1e · «khách chịu thuế» taken for the name of a tax" "$HEAD" '!STANDS_TO_TAX.test(text)' 'true' \
+    'price asked beside its tax: Chủ thu khách chịu thuế | 232.500.000' "$R"
   red "E1e · «Giá + thuế» taken for a tax" "$HEAD" 'if (!isTight(w.gap)) return false;' '' \
     'price asked beside its tax: Giá + thuế | 232.500.000' "$R"
   red "E1b · the sign of times taken for a word" "$HEAD" '.replace(TIMES, "")' '' 'times taken for a word: Giá bán (x 1.000 đồng)' "$R"
