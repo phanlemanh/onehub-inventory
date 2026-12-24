@@ -48,6 +48,8 @@ const S=[
 ["chua-ro","&zalo=co&moi=chua-ro",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.see(/Chưa rõ lời mời/);await h.snap();}],
 ["tu","&zalo=co&tu=1",async h=>{await h.add();await h.ready();await h.snap();}],
 ["trong","&zalo=co&trong=1",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.wait(200);await h.snap();}],
+["co-can","&zalo=co&cocan=1",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.wait(200);await h.snap();}],
+["van-chua-ro","&zalo=co&moi=chua-ro&lai=khong-ro",async h=>{await h.lookLine();await h.ready();await h.btn(K).click();await h.btn(G).click();await h.see(/Chưa rõ lời mời/);await h.btn(T).click();await h.see(/Zalo không cho biết/);await h.btn(K).waitFor();await h.wait(200);await h.snap();}],
 ["thieu","&zalo=co",async h=>{await h.add("0900 000");await h.btn(T).click();await h.see(/cần 10 chữ số/);await h.snap();}],
 ];
 const jobs=[...S.flatMap(s=>[1440,360].map(w=>[s,w,false])),...S.filter(s=>["co","moi","da-moi","het-luot"].includes(s[0])).flatMap(s=>[1440,360].map(w=>[s,w,true])),...S.filter(s=>["moi","khong"].includes(s[0])).flatMap(s=>[414,1024].map(w=>[s,w,false]))].filter(([s])=>!only.length||only.includes(s[0]));

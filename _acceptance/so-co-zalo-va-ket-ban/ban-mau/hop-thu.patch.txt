@@ -25,7 +25,7 @@
    const [missing, setMissing] = useState(false);
    const long = !note && draft.length > LONGEST;
 +  const [greet, setGreet] = useState(
-+    `Chào anh chị, em ở sàn [Tên sàn], đang phụ trách căn ${(t.units[0]?.code ?? "").split("-").pop()}. Em xin kết bạn để tiện trao đổi ạ.`,
++    "Chào anh chị, em ở sàn [Tên sàn]. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.",
 +  );
    const unit = t.units.find((u) => u.work) ?? t.units[0];
    /** The button can always be pressed: with nothing written it says so and sends nothing. */

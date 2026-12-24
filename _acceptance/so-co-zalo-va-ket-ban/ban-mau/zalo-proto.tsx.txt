@@ -2,7 +2,7 @@
 // BẢN MẪU cho Cổng Phạm vi của ZL-4: không phải mã sản phẩm, không gọi Zalo. Cất ở _acceptance/…/ban-mau rồi gỡ khỏi src.
 // ?zalo=co|la-ban|ho-moi|khac|khong|tu-choi|mat|cho|het-luot|het-phien|treo|tat  kết quả lần tìm (tat: sàn chưa nối)
 // ?moi=ok|tu-choi|mat|chua-ro|het-luot|het-luot-gui|treo  kết quả lần mời    ?dau=da-moi|qua-han  dấu có sẵn của chủ nhà đầu
-// ?tu=1 tự tìm khi đủ số   ?trong=1 lời chào trống   ?canh=<id> mở thẳng một cảnh (zalo-canh.ts)
+// ?tu=1 tự tìm khi đủ số   ?trong=1 lời chào trống   ?cocan=1 lời chào có mã căn   ?lai=khong-ro tìm lại vẫn không rõ   ?canh=<id> mở thẳng một cảnh (zalo-canh.ts)
 import { LockIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -55,10 +55,13 @@ export const ZALO_COPY = {
   notGone: (why: string) => `Chưa đi: ${why}`,
   refusedInvite: "Zalo từ chối lời mời này.",
   unclear: "Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.",
+  stillUnclear: "Zalo không cho biết lời mời trước đã đi chưa.",
   sent: (day: string, by: string) => `Đã mời kết bạn ${day} · ${by}`,
   toast: (name: string) => `Đã gửi lời mời kết bạn tới ${name}.`,
   notOwner: "Chưa là chủ căn nào nên chưa kết bạn được.",
-  hello: (unit: string) =>
+  hello: `Chào anh chị, em ở sàn ${SAN}. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.`,
+  // Hỏi-3, lối khác: câu có mã căn.
+  helloUnit: (unit: string) =>
     `Chào anh chị, em ở sàn ${SAN}, đang phụ trách căn ${unit}. Em xin kết bạn để tiện trao đổi ạ.`,
 } as const;
 const C = ZALO_COPY;
@@ -69,7 +72,7 @@ const FACE =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#9db7c9"/><circle cx="40" cy="31" r="14" fill="#f3f6f8"/><path d="M12 80c2-20 14-29 28-29s26 9 28 29z" fill="#f3f6f8"/></svg>',
   );
 
-type Rel = "none" | "asked-us" | "friend" | "other";
+type Rel = "none" | "asked-us" | "friend" | "other" | "unsure";
 /** `fresh`: lượt mở hồ sơ còn giữ tên và ảnh Zalo. Mở lại, hay sang người khác, thì mất. */
 type Fresh = { fresh?: number };
 export type ZaloState =
@@ -187,6 +190,7 @@ let turn = 0;
 function look(key: string) {
   const mine = ++turn;
   const how = ask("zalo") ?? "co";
+  const again = store.all[key]?.at === "unclear" && ask("lai") === "khong-ro";
   if (how === "het-luot") return set(key, { at: "blocked", why: C.lookFull });
   if (how === "het-phien") return set(key, { at: "blocked", why: C.expired });
   set(key, { at: "looking" });
@@ -199,8 +203,9 @@ function look(key: string) {
         at: "failed",
         why: how === "tu-choi" ? C.refusedLook : how === "mat" ? C.lost : C.slow,
       });
-    const rel: Rel =
-      how === "la-ban"
+    const rel: Rel = again
+      ? "unsure"
+      : how === "la-ban"
         ? "friend"
         : how === "ho-moi"
           ? "asked-us"
@@ -470,8 +475,14 @@ export function ZaloPerson({
   else if (s.at === "unclear") body = <Line action={<Look k={k} />}>{C.unclear}</Line>;
   else if (s.at === "sent") body = show(C.sent(s.day, s.by), s.old ? <Look k={k} /> : undefined);
   else {
-    const line = { none: C.none, "asked-us": C.askedUs, friend: C.friend, other: C.other }[s.rel];
-    const may = s.rel === "none" || s.rel === "asked-us";
+    const line = {
+      none: C.none,
+      "asked-us": C.askedUs,
+      friend: C.friend,
+      other: C.other,
+      unsure: C.stillUnclear,
+    }[s.rel];
+    const may = s.rel !== "friend" && s.rel !== "other";
     if (s.at === "composing")
       body = show(line, undefined, <Greeting k={k} name={name ?? ""} s={s} />);
     else if (!may) body = show(line);
@@ -490,7 +501,7 @@ export function ZaloPerson({
             set(k, {
               at: "composing",
               rel: s.rel,
-              text: ask("trong") ? "" : C.hello(unit || openUnit()),
+              text: ask("trong") ? "" : ask("cocan") ? C.helloUnit(unit || openUnit()) : C.hello,
               ...(s.fresh === undefined ? {} : { fresh: s.fresh }),
             });
             focusOn("textarea");

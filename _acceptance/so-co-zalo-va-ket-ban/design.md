@@ -47,7 +47,8 @@ nay, ZL-8 gửi căn cho khách) trỏ vào chính khối này.
 Đứng ngay sau cột số, lọc như mọi cột chọn: «Chưa tìm» · «Chưa kết bạn» · «Đã mời» · «Đã là bạn» · «Không thấy Zalo» · «Chưa rõ đã mời». «Chưa kết bạn» gồm cả
 người đã mời sàn trước và người Zalo không nói rõ quan hệ. Người chưa là chủ căn nào, hay chủ nhà mà người xem không được xem số, thì là «—». Tìm hay gửi xong thì ô đổi ngay. Mở bảng, lọc, sắp xếp không hỏi Zalo.
 
-Muốn mời nhiều chủ nhà thì đi lần lượt: lọc «Chưa tìm» hay «Chưa kết bạn», mở người đầu, làm xong bấm «Sau». Mỗi lần tìm và mỗi lời mời vẫn là một lần bấm.
+Muốn mời nhiều chủ nhà thì đi lần lượt: lọc «Chưa tìm» hay «Chưa kết bạn», mở người đầu, làm xong bấm «Sau». Mỗi lần tìm và mỗi lời mời vẫn là một
+lần bấm: máy không tự sang người kế, không tìm sẵn, không mở sẵn ô lời chào của người kế.
 
 Người vừa tìm hay vừa mời rời khỏi bộ lọc trong lúc hồ sơ còn mở. Hôm nay «Trước» và «Sau» tắt ở đó; hàng này cho chúng đi tiếp từ chỗ người ấy vừa đứng. Chỗ sửa là khung
 hồ sơ dùng chung (`record-panel.tsx`), nên bảng nào cũng được, ví dụ đổi trạng thái một căn khi đang lọc theo trạng thái. Luật đã ký ở hồ sơ căn giữ nguyên: đang mở mà **đổi bộ
@@ -57,8 +58,8 @@ hiện có của khung vẫn xanh.
 ### Mời được ai
 
 Người đang là chủ nhà của ít nhất một căn, và người bấm xem được số của họ. Lý do nằm ở Hộp thư đã duyệt: tin của người chưa từng là chủ nhà không ai trong sàn đọc
-được và bị xoá sau 30 ngày, nên mời họ là mời vào chỗ không ai trả lời. Hồ sơ của họ có một dòng: «Chưa là chủ căn nào nên chưa kết bạn được.» Khách mua chờ ZL-8;
-người chưa gắn căn chờ ZL-3.
+được và bị xoá sau 30 ngày, nên mời họ là mời vào chỗ không ai trả lời. Hồ sơ của họ có một dòng: «Chưa là chủ căn nào nên chưa kết bạn được.» Khách mua chờ ZL-8,
+theo lời chủ kho ngày 08/12 «Chủ nhà trước» (`docs/zalo-inbox/quyet-dinh.md`); người chưa gắn căn chờ ZL-3.
 
 ### Quen như Zalo, khớp Hộp thư
 
@@ -121,12 +122,12 @@ Ghép với các nguồn khác:
 | --- | --- | --- |
 | Số điện thoại của chủ nhà | Có, khi người bấm «Tìm trên Zalo» | Có, như hôm nay, trong liên hệ. Tìm mà không lưu chủ nhà thì số và mã người dùng ở bản tạm hết hạn sau 15 phút |
 | Lời chào | Có, khi người bấm «Gửi lời mời» | Không; bản tạm xoá trong 2 phút sau khi việc xong |
-| Tên sàn, mã căn | Có, trong câu chào có sẵn; người gửi xoá được | Có, như hôm nay |
+| Tên sàn | Có, trong câu chào có sẵn; người gửi xoá được | Có, như hôm nay |
 | Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm xoá trong 2 phút sau khi việc xong, chỉ người bấm đọc được. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
 | Mã người dùng Zalo của chủ nhà | Có, khi mời | Có, gắn với cuộc trò chuyện của ZL-2, để biết mời ai và để Hộp thư nhận ra người này |
 | Có Zalo không, đã là bạn chưa, ai tìm, lúc nào | Không | Có: điều biết gần nhất, không kèm tên hay ảnh Zalo |
 | Ai mời, lúc nào, kết quả | Không | Có |
-| Tên người của sàn, giá, ghi chú | Không | Như hôm nay |
+| Mã căn, giá, ghi chú, tên người của sàn | Không, trừ khi người gửi tự gõ vào lời chào | Như hôm nay |
 
 Mã người dùng Zalo được ghi vào sàn ngay khi tìm một số thuộc một liên hệ, chưa cần mời. Trang cổng nói thẳng điều này.
 
@@ -140,7 +141,7 @@ Xoá liên hệ theo yêu cầu thì trong cùng một lần xoá, mã Zalo củ
 | Đã mời | Zalo nhận | Sau 30 ngày (Hỏi-2) và một lần «Tìm trên Zalo». Lúc ấy Zalo vẫn báo đang chờ thì vẫn là «Đã mời» |
 | Đã là bạn | Zalo báo đã là bạn | Không cần |
 | Chưa đi | Zalo từ chối, hoặc chưa chạm tới Zalo | Được ngay, bằng một lần bấm mới |
-| Chưa rõ | Đã gọi Zalo mà không đọc được trả lời | Phải «Tìm trên Zalo» trước; Zalo báo chưa mời thì mới mời được |
+| Chưa rõ | Đã gọi Zalo mà không đọc được trả lời | Phải «Tìm trên Zalo» trước. Zalo không báo đã mời hay đã là bạn thì mời được |
 
 Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là điều biết gần nhất của sàn về người ấy, để cột «Zalo» và đồng nghiệp thấy đúng. Màn hiện gì:
 
@@ -150,7 +151,7 @@ Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là 
 | Sàn đã mời, còn chờ | «Zalo của sàn đã mời, đang chờ trả lời.», khoá | «Đã mời kết bạn …», khoá | Thành «Đã mời kết bạn …» của người đã bấm | «Đã mời kết bạn …», khoá |
 | Đã là bạn | «Đã là bạn với Zalo của sàn.» | như bên trái, thay dấu | như bên trái | như bên trái |
 | Họ đã mời sàn | «Người này đã mời kết bạn với Zalo của sàn.» và «Kết bạn» | như bên trái | như bên trái | như bên trái |
-| Không rõ quan hệ | «Đã thấy trên Zalo, chưa rõ đã kết bạn chưa.» và «Kết bạn» | «Đã mời kết bạn …», khoá | Vẫn «Chưa rõ», khoá | «Kết bạn» |
+| Không rõ quan hệ | «Đã thấy trên Zalo, chưa rõ đã kết bạn chưa.» và «Kết bạn» | «Đã mời kết bạn …», khoá | «Zalo không cho biết lời mời trước đã đi chưa.» và «Kết bạn» | «Kết bạn» |
 
 | Lý do không làm được | Khi tìm: «Chưa tìm được:» rồi | Khi mời: «Chưa đi:» rồi |
 | --- | --- | --- |
@@ -247,6 +248,7 @@ Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là 
 | ST-inventory-zalo-not-gone | inventory | «Chưa đi:» kèm lý do, viền đỏ; lời chào còn nguyên | Bấm lần nữa, hoặc «Thôi» |
 | ST-inventory-zalo-invite-full | inventory | Dòng có ổ khoá «Hôm nay sàn đã hết lượt mời kết bạn.» thay «Kết bạn» hay «Gửi lời mời» | Để hôm sau |
 | ST-inventory-zalo-unclear | inventory | «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.» | «Tìm trên Zalo» |
+| ST-inventory-zalo-still-unclear | inventory | Tìm lại rồi mà Zalo không nói rõ quan hệ: «Zalo không cho biết lời mời trước đã đi chưa.» | «Kết bạn» nếu vẫn muốn mời |
 | ST-inventory-zalo-number-changed | inventory | «Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi mời.» | «Tìm trên Zalo» |
 | ST-contacts-loading | contacts | Như hôm nay; cột «Zalo» tới cùng danh sách, không tới sau | Chờ |
 | ST-contacts-empty | contacts | Như hôm nay | Như hôm nay |
@@ -263,7 +265,8 @@ Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là 
 <!-- UX-STATE-TABLE>>> -->
 
 Các trạng thái còn lại của khối (đang tìm, không thấy, lỗi, hết lượt, chưa đi, chưa rõ, quan hệ khác) ở Liên hệ dùng đúng khối và đúng câu của Bảng hàng. Ở Hộp thư, câu của lần tìm là của ZL-2; hàng này
-thêm «Kết bạn», ô lời chào, dấu «Đã mời» và các câu khi lời mời không đi, cùng chữ.
+thêm «Kết bạn», ô lời chào, dấu «Đã mời» và các câu khi lời mời không đi, cùng chữ. Người đã tìm thấy mà chưa nhắn: câu «Đã thấy trên Zalo. …» của ZL-2 nhường chỗ cho câu quan hệ cạnh nút, vì ở đó
+giờ có «Kết bạn»; vế «Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» ở lại giữa khung cuộc trống.
 
 ### 4. Hành vi
 
@@ -272,8 +275,8 @@ thêm «Kết bạn», ô lời chào, dấu «Đã mời» và các câu khi l�
 - «Tìm trên Zalo» ở «…» của dòng là một lần bấm: tìm ngay, hồ sơ mở ra với «Đang tìm…». Trong hồ sơ, nút cạnh số ẩn khi đang tìm, khi đang soạn, và khi khối đã có nút tìm của nó.
 - Sửa số đang gõ thì kết quả mất và trả lời tới muộn bị bỏ. «Kết bạn» chỉ có sau khi đã lưu chủ nhà; lưu xong, kết quả đang hiện xuống dòng chủ nhà, không hỏi Zalo lần nữa.
 - Tìm số đã lưu không mở số ra màn, nhưng vẫn ghi vào dấu «ai đã xem số» như một lần mở số.
-- Lời chào có sẵn (Hỏi-3): «Chào anh chị, em ở sàn [Tên sàn], đang phụ trách căn <mã>. Em xin kết bạn để tiện trao đổi ạ.» Mã căn là căn đang mở; ở Liên hệ là căn đầu tiên của người ấy mà người bấm giữ. Quá 150
-  ký tự thì bỏ câu sau. Con trỏ vào ô khi mở; Enter xuống dòng; Esc hay «Thôi» đóng ô, không đóng hồ sơ, con trỏ về «Kết bạn».
+- Lời chào có sẵn (Hỏi-3): «Chào anh chị, em ở sàn [Tên sàn]. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.» Một câu cho cả ba nơi. Không có mã căn: chủ nhà có thể có nhiều căn, Trưởng nhóm không phụ
+  trách căn nào, và số ghi nhầm người thì mã căn tới tay người lạ. Tên sàn đã mở đầu bằng «Sàn» thì không lặp chữ ấy; tên dài làm câu quá 150 ký tự thì bỏ «về căn của anh chị». Con trỏ vào ô khi mở; Enter xuống dòng; Esc hay «Thôi» đóng ô, không đóng hồ sơ, con trỏ về «Kết bạn».
 - Chữ gõ dở giữ riêng cho từng người trong lúc trang còn mở: sang người khác rồi quay lại vẫn còn. Không ghi xuống máy.
 - Đóng hồ sơ hay sang người khác thì tên và ảnh mất khỏi màn, còn lại một dòng quan hệ. Muốn thấy lại thì tìm lại.
 - Câu báo và kết quả được đọc cho trình đọc màn; ảnh là trang trí, tên bằng chữ; nút của khối cao 44 px ở điện thoại. Gửi xong có một thông báo «Đã gửi lời mời kết bạn tới <tên>.»
@@ -316,4 +319,5 @@ Căn cứ: hai khuôn có sẵn của kho, `ho-so-can` cho phần «Chủ nhà»
 
 - Lối nối không chính thức: chủ kho đã ghi nhận 06/12.
 - Hàng đứng trên ZL-2. ZL-2 đổi giao thức thì hợp đồng này sửa theo trước khi dựng.
+- Hàng 3i đang sửa kiểu cột và ô lọc của lưới. Hàng này đứng trên 3i ở phần ấy: cột «Zalo» dùng kiểu cột chọn có sẵn (`valueColumn`), không sửa kiểu cột chung.
 - Khung hồ sơ là tệp dùng chung, nên hồ sơ đã ký nào đo tệp ấy phải ghim lại sau khi gộp; giám sát xếp lượt.

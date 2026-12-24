@@ -38,7 +38,7 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   nguyên chữ và vẫn lưu được.
 - **AC-3 — Mời kết bạn, một lần bấm một lời mời.** (cross-layer) Given chủ nhà đã lưu, Zalo báo chưa là bạn, kể cả số tìm trước khi lưu, người đã tìm từ hôm trước và lời
   chào soạn lâu hơn 2 phút · When A, ở từng nơi trong ba nơi mời, bấm «Kết bạn», sửa lời chào, bấm «Gửi lời mời»; bấm đúp từng nút; bấm Enter trong ô; trình duyệt gọi lại cùng lời gọi; dịch vụ
-  chết ngay sau khi gửi · Then Zalo giả nhận đúng một lời mời, tới đúng người, chữ đúng từng ký tự A thấy trên màn; ô có sẵn câu của Hỏi-3 với đúng tên sàn và mã căn; «Kết bạn»,
+  chết ngay sau khi gửi · Then Zalo giả nhận đúng một lời mời, tới đúng người, chữ đúng từng ký tự A thấy trên màn; ô có sẵn câu của Hỏi-3 với đúng tên sàn, giống nhau ở cả ba nơi, không có mã căn; «Kết bạn»,
   Enter, Esc và «Thôi» không gửi gì; lời chào trống hay quá 150 ký tự thì màn nói sai gì và không gửi. Sàn đã mời đủ 20 người trong ngày thì dòng có ổ khoá thay «Kết bạn»; người khác
   dùng mất lượt thứ 20 trong lúc A đang soạn thì dòng ấy thay nút gửi, chữ còn nguyên; cửa từ chối lời mời thứ 21. Trước khi lưu chủ nhà thì không có «Kết bạn». Tìm xong quá 15 phút
   mới lưu thì dòng chủ nhà không có «Kết bạn», và máy không tự hỏi Zalo lần hai.
@@ -49,7 +49,8 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   khoá, và lời mời mới không đi tới người của số cũ. Gộp hai liên hệ thì dấu theo sang người được giữ.
 - **AC-5 — Các kết cục khác nói đúng sự thật.** (cross-layer) Given hai bảng ở mục «Lời mời: các trạng thái» của thiết kế · When Zalo giả đưa ra từng ô: năm quan hệ × bốn dấu, bảy lý
   do × (tìm, mời), và người Zalo đã gắn với liên hệ khác · Then mỗi ô hiện đúng câu, đúng nút, đúng chữ ở cột «Zalo», đúng dấu đồng nghiệp thấy; bị từ chối thì lời chào còn nguyên và bấm lại
-  được; mời mà không có trả lời thì «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.», không tự gửi lại, và bất kỳ ai có quyền tìm lại mà Zalo báo chưa mời thì mời được.
+  được; mời mà không có trả lời thì «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.», không tự gửi lại, và bất kỳ ai có quyền tìm lại mà Zalo
+  không báo đã mời hay đã là bạn thì mời được; Zalo vẫn không nói rõ thì màn ghi «Zalo không cho biết lời mời trước đã đi chưa.» cạnh «Kết bạn».
 - **AC-6 — Chưa nối Zalo thì không hiện gì thừa; hết phiên thì nói nhờ ai.** (cross-layer) Given sàn chưa nối, đã ngắt, hoặc hết phiên · When A mở hồ sơ căn, thêm chủ nhà, mở bảng và
   hồ sơ Liên hệ, mở «…» · Then chưa nối và đã ngắt: không có cột, nút, mục, câu hay khoảng trống nào của Zalo, phần «Chủ nhà» và màn Liên hệ giống từng điểm ảnh với bản trước hàng này, kể cả
   khi có dấu cũ. Hết phiên: cột và dấu cũ vẫn đọc được, chỗ nút là dòng có ổ khoá ghi tên Quản trị sàn. Ở cả ba, gọi thẳng hai cửa thì bị từ chối và không có việc nào. Nối lại cùng số
@@ -65,8 +66,8 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   xoá, mã Zalo và quan hệ Zalo của người ấy không còn ở bảng nào, kể cả bảng của Hộp thư. Bộ nhớ đệm ảnh của trình duyệt nằm ngoài lời hứa này.
 - **AC-9 — Người luôn bấm gửi: không hàng loạt, không tự gửi (SP-3).** (cross-layer) Given `src/**` và `services/zalo/**` · When quét mã, gọi hai cửa, và mở bảng, lọc, sắp xếp, đi «Sau» ở Liên hệ ·
   Then hàm mời của thư viện chỉ được gọi ở tệp nối thư viện, và chỉ bảng việc gọi tới tệp ấy; không vòng lặp nào đặt việc tìm hay mời; hàm tra nhiều số của thư viện không có ở đâu; cửa từ chối danh
-  sách số, danh sách chủ nhà, giờ hẹn và lời gọi không có người bấm; bảng Liên hệ không có ô chọn dòng, không màn nào có nút tìm hay mời cho nhiều dòng; các thao tác xem ấy đặt 0 việc. Thêm một
-  lối tắt nào trong số ấy thì bài đỏ.
+  sách số, danh sách chủ nhà, giờ hẹn và lời gọi không có người bấm; bảng Liên hệ không có ô chọn dòng, không màn nào có nút tìm hay mời cho nhiều dòng; các thao tác xem ấy đặt 0 việc, và «Sau»
+  không mở sẵn ô lời chào của người kế. Thêm một lối tắt nào trong số ấy thì bài đỏ.
 - **AC-10 — Một khối, bốn khổ, mọi trạng thái, mô hình.** Given hai màn trên dữ liệu mẫu · When mở ở 360, 414, 1024, 1440, sáng và tối · Then mỗi trạng thái `zalo-*` của bảng trạng thái hiện đúng câu viết
   trước, không cuộn ngang, không vi phạm axe, dùng được trọn bằng bàn phím; tên Zalo dài không đẩy vỡ dòng; ba nơi mời dùng cùng một bộ chữ và một luật nút, nên cùng một trạng thái thì cùng câu. `MessagingRelation`,
   hai thao tác, sổ màn, nhãn và trang wiki khai đủ; `make ontology` xanh.
@@ -138,5 +139,6 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
   Hỏi-4 đổi con số ở AC-3, E3.
 - Màn Hộp thư: khi ZL-2 vào bản chính thì thêm màn ấy vào `screens:` cùng phần chứng minh của nó, trước khi viết mã. Không tiêu chí nào đổi vì việc ấy. ZL-2 đổi chỗ «Tìm trên
   Zalo» trong Hộp thư so với bản đã duyệt thì trình lại chỗ «Kết bạn» ở đó.
+- Hàng 3i đang sửa kiểu cột và ô lọc của lưới: hàng này đứng trên 3i ở phần ấy và không sửa kiểu cột chung.
 - Phần sửa khung hồ sơ (AC-12) đụng một tệp dùng chung: hồ sơ đã ký nào đo tệp ấy phải ghim lại sau khi gộp.
 - Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp.

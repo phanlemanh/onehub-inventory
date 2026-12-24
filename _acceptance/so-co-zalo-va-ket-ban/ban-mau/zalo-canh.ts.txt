@@ -177,6 +177,14 @@ const CANH: Canh[] = [
     ["dong", "ketban", "gui"],
   ],
   [
+    "van-chua-ro",
+    "Không mời được",
+    "Tìm lại mà Zalo vẫn không cho biết",
+    "Màn nói thế, và người bấm tự quyết có mời lại hay không.",
+    BH("zalo=co&moi=chua-ro&lai=khong-ro"),
+    ["dong", "ketban", "gui", "tim"],
+  ],
+  [
     "la-ban",
     "Quan hệ khác",
     "Đã là bạn",
@@ -223,6 +231,22 @@ const CANH: Canh[] = [
     "Số đang thiếu một chữ số. Gõ nốt số 9: tên, ảnh tự hiện, không có nút để bấm.",
     BH("zalo=co&tu=1"),
     ["form"],
+  ],
+  [
+    "hoi3a",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, khuyên: một câu chung",
+    "Câu có tên sàn, không có mã căn. Giống nhau ở mọi nơi, sửa được.",
+    BH("zalo=co"),
+    ["dong", "ketban"],
+  ],
+  [
+    "hoi3c",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, lối khác: có mã căn",
+    "Câu nói rõ căn nào. Mã căn đi sang Zalo cùng lời mời.",
+    BH("zalo=co&cocan=1"),
+    ["dong", "ketban"],
   ],
   [
     "hoi3b",
