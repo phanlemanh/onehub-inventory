@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api, ui]
 screens: [inventory]
-status: verified
+status: signed-off
 design_doc: _acceptance/them-can-theo-vi-tri/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -149,14 +149,13 @@ Quét hình thái trên bốn trục của issue #327, đối chiếu với mã 
 | tests/them-can-kiem.test.ts | một dòng: câu nhắc khi lưu lúc ô «Căn» trống, «Gõ mã căn.» thành «Gõ hoặc chọn căn.» (chủ kho «Cho đổi», 22/12) |
 | tests/vong-doi-thao-tac.test.ts | thêm căn chờ khớp (`PendingUnit`) vào danh sách những thứ màn Bảng hàng hiển thị (chủ kho «Cho đổi», 22/12) |
 | tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts, tests/e2e-db/dat-va-duong-thap-tang.spec.ts | chỉ bước chọn căn thấp tầng trong bản nháp: gõ đúng mã căn rồi bấm dòng gợi ý, thay cho gõ mã căn bên cạnh; các phần kiểm giữ nguyên (chủ kho «Cho đổi», 23/12) |
-- Ngoài-1 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không thấy gì khác, nhưng tài liệu luật thêm căn còn mô tả cách làm cũ. Người sửa sau có thể làm theo đó và đưa lỗi cũ trở lại. — `src/modules/listings/add-listing.ts`
-- Ngoài-2 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Hôm nay người dùng không gặp gì. Nếu sau này đổi cách so mã căn mà sót một chỗ, hai người cùng thêm một căn có thể nhận kết quả không nhất quán. — `src/modules/listings/add-listing.ts`
-- Ngoài-3 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không gặp gì ngay. Nhưng nếu phần đọc dự án và toà bị đổi sau này, bằng chứng kiểm thử cũ vẫn được coi là còn hiệu lực và có thể không ai phát hiện danh sách toà hiện nhầm dự án. — `_acceptance/them-can-theo-vi-tri/rang/pha-do.py`
-- Ngoài-4 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không gặp gì ngay. Nhưng một lỗi về sau, như mỗi lần gõ đúng mã lại hiện «Thử lại», có thể lọt qua bài kiểm này. — `tests/them-can-theo-vi-tri.test.tsx`
-- Ngoài-5 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không thấy gì khác trên màn. Luật «một vị trí là một căn» chạy đúng như thiết kế nhưng chưa được ghi vào bộ định nghĩa nghiệp vụ chung, nên người làm sau có thể không biết tới. — `src/modules/listings/add-listing.ts`
-- Ngoài-6 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Sàn đang có một căn chờ chưa rõ dự án và một căn chờ khác ở đúng vị trí cùng số, thì có thể ghi thêm một lần chào mà không được báo căn kia đã có người giữ. — `src/modules/listings/add-listing.ts`
-- Ngoài-7 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Chưa thấy lộ dữ liệu giữa hai sàn, nhưng nếu sau này tên toà của sàn này lọt sang sàn kia ở một kiểu hỏi thì bài kiểm không phát hiện. — `tests/db/them-can-theo-vi-tri.db.test.ts`
-- Ngoài-8 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không gặp gì. Bằng chứng rằng các bài kiểm thật sự bắt được lỗi đã cũ so với bản hiện tại, nên một bài kiểm mất tác dụng có thể không bị phát hiện. — `_acceptance/them-can-theo-vi-tri/rang/pha-do.py`
-- Ngoài-9 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Chưa thấy câu nào còn chữ «mã căn», nhưng vài câu báo lỗi ít gặp chưa được kiểm, nên chữ cũ có thể quay lại ở đó mà không ai biết. — `tests/them-can-theo-vi-tri-man.test.tsx`
-- Ngoài-10 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Chưa thấy Đầu khách nhìn được lối «Gắn sang căn khác», nhưng việc đó chưa được kiểm, nên nếu lối ấy hiện nhầm thì bài kiểm không báo. — `tests/e2e-db/them-can-theo-vi-tri.spec.ts`
-- Ngoài-11 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Người dùng không gặp gì trực tiếp. Ba bài kiểm cũ đã sửa không được hồ sơ nghiệm thu này đối chiếu hay chạy lại, nên đường chọn căn thấp tầng có thể hỏng mà bước ấy vẫn báo đạt. — `_acceptance/them-can-theo-vi-tri/rang/bai-cu.txt`
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Trang ghi luật thêm căn từng còn câu cũ; đã sửa hai câu trước khi gộp, theo lời chủ kho. Lần đổi luật sau có thể lại quên trang ấy.
+  - Ngoài-2: Hôm nay người dùng không gặp gì. Nếu sau này đổi cách so mã căn mà sót một chỗ, hai người cùng thêm một căn có thể nhận kết quả không nhất quán.
+  - Ngoài-3: Người dùng không gặp gì ngay. Nhưng nếu phần đọc dự án và toà bị đổi sau này, bằng chứng kiểm thử cũ vẫn được coi là còn hiệu lực và có thể không ai phát hiện danh sách toà hiện nhầm dự án.
+  - Ngoài-4: Người dùng không gặp gì ngay. Nhưng một lỗi về sau, như mỗi lần gõ đúng mã lại hiện «Thử lại», có thể lọt qua bài kiểm này.
+  - Ngoài-5: Người dùng không thấy gì khác trên màn. Luật «một vị trí là một căn» chạy đúng như thiết kế nhưng chưa được ghi vào bộ định nghĩa nghiệp vụ chung, nên người làm sau có thể không biết tới.
+  - Ngoài-8: Người dùng không gặp gì. Bằng chứng rằng các bài kiểm thật sự bắt được lỗi đã cũ so với bản hiện tại, nên một bài kiểm mất tác dụng có thể không bị phát hiện.
+  - Việc 2 trên thẻ: Một căn vẫn có thể có hai lần chào mở, khi hai căn đứng cùng một chỗ (nạp tệp, dán nhiều dòng, hoàn tác lần nạp, đổi hay gán dự án), hoặc khi mã của căn chờ chưa có dự án viết khác («S1.05-701» và «S1.05-0701»). Mở hàng riêng sau 25/12.
+  - F2 trên thẻ: Phép kiểm «mã đầy đủ trả lời như trước» so với bảng viết tay, không phải câu trả lời chụp từ bản cũ.
