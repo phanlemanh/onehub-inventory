@@ -23,7 +23,7 @@
 - **Building is not switching on.** What this row delivers carries no «file reviewed» mark, so no brokerage can switch reading on and no real owner's words leave. The mark is a later change of its own, after the owner's own word.
 - **No paid call before the owner's word,** and then never past the ceiling he names. No key is read, printed or written by anyone; the runner only asks whether one is set.
 - **The messaging service gains nothing:** no permission, no column, no function, no change of its protocol. No function of another row is replaced. The new tables are granted to the API role only; they go with their conversation through a foreign key.
-- One migration and one decision page. Their numbers come from the coordinator; 072 to 084 and 0097 to 0106 are taken. The migration must carry a number above 077, because it reads a column of 074. It is committed once, when its task is green, and never edited after that.
+- One migration, `085`, and one decision page, `0107`; both numbers were given by the coordinator (G-2512-695). A function of 085 that another row also writes is taken to the coordinator first. The migration is committed once, when its task is green, and never edited after that.
 - **SP-1:** five new tables, each with `company_id`, forced RLS and a case in the isolation suite. **SP-3:** nothing goes to Zalo from this row and nothing is recorded without a press. **SP-4:** the customer page imports nothing of `messaging`, and no public shape gains the source or the outcome of a call. `PRODUCT-INVARIANTS.md`, `governance/` and `.github/workflows/` are not touched.
 - **No words of an owner** in a log, an error, a table of this row, a call note or a listing's history. Errors carry a code and token counts.
 - Values, all from the contract: a burst settles after 20 seconds of silence; a reply older than 3 days is not read; 2,000 characters at most leave; the machine has 10 seconds; one burst is read at most twice; 200 calls a brokerage a day, the second reading included; a price more than 20% off the list price, or a change of status, opens the result panel; three buttons, then «Căn khác».
@@ -91,7 +91,7 @@ Stage 1 touches three files another row could hold, a line or two each: `src/mod
 | `src/ai/owner-reply.ts`                                                                                                    | the one request to Claude and its closed answer                          |
 | `src/modules/messaging/reply/ask.ts`                                                                                       | the only file of the module that touches `src/ai`                        |
 | `evals/tra-loi-thanh-ket-qua-goi/{run,cham,bam}.ts`                                                                        | the paid measure, its scoring, the hash                                  |
-| `db/migrations/<số>_tra_loi_thanh_ket_qua_goi.sql`                                                                         | five tables, the source of a call, one narrow question                   |
+| `db/migrations/085_tra_loi_thanh_ket_qua_goi.sql`                                                                          | five tables, the source of a call, one narrow question                   |
 | `src/modules/listings/{save-change,reply-units}.ts`                                                                        | the save of a call as a function; the facts of the units kept            |
 | `src/modules/messaging/reply/{store,record,switch}.ts`, `reply-http.ts`                                                    | reading, recording, the switch, their doors                              |
 | `src/app/api/v1/messaging/conversations/[id]/reply/**`, `src/app/api/v1/messaging/reading/`                                | the addresses                                                            |
@@ -178,6 +178,7 @@ export const LEAVING = { all: 2000, asked: 600 } as const;
 - The function takes names and text and nothing else, so a listing, a price of the book, an id or a floor cannot reach it.
 - [ ] **Step 1: Failing test:** the table of E7 (a phone written close, with dots, with spaces, `+84`; an account; an identity number; an address of mail; a link with and without `https`; the names of A and D in capitals, small letters, without marks after a form of address), each present in the raw text and absent from the result, pinned «personal data left the company: <kind>»; «3.450.000.000», «4 tỷ năm» with an owner Năm, «van giu gia nhe» with an owner Văn, all whole; a price beside a phone in one line; «4 tỷ 090 000 0012», «0900 000 012 tr», «Vietcombank 1023400000», «+84.900.000.000», «stk 123456 tr», and «0900 000» with «012 nhé» as the next message, each a break if any digit of the number leaves; 2,000 characters and one more; the 37 personal items of `mau-tin.json`: at most the one the design declares (m-159). → FAIL.
 - [ ] **Step 2: Implement. Step 3:** → PASS; `tests/nap-tep-ai-ro-ri.test.ts`, `tests/nap-tep-ai-de-xuat.test.ts` and `python3 tools/boundaries.py` green. **Step 4: Commit** `feat(messaging): mask a reply before it may leave the company`
+- [ ] **Step 5: What this makes stale.** Measure at once, over every record in `_acceptance/`, which signed ones the changes to `src/modules/imports/index.ts`, `src/modules/listings/index.ts` and `architecture/modules.yaml` make stale (58 on `main` name the whole of `imports/**` or `listings/**`). Send the coordinator the names and the minutes to pin them again. If one export line pulls many records along, another way is agreed before Task 5 starts.
 
 ### Task 4: Which lines belong together
 
@@ -360,13 +361,13 @@ Serves E10. Depends on 7. `independent: false`
 
 ## Stage 2: keeping it, and the inbox · on ZL-3's branch
 
-Before Task 9: merge the branch of ZL-3 as it stands, note its commit in the ledger, and check each **[074?]**, **[076?]** and **[ZL-3?]** below against the code.
+Before Task 9: merge the branch of ZL-3 as it stands, note its commit in the ledger, and check each **[074?]**, **[076?]** and **[ZL-3?]** below against the code. The list of names went to the coordinator on 25/12 for the sessions of ZL-3 and ZL-5 to confirm; their answer is written here first.
 
 ### Task 9: Concepts, permissions, words
 
 Serves E11. Use `/ontology-add`. `independent: false`
 
-**Files:** Create `ontology/entities/{OwnerReplySuggestion,OwnerReplyRecord,OwnerReplyDismissal,OwnerReplyReading}.yaml` with glossary and wiki pages, `wiki/decisions/<số>-tra-loi-thanh-ket-qua-goi.md` · Modify `src/modules/listings/{owner-call,listings-http}.ts` (`OWNER_CALL_DOOR_OUTCOMES`, the present fourteen, is what the ordinary door takes), `ontology/entities/OwnerCall.yaml`, `ontology/{actions,relations,labels}.yaml`, `architecture/modules.yaml`; generated files through `make gen`; `contract.md` (`inbox` in `screens:` and its row in Vai × Màn, in the words Notes already fixed)
+**Files:** Create `ontology/entities/{OwnerReplySuggestion,OwnerReplyRecord,OwnerReplyDismissal,OwnerReplyReading}.yaml` with glossary and wiki pages, `wiki/decisions/0107-tra-loi-thanh-ket-qua-goi.md` · Modify `src/modules/listings/{owner-call,listings-http}.ts` (`OWNER_CALL_DOOR_OUTCOMES`, the present fourteen, is what the ordinary door takes), `ontology/entities/OwnerCall.yaml`, `ontology/{actions,relations,labels}.yaml`, `architecture/modules.yaml`; generated files through `make gen`; `contract.md` (`inbox` in `screens:` and its row in Vai × Màn, in the words Notes already fixed)
 
 - `OwnerCall`: `source` (`Call` | `Zalo`), outcome `PriceRaised` «Tăng giá» with the rule that it comes from Zalo only. **Both change what the business means and are named in the pull request.**
 - Our own concepts, none from RESO: the suggestion «Gợi ý từ tin chủ nhà», what was recorded from it, who set it aside, and the switch «Gợi ý kết quả từ tin của chủ nhà». Owned by `messaging`, each with a required `companyId`. The count of calls is no concept, as in the import.
@@ -378,7 +379,7 @@ Serves E11. Use `/ontology-add`. `independent: false`
 
 Serves E2, E3, E5, E6, E8, E9. Use `/new-migration`. Depends on 9. `independent: false`
 
-**Files:** Create `db/migrations/<số>_tra_loi_thanh_ket_qua_goi.sql`, `src/modules/listings/reply-units.ts`, `tests/db/goi-y-tra-loi-bang.db.test.ts` · Modify `src/modules/listings/{owner-call,owner-calls,server}.ts`, `tests/db/isolation*`, the list of privileged functions
+**Files:** Create `db/migrations/085_tra_loi_thanh_ket_qua_goi.sql`, `src/modules/listings/reply-units.ts`, `tests/db/goi-y-tra-loi-bang.db.test.ts` · Modify `src/modules/listings/{owner-call,owner-calls,server}.ts`, `tests/db/isolation*`, the list of privileged functions
 
 ```sql
 owner_reply_suggestions (id uuid pk, company_id, conversation_id, from_seq bigint, to_seq bigint,
