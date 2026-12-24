@@ -5,7 +5,7 @@ slug: gia-so-tran-dung-don-vi
 risk_tier: T2
 surfaces: [ui, api]
 screens: [nhap-tep]
-status: implemented
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/gia-so-tran-dung-don-vi/design.md
@@ -150,3 +150,15 @@ Hàng này không đổi vai nào vào màn nào.
 - Chữ mới trên màn, ba câu: «đọc là …», «nhân 1.000: …», và dòng tổng kèm cách bỏ. Tên khái niệm trong câu («Đơn vị giá», «Đồng, viết đủ số») lấy từ
   `ontology/labels.yaml`; phần còn lại là lời văn, nằm ở tệp chữ của màn nạp tệp như các câu khác. Không thêm nhãn, quyền, bảng hay migration.
 - Bản phác Xem trước: `evidence/phac/xem-truoc-1440.png`, `evidence/phac/xem-truoc-768.png`.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-25:
+  - Ngoài-1: Đã chữa ở vòng 4. Bản mô tả luật đọc giá nay nói đúng lúc máy còn hỏi khi người nạp chọn «Triệu đồng mỗi m²» hay «Đồng».
+  - Ngoài-2: Đã chữa ở vòng 4. Bài kiểm mới ghim giá đúng của cột giá chốt nghìn đồng; riêng phép quét rộng E2 vẫn chỉ đếm số ô đổi, không so giá mới.
+  - Ngoài-3: Đã chữa ở vòng 3. Bản mô tả nay kể đủ các trường hợp máy ghi giá theo phỏng đoán mà không hỏi.
+  - Ngoài-4: Đã chữa ở vòng 3. Phép quét rộng E2 nay có cả cột giá chốt và tệp hai cột giá.
+  - Ngoài-5: Đã chữa ở vòng 2. Các luật đọc giá mới đã có trong bản mô tả nghiệp vụ.
+  - Ngoài-6: Luật «cột nào là giá» viết ở hai nơi trong mã; thêm một loại giá mới mà quên một nơi thì Xem trước không hiện giá đã đọc.
+  - Ngoài-8: Bài kiểm chưa quét hết bảng chữ máy biết; một chữ rơi khỏi bảng thì giá bị hỏi thừa mà bài kiểm không báo.
+  - Ngoài-9: Phép đo E2 không quét bài nạp tệp chạy với cơ sở dữ liệu và trình duyệt; đêm 25/12 đã chạy riêng 24 tệp ấy trên cùng mã, đều đạt.
+  - Hai cách viết: cột «Giá bán» không ghi đơn vị, máy còn nhớ «Triệu» hay «Tỷ» từ lần nạp trước, thì cột giá chào viết `4.650.000` được ghi 4,65 triệu (OOS-4) và Xem trước nói «đọc là 4,7 triệu», còn cột viết `4,650,000` thì bị hỏi. Lệch mặt chữ câu «mọi cách viết» của AC-1; bản trước hàng này ghi 4,65 triệu ở cả hai.
+  - E7 xanh nhưng chưa đo được màn Nạp tệp, vì công cụ đọc nhầm một câu chú thích có từ trước. Người soát đã đo riêng: không có khối bị cấm, đủ tiêu đề, thanh bước, thân và chân.
+- Ngoài-7, chủ kho chọn mở hàng riêng: máy nhớ «Triệu đồng mỗi m²» từ lần nạp trước thì cột giá chào vẫn ghi 4,65 triệu ở cả hai cách viết; ở cột giá chốt, `4.650.000` bị hỏi còn `4,650,000` được ghi. Giống bản trước hàng này. Hàng riêng sửa luôn chỗ hai cách viết ở trên.
