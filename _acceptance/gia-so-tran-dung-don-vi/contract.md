@@ -127,7 +127,8 @@ Hàng này không đổi vai nào vào màn nào.
     như 4650, tiêu đề ngoại tệ, hay tiêu đề có chữ máy không biết («Giá bán gốc CĐT đợt 1»).
   - Đã đo, đúng lý do của AC-3: số trần từ một triệu; ô tự ghi đơn vị; cột giá rao theo m²; và cột giá chốt đi cùng cột giá rao cho biết đơn vị
     («Giá bán (tỷ)», «Giá bán (triệu)», hay «Giá bán» với ô 4,65, «4,6 tỷ», ghi đủ đồng), hoặc khi máy nhớ đơn vị từ lần nạp trước.
-  - Vì sao giữ: các ca đã ký ở `tests/nhap-tep-gia-tri.test.ts` ghim lý do cũ, AC-7 cấm sửa chúng. Tiêu chí và các câu `expected` giữ nguyên.
+  - Vì sao giữ: với tệp chỉ có một cột giá, các ca đã ký ở `tests/nhap-tep-gia-tri.test.ts` ghim lý do cũ và AC-7 cấm sửa chúng. Với tệp có thêm cột
+    giá rao, không bài cũ nào buộc giữ: đây là lựa chọn, vì ô vẫn được hỏi, còn sửa mã thì phải thử lại. Tiêu chí và các câu `expected` giữ nguyên.
 - **Bỏ cả loạt ô nhân sai:** từ Xem trước bấm «Quay lại» ba lần tới bước «Chọn tệp», đổi «Đơn vị giá», rồi «Tiếp» ba lần. Đã chạy thử trên màn thật với bản thử vứt đi: 57 ô nhân còn 0, cột ghép tay và câu đã trả lời giữ nguyên
   (`evidence/thu-duong-lui.txt`). Lời người đứng trên tiêu đề nên phần tự nhân
   tắt cho cả tệp. Hàng này không thêm nút. Năm hạn chế của đường này:
