@@ -146,14 +146,21 @@ async function spot(page: Page): Promise<Spot | null> {
   }, ITEM);
 }
 
-/** The spot once the menu has stopped moving (it slides in as it opens): two reads in a row agree. */
+/**
+ * The spot once the menu and the notice have stopped moving: no animation runs, and two reads in a row agree. Two reads
+ * alone are not enough: the notice slides up to its place, two close reads fall on one rounded pixel while it still has
+ * up to 50 px to go, and it then leaves the item bare just before the click.
+ */
 async function still(page: Page): Promise<Spot | null> {
-  let last = await spot(page);
+  let last: Spot | null = null;
   await expect
     .poll(async () => {
+      const quiet = await page.evaluate(() =>
+        document.getAnimations().every((a) => a.playState !== "running"),
+      );
       const now = await spot(page);
-      const same = JSON.stringify(now) === JSON.stringify(last);
-      last = now;
+      const same = quiet && now !== null && JSON.stringify(now) === JSON.stringify(last);
+      last = quiet ? now : null;
       return same;
     })
     .toBe(true);

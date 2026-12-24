@@ -115,3 +115,15 @@ Playwright có cơ sở dữ liệu, cổng và thư mục dựng riêng.
   gốc.
 - **Đối chứng không nói được gì.** Log của bốn lượt đỏ không ghi vì sao cú bấm không xong (0 dòng «intercepts pointer
   events»). Kết luận «thông báo che mục menu» dựa vào E2 và cặp phá ép vị trí ngày 21/12, không dựa vào đối chứng này.
+
+## Lượt thử sau khi ghép main (Mac Studio, mã `403b5d88d`, main `6173efabe`, 24/12 07:31–07:56)
+
+Đây là lượt thử, không phải vòng chấm. E1, E2, E3, build và `make check` thoát 0. E4 thoát 1: RF5 1440 20/20, RF5 360 5/5,
+che-menu 9/10. Lượt đỏ báo «chiều đỏ không đỏ: mục menu không còn bị che (mục nhận 3 sự kiện)».
+
+Nguyên nhân nằm ở bài, không ở máy: `still()` coi hai lần đọc liền nhau giống nhau là đã đứng yên, trong khi thông báo
+còn đang trượt lên. Đo sáu lượt: lúc bài đo, mép trên của thông báo ở 734–784; lúc hết hiệu ứng luôn ở 734. Ở lượt đỏ
+mép trên là 755, tâm mục menu là 826; trượt nốt 21 px thì mép dưới thông báo lên 807, mục menu hở ra trước cú bấm.
+
+Sửa: `still()` đòi thêm không còn hiệu ứng nào đang chạy, như các bài khác của kho. Sau sửa, che-menu 1440 chạy 30/30
+xanh, cả 30 lượt đo thông báo ở 734. Mọi điều bài kiểm giữ nguyên.
