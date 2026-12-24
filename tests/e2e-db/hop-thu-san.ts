@@ -169,6 +169,13 @@ export async function makeInbox(owner: pg.Client, product: string) {
         throw error;
       }
     },
+    /** The person is a team lead beside being a list agent from now on, or no longer. */
+    leads: (who: { id: string }, also: boolean) =>
+      owner.query("update company_members set roles = $3 where company_id = $1 and user_id = $2", [
+        w.companyId,
+        who.id,
+        also ? ["ListAgent", "TeamLead"] : ["ListAgent"],
+      ]),
     disown: (listing: string, contactId: string) =>
       owner.query(
         `update listing_owners set removed_at = now(), removed_by = $3
