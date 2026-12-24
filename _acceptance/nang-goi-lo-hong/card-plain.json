@@ -1,0 +1,20 @@
+{
+  "feature_plain": "Nâng ba công cụ phát triển đang có cảnh báo bảo mật; sản phẩm người dùng đang chạy không đổi.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ đưa số cảnh báo bảo mật của kho và của dịch vụ Zalo về 0."},
+    {"id": "AC-2", "p": "Sẽ chỉ đổi đúng 46 mục đã kê, tất cả là công cụ phát triển; giao diện giữ nguyên."},
+    {"id": "AC-3", "p": "Sẽ chứng bộ soát mã vẫn đọc đủ mọi tệp sau khi nâng."},
+    {"id": "AC-4", "p": "Sẽ chứng lệnh lấy thành phần giao diện vẫn ghi đúng tệp."},
+    {"id": "AC-5", "p": "Sẽ chạy trọn bộ kiểm và dựng bản chạy với gói mới."},
+    {"id": "AC-6", "p": "Sẽ chạy trọn bộ bài trình duyệt ở bốn khổ màn hình với gói mới."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không đụng đề nghị nâng 16 gói của Dependabot, trong đó có TypeScript 7."},
+    {"id": "OOS-2", "p": "Không nâng gói nào chưa có cảnh báo."},
+    {"id": "OOS-3", "p": "Không thử trên Windows, nơi các cảnh báo của cross-spawn xảy ra."},
+    {"id": "OOS-4", "p": "Không chạy bài trình duyệt có cơ sở dữ liệu ở lượt chấm; GitHub chạy phần ấy."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Đã kê từng gói đổi và chỗ dùng nó: bộ chạy bài kiểm, bộ soát mã, lệnh lấy thành phần, tệp kiểu dùng chung. Danh sách gói do máy đọc từ bộ khoá."}
+  ]
+}
