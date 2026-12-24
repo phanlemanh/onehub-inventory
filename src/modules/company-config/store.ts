@@ -869,7 +869,7 @@ export async function setUnitProject(
     /** Units a row of an open import makes a listing on: while their catalog unit is on offer they wait for that row. */
     promised?: ReadonlySet<string>;
   } = {},
-): Promise<{ changed: number; matched: number; waiting: number; left: LeftFree }> {
+): Promise<{ changed: number; matched: number; waiting: number; left?: LeftFree }> {
   const [catalog, own] = projectKeys(project);
   if ((only.hold ?? "none") !== "none") await holdMatches(c, "import");
   const complex = project ? complexNameOf(only.complex?.name) : null;
@@ -896,6 +896,13 @@ export async function setUnitProject(
     ],
   );
   const changed = res.rowCount ?? 0;
+  // `left` is for who asked to leave units free; to any other the answer is the three counts.
+  const answer = (matched: number, waiting: number, left: LeftFree) => ({
+    changed,
+    matched,
+    waiting,
+    ...(only.leaveFree ? { left } : {}),
+  });
   if (catalog) {
     const { promised } = only;
     const match = (some: readonly string[], hold: Hold) =>
@@ -905,20 +912,18 @@ export async function setUnitProject(
       only.hold ?? "none",
     );
     const kept = promised ? ids.filter((id) => promised.has(id)) : [];
-    if (kept.length === 0) return { changed, ...rest };
+    if (kept.length === 0) return answer(rest.matched, rest.waiting, rest.left);
     const theirs = await match(kept, "taken");
-    return {
-      changed,
-      matched: rest.matched + theirs.matched,
-      waiting: rest.waiting + theirs.waiting,
-      left: [...rest.left, ...theirs.left],
-    };
+    return answer(rest.matched + theirs.matched, rest.waiting + theirs.waiting, [
+      ...rest.left,
+      ...theirs.left,
+    ]);
   }
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
     [[...ids]],
   );
-  return { changed, matched: 0, waiting: left.rowCount ?? 0, left: [] };
+  return answer(0, left.rowCount ?? 0, []);
 }
 
 /**
