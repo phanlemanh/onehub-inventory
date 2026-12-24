@@ -235,6 +235,45 @@ describe("how things stand", () => {
   });
 });
 
+describe("an invitation on its way", () => {
+  const reads = () => door.to("GET /relations/a").length;
+  const DONE = "Đã mời kết bạn 24/12 · [Tên] B";
+
+  it.each<[string, () => unknown]>([
+    ["the network is away for a moment", () => "broken"],
+    ["the server fails once", () => 500],
+  ])("%s: the page goes on reading, and says how it ended", async (_what, broken) => {
+    let n = 0;
+    answers["GET /relations/a"] = () =>
+      ++n === 1 ? broken() : { offer: OFFER, relation: invited() };
+    show(invited({ state: "going" }));
+    await pass(3_000);
+    expect(block()!.textContent).toBe("[Tên] B đang gửi lời mời…");
+    await pass(3_000);
+    expect(block()!.textContent).toBe(DONE);
+  });
+
+  it("ended, or left: nothing is read any more", async () => {
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited() };
+    show(invited({ state: "going" }));
+    await pass(3_000);
+    expect(block()!.textContent).toBe(DONE);
+    await pass(30_000);
+    expect(reads()).toBe(1);
+  });
+
+  it("left while an answer is awaited: nothing is read after it", async () => {
+    let answer = (_: object) => {};
+    answers["GET /relations/a"] = () => new Promise<object>((done) => (answer = done));
+    const { unmount } = show(invited({ state: "going" }));
+    await pass(3_000);
+    unmount();
+    answer({ offer: OFFER, relation: invited({ state: "going" }) });
+    await pass(30_000);
+    expect(reads()).toBe(1);
+  });
+});
+
 describe("looking up", () => {
   it("shows the picture and the name to the one who pressed, then forgets them", async () => {
     const page = show(NEVER);

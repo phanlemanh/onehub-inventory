@@ -178,6 +178,9 @@ Dòng `task-claimed`, `task-started`, `task-ended` là một việc đi từ lú
 tin, `find-user` là «Tìm trên Zalo», `read-profile` là đọc số của người vừa nhắn. Zalo trả lời bằng một mã số lỗi thì dòng `task-ended`
 kèm `code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
 
+Dòng `friendship` là điều Zalo trả lời về quan hệ với người vừa tìm: ba số `isFriend`, `isRequested`, `isRequesting`, ghi nguyên như
+Zalo trả. Dịch vụ đang hiểu `isRequesting` bằng 1 là sàn đã mời; thư viện không giải nghĩa, lần thử thật của hàng ZL-4 đối chứng.
+
 | Thấy gì trong Hộp thư                   | Nghĩa là                                                                      | Làm gì                                                                                                               |
 | --------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | «Chưa đi: Zalo từ chối tin này.»        | Zalo trả lời không, bằng một mã đã biết chắc là không đi; hiện chưa có mã nào | Đọc `code` của `task-ended`; nhiều tin liền thì ngừng gửi, báo đội                                                   |

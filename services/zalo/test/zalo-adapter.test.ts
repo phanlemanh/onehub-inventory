@@ -573,6 +573,30 @@ describe("what the task table may ask", () => {
     });
   });
 
+  it("logs the three numbers of a friendship as Zalo gave them, and nothing of who it is", async () => {
+    const { connection } = await opened();
+    const out = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    api.findUser.mockResolvedValue(PERSON);
+    api.getFriendRequestStatus.mockResolvedValue({
+      is_friend: 0,
+      is_requested: 0,
+      is_requesting: 1,
+      addFriendPrivacy: 7,
+    });
+    await connection.findUser("0900000001", true);
+    const lines = out.mock.calls.map(([line]) => JSON.parse(String(line)) as object);
+    out.mockRestore();
+    expect(lines).toEqual([
+      {
+        at: expect.any(String),
+        event: "friendship",
+        isFriend: 0,
+        isRequested: 0,
+        isRequesting: 1,
+      },
+    ]);
+  });
+
   it.each([
     `http://s120${PICTURES}/a.jpg`,
     `https://s120${PICTURES}.example.test/a.jpg`,

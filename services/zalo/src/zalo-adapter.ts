@@ -19,6 +19,7 @@ import {
 } from "./adapter.ts";
 import { faultOf, ZaloFault, type Why } from "./fault.ts";
 import type { SessionKey } from "./key-file.ts";
+import { log } from "./log.ts";
 
 type Session = Awaited<ReturnType<Zalo["login"]>>;
 
@@ -114,18 +115,27 @@ function pictureAt(address: unknown): string | undefined {
     : undefined;
 }
 
+const numeric = (value: unknown) => (typeof value === "number" ? value : undefined);
+
 /** What the session is asked for one person. */
 function requests(
   session: Session,
 ): Pick<Connection, "sendText" | "askFriend" | "findUser" | "readProfile"> {
-  /** The library does not say what its two words mean; row ZL-4 checks them with the real Zalo. */
+  /**
+   * The library does not say what its two words mean: read the wrong way round, an owner would be invited twice. The log keeps
+   * the numbers as they came, and the trial of row ZL-4 with the real Zalo reads them there.
+   */
   async function relationTo(user: string): Promise<Relation> {
     try {
       const status = await session.getFriendRequestStatus(user);
       if (!status) return "unknown";
-      if (status.is_friend === 1) return "friend";
-      if (status.is_requesting === 1) return "asked";
-      return status.is_requested === 1 ? "asked-us" : "none";
+      const isFriend = numeric(status.is_friend);
+      const isRequested = numeric(status.is_requested);
+      const isRequesting = numeric(status.is_requesting);
+      log("friendship", { isFriend, isRequested, isRequesting });
+      if (isFriend === 1) return "friend";
+      if (isRequesting === 1) return "asked";
+      return isRequested === 1 ? "asked-us" : "none";
     } catch {
       return "unknown"; // the person was found; only the friendship is not known
     }

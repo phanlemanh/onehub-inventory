@@ -124,12 +124,17 @@ export function ZaloPerson({
   useEffect(() => {
     // An invitation on its way, a colleague's or one's own before the page was opened again: it ends within minutes.
     if (!going || !people) return;
+    // A read that fails is only tried again; one that is answered after this is over starts nothing.
+    let over = false;
     let timer: ReturnType<typeof setTimeout>;
     const again = () => {
-      timer = setTimeout(() => void people.read(contactId).then((ok) => ok && again()), GOING_MS);
+      if (!over) timer = setTimeout(() => void people.read(contactId).then(again), GOING_MS);
     };
     again();
-    return () => clearTimeout(timer);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+    };
   }, [people, contactId, going]);
   useEffect(() => {
     // The button that was pressed is gone: the keyboard goes on from what took its place.
