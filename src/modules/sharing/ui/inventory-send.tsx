@@ -128,7 +128,7 @@ function SendSession({ units, notSendable, unitWord: u, live, children }: Invent
   }, [open, pick.picked]);
 
   // Both take an edited message with them, so the record panel asks before either runs (row NQ-B). The units ticked are
-  // let go only after the answer: «Ở lại» leaves the panel as it was.
+  // let go only after the answer: staying leaves the panel as it was.
   function startSend() {
     leaveOpenRecord(() => {
       setOpening((n) => n + 1);

@@ -1159,7 +1159,7 @@ const HAND_WAITS: readonly (readonly [string, number, string])[] = [
   ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
   ["tests/e2e/settle.spec.ts", 52, ".poll("],
   ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
-  ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 468, "await openPriceSheet(page);"],
+  ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 472, "await openPriceSheet(page);"],
   ["tests/e2e/sua-thong-tin-can.spec.ts", 106, "await page.emulateMedia({ colorScheme });"],
 ];
 
