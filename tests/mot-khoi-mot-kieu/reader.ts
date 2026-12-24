@@ -22,8 +22,10 @@ export interface Reason {
 interface QuestionNames {
   /** Hooks whose first argument says what leaving would drop. */
   leaveHooks: readonly string[];
-  /** Hooks that give `ask(go, leave)`. */
+  /** Hooks that give a function putting the question: `go` first, then what leaving would drop. */
   askHooks: readonly string[];
+  /** The name those hooks give it by. */
+  ask: string;
 }
 
 export interface TypedNames extends QuestionNames {
@@ -615,14 +617,14 @@ function questionArgument(tree: Tree, call: ts.CallExpression, d: QuestionNames)
     e !== undefined &&
     ts.isCallExpression(bare(e)) &&
     d.askHooks.includes(nameOf(tree, (bare(e) as ts.CallExpression).expression));
-  if (ts.isPropertyAccessExpression(callee) && callee.name.text === "ask") {
+  if (ts.isPropertyAccessExpression(callee) && callee.name.text === d.ask) {
     const at = symbolOf(tree, callee.expression)?.valueDeclaration;
     return at && ts.isVariableDeclaration(at) && fromHook(at.initializer) ? 1 : null;
   }
   const at = ts.isIdentifier(callee) ? symbolOf(tree, callee)?.valueDeclaration : undefined;
   return at &&
     ts.isBindingElement(at) &&
-    (at.propertyName ?? at.name).getText() === "ask" &&
+    (at.propertyName ?? at.name).getText() === d.ask &&
     ts.isVariableDeclaration(at.parent.parent) &&
     fromHook(at.parent.parent.initializer)
     ? 1
@@ -979,4 +981,315 @@ function topOf(node: ts.Node): ts.Node {
   let at = node;
   while (at.parent && !ts.isSourceFile(at.parent)) at = at.parent;
   return at;
+}
+
+// ------------------------------------------------------------------------------------------------------- locked buttons
+
+export interface LockedNames {
+  /** Tags that draw a button. */
+  buttons: readonly string[];
+  /** Names that say something is being sent. */
+  busy: readonly string[];
+  reasons: readonly Reason[];
+  debts: readonly { file: string; what: string; row: string }[];
+}
+
+/** Keeps the exceptions of a check: each line excuses one place, and a line left over is itself a problem. */
+class Excuses {
+  readonly listed: string[] = [];
+  readonly counts = { reasons: 0, debts: 0 };
+  private readonly reasons: Reason[];
+  private readonly debts: { file: string; what: string; row: string }[];
+
+  constructor(d: Pick<LockedNames, "reasons" | "debts">) {
+    this.reasons = [...d.reasons];
+    this.debts = [...d.debts];
+  }
+
+  /** Which kind of line excuses this place, or null when none does. */
+  take(file: string, what: string): "reasons" | "debts" | null {
+    for (const kind of ["reasons", "debts"] as const) {
+      const list: { file: string; what: string }[] = this[kind];
+      const at = list.findIndex((r) => r.file === file && r.what === what);
+      if (at < 0) continue;
+      const [line] = list.splice(at, 1) as [Reason & { row: string }];
+      this.listed.push(`${file} ${what}: ${kind === "debts" ? `debt of ${line.row}` : line.why}`);
+      return kind;
+    }
+    return null;
+  }
+
+  left(): string[] {
+    return [...this.reasons, ...this.debts].map((r) => `stale exemption: ${r.file} ${r.what}`);
+  }
+}
+
+export function checkLocked(tree: Tree, d: LockedNames): Report {
+  const problems: string[] = [];
+  const excuses = new Excuses(d);
+  const counts = {
+    files: 0,
+    buttons: 0,
+    busy: 0,
+    reasons: 0,
+    debts: 0,
+    handed: 0,
+    handedReasons: 0,
+  };
+  const K = ts.SyntaxKind;
+  const constant = (e: ts.Expression) =>
+    ts.isLiteralExpression(e) ||
+    [K.TrueKeyword, K.FalseKeyword, K.NullKeyword].includes(e.kind) ||
+    (ts.isIdentifier(e) && e.text === "undefined");
+
+  /** Whether an expression says only that something is being sent, down to where its names are declared. */
+  const onlyBusy = (from: ts.Expression, deep = 0): boolean => {
+    const e = bare(from);
+    if (deep > 10) return false;
+    if (constant(e)) return true;
+    if (ts.isConditionalExpression(e))
+      return [e.condition, e.whenTrue, e.whenFalse].every((x) => onlyBusy(x, deep + 1));
+    if (ts.isBinaryExpression(e)) return onlyBusy(e.left, deep + 1) && onlyBusy(e.right, deep + 1);
+    if (ts.isPropertyAccessExpression(e)) return d.busy.includes(e.name.text);
+    if (!ts.isIdentifier(e)) return false;
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    if (
+      at &&
+      ts.isVariableDeclaration(at) &&
+      at.initializer &&
+      !ts.isCallExpression(bare(at.initializer))
+    )
+      return onlyBusy(at.initializer, deep + 1);
+    const name =
+      at && ts.isBindingElement(at) && at.propertyName ? at.propertyName.getText() : e.text;
+    return d.busy.includes(name);
+  };
+  const judge = (file: string, what: string): "reasons" | "debts" | null => {
+    const kind = excuses.take(file, what);
+    if (!kind) problems.push(`button locked by something other than busy: ${file} ${what}`);
+    return kind;
+  };
+
+  for (const [file, source] of tree.files) {
+    if (file.endsWith(".tsx")) counts.files += 1;
+    walk(source, (n) => {
+      if (isTag(n)) {
+        const button = d.buttons.includes(tagName(tree, n));
+        for (const a of n.attributes.properties) {
+          if (!ts.isJsxAttribute(a)) continue;
+          const name = a.name.getText();
+          const locks = button && (name === "disabled" || d.busy.includes(name));
+          if (!locks && (button || !d.busy.includes(name) || /^[a-z]/.test(tagName(tree, n))))
+            continue;
+          const value = attr(n, name);
+          if (!value) continue;
+          const free = value !== true && onlyBusy(value);
+          const text = value === true ? name : textOf(value);
+          if (locks) {
+            counts.buttons += 1;
+            if (free) counts.busy += 1;
+            else {
+              const kind = judge(file, text);
+              if (kind) counts[kind] += 1;
+            }
+          } else {
+            // A dialog or a part that locks its own button by what it is told here.
+            counts.handed += 1;
+            if (!free && judge(file, `${name}={${text}}`)) counts.handedReasons += 1;
+          }
+        }
+        return;
+      }
+      // `{ busy: a || b }`: what a hook tells the button that reads it. A lone name or a text (copy) is left alone.
+      const told =
+        ts.isPropertyAssignment(n) && d.busy.includes(n.name.getText())
+          ? bare(n.initializer)
+          : null;
+      if (
+        told &&
+        (ts.isBinaryExpression(told) ||
+          ts.isPrefixUnaryExpression(told) ||
+          ts.isConditionalExpression(told)) &&
+        !onlyBusy(told)
+      ) {
+        if (judge(file, textOf(n))) counts.handedReasons += 1;
+      }
+    });
+  }
+  problems.push(...excuses.left());
+  return { counts, listed: excuses.listed, problems };
+}
+
+// ---------------------------------------------------------------------------------------------------------------- dates
+
+export interface DateNames {
+  /** The folder of the shared function: dates are written there. */
+  home: string;
+  reasons: readonly Reason[];
+  debts: readonly { file: string; what: string; row: string }[];
+}
+
+const GETTER = /^get(UTC)?(Date|Month|FullYear)$/;
+const CUTS = new Set(["8,10", "5,7", "0,4", "0,10"]);
+const JOINS = new Set(["/", "-", "."]);
+const DAY_OPTIONS = new Set(["day", "month", "year", "dateStyle", "weekday"]);
+
+export function checkDates(tree: Tree, d: DateNames): Report {
+  const problems: string[] = [];
+  const excuses = new Excuses(d);
+  const counts = { files: 0, found: 0, reasons: 0, debts: 0 };
+
+  const initOf = (e: ts.Expression): ts.Expression | undefined => {
+    if (!ts.isIdentifier(e)) return undefined;
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    return at && ts.isVariableDeclaration(at) ? at.initializer : undefined;
+  };
+  const method = (e: ts.Expression) =>
+    ts.isCallExpression(e) && ts.isPropertyAccessExpression(e.expression)
+      ? { name: e.expression.name.text, on: e.expression.expression, args: e.arguments }
+      : undefined;
+  const isSplit = (from: ts.Expression, deep = 0): boolean => {
+    const e = bare(from);
+    if (deep > 8) return false;
+    const m = method(e);
+    if (m) {
+      const by = m.args[0];
+      if (m.name === "split") return Boolean(by && ts.isStringLiteral(by) && by.text === "-");
+      return isSplit(m.on, deep + 1);
+    }
+    const init = initOf(e);
+    return Boolean(init && isSplit(init, deep + 1));
+  };
+  const isCut = (e: ts.Expression) => {
+    const m = method(e);
+    return Boolean(
+      m && /^(slice|substring)$/.test(m.name) && CUTS.has(m.args.map((a) => a.getText()).join(",")),
+    );
+  };
+  /** Whether an expression is the day, the month or the year of a date. */
+  const isPiece = (from: ts.Expression, deep = 0): boolean => {
+    const e = bare(from);
+    if (deep > 8) return false;
+    const again = (x: ts.Expression) => isPiece(x, deep + 1);
+    if (isCut(e)) return true;
+    const m = method(e);
+    if (m) return GETTER.test(m.name) || again(m.on);
+    if (ts.isCallExpression(e)) return e.arguments.some(again);
+    if (ts.isBinaryExpression(e)) return again(e.left) || again(e.right);
+    if (ts.isTemplateExpression(e)) return e.templateSpans.some((s) => again(s.expression));
+    if (ts.isElementAccessExpression(e)) return isSplit(e.expression);
+    if (!ts.isIdentifier(e)) return false;
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    if (at && ts.isBindingElement(at) && ts.isArrayBindingPattern(at.parent)) {
+      const owner = at.parent.parent;
+      return (
+        ts.isVariableDeclaration(owner) && Boolean(owner.initializer && isSplit(owner.initializer))
+      );
+    }
+    const init = initOf(e);
+    return Boolean(init && again(init));
+  };
+  const joins = (n: ts.Node): boolean => {
+    if (ts.isTemplateExpression(n))
+      return n.templateSpans.some(
+        (s, i) =>
+          JOINS.has(s.literal.text) &&
+          isPiece(s.expression) &&
+          n.templateSpans[i + 1] !== undefined &&
+          isPiece(n.templateSpans[i + 1]!.expression),
+      );
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      // a + "/" + b
+      const left = bare(n.left);
+      return (
+        ts.isBinaryExpression(left) &&
+        ts.isStringLiteral(left.right) &&
+        JOINS.has(left.right.text) &&
+        isPiece(n.right) &&
+        isPiece(
+          ts.isBinaryExpression(left.left) && !isPiece(left.left) ? left.left.right : left.left,
+        )
+      );
+    }
+    const m = ts.isCallExpression(n) ? method(n) : undefined;
+    const by = m?.args[0];
+    if (!m || m.name !== "join" || !by || !ts.isStringLiteral(by) || !JOINS.has(by.text))
+      return false;
+    let list = bare(m.on);
+    for (let inner = method(list); inner && !isSplit(list); inner = method(list))
+      list = bare(inner.on);
+    list = initOf(list) ?? list;
+    return (
+      isSplit(list) ||
+      (ts.isArrayLiteralExpression(list) && list.elements.filter((x) => isPiece(x)).length > 1)
+    );
+  };
+  const formats = (n: ts.Node): boolean => {
+    if (!ts.isPropertyAccessExpression(n)) return false;
+    if (n.name.text === "toLocaleDateString") return true;
+    if (n.name.text === "DateTimeFormat") return n.expression.getText() === "Intl";
+    if (n.name.text !== "toLocaleString" || !ts.isCallExpression(n.parent)) return false;
+    const on = bare(n.expression);
+    const options = n.parent.arguments[1];
+    return (
+      (ts.isNewExpression(on) && on.expression.getText() === "Date") ||
+      Boolean(
+        options &&
+        ts.isObjectLiteralExpression(options) &&
+        options.properties.some((p) => p.name && DAY_OPTIONS.has(p.name.getText())),
+      )
+    );
+  };
+  /** The parts of a shown expression that are a whole date cut from its text. */
+  const shown = (from: ts.Expression, deep = 0): ts.Expression[] => {
+    const e = bare(from);
+    if (deep > 8) return [];
+    const again = (...es: ts.Expression[]) => es.flatMap((x) => shown(x, deep + 1));
+    if (ts.isConditionalExpression(e)) return again(e.whenTrue, e.whenFalse);
+    if (ts.isBinaryExpression(e)) {
+      if (e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return again(e.right);
+      return [
+        ts.SyntaxKind.PlusToken,
+        ts.SyntaxKind.BarBarToken,
+        ts.SyntaxKind.QuestionQuestionToken,
+      ].includes(e.operatorToken.kind)
+        ? again(e.left, e.right)
+        : [];
+    }
+    if (ts.isTemplateExpression(e)) return again(...e.templateSpans.map((s) => s.expression));
+    if (ts.isElementAccessExpression(e)) {
+      const m = method(bare(e.expression));
+      const by = m?.args[0];
+      return m?.name === "split" && by && ts.isStringLiteral(by) && by.text === "T" ? [e] : [];
+    }
+    if (isCut(e)) return [e];
+    const init = initOf(e);
+    return init && shown(init, deep + 1).length > 0 ? [e] : [];
+  };
+
+  const judge = (node: ts.Node) => {
+    const file = pathOf(node);
+    const what = textOf(node);
+    counts.found += 1;
+    const kind = excuses.take(file, what);
+    if (kind) counts[kind] += 1;
+    else problems.push(`date written outside the shared function: ${file}:${lineOf(node)}`);
+  };
+  for (const [file, source] of tree.files) {
+    counts.files += 1;
+    if (file.startsWith(d.home)) continue;
+    const see = (n: ts.Node) => {
+      if (joins(n) || formats(n)) return judge(n);
+      if (
+        ts.isJsxExpression(n) &&
+        n.expression &&
+        (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))
+      )
+        for (const part of shown(n.expression)) judge(part);
+      ts.forEachChild(n, see);
+    };
+    see(source);
+  }
+  problems.push(...excuses.left());
+  return { counts, listed: excuses.listed, problems };
 }

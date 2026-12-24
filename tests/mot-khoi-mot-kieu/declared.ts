@@ -4,7 +4,7 @@
 // Two kinds of exception, kept apart: a REASON stays, a DEBT is repaid by the row it names. The number of debts is
 // pinned: a new one shows in the change that adds it. Every line was written by the machine; the owner reads them all at
 // the evidence gate.
-import type { OpenerNames, TypedNames } from "./reader";
+import type { DateNames, LockedNames, OpenerNames, TypedNames } from "./reader";
 
 export type CheckName = "typed" | "openers" | "locked" | "dates" | "head";
 
@@ -123,9 +123,157 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     what: "closeRecordAddress",
     why: "the listing was just removed: there is no record left to keep",
   },
+  {
+    check: "locked",
+    file: "src/components/candidate/record-panel.tsx",
+    what: "previous === undefined",
+    why: "the first record of the list: there is none before it",
+  },
+  {
+    check: "locked",
+    file: "src/components/candidate/record-panel.tsx",
+    what: "next === undefined",
+    why: "the last record of the list: there is none after it",
+  },
+  {
+    check: "locked",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: 'load.kind !== "ready"',
+    why: "the fees are still loading, or did not load; the part says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "revealing",
+    why: "busy under another name: the numbers are being fetched",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "agentsLoading",
+    why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/paste-add-dialog.tsx",
+    what: "list.loading",
+    why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/read-from-file.tsx",
+    what: "s.overLimit",
+    why: "a sheet over the row limit cannot be read; the line under it says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/save-view-buttons.tsx",
+    what: "busy || !view",
+    why: "drawn only once the open view was changed; without a view there is nothing to save",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/copy-panel.tsx",
+    what: "units.length === 0 || over > 0",
+    why: "no unit left, or over the limit: the panel shows the number and says the limit",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/copy-panel.tsx",
+    what: "got === undefined",
+    why: "the photos are being prepared; the button says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/send-strip.tsx",
+    what: "!pick.canSend",
+    why: "over the limit, or no ticked unit can be sent; the strip says which",
+  },
+  {
+    check: "locked",
+    file: "src/modules/workspace/ui/today-screen.tsx",
+    what: "!online || calling !== null",
+    why: "no network, or a call is open; the button's words change",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/call-missing.tsx",
+    what: "locked",
+    why: "the outcome chosen only records the call; a sentence above says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/call-missing.tsx",
+    what: "locked",
+    why: "the same, for «type another»",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/claim.tsx",
+    what: "sending",
+    why: "busy under another name: the claim is being sent",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/keeper-change.tsx",
+    what: 'busy={busy || choices === "loading"}',
+    why: "a dialog's button: the people to choose from are still loading",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/report-unit-error.tsx",
+    what: "busy={sending}",
+    why: "a dialog's button, busy under another name",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/use-listing-cell-edit.tsx",
+    what: "busy={applying}",
+    why: "a dialog's button, busy under another name",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/read-file.ts",
+    what: "`${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`",
+    why: "reads a date cell of a file into the form the rules take; not shown",
+  },
+  {
+    check: "dates",
+    file: "src/modules/listings/ui/cell-edit-copy.ts",
+    what: "`${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`",
+    why: "the value a field starts from, in the form a person types it",
+  },
+  {
+    check: "dates",
+    file: "src/modules/listings/ui/listing-cell-edit.tsx",
+    what: "Intl.DateTimeFormat",
+    why: "works out today's day in Vietnam; not shown",
+  },
 ];
 
-export const DEBTS: readonly { check: CheckName; file: string; what: string; row: "NQ-C" }[] = [];
+export const DEBTS: readonly { check: CheckName; file: string; what: string; row: "NQ-C" }[] = [
+  {
+    check: "dates",
+    file: "src/modules/identity/admin-log.ts",
+    what: 'iso.slice(0, 10).split("-").reverse().join("/")',
+    row: "NQ-C",
+  },
+  {
+    check: "dates",
+    file: "src/modules/contacts/ui/contacts-copy.ts",
+    what: "` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}`",
+    row: "NQ-C",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "r.createdAt.slice(0, 10)",
+    row: "NQ-C",
+  },
+];
+
+/** Task 7 of the plan adds the two buttons at a screen's head, which makes the five of the contract. */
+export const DEBT_COUNT = 3;
 
 export const reasonsOf = (check: CheckName) => REASONS.filter((r) => r.check === check);
 export const debtsOf = (check: CheckName) => DEBTS.filter((r) => r.check === check);
@@ -153,6 +301,7 @@ export const TYPED: TypedNames = {
   dialogs: [{ tag: "FormDialog", off: "askBeforeDiscard" }],
   leaveHooks: ["useRecordLeave"],
   askHooks: ["useRecordAsk", "useLeaveAsk"],
+  ask: "ask",
   dirty: "dirty",
   // Fields whose text lives in another file: which file holds it, and as what. The unit draft catches every key typed in
   // its body, so its lines name no text.
@@ -206,5 +355,19 @@ export const OPENERS: OpenerNames = {
   params: ["record", "them", "gui"],
   leaveHooks: TYPED.leaveHooks,
   askHooks: TYPED.askHooks,
+  ask: TYPED.ask,
   reasons: reasonsOf("openers"),
+};
+
+export const LOCKED: LockedNames = {
+  buttons: ["Button", "button", "AlertDialogAction", "AlertDialogCancel"],
+  busy: ["busy", "saving", "writing", "switching"],
+  reasons: reasonsOf("locked"),
+  debts: debtsOf("locked"),
+};
+
+export const DATES: DateNames = {
+  home: "src/lib/format/",
+  reasons: reasonsOf("dates"),
+  debts: debtsOf("dates"),
 };
