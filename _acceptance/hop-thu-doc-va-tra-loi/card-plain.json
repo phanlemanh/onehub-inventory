@@ -23,7 +23,7 @@
   },
   {
    "id": "AC-8",
-   "p": "Sẽ nói rõ khi sàn chưa nối Zalo, mất kết nối, hết phiên hay đổi số, và chỉ tới người xử lý được. Chữ đang viết không mất."
+   "p": "Sẽ nói rõ khi sàn chưa nối Zalo, mất kết nối, hết phiên hay đổi số, và chỉ tới người xử lý được. Lúc chưa gửi được thì một dòng lý do đứng thay nút. Chữ đang viết không mất."
   },
   {
    "id": "AC-9",
@@ -123,7 +123,7 @@
   },
   {
    "i": 11,
-   "p": "Đủ bảy cách bấm phím ở ô viết."
+   "p": "Đủ tám cách bấm phím ở ô viết."
   },
   {
    "i": 12,

@@ -39,7 +39,7 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   When D mở Hộp thư; gõ tên A hay mã căn của A ở ô tìm rồi bấm «Tìm trên Zalo»; tìm một số không có Zalo; tìm một chủ nhà có Zalo mà chưa nhắn bao giờ; việc tìm bị từ chối, không ai nhận, hay không rõ kết quả; gõ mã một căn E giữ; số ấy nằm ở hai liên hệ; người Zalo ấy đã gắn với B; số của A
   bị sửa sau khi đã gắn · Then trước khi tìm không ai trong sàn thấy tin ấy, nhưng Hộp thư của mọi Đầu chủ trong sàn có một dòng «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».», không kèm số đếm, tên, số hay nội dung; dòng tắt khi sàn không còn tin nào đang giữ, và tin giữ ở sàn khác không làm nó hiện; tìm đúng thì cuộc của A hiện ra kèm mọi tin đã giữ, tin sau tự vào; không có Zalo
   thì màn nói rõ; hai liên hệ một số thì không tự gắn; đã gắn với B thì cuộc không bị kéo sang A và màn nói rõ; số bị sửa thì cuộc đọc được mà khoá gửi tới khi tìm
-  lại. Ô tìm chỉ khớp tên và mã căn của căn mình giữ: gõ mã căn E giữ ra 0 cuộc và 0 chủ nhà. Mỗi lần bấm tra đúng một số, mỗi kết cục của lần tìm có một câu; chủ nhà có Zalo mà chưa nhắn thì màn nói đã thấy, và hàng này chưa cho nhắn trước. Cả sàn có 100 lượt tìm một ngày khi chưa ai đặt số khác; hết lượt thì mọi nút «Tìm trên Zalo», kể cả nút trong cuộc đang khoá gửi, tắt kèm câu lý do và không có lần tra nào. Tin chưa nhận ra ai quá 30 ngày không ai đọc được nữa.
+  lại. Ô tìm chỉ khớp tên và mã căn của căn mình giữ: gõ mã căn E giữ ra 0 cuộc và 0 chủ nhà. Mỗi lần bấm tra đúng một số, mỗi kết cục của lần tìm có một câu; chủ nhà có Zalo mà chưa nhắn thì màn nói đã thấy, và hàng này chưa cho nhắn trước. Cả sàn có 100 lượt tìm một ngày khi chưa ai đặt số khác; hết lượt thì mọi chỗ của nút «Tìm trên Zalo», kể cả trong cuộc đang khoá gửi, là một dòng chữ nói lý do, không có nút mờ, và không có lần tra nào. Tin chưa nhận ra ai quá 30 ngày không ai đọc được nữa.
 - **AC-3 — Chỉ thấy cuộc của chủ nhà có căn mình giữ; tin của sàn này không tới sàn khác (SP-1).** (cross-layer) Given bốn vai của S, D giữ căn của A, và Đầu
   chủ của sàn khác · When mỗi người mở màn, gọi từng cửa, đọc và ghi từng bảng dưới vai API; căn của A chuyển sang E; A bị gỡ khỏi căn; căn bị xoá; D bị khoá và bàn giao
   cho E; mỗi việc ấy xảy ra lúc D đang viết, và ngay sau khi D bấm «Gửi» mà dịch vụ chưa nhận · Then chỉ D thấy và làm được trên cuộc của A; ba vai kia «Không đủ quyền»,
@@ -47,8 +47,8 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   nói rõ lý do. Chủ nhà bị gỡ khỏi mọi căn thì cuộc ở lại sàn, không ai thấy, gắn lại thì hiện lại đủ.
   Hàm đọc kết cục của một việc chỉ trả kết cục và giờ, dưới quyền của người đọc: người sàn khác và người không được xem số của liên hệ ấy đều không đọc được.
 - **AC-4 — Mỗi tin là một lần bấm của một người (SP-3).** (cross-layer) Given cuộc của A đang mở · When D viết rồi bấm «Gửi»; bấm hai lần liền; trình
-  duyệt gọi lại đúng lần gửi ấy; D bấm Enter, bấm Shift+Enter, và bấm Enter để chốt một chữ đang gõ dở dấu; D bấm Enter ở ngăn ghi chú, và lúc nút «Gửi» đang tắt; trên điện thoại D bấm phím xuống dòng; A nhắn tới, D không làm gì trong 10 phút · Then mỗi lần bấm ra đúng một lời gọi gửi ở Zalo giả, tới đúng A, đúng
-  từng chữ, không kèm tên D; «Đã chuyển» trong 15 giây kèm tên D và giờ trên màn; Enter trên máy tính là một lần bấm gửi, còn Shift+Enter, Enter lúc đang ghép dấu và phím xuống dòng trên điện thoại không gửi gì; Enter làm đúng việc của nút đang hiện: ở ngăn ghi chú thì lưu ghi chú, nút đang tắt thì không làm gì và chữ còn nguyên; 10 phút ấy có 0 lời gọi gửi. Cơ sở
+  duyệt gọi lại đúng lần gửi ấy; D bấm Enter, bấm Shift+Enter, và bấm Enter để chốt một chữ đang gõ dở dấu; D bấm Enter ở ngăn ghi chú, lúc chưa gửi được, và lúc tin trống hay quá dài; trên điện thoại D bấm phím xuống dòng; A nhắn tới, D không làm gì trong 10 phút · Then mỗi lần bấm ra đúng một lời gọi gửi ở Zalo giả, tới đúng A, đúng
+  từng chữ, không kèm tên D; «Đã chuyển» trong 15 giây kèm tên D và giờ trên màn; Enter trên máy tính là một lần bấm gửi, còn Shift+Enter, Enter lúc đang ghép dấu và phím xuống dòng trên điện thoại không gửi gì; Enter làm đúng việc của nút đang hiện: ở ngăn ghi chú thì lưu ghi chú, chưa gửi được thì không làm gì; tin trống hay quá dài thì bấm «Gửi» vẫn được, màn nói thiếu gì và không gửi; ca nào chữ cũng còn nguyên; 10 phút ấy có 0 lời gọi gửi. Cơ sở
   dữ liệu từ chối tin đi không có người bấm hay mang tên người khác, và việc gửi tới hai người. Cửa không nhận danh sách người nhận, không nhận nhóm.
 - **AC-5 — Không đi thì nói rõ, và không bao giờ tự gửi lại.** (cross-layer) Given D vừa bấm «Gửi» · When Zalo từ chối; Zalo trả lỗi máy chủ hay câu không đọc được;
   Zalo im; không dịch vụ nào nhận việc trong 60 giây; dịch vụ chết trước khi nhận, sau khi nhận mà chưa gọi, sau khi gọi mà chưa báo; lời cho làm bị mất, một lần và
@@ -64,8 +64,8 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   được; chuỗi ấy không có trong câu trả lời nào cho dịch vụ, lời gọi nào ở Zalo giả, hay trang khách; việc tạo thẳng bị từ chối; chuyển qua lại giữa
   «Trả lời» và «Ghi chú nội bộ» không đưa chữ của bên này vào nút của bên kia.
 - **AC-8 — Chưa nối, mất kết nối, hết phiên, đổi số.** (cross-layer) Given D ở Hộp thư, không phải Quản trị sàn · When sàn chưa nối hay đã ngắt Zalo; mất kết nối; hết phiên;
-  sàn vừa nối sang một số khác, chưa ai nhắn · Then chưa nối: màn nói rõ và nêu tên Quản trị sàn nối được, lịch sử cũ vẫn đọc được; mất kết nối và hết phiên: nút «Gửi»
-  và «Tìm trên Zalo» tắt kèm câu lý do, chữ đang viết còn nguyên và gửi được khi nối lại, ghi chú vẫn lưu được; số khác: cuộc cũ đọc được, không gửi được ngay từ lúc nối xong, và không tin
+  sàn vừa nối sang một số khác, chưa ai nhắn · Then chưa nối: màn nói rõ và nêu tên Quản trị sàn nối được, lịch sử cũ vẫn đọc được; mất kết nối và hết phiên: chỗ của nút «Gửi»
+  và «Tìm trên Zalo» là dòng chữ nói lý do, không có nút mờ, chữ đang viết còn nguyên và gửi được khi nối lại, ghi chú vẫn lưu được; số khác: cuộc cũ đọc được, không gửi được ngay từ lúc nối xong, và không tin
   nào của số mới vào nhầm cuộc cũ. D không đọc được ảnh mã, tên tài khoản Zalo hay email của Quản trị sàn.
 - **AC-9 — Dữ liệu cá nhân và phần dịch vụ chạm tới.** (cross-layer) Given chuỗi đánh dấu trong tin, số và tên trên Zalo · When chạy trọn vòng, kể cả nhánh
   lỗi; Trưởng nhóm gộp A vào một liên hệ khác; Trưởng nhóm xoá dữ liệu cá nhân của A, rồi dịch vụ nối lại và Zalo giả trả tin cũ của A; dịch vụ chết ngay sau khi D đặt một việc tra ·
@@ -101,7 +101,7 @@ Quét bằng morphological-scan (entity-feature cho cuộc trò chuyện, test-m
 - Trục chỗ dữ liệu có thể lộ: cơ sở dữ liệu | lời gọi | nhật ký | tệp | trang khách | sàn khác → AC-9 ×4 | AC-7 | AC-3.
 - Trục khổ × trạng thái × sáng tối → AC-10.
 - Trục căn hiện cạnh cuộc: mình giữ | người khác giữ | vừa đổi giá | vừa bị gỡ | cột, dải → AC-12.
-- Trục phím gửi: nút | Enter | Shift+Enter | đang ghép dấu | phím điện thoại | ngăn ghi chú | nút đang tắt → AC-4.
+- Trục phím gửi: nút | Enter | Shift+Enter | đang ghép dấu | phím điện thoại | ngăn ghi chú | chưa gửi được | tin trống, quá dài → AC-4.
 - Trục dòng báo tin đang giữ: chưa có | có | tìm ra một, còn một | tìm ra hết | quá 30 ngày | của sàn khác → AC-2.
 - Trục kết cục của lần tìm: thấy, có tin | thấy, chưa nhắn | không có Zalo | đã gắn người khác | bị từ chối | không ai nhận | không rõ | hết lượt → AC-2.
 - Trục Zalo: giả | thật → AC-1–AC-9 | AC-11. [CE chưa kiểm chứng: hành vi của Zalo giả lấy từ mã nguồn thư viện; AC-11 đối chứng các điều chính]
@@ -141,5 +141,7 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 - Việc của chủ kho trước Cổng Bằng chứng: cho lời về câu SP-3 ở Hỏi-6, một câu chung cho ZL-2 và ZL-4; có lời trên đúng câu chữ thì máy mới soạn, chủ kho gộp (nên cùng lúc duyệt); một lần thử thật khoảng 10 phút (AC-11), cần một số Zalo thứ hai.
 - Tiêu chí viết theo lối khuyên. Chọn khác thì máy sửa trước khi dựng: Hỏi-2 lối khác đổi AC-2.
 - Số 100 lượt tìm một ngày theo lời khuyên ở câu hỏi về số lượt của ZL-4; chủ kho chọn số khác ở cổng ấy thì hàng này theo.
+- Hộp thư có địa chỉ mở thẳng một cuộc theo mã liên hệ, đo cùng AC-12; người không đọc được thì thấy như không có cuộc nào. Giao thức 3.2 tách «hết phiên» khỏi «không nối» (AC-8).
+  Cửa hỏi «có đọc được cuộc nào không» và chỗ mời trong Hộp thư không thuộc hàng này.
 - Migration 072, số giám sát giữ. `nav.ts` sửa sau khi DT-11 vào nhánh chính.
 - Thứ tự đưa lên bản chạy: sản phẩm trước, dịch vụ sau (giao thức, mục 6). Dịch vụ bản cũ chạy với sản phẩm bản mới thì Hộp thư đọc được, gửi ra «Chưa đi».

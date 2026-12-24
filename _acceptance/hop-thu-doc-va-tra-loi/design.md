@@ -23,7 +23,7 @@ Tin Zalo không kèm số điện thoại, chỉ kèm mã người dùng. Hai l�
 2. **Đầu chủ tìm.** Zalo giấu số thì tin được giữ, không hiện cho ai. Hộp thư của mọi Đầu chủ trong sàn chỉ nói một câu: «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».» Đầu chủ gõ tên hay mã căn ở ô tìm của Hộp thư, chọn một chủ nhà của căn mình giữ rồi bấm «Tìm trên Zalo»;
    dịch vụ tra đúng số ấy trên Zalo. Khớp thì cuộc hiện ra kèm mọi tin đã giữ. Mỗi lần bấm tra một số.
 
-Người Zalo đã gắn với một liên hệ thì lần tìm khác không kéo cuộc đi: màn nói «Người này đang ở cuộc trò chuyện của một liên hệ khác. Nhờ Trưởng nhóm gộp
+Người Zalo đã gắn với một liên hệ thì lần tìm khác không kéo cuộc đi: màn nói «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp
 hai liên hệ.» Một số nằm ở hai liên hệ thì máy không tự gắn. Số của liên hệ bị sửa thì cuộc còn đọc được mà khoá gửi tới khi «Tìm trên Zalo» bằng số mới.
 
 Tin chưa nhận ra ai được giữ 30 ngày rồi xoá (Hỏi-2). Cuộc của người chưa từng là chủ nhà trong sàn cũng theo hạn ấy. Chủ nhà không còn căn nào thì cuộc ở lại sàn,
@@ -31,7 +31,7 @@ chưa ai thấy cho tới ZL-3; gắn lại vào căn thì hiện lại. Kho kh�
 
 **Dòng báo không mở thêm quyền nào.** Hàm nhận báo cáo của dịch vụ vốn ghi cả dòng kênh lẫn cuộc trò chuyện. Trong cùng lần ghi ấy nó đặt một mốc ở dòng kênh: giờ hết hạn của tin
 giữ muộn nhất thuộc tài khoản đang nối, trống khi không còn cuộc nào chưa nhận ra; gắn cuộc hay đổi tài khoản thì tính lại. Cửa hẹp trả trạng thái kết nối (mục Mô hình) trả thêm
-một giá trị có hay không. Không ai đọc được cuộc đang giữ. Khách hay người lạ nhắn tới cũng làm dòng ấy hiện, tới 30 ngày. Lúc «Tìm trên Zalo» đang tắt vì chưa nối, mất kết nối
+một giá trị có hay không. Không ai đọc được cuộc đang giữ. Khách hay người lạ nhắn tới cũng làm dòng ấy hiện, tới 30 ngày. Lúc chưa tìm được vì chưa nối, mất kết nối
 hay hết phiên thì dòng ẩn, nối lại thì hiện lại.
 Chưa kiểm với Zalo thật: Zalo cho thấy số trong trường hợp nào. AC-11 trả lời; lối 2 chạy được trong cả hai trường hợp.
 
@@ -115,7 +115,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 - Biên: chủ nhà đã nhắn mà không thấy → gõ tên hay mã căn ở ô tìm → «Tìm trên Zalo» → tin đã giữ hiện ra; căn vừa bàn giao cho người khác lúc đang viết →
   không gửi, nói rõ căn không còn do mình giữ; đã bấm «Gửi» mà dịch vụ chưa nhận thì cũng không đi.
 - Lỗi & quay lại: Zalo từ chối → «Chưa đi», «Gửi lại»; không có trả lời → «Chưa rõ đã đi chưa», nhắc xem điện thoại trước; mất kết nối hay
-  hết phiên → nút «Gửi» tắt, phần đang viết còn nguyên, câu báo chỉ tới Quản trị sàn.
+  hết phiên → chỗ nút «Gửi» là dòng «Chưa gửi được lúc này.», phần đang viết còn nguyên, câu báo chỉ tới Quản trị sàn.
 
 ### 2. Kiểm kê màn
 
@@ -148,14 +148,15 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-found-silent | inbox | «Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Người ấy còn trong kết quả tìm, không còn nút tìm | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-find-failed | inbox | «Chưa tìm được:» kèm một trong bốn lý do: «Zalo từ chối lần tìm này.» · «Zalo của sàn đang mất kết nối.» · «Các việc trước chưa xong.» · «Zalo không trả lời.» | Tìm lại sau |
 | ST-inbox-not-found | inbox | «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Gọi điện, hoặc chọn số khác |
-| ST-inbox-attached | inbox | «Người này đang ở cuộc trò chuyện của một liên hệ khác. Nhờ Trưởng nhóm gộp hai liên hệ.» | Nhờ Trưởng nhóm |
-| ST-inbox-day-full | inbox | «Hôm nay sàn đã hết lượt tìm trên Zalo.» Mọi nút «Tìm trên Zalo» tắt. Cuộc khác vẫn gửi được; cuộc đang khoá vì đổi số thì thêm «Mai tìm lại rồi nhắn.» | Gọi điện, hoặc tìm lại ngày mai |
+| ST-inbox-attached | inbox | «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.» | Nhờ Trưởng nhóm |
+| ST-inbox-day-full | inbox | «Hôm nay sàn đã hết lượt tìm trên Zalo.» Câu này đứng thay mọi nút «Tìm trên Zalo». Cuộc khác vẫn gửi được; cuộc đang khoá vì đổi số thì thêm «Mai tìm lại rồi nhắn.» | Gọi điện, hoặc tìm lại ngày mai |
 | ST-inbox-number-changed | inbox | «Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.» Đọc được, chưa gửi được | «Tìm trên Zalo» |
 | ST-inbox-no-longer-mine | inbox | «Bạn không còn giữ căn của chủ nhà này.» Tên, tin, ghi chú và căn mất khỏi màn; chỉ phần đang viết còn để chép | Về danh sách |
 | ST-inbox-not-connected-history | inbox | Như chưa nối, câu báo nằm trên danh sách; cuộc cũ đọc được, không gửi được | Nhờ Quản trị sàn |
 | ST-inbox-offline | inbox | Câu của kho khi mất mạng, phần đang viết còn nguyên | «Thử lại» |
 | ST-inbox-error | inbox | Lời báo lỗi của kho | «Thử lại» |
-| ST-inbox-too-long | inbox | «Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.» Nút «Gửi» tắt | Rút bớt |
+| ST-inbox-too-long | inbox | Bấm «Gửi» thì hiện «Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.» | Rút bớt |
+| ST-inbox-blank-draft | inbox | Bấm «Gửi» lúc chưa viết gì thì hiện «Viết tin trước khi gửi.» | Viết |
 | ST-inbox-unit-blank | inbox | Ở cột căn: «Chưa có giá», «Chưa xác nhận» | Mở hồ sơ căn |
 | ST-inbox-long-text | inbox | Tin dài xuống dòng, tên dài cắt gọn có cách đọc đủ | Đọc |
 | ST-inbox-forbidden | inbox | «Không đủ quyền» của kho | Về trang đầu |
@@ -163,12 +164,17 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 
 ### 4. Hành vi
 
-- Gửi bằng nút «Gửi»; trên máy tính Enter cũng là gửi, Shift+Enter là xuống dòng, như Zalo. Bộ gõ đang ghép chữ thì Enter chỉ chốt chữ, kể cả ở Safari. Enter làm đúng việc của nút đang hiện: ở ngăn ghi chú thì lưu ghi chú, nút đang tắt thì không làm gì. Trên điện thoại phím
+- Gửi bằng nút «Gửi»; trên máy tính Enter cũng là gửi, Shift+Enter là xuống dòng, như Zalo. Bộ gõ đang ghép chữ thì Enter chỉ chốt chữ, kể cả ở Safari. Enter làm đúng việc của nút đang hiện: ở ngăn ghi chú thì lưu ghi chú, lúc chưa gửi được thì không làm gì.
+- Không có nút mờ (chuẩn nút dùng chung câu 2, `design/behaviors.md`; luật `submit-not-disabled`): việc bị chặn thì một dòng chữ có ổ khoá đứng thay nút; tin trống
+  hay quá dài thì nút vẫn bấm được và màn nói thiếu gì.
+- Trên điện thoại phím
   xuống dòng chỉ xuống dòng, gửi bằng nút.
 - Ba vùng: danh sách, cuộc trò chuyện, cột «Căn của chủ nhà này» (đóng mở được). Hẹp hơn 1280 thì cột thành một dải trên cuộc, bấm vào mở ngăn. Hẹp hơn 768 thì
   danh sách và cuộc trò chuyện là hai bước.
 - «Hộp thư» nằm ngay dưới «Hôm nay» trên dải. Ở điện thoại, thanh đáy của Đầu chủ thêm Hộp thư sau Bảng hàng. «Đã gửi» vẫn ẩn tới ZL-8 như
   hàng 16a đã quyết. Ba vai kia không đổi.
+- Địa chỉ của Hộp thư mang mã liên hệ của cuộc đang mở, không mang số hay tên. Liên hệ có nhiều cuộc thì mở cuộc mới nhất.
+- Chỗ «Tìm trên Zalo» dùng khối «người Zalo» của ZL-4 khi khối ấy có, ở dáng không ảnh: chữ đầu tên và tên trong danh bạ. Chữ chung hai hàng theo bảng của ZL-4.
 - Ô tìm lọc danh sách theo tên hay mã căn, chỉ dò trên căn mình giữ, và cho thấy chủ nhà của căn mình giữ mà chưa có cuộc.
 - Trần 2.000 ký tự; tin trống không gửi được. Bấm hai lần liền chỉ ra một tin.
 - Màn tự hỏi tin mới mỗi 3 giây khi một cuộc đang mở, mỗi 15 giây khi chỉ có danh sách, dừng khi thẻ trình duyệt bị che.

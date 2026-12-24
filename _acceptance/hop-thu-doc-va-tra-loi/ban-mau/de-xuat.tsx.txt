@@ -8,6 +8,7 @@ import {
   ImageIcon,
   ImagePlusIcon,
   ListFilterIcon,
+  LockIcon,
   MessageSquareTextIcon,
   PanelRightIcon,
   PaperclipIcon,
@@ -435,8 +436,16 @@ function Composer({
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const note = mode === "note";
-  const empty = (!draft.trim() && !(card && !note)) || (stop !== undefined && !note);
+  const empty = !draft.trim() && !(card && !note);
+  const locked = stop !== undefined && !note;
+  const [missing, setMissing] = useState(false);
   const unit = t.units.find((u) => u.work) ?? t.units[0];
+  /** The button can always be pressed: with nothing written it says so and sends nothing. */
+  const press = () => {
+    setMissing(empty && !locked);
+    if (empty) box.current?.focus();
+    else onSend();
+  };
   if (t.stranger)
     return (
       <div className="flex flex-col gap-2 border-t bg-background p-3 text-sm">
@@ -567,15 +576,24 @@ function Composer({
               if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
               if (window.matchMedia("(pointer: coarse)").matches) return;
               e.preventDefault();
-              onSend();
+              press();
             }}
             aria-label={note ? "Ghi chú nội bộ" : "Tin nhắn"}
             placeholder={note ? "Ghi cho người trong sàn…" : `Nhắn cho ${t.name}…`}
           />
           <InputGroupAddon align="block-end">
             <span className="min-w-0 flex-1 text-xs font-normal text-muted-foreground">
-              {note ? (
+              {missing && empty ? (
+                <span role="status" className="text-destructive">
+                  {note ? "Viết ghi chú trước khi lưu." : "Viết tin trước khi gửi."}
+                </span>
+              ) : note ? (
                 "Chỉ người trong sàn đọc được."
+              ) : locked ? (
+                <span className="flex items-center gap-1.5">
+                  <LockIcon className="size-3.5 shrink-0" aria-hidden />
+                  Chưa gửi được lúc này.
+                </span>
               ) : (
                 <>
                   Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.
@@ -583,15 +601,16 @@ function Composer({
                 </>
               )}
             </span>
-            <InputGroupButton
-              size="sm"
-              variant={note || empty ? "secondary" : "default"}
-              aria-disabled={empty || undefined}
-              onClick={onSend}
-            >
-              {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
-              {note ? "Lưu ghi chú" : "Gửi"}
-            </InputGroupButton>
+            {locked ? null : (
+              <InputGroupButton
+                size="sm"
+                variant={note || empty ? "secondary" : "default"}
+                onClick={press}
+              >
+                {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
+                {note ? "Lưu ghi chú" : "Gửi"}
+              </InputGroupButton>
+            )}
           </InputGroupAddon>
         </InputGroup>
       </div>
@@ -943,7 +962,13 @@ export function InboxProposal({
                 Chủ nhà chưa có cuộc trò chuyện
               </h2>
               {state === "het-luot" || state === "khong-zalo" ? (
-                <p role="status" className="mx-3 rounded-lg bg-muted px-3 py-2 text-sm">
+                <p
+                  role="status"
+                  className="mx-3 flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+                >
+                  {state === "het-luot" ? (
+                    <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  ) : null}
                   {state === "het-luot"
                     ? "Hôm nay sàn đã hết lượt tìm trên Zalo."
                     : "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."}
@@ -957,14 +982,11 @@ export function InboxProposal({
                       {o.units} · số đuôi {o.tail}
                     </span>
                   </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={state === "het-luot"}
-                    onClick={notDrawn("Tìm trên Zalo")}
-                  >
-                    Tìm trên Zalo
-                  </Button>
+                  {state === "het-luot" ? null : (
+                    <Button size="sm" variant="outline" onClick={notDrawn("Tìm trên Zalo")}>
+                      Tìm trên Zalo
+                    </Button>
+                  )}
                 </div>
               ))}
             </section>
