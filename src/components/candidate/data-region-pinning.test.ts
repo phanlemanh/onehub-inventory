@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { densityFor } from "./column-kind";
-import { columnRoomCh, frozenFirstColumnCapCh, minimumGridCh } from "./data-region";
+import { columnRoomCh, frozenFirstColumnCapCh, minimumGridCh, rowActionsCh } from "./data-region";
 
 describe("frozenFirstColumnCapCh", () => {
   it("a phone: the row numbers, the first column and the «…» take at most 70% of the width", () => {
@@ -71,5 +71,29 @@ describe("minimumGridCh", () => {
 
   it("a grid without row actions keeps its old choice at the same widths", () => {
     expect(densityFor(minimumGridCh(5, 155, false), 160)).toBe("normal");
+  });
+});
+
+// Row DT-11: the grid of the company's own projects in Settings at 1024, on the two machines it was read on. CI (Linux)
+// rounds a digit of the dense text up to 9 px, where the grid came to 655 px in a room of 653 and scrolled sideways.
+describe("rowActionsCh", () => {
+  const WORDS = ["Nối danh mục", "Gỡ nối"];
+  /** The columns the grid drew at 1024: the first by its title and sort button, in px, and the other two in ch. */
+  const drawnPx = (actionsCh: number, chPx: number, firstPx: number) =>
+    firstPx + (4 + 11 + 22 + actionsCh) * chPx;
+
+  it("the buttons' column leaves the grid inside its room at 1024, with a digit of 9 px as on CI", () => {
+    expect(drawnPx(17, 9, 169), "the width CI drew before").toBe(655);
+    expect(drawnPx(rowActionsCh(WORDS), 9, 169)).toBeLessThanOrEqual(653);
+  });
+
+  it("the longest button still fits: its words in Inter, its padding and border, the cell's padding", () => {
+    // «Nối danh mục» at 12.8 px, weight 500, is 84.5 px on macOS and 86 px with every letter rounded.
+    expect(rowActionsCh(WORDS) * 8.93).toBeGreaterThanOrEqual(84.5 + 46);
+    expect(rowActionsCh(WORDS) * 9).toBeGreaterThanOrEqual(86 + 46);
+  });
+
+  it("without buttons the column keeps the width of the «…»", () => {
+    expect(rowActionsCh()).toBe(6);
   });
 });

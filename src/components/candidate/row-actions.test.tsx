@@ -328,7 +328,7 @@ describe("khe-thao-tac-dong", () => {
   });
 
   it("a named button's column is as wide as the longest words, with room for the padding and no more", () => {
-    expect(rowActionsCh(["Nối thử", "Gỡ"])).toBe(12);
+    expect(rowActionsCh(["Nối thử", "Gỡ"])).toBe(11);
   });
 
   it("a grid that names none measures and draws its «…» as before", () => {
