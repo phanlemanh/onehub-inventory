@@ -1,0 +1,1 @@
+The rollback runbook names a second exception: a build from before row 18d (production's a668d8b89) breaks a unit's record once the unit has a KeeperChanged event. Only the history part was run; the rest of the old app on the new database is untested.
