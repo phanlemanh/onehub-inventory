@@ -1,0 +1,176 @@
+{
+ "nguon": "Mini M6-01, 89f019130, 24/12 09:39, bài Review Focus 5 CŨ ở 1440 lặp 20: 16 xanh, 4 đỏ; chỉ giữ các trường bao.mjs đọc",
+ "suites": [
+  {
+   "title": "rf5-doi-chung-k.spec.ts",
+   "specs": [
+    {
+     "title": "Review Focus 5: the keeper changed while the record is open; the next write is refused with the frame's sentence",
+     "tests": [
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "timedOut"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "timedOut"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "timedOut"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "timedOut"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      },
+      {
+       "projectName": "1440",
+       "results": [
+        {
+         "status": "passed"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "suites": []
+  }
+ ]
+}
