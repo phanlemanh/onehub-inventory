@@ -1,0 +1,9 @@
+case: E2-chon-san
+broken: the list marks its first row by itself
+files: src/modules/listings/ui/record-parts/draft-unit-code.tsx
+measured: 3c8bbf89f4aadac5805ba137473910f0f9822bdbbdd4803edee6831a9b1f2a63
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-1 · find a unit by its project and tower --project=1440 --reporter=list
+exit: 1
+pinned: a row is chosen before the person chose
+said: Error: a row is chosen before the person chose
+result: red as pinned

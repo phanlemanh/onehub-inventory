@@ -147,6 +147,8 @@ export async function rereadImportValues(
                 layer,
                 today: today(),
                 choice: NO_CHOICES.values[valueKey(col, k.raw)],
+                // Row NT-J: the shared words came after these imports, so they count as a question then, never a value.
+                sharedWords: false,
               })
             : null;
         if (!field || !cell || cell.mark === "ask" || cell.value === null) {

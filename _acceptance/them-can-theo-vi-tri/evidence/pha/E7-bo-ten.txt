@@ -1,0 +1,9 @@
+case: E7-bo-ten
+broken: the draft does not say who keeps an open unit
+files: src/modules/listings/ui/record-parts/draft-unit.tsx
+measured: 1eefdedbea2c2025831f7005662325d3f6571f6c4aec54a061579600b0892027
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-6 · AC-7 · locked place and who keeps it --project=1440 --reporter=list
+exit: 1
+pinned: nobody is named
+said: Error: nobody is named
+result: red as pinned

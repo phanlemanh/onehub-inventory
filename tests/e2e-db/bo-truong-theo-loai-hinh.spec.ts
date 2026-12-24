@@ -447,8 +447,9 @@ function watchWrites(page: Page): Request[] {
 
 /**
  * Types a code in the draft and waits until the draft chose that one unit (its rows are drawn). A bare low-rise code
- * finds no unit without a project (catalog/resolve.ts, «needs project»): as a person does today, the draft takes it
- * from the near codes of a neighbour in its row, `<unit> · <row> · <complex>`.
+ * chooses no unit by itself without a project (catalog/resolve.ts, «needs project»): the person presses the unit in the
+ * list (row DT-6).
+ * Each line of that list names its project, so a person can tell one code of two projects apart before the press.
  */
 async function chooseInDraft(
   page: Page,
@@ -456,9 +457,8 @@ async function chooseInDraft(
   how: "catalog" | "pending" | "low-rise" = "catalog",
 ): Promise<void> {
   if (how === "low-rise") {
-    const [row, unit] = code.split("-") as [string, string];
-    await codeInput(page).fill(`${row}-${unit === "01" ? "02" : "01"}`);
-    await page.getByRole("option", { name: new RegExp(`^${unit} · ${row} · `) }).click();
+    await codeInput(page).fill(code);
+    await page.getByRole("option").filter({ hasText: code }).first().click();
   } else await codeInput(page).fill(code);
   const row = how === "pending" ? "Listing.unitNumber" : "Listing.buildingName";
   await expect(draftUnit(page).locator(`[data-field="${row}"]`)).toBeVisible();

@@ -1,0 +1,13 @@
+Hai bài canh cho lúc NT-D vào main, thử 23/12 trên 045f9ce51 (nhánh còn NT-D) trong một bản sao rời.
+
+== giữ keepUnitProject và complex_name
+      Tests  2 passed | 20 skipped (22)
+ ✓ tests/db/them-can-theo-vi-tri.db.test.ts > AC-5 · a unit made from its place > a project only a file said is the person's once they add a unit by its place there 6055ms
+ ✓ tests/db/them-can-theo-vi-tri.db.test.ts > AC-5 · a unit made from its place > a waiting unit is found by the phân khu a file gave it 4802ms
+
+== bỏ cả hai
+      Tests  2 failed | 20 skipped (22)
+ × tests/db/them-can-theo-vi-tri.db.test.ts > AC-5 · a unit made from its place > a project only a file said is the person's once they add a unit by its place there 4555ms
+ × tests/db/them-can-theo-vi-tri.db.test.ts > AC-5 · a unit made from its place > a waiting unit is found by the phân khu a file gave it 4349ms
+AssertionError: a phân khu of the company finds nothing: expected [] to deeply equal [ '[MAU] Phố Sao Căn góc (waits)' ]
+AssertionError: an undo of the import would take the project a person chose: expected 'File' to be 'Typed' // Object.is equality

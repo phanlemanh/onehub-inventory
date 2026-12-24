@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bản mẫu DT-11</title>
+<!-- A throwaway prototype for the scope gate: sample data, no server, nothing saved. ?loi=a|b picks the layout. -->
+<style>
+  :root { --p: rgb(2 70 255); --t: rgb(13 15 19); --m: rgb(92 98 110); --l: rgb(217 219 223); --s: rgb(249 250 251); --a: rgb(235 242 255); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 14px/20px Inter, system-ui, sans-serif; color: var(--t); background: white; }
+  button, input { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  nav { background: var(--s); border-right: 1px solid var(--l); padding: 20px 12px; }
+  nav b { display: block; font-size: 12px; font-weight: 500; color: var(--m); padding: 8px 12px; }
+  nav a { display: block; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  nav a.on { background: var(--a); font-weight: 500; }
+  main { padding: 24px 28px; }
+  .crumb { color: var(--m); } .crumb strong { color: var(--t); font-weight: 600; }
+  .why { color: var(--m); margin: 14px 0 18px; }
+  .grid { border: 1px solid var(--l); border-radius: 12px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1.3fr 90px 1.7fr 150px; align-items: center; min-height: 44px; border-top: 1px solid var(--l); padding: 6px 16px; gap: 12px; }
+  .b .row { grid-template-columns: 1fr 1.6fr 1fr 170px; }
+  .row.h { border: 0; background: var(--s); color: var(--m); font-weight: 500; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--m); font-size: 13px; }
+  .btn { height: 32px; padding: 0 12px; border: 1px solid var(--l); border-radius: 8px; background: white; cursor: pointer; justify-self: end; }
+  .btn.p { background: var(--p); border-color: var(--p); color: white; }
+  .btn:focus-visible, input:focus-visible, nav a:focus-visible { outline: 3px solid rgb(2 70 255 / 35%); outline-offset: 1px; }
+  .veil { position: fixed; inset: 0; background: rgb(13 15 19 / 12%); display: grid; place-items: center; padding: 16px; }
+  .dlg { background: white; border-radius: 14px; width: min(440px, 100%); box-shadow: 0 12px 40px rgb(13 15 19 / 18%); }
+  .dlg section { padding: 18px 20px; } .dlg h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+  .dlg p { color: var(--m); margin-top: 4px; }
+  .dlg label { display: block; font-weight: 500; margin: 16px 0 6px; }
+  .dlg input { width: 100%; height: 36px; border: 1px solid var(--l); border-radius: 8px; padding: 0 10px; }
+  .list { border: 1px solid var(--l); border-radius: 10px; margin-top: 4px; padding: 4px; box-shadow: 0 4px 14px rgb(13 15 19 / 8%); }
+  .list small { display: block; padding: 6px 8px 2px; color: var(--m); }
+  .opt { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+  .opt:hover, .opt.on { background: var(--a); }
+  .opt span { color: var(--m); }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; background: var(--s); border-top: 1px solid var(--l); border-radius: 0 0 14px 14px; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--t); color: white; padding: 12px 16px; border-radius: 10px; max-width: calc(100vw - 40px); }
+  @media (max-width: 700px) {
+    .app { grid-template-columns: 1fr; } nav { display: none; } main { padding: 16px; }
+    .row.h { display: none; }
+    .row, .b .row { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; }
+    .row > :nth-child(3) { grid-column: 1; } .row > :nth-child(4) { grid-column: 2; grid-row: 2; }
+    .row:first-of-type { border-top: 0; }
+  }
+</style>
+<div class="app" id="app"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const WARD = { x: "Phường [A]", y: "Phường [B]" };
+  const CAT = [
+    { id: 1, name: "[MAU] Sông Xanh", sub: WARD.x },
+    { id: 2, name: "[MAU] Sông Xanh", sub: WARD.y },
+    { id: 3, name: "[MAU] Sông Xanh Riverside", sub: WARD.x },
+    { id: 4, name: "[MAU] Đồi Gió", sub: "" },
+  ];
+  const start = {
+    loi: q.get("loi") ?? "a",
+    rows: [
+      { name: "[MAU] song xanh", n: 12, to: null, twin: true },
+      { name: "[MAU] Khu Hoa Nắng", n: 5, to: null, twin: false },
+      { name: "[MAU] Đồi Gió GĐ1", n: 31, to: 4, twin: false },
+    ],
+    open: null, kind: null, text: "", pick: null, toast: "", err: false,
+  };
+  let s = start;
+  const set = (next) => { s = { ...s, ...next }; draw(); };
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+  const full = (c) => c.name + (c.sub ? " · " + c.sub : "");
+  const nav = () => ["Nhãn riêng", "Trường riêng", "Từ điển giá trị", "Căn chờ khớp", ...(s.loi === "a" ? ["Dự án chờ khớp"] : []), "Nạp tệp", "Mẫu nhập"]
+    .map((t) => `<a class="${t === (s.loi === "a" ? "Dự án chờ khớp" : "Căn chờ khớp") ? "on" : ""}">${t}</a>`).join("");
+  const layoutA = () => `
+    <div class="crumb">Cài đặt › <strong>Dự án chờ khớp</strong></div>
+    <p class="why">Những dự án sàn tự tạo vì danh mục chung chưa có. Nối một lần thì mọi căn chuyển theo.</p>
+    <div class="grid"><div class="row h"><span>Tên sàn đặt</span><span class="num">Số căn</span><span>Dự án trong danh mục</span><span></span></div>
+    ${s.rows.map((r, i) => { const c = CAT.find((x) => x.id === r.to); return `<div class="row"><span>${r.name}</span><span class="num">${r.n} căn</span>
+      <span>${c ? full(c) : r.twin ? '<span class="hint">Có trong danh mục</span>' : '<span class="hint">—</span>'}</span>
+      <button class="btn" data-open="${i}" data-kind="${c ? "go" : "noi"}">${c ? "Gỡ nối" : "Nối danh mục"}</button></div>`; }).join("")}</div>`;
+  const layoutB = () => `
+    <div class="crumb">Cài đặt › <strong>Căn chờ khớp</strong></div>
+    <p class="why">Những căn sàn có mà danh mục chung chưa có.</p>
+    <div class="grid b"><div class="row h"><span>Mã sàn gõ</span><span>Dự án</span><span>Tình trạng</span><span></span></div>
+    ${["A-0101", "A-0102", "A-0203", "B-0405", "B-0406"].map((code, i) => { const r = s.rows[i < 3 ? 0 : 1]; const c = CAT.find((x) => x.id === r.to);
+      return `<div class="row"><span>${code}</span><span>${c ? full(c) : r.name + ' <span class="hint">· Sàn tự tạo</span>'}</span><span>Chờ khớp</span>
+      ${c ? "<span></span>" : `<button class="btn" data-open="${i < 3 ? 0 : 1}" data-kind="noi">Nối cả dự án</button>`}</div>`; }).join("")}</div>`;
+  const dialog = () => {
+    if (s.open === null) return "";
+    const r = s.rows[s.open];
+    if (s.kind === "go") return `<div class="veil"><div class="dlg" role="dialog" aria-label="Gỡ nối"><section><h2>Gỡ nối ${r.name}?</h2>
+      <p>${r.n} căn về lại dự án của sàn. Căn đã được đổi dự án sau khi nối thì ở nguyên.</p></section>
+      <section class="foot"><button class="btn" data-x>Thôi</button><button class="btn p" data-undo>Gỡ nối</button></section></div></div>`;
+    const near = plain(s.text || r.name).split(" ").slice(0, 2).join(" ");
+    const hits = CAT.filter((c) => plain(c.name).includes(s.text ? plain(s.text) : near));
+    return `<div class="veil"><div class="dlg" role="dialog" aria-label="Nối danh mục"><section><h2>Nối danh mục</h2>
+      <p>${r.n} căn của «${r.name}» sẽ chuyển sang dự án này. Sàn vẫn gõ được tên cũ.</p>
+      <label for="f">Dự án</label><input id="f" value="${s.pick ? full(s.pick) : s.text}" placeholder="Gõ tên dự án" autocomplete="off" />
+      ${s.err ? '<p style="color:rgb(180 30 30)">Chọn một dự án trong danh mục.</p>' : ""}
+      ${s.pick ? "" : `<div class="list"><small>Trong danh mục</small>${hits.map((c) => `<button class="opt" data-pick="${c.id}">${c.name}${c.sub ? `<span> · ${c.sub}</span>` : ""}</button>`).join("") || '<span class="opt hint">Không có dự án nào khớp.</span>'}</div>`}
+      </section><section class="foot"><button class="btn" data-x>Thôi</button><button class="btn p" data-save>Lưu</button></section></div></div>`;
+  };
+  function draw() {
+    document.getElementById("app").innerHTML = `<nav><b>Sàn</b>${nav()}</nav><main>${s.loi === "a" ? layoutA() : layoutB()}</main>${dialog()}${s.toast ? `<div class="toast" role="status">${s.toast}</div>` : ""}`;
+    const f = document.getElementById("f");
+    if (f) { f.oninput = () => set({ text: f.value, pick: null, err: false }); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  }
+  const change = (to) => s.rows.map((r, i) => (i === s.open ? { ...r, to } : r));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const d = b.dataset;
+    if ("open" in d) set({ open: Number(d.open), kind: d.kind, text: "", pick: null, toast: "", err: false });
+    else if ("x" in d) set({ open: null });
+    else if ("pick" in d) set({ pick: CAT.find((c) => c.id === Number(d.pick)), err: false });
+    else if ("save" in d) s.pick ? set({ rows: change(s.pick.id), toast: `Đã nối. ${s.rows[s.open].n} căn chuyển sang ${full(s.pick)}.`, open: null }) : set({ err: true });
+    else if ("undo" in d) set({ rows: change(null), toast: `Đã gỡ. ${s.rows[s.open].n} căn về dự án của sàn.`, open: null });
+  });
+  draw();
+</script>
+</html>
