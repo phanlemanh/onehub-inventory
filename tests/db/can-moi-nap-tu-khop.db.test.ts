@@ -854,13 +854,16 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
 
-  /** A house the file writes under two codes, a batch apart; the project of the second given by `who` between the two. */
+  /**
+   * Two houses the file writes under two codes each, a batch apart; `who` gives the project of the first one's second code
+   * between the two. The other house is there to see that no other row is lost.
+   */
   const givenHalfWay = async (who: Person) => {
     const o = await start(`e3a_${who.toLowerCase()}`);
     await o.load(sheetOf(["LK09-01"], null));
     await o.close("LK09-01");
-    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
-    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const [{ upi }] = (await pairsOf(o, 2)) as [Pair, Pair];
+    const file = sheetOf(["GOC-1", "GOC-2", ...FILL.slice(2), "LK09-01", "LK09-02"]);
     const promised = (await o.preview(file)).createCount;
     expect(promised).toBe(file.rows.length);
     const id = await o.open(file);

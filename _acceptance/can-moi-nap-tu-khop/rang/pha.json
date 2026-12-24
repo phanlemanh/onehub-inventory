@@ -206,6 +206,14 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      leaveFree: awaited,\n",
+  "to": "",
+  "says": "the known limit of CompanyAdmin is another one now",
+  "case": "known limit"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "matchPendingIn(c, { ids: kept }, \"taken\")",
   "to": "matchPendingIn(c, { ids: kept }, \"second-offer\")",
