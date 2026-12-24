@@ -154,7 +154,7 @@ Ghép với các nguồn khác:
   Không viết hàm thứ hai cho cùng sự kiện, chỉ thêm vào hai hàm sẵn có:
   - `messaging_follow_contact` nghe thêm lúc một liên hệ bị xoá khỏi sàn, và khoá cuộc của người ấy như khi bỏ số. Không ai mất gì: liên hệ còn là chủ một căn thì sản phẩm không cho xoá, nên lúc ấy không còn ai đọc cuộc đó.
     Dòng theo liên hệ của hàng này cũng do chính hàm ấy chăm.
-  - `messaging_attach`, khi có người bấm tìm, chuyển cuộc sang liên hệ đang tìm nếu liên hệ kia đã bị xoá khỏi sàn: mở khoá, và chuyển theo dòng việc của lời mời gần nhất. Việc «đã xoá» đọc thẳng từ liên hệ, không ghi thêm gì. Mọi trường hợp khác vẫn trả lời như hôm nay.
+  - `messaging_attach`, khi có người bấm tìm, chuyển cuộc sang liên hệ đang tìm nếu liên hệ kia đã bị xoá khỏi sàn: mở khoá, và chuyển theo dòng việc của lời mời gần nhất. Việc «đã xoá» đọc thẳng từ liên hệ, không ghi thêm gì. Liên hệ đã xoá mà còn là chủ một căn thì không chuyển, vì người giữ căn ấy còn đọc cuộc. Mọi trường hợp khác vẫn trả lời như hôm nay.
 - **Hai trần mỗi ngày của cả sàn:** 100 lần tìm, gồm cả Hộp thư, đã nằm trong phạm vi ZL-2 chủ kho duyệt 24/12; và 20 lời mời (Hỏi-4). ZL-2 đếm ở một chỗ cho cả hai hàng.
   Không có thêm giới hạn theo phút: Hộp thư không có, và trần 100 đã chặn việc tra dồn.
 
