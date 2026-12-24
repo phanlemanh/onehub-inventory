@@ -47,6 +47,7 @@ import {
 
 import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
+import { saysDealt } from "./deal-words";
 import { contextsAt, wordsAt, type ContextProject, type ImportContext } from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
 import type { LearnedConcept, LearnedItem } from "./learned";
@@ -73,10 +74,13 @@ import {
   withFileNote,
   type NoteHome,
 } from "./split-write";
+import { saysOnlyStatus } from "./status-written";
 import {
   factsAt,
   keptCellsOf,
   markTable,
+  statusColumnOf,
+  withoutDealtOnSale,
   writtenValueOf,
   type MarkedTable,
   type RowOutcome,
@@ -86,6 +90,7 @@ import {
   DESTINATION,
   STANDARD_HEADER_CONCEPTS,
   TEMPLATE_FIELD,
+  VALUE_CONCEPTS,
   type ListingColumn,
   type StandardTarget,
   type Target,
@@ -161,6 +166,14 @@ const unitAt = (t: MarkedTable) =>
   t.columns.find((c) => c.target && "standard" in c.target && c.target.standard === "unitCode")
     ?.index ?? -1;
 
+/**
+ * The company's layer as every step of an import reads it (row NT-S): the save must cut a cell by the same spellings as
+ * the preview, or a note the preview promised is lost. The only reading of the layer in this file.
+ */
+async function importLayer(run: RunAs) {
+  return withoutDealtOnSale(await readLayer(run));
+}
+
 /** What the server knows for the marks: the layer, every unit code looked up, the units already listed. */
 async function context(
   c: Queryable,
@@ -169,7 +182,7 @@ async function context(
   { columns, about, pinned }: MarkedBy = {},
 ) {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const probe = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set(), columns },
@@ -322,7 +335,7 @@ export async function columnsForSuggest(
   choices: Choices,
 ): Promise<{ columns: ColumnMatch[]; layer: LayerView }> {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const marked = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set() },
@@ -619,7 +632,7 @@ export async function writeBatch(
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
   // Row NT-C3: where the rows' notes go, by the layer the batch was marked with, before the last batch learns anything.
-  const batchLayer = await readLayer(runAs);
+  const batchLayer = await importLayer(runAs);
   const home = noteHomeOf(batchLayer, marked.columns);
   const learned = run.learned;
   const kept: Kept[] = [];
@@ -631,6 +644,7 @@ export async function writeBatch(
   const buildingAt = marked.columns.find(
     (x) => x.target && "standard" in x.target && x.target.standard === "Unit.buildingName",
   )?.index;
+  const statusAt = statusColumnOf(marked);
   // What the record keeps as written: the same rule the preview counted (table.ts keptCellsOf, G-2811-84).
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
@@ -776,6 +790,8 @@ export async function writeBatch(
       l.standardStatus = outcome.statusTaken.standardStatus;
       l.withdrawnReason = outcome.statusTaken.withdrawnReason;
     }
+    if (statusAt >= 0)
+      l.statusWritten = statusForHistory(input.rows[r]![statusAt] ?? "", l.standardStatus);
     items.push(l);
   }
   const company = (
@@ -823,6 +839,17 @@ export async function writeBatch(
     done: input.last,
     ...(learnedWords ? { learned: learnedWords } : {}),
   };
+}
+
+/**
+ * Row NT-S (AC-3): the status as the file wrote it, for the listing's history; null when the cell says the status the
+ * listing took, or says anything the closed list of status phrases does not hold (status-written.ts).
+ */
+function statusForHistory(raw: string, status: NewListing["standardStatus"]): string | null {
+  const text = raw.trim();
+  const concept = VALUE_CONCEPTS["Listing.standardStatus"]?.[status];
+  if (concept && groupKey(text) === groupKey(label(concept))) return null;
+  return saysOnlyStatus(text) ? text : null;
 }
 
 /** The place a row says its waiting unit is in (row NT-D): a name in the row's own cell is the file's word. */
@@ -1006,7 +1033,7 @@ async function learnAtEnd(
       concept: conceptOf((col.target as { standard: StandardTarget }).standard),
       label: col.header.trim().slice(0, 40),
     }));
-  const aliases: { field: string; raw: string; value: string }[] = [];
+  const aliases: { field: string; raw: string; value: string; insteadOf?: string }[] = [];
   // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
   const newFieldCells = new Map<string, string[]>();
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
@@ -1029,7 +1056,18 @@ async function learnAtEnd(
     // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
     // of the file past it.
     const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
-    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
+    // Row NT-S (AC-5): a word that says the unit is dealt with is never learned as on sale; the next file asks again.
+    const dealt = field === "Listing.standardStatus" && raw !== null && saysDealt(raw);
+    if (dealt && v.value === "Active") continue;
+    // The company may hold «on sale» for the word from before; no import reads it (withoutDealtOnSale), so the answer
+    // takes its place, or it would be refused as taken and every file would ask again.
+    if (field && raw !== null)
+      aliases.push({
+        field,
+        raw: raw.trim(),
+        value: v.value,
+        ...(dealt ? { insteadOf: "Active" } : {}),
+      });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -1050,6 +1088,8 @@ async function learnAtEnd(
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
+    if (ids.replacedAliasIds)
+      learned.replacedAliasIds = [...(learned.replacedAliasIds ?? []), ...ids.replacedAliasIds];
     if (ids.aliasIds.length) items.CompanyValueAlias.push(`«${a.raw}»`);
   }
   // Aliases of single choice fields this import created, now that their codes exist.
@@ -1100,7 +1140,7 @@ async function learnAtEnd(
   // (row NT-B, E7 on the real-shaped file).
   // The values are written in one statement, each listing's new fields merged at once: one update a cell made the last
   // batch of a 1,515-row file with five new fields thousands of round trips long.
-  const cellLayer = await readLayer(run);
+  const cellLayer = await importLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
   // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
   // The rule reads the layer the preview read (`file.layer`, as writeFileNotes does): the layer read after this import

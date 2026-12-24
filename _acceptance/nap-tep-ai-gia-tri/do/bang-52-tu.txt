@@ -1,0 +1,49 @@
+tệp 55 · nhóm còn hỏi 114 · trung bình 2.07
+nhiều nhất 6 · tệp có câu hỏi 40
+trong đó chữ đã giao dịch ở cột trạng thái (NT-S) 42
+dang-that.xlsx 6
+băm bước ghép cột và lời gọi AI fbc0685d20ea0759
+13	standardStatus · giu cho
+9	furnished · co ban
+9	standardStatus · da coc
+9	standardStatus · sold
+6	standardStatus · trong
+5	directionFaces · n
+5	standardStatus · coc
+5	standardStatus · hold
+4	standardStatus · dat coc
+4	standardStatus · reserved
+4	furnished · basic
+3	furnished · cao cap
+3	standardStatus · dang thue
+3	standardStatus · chua mo ban
+2	propertySubType · sh
+2	standardStatus · under offer
+1	propertySubType · nha hem
+1	propertySubType · biet thu mini
+1	standardStatus · dang trong
+1	standardStatus · dang o
+1	furnished · cb
+1	furnished · 0
+1	standardStatus · het
+1	propertySubType · np
+1	standardStatus · thue
+1	standardStatus · ban
+1	standardStatus · chua cho thue
+1	standardStatus · deposit paid
+1	propertySubType · house
+1	propertySubType · phong tro
+1	furnished · dieu hoa
+1	standardStatus · ban roi
+1	standardStatus · on hold
+1	furnished · yes
+1	standardStatus · held
+1	standardStatus · off market
+1	feeInclusion · yes
+1	feeInclusion · no
+1	standardStatus · off
+1	propertySubType · lk
+1	propertySubType · lk xk
+1	propertySubType · lk goc
+1	propertySubType · sl
+1	propertySubType · tl
