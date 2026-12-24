@@ -5,26 +5,35 @@ h1{font-size:22px;line-height:1.3;margin:0 0 8px}h2{font-size:17px;margin:28px 0
 th,td{text-align:left;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid #dcdce0}th{font-size:13px;color:#5b5b63}
 pre{background:#f4f4f5;padding:12px;border-radius:6px;white-space:pre-wrap}li{margin:4px 0}
 @media(prefers-color-scheme:dark){body{background:#18181b;color:#ececef}.phu,th{color:#a9a9b2}th,td{border-color:#3a3a40}pre{background:#27272a}}</style>
-<h1>Tự khớp căn khi nạp tệp: vòng 4 không đạt vì hoàn tác có thể làm mất một dòng. Sửa rồi chấm vòng 5?</h1>
-<p class="phu">Dãy U viết, 24/12/2026. Hàng <code>can-moi-nap-tu-khop</code> đã quá ba vòng chấm, nên mỗi vòng thêm cần chữ của anh. Chưa có gì được đẩy lên GitHub.</p>
-<p>Dãy U khuyên <strong>lối 1: sửa cửa hoàn tác rồi chấm vòng 5</strong>.</p>
+<h1>Tự khớp căn khi nạp tệp: bản sửa đã viết và đo sạch. Chấm vòng 5?</h1>
+<p class="phu">Dãy U viết, tối 24/12/2026. <strong>Thẻ này thay bản gửi lúc 18:47</strong>; bản ấy đề nghị một cách sửa chưa đủ. Hàng <code>can-moi-nap-tu-khop</code> đã quá ba vòng chấm, nên mỗi vòng thêm cần chữ của anh. Chưa có gì được đẩy lên GitHub.</p>
+<p>Dãy U khuyên <strong>lối 1: dùng bản sửa này và chấm vòng 5</strong>.</p>
 <pre>Lối ra tự khớp vòng 5: ___</pre>
 <p>Gõ 1, 2 hay 3 trong phiên dãy U. Chưa có gì được quyết cho tới khi anh gửi.</p>
 <h2>Lỗi: tệp hứa 201 tin, nạp xong chỉ có 200</h2>
-<p>Lỗi cần đủ các điều sau, nên hiếm:</p>
-<ul><li>một nhà có hai mã, và tệp trên 200 dòng ghi cả hai mã ở hai lô khác nhau;</li>
-<li>trước đó, mã thứ hai từng được nạp và phải chờ, vì một lần nạp khác đang bỏ dở giữ chỗ;</li>
-<li>đúng lúc tệp đang ghi dở giữa hai lô, có người <strong>hoàn tác</strong> lần nạp bỏ dở ấy.</li></ul>
-<p>Khi hoàn tác, máy khớp luôn mã thứ hai vào nhà vừa có tin. Tới lô sau, máy thấy nhà đã có tin và bỏ dòng. Màn kết báo xong và không nêu dòng bị bỏ.</p>
-<p>Lỗi này do hàng này gây ra; nhánh chính không khớp căn khi hoàn tác. Nó gần với hạn chế anh đã nhận («Nhận cả ba», ý thứ hai) nhưng không nằm trong đó: hạn chế ấy nói về một căn <em>khác</em> chiếm nhà, và nhánh chính cũng đã có.</p>
+<p>Lỗi chỉ xảy ra khi một nhà có hai mã, một tệp trên 200 dòng ghi cả hai mã cách xa nhau, và đúng lúc tệp đang ghi dở thì có người khác thao tác trên cùng nhà ấy. Khi đó tệp mất một dòng, màn kết vẫn báo xong và không nêu dòng ấy.</p>
+<p>Vòng 4 tìm ra một cách gặp lỗi. Đo thêm tối nay thấy cùng gốc ấy còn các cách khác. Hai cách do hàng này gây ra, nhánh chính không bị:</p>
+<ul><li>người khác hoàn tác một lần nạp bỏ dở đang giữ chỗ (lỗi của vòng 4);</li>
+<li>cả hai mã đều mới với sàn, và người khác nạp một trong hai mã rồi đóng tin, hoặc nạp nó là hàng ngừng chào.</li></ul>
+<p>Hiếm, nhưng là mất dữ liệu mà không báo.</p>
+<h2>Bản sửa đã đo được gì</h2>
+<div class="bang"><table><tr><th>485 cảnh ngẫu nhiên, cố ý chọn cảnh khó</th><th>Nhánh chính</th><th>Bản vòng 4</th><th>Bản sửa</th></tr>
+<tr><td>Dòng đã hứa mà không có tin</td><td>232</td><td>203</td><td><strong>148</strong></td></tr>
+<tr><td>Cảnh ghi ít tin hơn nhánh chính</td><td></td><td>13</td><td><strong>0</strong></td></tr></table></div>
+<ul><li>Hai cách gặp lỗi ở trên đều đủ 201 tin. Vài cảnh mà nhánh chính hôm nay cũng mất dòng nay cũng đủ, ví dụ gán dự án bằng tay cho căn vừa có.</li>
+<li>148 dòng còn lại, xếp theo thao tác của cảnh: một tệp khác tự chào chính nhà ấy, hoặc có người bấm «Khớp với danh mục». Nhánh chính cũng vậy.</li>
+<li>Điều anh đã duyệt không đổi: nạp xong là khớp, tin đang bán không phải chờ thêm.</li>
+<li>Bài kiểm của hàng và năm tệp bài cũ dùng chung các bước này đều xanh.</li></ul>
 <h2>Ba lối</h2>
 <div class="bang"><table><tr><th>Lối</th><th>Làm gì</th><th>Được và mất</th></tr>
-<tr><td><strong>1. Sửa rồi chấm vòng 5</strong> (khuyên)</td><td>Cửa hoàn tác để yên căn mà lần nạp khác còn dòng sắp ghi, như hai cửa kia đang làm. Thêm ca đo và phép làm hỏng mã. Trước vòng, quét nhiều cách đan ba lần nạp có hoàn tác.</td><td>Hết lỗi này. Khoảng hai tới ba giờ máy cho sửa, thử và chấm, chưa kể lúc chờ máy. Vòng 5 vẫn có thể tìm ra cảnh hiếm khác.</td></tr>
-<tr><td><strong>2. Ghi hạn chế</strong></td><td>Không sửa mã. Ghi cảnh này thành hạn chế có tên, chạy lại bộ trình duyệt một lần lúc máy yên, rồi trình thẻ ký.</td><td>Nhanh hơn, khoảng một giờ máy. Đổi lại, sản phẩm có một cảnh mất dòng mà nhánh chính hôm nay không có.</td></tr>
-<tr><td><strong>3. Bỏ tự khớp khi hoàn tác</strong></td><td>Hoàn tác xong, căn đang chờ cứ chờ; người dùng bấm «Khớp với danh mục». Vẫn phải chấm vòng 5.</td><td>Mã ít hơn, hết cả lỗi này lẫn một lỗi nhẹ cùng chỗ. Đổi lại, thêm một lần bấm sau hoàn tác, và đổi điều đã ghi trong hợp đồng.</td></tr></table></div>
-<h2>Bộ trình duyệt cũng đỏ, nhưng không do hàng này</h2>
-<p>2 ca đỏ trong 2.599 ca. Một ca đỏ thất thường từ 05/12; lần này đã thấy gốc, nằm ở bài đo. Ca kia do trình duyệt tự sập, máy có ghi lại. Vì vòng đã không đạt, tôi chưa chạy lại hai ca này.</p>
-<h2>Phần đã đạt ở vòng 4</h2>
-<p>Tám phép đo của hàng, bộ kiểm chung và bản dựng đều xanh. Sáu phát hiện mới còn lại không làm sai dữ liệu. Một phát hiện người dùng có thể gặp: hai lần nạp bỏ dở lần lượt giữ cùng một nhà, rồi cả hai được hoàn tác, thì căn vẫn chờ và người dùng phải tự bấm khớp. Ở lối 1 và 2, điều này được ghi thành hạn chế.</p>
-<p>Chưa đo: hai người hoàn tác cùng lúc; 72 trong 84 tệp bài trình duyệt có cơ sở dữ liệu, phần này CI chạy khi nhánh được đẩy.</p>
+<tr><td><strong>1. Dùng bản sửa, chấm vòng 5</strong> (khuyên)</td><td>Ghi bản sửa vào nhánh, chạy thử toàn bộ, phiên soát đọc lại, rồi chấm.</td><td>Hết các lỗi đã biết do hàng này gây ra. Khoảng hai tiếng rưỡi giờ máy, chưa kể lúc chờ máy. Vòng 5 vẫn có thể tìm ra cảnh hiếm khác; nếu không đạt, tôi dừng và hỏi anh.</td></tr>
+<tr><td><strong>2. Ghi hạn chế</strong></td><td>Giữ bản vòng 4, ghi các cảnh trên thành hạn chế có tên, chạy lại bộ trình duyệt rồi trình thẻ ký.</td><td>Khoảng một giờ máy. Đổi lại, sản phẩm có những cảnh mất dòng mà nhánh chính hôm nay không có, dù bản sửa đã sẵn.</td></tr>
+<tr><td><strong>3. Dừng hàng này</strong></td><td>Không đưa tự khớp vào nhánh chính lúc này.</td><td>Không rủi ro mới. Nạp xong, người dùng vẫn phải tự bấm «Khớp với danh mục», và việc nạp căn thấp tầng vào danh mục tiếp tục phải chờ hàng này.</td></tr></table></div>
+<p>Lối «bỏ tự khớp khi hoàn tác» ở bản 18:47 không còn, vì nó chỉ chặn được một trong hai cách gặp lỗi.</p>
+<h2>Anh nên biết nếu chọn lối 1</h2>
+<ul><li><strong>Hạn chế anh đã nhận hôm nay vẫn nguyên</strong> («Nhận hạn chế», «Nhận cả ba»). Riêng việc một lần nạp bỏ dở giữ chỗ không hạn nay gồm cả mã chưa có trong sàn.</li>
+<li><strong>Một cảnh nhỏ phải bấm tay:</strong> căn ngừng chào đang chờ vì một tệp ghi dở; tệp ấy được hoàn tác thì căn vẫn chờ, người dùng bấm «Khớp với danh mục». Không mất dữ liệu.</li>
+<li><strong>Tốc độ:</strong> ghi tệp mới 5.000 dòng mất 57 giây, bản vòng 4 là 60, nhánh chính 45. Phần chậm hơn là giá của tự khớp, không phải của bản sửa. Mỗi số mới đo một lần, sẽ đo lại lúc máy yên.</li></ul>
+<h2>Chưa làm</h2>
+<p>Trên bản sửa chưa chạy cả bộ bài cơ sở dữ liệu, bộ trình duyệt và phần cố ý làm hỏng mã để thử bài kiểm; lối 1 chạy đủ trước khi chấm. Hai ca trình duyệt đỏ ở vòng 4 không do hàng này: một ca do bài đo, một ca do trình duyệt tự sập. Chúng vẫn phải xanh ở vòng 5.</p>
 </html>
