@@ -1,7 +1,6 @@
 # Chứng minh màn — bang-hang-du-cot
 
-Hàng 3i không thêm màn: thêm ba cột Loại hình, Tầng, Hướng vào Bảng hàng. Bản này soạn ở bước thiết kế; ma trận trạng thái
-và kết quả đo điền khi đã dựng.
+Hàng 3i không thêm màn: thêm ba cột Loại hình, Tầng, Hướng vào Bảng hàng.
 
 ## Màn inventory
 
@@ -26,6 +25,24 @@ và kết quả đo điền khi đã dựng.
 | màn | data-grid-virtualization-1 | evidence/reui/data-grid-virtualization-1.png | |
 
 Không chọn lại khối của màn: ba ứng viên và lựa chọn là của hàng 4. Hàng này không lấy thêm khối nào.
+
+### Ma trận trạng thái
+
+Đo trên thứ hàng 3i thêm: ba cột, lọc của chúng, sửa và dán ba cột. Vùng lưới giữ mọi trạng thái của màn mẫu.
+
+| Trạng thái | Kết quả | Căn cứ |
+| --- | --- | --- |
+| Chờ tải | đạt | tests/e2e/screens/screens.spec.ts (trạng thái chờ tải của cả vùng; chưa có dòng nên chưa có ô nào của ba cột) |
+| Trống | không áp | Bảng trống không có căn nào, nên không có ô nào của ba cột để hiện hay để lọc |
+| Không có dòng nào khớp | đạt | tests/grid-sheet.test.tsx (no match: câu của lưới và nút xoá lọc); lọc ba cột đi cùng một lối |
+| Lỗi | không áp | Ba cột không tự đọc gì: giá trị về cùng lượt đọc của bảng, hỏng thì cả vùng báo lỗi như màn mẫu |
+| Một phần hỏng | đạt | tests/bang-hang-du-cot.test.tsx (ma-la: mã không có chữ bị bỏ, được đếm, không hiện ra; ap-khoi-loai-loi: Loại hình ghi hỏng thì Tầng dựa vào nó cũng không ghi và được nói) |
+| Chữ dài | đạt | tests/e2e/bang-hang-du-cot.spec.ts (bon-kho-sang-toi: không chữ nào của ba cột bị cắt, chấm không đè chữ, trang không cuộn ngang ở bốn khổ) |
+| Không đủ quyền | đạt | tests/e2e-db/bang-hang-du-cot.spec.ts (o-khoa: ô mở hay khoá theo vai và trạng thái như ô Diện tích cùng dòng, cửa ghi từ chối người không có quyền) |
+| Xung đột khi lưu | đạt | tests/e2e-db/bang-hang-that.spec.ts (hai người sửa một căn: bản hiện tại trả về lưới); ba cột đi qua cùng cổng lưu |
+| Phiên hết hạn | đạt | tests/sua-thong-tin-can.test.tsx (noi-that-cua-luu: cổng lưu đọc 401 là phiên hết hạn); ba cột đi qua cùng cổng lưu |
+| Mất mạng khi lưu | đạt | tests/bang-hang-du-cot.test.tsx (doi-loai-loi: lưu hỏng thì trả lại cả Loại hình lẫn Tầng và nói vì sao) |
+| Link hết hạn | không áp | Chỉ có ở trang khách; Bảng hàng là màn nội bộ |
 
 ### Khối
 

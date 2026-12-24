@@ -165,3 +165,9 @@ không xoá được (`_acceptance/sua-go-xoa-du-lieu/`).
 
 Hàng 18d `nhan-can-va-doi-nguoi-giu`, 18/12/2026: Đầu chủ nhận căn chưa ai giữ, Trưởng nhóm đổi người giữ hay để «Chưa
 ai giữ»; quyền theo người giữ đi theo người giữ mới (`_acceptance/nhan-can-va-doi-nguoi-giu/`).
+
+Hàng 3i `bang-hang-du-cot`, 24/12/2026: Loại hình, Tầng, Hướng là cột của Bảng hàng, đứng sau Phòng ngủ, hiện giá trị như hồ
+sơ căn (giá trị riêng, rồi danh mục), có dấu khi khác danh mục. Ô Loại hình giữ mã chuẩn RESO, chữ lấy từ nhãn của sàn, nên góc
+nhìn đã lưu không hỏng khi sàn đổi chữ. Tầng chỉ thuộc căn hộ: đổi sang loại không có tầng thì ô trống và khoá kèm lý do, còn
+giá trị cũ vẫn giữ trong tin rao và hiện lại khi về căn hộ. Dán một khối thì Loại hình ghi trước Tầng
+(`_acceptance/bang-hang-du-cot/`).
