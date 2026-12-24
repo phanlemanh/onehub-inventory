@@ -183,6 +183,14 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "setUnitProject(c, ids, project, { hold: \"taken\" })",
+  "to": "setUnitProject(c, ids, project, { hold: \"second-offer\" })",
+  "says": "a row the preview promised has no listing",
+  "case": "given its project by hand after another one took"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "  const waiting = new Set(all.flatMap((a) => a.waiting));\n",
   "to": "  const waiting = new Set(Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting));\n",

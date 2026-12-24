@@ -978,8 +978,9 @@ export async function settleUnitPlaces(
 
 /**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
- * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
- * name for units that are all gone by now makes no project.
+ * the catalog, one the company made, or a new name that becomes one here. A unit whose catalog unit is on offer keeps
+ * waiting, also without a listing of its own. A refused choice changes no unit, and a new name for units that are all
+ * gone by now makes no project.
  */
 export async function assignPendingUnitProject(
   run: RunAs,
@@ -998,9 +999,8 @@ export async function assignPendingUnitProject(
     }
     const project = await resolveProject(c, choice);
     if ("problem" in project) return project;
-    const { changed, matched, waiting } = await setUnitProject(c, ids, project, {
-      hold: "second-offer",
-    });
+    // As a link does: a row still to be written may have been promised a listing on a unit that waits (row can-moi-nap-tu-khop).
+    const { changed, matched, waiting } = await setUnitProject(c, ids, project, { hold: "taken" });
     return { assigned: changed, matched, waiting };
   };
   return pressAgain(() => run(press));
