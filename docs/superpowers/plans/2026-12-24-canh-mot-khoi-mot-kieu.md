@@ -247,6 +247,10 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] Add the row `one-block-one-look` to `design/decisions.yaml` (`layer: patterns`, `kind: closed`), its `check` naming the five test files, its
       note naming the two checks no machine holds yet and row NQ-D. Add the scan to `leave-unsaved-asks` and `submit-not-disabled`. Put a short
       section in `design/behaviors.md`. Run `make design-exports` if the gate asks for it.
+- [ ] Only if the owner's sign-off of row 3i (`_acceptance/bang-hang-du-cot/`) accepts its item «Ngoài-1»: write that exception in
+      `design/behaviors.md` in the same commit as our section, from the signed words: a cell that is open with nothing typed closes on a click
+      outside and writes nothing; Enter and Tab stay as they are. No such words in that record: skip this step. One commit, because about 40
+      signed records follow that page and each change of it makes them stale.
 - [ ] `debt.test.ts`: E10's list, each red direction on a copy held in memory; «done» reads the `status` of NQ-C's contract, `signed-off` or
       `machine-cleared`. Commit.
 
