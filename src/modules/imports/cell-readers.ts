@@ -186,6 +186,78 @@ export function readPriceIn(
   return { value: read.value, why: billions ? "price-billion" : "price-million" };
 }
 
+/** What the bare numbers of a price column may not be, by its header or by who said the unit (row gia-so-tran-dung-don-vi). */
+export interface PriceDoubt {
+  /** Which bare numbers are asked: 1 to 100 million đồng, any under a billion, any written in full, or any at all. */
+  bare?: "to-100m" | "under-1b" | "in-full" | "all";
+  /** The column holds prices per square metre: a cell with its own unit is asked too, up to 500 million đồng. */
+  perSqm?: true;
+  /** The column counts in thousands of đồng: a bare number of 1 to 100 million is that many thousands. */
+  thousand?: true;
+}
+
+/** How a price column reads its cells: every fact of the whole file one reading needs. */
+export interface PriceReading {
+  inBillions: boolean;
+  said?: PriceUnit | undefined;
+  guessed?: boolean | undefined;
+  doubt?: PriceDoubt | undefined;
+}
+
+export type PriceCell =
+  | { value: number; why: "price-read" | "price-billion" | "price-million" | "price-thousand" }
+  | { value: null; why: "price-unread" | "price-per-sqm" };
+
+/** No whole price in đồng is this small where the column counts in another unit, and none in thousands is past it. */
+const DOUBTED_TO = 100 * MILLION;
+/** A price per square metre of any home is under it; past it a cell with its own unit is the whole price. */
+const PER_SQM_TO = 500 * MILLION;
+
+/** A cell of digits and separators alone, in any spelling readPrice takes: it writes no unit. */
+export const isBareNumber = (raw: string): boolean => /^\d+(?:[.,]\d+)*$/.test(raw.trim());
+
+/** The đồng a bare number is when it is written in full; null for a smaller number and for a cell with its own unit. */
+export function bareInFull(raw: string): number | null {
+  const full = isBareNumber(raw) ? readPrice(raw) : null;
+  return full?.ok ? full.value : null;
+}
+
+/** Whether a bare price is past what a column in thousands holds: it is then written in full. */
+export const isPastThousands = (value: number): boolean => value > DOUBTED_TO;
+
+/** What a doubt says of a cell before its unit is asked for; null leaves the cell to the unit of the column. */
+function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
+  if (!isBareNumber(raw)) {
+    const own = doubt.perSqm ? readPrice(raw) : null;
+    return own?.ok && own.value <= PER_SQM_TO ? { value: null, why: "price-per-sqm" } : null;
+  }
+  const full = bareInFull(raw);
+  const isDoubted = full !== null && full <= DOUBTED_TO;
+  // «4.650,000» is 4650 to one person and 4650000 to another: nothing is multiplied by a guess.
+  const isOneWay = !(raw.includes(".") && raw.includes(","));
+  if (doubt.thousand && isDoubted && isOneWay) return { value: full * 1000, why: "price-thousand" };
+  if (doubt.bare === "all" || (doubt.bare === "in-full" && full !== null))
+    return { value: null, why: doubt.perSqm ? "price-per-sqm" : "price-unread" };
+  const isAsked =
+    doubt.bare === "under-1b"
+      ? full === null || full < BILLION
+      : doubt.bare === "to-100m" && isDoubted;
+  return isAsked ? { value: null, why: "price-unread" } : null;
+}
+
+/** The one reading of a price cell, for the cell and for the middle price of its column alike. */
+export function readPriceUnder(
+  raw: string,
+  { inBillions, said, guessed, doubt }: PriceReading,
+): PriceCell {
+  const doubted = doubt && readDoubted(raw, doubt);
+  if (doubted) return doubted;
+  const read = said ? readPriceIn(raw, said, guessed) : readPriceCell(raw, inBillions);
+  if (read) return read;
+  const isPerSqm = said === "MillionPerSqm" && readNumberText(raw) !== null;
+  return { value: null, why: isPerSqm ? "price-per-sqm" : "price-unread" };
+}
+
 /** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */
 export function readFloor(raw: string): string | null {
   const t = fold(raw)

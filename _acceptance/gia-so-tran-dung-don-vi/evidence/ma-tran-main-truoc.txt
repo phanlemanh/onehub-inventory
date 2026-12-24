@@ -1,0 +1,84 @@
+tieu de|tu nhan|2|4,65|75|4.650|4650|650.000|1200000|4.650.000|4650000|4,650,000|75.000.000|850.000.000|4.650.000.000|4,65 tỷ|4650 triệu|75 triệu|150 triệu|980 triệu|120.000.000|75tr/m2|4.650.000 đ|4.650.000 nghìn|180.000 USD
+Giá (nghìn đồng)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán (ngàn đồng)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (k)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (1000đ)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+ĐVT: nghìn đồng - Giá|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (triệu)|-|hoi|hoi|hoi|4.65ty|4.65ty|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán (tr)|-|hoi|hoi|hoi|4.65ty|4.65ty|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (triệu đồng)|-|hoi|hoi|hoi|4.65ty|4.65ty|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (ĐVT: triệu)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (tỷ)|-|2ty|4.65ty|75ty|4.65ty|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán (tỷ đồng)|-|2ty|4.65ty|75ty|4.65ty|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (ĐVT: tỷ)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán (đơn vị: tỷ)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá ($)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá USD|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (đô)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2|-|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Đơn giá|-|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá (triệu/m2)|-|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá (đồng/m2)|-|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá|fixed|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán|fixed|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (đồng)|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (VNĐ)|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê/tháng|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê (triệu)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá đơn vị|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/đơn vị|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá mỗi m²|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2 đất|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2 thông thủy|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Đơn giá đất|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (nghìn đồng/m2)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá USD/m2|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê/m2|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Price per sqm|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (nghìn triệu)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (nghìn USD)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá lạ (nghìn đồng)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê (nghìn đồng)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (mil)|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê 1 tháng|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê theo tháng|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuê hàng tháng|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Tiền thuê|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Rental price|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Rent|-|hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá VAT chưa KPBT|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá + VAT, chưa gồm KPBT|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá VAT included|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá gồm thuế phí|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá đã gồm VAT|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá thuế phí đã gồm|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá phí chưa gồm thuế|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Số tiền thuế đã gồm phí|-|2ty|4.65ty|75ty|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+== nguoi noi Dong
+Giá (nghìn đồng)||hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (triệu)||hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán||hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2||hoi|hoi|hoi|hoi|hoi|hoi|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+== nguoi noi Million
+Giá (nghìn đồng)||2tr|4.65tr|75tr|4.65ty|4.65ty|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (triệu)||2tr|4.65tr|75tr|4.65ty|4.65ty|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán||2tr|4.65tr|75tr|4.65ty|4.65ty|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2||2tr|4.65tr|75tr|4.65ty|4.65ty|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+== nguoi noi Billion
+Giá (nghìn đồng)||2ty|4.65ty|75ty|4.65ty|hoi|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá (triệu)||2ty|4.65ty|75ty|4.65ty|hoi|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá bán||2ty|4.65ty|75ty|4.65ty|hoi|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+Giá/m2||2ty|4.65ty|75ty|4.65ty|hoi|650ty|1.2tr|4.65tr|4.65tr|4.65tr|75tr|850tr|4.65ty|4.65ty|4.65ty|75tr|150tr|980tr|120tr|hoi|4.65tr|hoi|hoi
+== nguoi noi MillionPerSqm
+Giá (nghìn đồng)||hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá (triệu)||hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá bán||hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+Giá/m2||hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|hoi|4.65tr|hoi|hoi|hoi|4.65ty|4.65ty|75tr|150tr|980tr|hoi|hoi|4.65tr|hoi|hoi
+== cot tron
+nghin tron du dong: 4.65ty 5.2ty 15tr
+nghin 3 gia: 4.65tr 5.2tr hoi:price-unread
+nho lan truoc trieu: 4.65ty 5.2ty 4.65tr
+cot ty lan du dong nho: 4.65ty 5.2ty 4.65tr
+tra loi o m2: 75tr 300tr
+tra loi o trieu: 25tr

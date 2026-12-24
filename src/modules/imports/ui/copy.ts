@@ -1,7 +1,7 @@
 // Words of the import screen (row 11, nhap-excel) that are not concepts of ontology/labels.yaml; concept words come from
 // label(). Plain Vietnamese, each at most one sentence.
 import { ROW_LIMIT, type ReadProblem, type Refused } from "../read-file";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatMoneyPrecise } from "@/lib/format";
 import { FIELD_LIMIT, label } from "@/modules/company-config";
 
 import type { AboutField, AboutLine, ContextSource } from "../file-context";
@@ -163,6 +163,17 @@ export const IMPORT_COPY = {
   rowNumber: (row: number) => `Dòng ${row + 1}`,
   moreRows: (n: number) => `và ${n} dòng nữa`,
   rowsCounted: "Số dòng đếm từ dòng ngay dưới tiêu đề.",
+  /** The price a bare number was read as, under the number itself; one counted in thousands says so. */
+  priceRead: (v: number) => `đọc là ${formatMoneyPrecise(v)}`,
+  priceMultiplied: (v: number) => `nhân 1.000: ${formatMoneyPrecise(v)}`,
+  /** How many prices were counted in thousands, their lowest and highest, and how to take it back for the whole file. */
+  multipliedSum: (n: number, low: number, high: number) => {
+    const range =
+      low === high
+        ? formatMoneyPrecise(low)
+        : `từ ${formatMoneyPrecise(low)} tới ${formatMoneyPrecise(high)}`;
+    return `Máy đã nhân 1.000 cho ${n.toLocaleString("vi")} ô giá, ${range}. Sai thì quay lại «${STEP_WORDS[0]}», đổi ${label("PriceUnit")} thành «${label("PriceUnitDong")}».`;
+  },
   /** Row NT-C3: the cells the machine cut into parts, one group for each column and each way of cutting. */
   splitTitle: "Chữ của ô đi vào đâu",
   splitHow:
