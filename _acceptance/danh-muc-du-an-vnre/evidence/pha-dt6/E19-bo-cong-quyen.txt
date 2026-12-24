@@ -1,0 +1,9 @@
+case: E19-bo-cong-quyen
+broken: the add row is there for every role
+files: src/modules/listings/ui/inventory-grid.tsx
+measured: 2e1c586cc32ae1d035d2f86e0969573a7ec744be97d1aaa0b3b07143b27cd24a
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-9 · who has the way in --project=1440 --reporter=list
+exit: 1
+pinned: a way in for a role without the right
+said: Error: a way in for a role without the right
+result: red as pinned

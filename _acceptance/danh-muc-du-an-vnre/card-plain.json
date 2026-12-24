@@ -1,0 +1,124 @@
+{
+ "feature_plain": "Đầu chủ chọn được dự án từ danh sách của VNRE. Dự án sàn đã tự tạo thì nối một lần, mọi căn chuyển theo.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ đưa danh sách dự án của VNRE vào danh mục chung. Chạy lại không sinh dự án trùng; VNRE đổi tên thì căn không mất dự án."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ cho chọn dự án VNRE ở ô Dự án đang có, kèm phường. Hai dự án cùng tên luôn phân biệt được."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho nối một dự án sàn tự tạo với danh mục một lần, nói trước bao nhiêu căn chuyển. Máy không tự nối."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ nhớ tên cũ của sàn: gõ tên ấy ra dự án đã nối, không sinh dự án thứ hai."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ có nút «Gỡ nối» khi nối nhầm: căn về dự án cũ của sàn, không mất lần chào nào. Lần chào vào thẳng căn có sẵn của danh mục thì ở nguyên."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ giữ đúng quyền: Đầu chủ, Trưởng nhóm, Quản trị sàn nối được; Đầu khách chỉ xem. Sàn khác và khách không thấy gì."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ các lối cũ chạy như trước, và ô tìm vẫn nhanh khi có 1.000 dự án."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ để việc nạp tệp theo đúng chỗ nối: lần nạp sau đoán dự án mới, gỡ thì đoán lại dự án cũ. Đang nạp dở mà có người nối hay gỡ thì mọi căn vẫn về cùng một dự án."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG đụng danh mục khi VNRE hỏng, hết lượt hay trả thiếu. Việc ấy không chặn đưa bản lên, và khoá không bị lộ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ KHÔNG gợi ý dự án mà VNRE đã bỏ khỏi danh sách cho sàn chưa dùng. Sàn đang có căn ở đó, và dự án có trong tệp của mình, thì không mất gì."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa lấy toà, căn, giá hay tin rao của VNRE; chỉ lấy danh sách dự án."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa đọc dự án từ tệp nạp; đó là hàng NT-D. Căn chưa có dãy là hàng DT-9."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa tự nhận ra hai dự án VNRE đã gộp làm một, vì VNRE không báo."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa nạp theo lịch hằng ngày, chưa có màn quản lý danh mục chung."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa cho thêm tay một mã căn vào dự án sàn tự tạo khi danh mục có mã ấy ở dự án khác."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chưa có phân khu, chưa lọc căn theo phường."
+  }
+ ],
+ "scope_plain": "Đủ để sàn có sẵn dự án mà chọn ở bản thử trước 25/12. Bản chính thức chờ VNRE trả lời về điều khoản, nếu anh giữ khuyến nghị ở Hỏi-4.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Một dự án của VNRE qua hai lần nạp: mới, như cũ, đổi tên, biến mất, có lại, không tên. Đủ theo tài liệu của VNRE; AC-1 (nạp danh sách) và AC-3 (dự án biến mất)."
+  },
+  {
+   "i": 1,
+   "p": "Các kiểu trùng tên: với dự án mình đã có, giữa hai dự án VNRE, với dự án sàn tự tạo, với tên cũ của sàn. AC-1, AC-4, AC-5, AC-6."
+  },
+  {
+   "i": 2,
+   "p": "Các kiểu VNRE trả lời: đủ, từ chối khoá, hết lượt, lỗi, chậm, đứt giữa chừng, sai, trống, thiếu nhiều. Đủ theo trang lỗi của VNRE; AC-1 và AC-2 (VNRE hỏng)."
+  },
+  {
+   "i": 3,
+   "p": "Từng loại căn khi nối và gỡ, kể cả căn thêm sau và căn có người khác đã sửa. AC-5 (nối), AC-6 (tên cũ), AC-7 (gỡ nối)."
+  },
+  {
+   "i": 4,
+   "p": "Thời điểm nối so với nạp tệp: trước, sau, và giữa một lần nhập. Đủ hai chỗ mà việc nạp tệp nhớ dự án; AC-10 (nạp tệp theo chỗ nối)."
+  },
+  {
+   "i": 5,
+   "p": "Bốn vai, hai sàn, hai người bấm cùng lúc, và trang khách. AC-5 và AC-8 (đúng quyền)."
+  },
+  {
+   "i": 6,
+   "p": "Bàn phím, bốn khổ màn hình, nền sáng và tối, danh sách 1.000 dự án. AC-9 (lối cũ giữ nguyên)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Căn thêm sau bằng tên cũ sẽ kẹt ở dự án sai khi gỡ nối. Đã sửa: máy nhớ căn đến qua tên nào, và có bài thử đúng ca này trên màn."
+  },
+  {
+   "i": 1,
+   "p": "Gỡ xong mà danh mục có dự án trùng tên thì căn mới lại vào dự án sai. Đã sửa: dự án vừa gỡ hiện lại và nhận căn mới."
+  },
+  {
+   "i": 2,
+   "p": "Mình thêm tệp danh mục sau VNRE thì có thể ra hai dự án cho một nơi. Đã sửa: máy không tạo dự án thứ hai và nói phải dùng dự án nào."
+  },
+  {
+   "i": 3,
+   "p": "Dự án mình tự giữ bị ẩn khi VNRE bỏ nó. Đã sửa: VNRE không ẩn được dự án trong tệp của mình."
+  },
+  {
+   "i": 4,
+   "p": "Nối cả dự án có thể tạo hai lần chào đang mở cho một căn. Đã sửa: căn ấy ở lại «Chờ khớp» và được đếm riêng."
+  }
+ ]
+}

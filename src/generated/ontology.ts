@@ -673,6 +673,8 @@ export interface PendingSubdivision {
   /** ISO datetime */
   matchedAt?: string;
   /** ISO datetime */
+  unlinkedAt?: string;
+  /** ISO datetime */
   createdAt: string;
   /** ISO datetime */
   retiredAt?: string;
@@ -697,6 +699,8 @@ export interface PendingUnit {
   projectSource?: PendingUnitProjectSource;
   complexName?: string;
   complexSource?: PendingUnitComplexSource;
+  /** id of PendingSubdivision */
+  viaPendingSubdivisionId?: string;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -753,6 +757,12 @@ export interface Stack {
 export interface Subdivision {
   slug: string;
   name: string;
+  sourceId?: string;
+  ward?: string;
+  builderName?: string;
+  buildingCount?: number;
+  /** ISO datetime */
+  missingAt?: string;
 }
 
 export type UnitPropertyType = "Residential" | "Land";
@@ -953,6 +963,14 @@ export interface AssignPendingUnitProjectInput {
   newSubdivisionName?: string;
 }
 
+export interface LinkPendingSubdivisionInput {
+  /** id of Subdivision */
+  subdivisionKey: string;
+}
+
+export interface UnlinkPendingSubdivisionInput {
+}
+
 export interface ViewListingsInput {
 }
 
@@ -1108,6 +1126,10 @@ export interface ActionHandlers {
   matchPendingUnits(input: MatchPendingUnitsInput, ctx: ActionContext): Promise<void>;
   /** Say which project some of the company's pending units belong to — one of the catalog, one the company made, or a new name, which makes the company's project — then match them inside it when it is the catalog's. Adding a listing and changing one ask for this right too, on top of their own, when they carry a project. */
   assignPendingUnitProject(input: AssignPendingUnitProjectInput, ctx: ActionContext): Promise<void>;
+  /** Join a project the company made to one of the shared catalog, once: every live unit of it moves into the catalog project and is matched there, and the company's name stays as another name of that project. */
+  linkPendingSubdivision(input: LinkPendingSubdivisionInput, ctx: ActionContext): Promise<void>;
+  /** Take that link back: every live unit that came through it returns to the company's project, matched or not. A unit somebody gave another project since, and one whose listing moved onto the catalog unit for good, stay. */
+  unlinkPendingSubdivision(input: UnlinkPendingSubdivisionInput, ctx: ActionContext): Promise<void>;
   /** See the listings of the company. */
   viewListings(input: ViewListingsInput, ctx: ActionContext): Promise<void>;
   /** Add a listing. */
@@ -1590,7 +1612,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/catalog/units", "GET /api/v1/catalog/projects"],
-      db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select"],
+      db: ["table catalog_nodes select", "table catalog_buildings select", "table catalog_stacks select", "table catalog_units select", "table catalog_aliases select", "table catalog_project_sources select"],
     },
   },
   {
@@ -1973,6 +1995,64 @@ export const ACTIONS: readonly ActionSpec[] = [
     doors: {
       api: ["POST /api/v1/company-layer/pending-units/assign"],
       db: ["table company_pending_units update", "table company_pending_subdivisions insert (company_id)", "table company_pending_subdivisions insert (name)", "table company_pending_subdivisions insert (name_key)"],
+    },
+  },
+  {
+    name: "linkPendingSubdivision",
+    description: "Join a project the company made to one of the shared catalog, once: every live unit of it moves into the catalog project and is matched there, and the company's name stays as another name of that project.",
+    entity: "PendingSubdivision",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {
+        subdivisionKey: {
+          type: "string",
+          description: "id of Subdivision",
+        },
+      },
+      additionalProperties: false,
+      required: ["subdivisionKey"],
+    },
+    scope: {
+      ListAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/company-layer/pending-projects/[id]/link"],
+      db: ["table company_pending_units update", "table company_pending_subdivisions update (subdivision_key)", "table company_pending_subdivisions update (matched_at)", "table company_pending_subdivisions update (unlinked_at)"],
+    },
+  },
+  {
+    name: "unlinkPendingSubdivision",
+    description: "Take that link back: every live unit that came through it returns to the company's project, matched or not. A unit somebody gave another project since, and one whose listing moved onto the catalog unit for good, stay.",
+    entity: "PendingSubdivision",
+    kind: "command",
+    roles: ["ListAgent", "TeamLead", "CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "company",
+      TeamLead: "company",
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["DELETE /api/v1/company-layer/pending-projects/[id]/link"],
+      db: ["table company_pending_units update", "table company_pending_subdivisions update (subdivision_key)", "table company_pending_subdivisions update (matched_at)", "table company_pending_subdivisions update (unlinked_at)"],
     },
   },
   {
@@ -2854,6 +2934,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.pending_units_on_offer(uuid[])",
     reason: "Reads which of these waiting units the company has on offer, for the same question (row NT-D); runs as the caller as well.",
+    reads: ["table listing_pending_units select"],
+  },
+  {
+    door: "function app.pending_units_moved(uuid[])",
+    reason: "Reads which of these waiting units have a listing that moved onto the catalog unit for good, so taking a link back leaves them (row DT-11); runs as the caller as well.",
     reads: ["table listing_pending_units select"],
   },
 ];

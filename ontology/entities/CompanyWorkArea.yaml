@@ -43,6 +43,12 @@ rules:
       Only a finished import writes a work area, and the last one to use it says its kind and price unit. Undoing an
       import takes the work area back to the last import still standing that used it, and removes it when none did.
     implemented_in: src/modules/company-config/work-areas.ts
+  - id: work-area-follows-the-link
+    description: >-
+      A work area of a project the company made keeps that project, and reads as the catalog's while the two are linked
+      (row DT-11): the next import guesses the catalog project, and the company's own again once the link is taken back.
+      Two areas that lead to one project and phân khu read as one, with the newest word on each thing; both rows stay.
+    implemented_in: src/modules/company-config/work-areas.ts
 
 # Made, read, changed and left only by the imports that use it (row NT-D): the last batch writes it, undoing an import
 # takes it back. No screen lists it yet.

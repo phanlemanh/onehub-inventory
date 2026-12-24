@@ -66,6 +66,7 @@ export function RowActions({
   title,
   run,
   inGrid = false,
+  direct = false,
   name,
   focusCell,
 }: {
@@ -81,6 +82,11 @@ export function RowActions({
   run?: (change: Change) => Promise<boolean>;
   /** In the shared grid the table is the one keyboard stop: the «…» opens by a click, or Enter on its cell. */
   inGrid?: boolean;
+  /**
+   * The place has one or two ordinary actions in all and none that removes: they show as buttons, no «…» (luật «…» 2 of
+   * design/behaviors.md, row DT-11). In the grid, Enter on the cell presses the first one.
+   */
+  direct?: boolean;
   /** The grid's way to select a cell, so focus after a remove lands on the next row's cell the grid way. */
   focusCell?: (rowId: string, columnId: string) => void;
 }) {
@@ -88,6 +94,26 @@ export function RowActions({
   const trigger = useRef<HTMLButtonElement>(null);
   const { plain, removing } = useRecordActions(actions, mine);
   if (plain.length === 0 && removing.length === 0) return null;
+  if (direct)
+    return (
+      <span className="flex gap-1">
+        {plain.map((a, i) => (
+          <Button
+            key={a.action}
+            variant="outline"
+            size="sm"
+            data-slot={i === 0 ? "row-actions" : undefined}
+            data-action={a.action}
+            data-cell-interactive={inGrid ? "" : undefined}
+            tabIndex={inGrid ? -1 : undefined}
+            aria-label={`${a.label} ${title}`}
+            onClick={a.onSelect}
+          >
+            {a.label}
+          </Button>
+        ))}
+      </span>
+    );
   const start = run ?? own.run;
   const pick = (a: RecordAction) => {
     if (!a.remove) {
