@@ -70,8 +70,10 @@ Bốn người mẫu `@example.test` không nhận được mã nên không đă
 - «[Tên] Trưởng nhóm thử» thêm hàng và gắn chủ nhà.
 - «[Tên] Quản trị thử» thêm phần tuỳ chỉnh của sàn.
 
-Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Trưởng nhóm chuyển hàng sang cho người ấy bằng bàn giao ở
-mục 13.
+Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Có hai cách để người ấy có hàng:
+
+- Tự nhận: ở Bảng hàng, lọc cột Đầu chủ theo «Chưa ai giữ», mở một căn chưa bán, rồi bấm **Nhận căn** ở hồ sơ.
+- Trưởng nhóm chuyển sang, bằng bàn giao ở mục 13.
 
 ## Các tính năng
 
@@ -81,7 +83,7 @@ mục 13.
 - **Màn:** Bảng hàng.
 - **Thử:**
   - lọc theo Trạng thái;
-  - lọc theo dự án ở thanh bên (Ocean Park op1, op2, op3);
+  - lọc theo dự án ở cột trái (ba dự án Vinhomes Ocean Park);
   - lưu một **Góc nhìn**, rồi mở lại.
 - **Kỳ vọng:**
   - 60 hàng, đủ sáu trạng thái với số ở bảng trên;
@@ -143,7 +145,7 @@ Lệnh không nạp ảnh. Trên bản thử, ảnh nằm trong kho ảnh riêng
   2. Thêm một căn của mình.
   3. Gắn chủ nhà cho căn đó.
   4. Đưa căn sang «Đang bán».
-  5. Bấm Gọi, rồi chọn một kết quả.
+  5. Bấm **Ghi cuộc gọi**, rồi chọn một kết quả.
 - **Kỳ vọng:**
   - sáu cuộc gọi, đủ sáu kết quả: Hạ giá, Giữ giá, Đã cọc, Không nghe máy, Sàn mình bán, Chủ bán nơi khác;
   - ghi chú chỉ hiện với người được xem số chủ nhà;
@@ -169,7 +171,8 @@ Lệnh không nạp ảnh. Trên bản thử, ảnh nằm trong kho ảnh riêng
 Dữ liệu cho phần so giá đã có sẵn: hàng cùng dự án, cùng loại, cùng số phòng ngủ, ở nhiều trạng thái (Đã bán có Giá
 chốt). Giá đáy lệnh không nạp, vì giá đáy là thứ Đầu chủ gõ lúc gọi chủ nhà.
 
-- **Vai:** Đầu chủ do chủ kho mời, người giữ một hàng Đang bán ở op1.
+- **Vai:** Đầu chủ do chủ kho mời, người giữ một hàng Đang bán ở Vinhomes Ocean Park 1. Chưa có thì nhận S1.01-1603, như ở
+  phần Đăng nhập.
 - **Màn:** hồ sơ hàng ấy › chế độ gọi như ở mục 5 › tab «So giá» (chỉ có ở căn bán).
 - **Thử:**
   1. Mở tab «So giá», đọc dải ba số.
@@ -183,13 +186,13 @@ chốt). Giá đáy lệnh không nạp, vì giá đáy là thứ Đầu chủ g
 
 - **Vai:**
   - Đầu chủ, nạp vào phần của mình;
-  - Trưởng nhóm, nạp cho cả sàn.
-- **Màn:** Nạp tệp.
+  - Trưởng nhóm, nạp cho một Đầu chủ do mình chọn.
+- **Màn:** Cài đặt › Nạp tệp.
 - **Thử:** nạp tệp mẫu của kho `tests/fixtures/nhap-excel/gon.xlsx` (dữ liệu giả của Ocean Park), rồi đi qua:
   1. ghép cột;
   2. xem trước;
   3. ghi;
-  4. hoàn tác lần nạp.
+  4. hoàn tác lần nạp, ngay ở bước Xong. Rời màn thì không còn nút này.
 - **Kỳ vọng:**
   - xem trước báo bao nhiêu dòng ghi được và bao nhiêu dòng chờ;
   - ghi xong, hàng mới hiện ở Bảng hàng;
@@ -205,7 +208,7 @@ kênh của người gửi.
   - Trưởng nhóm, xem link cả sàn;
   - Đầu khách do chủ kho mời, xem phần của mình.
 - **Màn:**
-  - Đã gửi;
+  - Đã gửi. Màn này không còn trên thanh bên, mở bằng địa chỉ `/sent`;
   - Bảng hàng › chọn vài hàng › Gửi cho khách › Chép tất cả.
 - **Thử:**
   - lọc danh sách Đã gửi;
@@ -219,7 +222,7 @@ kênh của người gửi.
 ### 10. Tuỳ chỉnh của sàn
 
 - **Vai:** Quản trị sàn hoặc Trưởng nhóm.
-- **Màn:** Cài đặt › Nhãn riêng, Trường riêng, Cách viết riêng, Căn chờ khớp, Mẫu nhập.
+- **Màn:** Cài đặt › Nhãn riêng, Trường riêng, Từ điển giá trị, Căn chờ khớp, Mẫu nhập.
 - **Thử:**
   - đổi một nhãn riêng;
   - thêm một Trường riêng;
@@ -250,11 +253,12 @@ kênh của người gửi.
 
 - **Vai:** Đầu chủ do chủ kho mời.
 - **Màn:** Hôm nay.
-- **Thử:** mở Hôm nay ngay sau lần đăng nhập đầu, rồi mở lại sau bàn giao ở mục 13.
+- **Thử:** mở Hôm nay ngay sau lần đăng nhập đầu, rồi mở lại sau khi nhận căn, hoặc sau bàn giao ở mục 13.
 - **Kỳ vọng:**
-  - lúc đầu rỗng, vì người ấy chưa giữ hàng «Đang bán» nào. Đây là trạng thái rỗng;
-  - sau bàn giao ở mục 13, hoặc sau khi tự thêm hàng Đang bán quá 10 ngày chưa gọi, hàng hiện trong danh sách gọi hôm
-    nay.
+  - lúc đầu rỗng, vì người ấy chưa giữ hàng nào. Đây là trạng thái rỗng;
+  - khi đã giữ hàng, hàng Đang bán từ 10 ngày chưa gọi hiện ở khung «Gọi chỉnh giá»;
+  - hàng Đang giao dịch từ 7 ngày và hàng Tạm ngừng từ 30 ngày hiện ở khung «Hỏi lại hàng chờ». Hàng mẫu vào bảng từ
+    tháng 10 nên đã quá hạn sẵn.
 
 ### 13. Khoá người và bàn giao (18a)
 
@@ -280,23 +284,19 @@ Lệnh không cần thêm gì: người và hàng để thử đã có sẵn.
 
 ### 14. Sửa, gỡ, xoá dữ liệu (18b)
 
-Phần này **chờ PR #316 gộp**, và gộp sau 18a.
-
-- **Vai:**
-  - Trưởng nhóm, để gỡ hàng;
-  - Quản trị sàn, để xoá dữ liệu cá nhân của một liên hệ.
+- **Vai:** Trưởng nhóm. Quản trị sàn không mở được Liên hệ và không xoá được căn.
 - **Màn:**
-  - Bảng hàng › thao tác của dòng;
-  - Liên hệ › một liên hệ.
+  - hồ sơ một hàng › «…» › Xoá căn;
+  - Liên hệ › «…» của một dòng › Xoá tên và số.
 - **Thử:**
-  - gỡ một hàng «Ngừng hẳn»;
+  - xoá một hàng «Ngừng hẳn». Căn đã bán, hay đã gửi cho khách trong một link, thì sản phẩm không cho xoá;
   - xoá tên và số của một liên hệ mẫu.
 - **Kỳ vọng:**
-  - hàng gỡ không còn ở Bảng hàng;
+  - hàng đã xoá không còn ở Bảng hàng;
   - liên hệ đã xoá không còn tên, không còn số;
   - chủ nhà của căn ấy hiện là đã gỡ.
-- **Lưu ý:** việc này xoá thật trên sàn mẫu. Muốn có lại dữ liệu thì chạy lại `make du-lieu-thu`. Dòng đã gỡ vẫn được
-  tính là «đã có», nên lệnh không dựng lại nó.
+- **Lưu ý:** việc này xoá thật trên sàn mẫu và không lấy lại được. Dòng đã xoá vẫn được tính là «đã có», nên chạy lại
+  `make du-lieu-thu` không dựng lại nó. Muốn giữ nguyên người mẫu thì xoá một liên hệ vừa tự thêm.
 
 ### 15. Trạng thái rỗng, đang tải, lỗi
 
