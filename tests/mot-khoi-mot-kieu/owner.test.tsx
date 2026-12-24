@@ -167,10 +167,19 @@ const type = async (el: HTMLElement, text: string) => {
     fireEvent.change(el, { target: { value: text } });
   });
 };
+/**
+ * «…» of one owner, then an item of the menu that very button opened. A menu that has closed stays on the page until the
+ * next animation frame, so on a fast machine the menu of the owner before is still there, with the same words in it.
+ */
 async function more(name: string, item: string) {
   const line = screen.getByText(name).closest("li")!;
-  await press(within(line).getByRole("button", { name: C.moreOn(name) }));
-  await press(screen.getAllByRole("menuitem").find((el) => el.textContent === item));
+  const button = within(line).getByRole("button", { name: C.moreOn(name) });
+  await press(button);
+  const menu = screen
+    .getAllByRole("menu")
+    .find((el) => el.getAttribute("aria-labelledby") === button.id);
+  expect(menu, `the menu of ${name}`).toBeTruthy();
+  await press(within(menu!).getByRole("menuitem", { name: item }));
 }
 
 /** The two jobs of the part, told apart by the box they type in. */
@@ -492,7 +501,6 @@ describe("owner · an answer that comes late touches only the box that sent it",
     };
     await open(fakeDoor({ contactPhones }).door);
     await more(FIRST.fullName, WORDS.edit!);
-    await frame();
     await more(SECOND.fullName, WORDS.edit!);
     expect(asked).toEqual([FIRST.contactId, SECOND.contactId]);
     await phones.answer(1, NUMBERS);
