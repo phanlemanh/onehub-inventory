@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 // Row ZL-2: who the inbox's address opens for, before the screen asks its first question.
+import { readFileSync } from "node:fs";
+
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import type { Role } from "@/generated/ontology";
+
+import { STATES } from "./e2e/hop-thu-trang-thai";
 
 const { state } = vi.hoisted(() => ({
   state: { session: null as unknown, live: true },
@@ -73,4 +77,13 @@ describe("the inbox's address", () => {
     expect(await open(undefined, { role: "TeamLead" })).toContain(FRAME_COPY.forbidden.title);
     await expect(open(undefined)).rejects.toThrow("redirect");
   });
+});
+
+it("every row of the approved table has its state in the browser test", () => {
+  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+  const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
+  const here = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
+  expect([...here].sort()).toEqual(rows.sort());
 });

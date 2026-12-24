@@ -4,8 +4,6 @@
 // regions and how they fold, the App Shell's frame around a screen that fills it (the page never scrolls, the box to write in is
 // always whole), a phone's two steps, the keyboard alone, and axe WCAG 2.2 AA in light and dark. The doors themselves are
 // measured with a database in tests/e2e-db/hop-thu-*.spec.ts.
-import { readFileSync } from "node:fs";
-
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -94,15 +92,6 @@ test("three regions, folded by the width", async ({ page }) => {
     await expect(sheet).toHaveCount(0);
     await expect(strip(page)).toBeFocused();
   }
-});
-
-test("every row of the approved table has its state", () => {
-  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
-    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
-    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
-  const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
-  const here = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
-  expect([...here].sort()).toEqual(rows.sort());
 });
 
 /** The states whose newest message must be read above the box. */
