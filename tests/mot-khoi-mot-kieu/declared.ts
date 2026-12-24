@@ -124,6 +124,18 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     why: "the listing was just removed: there is no record left to keep",
   },
   {
+    check: "openers",
+    file: "src/modules/listings/ui/record-parts/draft-state.ts",
+    what: "openSavedRecordAddress",
+    why: "the draft was just saved: it turns into the record of its listing",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
+    what: "openSavedRecordAddress",
+    why: "the draft itself says the unit already has a record; the way there drops the draft, as before",
+  },
+  {
     check: "locked",
     file: "src/components/candidate/record-panel.tsx",
     what: "previous === undefined",
@@ -342,15 +354,9 @@ export const TYPED: TypedNames = {
 
 export const OPENERS: OpenerNames = {
   home: "src/components/candidate/record-panel.tsx",
-  // Today every one of these goes straight. Task 1 of the plan makes the four openers ask and takes them off this list.
-  straight: [
-    "openDraftAddress",
-    "openSeededDraftAddress",
-    "openSendAddress",
-    "openRecordAddress",
-    "closeRecordAddress",
-    "closeSendAddress",
-  ],
+  // These go straight. The other openers of the panel ask by themselves (frame.test.tsx), so they may be called anywhere.
+  straight: ["openSavedRecordAddress", "closeRecordAddress", "closeSendAddress"],
+  asksAll: ["leaveOpenRecord"],
   mustAsk: ["enterCallMode"],
   params: ["record", "them", "gui"],
   leaveHooks: TYPED.leaveHooks,

@@ -27,10 +27,6 @@ const tree = readTree(ROOT, SKIP);
  * call mode does not count its closing price and date. Written out so the check says what is true today; the change that
  * repays a line has to take it out here.
  */
-const TYPED_WAITS = [
-  `typed place without a leave question: ${CALL} draft.closePrice`,
-  `typed place without a leave question: ${CALL} draft.closeDate`,
-];
 
 const say = (r: Report) =>
   console.info([JSON.stringify(r.counts), ...r.listed.map((l) => `  ${l}`)].join("\n"));
@@ -58,11 +54,11 @@ const FIELD = `<Input value={words} onChange={(e) => setWords(e.target.value)} /
 describe("typed fields", () => {
   it("every field asks, is held by a place that asks, or has a reason", () => {
     say(typedNow);
-    expect(typedNow.problems).toEqual(TYPED_WAITS);
+    expect(typedNow.problems).toEqual([]);
     const { files, filesWithField, fields, dialog, wired, held, exempt } = typedNow.counts;
     for (const n of [files, filesWithField, fields, dialog, wired, held, exempt])
       expect(n).toBeGreaterThan(0);
-    expect(dialog! + wired! + held! + exempt! + TYPED_WAITS.length).toBe(fields);
+    expect(dialog! + wired! + held! + exempt!).toBe(fields);
     for (const r of TYPED.reasons)
       expect(typedNow.listed.join("\n")).toContain(`${r.file} ${r.what}: ${r.why}`);
   });
@@ -247,16 +243,8 @@ export const Other = (p: Parameters<typeof FloorField>[0]) => <FloorField {...p}
 
 /** The places that go round the question today: each is repaid by Task 1, or by the second half of Task 4. */
 const OPENERS_WAIT = [
-  ["src/modules/contacts/ui/contacts-grid.tsx", "openDraftAddress"],
-  ["src/modules/listings/ui/add-row.tsx", "openSeededDraftAddress"],
-  ["src/modules/listings/ui/inventory-head-action.tsx", "openDraftAddress"],
-  [`${PARTS}/call-footer.tsx`, "enterCallMode"],
-  [`${PARTS}/draft-open-unit.tsx`, "openRecordAddress"],
-  [`${PARTS}/draft-state.ts`, "openRecordAddress"],
-  [`${PARTS}/more.tsx`, "openDraftAddress"],
   ["src/modules/sharing/ui/inventory-send.tsx", "closePickAddress"],
   ["src/modules/sharing/ui/inventory-send.tsx", "closePickAddress"],
-  ["src/modules/sharing/ui/inventory-send.tsx", "openPickAddress"],
 ];
 
 const openersNow = checkOpeners(tree, OPENERS);
@@ -278,11 +266,11 @@ describe("what opens over a record", () => {
   it.each([
     [
       "called",
-      `import { openDraftAddress } from "@/components/candidate/data-region";
-export const go = () => openDraftAddress();
+      `import { closeRecordAddress } from "@/components/candidate/data-region";
+export const go = () => closeRecordAddress();
 `,
       2,
-      "openDraftAddress",
+      "closeRecordAddress",
     ],
     [
       "passed by name",
@@ -294,19 +282,19 @@ export const actions = [done];
     ],
     [
       "called through a renamed re-export",
-      `import { openPickAddress } from "@/components/candidate/row-pick";
-export const go = () => openPickAddress();
+      `import { closePickAddress } from "@/components/candidate/row-pick";
+export const go = () => closePickAddress();
 `,
       2,
-      "openPickAddress",
+      "closePickAddress",
     ],
     [
       "read off a whole module",
       `import * as panel from "@/components/candidate/record-panel";
-export const go = () => panel.openDraftAddress();
+export const go = () => panel.openSavedRecordAddress("1");
 `,
       2,
-      "openDraftAddress",
+      "openSavedRecordAddress",
     ],
     [
       "written into the address",
@@ -356,6 +344,21 @@ export function useGo() {
 }
 `;
     expect(openersAfter({ [file]: () => text })).toEqual([]);
+  });
+
+  it("control: a way out handed to the panel's own question is green; a function of the same name is not", () => {
+    const text = (
+      from: string,
+    ) => `import { closeRecordAddress } from "@/components/candidate/data-region";
+${from}
+export const go = () => leaveOpenRecord(() => closeRecordAddress());
+`;
+    const theirs = 'import { leaveOpenRecord } from "@/components/candidate/data-region";';
+    const another = "const leaveOpenRecord = (go: () => void) => go();";
+    expect(openersAfter({ [file]: () => text(theirs) })).toEqual([]);
+    expect(openersAfter({ [file]: () => text(another) })).toEqual([
+      `record replaced without the leave question: ${file}:3 (closeRecordAddress)`,
+    ]);
   });
 
   it("one reason excuses one place, not a second one in the same file", () => {

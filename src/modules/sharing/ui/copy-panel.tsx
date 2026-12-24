@@ -18,7 +18,7 @@ import {
   useRecordLeave,
   type RecordLeave,
   type RecordView,
-} from "@/components/candidate/record-panel";
+} from "@/components/candidate/data-region";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";

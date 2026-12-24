@@ -47,6 +47,8 @@ export interface OpenerNames extends QuestionNames {
   home: string;
   /** Its functions that move the address without asking. */
   straight: readonly string[];
+  /** Functions of `home` that put the question about the whole open record, then go on with what they are given. */
+  asksAll: readonly string[];
   /** Functions that swap what the record shows: every use stands inside the question. */
   mustAsk: readonly string[];
   /** The address parameters of the record. */
@@ -644,7 +646,9 @@ function askedPaths(tree: Tree, sites: Map<ts.Symbol, Tag[]>, file: ts.SourceFil
     for (const { literal, env } of tracer.objects(leave, EMPTY))
       for (const p of literal.properties) {
         if (ts.isPropertyAssignment(p) && p.name.getText() === d.dirty) {
-          paths.push(...tracer.paths(p.initializer, env, "condition"));
+          const seen = tracer.paths(p.initializer, env, "condition");
+          paths.push(...seen);
+          for (const q of seen) states.add(q.root);
           // `typed ? { dirty: true } : null`: the question hangs on the state in front of it.
           const choice = p.parent.parent;
           if (
@@ -907,18 +911,23 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
     const [r] = unused.splice(at, 1);
     listed.push(`${file} ${what}: ${r!.why}`);
   };
+  const own = tree.files.get(d.home);
+  const declaredIn = (symbol: ts.Symbol | undefined) => symbol?.valueDeclaration?.getSourceFile();
+  /** The panel's own question for what stands outside it; another function of the same name does not count. */
+  const asksAll = (call: ts.CallExpression) => {
+    const symbol = symbolOf(tree, bare(call.expression));
+    return symbol !== undefined && d.asksAll.includes(symbol.name) && declaredIn(symbol) === own;
+  };
   const inQuestion = (node: ts.Node) => {
     for (let n = node; n.parent; n = n.parent)
       if (
         ts.isCallExpression(n.parent) &&
         n.parent.expression !== n &&
-        questionArgument(tree, n.parent, d) === 1
+        (questionArgument(tree, n.parent, d) === 1 || asksAll(n.parent))
       )
         return true;
     return false;
   };
-  const own = tree.files.get(d.home);
-  const declaredIn = (symbol: ts.Symbol | undefined) => symbol?.valueDeclaration?.getSourceFile();
   const namesParam = (e: ts.Expression): boolean => {
     let named = false;
     walk(e, (n) => {
@@ -947,7 +956,7 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
           if (isDeclaration) found.add(symbol.name);
           if (isDeclaration || file === d.home) return;
           counts.straight += 1;
-          judge(n, n.text);
+          if (!inQuestion(n)) judge(n, n.text);
         } else if (
           d.mustAsk.includes(symbol.name) &&
           ts.isSourceFile(topOf(symbol.valueDeclaration).parent)
@@ -971,7 +980,10 @@ export function checkOpeners(tree: Tree, d: OpenerNames): Report {
       counts.address += 1;
       judge(n, textOf(n));
     });
-  for (const name of [...d.straight, ...d.mustAsk])
+  for (const name of d.asksAll)
+    if (own?.statements.some((s) => ts.isFunctionDeclaration(s) && s.name?.text === name))
+      found.add(name);
+  for (const name of [...d.straight, ...d.mustAsk, ...d.asksAll])
     if (!found.has(name)) problems.push(`declared name is not there: ${name}`);
   for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
   return { counts, listed, problems };

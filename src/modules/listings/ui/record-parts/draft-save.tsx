@@ -32,12 +32,15 @@ const DRAFT_PANEL = '[data-slot="record-panel"][data-record-mode="draft"]';
  * once the draft has drawn that line.
  */
 export async function submitInBrowser(refresh: () => void, keeperRequired: boolean): Promise<void> {
-  await submitDraft({
+  const answered = await submitDraft({
     fetch: (input, init) => fetch(input, init),
     online: () => navigator.onLine,
     open: (id) => openSavedRecord(id, refresh),
+    left: refresh,
     keeperRequired,
   });
+  // Left meanwhile: the draft on the page, if any, is another one.
+  if (answered === false) return;
   moveCursorNextFrame(() => {
     const panel = document.querySelector(DRAFT_PANEL);
     if (panel) focusFirstInvalid(panel);
