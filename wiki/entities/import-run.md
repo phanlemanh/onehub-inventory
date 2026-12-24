@@ -85,6 +85,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Giá viết số trần (hàng NT-C): trên nửa số ô của cột giá là số từ 1 tới 100 thì các số ấy đọc là tỷ; số trần khác dưới
   một triệu thì hỏi người. Máy xét trên cả tệp và ghim vào cột lúc mở, nên lô sau đọc giống lô đầu
   (`src/modules/imports/column-facts.ts`).
+- Đơn vị ghi ở tiêu đề cột giá (`src/modules/imports/price-header.ts`): dưới «nghìn đồng», số trần nhân 1.000 ra từ 1 tới
+  100 tỷ được ghi luôn và Xem trước nói rõ; cột gõ đủ đồng dưới tiêu đề ấy vì thế bị đọc cao gấp 1.000 lần. Số trần từ 1 tới
+  100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; giá mỗi m² không bao giờ thành giá cả căn.
 - Máy hỏi thay vì đoán khi giá lệch quá năm lần giá ở giữa cột (cột có từ năm giá), khi Excel đã đổi chữ thành ngày, và khi
   số có đúng một nhóm chấm ba chữ số («1.250»). Mỗi ô hỏi kèm lý do; câu trả lời chỉ sửa tệp này, sàn không học.
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
@@ -178,3 +181,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
 - 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
   chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.
+- 2026-12-24 — Hàng `gia-so-tran-dung-don-vi` (`_acceptance/gia-so-tran-dung-don-vi/`): số trần ở cột giá đọc theo đơn vị ghi ở tiêu
+  đề, nhân 1.000 dưới «nghìn đồng», hoặc hỏi; Xem trước hiện giá đã đọc và dòng tổng của ô đã nhân.
