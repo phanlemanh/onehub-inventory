@@ -8,7 +8,8 @@ pre{background:#f4f4f5;padding:12px;border-radius:6px;white-space:pre-wrap}li{ma
 @media(prefers-color-scheme:dark){body{background:#18181b;color:#ececef}.phu,th{color:#a9a9b2}th,td{border-color:#3a3a40}pre{background:#27272a}}
 </style>
 <h1>Tự khớp căn khi nạp tệp: vòng 3 tìm ra một lỗi mất dòng. Sửa rồi chấm vòng 4?</h1>
-<p class="phu">Dãy U viết, 24/12/2026. Hàng <code>can-moi-nap-tu-khop</code> đã dùng hết ba vòng chấm, nên vòng thứ tư cần chữ của anh. Bản sửa đang được viết và thử trước ở một nhánh nháp; chỉ vòng chấm chờ anh.</p>
+<p class="phu">Dãy U viết, 24/12/2026. Hàng <code>can-moi-nap-tu-khop</code> đã dùng hết ba vòng chấm, nên vòng thứ tư cần chữ của anh. Bản sửa đã viết ở một nhánh nháp, đang chờ máy để thử; chỉ vòng chấm chờ anh.</p>
+<p><b>Đổi so với thẻ gửi lúc 09:04:</b> chỉ đổi cách làm của lối 1, từ «khớp một lần sau lô cuối» sang «giữ chỗ». Kết quả hứa và nghĩa của ba lối không đổi.</p>
 <p>Dãy U khuyên <b>lối 1: sửa rồi chấm vòng 4</b>.</p>
 <pre>Lối ra tự khớp vòng 4: ___</pre>
 <p class="phu">Gõ 1, 2 hay 3 trong phiên dãy U. Chưa có gì được quyết cho tới khi anh gửi.</p>
@@ -32,16 +33,20 @@ pre{background:#f4f4f5;padding:12px;border-radius:6px;white-space:pre-wrap}li{ma
 <h2>Ba lối</h2>
 <div class="bang"><table>
 <tr><th>Lối</th><th>Làm gì</th><th>Được và mất</th></tr>
-<tr><td><b>1. Sửa rồi chấm vòng 4</b> (khuyên)</td><td>Máy chỉ tự khớp <b>một lần, sau lô cuối</b>, thay vì sau từng lô. Sửa luôn cả cảnh đã có trên nhánh chính, vì cùng một chỗ trong mã.</td><td>Khoảng một giờ máy cho lượt thử và vòng chấm, cộng lúc viết bản sửa và chờ máy. Đổi lại: tệp nạp dở giữa chừng thì căn chưa được khớp cho tới khi nạp nốt hoặc có người bấm «Khớp với danh mục».</td></tr>
+<tr><td><b>1. Sửa rồi chấm vòng 4</b> (khuyên)</td><td>Máy vẫn tự khớp sau từng lô, nhưng <b>giữ chỗ</b> những căn mà dòng ở lô sau sẽ dùng. Sửa luôn cả cảnh đã có trên nhánh chính, vì cùng một chỗ trong mã.</td><td>Khoảng một giờ máy cho lượt thử và vòng chấm, cộng lúc chờ máy. Đổi lại: nếu dòng được giữ chỗ rốt cuộc không có tin (ví dụ có người đăng căn ấy bằng tay giữa chừng), căn bị nhường vẫn chờ cho tới khi có người bấm «Khớp với danh mục».</td></tr>
 <tr><td><b>2. Gộp, ghi hạn chế</b></td><td>Đưa bản hiện tại vào nhánh chính, sửa ở hàng sau.</td><td>Vào nhánh chính sớm hơn, nhưng vẫn chưa nạp được căn thấp tầng vào danh mục cho tới khi sửa. Luật chấm của kho không cho ghi lỗi mất dữ liệu thành hạn chế, trừ khi anh quyết.</td></tr>
 <tr><td><b>3. Dừng hàng này</b></td><td>Không gộp gì.</td><td>Sau mỗi lần nạp, người dùng phải tự bấm «Khớp với danh mục» như hiện nay.</td></tr>
 </table></div>
+
+<h2>Vì sao không khớp một lần sau lô cuối</h2>
+<p>Tôi đã đo với tệp 5.000 dòng. Khớp dồn cả tệp vào một lần cần hơn 10.000 câu hỏi tới cơ sở dữ liệu, mất 54 giây khi giả lập độ trễ mạng. Khớp theo lô thì mỗi lô chỉ khoảng 2.260 câu. Ở cách giữ chỗ, máy tính danh sách lúc mở tệp và không hỏi thêm gì; số đo của chính cách này sẽ có ở lượt thử.</p>
 
 <h2>Nếu anh chọn lối 1, vòng 4 chấm thêm</h2>
 <ul>
 <li>Bài đo mới cho đúng hai cảnh trên: số tin tạo ra phải bằng số đã hứa. Bài phải đỏ trên bản hiện tại trước khi sửa.</li>
 <li>Bốn cách kết hợp lô và loại căn, để không sửa từng chỗ.</li>
-<li>Thời gian của lô cuối với tệp 5.000 dòng, vì lô ấy nay khớp cho cả tệp. Đây là rủi ro chính của cách sửa và tôi chưa đo.</li>
+<li>Dòng người dùng bỏ qua và lô đã ghi xong thì không giữ chỗ nữa; sàn khác, nút «Khớp với danh mục» và việc gán dự án bằng tay không bị ảnh hưởng.</li>
+<li>Tệp nạp dở giữa chừng, rồi nạp nốt hoặc hoàn tác: không mất tin, không đếm sai.</li>
 <li>Bài đo hoàn tác yếu mà vòng 3 nêu: ca «khớp lúc xem trước» chưa thật sự đi qua đoạn mã giữ lần khớp.</li>
 </ul>
 
