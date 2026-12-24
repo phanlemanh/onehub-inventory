@@ -28,6 +28,7 @@ vi.mock("./store", () => ({
 }));
 
 import { createCompanyLayerHandlers } from "./company-layer-http";
+import { label } from "./index";
 
 const OPEN: OpenedDoor = {
   pool: {} as OpenedDoor["pool"],
@@ -128,7 +129,15 @@ describe("than-yeu-cau", () => {
       kind: "number",
       options: [],
     });
-    expect(store.addField.mock.calls[0]![2]).toHaveLength(8);
+    expect(store.addField.mock.calls[0]![2]).toHaveLength(11);
+    // Row 3i: the three columns it adds, by name — a count alone stays green when one name is swapped for another.
+    expect(store.addField.mock.calls[0]![2]).toEqual(
+      expect.arrayContaining([
+        label("PropertySubType"),
+        label("UnitFloorLocation"),
+        label("DirectionFaces"),
+      ]),
+    );
     expect(store.addPendingUnit.mock.calls[0]![1]).toEqual({
       rawCode: "A-12-03",
       buildingText: "A",
