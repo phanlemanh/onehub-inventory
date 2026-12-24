@@ -5,7 +5,7 @@ slug: nang-goi-lo-hong
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-24
 ---
@@ -80,3 +80,8 @@ Kê tay (dòng `descope` trong sổ), theo gói đổi × chỗ dùng nó: `vite
 - Ngoài-2 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Hiện chưa thấy gì sai cho người dùng. Nhưng nếu nhóm quy tắc giao diện riêng của kho ngừng được áp dụng, phép kiểm của đợt này vẫn báo đạt, nên mã giao diện lệch chuẩn có thể lọt qua. — `_acceptance/nang-goi-lo-hong/rang/do.mjs:239`
 - Ngoài-3 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Hiện chưa thấy gì sai cho người dùng. Nhưng nếu các lớp thành phần giao diện nhận nhầm điều cấm của nhau, phép kiểm của đợt này vẫn báo đạt. — `_acceptance/nang-goi-lo-hong/rang/do.mjs:241`
 - Ngoài-4 (máy định tuyến 2026-12-24, đề xuất S4 known-limits): Hiện không ảnh hưởng người dùng. Nếu sau này công cụ lấy thành phần đổi cách đi ra mạng, phép kiểm vẫn có thể nói là không gọi ra ngoài dù thực tế có gọi. — `_acceptance/nang-goi-lo-hong/rang/do.mjs:395`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Người phát triển có khai proxy kiểu SOCKS trên máy sẽ thấy phép kiểm lấy thành phần báo hỏng dù công cụ vẫn tốt, và lúc đó phép kiểm cũng không chắc chặn được việc gọi ra mạng.
+  - Ngoài-2: Nếu nhóm quy tắc giao diện riêng của kho ngừng được áp dụng, phép kiểm của đợt này vẫn báo đạt, nên mã giao diện lệch chuẩn có thể lọt qua.
+  - Ngoài-3: Nếu các lớp thành phần giao diện nhận nhầm điều cấm của nhau, phép kiểm của đợt này vẫn báo đạt.
+  - Ngoài-4: Nếu sau này công cụ lấy thành phần đổi cách đi ra mạng, phép kiểm vẫn có thể nói là không gọi ra ngoài dù thực tế có gọi.
