@@ -120,7 +120,10 @@ it("an address that is no id is not found, like any other unknown one", async ()
   expect((await h.note(request("POST", MESSAGE), "x")).status).toBe(404);
   expect((await h.mark(request("PATCH", { status: "done", seenSeq: 1 }), "x")).status).toBe(404);
   expect((await h.task(request("GET"), "x")).status).toBe(404);
-  const bad = new Request("http://localhost/x?conversation=1&before=no");
+  // The conversation is half of the same address: one cut short in a pasted link is as unknown as any other.
+  const cut = new Request(`http://localhost/x?conversation=${ID.slice(0, 20)}`);
+  expect((await h.open(cut, ID)).status).toBe(404);
+  const bad = new Request(`http://localhost/x?conversation=${ID}&before=no`);
   expect((await h.open(bad, ID)).status).toBe(400);
   expect(withCompany).not.toHaveBeenCalled();
 });

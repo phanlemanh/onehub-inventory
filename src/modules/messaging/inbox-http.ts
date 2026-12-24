@@ -62,7 +62,7 @@ const Written = z.strictObject({
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
 const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
 const Page = z.object({
-  conversation: Id.optional(),
+  conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
 });
 const Nothing = z.unknown();
@@ -108,9 +108,14 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
     findOwner(client, body),
   );
+  const open = handler("viewConversations", query, Page, readConversation);
   return {
     list: (req) => list(req, null),
-    open: handler("viewConversations", query, Page, readConversation),
+    open: (req, id) => {
+      // The other half of the address, and like the first one: cut short in a pasted link, it is no conversation.
+      const named = new URL(req.url).searchParams.get("conversation");
+      return open(req, named === null || Id.safeParse(named).success ? id : named);
+    },
     send: handler("sendMessage", json, Written, sendMessage),
     note: handler("addInternalNote", json, Written, (client, id, body, who) =>
       addNote(client, who, id, body),
