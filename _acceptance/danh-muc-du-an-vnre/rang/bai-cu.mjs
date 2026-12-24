@@ -16,10 +16,10 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LISTINGS = "src/modules/listings";
 const PROJECT_TABLE = /\b(?:from|join|update|into)\s+(?:only\s+)?(catalog_nodes|company_pending_subdivisions)\b/i;
-// The old tests are compared with this fixed commit: main d39afba9c with rows NT-I (#418), ZL-1 (#399), NT-H, NT-J and DT-6
-// merged, which this branch is built on. A trial merge on our machines, so it moves to main once those rows are there.
+// The old tests are compared with this fixed commit: main 03521dded with rows NT-H, NT-J and NT-S
+// merged, which this branch is built on. A merge on our machines, so it moves to main once those rows are there.
 // It moves only in a commit that merges a newer base.
-const BASE = "81435d3cdbb49aa3d9f6dc857b8d7620eddcad53";
+const BASE = "04af6aa79d052aded184abd13ead2692e5725b89";
 const TEST_FILE = /^tests\/|\.(?:test|spec)\.tsx?$/;
 
 /** The first place a listings source reads a project table itself, or null. `sources` is path → text. */

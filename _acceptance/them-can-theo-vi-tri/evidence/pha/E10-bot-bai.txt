@@ -1,7 +1,7 @@
 case: E10-bot-bai
 broken: an older case is left out of the run
 files: tests/them-can-mo-hinh.test.ts
-measured: a188d306eb17132b880755fb65d665efbcff14976d4d47a03888e2f7b5c086b0
+measured: 3cc2023affed8c74ba64389d6f159bc21b6d69fb749079fd36cbbc75ba224c8d
 command: bash _acceptance/them-can-theo-vi-tri/rang/chay.sh bai-cu-don-vi
 exit: 1
 pinned: fewer old cases ran

@@ -11,7 +11,8 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import { CallsUsedUpError, takeCall } from "./call-days";
 import type { FileAbout } from "./group-rows";
-import { isOwnerHeader, type Choices } from "./mark";
+import { isOwnerHeader, type Choices, type WithdrawnReason } from "./mark";
+import { REASON_OPTIONS } from "./status-questions";
 import {
   BATCH_ROWS,
   openImport,
@@ -93,6 +94,8 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
+/** The reasons a person may give are the buttons of the screen: one list, from the ontology (status-questions.ts). */
+const REASON_VALUES = REASON_OPTIONS.map((o) => o.value) as [WithdrawnReason, ...WithdrawnReason[]];
 const ChoicesSchema = z
   .object({
     columns: z
@@ -130,7 +133,13 @@ const ChoicesSchema = z
     cells: z
       .record(
         z.string().regex(/^\d+:\d+$/),
-        z.object({ value: z.string().max(80).nullable() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            // Row NT-S: why the row is withdrawn, one of the product's reasons.
+            reason: z.enum(REASON_VALUES).optional(),
+          })
+          .strict(),
       )
       .optional(),
   })
