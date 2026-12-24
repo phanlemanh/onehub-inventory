@@ -1,0 +1,119 @@
+{
+ "feature_plain": "Đầu chủ thấy, lọc và sửa được Loại hình, Tầng, Hướng ngay trên Bảng hàng.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện sẵn ba cột mới sau Đầu chủ; mọi cột cũ còn nguyên và góc nhìn đã lưu vẫn dùng được."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ hiện đúng giá trị mà chi tiết căn hiện, có dấu chấm khi khác Danh bạ."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ giữ góc nhìn đã lưu ra đúng căn kể cả khi sàn đổi chữ loại hình."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ lọc Hướng và Loại hình bằng danh sách, lọc Tầng bằng khoảng như «10-20»."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ cho sửa ba thông tin ngay trên ô ở máy tính và trong chi tiết căn ở mọi cỡ màn, Hoàn tác được."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ để trống ô Tầng của nhà phố, biệt thự, đất và căn chưa rõ loại, bấm vào thì nói lý do."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ nhận khối dán từ Sheet vào ba cột, có xem trước và Hoàn tác một lần."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ giữ Về tay trong màn đầu ở 1440, chữ và dấu không bị cắt ở bốn cỡ màn, sáng và tối."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ nguyên bảng Liên hệ, bảng Đã gửi và các cột cũ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "Sẽ KHÔNG chia bảng thành thẻ theo loại hình; đó là hàng riêng ngay sau."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Sẽ KHÔNG có màn để sàn đổi chữ loại hình, chưa có tên con như liền kề, shophouse."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Sẽ KHÔNG thêm cột số tầng của ngôi nhà hay thông tin riêng của nhà thấp tầng."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Sẽ KHÔNG thêm chữ lên thẻ căn ở điện thoại."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Sẽ KHÔNG đổi cột Phòng ngủ của căn đất."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Sẽ KHÔNG dán ba cột vào dòng thêm căn ở cuối bảng."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đã xét đủ năm nguồn của một giá trị: sàn gõ, tệp, Danh bạ, máy bổ sung, chưa có (AC-2, giá trị trên ô)."
+  },
+  {
+   "i": 1,
+   "p": "Đã xét căn hộ, nhà phố, biệt thự, đất, căn chưa rõ loại và việc đổi qua lại (AC-6, ô Tầng theo loại)."
+  },
+  {
+   "i": 2,
+   "p": "Đã xét các việc làm trên bảng: xem, ẩn hiện, lọc, sắp, sửa, lấy lại Danh bạ, dán, hoàn tác (AC-1, AC-2, AC-4, AC-5, AC-7)."
+  },
+  {
+   "i": 3,
+   "p": "Đã xét góc nhìn đã lưu và địa chỉ gửi đi, kể cả khi chữ loại hình đổi (AC-1, AC-3)."
+  },
+  {
+   "i": 4,
+   "p": "Đã xét căn đã bán, căn ngừng hẳn, người không có quyền và thông tin không thuộc loại căn (AC-5, AC-6, AC-7)."
+  },
+  {
+   "i": 5,
+   "p": "Đã xét bốn cỡ màn, sáng và tối (AC-8, đọc được ở mọi cỡ)."
+  },
+  {
+   "i": 6,
+   "p": "Đã xét các bảng khác dùng chung bộ lưới (AC-9, bảng khác không đổi)."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Máy từng tự quyết cách lọc Tầng dù còn lối khác. Nay thành câu hỏi 3 cho anh, kèm phép đo lọc theo khoảng."
+  },
+  {
+   "i": 1,
+   "p": "Căn cứ cho việc không đánh dấu loại hình do máy bổ sung chưa đủ. Đã dẫn lại đúng câu đã duyệt ở hàng nạp tệp ngày 22/12."
+  },
+  {
+   "i": 2,
+   "p": "Chưa ghi trước chuyện gì xảy ra khi dán Tầng vào căn chưa rõ loại. Đã ghi: bỏ ô ấy và nói cần chọn Loại hình trước."
+  },
+  {
+   "i": 3,
+   "p": "Chưa nói hai thứ tự cột khác nhau thế nào khi dán khối Sheet cũ. Đã nêu ở câu hỏi 1 và thêm phép đo."
+  },
+  {
+   "i": 4,
+   "p": "Chưa đo căn ngừng hẳn và hai vai được sửa. Đã thêm vào phép đo."
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 // Where a column of an imported file can go (row 11, nhap-excel): the standard fields an import writes, the words a
 // header is matched against, and the closed sets of values with the concept that names each value. Words come from
 // ontology/labels.yaml through label(); the header dictionary holds the short spellings sheets use, folded.
-import { fold, type FieldKind } from "@/modules/company-config";
+import { LABELABLE_CONCEPTS, fold, type FieldKind } from "@/modules/company-config";
 import type { ConceptCode } from "@/generated/labels";
 import type { UnitAttributeField } from "@/modules/listings";
 
@@ -370,16 +370,7 @@ export const VALUE_DICTIONARY: Partial<Record<StandardTarget, Record<string, str
 };
 
 /** The concepts whose standard words a new custom field may not take as its name (the company layer's rule). */
-export const STANDARD_HEADER_CONCEPTS = [
-  "Unit",
-  "Building",
-  "Subdivision",
-  "StandardStatus",
-  "ListPrice",
-  "LivingArea",
-  "BedroomsTotal",
-  "LastConfirmedAt",
-] as const;
+export const STANDARD_HEADER_CONCEPTS = LABELABLE_CONCEPTS;
 
 /** The listing columns an import writes (each one a column of the listings module's NewListing; store.ts checks it). */
 export type ListingColumn =

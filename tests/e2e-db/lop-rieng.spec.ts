@@ -130,7 +130,11 @@ const STANDARD = [
   "ListAgent",
   "LivingArea",
   "BedroomsTotal",
-  // Row 3g: the four details of a listing stand right after Phòng ngủ, in the order Quỹ hàng shows them.
+  // Row 3i: the property type, the floor and the direction stand right after Phòng ngủ.
+  "PropertySubType",
+  "UnitFloorLocation",
+  "DirectionFaces",
+  // Row 3g: the four details of a listing stand after them, in the order Quỹ hàng shows them.
   "Furnished",
   "LegalStatus",
   "Financing",
@@ -401,7 +405,7 @@ test.describe("lop rieng tren bang hang", () => {
       "Hướng view",
       "Ghi chú",
     ];
-    expect(wantA).toHaveLength(17);
+    expect(wantA).toHaveLength(20);
     const gotA = await headers(pageA);
     const shownRetired = gotA.find((h) => h === "Hoa hồng tạm");
     if (shownRetired) throw new Error(`retired field shown: ${shownRetired}`);
