@@ -28,7 +28,7 @@ export const TIMES = {
 /** The limits of messages and tasks. */
 export const LIMITS = {
   sendChars: 2_000,
-  /** A longer text from Zalo is cut here and marked. */
+  /** A longer text that comes in is cut here and marked. */
   receiveChars: 10_000,
   messagesPerCall: 20,
   messageCallBytes: 200 * 1024,
@@ -69,7 +69,7 @@ export type TaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend"
 
 export type Relation = "friend" | "asked" | "asked-us" | "none" | "unknown";
 
-/** One thing for one person. `account` is the hash of the Zalo account the ids in it belong to. */
+/** One thing for one person. `account` is the hash of the connected account the ids in it belong to. */
 export type TaskWork = {
   taskId: string;
   channelId: string;

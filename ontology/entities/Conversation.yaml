@@ -1,0 +1,78 @@
+name: Conversation
+description: >-
+  Everything one person on Zalo and the brokerage's own Zalo number wrote to each other, from the day the number was
+  connected. It belongs to the brokerage, not to an agent: who sees it follows from who keeps a unit of that owner. It
+  has no contact until the person is recognised. Our own (row ZL-2, decision 0101).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  channelId: { type: ref, target: MessagingChannel, required: true, display: none }
+  account:
+    type: string
+    required: true
+    display: none
+    description: A hash of the Zalo account the brokerage had connected; another account never joins its conversations.
+  zaloUser: { type: string, required: true, pii: true, display: none }
+  contactId: { type: ref, target: Contact, display: none }
+  status: { type: enum, values: [open, done], default: open, display: status }
+  lastInSeq:
+    type: integer
+    display: none
+    description: The place, in the order of arrival, of the last message the person wrote; empty when they never wrote.
+  lastDeliveredSeq:
+    type: integer
+    display: none
+    description: The place of the last entry known to have reached the other side, whoever wrote it.
+  lastEntryAt: { type: datetime, display: datetime }
+  phoneChangedAt:
+    type: datetime
+    display: none
+    description: When a number of the contact was removed; sending is closed until the person is looked up again.
+
+rules:
+  - id: seen-by-who-keeps-a-unit
+    description: >-
+      A list agent sees a conversation while its contact owns a unit the agent keeps. There is no list of who sees what:
+      a unit handed over takes the conversation, with its whole history, along.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: waiting-for-an-answer
+    description: >-
+      An open conversation waits for an answer while the last entry known to have arrived is the owner's. A note, and a
+      message that did not go or may not have gone, do not count as an answer.
+    implemented_in: src/modules/messaging/conversation.ts
+  - id: reopens-by-itself
+    description: >-
+      A new message opens a done conversation again. Done is refused when a message arrived that the person did not see.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: never-moves-by-itself
+    description: >-
+      A conversation linked to a contact goes to another one only when a team lead merges the two contacts.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: unrecognised-for-30-days
+    description: >-
+      Messages of a person nobody recognised are read by no one and are deleted after 30 days; the inbox says only that
+      there are some.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+
+vong_doi:
+  them:
+    {
+      khong: "Cuộc trò chuyện có khi người ấy nhắn tới Zalo của sàn, hoặc khi Đầu chủ tìm thấy người ấy trên Zalo.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+    }
+  xem: { co: viewConversations, hang: "ZL-2" }
+  sua: { co: changeConversationStatus, hang: "ZL-2" }
+  go:
+    {
+      khong: "Cuộc trò chuyện ở lại sàn; chỉ mất theo yêu cầu xoá dữ liệu cá nhân, hay 30 ngày không ai nhận ra người nhắn.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+    }
+  rieng:
+    tim_tren_zalo: { co: findOwnerOnZalo, hang: "ZL-2" }
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/hop-thu.db.test.ts
+wiki: wiki/entities/conversation.md

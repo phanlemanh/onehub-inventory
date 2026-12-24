@@ -1721,3 +1721,29 @@ concepts:
     own: true
     pref: Ngắt kết nối
     en: Disconnect
+  # Row ZL-2 (hop-thu-doc-va-tra-loi): the inbox of the brokerage's Zalo.
+  Inbox:
+    kind: surface
+    own: true
+    pref: Hộp thư
+    en: Inbox
+  Conversation:
+    kind: entity
+    own: true
+    pref: Cuộc trò chuyện
+    en: Conversation
+  ConversationEntry:
+    kind: entity
+    own: true
+    pref: Tin trò chuyện
+    en: Conversation entry
+  MessagingTask:
+    kind: entity
+    own: true
+    pref: Việc nhắn tin
+    en: Messaging task
+  InternalNote:
+    kind: entity
+    own: true
+    pref: Ghi chú nội bộ
+    en: Internal note

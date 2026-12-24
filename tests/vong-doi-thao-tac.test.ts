@@ -158,6 +158,8 @@ describe("man-khai-hien", () => {
         "handover",
         // Row ZL-1: the brokerage's Zalo connection, a place of the company's group.
         "company-zalo",
+        // Row ZL-2: the inbox of that Zalo (planned until its screen is built).
+        "inbox",
       ].sort(),
     );
   });
@@ -232,9 +234,11 @@ describe("may-thay-man-hien", () => {
       handover: ["MemberHandover"],
       // Row ZL-1: the brokerage's own channel, its connection and the scan of its code.
       "company-zalo": ["MessagingChannel"],
+      // Row ZL-2: read from its buttons while it is planned.
+      inbox: ["Conversation", "ConversationEntry"],
     };
     const screens = table(ROOT).screens;
-    expect(Object.keys(screens).length).toBe(17);
+    expect(Object.keys(screens).length).toBe(18);
     for (const [sid, names] of Object.entries(want))
       expect(Object.keys(screens[sid]!.suy).sort(), sid).toEqual(names);
   });
@@ -902,6 +906,22 @@ describe("bang-da-duyet", () => {
       sua: "khong",
       go: "disconnectMessagingChannel",
     },
+    // Row ZL-2 (its scope gate of 24/12): the list agent reads, answers, notes and closes; nobody adds or removes a
+    // conversation by hand, and a message or note once written stays as it is.
+    Conversation: {
+      them: "khong",
+      xem: "viewConversations",
+      sua: "changeConversationStatus",
+      go: "khong",
+      tim_tren_zalo: "findOwnerOnZalo",
+    },
+    ConversationEntry: {
+      them: "sendMessage",
+      xem: "viewConversations",
+      sua: "khong",
+      go: "khong",
+      ghi_chu: "addInternalNote",
+    },
   };
   type Cell = {
     co?: string;
@@ -944,7 +964,8 @@ describe("bang-da-duyet", () => {
     // Row NT-G adds PendingUnit's assign cell: 82 + 1.
     // Row DT-3 adds the four of OwnerCall: 83 + 4.
     // Row ZL-1 adds the four of MessagingChannel: 87 + 4.
-    expect(cells).toBe(91);
+    // Row ZL-2 adds the five of Conversation and the five of ConversationEntry: 91 + 10.
+    expect(cells).toBe(101);
   });
 
   it("the seven real gaps of the 14/11 review each point to the row approved for it", () => {

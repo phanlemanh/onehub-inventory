@@ -896,6 +896,43 @@ actions:
           "function app.messaging_clean_codes()",
         ]
 
+  # The inbox of the brokerage's Zalo (row ZL-2, hop-thu-doc-va-tra-loi, decision 0101): list agents only, for the owners of
+  # the units they keep, as the scope gate of 2026-12-24 says. The team lead and the company admin come with ZL-3.
+  - name: viewConversations
+    description: Read the conversations with the owners of the units one keeps, and those units beside them.
+    entity: Conversation
+    kind: query
+    status: planned
+    scope: { ListAgent: own }
+
+  - name: sendMessage
+    description: Send one message to one owner from the brokerage's Zalo, by pressing send.
+    entity: ConversationEntry
+    kind: create
+    status: planned
+    scope: { ListAgent: own }
+
+  - name: addInternalNote
+    description: Write a note in a conversation that only the brokerage reads.
+    entity: ConversationEntry
+    kind: create
+    status: planned
+    scope: { ListAgent: own }
+
+  - name: changeConversationStatus
+    description: Mark a conversation done, or open it again; nothing is sent.
+    entity: Conversation
+    kind: update
+    status: planned
+    scope: { ListAgent: own }
+
+  - name: findOwnerOnZalo
+    description: Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised.
+    entity: Conversation
+    kind: command
+    status: planned
+    scope: { ListAgent: own }
+
 # Doors that no role decides. Only three kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies), functions that read the session context, and the
 # machine door of the messaging service (decision 0093), which a key opens and no person can.

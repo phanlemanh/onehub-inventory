@@ -2,6 +2,46 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-24: rule written: `structure:Conversation/findOwnerOnZalo`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/findOwnerOnZalo` written: surface page, mode edit
+- why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:ConversationEntry/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationEntry/create` written: surface page, mode draft
+- why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:ConversationEntry/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:ConversationEntry/view` written: surface page, mode read
+- why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/edit`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/edit` written: surface page, mode edit
+- why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
+- screens to bring over: inbox
+
+## 2026-12-24: rule written: `structure:Conversation/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:Conversation/view` written: surface page, mode read
+- why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
+- screens to bring over: inbox
+
 ## 2026-12-22: rule written: `structure:MessagingChannel/remove`
 
 <!-- design-assembly: rule -->

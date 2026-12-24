@@ -1,0 +1,76 @@
+name: ConversationEntry
+description: >-
+  One line of a conversation: a message the owner wrote, a message a person of the brokerage pressed send on, or an
+  internal note. A note is another kind of line and never leaves the brokerage. Our own (row ZL-2, decision 0101).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  conversationId: { type: ref, target: Conversation, required: true, display: none }
+  seq:
+    type: integer
+    required: true
+    display: none
+    description: The order of arrival in the product, which is the order on screen.
+  kind: { type: enum, values: [in, out, note], required: true, display: none }
+  authorUserId: { type: ref, target: Member, display: none }
+  authorName:
+    type: string
+    pii: true
+    display: text
+    description: The name of the person who pressed, as it was then. The owner never sees it.
+  body:
+    type: enum
+    values: [text, photo, file, voice, sticker, other, unreadable]
+    required: true
+    display: none
+  text: { type: text, pii: true, display: text }
+  cut: { type: boolean, default: false, display: none }
+  messageRef: { type: string, display: none }
+  wroteAt: { type: datetime, required: true, display: datetime }
+  arrivedAt: { type: datetime, required: true, display: none }
+  delivery: { type: enum, values: [sending, delivered, not-sent, unclear], display: status }
+  why:
+    type: string
+    display: none
+    description: Why a message did not go, as a code of the service protocol.
+  requestId: { type: uuid, display: none }
+
+rules:
+  - id: one-press-one-person
+    description: >-
+      A message that goes out carries the person who pressed send and is written together with one task for one receiver
+      (SP-3). The same press sent twice gives one message.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: a-note-never-leaves
+    description: >-
+      A task can point at a message that goes out only; the database refuses one that points at a note, and a note never
+      becomes a message.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: say-what-is-known
+    description: >-
+      Delivered means Zalo took the message and answered; not sent means it surely did not go; everything else is
+      unclear. Nothing is sent again by itself.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+
+vong_doi:
+  them: { co: sendMessage, hang: "ZL-2" }
+  xem: { co: viewConversations, hang: "ZL-2" }
+  sua:
+    {
+      khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+    }
+  go:
+    {
+      khong: "Tin và ghi chú không xoá lẻ; chúng mất cùng cuộc trò chuyện.",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+    }
+  rieng:
+    ghi_chu: { co: addInternalNote, hang: "ZL-2" }
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/hop-thu.db.test.ts
+wiki: wiki/entities/conversation.md

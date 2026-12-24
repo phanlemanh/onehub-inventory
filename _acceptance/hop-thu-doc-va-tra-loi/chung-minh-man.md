@@ -1,6 +1,6 @@
 # Chứng minh màn — hop-thu-doc-va-tra-loi
 
-Họ màn mới. Dáng của màn chủ kho chọn ngày 24/12 trên bản mẫu bấm được, nguyên văn «Chốt như vậy». Ảnh lối đã chọn: `evidence/loi-chon.png`.
+Màn mẫu của họ mới Hộp thư (`inbox`). Dáng của màn chủ kho chọn ngày 24/12 trên bản mẫu bấm được, nguyên văn «Chốt như vậy». Ảnh lối đã chọn: `evidence/loi-chon.png`.
 
 ## Màn inbox
 
@@ -14,7 +14,7 @@ Họ màn mới. Dáng của màn chủ kho chọn ngày 24/12 trên bản mẫu
 
 | Họ đề xuất | Lối | Vì sao |
 | --- | --- | --- |
-| rỗng | họ mới | Chưa họ nào vừa giữ một danh sách người vừa giữ một dòng tin và ô viết; tên họ đề nghị `inbox`, thêm vào sổ màn lúc dựng |
+| inbox | màn mẫu mới | Chưa họ nào vừa giữ một danh sách người vừa giữ một dòng tin và ô viết; chủ kho nhận họ mới ở Hỏi-5 («Duyệt trang mới», 24/12), họ đã vào sổ màn và màn này là màn mẫu của nó |
 
 ### Hướng
 

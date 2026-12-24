@@ -329,6 +329,11 @@ export const LABELS = {
   ViewMessagingChannel: {"pref": "Xem kết nối"},
   ConnectMessagingChannel: {"pref": "Nối bằng quét mã"},
   DisconnectMessagingChannel: {"pref": "Ngắt kết nối"},
+  Inbox: {"pref": "Hộp thư"},
+  Conversation: {"pref": "Cuộc trò chuyện"},
+  ConversationEntry: {"pref": "Tin trò chuyện"},
+  MessagingTask: {"pref": "Việc nhắn tin"},
+  InternalNote: {"pref": "Ghi chú nội bộ"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

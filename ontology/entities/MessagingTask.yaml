@@ -1,0 +1,56 @@
+name: MessagingTask
+description: >-
+  One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, or read
+  the profile of one person who wrote. A person placed it, except the reading of a profile. The service does it at most
+  once. Never shown by itself. Our own (rows ZL-2 and ZL-4, decision 0101).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, display: none }
+  channelId: { type: ref, target: MessagingChannel, required: true, display: none }
+  account: { type: string, required: true, display: none }
+  kind: { type: enum, values: [send-text, find-user, read-profile], required: true, display: none }
+  requestedBy: { type: ref, target: Member, display: none }
+  requestId: { type: uuid, display: none }
+  contactId: { type: ref, target: Contact, display: none }
+  phone: { type: string, pii: true, display: none }
+  zaloUser: { type: string, pii: true, display: none }
+  entryId: { type: ref, target: ConversationEntry, display: none }
+  state:
+    {
+      type: enum,
+      values: [waiting, granted, done, not-done, unclear],
+      required: true,
+      display: none,
+    }
+  why: { type: string, display: none }
+  placedAt: { type: datetime, required: true, display: none }
+  grantedAt: { type: datetime, display: none }
+  endedAt: { type: datetime, display: none }
+
+rules:
+  - id: at-most-once
+    description: >-
+      A task is offered, claimed and granted, and is granted to one run of the service only. A grant that passed without
+      a result ends as unclear and is never given again.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: one-minute
+    description: A task nobody took for 60 seconds ends as not done.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: still-allowed
+    description: >-
+      The right of the person is asked when the task is placed and again when it is granted; a unit handed over between
+      the two stops the message.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: day-room-for-lookups
+    description: A company looks up at most 100 numbers a day, by the day of Viet Nam.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: a-number-does-not-stay
+    description: The number of a lookup can be read by no one 15 minutes after the task ended, and is then removed.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/hop-thu-viec.db.test.ts
+wiki: wiki/entities/conversation.md
