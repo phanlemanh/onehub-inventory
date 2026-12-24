@@ -1,0 +1,74 @@
+{
+ "lan_chay": 51389707778,
+ "lan_thu": 1,
+ "nhanh": "e4d9806992db6d3d8ed89766dec02e9697f73b38",
+ "main": "3806429ea1e23cc190869135e0b8d24192e96f31",
+ "phan": [
+  {
+   "ten": "bai-db-1",
+   "viec": 158796870175,
+   "ket_luan": "success",
+   "giay": 1984
+  },
+  {
+   "ten": "cach-ly-bai-db",
+   "viec": 158796870291,
+   "ket_luan": "success",
+   "giay": 1825
+  },
+  {
+   "ten": "co-phien-1024-1",
+   "viec": 158796870327,
+   "ket_luan": "success",
+   "giay": 803
+  },
+  {
+   "ten": "co-phien-1024-2",
+   "viec": 158796870289,
+   "ket_luan": "success",
+   "giay": 1200
+  },
+  {
+   "ten": "co-phien-1440-1",
+   "viec": 158796870357,
+   "ket_luan": "success",
+   "giay": 2036
+  },
+  {
+   "ten": "co-phien-1440-2",
+   "viec": 158796870253,
+   "ket_luan": "success",
+   "giay": 2973
+  },
+  {
+   "ten": "co-phien-360-1",
+   "viec": 158796870136,
+   "ket_luan": "success",
+   "giay": 1060
+  },
+  {
+   "ten": "co-phien-360-2",
+   "viec": 158796870271,
+   "ket_luan": "success",
+   "giay": 1157
+  },
+  {
+   "ten": "co-phien-414-1",
+   "viec": 158796870154,
+   "ket_luan": "success",
+   "giay": 562
+  },
+  {
+   "ten": "co-phien-414-2",
+   "viec": 158796870358,
+   "ket_luan": "success",
+   "giay": 929
+  },
+  {
+   "ten": "khong-phien",
+   "viec": 158796870234,
+   "ket_luan": "success",
+   "giay": 1374
+  }
+ ]
+}

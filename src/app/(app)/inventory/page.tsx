@@ -264,6 +264,12 @@ export default async function Page({ searchParams }: Props) {
   const activate = live
     ? allowedScope((await currentSession())?.roles ?? [], "activateListing")
     : "company";
+  // A draft at its own address too is only for a role that may add a unit (row DT-6, AC-9).
+  const adds =
+    allowedScope(
+      live ? ((await currentSession())?.roles ?? []) : (standIn ?? []),
+      "createListing",
+    ) !== null;
   const noActivate =
     activate === "company"
       ? []
@@ -366,7 +372,7 @@ export default async function Page({ searchParams }: Props) {
           ...(data
             ? { sent: await sentListingIds([...listings, ...data.earlier].map((l) => l.id)) }
             : {}),
-          draft: DRAFT_WORDS,
+          ...(adds ? { draft: DRAFT_WORDS } : {}),
         }}
       />
     </>

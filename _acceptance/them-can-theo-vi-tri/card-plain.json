@@ -1,0 +1,201 @@
+{
+ "feature_plain": "Đầu chủ thêm một căn bằng cách gõ mã, tên dự án hay tên toà, hoặc chỉ từng bước dự án, toà, căn; và thấy rõ căn ấy có trong danh mục hay đang chờ khớp.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho gõ một phần tên dự án, toà hay số căn, có dấu hoặc không, và liệt các căn khớp kèm dự án, toà. Không dòng nào được chọn sẵn."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ giữ lối thêm nhanh bằng mã như hôm nay. Mã nhà thấp tầng có ở nhiều dự án thì liệt từng dự án để người dùng chọn."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ hiện một dòng vị trí ngay dưới ô chọn, kèm nhãn «Trong danh mục» hoặc «Căn chờ khớp»."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ có lối chỉ vị trí: chọn dự án, rồi toà hay dãy, rồi căn. Đổi bước trên thì bước dưới trống lại."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ tạo được căn mới từ chính ba ô ấy, không sinh căn trùng với căn đã có ở đúng vị trí. Thiếu dự án hay số căn thì chưa lưu."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ nói vì sao vị trí của căn trong danh mục không sửa được, và chỉ lối gắn sang căn khác hoặc báo sai."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ nói ai đang giữ căn khi căn đã có tin mở, kèm «Mở hồ sơ» và «Hỏi đầu chủ». Người bấm gửi, máy không tự gửi."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ giữ đúng quyền: bốn vai tìm được căn, chỉ Đầu chủ và Trưởng nhóm thêm được. Sàn khác không thấy gì của sàn mình."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ giữ các lối cũ chạy như trước: thêm bằng mã, dán nhiều dòng, nạp tệp. Dùng được trọn bằng bàn phím và trên điện thoại."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG còn chữ «Mã căn» ở ba chỗ thêm căn; ô tìm tên là «Căn»."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa hỏi một lần cho cả mẻ khi dán nhiều dòng; việc này đã tách thành hàng riêng."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa tìm bằng địa chỉ, số nhà hay số thửa."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có đất nền và nhà lẻ ngoài dự án."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa cho hai căn chờ khớp cùng một mã ở hai dự án; màn nói căn ấy đang ở dự án nào."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa nối dự án sàn tự tạo với danh mục, chưa sửa vị trí của căn trong danh mục."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chưa đổi chữ «Mã căn» ở màn Nạp tệp và phần Hình ảnh, chưa đổi ô tìm và ô lọc của Bảng hàng."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Chưa đọc mã căn không theo khuôn dãy-số."
+  }
+ ],
+ "scope_plain": "Bảy việc để lại như anh đã duyệt; việc dán nhiều dòng hỏi một lần đã tách thành hàng riêng.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Danh mục biết căn tới đâu: đủ căn, thiếu căn, thiếu toà, chưa có dự án đều có tiêu chí (AC-1 tìm theo chữ, AC-4 từng bước, AC-5 tạo căn mới)."
+  },
+  {
+   "i": 1,
+   "p": "Loại hình: căn hộ và nhà thấp tầng trong dự án được làm; đất nền và nhà lẻ để lại."
+  },
+  {
+   "i": 2,
+   "p": "Cách chỉ ra căn: gõ đúng mã, sai một phím, gõ mơ hồ, đi từng bước đều có; dán nhiều dòng giữ như cũ."
+  },
+  {
+   "i": 3,
+   "p": "Lịch sử căn: chưa từng rao, mình đang giữ, người khác giữ, chưa ai giữ, từng rút, từng bán đều có (AC-7 nói ai giữ, AC-10 lối cũ)."
+  },
+  {
+   "i": 4,
+   "p": "Chỗ dùng: bản nháp, dòng thêm cuối bảng, hộp gắn sang căn khác đều có tiêu chí."
+  },
+  {
+   "i": 5,
+   "p": "Mọi chỗ còn được kiểm theo bốn vai, hai sàn, bàn phím, bốn khổ màn và lúc mất mạng."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Chưa tiêu chí nào giữ lời «bắt buộc dự án khi tạo tay». Đã thêm, kèm phép thử cả hai chiều."
+  },
+  {
+   "i": 1,
+   "p": "Hai tiêu chí nói ngược nhau về việc đổi dự án sau khi chọn căn. Đã nói rõ: ba ô đổi được, dòng vị trí chỉ để đọc."
+  },
+  {
+   "i": 2,
+   "p": "Hai căn trùng mã ở hai dự án: người dùng không biết vì sao không lưu được. Đã thêm câu nói căn ấy ở dự án nào."
+  },
+  {
+   "i": 3,
+   "p": "Thiếu vế chia nhóm gợi ý của ngưỡng tối thiểu. Đã thêm nhóm dự án và nhóm toà."
+  },
+  {
+   "i": 4,
+   "p": "Chữ vừa giống mã vừa giống tên: không nói kết quả nào đứng trước. Đã ghi thứ tự."
+  },
+  {
+   "i": 5,
+   "p": "Mã thấp tầng có cả ở căn chờ lẫn danh mục: máy có thể chọn nhầm. Nay hiện cả hai để người dùng chọn."
+  },
+  {
+   "i": 6,
+   "p": "Chưa đo việc tự chọn căn và phím Enter ở dòng thêm trên màn. Đã thêm phép đo trên trình duyệt."
+  },
+  {
+   "i": 7,
+   "p": "Chưa đo việc tạo căn mới qua màn. Đã thêm."
+  },
+  {
+   "i": 8,
+   "p": "Một phép đo có thể xanh dù thiếu ca từ chối. Đã tách riêng và đếm đủ ca."
+  },
+  {
+   "i": 9,
+   "p": "Chưa nói thế nào là «cùng một vị trí» khi chữ viết khác nhau. Đã ghi luật so chữ."
+  },
+  {
+   "i": 10,
+   "p": "Hai căn chờ có thể cùng một vị trí. Nay máy tra cả căn chờ trước khi tạo."
+  },
+  {
+   "i": 11,
+   "p": "Gõ tay ra đúng căn đang có người giữ: chưa nói luật nào thắng. Nay luôn từ chối và nói ai giữ."
+  },
+  {
+   "i": 12,
+   "p": "Ba chỗ thêm căn không có cùng khả năng mà chưa ai nói. Đã có bảng chỗ nào có gì."
+  },
+  {
+   "i": 13,
+   "p": "Chưa đo đủ bốn vai. Đã thêm bảng vai ở cả cửa lẫn màn."
+  },
+  {
+   "i": 14,
+   "p": "Phép thử «sàn khác không thấy» có thể xanh rỗng. Đã thêm phép đối chứng sàn mình phải thấy."
+  },
+  {
+   "i": 15,
+   "p": "Ngưỡng bỏ chữ «Mã căn» bị ghi là đạt trọn. Đã nói rõ hai chỗ còn chữ cũ."
+  },
+  {
+   "i": 16,
+   "p": "Chọn lối khác ở Hỏi-1 thì tiêu chí phải đổi mà không báo. Đã có bảng «Nếu chọn khác khuyến nghị»."
+  },
+  {
+   "i": 17,
+   "p": "Danh sách bài kiểm cũ được đổi chưa ai duyệt. Đã liệt ngay trong hợp đồng."
+  },
+  {
+   "i": 18,
+   "p": "Chưa nói phải làm gì nếu anh từ chối Hỏi-3. Đã ghi."
+  },
+  {
+   "i": 19,
+   "p": "Hạn 21/12 của hàng đã qua mà chưa nhắc. Đã ghi."
+  },
+  {
+   "i": 20,
+   "p": "Câu «còn nữa» khi có hơn 8 căn chưa được đo. Đã thêm."
+  },
+  {
+   "i": 21,
+   "p": "Câu trả lời tới muộn có thể làm chọn nhầm căn. Đã thành tiêu chí và có phép đo."
+  },
+  {
+   "i": 22,
+   "p": "Thiếu vài ca: căn đã khớp, đổi toà, người không có quyền. Đã thêm."
+  },
+  {
+   "i": 23,
+   "p": "Phép đo trên trình duyệt chưa chứng được rằng nó biết đỏ. Đã thêm chiều đỏ và đếm đủ ảnh."
+  }
+ ],
+ "analyst_plain": "Hai phép kiểm khuôn màn (E13, E14) đạt cả trên bản cũ: chúng canh cho màn không lệch khuôn, không chứng minh tính năng mới. Mười sáu phép kiểm còn lại viết riêng cho hàng này nên không chạy được trên bản cũ."
+}

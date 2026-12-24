@@ -2,11 +2,13 @@
 // -da-co-tin, -vua-them, -loi), in one file for the reviewer (design/language.md). Concept words come from label().
 import { label } from "@/modules/company-config";
 
-const unitWord = (): string => label("Unit").toLocaleLowerCase("vi");
+const lower = (word: string): string => word.toLocaleLowerCase("vi");
+const unitWord = (): string => lower(label("Unit"));
 
 export const ADD_ROW_COPY = {
-  /** The code input's hint while it is empty. */
-  placeholder: (): string => `Gõ mã ${unitWord()} hoặc dán nhiều dòng`,
+  /** The search input's hint while it is empty: what may be typed in it (row DT-6, AC-8). */
+  placeholder: (): string =>
+    `Mã, ${lower(label("Subdivision"))}, ${lower(label("Building"))}, hoặc dán nhiều dòng`,
   /** The row's name for a screen reader, and the input's. */
   rowName: (): string => `Dòng thêm ${unitWord()}`,
   /** Enter on a unit that already has an open listing (AC-4): said in the row, with the link to its record. */
