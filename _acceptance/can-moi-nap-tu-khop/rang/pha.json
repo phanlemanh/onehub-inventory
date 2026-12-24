@@ -31,6 +31,14 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      hold: \"second-offer\" as const,\n",
+  "to": "      hold: \"none\" as const,\n",
+  "says": "two open listings on one unit",
+  "case": "one house under three codes"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "order by created_at,${given} id`,",
   "to": "order by created_at, id`,",

@@ -747,10 +747,30 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, await o.open(file), file, promised, upi);
   }, 120_000);
 
+  it("one house under three codes, a batch each: every row has its listing and one is matched", async () => {
+    const o = await start("e3m3");
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    await o.sql(
+      `insert into catalog_aliases (object_key, kind, value, source)
+       select object_key, kind, 'mau-song/KHAC-1', source from catalog_aliases where value = 'mau-song/GOC-1'`,
+    );
+    const file = sheetOf([
+      "GOC-1",
+      ...FILL.slice(1),
+      "KHAC-1",
+      ...codesOf(BATCH_ROWS - 1, "ZY"),
+      "LK09-01",
+    ]);
+    const id = await o.open(file);
+    // The number is the file's own, not the preview's: three new codes are three rows to list.
+    await allPromised(o, id, file, 2 * BATCH_ROWS + 1, upi);
+  }, 120_000);
+
   it("a preview of another file between two batches leaves the unit to the row promised it", async () => {
     const { o, upi } = await onceMatched("e3p2");
     const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
     const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
     const id = await o.open(file);
     expect((await o.batch(id, file, 0)).status).toBe(200);
     await o.preview(sheetOf(["GOC-1"]), "TL");
@@ -775,6 +795,7 @@ describe("E3 · one open listing on a catalog unit", () => {
     await o.close("LK09-01");
     const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
     const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
     const id = await o.open(file);
     const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
     expect((await o.batch(id, file, 0)).status).toBe(200);
@@ -817,8 +838,9 @@ describe("E3 · one open listing on a catalog unit", () => {
     const file = sheetOf(["LK09-01"]);
     const id = await o.open(file);
     const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
-    await allPromised(o, id, file, 1, upi);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
     expect((await o.units()).get("LK09-01")?.upi, "a unit the row waited on still waits").toBe(upi);
+    await allPromised(o, id, file, 1, upi, 1);
   }, 120_000);
 
   it.each(["a batch later", "in the same batch"])(
@@ -862,7 +884,11 @@ describe("E3 · one open listing on a catalog unit", () => {
     const o = await start(`e3a_${who.toLowerCase()}`);
     await o.load(sheetOf(["LK09-01"], null));
     await o.close("LK09-01");
-    const [{ upi }] = (await pairsOf(o, 2)) as [Pair, Pair];
+    const [{ upi }, second] = (await pairsOf(o, 2)) as [Pair, Pair];
+    // The second house is the row's of a unit matched before: the import keeps it from GOC-2, whoever gives a project.
+    await o.load(sheetOf(["LK09-02"]));
+    await o.close("LK09-02");
+    expect((await o.units()).get("LK09-02")?.upi).toBe(second.upi);
     const file = sheetOf(["GOC-1", "GOC-2", ...FILL.slice(2), "LK09-01", "LK09-02"]);
     const promised = (await o.preview(file)).createCount;
     expect(promised).toBe(file.rows.length);
@@ -945,6 +971,7 @@ describe("E3 · one open listing on a catalog unit", () => {
     await o.close("LK09-01");
     const file = sheetOf([...FILL, "LK09-01"]);
     const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
     const id = await o.open(file);
     const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
     await o.press();
@@ -1429,8 +1456,8 @@ describe("E8 · another company", () => {
     ).toEqual([1, 1, 1, 1]);
     expect((await o.units(o.w.B)).get(code)?.project).toBe("mau-song");
     await o.load(sheetOf([code]));
-    expect((await o.units()).get(code)?.upi, "a unit the import made still waits").toBe(upi);
     expect(await rowsOfB(), "a row of another company changed").toEqual(before);
+    expect((await o.units()).get(code)?.upi, "a unit the import made still waits").toBe(upi);
   }, 120_000);
 
   it("an import half way in one company keeps no catalog unit from the other", async () => {

@@ -91,22 +91,25 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Vòng chấm đầu chạy trên gốc thử chung `81435d3cd` (nhánh chính `d39afba9c`, #418, #399, NT-H, NT-J và DT-6), vì các hàng ấy đứng trước mà chưa
   vào nhánh chính. Gốc này là tạm: khi chúng vào, ghép nhánh chính một lần và chạy lại phần cổng đòi.
 - Hồ sơ `do-hoan-tac-lon-het-may-rui` ghim lại một lần khi #399 đã ở nhánh chính.
-- Ngoại lệ của AC-1, thêm ngày 24/12 và chủ kho chưa được hỏi (sổ, dòng 48): một lần nạp của người khác cùng sàn còn dở thì giữ căn
+- Ngoại lệ của AC-1, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 48 và 60): một lần nạp của người khác cùng sàn còn dở thì giữ căn
   danh mục mà dòng chưa ghi của nó cần, không hạn giờ, tới khi ghi xong hoặc hoàn tác. Mã viết khác cho đúng căn ấy phải chờ, hoặc
-  chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp dở thì căn đã chờ vì nó được khớp luôn (sổ, dòng 47).
+  chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp ấy thì căn đã chờ vì chỗ được giữ thì được khớp luôn (sổ, dòng 47). Căn đã chờ vì
+  nhà đang có tin của lần nạp ấy thì vẫn chờ sau hoàn tác, như trước hàng này (sổ, dòng 33): người bấm khớp.
 - Ngoại lệ của AC-3, chủ kho nhận ngày 24/12, nguyên văn: «Nhận hạn chế». Một dòng đã hứa không có tin khi đủ cả bốn điều: tệp trên
   200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
   bị bỏ cùng lý do.
-- Giới hạn của AC-3 ngoài cảnh trên, chủ kho chưa được hỏi (sổ, dòng 55): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
+- Giới hạn của AC-3 ngoài cảnh trên, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 55 và 60): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
   200 dòng ghi một nhà bằng hai mã ở hai lô thì dòng ở lô sau không có tin, khi giữa hai lô có người làm một trong hai việc:
   - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;
   - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
     nối dự án, bấm khớp, nạp danh mục.
   Đo ở `evidence/mat-dong-lo-sau.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa nhánh chính có, nên không phải do hàng này. Không ca
   nào của E3 ghim các cảnh này.
-- Gán dự án bằng tay có đổi, chủ kho chưa được hỏi (sổ, dòng 53): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
-  có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng.
+- Gán dự án bằng tay có đổi, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 53 và 60): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
+  có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng; dòng này đính chính câu ấy.
 - E6 so với bản bỏ bước khớp nhưng còn hai câu đọc của hàng này: đọc các dòng còn chờ của lần nạp đang mở, và đọc lại căn còn chờ khi xong.
   Phần thêm so với nhánh chính nằm ở `evidence/toc-do-tep-lon.md`.
+- Một lần nạp có thể còn nhớ một danh sách rỗng (`left`) khi căn chờ chỉ vì dòng của chính tệp ấy. Không căn nào khớp khác đi và không màn
+  nào đọc nó.
 - Nền của vòng 4: DT-11 ở `d2c1fa9f4` và nhánh chính `9c899d126` (đã có NT-J và NT-S).
