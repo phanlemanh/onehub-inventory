@@ -2,6 +2,7 @@
 // fail with its own message. Runs only in the copy of the tree that pha.mjs makes, because it rewrites files of src/ and
 // services/; a break of the database is made in this run's scratch database.
 import { readFileSync, writeFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
 
 import { expect, test } from "@playwright/test";
 import pg from "pg";
@@ -431,6 +432,9 @@ for (const [name, { scene, want, files = [], functions = [], without = [] }] of 
       for (const [fn] of functions) await owner.query(functionOf(fn));
       for (const rule of back) await owner.query(rule);
     }
+    // For whoever reads the log: why it is red, not only that the pinned words are in it.
+    const why = stripVTControlCharacters(failure).replace(/\s+/g, " ");
+    console.log(`${name}: ${why.slice(0, 400)}`);
     expect(failure, "the break stayed green").not.toBe("");
     for (const text of want) expect(failure).toContain(text);
   });
