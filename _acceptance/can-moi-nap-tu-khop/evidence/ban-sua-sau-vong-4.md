@@ -51,12 +51,15 @@ trên cả ba cây (nhánh chính 520, đã chấm 491, bản sửa 485).
 | Cảnh có hai tin mở trên một nhà | 0 | 0 | 0 |
 
 - 8 cảnh bản sửa hứa nhiều hơn nhánh chính một dòng rồi mất đúng dòng ấy; số tin ghi được không ít hơn. Bản đã chấm cũng vậy ở 2 trong 8
-  cảnh. Bốn cảnh có bấm nút khớp, bốn cảnh kia một tệp khác chào đúng mã ấy.
+  cảnh. Bốn cảnh có bấm nút khớp (34, 154, 192, 297), bốn cảnh kia một tệp khác chào đúng mã ấy (187, 306, 460, 473).
+- Tính theo từng lần nạp thì thêm cảnh 144: tệp đang đo đủ tin trên bản sửa, thiếu một trên nhánh chính; tệp thứ hai thì ngược lại, hứa một
+  mà không có. Tổng theo cảnh che mất nó.
 - 98 cảnh cả nhánh chính lẫn bản sửa cùng mất dòng. Xếp theo thao tác của cảnh, chưa mở dữ liệu từng cảnh: 84 cảnh một tệp khác chào một
   mã của nhà ấy, 14 cảnh có bấm nút khớp.
 - Đính chính 24/12, 21:14: bản đầu của trang này ghi 232, 203 và 148 dòng mất, 106 cảnh cùng mất. Phép đếm ấy tính cả lần nạp mà cảnh đã
   hoàn tác, vốn phải còn 0 tin. Số tin ghi được và bảng gỡ từng phần không đổi.
-- Lỗi dụng cụ: 7 cảnh ở nhánh chính, 2 ở mỗi cây kia; tệp dựng ra bị từ chối, không phải kết quả.
+- Lỗi dụng cụ: 7 cảnh ở nhánh chính, 2 ở mỗi cây kia; tệp dựng ra bị từ chối, không phải kết quả. Ở bảng cửa cũng vậy: nhóm «tệp khác ghi
+  căn ấy là ngừng chào» có hai ô của nhánh chính và một ô của bản đã chấm mà một lần gọi bị từ chối (`blocked-cells`). Bản sửa không bị ô nào.
 
 Bộ quét có thấy lỗi không: gỡ lần lượt tám phần của bản sửa, chạy lại cùng chuỗi cảnh. Phần nào gỡ ra cũng làm mất thêm dòng: hoàn tác 3
 cảnh, ghi lô 4, đặt chỗ 28, mã mới 12, tra mã 51, chừa nhà 35, căn bị rút 20, gán tay 2. Cửa «hoàn tác trả căn về dự án cũ» không có trong
