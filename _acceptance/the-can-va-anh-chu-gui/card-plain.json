@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-4",
-   "p": "Sẽ hiện ảnh chủ nhà gửi ngay trong cuộc trò chuyện, trong vòng 30 giây. Chỉ Đầu chủ đang giữ ít nhất một căn của chủ nhà ấy xem được."
+   "p": "Sẽ hiện ảnh chủ nhà gửi ngay trong cuộc trò chuyện, trong vòng 30 giây, cho ai đọc được cuộc ấy: Đầu chủ giữ căn của chủ nhà, người được giao, Trưởng nhóm và Quản trị sàn, kể cả ảnh giấy tờ chưa ai thêm vào căn. Chỉ người giữ căn thêm được ảnh vào căn mình."
   },
   {
    "id": "AC-5",
@@ -111,7 +111,7 @@
   },
   {
    "i": 9,
-   "p": "Bốn vai và người của sàn khác, với từng việc xem, thêm, chuyển ngăn (AC-4, AC-5, AC-6)."
+   "p": "Bốn vai, người được giao cuộc và người của sàn khác, với từng việc xem, thêm, kèm thẻ, chuyển ngăn (AC-4, AC-5, AC-6)."
   },
   {
    "i": 10,
@@ -181,7 +181,7 @@
   },
   {
    "i": 13,
-   "p": "Phần ảnh trong hộp xoá chưa có bài kiểm, và Trưởng nhóm có thể không đọc được danh sách. Đã thêm cả hai."
+   "p": "Phần ảnh trong hộp xoá chưa có bài kiểm. Đã thêm; Trưởng nhóm đọc được danh sách ảnh khi phần giao và quyền của Hộp thư đã vào."
   },
   {
    "i": 14,

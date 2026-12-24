@@ -36,7 +36,7 @@ chọn ở ngăn «Trả lời» đứng yên ở đó.
 ## Ảnh đi vào
 
 **Tin ảnh mang thêm gì.** Dịch vụ đưa về hai địa chỉ ảnh (nhỏ, lớn) và lời kèm nếu có, trong đúng lời gọi đang đưa tin về. Sản phẩm giữ địa chỉ ở dòng tin, sau
-cùng luật «ai đọc được cuộc»: mọi Đầu chủ đang giữ một căn của chủ nhà này, như ZL-2, nên hai người cùng có căn của một chủ thì cùng xem được ảnh ấy. Địa chỉ không ra trình duyệt, không vào nhật ký. Máy chủ đọc ảnh mà không đăng nhập Zalo; cách ấy chạy được thì ai có địa chỉ cũng mở được ảnh. Chưa biết, AC-10 đo. Nếu Zalo đòi đăng nhập thì phần xem ảnh phải thiết kế lại, qua dịch vụ. Sản phẩm không tự chép ảnh về: ảnh chỉ vào kho của sàn khi một người bấm.
+cùng luật «ai đọc được cuộc»: mọi Đầu chủ đang giữ một căn của chủ nhà này, như ZL-2, nên hai người cùng có căn của một chủ thì cùng xem được ảnh ấy. Sau ZL-3 thì thêm người được giao cuộc, Trưởng nhóm và Quản trị sàn, với mọi cuộc họ đọc được, kể cả ảnh giấy tờ chưa ai thêm vào căn. Hàng này không có luật đọc riêng: hỏi đúng luật đọc cuộc của Hộp thư. Người đọc mà không giữ căn thì chỉ xem: kèm thẻ và thêm ảnh đều đòi đang giữ đúng căn ấy. Địa chỉ không ra trình duyệt, không vào nhật ký. Máy chủ đọc ảnh mà không đăng nhập Zalo; cách ấy chạy được thì ai có địa chỉ cũng mở được ảnh. Chưa biết, AC-10 đo. Nếu Zalo đòi đăng nhập thì phần xem ảnh phải thiết kế lại, qua dịch vụ. Sản phẩm không tự chép ảnh về: ảnh chỉ vào kho của sàn khi một người bấm.
 
 **Xem ảnh.** Trình duyệt hỏi cửa của sản phẩm theo mã tin; sản phẩm xét quyền rồi đọc ảnh ở Zalo và trả về. Chỉ đọc địa chỉ `https` thuộc hai miền ảnh
 của Zalo (`.zadn.vn`, `.zdn.vn`), không theo chuyển hướng, tối đa 20 MB, tối đa 10 giây, và chỉ trả ra thứ là ảnh theo byte đầu. Ảnh trả theo dòng chảy, không gom trọn trong bộ nhớ: nền chạy chặn câu trả lời gom trọn quá 4,5 MB, Quỹ hàng đã vướng. Hai bản gửi lên thì mỗi bản tối đa 4 MB, theo hàng 15. Miền ảnh của tin
@@ -79,7 +79,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 
 ## Dữ liệu cá nhân
 
-- Ảnh chủ nhà gửi có thể là sổ, căn cước, mặt người. Trước khi có người bấm, sàn không giữ bản nào. Bấm rồi thì ở ngăn Nội bộ: chỉ người giữ căn và Trưởng nhóm xem.
+- Ảnh chủ nhà gửi có thể là sổ, căn cước, mặt người. Trước khi có người bấm, sàn không giữ bản nào. Bấm rồi thì bản trong căn ở ngăn Nội bộ: chỉ người giữ căn và Trưởng nhóm xem. Ảnh trong cuộc trò chuyện thì ai đọc được cuộc cũng xem được, gồm Trưởng nhóm và Quản trị sàn sau ZL-3; trang cổng nói thẳng điều này.
 - Dưới nút thêm không có câu nhắc dài; ảnh lớn cho người bấm nhìn rõ trước khi lấy.
 - Chủ nhà đòi xoá dữ liệu: Trưởng nhóm bấm lệnh sẵn có. Tin, địa chỉ ảnh và dấu «đã đưa» mất cùng cuộc trò chuyện (ZL-2). **Ảnh đã vào căn (Hỏi-3)**, lối khuyên: ảnh
   còn ở Nội bộ do chính người ấy gửi thôi đọc được ngay trong lần xoá, không hoàn tác được, và byte bị xoá liền sau đó, không chờ 30 ngày; ảnh người phụ trách đã chuyển sang «Gửi được» là ảnh của căn
@@ -106,12 +106,12 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 - Dòng tin ảnh có thêm giờ đầu tiên Zalo trả là không còn ảnh; mất mạng hay lỗi khác thì không ghi. Đây là nguồn của số đo «Zalo không còn giữ ảnh».
 - Thao tác mới: `addPhotoFromConversation`, chỉ Đầu chủ, «của mình». Gửi thẻ dùng thao tác gửi tin sẵn có.
 - `messaging` phụ thuộc thêm `sharing` (cửa luật che). Trang quyết định mới ghi việc này và việc giữ địa chỉ ảnh.
-- Một di trú mới, số do giám sát cấp lúc dựng; không phép đo nào trỏ vào số cố định. Nó thêm:
-  - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Trưởng nhóm không đọc được cuộc, nên hộp xoá đọc qua một hàm hẹp: chỉ người được xoá dữ liệu của liên hệ ấy gọi được, chỉ trả số ảnh Nội bộ, và ảnh «Gửi được» kèm mã căn. Vai của dịch vụ Zalo không có quyền nào;
-  - cột ở dòng tin: căn của thẻ, nguyên văn chữ của thẻ, dấu của căn lúc bấm, địa chỉ ảnh nhỏ và lớn, lời kèm của ảnh (cột riêng, vì ZL-2 cấm tin không phải chữ có cột chữ), giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
+- Một di trú mới, số tạm 080; không phép đo nào trỏ vào số cố định. ZL-3, ZL-5 và hàng này cùng sửa `messaging_place_task`, `messaging_refusal` và ràng buộc của `conversation_entries`, nên di trú này viết từ bản cuối của hai hàng kia. Hàng này còn sửa `messaging_store_message` (giữ địa chỉ ảnh, lời kèm) và `messaging_service_work` (đưa dòng tin vào lần xét lại); không sửa `messaging_service_report`, vì hàm ấy chuyển nguyên tin cho `messaging_store_message`. Nó thêm:
+  - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Hộp xoá không cần hàm đọc riêng: sau ZL-3, Trưởng nhóm đọc được mọi cuộc nên đọc bảng này bằng luật thường; cửa của hộp vẫn chỉ mở cho người được xoá liên hệ ấy. Vai của dịch vụ Zalo không có quyền nào;
+  - cột ở dòng tin: căn của thẻ đã gửi (cột riêng, không dùng chung với «căn mà tin này hỏi» của ZL-5: dùng chung thì gửi thẻ sẽ làm màn Hôm nay hiện là đã hỏi chủ nhà), nguyên văn chữ của thẻ, dấu của căn lúc bấm, địa chỉ ảnh nhỏ và lớn, lời kèm của ảnh (cột riêng, vì ZL-2 cấm tin không phải chữ có cột chữ), giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
   - hàm tính và so dấu của căn, chỉ trả có hay không và lý do; lời gọi của dịch vụ đi qua hàm ấy, không đọc được bảng căn;
   - cột khoá nguồn ở `listing_photos`, để trống với ảnh tải tay, và ràng buộc mỗi căn một ảnh còn dùng cho một khoá;
-  - phần mở rộng của lệnh xoá dữ liệu cá nhân: đánh dấu ảnh theo Hỏi-3 trước khi cuộc bị xoá.
+  - một hàm xử ảnh theo Hỏi-3 trước khi cuộc bị xoá, gọi ở cả hai lối: lệnh xoá dữ liệu cá nhân, và lối xoá cuộc ZL-3 thêm. Không lối nào xoá cuộc mà bỏ qua hàm ấy.
 - Trang quyết định mới «Thẻ căn và ảnh từ Hộp thư»; số để trống, giám sát cấp lúc dựng.
 - Giao thức với dịch vụ: tin ảnh thêm trường tuỳ chọn, không đổi `accepts`. Sản phẩm lên trước, dịch vụ sau; dịch vụ bản cũ thì ảnh hiện như ZL-2.
 
@@ -159,6 +159,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | ST-inbox-photos-adding | inbox | «Đang thêm 2/3…» thay nút | Chờ |
 | ST-inbox-photos-added | inbox | Dấu ✓ ở góc ảnh, «Đã vào ảnh của căn S1.01-0905» dưới nhóm, bấm mở hồ sơ căn; vừa thêm xong thì có thêm câu báo «Đã thêm 3 ảnh vào ảnh Nội bộ của căn S1.01-0905.» | Mở hồ sơ căn |
 | ST-inbox-photos-some | inbox | Dấu ✓ chỉ ở ảnh đã vào, mỗi căn một dòng: «2/3 ảnh đã vào căn S1.01-0905»; không có nút của cả nhóm | Bấm ảnh chưa vào để thêm riêng |
+| ST-inbox-photos-view-only | inbox | Người đọc được cuộc mà không giữ căn nào của chủ nhà này (Trưởng nhóm, Quản trị sàn, người được giao): nhóm ảnh và ảnh lớn, không nút thêm, không «Kèm căn», không nút mờ | Xem |
 | ST-inbox-photos-other-unit | inbox | Ảnh đã vào căn người khác giữ: dấu ✓, «Đã vào ảnh của một căn khác», không mã căn, không lối mở; không có nút của cả nhóm | Bấm ảnh để thêm riêng vào căn mình |
 | ST-inbox-photos-not-mine | inbox | «Bạn không còn giữ căn này nên ảnh chưa vào.» | Chọn căn khác, hoặc thôi |
 | ST-inbox-photos-partly | inbox | «Đã vào 2/3 ảnh.», lý do ở đúng ảnh chưa vào, nút «Thử lại» | Thử lại |
@@ -216,5 +217,5 @@ Căn cứ: hàng này thêm hai việc trong cuộc trò chuyện đã có; ch�
 - Bản mẫu và mọi ảnh dựng từ mã Hộp thư của ZL-2 ở `fa2b81ded8257e15109cdf8a3ee378d537b29887` (`feat/hop-thu-zalo`, chép 24/12). Nhánh ấy còn đổi; lúc dựng phải đối chiếu lại.
 - Địa chỉ ảnh có thể hết hạn ở Zalo trước khi có người bấm. Đổi lại sàn không giữ ảnh giấy tờ mà không ai quyết. Đo ở AC-10.
 - Miền chứa ảnh của tin nhắn đọc từ mã thư viện, chưa đối chứng.
-- Hàng này dựng sau khi ZL-2 vào bản chính. Cùng một ngày chờ ở AC-10, nhiều khả năng xong sau 27/12; `du-bao.json` dự báo cả mốc 31/12.
+- Hàng này dựng sau khi ZL-2, ZL-4 và ZL-3 vào bản chính. Cùng một ngày chờ ở AC-10, nhiều khả năng xong sau 27/12; `du-bao.json` dự báo cả mốc 31/12.
 - Trần 4,5 MB chỉ có ở nền chạy thật, nên Zalo giả tại máy không chứng được ảnh lớn. AC-10 đòi mở và thêm một ảnh trên 5 MB trên bản thử. Đưa bản này lên bản thử trước lúc gộp bằng cách nào thì hỏi giám sát lúc dựng.

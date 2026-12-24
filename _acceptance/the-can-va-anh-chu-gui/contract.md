@@ -34,8 +34,8 @@ bài kiểm, kể cả nơi giữ ảnh. Mọi tên, số và ảnh là dữ li�
 - **AC-3 — Không gửi thứ đã khác thứ vừa xem.** (cross-layer) Given D đã chọn thẻ căn 1 · When trước lúc bấm «Gửi»: giá chào đổi; căn thôi đang chào; căn thiếu điều kiện; căn chuyển sang E; A bị gỡ khỏi căn;
   và mỗi việc ấy xảy ra sau khi bấm mà dịch vụ chưa nhận; D bấm «Gửi lại» một tin có thẻ sau khi giá đổi, lúc ô viết đang có chữ và thẻ khác; D gọi thẳng cửa với mã căn 3 và mã căn của sàn khác · Then trước lúc bấm: 0 lời gọi gửi, màn đưa thẻ mới hay nói đúng lý do của việc ấy, chữ đang viết còn nguyên; sau lúc bấm: cả năm việc đều cho «Chưa đi» kèm đúng lý do, 0 lời gọi; «Gửi lại» khi căn đã khác: 0 lời gọi, màn mời kèm lại căn, ô viết và thẻ đang chọn còn nguyên; căn 3 và căn sàn khác bị từ chối. Căn chưa gửi được có trong menu với lý do,
   không bấm được. Tin đã đi giữ nguyên văn khi căn đổi về sau.
-- **AC-4 — Xem được ảnh chủ nhà gửi, chỉ người đọc được cuộc.** Người đọc được cuộc là Đầu chủ đang giữ ít nhất một căn của chủ nhà ấy, theo ZL-2. (cross-layer) Given A gửi ba ảnh liền nhau, một ảnh kèm lời · When D mở cuộc; bấm một ảnh; E mở cuộc; F, T, Đầu khách, Quản trị sàn và Đầu chủ sàn khác gọi thẳng cửa ảnh; địa chỉ ảnh trong tin là
-  máy nội bộ, `http`, miền lạ, hay miền Zalo chuyển hướng đi nơi khác · Then trong 30 giây D thấy ba ảnh thành một nhóm và lời kèm bằng chữ; ảnh lớn mở được, chuyển qua lại được, ảnh 19 MB cũng vậy; E cũng xem được; năm người còn lại nhận từ chối, 0 byte ảnh; bốn địa chỉ
+- **AC-4 — Xem được ảnh chủ nhà gửi, chỉ người đọc được cuộc.** Người đọc được cuộc là Đầu chủ đang giữ ít nhất một căn của chủ nhà ấy (ZL-2), và, khi ZL-3 đã vào bản chính, người được giao cuộc, Trưởng nhóm, Quản trị sàn. Người đọc mà không giữ căn thì chỉ xem. (cross-layer) Given A gửi ba ảnh liền nhau, một ảnh kèm lời · When D mở cuộc; bấm một ảnh; E, T và Quản trị sàn mở cuộc, F mở cuộc sau khi được giao; F lúc chưa được giao, Đầu khách và Đầu chủ sàn khác gọi thẳng cửa ảnh; T, Quản trị sàn và F đã được giao gọi thẳng cửa kèm thẻ và cửa thêm ảnh với căn 1; địa chỉ ảnh trong tin là
+  máy nội bộ, `http`, miền lạ, hay miền Zalo chuyển hướng đi nơi khác · Then trong 30 giây D thấy ba ảnh thành một nhóm và lời kèm bằng chữ; ảnh lớn mở được, chuyển qua lại được, ảnh 19 MB cũng vậy; E, T, Quản trị sàn và F đã được giao cũng xem được; ba người chưa đọc được cuộc nhận từ chối, 0 byte ảnh; ba người chỉ xem không thấy «Kèm căn» hay nút thêm ảnh, và gọi thẳng cửa thì bị từ chối, 0 tin đi, 0 ảnh thêm; bốn địa chỉ
   xấu: 0 lời gọi ra ngoài miền ảnh của Zalo, màn nói chưa tải được. Địa chỉ ảnh không có trong dữ liệu gửi về trình duyệt.
 - **AC-5 — Đưa ảnh vào đúng căn, luôn vào Nội bộ, không trùng.** (cross-layer) Given nhóm ba ảnh của A · When D thêm cả nhóm vào căn 1; mở ảnh lớn thêm riêng một ảnh vào căn 2; bấm hai lần liền, hai thẻ trình duyệt cùng bấm; D gỡ một ảnh khỏi căn 1 rồi nhìn lại cuộc;
   D hoàn tác lần gỡ sau khi đã thêm lại; D gọi thẳng cửa với căn 3, với ngăn «Gửi được», với một tin chữ, với ảnh ở cuộc của chủ khác; căn chuyển sang E lúc đang thêm · Then căn 1 có đúng ba ảnh mới ở ngăn Nội bộ, căn 2 có một; chủ nhà có một
@@ -48,7 +48,7 @@ bài kiểm, kể cả nơi giữ ảnh. Mọi tên, số và ảnh là dữ li�
   thêm cả nhóm; dịch vụ bản cũ gửi tin ảnh không có địa chỉ; tin ảnh có trước hàng này; ảnh 19 MB · Then mỗi ca ra đúng câu viết trước ở đúng ảnh; ảnh tốt vẫn vào, màn nói vào được mấy trên mấy; «Thử lại» chỉ thử ảnh chưa vào; không ca nào để lại nửa ảnh ở kho; ca «không còn» ghi giờ đúng một lần, ca đứt hay im thì không; tin cũ và dịch
   vụ cũ giữ câu của ZL-2; ảnh 19 MB vào được.
 - **AC-8 — Dữ liệu cá nhân và xoá theo yêu cầu.** (cross-layer) Given chuỗi đánh dấu trong địa chỉ ảnh và lời kèm; ba ảnh của A đã vào căn 1: một còn Nội bộ, một đã sang «Gửi được», một đã gỡ mà chưa quá 30 ngày; một ảnh Nội bộ D tải tay · When chạy trọn vòng kể cả nhánh
-  lỗi; T xoá dữ liệu cá nhân của A; kho ảnh hỏng đúng lúc xoá; T gộp A vào liên hệ khác rồi mới xoá · Then nhật ký hai bên có 0 lần thấy chuỗi; khi chưa ai bấm thì kho của sàn có 0 byte ảnh; ngay khi xoá xong, tin, địa chỉ và dấu của A mất hết, ảnh còn Nội bộ và ảnh đã gỡ
+  lỗi; T xoá dữ liệu cá nhân của A; kho ảnh hỏng đúng lúc xoá; T gộp A vào liên hệ khác rồi mới xoá; một cuộc bị xoá qua lối xoá cuộc của ZL-3 · Then nhật ký hai bên có 0 lần thấy chuỗi; khi chưa ai bấm thì kho của sàn có 0 byte ảnh; ngay khi xoá xong, tin, địa chỉ và dấu của A mất hết; lối xoá cuộc của ZL-3 cho cùng một kết cục về ảnh, và cũng cho thấy ảnh ở lại trước khi bấm; ảnh còn Nội bộ và ảnh đã gỡ
   không ai đọc hay hoàn tác được, byte mất trong cùng lần bấm, hay ở lần dọn kế khi kho hỏng; ảnh «Gửi được» và ảnh tải tay còn nguyên; trước khi bấm, hộp xoá cho thấy từng ảnh «Gửi được» từ người này kèm mã căn, mở được tới đúng ảnh; gỡ ảnh ấy rồi thì hộp không còn nêu nó; chưa đọc được danh sách ấy thì chưa có nút xoá; người không được xoá liên hệ ấy không đọc được danh sách.
 - **AC-9 — Bốn khổ, trạng thái, sáng tối, mô hình.** Given Hộp thư và hộp xoá ở màn Liên hệ trên dữ liệu mẫu · When mở ở 360, 414, 1024, 1440, sáng và tối · Then mỗi trạng thái của bảng trạng thái hiện đúng câu viết trước, không cuộn ngang, không vi phạm axe; dáng giống ảnh
   lối đã chọn; kèm căn, bỏ thẻ, gửi, mở ảnh lớn, thêm ảnh, chọn căn làm được trọn bằng bàn phím, tiêu điểm trở về đúng chỗ; không nút mờ; thẻ, nhóm ảnh và dấu đọc được bằng trình đọc màn. Thực thể, thao tác, nhãn, mô-đun, sổ màn và trang quyết định khai đủ; `make ontology` xanh.
@@ -67,7 +67,7 @@ Quét bằng morphological-scan (entity-feature cho thẻ và ảnh, test-matrix
 - Trục kết cục lấy ảnh: được | không còn | im | đứt | quá cỡ | không phải ảnh | cụt | ngăn đầy | một phần → AC-5 | AC-7 ×8.
 - Trục số căn của chủ nhà: một | nhiều → AC-5 ×2. Trục dấu của nhóm: chưa ảnh nào | vài ảnh | cả nhóm | hai căn | đã sang «Gửi được» | đã gỡ → AC-5 ×6.
 - Trục trùng: bấm đúp | hai người, hai thẻ | gỡ rồi thêm lại | hoàn tác sau khi thêm lại | căn khác → AC-5 ×5.
-- Trục vai × lớp: 4 vai, sàn khác × (xem ảnh, thêm, chuyển ngăn) → AC-4, AC-5, AC-6.
+- Trục vai × lớp: 4 vai, người được giao cuộc, sàn khác × (xem ảnh, thêm, kèm thẻ, chuyển ngăn) → AC-4, AC-5, AC-6.
 - Trục lối ra khách → AC-6. Trục xoá: Nội bộ | Gửi được | đã gỡ | tải tay | kho hỏng | đã gộp → AC-8 ×6.
 - Trục khổ × trạng thái × sáng tối, hai màn → AC-9.
 - Trục Zalo: giả | thật → AC-1–AC-8 | AC-10. [CE chưa kiểm chứng: tuổi thọ địa chỉ ảnh, miền ảnh và cách Zalo tách nhiều ảnh lấy từ mã nguồn thư viện hay chưa biết; AC-10 đối chứng]
@@ -89,7 +89,7 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 | --- | --- | --- | --- | --- |
 | contacts | chặn — như lệnh xoá hôm nay (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) | được — trong hộp «Xoá tên và số» thấy ảnh nào mất, ảnh nào ở lại, rồi xoá (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) |
 
-Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ kèm thẻ căn, xem và thêm ảnh ở cuộc của căn mình giữ (AC-1–AC-5). Đầu khách, Trưởng nhóm, Quản trị sàn bị chặn, «Không đủ quyền», như ZL-2 (AC-4). Trưởng nhóm vẫn chuyển ngăn ảnh ở hồ sơ căn (AC-6).
+Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ kèm thẻ căn, xem và thêm ảnh ở cuộc của căn mình giữ (AC-1–AC-5). Viết theo trạng thái sau ZL-3: Trưởng nhóm, Quản trị sàn và người được giao cuộc xem được ảnh ở mọi cuộc họ đọc được, không kèm thẻ, không thêm ảnh (AC-4). Đầu khách bị chặn, «Không đủ quyền» (AC-4). Trưởng nhóm vẫn chuyển ngăn ảnh ở hồ sơ căn; Quản trị sàn thì không (AC-6).
 
 ## Out of scope
 
@@ -108,6 +108,6 @@ Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ k�
 - Tiêu chí viết theo lối khuyên. Lối A của Hỏi-2 lỡ lấy cả ảnh giấy tờ thì ảnh ở Nội bộ, người giữ căn (cả người nhận căn sau này) và Trưởng nhóm xem được, gỡ xong ít nhất 30 ngày mới xoá hẳn. Chọn khác thì máy sửa trước khi dựng: Hỏi-1 lối khác đổi AC-1, AC-2, AC-3 và mở thêm quyền cho dịch vụ; Hỏi-2 lối khác đổi AC-5; Hỏi-3 lối khác đổi AC-8.
 - Ảnh đã vào căn sống và bị xoá thế nào: bảng «Ảnh sống bao lâu, ai xoá được» ở `design.md`; AC-8 đo. Bản mẫu chép mã ZL-2 ở `fa2b81ded`.
 - Màn Hộp thư: khi ZL-2 vào bản chính thì thêm `inbox` vào `screens:`, thêm dòng của nó vào bảng Vai × Màn theo đúng lời ở trên, trước khi viết mã. Không tiêu chí nào đổi vì việc ấy.
-- Dựng mã khi ZL-2 đã vào bản chính. Số di trú và số trang quyết định do giám sát cấp.
+- Dựng mã khi ZL-2, ZL-4 và ZL-3 đã vào bản chính, theo thứ tự giám sát định 24/12. Quyền đọc cuộc viết theo lộ trình đã duyệt của ZL-3; câu chữ đối chiếu lại với hồ sơ mới nhất của ZL-3 và ZL-5 khi có, trước khi viết mã. Số di trú tạm 080; số trang quyết định giám sát cấp.
 - Giao thức với dịch vụ chỉ thêm trường tuỳ chọn; sản phẩm lên trước, dịch vụ sau. ZL-8 dùng lại việc mở rộng thẻ, không dùng việc lấy ảnh.
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 10 phút, và mở lại một ảnh vào hôm sau (AC-10). Gom chung với lần thử của ZL-2 nếu còn kịp.
