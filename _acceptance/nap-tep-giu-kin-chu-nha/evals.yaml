@@ -1,63 +1,71 @@
 schema_version: 1
 feature_slug: nap-tep-giu-kin-chu-nha
+# Lệnh đo chạy từ rang/chay.sh, viết ở bước làm: mỗi phép đòi đủ số ca đạt mang đúng tên, vì bộ lọc tên không khớp ca nào thì vitest vẫn thoát 0.
 # Phép cũ được chép nguyên vào tests/fixtures/giu-kin-chu-nha/ để làm chiều đỏ và làm mốc «không sót cái đang giữ». Tên và số trong bài là
 # [Tên] và 0900 000 0xx. Không khai phép make e2e riêng: bộ chung của suite_keys đã chạy nó.
 evals:
   - id: E1
     criterion: AC-1
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha.test.ts --coverage.enabled=false --reporter=verbose -t "a glued owner header is dropped"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**"]
-    expected: "exit 0. 19 cách của phiên soát và 12 cách thêm, mỗi cách hai lượt (ô là tên, ô là số), qua matchColumns không có lựa chọn nào: dấu keep, lý do owner-column, đích bỏ. Bài khẳng định đủ 31 cách. Chiều đỏ trong cùng tệp: phép cũ chỉ nhận 3 trong 19, và bài nêu tên từng cách bị sót."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E1
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Mọi cách bỏ khoảng trắng của 54 tiêu đề (hơn 3.000 lượt), 19 cách của phiên soát và 12 cách viết lạ, mỗi cách hai lượt ô (tên, số), qua matchColumns không có lựa chọn nào: dấu keep, lý do owner-column, đích bỏ. Tập được phép sót viết sẵn trong bài, đúng 64 cách của một cột giá có tháng dính; sót thêm hay sót bớt một cách là đỏ. Chiều đỏ trong cùng tệp: phép cũ chỉ giữ 3 trong 19, và bản nháp tìm cụm dài sót «Sốđiện thoại» — bài nêu tên cách ấy."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha.test.ts --coverage.enabled=false --reporter=verbose -t "a hidden character anywhere"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**"]
-    expected: "exit 0. 17 ký tự vô hình (gồm U+00AD, U+200B, U+2060, U+FEFF, U+034F, U+FE0F, U+3164, U+0000) chèn vào mọi vị trí của 14 cụm: không lượt nào lọt; bài in số lượt và khẳng định không dưới 1.500. Chữ toàn khổ và _x000D_ cũng bị giữ. Chiều đỏ: phép cũ trên cùng ma trận sót hơn 0 lượt với mỗi ký tự trong 17."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E2
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. 17 ký tự vô hình (gồm U+00AD, U+200B, U+2060, U+FEFF, U+034F, U+FE0F, U+3164, U+0000) chèn vào mọi vị trí của 14 cụm, 1.700 lượt: không lượt nào lọt. Chữ toàn khổ và mã _x000A_, _x000D_, _x00A0_, _x200B_, _x0007_ trong tiêu đề cũng bị giữ. Chiều đỏ: phép cũ trên cùng ma trận sót ở 15 ký tự, và sót 0 ở U+034F với U+FE0F vì phép bỏ dấu đã xoá hai ký tự ấy."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
     criterion: AC-3
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha.test.ts --coverage.enabled=false --reporter=verbose -t "nothing held before gets out"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**"]
-    expected: "exit 0. Mọi tiêu đề phép cũ giữ thì phép mới giữ: 1.317 tiêu đề, và mọi cụm của phép cũ đặt đầu, giữa, cuối một tiêu đề với tám dấu ngăn. Tám cột giá có chữ «chủ nhà» của tập nằm trong số ấy. Chiều đỏ: bỏ một cụm khỏi phép mới thì bài nêu tên đúng các tiêu đề bị sót."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E3
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Mọi tiêu đề phép cũ giữ thì phép mới giữ: 1.317 tiêu đề, và mọi cụm của phép cũ đặt đầu, giữa, cuối một tiêu đề với tám dấu ngăn. Tám cột giá có chữ «chủ nhà» của tập nằm trong số ấy. Chiều đỏ: bỏ một cụm khỏi phép mới thì bài nêu đúng tên các tiêu đề bị sót."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E4
     criterion: AC-4
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha.test.ts tests/nhap-excel-ghep-cot.test.ts tests/nhap-tep-ghep-cot-dap-an.test.ts --coverage.enabled=false --reporter=verbose -t "no other column is held|owner and phone headers|ghep-cot dap-an"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/nhap-excel-ghep-cot.test.ts", "tests/nhap-tep-ghep-cot-dap-an.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "tests/fixtures/nhap-excel/**"]
-    expected: "exit 0. Trên 1.317 tiêu đề, tập giữ thêm đúng bằng [ContactPhones]. Các tiêu đề gần giống của AC-4 không cái nào bị giữ. Hai tệp bài cũ không sửa chữ nào và xanh. Chiều đỏ: một phép so lấy khoảng trắng ra khỏi cả tiêu đề thì giữ oan «Chủ nhận», và bài nêu tên nó."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E4
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**", "tests/nhap-excel-ghep-cot.test.ts", "tests/nhap-tep-ghep-cot-dap-an.test.ts", "tests/fixtures/nhap-excel/**"]
+    expected: "exit 0. 84 tên cột thường có toà, lô hay số của phiên soát: bỏ oan 0. Trên 1.317 tiêu đề và ít nhất 50 tiêu đề gần giống, mỗi cái mọi cách bỏ khoảng trắng, tập bị giữ thêm đúng bằng [ContactPhones, SDT]. Hai tệp bài cũ của bước Ghép cột không sửa chữ nào và xanh; chay.sh đếm riêng ca mới và ca cũ. Chiều đỏ: phép so lấy khoảng trắng ra khỏi cả tiêu đề thì giữ oan «Chủ nhận»; phép so coi chữ số như khoảng trắng thì giữ oan «Lô số 1 · DT»; bài nêu tên từng cái."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-5
-    layer: backend-effect
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/nap-tep-giu-kin-chu-nha.db.test.ts --reporter=verbose -t "no owner value reaches any table"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/bang-quyen-world.ts", "tests/fixtures/giu-kin-chu-nha/**"]
-    expected: "exit 0. Qua cửa thật (xem trước, mở, ghi đợt) dưới vai API: sau Áp, đọc mọi cột chữ và JSON của mọi bảng có company_id bằng kết nối chủ bảng, không thấy tên hay số nào của hai cột, kể cả của dòng không nhập được; company_fields không thêm trường nào. Ép cột vào trường chuẩn, trường mới, trường có sẵn: 422 owner-column ở mở và ở ghi đợt, không dòng nào được ghi. Chiều đỏ của phép tìm: cùng giá trị ở cột «Tên khách xem» thì phép tìm thấy chúng và nêu đúng bảng."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E5
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Đọc một trang có tiêu đề hai tầng qua đúng hàm headersAt rồi ghép: «Thông tin chủ» trên «Họ tên» và «SĐT», «Chủ» trên «Tên» và «Số», «Chủ hộ» trên «Tên» đều bị bỏ; «Dự án» trên «Tên» và «Chủ đầu tư» trên «Tên» cho đúng kết quả như phép cũ. Chiều đỏ: phép cũ cho «Thông tin chủ · Họ tên» thành trường riêng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-6
     layer: backend-effect
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/nap-tep-giu-kin-chu-nha.db.test.ts --reporter=verbose -t "a remembered template"
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/bang-quyen-world.ts"]
-    expected: "exit 0. Sàn có sẵn trường «Tên chủnhà» và mẫu nhập ghép cột vào trường ấy, đúng như bản trước sửa để lại. Nạp lại: xem trước trả dấu block, lý do owner-column, không Áp được; Áp thẳng bị từ chối và không ghi gì; chọn bỏ cột rồi Áp thì tin được tạo và không giá trị nào của cột nằm trong sàn. Đối chứng: cùng mẫu với cột «Ngân hàng» thì nạp thẳng."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E6
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Qua cửa thật (xem trước, mở, ghi đợt) dưới vai API: sau Áp, đọc mọi cột chữ và JSON của mọi bảng có company_id bằng kết nối chủ bảng, không thấy tên hay số nào của hai cột, kể cả của dòng không nhập được; company_fields không thêm trường nào. Ép cột vào trường chuẩn, trường mới, trường có sẵn: 422 owner-column ở mở và ở ghi đợt, không dòng nào được ghi. Chiều đỏ của phép tìm: cùng giá trị ở cột «Tên khách xem» thì phép tìm thấy chúng và nêu đúng bảng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
-    criterion: AC-6
+    criterion: AC-7
+    layer: backend-effect
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha-man.test.tsx --coverage.enabled=false --reporter=verbose
-    paths: ["src/modules/imports/**", "tests/nap-tep-giu-kin-chu-nha-man.test.tsx"]
-    expected: "exit 0. Bước Ghép cột vẽ trong jsdom: cột «SĐTchủnhà» do máy tự bỏ nằm ở dòng gập cột hồ sơ chủ nhà, số đếm tăng một, không có dòng vàng; cột mà mẫu cũ còn nhớ có một dòng vàng với đúng một nút bỏ cột. Chiều đỏ: cột «Ngân hàng» không nằm ở dòng gập ấy."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E7
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Sàn có sẵn trường «SĐTchủnhà» và mẫu nhập ghép cột vào trường ấy, đúng như bản trước sửa để lại. Nạp lại: xem trước trả block, lý do owner-column; Áp thẳng bị từ chối và không ghi gì; chọn bỏ cột rồi Áp thì tin được tạo. Dán một khối phủ cột ấy bằng đúng kế hoạch của pasteTable: các dòng thêm được. Cả hai lối, không giá trị nào của cột nằm trong sàn. Đối chứng: cùng mẫu với cột «Ngân hàng» thì giá trị vào sàn."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
     criterion: AC-7
     executor: test
-    cmd: npx vitest run tests/nap-tep-giu-kin-chu-nha.test.ts tests/nap-tep-ai-ro-ri.test.ts --coverage.enabled=false --reporter=verbose
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/nap-tep-ai-ro-ri.test.ts", "tests/fixtures/giu-kin-chu-nha/**"]
-    expected: "exit 0. Qua columnsToAsk: 31 cách viết của AC-1 không nằm trong lời hỏi; «Tênkhách», «Sốtàikhoản», «Emailkhách» và bản có ký tự vô hình gửi tên cột, danh sách giá trị rỗng; mọi tiêu đề của tập mà phép cũ không gửi giá trị thì phép mới cũng không gửi. Bộ kiểm rò rỉ cũ không sửa chữ nào và xanh. Chiều đỏ: phép cũ gửi giá trị của «Tênkhách»."
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E8
+    paths: ["src/modules/imports/**", "tests/nap-tep-giu-kin-chu-nha-man.test.tsx", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    expected: "exit 0. Vẽ trong jsdom. Bước Ghép cột: cột do máy tự bỏ nằm ở dòng gập cột hồ sơ chủ nhà, số đếm tăng một, không có dòng vàng; cột mà mẫu cũ còn nhớ có một dòng vàng với đúng một nút bỏ cột. Hộp dán: cột ấy có tên trong phần cột bị bỏ, và dòng không bị chặn. Chiều đỏ: cột «Ngân hàng» không nằm ở dòng gập ấy; kế hoạch dán của bản trước sửa làm mọi dòng bị chặn."
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E9
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E9
+    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha.test.ts", "tests/fixtures/giu-kin-chu-nha/**", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**", "tests/nap-tep-ai-ro-ri.test.ts"]
+    expected: "exit 0. Qua columnsToAsk: các cách viết của AC-1 không nằm trong lời hỏi; «Tênkhách», «Sốtàikhoản», «Emailkhách», «SốTK» và bản có ký tự vô hình gửi tên cột, danh sách giá trị rỗng; mọi tiêu đề của tập mà phép cũ không gửi giá trị thì phép mới cũng không gửi. Bộ kiểm rò rỉ cũ không sửa chữ nào và xanh. Chiều đỏ: phép cũ gửi giá trị của «Tênkhách»."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]

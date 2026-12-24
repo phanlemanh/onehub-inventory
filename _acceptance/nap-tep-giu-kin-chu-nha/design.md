@@ -10,37 +10,55 @@ riêng» và được ghi vào `listings.custom_fields`.
 
 ## 2. Phép mới
 
-Một hàm làm sạch dùng chung, rồi bốn phép; trúng một là giữ:
+Làm sạch tiêu đề trước: đưa về NFKC, bỏ ký tự vô hình (nhóm Unicode «bỏ qua được», định dạng, điều khiển — trừ tab và xuống dòng), mã `_xHHHH_`
+của Excel đổi lại thành ký tự nó thay, chữ «Ð» của bảng mã khác thành «Đ», bỏ dấu. Dấu câu thành khoảng trắng; **một dãy số là một vách ngăn**
+mà không cụm nào được bắc qua. Rồi trúng một trong năm điều là giữ:
 
-1. phép cũ trên tiêu đề nguyên văn, không đổi một chữ;
-2. phép cũ trên tiêu đề đã làm sạch: đưa về dạng NFKC, bỏ ký tự vô hình (nhóm Unicode «bỏ qua được», định dạng, điều khiển — trừ tab và xuống
-   dòng), `_x000D_` thành khoảng trắng, chữ «Ð» của bảng mã khác thành «Đ»;
-3. từng cụm có sẵn, cho khoảng trắng tuỳ ý giữa mọi chữ cái, hai đầu phải là hết chữ; số không tính là chữ. «SĐT1», «S.Đ.T», «Sốchủ»;
-4. trong một chữ viết liền có một trong tám cụm dài: `chunha`, `dienthoai`, `chusohuu`, `lienhe`, `lienlac`, `sdt`, `phone`, `zalo`.
-   Và cả tiêu đề viết liền là «ten», «hoten», «hovaten».
+1. phép cũ trên tiêu đề nguyên văn, không đổi một chữ, rồi phép cũ trên tiêu đề đã làm sạch;
+2. bảy cụm không lẫn được với chữ khác, ở bất kỳ đâu, khoảng trắng trong cụm có hay không đều được: điện thoại, chủ sở hữu, liên hệ, liên lạc,
+   phone, mobile, zalo;
+3. tám cụm ngắn — chủ nhà, tên chủ, số chủ, đt chủ, chủ căn, số đt, đt cn, sđt — khoảng trắng trong cụm tuỳ ý, và **phần chữ dính ở hai đầu phải
+   tách được thành âm tiết tiếng Việt trọn vẹn** hay chữ tắt quen (sđt, đt, stk; cn ở cuối). Phần dính bên phải phải bắt đầu bằng phụ âm;
+4. cả tiêu đề viết liền là tên, họtên, họvàtên; cụm viết rời từng chữ («S.Đ.T», «C h ủ n h à»); «tel» đứng riêng, sau «số» hay trước «chủ»;
+5. tiêu đề hai tầng («Nhóm · Cột», do `headersAt` ghép): tầng trên có chữ «chủ» mà không phải «chủ đầu tư», và cột là tên, họ tên hay số.
 
-Không lấy khoảng trắng ra khỏi cả tiêu đề: làm vậy thì «Chủ nhận» chứa `chunha` và bị bỏ oan.
+Điều 3 là chỗ chính. «Sốđiện thoại», «Têncủachủ nhà» được giữ vì «số», «tên của» là âm tiết trọn. «Chủ nhận», «Chủ nhật», «HSDT», «Tên chung cư» được
+thả vì «n», «t», «hs», «ng» không phải. «Số chưa bán» được thả vì «a» là nguyên âm nối tiếp chữ «chu». «Lô số 1 · DT» được thả vì số 1 ngăn giữa «số» và «DT».
 
-`isPersonHeader` giữ phép cũ, cộng cùng hàm làm sạch và cụm dài trong một chữ viết liền.
+`isPersonHeader` giữ phép cũ, cộng: phép cũ trên tiêu đề đã làm sạch; mọi cột phép trên giữ; và một chữ viết liền chứa một trong: khach, nguoi, email,
+stk, sotk, taikhoan, contact, zalo, sdt, phone, dienthoai, lienhe, lienlac, chunha. Giữ thêm ở đây chỉ làm Claude thấy ít ví dụ hơn.
+
+Một bản nháp trước chỉ tìm cụm dài trong chữ viết liền. Phản biện chỉ ra nó sót khi thiếu đúng một khoảng trắng («Sốđiện thoại»), vì nó vá theo danh
+sách cách viết, không vá cả lớp. Phiên soát chỉ ra nó bỏ oan 44 trên 84 tên cột có toà hay số, vì coi chữ số như khoảng trắng.
 
 ## 3. Số đo của bản thử (tệp nháp ngoài git, trên main `9c899d126`)
 
 | | Phép cũ | Phép mới |
 |---|---|---|
-| 19 cách viết hỏng của phiên soát | 3 | 19 |
-| 32 cách tôi viết thêm | 8 | 29 (sót «TênCN», «Đthoại», một chữ Kirin) |
-| 1.700 lượt chèn ký tự vô hình | sót 750 | sót 0 |
+| 19 cách viết hỏng của phiên soát | giữ 3 | giữ 19 |
+| 12 cách viết lạ khác | giữ 0 | giữ 12 |
+| 11 cách thiếu một khoảng trắng của phản biện | giữ 0 | giữ 11 |
+| 54 tiêu đề, mọi cách bỏ khoảng trắng: 3.392 lượt | — | sót 64, đều là «Giá bán kỳ vọng của chủ nhàT12/2026» |
+| 1.700 lượt chèn ký tự vô hình | sót 750 (15 ký tự, mỗi ký tự 50; U+034F và U+FE0F không sót) | sót 0 |
 | 1.317 tiêu đề của bộ soát | giữ 38 | giữ 39, thêm «ContactPhones», không mất cái nào |
+| 84 tên cột thường có toà, lô hay số («S1 · DT», «Lô số 1 · DT», «Giá thực tế L1») của phiên soát | bỏ oan 0 | bỏ oan 0 |
+| tiêu đề thường, mọi cách viết dính: 16.690 lượt | — | giữ thêm 2: «ContactPhones», «SDT» (từ «S DT») |
 
-12 cách thêm của AC-1, phép cũ đều sót: «S.Đ.T», «S Đ T», «SĐT1», «Chủ nhà1», «Tel1», «Zalo2», «Sốchủ», «Chủcăn», «Họvàtên», «DTchủ», «SĐTCN»,
-«SốPhone».
+12 cách viết lạ: «S.Đ.T», «S Đ T», «SĐT1», «Chủ nhà1», «Tel1», «Zalo2», «Sốchủ», «Chủcăn», «Họvàtên», «DTchủ», «SĐTCN», «SốPhone».
+
+Số của Hỏi-1: phiên soát thử nhận cột bằng giá trị trong ô trên 28 kiểu cột không phải số điện thoại; 2 kiểu bị nhận nhầm (số hợp đồng 10 chữ số đầu
+09, mã số thuế đầu 03). Bản in: `ba.txt`, thư mục ghi chú chung của đợt.
 
 ## 4. Đường đi của cột sau khi được nhận ra
 
-Không có đường mới. Cột tự bị bỏ; màn đếm nó ở dòng gập «cột hồ sơ chủ nhà». Mẫu nhập cũ còn nhớ cột là trường riêng thì đi nhánh đã có: một
-dòng chờ người, một nút bỏ cột. Máy chủ từ chối lời gửi ép bằng cùng một hàm (`sendsOwnerColumn` gọi `isOwnerHeader`).
+Trên màn Nạp tệp không có đường mới. Cột tự bị bỏ; màn đếm nó ở dòng gập «cột hồ sơ chủ nhà». Mẫu nhập cũ còn nhớ cột là trường riêng thì đi nhánh
+đã có: một dòng chờ người, một nút bỏ cột. Máy chủ từ chối lời gửi ép bằng cùng một hàm (`sendsOwnerColumn` gọi `isOwnerHeader`).
+
+Dán cả dòng vào bảng thì cần sửa. `pasteTable` ghim mỗi cột của bảng vào đúng trường của nó. Sàn đã lỡ có trường «SĐTchủnhà» thì phép mới chặn cột ấy,
+và hộp dán không có nút bỏ cột, nên mọi dòng dán đều bị chặn. Sửa: cột mà `isOwnerHeader` nhận thì ghim «bỏ»; hộp dán đã có chỗ nêu cột bị bỏ.
 
 ## 5. Tệp chạm
 
-`src/modules/imports/targets.ts`, `mark.ts`, `redact.ts`; bài `tests/nap-tep-giu-kin-chu-nha.test.ts`, `tests/nap-tep-giu-kin-chu-nha-man.test.tsx`,
-`tests/db/nap-tep-giu-kin-chu-nha.db.test.ts`; tập tiêu đề và bản chép phép cũ ở `tests/fixtures/giu-kin-chu-nha/`; một mục nhật ký wiki.
+`src/modules/imports/targets.ts`, `mark.ts`, `redact.ts`, `ui/paste-add-plan.ts`; bài `tests/nap-tep-giu-kin-chu-nha.test.ts`,
+`tests/nap-tep-giu-kin-chu-nha-man.test.tsx`, `tests/db/nap-tep-giu-kin-chu-nha.db.test.ts`; tập tiêu đề và bản chép phép cũ ở
+`tests/fixtures/giu-kin-chu-nha/`; lệnh đo ở `rang/chay.sh`; một mục nhật ký wiki.
