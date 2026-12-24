@@ -65,6 +65,11 @@ export interface CellMark {
    * parts go to the row's note, the signal to the row's proposal.
    */
   split?: { read: string; note: string[]; signal: SaleSignal | null; sale?: string[] };
+  /**
+   * Row NT-S (AC-2): the status an import cannot set that a word of the company's dictionary names, kept once the person
+   * answered; the word itself does not say it (status-questions.ts).
+   */
+  names?: string;
   /** Row NT-C3: a cell of a column that splits has a «đã cọc» part; the preview counts it (d-20261220T094128Z-16). */
   deposit?: true;
 }
@@ -344,7 +349,12 @@ export function markWhole(target: Target, raw: string, ctx: ValueContext): CellM
   const answered = readFitting(target, answer, read);
   return answered.mark === "ask" || answered.value === null
     ? written
-    : { mark: "fixed", value: answered.value, why: "chosen" };
+    : {
+        mark: "fixed",
+        value: answered.value,
+        why: "chosen",
+        ...(written.names ? { names: written.names } : {}),
+      };
 }
 
 /** What the file wrote in a cell: a day among numbers and a price far from the rest of its column are asked. */
@@ -384,7 +394,10 @@ function readValue(target: Target, raw: string, ctx: ValueContext): CellMark {
       };
       const found = closedValue(s, words, VALUE_DICTIONARY[s], raw, ctx);
       if (s === "Listing.standardStatus" && typeof found.value === "string") {
-        if (!importableStatus(found.value)) return ask("status-not-reachable");
+        if (!importableStatus(found.value)) {
+          const taught = found.why === "company-alias" ? { names: found.value } : {};
+          return { ...ask("status-not-reachable"), ...taught };
+        }
       }
       return found;
     }
