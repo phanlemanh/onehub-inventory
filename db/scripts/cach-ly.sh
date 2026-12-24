@@ -276,7 +276,7 @@ fresh_db() {
 # Run cach-ly.sql on one database. Prints its ok/HỎNG lines; returns 0 only when every SQL case printed ok exactly
 # once, no case failed and no unknown case appeared.
 chay_bo_kiem() {
-  local db="$1" lines rc=0 ca n
+  local db="$1" lines rc=0 ca n khai
   lines=$(pg_psql -d "$db" -X -q -o /dev/null <"$tests/cach-ly.sql" 2>&1 |
     sed -nE 's/^.*(NOTICE|ERROR):  ((ok|HỎNG) .*)$/\2/p')
   [ -n "$lines" ] && printf '%s\n' "$lines"
@@ -288,12 +288,18 @@ chay_bo_kiem() {
       rc=1
     fi
   done
+  # A match inside bash, with no pipe: `printf | grep -q` under pipefail reads a listed case as unlisted when grep
+  # stops at the match and printf dies of SIGPIPE writing the rest (same as db/scripts/migrate.sh).
+  khai=$'\n'"$(printf '%s\n' "${CA_SQL[@]}")"$'\n'
   while read -r ca; do
     [ -z "$ca" ] && continue
-    if ! printf '%s\n' "${CA_SQL[@]}" | grep -qxF "$ca"; then
-      echo "HỎNG $ca: ca không có trong danh sách"
-      rc=1
-    fi
+    case "$khai" in
+      *$'\n'"$ca"$'\n'*) ;;
+      *)
+        echo "HỎNG $ca: ca không có trong danh sách"
+        rc=1
+        ;;
+    esac
   done < <(grep '^ok ' <<<"$lines" | awk '{print $2}')
   return $rc
 }
