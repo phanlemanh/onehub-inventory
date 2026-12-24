@@ -76,6 +76,14 @@ Một ô khớp nhiều luật thì theo thứ tự: đơn vị người chọn 
   thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số»». Làm đúng như vậy thì không ô nào còn được nhân, dòng tổng mất, còn cột đã ghép và câu đã trả lời
   vẫn giữ. Không có ô nào được nhân thì không có dòng tổng.
 
+## Vai × Màn
+
+Hàng này không đổi vai nào vào màn nào.
+
+| Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
+| --- | --- | --- | --- | --- |
+| nhap-tep | được — xem giá đã đọc, dòng tổng, bỏ cả loạt ô nhân (AC-1…AC-10) | chặn — không có mục Nạp tệp | được — xem giá đã đọc, dòng tổng, bỏ cả loạt ô nhân (AC-1…AC-10) | chặn — không có mục Nạp tệp |
+
 ## Coverage
 
 - Trục đơn vị của cột: nghìn · triệu · tỷ · ngoại tệ · mỗi m² (đứng một mình, kèm chữ khác, kèm đơn vị khác) · đồng · không ghi · chữ lạ · thuế, phí
