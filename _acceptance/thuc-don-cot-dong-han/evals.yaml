@@ -1,0 +1,31 @@
+schema_version: 1
+feature_slug: thuc-don-cot-dong-han
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: test
+    cmd: bash _acceptance/thuc-don-cot-dong-han/rang/chay.sh E1
+    paths: ["tests/e2e-db/ma-can-khong-co-day.spec.ts", "src/components/ui/dropdown-menu.tsx", "_acceptance/thuc-don-cot-dong-han/rang/**"]
+    expected: "exit 0; 'E1: bỏ lời chờ thì đỏ vì hai thực đơn 3 trên 3' rồi 'E1: bài hiện tại xanh 3 trên 3'. Hai bản chạy cùng một nhịp đóng 2.000 ms, đọc lại từ trang ở mỗi lượt; lượt nào không thấy thực đơn đóng, hay nhịp khác 2 giây, thì exit 2. Lượt đỏ chỉ tính khi thông điệp có đủ «strict mode violation», «Ghim bên trái» và «resolved to 2 elements»; bản bỏ lời chờ mà xanh, hay đỏ vì lý do khác, thì exit 1; không đo được thì exit 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: test
+    cmd: bash _acceptance/thuc-don-cot-dong-han/rang/chay.sh E2
+    paths: ["tests/e2e-db/ma-can-khong-co-day.spec.ts", "_acceptance/thuc-don-cot-dong-han/rang/**"]
+    expected: "exit 0; «8 passed» (hai ca ở 360, 414, 1024, 1440; ca chụp ảnh tự bỏ qua ở mỗi khổ), rồi «5 passed» của ca «places and groups» ở 1440, rồi 'E2: bài xanh ở bốn khổ và năm lượt liền ở 1440'. Thiếu đúng số lượt xanh, hay có lượt đỏ, thì exit 1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/thuc-don-cot-dong-han/rang/chay.sh E3
+    paths: ["tests/e2e-db/ma-can-khong-co-day.spec.ts", "_acceptance/thuc-don-cot-dong-han/rang/**"]
+    expected: "exit 0; 'E3: 14 thay đổi sai đều bị gọi tên' (14 thay đổi viết sẵn: đổi tệp ngoài hàng, đổi tiêu chí đo của hồ sơ khác, bỏ dòng, tám cách nới, thêm lệnh khác, mất lời chờ; cái nào lọt thì exit 1), rồi 'E3: bài kiểm chỉ thêm một lời chờ, không nới, không bỏ dòng nào'. Sau khi gộp, dòng cuối là 'E3: hàng đã vào nhánh chính …, lời chờ còn nguyên', và mất lời chờ vẫn đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: bash _acceptance/thuc-don-cot-dong-han/rang/chay.sh E4
+    paths: ["docs/van-hanh/du-lieu-thu.md", "tests/db/du-lieu-thu-buoc.ts", "tests/db/du-lieu-thu-buoc.db.test.ts", "tests/du-lieu-thu.test.ts", "_acceptance/thuc-don-cot-dong-han/rang/**"]
+    expected: "exit 0; «Tests 2 passed» của hai ca soát danh sách bước với trang hướng dẫn, «Tests 24 passed» của tests/db/du-lieu-thu-buoc.db.test.ts trên cơ sở dữ liệu của dãy, rồi 'E4: danh sách bước khớp trang hướng dẫn, nạp lại sau từng bước như đã hứa'. Đổi chữ một bước ở trang mà không đổi danh sách thì ca soát đỏ, nêu mục và dòng"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
