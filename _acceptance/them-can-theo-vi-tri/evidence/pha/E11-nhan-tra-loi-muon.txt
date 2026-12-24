@@ -1,0 +1,9 @@
+case: E11-nhan-tra-loi-muon
+broken: an answer to the text before is taken
+files: src/modules/listings/ui/record-parts/draft-asked.ts
+measured: a9ccd06e5a5f5e469d6897ec11675971ed60e8fd5f80f9f3e35d9a61e159c97c
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-10 · keyboard, axe and widths --project=1440 --reporter=list
+exit: 1
+pinned: an old answer won
+said: Error: an old answer won
+result: red as pinned

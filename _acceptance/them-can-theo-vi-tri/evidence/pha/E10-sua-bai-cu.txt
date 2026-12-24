@@ -1,0 +1,9 @@
+case: E10-sua-bai-cu
+broken: a line of an older test outside the table is changed
+files: tests/db/them-can.db.test.ts
+measured: 7cebca58b48d8b17dbb8814ca29966cea15ae80c5e536e6125ff81538cf0c0d9
+command: bash -c python3 _acceptance/them-can-theo-vi-tri/rang/bai-cu.py doi "$(sed -n 's/^BASE=//p' _acceptance/them-can-theo-vi-tri/rang/chay.sh)"
+exit: 1
+pinned: an old case changed
+said: an old case changed: tests/db/them-can.db.test.ts
+result: red as pinned
