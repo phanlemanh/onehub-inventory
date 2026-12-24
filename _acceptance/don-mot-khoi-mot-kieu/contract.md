@@ -48,7 +48,7 @@ Source input: `opportunity.md` · hàng NQ-C trong `docs/plan/lo-trinh.json` · 
   sơ» của căn đã có, Then hỏi trước, «Ở lại» giữ nguyên chữ; When mới gõ mã căn mà bấm «Mở hồ sơ», Then đi thẳng.
 - AC-8: Given Nhật ký, câu báo yêu cầu xoá ở Liên hệ và danh sách lần nạp gần đây ở Nạp tệp, When có ngày, Then viết «24/12/2026» theo giờ
   Việt Nam, bằng hàm chung; năm dòng nợ của NQ-B được gỡ và bộ canh của NQ-B xanh.
-- AC-9: Given ba chỗ chữ, When đọc, Then câu xoá góc nhìn không gọi «cột thứ hai»; câu hỏi ở Nạp tệp chỉ trả lời bằng nút thì nói
+- AC-9: Given ba chỗ chữ, When đọc, Then câu xoá góc nhìn nói «mất khỏi danh sách góc nhìn» thay cho «cột thứ hai»; câu hỏi ở Nạp tệp chỉ trả lời bằng nút thì nói
   «Chọn…», câu trả lời bằng ô gõ vẫn nói «gõ»; ba nhãn đang chờ ở Đăng nhập và Mời người có dấu «…».
 - AC-10: Given Nhật ký tải lỗi, When mở, Then có nút «Thử lại» và bấm thì tải lại được; Given Thành viên và Thuế phí tải lâu hơn một giây,
   When chờ, Then khung chờ là danh sách khung với các dòng chờ, tên và mép trên của khung đứng đúng chỗ khi dữ liệu tới; tải nhanh hơn thì
