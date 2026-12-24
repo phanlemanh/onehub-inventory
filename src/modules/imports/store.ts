@@ -991,7 +991,11 @@ export async function writeBatch(
   ).id;
   const done = await createListings(c, company, runId, items);
   const made = new Set(done.created);
-  if (learned.awaited) delete learned.awaited[input.batchNo];
+  if (learned.awaited) {
+    delete learned.awaited[input.batchNo];
+    // Nothing still to come leaves nothing behind: a finished import remembers what it always did.
+    if (Object.keys(learned.awaited).length === 0) delete learned.awaited;
+  }
   const toPlace = [...placed, ...(await matchedTo(c, onCatalog))].filter((p) =>
     made.has(p.listing),
   );

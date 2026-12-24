@@ -48,8 +48,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...now.left);\n    }\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);\n    }\n",
-  "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);\n    }\n    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...now.left);\n    }\n",
+  "from": "    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...(now.left ?? []));\n    }\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...((await setUnitProject(c as never, made, place.project, by)).left ?? []));\n    }\n",
+  "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...((await setUnitProject(c as never, made, place.project, by)).left ?? []));\n    }\n    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...(now.left ?? []));\n    }\n",
   "says": "a new unit before one that waited: the unit the company had later was matched",
   "case": "a new unit before one that waited"
  },
@@ -247,7 +247,7 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "  if (learned.awaited) delete learned.awaited[input.batchNo];\n",
+  "from": "    delete learned.awaited[input.batchNo];\n",
   "to": "",
   "says": "a catalog unit no row waits for was kept free",
   "case": "a row left out, one on offer"
