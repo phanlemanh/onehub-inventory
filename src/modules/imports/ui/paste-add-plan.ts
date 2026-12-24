@@ -7,7 +7,7 @@ import { parseDataGridClipboardText } from "@/components/reui/data-grid/data-gri
 import { type Choices, type ColumnChoice } from "../mark";
 import { ROW_LIMIT } from "../read-file";
 import type { MarkedTable } from "../table";
-import type { StandardTarget, Target } from "../targets";
+import { isOwnerHeader, type StandardTarget, type Target } from "../targets";
 
 /** A grid column as it shows, from the unit code column on; `custom` names the company's own field it shows. */
 export interface PasteColumn {
@@ -46,6 +46,9 @@ export function isBlock(text: string): boolean {
 }
 
 const targetOf = (column: PasteColumn): Target => {
+  // A company field that names the owner, left by an import from before the header rule was tightened: the server lets
+  // such a column only be dropped, and this dialog has no step to answer that, so it is dropped and named here.
+  if (column.custom && isOwnerHeader(column.header)) return { skip: true };
   if (column.custom) return { custom: column.custom };
   const standard = WRITTEN[column.field];
   return standard ? { standard } : { skip: true };
