@@ -3,7 +3,7 @@
   "will_do": [
     {
       "id": "AC-1",
-      "p": "Sẽ nhận ra hồ sơ đã đóng dù nó đóng đúng giữa lúc bài đang đọc. Đã thử trên một trang dựng riêng: bản cũ hỏng mọi lần, bản mới qua. Phần 160 lượt trên màn thật chưa chạy."
+      "p": "Sẽ nhận ra hồ sơ đã đóng dù nó đóng đúng giữa lúc bài đang đọc. Đã thử trên một trang dựng riêng: bản cũ hỏng mọi lần, bản mới qua. Chạy thử ngày 25/12: 160 lượt trên màn thật đều xanh."
     },
     {
       "id": "AC-3",
@@ -13,7 +13,7 @@
   "wont_do": [
     {
       "id": "AC-2",
-      "p": "Sẽ KHÔNG cho qua khi hồ sơ không chịu đóng: giữ nút Đóng lại thì bài phải đỏ, ở điện thoại và ở máy tính. Phần này chưa chạy trên màn thật."
+      "p": "Sẽ KHÔNG cho qua khi hồ sơ không chịu đóng: giữ nút Đóng lại thì bài phải đỏ, ở điện thoại và ở máy tính. Chạy thử ngày 25/12: bài đỏ đúng câu ở cả hai khổ."
     },
     {
       "id": "OOS-1",
@@ -85,11 +85,11 @@
     },
     {
       "i": 4,
-      "p": "Các lối rời trên màn thật: 160 lượt, sáu lối ở máy tính, hai lối ở điện thoại (AC-1). Chưa chạy."
+      "p": "Các lối rời trên màn thật: 160 lượt, sáu lối ở máy tính, hai lối ở điện thoại (AC-1). Chạy thử ngày 25/12 xanh đủ; lượt chấm sẽ chạy lại."
     },
     {
       "i": 5,
-      "p": "Bài vẫn biết báo đỏ khi hồ sơ không đóng: có, trên màn thật (AC-2). Chưa chạy."
+      "p": "Bài vẫn biết báo đỏ khi hồ sơ không đóng: có, trên màn thật (AC-2). Chạy thử ngày 25/12 đạt; lượt chấm sẽ chạy lại."
     },
     {
       "i": 6,
