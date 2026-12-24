@@ -2680,7 +2680,7 @@
         "14"
       ],
       "slug": "nhan-chu-nha-tu-hom-nay",
-      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»",
+      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «Đã nhắn 09:30 · chờ chủ nhà» và không tự biến mất; chủ nhà đã từng nhắn tới sàn (tính với số hiện nay của họ và số Zalo hiện nay của sàn) thì có ô viết, dù là bạn, chưa là bạn, đã mời, chưa tìm hay không rõ; chủ nhà chưa từng nhắn tới, kể cả có cuộc trống: là bạn thì có ô viết, chưa là bạn thì có «Kết bạn» và «Tìm trên Zalo», đã mời thì có «Tìm trên Zalo» và 30 ngày không có nút mời, chưa tìm hay không rõ thì có «Tìm trên Zalo», không có Zalo thì có câu nói không có Zalo; cuộc gắn bằng số tự khai mà chưa kiểm không tính là đã nhắn; chưa nối Zalo thì không có «Nhắn»",
       "nhom": "zalo",
       "dot": "zalo-1",
       "phu": [
