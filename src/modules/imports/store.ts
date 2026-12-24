@@ -128,6 +128,11 @@ export interface StoredLearned extends LearnedIds {
   workAreas?: (Omit<WorkArea, "lastUsedAt"> & { lastUsedAt?: string })[];
   /** Row NT-D: what this import said of the waiting units, for an undo of it or of another (placesAfter). */
   places?: SaidPlace[];
+  /**
+   * The catalog units the rows of the batches still to come make a listing on, by batch: until its batch is written no
+   * other unit of the import is matched to one of them, or that row would find it on offer and be left out.
+   */
+  awaited?: Record<string, string[]>;
 }
 
 /**
@@ -441,6 +446,18 @@ function workAreasOf(
   });
 }
 
+/** The catalog units the rows of each batch after the first make a listing on (StoredLearned.awaited). */
+function awaitedOf(rows: readonly RowOutcome[]): Record<string, string[]> {
+  return Object.fromEntries(
+    slices(rows).flatMap((batch, b) => {
+      const units = batch.flatMap(({ fate, unit }) =>
+        fate === "create" && unit && "unitKey" in unit ? [unit.unitKey] : [],
+      );
+      return b > 0 && units.length > 0 ? [[String(b), units] as const] : [];
+    }),
+  );
+}
+
 /** Open an import after checking the whole file once more: no blocked cell, the counts the person saw. */
 export async function openImport(
   c: Queryable,
@@ -465,6 +482,7 @@ export async function openImport(
   const contexts = await settledContexts(c, marked);
   if (!contexts) return { ok: false, problem: "project-refused" };
   const workAreas = workAreasOf(marked, contexts);
+  const awaited = awaitedOf(marked.rows);
   const id = createHash("sha256").update(`${Date.now()}:${Math.random()}`).digest("hex");
   const runId = `${id.slice(0, 8)}-${id.slice(8, 12)}-4${id.slice(13, 16)}-8${id.slice(17, 20)}-${id.slice(20, 32)}`;
   await c.query(
@@ -487,6 +505,7 @@ export async function openImport(
         pendingUnits: [],
         unitCodeIds: [],
         ...(workAreas.length > 0 ? { workAreas } : {}),
+        ...(Object.keys(awaited).length > 0 ? { awaited } : {}),
       }),
       tableHash(input.headers, input.choices, input.about),
       slices(input.rows).map(batchHash),
@@ -784,9 +803,11 @@ export async function writeBatch(
   ).id;
   const done = await createListings(c, company, runId, items);
   const made = new Set(done.created);
+  if (learned.awaited) delete learned.awaited[input.batchNo];
   const placedNow = await placeUnits(
     c,
     [...placed, ...(await matchedTo(c, onCatalog))].filter((p) => made.has(p.listing)),
+    new Set(Object.values(learned.awaited ?? {}).flat()),
   );
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
@@ -900,9 +921,14 @@ async function hasLowRise(c: Queryable, project: string): Promise<boolean> {
 /**
  * Give the units that still have no project the place their rows say; what the import has said of all of them by then. The
  * units the import made have their place already: they are matched in it here, as the button would (row
- * can-moi-nap-tu-khop), so nobody has to press after an import.
+ * can-moi-nap-tu-khop), so nobody has to press after an import. A catalog unit of `awaited` is matched to none of them: a
+ * row of a batch still to come makes its listing on it.
  */
-async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<SaidPlace[]> {
+async function placeUnits(
+  c: Queryable,
+  placed: readonly PlacedUnit[],
+  awaited: ReadonlySet<string>,
+): Promise<SaidPlace[]> {
   const groups = new Map<string, { place: UnitPlace; ids: string[]; made: string[] }>();
   for (const { unit, place, made } of placed) {
     const key = JSON.stringify(place);
@@ -916,6 +942,7 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
     const by = {
       source: place.projectSource,
       hold: "second-offer" as const,
+      leaveFree: awaited,
       ...(place.complex ? { complex: place.complex } : {}),
     };
     const { rows } = await c.query(

@@ -43,6 +43,8 @@ interface Sheet {
   projects: (Project | null)[];
   /** The kind of unit the file is said to be about; the rows themselves name none. */
   kind?: string;
+  /** The rows a person leaves out. */
+  skip?: number[];
 }
 const sheetOf = (codes: readonly string[], project: Project | null = SONG, price = "5,2 tỷ") => ({
   rows: codes.map((c): [string, string] => [c, price]),
@@ -102,8 +104,8 @@ async function office(suffix: string) {
     return (await res.json()) as Record<string, unknown>;
   };
 
-  let made = 0;
-  const key = (kind: string) => `${kind}_${String((made += 1)).padStart(26, "0")}`;
+  let keys = 0;
+  const key = (kind: string) => `${kind}_${String((keys += 1)).padStart(26, "0")}`;
   const rows = new Map<string, string>();
   /** The catalog gets one house of a project, the way a load writes it; `again` is one more house of that code. */
   const house = async (project: string, code: string, kind = "Townhouse", again = "") => {
@@ -143,7 +145,7 @@ async function office(suffix: string) {
     }
     return {
       headers: [label("Unit"), label("ListPrice")],
-      choices: NO_CHOICES,
+      choices: { ...NO_CHOICES, ...(t.skip ? { skipRows: t.skip } : {}) },
       about: {
         origin: {
           fileName: "bang.xlsx",
@@ -244,6 +246,17 @@ async function office(suffix: string) {
     await sql(`update listing_pending_units set open = false where listing_id::text = $1`, [id]);
   };
 
+  /** Closes the listing that stands on a catalog unit itself, not on a waiting one. */
+  const closeOn = async (upi: string) => {
+    const closed = await sql(
+      `with off as (update listing_units set open = false where upi = $1 and open returning listing_id)
+       update listings set standard_status = 'Closed', close_price = 3000000000, close_date = '2026-12-01',
+                           version = version + 1 where id in (select listing_id from off) returning id`,
+      [upi],
+    );
+    expect(closed, "no listing stood on the unit itself").toHaveLength(1);
+  };
+
   /** The live units of a company by code: the project, who said it, and the catalog unit each is matched to. */
   const units = async (company = w.A) =>
     new Map(
@@ -262,6 +275,16 @@ async function office(suffix: string) {
         )
       ).map(({ code, ...rest }) => [code, rest]),
     );
+  /** Where an import stands, the listings it counted and those that are there. */
+  const made = async (id: string) =>
+    (
+      await sql<{ status: string; counted: number; listings: number }>(
+        `select r.status, r.created_count as counted,
+                (select count(*)::int from listings l where l.import_run_id = r.id) as listings
+           from import_runs r where r.id::text = $1`,
+        [id],
+      )
+    )[0]!;
   /** How many open listings stand on a catalog unit, on it or through a waiting unit matched to it. */
   const offers = async (upi: string) =>
     (
@@ -311,7 +334,9 @@ async function office(suffix: string) {
     add,
     change,
     close,
+    closeOn,
     units,
+    made,
     offers,
     seen,
     runIn,
@@ -597,6 +622,106 @@ describe("E3 · one open listing on a catalog unit", () => {
     },
     120_000,
   );
+
+  // The file's last row lands on a catalog unit the company has matched already; its first row names that unit by the
+  // other code. A match of the first row must not take the unit from a row the preview promised (S4 round 3, t1).
+  const NAMED = ["the file makes", "that waited with no project"] as const;
+  const ROWS = ["in the same batch", "a batch later"] as const;
+  it.each(NAMED.flatMap((unit) => ROWS.map((at) => [unit, at] as const)))(
+    "a unit %s, and %s a row on its catalog unit: every row the preview promised has its listing",
+    async (unit, at) => {
+      const n = NAMED.indexOf(unit) * 2 + ROWS.indexOf(at);
+      const o = await start(`e3p${n}`);
+      const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+      await o.load(sheetOf(["LK09-01"]));
+      expect((await o.units()).get("LK09-01")?.upi).toBe(upi);
+      await o.close("LK09-01");
+      if (unit === "that waited with no project") await wait(o, ["GOC-1"]);
+      const filler = codesOf(BATCH_ROWS - (at === "a batch later" ? 1 : 2), "ZZ");
+      const file = sheetOf(["GOC-1", ...filler, "LK09-01"]);
+      const promised = (await o.preview(file)).createCount;
+      expect(promised).toBe(file.rows.length);
+      const { id } = await o.load(file);
+      expect(await o.made(id), "a row the preview promised has no listing").toEqual({
+        status: "done",
+        counted: promised,
+        listings: promised,
+      });
+      expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+      const now = await o.units();
+      expect(now.get("LK09-01")?.upi, "the unit the company had first lost its match").toBe(upi);
+      expect(now.get("GOC-1")).toEqual({ project: "mau-song", said: "Supplemented", upi: null });
+    },
+    120_000,
+  );
+
+  /** A company whose LK09-01 is matched and off the market, and whose catalog unit GOC-1 names as well. */
+  const onceMatched = async (suffix: string) => {
+    const o = await start(suffix);
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    await o.load(sheetOf(["LK09-01"]));
+    await o.close("LK09-01");
+    return { o, upi, of: async (code: string) => (await o.units()).get(code)?.upi };
+  };
+  const FILL = codesOf(BATCH_ROWS, "ZZ");
+  const HELD = "a match took the unit of a row still to come";
+  const KEPT = "a catalog unit no row waits for was kept free";
+
+  it("a row the person leaves out, and a row of a batch already written, keep no catalog unit free", async () => {
+    const left = await onceMatched("e3q");
+    const file = { ...sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]), skip: [BATCH_ROWS] };
+    const { id } = await left.o.load(file);
+    expect((await left.o.made(id)).listings).toBe(BATCH_ROWS);
+    expect(await left.of("GOC-1"), KEPT).toBe(left.upi);
+
+    const past = await onceMatched("e3r");
+    const three = sheetOf([...FILL, "LK09-01", ...codesOf(BATCH_ROWS - 1, "ZY"), "GOC-1"]);
+    const run = await past.o.open(three);
+    for (const b of [0, 1]) expect((await past.o.batch(run, three, b)).status).toBe(200);
+    await past.o.closeOn(past.upi);
+    expect((await past.o.batch(run, three, 2)).status).toBe(200);
+    expect(await past.of("GOC-1"), KEPT).toBe(past.upi);
+  }, 240_000);
+
+  it("the row makes no listing after all: the unit is named as waiting, and the button matches it", async () => {
+    const { o, upi, of } = await onceMatched("e3s");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    // Between the two batches somebody lists the unit by hand.
+    await o.add({ upi });
+    const last = await o.batch(id, file, 1);
+    expect(last.status).toBe(200);
+    const { learned } = (await last.json()) as { learned: LearnedItem[] };
+    expect(await o.made(id)).toEqual({ status: "done", counted: BATCH_ROWS, listings: BATCH_ROWS });
+    expect(await of("GOC-1"), HELD).toBeNull();
+    const named = learned.filter((x) => x.concept === "PendingUnit").map((x) => x.name);
+    expect(named.sort(), "the units said to wait are not those that wait").toEqual(
+      (await waitingOf(o)).sort(),
+    );
+    await o.closeOn(upi);
+    await o.press();
+    expect(await of("GOC-1"), "the button no longer matches the unit").toBe(upi);
+  }, 120_000);
+
+  it("an import half way keeps nothing from the button, nor from a project said by hand", async () => {
+    const button = await onceMatched("e3t");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const id = await button.o.open(file);
+    expect((await button.o.batch(id, file, 0)).status).toBe(200);
+    expect(await button.of("GOC-1"), HELD).toBeNull();
+    await button.o.press();
+    expect(await button.of("GOC-1"), KEPT).toBe(button.upi);
+
+    const hand = await onceMatched("e3u");
+    await hand.o.load(sheetOf(["GOC-1"], null));
+    const other = sheetOf([...FILL, "LK09-01"]);
+    const run = await hand.o.open(other);
+    expect((await hand.o.batch(run, other, 0)).status).toBe(200);
+    expect(await hand.of("GOC-1")).toBeNull();
+    await hand.o.change("GOC-1", { field: "record", project: { subdivisionKey: "mau-song" } });
+    expect(await hand.of("GOC-1"), KEPT).toBe(hand.upi);
+  }, 240_000);
 });
 
 describe("E4 · undoing the import takes its match back", () => {
@@ -669,26 +794,85 @@ describe("E4 · undoing the import takes its match back", () => {
   );
 
   // The one exception the rule names; so on main before this row too (evidence/hoan-tac-xem-truoc.md).
-  it("a match the preview of the undone file made stays: the unit has its project from an earlier import", async () => {
-    const o = await start("e4e");
-    await o.load(sheetOf([CODE]));
-    const { upi } = await o.house("mau-song", CODE);
-    expect((await o.units()).get(CODE)).toEqual({
-      project: "mau-song",
-      said: "Supplemented",
-      upi: null,
-    });
-    const later = sheetOf([CODE, "LK88-01"]);
-    await o.preview(later);
-    await matched(o, upi, "a preview made no match");
-    const { id } = await o.load(later);
-    expect((await o.units()).has("LK88-01")).toBe(true);
-    await o.undo(id);
-    expect((await o.units()).has("LK88-01"), "the import was not undone").toBe(false);
-    await matched(o, upi, "a match whose project stays was taken back");
-    expect((await o.units()).get(CODE)?.project).toBe("mau-song");
-    expect(await o.offers(upi)).toBe(1);
-  }, 120_000);
+  it.each(["on offer still", "closed, so the undone import listed the unit again"])(
+    "a match the preview of the undone file made stays: the unit has its project from an earlier import, its listing %s",
+    async (first) => {
+      const again = first !== "on offer still";
+      const o = await start(again ? "e4h" : "e4e");
+      await o.load(sheetOf([CODE]));
+      const { upi } = await o.house("mau-song", CODE);
+      expect((await o.units()).get(CODE)).toEqual({
+        project: "mau-song",
+        said: "Supplemented",
+        upi: null,
+      });
+      if (again) await o.close(CODE);
+      const later = sheetOf([CODE, "LK88-01"]);
+      await o.preview(later);
+      await matched(o, upi, "a preview made no match");
+      const { id } = await o.load(later);
+      expect((await o.made(id)).listings).toBe(again ? 2 : 1);
+      if (again)
+        expect(
+          await o.sql(
+            `select 1 from import_runs r cross join lateral jsonb_array_elements(r.learned -> 'places') s
+              where r.id::text = $1 and s -> 'units' ? (select id::text from company_pending_units
+                where raw_code = $2 and company_id = $3 and retired_at is null)`,
+            [id, CODE, o.w.A],
+          ),
+          "the undone import said nothing of the unit",
+        ).not.toEqual([]);
+      await o.undo(id);
+      expect((await o.units()).has("LK88-01"), "the import was not undone").toBe(false);
+      await matched(o, upi, "a match whose project stays was taken back");
+      expect((await o.units()).get(CODE)?.project).toBe("mau-song");
+      expect(await o.offers(upi)).toBe(again ? 0 : 1);
+    },
+    120_000,
+  );
+
+  it.each(["finished later", "undone"])(
+    "an import left half way and %s: no listing is lost and none is counted wrong",
+    async (then) => {
+      const o = await start(then === "undone" ? "e4g" : "e4f");
+      const { unit, upi } = await o.house("mau-song", CODE);
+      const other = await o.house("mau-song", "LK10-01");
+      await o.sql(
+        `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', 'mau-song/GOC-1', 'mau')`,
+        [unit],
+      );
+      await o.load(sheetOf([CODE]));
+      await matched(o, upi);
+      await o.close(CODE);
+      const before = await o.seen();
+      const file = sheetOf(["GOC-1", "LK10-01", ...codesOf(BATCH_ROWS - 2, "ZZ"), CODE]);
+      const id = await o.open(file);
+      expect((await o.batch(id, file, 0)).status).toBe(200);
+      expect(await o.made(id)).toEqual({
+        status: "open",
+        counted: BATCH_ROWS,
+        listings: BATCH_ROWS,
+      });
+      const half = await o.units();
+      expect(half.get("LK10-01")?.upi, "a unit the import made still waits").toBe(other.upi);
+      expect(half.get("GOC-1")?.upi, "a match took the unit of a row still to come").toBeNull();
+      if (then === "undone") {
+        await o.undo(id);
+        expect(await o.made(id)).toMatchObject({ status: "undone", listings: 0 });
+        expect(await o.seen(), "an import undone half way left something").toEqual(before);
+        return;
+      }
+      expect((await o.batch(id, file, 1)).status).toBe(200);
+      expect(await o.made(id), "a row the preview promised has no listing").toEqual({
+        status: "done",
+        counted: file.rows.length,
+        listings: file.rows.length,
+      });
+      expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+      await matched(o, upi, "the unit the company had first lost its match");
+    },
+    120_000,
+  );
 
   it("a listing whose price a person changed stays with that price; its unit waits with no project", async () => {
     const o = await start("e4d");
@@ -922,5 +1106,29 @@ describe("E8 · another company", () => {
     await o.load(sheetOf([code]));
     expect((await o.units()).get(code)?.upi, "a unit the import made still waits").toBe(upi);
     expect(await rowsOfB(), "a row of another company changed").toEqual(before);
+  }, 120_000);
+
+  it("an import half way in one company keeps no catalog unit from the other", async () => {
+    const o = await start("e8b");
+    await o.sql(
+      `update company_members set roles = '{CompanyAdmin,ListAgent}' where company_id = $1 and user_id = $2`,
+      [o.w.B, o.w.id.Y],
+    );
+    const { unit, upi } = await o.house("mau-song", "LK09-01");
+    await o.sql(
+      `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', 'mau-song/GOC-1', 'mau')`,
+      [unit],
+    );
+    await o.load(sheetOf(["LK09-01"]));
+    await o.close("LK09-01");
+    const file = sheetOf(["GOC-1", ...codesOf(BATCH_ROWS - 1, "ZZ"), "LK09-01"]);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    expect((await o.units()).get("GOC-1")?.upi, "the import kept nothing").toBeNull();
+    await o.load(sheetOf(["GOC-1"]), "Y");
+    expect(
+      (await o.units(o.w.B)).get("GOC-1")?.upi,
+      "an import of another company kept a catalog unit free",
+    ).toBe(upi);
   }, 120_000);
 });

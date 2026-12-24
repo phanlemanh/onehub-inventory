@@ -744,9 +744,12 @@ async function matchPendingIn(
   c: DbClient,
   only: MatchScope | undefined,
   hold: Hold,
+  leaveFree: ReadonlySet<string> = new Set(),
 ): Promise<{ matched: number; waiting: number }> {
   const waiting = await waitingUnits(c, only);
-  const matched = (await matchInCatalog(c, lookedUp(waiting), hold)).size;
+  const found = await findInCatalog(c, lookedUp(waiting));
+  const free = found.filter((p) => !leaveFree.has(p.unitKey));
+  const matched = (await writeMatches(c, free, hold)).size;
   return { matched, waiting: waiting.length - matched };
 }
 
@@ -757,6 +760,7 @@ async function matchPendingIn(
  * whose project is taken off keeps waiting: its code alone does not say which project it is in.
  * `source` is who says it, a person unless an import does (row NT-D), which an undo gives back. The phân khu stays only while the project does.
  * `hold` is for a pass over many units; one unit saved by hand is matched, and its save refuses a second open listing.
+ * `leaveFree` names catalog units nothing is matched to here: an import has a row still to write on each of them.
  */
 export async function setUnitProject(
   c: DbClient,
@@ -767,6 +771,7 @@ export async function setUnitProject(
     source?: PlaceSource;
     complex?: UnitPlace["complex"];
     hold?: Hold;
+    leaveFree?: ReadonlySet<string>;
   } = {},
 ): Promise<{ changed: number; matched: number; waiting: number }> {
   const [catalog, own] = projectKeys(project);
@@ -793,7 +798,11 @@ export async function setUnitProject(
     ],
   );
   const changed = res.rowCount ?? 0;
-  if (catalog) return { changed, ...(await matchPendingIn(c, { ids }, only.hold ?? "none")) };
+  if (catalog)
+    return {
+      changed,
+      ...(await matchPendingIn(c, { ids }, only.hold ?? "none", only.leaveFree)),
+    };
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
     [[...ids]],

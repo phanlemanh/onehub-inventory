@@ -71,6 +71,27 @@
   "says": "units with a project already: another order than their codes"
  },
  {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      leaveFree: awaited,\n",
+  "to": "",
+  "says": "a row the preview promised has no listing"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "        fate === \"create\" && unit && \"unitKey\" in unit ? [unit.unitKey] : [],\n",
+  "to": "        fate && unit && \"unitKey\" in unit ? [unit.unitKey] : [],\n",
+  "says": "a catalog unit no row waits for was kept free"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "  if (learned.awaited) delete learned.awaited[input.batchNo];\n",
+  "to": "",
+  "says": "a catalog unit no row waits for was kept free"
+ },
+ {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
@@ -90,6 +111,20 @@
   "from": "await matchInCatalog(c, waiting, held ? \"second-offer\" : \"peek\")",
   "to": "await matchInCatalog(c, waiting, \"peek\")",
   "says": "a preview made no match"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/imports/store.ts",
+  "from": "      leaveFree: awaited,\n",
+  "to": "",
+  "says": "a match took the unit of a row still to come"
+ },
+ {
+  "eval": "E4",
+  "file": "src/modules/company-config/store.ts",
+  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n",
+  "to": "            unit_key = case when p.project_source = 'Typed' then p.unit_key end,\n",
+  "says": "a match whose project stays was taken back"
  },
  {
   "eval": "E5",
