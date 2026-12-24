@@ -13,8 +13,8 @@ the syntax tree (`typescript`, already installed) feeds four checks; the names a
 **Spec:** `_acceptance/canh-mot-khoi-mot-kieu/` (`contract.md`, `design.md`, `evals.yaml`), T3. Scope approved by Manh Phan on 2026-12-24
 with the four recommendations.
 
-**Starts when:** the owner has approved this plan, and the supervisor says row 3i (#427) is in `main`. Read for this plan: `main` at
-`186080397`.
+**Starts when:** the owner has approved this plan, and the supervisor says rows DT-11 (#403) and 3i (#427) are both in `main`. DT-11 changes
+`data-region.tsx`, `row-actions.tsx` and the shared dialog, which this row stands on. Read for this plan: `main` at `186080397`.
 
 ## Global constraints
 
@@ -59,8 +59,8 @@ The shared block is the record panel, `src/components/candidate/record-panel.tsx
 
 **Files:** `_acceptance/canh-mot-khoi-mot-kieu/evals.yaml`, `decisions.jsonl`; create `rang/base.txt` there.
 
-- [ ] Merge `origin/main` with 3i in it (never rebase). Write the merged tip of main, 40 hex, into `rang/base.txt`: E12 compares old tests
-      with it, so what 3i changed is not counted as ours. This replaces `9c899d126` in E12; one ledger line says so, for the Evidence gate.
+- [ ] Merge `origin/main` with DT-11 and 3i in it (never rebase), and read again what DT-11 changed in the grid frame and the shared dialog. Write the merged tip of main, 40 hex, into `rang/base.txt`: E12 compares old tests
+      with it, so what DT-11 and 3i changed is not counted as ours. This replaces `9c899d126` in E12; one ledger line says so, for the Evidence gate.
 - [ ] Ask the supervisor for the baseline turn, then run `duong-nen.mjs --slug canh-mot-khoi-mot-kieu` in the background.
 - [ ] Count again on the merged tree: typed fields, locked buttons, head buttons, hand-made dates, and every place that opens, closes or
       replaces a record. A number that moved goes into `evals.yaml` and one ledger line. A new place that loses words, or a sixth debt, is
@@ -281,7 +281,7 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 
 ## Who else is in these files
 
-#427 (3i) is the base and touches `design/behaviors.md`. #304 edits `design/decisions.yaml`; #386 and #408 edit the roadmap file: whichever is
+#403 (DT-11) and #427 (3i) are the base; #427 touches `design/behaviors.md`. #304 edits `design/decisions.yaml`; #386 and #408 edit the roadmap file: whichever is
 in `main` first, the other takes it in. The screen half of ZL-4 (#431) comes after this row, because it edits `owner-part.tsx`. The new
 inputs of ZL-2 and ZL-4 turn Task 5's check red until they are wired or carry a reason; that is meant, and nothing here exempts them
 ahead of time.
