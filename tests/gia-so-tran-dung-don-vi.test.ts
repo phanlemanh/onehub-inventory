@@ -11,7 +11,9 @@ import { factsAt, markTable, NO_CHOICES, type PriceUnit } from "@/modules/import
 import {
   BASE,
   column,
+  columnsOfBothPrices,
   columnsToRead,
+  type ColumnToRead,
   HEADER_UNIT,
   mark,
   markFile,
@@ -711,11 +713,36 @@ const snapshotNow = (): Record<string, string[]> =>
 
 // ---- E2, whole columns: what a cell reads as can hang on the other cells ----------------------------------------------
 
-const COLUMN_SNAPSHOT = join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json");
+/** Two sets of columns, each with what the base commit read them as and how many cells each criterion changes. */
+const COLUMN_SETS = [
+  {
+    name: "asking prices",
+    columns: columnsToRead,
+    snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json"),
+    changes: { "AC-1": 1555, "AC-2": 511, "AC-3": 133, "AC-4": 179, "AC-5": 830 },
+  },
+  {
+    name: "asking and closing prices",
+    columns: columnsOfBothPrices,
+    snapshot: join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot-hai-gia.json"),
+    changes: { "AC-1": 1303, "AC-2": 781, "AC-3": 794, "AC-4": 223, "AC-5": 1261 },
+  },
+];
 /** The mark and the reading of each cell of each column. */
-const columnsNow = (columns = columnsToRead()) =>
-  columns.map(({ header, run, cells }) => {
-    const t = mark(header, cells, run);
+const columnsNow = (columns: readonly ColumnToRead[]) =>
+  columns.map(({ header, run, cells, beside }) => {
+    const target = run.target ?? "Listing.listPrice";
+    const other = target === "Listing.listPrice" ? "Listing.closePrice" : "Listing.listPrice";
+    const t = beside
+      ? markFile(
+          [
+            [header, target],
+            [beside.header, other],
+          ],
+          cells.map((c, i) => [c, beside.cells[i]!]),
+          run,
+        )
+      : mark(header, cells, run);
     return cells.map((_, i) => `${t.cells[i]![1]!.mark}:${shown(t, i)}`).join(" ");
   });
 
@@ -760,43 +787,62 @@ describe("the matrix before this row (E2)", () => {
       expect.soft(column(header, cells), `far price written in silence: ${header}`).toBe(now);
   });
 
+  it("a closing price is compared, and read by the unit an earlier import left, as before", () => {
+    const small = ["4,65", "4,7", "4,8"];
+    for (const [header, cells, past, now] of [
+      ["Giá (tỷ)", [...small, "46,5", "4.650.000"], undefined, "4.65ty 4.7ty 4.8ty xa hỏi"],
+      // The column is read in đồng, or per m², whatever most of its numbers look like.
+      ["Giá chốt", [...small, "4.650.000"], "Dong", "hỏi hỏi hỏi 4.65tr"],
+      ["Giá chốt", [...small, "4.650.000"], "MillionPerSqm", "m² m² m² m²"],
+    ] as const)
+      expect
+        .soft(
+          column(header, cells, { target: "Listing.closePrice", ...(past ? { past } : {}) }),
+          `closing price read otherwise: ${header} ${past ?? ""}`,
+        )
+        .toBe(now);
+  });
+
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
     "writes the snapshot of whole columns, on the base commit only",
-    () => writeFileSync(COLUMN_SNAPSHOT, `${JSON.stringify(columnsNow(), null, 1)}\n`),
+    () => {
+      for (const { columns, snapshot } of COLUMN_SETS)
+        writeFileSync(snapshot, `${JSON.stringify(columnsNow(columns()), null, 1)}\n`);
+    },
   );
 
-  it("every cell of a whole column outside the promise is the same", () => {
-    expect(existsSync(COLUMN_SNAPSHOT), "no snapshot of the base commit").toBe(true);
-    const before = JSON.parse(readFileSync(COLUMN_SNAPSHOT, "utf8")) as string[];
-    const [columns, now] = [columnsToRead(), columnsNow()];
-    expect(before.length).toBe(columns.length);
-    expect(new Set(columns.map((c) => JSON.stringify(c))).size).toBeGreaterThan(2900);
-    const changed: Record<string, number> = {};
-    before.forEach((line, k) =>
-      line.split(" ").forEach((was, i) => {
-        const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
-        if (is === was) return;
-        const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
-        expect
-          .soft(
-            promise,
-            `cell changed in its column: ${JSON.stringify(column.run)} ${column.header} [${column.cells.join(" ; ")}] ${column.cells[i]}: ${was} → ${is}`,
-          )
-          .not.toBeNull();
-        if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
-      }),
-    );
-    process.stdout.write(
-      `changed cells of whole columns by criterion: ${JSON.stringify(changed)}\n`,
-    );
-    expect(changed, "cell changed in its column: how many for each criterion").toEqual({
-      "AC-1": 1555,
-      "AC-2": 511,
-      "AC-3": 133,
-      "AC-4": 179,
-      "AC-5": 830,
-    });
-  });
+  it.each(COLUMN_SETS)(
+    "every cell of a whole column outside the promise is the same: $name",
+    (set) => {
+      expect(existsSync(set.snapshot), "no snapshot of the base commit").toBe(true);
+      const before = JSON.parse(readFileSync(set.snapshot, "utf8")) as string[];
+      const columns = set.columns();
+      const now = columnsNow(columns);
+      expect(before.length).toBe(columns.length);
+      expect(new Set(columns.map((c) => JSON.stringify(c))).size).toBeGreaterThan(2900);
+      const changed: Record<string, number> = {};
+      before.forEach((line, k) =>
+        line.split(" ").forEach((was, i) => {
+          const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
+          if (is === was) return;
+          const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
+          expect
+            .soft(
+              promise,
+              `cell changed in its column: ${JSON.stringify(column.run)} ${column.header} [${column.cells.join(" ; ")}]${column.beside ? ` beside ${column.beside.header} [${column.beside.cells.join(" ; ")}]` : ""} ${column.cells[i]}: ${was} → ${is}`,
+            )
+            .not.toBeNull();
+          if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
+        }),
+      );
+      process.stdout.write(
+        `changed cells of whole columns by criterion: ${JSON.stringify(changed)}\n`,
+      );
+      expect(changed, "cell changed in its column: how many for each criterion").toEqual(
+        set.changes,
+      );
+    },
+  );
 
   it("a whole column with «ĐVT: tỷ» in its header reads as one with «tỷ» alone (AC-5)", () => {
     const said = columnsToRead().filter((c) => c.header === "Giá (ĐVT: tỷ)");
