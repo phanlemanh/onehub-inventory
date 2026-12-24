@@ -120,6 +120,11 @@ Hàng này không đổi vai nào vào màn nào.
 - **Hỏi-3, khuyến nghị (a): hai mốc số do máy chọn.** (a) Hỏi số trần tới 100 triệu ở cột triệu, tỷ, ngoại tệ; hỏi ô tới 500 triệu ở cột mỗi m².
   (b) Hỏi tới 1 tỷ ở cả hai chỗ. Giá của (a): ô 850.000.000 ở cột USD vẫn đọc là 850 triệu đồng, ô «600 triệu» ở cột mỗi m² vẫn là giá cả
   căn. Giá của (b): ô ghi đủ 850.000.000 đang đọc đúng ở cột triệu bị hỏi, và trái bài đã ký ghim 980 triệu ở cột mỗi m² là giá cả căn.
+- **Hạn chế của AC-3, chủ kho nhận ngày 24/12 lúc 18:11, trước vòng 1** («Nhận cả hai», gõ ở phiên giám sát, trả lời câu 252). Tệp chỉ có một
+  cột giá là giá chốt theo m² («Giá/m2», «Giá chốt/m2», «Đơn giá»), chưa ai chọn đơn vị: ô số trần dưới một triệu như 12, 75, 4650, 850000 vẫn
+  được hỏi và không có giá nào ghi sai, nhưng lý do hiện «Chưa đọc ra số tiền» thay vì «Giá mỗi m² — gõ giá cả căn». Đã đo: số trần từ một
+  triệu, ô tự ghi đơn vị, cột giá rao, và cột giá chốt trong tệp có thêm cột giá rao đều hiện đúng lý do của AC-3. Vì sao giữ: các ca đã ký ở
+  `tests/nhap-tep-gia-tri.test.ts` ghim lý do cũ, AC-7 cấm sửa chúng. Tiêu chí và các câu `expected` giữ nguyên.
 - **Bỏ cả loạt ô nhân sai:** từ Xem trước bấm «Quay lại» ba lần tới bước «Chọn tệp», đổi «Đơn vị giá», rồi «Tiếp» ba lần. Đã chạy thử trên màn thật với bản thử vứt đi: 57 ô nhân còn 0, cột ghép tay và câu đã trả lời giữ nguyên
   (`evidence/thu-duong-lui.txt`). Lời người đứng trên tiêu đề nên phần tự nhân
   tắt cho cả tệp. Hàng này không thêm nút. Năm hạn chế của đường này:
