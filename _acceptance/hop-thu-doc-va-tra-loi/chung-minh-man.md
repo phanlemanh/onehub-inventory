@@ -56,7 +56,7 @@ Phạm vi: nêu ở Cổng Bằng chứng.
 | Mất mạng khi lưu | đạt | src/modules/messaging/ui/inbox/inbox-screen.test.tsx (offline: băng trên màn, chữ còn nguyên, «Thử lại») |
 | Link hết hạn | không áp | chỉ trang khách có link |
 
-Đủ 34 trạng thái riêng của màn (bảng trong `design.md`) mỗi dòng một ca trong `inbox-screen.test.tsx`.
+Đủ 36 trạng thái riêng của màn (bảng trong `design.md`) mỗi dòng một ca trong `inbox-screen.test.tsx`.
 
 ### Khối
 

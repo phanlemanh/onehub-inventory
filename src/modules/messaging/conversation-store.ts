@@ -5,6 +5,7 @@ import { sessionMemberName, type DbClient } from "@/modules/identity/server";
 import { readKeptUnits, type KeptUnit } from "@/modules/listings/server";
 
 import {
+  closedFor,
   isWaiting,
   sendBlock,
   type ConversationView,
@@ -162,6 +163,8 @@ export async function readConversation(
       lastConfirmedAt,
     }),
   );
+  const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
+  const closed = closedFor(where);
   return {
     id: talk.id,
     contactId,
@@ -172,10 +175,10 @@ export async function readConversation(
     block: sendBlock({
       channel: state.channel.state,
       wrote: talk.lastInSeq !== null,
-      numberChanged: talk.numberChanged,
-      sameAccount: talk.account === state.account,
+      ...where,
       foundOnAccount: talks.some((t) => t.account === state.account && !t.numberChanged),
     }),
+    ...(closed && { closed }),
     entries: entries.slice(0, PAGE).reverse().map(entryView),
     more: entries.length > PAGE,
     keptUnits,

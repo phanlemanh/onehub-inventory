@@ -1,7 +1,7 @@
 // Row ZL-2 (E10): when an owner is waiting for an answer, and what stands in the place of the send button.
 import { describe, expect, it } from "vitest";
 
-import { isWaiting, sendBlock } from "./conversation";
+import { closedFor, isWaiting, sendBlock } from "./conversation";
 
 describe("isWaiting", () => {
   it.each([
@@ -45,4 +45,13 @@ describe("sendBlock", () => {
   ] as const)("%j: %s", (change, want) => {
     expect(sendBlock({ ...free, ...change })).toBe(want);
   });
+});
+
+it.each([
+  [{ sameAccount: true, numberChanged: false }, null],
+  [{ sameAccount: false, numberChanged: false }, "old-account"],
+  [{ sameAccount: true, numberChanged: true }, "number-changed"],
+  [{ sameAccount: false, numberChanged: true }, "old-account"],
+] as const)("what closed a conversation for good, %j: %s", (of, want) => {
+  expect(closedFor(of)).toBe(want);
 });

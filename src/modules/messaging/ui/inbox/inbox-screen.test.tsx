@@ -183,6 +183,20 @@ const find = async (end: object) => {
   await press(INBOX_COPY.find);
 };
 
+/** An old conversation whose owner was found again, in another one: why this one is closed is said first, and nothing is left to look up. */
+const foundElsewhere = async (closed: "old-account" | "number-changed") => {
+  answers["GET /inbox"] = list({ owners: [owner("a", { found: true })] });
+  answers["GET /inbox/a"] = talk("a", { block: "never-wrote", closed });
+  await open("/inbox/a");
+  expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+  expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
+  const why = {
+    "old-account": `Cuộc này thuộc số ${LABELS.LeadSourceSocialZalo.pref} trước của sàn.`,
+    "number-changed": "Số của chủ nhà đã đổi.",
+  }[closed];
+  return [`${why} ${INBOX_COPY.foundSilent}`, "tin 1"];
+};
+
 /** One row of the table: how to come to the state, and what must be read there. */
 const STATES: Record<string, () => Promise<(string | null)[]>> = {
   loading: async () => {
@@ -285,6 +299,7 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [blockSentence("old-account", { state: "connected" }, NOW), "tin 1"];
   },
+  "old-account-found": () => foundElsewhere("old-account"),
   finding: async () => {
     await find({ state: "going" });
     expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
@@ -327,6 +342,7 @@ const STATES: Record<string, () => Promise<(string | null)[]>> = {
     expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
     return [blockSentence("number-changed", { state: "connected" }, NOW), "tin 1"];
   },
+  "number-changed-found": () => foundElsewhere("number-changed"),
   "no-longer-mine": async () => {
     await open("/inbox/a");
     write("viết dở");

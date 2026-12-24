@@ -101,6 +101,15 @@ describe("the sentences of the state table, word for word", () => {
     );
     expect(blockSentence("never-wrote", { state: "connected" }, NOW)).toBe(INBOX_COPY.foundSilent);
     expect(blockSentence(null, { state: "connected" }, NOW)).toBeNull();
+    // The conversation on the screen stays closed though its owner was found again: why comes first.
+    for (const [closed, why] of [
+      ["old-account", `Cuộc này thuộc số ${ZALO} trước của sàn.`],
+      ["number-changed", "Số của chủ nhà đã đổi."],
+    ] as const) {
+      const sentence = blockSentence("never-wrote", { state: "connected" }, NOW, closed)!;
+      expect(sentence).toBe(`${why} ${INBOX_COPY.foundSilent}`);
+      inTable(`«${sentence}»`);
+    }
     inTable(notConnectedSentence(NONE));
     inTable(`Cuộc này thuộc số ${ZALO} trước của sàn.`);
   });

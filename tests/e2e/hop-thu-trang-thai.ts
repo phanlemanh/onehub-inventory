@@ -21,6 +21,7 @@ export type State = {
 
 const TALK = "/inbox/c0";
 const FIND = "Tìm trên Zalo";
+const FOUND = "Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
 const ASK = "Nhờ Quản trị sàn [Tên]";
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
@@ -37,6 +38,9 @@ const block =
     if (channel) all.inbox.channel = channel;
     all.talks["c0"]!.block = why;
   };
+/** The owner was found again, in another conversation than the one on the screen. */
+const found = (closed: "old-account" | "number-changed") => (all: Said) =>
+  void Object.assign(all.talks["c0"]!, { block: "never-wrote", closed });
 const lost = () => ({ state: "lost", since: ago(8) }) as const;
 const expired = () => ({ state: "expired" as const, since: ago(8), admins: ["[Tên]"] });
 const none = { state: "not-connected" as const, admins: ["[Tên]"] };
@@ -159,6 +163,12 @@ export const STATES: Record<string, State> = {
     change: block("old-account"),
     says: ["Cuộc này thuộc số Zalo trước của sàn.", FIND, "Ừ em"],
   },
+  "old-account-found": {
+    path: TALK,
+    change: found("old-account"),
+    says: [`Cuộc này thuộc số Zalo trước của sàn. ${FOUND}`, "Ừ em"],
+    hides: [FIND],
+  },
   search: {
     row: "finding",
     then: (page) => search(page, "van"),
@@ -172,7 +182,7 @@ export const STATES: Record<string, State> = {
   "found-silent": {
     change: (all) => void (all.lookup = { state: "done" }),
     then: find,
-    says: ["Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.", "[Tên] Vân"],
+    says: [FOUND, "[Tên] Vân"],
     hides: [FIND],
   },
   "find-failed": failed("refused", "Zalo từ chối lần tìm này."),
@@ -209,6 +219,12 @@ export const STATES: Record<string, State> = {
     path: TALK,
     change: block("number-changed"),
     says: ["Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.", FIND, "Ừ em"],
+  },
+  "number-changed-found": {
+    path: TALK,
+    change: found("number-changed"),
+    says: [`Số của chủ nhà đã đổi. ${FOUND}`, "Ừ em"],
+    hides: [FIND],
   },
   "no-longer-mine": {
     path: TALK,

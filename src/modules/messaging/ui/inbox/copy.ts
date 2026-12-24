@@ -6,6 +6,7 @@ import { formatDate, formatTime } from "@/lib/format";
 
 import type {
   ChannelState,
+  Closed,
   EntryView,
   InboxView,
   NotSentReason,
@@ -178,8 +179,17 @@ export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel,
 const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
-/** Why nothing can be sent in a conversation. */
-export function blockSentence(block: SendBlock, channel: ChannelState, now: Date): string | null {
+const CLOSED: Record<Closed, string> = {
+  "number-changed": "Số của chủ nhà đã đổi.",
+  "old-account": `Cuộc này thuộc số ${ZALO} trước của sàn.`,
+};
+/** Why nothing can be sent in a conversation, and first why that one is `closed` when its owner was found in another. */
+export function blockSentence(
+  block: SendBlock,
+  channel: ChannelState,
+  now: Date,
+  closed?: Closed,
+): string | null {
   switch (block) {
     case null:
       return null;
@@ -190,11 +200,11 @@ export function blockSentence(block: SendBlock, channel: ChannelState, now: Date
     case "not-connected":
       return `${NOT_CONNECTED}. ${notConnectedSentence(channel)}`;
     case "number-changed":
-      return `Số của chủ nhà đã đổi. Tìm lại trên ${ZALO} trước khi nhắn.`;
+      return `${CLOSED[block]} Tìm lại trên ${ZALO} trước khi nhắn.`;
     case "old-account":
-      return `Cuộc này thuộc số ${ZALO} trước của sàn.`;
+      return CLOSED[block];
     case "never-wrote":
-      return FOUND_SILENT;
+      return closed ? `${CLOSED[closed]} ${FOUND_SILENT}` : FOUND_SILENT;
   }
 }
 

@@ -28,6 +28,8 @@ export type EntryView =
 
 export type SendBlock =
   "lost" | "expired" | "not-connected" | "number-changed" | "old-account" | "never-wrote" | null;
+/** Why nothing will be sent in one conversation again, whatever the connection does, until its owner is found in it once more. */
+export type Closed = "number-changed" | "old-account";
 
 export type ConversationRow = {
   id: string;
@@ -61,6 +63,8 @@ export type InboxView = {
 
 export type ConversationView = Omit<ConversationRow, "last" | "lastAt"> & {
   block: SendBlock;
+  /** Stays when the owner was found again in another conversation, where `block` is `never-wrote`. */
+  closed?: Closed;
   /** The oldest first. */
   entries: EntryView[];
   more: boolean;
@@ -81,18 +85,26 @@ export function isWaiting(row: {
   );
 }
 
+export function closedFor(of: {
+  numberChanged: boolean;
+  /** The conversation belongs to the account that is connected now. */
+  sameAccount: boolean;
+}): Closed | null {
+  if (!of.sameAccount) return "old-account";
+  return of.numberChanged ? "number-changed" : null;
+}
+
 /** Why nothing can be sent in a conversation. The connection comes first: until it is back, no lookup can help either. */
 export function sendBlock(of: {
   channel: ChannelState["state"];
   wrote: boolean;
   numberChanged: boolean;
-  /** The conversation belongs to the account that is connected now. */
   sameAccount: boolean;
   /** The owner was found on that account, in this conversation or in another. */
   foundOnAccount: boolean;
 }): SendBlock {
   if (of.channel !== "connected") return of.channel;
-  if (!of.sameAccount) return of.foundOnAccount ? "never-wrote" : "old-account";
-  if (of.numberChanged) return of.foundOnAccount ? "never-wrote" : "number-changed";
+  const closed = closedFor(of);
+  if (closed) return of.foundOnAccount ? "never-wrote" : closed;
   return of.wrote ? null : "never-wrote";
 }

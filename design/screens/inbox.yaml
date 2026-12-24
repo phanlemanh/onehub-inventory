@@ -29,6 +29,7 @@ states:
   - gap
   - held
   - old-account
+  - old-account-found
   - finding
   - found-silent
   - find-failed
@@ -36,6 +37,7 @@ states:
   - attached
   - day-full
   - number-changed
+  - number-changed-found
   - no-longer-mine
   - not-connected-history
   - offline

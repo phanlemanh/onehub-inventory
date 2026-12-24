@@ -144,6 +144,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-gap | inbox | Một câu trên danh sách, trong 24 giờ sau lần đứt từ 60 giây: «Zalo của sàn mất kết nối từ … tới …, có thể thiếu tin.» | Xem Zalo của sàn trên điện thoại |
 | ST-inbox-held | inbox | Một dòng trên danh sách, kể cả khi danh sách trống: «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».» | Gõ tên hay mã căn, «Tìm trên Zalo» |
 | ST-inbox-old-account | inbox | «Cuộc này thuộc số Zalo trước của sàn.» Đọc được, không gửi được | «Tìm trên Zalo» bằng số mới |
+| ST-inbox-old-account-found | inbox | «Cuộc này thuộc số Zalo trước của sàn. Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Đọc được, không gửi được, không còn nút tìm (thêm 24/12/2026, sau Cổng Phạm vi, từ lượt đối chiếu của ZL-4) | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-finding | inbox | Dưới ô tìm: «Chủ nhà chưa có cuộc trò chuyện», người khớp là chủ nhà của căn mình giữ; bấm thì «Đang tìm…» | Chờ |
 | ST-inbox-found-silent | inbox | «Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Người ấy còn trong kết quả tìm, không còn nút tìm | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-find-failed | inbox | «Chưa tìm được:» kèm một trong bốn lý do: «Zalo từ chối lần tìm này.» · «Zalo của sàn đang mất kết nối.» · «Các việc trước chưa xong.» · «Zalo không trả lời.» | Tìm lại sau |
@@ -151,6 +152,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-attached | inbox | «Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.» | Nhờ Trưởng nhóm |
 | ST-inbox-day-full | inbox | «Hôm nay sàn đã hết lượt tìm trên Zalo.» Câu này đứng thay mọi nút «Tìm trên Zalo». Cuộc khác vẫn gửi được; cuộc đang khoá vì đổi số thì thêm «Mai tìm lại rồi nhắn.» | Gọi điện, hoặc tìm lại ngày mai |
 | ST-inbox-number-changed | inbox | «Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.» Đọc được, chưa gửi được | «Tìm trên Zalo» |
+| ST-inbox-number-changed-found | inbox | «Số của chủ nhà đã đổi. Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Đọc được, chưa gửi được, không còn nút tìm (thêm 24/12/2026, sau Cổng Phạm vi, từ lượt đối chiếu của ZL-4) | Gọi điện, hoặc nhắn từ điện thoại của sàn |
 | ST-inbox-no-longer-mine | inbox | «Bạn không còn giữ căn của chủ nhà này.» Tên, tin, ghi chú và căn mất khỏi màn; chỉ phần đang viết còn để chép | Về danh sách |
 | ST-inbox-not-connected-history | inbox | Như chưa nối, câu báo nằm trên danh sách; cuộc cũ đọc được, không gửi được | Nhờ Quản trị sàn |
 | ST-inbox-offline | inbox | Câu của kho khi mất mạng, phần đang viết còn nguyên | «Thử lại» |

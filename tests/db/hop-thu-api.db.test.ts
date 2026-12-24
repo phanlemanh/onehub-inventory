@@ -327,6 +327,7 @@ describe("tim chu nha", () => {
     const la = doors(w, "LA");
     expect(await la.find(owner)).toEqual({ status: 200, body: { found: true } });
     expect((await la.open(owner)).body).toMatchObject({ block: "never-wrote", entries: [] });
+    expect((await la.open(owner)).body).not.toHaveProperty("closed");
     expect((await la.list()).conversations).toEqual([]);
     expect(await la.send(conversation, "a")).toMatchObject({
       status: 409,
@@ -354,7 +355,11 @@ describe("tim chu nha", () => {
     await phones(w, owner, ["0900000009"]);
     const la = doors(w, "LA");
     await carryOut(w, (await la.find(owner)).body.taskId, { ...FOUND, user: "u-moi" });
-    expect((await la.open(owner)).body).toMatchObject({ id: conversation, block: "never-wrote" });
+    expect((await la.open(owner)).body).toMatchObject({
+      id: conversation,
+      block: "never-wrote",
+      closed: "number-changed",
+    });
     expect((await la.send(conversation, "a")).body.why).toBe("number-changed");
     // Their first message opens the new conversation.
     await bring(w, await message(w, "u-moi", "Chào em"));
@@ -371,7 +376,11 @@ describe("tim chu nha", () => {
     expect((await la.send(conversation, "a")).body.why).toBe("old-account");
     const { taskId } = (await la.find(owner)).body;
     await carryOut(w, taskId, { ...FOUND, user: "v1" });
-    expect((await la.open(owner)).body).toMatchObject({ id: conversation, block: "never-wrote" });
+    expect((await la.open(owner)).body).toMatchObject({
+      id: conversation,
+      block: "never-wrote",
+      closed: "old-account",
+    });
     await bring(w, { ...(await message(w, "v1", "chào")), account: HASH_2 });
     const { body } = await la.open(owner);
     expect(body.id).not.toBe(conversation);

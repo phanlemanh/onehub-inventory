@@ -106,7 +106,7 @@ test("every row of the approved table has its state", () => {
 });
 
 /** The states whose newest message must be read above the box. */
-const READ_LAST = ["ready", "lost", "number-changed", "unclear"];
+const READ_LAST = ["ready", "lost", "number-changed", "number-changed-found", "unclear"];
 test("every state says its words, stands still and keeps the box whole", async ({ page }) => {
   test.setTimeout(240_000);
   for (const [name, state] of Object.entries(STATES))
