@@ -1,6 +1,6 @@
 {
-  "commit": "81c6675f24c4e340959a7eca4fcb2bc72a93b67c",
-  "stackedOn": "81c6675f24c4e340959a7eca4fcb2bc72a93b67c",
+  "commit": "2b8e3c0891e039dabca96a372a3b5698b1e0906f",
+  "stackedOn": "2b8e3c0891e039dabca96a372a3b5698b1e0906f",
   "files": {
     "src/modules/imports/catalog-differs.test.ts": 2,
     "src/modules/imports/compose.test.ts": 8,
