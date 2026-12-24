@@ -61,12 +61,15 @@ Không gửi `promised` thì câu trả lời y như trước, không có khoá 
 
 **Thuật toán của `leftOutOf`** (chữ ký và bài không tự quyết được):
 
-1. Câu đọc 1: trong các `listingIdOf(runId, row)` của `promised`, cái nào không có trong `listings` của lần nạp này. Không thiếu cái nào → trả `[]`.
-2. Mở điểm lưu `left_out`; từ đây lỗi nào cũng quay về điểm lưu và trả `null`, ghi `console.error` tên lỗi như `guarded` làm.
+1. Mở điểm lưu `left_out` trước mọi câu đọc. Câu SQL nào hỏng cũng phải `rollback to savepoint` rồi mới trả `null`: `withCompany` gọi `commit` mà
+   không xem kết quả, nên giao dịch hỏng mà quên quay về thì Postgres lặng lẽ bỏ cả lô trong khi cửa vẫn trả 200. Chính lệnh quay về hỏng thì
+   ném lỗi ra ngoài. Ghi `console.error` tên lỗi như `guarded` làm, không ghi nội dung.
+2. Câu đọc 1: trong các `listingIdOf(runId, row)` của `promised`, cái nào không có trong `listings` của lần nạp này. Không thiếu cái nào → `[]`.
 3. Câu đọc 2: `columns`, `contexts`, `learned->'awaited'`, `kept`, số lô của `import_runs` theo `runId`.
 4. Lý do của ô mã căn: mục `kept` của dòng ấy có `why` là `duplicate-unit`, `many-units` hay `other-project`. Hai lý do sau trả thẳng.
 5. Các dòng còn lại: gọi `previewImport` với chính lát 200 dòng của lô, mọi dòng khác **để ô trống** và cho vào `skipRows`, `columns` qua `factsAt`,
-   `pinned` qua `contextsAt`, `batchOf` như `writeBatch`. Để trống thì vị trí cột đã ghim vẫn khớp mà chỉ mã của dòng bị bỏ được tra.
+   `pinned` qua `contextsAt`, `cells` qua `cellsAt`, `batchOf` như `writeBatch`. Dòng bị bỏ phải ở nguyên vị trí trong lô: dòng chữ, bối cảnh và
+   câu trả lời theo dòng đều ghim theo số dòng. Để trống các dòng khác thì chỉ mã của dòng bị bỏ được tra.
 6. Câu đọc 3: các tin đứng trên những căn vừa tìm ra (`listing_units`, và `listing_pending_units` gồm cả căn chờ đã khớp — cùng ba nhánh với câu
    đọc `listed` trong `store.ts`), kèm còn mở hay không.
 7. Tin thuộc lần nạp này khi mã nằm trong tập `listingIdOf(runId, 0…số dòng)`; chỉ số tìm được là `takenBy`.
@@ -82,7 +85,9 @@ expect(answer.leftOut).toEqual([{ row: 200, why: "same-file", takenBy: 0 }]);
 expect(JSON.stringify(answer)).not.toMatch(/\[Tên\]|canh-tep|canh-ghi-chu|987654321/);
 ```
 
-- [ ] Ca (6), phần đọc ném lỗi: bọc `c` để câu đọc 2 ném lỗi; chờ `200`, `leftOut: null`, tin của lô còn đủ sau khi giao dịch đóng.
+- [ ] Ca (6), phần đọc hỏng: bọc `c` để lần lượt từng câu đọc thành một câu SQL sai gửi tới Postgres thật, không `throw` trong JS; chờ `200`,
+      `leftOut: null`, rồi đếm tin của lô bằng kết nối khác (`w.db.owner`).
+- [ ] Hàm kiểm chung `everyPromisedRowIsToldOnce(env, id, promised, answers)` gọi ở cuối mọi ca.
 - [ ] Ca (7) đếm câu đọc qua `c.query` bị bọc; lệnh mở và quay về điểm lưu đếm riêng và in ra. Chờ: lô không thiếu dòng nào 1 câu; lô có thiếu =
       số câu của `previewImport` đúng các dòng ấy + tối đa 3.
 - [ ] Chạy, thấy đỏ vì chưa có `leftOut`: `DB_LANE=<lane> DB_PORT=<port> npx vitest run -c vitest.db.config.ts tests/db/man-ket-neu-dong-bi-bo.db.test.ts`.
@@ -145,11 +150,12 @@ export function LeftOutRows(p: { rows: LeftOutShown[]; unread: boolean; of: "fil
 **Tệp:** tạo `tests/e2e-db/man-ket-neu-dong-bi-bo.spec.ts`, `rang/chay.sh`, `rang/hai-chieu.mjs`, `rang/pha.json`; điền ma trận trạng thái và bảng khối
 trong `chung-minh-man.md`.
 
-- Bài trình duyệt theo mẫu `tests/e2e-db/nhap-excel.spec.ts`: `page.route` giữ yêu cầu `POST …/batches`, một thành viên khác mở tin trên căn của
-  một dòng qua `/api/v1`, rồi thả yêu cầu. Hai cảnh: Nạp tệp, dán vào Bảng hàng. Mỗi cảnh ở 1440 sáng và 1024 tối: axe không lỗi, màn không cuộn
+- Bài trình duyệt theo mẫu `tests/e2e-db/nhap-excel.spec.ts`: `page.route` giữ yêu cầu ghi lô hai của tệp trên 200 dòng; một thành viên khác mở
+  tin trên căn của một dòng, Quản trị sàn gán dự án làm mã của một dòng khác thành căn của dòng 1; rồi thả yêu cầu. Thêm một lượt 450 dòng bị một
+  lần nạp khác lấy hết căn: đủ dòng, không rộng ra, phím End tới dòng cuối. Hai cảnh: Nạp tệp, dán vào Bảng hàng. Mỗi cảnh ở 1440 sáng và 1024 tối: axe không lỗi, màn không cuộn
   ngang, chụp bốn ảnh E4. Thêm: đóng hộp, bấm «Hoàn tác», căn biến khỏi lưới.
 - `chay.sh`: E1, E2, E3, `anh` như `evals.yaml`; E3 so băm `store.ts`, `table.ts`, `mark.ts`, hai bài cũ và bản mẫu với điểm rẽ khỏi main.
-- `pha.json`: bảy phép phá của E1, bốn của E2, một của E3. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
+- `pha.json`: mười một phép phá của E1, bốn của E2, một của E3, đúng như `evals.yaml` liệt kê. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
   đỏ ở đúng ca đã khai, và cây trở lại sạch.
 
 - [ ] Chạy từng lệnh E1–E5 và `anh`; đọc mã thoát từng lệnh và dòng cuối. Xem bốn ảnh.
