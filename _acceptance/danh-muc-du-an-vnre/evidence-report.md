@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: d2c1fa9f4170f059224671b6c53316ac67fbbffd
+verified_commit: a53ce54479df59e219a221b29b79fcd869382c2e
 human_signoff: Phan Le Manh 2026-12-24
 ---
 
@@ -335,3 +335,7 @@ Round 1: E16 failed — ở bề ngang 1440, sau khi nối, ô «Dự án trong 
 Round 2: mọi eval và lệnh suite đạt (E4 mang sang từ round 1). Soát mã còn một phát hiện trong hợp đồng (AC-4): ô danh sách vẫn có thể cắt chữ phân biệt khi tên dự án ngắn đi với chữ phân biệt dài. Chờ người quyết.
 
 Round 3: mọi eval và lệnh suite đạt (E1 mang sang từ round 2, E4 từ round 1). Soát mã không còn phát hiện trong hợp đồng; các phát hiện ngoài hợp đồng nằm ở review-findings.md, người quyết ở Cổng Bằng chứng.
+
+### Re-pin lần 1 — 2026-12-24, do mã đổi sau chữ ký (khung hộp thoại chừa chỗ cho nút đóng, cột nút của lưới hẹp đi một chữ số) và ghép main có hàng go-postgres-kem-volume
+run_id: repin-20261224T103114Z-10656
+sha: a53ce54479df59e219a221b29b79fcd869382c2e · suites: 3 lệnh exit 0 · evals: 21/21 eval máy đạt kỳ vọng · ngoài làn máy: E16 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E12 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E13 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E14 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E15 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E17 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E18 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E19 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E20 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E21 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs), E22 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/danh-muc-du-an-vnre/rang/bai-cu.mjs)
