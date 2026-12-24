@@ -2859,6 +2859,9 @@
       "bat_khi": "Đầu khách thấy trong Hộp thư đúng các cuộc với khách mình phụ trách và không thấy cuộc nào với chủ nhà; tìm một khách trên Zalo rồi mời kết bạn, mỗi lần bấm một số, một lời mời; nhắn được cho khách đã là bạn hay đã nhắn tới sàn, mỗi tin một lần bấm; khách trả lời thì tin vào đúng cuộc trong 30 giây; khách đổi người phụ trách thì cuộc đi theo; phía khách dùng hết phần lượt của mình thì Đầu chủ vẫn còn lượt",
       "nhom": "zalo",
       "dot": "zalo-1",
+      "phu": [
+        "GC2"
+      ],
       "vung": [
         "src/modules/messaging/**",
         "src/modules/contacts/**",
@@ -2867,7 +2870,7 @@
         "db/**",
         "ontology/**"
       ],
-      "ghi_chu": "Mở mục chờ ZH5 trước điều kiện đã ghi ở đó («ZL-8 dùng thật»): chủ kho quyết ở Cổng Phạm vi của hàng này. Duyệt thì mã GC2 chuyển từ ZH5 sang hàng này"
+      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ"
     },
     {
       "ma": "ZL-8",
@@ -2893,7 +2896,7 @@
         "src/modules/sharing/**",
         "src/modules/contacts/**"
       ],
-      "ghi_chu": "Ngày 24/12 tách ba phần, chủ kho nhận ở Cổng Phạm vi của ZL-8a: kết bạn và nhắn tin với khách (ZL-8a), gửi chữ (hàng này), kèm ảnh (ZL-8b). Hai câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt), và khách trả lời số của sàn thì ai thấy trước khi mục chờ ZH5 mở (khuyến nghị: vào «Chưa giao», ghi rõ là trả lời lần gửi của ai). Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
+      "ghi_chu": "Ngày 24/12 tách ba phần, chủ kho nhận ở Cổng Phạm vi của ZL-8a: kết bạn và nhắn tin với khách (ZL-8a), gửi chữ (hàng này), kèm ảnh (ZL-8b). Câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt). Câu «khách trả lời số của sàn thì ai thấy» đã có trong phạm vi ZL-8a (AC-6): khách đã được tìm trên Zalo thì Đầu khách phụ trách đọc, chưa tìm thì vào «Chưa giao» của Trưởng nhóm. Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
     },
     {
       "ma": "ZL-8b",
@@ -4306,16 +4309,6 @@
         "HT9"
       ],
       "mo_lai_khi": "Hộp thư dùng thật cho thấy cuộc bị quên khi chủ nhà hẹn trả lời sau"
-    },
-    {
-      "ma": "ZH5",
-      "dot": "zalo-1",
-      "cau_giao": "Đầu khách đọc và trả lời khách của mình trong Hộp thư",
-      "ly_do": "Chủ kho chọn «Chủ nhà trước»; quan hệ với khách thuộc ai chưa chốt",
-      "phu": [
-        "GC2"
-      ],
-      "mo_lai_khi": "Hàng ZL-8 dùng thật và chủ kho mở Hộp thư cho phía khách"
     },
     {
       "ma": "ZH6",
