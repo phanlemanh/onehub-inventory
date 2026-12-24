@@ -744,6 +744,12 @@ describe("the matrix before this row (E2)", () => {
         ["4.650.000", "4.700.000", "46.500.000", "4.650,000", "4.700,000"],
         "×4.65ty ×4.7ty xa hỏi hỏi",
       ],
+      // One price in full: nothing is in thousands, and it is as far from the others as it was.
+      [
+        "Giá (nghìn đồng)",
+        ["4.650.000", "4.700.000", "4.650.000", "4.700.000", "4.650.000.000"],
+        "hỏi hỏi hỏi hỏi xa",
+      ],
       // A tax: every bare number is asked, and the cells with their own unit are compared as before.
       [
         "Số tiền thuế đã gồm phí",

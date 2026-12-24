@@ -202,7 +202,8 @@ describe("the price written is the price previewed (E4)", () => {
     await checkFile(
       "tron",
       rowsOf(BATCH_ROWS + 1, "4.650.000.000"),
-      { asking: { 0: null, 1: null, [BATCH_ROWS]: 4_650_000_000 }, closing: { 0: 4_600_000_000 } },
+      // The price in full is asked too, as before the row: it is a thousand times the others (AC-7).
+      { asking: { 0: null, 1: null, [BATCH_ROWS]: null }, closing: { 0: 4_600_000_000 } },
       inBatch,
     );
   });
