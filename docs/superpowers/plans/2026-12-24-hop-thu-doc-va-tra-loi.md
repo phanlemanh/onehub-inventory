@@ -183,7 +183,7 @@ Serves E10. Depends on 1. `independent: true` (against 2, 3)
 
 **Interfaces — Produces:** actions, all `{ ListAgent: own }`: `viewConversations`, `sendMessage`, `addInternalNote`, `changeConversationStatus`, `findOwnerOnZalo`. Labels: `Conversation` «Cuộc trò chuyện», `ConversationEntry` «Tin trong cuộc trò chuyện», `Inbox` «Hộp thư», `InternalNote` «Ghi chú nội bộ».
 
-- [ ] **Step 1:** Write them. The decision page follows 0093 and states what the role of the service may touch, the two narrow questions, and the four decisions above.
+- [ ] **Step 1:** Write them. The decision page follows 0093 and states what the role of the service may touch, the two narrow questions, and the four decisions above. It also records the sentence SP-3 gains («Mỗi lần bấm gửi một tin hay một lời mời kết bạn tới đúng một người; sản phẩm không gửi hàng loạt.») and its wider signal, approved 2026-12-24 at Hỏi-6, and says that it replaces the two points 0096 left open: bulk sending and the signal. The measure of the current rule is the record `loi-luat-mot-lan-mot-nguoi`.
 - [ ] **Step 2:** `make gen && make ontology && make boundaries && make coverage-matrix` → green; `/design-assembly:brief inbox` → every slot settled, or its question queued with a recommendation.
 - [ ] **Step 3: Commit** `feat(messaging): name conversations, entries and tasks`
 
@@ -441,7 +441,7 @@ Serves E11. Depends on 11. `independent: false`
 - [ ] When `main` brought a change to `db/scripts/cach-ly.sh` or `db/tests/cach-ly.sql`, run the whole isolation suite again after the merge: whoever enters `main` second does so.
 - [ ] With machine turns: `make test`, then `make check`; contract to `implemented`.
 - [ ] Tell the coordinator which signed records become stale (`zalo-khong-gui.test.ts`, `service-http.ts`, `channel-runner.ts` and `nav.ts` belong to records already signed), and tell ZL-4 that `placeTask` and the rest are there.
-- [ ] The sentence for SP-3 goes in a pull request of its own, merged by the owner before the evidence gate.
+- [ ] The sentence for SP-3 goes in a pull request of its own with its own record (`loi-luat-mot-lan-mot-nguoi`, branch `docs/sp-3-mot-lan-bam-mot-nguoi`), merged by the owner before the evidence gate. Take `main` after that merge.
 
 ## How it is carried out
 
