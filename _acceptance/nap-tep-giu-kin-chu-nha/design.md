@@ -19,15 +19,17 @@ mà không cụm nào được bắc qua. Rồi trúng một trong năm điều 
 3. mười cụm ngắn — chủ nhà, tên chủ, số chủ, đt chủ, chủ căn, số đt, đt cn, sđt, liên hệ, liên lạc — khoảng trắng trong cụm tuỳ ý, và **phần chữ dính ở hai đầu phải
    tách được thành âm tiết tiếng Việt trọn vẹn** hay chữ tắt quen (sđt, đt, stk; cn ở cuối). Phần dính bên phải phải bắt đầu bằng phụ âm. Riêng «liên hệ», «liên lạc» để tự do bên trái («Emailliên hệ»);
 4. cả tiêu đề viết liền là tên, họtên, họvàtên; cụm viết rời từng chữ («S.Đ.T», «C h ủ n h à»); «tel» đứng riêng, sau «số» hay trước «chủ»;
-5. tiêu đề hai tầng («Nhóm · Cột», do `headersAt` ghép): tầng trên đúng là «chủ», «chủ hộ» hay «thông tin chủ» (có thể dính), và cột là tên, họ, họ tên,
-   số, đt, di động hay số máy.
+5. tiêu đề hai tầng («Nhóm · Cột», do `headersAt` ghép): **cả** tầng trên là một trong chủ, chủ hộ, chủ đất, chủ cũ, chủ mới, chủ/đại diện, có hay không có
+   «thông tin», «TT», «thông tin của», «thông tin về» đứng trước (có thể dính), và cột là tên, họ, họ tên, số, đt, di động, số máy hay «Tên & ĐT». Khớp trọn
+   nên «Chủ đầu tư», «Thông tin chủ đầu tư» không dính. Có thêm chữ, như «Chủ đất (cũ)», thì không nhận: nêu ở mục Notes của hợp đồng.
 
 Điều 3 là chỗ chính. «Sốđiện thoại», «Têncủachủ nhà» được giữ vì «số», «tên của» là âm tiết trọn. «Chủ nhận», «Chủ nhật», «HSDT», «Tên chung cư» được
 thả vì «n», «t», «hs», «ng» không phải. «Liền hẻm» được thả vì «m» thừa ra sau «liên hệ». «Số chưa bán» được thả vì «a» là nguyên âm nối tiếp chữ «chu». «Lô số 1 · DT» được thả vì số 1 ngăn giữa «số» và «DT».
 
 **Phép tách âm tiết phải chạy trong thời gian tỉ lệ với độ dài tiêu đề.** Viết nó thành một biểu thức chính quy lặp lồng nhau thì một tiêu đề dính 119 ký tự
 giữ máy 95 giây (phiên soát đo), mà cửa nhận tới 200 ký tự và 500 cột, và phép chạy cả ở máy chủ lẫn trên màn. Bản đúng đi từng chữ một, đánh dấu
-chỗ nào phần đầu đã tách trọn được; mỗi mẩu dài nhất 9 chữ. Trên 31.312 mẩu cắt từ bộ tiêu đề, hai cách cho cùng kết quả.
+chỗ nào phần đầu đã tách trọn được; mỗi mẩu dài nhất 9 chữ. Mỗi chữ viết liền chỉ được tách một lần từ mỗi phía, rồi mọi cụm dùng chung kết quả ấy: tách
+lại cho từng chỗ gặp cụm thì một ô dài 8.000 chữ mất 1,3 giây. Trên 62.634 chuỗi, hai cách cho cùng kết quả.
 
 `isPersonHeader` giữ phép cũ, cộng: phép cũ trên tiêu đề đã làm sạch; mọi cột phép trên giữ; và một chữ viết liền chứa một trong: khach, nguoi, email,
 stk, sotk, taikhoan, contact, zalo, sdt, phone, dienthoai, lienhe, lienlac, chunha. Giữ thêm ở đây chỉ làm Claude thấy ít ví dụ hơn.
@@ -35,7 +37,10 @@ stk, sotk, taikhoan, contact, zalo, sdt, phone, dienthoai, lienhe, lienlac, chun
 Một bản nháp trước chỉ tìm cụm dài trong chữ viết liền. Phản biện chỉ ra nó sót khi thiếu đúng một khoảng trắng («Sốđiện thoại»), vì nó vá theo danh
 sách cách viết, không vá cả lớp. Phiên soát chỉ ra nó bỏ oan 44 trên 84 tên cột có toà hay số, vì coi chữ số như khoảng trắng.
 
-## 3. Số đo của bản thử (tệp nháp ngoài git, trên main `9c899d126`)
+## 3. Số đo
+
+Số đếm đo trên bản thử trước khi viết mã; bài `tests/nap-tep-giu-kin-chu-nha.test.ts` chốt lại từng số trên mã thật. Riêng dòng thời gian là số của mã thật,
+đo trên Mac Studio.
 
 | | Phép cũ | Phép mới |
 |---|---|---|
@@ -49,7 +54,7 @@ sách cách viết, không vá cả lớp. Phiên soát chỉ ra nó bỏ oan 44
 | tiêu đề thường, mọi cách viết dính: 16.690 lượt | — | giữ thêm 2: «ContactPhones», «SDT» (từ «S DT») |
 | 151 tên cột thường khác của phiên soát, và 244 cách viết dính | giữ 17, phần lớn là oan | thêm «Automobile», «Tên 1», «Tên 2»; viết dính thêm «SDT sàn» |
 | 16 tầng trên thường («Ghi chú · Tên», «Chủ quyền · Số»…) | bỏ oan 0 | bỏ oan 0 |
-| tiêu đề dính 200 ký tự, 147 kiểu; tệp 500 cột × 200 ký tự | — | chậm nhất 2,2 ms; 104 ms |
+| tiêu đề dính 200 ký tự, 100 kiểu; tệp 500 cột × 200 ký tự; một ô đầy 32.767 ký tự | — | chậm nhất 0,11 ms; 9,8 ms; 11,1 ms |
 
 12 cách viết lạ: «S.Đ.T», «S Đ T», «SĐT1», «Chủ nhà1», «Tel1», «Zalo2», «Sốchủ», «Chủcăn», «Họvàtên», «DTchủ», «SĐTCN», «SốPhone».
 
