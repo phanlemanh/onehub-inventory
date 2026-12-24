@@ -45,7 +45,8 @@ Quyết định [0096](0096-loi-luat-zalo-cua-san.md) để ngỏ hai điểm ch
 - **Mỗi việc làm nhiều nhất một lần.** Sản phẩm mời, dịch vụ nhận, sản phẩm cho làm trong 20 giây. Hết hạn mà không có kết quả thì là
   «chưa rõ», không ai làm lại. Người muốn gửi lại thì bấm, và đó là một tin mới.
 - **Người gửi qua một hàm của cơ sở dữ liệu,** hàm ghi tin và việc gửi cùng lúc, sau khi hỏi quyền. Vai của ứng dụng chỉ ghi thẳng
-  được ghi chú nội bộ, nên không đoạn mã nào viết được một tin đi mà thiếu người bấm.
+  được ghi chú nội bộ và trạng thái «Xong» của cuộc; nó không có quyền nào trên bảng việc. Vì vậy không đoạn mã nào của ứng dụng
+  viết được một tin đi mà thiếu người bấm.
 - **Ai thấy cuộc nào** suy từ căn đang giữ, không có danh sách phân cuộc.
 - **Một số nằm ở hai liên hệ** thì máy không tự gắn. Đầu chủ bấm «Tìm trên Zalo» ở một trong hai liên hệ thì lần bấm ấy là lựa chọn.
 - **Người chưa từng là chủ nhà** thì không được nhận ra; tin của họ theo hạn 30 ngày của người lạ.

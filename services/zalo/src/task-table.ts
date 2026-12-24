@@ -83,7 +83,7 @@ export class TaskTable {
         said: false,
       };
       this.#inHand.set(task.channelId, claim);
-      log("task-claimed", { channelId: task.channelId });
+      log("task-claimed", { channelId: task.channelId, kind: task.kind });
     }
     const asked = [...this.#inHand.values()].filter((t) => t.startedAt === null && !t.result);
     for (const claim of asked) claim.said = true;
@@ -103,6 +103,7 @@ export class TaskTable {
         this.#end(held, { taskId, outcome: "not-done", why: "wrong-account" });
       else {
         held.startedAt = now;
+        log("task-started", { channelId: held.task.channelId, kind: held.task.kind });
         void this.#start(held, connected.at);
       }
     }
@@ -182,7 +183,8 @@ export class TaskTable {
     held.result = result;
     held.said = false;
     const code = result.outcome === "not-done" ? result.code : undefined;
-    log("task-ended", { channelId: held.task.channelId, ...(code !== undefined && { code }) });
+    const { channelId, kind } = held.task;
+    log("task-ended", { channelId, kind, ...(code !== undefined && { code }) });
     this.#deps.onEnd();
   }
 

@@ -263,14 +263,25 @@ describe("what became of it", () => {
     ).toEqual([{ taskId: "t2", outcome: "done", kind: "read-profile", phone: "0900000001" }]);
   });
 
-  it("logs the channel and the number of a refusal, and nothing else", async () => {
+  it("logs the channel, the kind and the number of a refusal, and nothing else", async () => {
     at.sendText.mockRejectedValue(new ZaloRefused(-201));
     await run(send("t1"));
     expect(vi.mocked(log).mock.calls).toEqual([
-      ["task-claimed", { channelId: CHANNEL }],
-      ["task-ended", { channelId: CHANNEL, code: -201 }],
+      ["task-claimed", { channelId: CHANNEL, kind: "send-text" }],
+      ["task-started", { channelId: CHANNEL, kind: "send-text" }],
+      ["task-ended", { channelId: CHANNEL, kind: "send-text", code: -201 }],
     ]);
   });
+});
+
+it("logs that a task began only when Zalo is really asked", async () => {
+  table.offered([send("t1")]);
+  table.claims();
+  clock += LIMITS.grantMs;
+  table.granted(grant("t1"), clock - LIMITS.grantMs);
+  await settle();
+  expect(at.sendText).not.toHaveBeenCalled();
+  expect(vi.mocked(log).mock.calls.map(([event]) => event)).toEqual(["task-claimed", "task-ended"]);
 });
 
 describe("having something to say", () => {
