@@ -148,7 +148,11 @@ Ghép với các nguồn khác:
   Người giữ căn mới đọc được, người giữ căn cũ hết thấy, như khi căn chuyển người ở Hộp thư. Đây là ngoại lệ của câu đã duyệt ở Hộp thư «đã gắn với B thì cuộc không bị kéo sang A», nên trang cổng nói thẳng.
 - **Liên hệ kia chưa từng mang số ấy thì không chuyển.** Người ấy đổi Zalo sang số mới, đồng nghiệp ghi số mới thành liên hệ mới: cuộc không khoá, nên vẫn là câu «Nhờ Trưởng nhóm gộp». Còn một ca hiếm chấp nhận: liên hệ kia có hai
   số, vừa bỏ một số, rồi chính người ấy hiện ra dưới số thứ ba ở liên hệ khác thì cuộc cũng chuyển; hai liên hệ ấy là một người.
-- Việc chuyển là một điều kiện trong hàm gắn người của ZL-2: đã đề nghị ngày 24/12, ZL-2 không làm thì hàng này làm trong migration của mình.
+- **Hàng này làm việc chuyển, trong migration 073** (giám sát giao 24/12). Hộp thư đã có một hàm chăm cuộc trò chuyện khi liên hệ đổi (`messaging_follow_contact`): gộp thì chuyển, bỏ số thì khoá, xoá theo yêu cầu thì mất.
+  Không viết hàm thứ hai cho cùng sự kiện, chỉ thêm vào hai hàm sẵn có:
+  - `messaging_follow_contact` nghe thêm lúc một liên hệ bị xoá khỏi sàn, và khoá cuộc của người ấy như khi bỏ số. Không ai mất gì: liên hệ còn là chủ một căn thì sản phẩm không cho xoá, nên lúc ấy không còn ai đọc cuộc đó.
+    Dòng theo liên hệ của hàng này cũng do chính hàm ấy chăm.
+  - `messaging_attach` nhận thêm số đang tìm. Cuộc đang khoá mà liên hệ kia không còn mang số ấy thì chuyển sang liên hệ đang tìm, mở khoá, và chuyển theo dòng việc của lời mời gần nhất. Mọi trường hợp khác vẫn trả lời như hôm nay.
 - **Hai trần mỗi ngày của cả sàn:** 100 lần tìm, gồm cả Hộp thư, đã nằm trong phạm vi ZL-2 chủ kho duyệt 24/12; và 20 lời mời (Hỏi-4). ZL-2 đếm ở một chỗ cho cả hai hàng.
   Không có thêm giới hạn theo phút: Hộp thư không có, và trần 100 đã chặn việc tra dồn.
 
@@ -411,8 +415,8 @@ Căn cứ: hai khuôn có sẵn của kho, `ho-so-can` cho phần «Chủ nhà»
 
 - Lối nối không chính thức: chủ kho đã ghi nhận 06/12.
 - Hàng đứng trên ZL-2. ZL-2 đổi giao thức thì hợp đồng này sửa theo trước khi dựng.
-- **Một đề nghị còn chờ ZL-2:** chuyển cuộc sang liên hệ đang mang số ở hai trường hợp đã nêu. ZL-2 không nhận thì hàng này sửa hàm ấy trong migration của mình, tiêu chí không đổi. Hai điều khác đã xong: việc đi theo khi gộp liên hệ
-  đã có trong mã ZL-2 đang viết; lời mời nhắm đúng cuộc trò chuyện do hàng này dựng, cùng cách ZL-2 gửi tin.
+- **Migration 073 thay vài hàm mà ZL-2 vừa viết:** đặt việc, nhận kết quả, gắn người, đi theo liên hệ. Chép từ bản cũ thì làm mất chỗ ZL-2 sửa sau. Vì vậy bản thay lấy từ mã đã vào bản chính, không lấy từ nhánh đang viết. Mọi bài của
+  Hộp thư phải còn xanh; chỉ được thêm tên bảng và tên hàm mới vào danh sách mà bài đếm, không đổi điều bài nào đang hỏi (E5).
 - Hàng 3i đang sửa kiểu cột, ô lọc và vùng bảng; hàng DT-11 đang sửa «…» của dòng. Hàng này đứng trên cả hai: cột «Zalo» dùng kiểu cột chọn có sẵn (`valueColumn`), không sửa kiểu cột chung.
 - **Giá ghim lại:** trong 239 hồ sơ đã ký, các tệp màn mà hàng này chắc chắn chạm đã kéo theo 174 hồ sơ phải ghim lại; sửa thêm vùng bảng dùng chung chỉ thêm 4 (`bang-hang-keo-gian-cot`, `bang-hang-mot-dong-cong-cu`, `gui-link`,
   `loi-vao-ho-so`). Không sửa thì «Sau» tắt sau mỗi lời mời, tức là mất hẳn lối mời lần lượt. Ghim đúng một lượt, lúc hàng ở đầu lượt gộp, không ghim giữa chừng; giám sát xếp lượt.

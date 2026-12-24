@@ -142,7 +142,8 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
   Hỏi-4 đổi con số ở AC-3, E3.
 - Màn Hộp thư: khi ZL-2 vào bản chính thì thêm màn ấy vào `screens:` cùng phần chứng minh của nó, và chép bảng «Trong Hộp thư» của thiết kế vào bảng trạng thái, trước khi viết mã. Không tiêu chí nào đổi vì việc
   ấy. ZL-2 đổi chỗ «Tìm trên Zalo» trong Hộp thư so với bản đã duyệt thì trình lại chỗ «Kết bạn» ở đó.
-- Một điều đã đề nghị với ZL-2 ngày 24/12, chưa có trả lời: chuyển cuộc khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số (AC-5). ZL-2 không làm thì hàng này làm; tiêu chí giữ nguyên.
+- Chuyển cuộc khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số (AC-5) do hàng này làm, giám sát giao 24/12: thêm vào hai hàm sẵn có của Hộp thư, không viết hàm thứ hai cho cùng sự kiện. Mọi bài của Hộp thư phải còn xanh, và không đổi
+  điều bài nào đang hỏi (E5).
 - Hàng 3i và DT-11 đang sửa vùng bảng, kiểu cột và «…» của dòng: hàng này đứng trên cả hai và không sửa kiểu cột chung.
 - AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng. Gom vào đúng một lượt ghim lúc hàng ở đầu lượt gộp, không ghim giữa chừng.
 - Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp (đang giữ 073); đổi số thì đổi `paths` của các phép đo cùng lúc.
