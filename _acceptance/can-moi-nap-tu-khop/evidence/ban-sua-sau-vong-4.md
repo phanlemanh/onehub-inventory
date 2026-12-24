@@ -44,14 +44,18 @@ trên cả ba cây (nhánh chính 520, đã chấm 491, bản sửa 485).
 
 | | Nhánh chính | Đã chấm | Bản sửa |
 | --- | --- | --- | --- |
-| Dòng đã hứa mà không có tin | 232 | 203 | 148 |
+| Dòng đã hứa mà không có tin | 195 | 165 | 109 |
+| Trong đó ở tệp đang đo | 155 | 125 | 69 |
 | Tổng tin ghi được | 1.615 | 1.694 | 1.779 |
 | Cảnh ghi ít tin hơn nhánh chính | | 13 | 0 |
 | Cảnh có hai tin mở trên một nhà | 0 | 0 | 0 |
 
-- 8 cảnh bản sửa hứa nhiều hơn nhánh chính một dòng rồi mất đúng dòng ấy; số tin ghi được bằng nhau.
-- 106 cảnh cả nhánh chính lẫn bản sửa cùng mất dòng. Xếp theo thao tác của cảnh, chưa mở dữ liệu từng cảnh: 92 cảnh một tệp khác tự chào
-  một mã của nhà ấy, 14 cảnh có bấm nút khớp.
+- 8 cảnh bản sửa hứa nhiều hơn nhánh chính một dòng rồi mất đúng dòng ấy; số tin ghi được không ít hơn. Bản đã chấm cũng vậy ở 2 trong 8
+  cảnh. Bốn cảnh có bấm nút khớp, bốn cảnh kia một tệp khác chào đúng mã ấy.
+- 98 cảnh cả nhánh chính lẫn bản sửa cùng mất dòng. Xếp theo thao tác của cảnh, chưa mở dữ liệu từng cảnh: 84 cảnh một tệp khác chào một
+  mã của nhà ấy, 14 cảnh có bấm nút khớp.
+- Đính chính 24/12, 21:14: bản đầu của trang này ghi 232, 203 và 148 dòng mất, 106 cảnh cùng mất. Phép đếm ấy tính cả lần nạp mà cảnh đã
+  hoàn tác, vốn phải còn 0 tin. Số tin ghi được và bảng gỡ từng phần không đổi.
 - Lỗi dụng cụ: 7 cảnh ở nhánh chính, 2 ở mỗi cây kia; tệp dựng ra bị từ chối, không phải kết quả.
 
 Bộ quét có thấy lỗi không: gỡ lần lượt tám phần của bản sửa, chạy lại cùng chuỗi cảnh. Phần nào gỡ ra cũng làm mất thêm dòng: hoàn tác 3
