@@ -34,8 +34,15 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
   trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
-  nhập (`kept`, lý do `formula-error`); dòng có ô lỗi ở cột mã căn không thành tin, được đếm riêng trên màn và không chặn
-  Áp.
+  nhập (`kept`, lý do `formula-error`), trừ ô nằm trong cột số thứ tự mà máy tự bỏ; dòng có ô lỗi ở cột mã căn không
+  thành tin, được đếm riêng trên màn và không chặn Áp.
+- Lỗi kiểu mới của Excel 365 (`#SPILL!`, `#CALC!`…) và `#ERROR!` của Google Sheets đọc đúng như vậy (hàng NT-H). Excel 365
+  ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
+  (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Một trong các cột ghép thành
+  mã căn có ô lỗi thì dòng ấy không thành tin.
+- Khi đoán cột, ô lỗi tính như ô trống, trừ một chỗ: cột chạy liền số mà có ô lỗi thì máy xét tên cột. Tên là STT, Số TT,
+  Số thứ tự, Thứ tự, No. hoặc # thì cột tự bỏ, chữ lỗi trong cột ấy không giữ; tên khác thì giữ đủ giá trị và chữ lỗi
+  (chủ kho chốt 23/12, hàng NT-H).
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
@@ -119,11 +126,21 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
-
+- Chữ báo căn đã giao dịch ở cột trạng thái («Đã cọc», «Đang thuê», «Đã bán»…, một danh sách đóng) không bao giờ thành Đang
+  bán nhờ từ điển của sàn; người bấm Đang bán thì chỉ có giá trị cho tệp ấy (hàng NT-S, `src/modules/imports/deal-words.ts`).
+- Dòng Ngừng hẳn có đúng một lý do: của tệp, rồi của người trả lời cho dòng, rồi của đề xuất bán đã nhận (hàng NT-S,
+  `src/modules/imports/table.ts`).
+- Chữ trạng thái gốc vào lịch sử của căn chỉ khi mỗi phần của ô là đúng một cụm trong danh sách đóng các chữ trạng thái; ô có
+  chữ khác, số hay tên thì không vào (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
 - Bối cảnh của tệp (hàng NT-D): người chốt một lần dự án, phân khu, loại hình và đơn vị giá mà máy đã đoán sẵn; danh sách ấy
   (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
   Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
   (`src/modules/imports/file-context.ts`, `group-rows.ts`).
+- Bảng từ chung (hàng NT-J, `src/modules/imports/shared-words.ts`): ở ba cột nội thất, loại hình và hướng, một từ mọi sàn
+  hiểu như nhau («full», «villa», «south») được đọc sau cách viết riêng của sàn và trước khi hỏi người. Có từ cố ý để
+  ngoài bảng vì hiểu được hai cách, như «N» (Nam hay North), «cơ bản», «LK». Ô chứa một từ ấy, dù đứng cạnh từ khác, dấu
+  hay số, thì không đọc bằng bảng: «Đ/N» được hỏi, không thành Đông. Sàn đã dạy từ ấy thì phần đó đọc theo lời sàn
+  (`src/modules/imports/cell-value.ts`). Thêm một từ vào bảng thì xem trước nó có nằm trong danh sách để ngoài không.
 - Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
   sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
 
@@ -164,3 +181,7 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
 - 2026-12-22 — Hàng NT-I «Nạp tệp có trang đầu quá dài» (`_acceptance/nap-tep-trang-dau-qua-dai/`): đếm dòng riêng từng
   trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
+- 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
+  chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.
+- 2026-12-24 — Hàng NT-J (`_acceptance/nap-tep-ai-gia-tri/`): bảng từ chung cho nội thất, loại hình và hướng, cùng danh sách
+  từ để ngoài bảng.

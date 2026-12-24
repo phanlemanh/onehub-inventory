@@ -65,6 +65,8 @@ const MATRIX: Record<string, Record<Role, boolean>> = {
   "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Căn chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  // Row DT-11: everybody reads the list; the two presses have their own cells.
+  "Dự án chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Nạp tệp": { ListAgent: true, BuyerAgent: false, TeamLead: true, CompanyAdmin: false },
   "Mẫu nhập": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Thuế phí": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
@@ -149,6 +151,7 @@ describe("mot-cho-cai-dat", () => {
       "Trường riêng",
       "Từ điển giá trị",
       "Căn chờ khớp",
+      "Dự án chờ khớp",
       "Mẫu nhập",
       "Thuế phí",
     ]);
@@ -156,7 +159,7 @@ describe("mot-cho-cai-dat", () => {
   });
 
   it("matrix: 4 roles × 12 places, each cell as written", () => {
-    expect(checkMatrix(NAV)).toBe(48); // row 19a: + the permission table and the admin log; row ZL-1: + the messaging channel
+    expect(checkMatrix(NAV)).toBe(52); // row 19a: + the permission table and the admin log; row DT-11: + the company's own projects; row ZL-1: + the messaging channel
   });
 
   it("matrix · break: members without its action is caught", () => {
@@ -200,6 +203,7 @@ describe("mot-cho-cai-dat", () => {
       "/settings/fields",
       "/settings/aliases",
       "/settings/pending-units",
+      "/settings/pending-projects",
       "/nhap-tep",
       "/settings/templates",
       "/settings/fee-schedule",
@@ -222,6 +226,7 @@ describe("mot-cho-cai-dat", () => {
       "fields",
       "aliases",
       "pending-units",
+      "pending-projects",
       "templates",
       "fee-schedule",
     ]);

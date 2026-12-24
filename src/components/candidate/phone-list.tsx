@@ -267,6 +267,7 @@ export function PhoneList<Row extends PhoneRow>({
   /** The row's «…» (row 9e), beside the card; absent when the screen has no actions on a row. */
   rowAction?: (row: Row) => ReactNode;
   sort?: PhoneSort;
+  /** Opens a row's record; absent when the region's rows have none. */
   onOpen?: (id: string) => void;
   noMatch: ReactNode;
 }) {
@@ -282,22 +283,31 @@ export function PhoneList<Row extends PhoneRow>({
     event.preventDefault();
     onOpen?.(id);
   };
+  const room = `flex min-w-0 flex-1 ${list.compact ? "pt-1.5 pb-1" : "py-2.5"} pr-4 ${list.select ? "pl-3" : "pl-4"}`;
   const item = (row: Row) => (
     <li key={row.id} className="flex items-center">
       {list.select ? <CardTick row={row} select={list.select} compact={list.compact} /> : null}
-      <a
-        href={recordHref(row.id)}
-        data-slot="phone-card"
-        data-row-id={row.id}
-        data-record-open={row.id}
-        onClick={open(row.id)}
-        className={`flex min-w-0 flex-1 ${list.compact ? "pt-1.5 pb-1" : "py-2.5"} pr-4 ${list.select ? "pl-3" : "pl-4"} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
-      >
-        {list.card(row)}
-      </a>
+      {onOpen ? (
+        <a
+          href={recordHref(row.id)}
+          data-slot="phone-card"
+          data-row-id={row.id}
+          data-record-open={row.id}
+          onClick={open(row.id)}
+          className={`${room} outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
+        >
+          {list.card(row)}
+        </a>
+      ) : (
+        // Rows without a record (row DT-11): the card is no link, and its actions beside it are all there is to press.
+        <div data-slot="phone-card" data-row-id={row.id} className={room}>
+          {list.card(row)}
+        </div>
+      )}
       {rowAction ? (
         <div className="shrink-0 pr-1">
-          <TouchTarget>{rowAction(row) as ReactElement}</TouchTarget>
+          {/* As wide as what it holds: a button with words (row DT-11) is wider than the «…»'s 44 px. */}
+          <TouchTarget phoneOnly>{rowAction(row) as ReactElement}</TouchTarget>
         </div>
       ) : null}
     </li>

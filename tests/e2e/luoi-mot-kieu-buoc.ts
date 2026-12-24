@@ -66,6 +66,8 @@ export const GRID_LIST: readonly Grid[] = [
     name: "layer-pending-units",
     head: { words: label("MatchPendingUnits"), roles: LAYER },
   },
+  // Row DT-11: the projects the company made; nobody adds one here, so it has no main button.
+  { path: "/settings/pending-projects", name: "pending-projects", cards: true },
   { path: "/settings/templates", name: "layer-templates" },
 ];
 
