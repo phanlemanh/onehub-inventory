@@ -22,6 +22,7 @@ const BOX = "src/modules/messaging/ui/inbox/write-box.tsx";
 const DRAFTS = "src/modules/messaging/ui/inbox/drafts.tsx";
 const WORK = "messaging_service_work";
 const PLACE = "messaging_place_task";
+const REFUSAL = "messaging_refusal";
 const ATTACH = "messaging_attach";
 const HELD = "messaging_count_held";
 
@@ -118,8 +119,8 @@ const BREAKS: Record<string, Break> = {
     functions: [
       [
         WORK,
-        "elsif v_task.requested_by is not null\n          and not app",
-        "elsif false\n          and not app",
+        "if v_why is null then\n        update",
+        "if true then\n        update",
       ],
     ],
   },
@@ -202,6 +203,11 @@ const BREAKS: Record<string, Break> = {
       ],
     ],
   },
+  "E5 bỏ phép xét số đã đổi": {
+    scene: "đổi số khi tin đang chờ",
+    want: ["sent to the old number"],
+    functions: [[REFUSAL, "elsif v_talk.phone_changed_at is not null then", "elsif false then"]],
+  },
   "E5 đếm lại hạn mỗi lần cho": {
     scene: "lời cho làm tới muộn",
     want: ["stale send went out"],
@@ -255,12 +261,12 @@ const BREAKS: Record<string, Break> = {
   "E7 dùng chung một ô nháp": {
     scene: "ghi chú không ra ngoài",
     want: ["note text in reply box"],
-    files: [[DRAFTS, "const key = `${pane} ${conversationId}`;", "const key = conversationId;"]],
+    files: [[DRAFTS, "=> `${pane} ${conversationId}`;", "=> conversationId;"]],
   },
   "E8 bỏ phép so tài khoản": {
     scene: "nối số khác",
     want: ["sent from another account"],
-    functions: [[PLACE, "elsif v_talk.account <> v_channel.account then", "elsif false then"]],
+    functions: [[REFUSAL, "elsif v_talk.account <> p_channel.account then", "elsif false then"]],
   },
   "E8 xoá nháp khi mất kết nối": {
     scene: "mất kết nối khi đang viết",

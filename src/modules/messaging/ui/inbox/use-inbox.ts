@@ -5,6 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import { useDrafts, type Drafts, type Pane } from "./drafts";
 import { ask, type Answer, type Problem } from "./inbox-api";
 
 const TALK_MS = 3_000;
@@ -27,6 +28,9 @@ export type Lookup =
   | "signed-out"
   | "forbidden"
   | "error";
+/** The words may be stored though the press did not end well. */
+export const nobodyKnows = (end: { ok: boolean; why?: string }) =>
+  !end.ok && (end.why === "offline" || end.why === "error");
 const LOOKUP_ENDS = new Set(["not-found", "attached", "refused", "offline", "waited"]);
 
 type Shown = {
@@ -61,14 +65,14 @@ class InboxFeed {
   private listeners = new Set<() => void>();
   private contact: string | null = null;
   private named: string | null = null;
+  /** The conversation on the screen. Another one of this contact that becomes the newest never takes its place. */
+  private pinned: string | null = null;
   /** The conversations read since the page opened, so that going back shows one at once. */
   private read = new Map<string, ConversationView>();
   private tickets = { list: { asked: 0, shown: 0 }, talk: { asked: 0, shown: 0 } };
   private timers: { list?: ReturnType<typeof setTimeout>; talk?: ReturnType<typeof setTimeout> } =
     {};
   private live = false;
-  /** Texts nobody knows the fate of, with the id they were sent with. */
-  private unsettled = new Map<string, string>();
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -110,7 +114,9 @@ class InboxFeed {
     this.named = named;
     // An answer about the conversation before this one is of no use; the list on its way still is.
     this.tickets.talk.shown = this.tickets.talk.asked;
-    this.show({ conversation: this.read.get(this.key) ?? null, missing: false, gone: false });
+    const before = this.read.get(this.key) ?? null;
+    this.pinned = named ?? before?.id ?? null;
+    this.show({ conversation: before, missing: false, gone: false });
     clearTimeout(this.timers.talk);
     if (this.live) void this.readTalk();
   }
@@ -154,13 +160,14 @@ class InboxFeed {
     });
 
   private async readTalk() {
-    const { contact, named, key } = this;
+    const { contact, pinned, key } = this;
     if (!contact) return;
-    const path = `/inbox/${contact}${named ? `?conversation=${named}` : ""}`;
+    const path = `/inbox/${contact}${pinned ? `?conversation=${pinned}` : ""}`;
     await this.turn<ConversationView>("talk", TALK_MS, path, (answer) => {
       if (answer.ok) {
         const before = this.shown.conversation;
         const next = joined(before, answer.body);
+        this.pinned = next.id;
         this.read.set(key, next);
         this.show({ conversation: next, missing: false, gone: false, problem: null });
         const moved = lastSeq(before) !== lastSeq(next) || before?.status !== next.status;
@@ -197,14 +204,14 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  private async write(door: "messages" | "notes", text: string, instead = ""): Promise<Done> {
+  /** With `instead`, a new message with the words of that one; only a press for that same one can repeat it. */
+  async write(drafts: Drafts, pane: Pane, text: string, instead?: string): Promise<Done> {
     const { key } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
-    const fate = JSON.stringify([talk.id, door, instead, text]);
-    const requestId = this.unsettled.get(fate) ?? crypto.randomUUID();
-    this.unsettled.set(fate, requestId);
-    const path = `/conversations/${talk.id}/${door}`;
+    const press = drafts.press(talk.id, pane, text, instead);
+    const requestId = press.id;
+    const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     let answer = await ask<EntryView>(path, "POST", { requestId, text });
     for (let n = 1; n <= REPEATS && !answer.ok && answer.why === "offline"; n += 1) {
       await wait(1_000);
@@ -212,11 +219,11 @@ class InboxFeed {
     }
     if (!answer.ok) {
       // Stored or not, nobody can tell: the same text sent again must stay the same message.
-      if (answer.why !== "offline" && answer.why !== "error") this.unsettled.delete(fate);
+      if (!nobodyKnows(answer)) press.over();
       void this.refresh();
       return { ok: false, why: answer.rule ?? answer.why };
     }
-    this.unsettled.delete(fate);
+    press.over();
     this.tooLate();
     const written = answer.body;
     const now = this.read.get(key);
@@ -228,16 +235,6 @@ class InboxFeed {
     void this.refresh();
     return { ok: true };
   }
-  send = (text: string) => this.write("messages", text);
-  /** A new message with the words of `entryId`; only a press for that same entry can repeat it. */
-  resend = (entryId: string, text: string) => this.write("messages", text, entryId);
-  /** The person wrote on: what is in the box from now on is another message, even with the same words. */
-  typing = () => {
-    const box = JSON.stringify([this.shown.conversation?.id]).slice(0, -1);
-    for (const fate of this.unsettled.keys())
-      if (fate.startsWith(box) && JSON.parse(fate)[2] === "") this.unsettled.delete(fate);
-  };
-  saveNote = (text: string) => this.write("notes", text);
 
   private async mark(status: "open" | "done"): Promise<Done> {
     const talk = this.shown.conversation;
@@ -282,9 +279,10 @@ class InboxFeed {
   }
 }
 
-/** The list and one conversation of a contact: the newest, unless one is named. */
+/** The list and one conversation of a contact: the newest at the moment it is opened, unless one is named. */
 export function useInbox(contactId: string | null, conversationId: string | null) {
   const [feed] = useState(() => new InboxFeed());
+  const drafts = useDrafts();
   const shown = useSyncExternalStore(feed.subscribe, feed.snapshot, () => NOTHING);
   useEffect(() => feed.open(contactId, conversationId), [feed, contactId, conversationId]);
   useEffect(() => feed.start(), [feed]);
@@ -298,10 +296,9 @@ export function useInbox(contactId: string | null, conversationId: string | null
     conversation: stale ? null : shown.conversation,
     refresh: feed.refresh,
     older: feed.older,
-    send: feed.send,
-    resend: feed.resend,
-    typing: feed.typing,
-    saveNote: feed.saveNote,
+    send: (text: string) => feed.write(drafts, "reply", text),
+    resend: (entryId: string, text: string) => feed.write(drafts, "reply", text, entryId),
+    saveNote: (text: string) => feed.write(drafts, "note", text),
     finish: feed.finish,
     reopen: feed.reopen,
     find: feed.find,

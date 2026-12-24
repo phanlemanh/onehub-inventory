@@ -188,6 +188,15 @@ export const phones = (w: World, id: string, some: string[]) =>
     ),
   );
 
+/** The team lead merges one contact into another. */
+export const mergeContacts = (w: World, from: string, into: string) =>
+  as(w, "TL", (c) =>
+    c.query(
+      "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
+      [from, into, w.id.TL],
+    ),
+  );
+
 /** A unit `keeper` keeps, owned by `owner`. */
 export async function unit(
   w: World,

@@ -33,10 +33,13 @@ import {
   HASH_2,
   inbox,
   lookUp,
+  mergeContacts,
   message,
   one,
+  own,
   pass,
   PHONE,
+  phones,
   place,
   poll,
   readTask,
@@ -59,6 +62,7 @@ async function make(suffix: string): Promise<World> {
   worlds.push(w);
   return w;
 }
+type Talk = Awaited<ReturnType<typeof talk>>;
 const FOUND = { outcome: "done", kind: "find-user", found: true, relation: "none" } as const;
 const offered = async (w: World) => (await poll(w)).offers!.map((o) => o.taskId);
 const says = (w: World, state: "open" | "dropped" | "expired", sinceMs = 0) =>
@@ -243,6 +247,79 @@ describe("nhieu nhat mot lan", () => {
     );
     expect((await poll(w, { claims: [taskId] })).granted).toEqual([]);
     expect(await task(w, taskId)).toMatchObject({ why: "not-allowed" });
+  });
+
+  // Every reason app.messaging_place_task refuses a press for, come true between the press and the grant.
+  const REASONS: Record<
+    string,
+    [change: (w: World, at: Talk) => Promise<unknown>, why: string | null]
+  > = {
+    "the number was corrected": [
+      (w, { owner }) => phones(w, owner, ["0900000003"]),
+      "number-changed",
+    ],
+    "the unit went to someone else": [(w, { listing }) => handOver(w, listing, "X"), "not-allowed"],
+    "the owner was merged into one whose units are not mine": [
+      async (w, { owner }) => mergeContacts(w, owner, await contact(w, ["0900000002"])),
+      "not-allowed",
+    ],
+    "the conversation is of the number the brokerage had before": [
+      (w, { conversation }) =>
+        w.db.owner.query("update conversations set account = $2 where id = $1", [
+          conversation,
+          HASH_2,
+        ]),
+      "wrong-account",
+    ],
+    "nobody wrote in it": [
+      (w, { conversation }) =>
+        w.db.owner.query("update conversations set last_in_seq = null where id = $1", [
+          conversation,
+        ]),
+      null,
+    ],
+  };
+  it.each(Object.entries(REASONS))(
+    "what would refuse the press also stops the grant: %s",
+    async (name, [change, why]) => {
+      const w = await make(`luc_cho_${Object.keys(REASONS).indexOf(name)}`);
+      const at = await talk(w);
+      const { taskId, entryId } = await send(w, "LA", at.conversation, "Giá 3 tỷ");
+      await change(w, at);
+      expect(await poll(w, { claims: [taskId] })).toMatchObject({ granted: [], settled: [taskId] });
+      expect(await task(w, taskId)).toMatchObject({ state: "not-done", why });
+      expect(await entry(w, entryId!)).toMatchObject({ delivery: "not-sent", why });
+      expect(await send(w, "LA", at.conversation, "Giá 3 tỷ")).toHaveProperty("why");
+    },
+  );
+
+  it("a number found again as the same person before the grant lets the message go", async () => {
+    const w = await make("tim_lai_kip");
+    const { owner, conversation } = await talk(w);
+    const { taskId } = await send(w, "LA", conversation, "Chào anh");
+    await phones(w, owner, ["0900000003"]);
+    await recognise(w, "LA", owner, "0900000003", "u1");
+    expect((await poll(w, { claims: [taskId] })).granted).toHaveLength(1);
+  });
+
+  it("merged with the unit, the message still goes to the person it was written to", async () => {
+    const w = await make("gop_kip");
+    const { owner, listing, conversation } = await talk(w);
+    const { taskId } = await send(w, "LA", conversation, "Chào anh");
+    const keep = await contact(w, ["0900000002"]);
+    await own(w, keep, listing);
+    await mergeContacts(w, owner, keep);
+    expect((await poll(w)).offers).toMatchObject([{ taskId, to: "u1" }]);
+    expect((await poll(w, { claims: [taskId] })).granted).toHaveLength(1);
+  });
+
+  it("a lookup of a number that is no longer the owner's never starts", async () => {
+    const w = await make("tim_so_cu");
+    const { owner } = await talk(w);
+    const { taskId } = await lookUp(w, "LA", PHONE, { contactId: owner });
+    await phones(w, owner, ["0900000003"]);
+    expect(await poll(w, { claims: [taskId] })).toMatchObject({ granted: [], settled: [taskId] });
+    expect(await task(w, taskId)).toMatchObject({ state: "not-done", why: "number-changed" });
   });
 
   it("one task of a channel at a time; a person goes before the machine; another service gets none", async () => {

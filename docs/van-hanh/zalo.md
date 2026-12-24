@@ -175,15 +175,15 @@ kèm `code` khi có số:
 | `other`   | Không thuộc các loại trên                                                          |
 
 Dòng `task-claimed`, `task-started`, `task-ended` là một việc đi từ lúc nhận tới lúc xong. `kind` nói loại: `send-text` là gửi một
-tin, `find-user` là «Tìm trên Zalo», `read-profile` là đọc số của người vừa nhắn. Việc bị Zalo từ chối thì dòng `task-ended` kèm
-`code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
+tin, `find-user` là «Tìm trên Zalo», `read-profile` là đọc số của người vừa nhắn. Zalo trả lời bằng một mã số lỗi thì dòng `task-ended`
+kèm `code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
 
-| Thấy gì trong Hộp thư                   | Nghĩa là                                                    | Làm gì                                                             |
-| --------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
-| «Chưa đi: Zalo từ chối tin này.»        | Zalo trả lời không; tin chắc chắn chưa đi                   | Đọc `code` của `task-ended`; nhiều tin liền thì ngừng gửi, báo đội |
-| «Chưa rõ tin đã đi chưa.»               | Đã gọi Zalo mà không có trả lời đọc được                    | Xem Zalo của sàn trên điện thoại trước khi gửi lại                 |
-| «Có tin từ người chưa nhận ra» đứng mãi | Người ấy chưa được nối với chủ nhà nào; giữ 30 ngày rồi xoá | Đầu chủ gõ tên chủ nhà rồi bấm «Tìm trên Zalo»                     |
-| Dòng báo mất kết nối, có thể thiếu tin  | Đứt từ 60 giây trở lên trong 24 giờ qua                     | Xem Zalo trên điện thoại trong khoảng giờ ấy                       |
+| Thấy gì trong Hộp thư                   | Nghĩa là                                                                      | Làm gì                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| «Chưa đi: Zalo từ chối tin này.»        | Zalo trả lời không, bằng một mã đã biết chắc là không đi; hiện chưa có mã nào | Đọc `code` của `task-ended`; nhiều tin liền thì ngừng gửi, báo đội                                                   |
+| «Chưa rõ tin đã đi chưa.»               | Đã gọi Zalo mà không có trả lời đọc được, hoặc Zalo trả một mã số lỗi         | Xem Zalo của sàn trên điện thoại trước khi gửi lại; `task-ended` có `code` thì báo đội, nhiều tin liền thì ngừng gửi |
+| «Có tin từ người chưa nhận ra» đứng mãi | Người ấy chưa được nối với chủ nhà nào; giữ 30 ngày rồi xoá                   | Đầu chủ gõ tên chủ nhà rồi bấm «Tìm trên Zalo»                                                                       |
+| Dòng báo mất kết nối, có thể thiếu tin  | Đứt từ 60 giây trở lên trong 24 giờ qua                                       | Xem Zalo trên điện thoại trong khoảng giờ ấy                                                                         |
 
 ## Lần thử thật của Hộp thư
 
@@ -198,7 +198,7 @@ Năm điều đọc từ mã thư viện, chưa đối chứng với Zalo thật
 | Điều chưa biết                                           | Hộp thư đang làm                                                                          | Biết nhờ đâu                                                     | Kết quả |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------- |
 | Zalo có cho biết số của người vừa nhắn không             | Có thì tự nhận ra; không thì Đầu chủ bấm «Tìm trên Zalo»                                  | Lần thử: bước `matched-by-profile` hay `matched-by-search`       | chưa đo |
-| Nhắn người chưa là bạn có tới không                      | Zalo từ chối thì nói «Chưa đi», không gửi lại                                             | Lần thử, khi hai số chưa kết bạn                                 | chưa đo |
+| Nhắn người chưa là bạn có tới không                      | Zalo trả mã số thì nói «Chưa rõ», không gửi lại                                           | Lần thử, khi hai số chưa kết bạn                                 | chưa đo |
 | Nối lại thì Zalo có trả tin đã lỡ không                  | Vẫn nói «có thể thiếu tin» trong 24 giờ                                                   | Lần thử: bước `caught-up-yes` hay `caught-up-no`                 | chưa đo |
 | Tìm số không có Zalo hay chặn tìm thì trả gì             | Mọi trả lời không có người đều là «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Dòng `task-ended` loại `find-user` có `code` trong tuần chạy thử | chưa đo |
 | Mã người dùng có đổi khi sàn đổi sang số Zalo khác không | Coi là có đổi: đổi số thì mỗi chủ nhà là một cuộc mới                                     | Cần số Zalo thứ hai của sàn; lần thử này không trả lời được      | chưa đo |

@@ -859,6 +859,32 @@ export const SCENES = {
     },
   },
 
+  "đổi số khi tin đang chờ": {
+    eval: "E5",
+    ms: 150_000,
+    async run(page, w) {
+      const a = await w.known("A", 1, "SA5 12.08");
+      await talking(page, w, a);
+      // The first one hangs at Zalo, so the second waits: pressed for the old number, not yet allowed to go.
+      w.zalo.answerNext("silence");
+      await send(page, "tin treo");
+      await send(page, "tin chờ");
+      await w.renumber(a.contactId, PHONE(9));
+      await until(
+        async () => !(await deliveries(w, a)).includes("sending"),
+        "a message never came to an end",
+        90_000,
+      );
+      expect(
+        w.calls("send-text").filter((c) => c["text"] === "tin chờ"),
+        "sent to the old number",
+      ).toHaveLength(0);
+      await expect(entryOf(page, "tin chờ")).toContainText("Chưa đi: Số của chủ nhà đã đổi.", {
+        timeout: SEEN_MS,
+      });
+    },
+  },
+
   "năm tin cùng lúc": {
     eval: "E5",
     ms: 240_000,

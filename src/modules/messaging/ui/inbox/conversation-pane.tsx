@@ -32,13 +32,12 @@ import { Entry } from "./entry";
 import { Face } from "./face";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import type { Done } from "./use-inbox";
+import { nobodyKnows, type Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
 
 export type TalkActions = {
   send: (text: string) => Promise<Done>;
   resend: (entryId: string, text: string) => Promise<Done>;
-  typing: () => void;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -52,8 +51,6 @@ export function ConversationPane({
   now,
   actions,
   lookups,
-  resent,
-  onResent,
   onBack,
   unitsOpen,
   onUnits,
@@ -63,9 +60,6 @@ export function ConversationPane({
   now: Date;
   actions: TalkActions;
   lookups: Lookups;
-  /** The messages already sent again. */
-  resent: ReadonlySet<string>;
-  onResent: (id: string) => void;
   onBack: () => void;
   /** The column of units stands beside this, where the window has room for it. */
   unitsOpen: boolean;
@@ -100,7 +94,7 @@ export function ConversationPane({
       <div className={unitsOpen ? "xl:hidden" : undefined}>
         <UnitStrip view={view} onOpen={() => onUnits(true)} />
       </div>
-      <Said view={view} now={now} actions={actions} resent={resent} onResent={onResent} />
+      <Said view={view} now={now} actions={actions} />
       <Foot view={view} inbox={inbox} now={now} actions={actions} lookups={lookups} />
     </MessageScrollerProvider>
   );
@@ -163,24 +157,14 @@ function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => voi
 
 const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
 
-function Said({
-  view,
-  now,
-  actions,
-  resent,
-  onResent,
-}: {
-  view: ConversationView;
-  now: Date;
-  actions: TalkActions;
-  resent: ReadonlySet<string>;
-  onResent: (id: string) => void;
-}) {
+function Said({ view, now, actions }: { view: ConversationView; now: Date; actions: TalkActions }) {
   const resend = async (entry: EntryView, text: string) => {
     const end = await actions.resend(entry.id, text);
-    if (end.ok) onResent(entry.id);
-    else notifyResult({ message: INBOX_COPY.notResent });
+    if (end.ok) return;
+    notifyResult({ message: nobodyKnows(end) ? INBOX_COPY.resentUnsure : INBOX_COPY.notResent });
   };
+  // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
+  const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));
   const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
   return (
     <div className="min-h-0 flex-1 bg-muted">
@@ -200,7 +184,7 @@ function Said({
                     <Entry
                       entry={entry}
                       locked={view.block !== null}
-                      resent={resent.has(entry.id)}
+                      resent={entry.kind === "out" && last.get(entry.text) !== entry.id}
                       onResend={(text) => resend(entry, text)}
                     />
                   </div>
@@ -309,7 +293,6 @@ function Foot({
         blocked={view.block !== null}
         onSend={thenShow(actions.send)}
         onNote={thenShow(actions.saveNote)}
-        onTyping={actions.typing}
       />
     </div>
   );

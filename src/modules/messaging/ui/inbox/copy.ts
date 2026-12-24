@@ -28,6 +28,7 @@ const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${OWNER} nhắn tới ${OURS} t
 const NOT_CONNECTED = `${LABELS.Company.pref} chưa nối ${ZALO}`;
 const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
 const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
+const NUMBER_CHANGED = "Số của chủ nhà đã đổi.";
 const OFFLINE = `${OURS} đang mất kết nối.`;
 
 export const INBOX_COPY = {
@@ -72,6 +73,8 @@ export const INBOX_COPY = {
   tooLong: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.",
   tooLongNote: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai ghi chú.",
   notStored: "Chưa lưu được. Chữ bạn viết còn nguyên, bạn thử lại.",
+  /** The answer was lost: it may be stored. The same press again cannot make a second one. */
+  unsure: "Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.",
   noLongerMine: NO_LONGER_MINE,
 
   choose: "Chọn một cuộc trò chuyện để đọc.",
@@ -86,6 +89,7 @@ export const INBOX_COPY = {
   wroteMeanwhile: `${OWNER} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`,
   notMarked: "Chưa đổi được trạng thái cuộc trò chuyện. Bạn thử lại.",
   notResent: "Chưa gửi lại được. Bạn thử lại.",
+  resentUnsure: "Chưa rõ đã gửi lại chưa. Bấm lại vẫn chỉ tính một lần.",
   answeredElsewhere: "Đã trả lời trên điện thoại của sàn thì bấm «Xong»: tin ấy không hiện ở đây.",
   willShow: "Nối xong, tin chủ nhà nhắn tới sẽ hiện ở đây.",
   leftWords: "Chữ bạn viết dở chưa gửi, còn ở đây để chép.",
@@ -169,6 +173,7 @@ const NOT_SENT: Record<NotSentReason, string> = {
   waited: "Các tin trước chưa gửi xong.",
   "not-allowed": NO_LONGER_MINE,
   "wrong-account": `${LABELS.Company.pref} đã đổi số ${ZALO}.`,
+  "number-changed": NUMBER_CHANGED,
 };
 export const notSentSentence = (why: NotSentReason | undefined) =>
   why ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";
@@ -181,7 +186,7 @@ const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
 const CLOSED: Record<Closed, string> = {
-  "number-changed": "Số của chủ nhà đã đổi.",
+  "number-changed": NUMBER_CHANGED,
   "old-account": `Cuộc này thuộc số ${ZALO} trước của sàn.`,
 };
 /**

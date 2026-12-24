@@ -126,7 +126,15 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
   }
   return {
     async sendText(to, text) {
-      const answer = await answered(session.sendMessage(text, to, ThreadType.User));
+      let answer: Awaited<ReturnType<Session["sendMessage"]>>;
+      try {
+        answer = await session.sendMessage(text, to, ThreadType.User);
+      } catch (error) {
+        // A number means that Zalo had the words when it answered, and the library says of none of them that they did not
+        // go. So it is only kept for the log; the row that learns one from the real Zalo can throw ZaloRefused for it.
+        const code = numberOf(error);
+        throw code === null ? error : new ZaloFault("zalo", code);
+      }
       const ref = answer?.message?.msgId;
       if (!ref) throw new Error("no id of the message in the answer");
       return { ref: String(ref) };

@@ -16,6 +16,7 @@ import {
   handOver,
   inbox,
   lookUp,
+  mergeContacts,
   message,
   one,
   outcome,
@@ -274,13 +275,6 @@ describe("tin di va ghi chu", () => {
 });
 
 describe("theo lien he", () => {
-  const merge = (w: World, from: string, into: string) =>
-    as(w, "TL", (c) =>
-      c.query(
-        "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
-        [from, into, w.id.TL],
-      ),
-    );
   const erase = async (w: World, id: string) => {
     const { version } = await one<{ version: number }>(
       w,
@@ -308,7 +302,7 @@ describe("theo lien he", () => {
     const { owner, conversation } = await talk(w);
     const keep = await contact(w, ["0900000002"]);
     await unit(w, "X", keep);
-    await merge(w, owner, keep);
+    await mergeContacts(w, owner, keep);
     expect((await conversationOf(w, "u1")).contact_id).toBe(keep);
     expect(await seen(w, "X")).toEqual(["in"]);
     await erase(w, keep);
@@ -373,7 +367,7 @@ describe("theo lien he", () => {
       await say(phones(w, b, ["0900000012"]));
       await say(phones(w, b, ["0900000012", "0900000014"]));
       await say(phones(w, b, ["0900000011"])); // someone else's number
-      await say(merge(w, a, b));
+      await say(mergeContacts(w, a, b));
       await say(phones(w, b, ["0900000012", "0900000011"]));
       await erase(w, b);
       await say(as(w, "TL", (c) => c.query("update contacts set notes = 'x' where id = $1", [b])));

@@ -116,7 +116,7 @@ export const STATES: Record<string, State> = {
     path: TALK,
     change: (all) =>
       void (all.talks["c0"]!.entries = (
-        ["refused", "offline", "waited", "not-allowed", "wrong-account"] as const
+        ["refused", "offline", "waited", "not-allowed", "wrong-account", "number-changed"] as const
       ).map((why, n) => went(n + 1, `tin ${n}`, 9 - n, { delivery: "not-sent", why }))),
     says: [
       "Chưa đi: Zalo từ chối tin này.",
@@ -124,6 +124,7 @@ export const STATES: Record<string, State> = {
       "Chưa đi: Các tin trước chưa gửi xong.",
       "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
       "Chưa đi: Sàn đã đổi số Zalo.",
+      "Chưa đi: Số của chủ nhà đã đổi.",
       "Gửi lại",
     ],
   },

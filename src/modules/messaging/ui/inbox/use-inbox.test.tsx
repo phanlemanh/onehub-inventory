@@ -4,6 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import { InboxDrafts, useDraft } from "./drafts";
 import { useInbox } from "./use-inbox";
 
 const LIST: InboxView = {
@@ -42,8 +43,12 @@ let answers: Record<string, Answer | (() => Answer)>;
 let hidden: boolean;
 
 const API = "/api/v1/messaging";
+/** The conversation that is open is asked for by its id; which one that was matters only where the path says so. */
+const plain = (path: string) => path.replace(/\?conversation=[^&]*$/, "");
 const asked = (path: string, method = "GET") =>
-  calls.filter((c) => c.path === API + path && c.method === method);
+  calls.filter(
+    (c) => (path.includes("?") ? c.path : plain(c.path)) === API + path && c.method === method,
+  );
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -60,7 +65,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
     calls.push({ method, path, body: init.body ? JSON.parse(String(init.body)) : undefined });
-    const known = answers[`${method} ${path.slice(API.length)}`] ?? 404;
+    const door = `${method} ${path.slice(API.length)}`;
+    const known = answers[door] ?? answers[plain(door)] ?? 404;
     const answer = await (typeof known === "function" ? known() : known);
     if (answer === "broken") throw new TypeError("Failed to fetch");
     if (typeof answer !== "number") {
@@ -79,9 +85,16 @@ afterEach(() => {
 
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 async function open(contact: string | null = "a", conversation: string | null = null) {
-  const hook = renderHook(({ c, v }) => useInbox(c, v), {
-    initialProps: { c: contact, v: conversation },
-  });
+  const hook = renderHook(
+    ({ c, v }) => {
+      const [, write] = useDraft(`talk-${c}`, "reply");
+      return { ...useInbox(c, v), typing: () => write((now) => `${now}.`) };
+    },
+    {
+      initialProps: { c: contact, v: conversation },
+      wrapper: ({ children }) => <InboxDrafts owner="me">{children}</InboxDrafts>,
+    },
+  );
   await pass(0);
   return {
     get now() {
@@ -185,6 +198,24 @@ describe("asking", () => {
     answers["GET /inbox/a?conversation=talk-2"] = { ...talk("a", []), id: "talk-2" };
     const screen = await open("a", "talk-2");
     expect(screen.now.conversation?.id).toBe("talk-2");
+  });
+
+  it("the open conversation stays when someone else's becomes the newest of this contact", async () => {
+    const screen = await open("a");
+    // Two contacts merged by mistake: another person of the chat app now stands under this contact, and writes.
+    answers["GET /inbox/a"] = { ...talk("a", [entry(7, "người khác")]), id: "talk-x" };
+    answers["GET /inbox/a?conversation=talk-a"] = talk("a", [entry(1), entry(2)]);
+    answers["POST /conversations/talk-a/messages"] = OUT;
+    await pass(3_000);
+    expect(screen.now.conversation?.id).toBe("talk-a");
+    await act(async () => void (await screen.now.send("Còn anh nhé")));
+    expect(ids()).toHaveLength(1);
+    expect(asked("/conversations/talk-x/messages", "POST")).toHaveLength(0);
+    // Gone for a moment, as when the unit changes hands: nobody else's takes its place either.
+    answers["GET /inbox/a?conversation=talk-a"] = 404;
+    await pass(6_000);
+    expect(screen.now.conversation).toBeNull();
+    expect(screen.now.gone).toBe(true);
   });
 
   it("older messages stay when the newest page is read again", async () => {
@@ -293,7 +324,7 @@ describe("sending", () => {
   });
 
   it.each(["broken", 500] as const)(
-    "nobody knows whether it was stored (%s): the next press of the same text keeps the id, another text does not",
+    "nobody knows whether it was stored (%s): the next press of the same text keeps the id, the one after it does not",
     async (bad) => {
       answers[`POST ${SEND}`] = bad;
       const screen = await open("a");
@@ -302,10 +333,6 @@ describe("sending", () => {
       expect(await first).toEqual({ ok: false, why: bad === "broken" ? "offline" : "error" });
       const before = new Set(ids());
       expect(before.size).toBe(1);
-      const other = screen.now.send("Tin thứ hai");
-      await pass(5_000);
-      await other;
-      expect(new Set(ids()).size).toBe(2);
       answers[`POST ${SEND}`] = OUT;
       await act(async () => void (await screen.now.send("Còn anh nhé")));
       expect(before.has(ids().at(-1))).toBe(true);
@@ -313,6 +340,14 @@ describe("sending", () => {
       expect(before.has(ids().at(-1))).toBe(false);
     },
   );
+
+  it("other words are another message", async () => {
+    answers[`POST ${SEND}`] = 500;
+    const screen = await open("a");
+    await act(async () => void (await screen.now.send("Còn anh nhé")));
+    await act(async () => void (await screen.now.send("Tin thứ hai")));
+    expect(new Set(ids()).size).toBe(2);
+  });
 
   it("the box changed since: the same words are a new message", async () => {
     answers[`POST ${SEND}`] = "broken";

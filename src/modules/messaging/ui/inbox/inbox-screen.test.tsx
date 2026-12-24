@@ -138,7 +138,9 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const call = { method: init.method ?? "GET", path: path.slice(API.length) };
     calls.push({ ...call, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
-    const known = answers[`${call.method} ${call.path}`] ?? 404;
+    const door = `${call.method} ${call.path}`;
+    // The conversation that is open is asked for by its id; the answers here name the contact alone.
+    const known = answers[door] ?? answers[door.replace(/\?conversation=[^&]*$/, "")] ?? 404;
     const answer = await (typeof known === "function" ? known() : known);
     if (answer === "broken") throw new TypeError("Failed to fetch");
     return typeof answer === "number"
@@ -466,7 +468,7 @@ describe("one conversation, then another", () => {
     await open();
     fireEvent.click(screen.getAllByRole("link")[0]!);
     await pass();
-    expect(address.path).toBe("/inbox/a");
+    expect(address.path).toBe("/inbox/a?conversation=t-a");
     write("cho a");
     act(() => goTo("/inbox/b"));
     await pass();
@@ -510,7 +512,7 @@ describe("one conversation, then another", () => {
     await open();
     const links = screen.getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual([
-      "/inbox/a",
+      "/inbox/a?conversation=t-a",
       "/inbox/a?conversation=old",
     ]);
     fireEvent.click(links[0]!);
@@ -522,16 +524,74 @@ describe("one conversation, then another", () => {
     expect(box().value).toBe("");
   });
 
-  it("«Gửi lại» is a new message, offered once", async () => {
-    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "not-sent", { why: "refused" })] });
-    answers["POST /conversations/t-a/messages"] = () => went(2, "sending");
+  it("«Gửi lại» is a new message, offered once, also after the page is loaded again", async () => {
+    const failed = went(1, "not-sent", { why: "refused" });
+    answers["GET /inbox/a"] = talk("a", { entries: [failed] });
+    answers["POST /conversations/t-a/messages"] = () => {
+      answers["GET /inbox/a"] = talk("a", { entries: [failed, went(2, "sending")] });
+      return went(2, "sending");
+    };
     await open("/inbox/a");
     await press(INBOX_COPY.resend);
     expect(asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text)).toEqual([
       "Dạ còn ạ",
     ]);
     expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
+    cleanup();
+    await open("/inbox/a");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
+    // Failed again: the last one can be sent again, the first one still cannot.
+    answers["GET /inbox/a"] = talk("a", { entries: [failed, went(2, "unclear")] });
+    await pass(3_000);
+    expect(screen.getAllByRole("button", { name: INBOX_COPY.resend })).toHaveLength(1);
   });
+
+  it("«Gửi lại» without an answer: nobody knows, and a press more is the same message", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    answers["POST /conversations/t-a/messages"] = 500;
+    await open("/inbox/a");
+    await press(INBOX_COPY.resend);
+    expect(told).toHaveBeenLastCalledWith({ message: INBOX_COPY.resentUnsure });
+    await press(INBOX_COPY.resend);
+    const sent = asked("POST", "/conversations/t-a/messages").map((c) => c.body?.requestId);
+    expect([sent.length, new Set(sent).size]).toEqual([2, 1]);
+  });
+
+  it.each(["leaves the inbox and comes back", "writes a note in between"])(
+    "the answer was lost, the person %s and presses again: one message",
+    async (between) => {
+      const post = "POST /conversations/t-a/messages";
+      answers[post] = "broken";
+      const app = (on: boolean) => (
+        <InboxDrafts owner="a">{on ? <InboxScreen /> : <p>màn khác</p>}</InboxDrafts>
+      );
+      address.path = "/inbox/a";
+      const { rerender } = render(app(true));
+      await pass();
+      write("Còn anh nhé");
+      await press(INBOX_COPY.send);
+      await pass(2_000);
+      expect(text()).toContain(INBOX_COPY.unsure);
+      if (between === "writes a note in between") {
+        pick(LABELS.InternalNote.pref);
+        const note = screen.getByRole("textbox", { name: LABELS.InternalNote.pref });
+        fireEvent.change(note, { target: { value: "gọi lại sau" } });
+        pick(INBOX_COPY.reply);
+      } else {
+        rerender(app(false));
+        await pass();
+        rerender(app(true));
+        await pass();
+      }
+      expect(box().value).toBe("Còn anh nhé");
+      answers[post] = went(2, "sending", { text: "Còn anh nhé" });
+      await press(INBOX_COPY.send);
+      const sent = asked("POST", "/conversations/t-a/messages").map((c) => c.body?.requestId);
+      expect(sent.length).toBeGreaterThan(1);
+      expect(new Set(sent).size).toBe(1);
+      expect(box().value).toBe("");
+    },
+  );
 
   it("goes back to the row it came from", async () => {
     await open("/inbox/b");

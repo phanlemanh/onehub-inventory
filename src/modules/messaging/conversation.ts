@@ -2,7 +2,8 @@
 // message cannot be sent right now. Safe in the browser.
 import type { KeptUnit } from "@/modules/listings";
 
-export type NotSentReason = "refused" | "offline" | "waited" | "not-allowed" | "wrong-account";
+export type NotSentReason =
+  "refused" | "offline" | "waited" | "not-allowed" | "wrong-account" | "number-changed";
 
 export type EntryView =
   | {

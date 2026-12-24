@@ -38,6 +38,8 @@ Quyết định [0096](0096-loi-luat-zalo-cua-san.md) để ngỏ hai điểm ch
 - **Hai câu hỏi hẹp** đi ra ngoài phần ấy, mỗi câu một hàm: «số này là liên hệ nào của sàn này»
   (`app.messaging_contact_for_phone`, trả mã của đúng một người là hay từng là chủ nhà, hoặc không gì) và «người bấm còn được làm việc
   này với chủ nhà này không» (`app.messaging_still_allowed`, trả có hay không). Không câu nào trả tên hay số.
+- **Lúc bấm và lúc cho làm hỏi cùng một câu:** `app.messaging_refusal` giữ mọi lý do không được gửi hay tìm (không còn giữ căn, chưa ai
+  nhắn, số của chủ nhà đã đổi, cuộc của số Zalo trước). Tin bấm xong mà số đổi trước lúc cho làm thì không đi.
 - **Vai ấy được gọi** `app.current_company_id`, `identity.session_user_id`, `app.contact_phones`, `app.messaging_contact_for_phone`,
   `app.messaging_still_allowed` và `app.company_admin_names`, cạnh `app.messaging_clean_codes` đã có từ 0093, ngoài ra không hàm nào. `app.contact_phones` chỉ trả lời trong phiên của
   một người, mà hai hàm của dịch vụ từ chối phiên ấy, nên dịch vụ không đọc được số nào qua đó.

@@ -116,6 +116,10 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
   không gửi, nói rõ căn không còn do mình giữ; đã bấm «Gửi» mà dịch vụ chưa nhận thì cũng không đi.
 - Lỗi & quay lại: Zalo từ chối → «Chưa đi», «Gửi lại»; không có trả lời → «Chưa rõ đã đi chưa», nhắc xem điện thoại trước; mất kết nối hay
   hết phiên → chỗ nút «Gửi» là dòng «Chưa gửi được lúc này.», phần đang viết còn nguyên, câu báo chỉ tới Quản trị sàn.
+  Bấm «Gửi» mà mất câu trả lời của sản phẩm → «Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.»; bấm «Gửi lại» mà
+  mất câu trả lời → «Chưa rõ đã gửi lại chưa. Bấm lại vẫn chỉ tính một lần.» Bấm lại đúng chữ ấy là cùng một tin, kể cả sau khi sang màn khác
+  hay viết ghi chú (hai câu thêm 24/12/2026, sau Cổng Phạm vi, từ lượt soát mã; chủ kho chưa duyệt).
+- Đang đọc một cuộc thì khung giữ đúng cuộc ấy, kể cả khi liên hệ có cuộc khác mới hơn; muốn sang cuộc kia thì bấm nó ở danh sách.
 
 ### 2. Kiểm kê màn
 
@@ -137,7 +141,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-done | inbox | Danh sách «Đã xong»; cuộc có nút «Mở lại» | «Mở lại», hoặc viết tiếp |
 | ST-inbox-sending | inbox | Tin mới, «Đang gửi…» | Chờ, hoặc viết tiếp |
 | ST-inbox-delivered | inbox | Tên người bấm, giờ, «Đã chuyển» | |
-| ST-inbox-not-sent | inbox | Tin viền đỏ, «Chưa đi:» kèm một trong năm lý do: «Zalo từ chối tin này.» · «Zalo của sàn đang mất kết nối.» · «Các tin trước chưa gửi xong.» · «Bạn không còn giữ căn của chủ nhà này.» · «Sàn đã đổi số Zalo.» | «Gửi lại» |
+| ST-inbox-not-sent | inbox | Tin viền đỏ, «Chưa đi:» kèm một trong sáu lý do: «Zalo từ chối tin này.» · «Zalo của sàn đang mất kết nối.» · «Các tin trước chưa gửi xong.» · «Bạn không còn giữ căn của chủ nhà này.» · «Sàn đã đổi số Zalo.» · «Số của chủ nhà đã đổi.» (lý do thứ sáu thêm 24/12/2026, sau Cổng Phạm vi, từ lượt soát mã; chủ kho chưa duyệt) | «Gửi lại» |
 | ST-inbox-unclear | inbox | «Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại.» | Xem điện thoại, «Gửi lại» |
 | ST-inbox-lost | inbox | Câu báo trên ô viết: mất kết nối từ mấy giờ, đang tự nối lại | Viết tiếp, gửi sau |
 | ST-inbox-expired | inbox | Câu báo trên ô viết: hết phiên, nhờ Quản trị sàn [Tên] quét lại mã | Nhờ người ấy |

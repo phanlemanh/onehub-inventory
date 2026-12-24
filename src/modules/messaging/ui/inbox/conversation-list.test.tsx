@@ -82,7 +82,7 @@ describe("the three cards", () => {
   it("a press opens that conversation; a press with a key held is the browser's", () => {
     show();
     const link = screen.getAllByRole("link")[1]!;
-    expect(link.getAttribute("href")).toBe("/inbox/%C4%90%C3%B4ng");
+    expect(link.getAttribute("href")).toBe("/inbox/%C4%90%C3%B4ng?conversation=t-Đông");
     fireEvent.click(link, { metaKey: true });
     expect(onOpen).not.toHaveBeenCalled();
     fireEvent.click(link);

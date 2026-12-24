@@ -18,7 +18,7 @@ import { LABELS } from "@/generated/labels";
 import { LIMITS } from "../../service-protocol";
 import { INBOX_COPY, placeholder } from "./copy";
 import { useDraft, type Pane } from "./drafts";
-import type { Done } from "./use-inbox";
+import { nobodyKnows, type Done } from "./use-inbox";
 
 /** What went out leaves the box; words added while it was being stored stay. */
 const without = (sent: string) => (now: string) =>
@@ -31,7 +31,6 @@ export function WriteBox({
   blocked,
   onSend,
   onNote,
-  onTyping,
 }: {
   conversationId: string;
   /** Who reads the message. */
@@ -40,8 +39,6 @@ export function WriteBox({
   blocked: boolean;
   onSend: (text: string) => Promise<Done>;
   onNote: (text: string) => Promise<Done>;
-  /** The words in the box are no longer the ones of the last press. */
-  onTyping: () => void;
 }) {
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, pane);
@@ -68,7 +65,7 @@ export function WriteBox({
     busy.current = false;
     setSaving(false);
     if (done.ok) setDraft(without(draft));
-    else setProblem(INBOX_COPY.notStored);
+    else setProblem(nobodyKnows(done) ? INBOX_COPY.unsure : INBOX_COPY.notStored);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -106,7 +103,6 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
-              onTyping();
               setProblem(null);
             }}
             onKeyDown={onKeyDown}

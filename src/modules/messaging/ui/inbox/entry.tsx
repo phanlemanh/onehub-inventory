@@ -28,7 +28,7 @@ export function Entry({
   entry: EntryView;
   /** Nothing can be sent in this conversation now. */
   locked: boolean;
-  /** This message was already sent again from here. */
+  /** The same words were sent again after this message. */
   resent: boolean;
   onResend: (text: string) => Promise<unknown>;
 }) {

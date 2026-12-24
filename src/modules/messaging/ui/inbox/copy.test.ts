@@ -65,14 +65,18 @@ describe("the sentences of the state table, word for word", () => {
       inTable(sentence);
   });
 
-  it.each(["refused", "offline", "waited", "not-allowed", "wrong-account"] as NotSentReason[])(
-    "not sent: %s",
-    (why) => {
-      const [head, reason] = notSentSentence(why).split(": ");
-      inTable(`«${head}:»`);
-      inTable(`«${reason}»`);
-    },
-  );
+  it.each([
+    "refused",
+    "offline",
+    "waited",
+    "not-allowed",
+    "wrong-account",
+    "number-changed",
+  ] as NotSentReason[])("not sent: %s", (why) => {
+    const [head, reason] = notSentSentence(why).split(": ");
+    inTable(`«${head}:»`);
+    inTable(`«${reason}»`);
+  });
   it("not sent, and nobody said why: only that", () => {
     expect(notSentSentence(undefined)).toBe("Chưa đi.");
   });

@@ -9,6 +9,7 @@ import {
   type TaskWork,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import { ZaloRefused, type Connection } from "./adapter.ts";
+import { ZaloFault } from "./fault.ts";
 import { log } from "./log.ts";
 
 type Kind = "send-text" | "find-user" | "read-profile";
@@ -163,6 +164,7 @@ export class TaskTable {
   async #start(held: InHand, at: Connection): Promise<void> {
     const { taskId } = held.task;
     let result: TaskResult;
+    let code: number | undefined;
     try {
       const act = DO[held.task.kind as Kind] as (
         at: Connection,
@@ -170,19 +172,19 @@ export class TaskTable {
       ) => Promise<TaskResult>;
       result = await act(at, held.task);
     } catch (error) {
+      if (error instanceof ZaloRefused || error instanceof ZaloFault) code = error.code;
       result =
         error instanceof ZaloRefused
           ? { taskId, outcome: "not-done", why: "refused", code: error.code }
           : { taskId, outcome: "unclear" };
     }
-    this.#end(held, result);
+    this.#end(held, result, code);
   }
 
-  #end(held: InHand, result: TaskResult): void {
+  #end(held: InHand, result: TaskResult, code?: number): void {
     if (held.result || this.#inHand.get(held.task.channelId) !== held) return;
     held.result = result;
     held.said = false;
-    const code = result.outcome === "not-done" ? result.code : undefined;
     const { channelId, kind } = held.task;
     log("task-ended", { channelId, kind, ...(code !== undefined && { code }) });
     this.#deps.onEnd();

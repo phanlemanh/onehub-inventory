@@ -13,7 +13,6 @@ import { WriteBox } from "./write-box";
 const NOTE = LABELS.InternalNote.pref;
 const onSend = vi.fn<(text: string) => Promise<Done>>();
 const onNote = vi.fn<(text: string) => Promise<Done>>();
-const onTyping = vi.fn();
 let touch = false;
 beforeEach(() => {
   touch = false;
@@ -36,7 +35,6 @@ const show = (blocked = false, id = "x") =>
         blocked={blocked}
         onSend={onSend}
         onNote={onNote}
-        onTyping={onTyping}
       />
     </InboxDrafts>,
   );
@@ -54,14 +52,6 @@ const press = async (name: string) => {
   await settle();
 };
 const toNote = () => fireEvent.click(screen.getByRole("tab", { name: NOTE }));
-
-it("each change of the words is told, a press is not", async () => {
-  onTyping.mockReset();
-  show();
-  write("Dạ");
-  await enter();
-  expect(onTyping).toHaveBeenCalledOnce();
-});
 
 describe("Enter", () => {
   it("sends once, also while it is held down, and empties the box", async () => {
@@ -162,14 +152,22 @@ describe("the button", () => {
   });
 });
 
-it("what could not be stored stays, with a sentence", async () => {
-  onSend.mockResolvedValue({ ok: false, why: "offline" });
-  show();
-  write("Dạ còn ạ");
-  await press(INBOX_COPY.send);
-  expect(box().value).toBe("Dạ còn ạ");
-  expect(screen.getByRole("status").textContent).toBe(INBOX_COPY.notStored);
-});
+it.each([
+  ["offline", INBOX_COPY.unsure],
+  ["error", INBOX_COPY.unsure],
+  ["number-changed", INBOX_COPY.notStored],
+  ["signed-out", INBOX_COPY.notStored],
+])(
+  "what did not end well (%s) stays, and is not called lost while nobody knows",
+  async (why, said) => {
+    onSend.mockResolvedValue({ ok: false, why });
+    show();
+    write("Dạ còn ạ");
+    await press(INBOX_COPY.send);
+    expect(box().value).toBe("Dạ còn ạ");
+    expect(screen.getByRole("status").textContent).toBe(said);
+  },
+);
 
 it("the text of one pane is never in the other", async () => {
   show();
@@ -195,7 +193,6 @@ it("a message stored after the person moved on empties the box it was written in
         blocked={false}
         onSend={onSend}
         onNote={onNote}
-        onTyping={onTyping}
       />
     </InboxDrafts>
   );

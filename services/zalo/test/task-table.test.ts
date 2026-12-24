@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIMITS, type TaskWork } from "../../../src/modules/messaging/service-protocol.ts";
 import { ZaloRefused, type Connection } from "../src/adapter.ts";
+import { ZaloFault } from "../src/fault.ts";
 import { log } from "../src/log.ts";
 import { accountOf, CAN, TaskTable } from "../src/task-table.ts";
 
@@ -271,6 +272,16 @@ describe("what became of it", () => {
       ["task-started", { channelId: CHANNEL, kind: "send-text" }],
       ["task-ended", { channelId: CHANNEL, kind: "send-text", code: -201 }],
     ]);
+  });
+
+  it("logs the number of an answer nobody can explain, and sends it nowhere", async () => {
+    at.sendText.mockRejectedValue(new ZaloFault("zalo", 221));
+    expect(await run(send("t1"))).toEqual([{ taskId: "t1", outcome: "unclear" }]);
+    expect(vi.mocked(log)).toHaveBeenLastCalledWith("task-ended", {
+      channelId: CHANNEL,
+      kind: "send-text",
+      code: 221,
+    });
   });
 });
 

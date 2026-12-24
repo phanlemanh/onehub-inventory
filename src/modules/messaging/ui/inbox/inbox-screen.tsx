@@ -47,7 +47,6 @@ export function InboxScreen() {
   const now = useNow();
   const [unitsOpen, setUnitsOpen] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [resent, setResent] = useState<ReadonlySet<string>>(new Set());
   const { list, pane, open, back } = useAddress(contact);
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<{ contact: string; id: string } | null>(null);
@@ -92,7 +91,7 @@ export function InboxScreen() {
             inbox={inbox}
             now={now}
             active={conversation?.id ?? null}
-            onOpen={(row) => open(row, inbox.conversations)}
+            onOpen={open}
             lookups={lookups}
           />
         </div>
@@ -113,8 +112,6 @@ export function InboxScreen() {
               now={now}
               actions={feed}
               lookups={lookups}
-              resent={resent}
-              onResent={(id) => setResent((all) => new Set(all).add(id))}
               onBack={back}
               unitsOpen={unitsOpen}
               onUnits={showUnits}
@@ -263,9 +260,9 @@ function useAddress(contact: string | null) {
   return {
     list,
     pane,
-    open: (row: ConversationRow, all: ConversationRow[]) => {
+    open: (row: ConversationRow) => {
       opened.current = { row: row.id, fromList: contact === null };
-      window.history.pushState(null, "", conversationHref(row, all));
+      window.history.pushState(null, "", conversationHref(row));
     },
     back: () => {
       if (opened.current.fromList) window.history.back();

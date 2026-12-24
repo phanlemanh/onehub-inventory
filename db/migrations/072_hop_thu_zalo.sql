@@ -292,6 +292,34 @@ as $f$
    where c.id = p_channel;
 $f$;
 
+--    Vì sao việc này không được làm; rỗng là được. Hỏi lúc bấm và hỏi lại lúc cho làm, để điều đổi ở giữa hai lúc cũng chặn.
+create function app.messaging_refusal(p_channel public.messaging_channels, p_user uuid, p_kind text, p_contact uuid, p_phone text,
+                                      p_conversation uuid) returns text language plpgsql stable
+  set search_path = pg_catalog, pg_temp
+as $f$
+declare
+  v_talk public.conversations;
+begin
+  if p_kind = 'send-text' then
+    select * into v_talk from public.conversations v where v.id = p_conversation and v.company_id = p_channel.company_id;
+    if v_talk.contact_id is null
+       or not app.messaging_still_allowed(p_channel.company_id, p_user, v_talk.contact_id, app.messaging_task_action(p_kind)) then
+      return 'not-allowed';
+    elsif v_talk.last_in_seq is null then
+      return 'never-wrote';
+    elsif v_talk.phone_changed_at is not null then
+      return 'number-changed';
+    elsif v_talk.account <> p_channel.account then
+      return 'old-account';
+    end if;
+  elsif not app.messaging_still_allowed(p_channel.company_id, p_user, p_contact, app.messaging_task_action(p_kind)) then
+    return 'not-allowed';
+  elsif p_contact is not null and app.messaging_contact_for_phone(p_channel.company_id, p_phone, p_contact) is null then
+    return 'number-changed';
+  end if;
+  return null;
+end $f$;
+
 --    Kết thúc một việc, và tin của nó nếu có.
 create function app.messaging_end_task(p_task uuid, p_state text, p_why text default null, p_at timestamptz default now(),
                                        p_code integer default null, p_ref text default null) returns void language plpgsql
@@ -696,6 +724,7 @@ declare
   v_offers   jsonb;
   v_left     integer;
   v_answer   jsonb;
+  v_why      text;
   r          record;
 begin
   if coalesce(current_setting('app.user_id', true), '') <> '' or coalesce(current_setting('app.company_id', true), '') <> '' then
@@ -770,14 +799,22 @@ begin
       end if;
     elsif exists (select from public.messaging_tasks t where t.channel_id = v_task.channel_id and t.state = 'granted') then
       continue;
-    elsif v_task.requested_by is not null
-          and not app.messaging_still_allowed(v_task.company_id, v_task.requested_by, v_task.contact_id,
-                                              app.messaging_task_action(v_task.kind)) then
-      perform app.messaging_end_task(r.id, 'not-done', 'not-allowed');
-      v_settled := v_settled || jsonb_build_array(r.id);
     else
-      update public.messaging_tasks t set state = 'granted', run = v_run, granted_at = now() where t.id = r.id;
-      v_granted := v_granted || jsonb_build_object('taskId', r.id, 'forMs', 20000);
+      v_why := null;
+      if v_task.requested_by is not null then
+        select app.messaging_refusal(c, v_task.requested_by, v_task.kind, v_task.contact_id, v_task.phone,
+                                     (select e.conversation_id from public.conversation_entries e where e.id = v_task.entry_id))
+          into v_why from public.messaging_channels c where c.id = v_task.channel_id;
+      end if;
+      if v_why is null then
+        update public.messaging_tasks t set state = 'granted', run = v_run, granted_at = now() where t.id = r.id;
+        v_granted := v_granted || jsonb_build_object('taskId', r.id, 'forMs', 20000);
+      else
+        -- «Chưa ai nhắn» không xảy ra được ở một tin đã bấm: không có câu riêng cho nó.
+        perform app.messaging_end_task(
+          r.id, 'not-done', case v_why when 'old-account' then 'wrong-account' when 'never-wrote' then null else v_why end);
+        v_settled := v_settled || jsonb_build_array(r.id);
+      end if;
     end if;
   end loop;
 
@@ -824,6 +861,7 @@ declare
   v_talk    public.conversations;
   v_task    public.messaging_tasks;
   v_entry   uuid;
+  v_why     text;
 begin
   if v_company is null or v_user is null then
     raise exception 'messaging_place_task: no person and company' using errcode = '42501';
@@ -849,20 +887,13 @@ begin
     select * into v_talk from public.conversations v
      where v.id = (p ->> 'conversationId')::uuid and v.company_id = v_company for update;
     v_contact := v_talk.contact_id;
-    if v_contact is null or not app.messaging_still_allowed(v_company, v_user, v_contact, app.messaging_task_action(v_kind)) then
-      return '{"why": "not-allowed"}';
-    elsif v_talk.last_in_seq is null then
-      return '{"why": "never-wrote"}';
-    elsif v_talk.phone_changed_at is not null then
-      return '{"why": "number-changed"}';
-    elsif v_talk.account <> v_channel.account then
-      return '{"why": "old-account"}';
-    end if;
-  else
-    if not app.messaging_still_allowed(v_company, v_user, v_contact, app.messaging_task_action(v_kind))
-       or (v_contact is not null and not (p ->> 'phone') = any (app.contact_phones(v_contact))) then
-      return '{"why": "not-allowed"}';
-    end if;
+  elsif v_contact is not null and not coalesce((p ->> 'phone') = any (app.contact_phones(v_contact)), false) then
+    return '{"why": "not-allowed"}';
+  end if;
+  v_channel.company_id := v_company;
+  v_why := app.messaging_refusal(v_channel, v_user, v_kind, v_contact, p ->> 'phone', v_talk.id);
+  if v_why is not null then
+    return jsonb_build_object('why', v_why);
   end if;
 
   v_task.state := 'waiting';
@@ -1073,6 +1104,7 @@ begin
   foreach f in array array[
     'app.messaging_day_limit(text)', 'app.messaging_task_action(text)', 'app.messaging_day_has_room(uuid, text)',
     'app.messaging_ready(public.messaging_channels)', 'app.messaging_count_held(uuid)',
+    'app.messaging_refusal(public.messaging_channels, uuid, text, uuid, text, uuid)',
     'app.messaging_end_task(uuid, text, text, timestamptz, integer, text)', 'app.messaging_tidy(uuid)',
     'app.messaging_end_outage(uuid, timestamptz)', 'app.messaging_attach(uuid, text, text, uuid)',
     'app.messaging_store_message(uuid, jsonb)', 'app.messaging_take_result(uuid, jsonb)',

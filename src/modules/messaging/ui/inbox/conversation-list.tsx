@@ -51,12 +51,9 @@ export function matching(
   };
 }
 
-export function conversationHref(row: ConversationRow, all: ConversationRow[]): string {
-  const path = `/inbox/${encodeURIComponent(row.contactId)}`;
-  // The address of a contact opens their newest conversation; an older one is named.
-  const newest = all.find((other) => other.contactId === row.contactId);
-  return newest === undefined || newest.id === row.id ? path : `${path}?conversation=${row.id}`;
-}
+/** Always names the conversation: a contact can have several, and which one is the newest changes. */
+export const conversationHref = (row: ConversationRow) =>
+  `/inbox/${encodeURIComponent(row.contactId)}?conversation=${row.id}`;
 
 export function ConversationList({
   inbox,
@@ -123,7 +120,7 @@ export function ConversationList({
               <Row
                 key={row.id}
                 row={row}
-                href={conversationHref(row, conversations)}
+                href={conversationHref(row)}
                 now={now}
                 active={row.id === active}
                 everyCard={searching}

@@ -433,12 +433,12 @@ describe("what the task table may ask", () => {
     expect(api.sendMessage.mock.calls).toEqual([["Dạ em gửi ạ\n@u2", "u1", 0]]);
   });
 
-  it("reads a number Zalo answered as a refusal", async () => {
+  it("a send answered with a number: nobody knows, and the number is kept for the log", async () => {
     const { connection } = await opened();
     api.sendMessage.mockRejectedValue(new ZaloApiError("marker", -201));
     const failure = await connection.sendText("u1", "a").catch((e: unknown) => e);
-    expect(failure).toBeInstanceOf(ZaloRefused);
-    expect(failure).toMatchObject({ code: -201 });
+    expect(failure).not.toBeInstanceOf(ZaloRefused);
+    expect(failure).toMatchObject({ fault: "zalo", code: -201 });
     expect(String(failure)).not.toContain("marker");
   });
 

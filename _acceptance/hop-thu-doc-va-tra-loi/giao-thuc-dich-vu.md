@@ -109,6 +109,8 @@ dữ liệu. Việc xếp sau vẫn là «đang gửi», chưa ai nhận, nên q
 
 **Xét lại quyền đúng lúc cho làm.** Giữa lúc bấm và lúc cho làm, căn có thể đổi người giữ, chủ nhà có thể bị gỡ khỏi căn, người bấm có thể bị khoá. Sản phẩm
 hỏi lại một câu có hay không: «người bấm còn được làm việc này với liên hệ này không». Không còn thì việc thành «chưa đi» (`not-allowed`).
+Các lý do đã xét lúc bấm cũng được xét lại lúc này, bằng cùng một hàm: số của chủ nhà đã đổi thì «chưa đi» (`number-changed`), cuộc thuộc số Zalo
+trước của sàn thì «chưa đi» (`wrong-account`). Tin đã được làm (tối đa 20 giây) thì không rút lại được.
 
 | Chuyện xảy ra                                          | Việc thành                                                  |
 | ------------------------------------------------------ | ----------------------------------------------------------- |
@@ -116,6 +118,7 @@ hỏi lại một câu có hay không: «người bấm còn được làm việ
 | 60 giây không ai nhận                                  | «chưa đi» (`offline` khi dịch vụ im, `waited` khi đang bận); không bao giờ được mời lại |
 | Dịch vụ chết hay chạy lại sau khi được làm             | «chưa rõ»                                                   |
 | Zalo trả lỗi máy chủ, câu trả lời không đọc được       | «chưa rõ»                                                   |
+| Lệnh gửi tin nhận một mã số lỗi mà ta chưa biết nghĩa  | «chưa rõ»; mã số vào nhật ký                                |
 | Được làm mà 60 giây không có kết quả                   | «chưa rõ»; kết quả tới muộn của đúng `run` ấy vẫn được nhận |
 | Ngắt Zalo, đổi số khi việc còn chờ                     | «chưa đi»                                                   |
 | Người bấm hai lần, trình duyệt gọi lại                 | cùng `requestId` do trình duyệt sinh thì ra cùng một việc   |
@@ -124,7 +127,8 @@ Không có nhánh nào tự làm lại. Muốn gửi lại thì người bấm l
 
 ## 5. Báo lỗi
 
-- `not-done` nghĩa là chắc chắn chưa có gì đi ra. `refused`: Zalo trả lời từ chối, kèm mã số. `offline`: chưa chạm tới Zalo.
+- `not-done` nghĩa là chắc chắn chưa có gì đi ra. `refused`: Zalo trả lời từ chối, kèm mã số; với lệnh gửi tin
+  chỉ dùng cho mã đã biết chắc là không đi, hiện chưa có mã nào: thư viện báo mã sau khi Zalo đã nhận lời gọi và không nói nghĩa của mã. `offline`: chưa chạm tới Zalo.
 - `unclear` nghĩa là lời gọi đã đi mà không có trả lời đọc được: hết giờ, đứt giữa chừng. Cấm đổi nó thành `not-done`.
 - Chữ lỗi của thư viện không qua cửa và không vào nhật ký; chỉ mã số. Sản phẩm đổi mã thành lời thường ở một bảng chung.
 - Hai việc liền nhau của một kênh cách nhau ít nhất 1 giây. Dịch vụ hỏi mỗi giây khi thấy `busy`:
