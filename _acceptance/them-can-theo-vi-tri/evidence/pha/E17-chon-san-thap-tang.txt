@@ -1,6 +1,7 @@
 case: E17-chon-san-thap-tang
 broken: the first unit of a low-rise code without its project is chosen
 files: src/modules/listings/ui/record-parts/draft-suggest.ts
+measured: afd36c2d1c2108b6d6f34f23d6e1b7817b7d8adc0b8c160998906ca2d2ce58d3
 command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-2 · codes on the real door --project=1440 --reporter=list
 exit: 1
 pinned: chosen without being asked

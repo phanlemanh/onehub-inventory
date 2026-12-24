@@ -80,6 +80,7 @@ import {
   keptCellsOf,
   markTable,
   statusColumnOf,
+  withoutDealtOnSale,
   writtenValueOf,
   type MarkedTable,
   type RowOutcome,
@@ -165,6 +166,14 @@ const unitAt = (t: MarkedTable) =>
   t.columns.find((c) => c.target && "standard" in c.target && c.target.standard === "unitCode")
     ?.index ?? -1;
 
+/**
+ * The company's layer as every step of an import reads it (row NT-S): the save must cut a cell by the same spellings as
+ * the preview, or a note the preview promised is lost. The only reading of the layer in this file.
+ */
+async function importLayer(run: RunAs) {
+  return withoutDealtOnSale(await readLayer(run));
+}
+
 /** What the server knows for the marks: the layer, every unit code looked up, the units already listed. */
 async function context(
   c: Queryable,
@@ -173,7 +182,7 @@ async function context(
   { columns, about, pinned }: MarkedBy = {},
 ) {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const probe = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set(), columns },
@@ -326,7 +335,7 @@ export async function columnsForSuggest(
   choices: Choices,
 ): Promise<{ columns: ColumnMatch[]; layer: LayerView }> {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const marked = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set() },
@@ -623,7 +632,7 @@ export async function writeBatch(
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
   // Row NT-C3: where the rows' notes go, by the layer the batch was marked with, before the last batch learns anything.
-  const batchLayer = await readLayer(runAs);
+  const batchLayer = await importLayer(runAs);
   const home = noteHomeOf(batchLayer, marked.columns);
   const learned = run.learned;
   const kept: Kept[] = [];
@@ -1131,7 +1140,7 @@ async function learnAtEnd(
   // (row NT-B, E7 on the real-shaped file).
   // The values are written in one statement, each listing's new fields merged at once: one update a cell made the last
   // batch of a 1,515-row file with five new fields thousands of round trips long.
-  const cellLayer = await readLayer(run);
+  const cellLayer = await importLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
   // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
   // The rule reads the layer the preview read (`file.layer`, as writeFileNotes does): the layer read after this import

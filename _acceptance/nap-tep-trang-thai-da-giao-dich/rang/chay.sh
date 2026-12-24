@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record nap-tep-trang-thai-da-giao-dich (row NT-S), one per eval, run from the repository root.
 # Usage: bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh <E-id | anh>
-# E2, E4, E5, E6, E7, E8, E13 and `anh` need this record's lane first: make db-up DB_LANE=c DB_PORT=5581.
+# E2, E4, E5, E6, E7, E8, E13, E14 and `anh` need this record's lane first: make db-up DB_LANE=c DB_PORT=5581.
 # Never two of them at once on a new Postgres: both create the shared roles, and one dies of a duplicate key.
 # No command calls the real API. The red direction of each: rang/hai-chieu.mjs.
 set -euo pipefail
@@ -112,6 +112,11 @@ case "${1:-}" in
     ;;
   E9) NODE_OPTIONS=--conditions=react-server npx tsx "$RECORD/do/dem-nts.ts" ;;
   E13) vdb "AC-7 · one reason, in one order" ;;
+  E14)
+    need "$UNIT"
+    vt "$UNIT" -t "AC-4 · the dictionary never puts a dealt word on sale"
+    vdb "AC-4 · the notes written are the notes of the preview"
+    ;;
   # E10's frames: four states, two widths each, light and dark. Red when one is missing or older than this run.
   anh)
     need "$SPEC"

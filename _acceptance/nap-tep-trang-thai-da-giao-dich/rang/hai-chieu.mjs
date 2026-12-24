@@ -108,7 +108,7 @@ const PAIRS = [
     eval: "E5",
     name: "từ điển đưa chữ đã giao dịch lên Đang bán",
     red: "a dealt unit can be sent",
-    edits: [[`${IMPORTS}/table.ts`, "layer: withoutDealtOnSale(given.layer)", "layer: given.layer"]],
+    edits: [[`${IMPORTS}/table.ts`, "a.value === \"Active\" && saysDealt(a.raw)", "a.value === \"Active\" && false && saysDealt(a.raw)"]],
   },
   {
     eval: "E6",
@@ -165,6 +165,21 @@ const PAIRS = [
     name: "đề xuất đè lý do của tệp và của người",
     red: "the sale proposal took the reason",
     edits: [[`${IMPORTS}/table.ts`, "rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer)?.reason : undefined", "undefined : undefined"]],
+  },
+  {
+    eval: "E14",
+    name: "lượt lưu đọc từ điển chưa lọc",
+    red: "a note is not the one the preview promised",
+    edits: [
+      [`${IMPORTS}/store.ts`, "  return withoutDealtOnSale(await readLayer(run));", "  return await readLayer(run);"],
+      ["tests/nap-tep-trang-thai-da-giao-dich.test.tsx", 'it("every step of an import reads', 'it.skip("every step of an import reads'],
+    ],
+  },
+  {
+    eval: "E14",
+    name: "một bước đọc từ điển ở chỗ khác",
+    red: "a step of the import reads the dictionary unfiltered",
+    edits: [[`${IMPORTS}/store.ts`, "const cellLayer = await importLayer(run);", "const cellLayer = await readLayer(run);"]],
   },
 ];
 

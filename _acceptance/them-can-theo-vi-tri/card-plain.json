@@ -45,7 +45,7 @@
   },
   {
    "id": "OOS-1",
-   "p": "Chưa hỏi một lần cho cả mẻ khi dán nhiều dòng; tách thành hàng riêng nếu anh nhận Hỏi-3."
+   "p": "Chưa hỏi một lần cho cả mẻ khi dán nhiều dòng; việc này đã tách thành hàng riêng."
   },
   {
    "id": "OOS-2",
@@ -72,7 +72,7 @@
    "p": "Chưa đọc mã căn không theo khuôn dãy-số."
   }
  ],
- "scope_plain": "Bảy việc để lại, trong đó việc đầu tuỳ câu trả lời Hỏi-3.",
+ "scope_plain": "Bảy việc để lại như anh đã duyệt; việc dán nhiều dòng hỏi một lần đã tách thành hàng riêng.",
  "coverage_plain": [
   {
    "i": 0,
@@ -196,5 +196,6 @@
    "i": 23,
    "p": "Phép đo trên trình duyệt chưa chứng được rằng nó biết đỏ. Đã thêm chiều đỏ và đếm đủ ảnh."
   }
- ]
+ ],
+ "analyst_plain": "Hai phép kiểm khuôn màn (E13, E14) đạt cả trên bản cũ: chúng canh cho màn không lệch khuôn, không chứng minh tính năng mới. Mười sáu phép kiểm còn lại viết riêng cho hàng này nên không chạy được trên bản cũ."
 }

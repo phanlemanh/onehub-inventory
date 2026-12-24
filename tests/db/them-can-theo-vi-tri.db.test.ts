@@ -251,8 +251,10 @@ async function open(suffix: string) {
     expect(r.status, JSON.stringify(question)).toBe(200);
     return r.body as T;
   };
-  const add = async (body: unknown, who: Person, company = w.A) =>
-    adding.add(req(`${ORIGIN}/api/v1/listings`, "POST", body, await cookie(who, company)));
+  const add = async (body: unknown, who: Person | null, company = w.A) =>
+    adding.add(
+      req(`${ORIGIN}/api/v1/listings`, "POST", body, who ? await cookie(who, company) : undefined),
+    );
   const count = async (sql: string, values: unknown[] = []) =>
     Number((await o.query<{ n: string }>(`select count(*) as n from ${sql}`, values)).rows[0]!.n);
   /** What an add may leave behind, counted straight from the tables. */
@@ -332,6 +334,18 @@ async function unitIn(
   );
   return upi;
 }
+
+/** The catalog's own code of a unit it already has. */
+const codeOfUnit = (
+  e: Awaited<ReturnType<typeof open>>,
+  project: string,
+  upi: string,
+  code: string,
+) =>
+  e.w.db.owner.query(
+    "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'test')",
+    [e.keyOf(upi), `${project}/${code}`],
+  );
 
 /** One unit as the tables below write it: its project's name, and the code of its place. */
 const said = (u: FoundUnit): string =>
@@ -745,7 +759,7 @@ describe("AC-5 · a unit made from its place", () => {
     return { status: r.status, body: (await r.json()) as Record<string, unknown> };
   };
 
-  it("eleven typed places, each on its own unit or refused", async () => {
+  it("sixteen typed places, each on its own unit or refused", async () => {
     const e = await open("cua_them");
     let ran = 0;
     // 1-3: a code that reads as the place, one that does not, and a place without a tower.
@@ -825,11 +839,94 @@ describe("AC-5 · a unit made from its place", () => {
       }),
     ).toMatchObject({ status: 400, body: { why: "price" } });
     ran += 1;
-    expect(ran).toBe(11);
+    // 12-15: the code is a unit's of another project: an apartment's, a low-rise one's, one the company gave, and once
+    // more an apartment's, for a project the company makes with the add. The place said is free, so a unit is made there.
+    await codeOfUnit(e, STAR.slug, upiOf(STAR.slug, "S1.05", "1260"), "S1.05-1260");
+    await codeOfUnit(e, STAR.slug, upiOf(STAR.slug, "S1.05", "0701"), "S1.05-0701");
+    await unitIn(e, STAR.slug, "LK07-03", { row: "LK07", number: "03" });
+    const inIsle = { subdivisionKey: ISLE.slug };
+    const inCloud = { subdivisionKey: CLOUD.slug };
+    // The company gave its own code to a unit of the second project.
+    expect(await e.found({ code: OWN_CODE })).toMatchObject({
+      lowRise: [{ upi: upiOf(ISLE.slug, "LK01", "05") }],
+    });
+    for (const [code, tower, number, project, slug] of [
+      ["S1.05-1260", "S1.05", "1260", inIsle, ISLE.slug],
+      ["LK07-03", "LK07", "03", inIsle, ISLE.slug],
+      [OWN_CODE, "RIENG", "05", inCloud, CLOUD.slug],
+      ["S1.05-0701", "S1.05", "0701", { newSubdivisionName: "[MAU] Khu Mới" }, null],
+    ] as const) {
+      const before = await e.left();
+      const r = await e.add(typedAt(code, tower, number, project), "LA");
+      const answer = (await r.json()) as { id: string };
+      expect(
+        { status: r.status, answer },
+        "a code of another project refuses the place",
+      ).toMatchObject({ status: 201 });
+      expect(await e.unitOf(answer.id)).toEqual([code, slug, tower, number]);
+      expect(await e.left()).toEqual({
+        listings: before.listings + 1,
+        waiting: before.waiting + 1,
+        projects: before.projects + (slug === null ? 1 : 0),
+      });
+      ran += 1;
+    }
+    // 16: the code is a unit's that waits in another project, matched to its catalog: a company has one waiting unit for a
+    // code, so the refusal names that project (AC-5).
+    expect(await refused(e, typedAt("S1.06-1260", "S1.06", "1260", inCloud))).toMatchObject({
+      status: 400,
+      body: { why: "project-other", message: expect.stringContaining(STAR.name) as string },
+    });
+    ran += 1;
+    expect(ran).toBe(16);
     // The check can fail: without the look-up, a spelling of a catalog place makes a waiting unit beside it.
     expect(() => expectOneUnit(["Goc 1", STAR.slug, "Toà S1.05", "0701"], 1, S0701)).toThrow(
       "a waiting twin of a catalog unit",
     );
+  });
+
+  it("the code alone, with no project said, still refuses a code the catalog has", async () => {
+    const e = await open("ma_tran");
+    await codeOfUnit(e, STAR.slug, upiOf(STAR.slug, "S1.05", "1260"), "S1.05-1260");
+    expect(await refused(e, { unit: { code: "S1.05-1260" } })).toMatchObject({
+      status: 400,
+      body: { why: "unit-in-catalog" },
+    });
+    expect(await added(e, { unit: { code: "S1.05-1261" } })).toEqual([
+      "S1.05-1261",
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("one code made in two projects at once, a unit's of a third: one is made, the other hears where it waits", async () => {
+    const e = await open("cung_ma_hai_du_an");
+    await codeOfUnit(e, STAR.slug, upiOf(STAR.slug, "S1.05", "1260"), "S1.05-1260");
+    await Promise.all([e.cookie("LA", e.w.A), e.cookie("X", e.w.A)]);
+    const before = await e.left();
+    const answers = await Promise.all(
+      (
+        [
+          ["LA", ISLE.slug],
+          ["X", CLOUD.slug],
+        ] as const
+      ).map(async ([who, slug]) => {
+        const r = await e.add(
+          typedAt("S1.05-1260", "S1.05", "1260", { subdivisionKey: slug }),
+          who,
+        );
+        return { status: r.status, body: (await r.json()) as Record<string, unknown> };
+      }),
+    );
+    const [lost] = answers.filter((a) => a.status !== 201);
+    expect(
+      answers.map((a) => a.status).sort(),
+      "a code of another project refuses the place",
+    ).toEqual([201, 400]);
+    expect(lost!.body).toMatchObject({ why: "project-other" });
+    const after = await e.left();
+    expect([after.listings - before.listings, after.waiting - before.waiting]).toEqual([1, 1]);
   });
 
   it("a place without a tower typed twice is one unit; a unit matched to the catalog is its catalog unit", async () => {
@@ -1264,6 +1361,10 @@ describe("AC-7 · an open unit is refused", () => {
     const mine = await e.listed(e.w.A, at("M1", "0102"), "LA");
     const nobody = await e.listed(e.w.A, at("M1", "0103"), null);
     const byPlace = await e.listed(e.w.A, { pending: e.standing }, "TL");
+    // Two waiting units at one place: one of the project, free, and one with no project yet that is on offer.
+    await e.waiting(e.w.A, "S1.05-1777", { building: "S1.05", unit: "1777", catalog: STAR.slug });
+    const offered = await e.waiting(e.w.A, "MAU-X", { building: "S1.05", unit: "1777" });
+    const beside = await e.listed(e.w.A, { pending: offered }, "TL");
     const CASES = [
       ["somebody else's", { unit: at("M1", "0101") }, lead, { name: "[Tên] TL", self: false }],
       ["the person's own", { unit: at("M1", "0102") }, mine, { name: "[Tên] LA", self: true }],
@@ -1272,6 +1373,12 @@ describe("AC-7 · an open unit is refused", () => {
         "a place typed by hand",
         typedAt("S1.05-1502", "S1.05", "1502", inStar),
         byPlace,
+        { name: "[Tên] TL", self: false },
+      ],
+      [
+        "one with no project yet, where another waiting unit stands",
+        typedAt("MAU-X", "S1.05", "1777", inStar),
+        beside,
         { name: "[Tên] TL", self: false },
       ],
     ] as const;
@@ -1292,8 +1399,151 @@ describe("AC-7 · an open unit is refused", () => {
     );
     expect((await e.add({ unit: at("M1", "0104") }, "LA")).status).toBe(201);
     ran += 1;
-    expect(ran).toBe(5);
+    expect(ran).toBe(6);
   });
+
+  it("who stands there by the unit with the typed code, its project and its listing: never a second one", async () => {
+    const e = await open("bang_hai_can");
+    type Standing = "nobody" | "a catalog unit" | "a waiting unit";
+    /** Where the waiting unit with the typed code says it is; «itself» is the unit that stands there. */
+    type Carrier = "no" | "itself" | "here" | "away" | "silent";
+    type Of = "none" | "this" | "another";
+    interface Case {
+      standing: Standing;
+      standingOpen: boolean;
+      carrier: Carrier;
+      of: Of;
+      carrierOpen: boolean;
+      carrierFirst: boolean;
+    }
+    const YES_NO = [false, true];
+    const cases: Case[] = [];
+    for (const standing of ["nobody", "a catalog unit", "a waiting unit"] as const)
+      for (const standingOpen of standing === "nobody" ? [false] : YES_NO) {
+        const base = { standing, standingOpen, carrierOpen: false, carrierFirst: false };
+        cases.push({ ...base, carrier: "no", of: "none" });
+        // One unit under two names never has two open listings: the database refuses the second.
+        if (standing !== "nobody") cases.push({ ...base, carrier: "itself", of: "this" });
+        if (standing === "a catalog unit" && !standingOpen)
+          cases.push({ ...base, carrier: "itself", of: "this", carrierOpen: true });
+        for (const carrier of ["here", "away", "silent"] as const)
+          for (const of of ["none", "this", "another"] as const)
+            for (const carrierOpen of YES_NO)
+              for (const carrierFirst of standing === "a waiting unit" ? YES_NO : [false])
+                cases.push({ ...base, carrier, of, carrierOpen, carrierFirst });
+      }
+    /**
+     * Written from the rules, not from the door. The unit with the typed code is the unit meant while neither its project
+     * nor its place says otherwise (AC-5): on offer, it refuses the add whoever stands there (AC-7), as the unit standing
+     * there does. Two units of the project at one place are the person's to choose between.
+     */
+    const wanted = (c: Case): string => {
+      const meant =
+        c.carrier === "itself" || (["here", "silent"].includes(c.carrier) && c.of !== "another");
+      if (c.standing === "nobody") {
+        if (c.carrier === "no") return "201 a new unit";
+        if (c.of === "another") return "400 project-other";
+        if (!meant) return "400 taken";
+        return c.carrierOpen ? "409 the unit of the code" : "201 the unit of the code";
+      }
+      if (c.carrier === "here" && c.of === "this") return "400 place-several";
+      if (meant && c.carrierOpen) return "409 the unit of the code";
+      return c.standingOpen ? "409 the unit there" : "201 the unit there";
+    };
+    const letters = (n: number) =>
+      [...String(n)].map((d) => String.fromCharCode(97 + Number(d))).join("");
+    const got: Record<string, string> = {};
+    const want: Record<string, string> = {};
+    let number = 0;
+    for (const c of cases) {
+      number += 1;
+      const tower = `Q${number}`;
+      const code = `Căn quen ${letters(number)}`;
+      const name = JSON.stringify(c);
+      let there: { upi: string } | { pending: string } | null = null;
+      let carrier: string | null = null;
+      const makeCarrier = async () => {
+        if (c.carrier === "no" || c.carrier === "itself") return;
+        const at = { here: [tower, "01"], away: [tower, "02"], silent: [] }[c.carrier];
+        carrier = await e.waiting(e.w.A, code, {
+          ...(at[0] ? { building: at[0], unit: at[1]! } : {}),
+          ...(c.of === "none" ? {} : { catalog: c.of === "this" ? STAR.slug : ISLE.slug }),
+        });
+      };
+      if (c.carrierFirst) await makeCarrier();
+      if (c.standing === "a catalog unit") {
+        const upi = await unitIn(e, STAR.slug, `${tower}-01`, { row: tower, number: "01" });
+        there = { upi };
+        if (c.carrier === "itself") {
+          const { rows } = await e.w.db.owner.query<{ unit_key: string }>(
+            "select unit_key from catalog_units where upi = $1",
+            [upi],
+          );
+          carrier = await e.waiting(e.w.A, code, {
+            catalog: STAR.slug,
+            unitKey: rows[0]!.unit_key,
+          });
+        }
+      } else if (c.standing === "a waiting unit") {
+        const id = await e.waiting(e.w.A, c.carrier === "itself" ? code : `${tower}-01`, {
+          building: tower,
+          unit: "01",
+          catalog: STAR.slug,
+        });
+        there = { pending: id };
+      }
+      if (!c.carrierFirst) await makeCarrier();
+      const openThere = c.standingOpen ? await e.listed(e.w.A, there!, "TL") : null;
+      const openCarrier = c.carrierOpen ? await e.listed(e.w.A, { pending: carrier! }, "TL") : null;
+      const before = await e.left();
+      const r = await e.add(typedAt(code, tower, "01", inStar), "LA");
+      const body = (await r.json()) as Record<string, unknown>;
+      const after = await e.left();
+      const wrote = after.listings - before.listings;
+      expect([name, wrote], "the answer does not say what was written").toEqual([
+        name,
+        r.status === 201 ? 1 : 0,
+      ]);
+      const on = async () => {
+        const { rows } = await e.w.db.owner.query<{ upi: string | null; pending: string | null }>(
+          `select (select upi from listing_units where listing_id = $1) as upi,
+                  (select pending_unit_id::text from listing_pending_units where listing_id = $1) as pending`,
+          [body["id"]],
+        );
+        const { upi, pending } = rows[0]!;
+        if (there && ("upi" in there ? there.upi === upi : there.pending === pending))
+          return "the unit there";
+        return pending !== null && pending === carrier ? "the unit of the code" : "a new unit";
+      };
+      const said =
+        r.status === 201
+          ? await on()
+          : r.status === 409
+            ? body["listingId"] === openCarrier
+              ? "the unit of the code"
+              : body["listingId"] === openThere
+                ? "the unit there"
+                : "no listing of these"
+            : String(body["why"]);
+      got[name] = `${r.status} ${said}`;
+      want[name] = wanted(c);
+      // A refusal leaves the unit of the code as it was: it takes no project by the way.
+      if (carrier && r.status !== 201) {
+        const kept = await e.count(
+          "company_pending_units where id = $1::uuid and subdivision_key is not distinct from $2",
+          [carrier, { none: null, this: STAR.slug, another: ISLE.slug }[c.of]],
+        );
+        expect([name, kept], "a refused add changed a unit").toEqual([name, 1]);
+      }
+    }
+    const written = cases.filter((c) => {
+      const [is, should] = [got[JSON.stringify(c)]!, want[JSON.stringify(c)]!];
+      return is.startsWith("201") && should.startsWith("409");
+    });
+    expect(written, "a second open listing").toEqual([]);
+    expect(got).toEqual(want);
+    expect(Object.keys(got)).toHaveLength(136);
+  }, 240_000);
 });
 
 // ---- E9 --------------------------------------------------------------------------------------------------------------
@@ -1321,9 +1571,14 @@ describe("AC-9 · who may search, and what never comes", () => {
   it("company A finds its four own things in every form of the question; company B never does", async () => {
     const e = await open("hai_san");
     const listing = await e.listed(e.w.A, { upi: upiOf(STAR.slug, "S1.05", "0701") }, "LA");
-    const mine = [e.standing, e.inMade, e.made, MADE, OWN_CODE, listing, "[Tên] LA", "Căn góc"];
+    // «LK09» is a tower no catalog has: only A's waiting unit names it.
+    const mine = [
+      ...[e.standing, e.inMade, e.made, MADE, OWN_CODE, listing],
+      ...["[Tên] LA", "Căn góc", "LK09"],
+    ];
     const QUESTIONS: readonly [Record<string, string>, seen: string[]][] = [
       [{ code: "LK09-03" }, [e.inMade, MADE]],
+      // The unit itself is the shared catalog's: that B gets none for A's code is the check under the table.
       [{ code: OWN_CODE }, [upiOf(ISLE.slug, "LK01", "05")]],
       [{ text: "khu san" }, [e.made, e.inMade]],
       [{ text: "s1.05" }, [e.standing, listing, "[Tên] LA"]],
@@ -1345,6 +1600,7 @@ describe("AC-9 · who may search, and what never comes", () => {
         [...r.units, ...r.near, ...(r.lowRise ?? [])],
         "another company's code answers",
       ).toEqual([]);
+    let caught = 0;
     for (const [question, things] of QUESTIONS) {
       const a = await e.found(question);
       for (const thing of things) expect(answered(a), JSON.stringify(question)).toContain(thing);
@@ -1355,10 +1611,14 @@ describe("AC-9 · who may search, and what never comes", () => {
         expectNoUnit(b as UnitSearch);
         expect(() => expectNoUnit(a as UnitSearch)).toThrow("another company's code answers");
       }
-      // The check can fail: A's own answer, handed to B, is caught.
-      if (things.some((t) => mine.includes(t)))
-        expect(() => expectUnseen(a, "a leak")).toThrow("another company is seen");
+      // The check can fail, for every question: A's own answer, handed to B, is caught by one of the two.
+      expect(() => {
+        expectUnseen(a, "a leak");
+        if (question["code"]) expectNoUnit(a as UnitSearch);
+      }, JSON.stringify(question)).toThrow(/another company('s code answers| is seen)/);
+      caught += 1;
     }
+    expect(caught).toBe(7);
     // The shared catalog is still there for B.
     expect((await e.found<PlaceSearch>({ text: "s1.06" }, "Y", e.w.B)).units).toHaveLength(1);
   });
@@ -1366,6 +1626,24 @@ describe("AC-9 · who may search, and what never comes", () => {
   it("no session, an empty text, one too long, two questions at once and no project are refused; an unknown project is empty", async () => {
     const e = await open("tu_choi");
     expect((await e.ask({ text: "sao" }, null)).status).toBe(401);
+    // The add door says no as clearly, and leaves nothing behind.
+    const before = await e.left();
+    const free = { unit: { upi: upiOf(CLOUD.slug, "M1", "0101") } };
+    expect((await e.add(free, null)).status).toBe(401);
+    for (const [body, why] of [
+      [typedAt("S9-0101", "S9", "0101", { subdivisionKey: "khong-co" }), "project-unknown"],
+      [
+        typedAt("S9-0101", "S9", "0101", { pendingSubdivisionId: crypto.randomUUID() }),
+        "project-unknown",
+      ],
+      [{ unit: { code: " " } }, undefined],
+      [{ unit: { code: "x".repeat(81) } }, undefined],
+    ] as const) {
+      const r = await e.add(body, "LA");
+      expect(r.status, JSON.stringify(body)).toBe(400);
+      expect(((await r.json()) as { why?: string }).why, JSON.stringify(body)).toBe(why);
+    }
+    expect(await e.left()).toEqual(before);
     for (const question of [
       {},
       { text: " " },
@@ -1391,6 +1669,23 @@ describe("AC-9 · who may search, and what never comes", () => {
     expect(keys(words)).toEqual(["buildings", "keepers", "more", "projects", "text", "units"]);
     const steps = await e.found<PlaceUnits>({ project: `catalog:${STAR.slug}`, building: "S1.05" });
     expect(keys(steps)).toEqual(["keepers", "units"]);
+    expect(keys(await e.found({ project: `catalog:${STAR.slug}` }))).toEqual(["buildings"]);
+    // By a code: one unit, one that needs its project, and a near one. The code itself may be said of a near unit.
+    const byCode = await Promise.all(
+      ["Căn góc", "LK01-05", "Căn gócx"].map((code) => e.found<UnitSearch>({ code })),
+    );
+    for (const r of byCode)
+      expect(
+        keys(r).filter((k) => !["code", "keepers", "lowRise", "near", "units"].includes(k)),
+        "a field nobody wrote down",
+      ).toEqual([]);
+    const coded = byCode.flatMap((r) => [...r.units, ...(r.lowRise ?? [])]);
+    expect(byCode.map((r) => [r.units.length, r.lowRise?.length ?? 0, r.near.length])).toEqual([
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ]);
+    const near = byCode.flatMap((r) => r.near);
     expect(Object.values(words.keepers).map(keys)).toEqual([["name", "self"]]);
     const UNIT = [
       "buildingName",
@@ -1405,8 +1700,8 @@ describe("AC-9 · who may search, and what never comes", () => {
       "upi",
     ];
     const WAITS = ["buildingText", "kind", "pendingId", "project", "rawCode", "unitText"];
-    for (const u of [...words.units, ...steps.units]) {
-      const known = u.kind === "unit" ? UNIT : [...WAITS, "propertySubType"];
+    for (const u of [...words.units, ...steps.units, ...coded, ...near]) {
+      const known = [...(u.kind === "unit" ? UNIT : [...WAITS, "propertySubType"]), "code"];
       expect(
         keys(u).filter((k) => !known.includes(k)),
         "a field nobody wrote down",

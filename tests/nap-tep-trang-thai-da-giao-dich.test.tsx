@@ -952,6 +952,24 @@ describe("AC-4 · the dictionary never puts a dealt word on sale", () => {
     );
     expect(pressed.cells[0]![1]!.value).toBe("Active");
   });
+
+  // The preview and the save cut a cell by the same spellings only when both read the layer through one function. The
+  // reread of older imports reads unit attributes alone, never the status column.
+  it("every step of an import reads the dictionary through the one function that leaves those out", () => {
+    const dir = "src/modules/imports";
+    const calls = readdirSync(dir)
+      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+      .flatMap((f) =>
+        readFileSync(`${dir}/${f}`, "utf8")
+          .split("\n")
+          .filter((line) => /\breadLayer\(/.test(line))
+          .map((line) => `${f}: ${line.trim()}`),
+      );
+    expect(calls, "a step of the import reads the dictionary unfiltered").toEqual([
+      "reread.ts: const layer: LayerView = await readLayer((fn) => fn(c));",
+      "store.ts: return withoutDealtOnSale(await readLayer(run));",
+    ]);
+  });
 });
 
 // ---- The screen ----
