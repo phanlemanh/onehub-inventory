@@ -2870,7 +2870,7 @@
         "db/**",
         "ontology/**"
       ],
-      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b. Hàng này chạy song song với ZL-6 và ZL-7, không chờ hai hàng ấy"
+      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b. Hàng này làm song song với ZL-6 và ZL-7, không chờ hai hàng ấy xong mới bắt đầu. Thứ tự vào nhánh chính hai cụm chốt cùng ngày (issue 243, 04:55): ZL-7 trước, hàng này sau; ZL-7 dùng migration 080–081, hàng này 082–084. ZL-7 chậm mà hàng này đã ký thì hai cụm bàn lại"
     },
     {
       "ma": "ZL-8",
