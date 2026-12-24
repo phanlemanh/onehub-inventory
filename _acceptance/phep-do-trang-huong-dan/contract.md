@@ -53,3 +53,5 @@ nguồn của tên nút. Mỗi ô có ít nhất một trang sai ở AC-1.
 
 - Nhánh dựng trên `thuc-don-cot-dong-han` vì cần trang đã viết lại. AC-2 so với nhánh chính, nên chỉ chấm sau khi hồ sơ kia đã gộp
   và nhánh này đã lấy nhánh chính về.
+- Thêm từ điển nhãn vào vùng tệp của E11 không làm hồ sơ `du-lieu-thu` phải ghim lại nhiều hơn: E14 của hồ sơ ấy vốn đã khai
+  `src/**` và từ điển nhãn.
