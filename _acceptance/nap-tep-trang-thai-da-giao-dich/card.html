@@ -30,22 +30,36 @@
 </style>
 <div class="gc"><div class="card">
 <div class="h"><div><div class="ft">NT-S · Nạp bảng hàng có căn đã cọc, đã bán hay đang thuê</div><div class="sub">Sau vòng chấm 4 · chưa mời ký</div></div><span class="chip coral">lỗi mất ghi chú</span></div>
-<div class="flag fred">Bảng máy ghi đạt, nhưng người soát tìm ra một lỗi làm mất chữ của người dùng. Luật chấm của kho (quyết định 0056) không cho lỗi mất dữ liệu đi tiếp nếu anh chưa quyết.</div>
-<h2 style="font-size:17px;margin:16px 0 8px">Lỗi là gì</h2>
-<p style="margin:0 0 8px">Chỉ gặp ở sàn từng dạy máy «Đã cọc» là Đang bán, khi cột «Ghi chú» của tệp được tạo thành cột mới. Bản xem trước và bản lưu thật không khớp nhau:</p>
-<table class="ngoai"><thead><tr><th style="width:auto">Ô trong tệp</th><th>Xem trước hứa</th><th>Lưu thật</th></tr></thead><tbody>
-<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đang bán, đã cọc, view sông</td><td data-cot="Xem trước hứa">ghi chú «đã cọc, view sông»</td><td data-cot="Lưu thật"><b>trống</b>; «view sông» cũng không có trong lịch sử căn</td></tr>
-<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đang bán, Đã cọc</td><td data-cot="Xem trước hứa">ghi chú «Đã cọc»</td><td data-cot="Lưu thật"><b>trống</b>; lịch sử căn còn chữ</td></tr>
-<tr><td data-cot="Ô trong tệp" style="white-space:normal;width:auto">Đã cọc, view sông</td><td data-cot="Xem trước hứa">hỏi lại, không có ghi chú</td><td data-cot="Lưu thật">tự thêm ghi chú «view sông»</td></tr></tbody></table>
-<p style="margin:0 0 8px">Lỗi do chính hàng này tạo ra: trước nó, hai ô đầu được hỏi lại và không mất chữ. Lỗi có từ vòng 1, ba vòng trước không bắt được. Đã dựng lại trên cơ sở dữ liệu thật.</p>
-<h2 style="font-size:17px;margin:16px 0 8px">Vòng 4 cho thấy gì</h2>
-<ul style="padding-left:20px;margin:0 0 8px"><li>13 phép đo và 3 bộ kiểm chung đều xanh, không tiêu chí nào trượt.</li><li>Còn một lỗi nhỏ trên màn: dòng «Đang bán» vừa trả lời câu đối chiếu có thể hiện nhầm hộp «Cần lý do ngừng».</li><li>Bốn mục còn lại là một trang tài liệu thiếu và ba bài kiểm chưa đủ chặt.</li></ul>
+<div class="flag fred" style="display:block">Máy ghi vòng 4 đạt, nhưng vòng này không đạt. Người soát tìm ra một lỗi làm mất chữ của người dùng, và luật chấm của kho (quyết định 0056) không cho lỗi mất dữ liệu đi tiếp nếu anh chưa quyết.</div>
+<p style="margin:0 0 8px"><b>Lần trước anh cho NT-S đúng một vòng nữa, là vòng 4. Vòng 5 cần anh cho lại.</b></p>
 <div class="lab">👉 Việc của anh: chọn một lối</div>
-<div class="grp gdo"><p class="li"><b>Lối 1 (máy khuyên): sửa rồi chấm thêm một vòng, vòng 5.</b> Khoảng 65 phút Mac Studio cho vòng chấm, chưa kể lượt thử trước đó. Sửa thử ở bản tạm: một chỗ, 15 ca của hàng đều xanh; các bộ khác chưa chạy. Trước vòng 5, máy soát mọi chỗ bước lưu đọc cách viết riêng của sàn, thêm bài so ghi chú xem trước với ghi chú đã lưu, và sửa luôn lỗi nhỏ trên màn.</p></div>
-<div class="grp gnot"><p class="li"><b>Lối 2: chấp nhận lỗi, đi tiếp tới thẻ ký, sửa ở một hàng riêng.</b> Không tốn vòng chấm. Giá: tới khi hàng kia xong, sàn từng dạy câu ấy mất ghi chú mà không được báo.</p>
-<p class="li"><b>Lối 3: dừng hàng, giữ nhánh và hồ sơ.</b> Tệp có căn đã cọc, đã bán vẫn nạp như hiện nay; quay lại được.</p></div>
-<p style="margin:8px 0 0"><b>Vì sao khuyên lối 1:</b> chỗ sửa nhỏ và đã rõ nguyên nhân. NT-S đứng cuối thứ tự gộp, nên thêm một vòng không giữ chân hàng nào.</p>
-<h2 style="font-size:17px;margin:16px 0 8px">Đã chấm bốn vòng, trần của kho là ba</h2>
-<ul style="padding-left:20px;margin:0 0 8px"><li><b>Vòng 1 và 2:</b> tên người lọt vào lịch sử căn. Đã hết sau lối A anh duyệt.</li><li><b>Vòng 3:</b> một phép đo đỏ và ba lỗi sản phẩm. Vòng 4 không còn thấy.</li><li><b>Vòng 4:</b> lỗi ghi chú ở trên.</li></ul>
+<div class="grp gdo"><p class="li"><b>Lối 1 (máy khuyên): dùng bản sửa, chấm thêm một vòng, vòng 5.</b></p>
+<p class="li"><b>Người dùng:</b> ghi chú lưu đúng như bản xem trước.</p>
+<p class="li"><b>Bản sửa:</b> 14 dòng thêm, 5 dòng bỏ, ở hai tệp <code>store.ts</code> và <code>table.ts</code>. Đã soát cả năm chỗ mã nạp tệp đọc cách viết riêng của sàn: một chỗ gây lỗi; bốn chỗ của việc nạp nay đọc chung một cửa, chỗ thứ năm không đọc trạng thái.</p>
+<p class="li"><b>Thử ở bản riêng:</b> lượt thử trọn sáng nay xanh hết, trên mã đã ghép nhánh chính mới nhất: 15.082 bài của bộ kiểm chung, 2.599 bài trình duyệt và mọi phép đo của NT-S. Bài kiểm mới đỏ khi chưa sửa, xanh khi đã sửa. Đây là lượt thử, chưa phải vòng chấm.</p>
+<p class="li"><b>Giá:</b> khoảng 65 phút Mac Studio.</p>
+<p class="li"><b>Mốc 25/12:</b> còn kịp nếu anh chọn trong sáng nay, vòng 5 đạt ngay, và ba hàng đứng trước (DT-6, NT-H, NT-J) vào nhánh chính trước sáng 25/12. Mỗi hàng ấy cần khoảng 3 giờ từ lúc ghim tới lúc gộp, và DT-6 đang chờ chữ ký anh.</p></div>
+<div class="grp gnot"><p class="li"><b>Lối 2: chấp nhận lỗi, đi tiếp tới thẻ ký, sửa ở một hàng riêng.</b></p>
+<p class="li"><b>Người dùng:</b> vẫn mất ghi chú mà không được báo, tới khi hàng kia xong. Chữ như «view sông» không còn ở đâu trong phần mềm; chỉ lấy lại được nếu người dùng còn tệp gốc và biết mà tìm.</p>
+<p class="li"><b>Giá:</b> không tốn vòng chấm nào bây giờ. <b>Mốc 25/12:</b> như lối 1, nhưng bớt một vòng chấm.</p></div>
+<div class="grp gnot"><p class="li"><b>Lối 3: dừng hàng, giữ nhánh và hồ sơ.</b></p>
+<p class="li"><b>Người dùng:</b> nạp tệp như hiện nay, chưa có phần trả lời theo nhóm và chữ gốc trong lịch sử; không gặp lỗi này. <b>Mốc 25/12:</b> không kịp, mốc không có NT-S.</p></div>
+<p style="margin:8px 0 0"><b>Vì sao khuyên lối 1:</b> chỗ sửa nhỏ, đã rõ nguyên nhân, có bài kiểm đỏ khi chưa sửa và xanh khi đã sửa. NT-S đứng cuối thứ tự gộp nên không giữ chân hàng nào.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Lỗi gặp khi nào</h2>
+<ol style="padding-left:20px;margin:0 0 8px"><li>Trước đây, khi nạp tệp, người của sàn bấm «Đang bán» cho chữ «Đã cọc». Máy tự nhớ câu ấy. Thêm tay ở Cài đặt cũng vậy.</li>
+<li>Sàn nạp tệp đầu tiên có cột «Ghi chú». Máy tự tạo cột ấy, không ai phải bấm gì.</li>
+<li>Ô trạng thái trong tệp ghi nhiều thứ một lúc, như ba dòng dưới đây.</li></ol>
+<table class="ngoai"><thead><tr><th style="width:auto">Ô trạng thái trong tệp</th><th>Xem trước hứa</th><th>Lưu thật</th></tr></thead><tbody>
+<tr><td data-cot="Ô trạng thái trong tệp" style="white-space:normal;width:auto">Đang bán, đã cọc, view sông</td><td data-cot="Xem trước hứa">ghi chú «đã cọc, view sông»</td><td data-cot="Lưu thật"><b>trống</b>; chữ «view sông» mất hẳn</td></tr>
+<tr><td data-cot="Ô trạng thái trong tệp" style="white-space:normal;width:auto">Đang bán, Đã cọc</td><td data-cot="Xem trước hứa">ghi chú «Đã cọc»</td><td data-cot="Lưu thật"><b>trống</b>; chữ còn ở lịch sử căn</td></tr>
+<tr><td data-cot="Ô trạng thái trong tệp" style="white-space:normal;width:auto">Đã cọc, view sông</td><td data-cot="Xem trước hứa">hỏi lại, không có ghi chú</td><td data-cot="Lưu thật">tự thêm ghi chú «view sông»</td></tr></tbody></table>
+<p style="margin:0 0 8px">Chỉ xảy ra ở tệp đầu tiên có cột «Ghi chú»; từ tệp thứ hai không còn gặp. Chữ mất vẫn còn trong tệp gốc trên máy người nạp; phần mềm không giữ tệp ấy. Nhánh chính hiện nay không có lỗi này: NT-S tạo ra nó.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Vì sao ba vòng trước không thấy</h2>
+<p style="margin:0 0 8px">Các bài đo của hàng chỉ so trạng thái và lịch sử căn, không bài nào so ghi chú đã hứa với ghi chú đã lưu. Bản sửa thêm đúng bài ấy: chín kiểu ô, hai lượt ghi, hai tệp nối nhau.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Năm mục khác của vòng 4, không mất dữ liệu</h2>
+<ul style="padding-left:20px;margin:0 0 8px"><li>Một lỗi nhỏ trên màn: dòng «Đang bán» vừa trả lời câu đối chiếu có thể hiện nhầm hộp «Cần lý do ngừng».</li><li>Một trang tài liệu thiếu, và ba bài kiểm chưa đủ chặt.</li></ul>
+<p style="margin:0 0 8px">Tôi không sửa các mục này trong lối 1. Chúng vào thẻ ký để anh quyết từng mục.</p>
+<h2 style="font-size:17px;margin:16px 0 8px">Bốn vòng đã chấm</h2>
+<ul style="padding-left:20px;margin:0 0 8px"><li><b>Vòng 1 và 2:</b> tên người lọt vào lịch sử căn. Đã hết sau lối A anh duyệt.</li><li><b>Vòng 3:</b> một phép đo đỏ và ba lỗi sản phẩm. Vòng 4 không còn thấy.</li><li><b>Vòng 4:</b> 13 phép đo và 3 bộ kiểm chung đều xanh; còn lỗi ghi chú ở trên.</li></ul>
 <div class="foot" style="display:block"><p style="margin:0 0 8px">Chưa có gì được quyết cho tới khi anh gửi. Lối 1 không ký thay anh: vòng 5 đạt thì anh vẫn nhận thẻ bằng chứng.</p><pre style="white-space:pre-wrap;margin:0">NT-S, lối ra sau vòng 4: lối ___</pre></div>
 </div></div>
