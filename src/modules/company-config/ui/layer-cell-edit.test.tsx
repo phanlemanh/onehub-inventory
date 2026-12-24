@@ -39,7 +39,7 @@ const LAYER: CompanyLayer = {
     },
   ],
   templates: [{ id: "t1", name: "Sheet tuần", signature: ["ma can", "gia"], columns: [] }],
-  projects: [],
+  pendingProjects: [],
 };
 
 /** One row of each part, as the screen's grid shows it. */

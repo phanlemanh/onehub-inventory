@@ -293,7 +293,7 @@ describe("E2 · đọc được mã", () => {
       "kiem-nhanh-ten-mien ĐỎ",
     ]);
     expect(new Set(lines).size).toBe(lines.length);
-    expect(steps).toHaveLength(11);
+    expect(steps).toHaveLength(12);
   });
 });
 
