@@ -7,7 +7,7 @@ risk_tier: T2
 surfaces: [ui]
 screens: [nhap-tep]
 design_doc: docs/superpowers/specs/2026-12-22-nap-tep-loi-excel-moi-design.md
-status: verified
+status: signed-off
 approved_by: Manh Phan
 approved_at: 2026-12-22
 ---
@@ -86,3 +86,8 @@ Hàng này không đổi vai nào vào màn nào.
 - Ngoài-1 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Khi Toà hoặc Tầng là ô lỗi mà ô Căn để trống, màn Xem trước báo số ô giữ chữ gốc nhiều hơn một ô cho mỗi dòng như vậy so với bản ghi sau khi Áp. — `src/modules/imports/compose.ts`
 - Ngoài-2 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Màn Xem trước có thể báo số ô giữ chữ gốc dư so với bản ghi lần nạp khi Toà hoặc Tầng bị lỗi mà ô Căn để trống. — `src/modules/imports/compose.ts`
 - Ngoài-4 (máy định tuyến 2026-12-23, đề xuất S4 known-limits): Tính năng đọc đúng tên lỗi trong tệp Excel 365 chưa được thử với tệp do chính Excel lưu; nếu Excel ghi khác đặc tả, người dùng vẫn thấy lỗi chung #VALUE!. — `tests/nhap-tep-loi-excel-moi.test.ts`
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: khi Toà hoặc Tầng là ô lỗi mà ô Căn trống, bước Xem trước đếm dư một ô giữ chữ gốc cho mỗi dòng; bản ghi sau Áp đúng.
+  - Ngoài-2: cùng một lỗi với Ngoài-1, do hai người soát ghi riêng.
+  - Ngoài-3: phép thử «chữ lỗi không gửi cho AI» của vòng 1 không báo đỏ được; đã siết và chạy đạt ở vòng 2, nhưng lần cố ý làm hỏng để thấy nó báo đỏ do máy tự chạy, người chấm không chạy lại.
+  - Ngoài-4: chưa thử với tệp do chính Excel 365 lưu; nếu Excel ghi khác đặc tả thì người dùng thấy #VALUE! như trước hàng này.

@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: ed53980d25db8111003b277b7c213c603901a28c
-human_signoff:
+human_signoff: Manh Phan 2026-12-24
 ---
 
 # Evidence Report: nap-tep-loi-excel-moi
