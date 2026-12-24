@@ -1,0 +1,4 @@
+# Vòng 2, lỗi t3 (AC-10): ca tái hiện chạy trên 34eb7c08f, chưa sửa gì
+Dán Tầng 15 và Hướng Tây cho căn A, cả hai lưu được. Người khác đổi Tầng thành 18. Bấm «Hoàn tác»: ô Hướng gặp xung đột,
+ô Tầng vẫn ghi 12 đè lên 18. Mong đợi 3 lần gửi và tầng 18; máy ra 4 lần gửi và tầng 12:
+AssertionError: expected [ 4, '12' ] to deeply equal [ 3, '18' ]

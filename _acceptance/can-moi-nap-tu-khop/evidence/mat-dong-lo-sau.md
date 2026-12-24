@@ -56,7 +56,7 @@ nhà ấy. «Lấy»: người dùng khớp căn thứ hai vào nhà ấy trư�
 | Cửa | Cảnh | Nhánh chính `c7b63049f` | Nền `f4a51b376` | Hàng này, `a31396589` |
 | --- | --- | --- | --- | --- |
 | Gán dự án | khớp | 201 | 201 | 201 (Quản trị sàn: **200**) |
-| Hoàn tác lần nạp khác | khớp | 201 | 201 | 201 |
+| Hoàn tác lần nạp khác, trả căn về dự án cũ | khớp | 201 | 201 | 201 |
 | Nối dự án (hàng DT-11) | khớp | chưa có cửa này | 201 | 201 |
 | Bấm «Khớp với danh mục» | khớp | **200** | **200** | **200** |
 | Nạp danh mục | khớp | **200** | **200** | **200** |
@@ -66,6 +66,10 @@ Cột nhánh chính và nền đo lúc 12:55, cột hàng này lúc 13:30. Gán 
 (`dde84e361` và các bản trước nó). Nay căn mà một lần nạp đang mở còn dòng thì chờ dòng ấy khi nhà đang có tin, còn trống thì khớp
 ngay. Quản trị sàn được gán dự án (046) nhưng không được xem các lần nạp (015), nên máy không biết căn ấy đã được hứa. Chủ kho nhận cảnh này làm hạn chế
 ngày 24/12: «Nhận hạn chế».
+
+Đính chính tối 24/12: bản đầu của bảng ghi «Hoàn tác lần nạp khác: 201» cho mọi lần hoàn tác. Số ấy chỉ đúng cho đường đã đo, là hoàn tác
+trả căn về dự án cũ. Hoàn tác một lần nạp bỏ dở mà căn đang chờ nó là đường khác, lúc ấy chưa đo. Vòng chấm 4 tìm ra đường này mất dòng;
+đo lại trên Mini M6-01 lúc 19:25: hứa 201 tin, bản đã chấm `5d2fd1329` có 200.
 
 ## Quét cảnh ngẫu nhiên
 

@@ -43,8 +43,9 @@ rules:
       is undone, which matches it. Reading a file, a preview too, leaves the same units alone. A row promised a listing
       on a unit that waited when the file was opened has it all the same where another unit took the catalog unit since:
       such a unit is matched only once its row is written, and else goes on waiting. Given its project among the waiting
-      units (assignPendingUnitProject), or by the undo of another import, it waits for its row only while its catalog
-      unit is on offer. Other units that had their project before are matched as the import reads the file, in the order
+      units (assignPendingUnitProject), listed by a row of another import, or reached by the undo of one, it waits for
+      its row only while its catalog unit is on offer. A row knows its unit by the code: a unit made, or made again,
+      after the file was opened is such a unit too. Other units that had their project before are matched as the import reads the file, in the order
       of their codes and not of age. A unit on a project the company made (`pendingSubdivisionId`) is never matched by
       any of them. A unit with an open listing of its own is not matched to a catalog unit that is on offer already
       (rule one-open-listing-per-unit of Listing): it keeps its project and goes on waiting. After an import is undone,

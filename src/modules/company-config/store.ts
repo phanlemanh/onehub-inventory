@@ -453,9 +453,42 @@ export interface StillToCome {
   units: ReadonlySet<string>;
 }
 
-/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
+/**
+ * The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule that finds it. For a
+ * long list `pendingByCodes` says the same in its own words, so a change of one is a change of both.
+ */
 const PENDING_BY_CODE = (code: string, of = "") =>
   `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
+
+/**
+ * The live pending units a list of codes finds by that same rule, and those that take the code of a unit by its id, also
+ * of a retired one; `asked` is the code or the id as given. The codes are read first and the units by the whole list,
+ * which the database hashes: joined, it compared every pair, ten seconds for 5,000 codes among 10,000 units.
+ */
+export async function pendingByCodes(
+  c: Pick<DbClient, "query">,
+  ids: readonly string[],
+  codes: readonly string[],
+): Promise<{ asked: string; id: string; unit_key: string | null }[]> {
+  const { rows: asked } = await c.query(
+    `select id::text as asked, upper(btrim(raw_code)) as code from company_pending_units where id = any($1::uuid[])
+     union all
+     select code, upper(btrim(code)) from unnest($2::text[]) as code`,
+    [ids, codes],
+  );
+  const by = new Map<string, string[]>();
+  for (const a of asked as { asked: string; code: string }[])
+    by.set(a.code, [...(by.get(a.code) ?? []), a.asked]);
+  if (by.size === 0) return [];
+  const { rows } = await c.query(
+    `select id::text, unit_key, upper(raw_code) as code from company_pending_units
+      where retired_at is null and upper(raw_code) = any($1::text[])`,
+    [[...by.keys()]],
+  );
+  return (rows as { id: string; unit_key: string | null; code: string }[]).flatMap((u) =>
+    (by.get(u.code) ?? []).map((a) => ({ asked: a, id: u.id, unit_key: u.unit_key })),
+  );
+}
 
 const pendingFound = (row: unknown): CodeLookupResult => {
   const p = row as { id: string; unit_key: string | null } | undefined;

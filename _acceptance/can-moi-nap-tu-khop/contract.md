@@ -95,17 +95,25 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   danh mục mà dòng chưa ghi của nó cần, không hạn giờ, tới khi ghi xong hoặc hoàn tác. Mã viết khác cho đúng căn ấy phải chờ, hoặc
   chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp ấy thì căn đã chờ vì chỗ được giữ thì được khớp luôn (sổ, dòng 47). Căn đã chờ vì
   nhà đang có tin của lần nạp ấy thì vẫn chờ sau hoàn tác, như trước hàng này (sổ, dòng 33): người bấm khớp.
+  Từ bản sửa sau vòng 4, chỗ được giữ gồm cả mã mà sàn chưa có căn lúc mở tệp; phần nhớ ấy cũng ở lại không hạn. Căn mà lần nạp bỏ dở còn
+  dòng cho nó, nay được một tệp khác ghi là ngừng chào, thì chờ khi nhà đang có tin; hoàn tác xong người bấm khớp.
 - Ngoại lệ của AC-3, chủ kho nhận ngày 24/12, nguyên văn: «Nhận hạn chế». Một dòng đã hứa không có tin khi đủ cả bốn điều: tệp trên
   200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
-  bị bỏ cùng lý do.
+  bị bỏ cùng lý do. Mất một dòng cho mỗi căn được gán: một lần bấm gán hai căn như vậy thì mất hai dòng, E3 ghim đúng hai. Câu chủ kho đã
+  nhận chỉ nói một căn; phần rộng hơn này chủ kho chưa được hỏi, trình ở thẻ sau vòng 5.
 - Giới hạn của AC-3 ngoài cảnh trên, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 55 và 60): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
   200 dòng ghi một nhà bằng hai mã ở hai lô thì dòng ở lô sau không có tin, khi giữa hai lô có người làm một trong hai việc:
   - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;
   - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
     nối dự án, bấm khớp, nạp danh mục.
-  Đo ở `evidence/mat-dong-lo-sau.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa nhánh chính có, nên không phải do hàng này. Không ca
-  nào của E3 ghim các cảnh này.
+  Thêm tin bằng tay và sửa dự án trong hồ sơ tin cũng là cửa của việc thứ hai khi nhà ấy còn trống.
+  Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa, nên không phải do
+  hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
+- Hạn chế nhận cùng lối ra vòng 5, chủ kho chọn ngày 24/12, nguyên văn: «Lối 1» (sổ, dòng 68): một mã chỉ có một tin mở. Khi một tệp khác
+  cũng chào đúng một mã mà tệp đang nạp còn dòng cho nó, dòng ghi sau không có tin, dù bản xem trước đã hứa. Đo ở
+  `evidence/ban-sua-sau-vong-4.md`: có cảnh bản sửa hứa hơn nhánh chính một tin rồi không ghi được tin ấy; số tin trong sàn không ít hơn
+  nhánh chính.
 - Gán dự án bằng tay có đổi, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 53 và 60): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
   có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng; dòng này đính chính câu ấy.
 - E6 so với bản bỏ bước khớp nhưng còn hai câu đọc của hàng này: đọc các dòng còn chờ của lần nạp đang mở, và đọc lại căn còn chờ khi xong.
@@ -113,3 +121,5 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Một lần nạp có thể còn nhớ một danh sách rỗng (`left`) khi căn chờ chỉ vì dòng của chính tệp ấy. Không căn nào khớp khác đi và không màn
   nào đọc nó.
 - Nền của vòng 4: nhánh DT-11 ở `76135b024`, đã chứa nhánh chính `9c899d126` (NT-J và NT-S) và hàng gỡ Postgres (#429).
+- Nền của vòng 5: nhánh chính `09a07a378` (đã có DT-11) và hàng `bang-hang-du-cot` ở `f5540d765`, vì hàng ấy đứng trước và sửa cùng vùng
+  `company-config`. Hàng này chỉ đẩy lên khi hàng ấy đã vào nhánh chính.
