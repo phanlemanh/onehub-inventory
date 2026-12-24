@@ -6,7 +6,22 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const spies = vi.hoisted(() => ({ notifyResult: vi.fn(), refresh: vi.fn() }));
+const spies = vi.hoisted(() => ({
+  notifyResult: vi.fn(),
+  refresh: vi.fn(),
+  /** A made-up permission table where nobody undoes an import; the product has none: who imports may undo. */
+  isUndoRefused: false,
+}));
+vi.mock("@/modules/identity/permissions", async (original) => {
+  const real = await original<typeof import("@/modules/identity/permissions")>();
+  return {
+    ...real,
+    actionVisibility: (...[roles, action, mine]: Parameters<typeof real.actionVisibility>) =>
+      spies.isUndoRefused && action === "undoImport"
+        ? "hide"
+        : real.actionVisibility(roles, action, mine),
+  };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: spies.refresh }) }));
 vi.mock("@/components/templates/notify", () => ({
   notify: vi.fn(),
@@ -51,6 +66,7 @@ beforeAll(() => {
 beforeEach(() => {
   spies.notifyResult.mockClear();
   spies.refresh.mockClear();
+  spies.isUndoRefused = false;
 });
 afterEach(() => {
   cleanup();
@@ -414,6 +430,17 @@ describe("(6) the paste dialog", () => {
       expect(s.undone).toEqual(["/api/v1/imports/run-1/undo"]);
     },
   );
+
+  it("made-up permission table, a person who may not undo: closing still reports, with no «Hoàn tác»", async () => {
+    spies.isUndoRefused = true;
+    await paste(wrote(5, [{ row: 2, why: "listed" }]));
+    await waitFor(() => expect(lines()).toHaveLength(1));
+    await act(async () => fireEvent.click(footerClose()));
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(spies.notifyResult.mock.calls).toEqual([
+      [{ message: `Đã thêm 5 ${label("Unit").toLowerCase()}` }],
+    ]);
+  });
 
   it("nothing left out: it closes by itself with the notice, as before", async () => {
     await paste(wrote(6, []));

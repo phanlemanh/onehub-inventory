@@ -789,8 +789,9 @@ describe("(7) what the list costs", () => {
       console.info(
         `[bi-bo] ${n} left out: ${added.length} statements, ${marking.out} of them the marking of those rows`,
       );
-      expect(frames(added)).toBe(2);
-      expect(added.length).toBeLessThanOrEqual(marking.out + 3 + 2);
+      // The words of AC-8: one marking of those rows, then at most three readings and two savepoint commands.
+      expect(frames(added), "savepoint commands").toBe(2);
+      expect(added.length - 2 - marking.out, "readings beside the marking").toBeLessThanOrEqual(3);
     },
     240_000,
   );
