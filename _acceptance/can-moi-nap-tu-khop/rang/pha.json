@@ -194,7 +194,7 @@
   "from": "      promised: (await awaited?.(c))?.waiting,\n",
   "to": "",
   "says": "a row the preview promised has no listing",
-  "case": "gives its project by hand"
+  "case": "LA gives its project by hand"
  },
  {
   "eval": "E3",
@@ -202,7 +202,7 @@
   "from": "assign(req, (c) => stillToCome(c))",
   "to": "assign(req)",
   "says": "a row the preview promised has no listing",
-  "case": "gives its project by hand"
+  "case": "LA gives its project by hand"
  },
  {
   "eval": "E3",
