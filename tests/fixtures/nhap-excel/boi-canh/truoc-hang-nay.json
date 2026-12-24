@@ -1,5 +1,5 @@
 {
-  "$note": "Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay.",
+  "$note": "Kết quả markTable của mã trước hàng NT-D (commit 6d751a4f5) cho bốn tệp không nói bối cảnh, ghi lại một lần ngày 2026-12-22. Tiêu đề bắt đầu bằng @ là mã khái niệm. Không sửa tay. Ngày 2026-12-24, hàng 3i (bang-hang-du-cot) thêm đúng hai dòng freeName «Loại hình (tệp)», ở gia-ty-loai-hinh và dong-chu-va-ghi-chu: Loại hình, Tầng, Hướng nay là cột chuẩn của Bảng hàng nên trường riêng không đặt trùng tên, tên gợi ý khi giữ cột làm trường riêng vì thế có thêm «(tệp)».",
   "tables": [
     {
       "id": "gia-ty-loai-hinh",
@@ -46,7 +46,8 @@
             },
             "mark": "keep",
             "why": "standard-label",
-            "learnLabel": null
+            "learnLabel": null,
+            "freeName": "Loại hình (tệp)"
           }
         ],
         "cells": [
@@ -270,7 +271,8 @@
             },
             "mark": "keep",
             "why": "standard-label",
-            "learnLabel": null
+            "learnLabel": null,
+            "freeName": "Loại hình (tệp)"
           }
         ],
         "cells": [
