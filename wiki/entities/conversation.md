@@ -47,6 +47,11 @@ và không giữ tin.
 - Ba bảng, luật theo dòng và các hàm: `db/migrations/072_hop_thu_zalo.sql`.
 - Giao thức với dịch vụ: `src/modules/messaging/service-protocol.ts`; phía dịch vụ: `services/zalo/src/task-table.ts`,
   `services/zalo/src/message-queue.ts`.
+- Đọc, gửi, ghi chú, «Xong», tìm trên Zalo: `src/modules/messaging/conversation-store.ts`; đặt một việc cho hàng khác dùng:
+  `src/modules/messaging/tasks.ts`. Cửa: `src/app/api/v1/messaging/`.
+- Màn Hộp thư: `src/app/(app)/inbox/`, `src/modules/messaging/ui/inbox/`. Cảnh đi trọn đường với Zalo giả:
+  `tests/e2e-db/hop-thu-canh.ts`.
+- Chạy và xem dịch vụ: `docs/van-hanh/zalo.md`.
 
 ## History
 
