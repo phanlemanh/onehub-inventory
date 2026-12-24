@@ -1782,3 +1782,14 @@ concepts:
     own: true
     pref: Tra số chủ nhà
     en: Look up an owner on Zalo
+  # Row ZL-3 (hop-thu-giao-va-quyen): the words of its screen parts that stand without the new tables.
+  SaveSenderAsContact:
+    kind: action
+    own: true
+    pref: Lưu thành liên hệ
+    en: Save a sender as a contact
+  UnassignedConversations:
+    kind: value
+    own: true
+    pref: Chưa giao
+    en: Conversations nobody looks after

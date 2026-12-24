@@ -341,6 +341,8 @@ export const LABELS = {
   AddInternalNote: {"pref": "Viết ghi chú"},
   ChangeConversationStatus: {"pref": "Xong hay mở lại"},
   FindOwnerOnZalo: {"pref": "Tra số chủ nhà"},
+  SaveSenderAsContact: {"pref": "Lưu thành liên hệ"},
+  UnassignedConversations: {"pref": "Chưa giao"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;
