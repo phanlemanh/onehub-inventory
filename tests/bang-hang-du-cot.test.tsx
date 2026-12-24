@@ -655,13 +655,14 @@ describe("a filter kept by its code (E3)", () => {
 // ---- E5, E6: editing on the cell, and the floor by the property type. The database cases stand in tests/e2e-db ---------
 
 /** A door that keeps what it is sent as the real one does; `answers` first, then every rule-abiding change is saved. */
-function keepingDoor(cases: readonly Case[], answers: "fault"[] = []) {
+function keepingDoor(cases: readonly Case[], answers: ("fault" | "offline")[] = []) {
   const kept = new Map(cases.map((c) => [`id-${c.code}`, listingOf(c)]));
   const sent: ListingChange[] = [];
   const door: ListingSaveDoor = {
     save: async ({ id, change, at }) => {
       sent.push(change);
-      if (answers.shift()) return { kind: "fault" };
+      const failed = answers.shift();
+      if (failed) return { kind: failed };
       const next = applyChange(kept.get(id)!, change, at);
       if (!next.ok) return { kind: "invalid", why: next.why };
       kept.set(id, next.listing);
@@ -708,7 +709,7 @@ describe("editing on the cell (E5, E6)", () => {
     catalog: flat({ floor: "10", directionFaces: "Đông" }),
   };
 
-  it("khoa-tang-theo-loai: the floor opens on an apartment only, and says why elsewhere", async () => {
+  it("khoa-tang-nha-pho: the floor opens on an apartment only, and says why elsewhere", async () => {
     const cases: Case[] = [
       ...KINDS.map(({ code, type }) => ({ code, catalog: { propertySubType: type, floor: "10" } })),
       {
@@ -773,13 +774,22 @@ describe("editing on the cell (E5, E6)", () => {
     expect(lockOf(container, "A", FLOOR_FIELD)).toBeNull();
   });
 
-  it("doi-loai-loi: a save that fails puts back the type and the floor", async () => {
-    const { door } = keepingDoor([A], ["fault"]);
-    const { container } = render(gridOf([A], { door }));
-    await choose(container, "A", TYPE, TYPE_WORD[LAND]);
-    expect(shownIn(container, "A", TYPE)).toBe(TYPE_WORD[APARTMENT]);
-    expect(shownIn(container, "A", FLOOR_FIELD)).toBe("12");
-    expect(lockOf(container, "A", FLOOR_FIELD)).toBeNull();
+  it("doi-loai-loi: a save that fails, by a fault or no network, puts back the type and the floor and says why", async () => {
+    const said: string[] = [];
+    for (const answer of ["fault", "offline"] as const) {
+      const { door } = keepingDoor([A], [answer]);
+      const { container, unmount } = render(gridOf([A], { door }));
+      vi.mocked(toast.error).mockClear();
+      await choose(container, "A", TYPE, TYPE_WORD[LAND]);
+      expect(shownIn(container, "A", TYPE)).toBe(TYPE_WORD[APARTMENT]);
+      expect(shownIn(container, "A", FLOOR_FIELD)).toBe("12");
+      expect(lockOf(container, "A", FLOOR_FIELD)).toBeNull();
+      said.push(String(vi.mocked(toast.error).mock.lastCall?.[0]));
+      unmount();
+    }
+    expect(said[0]).toContain("Chưa lưu");
+    expect(said[1]).toContain("mạng");
+    expect(said[0]).not.toBe(said[1]);
   });
 
   it("loai-theo-danh-muc: taking the catalog's type again brings the floor back with it", async () => {
@@ -809,6 +819,86 @@ describe("editing on the cell (E5, E6)", () => {
     await act(async () => undoFloor.action.onClick());
     expect(kept.get("id-A")?.floor).toBe("12");
     expect(shownIn(container, "A", FLOOR_FIELD)).toBe("");
+  });
+
+  /** The door of `keepingDoor` with the server's version check, each save held until it is let go. */
+  function slowDoor(cases: readonly Case[], answers: ("fault" | "offline")[] = []) {
+    const { door, sent, kept } = keepingDoor(cases, answers);
+    const waiting: (() => void)[] = [];
+    const slow: ListingSaveDoor = {
+      save: async (request) => {
+        await new Promise<void>((go) => waiting.push(go));
+        const current = kept.get(request.id)!;
+        if (request.version !== current.version) return { kind: "conflict", current };
+        return door.save(request);
+      },
+    };
+    const letGo = async () => {
+      while (waiting.length > 0) await act(async () => waiting.shift()!());
+    };
+    return { door: slow, sent, kept, letGo };
+  }
+  async function typeFloor(container: HTMLElement, code: string, floor: string) {
+    await openCell(container, code, FLOOR_FIELD);
+    const input = document.querySelector<HTMLInputElement>('[data-slot="cell-editor"] input')!;
+    await act(async () => void fireEvent.change(input, { target: { value: floor } }));
+    await act(async () => void fireEvent.keyDown(input, { key: "Enter" }));
+  }
+  const toastWords = () =>
+    [vi.mocked(toast), vi.mocked(toast.error)]
+      .flatMap((said) => said.mock.calls)
+      .map((call) => String(call[0]));
+
+  it("doi-loai-roi-go-tang: a floor typed before the new type is saved is kept, and undo takes it back alone", async () => {
+    const N: Case = { code: "N", catalog: { propertySubType: TOWNHOUSE } };
+    const { door, sent, kept, letGo } = slowDoor([N]);
+    const { container } = render(gridOf([N], { door }));
+    vi.mocked(toast).mockClear();
+    vi.mocked(toast.error).mockClear();
+    await choose(container, "N", TYPE, TYPE_WORD[APARTMENT]);
+    await typeFloor(container, "N", "12");
+    expect(shownIn(container, "N", FLOOR_FIELD), "tầng hiện ngay khi loại chưa lưu xong").toBe(
+      "12",
+    );
+    await letGo();
+    expect(kept.get("id-N")).toMatchObject({ propertySubType: APARTMENT, floor: "12" });
+    expect(sent).toHaveLength(2);
+    expect(shownIn(container, "N", TYPE)).toBe(TYPE_WORD[APARTMENT]);
+    expect(shownIn(container, "N", FLOOR_FIELD)).toBe("12");
+    expect(toastWords().filter((words) => words.startsWith("Chưa lưu"))).toEqual([]);
+    const undo = vi.mocked(toast).mock.lastCall?.[1] as { action: { onClick: () => void } };
+    await act(async () => undo.action.onClick());
+    await letGo();
+    expect(kept.get("id-N")?.floor ?? null).toBeNull();
+    expect(shownIn(container, "N", TYPE)).toBe(TYPE_WORD[APARTMENT]);
+  });
+
+  it("doi-loai-loi-tang-cho: when the new type is not saved, the floor waiting behind it is not written into a townhouse", async () => {
+    const N: Case = { code: "N", catalog: { propertySubType: TOWNHOUSE } };
+    const { door, sent, kept, letGo } = slowDoor([N], ["fault"]);
+    const { container } = render(gridOf([N], { door }));
+    await choose(container, "N", TYPE, TYPE_WORD[APARTMENT]);
+    await typeFloor(container, "N", "12");
+    await letGo();
+    expect(sent).toEqual([{ field: "unitAttributes", propertySubType: APARTMENT }]);
+    expect(kept.get("id-N")?.floor ?? null).toBeNull();
+    expect(shownIn(container, "N", TYPE)).toBe(TYPE_WORD[TOWNHOUSE]);
+    expect(shownIn(container, "N", FLOOR_FIELD)).toBe("");
+  });
+
+  it("hai-tang-lien-nhau: two floors typed one after the other keep the last, and undo goes back to the first", async () => {
+    const { door, kept, letGo } = slowDoor([A]);
+    const { container } = render(gridOf([A], { door }));
+    await typeFloor(container, "A", "15");
+    await typeFloor(container, "A", "16");
+    await letGo();
+    expect(kept.get("id-A")?.floor).toBe("16");
+    expect(shownIn(container, "A", FLOOR_FIELD)).toBe("16");
+    const undo = vi.mocked(toast).mock.lastCall?.[1] as { action: { onClick: () => void } };
+    await act(async () => undo.action.onClick());
+    await letGo();
+    expect(kept.get("id-A")?.floor).toBe("15");
+    expect(shownIn(container, "A", FLOOR_FIELD)).toBe("15");
   });
 
   it("sua-huong: a direction is picked among the eight and sent as it is written", async () => {

@@ -115,6 +115,31 @@ async function checkMarks(page: Page): Promise<void> {
   }
 }
 
+/** The direction's list, the longest of the three, opened on the lowest open row in view: every choice is on screen. */
+async function checkLowList(page: Page): Promise<void> {
+  const open = page.locator(`${BODY} tbody td[data-col-id="${FACES}"]:has([data-pencil="shown"])`);
+  await open.first().scrollIntoViewIfNeeded();
+  await dungYen(page);
+  const height = page.viewportSize()!.height;
+  const lowest = await open.evaluateAll((tds) => {
+    const area = tds[0]!.closest('[data-slot="data-region-body"]')!.getBoundingClientRect();
+    const floor = Math.min(area.bottom - 16, window.innerHeight);
+    return tds.reduce((k, td, i) => (td.getBoundingClientRect().bottom <= floor ? i : k), 0);
+  });
+  const at = (await open.nth(lowest).boundingBox())!;
+  await page.mouse.click(at.x + 3, at.y + 3);
+  await page.keyboard.press("Enter");
+  const list = page.locator('[data-slot="cell-editor"] [role="listbox"]');
+  await expect(list).toBeVisible();
+  const box = (await list.boundingBox())!;
+  expect(at.y + box.height, "đối chứng: treo thẳng xuống thì tràn đáy màn").toBeGreaterThan(height);
+  expect(box.y, "danh sách Hướng ở dòng cuối tràn đỉnh màn").toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height, "danh sách Hướng ở dòng cuối tràn đáy màn").toBeLessThanOrEqual(
+    height,
+  );
+  await page.keyboard.press("Escape");
+}
+
 /** Two units a session may edit, by their codes: apartments of the first rows, with no lock on the three cells. */
 async function twoOpenUnits(page: Page): Promise<string[]> {
   const codes = await page.locator(`${BODY} tbody tr[data-row-id]`).evaluateAll(
@@ -171,6 +196,8 @@ test("bon-kho-sang-toi: the three columns cut no word, the dot stands beside its
       continue;
     }
 
+    // Before any edit: a toast would lie over the lowest rows.
+    await checkLowList(page);
     // One unit takes another type, one another floor and direction: a mark in each of the three columns.
     const [first, second] = await twoOpenUnits(page);
     await chooseInCell(page, first!, TYPE, VILLA);

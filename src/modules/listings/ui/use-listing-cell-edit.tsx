@@ -49,7 +49,13 @@ import { FEE_INCLUSION_FIELD, NET_TO_SELLER_FIELD, type InventoryField } from ".
 import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
-import { attributeCells, attributeChange, attributeUndo, cellsAfter } from "./attribute-cells";
+import {
+  attributeCells,
+  attributeChange,
+  attributeUndo,
+  cellsAfter,
+  floorFits,
+} from "./attribute-cells";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
   ListingCellEdit,
@@ -121,6 +127,9 @@ export interface AttributeCellEdit {
   words: UnitAttributeWords;
   catalogOf: (id: string) => CatalogAttributes | undefined;
 }
+
+/** Attribute values an edit brings, before the listing holds them. */
+type AttributeChanges = Parameters<typeof cellsAfter>[2];
 
 /**
  * The cell edit of the inventory grid over `rows`. `listings` are the listings the rows show (the sample door holds
@@ -317,7 +326,7 @@ export function useListingCellEdit({
   );
 
   /** One write through the door; the row's version moves on when it saves. */
-  const write = useCallback(
+  const send = useCallback(
     async (
       id: string,
       change: ListingChange,
@@ -389,6 +398,37 @@ export function useListingCellEdit({
       customKeys,
       attributeCellsOf,
     ],
+  );
+  /** The last write of each listing still on its way. */
+  const onWay = useRef(new Map<string, Promise<WriteOutcome>>());
+  /**
+   * The writes of one listing go one after the other (row 3i): an edit made before the one ahead is saved takes the
+   * version that one leaves, instead of meeting it as someone else's change. One made before a real conflict was seen
+   * is not sent: the row has just been drawn again as the server keeps it. `ready` runs when the write's turn comes and
+   * may stop it with an outcome.
+   */
+  const write = useCallback(
+    (
+      id: string,
+      change: ListingChange,
+      at: string,
+      via?: "record-ready",
+      ready?: () => WriteOutcome | undefined,
+    ): Promise<WriteOutcome> => {
+      const ahead = onWay.current.get(id);
+      const turn = async (): Promise<WriteOutcome> => {
+        if (ahead && (await ahead.catch(() => "fault" as const)) === "conflict") return "conflict";
+        return ready?.() ?? (await send(id, change, at, via));
+      };
+      const mine = turn();
+      onWay.current.set(id, mine);
+      const leave = () => {
+        if (onWay.current.get(id) === mine) onWay.current.delete(id);
+      };
+      mine.then(leave, leave);
+      return mine;
+    },
+    [send],
   );
 
   const save = useCallback(
@@ -499,6 +539,8 @@ export function useListingCellEdit({
     [customs, labels, headers, patch, write, changeFor],
   );
 
+  /** The attribute edits of each row not answered yet, oldest first (row 3i). */
+  const comingOf = useRef(new Map<string, AttributeChanges[]>());
   /**
    * One unit attribute of a listing (row 3h): the cell shows it at once, the door saves it as typed by the company;
    * null takes the catalog's value again. «Hoàn tác» writes back the own value and source the listing held before.
@@ -520,18 +562,42 @@ export function useListingCellEdit({
       const change = attributeChange(attribute, edit.value);
       // The cells the edit moves, from what the listing holds: a new type takes the floor with it, both ways (row 3i).
       const moved: readonly FieldKey[] = attribute === "propertySubType" ? [key, FLOOR] : [key];
-      const cellsWith = (changes: Parameters<typeof cellsAfter>[2]): Partial<GridRow> => {
+      // The edits of this row still on their way count as made: a floor typed right after a new type stands on it.
+      const mine = { [attribute]: edit.value } as AttributeChanges;
+      const coming = comingOf.current;
+      const cellsNow = (): Partial<GridRow> => {
+        const changes = Object.assign({}, ...(coming.get(row.id) ?? [])) as AttributeChanges;
         const cells = cellsAfter(currentOf(row.id), attributes.catalogOf(row.id), changes);
         return Object.fromEntries(moved.map((k) => [k, cells[k]])) as Partial<GridRow>;
       };
-      const back = attributeUndo(currentOf(row.id), [attribute]);
-      const putBack = () => patch(row.id, { ...cellsWith({}), [CONFIRMED]: row[CONFIRMED] });
+      const arrived = () => {
+        const left = (coming.get(row.id) ?? []).filter((c) => c !== mine);
+        if (left.length > 0) coming.set(row.id, left);
+        else coming.delete(row.id);
+      };
+      const putBack = () => patch(row.id, { ...cellsNow(), [CONFIRMED]: row[CONFIRMED] });
+      // What undo writes back: what the listing holds when this write's turn comes, after the edits ahead of it.
+      let back = attributeUndo(currentOf(row.id), [attribute]);
+      const ready = (): WriteOutcome | undefined => {
+        const held = currentOf(row.id);
+        back = attributeUndo(held, [attribute]);
+        const type = effectiveAttributes(held, attributes.catalogOf(row.id)).propertySubType.value;
+        // The type this floor was typed for did not go through: the floor fails with it.
+        return attribute === "floor" && edit.value !== null && !floorFits(type as string | null)
+          ? "fault"
+          : undefined;
+      };
       const at = new Date().toISOString();
-      patch(row.id, { ...cellsWith({ [attribute]: edit.value }), [CONFIRMED]: at });
+      coming.set(row.id, [...(coming.get(row.id) ?? []), mine]);
+      patch(row.id, { ...cellsNow(), [CONFIRMED]: at });
       const outcome = await runDoorChange({
         done: COPY.done(what, true),
         undone: COPY.undone(UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, text(row[key]))),
-        write: () => write(row.id, change, at),
+        write: async () => {
+          const result = await write(row.id, change, at, undefined, ready);
+          arrived();
+          return result;
+        },
         undo: async () => {
           const result = await write(row.id, back, new Date().toISOString());
           if (result === "saved") putBack();
@@ -615,7 +681,7 @@ export function useListingCellEdit({
       );
       // The five attribute cells of a row, from what the listing holds and the changes still on their way (row 3i): a new
       // type moves the floor too, on the way in, on a failed write and on undo.
-      const attributesOf = (rowId: string, changes: Parameters<typeof cellsAfter>[2] = {}) =>
+      const attributesOf = (rowId: string, changes: AttributeChanges = {}) =>
         attributes ? cellsAfter(currentOf(rowId), attributes.catalogOf(rowId), changes) : {};
       const at = new Date().toISOString();
       // Each row's values before the paste, to put back on a failed write and on undo.
@@ -636,7 +702,7 @@ export function useListingCellEdit({
       // How many pasted cells of each row hold a saved value, to know when the row's confirmed time goes back.
       const holding = new Map<string, number>();
       setApplying(true);
-      const coming = new Map<string, Parameters<typeof cellsAfter>[2]>();
+      const coming = new Map<string, AttributeChanges>();
       for (const { row, field, cell } of picked) {
         const attribute = attrFields.get(field)?.attribute;
         if (attribute)

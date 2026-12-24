@@ -41,7 +41,7 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | Không đủ quyền | đạt | tests/e2e-db/bang-hang-du-cot.spec.ts (o-khoa: ô mở hay khoá theo vai và trạng thái như ô Diện tích cùng dòng, cửa ghi từ chối người không có quyền) |
 | Xung đột khi lưu | đạt | tests/e2e-db/bang-hang-that.spec.ts (hai người sửa một căn: bản hiện tại trả về lưới); ba cột đi qua cùng cổng lưu |
 | Phiên hết hạn | đạt | tests/sua-thong-tin-can.test.tsx (noi-that-cua-luu: cổng lưu đọc 401 là phiên hết hạn); ba cột đi qua cùng cổng lưu |
-| Mất mạng khi lưu | đạt | tests/bang-hang-du-cot.test.tsx (doi-loai-loi: lưu hỏng thì trả lại cả Loại hình lẫn Tầng và nói vì sao) |
+| Mất mạng khi lưu | đạt | tests/bang-hang-du-cot.test.tsx (doi-loai-loi: mất mạng hay cửa ghi hỏng thì trả lại cả Loại hình lẫn Tầng và nói vì sao) |
 | Link hết hạn | không áp | Chỉ có ở trang khách; Bảng hàng là màn nội bộ |
 
 ### Khối

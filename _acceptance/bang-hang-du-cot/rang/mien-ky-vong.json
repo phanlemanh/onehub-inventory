@@ -143,6 +143,39 @@
         "}",
         "      columns.map((column) => [`${grid}|${column.field}`, observe(as(withoutOwnFilter(column)))]),"
       ]
+    },
+    {
+      "file": "tests/e2e-db/lop-rieng.spec.ts",
+      "ca": "lop rieng tren bang hang › company words on inventory",
+      "bo": [
+        "    expect(wantA).toHaveLength(17);"
+      ],
+      "them": [
+        "    expect(wantA).toHaveLength(20);"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "sheet tab stops › (thân)",
+      "bo": [
+        "    const presses = 60 + (await columnEdges(page)).length;"
+      ],
+      "them": [
+        "    const presses = 32 + 3 * (await columnEdges(page)).length;"
+      ]
+    },
+    {
+      "file": "tests/e2e/sheet.spec.ts",
+      "ca": "unit code shows whole › every unit code cell shows the whole code, fourteen columns",
+      "ca_moi": "unit code shows whole › every unit code cell shows the whole code, seventeen columns",
+      "bo": [
+        "  test(\"every unit code cell shows the whole code, fourteen columns\", async ({ page }) => {",
+        "    ).toHaveCount(14);"
+      ],
+      "them": [
+        "  test(\"every unit code cell shows the whole code, seventeen columns\", async ({ page }) => {",
+        "    ).toHaveCount(17);"
+      ]
     }
   ]
 }

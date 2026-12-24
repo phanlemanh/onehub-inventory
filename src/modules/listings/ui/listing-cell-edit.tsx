@@ -4,7 +4,7 @@
 // chose (Hỏi-4): the input sits in the cell, and one line right under the cell reads the price back, says what was
 // not understood, or asks again on a big change. A move to Closed or Withdrawn asks what it needs in a dialog.
 // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useSaveOnAway } from "@/components/candidate/cell-editor";
 import type { CellEditSession, GridRow } from "@/components/candidate/data-region";
@@ -457,6 +457,11 @@ function CustomTextEditor({
   );
 }
 
+/** A list longer than the room under its cell moves up by what would go off the screen (row 3i). */
+const LIST_SHIFT = {
+  "--list-shift": "min(0px, calc(var(--available-height) - 100%))",
+} as CSSProperties;
+
 /** A choice of a single choice or yes/no field: the list of values, then «Chưa có» to clear it (row 3g). */
 function CustomChoiceEditor({
   session,
@@ -497,7 +502,8 @@ function CustomChoiceEditor({
         field.header,
         String(session.row["Listing.unitNumber"] ?? ""),
       )}
-      className="absolute top-0 flex max-h-72 w-max min-w-(--anchor-width) flex-col items-start gap-0.5 overflow-y-auto rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
+      style={LIST_SHIFT}
+      className="absolute top-0 flex max-h-72 translate-y-(--list-shift) w-max min-w-(--anchor-width) flex-col items-start gap-0.5 overflow-y-auto rounded-md border bg-popover p-1 shadow-md ring-2 ring-primary group-data-[edge=end]/cell-editor:right-0 group-data-[edge=start]/cell-editor:left-0"
     >
       {values.map((o, index) => (
         <Button
