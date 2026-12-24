@@ -36,6 +36,7 @@ export {
 export {
   askListAgentMessage,
   recordLink,
+  recordPath,
   REPORT_BASIS_MAX,
   REPORT_RIGHT_MAX,
   reportReady,

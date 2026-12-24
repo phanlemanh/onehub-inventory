@@ -5,7 +5,7 @@ route: /inbox/[[...contact]]
 title: Inbox
 family: inbox
 audience: staff
-status: planned
+status: built
 vao: viewConversations
 nut: [sendMessage, addInternalNote, changeConversationStatus, findOwnerOnZalo]
 nut_chung: []

@@ -4,17 +4,19 @@
 import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { Working } from "@/components/candidate/pane-state";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
 import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message";
-import { Spinner } from "@/components/ui/spinner";
 import { LABELS } from "@/generated/labels";
 import { formatTime } from "@/lib/format";
 
 import type { EntryView } from "../../conversation";
 import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
 
+// A message that did not go keeps the look of the others: red words on the store's red bubble are too faint to read here, and the
+// sentence under it says what happened.
 const LOOK = { in: "outline", out: "tinted", note: "outline" } as const;
 
 export function Entry({
@@ -51,12 +53,7 @@ export function Entry({
             </span>
           </MessageHeader>
         )}
-        <Bubble
-          align={side}
-          variant={
-            entry.kind === "out" && entry.delivery === "not-sent" ? "destructive" : LOOK[entry.kind]
-          }
-        >
+        <Bubble align={side} variant={LOOK[entry.kind]}>
           <BubbleContent>
             <Words entry={entry} />
           </BubbleContent>
@@ -65,10 +62,7 @@ export function Entry({
           <span className="flex items-center gap-1 tabular-nums">
             {formatTime(entry.kind === "in" ? entry.wroteAt : entry.at)}
             {entry.kind === "out" && entry.delivery === "sending" ? (
-              <>
-                <Spinner role="presentation" aria-hidden />
-                {INBOX_COPY.sending}
-              </>
+              <Working>{INBOX_COPY.sending}</Working>
             ) : null}
             {entry.kind === "out" && entry.delivery === "delivered"
               ? ` · ${INBOX_COPY.delivered}`
@@ -76,9 +70,9 @@ export function Entry({
           </span>
         </MessageFooter>
         {failed ? (
-          <div className="flex max-w-5/6 flex-wrap items-center justify-end gap-2 px-3 text-xs">
-            <span className="flex items-start gap-1 text-destructive">
-              <CircleAlertIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+          <div className="flex max-w-5/6 flex-wrap items-center justify-end self-end gap-2 px-3 text-xs">
+            <span className="flex items-start gap-1">
+              <CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />
               {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
             </span>
             {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConversationRow, InboxView } from "../../conversation";
 import { ConversationList, matching } from "./conversation-list";
 import { INBOX_COPY, lookupSentence, noFindSentence } from "./copy";
+import { useLookups } from "./lookup";
 import type { Lookup } from "./use-inbox";
 
 const NOW = new Date("2026-12-24T05:00:00.000Z");
@@ -44,8 +45,13 @@ beforeEach(() => {
   onOpen.mockReset();
 });
 afterEach(cleanup);
-const show = (view = inbox()) =>
-  render(<ConversationList inbox={view} now={NOW} active={null} onOpen={onOpen} find={find} />);
+function Listed({ view }: { view: InboxView }) {
+  const lookups = useLookups(find);
+  return (
+    <ConversationList inbox={view} now={NOW} active={null} onOpen={onOpen} lookups={lookups} />
+  );
+}
+const show = (view = inbox()) => render(<Listed view={view} />);
 const names = () => screen.queryAllByRole("link").map((a) => a.getAttribute("data-contact"));
 const search = (value: string) =>
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });

@@ -334,6 +334,11 @@ export const LABELS = {
   ConversationEntry: {"pref": "Tin trò chuyện"},
   MessagingTask: {"pref": "Việc nhắn tin"},
   InternalNote: {"pref": "Ghi chú nội bộ"},
+  ViewConversations: {"pref": "Xem trò chuyện"},
+  SendMessage: {"pref": "Nhắn chủ nhà"},
+  AddInternalNote: {"pref": "Viết ghi chú"},
+  ChangeConversationStatus: {"pref": "Xong hay mở lại"},
+  FindOwnerOnZalo: {"pref": "Tra số chủ nhà"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

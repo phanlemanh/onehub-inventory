@@ -1,0 +1,591 @@
+// @vitest-environment jsdom
+// Row ZL-2: the inbox screen, one case for every row of the approved state table (design.md, part 3), each with its own
+// sentence and no dimmed button; then what a person does across conversations.
+import { readFileSync } from "node:fs";
+import { useSyncExternalStore } from "react";
+
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { clearScreenBanner, ScreenBanner } from "@/components/templates/screen-banner";
+import { LABELS } from "@/generated/labels";
+
+import type { ConversationRow, ConversationView, EntryView, InboxView } from "../../conversation";
+import { blockSentence, INBOX_COPY, noFindSentence, notConnectedSentence } from "./copy";
+import { InboxDrafts } from "./drafts";
+import { InboxScreen } from "./inbox-screen";
+
+const { address, told } = vi.hoisted(() => ({
+  told: vi.fn(),
+  address: { path: "/inbox", listeners: new Set<() => void>() },
+}));
+vi.mock("next/navigation", () => {
+  const read = <T,>(of: (url: URL) => T) =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- the two hooks of the router, over one address
+    useSyncExternalStore(
+      (changed) => {
+        address.listeners.add(changed);
+        return () => void address.listeners.delete(changed);
+      },
+      () => of(new URL(address.path, "http://localhost")),
+    );
+  return {
+    usePathname: () => read((url) => url.pathname),
+    useSearchParams: () => new URLSearchParams(read((url) => url.search)),
+  };
+});
+
+vi.mock("@/components/templates/notify", () => ({ notifyResult: told }));
+
+const NOW = new Date("2026-12-24T05:00:00.000Z");
+const AT = "2026-12-24T01:12:00.000Z";
+const came = (seq: number, text = `tin ${seq}`): EntryView => ({
+  id: `e${seq}`,
+  seq,
+  kind: "in",
+  body: "text",
+  text,
+  wroteAt: AT,
+});
+type Out = Extract<EntryView, { kind: "out" }>;
+const went = (seq: number, delivery: Out["delivery"], more: Partial<Out> = {}): EntryView => ({
+  id: `e${seq}`,
+  seq,
+  kind: "out",
+  text: "Dạ còn ạ",
+  author: "[Tên] D",
+  at: AT,
+  delivery,
+  ...more,
+});
+const talk = (contact: string, more: Partial<ConversationView> = {}): ConversationView => ({
+  id: `t-${contact}`,
+  contactId: contact,
+  name: `[Tên] ${contact}`,
+  units: ["SA5 12.08"],
+  status: "open",
+  waiting: true,
+  block: null,
+  entries: [came(1)],
+  more: false,
+  keptUnits: [
+    {
+      listingId: "00000000-0000-4000-8000-000000000001",
+      unitCode: "SA5 12.08",
+      status: "Active",
+      listPrice: 3_250_000_000,
+      lastConfirmedAt: AT,
+    },
+  ],
+  ...more,
+});
+const row = (contact: string, more: Partial<ConversationRow> = {}): ConversationRow => ({
+  id: `t-${contact}`,
+  contactId: contact,
+  name: `[Tên] ${contact}`,
+  units: ["SA5 12.08"],
+  status: "open",
+  waiting: true,
+  last: came(1),
+  lastAt: AT,
+  ...more,
+});
+const owner = (contact: string, more: Partial<InboxView["owners"][number]> = {}) => ({
+  contactId: contact,
+  name: `[Tên] ${contact}`,
+  units: ["S2 03.11"],
+  phones: 1,
+  found: false,
+  ...more,
+});
+const list = (more: Partial<InboxView> = {}): InboxView => ({
+  channel: { state: "connected" },
+  held: false,
+  dayHasRoom: true,
+  conversations: [row("a"), row("b", { waiting: false })],
+  owners: [owner("a", { found: true }), owner("b", { found: true }), owner("v")],
+  ...more,
+});
+const LOST = { state: "lost", since: AT } as const;
+const EXPIRED: InboxView["channel"] = { state: "expired", since: AT, admins: ["[Tên]"] };
+const NONE: InboxView["channel"] = { state: "not-connected", admins: ["[Tên]"] };
+
+type Call = { method: string; path: string; body?: Record<string, unknown> };
+type Answer = object | number | "broken" | Promise<object>;
+let calls: Call[];
+let answers: Record<string, Answer | (() => Answer)>;
+const API = "/api/v1/messaging";
+const asked = (method: string, path: string) =>
+  calls.filter((c) => c.method === method && c.path === path);
+
+const goTo = (path: string) => {
+  address.path = path;
+  for (const changed of address.listeners) changed();
+};
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  calls = [];
+  told.mockReset();
+  address.path = "/inbox";
+  answers = {
+    "GET /inbox": list(),
+    "GET /inbox/a": talk("a"),
+    "GET /inbox/b": talk("b"),
+  };
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.spyOn(window.history, "pushState").mockImplementation((_, __, url) => goTo(String(url)));
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
+    const call = { method: init.method ?? "GET", path: path.slice(API.length) };
+    calls.push({ ...call, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
+    const known = answers[`${call.method} ${call.path}`] ?? 404;
+    const answer = await (typeof known === "function" ? known() : known);
+    if (answer === "broken") throw new TypeError("Failed to fetch");
+    return typeof answer === "number"
+      ? Response.json({ error: "x" }, { status: answer })
+      : Response.json(answer);
+  });
+});
+afterEach(() => {
+  cleanup();
+  clearScreenBanner();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const open = async (path = "/inbox") => {
+  address.path = path;
+  render(
+    <InboxDrafts owner="a">
+      <ScreenBanner />
+      <InboxScreen />
+    </InboxDrafts>,
+  );
+  await pass();
+};
+const text = () => document.body.textContent ?? "";
+const press = async (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await pass();
+};
+const pick = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+const box = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: INBOX_COPY.message });
+const write = (value: string) => fireEvent.change(box(), { target: { value } });
+const search = (value: string) =>
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
+const find = async (end: object) => {
+  answers["POST /find"] = { taskId: "k" };
+  answers["GET /tasks/k"] = end;
+  await open();
+  search("v");
+  await press(INBOX_COPY.find);
+};
+
+/** One row of the table: how to come to the state, and what must be read there. */
+const STATES: Record<string, () => Promise<(string | null)[]>> = {
+  loading: async () => {
+    answers["GET /inbox"] = new Promise<object>(() => {});
+    await open();
+    expect(document.querySelector("[data-slot=pane-waiting]")).toBeTruthy();
+    return [LABELS.Inbox.pref];
+  },
+  "not-connected": async () => {
+    answers["GET /inbox"] = list({ channel: NONE, conversations: [] });
+    await open();
+    return [INBOX_COPY.notConnected, notConnectedSentence(NONE)];
+  },
+  empty: async () => {
+    answers["GET /inbox"] = list({ conversations: [] });
+    await open();
+    expect(screen.getByRole("searchbox")).toBeTruthy();
+    return [INBOX_COPY.none];
+  },
+  ready: async () => {
+    await open("/inbox/a");
+    expect(box()).toBeTruthy();
+    return [INBOX_COPY.unitsTitle, "[Tên] b", "tin 1"];
+  },
+  waiting: async () => {
+    await open();
+    pick(INBOX_COPY.tabs.waiting);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    cleanup();
+    answers["GET /inbox"] = list({ conversations: [row("b", { waiting: false })] });
+    await open();
+    pick(INBOX_COPY.tabs.waiting);
+    return [INBOX_COPY.nothingHere];
+  },
+  "no-match": async () => {
+    await open();
+    search("zz");
+    return [INBOX_COPY.noMatch, INBOX_COPY.noMatchWhy];
+  },
+  done: async () => {
+    answers["GET /inbox/a"] = talk("a", { status: "done", waiting: false });
+    await open("/inbox/a");
+    expect(screen.getByRole("button", { name: INBOX_COPY.reopen })).toBeTruthy();
+    expect(box()).toBeTruthy();
+    return [INBOX_COPY.reopen];
+  },
+  sending: async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "sending")] });
+    await open("/inbox/a");
+    return [INBOX_COPY.sending];
+  },
+  delivered: async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "delivered")] });
+    await open("/inbox/a");
+    expect(text()).toContain("[Tên] D");
+    expect(text()).toContain("08:12");
+    return [INBOX_COPY.delivered];
+  },
+  "not-sent": async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "not-sent", { why: "refused" })] });
+    await open("/inbox/a");
+    return ["Chưa đi:", INBOX_COPY.resend];
+  },
+  unclear: async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "unclear")] });
+    await open("/inbox/a");
+    return [INBOX_COPY.unclear, INBOX_COPY.resend];
+  },
+  lost: async () => {
+    answers["GET /inbox"] = list({ channel: LOST });
+    answers["GET /inbox/a"] = talk("a", { block: "lost" });
+    await open("/inbox/a");
+    write("còn viết được");
+    expect(box().value).toBe("còn viết được");
+    expect(text()).toContain(blockSentence("lost", LOST, NOW));
+    return [];
+  },
+  expired: async () => {
+    answers["GET /inbox"] = list({ channel: EXPIRED });
+    answers["GET /inbox/a"] = talk("a", { block: "expired" });
+    await open("/inbox/a");
+    expect(text()).toContain(blockSentence("expired", EXPIRED, NOW));
+    return [];
+  },
+  gap: async () => {
+    answers["GET /inbox"] = list({ gap: { from: AT, to: "2026-12-24T01:40:00.000Z" } });
+    await open();
+    expect(text()).toContain("từ 08:12 tới 08:40, có thể thiếu tin.");
+    return [];
+  },
+  held: async () => {
+    answers["GET /inbox"] = list({ held: true, conversations: [] });
+    await open();
+    return [INBOX_COPY.held];
+  },
+  "old-account": async () => {
+    answers["GET /inbox"] = list({ owners: [owner("a")] });
+    answers["GET /inbox/a"] = talk("a", { block: "old-account" });
+    await open("/inbox/a");
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+    return [blockSentence("old-account", { state: "connected" }, NOW), "tin 1"];
+  },
+  finding: async () => {
+    await find({ state: "going" });
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    return [INBOX_COPY.others, INBOX_COPY.finding];
+  },
+  "found-silent": async () => {
+    await find({ state: "done" });
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    return [INBOX_COPY.foundSilent];
+  },
+  "find-failed": async () => {
+    await find({ state: "not-done", why: "refused" });
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+    return ["Chưa tìm được:"];
+  },
+  "not-found": async () => {
+    await find({ state: "done", why: "not-found" });
+    return ["hoặc người ấy chặn tìm bằng số."];
+  },
+  attached: async () => {
+    await find({ state: "done", why: "attached" });
+    return [`Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`];
+  },
+  "day-full": async () => {
+    answers["GET /inbox"] = list({ dayHasRoom: false });
+    await open();
+    search("v");
+    expect(text()).toContain(INBOX_COPY.dayFull);
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    cleanup();
+    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    await open("/inbox/a");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    return [INBOX_COPY.dayFull, INBOX_COPY.dayFullTomorrow];
+  },
+  "number-changed": async () => {
+    answers["GET /inbox"] = list({ owners: [owner("a")] });
+    answers["GET /inbox/a"] = talk("a", { block: "number-changed" });
+    await open("/inbox/a");
+    expect(screen.getByRole("button", { name: INBOX_COPY.find })).toBeTruthy();
+    return [blockSentence("number-changed", { state: "connected" }, NOW), "tin 1"];
+  },
+  "no-longer-mine": async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    answers["GET /inbox/a"] = 404;
+    answers["GET /inbox"] = list({ conversations: [row("b", { last: came(9) })], owners: [] });
+    await pass(3_000);
+    await pass(15_000);
+    for (const gone of ["[Tên] a", "tin 1", INBOX_COPY.unitsTitle])
+      expect(text()).not.toContain(gone);
+    const left = screen.getByRole<HTMLTextAreaElement>("textbox");
+    expect(left.value).toBe("viết dở");
+    expect(left.readOnly).toBe(true);
+    expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
+    return [INBOX_COPY.noLongerMine];
+  },
+  "not-connected-history": async () => {
+    answers["GET /inbox"] = list({ channel: NONE });
+    answers["GET /inbox/a"] = talk("a", { block: "not-connected" });
+    await open("/inbox/a");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
+    // «Như chưa nối»: the sentences of the row above.
+    for (const said of [INBOX_COPY.notConnected, notConnectedSentence(NONE)])
+      expect(text()).toContain(said);
+    return ["tin 1"];
+  },
+  offline: async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    answers["GET /inbox/a"] = "broken";
+    await pass(3_000);
+    expect(text()).toContain(FRAME_COPY.offline.title);
+    expect(box().value).toBe("viết dở");
+    answers["GET /inbox/a"] = talk("a");
+    await press(FRAME_COPY.retry);
+    expect(text()).not.toContain(FRAME_COPY.offline.title);
+    return [];
+  },
+  error: async () => {
+    answers["GET /inbox"] = 500;
+    await open();
+    expect(text()).toContain(FRAME_COPY.error.title);
+    return [FRAME_COPY.retry];
+  },
+  "no-find": async () => {
+    answers["GET /inbox"] = list({ channel: LOST });
+    await open();
+    search("v");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
+    return [noFindSentence(LOST, true)];
+  },
+  "no-resend": async () => {
+    answers["GET /inbox"] = list({ channel: LOST });
+    answers["GET /inbox/a"] = talk("a", { block: "lost", entries: [went(1, "unclear")] });
+    await open("/inbox/a");
+    expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
+    return [INBOX_COPY.cannotResend];
+  },
+  "too-long": async () => {
+    await open("/inbox/a");
+    write("a".repeat(2_001));
+    await press(INBOX_COPY.send);
+    return [INBOX_COPY.tooLong];
+  },
+  "blank-draft": async () => {
+    await open("/inbox/a");
+    await press(INBOX_COPY.send);
+    return [INBOX_COPY.blank];
+  },
+  "unit-blank": async () => {
+    const [unit] = talk("a").keptUnits;
+    answers["GET /inbox/a"] = talk("a", {
+      keptUnits: [{ ...unit!, listPrice: null, lastConfirmedAt: null }],
+    });
+    await open("/inbox/a");
+    return [INBOX_COPY.noPrice, INBOX_COPY.notConfirmed];
+  },
+  "long-text": async () => {
+    const long = `[Tên] ${"rất dài ".repeat(20)}`.trim();
+    answers["GET /inbox"] = list({ conversations: [row("a", { name: long })] });
+    answers["GET /inbox/a"] = talk("a", { name: long, entries: [came(1, "chữ ".repeat(300))] });
+    await open("/inbox/a");
+    expect(screen.getAllByTitle(long).length).toBeGreaterThanOrEqual(2);
+    expect(text()).toContain("chữ ".repeat(300).trim());
+    return [];
+  },
+  forbidden: async () => {
+    answers["GET /inbox"] = 403;
+    await open();
+    return [FRAME_COPY.forbidden.title];
+  },
+};
+
+describe("every state of the approved table", () => {
+  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+  const rows = new Map(
+    [...table.matchAll(/^\| ST-inbox-(\S+) (.*)$/gm)].map(([, id, words]) => [id!, words!]),
+  );
+  it("each row has its case here", () => {
+    expect(Object.keys(STATES).sort()).toEqual([...rows.keys()].sort());
+  });
+  it.each(Object.keys(STATES))("%s", async (id) => {
+    for (const sentence of await STATES[id]!()) {
+      expect(text()).toContain(sentence);
+      const own = sentence && !/^(\[|tin \d)/.test(sentence) && sentence !== LABELS.Inbox.pref;
+      if (own) expect(rows.get(id)).toContain(sentence);
+    }
+    expect(document.querySelectorAll("button:disabled, [aria-disabled=true]")).toHaveLength(0);
+  });
+});
+
+describe("one conversation, then another", () => {
+  it("the address names the owner, and the box of each keeps its own words", async () => {
+    await open();
+    fireEvent.click(screen.getAllByRole("link")[0]!);
+    await pass();
+    expect(address.path).toBe("/inbox/a");
+    write("cho a");
+    act(() => goTo("/inbox/b"));
+    await pass();
+    expect(box().value).toBe("");
+    act(() => goTo("/inbox/a"));
+    await pass();
+    expect(box().value).toBe("cho a");
+  });
+
+  it("a message sent just before moving on lands in its own conversation", async () => {
+    let done!: (entry: object) => void;
+    answers["POST /conversations/t-a/messages"] = new Promise<object>((r) => (done = r));
+    await open("/inbox/a");
+    write("cho a");
+    await press(INBOX_COPY.send);
+    act(() => goTo("/inbox/b"));
+    await pass();
+    write("cho b");
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [came(1), went(2, "sending", { text: "cho a" })],
+    });
+    done(went(2, "sending", { text: "cho a" }));
+    await pass();
+    expect(box().value).toBe("cho b");
+    expect(screen.getByRole("log").textContent).not.toContain("cho a");
+    act(() => goTo("/inbox/a"));
+    await pass();
+    expect(box().value).toBe("");
+    expect(screen.getByRole("log").textContent).toContain("cho a");
+    expect(asked("POST", "/conversations/t-a/messages")).toHaveLength(1);
+  });
+
+  it("an owner with two conversations after a merge: two rows, each opens its own", async () => {
+    answers["GET /inbox"] = list({
+      conversations: [row("a"), row("a", { id: "old", waiting: false })],
+    });
+    answers["GET /inbox/a?conversation=old"] = talk("a", {
+      id: "old",
+      entries: [came(1, "cuộc cũ")],
+    });
+    await open();
+    const links = screen.getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/inbox/a",
+      "/inbox/a?conversation=old",
+    ]);
+    fireEvent.click(links[0]!);
+    await pass();
+    write("cuộc mới");
+    fireEvent.click(screen.getAllByRole("link").find((l) => l.dataset.conversation === "old")!);
+    await pass();
+    expect(screen.getByRole("log").textContent).toContain("cuộc cũ");
+    expect(box().value).toBe("");
+  });
+
+  it("«Gửi lại» is a new message, offered once", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "not-sent", { why: "refused" })] });
+    answers["POST /conversations/t-a/messages"] = () => went(2, "sending");
+    await open("/inbox/a");
+    await press(INBOX_COPY.resend);
+    expect(asked("POST", "/conversations/t-a/messages").map((c) => c.body?.text)).toEqual([
+      "Dạ còn ạ",
+    ]);
+    expect(screen.queryByRole("button", { name: INBOX_COPY.resend })).toBeNull();
+  });
+
+  it("goes back to the row it came from", async () => {
+    await open("/inbox/b");
+    fireEvent.click(screen.getByRole("button", { name: INBOX_COPY.back }));
+    await pass();
+    expect(address.path).toBe("/inbox");
+    expect(document.activeElement?.getAttribute("data-conversation")).toBe("t-b");
+  });
+
+  it("an address with nobody behind it says so, and leads back", async () => {
+    await open("/inbox/zz");
+    expect(text()).toContain(INBOX_COPY.noSuch);
+    expect(screen.getAllByRole("button", { name: INBOX_COPY.back }).length).toBeGreaterThan(0);
+  });
+});
+
+describe("what a person hears and is told", () => {
+  it("a new message and a changed state are read out", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "sending")] });
+    await open("/inbox/a");
+    const log = screen.getByRole("log");
+    expect(log.getAttribute("aria-relevant")).toBe("additions text");
+    answers["GET /inbox/a"] = talk("a", { entries: [went(1, "delivered"), came(2, "vâng em")] });
+    await pass(3_000);
+    expect(screen.getByRole("log")).toBe(log);
+    expect(log.textContent).toContain(INBOX_COPY.delivered);
+    expect(log.textContent).toContain("vâng em");
+  });
+
+  it("days stand between the messages of two days", async () => {
+    answers["GET /inbox/a"] = talk("a", {
+      entries: [{ ...came(1), wroteAt: "2026-12-23T01:00:00.000Z" } as EntryView, came(2)],
+    });
+    await open("/inbox/a");
+    expect(screen.getByRole("log").textContent).toMatch(
+      new RegExp(`Hôm qua.*tin 1.*${LABELS.Today.pref}.*tin 2`),
+    );
+  });
+
+  it("the session ended overnight: the words stay and the page leads to signing in", async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    answers["GET /inbox/a"] = 401;
+    await pass(3_000);
+    expect(box().value).toBe("viết dở");
+    const link = within(screen.getByRole("alert")).getByText(FRAME_COPY.signInAgain);
+    expect(link.closest("a")?.getAttribute("href")).toBe("/login?next=%2Finbox%2Fa");
+    expect(text()).toContain("tin 1");
+  });
+
+  it("a door that fails leaves what was read, and says it may be old", async () => {
+    await open("/inbox/a");
+    answers["GET /inbox/a"] = 500;
+    await pass(3_000);
+    expect(screen.getByRole("alert").textContent).toContain(INBOX_COPY.notFresh.title);
+    expect(text()).toContain("tin 1");
+    answers["GET /inbox/a"] = talk("a");
+    await pass(3_000);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("«Xong» on a conversation the owner has just written in is not done, and says so", async () => {
+    answers["PATCH /conversations/t-a"] = 409;
+    await open("/inbox/a");
+    await press(INBOX_COPY.done);
+    expect(asked("PATCH", "/conversations/t-a")[0]?.body).toEqual({ status: "done", seenSeq: 1 });
+    expect(screen.getByRole("button", { name: INBOX_COPY.done })).toBeTruthy();
+    expect(told).toHaveBeenCalledExactlyOnceWith({ message: INBOX_COPY.wroteMeanwhile });
+  });
+
+  it("older messages come with one press", async () => {
+    answers["GET /inbox/a"] = talk("a", { entries: [came(5)], more: true });
+    answers["GET /inbox/a?conversation=t-a&before=5"] = talk("a", { entries: [came(4)] });
+    await open("/inbox/a");
+    await press(INBOX_COPY.older);
+    expect(screen.getByRole("log").textContent).toMatch(/tin 4.*tin 5/);
+    expect(screen.queryByRole("button", { name: INBOX_COPY.older })).toBeNull();
+  });
+});

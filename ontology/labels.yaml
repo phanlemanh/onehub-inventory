@@ -1747,3 +1747,28 @@ concepts:
     own: true
     pref: Ghi chú nội bộ
     en: Internal note
+  ViewConversations:
+    kind: action
+    own: true
+    pref: Xem trò chuyện
+    en: See conversations
+  SendMessage:
+    kind: action
+    own: true
+    pref: Nhắn chủ nhà
+    en: Send a message to an owner
+  AddInternalNote:
+    kind: action
+    own: true
+    pref: Viết ghi chú
+    en: Add an internal note
+  ChangeConversationStatus:
+    kind: action
+    own: true
+    pref: Xong hay mở lại
+    en: Mark done or open again
+  FindOwnerOnZalo:
+    kind: action
+    own: true
+    pref: Tra số chủ nhà
+    en: Look up an owner on Zalo

@@ -28,8 +28,9 @@ afterEach(() => cleanup());
 // 424 → 432 = 4 × 54 × 2. Row 18c (go-thanh-vien) adds removeMember: 432 → 440 = 4 × 55 × 2. Row 18d
 // (nhan-can-va-doi-nguoi-giu) adds claimListing and changeListAgent: 440 → 456; row 20a adds recordWebVitals:
 // 456 → 464 = 4 × 58 × 2. Row ZL-1 (noi-zalo-cua-san) adds viewMessagingChannel, connectMessagingChannel and
-// disconnectMessagingChannel: 464 → 488 = 4 × 61 × 2.
-const CELLS_WRITTEN_BEFORE = 488;
+// disconnectMessagingChannel: 464 → 488 = 4 × 61 × 2. Row ZL-2 (hop-thu-doc-va-tra-loi) adds
+// viewConversations, sendMessage, addInternalNote, changeConversationStatus and findOwnerOnZalo: 488 → 528 = 4 × 66 × 2.
+const CELLS_WRITTEN_BEFORE = 528;
 // The owner's choice O1 at the scope gate: own scope on someone else's record hides the button.
 const OTHERS_WRITTEN_BEFORE: Visibility = "hide";
 

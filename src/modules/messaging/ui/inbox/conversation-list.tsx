@@ -2,25 +2,15 @@
 
 // The list of the inbox (row ZL-2): the person's conversations on three cards, a search over all of them, and looking up an
 // owner who has no conversation yet. One press looks up one number.
-import { CheckIcon, LockIcon, SearchIcon, UnplugIcon, UserSearchIcon } from "lucide-react";
+import { LockIcon, MessagesSquareIcon, SearchIcon, UnplugIcon, UserSearchIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 import { cn } from "cn";
 
 import { foldCode } from "@/components/candidate/grid-view";
-import { TouchTarget } from "@/components/candidate/touch-target";
+import { PaneState } from "@/components/candidate/pane-state";
 import { Badge } from "@/components/reui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import type { ConversationRow, InboxView } from "../../conversation";
@@ -28,20 +18,17 @@ import {
   entryLine,
   gapSentence,
   INBOX_COPY,
-  lookupSentence,
   noFindSentence,
   notConnectedSentence,
-  phoneTurn,
   rowTime,
   unitsLine,
 } from "./copy";
+import { Face } from "./face";
+import { FindButton, FindStatus, type Lookups, type Search } from "./lookup";
 import { Notice } from "./notice";
-import type { Lookup } from "./use-inbox";
 
 type Owner = InboxView["owners"][number];
 type Card = keyof typeof INBOX_COPY.tabs;
-/** Where the lookups of one owner have come to: which of their numbers is next, and how the last one ended. */
-type Search = { phone: number; busy: boolean; end?: Lookup };
 
 const ON_CARD: Record<Card, (row: ConversationRow) => boolean> = {
   open: (row) => row.status === "open",
@@ -71,40 +58,28 @@ export function conversationHref(row: ConversationRow, all: ConversationRow[]): 
   return newest === undefined || newest.id === row.id ? path : `${path}?conversation=${row.id}`;
 }
 
-const initial = (name: string) => name.trim().split(/\s+/).at(-1)?.charAt(0) ?? "";
-
 export function ConversationList({
   inbox,
   now,
   active,
   onOpen,
-  find,
+  lookups,
 }: {
   inbox: InboxView;
   now: Date;
   /** The conversation that is open. */
   active: string | null;
   onOpen: (row: ConversationRow) => void;
-  find: (contactId: string, phone: number) => Promise<Lookup>;
+  lookups: Lookups;
 }) {
   const [card, setCard] = useState<Card>("open");
   const [query, setQuery] = useState("");
-  const [searches, setSearches] = useState<Record<string, Search>>({});
   const { channel, conversations } = inbox;
   const searching = query.trim() !== "";
   const found = searching ? matching(inbox, query) : null;
   const rows = found?.conversations ?? conversations.filter(ON_CARD[card]);
   const owners = found?.owners ?? [];
   const noFind = noFindSentence(channel, inbox.dayHasRoom);
-
-  const lookUp = async ({ contactId, phones }: Owner) => {
-    const { phone = 0, busy = false } = searches[contactId] ?? {};
-    if (busy) return;
-    const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
-    put({ phone, busy: true });
-    const end = await find(contactId, phone);
-    put({ phone: end === "not-found" ? (phone + 1) % phones : phone, busy: false, end });
-  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -172,9 +147,9 @@ export function ConversationList({
                 <OwnerRow
                   key={owner.contactId}
                   owner={owner}
-                  search={searches[owner.contactId] ?? { phone: 0, busy: false }}
+                  search={lookups.of(owner.contactId)}
                   canFind={!noFind}
-                  onFind={() => void lookUp(owner)}
+                  onFind={() => void lookups.lookUp(owner.contactId, owner.phones)}
                 />
               ))}
             </ul>
@@ -192,13 +167,9 @@ function Nobody({ searching, atAll }: { searching: boolean; atAll: boolean }) {
       ? [INBOX_COPY.none, INBOX_COPY.noneWhy]
       : [INBOX_COPY.nothingHere, INBOX_COPY.nothingHereWhy];
   return (
-    <Empty>
-      <EmptyHeader>
-        <EmptyMedia variant="icon">{searching ? <SearchIcon /> : <CheckIcon />}</EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{why}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <PaneState icon={searching ? SearchIcon : MessagesSquareIcon} title={title}>
+      {why}
+    </PaneState>
   );
 }
 
@@ -228,13 +199,12 @@ function Row({
         href={href}
         prefetch={false}
         data-contact={row.contactId}
+        data-conversation={row.id}
         onClick={open}
         aria-current={active || undefined}
         className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:aria-[current=true]:bg-accent"
       >
-        <Avatar aria-hidden>
-          <AvatarFallback>{initial(row.name)}</AvatarFallback>
-        </Avatar>
+        <Face name={row.name} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-2">
             <span
@@ -293,11 +263,11 @@ function OwnerRow({
 }) {
   const found = owner.found || search.end === "found";
   const offered = canFind && !found && owner.phones > 0;
-  const said = found
+  const instead = found
     ? INBOX_COPY.foundSilent
     : owner.phones === 0
       ? INBOX_COPY.noPhone
-      : search.end && lookupSentence(search.end);
+      : undefined;
   return (
     <li className="flex flex-col gap-1 px-3 py-2 text-sm">
       <div className="flex items-center gap-3">
@@ -309,27 +279,9 @@ function OwnerRow({
             {unitsLine(owner.units)}
           </span>
         </span>
-        {offered && !search.busy ? (
-          <TouchTarget phoneOnly>
-            <Button size="sm" variant="outline" onClick={onFind}>
-              {INBOX_COPY.find}
-            </Button>
-          </TouchTarget>
-        ) : null}
+        {offered ? <FindButton search={search} onFind={onFind} /> : null}
       </div>
-      <p role="status" className="text-xs text-muted-foreground empty:hidden">
-        {search.busy ? (
-          <span className="flex items-center gap-1.5">
-            <Spinner role="presentation" aria-hidden />
-            {INBOX_COPY.finding}
-          </span>
-        ) : (
-          said
-        )}
-      </p>
-      {offered && !search.busy && owner.phones > 1 ? (
-        <p className="text-xs text-muted-foreground">{phoneTurn(owner.phones, search.phone + 1)}</p>
-      ) : null}
+      <FindStatus search={search} phones={owner.phones} offered={offered} instead={instead} />
     </li>
   );
 }

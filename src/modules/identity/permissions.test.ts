@@ -112,6 +112,12 @@ const CELLS: Record<string, Partial<Record<Role, Scope>>> = {
   viewMessagingChannel: { CompanyAdmin: "company" },
   connectMessagingChannel: { CompanyAdmin: "company" },
   disconnectMessagingChannel: { CompanyAdmin: "company" },
+  // Row ZL-2 (hop-thu-doc-va-tra-loi, scope gate 24/12): the list agent alone, for the owners of the units they keep.
+  viewConversations: { ListAgent: "own" },
+  sendMessage: { ListAgent: "own" },
+  addInternalNote: { ListAgent: "own" },
+  changeConversationStatus: { ListAgent: "own" },
+  findOwnerOnZalo: { ListAgent: "own" },
   // Row 10 (bang-hang-du-lieu-that, owner 2026-11-15): every role reads the inventory, the admin read-only (Hỏi-1 A);
   // three roles change listings company-wide (Hỏi-2 A); Active stays the keeper's or the team lead's.
   viewListings: {
@@ -255,6 +261,14 @@ const API_DOORS = [
   "POST /api/v1/messaging/channel/code",
   "POST /api/v1/messaging/channel/code/watch",
   "POST /api/v1/messaging/channel/disconnect",
+  // Row ZL-2 (hop-thu-doc-va-tra-loi): the inbox, what is written in it, and a lookup.
+  "GET /api/v1/messaging/inbox",
+  "GET /api/v1/messaging/inbox/[contactId]",
+  "PATCH /api/v1/messaging/conversations/[id]",
+  "POST /api/v1/messaging/conversations/[id]/messages",
+  "POST /api/v1/messaging/conversations/[id]/notes",
+  "POST /api/v1/messaging/find",
+  "GET /api/v1/messaging/tasks/[id]",
 ];
 const EXEMPT_API = [
   "POST /api/v1/auth/code",
@@ -306,15 +320,15 @@ describe("cong-quyen-15-to-hop", () => {
     expect(Object.fromEntries(LIVE_ACTIONS.map((a) => [a.name, a.scope]))).toEqual(CELLS);
   });
 
-  it("every live action × every set of roles gets the widest scope: 61 × 15 = 915 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row ZL-1: +3)", () => {
+  it("every live action × every set of roles gets the widest scope: 66 × 15 = 990 asserts (row 2c: +4 rows, row 7e: +5, row 19: +2, row 10: +3, row 11: +5, row 13: +3, row 15: +4, row 13a: +5, row 16: +2, row 19a: +2, row 14a: +1, row 18a: +5, row 18b: +2, row NT-G: +1, row 18c: +1, row 18d: +2, row 20a: +1, row ZL-1: +3, row ZL-2: +5)", () => {
     const r = addUp(allowedScope);
     expect(r.failures).toEqual([]);
     // Row 14a (ghi-cuoc-goi): recordOwnerCall, 675 → 690 = 46 × 15. Row 18a: four rows, 690 → 750 = 50 × 15, and listHandovers in its S3, 750 → 765 = 51 × 15.
     // Row 18b (sua-go-xoa-du-lieu): removeListing and eraseContactPersonalData, 765 → 795 = 53 × 15. Row NT-G: assignPendingUnitProject, 795 → 810 = 54 × 15.
     // Row 18c (go-thanh-vien): removeMember, 810 → 825 = 55 × 15. Row 18d: claimListing and changeListAgent, 825 → 855;
     // row 20a (cwv-nguoi-dung-that): recordWebVitals, 855 → 870 = 58 × 15. Row ZL-1 (noi-zalo-cua-san): three rows,
-    // 870 → 915 = 61 × 15.
-    expect(r.count).toBe(915);
+    // 870 → 915 = 61 × 15. Row ZL-2: 915 → 990 = 66 × 15.
+    expect(r.count).toBe(990);
   });
 
   it("break: taking the narrowest scope names the first set that differs", () => {

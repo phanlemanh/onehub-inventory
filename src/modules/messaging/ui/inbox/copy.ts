@@ -66,14 +66,36 @@ export const INBOX_COPY = {
   insideOnly: "Chỉ người trong sàn đọc được.",
   cannotSend: "Chưa gửi được lúc này.",
   blank: "Viết tin trước khi gửi.",
-  blankNote: "Viết ghi chú trước khi lưu.",
+  blankNote: `${LABELS.AddInternalNote.pref} trước khi lưu.`,
   tooLong: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.",
   tooLongNote: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai ghi chú.",
   notStored: "Chưa lưu được. Chữ bạn viết còn nguyên, bạn thử lại.",
   noLongerMine: NO_LONGER_MINE,
 
+  choose: "Chọn một cuộc trò chuyện để đọc.",
+  noSuch: "Không có cuộc trò chuyện này",
+  noSuchWhy: `Có thể ${NOUN} của người ấy không còn do bạn giữ, hoặc đường dẫn đã cũ.`,
+  back: "Về danh sách",
+  older: "Xem tin cũ hơn",
+  newest: "Về tin mới nhất",
   done: "Xong",
   reopen: "Mở lại",
+  /** The owner's words came while the person was pressing «Xong». */
+  wroteMeanwhile: `${OWNER} vừa nhắn thêm. Đọc xong rồi hãy bấm «Xong».`,
+  notMarked: "Chưa đổi được trạng thái cuộc trò chuyện. Bạn thử lại.",
+  notResent: "Chưa gửi lại được. Bạn thử lại.",
+  answeredElsewhere: "Đã trả lời trên điện thoại của sàn thì bấm «Xong»: tin ấy không hiện ở đây.",
+  willShow: "Nối xong, tin chủ nhà nhắn tới sẽ hiện ở đây.",
+  leftWords: "Chữ bạn viết dở chưa gửi, còn ở đây để chép.",
+  leftNote: "Ghi chú bạn viết dở chưa lưu, còn ở đây để chép.",
+  /** What is on the screen was read before the door failed. */
+  notFresh: {
+    title: "Chưa lấy được tin mới",
+    detail: "Màn đang hiện những gì đọc được lần trước, có thể thiếu tin vừa tới.",
+  },
+  copyFirst: "Chữ bạn viết còn ở đây: chép lại trước khi đăng nhập lại.",
+  openUnits: `Mở cột ${NOUN}`,
+  closeUnits: `Đóng cột ${NOUN}`,
 
   unitsTitle: `${LABELS.Unit.pref} của chủ nhà này`,
   noPrice: "Chưa có giá",
@@ -84,6 +106,7 @@ export const INBOX_COPY = {
 /** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
 export const placeholder = (pane: "reply" | "note", name: string) =>
   pane === "note" ? "Ghi cho người trong sàn…" : `Nhắn cho ${name}…`;
+export const talkWith = (name: string) => `${LABELS.Conversation.pref} với ${name}`;
 export const openRecord = (code: string) => `Mở hồ sơ ${code || NOUN}`;
 export const phoneTurn = (phones: number, turn: number) =>
   `Có ${phones} số, sẽ tìm bằng số thứ ${turn}.`;

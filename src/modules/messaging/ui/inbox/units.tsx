@@ -4,13 +4,12 @@
 import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 
-import { recordHref } from "@/components/candidate/record-panel";
 import { TouchTarget } from "@/components/candidate/touch-target";
 import { Badge } from "@/components/reui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { LABELS } from "@/generated/labels";
 import { formatMoney, statusLabel, statusTone } from "@/lib/format";
-import { confirmationAge, type KeptUnit } from "@/modules/listings";
+import { confirmationAge, recordPath, type KeptUnit } from "@/modules/listings";
 
 import { daysAgo, INBOX_COPY, openRecord } from "./copy";
 
@@ -26,7 +25,7 @@ export function KeptUnits({ units, now }: { units: KeptUnit[]; now: Date }) {
             <Badge variant={statusTone(unit.status)}>{statusLabel(unit.status)}</Badge>
             <TouchTarget phoneOnly>
               <Link
-                href={recordHref("/inventory", "", unit.listingId)}
+                href={recordPath(unit.listingId)}
                 aria-label={openRecord(unit.unitCode)}
                 className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
               >

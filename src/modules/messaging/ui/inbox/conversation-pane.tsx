@@ -1,0 +1,313 @@
+"use client";
+
+// One conversation (row ZL-2): who it is with and whether it is done, what was said, and the box to write in.
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  CheckIcon,
+  LockIcon,
+  PanelRightIcon,
+  RotateCcwIcon,
+  UnplugIcon,
+} from "lucide-react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { notifyResult } from "@/components/templates/notify";
+import { Button } from "@/components/ui/button";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+  useMessageScroller,
+} from "@/components/ui/message-scroller";
+import { formatMoney, statusLabel } from "@/lib/format";
+
+import type { ConversationView, EntryView, InboxView } from "../../conversation";
+import { blockSentence, dayName, INBOX_COPY, noFindSentence, talkWith, unitsLine } from "./copy";
+import { Entry } from "./entry";
+import { Face } from "./face";
+import { FindButton, FindStatus, type Lookups } from "./lookup";
+import { Notice } from "./notice";
+import type { Done } from "./use-inbox";
+import { WriteBox } from "./write-box";
+
+export type TalkActions = {
+  send: (text: string) => Promise<Done>;
+  saveNote: (text: string) => Promise<Done>;
+  finish: () => Promise<Done>;
+  reopen: () => Promise<Done>;
+  older: () => Promise<void>;
+};
+
+/** Mounted once per conversation: its `key` is the conversation. */
+export function ConversationPane({
+  view,
+  inbox,
+  now,
+  actions,
+  lookups,
+  resent,
+  onResent,
+  onBack,
+  unitsOpen,
+  onUnits,
+}: {
+  view: ConversationView;
+  inbox: InboxView | null;
+  now: Date;
+  actions: TalkActions;
+  lookups: Lookups;
+  /** The messages already sent again. */
+  resent: ReadonlySet<string>;
+  onResent: (id: string) => void;
+  onBack: () => void;
+  /** The column of units stands beside this, where the window has room for it. */
+  unitsOpen: boolean;
+  onUnits: (open: boolean) => void;
+}) {
+  return (
+    <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+      <header className="flex items-center gap-2 border-b px-3 py-2">
+        <BackButton onBack={onBack} />
+        <Face name={view.name} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h2 className="truncate text-sm font-medium" title={view.name}>
+            {view.name}
+          </h2>
+          <p className="truncate text-xs text-muted-foreground tabular-nums">
+            {unitsLine(view.units)}
+          </p>
+        </div>
+        <MarkButton view={view} actions={actions} />
+        <span className="hidden xl:block">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={unitsOpen ? INBOX_COPY.closeUnits : INBOX_COPY.openUnits}
+            aria-expanded={unitsOpen}
+            onClick={() => onUnits(!unitsOpen)}
+          >
+            <PanelRightIcon aria-hidden />
+          </Button>
+        </span>
+      </header>
+      <div className={unitsOpen ? "xl:hidden" : undefined}>
+        <UnitStrip view={view} onOpen={() => onUnits(true)} />
+      </div>
+      <Said view={view} now={now} actions={actions} resent={resent} onResent={onResent} />
+      <Foot view={view} inbox={inbox} now={now} actions={actions} lookups={lookups} />
+    </MessageScrollerProvider>
+  );
+}
+
+export function BackButton({ onBack }: { onBack: () => void }) {
+  return (
+    <span className="md:hidden">
+      <TouchTarget>
+        <Button variant="ghost" size="icon-sm" aria-label={INBOX_COPY.back} onClick={onBack}>
+          <ArrowLeftIcon aria-hidden />
+        </Button>
+      </TouchTarget>
+    </span>
+  );
+}
+
+function MarkButton({ view, actions }: { view: ConversationView; actions: TalkActions }) {
+  const pressed = useRef(false);
+  const done = view.status === "done";
+  const press = async () => {
+    if (pressed.current) return;
+    pressed.current = true;
+    const end = await (done ? actions.reopen : actions.finish)();
+    pressed.current = false;
+    if (end.ok) return;
+    notifyResult({
+      message: end.why === "conflict" ? INBOX_COPY.wroteMeanwhile : INBOX_COPY.notMarked,
+    });
+  };
+  return (
+    <TouchTarget phoneOnly>
+      <Button variant="outline" size="sm" onClick={() => void press()}>
+        {done ? <RotateCcwIcon aria-hidden /> : <CheckIcon aria-hidden />}
+        {done ? INBOX_COPY.reopen : INBOX_COPY.done}
+      </Button>
+    </TouchTarget>
+  );
+}
+
+/** The units of the owner in one line, where their column has no room or is closed. */
+function UnitStrip({ view, onOpen }: { view: ConversationView; onOpen: () => void }) {
+  if (view.keptUnits.length === 0) return null;
+  return (
+    <div data-slot="unit-strip" className="flex gap-2 overflow-x-auto border-b px-3 py-2">
+      {view.keptUnits.map((unit) => (
+        <TouchTarget key={unit.listingId} phoneOnly>
+          <Button variant="outline" size="xs" onClick={onOpen}>
+            <span className="tabular-nums">{unit.unitCode || INBOX_COPY.noCode}</span>
+            <span className="font-normal text-muted-foreground tabular-nums">
+              {unit.listPrice === null ? INBOX_COPY.noPrice : formatMoney(unit.listPrice)} ·{" "}
+              {statusLabel(unit.status)}
+            </span>
+          </Button>
+        </TouchTarget>
+      ))}
+    </div>
+  );
+}
+
+const writtenAt = (entry: EntryView) => (entry.kind === "in" ? entry.wroteAt : entry.at);
+
+function Said({
+  view,
+  now,
+  actions,
+  resent,
+  onResent,
+}: {
+  view: ConversationView;
+  now: Date;
+  actions: TalkActions;
+  resent: ReadonlySet<string>;
+  onResent: (id: string) => void;
+}) {
+  const resend = async (entry: EntryView, text: string) => {
+    const end = await actions.send(text);
+    if (end.ok) onResent(entry.id);
+    else notifyResult({ message: INBOX_COPY.notResent });
+  };
+  const days = view.entries.map((entry) => dayName(writtenAt(entry), now));
+  return (
+    <div className="min-h-0 flex-1 bg-muted">
+      <MessageScroller>
+        <MessageScrollerViewport aria-label={talkWith(view.name)}>
+          <MessageScrollerContent aria-relevant="additions text">
+            {view.more ? <Older onPress={actions.older} /> : null}
+            {view.entries.map((entry, n) => (
+              <Fragment key={entry.id}>
+                {n === 0 || days[n] !== days[n - 1] ? (
+                  <MessageScrollerItem>
+                    <Centred>{days[n]}</Centred>
+                  </MessageScrollerItem>
+                ) : null}
+                <MessageScrollerItem messageId={entry.id}>
+                  <div className="px-3">
+                    <Entry
+                      entry={entry}
+                      locked={view.block !== null}
+                      resent={resent.has(entry.id)}
+                      onResend={(text) => resend(entry, text)}
+                    />
+                  </div>
+                </MessageScrollerItem>
+              </Fragment>
+            ))}
+            <div className="pb-3">
+              {view.waiting ? <Centred>{INBOX_COPY.answeredElsewhere}</Centred> : null}
+            </div>
+          </MessageScrollerContent>
+        </MessageScrollerViewport>
+        <MessageScrollerButton>
+          <ArrowDownIcon aria-hidden />
+          <span className="sr-only">{INBOX_COPY.newest}</span>
+        </MessageScrollerButton>
+      </MessageScroller>
+    </div>
+  );
+}
+
+function Centred({ children }: { children: ReactNode }) {
+  return <p className="px-3 pt-3 text-center text-xs text-muted-foreground">{children}</p>;
+}
+
+function Older({ onPress }: { onPress: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const press = async () => {
+    if (busy) return;
+    setBusy(true);
+    await onPress();
+    setBusy(false);
+  };
+  return (
+    <div className="flex justify-center pt-3">
+      <TouchTarget phoneOnly>
+        <Button variant="outline" size="sm" onClick={() => void press()}>
+          {INBOX_COPY.older}
+        </Button>
+      </TouchTarget>
+    </div>
+  );
+}
+
+function Foot({
+  view,
+  inbox,
+  now,
+  actions,
+  lookups,
+}: {
+  view: ConversationView;
+  inbox: InboxView | null;
+  now: Date;
+  actions: TalkActions;
+  lookups: Lookups;
+}) {
+  const { scrollToEnd } = useMessageScroller();
+  const channel = inbox?.channel ?? { state: "connected" as const };
+  const stop = blockSentence(view.block, channel, now);
+  // A new lookup is what opens these two again.
+  const findable = view.block === "number-changed" || view.block === "old-account";
+  const phones = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;
+  const noFind = findable ? noFindSentence(channel, inbox?.dayHasRoom ?? true) : null;
+  const search = lookups.of(view.contactId);
+  const offered = findable && !noFind && phones > 0;
+  /** The person's own words are the last ones: show them. */
+  const thenShow = (act: (text: string) => Promise<Done>) => async (text: string) => {
+    const end = await act(text);
+    if (end.ok) scrollToEnd();
+    return end;
+  };
+  return (
+    <div className="flex flex-col gap-2 border-t bg-background p-3">
+      {stop ? (
+        <Notice
+          icon={UnplugIcon}
+          action={
+            offered ? (
+              <FindButton
+                search={search}
+                onFind={() => void lookups.lookUp(view.contactId, phones)}
+              />
+            ) : null
+          }
+        >
+          {stop}
+        </Notice>
+      ) : null}
+      {noFind ? (
+        <Notice icon={LockIcon}>
+          {noFind}
+          {noFind === INBOX_COPY.dayFull ? ` ${INBOX_COPY.dayFullTomorrow}` : null}
+        </Notice>
+      ) : null}
+      {findable && !noFind ? (
+        <FindStatus
+          search={search}
+          phones={phones}
+          offered={offered}
+          instead={phones === 0 ? INBOX_COPY.noPhone : undefined}
+        />
+      ) : null}
+      <WriteBox
+        conversationId={view.id}
+        name={view.name}
+        blocked={view.block !== null}
+        onSend={thenShow(actions.send)}
+        onNote={thenShow(actions.saveNote)}
+      />
+    </div>
+  );
+}
