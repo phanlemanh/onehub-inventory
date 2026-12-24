@@ -9,7 +9,7 @@ import { keepsListing } from "@/modules/listings/server";
 
 import { greetingProblem } from "./greeting";
 import { Id, json, nothing, Nothing, personDoor, storable, type InboxDeps } from "./inbox-http";
-import type { Relation } from "./service-protocol";
+import type { LookupView } from "./relation";
 import {
   linkFound,
   placeTask,
@@ -26,23 +26,6 @@ export type PeopleHandlers = {
   tie(req: Request, taskId: string): Promise<Response>;
   invite(req: Request): Promise<Response>;
 };
-
-/** What the person who pressed reads of a lookup. The id of the person it found never leaves the server. */
-export type LookupView =
-  | { state: "going" }
-  | { state: "missing" }
-  /** A reason of the service, `not-found`, or `unclear` when nobody answered. */
-  | { state: "ended"; why: string }
-  | {
-      state: "found";
-      relation: Relation;
-      name?: string;
-      avatarUrl?: string;
-      /** Where an invitation would go; absent while the person is tied to no owner of a unit one keeps. */
-      conversationId?: string;
-      /** The person belongs to another contact of the brokerage. */
-      attached?: true;
-    };
 
 const Contact = z.strictObject({ requestId: Id, contactId: Id });
 const Typed = z.strictObject({

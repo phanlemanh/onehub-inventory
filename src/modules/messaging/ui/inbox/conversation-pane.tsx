@@ -40,7 +40,8 @@ import { Entry } from "./entry";
 import { Face } from "./face";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
 import { Notice } from "./notice";
-import { nobodyKnows, type Done } from "./use-inbox";
+import { nobodyKnows } from "./press";
+import type { Done } from "./use-inbox";
 import { WriteBox } from "./write-box";
 
 export type TalkActions = {

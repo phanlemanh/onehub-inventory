@@ -3,16 +3,8 @@
 import { sessionCompanyName, type DbClient } from "@/modules/identity/server";
 
 import { openingGreeting } from "./greeting";
+import type { ZaloOffer } from "./relation";
 import { readInboxState } from "./tasks";
-
-export type ZaloOffer = {
-  state: "connected" | "lost" | "expired";
-  /** Who can scan the code again, when the session is over. */
-  admins?: string[];
-  lookRoom: boolean;
-  inviteRoom: boolean;
-  greeting: string;
-};
 
 /** Null: the role may not, or the brokerage never connected, or disconnected. Then the pages show nothing of it. */
 export async function readZaloOffer(client: DbClient): Promise<ZaloOffer | null> {

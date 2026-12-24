@@ -10,7 +10,8 @@ import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import { createServiceHandler } from "./service-http";
 
 export { readChannel } from "./channel-store";
-export { readZaloOffer, type ZaloOffer } from "./relation-store";
+export type { ZaloOffer } from "./relation";
+export { readZaloOffer } from "./relation-store";
 export {
   channelState,
   dayHasRoom,

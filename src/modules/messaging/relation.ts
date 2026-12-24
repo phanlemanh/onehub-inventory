@@ -97,3 +97,38 @@ export function standing(view: RelationView): Standing {
     ? { says: "still-unclear", offers: "invite", column: "unclear" }
     : plain;
 }
+
+/** How the brokerage's connection stands for whoever looks owners up and invites them, and what the day has left. */
+export type ZaloOffer = {
+  state: "connected" | "lost" | "expired";
+  /** Who can scan the code again, when the session is over. */
+  admins?: string[];
+  lookRoom: boolean;
+  inviteRoom: boolean;
+  /** The text a greeting opens with. */
+  greeting: string;
+};
+
+/**
+ * What a page of contacts reads beside its list. `relations` holds every contact the person may look up and no other;
+ * null when they could not be read.
+ */
+export type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationView> | null };
+
+/** What the person who pressed reads of a lookup. The id of the person it found never leaves the server. */
+export type LookupView =
+  | { state: "going" }
+  | { state: "missing" }
+  /** A reason of the service, `not-found`, or `unclear` when nobody answered. */
+  | { state: "ended"; why: string }
+  | FoundView;
+export type FoundView = {
+  state: "found";
+  relation: Relation;
+  name?: string;
+  avatarUrl?: string;
+  /** Where an invitation would go; absent while the person is tied to no owner of a unit one keeps. */
+  conversationId?: string;
+  /** The person belongs to another contact of the brokerage. */
+  attached?: true;
+};
