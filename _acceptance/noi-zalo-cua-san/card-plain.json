@@ -223,5 +223,7 @@
    "i": 25,
    "p": "Không ghi Nhật ký quản trị là một hạn chế; đã nêu ở mục sẽ không làm."
   }
- ]
+ ],
+ "scope_plain": "Hàng này chỉ dựng kết nối; mọi việc đọc, lưu và gửi tin để hàng sau.",
+ "decisions": []
 }

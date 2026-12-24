@@ -112,7 +112,7 @@ jobs:
   # runs after every merge; a pull request that changes only E2E_DB_NOT_INPUTS reuses the green run of the same
   # inputs. Ceiling 90 minutes for each of its jobs (owner, 2026-12-02).
   # Row 1w (_acceptance/bo-thu-dang-nhap-duoi-tran, owner 2026-12-05: way (b)): three jobs instead of one.
-  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs ten parts at
+  # e2e-db-khoa holds the key and the two shortcuts and says whether the parts run; e2e-db-phan runs eleven parts at
   # once, each on its own runner and Postgres, and uploads its JSON report, red or green; e2e-db, the total, keeps
   # the old name for every reader of it: red unless every part is green, then the hand-over count over every
   # report, then the green run is recorded. "Re-run failed jobs" runs the red part and the total again, no more.
@@ -193,7 +193,7 @@ jobs:
             printf 'chay=false\ntom-tat=%s\n' "$MAIN" >> "$GITHUB_OUTPUT"
           else
             echo "chay=true" >> "$GITHUB_OUTPUT"
-            echo "e2e-db runs: ten parts"
+            echo "e2e-db runs: eleven parts"
           fi
 
   e2e-db-phan:
@@ -207,7 +207,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { phan: cach-ly-bai-db, buoc: "chuan-bi cach-ly bai-db", kho: "", nua: "" }
+          - { phan: bai-db-1, buoc: "chuan-bi bai-db-1", kho: "", nua: "" }
+          - { phan: cach-ly-bai-db, buoc: "chuan-bi cach-ly bai-db-2", kho: "", nua: "" }
           - { phan: khong-phien, buoc: "chuan-bi khong-phien", kho: "", nua: "" }
           - { phan: co-phien-360-1, buoc: "chuan-bi co-phien", kho: "360", nua: "1/2" }
           - { phan: co-phien-360-2, buoc: "chuan-bi co-phien", kho: "360", nua: "2/2" }

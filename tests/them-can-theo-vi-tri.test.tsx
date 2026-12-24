@@ -304,9 +304,9 @@ describe("AC-2 · AC-3 · the place line", () => {
             // The move takes a catalog unit only: no project, no tower, no place to point at.
             const move = suggestionGroups(view, TYPED, false).flatMap((g) => g.items);
             expect(
-              move.every((r) => r.kind === "unit"),
+              move.map((r) => r.kind),
               `move: ${cell}`,
-            ).toBe(true);
+            ).toEqual(rows.filter((r) => r.kind === "unit").map(() => "unit"));
             ran += 1;
           }
     expect(ran).toBe(24);

@@ -323,7 +323,7 @@ async function moreOf(page: Page, record: Locator): Promise<string[]> {
 test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) => {
   only(info, ["360", "1440"]);
   test.setTimeout(240_000);
-  const p = await placesWorld("giu", ["ListAgent", "CompanyAdmin"]);
+  const p = await placesWorld("giu", ["ListAgent", "BuyerAgent", "CompanyAdmin"]);
   const me = p.w.people.ListAgent!;
   const other = { id: await addPerson(p.w, "ListAgent", "khac"), name: "[Tên] khac" };
   const theirs = await listedFor(p.w, { upi: p.upi("star", "S1.05", "0701") }, other);
@@ -422,22 +422,31 @@ test("AC-6 · AC-7 · locked place and who keeps it", async ({ browser }, info) 
   expect(await listingCount(p.w)).toBe(count);
   expect(adds.length, "only the place typed by hand reached the door").toBeLessThanOrEqual(2);
 
-  // The permission table gives a company admin no change of a listing: what the record's «…» holds is read, not counted
-  // while it is closed. The same record offers the other way on, which the table does give them.
-  const admin = await signedIn(browser, info, p.w, "CompanyAdmin");
-  await openInventory(admin.page, `?record=${mine}`);
-  const theirRecord = recordPanel(admin.page, mine);
-  await expect(theirRecord.locator('[data-slot="report-unit-error-open"]')).toBeVisible();
-  await expect(theirRecord.locator('[data-slot="record-edit"]')).toHaveCount(0);
-  const expectNoMove = (rows: string[]) =>
-    expect(rows, "a way to move for a role without the right").not.toContain(
-      DRAFT_COPY.moveToOtherUnit(label("Unit")),
-    );
-  expectNoMove(await moreOf(admin.page, theirRecord));
-  expect(() => expectNoMove([DRAFT_COPY.moveToOtherUnit(label("Unit"))])).toThrow(
-    "a way to move for a role without the right",
-  );
-  await admin.context.close();
+  // What the record's «…» holds is read, not counted while it is closed. The permission table gives a buyer agent both ways
+  // on, and a company admin the report alone: updateListing is not theirs, and neither is «Sửa».
+  const MOVE = DRAFT_COPY.moveToOtherUnit(label("Unit"));
+  const expectWays = (may: boolean, rows: string[]) =>
+    expect(
+      rows.includes(MOVE),
+      may
+        ? "no way to move for a role with the right"
+        : "a way to move for a role without the right",
+    ).toBe(may);
+  for (const [role, may] of [
+    ["BuyerAgent", true],
+    ["CompanyAdmin", false],
+  ] as const) {
+    const as = await signedIn(browser, info, p.w, role);
+    await openInventory(as.page, `?record=${mine}`);
+    const theirRecord = recordPanel(as.page, mine);
+    await expect(theirRecord.locator('[data-slot="report-unit-error-open"]')).toBeVisible();
+    const edits = await theirRecord.locator('[data-slot="record-edit"]').count();
+    expect(edits > 0, `«${label("Edit")}» for ${role}`).toBe(may);
+    expectWays(may, await moreOf(as.page, theirRecord));
+    await as.context.close();
+  }
+  expect(() => expectWays(false, [MOVE])).toThrow("a way to move for a role without the right");
+  expect(() => expectWays(true, [])).toThrow("no way to move for a role with the right");
 });
 
 // ---- E17 -------------------------------------------------------------------------------------------------------------
@@ -577,6 +586,11 @@ test("AC-9 · who has the way in", async ({ browser }, info) => {
     // The draft's own address, opened directly.
     await openInventoryAny(page, "?them=1");
     if (role === "ListAgent" || role === "TeamLead") await expect(draftPanel(page)).toBeVisible();
+    // Nothing says that a draft will not open: it is given the time it takes to open for the roles that may.
+    else {
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(1_000);
+    }
     const draft = await draftPanel(page).count();
     expectWayIn(role, { button, row, draft });
     if (role === "TeamLead") {

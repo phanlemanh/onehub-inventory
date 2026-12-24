@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-23T06:02:03Z",
-  "generated_sha": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
+  "generated_at": "2026-12-23T09:47:15Z",
+  "generated_sha": "6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147",
   "mainBranchInfo": {
     "branch": "main",
     "source": "remote"
   },
   "slug": "noi-zalo-cua-san",
-  "round": 2,
+  "round": 3,
   "riskTier": "T3",
   "evals": [
     {
@@ -22,7 +22,8 @@
         "services/zalo/**",
         "db/migrations/064_*.sql",
         "src/app/(app)/settings/zalo/**",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -45,7 +46,8 @@
         "services/zalo/**",
         "db/migrations/064_*.sql",
         "src/app/(app)/settings/zalo/**",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -67,7 +69,8 @@
         "src/modules/messaging/**",
         "services/zalo/**",
         "db/migrations/064_*.sql",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -90,7 +93,8 @@
         "services/zalo/**",
         "db/migrations/064_*.sql",
         "src/app/(app)/settings/zalo/**",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -115,7 +119,8 @@
         "db/migrations/064_*.sql",
         "src/components/templates/**",
         "src/app/(app)/settings/zalo/**",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -138,7 +143,8 @@
         "services/zalo/**",
         "db/migrations/064_*.sql",
         "src/app/(app)/settings/zalo/**",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -162,7 +168,8 @@
         "src/app/(app)/settings/zalo/**",
         "src/app/api/v1/messaging/**",
         "ontology/actions.yaml",
-        "tests/db/**"
+        "tests/db/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -185,7 +192,8 @@
         "services/zalo/**",
         "src/modules/messaging/**",
         "db/migrations/064_*.sql",
-        "src/app/api/v1/messaging/**"
+        "src/app/api/v1/messaging/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -205,7 +213,9 @@
       "expectedExit": 0,
       "paths": [
         "services/zalo/**",
-        "src/**"
+        "src/**",
+        "_acceptance/noi-zalo-cua-san/rang/**",
+        "tests/zalo-khong-gui.test.ts"
       ],
       "evidence_required": [
         "run_id",
@@ -229,7 +239,8 @@
         "src/components/templates/**",
         "ontology/**",
         "architecture/modules.yaml",
-        "design/screens/**"
+        "design/screens/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -285,7 +296,7 @@
       "id": "E12",
       "criterion": "AC-11",
       "cmd": "bash _acceptance/noi-zalo-cua-san/rang/chay.sh E12",
-      "expected": "\"exit 0; đọc nhật ký lần thử thật của chủ kho (evidence/thu-that.jsonl; mỗi dòng đúng các trường step, at, source, adapter, env, commit): đủ các bước theo thứ tự: connected (service), connected-shown (screen), message-sent (person), inbound-shown (screen), service-stopped, reconnected, connected-shown, expired, notice-shown (screen); inbound-shown cách message-sent ≤60 giây; giữa service-stopped và reconnected không có code-created; adapter là thư viện thật ở mọi dòng; các tệp trong paths không đổi từ commit của lần thử. Chiều đỏ: thiếu một bước, bước màn mang nguồn dịch vụ, adapter giả, trường ngoài danh sách, hay một tệp trong paths đổi sau lần thử, mỗi ca đỏ kèm tên\"",
+      "expected": "\"exit 0; đọc nhật ký lần thử thật của chủ kho (evidence/thu-that.jsonl; mỗi dòng đúng các trường step, at, source, adapter, env, commit): đủ các bước theo thứ tự: connected (service), connected-shown (screen), message-sent (person), inbound-shown (screen), service-stopped, lost-shown (screen), reconnected, connected-shown (screen), expired, notice-shown (screen); inbound-shown cách message-sent ≤60 giây; giữa service-stopped và reconnected không có code-created; adapter là thư viện thật ở mọi dòng; các tệp trong paths không đổi từ commit của lần thử. Chiều đỏ: thiếu một bước, bước màn mang nguồn dịch vụ, adapter giả, trường ngoài danh sách, hay một tệp trong paths đổi sau lần thử, mỗi ca đỏ kèm tên\"",
       "executor": "script",
       "ref": "_acceptance/noi-zalo-cua-san/rang/chay.sh",
       "expectedExit": 0,
@@ -295,7 +306,8 @@
         "src/app/api/v1/messaging/**",
         "db/migrations/064_*.sql",
         "src/app/(app)/settings/zalo/**",
-        "src/components/templates/**"
+        "src/components/templates/**",
+        "_acceptance/noi-zalo-cua-san/rang/**"
       ],
       "evidence_required": [
         "run_id",
@@ -328,14 +340,14 @@
     }
   ],
   "suitesAfterEvals": true,
-  "diffBase": "d5ad7e77e6f2916933b06024ecb0d0e21f69c540",
+  "diffBase": "c7fbe2631af26267d653042925807618d62bc5f7",
   "repoRoot": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/bh3-cot-trai-mot-kieu",
   "personasPath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/judge-personas.md",
   "templatePath": "/Users/manhphan/.claude/plugins/cache/delivery-loop/acceptance-gate/3.9.0/skills/acceptance/references/evidence-report-template.md",
   "toolKillRule": "# TOOL-KILL-RULE — lệnh bị công cụ ngắt KHÔNG phải lệnh fail\n\n**Nguồn duy nhất** của luật «hết giờ không phải trượt» cho MỌI đường chạy lệnh\nkiểm của kit. Hai đường tiêu thụ, cùng đọc khối marker dưới đây, không chép tay:\n\n- **Vòng lặp tính năng** (plugin feature-loop): skill `feature-loop` đọc file này\n  (resolve qua `resolve-plugin.mjs --require skills/acceptance/references/tool-kill-rule.md`)\n  và truyền NGUYÊN VĂN vào `args.toolKillRule` của workflow\n  `acceptance-verify.js`; workflow rút khối marker và nội suy vào prompt của mọi\n  agent chạy lệnh (machine · ui-check · baseline). Thiếu args hoặc không rút\n  được marker → workflow trả BLOCKED có tên, không chạy không luật.\n- **Đường VERIFY độc lập** (skill `acceptance` Phase 3): phiên điều phối chép khối\n  marker VERBATIM vào prompt của phiên tươi VERIFY, cùng nếp «Network truth».\n\nVì sao có luật: verifier chạy lệnh qua Bash tool có trần thời gian mặc định\n(~120 s) NGẮN hơn nhiều suite; lệnh bị công cụ giết trả exit code CỦA CÔNG CỤ,\nkhông phải của lệnh (vấp thật release-2-2-0 S4 r5: suite 108 s đơn lẻ, dưới tải\nbị giết ở 118 s → REJECT giả 4 eval). Nhận diện là việc AGENT (nó thấy tool\nresult thật); phần máy chỉ phòng thủ trên field cấu trúc `killedByTool` —\nKHÔNG grep nội dung output trong engine (chuỗi tổng kết là của suite từng repo).\n\nLệnh dài hơn trần 600 s của công cụ thì KHÔNG bị giết: công cụ **đẩy nó sang\nnền** và nó chạy tiếp. Tệp đầu ra nền trống tới phút chót, vì khung bọc lệnh của\nkit chỉ in khi lệnh xong — đọc trống thành «bị giết» là đúng sự cố crm 07/10/2026\n(hồ sơ `lenh-dai-chay-rieng`: hai lượt BLOCKED giả). Dòng «chuyển sang nền» trong\nkhối dưới là lối LỜI cho mọi lệnh. Lối MÁY: eval khai `long_running: <phút>`\ntrong `evals.yaml` thì lượt chấm feature-loop tự chạy lệnh nền, ghi nhật ký ở\n`.acceptance-runs/<slug>/s4-lenh-dai/` và chờ bằng lệnh nó sinh ra\n(`eval-executors.md`, mục `long_running`).\n\n<!-- <<<TOOL-KILL-RULE -->\nTRAN THOI GIAN CONG CU: khi goi Bash chay lenh, LUON dat tham so timeout >= 600000 (ms) — tran mac dinh cua cong cu (~120s) NGAN hon nhieu suite; lenh vuot tran se bi CONG CU giet va exit code luc do la cua cong cu, KHONG phai cua lenh. Neu lenh van bi cong cu dung (tool result bao timeout/killed, hoac output bi CAT giua chung truoc dong tong ket cuoi cua lenh) → DO KHONG PHAI ket qua that: khai cannotRun=true + killedByTool=true + reason \"bi cong cu giet o <so giay> giay\" kem dau hieu (timeout tool / output cat). TUYET DOI khong bao exitCode nhu the lenh tu fail va khong doan PASS/FAIL tu output cut.\nDAU RA DAI: harness co the CAT DAU RA RA TEP (\"Output too large … saved to <tep>\") va chi hien doan DAU — do KHONG phai bi cong cu giet: doc DUOI tep do (tail) de lay dong tong ket va ma thoat; chi khai killedByTool khi tool result bao timeout/killed that.\nCHUYEN SANG NEN KHONG PHAI BI GIET: tool result bao lenh chua xong trong timeout va da duoc CHUYEN SANG NEN (\"moved to the background\", kem ID + tep dau ra) → lenh VAN DANG CHAY: KHONG khai killedByTool, KHONG ket luan tu tep dau ra luc do. Tep dau ra nen TRONG la binh thuong — khung boc lenh chi in duoi dau ra + dong __EXIT=<n> khi lenh XONG. Cho bang lenh Bash co gioi han (moi lan goi ≤ 100 giay, duoi tran mac dinh 120 giay cua cong cu; vd vong lap kiem tep do co dong __EXIT= chua, sleep vai giay, het 100 giay thi thoat) va goi lai toi khi tep co dong __EXIT=<n> → doc ma tu dong do nhu binh thuong. Tong thoi gian cho toi da = so phut eval khai o long_running (vang thi 30 phut), tinh tu luc chay lenh; qua ma chua co dong __EXIT → cannotRun=true + reason \"lenh chay qua <so> phut chua xong — khai long_running: <phut> cho eval trong evals.yaml\" (KHONG killedByTool), va dung tac vu nen neu cong cu cho phep.\n<!-- TOOL-KILL-RULE>>> -->\n\n## Hồ sơ cho lượt bị ngắt (đường độc lập)\n\nPhiên tươi VERIFY gặp lệnh bị công cụ ngắt thì:\n\n- dòng run-log của eval đó: `\"exit_code\": null, \"killed_by_tool\": true` (không\n  ghi mã thoát của công cụ như mã thoát của lệnh);\n- verdict báo cáo `BLOCKED`, `reason: bi cong cu giet o <so giay> giay — <eval ids>`\n  (kèm dấu hiệu: timeout tool / output cắt trước dòng tổng kết); `failed_evals`\n  rỗng — người đọc hồ sơ thấy đây là sự cố hạ tầng, chữa bằng chạy lại với trần\n  công cụ đủ dài, không phải sửa sản phẩm.\n\nLệnh bị đẩy sang nền rồi QUÁ trần chờ (`long_running`, vắng thì 30 phút) cũng\nlà sự cố hạ tầng chứ không phải lệnh hỏng: dòng run-log `\"exit_code\": null`,\n`\"cannot_run\": true` (KHÔNG `killed_by_tool` — công cụ không giết nó), verdict\n`BLOCKED`, reason gọi tên việc cần làm (khai `long_running: <phút>` cho eval).\n",
   "contractPath": "/Users/manhphan/dev/onehub-inventory/.claude/worktrees/bh3-cot-trai-mot-kieu/_acceptance/noi-zalo-cua-san/contract.md",
-  "invokedAt": "2026-12-23T06:02:03Z",
-  "invokedSha": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
+  "invokedAt": "2026-12-23T09:47:15Z",
+  "invokedSha": "6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147",
   "vungVat": [
     ".env.example",
     "DESIGN.md",
@@ -399,6 +411,16 @@
     "_acceptance/noi-zalo-cua-san/design-floor.json",
     "_acceptance/noi-zalo-cua-san/du-bao.json",
     "_acceptance/noi-zalo-cua-san/evals.yaml",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step1.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step10.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step2.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step3.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step4.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step5.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step6.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step7.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step8.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step9.png",
     "_acceptance/noi-zalo-cua-san/evidence/bao-chon.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1024.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1440.png",
@@ -416,6 +438,7 @@
     "_acceptance/noi-zalo-cua-san/evidence/reui/settings-4.png",
     "_acceptance/noi-zalo-cua-san/khuon-cham.json",
     "_acceptance/noi-zalo-cua-san/khuon-nap.json",
+    "_acceptance/noi-zalo-cua-san/luat-cham.json",
     "_acceptance/noi-zalo-cua-san/rang/chay.sh",
     "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs",
     "_acceptance/noi-zalo-cua-san/rang/nhat-ky.mjs",
@@ -592,7 +615,6 @@
     "_acceptance/noi-zalo-cua-san/review-findings.md",
     "_acceptance/noi-zalo-cua-san/run-log.jsonl",
     "_acceptance/noi-zalo-cua-san/usage-report.md",
-    "docs/plan/lo-trinh.json",
     "docs/superpowers/plans/2026-12-22-noi-zalo-cua-san.md",
     "docs/van-hanh/README.md",
     "docs/van-hanh/xoay-khoa.md",
@@ -674,6 +696,16 @@
     "_acceptance/noi-zalo-cua-san/du-bao.json",
     "_acceptance/noi-zalo-cua-san/evals.yaml",
     "_acceptance/noi-zalo-cua-san/evidence-report.md",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step1.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step10.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step2.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step3.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step4.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step5.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step6.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step7.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step8.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step9.png",
     "_acceptance/noi-zalo-cua-san/evidence/bao-chon.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1024.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1440.png",
@@ -693,6 +725,7 @@
     "_acceptance/noi-zalo-cua-san/gap-probe.md",
     "_acceptance/noi-zalo-cua-san/khuon-cham.json",
     "_acceptance/noi-zalo-cua-san/khuon-nap.json",
+    "_acceptance/noi-zalo-cua-san/luat-cham.json",
     "_acceptance/noi-zalo-cua-san/opportunity.md",
     "_acceptance/noi-zalo-cua-san/rang/chay.sh",
     "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs",
@@ -723,7 +756,6 @@
     "design/structure.yaml",
     "design/waiting/chosen-company-zalo-1.json",
     "design/waiting/chosen-company-zalo-2.json",
-    "docs/plan/lo-trinh.json",
     "docs/superpowers/plans/2026-12-22-noi-zalo-cua-san.md",
     "docs/van-hanh/README.md",
     "docs/van-hanh/xoay-khoa.md",
@@ -907,6 +939,16 @@
     "_acceptance/noi-zalo-cua-san/design-floor.json",
     "_acceptance/noi-zalo-cua-san/du-bao.json",
     "_acceptance/noi-zalo-cua-san/evals.yaml",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step1.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step10.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step2.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step3.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step4.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step5.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step6.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step7.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step8.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step9.png",
     "_acceptance/noi-zalo-cua-san/evidence/bao-chon.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1024.png",
     "_acceptance/noi-zalo-cua-san/evidence/company-zalo-1440.png",
@@ -924,6 +966,7 @@
     "_acceptance/noi-zalo-cua-san/evidence/reui/settings-4.png",
     "_acceptance/noi-zalo-cua-san/khuon-cham.json",
     "_acceptance/noi-zalo-cua-san/khuon-nap.json",
+    "_acceptance/noi-zalo-cua-san/luat-cham.json",
     "_acceptance/noi-zalo-cua-san/rang/chay.sh",
     "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs",
     "_acceptance/noi-zalo-cua-san/rang/nhat-ky.mjs",
@@ -1045,6 +1088,14 @@
     "tools/e2e_templates/e2e-templates.test.ts"
   ],
   "coverageFiles": [
+    "_acceptance/noi-zalo-cua-san/rang/chay.sh",
+    "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/nhat-ky.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/pha.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/pha.pw.ts",
+    "_acceptance/noi-zalo-cua-san/rang/playwright.config.ts",
+    "_acceptance/noi-zalo-cua-san/rang/thu-that.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/thu-that.pw.ts",
     "architecture/modules.yaml",
     "db/migrations/064_zalo_cua_san.sql",
     "design/screens/company-zalo.yaml",
@@ -1131,41 +1182,190 @@
     "tests/db/pha-thu/ham-zalo-doi-chu.sql",
     "tests/db/xoa-du-lieu-khong-sot.db.test.ts",
     "tests/db/zalo-cua-san-api.db.test.ts",
-    "tests/db/zalo-cua-san.db.test.ts"
+    "tests/db/zalo-cua-san.db.test.ts",
+    "tests/zalo-khong-gui.test.ts"
   ],
   "coEvalPaths": true,
-  "evalsHash": "75eb24b3ee191d2cb99aae95415ebcfab6bd186948a27d579a5be82c60e26baf",
-  "runBaseline": false,
-  "carriedAnalyst": {
-    "fromRound": 1,
-    "nonDiscriminating": [
-      {
-        "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root .",
-        "evals": [
-          "E11"
-        ]
-      }
-    ]
-  },
+  "evalsHash": "b4f979242abbde2e748ed4a3826ee3a917d21da094a1090921eeee7d1dd7b8e8",
+  "runBaseline": true,
+  "carriedEvals": [
+    {
+      "id": "E10U",
+      "runId": "minted-noi-zalo-cua-san-E10U-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-23T06:02:03Z",
+      "cmd": "ui-check:E10U",
+      "screenshot": "evidence/E10U-step1.png",
+      "observed": "step1 (empty, ready, expired, lost, lost-service, disconnected ở 1440 sáng): mỗi khung có cột Cài đặt bên trái với mục \"Zalo của sàn\" được chọn, đường dẫn \"Cài đặt > Zalo của sàn\", một khung viền ở giữa. empty: nhãn \"Chưa nối\", nút xanh \"Nối Zalo\", ba gạch đầu dòng lưu ý. ready: \"Đã nối\", nút viền \"Ngắt\", các dòng Tên trên Zalo, Người nối, Tin gần nhất (Chưa có). expired: \"Hết phiên\", \"Zalo đã kết thúc phiên lúc 13:06...\", một nút xanh \"Quét lại mã\". lost: \"Mất kết nối\", \"Đang tự nối lại, không cần quét lại mã\", chỉ \"Ngắt\". lost-service: \"Mất kết nối\", \"Dịch vụ nối Zalo không phản hồi từ 13:02\", chỉ \"Ngắt\". disconnected: \"Đã ngắt\", người và giờ ngắt, nút \"Nối Zalo\".\nstep2 (sáu khung 1440 tối): cùng nội dung và bố cục, nền tối, chữ và nhãn màu đọc được.\nstep3 (sáu khung 360 sáng): đường dẫn Cài đặt, một khung; nút nằm dưới câu trạng thái; các dòng xếp dọc; thanh điều hướng đáy; không tràn ngang. expired-360 có đúng một nút chính \"Quét lại mã\"; lost-360 và lost-service-360 chỉ có \"Ngắt\". Huy hiệu \"N\" của Next dev đè lên mục \"Tài khoản\" ở thanh đáy: đây là công cụ của bản dev, không phải giao diện sản phẩm.\nstep4 (sáu khung 360 tối): giống step3 trên nền tối.\nstep5 (loading, waiting, scanned, code-expired, declined, failed ở 1440 sáng): hộp \"Quét mã để nối Zalo của sàn\" giữa màn, nền phía sau mờ. loading: vòng xoay và \"Đang lấy mã từ Zalo…\". waiting: mã QR đen trên trắng, \"Mã còn dùng được 1 phút 32 giây\". scanned: \"Đã quét bằng [Tên] Số của sàn. Bấm Đăng nhập...\". code-expired, declined, failed: câu tương ứng và nút \"Lấy mã mới\".\nstep6 (sáu khung 1440 tối): cùng nội dung trên hộp tối; waiting-1440-dark giữ ô QR nền trắng.\nstep7 (sáu khung 360 sáng): hộp vừa bề ngang, chữ không bị cắt; waiting-360 có QR lớn khoảng 190px trong ô trắng.\nstep8 (sáu khung 360 tối): như step7; waiting-360-dark ô QR vẫn trắng, có viền trắng quanh mã.\nstep9 (bao-1440, bao-1440-dark): trên màn Hôm nay, dải màu cam ngay dưới thanh trên: \"Zalo của sàn hết phiên. Từ 13:07 sản phẩm không nhận được tin Zalo mới.\", nút \"Quét lại mã\" bên phải; nội dung Hôm nay nằm bên dưới, không bị che.\nstep10 (bao-360, bao-360-dark): dải cùng chỗ, chữ xuống hai dòng, nút nằm dưới chữ; nội dung bị đẩy xuống, không bị che.\nSo với ảnh đã chọn: khác nhỏ là bản thật có thêm cột Cài đặt và tên sàn ở thanh trên, câu đầu của lời báo in đậm, và không có bộ chuyển A/B/C của bản mẫu. Bố cục khung, các dòng, vị trí nút và dải báo khớp.",
+      "networkObserved": "n-a (driver)"
+    },
+    {
+      "id": "E11",
+      "runId": "minted-noi-zalo-cua-san-E11-r2",
+      "fromRound": 2,
+      "verifiedAt": "2026-12-23T06:02:03Z",
+      "cmd": "R=\"${CLAUDE_PLUGIN_ROOT:-$(node tools/kit-root.mjs)}\" && node \"$R/scripts/design-floor-khuon.mjs\" --kiem --root ."
+    }
+  ],
+  "carriedFindings": [
+    {
+      "file": "src/modules/messaging/ui/copy.ts",
+      "title": "Nút «Ngắt» và «Nối Zalo» viết cứng trong src/, lệch với nhãn vừa thêm vào từ điển cho đúng hai thao tác ấy",
+      "severity": "low",
+      "plain": "Người dùng vẫn thấy đúng chữ đã duyệt trên nút, nhưng cùng một thao tác có hai tên, và đổi tên trong từ điển thì nút không đổi theo.",
+      "can_cu": "Hậu quả nhẹ, không mất hay lộ dữ liệu, người dùng không bị chặn việc gì, và sửa sau rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/messaging/ui/copy.ts",
+      "title": "Dùng khái niệm RESO `StandardStatus` (trạng thái của tin rao) làm nhãn cho trạng thái kết nối Zalo",
+      "severity": "low",
+      "plain": "Hôm nay màn Zalo hiện đúng chữ, nhưng nếu sau này đổi tên trạng thái của tin rao thì chữ trên màn Zalo cũng đổi theo một cách sai.",
+      "can_cu": "Chưa ai thấy lỗi lúc này, không đụng dữ liệu, và sửa sau rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/messaging/ui/channel-settings.tsx",
+      "title": "A failed state read is swallowed on the settings page, so it keeps showing «Đã nối · Sản phẩm đang nhận tin tới số này» while the state is unknown",
+      "severity": "medium",
+      "plain": "Nếu sản phẩm gặp lỗi hoặc phiên đăng nhập của quản trị đã hết, trang vẫn ghi «Đã nối» như cũ và lời báo hết phiên không hiện, nên quản trị sàn tưởng tin vẫn đang tới.",
+      "can_cu": "Gây hiểu nhầm đáng kể nhưng chỉ xảy ra khi sản phẩm đang lỗi hoặc hết đăng nhập, không mất hay lộ dữ liệu, và tải lại trang thì người dùng thấy được vấn đề.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "src/modules/messaging/ui/channel-settings.tsx",
+      "title": "Every failed watch of a scan is dropped, so the dialog can hang on «Đã quét…» or blame the Zalo service for a fault of the product's own API",
+      "severity": "low",
+      "plain": "Khi sản phẩm lỗi giữa lúc quét, hộp mã có thể đứng mãi ở «Đã quét» hoặc báo nhầm là dịch vụ Zalo chưa chạy, khiến người vận hành đi sửa sai chỗ.",
+      "can_cu": "Chỉ xảy ra khi sản phẩm đang lỗi, người dùng đóng hộp rồi quét lại được, không mất hay lộ dữ liệu.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "services/zalo/src/channel-runner.ts",
+      "title": "A sign-in confirmed near the end of the code's 100 seconds is aborted and reported as «Mã đã hết hạn»",
+      "severity": "low",
+      "plain": "Người bấm «Đăng nhập» trên điện thoại vào những giây cuối của mã có thể bị báo «Mã đã hết hạn», và điện thoại có thể còn ghi một thiết bị mà sản phẩm không giữ.",
+      "can_cu": "Cửa sổ thời gian hẹp, người dùng lấy mã mới quét lại là được, không lộ dữ liệu.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "services/zalo/src/channel-runner.ts",
+      "title": "If the answer that accepts a sign-in is lost and the product then stays unreachable for 75 seconds, the only copy of the session key is discarded and the new connection ends as «Hết phiên»",
+      "severity": "low",
+      "plain": "Nếu sản phẩm mất liên lạc đúng lúc vừa quét xong và kéo dài hơn một phút, kết nối mới sẽ thành «Hết phiên» và quản trị phải quét lại.",
+      "can_cu": "Rất hiếm vì cần hai sự cố trùng nhau, người dùng được báo và quét lại là xong, không lộ dữ liệu.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "_acceptance/noi-zalo-cua-san/rang/pha.pw.ts",
+      "title": "Hình dạng 2 (fixture viết tay thay cho mã sản phẩm): cảnh E3 «tin tới» và bản phá «đếm cả tin của nhóm» đo phép lọc nằm trong Zalo giả",
+      "severity": "medium",
+      "plain": "Người dùng không thấy gì khác hôm nay; rủi ro là nếu sau này sản phẩm lỡ tính cả tin nhóm thì bài kiểm trọn vòng không phát hiện được.",
+      "can_cu": "Hai lời hứa này vẫn được kiểm ở mức từng phần, nên rủi ro thấp và có thể bổ sung sau mà không tốn nhiều.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "tests/e2e-db/zalo-cua-san.spec.ts",
+      "title": "Hình dạng 5 (tuyên quét lớp, chỉ có điểm-case): bài E10 «mọi trạng thái, bốn khổ, sáng và tối» không phủ hết bảng trạng thái và không đối chiếu với sổ",
+      "severity": "medium",
+      "plain": "Một vài trạng thái ít gặp của màn Zalo chưa được kiểm ở màn hình nhỏ và chế độ tối, nên nếu chữ bị tràn hay khó đọc ở đó thì chưa ai biết.",
+      "can_cu": "Chỉ ảnh hưởng hiển thị ở trạng thái ít gặp, không đụng dữ liệu, và bổ sung bài kiểm sau rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "tests/e2e-db/zalo-san-canh.ts",
+      "title": "Hình dạng 3 (assert có mặt/đổi khác trong khi lời hứa là quan hệ): giờ «Tin gần nhất» không được so với giờ của tin",
+      "severity": "medium",
+      "plain": "Nếu dòng «Tin gần nhất» hiện sai giờ, chẳng hạn lệch múi giờ, bài kiểm trọn vòng sẽ không bắt được.",
+      "can_cu": "Chưa thấy sai thật, hậu quả chỉ là một mốc giờ hiển thị, và siết bài kiểm sau rẻ.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    },
+    {
+      "file": "services/zalo/test/zalo-adapter.test.ts",
+      "title": "Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): bản giả của zca-js không được lệnh chấm nào đối chiếu với thư viện thật",
+      "severity": "low",
+      "plain": "Nếu sau này nâng phiên bản thư viện Zalo mà cách nó báo sự kiện thay đổi, bài kiểm vẫn xanh và người dùng có thể gặp lỗi nối hoặc báo sai lý do hết phiên.",
+      "can_cu": "Chỉ phát sinh khi chủ động nâng thư viện, lúc đó có thể thử thật lại; hiện không ảnh hưởng người dùng và không lộ dữ liệu.",
+      "proposal": "known-limits",
+      "fromRound": 2,
+      "tepDoi": false
+    }
+  ],
+  "deltaFiles": [
+    "_acceptance/ma-can-khong-co-day/card-plain.json",
+    "_acceptance/ma-can-khong-co-day/card.html",
+    "_acceptance/ma-can-khong-co-day/evidence-page.html",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step1.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step10.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step13-zoom.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step2.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step3.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step4.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step5.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step6.png",
+    "_acceptance/ma-can-khong-co-day/evidence/E10-step9.png",
+    "_acceptance/ma-can-khong-co-day/khuon-cham.json",
+    "_acceptance/ma-can-khong-co-day/luat-cham.json",
+    "_acceptance/ma-can-khong-co-day/s4-args.json",
+    "_acceptance/ma-can-khong-co-day/so-do-vong.json",
+    "_acceptance/noi-zalo-cua-san/evals.yaml",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step1.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step10.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step2.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step3.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step4.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step5.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step6.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step7.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step8.png",
+    "_acceptance/noi-zalo-cua-san/evidence/E10U-step9.png",
+    "_acceptance/noi-zalo-cua-san/khuon-cham.json",
+    "_acceptance/noi-zalo-cua-san/luat-cham.json",
+    "_acceptance/noi-zalo-cua-san/rang/chay.sh",
+    "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/pha.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/thu-that.mjs",
+    "_acceptance/noi-zalo-cua-san/rang/thu-that.pw.ts",
+    "_acceptance/noi-zalo-cua-san/s4-args.json",
+    "tests/zalo-khong-gui.test.ts"
+  ],
   "thuocChup": {
-    "sha": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
+    "sha": "6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147",
     "n": 1029,
-    "digest": "8bf033c404c54278aca53a83aaf021bd548d5dfa422f3a680df203b012fe052a",
+    "digest": "70a29616a0f2cc8bb3840dac1b02154dc0e0d8940dee5b2b337e2f55825e7d9a",
     "tep": {
       "_acceptance/bo-truong-theo-loai-hinh/rang/chup-phan.spec.ts.txt": "18b86ba029616f48fb4dbe525a0be57d8355c991ef6d4867914f44e86450c011",
       "_acceptance/bo-truong-theo-loai-hinh/rang/chup-tieu-de.spec.ts.txt": "21b952460d0c8b8a7f9def9e66340a7a2c8f695b751d008d34b2c94f43b4e353",
       "_acceptance/config.yaml": "5689f888700bca0b7bad51c26728e8164b3ea5be90f679ef8b0f7483a2f3a937",
       "_acceptance/khung-luoi-va-ngan-chi-tiet-3/evidence/chup-e11/zz-chup-e11.spec.ts.txt": "ce9ee4e6cc1dcd8ebf795d1cc442b9a8277e8740bbf31d2b927a83342a140145",
       "_acceptance/nhan-can-va-doi-nguoi-giu/evidence/runner/e16.spec.ts.txt": "1514977109043ea6ca13e1a029b56c74ae0459ce08ab98449a3f44a8a64ab49a",
-      "_acceptance/noi-zalo-cua-san/evals.yaml": "75eb24b3ee191d2cb99aae95415ebcfab6bd186948a27d579a5be82c60e26baf",
-      "_acceptance/noi-zalo-cua-san/rang/chay.sh": "896d58162100110116d1daca8b45a79c3f29f1a35c6b8cd73deb552b3a2ae19d",
-      "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs": "fc53745bafb8687434ff55dea6325e2c07a16664f646fc5557afb567da5c3ea7",
+      "_acceptance/noi-zalo-cua-san/evals.yaml": "b4f979242abbde2e748ed4a3826ee3a917d21da094a1090921eeee7d1dd7b8e8",
+      "_acceptance/noi-zalo-cua-san/rang/chay.sh": "37d5001b274a86c9a137be6ccad46f651f3601c06515a0b5efe320caea5e727f",
+      "_acceptance/noi-zalo-cua-san/rang/doc-thu-that.mjs": "f0fcc647b62dd9bb4aebd5c7ffc5fe1107901e43d73e5cc7b4a71181b964db79",
       "_acceptance/noi-zalo-cua-san/rang/nhat-ky.mjs": "a1cef34beee9eccdb4ecd337924a58662af759099898de9bcf318b51d8f201a0",
-      "_acceptance/noi-zalo-cua-san/rang/pha.mjs": "888c5922ba5d721ac65305d98e3d9e6230bf5a7307f3f1183f896ab12c51bc71",
+      "_acceptance/noi-zalo-cua-san/rang/pha.mjs": "5d1e159f124fe27c11b8d17801fcd7a389cf9e0d85a53bc0fdf118be63ce599a",
       "_acceptance/noi-zalo-cua-san/rang/pha.pw.ts": "3473db42aa8729ec6faccbced6aaf8dc952e74a24de9c946ce8775620b4d8e99",
       "_acceptance/noi-zalo-cua-san/rang/playwright.config.ts": "7d8d786cf626231a89df7f1708c58708279007d56ef34ea38cd38655dc2f5553",
-      "_acceptance/noi-zalo-cua-san/rang/thu-that.mjs": "df08dafe8a872cb9f8271bed038beccfa5b3efdc68d370a46e0da1cc9abba078",
-      "_acceptance/noi-zalo-cua-san/rang/thu-that.pw.ts": "af20c00ab87440eab1501b92c21dc4a45bfb6c027bf8df18c1ec7a95e68c9e2e",
+      "_acceptance/noi-zalo-cua-san/rang/thu-that.mjs": "e7e6d7d606345a49c7dd06e69b97aeec3110f250bda9ceccbd1c40e5b2a880ce",
+      "_acceptance/noi-zalo-cua-san/rang/thu-that.pw.ts": "eca9eed476d8fe0749e888e307d5c109106f32f9a7bc1d8e30d0aa8ea3d97a43",
       "_acceptance/on-dinh-bai-chap-chon/so-do/mini/sau-1-layer-screen.test.tsx.json": "3f83ca0a83cf29c64cb68585d488f36cc7156ad7b867fccd25dc446e62c89cde",
       "_acceptance/on-dinh-bai-chap-chon/so-do/mini/sau-1-proof-gate-0023.test.ts.json": "8671c461a70df8d30ea88a4393ca6148cd8c3543fd90d0fe20f0bd7a546f80a9",
       "_acceptance/on-dinh-bai-chap-chon/so-do/mini/sau-1-proof-matrix-self.test.ts.json": "e8d6827f2be6946f1bd2b8475572d1b1eaa76531a708a9999cedc6a6f8324dc3",
@@ -2165,7 +2365,7 @@
       "tests/wiki-lint-so-trung.test.ts": "42d7b6bf0184799aea6410949e2214eb01aa4007c825e11edc8da846bb51f686",
       "tests/xlsx-sinh-gioi-han.test.ts": "15469c519f0d0f48fc9feb29aeb925a023f2733fc6ddd272e567626c260b621c",
       "tests/xoa-du-lieu-khong-sot-mo-hinh.test.ts": "20e3636c9adebaf1196ec005f6ce7eced3cc41a10bbe8c40b3e55f308ac7b2be",
-      "tests/zalo-khong-gui.test.ts": "bbc647f5fcb832e5b8c3b2b07dba88d8326a02d972b6ed3678c344992611956d",
+      "tests/zalo-khong-gui.test.ts": "4ce7364e1fdf394ea1baff22af875edebfd1408bbf63dcc44bba3f6487802639",
       "tests/zalo-page-read-failure.test.ts": "181a6e7e36c9cdc4dd9c387e3edd427dbc9ca8ca295798bbfd1b3acd0c5bf78a",
       "tools/deploy/dat-khoa-ask.test.ts": "24cb6fa3b8703c488203465134b3fc803cbe14d4b026249bca4268f3747454a8",
       "tools/deploy/dat-khoa.test.ts": "a42b85eba00e18a51ba27ece2b59f303c7cd7838049a6d5d3e0c9f9bf3cb0b0f",
@@ -2184,7 +2384,7 @@
     }
   },
   "cayChup": {
-    "sha": "7895b80e74f689c24d6ac4e38adfbaf65c4d03de",
+    "sha": "6eae651ac7d8bc8e2cc2ac9e882d18a4c8fce147",
     "ban": {},
     "chuaTheoDoi": []
   }

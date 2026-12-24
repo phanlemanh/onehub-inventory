@@ -13,8 +13,11 @@ import {
   sampleRecords,
 } from "@/app/(app)/inventory-sample-rows";
 import type { AddRowContext, GridRow } from "@/components/candidate/data-region";
+import type { WriteOutcome } from "@/components/candidate/use-change";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { LABELS } from "@/generated/labels";
 import { label, searchProjectNames, type ProjectOption } from "@/modules/company-config";
+import { projectRefusal } from "@/modules/company-config/ui";
 import { SessionRoles } from "@/modules/identity/ui";
 import { sampleId } from "@/modules/listings";
 import {
@@ -34,6 +37,7 @@ import {
 import { AddRow } from "@/modules/listings/ui/add-row";
 import { ADD_ROW_COPY } from "@/modules/listings/ui/add-row-copy";
 import { nextOnEnter } from "@/modules/listings/ui/add-row-state";
+import { CELL_EDIT_COPY } from "@/modules/listings/ui/cell-edit-copy";
 import { keeperSentence, PLACE_COPY } from "@/modules/listings/ui/place-copy";
 import { DRAFT_COPY } from "@/modules/listings/ui/record-parts/draft-copy";
 import { MoveToOtherUnitDialog, openMove } from "@/modules/listings/ui/record-parts/draft-move";
@@ -90,6 +94,11 @@ interface Doors {
   keepers?: UnitSearch["keepers"];
   add?: () => Response;
   search?: () => Promise<Response>;
+  /** The company's list agents, read by a session that adds for others; absent: they cannot be read. */
+  agents?: { userId: string; name: string }[];
+  /** What the move answers, and the rule it names when it refuses. */
+  move?: WriteOutcome;
+  moveRefusal?: { rule: string; unitNumber?: string };
 }
 let doors: Doors = {};
 let writes: Record<string, unknown>[] = [];
@@ -106,6 +115,7 @@ function answer(url: string, init?: RequestInit): Promise<Response> {
   }
   if (at.pathname === "/api/v1/catalog/projects")
     return json(searchProjectNames(q("name") ?? "", [PROJECT, OTHER]));
+  if (at.pathname === "/api/v1/imports/list-agents" && doors.agents) return json(doors.agents);
   if (at.pathname !== "/api/v1/catalog/units") return json({});
   if (doors.search) return doors.search();
   const [code, text, project, building] = [q("code"), q("text"), q("project"), q("building")];
@@ -238,7 +248,8 @@ const RECORD_LABELS = {
   },
 } as unknown as RecordLabels;
 
-const show = (tree: ReactNode) => render(<SessionRoles roles={["ListAgent"]}>{tree}</SessionRoles>);
+const show = (tree: ReactNode, role: "ListAgent" | "TeamLead" = "ListAgent") =>
+  render(<SessionRoles roles={[role]}>{tree}</SessionRoles>);
 const CTX: AddRowContext = {
   rowIds: new Set(),
   shownIds: new Set(),
@@ -257,12 +268,14 @@ const wholeDraft = () => (
   </>
 );
 const search = () => input("draft-unit-code");
-const save = () =>
-  act(async () => submitDraft({ fetch: globalThis.fetch, online: () => true, open: () => {} }));
+const save = (keeperRequired = false) =>
+  act(async () =>
+    submitDraft({ fetch: globalThis.fetch, online: () => true, open: () => {}, keeperRequired }),
+  );
 const moving: DetailsEditApi = {
-  write: async () => "saved",
+  write: async () => doors.move ?? "saved",
   saved: () => undefined,
-  refusal: () => null,
+  refusal: () => doors.moveRefusal ?? null,
   changed: () => {},
   tick: 0,
 } as unknown as DetailsEditApi;
@@ -862,12 +875,26 @@ describe("AC-8 · the word is Căn", () => {
     ...one,
     add: () => Response.json(body, { status }),
   });
-  const inDraft = (text: string, then?: () => Promise<unknown>) => async () => {
-    show(wholeDraft());
+  const inDraft = (text: string, then?: () => Promise<unknown>, role?: "TeamLead") => async () => {
+    show(wholeDraft(), role);
     if (text) await type(search(), text);
     await then?.();
   };
   const place = () => take(PLACE_COPY.pointAt());
+  const toProject = async () => {
+    await place();
+    await type(input("draft-project"), "khu");
+    await take(PROJECT.name);
+  };
+  const towers: Doors = { towers: { "catalog:p1": ["S1.05"] } };
+  /** Presses «Lưu» after the unit of the code was chosen, and hears `answer`. */
+  const saved = () => inDraft(CODE, () => save());
+  const typePrice = (text: string) =>
+    act(async () => updateDraft((s) => setText(s, "price", text)));
+  const offline = async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    await act(async () => void window.dispatchEvent(new Event("offline")));
+  };
   const inRow =
     (text: string, enter = false) =>
     async () => {
@@ -878,6 +905,14 @@ describe("AC-8 · the word is Căn", () => {
       fireEvent.keyDown(rowInput(), { key: "Enter" });
       await wait();
     };
+  const NO_NETWORK = () => {
+    throw new TypeError("offline");
+  };
+  const moved = (move: WriteOutcome, moveRefusal?: Doors["moveRefusal"]): Doors => ({
+    ...one,
+    move,
+    ...(moveRefusal ? { moveRefusal } : {}),
+  });
   const inMove = (text: string, then?: () => Promise<unknown>) => async () => {
     await openMoveDialog();
     if (text) await type(input("move-unit-code"), text);
@@ -918,6 +953,182 @@ describe("AC-8 · the word is Căn", () => {
       inDraft("khu", async () => (await place(), save())),
       PLACE_COPY.projectMissing(),
     ],
+    [
+      "draft: three fields, no number",
+      towers,
+      inDraft("khu", async () => (await toProject(), save())),
+      PLACE_COPY.unitMissing(),
+    ],
+    [
+      "draft: three fields, a number nobody has",
+      towers,
+      inDraft("khu", async () => {
+        await toProject();
+        await type(input("draft-building-text"), "S1.05");
+        await type(input("draft-unit-text"), "1299");
+      }),
+      PLACE_COPY.willWait(),
+    ],
+    [
+      "draft: three fields, the steps are asked",
+      {},
+      inDraft("khu", async () => {
+        doors = { search: never };
+        await toProject();
+        await press(input("draft-building-text"));
+        await wait(1500);
+      }),
+      DRAFT_COPY.searching,
+    ],
+    [
+      "draft: three fields, a step failed",
+      {},
+      inDraft("khu", async () => {
+        doors = { search: fail };
+        await toProject();
+        await press(input("draft-building-text"));
+      }),
+      DRAFT_COPY.searchFailed,
+    ],
+    [
+      "draft: a code of several units",
+      { codes: { [CODE]: { units: [unit("1260"), waiting] } } },
+      inDraft(CODE),
+      DRAFT_COPY.pendingLine("S1.05-1502"),
+    ],
+    [
+      "draft: words that failed beside a code nobody has",
+      {},
+      async () => {
+        vi.stubGlobal(
+          "fetch",
+          vi.fn((url: string, init?: RequestInit) =>
+            url.includes("?text=") ? fail() : answer(url, init),
+          ),
+        );
+        await inDraft(CODE)();
+      },
+      DRAFT_COPY.searchFailed,
+    ],
+    [
+      "draft: a code too long",
+      {},
+      inDraft("", async () => {
+        await type(search(), "x".repeat(81));
+        await save();
+      }),
+      DRAFT_COPY.tooLong(80),
+    ],
+    [
+      "draft: a price nobody can read",
+      one,
+      inDraft(CODE, async () => (await typePrice("mười đồng"), save())),
+      CELL_EDIT_COPY.notUnderstood("mười đồng"),
+    ],
+    [
+      "draft: a price too long",
+      one,
+      inDraft(CODE, async () => (await typePrice("9".repeat(41)), save())),
+      DRAFT_COPY.tooLong(40),
+    ],
+    [
+      "draft: a team lead, no keeper chosen",
+      { ...one, agents: [{ userId: "a", name: KEEPER.name }] },
+      inDraft(CODE, () => save(true), "TeamLead"),
+      DRAFT_COPY.keeperMissing(),
+    ],
+    [
+      "draft: a team lead, the list agents could not be read",
+      one,
+      inDraft(CODE, undefined, "TeamLead"),
+      DRAFT_COPY.keepersFailed,
+    ],
+    [
+      "draft: a team lead, the keeper is refused",
+      { ...refused({ why: "keeper" }), agents: [{ userId: "a", name: KEEPER.name }] },
+      inDraft(CODE, () => save(), "TeamLead"),
+      DRAFT_COPY.keeperRefused(),
+    ],
+    ["draft: no network", one, inDraft(CODE, offline), DRAFT_COPY.needsNetwork()],
+    [
+      "draft: the network went while saving",
+      { ...one, add: NO_NETWORK },
+      saved(),
+      DRAFT_COPY.saveFailed("offline"),
+    ],
+    ["draft: signed out", refused({}, 401), saved(), DRAFT_COPY.saveFailed("expired")],
+    ["draft: no right any more", refused({}, 403), saved(), FRAME_COPY.refusedAction],
+    ["draft: the server failed", refused({}, 500), saved(), DRAFT_COPY.saveFailed("fault")],
+    [
+      "draft: listed since",
+      refused({ error: "conflict", listingId: "L-9", keeper: null }, 409),
+      saved(),
+      `${openListingRefusal(CODE)} ${keeperSentence(null)}`,
+    ],
+    [
+      "draft: listed since, by the person who asks",
+      refused({ error: "conflict", listingId: "L-9", keeper: { ...KEEPER, self: true } }, 409),
+      saved(),
+      keeperSentence({ ...KEEPER, self: true })!,
+    ],
+    [
+      "draft: the price refused",
+      refused({ why: "price" }),
+      inDraft(CODE, async () => (await typePrice("4 tỷ"), save())),
+      CELL_EDIT_COPY.notUnderstood("4 tỷ"),
+    ],
+    [
+      "draft: another unit stands there",
+      refused({ why: "place-standing", message: PLACE_COPY.standsThere(CODE) }),
+      saved(),
+      PLACE_COPY.standsThere(CODE),
+    ],
+    [
+      "draft: the code is a unit's elsewhere",
+      refused({ why: "taken" }),
+      saved(),
+      PLACE_COPY.codeElsewhere(),
+    ],
+    [
+      "draft: a value of the unit refused",
+      refused({ why: "unit-attribute" }),
+      saved(),
+      DRAFT_COPY.unitValueRefused(),
+    ],
+    ...(["project-unknown", "project-ambiguous", "project-name"] as const).map(
+      (why): (typeof STATES)[number] => [
+        `draft: ${why}`,
+        { ...towers, add: () => Response.json({ why }, { status: 400 }) },
+        inDraft("S1.05-1299", async () => (await toProject(), save())),
+        projectRefusal(why)!,
+      ],
+    ),
+    [
+      "draft: the code waits in another project",
+      {
+        ...towers,
+        add: () =>
+          Response.json(
+            {
+              why: "project-other",
+              message: projectOtherRefusal(CODE, label("Subdivision"), OTHER.name),
+            },
+            { status: 400 },
+          ),
+      },
+      inDraft("S1.05-1299", async () => (await toProject(), save())),
+      projectOtherRefusal(CODE, label("Subdivision"), OTHER.name),
+    ],
+    [
+      "draft: a new unit saved under the code of its place",
+      towers,
+      inDraft("khu", async () => {
+        await toProject();
+        await type(input("draft-building-text"), "S1.05");
+        await type(input("draft-unit-text"), "1299");
+      }),
+      PLACE_COPY.savedAs("S1.05-1299"),
+    ],
     ["draft: no unit chosen", {}, inDraft(CODE, save), DRAFT_COPY.notChosen()],
     [
       "draft: gone",
@@ -939,6 +1150,14 @@ describe("AC-8 · the word is Căn", () => {
     ],
     ["draft: code refused", refused({ why: "code" }), inDraft(CODE, save), DRAFT_COPY.codeRefused],
     ["row: empty", {}, inRow(""), ADD_ROW_COPY.placeholder()],
+    [
+      "row: searching",
+      { search: never },
+      async () => (await inRow("khu")(), wait(1500)),
+      DRAFT_COPY.searching,
+    ],
+    ["row: search failed", { search: fail }, inRow("khu"), DRAFT_COPY.searchFailed],
+    ["row: near codes", near, inRow(CODE), label("IsThisTheUnit")],
     ["row: found by words", found, inRow("khu"), PLACE_COPY.more],
     ["row: no such unit", {}, inRow(CODE), DRAFT_COPY.notInCatalog(CODE)],
     ["row: added", one, inRow(CODE, true), ADD_ROW_COPY.added(CODE)],
@@ -949,6 +1168,35 @@ describe("AC-8 · the word is Căn", () => {
       ADD_ROW_COPY.alreadyListed(),
     ],
     ["row: failed", refused({}, 500), inRow(CODE, true), ADD_ROW_COPY.failed(false)],
+    ["row: no network", { ...one, add: NO_NETWORK }, inRow(CODE, true), ADD_ROW_COPY.failed(true)],
+    ["move: searching", { search: never }, inMove("khu", () => wait(1500)), DRAFT_COPY.searching],
+    ["move: search failed", { search: fail }, inMove("khu"), DRAFT_COPY.searchFailed],
+    ["move: near codes", near, inMove(CODE), label("IsThisTheUnit")],
+    [
+      "move: listed since",
+      moved("refused", { rule: "unit-open", unitNumber: CODE }),
+      inMove(CODE, pressMove),
+      openListingRefusal(CODE),
+    ],
+    [
+      "move: the unit refused",
+      moved("refused", { rule: "unit" }),
+      inMove(CODE, pressMove),
+      DRAFT_COPY.codeRefused,
+    ],
+    [
+      "move: no right any more",
+      moved("refused"),
+      inMove(CODE, pressMove),
+      FRAME_COPY.refusedAction,
+    ],
+    ["move: changed since", moved("conflict"), inMove(CODE, pressMove), DRAFT_COPY.moveConflict],
+    ...(["offline", "expired", "fault"] as const).map((why): (typeof STATES)[number] => [
+      `move: ${why}`,
+      moved(why),
+      inMove(CODE, pressMove),
+      DRAFT_COPY.saveFailed(why),
+    ]),
     ["move: empty", {}, inMove(""), DRAFT_COPY.moveNow("S1.01-0101")],
     ["move: found by words", found, inMove("khu"), PLACE_COPY.more],
     ["move: no such unit", {}, inMove(CODE), DRAFT_COPY.notInCatalog(CODE)],
@@ -957,21 +1205,73 @@ describe("AC-8 · the word is Căn", () => {
     ["move: unit already listed", taken, inMove(CODE), keeperSentence(KEEPER)!],
   ];
 
+  const STATE_COUNT = 71;
+  /** Sentences of the copy files that none of the three places draws: read here as text only. */
+  const SAID_ELSEWHERE = new Set([
+    // Toasts, and the item of the record's «…».
+    "DRAFT_COPY.moveDone(S1.05-1260)",
+    "ADD_ROW_COPY.addedHidden(S1.05-1260)",
+    "DRAFT_COPY.addAnotherUnit()",
+    // The box of the closed listing, another slot of the draft (reuse.tsx).
+    "DRAFT_COPY.reuse",
+    "DRAFT_COPY.previousLine([a],[b],[c])",
+  ]);
+  /** What each sentence with a blank is read with. */
+  const FILLED: Record<string, readonly (readonly unknown[])[]> = {
+    notInCatalog: [[CODE]],
+    pendingLine: [["S1.05-1502"]],
+    tooLong: [[80], [40]],
+    saveFailed: [["offline"], ["expired"], ["fault"], ["gone"]],
+    previousLine: [["[a]", "[b]", "[c]"]],
+    moveToOtherUnit: [[label("Unit")]],
+    moveNow: [["S1.01-0101"]],
+    moveDone: [[CODE]],
+    savedAs: [["S1.05-1299"]],
+    standsThere: [[CODE]],
+    added: [[CODE]],
+    addedHidden: [[CODE]],
+    failed: [[true], [false]],
+  };
+  /** Every sentence of the three copy files, by its name: a new one comes along by itself. */
+  const sentences = (): [key: string, text: string][] =>
+    Object.entries({ DRAFT_COPY, PLACE_COPY, ADD_ROW_COPY }).flatMap(([file, copy]) =>
+      Object.entries(copy).flatMap(([name, said]): [string, string][] => {
+        if (typeof said === "string") return [[`${file}.${name}`, said]];
+        const blanks = FILLED[name] ?? (said.length === 0 ? [[]] : null);
+        if (!blanks) throw new Error(`${file}.${name} has a blank and nothing to fill it with`);
+        return blanks.map((b) => [
+          `${file}.${name}(${b.join(",")})`,
+          (said as (...with_: readonly unknown[]) => string)(...b),
+        ]);
+      }),
+    );
+
   it("no place to add a unit says «mã căn», in any of its states", async () => {
     let ran = 0;
+    const seen: string[] = [];
     for (const [name, answers, draw, shows] of STATES) {
       doors = answers;
+      vi.stubGlobal("fetch", vi.fn(answer));
       await draw();
       const said = words();
       expect(said, `${name}: this state was not reached`).toContain(shows);
       expectNewWord(`${name}: ${said}`);
+      seen.push(said);
+      vi.restoreAllMocks();
       if (name.startsWith("move")) await closeMove();
       cleanup();
       act(() => resetDraft());
       window.history.replaceState(null, "", "/inventory");
       ran += 1;
     }
-    expect(ran).toBe(29);
+    expect(ran).toBe(STATE_COUNT);
+    // Every sentence of the three copy files was read in one of these states, or is written down as said elsewhere.
+    const all = seen.join(" | ");
+    const missed = sentences().filter(
+      ([key, text]) => !all.includes(text) && !SAID_ELSEWHERE.has(key),
+    );
+    expect(missed, "a sentence no state shows").toEqual([]);
+    for (const [key, text] of sentences()) expectNewWord(`${key}: ${text}`);
     // The check can fail, in either case of the word.
     for (const old of ["Mã căn", "Gõ mã căn."])
       expect(() => expectNewWord(old)).toThrow("the old word is back");
