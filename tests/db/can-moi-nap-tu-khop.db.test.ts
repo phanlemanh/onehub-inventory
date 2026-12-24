@@ -901,25 +901,34 @@ describe("E3 · one open listing on a catalog unit", () => {
 
   /**
    * Two houses the file writes under two codes each, a batch apart; `who` gives the project of the first one's second code
-   * between the two. The other house is there to see that no other row is lost.
+   * between the two. The other house is there to see that no other row is lost. With `both`, a third house is given in the
+   * same press.
    */
-  const givenHalfWay = async (who: Person) => {
-    const o = await start(`e3a_${who.toLowerCase()}`);
-    await o.load(sheetOf(["LK09-01"], null));
-    await o.close("LK09-01");
-    const [{ upi }, second] = (await pairsOf(o, 2)) as [Pair, Pair];
+  const givenHalfWay = async (who: Person, both = false) => {
+    const o = await start(`e3a_${who.toLowerCase()}${both ? "_2" : ""}`);
+    const given = both ? ["LK09-01", "LK09-03"] : ["LK09-01"];
+    await o.load(sheetOf(given, null));
+    for (const code of given) await o.close(code);
+    const [{ upi }, second, third] = (await pairsOf(o, both ? 3 : 2)) as [Pair, Pair, Pair?];
     // The second house is the row's of a unit matched before: the import keeps it from GOC-2, whoever gives a project.
     await o.load(sheetOf(["LK09-02"]));
     await o.close("LK09-02");
     expect((await o.units()).get("LK09-02")?.upi).toBe(second.upi);
-    const file = sheetOf(["GOC-1", "GOC-2", ...FILL.slice(2), "LK09-01", "LK09-02"]);
+    const first = both ? ["GOC-1", "GOC-2", "GOC-3"] : ["GOC-1", "GOC-2"];
+    const file = sheetOf([
+      ...first,
+      ...FILL.slice(first.length),
+      "LK09-01",
+      "LK09-02",
+      ...given.slice(1),
+    ]);
     const promised = (await o.preview(file)).createCount;
     expect(promised).toBe(file.rows.length);
     const id = await o.open(file);
     expect((await o.batch(id, file, 0)).status).toBe(200);
     expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
-    await o.assign(["LK09-01"], "mau-song", who);
-    return { o, id, file, promised, upi };
+    await o.assign(given, "mau-song", who);
+    return { o, id, file, promised, upi, upis: third ? [upi, third.upi] : [upi] };
   };
 
   it.each(["LA", "TL"] as const)(
@@ -932,17 +941,26 @@ describe("E3 · one open listing on a catalog unit", () => {
   );
 
   // A limit the owner took on 2026-12-24 («Nhận hạn chế»), for this one scene: who is only CompanyAdmin may assign
-  // (046) and may not see imports (015), so the door cannot tell the unit is promised. Exactly its own row is left out.
-  it("known limit: a promised unit CA gives its project by hand loses its row, and no other", async () => {
-    const { o, id, file, promised, upi } = await givenHalfWay("CA");
-    expect((await o.batch(id, file, 1)).status).toBe(200);
-    expect(await o.made(id), "the known limit of CompanyAdmin is another one now").toEqual({
-      status: "done",
-      counted: promised - 1,
-      listings: promised - 1,
-    });
-    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
-  }, 120_000);
+  // (046) and may not see imports (015), so the door cannot tell the unit is promised. Exactly its own row is left out:
+  // one for each unit given, so a press that gives two loses two.
+  it.each([
+    ["a promised unit CA gives its project by hand loses its row, and no other", false],
+    ["two promised units CA gives their project in one press lose a row each, and no other", true],
+  ] as const)(
+    "known limit: %s",
+    async (_, both) => {
+      const { o, id, file, promised, upis } = await givenHalfWay("CA", both);
+      expect((await o.batch(id, file, 1)).status).toBe(200);
+      const listings = promised - upis.length;
+      expect(await o.made(id), "the known limit of CompanyAdmin is another one now").toEqual({
+        status: "done",
+        counted: listings,
+        listings,
+      });
+      for (const upi of upis) expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    },
+    120_000,
+  );
 
   it("a unit an undo of another import puts in the project again has its listing all the same", async () => {
     const o = await start("e3h_undo");
@@ -1574,7 +1592,8 @@ describe("E6 · what a batch costs", () => {
   );
 });
 
-// Not an eval of the contract, which counts statements: a guard of one read, by the rows Postgres goes through for it.
+// Not an eval of the contract, which counts statements: a guard of one read, by the rows Postgres goes through for it. It
+// sees a join of every pair, not a list compared one by one inside `= any(…)`: Postgres hashes a list given as a value.
 describe("the look for the rows still to come", () => {
   it("1,000 rows of a file left open among 2,000 waiting units: each is read a few times, not once for each pair", async () => {
     const o = await start("nhin");

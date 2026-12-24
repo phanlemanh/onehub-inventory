@@ -100,7 +100,8 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Ngoại lệ của AC-3, chủ kho nhận ngày 24/12, nguyên văn: «Nhận hạn chế». Một dòng đã hứa không có tin khi đủ cả bốn điều: tệp trên
   200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
-  bị bỏ cùng lý do.
+  bị bỏ cùng lý do. Mất một dòng cho mỗi căn được gán: một lần bấm gán hai căn như vậy thì mất hai dòng, E3 ghim đúng hai. Câu chủ kho đã
+  nhận chỉ nói một căn; phần rộng hơn này chủ kho chưa được hỏi, trình ở thẻ sau vòng 5.
 - Giới hạn của AC-3 ngoài cảnh trên, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 55 và 60): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
   200 dòng ghi một nhà bằng hai mã ở hai lô thì dòng ở lô sau không có tin, khi giữa hai lô có người làm một trong hai việc:
   - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;

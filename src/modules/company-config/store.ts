@@ -453,7 +453,10 @@ export interface StillToCome {
   units: ReadonlySet<string>;
 }
 
-/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule that finds it. */
+/**
+ * The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule that finds it. For a
+ * long list `pendingByCodes` says the same in its own words, so a change of one is a change of both.
+ */
 const PENDING_BY_CODE = (code: string, of = "") =>
   `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
 
