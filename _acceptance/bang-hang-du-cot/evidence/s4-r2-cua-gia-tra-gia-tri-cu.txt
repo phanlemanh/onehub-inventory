@@ -1,0 +1,10 @@
+# Bản đỏ của cửa giả hookWith: trả «đã lưu» kèm giá trị cũ
+# npx vitest run src/modules/listings/ui/listing-cell-edit.test.tsx
+     × shows the new price at once, saves through the door, and undo puts it back 6ms
+     × hoan-tac-hong-bao-ro: a failed undo names the unit and the value the cell still shows 3ms
+     × a status move through the dialog saves without undo 4ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 2710000000 to be 2800000000 // Object.is equality
+AssertionError: the cell keeps the new price: expected '2,71 tỷ' to be '2,8 tỷ' // Object.is equality
+AssertionError: expected 'Active' to be 'Hold' // Object.is equality
+      Tests  3 failed | 18 passed (21)

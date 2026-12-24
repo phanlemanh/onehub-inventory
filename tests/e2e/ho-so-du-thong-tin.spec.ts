@@ -285,6 +285,10 @@ test.describe("E8 · the record only reads", () => {
       "Đầu chủ",
       "Diện tích",
       "Phòng ngủ",
+      // Row 3i: the property type, the floor and the direction, right after the bedrooms.
+      "Loại hình",
+      "Tầng",
+      "Hướng",
       // Row 3g (option C, 2026-11-17; sửa sau ký): the four details as columns after the bedrooms.
       "Nội thất",
       "Pháp lý",

@@ -125,13 +125,25 @@ function observe(column: TypedColumn): Record<string, unknown> {
   };
 }
 
+/**
+ * Row 3i (bang-hang-du-cot, AC-4) gives these three columns a filter of their own, on purpose. The table is of columns
+ * that declare nothing, so that one declaration is taken off these three, by name, before they are observed; what it
+ * changes is held by tests/bang-hang-du-cot.test.ts.
+ */
+const OWN_FILTER: readonly string[] = ["Unit.propertySubType", "Unit.floor", "Unit.directionFaces"];
+function withoutOwnFilter(column: TypedColumn): TypedColumn {
+  if (!OWN_FILTER.includes(column.field)) return column;
+  const { filterBy: _own, ...plain } = column;
+  return plain;
+}
+
 /** One record per column of every grid above; `as` stands for a grid that went wrong, for the red twins. */
 export function observeGrids(
   as: (column: TypedColumn) => TypedColumn = (column) => column,
 ): Record<string, Record<string, unknown>> {
   return Object.fromEntries(
     Object.entries(gridsWithoutLabels()).flatMap(([grid, columns]) =>
-      columns.map((column) => [`${grid}|${column.field}`, observe(as(column))]),
+      columns.map((column) => [`${grid}|${column.field}`, observe(as(withoutOwnFilter(column)))]),
     ),
   );
 }

@@ -1,0 +1,17 @@
+# Ba ca của lượt soát lại 24/12, chạy trên mã trước khi sửa
+     × rieng-ve-danh-muc: «theo danh mục» chosen, and a cell cleared, while the value typed before is on its way 592ms
+     × rieng-dau: the mark of a value unlike the catalog's goes with the value the cell shows, while the save is on its way too 153ms
+     × rieng-dan-xung-dot: a block on a unit someone else just changed writes nothing over their change 297ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: saved,saved: expected 'Tây' to be 'Đông' // Object.is equality
+AssertionError: đang chờ: expected [ '', true ] to deeply equal [ '', false ]
+- Expected
++ Received
+-   false,
++   true,
+AssertionError: rieng-dan-xung-dot: ô sau vẫn gửi: expected [ …(2) ] to have a length of 1 but got 2
+- Expected
++ Received
+- 1
++ 2
+      Tests  3 failed | 12 passed (15)
