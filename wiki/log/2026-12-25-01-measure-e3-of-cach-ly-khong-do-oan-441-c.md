@@ -1,0 +1,1 @@
+Measure E3 of cach-ly-khong-do-oan (#441) cannot run again once a row adds an isolation case; ZL-2 is the first. It runs the runner of the commit in rang/goc.txt, whose case list does not know the new case, on the db/tests of today. A row that has to touch that record changes its rang/so-luot.mjs first.
