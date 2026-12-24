@@ -286,6 +286,26 @@ describe("message · every way out of the send panel", () => {
       });
   }
 
+  it("a dropped message does not come back with the browser's Back, and is not asked about again", async () => {
+    await open();
+    await type(TYPED);
+    await WAYS["mở hồ sơ căn khác"]!.go();
+    await drop();
+    await frame();
+    expect(inAddress()).toBe(false);
+    // Back opens the panel by its address alone, without a new press on «Gửi cho khách».
+    await act(async () => {
+      const back = new Promise((ok) => window.addEventListener("popstate", ok, { once: true }));
+      window.history.back();
+      await back;
+    });
+    await settle();
+    expect(panelOpen() && inAddress(), "Back is in the send panel").toBe(true);
+    await WAYS["×"]!.go();
+    expect(asks(), "asked again about a dropped message").toBeNull();
+    expect(inAddress()).toBe(false);
+  });
+
   it("a message changed again after «Chép tất cả» is asked about again", async () => {
     await open();
     await type(TYPED);
