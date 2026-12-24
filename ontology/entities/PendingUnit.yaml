@@ -29,8 +29,10 @@ rules:
       it pending. The unit key always points to a unit the catalog has. A low-rise code (row-number, no floor) matches
       only inside the pending unit's project (`subdivisionKey`); a pending unit without a project never matches a
       low-rise unit. A matched unit is never re-pointed, with one exception: taking back the link it came through
-      (`viaPendingSubdivisionId`) makes it wait again. A unit whose catalog unit has another open listing keeps waiting. Matching runs when a person presses «Khớp với danh mục», when
-      a project is assigned, when an import brings the code again, and after a catalog load. A unit on a project the
+      (`viaPendingSubdivisionId`) makes it wait again. Matching runs when a person presses «Khớp với danh mục», when
+      a project is assigned, when an import brings the code again, and after a catalog load. Linking a project the
+      company made to the catalog matches the units it moves, but leaves waiting every one whose catalog unit is on offer
+      already, also a unit without a listing. A unit on a project the
       company made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open listing of its own is
       not matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of Listing): it keeps its
       project and goes on waiting. After an import is undone, the unit's project, its source and its match are what
