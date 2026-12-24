@@ -17,12 +17,17 @@ import {
   type LayerView,
 } from "@/modules/imports";
 
+import { isPersonHeader } from "@/modules/imports/redact";
+import { TEXT_MARK } from "@/modules/imports/send-rule";
+import { columnsToAsk } from "@/modules/imports/suggest";
+
 import {
   chuAnywhereRule,
   digitsAsSpacesRule,
   longPhrasesRule,
   NESTED_SPLIT,
   OLD_PHRASES,
+  oldPersonRule,
   oldRule,
   spacesOutRule,
 } from "./fixtures/giu-kin-chu-nha/phep-cu";
@@ -271,5 +276,36 @@ describe("E5 · a column under a merged heading that names the owner", () => {
     expect(oldRule("Thông tin chủ · Họ tên")).toBe(false);
     expect(chuAnywhereRule("Ghi chú · Tên")).toBe(true);
     expect(isOwnerHeader("Ghi chú · Tên")).toBe(false);
+  });
+});
+
+describe("E9 · what Claude is asked about a column of a person", () => {
+  const CELLS = ["mẫu một", "mẫu hai", "mẫu ba"];
+  /** The question the import would send for these headers, each column holding the same three plain cells. */
+  const asked = (headers: readonly string[]) => {
+    const rows = CELLS.map((cell, i) => [`A01-1${i}-01`, ...headers.map(() => cell)]);
+    return columnsToAsk(matchColumns(["Mã căn", ...headers], LAYER, NO_CHOICES, rows), rows);
+  };
+
+  it("E9 · no spelling of an owner header is in the question", () => {
+    expect(asked(REVIEWED)).toEqual([]);
+    // The control: a column of anything else sends what the send rule makes of its cells.
+    expect(asked(["Ngân hàng"]).map((c) => c.values)).toEqual([[TEXT_MARK]]);
+  });
+
+  it("E9 · a glued header of another person is asked by its name, with no value", () => {
+    const got = WRITTEN.nguoiKhac.map((h) => asked([h]).map((c) => c.values));
+    expect(got).toEqual(WRITTEN.nguoiKhac.map(() => [[]]));
+  });
+
+  it("E9 · a header that sent no value before still sends none, and the kit's own headers change nothing", () => {
+    const all = [...HEADERS, ...PLAIN.thuong, ...REVIEWED];
+    expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h))).toEqual([]);
+    expect(HEADERS.filter((h) => isPersonHeader(h) && !oldPersonRule(h))).toEqual([]);
+  });
+
+  it("E9 · red: under the rule of before, «Tênkhách» would send its values", () => {
+    expect(oldPersonRule("Tênkhách")).toBe(false);
+    expect(heldBy(oldPersonRule, WRITTEN.nguoiKhac)).not.toContain("Sốtàikhoản");
   });
 });

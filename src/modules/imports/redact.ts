@@ -5,6 +5,7 @@
 // value at all. A cell is masked by redactCell, whole; a column name may keep one plain word after an honorific
 // («Ghi chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
 import { fold } from "@/modules/company-config";
+import { cleanHeader, isOwnerHeader } from "./targets";
 import { numeralValue } from "./unicode-numerals";
 
 export const REDACT_MARKS = {
@@ -196,11 +197,32 @@ const PERSON_PHRASES = [
   "contact",
 ];
 
-/** A header about a person or a way to reach one: such a column sends its header and no value. */
-export function isPersonHeader(header: string): boolean {
+// The same words and phrases inside a glued word («Tênkhách», «Sốtàikhoản»). «Tên», «mail» and «name» are left out: too
+// many ordinary words hold them. A column held here by chance only sends Claude fewer examples.
+const PERSON_PARTS = [
+  ...["khach", "nguoi", "email", "stk", "sotk", "taikhoan", "contact", "zalo", "sdt", "phone"],
+  ...["dienthoai", "lienhe", "lienlac", "chunha"],
+];
+
+function namesPerson(header: string): boolean {
   const f = fold(header);
   return (
     f.split(/[^a-z0-9]+/).some((w) => PERSON_WORDS.has(w)) ||
     PERSON_PHRASES.some((p) => f.includes(p))
+  );
+}
+
+/**
+ * A header about a person or a way to reach one: such a column sends its header and no value. Read as typed, then as a
+ * person reads it (cleanHeader), so a glued word or a character nobody sees does not let the values out.
+ */
+export function isPersonHeader(header: string): boolean {
+  if (namesPerson(header) || isOwnerHeader(header)) return true;
+  const clean = cleanHeader(header);
+  return (
+    namesPerson(clean) ||
+    fold(clean)
+      .split(/[^a-z]+/)
+      .some((w) => PERSON_PARTS.some((part) => w.includes(part)))
   );
 }
