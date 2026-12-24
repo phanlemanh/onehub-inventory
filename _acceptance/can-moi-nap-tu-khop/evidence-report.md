@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: can-moi-nap-tu-khop
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ee7e264590860f6d61d2e46bd36981c3efdbabe3
+verified_commit: b686771031245c58ae54dbc6140ec1df69a611b8
 human_signoff:
 ---
 
@@ -15,7 +15,9 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-Vòng 4 bị loại vì lệnh suite `DATABASE_URL= make e2e` không qua (2 ca đỏ). Tám eval E1–E8, `make check` và `npm run build` đều qua. Lệnh đỏ không gắn với eval nào nên `failed_evals` để trống. Rà soát mã còn một điểm trong hợp đồng (AC-3, mức vừa), xem `review-findings.md`.
+Vòng 5: tám eval E1–E8 và ba lệnh suite (`make check`, `npm run build`, `DATABASE_URL= make e2e`) đều qua trên Mini M6-01. Rà soát mã không còn điểm nào trong hợp đồng; các mục ngoài hợp đồng nằm ở `review-findings.md` và chờ người quyết ở Cổng 2.
+
+Kết quả máy không mang giờ chạy, nên `verified_at` dưới đây ghi mốc của commit được chấm. Đó là cận dưới, không phải giờ chạy thật.
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -31,121 +33,118 @@ Vòng 4 bị loại vì lệnh suite `DATABASE_URL= make e2e` không qua (2 ca �
 ## Evidence
 
 - eval: E1
-  run_id: minted-can-moi-nap-tu-khop-E1-r4
+  run_id: minted-can-moi-nap-tu-khop-E1-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  18.59s (tests 94%, import 4%, transform 2%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E2
-  run_id: minted-can-moi-nap-tu-khop-E2-r4
+  run_id: minted-can-moi-nap-tu-khop-E2-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  5.55s (tests 80%, import 14%, transform 6%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E3
-  run_id: minted-can-moi-nap-tu-khop-E3-r4
+  run_id: minted-can-moi-nap-tu-khop-E3-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  237.23s (tests 100%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E4
-  run_id: minted-can-moi-nap-tu-khop-E4-r4
+  run_id: minted-can-moi-nap-tu-khop-E4-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  45.71s (tests 97%, import 2%, transform 1%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E5
-  run_id: minted-can-moi-nap-tu-khop-E5-r4
+  run_id: minted-can-moi-nap-tu-khop-E5-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  13.38s (tests 92%, import 6%, transform 2%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E6
-  run_id: minted-can-moi-nap-tu-khop-E6-r4
+  run_id: minted-can-moi-nap-tu-khop-E6-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    none-of-the-codes: 1856 → 2460, 604 more (at most 650); 0 matched
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E7
-  run_id: minted-can-moi-nap-tu-khop-E7-r4
+  run_id: minted-can-moi-nap-tu-khop-E7-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  25.15s (tests 96%, import 3%, transform 1%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 - eval: E8
-  run_id: minted-can-moi-nap-tu-khop-E8-r4
+  run_id: minted-can-moi-nap-tu-khop-E8-r5
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
   output: |
-    Duration  10.26s (tests 91%, import 7%, transform 3%)
+    may-phu-xuat-xu: Mini M6-01 phu-2
+
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-can-moi-nap-tu-khop-SUITE-make_check-r4
+  run_id: minted-can-moi-nap-tu-khop-SUITE-make_check-r5
   exit_code: 0
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
 
 - cmd: npm run build
-  run_id: minted-can-moi-nap-tu-khop-SUITE-build-r4
+  run_id: minted-can-moi-nap-tu-khop-SUITE-build-r5
   exit_code: 0
-  verified_at: 2026-12-24T10:52:08Z
+  verified_at: 2026-12-24T18:06:53Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-can-moi-nap-tu-khop-SUITE-DATABASE_URL_make_e2e-r4
-  exit_code: 2
-  verified_at: 2026-12-24T10:52:08Z
-  output: |
-    2 failed
-      [360] › tests/e2e/sua-ca-ho-so.spec.ts:398:5 › rời khi đang sửa › Đóng: with a change asks «Bỏ thay đổi?»; «Ở lại» keeps the text; without a change leaves at once
-      [1024] › tools/e2e_templates/suite.ts:281:9 › man contacts › vung › pha vung loc-dau-cot: them mot dong khong khop
-    2925 skipped
-    2597 passed (28.6m)
-    gac-hydration: 0 canh bao
-    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
-    make: *** [e2e] Error 1
-
-Hai ca đỏ của `make e2e`:
-
-- Ca 360 (`sua-ca-ho-so.spec.ts`): hết 5 giây chờ ở bước «left after Đóng».
-- Ca 1024 (màn contacts): `page.waitForTimeout: Page crashed` trong lúc chờ trang gắn xong (`tests/e2e/sua-trang.ts:49`).
-
-Vòng này chưa chẩn đoán nguyên nhân của hai ca, nên chưa kết luận chúng có liên quan tới thay đổi của hàng này hay không. Giờ chạy chính xác không có trong kết quả máy, nên `verified_at` chỉ ghi ngày.
+  run_id: minted-can-moi-nap-tu-khop-SUITE-DATABASE_URL_make_e2e-r5
+  exit_code: 0
+  verified_at: 2026-12-24T18:06:53Z
 
 ## Known limits
 
+- Các hạn chế của AC-1 và AC-3 ghi ở mục Notes của `contract.md` (sổ `decisions.jsonl`, dòng 47–70).
+- Còn một câu chủ kho chưa được hỏi, cần trình ở Cổng 2 (dòng 70 của sổ). Với Quản trị sàn gán dự án, mất một dòng cho mỗi căn được gán, không phải tổng cộng một dòng. Với bấm khớp hoặc nạp danh mục, tệp có nhiều nhà như vậy có thể mất một dòng cho mỗi nhà (suy từ mã, chưa đo).
+
 ## Ngoài hợp đồng
+
+- Có các mục ngoài hợp đồng mới của vòng này và các mục mang sang từ vòng trước, liệt kê ở `review-findings.md`. Người quyết ở Cổng 2.
 
 ## Analyst
 
@@ -153,14 +152,14 @@ none — không eval nào được ghi nhận là xanh trên cả HEAD lẫn bas
 
 Baseline khong do
 
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E1: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E2: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E3: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E4: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E5: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E6: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E7: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E8: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 76135b024f1925c5981631f1a7fa236a66d94761 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E1: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E2: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E3: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E4: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E5: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E6: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E7: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh E8: bo qua baseline: tep _acceptance/can-moi-nap-tu-khop/rang/chay.sh co o cay dang kiem nhung chua co o merge-base f5540d765aea5644358039ff3fb750ae35395774 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -174,4 +173,6 @@ Round 2: E1–E8 và ba lệnh suite đều qua trên Mini M6-01; verdict PENDIN
 
 Round 3: E1–E8 và ba lệnh suite đều qua trên Mini M6-01; verdict PENDING-JUDGMENT vì còn một mục trong hợp đồng (AC-3, mức vừa: khớp căn vừa tạo ở một lô có thể làm lô sau bỏ dòng đã hứa). Đã tới trần ba vòng; chủ kho chọn lối sửa theo cách giữ chỗ rồi chấm vòng 4, vượt trần (d-38). Sau vòng này đã sửa mã, siết phép đo và ghi các hạn chế chủ kho nhận (d-43 đến d-63).
 
-Round 4: REJECT. E1–E8, `make check` và `npm run build` qua; `DATABASE_URL= make e2e` đỏ 2 ca. Rà soát mã còn một mục trong hợp đồng (AC-3, mức vừa: hoàn tác một lần nạp khớp một căn đã hứa vào căn danh mục đang có tin, lô sau bỏ dòng của nó) và có thêm sáu mục ngoài hợp đồng mới. Theo d-38, vòng 4 không đạt thì dừng và trình lại chủ kho.
+Round 4: REJECT. E1–E8, `make check` và `npm run build` qua; `DATABASE_URL= make e2e` đỏ 2 ca. Rà soát mã còn một mục trong hợp đồng (AC-3, mức vừa: hoàn tác một lần nạp khớp một căn đã hứa vào căn danh mục đang có tin, lô sau bỏ dòng của nó) và có thêm sáu mục ngoài hợp đồng mới. Sau vòng này đã sửa mã và siết E3 (d-64 đến d-67); chủ kho chọn lối chấm vòng 5 và nhận thêm một hạn chế (d-68). Lượt thử trước vòng 5 thấy một câu tìm kiếm chạy chậm, đã sửa (d-69, d-70).
+
+Round 5: PASS. E1–E8 và ba lệnh suite đều qua trên Mini M6-01. Rà soát mã không còn mục nào trong hợp đồng.
