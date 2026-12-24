@@ -131,8 +131,7 @@ function findAll(text: string): Found[] {
     const { value, bare } = valueOf(m);
     if (bare && (COUNTS_AFTER.test(rest) || COUNTS_BEFORE.test(flat.slice(0, from)))) continue;
     const tail = m[3] !== undefined && m[4] === undefined;
-    const sure =
-      value !== null && (bare || (!GOES_ON.test(rest) && !(tail && COUNTED_TAIL.test(rest))));
+    const sure = value !== null && !GOES_ON.test(rest) && !(tail && COUNTED_TAIL.test(rest));
     out.push({ at: at[from]!, end: at[to]!, bare, value: value ?? NaN, sure });
   }
   return out;

@@ -48,6 +48,7 @@ const UNREAD = [
   "Hạ giá rao xuống năm tỷ hai nhé em.",
   "4 tỷ năm",
   "4 tỷ mấy",
+  "4 mấy thôi",
   "4 tỷ hơn",
   "4 tỷ 50",
   "4,1 tỷ 5",
