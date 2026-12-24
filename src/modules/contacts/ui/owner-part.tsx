@@ -38,6 +38,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
 import { CONTACTS_COPY } from "./contacts-copy";
 import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
 import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
+import { usePersonSlots } from "./person-slots";
 
 type Read = "loading" | "failed" | OwnersRead;
 type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
@@ -67,6 +68,7 @@ function OwnerLine({
   owner,
   words: w,
   mine,
+  later,
   shown,
   onReveal,
   onEdit,
@@ -75,15 +77,26 @@ function OwnerLine({
   owner: OwnerRow;
   words: OwnerWords;
   mine: boolean;
+  /** Not the first owner of the unit. */
+  later: boolean;
   shown: readonly string[] | undefined;
   onReveal: () => void;
   /** Row 18b: present only when this person may edit this owner's contact (updateContact, Hỏi-6). */
   onEdit: (() => void) | null;
   onRemove: () => Promise<void>;
 }) {
+  const slots = usePersonSlots();
+  const person = {
+    contactId: owner.contactId,
+    name: owner.fullName,
+    hasPhone: owner.phoneTail !== null,
+    kept: mine,
+    later,
+  };
   const actions: RecordAction[] = [];
   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
   if (onEdit && w.edit) actions.push({ action: "updateContact", label: w.edit, onSelect: onEdit });
+  if (slots) actions.push(...slots.actionsOf(person));
   actions.push({
     action: "removeListingOwner",
     label: w.remove,
@@ -94,12 +107,8 @@ function OwnerLine({
       apply: onRemove,
     },
   });
-  return (
-    <li
-      data-slot="owner-line"
-      data-owner={owner.id}
-      className="flex min-h-11 items-center gap-2 md:min-h-9"
-    >
+  const line = (
+    <>
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
         <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
         <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
@@ -131,6 +140,19 @@ function OwnerLine({
           name={C.moreOn(owner.fullName)}
         />
       )}
+    </>
+  );
+  const row = "flex min-h-11 items-center gap-2 md:min-h-9";
+  if (!slots || owner.erased)
+    return (
+      <li data-slot="owner-line" data-owner={owner.id} className={row}>
+        {line}
+      </li>
+    );
+  return (
+    <li data-slot="owner-line" data-owner={owner.id}>
+      <div className={row}>{line}</div>
+      <div className="pb-2 empty:hidden has-[>.hidden]:hidden">{slots.under(person)}</div>
     </li>
   );
 }
@@ -142,6 +164,7 @@ function OwnerForm({
   errors,
   saving,
   ids,
+  underPhone,
 }: {
   words: OwnerWords;
   draft: Draft;
@@ -150,6 +173,8 @@ function OwnerForm({
   /** Being saved: read only, so no word is typed that the answer would drop with the box. */
   saving: boolean;
   ids: { name: string; phone: string; role: string };
+  /** What another module places under the number (row ZL-4). */
+  underPhone: ReactNode;
 }) {
   const roles = OWNER_CONTACT_TYPES.map((t) => ({ value: t, label: roleWord(w, t) }));
   return (
@@ -188,6 +213,8 @@ function OwnerForm({
           onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
         />
       </RecordField>
+      {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
+      {underPhone ? <div className="empty:hidden md:pl-32">{underPhone}</div> : null}
       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
         <Select
           value={draft.contactType}
@@ -382,6 +409,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const door = useOwnerDoor();
   const words = useOwnerWords();
   const permitted = useActionPermission();
+  const slots = usePersonSlots();
   // A role with no scope at all never asks; a role with own scope asks, and the server says whether it keeps the unit.
   const mayAsk = permitted("viewOwnerPhone", true);
   const [read, setRead] = useState<Read | "forbidden">("loading");
@@ -601,7 +629,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
-    if (still()) closeDraft();
+    // Told before the box closes, which forgets its number; a box opened since is about somebody else.
+    if (still()) {
+      slots?.onSaved(listingId, got.owner.contactId);
+      closeDraft();
+    }
     await load(door);
     const name = got.owner.fullName;
     notifyResult({
@@ -681,12 +713,13 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
           </p>
         ) : (
           <ul data-slot="owner-lines" className="flex flex-col">
-            {read.owners.map((o) => (
+            {read.owners.map((o, i) => (
               <OwnerLine
                 key={o.id}
                 owner={o}
                 words={words}
                 mine={mine}
+                later={i > 0}
                 shown={shown[o.id]}
                 onReveal={() => void reveal(o)}
                 // Asked before the numbers are revealed; it takes the place of whatever is typed in either box.
@@ -704,6 +737,14 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             errors={errors}
             saving={saving === "draft"}
             ids={ids}
+            underPhone={slots?.underDraft({
+              listingId,
+              phone: draft.phone,
+              onIncomplete: () => {
+                setErrors((e) => ({ ...e, phone: C.phoneInvalid(words.phone) }));
+                document.getElementById(ids.phone)?.focus();
+              },
+            })}
           />
         ) : null}
         {edit ? (

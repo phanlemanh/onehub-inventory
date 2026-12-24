@@ -607,7 +607,7 @@ describe("the places a page lends", () => {
     act(() => slots!.onList({ offer: OFFER, relations: { a: view() } }));
     expect(valueLabels![value("a")!]).toBe("Chưa kết bạn");
     act(() => slots!.onList({ offer: OFFER, relations: null }));
-    expect(value("a")).toBe("");
+    expect(slots!.column!.column.valueLabels![value("a")!]!.trim()).toBe("");
     // A page that lent nothing has none.
     cleanup();
     render(

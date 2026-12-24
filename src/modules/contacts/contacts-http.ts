@@ -97,7 +97,8 @@ const MergeBody = z.object({ from: z.uuid(), version: z.number().int().min(1) })
 export type ContactsDeps = OwnersDeps & { now?: () => number };
 
 export interface ContactsHandlers {
-  list(req: Request): Promise<Response>;
+  /** `beside`: what the page reads with its list, in the same transaction; it travels as `beside` in the answer. */
+  list(req: Request, beside?: Beside<unknown>): Promise<Response>;
   lookup(req: Request): Promise<Response>;
   create(req: Request): Promise<Response>;
   update(req: Request, id: string): Promise<Response>;
@@ -223,6 +224,18 @@ function itemOf(r: Row, me: string, rights: Rights, names: Map<string, string>):
     version: r.version,
     ...(r.erase_due_on ? { eraseDueOn: r.erase_due_on } : {}),
   };
+}
+
+/** What a page reads beside its contacts, on the same connection. */
+export type Beside<T> = (client: DbClient) => Promise<T>;
+
+export async function contactListWith<T>(
+  client: DbClient,
+  me: string,
+  beside: Beside<T> | undefined,
+): Promise<ContactList & { beside?: T }> {
+  const list = await contactListOf(client, me);
+  return beside ? { ...list, beside: await beside(client) } : list;
 }
 
 /** The company's active contacts as `me` reads them, with what they may do: the list of GET /api/v1/contacts and the page. */
@@ -468,11 +481,10 @@ export function createContactsHandlers(deps: ContactsDeps): ContactsHandlers {
   }
 
   return {
-    list: (req) =>
-      guarded(req, "viewContacts", "-", async (door, run) => {
-        const list = await run((client) => contactListOf(client, door.ctx.userId));
-        return Response.json(list);
-      }),
+    list: (req, beside) =>
+      guarded(req, "viewContacts", "-", async (door, run) =>
+        Response.json(await run((client) => contactListWith(client, door.ctx.userId, beside))),
+      ),
 
     lookup: (req) =>
       guarded(req, "viewContacts", "-", async (door, run) => {

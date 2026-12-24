@@ -82,7 +82,14 @@ export interface ContactDueRows {
 }
 
 /** The list read again from the server: the rows the door now holds, and who is due; or a read that failed. */
-export type ContactRefreshed = { ok: true; due: ContactDueRows | null } | { ok: false };
+export type ContactRefreshed =
+  | {
+      ok: true;
+      due: ContactDueRows | null;
+      /** What the page reads beside its list (row ZL-4); absent when the answer carries none. */
+      beside?: unknown;
+    }
+  | { ok: false };
 
 export type ContactRemoved =
   { kind: "removed" } | { kind: "refused"; why: ContactRefusal; units?: number };
@@ -530,7 +537,9 @@ export function httpContactsDoor(
       rows.clear();
       for (const c of r.body.contacts as ContactListItem[]) rows.set(c.id, rowOf(c));
       const due = r.body.due as { rows?: unknown; more?: unknown; since?: unknown } | undefined;
-      if (!due || !Array.isArray(due.rows) || due.rows.length === 0) return { ok: true, due: null };
+      const beside = "beside" in r.body ? { beside: r.body.beside } : {};
+      if (!due || !Array.isArray(due.rows) || due.rows.length === 0)
+        return { ok: true, due: null, ...beside };
       return {
         ok: true,
         due: {
@@ -538,6 +547,7 @@ export function httpContactsDoor(
           more: due.more === true,
           since: typeof due.since === "string" ? due.since : "",
         },
+        ...beside,
       };
     },
     async reveal(id) {

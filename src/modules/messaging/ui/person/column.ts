@@ -15,19 +15,20 @@ const WORDS: Record<ZaloColumn, string> = {
   unclear: "Chưa rõ đã mời",
 };
 
-export const zaloColumn = valueColumn({
-  field: "custom.zalo",
-  header: ZALO,
-  kind: "select",
-  valueLabels: WORDS,
-});
+/** Nothing could be read: a blank cell, since a dash says that the person may not look the owner up. */
+const UNREAD = "unread";
+const column = (valueLabels: Record<string, string>) =>
+  valueColumn({ field: "custom.zalo", header: ZALO, kind: "select", valueLabels });
+const READ = column(WORDS);
+const BLANK = column({ [UNREAD]: "\u00a0" });
+export const zaloColumn = (relations: ZaloPeople["relations"]) => (relations ? READ : BLANK);
 
-/** Null for somebody the person may not look up; empty while nothing could be read. */
+/** Null for somebody the person may not look up. */
 export function columnValue(
   relations: ZaloPeople["relations"],
   contactId: string,
-): ZaloColumn | "" | null {
-  if (!relations) return "";
+): ZaloColumn | typeof UNREAD | null {
+  if (!relations) return UNREAD;
   const view = relations[contactId];
   return view ? standing(view).column : null;
 }

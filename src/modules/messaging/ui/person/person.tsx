@@ -127,7 +127,7 @@ export function ZaloPerson({
   const focus = (what: { current: HTMLElement | null }) =>
     requestAnimationFrame(() => (what.current ?? block.current)?.focus());
 
-  let body: ReactNode;
+  let body: ReactNode = null;
   let under: ReactNode = null;
   if (looking)
     body = (
@@ -135,8 +135,9 @@ export function ZaloPerson({
         <Working>{C.looking}</Working>
       </Shown>
     );
-  else if (!view) body = kept ? null : <Locked>{C.notOwner}</Locked>;
-  else {
+  else if (!view) {
+    if (!kept) body = <Locked>{C.notOwner}</Locked>;
+  } else {
     const spoken = box?.view ?? view;
     const { says, offers } = standing(spoken);
     const found = photo ? spot?.card : undefined;
@@ -164,9 +165,10 @@ export function ZaloPerson({
     ) : offers === "look" && canLook ? (
       <LookButton onClick={() => void people.look(contactId)} />
     ) : null;
-    body = (
+    const told = !box && spot?.said !== sentence ? spot?.said : undefined;
+    body = (told || sentence) && (
       <>
-        {spot?.said && spot.said !== sentence && !box ? <Shown>{spot.said}</Shown> : null}
+        {told ? <Shown>{told}</Shown> : null}
         {sentence ? (
           <Shown card={card} action={button}>
             {sentence}
@@ -199,21 +201,24 @@ export function ZaloPerson({
           }}
         />
       );
-    } else if (expired) under = later ? null : <Locked>{C.expired(offer.admins)}</Locked>;
-    else
-      under = (
-        <>
-          {offers === "invite" && !offer.inviteRoom ? <Locked>{C.inviteFull}</Locked> : null}
-          {hasPhone && !offer.lookRoom && !later ? <Locked>{C.lookFull}</Locked> : null}
-        </>
-      );
+    } else {
+      const lines = expired
+        ? [!later && C.expired(offer.admins)]
+        : [
+            offers === "invite" && !offer.inviteRoom && C.inviteFull,
+            hasPhone && !offer.lookRoom && !later && C.lookFull,
+          ];
+      const said = lines.filter((line) => typeof line === "string");
+      if (said.length > 0) under = said.map((line) => <Locked key={line}>{line}</Locked>);
+    }
   }
   return (
     <div
       ref={block}
       tabIndex={-1}
       data-slot="zalo-result"
-      className="flex flex-col gap-2 outline-none empty:hidden"
+      // Out of the layout while there is nothing to say: the place that draws it gives it no room either.
+      className={body || under ? "flex flex-col gap-2 outline-none" : "hidden"}
     >
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
         {body}

@@ -114,6 +114,7 @@ import {
   type ContactWrite,
   type ContactsDoor,
 } from "./contacts-door";
+import { usePersonSlots, type PersonSlots, type SlotPerson } from "./person-slots";
 
 /** The screen's words from the label table, given by the page (the module does not read company-config). */
 export interface ContactsWords {
@@ -154,6 +155,12 @@ export type ContactsState = "ready" | "loading" | "error" | "partial" | "forbidd
 
 const PARTIAL_ROWS = 12;
 
+const personOf = (c: ContactRow): SlotPerson => ({
+  contactId: c.id,
+  name: c.fullName,
+  hasPhone: c.phoneCount > 0,
+});
+
 /** The columns of the contacts grid, in order. Exported for the check that a change of the shared grid leaves them as they are. */
 export function columnsOf(w: ContactsWords): TypedColumn[] {
   return [
@@ -165,6 +172,13 @@ export function columnsOf(w: ContactsWords): TypedColumn[] {
     customColumn({ code: "leadSource", header: w.leadSource, kind: "select" }),
     customColumn({ code: "createdAt", header: w.createdAt, kind: "date" }),
   ];
+}
+
+/** The same columns with the one a page lends, right after the number (row ZL-4). */
+function withLent(columns: TypedColumn[], lent: PersonSlots["column"]): TypedColumn[] {
+  if (!lent) return columns;
+  const at = columns.findIndex((c) => c.field === PHONE_FIELD) + 1;
+  return [...columns.slice(0, at), lent.column, ...columns.slice(at)];
 }
 
 const typesText = (w: ContactsWords, types: readonly ContactType[]) =>
@@ -649,6 +663,7 @@ function ContactRecordBody({
   onSaved: (row: ContactRow) => void;
   team?: readonly ContactMember[];
 }) {
+  const slots = usePersonSlots();
   const [shown, setShown] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
   const startOf = (r: ContactRow, numbers: readonly string[] | null): ContactDraft => ({
@@ -730,6 +745,19 @@ function ContactRecordBody({
           result.why === "offline" ? FRAME_COPY.saveFailedOffline.title : FRAME_COPY.refusedAction,
       });
   };
+  const revealButton = shown ? null : row.canReveal ? (
+    <Button
+      size="sm"
+      variant="outline"
+      data-slot="contact-reveal"
+      disabled={revealing}
+      onClick={() => void reveal()}
+    >
+      {w.reveal}
+    </Button>
+  ) : (
+    <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+  );
   if (editing)
     return (
       <div data-slot="contact-record" data-record-mode="edit" className="flex flex-col gap-4">
@@ -839,21 +867,22 @@ function ContactRecordBody({
                 {row.phoneCount > 1 ? ` ${C.morePhones(row.phoneCount - 1)}` : ""}
               </span>
             )}
-            {shown ? null : row.canReveal ? (
-              <Button
-                size="sm"
-                variant="outline"
-                data-slot="contact-reveal"
-                disabled={revealing}
-                onClick={() => void reveal()}
-              >
-                {w.reveal}
-              </Button>
+            {slots ? (
+              <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                {revealButton}
+                {slots.beside(personOf(row))}
+              </div>
             ) : (
-              <span className="text-xs text-muted-foreground">{C.phoneHidden}</span>
+              revealButton
             )}
           </div>
         </RecordField>
+        {/* On a phone as wide as the record; from 768 px in line with the value: the label's 112 px and the gap of 16. */}
+        {slots ? (
+          <div className="empty:hidden has-[>.hidden]:hidden md:pl-32">
+            {slots.under(personOf(row))}
+          </div>
+        ) : null}
         <RecordField label={w.email} mode="read" field="Contact.email">
           {row.email === "" ? C.none : row.email}
         </RecordField>
@@ -1147,6 +1176,7 @@ export function ContactsGrid({
   const [erasing, setErasing] = useState<EraseStep | null>(null);
   // Row 18b: who may erase is the permission table's cell (TeamLead, company); a page or a door without it draws none.
   const permitted = useActionPermission();
+  const slots = usePersonSlots();
   const mayErase = Boolean(
     lent.erase && w.erase && w.requestedOn && permitted("eraseContactPersonalData", false),
   );
@@ -1254,6 +1284,7 @@ export function ContactsGrid({
     const got = await door.refresh();
     if (!got.ok) return "failed";
     setContacts(door.rows());
+    if ("beside" in got) slots?.onList(got.beside);
     const shown = mayErase ? got.due : null;
     setRemoved((r) => withDue(r, shown));
     return dueLine(shown);
@@ -1280,12 +1311,16 @@ export function ContactsGrid({
     setRemoved((r) => apartFound(r, null));
     if (read.ok) ask(text, read.digits);
   };
+  const lentColumn = slots?.column;
   const rows = useMemo(
     () => [
-      ...contacts.map((c) => gridRowOf(w, c, match?.id === c.id ? match.typed : undefined)),
+      ...contacts.map((c) => ({
+        ...gridRowOf(w, c, match?.id === c.id ? match.typed : undefined),
+        ...(lentColumn && { [lentColumn.column.field]: lentColumn.valueOf(c.id) }),
+      })),
       ...removed.flatMap((g) => g.rows.map((c) => ({ ...gridRowOf(w, c, g.typed), muted: true }))),
     ],
-    [contacts, w, match, removed],
+    [contacts, w, match, removed, lentColumn],
   );
   const initialFilters = useMemo<ColumnFilters | undefined>(
     () => (contactType ? { [TYPES_FIELD]: w.types[contactType] } : undefined),
@@ -1313,6 +1348,9 @@ export function ContactsGrid({
           },
         ]
       : [];
+  /** Opens the record of a row through the row's own link (data-record-open of the shared grid). */
+  const openRecord = (id: string) =>
+    document.querySelector<HTMLElement>(`[data-record-open="${CSS.escape(id)}"]`)?.click();
   const actionsOf = (c: ContactRow): RecordAction[] => [
     ...(c.canReveal
       ? ([
@@ -1321,10 +1359,8 @@ export function ContactsGrid({
             label: w.edit,
             onSelect: () => {
               editNext.current = c.id;
-              // The row's own open link (data-record-open of the shared grid): the record opens, then its edit state.
-              document
-                .querySelector<HTMLElement>(`[data-record-open="${CSS.escape(c.id)}"]`)
-                ?.click();
+              // The record opens, then its edit state.
+              openRecord(c.id);
             },
           },
         ] satisfies RecordAction[])
@@ -1374,6 +1410,25 @@ export function ContactsGrid({
         ] satisfies RecordAction[])
       : []),
   ];
+
+  /** The row's «…»: what a page lends stands after the edit item, and is answered in the record, which opens for it. */
+  const rowActionsOf = (c: ContactRow): RecordAction[] => {
+    const own = actionsOf(c);
+    const at = own.findIndex((a) => a.action === "updateContact") + 1;
+    const lent = (slots?.actionsOf(personOf(c)) ?? []).map((a) =>
+      a.onSelect
+        ? {
+            ...a,
+            onSelect: () => {
+              a.onSelect();
+              const open = new URLSearchParams(window.location.search).get("record");
+              if (open !== c.id) openRecord(c.id);
+            },
+          }
+        : a,
+    );
+    return [...own.slice(0, at), ...lent, ...own.slice(at)];
+  };
 
   const cellEdit: RegionCellEdit = {
     action: "updateContact",
@@ -1481,7 +1536,7 @@ export function ContactsGrid({
       <DataRegion
         title={title}
         resizeName="contacts"
-        columns={columnsOf(w)}
+        columns={withLent(columnsOf(w), lentColumn)}
         rows={shown}
         status={status}
         onRetry={() => setCurrent("ready")}
@@ -1492,7 +1547,7 @@ export function ContactsGrid({
           const removed = removedOf(gridRow.id);
           if (removed) return { actions: removedActions(removed), mine: false };
           const c = byId.get(gridRow.id);
-          return { actions: c ? actionsOf(c) : [], mine: c?.mine ?? false };
+          return { actions: c ? rowActionsOf(c) : [], mine: c?.mine ?? false };
         }}
         record={record}
         cellEdit={cellEdit}

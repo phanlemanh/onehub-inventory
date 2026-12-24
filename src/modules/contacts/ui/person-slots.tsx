@@ -19,7 +19,7 @@ export type SlotPerson = {
 };
 
 export interface PersonSlots {
-  /** A column right after the number. An empty text is an empty cell; null, a value there cannot be. */
+  /** A column right after the number; null draws the dash of a value that is not there. */
   column?: { column: TypedColumn; valueOf: (contactId: string) => string | null };
   /** After the edit item of the person's «…». */
   actionsOf: (person: SlotPerson) => RecordAction[];

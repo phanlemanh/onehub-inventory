@@ -26,7 +26,10 @@ function slotsOf(people: People, state: State): PersonSlots {
     !spots[contactId]?.looking &&
     !boxes[contactId];
   return {
-    column: { column: zaloColumn, valueOf: (contactId) => columnValue(relations, contactId) },
+    column: {
+      column: zaloColumn(relations),
+      valueOf: (contactId) => columnValue(relations, contactId),
+    },
     actionsOf: (person) =>
       mayLook(person)
         ? [

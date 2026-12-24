@@ -54,6 +54,24 @@ describe("contacts over HTTP", () => {
     expect(queries).toEqual([]);
   });
 
+  it("the list carries what the page reads beside it, on the same connection, and nothing when it reads none", async () => {
+    const get = () => new Request("http://x/api/v1/contacts");
+    const plain = (await (await handlers().list(get())).json()) as object;
+    expect(plain).not.toHaveProperty("beside");
+    const beside = vi.fn(async (db: DbClient) => (db === client ? { a: 1 } : null));
+    expect(await (await handlers().list(get(), beside)).json()).toEqual({
+      ...plain,
+      beside: { a: 1 },
+    });
+    expect(await (await handlers().list(get(), async () => null)).json()).toEqual({
+      ...plain,
+      beside: null,
+    });
+    const refused = vi.fn();
+    await handlers(true).list(get(), refused);
+    expect(refused).not.toHaveBeenCalled();
+  });
+
   it("thêm: an unknown field or a missing one → 400 bad-request before any query", async () => {
     expect((await handlers().create(post({ fullName: "[Tên]", phones: [] }))).status).toBe(400);
     expect(
