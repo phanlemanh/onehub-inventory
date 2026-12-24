@@ -1,0 +1,431 @@
+# ZL-7 Unit Card and Owner's Photos — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** In the inbox, a listing agent attaches the card of a unit they keep to a message, and puts the photos an owner sent on Zalo into that unit's internal photos, each by pressing a button.
+
+**Architecture:** The card is text made by the one redaction rule (`customerCopies` of `sharing`) and travels inside ZL-2's text message; the database compares a mark of the unit at the press, and again when the message is let go once the owner has agreed to that question (Task 8b). An owner's photo is an address on the message line; the server streams it from Zalo to a person who may read the conversation, and only a press stores a copy, through row 15's `addPhoto`, always in the Private tab. `listings` knows a photo by a random source key and never learns of the inbox.
+
+**Tech Stack:** TypeScript on Node 24, Next.js 16 route handlers, React 19, Postgres with forced RLS, zod, `zca-js` 2.4.0 (service only), Base UI and ReUI, Vitest, Playwright.
+
+**Spec:** `_acceptance/the-can-va-anh-chu-gui/` · `design.md` · `contract.md` · `evals.yaml` (scope approved by the owner 24/12). Also read: the plans of ZL-3 and ZL-5 as they stand in `main` when part two starts, and `_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md`. The prototype in `ban-mau/` is a drawing to match, not code to copy.
+
+## Global Constraints
+
+- **Two parts.** Part one (Tasks 1 to 4) touches no file under `src/modules/messaging/**`, `services/zalo/**`, `src/app/(app)/inbox/**` or `src/app/api/v1/messaging/**`, and starts when the owner has approved this plan. Part two (Tasks 5 to 14) starts when ZL-3 and ZL-5 are in `main`, in that order, and is written from `main`, never from their branches. One pull request (434) carries both; it stays a draft until part two is done.
+- **SP-1:** the new table has `company_id` and forced RLS and goes through `withCompany`; the Zalo service's role (`quy_hang_messaging`) gets no right on a unit, a photo or a new table. A step that seems to need one stops and goes to the coordinator: that is the owner's question (0101). **SP-3:** one press, one message, one owner; no photo is stored without a press. **SP-4:** one redaction rule; no filter in the UI. `PRODUCT-INVARIANTS.md`, `governance/` and `.github/workflows/` are not touched.
+- **Attaching a card and adding a photo need the person to keep that very unit of this owner.** Reading the conversation is not enough (ZL-3 lets team leads, company admins and an assignee read, and some of them send).
+- **Values:** words and card together at most 2,000 characters (`LIMITS.sendChars`), joined by one blank line; one card per message; a picture is read from `https` at `.zadn.vn` or `.zdn.vn` only, no redirect, at most 20 MB, 10 seconds of silence; a group is consecutive photos less than 5 minutes apart with no other entry between; the grid shows at most 9 cells; Private tab at most 20 photos.
+- The browser never holds an address of a photo, only the id of the message. No address, caption, card text or digest in a URL or a log. An address leaves the server in no answer.
+- Sentences word for word from the state table of `design.md`; a sentence another row already has is imported from its `copy.ts`. No dimmed button: a line with a lock, or nothing.
+- A committed migration is never edited. File names end in `_the_can_va_anh_chu_gui.sql`, so the globs of `evals.yaml` find both. **080** is held for this row; this plan needs **two** numbers, the second (081 here) is the coordinator's to give. The number of the decision page too.
+- A replaced database function starts from the body `main` has at that moment, never from 072; a dropped line of the old body fails `tests/ham-thay-khong-mat-dong.test.ts` (ZL-3).
+- Test data is `[Tên]`, `0900 000 0xx`, generated pictures. Tests move stored times back or use a fake clock; none waits. `make check`, `make test`, database tests, browser tests and the baseline need a machine turn from the coordinator.
+- Not in this plan: sending pictures to Zalo, cards for buyers or of several units (ZL-8), «Kèm căn» on Today, files and videos, finding hand-uploaded photos of a person.
+
+## Review Focus
+
+1. The owner's data is erased while a colleague is adding their photo: the photo is either refused or erased with the rest, never left behind with nothing pointing at it. (Task 8)
+2. The agent undoes a removal or moves a photo to «Gửi được» at the moment of the erase: the photo ends either readable and kept, or erased; never marked erased and still shown. (Task 1)
+3. The team lead opens the erase box, goes to the unit to take a photo down or make one shareable, and comes back: the box shows the list as it is now, and the list is read once more right before the erase, and a changed list stops that press. (A change in the instant between that read and the erase is not caught.) (Task 4)
+4. A draft with a card stays open over lunch and the price changes: pressing «Gửi» sends nothing, the new card stands in the old one's place, and the words typed are still there. (Tasks 9, 10)
+5. Zalo answers with a sign-in page, an endless body or a picture type we do not store: the person reads the right sentence, and the server neither loads the whole body nor passes it on. (Task 3)
+
+## Decisions made while planning
+
+- **Two migrations.** The photo half stands on 026 alone and can be written now; the inbox half replaces functions ZL-3 and ZL-5 are still changing. One file would keep everything waiting, and a committed file cannot be extended.
+- **An erased photo has its own mark, `erased_at`,** instead of a `removed_at` dated 30 days back. The purge takes it at once, undo refuses it, and the record of who removed what stays true.
+- **Bytes go right after the erase, in a second transaction the erase route opens.** The trigger that follows a contact is deferred to the commit, and the bucket is outside the transaction anyway. If the second step fails, nobody can read the photo and the next purge finishes (contract, AC-8).
+- **`listings` keeps the source key per photo; the key itself is drawn once per message line.** So the unique index of `listings` alone stops a second photo of the same message in the same unit, also through undo.
+- **The mark of the unit is taken before the text is built, and compared in the same transaction and again at the grant.** A price that changes in between makes the marks differ, so no lock on the unit is needed. The mark covers every column of the listing except `version`, `updated_at`, `last_confirmed_at` and `custom_fields`: a new column counts from the day it is added.
+- **The units of a card are rows of their own, `conversation_cards`** (message, position, unit, its text and mark), not columns of the message (coordinator, G-1912-662): ZL-8 sends several units in one message. In this row the database allows exactly one per message; ZL-8 lifts that one constraint.
+- **The person's own session writes the card's row,** in the transaction that places the message. `messaging_place_task` runs as the Zalo service's role, which may not touch the table; so that function stays as it is, and the unit is asked about before it is called.
+- **Asking about the unit once more when the message is let go is not decided.** It is a third narrow question of the service, and 0101 wants the owner's word for each. It is a task of its own (8b), nothing else leans on it, and it has a way without it.
+- **«Gửi lại» compares the text, not the mark.** Hours later the mark may differ for reasons the owner never sees.
+- **The reason about the unit is asked before ZL-2's `not-allowed`.** A unit handed to a colleague would otherwise say «not allowed», not «Bạn không còn giữ căn này». Every unit the person does not keep gets that same answer, one of another company and one that does not exist included, so the door tells nobody which units exist.
+- **The page loads a picture with `fetch`, not with `<img src>`.** Only then can the screen tell «no longer there» from «could not load», and the same bytes are redrawn when the person adds the photo.
+- **10 seconds means 10 seconds without a byte,** not for the whole picture: 19 MB on a slow line takes longer and is not a failure.
+- **The service's role gains no function either.** Photos are erased by a trigger of another owner on the contact, although `messaging_follow_contact` is where the conversation goes.
+- **The route by which ZL-3 removes a conversation is a branch of `messaging_follow_contact`,** not a button: erasing a contact also takes a conversation without a contact whose `saved_contact` it is. This plan reads «lối xoá cuộc của ZL-3» in AC-8 so. ZL-2's 30-day clean-up of strangers does not touch photos of a unit: nobody asked for those to go, and a photo can only be added while the owner is known.
+- **The test host for pictures is outside the product.** Browser tests start Next with a preload that sends `*.zdn.vn` to the fake Zalo; the product has no switch that widens its list of hosts.
+
+## Functions that run above the caller's rights
+
+The isolation suite lists every such function with the owner's approval, and a new one «needs the owner's word first» (`db/tests/cach-ly.sql`, case 19). This plan has three. They are asked together with the plan, and the ledger line of that approval is the reference the suite cites. All three belong to `quy_hang_identity`; none answers a name, a number or a price.
+
+| Function                     | Why the person's own rights are not enough                                                                    | Who can cause it to run                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `app.photos_by_source`       | says «in a unit of someone else» to a person who may not read that unit's internal photos; the unit stays out | anyone signed in, for photo keys they hold      |
+| `app.erase_photos_by_source` | takes an owner's photos out of units other people keep                                                        | no role; only the trigger below                 |
+| `app.contact_photos_erased`  | the trigger on `contacts` that finds the photos of the person being erased                                    | who may erase a contact's personal data already |
+
+Task 8b, with a yes, adds a fourth. The comparison at the press is **not** one of them: it runs with the person's own rights.
+
+## Order
+
+| Phase                  | Tasks         | May start                                                         |
+| ---------------------- | ------------- | ----------------------------------------------------------------- |
+| **Part one**           | 1, 2, 3, 4    | the owner approved this plan; 4 also needs the coordinator's word |
+| **Part two** · Ground  | 5             | ZL-3 and ZL-5 are in `main`                                       |
+| Concept, service, data | 6, 7 → 8 → 8b | after 5; 6 and 7 side by side; 8b waits for the owner's word      |
+| Doors                  | 9             | after 8                                                           |
+| Screens                | 10, 11, 12    | after 9; 10 then 11 (same files), 12 beside them                  |
+| Proof                  | 13 → 14       | after 12; 14 waits for the owner's trial                          |
+
+## Functions of other rows that part two writes again
+
+Each from its last body in `main`. The middle column is who writes it last by today's plans; Task 5 checks it.
+
+| Function or constraint                     | Last written by              | What this row adds                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app.messaging_refusal(…)`                 | ZL-5 (079)                   | **only in Task 8b:** at the grant, asks about the card first                                                                                                                                                                                                                             |
+| `app.messaging_service_work(…)`            | ZL-2; ZL-3 and ZL-5 leave it | nothing planned. If Task 8b has to copy it: the line `case v_why … else v_why end` stays as it is (the new reasons of ZL-3 and ZL-5 pass through it), its comment «không xảy ra được» is corrected, since 079 makes it untrue; another change to that line goes to the coordinator first |
+| `app.messaging_store_message(uuid, jsonb)` | ZL-3 (074)                   | keeps the two addresses and the caption of a photo, draws the source key. 074 keeps messages older than 30 days of a conversation saved as a contact: a copy of 072 would lose that silently                                                                                             |
+| constraint `conversation_entries_text`     | ZL-3 (`assign`, `confirm`)   | stays as it is; the new columns get constraints of their own                                                                                                                                                                                                                             |
+| **Not written again**                      |                              | `messaging_place_task`, `messaging_follow_contact`, `messaging_service_report`, `messaging_tidy`, `messaging_attach`                                                                                                                                                                     |
+
+In TypeScript the same holds for `placeTask`, `sendMessage`, `readConversation`, `ENTRY` and `entryView`, `Written`, `NotSentReason`, `WriteBox`, `Entry`, and the `again` of ZL-5, which «Gửi lại» of a card goes through.
+
+## Files
+
+| File                                                                                                                                        | What it is for                                                                           | Part |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---- |
+| `db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql`                                                                                    | where a photo came from, and erasing by it                                               | 1    |
+| `src/modules/listings/{photos-server,photos-http}.ts`, `ui/photos/{source.ts,copy.ts,photo-part.tsx}`                                       | origin of a photo, erased photos, undo refused                                           | 1    |
+| `src/modules/listings/as-shown.ts`, `inventory-read.ts`                                                                                     | one listing read exactly as the inventory shows it                                       | 1    |
+| `src/modules/sharing/{unit-card,with-card}.ts`                                                                                              | the card's text and digest; words and card in one message                                | 1    |
+| `src/lib/pictures/read.ts`                                                                                                                  | a picture read from a short list of hosts, as a stream                                   | 1    |
+| `src/modules/contacts/ui/{erase-dialog,erase-photos}.tsx`, `contacts-copy.ts`, `src/components/candidate/form-dialog.tsx`                   | the photo part of the erase box                                                          | 1    |
+| `src/modules/listings/photo-path.ts`, `ui/query-words.ts`, `ui/photos/photo-part.tsx`                                                       | a link that opens one photo of a unit                                                    | 1    |
+| `db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql`                                                                                      | `conversation_cards`, `conversation_photos`, the photo on a line, the replaced functions | 2    |
+| `src/modules/messaging/service-protocol.ts`, `service-request.ts`, `services/zalo/src/zalo-adapter.ts`                                      | a photo message carries addresses and caption                                            | 2    |
+| `src/modules/messaging/{card-store,photo-store,photos-http,photo-groups}.ts`                                                                | card, photos, their doors, the grouping rule                                             | 2    |
+| `src/app/api/v1/messaging/{conversations/[id]/cards/[listing],photos/[entry]/[size],photos/[entry]/listings,contacts/[id]/photos}/route.ts` | the addresses of those doors                                                             | 2    |
+| `src/modules/messaging/ui/inbox/{unit-card,photo-group,photo-large}.tsx`, `{use-picture,use-add-photos}.ts`                                 | card and photos on screen                                                                | 2    |
+| `src/app/api/v1/contacts/[id]/erase/route.ts`, `contacts-grid.tsx`, `src/app/(app)/contacts/*`                                              | the erase box gets its list, bytes go at once                                            | 2    |
+| `_acceptance/the-can-va-anh-chu-gui/rang/*`, `tests/{db,e2e-db,e2e}/the-can-anh-*`                                                          | the grading command and the whole-path tests                                             | 2    |
+
+---
+
+# Part one — free of the inbox
+
+### Task 1: A photo knows its source
+
+Serves E5, E7, E8. Use `/new-migration`. `independent: true`
+
+**Files:** Create `db/migrations/080_nguon_anh_the_can_va_anh_chu_gui.sql`, `tests/db/the-can-anh-nguon.db.test.ts` · Modify `src/modules/listings/{photos-server,photos-http}.ts`, `src/modules/listings/ui/photos/{source.ts,copy.ts,photo-part.tsx}`, `ontology/entities/ListingPhoto.yaml` (+ `make gen`), `db/tests/cach-ly.sql` (case 19 and the photo case), `tests/db/bang-quyen.db.test.ts` (`REVIEWED_DEFINERS` and the count of scanned functions, each with its reason), `src/modules/listings/{index,server}.ts` (exports, see Task 2 on who holds them), `tests/db/anh-can.db.test.ts` (new cases only), `tests/anh-can-giao-dien.test.tsx`
+
+**Interfaces — Produces**
+
+```sql
+alter table listing_photos add column source_key uuid, add column erased_at timestamptz,
+  add constraint listing_photos_erased check (erased_at is null or removed_at is not null);
+create unique index listing_photos_one_source on listing_photos (listing_id, source_key)
+  where source_key is not null and removed_at is null;
+-- Definer, owner quy_hang_identity, execute for no role: only the trigger of Task 8, of the same owner, calls it. Private in use, or removed from either tab:
+-- removed_at and removed_by filled where empty (p_by, else added_by), erased_at = now(). Public in use: untouched.
+-- Both lose source_key.
+app.erase_photos_by_source(p_company uuid, p_keys uuid[], p_by uuid) returns void
+-- Definer, execute for quy_hang_app only, company of the session: one row for each photo in use of these keys;
+-- listing_id is null when the caller does not keep the unit.
+app.photos_by_source(p_keys uuid[]) returns table (source_key uuid, listing_id uuid)
+grant select (id, company_id, listing_id, permission, source_key, removed_at, removed_by, added_by, erased_at),
+      update (source_key, removed_at, removed_by, erased_at) on listing_photos to quy_hang_identity;
+```
+
+```ts
+/** Where a photo came from. `record` runs right after the insert and before addPhoto's own purge, inside its failure handling. */
+export type PhotoOrigin = { key: string; record(photoId: string): Promise<void> };
+addPhoto(client, store, actor, listingId, tab, full, thumb, origin?: PhotoOrigin)
+// PhotoErrorCode gains "photo-again" → 409
+readPhotoForm<T>(req: Request, fields: z.ZodType<T>): Promise<(T & { full: Uint8Array; thumb: Uint8Array }) | null>
+PhotoHandlers.purgeDue(req: Request): Promise<void> // door removeListingPhoto; until nothing is due; never throws, logs the code alone
+// listings/server.ts also gives: photoStore(client), the store photoHandlers() uses · addPhoto · readPhotoForm · PhotoOrigin
+/** Photos in use of these keys that the caller may read, under the ordinary row rules. */
+readPhotosOfSource(client, keys: readonly string[]): Promise<{ photoId: string; key: string; listingId: string; unitCode: string; tab: PhotoTab }[]>
+```
+
+- [ ] **Step 1: Failing database tests.** Same key twice in one unit → `photo-again`, one row, two bytes; in a second unit → allowed; 50 rounds of two connections → always one in use. The second time is found before any byte is stored and leaves the transaction usable: the same transaction still reads. Add, remove, add again, undo the first → `photo-again`; undo and add at once, 50 rounds → one in use. `record` throws → no row, no byte, also in a store outside the transaction. `erase_photos_by_source` on five photos (Private; Public in use; removed; hand-uploaded; same key in another company) → by hand: 1 and 3 erased, the rest as before; no photo of these keys keeps the key. Erased → `readPhotoBytes`, `restorePhoto`, `movePhoto` answer `photo-not-found`, never a 500, also when the erase commits while they wait (Review Focus 2). `purgeRemovedPhotos` and `purgeAllDue` take an erased photo at once and one removed yesterday not; a store that throws → still unreadable, the next purge takes it. `photos_by_source`: keeper sees the listing id, colleague sees null, another company 0 rows. The app role and `quy_hang_messaging` calling the erase function → 42501. 51 photos erased behind 60 older ones that are due → after one `purgeDue` 0 bytes of the 51. Adding and erasing at once with an old removed photo that is due, 50 rounds → no deadlock.
+- [ ] **Step 2:** `npx vitest run --config vitest.db.config.ts tests/db/the-can-anh-nguon.db.test.ts` (machine turn; take the exact call from the `Makefile`) → FAIL.
+- [ ] **Step 3: Implement** the migration, then the server. `addPhoto` and `restorePhoto` ask for the key in use right after the listing lock, before a byte is stored; the unique index is only the backstop, since a violation would end the transaction. A purge takes erased photos before old ones. every update of a photo in use says `erased_at is null` and checks that a row came back. `readNewPhoto` becomes `readPhotoForm` with `{ tab }`; an unknown field → null.
+- [ ] **Step 4:** The screen: an undo answered `photo-again` says «Ảnh này đã có lại trong căn.», with no «Thử lại», and the photos are read again. Test in `anh-can-giao-dien.test.tsx`.
+- [ ] **Step 5:** Ontology: `sourceKey` and `erasedAt` on `ListingPhoto` (`display: none`), the rules `photo-one-per-source` and `photo-erased-at-once`. `make gen && make ontology` → green.
+- [ ] **Step 6:** Steps 2 and `tests/anh-can*` → PASS, old cases unchanged. **Step 7: Commit** `feat(listings): let a photo know its source and be erased by it`
+
+### Task 2: The card's text
+
+Serves E1, E2, E3. `independent: true`
+
+**Files:** Create `src/modules/listings/as-shown.ts`, `src/modules/sharing/{unit-card,with-card}.ts` with tests, `tests/db/the-can-anh-the.db.test.ts` · Modify `src/modules/listings/{inventory-read,index,server}.ts`, `src/modules/sharing/{index,server}.ts`, `src/app/(app)/inventory-view.ts` (keeps exporting the name), `tests/support/customer-output.ts`. (`listings/{index,server}.ts` are held by ZL-2 and ZL-4 until they are in `main`: one export line each, asked of the coordinator; refused → these lines and the move out of `inventory-view.ts` go to Task 5.)
+
+**Interfaces — Produces**
+
+```ts
+readInventory(client, viewerId, only?: readonly string[]) // the same read, of these listings alone
+catalogAttributesOf(data) // moved here from inventory-view.ts, one copy
+readAsShown(client, viewerId, ids): Promise<Map<string, { listing: Listing; code: string; catalog?: CatalogAttributes }>>
+
+// sharing/server.ts
+export type UnitCard = { text: string; digest: string }; // digest: sha-256 of text, hex
+unitCard(shown: { listing: Listing; catalog?: CatalogAttributes }, words: PublicWords): UnitCard | { why: "not-active" | "not-ready" }
+// sharing/index.ts, browser-safe
+withCard(words: string, card: string): string // trimmed words, one blank line, card; the card alone when there are no words
+```
+
+- [ ] **Step 1: Failing tests.** `unit-card.test.ts`: text equals `customerCopies([listing], …)[0].copyText` for every unit of the sample company; every internal field of `tests/support/customer-output.ts` filled with a marker → 0 markers; no direction and no furnishing → no empty line, no dash; each reason of `notSendableWhy`. `with-card.test.ts`: words + card, card alone, words of spaces only, words ending in line breaks → exactly one blank line. Database: for a catalog unit, a waiting pending unit, a matched pending unit and a unit without a building, `readAsShown` of one id gives the listing and catalog values `readInventory` gives for the whole company, so the text is the one of «Gửi cho khách» byte for byte.
+- [ ] **Step 2:** `npx vitest run src/modules/sharing src/modules/listings/as-shown.test.ts --coverage.enabled=false` → FAIL. **Step 3: Implement;** `unitCard` calls `customerCopies`, nothing of `public-unit.ts`. `tests/support/customer-output.ts` copies the text of `inventory-view.ts` and edits it for its red cases: it now copies the new file as well, and an edit of a line that moved goes to the file that holds it. The cases of `do-dau-ra-trang-khach` and `danh-muc-du-an-vnre` that name the file by hand change that name only; no expected value changes.
+- [ ] **Step 4:** → PASS, with `tests/{chep-cho-khach-*,do-dau-ra-trang-khach,danh-muc-du-an-vnre,tin-rao-gia-tri-rieng}.test.ts`; the database test with a machine turn. **Step 5: Commit** `feat(sharing): make the card of one unit from the redaction rule`
+
+### Task 3: Reading a picture from Zalo's hosts
+
+Serves E4, E7. `independent: true`
+
+**Files:** Create `src/lib/pictures/read.ts`, `src/lib/pictures/read.test.ts`
+
+**Interfaces — Produces**
+
+```ts
+export type PictureRules = { hosts: readonly string[]; maxBytes: number; silenceMs: number };
+export type PictureRead =
+  | {
+      kind: "picture";
+      mime: "image/jpeg" | "image/png" | "image/webp";
+      body: ReadableStream<Uint8Array>;
+    }
+  | { kind: "gone" | "failed" | "too-large" | "not-a-picture" };
+export function readPicture(
+  address: string,
+  rules: PictureRules,
+  send?: typeof fetch,
+): Promise<PictureRead>;
+```
+
+- [ ] **Step 1: Failing tests** with a counting `send` and a fake clock. No call at all for: `http:`, `https://127.0.0.1`, `https://zdn.vn.example.com`, `https://evilzdn.vn`, an address with a user name or a port, no address. The call carries `redirect: "manual"`, `cache: "no-store"`, no cookie, no referrer; 301 → `failed`, one call. 404 and 410 → `gone`; 403, 500, a thrown error, 10 s without headers → `failed`; 9 s between chunks four times → `picture`. Declared 21 MB → `too-large`, 0 bytes read. Undeclared and endless → the body ends after exactly `maxBytes + 1` bytes and the source is cancelled. HTML, GIF, an empty body → `not-a-picture`; the first bytes split over three chunks → still recognised, and every byte comes out once. The reader of the body goes away → the source is cancelled. No thrown message and no log holds the address.
+- [ ] **Step 2:** `npx vitest run src/lib/pictures --coverage.enabled=false` → FAIL. **Step 3: Implement.** Only the first 12 bytes are held back. **Step 4:** → PASS. **Step 5: Commit** `feat: read a picture from a short list of hosts as a stream`
+
+`maxBytes + 1`: once the answer has begun, its status can no longer change. The browser counts, and more than 20 MB means «too large».
+
+### Task 4: The erase box can show photos
+
+Serves E8, E9. `independent: true`. Files of `src/modules/contacts/` are asked of the coordinator first; without a yes this task moves behind Task 5.
+
+**Files:** Create `src/modules/contacts/ui/erase-photos.tsx`, `src/modules/listings/photo-path.ts` · Modify `src/modules/contacts/ui/{erase-dialog.tsx,contacts-copy.ts,erase-dialog.test.tsx}`, `src/components/candidate/form-dialog.tsx`, `src/modules/listings/ui/{query-words.ts,photos/photo-part.tsx}`, `tests/anh-can-giao-dien.test.tsx`
+
+**Interfaces — Produces**
+
+```ts
+export type SentPhotos = {
+  internal: number; // in use in the Private tab: will be erased
+  kept: { photoId: string; unitCode: string; href: string; thumb: string }[]; // in use in the Public tab: stay
+};
+/** null: could not be read. */
+export type ReadSentPhotos = (contactId: string) => Promise<SentPhotos | null>;
+EraseDialog({ …, sentPhotos?: ReadSentPhotos }) // absent: the box of today, to the letter
+FormDialog({ …, holdSubmit?: boolean }) // no submit button, and submit() returns at once: Enter in the date field sends nothing
+photoPath(listingId: string, photoId: string): string // /inventory?record=…&photo=…, both words from QUERY_WORD; exported by listings/index.ts
+```
+
+- [ ] **Step 1: Failing tests.** No `sentPhotos` → the DOM snapshot of today. Reading → a waiting line, no erase button. `null` → «Chưa đọc được ảnh người này gửi.», «Thử lại», no erase button; read again → the button is there. Enter in the date field while reading and after a failed read → 0 erases, 0 lookups. Two quick presses → one read, one erase: `busy` is set before the read. 0 and 0 → no photo part at all. 2 and 1 → «Ảnh người này gửi qua Zalo», «2 ảnh Nội bộ: xoá hẳn.», «1 ảnh Gửi được: giữ lại, vì căn đang dùng.», one thumbnail, «Mở ảnh ở căn S1.01-0905» in a new tab. Coming back to the tab reads again. A press reads once more first: the same list → one erase; a different one → no erase, the new list, focus on it, and a second press goes (Review Focus 3). Focus still starts on «Thôi».
+- [ ] **Step 2: Failing tests** of the photo part: `?photo=<id>` opens the tab that photo is in, scrolls to it and puts the focus on it; a photo no longer in use → the record as usual; closing the record drops `photo` from the address.
+- [ ] **Step 3:** `npx vitest run src/modules/contacts/ui tests/anh-can-giao-dien.test.tsx --coverage.enabled=false` → FAIL. **Step 4: Implement.** Words through the skill `design:ux-copy`. **Step 5:** → PASS, `dong-hop-xoa`, `erase-item`, `erase-paths` unchanged. **Step 6: Commit** `feat(contacts): let the erase box say which photos go and which stay`
+
+---
+
+# Part two — on the final inbox
+
+### Task 5: Ground
+
+Serves the contract's Notes. `independent: false`
+
+**Files:** Modify `_acceptance/the-can-va-anh-chu-gui/{contract.md,design.md,evals.yaml,chung-minh-man.md}`, this plan · Create `duong-nen.md`, `rang/goc/*.png`
+
+- [ ] **Step 1:** ZL-3 and ZL-5 are in `origin/main`; one missing → stop and say which. Merge `origin/main`.
+- [ ] **Step 2:** Walk the table «Functions of other rows» and the names under it against `main`. Another name → corrected here in one commit. Another **meaning** (who reads a conversation, what `again` does, when a conversation goes) → tell the coordinator before the contract changes.
+- [ ] **Step 3:** Add `inbox` to `screens:` and its row to «Vai × Màn», in the words the contract already has. Add `src/lib/pictures/**` to the paths of E4 and E7, `src/app/api/v1/contacts/**` to E8, `src/modules/listings/**` to E2: more is measured, nothing less; one line in `decisions.jsonl`.
+- [ ] **Step 3b:** In `design.md`, «Dữ liệu»: the unit, text and mark of a card move from columns of the message to `conversation_cards`. Read the owner's answer on Task 8b, as the coordinator passed it on word for word.
+- [ ] **Step 4:** Read the result of the trial with the real Zalo (`zl7-thu-anh/ket-qua.jsonl` in the notes folder). Hosts, names of the address and caption fields, how many messages three photos make, the picture's type, opened without signing in or not. **Stop and tell the coordinator** when a photo needs a sign-in, comes from another host, or comes as a type outside JPEG, PNG and WebP: the scope then changes.
+- [ ] **Step 5:** With a machine turn: the baseline into `duong-nen.md`; pictures of a conversation without photos and of the erase box, from the merged commit of `main`. **Step 6: Commit** `chore: start the card and the photos from the merged inbox`
+
+### Task 6: The concept and its words
+
+Serves E9. Use `/ontology-add`. `independent: true`
+
+**Files:** Create `ontology/entities/{ConversationCard,ConversationPhoto}.yaml`, their glossary and wiki pages, `wiki/decisions/NNNN-the-can-va-anh-tu-hop-thu.md` · Modify `ontology/{actions,relations,labels}.yaml`, `ontology/entities/ConversationEntry.yaml`, `architecture/modules.yaml` (`messaging` owns both, depends on `sharing`), generated files
+
+- [ ] **Step 1:** `ConversationPhoto` «Ảnh từ cuộc trò chuyện», our own concept: message, photo, who pressed, when. `ConversationCard` «Thẻ căn trong tin», our own concept: message, position, unit, the text that was sent. `ConversationEntry`: the caption, when Zalo no longer had the photo; the addresses and the mark are named as never shown.
+- [ ] **Step 2:** Action `addPhotoFromConversation`, `ListAgent`, own. Its surface and mode go through `structure-facts.mjs --actions addPhotoFromConversation`; a pair not decided is written with the owner's words of the scope gate («Có, vào ảnh Nội bộ» and the approval of 24/12), never with invented ones.
+- [ ] **Step 3:** The decision page: text card and not a picture; addresses kept and no copy; the mark of a unit; erasing by source key; the second transaction for the bytes; `messaging` → `sharing`. **Step 4:** `make gen && make ontology` → green. **Step 5: Commit** `feat(ontology): name the photos that come from a conversation`
+
+### Task 7: A photo message carries its addresses
+
+Serves E4, E7, E8. `independent: true`
+
+**Files:** Modify `src/modules/messaging/{service-protocol,service-request}.ts`, `services/zalo/src/zalo-adapter.ts`, `services/zalo/test/{zalo-adapter,service-loop}.test.ts`, `src/modules/messaging/service-request.test.ts`, `tests/support/fake-zalo-server.ts`
+
+**Interfaces — Produces:** `InboundMessage.body` for a photo: `{ kind: "photo"; picture?: { small: string; large: string; caption?: string } }`, addresses at most 2,048 characters, caption at most 2,000. `accepts` stays as it is. The fake Zalo serves pictures and gains: gone, silent, broken off, 21 MB with and without a length, not a picture, cut short, a redirect.
+
+- [ ] **Step 1: Failing tests.** Adapter: the fields the trial found → both addresses and the caption; one address missing → the other in both places; a host outside the two → no `picture`; a caption longer than the limit → cut, no half character. Request: with, without, with an unknown field → the message is kept as a photo without `picture`, never lost, and the call is not refused. A photo with addresses stays inside `messageCallBytes`. The log of the service on every branch that throws: 0 addresses, 0 captions.
+- [ ] **Step 2:** `npx vitest run services/zalo src/modules/messaging/service-request.test.ts --coverage.enabled=false` → FAIL. **Step 3: Implement. Step 4:** → PASS. **Step 5: Commit** `feat(zalo): carry the addresses of a photo an owner sent`
+
+### Task 8: Migration of the inbox half
+
+Serves E3, E4, E5, E7, E8. Use `/new-migration`. Depends on 1, 5, 6. `independent: false`
+
+**Files:** Create `db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql`, `tests/db/the-can-anh-{tin,anh,xoa}.db.test.ts` · Modify `tests/db/hop-thu-world.ts` (`photo`, `card`), `tests/db/bang-quyen.db.test.ts`, `db/tests/cach-ly.sql`
+
+**Interfaces — Produces**
+
+```sql
+alter table conversation_entries
+  add column picture_small text, add column picture_large text, add column caption text, -- body 'photo' of kind 'in'
+  add column photo_key uuid,              -- drawn by messaging_store_message when there is an address
+  add column picture_gone_at timestamptz;
+create table conversation_cards (          -- the units of the card a message carried
+  company_id uuid not null, entry_id uuid not null, position smallint not null default 1, listing_id uuid not null,
+  text text not null, mark text not null,
+  primary key (entry_id, position),       -- entry: on delete cascade; both foreign keys carry company_id
+  constraint conversation_cards_one check (position = 1)   -- one unit per message in this row; ZL-8 lifts it
+);
+create table conversation_photos (
+  id uuid primary key default gen_random_uuid(), company_id uuid not null, entry_id uuid not null, photo_id uuid not null,
+  added_by uuid not null, added_at timestamptz not null default now(),
+  unique (photo_id)                       -- entry: on delete cascade; both foreign keys carry company_id
+);
+app.unit_card_mark(p_company uuid, p_listing uuid) returns text           -- invoker's rights; md5 over the unit
+-- The one rule, with the rights of who asks. Execute: quy_hang_app; Task 8b adds quy_hang_identity.
+app.unit_card_refusal(p_company uuid, p_user uuid, p_contact uuid, p_listing uuid, p_mark text) returns text
+  -- null, or the first of: unit-not-kept, unit-not-theirs, unit-not-active, unit-not-ready, unit-changed
+-- «No longer there»: the app role may update this one column, of a photo line it can read, from null only.
+grant update (picture_gone_at) on conversation_entries to quy_hang_app;
+-- After erased_at of a contact is set, at once and not at the commit. Definer, owner quy_hang_identity.
+app.contact_photos_erased() returns trigger
+grant select (id, company_id, contact_id, saved_contact) on conversations to quy_hang_identity;
+grant select (id, company_id, conversation_id, photo_key), update (photo_key) on conversation_entries to quy_hang_identity;
+  -- update: «for update» asks for it; the trigger changes nothing on the line
+```
+
+The mark covers the listing's row, its pending unit, its catalog unit and the names of its project. One thing the text can show is outside it: the kind of a waiting unit guessed from the catalog units around it. The text and its digest are made anew at the press, so only a catalog load within the minute of Task 8b could slip through; that is written down, not solved. Row rules of `conversation_cards`: read when the line can be read; insert when the line is an outgoing one this person wrote in this same transaction and they keep the unit; no update, no delete by any role, so a card goes only with its line. Row rules of `conversation_photos`: read when the line can be read; insert when the person has `addPhotoFromConversation` and keeps the photo's unit; no update, no delete. The columns of an incoming line are written by the service's function alone.
+
+**The photos go in a trigger of their own on `contacts`,** `app.contact_photos_erased`, not in `messaging_follow_contact`: that function runs as the Zalo service's role, and 0101 lists every function the role may call. The new trigger fires when the erase statement ends; ZL-2's fires at the commit, so ours always comes first. For exactly the conversations ZL-2's and ZL-3's branch «erased» will delete (`contact_id` is the person, or no contact and `saved_contact` is the person): lock their photo lines `for update`, then in a **second** statement read the keys and call `app.erase_photos_by_source(company, keys, app.user_id)`. The lock waits for a colleague's add in flight (its foreign key holds the line) and keeps a new one out until the commit; the second statement then sees that photo (Review Focus 1). A test holds the two lists of conversations equal.
+
+- [ ] **Step 1: Failing tests, `the-can-anh-tin`:** the five events before the press, by the table of E3, each with its reason; nothing happened → null; a price only confirmed again (`last_confirmed_at`, `updated_at`, `version`) → the same mark; every column of the listing changed one at a time: wherever the card's text or `notSendableWhy` changes the mark changes, and the number of columns tried is the number in the catalog of the database; `unit_card_refusal` says `unit-not-ready` exactly where `readyToList` says so, over the 16 combinations; a unit of another company, of a colleague, and none at all → `unit-not-kept`; `conversation_cards`: a second unit for a message, a card on a note, on a message of someone else, on a message of an earlier transaction, without a mark → refused; the app role of another company and `quy_hang_messaging` → 0 rows read, 42501 on writing, and no grant of the service's role on it in the catalog of the database; its own case in `cach-ly.sql`; ZL-5's `listing_id` stays empty; the answer to the service holds no value of the unit. Every case of ZL-2 to ZL-5 stays green unchanged.
+- [ ] **Step 2: Failing tests, `the-can-anh-anh` and `-xoa`:** two addresses → a key; none → none, old lines none; `picture_gone_at` written twice → the first time stays; by a stranger to the conversation, on a text line, back to null, or any other column by the app role → no write; `conversation_photos` by the app role of another company and by the service's role → 0 rows read and written. Erase A: 0 lines, 0 cards, 0 addresses, 0 marks, the four photos of E8's table; A merged into B, then B erased → the same; the ZL-3 branch (no contact, `saved_contact` is A) → the same; a conversation that stays with another contact → its photos stay; another owner's photo in the same unit → stays. Adding and erasing at once, 50 rounds → never a photo in use without a line.
+- [ ] **Step 3:** Run them (machine turn) → FAIL. **Step 4: Implement.** **Step 5:** → PASS, with `tests/db/{hop-thu,ket-ban}*`, ZL-3's case «a conversation saved as a contact keeps a message older than 30 days» run again after this migration and added to `rang/chay.sh E8`, the tests of ZL-3 and ZL-5, `bang-quyen`, `xoa-du-lieu-khong-sot` and `db/scripts/cach-ly.sh`. **Step 6: Commit** `feat(db): keep the card and the photos of a conversation`
+
+### Task 8b: Asking about the unit once more when the message is let go
+
+**Waits for the owner's word** (0101; G-1912-663). The question is put to the owner once for this row and ZL-8, by the Mac Studio, on 25/12; the coordinator passes the answer on. No code, SQL or test of this task before that, and no other task leans on it. Serves the second half of E3. Depends on 8. `independent: false`
+
+What it is for: a message with a card waits at most 60 seconds after the press (`messaging_tidy`). In that minute the price can change, or the unit can go to a colleague.
+
+- **With a yes:** `app.unit_card_refusal_at_grant(p_entry uuid) returns text`, definer, owner `quy_hang_identity`, execute for `quy_hang_messaging` alone; it gets the column rights `unit_card_refusal` needs (listings, owners, pending and catalog units, written out in the migration), reads the card's row, asks `unit_card_refusal`, and answers a reason or nothing, never a value of the unit. `messaging_refusal` asks it first at the grant. The service's role still has no right on `conversation_cards`. Decision 0101 gets the third question, with the owner's words. Tests: the five events after the press, each «Chưa đi» with its reason and 0 offers sent; the answer to the service holds 0 values of the unit; ZL-5's cases unchanged.
+- **With a no:** the unit is asked about at the press alone, and this task is dropped. **What it costs:** a price or a holder that changes within the at most 60 seconds between the press and Zalo no longer stops that message; the owner reads the card exactly as the person saw it when pressing. What ZL-2 asks at the grant stays: someone who no longer keeps any unit of this owner sends nothing. No code of Tasks 8, 9 or 10 changes. But AC-3 and five cells of E3 promise the second check, so the contract then changes, and that needs the owner's approval first.
+- **Not chosen as the way without it:** a trigger on the unit that takes back waiting messages. It asks the service nothing new, but every change of a unit, its building or its project would then reach into the inbox, for the same minute.
+
+- [ ] **Step 1:** Write the owner's answer, word for word, into `decisions.jsonl` and the decision page. **Step 2:** Yes → failing tests, the function, `messaging_refusal` from its last body; in 081 when that is not committed yet, else in a migration of its own. No → tell the coordinator the contract has to change, and change it only after the owner approved. **Step 3: Commit** `feat(db): stop a message whose unit changed after the press`
+
+### Task 9: The doors
+
+Serves E1 to E8. Depends on 1, 2, 3, 8. `independent: false`
+
+**Files:** Create `src/modules/messaging/{card-store,photo-store,photos-http}.ts` with tests, four `route.ts`, `tests/db/the-can-anh-cua.db.test.ts` · Modify `src/modules/messaging/{conversation,conversation-store,tasks,inbox-http,server,index}.ts`, `src/app/api/v1/messaging/conversations/[id]/messages/route.ts`, `src/app/api/v1/contacts/[id]/erase/route.ts`, `ontology/actions.yaml` (doors), `tests/db/bang-quyen-api.db.test.ts`
+
+| Door                                     | Action                     | Asks for besides                          | Answers                                                                                                                |
+| ---------------------------------------- | -------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `GET conversations/[id]/cards/[listing]` | `sendMessage`              | keeps this unit of this owner             | `{ listingId, code, text, digest }`, or 409 `{ why }`                                                                  |
+| `POST conversations/[id]/messages`       | `sendMessage`              | with `card`: the same                     | body gains `card?: { listingId, digest }`; words may then be empty; text differs → 409 `{ why: "unit-changed", card }` |
+| `GET photos/[entry]/[size]`              | `viewConversations`        | reads the line                            | the stream; 404, 410 gone, 502 failed, 413 too large, 415 not a picture                                                |
+| `POST photos/[entry]/listings`           | `addPhotoFromConversation` | keeps this unit of this owner             | multipart `listing`, `full`, `thumb`, nothing else; the marks of the line, also when it was there already              |
+| `GET contacts/[id]/photos`               | `eraseContactPersonalData` | that contact may be erased by this person | `SentPhotos` without a listing id beyond the link                                                                      |
+
+```ts
+type PhotoOnLine = {
+  caption?: string;
+  gone?: true;
+  units: { listingId: string; code: string }[];
+  elsewhere?: true;
+};
+// EntryView: kind "in", body "photo" gains photo?: PhotoOnLine (absent: the sentence of ZL-2); kind "out" gains card?: { listingId?: string; code?: string }, only for who keeps the unit
+// ConversationView gains myUnits: (KeptUnit & { notSendable?: "not-active" | "not-ready" })[], the units of this owner the reader keeps.
+// After ZL-3 the units beside a conversation are more than that: an assignee, a team lead and an admin see units they do not keep.
+```
+
+- **The `requestId` comes first,** for a send and for «Gửi lại»: a message of this person with it is there → that message is the answer, whatever has changed since. The browser repeats a press whose answer was lost, and takes any reason to mean «not stored» (`use-inbox.ts`); a reason here would send the card twice.
+- **Send,** in one transaction: the mark, `unit_card_refusal`, `readAsShown`, `unitCard`, digest compared, `withCard`, length, `unit_card_refusal` again with that mark, `placeTask` as it is, then the card's row, unless the message has one (two equal presses at once: the second gets the first one's message from `placeTask`). A card's row that cannot be written takes the message back with it. The routes pass `PUBLIC_UNIT_WORDS`; messaging does not read `company-config`.
+- **«Gửi lại»** goes through ZL-5's `again`: a line with a card is built again and must give the same text and no reason, else 409 `{ why: "card-moved" }`; the text sent is the stored one.
+- **`myUnits`** comes from `readKeptUnits`, which gains the fields `notSendableWhy` asks for. An open conversation is read every 3 seconds, so `readAsShown` is for the card's door and the send alone.
+- **Picture:** `cache-control: private, no-store`, `x-content-type-options: nosniff`, `content-security-policy: sandbox`, the type by its first bytes. `gone` writes `picture_gone_at`, once. The stream starts after the transaction has ended: no connection is held while Zalo answers.
+- **Add:** the listing row is locked first, then the unit is asked for again, then `addPhoto(…, "Private", …, { key, record })`. `photo-again` for this line is success. No contact, a text line, a line without a key, another owner's unit → 404 or 409 `not-kept`, 0 rows, 0 bytes.
+- **What the erase box lists:** `readPhotosOfSource` over the keys of the conversations the erase takes: those of the contact, and those without a contact whose `saved_contact` it is.
+- **Erase:** the route calls `photoHandlers().purgeDue(req)` after an erase that went through; a failure of it changes nothing in the answer.
+
+- [ ] **Step 1: Failing tests,** `the-can-anh-cua.db.test.ts` and beside the files: every line of the table × D, E, T, company admin, F assigned, F not assigned, a buyer agent, a list agent of another company, against a table written by hand; the text of the message equals the text the inventory gives; the browser sends card text, two cards, a tab name → 400; E3's five events between opening the card and the press; digest right and price changed before the mark is compared → refused by the database; stored, the answer lost, then each of the five events, then the same `requestId` → the stored message, one task, one card, and the same for `again`; two equal presses at once → one; D keeps a unit of A and is also the assignee of the conversation → `myUnits` holds D's own two and no other; the card's row failing → 0 messages, 0 tasks; `again` with the unit as it was, changed, no longer sendable; each `PictureRead` → its status, and 0 addresses in any answer; T, F assigned and the company admin add or attach → refused, 0 rows; hand-over during the add → `not-kept`; the 20 of the Private tab; marks for D and for E, where neither the code nor the id of unit 1 stands in any answer to E; a removed photo loses its mark, an undone removal gets it back; the erase answers, then 0 bytes; a store that throws → 200, 0 readable.
+- [ ] **Step 2:** → FAIL. **Step 3: Implement. Step 4:** → PASS, `bang-quyen-api.db.test.ts` with four more doors × 4. **Step 5: Commit** `feat(messaging): open the doors for the card and the photos`
+
+### Task 10: The card on screen
+
+Serves E2, E3, E9. Skills `reui`, then `inventory-ui`; words through `design:ux-copy`. Depends on 9. `independent: false`
+
+**Files:** Create `src/modules/messaging/ui/inbox/unit-card.tsx` with a test · Modify `ui/inbox/{write-box,drafts,entry,conversation-pane}.tsx`, `copy.ts`, `inbox-api.ts`, `use-inbox.ts` and their tests
+
+**Interfaces — Produces:** `WriteBox` gains `cards?: { units: ConversationView["myUnits"]; read(listingId): Promise<CardAnswer> }`; absent (Today of ZL-5, a reader who keeps no unit here) → no «Kèm căn». `useDraft` keeps `{ text, card? }` per conversation; the note pane never sees the card.
+
+- [ ] **Step 1: Failing tests:** the nine `ST-inbox-card-*` states, each with its sentence; the menu holds `myUnits` and nothing else; `myUnits` empty → no «Kèm căn»; a unit that cannot go is a line with a lock, not a button; the card shows the text the door gave, character for character, and «Mã căn không gửi đi»; «Bỏ thẻ» → a send without a card; a card with no words goes; pressing twice → one call; the note pane has no button and stores no card; words + card over 2,000 → the sentence, no call; 409 with a new card → the new card, the words stay, no second call by itself (Review Focus 4); the four reasons → card gone, words stay; «Gửi lại» refused → the sentence under that line, box and chosen card untouched; to another conversation and back → still there; keyboard only, focus back on «Kèm căn» after the menu and after «Bỏ thẻ».
+- [ ] **Step 2:** `npx vitest run src/modules/messaging/ui --coverage.enabled=false` → FAIL. **Step 3: Implement. Step 4:** → PASS, older tests unchanged. **Step 5: Commit** `feat(messaging): attach the card of a unit to a message`
+
+### Task 11: The photos on screen
+
+Serves E4, E5, E7, E9. Skills as Task 10. Depends on 10. `independent: false`
+
+**Files:** Create `src/modules/messaging/photo-groups.ts`, `ui/inbox/{photo-group,photo-large}.tsx`, `ui/inbox/{use-picture,use-add-photos}.ts` with tests · Modify `ui/inbox/{conversation-pane,entry}.tsx`, `copy.ts`, `inbox-api.ts`
+
+**Interfaces — Produces**
+
+```ts
+groupPhotos(entries: readonly EntryView[]): (EntryView | { kind: "photos"; lines: PhotoLine[] })[]
+usePicture(entryId, size): { state: "waiting" | "shown" | "gone" | "failed" | "bad" | "too-large"; url?: string; retry(): void }
+useAddPhotos(): { add(lines, unit): Promise<void>; progress?: { done: number; of: number }; problems: Map<string, PhotoProblem>; retry(): void }
+```
+
+- [ ] **Step 1: Failing tests, pure:** 4:59 → one group, 5:00 → two; a note, an answer, an assignment between → two; old photos without `photo` never join; the marks table of E5 (none, unit 1, unit 2, both, elsewhere × some, all) → its lines, and whether the group has a button.
+- [ ] **Step 2: Failing tests, screen:** the seventeen `ST-inbox-photo*` states with their sentences; `myUnits` of one → its code on the button and no menu, of several → a menu of them, empty → no button; adding goes one photo after another, «Đang thêm 2/3…», and one that fails does not stop the rest; «Thử lại» sends only what is not in; a full tab → the sentence and no further call; more than 20 MB counted by the browser → too large; a cut picture → «không đọc được»; a caption with HTML → plain text; 12 photos → 9 cells, the last «+3»; pictures load when scrolled to; blob addresses are given back; the large picture: arrows, Esc, focus back on the same photo, «Ảnh 1/3 chủ nhà gửi lúc 08:10»; who only reads → no button and no dimmed button; leaving during an add → what is done stays, the marks are right on return; the result is announced.
+- [ ] **Step 3:** → FAIL. **Step 4: Implement;** `redraw` of row 15 for the two copies, through the `ui` door of `listings`. **Step 5:** → PASS. **Step 6: Commit** `feat(messaging): show the photos an owner sent and put them in a unit`
+
+### Task 12: The erase box in the contact book
+
+Serves E8, E9. Depends on 4, 9. `independent: true`
+
+**Files:** Modify `src/modules/contacts/ui/contacts-grid.tsx` (a slot passed through), `src/app/(app)/contacts/*`, `src/modules/messaging/ui/index.ts` (`readSentPhotos`) and tests
+
+- [ ] **Step 1: Failing tests:** the page hands `readSentPhotos` to the box, `contacts` imports nothing of `messaging` (`tools/boundaries.py`); two contacts of one request → each box its own list; 401, 403, offline, 500 → «Chưa đọc được…». **Step 2:** → FAIL. **Step 3: Implement. Step 4:** → PASS. **Step 5: Commit** `feat(contacts): show an owner's photos before their data is erased`
+
+### Task 13: Whole-path tests and the grading command
+
+Serves E1 to E9, E9U. Depends on 10, 11, 12. `independent: false`
+
+**Files:** Create `tests/e2e-db/the-can-anh-{the,gui,doi-can,xem,them,khach,loi,xoa}.spec.ts`, `tests/e2e-db/the-can-anh-san.ts`, `tests/e2e/the-can-anh.spec.ts`, `tests/support/pictures-from-fake-zalo.mjs`, `_acceptance/the-can-va-anh-chu-gui/rang/{chay.sh,pha.mjs,playwright.config.ts}` · Modify `chung-minh-man.md`, `tests/zalo-khong-gui.test.ts`
+
+- [ ] **Step 1:** One spec for each criterion AC-1 to AC-8, in the order above, with the fake Zalo, the real service, Postgres and the browser, covering its eval as `evals.yaml` words it. The preload answers for `*.zdn.vn` and counts calls to every other host.
+- [ ] **Step 2:** `tests/e2e/the-can-anh.spec.ts`: the 29 states at 360, 414, 1024, 1440, light and dark; the number of states checked equals the rows of the design's table; axe 0, no sideways scroll, keyboard only, 0 dimmed buttons. The new parts join the axe test.
+- [ ] **Step 3:** `pha.mjs` applies every break under «Chiều đỏ» of `evals.yaml` to a copy of the tree and asks for its pinned message; one that stays green fails the command.
+- [ ] **Step 4:** `chay.sh E1` … `E9`, `anh`, each file whole, own `DB_LANE=zl7` and port; it stops when a `the-can-anh*` file is in no list or when a command narrows a file. Independent specs run as separate processes, at most two at a time.
+- [ ] **Step 5:** With a machine turn: each case → exit 0. **Step 6: Commit** `test(messaging): prove the card and the photos from press to phone`
+
+### Task 14: The real Zalo, and the finish
+
+Serves E10. Depends on 13. `independent: false`
+
+**Files:** Create `rang/{thu-that,doc-thu-that}.mjs`, `tests/the-can-anh-thu-that.test.ts` · Modify `docs/van-hanh/zalo.md`
+
+- [ ] **Step 1:** On ZL-2's pattern: `thu-that.mjs` leads the owner through the steps of E10, about ten minutes and one look the next day; `doc-thu-that.mjs` checks the log; its breaks are cases of its test. How this branch reaches staging before the merge, which the 5 MB photo needs, is asked of the coordinator.
+- [ ] **Step 2:** The runbook: product first, then service; what a photo from an old service looks like; where to read that Zalo no longer has a photo. `make log`, wiki pages, `/verify`; one fresh reviewer reads the whole branch with Review Focus in hand.
+- [ ] **Step 3:** With machine turns: `make test`, `make check`, `make e2e`; contract to `implemented`, `make check` again. **Step 4: Commit** `docs(ops): add the card and the photos to the runbook of the Zalo service`
+- [ ] **Step 5:** The evidence card says in plain words: a photo a person already made shareable stays after an erase; hand-uploaded photos are not found by it; and what the trial showed about how long Zalo keeps a photo.
+
+## How it is carried out
+
+One implementer in this session, task by task; Tasks 8, 9 and 11 lean on one another's exact answers. A fresh reviewer reads part one before it waits, and the whole branch before grading.
+
+## Where each criterion is built
+
+AC-1: 2, 9 · AC-2: 2, 9, 10 · AC-3: 2, 8, 8b, 9, 10 · AC-4: 3, 7, 8, 9, 11 · AC-5: 1, 8, 9, 11 · AC-6: 1, 9 · AC-7: 1, 3, 7, 9, 11 · AC-8: 1, 4, 7, 8, 9, 12 · AC-9: 4, 6, 10, 11, 12 · AC-10: 5, 14 · whole path: 13
