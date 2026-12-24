@@ -2619,7 +2619,7 @@
         "db/**",
         "ontology/**"
       ],
-      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau. Thứ tự gộp giám sát đợt xếp ngày 25/12/2026: 3i, thong-bao-khong-che-menu, cach-ly-khong-do-oan, gia-so-tran-dung-don-vi, can-moi-nap-tu-khop, rồi ZL-2. Bốn hàng ở giữa chỉ có tên trong sổ đợt, không có mã ở lộ trình này; can-moi-nap-tu-khop không chờ ZL-2. Đây là thứ tự gộp, không phải quan hệ cần kết quả của nhau"
+      "ghi_chu": "Chỉ chạm một lớp khó đảo là dữ liệu người dùng (cuộc trò chuyện). Họ màn mới: Cổng Phạm vi trình ứng viên ReUI bằng ảnh; bản bấm được của phiên thảo luận nằm ở nhánh claude/zalo-inbox-ban-mau. Thứ tự gộp hai giám sát xếp ngày 25/12/2026 (issue 243, 02:04): 3i, thong-bao-khong-che-menu, cach-ly-khong-do-oan, gia-so-tran-dung-don-vi, cho-thuc-don-cot-dong-han, can-moi-nap-tu-khop, rồi ZL-2. Hàng nào sẵn trước thì vào trước. Từ 12:00 ngày 25/12 nhánh chính đứng yên cho ZL-2, hàng chưa vào lúc ấy thì vào sau ZL-2. Năm hàng ở giữa chỉ có tên trong sổ đợt, không có mã ở lộ trình này. Đây là thứ tự gộp, không phải quan hệ cần kết quả của nhau"
     },
     {
       "ma": "ZL-3",
