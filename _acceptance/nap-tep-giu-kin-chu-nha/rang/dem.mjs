@@ -2,7 +2,7 @@
 // so a renamed, skipped or missing case is only seen by counting: exit 1 unless exactly the declared number of cases
 // whose title starts with «E<n> · » passed, and none of them failed or was skipped.
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 
 const RULE = "tests/nap-tep-giu-kin-chu-nha.test.ts";
 const SCREEN = "tests/nap-tep-giu-kin-chu-nha-man.test.tsx";
@@ -34,8 +34,16 @@ if (!measure) {
 const OUT = ".acceptance-runs/nap-tep-giu-kin-chu-nha";
 mkdirSync(OUT, { recursive: true });
 
-/** One vitest run; every case it knows with its state, and the run's own exit code. */
+/**
+ * One vitest run; every case it knows with its state, and the run's own exit code. Given no file, vitest runs the whole
+ * suite, so an empty list or a file that is not there stops the measure before it starts.
+ */
 function run(files, extra) {
+  const absent = files.filter((f) => !f || !existsSync(f));
+  if (files.length === 0 || absent.length > 0) {
+    console.error(`${id} RED: no test file to run: ${absent.join(", ") || "empty list"}`);
+    process.exit(1);
+  }
   const report = `${OUT}/${id}-${process.pid}.json`;
   rmSync(report, { force: true });
   const args = ["vitest", "run", ...files, ...extra, "--coverage.enabled=false", "--maxWorkers=1"];
