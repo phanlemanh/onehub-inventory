@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: e8ce4dd1b31d1d3a970c9f717c58d0fec11604a6
+verified_commit: a666782acd43bdf26948705e1ef6627aba32db12
 human_signoff: Phan Le Manh 2026-12-25
 ---
 
@@ -218,3 +218,7 @@ Round 1: mọi eval máy đạt; verdict PENDING-JUDGMENT; lượt soát có m�
 Round 2: mọi eval đạt trên ba41e5a59 (E7 mang sang từ vòng 1); verdict PENDING-JUDGMENT; lượt soát còn một phát hiện mức thấp trong hợp đồng (AC-7) và hai phát hiện mới ngoài hợp đồng.
 Round 3: mọi eval đạt trên 62611f5aa (E7 mang sang từ vòng 1); verdict PENDING-JUDGMENT; lượt soát còn một phát hiện mức thấp trong hợp đồng (AC-2, làm tròn trước khi nhân 1.000) và hai phát hiện mới ngoài hợp đồng.
 Round 4: chủ sản phẩm chọn «Lối ra»: sửa rồi chấm vòng 4. Mọi eval đạt trên e8ce4dd1b (E7 mang sang từ vòng 1); verdict PASS; lượt soát này không có phát hiện mới. Chín mục ngoài hợp đồng từ các vòng trước vẫn còn mở; đọc review-findings.md trước khi ký.
+
+### Re-pin lần 1 — 2026-12-24, do ghép ba hàng đứng trước trong thứ tự vào main: hàng thông báo, hàng cách ly, #436
+run_id: repin-20261224T232238Z-90077
+sha: a666782acd43bdf26948705e1ef6627aba32db12 · suites: 3 lệnh exit 0 · evals: 12/12 eval máy đạt kỳ vọng · ngoài làn máy: E6 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e8ce4dd (paths không giao phần đổi, không chạy lại): E1←minted-gia-so-tran-dung-don-vi-E1-r4, E1b←minted-gia-so-tran-dung-don-vi-E1b-r4, E1c←minted-gia-so-tran-dung-don-vi-E1c-r4, E1d←minted-gia-so-tran-dung-don-vi-E1d-r4, E1e←minted-gia-so-tran-dung-don-vi-E1e-r4, E1f←minted-gia-so-tran-dung-don-vi-E1f-r4, E2←minted-gia-so-tran-dung-don-vi-E2-r4, E4←minted-gia-so-tran-dung-don-vi-E4-r4, E5←minted-gia-so-tran-dung-don-vi-E5-r4, E5b←minted-gia-so-tran-dung-don-vi-E5b-r4 · chạy lại theo phần đổi: E3 (lệnh trùng một suite chung — suite luôn chạy), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
