@@ -186,8 +186,8 @@ Xoá liên hệ theo yêu cầu thì trong cùng một lần xoá, mã Zalo củ
 | Đang gửi | Vừa bấm, chưa có kết quả | Không |
 | Đã mời | Zalo nhận | Sau 30 ngày (Hỏi-2) và một lần «Tìm trên Zalo». Lúc ấy Zalo vẫn báo đang chờ thì vẫn là «Đã mời» |
 | Đã là bạn | Zalo báo đã là bạn | Không cần |
-| Chưa đi | Zalo từ chối, hoặc chưa chạm tới Zalo | Được ngay, bằng một lần bấm mới |
-| Chưa rõ | Đã gọi Zalo mà không đọc được trả lời | Phải «Tìm trên Zalo» trước. Zalo không báo đã mời hay đã là bạn thì mời được |
+| Chưa đi | Zalo từ chối bằng mã đã có nguồn, hoặc chưa chạm tới Zalo | Được ngay, bằng một lần bấm mới |
+| Chưa rõ | Đã gọi Zalo mà không đọc được trả lời, hoặc Zalo trả một mã không có nguồn | Phải «Tìm trên Zalo» trước. Zalo không báo đã mời hay đã là bạn thì mời được |
 
 Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là điều biết gần nhất của sàn về người ấy, để cột «Zalo» và đồng nghiệp thấy đúng. Màn hiện gì:
 
@@ -410,7 +410,7 @@ Căn cứ: hai khuôn có sẵn của kho, `ho-so-can` cho phần «Chủ nhà»
 - Zalo có phân biệt «số không dùng Zalo» với «người này tắt tìm bằng số» không. Vì vậy màn nói cả hai khả năng.
 - Mời một người đã mời sàn trước thì có thành bạn ngay không. Màn chỉ ghi «Đã là bạn» khi Zalo báo như vậy.
 - Lời mời hết hạn ở phía Zalo sau bao lâu, và Zalo cho một số tìm hay mời bao nhiêu lần một ngày. Trang trợ giúp của Zalo chỉ nói mời quá nhiều trong thời gian ngắn thì tính năng có thể bị khoá một tới bảy ngày.
-- Danh bạ Zalo của sàn đầy thì sao. Trang trợ giúp ghi một tài khoản thường chứa tối đa 1.000 liên hệ, đầy thì lời mời không đi. Màn khi ấy nói «Chưa đi: Zalo từ chối lời mời này.»; sàn nhiều chủ nhà hơn phải dùng
+- Danh bạ Zalo của sàn đầy thì sao. Trang trợ giúp ghi một tài khoản thường chứa tối đa 1.000 liên hệ, đầy thì lời mời không đi. Chưa biết Zalo trả mã nào; mã không có nguồn thì màn nói «Chưa rõ», nhật ký giữ mã. Sàn nhiều chủ nhà hơn phải dùng
   gói trả phí của Zalo.
 - Chủ kho thử một lần trước Cổng Bằng chứng, bằng một số Zalo thứ hai của mình (AC-11). Máy không tra số thật nào.
 
