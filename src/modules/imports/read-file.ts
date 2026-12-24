@@ -6,6 +6,7 @@ import readXlsxFile, { InvalidInputError } from "read-excel-file/universal";
 
 import { readCsv } from "./csv";
 import type { FileOrigin } from "./file-context";
+import { richErrors } from "./rich-errors";
 import {
   defaultShape,
   longSheets,
@@ -148,14 +149,24 @@ const ERROR_CELL = /<(?:[\w.-]+:)?c\b([^>]*?\bt="e"[^>]*?)(?:\/>|>([\s\S]*?)<\/(
 const VALUE = /<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?v>/;
 const MERGE = /<(?:[\w.-]+:)?mergeCell\b[^>]*>/g;
 
+/** An error cell: its row, its column, its text, and its mark to the real error Excel 365 keeps apart (row NT-H). */
+type ErrorCell = { row: number; col: number; text: string; vm: number | null };
+
 /** What the reader of values does not give for one sheet part: its error cells, by place, and its merged ranges. */
-function partExtras(xml: string): { errors: [number, number, string][]; merges: Merge[] } {
-  const errors: [number, number, string][] = [];
+function partExtras(xml: string): { errors: ErrorCell[]; merges: Merge[] } {
+  const errors: ErrorCell[] = [];
   for (const m of xml.matchAll(ERROR_CELL)) {
     const ref = attr(` ${m[1]}`, "r");
     const at = ref ? cellAt(ref) : null;
     const v = m[2] ? VALUE.exec(m[2])?.[1] : undefined;
-    if (at && v !== undefined) errors.push([at[0], at[1], unescapeXml(v).trim()]);
+    const vm = attr(` ${m[1]}`, "vm");
+    if (at && v !== undefined)
+      errors.push({
+        row: at[0],
+        col: at[1],
+        text: unescapeXml(v).trim(),
+        vm: vm === null ? null : Number(vm),
+      });
   }
   const merges: Merge[] = [];
   for (const [tag] of xml.matchAll(MERGE)) {
@@ -230,6 +241,9 @@ export async function readBook(file: Blob, name: string): Promise<ReadBook> {
       return { ok: false, problem: "broken" };
     throw e;
   }
+  // Opened once, and only for a workbook with a marked cell.
+  let rich: ReturnType<typeof richErrors> | null = null;
+  const realError = (vm: number) => (rich ??= richErrors(bytes))(vm);
   const book = sheets.map((s, i): BookSheet => {
     const rows = s.data.map((r) => r.map(cellText));
     const part = parts?.find((p) => p.name === s.sheet) ?? parts?.[i];
@@ -238,11 +252,11 @@ export async function readBook(file: Blob, name: string): Promise<ReadBook> {
     const bytesOf = part ? xml[part.path] : undefined;
     if (!bytesOf) return { name: s.sheet, rows, merges: [] };
     const { errors, merges } = partExtras(strFromU8(bytesOf));
-    for (const [r, c, text] of errors) {
+    for (const { row: r, col: c, text, vm } of errors) {
       while (rows.length <= r) rows.push([]);
       const row = rows[r]!;
       while (row.length <= c) row.push("");
-      if (row[c]!.trim() === "") row[c] = text;
+      if (row[c]!.trim() === "") row[c] = (vm === null ? null : realError(vm)) ?? text;
     }
     return { name: s.sheet, rows, merges };
   });

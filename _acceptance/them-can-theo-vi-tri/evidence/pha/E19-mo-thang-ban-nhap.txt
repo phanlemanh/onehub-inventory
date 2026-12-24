@@ -1,0 +1,9 @@
+case: E19-mo-thang-ban-nhap
+broken: the draft's own address opens for every role
+files: src/app/(app)/inventory/page.tsx
+measured: 1583a644952890c74f61150d98ed7cc3b3044ae211bb068ad76c7f3e557834d3
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-9 · who has the way in --project=1440 --reporter=list
+exit: 1
+pinned: a way in for a role without the right
+said: Error: a way in for a role without the right
+result: red as pinned
