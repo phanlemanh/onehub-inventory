@@ -155,6 +155,8 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-not-connected-history | inbox | Như chưa nối, câu báo nằm trên danh sách; cuộc cũ đọc được, không gửi được | Nhờ Quản trị sàn |
 | ST-inbox-offline | inbox | Câu của kho khi mất mạng, phần đang viết còn nguyên | «Thử lại» |
 | ST-inbox-error | inbox | Lời báo lỗi của kho | «Thử lại» |
+| ST-inbox-no-find | inbox | Mất kết nối: «Chưa tìm được: Zalo của sàn đang mất kết nối.» Hết phiên: «Chưa tìm được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.» Câu này đứng thay nút «Tìm trên Zalo» | Chờ nối lại, hoặc nhờ Quản trị sàn |
+| ST-inbox-no-resend | inbox | Mất kết nối, hết phiên, đổi số: «Chưa gửi lại được lúc này.» đứng thay nút «Gửi lại» ở tin chưa đi và chưa rõ | Đọc lý do ở trên ô viết |
 | ST-inbox-too-long | inbox | Bấm «Gửi» thì hiện «Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.» | Rút bớt |
 | ST-inbox-blank-draft | inbox | Bấm «Gửi» lúc chưa viết gì thì hiện «Viết tin trước khi gửi.» | Viết |
 | ST-inbox-unit-blank | inbox | Ở cột căn: «Chưa có giá», «Chưa xác nhận» | Mở hồ sơ căn |

@@ -64,7 +64,7 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   được; chuỗi ấy không có trong câu trả lời nào cho dịch vụ, lời gọi nào ở Zalo giả, hay trang khách; việc tạo thẳng bị từ chối; chuyển qua lại giữa
   «Trả lời» và «Ghi chú nội bộ» không đưa chữ của bên này vào nút của bên kia.
 - **AC-8 — Chưa nối, mất kết nối, hết phiên, đổi số.** (cross-layer) Given D ở Hộp thư, không phải Quản trị sàn · When sàn chưa nối hay đã ngắt Zalo; mất kết nối; hết phiên;
-  sàn vừa nối sang một số khác, chưa ai nhắn · Then chưa nối: màn nói rõ và nêu tên Quản trị sàn nối được, lịch sử cũ vẫn đọc được; mất kết nối và hết phiên: chỗ của nút «Gửi»
+  sàn vừa nối sang một số khác, chưa ai nhắn · Then chưa nối: màn nói rõ và nêu tên Quản trị sàn nối được, lịch sử cũ vẫn đọc được; mất kết nối và hết phiên: chỗ của nút «Gửi», «Gửi lại»
   và «Tìm trên Zalo» là dòng chữ nói lý do, không có nút mờ, chữ đang viết còn nguyên và gửi được khi nối lại, ghi chú vẫn lưu được; số khác: cuộc cũ đọc được, không gửi được ngay từ lúc nối xong, và không tin
   nào của số mới vào nhầm cuộc cũ. D không đọc được ảnh mã, tên tài khoản Zalo hay email của Quản trị sàn.
 - **AC-9 — Dữ liệu cá nhân và phần dịch vụ chạm tới.** (cross-layer) Given chuỗi đánh dấu trong tin, số và tên trên Zalo · When chạy trọn vòng, kể cả nhánh

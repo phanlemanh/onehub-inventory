@@ -97,6 +97,14 @@ const STOP: Partial<Record<Case, string>> = {
     "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] Q quét lại mã ở Cài đặt › Zalo của sàn.",
   "doi-so": "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.",
 };
+/** Why nobody can be looked up now: the line stands where the button would be. */
+const NO_FIND: Partial<Record<Case, string>> = {
+  "het-luot": "Hôm nay sàn đã hết lượt tìm trên Zalo.",
+  mat: "Chưa tìm được: Zalo của sàn đang mất kết nối.",
+  "het-phien":
+    "Chưa tìm được: Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] Q quét lại mã ở Cài đặt › Zalo của sàn.",
+};
+const LONGEST = 2000;
 /** A button whose screen this prototype does not draw says so instead of doing nothing. */
 const notDrawn = (what: string) => () => toast(`${what}: bản mẫu không vẽ bước này.`);
 
@@ -297,6 +305,7 @@ function Said({
   stage,
   units,
   recorded,
+  locked,
   onRecord,
   onResend,
 }: {
@@ -304,6 +313,7 @@ function Said({
   stage: Stage;
   units: Unit[];
   recorded: boolean;
+  locked: boolean;
   onRecord: (code: string, words: string, price?: string) => void;
   onResend: () => void;
 }) {
@@ -369,17 +379,31 @@ function Said({
               ? "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại."
               : "Chưa đi: Zalo từ chối tin này."}
           </span>
-          <Button size="xs" variant="outline" onClick={onResend}>
-            <RotateCcwIcon aria-hidden />
-            Gửi lại
-          </Button>
+          {locked ? (
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <LockIcon className="size-3.5 shrink-0" aria-hidden />
+              Chưa gửi lại được lúc này.
+            </span>
+          ) : (
+            <Button size="xs" variant="outline" onClick={onResend}>
+              <RotateCcwIcon aria-hidden />
+              Gửi lại
+            </Button>
+          )}
         </span>
       ) : null}
       {stage === "du" && e.kind === "photos" ? (
-        <Button size="xs" variant="outline" disabled={kept} onClick={() => setKept(true)}>
-          {kept ? <CheckIcon aria-hidden /> : <ImagePlusIcon aria-hidden />}
-          {kept ? `Đã vào ảnh Nội bộ của ${units[0]?.code}` : `Thêm vào ảnh của ${units[0]?.code}`}
-        </Button>
+        kept ? (
+          <p role="status" className="flex items-center gap-1 text-xs text-muted-foreground">
+            <CheckIcon className="size-3.5 shrink-0" aria-hidden />
+            Đã vào ảnh Nội bộ của {units[0]?.code}
+          </p>
+        ) : (
+          <Button size="xs" variant="outline" onClick={() => setKept(true)}>
+            <ImagePlusIcon aria-hidden />
+            Thêm vào ảnh của {units[0]?.code}
+          </Button>
+        )
       ) : null}
       {stage === "du" && e.suggest && !skipped && !recorded ? (
         <div className="flex max-w-5/6 flex-col gap-2 rounded-lg border bg-background px-3 py-2 text-sm sm:flex-row sm:items-center lg:max-w-3/4">
@@ -439,11 +463,12 @@ function Composer({
   const empty = !draft.trim() && !(card && !note);
   const locked = stop !== undefined && !note;
   const [missing, setMissing] = useState(false);
+  const long = !note && draft.length > LONGEST;
   const unit = t.units.find((u) => u.work) ?? t.units[0];
   /** The button can always be pressed: with nothing written it says so and sends nothing. */
   const press = () => {
-    setMissing(empty && !locked);
-    if (empty) box.current?.focus();
+    setMissing((empty || long) && !locked);
+    if (empty || long) box.current?.focus();
     else onSend();
   };
   if (t.stranger)
@@ -583,9 +608,13 @@ function Composer({
           />
           <InputGroupAddon align="block-end">
             <span className="min-w-0 flex-1 text-xs font-normal text-muted-foreground">
-              {missing && empty ? (
+              {missing && (empty || long) ? (
                 <span role="status" className="text-destructive">
-                  {note ? "Viết ghi chú trước khi lưu." : "Viết tin trước khi gửi."}
+                  {note
+                    ? "Viết ghi chú trước khi lưu."
+                    : long
+                      ? "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin."
+                      : "Viết tin trước khi gửi."}
                 </span>
               ) : note ? (
                 "Chỉ người trong sàn đọc được."
@@ -686,6 +715,7 @@ export function InboxProposal({
   const seq = useRef(0);
   const state = start.state;
   const stop = state ? STOP[state] : undefined;
+  const noFind = state ? NO_FIND[state] : undefined;
 
   const q = query.trim().toLocaleLowerCase("vi");
   const seen = all
@@ -961,17 +991,13 @@ export function InboxProposal({
               <h2 className="px-3 text-xs font-medium text-muted-foreground">
                 Chủ nhà chưa có cuộc trò chuyện
               </h2>
-              {state === "het-luot" || state === "khong-zalo" ? (
+              {noFind || state === "khong-zalo" ? (
                 <p
                   role="status"
                   className="mx-3 flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
                 >
-                  {state === "het-luot" ? (
-                    <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  ) : null}
-                  {state === "het-luot"
-                    ? "Hôm nay sàn đã hết lượt tìm trên Zalo."
-                    : "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."}
+                  {noFind ? <LockIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
+                  {noFind ? noFind : "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."}
                 </p>
               ) : null}
               {owners.map((o) => (
@@ -982,7 +1008,7 @@ export function InboxProposal({
                       {o.units} · số đuôi {o.tail}
                     </span>
                   </span>
-                  {state === "het-luot" ? null : (
+                  {noFind ? null : (
                     <Button size="sm" variant="outline" onClick={notDrawn("Tìm trên Zalo")}>
                       Tìm trên Zalo
                     </Button>
@@ -1126,6 +1152,7 @@ export function InboxProposal({
                       stage={stage}
                       units={t.units}
                       recorded={e.suggest ? recorded.includes(e.suggest.code) : false}
+                      locked={stop !== undefined}
                       onRecord={record}
                       onResend={() => deliver(t.id, e.id)}
                     />
