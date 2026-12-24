@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui]
 screens: [nhap-tep, inventory]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-trang-thai-da-giao-dich/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -97,6 +97,26 @@ Cụm có «chưa» hay «không» đứng ngay trước thì không tính.
   SP-3 — không gửi gì thay người; hàng này chỉ làm việc gửi khó sai hơn.
 - Đổi lời một hồ sơ đã ký, theo Hỏi-1: `nap-tep-gia-tri-theo-nhom` nhớ mọi câu trả lời cho nhóm; nay trừ câu «Đang bán» cho chữ đã giao dịch.
   Câu ấy có sẵn trong từ điển, từ trước hay thêm ở Cài đặt, thì còn hiện ở Cài đặt nhưng không có tác dụng khi nạp tệp.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Người dùng sản phẩm không gặp gì. Người đọc bảng đo của việc này sẽ thấy khối lượng sửa ở vòng 5 lớn hơn thực tế nhiều lần và không so được với các vòng trước.
+  - Ngoài-2: Người dùng không thấy gì khác hôm nay. Nhưng nếu sau này phần lưu căn làm mất ghi chú lúc nạp, kết quả kiểm cũ vẫn có thể được coi là còn đúng.
+  - Ngoài-4: Nếu sau này tệp nạp tiếp theo ghi chú sang một cột khác hay tạo thêm cột trùng, bộ kiểm sẽ không báo và người dùng có thể thấy ghi chú bị chia ra nhiều chỗ.
+  - Ngoài-5: Người dùng chưa gặp gì. Nếu sau này một bước nạp đọc từ điển của sàn theo đường khác, bộ kiểm có thể không thấy hậu quả thật, hoặc báo lỗi oan khi chỉ đổi cách viết.
+  - Ngoài-6: Người dùng không thấy gì khác. Bộ kiểm chưa tự chứng minh được rằng nó sẽ bắt được trường hợp một dòng ghi xong bị mất lý do ngừng bán.
+  - Ngoài-7: Một lỗi mới ở hoàn tác lần nhập hay ở màn lịch sử căn có thể lọt qua lần nghiệm thu này mà không ai thấy.
+  - Ngoài-8: Nếu sau này máy không còn nhận ra dòng tiêu đề nhóm, người nạp tệp có thể bị hỏi thừa về dòng đó mà bộ kiểm không báo.
+  - Ngoài-10: Người dùng không thấy gì khác; chỉ tài liệu nội bộ chưa kể rằng một lần nhập có thể tạm thay cách viết riêng của sàn và hoàn tác thì trả lại.
+  - Ngoài-12: Sau khi trả lời câu đối chiếu về một căn có dấu hiệu đã bán, màn có thể hiện thêm hộp «Cần lý do ngừng» với câu cảnh báo sai, dù căn không hề ngừng hẳn.
+  - Ngoài-16: Người dùng không thấy khác gì. Rủi ro nằm ở lần sửa sau: người làm có thể hiểu sai điều kiện cho chữ trong tệp vào lịch sử căn và vô tình để lọt tên người.
+  - Ngoài-17: Nút «Tiếp» có thể báo còn nhiều câu hỏi, ví dụ 200, trong khi màn chỉ có một hộp hoặc không có hộp nào ứng với số đó. Người nạp có thể đi tìm câu hỏi không tồn tại.
+  - Ngoài-25: Hôm nay chưa thấy sai. Nếu sau này thêm một chữ báo bán hay báo cọc mà chỉ sửa một nơi, căn ghi chữ mới ấy vẫn có thể bị đưa lên Đang bán.
+- Known limits — nêu ở khối đầu thẻ Cổng Bằng chứng 2026-12-24:
+  - Có từ trước hàng này: người của sàn sửa ở Cài đặt một cách viết do lần nạp dạy, rồi hoàn tác lần nạp, thì cách viết đã sửa bị mất. Đang tách thành hàng riêng.
+  - Có từ trước hàng này: tên người có thể nằm lại trong từ điển của sàn. Hàng riêng: `tu-dien-san-khong-giu-ten`.
+  - Tên không dấu trùng cụm trạng thái vẫn vào lịch sử: «Dang Ban», «Dang Trong», «Dang Thue».
+  - «bán rời», «đã bẩn» và ô chỉ ghi «thuế» bị coi là chữ đã giao dịch, nên máy hỏi thừa một câu.
+  - Trên màn có thể có hai ô cùng tên «Đã bán»; khi đã nhận đề xuất bán, dòng «Đã bán» đứng cùng «Sổ hồng, đã bán» có một ô tranh chấp riêng, không có nút.
+  - Ảnh màn chụp trên bản phát triển, chưa chụp trên bản dựng để chạy thật.
 
 ### Nếu chọn khác khuyến nghị
 
