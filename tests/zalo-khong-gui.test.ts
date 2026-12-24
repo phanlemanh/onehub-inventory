@@ -1,7 +1,7 @@
 // AC-9 of noi-zalo-cua-san (row ZL-1) and of hop-thu-doc-va-tra-loi (row ZL-2), SP-3: only the task table sends. This
 // reads the syntax tree of the service and of the product: one file imports the library, that file names nothing outside
-// a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, and
-// nobody calls a Zalo address directly.
+// a closed list, the library's send stands once, in the adapter's sendText, only the task table calls sendText, once, and
+// nobody calls a Zalo address directly. Row ZL-4 adds the invitation to be friends, held the same way.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -35,6 +35,11 @@ const READS = [
 ];
 const ALLOWED = new Set([...LIBRARY, ...LANGUAGE, ...READS]);
 const TASK_TABLE = "services/zalo/src/task-table.ts";
+/** What reaches a person: the adapter's method, the one library call that stands once in it, and what a caller does. */
+const REACHES = [
+  { method: "sendText", library: "sendMessage", does: "sends a message" },
+  { method: "askFriend", library: "sendFriendRequest", does: "asks someone to be friends" },
+];
 /** Where Zalo keeps pictures: a constant of the adapter, and what its test compares with. Never an address to call. */
 const PICTURE_HOSTS = new Set([".zadn.vn", ".zdn.vn"]);
 const KNOWS_PICTURES = new Set([ADAPTER, "services/zalo/test/zalo-adapter.test.ts"]);
@@ -123,7 +128,9 @@ function breaks(files: Map<string, string>): string[] {
 
 function breaksOf(file: string, text: string): string[] {
   const found: string[] = [];
-  let sends = 0;
+  const seen = new Set<string>();
+  /** True the first time a name is asked about in this file. */
+  const first = (what: string) => !seen.has(what) && !!seen.add(what);
   const inService = file.startsWith("services/zalo/src/");
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const say = (node: ts.Node, what: string) => {
@@ -142,12 +149,12 @@ function breaksOf(file: string, text: string): string[] {
     return ts.isStringLiteralLike(first) ? first.text : "(built at run time)";
   };
   const visit = (node: ts.Node, told = false): void => {
-    const name = moduleOf(node);
-    if (name !== null) {
-      if (ZALO_LIBRARY.test(name) && !IMPORTERS.has(file)) say(node, "imports the Zalo library");
-      if (inService && name === "(built at run time)")
+    const loaded = moduleOf(node);
+    if (loaded !== null) {
+      if (ZALO_LIBRARY.test(loaded) && !IMPORTERS.has(file)) say(node, "imports the Zalo library");
+      if (inService && loaded === "(built at run time)")
         say(node, "loads a module built at run time");
-      if (inService && NETWORK_MODULE.test(name)) say(node, `opens the network with ${name}`);
+      if (inService && NETWORK_MODULE.test(loaded)) say(node, `opens the network with ${loaded}`);
     }
     const text = written(node) ?? "";
     const isPictureHost = PICTURE_HOSTS.has(text) && KNOWS_PICTURES.has(file);
@@ -158,17 +165,20 @@ function breaksOf(file: string, text: string): string[] {
     // A declaration file only names types; it cannot open anything.
     if (inService && !source.isDeclarationFile && !NETWORK_FILES.has(file) && ts.isIdentifier(node))
       if (NETWORK_NAME.has(node.text)) say(node, `opens the network with ${node.text}`);
-    if (!IS_TEST.test(file) && taken(node) === "sendText" && (file !== TASK_TABLE || sends++ > 0))
-      say(node, "sends a message");
+    const name = taken(node);
+    const caller = REACHES.find(({ method }) => method === name);
+    if (!IS_TEST.test(file) && caller && !(file === TASK_TABLE && first(caller.method)))
+      say(node, caller.does);
     if (file === ADAPTER) {
       if (ts.isElementAccessExpression(node)) say(node, "reaches a name built at run time");
-      const theSend = taken(node) === "sendMessage" && within(node, "sendText") && sends++ === 0;
-      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text) && !theSend)
+      const door = REACHES.find(({ library }) => library === name);
+      const theCall = door && within(node, door.method) && first(door.library);
+      if (ts.isPropertyAccessExpression(node) && !ALLOWED.has(node.name.text) && !theCall)
         say(node, `uses ${node.name.text}`);
       if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        const name = node.propertyName ?? node.name;
-        if (node.dotDotDotToken || !ts.isIdentifier(name) || !ALLOWED.has(name.text))
-          say(node, `takes ${name.getText(source)}`);
+        const from = node.propertyName ?? node.name;
+        if (node.dotDotDotToken || !ts.isIdentifier(from) || !ALLOWED.has(from.text))
+          say(node, `takes ${from.getText(source)}`);
       }
     }
     ts.forEachChild(node, (child) => visit(child, told));
@@ -191,6 +201,8 @@ describe("only the task table sends a Zalo message", () => {
     expect(files.get(ADAPTER)).toContain('from "zca-js"');
     expect(files.get(ADAPTER)!.split(".sendMessage(")).toHaveLength(2);
     expect(files.get(TASK_TABLE)!.split(".sendText(")).toHaveLength(2);
+    expect(files.get(ADAPTER)!.split(".sendFriendRequest(")).toHaveLength(2);
+    expect(files.get(TASK_TABLE)!.split(".askFriend(")).toHaveLength(2);
     expect(breaks(files)).toEqual([]);
     const loadsTheCheck = [...files].filter(([, text]) => /from ["'][^"']*\/surface/.test(text));
     expect(loadsTheCheck).toEqual([]);
@@ -242,6 +254,42 @@ describe("only the task table sends a Zalo message", () => {
       TASK_TABLE,
       'connection.sendText("x", "y");',
       `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} sends a message`,
+    ],
+    [
+      "a second ask in a method of the same name",
+      ADAPTER,
+      'const more = { askFriend() { session.sendFriendRequest("x", "y"); } };',
+      `${ADAPTER}:${lines} uses sendFriendRequest`,
+    ],
+    [
+      "an ask in the method that sends",
+      ADAPTER,
+      'const more = { sendText() { session.sendFriendRequest("x", "y"); } };',
+      `${ADAPTER}:${lines} uses sendFriendRequest`,
+    ],
+    [
+      "a look at many people at once",
+      ADAPTER,
+      "session.getMultiUsersByPhones(phones);",
+      `${ADAPTER}:${lines} uses getMultiUsersByPhones`,
+    ],
+    [
+      "another file of the service that asks someone to be friends",
+      "services/zalo/src/planted.ts",
+      'connection.askFriend("x", "y");',
+      "services/zalo/src/planted.ts:1 asks someone to be friends",
+    ],
+    [
+      "an ask of the product, by a name put together",
+      "src/modules/messaging/planted.ts",
+      'connection["ask" + "Friend"]("x", "y");',
+      "src/modules/messaging/planted.ts:1 asks someone to be friends",
+    ],
+    [
+      "a second ask of the task table",
+      TASK_TABLE,
+      'connection.askFriend("x", "y");',
+      `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} asks someone to be friends`,
     ],
     [
       "a picture host in another file",

@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { LABELS } from "@/generated/labels";
 
-import { GREETING_CHARS, greetingProblem, openingGreeting } from "./greeting";
+import { greetingProblem, openingGreeting } from "./greeting";
+import { LIMITS } from "./service-protocol";
 
 /** The word for a brokerage, as many names begin with it: a source file never types a label itself. */
 const SAN = LABELS.Company.pref;
@@ -74,7 +75,7 @@ describe("greetingProblem", () => {
   });
 
   it("150 characters are fine, 151 are too long, counted with the spaces around them", () => {
-    expect(GREETING_CHARS).toBe(150);
+    expect(LIMITS.greetingChars).toBe(150);
     expect(greetingProblem("a".repeat(150))).toBeNull();
     expect(greetingProblem("a".repeat(151))).toBe("long");
     expect(greetingProblem(` ${"a".repeat(149)} `)).toBe("long");

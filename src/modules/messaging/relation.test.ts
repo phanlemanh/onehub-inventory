@@ -2,7 +2,8 @@
 // typed out by hand («Lời mời: các trạng thái»): what the network said last, down; the mark of our last invitation, across.
 import { describe, expect, it } from "vitest";
 
-import { standing, type Relation, type RelationView, type Says, type ZaloColumn } from "./relation";
+import { standing, type RelationView, type Says, type ZaloColumn } from "./relation";
+import type { Relation } from "./service-protocol";
 
 type Mark = "no mark" | "within 30 days" | "unclear" | "past 30 days";
 type Cell = [says: Says | null, offers: "invite" | "look" | null, column: ZaloColumn];

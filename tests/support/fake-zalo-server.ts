@@ -15,7 +15,7 @@ export type FakePerson = {
   shows?: string;
 };
 export type FakeCall = {
-  kind: "send-text" | "find-user" | "read-profile";
+  kind: "send-text" | "find-user" | "read-profile" | "ask-friend";
   [field: string]: unknown;
 };
 /** How a call ends: as asked, with Zalo's number for no, or in one of the ways nobody can read. */
@@ -66,6 +66,13 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     if (call.kind === "send-text") return { ref: `sent-${calls.length}` };
     // The person added last holds the number: a test gives it to someone else by adding them.
     if (call.kind === "find-user") return people.findLast((p) => p.phone === call.phone) ?? {};
+    if (call.kind === "ask-friend") {
+      // Whoever had asked us is a friend at once; the next look-up says what this one did.
+      const person = people.find((p) => p.user === call.to);
+      const now = ["friend", "asked-us"].includes(person?.relation ?? "") ? "friend" : "asked";
+      if (person) person.relation = now;
+      return { now };
+    }
     return { phone: people.find((p) => p.user === call.user)?.shows };
   }
 
@@ -132,7 +139,7 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       name = by;
       if (code) say(code, { type: "scanned", name });
     },
-    /** Every call to send, look up or read a profile, in order, whatever became of it. */
+    /** Every call to send, look up, read a profile or ask to be friends, in order, whatever became of it. */
     calls,
     /** Beside each call: the account it came from, how it ended and when. */
     answered,

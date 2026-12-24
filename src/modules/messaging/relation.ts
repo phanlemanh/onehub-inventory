@@ -2,8 +2,7 @@
 // button and the word of the column, so the inventory, the contacts and the inbox never tell three stories. It counts no
 // days: the query that reads the row says whether an invitation still holds.
 
-/** What the network last said. `asked`: we invited them, no answer yet. `asked-us`: they invited us. */
-export type Relation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+import type { Relation } from "./service-protocol";
 
 export type RelationView = {
   /**
