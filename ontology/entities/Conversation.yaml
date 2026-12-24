@@ -60,14 +60,14 @@ vong_doi:
   them:
     {
       khong: "Cuộc trò chuyện có khi người ấy nhắn tới Zalo của sàn, hoặc khi Đầu chủ tìm thấy người ấy trên Zalo.",
-      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
   xem: { co: viewConversations }
   sua: { co: changeConversationStatus }
   go:
     {
       khong: "Cuộc trò chuyện ở lại sàn; chỉ mất theo yêu cầu xoá dữ liệu cá nhân, hay 30 ngày không ai nhận ra người nhắn.",
-      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
   rieng:
     tim_tren_zalo: { co: findOwnerOnZalo }

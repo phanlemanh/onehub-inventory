@@ -60,12 +60,12 @@ vong_doi:
   sua:
     {
       khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",
-      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
   go:
     {
       khong: "Tin và ghi chú không xoá lẻ; chúng mất cùng cuộc trò chuyện.",
-      duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
+      duyet: "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31",
     }
   rieng:
     ghi_chu: { co: addInternalNote }

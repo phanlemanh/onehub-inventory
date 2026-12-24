@@ -81,6 +81,8 @@ const PARTS = [
   "_acceptance/hom-nay-nhac-coc-va-tam-ngung/decisions.jsonl",
   // Row ZL-1: its scope gate holds the messaging channel that has no edit of its own.
   "_acceptance/noi-zalo-cua-san/decisions.jsonl",
+  // Row ZL-2: the owner's answer of 24/12 holds the conversation and its entries that no one adds, edits or removes by hand.
+  "_acceptance/hop-thu-doc-va-tra-loi/decisions.jsonl",
 ];
 
 /** A copy of what the tool reads, without .git. */
@@ -1036,7 +1038,12 @@ describe("bang-da-duyet", () => {
     ).toHaveLength(2);
     // Row ZL-1's scope gate of 22/12 holds the channel with no edit of its own: scanning again is the change.
     expect(refs.filter((r) => r === "noi-zalo-cua-san#d-20261222T032140Z-29")).toHaveLength(1);
-    expect(refs).toHaveLength(20);
+    // Row ZL-2: the owner's answer of 24/12 holds the conversation no one adds or removes by hand, and the messages and notes
+    // no one edits or removes one by one.
+    expect(refs.filter((r) => r === "hop-thu-doc-va-tra-loi#d-20261224T080830Z-31")).toHaveLength(
+      4,
+    );
+    expect(refs).toHaveLength(24);
   });
 });
 
