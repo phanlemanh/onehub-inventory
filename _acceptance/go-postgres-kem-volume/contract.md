@@ -5,7 +5,7 @@ slug: go-postgres-kem-volume
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, ci]
-status: approved
+status: implemented
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/go-postgres-kem-volume/design.md
