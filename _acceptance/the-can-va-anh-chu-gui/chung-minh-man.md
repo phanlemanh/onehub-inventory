@@ -1,6 +1,6 @@
 # Chứng minh màn — the-can-va-anh-chu-gui
 
-Màn `inbox` và họ Hộp thư sinh ra ở ZL-2, chưa có trên bản chính. Sau khi hồ sơ được duyệt, lưới chứng minh màn đỏ bốn dòng ở `inbox` trên nhánh này cho tới khi ZL-2 vào bản chính và nhánh lấy bản chính về; phần `contacts` đã xanh. Hàng này thêm hai việc vào màn ấy, không đổi dáng, và thêm phần ảnh vào hộp xoá dữ liệu cá nhân ở màn Liên hệ.
+Màn `inbox` và họ Hộp thư sinh ra ở ZL-2, chưa có trên bản chính. Vì vậy hợp đồng chưa khai `inbox` trong `screens:`; thêm vào khi ZL-2 vào bản chính, trước khi viết mã. Hàng này thêm hai việc vào màn ấy, không đổi dáng, và thêm phần ảnh vào hộp xoá dữ liệu cá nhân ở màn Liên hệ.
 
 ## Màn inbox
 

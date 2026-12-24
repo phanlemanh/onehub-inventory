@@ -5,7 +5,7 @@ slug: the-can-va-anh-chu-gui
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
-screens: [inbox, contacts]
+screens: [contacts]
 status: draft
 design_doc: _acceptance/the-can-va-anh-chu-gui/design.md
 ---
@@ -87,8 +87,9 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| inbox | được — kèm thẻ căn, xem và thêm ảnh ở cuộc của căn mình giữ (AC-1–AC-5) | chặn — «Không đủ quyền» như ZL-2 (AC-4) | chặn — «Không đủ quyền», Hộp thư mở ở ZL-3; vẫn chuyển ngăn ảnh ở hồ sơ căn (AC-6) và xoá dữ liệu cá nhân (AC-8) | chặn — «Không đủ quyền» như ZL-2 (AC-4) |
-| contacts, hộp xoá dữ liệu cá nhân | chặn — như lệnh xoá hôm nay (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) | được — thấy ảnh nào mất, ảnh nào ở lại, rồi xoá (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) |
+| contacts | chặn — như lệnh xoá hôm nay (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) | được — trong hộp «Xoá tên và số» thấy ảnh nào mất, ảnh nào ở lại, rồi xoá (AC-8) | chặn — như lệnh xoá hôm nay (AC-8) |
+
+Hộp thư, màn chưa có trong sổ màn hôm nay (xem Notes): Đầu chủ kèm thẻ căn, xem và thêm ảnh ở cuộc của căn mình giữ (AC-1–AC-5). Đầu khách, Trưởng nhóm, Quản trị sàn bị chặn, «Không đủ quyền», như ZL-2 (AC-4). Trưởng nhóm vẫn chuyển ngăn ảnh ở hồ sơ căn (AC-6).
 
 ## Out of scope
 
@@ -106,6 +107,7 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 
 - Tiêu chí viết theo lối khuyên. Lối A của Hỏi-2 lỡ lấy cả ảnh giấy tờ thì ảnh ở Nội bộ, người giữ căn (cả người nhận căn sau này) và Trưởng nhóm xem được, gỡ xong ít nhất 30 ngày mới xoá hẳn. Chọn khác thì máy sửa trước khi dựng: Hỏi-1 lối khác đổi AC-1, AC-2, AC-3 và mở thêm quyền cho dịch vụ; Hỏi-2 lối khác đổi AC-5; Hỏi-3 lối khác đổi AC-8.
 - Ảnh đã vào căn sống và bị xoá thế nào: bảng «Ảnh sống bao lâu, ai xoá được» ở `design.md`; AC-8 đo. Bản mẫu chép mã ZL-2 ở `fa2b81ded`.
+- Màn Hộp thư: khi ZL-2 vào bản chính thì thêm `inbox` vào `screens:`, thêm dòng của nó vào bảng Vai × Màn theo đúng lời ở trên, trước khi viết mã. Không tiêu chí nào đổi vì việc ấy.
 - Dựng mã khi ZL-2 đã vào bản chính. Số di trú và số trang quyết định do giám sát cấp.
 - Giao thức với dịch vụ chỉ thêm trường tuỳ chọn; sản phẩm lên trước, dịch vụ sau. ZL-8 dùng lại việc mở rộng thẻ, không dùng việc lấy ảnh.
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 10 phút, và mở lại một ảnh vào hôm sau (AC-10). Gom chung với lần thử của ZL-2 nếu còn kịp.
