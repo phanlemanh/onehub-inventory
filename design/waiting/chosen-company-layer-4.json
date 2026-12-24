@@ -1,0 +1,45 @@
+{
+  "id": "chosen-company-layer-4",
+  "kind": "chosen",
+  "item": "chosen:company-layer",
+  "choices": [
+    {
+      "kind": "rules",
+      "what": "ux-copy reviewed the new words of the link part in the code, not on a pack of the review command: none is wrong; the sentence that says which units come back is heavy and stays as in the drawing the owner approved",
+      "where": "src/modules/company-config/ui/copy.ts:265",
+      "basis": "decision:plug-content"
+    },
+    {
+      "kind": "navigation",
+      "what": "The part stands right after the units that wait, before the templates, in the second column",
+      "where": "src/modules/company-config/ui/copy.ts:28",
+      "basis": "both parts are about what the catalog does not have yet; the fee part stays last (row 19)"
+    },
+    {
+      "kind": "states",
+      "what": "A row whose name a catalog project has too says «Có trong danh mục»; nothing is linked or chosen for the person",
+      "where": "src/modules/company-config/ui/link-project.tsx:259",
+      "basis": "AC-5 of danh-muc-du-an-vnre: a person decides every link"
+    },
+    {
+      "kind": "actions",
+      "what": "The row's one press shows as a button, also beside the card on a phone, with the card itself no link since the row has no record",
+      "where": "src/modules/company-config/ui/link-project.tsx:295",
+      "basis": "design/behaviors.md, rule 2 of the row actions: one action alone shows as a button"
+    },
+    {
+      "kind": "states",
+      "what": "The result of a link and of taking it back is a notice that tells every number; the dialog closes on success and keeps the choice on failure",
+      "where": "src/modules/company-config/ui/link-project.tsx:306",
+      "basis": "the assign dialog of the same screen reports the same way (assign-project.tsx)"
+    },
+    {
+      "kind": "model-changes",
+      "what": "Two actions linkPendingSubdivision and unlinkPendingSubdivision, and the fields unlinkedAt and viaPendingSubdivisionId; the other names listed for this branch come from row NT-D",
+      "where": "ontology/entities/PendingSubdivision.yaml:1",
+      "basis": "wiki/decisions/0089-nguon-du-an-vnre.md"
+    }
+  ],
+  "chosen_on": "2026-12-23",
+  "filed": "026a6c34c114e798"
+}

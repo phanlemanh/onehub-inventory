@@ -10,6 +10,7 @@ import {
   forcedStateFrom,
   layerPartFrom,
   PART_TITLE,
+  PendingProjectsPart,
 } from "@/modules/company-config/ui";
 import { allowedScope } from "@/modules/identity";
 import { currentSession } from "@/modules/identity/server";
@@ -41,6 +42,9 @@ export default async function Page({ searchParams }: Props) {
   // The fee part (row 19) is a framed list, not a grid; its API answers by readFeeSchedule, which every role that
   // opens this screen holds.
   if (part === "fee-schedule") return <FeePart screenTitle={label("Settings")} />;
+  // The projects the company made (row DT-11): a grid of its own, since its rows are linked and never retired by hand.
+  if (part === "pending-projects")
+    return <PendingProjectsPart forced={forcedStateFrom(query.state, process.env.NODE_ENV)} />;
   return (
     <CompanyLayerScreen
       key={part}

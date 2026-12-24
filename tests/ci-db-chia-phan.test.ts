@@ -462,18 +462,18 @@ const PG2 = "onehub-inventory-db-t-bai";
 
 /** AC-3's check: the command leaves no container behind and its last docker call removes the second Postgres. */
 export function checkContainer(d: string, docker: string[]): string | null {
-  if (existsSync(join(d, "log/container")) || docker.at(-1) !== `rm -f ${PG2}`)
+  if (existsSync(join(d, "log/container")) || docker.at(-1) !== `rm -f -v ${PG2}`)
     return `1Z-3 HONG: container left (last docker call: ${docker.at(-1) ?? "none"})`;
   return null;
 }
 
 describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
   const lifecycle = [
-    `rm -f ${PG2}`,
+    `rm -f -v ${PG2}`,
     `run -d --name ${PG2} -e POSTGRES_PASSWORD=local-only -p 127.0.0.1::5432 postgres:16`,
     `port ${PG2} 5432`,
     `exec ${PG2} pg_isready -h 127.0.0.1 -U postgres -q`,
-    `rm -f ${PG2}`,
+    `rm -f -v ${PG2}`,
   ];
 
   it("green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db-2 on its port while the pool runs, removed", () => {
@@ -587,6 +587,16 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     const d = world({ script: broken });
     const r = run(d);
     expect(checkContainer(d, r.docker)).toMatch(/^1Z-3 HONG: container left/);
+  });
+
+  it("break: a copy that removes the container without its volume is caught", () => {
+    const broken = source().replaceAll("rm -f -v ", "rm -f ");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const r = run(d);
+    expect(checkContainer(d, r.docker)).toBe(
+      `1Z-3 HONG: container left (last docker call: rm -f ${PG2})`,
+    );
   });
 });
 
@@ -811,7 +821,7 @@ describe("dung giua chung (1Z-6)", () => {
       const r = await stopWith(sig);
       expect(r.stopped).toBeNull();
       expect(r.code).toBe(code);
-      expect(r.docker.trim().split("\n").at(-1)).toBe(`rm -f ${PG2}`);
+      expect(r.docker.trim().split("\n").at(-1)).toBe(`rm -f -v ${PG2}`);
       expect(existsSync(join(r.d, "log/container"))).toBe(false);
     },
     60_000,

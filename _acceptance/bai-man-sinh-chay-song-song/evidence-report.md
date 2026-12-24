@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 669faee8137d8f5feac1c6828e3a11531615dbb7
+verified_commit: 86691e080eeb2863f9b4460459085e94efc6bfc8
 human_signoff: Phan Le Manh 2026-12-23
 ---
 
@@ -138,3 +138,7 @@ Ghi chú: verified_at trong các khối trên là mốc gọi lượt chấm (in
 ### Re-pin lần 1 — 2026-12-23, do main 71c1601bc (#414) vào nhánh sau vòng chấm 2
 run_id: repin-20261223T100755Z-75287
 sha: 669faee8137d8f5feac1c6828e3a11531615dbb7 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ e709000 (paths không giao phần đổi, không chạy lại): E1←minted-bai-man-sinh-chay-song-song-E1-r2, E3←minted-bai-man-sinh-chay-song-song-E3-r2, E4←minted-bai-man-sinh-chay-song-song-E4-r2, E5←minted-bai-man-sinh-chay-song-song-E5-r2, E6←minted-bai-man-sinh-chay-song-song-E6-r2 · chạy lại theo phần đổi: E2 (vùng bị chạm: src/modules/imports/guess.ts)
+
+### Re-pin lần 2 — 2026-12-24, do sửa bàn đo để tìm đúng lần gộp của hàng khi đã vào main, và main mới có DT-11 với #429
+run_id: repin-20261224T113658Z-63604
+sha: 86691e080eeb2863f9b4460459085e94efc6bfc8 · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/bai-man-sinh-chay-song-song/rang/chay.sh)

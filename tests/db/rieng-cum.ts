@@ -40,7 +40,7 @@ function docker(args: string[]): string {
 export async function startOwnCluster(root: string, label: string): Promise<OwnCluster> {
   const container = `cach-ly-rieng-${label}-${process.pid}`;
   const remove = () => {
-    spawnSync("docker", ["rm", "-f", container], { stdio: "ignore" });
+    spawnSync("docker", ["rm", "-f", "-v", container], { stdio: "ignore" });
   };
   remove();
   try {

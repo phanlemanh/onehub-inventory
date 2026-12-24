@@ -23,7 +23,8 @@ fail=0 OUT=""
 hong() { echo "KHÔNG đạt: $*"; fail=1; }
 
 # What the row is compared with: the branch point, or once the row is on main, the main it was merged into.
-GOP=$(git log --first-parent --diff-merges=first-parent --diff-filter=A --format=%H -1 refs/remotes/origin/main -- "$GUARD")
+# -s: without it git prints the merge's patch after its name once the row is on main.
+GOP=$(git log -s --first-parent --diff-merges=first-parent --diff-filter=A --format=%H -1 refs/remotes/origin/main -- "$GUARD")
 if [ -n "$GOP" ]; then AT=$GOP BASE=$(git rev-parse "$GOP^1"); else AT=HEAD BASE=$(git merge-base HEAD refs/remotes/origin/main); fi
 [ -n "$BASE" ] || { echo "KHÔNG đạt: không đọc được gốc so sánh từ origin/main"; exit 1; }
 
