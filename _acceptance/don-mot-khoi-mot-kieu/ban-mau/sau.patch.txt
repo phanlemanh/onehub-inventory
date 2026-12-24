@@ -557,3 +557,39 @@ index c46e331f9..7c1c39e3b 100644
        <section data-slot="sent-record-units" className="flex flex-col gap-2 border-t pt-4">
          <h3 className="text-sm font-medium">{unitsHeading}</h3>
          <ul className="flex flex-col gap-1 text-sm">
+diff --git a/src/modules/listings/ui/record-parts/call-calc.tsx b/src/modules/listings/ui/record-parts/call-calc.tsx
+index b9764e3d7..1a03a4c3f 100644
+--- a/src/modules/listings/ui/record-parts/call-calc.tsx
++++ b/src/modules/listings/ui/record-parts/call-calc.tsx
+@@ -5,7 +5,7 @@
+ // this same number («Giá chủ báo» is the draft's one price).
+ import { useEffect, useState, type ReactNode } from "react";
+
+-import { Button } from "@/components/ui/button";
++import { ChoiceButton } from "@/components/candidate/choice-button";
+ import { Input } from "@/components/ui/input";
+ import type { ConceptCode } from "@/generated/labels";
+ import { formatMoneyPrecise } from "@/lib/format";
+@@ -170,11 +170,11 @@ export function CallCalc({
+       <p className="text-xs text-muted-foreground">{M.calc.hint}</p>
+       <div role="group" aria-label={w("FeeInclusion")} className="grid grid-cols-2 gap-2">
+         {(["Included", "Excluded"] as const).map((v, i) => (
+-          <Button
++          <ChoiceButton
+             key={v}
+             type="button"
+             size="sm"
+-            variant={calc.inclusion === v ? "secondary" : "outline"}
++            chosen={calc.inclusion === v}
+             aria-pressed={calc.inclusion === v}
+             aria-keyshortcuts={`Alt+${i + 1}`}
+             data-call-inclusion={v}
+@@ -184,7 +184,7 @@ export function CallCalc({
+               <span>{w(v === "Included" ? "FeeIncluded" : "FeeExcluded")}</span>
+               <span className="text-xs opacity-70">Alt {i + 1}</span>
+             </span>
+-          </Button>
++          </ChoiceButton>
+         ))}
+       </div>
+       <div className={wide ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}>
