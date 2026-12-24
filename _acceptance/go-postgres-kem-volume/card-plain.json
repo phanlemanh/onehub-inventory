@@ -1,0 +1,109 @@
+{
+  "feature_plain": "Mỗi lần gỡ một cơ sở dữ liệu thử, máy gỡ luôn ổ dữ liệu của nó, nên đĩa thôi đầy thêm khoảng 13 GB mỗi ngày.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ gỡ luôn ổ dữ liệu ở cả sáu chỗ trong kho có gỡ cơ sở dữ liệu thử, và chứng từng chỗ trên một container thật."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ có một bài kiểm báo đỏ, nêu đúng tệp và dòng, khi sau này ai thêm lệnh gỡ mà quên phần gỡ ổ."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG để lại ổ nào sau một lần dựng rồi gỡ cơ sở dữ liệu thử của một dãy (make db-up, make db-down)."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG xoá ổ đã được đặt tên; có một ca thử riêng đọc lại dữ liệu trong ổ ấy."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ KHÔNG làm yếu bài kiểm sẵn có, và không đổi gì khác ngoài đúng phần gỡ ổ."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không xoá 247 ổ (26 GB) đang có trên máy: phiên dọn ổ cứng làm việc đó và chờ lời anh."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa hai phép đo của hai hồ sơ đã ký: mỗi lần chạy lại, chúng vẫn để lại vài ổ."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không dọn theo lịch, không cảnh báo đĩa sắp đầy, không đụng container khác."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đổi cách dựng cơ sở dữ liệu thử."
+    }
+  ],
+  "scope_plain": "Bốn việc nằm ngoài phạm vi.",
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Danh sách chỗ gỡ lấy bằng cách quét mọi tệp trong kho."
+    },
+    {
+      "i": 1,
+      "p": "Mỗi dòng: chỗ gỡ · container nào · có làm trong việc này không."
+    },
+    {
+      "i": 2,
+      "p": "Lệnh gỡ của một dãy (make db-down) — có làm (AC-1 tới AC-4)."
+    },
+    {
+      "i": 3,
+      "p": "Cơ sở dữ liệu thứ hai của lượt kiểm chia phần, hai chỗ — có làm (AC-1, AC-4, AC-5)."
+    },
+    {
+      "i": 4,
+      "p": "Lượt dựng lại máy CI — có làm (AC-1, AC-4)."
+    },
+    {
+      "i": 5,
+      "p": "Cụm riêng của một bài kiểm — có làm (AC-1, AC-4)."
+    },
+    {
+      "i": 6,
+      "p": "Lượt thử bản dựng sản phẩm — có làm (AC-1, AC-4)."
+    },
+    {
+      "i": 7,
+      "p": "Phép đo của hồ sơ «đơn nhận dài» — không làm, hồ sơ đã ký."
+    },
+    {
+      "i": 8,
+      "p": "Phép đo của hồ sơ «vai chủ không siêu cấp» — không làm, hồ sơ đã ký."
+    },
+    {
+      "i": 9,
+      "p": "Ba phép đo dùng container trình duyệt — không làm, không phải cơ sở dữ liệu."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Bài kiểm mới có thể bắt nhầm mẫu thử của chính nó. Đã đổi cách viết mẫu, và không tệp nào được miễn quét."
+    },
+    {
+      "i": 1,
+      "p": "Ai thêm một chỗ gỡ viết đúng cũng làm bài đỏ. Đã đổi: chỉ đỏ khi viết thiếu, hoặc khi mất một trong sáu chỗ."
+    },
+    {
+      "i": 2,
+      "p": "Một thay đổi thêm sau có thể không được soi. Đã thêm chốt: thay đổi chưa khai thì đỏ."
+    },
+    {
+      "i": 3,
+      "p": "Phép thử chiều đỏ có thể hỏng khi DT-11 vào trước. Đã đổi để dùng bản hiện tại."
+    },
+    {
+      "i": 4,
+      "p": "Phép đo có thể gỡ nhầm cơ sở dữ liệu của dãy khác. Đã thêm chốt kiểm đúng tên container trước khi chạy lệnh."
+    }
+  ],
+  "decisions_plain": []
+}

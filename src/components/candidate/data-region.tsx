@@ -300,10 +300,10 @@ export const ROW_ACTIONS_ID = "row-actions";
 const ROW_ACTIONS_CH = 6;
 /**
  * What a button's own padding and border add to its words, in ch, with the cell's padding (`directActions`): 46 px at
- * most. Words are counted at one ch a letter, wider than they are drawn, so nothing more is kept for them: 2 ch more
- * made three columns scroll sideways at 1024.
+ * most, a little over 4 ch. Words are counted at one ch a letter, wider than they are drawn, so nothing more is kept for
+ * them: at 5 ch three columns scrolled sideways at 1024 where a digit is drawn 9 px wide (Linux, CI).
  */
-const DIRECT_ACTION_PADDING_CH = 5;
+const DIRECT_ACTION_PADDING_CH = 4;
 
 /** Width of the row-actions column in ch: the «…», or the longest of the buttons a row shows instead of it. */
 export function rowActionsCh(direct?: readonly string[]): number {

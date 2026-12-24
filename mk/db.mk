@@ -33,7 +33,7 @@ nap-du-an-vnre: ## Load VNRE's project list into the shared catalog as the owner
 	DB=$(DB) DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/nap-du-an-vnre.ts $(if $(filter 1,$(NHAN_GIAM)),--nhan-giam)
 
 db-down: ## Stop and remove this lane's Postgres
-	docker rm -f $(DB_NAME)
+	docker rm -f -v $(DB_NAME)
 
 ci-db: ## Everything CI runs on a database, in one command (row 1s): DB_PORT (default 5432), BUOC, CI_DB_CONTAINER
 	bash db/scripts/ci-db.sh $(BUOC)
