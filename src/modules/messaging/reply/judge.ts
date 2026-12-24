@@ -6,7 +6,6 @@ import type { RawReply } from "@/ai/owner-reply";
 import type { ListingStandardStatus } from "@/generated/ontology";
 import {
   hasUnreadPrice,
-  OUTCOME_TARGET,
   priceAsksAgain,
   priceBeside,
   pricesIn,
@@ -53,6 +52,14 @@ export const SUGGESTED_BY_STATUS: Readonly<
   Pending: ["DepositFell", "SoldElsewhere", "OwnerChangedMind"],
   Hold: ["OwnerResumed", "StillPaused", "OwnerChangedMind"],
 };
+
+/** The outcomes that leave the status of the unit as it is; a test holds this against the calls' own table. */
+const STAYS: ReadonlySet<SuggestedOutcome> = new Set([
+  "PriceKept",
+  "PriceLowered",
+  "PriceRaised",
+  "StillPaused",
+]);
 
 const plain = (text: string): string =>
   text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase();
@@ -124,7 +131,7 @@ function offerFor(reading: Reading, burst: BurstWords, unit: UnitFacts): Offer |
   if (outcome === "PriceChanged" || !SUGGESTED_BY_STATUS[unit.status]?.includes(outcome))
     return null;
   const review =
-    outcome in OUTCOME_TARGET || (to !== null && priceAsksAgain(from, to)) ? "review" : "save";
+    !STAYS.has(outcome) || (to !== null && priceAsksAgain(from, to)) ? "review" : "save";
   return {
     listingId: unit.listingId,
     unitCode: unit.unitCode,

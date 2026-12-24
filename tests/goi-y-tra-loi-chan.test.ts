@@ -6,7 +6,12 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { RawReply } from "@/ai/owner-reply";
-import { OWNER_CALL_OUTCOMES, outcomeFits, type UnitFacts } from "@/modules/listings";
+import {
+  OUTCOME_TARGET,
+  OWNER_CALL_OUTCOMES,
+  outcomeFits,
+  type UnitFacts,
+} from "@/modules/listings";
 import type { BurstWords } from "@/modules/messaging/reply/burst";
 import { offersOf, readingOf, SUGGESTED_BY_STATUS } from "@/modules/messaging/reply/judge";
 
@@ -207,6 +212,22 @@ describe("which outcome fits which status", () => {
         FIT.has(`${status} ${outcome}`),
       );
     }
+  });
+
+  it("opens the panel for every outcome that moves the unit, and for no other", () => {
+    for (const [status, outcomes] of Object.entries(SUGGESTED_BY_STATUS))
+      for (const outcome of outcomes) {
+        const price =
+          outcome === "PriceLowered" ? "4 tỷ" : outcome === "PriceRaised" ? "4 tỷ 5" : null;
+        expect(
+          offered(
+            { outcome, priceWords: price },
+            burst(price ? `để ${price}` : "vậy nhé"),
+            sale({ status: status as UnitFacts["status"] }),
+          ),
+          outcome,
+        ).toMatchObject({ press: outcome in OUTCOME_TARGET ? "review" : "save" });
+      }
   });
 
   it("suggests nothing a call could not have, a raised price apart", () => {
