@@ -854,25 +854,43 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
 
-  // Every role that may assign (bang-quyen): each reads what the open imports still have rows for as itself.
-  it.each(["LA", "TL", "CA"] as const)(
+  /** A house the file writes under two codes, a batch apart; the project of the second given by `who` between the two. */
+  const givenHalfWay = async (who: Person) => {
+    const o = await start(`e3a_${who.toLowerCase()}`);
+    await o.load(sheetOf(["LK09-01"], null));
+    await o.close("LK09-01");
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
+    await o.assign(["LK09-01"], "mau-song", who);
+    return { o, id, file, promised, upi };
+  };
+
+  it.each(["LA", "TL"] as const)(
     "a promised unit %s gives its project by hand has its listing all the same",
     async (who) => {
-      const o = await start(`e3a_${who.toLowerCase()}`);
-      await o.load(sheetOf(["LK09-01"], null));
-      await o.close("LK09-01");
-      const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
-      const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
-      const promised = (await o.preview(file)).createCount;
-      expect(promised).toBe(file.rows.length);
-      const id = await o.open(file);
-      expect((await o.batch(id, file, 0)).status).toBe(200);
-      expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
-      await o.assign(["LK09-01"], "mau-song", who);
+      const { o, id, file, promised, upi } = await givenHalfWay(who);
       await allPromised(o, id, file, promised, upi, 1);
     },
     120_000,
   );
+
+  // A limit the owner took on 2026-12-24 («Nhận hạn chế»), for this one scene: who is only CompanyAdmin may assign
+  // (046) and may not see imports (015), so the door cannot tell the unit is promised. Exactly its own row is left out.
+  it("known limit: a promised unit CA gives its project by hand loses its row, and no other", async () => {
+    const { o, id, file, promised, upi } = await givenHalfWay("CA");
+    expect((await o.batch(id, file, 1)).status).toBe(200);
+    expect(await o.made(id), "the known limit of CompanyAdmin is another one now").toEqual({
+      status: "done",
+      counted: promised - 1,
+      listings: promised - 1,
+    });
+    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+  }, 120_000);
 
   it("a unit an undo of another import puts in the project again has its listing all the same", async () => {
     const o = await start("e3h_undo");

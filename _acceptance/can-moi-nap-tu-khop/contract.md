@@ -94,3 +94,7 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Ngoại lệ của AC-1, thêm ngày 24/12 và chủ kho chưa được hỏi (sổ, dòng 48): một lần nạp của người khác cùng sàn còn dở thì giữ căn
   danh mục mà dòng chưa ghi của nó cần, không hạn giờ, tới khi ghi xong hoặc hoàn tác. Mã viết khác cho đúng căn ấy phải chờ, hoặc
   chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp dở thì căn đã chờ vì nó được khớp luôn (sổ, dòng 47).
+- Ngoại lệ của AC-3, chủ kho nhận ngày 24/12, nguyên văn: «Nhận hạn chế». Một dòng đã hứa không có tin khi đủ cả bốn điều: tệp trên
+  200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
+  căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
+  bị bỏ cùng lý do.

@@ -64,7 +64,8 @@ nhà ấy. «Lấy»: người dùng khớp căn thứ hai vào nhà ấy trư�
 
 Cột nhánh chính và nền đo lúc 12:55, cột hàng này lúc 13:30. Gán dự án và hoàn tác ở cảnh «khớp» từng còn 200 vì chính hàng này
 (`dde84e361` và các bản trước nó). Nay căn mà một lần nạp đang mở còn dòng thì chờ dòng ấy khi nhà đang có tin, còn trống thì khớp
-ngay. Quản trị sàn được gán dự án (046) nhưng không được xem các lần nạp (015), nên máy không biết căn ấy đã được hứa.
+ngay. Quản trị sàn được gán dự án (046) nhưng không được xem các lần nạp (015), nên máy không biết căn ấy đã được hứa. Chủ kho nhận cảnh này làm hạn chế
+ngày 24/12: «Nhận hạn chế».
 
 ## Quét cảnh ngẫu nhiên
 
