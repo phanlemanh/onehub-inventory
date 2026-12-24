@@ -100,8 +100,8 @@ else
     'silent price under another unit: Price/Rent (triệu)' "$U"
   red "E1 · «full thue» taken for a rent" "$HEAD" 'new Set(["full", "du", "theo", "tong", "so", "muc", "1"])' 'new Set(["1"])' \
     'AC-1 broken: Gia tong thue (trieu) | 4.650.000' "$R"
-  red "E1 · «full» beside a rent whatever follows" "$HEAD" 'ngày year day đầy nội thất' 'ngày year day đầy full nội thất' \
-    'a tax read as a rent: Gia (full thue)' "$R"
+  red "E1 · «đủ» beside a rent whatever follows" "$HEAD" 'ngày year day đầy nội thất' 'ngày year day đầy đủ nội thất' \
+    'AC-1 broken: Giá đủ tháng (triệu) | 4.650.000' "$R"
   red "E1d · the words beside a rent forgotten" "$HEAD" '"giá tiền đơn mức số tổng chào price amount asking căn hộ nhà phòng văn' \
     '"giá tiền đơn mức số tổng chào price amount asking căn hộ nhà phòng' 'AC-7 broken: Giá thuê văn phòng | ' "$R"
   red "E1b · «ngđ» taken for a word" "$HEAD" 'if (has("maybe-thousand") && !person) return { bare: "under-1b" };' '' \

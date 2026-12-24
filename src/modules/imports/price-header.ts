@@ -97,10 +97,10 @@ const UNITS: readonly (readonly [PriceUnit, RegExp])[] = [
   ["Billion", /^(?:(?:tỷ|tỉ|ty|ti)(?:đồng|dong|vnđ|vnd|đ|d)?|bn|billions?)$/],
   ["Dong", /^(?:đồng|dong|vnđ|vnd|đ)$/],
 ];
-/** The price of one square metre said in several words. */
+/** The price of one square metre said in several words. «Unit price» is not here: a «unit» may be the whole home. */
 const PER_SQM_PHRASES = new Set(
   (
-    "đơn giá|đơn gía|don gia|unit price|sq m|sq f|sq ft|sq feet|sq foot|sq meter|sq meters|sq metre|sq metres|" +
+    "đơn giá|đơn gía|don gia|sq m|sq f|sq ft|sq feet|sq foot|sq meter|sq meters|sq metre|sq metres|" +
     "square meter|square meters|square metre|square metres|square foot|square feet"
   ).split("|"),
 );

@@ -22,7 +22,7 @@ Chữ của giá thuê bỏ đi trước khi xét chữ lạ: thuê, cho thuê, 
 per month. Chữ lạ thì hỏi: thiếu một chữ chỉ tốn một câu hỏi.
 Tiêu đề được tách thành từng chữ một lần (`src/modules/imports/price-header.ts`), mỗi chữ tra bảng một lần và nhận đúng một loại: đơn vị, nghìn, thuê, thuế
 phí, đã biết, lạ. Mọi luật chỉ đọc loại chữ, không dò chuỗi con. Năm điều của bảng, thêm ngày 24/12 sau lượt soát trước vòng chấm:
-- Mỗi m²: mọi cách viết m², mét vuông, sqm, sqft, PSM, đơn giá, ĐG, «Unit price»; «mét» trơ chỉ khi có «/», «mỗi», «theo», «1» hay chữ giá ngay trước. Số khác 1 đứng
+- Mỗi m²: mọi cách viết m², mét vuông, sqm, sqft, PSM, đơn giá, ĐG; «Unit price» là chữ lạ vì «unit» cũng là «căn»; «mét» trơ chỉ khi có «/», «mỗi», «theo», «1» hay chữ giá ngay trước. Số khác 1 đứng
   trước «mét» là kích thước («đường 12 mét»); «100 m2» vẫn hỏi vì AC-3 nói có m² là hỏi. Sào, ha đọc như trước.
 - Nghìn: chữ nghìn hay ngàn đứng làm đơn vị, hoặc «k», «1.000» trước «đồng», sau «ĐVT», trong ngoặc cuối tiêu đề. «ngđ», «'000», «Giá K» thì hỏi, không nhân. «lô K»,
   «(1.000 căn)» là chữ lạ. «không (nghìn đồng)» và ô lẫn hai loại dấu như «4.650,000» thì hỏi.
