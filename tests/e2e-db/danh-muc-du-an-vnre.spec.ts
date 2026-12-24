@@ -5,7 +5,14 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 
 import { loadVnre, readAll, vnreAddress } from "../../db/scripts/nap-du-an-vnre";
 import { FRAME_COPY } from "../../src/components/templates/frame-copy";
@@ -23,7 +30,22 @@ import { dungYen } from "../e2e/dung-yen";
 import { isPhone, phoneCards } from "../e2e/phone-list";
 import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { fakeVnre, type FakeProject } from "../fixtures/vnre/server";
-import { draftPanel, isAdd, openDraft, saveButton, startByHand } from "./them-can-ban-nhap";
+import {
+  TWINS,
+  importProject,
+  openAssign,
+  readApart,
+  unreadable,
+  type NameLength,
+} from "./danh-muc-du-an-vnre-chu";
+import {
+  codeInput,
+  draftPanel,
+  isAdd,
+  openDraft,
+  saveButton,
+  startByHand,
+} from "./them-can-ban-nhap";
 import {
   closeOwner,
   openInventory,
@@ -34,6 +56,7 @@ import {
   signedIn,
   type World,
 } from "./them-can-san";
+import { found, searchPlace } from "./them-can-theo-vi-tri-san";
 
 test.afterAll(closeOwner);
 
@@ -53,6 +76,7 @@ const LIST: FakeProject[] = [
   { projectId: 9503, ...TWIN, builderName: "[MAU] Chủ Hai" },
   { projectId: 9504, ...LONG_TWIN, builderName: "[MAU] Chủ Ba" },
   { projectId: 9505, ...LONG_TWIN, builderName: "[MAU] Chủ Bốn" },
+  ...Object.values(TWINS).flatMap((pairs) => pairs.flatMap((p) => p.two.map((t) => t.project))),
 ];
 const GARDEN = { key: "vnre-9501", name: "[MAU] Vườn Sen" };
 const SECOND = {
@@ -191,16 +215,7 @@ test("AC-4 · pick a VNRE project", async ({ browser }, info) => {
   const code = `ZZ-${w.stamp}-2`;
   const unit = await pendingUnit(w, code);
   const waiting = await openListing(w, { pendingUnitId: unit }, 9e9);
-  await page.goto(layerPartHref("pending-units"));
-  await expect(page.locator('[data-part="pending-units"][data-state="ready"]')).toBeVisible();
-  await region(page)
-    .getByRole("checkbox", { name: LAYER_COPY.pickLabel(code, UNIT), exact: true })
-    .click();
-  await page
-    .locator('[data-slot="assign-strip"]')
-    .getByRole("button", { name: LAYER_COPY.assign, exact: true })
-    .click();
-  const dialog = page.locator('[data-slot="assign-dialog"]');
+  const dialog = await openAssign(page, code);
   await chooseSecond(page, dialog.getByRole("combobox"));
   await dialog.getByRole("button", { name: LAYER_COPY.save, exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -257,32 +272,12 @@ const saysUnits = async (page: Page, name: string, n: number): Promise<void> => 
  * What a row is linked to shows whole; on a phone the whole card does. The company's own name may give way in the grid: no
  * two are alike, and it reads whole on hover.
  */
-const linkWhole = async (page: Page, name: string): Promise<void> => {
-  const cut = await projectRow(page, name).evaluate((row) =>
-    [
-      ...row.querySelectorAll<HTMLElement>(
-        "td[data-col-id='custom.catalog'] *, [data-slot=phone-card] *",
-      ),
-    ].flatMap((el) =>
-      el.childElementCount === 0 && el.scrollWidth > el.clientWidth && el.clientWidth > 0
-        ? [`«${el.textContent}» needs ${el.scrollWidth} px, shows ${el.clientWidth} px`]
-        : [],
-    ),
+const linkedTo = (page: Page, name: string): Locator =>
+  projectRow(page, name).locator(
+    isPhone(page) ? "[data-slot=phone-card]" : "td[data-col-id='custom.catalog']",
   );
-  expect(cut, "what a project is linked to is cut").toEqual([]);
-};
-/** The words that tell the linked catalog project from another of its name show whole, inside their cell. */
-const tellWhole = async (page: Page, name: string): Promise<void> => {
-  const tell = projectRow(page, name).locator('[data-slot="linked-tell"]');
-  await expect(tell).toBeVisible();
-  const cut = await tell.evaluate((el) => {
-    const [box, cell] = [el.getBoundingClientRect(), el.closest("td")!.getBoundingClientRect()];
-    return el.scrollWidth <= el.clientWidth && box.right <= cell.right && box.left >= cell.left
-      ? null
-      : `«${el.textContent}» from ${box.left} to ${box.right} px, its cell from ${cell.left} to ${cell.right} px`;
-  });
-  expect(cut, "the words that tell two projects apart are cut").toBeNull();
-};
+const linkWhole = async (page: Page, name: string): Promise<void> =>
+  expect(await unreadable(linkedTo(page, name)), "what a project is linked to is cut").toEqual([]);
 const press = (page: Page, verb: string, name: string): Locator =>
   part(page).getByRole("button", { name: `${verb} ${name}`, exact: true });
 const linkDialog = (page: Page) => page.locator('[data-slot="link-dialog"]');
@@ -400,6 +395,111 @@ test("AC-5 AC-7 · link and take back", async ({ browser }, info) => {
   }
   await context.close();
 });
+
+/** Every pair of one name in an open project field: two rows that read apart, each of them whole. */
+async function pairsReadApart(page: Page, input: Locator, length: NameLength): Promise<void> {
+  for (const { name } of TWINS[length]) {
+    await typeProject(page, input, name);
+    await readApart(options(page).filter({ hasText: name }), name);
+  }
+}
+// The whole class (decision 0056): a name short or long, times what tells the two apart (ward, builder, buildings, VNRE's
+// code; long words and short), times every place that says those words, times five widths: 768, the narrowest grid, runs in
+// the project of 1024.
+for (const length of ["short", "long"] as const)
+  test(`AC-4 · the words that tell two projects apart are whole, ${length} names`, async ({
+    browser,
+  }, info) => {
+    test.skip(!["360", "414", "1024", "1440"].includes(info.project.name), "at four widths");
+    test.setTimeout(600_000);
+    await loadOnce();
+    const narrow = info.project.name === "1024" ? [{ width: 768, height: 1024 }] : [];
+    for (const size of [...narrow, info.project.use.viewport!])
+      await readApartEverywhere(browser, info, length, size);
+  });
+
+/** The words of every pair, at every place that says them, in a window of one size. */
+async function readApartEverywhere(
+  browser: Browser,
+  info: TestInfo,
+  length: NameLength,
+  size: { width: number; height: number },
+): Promise<void> {
+  const w = await world(info);
+  const code = (n: number) => `ZZ-${w.stamp}-${n}`;
+  const all = TWINS[length].flatMap((p) => p.two.map((t) => ({ ...t, name: p.name })));
+  const mine: { id: string; own: string; key: string; reads: string }[] = [];
+  for (const [i, t] of all.entries()) {
+    const own = `[MAU] Khu Tự Tạo ${i + 1}`;
+    const { id } = await madeProject(w, own, []);
+    mine.push({ id, own, key: t.key, reads: `${t.name} · ${t.tell}` });
+  }
+  const longOwn = "[MAU] Khu Đất Cũ Ven Sông Phía Đông Giai Đoạn Hai Mở Rộng";
+  const { listings } = await madeProject(w, longOwn, [code(1)]);
+  const { context, page } = await signedIn(browser, info, w, "ListAgent", { size });
+
+  // The list of linked projects.
+  await openPart(page);
+  const statuses = await page.evaluate(
+    (links) =>
+      Promise.all(
+        links.map(async ({ id, key }) => {
+          const res = await fetch(`/api/v1/company-layer/pending-projects/${id}/link`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ subdivisionKey: key }),
+          });
+          return res.status;
+        }),
+      ),
+    mine,
+  );
+  expect(statuses).toEqual(mine.map(() => 200));
+  await openPart(page);
+  for (const { own, reads } of mine) {
+    await expect(linkedTo(page, own)).toContainText(reads);
+    await linkWhole(page, own);
+  }
+
+  // Both dialogs, and what a link says once it is saved.
+  await press(page, LINK_COPY.link.open, longOwn).click();
+  const inLink = linkDialog(page).getByRole("combobox");
+  await pairsReadApart(page, inLink, length);
+  const last = TWINS[length][1]!;
+  await typeProject(page, inLink, last.name);
+  await options(page).filter({ hasText: last.two[1]!.tell }).click();
+  await inDialog(linkDialog(page), LAYER_COPY.save).click();
+  const notice = page.locator("[data-sonner-toast]").filter({ hasText: last.two[1]!.tell });
+  await expect(notice).toBeVisible();
+  await dungYen(page);
+  expect(await unreadable(notice), "the words that tell two projects apart are cut").toEqual([]);
+  await press(page, LINK_COPY.unlink.open, longOwn).click();
+  await expect(unlinkDialog(page)).toBeVisible();
+  await dungYen(page);
+  expect(await unreadable(unlinkDialog(page)), "the dialog cuts its words").toEqual([]);
+
+  // The project field of the record, of «Gán dự án» and of the draft, and the draft's search by place.
+  await openRecord(page, listings[0]!);
+  const edit = record(page).locator('[data-slot="record-edit"]').first();
+  await edit.scrollIntoViewIfNeeded();
+  await edit.click();
+  await pairsReadApart(page, recordProject(page).getByRole("combobox"), length);
+  const unit = await pendingUnit(w, code(2));
+  await openListing(w, { pendingUnitId: unit }, 9e9);
+  await pairsReadApart(page, (await openAssign(page, code(2))).getByRole("combobox"), length);
+  await openInventory(page);
+  await openDraft(page);
+  for (const { name } of TWINS[length]) {
+    await searchPlace(page, codeInput(page), name);
+    await readApart(found(page, "project").filter({ hasText: name }), name);
+  }
+  await startByHand(page, code(3), null);
+  const inDraft = draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`);
+  await pairsReadApart(page, inDraft.getByRole("combobox"), length);
+  // The import screen: the field stands in the block that says what the file is about.
+  await pairsReadApart(page, await importProject(page, code(4)), length);
+  await context.close();
+}
 
 /** Moves the focus with Tab alone until it stands on `target`. */
 async function tabTo(page: Page, target: Locator): Promise<void> {
@@ -617,6 +717,7 @@ test("anh · the pictures", async ({ browser }, info) => {
   await madeProject(w, own, [code(1), code(2), code(3)]);
   await madeProject(w, "[MAU] Vuon Sen", [code(4)]);
   await madeProject(w, "[MAU] Khu Hoa Nắng", [code(5), code(6)]);
+  await madeProject(w, "[MAU] Khu Bến Cũ", [code(7)]);
   const { context, page } = await signedIn(browser, info, w, "ListAgent");
   await openPart(page);
   await expect(projectRow(page, own)).toBeVisible();
@@ -634,17 +735,22 @@ test("anh · the pictures", async ({ browser }, info) => {
   await expect(press(page, LINK_COPY.unlink.open, own)).toBeVisible();
   await expect(projectRow(page, own)).toContainText(`${SECOND.name} · [MAU] Chủ Hai`);
   await linkWhole(page, own);
-  // A long name in the catalog, twice: the name may give way, the words that tell the two apart never do.
-  const flowers = "[MAU] Khu Hoa Nắng";
-  await press(page, LINK_COPY.link.open, flowers).click();
-  await typeProject(page, linkDialog(page).getByRole("combobox"), "ven song phia nam");
-  await options(page).filter({ hasText: "[MAU] Chủ Bốn" }).click();
-  await inDialog(linkDialog(page), LAYER_COPY.save).click();
-  await expect(linkDialog(page)).toHaveCount(0);
-  await expect(press(page, LINK_COPY.unlink.open, flowers)).toBeVisible();
-  await expect(projectRow(page, flowers)).toContainText("[MAU] Chủ Bốn");
-  if (isPhone(page)) await linkWhole(page, flowers);
-  else await tellWhole(page, flowers);
+  // Two more pairs of one name: a long name with short telling words, and a short name with long ones.
+  const [flowers, wharf] = ["[MAU] Khu Hoa Nắng", "[MAU] Khu Bến Cũ"];
+  const builders = TWINS.short[1]!;
+  for (const [mine, typed, told] of [
+    [flowers, "ven song phia nam", "[MAU] Chủ Bốn"],
+    [wharf, builders.name, builders.two[1]!.tell],
+  ] as const) {
+    await press(page, LINK_COPY.link.open, mine).click();
+    await typeProject(page, linkDialog(page).getByRole("combobox"), typed);
+    await options(page).filter({ hasText: told }).click();
+    await inDialog(linkDialog(page), LAYER_COPY.save).click();
+    await expect(linkDialog(page)).toHaveCount(0);
+    await expect(press(page, LINK_COPY.unlink.open, mine)).toBeVisible();
+    await expect(projectRow(page, mine)).toContainText(told);
+  }
+  for (const mine of [own, flowers, wharf]) await linkWhole(page, mine);
   await picture(page, "da-noi");
   await press(page, LINK_COPY.unlink.open, own).click();
   await expect(unlinkDialog(page)).toBeVisible();
