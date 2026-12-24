@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: abd58f6701b5055ec85085eafb2a12f75aa2284a
+verified_commit: 52d77e3219f5f2e6e95a6d7085a66940d2ac4236
 human_signoff:
 ---
 
@@ -264,3 +264,7 @@ Round 1: mọi eval máy đạt; rà soát mã nêu lỗi nằm trong hợp đ�
 Round 2: E10 đỏ ở bước soát kỳ vọng cũ (company-layer-http.test.ts đổi ngoài danh sách miễn); rà soát mã nêu thêm một lỗi thuộc AC-10 ở đường Hoàn tác khối dán. Trả về bước dựng.
 
 Round 3: mọi eval đạt, E12 mang từ vòng 2; hai lệnh suite `make check` và `npm run build` đạt. Rà soát mã không còn mục trong hợp đồng; các mục ngoài hợp đồng ghi ở review-findings.md. Mốc verified_at của các eval chạy ở vòng này lấy theo mốc trong run_id của E15.
+
+### Re-pin lần 1 — 2026-12-24, do lấy bản chính 5e3b64e12 có #403 và #429 về, phần đã chấm bị chạm
+run_id: repin-20261224T130612Z-24378
+sha: 52d77e3219f5f2e6e95a6d7085a66940d2ac4236 · suites: 3 lệnh exit 0 · evals: 14/14 eval máy đạt kỳ vọng · ngoài làn máy: E13 · diff chạm vật đo ngoài làn máy: E13 — chưa chứng lại, đi vòng S4 delta · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (vùng bị chạm: ontology/labels.yaml), E2 (vùng bị chạm: src/modules/listings/add-listing.ts), E3 (vùng bị chạm: src/components/candidate/data-region.tsx), E4 (vùng bị chạm: src/components/candidate/data-region.tsx), E5 (vùng bị chạm: src/app/api/v1/company-layer/pending-projects/[id]/link/route.ts), E6 (vùng bị chạm: src/components/candidate/data-region.tsx), E7 (vùng bị chạm: src/components/candidate/data-region.tsx), E8 (vùng bị chạm: src/components/candidate/data-region.tsx), E9 (lệnh trùng một suite chung — suite luôn chạy), E10 (vùng bị chạm: src/app/(app)/inventory-view.test.ts), E11 (vùng bị chạm: src/components/candidate/data-region.tsx), E12 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E14 (vùng bị chạm: src/components/candidate/data-region.tsx), E15 (vùng bị chạm: ontology/labels.yaml)
