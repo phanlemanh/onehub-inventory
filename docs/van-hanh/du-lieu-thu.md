@@ -289,14 +289,14 @@ Lệnh không cần thêm gì: người và hàng để thử đã có sẵn.
   - hồ sơ một hàng › «…» › Xoá căn;
   - Liên hệ › «…» của một dòng › Xoá tên và số.
 - **Thử:**
-  - xoá một hàng «Ngừng hẳn». Căn đã bán, hay đã gửi cho khách trong một link, thì sản phẩm không cho xoá;
-  - xoá tên và số của một liên hệ mẫu.
+  - xoá một căn vừa tự thêm, như ở mục 5. Căn đã bán, hay đã gửi cho khách trong một link, thì sản phẩm không cho xoá;
+  - xoá tên và số của một liên hệ vừa tự thêm.
 - **Kỳ vọng:**
   - hàng đã xoá không còn ở Bảng hàng;
   - liên hệ đã xoá không còn tên, không còn số;
   - chủ nhà của căn ấy hiện là đã gỡ.
-- **Lưu ý:** việc này xoá thật trên sàn mẫu và không lấy lại được. Dòng đã xoá vẫn được tính là «đã có», nên chạy lại
-  `make du-lieu-thu` không dựng lại nó. Muốn giữ nguyên người mẫu thì xoá một liên hệ vừa tự thêm.
+- **Lưu ý:** việc này xoá thật trên sàn mẫu và không lấy lại được. Đừng xoá căn mẫu: lệnh nạp không thấy căn đã xoá, nên
+  lần chạy `make du-lieu-thu` kế tiếp dừng với lỗi trùng mã.
 
 ### 15. Trạng thái rỗng, đang tải, lỗi
 
