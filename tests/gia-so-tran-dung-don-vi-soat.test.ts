@@ -213,15 +213,42 @@ describe("every word of the tables in every way to type it", () => {
   it("a tax or a fee that opens the header, or stands after «tiền» or «tính», is one too (AC-5)", () => {
     const heads =
       "Thuế|Phí|Thuế trước bạ|Phí trước bạ|Lệ phí trước bạ|Phí công chứng|Thuế TNCN|Phí sang tên|Phí môi giới|VAT|" +
-      "Tiền VAT|Số tiền VAT|Tiền lệ phí|Giá lệ phí trước bạ|Giá tính thuế|Giá chịu thuế|Kinh phí bảo trì|Tax|Fees";
+      "Tiền VAT|Số tiền VAT|Tiền lệ phí|Giá lệ phí trước bạ|Giá tính thuế|Giá chịu thuế|Kinh phí bảo trì|Tax|Fees|" +
+      "Tổng phí sang tên|Tổng thuế phí phải nộp|Mức phí quản lý|Chi phí sang tên|Khoản thuế phí|Toàn bộ thuế phí|" +
+      "Dự kiến thuế phí|Các khoản phí|Maintenance fee|Transfer tax|Agency fee";
     for (const head of heads.split("|"))
       for (const typed of [head, head.toUpperCase(), `${head} (triệu)`, `${head} (nghìn đồng)`])
         for (const cell of ["2", FULL, "232.500.000", "4.650.000.000"])
           expect.soft(read(typed, cell), `a tax read as the price: ${typed} | ${cell}`).toBe("hỏi");
-    for (const typed of ["Giá VAT", "Giá gồm VAT", "VAT đã gồm trong giá", "Giá bán, thuế phí"])
-      expect
-        .soft(read(typed, "4.650.000.000"), `price asked beside its tax: ${typed}`)
-        .toBe("4.65ty");
+  });
+
+  it("a price that says who pays the tax, or whether it is counted in, reads as before (AC-7)", () => {
+    const nouns = ["Giá", "Giá bán", "Giá chốt", "Tổng giá", "Thành tiền"];
+    const says =
+      "bên mua chịu|, khách chịu|(bên bán chịu|chưa tính|đã tính|không tính|chưa bao gồm|không chịu|chưa cộng|+|,|gồm";
+    const others =
+      "Giá VAT|VAT đã gồm trong giá|Giá bán chịu thuế GTGT|Giá chưa tính các khoản thuế phí|Tổng (thuế phí bên mua chịu)|" +
+      "Tổng đã gồm VAT|Tổng gồm thuế phí|Total price, transfer tax excluded|Total incl. tax";
+    const prices = [
+      ...nouns.flatMap((noun) =>
+        says
+          .split("|")
+          .flatMap((say) =>
+            ["thuế", "phí", "thuế phí", "phí sang tên"].map((tax) => `${noun} ${say} ${tax}`),
+          ),
+      ),
+      ...others.split("|"),
+    ];
+    for (const price of prices)
+      for (const typed of [price, price.toUpperCase(), `${price} (đồng)`])
+        for (const [cell, want] of [
+          ["232.500.000", "232.5tr"],
+          ["4.650.000.000", "4.65ty"],
+          ["75 triệu", "75tr"],
+        ] as const)
+          expect
+            .soft(read(typed, cell), `price asked beside its tax: ${typed} | ${cell}`)
+            .toBe(want);
   });
 
   it("a sign of times before the thousand says nothing more (AC-2)", () => {

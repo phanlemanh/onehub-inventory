@@ -121,8 +121,12 @@ else
   red "E1b · «lô K» is no name" "$HEAD" 'if (isName) return "strange";' '' 'AC-7 broken: Giá lô K | 232.500.000' "$R"
   red "E1e · «trước» of «trước bạ» taken for a tax out of the price" "$HEAD" ' || !after.slice(inOrOut).every(isClosing)' '' \
     'a tax read as the price: Giá thuế trước bạ | 232.500.000' "$R"
-  red "E1e · a fee that opens the header read as the price" "$HEAD" 'if (i === 0) return !hasPriceAfter(i);' '' \
+  red "E1e · a fee that opens the header read as the price" "$HEAD" 'if (isAtHead) return !hasPriceAfter(i);' '' \
     'a tax read as the price: Phí công chứng | 232.500.000' "$R"
+  red "E1e · «bên mua chịu thuế» taken for a tax" "$HEAD" ' && /^giá$/.test(words[i - 2]?.text ?? "")' '' \
+    'price asked beside its tax: Giá bên mua chịu thuế | 232.500.000' "$R"
+  red "E1e · «Giá + thuế» taken for a tax" "$HEAD" 'if (!isTight(w.gap)) return false;' '' \
+    'price asked beside its tax: Giá + thuế | 232.500.000' "$R"
   red "E1b · the sign of times taken for a word" "$HEAD" '.replace(TIMES, "")' '' 'times taken for a word: Giá bán (x 1.000 đồng)' "$R"
   red "E1b · «1.000» before any word is a thousand" "$HEAD" 'return isBracketed || isLast ? "maybe-thousand" : "strange";' \
     'return "thousand";' 'multiplied by a name: Giá (1.000 căn)' "$R"

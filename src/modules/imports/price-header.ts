@@ -121,7 +121,7 @@ const PLACES = new Set(
 
 /** A currency, bank notes, a percent: no price in đồng. Any other sign beside the words is ornament. */
 const OTHER_MONEY = /[\p{Sc}%‰\u{1F4B2}\u{1F4B4}-\u{1F4B8}]/u;
-/** «x 1.000 đồng», «*1000»: a sign of times before the thousand says no more than the thousand. In «5 x 1.000» it is a size. */
+/** «x 1.000 đồng», «(*1000)»: a sign of times before the thousand says no more than the thousand. In «5 x 1.000» it is a size. */
 const TIMES = /(?<![\p{L}\p{N}]|\d\s)[x×*]\s?(?=1[.,]?000(?![\d.,]*\d)|nghìn|ngàn|nghin|ngan)/gu;
 
 /** When the price was given: a year, a month, a day. Any other number may be what the prices are counted in. */
@@ -317,6 +317,12 @@ const saysInOrOut = ({ words, table }: HeaderWords) =>
 
 /** «Thuế», «phí» and what they begin; an abbreviation («VAT») after «giá» may be a price, so it needs «tiền» or the head. */
 const TAX_NAME = /(?:^| )(?:thuế|phí|phi)(?: |$)/;
+/** Before a tax or a fee at the head of a column, these only count it: «Tổng phí sang tên», «Transfer tax». */
+const COUNTS_A_FEE = new Set(
+  fold(
+    "tổng cộng mức chi khoản các toàn bộ dự kiến total agency broker brokerage maintenance management service transfer",
+  ).split(" "),
+);
 /**
  * A tax or a fee named as the amount itself: «Giá thuế», «Tiền VAT», «Phí công chứng», «Giá tính thuế». «Giá phí chưa gồm
  * thuế» is a fee, with another tax out of it. «Giá thuế đã gồm (triệu)» is a price: the words of in or out close the header.
@@ -327,10 +333,22 @@ function isTaxAmount({ words, table }: HeaderWords): boolean {
     words.slice(i + 1).some((w) => /^(?:giá|gia)(?: |$)|^price$/.test(w.text));
   const head = words.findIndex((w, i) => {
     if (w.kind !== "tax") return false;
-    if (i === 0) return !hasPriceAfter(i);
+    const isAtHead = words
+      .slice(0, i)
+      .every(
+        (lead, k) =>
+          isTight(words[k + 1]!.gap) &&
+          lead.text.split(" ").every((one) => COUNTS_A_FEE.has(fold(one))),
+      );
+    if (isAtHead) return !hasPriceAfter(i);
+    // «Giá + thuế», «Giá, phí sang tên»: a price, and the tax beside it.
+    if (!isTight(w.gap)) return false;
     const before = words[i - 1]!.text;
     if (/(?:^| )(?:tiền|tien)$/.test(before)) return true;
-    return TAX_NAME.test(w.text) && /(?:^| )(?:giá|gia|tính|chịu)$/.test(before);
+    if (!TAX_NAME.test(w.text)) return false;
+    // «Giá tính thuế» is what the tax is counted on; «Giá bán, bên mua chịu thuế» is a price.
+    const isTaxable = /^(?:tính|chịu)$/.test(before) && /^giá$/.test(words[i - 2]?.text ?? "");
+    return isTaxable || /(?:^| )(?:giá|gia)$/.test(before);
   });
   if (head < 0) return false;
   const after = words.slice(head + 1);
