@@ -87,6 +87,34 @@ Mỗi số một lần chạy. «Cạnh»: sàn đang có một tệp 5.000 mã 
 Bản sửa không chậm hơn bản đã chấm. So với nhánh chính, tự khớp làm ghi cả tệp lâu hơn 25 % ở lượt này; lượt sáng 24/12 trên Mini M6-01 là
 12 %. Chênh giữa hai lượt chưa giải thích được, phải đo lại lúc máy yên.
 
-## Chưa đo
+## Lượt thử trước vòng 5, và một lỗi tốc độ của chính bản sửa
 
-Bảng phá 57 phép, cả bộ bài cơ sở dữ liệu, bộ trình duyệt trên bản sửa; tệp 5.000 dòng khi 5.000 mã bỏ dở đã là căn chờ từ trước.
+Đo đêm 24 rạng 25/12/2026 trên Mini M6-01. Mốc là hàng `bang-hang-du-cot` ở `f5540d765` (nhánh chính `09a07a378` cộng hàng ấy), nên không so
+được với cột «Nhánh chính» ở trên, đo trên Studio.
+
+Lượt thử đầu, ở `3f15b7ae2`, đo cảnh trang này từng ghi là chưa đo: sàn đang có một tệp bỏ dở mà cả 5.000 mã đã là căn chờ. Câu tìm các dòng
+còn chờ ghi so từng cặp mã với căn. Lô cuối của một tệp 5.000 dòng khác mất khoảng 12 giây; gán dự án, xem trước, mở, ghi và hoàn tác một tệp
+nhỏ, làm nối nhau, không xong trong 200 giây. Đã sửa ở `1e8fc0b68`: câu đọc căn theo cả danh sách mã. Một ca đếm số dòng Postgres duyệt giữ
+điều này: 8.002.002 dòng với câu cũ, trần 40.000.
+
+| Ghi đủ 25 lô, trung vị ba lần | Mốc | Trước khi sửa câu | `94a99ae1b` |
+| --- | --- | --- | --- |
+| Một mình | 57,3 giây | 64,6 | 64,7 |
+| Cạnh tệp bỏ dở 5.000 căn chờ | 56,9 | 74,3 | 65,7 |
+| Lô cuối, cạnh tệp ấy | 3,1 | 11,9 | 3,3 |
+
+Phần lâu hơn mốc, 13 % khi một mình và 15 % khi cạnh tệp bỏ dở, là giá của việc khớp ngay khi nạp. Hai cột đầu đo xen kẽ trong một đoạn;
+cột cuối đo sau đó khoảng hai tiếng, cùng máy, máy không làm việc khác.
+
+Mức 25 % đo trên Studio ở mục trước không lặp lại trên Mini M6-01. Ở tệp 5.000 dòng, phần lâu hơn là 7,4 giây khi một mình và 8,8 giây khi cạnh
+tệp bỏ dở.
+
+Bốn cửa cùng hỏi câu ấy, cạnh tệp bỏ dở, đo một lần lúc máy đang chạy việc khác: gán 69 mili giây, xem trước 88, mở 179, ghi lô 342, hoàn
+tác 38; ở mốc là 43, 61, 107, 165 và 42.
+
+Bước kiểm bản đồ sản phẩm của lượt thử thoát 1 trên Mini M6-01: kịch bản ghi cứng thư mục công cụ của Studio nên không tìm thấy tệp. Chạy lại
+ở cùng `94a99ae1b`, trên Studio rồi trên Mini M6-01 với đường dẫn đã sửa, đều thoát 0.
+
+Cùng lượt ở `94a99ae1b`: 57 phép phá đều đỏ đúng câu và cây lành xanh lại, E1–E8 thoát 0 (E3 65 ca), 91 tệp `tests/db` xanh cả 91.
+Trình duyệt, cũng ở `94a99ae1b`, không ca nào đỏ: `make e2e` 2.615 xanh, 2.929 bỏ qua; ba tệp `tests/e2e` của vùng nạp tệp 16 xanh, 24 bỏ
+qua; 12 trên 84 tệp `tests/e2e-db` 93 xanh, 147 bỏ qua. 72 tệp `tests/e2e-db` còn lại chưa chạy, chờ CI khi đẩy nhánh.

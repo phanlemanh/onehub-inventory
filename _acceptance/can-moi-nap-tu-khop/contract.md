@@ -110,6 +110,8 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   Thêm tin bằng tay và sửa dự án trong hồ sơ tin cũng là cửa của việc thứ hai khi nhà ấy còn trống.
   Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa, nên không phải do
   hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
+  Các số ấy là của cảnh có một nhà. Một lần bấm khớp hay nạp danh mục xét mọi căn đang chờ, nên tệp có nhiều nhà như vậy có thể mất một
+  dòng cho mỗi nhà: suy từ mã, chưa đo. Phần rộng hơn này chủ kho chưa được hỏi, trình cùng câu Quản trị sàn ở thẻ sau vòng 5.
 - Hạn chế nhận cùng lối ra vòng 5, chủ kho chọn ngày 24/12, nguyên văn: «Lối 1» (sổ, dòng 68): một mã chỉ có một tin mở. Khi một tệp khác
   cũng chào đúng một mã mà tệp đang nạp còn dòng cho nó, dòng ghi sau không có tin, dù bản xem trước đã hứa. Đo ở
   `evidence/ban-sua-sau-vong-4.md`: có cảnh bản sửa hứa hơn nhánh chính một tin rồi không ghi được tin ấy; số tin trong sàn không ít hơn
