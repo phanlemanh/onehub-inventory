@@ -39,6 +39,8 @@ import { IMPORT_COPY as C } from "@/modules/imports/ui/copy";
 import { LeftOutRows, type LeftOutShown } from "@/modules/imports/ui/import-wizard";
 import { PasteAddDialog } from "@/modules/imports/ui/paste-add-dialog";
 
+import { xlsxOf } from "./fixtures/nhap-excel/xlsx-sinh";
+
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
     observe() {}
@@ -91,11 +93,16 @@ const wrote = (created: number, leftOut?: LeftOutRow[] | null): BatchAnswer => (
 });
 
 type PreviewSent = { headers: string[]; rows: string[][]; choices?: { skipRows?: number[] } };
+/** The columns of a file without a column of codes: the code is composed from these three, on the last of them. */
+const PARTS = ["Toà", "Tầng", "Căn"];
+const PART_TARGETS = ["Unit.buildingName", "Unit.floor", "unitCode"];
 /**
  * A preview of the rows sent: each code makes a waiting unit, one that starts with «CO» is on offer already, one said
  * twice is the first row's that is not left out.
  */
-const previewOf = ({ headers, rows, choices }: PreviewSent) => {
+const previewOf = ({ headers, rows: sent, choices }: PreviewSent) => {
+  const isComposed = headers.join() === PARTS.join();
+  const rows = isComposed ? sent.map((r) => [r.join(".")]) : sent;
   const isListed = (r: string[]) => r[0]!.startsWith("CO");
   const taken = new Set<string>();
   const fates = rows.map((r, i) => {
@@ -110,10 +117,15 @@ const previewOf = ({ headers, rows, choices }: PreviewSent) => {
     columns: headers.map((header, index) => ({
       index,
       header,
-      target: { standard: index === 0 ? "unitCode" : "Listing.listPrice" },
+      target: {
+        standard: isComposed ? PART_TARGETS[index] : index === 0 ? "unitCode" : "Listing.listPrice",
+      },
       mark: "fixed",
-      why: "header-dictionary",
+      why: isComposed && index === 2 ? "composed" : "header-dictionary",
       learnLabel: null,
+      ...(isComposed && index === 2
+        ? { composed: { tower: 0, floor: 1, stack: 2, joiner: "." } }
+        : {}),
     })),
     cells: rows.map((r) =>
       headers.map((_, j) =>
@@ -178,8 +190,8 @@ const lines = () => within(within(list()).getByRole("region")).getAllByRole("lis
 const says = (line: HTMLElement, row: number, code: string, why: string) =>
   expect(line.textContent.replace(/[\s·]+/g, " ").trim()).toBe(`Dòng ${row} ${code} ${why}`);
 
-/** Loads a file of one column of codes and presses the steps on to the apply button, then presses it. */
-async function importFile(list: readonly string[]) {
+/** Shows the import screen and gives it this file. */
+async function chooseFile(name: string, content: BlobPart) {
   render(
     <SessionRoles roles={["ListAgent"]}>
       <ImportWizard />
@@ -187,15 +199,22 @@ async function importFile(list: readonly string[]) {
   );
   await act(async () => {
     fireEvent.change(screen.getByLabelText(C.drop), {
-      target: { files: [new File([`Mã căn\n${list.join("\n")}\n`], "bang.csv")] },
+      target: { files: [new File([content], name)] },
     });
   });
+}
+/** Presses the steps on to the apply button, then presses it: the preview promises this many rows. */
+async function pressOn(create: number) {
   const next = new RegExp(`^${C.next}`);
   await waitFor(() => expect(screen.getByRole("button", { name: next })).toBeTruthy());
   for (let i = 0; i < 3; i += 1)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: next })));
-  const create = new Set(list.filter((c) => c !== "" && !c.startsWith("CO"))).size;
   await act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(create, 0) })));
+}
+/** Imports a file of one column of codes. */
+async function importFile(list: readonly string[]) {
+  await chooseFile("bang.csv", `Mã căn\n${list.join("\n")}\n`);
+  await pressOn(new Set(list.filter((c) => c !== "" && !c.startsWith("CO"))).size);
 }
 const finished = (n: number) =>
   waitFor(() => expect(screen.getByText(`Đã thêm ${n} dòng`)).toBeTruthy());
@@ -219,6 +238,37 @@ describe("(1) the finish screen says each row, its code and its reason", () => {
     await importFile([a!, "", b!, "", ...others]);
     await finished(4);
     says(lines()[0]!, 4, "A-4", LISTED);
+  });
+
+  it("a file with tower, floor and stack and no code: the row says the code composed from the three", async () => {
+    server(() => wrote(2, [{ row: 1, why: "listed" }]));
+    await chooseFile("toa.csv", "Toà,Tầng,Căn\nSA1,05,01\nSA1,05,02\nSA1,06,01\n");
+    await pressOn(3);
+    await finished(2);
+    expect(lines()).toHaveLength(1);
+    says(lines()[0]!, 2, "SA1.05.02", LISTED);
+  });
+
+  it("two sheets joined on the screen: the row is counted across them, and the screen says so", async () => {
+    const { batches } = server(() => wrote(5, [{ row: 4, why: "listed" }]));
+    const sheet = (name: string, own: string[]) => ({
+      name,
+      rows: [["Mã căn"], ...own.map((c) => [c])],
+    });
+    const file = xlsxOf([
+      sheet("Khu A", ["A-1", "A-2", "A-3"]),
+      sheet("Khu B", ["B-1", "B-2", "B-3"]),
+    ]);
+    await chooseFile("hai-trang.xlsx", file as BlobPart);
+    const join = await screen.findByRole("button", { name: "Gộp 2 trang · 6 dòng" });
+    await act(async () => fireEvent.click(join));
+    await pressOn(6);
+    await finished(5);
+    expect(batches[0]!.rows.map((r) => r[0])).toEqual(["A-1", "A-2", "A-3", "B-1", "B-2", "B-3"]);
+    says(lines()[0]!, 5, "B-2", LISTED);
+    expect(list().textContent).toContain(
+      "Số dòng đếm từ dòng ngay dưới tiêu đề qua các trang đã gộp, không tính dòng trống.",
+    );
   });
 
   it("the count and the opening sentence are read out together, the rows are not", async () => {

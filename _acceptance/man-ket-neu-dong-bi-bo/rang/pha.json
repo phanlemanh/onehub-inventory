@@ -341,6 +341,30 @@
   "why": "the count and its sentence are not read out"
  },
  {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "  const read = composedRows(marked.columns, rows);\n",
+    "to": "  const read = rows;\n"
+   }
+  ],
+  "says": "the row says the code composed from the three",
+  "why": "the code of a composed file is read from the stack column alone"
+ },
+ {
+  "eval": "E2",
+  "file": "src/modules/imports/ui/import-wizard.tsx",
+  "edits": [
+   {
+    "from": "joined={(about?.origin.sheets.length ?? 0) > 1}",
+    "to": "joined={false}"
+   }
+  ],
+  "says": "two sheets joined on the screen",
+  "why": "the screen never says the sheets were joined"
+ },
+ {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "edits": [
