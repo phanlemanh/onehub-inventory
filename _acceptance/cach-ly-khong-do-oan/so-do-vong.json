@@ -1,12 +1,17 @@
 {
   "schema": 1,
   "slug": "cach-ly-khong-do-oan",
-  "ghi_luc": "2026-12-24T13:17:17Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-24T14:34:24Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
       "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -27,17 +32,17 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      0,
-      0
+      9,
+      5
     ],
     "thuoc": [
-      1,
-      0
+      4,
+      3
     ],
     "nhat": 1
   },
   "gio_may": {
-    "gio_may": 15.55,
+    "gio_may": 16.83,
     "gio_cho": 1.25,
     "phan_tram_tuan": null
   }
