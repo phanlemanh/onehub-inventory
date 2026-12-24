@@ -937,11 +937,13 @@ export interface SettledPlace {
  * Puts units where they stand without an undone import (row NT-D). A project only imports say becomes the place given:
  * another import's, looked up in the catalog again, or none, and then the match goes with it. A project a person said
  * stays with its match, and beside it only a phân khu that is still the one the imports had said follows the place given.
- * A unit a link moved to the catalog's project is still in the company's one it came through (row DT-11).
+ * A unit a link moved to the catalog's project is still in the company's one it came through (row DT-11). A unit the
+ * `awaited` rows of other imports make their listing on is matched once its row is written, as in lookupManyInCompany.
  */
 export async function settleUnitPlaces(
   c: DbClient,
   settled: readonly SettledPlace[],
+  awaited?: () => Promise<StillToCome>,
 ): Promise<void> {
   if (settled.length === 0) return;
   await c.query(
@@ -971,17 +973,17 @@ export async function settleUnitPlaces(
       ),
     ],
   );
-  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did. As an
-  // assignment does, it leaves a unit waiting while its catalog unit is on offer: a row to come may be promised on it.
+  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did.
   const ids = settled.filter((s) => s.place && s.keys.length > 1).map((s) => s.unit);
-  if (ids.length > 0) await matchPendingIn(c, { ids }, "taken");
+  const promised = ids.length > 0 ? await awaited?.() : undefined;
+  const free = ids.filter((id) => !promised?.waiting.has(id));
+  if (free.length > 0) await matchPendingIn(c, { ids: free }, "second-offer");
 }
 
 /**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
- * the catalog, one the company made, or a new name that becomes one here. A unit whose catalog unit is on offer keeps
- * waiting, also without a listing of its own. A refused choice changes no unit, and a new name for units that are all
- * gone by now makes no project.
+ * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
+ * name for units that are all gone by now makes no project.
  */
 export async function assignPendingUnitProject(
   run: RunAs,
@@ -1000,8 +1002,9 @@ export async function assignPendingUnitProject(
     }
     const project = await resolveProject(c, choice);
     if ("problem" in project) return project;
-    // As a link does: a row still to be written may have been promised a listing on a unit that waits (row can-moi-nap-tu-khop).
-    const { changed, matched, waiting } = await setUnitProject(c, ids, project, { hold: "taken" });
+    const { changed, matched, waiting } = await setUnitProject(c, ids, project, {
+      hold: "second-offer",
+    });
     return { assigned: changed, matched, waiting };
   };
   return pressAgain(() => run(press));

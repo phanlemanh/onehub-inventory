@@ -844,21 +844,6 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
 
-  it("a unit given its project by hand after another one took the catalog unit has its listing all the same", async () => {
-    const o = await start("e3g");
-    await o.load(sheetOf(["LK09-01"], null));
-    await o.close("LK09-01");
-    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
-    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
-    const promised = (await o.preview(file)).createCount;
-    expect(promised).toBe(file.rows.length);
-    const id = await o.open(file);
-    expect((await o.batch(id, file, 0)).status).toBe(200);
-    expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
-    await o.assign(["LK09-01"], "mau-song");
-    await allPromised(o, id, file, promised, upi, 1);
-  }, 120_000);
-
   it("a unit an undo of another import puts in the project again has its listing all the same", async () => {
     const o = await start("e3h_undo");
     // Two imports say one project by two keys: the company's own, and the catalog's of the same name (row DT-5).

@@ -1677,6 +1677,7 @@ async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<vo
         const now = s.place && led.get(ownProjectOf(s.place.project) ?? "");
         return s.place && now ? { ...s, place: { ...s.place, project: now.project } } : s;
       }),
+      () => stillToCome(c, { id: run.id }),
     );
   }
   // An import left half way never remembered anything, so there is nothing of it to forget.
