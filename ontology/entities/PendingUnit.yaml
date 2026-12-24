@@ -42,15 +42,15 @@ rules:
       undone: that row was promised it, and the unit left out waits, until a person presses or the import it waits for
       is undone, which matches it. Reading a file, a preview too, leaves the same units alone. A row promised a listing
       on a unit that waited when the file was opened has it all the same where another unit took the catalog unit since:
-      such a unit is matched only once its row is written, also where an undo puts it in another import's project, and
-      else goes on waiting. Other units that had their project before are matched as the import reads the file, in the
-      order of their codes and not of age. A unit on a project the company made (`pendingSubdivisionId`) is never
-      matched by any of them. A unit with an open listing of its own is not matched to a catalog unit that is on offer
-      already (rule one-open-listing-per-unit of Listing): it keeps its project and goes on waiting. After an import is
-      undone, the unit's project, its source and its match are what they would be had the import never run, whatever
-      listings still stand on the unit: the first import not undone that says a project gives it, a project a person
-      gave stays with its match, and with neither the unit waits without one; only a match whose project stays is
-      neither taken back nor decided again.
+      such a unit is matched only once its row is written, and else goes on waiting. Given its project by hand, or by
+      the undo of another import, it waits for its row only while its catalog unit is on offer. Other units that had
+      their project before are matched as the import reads the file, in the order of their codes and not of age. A unit
+      on a project the company made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open
+      listing of its own is not matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of
+      Listing): it keeps its project and goes on waiting. After an import is undone, the unit's project, its source and
+      its match are what they would be had the import never run, whatever listings still stand on the unit: the first
+      import not undone that says a project gives it, a project a person gave stays with its match, and with neither the
+      unit waits without one; only a match whose project stays is neither taken back nor decided again.
     implemented_in: src/modules/company-config/store.ts
   - id: pending-unit-one-project
     description: >-
