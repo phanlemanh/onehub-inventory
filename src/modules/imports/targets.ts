@@ -280,7 +280,7 @@ const OWNER_WHOLE_GLUED = new Set([...OWNER_WHOLE].map(lettersOf));
 
 // A merged heading that names the owner, matched whole: «Chủ đầu tư» (the developer) and «Ghi chú» also hold «chu».
 const OWNER_HEADING =
-  /^(?:(?:(?:thong ?tin|tt) ?(?:cua ?|ve ?)?)?chu(?: ?(?:ho|dat|cu|moi|dai ?dien))?|(?:chinh|cua|ben) ?chu)$/;
+  /^(?:(?:thong ?tin|tt) ?(?:cua ?|ve ?)?)?chu(?: ?(?:ho|dat|cu|moi|dai ?dien))?$/;
 /** Columns that name a person only under such a heading: «Số» or «ĐT» on its own is a number or an area. */
 const UNDER_OWNER_HEADING = new Set([
   ...OWNER_WHOLE_GLUED,

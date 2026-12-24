@@ -85,6 +85,7 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
   - Tên trường mới đặt ngay lúc nạp, do người gõ hay do Claude gợi ý, chưa ai kiểm: cột không tên chứa số điện thoại vẫn thành trường «Số điện
     thoại chủ nhà» được.
   - Ô gộp phía trên có thêm chữ ngoài tên chủ, như «Chủ đất (cũ)»: cột «Tên», «ĐT» ở dưới vẫn thành trường riêng. Cột «SĐT» ở dưới thì được giữ.
+  - Ô gộp «Chính chủ», «Của chủ», «Bên chủ»: cột «Tên», «ĐT» ở dưới vẫn thành trường riêng. «Chính chủ» thường là loại nguồn hàng, dưới nó hay có «DT».
   - «Thông tin chủ» trên «Email», «CCCD», «Địa chỉ»: các cột ấy vẫn thành trường riêng.
   - Chữ tắt và lỗi gõ («TênCN», «Đthoại», «SĐTNR», «S0ĐT»), chữ cái của bảng chữ khác trông giống chữ Việt.
 - Cột giá có chữ «chủ nhà» viết dính («Giáchủnhà») hôm nay vào sàn thành trường riêng; sau hàng này nó bị bỏ như «Giá chủ nhà» viết đúng (Hỏi-2).

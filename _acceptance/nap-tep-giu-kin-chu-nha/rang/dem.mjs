@@ -17,7 +17,7 @@ const MEASURES = {
     cases: 4,
     old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
   },
-  E5: { file: RULE, cases: 3 },
+  E5: { file: RULE, cases: 4 },
   E6: { file: STORE, cases: 3, config: "vitest.db.config.ts" },
   E7: { file: STORE, cases: 2, config: "vitest.db.config.ts" },
   E8: { file: SCREEN, cases: 5 },

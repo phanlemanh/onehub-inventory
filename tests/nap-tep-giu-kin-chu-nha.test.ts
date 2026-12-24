@@ -262,9 +262,9 @@ describe("E5 · a column under a merged heading that names the owner", () => {
   const pairs = (uppers: readonly string[], lowers: readonly string[]) =>
     uppers.flatMap((u) => lowers.map((l) => under(u, l)));
 
-  it("E5 · 19 headings of the owner over 12 columns: every column is dropped", () => {
+  it("E5 · 15 headings of the owner over 12 columns: every column is dropped", () => {
     const headers = pairs(WRITTEN.tangTrenChu, WRITTEN.cotDuoiChu);
-    expect([headers.length, headers[0]]).toEqual([228, "Chủ · Tên"]);
+    expect([headers.length, headers[0]]).toEqual([180, "Chủ · Tên"]);
     expect(missedBy(isOwnerHeader, headers)).toEqual([]);
     expect(placed("Thông tin chủ · Họ tên", NAMES)).toEqual(DROPPED);
   });
@@ -275,6 +275,11 @@ describe("E5 · a column under a merged heading that names the owner", () => {
     const headers = pairs(PLAIN.tangTren, PLAIN.cotDuoi);
     expect(headers).toHaveLength(196);
     expect(headers.filter((h) => isOwnerHeader(h) !== oldRule(h))).toEqual([]);
+  });
+
+  it("E5 · an area under «Chính chủ», the kind of source, keeps its place", () => {
+    const area = under("Chính chủ", "DT");
+    expect([area, isOwnerHeader(area)]).toEqual(["Chính chủ · DT", false]);
   });
 
   it("E5 · red: the rule of before makes a field of it, and «chu» anywhere drops «Ghi chú · Tên»", () => {
