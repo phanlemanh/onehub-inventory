@@ -392,8 +392,8 @@ const DIFFERENCES: Difference[] = [
   },
   {
     kind: "hàm thành đặc quyền",
-    sql: "alter function app.current_company_id() security definer",
-    names: ["ham app.current_company_id()"],
+    sql: "alter function app.allowed(text) security definer",
+    names: ["ham app.allowed(text)"],
   },
   {
     kind: "đổi search_path của hàm",
@@ -660,12 +660,19 @@ describe("database level (E6)", () => {
       ).toEqual([0, 0]);
     });
 
-    it("a role anon made between the two builds changes how privileges are written, not what they are", async () => {
+    it("a role anon made between the two builds is no difference, nor is a list its revoke writes out", async () => {
       await query(at, "postgres", "create database cach_ly_truoc");
       migrate(at, "cach_ly_truoc");
       await query(at, "postgres", "create role anon nologin");
       await query(at, "postgres", "create database cach_ly_sau");
       migrate(at, "cach_ly_sau");
+      expect(guard(at, "so_mau", "cach_ly_truoc", "cach_ly_sau")).toEqual(same);
+
+      // Today every table and function of the migrations has a written list already. On one that has none, the revoke
+      // from anon writes the built-in default out: other words, the same privileges.
+      for (const db of ["cach_ly_truoc", "cach_ly_sau"])
+        await query(at, db, "create table public.bang_moi (id int)");
+      await query(at, "cach_ly_sau", "revoke all on public.bang_moi from anon");
       const written = async (db: string) =>
         (
           await query<{ dong: string }>(
