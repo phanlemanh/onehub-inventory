@@ -9,6 +9,7 @@ const ROOT = process.cwd();
 const RUNS = join(ROOT, ".acceptance-runs/go-postgres-kem-volume");
 mkdirSync(RUNS, { recursive: true });
 const dir = mkdtempSync(join(RUNS, "diff-"));
+process.once("uncaughtException", (e) => { console.error(`pha-diff: không đo được: ${e.message}`); process.exit(2); });
 process.once("exit", () => rmSync(dir, { recursive: true, force: true }));
 for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) process.once(signal, () => process.exit(code));
 const stop = (text, code = 1) => { console.error(`pha-diff: ${text}`); process.exit(code); };
@@ -56,6 +57,7 @@ const cases = [
   ["7 cặp dòng, cần đúng 6", listedCommit("db/scripts/ci-thu.sh", "trap don EXIT", "trap don EXIT -v")],
   ["dòng đổi nhiều hơn -v", listedCommit("db/scripts/ci-thu.sh", `${REMOVE} "$ten"`, `${REMOVE} "$ten" "$khac"`)],
   ["số expect( giảm", listedCommit("tests/ci-db-chia-phan.test.ts", /^ +expect\(broken\)\.not\.toBe\(source\(\)\);\n/m, "")],
+  ["dòng cũ mất hoặc đổi nhiều hơn -v", listedCommit("tests/ci-db-chia-phan.test.ts", ".toBe(`rm -f -v ${PG2}`)", '.toContain("rm")')],
   ["thêm lệnh xoá ổ", listedCommit("tools/deploy/thu-ban-dung.sh", "trap cleanup EXIT", "docker volume prune -f\ntrap cleanup EXIT")],
   ["tệp ngoài danh sách", listedCommit("db/scripts/ci-db.sh", /$/, "\n# x\n")],
   ["commit không khai", () => { edit("mk/db.mk", "Never holds real data.", "Never holds real data. x"); commit(); }],

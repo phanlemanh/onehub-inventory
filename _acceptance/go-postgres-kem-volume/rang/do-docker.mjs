@@ -20,8 +20,9 @@ const made = { boxes: new Set(), volumes: new Set(), dirs: new Set() };
 class Fault extends Error {}
 const fail = (text) => { throw new Fault(text); };
 const say = (text) => console.log(`go-vol: ${text}`);
+// Each command has a time limit: a signal is only heard between two commands, so none may hang.
 const run = (cmd, args, opts = {}) => {
-  const r = spawnSync(cmd, args, { encoding: "utf8", ...opts });
+  const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 60_000, ...opts });
   return { code: r.status, out: (r.stdout ?? "").trim(), text: `${r.stdout ?? ""}${r.stderr ?? ""}${r.error ?? ""}`.trim() };
 };
 const docker = (...args) => {
@@ -29,10 +30,16 @@ const docker = (...args) => {
   return r.code === 0 ? r.out : fail(`docker ${args.join(" ")} thoát ${r.code}: ${r.text}`);
 };
 
-// Whatever the outcome, what this run made goes, by exact name, and nothing else.
+// Whatever the outcome, what this run made goes, by exact name, and nothing else. What cannot be removed is named.
 function clean() {
-  for (const box of made.boxes) run("docker", ["rm", "-f", "-v", box]);
-  for (const volume of made.volumes) run("docker", ["volume", "rm", volume]);
+  const drop = (name, ...args) => {
+    const r = run("docker", args);
+    if (r.code === 0 || /no such (container|volume)/i.test(r.text)) return;
+    console.error(`go-vol: HONG: còn sót ${name}: ${r.text}`);
+    process.exitCode ||= 1;
+  };
+  for (const box of made.boxes) drop(box, "rm", "-f", "-v", box);
+  for (const volume of made.volumes) drop(volume, "volume", "rm", volume);
   for (const dir of made.dirs) rmSync(dir, { recursive: true, force: true });
 }
 process.once("exit", clean);
@@ -171,20 +178,21 @@ async function e2() {
   say(`db-down khi không có container: cả hai thoát ${now.again}`);
 }
 
-/** The marker inside the named volume, read through another container; the fault when the volume is gone. */
-function readMarker() {
-  if (!volumeLeft(NAMED)) fail("HONG: ổ có tên không còn");
+/** The marker inside a named volume, read through another container; the fault when the volume is gone. */
+function readMarker(named) {
+  if (!volumeLeft(named)) fail("HONG: ổ có tên không còn");
   const reader = `${LANE}-doc`;
   made.boxes.add(reader);
-  return docker("run", "--rm", "--pull", "never", "--name", reader, "-v", `${NAMED}:/dau:ro`, "--entrypoint", "cat", IMAGE, "/dau/dau.txt");
+  return docker("run", "--rm", "--pull", "never", "--name", reader, "-v", `${named}:/dau:ro`, "--entrypoint", "cat", IMAGE, "/dau/dau.txt");
 }
 
-function e3() {
+/** One lane container with an anonymous volume and the named one, removed by make db-down. Gives the marker. */
+function downWithNamed(named) {
   const mark = `dau-${LANE}`;
   made.boxes.add(LANE_BOX);
-  made.volumes.add(NAMED);
-  docker("volume", "create", NAMED);
-  docker("run", "-d", "--pull", "never", "--name", LANE_BOX, "-v", `${NAMED}:/dau`, "--entrypoint", "sh", IMAGE, "-c", `echo ${mark} > /dau/dau.txt; exec sleep 300`);
+  made.volumes.add(named);
+  docker("volume", "create", named);
+  docker("run", "-d", "--pull", "never", "--name", LANE_BOX, "-v", `${named}:/dau`, "--entrypoint", "sh", IMAGE, "-c", `echo ${mark} > /dau/dau.txt; exec sleep 300`);
   const volume = anonymousVolume(LANE_BOX);
   for (let i = 0; run("docker", ["exec", LANE_BOX, "test", "-s", "/dau/dau.txt"]).code !== 0; i++) {
     if (i === 50) fail("tệp dấu không ghi được");
@@ -194,14 +202,22 @@ function e3() {
   if (down.code !== 0) fail(`make db-down thoát ${down.code}: ${down.text}`);
   if (!boxGone(LANE_BOX)) fail(`${LANE_BOX} còn sau make db-down`);
   if (volumeLeft(volume)) fail(`ổ ẩn danh ${short(volume)} còn`);
+  return mark;
+}
+
+function e3() {
+  const mark = downWithNamed(NAMED);
   say("ổ ẩn danh mất");
-  const read = readMarker();
+  const read = readMarker(NAMED);
   if (read !== mark) fail(`dấu lệch: «${read}», cần «${mark}»`);
   say("ổ có tên còn, dấu khớp");
 
-  docker("volume", "rm", NAMED);
+  // The red side: the same check on a run of its own, whose named volume is gone.
+  const gone = `${NAMED}-rieng`;
+  downWithNamed(gone);
+  docker("volume", "rm", gone);
   let said = "";
-  try { readMarker(); } catch (e) { said = e.message; }
+  try { readMarker(gone); } catch (e) { said = e.message; }
   if (said !== "HONG: ổ có tên không còn") fail(`chiều đỏ không đỏ: «${said}»`);
   say("chiều đỏ: xoá ổ có tên thì báo «HONG: ổ có tên không còn»");
 }

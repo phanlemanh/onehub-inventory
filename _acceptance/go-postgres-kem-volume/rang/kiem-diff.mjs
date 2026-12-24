@@ -1,11 +1,13 @@
 // E6 (AC-5): the code commits of this record only add -v at six places, and weaken nothing.
 // Usage: node kiem-diff.mjs [--root <checkout>] [--ds <list>]. The commits are listed in rang/commit-ma.txt, and each is read
-// against its own parent, so a later row that edits the same files never turns this red. Exit 1 with one line per fault.
+// against its own parent, so a later row that edits the same files never turns this red. Exit 1 with one line per fault,
+// 2 when git itself fails, which says nothing about the code.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { KNOWN_SITES } from "../../../tests/support/lenh-go-container.ts";
 
+process.once("uncaughtException", (e) => { console.error(`diff: không đo được: ${e.message}`); process.exit(2); });
 const option = (name) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : undefined; };
 const cwd = option("--root") ?? process.cwd();
 const git = (...a) => execFileSync("git", ["-c", "color.ui=false", "-c", "core.quotepath=false", ...a], { cwd, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
@@ -16,7 +18,7 @@ const CODE = KNOWN_SITES.map((s) => s.file);
 const OLD_TEST = "tests/ci-db-chia-phan.test.ts";
 const OTHERS = ["tests/go-postgres-kem-volume.test.ts", "tests/support/lenh-go-container.ts", "docs/superpowers/plans/2026-12-24-go-postgres-kem-volume.md"];
 const outside = (f) => !f.startsWith("_acceptance/") && !f.startsWith("wiki/");
-const BANNED = /docker volume (rm|prune)/;
+const BANNED = /\bdocker\s+(volume\s+(rm|remove|prune)|(system|container)\s+prune)|["']volume["'],\s*["'](rm|remove|prune)["']/;
 
 const errors = [];
 const list = option("--ds") ?? join(cwd, "_acceptance/go-postgres-kem-volume/rang/commit-ma.txt");
@@ -41,6 +43,13 @@ for (const sha of listed) {
       });
     }
     if (f === OLD_TEST) {
+      // A line of the old test may only gain the flag: each one taken out comes back the same but for -v.
+      const back = added.map((l) => l.replace(/ -v\b/, ""));
+      for (const l of removed) {
+        const i = back.indexOf(l);
+        if (i === -1) errors.push(`${s} ${f}: dòng cũ mất hoặc đổi nhiều hơn -v «${l.trim()}»`);
+        else back.splice(i, 1);
+      }
       const count = (rev, re) => (git("show", `${rev}:${f}`).match(re) ?? []).length;
       for (const [name, re] of [["it(", /\bit(\.each)?\(/g], ["expect(", /\bexpect\(/g]]) {
         const [before, after] = [count(`${sha}^`, re), count(sha, re)];
