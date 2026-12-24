@@ -123,30 +123,36 @@ describe("the projects the company made", () => {
     );
   });
 
-  it("a long catalog name gives way, never the words that tell it from another of its name", async () => {
-    const long = { subdivisionKey: "vnre-4", name: "[MAU] Khu Đô Thị Mới Ven Sông Phía Nam" };
-    const short = { subdivisionKey: "vnre-5", name: "[MAU] Hồ Đôi", hint: "[MAU] Chủ Hai" };
-    vi.stubGlobal("fetch", async () =>
-      Response.json({
-        pendingProjects: [
-          { ...LISTED[2]!, id: "own-4", linkedTo: { ...long, hint: "[MAU] Chủ Bốn" } },
-          { ...LISTED[2]!, id: "own-5", linkedTo: short },
-          { ...LISTED[2]!, id: "own-6", linkedTo: long },
-        ],
-      }),
-    );
-    await open();
-    const tells = [...document.querySelectorAll('[data-slot="linked-tell"]')];
-    expect(
-      tells.map((x) => x.textContent),
-      "the words that tell two projects apart are cut",
-    ).toEqual(["· [MAU] Chủ Bốn"]);
-    expect(tells[0]!.closest("tr")!.dataset["rowId"]).toBe("own-4");
-    // The name alone is what may be cut, and it reads whole on hover.
-    expect(tells[0]!.closest("td")!.querySelector(`[title="${long.name}"]`)).not.toBeNull();
-    expect(cells("own-5")).toContain("[MAU] Hồ Đôi · [MAU] Chủ Hai");
-    expect(cells("own-6")).toContain(long.name);
-  });
+  // The two axes that decide the cell, written ahead: the length of the name and of the words that tell it apart.
+  const NAMES = { short: "[MAU] Hồ Đôi", long: "[MAU] Khu Đô Thị Mới Ven Sông Phía Nam" };
+  const TELLING = {
+    none: undefined,
+    short: "[MAU] Chủ Bốn",
+    long: "[MAU] Công ty Cổ phần Đầu tư và Phát triển Đô thị Hai",
+  };
+  const PAIRS = (["short", "long"] as const).flatMap((n) =>
+    (["none", "short", "long"] as const).map((t) => [n, t] as const),
+  );
+  it.each(PAIRS)(
+    "a linked project with a %s name and %s telling words reads whole, beside any other",
+    async (n, t) => {
+      const [name, hint] = [NAMES[n], TELLING[t]];
+      const beside = { subdivisionKey: "vnre-5", name: NAMES.long, hint: TELLING.short };
+      const linkedTo = { subdivisionKey: "vnre-4", name, ...(hint ? { hint } : {}) };
+      vi.stubGlobal("fetch", async () =>
+        Response.json({
+          pendingProjects: [
+            { ...LISTED[2]!, id: "own-4", linkedTo },
+            { ...LISTED[2]!, id: "own-5", linkedTo: beside },
+          ],
+        }),
+      );
+      await open();
+      // One text in one cell, so its filter and its order read it whole; what shows of it is measured in a browser (E7).
+      expect(cells("own-4")).toContain([name, hint].filter(Boolean).join(" · "));
+      expect(cells("own-5")).toContain(`${NAMES.long} · ${TELLING.short}`);
+    },
+  );
 
   it("a role without the right reads the list and has no button", async () => {
     await open("BuyerAgent");

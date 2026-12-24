@@ -55,7 +55,10 @@ case "${1:-}" in
     group "tell two projects apart" vt "$UT"
     group "tell two projects apart" vt "$OT"
     ;;
-  E7) browser 2 "AC-4 · pick a VNRE project" 360 1440 ;;
+  E7)
+    browser 2 "AC-4 · pick a VNRE project" 360 1440
+    browser 8 "AC-4 · the words that tell two projects apart are whole" 360 414 1024 1440
+    ;;
   E8) group "AC-5 · link once" vdb "$DBT" ;;
   E9) browser 2 "AC-5 AC-7 · link and take back" 360 1440 ;;
   E10) group "AC-6 · the company's own name" vdb "$DBT" ;;

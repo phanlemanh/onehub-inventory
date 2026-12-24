@@ -15,6 +15,7 @@ import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageHeader } from "@/components/templates/page-header";
 import { EMPTY } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 import { label } from "../index";
 import type { CompanyLayer, LayerPendingProject } from "../layer-types";
@@ -31,27 +32,18 @@ const catalogName = (p: { name: string; hint?: string }): string =>
   [p.name, p.hint].filter(Boolean).join(" · ");
 
 /**
- * The reading length of the catalog column: at the text kind's 16 characters two catalog projects of one name are cut
- * before the words that tell them apart. 32 holds a short name with its ward or its builder; the company's own name takes
- * the room that is left.
+ * The reading length of the catalog column: 32 characters hold a short name with its ward or its builder; the company's
+ * own name takes the room that is left.
  */
 const LINKED_READING_CH = 32;
-/** The least a cut name keeps beside its telling words. */
-const NAME_KEPT_CH = 8;
-
 /**
- * The cell of a linked project: one text while it fits the column. A longer one splits, so its name gives way and the
- * words that tell it from another of its name stay whole. The column is as wide as the names it holds, so a name shorter
- * than its telling words stays one text, which reads whole on hover.
+ * A longer text goes on over more lines instead of being cut: two projects of one name read apart only in its last words.
+ * The grid measures each row it draws, so a row of two lines keeps its place; the value of the cell stays the whole text,
+ * for its filter and its order.
  */
-function linkedCell(p: { name: string; hint?: string }): { text: string; tell: string | null } {
-  const whole = catalogName(p);
-  const splits =
-    p.hint !== undefined &&
-    whole.length > LINKED_READING_CH &&
-    p.name.length >= p.hint.length + NAME_KEPT_CH;
-  return splits ? { text: p.name, tell: p.hint! } : { text: whole, tell: null };
-}
+const CATALOG_WRAPS =
+  "[&_td[data-col-id='custom.catalog']_[data-slot=truncated-text]]:break-words " +
+  "[&_td[data-col-id='custom.catalog']_[data-slot=truncated-text]]:whitespace-normal";
 
 /** What the server answered to a press: its numbers, or the sentence to show and where. */
 type Answer<T> =
@@ -221,12 +213,6 @@ function UnlinkDialog({ project, onClose }: DialogProps) {
   );
 }
 
-/** The telling words of a split name, after it in its cell. One function for every draw: the grid builds its columns on it. */
-const tellMark = (row: GridRow, field: string) =>
-  field === "custom.catalog" && row["custom.tell"] ? (
-    <span data-slot="linked-tell" className="shrink-0">{`· ${String(row["custom.tell"])}`}</span>
-  ) : null;
-
 /** One project on a phone, in two lines: its name and its units, then where it is linked. */
 const PHONE_LIST: RegionPhoneList<GridRow> = {
   label: (row) => String(row["PendingSubdivision.name"]),
@@ -237,9 +223,7 @@ const PHONE_LIST: RegionPhoneList<GridRow> = {
         <span className="shrink-0 tabular-nums">{`${String(row["custom.units"])} ${unitWord()}`}</span>
       </span>
       <span className="min-w-0 break-words text-muted-foreground">
-        {row["custom.tell"]
-          ? catalogName({ name: String(row["custom.catalog"]), hint: String(row["custom.tell"]) })
-          : String(row["custom.catalog"] ?? EMPTY)}
+        {String(row["custom.catalog"] ?? EMPTY)}
       </span>
     </span>
   ),
@@ -280,16 +264,16 @@ export function PendingProjectsPart({
   const all = load.kind === "ready" && forced !== "empty" ? load.projects : [];
   const projects = forced === "partial" ? all.slice(0, Math.ceil(all.length / 2)) : all;
   const status: RegionStatus = forced && forced !== "empty" ? forced : load.kind;
-  const rows: GridRow[] = projects.map((p) => {
-    const linked = p.linkedTo && linkedCell(p.linkedTo);
-    return {
-      id: p.id,
-      "PendingSubdivision.name": p.name,
-      "custom.units": p.units,
-      "custom.catalog": linked ? linked.text : p.sameNameInCatalog ? C.sameName : null,
-      "custom.tell": linked?.tell ?? null,
-    };
-  });
+  const rows: GridRow[] = projects.map((p) => ({
+    id: p.id,
+    "PendingSubdivision.name": p.name,
+    "custom.units": p.units,
+    "custom.catalog": p.linkedTo
+      ? catalogName(p.linkedTo)
+      : p.sameNameInCatalog
+        ? C.sameName
+        : null,
+  }));
   const actions = (row: GridRow): RecordAction[] => {
     const linked = projects.find((p) => p.id === row.id)?.linkedTo !== undefined;
     return [
@@ -304,7 +288,11 @@ export function PendingProjectsPart({
   const Dialog = opened?.linkedTo ? UnlinkDialog : LinkDialog;
 
   return (
-    <div className="flex flex-col gap-4" data-part="pending-projects" data-state={load.kind}>
+    <div
+      className={cn("flex flex-col gap-4", CATALOG_WRAPS)}
+      data-part="pending-projects"
+      data-state={load.kind}
+    >
       <PageHeader title={label("Settings")} />
       <p className="text-sm text-muted-foreground">{C.why(u)}</p>
       <DataRegion
@@ -327,7 +315,6 @@ export function PendingProjectsPart({
         emptyWhy={C.empty}
         rowActions={(row) => ({ actions: actions(row), mine: true })}
         directActions={[C.link.open, C.unlink.open]}
-        cellMark={tellMark}
         phoneList={PHONE_LIST}
         resizeName="pending-projects"
       />

@@ -1,13 +1,13 @@
 ---
 schema_version: 2
 feature_slug: danh-muc-du-an-vnre
-verdict: REJECT
-failed_evals: [E16]
+verdict: PENDING-JUDGMENT
+failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 5d805d4e61218bcdf384f862be521b51d3db0b18
+verified_commit: ca3152a3b3f5f88dbf1ba63df49c1e1869310985
 human_signoff:
 ---
 
@@ -15,12 +15,14 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
+còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
 | E1 | AC-1 | test | PASS |
 | E2 | AC-1 | test | PASS |
 | E3 | AC-2 | test | PASS |
-| E4 | AC-2 | test | PASS |
+| E4 | AC-2 | test | PASS (mang từ vòng 1) |
 | E5 | AC-3 | test | PASS |
 | E6 | AC-4 | test | PASS |
 | E7 | AC-4 | script | PASS |
@@ -32,7 +34,7 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 | E13 | AC-8 | test | PASS |
 | E14 | AC-9 | test | PASS |
 | E15 | AC-9 | test | PASS |
-| E16 | AC-4 | ui-check | FAIL |
+| E16 | AC-4 | ui-check | PASS |
 | E17 | AC-9 | script | PASS |
 | E18 | AC-9 | script | PASS |
 | E19 | AC-9 | script | PASS |
@@ -43,278 +45,256 @@ lệnh eval chạy với môi trường của phiên chấm — kho chưa khai f
 ## Evidence
 
 - eval: E1
-  run_id: minted-danh-muc-du-an-vnre-E1-r1
+  run_id: minted-danh-muc-du-an-vnre-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    Duration  1.10s (transform 67%, import 23%, tests 10%)
+    Duration  3.46s (transform 62%, import 28%, tests 10%)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-danh-muc-du-an-vnre-E2-r1
+  run_id: r2-l2-1-20261224015136
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E3
-  run_id: minted-danh-muc-du-an-vnre-E3-r1
+  run_id: r2-l3-1-20261224015136
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E4
   run_id: minted-danh-muc-du-an-vnre-E4-r1
   exit_code: 0
-  baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
   verified_at: 2026-12-23T22:17:25Z
+  carried_from_round: 1
   output: |
-    Duration  21.84s (tests 97%, import 1%, transform 1%)
-    __EXIT=0
+    carry-forward từ round 1 — delta không chạm paths của eval
 
 - eval: E5
-  run_id: r1-l5-1-20261223221725
+  run_id: minted-danh-muc-du-an-vnre-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E6
-  run_id: minted-danh-muc-du-an-vnre-E6-r1
+  run_id: minted-danh-muc-du-an-vnre-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    Duration  1.62s (import 37%, transform 31%, environment 25%, tests 7%)
+    Duration  2.61s (transform 73%, import 26%)
     __EXIT=0
 
 - eval: E7
-  run_id: minted-danh-muc-du-an-vnre-E7-r1
+  run_id: minted-danh-muc-du-an-vnre-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E8
-  run_id: minted-danh-muc-du-an-vnre-E8-r1
+  run_id: minted-danh-muc-du-an-vnre-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E9
-  run_id: minted-danh-muc-du-an-vnre-E9-r1
+  run_id: r2-l8-1-20261224015136
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E10
-  run_id: minted-danh-muc-du-an-vnre-E10-r1
+  run_id: minted-danh-muc-du-an-vnre-E10-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E11
-  run_id: bokqyqm4g
+  run_id: minted-danh-muc-du-an-vnre-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E12
-  run_id: r1-l12-1-20261223221725
+  run_id: minted-danh-muc-du-an-vnre-E12-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E13
-  run_id: minted-danh-muc-du-an-vnre-E13-r1
+  run_id: minted-danh-muc-du-an-vnre-E13-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E14
-  run_id: r1-l14-1-20261223221725
+  run_id: minted-danh-muc-du-an-vnre-E14-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E15
-  run_id: minted-danh-muc-du-an-vnre-E15-r1
+  run_id: minted-danh-muc-du-an-vnre-E15-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E16
-  run_id: 20261223221725
-  exit_code: 1
+  run_id: minted-danh-muc-du-an-vnre-E16-r2
+  exit_code: 0
   baseline: n-a
   verifier: config:executors.ui-check
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   screenshot: evidence/E16-step1.png
   observed: |
-    Da mo tung anh.
-    step1 (danh sach 1440 sang): Cai dat > Du an cho khop, menu co muc rieng duoi 'Can cho khop'; 3 dong: Khu Dat Cu... 3 can '—', Khu Hoa Nang 2 '—', Vuon Sen 1 'Co trong danh muc'; 3 nut 'Noi danh muc'.
-    step2 (1440 toi): cung noi dung, nen toi, doc ro.
-    step3 (360 sang): danh sach the; ten dai xuong 3 dong, khong de len so can; nut sat mep phai.
-    step4 (360 toi): nhu step3, nen toi.
-    step5 (hop noi 1440 sang): hop 'Noi danh muc', cau '3 can cua ... se chuyen', o 'Du an' trong, Thoi/Luu.
-    step6 (1440 toi): nhu step5, nen toi.
-    step7 (hop noi 360 sang): hop vua man, nut Luu/Thoi xep doc.
-    step8 (360 toi): nhu step7, nen toi.
-    step9 (da noi 1440 sang): dong 1 co nut 'Go noi', o danh muc bi cat '[MAU] Ho Doi · [MAU] Ph...'; thong bao 'Da noi. 3 can chuyen sang [MAU] Ho Doi · [MAU] Phuong Ho · [MAU] Chu Hai.' (MAU THUAN Expected o phan 'noi voi dau' tren luoi).
-    step10 (1440 toi): cung loi cat chu nhu step9.
-    step11 (da noi 360 sang): dong 1 hien du '[MAU] Ho Doi · [MAU] Phuong Ho · [MAU] Chu Hai', nut 'Go noi', thong bao o duoi.
-    step12 (360 toi): nhu step11, nen toi.
-    step13 (hoi go 1440 sang): 'Go noi [MAU] Khu Dat Cu ... Hai?', noi ro 3 can ve lai va can nao o nguyen; Thoi / Go noi; hop khong neu du an danh muc dang noi, luoi phia sau bi lam mo.
-    step14 (1440 toi): nhu step13, nen toi.
-    step15 (hoi go 360 sang): hop vua man, nut xep doc, thong bao o duoi khong che hop.
-    step16 (360 toi): nhu step15, nen toi.
-    step17 (phan trong 1440 sang): 'Chua co du lieu o day / San chua tu tao du an nao.'
-    step18 (1440 toi): nhu step17, nen toi.
-    step19 (phan trong 360 sang): cung cau, khung gon trong man.
-    step20 (360 toi): nhu step19, nen toi.
-    step21 (o Du an 1440 sang): go 'ho doi', nhom 'Trong danh muc' co hai dong Ho Doi · Phuong Ho · Chu Mot va ... · Chu Hai, xuong dong, khong de nhau.
-    step22 (1440 toi): nhu step21, nen toi.
-    step23 (o Du an 360 sang): hai dong goi y xuong 3 dong, phan biet bang Chu Mot / Chu Hai, khong tran man.
-    step24 (360 toi): nhu step23, nen toi.
+    Đã mở cả 24 ảnh bằng Read.
+    1-2 (danh sách 360 sáng/tối): 3 thẻ gồm "[MAU] Khu Đất Cũ Ven Sông Phía Đông Giai Đoạn Hai" xuống 3 dòng đủ chữ (3 căn), Khu Hoa Nắng (2 căn), Vuon Sen (1 căn, "Có trong danh mục"); mỗi thẻ có nút Nối danh mục, không đè nhau.
+    3-4 (danh sách 1440 sáng/tối): mục "Dự án chờ khớp" đang chọn, lưới 3 cột; tên dài hiện đủ; "—" hoặc "Có trong danh mục"; 3 dòng.
+    5-6 (hộp nối 360): "Nối danh mục", "3 căn của «...» sẽ chuyển sang dự án này", ô Dự án trống "Chọn hoặc gõ tên" (không chọn sẵn), Lưu / Thôi.
+    7-8 (hộp nối 1440): cùng nội dung, hộp giữa màn, nền mờ, Thôi / Lưu.
+    9-10 (đã nối 360): dòng 1 "[MAU] Hồ Đôi · [MAU] Chủ Hai" + Gỡ nối; dòng 2 "[MAU] Khu Đô Thị Mới Ven Sông Phía Nam · [MAU] Chủ Bốn" xuống 2 dòng đủ chữ + Gỡ nối; Vuon Sen còn Nối danh mục; thông báo "Đã nối. 2 căn chuyển sang ... · [MAU] Phường Nam · [MAU] Chủ Bốn".
+    11-12 (đã nối 1440): "Hồ Đôi · Chủ Hai"; dòng 2 "[MAU] Khu Đô Thị Mới V... · [MAU] Chủ Bốn" (tên rút gọn, chữ phân biệt còn nguyên); tên sàn đặt dài rút "...Giai..."; thông báo đã nối.
+    13-14 (hỏi gỡ 360): "Gỡ nối [MAU] Khu Đất Cũ ... Giai Đoạn Hai?", "3 căn ... về lại dự án của sàn. Ở nguyên: ...", Gỡ nối / Thôi.
+    15-16 (hỏi gỡ 1440): cùng nội dung, Thôi / Gỡ nối.
+    17-18 (phần trống 360): "Chưa có dữ liệu ở đây / Sàn chưa tự tạo dự án nào."
+    19-20 (phần trống 1440): cùng khung trống.
+    21-22 (ô Dự án 360): gõ "hồ đoi", nhóm "Trong danh mục" có 2 dòng "[MAU] Hồ Đôi · [MAU] Phường Hồ · [MAU] Chủ Một" và "... Chủ Hai", xuống dòng, không đè nhau.
+    23-24 (ô Dự án 1440): cùng hai dòng, phân biệt bằng Chủ Một / Chủ Hai.
+    Bản tối của mỗi cảnh đọc được, nội dung trùng bản sáng.
   network_observed: n-a (driver)
   output: |
-    KET QUA: FAIL, 1 assertion khong dat (A6).
-    A1 du 24 anh (6 canh x 1440/360 x sang/toi), file khac rong, kich thuoc 1440x900 hoac 360x800: PASS.
-    A2 ma duoc cham: git diff 41be5d5a1..HEAD (5d805d4e6) tren src, tests, playwright.db.config.ts khong co thay doi; anh commit o 557e9794e voi ghi chu chup tai 41be5d5a1: PASS. Toi KHONG tu chay lai `chay.sh anh` vi lenh do ghi vao _acceptance/.../evidence/ (bi cam); khong co log lan chup 41be5d5a1 trong .acceptance-runs cua may nay.
-    A3 lenh chup do khi thieu anh: PASS theo doc ma (spec dong 605-610: danh sach anh da chup phai bang dung danh sach can, va file phai ton tai); khong chay chieu do.
-    A4 bo cuc dung loi A (phan rieng 'Du an cho khop', 3 cot, nut Noi danh muc / Go noi, hop noi, hoi go, thong bao) so voi phac/a-*: PASS.
-    A5 o Du an: hai du an trung ten phan biet duoc bang chu (Chu Mot / Chu Hai): PASS.
-    A6 'doc duoc ngay du an nao da noi, noi voi dau' sau khi noi: FAIL o 1440 (step9, step10). O 'Du an trong danh muc' bi cat thanh '[MAU] Ho Doi · [MAU] Ph...': mat phuong va mat chu dau tu, nen khong biet da noi vao du an nao trong hai du an trung ten. Cot 'Ten san dat' con nhieu cho trong. Ban phac a-3 hien tron ten va phuong. O 360 (step11, step12) hien du. Thong bao 'Da noi...' co ten day du nhung chi tam thoi.
-    A7 ten dai va phuong khong de nhau: PASS.
-    A8 phan moi cung kieu voi 'Can cho khop': chi doi chieu duoc muc menu va luoi/khung dung chung (DataRegion); khong co anh 'Can cho khop' trong 24 anh.
-    Ghi chu nhe (khong tinh FAIL): o 360 nut trong the sat mep phai (con khoang 4px, mep trai 16px); anh chup tren next dev (co nut 'N' cua Next, de len tab 'Tai khoan' o 360), khong phai ban build.
-    Sua goi y: noi rong cot 'Du an trong danh muc' hoac cho chu xuong dong trong link-project.tsx.
-    Frame da luu (ban sao cua evidence/) trong /Users/manh-macmini/dev/onehub-inventory/.claude/worktrees/reference-ho-so-can-61f382/_acceptance/danh-muc-du-an-vnre/evidence/: E16-step1.png den E16-step24.png. Thu tu: danh-sach 1-4, hop-noi 5-8, da-noi 9-12, hoi-go 13-16, phan-trong 17-20, o-du-an 21-24; trong moi nhom: 1440 sang, 1440 toi, 360 sang, 360 toi. Khong khoi dong dev server.
+    - 360: nút Nối danh mục chạm x=356/360 (lề phải 4px so với 16px bên trái), không bị cắt.
+    Frames (cùng thư mục .acceptance-runs/danh-muc-du-an-vnre/s4-ui/20261224015136/): E16-step1..24.png = danh-sach(1-4), hop-noi(5-8), da-noi(9-12), hoi-go(13-16), phan-trong(17-20), o-du-an(21-24), thứ tự 360 sáng, 360 tối, 1440 sáng, 1440 tối.
 
 - eval: E17
-  run_id: bh7g4n19p
+  run_id: blgzz1bkk
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E18
-  run_id: minted-danh-muc-du-an-vnre-E18-r1
+  run_id: minted-danh-muc-du-an-vnre-E18-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.floor
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
     __EXIT=0
 
 - eval: E19
-  run_id: minted-danh-muc-du-an-vnre-E19-r1
+  run_id: minted-danh-muc-du-an-vnre-E19-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    61 tệp giao diện ngoài bản đồ
+    60 tệp giao diện ngoài bản đồ
     __EXIT=0
 
 - eval: E20
-  run_id: bml92iuvh
+  run_id: minted-danh-muc-du-an-vnre-E20-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E21
-  run_id: r1-l20-1-20261223221725
+  run_id: minted-danh-muc-du-an-vnre-E21-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 - eval: E22
-  run_id: minted-danh-muc-du-an-vnre-E22-r1
+  run_id: minted-danh-muc-du-an-vnre-E22-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/danh-muc-du-an-vnre/rang/chay.sh
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
   output: |
-    may-phu-xuat-xu: Mini M6-01 phu-2
+    may-phu-xuat-xu: Mini M6 phu
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-danh-muc-du-an-vnre-SUITE-make_check-r1
+  run_id: minted-danh-muc-du-an-vnre-SUITE-make_check-r2
   exit_code: 0
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
 
 - cmd: npm run build
-  run_id: minted-danh-muc-du-an-vnre-SUITE-build-r1
+  run_id: minted-danh-muc-du-an-vnre-SUITE-build-r2
   exit_code: 0
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-danh-muc-du-an-vnre-SUITE-DATABASE_URL_make_e2e-r1
+  run_id: minted-danh-muc-du-an-vnre-SUITE-DATABASE_URL_make_e2e-r2
   exit_code: 0
-  verified_at: 2026-12-23T22:17:25Z
+  verified_at: 2026-12-24T01:51:36Z
 
 ## Known limits
 
@@ -332,7 +312,6 @@ Baseline khong do
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E1: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E2: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E3: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E4: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E5: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E6: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
 - bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E7: bo qua baseline: tep _acceptance/danh-muc-du-an-vnre/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 81435d3cdbb49aa3d9f6dc857b8d7620eddcad53 — eval moi, chay tren code cu khong phan biet gi
@@ -356,3 +335,5 @@ none — mọi eval chạy một lượt, không eval nào cho kết quả lẫn
 ## Iterations
 
 Round 1: E16 failed — ở bề ngang 1440, sau khi nối, ô «Dự án trong danh mục» bị cắt chữ, mất phường và chủ đầu tư nên không biết đã nối vào dự án nào trong hai dự án trùng tên. Trả về bước làm.
+
+Round 2: mọi eval và lệnh suite đạt (E4 mang sang từ round 1). Soát mã còn một phát hiện trong hợp đồng (AC-4): ô danh sách vẫn có thể cắt chữ phân biệt khi tên dự án ngắn đi với chữ phân biệt dài, ca mà E16 không dựng. Xem review-findings.md; chờ người quyết.

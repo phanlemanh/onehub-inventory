@@ -57,6 +57,9 @@ const ofCompany = (id: string, name = OWN) => ({
 });
 const ofCatalog = { project: { choice: { subdivisionKey: "mau-song" }, name: SONG } };
 
+/** What a person picked on the import screen: the waiting unit a code means, by the folded code. */
+type Picked = { units?: Record<string, { pendingUnitId: string }> };
+
 /** The import screen of one person: each step answers as the door does, and a refused step fails the case. */
 function importer(w: World, who: Person = "LA", company = w.A) {
   const { imports } = doors(w, who, company);
@@ -65,13 +68,13 @@ function importer(w: World, who: Person = "LA", company = w.A) {
     expect(r.status, `${step}: ${JSON.stringify(r.body).slice(0, 300)}`).toBeLessThan(300);
     return r.body;
   };
-  const preview = async (t: Table, said?: FileAbout) =>
-    (await must("preview", { ...t, choices: {}, about: said })) as unknown as MarkedTable;
-  const open = async (t: Table, said: FileAbout): Promise<string> => {
-    const m = await preview(t, said);
+  const preview = async (t: Table, said?: FileAbout, choices: Picked = {}) =>
+    (await must("preview", { ...t, choices, about: said })) as unknown as MarkedTable;
+  const open = async (t: Table, said: FileAbout, choices: Picked = {}): Promise<string> => {
+    const m = await preview(t, said, choices);
     const body = await must("open", {
       ...t,
-      choices: {},
+      choices,
       about: said,
       fileName: "bang.xlsx",
       sheetName: "Trang tính1",
@@ -81,13 +84,13 @@ function importer(w: World, who: Person = "LA", company = w.A) {
     });
     return String(body["id"]);
   };
-  const batch = (id: string, t: Table, said: FileAbout, n: number) =>
+  const batch = (id: string, t: Table, said: FileAbout, n: number, choices: Picked = {}) =>
     must(
       "batch",
       {
         headers: t.headers,
         rows: t.rows.slice(n * BATCH_ROWS, (n + 1) * BATCH_ROWS),
-        choices: {},
+        choices,
         about: said,
         batchNo: n,
         rowOffset: n * BATCH_ROWS,
@@ -95,9 +98,9 @@ function importer(w: World, who: Person = "LA", company = w.A) {
       },
       id,
     );
-  const apply = async (t: Table, said: FileAbout): Promise<string> => {
-    const id = await open(t, said);
-    for (let n = 0; n * BATCH_ROWS < t.rows.length; n += 1) await batch(id, t, said, n);
+  const apply = async (t: Table, said: FileAbout, choices: Picked = {}): Promise<string> => {
+    const id = await open(t, said, choices);
+    for (let n = 0; n * BATCH_ROWS < t.rows.length; n += 1) await batch(id, t, said, n, choices);
     return id;
   };
   /** What the block fills in as the project of a file that names none, and the choice behind it. */
@@ -614,7 +617,7 @@ export function importCases(open: () => Promise<World>): void {
       ).toEqual([true, false]);
     });
 
-    it("an import writes the units of its own project and never says where the catalog's of that name stand", async () => {
+    it("an import writes the units of its own project and leaves the catalog's of that name where they are", async () => {
       const w = await open();
       await catalogProject(w, "mau-song", SONG);
       const own = await companyProject(w, w.A, SONG);
@@ -630,6 +633,42 @@ export function importCases(open: () => Promise<World>): void {
         { code: "LK01-01", slug: "mau-song", own: null },
         { code: "LK01-02", slug: null, own },
       ]);
+    });
+
+    // The unit stands in the catalog's project and a person picks it in a file about the company's own of that name.
+    it.each([
+      ["never linked: the two are one project, as before the row", false, ["LK01-01", "LK01-02"]],
+      ["taken back: they are two", true, ["LK01-02"]],
+    ] as const)("%s, in what an import remembers of its units", async (_, joined, stand) => {
+      const w = await open();
+      await catalogProject(w, "mau-song", SONG);
+      const own = await companyProject(w, w.A, SONG);
+      if (joined) {
+        await link(w, own, "mau-song");
+        await unlink(w, own);
+      }
+      const { rows } = await w.db.owner.query<{ id: string }>(
+        `insert into company_pending_units (company_id, raw_code, subdivision_key, project_source)
+         values ($1, 'LK01-01', 'mau-song', 'File') returning id::text`,
+        [w.A],
+      );
+      const run = await importer(w).apply(
+        tableOf("LK01-01", "LK01-02"),
+        about(2, ofCompany(own, SONG)),
+        { units: { [fold("LK01-01")]: { pendingUnitId: rows[0]!.id } } },
+      );
+      const said = await w.db.owner.query<{ code: string }>(
+        `select distinct u.raw_code as code
+           from import_runs r, jsonb_array_elements(r.learned -> 'places') s,
+                jsonb_array_elements_text(s.value -> 'units') t
+           join company_pending_units u on u.id::text = t.value
+          where r.id = $1 order by 1`,
+        [run],
+      );
+      expect(
+        said.rows.map((r) => r.code),
+        "an import remembers a unit of the other project as its own",
+      ).toEqual(stand);
     });
   });
 
