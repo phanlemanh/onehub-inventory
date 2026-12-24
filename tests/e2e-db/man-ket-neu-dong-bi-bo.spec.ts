@@ -71,7 +71,9 @@ async function scene(browser: Browser, info: TestInfo, tag: string): Promise<Sce
     .slice(-8)
     .toUpperCase();
   const slug = `mau-${mark.toLowerCase()}`;
-  const [building, unit] = ["bld", "unt"].map((kind) => `${kind}_${mark.padStart(26, "0")}`);
+  // The keys of the catalog have no I, L, O or U.
+  const own = mark.replaceAll(/[ILOU]/g, (c) => String("ILOU".indexOf(c))).padStart(26, "0");
+  const [building, unit] = ["bld", "unt"].map((kind) => `${kind}_${own}`);
   await rows("insert into catalog_nodes (slug, name, node_type) values ($1, $2, 'project')", [
     slug,
     `[MAU] Khu ${mark}`,

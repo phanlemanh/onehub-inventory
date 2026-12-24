@@ -122,8 +122,9 @@ async function office(suffix: string) {
     );
     for (const code of codes)
       await sql(
-        `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
-        [unitKey, `${project}/${code}`],
+        `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, $3)`,
+        // One source per unit: two units may have the same code only when two sources say so.
+        [unitKey, `${project}/${code}`, `mau-${unitKey}`],
       );
     return { unitKey, upi };
   };
@@ -211,20 +212,35 @@ async function office(suffix: string) {
     for (let b = from; b * BATCH_ROWS < run.table.rows.length; b += 1) all.push(await sent(run, b));
     return all;
   };
-  /** Another list agent of the company puts a unit on offer. */
-  const offer = async (code: string, who: Person = "X", project?: string) =>
+  /** The unit of the catalog with this code, or undefined when only the company has it. */
+  const inCatalog = async (code: string) =>
     (
+      await sql<{ upi: string }>(
+        `select u.upi from catalog_units u join catalog_aliases a on a.object_key = u.unit_key
+          where a.kind = 'ma_goc' and split_part(a.value, '/', 2) = $1`,
+        [code],
+      )
+    )[0]?.upi;
+  /** Another list agent of the company puts a unit on offer: one of the catalog is said by itself, not by its code. */
+  const offer = async (code: string, who: Person = "X", project?: string) => {
+    const upi = project ? undefined : await inCatalog(code);
+    return (
       await sound(
         await adding.add(
           await post(
             "listings",
-            { unit: { code, ...(project ? { project: { subdivisionKey: project } } : {}) } },
+            {
+              unit: upi
+                ? { upi }
+                : { code, ...(project ? { project: { subdivisionKey: project } } : {}) },
+            },
             who,
           ),
         ),
         201,
       )
     )["id"] as string;
+  };
   const undo = async (id: string, who: Person = "LA") =>
     void (await sound(await imports.undo(await post(`imports/${id}/undo`, {}, who), id)));
   const waitingId = async (code: string) =>
@@ -594,6 +610,10 @@ describe("(4) nothing of the listing that is in the way", () => {
   it("a person of another company and another list agent are refused as before", async () => {
     const o = await begin("c4c");
     const run = await o.start(sheet(fill(3)));
+    // Y may import too, in the other company: the refusal is about whose import it is, not about the role.
+    await o.sql("update company_members set roles = '{ListAgent}' where user_id::text = $1", [
+      o.w.id.Y,
+    ]);
     for (const who of ["Y", "X"] as const) {
       const r = await o.send(run, 0, { who });
       expect([r.status, r.text], who).toEqual([404, '{"error":"not-found"}']);
