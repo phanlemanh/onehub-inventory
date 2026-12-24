@@ -5,7 +5,7 @@ Chủ nhà nhắn «vẫn giữ giá em» hay «bớt còn 4,1 tỷ» thì ngay 
 ## Một gợi ý sinh ra thế nào
 
 1. Người giữ căn mở cuộc trò chuyện, ở Hộp thư hay ở ngăn nhắn của Hôm nay. Không ai mở thì không có gì được đọc.
-2. Mã kiểm trước khi hỏi máy: bản này đã đo đạt và sàn đã bật; loạt tin gần nhất của chủ nhà là chữ, chưa quá 3 ngày, và chủ nhà đã ngừng nhắn 20 giây; người mở còn giữ ít nhất một căn của chủ nhà này ở trạng thái Đang chào, Đang giao dịch hay Tạm ngừng, chưa đổi giá, trạng thái hay ghi cuộc gọi nào sau giờ của tin; loạt tin này chưa đọc; sàn còn lượt trong ngày.
+2. Mã kiểm trước khi hỏi máy: bản này đã đo đạt và sàn đã bật; cuộc không bị khoá gửi; loạt tin gần nhất của chủ nhà là chữ, chưa quá 3 ngày, và chủ nhà đã ngừng nhắn 20 giây; người mở còn giữ ít nhất một căn của chủ nhà này ở trạng thái Đang chào, Đang giao dịch hay Tạm ngừng, chưa đổi giá, trạng thái hay ghi cuộc gọi nào sau giờ của tin; loạt tin này chưa đọc; sàn còn lượt trong ngày.
 3. Mã che chữ, rồi gửi (Hỏi-1).
 4. Máy trả một kết quả trong danh sách đóng, và nếu có giá thì đúng đoạn chữ nói giá. Máy không trả số đã tính, không trả mã căn để ghi.
 5. Mã kiểm lại từng phần theo mục «Mã chặn gì, máy phải hiểu gì». Phần nào không qua thì **không có gợi ý**.
@@ -63,14 +63,27 @@ Tin nói về căn mà Đầu chủ khác giữ thì người này không thấy
 
 ### Ai thấy, ai ghi
 
-Theo luật ghi cuộc gọi đang có: chỉ Đầu chủ đang giữ căn. Phần giao và quyền của Hộp thư (ZL-3, đọc ở `255fbbc7d`) cho thêm ba người đọc và trả lời cuộc, nhưng bảng quyền ở đó không có dòng nào về ghi kết quả cuộc gọi, nên hàng này giữ luật cũ:
+Không giữ căn thì không ghi được kết quả cuộc gọi, kể cả khi được giao cuộc. Đó là luật ghi cuộc gọi đang có, và phiên làm phần giao và quyền của Hộp thư (ZL-3, đọc ở `255fbbc7d`) xác nhận ngày 24/12 qua giám sát.
 
-| | Đầu chủ giữ căn | Đầu chủ được giao mà không giữ căn | Trưởng nhóm, Quản trị sàn | Đầu khách |
-| --- | --- | --- | --- | --- |
-| Thấy gợi ý, làm máy đọc, ghi | có, với căn mình giữ | — | — | — |
-| Thấy dòng «Đã ghi cho S1.01-0905…» | chỉ với căn mình giữ; căn người khác giữ thì không thấy gì | có | có | — |
+**Xét từng căn, không xét tên vai.** Với mỗi căn của chủ nhà trong cuộc:
 
-Dòng «Đã ghi» theo đúng luật «căn cạnh cuộc» của ZL-3. ZL-3 trả lời khác thì sửa bảng này và AC-8 trước khi dựng.
+| Người đang mở cuộc, với căn ấy | Thấy gợi ý, làm máy đọc, ghi | Thấy dòng «Đã ghi cho…» |
+| --- | --- | --- |
+| Đầu chủ đang giữ căn ấy, kể cả khi kiêm Trưởng nhóm hay đang được giao cuộc | có | có |
+| Người được giao cuộc, không giữ căn ấy | — | có |
+| Trưởng nhóm, Quản trị sàn, không giữ căn ấy | — | có |
+| Đầu chủ giữ căn khác của chủ nhà ấy, không được giao | — | — |
+| Đầu khách | — | — |
+
+Ví dụ: người được giao mà giữ một trong ba căn của chủ nhà thì ghi được đúng căn đó, hai căn kia chỉ thấy «Đã ghi».
+
+**Dòng «Đã ghi» chỉ nêu mã căn, kết quả, giá chào, người ghi và giờ.** Không có ghi chú cuộc gọi hay giá đáy, vì hai thứ ấy hôm nay chỉ người giữ căn và Trưởng nhóm đọc được, còn dòng này thì người được giao và Quản trị sàn cũng thấy. Máy chủ không gửi hai thứ ấy trong câu trả lời, không chỉ giấu trên màn.
+
+**Căn chưa ai giữ:** phải có người giữ rồi người ấy mới ghi. Khi sàn đã bật và chủ nhà vừa trả lời trong 3 ngày, người thấy căn ấy cạnh cuộc (theo bảng của ZL-3) thấy một dòng nói lý do và một lối đi tiếp theo đúng quyền đang có: Đầu chủ bấm «Nhận căn»; Trưởng nhóm mở «Đổi người giữ»; Quản trị sàn không có quyền ấy nên thấy «Nhờ Trưởng nhóm chọn người giữ.» Không nút mờ. Chưa có người giữ thì chưa gửi gì cho máy đọc; nhận xong thì đọc và gợi ý như thường. Chỉ hiện với căn đang nhận được theo luật của «Nhận căn»; căn đã bán hay đã gỡ thì không. Người khác nhận trước thì dùng câu đang có của «Nhận căn». Quá ba căn thì ba dòng đầu và «còn 2 căn nữa».
+
+**Người lạ chưa kiểm số:** không có căn nào cạnh cuộc nên không có gợi ý, không gọi máy.
+
+**Cuộc đang khoá gửi: không gợi ý, không gọi máy.** Đây là điều máy chọn, theo lối thận trọng: khoá nghĩa là chưa chắc người nhắn là chủ nhà, mà ghi thì căn mang lời xác nhận của chủ nhà. Khoá ở đây là khoá của Hộp thư theo ZL-3, không phải Zalo hết phiên hay hết lượt. Cuộc bị khoá giữa lúc hiện và lúc bấm thì không ghi. Mở khoá rồi thì lần mở sau đọc như thường nếu tin chưa quá 3 ngày. Người giữ căn vẫn gọi và ghi tay ở hồ sơ căn. Muốn nới sau này thì chỉ bỏ một điều kiện.
 
 ## Chữ ra khỏi sàn (Hỏi-1)
 
@@ -123,7 +136,7 @@ Mỗi lượt đều phải đạt. 0 lỗi trên 160 tin chưa chứng được
 
 ## Ghi
 
-Bấm thì cửa mới của `messaging` làm trong một giao dịch: khoá dòng gợi ý; **trước hết xét căn này đã được ghi từ gợi ý này chưa, rồi thì trả «Đã ghi»**, kể cả khi sau đó chủ nhà nhắn thêm; bản sửa khác dòng đã ghi thì không bỏ im mà nói «Đã ghi trước đó: …. Bản sửa chưa lưu.»; rồi mới kiểm loạt tin còn là loạt cuối, căn còn đúng phiên bản và trạng thái đã hiện, người bấm còn giữ căn, căn còn là của chủ nhà này; gọi đúng luật ghi cuộc gọi của `listings`; đánh dấu gợi ý đã ghi. Mỗi căn trong một gợi ý nhiều nhất một dòng cuộc gọi, ở cơ sở dữ liệu, nên bấm đôi, hai thẻ, mất mạng rồi bấm lại đều ra một dòng. Cửa ấy có hai kiểu: **ghi nguyên**, giá và kết quả phải trùng gợi ý; **ghi đã sửa**, từ ngăn kết quả, nhận giá và kết quả khác miễn hợp trạng thái của căn, và đánh dấu «đã sửa». Cả hai giữ nguồn Zalo.
+Bấm thì cửa mới của `messaging` làm trong một giao dịch: khoá dòng gợi ý; **trước hết xét căn này đã được ghi từ gợi ý này chưa, rồi thì trả «Đã ghi»**, kể cả khi sau đó chủ nhà nhắn thêm; bản sửa khác dòng đã ghi thì không bỏ im mà nói «Đã ghi trước đó: …. Bản sửa chưa lưu.»; rồi mới kiểm loạt tin còn là loạt cuối, căn còn đúng phiên bản và trạng thái đã hiện, người bấm còn giữ căn, căn còn là của chủ nhà này, cuộc không bị khoá gửi; gọi đúng luật ghi cuộc gọi của `listings`; đánh dấu gợi ý đã ghi. Mỗi căn trong một gợi ý nhiều nhất một dòng cuộc gọi, ở cơ sở dữ liệu, nên bấm đôi, hai thẻ, mất mạng rồi bấm lại đều ra một dòng. Cửa ấy có hai kiểu: **ghi nguyên**, giá và kết quả phải trùng gợi ý; **ghi đã sửa**, từ ngăn kết quả, nhận giá và kết quả khác miễn hợp trạng thái của căn, và đánh dấu «đã sửa». Cả hai giữ nguồn Zalo.
 
 Dòng ấy là một kết quả cuộc gọi như mọi dòng khác, có thêm nguồn «Zalo» và tin gốc; căn được tính là vừa xác nhận và rời Hôm nay theo luật sẵn có. Ghi chú để trống: chữ của chủ nhà không chép vào sổ căn. Không lời gọi nào ra Zalo.
 
@@ -178,6 +191,8 @@ Trả lời về muộn, khi người dùng đã sang cuộc khác hay đóng ng
 | ST-inbox-suggest-newer | inbox | «Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.» | Đọc tin mới |
 | ST-inbox-suggest-changed | inbox | «Chưa ghi: căn vừa đổi. Xem lại căn rồi ghi.» | Mở hồ sơ căn, ghi tay |
 | ST-inbox-suggest-not-keeper | inbox | «Chưa ghi: bạn không còn giữ căn này.» | Đọc, trả lời như quyền đang có |
+| ST-inbox-suggest-locked | inbox | Bấm lúc cuộc vừa bị khoá: «Chưa ghi: cuộc này đang khoá gửi, chưa chắc người nhắn là chủ nhà.» | Theo lối mở khoá của Hộp thư |
+| ST-inbox-suggest-unkept | inbox | Người thấy căn ấy cạnh cuộc: «Căn S1.01-0905 chưa ai giữ, nên chưa ghi được kết quả từ tin này.»; Đầu chủ có nút «Nhận căn»; Trưởng nhóm có «Đổi người giữ»; Quản trị sàn thấy «Nhờ Trưởng nhóm chọn người giữ.» | Nhận căn hay chọn người giữ, rồi người giữ ghi |
 | ST-inbox-suggest-failed | inbox | «Chưa ghi: sản phẩm đang lỗi.», nút «Ghi lại» | Ghi lại, hoặc ghi tay |
 | ST-inbox-suggest-none | inbox | Không có gì dưới tin: máy không chắc, lỗi, từ chối, hết lượt, tắt | Ghi tay |
 | ST-today-suggest | today | Trong ngăn nhắn, cùng khối và cùng mọi trạng thái như ở Hộp thư; ghi xong thì dòng việc rời khung khi đóng ngăn | Ghi, đóng ngăn |

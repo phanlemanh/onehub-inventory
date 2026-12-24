@@ -42,7 +42,8 @@ h=f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="vie
 <section><h2>Các ca khác, giống nhau ở mọi lối</h2>
 <div class="r3">{fig("gia","Chủ nhà đổi giá: thấy giá cũ và giá mới")}{fig("nhieu","Nhiều căn mà tin không nói căn nào: người chọn")}{fig("im","Giá đáy: máy im, ghi tay như thường")}</div>
 <div class="r3">{fig("coc","Căn đổi trạng thái: phải xem lại rồi mới ghi")}{fig("ngan-coc","Bấm «Xem lại rồi ghi»: ngăn quen thuộc, đã chọn sẵn")}{fig("ngan","Bấm «Sửa» ở ca đổi giá: giá đã điền sẵn")}</div>
-<div class="r3">{fig("da","Đã ghi")}{fig("loi","Mất mạng: bấm lại không ghi thành hai lần")}{fig("khac","Chủ nhà vừa nhắn thêm: chưa ghi")}</div></section>
+<div class="r3">{fig("da","Đã ghi")}{fig("loi","Mất mạng: bấm lại không ghi thành hai lần")}{fig("khac","Chủ nhà vừa nhắn thêm: chưa ghi")}</div>
+<div class="r3">{fig("chua","Căn chưa ai giữ: nhận căn rồi mới ghi")}</div></section>
 <section><h2>Những điều đã định sẵn</h2><ul>
 <li><b>Bấm một lần là ghi ngay:</b> giữ giá, vẫn ngừng bán, đổi giá không quá 20%. Đổi trạng thái hay lệch giá quá 20% thì mở ngăn để xem lại rồi mới lưu.</li>
 <li><b>Nhiều căn thì ghi từng căn.</b> Mỗi nút nói rõ mã, việc và giá của căn ấy; ghi xong căn này thì nút của căn kia còn đó.</li>
@@ -50,7 +51,10 @@ h=f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="vie
 <li><b>Căn đã đổi giá hay có người ghi tay sau giờ của tin</b> thì không gợi ý từ tin ấy nữa.</li>
 <li><b>Ghi nhầm thì ghi lại.</b> Sổ cuộc gọi hôm nay chỉ thêm, không xoá được dòng cũ; hàng này giữ nguyên luật ấy.</li>
 <li><b>Có thêm kết quả «Tăng giá»,</b> chỉ ghi được từ tin nhắn. Hôm nay sổ cuộc gọi mới có «Hạ giá».</li>
-<li><b>Ai thấy gợi ý:</b> chỉ Đầu chủ đang giữ căn của chủ nhà ấy. Trưởng nhóm, Quản trị sàn và người được giao cuộc mà không giữ căn vẫn đọc và trả lời, không thấy gợi ý, chỉ thấy dòng «Đã ghi». Tin nói về căn người khác giữ thì không hiện, và không lộ căn ấy.</li>
+<li><b>Giữ căn nào thì ghi được căn ấy.</b> Trưởng nhóm kiêm Đầu chủ đang giữ căn vẫn ghi được. Người được giao cuộc thì chỉ ghi được căn mình giữ.</li>
+<li><b>Không giữ căn thì không thấy gợi ý.</b> Người được giao cuộc, Trưởng nhóm và Quản trị sàn vẫn thấy dòng «Đã ghi»: mã căn, kết quả, giá chào, ai ghi, lúc nào. Dòng ấy không có ghi chú cuộc gọi hay giá đáy. Đầu chủ khác không thấy gì.</li>
+<li><b>Căn chưa ai giữ</b> thì phải có người giữ rồi mới ghi. Màn nói lý do và có lối đi tiếp: Đầu chủ bấm «Nhận căn», Trưởng nhóm chọn người giữ.</li>
+<li><b>Cuộc đang khoá gửi thì máy không gợi ý,</b> vì chưa chắc người nhắn là chủ nhà. Đây là điều máy chọn theo lối thận trọng; chủ kho muốn khác thì nói, đổi sau cũng rẻ. Người lạ chưa kiểm số cũng không có gợi ý.</li>
 <li><b>Máy lỗi, hết lượt hay chưa bật:</b> tin vẫn hiện ngay, không có câu báo lỗi, ghi tay như hôm nay.</li>
 <li><b>Tin quá 3 ngày</b> thì không gợi ý nữa.</li>
 <li><b>Trong sản phẩm, câu của chủ nhà không chép đi đâu thêm:</b> không vào nhật ký, không vào sổ căn, không ra trang khách. Bản gửi cho Claude là ngoại lệ, ở Hỏi-1. Xoá dữ liệu cá nhân của chủ nhà thì gợi ý mất theo; kết quả đã ghi ở căn còn lại, không có tên hay chữ của ai.</li></ul></section>

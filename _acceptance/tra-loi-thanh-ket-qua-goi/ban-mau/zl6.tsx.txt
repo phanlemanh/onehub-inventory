@@ -12,6 +12,7 @@ export function Hint({ kind }: { kind: string }) {
   if (kind === "im" || q.get("vi") === "B0") return null;
   if (kind === "da") return <Line icon={CheckIcon} tone="text-success-foreground">Đã ghi cho S1.01-0905: Giữ giá 4,2 tỷ · [Tên] D, 10:14</Line>;
   if (kind === "khac") return <Line icon={CircleAlertIcon}>Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.</Line>;
+  if (kind === "chua") return <div className="flex flex-wrap items-center gap-2 px-3"><p className="flex items-start gap-1.5 text-xs"><CircleAlertIcon className="mt-px size-3.5 shrink-0" aria-hidden /><span>Căn S1.01-0905 chưa ai giữ, nên chưa ghi được kết quả từ tin này.</span></p><B>Nhận căn</B></div>;
   const many = kind === "nhieu";
   return (
     <div className="w-full max-w-md bg-background rounded-lg" data-slot="reply-hint">

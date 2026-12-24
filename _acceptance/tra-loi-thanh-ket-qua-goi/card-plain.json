@@ -45,7 +45,7 @@
   },
   {
    "id": "AC-8",
-   "p": "Sẽ KHÔNG cho ai ngoài Đầu chủ đang giữ căn thấy gợi ý hay ghi. Sàn khác không thấy gì."
+   "p": "Sẽ KHÔNG cho ai thấy gợi ý hay ghi ở căn mình không giữ, kể cả người được giao cuộc. Căn chưa ai giữ thì nhận căn rồi mới ghi. Cuộc đang khoá gửi thì không gợi ý. Dòng «Đã ghi» không có ghi chú hay giá đáy."
   },
   {
    "id": "OOS-1",
@@ -83,7 +83,7 @@
   },
   {
    "i": 2,
-   "p": "Đủ các kiểu chủ nhà một căn, nhiều căn, và căn do người khác giữ (AC-3, chọn đúng căn)."
+   "p": "Đủ các kiểu chủ nhà một căn, nhiều căn, căn do người khác giữ, căn chưa ai giữ (AC-3, AC-8), và cuộc đang khoá gửi hay của người lạ (AC-8)."
   },
   {
    "i": 3,
