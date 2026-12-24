@@ -28,7 +28,7 @@ const BANK = "Ngân hàng";
 const PHONES = ["0900 000 001", "0900 000 002"];
 /** The company as the version before the row left it: the glued column is a field of its own. */
 const FIELDS: LayerView["fields"] = [
-  { code: "sdt_chu_nha", name: GLUED, kind: "text", options: [] },
+  { code: "sdtchunha", name: GLUED, kind: "text", options: [] },
   { code: "ngan_hang", name: BANK, kind: "text", options: [] },
 ];
 const layerOf = (patch: Partial<LayerView> = {}): LayerView => ({
@@ -66,7 +66,7 @@ describe("E8 · the mapping step", () => {
     const template = {
       id: "t1",
       signature: templateSignature(["Mã căn", GLUED]),
-      columns: [{ standard: "Unit.unitNumber" as const }, { custom: "sdt_chu_nha" }],
+      columns: [{ standard: "Unit.unitNumber" as const }, { custom: "sdtchunha" }],
     };
     const columns = step(["Mã căn", GLUED], layerOf({ fields: FIELDS, templates: [template] }));
     expect([columns[1]!.why, columns[1]!.mark]).toEqual(["owner-column", "block"]);
@@ -82,7 +82,7 @@ describe("E8 · the mapping step", () => {
 describe("E8 · a block pasted over the old column", () => {
   const COLUMNS: PasteColumn[] = [
     { field: "Listing.unitNumber", header: "Mã căn" },
-    { field: "custom.sdt_chu_nha", header: GLUED, custom: "sdt_chu_nha" },
+    { field: "custom.sdtchunha", header: GLUED, custom: "sdtchunha" },
     { field: "custom.ngan_hang", header: BANK, custom: "ngan_hang" },
   ];
   const BLOCK = PHONES.map((phone, i) => [`A01-1${i}-01`, phone, `[Ngân hàng ${i + 1}]`]);
@@ -153,7 +153,7 @@ describe("E8 · a block pasted over the old column", () => {
       ...plan.choices,
       columns: {
         ...plan.choices.columns,
-        1: { target: { custom: "sdt_chu_nha" }, learnLabel: false },
+        1: { target: { custom: "sdtchunha" }, learnLabel: false },
       },
     };
     const verdicts = pasteVerdicts(answered(plan.headers, plan.rows, before));

@@ -31,6 +31,7 @@ import {
   oldRule,
   spacesOutRule,
 } from "./fixtures/giu-kin-chu-nha/phep-cu";
+import { SYLLABLES } from "./fixtures/giu-kin-chu-nha/am-tiet";
 
 const FIXTURES = join(import.meta.dirname, "fixtures", "giu-kin-chu-nha");
 const read = <T>(name: string) => JSON.parse(readFileSync(join(FIXTURES, name), "utf8")) as T;
@@ -39,6 +40,9 @@ const PLAIN =
   read<Record<"toaHaySo" | "thuong" | "ganGiong" | "tangTren" | "cotDuoi", readonly string[]>>(
     "cot-thuong.json",
   );
+/** The set of the session that reads the row before a round, written by it and not by who wrote the rule. */
+const READER =
+  read<Record<"phaiBo" | "phaiGiu", { tieuDe: string; goc: string }[]>>("bo-thu-pha.json");
 const WRITTEN = read<{
   phienSoat: string[];
   la: string[];
@@ -50,19 +54,68 @@ const WRITTEN = read<{
   tangTrenChu: string[];
   cotDuoiChu: string[];
   nguoiKhac: string[];
+  cumChuNha: string[];
+  cumNguoi: string[];
+  chuDungCanh: string[];
+  tuThuong: string[];
+  tenPhongToa: string[];
+  soatTruocVong2: string[];
+  boThem: string[];
+  cumQuenSauTen: string[];
+  cumQuenChuNha: string[];
 }>("cach-viet.json");
 
 type Rule = (header: string) => boolean;
 const missedBy = (rule: Rule, headers: readonly string[]) => headers.filter((h) => !rule(h));
 const heldBy = (rule: Rule, headers: readonly string[]) => headers.filter(rule);
 
-/** A header with its spaces dropped in every way, itself first; only the first `most` spaces of a long one. */
-function spaceDrops(header: string, most = Infinity): string[] {
+/** A header with its spaces dropped in every way, itself first. */
+function spaceDrops(header: string): string[] {
   const [first = "", ...rest] = header.split(" ");
-  const free = Math.min(rest.length, most);
-  return Array.from({ length: 2 ** free }, (_, mask) =>
-    rest.reduce((text, w, i) => text + (i < free && (mask >> i) & 1 ? "" : " ") + w, first),
+  return Array.from({ length: 2 ** rest.length }, (_, mask) =>
+    rest.reduce((text, w, i) => text + ((mask >> i) & 1 ? "" : " ") + w, first),
   );
+}
+
+/** The header with one of its spaces dropped, in turn, and with all of them dropped. */
+function oneSpaceOrAll(header: string): string[] {
+  const parts = header.split(" ");
+  const oneDropped = parts
+    .slice(1)
+    .map((_, i) => parts.slice(0, i + 1).join(" ") + parts.slice(i + 1).join(" "));
+  return [...oneDropped, parts.join("")];
+}
+
+const plainLetters = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+/** The five ways a person types the same words: with marks, without them, each in capitals, in small letters. */
+const TYPINGS = [
+  (s: string) => s,
+  plainLetters,
+  (s: string) => s.toUpperCase(),
+  (s: string) => s.toLowerCase(),
+  (s: string) => plainLetters(s).toUpperCase(),
+];
+/**
+ * AC-1 as a relation, not a list: every phrase with every word before or after it, and the space between them dropped
+ * (then every space). Only what `before` holds when typed apart is asked for.
+ */
+function gluedToWords(phrases: readonly string[], before: Rule): string[] {
+  const glued = TYPINGS.flatMap((as) =>
+    phrases.flatMap((phrase) =>
+      WRITTEN.chuDungCanh.flatMap((word) =>
+        [
+          [phrase, word],
+          [word, phrase],
+        ].flatMap(([a, b]) => {
+          if (!before(as(`${a} ${b}`))) return [];
+          const joined = as(a!) + as(b!);
+          return [joined, joined.replaceAll(" ", "")];
+        }),
+      ),
+    ),
+  );
+  return [...new Set(glued)];
 }
 
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
@@ -78,17 +131,216 @@ const DROPPED = { target: { skip: true }, mark: "keep", why: "owner-column" };
 
 const OWNER_HEADERS = [...new Set([...heldBy(oldRule, HEADERS), ...WRITTEN.themDeBoKhoangTrang])];
 const GLUED = OWNER_HEADERS.flatMap((h) => spaceDrops(h));
-// The one exception, named on the contract: a month glued behind «nhà» in a price header.
-const PRICE_WITH_MONTH = "Giá bán kỳ vọng của chủ nhà T12/2026";
-const ALLOWED_MISSES = spaceDrops(PRICE_WITH_MONTH).filter((h) => h.includes("nhàT12"));
+/**
+ * A phrase with letters nobody chose glued before it, after it or both: 40,000 draws for each way of typing, always the
+ * same ones. A list of neighbours proves only the neighbours on it. Only what `before` holds typed apart is asked for.
+ */
+function gluedToRandomLetters(phrases: readonly string[], before: Rule): string[] {
+  let state = 20261225;
+  const below = (n: number) => {
+    state = (state + 0x6d2b79f5) | 0;
+    let x = Math.imul(state ^ (state >>> 15), 1 | state);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) % n;
+  };
+  const LETTERS = "abcdefghiklmnopqrstuvxyzđ";
+  const some = () =>
+    below(3) === 0
+      ? ""
+      : Array.from({ length: 1 + below(6) }, () => LETTERS[below(LETTERS.length)]).join("");
+  const drawn = TYPINGS.flatMap((as) =>
+    Array.from({ length: 40_000 }, () => {
+      const phrase = phrases[below(phrases.length)]!;
+      const [a, b] = [some(), some()];
+      const inside = below(2) === 0 ? phrase : phrase.replaceAll(" ", "");
+      return before(as(`${a} ${phrase} ${b}`)) ? [as(a + inside + b)] : [];
+    }).flat(),
+  );
+  return [...new Set(drawn)];
+}
+/** The owner headers that, glued to a name, a room or one letter, are letter for letter another word: all of them. */
+const LETTER_FOR_LETTER = [
+  // Ordinary columns of AC-4, with their marks or without: a file, a body of the state, the developer, a new town.
+  ...["HSĐT", "TSĐT", "CSĐT", "CĐTCHỦ", "KĐTCHỦ", "CĐTCN", "KĐTCN"],
+  ...["HSDT", "TSDT", "CSDT", "CDTCHU", "KDTCHU", "CDTCN", "KDTCN"],
+];
+/** Syllables spelling allows and no sheet writes, which an ordinary «Số», «Tên» or «DT» would lose. */
+const NOT_WORDS = [
+  ..."chua chui chum chun chuy chuyu chuya chuynh chuyết chuyệt chủa chủi chủm chủn chủy chũi chũm chũn chũy".split(
+    " ",
+  ),
+  ..."cang canh căng nhai nham nhang nhanh nhao nhau nhay nhài nhàm nhàn nhàng nhành nhào nhàu nhày"
+    .split(" ")
+    .map((s) => `Chủ ${s}`),
+  // «HSĐT chủ» with nothing after it: «H» and the owner's phone.
+  "chu",
+  "chủ",
+  // The owner by another word, held on its own.
+  "Chủ nhân",
+];
+/** The ordinary words a phrase can run into letter for letter, each up to its end: what gets through holds one. */
+const RUNS_INTO = [
+  /(?<!\p{L})(?:[htc]s[đd]t|sdtxd)(?!\p{L})/iu, // hồ sơ điện tử, tổng số, cảnh sát điều tra; «S DTXD», an area
+  /(?<!\p{L})(?:[ck]|[ht]s)[đd]t ?(?:ch[uủ]|cn)/iu, // chủ đầu tư, khu đô thị
+  /(?:đt|ten|tên|số|so) ?chủng|(?:dt|ten|so) ?chung/iu,
+  /(?<!\p{L})(?:ho|mo|in|mat|man|pas|car|office)tel(?!\p{L})/iu,
+];
+/** How many ways the ordinary headers have to drop their spaces, counted once and written here. */
+const GLUED_ORDINARY = 25_000;
+// Glued in capitals, «NHÀT» is the start of another word; the number after it says that it is a month.
+const PRICE_WITH_MONTH = "Giá bán kỳ vọng của chủ nhà T12/2026".toUpperCase();
 const REVIEWED = [...WRITTEN.phienSoat, ...WRITTEN.la, ...WRITTEN.phanBien];
 
 describe("E1 · an owner header with its spaces dropped", () => {
-  it("E1 · every way to drop the spaces of 54 headers is held, but the 64 of one price header", () => {
+  it("E1 · every way to drop the spaces of 54 headers is held, a month behind «NHÀ» included", () => {
     expect([OWNER_HEADERS.length, GLUED.length]).toEqual([54, 3392]);
-    expect(ALLOWED_MISSES).toHaveLength(64);
-    expect(new Set(missedBy(isOwnerHeader, GLUED))).toEqual(new Set(ALLOWED_MISSES));
+    expect(missedBy(isOwnerHeader, GLUED)).toEqual([]);
+    const inCapitals = spaceDrops(PRICE_WITH_MONTH);
+    expect(inCapitals.filter((h) => h.includes("NHÀT12"))).toHaveLength(64);
+    expect(missedBy(isOwnerHeader, inCapitals)).toEqual([]);
   });
+
+  it("E1 · each phrase glued to 177 words, before it and after it, typed five ways, is held", () => {
+    expect([WRITTEN.cumChuNha.length, WRITTEN.chuDungCanh.length]).toEqual([16, 177]);
+    const glued = gluedToWords(WRITTEN.cumChuNha, oldRule);
+    expect(glued.length).toBeGreaterThan(20_000);
+    // Typed so, the office's «Tel» and «họ» + «tel» are letter for letter «Officetel» and «Hotel», kinds of property.
+    expect(missedBy(isOwnerHeader, glued)).toEqual(["OFFICETEL", "officetel", "HOTEL"]);
+    expect(isOwnerHeader("OfficeTel")).toBe(true);
+    // Without marks «chủ ông» is letter for letter «chuong»: the owner's, unless an ordinary word follows it.
+    for (const h of ["Ten chuong", "Tenchuong", "SDT chuong", "DT chuong", "So chuong A"])
+      expect([h, isOwnerHeader(h)]).toEqual([h, true]);
+    // Red: a rule that knows only Vietnamese syllables opening with a consonant missed these (round 1).
+    for (const h of [
+      "SĐTanh/chị",
+      "SĐTKH",
+      "Tên chủông",
+      "Chủ nhàở",
+      "EmailSĐT",
+      "Telkhách",
+      "XYZTel",
+    ])
+      expect([h, isOwnerHeader(h), oldRule(h)]).toEqual([h, true, false]);
+  });
+
+  it("E1 · a phrase glued to a word on each side is held", () => {
+    const words = ["anh", "ông", "khách", "người", "sale", "Email", "Facebook", "Website", "nghề"];
+    const glued = WRITTEN.cumChuNha.flatMap((phrase) =>
+      words.flatMap((a) => words.map((b) => a + phrase + b)),
+    );
+    expect(glued).toHaveLength(1296);
+    expect(missedBy(isOwnerHeader, [...glued, ...glued.map((h) => h.toUpperCase())])).toEqual([]);
+  });
+
+  it("E1 · the 54 headers and 16 phrases with a name, a room, a month or a building beside them are held glued", () => {
+    expect(WRITTEN.tenPhongToa).toHaveLength(104);
+    const glued = TYPINGS.flatMap((as) =>
+      [...OWNER_HEADERS, ...WRITTEN.cumChuNha].flatMap((h) =>
+        WRITTEN.tenPhongToa
+          .flatMap((x) => [as(`${h} ${x}`), as(`${x} ${h}`)])
+          .filter(oldRule)
+          .flatMap(oneSpaceOrAll),
+      ),
+    );
+    expect(new Set(glued).size).toBeGreaterThan(100_000);
+    // What still gets through is this list and nothing else: each is letter for letter another word.
+    const missed = missedBy(isOwnerHeader, glued).map((h) => h.replaceAll(" ", "").toUpperCase());
+    const last = (h: string) => h.replace(/^.*(?=LIENHEM$|LIENLACH$|GHICHUNHAN$|CHUNHAT$)/, "");
+    expect(new Set(missed.map(last))).toEqual(new Set(LETTER_FOR_LETTER));
+    for (const h of [
+      "CHU NHAP1203",
+      "CHU NHAP.1203",
+      "LIEN HEM2",
+      "ĐT CNC3",
+      "Số ĐTM2",
+      "TEN CHUAN",
+      "SO CHUA THANH",
+    ])
+      expect([h, isOwnerHeader(h)]).toEqual([h, true]);
+    // A name of the owner's beside an ordinary word is no ordinary word; found by the reader before round 2.
+    for (const h of WRITTEN.soatTruocVong2) expect([h, isOwnerHeader(h)]).toEqual([h, true]);
+    for (const h of ["Chủ nhân", "Chủnhân", "CHU NHAN"])
+      expect([h, isOwnerHeader(h)]).toEqual([h, true]);
+  });
+
+  it("E1 · glued to letters drawn at random, only what runs into an ordinary word gets through", () => {
+    const glued = gluedToRandomLetters(WRITTEN.cumChuNha, oldRule);
+    expect(glued.length).toBeGreaterThan(160_000);
+    const missed = missedBy(isOwnerHeader, glued);
+    expect(missed.filter((h) => !RUNS_INTO.some((word) => word.test(h)))).toEqual([]);
+    // The number itself, so a rule that lets more through under the same words is seen.
+    expect([glued.length, missed.length]).toEqual([167_597, 113]);
+  });
+
+  it("E1 · each phrase glued to every syllable of Vietnamese, before it and after it, is held", () => {
+    expect(SYLLABLES).toHaveLength(20_388);
+    const glued = (as: (s: string) => string) =>
+      WRITTEN.cumChuNha.flatMap((phrase) =>
+        SYLLABLES.flatMap((s) => [`${phrase} ${s}`, `${s} ${phrase}`])
+          .map(as)
+          .filter(oldRule)
+          .map((h) => h.replaceAll(" ", "")),
+      );
+    expect(
+      missedBy(
+        isOwnerHeader,
+        glued((s) => s),
+      ),
+    ).toEqual([]);
+    const bare = missedBy(
+      isOwnerHeader,
+      glued((s) => plainLetters(s).toUpperCase()),
+    );
+    expect(new Set(bare)).toEqual(new Set(["HOTEL", "MOTEL", "INTEL", "MANTEL", "MATTEL"]));
+  }, 60_000);
+
+  it("E1 · the 91 spellings of the reader's set are held, words cut short with a stop or a slash among them", () => {
+    expect(READER.phaiBo).toHaveLength(91);
+    const letters = (h: string) => fold(h).replace(/[^a-z0-9]/g, "");
+    for (const { tieuDe, goc } of READER.phaiBo) {
+      expect([goc, oldRule(goc), letters(goc)]).toEqual([goc, true, letters(tieuDe)]);
+      expect([tieuDe, isOwnerHeader(tieuDe)]).toEqual([tieuDe, true]);
+    }
+  });
+
+  it("E1 · typed without marks, only the phrases of the closed list get through, and every one of them", () => {
+    const plain = [...new Set(SYLLABLES.map((s) => plainLetters(s)))];
+    // What can stand right after «chu»: any letter alone, and the words a person is called by.
+    const next = [
+      ..."abcdefghiklmnopqrstuvxy",
+      ..."ong ba anh chi em co chu bac cau di an yen".split(" "),
+    ];
+    const sweep = (before: string, listed: readonly string[], heads: readonly string[]) => {
+      const beyond = new Set(
+        listed.filter((l) => l.split(" ").length - before.split(" ").length === 2),
+      );
+      const middles = [...new Set([...beyond].map((l) => l.split(" ").slice(0, -1).join(" ")))];
+      const tried = [
+        ...heads.flatMap((h) => plain.map((s) => `${before}${h} ${s}`)),
+        ...middles.flatMap((m) => plain.map((s) => `${m} ${s}`)),
+      ];
+      return tried;
+    };
+    const through = (first: string, tried: readonly string[]) =>
+      new Set(
+        missedBy(
+          isOwnerHeader,
+          tried.map((x) => first + x),
+        ).map((h) => h.slice(first.length)),
+      );
+    // «chung …» is no phrase of the list: «Tên chung cư», «Số chung» are read as one word whatever follows.
+    const named = through(
+      "Ten ",
+      sweep(
+        "chu",
+        WRITTEN.cumQuenSauTen,
+        next.filter((h) => h !== "ng"),
+      ),
+    );
+    expect(named).toEqual(new Set(WRITTEN.cumQuenSauTen));
+    const noted = through("Ghi ", sweep("chu nha", WRITTEN.cumQuenChuNha, next));
+    expect(noted).toEqual(new Set(WRITTEN.cumQuenChuNha));
+  }, 60_000);
 
   it("E1 · the 19, 12 and 11 spellings found by review are held", () => {
     expect(REVIEWED).toHaveLength(42);
@@ -96,14 +348,14 @@ describe("E1 · an owner header with its spaces dropped", () => {
   });
 
   it("E1 · such a column is dropped by itself, whether its cells are names or numbers", () => {
-    const held = [...new Set([...REVIEWED, ...GLUED.filter((h) => !ALLOWED_MISSES.includes(h))])];
-    const wrong = held.flatMap((h) =>
-      [NAMES, PHONES].map((cells) => placed(h, cells)).some((p) => p.why !== "owner-column")
-        ? [h]
-        : [],
+    // Target, mark and reason together: a column that waits for an answer has the same reason and is not dropped.
+    const held = [...new Set([...REVIEWED, ...GLUED])];
+    const same = JSON.stringify(DROPPED);
+    const wrong = held.filter((h) =>
+      [NAMES, PHONES].some((cells) => JSON.stringify(placed(h, cells)) !== same),
     );
     expect(wrong).toEqual([]);
-    for (const h of REVIEWED) expect([h, placed(h, PHONES)]).toEqual([h, DROPPED]);
+    expect(placed("Ngân hàng", NAMES)).not.toEqual(DROPPED);
   });
 
   it("E1 · red: the rule of before holds 3 of the 19, and a search of long phrases misses «Sốđiện thoại»", () => {
@@ -182,7 +434,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   it("E4 · 84 headers with a tower or a number, typed and glued: none is held but «S DT» run into «SDT»", () => {
     expect(PLAIN.toaHaySo).toHaveLength(84);
     expect(heldBy(isOwnerHeader, PLAIN.toaHaySo)).toEqual([]);
-    const glued = PLAIN.toaHaySo.flatMap((h) => spaceDrops(h, 7));
+    const glued = PLAIN.toaHaySo.flatMap((h) => spaceDrops(h));
     expect(glued).toContain("Giá thực tếL1");
     // Without its space «S DT» (an area) is letter for letter the unaccented «SĐT»: no rule on the header can tell.
     expect(heldBy(isOwnerHeader, glued)).toEqual(glued.filter((h) => /SDT/.test(h)));
@@ -193,14 +445,46 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     expect([HEADERS.length, PLAIN.thuong.length]).toEqual([1317, 151]);
     const typed = [...HEADERS, ...PLAIN.ganGiong, ...PLAIN.thuong];
     const heldMore = heldBy(isOwnerHeader, typed).filter((h) => !oldRule(h));
-    const glued = missedBy(isOwnerHeader, typed).flatMap((h) => spaceDrops(h, 7));
+    const glued = missedBy(isOwnerHeader, typed).flatMap((h) => spaceDrops(h));
     expect([...new Set([...heldMore, ...heldBy(isOwnerHeader, glued)])].sort()).toEqual(
       ["Automobile", "ContactPhones", "SDT", "SDT sàn", "SDTsàn", "Tên 1", "Tên 2"].sort(),
     );
+    // Every space of the longest header too: a cap on the spaces tried would leave its end untested.
+    expect(glued).toHaveLength(GLUED_ORDINARY);
     const alley = PLAIN.thuong.filter((h) => /liền hẻm/iu.test(h));
     expect(alley).toHaveLength(4);
     expect(heldBy(isOwnerHeader, alley)).toEqual([]);
   });
+
+  it("E4 · an ordinary word that holds the letters of a phrase by chance is not taken for it", () => {
+    expect(WRITTEN.tuThuong).toHaveLength(191);
+    expect(heldBy(isOwnerHeader, WRITTEN.tuThuong)).toEqual([]);
+  });
+
+  it("E4 · the 49 ordinary headers of the reader's set are left alone", () => {
+    expect(READER.phaiGiu).toHaveLength(49);
+    expect(
+      heldBy(
+        isOwnerHeader,
+        READER.phaiGiu.map((h) => h.tieuDe),
+      ),
+    ).toEqual([]);
+  });
+
+  it("E4 · what reads both ways without its marks or its space is dropped, and written here", () => {
+    expect(missedBy(isOwnerHeader, WRITTEN.boThem)).toEqual([]);
+    expect(heldBy(oldRule, WRITTEN.boThem)).toEqual([]);
+  });
+
+  it("E4 · an ordinary word before every syllable of Vietnamese, with its marks, is left alone", () => {
+    const starts = "Ghi chú,Chú,Chủ,Số,Tên,Hồ sơ,DT,Liền,Căn,HSĐT,TSĐT,CSĐT,CĐT,KĐT".split(",");
+    const typed = starts.flatMap((a) => SYLLABLES.map((s) => `${a} ${s}`));
+    const taken = heldBy(isOwnerHeader, typed).filter((h) => !oldRule(h));
+    // Only a syllable that starts with «chu» or «chủ» as «chủ» does; none of them is a word of a sheet.
+    expect(new Set(taken.map((h) => h.replace(/^(?:Số|Tên|Hồ sơ|DT|[HTC]SĐT) /, "")))).toEqual(
+      new Set(NOT_WORDS),
+    );
+  }, 60_000);
 
   it("E4 · a glued header of 200 letters is read under 100 ms, 500 of them under 2 s, a full cell under 1 s", () => {
     const units = [
@@ -226,7 +510,7 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
     expect(slow).toEqual([]);
     const columns = Array.from({ length: 500 }, (_, i) => kinds[i % kinds.length]!);
     expect(quickest(() => columns.forEach(isOwnerHeader))).toBeLessThan(2000);
-    for (const unit of ["chunha", "sdtchu", "lienhe"])
+    for (const unit of ["chunha", "sdtchu", "lienhe", "hotel", "xtel", "email"])
       expect(quickest(() => isOwnerHeader(long(unit, "x", 32_767)))).toBeLessThan(1000);
   });
 
@@ -304,6 +588,7 @@ describe("E9 · what Claude is asked about a column of a person", () => {
 
   it("E9 · no spelling of an owner header is in the question", () => {
     expect(asked(REVIEWED)).toEqual([]);
+    expect(asked([...new Set(GLUED)])).toEqual([]);
     // The control: a column of anything else sends what the send rule makes of its cells.
     expect(asked(["Ngân hàng"]).map((c) => c.values)).toEqual([[TEXT_MARK]]);
   });
@@ -318,10 +603,24 @@ describe("E9 · what Claude is asked about a column of a person", () => {
     expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h))).toEqual([]);
     expect(HEADERS.filter((h) => isPersonHeader(h) && !oldPersonRule(h))).toEqual(["LotEndUnit"]);
     // Glued every way, a header that sent no value still sends none; «Tenant» and «Tennis» are no name.
-    const glued = all.filter(oldPersonRule).flatMap((h) => spaceDrops(h, 7));
+    const glued = all.filter(oldPersonRule).flatMap((h) => spaceDrops(h));
     expect(glued.length).toBeGreaterThan(2000);
     expect(missedBy(isPersonHeader, glued)).toEqual([]);
     expect(["Tenant occupied", "Sân tennis", "Content"].filter(isPersonHeader)).toEqual([]);
+  });
+
+  it("E9 · a word about a person, glued to 177 words before it or after it, sends no value", () => {
+    const glued = gluedToWords(WRITTEN.cumNguoi, oldPersonRule);
+    expect(glued.length).toBeGreaterThan(10_000);
+    expect(missedBy(isPersonHeader, glued)).toEqual([]);
+  });
+
+  it("E9 · glued to letters drawn at random, only what holds an English word sends its values", () => {
+    const glued = gluedToRandomLetters(WRITTEN.cumNguoi, oldPersonRule);
+    expect(glued.length).toBeGreaterThan(150_000);
+    const missed = missedBy(isPersonHeader, glued);
+    expect(missed.filter((h) => !/exten[dst]|tenan[ct]|tennis|tender/i.test(h))).toEqual([]);
+    expect(missed.length).toBeLessThan(10);
   });
 
   it("E9 · red: under the rule of before, «Tênkhách» would send its values", () => {

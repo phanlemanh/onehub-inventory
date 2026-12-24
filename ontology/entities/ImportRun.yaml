@@ -185,6 +185,17 @@ rules:
       - src/modules/imports/send-rule.ts#isHeaderRowSure
       - src/modules/imports/redact.ts#redactCell
       - src/modules/imports/redact.ts#isPersonHeader
+  - id: owner-column-never-imported
+    description: >-
+      A column whose name says the owner of the unit or a way to reach them is never imported: neither its cells nor its
+      name reach the company's data, not even on a row that is left out, and a request that sends it to a field is
+      refused. The name is read as a person reads it, however its words are typed, and under a merged heading that names
+      the owner. A name that can be read both ways is the owner's, because a column left out is named on the screen and a
+      stored name is hard to take back. The owner's name and phone are written on the unit's record instead.
+    implemented_in: src/modules/imports/targets.ts
+    functions:
+      - src/modules/imports/targets.ts#isOwnerHeader
+      - src/modules/imports/redact.ts#isPersonHeader
   - id: named-number-column-measure
     description: >-
       A column of numbers is the price or the area only when its name holds a word of that measure and every other word

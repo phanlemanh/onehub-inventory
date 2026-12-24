@@ -120,6 +120,9 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   chưa chắc (`src/modules/imports/send-rule.ts`, `src/modules/imports/redact.ts`); `named-number-column-measure` —
   cột số là giá hay diện tích chỉ khi tên cột có từ của phép đo ấy và mọi từ khác giữ nghĩa ấy, độ lớn của số không
   quyết (`src/modules/imports/guess.ts`).
+- `owner-column-never-imported` (hàng nap-tep-giu-kin-chu-nha): cột mà tên nói về chủ nhà hay cách liên hệ chủ nhà không
+  bao giờ vào sàn, kể cả ở dòng bị bỏ; lời gửi ép nó vào một trường thì bị từ chối. Tên đọc được cả hai nghĩa thì coi là
+  của chủ nhà: cột bị bỏ có tên trên màn, còn tên đã lưu thì khó gỡ (`src/modules/imports/targets.ts`).
 - Tên cột gửi đi qua luật che tên; riêng một từ thường của tiêu đề đứng sau kính ngữ thì giữ nguyên chữ, như «Ghi chú /
   Note» (`HEADER_PLAIN_WORDS` trong `src/modules/imports/known-words.ts`). Ngoại lệ chỉ ở tên cột, không bao giờ ở ô:
   `redactCell` che như trước (Hỏi-3 của hàng NT-K2).

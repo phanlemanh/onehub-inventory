@@ -5,7 +5,7 @@
 // value at all. A cell is masked by redactCell, whole; a column name may keep one plain word after an honorific
 // («Ghi chú / Note», row NT-K2, Hỏi-3) through redactText, and only the column name does.
 import { fold } from "@/modules/company-config";
-import { cleanHeader, holdsNameWord, isOwnerHeader } from "./targets";
+import { cleanHeader, isOwnerHeader } from "./targets";
 import { numeralValue } from "./unicode-numerals";
 
 export const REDACT_MARKS = {
@@ -197,14 +197,17 @@ const PERSON_PHRASES = [
   "contact",
 ];
 
-// The same words and phrases inside a glued word («Tênkhách», «Sốtàikhoản»). «Tên», «mail» and «name» count only at an
-// edge of the word, or for «tên» between whole pieces: too many ordinary words hold them («Tenant», «Content»). A column
-// held here by chance only sends Claude fewer examples.
+// The same words and phrases inside a glued word («Tênkhách», «Sốtàikhoản»). «Tên» is
+// asked for once the English words that hold its letters are taken out («Tenant», «Content»). A column held here by
+// chance only sends Claude fewer examples.
 const PERSON_PARTS = [
   ...["khach", "nguoi", "email", "stk", "sotk", "taikhoan", "contact", "zalo", "sdt", "phone"],
   ...["dienthoai", "lienhe", "lienlac", "chunha"],
 ];
-const NAME_AT_EDGE = /^(?:ho(?:va)?)?ten(?!ant|nis)|^mail|(?:ten|name)$/;
+/** The English words that hold «ten», taken out before a word is asked for «tên» typed without its mark. */
+const HOLDS_TEN =
+  /content|attention|atten(?:d|uat)|listen|maintenance|patent|exten[dst]|potential|intention|written|tenan[ct]|tennis|tenure|tender|tentative/g;
+const NAME_PART = /ten|name|mail/;
 
 function namesPerson(header: string): boolean {
   const f = fold(header);
@@ -223,9 +226,13 @@ export function isPersonHeader(header: string): boolean {
   const clean = cleanHeader(header);
   return (
     namesPerson(clean) ||
-    holdsNameWord(header) ||
+    /tên/iu.test(clean) ||
     fold(clean)
       .split(/[^a-z]+/)
-      .some((w) => NAME_AT_EDGE.test(w) || PERSON_PARTS.some((part) => w.includes(part)))
+      .some(
+        (w) =>
+          NAME_PART.test(w.replace(HOLDS_TEN, " ")) ||
+          PERSON_PARTS.some((part) => w.includes(part)),
+      )
   );
 }

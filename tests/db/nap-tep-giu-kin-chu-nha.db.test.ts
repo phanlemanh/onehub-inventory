@@ -8,7 +8,7 @@ vi.mock("server-only", () => ({}));
 
 import { sampleCatalog } from "@/modules/catalog";
 import { catalogLoadStatements } from "@/modules/catalog/load-sql";
-import { templateSignature } from "@/modules/company-config";
+import { addField, saveTemplate } from "@/modules/company-config/store";
 import { NO_CHOICES, type Choices, type MarkedTable, type Target } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import { listingIdOf } from "@/modules/imports/server";
@@ -199,13 +199,14 @@ describe("E6 · a file with glued owner headers", () => {
     expect(await findInCompany(e, PERSONAL)).toEqual([]);
   });
 
-  it("E6 · red: the same names under «Tên khách xem» are found, on the listing and on the row left out", async () => {
+  it("E6 · red: the same names and phones under ordinary headers are found, on the listing and on the row left out", async () => {
     const e = await importWorld("doi_chung");
-    const t = file(e, "Tên khách xem", "Sốđiện thoại");
+    const t = file(e, "Tên khách xem", "Mã đối chiếu");
     expect((await e.apply(t, NO_CHOICES)).status).toBe(200);
-    expect(await findInCompany(e, NAMES)).toEqual(
-      expect.arrayContaining(["import_runs.kept", "listings.custom_fields"]),
-    );
+    const places = expect.arrayContaining(["import_runs.kept", "listings.custom_fields"]);
+    expect(await findInCompany(e, NAMES)).toEqual(places);
+    // The phones on their own, so the search of a number is known to find one.
+    expect(await findInCompany(e, PERSONAL.slice(NAMES.length))).toEqual(places);
   });
 });
 
@@ -215,28 +216,27 @@ describe("E7 · a company the version of before let the column into", () => {
   const BANKS = ["[Ngân hàng] Một", "[Ngân hàng] Hai"];
   const DROPPED: Choices = { ...NO_CHOICES, columns: { 1: { target: { skip: true } } } };
 
-  /** The field and the template that version left behind: the glued column goes into a field of its own. */
+  /**
+   * The field and the template that version left behind, written by the functions that wrote them then: the glued column
+   * goes into a field of its own.
+   */
   async function seeded(suffix: string) {
     const e = await importWorld(suffix);
-    await e.owner.query(
-      `insert into company_fields (company_id, code, name, kind, position)
-       values ($1, 'sdt_chu_nha', $2, 'text', 0), ($1, 'ngan_hang', $3, 'text', 1)`,
-      [e.w.A, GLUED, BANK],
-    );
-    await e.owner.query(
-      `insert into company_import_templates (company_id, name, signature, columns)
-       values ($1, 'Mẫu cũ', $2, $3::jsonb)`,
-      [
-        e.w.A,
-        templateSignature(["Mã căn", GLUED, BANK]),
-        JSON.stringify([
-          { standard: "Unit.unitNumber" },
-          { custom: "sdt_chu_nha" },
-          { custom: "ngan_hang" },
-        ]),
-      ],
-    );
-    return e;
+    const asAdmin = <T>(fn: Parameters<typeof withCompany<T>>[2]) =>
+      withCompany<T>(e.w.pool, { userId: e.w.id.CA, companyId: e.w.A }, fn);
+    const field = async (name: string) => {
+      const made = await addField(asAdmin, { name, kind: "text", options: [] }, []);
+      expect(made.ok).toBe(true);
+      return made.ok ? made.id! : "";
+    };
+    const [glued, bank] = [await field(GLUED), await field(BANK)];
+    const saved = await saveTemplate(asAdmin, {
+      name: "Mẫu cũ",
+      headers: ["Mã căn", GLUED, BANK],
+      columns: [{ standard: "Unit.unitNumber" }, { custom: glued }, { custom: bank }],
+    });
+    expect(saved.ok).toBe(true);
+    return { ...e, glued, bank };
   }
 
   it("E7 · the same kind of file waits for one answer, and dropping the column lets it in", async () => {
@@ -268,8 +268,8 @@ describe("E7 · a company the version of before let the column into", () => {
       { field: "Listing.unitNumber", header: "Mã căn" },
       { field: "Listing.standardStatus", header: "Trạng thái" },
       { field: "Listing.listPrice", header: "Giá" },
-      { field: "custom.sdt_chu_nha", header: GLUED, custom: "sdt_chu_nha" },
-      { field: "custom.ngan_hang", header: BANK, custom: "ngan_hang" },
+      { field: `custom.${e.glued}`, header: GLUED, custom: e.glued },
+      { field: `custom.${e.bank}`, header: BANK, custom: e.bank },
     ];
     const plan = pasteTable(columns, [
       [e.codes[0]!, "Đang bán", "4,65 tỷ", PHONES[0]!, BANKS[0]!],
@@ -278,7 +278,7 @@ describe("E7 · a company the version of before let the column into", () => {
     const t: Table = { headers: plan.headers, rows: plan.rows };
 
     // Red: the plan of before pinned the old field, and the server refuses the whole paste.
-    const target: Target = { custom: "sdt_chu_nha" };
+    const target: Target = { custom: e.glued };
     const before: Choices = {
       ...plan.choices,
       columns: { ...plan.choices.columns, 3: { target, learnLabel: false } },
@@ -304,13 +304,13 @@ describe("E7 · a company the version of before let the column into", () => {
       {
         status: "Active",
         price: "4650000000",
-        fields: { ngan_hang: BANKS[0] },
+        fields: { [e.bank]: BANKS[0] },
         onItsUnit: true,
       },
       {
         status: "Active",
         price: "3200000000",
-        fields: { ngan_hang: BANKS[1] },
+        fields: { [e.bank]: BANKS[1] },
         onItsUnit: true,
       },
     ]);
