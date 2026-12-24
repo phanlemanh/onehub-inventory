@@ -803,6 +803,52 @@ describe("the matrix before this row (E2)", () => {
         .toBe(now);
   });
 
+  it("beside an asking price that says no unit, a closing price keeps the unit an earlier import left", () => {
+    const asking = ["650.000", "liên hệ", "4,65", "4.650.000"];
+    const closing = ["4,65", "4,7", "4,8", "4.650.000"];
+    for (const [past, now] of [
+      ["Dong", "hỏi hỏi hỏi 4.65tr"],
+      ["MillionPerSqm", "m² m² m² m²"],
+    ] as const) {
+      const file = markFile(
+        [
+          ["Giá", "Listing.listPrice"],
+          ["Giá chốt", "Listing.closePrice"],
+        ],
+        closing.map((c, i) => [asking[i]!, c]),
+        { past },
+      );
+      expect
+        .soft(
+          closing.map((_, i) => shown(file, i, 2)).join(" "),
+          `closing price read otherwise beside a price: ${past}`,
+        )
+        .toBe(now);
+    }
+  });
+
+  it("in a file with two prices a far price is still asked in both, whatever an earlier import left", () => {
+    const cells = ["4,65", "4,7", "4,8", "46,5", "4.650.000"];
+    for (const asking of ["Giá (tỷ)", "Giá"])
+      for (const past of [undefined, "Dong", "MillionPerSqm"] as const) {
+        const file = markFile(
+          [
+            [asking, "Listing.listPrice"],
+            ["Giá chốt", "Listing.closePrice"],
+          ],
+          cells.map((c) => [c, c]),
+          past ? { past } : {},
+        );
+        for (const col of [1, 2])
+          expect
+            .soft(
+              cells.map((_, i) => shown(file, i, col)).join(" "),
+              `two prices read otherwise: ${asking} ${past ?? ""} column ${col}`,
+            )
+            .toBe("4.65ty 4.7ty 4.8ty xa hỏi");
+      }
+  });
+
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
     "writes the snapshot of whole columns, on the base commit only",
     () => {

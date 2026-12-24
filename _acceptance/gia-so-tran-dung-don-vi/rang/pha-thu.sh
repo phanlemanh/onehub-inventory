@@ -214,7 +214,7 @@ else
     'const isClose = column.target && "standard" in column.target && column.target.standard === "Listing.closePrice"; const median = !isClose && around.length >= ENOUGH_PRICES ?' \
     'closing price read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
   red "E2 · a file with two prices compared by another rule" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
-    'const { value } = readPriceUnder(c, isOnlyPrice ? undoubted : reading);' 'cell changed in its column: ' "$U -t 'matrix before'"
+    'const { value } = readPriceUnder(c, isOnlyPrice ? undoubted : reading);' 'two prices read otherwise: Giá (tỷ)' "$U -t 'matrix before'"
   red "E2 · the numbers of a column over the unit it is read by" "$FACT" \
     'readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,' \
     'readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",' \

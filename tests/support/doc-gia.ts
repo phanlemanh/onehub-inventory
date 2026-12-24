@@ -217,7 +217,8 @@ export function mayChangeInColumn(
   // Alone in its file and under a plain header, a closing price is read by the unit an earlier import left, not by its
   // own numbers. An asking price beside it can say the unit of this file, and then nothing is left of the earlier one.
   const isPlain =
-    /^(?:Giá|Giá bán)$/.test(header) || (header === "Giá (đồng)" && run.past === "Dong");
+    /^(?:Giá|Giá bán|Giá đã gồm VAT)$/.test(header) ||
+    (header === "Giá (đồng)" && run.past === "Dong");
   const isPastRead = run.target === "Listing.closePrice" && isPlain && !beside;
   const isReadOtherwise =
     run.past === "Million" ||
