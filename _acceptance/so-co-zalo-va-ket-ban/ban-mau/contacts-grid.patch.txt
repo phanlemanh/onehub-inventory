@@ -1,5 +1,5 @@
 diff --git a/src/modules/contacts/ui/contacts-grid.tsx b/src/modules/contacts/ui/contacts-grid.tsx
-index eb12b7d6c..13b614ee0 100644
+index eb12b7d6c..b2021c554 100644
 --- a/src/modules/contacts/ui/contacts-grid.tsx
 +++ b/src/modules/contacts/ui/contacts-grid.tsx
 @@ -114,6 +114,20 @@ import {
@@ -86,18 +86,21 @@ index eb12b7d6c..13b614ee0 100644
          <RecordField label={w.email} mode="read" field="Contact.email">
            {row.email === "" ? C.none : row.email}
          </RecordField>
-@@ -1172,6 +1207,10 @@ export function ContactsGrid({
+@@ -1172,6 +1207,13 @@ export function ContactsGrid({
    const eraseWords =
      w.erase && w.requestedOn && door.erase ? { erase: w.erase, requestedOn: w.requestedOn } : null;
    const editNext = useRef<string | null>(null);
 +  const may = useActionPermission();
 +  const zalo = useZalo();
-+  // Đầu khách không xem số chủ nhà nên không có cột, không có nút.
-+  const z = { ...zalo, on: zalo.on && may("viewOwnerPhone", true) };
++  // BẢN MẪU: chỉ Đầu chủ, với chủ nhà của căn mình giữ (quyền xem số chỉ ở «của mình»). Vai khác không có cột, không có nút.
++  const z = {
++    ...zalo,
++    on: zalo.on && may("viewOwnerPhone", true) && !may("viewOwnerPhone", false),
++  };
    const refresh = () => setContacts(door.rows());
    const byId = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
    // The number column's filter finds a contact by a whole number: the door says which contact keeps it, by id only.
-@@ -1282,13 +1321,21 @@ export function ContactsGrid({
+@@ -1282,13 +1324,21 @@ export function ContactsGrid({
    };
    const rows = useMemo(
      () => [
@@ -122,7 +125,7 @@ index eb12b7d6c..13b614ee0 100644
      [contactType, w],
    );
    const status: RegionStatus = current === "empty" ? "ready" : current;
-@@ -1375,6 +1422,26 @@ export function ContactsGrid({
+@@ -1375,6 +1425,26 @@ export function ContactsGrid({
        : []),
    ];
 
@@ -149,7 +152,7 @@ index eb12b7d6c..13b614ee0 100644
    const cellEdit: RegionCellEdit = {
      action: "updateContact",
      fields: [NAME_FIELD],
-@@ -1427,6 +1494,7 @@ export function ContactsGrid({
+@@ -1427,6 +1497,7 @@ export function ContactsGrid({
              editAtOpen={editAtOpen}
              onSaved={refresh}
              team={team}
@@ -157,7 +160,7 @@ index eb12b7d6c..13b614ee0 100644
            />
          ),
          actions: <RowActions actions={actionsOf(c).slice(1)} mine={c.mine} title={c.fullName} />,
-@@ -1481,7 +1549,11 @@ export function ContactsGrid({
+@@ -1481,7 +1552,11 @@ export function ContactsGrid({
        <DataRegion
          title={title}
          resizeName="contacts"
@@ -170,7 +173,7 @@ index eb12b7d6c..13b614ee0 100644
          rows={shown}
          status={status}
          onRetry={() => setCurrent("ready")}
-@@ -1492,7 +1564,7 @@ export function ContactsGrid({
+@@ -1492,7 +1567,7 @@ export function ContactsGrid({
            const removed = removedOf(gridRow.id);
            if (removed) return { actions: removedActions(removed), mine: false };
            const c = byId.get(gridRow.id);

@@ -1,5 +1,5 @@
 diff --git a/src/modules/contacts/ui/owner-part.tsx b/src/modules/contacts/ui/owner-part.tsx
-index 8f3e10326..253a77f09 100644
+index 8f3e10326..0b2bceb59 100644
 --- a/src/modules/contacts/ui/owner-part.tsx
 +++ b/src/modules/contacts/ui/owner-part.tsx
 @@ -34,6 +34,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
@@ -135,11 +135,20 @@ index 8f3e10326..253a77f09 100644
    const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
    const [editProblem, setEditProblem] = useState<string | null>(null);
    const addButton = useRef<HTMLButtonElement>(null);
-+  const z = useZalo(typeof read === "object" ? (read.owners[0]?.contactId ?? null) : null);
++  const zalo = useZalo(typeof read === "object" ? (read.owners[0]?.contactId ?? null) : null);
    const base = useId();
    const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
    const editNameId = `${base}-edit-name`;
-@@ -497,6 +515,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -386,6 +404,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+
+   if (!door || !words || !mayAsk || read === "forbidden") return null;
+   const mine = typeof read === "object" ? read.mine : false;
++  // BẢN MẪU: chỉ Đầu chủ đang giữ căn này.
++  const z = { ...zalo, on: zalo.on && mine && !permitted("viewOwnerPhone", false) };
+   // Until the read answers, only a role that sees every listing's owners draws the part's frame.
+   if (read === "loading" && !permitted("viewOwnerPhone", false)) return null;
+   if (typeof read === "object" && !permitted("viewOwnerPhone", mine)) return null;
+@@ -497,6 +517,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
      }
      setDraft(null);
      setErrors({});
@@ -147,7 +156,7 @@ index 8f3e10326..253a77f09 100644
      await load(door);
      const name = got.owner.fullName;
      notifyResult({
-@@ -578,6 +597,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -578,6 +599,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
                <OwnerLine
                  key={o.id}
                  owner={o}
@@ -155,7 +164,7 @@ index 8f3e10326..253a77f09 100644
                  words={words}
                  mine={mine}
                  shown={shown[o.id]}
-@@ -589,7 +609,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -589,7 +611,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
            </ul>
          )}
          {draft ? (

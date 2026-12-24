@@ -58,7 +58,7 @@ export const ZALO_COPY = {
   stillUnclear: "Zalo không cho biết lời mời trước đã đi chưa.",
   sent: (day: string, by: string) => `Đã mời kết bạn ${day} · ${by}`,
   toast: (name: string) => `Đã gửi lời mời kết bạn tới ${name}.`,
-  notOwner: "Chưa là chủ căn nào nên chưa kết bạn được.",
+  notOwner: "Chỉ kết bạn được với chủ nhà của căn bạn giữ.",
   hello: `Chào anh chị, em ở sàn ${SAN}. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.`,
   // Hỏi-3, lối khác: câu có mã căn.
   helloUnit: (unit: string) =>
@@ -186,9 +186,13 @@ const subscribe = (f: () => void) => {
 };
 const set = (key: string, s: ZaloState) => put({ ...store, all: { ...store.all, [key]: s } });
 let turn = 0;
+/** Lưu chủ nhà lúc còn đang tìm: kết quả đi theo xuống dòng của người vừa lưu. */
+let movedTo: string | null = null;
 
-function look(key: string) {
+function look(from: string) {
   const mine = ++turn;
+  let key = from;
+  movedTo = null;
   const how = ask("zalo") ?? "co";
   const again = store.all[key]?.at === "unclear" && ask("lai") === "khong-ro";
   if (how === "het-luot") return set(key, { at: "blocked", why: C.lookFull });
@@ -197,6 +201,7 @@ function look(key: string) {
   if (how === "treo") return;
   setTimeout(() => {
     if (mine !== turn) return;
+    if (movedTo) key = movedTo;
     if (how === "khong") return set(key, { at: "missing" });
     if (how === "tu-choi" || how === "mat" || how === "cho")
       return set(key, {
@@ -268,9 +273,13 @@ export function useZalo(first?: string | null): ZaloApi {
       set(key, IDLE);
     },
     move(from, to) {
-      turn++;
       const { [from]: s, ...rest } = store.all;
-      put({ ...store, all: s?.at === "found" ? { ...rest, [to]: s } : rest });
+      if (s?.at === "looking") movedTo = to;
+      else turn++;
+      put({
+        ...store,
+        all: s?.at === "found" || s?.at === "looking" ? { ...rest, [to]: s } : rest,
+      });
     },
   };
 }

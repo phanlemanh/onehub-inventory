@@ -1,6 +1,6 @@
 ---
 slug: so-co-zalo-va-ket-ban
-at: 2026-12-24T05:05:00Z
+at: 2026-12-24T05:45:00Z
 route: bản mẫu đã cất ở ban-mau/ (chạy ở /contacts và /inventory với dữ liệu mẫu ngày 24/12, không nối Zalo)
 material: real-screen-mockups
 context: host-embedded
@@ -12,14 +12,14 @@ ds_skill: inventory-ui
 states: [zalo-not-connected, zalo-ready, zalo-short-number, zalo-looking, zalo-found, zalo-found-before, zalo-friend, zalo-asked-us, zalo-other-contact, zalo-not-found, zalo-look-failed, zalo-look-full, zalo-expired, zalo-greeting, zalo-invited, zalo-invited-long-ago, zalo-not-gone, zalo-invite-full, zalo-unclear, zalo-still-unclear, zalo-column, zalo-not-owner]
 breakpoints: [mobile-360, mobile-414, tablet-1024, desktop-1440]
 themes: [light, dark]
-patched: 12
+patched: 15
 deferred: 3
 ---
 # design-pass — so-co-zalo-va-ket-ban
 
 Bản bấm được chạy trên hai màn thật với dữ liệu mẫu: `/contacts?role=ListAgent&zalo=co` và `/inventory?role=ListAgent&record=…&zalo=co`; thêm `&canh=<cảnh>` thì màn tự
-đi tới cảnh ấy, và có bảng chọn 31 cảnh. Mã ở `ban-mau/`: khối (`zalo-proto.tsx.txt`), các cảnh (`zalo-canh.ts.txt`), phần sửa phần «Chủ nhà», bảng Liên hệ và khung hồ sơ
-(`*.patch.txt`), ba lệnh chụp (`chup-bang-hang.mjs.txt`, `chup-lien-he.mjs.txt`, `chup-bang-lien-he.mjs.txt`). Phần Hộp thư vẽ trên bản mẫu ZL-2 đã duyệt (`hop-thu.patch.txt`). Mã bản mẫu không nằm trong mã chạy.
+đi tới cảnh ấy, và có bảng chọn 31 cảnh. Mã ở `ban-mau/`: khối (`zalo-proto.tsx.txt`), các cảnh (`zalo-canh.ts.txt`), phần sửa phần «Chủ nhà», bảng Liên hệ và vùng bảng dùng chung
+(`*.patch.txt`), sáu ca thử của «Trước», «Sau» (`truoc-sau.test.tsx.txt`), ba lệnh chụp (`chup-bang-hang.mjs.txt`, `chup-lien-he.mjs.txt`, `chup-bang-lien-he.mjs.txt`). Phần Hộp thư vẽ trên bản mẫu ZL-2 đã duyệt (`hop-thu.patch.txt`). Mã bản mẫu không nằm trong mã chạy.
 
 ## Ma trận capture
 
@@ -34,8 +34,11 @@ Lượt này, theo lời chủ kho ngày 24/12 và lượt rà cùng Hộp thư:
 - Chữ và ô viết khác Hộp thư: «Xem trên Zalo», «Thử lại», «Xem lại trên Zalo» (đã sửa).
 - Nút tắt khi hết lượt hay hết phiên, trái chuẩn nút của kho; nay một dòng có ổ khoá nói lý do (đã sửa).
 - Esc trong ô lời chào đóng luôn hồ sơ; nay chỉ đóng ô (đã sửa).
-- Lọc «Chưa tìm», tìm xong một người thì «Trước», «Sau» tắt; nay đi tiếp, và đổi bộ lọc thì vẫn tắt như đã ký (đã sửa ở khung chung).
-- Lời chào có sẵn mang mã căn: sai với Trưởng nhóm và với chủ nhà nhiều căn; nay một câu chung (đã sửa, theo lời soi của giám sát).
+- Lọc «Chưa tìm», tìm xong một người thì «Trước», «Sau» tắt; nay đi tiếp, và đổi bộ lọc thì vẫn tắt như đã ký (đã sửa ở vùng bảng chung).
+- Cách phân biệt đầu tiên của phép ấy đếm số dòng rời, nên sai khi bộ lọc mới chỉ ẩn đúng dòng đang mở; nay so bộ lọc có đổi hay không (đã sửa, theo lượt soát độc lập).
+- Trưởng nhóm có nút mời mà không đọc được câu trả lời trong Hộp thư; nay chỉ Đầu chủ đang giữ căn (đã sửa, theo lượt soát độc lập).
+- Bấm «Lưu» lúc còn «Đang tìm…» thì mất kết quả; nay kết quả xuống dòng người vừa lưu (đã sửa).
+- Lời chào có sẵn mang mã căn: sai với chủ nhà nhiều căn và với số ghi nhầm người; nay một câu chung (đã sửa, theo lời soi của giám sát).
 - Lời mời chưa rõ, tìm lại mà Zalo vẫn không cho biết thì hết đường; nay màn nói thế và vẫn mời được (đã sửa, theo lời soi của ZL-2).
 - Nút gửi xanh đậm thành nút chính thứ hai của hồ sơ căn; nay là nút phụ (đã sửa).
 - Ở 360, cột «Zalo» nằm ngoài khung nhìn đầu, phải vuốt ngang; «Tìm trên Zalo» vẫn có trong «…» (để lại).

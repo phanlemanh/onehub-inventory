@@ -59,7 +59,7 @@ const CANH: Canh[] = [
   [
     "lh-khong-chu",
     "Mời ở Liên hệ",
-    "Người chưa là chủ căn nào",
+    "Người không phải chủ nhà của mình",
     "Một dòng có ổ khoá nói vì sao chưa kết bạn từ đây được.",
     LH("zalo=co", 42),
     [],

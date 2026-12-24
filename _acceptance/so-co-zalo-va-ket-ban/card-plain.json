@@ -1,5 +1,5 @@
 {
- "feature_plain": "Ở mọi nơi có số của chủ nhà, người của sàn bấm «Tìm trên Zalo» để thấy đúng người, rồi tự bấm gửi một lời mời kết bạn từ Zalo của sàn. Mỗi lần một người.",
+ "feature_plain": "Ở mọi nơi có số của chủ nhà, Đầu chủ bấm «Tìm trên Zalo» để thấy đúng người, rồi tự bấm gửi một lời mời kết bạn từ Zalo của sàn. Mỗi lần một người.",
  "will_do": [
   {
    "id": "AC-1",
@@ -11,7 +11,7 @@
   },
   {
    "id": "AC-4",
-   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời. Đồng nghiệp xem được số ấy đều thấy, và 30 ngày sau mới mời lại được."
+   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời. Đồng nghiệp cùng giữ căn của chủ nhà ấy đều thấy, và 30 ngày sau mới mời lại được."
   },
   {
    "id": "AC-5",
@@ -19,11 +19,7 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ chỉ cho người được xem số chủ nhà dùng: Đầu chủ với chủ nhà của căn mình giữ, Trưởng nhóm với mọi chủ nhà. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
-  },
-  {
-   "id": "AC-9",
-   "p": "Sẽ có phép kiểm chặn mọi lối tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời."
+   "p": "Sẽ chỉ cho Đầu chủ dùng, với chủ nhà của căn mình đang giữ, đúng người đọc được tin của họ trong Hộp thư. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
   },
   {
    "id": "AC-10",
@@ -52,35 +48,43 @@
    "p": "Sẽ KHÔNG lưu tên, ảnh trên Zalo hay lời chào. Có lưu mã người dùng Zalo của chủ nhà, xoá cùng liên hệ."
   },
   {
+   "id": "AC-9",
+   "p": "Sẽ KHÔNG có lối nào tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời; thêm một lối như vậy thì phép kiểm đỏ."
+  },
+  {
    "id": "OOS-1",
    "p": "Không tự tìm khi vừa gõ xong số, không tìm hay mời nhiều người một lần, không tự nhắc."
   },
   {
    "id": "OOS-2",
-   "p": "Chưa có cho khách mua, người chưa là chủ căn nào, và trong lúc Nạp tệp."
+   "p": "Chưa có cho Trưởng nhóm, khách mua, người chưa là chủ căn nào, và trong lúc Nạp tệp."
   },
   {
    "id": "OOS-3",
-   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Nhắc người chưa trả lời để hàng sau."
+   "p": "Chưa có «Kết bạn» ở cuộc đã có tin trong Hộp thư: mời ở hồ sơ."
   },
   {
    "id": "OOS-4",
-   "p": "Chưa có câu mẫu dùng chung của sàn, chưa có nhật ký từng lần tiếp cận."
+   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Nhắc người chưa trả lời để hàng sau."
   },
   {
    "id": "OOS-5",
-   "p": "Chủ nhà có nhiều số thì chỉ tìm số đầu."
+   "p": "Chưa có câu mẫu dùng chung của sàn, chưa có nhật ký từng lần tiếp cận."
   },
   {
    "id": "OOS-6",
-   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
+   "p": "Chủ nhà có nhiều số thì chỉ tìm số đầu."
   },
   {
    "id": "OOS-7",
-   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
   },
   {
    "id": "OOS-8",
+   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+  },
+  {
+   "id": "OOS-9",
    "p": "Chưa rút lại được lời mời, chưa báo khi họ đồng ý."
   }
  ],
@@ -92,11 +96,11 @@
   },
   {
    "i": 1,
-   "p": "Số đang gõ, số đã ghi, nhiều số, số vừa sửa: đều có tiêu chí."
+   "p": "Số đang gõ, số vốn đã có trong sàn, số đã ghi, nhiều số, số vừa sửa, số ghi sai: đều có tiêu chí."
   },
   {
    "i": 2,
-   "p": "Mọi kết quả tìm có câu riêng trên màn."
+   "p": "Mọi kết quả tìm có câu riêng trên màn, kể cả khi Zalo không nói rõ."
   },
   {
    "i": 3,
@@ -108,19 +112,19 @@
   },
   {
    "i": 5,
-   "p": "Bốn vai, người của sàn khác, và người chưa là chủ căn nào."
+   "p": "Bốn vai, người của sàn khác, và bốn loại người không mời được."
   },
   {
    "i": 6,
-   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra."
+   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra, cả lúc dịch vụ nối Zalo đã dừng."
   },
   {
    "i": 7,
-   "p": "Ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp hay xoá."
+   "p": "Lưu lúc đang tìm, ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp hay xoá."
   },
   {
    "i": 8,
-   "p": "Mở bảng, lọc, sắp xếp, sang người kế, đổi bộ lọc khi hồ sơ còn mở."
+   "p": "Mở bảng, lọc, sắp xếp, sang người kế, hai dòng cùng rời bảng, đổi bộ lọc khi hồ sơ còn mở."
   },
   {
    "i": 9,
@@ -130,35 +134,51 @@
  "gap_probe_plain": [
   {
    "i": 0,
-   "p": "Xem số trước khi lưu thì mời không có người nhận; nay lưu xong là gắn đúng người. ZL-2 đã nhận làm phần này."
+   "p": "Trưởng nhóm mời được mà không đọc được câu trả lời; nay chỉ Đầu chủ đang giữ căn."
   },
   {
    "i": 1,
-   "p": "Người mời đóng trang thì đồng nghiệp thấy sai; nay ai được xem số đều thấy đúng. ZL-2 đã nhận làm phần này."
+   "p": "Câu «nhờ gộp» có lúc dẫn tới gộp nhầm hai chủ nhà; nay máy tự chuyển ở hai trường hợp ấy."
   },
   {
    "i": 2,
-   "p": "Màn thiếu câu cho vài tình huống; đã viết đủ."
+   "p": "Chủ nhà có hai số thì lời mời có thể tới nhầm người; nay nhắm đúng người trên màn."
   },
   {
    "i": 3,
-   "p": "Lần thử Zalo thật chỉ làm được một lần; nay có cách làm lại."
+   "p": "Mũi tên sang người kế nhận nhầm lúc đổi bộ lọc; đã sửa và thử lại trên bản mẫu."
   },
   {
    "i": 4,
-   "p": "Mốc 5 giây quá sát khi dịch vụ đang rảnh; đổi thành 10 giây."
+   "p": "Tìm trên Zalo làm căn ấy tụt xuống cuối Hôm nay; nay không tính là đã xem số."
   },
   {
    "i": 5,
-   "p": "Lời hứa xoá dữ liệu rộng hơn phép kiểm; đã nói rõ phần nào nằm ngoài."
+   "p": "Số đang gõ mà sàn đã có thì chưa có luật; nay có, kể cả khi lưu lúc đang tìm."
   },
   {
    "i": 6,
-   "p": "Ba phép kiểm chưa bắt được lỗi cần bắt; đã sửa."
+   "p": "Phần Hộp thư chưa đủ câu cho mọi tình huống; đã viết đủ."
   },
   {
    "i": 7,
-   "p": "Mời dồn có thể làm Zalo hạn chế số của sàn; đã thành Hỏi-4."
+   "p": "Bảng trạng thái còn ô trống; đã điền hết."
+  },
+  {
+   "i": 8,
+   "p": "Mời được chủ nhà của căn chưa ai giữ; nay không được."
+  },
+  {
+   "i": 9,
+   "p": "Người không còn liên quan vẫn đọc được dấu Zalo; nay cùng một luật với quyền mời."
+  },
+  {
+   "i": 10,
+   "p": "Lời hứa xoá trong 2 phút mạnh hơn cách máy làm; đã nói đúng."
+  },
+  {
+   "i": 11,
+   "p": "Ba phép kiểm không chạy được đúng như viết; đã sửa."
   }
  ],
  "decisions": []

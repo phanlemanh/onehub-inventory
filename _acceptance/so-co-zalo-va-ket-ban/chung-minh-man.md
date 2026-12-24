@@ -10,7 +10,7 @@ thêm mục của màn ấy trước khi viết mã.
 
 | Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
 | --- | --- | --- | --- | --- |
-| docs/tri-thuc/wiki/chu-de/lien-he.md | số chủ nhà là tài sản của đầu chủ | số chỉ đầu chủ giữ căn và trưởng nhóm thấy, nên cũng chỉ họ tìm trên Zalo và mời | không có khối Zalo nào ở Quỹ hàng để giữ | quyền đưa số ra Zalo không rộng hơn quyền xem số |
+| docs/tri-thuc/wiki/chu-de/lien-he.md | số chủ nhà là tài sản của đầu chủ | số chỉ đầu chủ giữ căn và trưởng nhóm thấy; tìm trên Zalo và mời thì chỉ đầu chủ giữ căn, trưởng nhóm chờ ZL-3 | không có khối Zalo nào ở Quỹ hàng để giữ | quyền mời không rộng hơn quyền xem số, và khớp với người đọc được câu trả lời trong Hộp thư |
 
 ### Họ
 
@@ -45,7 +45,7 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 | Trang | Khối Quỹ hàng đã chọn | Giữ | Bỏ | Vì sao |
 | --- | --- | --- | --- | --- |
-| docs/tri-thuc/wiki/chu-de/lien-he.md | thói quen «gọi mà quên hỏi thì phải kết bạn Zalo hỏi lại chủ nhà»; số che, «Hiện số» mỗi lần là một dấu | tìm trên Zalo không mở số ra màn mà vẫn để lại dấu «đã xem số»; mời từ đúng chỗ có số | ra ứng dụng Zalo gõ lại số | người của sàn mời ngay ở chỗ đang xem số, và cả sàn biết ai đã mời |
+| docs/tri-thuc/wiki/chu-de/lien-he.md | thói quen «gọi mà quên hỏi thì phải kết bạn Zalo hỏi lại chủ nhà»; số che, «Hiện số» mỗi lần là một dấu | tìm trên Zalo không mở số ra màn nên không tính là một lần xem số; mời từ đúng chỗ có số | ra ứng dụng Zalo gõ lại số | đầu chủ mời ngay ở chỗ có số, và đồng nghiệp cùng giữ căn biết ai đã mời |
 
 ### Họ
 
@@ -57,8 +57,8 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 
 | Khối | Bậc | Đã tra | Ứng viên gần nhất | Vì sao không dùng | Cách |
 | --- | --- | --- | --- | --- | --- |
-| DataRegion | trong-kho | | | | cột «Zalo» là cột chọn có nhãn riêng từng giá trị, lọc như cột «Loại liên hệ» |
-| RowActions | trong-kho | | | | «Tìm trên Zalo» đứng sau «Sửa», trước việc xoá |
+| DataRegion | trong-kho | | | | cột «Zalo» là cột chọn có nhãn riêng từng giá trị, lọc như cột «Loại liên hệ»; «Trước», «Sau» đi tiếp khi người vừa mời rời bộ lọc |
+| RowActions | trong-kho | | | | «Tìm trên Zalo» đứng sau «Sửa», trước việc xoá; mỗi việc mang dấu «của mình» riêng |
 | Item | trong-kho | | | | cùng khối «người Zalo» của Bảng hàng |
 | Avatar | trong-kho | | | | như trên |
 | InputGroup | trong-kho | | | | cùng ô lời chào |
