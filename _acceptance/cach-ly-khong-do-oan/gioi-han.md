@@ -15,7 +15,8 @@
 
 **Về phép đo:**
 
-- E1, chiều đỏ: chắc chắn với bộ đệm ống mặc định 64 KiB, tức máy Linux trang nhớ 4 KiB như CI của GitHub. Máy có bộ đệm từ 256 KiB thì chiều đỏ có lúc không đỏ (phiên soát đo 11 trên 600 lượt). Bộ chạy đã sửa không bị ảnh hưởng. Phiên soát còn ghi một lần hụt trong 300 ở một lượt thử viết khác dạng, chưa giải thích được.
+- Không phép nào trong E1 tới E10 có đối chứng mã cũ của kit (`evidence-report.md` ghi cả mười là `n-a`). Chiều đỏ của mỗi phép nằm trong chính phép ấy.
+- E1, chiều đỏ: chắc chắn với bộ đệm ống mặc định 64 KiB, tức máy Linux trang nhớ 4 KiB như CI của GitHub. Máy có bộ đệm từ 256 KiB thì chiều đỏ có lúc không đỏ (phiên soát đo 11 trên 600 lượt). Bộ chạy đã sửa không bị ảnh hưởng. Phiên soát còn ghi một lần hụt trong 300 ở một lượt thử viết khác dạng, chưa giải thích được; lệnh của lượt ấy có lỗi, và chạy lại gần dạng ấy 6.000 lần thì không hụt lần nào.
 - E10 không đòi hai ca có hạn giờ phải đạt, và không ghi mã thoát của vitest. Lượt chấm vòng 1 trên Mac Studio có 27 trên 27 ca đạt; ca đối chứng 91,1 giây (trần 150), ca hai lượt cùng lúc 90,2 giây (trần 240). Mức tải lúc xảy ra ca 309,9 giây không dựng lại được y hệt.
 - E10 cho qua ca cách ly tự bỏ qua lúc chạy mà không in tên.
 - E9 không nhận ra hạn giờ viết bằng phép tính, và ca bị tắt bằng `skipIf` hay `runIf`. Hôm nay không ca nào như vậy.
