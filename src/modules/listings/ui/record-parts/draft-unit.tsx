@@ -3,31 +3,33 @@
 // record — the unit code input with its suggestions, then what the chosen unit brings.
 // Filled by row 12 `them-can` (hàng 12). Only that row edits this file; the record frame reads it through ./order.ts.
 //
-// The code input (draft-unit-code.tsx) searches as the person types; one exact unit is chosen by itself, several are
-// listed and none chosen, none gives the near group and the way to a unit made by hand. A chosen catalog unit reads its
-// tower, floor, living area and property sub type right under the input; a chosen pending unit reads its code and the
-// label PendingUnit; a unit already listed says so under the input with a link to that record, and nothing is saved.
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+// The search input (draft-unit-code.tsx) searches as the person types; one exact unit is chosen by itself, several are
+// listed and none chosen. «Chỉ vị trí» opens the three fields under it (draft-place-fields.tsx, row DT-6): project, tower,
+// number, for a unit whose code nobody remembers or that is not in the catalog yet. A unit chosen either way reads its
+// place on one line, then its fields; a unit already listed says who keeps it, and nothing is saved.
+import { useEffect, type ReactNode } from "react";
 
-import { openRecordAddress, useDraftSeed } from "@/components/candidate/data-region";
+import { useDraftSeed } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
-import { Input } from "@/components/ui/input";
 import { ProjectField } from "@/modules/company-config/ui";
 
 import { openListingRefusal } from "../../messages";
 import type { FoundUnit } from "../../unit-search-types";
 import type { RecordLabels } from "../listing-record-full";
 import { ProjectText } from "../project-text";
-import { QUERY_WORD } from "../query-words";
 import { DraftUnitFields } from "../draft-unit-fields";
-import { RECORD_COPY } from "../record-copy";
 
-import { DRAFT_COPY } from "./draft-copy";
+import { OpenUnitNote } from "./draft-open-unit";
+import { keeperSentence, PLACE_COPY } from "../place-copy";
+import { focusNextStep, PLACE_INPUT_IDS, PlaceFields } from "./draft-place-fields";
+import { PlaceLine } from "./draft-place-line";
+import { usePlaceSeed } from "./draft-place-seed";
 import {
   chooseUnit,
+  codeToSave,
+  openPlace,
+  searchFor,
   setProject,
-  setText,
-  startManual,
   takesProject,
   typeCode,
   type DraftState,
@@ -39,33 +41,8 @@ import type { DraftPartProps } from "./types";
 /** The ids of the draft's inputs (the browser tests and the label's `for`). */
 export const DRAFT_INPUT_IDS = {
   code: "draft-unit-code",
-  project: "draft-project",
-  building: "draft-building-text",
-  unit: "draft-unit-text",
+  ...PLACE_INPUT_IDS,
 } as const;
-
-/**
- * A link to the open listing's record: the same panel turns to it; a modified click opens the record on this page in a
- * new tab (the record's own address, like «Chép đường dẫn»).
- */
-export function OpenRecordLink({ listingId }: { listingId: string }) {
-  const href = `?${QUERY_WORD.record}=${encodeURIComponent(listingId)}`;
-  const open = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    openRecordAddress(listingId);
-  };
-  return (
-    <a
-      href={href}
-      onClick={open}
-      data-slot="draft-open-record"
-      className="text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline"
-    >
-      {DRAFT_COPY.openRecord}
-    </a>
-  );
-}
 
 /** One read row under the code input (T4: read text, no input). */
 function ReadRow({
@@ -119,56 +96,14 @@ function ProjectRow({ draft, labels }: { draft: DraftState; labels: RecordLabels
 }
 
 /**
- * What the chosen unit brings: the pending unit's code, then the fields of the kind the draft shows, the same rows as
- * the record's unit section (row DT-7, draft-unit-fields.tsx).
+ * What the chosen unit brings: the project of a pending unit, then the fields of the kind the draft shows, the same rows
+ * as the record's unit section (row DT-7, draft-unit-fields.tsx).
  */
-function ChosenRows({
-  unit,
-  draft,
-  labels,
-}: {
-  unit: FoundUnit;
-  draft: DraftState;
-  labels: RecordLabels;
-}) {
+function ChosenRows({ draft, labels }: { draft: DraftState; labels: RecordLabels }) {
   return (
     <>
-      {unit.kind === "pending" ? (
-        <ReadRow label={labels.unit} field="Listing.unitNumber">
-          {DRAFT_COPY.pendingLine(unit.rawCode)}
-        </ReadRow>
-      ) : null}
       <ProjectRow draft={draft} labels={labels} />
       <DraftUnitFields draft={draft} labels={labels} building />
-    </>
-  );
-}
-
-/** The project, the tower and the unit of a unit made by hand: all optional, the texts at most 80 characters each. */
-function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels }) {
-  const row = (field: "buildingText" | "unitText", id: string, label: string) => (
-    <RecordField
-      label={label}
-      mode="draft"
-      field={`PendingUnit.${field}`}
-      htmlFor={id}
-      optional
-      error={draft.errors[field] ?? null}
-    >
-      <Input
-        id={id}
-        value={draft[field]}
-        disabled={draft.saving}
-        aria-invalid={draft.errors[field] ? true : undefined}
-        onChange={(e) => updateDraft((s) => setText(s, field, e.target.value))}
-      />
-    </RecordField>
-  );
-  return (
-    <>
-      <ProjectRow draft={draft} labels={labels} />
-      {row("buildingText", DRAFT_INPUT_IDS.building, labels.building)}
-      {row("unitText", DRAFT_INPUT_IDS.unit, labels.unit)}
     </>
   );
 }
@@ -177,53 +112,90 @@ function ByHandRows({ draft, labels }: { draft: DraftState; labels: RecordLabels
 const openListingOf = (draft: DraftState): string | null =>
   draft.chosen?.openListingId ?? draft.refusedListingId;
 
+/** The unit as the message to its list agent names it: the unit chosen, or the code the refused save sent. */
+function namedUnit(draft: DraftState): { unitNumber: string; buildingName: string } {
+  const unit: FoundUnit | null = draft.chosen;
+  if (unit?.kind === "unit")
+    return { unitNumber: unit.unitNumber, buildingName: unit.buildingName ?? "" };
+  if (unit) return { unitNumber: unit.rawCode, buildingName: unit.buildingText ?? "" };
+  return { unitNumber: codeToSave(draft).trim(), buildingName: "" };
+}
+
+/** What is wrong with the unit: the save's own sentence, or that it is listed already, with who keeps it (AC-7). */
+function unitError(draft: DraftState, field: "code" | "unitText"): string | null {
+  const said =
+    draft.errors[field] ??
+    (draft.chosen?.openListingId ? openListingRefusal(draft.code.trim()) : null);
+  if (said === null || !openListingOf(draft)) return said;
+  return [said, keeperSentence(draft.heldBy)].filter(Boolean).join(" ");
+}
+
 function DraftUnitRows({ labels, seeded }: { labels: RecordLabels; seeded: boolean }) {
   const draft = useDraft();
   const open = openListingOf(draft);
-  const error =
-    draft.errors.code ??
-    (draft.chosen?.openListingId ? openListingRefusal(draft.code.trim()) : null);
   return (
     <div className="flex flex-col gap-2">
       <UnitCodeField
         id={DRAFT_INPUT_IDS.code}
-        label={RECORD_COPY.unitCode(labels.unit)}
+        label={draft.manual ? PLACE_COPY.searchLabel : labels.unit}
         code={draft.code}
         chosen={draft.chosen !== null}
         disabled={draft.saving}
-        error={error}
+        error={draft.manual ? (draft.errors.code ?? null) : unitError(draft, "code")}
         onType={(code) => updateDraft((s) => typeCode(s, code))}
-        onChoose={(unit, code) => updateDraft((s) => chooseUnit(s, unit, code))}
-        onByHand={(code) => updateDraft((s) => startManual(s, code))}
+        onChoose={(unit, code, keeper) => updateDraft((s) => chooseUnit(s, unit, code, keeper))}
+        onByHand={(at) => {
+          updateDraft((s) => openPlace(s, at));
+          focusNextStep();
+        }}
         openAtStart={seeded}
       />
+      {draft.manual ? <PlaceFields draft={draft} unitError={unitError(draft, "unitText")} /> : null}
+      <PlaceLine unit={draft.chosen} draft={draft} />
       {open ? (
-        // A line of its own under the sentence, on the value column like it (T8): no label of its own.
+        // A line of its own under the place, on the value column like it (T8): no label of its own.
         <RecordField label="" mode="draft" field="Listing.openListing" readOnly>
-          <OpenRecordLink listingId={open} />
+          <OpenUnitNote
+            key={open}
+            unit={namedUnit(draft)}
+            listingId={open}
+            keeper={draft.heldBy}
+            ask
+          />
         </RecordField>
       ) : null}
-      {draft.chosen ? <ChosenRows unit={draft.chosen} draft={draft} labels={labels} /> : null}
-      {draft.manual ? <ByHandRows draft={draft} labels={labels} /> : null}
-      {draft.manual ? <DraftUnitFields draft={draft} labels={labels} building={false} /> : null}
+      {draft.manual ? (
+        <DraftUnitFields draft={draft} labels={labels} building={false} />
+      ) : draft.chosen ? (
+        <ChosenRows draft={draft} labels={labels} />
+      ) : null}
     </div>
   );
 }
 
 /**
- * The unit part of the draft; an empty draft each time it opens and again when it closes. Opened with a code (row 12b),
- * the code input holds it and searches it as if the person had typed it: one unit is chosen by itself, several are
- * listed and none chosen. The code follows the address: Enter on another code in the add row beside the open draft
- * types that code into the draft, and what the person filled in beside the unit stays (AC-4, AC-8).
+ * The unit part of the draft; an empty draft each time it opens and again when it closes. Opened with a text (row 12b),
+ * the search input holds it and searches it as if the person had typed it: one unit is chosen by itself, several are
+ * listed and none chosen. The text follows the address: Enter on another code in the add row beside the open draft
+ * types that code into the draft, and what the person filled in beside the unit stays (AC-4, AC-8). A project, a tower
+ * or a unit picked in the add row comes with the text (row DT-6, draft-place-seed.ts).
  */
 export function DraftUnit({ labels }: DraftPartProps): ReactNode {
   const seed = useDraftSeed();
+  const start = usePlaceSeed(seed);
   useEffect(() => {
     resetDraft();
     return resetDraft;
   }, []);
   useEffect(() => {
-    if (seed) updateDraft((s) => typeCode(s, seed));
-  }, [seed]);
-  return <DraftUnitRows labels={labels} seeded={seed !== ""} />;
+    if (!seed) return;
+    updateDraft((s) => {
+      const asked = searchFor(s, seed);
+      if (start?.kind === "place") return openPlace(asked, start.at);
+      if (start?.kind === "unit") return chooseUnit(asked, start.unit, start.code, start.keeper);
+      return asked;
+    });
+    if (start?.kind === "place") focusNextStep();
+  }, [seed, start]);
+  return <DraftUnitRows labels={labels} seeded={seed !== "" && start === null} />;
 }
