@@ -112,4 +112,4 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   Phần thêm so với nhánh chính nằm ở `evidence/toc-do-tep-lon.md`.
 - Một lần nạp có thể còn nhớ một danh sách rỗng (`left`) khi căn chờ chỉ vì dòng của chính tệp ấy. Không căn nào khớp khác đi và không màn
   nào đọc nó.
-- Nền của vòng 4: DT-11 ở `d2c1fa9f4` và nhánh chính `9c899d126` (đã có NT-J và NT-S).
+- Nền của vòng 4: nhánh DT-11 ở `76135b024`, đã chứa nhánh chính `9c899d126` (NT-J và NT-S) và hàng gỡ Postgres (#429).

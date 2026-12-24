@@ -191,6 +191,14 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
+  "from": "      (await stillToCome(c, { id: undone })).units,\n",
+  "to": "      (await stillToCome(c)).units,\n",
+  "says": "a unit that waited for an undone import still waits",
+  "case": "because of an import half way"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
   "from": "       cross join lateral jsonb_array_elements_text(r.learned -> 'left' -> $1) u(id)\n      where r.status <> 'undone' and r.learned -> 'left' ? $1`",
   "to": "       cross join lateral jsonb_each(r.learned -> 'left') l\n       cross join lateral jsonb_array_elements_text(l.value) u(id)\n      where r.status <> 'undone' and $1::text is not null`",
   "says": "an undo changed what it had not made",
