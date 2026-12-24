@@ -4,17 +4,18 @@
 # .github/workflows/ci.yml calls `make ci-db`; this command selects no test itself.
 #
 #   bash db/scripts/ci-db-chia-phan.sh          run: chuan-bi once on Postgres 1, the nine browser parts at most
-#                                               CHIA_PHAN_CUNG_LUC at once on it, cach-ly-bai-db on a second Postgres
-#                                               this command starts and removes, then dem over every report
-#   bash db/scripts/ci-db-chia-phan.sh --in     print the ten parts, one per line: part, steps, size, half (tabs)
+#                                               CHIA_PHAN_CUNG_LUC at once on it, cach-ly-bai-db then bai-db-1 on a
+#                                               second Postgres this command starts and removes, then dem over every
+#                                               report
+#   bash db/scripts/ci-db-chia-phan.sh --in     print the eleven parts, one per line: part, steps, size, half (tabs)
 #   CHIA_PHAN_CUNG_LUC   browser parts at once, 1 to 3 (default 2)
 #   CHIA_PHAN_PG2_CHO    seconds to wait for the second Postgres to accept connections (default 60)
 #   CI_DB_OUT            folder for every part's report and nhat-ky/<part>.log (default: a new temporary folder)
 #   DB_PORT, DB_LANE, CI_DB_CONTAINER   as for ci-db.sh: Postgres 1 is the caller's
 #
 # Every step prints one line `ci-db-chia-phan: <step> đạt|HỎNG (mã <n>, <s> giây)`, a red one its log's last 40 lines.
-# Twelve steps as `make ci-db` counts them: chuan-bi, the ten parts, dem. The last line is
-# `ci-db-chia-phan: <k>/12 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
+# Thirteen steps: chuan-bi, the eleven parts, dem. The last line is
+# `ci-db-chia-phan: <k>/13 bước đạt (<s> giây)` (exit 0) or `… — HỎNG: <steps>` (exit 1); a red chuan-bi stops the run.
 #
 # TERM or INT stops every process the parts started and removes the second Postgres; exit 143 or 130.
 #
@@ -27,11 +28,12 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root" || exit 2
 
-# The ten parts of the CI matrix, with the steps each runs here. The nine browser parts drop CI's chuan-bi: Postgres 1
-# runs it once for all of them (two parts running it at once would recreate each other's role). cach-ly-bai-db keeps
-# it, on its own Postgres. tests/ci-db-chia-phan.test.ts compares this list with ci.yml.
+# The eleven parts of the CI matrix, with the steps each runs here. The nine browser parts drop CI's chuan-bi: Postgres
+# 1 runs it once for all of them (two parts running it at once would recreate each other's role). The two database parts
+# keep it, on the second Postgres. tests/ci-db-chia-phan.test.ts compares this list with ci.yml.
 ke_hoach() {
-  printf '%s\t%s\t%s\t%s\n' cach-ly-bai-db "chuan-bi cach-ly bai-db" "" ""
+  printf '%s\t%s\t%s\t%s\n' bai-db-1 "chuan-bi bai-db-1" "" ""
+  printf '%s\t%s\t%s\t%s\n' cach-ly-bai-db "chuan-bi cach-ly bai-db-2" "" ""
   printf '%s\t%s\t%s\t%s\n' khong-phien khong-phien "" ""
   local kho
   for kho in 360 414 1024 1440; do
@@ -118,22 +120,25 @@ ghi() { # <step> <exit code> <seconds> [why]
 ket() {
   local s=$(($(date +%s) - T0))
   printf 'ket_thuc %s\n' "$(date +%s)" >>"$OUT/nhat-ky/dau.txt"
-  if [ -z "$hong" ]; then
+  if [ -z "$hong" ] && [ "$dat" -eq "$TONG" ]; then
     echo "ci-db-chia-phan: $dat/$TONG bước đạt ($s giây)"
     exit 0
   fi
-  echo "ci-db-chia-phan: $dat/$TONG bước đạt ($s giây) — HỎNG: $hong"
+  echo "ci-db-chia-phan: $dat/$TONG bước đạt ($s giây) — HỎNG: ${hong:-có bước không chạy}"
   exit 1
 }
 
-# The second Postgres: cach-ly-bai-db runs there, beside the pool, with a chuan-bi of its own. The command starts the
-# container and removes it on every exit; one of the same name left by an earlier run is removed first.
+# The second Postgres: the two database parts run there one after the other, beside the pool, each with a chuan-bi of its
+# own. One after the other because chuan-bi recreates the login role of the whole server, and a machine that already runs
+# two or three browser parts has no room for a third Postgres. The command starts the container and removes it on every
+# exit; one of the same name left by an earlier run is removed first.
 PG2="onehub-inventory-db-${DB_LANE:-local}-bai"
-PG2_PID="" PG2_BAT=0
-PG2_LY_DO="$OUT/nhat-ky/cach-ly-bai-db.ly-do"
+PG2_PHAN=(cach-ly-bai-db bai-db-1)
+PG2_PID="" PG2_BAT=0 PG2_CONG=""
+PG2_LY_DO="$OUT/nhat-ky/postgres-2.ly-do"
 pg2_go() { docker rm -f "$PG2" >/dev/null 2>&1; }
 
-chuoi_pg2() {
+dung_pg2() { # start it and set PG2_CONG, or say why not and return 3
   local loi cong i=0
   rm -f "$PG2_LY_DO"
   docker rm -f "$PG2" >/dev/null 2>&1
@@ -158,21 +163,74 @@ chuoi_pg2() {
     fi
     sleep 1
   done
-  # The chain always names the second Postgres's container, which this command started: psql, pg_dump and pg_restore
+  PG2_CONG="$cong"
+}
+
+# The chain is a process of its own, so the main loop learns each part's end from a file: `<exit code> <seconds>`,
+# renamed into place so that a half-written one is never read.
+ket_qua() { # <part> <exit code> <seconds>
+  printf '%s %s\n' "$2" "$3" >"$OUT/nhat-ky/$1.kq.tam" && mv "$OUT/nhat-ky/$1.kq.tam" "$OUT/nhat-ky/$1.kq"
+}
+
+chay_phan_pg2() { # <part>
+  local ma bat b
+  bat=$(date +%s)
+  b="$(ke_hoach | awk -F'\t' -v ten="$1" '$1 == ten { print $2 }')"
+  # The part always names the second Postgres's container, which this command started: psql, pg_dump and pg_restore
   # then run inside it, at the server's own version. Without the name the backup tests look the container up by
   # published port, which does not find a random host port, and fall back to the machine's pg_dump (2026-12-14: pg_dump
   # 19 against server 16 on Mac Studio).
-  chay "chuan-bi cach-ly bai-db" "" "" DB_PORT="$cong" CI_DB_CONTAINER="$PG2"
+  chay "$b" "" "" DB_PORT="$PG2_CONG" CI_DB_CONTAINER="$PG2" >"$OUT/nhat-ky/$1.log" 2>&1
+  ma=$?
+  ket_qua "$1" "$ma" "$(($(date +%s) - bat))"
 }
 
-# The browser parts: every part of the plan but cach-ly-bai-db. Fields are tab separated; only trailing ones are empty.
+chuoi_pg2() {
+  local ten ma
+  dung_pg2
+  ma=$?
+  for ten in "${PG2_PHAN[@]}"; do
+    if [ "$ma" -ne 0 ]; then
+      cp "$PG2_LY_DO" "$OUT/nhat-ky/$ten.log" 2>/dev/null
+      ket_qua "$ten" "$ma" "$(($(date +%s) - PG2_BAT))"
+      continue
+    fi
+    # A red first part does not keep the second one from running, as on CI.
+    chay_phan_pg2 "$ten"
+  done
+}
+
+# Report the database parts that left a result since the last look.
+PG2_DA_GHI=" "
+ghi_pg2() {
+  local ten ma giay
+  for ten in "${PG2_PHAN[@]}"; do
+    case "$PG2_DA_GHI" in *" $ten "*) continue ;; esac
+    [ -f "$OUT/nhat-ky/$ten.kq" ] || continue
+    read -r ma giay <"$OUT/nhat-ky/$ten.kq"
+    PG2_DA_GHI="$PG2_DA_GHI$ten "
+    ghi "$ten" "$ma" "$giay" "$(cat "$PG2_LY_DO" 2>/dev/null)"
+  done
+}
+
+# The chain has ended: a part without a result is red, whatever the chain's own code.
+ghi_thieu() { # <the chain's exit code>
+  local ten ma="$1"
+  [ "$ma" -ne 0 ] || ma=1
+  for ten in "${PG2_PHAN[@]}"; do
+    case "$PG2_DA_GHI" in *" $ten "*) continue ;; esac
+    ghi "$ten" "$ma" "$(($(date +%s) - PG2_BAT))" "không để lại kết quả"
+  done
+}
+
+# The browser parts: every part of the plan but the two on the second Postgres. Fields are tab separated; only trailing ones are empty.
 B_TEN=() B_BUOC=() B_KHO=() B_NUA=()
 while IFS=$'\t' read -r ten b kho nua; do
-  [ "$ten" = cach-ly-bai-db ] && continue
+  case " ${PG2_PHAN[*]} " in *" $ten "*) continue ;; esac
   B_TEN+=("$ten") B_BUOC+=("$b") B_KHO+=("$kho") B_NUA+=("$nua")
 done < <(ke_hoach)
 P_PID=() P_BAT=() P_XONG=()
-TONG=$((${#B_TEN[@]} + 3)) # chuan-bi, the browser parts, cach-ly-bai-db, dem
+TONG=$((${#B_TEN[@]} + ${#PG2_PHAN[@]} + 2)) # chuan-bi, the browser parts, the database parts, dem
 
 bat_phan() { # <index>
   P_BAT[$1]=$(date +%s)
@@ -202,11 +260,13 @@ chay_be() {
       fi
       i=$((i + 1))
     done
+    ghi_pg2
     if [ -n "$PG2_PID" ] && ! kill -0 "$PG2_PID" 2>/dev/null; then
       wait "$PG2_PID"
       ma=$?
       PG2_PID=""
-      ghi cach-ly-bai-db "$ma" "$(($(date +%s) - PG2_BAT))" "$(cat "$PG2_LY_DO" 2>/dev/null)"
+      ghi_pg2
+      ghi_thieu "$ma"
     fi
   done
 }
@@ -277,7 +337,7 @@ ghi chuan-bi "$ma" "$(($(date +%s) - t))"
 
 trap pg2_go EXIT
 PG2_BAT=$(date +%s)
-chuoi_pg2 >"$OUT/nhat-ky/cach-ly-bai-db.log" 2>&1 &
+chuoi_pg2 >"$OUT/nhat-ky/postgres-2.log" 2>&1 &
 PG2_PID=$!
 chay_be
 

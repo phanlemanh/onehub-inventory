@@ -1,0 +1,13 @@
+{
+  "run_id": 51434040234,
+  "job": "e2e-db-phan (co-phien-414-1, co-phien-1440-1, co-phien-1024-1, co-phien-360-1)",
+  "job_id": [
+    158948108205,
+    158948108209,
+    158948108216,
+    158948108226
+  ],
+  "sha": "e32ae4f374f16827db8c008edfa21ea4ae58bbc6",
+  "conclusion": "success",
+  "note": "result of the 4 parts that run tests/e2e-db/nhap-excel.spec.ts (414: 1 passed, 1440: 14 passed, 1024: 9 passed, 360: 1 passed), not of the whole job e2e-db; the pull request also needs that job green before it merges"
+}

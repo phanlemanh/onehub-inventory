@@ -1,0 +1,97 @@
+name: MessagingChannel
+description: >-
+  The brokerage's own Zalo number connected to the product: one for each company, connected by a company admin who scans a
+  code, seen connected, lost or expired, and disconnected by a company admin. It records when a message last came, never
+  the message, its sender or the session key. Nothing sends through it by itself. Our own (row ZL-1, decision 0093).
+reso: none (our own)
+
+properties:
+  id: { type: uuid, required: true, unique: true, display: none }
+  companyId: { type: ref, target: Company, required: true, unique: true, display: none }
+  kind: { type: enum, values: [zalo], required: true, display: none }
+  state:
+    {
+      type: enum,
+      values: [new, connected, dropped, expired, disconnected],
+      required: true,
+      display: status,
+    }
+  expiredReason:
+    { type: enum, values: [refused, kicked, opened-elsewhere, key-missing], display: none }
+  accountName: { type: string, max: 200, pii: true, display: text }
+  connectedBy: { type: uuid, display: none }
+  connectedAt: { type: datetime, display: datetime }
+  disconnectedBy: { type: uuid, display: none }
+  disconnectedAt: { type: datetime, display: datetime }
+  stateAt: { type: datetime, required: true, display: datetime }
+  lastMessageAt: { type: datetime, display: datetime }
+  serviceSeenAt: { type: datetime, display: none }
+
+rules:
+  - id: one-channel-per-company
+    description: A company has at most one channel; connecting another number changes the same channel.
+    implemented_in: db/migrations/064_zalo_cua_san.sql
+  - id: only-a-company-admin
+    description: Only a company admin sees, connects or disconnects the channel, and only that of the own company.
+    implemented_in: db/migrations/064_zalo_cua_san.sql
+  - id: a-person-only-disconnects
+    description: >-
+      A person changes the state only to disconnected, in the own name; every other state is what the messaging service
+      reports.
+    implemented_in: db/migrations/064_zalo_cua_san.sql
+  - id: only-the-current-connection-counts
+    description: >-
+      A report about an earlier connection, from an instance that does not hold the channel, or after it was disconnected
+      changes nothing. One instance holds the channel at a time, for 90 seconds after it last asked.
+    implemented_in: db/migrations/064_zalo_cua_san.sql
+  - id: code-image-only-while-it-can-be-scanned
+    description: >-
+      The image of the code is kept only while it waits to be scanned; a scan nobody has watched for 10 seconds is
+      cancelled.
+    implemented_in: db/migrations/064_zalo_cua_san.sql
+  - id: no-key-no-message
+    description: >-
+      No column holds a session key, a message or its sender. The key is an encrypted file on the machine of the messaging
+      service.
+    implemented_in: services/zalo/src/key-file.ts
+  - id: shown-state
+    description: >-
+      A channel whose service has been silent for 90 seconds is shown as lost, whatever its row says. A loss of 10 minutes
+      and an expired session are announced on every screen of a company admin.
+    implemented_in: src/modules/messaging/channel.ts
+
+not_set:
+  # The messaging service reports them, or the door writes them from the session and the clock.
+  system:
+    [
+      id,
+      companyId,
+      kind,
+      state,
+      expiredReason,
+      accountName,
+      connectedBy,
+      connectedAt,
+      disconnectedBy,
+      disconnectedAt,
+      stateAt,
+      lastMessageAt,
+      serviceSeenAt,
+    ]
+
+# Lifecycle on the screens that show it (row 1t). There is no separate edit: scanning again renews the session or puts
+# another number in its place, with the right to connect (the contract the owner approved at the scope gate, AC-1, AC-5).
+vong_doi:
+  them: { co: connectMessagingChannel }
+  xem: { co: viewMessagingChannel }
+  sua:
+    {
+      khong: "Không có phép sửa riêng: nối lại hay đổi số là quét mã lần nữa, bằng chính quyền nối.",
+      duyet: "noi-zalo-cua-san#d-20261222T032140Z-29",
+    }
+  go: { co: disconnectMessagingChannel }
+
+code:
+  model: src/modules/messaging/
+  tests: tests/db/zalo-cua-san.db.test.ts
+wiki: wiki/entities/messaging-channel.md

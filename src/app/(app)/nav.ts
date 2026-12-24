@@ -9,6 +9,7 @@ import {
   LayoutGridIcon,
   LayoutListIcon,
   ListPlusIcon,
+  MessageCircleIcon,
   PaletteIcon,
   PercentIcon,
   PuzzleIcon,
@@ -43,6 +44,7 @@ import {
   ROLES_HREF,
   SETTINGS_ROUTE,
   settingsPartHref,
+  ZALO_HREF,
 } from "./settings/routes";
 
 const icon = (Icon: typeof SendIcon) => createElement(Icon, { "aria-hidden": true });
@@ -183,6 +185,13 @@ const COMPANY_LINKS: readonly NavLink[] = [
     icon: icon(HistoryIcon),
     title: label("AdminLog"),
     action: "viewAdminLog",
+  },
+  // Row ZL-1: the brokerage's own messaging channel.
+  {
+    href: ZALO_HREF,
+    icon: icon(MessageCircleIcon),
+    title: label("MessagingChannel"),
+    action: "viewMessagingChannel",
   },
   ...LAYER_PARTS_SHOWN.flatMap((p): NavLink[] => [
     ...(p === "templates" ? [IMPORT_LINK] : []),

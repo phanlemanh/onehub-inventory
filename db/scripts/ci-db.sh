@@ -3,11 +3,15 @@
 # Postgres of its own (postgres:16, password local-only) and calls `make ci-db`; a lane reproduces it with
 # `make ci-db DB_PORT=<port of a fresh container>`.
 #
-#   bash db/scripts/ci-db.sh [step…]      steps, in this order (default: all six):
+#   bash db/scripts/ci-db.sh [step…]      steps, in this order (default: all but the two halves, six):
 #     chuan-bi     wait for Postgres; migrate a scratch database so the login role quy_hang_login exists on the
 #                  cluster; give it the password local-only (this cluster lives for one run); drop the scratch database
 #     cach-ly      the isolation suite (db/scripts/cach-ly.sh), its session cases connected as quy_hang_login
 #     bai-db       every database test file (vitest -c vitest.db.config.ts), JSON report
+#     bai-db-1, bai-db-2   one half of those files, report bai-db-<half>.json; only when named, never in the default.
+#                  CI runs each half on a machine of its own (_acceptance/ci-bai-db-ba-luong): one part with every
+#                  file was at 88 of its 90 minutes. Sorted by name, odd places to 1, even places to 2, read from the
+#                  folder on every run: a new file finds its half by itself.
 #     co-phien     every signed-in browser test file (playwright -c playwright.db.config.ts), JSON report
 #     khong-phien  the signed-out run of the register-driven suite (main configuration), JSON report, no slowed copy
 #     dem          hand-over count between the two runs and passed tests per file (tests/e2e-db/dem-giao-nhan.ts)
@@ -19,6 +23,7 @@
 #                  list with the sign-in setup tests in it, and one half ran without them. A file filter keeps the setup
 #                  tests a half needs. Both or neither; without them the step runs every project, as before.
 #   bash db/scripts/ci-db.sh --lua-chon <size> <half>   print that part's selection, one argument per line, and stop.
+#   bash db/scripts/ci-db.sh --tep-bai-db <1|2>   print the files of that half, one per line, and stop.
 #   DB_PORT        Postgres port (default 5432, the CI service).
 #   CI_DB_OUT      folder for the reports (default: a new temporary folder, printed).
 #   CI_DB_CONTAINER  run psql inside this container (a lane without psql); CI_DB_DOI  seconds to wait (default 60).
@@ -65,6 +70,26 @@ if [ "${1:-}" = "--lua-chon" ]; then
   exit $?
 fi
 
+# The files of one half of the database tests, sub-folders too, as vitest.db.config.ts includes them.
+nua_bai_db() {
+  local nua="$1" i=0 f
+  while IFS= read -r f; do
+    [ $((i % 2 + 1)) = "$nua" ] && echo "$f"
+    i=$((i + 1))
+  done < <(find tests/db -name '*.db.test.ts' -type f | LC_ALL=C sort)
+  return 0
+}
+
+if [ "${1:-}" = "--tep-bai-db" ]; then
+  case "$#:${2:-}" in 2:1 | 2:2) ;; *)
+    echo "cách dùng: bash db/scripts/ci-db.sh --tep-bai-db <1|2>" >&2
+    exit 2
+    ;;
+  esac
+  nua_bai_db "$2"
+  exit 0
+fi
+
 KHO="${CO_PHIEN_KHO:-}"
 NUA="${CO_PHIEN_NUA:-}"
 LUA_CHON=()
@@ -78,6 +103,8 @@ if [ -n "$KHO$NUA" ]; then
 fi
 
 ALL=(chuan-bi cach-ly bai-db co-phien khong-phien dem)
+# Every step that can be named, in the order they run.
+CO=(chuan-bi cach-ly bai-db bai-db-1 bai-db-2 co-phien khong-phien dem)
 chon=()
 if [ "$#" -gt 0 ]; then
   chon=("$@")
@@ -87,15 +114,15 @@ else
   chon=("${ALL[@]}")
 fi
 for b in "${chon[@]}"; do
-  case " ${ALL[*]} " in *" $b "*) ;; *)
-    echo "ci-db: bước lạ: $b (có: ${ALL[*]})" >&2
+  case " ${CO[*]} " in *" $b "*) ;; *)
+    echo "ci-db: bước lạ: $b (có: ${CO[*]})" >&2
     exit 2
     ;;
   esac
 done
 # Keep the fixed order whatever order the steps were given in.
 buoc=()
-for b in "${ALL[@]}"; do
+for b in "${CO[@]}"; do
   case " ${chon[*]} " in *" $b "*) buoc+=("$b") ;; esac
 done
 
@@ -148,6 +175,19 @@ else
   KHONG_PHIEN_TEP=(tests/e2e/screens/screens.spec.ts)
 fi
 
+# One half of the database tests. A half without files stops here: vitest without a file name would run every file.
+chay_nua_bai_db() {
+  local nua="$1" f
+  local tep=()
+  while IFS= read -r f; do tep+=("$f"); done < <(nua_bai_db "$nua")
+  if [ "${#tep[@]}" -eq 0 ]; then
+    echo "ci-db: nửa $nua không có tệp bài nào trong tests/db" >&2
+    return 1
+  fi
+  npx vitest run -c vitest.db.config.ts "${tep[@]}" --reporter=default --reporter=json \
+    --outputFile.json="$OUT/bai-db-$nua.json"
+}
+
 chay() {
   case "$1" in
     chuan-bi) chuan_bi ;;
@@ -156,6 +196,7 @@ chay() {
       npx vitest run -c vitest.db.config.ts --reporter=default --reporter=json \
         --outputFile.json="$OUT/bai-db.json"
       ;;
+    bai-db-1 | bai-db-2) chay_nua_bai_db "${1##*-}" ;;
     co-phien)
       if [ -n "$KHO" ]; then
         PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/co-phien-$KHO-${NUA%%/*}.json" npx playwright test -c playwright.db.config.ts "${LUA_CHON[@]}" --reporter="list,json,$GAC_HYDRATION"
