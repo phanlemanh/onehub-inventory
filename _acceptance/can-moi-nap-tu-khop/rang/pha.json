@@ -40,7 +40,35 @@
   "file": "src/modules/imports/store.ts",
   "from": "    const without = ids.filter((id) => free.has(id));\n",
   "to": "    const without = [...free];\n",
-  "says": "units that waited without a project: the later row of two was matched"
+  "says": "units an earlier import made at one moment: the later row of two was matched"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n",
+  "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n",
+  "says": "a new unit before one that waited: the unit the company had later was matched"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "order by created_at,${given} id`,",
+  "to": "order by${given} created_at, id`,",
+  "says": "two that waited since two imports, the newer first: the unit the company had later was matched"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "  for (const { place, ids, made } of groups.values()) {\n",
+  "to": "  for (const { place, ids, made } of [...groups.values()].reverse()) {\n",
+  "says": "two places or two batches: another order than the rule says"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "          order by w.code`,\n",
+  "to": "          order by w.code desc`,\n",
+  "says": "units with a project already: another order than their codes"
  },
  {
   "eval": "E4",

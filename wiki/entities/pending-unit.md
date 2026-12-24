@@ -63,7 +63,7 @@ chạy một lúc: một lô nạp tệp giữ các căn chờ tới khi ghi xon
 trong hồ sơ và «Gắn sang căn khác» thì chờ tới lượt rồi mới báo bận (503 `matches-busy`), không ghi gì khi bị từ chối; sàn khác không bị ảnh hưởng.
 
 Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
-chạy, còn các lần nạp khác và việc người làm vẫn giữ. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
+chạy, còn các lần nạp khác và việc người làm vẫn giữ. Trừ một điều: dự án của căn còn thì lần khớp ở lại, không gỡ và không chọn lại. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
 của lần nạp sớm nhất còn hiệu lực; không ai nói thì căn về chờ khớp, tin giữ nguyên (chủ kho chọn 22/12). Căn do các lần nạp đã
 hoàn tác tạo mà không còn tin nào thì thôi dùng. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
 `src/modules/imports/store.ts` tính, `settleUnitPlaces` ở `src/modules/company-config/store.ts` ghi); bài kiểm sinh các chuỗi
@@ -72,8 +72,20 @@ việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần n�
 
 Căn thấp tầng mới do chính lần nạp tệp tạo ra cũng khớp ngay trong lần ấy (hàng can-moi-nap-tu-khop), không chỉ căn đã chờ từ
 trước: danh mục phải có đúng một căn cùng mã trong dự án đã chốt cho tệp, và căn ấy chưa có lần chào mở. Không đủ thì căn chờ và
-giữ dự án. Hai dòng của một tệp cùng chỉ một căn danh mục thì dòng đứng trước được khớp, dòng sau chờ; bấm «Khớp với danh mục»
-thì hai căn của cùng một lượt nạp chưa có thứ tự định trước. Dự án chưa có căn thấp tầng nào trong danh mục thì lần nạp không tra từng căn. «Vừa học cho lần sau» chỉ kể những căn
+giữ dự án.
+
+Nhiều căn cùng chỉ một căn danh mục: mỗi lần khớp chỉ xét những căn nó đang cầm. Trong các căn ấy, căn nào đang có lần chào mở thì
+nhiều nhất một căn được khớp, các căn còn lại vẫn chờ:
+
+- Căn sàn có trước đi trước. Trong lần nạp tệp, các căn sinh cùng lúc thì căn ở dòng trước đi trước.
+- Lần nạp khớp từng lượt 200 dòng, trong lượt thì từng chỗ (dự án, phân khu, và nguồn đã nói từng thứ), theo thứ tự căn đầu tiên
+  của mỗi chỗ trong tệp. Căn của lần khớp trước đi trước một căn có từ lâu hơn ở lần khớp sau, hay một căn đang chờ mà tệp không
+  nhắc tới.
+- Căn đã có dự án từ trước lần nạp được khớp ngay lúc lần nạp đọc tệp, xếp theo chữ của mã, không theo tuổi.
+- Ngoài lần nạp (bấm «Khớp với danh mục», gán dự án, nạp danh mục) thì các căn sinh cùng lúc không có thứ tự hứa trước.
+- Hoàn tác không chọn lại căn nào giữ lần khớp khi dự án của căn ấy còn.
+
+Dự án chưa có căn thấp tầng nào trong danh mục thì lần nạp không tra từng căn. «Vừa học cho lần sau» chỉ kể những căn
 còn chờ của cả tệp (`placeUnits` và `learnAtEnd` ở `src/modules/imports/store.ts`).
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,

@@ -925,7 +925,8 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
         order by id for update`,
       [ids],
     );
-    // Taken in the order of their ids, so two imports never wait for each other; matched in the order of the file.
+    // Taken in the order of their ids, so two imports never wait for each other; handed on in the order of the rows. Of
+    // one place the units that waited go before those this batch made: the company had them first.
     const free = new Set((rows as { id: string }[]).map((r) => r.id));
     const without = ids.filter((id) => free.has(id));
     if (without.length > 0)

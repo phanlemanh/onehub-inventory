@@ -30,7 +30,7 @@ cases() {
 case "${1:-}" in
   E1) cases E1 2 ;;
   E2) cases E2 1 ;;
-  E3) cases E3 3 ;;
+  E3) cases E3 8 ;;
   E4) cases E4 4 ;;
   E5) cases E5 3 ;;
   E6) node "_acceptance/$SLUG/rang/dem-cau.mjs" ;;

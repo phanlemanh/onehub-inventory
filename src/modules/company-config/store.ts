@@ -716,8 +716,9 @@ export async function matchPendingUnits(
 type StillWaiting = Omit<WaitingUnit, "unit_key"> & { of_company?: boolean };
 
 /**
- * The live units without a match, oldest first. The units of one import batch are written at one moment: among those the
- * order of `ids` decides, so of two that find one catalog unit the earlier row of the file gets it.
+ * The live units without a match, in the order they are matched: the one the company had first, then the order of `ids`,
+ * then none that means anything. The units of one import batch are written at one moment, and an import gives their `ids`
+ * in the order of the rows.
  */
 async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<StillWaiting[]> {
   const where = ["retired_at is null", "unit_key is null"];

@@ -30,7 +30,12 @@ import { asPerson, dropWorld, world, type Person } from "./bang-quyen-world";
 
 const ORIGIN = "http://127.0.0.1:3486";
 const SONG = { choice: { subdivisionKey: "mau-song" }, name: "Khu đô thị Sông Mẫu" };
-type Project = { choice: Record<string, string>; name: string };
+type Project = {
+  choice: Record<string, string>;
+  name: string;
+  complex?: string;
+  from?: "column";
+};
 
 /** Rows of a file, each with the project its group says; null for a row nothing says a project of. */
 interface Sheet {
@@ -149,20 +154,21 @@ async function office(suffix: string) {
             titleRows: [],
           })),
         },
-        contexts: spans.flatMap(({ from, to, project }) =>
-          project
-            ? [
-                {
-                  scope: "sheet",
-                  from,
-                  to,
-                  source: "person",
-                  project,
-                  ...(t.kind ? { propertySubType: t.kind } : {}),
-                },
-              ]
-            : [],
-        ),
+        contexts: spans.flatMap(({ from, to, project }) => {
+          if (!project) return [];
+          const { complex, from: source = "person", ...said } = project;
+          return [
+            {
+              scope: "sheet",
+              from,
+              to,
+              source,
+              project: said,
+              ...(complex ? { complexName: complex } : {}),
+              ...(t.kind ? { propertySubType: t.kind } : {}),
+            },
+          ];
+        }),
       },
     };
   };
@@ -408,8 +414,34 @@ describe("E2 · nothing is guessed", () => {
 });
 
 describe("E3 · one open listing on a catalog unit", () => {
+  type Pair = { upi: string; first: string; later: string };
   const IN_BATCH = 30;
   const ACROSS = 6;
+  /** Catalog units that each have two codes, the two spellings taking turns to be the first of the pair. */
+  const pairsOf = async (o: Office, n: number) => {
+    const pairs: Pair[] = [];
+    for (let i = 1; i <= n; i += 1) {
+      const code = `LK09-${two(i)}`;
+      const { unit, upi } = await o.house("mau-song", code);
+      await o.sql(
+        `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
+        [unit, `mau-song/GOC-${i}`],
+      );
+      pairs.push(
+        i % 2 ? { upi, first: code, later: `GOC-${i}` } : { upi, first: `GOC-${i}`, later: code },
+      );
+    }
+    return pairs;
+  };
+  /** An import that says no project: its units wait. Their listings are closed, so a later file may bring them again. */
+  const wait = async (o: Office, codes: readonly string[]) => {
+    await o.load(sheetOf(codes, null));
+    const now = await o.units();
+    for (const c of codes) {
+      expect(now.get(c)).toMatchObject({ project: null, upi: null });
+      await o.close(c);
+    }
+  };
   it("a unit already on offer keeps the new one waiting; with that listing closed the same file matches", async () => {
     const o = await start("e3a");
     const { upi } = await o.house("mau-song", "LK09-01");
@@ -439,25 +471,14 @@ describe("E3 · one open listing on a catalog unit", () => {
     expect(await control.offers(free.upi)).toBe(1);
   }, 120_000);
 
-  it.each(["units the file makes", "units that waited without a project"])(
+  it.each(["units the file makes", "units an earlier import made at one moment"])(
     "two spellings of one catalog unit in one file, %s: the earlier row is matched, the later waits in its project",
     async (which) => {
-      const waited = which === "units that waited without a project";
+      const waited = which === "units an earlier import made at one moment";
       const o = await start(waited ? "e3d" : "e3c");
-      // The two spellings take turns to come first, so an order by code never gets every pair right; thirty pairs stand
-      // in one batch, where an order left to chance does once in a billion runs, and six more across two batches.
-      const pairs: { upi: string; first: string; later: string }[] = [];
-      for (let i = 1; i <= IN_BATCH + ACROSS; i += 1) {
-        const code = `LK09-${two(i)}`;
-        const { unit, upi } = await o.house("mau-song", code);
-        await o.sql(
-          `insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', $2, 'mau')`,
-          [unit, `mau-song/GOC-${i}`],
-        );
-        pairs.push(
-          i % 2 ? { upi, first: code, later: `GOC-${i}` } : { upi, first: `GOC-${i}`, later: code },
-        );
-      }
+      // Thirty pairs stand in one batch, where an order left to chance gets all of them right once in a billion runs, and
+      // six more across two batches; an order by code never does.
+      const pairs = await pairsOf(o, IN_BATCH + ACROSS);
       const inside = pairs.slice(0, IN_BATCH).flatMap((p) => [p.first, p.later]);
       const across = pairs.slice(IN_BATCH);
       const filler = codesOf(BATCH_ROWS - inside.length - ACROSS, "ZZ");
@@ -468,19 +489,10 @@ describe("E3 · one open listing on a catalog unit", () => {
         ...across.map((p) => p.later),
       ];
       const codes = pairs.flatMap((p) => [p.first, p.later]);
-      const projects = async () => {
-        const all = await o.units();
-        return new Set(codes.map((c) => all.get(c)?.project));
-      };
-      if (waited) {
-        await o.load(sheetOf(rows, null));
-        expect(await projects()).toEqual(new Set([null]));
-        // A unit is on offer once, so the file that names the project comes after the first listings are closed.
-        for (const c of codes) await o.close(c);
-      }
+      if (waited) await wait(o, rows);
       await o.load(sheetOf(rows));
       const now = await o.units();
-      expect(await projects()).toEqual(new Set(["mau-song"]));
+      expect(new Set(codes.map((c) => now.get(c)?.project))).toEqual(new Set(["mau-song"]));
       const wrong: string[] = [];
       for (const { upi, first, later } of pairs) {
         const matched = [first, later].filter((c) => now.get(c)?.upi === upi);
@@ -490,6 +502,98 @@ describe("E3 · one open listing on a catalog unit", () => {
         if (matched[0] !== first) wrong.push(later);
       }
       expect(wrong, `${which}: the later row of two was matched`).toEqual([]);
+    },
+    120_000,
+  );
+
+  it("units that had a project before the file: the order of their codes, not of age or rows", async () => {
+    const o = await start("e3h");
+    await o.load(sheetOf(["LK09-01"]));
+    await o.load(sheetOf(["GOC-1"]));
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    expect(await waitingOf(o)).toEqual(["GOC-1", "LK09-01"]);
+    await o.load(sheetOf(["LK09-01", "GOC-1", "ZZ01-01"]));
+    expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    expect(
+      await waitingOf(o),
+      "units with a project already: another order than their codes",
+    ).toEqual(["LK09-01", "ZZ01-01"]);
+  }, 120_000);
+
+  const PLACES: [string, Project, Project][] = [
+    ["phân khu", { ...SONG, complex: "Khu A" }, { ...SONG, complex: "Khu B" }],
+    ["sources of the project", { ...SONG }, { ...SONG, from: "column" }],
+  ];
+  it.each(PLACES)(
+    "two %s in one batch, and two batches: the one that comes first goes first",
+    async (what, A, B) => {
+      const o = await start(what === "phân khu" ? "e3g" : "e3i");
+      const [apart, places, batches] = (await pairsOf(o, 3)) as [Pair, Pair, Pair];
+      await wait(o, [apart.later, batches.later]);
+      const head: [string, Project][] = [
+        [apart.first, A],
+        [apart.later, B],
+        [places.first, B],
+        [places.later, A],
+        [batches.first, A],
+      ];
+      const filler = codesOf(BATCH_ROWS - head.length, "ZZ").map((c): [string, Project] => [c, A]);
+      const all: [string, Project][] = [...head, ...filler, [batches.later, A]];
+      await o.load({ rows: all.map(([c]) => [c, "5,2 tỷ"]), projects: all.map(([, p]) => p) });
+      const now = await o.units();
+      const got = [apart, places, batches].map(({ upi, first, later }) =>
+        [first, later].filter((c) => now.get(c)?.upi === upi),
+      );
+      for (const { upi, first, later } of [apart, places, batches]) {
+        expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+        for (const c of [first, later]) expect(now.get(c)?.project).toBe("mau-song");
+      }
+      expect(got, "two places or two batches: another order than the rule says").toEqual([
+        // A new unit of the first place, before one the company had longer.
+        [apart.first],
+        // The first place is matched whole, so its later row goes before an earlier row of the second.
+        [places.later],
+        // The first batch, before a unit of the second the company had longer.
+        [batches.first],
+      ]);
+    },
+    120_000,
+  );
+
+  it.each([
+    "a new unit before one that waited",
+    "two that waited since two imports, the newer first",
+  ])(
+    "two spellings of one catalog unit in one file, %s: the unit the company had first is matched",
+    async (which) => {
+      const both = which !== "a new unit before one that waited";
+      const o = await start(both ? "e3f" : "e3e");
+      const pairs = (await pairsOf(o, 10)).map(({ upi, first, later }) => ({
+        upi,
+        had: first,
+        came: later,
+      }));
+      await wait(
+        o,
+        pairs.map((p) => p.had),
+      );
+      if (both)
+        await wait(
+          o,
+          pairs.map((p) => p.came),
+        );
+      // The unit the company got later stands in the row before.
+      await o.load(sheetOf(pairs.flatMap((p) => [p.came, p.had])));
+      const now = await o.units();
+      const wrong: string[] = [];
+      for (const { upi, had, came } of pairs) {
+        for (const c of [had, came]) expect(now.get(c)?.project).toBe("mau-song");
+        const matched = [had, came].filter((c) => now.get(c)?.upi === upi);
+        expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+        expect(matched).toHaveLength(1);
+        if (matched[0] !== had) wrong.push(came);
+      }
+      expect(wrong, `${which}: the unit the company had later was matched`).toEqual([]);
     },
     120_000,
   );
