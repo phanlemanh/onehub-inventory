@@ -1,0 +1,128 @@
+schema_version: 1
+feature_slug: canh-mot-khoi-mot-kieu
+# Own commands: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh <group>. The script and the tests are written after the
+# scope gate (nothing of the product or its tests is written before it). Case counts are fixed in the test files.
+#   A red run breaks a COPY of the source in a temporary directory whose root comes from the script's own place, never the
+#   tree. The scanners take the root to read as an argument, so the broken copy goes through the very same code as the tree.
+evals:
+  - id: E1
+    criterion: AC-1
+    covers: [AC-1, AC-4]
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh price
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/components/candidate/record-panel.tsx, src/components/candidate/bottom-sheet.tsx, tests/mot-khoi-mot-kieu/**, tests/sua-nhanh-tren-dien-thoai.test.tsx]
+    expected: "exit 0; ba lối (Thôi, Esc, ra ngoài) × năm ca (chưa gõ, đã gõ, gõ rồi trả về, đang lưu, bị từ chối vì quyền) = 15 ô: 3 ô đã gõ thì hộp hiện bằng câu FRAME_COPY.discard, ngăn còn mở, 0 lần ghi; 12 ô kia đóng ngay, không hộp. «Ở lại» và Esc ở hộp giữ chữ, tiêu điểm về ô giá; «Bỏ thay đổi» đóng ngăn, 0 lần ghi; đối chứng dương: gõ rồi «Lưu» đếm đúng 1 lần ghi. Chiều đỏ: nối thẳng Thôi vào close → «typed price lost on Thôi without asking»; luôn coi là đã gõ → «asked though nothing was typed»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    covers: [AC-2, AC-4]
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh owner
+    paths: [src/modules/contacts/ui/owner-part.tsx, src/components/candidate/record-panel.tsx, src/modules/listings/ui/listing-record-edit.tsx, src/modules/listings/ui/listing-record-draft.tsx, src/modules/listings/ui/record-parts/call-mode.tsx, src/modules/contacts/ui/contacts-grid.tsx, src/modules/contacts/ui/owner-part.test.tsx, tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; phần Chủ nhà dựng trong khung hồ sơ thật. Hai việc (ghi mới, sửa) × bảy lối (Thôi, ×, Esc, bản ghi trước, bản ghi sau, chọn dòng khác, việc khác trong phần) = 14 ô đã gõ: ô nào cũng hỏi một hộp, 0 lần ghi, chữ còn; «Ở lại» trả tiêu điểm về ô vừa gõ. Mỗi việc × năm ca không hỏi (chưa gõ, gõ rồi trả về, chỉ đổi thứ không phải chữ — «Vai» khi ghi, ô số trống mới thêm khi sửa — đang lưu, bị từ chối vì quyền) = 10 ô đóng ngay. Hai phần cùng gõ dở (sửa căn và ghi chủ nhà): đúng một hộp, «Bỏ thay đổi» thì onLeave của cả hai chạy một lần; đổi thứ tự vẽ thì kết quả như nhau. Năm nơi đang dùng khung (sửa căn, Gọi, nháp căn, nháp và sửa Liên hệ): mỗi nơi một ca hỏi như hôm nay. Chiều đỏ: trả lại một chỗ nhớ duy nhất → «the owner's typing was forgotten by the record panel»; «Sửa» ở chủ nhà khác gọi thẳng → «typed owner lost when another edit began»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    covers: [AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh message
+    paths: [src/modules/sharing/ui/copy-panel.tsx, src/modules/sharing/ui/inventory-send.tsx, src/components/candidate/record-panel.tsx, tests/mot-khoi-mot-kieu/**, tests/chep-cho-khach-ngan.test.tsx, tests/inventory-gui-link.test.tsx]
+    expected: "exit 0; năm lối (×, Esc, mở hồ sơ căn khác trên lưới, Bỏ chọn, Gửi cho khách lần nữa) × bảy ca (chưa sửa, đã sửa, sửa rồi trả về, đã «Chép tất cả», chép bị chặn, chỉ chép một căn, chỉ gửi một căn) = 35 ô: đã sửa, chép bị chặn, chép một căn, gửi một căn thì hỏi (20 ô); ba ca kia đi ngay (15 ô). «Ở lại» trả tiêu điểm về ô lời nhắn. Sửa tiếp sau khi «Chép tất cả» thì hỏi lại. Chữ trong bộ nhớ tạm sau «Chép tất cả» có lời nhắn, sau chép một căn thì không (hai chiều cho tiền đề của AC-3). Chiều đỏ: coi chép một căn là đã giữ lời nhắn → «the message was dropped though only a unit was copied»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-1
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh e2e
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/contacts/ui/owner-part.tsx, src/modules/sharing/ui/copy-panel.tsx, src/modules/sharing/ui/inventory-send.tsx, src/components/candidate/record-panel.tsx, tests/e2e/mot-khoi-mot-kieu.spec.ts]
+    expected: "exit 0; trình duyệt thật, bảy ca: sửa giá ở 360; ghi chủ nhà, sửa chủ nhà, lời nhắn ở 360 và 1440. Mỗi ca: gõ, đóng, hộp hiện, điểm giữa hai nút thuộc chính nút ấy, «Ở lại» còn chữ, đóng lại rồi «Bỏ thay đổi» thì đúng nơi ấy đóng và hồ sơ bên dưới đúng như lối vừa bấm; 0 yêu cầu ghi, bộ đếm có đối chứng dương một ca lưu đếm đúng 1; axe không lỗi ở hộp, sáng và tối"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh typed
+    paths: ["src/**/*.tsx", tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; in số tệp đã đọc số tệp có ô gõ (24/12: 174 và 30) và số ô, số ô phải khác 0. Chiều đỏ trên bản chép, mỗi ca đúng một câu: thêm tệp mới có ô gõ trong ngăn đáy → «typed place without a leave question: <tệp> <ô>»; gỡ chữ của từng nơi trong bốn nơi vừa sửa khỏi điều kiện «đã gõ» (4 ca, ghi và sửa chủ nhà là hai ca riêng trong cùng một tệp) → cùng câu với tên tệp và ô; thêm một ô mới vào tệp đã nối → cùng câu; dòng «nơi giữ» trỏ tệp không nhập thành phần → «holder does not render it»; dòng miễn trỏ tệp hết ô gõ → «stale exemption». Đối chứng: thêm tệp có ô gõ trong FormDialog thì vẫn xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh locked
+    paths: ["src/**/*.tsx", tests/mot-khoi-mot-kieu/**, tests/ap-0312/nut-gui.test.tsx]
+    expected: "exit 0; in số nút có điều kiện khoá và ba phần của nó, tổng phải khớp: 31 chỉ vì bận + 13 dòng lý do + 2 dòng nợ = 46 (24/12). Chiều đỏ trên bản chép: thêm nút khoá theo ô trống ở một màn chưa có trong bài cũ → «button locked by something other than busy: <tệp> <biểu thức>»; đổi biểu thức của một nút đã khai → đỏ vì dòng khai không còn khớp; biến bận ghép thêm điều kiện khác ở chỗ khai báo (`const busy = saving || !name`) → đỏ. Bài cũ tám nút vẫn xanh, không bị sửa"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh header
+    paths: ["src/app/(app)/**/*.tsx", "src/modules/*/ui/**/*.tsx", src/components/templates/page-header.tsx, src/components/ui/button.tsx, tests/e2e/mot-khoi-mot-kieu.spec.ts, tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; trình duyệt thật ở 1440, vai Đầu chủ hay Quản trị sàn tuỳ màn: sáu màn, mỗi màn tìm thấy ít nhất một nút đầu màn (0 nút là đỏ), bốn màn đo 28, hai màn nợ đo 32, không nút nào có biểu tượng. Danh sách màn lấy từ phép quét tệp truyền nút vào đầu màn và phải bằng danh sách đo. Chiều đỏ: bản chép số đo đổi một màn thành 32 → «<màn>: header button 32, expected 28»; thêm svg → «icon in header button»; thêm tệp có nút đầu màn → «screen not measured»; hai màn nợ đo 28 → «debt already paid»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh props
+    paths: ["src/**/*.tsx", tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; in số khối dùng từ hai tệp và số dòng khai (24/12: 19 và 20; đếm lại sau PR 427). Chiều đỏ trên bản chép: thêm một thiết lập cho một màn → «only one file sets <khối>.<thiết lập>: <tệp>»; bỏ một thiết lập mà mọi màn khác có → «only one file lacks …»; truyền gộp một biến máy không lần ra → «spread cannot be read»; hai màn cùng dùng một thiết lập đang khai → «stale declaration». Đối chứng: truyền gộp đang có của chọn dòng đọc ra đúng rowSelection"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh dates
+    paths: ["src/**/*.ts", "src/**/*.tsx", tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; in số tệp đã đọc, đúng 2 dòng nợ và các dòng lý do (giá trị ô nhập, đọc ngày trong tệp). Chiều đỏ trên bản chép, bốn cách ghép (toLocaleDateString, Intl.DateTimeFormat, nối ngày và tháng bằng dấu /, tách chuỗi ngày rồi đảo và nối bằng dấu /): mỗi cách một ca → «date written outside the shared function: <tệp>:<dòng>»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh debt
+    paths: [design/decisions.yaml, design/behaviors.md, docs/plan/lo-trinh.json, tests/mot-khoi-mot-kieu/**]
+    expected: "exit 0; dòng one-block-one-look có trong sổ và mọi bài nó trỏ đều có thật; đúng 6 dòng nợ, mỗi dòng mang NQ-C, hàng ấy có thật và hồ sơ của nó chưa xong (xong = status của contract là signed-off hay machine-cleared); ghi chú NQ-C nêu đủ 9 chỗ của bảng nợ; lộ trình có đúng một hàng giữ phép canh «Màn cùng khối». Chiều đỏ, mỗi ca một câu: nợ không mã hàng, mã không có trong lộ trình, hồ sơ của hàng ở status signed-off mà còn dòng nợ, dòng nợ thứ 7, dòng nợ hết lệch, sổ mất dòng nguyên tắc. Đối chứng: hồ sơ NQ-C ở status approved (mới duyệt phạm vi) hay chưa có contract thì vẫn xanh"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E11
+    criterion: AC-2
+    covers: [AC-1, AC-2, AC-3]
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/contacts/ui/owner-part.tsx, src/modules/sharing/ui/copy-panel.tsx, src/components/candidate/record-panel.tsx]
+    steps:
+      - "Vai Đầu chủ, 360 sáng: mở hồ sơ một căn đang giữ, chạm giá, đổi giá, chạm ra ngoài; chụp"
+      - "1440 sáng: phần Chủ nhà → «Ghi chủ nhà», gõ «[Tên]», bấm × của hồ sơ; chụp; bấm «Ở lại»; chụp"
+      - "Vai Đầu khách, 1440 tối: tích một căn, «Gửi cho khách», sửa lời nhắn, bấm «Bỏ chọn»; chụp"
+    expected: "ảnh 1, 2, 4: đúng một hộp «Bỏ thay đổi?» nằm trên nơi đang nhập, có «Bỏ thay đổi» và «Ở lại», không chữ nào bị cắt; ảnh 3: hồ sơ còn mở, ô tên còn «[Tên]»"
+    evidence_required: [run_id, screenshot, observed, verifier, verified_at]
+
+  - id: E12
+    criterion: AC-4
+    covers: [AC-1, AC-2, AC-3, AC-4]
+    executor: test
+    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh old
+    paths: [tests/sua-nhanh-tren-dien-thoai.test.tsx, tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts, tests/e2e-db/khung-luoi-3.spec.ts, tests/e2e-db/sua-go-xoa-du-lieu.spec.ts, tests/e2e-db/gui-link.spec.ts, src/modules/contacts/ui/owner-part.test.tsx, tests/e2e/sua-go-xoa-du-lieu.spec.ts, tests/chep-cho-khach-ngan.test.tsx, tests/inventory-gui-link.test.tsx, tests/e2e/chep-cho-khach.spec.ts, tests/ngan-goi-hoi-truoc-khi-bo.test.tsx, tests/ap-0312/bo-thay-doi.test.tsx]
+    expected: "exit 0; mười hai tệp bài đã ký xanh, gồm ba bài chạy với Postgres; số ca và số câu khẳng định của mỗi tệp không ít hơn ở base 9c899d126 (lệnh đếm bằng git show); bài của hộp thoại chung và của ngăn kết quả cuộc gọi không bị sửa. Chiều đỏ: bản chép bỏ một ca → «<tệp>: fewer cases than the base»; bản chép giữ ca mà bỏ câu đòi 0 lần ghi → «<tệp>: fewer assertions than the base»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-1
+    executor: script
+    cmd: config:executors.design.floor
+    paths: [src/modules/listings/ui/record-parts/quick-edit.tsx, src/modules/contacts/ui/owner-part.tsx, src/modules/sharing/ui/copy-panel.tsx, src/modules/sharing/ui/inventory-send.tsx, src/components/candidate/record-panel.tsx]
+    expected: "exit 0; không có mã màu thô trên tệp giao diện hàng chạm. Lưới chung của kho, không phải bằng chứng cho AC-1"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-2
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]

@@ -1,0 +1,112 @@
+{
+ "feature_plain": "Bốn chỗ gõ chữ rồi lỡ đóng là mất sẽ hỏi trước. Từ nay màn nào dùng kiểu riêng mà không nói lý do thì máy báo trước khi tới tay người dùng.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hỏi «Bỏ thay đổi?» khi đang đổi giá trên điện thoại mà bấm «Thôi», Esc hay chạm ra ngoài."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ hỏi khi đang ghi hay sửa chủ nhà mà bấm «Thôi», đóng hồ sơ, sang căn khác hay bấm sửa chủ nhà khác. Hai phần cùng dở thì vẫn chỉ hỏi một lần."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ hỏi khi lời nhắn cho khách đã sửa mà chưa bấm «Chép tất cả». Chép hay gửi riêng từng căn thì lời nhắn không đi kèm, nên vẫn hỏi (Hỏi-4)."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ đóng ngay, không hỏi, khi chưa gõ gì, đã trả về như cũ, chỉ mới chọn, hay đang lưu. «Ở lại» thì chữ còn nguyên."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ báo khi một ô gõ chữ đóng được mà không hỏi, gọi đúng tên ô."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ báo khi một nút bị mờ vì lý do khác «đang bận» mà không ai khai lý do."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ đo nút đầu màn ở sáu màn: cùng chiều cao, chỉ có chữ. Màn mới chưa đo cũng bị báo."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ báo khi chỉ một màn dùng khối chung theo kiểu riêng, hoặc chỉ một màn thiếu thứ mọi màn khác có."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ báo khi ngày được viết không theo cách chung."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ ghi nguyên tắc «một khối, một kiểu» vào sổ thiết kế. Mỗi chỗ còn lệch có tên hàng sẽ sửa; sửa xong mà còn ghi nợ thì máy báo."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "OOS-1",
+   "p": "KHÔNG dọn các màn đang lệch ở hàng này; đó là việc của NQ-C."
+  },
+  {
+   "id": "OOS-2",
+   "p": "KHÔNG làm phần bắt mỗi hàng kê các màn dùng chung khối; đề nghị tách thành NQ-D (Hỏi-3). Lộ trình coi phần này là tối thiểu, hạn 27/12."
+  },
+  {
+   "id": "OOS-3",
+   "p": "KHÔNG hỏi khi rời trang Thuế phí hay Nạp tệp lúc đang gõ, khi tải lại trang hay bấm Lùi."
+  },
+  {
+   "id": "OOS-4",
+   "p": "KHÔNG canh dòng công cụ và bề rộng cột của bảng; hai hàng trước đã làm."
+  },
+  {
+   "id": "OOS-5",
+   "p": "KHÔNG canh các nút nằm ngoài đầu màn."
+  },
+  {
+   "id": "OOS-6",
+   "p": "KHÔNG hứa máy biết câu hỏi hiện đúng lúc; máy chỉ biết ô đã nối vào câu hỏi hay chưa."
+  }
+ ],
+ "scope_plain": "Chỉ sửa bốn chỗ mất chữ và dựng phép báo; các chỗ lệch khác ghi tên cho NQ-C.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Mọi nơi gõ rồi đóng được: ngăn từ đáy, hồ sơ, hộp thoại, phần trong hồ sơ, ngăn gửi khách."
+  },
+  {
+   "i": 1,
+   "p": "Mọi lối rời: «Thôi», Esc, chạm ngoài, ×, sang căn khác, việc khác thay chỗ."
+  },
+  {
+   "i": 2,
+   "p": "Mọi tình huống nhập: chưa gì, chỉ chọn, đã gõ, trả về như cũ, đang lưu, bị từ chối, đã chép."
+  },
+  {
+   "i": 3,
+   "p": "Năm loại lệch: mất chữ, nút mờ, nút đầu màn, kiểu riêng của khối, cách viết ngày."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Máy định tự quyết việc chép riêng từng căn có coi là xong không. Nay là câu hỏi cho bạn (Hỏi-4)."
+  },
+  {
+   "i": 1,
+   "p": "Máy định coi mọi nút mờ là lỗi. Nay chỉ nút gửi và nút lưu theo luật bạn đã chốt; nút khác chỉ phải khai lý do."
+  },
+  {
+   "i": 2,
+   "p": "Ba bài thử cũ bị sót và chưa ai canh việc nới bài cũ. Đã thêm cả hai."
+  },
+  {
+   "i": 3,
+   "p": "Phép báo mất chữ chỉ xét từng tệp nên có thể sót ô. Nay xét từng ô."
+  },
+  {
+   "i": 4,
+   "p": "Duyệt phạm vi NQ-C có thể làm máy báo nhầm. Nay chỉ báo khi NQ-C đã xong."
+  }
+ ]
+}
