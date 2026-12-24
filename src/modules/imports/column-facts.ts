@@ -3,7 +3,7 @@
 // once, when the whole file is marked, and pinned on the column: a batch of an open import is a slice of the file and
 // reads its cells by these facts, never by its own rows. A fact is pinned only when a cell needs it, so a file without
 // such a cell is marked exactly as before.
-import { fold, groupKey } from "@/modules/company-config";
+import { groupKey } from "@/modules/company-config";
 
 import {
   bareInFull,
@@ -17,8 +17,9 @@ import {
   type PriceReading,
 } from "./cell-readers";
 import type { PriceUnit } from "./file-context";
-import { deniesNext, isBrokenHeader, readYesNoPart } from "./guess";
+import { deniesNext, readYesNoPart } from "./guess";
 import type { Choices, ColumnMatch, LayerView } from "./mark";
+import { priceDoubtOf, readPriceHeader } from "./price-header";
 import {
   hasDeposit,
   oncePerText,
@@ -30,6 +31,8 @@ import {
   type YesNoReader,
 } from "./split-cell";
 import { VALUE_CONCEPTS, type Target } from "./targets";
+
+export { readPriceHeader } from "./price-header";
 
 /** The reasons of row NT-C a person is asked for, in the order the preview sums them up. */
 export const ASKED_REASONS = [
@@ -212,303 +215,6 @@ function spellingsOf(cells: readonly string[]): Record<string, string> {
 const FAR = 5;
 /** A column with fewer prices than this has no middle price to speak of. */
 const ENOUGH_PRICES = 5;
-/**
- * What a price header says of the numbers under it. `sure`: every word of it is one this rule knows, so nothing in it can
- * change what the numbers are; only then does the machine take a unit by itself. A rent, a dollar, a thousand, a deposit
- * or any word met for the first time is not here, and the person is asked. A word missing here costs a question, never a
- * wrong price.
- */
-export interface PriceHeader {
-  sure: boolean;
-  unit: PriceUnit | null;
-}
-
-/** One of these makes the column a price: a tax, a rate or a debt of its own is not one. */
-const PRICE_SAYS =
-  /(?<!\p{L})(?:gi[áa]|prices?|asking|tts|tttđ|tttd|thu về|thu ve|(?:thành|tổng|số) tiền|(?:thanh|tong|so) tien)(?!\p{L})/u;
-/** «Tỷ giá» is a rate of exchange, not a price in billions; «Giá (tỷ) · Giá» is one. */
-const RATE = /(?<!\p{L})(?:tỷ|tỉ|ty|ti)\s+gi[áa](?!\p{L})/u;
-const PRICE_WORDS =
-  "giá gia tiền bán chào rao chốt gốc vốn mới cũ ký tổng mức cuối cùng chủ nhà căn hộ của lô mua báo khách " +
-  "tốt rẻ hot full net và bao gồm đã chưa có không trước sau kèm cả cập nhật update " +
-  "hđ hđmb hđcn hd hdmb hdcn cđt cdt bđs bds cn tl kbp bp tts tttđ tttd shophouse " +
-  "price prices asking list listing sale selling resale total final gross offer current all " +
-  "in incl including included excl excluding excluded with and";
-/** Words that say nothing of the unit together, though one of them alone might, or is not known. */
-const PRICE_PHRASES = [
-  "hợp đồng|bất động sản|đồng sở hữu|công ty|chủ đầu tư|khu đô thị|nhà đất|nhà phố|biệt thự|liền kề|chung cư",
-  "thu về|mong muốn|thực tế|dự kiến|hiện tại|niêm yết|đề xuất|đề nghị|thị trường|thương lượng|chuyển nhượng",
-  "giá gửi|gửi bán|(?:chủ|ký|khách) gửi|giá trị|thành tiền|tổng tiền|số tiền|bán ra|bán lại|mua vào|trọn gói|bao sổ|bao sang tên|bớt lộc|cắt lỗ",
-  "(?:trước|sau) (?:chiết khấu|ck|giảm giá|giảm)|thanh toán sớm|(?:tốt|mới|rẻ|thấp|cao) nhất",
-  "(?:full|gồm|kèm|đủ) nội thất",
-].join("|");
-/** A tax or a fee is a price only when the header says it is in the price or out of it: «Giá thuế» is a tax. */
-const TAX = "phí môi giới|kinh phí bảo trì|lệ phí|thuế|phí|vat|gtgt|kpbt|taxes|tax|fees|fee";
-const TAX_IN_OR_OUT =
-  "gồm bao đã chưa có không trước sau kèm cả full net incl including included excl excluding excluded with in";
-/**
- * Without marks these may be another word, one that changes the price: a period («kỳ»), a loss («lỗ»), a kilo («cân»), a
- * million in slang («củ»), a rent («thuê»).
- */
-const TWO_MEANINGS = new Set(["ky", "lo", "can", "cu", "ca", "thue"]);
-const PRICE_UNITS: readonly (readonly [PriceUnit, RegExp])[] = [
-  ["MillionPerSqm", /^\d*m2$|^sqm$/],
-  ["Million", /^(?:triệu|trieu|tr)(?:đồng|dong|vnđ|vnd|đ|d)?$/],
-  ["Billion", /^(?:(?:tỷ|tỉ|ty|ti)(?:đồng|dong|vnđ|vnd|đ|d)?|bn|billions?)$/],
-  ["Dong", /^(?:đồng|dong|vnđ|vnd|đ)$/],
-];
-/** A currency, bank notes, a percent: no price in đồng. Any other sign beside the words is ornament. */
-const OTHER_MONEY = /[\p{Sc}%‰\u{1F4B2}\u{1F4B4}-\u{1F4B8}]/u;
-/** When the price was given: a year, a month, a day. Any other number may be what the prices are counted in. */
-const DAY = /(?<!\p{L})ngày \d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/gu;
-const YEAR_OR_MONTH = /^(?:(?:19|20)\d\d|t(?:0?[1-9]|1[0-2]))$/;
-
-const phrases = (list: string) => new RegExp(`(?<= )(?:${list})(?= )`, "gu");
-const wordSet = (list: string) => new Set(list.split(" "));
-/** The words with their marks, and the same words for a header written with none. */
-const MARKED = {
-  phrases: phrases(PRICE_PHRASES),
-  tax: phrases(TAX),
-  inOrOut: wordSet(TAX_IN_OR_OUT),
-  words: wordSet(PRICE_WORDS),
-};
-const safe = (words: ReadonlySet<string>) =>
-  new Set([...words].map(fold).filter((w) => !TWO_MEANINGS.has(w)));
-const UNMARKED = {
-  phrases: phrases(fold(PRICE_PHRASES)),
-  tax: phrases(fold(TAX).replace("|thue|", "|")),
-  inOrOut: safe(MARKED.inOrOut),
-  words: safe(MARKED.words),
-};
-
-const DONG = "đồng|dong|vnđ|vnd|đ|d";
-/** A column counted in thousands of đồng, said once in the word or in a sign that stands beside «đồng». */
-const THOUSAND = new RegExp(
-  `(?<= )(?:(?<! (?:nghìn|ngàn|nghin|ngan) )(?:nghìn|ngàn|nghin|ngan)(?! (?:nghìn|ngàn|nghin|ngan) )(?: ?(?:${DONG}))?|(?:1000|k) ?(?:${DONG}))(?= )`,
-  "gu",
-);
-/** «(k)» and «(1000)» closing the header, or after «ĐVT», are the word: anywhere else the sign may be a name or a count. */
-const THOUSAND_SIGN =
-  /[([{]\s*(?:k|1[.,]?000)\s*[)\]}](?=\s*$)|(?<=(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi)[\s:]*)(?:k|1[.,]?000)(?![\p{L}\p{N}.,])/gu;
-/**
- * Thousands perhaps: «'000», «ngđ», «Giá K». Nothing is multiplied by them, for each may be another word; a number under a
- * billion is asked. «Lô K» and «(1.000 căn)» name a place and a count: they are words like any other.
- */
-const MAYBE_THOUSAND = new RegExp(
-  `(?<= )(?:(?<! 000 )000(?! 000)(?: ?(?:${DONG}))?|(?:ng|n) ?(?:${DONG})|thousands?|kvnd|(?:k|1000)(?= $))(?= )`,
-  "u",
-);
-/** «Lô K», read without marks: the sign is the name of a place. */
-const NAMED = / (?:lo|can|toa|khu|block|day|tang|so|thap) (?:k|1000)$/;
-const K_IN_BRACKETS = /[([{]\s*k\s*[)\]}]/u;
-/** «Giá không (nghìn đồng)»: with no tax or fee to put out of the price, the word may deny the unit. */
-const DENIED = / (?:không|khong|chưa|chua|có)(?= )/u;
-/**
- * The price of one square metre or one square foot, however it is typed and whatever word is glued to it: «mét²», «m2TT»,
- * «m vuông», «PSM», «ĐG». A lone «m» is one only after «/», «mỗi», «theo»: «(M)» alone is a million in some files.
- */
-const PER_SQM = new RegExp(
-  "(?<= )(?:\\d*(?:m|mét|met|meter|metre) ?2\\p{L}*|(?:m|mét|met) ?(?:vuông|vuong)\\p{L}*|mv|" +
-    "mét|met|meters?|metres?|psm|psf|sq ?(?:m|f|ft|feet|foot|meters?|metres?)|sqmt?|(?:ft|foot|feet) ?2|square \\p{L}+|đg)(?= )",
-  "gu",
-);
-const PER_METRE =
-  /(?:\/\s*|(?<!\p{L})(?:mỗi|moi|theo|trên|tren|từng|tung|một|mot|per|1)\s+)(?:1\s*)?m(?![\p{L}\p{N}²])/gu;
-/** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
-const STATED =
-  /(?<= )(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi) (?=(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|ngàn|nghin|ngan|k|1000|đồng|dong|vnđ|vnd|đ)(?:đồng|dong|vnđ|vnd|đ|d)? )/gu;
-/** «Giá/đơn vị» and «Giá đơn vị (tỷ)» name the price of one unit: no «đơn vị: tỷ», so the person is asked. */
-const OF_ONE_UNIT = /(?<=\/\s*)(?:đơn vị|don vi)(?! t[ií]nh)|(?:đơn vị|don vi)(?=\s*[([{/|])/gu;
-/**
- * The words of a rent. Without marks «muon» is also «muốn», so it is not here and the person is asked; «thue» is also
- * «thuế»: beside «chua gom» it is left to the words a rent may stand beside.
- */
-const RENT = phrases(
-  "cho thuê|thuê|cho thue|thue(?! phi)|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
-);
-/**
- * The words that may stand beside a rent and leave it one. Any other word may name a price to sell, or a home sold with
- * its tenant («Giá có khách thuê»), so the person is asked: a word missing here costs a question, never a wrong price.
- */
-const BESIDE_RENT = wordSet(
-  fold(
-    "giá tiền đơn mức số tổng chào price amount asking căn hộ nhà phòng mặt bằng văn đất của 1 một mỗi theo per for " +
-      "năm quý ngày year day full đủ nội thất",
-  ),
-);
-const RENT_WORD = /(?<!\p{L})(?:thuê|thue|mướn|rent|rental|lease)(?!\p{L})/u;
-const PRICE_NOUN = /(?<!\p{L})(?:giá|gia|tiền|tien|price)(?!\p{L})/u;
-const PARTS = /[/,;|&+–—-]|(?<!\p{L})(?:và|va|and|hoặc|hoac|hay|or)(?!\p{L})/gu;
-
-/** «Price/Rent»: one part names a price, another a rent. «Giá/tháng» names one amount. */
-function namesPriceAndRent(text: string): boolean {
-  const parts = text.split(PARTS);
-  return (
-    parts.some((p) => RENT_WORD.test(p)) &&
-    parts.some((p) => PRICE_NOUN.test(p) && !RENT_WORD.test(p))
-  );
-}
-
-/** Whether the header names a rent and nothing that may be another amount. */
-function isOnlyRent({ text, words, known }: HeaderWords): boolean {
-  if (namesPriceAndRent(text)) return false;
-  const left = words.replace(RENT, "");
-  if (left === words) return false;
-  const untaxed = left.replace(known.tax, "");
-  // Typed without marks, «gom phi, thue» names two taxes: only a header with its marks may say one beside its rent.
-  const isTaxed = untaxed !== left && known === MARKED;
-  return untaxed
-    .split(" ")
-    .every(
-      (w) =>
-        w === "" ||
-        unitOf(w) !== undefined ||
-        BESIDE_RENT.has(fold(w)) ||
-        YEAR_OR_MONTH.test(w) ||
-        (isTaxed && known.inOrOut.has(w)),
-    );
-}
-
-/** A tax or a fee named as the amount itself: «Giá thuế», «Tiền phí». Without marks «thue» is a rent. */
-const TAX_AS_AMOUNT = / (?:giá|gia|tiền|tien) (?:thuế|phí|phi)(?= )/u;
-
-/** What the words of a price header say, the part both readings of it share. */
-interface HeaderWords {
-  text: string;
-  words: string;
-  known: typeof MARKED;
-  units: ReadonlySet<PriceUnit>;
-  /** Another currency or a rate of exchange. */
-  isOtherMoney: boolean;
-  isMaybeThousand: boolean;
-  isTaxAmount: boolean;
-}
-
-const unitOf = (w: string) => PRICE_UNITS.find(([, says]) => says.test(w))?.[0];
-
-function headerWords(header: string): HeaderWords {
-  // One form for every way to type a letter, and «m²», «㎡» and «₫» as words.
-  const text = header
-    .normalize("NFKC")
-    .toLowerCase()
-    .replaceAll("₫", " đồng ")
-    .replace(/(?<!\p{L})đ\s*\.\s*gi[áa](?!\p{L})/gu, " đơn giá ");
-  const words = ` ${text
-    .replace(DAY, " ")
-    .replace(OF_ONE_UNIT, " 1đv ")
-    .replace(PER_METRE, " m2 ")
-    .replace(THOUSAND_SIGN, " nghìn ")
-    .replace(/(?<![\p{N}.,])1[.,]?000(?![.,]?\p{N})/gu, " 1000 ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()} `
-    .replace(PER_SQM, (typed) => (/^\d+m2$/.test(typed) ? typed : "m2"))
-    .replace(/ (?:đơn giá|đơn gía|don gia)(?= )/g, " giá m2")
-    .replace(STATED, "");
-  // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
-  const rest = words
-    .replace(THOUSAND, "")
-    .split(" ")
-    .filter((w) => !unitOf(w));
-  const known = rest.some((w) => fold(w) !== w) ? MARKED : UNMARKED;
-  return {
-    text,
-    words,
-    known,
-    // «hợp đồng» and «công ty» are phrases before «đồng» and «ty» are units.
-    units: new Set(
-      words
-        .replace(known.phrases, "")
-        .split(" ")
-        .flatMap((w) => unitOf(w) ?? []),
-    ),
-    isOtherMoney: OTHER_MONEY.test(text) || RATE.test(text),
-    isMaybeThousand:
-      (MAYBE_THOUSAND.test(words) && !NAMED.test(fold(words))) || K_IN_BRACKETS.test(text),
-    isTaxAmount: saysTaxAmount(words, known),
-  };
-}
-
-/** «Giá phí chưa gồm thuế» is a fee, with another tax out of it; «Giá thuế phí đã gồm» is a price with both in it. */
-function saysTaxAmount(words: string, known: typeof MARKED): boolean {
-  const head = TAX_AS_AMOUNT.exec(words);
-  if (!head) return false;
-  const after = words.slice(head.index + head[0].length);
-  const inOrOut = after.split(" ").find((w) => known.inOrOut.has(w));
-  if (!inOrOut) return true;
-  const beyond = after.slice(after.indexOf(` ${inOrOut} `) + inOrOut.length + 1);
-  return beyond.replace(known.tax, "") !== beyond;
-}
-
-/** Whether something in the words may change what the numbers are: a word met for the first time, a tax, two units. */
-function hasStrangeWord({ words, known, units }: HeaderWords): boolean {
-  if (units.has("Million") && units.has("Billion")) return true;
-  const said = words.replace(known.phrases, "");
-  const taxed = said.replace(known.tax, "");
-  // «bao» of «phí bảo trì», typed without its marks, puts no tax in the price.
-  const besideTax = words.replace(known.tax, "").split(" ");
-  if (taxed !== said && !besideTax.some((w) => known.inOrOut.has(w))) return true;
-  return taxed
-    .split(" ")
-    .some((w) => w !== "" && !unitOf(w) && !known.words.has(w) && !YEAR_OR_MONTH.test(w));
-}
-
-export function readPriceHeader(header: string): PriceHeader {
-  const said = headerWords(header);
-  const asked = { sure: false, unit: null };
-  if (said.isOtherMoney) return asked;
-  const text = header.normalize("NFKC").toLowerCase();
-  if (isBrokenHeader(text)) return { sure: true, unit: null };
-  if (!PRICE_SAYS.test(text) || said.isTaxAmount || hasStrangeWord(said)) return asked;
-  // «triệu đồng» and «triệu/m²» are one unit each; «(triệu/tỷ)» are two.
-  return { sure: true, unit: PRICE_UNITS.find(([u]) => said.units.has(u))?.[0] ?? null };
-}
-
-/**
- * What the bare numbers of a price column may not be (laws 0 to 5 of the design of row gia-so-tran-dung-don-vi), the first
- * law that holds. A person's unit for the file stands over the header, but never makes the price of one square metre the
- * price of the home. `hasFullPrice`: a bare number of the column is written in full, so the others are not in thousands.
- * `readsOtherUnit`: the column is read in billions or millions now, whoever said so. `isUnsettled`: nothing of the file's
- * unit was settled, by a person or by the machine; a small number is then asked with the reason it always was.
- */
-export function priceDoubtOf(
-  header: string,
-  column: {
-    hasFullPrice: boolean;
-    readsOtherUnit: boolean;
-    isUnsettled: boolean;
-    person?: PriceUnit | undefined;
-  },
-): PriceDoubt | null {
-  const { person } = column;
-  if (person === "MillionPerSqm") return { bare: "all", perSqm: true };
-  const said = headerWords(header);
-  const perSqm = said.units.has("MillionPerSqm") ? { perSqm: true as const } : null;
-  if (person === "Dong") return perSqm;
-  if (perSqm && !person) {
-    const isPlain = column.isUnsettled && readPriceHeader(header).sure;
-    return { bare: isPlain ? "in-full" : "all", ...perSqm };
-  }
-  if (said.isTaxAmount && !person) return { bare: "all" };
-
-  const inThousands = said.words.replace(THOUSAND, "");
-  const isThousand = inThousands !== said.words;
-  const phrased = inThousands.replace(said.known.phrases, "");
-  const plain = phrased.replace(RENT, "");
-  const isStrange =
-    said.isOtherMoney || (!isBrokenHeader(header) && hasStrangeWord({ ...said, words: plain }));
-  const isRent = plain !== phrased;
-  const hasOtherUnit = said.units.has("Million") || said.units.has("Billion");
-  if (isThousand && !person) {
-    const isDenied = DENIED.test(plain) && plain.replace(said.known.tax, "") === plain;
-    const isRead = !isRent && !isStrange && !isDenied && !hasOtherUnit && !column.hasFullPrice;
-    return { bare: "under-1b", ...(isRead ? { thousand: true as const } : {}) };
-  }
-  if (said.isMaybeThousand && !person) return { bare: "under-1b" };
-  // A rent in full has one meaning whatever its unit; beside another price it has two.
-  if (isRent && isOnlyRent(said) && !isStrange && !isThousand && !perSqm) return null;
-  return column.readsOtherUnit || hasOtherUnit || isStrange ? { bare: "to-100m", ...perSqm } : null;
-}
-
 export const isFarPrice = (value: number, median: number): boolean =>
   value > FAR * median || value * FAR < median;
 

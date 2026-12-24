@@ -102,7 +102,7 @@ Hàng này không đổi vai nào vào màn nào.
 - OOS-1 — Thêm lựa chọn «Nghìn đồng» ở khối «Tệp này nói về đâu?»: cần đổi ontology, nhãn và migration.
 - OOS-2 — Đổi ngoại tệ sang đồng.
 - OOS-3 — Tự tính giá cả căn từ giá mỗi m².
-- OOS-4 — «Giá bán» không ghi đơn vị, cả cột đều là số như 4.650.000: vẫn ghi 4,65 triệu như hôm nay; từ nay Xem trước nói rõ «đọc là 4,65 triệu».
+- OOS-4 — «Giá bán» không ghi đơn vị, cả cột đều là số như 4.650.000: vẫn ghi 4,65 triệu như hôm nay; từ nay Xem trước nói rõ «đọc là 4,7 triệu» (làm tròn theo AC-9; giá ghi vào vẫn đúng 4.650.000).
 - OOS-5 — Giá đã ghi sai từ các lần nạp trước: máy không tự sửa.
 - OOS-6 — Dán vào Bảng hàng và màn sửa giá: vẫn đọc như hôm nay.
 

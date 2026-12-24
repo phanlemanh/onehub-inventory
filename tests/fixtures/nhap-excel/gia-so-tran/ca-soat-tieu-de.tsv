@@ -1,6 +1,6 @@
-# Headers of the independent review of 24/12 (the first column says «soat», its 435 pairs are cells of these rows), of its second
-# list and of the repository's sample files («kho»). Each cell: the answer the contract gives and the criterion it follows.
-# AC-1 to AC-5 are answered by hand; an AC-7 cell holds what main 9c899d126 reads. «hỏi» and «m²» are asked.
+# Headers the independent review of 24/12 typed in its three lists («soat»), and those of the repository's sample files and of the
+# row's own list («kho»). Each cell: the answer the contract gives and the criterion it follows. AC-1 to AC-5 are answered by
+# hand; an AC-7 cell holds what main 9c899d126 reads. «hỏi» and «m²» are asked, «×» is multiplied by a thousand.
 nguon	tieu de	75	4650	4.650.000	25.000.000	232.500.000	4.650.000.000	75 triệu	980 triệu	4,65 tỷ
 soat	Giá/mét²	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 soat	Giá/mét2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
@@ -46,7 +46,7 @@ soat	Price per sqm	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-
 soat	Price psm	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 soat	PSM	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 soat	Price/m	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
-soat	Unit price	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Unit price	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 soat	Unit rate	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 soat	Đơn gía	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 soat	ĐG	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
@@ -311,30 +311,30 @@ soat	Giá (NDT)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty 
 soat	Giá (万)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	GIA BAN	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	GIÁ	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Gia	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá (tỷ)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (tỷ)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá 2024	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá KBP	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá bán	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá bán (VND)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá bán (tỷ đồng)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá chào	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá gốc	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chào	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá gốc	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá gốc (HDMB)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Price	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Price (VND)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Price	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Price (VND)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Ask price	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Rent (tr/th)	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Rent (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Thuê (triệu/tháng)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Đơn giá	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Đơn giá	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 kho	Cho thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	giá thương lượng	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Phí QL (nghìn đ/m2/tháng)	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
 kho	Phí QL (đ/m²)	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
-kho	Giá tháng 12/2026 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá tháng 12/2026 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá T12 (tỷ)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá niêm yết, giá thuê (tỷ)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Price/Rent (billion)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
@@ -391,20 +391,305 @@ kho	Giá khoán (nghìn đồng)	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	h�
 kho	Giá ('000)	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá (ngđ)	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	(k) Giá	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá thuê (tỷ)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá cho thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá cho thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá thuê/tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá chào thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá căn hộ cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn hộ cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá thuê full nội thất (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá thuê (triệu) chưa VAT	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Tiền thuê 1 tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá theo công ty	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo công ty	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá mua mới	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá bán ra	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá/sào	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá mặt tiền 5m	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
-kho	Giá theo công bố	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mặt tiền 5m	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo công bố	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá lạ	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
 kho	Giá (nghìn ngàn)	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (tỷ)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (triệu)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (triệu)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (triệu đồng)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (VNĐ)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (đồng)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chào bán	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chủ	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chủ thu về	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá HĐMB	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá hợp đồng	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chốt	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá niêm yết	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá net	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá full	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá gồm VAT	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chưa VAT	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bao phí	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bao thuế phí	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (bao thuế phí)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (đã gồm thuế, phí)	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chưa thuế phí	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá trước thuế	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá sau thuế	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng giá	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng tiền	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Thành tiền	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá trị	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Asking price	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Sale price	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	List price	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá TTS	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thanh toán sớm	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá vay	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán 12/2026	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá tháng 12	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán tháng 12	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán tháng 12 (tỷ)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá cập nhật 12/12	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá cập nhật hàng tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mới	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mới nhất	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá cũ	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia ban	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia ban (ty)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia chua thue phi	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia bao thue phi	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia gom thue	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	GIÁ BÁN	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	GIÁ (TỶ)	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá tỷ	75ty AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá tr	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (trđ)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn hộ	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá lô	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá full nội thất	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá có nội thất	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán công ty	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá công ty	75ty AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo công văn	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá trên hợp đồng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo hợp đồng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo mẫu	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo mẫu hợp đồng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo hạ tầng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá trên mạng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mỗi căn	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá một căn	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá 1 căn	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá 1 lô	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn 70m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá lô 100m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá căn 2PN 70m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá MT 5 m	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đường 12m	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đường 12 mét	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất 100 mét	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá M	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá m	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá toà M	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá block M2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá tòa M2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá phân khu M1	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn mẫu	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà mẫu	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chung cư met	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (tr)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê/tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (triệu/tháng)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (đồng/tháng)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (VNĐ)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê 1 tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê hàng tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê theo tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê mỗi tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tiền thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tiền thuê nhà	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tiền thuê/tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá/tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (triệu/tháng)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê căn hộ	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê full nội thất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê full đồ	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê có nội thất	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê nội thất cơ bản	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê đồ cơ bản	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê nhà trống	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê net	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê gross	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê bao phí	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê bao phí quản lý	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê gồm phí	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê (gồm phí QL)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê chưa phí	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê chưa VAT	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê gồm VAT	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê niêm yết	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê chào	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chào thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chủ cho thuê	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê mong muốn	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê dự kiến	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê hiện tại	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê mới	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê chốt	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê thấp nhất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê tối thiểu	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê dài hạn	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê ngắn hạn	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê 6 tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê 12 tháng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê 1 năm	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê VP	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê văn phòng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê shophouse	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê mặt bằng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê kho	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê BT	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê biệt thự	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia cho thue	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue/thang	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue thang	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rental price	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent (VND)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent/month	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Monthly rent	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rental	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent price	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mướn	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	GIÁ THUÊ	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	GIA THUE	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà cho thuê (tỷ)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mặt bằng cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất thuê 50 năm (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất thuê 1 năm (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá một căn cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng giá nhà cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng tiền thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng tiền thuê năm (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tiền thuê 1 năm (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá của nhà đất cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá T12 (triệu)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn hộ tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tổng giá tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà tháng 11 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đất tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chào tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Asking price per month 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đủ tháng (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá hàng tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mỗi tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo từng tháng (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn hộ theo tháng (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà đất theo tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá full tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá đủ nội thất tháng 12 (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Price rental property (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rental property price (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rental yield (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà năm 2026 cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá phòng thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá của căn thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá nhà thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá số nhà cho thuê (triệu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia nha thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue nha dat (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue dat (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia nha dat thue 1 nam (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tien thue dat (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tien thue nha dat (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tien thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	So tien thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tong tien thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia du thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia theo thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia thue nam 2026 (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full, thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia, thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia/thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia + thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia va thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá m²	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá/㎡	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá/m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá/m²	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá mỗi m	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	GIÁ/MÉT	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	GIÁ/M2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	ĐG/m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá/mét	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá/m	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá tòa K	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (nghìn đồng)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (ngàn đồng)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (1.000đ)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá (1000 VNĐ)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán (K)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	ĐVT: nghìn đồng	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán ĐVT: 1.000 đồng	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá bán gồm VAT (nghìn đồng)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá chốt (nghìn đồng)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn (nghìn đồng)	hỏi AC-2	hỏi AC-2	×4.65ty AC-2	×25ty AC-2	hỏi AC-2	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full thue (ty)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia ban full thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	GIA FULL THUE (TRIEU)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full thue	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full thue phi (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia can full thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia nha full thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia full noi that thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia chua thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia da thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia net thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia ca thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia kem thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia tong thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Tong gia thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia 1 thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia theo nam thue (trieu)	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá full thuế (triệu)	hỏi AC-7	4.65ty AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá full thue (triệu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia day du thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia can ho da thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Gia can ho full thue (trieu)	hỏi AC-7	hỏi AC-7	hỏi AC-1	hỏi AC-1	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá căn 2PN, 70m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá căn 2 PN 70 m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá 2PN	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá 70m2 2PN	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá lô 100 m2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá M2	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	m² AC-3	980tr AC-7	4.65ty AC-7
+soat	Giá tòa M1	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá mặt tiền 5 mét	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo công thức	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá theo công chứng	hỏi AC-7	hỏi AC-7	hỏi AC-4	hỏi AC-4	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê phòng	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê nhà	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê đất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê năm	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê theo năm	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê một năm	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê đủ nội thất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê đầy đủ nội thất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê nội thất	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê theo ngày	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê/ngày	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê/quý	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê/năm	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent per month	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent per year	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent for 1 year	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rent/year	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Rental/day	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7
+soat	Giá thuê đơn	hỏi AC-7	hỏi AC-7	4.65tr AC-7	25tr AC-7	232.5tr AC-7	4.65ty AC-7	75tr AC-7	980tr AC-7	4.65ty AC-7

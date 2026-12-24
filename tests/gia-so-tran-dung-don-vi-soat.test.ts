@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { read } from "./support/doc-gia";
+import { markFile, read, shown, unmarked } from "./support/doc-gia";
 
 const CASES = "tests/fixtures/nhap-excel/gia-so-tran/ca-soat-tieu-de.tsv";
 
@@ -20,9 +20,10 @@ describe("the headers of the independent review", () => {
       for (const [i, cell] of cells.entries()) {
         const [want, criterion] = answers[i]!.split(" ");
         compared += 1;
-        expect.soft(read(header!, cell), `${criterion} broken: ${header} | ${cell}`).toBe(want);
+        for (const typed of [header!, header!.normalize("NFD")])
+          expect.soft(read(typed, cell), `${criterion} broken: ${header} | ${cell}`).toBe(want);
       }
-    expect(compared).toBe(406 * 9);
+    expect(compared).toBe(691 * 9);
   });
 
   it("a sign for thousands that names a place or a count multiplies nothing", () => {
@@ -66,5 +67,172 @@ describe("a word nobody listed, at every place of the header", () => {
           ["4,65 tỷ", "4.65ty"],
         ] as const)
           expect.soft(read(header, cell), `asked beyond the promise: ${header}`).toBe(want);
+  });
+});
+
+describe("words put together by the machine", () => {
+  // Typed here by hand, apart from the lists of the code: words brokers put beside a price, none of which is a unit.
+  const SALE = (
+    "bán|chào|chốt|gốc|mới|cuối cùng|chủ gửi|khách báo|niêm yết|mong muốn|thực tế|dự kiến|thị trường|hợp đồng|" +
+    "chuyển nhượng|biệt thự|chung cư|full nội thất|chưa VAT|đã gồm thuế phí|trước chiết khấu|2026"
+  ).split("|");
+  const RENT = ["thuê", "cho thuê", "thuê/tháng", "thuê 1 tháng", "thuê văn phòng", "thuê nhà"];
+  /** Without marks these say two things, so a question is right wherever the marked header is read. */
+  const TWICE = /(?:^|\s)(?:thue|ca|can|cu|ky|lo)(?=\s|$)/i;
+  type Unit = readonly [typed: string, full: string, large: string];
+  // What 4.650.000 and 232.500.000 read as under each unit of a price to sell.
+  const UNITS: readonly Unit[] = [
+    ["", "4.65tr", "232.5tr"],
+    [" (VNĐ)", "4.65tr", "232.5tr"],
+    [" (triệu)", "hỏi", "232.5tr"],
+    [" (tỷ đồng)", "hỏi", "232.5tr"],
+    [" - ĐVT: tỷ", "hỏi", "232.5tr"],
+    [" (nghìn đồng)", "×4.65ty", "hỏi"],
+    [" - đơn vị: nghìn đồng", "×4.65ty", "hỏi"],
+    ["/m2", "m²", "m²"],
+    [" (triệu/m²)", "m²", "m²"],
+  ];
+  const pairs = SALE.flatMap((a) => SALE.filter((b) => a !== b).map((b) => `Giá ${a} ${b}`));
+
+  it("a price to sell: every pair of known words under every unit, with marks and without", () => {
+    for (const name of ["Giá", ...SALE.map((w) => `Giá ${w}`), ...pairs])
+      for (const [unit, full, large] of UNITS) {
+        const header = name + unit;
+        const bare = unmarked(header);
+        for (const [cell, want] of [
+          ["4.650.000", full],
+          ["232.500.000", large],
+        ] as const) {
+          expect.soft(read(header, cell), `pair read apart: ${header} | ${cell}`).toBe(want);
+          const got = read(bare, cell);
+          if (got === "hỏi" && TWICE.test(bare)) continue;
+          expect.soft(got, `pair read apart: ${bare} | ${cell}`).toBe(want);
+        }
+      }
+  });
+
+  it("a rent stays đồng under its units, and is asked in thousands, in dollars or per m²", () => {
+    for (const rent of RENT)
+      for (const header of [`Giá ${rent}`, `Tiền ${rent}`])
+        for (const form of [header, unmarked(header), unmarked(header).toUpperCase()])
+          for (const [unit, want] of [
+            ["", "15tr"],
+            [" (triệu)", "15tr"],
+            [" (tỷ)", "15tr"],
+            [" (nghìn đồng)", "hỏi"],
+            [" (USD)", "hỏi"],
+            ["/m2", "m²"],
+          ] as const)
+            expect
+              .soft(read(form + unit, "15.000.000"), `rent read apart: ${form}${unit}`)
+              .toBe(want);
+  });
+});
+
+describe("every word of the tables in every way to type it", () => {
+  /** The word in the header, in brackets, in capitals and without its marks. */
+  const typedForms = (before: string, word: string, after = "") => {
+    const plain = [
+      `${before} ${word}${after}`,
+      `${before} (${word})${after}`,
+      `${before} - ${word}${after}`,
+    ];
+    return plain.flatMap((h) => [h, h.toUpperCase(), unmarked(h), unmarked(h).toUpperCase()]);
+  };
+  const FULL = "4.650.000";
+
+  it("a unit, a price per m², thousands and a currency", () => {
+    for (const [words, full, large] of [
+      ["triệu|triệu đồng|tr|trđ|tỷ|tỉ|tỷ đồng|bn|billion", "hỏi", "232.5tr"],
+      ["USD|đô la|won", "hỏi", "232.5tr"],
+      ["đồng|VNĐ|vnd", "4.65tr", "232.5tr"],
+      ["nghìn đồng|ngàn đồng|nghìn|1.000 đồng|1000đ|k đồng", "×4.65ty", "hỏi"],
+      ["ngđ|'000|000đ|nđ|thousand", "hỏi", "hỏi"],
+      ["m2|m²|㎡|mét vuông|m vuông|sqm|sq m|PSM|đơn giá|triệu/m2|triệu/mét", "m²", "m²"],
+      ["mỗi mét|theo m2|trên mét vuông|một mét|1 mét|per sqm", "m²", "m²"],
+    ] as const)
+      for (const word of words.split("|"))
+        for (const header of typedForms("Giá bán", word)) {
+          expect.soft(read(header, FULL), `word read apart: ${header} | ${FULL}`).toBe(full);
+          const cell = "232.500.000";
+          expect.soft(read(header, cell), `word read apart: ${header} | ${cell}`).toBe(large);
+        }
+  });
+
+  it("a sign that is a name, a size or a street is none of them", () => {
+    for (const word of [
+      ...["lô K", "căn K", "căn hộ K", "khu K", "block K", "lô 1000", "1.000 căn", "tầng 1000"],
+      ...["đường 12 mét", "đất 100 mét", "mặt tiền 5 mét", "mặt đg", "theo mẫu", "theo công văn"],
+      ...["theo công thức", "ngân hàng", "ngắn hạn"],
+    ])
+      for (const unit of ["", " (VNĐ)", " - đồng"])
+        for (const header of typedForms("Giá", word, unit))
+          for (const [cell, want] of [
+            [FULL, "hỏi"],
+            ["4.650.000.000", "4.65ty"],
+            ["75 triệu", "75tr"],
+          ] as const)
+            expect.soft(read(header, cell), `name read as a unit: ${header} | ${cell}`).toBe(want);
+  });
+
+  it("a tax in the price or out of it, and «thue» that may be one", () => {
+    for (const word of [
+      "full",
+      "đủ",
+      "đầy đủ",
+      "gồm",
+      "đã gồm",
+      "chưa",
+      "bao",
+      "net",
+      "kèm",
+      "theo",
+    ])
+      for (const unit of [" (triệu)", " (tỷ)"])
+        for (const tax of ["thuế", "thuế phí", "thuế nhà đất"])
+          for (const header of typedForms("Giá", `${word} ${tax}`, unit))
+            expect.soft(read(header, FULL), `a tax read as a rent: ${header}`).toBe("hỏi");
+  });
+
+  it("a rent stays one beside every plain word", () => {
+    for (const word of (
+      "căn hộ|nhà|văn phòng|phòng|mặt bằng|đất|1 năm|năm|theo năm|ngày|quý|12 tháng|6 tháng|full nội thất|" +
+      "đủ nội thất|đầy đủ nội thất|nội thất|kho|biệt thự|chung cư|2026"
+    ).split("|"))
+      for (const unit of ["", " (triệu)", " (tỷ)"])
+        for (const header of typedForms("Giá thuê", word, unit).filter((h) => !h.includes(" - ")))
+          expect.soft(read(header, "15.000.000"), `rent asked: ${header}`).toBe("15tr");
+    for (const header of ["Rent/month", "Rent per year", "Rental/day", "Rent for 1 year"])
+      expect.soft(read(header, "15.000.000"), `rent asked: ${header}`).toBe("15tr");
+  });
+});
+
+describe("a file with several price columns", () => {
+  const COLUMNS = [
+    ["Giá (nghìn đồng)", "Listing.listPrice"],
+    ["Giá chốt (triệu)", "Listing.closePrice"],
+  ] as const;
+  const rowOf = (cells: readonly string[], run = {}) => {
+    const t = markFile(COLUMNS, [cells], run);
+    return cells.map((_, i) => shown(t, 0, i + 1)).join(" ");
+  };
+
+  it("each column is read by its own header", () => {
+    const both = ["4.650.000", "4.650.000"];
+    expect.soft(rowOf(both), "one column read by the header of another").toBe("×4.65ty hỏi");
+    // A price in full in one column says nothing of the thousands of the other.
+    const full = ["4.650.000", "4.650.000.000"];
+    expect.soft(rowOf(full), "one column read by the cells of another").toBe("×4.65ty 4.65ty");
+  });
+
+  it("the unit a person says holds for both", () => {
+    const both = ["4.650.000", "4.650.000"];
+    for (const [person, want] of [
+      ["Dong", "4.65tr 4.65tr"],
+      ["Million", "hỏi hỏi"],
+      ["Billion", "hỏi hỏi"],
+      ["MillionPerSqm", "m² m²"],
+    ] as const)
+      expect.soft(rowOf(both, { person }), `the person was not heard: ${person}`).toBe(want);
   });
 });

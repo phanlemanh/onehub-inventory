@@ -8,13 +8,18 @@ import { describe, expect, it } from "vitest";
 
 import { factsAt, markTable, NO_CHOICES, type PriceUnit } from "@/modules/imports";
 
-import { BASE, column, HEADER_UNIT, mark, read, shown, type Run } from "./support/doc-gia";
+import {
+  BASE,
+  column,
+  HEADER_UNIT,
+  mark,
+  read,
+  shown,
+  type Run,
+  unmarked,
+} from "./support/doc-gia";
 
 type Row = readonly [cell: string, want: string];
-
-/** The header typed without its marks. */
-const unmarked = (s: string) =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").replaceAll("Đ", "D");
 
 const SPELLINGS = ["4650000", "4.650.000", "4,650,000"] as const;
 

@@ -35,11 +35,24 @@ export interface Run {
 
 /** The whole file marked as the screen and the server mark it, the column confirmed as a price by the person. */
 export function mark(header: string, cells: readonly string[], run: Run = {}): MarkedTable {
-  const headers = [HEADER_UNIT, header];
-  const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
+  return markFile(
+    [[header, run.target ?? "Listing.listPrice"]],
+    cells.map((c) => [c]),
+    run,
+  );
+}
+
+/** A file with several price columns: the header and the target of each, and the rows of their cells. */
+export function markFile(
+  prices: readonly (readonly [header: string, target: NonNullable<Run["target"]>])[],
+  cells: readonly (readonly string[])[],
+  run: Run = {},
+): MarkedTable {
+  const headers = [HEADER_UNIT, ...prices.map(([header]) => header)];
+  const rows = cells.map((row, i) => [`A1-${String(i + 1).padStart(2, "0")}`, ...row]);
   const choices: Choices = {
     ...NO_CHOICES,
-    columns: { 1: { target: { standard: run.target ?? "Listing.listPrice" } } },
+    columns: Object.fromEntries(prices.map(([, standard], i) => [i + 1, { target: { standard } }])),
     values: Object.fromEntries(
       Object.entries(run.answers ?? {}).map(([raw, value]) => [
         valueKey(1, raw),
@@ -70,8 +83,8 @@ const WHY: Record<string, string> = {
   "price-far": "xa",
 };
 /** How an answer is written here: «4.65ty», «75tr», «×4.65ty» when multiplied, or why the cell asks. */
-export function shown(t: MarkedTable, row = 0): string {
-  const cell = t.cells[row]![1]!;
+export function shown(t: MarkedTable, row = 0, col = 1): string {
+  const cell = t.cells[row]![col]!;
   if (cell.mark === "ask") return WHY[cell.why] ?? cell.why;
   const v = Number(cell.value);
   const text = v >= 1e9 ? `${v / 1e9}ty` : `${v / 1e6}tr`;
@@ -83,3 +96,7 @@ export const column = (header: string, cells: readonly string[], run: Run = {}) 
   const t = mark(header, cells, run);
   return cells.map((_, i) => shown(t, i)).join(" ");
 };
+
+/** The header typed without its marks. */
+export const unmarked = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").replaceAll("Đ", "D");
