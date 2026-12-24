@@ -123,7 +123,9 @@ type Case = {
   next: string | null;
 };
 
-const only = () => filter("Dấu", "chua");
+const only = () => {
+  filter("Dấu", "chua");
+};
 const CASES: Case[] = [
   {
     what: "the open row leaves by its own change",
