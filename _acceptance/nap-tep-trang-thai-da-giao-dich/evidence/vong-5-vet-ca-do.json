@@ -1,0 +1,273 @@
+{
+ "ca": "[1440] man contacts › khung axe-sang-toi",
+ "trang": "/contacts",
+ "yeu_cau": [
+  {
+   "duong": "/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js",
+   "ma": -1,
+   "ms": 103
+  },
+  {
+   "duong": "/_next/static/media/5f7025a340c0f0da-s.p.27fa3ydrbgk29.woff2",
+   "ma": 200,
+   "ms": 168
+  },
+  {
+   "duong": "/_next/static/media/c40ab104e8736d09-s.p.40nt-n84502dc.woff2",
+   "ma": 200,
+   "ms": 174
+  },
+  {
+   "duong": "/brand/logo-mark.svg",
+   "ma": 200,
+   "ms": 143
+  },
+  {
+   "duong": "/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0fb9-gqu7_t97._.js",
+   "ma": 200,
+   "ms": 143
+  },
+  {
+   "duong": "/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js",
+   "ma": 200,
+   "ms": 149
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_compiled_react-dom_0grqycjrj6mju._.js",
+   "ma": 200,
+   "ms": 152
+  },
+  {
+   "duong": "/_next/static/chunks/%5Broot-of-the-server%5D__0-3okyl8hewtx._.css",
+   "ma": 200,
+   "ms": 199
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_compiled_1amofcmz--cdp._.js",
+   "ma": 200,
+   "ms": 172
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js",
+   "ma": 200,
+   "ms": 199
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js",
+   "ma": 200,
+   "ms": 220
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js",
+   "ma": 200,
+   "ms": 210
+  },
+  {
+   "duong": "/_next/static/media/ec33ee2db8337cf3-s.3fktc8x8zr9e8.woff2",
+   "ma": 200,
+   "ms": 50
+  },
+  {
+   "duong": "/_next/static/chunks/_1anvha4rlo79g._.js",
+   "ma": 200,
+   "ms": 219
+  },
+  {
+   "duong": "/_next/static/chunks/turbopack-_11q0wbt2n0d9y._.js",
+   "ma": 200,
+   "ms": 259
+  },
+  {
+   "duong": "/_next/static/chunks/_1ra2v7f5unkhv._.js",
+   "ma": 200,
+   "ms": 263
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js",
+   "ma": 200,
+   "ms": 454
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_internals_1_qnp4ujvoy91._.js",
+   "ma": 200,
+   "ms": 456
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_utils_0kjpse9poepwi._.js",
+   "ma": 200,
+   "ms": 472
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js",
+   "ma": 200,
+   "ms": 478
+  },
+  {
+   "duong": "/contacts",
+   "ma": 200,
+   "ms": 658
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_menu_1z8pzqkrc21a0._.js",
+   "ma": 200,
+   "ms": 475
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_listings_ui_http-save-door_ts_1f3vqg_rpohqj._.js",
+   "ma": 200,
+   "ms": 511
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_1lml4bjorsi8w._.js",
+   "ma": 200,
+   "ms": 512
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_tailwind-merge_dist_bundle-mjs_mjs_0q79z23r57r2s._.js",
+   "ma": 200,
+   "ms": 511
+  },
+  {
+   "duong": "/_next/static/chunks/src_1ltunqi0t_6am._.js",
+   "ma": 200,
+   "ms": 529
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_floating-ui-react_1-wjo_jl-n34e._.js",
+   "ma": 200,
+   "ms": 357
+  },
+  {
+   "duong": "/_next/static/chunks/src_components_templates_1o6lnxdpz88vz._.js",
+   "ma": 200,
+   "ms": 557
+  },
+  {
+   "duong": "/_next/static/chunks/src_components_ui_1rxs1o1s6-io4._.js",
+   "ma": 200,
+   "ms": 564
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_1532lgtxkclrs._.js",
+   "ma": 200,
+   "ms": 574
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_company-config_1njgdj57odckg._.js",
+   "ma": 200,
+   "ms": 603
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_listings_ui_photos_21bx1-x8d8zfb._.js",
+   "ma": 200,
+   "ms": 610
+  },
+  {
+   "duong": "/_next/static/chunks/src_components_candidate_1m_zes_9xr0aj._.js",
+   "ma": 200,
+   "ms": 628
+  },
+  {
+   "duong": "/_next/static/chunks/src_components_reui_1_luieouf2ldv._.js",
+   "ma": 200,
+   "ms": 644
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_listings_0u_97xduqf8el._.js",
+   "ma": 200,
+   "ms": 669
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_06hbxmv8q9eop._.js",
+   "ma": 200,
+   "ms": 726
+  },
+  {
+   "duong": "/_next/static/chunks/src_0v_4r71j-v1wh._.js",
+   "ma": 200,
+   "ms": 738
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_contacts_06svosaykfm2_._.js",
+   "ma": 200,
+   "ms": 739
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_listings_ui_record-parts_12u63q-m1mf6z._.js",
+   "ma": 200,
+   "ms": 743
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_next_0o1zu_71tkxc1._.js",
+   "ma": 200,
+   "ms": 776
+  },
+  {
+   "duong": "/_next/static/chunks/src_modules_listings_ui_0rvi1zmgu007s._.js",
+   "ma": 200,
+   "ms": 777
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_select_0yzusp99uu3ut._.js",
+   "ma": 200,
+   "ms": 879
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_combobox_0tydef9nt63b7._.js",
+   "ma": 200,
+   "ms": 896
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_zod_v4_classic_1c0em-dy_7rrx._.js",
+   "ma": 200,
+   "ms": 901
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_react-resizable-panels_dist_react-resizable-panels_0chim-r0s13l6.js",
+   "ma": 200,
+   "ms": 961
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40tanstack_table-core_dist_0sanme1-tey5t._.js",
+   "ma": 200,
+   "ms": 962
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_%40base-ui_react_0cuhjyedoh_y2._.js",
+   "ma": 200,
+   "ms": 991
+  },
+  {
+   "duong": "/_next/static/chunks/src_app_(app)_error_tsx_1zpzf4epi0h8i._.js",
+   "ma": 200,
+   "ms": 995
+  },
+  {
+   "duong": "/_next/static/chunks/src_app_global-error_tsx_1511-6v-z1mcr._.js",
+   "ma": 200,
+   "ms": 996
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_zod_v4_locales_1-ided7izgr--._.js",
+   "ma": 200,
+   "ms": 1003
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_zod_v4_core_14qn2mg1f8pkp._.js",
+   "ma": 200,
+   "ms": 1018
+  },
+  {
+   "duong": "/_next/static/chunks/node_modules_1u3reh_4egh27._.js",
+   "ma": 200,
+   "ms": 1036
+  }
+ ],
+ "console": [
+  {
+   "loai": "error",
+   "loi": "Failed to load resource: net::ERR_NETWORK_CHANGED",
+   "tep": "/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js"
+  }
+ ]
+}

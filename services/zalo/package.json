@@ -1,0 +1,17 @@
+{
+  "name": "onehub-inventory-zalo",
+  "version": "0.1.0",
+  "description": "Holds the Zalo connection of each brokerage and reports its state to the product",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "zca-js": "2.4.0"
+  }
+}

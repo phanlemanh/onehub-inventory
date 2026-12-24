@@ -1,16 +1,17 @@
 # Components
 
-Written from the design ledgers at fdf78928b4da. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at 2760998b43e8. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
 - **BottomSheetFoot** (organism), `src/components/candidate/bottom-sheet.tsx`
 - **CellEditor** (atom), `src/components/candidate/cell-editor.tsx`: anchor, find, label, onClose
+- **CodeDialog** (organism), `src/components/candidate/code-dialog.tsx`: open, onClose, title, steps, imageAlt, picture, image, line, ticking, action
 - **ColumnFilterCell** (organism), `src/components/candidate/column-filter-cell.tsx`: spec, column, options
 - **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
 - **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, emptyGroup, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, directActions, record, editable, cellEdit, initialFilters, groupBy, emptyGroup, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
 - **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, besideViews, resetWidths
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
@@ -38,7 +39,7 @@ Written from the design ledgers at fdf78928b4da. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, direct, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
 - **RowPickProvider** (organism), `src/components/candidate/row-pick.tsx`: value
 - **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row

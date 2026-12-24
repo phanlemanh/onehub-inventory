@@ -1,0 +1,90 @@
+{
+  "feature_plain": "Bộ kiểm trình duyệt chung trên máy chính nay chạy khoảng 22 phút thay vì gần 35 phút, vì các màn được kiểm cùng lúc; không bài nào bị bỏ hay nới.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ cho mỗi màn trong sổ thành một nhóm chạy riêng, và có một bài gác báo đỏ khi hai màn dính vào nhau hoặc một màn bị xé ra."
+    },
+    {
+      "id": "AC-2",
+      "p": "Sẽ chứng bằng trình duyệt thật rằng từ ba màn trở lên được kiểm cùng lúc, còn các bài của một màn vẫn chạy lần lượt."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ bấm giờ ba lượt trọn bộ liền nhau trên Studio lúc yên; cả ba phải từ 24 phút trở xuống. Mức này chưa chắc đạt: ước từ 22,7 tới 25,7 phút."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ chứng các bài mô phỏng máy chậm vẫn xanh trong cả ba lượt, không chạy lại bài nào."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG để mất bài hay đổi kết quả bài nào: so từng bài trước và sau khi sửa."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG bỏ bài, nới thời gian chờ hay giảm mức mô phỏng máy chậm; lượt kiểm có đăng nhập giữ nguyên."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không cắt nhỏ hơn mức từng màn: chỉ nhanh thêm khoảng nửa phút."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không tăng số tiến trình hay đổi cấu hình chung của bộ kiểm."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đụng lượt kiểm có đăng nhập: nó dùng chung một cơ sở dữ liệu nên phải chạy lần lượt."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không làm nhanh từng bài, cũng không chọn chạy bớt bài; việc chọn bài là hàng CM-3."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không hứa thời gian trên máy chủ kiểm, trên hai máy mini hay lúc Studio đang bận."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Đã xét mọi phần của bộ bài sinh từ sổ màn, theo chỗ một bài có thể bị xếp sai nhóm."
+    },
+    {
+      "i": 1,
+      "p": "Bảng dưới: từng phần của bộ bài, nhóm của nó sau khi sửa, và tiêu chí chứng minh."
+    },
+    {
+      "i": 2,
+      "p": "Màn thường: mỗi màn một nhóm (AC-1, AC-2)."
+    },
+    {
+      "i": 3,
+      "p": "Màn có bảng: cũng mỗi màn một nhóm; bước nhận dạng bảng vẫn chỉ chạy một lần (AC-1, AC-2)."
+    },
+    {
+      "i": 4,
+      "p": "Bản mô phỏng máy chậm: mỗi màn một nhóm riêng (AC-1, AC-2, AC-5)."
+    },
+    {
+      "i": 5,
+      "p": "Phần tự kiểm của bộ bài, hai bản: hai nhóm (AC-1)."
+    },
+    {
+      "i": 6,
+      "p": "Phần kiểm việc chuyển sang trang đăng nhập: một nhóm (AC-1)."
+    },
+    {
+      "i": 7,
+      "p": "Lượt kiểm có đăng nhập: không đổi (AC-6)."
+    },
+    {
+      "i": 8,
+      "p": "Các bài viết tay: không đổi (AC-3, AC-6)."
+    }
+  ],
+  "scope_plain": "Những việc đã cố ý để ngoài, đúng như bản bạn duyệt ở Cổng Phạm vi:"
+}

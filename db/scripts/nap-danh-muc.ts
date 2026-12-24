@@ -9,6 +9,8 @@
 //    the command counts it («đã có, giữ nguyên: N», Review Focus 3), and names it when the file puts it in another row,
 //    or in none (row DT-9). A UPI joins the project and the code by a dash, so two projects can give one UPI: a unit
 //    whose UPI is already another project's refuses the whole load.
+//    Before any of it (row DT-11): a file that would make a second project of a name VNRE already has is left out, the
+//    command says its name and the key to use, and the rest load. That file's units are not looked at any more.
 // 3. After the commit matchAfterCatalogLoad matches each company's live,
 //    unmatched pending units that have a project, through the door, withCompany, on the app's login role, as that
 //    company's earliest CompanyAdmin member. The owner connection only reads which companies have such units; it never
@@ -19,7 +21,7 @@
 // Connections, never printed, by the one rule of dich-ghi.ts: MIGRATE_DATABASE_URL (owner) with DATABASE_URL (the app's
 // login role), or on a lane DB=<db> with DB_PORT (owner postgres, login quy_hang_login, after `make db-login`). A run
 // that names both, or a hosted run with only the owner, is refused before any connection. Exit 0 loaded, 1 refused or load failed,
-// 2 usage.
+// 2 usage, 3 loaded without the files left out.
 //
 //   make nap-danh-muc DB=onehub_dev                       (DB_PORT, default 5560)
 //   MIGRATE_DATABASE_URL=… DATABASE_URL=… npx tsx --conditions=react-server db/scripts/nap-danh-muc.ts [dir]
@@ -33,11 +35,15 @@ import pg from "pg";
 import { readCatalogFile, type CatalogKeyMint } from "../../src/modules/catalog/catalog-file";
 import { mintKey } from "../../src/modules/catalog/keys";
 import { catalogLoadStatements } from "../../src/modules/catalog/load-sql";
+import { repeatedNames } from "../../src/modules/catalog/project-sources";
 import type { SampleCatalog } from "../../src/modules/catalog/sample";
+import { projectNameKey } from "../../src/modules/company-config/project-names";
 import type { DbPool } from "../../src/modules/identity/with-company";
 
 import { writeTarget, type WriteTarget } from "./dich-ghi";
 
+/** Exit code of a load that left a file out; the deploy step (tools/deploy/len-ban.mjs) goes on after it. */
+const LEFT_OUT = 3;
 /** The folder `make nap-danh-muc` and the deploy step read; the MAU sample is never in it. */
 export const DEFAULT_DIR = "db/danh-muc";
 /** Source of the original codes of a catalog file: `danh-muc/<file name>`, the same on every machine and folder. */
@@ -74,6 +80,8 @@ export interface CatalogWrite {
   kept: number;
   /** Row DT-9: the original codes of the kept units the file puts in another row, or in none; absent when none. */
   differentRow?: string[];
+  /** Row DT-11: the files left out, each with its project's name and the keys VNRE's projects of that name have. */
+  leftOut?: { file: string; name: string; use: string[] }[];
 }
 
 /** Thrown by the load when a unit of the file has the UPI of a unit of another project; nothing of the load stays. */
@@ -230,6 +238,48 @@ export async function writeCatalog(owner: Queryable, c: SampleCatalog): Promise<
   return { loaded, kept: keptUnits.length, ...(differentRow.length ? { differentRow } : {}) };
 }
 
+/** The files that would make a second project of a name VNRE already has (row DT-11). */
+async function filesLeftOut(
+  owner: Queryable,
+  reads: readonly CatalogRead[],
+): Promise<NonNullable<CatalogWrite["leftOut"]>> {
+  // A load of VNRE's list waits here, and then sees the projects these files make.
+  await owner.query("lock table catalog_project_sources in share row exclusive mode");
+  const projects = reads.flatMap((r) => r.catalog.subdivisions);
+  const known = await owner.query("select slug from catalog_nodes where slug = any ($1::text[])", [
+    projects.map((p) => p.slug),
+  ]);
+  const vnre = await owner.query(
+    `select s.subdivision_key as slug, array_agg(s.name) || array_agg(n.name) as names
+       from catalog_project_sources s join catalog_nodes n on n.slug = s.subdivision_key
+      where s.source = 'vnre' group by s.subdivision_key`,
+  );
+  const again = new Map(
+    repeatedNames(
+      projects,
+      new Set((known.rows as { slug: string }[]).map((r) => r.slug)),
+      vnre.rows as { slug: string; names: string[] }[],
+      projectNameKey,
+    ).map((r) => [r.slug, r]),
+  );
+  return reads.flatMap(({ file, catalog }) =>
+    catalog.subdivisions.flatMap(({ slug }) => {
+      const r = again.get(slug);
+      return r ? [{ file, name: r.name, use: r.use }] : [];
+    }),
+  );
+}
+
+/** Says of each project of a file that one of ours names it, so VNRE never hides nor renames it (migration 069). */
+async function noteOwnProjects(owner: Queryable, c: SampleCatalog): Promise<void> {
+  for (const p of c.subdivisions)
+    await owner.query(
+      `insert into catalog_project_sources (source, source_id, subdivision_key, name) values ('kho', $1, $1, $2)
+       on conflict (source, source_id) do update set name = excluded.name, last_seen_at = now(), missing_at = null`,
+      [p.slug, p.name],
+    );
+}
+
 /** Writes catalogs already read, in one transaction. */
 export async function loadCatalogs(
   owner: Queryable,
@@ -237,9 +287,13 @@ export async function loadCatalogs(
 ): Promise<CatalogWrite> {
   await owner.query("begin");
   try {
-    const sum: CatalogWrite = { loaded: 0, kept: 0 };
+    const leftOut = await filesLeftOut(owner, reads);
+    const out = new Set(leftOut.map((x) => x.file));
+    const sum: CatalogWrite = { loaded: 0, kept: 0, ...(leftOut.length ? { leftOut } : {}) };
     for (const r of reads) {
+      if (out.has(r.file)) continue;
       const w = await writeCatalog(owner, r.catalog);
+      await noteOwnProjects(owner, r.catalog);
       sum.loaded += w.loaded;
       sum.kept += w.kept;
       if (w.differentRow) sum.differentRow = [...(sum.differentRow ?? []), ...w.differentRow];
@@ -402,12 +456,17 @@ async function main(): Promise<number> {
       say(`nạp lỗi, chưa ghi gì — ${hide(why(err), conn)}`);
       return 1;
     }
-    say(`${reads.length} tệp, thêm ${w.loaded} căn`);
+    const leftOut = w.leftOut ?? [];
+    say(`${reads.length - leftOut.length} tệp, thêm ${w.loaded} căn`);
     console.log(`đã có, giữ nguyên: ${w.kept}`);
     if (w.differentRow) say(`khác về dãy, giữ nguyên: ${w.differentRow.join(", ")}`);
     const matched = await matchPass(conn, owner);
+    for (const x of leftOut)
+      say(
+        `bỏ ${x.file}: dự án ${x.name} đã có từ VNRE — dùng khoá ${x.use.join(" hoặc ")} trong tệp`,
+      );
     say(`xong — thêm ${w.loaded} căn, giữ nguyên ${w.kept}, khớp ${matched}`);
-    return 0;
+    return leftOut.length ? LEFT_OUT : 0;
   } catch (err) {
     say(`không nối được cơ sở dữ liệu — ${hide(why(err), conn)}`);
     return 1;

@@ -10,27 +10,51 @@ reso: none (our own)
 properties:
   id: { type: uuid, required: true, unique: true, display: none }
   companyId: { type: ref, target: Company, required: true, display: none }
+  subdivisionKey: { type: ref, target: Subdivision, display: none }
+  pendingSubdivisionId: { type: ref, target: PendingSubdivision, display: none }
   subdivisionName: { type: string, required: true, max: 200, display: text, reso: SubdivisionName }
   complexName: { type: string, max: 200, display: text, reso: ComplexName }
-  propertyType: { type: enum, values: [Residential, Land], display: select, reso: PropertyType }
+  # Row NT-D (Hỏi-3, 2026-12-22): the unit's own kind, the same values as Listing, instead of home or land only.
+  propertySubType:
+    {
+      type: enum,
+      values: [Condominium, Townhouse, Single Family Residence, Unimproved Land],
+      display: select,
+      reso: PropertySubType,
+    }
   priceUnit:
-    type: string
-    max: 40
-    display: text
+    type: enum
+    values: [Billion, Million, Dong, MillionPerSqm]
+    display: select
     description: >-
-      How the company's people write prices in this project, as an import met it (for example a whole price or a price
-      per square metre); NT-D reads it to guess the price unit of the next file.
+      How the company's people write a bare price in this project, as the last import settled it: billions, millions or
+      whole đồng of the price, or millions of đồng per square metre.
   createdAt: { type: datetime, required: true, display: none }
+  lastUsedAt: { type: datetime, required: true, display: none }
 
-# The table, its row level security and its write door come with roadmap row NT-D (/new-migration); nothing writes a
-# work area before then.
-lifecycle:
-  create: { later: "NT-D" }
-  query: { later: "NT-D" }
-  update: { later: "NT-D" }
-  delete: { later: "NT-D" }
+rules:
+  - id: work-area-one-place
+    description: >-
+      A company has one work area for one project and phân khu. The project is one of the catalog (`subdivisionKey`) or
+      one the company made (`pendingSubdivisionId`), exactly one of the two.
+    implemented_in: db/migrations/066_boi_canh_va_vung_lam_viec.sql
+  - id: work-area-follows-finished-imports
+    description: >-
+      Only a finished import writes a work area, and the last one to use it says its kind and price unit. Undoing an
+      import takes the work area back to the last import still standing that used it, and removes it when none did.
+    implemented_in: src/modules/company-config/work-areas.ts
+  - id: work-area-follows-the-link
+    description: >-
+      A work area of a project the company made keeps that project, and reads as the catalog's while the two are linked
+      (row DT-11): the next import guesses the catalog project, and the company's own again once the link is taken back.
+      Two areas that lead to one project and phân khu read as one, with the newest word on each thing; both rows stay.
+    implemented_in: src/modules/company-config/work-areas.ts
+
+# Made, read, changed and left only by the imports that use it (row NT-D): the last batch writes it, undoing an import
+# takes it back. No screen lists it yet.
+lifecycle: { via: ImportRun }
 
 code:
   model: src/modules/company-config/
-  tests: tests/
+  tests: tests/db/nap-tep-boi-canh.db.test.ts
 wiki: wiki/entities/company-work-area.md

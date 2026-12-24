@@ -32,7 +32,10 @@ export {
   resolveSpelling,
   retireItem,
   saveTemplate,
+  keepUnitProject,
   setUnitProject,
+  settleUnitPlaces,
+  type SettledPlace,
   type CodeLookupResult,
   type CompanyLayer,
   type LabelableConcept,
@@ -43,16 +46,21 @@ export {
   type LayerPart,
   type LayerPendingUnit,
   type LayerProblem,
-  type LayerProject,
+  type LayerPendingProject,
   type LayerTemplate,
   type NearCode,
+  type PlaceSource,
   type RunAs,
   type TemplateTarget,
+  type UnitPlace,
   type Write,
 } from "./store";
 
 // Row NT-D: one pass that matches many waiting units at a time in a company.
 export { holdMatches, MatchesBusyError, pressAgain } from "./match-hold";
+
+// Row NT-D: what past imports of the company were about, and every name a file's context may recognise.
+export { forgetWorkAreas, readContextNames, rememberWorkAreas } from "./work-areas";
 
 export {
   readFeeSchedule,
@@ -76,6 +84,10 @@ export {
 
 // Row DT-5 (du-an-cho-khop): the projects a pending unit can belong to, their search and their one write rule.
 export {
+  catalogOptions,
+  followLinks,
+  linkOf,
+  readOwnProjects,
   readCompanyProjectNames,
   resolveProject,
   searchProjects,

@@ -16,6 +16,18 @@ const ERROR_MEANING: Record<FormulaError, string> = {
   "#NAME?": "công thức có một tên hàm hay tên vùng Excel không biết",
   "#NULL!": "công thức lấy chỗ giao của hai vùng ô không giao nhau",
   "#NUM!": "công thức ra một số không tính được, quá lớn hay không hợp lệ",
+  "#SPILL!": "công thức ra nhiều ô, nhưng các ô ấy đang có chữ khác nên Excel không điền được",
+  "#CALC!": "công thức ra một kết quả Excel không ghi được vào ô, như một danh sách rỗng",
+  "#FIELD!": "công thức hỏi một thông tin mà ô dữ liệu liên kết không có",
+  "#BLOCKED!": "Excel bị chặn, không lấy được dữ liệu của công thức",
+  "#CONNECT!": "Excel không nối được tới nơi giữ dữ liệu của công thức",
+  "#UNKNOWN!": "công thức dùng một kiểu dữ liệu mà bản Excel đã lưu tệp không biết",
+  "#BUSY!": "Excel chưa tính xong công thức lúc tệp được lưu",
+  "#PYTHON!": "lệnh Python viết trong ô bị lỗi",
+  "#GETTING_DATA": "Excel đang chờ dữ liệu từ nơi khác lúc tệp được lưu",
+  "#EXTERNAL!": "dịch vụ ngoài Excel mà công thức gọi tới bị lỗi",
+  "#TIMEOUT!": "công thức chạy quá lâu nên Excel dừng lại",
+  "#ERROR!": "Google Sheets không đọc được công thức",
 };
 
 export const FILE_WORDS = {
@@ -44,12 +56,17 @@ export const FILE_WORDS = {
   /** One line per spreadsheet error found on the sheet read. */
   errorLine: (e: FormulaError, n: number) =>
     `${e} · ${n.toLocaleString("vi")} ô — ${ERROR_MEANING[e]}.`,
-  /** Said once under the lines of errors, one sentence each: whose fault it is, what the machine does, how to get a value. */
-  errorsWhy: () =>
+  /**
+   * Said once under the lines of errors, one sentence each: whose fault it is, what the machine does, how to get a value.
+   * Only Google Sheets writes «#ERROR!»: a file with one is mended there (row NT-H).
+   */
+  errorsWhy: (fromSheets = false) =>
     [
       `Đây là lỗi trong tệp, không phải lỗi của ${label("Company").toLocaleLowerCase("vi")} hay quyền của bạn.`,
       `Máy để trống các ô này ở ${label("Listing").toLocaleLowerCase("vi")} nạp vào và giữ chữ gốc trong ${label("ImportRun").toLocaleLowerCase("vi")}.`,
-      "Muốn có giá trị, bạn sửa trong Excel rồi chọn lại tệp.",
+      fromSheets
+        ? "Muốn có giá trị, bạn sửa trong Google Sheets, tải về rồi chọn lại tệp."
+        : "Muốn có giá trị, bạn sửa trong Excel rồi chọn lại tệp.",
     ].join(" "),
   /** A header cell that names no column: what it holds, and the name the column takes on the next step. */
   brokenHeader: (letter: string, written: string, shownAs: string) =>

@@ -1,0 +1,9 @@
+ten: CodeDialog
+tep: src/components/candidate/code-dialog.tsx
+nguon: tao-tay
+nhu_cau: quet-ma-bang-dien-thoai
+mo_ta: Hộp có mã để quét bằng điện thoại — việc cần làm, mã trên nền trắng, một dòng báo đang ở bước nào và một nút cho bước kế
+ho_so: noi-zalo-cua-san
+duyet: 2026-12-22
+searched: qr code; scan code; pairing; two-factor; authenticator
+nearest: dialog-2

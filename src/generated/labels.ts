@@ -219,6 +219,8 @@ export const LABELS = {
   SaveValueAlias: {"pref": "Lưu cách viết"},
   MatchPendingUnits: {"pref": "Khớp với danh mục"},
   AssignPendingUnitProject: {"pref": "Gán dự án"},
+  LinkPendingSubdivision: {"pref": "Nối danh mục"},
+  UnlinkPendingSubdivision: {"pref": "Gỡ nối"},
   CompanyMadeProject: {"pref": "Sàn tự tạo"},
   InCatalog: {"pref": "Trong danh mục"},
   RetireItem: {"pref": "Ngừng dùng"},
@@ -320,6 +322,15 @@ export const LABELS = {
   LowRise: {"pref": "Thấp tầng"},
   ListingContractDate: {"pref": "Ngày nhận hàng"},
   PurchaseContractPrice: {"pref": "Giá gốc hợp đồng"},
+  PriceUnit: {"pref": "Đơn vị giá"},
+  PriceUnitBillion: {"pref": "Tỷ đồng"},
+  PriceUnitMillion: {"pref": "Triệu đồng"},
+  PriceUnitDong: {"pref": "Đồng, viết đủ số"},
+  PriceUnitMillionPerSqm: {"pref": "Triệu đồng mỗi m²"},
+  MessagingChannel: {"pref": "Zalo của sàn"},
+  ViewMessagingChannel: {"pref": "Xem kết nối"},
+  ConnectMessagingChannel: {"pref": "Nối bằng quét mã"},
+  DisconnectMessagingChannel: {"pref": "Ngắt kết nối"},
 } as const;
 
 export type ConceptCode = keyof typeof LABELS;

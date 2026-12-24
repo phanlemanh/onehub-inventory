@@ -38,11 +38,12 @@ gắn tên miền, một bước đỏ không đổi gì ở bản đang phục 
 
 - **Ở đâu:** Actions › lượt Deploy vừa mở › việc `staging` › bước `make deploy ENV=staging`.
 - **Gõ hay bấm:** không gõ gì; mở bước ấy để đọc nhật ký.
-- **Đạt khi:** có đủ mười dòng theo thứ tự `deploy staging: cau-hinh đạt`, `migration đạt`, `danh-muc đạt`,
-  `bien đạt`, `vai-dang-nhap đạt`, `cach-ly đạt`, `dung đạt`, `kiem-nhanh đạt`, `gan-ten-mien đạt`,
+- **Đạt khi:** có đủ mười một dòng theo thứ tự `deploy staging: cau-hinh đạt`, `migration đạt`, `danh-muc đạt`,
+  `du-an-vnre đạt`, `bien đạt`, `vai-dang-nhap đạt`, `cach-ly đạt`, `dung đạt`, `kiem-nhanh đạt`, `gan-ten-mien đạt`,
   `kiem-nhanh-ten-mien đạt`, dòng cuối `deploy staging: xong <7 ký tự commit>`, việc xanh. Dòng
   `bỏ qua biến <tên> (trống) — …` trước `bien đạt` không phải lỗi: biến tuỳ chọn ấy để trống nên không được gửi sang Vercel
-  (mục «Máy đoán cột khi nạp tệp» của [README.md](README.md)).
+  (mục «Máy đoán cột khi nạp tệp» của [README.md](README.md)). Bước `du-an-vnre` luôn đạt; dòng `nap-du-an-vnre: …` ngay
+  trước nó nói đã nạp, bỏ qua, hay giữ danh mục cũ (mục «Danh sách dự án của VNRE» của [README.md](README.md)).
 - **Đỏ thì:** đọc dòng `deploy staging: <bước> ĐỎ — <lý do>` và làm theo dòng của bước ấy ở mục «Đỏ thì làm gì». Bản thật
   không bị đụng tới: việc `production` không chạy khi `staging` đỏ.
 
@@ -70,8 +71,8 @@ gắn tên miền, một bước đỏ không đổi gì ở bản đang phục 
 
 - **Ở đâu:** Actions › lượt Deploy › việc `production` › bước `make deploy ENV=production`.
 - **Gõ hay bấm:** không gõ gì; đọc nhật ký.
-- **Đạt khi:** đủ mười một dòng `deploy production: cau-hinh đạt`, `ban-thu-truoc đạt`, `migration đạt`,
-  `danh-muc đạt`, `bien đạt`, `vai-dang-nhap đạt`, `cach-ly đạt`, `dung đạt`, `kiem-nhanh đạt`, `gan-ten-mien đạt`,
+- **Đạt khi:** đủ mười hai dòng `deploy production: cau-hinh đạt`, `ban-thu-truoc đạt`, `migration đạt`,
+  `danh-muc đạt`, `du-an-vnre đạt`, `bien đạt`, `vai-dang-nhap đạt`, `cach-ly đạt`, `dung đạt`, `kiem-nhanh đạt`, `gan-ten-mien đạt`,
   `kiem-nhanh-ten-mien đạt`, dòng cuối `deploy production: xong <commit>`.
 - **Đỏ thì:** làm theo dòng của bước đỏ ở mục «Đỏ thì làm gì». Thấy `đã lùi về bản trước` là bản thật đã tự quay về bản
   trước và bản ấy vừa qua kiểm nhanh — vẫn phải tìm nguyên nhân trước khi đưa lại. Vừa xoay mật khẩu vai đăng nhập: đọc

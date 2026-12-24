@@ -2,6 +2,40 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-23: rule written: `structure:PendingSubdivision/linkPendingSubdivision`, `structure:PendingSubdivision/unlinkPendingSubdivision`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:PendingSubdivision/linkPendingSubdivision` and `structure:PendingSubdivision/unlinkPendingSubdivision` written: a project the company made is linked to a catalog project, and the link taken back, in a dialog opened by the row's own button on the company layer screen; the list is read again after the save
+- why: row DT-11 (danh-muc-du-an-vnre); a company had to tick and assign its units one page at a time to bring them to a catalog project
+- answered by: Manh Phan, at the scope gate of DT-11 on 2026-12-22 (Hỏi-2)
+- screens to bring over: none, only the company layer screen lists these projects
+- files: design/structure.yaml
+
+## 2026-12-22: rule written: `structure:MessagingChannel/remove`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/remove` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, hợp đồng AC-6: bấm «Ngắt» thì hộp hỏi lại»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/create` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: mã hiện trong hộp»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/view` written: surface page, mode read
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: các hàng cài đặt trong trang riêng»
+- screens to bring over: company-zalo
+
 ## 2026-12-22: rule written: `decision:group-name-of-an-empty-cell`
 
 <!-- design-assembly: rule -->

@@ -26,7 +26,7 @@ import {
   statusNeeds,
   type StatusNeed,
 } from "./edit-rules";
-import type { UnitProject } from "./inventory-data";
+import type { UnitProject, WaitingUnitRead } from "./inventory-data";
 import { NEEDS_READY, OUTCOME_TARGET, outcomeFits, RECORD_ONLY_OUTCOMES } from "./owner-call";
 import {
   LAND_ROAD_FIELDS,
@@ -40,7 +40,9 @@ import {
   SOURCE_OF,
   UNIT_ATTRIBUTE_FIELDS,
   attributeFits,
-  type AttributeSource,
+  restoredSource,
+  type RestoredSource,
+  type ValueSource,
   type UnitAttributeField,
   type UnitAttributeValues,
 } from "./unit-attributes";
@@ -88,6 +90,10 @@ export function ownSourceOf(field: OwnField): keyof Listing {
   return isLandRoad(field) ? LAND_SOURCE_OF[field] : SOURCE_OF[field];
 }
 
+/** The source an own value is saved with: the one an undo names, else the company's. */
+const writtenSource = (field: OwnField, named: RestoredSource | undefined): ValueSource =>
+  named === "File" || (named === "Supplemented" && field === "propertySubType") ? named : "Typed";
+
 /** Whether the door takes a value for that field: the rule of row 3h or of DT-8 (land-road.ts). */
 function ownFits(field: OwnField, value: unknown): boolean {
   return isLandRoad(field) ? landRoadFits(field, value) : attributeFits(field, value);
@@ -102,10 +108,10 @@ function ownFits(field: OwnField, value: unknown): boolean {
 export type UnitAttributesChange = {
   field: "unitAttributes";
   /**
-   * Only «Hoàn tác» names a source: it writes back a value an imported file brought with the source it had. Any other
-   * write is the company typing, so its source is Typed.
+   * Only «Hoàn tác» names a source: it writes back a value an import brought with the source it had. Any other write is
+   * the company typing, so its source is Typed. Only the kind of unit is ever Supplemented (row NT-D).
    */
-  sources?: Partial<Record<OwnField, AttributeSource>>;
+  sources?: Partial<Record<OwnField, RestoredSource>>;
 } & {
   [K in keyof OwnValues]?: OwnValues[K] | null;
 };
@@ -164,7 +170,15 @@ export type RecordChange = {
    * of the unit shows it. Not one of RECORD_PARTS: nothing on the listing changes, the server writes it (unit-project.ts).
    */
   project?: ProjectChoice | null;
+  /** Row NT-D: with a project an undo gives back, who had said it and the phân khu that left with it. */
+  projectSaid?: PlaceSaid;
 };
+
+/** Who said the project of a pending unit, and its phân khu. */
+export interface PlaceSaid {
+  source: ValueSource;
+  complex?: { name: string; source: ValueSource };
+}
 
 /**
  * «Gắn sang căn khác» (row 3h, AC-10): the listing points at another unit of the shared catalog. Its own values stay; the
@@ -308,7 +322,7 @@ export function applyChange(
         delete fields[ownSourceOf(f)];
       } else {
         fields[f] = value;
-        fields[ownSourceOf(f)] = change.sources?.[f] === "File" ? "File" : "Typed";
+        fields[ownSourceOf(f)] = writtenSource(f, change.sources?.[f]);
       }
     }
     return { ok: true, listing: next };
@@ -463,15 +477,39 @@ function applyCall(
 }
 
 /**
+ * The project a pending unit had, for an undo; with who said it and its phân khu when it had one (row NT-D). A unit that
+ * came through the link of a project the company made goes back through it, so taking the link back still finds it
+ * (row DT-11); a link taken back meanwhile leads it to the company's project, where the unit would be by now.
+ */
+export interface UnitBefore {
+  project: UnitProject | null;
+  said?: PlaceSaid;
+}
+export function unitBefore(waiting: WaitingUnitRead | undefined): UnitBefore {
+  if (!waiting?.project) return { project: null };
+  const { via, projectSource, complexName, complexSource } = waiting;
+  const project = via ? { pendingSubdivisionId: via } : waiting.project;
+  // A person's own word needs no naming: it is what the save writes for any project it is given. So does the project of a
+  // unit from before the sources were kept: only people gave one then.
+  const source = projectSource ?? "Typed";
+  if (source === "Typed" && !complexName) return { project };
+  return {
+    project,
+    said: {
+      source,
+      ...(complexName && complexSource
+        ? { complex: { name: complexName, source: complexSource } }
+        : {}),
+    },
+  };
+}
+
+/**
  * The record change that puts back what `change` replaced (VP10-4, «Hoàn tác»): every named part's old value, an
  * attribute with the source it had, `null` where the listing had none. Pure. `unit` says which project the unit had
  * (row DT-5); left out when the save matched the unit, whose project is the catalog's from then on and stays.
  */
-export function undoRecord(
-  before: Listing,
-  change: RecordChange,
-  unit?: { project: UnitProject | null },
-): RecordChange {
+export function undoRecord(before: Listing, change: RecordChange, unit?: UnitBefore): RecordChange {
   const back: RecordChange = { field: "record" };
   // A price is changed, never cleared: a listing that had none keeps the new one.
   if (change.listPrice !== undefined && before.listPrice !== undefined)
@@ -483,7 +521,8 @@ export function undoRecord(
       if (change.unitAttributes[f] === undefined) continue;
       const value = before[f];
       (attributes as Record<string, unknown>)[f] = value ?? null;
-      if (value !== undefined && before[ownSourceOf(f)] === "File") sources[f] = "File";
+      const source = restoredSource(before[ownSourceOf(f)]);
+      if (value !== undefined && source) sources[f] = source;
     }
     back.unitAttributes = Object.keys(sources).length > 0 ? { ...attributes, sources } : attributes;
   }
@@ -496,7 +535,10 @@ export function undoRecord(
       details.occupantType = before.occupantType ?? null;
     back.details = details;
   }
-  if (change.project !== undefined && unit) back.project = unit.project;
+  if (change.project !== undefined && unit) {
+    back.project = unit.project;
+    if (unit.said) back.projectSaid = unit.said;
+  }
   return back;
 }
 

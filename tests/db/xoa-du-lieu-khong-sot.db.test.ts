@@ -718,6 +718,9 @@ const SCAN_TABLES: readonly string[] = [
   "public.company_pending_subdivisions",
   "public.company_pending_units",
   "public.company_value_aliases",
+  // Only a company, a project, a phân khu, a kind, a price unit and a time (row NT-D, migration 066): no name, number or
+  // text of a person, so the scan reads it and erasing a contact has nothing to remove here.
+  "public.company_work_areas",
   "public.contact_phone_reveals",
   "public.contacts",
   // Only a company, a day and a count of AI calls: no name, number or text of a person, so the scan reads it and erasing
@@ -732,6 +735,10 @@ const SCAN_TABLES: readonly string[] = [
   "public.listings",
   "public.member_handover_items",
   "public.member_handovers",
+  // The brokerage's own Zalo account and a scan of it: the account's name, never a contact's name or number, nor what a
+  // message says (row ZL-1, migration 064), so the scan reads them and erasing a contact has nothing to remove here.
+  "public.messaging_channel_codes",
+  "public.messaging_channels",
   "public.owner_calls",
   "public.owner_floor_prices",
   "public.owner_phone_reveals",

@@ -59,10 +59,14 @@ const MATRIX: Record<string, Record<Role, boolean>> = {
   // Row 19a: the owner's words at Hỏi-1 and Hỏi-2.
   "Bảng quyền": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
   "Nhật ký quản trị": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
+  // Row ZL-1: the brokerage's own Zalo number.
+  "Zalo của sàn": { ListAgent: false, BuyerAgent: false, TeamLead: false, CompanyAdmin: true },
   "Nhãn riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Trường riêng": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Từ điển giá trị": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Căn chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
+  // Row DT-11: everybody reads the list; the two presses have their own cells.
+  "Dự án chờ khớp": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Nạp tệp": { ListAgent: true, BuyerAgent: false, TeamLead: true, CompanyAdmin: false },
   "Mẫu nhập": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
   "Thuế phí": { ListAgent: true, BuyerAgent: true, TeamLead: true, CompanyAdmin: true },
@@ -142,18 +146,20 @@ describe("mot-cho-cai-dat", () => {
       // Row 19a: right after the members, for the company admin (Hỏi-1, Hỏi-2).
       "Bảng quyền",
       "Nhật ký quản trị",
+      "Zalo của sàn",
       "Nhãn riêng",
       "Trường riêng",
       "Từ điển giá trị",
       "Căn chờ khớp",
+      "Dự án chờ khớp",
       "Mẫu nhập",
       "Thuế phí",
     ]);
     for (const g of groups) for (const t of g.items) expect(t).not.toMatch(/\d/);
   });
 
-  it("matrix: 4 roles × 11 places, each cell as written", () => {
-    expect(checkMatrix(NAV)).toBe(44); // row 19a: + the permission table and the admin log
+  it("matrix: 4 roles × 12 places, each cell as written", () => {
+    expect(checkMatrix(NAV)).toBe(52); // row 19a: + the permission table and the admin log; row DT-11: + the company's own projects; row ZL-1: + the messaging channel
   });
 
   it("matrix · break: members without its action is caught", () => {
@@ -192,10 +198,12 @@ describe("mot-cho-cai-dat", () => {
       "/settings/handover",
       "/settings/roles",
       "/settings/admin-log",
+      "/settings/zalo",
       "/settings/labels",
       "/settings/fields",
       "/settings/aliases",
       "/settings/pending-units",
+      "/settings/pending-projects",
       "/nhap-tep",
       "/settings/templates",
       "/settings/fee-schedule",
@@ -218,6 +226,7 @@ describe("mot-cho-cai-dat", () => {
       "fields",
       "aliases",
       "pending-units",
+      "pending-projects",
       "templates",
       "fee-schedule",
     ]);

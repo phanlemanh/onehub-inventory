@@ -3,7 +3,12 @@
 // security of migration 013 keeps it to the company's rows and to roles that may view listings; the statements add no
 // company filter of their own, so nothing here can widen what the database allows.
 import type { Listing } from "../../generated/ontology";
-import { SOURCE_OF, UNIT_ATTRIBUTE_FIELDS, type AttributeSource } from "./unit-attributes";
+import {
+  SOURCE_OF,
+  UNIT_ATTRIBUTE_FIELDS,
+  type AttributeSource,
+  type ValueSource,
+} from "./unit-attributes";
 import {
   LAND_COLUMN,
   LAND_NUMERIC_FIELDS,
@@ -16,7 +21,7 @@ import {
   readCatalogUnits,
   readCatalogUnitsByKey,
 } from "../catalog/server";
-import { readCompanyProjectNames } from "../company-config/server";
+import { catalogOptions, readOwnProjects } from "../company-config/server";
 import type { DbClient } from "../identity/server";
 import { guessPendingSubTypes } from "./subtype-guess-read";
 
@@ -67,7 +72,10 @@ interface Row extends LandRoadColumns {
   direction_faces: string | null;
   direction_faces_source: AttributeSource | null;
   property_sub_type: Listing["propertySubType"] | null;
-  property_sub_type_source: AttributeSource | null;
+  property_sub_type_source: ValueSource | null;
+  /** Row NT-D: the number of stories an import read out of the file's words (migration 066). */
+  stories?: number | null;
+  stories_source?: "Typed" | "File" | null;
   /** The catalog unit's UPI, or `pending:<id>` for a listing on a pending unit (row 11). */
   upi: string;
   pending_code: string | null;
@@ -81,6 +89,12 @@ interface Row extends LandRoadColumns {
   pending_subdivision_key?: string | null;
   /** Row DT-5: the project the company made that it gave the pending unit; null when it gave none. */
   pending_subdivision_id?: string | null;
+  /** Row DT-11: the company's project whose link led the pending unit to its catalog project. */
+  pending_via?: string | null;
+  /** Row NT-D (migration 066): who gave the pending unit its project, and its phân khu with who said it. */
+  pending_project_source?: ValueSource | null;
+  pending_complex?: string | null;
+  pending_complex_source?: ValueSource | null;
   /** Row DT-5: whether Settings stopped using the pending unit. */
   pending_retired?: boolean | null;
 }
@@ -94,7 +108,7 @@ const OWN_COLUMNS = `
   l.withdrawn_reason, l.fee_inclusion, l.furnished, l.occupant_type, l.legal_status, l.financing, l.custom_fields,
   l.list_agent_user_id, l.list_agent_full_name, l.original_entry_timestamp, l.last_confirmed_at, l.version, l.price_set_at,
   l.living_area, l.living_area_source, l.floor, l.floor_source, l.bedrooms_total, l.bedrooms_total_source,
-  l.direction_faces, l.direction_faces_source, l.property_sub_type, l.property_sub_type_source,
+  l.direction_faces, l.direction_faces_source, l.property_sub_type, l.property_sub_type_source, l.stories, l.stories_source,
   ${LAND_ROAD_FIELDS.map((f) => `l.${LAND_COLUMN[f]}, l.${LAND_COLUMN[f]}_source`).join(", ")}`;
 
 /** The columns of a listing, with its unit link; also what the write path returns. */
@@ -120,11 +134,14 @@ const READ_LISTINGS = `
   select r.* from (
     select ${OWN_COLUMNS}, u.upi, null::text as pending_code, null::text as pending_building,
            null::text as pending_unit_key, null::text as pending_subdivision_key,
-           null::text as pending_subdivision_id, null::boolean as pending_retired
+           null::text as pending_subdivision_id, null::text as pending_via, null::boolean as pending_retired,
+           null::text as pending_project_source, null::text as pending_complex, null::text as pending_complex_source
       from listings l join listing_units u on u.listing_id = l.id
     union all
     select ${OWN_COLUMNS}, '${PENDING_UNIT}' || lp.pending_unit_id, cpu.raw_code, cpu.building_text, cpu.unit_key,
-           cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.retired_at is not null
+           cpu.subdivision_key, cpu.pending_subdivision_id::text, cpu.via_pending_subdivision_id::text,
+           cpu.retired_at is not null,
+           cpu.project_source, cpu.complex_name, cpu.complex_source
       from listings l join listing_pending_units lp on lp.listing_id = l.id and lp.moved_at is null
       left join company_pending_units cpu on cpu.id = lp.pending_unit_id
   ) r
@@ -165,6 +182,8 @@ export function toListing(
   if (r.list_agent_user_id) out.listAgentKey = r.list_agent_user_id;
   if (r.list_agent_full_name) out.listAgentFullName = r.list_agent_full_name;
   if (r.last_confirmed_at) out.lastConfirmedAt = r.last_confirmed_at.toISOString();
+  if (r.stories && r.stories_source)
+    Object.assign(out, { stories: r.stories, storiesSource: r.stories_source });
   const own = ownColumnsOf(r);
   const sourceOf: Readonly<Record<string, string>> = { ...SOURCE_OF, ...LAND_SOURCE_OF };
   for (const f of [...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]) {
@@ -212,14 +231,18 @@ function landRoadOf(r: Row): Record<string, unknown> {
 export type ListingRow = Row;
 
 /** A catalog unit with the code it shows, the active codes it is found by and its bare number (row BH-2). */
-function withCode<U extends InventoryUnitRead & Partial<UnitCodes>>(u: U): InventoryUnitRead {
-  const { companyCodes, catalogCodes, ...unit } = u;
+function withCode<
+  U extends Omit<InventoryUnitRead, "projectKey"> &
+    Partial<UnitCodes> & { subdivisionKey?: string },
+>(u: U): InventoryUnitRead {
+  const { companyCodes, catalogCodes, subdivisionKey, ...unit } = u;
   const code = unitCodeOf(u.unitNumber, {
     ...(companyCodes ? { companyCodes } : {}),
     ...(catalogCodes ? { catalogCodes } : {}),
   });
   return {
     ...unit,
+    ...(subdivisionKey ? { projectKey: subdivisionKey } : {}),
     unitNumber: code.shown,
     bareNumber: code.bare,
     ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
@@ -256,12 +279,10 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
     ),
   );
   // Row DT-5: or the project the company made, by the name the company typed. A unit has one or the other, never both.
-  const companyNames = await readCompanyProjectNames(
-    client,
-    listingRows.flatMap((r) =>
-      !r.pending_unit_key && r.pending_subdivision_id ? [r.pending_subdivision_id] : [],
-    ),
-  );
+  // Row DT-11: it stands where that project leads, so its row of the tree is the catalog's row of the same building.
+  const companyProjects = listingRows.some((r) => !r.pending_unit_key && r.pending_subdivision_id)
+    ? await readOwnProjects(client, await catalogOptions(client))
+    : undefined;
   const waiting: Record<string, WaitingUnitRead> = {};
   // Row DT-7 (Hỏi-4 a): a pending unit that waits takes the subtype its building, else its project, shares.
   const guesses = await guessPendingSubTypes(
@@ -275,7 +296,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
   // A waiting pending unit is shown by the company's own code (matched, by its catalog unit's code: row BH-2 below) and
   // the tower text of its file. Matched, it also borrows the
   // catalog unit's project and complex, and its tower when the file gave none (row can-cho-khop-muon-du-an, Hỏi-1 a).
-  // Matched units come first: the tree takes a tower's complex from the first unit on it, and a waiting one has none.
+  // Matched units come first: the tree takes a tower's complex from the first unit on it, and the catalog's stands over the
+  // one an import gave a waiting unit (row NT-D).
   const placed = new Set(units.map((u) => u.upi));
   for (const r of [...listingRows].sort(
     (a, b) => Number(!a.pending_unit_key) - Number(!b.pending_unit_key),
@@ -298,7 +320,14 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       const project = m
         ? m.subdivisionName
         : (projectNames.get(r.pending_subdivision_key ?? "") ??
-          companyNames.get(r.pending_subdivision_id ?? ""));
+          companyProjects?.get(r.pending_subdivision_id ?? "")?.name);
+      const projectKey = m
+        ? m.subdivisionKey
+        : (r.pending_subdivision_key ??
+          companyProjects?.get(r.pending_subdivision_id ?? "")?.leadsTo?.subdivisionKey ??
+          r.pending_subdivision_id ??
+          undefined);
+      const complex = m ? m.complexName : r.pending_complex;
       if (!r.pending_unit_key)
         waiting[r.upi] = {
           ...(r.pending_subdivision_key
@@ -306,6 +335,10 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
             : r.pending_subdivision_id
               ? { project: { pendingSubdivisionId: r.pending_subdivision_id } }
               : {}),
+          ...(r.pending_via ? { via: r.pending_via } : {}),
+          ...(r.pending_project_source ? { projectSource: r.pending_project_source } : {}),
+          ...(r.pending_complex ? { complexName: r.pending_complex } : {}),
+          ...(r.pending_complex_source ? { complexSource: r.pending_complex_source } : {}),
           ...(r.pending_retired ? { retired: true } : {}),
         };
       units.push({
@@ -315,7 +348,8 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
         ...(code.codes.length > 0 ? { unitCodes: code.codes } : {}),
         buildingName: r.pending_building ?? m?.buildingName ?? "",
         ...(project ? { subdivisionName: project } : {}),
-        ...(m?.complexName ? { complexName: m.complexName } : {}),
+        ...(project && projectKey ? { projectKey } : {}),
+        ...(complex ? { complexName: complex } : {}),
         // Row DT-7 (AC-2): the matched catalog unit's kind fields (stack, low-rise, lot, road), as a unit read by UPI has.
         ...(m ? kindFieldsOf(m as InventoryUnitRead) : {}),
         // Row DT-8 (AC-5): the road of the matched unit's row, as a unit read by UPI has.

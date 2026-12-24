@@ -34,6 +34,7 @@ import {
 } from "../../src/modules/identity/with-company";
 import { limitOf } from "../../src/modules/imports/suggest";
 import { tempDir } from "../../tests/support/temp-dir";
+import { OPTIONAL } from "./dat-khoa.mjs";
 import { donAnh } from "./don-anh.mjs";
 import { photoStoreKeyProblem, redact } from "./kiem-nhanh.mjs";
 import {
@@ -44,6 +45,8 @@ import {
   refusedItems,
   STEPS as STEPS_CODE,
   tenMienPlan,
+  OPTIONAL_VERCEL_VARS,
+  VERCEL_VARS,
 } from "./len-ban.mjs";
 import { parseVerifier, scramKeys, scramVerifier, serverCheck } from "./scram.mjs";
 import { cauDan, hangKhop, hangSoTay } from "./so-tay.mjs";
@@ -88,6 +91,7 @@ const SECRETS = [
   "RESEND_API_KEY",
   "PHOTO_STORE_KEY",
   "ANTHROPIC_API_KEY",
+  "MESSAGING_SERVICE_KEY",
 ];
 /** The owner's Session pooler string of the fake target; its password is a marker. */
 const MIGRATE_URL =
@@ -113,6 +117,7 @@ const dir = process.env.FAKE_DIR, a = process.argv.slice(2), cmd = a[0];
 const has = (n) => fs.existsSync(path.join(dir, n));
 const read = (n) => fs.readFileSync(path.join(dir, n), "utf8");
 fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " vercel " + a.join(" ") + "\\n");
+if (process.env.VNRE_API_KEY) fs.appendFileSync(path.join(dir, "vercel-thay-khoa-vnre"), cmd + "\\n");
 if (has("fail-" + cmd)) { console.error("fake vercel " + cmd + " failed"); process.exit(1); }
 const bare = (u) => String(u).replace(/^https?:\\/\\//, "").replace(/\\/+$/, "");
 const all = () => (has("list.json") ? JSON.parse(read("list.json")).deployments : []);
@@ -218,6 +223,20 @@ console.log("ok bang-cong-ty-ep-luat-dong");
 if (fs.existsSync(path.join(dir, "cach-ly-in-bien"))) { console.error("psql: không nối được " + process.env.MIGRATE_DATABASE_URL + " · " + process.env.LOGIN_DATABASE_URL); }
 if (fs.existsSync(path.join(dir, "cach-ly-do"))) { console.log("bang khong ep luat dong: listing"); process.exit(1); }
 console.log("ok vai-supabase-khong-quyen\\nok vai-dang-nhap-khong-chu\\nok phien-dang-nhap-khong-thay-dong\\ncach-ly-dich: 4 ca đạt");
+`;
+
+// Row DT-11: stands in for db/scripts/nap-du-an-vnre.ts. It logs the user names of its two connections and prints the key
+// it was given, so a case can prove that the log hides it. The file vnre-hong makes it fail with the real command's
+// line; vnre-vo makes it die without a word. The real load runs in tests/db/danh-muc-du-an-vnre.db.test.ts.
+const FAKE_NAP_VNRE = `#!/usr/bin/env node
+const fs = require("fs"), path = require("path");
+const dir = process.env.FAKE_DIR, has = (f) => fs.existsSync(path.join(dir, f));
+const user = (v) => { try { return decodeURIComponent(new URL(v).username).split(".")[0]; } catch { return "-"; } };
+fs.appendFileSync(path.join(dir, "calls.log"), Date.now() + " nap-du-an-vnre " + user(process.env.MIGRATE_DATABASE_URL) + " " + user(process.env.DATABASE_URL) + "\\n");
+console.error("khoá: " + process.env.VNRE_API_KEY);
+if (has("vnre-vo")) process.exit(9);
+if (has("vnre-hong")) { console.log("nap-du-an-vnre: giữ danh mục dự án cũ — VNRE trả mã 503"); process.exit(1); }
+console.log("nap-du-an-vnre: xong — đọc 3 dự án trong 1 lượt gọi");
 `;
 
 // Row NT-G: stands in for db/scripts/nap-danh-muc.ts, given the folder db/danh-muc of the repository as its last
@@ -404,6 +423,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
   exe(join(bin, "cach-ly"), FAKE_CACH_LY);
   exe(join(bin, "thu-dang-nhap"), FAKE_THU_DANG_NHAP);
   exe(join(bin, "nap-danh-muc"), FAKE_NAP_DANH_MUC);
+  exe(join(bin, "nap-du-an-vnre"), FAKE_NAP_VNRE);
 
   writeFileSync(
     join(repo, "vercel.json"),
@@ -567,6 +587,7 @@ async function fresh(appEnv: Env, setup: Setup = {}): Promise<Ctx> {
     CACH_LY_CMD: join(bin, "cach-ly"),
     LOGIN_CHECK_CMD: join(bin, "thu-dang-nhap"),
     DANH_MUC_CMD: join(bin, "nap-danh-muc"),
+    DU_AN_VNRE_CMD: join(bin, "nap-du-an-vnre"),
     VERCEL_TOKEN: "moc-bi-mat-VERCEL_TOKEN",
     VERCEL_ORG_ID: "moc-bi-mat-VERCEL_ORG_ID",
     VERCEL_PROJECT_ID: "moc-bi-mat-VERCEL_PROJECT_ID",
@@ -2289,12 +2310,14 @@ describe("E5 · tám biến đẩy sang dự án Vercel trước khi dựng", ()
 // ── Row NT-K: the AI key and its limits are optional — sent when set, left alone when blank (E5 of
 // _acceptance/nap-tep-ai-gioi-han-goi) ────────────────────────────────────────────────────────────────────────────
 
-/** The four optional variables, with their Vercel type and a value for the case that sets them all. */
+/** The five optional variables, with their Vercel type and a value for the case that sets them all. */
 const AI_VARS: Record<string, { type: string; value: string }> = {
   ANTHROPIC_API_KEY: { type: "encrypted", value: "moc-bi-mat-ANTHROPIC_API_KEY" },
   CLAUDE_MODEL: { type: "plain", value: "claude-opus-5-5" },
   IMPORT_AI_CALLS_PER_DAY: { type: "plain", value: "50" },
   IMPORT_AI_MAX_COLUMNS: { type: "plain", value: "40" },
+  // Row ZL-1: the key of the Zalo service travels the same way.
+  MESSAGING_SERVICE_KEY: { type: "encrypted", value: "moc-bi-mat-MESSAGING_SERVICE_KEY" },
 };
 const AI_NAMES = Object.keys(AI_VARS);
 const setAi = (ctx: Ctx, names = AI_NAMES) => {
@@ -2344,7 +2367,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
   });
 
   for (const appEnv of ["staging", "production"] as const) {
-    it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và bốn biến mới, khoá AI là loại mã hoá`, async () => {
+    it(`E5 · ${appEnv}: đủ giá trị → tám biến cũ và năm biến tuỳ chọn, hai khoá là loại mã hoá`, async () => {
       const ctx = await fresh(appEnv);
       setAi(ctx);
       const r = await deploy(ctx, appEnv);
@@ -2362,7 +2385,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
       ["rỗng", ""],
       ["chỉ khoảng trắng", " \t "],
     ] as const) {
-      it(`E5 · ${appEnv} · ${name}: không gửi biến nào trong bốn, xanh, mỗi biến một dòng bỏ qua`, async () => {
+      it(`E5 · ${appEnv} · ${name}: không gửi biến nào trong năm, xanh, mỗi biến một dòng bỏ qua`, async () => {
         const ctx = await fresh(appEnv);
         if (blank !== undefined) for (const key of AI_NAMES) ctx.env[key] = blank;
         const r = await deploy(ctx, appEnv);
@@ -2388,6 +2411,7 @@ describe("NT-K E5 · khoá AI và giới hạn gọi đẩy sang Vercel khi có,
         `deploy ${appEnv}: bỏ qua biến ANTHROPIC_API_KEY (trống) — giá trị cũ trên Vercel còn nguyên`,
         `deploy ${appEnv}: bỏ qua biến IMPORT_AI_CALLS_PER_DAY (trống) — giá trị cũ trên Vercel còn nguyên`,
         `deploy ${appEnv}: bỏ qua biến IMPORT_AI_MAX_COLUMNS (trống) — Vercel chưa có giá trị`,
+        `deploy ${appEnv}: bỏ qua biến MESSAGING_SERVICE_KEY (trống) — Vercel chưa có giá trị`,
       ]);
     });
 
@@ -2763,6 +2787,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
       "cau-hinh",
       "migration",
       "danh-muc",
+      "du-an-vnre",
       "bien",
       "vai-dang-nhap",
       "cach-ly",
@@ -2776,6 +2801,7 @@ describe("E1 · thứ tự bước khai trong mã", () => {
       "ban-thu-truoc",
       "migration",
       "danh-muc",
+      "du-an-vnre",
       "bien",
       "vai-dang-nhap",
       "cach-ly",
@@ -3380,17 +3406,131 @@ describe("cho-ten-mien-doi-ban · make deploy chờ tên miền sang bản mới
   });
 });
 
+// ── Row DT-11 (decision 0091): the step du-an-vnre, right after danh-muc. VNRE never stops a deploy ───────────────────
+
+describe("deploy step vnre", () => {
+  const VNRE_KEY = "moc-bi-mat-VNRE_API_KEY";
+  const vnreCalls = (r: Run) => r.calls.filter((c) => c.startsWith("nap-du-an-vnre "));
+  /** Every step green to the end, and the key in no line of the run, no argument and no call to Vercel. */
+  function green(ctx: Ctx, appEnv: "staging" | "production", r: Run) {
+    expect(r.code, `deploy stopped by VNRE: ${r.stderr}`).toBe(0);
+    expect(r.lines, "deploy stopped by VNRE").toEqual([
+      ...STEPS[appEnv].map((s) => `deploy ${appEnv}: ${s} đạt`),
+      `deploy ${appEnv}: xong ${ctx.head.slice(0, 7)}`,
+    ]);
+    expect(domainId(ctx)).toBe("dpl_moi");
+    const sent = JSON.stringify(ctx.api) + r.vercel.join("\n");
+    expect(sent, "VNRE_API_KEY pushed to Vercel").not.toMatch(/VNRE_API_KEY/);
+    const seen = existsSync(join(ctx.fake, "vercel-thay-khoa-vnre"));
+    expect(seen, "the build was given the key").toBe(false);
+    expect(r.stdout + r.stderr + r.calls.join("\n"), "the key was printed").not.toContain(VNRE_KEY);
+  }
+
+  for (const appEnv of ["staging", "production"] as const) {
+    it(`${appEnv}: a load that works runs once, right after danh-muc, on the two connections of that step`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["VNRE_API_KEY"] = VNRE_KEY;
+      const r = await deploy(ctx, appEnv);
+      green(ctx, appEnv, r);
+      expect(STEPS[appEnv].indexOf("du-an-vnre")).toBe(STEPS[appEnv].indexOf("danh-muc") + 1);
+      expect(vnreCalls(r)).toEqual(["nap-du-an-vnre postgres quy_hang_login"]);
+      expect(r.stderr).toContain("nap-du-an-vnre: xong — đọc 3 dự án");
+      expect(r.stderr).toContain("khoá: ***");
+    });
+
+    it(`${appEnv}: a load that fails keeps the old catalog, says why, and the deploy goes on`, async () => {
+      const ctx = await fresh(appEnv);
+      ctx.env["VNRE_API_KEY"] = VNRE_KEY;
+      writeFileSync(join(ctx.fake, "vnre-hong"), "");
+      const r = await deploy(ctx, appEnv);
+      green(ctx, appEnv, r);
+      expect(r.stderr).toContain("nap-du-an-vnre: giữ danh mục dự án cũ — VNRE trả mã 503");
+      expect(r.stderr).not.toContain("::warning::");
+    });
+  }
+
+  it("a catalog file left out because VNRE has its project does not stop the deploy, and GitHub shows which", async () => {
+    const ctx = await fresh("staging");
+    ctx.env["GITHUB_ACTIONS"] = "true";
+    const line =
+      "nap-danh-muc: bỏ a.json: dự án [MAU] Khu đã có từ VNRE — dùng khoá vnre-7 trong tệp";
+    const says = (code: number) => {
+      const cmd = join(ctx.fake, `danh-muc-${code}`);
+      writeFileSync(cmd, `#!/bin/sh\necho '${line}'\necho 'nap-danh-muc: xong'\nexit ${code}\n`, {
+        mode: 0o755,
+      });
+      return cmd;
+    };
+    ctx.env["DANH_MUC_CMD"] = says(3);
+    const r = await deploy(ctx, "staging");
+    green(ctx, "staging", r);
+    expect(r.stderr.split("\n").filter((l) => l.startsWith("::warning::"))).toEqual([
+      `::warning::${line}`,
+    ]);
+    // Any other code still stops it.
+    const next = await fresh("staging");
+    next.env["DANH_MUC_CMD"] = says(4);
+    expect((await deploy(next, "staging")).code).not.toBe(0);
+  });
+
+  it("a load that dies without a word still gets its line, and GitHub shows it on the run's page", async () => {
+    const ctx = await fresh("staging");
+    ctx.env["GITHUB_ACTIONS"] = "true";
+    ctx.env["VNRE_API_KEY"] = VNRE_KEY;
+    writeFileSync(join(ctx.fake, "vnre-vo"), "");
+    const r = await deploy(ctx, "staging");
+    green(ctx, "staging", r);
+    const line = "nap-du-an-vnre: giữ danh mục dự án cũ — lệnh nạp dừng, mã 9";
+    expect(r.stderr).toContain(`\n${line}\n::warning::${line}\n`);
+  });
+
+  it.each([undefined, "", "  "])(
+    "no key (%j): one line says so and nothing is loaded",
+    async (key) => {
+      const ctx = await fresh("staging");
+      if (key !== undefined) ctx.env["VNRE_API_KEY"] = key;
+      const r = await deploy(ctx, "staging");
+      green(ctx, "staging", r);
+      expect(vnreCalls(r)).toEqual([]);
+      expect(r.stderr).toContain("nap-du-an-vnre: bỏ qua — chưa có VNRE_API_KEY");
+    },
+  );
+
+  it("the real command, with VNRE unreachable: the deploy goes on with the old catalog", async () => {
+    const ctx = await fresh("staging");
+    ctx.env["VNRE_API_KEY"] = VNRE_KEY;
+    ctx.env["VNRE_BASE_URL"] = "http://127.0.0.1:1";
+    ctx.env["DU_AN_VNRE_CMD"] = realCommand("nap-du-an-vnre.ts");
+    const r = await deploy(ctx, "staging");
+    green(ctx, "staging", r);
+    expect(r.stderr).toMatch(/nap-du-an-vnre: giữ danh mục dự án cũ — \S/);
+  }, 60_000);
+
+  it("the key is asked as an optional one, and the example file and the runbook name it", () => {
+    expect(OPTIONAL).toContain("VNRE_API_KEY");
+    expect([...VERCEL_VARS, ...OPTIONAL_VERCEL_VARS].map(([name]) => name)).not.toContain(
+      "VNRE_API_KEY",
+    );
+    const read = (f: string) => readFileSync(join(HERE, "../..", f), "utf8");
+    expect(read(".env.example")).toMatch(/^VNRE_API_KEY=$/m);
+    expect(read("docs/van-hanh/README.md")).toContain("| `VNRE_API_KEY`");
+  });
+});
+
 // ── Row NT-G (Hỏi-7): the catalog step danh-muc, right after migration ────────────────────────────────────────────────
 
 /** The real load command, as the step runs it by default, for a case where it refuses before any connection. */
 const REAL_ROOT = resolve(HERE, "../..");
-const REAL_NAP_DANH_MUC = [
-  join(REAL_ROOT, "node_modules", ".bin", "tsx"),
-  "--tsconfig",
-  join(REAL_ROOT, "tsconfig.json"),
-  "--conditions=react-server",
-  join(REAL_ROOT, "db", "scripts", "nap-danh-muc.ts"),
-].join(" ");
+function realCommand(script: string): string {
+  return [
+    join(REAL_ROOT, "node_modules", ".bin", "tsx"),
+    "--tsconfig",
+    join(REAL_ROOT, "tsconfig.json"),
+    "--conditions=react-server",
+    join(REAL_ROOT, "db", "scripts", script),
+  ].join(" ");
+}
+const REAL_NAP_DANH_MUC = realCommand("nap-danh-muc.ts");
 const UNKNOWN_TYPE_FILE = readFileSync(
   join(REAL_ROOT, "tests", "fixtures", "danh-muc", "loai-la.json"),
   "utf8",

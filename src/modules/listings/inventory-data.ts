@@ -11,6 +11,7 @@ import type { ProjectChoice } from "@/modules/company-config";
 import { readLowRiseCode, readUnitCode } from "../catalog";
 
 import { OPEN_STATUSES, type SampleKeeper } from "./sample";
+import type { ValueSource } from "./unit-attributes";
 
 /** Who keeps a listing, as the person viewing sees it: someone else by name, the viewer, or nobody yet. */
 export type Keeper = SampleKeeper;
@@ -56,6 +57,11 @@ export interface InventoryUnitRead extends KindFieldsRead {
   /** Absent for a low-rise unit or a plot in no row (row DT-9). */
   buildingName?: string;
   subdivisionName?: string;
+  /**
+   * Row DT-11: which project that is — the key of the catalog's, or the id of one the company made. Two projects may have
+   * one name, so units are put together by this. For the server's own work: no screen shows it and no answer carries it.
+   */
+  projectKey?: string;
   complexName?: string;
   floor?: string;
   livingArea?: number;
@@ -114,6 +120,13 @@ export type UnitProject = Exclude<ProjectChoice, { newSubdivisionName: string }>
 /** A pending unit the catalog has not matched: its project may change, and no project is one answer (row DT-5). */
 export interface WaitingUnitRead {
   project?: UnitProject;
+  /** Row DT-11: the company's project whose link led the unit to `project`; an undo sends it back through the same one. */
+  via?: string;
+  /** Row NT-D (AC-7): who gave the unit its project; absent for a project given before the source was kept. */
+  projectSource?: ValueSource;
+  /** Row NT-D: the phân khu an import gave the unit, by its name, and who said it. */
+  complexName?: string;
+  complexSource?: ValueSource;
   /** Settings stopped using the unit while a listing stands on it: the project is read, no longer changed. */
   retired?: true;
 }

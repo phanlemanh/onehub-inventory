@@ -206,6 +206,18 @@ relations:
       The projects a company usually works in (row NT-F); the next import guesses its context from them. A work area
       belongs to its company from the moment it is written and never moves to another.
     lifecycle: { via: CompanyWorkArea }
+  - from: CompanyWorkArea
+    name: work_area_in_subdivision
+    to: Subdivision
+    cardinality: many-to-one
+    description: The catalog project of a work area, when the catalog has it (row NT-D); set as the area is written.
+    lifecycle: { via: CompanyWorkArea }
+  - from: CompanyWorkArea
+    name: work_area_in_pending_subdivision
+    to: PendingSubdivision
+    cardinality: many-to-one
+    description: The project the company made that a work area is about (row NT-D); set as the area is written.
+    lifecycle: { via: CompanyWorkArea }
   - from: Company
     name: holds_pending_subdivisions
     to: PendingSubdivision
@@ -218,11 +230,17 @@ relations:
     name: matched_to
     to: Subdivision
     cardinality: many-to-one
-    description: A pending project points to the catalog project it was matched with, once the catalog has it (row DT-4).
-    lifecycle:
-      attach: { later: "DT-11" }
-      detach: { later: "DT-11" }
-      reassign: { later: "DT-11" }
+    description: >-
+      A pending project points to the catalog project a person joined it to (row DT-4, row DT-11). Taking the link back
+      empties it, and it may then be joined to another.
+  - from: PendingUnit
+    name: came_through
+    to: PendingSubdivision
+    cardinality: many-to-one
+    description: >-
+      The company's own project whose link brought a pending unit into its catalog project (row DT-11). Taking that link
+      back returns the units that carry it; giving the unit a project by hand empties it.
+    lifecycle: { via: PendingSubdivision }
   - from: PendingUnit
     name: in_pending_subdivision
     to: PendingSubdivision
@@ -274,3 +292,12 @@ relations:
       The floor the owner named in that call, when they named one (row 14b). Set as the floor is saved, with its call,
       and never changes.
     lifecycle: { via: OwnerFloorPrice }
+
+  - from: Company
+    name: has_messaging_channel
+    to: MessagingChannel
+    cardinality: one-to-one
+    description: >-
+      A company has one messaging channel, its own Zalo number (row ZL-1). The channel is made for its company at the first
+      scan and never moves to another; connecting another number changes the channel, not its company.
+    lifecycle: { via: MessagingChannel }
