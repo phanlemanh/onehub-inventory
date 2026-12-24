@@ -54,6 +54,9 @@ export {
   type ValueProblem,
 } from "./rules";
 
+// The standard columns a company may give its own words; no field of its own takes one of their names (rows 7e and 3i).
+export { LABELABLE_CONCEPTS } from "./layer-types";
+
 // Row NT-D: what past imports were about, and the names a file's context is guessed with.
 export { complexNameOf } from "./work-area";
 export type { ContextNames, WorkArea } from "./work-area";

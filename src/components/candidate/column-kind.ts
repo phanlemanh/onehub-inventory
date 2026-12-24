@@ -52,9 +52,16 @@ export const CONTENT_WIDTH_KINDS: readonly DisplayKind[] = ["text", "person"];
  */
 export const FIT_SLACK_CH = 1;
 
-/** A column fits its content when its kind is a text kind, or when it shows its values by label (row BH-6). */
+/**
+ * A column fits its content when its kind is a text kind, when it shows its values by label (row BH-6), or when it keeps
+ * room for a mark (row 3i).
+ */
 function fitsContent(column: TypedColumn): boolean {
-  return CONTENT_WIDTH_KINDS.includes(column.kind) || column.valueLabels !== undefined;
+  return (
+    CONTENT_WIDTH_KINDS.includes(column.kind) ||
+    column.valueLabels !== undefined ||
+    column.markRoomCh !== undefined
+  );
 }
 
 /** The kind whose reading length caps a fitted column: a labelled column reads like a person column. */
@@ -72,15 +79,17 @@ function shownLengths(column: TypedColumn, values: readonly unknown[]): number[]
 /**
  * Width of a column on the rows a region really holds: text kinds take `max(label length, min(reading length,
  * longest value)) + padding + one character of slack`, so a 4-character unit code does not take the room of a project name; other kinds keep
- * the kind's sample length (columnWidthCh). A text column with no value at all keeps the reading length.
+ * the kind's sample length (columnWidthCh). A text column with no value at all keeps the reading length. The room a
+ * column keeps for a mark comes on top (row 3i).
  */
 export function fittedWidthCh(column: TypedColumn, values: readonly unknown[]): number {
   if (!fitsContent(column)) return column.widthCh;
   const lengths = shownLengths(column, values);
-  if (lengths.length === 0) return column.widthCh;
+  const mark = column.markRoomCh ?? 0;
+  if (lengths.length === 0) return column.widthCh + mark;
   const reading = column.readingCh ?? KIND_SAMPLE_LENGTH[readingKind(column)];
   const longest = Math.min(reading, Math.max(...lengths));
-  return Math.max(column.header.length, longest) + CELL_PADDING_CH + FIT_SLACK_CH;
+  return Math.max(column.header.length, longest) + CELL_PADDING_CH + FIT_SLACK_CH + mark;
 }
 
 /** What a text column would take to show its longest value whole: label or longest value, padding, slack. */
@@ -89,7 +98,10 @@ export function fullWidthCh(column: TypedColumn, values: readonly unknown[]): nu
   if (!fitsContent(column)) return fitted;
   const lengths = shownLengths(column, values);
   if (lengths.length === 0) return fitted;
-  return Math.max(fitted, Math.max(...lengths) + CELL_PADDING_CH + FIT_SLACK_CH);
+  return Math.max(
+    fitted,
+    Math.max(...lengths) + CELL_PADDING_CH + FIT_SLACK_CH + (column.markRoomCh ?? 0),
+  );
 }
 
 /**
@@ -145,6 +157,16 @@ export interface TypedColumn {
    * «Vinhomes Ocean Park 1», 2 and 3); without it the column takes the kind's. Longer values are still cut.
    */
   readingCh?: number;
+  /**
+   * How the column's values are read when filtered (row 3i), when the kind's own way does not fit: whole values listed
+   * in this order, or a number rule on the number the text starts with («15A» is 15). Absent: the kind decides.
+   */
+  filterBy?: { as: "choice"; order: readonly string[] } | { as: "leading-number" };
+  /**
+   * Room in ch kept after the value for a mark (row 3i); the column then fits its content whatever its kind. Absent: no
+   * room, and the width is the kind's.
+   */
+  markRoomCh?: number;
 }
 
 export function typedColumn(spec: TypedColumnSpec): TypedColumn {

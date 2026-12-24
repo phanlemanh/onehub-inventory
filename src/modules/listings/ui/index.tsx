@@ -35,6 +35,7 @@ export {
   NOBODY_KEY,
   keeperLabels,
   type KeeperColumnWords,
+  type AttributeHeaders,
 } from "./inventory-rows";
 export {
   ListingCard,

@@ -6,29 +6,35 @@ import type { FieldKey } from "@/components/candidate/column-kind";
 import type { GridRow, RegionPaste } from "@/components/candidate/data-region";
 import { GRID_COPY } from "@/components/candidate/grid-copy";
 import { PASTE_COPY } from "@/components/candidate/paste-copy";
-import type { ListingStandardStatus } from "@/generated/ontology";
+import type { ListingPropertySubType, ListingStandardStatus } from "@/generated/ontology";
 import { formatMoney, statusLabel } from "@/lib/format";
 
 import { readCustomValue, sameCustomValue } from "../custom-rules";
 import { detailUndoable } from "../edit-rules";
 import { readPastePrice, readPasteStatus, readStatusText } from "../paste-rules";
 import type { ListingChange, PriceOrStatusChange } from "../save-door";
-import { readBedrooms, readLivingArea, type UnitAttributeField } from "../unit-attributes";
 
 import { CELL_EDIT_COPY, type CellEditLabels } from "./cell-edit-copy";
 import { isDetailColumn } from "./detail-cells";
 import { cellKeyOf, type CustomCellField } from "./listing-cell-edit";
-import { attributeChange } from "./attribute-cells";
+import {
+  ATTRIBUTE_COLUMN,
+  attributeChange,
+  floorFits,
+  readAttribute,
+  readSubType,
+} from "./attribute-cells";
 import { pasteWords } from "./listing-paste-copy";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 
 const PRICE = "Listing.listPrice";
 const STATUS = "Listing.standardStatus";
 const CONFIRMED = "Listing.lastConfirmedAt";
+const SUB_TYPE = ATTRIBUTE_COLUMN.propertySubType;
+const FLOOR = ATTRIBUTE_COLUMN.floor;
 /**
- * The unit's own facts: a paste never writes them (row 4, a Never the owner signed), except the two unit attributes
- * row 3h lets a paste take as the company's own values (PASTE_ATTRIBUTES; design §6 of row 3h, a change after row 5's
- * sign-off).
+ * The unit's own facts: a paste never writes them (row 4, a Never the owner signed), except the unit
+ * attributes the grid opens for editing, which a paste takes as the company's own values (rows 3h and 3i).
  */
 const UNIT_FACTS: readonly FieldKey[] = [
   "Listing.unitNumber",
@@ -41,9 +47,6 @@ const UNIT_FACTS: readonly FieldKey[] = [
   "Unit.directionFaces",
   "Unit.propertySubType",
 ];
-
-/** Row 3h: the unit attributes a paste takes, each read by the cell's own reader — the two the grid always shows. */
-export const PASTE_ATTRIBUTES: readonly UnitAttributeField[] = ["livingArea", "bedroomsTotal"];
 
 /** Row 3h: the grid's unit attribute cells, and the words their values are shown with. */
 export interface PasteAttributes {
@@ -59,6 +62,8 @@ export interface PasteWrite {
   undoable: boolean;
   /** What a typed cell shows once the write goes (row 3g). */
   cell?: unknown;
+  /** The write this one stands on, by its id (row 3i: a floor on the property type pasted beside it); without it, it is not written. */
+  needs?: string;
 }
 
 export interface PastePlan {
@@ -98,7 +103,7 @@ export function planPaste(
     code: f.code,
     value,
   }),
-  /** Row 3h: the unit attribute cells; a paste takes PASTE_ATTRIBUTES of them as the company's own values. */
+  /** The unit attribute cells (rows 3h and 3i): a paste takes each of them as the company's own value. */
   attributes?: PasteAttributes,
   /** Row 12b: the session may add units, so the line about rows below the grid points to the add row. */
   canAdd = false,
@@ -110,6 +115,14 @@ export function planPaste(
   const writes = new Map<string, PasteWrite>();
   let same = 0;
   const rows = new Set<string>();
+  // The property type this paste gives each row, when it gives one: read before any floor, whatever the columns' order.
+  const typeOf = new Map<string, ListingPropertySubType>();
+  if (attributes?.fields.has(SUB_TYPE))
+    for (const { row, field, raw, group, open } of paste.cells) {
+      if (field !== SUB_TYPE || group !== undefined || !open) continue;
+      const read = readSubType(raw, attributes.words);
+      if (read.ok && read.value !== row[SUB_TYPE]) typeOf.set(row.id, read.value);
+    }
   for (const cell of paste.cells) {
     const { row, field, raw } = cell;
     const id = `${row.id}|${field}`;
@@ -124,36 +137,54 @@ export function planPaste(
       continue;
     }
     const own = attributes?.fields.get(field)?.attribute;
-    if (attributes && own && PASTE_ATTRIBUTES.includes(own)) {
-      // A unit attribute (row 3h) by the cell's reader; a sold or withdrawn row keeps its values, with the cell's reason.
-      const read = own === "livingArea" ? readLivingArea(raw) : readBedrooms(raw);
+    if (attributes && own) {
+      // A unit attribute (rows 3h, 3i) by the cell's reader; a sold or withdrawn row keeps its values, with the cell's
+      // reason. A floor is judged by the property type the row has once this paste is in: `typeOf` was read first.
+      const read = readAttribute(own, raw, attributes.words);
       if (!read.ok) {
         wrong.push({ ...line, why: UNIT_ATTRIBUTE_COPY.problem(own, read.problem, raw) });
+        continue;
+      }
+      const newType = own === "floor" ? typeOf.get(row.id) : undefined;
+      if (newType !== undefined && !floorFits(newType)) {
+        skipped.push({
+          ...line,
+          why: CELL_EDIT_COPY.lockedNoFloor(
+            attributeText(attributes.words, "propertySubType", newType),
+            headerOf(FLOOR),
+          ),
+        });
         continue;
       }
       if (row[field] === read.value) {
         same += 1;
         continue;
       }
-      if (!cell.open) {
+      if (newType === undefined && !cell.open) {
         skipped.push({ ...line, why: row.locked?.[field] ?? say.notAllowed });
         continue;
       }
       const shown = (v: unknown) =>
-        typeof v === "number" ? attributeText(attributes.words, own, v) : "—";
+        attributeText(attributes.words, own, v as Parameters<typeof attributeText>[2]);
+      const needs =
+        newType !== undefined && !floorFits(row[SUB_TYPE] as string | null | undefined)
+          ? { needs: `${row.id}|${SUB_TYPE}` }
+          : {};
       changes.push({
         id,
         where: line.where,
         field: line.field,
         from: shown(row[field]),
         to: shown(read.value),
+        ...needs,
       });
       writes.set(id, {
         row,
         field,
-        change: attributeChange(own, read.value, attributes.words),
+        change: attributeChange(own, read.value),
         undoable: true,
         cell: read.value,
+        ...needs,
       });
       rows.add(row.id);
       continue;
@@ -286,5 +317,11 @@ export function planPaste(
     });
   const touched = new Set(paste.cells.filter((c) => c.group === undefined).map((c) => c.row.id))
     .size;
-  return { key: 0, title: say.title(touched), changes, skipped, wrong, same, writes };
+  // A row's type is written before the floor that stands on it.
+  const ordered = new Map(
+    [...writes].toSorted(
+      ([, a], [, b]) => Number(a.needs !== undefined) - Number(b.needs !== undefined),
+    ),
+  );
+  return { key: 0, title: say.title(touched), changes, skipped, wrong, same, writes: ordered };
 }
