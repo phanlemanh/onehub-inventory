@@ -89,6 +89,8 @@ nhiều nhất một căn được khớp, các căn còn lại vẫn chờ:
 - Dòng được hứa tin trên một căn đang chờ lúc mở tệp vẫn có tin khi căn khác đã lấy mất căn danh mục. Căn của dòng ấy chỉ được
   khớp sau khi dòng ghi xong, không khớp được thì chờ tiếp.
 - Các căn khác đã có dự án từ trước lần nạp được khớp ngay lúc lần nạp đọc tệp, xếp theo chữ của mã, không theo tuổi.
+- Gán dự án bằng tay và nối dự án để căn chờ tiếp khi căn danh mục của nó đang có tin, kể cả khi căn ấy không có tin nào; hoàn tác
+  trả căn về dự án của lần nạp khác cũng vậy. Bấm «Khớp với danh mục» thì căn không có tin được khớp.
 - Ngoài lần nạp (bấm «Khớp với danh mục», gán dự án, nạp danh mục) thì các căn sinh cùng lúc không có thứ tự hứa trước.
 - Hoàn tác không chọn lại căn nào giữ lần khớp khi dự án của căn ấy còn.
 

@@ -3,11 +3,11 @@
 import type { DbClient } from "@/modules/identity/server";
 
 /**
- * How careful one pass is. `second-offer`: every pass over many units (an import, a lookup, the button, an assignment)
- * matches what it always did, but never makes a second open listing. `taken`: a link (row DT-11) leaves a unit waiting
- * whenever its catalog unit is on offer, also a unit without a listing, and says how many. `none`: one unit saved by
- * hand, where the save itself refuses and says why. `peek`: a preview while another pass runs reads what would match and
- * writes none of it.
+ * How careful one pass is. `second-offer`: a pass over many units (an import, a lookup, the button) matches what it
+ * always did, but never makes a second open listing. `taken`: a link (row DT-11), an assignment or the place an undo
+ * gives back (row can-moi-nap-tu-khop) leaves a unit waiting whenever its catalog unit is on offer, also a unit without
+ * a listing. `none`: one unit saved by hand, where the save itself refuses and says why. `peek`: a preview while
+ * another pass runs reads what would match and writes none of it.
  */
 export type Hold = "taken" | "second-offer" | "none" | "peek";
 

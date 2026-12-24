@@ -859,6 +859,30 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, id, file, promised, upi, 1);
   }, 120_000);
 
+  it("a unit an undo of another import puts in the project again has its listing all the same", async () => {
+    const o = await start("e3h_undo");
+    // Two imports say one project by two keys: the company's own, and the catalog's of the same name (row DT-5).
+    const [own] = await o.sql<{ id: string }>(
+      `insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text`,
+      [o.w.A, SONG.name],
+    );
+    const first = await o.load(
+      sheetOf(["LK09-01"], { choice: { pendingSubdivisionId: own!.id }, name: SONG.name }),
+    );
+    await o.close("LK09-01");
+    await o.load(sheetOf(["LK09-01"]));
+    await o.close("LK09-01");
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
+    await o.undo(first.id);
+    await allPromised(o, id, file, promised, upi, 1);
+  }, 120_000);
+
   it.each([0, 1])(
     "another import of the company before batch %i leaves the unit to the row promised it, a day later too",
     async (written) => {
@@ -933,7 +957,7 @@ describe("E3 · one open listing on a catalog unit", () => {
     await o.closeOn(upi);
     await o.close("GOC-1");
     const before = await o.units();
-    const third = await o.load(sheetOf(["LK09-01"]), "TL");
+    const third = await o.load(sheetOf(["LK09-01"]));
     expect(await of("GOC-1"), HELD).toBeNull();
     await o.undo(third.id);
     expect(await o.units(), "an undo changed what it had not made").toEqual(before);

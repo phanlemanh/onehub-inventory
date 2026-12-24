@@ -31,25 +31,26 @@ rules:
       low-rise unit. A matched unit is never re-pointed, with one exception: taking back the link it came through
       (`viaPendingSubdivisionId`) makes it wait again. Matching runs when a person presses «Khớp với danh mục», when a
       project is assigned, when an import makes the unit, gives it its project or brings its code again, and after a
-      catalog load. Linking a project the company made to the catalog matches the units it moves, but leaves waiting
-      every one whose catalog unit is on offer already, also a unit without a listing. One pass of matching weighs only
-      the units it has in hand. Of those with an open listing of their own that find one catalog unit it matches at most
-      one: the one the company had first, and in an import, of units made at one moment, the one in the earlier row. The
-      passes of an import are its batches of 200 rows, and inside a batch its places (project, phân khu and what said
-      each), in the order their first units stand in the file: a unit of an earlier pass goes before an older one of a
-      later pass, or one that waits outside the file. The match after a batch leaves alone a catalog unit on which a row
-      still to be written makes its listing, of a later batch or of another import of the company neither ended nor
-      undone: that row was promised it, and the unit left out waits, until a person presses or the import it waits for
-      is undone, which matches it. Reading a file, a preview too, leaves the same units alone. A row promised a listing
-      on a unit that waited when the file was opened has it all the same where another unit took the catalog unit since:
-      such a unit is matched only once its row is written, and else goes on waiting. Other units that had their project
-      before are matched as the import reads the file, in the order of their codes and not of age. A unit on a project
-      the company made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open listing of its own
-      is not matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of Listing): it keeps
-      its project and goes on waiting. After an import is undone, the unit's project, its source and its match are what
-      they would be had the import never run, whatever listings still stand on the unit: the first import not undone
-      that says a project gives it, a project a person gave stays with its match, and with neither the unit waits
-      without one; only a match whose project stays is neither taken back nor decided again.
+      catalog load. Linking a project the company made to the catalog matches the units it moves, giving units a project
+      by hand matches those, and an undo those it puts in another import's project; but each leaves waiting every one
+      whose catalog unit is on offer already, also a unit without a listing. One pass of matching weighs only the units
+      it has in hand. Of those with an open listing of their own that find one catalog unit it matches at most one: the
+      one the company had first, and in an import, of units made at one moment, the one in the earlier row. The passes
+      of an import are its batches of 200 rows, and inside a batch its places (project, phân khu and what said each), in
+      the order their first units stand in the file: a unit of an earlier pass goes before an older one of a later pass,
+      or one that waits outside the file. The match after a batch leaves alone a catalog unit on which a row still to be
+      written makes its listing, of a later batch or of another import of the company neither ended nor undone: that row
+      was promised it, and the unit left out waits, until a person presses or the import it waits for is undone, which
+      matches it. Reading a file, a preview too, leaves the same units alone. A row promised a listing on a unit that
+      waited when the file was opened has it all the same where another unit took the catalog unit since: such a unit is
+      matched only once its row is written, and else goes on waiting. Other units that had their project before are
+      matched as the import reads the file, in the order of their codes and not of age. A unit on a project the company
+      made (`pendingSubdivisionId`) is never matched by any of them. A unit with an open listing of its own is not
+      matched to a catalog unit that is on offer already (rule one-open-listing-per-unit of Listing): it keeps its
+      project and goes on waiting. After an import is undone, the unit's project, its source and its match are what they
+      would be had the import never run, whatever listings still stand on the unit: the first import not undone that
+      says a project gives it, a project a person gave stays with its match, and with neither the unit waits without
+      one; only a match whose project stays is neither taken back nor decided again.
     implemented_in: src/modules/company-config/store.ts
   - id: pending-unit-one-project
     description: >-

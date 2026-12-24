@@ -971,9 +971,10 @@ export async function settleUnitPlaces(
       ),
     ],
   );
-  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did.
+  // Looked up in the catalog again only where the project may be another one now; else the match stands as it did. As an
+  // assignment does, it leaves a unit waiting while its catalog unit is on offer: a row to come may be promised on it.
   const ids = settled.filter((s) => s.place && s.keys.length > 1).map((s) => s.unit);
-  if (ids.length > 0) await matchPendingIn(c, { ids }, "second-offer");
+  if (ids.length > 0) await matchPendingIn(c, { ids }, "taken");
 }
 
 /**

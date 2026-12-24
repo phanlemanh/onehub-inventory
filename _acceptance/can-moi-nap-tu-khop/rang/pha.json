@@ -191,6 +191,14 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "await matchPendingIn(c, { ids }, \"taken\");",
+  "to": "await matchPendingIn(c, { ids }, \"second-offer\");",
+  "says": "a row the preview promised has no listing",
+  "case": "an undo of another import puts in the project again"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "  const waiting = new Set(all.flatMap((a) => a.waiting));\n",
   "to": "  const waiting = new Set(Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting));\n",
