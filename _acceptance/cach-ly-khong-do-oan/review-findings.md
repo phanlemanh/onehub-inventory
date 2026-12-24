@@ -1,4 +1,4 @@
-# Review findings: cach-ly-khong-do-oan (round 2)
+# Review findings: cach-ly-khong-do-oan (round 3)
 
 ## Trong hợp đồng
 
@@ -7,6 +7,27 @@ Không có phát hiện nào trong hợp đồng ở round này.
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
+
+- **bai.sh lọc ca bằng -t mà không đếm ca đã chạy: bộ lọc không khớp ca nào vẫn thoát 0**
+  Người dùng thấy gì: Nếu sau này có người đổi tên ca kiểm cách ly giữa các sàn, phép đo nghiệm thu có thể vẫn báo đạt dù không kiểm gì. Hôm nay kết quả chưa sai và người dùng sản phẩm không thấy khác biệt.
+  Căn cứ: Chưa có dữ liệu nào bị lộ hay mất và hành vi này đã có từ trước, nên ghi thành hạn chế đã biết; việc sửa nhỏ nếu người duyệt muốn làm sau.
+  file: `_acceptance/cach-ly-khong-do-oan/bai.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **bai.sh thoát 0 khi bộ lọc tên ca không khớp ca nào, nên E1, E2, E4 tới E7 có thể báo đạt mà không chạy ca nào**
+  Người dùng thấy gì: Phép đo nghiệm thu có thể báo đạt mà không chạy ca kiểm nào nếu tên ca bị đổi về sau. Hiện tại các tên vẫn khớp nên chưa có kết quả nào sai.
+  Căn cứ: Rủi ro chỉ xảy ra khi có người đổi tên ca, không chạm dữ liệu hay sản phẩm đang chạy, nên ghi hạn chế đã biết là đủ.
+  file: `_acceptance/cach-ly-khong-do-oan/bai.sh`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (assertion âm-tính-một-mình): bai.sh coi «vitest thoát 0» là đạt, không đòi bộ lọc -t khớp được ca nào**
+  Người dùng thấy gì: Phép đo của vòng nghiệm thu chỉ biết không có ca nào đỏ, không biết có ca nào đã chạy. Về sau một lần đổi tên ca có thể khiến nó báo đạt mà không đo gì.
+  Căn cứ: Hậu quả chỉ nằm ở bằng chứng nghiệm thu về sau, hôm nay chưa sai và không lộ dữ liệu, nên chấp nhận và ghi lại.
+  file: `_acceptance/cach-ly-khong-do-oan/bai.sh`
+  severity: medium
+  Đề xuất: known-limits
 
 - **Chú thích đầu evals.yaml nói mỗi eval có Postgres riêng, nhưng E4-E7 chạy trên Postgres chung của dãy c (r1 · tệp đã đổi)**
   Người dùng thấy gì: Ghi chú của hồ sơ nói mỗi phép đo chạy trên cơ sở dữ liệu riêng, nhưng bốn phép dùng chung một cái. Người chấm có thể tưởng chúng độc lập với nhau.

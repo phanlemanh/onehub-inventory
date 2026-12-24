@@ -5,7 +5,7 @@ slug: cach-ly-khong-do-oan
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: implemented
+status: verified
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/cach-ly-khong-do-oan/design.md
