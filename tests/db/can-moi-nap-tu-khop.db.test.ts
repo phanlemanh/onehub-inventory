@@ -1574,27 +1574,43 @@ describe("E6 · what a batch costs", () => {
   );
 });
 
-// Not an eval of the contract, which judges statements and not time: a guard of one read, far from its limit.
+// Not an eval of the contract, which counts statements: a guard of one read, by the rows Postgres goes through for it.
 describe("the look for the rows still to come", () => {
-  it("5,000 rows of a file left open among 10,000 waiting units take under 2 seconds, not one look for each pair", async () => {
+  it("1,000 rows of a file left open among 2,000 waiting units: each is read a few times, not once for each pair", async () => {
     const o = await start("nhin");
-    const theirs = await o.sql<{ id: string }>(
+    const units = await o.sql<{ id: string; raw_code: string }>(
       `insert into company_pending_units (company_id, raw_code)
-       select $1, 'X' || n || '-01' from generate_series(1, 5000) as n returning id::text`,
+       select $1, 'X' || n || '-01' from generate_series(1, 2000) as n returning id::text, raw_code`,
       [o.w.A],
     );
-    await o.sql(
-      `insert into company_pending_units (company_id, raw_code)
-       select $1, 'N' || n || '-01' from generate_series(1, 5000) as n`,
-      [o.w.A],
-    );
-    const waiting = theirs.map((r) => r.id);
+    const waiting = units.slice(0, 1000).map((r) => r.id);
     const run = { id: randomUUID(), awaited: { "0": { catalog: [], waiting, codes: [] } } };
-    const from = performance.now();
-    const found = await o.runIn(o.w.A, "LA")((c) => stillToCome(c, run));
-    const took = Math.round(performance.now() - from);
-    expect(found.waiting.size).toBe(5000);
-    expect(took, "the look for the rows still to come compares every pair").toBeLessThan(2000);
+    type Node = Record<string, number | undefined> & { Plans?: Node[] };
+    /** The rows of a plan, those it left out included, over every time a step was run. */
+    const rowsOf = (n: Node): number =>
+      (n["Actual Loops"] ?? 0) *
+        ((n["Actual Rows"] ?? 0) +
+          (n["Rows Removed by Filter"] ?? 0) +
+          (n["Rows Removed by Join Filter"] ?? 0)) +
+      (n.Plans ?? []).reduce((sum, p) => sum + rowsOf(p), 0);
+    let read = 0;
+    const found = await o.runIn(
+      o.w.A,
+      "LA",
+    )((c) => {
+      const counted = {
+        query: async (text: string, values?: unknown[]) => {
+          const { rows } = await c.query(`explain (analyze, format json) ${text}`, values);
+          read += rowsOf((rows[0] as { "QUERY PLAN": { Plan: Node }[] })["QUERY PLAN"][0]!.Plan);
+          return c.query(text, values);
+        },
+      };
+      return stillToCome(counted as never, run);
+    });
+    expect(found.waiting.size).toBe(1000);
+    expect(read, "the look for the rows still to come compares every pair").toBeLessThan(
+      20 * units.length,
+    );
   }, 120_000);
 });
 
