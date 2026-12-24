@@ -85,10 +85,7 @@ const ownNames = async (tag = ""): Promise<string[]> =>
 beforeAll(async () => {
   const db = `cach_ly_${MARK}v_vai`;
   await query(LANE_PG, "postgres", `create database ${db}`);
-  execFileSync("bash", [join(SCRIPTS, "migrate.sh"), db], {
-    env: { ...process.env, PSQL: LANE_PG.owner, MIGRATIONS_DIR: MIGRATIONS },
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  migrate(LANE_PG, db);
   await query(LANE_PG, "postgres", `drop database ${db} with (force)`);
 });
 
@@ -605,6 +602,63 @@ describe("database level (E6)", () => {
       at = clusterPg(cluster);
     });
     afterAll(() => cluster?.remove());
+
+    // First here: it needs a cluster that has no shared role yet. This is why the file makes the roles before any case.
+    it("two makers of a missing shared role: the second dies; with the roles there both pass", async () => {
+      const start = (db: string) => {
+        const child = spawn("bash", [join(SCRIPTS, "migrate.sh"), db], {
+          env: { ...process.env, PSQL: at.owner, MIGRATIONS_DIR: MIGRATIONS },
+          stdio: ["ignore", "ignore", "pipe"],
+        });
+        let err = "";
+        let ended = false;
+        child.stderr.on("data", (d) => (err += d));
+        const done = new Promise<{ code: number | null; err: string }>((resolve) =>
+          child.on("close", (code) => {
+            ended = true;
+            resolve({ code, err });
+          }),
+        );
+        return { done, isOver: () => ended };
+      };
+      for (const db of ["cach_ly_vai_a", "cach_ly_vai_b", "cach_ly_vai_c"])
+        await query(at, "postgres", `create database ${db}`);
+
+      // The first maker holds its role uncommitted, so the migration does not see it and waits on the same name.
+      const holder = new pg.Client({ connectionString: at.adminUrl });
+      await holder.connect();
+      try {
+        await holder.query("begin");
+        await holder.query("create role quy_hang_app nologin");
+        const second = start("cach_ly_vai_a");
+        const isWaiting = async () =>
+          (
+            await query(
+              at,
+              "postgres",
+              "select 1 from pg_stat_activity where datname = 'cach_ly_vai_a' and wait_event_type = 'Lock'",
+            )
+          ).length > 0;
+        while (!second.isOver() && !(await isWaiting()))
+          await new Promise((r) => setTimeout(r, 50));
+        expect(second.isOver(), "the migration ended before it met the role of the other").toBe(
+          false,
+        );
+        await holder.query("commit");
+        const { code, err } = await second.done;
+        expect(code).not.toBe(0);
+        expect(err).toContain("pg_authid_rolname_index");
+      } finally {
+        await holder.end();
+      }
+
+      migrate(at, "cach_ly_vai_a");
+      const both = await Promise.all([start("cach_ly_vai_b").done, start("cach_ly_vai_c").done]);
+      expect(
+        both.map((r) => r.code),
+        both.map((r) => r.err).join("\n"),
+      ).toEqual([0, 0]);
+    });
 
     it("a role anon made between the two builds changes how privileges are written, not what they are", async () => {
       await query(at, "postgres", "create database cach_ly_truoc");
