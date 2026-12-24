@@ -82,11 +82,19 @@ const ownNames = async (tag = ""): Promise<string[]> =>
 
 // The migrations make the shared roles when the cluster has none: on a new Postgres two runs at once would both try, and
 // one dies of a duplicate key. One database with the migrations, made first, leaves the roles there for every run below.
+// Two processes of this file may start together too (one per eval): the lock lets one make the roles at a time.
 beforeAll(async () => {
   const db = `cach_ly_${MARK}v_vai`;
-  await query(LANE_PG, "postgres", `create database ${db}`);
-  migrate(LANE_PG, db);
-  await query(LANE_PG, "postgres", `drop database ${db} with (force)`);
+  const lock = new pg.Client({ connectionString: LANE_PG.adminUrl });
+  await lock.connect();
+  try {
+    await lock.query("select pg_advisory_lock(hashtext('cach-ly-ban-mau: shared roles'))");
+    await query(LANE_PG, "postgres", `create database ${db}`);
+    migrate(LANE_PG, db);
+    await query(LANE_PG, "postgres", `drop database ${db} with (force)`);
+  } finally {
+    await lock.end();
+  }
 });
 
 afterAll(async () => {
@@ -291,9 +299,21 @@ const GUARDS = /^LOAI_VAT=\([\s\S]*?(?=^# Stops the run before the first break)/
   RUNNER_TEXT,
 )?.[0];
 
+interface GuardResult {
+  code: number;
+  lines: string[];
+}
 /** Calls one of them; returns its lines and exit code. Its own error output is part of a failure, never dropped. */
-function guard(at: Pg, call: string, ...args: string[]): { code: number; lines: string[] } {
-  if (!GUARDS) throw new Error("bộ chạy không có các hàm canh mẫu");
+const guard = (at: Pg, call: string, ...args: string[]): GuardResult =>
+  callGuard(GUARDS, at, call, args);
+/** The same functions with one thing they compare left out, for the red direction of a case. */
+const blindGuard =
+  (find: string, by: string) =>
+  (at: Pg, call: string, ...args: string[]): GuardResult =>
+    callGuard(replaced(GUARDS ?? "", find, by), at, call, args);
+
+function callGuard(defs: string | undefined, at: Pg, call: string, args: string[]): GuardResult {
+  if (!defs) throw new Error("bộ chạy không có các hàm canh mẫu");
   const out = execFileSync(
     "bash",
     [
@@ -302,7 +322,7 @@ function guard(at: Pg, call: string, ...args: string[]): { code: number; lines: 
       join(SCRIPTS, "psql.sh"),
       ...args,
     ],
-    { env: { ...process.env, DEFS: GUARDS, PSQL: at.owner }, encoding: "utf8" },
+    { env: { ...process.env, DEFS: defs, PSQL: at.owner }, encoding: "utf8" },
   );
   const lines = out.trimEnd().split("\n");
   return { code: Number(lines.pop()!.slice(3)), lines };
@@ -505,6 +525,19 @@ describe("template differs (E5)", () => {
     CASE_TIMEOUT,
   );
 
+  it("red direction: a comparison that does not read «security definer» calls the changed function the same", async () => {
+    const change = DIFFERENCES.find((d) => d.kind === "hàm thành đặc quyền")!;
+    await query(LANE_PG, "postgres", `create database ${db("lech")} template ${db("mau")}`);
+    await query(LANE_PG, db("lech"), change.sql);
+    const blind = blindGuard("p.prosecdef, ", "");
+    expect(guard(LANE_PG, "so_mau", db("lech"), db("that"))).toEqual({
+      code: 1,
+      lines: change.names,
+    });
+    expect(blind(LANE_PG, "so_mau", db("lech"), db("that"))).toEqual(same);
+    await query(LANE_PG, "postgres", `drop database ${db("lech")}`);
+  });
+
   it("every kind of object the runner lists has at least one difference above", () => {
     const kinds = /^LOAI_VAT=\((.*)\)$/m.exec(RUNNER_TEXT)![1]!.split(" ");
     const named = new Set(
@@ -690,6 +723,15 @@ describe("database level (E6)", () => {
         "hai bên viết quyền y như nhau: phép thử không phân biệt",
       ).not.toEqual(await written("cach_ly_truoc"));
       expect(guard(at, "so_mau", "cach_ly_truoc", "cach_ly_sau")).toEqual(same);
+      // Red direction: a comparison of the lists as written names the table, a false red.
+      const asWritten = blindGuard(
+        `coalesce(relacl, acldefault((case relkind when 'S' then 's' else 'r' end)::"char", relowner))`,
+        "relacl",
+      );
+      expect(asWritten(at, "so_mau", "cach_ly_truoc", "cach_ly_sau")).toEqual({
+        code: 1,
+        lines: ["bang public.bang_moi"],
+      });
     });
 
     it("a member another test gives a role is no change of that role; its own attribute is", async () => {
