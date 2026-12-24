@@ -20,6 +20,14 @@ Hàng NQ-B của lộ trình, từ đợt soát nhất quán giao diện 19/12/2
 chỉ xét một danh sách nút viết tay, nên màn mới lệch kiểu mà vẫn xanh. Hàng này thay danh sách tay bằng phép quét cả kho, và
 sửa bốn chỗ mất chữ mà lượt quét đầu tìm ra. Hạng T3 vì chạm `src/modules/sharing/**`.
 
+Lượt kiểm lại ngày 24/12 bấm thử trên khối thật và tìm ra một lối mất chữ chung: đang gõ dở trong hồ sơ mà bấm một việc mở đè
+lên nó («Thêm căn», «Gửi cho khách», «Ghi cuộc gọi») thì chữ mất, không hỏi. Năm nơi vốn đã biết hỏi khi đóng cũng mất như vậy.
+Sửa một lần ở khung hồ sơ dùng chung, nằm trong AC-2 và AC-3.
+
+Hàng này cũng trả một việc chủ kho đã quyết ngày 16/12 («Ngoài-4: mở hợp đồng mới», sổ của `sua-go-xoa-du-lieu`): đang sửa chủ
+nhà mà rời hồ sơ, hay bấm «Sửa» ở chủ nhà khác, thì mất chữ. `xoa-du-lieu-khong-sot` còn ghi việc ấy là «chưa có hàng»; từ nay
+AC-2 giữ nó.
+
 Số trong hợp đồng đếm ngày 24/12/2026 ở `9c899d126`. PR 427 đang sửa vùng dữ liệu chung; sau khi nó vào nhánh chính thì đếm
 lại trước khi viết mã, số đổi thì ghi vào sổ quyết định.
 
@@ -28,36 +36,42 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
 
 ## Criteria
 
-- AC-1: Given ngăn «Đổi giá» trên điện thoại đang mở và giá trong ô khác lúc mở, When đóng bằng «Thôi», Esc hay chạm ra
+- AC-1: Given ngăn «Đổi giá» trên điện thoại đang mở và chữ trong ô khác lúc mở, When đóng bằng «Thôi», Esc hay chạm ra
   ngoài, Then hộp «Bỏ thay đổi?» hiện trên ngăn, ngăn vẫn mở, chưa có gì được lưu.
 - AC-2: Given phần Chủ nhà của hồ sơ căn đang ghi chủ nhà mới (đã gõ tên hay số) hoặc đang sửa chủ nhà (tên hay số khác lúc
-  mở), When bấm «Thôi», đóng hồ sơ (×, Esc), sang căn khác (nút trước/sau, chọn dòng khác), hay bấm «Sửa» hoặc «Ghi chủ nhà»
-  ở chỗ khác trong phần này, Then hộp «Bỏ thay đổi?» hiện, chữ còn nguyên, chưa có gì được lưu; khi cùng lúc có phần khác của
-  hồ sơ đang gõ dở thì cũng chỉ một hộp, và chọn «Bỏ thay đổi» thì bỏ cả hai.
+  mở), When bấm «Thôi», đóng hồ sơ (×, Esc), sang căn khác (nút trước/sau, chọn dòng khác), xem lần chào khác của căn, bấm «Sửa»
+  ở một chủ nhà khác, hay bấm một việc mở đè lên hồ sơ («Ghi cuộc gọi» khi nó thay ruột hồ sơ, «Thêm căn» ở đầu màn, «Thêm căn
+  khác» trong «…», dòng thêm ở cuối lưới, «Gửi cho khách»), Then hộp «Bỏ thay đổi?» hiện, chữ còn nguyên, chưa có gì được lưu,
+  chưa lấy thêm số điện thoại nào; khi cùng lúc có phần khác của hồ sơ đang gõ dở thì cũng chỉ một hộp, và chọn «Bỏ thay đổi»
+  thì bỏ cả hai. Năm nơi vốn đã hỏi khi đóng (sửa căn, trạng thái Gọi, bản nháp căn, sửa và nháp Liên hệ) cũng hỏi khi một việc
+  mở đè lên; riêng «Mở hồ sơ» trong bản nháp căn đi thẳng như hôm nay, NQ-C xét.
 - AC-3: Given ngăn «Gửi cho khách» đang mở và lời nhắn đã sửa khác câu mẫu mà chưa được chép bằng «Chép tất cả», When đóng
-  ngăn (×, Esc), mở hồ sơ căn khác trên lưới, bấm «Bỏ chọn», hay bấm «Gửi cho khách» lần nữa, Then hộp «Bỏ thay đổi?» hiện và lời nhắn còn nguyên; chép
-  hay gửi riêng từng căn không tính là đã giữ lời nhắn, vì chữ của từng căn không mang lời nhắn (Hỏi-4).
+  ngăn (×, Esc), mở hồ sơ căn khác trên lưới, bấm «Thêm căn», dòng thêm ở cuối lưới, «Bỏ chọn», hay «Gửi cho khách» lần nữa,
+  Then hộp «Bỏ thay đổi?» hiện và lời nhắn còn nguyên; chép hay gửi riêng từng căn không tính là đã giữ lời nhắn, vì chữ của
+  từng căn không mang lời nhắn (Hỏi-4). Chọn «Bỏ thay đổi» thì lời nhắn về câu mẫu và lối kế tiếp không hỏi lại.
 - AC-4: Given bốn nơi trên, When chưa gõ gì, gõ rồi trả về như cũ, chỉ đổi một lựa chọn («Vai» của chủ nhà), lần lưu đang
   chạy, máy chủ vừa từ chối vì quyền, hoặc lời nhắn đã chép bằng «Chép tất cả», Then đóng ngay, không hỏi; When hộp đang
-  hiện, Then «Ở lại» hay Esc giữ nguyên chữ và trả con trỏ về ô vừa gõ, «Bỏ thay đổi» đóng đúng nơi người dùng muốn đóng.
+  hiện, Then «Ở lại» hay Esc giữ nguyên chữ và trả con trỏ về ô vừa gõ, «Bỏ thay đổi» đi tiếp đúng lối vừa bấm.
 - AC-5: Given bộ kiểm quét từng ô gõ chữ của mọi tệp giao diện, When chữ của một ô không đi vào điều kiện «đã gõ» của phép
   hỏi, ô không nằm trong nơi giữ đã nối và không có dòng miễn kèm lý do, Then bộ kiểm đỏ, gọi tên tệp và ô, kể cả khi ô
-  khác trong cùng tệp đã nối; dòng miễn hay dòng «nơi giữ» trỏ sai thì
-  cũng đỏ.
+  khác trong cùng tệp đã nối; ô trong một hộp thoại đã tắt câu hỏi tính là chưa nối; dòng miễn hay dòng «nơi giữ» trỏ sai thì
+  cũng đỏ. When một chỗ trong mã mở, đóng hay thay ruột hồ sơ bên cạnh mà đi vòng qua lời hỏi và không có dòng lý do, Then cũng
+  đỏ, gọi tên tệp và dòng.
 - AC-6: Given bộ kiểm quét mọi nút của sản phẩm, When một nút bị khoá vì lý do khác «đang bận» mà không có dòng khai kèm lý
   do, Then bộ kiểm đỏ, gọi tên nút, tệp và điều kiện khoá; khoá lại nút «Lưu» vì thiếu dữ liệu thì đỏ dù nút ở màn nào.
-- AC-7: Given sáu màn có nút ở đầu màn (Bảng hàng, Liên hệ, Đã gửi, Tuỳ chỉnh sàn, Thành viên, Thuế phí), When mở ở 1440,
+- AC-7: Given sáu màn có nút ở đầu màn (Bảng hàng, Liên hệ, Đã gửi, Tuỳ chỉnh sàn, Thành viên, Thuế phí), When đăng nhập và mở ở 1440,
   Then bộ kiểm so chiều cao thật với mức chung 28 và đòi nút chỉ có chữ; nút lệch hay có biểu tượng mà không nằm trong danh
   sách nợ thì đỏ, gọi tên màn; một màn mới có nút đầu màn mà chưa vào phép đo thì cũng đỏ.
 - AC-8: Given một khối chung được từ hai tệp trở lên dùng, When chỉ một tệp dùng một thiết lập, hay chỉ một tệp thiếu thiết
   lập mà mọi tệp khác có, và không có dòng khai lý do, Then bộ kiểm đỏ, gọi tên khối, thiết lập và tệp; thiết lập truyền gộp
   mà máy không đọc được thì đỏ; dòng khai không còn khớp mã cũng đỏ.
-- AC-9: Given ngày hiện cho người đọc, When mã tự ghép ngày, tháng thay vì dùng hàm viết ngày chung và không có dòng khai,
-  Then bộ kiểm đỏ, gọi tên tệp và dòng.
+- AC-9: Given ngày hiện cho người đọc, When mã tự ghép ngày, tháng, hay cắt chuỗi ngày kiểu máy rồi hiện thẳng, thay vì dùng
+  hàm viết ngày chung, và không có dòng khai, Then bộ kiểm đỏ, gọi tên tệp và dòng.
 - AC-10: Given nguyên tắc «một khối, một kiểu», When đọc sổ thiết kế và lộ trình, Then nguyên tắc có một dòng trong sổ, trỏ
   tới các phép canh; mỗi dòng nợ mang mã hàng sẽ trả có thật trong lộ trình; dòng nợ đã hết lệch mà còn nằm đó, trỏ hàng đã
-  xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ; NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C», và phép canh «Màn
-  cùng khối» có hàng riêng trong lộ trình.
+  xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ;
+  NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; phép canh «Màn cùng khối» và việc giữ chữ khi hồ sơ bị dựng lại mỗi việc có một hàng
+  riêng trong lộ trình.
 
 ## Nợ giao NQ-C
 
@@ -65,21 +79,25 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
 | --- | --- | --- |
 | Nút đầu màn Thành viên | cao 32 thay vì 28 | AC-7 |
 | Nút đầu màn Thuế phí | cao 32 thay vì 28 | AC-7 |
-| «Lưu góc nhìn» trên lưới | mờ khi chưa có gì để lưu, không nói lý do | AC-6 |
-| «Chép tất cả» trong ngăn gửi khách | mờ khi không còn căn nào hay quá số căn | AC-6 |
 | Ngày trong Nhật ký quản trị | tự ghép ngày; nhìn vẫn đúng kiểu | AC-9 |
 | Ngày trong câu báo đã có yêu cầu xoá của Liên hệ | tự ghép ngày/tháng, thiếu năm | AC-9 |
-| Trạng thái Gọi của hồ sơ căn | hỏi khi mới chỉ chọn kết quả | không có phép canh tự động; bài bấm thật của NQ-C |
-| Bản nháp căn mới | gõ rồi xoá hết vẫn hỏi | không có phép canh tự động; bài bấm thật của NQ-C |
-| «Gửi cho khách» khi mọi căn đã chọn đều không gửi được | mờ; phần này chưa có lời ký | nút đã khai lý do vì trần 30 căn, nên máy không tách được phần này |
+| Ngày trong danh sách lần nạp gần đây của Nạp tệp | hiện thẳng kiểu máy «2026-12-24»; lấy theo giờ máy chủ nên nạp trước 7 giờ sáng có thể lùi một ngày | AC-9 |
+| Trạng thái Gọi của hồ sơ căn | hỏi khi mới chỉ chọn một kết quả (Hỏi-1) | không có phép canh tự động; bài bấm thật của NQ-C |
+| Bản nháp căn mới | gõ rồi xoá hết vẫn hỏi; «Mở hồ sơ» của căn đã có thì không hỏi, dù đã gõ cả giá | không có phép canh tự động; bài bấm thật của NQ-C |
+| Bàn phím ở phần Chủ nhà | thiết kế đã ký của `so-chu-nha` ghi Enter là «Lưu», Esc là «Thôi»; mã chưa có, Esc đang đóng cả hồ sơ | không có phép canh tự động; bài bấm thật của NQ-C |
 
-Sáu dòng đầu là danh sách nợ mà máy giữ. Ba dòng cuối máy quét mã không phán được chắc, nên chỉ ghi việc vào
-NQ-C. Dòng thứ bảy đã có sẵn trong NQ-C; tám dòng còn lại được thêm vào ghi chú của hàng ấy.
+Năm dòng đầu là danh sách nợ mà máy giữ. Ba dòng cuối máy quét mã không phán được chắc, nên chỉ ghi việc vào NQ-C. Dòng một,
+hai và sáu đã có sẵn trong phạm vi của NQ-C; năm dòng kia được thêm vào ghi chú của hàng ấy.
 
-«Gửi cho khách» khoá khi quá 30 căn không phải nợ: hồ sơ `gui-link` đã ký AC-7 là khoá kèm câu «Một link tối đa 30 căn». Nút ấy có một dòng khai lý do.
+Không nút mờ nào là nợ. Cả 15 nút khoá vì lý do khác «đang bận» đều có lý do đúng và có một dòng khai. Ba nút dễ hiểu nhầm:
+
+- «Lưu thay đổi» của góc nhìn chỉ hiện khi góc nhìn đang mở đã bị đổi, nên người dùng không bao giờ thấy nó mờ vì chưa có gì để lưu.
+- «Chép tất cả» mờ khi ngăn không còn căn nào (ngăn ghi số căn là 0) hay quá 30 căn (ngăn có câu nói mức tối đa).
+- «Gửi cho khách» mờ khi quá 30 căn (`gui-link` đã ký AC-7) hay khi không căn nào đã chọn gửi được; dải chọn ghi «k căn không gửi
+  được» ngay cạnh nút.
 
 Hai luật tách nhau: nút gửi, nút lưu theo luật chủ kho chốt 03/12 (chỉ khoá lúc đang lưu); nút khác chỉ phải khai lý do, hàng này
-không coi chúng là lỗi. «Lưu góc nhìn» là nút lưu. «Chép tất cả» vào nợ vì nó mờ mà không nói lý do.
+không coi chúng là lỗi.
 
 ## Hành vi đã ký bị đổi
 
@@ -87,17 +105,24 @@ không coi chúng là lỗi. «Lưu góc nhìn» là nút lưu. «Chép tất c�
 | --- | --- | --- |
 | `sua-nhanh-tren-dien-thoai` AC-1 | đóng ngăn bằng «Thôi», Esc hay chạm nền thì không lưu gì | vẫn không lưu gì, nhưng giá đã đổi thì hỏi trước |
 | `so-chu-nha`, thiết kế | «Thôi» bỏ ba ô | tên hay số đã gõ thì hỏi trước; chỉ đổi «Vai» thì bỏ ngay |
-| `sua-go-xoa-du-lieu` AC-6 | hợp đồng không nói «Thôi» làm gì; bài đo đòi không gửi gì | vẫn không gửi gì, đã sửa thì hỏi trước |
+| `sua-go-xoa-du-lieu`, thiết kế | «Thôi» không gửi gì; bài đo của AC-6 giữ | vẫn không gửi gì, đã sửa thì hỏi trước |
 | `chep-cho-khach` AC-6 | đóng ngăn không ghi gì | vẫn không ghi gì, lời nhắn đã sửa chưa chép thì hỏi trước |
+| `khuon-tao-moi-va-luat-truong` AC-7 | liệt các lối rời phải hỏi, không kể «Thêm căn» và «Gửi cho khách» | hai lối ấy cũng hỏi |
+| `ghi-cuoc-goi` AC-1 | bấm «Ghi cuộc gọi» thì vào trạng thái Gọi tại chỗ, không mở hộp thoại | đang gõ dở phần Chủ nhà thì hỏi trước; chưa gõ gì thì vào ngay như cũ |
+
+Hỏi-1 nhận lối nào thì cũng có một điều đã ký phải đổi, và hàng này chưa đổi màn nào vì nó. Nhận lối khuyên thì `ghi-cuoc-goi` AC-1
+(«khi đã nhập thì hỏi», duyệt 12/12) hiểu lại: mới chọn một kết quả chưa tính là đã nhập, NQ-C sửa màn. Nhận lối kia thì NQ-A AC-3
+(«chưa gõ chữ nào … thì đóng ngay», duyệt 19/12) phải mở lại.
 
 ## Màn cùng khối
 
-Hàng sửa một khối dùng chung: khung hồ sơ bên cạnh, để nó nhớ được nhiều phần đang gõ dở cùng lúc (hôm nay chỉ nhớ một).
+Hàng sửa một khối dùng chung: khung hồ sơ bên cạnh. Khung nhớ được nhiều phần đang gõ dở cùng lúc (hôm nay chỉ nhớ một), và mọi
+việc mở đè lên hồ sơ đi qua lời hỏi (hôm nay đi vòng).
 
 | Nơi dùng cùng khối | Đổi theo? | Lý do |
 | --- | --- | --- |
-| Hồ sơ căn đang sửa, trạng thái Gọi, bản nháp căn | giữ | vẫn hỏi đúng như hôm nay; có bài đo giữ |
-| Hồ sơ Liên hệ, bản nháp Liên hệ | giữ | như trên |
+| Hồ sơ căn đang sửa, trạng thái Gọi, bản nháp căn | đổi theo | các lối đang hỏi giữ nguyên; thêm hỏi khi một việc mở đè lên; có bài đo giữ cả hai |
+| Hồ sơ Liên hệ, bản nháp Liên hệ | đổi theo | như trên («Thêm liên hệ») |
 | Hồ sơ Đã gửi | giữ | không có ô gõ |
 | Phần Chủ nhà trong hồ sơ căn | đổi theo | AC-2 |
 | Ngăn «Gửi cho khách» | đổi theo | AC-3 |
@@ -107,13 +132,13 @@ Hàng sửa một khối dùng chung: khung hồ sơ bên cạnh, để nó nh�
 
 Quét theo ma trận kiểm thử, hai không gian:
 
-- Trục nơi gõ rồi đóng được: ngăn đáy | hồ sơ bên cạnh | hộp thoại | phần trong hồ sơ | ngăn gửi khách — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx] [thước CE: đọc cây mã của 174 tệp giao diện, 30 tệp có ô gõ]
-- Trục lối rời: «Thôi» | Esc | chạm ngoài | × | sang bản ghi khác | việc khác thay chỗ — [SUY-TỪ-REPO: src/modules/contacts/ui/owner-part.tsx] [thước CE: mọi chỗ đặt lại chữ đang gõ trong bốn tệp]
+- Trục nơi gõ rồi đóng được: ngăn đáy | hồ sơ bên cạnh | hộp thoại | phần trong hồ sơ | ngăn gửi khách — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx] [thước CE: đọc cây mã của 174 tệp giao diện; 56 ô gõ ở 28 tệp, hai cách đếm khớp nhau]
+- Trục lối rời: «Thôi» | Esc | chạm ngoài | × | sang bản ghi khác | việc khác mở đè | hồ sơ bị dựng lại — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx] [thước CE: mọi lời gọi mở, đóng, thay ruột hồ sơ trong cả kho, mỗi lối bấm thử trên khối thật ngày 24/12]
 - Trục thứ đã nhập: chưa gì | chỉ chọn | đã gõ | gõ rồi trả về | đang lưu | bị từ chối | đã chép — [SUY-TỪ-REPO: _acceptance/ngan-goi-hoi-truoc-khi-bo/contract.md] [thước CE: ma trận đã ký của NQ-A cộng ca chép]
 - Trục loại lệch kiểu: mất chữ | nút mờ | nút đầu màn | thiết lập khối | cách viết ngày — [SUY-TỪ-REPO: docs/plan/lo-trinh.json] [thước CE: báo cáo soát 19/12 và phạm vi tối thiểu của hàng]
 
-Core: AC-1 tới AC-10. Later: phép canh «Màn cùng khối», chỗ đặt nút ngoài đầu màn. Never: ô sửa trên lưới, vì luật 03/12 cho
-bấm ra ngoài là lưu, Esc là bỏ.
+Core: AC-1 tới AC-10. Later: phép canh «Màn cùng khối», giữ chữ khi hồ sơ bị dựng lại, hỏi khi rời trang, chỗ đặt nút ngoài đầu
+màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là lưu, Esc là bỏ.
 
 ## Đường đo
 
@@ -128,9 +153,11 @@ bấm ra ngoài là lưu, Esc là bỏ.
 
 - Dọn các màn đang lệch kiểu (NQ-C).
 - Phép canh «Màn cùng khối» ở cổng minh chứng: đề nghị hàng riêng NQ-D (Hỏi-3). Ô cơ hội kể phép này là phần tối thiểu, hạn 27/12: tách mà NQ-D chưa xong tới hạn ấy thì theo đúng chữ, ngưỡng của ô chưa đạt.
-- Hỏi khi rời một trang đang gõ dở (Thuế phí, Nạp tệp), tải lại trang hay bấm Lùi của trình duyệt.
+- Hỏi khi đi sang nơi khác lúc đang gõ dở: bấm menu, một mục ở cột thứ hai, ô tìm ở thanh trên, tải lại trang, nút Lùi của trình duyệt; kể cả hai trang có ô gõ là Thuế phí và Nạp tệp.
+- Giữ chữ khi hồ sơ đang mở bị dựng lại: hôm nay đổi trạng thái lọc của Bảng hàng, hay xoay ngang điện thoại, thì hồ sơ vẫn mở mà chữ đang gõ mất. Người dùng không định rời nên phải giữ chữ chứ không hỏi. Sau khi duyệt thì ghi thành hàng riêng NQ-E trong lộ trình.
 - Phép canh dòng công cụ và bề rộng cột của lưới (đã có ở BH-5, BH-7).
 - Chỗ đặt và chiều cao của nút ngoài đầu màn.
+- Enter là «Lưu», Esc là «Thôi» ở phần Chủ nhà: lệch có từ trước hàng này, ghi vào NQ-C.
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
 
 ## Vai × Màn
@@ -139,9 +166,13 @@ Không đổi quyền hay đường vào của vai nào.
 
 ## Notes
 
-- Câu trả lời Hỏi-1 khác khuyến nghị thì đổi AC-4 và dòng thứ bảy của bảng nợ, và phải mở lại NQ-A AC-3. Hỏi-4 chọn lối kia thì hai ca «chỉ chép một căn»,
-  «chỉ gửi một căn» của E3 chuyển sang không hỏi: 10 ô hỏi, 25 ô đi ngay.
-- Bài cũ phải viết lại theo hành vi mới, không bỏ ca nào: xem mục «Bài cũ đổi theo» của `design.md`.
+- Câu trả lời Hỏi-1 khác khuyến nghị thì đổi AC-4 và dòng thứ sáu của bảng nợ, và phải mở lại NQ-A AC-3. Hỏi-4 chọn lối kia thì
+  hai ca «chỉ chép một căn», «chỉ gửi một căn» của E3 chuyển sang không hỏi: 14 ô hỏi, 35 ô đi ngay.
+- Lượt kiểm lại thêm năm tệp vào vùng của hàng, đều dưới `src/modules/listings/ui/`: `listing-record-edit.tsx`,
+  `record-parts/call-footer.tsx`, `record-parts/draft-state.ts`, `record-parts/draft-open-unit.tsx`, `record-parts/call-mode.tsx`.
+  Ngày 24/12 không PR nào đang mở chạm tệp mã nào của hàng. Ba tệp chung có PR khác đang sửa: `design/behaviors.md` (PR 427),
+  `design/decisions.yaml` (PR 304), `docs/plan/lo-trinh.json` (PR 386, 408). Giám sát cần biết trước khi xếp lượt.
+- Ba ca cũ gõ rồi rời phải thêm bước hỏi, không bỏ ca nào: xem mục «Bài cũ đổi theo» của `design.md`.
 - Số hồ sơ phải đo lại chưa biết: lấy từ lưới trước gộp khi có lượt máy. Ước cũ trong lộ trình là khoảng 6.
 - Thứ tự với hàng khác (giám sát xếp 24/12): 3i vào bản chính, rồi NQ-B dựng, rồi phần màn của ZL-4 (PR 431), vì ZL-4 cũng sửa
   `src/modules/contacts/ui/owner-part.tsx` để đặt khối Zalo và ô lời chào.
