@@ -4,6 +4,7 @@ title: Dấu đã mời gắn với cuộc trò chuyện, và cuộc chỉ tự 
 links:
   [
     wiki/decisions/0093-zalo-cua-san.md,
+    wiki/decisions/0101-hop-thu-zalo.md,
     wiki/decisions/0066-viet-lai-sp-3.md,
     wiki/entities/messaging-relation.md,
     ontology/entities/MessagingRelation.yaml,

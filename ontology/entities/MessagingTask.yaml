@@ -1,7 +1,7 @@
 name: MessagingTask
 description: >-
-  One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, or read
-  the profile of one person who wrote. A person placed it, except the reading of a profile. The service does it at most
+  One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, read
+  the profile of one person who wrote, or ask one person to be friends. A person placed it, except the reading of a profile. The service does it at most
   once. Never shown by itself. Our own (rows ZL-2 and ZL-4, decision 0101).
 reso: none (our own)
 
@@ -10,7 +10,13 @@ properties:
   companyId: { type: ref, target: Company, required: true, display: none }
   channelId: { type: ref, target: MessagingChannel, required: true, display: none }
   account: { type: string, required: true, display: none }
-  kind: { type: enum, values: [send-text, find-user, read-profile], required: true, display: none }
+  kind:
+    {
+      type: enum,
+      values: [send-text, find-user, read-profile, ask-friend],
+      required: true,
+      display: none,
+    }
   requestedBy: { type: ref, target: Member, display: none }
   requestId: { type: uuid, display: none }
   contactId: { type: ref, target: Contact, display: none }

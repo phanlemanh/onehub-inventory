@@ -678,7 +678,7 @@ export interface MessagingRelation {
   id: string;
   /** id of Company */
   companyId: string;
-  /** The person Zalo showed. Exactly one of this and the contact is there. */
+  /** The person Zalo showed. Exactly one of this and the contact is there.; id of Conversation */
   conversationId?: string;
   /** The owner whose lookup tied to nobody; it speaks only while no usable conversation of the contact exists.; id of Contact */
   contactId?: string;
@@ -696,17 +696,17 @@ export interface MessagingRelation {
   /** ISO datetime */
   invitedAt?: string;
   invitedBy?: string;
-  /** The task of the last invitation; how it ended is read there and never copied. */
+  /** The task of the last invitation; how it ended is read there and never copied.; id of MessagingTask */
   inviteTask?: string;
   /** When a later lookup showed that an invitation of unclear ending did go.; ISO datetime */
   confirmedAt?: string;
 }
 
-export type MessagingTaskKind = "send-text" | "find-user" | "read-profile";
+export type MessagingTaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
 
 export type MessagingTaskState = "waiting" | "granted" | "done" | "not-done" | "unclear";
 
-/** One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, or read the profile of one person who wrote. A person placed it, except the reading of a profile. The service does it at most once. Never shown by itself. Our own (rows ZL-2 and ZL-4, decision 0101). */
+/** One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, read the profile of one person who wrote, or ask one person to be friends. A person placed it, except the reading of a profile. The service does it at most once. Never shown by itself. Our own (rows ZL-2 and ZL-4, decision 0101). */
 export interface MessagingTask {
   id: string;
   /** id of Company */
@@ -1205,6 +1205,9 @@ export interface ChangeConversationStatusInput {
 export interface FindOwnerOnZaloInput {
 }
 
+export interface SendFriendInvitationInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1343,6 +1346,8 @@ export interface ActionHandlers {
   changeConversationStatus(input: ChangeConversationStatusInput, ctx: ActionContext): Promise<void>;
   /** Look one number of an owner of a unit one keeps up on Zalo, so that their messages are recognised. */
   findOwnerOnZalo(input: FindOwnerOnZaloInput, ctx: ActionContext): Promise<void>;
+  /** Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send. */
+  sendFriendInvitation(input: SendFriendInvitationInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -3100,8 +3105,32 @@ export const ACTIONS: readonly ActionSpec[] = [
     status: "live",
     states: [],
     doors: {
-      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"],
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]"],
       db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)"],
+    },
+  },
+  {
+    name: "sendFriendInvitation",
+    description: "Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send.",
+    entity: "MessagingRelation",
+    kind: "command",
+    roles: ["ListAgent"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      ListAgent: "own",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/invitations"],
+      db: ["function app.messaging_place_task(jsonb)"],
     },
   },
 ];

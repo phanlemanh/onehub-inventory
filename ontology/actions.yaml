@@ -1004,13 +1004,32 @@ actions:
     status: live
     scope: { ListAgent: own }
     doors:
-      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"]
+      api:
+        [
+          "POST /api/v1/messaging/find",
+          "GET /api/v1/messaging/tasks/[id]",
+          "POST /api/v1/messaging/lookups/contact",
+          "POST /api/v1/messaging/lookups/number",
+          "GET /api/v1/messaging/lookups/[task]",
+          "POST /api/v1/messaging/lookups/[task]",
+        ]
       db:
         [
           "function app.messaging_place_task(jsonb)",
           "function app.messaging_read_task(uuid)",
           "function app.messaging_link_found(uuid, uuid)",
         ]
+
+  # Row ZL-4 (so-co-zalo-va-ket-ban, decision 0102): one press, one owner. How it ended is read at the door of a lookup.
+  - name: sendFriendInvitation
+    description: Ask one owner of a unit one keeps to be friends with the brokerage's Zalo, by pressing send.
+    entity: MessagingRelation
+    kind: command
+    status: live
+    scope: { ListAgent: own }
+    doors:
+      api: ["POST /api/v1/messaging/invitations"]
+      db: ["function app.messaging_place_task(jsonb)"]
 
 # Doors that no role decides. Only three kinds may be here: identity doors that run before a company is chosen (the
 # identity exception of SP-1: one person belongs to several companies), functions that read the session context, and the

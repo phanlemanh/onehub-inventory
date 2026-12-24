@@ -335,3 +335,21 @@ relations:
       The one task that sends a message, written with it (row ZL-2). A note and a message of the owner have none, and the
       database refuses a task that points at one.
     lifecycle: { via: MessagingTask }
+
+  - from: Conversation
+    name: is_known_as
+    to: MessagingRelation
+    cardinality: one-to-one
+    description: >-
+      What the brokerage knows of the person of a conversation: friends or not, who looked them up, who invited them (row
+      ZL-4, decision 0102). Written by a lookup, and gone with the conversation.
+    lifecycle: { via: MessagingRelation }
+
+  - from: Contact
+    name: was_looked_up_in_vain
+    to: MessagingRelation
+    cardinality: one-to-many
+    description: >-
+      The last lookup of a contact that tied to nobody, one for each Zalo account of the brokerage (row ZL-4). It speaks only
+      while the contact has no conversation in use.
+    lifecycle: { via: MessagingRelation }

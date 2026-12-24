@@ -8,9 +8,9 @@ reso: none (our own)
 properties:
   id: { type: uuid, required: true, unique: true, display: none }
   companyId: { type: ref, target: Company, required: true, display: none }
-  # Conversation and MessagingTask come with row ZL-2; until they are in main these two are plain ids, then they are refs.
   conversationId:
-    type: uuid
+    type: ref
+    target: Conversation
     unique: true
     display: none
     description: The person Zalo showed. Exactly one of this and the contact is there.
@@ -44,7 +44,8 @@ properties:
   invitedAt: { type: datetime, display: none }
   invitedBy: { type: uuid, display: none }
   inviteTask:
-    type: uuid
+    type: ref
+    target: MessagingTask
     display: none
     description: The task of the last invitation; how it ended is read there and never copied.
   confirmedAt:
