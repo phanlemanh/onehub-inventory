@@ -45,6 +45,10 @@ const COLUMNS: readonly [title: string, number: boolean][] = [
   ["Đầu chủ", false],
   ["Diện tích", true],
   ["Phòng ngủ", true],
+  // Row 3i: the property type, the floor (a number rule on the number it starts with) and the direction.
+  ["Loại hình", false],
+  ["Tầng", true],
+  ["Hướng", false],
   ["Nội thất", false],
   ["Pháp lý", false],
   ["Tài chính", false],
