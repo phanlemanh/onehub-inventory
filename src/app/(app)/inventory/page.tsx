@@ -47,7 +47,7 @@ import {
 
 import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
 
-import { columnsProtoFrom, mixedTypes } from "./columns-proto";
+import { attributeHeaders } from "./attribute-headers";
 
 export const metadata: Metadata = { title: label("Inventory") };
 
@@ -191,7 +191,6 @@ export default async function Page({ searchParams }: Props) {
     if (entryRefused(NAV, "/inventory", roles)) return <PageState kind="forbidden" homeHref="/" />;
   }
   const data = source.kind === "ready" ? source.data : null;
-  const columnsProto = columnsProtoFrom(first(query[QUERY_WORD.columns]), process.env.NODE_ENV);
   // A status shortcut opens the grid filtered (row 2a).
   const status = first(query.status);
   // A saved view opens by its own address (row 2c): gone, or someone else's, opens every unit with a sentence.
@@ -352,14 +351,9 @@ export default async function Page({ searchParams }: Props) {
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
           words: ATTRIBUTE_WORDS,
-          catalog: data
-            ? columnsProto
-              ? mixedTypes(catalogAttributesOf(data))
-              : catalogAttributesOf(data)
-            : {},
+          headers: attributeHeaders(overrides),
+          catalog: data ? catalogAttributesOf(data) : {},
           look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
-          // The two orders of row 3i, for comparison at the scope gate: outside production only, like `?state=`.
-          more: columnsProto,
         }}
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},

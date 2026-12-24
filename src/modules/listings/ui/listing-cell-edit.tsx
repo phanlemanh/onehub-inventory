@@ -55,6 +55,7 @@ import {
   word,
   type CellEditLabels,
 } from "./cell-edit-copy";
+import { floorFits } from "./attribute-cells";
 import { UNIT_ATTRIBUTE_COPY, attributeInput } from "./unit-attribute-copy";
 
 /** The writes an editor asks for; the grid applies them through the save door and offers «Hoàn tác». */
@@ -308,6 +309,8 @@ export interface CustomCellField {
   header: string;
   kind: CustomKind;
   options: readonly string[];
+  /** The words a choice shows for each option, when the options are codes (row 3i); absent, an option is its own word. */
+  labels?: Readonly<Record<string, string>>;
   key?: string;
   limit?: number;
   /** Row 3h: the cell is one of the listing's unit attributes, read by its own reader; empty takes the catalog again. */
@@ -475,7 +478,7 @@ function CustomChoiceEditor({
           { value: true, text: GRID_COPY.yes },
           { value: false, text: GRID_COPY.no },
         ]
-      : field.options.map((o) => ({ value: o, text: o }))),
+      : field.options.map((o) => ({ value: o, text: field.labels?.[o] ?? o }))),
     { value: null, text: attribute ? attribute.noneText : COPY.customNone },
   ];
   const pick = (value: string | boolean | null) => {
@@ -735,6 +738,12 @@ export function lockedReasons(
   row: GridRow,
   /** The company's own columns of the grid (row 3g): a closed or withdrawn listing keeps their values too. */
   customFields: readonly string[] = [],
+  /** Row 3i, on a grid with the floor column: the words of the types, and the titles of the two columns. */
+  attributes?: {
+    subTypes: Readonly<Record<string, string>>;
+    typeHeader: string;
+    floorHeader: string;
+  },
 ): GridRow["locked"] {
   const status = row["Listing.standardStatus"] as ListingStandardStatus;
   const name = statusLabel(status, row.transaction);
@@ -748,5 +757,12 @@ export function lockedReasons(
     locked["Listing.feeInclusion"] = COPY.lockedClosed(name);
   }
   if (statusLocked(status)) locked["Listing.standardStatus"] = COPY.lockedFinal(name);
+  const subType = row["Unit.propertySubType"];
+  if (attributes && !locked["Unit.floor"] && !floorFits(subType as string | null | undefined)) {
+    const word = attributes.subTypes[String(subType ?? "")];
+    locked["Unit.floor"] = word
+      ? COPY.lockedNoFloor(word, attributes.floorHeader)
+      : COPY.lockedNoType(attributes.typeHeader);
+  }
   return Object.keys(locked).length > 0 ? locked : undefined;
 }

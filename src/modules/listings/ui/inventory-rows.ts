@@ -14,14 +14,18 @@ import {
   type ColumnFilters,
   type EmptyGroup,
 } from "@/components/candidate/grid-view";
-import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
+import { DIRECTION_VALUES, LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import type { GridRow, RegionStatus } from "@/components/candidate/data-region";
 import type { DisplayKind } from "@/generated/display";
 import type { Listing, ListingUnit, Unit } from "@/generated/ontology";
 import { EMPTY } from "@/lib/format";
 
 import type { CustomKind } from "../custom-rules";
-import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
+import {
+  PROPERTY_SUB_TYPES,
+  effectiveAttributes,
+  type CatalogAttributes,
+} from "../unit-attributes";
 
 import { DETAIL_COLUMN_FIELDS, type DetailColumnWords } from "./detail-cells";
 import { QUERY_WORD } from "./query-words";
@@ -192,6 +196,42 @@ export interface InventoryFeeHeaders {
 }
 
 /**
+ * Titles of the three attribute columns of row 3i, and the words of the property types: with the words the type column
+ * shows its codes by them.
+ */
+export interface AttributeHeaders {
+  readonly propertySubType: string;
+  readonly floor: string;
+  readonly directionFaces: string;
+  readonly subTypes?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Property type, floor and direction (row 3i), in the order the owner chose. The type's cell holds the code, so a saved
+ * view and an address keep working when a word changes. A direction the catalog writes its own way still shows, so that
+ * column has no labels; a floor is filtered by the number it starts with.
+ */
+function attributeColumns(headers: AttributeHeaders): TypedColumn[] {
+  const type = { field: "Unit.propertySubType", header: headers.propertySubType } as const;
+  return [
+    {
+      ...(headers.subTypes
+        ? valueColumn({ ...type, kind: "select", valueLabels: headers.subTypes })
+        : typedColumn(type)),
+      filterBy: { as: "choice", order: PROPERTY_SUB_TYPES },
+    },
+    {
+      ...typedColumn({ field: "Unit.floor", header: headers.floor }),
+      filterBy: { as: "leading-number" },
+    },
+    {
+      ...typedColumn({ field: "Unit.directionFaces", header: headers.directionFaces }),
+      filterBy: { as: "choice", order: DIRECTION_VALUES },
+    },
+  ];
+}
+
+/**
  * The reading length of the project column: at the text kind's 16 characters «Vinhomes Ocean Park 1» is cut before its
  * number, so three projects read the same (row DT-5a). 18 shows the three names whole and keeps the net-to-seller column
  * inside the frame at 1440 (AC-7 of bang-hang-ma-can-tron); 20 pushed it out where the font runs 1% wider (GitHub).
@@ -210,14 +250,8 @@ export function inventoryColumns(
   fees?: InventoryFeeHeaders,
   /** Row 3g (Hỏi-3 «lối C»): the four details as columns after the bedrooms, in Quỹ hàng's order. */
   details?: DetailColumnWords,
-  /**
-   * Row 3i's prototype (`?columns=`, for comparison at the scope gate only): floor, direction and property sub type as
-   * columns right after the bedrooms, by these headers; with `typeFirst` the type stands before the living area.
-   */
-  moreAttributes?: Readonly<Record<"floor" | "directionFaces" | "propertySubType", string>> & {
-    readonly typeFirst?: boolean;
-    readonly typeNear?: boolean;
-  },
+  /** Row 3i: with these headers, property type, floor and direction right after the bedrooms. */
+  attributes?: AttributeHeaders,
   /** Row BH-6: with the keeper's words, the keeper column right after the net-to-seller column. */
   keeper?: KeeperColumnWords,
 ): TypedColumn[] {
@@ -243,30 +277,18 @@ export function inventoryColumns(
             ]
           : []),
       ];
-    const more = moreAttributes
-      ? (moreAttributes.typeNear
-          ? (["propertySubType", "floor", "directionFaces"] as const)
-          : (["floor", "directionFaces", "propertySubType"] as const)
-        )
-          .filter((a) => !(moreAttributes.typeFirst && a === "propertySubType"))
-          .map((a) => typedColumn({ field: `Unit.${a}`, header: moreAttributes[a] }))
-      : [];
-    if (moreAttributes?.typeFirst && field === "Unit.livingArea")
-      return [
-        typedColumn({ field: "Unit.propertySubType", header: moreAttributes.propertySubType }),
-        column,
-      ];
-    if (field === "Unit.bedroomsTotal" && !details && more.length > 0) return [column, ...more];
-    if (details && field === "Unit.bedroomsTotal")
+    if (field === "Unit.bedroomsTotal")
       return [
         column,
-        ...more,
-        ...DETAIL_COLUMN_FIELDS.map((f) =>
-          typedColumn({
-            field: f,
-            header: details[f.slice("Listing.".length) as keyof DetailColumnWords] as string,
-          }),
-        ),
+        ...(attributes ? attributeColumns(attributes) : []),
+        ...(details
+          ? DETAIL_COLUMN_FIELDS.map((f) =>
+              typedColumn({
+                field: f,
+                header: details[f.slice("Listing.".length) as keyof DetailColumnWords] as string,
+              }),
+            )
+          : []),
       ];
     return [column];
   });

@@ -1,18 +1,24 @@
-// The unit attributes as cells of the inventory grid (row 3h): living area and bedrooms on every grid, and with
-// `?columns=five` (variant B, for comparison only) floor, direction and property sub type right after the bedrooms. A cell
-// holds what the grid shows — the effective value, a sub type by its word — and a write sends one `unitAttributes`
-// change; an empty cell sends null, which takes the catalog's value again.
+// The five unit attributes as cells of the inventory grid (rows 3h and 3i). A cell holds the effective value, a sub type
+// by its code (its column shows the word), and a write sends one `unitAttributes` change; an empty cell sends null,
+// which takes the catalog's value again. A floor belongs to an apartment only (row DT-7).
 import type { FieldKey } from "@/components/candidate/column-kind";
 import type { GridRow } from "@/components/candidate/data-region";
 import type { ListingPropertySubType } from "@/generated/ontology";
 
 import { DIRECTION_VALUES } from "../../catalog";
+import { foldWords } from "../edit-rules";
+import { fieldsFor, subtypeOf } from "../field-set";
 import type { OwnLandRoad } from "../land-road";
 import { ownSourceOf, type OwnField, type UnitAttributesChange } from "../save-door";
 import {
   PROPERTY_SUB_TYPES,
   effectiveAttributes,
+  readBedrooms,
+  readDirection,
+  readFloor,
+  readLivingArea,
   restoredSource,
+  type AttributeRead,
   type CatalogAttributes,
   type OwnAttributes,
   type UnitAttributeField,
@@ -30,14 +36,51 @@ export const ATTRIBUTE_COLUMN: Readonly<Record<UnitAttributeField, FieldKey>> = 
   propertySubType: "Unit.propertySubType",
 };
 
-/** The two attributes the grid shows today (row 2's eight columns). */
-export const GRID_ATTRIBUTES: readonly UnitAttributeField[] = ["livingArea", "bedroomsTotal"];
-/** Variant B (`?columns=five`): the three more, right after the bedrooms. */
-export const MORE_ATTRIBUTES: readonly UnitAttributeField[] = [
+/** The attributes the grid shows, in the order of their columns. */
+export const GRID_ATTRIBUTES: readonly UnitAttributeField[] = [
+  "livingArea",
+  "bedroomsTotal",
+  "propertySubType",
   "floor",
   "directionFaces",
-  "propertySubType",
 ];
+
+/** Whether a unit of this property type has a floor; a unit of no known type has none. */
+export const floorFits = (subType: string | null | undefined): boolean =>
+  fieldsFor(subtypeOf(subType)).includes("floor");
+
+/** A property type by the word the grid shows, whatever its case or marks; one word for two types is not guessed. */
+export function readSubType(
+  raw: string,
+  words: UnitAttributeWords,
+): AttributeRead<ListingPropertySubType> {
+  const text = foldWords(raw);
+  if (text === "") return { ok: false, problem: "empty" };
+  const found = PROPERTY_SUB_TYPES.filter((s) => foldWords(words.subTypes[s]) === text);
+  return found.length === 1
+    ? { ok: true, value: found[0]! }
+    : { ok: false, problem: "not-an-option" };
+}
+
+/** A pasted word as the value of an attribute, by the reader its cell uses. */
+export function readAttribute(
+  attribute: UnitAttributeField,
+  raw: string,
+  words: UnitAttributeWords,
+): AttributeRead<string | number> {
+  switch (attribute) {
+    case "livingArea":
+      return readLivingArea(raw);
+    case "bedroomsTotal":
+      return readBedrooms(raw);
+    case "floor":
+      return readFloor(raw);
+    case "directionFaces":
+      return readDirection(raw);
+    case "propertySubType":
+      return readSubType(raw, words);
+  }
+}
 
 /** The attribute a grid column shows, if it shows one. */
 export function attributeOfColumn(key: string): UnitAttributeField | undefined {
@@ -64,7 +107,8 @@ export function attributeCellFields(
       return {
         ...base,
         kind: "single_select",
-        options: PROPERTY_SUB_TYPES.map((v) => words.subTypes[v]),
+        options: PROPERTY_SUB_TYPES,
+        labels: words.subTypes,
       };
     return {
       ...base,
@@ -74,35 +118,45 @@ export function attributeCellFields(
   });
 }
 
-/** What the five cells of a listing show: its effective values, a sub type by its word. */
+/** The five cells of a listing: its effective values, a sub type by its code, no floor on a unit that has none. */
 export function attributeCells(
   own: OwnAttributes,
   catalog: CatalogAttributes | null | undefined,
-  words: UnitAttributeWords,
 ): Partial<GridRow> {
   const e = effectiveAttributes(own, catalog);
   const subType = e.propertySubType.value;
   return {
     "Unit.livingArea": e.livingArea.value,
-    "Unit.floor": e.floor.value,
+    "Unit.floor": floorFits(subType) ? e.floor.value : null,
     "Unit.bedroomsTotal": e.bedroomsTotal.value,
     "Unit.directionFaces": e.directionFaces.value,
-    "Unit.propertySubType": subType === null ? null : words.subTypes[subType],
+    "Unit.propertySubType": subType,
   } as Partial<GridRow>;
 }
 
-/** The change one cell sends: the shown value read back to the stored one; null takes the catalog's value again. */
+/** The five cells of a listing once `changes` are taken; null follows the catalog again. A new type moves the floor too. */
+export function cellsAfter(
+  own: OwnAttributes,
+  catalog: CatalogAttributes | null | undefined,
+  changes: Partial<Record<UnitAttributeField, string | number | boolean | null>>,
+): Partial<GridRow> {
+  const next: Record<string, unknown> = { ...own };
+  for (const [field, value] of Object.entries(changes)) {
+    next[field] = value ?? undefined;
+    next[ownSourceOf(field as UnitAttributeField)] = value === null ? undefined : "Typed";
+  }
+  return attributeCells(next as OwnAttributes, catalog);
+}
+
+/**
+ * The change one cell sends; null takes the catalog's value again. The value goes as it is: a sub type code the model
+ * does not have is refused by the save door, never turned into «the catalog's again».
+ */
 export function attributeChange(
   attribute: UnitAttributeField,
-  shown: string | number | boolean | null,
-  words: UnitAttributeWords,
+  value: string | number | boolean | null,
 ): UnitAttributesChange {
-  if (shown === null) return { field: "unitAttributes", [attribute]: null };
-  if (attribute === "propertySubType") {
-    const code = PROPERTY_SUB_TYPES.find((v) => words.subTypes[v] === shown);
-    return { field: "unitAttributes", propertySubType: code ?? null };
-  }
-  return { field: "unitAttributes", [attribute]: shown } as UnitAttributesChange;
+  return { field: "unitAttributes", [attribute]: value } as UnitAttributesChange;
 }
 
 /** The change that puts back what a listing held of `attributes` before an edit: its own values and their sources. */
@@ -120,10 +174,3 @@ export function attributeUndo(
   }
   return Object.keys(sources).length > 0 ? { ...back, sources } : back;
 }
-
-/** The sub type word a cell shows, read back to its value. */
-export const subTypeOf = (
-  shown: unknown,
-  words: UnitAttributeWords,
-): ListingPropertySubType | undefined =>
-  PROPERTY_SUB_TYPES.find((v) => words.subTypes[v] === shown);

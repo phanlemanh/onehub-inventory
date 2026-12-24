@@ -49,7 +49,7 @@ import { FEE_INCLUSION_FIELD, NET_TO_SELLER_FIELD, type InventoryField } from ".
 import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
-import { attributeCells, attributeChange, attributeUndo, subTypeOf } from "./attribute-cells";
+import { attributeCells, attributeChange, attributeUndo, cellsAfter } from "./attribute-cells";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
   ListingCellEdit,
@@ -78,6 +78,8 @@ const PRICE = "Listing.listPrice";
 const STATUS = "Listing.standardStatus";
 const CONFIRMED = "Listing.lastConfirmedAt";
 const FEE = FEE_INCLUSION_FIELD;
+const SUB_TYPE = "Unit.propertySubType";
+const FLOOR = "Unit.floor";
 type EditedField = typeof PRICE | typeof STATUS | typeof FEE;
 
 const toChange = (edit: ListingEdit): ListingChange =>
@@ -206,7 +208,23 @@ export function useListingCellEdit({
     [attributes],
   );
   const lockKeys = useMemo(() => [...customKeys, ...attrFields.keys()], [customKeys, attrFields]);
-  const lock = useCallback((row: GridRow) => lockedReasons(row, lockKeys), [lockKeys]);
+  // Row 3i: on a grid with the floor column, a unit whose type has no floor locks that cell and says why.
+  const subTypes = attributes?.words.subTypes;
+  const floorWords = useMemo(
+    () =>
+      subTypes && attrFields.has(FLOOR)
+        ? {
+            subTypes,
+            typeHeader: headerOf?.(SUB_TYPE) ?? SUB_TYPE,
+            floorHeader: headerOf?.(FLOOR) ?? FLOOR,
+          }
+        : undefined,
+    [subTypes, attrFields, headerOf],
+  );
+  const lock = useCallback(
+    (row: GridRow) => lockedReasons(row, lockKeys, floorWords),
+    [lockKeys, floorWords],
+  );
   const [door] = useState<ListingSaveDoor & { current?: (id: string) => Listing | undefined }>(
     () =>
       given ??
@@ -244,7 +262,7 @@ export function useListingCellEdit({
   /** What the attribute cells of a listing show (row 3h). */
   const attributeCellsOf = useCallback(
     (l: Listing): Partial<GridRow> =>
-      attributes ? attributeCells(l, attributes.catalogOf(l.id), attributes.words) : {},
+      attributes ? attributeCells(l, attributes.catalogOf(l.id)) : {},
     [attributes],
   );
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
@@ -492,41 +510,37 @@ export function useListingCellEdit({
       if (!attribute || !attributes || !labels) return;
       const words = attributes.words;
       const catalogValue = effectiveAttributes({}, attributes.catalogOf(row.id))[attribute].value;
-      const text = (shown: unknown) =>
-        attributeText(
-          words,
-          attribute,
-          (attribute === "propertySubType" ? (subTypeOf(shown, words) ?? null) : shown) as never,
-        );
+      const text = (value: unknown) => attributeText(words, attribute, value as never);
       const unit = String(row["Listing.unitNumber"] ?? "");
       const now =
         edit.value === null
           ? UNIT_ATTRIBUTE_COPY.backToCatalog(words, attributeText(words, attribute, catalogValue))
           : text(edit.value);
       const what = UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, now);
-      const change = attributeChange(attribute, edit.value, words);
+      const change = attributeChange(attribute, edit.value);
+      // The cells the edit moves, from what the listing holds: a new type takes the floor with it, both ways (row 3i).
+      const moved: readonly FieldKey[] = attribute === "propertySubType" ? [key, FLOOR] : [key];
+      const cellsWith = (changes: Parameters<typeof cellsAfter>[2]): Partial<GridRow> => {
+        const cells = cellsAfter(currentOf(row.id), attributes.catalogOf(row.id), changes);
+        return Object.fromEntries(moved.map((k) => [k, cells[k]])) as Partial<GridRow>;
+      };
       const back = attributeUndo(currentOf(row.id), [attribute]);
-      const before: Partial<GridRow> = { [key]: row[key], [CONFIRMED]: row[CONFIRMED] };
-      const shownNow =
-        edit.value ??
-        (attribute === "propertySubType" && catalogValue !== null
-          ? words.subTypes[catalogValue as keyof typeof words.subTypes]
-          : catalogValue);
+      const putBack = () => patch(row.id, { ...cellsWith({}), [CONFIRMED]: row[CONFIRMED] });
       const at = new Date().toISOString();
-      patch(row.id, { [key]: shownNow, [CONFIRMED]: at });
+      patch(row.id, { ...cellsWith({ [attribute]: edit.value }), [CONFIRMED]: at });
       const outcome = await runDoorChange({
         done: COPY.done(what, true),
         undone: COPY.undone(UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, text(row[key]))),
         write: () => write(row.id, change, at),
         undo: async () => {
           const result = await write(row.id, back, new Date().toISOString());
-          if (result === "saved") patch(row.id, before);
+          if (result === "saved") putBack();
           return result;
         },
         failed: (why) => COPY.saveFailed(what.toLocaleLowerCase("vi"), why),
         undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
       });
-      if (outcome !== "saved" && outcome !== "conflict") patch(row.id, before);
+      if (outcome !== "saved" && outcome !== "conflict") putBack();
     },
     [attrFields, attributes, labels, currentOf, patch, write],
   );
@@ -594,10 +608,15 @@ export function useListingCellEdit({
     async (ids: readonly string[]) => {
       if (!plan || !labels) return;
       const say = pasteWords(labels);
-      const picked = ids.flatMap((id) => {
-        const w = plan.writes.get(id);
-        return w ? [{ id, ...w }] : [];
-      });
+      // In the plan's order, a row's type before its floor; a line whose needed line is unticked is not written.
+      const ticked = new Set(ids);
+      const picked = [...plan.writes].flatMap(([id, w]) =>
+        ticked.has(id) && (w.needs === undefined || ticked.has(w.needs)) ? [{ id, ...w }] : [],
+      );
+      // The five attribute cells of a row, from what the listing holds and the changes still on their way (row 3i): a new
+      // type moves the floor too, on the way in, on a failed write and on undo.
+      const attributesOf = (rowId: string, changes: Parameters<typeof cellsAfter>[2] = {}) =>
+        attributes ? cellsAfter(currentOf(rowId), attributes.catalogOf(rowId), changes) : {};
       const at = new Date().toISOString();
       // Each row's values before the paste, to put back on a failed write and on undo.
       const before = new Map<string, Partial<GridRow>>();
@@ -609,29 +628,44 @@ export function useListingCellEdit({
           [CONFIRMED]: row[CONFIRMED],
         });
       for (const { row, field } of picked)
-        // Every typed cell (a custom value or one of the four details, row 3g; a unit attribute, row 3h) keeps its value
-        // for undo and failure.
-        if (customs.has(field) || attrFields.has(field))
-          before.set(row.id, { ...before.get(row.id), [field]: row[field] });
+        // Every typed cell (a custom value or one of the four details, row 3g) keeps its value for undo and failure; a
+        // unit attribute is drawn again from the listing.
+        if (customs.has(field)) before.set(row.id, { ...before.get(row.id), [field]: row[field] });
       // Row 3h: what each listing held of its own attributes before the paste, so undo puts back value and source.
       const ownBefore = new Map(picked.map(({ row }) => [row.id, { ...currentOf(row.id) }]));
       // How many pasted cells of each row hold a saved value, to know when the row's confirmed time goes back.
       const holding = new Map<string, number>();
       setApplying(true);
+      const coming = new Map<string, Parameters<typeof cellsAfter>[2]>();
+      for (const { row, field, cell } of picked) {
+        const attribute = attrFields.get(field)?.attribute;
+        if (attribute)
+          coming.set(row.id, { ...coming.get(row.id), [attribute]: cell as string | number });
+      }
+      for (const [rowId, changes] of coming)
+        patch(rowId, { ...attributesOf(rowId, changes), [CONFIRMED]: at });
       for (const { row, field, change, cell } of picked)
-        patch(row.id, {
-          ...(change.field === "listPrice"
-            ? { [PRICE]: change.listPrice }
-            : change.field === "standardStatus"
-              ? { [STATUS]: change.standardStatus }
-              : { [field]: cell ?? null }),
-          [CONFIRMED]: at,
-        });
+        if (!attrFields.has(field))
+          patch(row.id, {
+            ...(change.field === "listPrice"
+              ? { [PRICE]: change.listPrice }
+              : change.field === "standardStatus"
+                ? { [STATUS]: change.standardStatus }
+                : { [field]: cell ?? null }),
+            [CONFIRMED]: at,
+          });
       const lines = new Map(plan.changes.map((c) => [c.id, c]));
+      const wentAs = new Map<string, WriteOutcome>();
       const outcomes = await runDoorBatch({
-        writes: picked.map(({ id, row, field, change, undoable }) => ({
+        writes: picked.map(({ id, row, field, change, undoable, needs }) => ({
           what: `${lines.get(id)?.where ?? ""} · ${lines.get(id)?.field ?? ""}`,
-          write: () => write(row.id, change, at),
+          write: async () => {
+            // The write this one stands on did not go through: it fails with it, for the same reason.
+            const before = needs === undefined ? "saved" : (wentAs.get(needs) ?? "fault");
+            const outcome = before === "saved" ? await write(row.id, change, at) : before;
+            wentAs.set(id, outcome);
+            return outcome;
+          },
           undo: undoable
             ? async () => {
                 const was = before.get(row.id) ?? {};
@@ -657,7 +691,7 @@ export function useListingCellEdit({
                   const left = (holding.get(row.id) ?? 1) - 1;
                   holding.set(row.id, left);
                   patch(row.id, {
-                    [field]: was[field],
+                    ...(attrFields.has(field) ? attributesOf(row.id) : { [field]: was[field] }),
                     ...(left === 0 ? { [CONFIRMED]: was[CONFIRMED] } : {}),
                   });
                 }
@@ -681,13 +715,16 @@ export function useListingCellEdit({
         if (outcomes[i] !== "saved") {
           const was = before.get(row.id) ?? {};
           const kept = (holding.get(row.id) ?? 0) > 0;
-          patch(row.id, { [field]: was[field], ...(kept ? {} : { [CONFIRMED]: was[CONFIRMED] }) });
+          patch(row.id, {
+            ...(attrFields.has(field) ? attributesOf(row.id) : { [field]: was[field] }),
+            ...(kept ? {} : { [CONFIRMED]: was[CONFIRMED] }),
+          });
         }
       });
       setApplying(false);
       setPlan(null);
     },
-    [plan, labels, patch, write, changeFor, customs, attrFields, currentOf],
+    [plan, labels, patch, write, changeFor, customs, attrFields, attributes, currentOf],
   );
 
   const blocked = useMemo(() => new Set(noActivate ?? []), [noActivate]);
