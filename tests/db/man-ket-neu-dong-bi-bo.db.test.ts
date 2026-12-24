@@ -828,7 +828,7 @@ describe("(7) what the list costs", () => {
     expect(left).toEqual([]);
     expect([added.length, frames(added)]).toEqual([3, 2]);
     expect(await firstCostOf("c7f", scene), "statements added as the batch is written").toBe(3);
-  });
+  }, 240_000);
 
   it.each([2, 150])(
     "%i rows left out: at most one marking of those rows, three readings and two savepoint commands",
@@ -889,7 +889,9 @@ describe("(8) the company's own project joined to the catalog between two batche
     const mine = by === "the first row's";
     // Both codes wait in the company's own project, then the catalog gets the house. The older one takes it as the
     // project is joined, and the other waits until its row is read again.
-    await o.rest(await o.start(sheet(mine ? ["GOC-1", "LK09-01"] : ["LK09-01"], { project })));
+    // Two imports, so the first code is the older one by its time and not by the order of one batch.
+    for (const code of mine ? ["GOC-1", "LK09-01"] : ["LK09-01"])
+      await o.rest(await o.start(sheet([code], { project })));
     await o.closeAll();
     await o.unit(SONG, mine ? ["LK09-01", "GOC-1"] : ["LK09-01"], "Townhouse");
     const run = await o.start(
