@@ -1,0 +1,207 @@
+// The sentences of the inbox, word for word as the owner approved them (row ZL-2: the state table of the design, held by
+// copy.test.ts). The chat app's name, the roles and the places are labels.
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { LABELS } from "@/generated/labels";
+import { formatDate, formatTime } from "@/lib/format";
+
+import type {
+  ChannelState,
+  EntryView,
+  InboxView,
+  NotSentReason,
+  SendBlock,
+} from "../../conversation";
+import { moment } from "../copy";
+import type { Lookup } from "./use-inbox";
+
+const ZALO = LABELS.LeadSourceSocialZalo.pref;
+const OURS = `${ZALO} của sàn`;
+const PLACE = `${LABELS.Settings.pref} › ${OURS}`;
+const TODAY = LABELS.Today.pref;
+/** Whoever sells or lets the unit, in the word both parties share. */
+const OWNER = LABELS.Seller.alt[0];
+const NOUN = LABELS.Unit.pref.toLocaleLowerCase("vi");
+const FIND = `Tìm trên ${ZALO}`;
+const FOUND_SILENT = `Đã thấy trên ${ZALO}. ${OWNER} nhắn tới ${OURS} thì tin hiện ở đây.`;
+const NOT_CONNECTED = `${LABELS.Company.pref} chưa nối ${ZALO}`;
+const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
+const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
+const OFFLINE = `${OURS} đang mất kết nối.`;
+
+export const INBOX_COPY = {
+  tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
+  search: `Tìm chủ nhà hay mã ${NOUN}`,
+
+  notConnected: NOT_CONNECTED,
+  none: "Chưa có cuộc trò chuyện nào",
+  noneWhy: `${OWNER} của ${NOUN} bạn giữ nhắn tới ${OURS} thì tin hiện ở đây. ${OWNER} đã nhắn mà chưa thấy thì tìm tên họ ở ô trên.`,
+  nothingHere: "Không còn cuộc nào ở đây",
+  nothingHereWhy: `${OWNER} nhắn tới thì cuộc trò chuyện sẽ hiện.`,
+  noMatch: "Không có cuộc nào khớp",
+  noMatchWhy: `Thử tên khác hoặc mã ${NOUN} khác.`,
+  held: `Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «${FIND}».`,
+
+  others: `${OWNER} chưa có cuộc trò chuyện`,
+  find: FIND,
+  finding: "Đang tìm…",
+  foundSilent: FOUND_SILENT,
+  dayFull: DAY_FULL,
+  dayFullTomorrow: "Mai tìm lại rồi nhắn.",
+  noPhone: `${LABELS.Contact.pref} này chưa có số điện thoại để tìm.`,
+
+  sending: "Đang gửi…",
+  delivered: "Đã chuyển",
+  unclear: `Chưa rõ tin đã đi chưa. Xem ${OURS} trên điện thoại trước khi gửi lại.`,
+  resend: "Gửi lại",
+  cannotResend: "Chưa gửi lại được lúc này.",
+  cut: `Tin này dài, ở đây chỉ hiện phần đầu. Mở ${OURS} trên điện thoại để đọc hết.`,
+
+  reply: "Trả lời",
+  message: "Tin nhắn",
+  send: "Gửi",
+  saveNote: "Lưu ghi chú",
+  /** Under the box, while there is nothing else to say. */
+  sentFrom: `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`,
+  enter: "Enter để gửi, Shift+Enter xuống dòng.",
+  insideOnly: "Chỉ người trong sàn đọc được.",
+  cannotSend: "Chưa gửi được lúc này.",
+  blank: "Viết tin trước khi gửi.",
+  blankNote: "Viết ghi chú trước khi lưu.",
+  tooLong: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai tin.",
+  tooLongNote: "Dài quá 2.000 ký tự. Rút bớt hoặc chia làm hai ghi chú.",
+  notStored: "Chưa lưu được. Chữ bạn viết còn nguyên, bạn thử lại.",
+  noLongerMine: NO_LONGER_MINE,
+
+  done: "Xong",
+  reopen: "Mở lại",
+
+  unitsTitle: `${LABELS.Unit.pref} của chủ nhà này`,
+  noPrice: "Chưa có giá",
+  notConfirmed: "Chưa xác nhận",
+  noCode: `Chưa có mã ${NOUN}`,
+} as const;
+
+/** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
+export const placeholder = (pane: "reply" | "note", name: string) =>
+  pane === "note" ? "Ghi cho người trong sàn…" : `Nhắn cho ${name}…`;
+export const openRecord = (code: string) => `Mở hồ sơ ${code || NOUN}`;
+export const phoneTurn = (phones: number, turn: number) =>
+  `Có ${phones} số, sẽ tìm bằng số thứ ${turn}.`;
+
+/** The first unit, then how many more: two codes never fit in a row of the list. */
+export function unitsLine(units: string[]): string {
+  const [first, ...more] = units;
+  if (!first) return INBOX_COPY.noCode;
+  return more.length === 0 ? first : `${first} +${more.length} ${NOUN}`;
+}
+
+const DAY_MS = 86_400_000;
+export function dayName(at: string, now: Date): string {
+  const day = formatDate(at);
+  if (day === formatDate(now)) return TODAY;
+  return day === formatDate(new Date(now.getTime() - DAY_MS)) ? "Hôm qua" : day;
+}
+
+/** The hour today, the day before that; the year only when it is another one. */
+export function rowTime(at: string, now: Date): string {
+  const day = dayName(at, now);
+  if (day === TODAY) return formatTime(at);
+  const year = formatDate(now).slice(-5);
+  return day.endsWith(year) ? day.slice(0, -5) : day;
+}
+
+/** How long ago a unit was confirmed with its owner. */
+export function daysAgo(days: number | null): string {
+  if (days === null) return INBOX_COPY.notConfirmed;
+  if (days === 0) return TODAY.toLocaleLowerCase("vi");
+  return days === 1 ? "hôm qua" : `${days} ngày trước`;
+}
+
+type Body = Extract<EntryView, { kind: "in" }>["body"];
+const NOT_TEXT: Record<Exclude<Body, "text">, string> = {
+  photo: `${OWNER} gửi ảnh.`,
+  file: `${OWNER} gửi tệp.`,
+  voice: `${OWNER} gửi tin thoại.`,
+  sticker: `${OWNER} gửi nhãn dán.`,
+  other: `${OWNER} gửi một nội dung không hiện được ở đây.`,
+  unreadable: "Có một tin không đọc được.",
+};
+/** What stands where a message has no words to show. */
+export const bodySentence = (body: Exclude<Body, "text">) => NOT_TEXT[body];
+/** Where the rest of such a message is; a sticker has nothing more to see. */
+export const seeOnPhone = (body: Exclude<Body, "text">) =>
+  body === "sticker" ? "" : `Mở ${OURS} trên điện thoại để xem.`;
+
+export function entryLine(entry: EntryView): string {
+  if (entry.kind === "out") return `${LABELS.Company.pref}: ${entry.text}`;
+  if (entry.kind === "in" && entry.body !== "text") return bodySentence(entry.body);
+  return entry.text ?? "";
+}
+
+const NOT_SENT: Record<NotSentReason, string> = {
+  refused: `${ZALO} từ chối tin này.`,
+  offline: OFFLINE,
+  waited: "Các tin trước chưa gửi xong.",
+  "not-allowed": NO_LONGER_MINE,
+  "wrong-account": `${LABELS.Company.pref} đã đổi số ${ZALO}.`,
+};
+export const notSentSentence = (why: NotSentReason | undefined) =>
+  why ? `Chưa đi: ${NOT_SENT[why]}` : "Chưa đi.";
+
+/** Who can put it right: every admin by name, or the role alone when the brokerage has none. */
+const askAdmin = ({ admins = [] }: ChannelState, what: string) =>
+  `Nhờ ${[LABELS.CompanyAdmin.pref, admins.join(" hoặc ")].filter(Boolean).join(" ")} ${what} ở ${PLACE}.`;
+export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel, "nối");
+const expired = (channel: ChannelState) =>
+  `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
+
+/** Why nothing can be sent in a conversation. */
+export function blockSentence(block: SendBlock, channel: ChannelState, now: Date): string | null {
+  switch (block) {
+    case null:
+      return null;
+    case "lost":
+      return `${OURS} mất kết nối${channel.since ? ` từ ${moment(channel.since, now)}` : ""}, đang tự nối lại. Chữ bạn viết còn nguyên, nối xong thì gửi được.`;
+    case "expired":
+      return expired(channel);
+    case "not-connected":
+      return `${NOT_CONNECTED}. ${notConnectedSentence(channel)}`;
+    case "number-changed":
+      return `Số của chủ nhà đã đổi. Tìm lại trên ${ZALO} trước khi nhắn.`;
+    case "old-account":
+      return `Cuộc này thuộc số ${ZALO} trước của sàn.`;
+    case "never-wrote":
+      return FOUND_SILENT;
+  }
+}
+
+/** Why nobody can be looked up now; it stands where every button would be. */
+export function noFindSentence(channel: ChannelState, dayHasRoom: boolean): string | null {
+  switch (channel.state) {
+    case "lost":
+      return `Chưa tìm được: ${OFFLINE}`;
+    case "expired":
+      return `Chưa tìm được: ${expired(channel)}`;
+    case "not-connected":
+      return `Chưa tìm được: ${NOT_CONNECTED}.`;
+    case "connected":
+      return dayHasRoom ? null : DAY_FULL;
+  }
+}
+
+const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
+  refused: `Chưa tìm được: ${ZALO} từ chối lần tìm này.`,
+  offline: `Chưa tìm được: ${OFFLINE}`,
+  waited: "Chưa tìm được: Các việc trước chưa xong.",
+  unclear: `Chưa tìm được: ${ZALO} không trả lời.`,
+  "not-found": `Số này không có ${ZALO}, hoặc người ấy chặn tìm bằng số.`,
+  attached: `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,
+  "day-full": DAY_FULL,
+  forbidden: NO_LONGER_MINE,
+  "signed-out": `${FRAME_COPY.sessionExpired.title}. Bạn đăng nhập lại rồi tìm.`,
+  error: "Chưa tìm được. Bạn thử lại.",
+};
+export const lookupSentence = (end: Lookup) => (end === "found" ? null : LOOKUP[end]);
+
+export const gapSentence = ({ from, to }: NonNullable<InboxView["gap"]>, now: Date) =>
+  `${OURS} mất kết nối từ ${moment(from, now)} tới ${moment(to, now)}, có thể thiếu tin.`;

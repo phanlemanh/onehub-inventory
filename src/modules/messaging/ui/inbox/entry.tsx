@@ -1,0 +1,144 @@
+"use client";
+
+// One entry of a conversation (row ZL-2). What the owner wrote is shown as text and nothing else: no markup, no link.
+import { CircleAlertIcon, LockIcon, RotateCcwIcon, StickyNoteIcon } from "lucide-react";
+import { useRef, useState } from "react";
+
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
+import { Button } from "@/components/ui/button";
+import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/ui/message";
+import { Spinner } from "@/components/ui/spinner";
+import { LABELS } from "@/generated/labels";
+import { formatTime } from "@/lib/format";
+
+import type { EntryView } from "../../conversation";
+import { bodySentence, INBOX_COPY, notSentSentence, seeOnPhone } from "./copy";
+
+const LOOK = { in: "outline", out: "tinted", note: "outline" } as const;
+
+export function Entry({
+  entry,
+  locked,
+  resent,
+  onResend,
+}: {
+  entry: EntryView;
+  /** Nothing can be sent in this conversation now. */
+  locked: boolean;
+  /** This message was already sent again from here. */
+  resent: boolean;
+  onResend: (text: string) => Promise<unknown>;
+}) {
+  const side = entry.kind === "in" ? "start" : "end";
+  const failed =
+    entry.kind === "out" && (entry.delivery === "not-sent" || entry.delivery === "unclear");
+  return (
+    <Message align={side} data-kind={entry.kind}>
+      <MessageContent>
+        {entry.kind === "in" ? null : (
+          <MessageHeader>
+            <span className="flex min-w-0 items-center gap-1.5">
+              {entry.kind === "note" ? (
+                <>
+                  <StickyNoteIcon className="size-3.5 shrink-0" aria-hidden />
+                  <span className="shrink-0">{LABELS.InternalNote.pref} ·</span>
+                </>
+              ) : null}
+              <span className="truncate" title={entry.author}>
+                {entry.author}
+              </span>
+            </span>
+          </MessageHeader>
+        )}
+        <Bubble
+          align={side}
+          variant={
+            entry.kind === "out" && entry.delivery === "not-sent" ? "destructive" : LOOK[entry.kind]
+          }
+        >
+          <BubbleContent>
+            <Words entry={entry} />
+          </BubbleContent>
+        </Bubble>
+        <MessageFooter>
+          <span className="flex items-center gap-1 tabular-nums">
+            {formatTime(entry.kind === "in" ? entry.wroteAt : entry.at)}
+            {entry.kind === "out" && entry.delivery === "sending" ? (
+              <>
+                <Spinner role="presentation" aria-hidden />
+                {INBOX_COPY.sending}
+              </>
+            ) : null}
+            {entry.kind === "out" && entry.delivery === "delivered"
+              ? ` · ${INBOX_COPY.delivered}`
+              : null}
+          </span>
+        </MessageFooter>
+        {failed ? (
+          <div className="flex max-w-5/6 flex-wrap items-center justify-end gap-2 px-3 text-xs">
+            <span className="flex items-start gap-1 text-destructive">
+              <CircleAlertIcon className="mt-px size-3.5 shrink-0" aria-hidden />
+              {entry.delivery === "unclear" ? INBOX_COPY.unclear : notSentSentence(entry.why)}
+            </span>
+            {resent ? null : <Resend locked={locked} onPress={() => onResend(entry.text)} />}
+          </div>
+        ) : null}
+      </MessageContent>
+    </Message>
+  );
+}
+
+function Words({ entry }: { entry: EntryView }) {
+  if (entry.kind === "in" && entry.body !== "text")
+    return (
+      <span className="text-muted-foreground">
+        {[bodySentence(entry.body), seeOnPhone(entry.body)].filter(Boolean).join(" ")}
+      </span>
+    );
+  return (
+    <>
+      <span className="whitespace-pre-wrap">{entry.text}</span>
+      {entry.kind === "in" && entry.cut ? (
+        <span className="mt-1 block text-xs text-muted-foreground">{INBOX_COPY.cut}</span>
+      ) : null}
+    </>
+  );
+}
+
+function Resend({ locked, onPress }: { locked: boolean; onPress: () => Promise<unknown> }) {
+  const pressed = useRef(false);
+  const [busy, setBusy] = useState(false);
+  if (locked)
+    return (
+      <span className="flex items-center gap-1 text-muted-foreground">
+        <LockIcon className="size-3.5 shrink-0" aria-hidden />
+        {INBOX_COPY.cannotResend}
+      </span>
+    );
+  const press = async () => {
+    if (pressed.current) return;
+    pressed.current = true;
+    setBusy(true);
+    try {
+      await onPress();
+    } finally {
+      pressed.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <TouchTarget phoneOnly>
+      <Button
+        size="xs"
+        variant="outline"
+        disabled={busy}
+        focusableWhenDisabled
+        onClick={() => void press()}
+      >
+        <RotateCcwIcon aria-hidden />
+        {INBOX_COPY.resend}
+      </Button>
+    </TouchTarget>
+  );
+}
