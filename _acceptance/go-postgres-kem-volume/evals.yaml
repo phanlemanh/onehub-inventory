@@ -1,0 +1,46 @@
+schema_version: 1
+feature_slug: go-postgres-kem-volume
+# E1, E2, E3 cần Docker và ảnh postgres:16. Chúng chỉ tạo và gỡ container, ổ mang tên go-vol-<pid> của chính lượt chạy.
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E1
+    paths: ["mk/db.mk", "db/scripts/ci-db-chia-phan.sh", "db/scripts/ci-thu.sh", "tests/db/rieng-cum.ts", "tools/deploy/thu-ban-dung.sh", "tests/support/lenh-go-container.ts", "_acceptance/go-postgres-kem-volume/rang/**"]
+    expected: "exit 0; đọc lệnh gỡ từ mã, chạy từng lệnh trên một container postgres:16 thật có đúng một ổ ẩn danh; in cho mỗi chỗ một dòng '<tệp>:<dòng> container mất, ổ mất' và 'go-vol: <n>/<n> chỗ gỡ luôn ổ, đủ sáu chỗ của hồ sơ'. Thiếu một trong sáu chỗ, container không có đúng một ổ, hay lệnh docker lỗi thì thoát 1. Lệnh còn biến lạ hay đích khác tên container của lượt thì thoát 1 trước khi gọi docker; chiều đỏ của chốt này dùng docker giả và đếm 0 lần gọi, thông điệp 'HONG: đích lạ'. Chiều đỏ trên cùng cách dựng: mã của main 6173efabe in 'go-vol: main để lại 6/6 ổ'; thiếu commit ấy thì thoát 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E2
+    paths: ["mk/db.mk", "Makefile", "_acceptance/go-postgres-kem-volume/rang/**"]
+    expected: "exit 0; make db-up và make db-down thật trên dãy go-vol-<pid> và một cổng trống; tên ổ lấy từ docker inspect lúc container đang chạy; in 'db-down: ổ <12 ký tự> mất'. Chiều đỏ: cùng hai lệnh với bản sao mk/db.mk hiện tại chỉ bỏ '-v' ở db-down in 'bỏ -v: ổ <12 ký tự> còn', rồi phép đo gỡ đúng ổ ấy. Không đọc được tên ổ, hay db-up hỏng ở một trong hai chiều, thì thoát 1 với thông điệp riêng, không tính là ổ còn"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E3
+    paths: ["mk/db.mk", "Makefile", "_acceptance/go-postgres-kem-volume/rang/**"]
+    expected: "exit 0; container của dãy go-vol-<pid> gắn một ổ ẩn danh và một ổ có tên chứa một tệp dấu; sau make db-down in 'ổ ẩn danh mất' và 'ổ có tên còn, dấu khớp' (đọc lại tệp dấu qua một container khác). Chiều đỏ: cùng phép kiểm chạy sau khi ổ có tên của một lượt riêng bị xoá thì báo 'HONG: ổ có tên không còn'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: test
+    cmd: npx vitest run tests/go-postgres-kem-volume.test.ts --coverage.enabled=false --reporter=verbose
+    paths: ["mk/**", "Makefile", "db/**", "tools/**", "tests/**", "src/**", "services/**", ".github/**", "package.json"]
+    expected: "exit 0; cây thật, không tệp nào được miễn: 0 chỗ thiếu -v và tập tìm được chứa đủ sáu chỗ của AC-1 theo tên tệp. Mẫu của bài được ghép chữ lúc chạy. Chiều đỏ trong cùng bài, mỗi ca ghim '<tệp>:<dòng> docker rm thiếu -v': từng chỗ trong sáu chỗ bị bỏ -v (sáu ca), 'docker container rm -f', cờ gộp '-f' ở sau tên, lệnh shell xuống dòng bằng dấu chéo ngược, danh sách đối số Node trên nhiều dòng, và một tệp lạ dưới tests/. Mất một trong sáu chỗ thì đỏ và nêu tên chỗ ấy. Chiều xanh: chỗ thứ bảy viết đúng, '-fv', '-vf', '--volumes', '-v -f'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E5
+    criterion: AC-5
+    executor: test
+    cmd: npx vitest run tests/ci-db-chia-phan.test.ts --coverage.enabled=false --reporter=verbose
+    paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", ".github/workflows/ci.yml"]
+    expected: "exit 0; mọi ca xanh. Có một ca mới: bản sao của script dùng lại 'docker rm -f' bị checkContainer bắt với '1Z-3 HONG: container left (last docker call: rm -f onehub-inventory-db-t-bai)'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E6
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E6
+    paths: ["mk/db.mk", "db/scripts/ci-db-chia-phan.sh", "db/scripts/ci-thu.sh", "tests/db/rieng-cum.ts", "tools/deploy/thu-ban-dung.sh", "tests/ci-db-chia-phan.test.ts", "_acceptance/go-postgres-kem-volume/rang/**"]
+    expected: "exit 0; đọc các commit mã của hồ sơ ghi ở rang/commit-ma.txt (mỗi commit phải là tổ tiên của HEAD, tệp rỗng thì thoát 1), soi diff của từng commit với cha nó, nên hàng sau sửa cùng tệp không làm đỏ oan. Khi các commit ấy chưa vào nhánh chính, mọi commit thường của nhánh chạm tệp ngoài _acceptance/ và wiki/ phải có trong danh sách, thiếu thì đỏ và in sha; commit gộp không được có phần sửa tay ở sáu tệp của hồ sơ. Năm tệp mã: mỗi dòng thêm, bỏ '-v' đi, bằng đúng dòng bị bớt; đúng sáu cặp dòng. tests/ci-db-chia-phan.test.ts: số it( và expect( không giảm. Không dòng thêm nào ngoài _acceptance/ có 'docker volume rm' hay 'docker volume prune'. In 'diff: 6 cặp dòng, chỉ thêm -v'. Chiều đỏ qua git diff thật trên bản sao: dòng thứ bảy, dòng đổi thêm chữ khác, một expect bị bỏ, một lệnh docker volume prune, một commit không khai, một commit gộp có sửa tay; mỗi ca ghim thông điệp"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
