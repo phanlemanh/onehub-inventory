@@ -2870,7 +2870,7 @@
         "db/**",
         "ontology/**"
       ],
-      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ"
+      "ghi_chu": "Hàng này mở mục chờ ZH5 («Đầu khách đọc và trả lời khách của mình trong Hộp thư», mã GC2) trước điều kiện cũ của mục ấy («ZL-8 dùng thật»): chủ kho duyệt ngày 2026-12-24 cùng phạm vi của hàng. Mục ZH5 vì vậy rời danh sách chờ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b. Hàng này chạy song song với ZL-6 và ZL-7, không chờ hai hàng ấy"
     },
     {
       "ma": "ZL-8",
@@ -2896,7 +2896,7 @@
         "src/modules/sharing/**",
         "src/modules/contacts/**"
       ],
-      "ghi_chu": "Ngày 24/12 tách ba phần, chủ kho nhận ở Cổng Phạm vi của ZL-8a: kết bạn và nhắn tin với khách (ZL-8a), gửi chữ (hàng này), kèm ảnh (ZL-8b). Câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt). Câu «khách trả lời số của sàn thì ai thấy» đã có trong phạm vi ZL-8a (AC-6): khách đã được tìm trên Zalo thì Đầu khách phụ trách đọc, chưa tìm thì vào «Chưa giao» của Trưởng nhóm. Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ"
+      "ghi_chu": "Ngày 24/12 tách ba phần, chủ kho nhận ở Cổng Phạm vi của ZL-8a: kết bạn và nhắn tin với khách (ZL-8a), gửi chữ (hàng này), kèm ảnh (ZL-8b). Câu để ở Cổng Phạm vi của hàng: ngưỡng số căn kèm ảnh (mẫu dùng 10, chưa duyệt). Câu «khách trả lời số của sàn thì ai thấy» đã có trong phạm vi ZL-8a (AC-6): khách đã được tìm trên Zalo thì Đầu khách phụ trách đọc, chưa tìm thì vào «Chưa giao» của Trưởng nhóm. Từ 2026-12-11 hàng này nhận hai việc của hàng 18 đã rời lộ trình (mã giữ ở mục chờ H15 của đợt mvp-dot-1 cho bảng phủ): K5 lưu khách (khách lưu là Liên hệ, xem và sửa trên màn Liên hệ của hàng 13a) và K6 «Đã gửi đọc dữ liệu thật»; nửa «lượt mở» của K6 bỏ vì không còn link để mở, «tắt link» cũng bỏ. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
       "ma": "ZL-8b",
@@ -2921,7 +2921,7 @@
         "services/zalo/**",
         "db/**"
       ],
-      "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn"
+      "ghi_chu": "Cần trước khi soạn phạm vi: một lần đo trên Zalo thử, khoảng 10 phút, chủ kho và MacBook làm: số ảnh, dung lượng, dạng ảnh, nhịp gửi, và trả lời của Zalo khi người nhận huỷ kết bạn. Chủ kho ngày 2026-12-25 chọn «Chia theo đề xuất»: Cụm MacStudio làm ZL-8a, ZL-8 và ZL-8b"
     },
     {
       "ma": "NT-A",
