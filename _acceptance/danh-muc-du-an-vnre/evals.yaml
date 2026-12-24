@@ -73,7 +73,7 @@ evals:
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E7
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/modules/catalog/**", "db/migrations/**", "tests/e2e-db/danh-muc-du-an-vnre*"]
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/modules/catalog/**", "db/migrations/**", "src/components/candidate/form-dialog.tsx", "src/components/candidate/data-region.tsx", "tests/e2e-db/danh-muc-du-an-vnre*"]
     expected: "exit 0; e2e «AC-4 · pick a VNRE project» ở 360 và 1440, sau một lần nạp từ máy chủ giả rồi tắt máy chủ ấy: ở bản nháp, hồ sơ và hộp «Gán dự án», gõ tên sai dấu → dòng có phường, chọn, lưu, tải lại → hồ sơ và Bảng hàng hiện đúng dự án; hai dự án [MAU] trùng tên → hai dòng khác chữ, chọn dòng thứ hai thì căn mang đúng mã thứ hai. E2e «AC-4 · the words that tell two projects apart are whole» trên ma trận viết trước, tên ngắn và dài × phường, chủ đầu tư, số toà, mã VNRE × 360, 414, 768, 1024, 1440 (danh sách ở 768 đo ở toàn màn hình, màn nạp tệp đo từ 768 vì điện thoại không mở tệp): ở danh sách đã nối, hộp nối, lời báo sau khi nối, hồ sơ, hộp «Gán dự án», màn nạp tệp, ô Dự án và ô tìm của bản nháp, hai dự án trùng tên đọc ra khác nhau và không chữ nào bị cắt, bị ô bao quanh che hay bị cột ghim đè; hộp gỡ không cắt tên dự án của sàn. Quét nguồn `src/`: không chỗ nào gọi địa chỉ VNRE hay đọc khoá. Chiều đỏ: ô gọi VNRE → đỏ với 'the project field needs VNRE'; lấy dòng đầu khi trùng tên → đỏ với 'picked the other project of that name'; ô của danh sách không cho chữ xuống dòng → đỏ với 'what a project is linked to is cut'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -97,7 +97,7 @@ evals:
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E9
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/company-config/**", "src/app/**", "db/migrations/**", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
+    paths: ["src/modules/company-config/**", "src/app/**", "db/migrations/**", "src/components/candidate/form-dialog.tsx", "src/components/candidate/data-region.tsx", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
     expected: "exit 0; e2e «AC-5 AC-7 · link and take back» ở 360 và 1440: Cài đặt → Dự án chờ khớp có dòng [MAU] kèm số căn và «Có trong danh mục»; mở hộp → câu nói 3 căn sẽ chuyển, chưa dự án nào được chọn, bấm lưu ngay → câu lỗi ở ô, 0 lời ghi; chọn, lưu → câu kết quả đúng số, tải lại → dòng ghi dự án đã nối, Bảng hàng hiện dự án danh mục ở cả 3 căn; gõ tên cũ ở Thêm căn trên Bảng hàng → dòng gợi ý có cả tên cũ, thêm căn thứ tư bằng dòng ấy; gỡ → hộp hỏi lại nói lần chào vào thẳng căn danh mục ở nguyên, xác nhận → đủ 4 căn về tên cũ sau khi tải lại; lưu trả 500 → hộp giữ lựa chọn và nói hỏng. Chiều đỏ: chọn sẵn dự án trùng tên → đỏ với 'a project was chosen for the person'; màn gửi khoá danh mục thay mã dự án của sàn → đỏ với 'the unit added by the old name stayed behind'; đếm sai → đỏ với 'the dialog said <n> units, moved <m>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
@@ -194,7 +194,7 @@ evals:
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E17
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/company-config/**", "src/app/**", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
+    paths: ["src/modules/company-config/**", "src/app/**", "src/components/candidate/form-dialog.tsx", "src/components/candidate/data-region.tsx", "tests/e2e-db/danh-muc-du-an-vnre.spec.ts"]
     expected: "exit 0; e2e «AC-9 · keyboard, axe and widths»: chỉ bằng bàn phím mở phần mới, nối và gỡ; Đầu khách đọc được danh sách, không có nút nối lẫn gỡ; axe không lỗi nặng, không cuộn ngang ở 360, 414, 1024 và 1440, sáng và tối. Chiều đỏ: bỏ cổng quyền của nút → đỏ với 'a link button for a role without the right'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 

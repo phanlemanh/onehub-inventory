@@ -146,7 +146,18 @@ Quét hình thái trên năm trục.
   - Thẻ, dòng 1: Sau khi chọn, ô Dự án chỉ còn tên, nên không soát lại được đã chọn dự án nào trong hai dự án trùng tên; hộp gỡ nối cũng chỉ nêu tên dự án của sàn.
   - Thẻ, dòng 4: Hai dự án trùng tên dùng chung một mục ở cây vị trí, bộ lọc và nhóm; cây bỏ trống phân khu khi hai dự án danh mục trùng tên đứng ở hai phân khu khác nhau. Bộ lọc đã lưu theo tên dự án sẽ rỗng sau khi nối hoặc gỡ.
   - Thẻ, dòng 5: VNRE đổi tên dự án thì tên trên trang khách của mọi sàn đổi ở lần đưa bản kế tiếp, không có bước người xem lại.
-  - Thẻ, dòng 6: Phép đo E10 của DT-6 đỏ nếu chạy lại sau khi hàng này vào nhánh chính, vì chứng cũ của nó hết hạn.
+  - Thẻ, dòng 6: Phép đo E10 của DT-6 đỏ nếu chạy lại sau khi hàng này vào nhánh chính, vì chứng cũ của nó hết hạn. Hàng làm lại chứng ấy: `chung-pha-do-dt6-lam-lai`.
+
+- Mã đổi sau chữ ký, ngày 24/12 (CI đỏ thật ở hai chỗ mà máy Mac không lộ; chữ ký giữ, ghim lại làn máy):
+  - Khung hộp thoại chừa chỗ cho nút đóng: tiêu đề «Gỡ nối …?» từng chạy xuống dưới nút ở máy có chữ rộng hơn. Mọi hộp dùng chung khuôn này đổi theo.
+  - Cột nút của danh sách dự án sàn tự tạo hẹp đi một chữ số: ở khung 1024, lưới từng rộng quá chỗ và mọc thanh cuộn ngang.
+  - Bốn ảnh `hoi-go-*` trong gói bằng chứng chụp trước bản sửa, nên chỗ ngắt dòng của tiêu đề có thể khác bản đang chạy.
+  - Tên dự án viết liền, không dấu cách nào, từ 45 chữ (khổ 360 và 414) hay 60 chữ (mọi khổ) thì tràn ra ngoài hộp «Gỡ nối».
+    Ở 120 chữ, mức tối đa, chuột không bấm được «Thôi» và «Gỡ nối»; chỉ nút × còn bấm được.
+    Có từ trước hàng này; tám hộp khác cùng khuôn, chưa đo. Cách sửa đã thử trên trang tĩnh với 432 ca: thêm lớp `wrap-anywhere` vào thẻ bọc phần đầu của `form-dialog.tsx`. Để sau 25/12.
+  - Dự án đã nối mà tên trong danh mục dài 22–32 ký tự thì ở khung 1024 danh sách cuộn ngang bên trong, kể cả trên máy Mac (658–747 px trong chỗ 653). Cột nút ghim ở cuối nên vẫn thấy; bản trước còn rộng hơn 9 px.
+  - Trên máy vẽ chữ rộng như CI, từ 10 dự án trở lên danh sách ở khung 1024 lại rộng 655 px và cuộn ngang bên trong; máy Mac vẫn vừa.
+  - E17 chỉ đo cuộn ngang của cả trang, không đo cuộn ngang bên trong danh sách.
 
 ### Nếu chọn khác khuyến nghị
 
