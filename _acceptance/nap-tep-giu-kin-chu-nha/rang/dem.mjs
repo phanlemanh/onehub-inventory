@@ -1,0 +1,85 @@
+// Runs one measure of the record and counts its cases by name. vitest ends with exit 0 when a name filter meets no case,
+// so a renamed, skipped or missing case is only seen by counting: exit 1 unless exactly the declared number of cases
+// whose title starts with «E<n> · » passed, and none of them failed or was skipped.
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+
+const RULE = "tests/nap-tep-giu-kin-chu-nha.test.ts";
+const SCREEN = "tests/nap-tep-giu-kin-chu-nha-man.test.tsx";
+const STORE = "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts";
+/** `old`: files of earlier rows that must pass whole and that this branch does not edit, each with its least number of cases. */
+const MEASURES = {
+  E1: { file: RULE, cases: 4 },
+  E2: { file: RULE, cases: 3 },
+  E3: { file: RULE, cases: 2 },
+  E4: {
+    file: RULE,
+    cases: 4,
+    old: { "tests/nhap-excel-ghep-cot.test.ts": 10, "tests/nhap-tep-ghep-cot-dap-an.test.ts": 3 },
+  },
+  E5: { file: RULE, cases: 3 },
+  E6: { file: STORE, cases: 3, config: "vitest.db.config.ts" },
+  E7: { file: STORE, cases: 2, config: "vitest.db.config.ts" },
+  E8: { file: SCREEN, cases: 5 },
+  E9: { file: RULE, cases: 4, old: { "tests/nap-tep-ai-ro-ri.test.ts": 8 } },
+};
+
+const id = process.argv[2];
+const measure = Object.hasOwn(MEASURES, id ?? "") ? MEASURES[id] : undefined;
+if (!measure) {
+  console.error(`usage: chay.sh ${Object.keys(MEASURES).join("|")}`);
+  process.exit(2);
+}
+
+const OUT = ".acceptance-runs/nap-tep-giu-kin-chu-nha";
+mkdirSync(OUT, { recursive: true });
+
+/** One vitest run; every case it knows with its state, and the run's own exit code. */
+function run(files, extra) {
+  const report = `${OUT}/${id}-${process.pid}.json`;
+  rmSync(report, { force: true });
+  const args = ["vitest", "run", ...files, ...extra, "--coverage.enabled=false", "--maxWorkers=1"];
+  const { status } = spawnSync(
+    "npx",
+    [...args, "--reporter=default", "--reporter=json", `--outputFile.json=${report}`],
+    { stdio: "inherit" },
+  );
+  const cases = JSON.parse(readFileSync(report, "utf8")).testResults.flatMap((f) =>
+    f.assertionResults.map((a) => ({ file: f.name, title: a.title, state: a.status })),
+  );
+  rmSync(report, { force: true });
+  return { status, cases };
+}
+
+const wrong = [];
+const mine = run(
+  [measure.file],
+  ["-t", `${id} · `, ...(measure.config ? ["-c", measure.config] : [])],
+);
+const named = mine.cases.filter((c) => c.title.startsWith(`${id} · `));
+const passed = named.filter((c) => c.state === "passed").length;
+if (mine.status !== 0) wrong.push(`vitest exited ${mine.status}`);
+if (passed !== measure.cases || named.length !== measure.cases)
+  wrong.push(`${passed} of ${named.length} cases named «${id} · » passed, ${measure.cases} declared`);
+console.log(`${id}: ${passed}/${measure.cases} new cases passed`);
+
+if (measure.old) {
+  const files = Object.keys(measure.old);
+  const old = run(files, []);
+  if (old.status !== 0) wrong.push(`vitest exited ${old.status} on the earlier files`);
+  for (const file of files) {
+    const all = old.cases.filter((c) => c.file.endsWith(`/${file}`));
+    const ok = all.filter((c) => c.state === "passed").length;
+    if (ok !== all.length || ok < measure.old[file])
+      wrong.push(`${file}: ${ok} of ${all.length} passed, at least ${measure.old[file]} declared`);
+    console.log(`${id}: ${ok}/${all.length} earlier cases passed in ${file}`);
+  }
+  const base = execFileSync("git", ["merge-base", "HEAD", "origin/main"], { encoding: "utf8" });
+  const edited = execFileSync("git", ["diff", "--name-only", base.trim(), "--", ...files], {
+    encoding: "utf8",
+  }).trim();
+  if (edited) wrong.push(`earlier test files edited: ${edited.split("\n").join(", ")}`);
+}
+
+for (const line of wrong) console.error(`${id} RED: ${line}`);
+process.exit(wrong.length > 0 ? 1 : 0);
