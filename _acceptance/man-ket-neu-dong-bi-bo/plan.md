@@ -13,6 +13,16 @@ tin và vì sao. Màn cộng dồn qua các lô rồi vẽ một danh sách, dù
 **Mã đã đọc:** `729321e87` (mã cuối của `can-moi-nap-tu-khop`). Trước Việc 1: hai hàng `gia-so-tran-dung-don-vi` và `can-moi-nap-tu-khop` đã vào
 main, gộp main vào nhánh, đo đường nền ở đúng commit ấy, và đọc lại các chỗ ghi **đọc lại** dưới đây.
 
+**Soát lại 24/12** với `cea816965` (A), `42ebdf275` (U), `691621812` (DT-11) và `e50fe7fd4` (#429), ghép thử cả bốn cùng nhánh này: không xung đột,
+không việc nào đổi.
+
+- U: từ `729321e87` không đổi mã sản phẩm; chỉ thêm bài và hồ sơ.
+- A: màn Nạp tệp chỉ thêm dòng ở bước Xem trước (giá đọc được, số ô nhân 1.000); màn kết và `ApplyBatches` y nguyên. Cách đọc giá mới (`priceDoubt`)
+  được ghim trên cột lúc mở lần nạp, nên để trống các dòng khác ở bước 5 của `leftOutOf` không làm đổi nó.
+- DT-11: `form-dialog.tsx` bọc phần tiêu đề để chữ không chạm dấu ×; nút «Thôi» y nguyên, Việc 2 vẫn sửa đúng một chỗ. Ảnh hộp dán chụp sau khi
+  DT-11 vào main.
+- #429: `make db-down` xoá luôn volume của Postgres; lệnh dựng không đổi.
+
 ## Luật chung
 
 - Không sửa `store.ts`, `table.ts`, `mark.ts`. Không thêm tệp nào trong `src/modules/imports/ui/`.
