@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 84dee076c7aab44cc233f9909c4134fac4a790f6
+verified_commit: 2b2cd01a5e812ea90ad55d96b9340d5bdaece12e
 human_signoff:
 ---
 
@@ -139,3 +139,7 @@ Round 1: cả sáu eval và ba lệnh suite qua; REJECT, `failed_evals` rỗng. 
 Round 2: cả sáu eval và ba lệnh suite qua; REJECT, `failed_evals` rỗng. Còn hai mục trong hợp đồng ở AC-4, cùng một lỗi: chữ để ngoài bảng kèm dấu («?», «+», «=», «~») không được nhận ra, nên ô vẫn bị ghi mà không hỏi. Trả về bước làm.
 
 Round 3: cả sáu eval và ba lệnh suite qua; không còn mục trong hợp đồng. Verdict PASS. Mục ngoài hợp đồng ghi ở review-findings.md.
+
+### Re-pin lần 1 — 2026-12-24, do ghép main có DT-6 và NT-H; danh sách lỗi công thức của bài kiểm từ 7 lên 19 chữ
+run_id: repin-20261224T031041Z-31018
+sha: 2b2cd01a5e812ea90ad55d96b9340d5bdaece12e · suites: 3 lệnh exit 0 · evals: 6/6 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-ai-gia-tri/do/so-ca-goc.json)
