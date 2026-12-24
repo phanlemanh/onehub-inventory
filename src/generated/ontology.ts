@@ -464,7 +464,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). When the file wrote the status in other words than the status the listing took, it also carries those words (`statusWritten`): the one free text of the history, left out as the rule status-text-to-history of ImportRun says (decision 0100). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;
