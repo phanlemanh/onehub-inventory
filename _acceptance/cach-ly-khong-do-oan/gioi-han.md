@@ -17,10 +17,11 @@
 
 - Không phép nào trong E1 tới E10 có đối chứng mã cũ của kit (`evidence-report.md` ghi cả mười là `n-a`). Chiều đỏ của mỗi phép nằm trong chính phép ấy.
 - E1, chiều đỏ: chắc chắn với bộ đệm ống mặc định 64 KiB, tức máy Linux trang nhớ 4 KiB như CI của GitHub. Máy có bộ đệm từ 256 KiB thì chiều đỏ có lúc không đỏ (phiên soát đo 11 trên 600 lượt). Bộ chạy đã sửa không bị ảnh hưởng. Phiên soát còn ghi một lần hụt trong 300 ở một lượt thử viết khác dạng, chưa giải thích được; lệnh của lượt ấy có lỗi, và chạy lại gần dạng ấy 6.000 lần thì không hụt lần nào.
-- E10 không đòi hai ca có hạn giờ phải đạt, và không ghi mã thoát của vitest. Lượt chấm vòng 3 trên Mac Studio (24/12, 23:53:54 tới 00:03:14) có 27 trên 27 ca đạt, 200 lần sao không lần nào bị từ chối; ca đối chứng 62,9 giây (trần 150), ca hai lượt cùng lúc 75,1 giây (trần 240). Vòng 1 dưới tải nặng hơn là 91,1 và 90,2 giây. Mức tải lúc xảy ra ca 309,9 giây không dựng lại được y hệt.
+- E10 không đòi hai ca có hạn giờ phải đạt, và không ghi mã thoát của vitest. Lượt chấm vòng 3 trên Mac Studio (24/12, 23:53:54 tới 00:03:14) có 27 trên 27 ca đạt, 200 lần sao không lần nào bị từ chối; ca đối chứng 62,9 giây (trần 150), ca hai lượt cùng lúc 75,1 giây (trần 240). Ở lượt ấy máy chưa quá tải: tải một phút cao nhất 14,5 trên máy 14 lõi. Vòng 1 máy bận hơn, tải tới 33,9: ca đối chứng 91,1 giây, hai lượt cùng lúc 90,2 giây. Mức tải lúc xảy ra ca 309,9 giây không dựng lại được y hệt.
 - `bai.sh` chọn ca theo tên và chỉ đọc mã thoát của vitest. Nếu sau này đổi tên ca mà quên đổi trong tệp ấy, E1, E2, E4 tới E7 vẫn báo đạt dù không chạy ca nào. Lệnh cũ cũng vậy. Ở vòng 3 đủ ca đã chạy: E1 3, E2 1, E4 2, E5 8, E6 5, E7 2.
+- 200 lần sao của E10 nằm trong khoảng 12 giây đầu của lượt cách ly dài 294 giây, không trải suốt lượt.
 - E10 cho qua ca cách ly tự bỏ qua lúc chạy mà không in tên.
-- E9 không nhận ra hạn giờ viết bằng phép tính, và ca bị tắt bằng `skipIf` hay `runIf`. Hôm nay không ca nào như vậy.
+- E9 không nhận ra hạn giờ viết bằng phép tính, và ca bị tắt bằng `skipIf` hay `runIf`. Hôm nay có một nhóm ba ca như vậy, `describe.skipIf(RED)` trong `tests/db/cach-ly-hai-luot.db.test.ts`, có sẵn trên nhánh chính; nhóm ấy chỉ tắt khi chạy chiều đỏ (`HUONG=do`), và ở vòng 3 cả ba ca đã chạy và đạt.
 - «Không chạy trên mẫu cũ» do E5 chứng, không phải E3.
-- Ca «a killed run» (bản mẫu vừa tạo thì bị ngắt) không nằm trong bộ lọc của E1 tới E10; chỉ lượt trọn `tests/db` đo nó.
+- Ca «a killed run» (bản mẫu vừa tạo thì bị ngắt) không nằm trong bộ lọc của E1 tới E10; lượt trọn `tests/db` đo nó, và luồng tải thứ tư của E10 ở vòng 3 cũng đã chạy trọn tệp bài ấy, thoát 0.
 - Khoá tạo vai chỉ giữ giữa các tiến trình của tệp bài mới; tệp `tests/db` khác mở cùng lúc trên Postgres mới vẫn có thể trùng khoá vai. Có sẵn từ trước hàng này.
