@@ -18,9 +18,17 @@ export const GRID_PARTS = [
   "templates",
 ] as const satisfies readonly LayerPart[];
 export type GridPart = (typeof GRID_PARTS)[number];
-/** Every part of the screen, in the order of the second column: the grid parts, then the fee part (row 19), named as
- * its API is (`/api/v1/company/fee-schedule`). */
-export const LAYER_PARTS_SHOWN = [...GRID_PARTS, "fee-schedule"] as const;
+/** Every part of the screen, in the order of the second column: the grid parts, the projects the company made
+ * (row DT-11, link-project.tsx) after the units that wait, then the fee part (row 19), named as its API is. */
+export const LAYER_PARTS_SHOWN = [
+  "labels",
+  "fields",
+  "aliases",
+  "pending-units",
+  "pending-projects",
+  "templates",
+  "fee-schedule",
+] as const;
 export type ShownPart = (typeof LAYER_PARTS_SHOWN)[number];
 
 /** The company layer screen's address. */
@@ -57,6 +65,7 @@ export const PART_TITLE: Record<ShownPart, ConceptCode> = {
   fields: "CustomField",
   aliases: "ValueDictionary",
   "pending-units": "PendingUnit",
+  "pending-projects": "PendingSubdivision",
   templates: "ImportTemplate",
   "fee-schedule": "FeeSchedule",
 };
@@ -204,6 +213,10 @@ export const PROJECT_COPY = {
   retry: FRAME_COPY.retry,
   none: (name: string): string => `Chưa có ${projectWord()} «${name}»`,
   noneYet: "Gõ tên để tạo mới",
+  /** Beside the name a company gave a project that is linked to one of the catalog (row DT-11). */
+  inCatalogAs: (name: string): string => `${label("InCatalog")} là ${name}`,
+  /** Where only the catalog's projects are offered and none is close to the name the list opened on (row DT-11). */
+  typeToFind: `Gõ tên ${projectWord()} để tìm`,
   more: "Còn nữa, gõ thêm để thu hẹp",
   tooLong: (limit: number): string => `Tên ${projectWord()} dài nhất ${limit} ký tự`,
   /** Asked above the near names, before the row that makes a new project. */
@@ -218,4 +231,44 @@ export const PROJECT_COPY = {
     "project-ambiguous": `Có nhiều ${projectWord()} cùng tên. Chọn một dòng trong danh sách`,
     "project-name": `Tên này chưa dùng được. Gõ lại tên ${projectWord()}`,
   },
+};
+
+/** Row DT-11: the part of the projects the company made. `u` is the unit word in lower case, from label(). */
+export const LINK_COPY = {
+  why: (u: string): string =>
+    `Những ${projectWord()} sàn tự tạo vì danh mục chung chưa có. Nối một lần thì mọi ${u} chuyển theo.`,
+  empty: `${label("Company")} chưa tự tạo ${projectWord()} nào.`,
+  col: {
+    name: "Tên sàn đặt",
+    units: (u: string): string => `Số ${u}`,
+    catalog: `${label("Subdivision")} trong danh mục`,
+  },
+  /** On a row whose name a catalog project has too; nothing links them until a person does. */
+  sameName: "Có trong danh mục",
+  link: {
+    open: label("LinkPendingSubdivision"),
+    what: (n: number, name: string, u: string): string =>
+      `${n} ${u} của «${name}» sẽ chuyển sang ${projectWord()} này. ${label("Company")} vẫn gõ được tên cũ.`,
+    done: (r: { moved: number; heldBack: number }, to: string, u: string): string =>
+      `Đã nối. ${r.moved} ${u} chuyển sang ${to}.${
+        r.heldBack
+          ? ` ${r.heldBack} ${u} còn chờ khớp vì ${u} trong danh mục đang có lần chào khác.`
+          : ""
+      }`,
+    already: (to: string): string =>
+      `${label("Subdivision")} này vừa được nối với «${to}». Đóng hộp để thấy danh sách mới.`,
+    failed: "Chưa nối được. Lựa chọn của bạn vẫn còn, bạn bấm lại sau ít phút.",
+  },
+  unlink: {
+    open: label("UnlinkPendingSubdivision"),
+    title: (name: string): string => `${label("UnlinkPendingSubdivision")} ${name}?`,
+    what: (n: number, u: string): string =>
+      `${n} ${u} đến qua chỗ nối này về lại ${projectWord()} của sàn. Ở nguyên: ${u} đã được đổi ${projectWord()} sau khi nối, và lần chào vào thẳng ${u} của danh mục.`,
+    busy: "Đang gỡ…",
+    done: (r: { returned: number; stayed: number }, u: string): string =>
+      `Đã gỡ. ${r.returned} ${u} về ${projectWord()} của sàn, ${r.stayed} ${u} ở nguyên.`,
+    already: `${label("Subdivision")} này vừa được gỡ nối. Đóng hộp để thấy danh sách mới.`,
+    failed: "Chưa gỡ được. Bạn bấm lại sau ít phút.",
+  },
+  gone: `${label("Subdivision")} này không còn. Đóng hộp để thấy danh sách mới.`,
 };

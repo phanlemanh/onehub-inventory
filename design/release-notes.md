@@ -42,6 +42,16 @@ What changed in this repository's design system, newest first.
 - why: «Duyệt trang mới» — Cổng Phạm vi hàng ZL-2, trang có bản mẫu ba vùng chủ kho chọn cùng ngày («Chốt như vậy»)
 - screens to bring over: inbox
 
+## 2026-12-23: rule written: `structure:PendingSubdivision/linkPendingSubdivision`, `structure:PendingSubdivision/unlinkPendingSubdivision`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:PendingSubdivision/linkPendingSubdivision` and `structure:PendingSubdivision/unlinkPendingSubdivision` written: a project the company made is linked to a catalog project, and the link taken back, in a dialog opened by the row's own button on the company layer screen; the list is read again after the save
+- why: row DT-11 (danh-muc-du-an-vnre); a company had to tick and assign its units one page at a time to bring them to a catalog project
+- answered by: Manh Phan, at the scope gate of DT-11 on 2026-12-22 (Hỏi-2)
+- screens to bring over: none, only the company layer screen lists these projects
+- files: design/structure.yaml
+
 ## 2026-12-22: rule written: `structure:MessagingChannel/remove`
 
 <!-- design-assembly: rule -->

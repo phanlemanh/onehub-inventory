@@ -126,7 +126,12 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
-
+- Chữ báo căn đã giao dịch ở cột trạng thái («Đã cọc», «Đang thuê», «Đã bán»…, một danh sách đóng) không bao giờ thành Đang
+  bán nhờ từ điển của sàn; người bấm Đang bán thì chỉ có giá trị cho tệp ấy (hàng NT-S, `src/modules/imports/deal-words.ts`).
+- Dòng Ngừng hẳn có đúng một lý do: của tệp, rồi của người trả lời cho dòng, rồi của đề xuất bán đã nhận (hàng NT-S,
+  `src/modules/imports/table.ts`).
+- Chữ trạng thái gốc vào lịch sử của căn chỉ khi mỗi phần của ô là đúng một cụm trong danh sách đóng các chữ trạng thái; ô có
+  chữ khác, số hay tên thì không vào (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
 - Bối cảnh của tệp (hàng NT-D): người chốt một lần dự án, phân khu, loại hình và đơn vị giá mà máy đã đoán sẵn; danh sách ấy
   (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
   Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
@@ -171,3 +176,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
 - 2026-12-22 — Hàng NT-I «Nạp tệp có trang đầu quá dài» (`_acceptance/nap-tep-trang-dau-qua-dai/`): đếm dòng riêng từng
   trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
+- 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
+  chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.

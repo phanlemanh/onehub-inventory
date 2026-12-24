@@ -1,0 +1,30 @@
+{
+  files: 55,
+  withStatus: 31,
+  withDeal: 31,
+  groups: 49,
+  cells: 53,
+  typedBox: 14,
+  afterWithdrawnQuestions: 53,
+  afterWithdrawnCells: 53,
+  filesStuck: 31,
+  max: 4
+} { 'status-needs': 53 }
+9 Đã bán (status-not-reachable)
+7 Đã cọc (unknown-value)
+6 Sold (unknown-value)
+4 Cọc (unknown-value)
+4 Dat coc (unknown-value)
+4 Da ban (status-not-reachable)
+3 sold (unknown-value)
+2 Đang thuê (unknown-value)
+1 Thuê (unknown-value)
+1 Dang thue (unknown-value)
+1 Coc (unknown-value)
+1 Deposit paid (unknown-value)
+1 Da coc (unknown-value)
+1 Ban roi (unknown-value)
+1 ĐÃ BÁN (status-not-reachable)
+1 ĐÃ CỌC (unknown-value)
+1 off market (unknown-value)
+1 off (unknown-value)

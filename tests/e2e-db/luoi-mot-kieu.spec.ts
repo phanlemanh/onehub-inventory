@@ -1,4 +1,4 @@
-// Row BH-7 (_acceptance/luoi-mot-kieu-dong-cong-cu) on this lane's Postgres: the eight grids of the product in one
+// Row BH-7 (_acceptance/luoi-mot-kieu-dong-cong-cu) on this lane's Postgres: the nine grids of the product in one
 // signed-in company with a row in each, so the settings tables are measured as people meet them. One test per AC, the
 // widths walked inside (the 1440 project). Every check returns or throws the message pinned in evals.yaml, and each has
 // its red twin in the same test: the page broken through suaTrang, or a reading changed by hand.
@@ -16,6 +16,7 @@ import pg from "pg";
 import { DB_URL } from "../../playwright.db.config";
 import { GRID_COPY } from "../../src/components/candidate/grid-copy";
 import type { Role } from "../../src/generated/ontology";
+import { projectNameKey } from "../../src/modules/company-config/project-names";
 import { seedSampleInventory } from "../db/can-mau";
 import { displayButton, GROUP_TICK, openDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 import {
@@ -120,6 +121,11 @@ async function makeCompany(): Promise<void> {
         company,
         code,
       ]);
+    for (const name of ["[MAU] Khu Một", "[MAU] Khu Hai"])
+      await db.query(
+        "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, $3)",
+        [company, name, projectNameKey(name)],
+      );
     for (const [name, first] of [
       ["[Mẫu] Bảng tuần", "ma can"],
       ["[Mẫu] Bảng tháng", "can"],
@@ -399,7 +405,8 @@ test("AC-3 · phone: «Hiển thị» at the right with its words and 44 px for 
 }) => {
   test.setTimeout(240_000);
   const page = await as(browser);
-  await everyGrid(TABLES_ON_PHONE, GRID_LIST.length - 1, async (grid) => {
+  // Two draw cards on a phone: «inventory» and «pending-projects».
+  await everyGrid(TABLES_ON_PHONE, GRID_LIST.length - 2, async (grid) => {
     await openGrid(page, grid.path, 360);
     expect(lineProblems(grid, await readLine(page), 360, { phone: true })).toEqual([]);
     const target = await page
@@ -478,6 +485,9 @@ const MAIN_ROWS: Readonly<Record<string, readonly [number, number]>> = {
   "/settings/fields": [533, 665],
   "/settings/aliases": [533, 665],
   "/settings/pending-units": [533, 665],
+  // Row DT-11 added this one: main has no height for it, so these two are borrowed from its neighbours in Settings until
+  // it is measured. A grid that measures otherwise is changed, not the numbers.
+  "/settings/pending-projects": [533, 665],
   "/settings/templates": [533, 665],
 };
 
@@ -609,7 +619,8 @@ test("AC-5 · head action: one size, no icon, at the right, for the roles that h
   for (const width of [1440, 360]) {
     const page = await as(browser);
     const reads = new Map<string, HeadRead>();
-    await everyGrid(withHead, GRID_LIST.length - 1, async (grid) => {
+    // Two have no main button: «layer-templates» and «pending-projects».
+    await everyGrid(withHead, GRID_LIST.length - 2, async (grid) => {
       await openGrid(page, grid.path, width);
       const read = await readHead(page);
       console.log(`${width} ${grid.path}: ${read.words.join()} ${read.heights.map(px).join()} px`);
@@ -991,7 +1002,8 @@ for (const width of WIDTHS)
 
 test("AC-10 · column width: no edge on a phone", async ({ browser }) => {
   const page = await as(browser);
-  await everyGrid(TABLES_ON_PHONE, GRID_LIST.length - 1, async (grid) => {
+  // Two draw cards on a phone: «inventory» and «pending-projects».
+  await everyGrid(TABLES_ON_PHONE, GRID_LIST.length - 2, async (grid) => {
     const columns = await reload(page, grid, 360);
     expect(columns.length).toBeGreaterThan(1);
     expect(columns.filter((c) => c.edge).map((c) => c.title)).toEqual([]);

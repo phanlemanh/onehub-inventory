@@ -57,7 +57,7 @@ const EMPTY = {
   aliases: [],
   pendingUnits: [],
   templates: [],
-  projects: [],
+  pendingProjects: [],
 };
 
 function serve(ok: boolean) {

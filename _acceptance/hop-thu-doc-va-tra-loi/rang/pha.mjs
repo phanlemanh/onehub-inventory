@@ -143,6 +143,13 @@ const FILES = [
   ],
   [
     "E10",
+    "the entry of the inbox shows to every role",
+    ["BuyerAgent: Hôm nay, Bảng hàng"],
+    ["src/app/(app)/nav.ts", '    action: "viewConversations",\n', ""],
+    unit("tests/ap-0312/thanh-duoi-vai.test.ts"),
+  ],
+  [
+    "E10",
     "the inbox is not in the register of screens",
     ["inbox"],
     ["design/screens/inbox.yaml"],

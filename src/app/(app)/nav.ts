@@ -8,6 +8,7 @@ import {
   HistoryIcon,
   LayoutGridIcon,
   LayoutListIcon,
+  Link2Icon,
   ListPlusIcon,
   MessageCircleIcon,
   PaletteIcon,
@@ -74,6 +75,7 @@ const PART_ICON: Record<(typeof LAYER_PARTS_SHOWN)[number], typeof SendIcon> = {
   fields: ListPlusIcon,
   aliases: BookAIcon,
   "pending-units": PuzzleIcon,
+  "pending-projects": Link2Icon,
   templates: FileSpreadsheetIcon,
   "fee-schedule": PercentIcon,
 };
@@ -222,6 +224,13 @@ export function settingsSections(): NavSection[] {
  */
 export const NAV: NavItem[] = [
   { href: "/", title: label("Today"), icon: icon(CalendarCheckIcon) },
+  // Row ZL-2 (AC-10): the inbox of the brokerage's Zalo, right under today's screen. Only the list agent holds the action.
+  {
+    href: "/inbox",
+    title: label("Inbox"),
+    icon: icon(MessageCircleIcon),
+    action: "viewConversations",
+  },
   {
     href: "/inventory",
     title: label("Inventory"),

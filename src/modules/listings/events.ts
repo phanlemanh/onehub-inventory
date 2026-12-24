@@ -203,8 +203,13 @@ function customTraces(
   }
 }
 
-/** Where a new listing came from: a file of one import, or typed by a person (row 12). */
-export type CreatedSource = { kind: "File"; importRunId: string } | { kind: "Typed" };
+/**
+ * Where a new listing came from: a file of one import, or typed by a person (row 12). Row NT-S (decision 0100): the
+ * import may add the status as the file wrote it. It is the one free text the history keeps, and the import gives it only
+ * after its redaction rule found no phone number and no person's name in it.
+ */
+export type CreatedSource =
+  { kind: "File"; importRunId: string; statusWritten?: string } | { kind: "Typed" };
 
 /** The one event of a new listing. */
 export function createdEvent(source: CreatedSource): ListingEventDraft {
@@ -212,7 +217,11 @@ export function createdEvent(source: CreatedSource): ListingEventDraft {
     kind: "Created",
     change:
       source.kind === "File"
-        ? { source: "File", importRunId: source.importRunId }
+        ? {
+            source: "File",
+            importRunId: source.importRunId,
+            ...(source.statusWritten ? { statusWritten: source.statusWritten } : {}),
+          }
         : { source: "Typed" },
   };
 }

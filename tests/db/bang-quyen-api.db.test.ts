@@ -93,11 +93,13 @@ const ORIGIN = "http://127.0.0.1:3485";
 // Row 18d: claimListing (POST /api/v1/listings/[id]/claim) and changeListAgent (GET and PATCH
 // /api/v1/listings/[id]/list-agent), 3 doors × 4 roles — 12.
 // Row 20a: recordWebVitals, one door (POST /api/v1/web-vitals) × 4 roles — 4.
+// Row DT-11: linkPendingSubdivision and unlinkPendingSubdivision (POST and DELETE
+// /api/v1/company-layer/pending-projects/[id]/link), 2 doors × 4 roles — 8.
 // Row ZL-1: the messaging channel (viewMessagingChannel, connectMessagingChannel with two doors,
 // disconnectMessagingChannel), 4 doors × 4 roles — 16.
 // Row ZL-2: the inbox (viewConversations and findOwnerOnZalo with two doors each, sendMessage, addInternalNote,
 // changeConversationStatus), 7 doors × 4 roles — 28.
-const API_CELLS = 308;
+const API_CELLS = 316;
 
 const worlds: World[] = [];
 afterEach(async () => {
@@ -402,6 +404,27 @@ async function apiWorld(suffix: string) {
             { ids: ["00000000-0000-4000-8000-0000000000fe"], subdivisionKey: "khong-co-du-an" },
             cookie,
           ),
+        );
+      // Row DT-11: a project no company made — allowed answers 404 after the door, and nothing is written.
+      case "POST /api/v1/company-layer/pending-projects/[id]/link":
+        return layer.link(
+          req(
+            `${ORIGIN}/api/v1/company-layer/pending-projects/${NO_VIEW}/link`,
+            "POST",
+            { subdivisionKey: "khong-co-du-an" },
+            cookie,
+          ),
+          NO_VIEW,
+        );
+      case "DELETE /api/v1/company-layer/pending-projects/[id]/link":
+        return layer.unlink(
+          req(
+            `${ORIGIN}/api/v1/company-layer/pending-projects/${NO_VIEW}/link`,
+            "DELETE",
+            undefined,
+            cookie,
+          ),
+          NO_VIEW,
         );
       // Row 19: the default schedule, saved as it is — allowed answers 200 and writes nothing.
       case "GET /api/v1/company/fee-schedule":
