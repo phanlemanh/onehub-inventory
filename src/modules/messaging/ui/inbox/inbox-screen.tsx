@@ -50,8 +50,8 @@ export function InboxScreen() {
   const { list, pane, open, back } = useAddress(contact);
   // What was being written is still there after the conversation is not.
   const [last, setLast] = useState<{ contact: string; id: string } | null>(null);
-  if (conversation && conversation.id !== last?.id)
-    setLast({ contact: conversation.contactId, id: conversation.id });
+  if (contact && conversation && conversation.id !== last?.id)
+    setLast({ contact, id: conversation.id });
 
   const here = `${HOME}${contact ? `/${contact}` : ""}${named ? `?conversation=${named}` : ""}`;
   useProblemBanner(problem, inbox !== null || problem === "offline", here, feed.refresh);

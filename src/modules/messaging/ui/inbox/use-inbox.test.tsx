@@ -218,6 +218,37 @@ describe("asking", () => {
     expect(screen.now.gone).toBe(true);
   });
 
+  it("two first answers on their way: the later one, about someone else, does not take the place of the first", async () => {
+    const come: ((view: object) => void)[] = [];
+    answers["GET /inbox/a"] = () => new Promise<object>((done) => come.push(done));
+    const screen = await open("a");
+    await show(false);
+    await show(true);
+    expect(come).toHaveLength(2);
+    come[0]!(talk("a", [entry(1)]));
+    await pass(0);
+    expect(screen.now.conversation?.id).toBe("talk-a");
+    come[1]!({ ...talk("a", [entry(7, "người khác")]), id: "talk-x" });
+    await pass(0);
+    expect(screen.now.conversation?.id).toBe("talk-a");
+    // It goes on asking, by the id of the one that is open.
+    answers["GET /inbox/a"] = talk("a", [entry(1), entry(2)]);
+    await pass(3_000);
+    expect(texts(screen.now.conversation)).toEqual(["tin 1", "tin 2"]);
+  });
+
+  it("the open conversation went to the contact that was kept in a merge: it stays, and says whose it is now", async () => {
+    const screen = await open("a");
+    answers["GET /inbox/a?conversation=talk-a"] = {
+      ...talk("kept", [entry(1), entry(2)]),
+      id: "talk-a",
+    };
+    await pass(3_000);
+    expect(texts(screen.now.conversation)).toEqual(["tin 1", "tin 2"]);
+    expect(screen.now.conversation?.contactId).toBe("kept");
+    expect(screen.now.gone).toBe(false);
+  });
+
   it("older messages stay when the newest page is read again", async () => {
     answers["GET /inbox/a"] = talk("a", [entry(5), entry(6)], true);
     answers["GET /inbox/a?conversation=talk-a&before=5"] = talk("a", [entry(3), entry(4)]);
@@ -340,6 +371,43 @@ describe("sending", () => {
       expect(before.has(ids().at(-1))).toBe(false);
     },
   );
+
+  it.each([401, 403, 404])(
+    "an answer was lost once and the next one is %i: still nobody knows, in this press and in the one after it",
+    async (refused) => {
+      let n = 0;
+      answers[`POST ${SEND}`] = () => ((n += 1) === 1 ? "broken" : refused);
+      const screen = await open("a");
+      const first = screen.now.send("Còn anh nhé");
+      await pass(5_000);
+      expect(await first).toEqual({ ok: false, why: "error" });
+      let second: unknown;
+      await act(async () => void (second = await screen.now.send("Còn anh nhé")));
+      expect(second).toEqual({ ok: false, why: "error" });
+      expect(ids().length).toBeGreaterThanOrEqual(3);
+      expect(new Set(ids()).size).toBe(1);
+    },
+  );
+
+  it("an answer was lost once and the next one says why it was not stored: that is known, the next press is new", async () => {
+    let n = 0;
+    answers[`POST ${SEND}`] = () =>
+      (n += 1) === 1 ? "broken" : { status: 409, why: "number-changed" };
+    const screen = await open("a");
+    const first = screen.now.send("Còn anh nhé");
+    await pass(5_000);
+    expect(await first).toEqual({ ok: false, why: "number-changed" });
+    await act(async () => void (await screen.now.send("Còn anh nhé")));
+    expect(new Set(ids()).size).toBe(2);
+  });
+
+  it("refused at once, with nothing lost before, is known", async () => {
+    answers[`POST ${SEND}`] = 401;
+    const screen = await open("a");
+    let result: unknown;
+    await act(async () => void (result = await screen.now.send("Còn anh nhé")));
+    expect(result).toEqual({ ok: false, why: "signed-out" });
+  });
 
   it("other words are another message", async () => {
     answers[`POST ${SEND}`] = 500;

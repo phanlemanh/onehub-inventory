@@ -593,6 +593,34 @@ describe("one conversation, then another", () => {
     },
   );
 
+  it("the contact is merged into another while its conversation is open: it goes on under the one that was kept", async () => {
+    await open("/inbox/a");
+    write("viết dở");
+    const kept = talk("k", { id: "t-a", entries: [came(1), came(2)] });
+    answers["GET /inbox/a"] = 404;
+    answers["GET /inbox/a?conversation=t-a"] = kept;
+    answers["GET /inbox"] = list({ conversations: [row("k", { id: "t-a" })], owners: [] });
+    await pass(3_000);
+    await pass(15_000);
+    expect(text()).not.toContain(INBOX_COPY.noLongerMine);
+    expect(text()).toContain("tin 2");
+    expect(screen.getAllByText("[Tên] k").length).toBeGreaterThan(0);
+    expect(box().value).toBe("viết dở");
+    // And when it is really gone after that, it says so.
+    answers["GET /inbox/a?conversation=t-a"] = 404;
+    await pass(3_000);
+    expect(text()).toContain(INBOX_COPY.noLongerMine);
+  });
+
+  it("opened by an address from before the merge, then gone: it says the unit is no longer theirs", async () => {
+    answers["GET /inbox/old?conversation=t-a"] = talk("a");
+    await open("/inbox/old?conversation=t-a");
+    expect(text()).toContain("tin 1");
+    answers["GET /inbox/old?conversation=t-a"] = 404;
+    await pass(3_000);
+    expect(text()).toContain(INBOX_COPY.noLongerMine);
+  });
+
   it("goes back to the row it came from", async () => {
     await open("/inbox/b");
     fireEvent.click(screen.getByRole("button", { name: INBOX_COPY.back }));

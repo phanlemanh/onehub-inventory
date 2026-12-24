@@ -35,6 +35,8 @@ const LOOKUP_ENDS = new Set(["not-found", "attached", "refused", "offline", "wai
 
 type Shown = {
   inbox: InboxView | null;
+  /** The contact of the address. The conversation goes on under another one after a merge. */
+  contact: string | null;
   conversation: ConversationView | null;
   /** There is no conversation here to read; `gone`: there was one a moment ago. */
   missing: boolean;
@@ -43,6 +45,7 @@ type Shown = {
 };
 const NOTHING: Shown = {
   inbox: null,
+  contact: null,
   conversation: null,
   missing: false,
   gone: false,
@@ -116,7 +119,7 @@ class InboxFeed {
     this.tickets.talk.shown = this.tickets.talk.asked;
     const before = this.read.get(this.key) ?? null;
     this.pinned = named ?? before?.id ?? null;
-    this.show({ conversation: before, missing: false, gone: false });
+    this.show({ contact, conversation: before, missing: false, gone: false });
     clearTimeout(this.timers.talk);
     if (this.live) void this.readTalk();
   }
@@ -165,6 +168,8 @@ class InboxFeed {
     const path = `/inbox/${contact}${pinned ? `?conversation=${pinned}` : ""}`;
     await this.turn<ConversationView>("talk", TALK_MS, path, (answer) => {
       if (answer.ok) {
+        // Asked before one was open, answered after: about another conversation than the one on the screen.
+        if (this.pinned && answer.body.id !== this.pinned) return;
         const before = this.shown.conversation;
         const next = joined(before, answer.body);
         this.pinned = next.id;
@@ -213,14 +218,18 @@ class InboxFeed {
     const requestId = press.id;
     const path = `/conversations/${talk.id}/${pane === "note" ? "notes" : "messages"}`;
     let answer = await ask<EntryView>(path, "POST", { requestId, text });
+    const lost = press.again || nobodyKnows(answer);
     for (let n = 1; n <= REPEATS && !answer.ok && answer.why === "offline"; n += 1) {
       await wait(1_000);
       answer = await ask<EntryView>(path, "POST", { requestId, text });
     }
     if (!answer.ok) {
-      // Stored or not, nobody can tell: the same text sent again must stay the same message.
-      if (!nobodyKnows(answer)) press.over();
       void this.refresh();
+      // The server looks for the id before it looks for a reason: with a reason, the message is not stored.
+      if (!answer.rule && lost)
+        // Stored or not, nobody can tell: the same text sent again must stay the same message.
+        return { ok: false, why: answer.why === "offline" ? "offline" : "error" };
+      press.over();
       return { ok: false, why: answer.rule ?? answer.why };
     }
     press.over();
@@ -289,7 +298,7 @@ export function useInbox(contactId: string | null, conversationId: string | null
   // Between the press and the effect, the screen must not show the owner before under the name of the next one.
   const stale =
     shown.conversation !== null &&
-    (shown.conversation.contactId !== contactId ||
+    (shown.contact !== contactId ||
       (conversationId !== null && shown.conversation.id !== conversationId));
   return {
     ...shown,

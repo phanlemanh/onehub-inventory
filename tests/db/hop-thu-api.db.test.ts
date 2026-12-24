@@ -23,6 +23,7 @@ import {
   handOver,
   HASH_2,
   inbox,
+  mergeContacts,
   message,
   one,
   own,
@@ -197,6 +198,20 @@ describe("doc hop thu", () => {
     expect((await la.open(owner)).body.id).toBe(second);
     expect((await la.open(owner, `?conversation=${first}`)).body.id).toBe(first);
     expect((await la.open(owner, `?conversation=${randomUUID()}`)).status).toBe(404);
+  });
+
+  it("an open conversation of a contact merged into another goes on under the one that was kept", async () => {
+    const w = await make("gop_dang_mo");
+    const { owner, conversation } = await talk(w);
+    const keep = await contact(w, ["0900000002"]);
+    await unit(w, "LA", keep);
+    await mergeContacts(w, owner, keep);
+    const la = doors(w, "LA");
+    const { body } = await la.open(owner, `?conversation=${conversation}`);
+    expect(body).toMatchObject({ id: conversation, contactId: keep });
+    expect((await la.open(owner)).status).toBe(404);
+    // Someone who keeps no unit of the kept contact learns nothing of it.
+    expect((await doors(w, "X").open(owner, `?conversation=${conversation}`)).status).toBe(404);
   });
 });
 

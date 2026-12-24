@@ -130,7 +130,10 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
   };
 }
 
-/** One conversation of a contact, the newest unless one is named. Unknown and unreadable are answered alike. */
+/**
+ * One conversation of a contact, the newest unless one is named. One that is named is found under the contact it went to in a
+ * merge as well. Unknown and unreadable are answered alike.
+ */
 export async function readConversation(
   client: DbClient,
   contactId: string,
@@ -145,6 +148,14 @@ export async function readConversation(
     )
   ).rows as ConversationState[];
   const talk = of.conversation ? talks.find((t) => t.id === of.conversation) : talks[0];
+  if (!talk && of.conversation) {
+    const { rows } = await client.query(
+      "select contact_id from conversations where id = $1 and contact_id <> $2",
+      [of.conversation, contactId],
+    );
+    const kept = (rows as { contact_id: string }[])[0]?.contact_id;
+    if (kept) return readConversation(client, kept, of);
+  }
   const [owner] = await readContactBriefs(client, [contactId]);
   if (!talk || !owner) return "not-found";
   const entries = (

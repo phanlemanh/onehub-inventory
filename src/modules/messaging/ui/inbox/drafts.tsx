@@ -34,10 +34,13 @@ export class Drafts {
   press(conversationId: string, pane: Pane, text: string, instead?: string) {
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const before = this.presses.get(key);
-    const press = before?.text === text ? before : { text, id: crypto.randomUUID() };
+    const again = before?.text === text;
+    const press = again ? before : { text, id: crypto.randomUUID() };
     this.presses.set(key, press);
     return {
       id: press.id,
+      /** An answer to this very id was lost before: it may be stored already. */
+      again,
       /** It is known what became of it. */
       over: () => {
         if (this.presses.get(key) === press) this.presses.delete(key);
