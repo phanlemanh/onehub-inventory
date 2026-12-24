@@ -1,0 +1,42 @@
+import "./shim";
+import { CalendarCheckIcon, ContactIcon, LayoutGridIcon, MessageCircleIcon } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { AppShell } from "@/components/templates/app-shell";
+import { ThemeProvider } from "@/components/templates/theme";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { FormDialog } from "@/components/candidate/form-dialog";
+import { RecordField } from "@/components/candidate/record-field";
+import { Input } from "@/components/ui/input";
+import { InboxDrafts, InboxScreen } from "@/modules/messaging/ui";
+import { q } from "./data";
+import { PICS } from "./pics";
+const icon = (I: typeof ContactIcon) => <I aria-hidden />;
+const nav = [["/", "Hôm nay", CalendarCheckIcon], ["/inbox", "Hộp thư", MessageCircleIcon], ["/inventory", "Bảng hàng", LayoutGridIcon], ["/contacts", "Liên hệ", ContactIcon]].map(([href, title, i]) => ({ href: href as string, title: title as string, icon: icon(i as typeof ContactIcon) }));
+/** The dialog of row 18b with the lines each way would add. */
+function Erase({ way }: { way: string }) {
+  return (
+    <FormDialog title="Xoá dữ liệu cá nhân" description="Xoá tên và số của [Tên] A, •••• 001. Không hoàn tác được." submitLabel="Xoá dữ liệu cá nhân" busyLabel="Đang xoá…" busy={false} open onOpenChange={() => {}} onSubmit={() => {}} slot="contact-erase" focusCancel missing={() => []}>
+      <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+        <p className="font-medium">Ảnh người này gửi qua Zalo</p>
+        <p>{way === "A" ? "2 ảnh Nội bộ: xoá hẳn." : "2 ảnh Nội bộ và 1 ảnh Gửi được: xoá hẳn."}</p>
+        {way === "A" ? <div className="flex items-center gap-3"><img src={PICS[0]} alt="Ảnh Gửi được sẽ ở lại" className="size-14 rounded-md object-cover" /><p>1 ảnh Gửi được: giữ lại, vì căn đang dùng. <a href="#" className="font-medium underline underline-offset-2">Mở ảnh ở căn S1.01-0905</a></p></div> : <p>Căn S1.01-0905 đang chào sẽ mất 1 ảnh.</p>}
+      </div>
+      <RecordField label="Ngày nhận yêu cầu" mode="edit" field="Contact.eraseRequestedOn" htmlFor="d"><Input id="d" type="date" defaultValue="2026-12-24" /></RecordField>
+    </FormDialog>
+  );
+}
+function App() {
+  const { setTheme } = useTheme();
+  useEffect(() => setTheme(q.get("nen") ?? "light"), [setTheme]);
+  return (
+    <AppShell nav={nav} roles={[]} company={<span className="truncate px-2 text-sm font-medium">Sàn mẫu</span>} account={<Avatar><AvatarFallback>D</AvatarFallback></Avatar>}>
+      <InboxDrafts owner="d"><InboxScreen /></InboxDrafts>
+      {q.get("xoa") ? <Erase way={q.get("xoa")!} /> : null}
+    </AppShell>
+  );
+}
+createRoot(document.getElementById("root")!).render(<ThemeProvider><TooltipProvider><App /></TooltipProvider><Toaster /></ThemeProvider>);

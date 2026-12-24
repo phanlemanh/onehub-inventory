@@ -1,0 +1,33 @@
+# python3 trang.py <zl4 page whose style is reused> <folder of frames> <out.html>
+import sys,re,base64,os
+z,fr,out=sys.argv[1:]; css=re.search(r"<style>(.*?)</style>",open(z).read(),re.S).group(1)
+def fig(n,cap):
+    b=base64.b64encode(open(f"{fr}/{n}.jpg","rb").read()).decode(); return f'<figure><img src="data:image/jpeg;base64,{b}" alt="{cap}"><figcaption>{cap}</figcaption></figure>'
+h=f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZL-7 — Cổng Phạm vi</title><style>{css}</style></head><body><main>
+<h1>Kèm thẻ căn vào tin nhắn, và đưa ảnh chủ nhà gửi vào ảnh của căn</h1>
+<p>Đầu chủ gửi chủ nhà đúng thông tin đang chào, và lấy ảnh chủ nhà gửi vào căn mà không phải mở điện thoại. Có ba câu cần chủ kho chọn: <a href="#h1">Hỏi-1</a> · <a href="#h2">Hỏi-2</a> · <a href="#h3">Hỏi-3</a>. Ảnh dưới đây là Hộp thư thật của ZL-2, dữ liệu mẫu; hai phần mới là bản vẽ.</p>
+<section class="q" id="h1"><h2>Hỏi-1 · Chủ nhà nhận thẻ căn bằng chữ, hay bằng ảnh bìa kèm chữ?</h2>
+<p><b>Khuyên: lối A, bằng chữ.</b> Chủ nhà biết nhà mình trông thế nào; điều họ cần xác nhận là diện tích, nội thất và giá. Lối A dùng ngay phần gửi chữ đã có. Lối B phải cho dịch vụ Zalo đọc ảnh của căn, chưa thử với Zalo thật lần nào, và khó xong trước 27/12. Việc gửi ảnh vẫn được làm ở ZL-8, cho khách mua.</p>
+<div class="r">{fig("the-chu-soan","A · Trước khi gửi: thẻ nằm trên ô viết, đúng chữ chủ nhà sẽ nhận")}{fig("the-anh-soan","B · Trước khi gửi: có thêm ảnh bìa")}</div><div class="r">{fig("the-chu-di","A · Đã gửi: một tin chữ")}{fig("the-anh-di","B · Đã gửi: một tin có ảnh")}</div></section>
+<section class="q" id="h2"><h2>Hỏi-2 · Thêm cả nhóm ảnh bằng một nút, hay đánh dấu từng ảnh rồi thêm?</h2>
+<p><b>Khuyên: lối A, một nút.</b> Chủ nhà thường gửi một loạt ảnh của cùng một căn, nên một lần bấm là xong. Có ảnh không nên lấy, như ảnh giấy tờ, thì bấm vào ảnh và thêm riêng từng ảnh. Lối B chắc tay hơn với ảnh giấy tờ, nhưng lần nào cũng thêm vài lần bấm.</p>
+<div class="r">{fig("anh-nhom","A · Một nút dưới nhóm ảnh")}{fig("anh-chon","B · Đánh dấu rồi thêm")}</div>
+<p>Phần dưới giống nhau ở cả hai lối:</p><div class="r">{fig("anh-nhieu-can","Chủ nhà có nhiều căn: người bấm chọn căn, máy không đoán")}{fig("anh-lon","Bấm vào ảnh: xem lớn, thêm riêng ảnh ấy")}</div><div class="r">{fig("anh-da","Đã thêm: ảnh có dấu, bấm mã căn để mở hồ sơ")}{fig("anh-loi","Một ảnh không lấy được: nói rõ ở đúng ảnh")}</div></section>
+<section class="q" id="h3"><h2>Hỏi-3 · Chủ nhà đòi xoá dữ liệu cá nhân: ảnh họ gửi, đã vào căn, có bị xoá theo không?</h2>
+<p><b>Khuyên: lối A.</b> Xoá hẳn ảnh còn ở Nội bộ, vì có thể là giấy tờ của họ. Giữ ảnh đã sang «Gửi được», vì có người đã xem và chọn làm ảnh chào của căn; Trưởng nhóm thấy từng ảnh ấy và mở được trước khi bấm xoá. Lối B sạch hơn, nhưng căn đang chào có thể mất ảnh ngay lúc khách đang xem. Cả hai lối đều không hoàn tác được.</p>
+<div class="r">{fig("xoa-A","A · Giữ ảnh đã sang «Gửi được», chỉ rõ là ảnh nào")}{fig("xoa-B","B · Xoá hết")}</div></section>
+<section><h2>Những điều đã định sẵn</h2><ul>
+<li><b>Thẻ gồm:</b> loại hình, số phòng ngủ, diện tích, toà, dự án, hướng, nội thất, tầng thấp, trung hay cao, giá chào. Đúng danh sách của «Gửi cho khách».</li>
+<li><b>Thẻ không bao giờ có:</b> mã căn, tầng chính xác, giá đáy, tên và số chủ nhà, ghi chú, pháp lý, tên người giữ căn.</li>
+<li><b>Căn đổi giữa lúc xem và lúc gửi</b> (đổi giá, thôi chào, đổi người giữ): tin không đi, màn nói lý do.</li>
+<li><b>Ảnh luôn vào nhóm Nội bộ.</b> Chỉ người giữ căn và Trưởng nhóm chuyển được sang «Gửi được», ở hồ sơ căn.</li>
+<li><b>Ai xem được ảnh:</b> mọi Đầu chủ đang giữ một căn của chủ nhà ấy, cùng luật với tin nhắn.</li>
+<li><b>Sẵn sàng bán không đổi khi thêm ảnh.</b> Theo luật đã duyệt, điều kiện ấy không tính ảnh, dù ảnh tải tay hay từ Zalo.</li></ul></section>
+<section><h2>Hai điều chưa biết</h2><ul>
+<li><b>Zalo giữ ảnh bao lâu.</b> Sàn không tự chép ảnh khi chưa ai bấm, để không giữ giấy tờ của chủ nhà. Đổi lại, để lâu thì ảnh có thể mất và phải nhờ gửi lại. Nếu lần thử thật cho thấy ảnh mất trước một ngày, máy sẽ trình lại chỗ này.</li>
+<li><b>Chạy với Zalo thật.</b> Cần chủ kho thử khoảng 10 phút, và mở lại một ảnh vào hôm sau.</li></ul>
+<p>Không làm ở hàng này: gửi ảnh ra Zalo, gửi căn cho khách mua, ảnh gửi dạng tệp, tin ảnh có từ trước.</p></section>
+<section><h2>Trên điện thoại</h2><div class="r3">{fig("the-chu-soan-360","Thẻ căn, lối A")}{fig("anh-nhom-360","Nhóm ảnh, lối A")}{fig("anh-chon-360","Nhóm ảnh, lối B")}</div></section>
+<section><h2>Cách trả lời</h2><p>Đồng ý cả ba lối khuyên thì trả lời dòng đầu. Muốn đổi thì ghi câu và lối, như dòng sau.</p><pre>Duyệt ZL-7, cả ba theo lối A</pre><pre>Duyệt ZL-7, Hỏi-2 lối B, còn lại lối A</pre></section>
+</main></body></html>'''
+open(out,"w").write(h); print(os.path.getsize(out)>>10,"KB",h.count("<img"),"images")
