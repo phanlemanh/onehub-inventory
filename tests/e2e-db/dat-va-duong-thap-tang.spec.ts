@@ -371,10 +371,10 @@ async function typeLand(page: Page): Promise<void> {
     else await draftInput(page, f).fill(TYPED[f]);
 }
 
-/** Chooses LK01-03 in the draft from the near codes of a neighbour in its row, `<unit> · <row> · <complex>` (DT-7). */
+/** Chooses LK01-03 in the draft: its code typed, then the unit pressed in the list (row DT-6). */
 async function chooseTownHouse(page: Page): Promise<void> {
-  await codeInput(page).fill("LK01-01");
-  await page.getByRole("option", { name: /^03 · LK01 · / }).click();
+  await codeInput(page).fill("LK01-03");
+  await page.getByRole("option").filter({ hasText: "LK01-03" }).first().click();
 }
 
 /** Nothing on the page moves. */

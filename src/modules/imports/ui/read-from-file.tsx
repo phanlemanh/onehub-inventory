@@ -401,7 +401,9 @@ export function ReadFromFile({
             </p>
           ))}
           {notes.errors.length > 0 ? (
-            <p className="text-muted-foreground">{W.errorsWhy()}</p>
+            <p className="text-muted-foreground">
+              {W.errorsWhy(notes.errors.some((e) => e.error === "#ERROR!"))}
+            </p>
           ) : null}
         </div>
       ) : null}

@@ -1,0 +1,9 @@
+case: E16-can-cho-chua-noi-cho
+broken: a waiting unit with the typed code that is on offer is asked only when it says this very place
+files: src/modules/listings/add-listing.ts
+measured: a4b3ece6c01c65f043052a3ab3875333c499401190b48c44304a8d6353d81139
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-7 · an open unit is refused
+exit: 1
+pinned: a second open listing
+said: AssertionError: a second open listing: expected [ { …(6) }, { …(6) }, { …(6) }, …(3) ] to deeply equal []
+result: red as pinned
