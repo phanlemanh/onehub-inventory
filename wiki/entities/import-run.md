@@ -36,6 +36,10 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
   nhập (`kept`, lý do `formula-error`); dòng có ô lỗi ở cột mã căn không thành tin, được đếm riêng trên màn và không chặn
   Áp.
+- Lỗi kiểu mới của Excel 365 (`#SPILL!`, `#CALC!`…) và `#ERROR!` của Google Sheets đọc đúng như vậy (hàng NT-H). Excel 365
+  ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
+  (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Ô lỗi không góp vào việc đoán cột, và một trong
+  các cột ghép thành mã căn có ô lỗi thì dòng ấy không thành tin.
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
