@@ -164,8 +164,10 @@ rules:
       or its header holds a word the machine does not know. Until a person says the unit of the file, every bare number
       asks under a header that names the amount of a tax or a fee, or a price per square metre. Under a price per square
       metre a cell with its own unit asks too, up to 500 million, whatever the person said: the price of one metre is
-      never the price of the home. A person who says «Đồng» for the file is obeyed on every bare number. A rent stays đồng
-      unless its header counts in thousands, in another currency or by the metre.
+      never the price of the home. A person who says the file is by the square metre makes every price column one: its bare
+      numbers ask, and so do its cells with their own unit up to 500 million. A person who says «Đồng» is obeyed on every
+      bare number from one million. Otherwise a rent stays đồng unless its header counts in thousands, in another currency
+      or by the metre.
     implemented_in: src/modules/imports/price-header.ts
   - id: price-counted-in-thousands
     description: >-

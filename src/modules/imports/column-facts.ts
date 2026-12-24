@@ -286,7 +286,9 @@ function priceFacts(
   const around = cells.flatMap((c) => {
     const { value } = readPriceUnder(c, undoubted);
     if (value === null) return [];
-    return doubt?.thousand && isBareNumber(c) && !isPastThousands(value) ? value * 1000 : value;
+    if (!doubt?.thousand || !isBareNumber(c)) return value;
+    const typed = bareInFull(c) ?? value;
+    return isPastThousands(typed) ? value : Math.round(typed * 1000);
   });
   const median = around.length >= ENOUGH_PRICES ? medianOf(around) : undefined;
   return {

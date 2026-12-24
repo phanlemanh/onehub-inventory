@@ -221,6 +221,47 @@ describe("a header that counts in thousands (AC-2)", () => {
   });
 });
 
+describe("a number with a part after the decimal mark, in both price columns", () => {
+  const TARGETS = ["Listing.listPrice", "Listing.closePrice"] as const;
+
+  it.each(TARGETS)("thousands of đồng keep their hundreds, %s (AC-2)", (target) => {
+    for (const [cell, value] of [
+      ["4567890,5", 4_567_890_500],
+      ["4567890.5", 4_567_890_500],
+      ["1234567,4", 1_234_567_400],
+      ["99999999,6", 99_999_999_600],
+      ["4.650.000", 4_650_000_000],
+      // One part over the end of the range: it would make more than 100 billion.
+      ["100000000,4", null],
+      ["999999999,6", null],
+    ] as const) {
+      const read = mark("Giá (nghìn đồng)", [cell], { target }).cells[0]![1]!;
+      const now = read.mark === "ask" ? null : Number(read.value);
+      expect.soft(now, `thousands rounded before they are multiplied: ${cell}`).toBe(value);
+    }
+  });
+
+  it.each(TARGETS)(
+    "a far price is told by the numbers as typed, not rounded, %s (AC-2)",
+    (target) => {
+      // The middle price is 1.000.000.500, five times it is 5.000.002.500.
+      const cells = ["1000000", "1000000,5", "1000000,5", "5000004", "1100000"];
+      const far = mark("Giá (nghìn đồng)", cells, { target });
+      expect(shown(far, 3), "far price told by rounded numbers").toBe("xa");
+      // One part more in the middle price is enough: five times 1.000.000.400 is 5.000.002.000.
+      const same = ["1000000", "1000000", "1000000,4", "5000001", "1100000"];
+      const near = mark("Giá (nghìn đồng)", same, { target });
+      expect(near.cells[3]![1]!.value, "near price asked by rounded numbers").toBe(5_000_001_000);
+    },
+  );
+
+  it.each(TARGETS)("one number past 100 million stops the whole column, %s (AC-2)", (target) =>
+    expect(column("Giá (nghìn đồng)", ["4650000", "5200000", "100000000,4"], { target })).toBe(
+      "hỏi hỏi hỏi",
+    ),
+  );
+});
+
 describe("a price per square metre is never the whole price (AC-3)", () => {
   const PER_SQM = [
     "Giá/m2",

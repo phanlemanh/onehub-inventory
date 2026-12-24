@@ -219,6 +219,11 @@ else
     'readsOtherUnit: said ? said.unit === "Billion" || said.unit === "Million" : inBillions,' \
     'readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",' \
     'closing price read otherwise: Giá chốt Dong' "$U -t 'matrix before'"
+  red "E1b · thousands rounded before they are multiplied" "$READ" \
+    'return /^\d{7,}[.,]\d+$/.test(text) ? Number(text.replace(",", ".")) : full.value;' 'return full.value;' \
+    'thousands rounded before they are multiplied: 4567890,5' "$U"
+  red "E1b · a far price told by rounded numbers" "$FACT" 'const typed = bareInFull(c) ?? value;' 'const typed = value;' \
+    'far price told by rounded numbers' "$U"
   red "E5b · the first fifty rows counted" "$WIZARD" 'const prices = marked.cells.flatMap(' \
     'const prices = marked.cells.slice(0, 50).flatMap(' 'multiplied cells counted on the drawn rows only' "$V"
   red "E5b · the range of the first rows" "$WIZARD" 'const [low, high] = prices.reduce(' \
