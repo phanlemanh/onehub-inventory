@@ -235,6 +235,8 @@ export interface Conversation {
   /** id of Contact */
   contactId?: string;
   status: ConversationStatus;
+  /** When the earliest message kept here was written, or when the person was found by a lookup. A missed message that comes later and is older moves it back.; ISO datetime */
+  startedAt: string;
   /** The place, in the order of arrival, of the last message the person wrote; empty when they never wrote. */
   lastInSeq?: number;
   /** The place of the last entry known to have reached the other side, whoever wrote it. */

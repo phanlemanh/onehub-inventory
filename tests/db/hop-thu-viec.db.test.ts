@@ -377,6 +377,35 @@ describe("tin toi", () => {
     ]);
   });
 
+  it("a conversation began when its first message was written, or when the person was found", async () => {
+    const w = await make("bat_dau");
+    const began = async (user: string) =>
+      (
+        await rows<{ ago: number }>(
+          w,
+          "select round(extract(epoch from now() - started_at) / 60)::int as ago from conversations where zalo_user = $1",
+          [user],
+        )
+      )[0]?.ago;
+    await pass(w, 7_200);
+    await poll(w);
+    // Written 10 minutes ago and brought only now; then a newer one, then an older one that was missed.
+    await bring(w, await message(w, "u-tin", "một", { agoMs: 600_000 }));
+    expect(await began("u-tin")).toBe(10);
+    await bring(w, await message(w, "u-tin", "hai", { agoMs: 0 }));
+    expect(await began("u-tin")).toBe(10);
+    await bring(w, await message(w, "u-tin", "cũ hơn", { agoMs: 1_800_000 }));
+    expect(await began("u-tin")).toBe(30);
+    // Found by a lookup: now, until a message written before it comes.
+    await w.db.owner.query(
+      "select app.messaging_attach(c.id, c.account, 'u-tim', $1) from messaging_channels c where c.company_id = $2",
+      [randomUUID(), w.A],
+    );
+    expect(await began("u-tim")).toBe(0);
+    await bring(w, await message(w, "u-tim", "trước lần tìm", { agoMs: 300_000 }));
+    expect(await began("u-tim")).toBe(5);
+  });
+
   it("one the database refuses becomes unreadable where the sender is known, and spoils no other", async () => {
     const w = await make("tin_hong");
     await talk(w);

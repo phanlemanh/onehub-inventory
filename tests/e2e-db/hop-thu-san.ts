@@ -180,7 +180,7 @@ export async function makeInbox(owner: pg.Client, product: string) {
       const ages: Record<string, string> = {
         messaging_channels:
           "state_at connected_at disconnected_at last_message_at service_seen_at lease_until account_since out_since gap_from gap_to held_until asked_at erased_at",
-        conversations: "last_entry_at",
+        conversations: "started_at last_entry_at",
         conversation_entries: "wrote_at arrived_at",
         messaging_tasks: "placed_at granted_at ended_at",
       };

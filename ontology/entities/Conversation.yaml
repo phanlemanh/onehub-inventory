@@ -17,6 +17,13 @@ properties:
   zaloUser: { type: string, required: true, pii: true, display: none }
   contactId: { type: ref, target: Contact, display: none }
   status: { type: enum, values: [open, done], default: open, display: status }
+  startedAt:
+    type: datetime
+    required: true
+    display: none
+    description: >-
+      When the earliest message kept here was written, or when the person was found by a lookup. A missed message that
+      comes later and is older moves it back.
   lastInSeq:
     type: integer
     display: none

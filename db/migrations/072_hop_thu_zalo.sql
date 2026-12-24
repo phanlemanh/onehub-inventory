@@ -33,6 +33,8 @@ create table conversations (
   zalo_user          text not null check (char_length(zalo_user) between 1 and 100),
   contact_id         uuid,
   status             text not null default 'open' check (status in ('open', 'done')),
+  -- Giờ viết của tin sớm nhất đã có, hay lúc tìm thấy người ấy trên Zalo. Hàng ZL-3 so với giờ thêm số của liên hệ.
+  started_at         timestamptz not null default now(),
   -- Chỗ, theo thứ tự vào sản phẩm, của tin cuối chủ nhà nhắn và của tin cuối đã chắc chắn tới chủ nhà.
   last_in_seq        bigint,
   last_delivered_seq bigint,
@@ -485,7 +487,9 @@ begin
     values (v_channel.company_id, v_id, 'in', v_body, p_message -> 'body' ->> 'text',
             coalesce((p_message -> 'body' ->> 'cut')::boolean, false), v_ref, v_wrote)
     returning seq into v_seq;
-  update public.conversations v set status = 'open', last_in_seq = v_seq, last_entry_at = now() where v.id = v_id;
+  update public.conversations v
+     set status = 'open', last_in_seq = v_seq, last_entry_at = now(), started_at = least(v.started_at, v_wrote)
+   where v.id = v_id;
   update public.messaging_channels c set asked_at = now() where c.id = v_channel.id;
   if v_contact is null then
     perform app.messaging_count_held(v_channel.id);
