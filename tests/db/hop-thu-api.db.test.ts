@@ -210,8 +210,13 @@ describe("doc hop thu", () => {
     const { body } = await la.open(owner, `?conversation=${conversation}`);
     expect(body).toMatchObject({ id: conversation, contactId: keep });
     expect((await la.open(owner)).status).toBe(404);
-    // Someone who keeps no unit of the kept contact learns nothing of it.
-    expect((await doors(w, "X").open(owner, `?conversation=${conversation}`)).status).toBe(404);
+    // The conversation is found by its own id, whatever contact the address says; who may read it is not asked of the address.
+    const anyone = randomUUID();
+    expect((await la.open(anyone, `?conversation=${conversation}`)).body).toEqual(body);
+    // Someone who keeps no unit of the kept contact learns nothing of it, by any address.
+    const x = doors(w, "X");
+    for (const address of [owner, keep, anyone])
+      expect((await x.open(address, `?conversation=${conversation}`)).status).toBe(404);
   });
 });
 

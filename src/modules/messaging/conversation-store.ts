@@ -131,8 +131,9 @@ export async function readInbox(client: DbClient): Promise<InboxView | "forbidde
 }
 
 /**
- * One conversation of a contact, the newest unless one is named. One that is named is found under the contact it went to in a
- * merge as well. Unknown and unreadable are answered alike.
+ * One conversation: the newest of the contact, or the one that is named. A named one is found by its own id under whatever
+ * contact it stands now, so that it stays open through a merge; `contactId` does not have to be that contact. Who may read it
+ * is the row rule's to say, not the address's: unknown and unreadable are answered alike.
  */
 export async function readConversation(
   client: DbClient,

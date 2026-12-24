@@ -118,7 +118,9 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
   hết phiên → chỗ nút «Gửi» là dòng «Chưa gửi được lúc này.», phần đang viết còn nguyên, câu báo chỉ tới Quản trị sàn.
   Bấm «Gửi» mà mất câu trả lời của sản phẩm → «Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.»; bấm «Gửi lại» mà
   mất câu trả lời → «Chưa rõ đã gửi lại chưa. Bấm lại vẫn chỉ tính một lần.» Bấm lại đúng chữ ấy là cùng một tin, kể cả sau khi sang màn khác
-  hay viết ghi chú (hai câu thêm 24/12/2026, sau Cổng Phạm vi, từ lượt soát mã; chủ kho chưa duyệt).
+  hay viết ghi chú. Mất câu trả lời rồi hết phiên → «Chưa rõ đã lưu chưa. Đăng nhập lại xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.»,
+  vì đăng nhập lại là nạp lại trang: chữ đang viết và mã của lần bấm đều mất (ba câu thêm 24/12/2026, sau Cổng Phạm vi, từ lượt soát mã; chủ kho
+  chưa duyệt).
 - Đang đọc một cuộc thì khung giữ đúng cuộc ấy, kể cả khi liên hệ có cuộc khác mới hơn; muốn sang cuộc kia thì bấm nó ở danh sách.
 
 ### 2. Kiểm kê màn

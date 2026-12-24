@@ -670,6 +670,18 @@ describe("what a person hears and is told", () => {
     expect(text()).toContain("tin 1");
   });
 
+  it("an answer was lost and the session ended: no promise that pressing again after signing in is safe", async () => {
+    await open("/inbox/a");
+    write("Còn anh nhé");
+    let n = 0;
+    answers["POST /conversations/t-a/messages"] = () => ((n += 1) === 1 ? "broken" : 401);
+    await press(INBOX_COPY.send);
+    await pass(2_000);
+    expect(text()).toContain(INBOX_COPY.unsureSignedOut);
+    expect(text()).not.toContain(INBOX_COPY.unsure);
+    expect(box().value).toBe("Còn anh nhé");
+  });
+
   it("a door that fails leaves what was read, and says it may be old", async () => {
     await open("/inbox/a");
     answers["GET /inbox/a"] = 500;

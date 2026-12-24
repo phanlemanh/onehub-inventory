@@ -75,6 +75,7 @@ export const INBOX_COPY = {
   notStored: "Chưa lưu được. Chữ bạn viết còn nguyên, bạn thử lại.",
   /** The answer was lost: it may be stored. The same press again cannot make a second one. */
   unsure: "Chưa rõ đã lưu chưa. Chữ bạn viết còn nguyên, bấm lại vẫn chỉ tính một lần.",
+  unsureSignedOut: `Chưa rõ đã lưu chưa. ${FRAME_COPY.signInAgain} xong, xem cuộc trò chuyện đã có chưa rồi hãy gửi.`,
   noLongerMine: NO_LONGER_MINE,
 
   choose: "Chọn một cuộc trò chuyện để đọc.",
@@ -112,6 +113,9 @@ export const INBOX_COPY = {
 /** «Dạ còn ạ» of the box: a note's placeholder never reads as a message's. */
 export const placeholder = (pane: "reply" | "note", name: string) =>
   pane === "note" ? "Ghi cho người trong sàn…" : `Nhắn cho ${name}…`;
+/** Nobody knows whether it is stored. After signing in the page is a new one: pressing again there is another message. */
+export const unsureSentence = (why: string, here: string) =>
+  why === "signed-out-unsure" ? INBOX_COPY.unsureSignedOut : here;
 export const talkWith = (name: string) => `${LABELS.Conversation.pref} với ${name}`;
 export const openRecord = (code: string) => `Mở hồ sơ ${code || NOUN}`;
 export const phoneTurn = (phones: number, turn: number) =>

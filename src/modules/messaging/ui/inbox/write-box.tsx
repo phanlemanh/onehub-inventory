@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LABELS } from "@/generated/labels";
 
 import { LIMITS } from "../../service-protocol";
-import { INBOX_COPY, placeholder } from "./copy";
+import { INBOX_COPY, placeholder, unsureSentence } from "./copy";
 import { useDraft, type Pane } from "./drafts";
 import { nobodyKnows, type Done } from "./use-inbox";
 
@@ -65,7 +65,10 @@ export function WriteBox({
     busy.current = false;
     setSaving(false);
     if (done.ok) setDraft(without(draft));
-    else setProblem(nobodyKnows(done) ? INBOX_COPY.unsure : INBOX_COPY.notStored);
+    else
+      setProblem(
+        nobodyKnows(done) ? unsureSentence(done.why, INBOX_COPY.unsure) : INBOX_COPY.notStored,
+      );
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

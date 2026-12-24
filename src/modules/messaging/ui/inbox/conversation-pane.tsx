@@ -27,7 +27,15 @@ import {
 import { formatMoney, statusLabel } from "@/lib/format";
 
 import type { ConversationView, EntryView, InboxView } from "../../conversation";
-import { blockSentence, dayName, INBOX_COPY, noFindSentence, talkWith, unitsLine } from "./copy";
+import {
+  blockSentence,
+  dayName,
+  INBOX_COPY,
+  noFindSentence,
+  talkWith,
+  unitsLine,
+  unsureSentence,
+} from "./copy";
 import { Entry } from "./entry";
 import { Face } from "./face";
 import { FindButton, FindStatus, type Lookups } from "./lookup";
@@ -161,7 +169,11 @@ function Said({ view, now, actions }: { view: ConversationView; now: Date; actio
   const resend = async (entry: EntryView, text: string) => {
     const end = await actions.resend(entry.id, text);
     if (end.ok) return;
-    notifyResult({ message: nobodyKnows(end) ? INBOX_COPY.resentUnsure : INBOX_COPY.notResent });
+    notifyResult({
+      message: nobodyKnows(end)
+        ? unsureSentence(end.why, INBOX_COPY.resentUnsure)
+        : INBOX_COPY.notResent,
+    });
   };
   // Sent again, or written again: the same words went out after it, and the last of them says what became of them.
   const last = new Map(view.entries.map((entry) => [entry.kind === "out" && entry.text, entry.id]));

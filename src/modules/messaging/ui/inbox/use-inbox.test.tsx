@@ -372,18 +372,22 @@ describe("sending", () => {
     },
   );
 
-  it.each([401, 403, 404])(
+  it.each([
+    [401, "signed-out-unsure"],
+    [403, "error"],
+    [404, "error"],
+  ])(
     "an answer was lost once and the next one is %i: still nobody knows, in this press and in the one after it",
-    async (refused) => {
+    async (refused, why) => {
       let n = 0;
       answers[`POST ${SEND}`] = () => ((n += 1) === 1 ? "broken" : refused);
       const screen = await open("a");
       const first = screen.now.send("Còn anh nhé");
       await pass(5_000);
-      expect(await first).toEqual({ ok: false, why: "error" });
+      expect(await first).toEqual({ ok: false, why });
       let second: unknown;
       await act(async () => void (second = await screen.now.send("Còn anh nhé")));
-      expect(second).toEqual({ ok: false, why: "error" });
+      expect(second).toEqual({ ok: false, why });
       expect(ids().length).toBeGreaterThanOrEqual(3);
       expect(new Set(ids()).size).toBe(1);
     },

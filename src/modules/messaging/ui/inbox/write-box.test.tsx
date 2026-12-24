@@ -155,6 +155,7 @@ describe("the button", () => {
 it.each([
   ["offline", INBOX_COPY.unsure],
   ["error", INBOX_COPY.unsure],
+  ["signed-out-unsure", INBOX_COPY.unsureSignedOut],
   ["number-changed", INBOX_COPY.notStored],
   ["signed-out", INBOX_COPY.notStored],
 ])(

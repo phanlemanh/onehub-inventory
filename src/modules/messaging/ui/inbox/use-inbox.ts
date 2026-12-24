@@ -28,9 +28,9 @@ export type Lookup =
   | "signed-out"
   | "forbidden"
   | "error";
-/** The words may be stored though the press did not end well. */
-export const nobodyKnows = (end: { ok: boolean; why?: string }) =>
-  !end.ok && (end.why === "offline" || end.why === "error");
+/** The words may be stored though the press did not end well; signing in again loads the page, and the id goes with it. */
+const UNSURE = new Set<string | undefined>(["offline", "error", "signed-out-unsure"]);
+export const nobodyKnows = (end: { ok: boolean; why?: string }) => !end.ok && UNSURE.has(end.why);
 const LOOKUP_ENDS = new Set(["not-found", "attached", "refused", "offline", "waited"]);
 
 type Shown = {
@@ -228,7 +228,15 @@ class InboxFeed {
       // The server looks for the id before it looks for a reason: with a reason, the message is not stored.
       if (!answer.rule && lost)
         // Stored or not, nobody can tell: the same text sent again must stay the same message.
-        return { ok: false, why: answer.why === "offline" ? "offline" : "error" };
+        return {
+          ok: false,
+          why:
+            answer.why === "signed-out"
+              ? "signed-out-unsure"
+              : answer.why === "offline"
+                ? "offline"
+                : "error",
+        };
       press.over();
       return { ok: false, why: answer.rule ?? answer.why };
     }
