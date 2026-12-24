@@ -16,6 +16,7 @@ import {
 
 import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
+import { isFormulaError } from "./cell-readers";
 import { composeUnitCode, stackLike, type ComposeAt, type Joiner } from "./compose";
 import { guessColumn, hintOf, sureMeasure } from "./guess";
 import type { ContextProject } from "./file-context";
@@ -289,8 +290,19 @@ function guessUnknown(
   const unitAt = out.find(
     (c) => c.target && "standard" in c.target && c.target.standard === "unitCode",
   );
-  const unitCodes = unitAt ? rows.map((r) => r[unitAt.index] ?? "") : undefined;
-  const cellsOf = (c: ColumnMatch) => rows.map((r) => r[c.index] ?? "");
+  // A formula's error says nothing about what a column holds: it is guessed as an empty cell (row NT-H).
+  const cellsOf = (c: ColumnMatch) =>
+    rows.map((r) => {
+      const raw = r[c.index] ?? "";
+      return isFormulaError(raw) ? "" : raw;
+    });
+  const unitCodes = unitAt ? cellsOf(unitAt) : undefined;
+  const contextOf = (c: ColumnMatch) => ({
+    header: c.header,
+    taken,
+    ...(unitCodes ? { unitCodes } : {}),
+    hasErrors: rows.some((r) => isFormulaError(r[c.index] ?? "")),
+  });
   // The first column whose whole name says price, and the first that says area, go before the rest: a question about
   // «Giá cọc» must not hold the field of «Giá bán (tỷ)» to its right. Only the first one, so a second area column
   // never takes the field from the first while the first is still a question.
@@ -299,11 +311,7 @@ function guessUnknown(
     const measure = c.why === "unknown" ? sureMeasure(c.header) : null;
     if (!measure || led.has(measure)) continue;
     led.add(measure);
-    const g = guessColumn(cellsOf(c), {
-      header: c.header,
-      taken,
-      ...(unitCodes ? { unitCodes } : {}),
-    });
+    const g = guessColumn(cellsOf(c), contextOf(c));
     if (g.kind !== "standard" || g.target !== measure) continue;
     taken.add(measure);
     Object.assign(c, { target: { standard: measure }, mark: "fixed", why: "value-guess" });
@@ -312,7 +320,7 @@ function guessUnknown(
     if (c.why !== "unknown") continue;
     const cells = cellsOf(c);
     const hint = hintOf(c.header, cells, taken);
-    const g = guessColumn(cells, { header: c.header, taken, ...(unitCodes ? { unitCodes } : {}) });
+    const g = guessColumn(cells, contextOf(c));
     // When the values name the very field the header hints at (AC-2: «Phí CN» with N, BP), the machine decides it.
     if (hint && !(g.kind === "standard" && g.target === hint)) {
       // A hint is one question: the person says yes or keeps the column as a custom field.

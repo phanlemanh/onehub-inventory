@@ -365,6 +365,15 @@ function saysMeasure(target: Measure, header: string): boolean {
   return sureMeasure(header) === target;
 }
 
+/**
+ * The whole names a person gives the running number of the rows, folded as wordsIn folds them. «TT» is not here: the
+ * dictionary of headers reads it as the status before any guess.
+ */
+const ROW_NUMBER_NAMES: ReadonlySet<string> = new Set(["stt", "so tt", "so thu tu", "thu tu"]);
+/** «No.» and «#» are matched as written: folded, «Nợ» would read as «No». */
+const saysRowNumber = (header: string): boolean =>
+  /^(#|no\.?)$/i.test(header.trim()) || ROW_NUMBER_NAMES.has(wordsIn(header).trim());
+
 export interface GuessContext {
   /** The column's header as written; left out, the column is read as one without a name. */
   header?: string;
@@ -372,6 +381,12 @@ export interface GuessContext {
   unitCodes?: readonly string[];
   /** Standard targets another column already holds by its header: a guess never takes them. */
   taken: ReadonlySet<StandardTarget>;
+  /**
+   * The column has cells with a formula's error, given here as empty (row NT-H). A dropped column keeps nothing, so a
+   * column of errors alone is a field of text, not an empty one, and numbers that count up are dropped only when the
+   * column's name says they number the rows: an area can count up too.
+   */
+  hasErrors?: boolean;
 }
 
 /**
@@ -387,12 +402,14 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
       rows.push({ text: text.trim(), code: ctx.unitCodes?.[i]?.trim() ?? "" });
   });
   const sample = rows.map((r) => r.text);
-  if (sample.length === 0) return { kind: "empty" };
+  if (sample.length === 0)
+    return ctx.hasErrors ? { kind: "field", fieldKind: "text", options: [] } : { kind: "empty" };
   // Options are every distinct value of the whole column, not of the sample: a value past the sample must still fit.
   const all = cells.filter((c) => c.trim() !== "");
 
   const numbers = sample.map(numberOf);
   if (
+    (!ctx.hasErrors || saysRowNumber(ctx.header ?? "")) &&
     sample.length >= 3 &&
     numbers.every((n) => n !== null && Number.isInteger(n)) &&
     numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9
