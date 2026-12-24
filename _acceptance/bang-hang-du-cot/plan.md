@@ -28,8 +28,9 @@ cho dán · gõ khoảng**.
 ## Điều kiện trước
 
 - DT-6 (#423) và NT-I đã vào `main`, giám sát nhắn sha (G-1912-523). Trước đó không sửa tệp nào dưới `src/`, `tests/`.
-- Bắt đầu: gộp `origin/main` vào nhánh, `npm ci` nếu khoá đổi, đọc lại `attribute-cells.ts` (NT-S #417 cũng sửa), `page.tsx` (DT-6)
-  và năm tệp lưới chung. Chữ ký hàm dưới đây lệch với bản mới thì sửa kế hoạch trước, ghi một dòng sổ.
+- Đã gộp `origin/main` `03521dded` ngày 24/12 (`dde33efa4`). Trong các tệp kế hoạch này sửa, `main` chỉ đổi `page.tsx` (quyền thêm
+  căn của DT-6). NT-S #417 không sửa tệp nào ở đây. Ba chỗ lệch đã sửa dưới đây: tệp quan sát lưới đã có sẵn từ BH-6, cột Hướng giữ
+  kiểu chữ của mô hình, và bài của BH-6 cần bỏ khai báo mới khỏi phần quan sát.
 - Việc cần cơ sở dữ liệu, trình duyệt hay `make check`: xin lượt `s4`, chờ, chạy, nhả. Cổng 3492, `DB_LANE=b DB_PORT=5592`.
 
 ## Global Constraints
@@ -61,7 +62,8 @@ cho dán · gõ khoảng**.
 Phục vụ E4, E11, một phần E8 · `independent: false`
 
 **Files:** Modify `src/components/candidate/{column-kind.ts,grid-view.ts,filter-words.ts,column-filter-cell.tsx,data-region.tsx}` ·
-Create `tests/support/luoi-khac-quan-sat.ts`, `tests/bang-hang-du-cot.test.ts`, `tests/bang-hang-du-cot.test.tsx`
+Create `tests/bang-hang-du-cot.test.ts`, `tests/bang-hang-du-cot.test.tsx` · Dùng lại, không sửa: `tests/support/luoi-khac-quan-sat.ts`
+và bảng chụp `tests/support/luoi-khac-goc.json` của BH-6
 
 **Produces:**
 
@@ -77,9 +79,9 @@ export function filterModeOf(column: TypedColumn): FilterMode; // filterBy first
 export function leadingNumber(value: unknown): number | null;  // "15A" → 15, "8" → 8, "" / null / "B1" → null
 ```
 
-- [ ] **Chụp trước khi sửa mã:** viết `luoi-khac-quan-sat.ts` trả, cho 15 cột cũ của Bảng hàng, bảy cột Liên hệ, sáu cột Đã gửi và
-  năm kiểu trường riêng: chữ ô, `filterOptions`, thứ tự `sortRows`, `fittedWidthCh`, chữ chip, chuỗi địa chỉ. Chạy trên đỉnh
-  `main`, ghim kết quả thành bảng trong bài. Ca `cot-cu-giu-nguyen` so hai bên, đếm đủ cột; xanh ngay vì chưa sửa gì.
+- [ ] **Chụp trước khi sửa mã:** bảng chụp của BH-6 đã giữ đúng các điều này (chữ ô, danh sách lọc, thứ tự xếp, nhóm, bề rộng, chữ
+  chip, địa chỉ) cho 15 cột cũ của Bảng hàng trừ Đầu chủ, bảy cột Liên hệ, sáu cột Đã gửi và năm kiểu trường riêng, và bài của BH-6
+  xanh trên `main` hiện tại. Ca `cot-cu-giu-nguyen` so các cột ấy với bảng, trừ ba cột mới, đếm đủ cột; xanh ngay vì chưa sửa gì.
 - [ ] Bài đỏ `loc-khoang-tang`, `loc-dung-gia-tri`, `sap-tang` trên cột dựng tay, tầng 2, 8, 8A, 9, 10, 12A, 15A, 20, 21 (bản trên lưới thật thêm ở Task 2):
 
   | Gõ | Ra |
@@ -129,8 +131,8 @@ export interface AttributeHeaders { propertySubType: string; floor: string; dire
   - `doi-chu-giu-loc`, `ma-la`: như `evals.yaml` E3.
 - [ ] `inventoryColumns` chèn ba cột ngay sau `Unit.bedroomsTotal`, trước bốn cột chi tiết, khi được trao `AttributeHeaders`; không
   trao thì như cũ (bài ghim tám cột không đổi). Loại hình: `valueColumn` kiểu `select`, `valueLabels` = `words.subTypes`,
-  `filterBy` theo `PROPERTY_SUB_TYPES`. Hướng: kiểu `select`, `filterBy` theo `DIRECTION_VALUES`, **không** `valueLabels`
-  (chữ lạ của danh mục sẽ thành ô trống). Tầng: kiểu `text`, `leading-number`, canh trái.
+  `filterBy` theo `PROPERTY_SUB_TYPES`. Hướng: giữ kiểu `text` của mô hình, `filterBy` theo `DIRECTION_VALUES`, **không**
+  `valueLabels` (chữ lạ của danh mục sẽ thành ô trống). Tầng: kiểu `text`, `leading-number`, canh trái.
 - [ ] `withMarkRoom` khai `markRoomCh` cho ba cột mới và giữ nguyên cách cộng `widthCh` của Diện tích, Phòng ngủ.
 - [ ] Ô giữ mã: sửa **cả bốn** chỗ đang so với chữ — `attributeCells`, `attributeCellFields` (lựa chọn là mã), `attributeChange`
   (gửi thẳng mã, mã lạ bị từ chối chứ không thành `null`), và `subTypeOf` (bỏ hàm, nơi gọi dùng mã). Một danh sách năm thuộc tính
@@ -141,6 +143,9 @@ export interface AttributeHeaders { propertySubType: string; floor: string; dire
 - [ ] Đổi kỳ vọng ở `tests/loc-loi-thuong.test.ts`, ghi miễn trước: danh sách cột đầy đủ và bảng ghim địa chỉ thêm ba dòng; dòng
   `columns: "kept"` của bảng từ địa chỉ bỏ đi vì từ ấy không còn (AC-9). Ca «cột người đọc không có» dựng người đọc bằng
   `inventoryColumns` không trao `AttributeHeaders`.
+- [ ] Bài `luoi-khac-giu-nguyen` của BH-6 quan sát cả ba cột này như cột không khai gì. Sửa một chỗ ở
+  `tests/support/luoi-khac-quan-sat.ts`: bỏ khai báo mới khỏi ba cột trước khi quan sát. Bảng chụp, số cột 36 và bài giữ nguyên. Tệp
+  này ngoài tám tệp ở Notes: chờ giám sát cho phép rồi mới sửa.
 - [ ] `chay.sh` E1, E2, E4, E11 và `npx tsc --noEmit` xanh; `grep -rn "columns=five\|columnsProto" src` rỗng. Commit
   `feat(listings): property type, floor and direction are columns of the inventory grid`.
 
