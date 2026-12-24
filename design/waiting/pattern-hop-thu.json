@@ -1,0 +1,10 @@
+{
+  "id": "pattern-hop-thu",
+  "question": "Giữ kiểu màn mới «Hộp thư» (danh sách người, dòng tin và ô viết, các căn ở cạnh; màn Hộp thư là màn mẫu) như đã duyệt ở Cổng Phạm vi hàng ZL-2?",
+  "recommendation": "Giữ",
+  "basis": "Chủ kho đã duyệt ở Cổng Phạm vi hàng ZL-2 ngày 2026-12-24 (Hỏi-5, «Duyệt trang mới»); bộ mẫu màn chưa có kiểu nào vừa có danh sách người, vừa có dòng tin và ô viết; các hàng Zalo sau dùng lại",
+  "hard_to_undo": true,
+  "item": "pattern:hop-thu",
+  "asked_on": "2026-12-24",
+  "filed": "85f15e48fe649e7e"
+}
