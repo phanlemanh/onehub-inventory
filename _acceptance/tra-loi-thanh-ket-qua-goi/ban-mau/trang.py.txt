@@ -1,0 +1,64 @@
+# python3 trang.py <zl4 page whose style is reused> <folder of frames> <out.html> [link]: with link, the page points at anh/ instead of holding the pictures
+import sys,re,base64,os
+z,fr,out=sys.argv[1:4]; link=len(sys.argv)>4; css=re.search(r"<style>(.*?)</style>",open(z).read(),re.S).group(1)
+own="section.q{max-width:none}section.q h2{border:0;margin-top:10px;padding-top:8px}.r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}figure{display:flex;flex-direction:column-reverse;justify-content:flex-end;margin:12px 0}figcaption{margin:0 0 6px;font-size:15px;color:#1f1f1d;font-weight:600}figure img{width:100%;max-width:640px}.r3 figure img{max-width:none}figure.to img{max-width:none}.r3{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}.p{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,360px))}table{border-collapse:collapse;margin:12px 0;font-size:15px}td,th{border:1px solid #d9d9d4;padding:8px 10px;text-align:left;vertical-align:top}@media(max-width:800px){.r,.r3,.p{grid-template-columns:minmax(0,1fr)}table{display:block;overflow-x:auto}}"
+def fig(n,cap):
+    b=base64.b64encode(open(f"{fr}/{n}.webp","rb").read()).decode(); return f'<figure{" class=to" if n.startswith("homnay") or n.startswith("caidat") else ""}><img src="{f"anh/{n}.webp" if link else "data:image/webp;base64,"+b}" alt="{cap}"><figcaption>{cap}</figcaption></figure>'
+h=f'''<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ghi câu trả lời của chủ nhà bằng một lần bấm — Cổng Phạm vi</title><style>{css}{own}</style></head><body><main>
+<h1>Ghi câu trả lời của chủ nhà bằng một lần bấm</h1>
+<p>Chủ nhà nhắn «vẫn giá cũ em nhé» thì ngay dưới tin có gợi ý «Giữ giá 4,2 tỷ». Đầu chủ bấm một lần, căn được xác nhận như sau một cuộc gọi. Không bấm thì không có gì được ghi, và không có gì được gửi ra Zalo. Dịch vụ Zalo không cần thêm quyền nào.</p>
+<p>Có ba câu cần chủ kho chọn: <a href="#h1">Hỏi-1, chữ của chủ nhà</a> · <a href="#h2">Hỏi-2, chỗ hiện gợi ý</a> · <a href="#h3">Hỏi-3, mức đúng</a>. Ảnh lấy từ mã thật của Hộp thư và Hôm nay, dữ liệu mẫu; khối gợi ý, ngăn nhắn ở Hôm nay và công tắc là bản vẽ.</p>
+<section class="q" id="h1"><h2>Hỏi-1 · Chữ chủ nhà nhắn có được gửi cho Claude để đọc không?</h2>
+<p><b>Khuyên: lối A, gửi phần chữ đã che, và chỉ khi Quản trị sàn bật.</b> Chủ nhà mỗi người viết một kiểu, nên mẫu câu viết sẵn bỏ sót phần lớn. Đây là việc khó đảo: chữ đã gửi thì không lấy lại được.</p>
+<p><b>Chọn A hay C là đổi một câu đã ghi ở lộ trình:</b> «không gì được gửi ra ngoài». Câu mới sẽ là: không gì được gửi ra Zalo; chữ đã che được gửi cho Claude khi sàn bật.</p>
+<table><tr><th></th><th>A · Gửi Claude, đã che (khuyên)</th><th>B · Mẫu câu viết sẵn, không gửi gì</th><th>C · Mẫu câu trước, phần còn lại gửi Claude</th></tr>
+<tr><td>Chữ ra khỏi sàn</td><td>Câu hỏi gần nhất của sàn và câu trả lời của chủ nhà, đã che</td><td>Không</td><td>Vẫn khoảng 8 trên 10 tin</td></tr>
+<tr><td>Đọc được bao nhiêu</td><td>Chưa đo, vì đo tốn tiền; phải đạt mức ở Hỏi-3 mới cho bật</td><td>Đã đo: khoảng 3 trên 10 tin có câu trả lời rõ. Nới ra cho đọc được gần 5 trên 10 thì gợi ý sai 26 lần trên 160 tin, trong đó 16 lần sai giá</td><td>Như A</td></tr>
+<tr><td>Tiền</td><td>Khoảng 300 đồng mỗi lần đọc; tối đa khoảng 2,5 USD một sàn một ngày (ước theo bảng giá)</td><td>Không</td><td>Ít hơn A một chút</td></tr></table>
+<p><b>Che trước khi gửi:</b> số điện thoại, số tài khoản, số giấy tờ, email, đường dẫn, tên chủ nhà và tên người của sàn. Giá thì giữ lại, vì đó là thứ cần đọc. Ví dụ:</p>
+<table><tr><th>Chủ nhà nhắn</th><th>Claude nhận</th></tr>
+<tr><td>chị Mẫu đây em, bớt còn 4 tỷ 1, gọi chị 0900 000 011 nha</td><td>chị [Tên] đây em, bớt còn 4 tỷ 1, gọi chị [SĐT] nha</td></tr>
+<tr><td>anh bận, em hỏi vợ anh tên thử nhé</td><td>anh bận, em hỏi vợ anh tên thử nhé <b>(còn sót)</b></td></tr></table>
+<p><b>Chỗ còn sót:</b> tên người khác mà chủ nhà nhắc tới, tên viết không dấu, biệt danh khác tên trong sổ, địa chỉ nhà viết bằng chữ. Chưa biết ngoài đời sót bao nhiêu: tin mẫu chỉ có vài tên giả nên không đoán được.</p>
+<p><b>Không lấy gì từ sổ căn hay sổ liên hệ để gửi;</b> ghi chú, ảnh và các tin cũ hơn cũng không gửi. Nhưng chủ nhà tự viết giá đáy, mã căn hay địa chỉ trong tin thì phần ấy đi theo. Tin không ai mở ra xem thì không được gửi.</p>
+<p><b>Ở phía Claude:</b> máy chủ ở nước ngoài, xoá trong 30 ngày trừ khi bị gắn cờ vi phạm hay luật đòi giữ, mặc định không dùng để huấn luyện. Sàn chưa có hồ sơ nào về việc chuyển dữ liệu cá nhân ra nước ngoài, và máy chưa đối chiếu luật về việc ấy, kể cả ai chịu trách nhiệm khi một sàn khác bật. Dưới công tắc có câu nói chữ đi đâu, che gì, còn sót gì và Claude giữ bao lâu; chưa có câu nào về phần hồ sơ này.</p>
+<div class="r">{fig("caidat","Lối A: sàn mới thì tắt; chỉ Quản trị sàn bật được")}{fig("caidat-bat","Lối A: đã bật")}</div></section>
+<section class="q" id="h2"><h2>Hỏi-2 · Gợi ý hiện ở đâu?</h2>
+<p><b>Khuyên: lối A, ở cả hai nơi, luôn ngay dưới tin.</b> Hỏi từ Hôm nay thì đọc câu trả lời ngay ở đó; chủ nhà tự nhắn tới thì đọc ở Hộp thư. Người bấm luôn nhìn thấy câu của chủ nhà trước. Lối C bớt được một lần mở ngăn, nhưng dễ bấm khi mới đọc nửa tin, và mỗi dòng việc thành ba nút.</p>
+<p>Hôm nay, trên điện thoại:</p><div class="p">{fig("homnay-A-360","A · Gợi ý dưới tin, trong ngăn nhắn")}{fig("homnay-B-360","B · Hôm nay không có gợi ý")}{fig("homnay-C-360","C · Nút ghi ngay trên dòng việc")}</div>
+<p>Lối C trên máy tính:</p>{fig("homnay-C","C · Ba nút trên một dòng")}
+<p>Ở Hộp thư, cả ba lối giống nhau:</p>{fig("giu","Hộp thư: gợi ý dưới tin của chủ nhà")}</section>
+<section class="q" id="h3"><h2>Hỏi-3 · Máy phải đọc đúng tới mức nào thì mới cho sàn bật?</h2>
+<p><b>Khuyên: lối A.</b> Sai giá, làm một căn đang bán thành ngừng bán, hay báo «Giữ giá» khi chủ nhà nói điều khác là không chấp nhận được. Kiểu sai còn lại là gợi ý «Giữ giá» khi đáng ra phải im, như lúc chủ nhà mới hẹn gọi lại. Người bấm có thể nhìn ra; bấm nhầm thì căn rời Hôm nay như đã hỏi xong, và dòng đã ghi không xoá được.</p>
+<table><tr><th>Đo trên 160 tin mẫu, 3 lượt, lượt nào cũng phải đạt</th><th>A · Khuyên</th><th>B · Nới hơn</th></tr>
+<tr><td>Gợi ý sai giá, kể cả lấy giá đáy hay giá nhà hàng xóm làm giá chào</td><td>0</td><td>tối đa 2%</td></tr>
+<tr><td>Gợi ý sai việc đã cọc, ngừng bán, bán lại</td><td>0</td><td>0</td></tr>
+<tr><td>Gợi ý «Giữ giá» khi chủ nhà nói đổi giá, đã cọc hay thôi bán</td><td>0</td><td>0</td></tr>
+<tr><td>Gợi ý «Giữ giá» hay «Vẫn ngừng» khi đáng ra phải im</td><td>tối đa 2%</td><td>tối đa 2%</td></tr>
+<tr><td>Tin có câu trả lời rõ được gợi ý đúng</td><td>từ 70%</td><td>từ 70%</td></tr></table>
+<p>Nói thẳng: không sai lần nào trên 160 tin chưa có nghĩa là không bao giờ sai; với cỡ ấy, ngoài đời vẫn có thể sai tới khoảng 2%. Tin mẫu do máy viết, không lấy tin thật của ai; đáp án sẽ có người thứ hai soi lại trước khi đo. Câu mơ hồ là do Claude phân biệt; phép chặn sẵn của sản phẩm chỉ bắt được một phần. Vì vậy mã căn và giá luôn hiện rõ trước khi bấm. Trong 160 tin có 50 tin giữ hay đổi giá, 46 tin việc khác, 64 tin phải im; 36 tin là căn cho thuê.</p>
+<p>Sai căn không đo bằng bảng này, vì máy không chọn căn: tin nói rõ mã, hoặc chủ nhà chỉ có một căn, còn lại người chọn. Phần ấy có bài kiểm riêng, không cho sai ca nào, ở cả hai lối.</p>
+<p>Đo một lần tốn khoảng 6 USD (ước). Duyệt trang này chưa phải là cho đo; máy sẽ hỏi riêng khi tới lúc.</p></section>
+<section><h2>Các ca khác, giống nhau ở mọi lối</h2>
+<div class="r3">{fig("gia","Chủ nhà đổi giá: thấy giá cũ và giá mới")}{fig("nhieu","Nhiều căn mà tin không nói căn nào: người chọn")}{fig("im","Giá đáy: máy im, ghi tay như thường")}</div>
+<div class="r3">{fig("coc","Căn đổi trạng thái: phải xem lại rồi mới ghi")}{fig("ngan-coc","Bấm «Xem lại rồi ghi»: ngăn quen thuộc, đã chọn sẵn")}{fig("ngan","Bấm «Sửa» ở ca đổi giá: giá đã điền sẵn")}</div>
+<div class="r3">{fig("da","Đã ghi")}{fig("loi","Mất mạng: bấm lại không ghi thành hai lần")}{fig("khac","Chủ nhà vừa nhắn thêm: chưa ghi")}</div></section>
+<section><h2>Những điều đã định sẵn</h2><ul>
+<li><b>Bấm một lần là ghi ngay:</b> giữ giá, vẫn ngừng bán, đổi giá không quá 20%. Đổi trạng thái hay lệch giá quá 20% thì mở ngăn để xem lại rồi mới lưu.</li>
+<li><b>Nhiều căn thì ghi từng căn.</b> Mỗi nút nói rõ mã, việc và giá của căn ấy; ghi xong căn này thì nút của căn kia còn đó.</li>
+<li><b>Chủ nhà chỉ đáp «ok em» với giá sàn đề nghị</b> thì máy im. Giá mới phải do chủ nhà tự viết ra.</li>
+<li><b>Căn đã đổi giá hay có người ghi tay sau giờ của tin</b> thì không gợi ý từ tin ấy nữa.</li>
+<li><b>Ghi nhầm thì ghi lại.</b> Sổ cuộc gọi hôm nay chỉ thêm, không xoá được dòng cũ; hàng này giữ nguyên luật ấy.</li>
+<li><b>Có thêm kết quả «Tăng giá»,</b> chỉ ghi được từ tin nhắn. Hôm nay sổ cuộc gọi mới có «Hạ giá».</li>
+<li><b>Ai thấy gợi ý:</b> chỉ Đầu chủ đang giữ căn của chủ nhà ấy. Trưởng nhóm, Quản trị sàn và người được giao cuộc mà không giữ căn vẫn đọc và trả lời, không thấy gợi ý, chỉ thấy dòng «Đã ghi». Tin nói về căn người khác giữ thì không hiện, và không lộ căn ấy.</li>
+<li><b>Máy lỗi, hết lượt hay chưa bật:</b> tin vẫn hiện ngay, không có câu báo lỗi, ghi tay như hôm nay.</li>
+<li><b>Tin quá 3 ngày</b> thì không gợi ý nữa.</li>
+<li><b>Trong sản phẩm, câu của chủ nhà không chép đi đâu thêm:</b> không vào nhật ký, không vào sổ căn, không ra trang khách. Bản gửi cho Claude là ngoại lệ, ở Hỏi-1. Xoá dữ liệu cá nhân của chủ nhà thì gợi ý mất theo; kết quả đã ghi ở căn còn lại, không có tên hay chữ của ai.</li></ul></section>
+<section><h2>Điều chưa biết</h2><ul>
+<li><b>Claude đọc đúng bao nhiêu.</b> Chưa đo. Không đạt mức ở Hỏi-3 thì máy chủ khoá công tắc ở mọi sàn, và máy trình lại. Đổi bản Claude, hay sửa cách che tên và cách đọc giá, thì cũng khoá tới khi đo lại, mỗi lần khoảng 6 USD.</li>
+<li><b>Khi nào xong.</b> Hàng này bắt đầu dựng khi Hộp thư, mời kết bạn, phần giao và quyền, và nhắn từ Hôm nay đã vào bản chính. Cổng Đáng ghi hạn 27/12, quá hạn là không đạt; hàng này sẽ quá hạn ấy. Máy đang dự báo cả mốc xong khoảng 31/12.</li></ul>
+<p>Chưa đo số liệu nền của kho; sẽ đo lúc bắt đầu dựng. Không làm ở hàng này: tự ghi khi không ai bấm, máy viết câu trả lời, đọc tin của khách mua, đọc ảnh và ghi âm, dùng tin thật của sàn để đo.</p></section>
+<section><h2>Trên điện thoại</h2><div class="p">{fig("giu-360","Hộp thư")}{fig("nhieu-360","Chọn căn")}{fig("caidat-360","Công tắc của Quản trị sàn")}</div></section>
+<section><h2>Trả lời</h2><p>Gõ «duyệt» là nhận cả ba lối khuyên, trong đó có việc cho gửi chữ đã che cho Claude. Muốn khác thì gõ «sửa:» kèm số câu và lối.</p><pre>/acceptance-gate:approve tra-loi-thanh-ket-qua-goi ___</pre></section>
+</main></body></html>'''
+open(out,"w").write(h+"\n"); print(os.path.getsize(out)>>10,"KB",h.count("<img"),"images")

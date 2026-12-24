@@ -1,0 +1,31 @@
+"use client";
+// The drawn part of row ZL-6: the suggestion under the owner's words. Kit parts only (Item, Button).
+import { CheckIcon, CircleAlertIcon } from "lucide-react";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { Button } from "@/components/ui/button";
+import { q } from "./data";
+const Line = ({ icon: I, tone, children }: any) => <p className="flex items-start gap-1.5 px-3 text-xs"><I className={`mt-px size-3.5 shrink-0 ${tone ?? ""}`} aria-hidden /><span>{children}</span></p>;
+const B = ({ children, quiet }: any) => <TouchTarget phoneOnly><Button size="sm" variant={quiet ? "ghost" : "secondary"}>{children}</Button></TouchTarget>;
+export const TITLE: Record<string, string> = { giu: "Giữ giá 4,2 tỷ", loi: "Giữ giá 4,2 tỷ", gia: "Hạ giá: 4,2 tỷ còn 4,1 tỷ", coc: "Đã cọc", nhieu: "Giữ giá" };
+export function Hint({ kind }: { kind: string }) {
+  if (kind === "im" || q.get("vi") === "B0") return null;
+  if (kind === "da") return <Line icon={CheckIcon} tone="text-success-foreground">Đã ghi cho S1.01-0905: Giữ giá 4,2 tỷ · [Tên] D, 10:14</Line>;
+  if (kind === "khac") return <Line icon={CircleAlertIcon}>Chưa ghi: chủ nhà vừa nhắn thêm. Xem tin mới rồi ghi.</Line>;
+  const many = kind === "nhieu";
+  return (
+    <div className="w-full max-w-md bg-background rounded-lg" data-slot="reply-hint">
+      <Item variant="outline" size="sm">
+        <ItemContent>
+          <ItemDescription>{many ? "Máy đoán từ tin này. Căn nào?" : "Máy đoán từ tin này · S1.01-0905"}</ItemDescription>
+          <ItemTitle>{TITLE[kind]}</ItemTitle>
+        </ItemContent>
+        <ItemActions className="basis-full flex-wrap">
+          {many ? (<><B>Ghi cho S1.01-0905 · 4,2 tỷ</B><B>Ghi cho S1.01-1101 · 5,1 tỷ</B></>) : <B>{kind === "coc" ? "Xem lại rồi ghi" : kind === "loi" ? "Ghi lại" : "Ghi kết quả"}</B>}
+          {many ? null : <B quiet>Sửa</B>}<B quiet>Bỏ qua</B>
+        </ItemActions>
+        {kind === "loi" ? <p role="alert" className="flex basis-full items-start gap-1.5 text-xs"><CircleAlertIcon className="mt-px size-3.5 shrink-0 text-destructive" aria-hidden />Chưa rõ đã ghi chưa vì mất mạng. Bấm lại không ghi thành hai lần.</p> : null}
+      </Item>
+    </div>
+  );
+}
