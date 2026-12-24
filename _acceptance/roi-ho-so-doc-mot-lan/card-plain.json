@@ -1,0 +1,103 @@
+{
+  "feature_plain": "Bài kiểm «rời hồ sơ khi đang sửa» thôi đỏ oan khi hồ sơ đóng đúng lúc bài đang đọc. Không đổi gì người dùng thấy.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ nhận ra hồ sơ đã đóng dù nó đóng đúng giữa lúc bài đang đọc. Đã thử trên một trang dựng riêng: bản cũ hỏng mọi lần, bản mới qua. Phần 160 lượt trên màn thật chưa chạy."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ chỉ đổi thân một hàm đọc; mọi câu kiểm, giờ chờ và danh sách ca giống bản cũ từng ký tự."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG cho qua khi hồ sơ không chịu đóng: giữ nút Đóng lại thì bài phải đỏ, ở điện thoại và ở máy tính. Phần này chưa chạy trên màn thật."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không đổi sản phẩm, kể cả cách hồ sơ mờ dần khi đóng."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa 13 chỗ khác cũng đọc trang nhiều lần: chúng chờ một thứ ở lại, nên không mắc lỗi này."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không kéo dài giờ chờ, không cho thử lại, không đổi cấu hình chạy bài."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không xử lý các bài chập chờn khác."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Phép đo có thể báo đỏ oan ở các hàng làm sau hàng này. Đã sửa: máy tự nhận ra bản cũ bằng nội dung."
+    },
+    {
+      "i": 1,
+      "p": "Con số 200 lượt đếm cả 40 lượt không hề mở trang. Đã sửa: chỉ đếm 160 lượt mở trang thật."
+    },
+    {
+      "i": 2,
+      "p": "Hứa giữ đúng hạn chờ 5 giây mà không đo điều ấy. Đã sửa: phép đo đòi đủ câu báo hết giờ."
+    },
+    {
+      "i": 3,
+      "p": "Hai phép đo chạy cùng lúc có thể vướng tệp tạm của nhau. Đã sửa: chạy riêng và dọn trước mỗi lần."
+    },
+    {
+      "i": 4,
+      "p": "Lời tả ca hồ sơ tự đóng chưa khớp với cách đo. Đã sửa câu chữ."
+    },
+    {
+      "i": 5,
+      "p": "Trang có hai khung hồ sơ thì bản mới bỏ qua, bản cũ báo lỗi. Đã sửa: bản mới cũng báo lỗi, và có ca đo."
+    },
+    {
+      "i": 6,
+      "p": "Thiếu hai trạng thái đang đóng có thật ở điện thoại và máy tính. Đã thêm."
+    },
+    {
+      "i": 7,
+      "p": "Sau khi vào nhánh chính, phép soi không đọc bản đang dùng. Đã sửa: đọc cả hai."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Chỉ một hàm đọc, nguyên nhân đọc được từ vết của lượt đỏ, nên không cần quét rộng."
+    },
+    {
+      "i": 1,
+      "p": "Từng chỗ được đo hay bỏ qua:"
+    },
+    {
+      "i": 2,
+      "p": "Hồ sơ đóng giữa hai lần đọc: có, dựng được lần nào cũng ra (AC-1)."
+    },
+    {
+      "i": 3,
+      "p": "Mười trạng thái khác của trang và ca hai khung: có, so với bản cũ (AC-1)."
+    },
+    {
+      "i": 4,
+      "p": "Các lối rời trên màn thật: 160 lượt, sáu lối ở máy tính, hai lối ở điện thoại (AC-1). Chưa chạy."
+    },
+    {
+      "i": 5,
+      "p": "Bài vẫn biết báo đỏ khi hồ sơ không đóng: có, trên màn thật (AC-2). Chưa chạy."
+    },
+    {
+      "i": 6,
+      "p": "Câu kiểm, giờ chờ, danh sách ca: giống bản cũ từng ký tự (AC-3)."
+    },
+    {
+      "i": 7,
+      "p": "Bài khác mắc cùng lỗi: đã quét, không thấy."
+    }
+  ]
+}
