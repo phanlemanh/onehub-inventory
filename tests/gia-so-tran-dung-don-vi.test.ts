@@ -11,10 +11,14 @@ import { factsAt, markTable, NO_CHOICES, type PriceUnit } from "@/modules/import
 import {
   BASE,
   column,
+  columnsToRead,
   HEADER_UNIT,
   mark,
+  mayChange,
+  mayChangeInColumn,
   read,
   shown,
+  SNAP_PEOPLE,
   type Run,
   unmarked,
 } from "./support/doc-gia";
@@ -611,23 +615,6 @@ describe("what a cell outside the promise reads as (AC-7)", () => {
         .not.toContain("priceDoubt");
   });
 
-  it("a cell far from the others is still asked when the question about another cell leaves under five prices", () => {
-    for (const [header, cells, now] of [
-      ["Giá (triệu)", ["4650", "4700", "4800", "46500", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
-      ["Giá (tỷ)", ["4,65", "4,7", "4,8", "46,5", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
-      ["Giá", ["4,65 tỷ", "4,7 tỷ", "4,8 tỷ", "46,5 tỷ", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
-      // Four prices in all were never enough to compare.
-      ["Giá (triệu)", ["4650", "4700", "46500", "4.650.000"], "4.65ty 4.7ty 46.5ty hỏi"],
-      // The asked cells are most of the column: the one left is compared as before this row, never written in silence.
-      [
-        "Giá (triệu)",
-        ["46500", "4.650.000", "4.700.000", "4.800.000", "4.900.000"],
-        "xa hỏi hỏi hỏi hỏi",
-      ],
-    ] as const)
-      expect.soft(column(header, cells), `far price written in silence: ${header}`).toBe(now);
-  });
-
   it("a later batch reads its rows by the whole file", () => {
     const whole = ["4.650.000", "4.700.000", "4.650.000.000"];
     const t = mark("Giá (nghìn đồng)", whole);
@@ -679,27 +666,6 @@ const SNAP_CELLS: readonly string[] =
   "2|4,65|75|4.650|4650|650.000|999999|1200000|4.650.000|4650000|4,650,000|75.000.000|100.000.000|100.000.001|499.000.000|850.000.000|4.650.000.000|4,65 tỷ|4650 triệu|75 triệu|150 triệu|500 triệu|501 triệu|980 triệu|120.000.000|75tr/m2|4.650.000 đ|4.650.000 nghìn|180.000 USD|liên hệ".split(
     "|",
   );
-const SNAP_PEOPLE = ["", "Dong", "Million", "Billion", "MillionPerSqm"] as const;
-
-/** Whether the contract lets this cell change: written from AC-1 to AC-5 alone, never from the code. */
-function mayChange(who: (typeof SNAP_PEOPLE)[number], header: string, cell: string): string | null {
-  const isBare = /^[\d.,]+$/.test(cell);
-  const digits = Number(cell.replace(/[.,]/g, ""));
-  const isFull = isBare && digits >= 1e6 && digits <= 1e8;
-  const isPerSqm = /m2|m²|sqm|đơn giá/i.test(header) || who === "MillionPerSqm";
-  const isRent = /thuê|rent|gia thue/i.test(header);
-  if (isPerSqm && /triệu$|tr$|đ$/.test(cell) && !/501|980|4650 triệu/.test(cell)) return "AC-3";
-  if (who === "Dong") return null;
-  if (isPerSqm && isBare && (who === "" || who === "MillionPerSqm")) return "AC-3";
-  if (who !== "") return isFull && !(isRent && !/nghìn|USD|m2/.test(header)) ? "AC-1" : null;
-  if (/ĐVT|đơn vị:/.test(header) && isBare) return "AC-5";
-  if (/^(Giá phí chưa|Số tiền thuế|Giá thuế$)/.test(header) && isBare) return "AC-5";
-  if (/nghìn|ngàn|\(k\)|1000/.test(header) && isBare && digits < 1e9) return "AC-2";
-  if (isRent) return null;
-  if (/triệu|\(tr\)|tỷ|Tỷ|\$|USD|đô\)/.test(header) && isFull) return "AC-1";
-  return /lạ|mil|đơn vị/.test(header) && isFull ? "AC-4" : null;
-}
-
 /** One line for each person and header: the reading of every cell of SNAP_CELLS, in order. */
 const snapshotNow = (): Record<string, string[]> =>
   Object.fromEntries(
@@ -715,7 +681,89 @@ const snapshotNow = (): Record<string, string[]> =>
     ),
   );
 
+// ---- E2, whole columns: what a cell reads as can hang on the other cells ----------------------------------------------
+
+const COLUMN_SNAPSHOT = join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json");
+/** The mark and the reading of each cell of each column. */
+const columnsNow = () =>
+  columnsToRead().map(({ header, run, cells }) => {
+    const t = mark(header, cells, run);
+    return cells.map((_, i) => `${t.cells[i]![1]!.mark}:${shown(t, i)}`).join(" ");
+  });
+
 describe("the matrix before this row (E2)", () => {
+  it("a cell far from the others is still asked when the question about another cell leaves under five prices", () => {
+    for (const [header, cells, now] of [
+      ["Giá (triệu)", ["4650", "4700", "4800", "46500", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      ["Giá (tỷ)", ["4,65", "4,7", "4,8", "46,5", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      ["Giá", ["4,65 tỷ", "4,7 tỷ", "4,8 tỷ", "46,5 tỷ", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      // Four prices in all were never enough to compare.
+      ["Giá (triệu)", ["4650", "4700", "46500", "4.650.000"], "4.65ty 4.7ty 46.5ty hỏi"],
+      // The asked cells are most of the column: the one left is compared as before this row, never written in silence.
+      [
+        "Giá (triệu)",
+        ["46500", "4.650.000", "4.700.000", "4.800.000", "4.900.000"],
+        "xa hỏi hỏi hỏi hỏi",
+      ],
+      // Two readings of one spelling: asked, and still one of the prices of its column (thousands).
+      [
+        "Giá (nghìn đồng)",
+        ["4.650.000", "4.700.000", "4.800.000", "4.650,000", "46,5 tỷ"],
+        "×4.65ty ×4.7ty ×4.8ty hỏi xa",
+      ],
+      [
+        "Giá (nghìn đồng)",
+        ["4.650.000", "4.700.000", "46.500.000", "4.650,000", "4.700,000"],
+        "×4.65ty ×4.7ty xa hỏi hỏi",
+      ],
+      // A tax: every bare number is asked, and the cells with their own unit are compared as before.
+      [
+        "Số tiền thuế đã gồm phí",
+        ["4,7", "49 tỷ", "49 tỷ", "120.000.000", "120.000.000"],
+        "hỏi xa xa hỏi hỏi",
+      ],
+    ] as const)
+      expect.soft(column(header, cells), `far price written in silence: ${header}`).toBe(now);
+  });
+
+  it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
+    "writes the snapshot of whole columns, on the base commit only",
+    () => writeFileSync(COLUMN_SNAPSHOT, `${JSON.stringify(columnsNow(), null, 1)}\n`),
+  );
+
+  it("every cell of a whole column outside the promise is the same", () => {
+    expect(existsSync(COLUMN_SNAPSHOT), "no snapshot of the base commit").toBe(true);
+    const before = JSON.parse(readFileSync(COLUMN_SNAPSHOT, "utf8")) as string[];
+    const [columns, now] = [columnsToRead(), columnsNow()];
+    expect(before.length).toBe(columns.length);
+    expect(new Set(columns.map((c) => JSON.stringify(c))).size).toBeGreaterThan(2900);
+    const changed: Record<string, number> = {};
+    before.forEach((line, k) =>
+      line.split(" ").forEach((was, i) => {
+        const [column, is] = [columns[k]!, now[k]!.split(" ")[i]!];
+        if (is === was) return;
+        const promise = mayChangeInColumn(column, column.cells[i]!, [was, is]);
+        expect
+          .soft(
+            promise,
+            `cell changed in its column: ${JSON.stringify(column.run)} ${column.header} [${column.cells.join(" ; ")}] ${column.cells[i]}: ${was} → ${is}`,
+          )
+          .not.toBeNull();
+        if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
+      }),
+    );
+    process.stdout.write(
+      `changed cells of whole columns by criterion: ${JSON.stringify(changed)}\n`,
+    );
+    expect(changed, "cell changed in its column: how many for each criterion").toEqual({
+      "AC-1": 1555,
+      "AC-2": 511,
+      "AC-3": 133,
+      "AC-4": 179,
+      "AC-5": 830,
+    });
+  });
+
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
     "writes the snapshot, on the base commit only",
     () => {

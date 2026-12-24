@@ -193,8 +193,18 @@ else
   red "E5 · the price rounded to two decimals" "$COPYTEXT" 'nhân 1.000: ${formatMoneyPrecise(v)}' \
     'nhân 1.000: ${formatMoney(v)}' 'shown price is not the written price' "$V"
   red "E2 · an asked cell no longer counted among the prices of its column" "$FACT" \
-    'const around = doubt?.thousand ? prices : pricesOf(undoubted);' 'const around = prices;' \
-    'far price written in silence: Giá (triệu)' "$U"
+    'const { value } = readPriceUnder(c, undoubted);' 'const { value } = readPriceUnder(c, reading);' \
+    'far price written in silence: Giá (triệu)' "$U -t 'matrix before'"
+  red "E2 · an asked cell not counted in a column in thousands" "$FACT" \
+    'const { value } = readPriceUnder(c, undoubted);' \
+    'const { value } = readPriceUnder(c, doubt?.thousand ? reading : undoubted);' \
+    'far price written in silence: Giá (nghìn đồng)' "$U -t 'matrix before'"
+  red "E2 · a tax column compared by another rule" "$HEAD" \
+    'if (!PRICE_SAYS.test(text) || isCounted || hasStrangeWord(said))' \
+    'if (!PRICE_SAYS.test(text) || isTaxAmount(said) || isCounted || hasStrangeWord(said))' \
+    'far price written in silence: Số tiền thuế đã gồm phí' "$U -t 'matrix before'"
+  red "E2 · whole columns not held" "$FACT" 'const { value } = readPriceUnder(c, undoubted);' \
+    'const { value } = readPriceUnder(c, reading);' 'cell changed in its column: ' "$U -t 'matrix before'"
   red "E5b · the first fifty rows counted" "$WIZARD" 'const prices = marked.cells.flatMap(' \
     'const prices = marked.cells.slice(0, 50).flatMap(' 'multiplied cells counted on the drawn rows only' "$V"
   red "E5b · the range of the first rows" "$WIZARD" 'const [low, high] = prices.reduce(' \

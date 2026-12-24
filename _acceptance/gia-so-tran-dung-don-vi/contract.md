@@ -129,6 +129,8 @@ Hàng này không đổi vai nào vào màn nào.
     («Giá bán (tỷ)», «Giá bán (triệu)», hay «Giá bán» với ô 4,65, «4,6 tỷ», ghi đủ đồng), hoặc khi máy nhớ đơn vị từ lần nạp trước.
   - Vì sao giữ: với tệp chỉ có một cột giá, các ca đã ký ở `tests/nhap-tep-gia-tri.test.ts` ghim lý do cũ và AC-7 cấm sửa chúng. Với tệp có thêm cột
     giá rao, không bài cũ nào buộc giữ: đây là lựa chọn, vì ô vẫn được hỏi, còn sửa mã thì phải thử lại. Tiêu chí và các câu `expected` giữ nguyên.
+- **So giá xa ở cột nghìn đồng:** ô tự ghi đơn vị được so với giá đã nhân 1.000, nên khác trước hàng này ở cả hai chiều. «4,8 tỷ» cạnh `4.700.000`
+  trước bị hỏi, nay ghi thẳng; «75 triệu» trong cùng cột trước ghi thẳng, nay có thể bị hỏi. Đây là hệ quả của AC-2.
 - **Bỏ cả loạt ô nhân sai:** từ Xem trước bấm «Quay lại» ba lần tới bước «Chọn tệp», đổi «Đơn vị giá», rồi «Tiếp» ba lần. Đã chạy thử trên màn thật với bản thử vứt đi: 57 ô nhân còn 0, cột ghép tay và câu đã trả lời giữ nguyên
   (`evidence/thu-duong-lui.txt`). Lời người đứng trên tiêu đề nên phần tự nhân
   tắt cho cả tệp. Hàng này không thêm nút. Năm hạn chế của đường này:

@@ -431,8 +431,7 @@ export function readPriceHeader(header: string): PriceHeader {
   const text = header.normalize("NFKC").toLowerCase();
   if (isBrokenHeader(text)) return { sure: true, unit: null };
   const isCounted = said.words.some((w) => w.kind === "rent" || w.kind === "thousand");
-  if (!PRICE_SAYS.test(text) || isTaxAmount(said) || isCounted || hasStrangeWord(said))
-    return asked;
+  if (!PRICE_SAYS.test(text) || isCounted || hasStrangeWord(said)) return asked;
   // «triệu đồng» and «triệu/m²» are one unit each; «(triệu/tỷ)» are two.
   return { sure: true, unit: UNITS.find(([u]) => said.units.has(u))?.[0] ?? null };
 }

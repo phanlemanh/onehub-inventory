@@ -87,7 +87,8 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   (`src/modules/imports/column-facts.ts`).
 - Đơn vị ghi ở tiêu đề cột giá (`src/modules/imports/price-header.ts`): dưới «nghìn đồng», số trần nhân 1.000 ra từ 1 tới
   100 tỷ được ghi luôn và Xem trước nói rõ; cột gõ đủ đồng dưới tiêu đề ấy vì thế bị đọc cao gấp 1.000 lần. Số trần từ 1 tới
-  100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; giá mỗi m² không bao giờ thành giá cả căn.
+  100 triệu dưới tiêu đề triệu, tỷ, ngoại tệ hay có chữ lạ thì hỏi; dưới tiêu đề mỗi m², số trần và ô
+  tự ghi đơn vị tới 500 triệu cũng hỏi, trừ số trần khi người đã chọn đơn vị giá cả căn cho tệp.
 - Máy hỏi thay vì đoán khi giá lệch quá năm lần giá ở giữa cột (cột có từ năm giá), khi Excel đã đổi chữ thành ngày, và khi
   số có đúng một nhóm chấm ba chữ số («1.250»). Mỗi ô hỏi kèm lý do; câu trả lời chỉ sửa tệp này, sàn không học.
 - Ngày thiếu năm lấy năm nay; ngày xác nhận và ngày chốt lùi một năm nếu rơi vào tương lai. Năm tính theo lúc mở lần nhập.
