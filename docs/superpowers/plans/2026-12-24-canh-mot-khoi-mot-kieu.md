@@ -125,6 +125,10 @@ Rules of the change, each settled by the spec:
       seed unset; `OpenUnitNote` passes `inDraft`; the call button runs `ask(() => enterCallMode(listing.id))` when `callAvailable`, and still
       opens the side sheet without asking when the room is narrow; turning to another listing of the unit asks with no `leave`, so the owner
       part is asked about too. `call-mode.tsx` adds `draft.closePrice` and a changed `draft.closeDate` to `dirty`.
+- [ ] The draft's save, answered late (added 2026-12-24, routed here by the batch's supervisor, G-1912-653): `openSavedRecord` opens the new
+      listing only while the draft that sent the save is still the one open, by the rule of `src/components/candidate/late-answer.ts`. Left
+      meanwhile, the answer moves no address and only tells its result. Write the case first: save a draft, open another record, type
+      there, answer. Want the typed words and the address kept. See it red on the code before.
 - [ ] Three old tests stand in for the data region with `openRecordAddress` alone (`tests/them-can-tren-luoi.test.ts`,
       `tests/db/them-can-tren-luoi.db.test.ts`, `draft-submit.test.ts`): add `openSavedRecordAddress` to the stand-in, nothing else.
 - [ ] Add the ten cases of the five places that already asked (closing asks as before; one opener over each asks in its own words), and the
@@ -278,6 +282,10 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
       and run the light checks again: the proof gate asks for more in that state.
 - [ ] Stale-record check over every record the branch carries. Tell the supervisor which ones, and ask for the grading turn.
 - [ ] The Evidence gate page prints every reason line and exemption in full, in product words, not only their number.
+- [ ] The same page says two limits (G-1912-653). One: seven more groups of places where a late answer can drop typed words, and a phone
+      price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
+      repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
+      come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
 
 ## Where each eval is served
 
