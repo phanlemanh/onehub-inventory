@@ -174,3 +174,5 @@ giá trị cũ vẫn giữ trong tin rao và hiện lại khi về căn hộ. D�
 
 Từ cùng hàng ấy, mỗi dòng của Bảng hàng vẽ từ giá trị căn đang giữ cộng các lần sửa chưa có trả lời (`src/modules/listings/ui/row-edits.ts`);
 «Hoàn tác» về giá trị căn đang giữ khi tới lượt lần sửa ấy được gửi, và «Xác nhận lúc» là giờ của máy chủ, kể cả sau Hoàn tác.
+Mọi lần ghi từ Bảng hàng nhớ phiên bản căn lúc người dùng bấm, hay lúc mở ô sửa, hộp xem trước, hộp hỏi; người khác đổi căn từ lúc ấy
+thì lần ghi là xung đột và không gửi (`src/modules/listings/ui/use-listing-cell-edit.tsx`).

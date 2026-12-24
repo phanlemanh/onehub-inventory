@@ -216,10 +216,14 @@ export async function openCell(container: HTMLElement, code: string, field: stri
 }
 export async function choose(container: HTMLElement, code: string, field: string, word: string) {
   await openCell(container, code, field);
+  await pick(word);
+}
+/** Picks a value in the open list. */
+export async function pick(word: string) {
   const option = [
     ...document.querySelectorAll<HTMLElement>('[data-slot="cell-editor"] [role="option"]'),
   ].find((o) => o.textContent?.trim() === word);
-  if (!option) throw new Error(`ô ${field} không có lựa chọn ${word}`);
+  if (!option) throw new Error(`ô đang mở không có lựa chọn ${word}`);
   await act(async () => void fireEvent.click(option));
 }
 export const lockOf = (container: HTMLElement, code: string, field: string) =>

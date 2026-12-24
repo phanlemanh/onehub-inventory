@@ -2,7 +2,7 @@
 // Row 3i, AC-10 (E14): the overlaps the two grids do not reach: a type and a floor that stand on each other, a pasted
 // block, the other kinds of cells, an undo that fails, three edits in a row, the record's own save, a page read again, and
 // two units at once.
-import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,20 +11,14 @@ import { EMPTY_VIEW } from "@/components/candidate/grid-view";
 import type { Listing } from "@/generated/ontology";
 import { label } from "@/modules/company-config";
 import { SavedViewState } from "@/modules/listings/saved-view";
-import { inventoryRows } from "@/modules/listings/ui";
-import { GRID_ATTRIBUTES, attributeCellFields } from "@/modules/listings/ui/attribute-cells";
 import { storedView } from "@/modules/listings/ui/saved-view-api";
-import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
 
 import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
-import { ATTRIBUTE_WORDS } from "../src/app/(app)/unit-attribute-words";
 import {
   APARTMENT,
   DETAIL_WORDS,
   DIRECTION_FIELD,
-  EDIT_LABELS,
   FLOOR_FIELD,
-  HEADERS,
   MARK,
   TOWNHOUSE,
   TYPE,
@@ -40,7 +34,7 @@ import {
   shownIn,
   type Case,
 } from "./support/bang-hang-du-cot";
-import { heldDoor, paste, typeIn, undosOffered } from "./support/bang-hang-du-cot-chong";
+import { heldDoor, hookOf, paste, typeIn, undosOffered } from "./support/bang-hang-du-cot-chong";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
@@ -267,45 +261,9 @@ describe("overlaps of their own (E14)", () => {
     expect(shows(container, "B", [FLOOR_FIELD, CONFIRMED])).toEqual(["16", "09:00 02/11/2026"]);
   });
 
-  // The record and a page read again reach the grid through its hook, not through a cell.
-  const hookOf = (held: ReturnType<typeof heldDoor>) => {
-    const words = {
-      fields: attributeCellFields(GRID_ATTRIBUTES, ATTRIBUTE_WORDS),
-      words: ATTRIBUTE_WORDS,
-      catalogOf: () => A.catalog,
-    };
-    const headerOf = (field: FieldKey) => field;
-    const onServerWork = () => {};
-    const pageOf = (listing: Listing) => {
-      const listings = [listing];
-      const [row] = inventoryRows({
-        listings,
-        listingUnits: [{ listingId: "id-A", upi: "u" }],
-        units: [{ upi: "u", ...A.catalog! }],
-      });
-      return { listings, rows: [row!] };
-    };
-    const view = renderHook(
-      (page: ReturnType<typeof pageOf>) =>
-        useListingCellEdit({
-          ...page,
-          headers: HEADERS,
-          labels: EDIT_LABELS,
-          door: held.door,
-          headerOf,
-          onServerWork,
-          detailWords: DETAIL_WORDS,
-          attributes: words,
-        }),
-      { initialProps: pageOf(listingOf(A)) },
-    );
-    const at = (field: string) => view.result.current.rows[0]![field as FieldKey];
-    return { ...view, at, pageOf };
-  };
-
   it("rieng-chi-tiet-can: the record's save, answered while a cell waits, does not cover the cell", async () => {
     const held = heldDoor([A], []);
-    const { result, at } = hookOf(held);
+    const { result, at } = hookOf(A, held);
     let record!: Promise<unknown>;
     act(() => {
       record = result.current.writeListing(
@@ -334,7 +292,7 @@ describe("overlaps of their own (E14)", () => {
       ["fault", "12"],
     ] as const) {
       const held = heldDoor([A], [answer]);
-      const { result, at, rerender, pageOf, unmount } = hookOf(held);
+      const { result, at, rerender, pageOf, unmount } = hookOf(A, held);
       await act(async () => result.current.revertAttribute("id-A", FLOOR_FIELD as FieldKey));
       const read = { ...listingOf(A), listPrice: 3_200_000_000 };
       held.kept.set("id-A", read);

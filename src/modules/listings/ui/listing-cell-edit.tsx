@@ -107,6 +107,7 @@ function PriceEditor({
 }) {
   const previous = (session.row["Listing.listPrice"] as number | null) ?? null;
   const [text, setText] = useState(session.initialText ?? (previous ? exactNumber(previous) : ""));
+  const [typed, setTyped] = useState(session.initialText !== undefined);
   const [asking, setAsking] = useState<number | null>(null);
   const [tried, setTried] = useState(false);
   const read = readPrice(text);
@@ -122,7 +123,8 @@ function PriceEditor({
     save(read.value, move);
   };
   // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  useSaveOnAway(() => submit());
+  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -149,6 +151,7 @@ function PriceEditor({
           aria-invalid={error || emptyTried || undefined}
           aria-describedby="cell-edit-line"
           onChange={(event) => {
+            setTyped(true);
             setText(event.target.value);
             setTried(false);
           }}
@@ -366,6 +369,7 @@ function CustomTextEditor({
           ? ""
           : COPY.customShown(field.kind, stored)),
   );
+  const [typed, setTyped] = useState(session.initialText !== undefined);
   const [tried, setTried] = useState(false);
   const read: CustomRead | { ok: false; problem: AttributeProblem } = own
     ? readAttribute(own, text)
@@ -381,7 +385,8 @@ function CustomTextEditor({
     if (!sameCustomValue(read.value, stored)) save(read.value);
   };
   // Clicking away saves like Enter (VP11): a value not understood keeps the editor open and says so.
-  useSaveOnAway(() => submit());
+  // Nothing typed: the words are the value of when the editor opened, not a wish to write it over a newer one.
+  useSaveOnAway(() => (typed ? submit() : session.close()));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -409,6 +414,7 @@ function CustomTextEditor({
           aria-invalid={problem ? true : undefined}
           aria-describedby="cell-edit-line"
           onChange={(event) => {
+            setTyped(true);
             setText(event.target.value);
             setTried(false);
           }}

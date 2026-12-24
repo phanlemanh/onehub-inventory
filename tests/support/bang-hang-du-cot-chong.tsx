@@ -1,16 +1,25 @@
 // Row 3i, AC-10: two edits of one unit that overlap on the inventory grid, and «Hoàn tác» after them. Every expected value
 // is written here by hand; none is read from the code under test. The door holds each save until it is let go, checks the
 // version as the server does, and stamps its own time, so a cell that shows the browser's time is caught.
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import type { FieldKey } from "@/components/candidate/column-kind";
 import type { Listing } from "@/generated/ontology";
 import { applyChange, type ListingChange, type ListingSaveDoor } from "@/modules/listings";
+import { inventoryRows } from "@/modules/listings/ui";
+import { GRID_ATTRIBUTES, attributeCellFields } from "@/modules/listings/ui/attribute-cells";
+import { useListingCellEdit } from "@/modules/listings/ui/use-listing-cell-edit";
+
+import { ATTRIBUTE_WORDS } from "../../src/app/(app)/unit-attribute-words";
 
 import {
+  DETAIL_WORDS,
   DIRECTION_FIELD,
+  EDIT_LABELS,
   FLOOR_FIELD,
+  HEADERS,
   LAND,
   TOWNHOUSE,
   TYPE,
@@ -452,3 +461,39 @@ export function overlapGrid(names: readonly string[], undo: boolean) {
     });
   });
 }
+
+/** The grid's hook over one unit: the record and a page read again reach it here, not through a cell. */
+export const hookOf = (of: Case, held: { door: ListingSaveDoor }) => {
+  const words = {
+    fields: attributeCellFields(GRID_ATTRIBUTES, ATTRIBUTE_WORDS),
+    words: ATTRIBUTE_WORDS,
+    catalogOf: () => of.catalog,
+  };
+  const headerOf = (field: FieldKey) => field;
+  const onServerWork = () => {};
+  const pageOf = (listing: Listing) => {
+    const listings = [listing];
+    const [row] = inventoryRows({
+      listings,
+      listingUnits: [{ listingId: `id-${of.code}`, upi: "u" }],
+      units: [{ upi: "u", ...of.catalog! }],
+    });
+    return { listings, rows: [row!] };
+  };
+  const view = renderHook(
+    (page: ReturnType<typeof pageOf>) =>
+      useListingCellEdit({
+        ...page,
+        headers: HEADERS,
+        labels: EDIT_LABELS,
+        door: held.door,
+        headerOf,
+        onServerWork,
+        detailWords: DETAIL_WORDS,
+        attributes: words,
+      }),
+    { initialProps: pageOf(listingOf(of)) },
+  );
+  const at = (field: string) => view.result.current.rows[0]![field as FieldKey];
+  return { ...view, at, pageOf };
+};

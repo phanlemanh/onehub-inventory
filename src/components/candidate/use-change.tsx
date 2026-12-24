@@ -263,6 +263,8 @@ export interface DoorBatch {
   noneSaved: (why: Failure) => string;
   undone: (count: number, kept: number) => string;
   undoFailed: (still: readonly string[], why: Failure) => string;
+  /** Told when the person presses «Hoàn tác» or «Thử lại», before the first write of that press goes. */
+  undoing?: () => void;
 }
 
 /**
@@ -289,6 +291,7 @@ export async function runDoorBatch(batch: DoorBatch): Promise<WriteOutcome[]> {
     return outcomes;
   }
   const tryUndo = async (pending: readonly DoorBatchWrite[]): Promise<void> => {
+    batch.undoing?.();
     const left: DoorBatchWrite[] = [];
     let failed: Failure | undefined;
     for (const w of [...pending].reverse()) {

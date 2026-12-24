@@ -118,6 +118,18 @@ export interface AttributeCellEdit {
   catalogOf: (id: string) => CatalogAttributes | undefined;
 }
 
+/** Gives its content the version of a listing as it was when the content opened: what the person saw when they began. */
+function OpenedAt({
+  version,
+  children,
+}: {
+  version: () => number;
+  children: (seen: number) => ReactNode;
+}) {
+  const [seen] = useState(version);
+  return children(seen);
+}
+
 /**
  * The cell edit of the inventory grid over `rows`. `listings` are the listings the rows show (the sample door holds
  * them); `door` replaces the sample door (tests, and row 10's real write path).
@@ -341,7 +353,7 @@ export function useListingCellEdit({
     for (const l of listings ?? [])
       versions.set(l.id, Math.max(versions.get(l.id) ?? 0, l.version));
   }, [onServerWork, rows, listings, versions, drawn, shownOf]);
-  const [ask, setAsk] = useState<StatusAsk | null>(null);
+  const [ask, setAsk] = useState<(StatusAsk & { seen?: number }) | null>(null);
   const wide = useSyncExternalStore(
     subscribeWide,
     () => window.matchMedia(WIDE).matches,
@@ -362,6 +374,30 @@ export function useListingCellEdit({
     [heldOf],
   );
 
+  /** The version of a listing this grid knows of: the door's last answer, or the page's when it has read it newer. */
+  const knownVersion = useCallback(
+    (id: string) => Math.max(versions.get(id) ?? 1, versionOf?.(id) ?? 1),
+    [versions, versionOf],
+  );
+  /** The versions this grid's own saves moved each listing between, from the one sent to the one answered. */
+  const ownSteps = useRef(new Map<string, Map<number, number>>());
+  /**
+   * Whether someone else changed a listing since the version the person had when they pressed: the versions between that
+   * one and the one known now are not all this grid's own saves.
+   */
+  const changedByOthers = useCallback(
+    (id: string, pressedAt: number): boolean => {
+      const own = ownSteps.current.get(id);
+      let reached = pressedAt;
+      while (reached < knownVersion(id)) {
+        const next = own?.get(reached);
+        if (next === undefined) return true;
+        reached = next;
+      }
+      return false;
+    },
+    [knownVersion],
+  );
   /** One write through the door; the row's version moves on when it saves. */
   const send = useCallback(
     async (
@@ -370,9 +406,10 @@ export function useListingCellEdit({
       at: string,
       via?: "record-ready",
     ): Promise<WriteOutcome> => {
+      const version = knownVersion(id);
       const outcome = await door.save({
         id,
-        version: Math.max(versions.get(id) ?? 1, versionOf?.(id) ?? 1),
+        version,
         change,
         at,
         ...(via ? { via } : {}),
@@ -383,7 +420,13 @@ export function useListingCellEdit({
       if (outcome.kind === "saved" && outcome.matched) matches.current.add(id);
       else matches.current.delete(id);
       if (outcome.kind === "saved") {
-        versions.set(id, outcome.listing.version);
+        // A call that is only noted leaves the version as it is: no step (it would lead nowhere but back to itself).
+        if (outcome.listing.version > version) {
+          const own = ownSteps.current.get(id) ?? new Map<number, number>();
+          ownSteps.current.set(id, own.set(version, outcome.listing.version));
+        }
+        // The page may have read a newer version while this answer was on its way: the version never goes back.
+        versions.set(id, Math.max(knownVersion(id), outcome.listing.version));
         saved.set(id, outcome.listing);
         onSaved?.();
         // The project is the unit's and the answer carries the listing: its name comes with the page (row DT-5).
@@ -399,7 +442,7 @@ export function useListingCellEdit({
       // The cell never sends a change the rules refuse; if one slips through, the door refused it (row 4).
       return outcome.kind === "invalid" ? "refused" : outcome.kind;
     },
-    [door, versions, versionOf, saved, onSaved, onServerWork],
+    [door, versions, knownVersion, saved, onSaved, onServerWork],
   );
   /** An edit waits no more: the server answered it, or it is not sent. */
   const answered = useCallback((id: string, edit: WaitingEdit) => {
@@ -411,9 +454,11 @@ export function useListingCellEdit({
   const onWay = useRef(new Map<string, Promise<WriteOutcome>>());
   /**
    * The writes of one listing go one after the other (row 3i): an edit made before the one ahead is saved takes the
-   * version that one leaves, instead of meeting it as someone else's change. One made before a real conflict was seen
-   * is not sent: the row shows the listing as the server keeps it. `ready` runs when the write's turn comes and may stop
-   * it with an outcome; `edit` is the waiting edit this write carries, which waits no more once it is answered.
+   * version that one leaves, instead of meeting it as someone else's change. This is also the one place that keeps a
+   * person from writing over a change they had not seen (AC-10): `pressedAt` is the version they had when they pressed,
+   * or when they opened the editor, the preview or the dialog the press is made in; by default now. And a write whose turn comes after someone else's change was seen is a conflict and is not sent.
+   * `ready` runs when the write's turn comes and may stop it with an outcome; `edit` is the waiting edit this write
+   * carries, which waits no more once it is answered.
    */
   const write = useCallback(
     (
@@ -424,13 +469,20 @@ export function useListingCellEdit({
         via,
         ready,
         edit,
-      }: { via?: "record-ready"; ready?: () => WriteOutcome | undefined; edit?: WaitingEdit } = {},
+        pressedAt = knownVersion(id),
+      }: {
+        via?: "record-ready";
+        ready?: () => WriteOutcome | undefined;
+        edit?: WaitingEdit;
+        pressedAt?: number;
+      } = {},
     ): Promise<WriteOutcome> => {
       const ahead = onWay.current.get(id);
       const turn = async (): Promise<WriteOutcome> => {
         try {
-          if (ahead && (await ahead.catch(() => "fault" as const)) === "conflict")
-            return "conflict";
+          // With nothing ahead the write goes at once, in the same step as the press.
+          if (ahead) await ahead.catch(() => "fault" as const);
+          if (changedByOthers(id, pressedAt)) return "conflict";
           return ready?.() ?? (await send(id, change, at, via));
         } finally {
           if (edit) answered(id, edit);
@@ -445,14 +497,14 @@ export function useListingCellEdit({
       mine.then(leave, leave);
       return mine;
     },
-    [send, answered, draw],
+    [send, knownVersion, changedByOthers, answered, draw],
   );
   /**
    * One edit of a listing from the moment it is made: its row shows it at once, `write` sends it in its turn, and `held` and
    * `back` say what the listing held when that turn came and the change that puts it back.
    */
   const begin = useCallback(
-    (id: string, change: ListingChange, at: string) => {
+    (id: string, change: ListingChange, at: string, pressedAt = knownVersion(id)) => {
       const edit: WaitingEdit = { change, at };
       waiting.current.set(id, [...(waiting.current.get(id) ?? []), edit]);
       draw(id);
@@ -464,7 +516,7 @@ export function useListingCellEdit({
       return {
         held: () => held,
         back: () => held && undoOf(held, change),
-        write: () => write(id, change, at, { ready, edit }),
+        write: () => write(id, change, at, { ready, edit, pressedAt }),
         /** Takes the edit off the row unsent. */
         drop: () => {
           answered(id, edit);
@@ -472,15 +524,16 @@ export function useListingCellEdit({
         },
       };
     },
-    [attributes, heldOf, answered, draw, write],
+    [attributes, heldOf, knownVersion, answered, draw, write],
   );
   const undoWrite = useCallback(
-    (id: string, back: ListingChange) => write(id, back, new Date().toISOString()),
+    (id: string, back: ListingChange, pressedAt?: number) =>
+      write(id, back, new Date().toISOString(), { pressedAt }),
     [write],
   );
 
   const save = useCallback(
-    async (row: GridRow, edit: ListingEdit) => {
+    async (row: GridRow, edit: ListingEdit, seen?: number) => {
       const unit = String(row["Listing.unitNumber"] ?? "");
       const tx = row.transaction;
       const shown = (field: EditedField, value: unknown) =>
@@ -491,7 +544,7 @@ export function useListingCellEdit({
             : statusLabel(value as ListingStandardStatus, tx);
       const what = (field: EditedField, value: unknown) =>
         `${field === FEE ? (labels ? word(labels, "FeeInclusion", tx) : "") : headers[field]} ${headers["Listing.unitNumber"].toLocaleLowerCase("vi")} ${unit}: ${shown(field, value)}`;
-      const one = begin(row.id, toChange(edit), new Date().toISOString());
+      const one = begin(row.id, toChange(edit), new Date().toISOString(), seen);
       const was = () => {
         const held = one.held();
         if (!held) return null;
@@ -527,7 +580,7 @@ export function useListingCellEdit({
 
   /** One value of a company's own field (row 3g): the cell shows it at once, the door saves it, «Hoàn tác» puts it back. */
   const saveCustom = useCallback(
-    async (row: GridRow, edit: CustomEdit) => {
+    async (row: GridRow, edit: CustomEdit, seen?: number) => {
       const field = customs.get(edit.field as FieldKey);
       if (!field || !labels) return;
       const unit = String(row["Listing.unitNumber"] ?? "");
@@ -541,7 +594,7 @@ export function useListingCellEdit({
             : COPY.customShown(field.kind, v);
       const what = (v: unknown) =>
         `${field.header} ${headers["Listing.unitNumber"].toLocaleLowerCase("vi")} ${unit}: ${shown(v)}`;
-      const one = begin(row.id, changeFor(field, edit.value), new Date().toISOString());
+      const one = begin(row.id, changeFor(field, edit.value), new Date().toISOString(), seen);
       const was = () => {
         const held = one.held();
         return held ? cellsFor(held)[edit.field as FieldKey] : null;
@@ -570,7 +623,7 @@ export function useListingCellEdit({
    * null takes the catalog's value again. «Hoàn tác» writes back the own value and source the listing held before.
    */
   const saveAttribute = useCallback(
-    async (row: GridRow, edit: CustomEdit) => {
+    async (row: GridRow, edit: CustomEdit, seen?: number) => {
       const key = edit.field as FieldKey;
       const attribute = attrFields.get(key)?.attribute;
       if (!attribute || !attributes || !labels) return;
@@ -583,7 +636,12 @@ export function useListingCellEdit({
           ? UNIT_ATTRIBUTE_COPY.backToCatalog(words, attributeText(words, attribute, catalogValue))
           : text(edit.value);
       const what = UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, now);
-      const one = begin(row.id, attributeChange(attribute, edit.value), new Date().toISOString());
+      const one = begin(
+        row.id,
+        attributeChange(attribute, edit.value),
+        new Date().toISOString(),
+        seen,
+      );
       await runDoorChange({
         done: COPY.done(what, true),
         get undone() {
@@ -640,7 +698,9 @@ export function useListingCellEdit({
   }, []);
 
   // Pasting a region (row 5): the preview first, then every ticked cell through the same door, undone at once.
-  const [plan, setPlan] = useState<PastePlan | null>(null);
+  const [plan, setPlan] = useState<(PastePlan & { seen: ReadonlyMap<string, number> }) | null>(
+    null,
+  );
   const [applying, setApplying] = useState(false);
   const onPaste = useCallback(
     (paste: RegionPaste) => {
@@ -657,9 +717,13 @@ export function useListingCellEdit({
         attributes ? { fields: attrFields, words: attributes.words } : undefined,
         canAdd,
       );
-      setPlan({ ...plan, key: Date.now() });
+      // The preview shows the values of now: what is applied from it counts from here.
+      const seen = new Map(
+        [...plan.writes.values()].map((w) => [w.row.id, knownVersion(w.row.id)]),
+      );
+      setPlan({ ...plan, key: Date.now(), seen });
     },
-    [labels, headerOf, headers, customs, changeFor, attributes, attrFields, canAdd],
+    [labels, headerOf, headers, customs, changeFor, attributes, attrFields, canAdd, knownVersion],
   );
   const applyPaste = useCallback(
     async (ids: readonly string[]) => {
@@ -672,33 +736,33 @@ export function useListingCellEdit({
       );
       setApplying(true);
       const at = new Date().toISOString();
-      const edits = picked.map((p) => ({ ...p, one: begin(p.row.id, p.change, at) }));
+      const edits = picked.map((p) => ({
+        ...p,
+        one: begin(p.row.id, p.change, at, plan.seen.get(p.row.id)),
+      }));
       const lines = new Map(plan.changes.map((c) => [c.id, c]));
       const wentAs = new Map<string, WriteOutcome>();
-      // Someone changed these units since: the cells of the block still to come were chosen before that was seen, so
-      // they are not written over it (row 3i), as two edits by hand would not be.
-      const changedByOthers = new Set<string>();
+      // One press of «Hoàn tác» takes every cell back: all of them count from the versions of that press.
+      let undoAt = new Map<string, number>();
       await runDoorBatch({
         writes: edits.map(({ id, row, needs, one }) => ({
           what: `${lines.get(id)?.where ?? ""} · ${lines.get(id)?.field ?? ""}`,
           write: async () => {
             // The write this one stands on did not go through: it fails with it, for the same reason.
-            const before = changedByOthers.has(row.id)
-              ? "conflict"
-              : needs === undefined
-                ? "saved"
-                : (wentAs.get(needs) ?? "fault");
+            const before = needs === undefined ? "saved" : (wentAs.get(needs) ?? "fault");
             if (before !== "saved") one.drop();
             const outcome = before === "saved" ? await one.write() : before;
             wentAs.set(id, outcome);
-            if (outcome === "conflict") changedByOthers.add(row.id);
             return outcome;
           },
           get undo() {
             const back = one.back();
-            return back ? () => undoWrite(row.id, back) : undefined;
+            return back ? () => undoWrite(row.id, back, undoAt.get(row.id)) : undefined;
           },
         })),
+        undoing: () => {
+          undoAt = new Map(picked.map((p) => [p.row.id, knownVersion(p.row.id)]));
+        },
         done: (saved) =>
           PASTE_COPY.done(saved, say.records(new Set(picked.map((p) => p.row.id)).size)),
         partly: (saved, failed, why) => PASTE_COPY.partly(saved, failed, PASTE_COPY.why[why]),
@@ -710,7 +774,7 @@ export function useListingCellEdit({
       setApplying(false);
       setPlan(null);
     },
-    [plan, labels, begin, undoWrite],
+    [plan, labels, begin, undoWrite, knownVersion],
   );
 
   const blocked = useMemo(() => new Set(noActivate ?? []), [noActivate]);
@@ -730,26 +794,37 @@ export function useListingCellEdit({
           String(row["Listing.unitNumber"] ?? ""),
         ),
       render: (session) => (
-        <ListingCellEdit
-          session={session}
-          labels={labels}
-          onSave={(edit) => void save(session.row, edit)}
-          onAsk={setAsk}
-          canActivate={!blocked.has(session.row.id)}
-          custom={(() => {
-            const own = attrFields.get(session.field);
-            if (own)
-              return {
-                field: own,
-                onSave: (edit: CustomEdit) => void saveAttribute(session.row, edit),
-                attribute: noteOf(session.row, own),
-              };
-            const field = customs.get(session.field);
-            return field
-              ? { field, onSave: (edit: CustomEdit) => void saveCustom(session.row, edit) }
-              : undefined;
-          })()}
-        />
+        // Keyed: an editor may go straight to another cell, and starts afresh there.
+        <OpenedAt
+          key={`${session.row.id}:${session.field}`}
+          version={() => knownVersion(session.row.id)}
+        >
+          {(seen) => (
+            <ListingCellEdit
+              session={session}
+              labels={labels}
+              onSave={(edit) => void save(session.row, edit, seen)}
+              onAsk={(ask) => setAsk({ ...ask, seen })}
+              canActivate={!blocked.has(session.row.id)}
+              custom={(() => {
+                const own = attrFields.get(session.field);
+                if (own)
+                  return {
+                    field: own,
+                    onSave: (edit: CustomEdit) => void saveAttribute(session.row, edit, seen),
+                    attribute: noteOf(session.row, own),
+                  };
+                const field = customs.get(session.field);
+                return field
+                  ? {
+                      field,
+                      onSave: (edit: CustomEdit) => void saveCustom(session.row, edit, seen),
+                    }
+                  : undefined;
+              })()}
+            />
+          )}
+        </OpenedAt>
       ),
       paste: onPaste,
       pasteRefused: () => notifyResult({ message: pasteWords(labels).refused }),
@@ -769,11 +844,17 @@ export function useListingCellEdit({
     attrFields,
     saveAttribute,
     noteOf,
+    knownVersion,
   ]);
 
   const dialogs = labels ? (
     <>
-      <StatusNeedsDialog labels={labels} ask={ask} onClose={() => setAsk(null)} onSave={save} />
+      <StatusNeedsDialog
+        labels={labels}
+        ask={ask}
+        onClose={() => setAsk(null)}
+        onSave={(row, edit) => save(row, edit, ask?.seen)}
+      />
       <PastePreview
         key={plan?.key ?? 0}
         open={plan !== null}
