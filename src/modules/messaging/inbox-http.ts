@@ -48,16 +48,17 @@ const STATUS = {
 type Problem = keyof typeof STATUS;
 const error = (code: Problem) => Response.json({ error: code }, { status: STATUS[code] });
 
-const Id = z.uuid();
+export const Id = z.uuid();
 const Seq = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+/** Half of a pair of characters cannot be stored. */
+export const storable = (text: string) => text.replace(/\p{Surrogate}/gu, "\uFFFD");
 const Written = z.strictObject({
   requestId: Id,
   text: z
     .string()
     .max(LIMITS.sendChars)
     .refine((text) => text.trim() !== "" && !text.includes("\u0000"))
-    // Half of a pair of characters cannot be stored.
-    .transform((text) => text.replace(/\p{Surrogate}/gu, "\uFFFD")),
+    .transform(storable),
 });
 const Marked = z.strictObject({ status: z.enum(["open", "done"]), seenSeq: Seq });
 const Find = z.strictObject({ requestId: Id, contactId: Id, phone: z.number().int().min(0) });
@@ -65,13 +66,14 @@ const Page = z.object({
   conversation: z.string().optional(),
   before: z.coerce.number().pipe(Seq).optional(),
 });
-const Nothing = z.unknown();
+export const Nothing = z.unknown();
 
-const json = (req: Request) => req.json().catch(() => undefined);
+export const json = (req: Request) => req.json().catch(() => undefined);
 const query = async (req: Request) => Object.fromEntries(new URL(req.url).searchParams);
-const nothing = async () => undefined;
+export const nothing = async () => undefined;
 
-export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+/** One door of a person: who, then the body, then one transaction; `what` names it in the log. */
+export function personDoor(deps: InboxDeps, what: string) {
   const handler =
     <Body>(
       action: ActionName,
@@ -100,10 +102,15 @@ export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
           return Response.json({ error: "conflict", why: result.refused }, { status: 409 });
         return Response.json(result, { headers: { "cache-control": "no-store" } });
       } catch (err) {
-        console.error("[messaging] inbox call failed:", errorCode(err));
+        console.error(`[messaging] ${what} call failed:`, errorCode(err));
         return error("server-error");
       }
     };
+  return handler;
+}
+
+export function createInboxHandlers(deps: InboxDeps): InboxHandlers {
+  const handler = personDoor(deps, "inbox");
   const list = handler("viewConversations", nothing, Nothing, (client) => readInbox(client));
   const find = handler("findOwnerOnZalo", json, Find, (client, _id, body) =>
     findOwner(client, body),

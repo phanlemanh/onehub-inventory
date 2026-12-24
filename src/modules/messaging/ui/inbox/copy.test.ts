@@ -143,13 +143,15 @@ describe("the sentences of the state table, word for word", () => {
   });
 
   it("how a lookup ended", () => {
-    // An end added to the type and not here does not compile. The two that are not in the table say that the call itself
-    // failed: they are the store's own words for it, or as short as «try again».
+    // An end added to the type and not here does not compile. Two that are not in the table say that the call itself
+    // failed: they are the store's own words for it, or as short as «try again». `unsupported` came with row ZL-4.
     const ENDS: Record<Lookup, "why" | "whole" | "nothing" | "not in the table"> = {
       refused: "why",
       offline: "why",
       waited: "why",
       unclear: "why",
+      "not-allowed": "why",
+      "wrong-account": "why",
       "not-found": "whole",
       attached: "whole",
       "day-full": "whole",
@@ -157,6 +159,7 @@ describe("the sentences of the state table, word for word", () => {
       found: "nothing",
       error: "not in the table",
       "signed-out": "not in the table",
+      unsupported: "not in the table",
     };
     for (const [end, how] of Object.entries(ENDS) as [Lookup, string][]) {
       const sentence = lookupSentence(end);

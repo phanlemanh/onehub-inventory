@@ -10,3 +10,4 @@ export type {
   SendBlock,
 } from "./conversation";
 export { isWaiting } from "./conversation";
+export type { RelationView, ZaloPeople } from "./relation";

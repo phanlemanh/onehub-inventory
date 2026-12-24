@@ -446,7 +446,7 @@ describe("theo lien he", () => {
 });
 
 describe("vai cua dich vu", () => {
-  it("reaches the five messaging tables and the functions listed here, nothing else", async () => {
+  it("reaches the six messaging tables and the functions listed here, nothing else", async () => {
     const w = await make("vai");
     const tables = await rows<{ t: string }>(
       w,
@@ -463,6 +463,8 @@ describe("vai cua dich vu", () => {
       "conversations DELETE,INSERT,SELECT,UPDATE",
       "messaging_channel_codes SELECT,UPDATE",
       "messaging_channels SELECT,UPDATE",
+      // Row ZL-4 (migration 073).
+      "messaging_relations DELETE,INSERT,SELECT,UPDATE",
       "messaging_tasks DELETE,INSERT,SELECT,UPDATE",
     ]);
     const foreign = await rows<{ f: string }>(
@@ -481,6 +483,8 @@ describe("vai cua dich vu", () => {
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
+      // Row ZL-4 (migration 073): waits for the owner's word (decision 0102).
+      "app.messaging_contact_removed(uuid,uuid)",
       "app.messaging_still_allowed(uuid,uuid,uuid,text)",
       "identity.session_user_id()",
     ]);
@@ -676,6 +680,7 @@ describe("mo hinh khop bang", () => {
       ["conversations", "Conversation"],
       ["conversation_entries", "ConversationEntry"],
       ["messaging_tasks", "MessagingTask"],
+      ["messaging_relations", "MessagingRelation"],
     ] as const) {
       const columns = await rows<{ name: string; filled: boolean; check: string | null }>(
         w,

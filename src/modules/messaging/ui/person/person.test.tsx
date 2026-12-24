@@ -1,0 +1,620 @@
+// @vitest-environment jsdom
+// Row ZL-4: the block of an owner and the greeting of an invitation, sentence by sentence as they were approved.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useLayoutEffect, type ComponentProps, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { LABELS } from "@/generated/labels";
+import { PersonSlotsProvider, usePersonSlots, type SlotPerson } from "@/modules/contacts/ui";
+
+import type { RelationView, ZaloOffer } from "../../relation";
+import { InboxDrafts } from "../inbox/drafts";
+import {
+  doors,
+  GREETING,
+  invited,
+  NEVER,
+  NOW,
+  OFFER,
+  refusal,
+  view,
+  type Answers,
+} from "./fixture";
+import { ZaloPeople } from "./people";
+import { ZaloPerson } from "./person";
+
+const notifyResult = vi.hoisted(() => vi.fn());
+vi.mock("@/components/templates/notify", () => ({ notifyResult }));
+
+const Z = LABELS.LeadSourceSocialZalo.pref;
+const OURS = `${Z} của sàn`;
+const LOOK = `Tìm trên ${Z}`;
+const INVITE = LABELS.SendFriendInvitation.pref;
+const SEND = LABELS.SendInvite.pref;
+const CANCEL = "Thôi";
+const FROM = `Gửi từ ${OURS}, chủ nhà không thấy tên bạn.`;
+const EXPIRED = `${OURS} đã hết phiên. Nhờ ${LABELS.CompanyAdmin.pref} [Tên] Q quét lại mã ở ${LABELS.Settings.pref} › ${OURS}.`;
+const NOT_OWNER = "Chỉ kết bạn được với chủ nhà của căn bạn giữ.";
+
+let answers: Answers;
+let door: ReturnType<typeof doors>;
+const pass = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** What a browser does in the frame after a press. */
+const frame = () => pass(20);
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(NOW) });
+  notifyResult.mockClear();
+  answers = {
+    "POST /lookups/contact": { taskId: "t1" },
+    "POST /lookups/number": { taskId: "t1" },
+    "GET /lookups/t1": {
+      state: "found",
+      relation: "none",
+      name: "[Tên] Z",
+      conversationId: "talk-x",
+    },
+    "GET /relations/a": { offer: OFFER, relation: view() },
+    "POST /invitations": { taskId: "t2" },
+    "GET /tasks/t2": { state: "done", now: "asked", at: NOW },
+  };
+  door = doors(answers);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const A: SlotPerson = { contactId: "a", name: "[Tên] A", hasPhone: true };
+/** As a record draws it: the button beside the number, the block under it. */
+function Slots({ person }: { person: SlotPerson }) {
+  const slots = usePersonSlots();
+  return (
+    <>
+      <div data-testid="beside">{slots?.beside(person)}</div>
+      {slots?.under(person)}
+    </>
+  );
+}
+/** Hands the slots of the page to a test. */
+function Lend({ to }: { to: (slots: ReturnType<typeof usePersonSlots>) => void }) {
+  const slots = usePersonSlots();
+  useLayoutEffect(() => void to(slots));
+  return null;
+}
+function show(
+  relation: RelationView | null | undefined,
+  offer: Partial<ZaloOffer> = {},
+  body: ReactNode = <Slots person={A} />,
+) {
+  const people: ComponentProps<typeof ZaloPeople>["people"] = {
+    offer: { ...OFFER, ...offer },
+    relations: relation === null ? null : relation ? { a: relation, b: view() } : {},
+  };
+  const tree = (inside: ReactNode) => (
+    <InboxDrafts owner="me">
+      <ZaloPeople people={people}>{inside}</ZaloPeople>
+    </InboxDrafts>
+  );
+  const drawn = render(tree(body));
+  return { ...drawn, now: (inside: ReactNode) => drawn.rerender(tree(inside)) };
+}
+const block = () => document.querySelector('[data-slot="zalo-result"]');
+const buttons = () => screen.queryAllByRole("button").map((b) => b.textContent);
+const press = async (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await frame();
+};
+const box = () => screen.queryByRole<HTMLTextAreaElement>("textbox", { name: "Lời chào" });
+const write = (words: string) => fireEvent.change(box()!, { target: { value: words } });
+const question = () => screen.queryByRole("alertdialog") ?? screen.queryByRole("dialog");
+
+describe("how things stand", () => {
+  it.each<[string, RelationView, string, string[]]>([
+    ["nobody looked", NEVER, "", [LOOK]],
+    ["found", view(), `Chưa kết bạn với ${OURS}.`, [LOOK, INVITE]],
+    ["friends", view({ relation: "friend" }), `Đã là bạn với ${OURS}.`, [LOOK]],
+    [
+      "they asked us",
+      view({ relation: "asked-us" }),
+      `Người này đã mời kết bạn với ${OURS}.`,
+      [LOOK, INVITE],
+    ],
+    [
+      "asked, says the network",
+      view({ relation: "asked" }),
+      `${OURS} đã mời, đang chờ trả lời.`,
+      [LOOK],
+    ],
+    [
+      "nobody knows how they stand",
+      view({ relation: "unknown" }),
+      `Đã thấy trên ${Z}, chưa rõ đã kết bạn chưa.`,
+      [LOOK, INVITE],
+    ],
+    ["invited", invited(), "Đã mời kết bạn 24/12 · [Tên] B", [LOOK]],
+    [
+      "invited long ago",
+      invited({ at: "2026-11-20T03:00:00Z", held: false }),
+      "Đã mời kết bạn 20/11 · [Tên] B",
+      [LOOK],
+    ],
+    [
+      "invited in another year",
+      invited({ at: "2025-12-20T03:00:00Z", held: false }),
+      "Đã mời kết bạn 20/12/2025 · [Tên] B",
+      [LOOK],
+    ],
+    ["a colleague invites", invited({ state: "going" }), "[Tên] B đang gửi lời mời…", [LOOK]],
+    [
+      "unclear",
+      invited({ state: "unclear" }),
+      `Chưa rõ lời mời đã đi chưa. Tìm trên ${Z} để biết trước khi mời lại.`,
+      [LOOK],
+    ],
+    [
+      "still unclear",
+      invited({ state: "unclear", lookedSince: true }, { relation: "unknown" }),
+      `${Z} không cho biết lời mời trước đã đi chưa.`,
+      [LOOK, INVITE],
+    ],
+    [
+      "not found",
+      { ...NEVER, known: "not-found" },
+      `Số này không có ${Z}, hoặc người ấy chặn tìm bằng số.`,
+      [LOOK],
+    ],
+    [
+      "another contact's",
+      { ...NEVER, known: "attached" },
+      `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,
+      [LOOK],
+    ],
+    [
+      "the number changed",
+      { ...NEVER, known: "number-changed" },
+      `Số của chủ nhà đã đổi. Tìm lại trên ${Z} trước khi mời.`,
+      [LOOK],
+    ],
+  ])("%s", async (_, relation, sentence, actions) => {
+    show(relation);
+    await pass();
+    expect(block()!.textContent!.replaceAll(LOOK, "").replaceAll(INVITE, "").trim()).toBe(
+      sentence.replaceAll(LOOK, "").trim(),
+    );
+    // One button to look, wherever it stands; none is dimmed.
+    expect(buttons()).toEqual(actions);
+    expect(document.querySelector("button[disabled],[aria-disabled=true]")).toBeNull();
+    expect(door.calls).toEqual([]);
+  });
+
+  it("not an owner of a unit one keeps: a locked line, and nothing to press", () => {
+    show(undefined);
+    expect(block()!.textContent).toBe(NOT_OWNER);
+    expect(buttons()).toEqual([]);
+  });
+  it("nothing could be read: no word of it", () => {
+    show(null);
+    expect(block()).toBeNull();
+    expect(buttons()).toEqual([]);
+  });
+  it("no number: nothing to look up", () => {
+    show(NEVER, {}, <Slots person={{ ...A, hasPhone: false }} />);
+    expect(buttons()).toEqual([]);
+    expect(block()!.textContent).toBe("");
+  });
+  it("not connected: no slot at all", () => {
+    render(
+      <InboxDrafts owner="me">
+        <ZaloPeople people={null}>
+          <Slots person={A} />
+        </ZaloPeople>
+      </InboxDrafts>,
+    );
+    expect(block()).toBeNull();
+    expect(screen.getByTestId("beside").innerHTML).toBe("");
+  });
+
+  it("the session is over: one locked line, and what is known stays", () => {
+    show(view(), { state: "expired", admins: ["[Tên] Q"] });
+    expect(block()!.textContent).toBe(`Chưa kết bạn với ${OURS}.${EXPIRED}`);
+    expect(buttons()).toEqual([]);
+    cleanup();
+    show(view(), { state: "expired" }, <Slots person={{ ...A, later: true }} />);
+    expect(block()!.textContent).toBe(`Chưa kết bạn với ${OURS}.`);
+  });
+  it("the day is full: a locked line in place of each button", () => {
+    show(view(), { lookRoom: false, inviteRoom: false });
+    expect(buttons()).toEqual([]);
+    expect(screen.getAllByRole("status").map((s) => s.textContent)).toEqual([
+      `${LABELS.Today.pref} sàn đã hết lượt mời kết bạn.`,
+      `${LABELS.Today.pref} sàn đã hết lượt tìm trên ${Z}.`,
+    ]);
+  });
+});
+
+describe("looking up", () => {
+  it("shows the picture and the name to the one who pressed, then forgets them", async () => {
+    const page = show(NEVER);
+    let answer = (_: object) => {};
+    answers["GET /lookups/t1"] = () => new Promise<object>((done) => (answer = done));
+    await press(LOOK);
+    expect(block()!.textContent).toBe("Đang tìm…");
+    expect(buttons()).toEqual([]);
+    answer({ state: "found", relation: "none", name: "[Tên] Z", conversationId: "talk-x" });
+    await pass();
+    expect(document.querySelector('[data-slot="zalo-person"]')!.textContent).toContain("[Tên] Z");
+    page.now(<Slots key="b" person={{ ...A, contactId: "b" }} />);
+    await pass();
+    page.now(<Slots key="a" person={A} />);
+    await pass();
+    expect(block()!.textContent).toBe(`Chưa kết bạn với ${OURS}.${INVITE}`);
+  });
+
+  it("another person of the same owner was invited", async () => {
+    show(NEVER);
+    answers["GET /lookups/t1"] = {
+      state: "found",
+      relation: "none",
+      name: "[Tên] Y",
+      conversationId: "talk-y",
+    };
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited() };
+    await press(LOOK);
+    expect(block()!.textContent).toContain(
+      "Đã mời kết bạn 24/12 · [Tên] B, ở số khác của chủ nhà này.",
+    );
+    expect(buttons()).not.toContain(INVITE);
+  });
+
+  it("found before, not now: the old line and its button stay under the answer", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "not-found" };
+    answers["GET /relations/a"] = { offer: OFFER, relation: view({ missed: true }) };
+    await press(LOOK);
+    expect(block()!.textContent).toBe(
+      `Số này không có ${Z}, hoặc người ấy chặn tìm bằng số.Chưa kết bạn với ${OURS}.${INVITE}`,
+    );
+  });
+
+  it("where the place has its own face, there is no second one", async () => {
+    show(
+      view(),
+      {},
+      <>
+        <Slots person={{ ...A, contactId: "b" }} />
+        <ZaloPerson contactId="b" name="[Tên] B" photo={false} />
+      </>,
+    );
+    await press(LOOK);
+    expect(document.querySelectorAll('[data-slot="zalo-person"]').length).toBeLessThan(2);
+  });
+});
+
+const WHY: [string, string, string][] = [
+  ["refused", `${Z} từ chối lần tìm này.`, `${Z} từ chối lời mời này.`],
+  ["offline", `${OURS} đang mất kết nối.`, `${OURS} đang mất kết nối.`],
+  ["waited", "Các việc trước chưa xong.", "Các việc trước chưa xong."],
+  [
+    "not-allowed",
+    "Bạn không còn giữ căn của chủ nhà này.",
+    "Bạn không còn giữ căn của chủ nhà này.",
+  ],
+  [
+    "wrong-account",
+    `${LABELS.Company.pref} đã đổi số ${Z}.`,
+    `${LABELS.Company.pref} đã đổi số ${Z}.`,
+  ],
+  ["unsupported", `${OURS} chưa làm được việc này.`, `${OURS} chưa làm được việc này.`],
+];
+describe("why it did not go", () => {
+  it.each(WHY)("%s", async (why, look, invite) => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why };
+    await press(LOOK);
+    expect(block()!.textContent).toContain(`Chưa tìm được: ${look}`);
+    answers["GET /tasks/t2"] = { state: "not-done", why };
+    await press(INVITE);
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toBe(`Chưa đi: ${invite}`);
+    expect(box()!.value).toBe(GREETING);
+    expect(box()!.getAttribute("aria-invalid")).toBe("true");
+  });
+  it("nobody answered: a lookup failed, an invitation is unclear", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "unclear" };
+    await press(LOOK);
+    expect(block()!.textContent).toContain(`Chưa tìm được: ${Z} không trả lời.`);
+    answers["GET /tasks/t2"] = { state: "unclear" };
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited({ state: "unclear" }) };
+    await press(INVITE);
+    await press(SEND);
+    expect(block()!.textContent).toContain("Chưa rõ lời mời đã đi chưa.");
+    expect(box()).toBeNull();
+  });
+  it("the number changed meanwhile", async () => {
+    show(view());
+    answers["GET /tasks/t2"] = { state: "not-done", why: "number-changed" };
+    answers["GET /relations/a"] = {
+      offer: OFFER,
+      relation: { ...NEVER, known: "number-changed" },
+    };
+    await press(INVITE);
+    await press(SEND);
+    expect(box()).toBeNull();
+    expect(block()!.textContent).toBe(
+      `Số của chủ nhà đã đổi. Tìm lại trên ${Z} trước khi mời.${LOOK}`,
+    );
+  });
+});
+
+describe("the greeting", () => {
+  const sent = () => door.to("POST /invitations");
+
+  it("opens with the greeting and the cursor in it; the other buttons are gone", async () => {
+    show(view());
+    await press(INVITE);
+    expect(box()!.value).toBe(GREETING);
+    expect(document.activeElement).toBe(box());
+    expect(block()!.textContent).toContain(`${GREETING.length}/150`);
+    expect(block()!.textContent).toContain(FROM);
+    expect(buttons()).toEqual([CANCEL, SEND]);
+    // Enter breaks the line.
+    expect(fireEvent.keyDown(box()!, { key: "Enter" })).toBe(true);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("goes with one press, says so and leaves the mark", async () => {
+    show(view());
+    await press(INVITE);
+    let answer = (_: object) => {};
+    answers["GET /tasks/t2"] = () => new Promise<object>((done) => (answer = done));
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited({ mine: true }) };
+    fireEvent.click(screen.getByRole("button", { name: SEND }));
+    fireEvent.click(screen.getByRole("button", { name: "Đang gửi…" }));
+    await pass();
+    expect(box()!.readOnly).toBe(true);
+    fireEvent.keyDown(box()!, { key: "Escape" });
+    expect(box()).not.toBeNull();
+    expect(question()).toBeNull();
+    answer({ state: "done", now: "asked", at: NOW });
+    await frame();
+    expect(sent().map((c) => c.body)).toEqual([
+      { requestId: expect.any(String) as string, conversationId: "talk-x", greeting: GREETING },
+    ]);
+    expect(block()!.textContent).toBe("Đã mời kết bạn 24/12 · [Tên] B");
+    expect(notifyResult.mock.calls).toEqual([
+      [{ message: `${LABELS.Sent.pref} lời mời kết bạn tới [Tên] A.` }],
+    ]);
+  });
+
+  it.each([
+    ["  \n ", "Viết lời chào trước khi gửi."],
+    ["a".repeat(151), "Lời chào dài quá 150 ký tự."],
+  ])("something is wrong with the words: nothing goes", async (words, sentence) => {
+    show(view());
+    await press(INVITE);
+    write(words);
+    expect(screen.queryByRole("alert")).toBeNull();
+    screen.getByRole("button", { name: SEND }).focus();
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toBe(sentence);
+    expect(document.activeElement).toBe(box());
+    expect(sent()).toHaveLength(0);
+    write("Chào chị");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("emptied: it stays empty, and does not fill itself again", async () => {
+    show(view());
+    await press(INVITE);
+    write("");
+    expect(box()!.value).toBe("");
+    await press(SEND);
+    expect(screen.getByRole("alert").textContent).toBe("Viết lời chào trước khi gửi.");
+  });
+
+  it("the last place of the day is taken meanwhile: a line in place of the button", async () => {
+    show(view());
+    await press(INVITE);
+    write("Chào chị");
+    answers["POST /invitations"] = refusal("day-full");
+    await press(SEND);
+    expect(buttons()).toEqual([CANCEL]);
+    expect(block()!.textContent).toContain(`${LABELS.Today.pref} sàn đã hết lượt mời kết bạn.`);
+    expect(box()!.value).toBe("Chào chị");
+  });
+
+  it("another person is read behind the same owner: the sentence and the words wait for the box", async () => {
+    let slots: ReturnType<typeof usePersonSlots>;
+    show(
+      view(),
+      {},
+      <>
+        <Lend to={(now) => (slots = now)} />
+        <Slots person={A} />
+      </>,
+    );
+    await press(INVITE);
+    write("Lời cho X");
+    const other = view({ conversationId: "talk-y", relation: "asked-us" });
+    act(() => slots!.onList({ offer: OFFER, relations: { a: other } }));
+    expect(block()!.textContent).toContain(`Chưa kết bạn với ${OURS}.`);
+    expect(box()!.value).toBe("Lời cho X");
+    await press(CANCEL);
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
+    await pass(500);
+    expect(block()!.textContent).toContain(`Người này đã mời kết bạn với ${OURS}.`);
+  });
+
+  it("each owner keeps their own words, and the send carries the one on the screen", async () => {
+    const both = (id: "a" | "b") => <ZaloPerson key={id} contactId={id} name={`[Tên] ${id}`} />;
+    const people = {
+      offer: OFFER,
+      relations: { a: view(), b: view({ conversationId: "talk-b" }) },
+    };
+    const tree = (id: "a" | "b") => (
+      <InboxDrafts owner="me">
+        <ZaloPeople people={people}>{both(id)}</ZaloPeople>
+      </InboxDrafts>
+    );
+    const page = render(tree("a"));
+    await press(INVITE);
+    write("Lời cho A");
+    page.rerender(tree("b"));
+    expect(box()).toBeNull();
+    await press(INVITE);
+    expect(box()!.value).toBe(GREETING);
+    page.rerender(tree("a"));
+    await pass();
+    expect(box()!.value).toBe("Lời cho A");
+    expect(question()).toBeNull();
+    await press(SEND);
+    expect(sent().map((c) => c.body)).toMatchObject([
+      { conversationId: "talk-x", greeting: "Lời cho A" },
+    ]);
+  });
+});
+
+describe("leaving the greeting", () => {
+  const out = vi.fn();
+  const leave: [string, () => void][] = [
+    [CANCEL, () => fireEvent.click(screen.getByRole("button", { name: CANCEL }))],
+    ["Escape", () => fireEvent.keyDown(box()!, { key: "Escape" })],
+  ];
+  const open = async () => {
+    out.mockClear();
+    show(
+      view(),
+      {},
+      <div onKeyDown={(e) => e.key === "Escape" && out()}>
+        <Slots person={A} />
+      </div>,
+    );
+    await press(INVITE);
+  };
+
+  it.each(leave)("%s with the words it opened with asks nothing", async (_, go) => {
+    await open();
+    write("khác");
+    write(GREETING);
+    go();
+    await frame();
+    expect(question()).toBeNull();
+    expect(box()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: INVITE }));
+    // The record around it hears nothing.
+    expect(out).not.toHaveBeenCalled();
+  });
+
+  it.each(leave)("%s with other words asks once", async (_, go) => {
+    await open();
+    write("Chào chị");
+    go();
+    await frame();
+    expect(question()).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.stay }));
+    await pass(500);
+    expect(question()).toBeNull();
+    expect(box()!.value).toBe("Chào chị");
+    expect(document.activeElement).toBe(box());
+    go();
+    await frame();
+    fireEvent.click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
+    await pass(500);
+    expect(box()).toBeNull();
+    await press(INVITE);
+    expect(box()!.value).toBe(GREETING);
+    expect(door.to("POST /invitations")).toHaveLength(0);
+    expect(out).not.toHaveBeenCalled();
+  });
+
+  it("Escape that ends a composed word leaves the box alone", async () => {
+    await open();
+    write("Chào chi");
+    fireEvent.keyDown(box()!, { key: "Escape", isComposing: true });
+    await frame();
+    expect(question()).toBeNull();
+    expect(box()).not.toBeNull();
+  });
+});
+
+describe("under the number of a new owner", () => {
+  const incomplete = vi.fn();
+  function Draft({ phone }: { phone: string }) {
+    return usePersonSlots()?.underDraft({ listingId: "u", phone, onIncomplete: incomplete });
+  }
+  const typed = () => document.querySelector('[data-slot="zalo-typed"]')!.textContent;
+
+  it("too short: the field says what is missing", async () => {
+    show(NEVER, {}, <Draft phone="0900" />);
+    await press(LOOK);
+    expect(incomplete).toHaveBeenCalledOnce();
+    expect(door.calls).toEqual([]);
+  });
+
+  it("found: who it is, and to save first; another number clears it", async () => {
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    expect(typed()).toContain("[Tên] Z");
+    expect(typed()).toContain(`Lưu chủ nhà rồi bấm «${INVITE}».`);
+    expect(buttons()).toEqual([]);
+    page.now(<Draft phone="0900 000 002" />);
+    await pass();
+    expect(typed()).toBe(LOOK);
+    expect(door.to("POST /lookups/number").map((c) => c.body)).toMatchObject([
+      { listingId: "u", phone: "0900000001" },
+    ]);
+  });
+
+  it("the same number written another way keeps its answer", async () => {
+    const page = show(NEVER, {}, <Draft phone="0900 000 001" />);
+    await press(LOOK);
+    page.now(<Draft phone="0900000001" />);
+    await pass();
+    expect(typed()).toContain("[Tên] Z");
+  });
+});
+
+describe("the places a page lends", () => {
+  let slots: ReturnType<typeof usePersonSlots>;
+  const Take = () => <Lend to={(now) => (slots = now)} />;
+  it("the item of the «…» stands only where one may look", () => {
+    show(view(), {}, <Take />);
+    const names = (p: Partial<SlotPerson>) => slots!.actionsOf({ ...A, ...p }).map((x) => x.label);
+    expect(names({})).toEqual([LOOK]);
+    expect(names({ hasPhone: false })).toEqual([]);
+    expect(names({ contactId: "stranger" })).toEqual([]);
+    expect(names({ contactId: "stranger", kept: true })).toEqual([LOOK]);
+  });
+  it("the column says six words, a dash for a stranger, nothing when unread", async () => {
+    show(invited(), {}, <Take />);
+    const value = (id: string) => slots!.column!.valueOf(id);
+    const { valueLabels } = slots!.column!.column;
+    expect(valueLabels![value("a")!]).toBe("Đã mời");
+    expect(valueLabels![value("b")!]).toBe("Chưa kết bạn");
+    expect(value("stranger")).toBeNull();
+    expect(Object.values(valueLabels!)).toEqual([
+      "Chưa tìm",
+      "Chưa kết bạn",
+      "Đã mời",
+      "Đã là bạn",
+      `Không thấy ${Z}`,
+      "Chưa rõ đã mời",
+    ]);
+    act(() => slots!.onList({ offer: OFFER, relations: { a: view() } }));
+    expect(valueLabels![value("a")!]).toBe("Chưa kết bạn");
+    act(() => slots!.onList({ offer: OFFER, relations: null }));
+    expect(slots!.column!.column.valueLabels![value("a")!]!.trim()).toBe("");
+    // A page that lent nothing has none.
+    cleanup();
+    render(
+      <PersonSlotsProvider slots={null}>
+        <Take />
+      </PersonSlotsProvider>,
+    );
+    expect(slots).toBeNull();
+  });
+});

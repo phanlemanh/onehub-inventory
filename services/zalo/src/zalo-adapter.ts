@@ -31,6 +31,10 @@ const REFUSED_STATUS = [401, 403];
 const LIBRARY_ERROR = "ZcaApiError";
 /** Zalo's number for «nobody with this phone number». */
 const NOBODY = 216;
+/** Its numbers for an invitation, from the library's note on sendFriendRequest: friends already, or they had asked us. */
+const FRIENDS_NOW = [225, 222];
+/** From the same note: this person blocks us. */
+const BLOCKED = 215;
 /** Where Zalo keeps pictures. A picture from anywhere else is left out. */
 const PICTURE_HOSTS = [".zadn.vn", ".zdn.vn"];
 const KINDS = new Map<unknown, "photo" | "file" | "voice" | "sticker">([
@@ -111,7 +115,9 @@ function pictureAt(address: unknown): string | undefined {
 }
 
 /** What the session is asked for one person. */
-function requests(session: Session): Pick<Connection, "sendText" | "findUser" | "readProfile"> {
+function requests(
+  session: Session,
+): Pick<Connection, "sendText" | "askFriend" | "findUser" | "readProfile"> {
   /** The library does not say what its two words mean; row ZL-4 checks them with the real Zalo. */
   async function relationTo(user: string): Promise<Relation> {
     try {
@@ -138,6 +144,18 @@ function requests(session: Session): Pick<Connection, "sendText" | "findUser" | 
       const ref = answer?.message?.msgId;
       if (!ref) throw new Error("no id of the message in the answer");
       return { ref: String(ref) };
+    },
+    async askFriend(to, greeting) {
+      try {
+        await session.sendFriendRequest(greeting, to);
+        return { now: "asked" };
+      } catch (error) {
+        const code = numberOf(error);
+        if (code === null) throw error;
+        if (FRIENDS_NOW.includes(code)) return { now: "friend" };
+        // As for a message: a number nobody explains does not say that the invitation stayed behind.
+        throw code === BLOCKED ? new ZaloRefused(code) : new ZaloFault("zalo", code);
+      }
     },
     async findUser(phone, card) {
       let person: Awaited<ReturnType<Session["findUser"]>>;

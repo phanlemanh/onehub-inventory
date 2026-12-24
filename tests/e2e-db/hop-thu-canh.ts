@@ -498,33 +498,50 @@ export const SCENES = {
       await button(page, "Lưu ghi chú").click();
       await expect(entryOf(page, "Chị hay bận buổi sáng")).toBeVisible();
       await tab(page, "Trả lời").click();
-      const talks = { b: await idOf(w, b), c: await idOf(w, c) };
+      const press = async (of: Owner) =>
+        expect(
+          (
+            await door(
+              page,
+              "POST",
+              `/conversations/${await idOf(w, of)}/messages`,
+              written("gửi dở"),
+            )
+          ).status,
+        ).toBe(200);
+      const stopped = async (...of: Owner[]) => {
+        for (const o of of) await settled(w, o, 1);
+        expect(w.calls("send-text"), "sent after handover").toHaveLength(0);
+        for (const o of of)
+          expect((await w.entries(o.contactId)).at(-1)).toMatchObject({
+            delivery: "not-sent",
+            why: "not-allowed",
+          });
+      };
 
-      // Pressed, and nobody has taken it yet, when the right to it goes: a unit handed over, an owner taken off, a person locked.
+      // Pressed, and nobody has taken it yet, when the right to it goes: a unit handed over, an owner taken off. D is in
+      // the company all the while, so nothing but the unit can stop the two.
       await w.kill(w.services[0]!);
       await send(page, "gửi dở cho A");
-      for (const id of Object.values(talks))
-        expect(
-          (await door(page, "POST", `/conversations/${id}/messages`, written("gửi dở"))).status,
-        ).toBe(200);
+      await press(b);
       await w.handOver(a.listing, w.E);
       await w.disown(b.listing, b.contactId);
       await shows(page, NOT_MINE, "D still reads it");
       for (const gone of ["Căn này còn không em", "Chị hay bận buổi sáng", a.name])
         await expect(talk(page).getByText(gone)).toHaveCount(0);
       expect((await door(page, "GET", `/inbox/${a.contactId}`)).status).toBe(404);
+      const again = w.startService();
+      await stopped(a, b);
+
+      // The same with the person locked, the unit still theirs.
+      await w.kill(again);
+      await press(c);
       await w.owner.query(
         "update company_members set locked_at = now(), locked_by = $3 where company_id = $1 and user_id = $2",
         [w.companyId, w.D.id, w.people.CompanyAdmin.id],
       );
       w.startService();
-      for (const o of [a, b, c]) await settled(w, o, 1);
-      expect(w.calls("send-text"), "sent after handover").toHaveLength(0);
-      for (const o of [a, b, c])
-        expect((await w.entries(o.contactId)).at(-1)).toMatchObject({
-          delivery: "not-sent",
-          why: "not-allowed",
-        });
+      await stopped(c);
 
       const theirs = await another(browser, page, w.E.email);
       await openInbox(theirs, a);

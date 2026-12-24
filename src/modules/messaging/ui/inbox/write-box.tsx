@@ -18,7 +18,8 @@ import { LABELS } from "@/generated/labels";
 import { LIMITS } from "../../service-protocol";
 import { INBOX_COPY, placeholder, unsureSentence } from "./copy";
 import { useDraft, type Pane } from "./drafts";
-import { nobodyKnows, type Done } from "./use-inbox";
+import { nobodyKnows } from "./press";
+import type { Done } from "./use-inbox";
 
 /** What went out leaves the box; words added while it was being stored stay. */
 const without = (sent: string) => (now: string) =>

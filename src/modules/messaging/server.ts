@@ -6,9 +6,12 @@ import { actionDoor, serverPool, withCompany } from "@/modules/identity/server";
 
 import { createChannelHandlers, type ChannelHandlers } from "./channel-http";
 import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+import { createPeopleHandlers, type PeopleHandlers } from "./people-http";
 import { createServiceHandler } from "./service-http";
 
 export { readChannel } from "./channel-store";
+export type { ZaloOffer } from "./relation";
+export { readZaloOffer } from "./relation-store";
 export {
   channelState,
   dayHasRoom,
@@ -36,6 +39,14 @@ let inbox: InboxHandlers | undefined;
 export function inboxHandlers(): InboxHandlers {
   inbox ??= createInboxHandlers({ door: actionDoor, withCompany });
   return inbox;
+}
+
+let people: PeopleHandlers | undefined;
+
+/** The handlers behind /api/v1/messaging/lookups and invitations (row ZL-4). */
+export function peopleHandlers(): PeopleHandlers {
+  people ??= createPeopleHandlers({ door: actionDoor, withCompany });
+  return people;
 }
 
 /** The handler behind POST /api/v1/messaging/service. */

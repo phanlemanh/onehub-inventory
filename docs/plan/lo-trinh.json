@@ -2623,15 +2623,16 @@
       "ma": "ZL-3",
       "cau_giao": "Trưởng nhóm thấy cuộc trò chuyện chưa giao, giao cho một người, và mỗi vai chỉ thấy đúng phần của mình trong Hộp thư",
       "vai": "Trưởng nhóm",
-      "tieu_chi": 10,
-      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2",
+      "tieu_chi": 12,
+      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2. Chủ kho ngày 2026-12-24, trả lời chung hai thẻ ở phiên soạn phạm vi Zalo: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào»",
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
+        "ZL-4",
         "18a"
       ],
       "slug": "hop-thu-giao-va-quyen",
-      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút",
+      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút; Trưởng nhóm tìm trên Zalo và mời kết bạn được với mọi chủ nhà và người chưa là chủ căn nào, trừ khách mua; số người lạ tự khai mà chưa kiểm thì cuộc chưa phải của chủ nhà nào, và bị khoá gửi với mọi vai khi số ấy là của một chủ nhà, đã gắn một người Zalo khác hay nằm ở hai liên hệ; chỉ lần tìm ra đúng người, hoặc Trưởng nhóm gọi số chắc là của chủ nhà rồi xác nhận, mới đổi số tự khai thành đã kiểm; liên hệ của người nhắn, đã kiểm bằng số của chính họ, mà gộp với chủ nhà thì cuộc đọc được nhưng khoá gửi, tới khi mỗi bên đứng tên căn đều có một số của chính bên ấy, có từ trước khi gộp, tìm ra đúng người, hoặc Trưởng nhóm gọi xác nhận; tin của người lạ chưa lưu thành liên hệ bị xoá sau 30 ngày",
       "nhom": "zalo",
       "dot": "zalo-1",
       "phu": [
@@ -2641,10 +2642,63 @@
       ],
       "vung": [
         "src/modules/messaging/**",
-        "src/modules/identity/**",
-        "src/app/(app)/inbox/**"
+        "src/app/api/v1/messaging/**",
+        "src/app/(app)/inbox/**",
+        "tests/db/giao-*.db.test.ts",
+        "tests/e2e-db/giao-*.spec.ts",
+        "architecture/modules.yaml",
+        "db/migrations/074_giao_va_quyen_hop_thu.sql",
+        "db/migrations/075_giao_cuoc.sql",
+        "db/migrations/076_khoa_va_xac_nhan.sql",
+        "db/migrations/077_noi_hop_thu_voi_quan_he.sql",
+        "db/scripts/cach-ly.sh",
+        "db/tests/cach-ly.sql",
+        "design/screens/inbox.yaml",
+        "design/structure.yaml",
+        "ontology/actions.yaml",
+        "ontology/entities/ContactNumber.yaml",
+        "ontology/entities/Conversation.yaml",
+        "ontology/entities/ConversationEntry.yaml",
+        "ontology/entities/ConversationViewer.yaml",
+        "ontology/entities/NumberLookup.yaml",
+        "ontology/labels.yaml",
+        "ontology/relations.yaml",
+        "src/app/(app)/nav.ts",
+        "src/modules/contacts/contacts-http.ts",
+        "src/modules/contacts/create.ts",
+        "src/modules/contacts/owners-http.ts",
+        "src/modules/contacts/server.ts",
+        "src/modules/identity/permission-table.test.ts",
+        "src/modules/identity/permissions.test.ts",
+        "src/modules/identity/permitted-action.test.tsx",
+        "src/modules/listings/kept-units.ts",
+        "src/modules/listings/server.ts",
+        "tests/db/bang-quyen-api.db.test.ts",
+        "tests/db/bang-quyen.db.test.ts",
+        "tests/db/dang-nhap.db.test.ts",
+        "tests/db/giao-noi-ham.sql",
+        "tests/db/hop-thu-world.ts",
+        "tests/db/hop-thu.db.test.ts",
+        "tests/db/xoa-du-lieu-khong-sot.db.test.ts",
+        "tests/db/zalo-cua-san.db.test.ts",
+        "tests/e2e-db/giao-san.ts",
+        "tests/e2e/giao.spec.ts",
+        "tests/ham-thay-khong-mat-dong.test.ts",
+        "tests/mot-khoi-mot-kieu/declared.ts",
+        "tests/vai-man-so-man.test.ts",
+        "tests/vong-doi-thao-tac.test.ts",
+        "tests/zalo-khong-gui.test.ts",
+        "wiki/decisions/0103-giao-va-quyen-hop-thu.md",
+        "wiki/entities/conversation.md",
+        "design/behaviors.md",
+        "wiki/entities/contact-number.md",
+        "wiki/entities/conversation-viewer.md",
+        "wiki/entities/number-lookup.md",
+        "ontology/glossary/ContactNumber.md",
+        "ontology/glossary/ConversationViewer.md",
+        "ontology/glossary/NumberLookup.md"
       ],
-      "ghi_chu": "Chỉ chạm một lớp khó đảo là quyền"
+      "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4"
     },
     {
       "ma": "ZL-4",
@@ -2672,23 +2726,70 @@
       "ma": "ZL-5",
       "cau_giao": "Đầu chủ bấm «Nhắn» ở một việc của Hôm nay, sửa câu hỏi điền sẵn rồi tự bấm gửi, và thấy câu trả lời của chủ nhà ngay ở việc ấy",
       "vai": "Đầu chủ",
-      "tieu_chi": 9,
-      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "tieu_chi": 12,
+      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Chủ kho ngày 2026-12-24, trả lời chung hai thẻ ở phiên soạn phạm vi Zalo: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào»",
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
+        "ZL-4",
         "14"
       ],
       "slug": "nhan-chu-nha-tu-hom-nay",
-      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «đã nhắn, chờ trả lời» và không tự biến mất; chủ nhà chưa là bạn thì chỉ sang lối kết bạn; chưa nối Zalo thì không có «Nhắn»",
+      "bat_khi": "Việc «gọi điều chỉnh giá» và «cần gọi lại» của Hôm nay có «Nhắn» cạnh «Gọi»; ô soạn điền sẵn câu hỏi về đúng căn ấy và người sửa được trước khi gửi; mỗi tin một lần bấm, không có nút hỏi nhiều chủ nhà một lần; câu trả lời của chủ nhà hiện ở chính việc ấy và trong Hộp thư; việc đã nhắn mang dấu «Đã nhắn <giờ> · chờ chủ nhà» và không tự biến mất; chủ nhà đã từng nhắn tới sàn (tính với số hiện nay của họ và số Zalo hiện nay của sàn) thì có ô viết, dù là bạn, chưa là bạn, đã mời, chưa tìm hay không rõ; chủ nhà chưa từng nhắn tới, kể cả có cuộc trống: là bạn thì có ô viết, chưa là bạn thì có «Kết bạn» và «Tìm trên Zalo», đã mời thì có «Tìm trên Zalo» và 30 ngày không có nút mời, chưa tìm hay không rõ thì có «Tìm trên Zalo», không có Zalo thì có câu nói không có Zalo; cuộc gắn bằng số tự khai mà chưa kiểm không tính là đã nhắn; liên hệ vừa gộp mà còn bị khoá gửi thì không có ô viết, ngăn nói đúng lý do; hết phiên, hết lượt tìm hay hết lượt mời thì chỗ nút tương ứng là câu nói lý do; chưa nối Zalo thì không có «Nhắn»",
       "nhom": "zalo",
       "dot": "zalo-1",
       "phu": [
         "Z1"
       ],
       "vung": [
-        "src/modules/workspace/**"
-      ]
+        "src/modules/messaging/**",
+        "src/app/api/v1/messaging/**",
+        "tests/e2e-db/nhan-chu-nha-*.spec.ts",
+        "architecture/modules.yaml",
+        "db/migrations/078_tin_hoi_ve_can.sql",
+        "db/migrations/079_nhan_chu_nha_dau_tien.sql",
+        "db/scripts/cach-ly.sh",
+        "db/tests/cach-ly.sql",
+        "design/patterns/trang-chu.md",
+        "design/screens/contacts.yaml",
+        "design/screens/inbox.yaml",
+        "design/screens/inventory.yaml",
+        "design/screens/today.yaml",
+        "design/structure.yaml",
+        "ontology/actions.yaml",
+        "ontology/entities/ConversationEntry.yaml",
+        "ontology/labels.yaml",
+        "ontology/relations.yaml",
+        "src/app/(app)/page.tsx",
+        "src/app/(app)/today/source.ts",
+        "src/modules/listings/index.ts",
+        "src/modules/listings/server.ts",
+        "src/modules/listings/today-queue.ts",
+        "src/modules/listings/today-read.ts",
+        "src/modules/workspace/ask-order.ts",
+        "src/modules/workspace/ask-sentences.ts",
+        "src/modules/workspace/ui/index.ts",
+        "src/modules/workspace/ui/today-copy.ts",
+        "src/modules/workspace/ui/today-row.tsx",
+        "src/modules/workspace/ui/today-screen.tsx",
+        "src/modules/workspace/ui/use-asks.tsx",
+        "tests/db/bang-quyen-api.db.test.ts",
+        "tests/db/bang-quyen.db.test.ts",
+        "tests/db/hop-thu-world.ts",
+        "tests/db/nhan-chu-nha-cua.db.test.ts",
+        "tests/db/nhan-chu-nha.db.test.ts",
+        "tests/e2e/nhan-chu-nha.spec.ts",
+        "tests/hom-nay-man.test.tsx",
+        "tests/mot-khoi-mot-kieu/declared.ts",
+        "tests/nhac-coc-tam-ngung-man.test.tsx",
+        "tests/nhan-chu-nha-cau-san.test.ts",
+        "tests/nhan-chu-nha-hom-nay.test.tsx",
+        "tests/nhan-chu-nha-ngan.test.tsx",
+        "tests/zalo-khong-gui.test.ts",
+        "wiki/decisions/0104-nhan-tu-hom-nay.md",
+        "wiki/entities/conversation.md"
+      ],
+      "ghi_chu": "Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4. Làm sau ZL-3 là đề nghị của hai giám sát, chủ kho đổi được"
     },
     {
       "ma": "ZL-6",
@@ -2977,33 +3078,30 @@
     },
     {
       "ma": "NT-J",
-      "cau_giao": "Đầu chủ thấy nhóm giá trị mà từ điển của sàn chưa biết — chữ viết tắt, cách viết lạ, ô nhiều nghĩa — đã có đề xuất của AI mang dấu «máy đoán» và lý do, đi trong cùng một lần gọi mỗi tệp với nghĩa cột và kèm bối cảnh tệp đã chốt; người xác nhận một lần cho cả nhóm và câu trả lời vào từ điển của sàn",
+      "cau_giao": "Đầu chủ nạp tệp có những chữ nghĩa rõ như «Full», «ĐN», «South», «Townhouse» ở cột Nội thất, Loại nhà, Hướng thì máy đọc luôn, không hỏi; chữ trạng thái, chữ viết tắt loại nhà và chữ tuỳ sàn vẫn hỏi",
       "vai": "Đầu chủ",
-      "tieu_chi": 8,
-      "vi_sao": "Phần giá trị của AI1 và vế «kèm bối cảnh đã chốt của NT-D» của NT-E, tách ra ở lượt cắt lại 13/12 theo ý định chủ kho «đưa AI vào để hiểu đúng ngữ nghĩa chuẩn hóa». Đứng trên NT-C vì AI là tầng thứ tư sau từ điển: gộp biến thể, hỏi một lần mỗi nhóm và ghi vào từ điển của sàn là của NT-C, AI chỉ đề xuất cho nhóm NT-C còn để lại câu hỏi, và câu trả lời đã xác nhận đi qua đúng đường ghi từ điển ấy. Đứng trên NT-D vì bối cảnh gửi kèm phải là bối cảnh người đã chốt. Đứng trên NT-E vì dùng lại lời gọi, phép che và bộ kiểm rò rỉ của nó",
-      "hang": "T3",
+      "tieu_chi": 6,
+      "vi_sao": "Đo ngày 22/12 trên main aa56d4bde với 55 tệp thử, cột ghép đúng: máy còn hỏi 247 nhóm chữ, 4,49 mỗi tệp, và hơn bốn phần mười là chữ nghĩa rõ mà từ điển chung chưa có. Chủ kho ở Cổng Phạm vi ngày 22/12 (_acceptance/nap-tep-ai-gia-tri): «Hỏi-1: chỉ từ điển; Hỏi-2: 46 từ ở ba cột; Hỏi-3: cho đổi ba ca; duyệt hay sửa: duyệt». Trước đó hàng này là phần giá trị của AI1, tách từ NT-E ở lượt cắt lại 13/12; phần AI ấy nay ở mục chờ NTH9",
+      "hang": "T2",
       "dung_tren": [
-        "NT-E",
         "NT-C",
         "NT-C2",
         "NT-C3",
         "NT-D"
       ],
       "slug": "nap-tep-ai-gia-tri",
-      "bat_khi": "AI chỉ nhận nhóm giá trị mà từ điển và đọc giá trị của NT-C còn để lại câu hỏi; nhóm ấy đi trong chính lời gọi của NT-E, mỗi tệp vẫn một lần gọi, kèm bối cảnh đã chốt của NT-D (dự án, phân khu, loại hàng, đơn vị giá); đề xuất nghĩa nhóm, nghĩa chữ viết tắt và cách tách ô nhiều nghĩa mang dấu «máy đoán» và lý do, không có đường áp thẳng; câu trả lời đã xác nhận ghi vào từ điển của sàn qua đường của NT-C, lần nhập sau cùng dạng không gọi; bộ kiểm rò rỉ của NT-E phủ cả ví dụ giá trị; AI lỗi hay từ chối thì bước giá trị chạy bằng các tầng kia; make eval thêm tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại, ngưỡng trình ở Cổng Phạm vi",
+      "bat_khi": "46 từ của bảng từ ở ba cột Nội thất, Loại nhà, Hướng được đọc luôn, viết hoa hay thường, có dấu hay không, không thành câu hỏi; nghĩa riêng của sàn vẫn thắng bảng từ; trên 55 tệp thử còn không quá 141 nhóm chữ phải hỏi, tức 2,56 mỗi tệp; chữ trạng thái, bảy chữ viết tắt loại nhà và chữ tuỳ sàn vẫn hỏi như trước; thân lời gọi AI không đổi, không từ mới nào rời máy; lần nạp cũ đọc lại không bị điền theo bảng; các bài đã ký xanh, chỉ ba ca «ĐN» được đổi",
       "nhom": "dua-hang",
       "dot": "nap-tep-1",
-      "phu": [
-        "AI1"
-      ],
       "vung": [
-        "src/modules/imports/**",
-        "src/app/(app)/nhap-tep/**",
-        "src/app/api/v1/imports/**",
-        "src/ai/**",
-        "evals/**"
+        "src/modules/imports/cell-value.ts",
+        "src/modules/imports/shared-words.ts",
+        "src/modules/imports/reread.ts",
+        "tests/nap-tep-ai-gia-tri.test.ts",
+        "tests/db/nap-tep-ai-gia-tri.db.test.ts",
+        "tests/nhap-excel-gia-tri.test.ts"
       ],
-      "ghi_chu": "Tám tiêu chí, dưới mục tiêu: không gộp ngược vào NT-E được vì hàng này đứng trên NT-C và NT-D, mà NT-E thì không chờ hai hàng ấy. Câu để Cổng Phạm vi: ngưỡng tỉ lệ nhóm giá trị đúng và số câu hỏi giá trị còn lại. Chưa gắn mốc nào. Lượt cắt 17/12 tách NT-C làm ba: «từ điển của sàn» và «đường của NT-C» trong hàng này nay là NT-C2, tách ô nhiều nghĩa là NT-C3; hàng này đứng trên cả ba"
+      "ghi_chu": "Không còn phần AI nào; mã hồ sơ nap-tep-ai-gia-tri giữ nguyên vì hồ sơ đã mở. Viết mã trên nhánh của NT-D vì cùng sửa cell-value.ts; chấm và gộp sau khi NT-D vào main, đo lại số nền lúc ấy, ngưỡng không được nới. Sáu tiêu chí theo hợp đồng đã duyệt"
     },
     {
       "ma": "NT-K",
@@ -3473,7 +3571,7 @@
         "DT-5"
       ],
       "slug": "them-can-theo-vi-tri",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: một ô tìm «Căn» nhận mã, tên dự án, tên toà, gợi ý chia nhóm và gõ mơ hồ thì liệt kê để chọn; chọn xong có dòng vị trí kèm nhãn trong danh mục hay chờ khớp; tạo căn tay theo thứ tự dự án, toà hay dãy, số căn; màn không còn chữ «Mã căn»; vị trí của căn đã khớp khoá và nói lý do; căn đang có tin của người khác nói rõ ai giữ; dán nhiều dòng hỏi một lần cho cả mẻ; thêm bằng mã như hôm nay vẫn chạy",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: một ô tìm «Căn» nhận mã, tên dự án, tên toà, gợi ý chia nhóm và gõ mơ hồ thì liệt kê để chọn; chọn xong có dòng vị trí kèm nhãn trong danh mục hay chờ khớp; tạo căn tay theo thứ tự dự án, toà hay dãy, số căn; màn không còn chữ «Mã căn»; vị trí của căn đã khớp khoá và nói lý do; căn đang có tin của người khác nói rõ ai giữ; thêm bằng mã và dán nhiều dòng như hôm nay vẫn chạy",
       "nhom": "dua-hang",
       "dot": "dung-thu-1512",
       "phu": [
@@ -3482,14 +3580,13 @@
         "TC3",
         "TC4",
         "TC5",
-        "TC6",
-        "TC7"
+        "TC6"
       ],
       "vung": [
         "src/modules/listings/**",
         "src/modules/catalog/**"
       ],
-      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Câu hỏi một lần cho cả mẻ theo dáng «Tệp này nói về đâu?» của NT-D. Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
+      "ghi_chu": "Thay bề mặt mà hàng 12 và 12b dựng: đổi lời các hồ sơ them-can và them-can-tren-luoi, soát khi mở hàng. Hỏi một lần cho cả mẻ dán (TC7) tách sang hàng DT-13: chủ kho ở Cổng Phạm vi 22/12, «Hỏi-3: tách hàng riêng». Giáp BH-2: ô tìm ở thanh trên và ô lọc Căn nhận mã đầy đủ là việc của BH-2. Tìm bằng địa chỉ không thuộc hàng này (mục chờ DTH1). Hỏi ở Cổng 1: bố cục màn, trình bằng ảnh từng lối trên màn thật. Cùng vùng src/modules/listings với bốn hàng BH-1, BH-2, BH-4, BH-5, hàng 18d và các hàng DT khác nên chạy lần lượt, không song song. Mốc «Ra mắt» 21/12, cụm Mac Studio và Mac mini: chủ kho 18/12 chọn «Ép cả 13 vào 21/12» khi giám sát đề xuất chỉ đưa BH-1, BH-2 và DT-1 vào mốc này. Vùng tệp hẹp của hai cụm ở luật 28 của docs/plan/dot-macbook/LUAT-rieng.md. Rời mốc «Ra mắt» 21/12 cùng DT-5 vì đứng trên DT-5: chủ kho duyệt 19/12, lối a của Hỏi-1 ở _acceptance/du-an-cho-khop, thay lựa chọn 18/12 cho hàng này"
     },
     {
       "ma": "DT-7",
@@ -3612,6 +3709,30 @@
         "tests/db/**"
       ],
       "ghi_chu": "Chưa gắn mốc nào, sau ra mắt; ô Cổng Đáng để trống cho chủ kho. Chỉ nhận hai vế DA3, DA4 khi chủ kho nhận lối khuyên ở Hỏi-3 của DT-5. Cần từ VNRE: (1) cửa trả danh sách dự án, có phân trang và tìm theo tên; (2) mã dự án không đổi, tên chính, các tên gọi khác, tỉnh hay khu vực; (3) ngày cập nhật, và dự án bị gộp thì chỉ sang mã mới; (4) lời cho phép lưu danh sách trong sản phẩm và hiện tên dự án cho khách. Tài liệu VNRE bản 0.2.0, đọc 19/12, mới có mã số của dự án, chưa có cửa trả danh sách hay tìm dự án. Khoá VNRE do chủ kho tạo và giữ. Giới hạn DT-5 để lại, xét ở Cổng 1 của hàng này: mã căn mà danh mục đã có ở một dự án khác thì chưa thêm tay được vào dự án sàn tự tạo"
+    },
+    {
+      "ma": "DT-13",
+      "cau_giao": "Đầu chủ dán nhiều dòng vào Bảng hàng và chỉ bị hỏi một lần cho cả mẻ về dự án và loại hình của các dòng chưa ra căn",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Issue #327 mục 1, phần dán nhiều dòng. Tách từ DT-6 theo lời chủ kho ở Cổng Phạm vi 22/12 (_acceptance/them-can-theo-vi-tri): «Hỏi-3: tách hàng riêng»",
+      "hang": "T2",
+      "dung_tren": [
+        "DT-6",
+        "NT-D"
+      ],
+      "slug": "dan-nhieu-dong-hoi-mot-lan",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: dán nhiều dòng mà có dòng chưa ra căn thì hỏi dự án và loại hình một lần cho cả mẻ, theo dáng «Tệp này nói về đâu?» của NT-D; dòng đã ra căn không bị hỏi; dán như hôm nay vẫn chạy",
+      "nhom": "dua-hang",
+      "dot": "dung-thu-1512",
+      "phu": [
+        "TC7"
+      ],
+      "vung": [
+        "src/modules/imports/**",
+        "src/modules/listings/**"
+      ],
+      "ghi_chu": "Đề xuất: chủ kho mới cho tách, chưa duyệt làm, nên chưa có ô Cổng Đáng và chưa gắn mốc nào. Làm sau NT-D để dùng lại khối chốt bối cảnh của nó. Hạng và số tiêu chí là ước, Cổng Phạm vi định lại"
     },
     {
       "ma": "NT-H",
@@ -3914,9 +4035,23 @@
         "tools/proof_gate/**",
         "design/**",
         "tests/**",
-        "src/modules/listings/ui/record-parts/quick-edit.tsx"
+        "src/modules/listings/ui/record-parts/quick-edit.tsx",
+        "src/components/candidate/record-panel.tsx",
+        "src/components/candidate/row-pick.tsx",
+        "src/modules/contacts/ui/owner-part.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "src/modules/sharing/ui/copy-panel.tsx",
+        "src/modules/sharing/ui/inventory-send.tsx",
+        "src/modules/listings/ui/listing-record-edit.tsx",
+        "src/modules/listings/ui/add-row.tsx",
+        "src/modules/listings/ui/inventory-head-action.tsx",
+        "src/modules/listings/ui/record-parts/call-footer.tsx",
+        "src/modules/listings/ui/record-parts/call-mode.tsx",
+        "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
+        "src/modules/listings/ui/record-parts/draft-state.ts",
+        "src/modules/listings/ui/record-parts/more.tsx"
       ],
-      "ghi_chu": "Ngay sau ra mắt. Phép canh dòng công cụ của lưới thuộc BH-7, không làm ở đây. Ước khoảng 6 hồ sơ phải đo lại"
+      "ghi_chu": "Ngay sau ra mắt. Phép canh dòng công cụ của lưới thuộc BH-7, không làm ở đây. Ước khoảng 6 hồ sơ phải đo lại. Phạm vi duyệt 24/12/2026: bốn chỗ gõ rồi đóng là mất chữ cùng hỏi trước, bốn phép canh (ô gõ, nút khoá, nút đầu màn, cách viết ngày) quét cả kho; phép so thiết lập khối chung và phép kê «Màn cùng khối» chuyển sang NQ-D, giữ chữ khi hồ sơ bị dựng lại chuyển sang NQ-E. Thứ tự: sau 3i, trước phần màn của ZL-4"
     },
     {
       "ma": "NQ-C",
@@ -3937,7 +4072,50 @@
         "src/components/candidate/**",
         "src/app/(app)/**"
       ],
-      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại"
+      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại. Nợ NQ-B giao thêm ngày 24/12/2026, ngoài nút đầu màn Thành viên, nút đầu màn Thuế phí và trạng thái Gọi đã có ở phạm vi: ngày trong Nhật ký quản trị tự ghép; ngày trong câu báo đã có yêu cầu xoá của Liên hệ tự ghép, thiếu năm; ngày trong danh sách lần nạp gần đây của Nạp tệp hiện kiểu máy, lấy theo giờ máy chủ; bản nháp căn mới gõ rồi xoá hết vẫn hỏi, còn «Mở hồ sơ» của căn đã có thì không hỏi dù đã gõ; bàn phím ở phần Chủ nhà thiếu Enter là «Lưu», Esc là «Thôi». Trả xong dòng nào thì gỡ dòng ấy khỏi danh sách nợ của NQ-B, bộ kiểm đỏ khi còn sót"
+    },
+    {
+      "ma": "NQ-D",
+      "cau_giao": "Máy tự báo khi một màn đặt khối chung khác các màn còn lại, và khi một hàng sửa khối chung mà không kê các màn dùng cùng khối, để người dùng không gặp hai kiểu cho một việc",
+      "vai": "nen",
+      "tieu_chi": 6,
+      "vi_sao": "Phạm vi NQ-B duyệt 24/12/2026: chủ kho «Bỏ, chờ công cụ», không tự dựng ở kho này hai phép canh mà công cụ chung đã nhận làm cho mọi kho",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-B"
+      ],
+      "slug": "nhan-hai-phep-canh-khoi-chung",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nhận phép so thiết lập khối chung giữa các màn khi design assembly có phần báo đỏ của đặc tả 0038, và phép kê «Màn cùng khối» ở Cổng Phạm vi khi kit nhận đề nghị D1; nâng bản hai công cụ, khai trang loại màn, thử trên kho này: làm lệch một thiết lập thì đỏ, bỏ mục «Màn cùng khối» thì đỏ; dòng one-block-one-look của sổ thiết kế thôi ghi hai phép này là chưa có máy giữ",
+      "nhom": "nen",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "tools/design-assembly/**",
+        "tools/proof_gate/**",
+        "design/**",
+        "tests/mot-khoi-mot-kieu/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chờ hai công cụ chung ra bản có hai phép này, ngày 24/12/2026 cả hai chưa có ngày. Đầu vào: hai mươi thiết lập lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu"
+    },
+    {
+      "ma": "NQ-E",
+      "cau_giao": "Đầu chủ đang gõ dở trong hồ sơ mà đổi trạng thái lọc của Bảng hàng hay xoay điện thoại thì chữ còn nguyên",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "NQ-B bấm thử ngày 24/12/2026: hồ sơ vẫn mở mà chữ đang gõ mất, vì ruột hồ sơ bị dựng lại. Người dùng không định rời nên phải giữ chữ chứ không hỏi",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-B"
+      ],
+      "slug": "giu-chu-khi-ho-so-dung-lai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: đang sửa căn, ghi chủ nhà, ghi cuộc gọi hay soạn bản nháp mà đổi trạng thái lọc của Bảng hàng, hay xoay điện thoại từ dọc sang ngang, thì hồ sơ vẫn mở, chữ và con trỏ còn nguyên, không câu hỏi nào hiện",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/components/candidate/record-panel.tsx",
+        "src/components/candidate/data-region.tsx",
+        "src/modules/listings/ui/inventory-grid.tsx"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
     }
   ],
   "chan_troi": [
@@ -4295,6 +4473,16 @@
         "HD4"
       ],
       "mo_lai_khi": "Chủ kho mở lại"
+    },
+    {
+      "ma": "NTH9",
+      "dot": "nap-tep-1",
+      "cau_giao": "Đầu chủ nạp tệp và thấy nhóm chữ mà từ điển của sàn chưa biết đã có đề xuất nghĩa của AI, kèm bối cảnh tệp đã chốt, rồi xác nhận một lần cho cả nhóm",
+      "ly_do": "Tách từ NT-J: chủ kho ở Cổng Phạm vi 22/12 chọn «Hỏi-1: chỉ từ điển». 54 trong 55 tệp dùng để đo là tệp giả, nên chưa biết AI đoán đúng bao nhiêu trên tệp thật; muốn AI đọc được chữ máy chưa biết còn phải nới luật che dữ liệu của quyết định 0082, việc chỉ chủ kho quyết. Đề xuất, chủ kho chưa duyệt làm",
+      "phu": [
+        "AI1"
+      ],
+      "mo_lai_khi": "Có ít nhất ba tệp thật của ba sàn; làm sau mốc «Đưa hàng vào» 25/12"
     },
     {
       "ma": "CMH1",

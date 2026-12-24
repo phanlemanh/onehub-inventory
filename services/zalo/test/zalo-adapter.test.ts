@@ -62,6 +62,7 @@ const api = {
   findUser: vi.fn(),
   getUserInfo: vi.fn(),
   getFriendRequestStatus: vi.fn(),
+  sendFriendRequest: vi.fn(),
 };
 
 beforeEach(() => {
@@ -465,6 +466,60 @@ describe("what the task table may ask", () => {
       expect(failure).not.toBeInstanceOf(ZaloRefused);
     },
   );
+
+  describe("an invitation to be friends (row ZL-4)", () => {
+    it("carries the greeting as it is to one person, once: the words first, as the library wants them", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockResolvedValue("");
+      expect(await connection.askFriend("u1", "Chào anh chị\nêm 🙂")).toEqual({ now: "asked" });
+      expect(api.sendFriendRequest.mock.calls).toEqual([["Chào anh chị\nêm 🙂", "u1"]]);
+    });
+
+    // The note on sendFriendRequest in zca-js 2.4.0: 225 friends already, 222 they had asked us, so this accepts them.
+    it.each([225, 222])("answered with %i: they are friends now", async (code) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+      expect(await connection.askFriend("u1", "a")).toEqual({ now: "friend" });
+      expect(api.sendFriendRequest).toHaveBeenCalledTimes(1);
+    });
+
+    it("answered with 215, they block us: refused, with the number", async () => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", 215));
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(ZaloRefused);
+      expect(failure).toMatchObject({ code: 215 });
+      expect(String(failure)).not.toContain("marker");
+    });
+
+    it.each([-201, 0, 216, 221])(
+      "answered with %i, which nobody explains: not a refusal, and the number is kept for the log",
+      async (code) => {
+        const { connection } = await opened();
+        api.sendFriendRequest.mockRejectedValue(new ZaloApiError("marker", code));
+        const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+        expect(failure).not.toBeInstanceOf(ZaloRefused);
+        expect(failure).toMatchObject({ fault: "zalo", code });
+        expect(String(failure)).not.toContain("marker");
+      },
+    );
+
+    it.each([
+      ["status 500", new ZaloApiError("Request failed with status code 500")],
+      ["a call that was cut, whose error has a number too", new DOMException("cut", "AbortError")],
+      ["the network", new TypeError("fetch failed")],
+      [
+        "another error that has the number of a friend",
+        Object.assign(new Error("x"), { code: 225 }),
+      ],
+    ])("does not know what became of it after %s", async (_what, error) => {
+      const { connection } = await opened();
+      api.sendFriendRequest.mockRejectedValue(error);
+      const failure = await connection.askFriend("u1", "a").catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).not.toBeInstanceOf(ZaloRefused);
+    });
+  });
 
   it("finds nobody when Zalo says 216 or nothing", async () => {
     const { connection } = await opened();

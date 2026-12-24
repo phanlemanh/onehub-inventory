@@ -17,7 +17,7 @@ import { moment } from "../copy";
 import type { Lookup } from "./use-inbox";
 
 const ZALO = LABELS.LeadSourceSocialZalo.pref;
-const OURS = `${ZALO} của sàn`;
+export const OURS = `${ZALO} của sàn`;
 const PLACE = `${LABELS.Settings.pref} › ${OURS}`;
 const TODAY = LABELS.Today.pref;
 /** Whoever sells or lets the unit, in the word both parties share. */
@@ -30,6 +30,14 @@ const NO_LONGER_MINE = `Bạn không còn giữ ${NOUN} của chủ nhà này.`;
 const DAY_FULL = `${TODAY} sàn đã hết lượt tìm trên ${ZALO}.`;
 const NUMBER_CHANGED = "Số của chủ nhà đã đổi.";
 const OFFLINE = `${OURS} đang mất kết nối.`;
+/** Why a lookup or an invitation did not go, in the same words for both (row ZL-4). */
+export const NOT_DONE = {
+  offline: OFFLINE,
+  waited: "Các việc trước chưa xong.",
+  "not-allowed": NO_LONGER_MINE,
+  "wrong-account": `${LABELS.Company.pref} đã đổi số ${ZALO}.`,
+  unsupported: `${OURS} chưa làm được việc này.`,
+} as const;
 
 export const INBOX_COPY = {
   tabs: { open: "Đang mở", waiting: "Chờ trả lời", done: "Đã xong" },
@@ -176,7 +184,7 @@ const NOT_SENT: Record<NotSentReason, string> = {
   offline: OFFLINE,
   waited: "Các tin trước chưa gửi xong.",
   "not-allowed": NO_LONGER_MINE,
-  "wrong-account": `${LABELS.Company.pref} đã đổi số ${ZALO}.`,
+  "wrong-account": NOT_DONE["wrong-account"],
   "number-changed": NUMBER_CHANGED,
 };
 export const notSentSentence = (why: NotSentReason | undefined) =>
@@ -186,7 +194,7 @@ export const notSentSentence = (why: NotSentReason | undefined) =>
 const askAdmin = ({ admins = [] }: ChannelState, what: string) =>
   `Nhờ ${[LABELS.CompanyAdmin.pref, admins.join(" hoặc ")].filter(Boolean).join(" ")} ${what} ở ${PLACE}.`;
 export const notConnectedSentence = (channel: ChannelState) => askAdmin(channel, "nối");
-const expired = (channel: ChannelState) =>
+export const expired = (channel: ChannelState) =>
   `${OURS} đã hết phiên. ${askAdmin(channel, "quét lại mã")}`;
 
 const CLOSED: Record<Closed, string> = {
@@ -238,8 +246,11 @@ export function noFindSentence(channel: ChannelState, dayHasRoom: boolean): stri
 
 const LOOKUP: Record<Exclude<Lookup, "found">, string> = {
   refused: `Chưa tìm được: ${ZALO} từ chối lần tìm này.`,
-  offline: `Chưa tìm được: ${OFFLINE}`,
-  waited: "Chưa tìm được: Các việc trước chưa xong.",
+  offline: `Chưa tìm được: ${NOT_DONE.offline}`,
+  waited: `Chưa tìm được: ${NOT_DONE.waited}`,
+  "not-allowed": `Chưa tìm được: ${NOT_DONE["not-allowed"]}`,
+  "wrong-account": `Chưa tìm được: ${NOT_DONE["wrong-account"]}`,
+  unsupported: `Chưa tìm được: ${NOT_DONE.unsupported}`,
   unclear: `Chưa tìm được: ${ZALO} không trả lời.`,
   "not-found": `Số này không có ${ZALO}, hoặc người ấy chặn tìm bằng số.`,
   attached: `Người này đang gắn với một liên hệ khác của sàn. Nhờ ${LABELS.TeamLead.pref} gộp hai liên hệ.`,

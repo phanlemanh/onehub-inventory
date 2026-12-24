@@ -26,6 +26,11 @@ export type RecordAction = {
   action: PermissionAction;
   /** Verb plus noun from the labels, e.g. label("RemoveListing"). */
   label: string;
+  /**
+   * Whether the record is the viewer's own for this action, when that is not what the row says (row ZL-4): inviting an
+   * owner asks who keeps the unit, editing the contact asks who is in charge of it. Absent, the row's `mine` decides.
+   */
+  mine?: boolean;
 } & (
   | {
       onSelect: () => void;
@@ -41,14 +46,14 @@ export type RecordAction = {
 
 /**
  * The actions the session may run on this record, in the menu's order: ordinary ones first, removing ones last.
- * `mine` says the record is the viewer's own (own scope); an action without permission is dropped, never disabled.
+ * `mine` says the record is the viewer's own (own scope), unless the action says so itself; an action without permission is dropped, never disabled.
  */
 export function useRecordActions(
   actions: readonly RecordAction[],
   mine: boolean,
 ): { plain: RecordAction[]; removing: RecordAction[] } {
   const permitted = useActionPermission();
-  const allowed = actions.filter((a) => permitted(a.action, mine));
+  const allowed = actions.filter((a) => permitted(a.action, a.mine ?? mine));
   return {
     plain: allowed.filter((a) => a.remove === undefined && !a.danger),
     removing: allowed.filter((a) => a.remove !== undefined || a.danger === true),

@@ -215,7 +215,9 @@ function AddRowField({ ctx, draftOnly, onAdded, onPasteBlock, memory: given }: A
   }
 
   const openDraft = (seed: string, start: DraftStart | null) => {
-    seedPlace(seed, start);
+    // What was picked goes to the draft only as it opens: the person may choose to stay with what they typed instead.
+    if (start) return openSeededDraftAddress(seed, () => seedPlace(seed, start));
+    seedPlace(seed, null);
     openSeededDraftAddress(seed);
   };
 

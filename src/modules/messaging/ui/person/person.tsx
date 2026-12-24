@@ -1,0 +1,288 @@
+"use client";
+
+// The block of one owner on the network, right under their number wherever it stands (row ZL-4): how they stand with the
+// brokerage's account and the one thing to do next. Right after a lookup it is a card with the picture and the name, to
+// compare with the owner; later it is one line, since neither is kept.
+import { UserPlusIcon } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+
+import { Working } from "@/components/candidate/pane-state";
+import { TouchTarget } from "@/components/candidate/touch-target";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { readPhone } from "@/modules/contacts";
+
+import { standing } from "../../relation";
+import { useDrafts } from "../inbox/drafts";
+import { PERSON_COPY as C, relationSentence } from "./copy";
+import { GreetingBox } from "./greeting-box";
+import { Locked } from "./locked";
+import { usePeople, viewOf, type Card } from "./use-people";
+
+/** The sentence of how things stand and its button, alone or beside who was just found. */
+function Shown({
+  card,
+  action,
+  children,
+}: {
+  card?: Card | undefined;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  if (!card?.name && !card?.avatarUrl)
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="min-w-40 flex-1 text-muted-foreground">{children}</span>
+        {action}
+      </div>
+    );
+  const letter = card.name?.trim().split(/\s+/).at(-1)?.charAt(0);
+  return (
+    <Item variant="muted" size="sm" data-slot="zalo-person">
+      <ItemMedia>
+        <Avatar size="lg">
+          {/* The name stands beside it. */}
+          <AvatarImage src={card.avatarUrl} alt="" />
+          <AvatarFallback>{letter}</AvatarFallback>
+        </Avatar>
+      </ItemMedia>
+      <div className="flex min-w-32 flex-1">
+        <ItemContent>
+          <ItemTitle>{card.name}</ItemTitle>
+          <p className="text-muted-foreground">{children}</p>
+        </ItemContent>
+      </div>
+      {action ? <ItemActions>{action}</ItemActions> : null}
+    </Item>
+  );
+}
+
+export function LookButton({ onClick }: { onClick: () => void }) {
+  return (
+    <TouchTarget phoneOnly>
+      <Button variant="outline" size="sm" data-action="findOwnerOnZalo" onClick={onClick}>
+        {C.look}
+      </Button>
+    </TouchTarget>
+  );
+}
+
+export function ZaloPerson({
+  contactId,
+  name,
+  photo = true,
+  hasPhone = true,
+  kept = false,
+  later = false,
+}: {
+  contactId: string;
+  /** The owner's name in the contacts. */
+  name: string;
+  /** False where the place shows its own face of the owner. */
+  photo?: boolean;
+  hasPhone?: boolean;
+  /** The viewer keeps the unit in view and this is its owner. */
+  kept?: boolean;
+  /** Not the first person of the record: what is so for all of them is said at the first. */
+  later?: boolean;
+}) {
+  const here = usePeople();
+  const drafts = useDrafts();
+  const block = useRef<HTMLDivElement>(null);
+  const invite = useRef<HTMLButtonElement>(null);
+  const [people, state] = here ?? [];
+  const view = state?.relations?.[contactId];
+  const spot = state?.spots[contactId];
+  const box = state?.boxes[contactId];
+  const now = view && standing(view);
+  const known = Boolean(state?.offer && state.relations);
+  const unread = known && kept && !view;
+  const going = now?.says === "going" && !box;
+  const looking = Boolean(spot?.looking);
+
+  useEffect(() => people?.watch(contactId), [people, contactId]);
+  useEffect(() => {
+    // Written here since the page was read: our own server says what is known of them. The network is not asked.
+    if (unread) void people?.read(contactId);
+  }, [people, contactId, unread]);
+  useEffect(() => {
+    // An invitation on its way, a colleague's or one's own before the page was opened again: it ends within minutes.
+    if (!going || !people) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const again = () => {
+      timer = setTimeout(() => void people.read(contactId).then((ok) => ok && again()), GOING_MS);
+    };
+    again();
+    return () => clearTimeout(timer);
+  }, [people, contactId, going]);
+  useEffect(() => {
+    // The button that was pressed is gone: the keyboard goes on from what took its place.
+    if (looking && document.activeElement === document.body) block.current?.focus();
+  }, [looking]);
+
+  if (!people || !state?.offer || !state.relations) return null;
+  const { offer } = state;
+  const expired = offer.state === "expired";
+  const focus = (what: { current: HTMLElement | null }) =>
+    requestAnimationFrame(() => (what.current ?? block.current)?.focus());
+
+  let body: ReactNode = null;
+  let under: ReactNode = null;
+  if (looking)
+    body = (
+      <Shown>
+        <Working>{C.looking}</Working>
+      </Shown>
+    );
+  else if (!view) {
+    if (!kept) body = <Locked>{C.notOwner}</Locked>;
+  } else {
+    const spoken = box?.view ?? view;
+    const { says, offers } = standing(spoken);
+    const found = photo ? spot?.card : undefined;
+    const same = found?.attached
+      ? spoken.known === "attached"
+      : found?.conversationId === spoken.conversationId;
+    // Somebody else of the same owner was invited: the card stays, and the sentence says that it is not about them.
+    const elsewhere = Boolean(found?.conversationId) && !same && says === "asked";
+    const card = same || elsewhere ? found : undefined;
+    const sentence = says && relationSentence(says, spoken, new Date(), elsewhere);
+    const canLook = hasPhone && offer.lookRoom && !expired;
+    const button = box ? null : offers === "invite" && offer.inviteRoom && !expired ? (
+      <TouchTarget phoneOnly>
+        <Button
+          ref={invite}
+          variant="outline"
+          size="sm"
+          data-action="sendFriendInvitation"
+          onClick={() => people.open(contactId, drafts)}
+        >
+          <UserPlusIcon aria-hidden />
+          {C.invite}
+        </Button>
+      </TouchTarget>
+    ) : offers === "look" && canLook ? (
+      <LookButton onClick={() => void people.look(contactId)} />
+    ) : null;
+    const told = !box && spot?.said !== sentence ? spot?.said : undefined;
+    body = (told || sentence) && (
+      <>
+        {told ? <Shown>{told}</Shown> : null}
+        {sentence ? (
+          <Shown card={card} action={button}>
+            {sentence}
+          </Shown>
+        ) : null}
+      </>
+    );
+    if (box) {
+      const locked = expired
+        ? C.expired(offer.admins)
+        : offer.inviteRoom
+          ? undefined
+          : C.inviteFull;
+      under = (
+        <GreetingBox
+          key={box.conversationId}
+          conversationId={box.conversationId}
+          opened={box.opened}
+          sending={Boolean(box.sending)}
+          problem={box.problem}
+          locked={locked}
+          onSend={(greeting) =>
+            void people.invite(contactId, name, greeting, drafts).then((over) => {
+              if (over && document.activeElement === document.body) focus(block);
+            })
+          }
+          onCancel={() => {
+            people.close(contactId);
+            focus(invite);
+          }}
+        />
+      );
+    } else {
+      const lines = expired
+        ? [!later && C.expired(offer.admins)]
+        : [
+            offers === "invite" && !offer.inviteRoom && C.inviteFull,
+            hasPhone && !offer.lookRoom && !later && C.lookFull,
+          ];
+      const said = lines.filter((line) => typeof line === "string");
+      if (said.length > 0) under = said.map((line) => <Locked key={line}>{line}</Locked>);
+    }
+  }
+  return (
+    <div
+      ref={block}
+      tabIndex={-1}
+      data-slot="zalo-result"
+      // Out of the layout while there is nothing to say: the place that draws it gives it no room either.
+      className={body || under ? "flex flex-col gap-2 outline-none" : "hidden"}
+    >
+      <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+        {body}
+      </div>
+      {under}
+    </div>
+  );
+}
+const GOING_MS = 3_000;
+
+/** Under the number being typed for a new owner of a unit the viewer keeps: only the one who presses reads it. */
+export function TypedNumber({
+  listingId,
+  phone,
+  onIncomplete,
+}: {
+  listingId: string;
+  phone: string;
+  onIncomplete: () => void;
+}) {
+  const here = usePeople();
+  const people = here?.[0];
+  const read = readPhone(phone);
+  const digits = read.ok ? read.digits : "";
+  // The result is about the number that was in the field: it goes with that number.
+  useEffect(() => () => people?.retype(listingId, digits), [people, listingId, digits]);
+  if (!here) return null;
+  const [, { offer, relations, typed: all }] = here;
+  if (!people || !offer || !relations) return null;
+  const typed = all[listingId]?.digits === digits ? all[listingId] : undefined;
+  const { found, said, missed } = typed?.end ?? {};
+  const now = found && standing(viewOf(found));
+  const canLook = !typed?.looking && !found && !missed;
+  const locked =
+    offer.state === "expired" ? C.expired(offer.admins) : offer.lookRoom ? undefined : C.lookFull;
+  return (
+    <div data-slot="zalo-typed" className="flex flex-col gap-2 empty:hidden">
+      <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
+        {typed?.looking ? (
+          <Shown>
+            <Working>{C.looking}</Working>
+          </Shown>
+        ) : null}
+        {found && now?.says ? (
+          <Shown card={found}>{relationSentence(now.says, viewOf(found), new Date())}</Shown>
+        ) : null}
+        {said ? <Shown>{said}</Shown> : null}
+      </div>
+      {now?.offers === "invite" && offer.state !== "expired" ? (
+        offer.inviteRoom ? (
+          <p className="text-xs text-muted-foreground">{C.saveFirst}</p>
+        ) : (
+          <Locked>{C.inviteFull}</Locked>
+        )
+      ) : null}
+      {!canLook ? null : locked ? (
+        <Locked>{locked}</Locked>
+      ) : (
+        <div className="flex">
+          <LookButton
+            onClick={() => (read.ok ? void people.lookNumber(listingId, digits) : onIncomplete())}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

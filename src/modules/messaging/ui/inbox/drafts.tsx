@@ -5,10 +5,13 @@
 // answer was lost: the same words sent again must stay the same message.
 import { createContext, use, useState, useSyncExternalStore, type ReactNode } from "react";
 
+/** The two panes of a conversation. */
 export type Pane = "reply" | "note";
+/** What a person may be writing to an owner: the greeting of an invitation stands beside the panes (row ZL-4). */
+type Place = Pane | "greeting";
 type Change = string | ((now: string) => string);
 
-const boxOf = (conversationId: string, pane: Pane) => `${pane} ${conversationId}`;
+const boxOf = (conversationId: string, pane: Place) => `${pane} ${conversationId}`;
 
 export class Drafts {
   private readonly texts = new Map<string, string>();
@@ -30,8 +33,16 @@ export class Drafts {
     for (const listener of this.listeners) listener();
   };
 
+  /** The words a box opens with, unless something is written there already: those stay, and so does the id of their press. */
+  begin(conversationId: string, pane: Place, text: string) {
+    const key = boxOf(conversationId, pane);
+    if (!this.texts.has(key)) this.write(key, text);
+  }
+  /** The words went, or were dropped. */
+  forget = (conversationId: string, pane: Place) => this.write(boxOf(conversationId, pane), "");
+
   /** The id to send `text` with. `instead` is the message it stands for, when it does not come from the box. */
-  press(conversationId: string, pane: Pane, text: string, instead?: string) {
+  press(conversationId: string, pane: Place, text: string, instead?: string) {
     const key = instead ? `again ${instead}` : boxOf(conversationId, pane);
     const before = this.presses.get(key);
     const again = before?.text === text;
@@ -66,7 +77,7 @@ export function useDrafts(): Drafts {
 
 export function useDraft(
   conversationId: string,
-  pane: Pane,
+  pane: Place,
 ): [text: string, write: (change: Change) => void] {
   const drafts = useDrafts();
   const key = boxOf(conversationId, pane);
