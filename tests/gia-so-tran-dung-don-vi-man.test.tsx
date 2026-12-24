@@ -97,8 +97,17 @@ async function pick(trigger: HTMLElement, text: string) {
 const boxNamed = (tail: string) =>
   screen.getAllByRole("combobox").find((c) => c.getAttribute("aria-label")?.endsWith(tail))!;
 
-/** Opens a file and stops on the column step. */
-async function open(header: string, prices: readonly string[]) {
+/** Says the price unit of the whole file on the first step. */
+const sayUnit = (unit: string) =>
+  pick(
+    within(firstStep()!.querySelector<HTMLElement>('[data-line="priceUnit"]')!).getByRole(
+      "combobox",
+    ),
+    unit,
+  );
+
+/** Opens a file, says its price unit when given one, and stops on the column step. */
+async function open(header: string, prices: readonly string[], unit?: string) {
   const csv = [
     `${UNIT},"${header}",Diện tích,${AREA2}`,
     ...prices.map((p, i) => `LK1-${i + 1},"${p}",75,82`),
@@ -114,6 +123,7 @@ async function open(header: string, prices: readonly string[]) {
     });
   });
   await waitFor(() => expect(firstStep()).not.toBeNull());
+  if (unit) await sayUnit(unit);
   await press(next());
   await waitFor(() => expect(firstStep()).toBeNull());
 }
@@ -173,11 +183,12 @@ describe("the price read under each bare number (E5)", () => {
   it.each([
     ["Giá (tỷ)", "4,65", "đọc là 4,65 tỷ"],
     ["Giá (tỷ)", "4,657", "đọc là 4,657 tỷ"],
-    ["Giá (triệu)", "4650", "đọc là 4,65 tỷ"],
+    // The machine leaves such a header to the person, who says the unit first.
+    ["Giá (triệu)", "4650", "đọc là 4,65 tỷ", label("PriceUnitMillion")],
     ["Giá thuê", "25.000.000", "đọc là 25 triệu"],
     ["Giá thuê", "4.650.000.000", "đọc là 4,65 tỷ"],
-  ])("«%s» over %s", async (header, cell, want) => {
-    await open(header, [cell, cell]);
+  ])("«%s» over %s", async (header, cell, want, unit?: string) => {
+    await open(header, [cell, cell], unit);
     await toPreview(header);
     expect(lineOf(0), `read price not shown: ${cell}`).toEqual({ text: want, kind: "doc" });
     expect(sum(), "a sum line with nothing multiplied").toBeNull();
@@ -213,8 +224,7 @@ describe("the sum of the multiplied cells, and the way back (E5b)", () => {
       .toBe(`Máy đã nhân 1.000 cho 57 ô giá, từ 4,1 tỷ tới 4,999 tỷ. ${LOW}`);
     const before = JSON.stringify(previews.at(-1)!.choices);
     while (!firstStep()) await press(back());
-    const unit = firstStep()!.querySelector<HTMLElement>('[data-line="priceUnit"]')!;
-    await pick(within(unit).getByRole("combobox"), "Đồng, viết đủ số");
+    await sayUnit("Đồng, viết đủ số");
     for (let i = 0; i < 3; i += 1) await press(next());
     await waitFor(() => expect(inPreview()).not.toBeNull());
     expect.soft(sum(), "still multiplied after the person said đồng").toBeNull();
