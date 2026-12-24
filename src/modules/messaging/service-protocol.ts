@@ -1,5 +1,5 @@
-// What the product and the messaging service (services/zalo) say to each other, and the time limits both keep (row ZL-1,
-// decision 0093). The service runs this file as it is, with Node's type stripping: no imports here, and only syntax
+// What the product and the messaging service (services/zalo) say to each other, and the limits both keep (rows ZL-1 and
+// ZL-2, decisions 0093 and 0101). The service runs this file as it is, with Node's type stripping: no imports here, and only syntax
 // that can be erased. Times cross between the two machines as ages, never as clock times.
 
 export const TIMES = {
@@ -25,6 +25,24 @@ export const TIMES = {
   refusedDoorMs: 30_000,
 } as const;
 
+/** The limits of messages and tasks. */
+export const LIMITS = {
+  sendChars: 2_000,
+  /** A longer text from Zalo is cut here and marked. */
+  receiveChars: 10_000,
+  messagesPerCall: 20,
+  messageCallBytes: 200 * 1024,
+  /** A granted task may start only this long after the service asked for it. */
+  grantMs: 20_000,
+  zaloCallMs: 20_000,
+  /** A task nobody took ends after this long; so does a granted one with no result. */
+  taskMs: 60_000,
+  taskGapMs: 1_000,
+  /** The service asks every second for this long after someone was at a screen that needs it. */
+  busyMs: 60_000,
+  lookupsPerDay: 100,
+} as const;
+
 export type ExpiredReason = "refused" | "kicked" | "opened-elsewhere" | "key-missing";
 
 export type ChannelReport = {
@@ -47,12 +65,72 @@ export type AttemptReport = {
   name?: string;
 };
 
+export type TaskKind = "send-text" | "find-user" | "read-profile" | "ask-friend";
+
+export type Relation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+
+/** One thing for one person. `account` is the hash of the Zalo account the ids in it belong to. */
+export type TaskWork = {
+  taskId: string;
+  channelId: string;
+  generation: number;
+  account: string;
+} & (
+  | { kind: "send-text"; to: string; text: string }
+  | { kind: "find-user"; phone: string; card: boolean }
+  | { kind: "read-profile"; user: string }
+  | { kind: "ask-friend"; to: string; greeting: string }
+);
+
+export type NotDone =
+  "refused" | "offline" | "waited" | "wrong-account" | "not-allowed" | "unsupported";
+
+export type TaskResult = { taskId: string } & (
+  | { outcome: "done"; kind: "send-text"; messageRef: string }
+  | { outcome: "done"; kind: "find-user"; found: false }
+  | {
+      outcome: "done";
+      kind: "find-user";
+      found: true;
+      user: string;
+      name?: string;
+      avatarUrl?: string;
+      relation: Relation;
+    }
+  | { outcome: "done"; kind: "read-profile"; phone?: string }
+  | { outcome: "done"; kind: "ask-friend"; now: "asked" | "friend" }
+  | { outcome: "not-done"; why: NotDone; code?: number }
+  | { outcome: "unclear" }
+);
+
+export type InboundMessage = {
+  channelId: string;
+  generation: number;
+  account: string;
+  messageRef: string;
+  from: string;
+  agoMs: number;
+  body:
+    | { kind: "text"; text: string; cut?: true }
+    | { kind: "photo" | "file" | "voice" | "sticker" | "other" };
+};
+
 export type ServiceRequest = {
   instance: string;
   /** The key files this instance can open. */
   holds: { companyId: string; generation: number }[];
   channels: ChannelReport[];
   attempts: AttemptReport[];
+  /** New at every start of the process; `instance` lives through a restart. */
+  run?: string;
+  /** The account of each connected channel, from the moment it connects. */
+  accounts?: { channelId: string; generation: number; account: string }[];
+  /** What this version of the service can do. */
+  can?: TaskKind[];
+  /** Tasks it wants, and has not begun. */
+  claims?: string[];
+  results?: TaskResult[];
+  messages?: InboundMessage[];
 };
 
 export type ChannelWork = {
@@ -68,4 +146,15 @@ export type ServiceAnswer = {
   channels: ChannelWork[];
   attempts: AttemptWork[];
   accepted: { attemptId: string; generation: number }[];
+  /** This product knows the fields below and their counterparts in the request. */
+  accepts?: "tasks-1";
+  offers?: TaskWork[];
+  /** May be done, once, and only within `forMs` of the moment the service asked. */
+  granted?: { taskId: string; forMs: number }[];
+  /** Stored or over: the service may forget these tasks. */
+  settled?: string[];
+  /** Stored: the service may forget these messages. */
+  received?: string[];
+  /** Someone is at a screen that needs the service: ask every second. */
+  busy?: true;
 };
