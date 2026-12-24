@@ -467,8 +467,9 @@ test.describe("sheet tab stops", () => {
     const names: string[] = [
       ((await first.getAttribute("aria-label")) || (await first.textContent()) || "").trim(),
     ];
-    // Row BH-5: every column shown has one more stop, its edge (74 presses for 14 columns).
-    const presses = 60 + (await columnEdges(page)).length;
+    // Every column shown has three stops: its header, its filter box and, since row BH-5, its edge (74 presses for 14
+    // columns, 83 for the 17 of row 3i).
+    const presses = 32 + 3 * (await columnEdges(page)).length;
     for (let i = 0; i < presses; i += 1) {
       await page.keyboard.press("Tab");
       const name = await page.evaluate(() => {
@@ -813,12 +814,13 @@ test.describe("no match keeps filters", () => {
     // On a phone the boxes are in the open filter sheet, outside the region (row 2b). The sheet lists every column, the
     // fee condition kept hidden in the table among them (row 19): fourteen boxes there, thirteen in the table's filter row
     // since row 3g added the four detail columns (sửa sau ký, owner's option C, 2026-11-17). Row NT-G (Hỏi-4) adds
-    // Phân khu: fifteen and fourteen. Row BH-6 adds the keeper: sixteen and fifteen.
+    // Phân khu: fifteen and fourteen. Row BH-6 adds the keeper: sixteen and fifteen. Row 3i adds the property type, the
+    // floor and the direction: nineteen and eighteen.
     const phone = isPhone(page);
     const boxes = phone
       ? phoneFilterSheet(page).locator('[data-slot="column-filter"]')
       : page.locator('[data-slot="data-region"] [data-slot="column-filter"]');
-    const ok = (await boxes.count()) === (phone ? 16 : 15) && (await boxes.first().isVisible());
+    const ok = (await boxes.count()) === (phone ? 19 : 18) && (await boxes.first().isVisible());
     if (!ok) throw new Error("filters gone on no match");
   }
 
@@ -1096,8 +1098,9 @@ test.describe("unit code shows whole", () => {
   }
 
   // Twelve columns of the model since row 3g (the four details, owner's option C, 2026-11-17; sửa sau ký); thirteen with
-  // Phân khu of row NT-G (Hỏi-4); fourteen with the keeper of row BH-6.
-  test("every unit code cell shows the whole code, fourteen columns", async ({ page }) => {
+  // Phân khu of row NT-G (Hỏi-4); fourteen with the keeper of row BH-6; seventeen with the type, the floor and the
+  // direction of row 3i.
+  test("every unit code cell shows the whole code, seventeen columns", async ({ page }) => {
     await openInventory(page);
     if (isPhone(page)) {
       await assertCardsNotTable(page, "unit code shows whole");
@@ -1109,7 +1112,7 @@ test.describe("unit code shows whole", () => {
       page.locator(
         '[data-slot="data-region-body"] thead th[data-col-id^="Listing."], [data-slot="data-region-body"] thead th[data-col-id^="Unit."]',
       ),
-    ).toHaveCount(14);
+    ).toHaveCount(17);
     await expect(bodyRows(page).first()).toBeVisible();
     await expect(checkCodesWhole(page)).resolves.toBeUndefined();
   });
