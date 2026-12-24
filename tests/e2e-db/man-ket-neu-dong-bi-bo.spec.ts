@@ -254,25 +254,30 @@ test("hop dan: the paste dialog stays with the same two rows, and its undo works
   await context.close();
 });
 
-test("danh sach dai: 450 rows another import took are all listed, no wider, and End reaches the last", async ({
+/** The most rows a file may have; every eleventh is left out, so each of its 25 batches answers a list of its own. */
+const LONG = 5000;
+const EVERY = 11;
+const OUT = Array.from({ length: Math.floor(LONG / EVERY) }, (_, i) => (i + 1) * EVERY);
+
+test("danh sach dai: 5,000 rows, the hundreds another import took are all listed, no wider, and End reaches the last", async ({
   browser,
 }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(900_000);
   const colorScheme = schemeOf(info);
   const world = await makeWorld(info, "dd", ["ListAgent"]);
   const mark = world.stamp
     .replaceAll(/[^a-z0-9]/gi, "")
     .slice(-8)
     .toUpperCase();
-  const list = Array.from({ length: 451 }, (_, i) => [`D${mark}-${i + 1}`, PRICE]);
+  const list = Array.from({ length: LONG }, (_, i) => [`D${mark}-${i + 1}`, PRICE]);
   const { context, page } = await signedIn(browser, info, world, "ListAgent");
   await page.emulateMedia({ colorScheme });
-  // Every row but the last is taken before the first batch is written: the units and an open listing on each.
+  // The rows are taken before the first batch is written: the units and an open listing on each.
   await holdBatch(page, 0, async () => {
     await rows(
       `with unit as (
          insert into company_pending_units (company_id, raw_code)
-         select $1, $2 || i::text from generate_series(1, 450) i returning id
+         select $1, $2 || i::text from unnest($5::int[]) i returning id
        ), numbered as (select id, gen_random_uuid() as listing from unit),
        made as (
          insert into listings (id, company_id, standard_status, list_agent_user_id, list_agent_full_name)
@@ -280,18 +285,32 @@ test("danh sach dai: 450 rows another import took are all listed, no wider, and 
        )
        insert into listing_pending_units (listing_id, company_id, pending_unit_id, open)
        select n.listing, $1, n.id, true from numbered n join made m on m.id = n.listing`,
-      [world.companyId, `D${mark}-`, world.people.ListAgent!.userId, world.people.ListAgent!.name],
+      [
+        world.companyId,
+        `D${mark}-`,
+        world.people.ListAgent!.userId,
+        world.people.ListAgent!.name,
+        OUT,
+      ],
     );
   });
+  const from = Date.now();
   await importFile(page, list);
-  await expect(page.getByText("Đã thêm 1 dòng")).toBeVisible({ timeout: 90_000 });
-  await expect(lines(page)).toHaveCount(450);
+  await expect(page.getByText(`Đã thêm ${LONG - OUT.length} dòng`)).toBeVisible({
+    timeout: 600_000,
+  });
+  console.log(`${LONG} rows, ${OUT.length} left out: ${Math.round((Date.now() - from) / 1000)} s`);
+  // The rows themselves, not the sentence that counts them: each number, code and reason, in the order of the file.
+  const said = (await lines(page).allTextContents()).map((s) =>
+    s.replaceAll(/[\s·]+/g, " ").trim(),
+  );
+  expect(said).toEqual(OUT.map((n) => `Dòng ${n} D${mark}-${n} ${LISTED}`));
   await isSound(page, "main");
   const region = block(page).getByRole("region");
   await region.focus();
   await expect(lines(page).last()).not.toBeInViewport();
   await page.keyboard.press("End");
   await expect(lines(page).last()).toBeInViewport();
-  await expect(lines(page).last()).toContainText("Dòng 450");
+  await expect(lines(page).last()).toContainText(`Dòng ${OUT.at(-1)}`);
   await context.close();
 });
