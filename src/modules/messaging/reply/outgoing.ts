@@ -5,7 +5,7 @@
 // else, so no fact of the book can reach it. Declared limits: a third person's name in small letters, and a number
 // spelled in words or split by words.
 import { NUMBER_GAP, REDACT_MARKS, redactText } from "@/modules/imports";
-import { foldWords, pricesIn } from "@/modules/listings";
+import { pricesIn } from "@/modules/listings";
 
 import type { BurstWords } from "./burst";
 
@@ -39,14 +39,36 @@ const DIGIT_BEFORE = new RegExp(`[+\\p{N}]${NUMBER_GAP}*$`, "u");
 const DIGIT_AFTER = new RegExp(`^${NUMBER_GAP}*\\p{N}`, "u");
 // Grouped by thousands up to the billions, round to a hundred thousand: how a price is written, not an account.
 const FULL_PRICE = /^[1-9]\d{0,2}(?:([.,])\d{3})(?:\1\d{3}){2,}$/;
-const BANK_BEFORE = /(?:bank|ngan hang|vcb|tcb|cccd|cmnd|can cuoc)[^a-z0-9]*$/;
+/** Words that name an account or an identity number, and up to a few words between them and the number. */
+const LABEL =
+  "(?:stk|tk|tài khoản|tai khoan|cccd|cmnd|cmt|căn cước|can cuoc|hộ chiếu|ho chieu|passport|ngân hàng|ngan hang" +
+  "|[a-z]*bank|vcb|tcb|acb|bidv|vib|mbb)";
+const LABELLED = new RegExp(
+  `((?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,25})\\p{N}(?:${NUMBER_GAP}*\\p{N}){5,}`,
+  "giu",
+);
+const LABEL_BEFORE = new RegExp(`(?<![\\p{L}])${LABEL}(?!\\p{L})[^\\p{N}\\n]{0,25}$`, "iu");
+/** A mail typed with a space before its sign. */
+const LOOSE_MAIL = /[^\s@]+\s+@\s*[^\s@]+\.[^\s@]+|[^\s@]+@\s+[^\s@]+\.[^\s@]+/gu;
+/** A unit code: its digits are no part of the number that follows, «S1.01-0905 4,1 tỷ». */
+const UNIT_CODE = /(?<![\p{L}\p{N}])[a-z]{1,3}\d{0,2}(?:\.\d{1,2})?-(\d{2,5})(?![\p{L}\p{N}])/giu;
 /** Stands for a price while the rest is masked: a letter without case, so no number and no name runs across it. */
 const HELD = "ǂ";
 
-/** Whether the words end in one that names an account: the redaction rule is asked, not copied. */
-const namesAccount = (before: string): boolean =>
-  !redactText(`${before.slice(-40)}123456`).endsWith("123456") ||
-  BANK_BEFORE.test(foldWords(before.slice(-40)));
+/** Whether the words end in one that names an account. */
+const namesAccount = (before: string): boolean => LABEL_BEFORE.test(before.slice(-60));
+
+/** Unit codes, unless the digits from the last of a code on may be a phone. */
+function heldCodes(text: string): { at: number; end: number }[] {
+  return [...text.matchAll(UNIT_CODE)].flatMap((m) => {
+    const end = m.index + m[0].length;
+    const run = new RegExp(`^(?:${NUMBER_GAP}*\\p{N})*`, "u").exec(text.slice(end))![0];
+    const digits = digitsOf(m[1]! + run.normalize("NFKC"));
+    return digits.startsWith("0") && digits.length >= 9 && digits.length <= 11
+      ? []
+      : [{ at: m.index, end }];
+  });
+}
 
 /** The prices in full digits, which are the only ones the redaction rule would mask. */
 function heldPrices(text: string): { at: number; end: number }[] {
@@ -65,8 +87,13 @@ function heldPrices(text: string): { at: number; end: number }[] {
 
 /** Mask one line; the price in full stays as typed. `probe` is the same line with that price held out of sight. */
 function maskLine(raw: string): { shown: string; probe: string } {
-  const text = raw.normalize("NFC").replaceAll(HELD, " ").replace(LINK, LINK_MARK);
-  const held = heldPrices(text);
+  const text = raw
+    .normalize("NFC")
+    .replaceAll(HELD, " ")
+    .replace(LOOSE_MAIL, REDACT_MARKS.email)
+    .replace(LINK, LINK_MARK)
+    .replace(LABELLED, `$1${REDACT_MARKS.account}`);
+  const held = [...heldPrices(text), ...heldCodes(text)].sort((a, b) => a.at - b.at);
   let rest = "";
   let from = 0;
   for (const { at, end } of held) {
@@ -90,13 +117,12 @@ const plain = (s: string): string =>
   s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").normalize("NFC");
 const escape = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 
-// Words of an address book that are nobody's name: «Chị [Tên] chủ nhà», «[Tên] sale».
-const NOT_NAMES = new Set(
-  (
-    "anh chi co chu ong ba em bac di cau mr ms mrs chu nha can ho moi gioi sale bds ban thue mua san phong toa " +
-    "van zalo khach hang cong ty"
-  ).split(" "),
-);
+// What an address book writes around a name: «Chị [Tên] chủ nhà», «[Tên] sale», «Công ty [Tên]».
+const FORMS_OF_ADDRESS = "anh chị cô chú ông bà em bác dì cậu cháu mr ms mrs".split(" ");
+const TRADE = (
+  "khách hàng|chủ nhà|môi giới|cần bán|cho thuê|căn hộ|công ty|văn phòng|khách|chủ|nhà|sale|bđs|bds|zalo|bán|thuê|mua" +
+  "|căn|sàn|phòng|tòa|toà"
+).split("|");
 // Without marks these read as words of an answer: «van giu gia», «thu 6», «nam sau», «hai ty».
 const ORDINARY = new Set(
   (
@@ -117,71 +143,136 @@ const NUMBER_WORD =
 const UNIT_BEFORE = /(?:tỷ|tỉ|ty|ti|tỏi|toi|triệu|trieu|tr|củ|cu) $/iu;
 const UNIT_AFTER = /^ (?:tỷ|tỉ|ty|ti|tỏi|toi|triệu|trieu|tr|củ|cu)(?!\p{L})/iu;
 
+/** Names that are also verbs of an answer, where they stand as one: «hạ giá còn 4 tỷ», «cọc không thành rồi». */
+const MEANT_BEFORE = /(?<!\p{L})(?:không|ko|k|chưa|hoàn) $/iu;
+const MEANT_AFTER = /^ (?:giá|xuống|còn|thêm|bớt|tiếp)(?!\p{L})/iu;
+
+const lower = (s: string): string => s.toLocaleLowerCase("vi");
+const hasMarks = (s: string): boolean => plain(s) !== s.normalize("NFC");
+
+/** «hoà» and «hòa» are one name: a mark on either vowel of an open «oa», «oe», «uy». */
+function spellings(word: string): string[] {
+  const m =
+    /^(.*?)([ou])([\u0300\u0301\u0303\u0309\u0323]?)([aey])([\u0300\u0301\u0303\u0309\u0323]?)$/u.exec(
+      word.normalize("NFD"),
+    );
+  if (!m || !/^(?:oa|oe|uy)$/.test(m[2]! + m[4]!) || /q$/.test(m[1]!)) return [word];
+  const mark = m[3]! + m[5]!;
+  return [m[1]! + m[2]! + mark + m[4]!, m[1]! + m[2]! + m[4]! + mark].map((s) =>
+    s.normalize("NFC"),
+  );
+}
+
+const KNOWN_FORMS = new Set(FORMS_OF_ADDRESS.map(plain));
+
 interface NameWords {
   /** Masked wherever they stand. */
   anywhere: Set<string>;
-  /** Masked after a form of address only. */
+  /** Masked where a person is spoken of: after a form of address, before «đây». */
   addressed: Set<string>;
+  /** Typed without marks they read as ordinary words: masked like `addressed`, and anywhere in a line with marks. */
+  unmarked: Set<string>;
+}
+
+/** The words of a name without what an address book adds at either end. */
+function core(words: readonly string[], marked: boolean): string[] {
+  const same = (typed: string, known: string) =>
+    typed === known || (!marked && typed === plain(known));
+  const trades = TRADE.map((t) => t.split(" "));
+  let left = [...words];
+  for (let before = -1; before !== left.length && left.length > 1;) {
+    before = left.length;
+    if (FORMS_OF_ADDRESS.some((a) => same(left[0]!, a))) left = left.slice(1);
+    for (const t of trades) {
+      if (left.length > t.length && t.every((w, i) => same(left[i]!, w)))
+        left = left.slice(t.length);
+      const from = left.length - t.length;
+      if (from > 0 && t.every((w, i) => same(left[from + i]!, w))) left = left.slice(0, from);
+    }
+  }
+  return left;
 }
 
 function wordsOfNames(names: Names): NameWords {
-  const anywhere = new Set<string>();
-  const addressed = new Set<string>();
+  const of: NameWords = { anywhere: new Set(), addressed: new Set(), unmarked: new Set() };
+  const put = (set: Set<string>, words: readonly string[]) => {
+    let all = [""];
+    for (const w of words) all = spellings(w).flatMap((s) => all.map((a) => (a ? `${a} ${s}` : s)));
+    for (const s of all) set.add(s);
+  };
+  const known = new Set([...FORMS_OF_ADDRESS, ...TRADE.flatMap((t) => t.split(" "))]);
   for (const name of [...names.owner, ...names.company])
-    for (const part of name.normalize("NFC").split(/[^\p{L}\p{M}\s]+/u)) {
-      const all = part.toLocaleLowerCase("vi").split(/\s+/).filter(Boolean);
-      // A form of address or a trade word at either end is no part of the name; in the middle it is («Thị Hà An»).
-      let from = 0;
-      let to = all.length;
-      while (from < to - 1 && NOT_NAMES.has(plain(all[from]!))) from += 1;
-      while (to > from + 1 && NOT_NAMES.has(plain(all[to - 1]!))) to -= 1;
-      const words = all.slice(from, to);
-      if (words.length === 0) continue;
-      // The whole name, and every shorter way to say its end: «Nguyễn Thị Thử Mẫu», «Thử Mẫu», «Mẫu».
-      for (let i = 0; i < words.length; i += 1) {
-        const tail = words.slice(i).join(" ");
-        const bare = plain(tail);
-        if (i < words.length - 1) {
-          anywhere.add(tail);
-          anywhere.add(bare);
-        } else if (tail.length > 1) {
-          anywhere.add(tail);
-          if (bare !== tail) (ORDINARY.has(bare) ? addressed : anywhere).add(bare);
+    // «Anh [Tên] S1.01-0905»: a word with a digit is a code, and parts two names.
+    for (const part of name.normalize("NFC").split(/\S*\p{N}\S*|[^\p{L}\p{M}\s]+/u)) {
+      const all = lower(part).split(/\s+/).filter(Boolean);
+      const marked = hasMarks(part);
+      const words = core(all, marked);
+      // The whole name, and every shorter way to say its end: «Nguyễn Thị Thử Mẫu», «Thử Mẫu», «Mẫu». What was taken
+      // for a trade word may be the name itself («tran phong»), so the entry as it stands is masked too.
+      for (const said of [words, all])
+        for (let i = 0; i < said.length - 1; i += 1) {
+          put(of.anywhere, said.slice(i));
+          of.anywhere.add(plain(said.slice(i).join(" ")));
         }
+      for (const last of new Set([words.at(-1), all.at(-1)])) {
+        if (last === undefined || last.length < 2) continue;
+        const bare = plain(last);
+        if (known.has(last) || (!marked && [...known].some((k) => plain(k) === last)))
+          of.addressed.add(last);
+        else if (last !== bare) put(of.anywhere, [last]);
+        if (last === bare && !known.has(last))
+          (ORDINARY.has(bare) ? of.unmarked : of.anywhere).add(bare);
+        else if (last !== bare) (ORDINARY.has(bare) ? of.addressed : of.anywhere).add(bare);
       }
+      // Any other word of the name is one only after a form of address: «chị [Tên]» of «Chị [Tên] vợ anh …».
+      for (const w of all) if (w.length > 1 && !known.has(w) && w !== "thị") put(of.addressed, [w]);
     }
-  return { anywhere, addressed };
+  return of;
 }
 
-const oneOf = (words: Set<string>): string =>
+const oneOf = (words: Iterable<string>): string =>
   [...words]
     .sort((a, b) => b.length - a.length)
     .map((w) => escape(w).replaceAll(" ", "[\\s_.-]+"))
     .join("|");
 
-function maskNames(text: string, { anywhere, addressed }: NameWords): string {
+function maskNames(text: string, { anywhere, addressed, unmarked }: NameWords): string {
   const START = "(?<![\\p{L}\\p{M}\\p{N}])";
   const END = "(?![\\p{L}\\p{M}\\p{N}])";
+  const everywhere = hasMarks(text.replace(new RegExp(MARK, "gu"), ""))
+    ? new Set([...anywhere, ...unmarked])
+    : anywhere;
+  const spoken = oneOf(new Set([...addressed, ...unmarked]));
   return text
     .split(MARK)
     .map((piece, i) => {
       if (i % 2 === 1) return piece;
       let out = piece;
-      if (addressed.size > 0)
+      if (spoken)
+        out = out
+          .replace(
+            new RegExp(`${START}(${ADDRESS})(?:${spoken})${END}`, "giu"),
+            `$1${REDACT_MARKS.name}`,
+          )
+          .replace(
+            new RegExp(`${START}(?:${spoken})(?=[\\s,]+(?:đây|day|nè|ne)${END})`, "giu"),
+            // «anh đây», «chị đây» name nobody.
+            (found: string) => (KNOWN_FORMS.has(plain(lower(found))) ? found : REDACT_MARKS.name),
+          );
+      if (everywhere.size > 0)
         out = out.replace(
-          new RegExp(`${START}(${ADDRESS})(?:${oneOf(addressed)})${END}`, "giu"),
-          `$1${REDACT_MARKS.name}`,
-        );
-      if (anywhere.size > 0)
-        out = out.replace(
-          new RegExp(`${START}(?:${oneOf(anywhere)})${END}`, "giu"),
-          (found: string, at: number, whole: string) =>
+          new RegExp(`${START}(?:${oneOf(everywhere)})${END}`, "giu"),
+          (found: string, at: number, whole: string) => {
+            const before = whole.slice(0, at);
+            const after = whole.slice(at + found.length);
             // «4 tỷ năm», «năm tỷ» with an owner called Năm: a number, not a person.
-            NUMBER_WORD.test(found) &&
-            (UNIT_BEFORE.test(whole.slice(0, at)) ||
-              UNIT_AFTER.test(whole.slice(at + found.length)))
-              ? found
-              : REDACT_MARKS.name,
+            const number =
+              NUMBER_WORD.test(found) && (UNIT_BEFORE.test(before) || UNIT_AFTER.test(after));
+            const verb =
+              (lower(found) === "thành" && MEANT_BEFORE.test(before)) ||
+              (lower(found) === "hạ" && MEANT_AFTER.test(after));
+            return number || verb ? found : REDACT_MARKS.name;
+          },
         );
       return out;
     })

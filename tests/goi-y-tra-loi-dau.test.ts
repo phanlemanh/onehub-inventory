@@ -58,6 +58,8 @@ describe("whether a reply may be read", () => {
   it.each([
     ["name", { ...reviewed, by: "" }],
     ["day", { ...reviewed, on: "hôm qua" }],
+    ["day of the calendar", { ...reviewed, on: "2099-99-99" }],
+    ["day of that month", { ...reviewed, on: "2026-02-30" }],
     ["word of the owner", { ...reviewed, ownersWord: "  " }],
   ])("is shut by a review without a %s", (_, r) => {
     expect(shutBy({ ...open, reviewed: r })).toBe("file-not-reviewed");
@@ -76,10 +78,11 @@ describe("whether a reply may be read", () => {
   it("takes marks from the environment in a test, and never in production", () => {
     const handed = { OWNER_REPLY_MARKS: JSON.stringify({ measured, reviewed }) };
     expect(marksOf({ NODE_ENV: "test", ...handed })).toEqual({ measured, reviewed });
-    expect(marksOf({ NODE_ENV: "production", ...handed })).toEqual({
-      measured: MEASURED,
-      reviewed: TRANSFER_REVIEWED,
-    });
+    for (const env of [{ NODE_ENV: "production" }, {}])
+      expect(marksOf({ ...env, ...handed })).toEqual({
+        measured: MEASURED,
+        reviewed: TRANSFER_REVIEWED,
+      });
     expect(marksOf({ NODE_ENV: "test", OWNER_REPLY_MARKS: "{}" })).toEqual({
       measured: null,
       reviewed: null,

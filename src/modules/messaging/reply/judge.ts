@@ -62,11 +62,16 @@ const STAYS: ReadonlySet<SuggestedOutcome> = new Set([
 ]);
 
 const plain = (text: string): string =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase();
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
 
 /** A price beside one of these is a floor, a condition or a guess, never the new asking price. A closed list. */
 const GUARD =
-  /(?<![\p{L}\d])(?:duoi|it nhat|toi thieu|thap nhat|neu|hoac|khoang|tro len|tro xuong|gi do|(?:tam|chung)(?= \d))(?![\p{L}\d])/u;
+  /(?<![\p{L}\d])(?:duoi|it nhat|toi thieu|thap nhat|neu|hoac|khoang|tro len|tro xuong|gi do|do lai|(?:tam|chung|hon|gan|co|tren|quanh)(?= \d))(?![\p{L}\d])/u;
 
 const isNewPrice = (outcome: Reading["outcome"]): boolean =>
   outcome === "PriceLowered" || outcome === "PriceRaised" || outcome === "PriceChanged";
@@ -83,8 +88,7 @@ export function readingOf(raw: RawReply, burst: BurstWords): Reading | null {
   const said = pricesIn(words);
   if (hasUnreadPrice(words)) return null;
   const guarded = GUARD.test(plain(words));
-  if (outcome === "PriceKept")
-    return guarded && said.some((p) => !p.bare) ? null : { outcome, price: null };
+  if (outcome === "PriceKept") return guarded && said.length > 0 ? null : { outcome, price: null };
 
   if (guarded) return null;
   const [named, ...more] = pricesIn(raw.priceWords ?? "");
@@ -93,6 +97,16 @@ export function readingOf(raw: RawReply, burst: BurstWords): Reading | null {
   const found = said.find((p) => p.bare === named.bare && p.value === named.value);
   return found ? { outcome, price: { bare: found.bare, value: found.value } } : null;
 }
+
+/** «ko em, vẫn giữ giá nhé», «giá cũ thôi»: the owner keeps the price in words of their own, whatever was offered. */
+const KEEPS = /(?<!\p{L})(?:(?:giu|van)(?: nguyen)? gia|gia cu|nhu cu|giu nguyen)(?!\p{L})/u;
+/** «ừ giữ giá đó», «vẫn giá này»: the price just offered is the one kept. */
+const AGREES =
+  /^ ?(?:ok|oke|okay|u|um|uh|dc|duoc|dong y|vang|da)(?!\p{L})|(?<!\p{L})gia (?:do|day|nay|ay|vay|tren|moi)(?!\p{L})/u;
+const keepsInWords = (words: string): boolean => {
+  const text = plain(words);
+  return KEEPS.test(text) && !AGREES.test(text);
+};
 
 /** The prices of a text as they would be for this unit; a number alone that is no price of it is left out. */
 const pricesFor = (text: string, unit: UnitFacts): number[] =>
@@ -119,13 +133,21 @@ function offerFor(reading: Reading, burst: BurstWords, unit: UnitFacts): Offer |
       if (outcome !== "PriceChanged" && outcome !== way) return null;
       outcome = way;
     }
+    // A number alone that is no price of this unit may be half of one that was not understood.
+    if (pricesIn(words).some((p) => p.bare && priceBeside(p, unit) === null)) return null;
     const said = pricesFor(words, unit);
     if (said.some((p) => p !== from && p !== to)) return null;
     // «4 tỷ được không?» «ok em»: a price the company offered is not the owner's word, for it or for the old one.
     const offered = joined(burst.before);
     const otherOffered =
       hasUnreadPrice(offered) || pricesFor(offered, unit).some((p) => p !== from);
-    if (outcome === "PriceKept" && otherOffered && !said.includes(from)) return null;
+    if (
+      outcome === "PriceKept" &&
+      otherOffered &&
+      !said.includes(from) &&
+      !keepsInWords(joined(burst.said))
+    )
+      return null;
   }
 
   if (outcome === "PriceChanged" || !SUGGESTED_BY_STATUS[unit.status]?.includes(outcome))
@@ -152,33 +174,40 @@ const SOME_CODE = new RegExp(
   "(?<![\\p{L}\\d])(?:" +
     "[a-z]{1,4}\\d*(?:[.][a-z\\d]+)?-\\d{1,5}[a-z]?\\d*" +
     "|[a-z]{1,3}\\d{3,5}" +
-    `|(?<=${CALLED_UNIT})(?:\\d{3,5}[a-z]?|\\d{1,2}[a-z]\\d{1,2})` +
+    `|(?<=${CALLED_UNIT})(?:\\d{3,5}[a-z]?|(?!\\d+m2)\\d{1,2}[a-z]\\d{1,2})` +
     "|(?!(?:19|20)\\d\\d(?![\\p{L}\\d]))\\d{4}" +
     ")(?![\\p{L}\\d]|[.,-]\\d)",
   "gu",
 );
 
+/** A tower or a block: «S1.02», «B2», «tòa 5». Not «t7», a day, «q7», a district, nor «m2». */
+const SOME_BLOCK =
+  /(?<![\p{L}\d])(?:(?!t[2-7](?!\d)|[qp]\d|m[23](?!\d))[a-z]{1,3}\d{1,2}(?:[. ]\d{2})?|(?<=(?:toa|block|thap) )\d{1,2})(?![\p{L}\d]|[.,]\d)/gu;
+
 const escape = (s: string): string => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
 const bounded = (body: string): RegExp =>
   new RegExp(`(?<![\\p{L}\\d]|\\d[.,-])(?:${body})(?![\\p{L}\\d]|[.,-]\\d)`, "gu");
 
-/** A whole code with whatever separators people type: «S1.01-0905», «s1.01 0905», «S101-0905». */
-const wholeCode = (code: string): RegExp =>
-  bounded(
-    plain(code)
-      .split(/[^\p{L}\d]+/u)
-      .filter(Boolean)
-      .map(escape)
-      .join("[ ._-]*"),
-  );
-
-/** The last part of a code, by which people call a unit; a short one only after «căn». */
-function lastPart(code: string): RegExp | null {
-  const parts = plain(code)
+const partsOf = (code: string): string[] =>
+  plain(code)
     .split(/[^\p{L}\d]+/u)
     .filter(Boolean);
-  const last = parts.at(-1);
-  if (parts.length < 2 || last === undefined || !/\d/.test(last)) return null;
+const loosely = (parts: readonly string[]): RegExp => bounded(parts.map(escape).join("[ ._-]*"));
+
+/** A whole code with whatever separators people type: «S1.01-0905», «s1.01 0905», «S101-0905». */
+const wholeCode = (code: string): RegExp => loosely(partsOf(code));
+
+/** The tower or block a code begins with, when it names one. */
+const blockOf = (code: string): RegExp | null => {
+  const parts = partsOf(code).slice(0, -1);
+  return parts.length > 0 ? loosely(parts) : null;
+};
+
+/** The last part of a code, by which people call a unit («0905», «1205» of «A1205»); a short one only after «căn». */
+function lastPart(code: string): RegExp | null {
+  const parts = partsOf(code);
+  const last = parts.length > 1 ? parts.at(-1)! : /^[a-z]+(\d{3,})$/.exec(parts[0] ?? "")?.[1];
+  if (last === undefined || !/\d/.test(last)) return null;
   return bounded(last.length >= 3 ? escape(last) : `(?<=${CALLED_UNIT})${escape(last)}`);
 }
 
@@ -209,9 +238,20 @@ function unitsNamed(lines: readonly string[], units: readonly UnitFacts[]): Name
     .filter((x) => !x.bare)
     .reverse())
     text = `${text.slice(0, p.at)} ${text.slice(p.end)}`;
-  if (text.search(SOME_CODE) !== -1) return { by: "other" };
-  if (whole.length + byPart.length === 0) return { by: "nothing" };
-  return { by: byPart.length > 0 ? "part" : "whole", units: [...whole, ...byPart] };
+  // A tower beside a unit has to be the tower of that unit: «S1.02 căn 0905» is not S1.01-0905. Alone, it still tells
+  // which units are not meant.
+  let called = [...whole, ...byPart];
+  const beside = text;
+  const inBlock = (called.length > 0 ? called : units).filter((u) => {
+    const block = blockOf(u.unitCode);
+    return block !== null && beside.search(block) !== -1;
+  });
+  for (const u of inBlock) take(blockOf(u.unitCode)!);
+  if (text.search(SOME_CODE) !== -1 || text.search(SOME_BLOCK) !== -1) return { by: "other" };
+  if (byPart.length > 0 && inBlock.some((u) => byPart.includes(u)))
+    called = called.filter((u) => whole.includes(u) || inBlock.includes(u));
+  if (called.length > 0) return { by: byPart.length > 0 ? "part" : "whole", units: called };
+  return inBlock.length > 0 ? { by: "part", units: inBlock } : { by: "nothing" };
 }
 
 /**

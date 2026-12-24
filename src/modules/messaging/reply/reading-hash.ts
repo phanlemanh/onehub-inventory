@@ -9,6 +9,7 @@ export const READING_FILES: readonly string[] = [
   "src/modules/imports/unicode-numerals.ts",
   "src/modules/listings/edit-rules.ts",
   "src/modules/listings/price-in-text.ts",
+  "src/modules/messaging/reply/ask.ts",
   "src/modules/messaging/reply/burst.ts",
   "src/modules/messaging/reply/judge.ts",
   "src/modules/messaging/reply/outgoing.ts",
@@ -23,10 +24,9 @@ export const READING_PARTS: readonly { file: string; name: string }[] = [
 /** Files the reading passes through that decide nothing of it, each with why. */
 export const NOT_READING: Readonly<Record<string, string>> = {
   "src/ai/llm.ts": "the client and the name of the model; the model is a part of the mark itself",
-  "src/modules/messaging/reply/ask.ts": "sends the request, counts tokens, times out",
 };
 
 export const READING_HASH = {
   words: "3d9c7611b2f4b5138ffbb6b678f0cf0baab17594ad885e8c34c8397847b8086f",
-  code: "e26652ca485360a652a67fd30738e5fce3090a0de80a3211fd5e8afb365a0904",
+  code: "e5b60fceabc62ea419bf2ba3e47d127465479abc7c1560506af340cf770f14a7",
 } as const;

@@ -2,6 +2,8 @@
 // the company's last words before it to the owner's last line that says something. A word of courtesy after it changes
 // nothing, so everybody who opens the conversation finds the same answer. Pure and browser-safe.
 
+import { hasUnreadPrice } from "@/modules/listings";
+
 /** One line of a conversation. The company's own notes, and its messages that did not leave, are left out by the caller. */
 export interface Line {
   seq: number;
@@ -22,7 +24,7 @@ export interface Burst {
   /** Everything the company wrote since the owner's words before: a price offered there may be what «ok em» accepts. */
   before: Line[];
   said: Line[];
-  /** When the owner wrote the last of it. */
+  /** When the owner wrote the first of it: a unit touched since then is ahead of these words. */
   wroteAt: Date;
 }
 
@@ -40,6 +42,8 @@ export type NoBurst = { none: "nothing" | "not-words" | "too-old" } | { none: "w
 export const SETTLED_MS = 20_000;
 /** An older answer says nothing sure of today's price. */
 export const TOO_OLD_MS = 3 * 24 * 60 * 60 * 1000;
+/** Lines this far apart are two answers: «để 4 tỷ nhé» of last week is not said again by «alo em ơi» today. */
+export const APART_MS = 24 * 60 * 60 * 1000;
 
 // The closed list of courtesy. Words are compared as typed: without marks «đã bán» would read as «dạ» and «bạn».
 const COURTESY = new Set(
@@ -54,6 +58,10 @@ const BESIDE_COURTESY = new Set(
   ),
 );
 
+/** Signs that agree, thank or smile. Any other, as «👎», may be an answer and is read as words are. */
+const KIND_SIGN =
+  /[\s\p{P}]|\p{M}|\p{Cf}|\p{Emoji_Modifier}|[👍👌🙏🤝👏💪✌🎉❤♥💕🌹🌸😀-😊😍😘🙂☺🤗🥰😁]/gu;
+
 /** «ok em», «dạ», «cảm ơn anh nhé», a smile, a sticker: polite, and says nothing of the unit. */
 export function isCourtesy(line: Line): boolean {
   if (line.body === "sticker") return true;
@@ -64,7 +72,7 @@ export function isCourtesy(line: Line): boolean {
       .normalize("NFC")
       .toLocaleLowerCase("vi")
       .match(/\p{L}+/gu) ?? [];
-  if (words.length === 0) return true;
+  if (words.length === 0) return line.text.replace(KIND_SIGN, "") === "";
   return (
     words.every((w) => COURTESY.has(w) || BESIDE_COURTESY.has(w)) &&
     words.some((w) => COURTESY.has(w))
@@ -73,7 +81,10 @@ export function isCourtesy(line: Line): boolean {
 
 /** A line of the company that asks or offers something: the owner's next «ok em» answers it, and is no courtesy. */
 const asks = (line: Line): boolean =>
-  line.kind === "out" && (line.text === null || /[?\p{N}]/u.test(line.text));
+  line.kind === "out" &&
+  (line.text === null ||
+    /[?\p{N}]|(?<!\p{L})(?:không|khong|ko|chưa|chua|được|đồng ý)(?!\p{L})/iu.test(line.text) ||
+    hasUnreadPrice(line.text));
 
 /**
  * The answer to read now, or why there is none.
@@ -105,14 +116,20 @@ export function burstOf(
   if (last < 0) return { none: "nothing" };
 
   let first = last;
-  while (first > 0 && rows[first - 1]!.kind === "in") first -= 1;
+  while (
+    first > 0 &&
+    rows[first - 1]!.kind === "in" &&
+    rows[first]!.wroteAt.getTime() - rows[first - 1]!.wroteAt.getTime() < APART_MS
+  )
+    first -= 1;
   const newest = rows[last]!;
   if (recordedTo !== null && newest.seq > recordedTo)
     while (rows[first]!.seq <= recordedTo) first += 1;
   const said = rows.slice(first, last + 1);
 
   if (said.some((l) => l.body !== "text" || l.text === null || l.cut)) return { none: "not-words" };
-  if (now.getTime() - newest.wroteAt.getTime() > TOO_OLD_MS) return { none: "too-old" };
+  const wroteAt = new Date(Math.min(...said.map((l) => l.wroteAt.getTime())));
+  if (now.getTime() - wroteAt.getTime() > TOO_OLD_MS) return { none: "too-old" };
   const quiet = now.getTime() - Math.max(...said.map((l) => l.arrivedAt.getTime()));
   if (quiet < SETTLED_MS) return { none: "wait", ms: SETTLED_MS - quiet };
 
@@ -127,7 +144,7 @@ export function burstOf(
     asked: before.at(-1) ?? null,
     before,
     said,
-    wroteAt: newest.wroteAt,
+    wroteAt,
   };
 }
 

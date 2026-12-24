@@ -128,6 +128,19 @@ describe("one press only when nothing else could be meant", () => {
       expect(seen(KEPT, burst(text), [first]), text).toBe("one: S1.01-0905");
   });
 
+  it("takes a tower for what it says of the unit", () => {
+    const two = [first, unit("d5", "S1.02-0905")];
+    expect(seen(KEPT, burst("tòa S1.02 căn 0905 giữ giá"), two)).toBe("one: S1.02-0905");
+    expect(seen(KEPT, burst("S1.02 giữ giá nhé"), two)).toBe("one: S1.02-0905");
+    expect(seen(KEPT, burst("S1.02 giữ giá nhé"), two, { elsewhere: true })).toBe(
+      "pick: S1.02-0905",
+    );
+    expect(seen(KEPT, burst("tòa S1.01 giữ giá nhé"), [first])).toBe("one: S1.01-0905");
+    expect(seen(KEPT, burst("căn 1205 giữ giá"), [unit("a", "A1205")])).toBe("one: A1205");
+    expect(seen(KEPT, burst("B1205 giữ giá"), [unit("a", "A1205")])).toBeNull();
+    expect(seen(KEPT, burst("t7 em qua, giữ giá"), [first])).toBe("one: S1.01-0905");
+  });
+
   it("reads a short last part only after the word for a unit", () => {
     const low = [unit("l1", "LK5-12"), unit("l2", "LK5-14")];
     expect(seen(KEPT, burst("căn 12 giữ giá"), low)).toBe("one: LK5-12");

@@ -14,6 +14,11 @@ export interface Marks {
 
 const written = (s: unknown): boolean => typeof s === "string" && s.trim() !== "";
 
+const isDay = (s: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  !Number.isNaN(Date.parse(s)) &&
+  new Date(s).toISOString().startsWith(s);
+
 /** Null: open. `reading` is the reading this server runs; a mark of any other counts as none. */
 export function shutBy(
   of: { hasKey: boolean; model: string } & Marks,
@@ -29,22 +34,18 @@ export function shutBy(
     measured.code !== reading.code
   )
     return "not-measured";
-  if (
-    !reviewed ||
-    !written(reviewed.by) ||
-    !written(reviewed.ownersWord) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(reviewed.on)
-  )
+  if (!reviewed || !written(reviewed.by) || !written(reviewed.ownersWord) || !isDay(reviewed.on))
     return "file-not-reviewed";
   return null;
 }
 
 /**
- * The marks of this server: the committed ones. A browser test hands others through OWNER_REPLY_MARKS, which a
- * production server never reads.
+ * The marks of this server: the committed ones. A browser test hands others through OWNER_REPLY_MARKS, which is read
+ * under development and test only: a server that does not say what it runs as is taken for a production one.
  */
 export function marksOf(env: Readonly<Record<string, string | undefined>>): Marks {
-  const handed = env["NODE_ENV"] === "production" ? undefined : env["OWNER_REPLY_MARKS"];
+  const mayHand = env["NODE_ENV"] === "development" || env["NODE_ENV"] === "test";
+  const handed = mayHand ? env["OWNER_REPLY_MARKS"] : undefined;
   if (!handed) return { measured: MEASURED, reviewed: TRANSFER_REVIEWED };
   const { measured = null, reviewed = null } = JSON.parse(handed) as Partial<Marks>;
   return { measured, reviewed };

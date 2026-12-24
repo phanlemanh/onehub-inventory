@@ -25,58 +25,114 @@ export interface UnitFacts {
   changedAt: Date | null;
 }
 
-/** The text without marks or capitals, one character for each of its own, and where each stood. */
+// The words this file reads, as they are spelled. Marks tell «tỏi» from «tới» and «năm» from «nam»: a word typed with
+// other marks is another word, and a word typed with none may be any of them.
+const SPELLED = new Set(
+  (
+    "tỷ tỉ tỏi triệu củ nghìn ngàn rưỡi rưởi nửa phẩy chấm " +
+    "một mốt hai ba bốn tư năm lăm sáu bảy bẩy tám chín mười mươi chục trăm mấy vài kém lẻ hơn " +
+    "mét phòng căn tầng lầu tòa toà tháng ngày tuần giờ phút lần người khách nhà cái ngủ số tháp thứ mùng mồng quận " +
+    "đường hẻm ngõ tuổi lúc mã sáng trưa chiều công tài khoản"
+  ).split(" "),
+);
+const stripped = (s: string): string =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase();
+const PLAIN = new Set([...SPELLED].map(stripped));
+
+/** What stands for a word in the plain text: itself, or letters that say nothing when it is another word. */
+function plainWord(typed: string): string {
+  const flat = stripped(typed);
+  const word = typed.normalize("NFC").toLocaleLowerCase("vi");
+  if (word === "tỉ") return "ty";
+  if (word === "tối") return "dem";
+  return word === flat || !PLAIN.has(flat) || SPELLED.has(word) ? flat : "x".repeat(flat.length);
+}
+
+/** The text without marks or capitals, any run of spaces as one, and where each character stood. */
 function flatten(text: string): { flat: string; at: number[] } {
   let flat = "";
   const at: number[] = [];
-  let index = 0;
-  for (const ch of text) {
-    const digit = ch.normalize("NFKC");
-    const plain = /^[0-9]$/.test(digit)
-      ? digit
-      : ch.normalize("NFD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "d").toLowerCase();
-    for (const c of plain) {
-      flat += c;
-      at.push(index);
+  const put = (char: string, from: number) => {
+    flat += char;
+    at.push(from);
+  };
+  for (const m of text.matchAll(/[\p{L}\p{M}]+|[^\p{L}\p{M}]/gsu)) {
+    const [part] = m;
+    if (/^\p{L}/u.test(part)) {
+      const plain = plainWord(part);
+      // One plain letter for each letter typed, so each stands where its own did.
+      const letters = [...part.matchAll(/\p{L}\p{M}*/gu)].map((l) => m.index + l.index);
+      for (let i = 0; i < plain.length; i += 1) put(plain[i]!, letters[i] ?? letters.at(-1)!);
+    } else if (part === "\n") put(part, m.index);
+    else if (/\s/.test(part)) {
+      if (!flat.endsWith(" ")) put(" ", m.index);
+    } else if (!/[\p{Cf}\p{M}]/u.test(part)) {
+      const digit = part.normalize("NFKC");
+      put(/^[0-9]$/.test(digit) ? digit : part[0]!, m.index);
     }
-    index += ch.length;
   }
-  at.push(index);
+  at.push(text.length);
   return { flat, at };
 }
 
 const BILLION_WORD = "(?:ty|ti|toi)";
 const MILLION_WORD = "(?:trieu|tr|cu)";
+const UNIT = `(?:${BILLION_WORD}|${MILLION_WORD}|t)`;
 const NUMBER = "\\d+(?:[.,]\\d+)*";
-const START = "(?<![\\p{L}\\d]|\\d[.,])";
+// Not inside a longer number: «3 950 triệu» is no 950 triệu.
+const START = "(?<![\\p{L}\\d]|\\d[., ])";
 const END = "(?![\\p{L}\\d])";
 // A tail is the digits after the unit («4 tỷ 650», «9tr5»); it may name its own unit («2 tỷ 750 triệu»).
 const FORMS = new RegExp(
   [
     // 1 number, 2 unit, 3 tail digits, 4 the tail's own unit, 5 «rưỡi»
-    `${START}(${NUMBER}) ?(${BILLION_WORD}|${MILLION_WORD})(?: ?(?:(\\d{1,3})(?!\\d|[.,]\\d)(?: ?(${MILLION_WORD}|nghin|ngan|k)${END})?|(ruoi)${END}))?(?!\\p{L})`,
-    // «8tr/tháng» and «4tr5em» end above; 6, 7: «4t1», «4t15», «4t»
+    `${START}(${NUMBER}) ?(${BILLION_WORD}|${MILLION_WORD})(?: ?(?:(\\d{1,3})(?![\\d/]|[.,-]\\d)(?: ?(${MILLION_WORD}|nghin|ngan|k)${END})?|(ruoi)${END}))?(?!\\p{L})`,
+    // 6, 7: «4t1», «4t15», «4t»
     `${START}(\\d+(?:[.,]\\d+)?)t(\\d{1,3})?(?![\\p{L}\\d/])`,
     // 8 a price in full đồng
     `${START}([1-9]\\d{0,2}(?:([.,])\\d{3})(?:\\9\\d{3})+|[1-9]\\d*0{5})(?![\\d]|[.,]\\d)`,
     // 10 a number alone
-    `${START}(?<!\\d[ -]|[/:+-])(\\d{1,3}(?:[.,]\\d{1,3})?)(?![\\p{L}\\d%/:]|[.,]\\d| ?(?:%|/)|[ -]\\d)`,
+    `${START}(?<![/:+-])(\\d{1,3}(?:[.,]\\d{1,3})?)(?![\\p{L}\\d%/:]|[.,]\\d| ?(?:%|/)|[ -]\\d)`,
   ].join("|"),
   "gu",
 );
 
-// A number alone is not a price after or before one of these: «tầng 16», «căn 12», «2 căn», «16 tháng».
-const COUNTS_AFTER =
-  /^ ?(?:pn|wc|m2|met|phong|can|tang|lau|toa|thang|nam|ngay|tuan|gio|phut|lan|nguoi|khach|nha|cai|chuc|tram|nghin|ngan|trieu|ty|ti|toi)(?!\p{L})/u;
-const COUNTS_BEFORE =
-  /(?:^|[^\p{L}])(?:tang|lau|can|phong|so|toa|block|thap|ngay|thang|thu|mung|mong|quan|q|duong|hem|ngo|tuoi|nam|luc|ma)[ .:]*$/u;
-const COUNTED_TAIL =
-  /^ (?:pn|wc|m2|phong|can|thang|nam|ngay|tuan|gio|phut|lan|nguoi|khach|cai|tang)(?!\p{L})/u;
+const COUNTED =
+  "(?:pn|wc|m2|met|phong|can|tang|lau|toa|thang|nam|ngay|tuan|gio|phut|lan|nguoi|khach|cai|ngu)";
+// Numbers that are no price, taken out before any price is looked for. Whatever number is left at the end, neither one
+// of these nor a price read whole, makes the text one with an unread price: what is not known is never passed over.
+const NO_PRICE = new RegExp(
+  [
+    // a phone, an account under its label
+    "(?<!\\d)(?:0|\\+ ?84)(?:[ .-]?\\d){9}(?!\\d)",
+    "(?<!\\p{L})(?:stk|tk|tai khoan)[^\\d\\n]{0,12}\\d(?:[ .-]?\\d){5,}",
+    // a unit code or a block: «S1.01-0905», «A1205», «S1.02», «B2»
+    "(?<![\\p{L}\\d]|\\d )[a-z]{1,4}\\d*(?:\\.[a-z\\d]+)?-\\d{1,5}(?:[a-z]\\d*)?(?![\\p{L}\\d]|[.,]\\d)",
+    `(?<![\\p{L}\\d])[a-z]{1,3}\\d{1,5}(?:\\.\\d{1,2})?(?:[ -]{1,3}\\d{3,5}(?! ?${UNIT}(?!\\p{L})))?(?![\\p{L}\\d]|[.,]\\d)`,
+    // a number told by the word before it: «căn 0905», «tầng 16», «ngày 20», «năm 2026»
+    "(?<=(?<!\\p{L})(?:tang|lau|can|phong|so|toa|block|thap|ngay|thang|thu|mung|mong|quan|q|duong|hem|ngo|tuoi|nam|luc|ma)[ .:]{0,2})" +
+      `\\d{1,5}(?:[a-z]\\d{1,2})?(?![\\p{L}\\d]|[.,/-]\\d| ?${UNIT}(?!\\p{L}))`,
+    // a date, a time
+    `(?<![\\d.,/-])\\d{1,2}/(?:1[0-2]|0?[1-9])(?:/\\d{2,4})?(?![\\p{L}\\d/]|[.,-]\\d| ?${UNIT}(?!\\p{L}))`,
+    "(?<![\\p{L}\\d.,/-])\\d{1,2} ?(?:h|g|gio)(?: ?\\d{2})?(?![\\p{L}\\d])",
+    "(?<![\\p{L}\\d.,/-]|\\d )\\d{1,2} (?:sang|trua|chieu|dem)(?!\\p{L})",
+    // a count, unless it may be the tail of a price: «4 tỷ 2 căn»
+    `(?<![\\p{L}\\d.,/-]|\\d |${UNIT} )\\d+(?:[.,]\\d+)? ?(?:${COUNTED}(?!\\p{L})|%)`,
+  ].join("|"),
+  "gu",
+);
+
+const COUNTED_TAIL = new RegExp(`^ ${COUNTED}(?!\\p{L})`, "u");
 const WORD_NUMBER =
   "(?:mot|hai|ba|bon|tu|nam|lam|sau|bay|tam|chin|muoi|chuc|tram|may|vai|kem|le|hon)";
-const GOES_ON = new RegExp(`^ ?${WORD_NUMBER}(?!\\p{L})`, "u");
+const GOES_ON = new RegExp(
+  `^[ .,-]{0,3}(?:${WORD_NUMBER}|ruoi|nua|phay|cham|nghin|ngan)(?!\\p{L})`,
+  "u",
+);
+/** A digit right behind a price is a part of it this reader does not know: «4 tỷ-1», «4 tỷ 1oo», «4tr5em». */
+const DIGIT_BEHIND = /^[ .,-]?\d/;
 const PRICE_IN_WORDS = new RegExp(
-  `(?<!\\p{L})${WORD_NUMBER} (?:${BILLION_WORD}|${MILLION_WORD})(?!\\p{L})`,
+  `(?<!\\p{L})(?:${WORD_NUMBER} (?:${BILLION_WORD}|${MILLION_WORD})|(?<!cong )(?:ty|trieu))(?!\\p{L})`,
   "u",
 );
 
@@ -121,37 +177,56 @@ interface Found extends SaidPrice {
   sure: boolean;
 }
 
-function findAll(text: string): Found[] {
+function findAll(text: string): { found: Found[]; left: string } {
   const { flat, at } = flatten(text);
-  const out: Found[] = [];
-  for (const m of flat.matchAll(FORMS)) {
+  let left = flat.replace(NO_PRICE, (m) => "#".repeat(m.length));
+  const found: Found[] = [];
+  for (const m of left.matchAll(FORMS)) {
     const from = m.index;
-    const to = from + m[0].length;
-    const rest = flat.slice(to);
-    const { value, bare } = valueOf(m);
-    if (bare && (COUNTS_AFTER.test(rest) || COUNTS_BEFORE.test(flat.slice(0, from)))) continue;
-    const tail = m[3] !== undefined && m[4] === undefined;
-    const sure = value !== null && !GOES_ON.test(rest) && !(tail && COUNTED_TAIL.test(rest));
-    out.push({ at: at[from]!, end: at[to]!, bare, value: value ?? NaN, sure });
+    let to = from + m[0].length;
+    const { bare, value: whole } = valueOf(m);
+    let value = whole;
+    let tail = m[3] !== undefined && m[4] === undefined;
+    let rest = left.slice(to);
+    // «12tr 1 tháng»: a rent for one month, not 12,1.
+    if (tail && m[3] === "1" && /^tr/.test(m[2]!) && /^ thang(?!\p{L})/u.test(rest)) {
+      value = read(`${m[1]!} tr`);
+      to = from + m[0].trimEnd().length - 1;
+      rest = "";
+      tail = false;
+    }
+    const sure =
+      value !== null &&
+      !GOES_ON.test(rest) &&
+      !DIGIT_BEHIND.test(rest) &&
+      !(tail && COUNTED_TAIL.test(rest));
+    found.push({ at: at[from]!, end: at[to]!, bare, value: value ?? NaN, sure });
   }
-  return out;
+  left = left.replace(FORMS, (m) => "#".repeat(m.length));
+  return { found, left };
 }
 
 /** Every price of the text that is read whole, where it stands in the text as given. */
 export const pricesIn = (text: string): SaidPrice[] =>
   findAll(text)
-    .filter((p) => p.sure)
+    .found.filter((p) => p.sure)
     .map(({ at, end, bare, value }) => ({ at, end, bare, value }));
 
 /**
  * Whether the text holds a price this reader does not read whole: a number that goes on in words («4 tỉ mốt»), one said
- * in words («năm tỷ hai»), one that means two things («4 tỷ 50»). Whoever acts on a price must then stay silent.
+ * in words («năm tỷ hai»), one that means two things («4 tỷ 50»), or any number it cannot account for («3,9-4 tỷ»).
+ * Whoever acts on a price must then stay silent.
  */
-export const hasUnreadPrice = (text: string): boolean =>
-  findAll(text).some((p) => !p.sure) || PRICE_IN_WORDS.test(flatten(text).flat);
+export function hasUnreadPrice(text: string): boolean {
+  const { found, left } = findAll(text);
+  return found.some((p) => !p.sure) || /\d/.test(left) || PRICE_IN_WORDS.test(left);
+}
 
-/** How far a price may stand from the list price before its unit must have been misread («12t» for a rent of 12 triệu). */
-const SAME_UNIT = 10;
+/**
+ * How far a price may stand from the list price: past it the unit was misread («12t» for a rent of 12 triệu), or the
+ * number is how much to take off («giảm 2 triệu»).
+ */
+const SAME_UNIT = 2;
 
 /**
  * What a said price is for a unit: a number alone is billions for a sale and millions for a lease, and only within the

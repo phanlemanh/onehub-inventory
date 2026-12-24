@@ -85,6 +85,27 @@ describe("one answer of the owner", () => {
     expect(said([...first, owner("thôi bớt còn 4 tỷ")], recordedTo)).toEqual(["thôi bớt còn 4 tỷ"]);
   });
 
+  it("does not join words of another day, and takes the age from the first line", () => {
+    const old = owner("để 4 tỷ nhé em", 10 * 24 * HOUR);
+    expect(said([old, owner("alo em ơi")])).toEqual(["alo em ơi"]);
+    const two = [owner("để 4 tỷ nhé em", 20 * HOUR), owner("alo em ơi")];
+    const b = burstOf(two, NOW, null);
+    expect("none" in b ? b : b.wroteAt).toEqual(ago(20 * HOUR));
+    const long = [80, 60, 40, 20].map((h) => owner("để 4 tỷ nhé", h * HOUR));
+    expect(said(long)).toEqual({ none: "too-old" });
+  });
+
+  it("takes «ok em» for an answer to a price said in words or to a plea", () => {
+    const before = [firm("Còn bán không ạ?"), owner("giữ giá nhé")];
+    for (const ask of ["Khách trả bốn tỷ, chị bán giúp em nha", "chị giảm chút được không"])
+      expect(said([...before, firm(ask), owner("ok em")]), ask).toEqual(["ok em"]);
+  });
+
+  it("takes a photo of the company for a question", () => {
+    const lines = [owner("giữ giá nhé"), line("out", null, 60, { body: "photo" }), owner("ok em")];
+    expect(said(lines)).toEqual(["ok em"]);
+  });
+
   it("waits until the owner has been quiet for twenty seconds, counted from arrival", () => {
     const five = [14, 11, 8, 5, 2].map((s) => owner(`tin ${s}`, s));
     expect(said(five)).toEqual({ none: "wait", ms: 18_000 });
@@ -120,8 +141,20 @@ describe("courtesy", () => {
     expect(isCourtesy(owner(t))).toBe(true);
     expect(isCourtesy(owner(t.normalize("NFD")))).toBe(true);
   });
-  it.each(["đã bán", "da ban", "ok 4 tỷ", "ok em?", "ừ giảm đi", "em nhé", "thôi em", "không em"])(
-    "is not «%s»",
-    (t) => expect(isCourtesy(owner(t))).toBe(false),
-  );
+  it("is no line Zalo cut", () => {
+    expect(isCourtesy(owner("ok em", 60, { cut: true }))).toBe(false);
+  });
+
+  it.each([
+    "👎",
+    "❌🚫",
+    "đã bán",
+    "da ban",
+    "ok 4 tỷ",
+    "ok em?",
+    "ừ giảm đi",
+    "em nhé",
+    "thôi em",
+    "không em",
+  ])("is not «%s»", (t) => expect(isCourtesy(owner(t))).toBe(false));
 });

@@ -41,6 +41,15 @@ const SPELLINGS: [string, number][] = [
   ["12 củ thôi", tr(12)],
   ["７ tỷ", ty(7)],
   ["4 tỷ 1".normalize("NFD"), ty(4.1)],
+  ["4  tỷ\u00a0 1", ty(4.1)],
+  ["4 tỷ từ hôm nay nhé", ty(4)],
+  ["4 tỷ làm luôn nhé", ty(4)],
+  ["4 tỷ 25/12 đăng", ty(4)],
+  ["căn S1.01-0905 4,1 tỷ nhé", ty(4.1)],
+  ["căn 0905 4,1 tỷ nhé", ty(4.1)],
+  ["ban can 4 ty 1 nhe", ty(4.1)],
+  ["giảm còn 12tr 1 tháng nhé", tr(12)],
+  ["thứ hai tới xem nhà, 4 tỷ nhé", ty(4)],
 ];
 
 const UNREAD = [
@@ -54,6 +63,31 @@ const UNREAD = [
   "4,1 tỷ 5",
   "4 tỷ 2 căn",
   "ba tỷ",
+  "4 tỷ 5 nghìn",
+  "4 triệu 5 triệu",
+  "4 tỷ, một trăm",
+  "4 tỷ-1",
+  "4 tỷ 1oo",
+  "4ty1xx",
+  "4tr5em",
+  "4 rưỡi",
+  "4 tỷ nửa",
+  "4 phẩy 1",
+  "4 tỷ 1 rưỡi",
+  "4 tỷ 1 ngủ",
+  "tỷ hai nhé",
+  "3 trăm triệu",
+];
+
+// A price stands there, and beside it a number that is not accounted for: nobody may act on the price alone.
+const BESIDE_UNREAD = [
+  "3,9-4 tỷ nhé",
+  "3,9/4 tỷ",
+  "3/4 tỷ",
+  "4-4,2 tỷ",
+  "3 950 triệu nhé",
+  "3 950 000 000",
+  "4 tỷ, 1234567",
 ];
 
 const NOT_PRICES = [
@@ -75,6 +109,16 @@ const NOT_PRICES = [
   "80m2",
   "3 phòng ngủ",
   "ngày 20",
+  "căn 75m2",
+  "8 tối anh gọi",
+  "15h anh gọi",
+  "năm tới",
+  "một tí anh gửi sổ",
+  "thứ hai tới",
+  "năm 2026",
+  "tòa S1.02",
+  "công ty em",
+  "cong ty em",
 ];
 
 describe("prices in a sentence", () => {
@@ -86,6 +130,10 @@ describe("prices in a sentence", () => {
   it.each(UNREAD)("says that «%s» is not read whole", (text) => {
     expect(values(text), `price cut short: «${text}»`).toEqual([]);
     expect(hasUnreadPrice(text)).toBe(true);
+  });
+
+  it.each(BESIDE_UNREAD)("does not pass over a number it cannot read in «%s»", (text) => {
+    expect(hasUnreadPrice(text), `price cut short: «${text}»`).toBe(true);
   });
 
   it.each(NOT_PRICES)("finds no price in «%s»", (text) => {
@@ -119,6 +167,11 @@ describe("prices in a sentence", () => {
     expect(priceBeside(one("12,1 nhé"), lease(tr(10)))).toBeNull();
     // «12t» for a rent is not twelve billion.
     expect(priceBeside(one("12t nhé"), lease(tr(12)))).toBeNull();
+    // «giảm 2 triệu» off a rent of 12 is not a rent of 2, and a price past double is not one either.
+    expect(priceBeside(one("giảm 2 triệu"), lease(tr(12)))).toBeNull();
+    expect(priceBeside(one("4 tỷ"), sale(ty(1.9)))).toBeNull();
+    expect(priceBeside(one("4 tỷ"), sale(ty(2)))).toBe(ty(4));
+    expect(priceBeside(one("4 tỷ"), sale(ty(8)))).toBe(ty(4));
   });
 
   it("reads the price of every sample answer that changes one, or says it cannot", () => {

@@ -70,6 +70,21 @@ describe("a clean sentence becomes an offer", () => {
     ["còn em", KEPT, sale(), "PriceKept", null, "save"],
     ["nhận cọc 200tr rồi", to("Deposited"), sale(), "Deposited", null, "review"],
     ["cho thuê được rồi em", to("SoldElsewhere"), lease(), "SoldElsewhere", null, "review"],
+    ["giữ giá, thứ hai tới xem nhà", KEPT, sale(), "PriceKept", null, "save"],
+    ["năm tới vẫn giữ giá", KEPT, sale(), "PriceKept", null, "save"],
+    ["giữ giá, 8 tối anh gọi", KEPT, sale(), "PriceKept", null, "save"],
+    ["giữ giá, một tí anh gửi sổ", KEPT, sale(), "PriceKept", null, "save"],
+    ["căn 75m2 vẫn giữ giá", KEPT, sale(), "PriceKept", null, "save"],
+    ["còn 11tr 1 tháng nhé", to("PriceLowered", "11tr"), lease(), "PriceLowered", TR(11), "save"],
+    [
+      "S1.01 0905 4,1 tỷ nhé",
+      to("PriceLowered", "4,1 tỷ"),
+      sale(),
+      "PriceLowered",
+      TY(4.1),
+      "save",
+    ],
+    ["để 4 tỷ từ hôm nay", to("PriceLowered", "4 tỷ"), sale(), "PriceLowered", TY(4), "save"],
   ] as const)("«%s»", (text, raw, unit, outcome, price, press) => {
     expect(offered(raw, burst(text), unit)).toMatchObject({
       outcome,
@@ -109,15 +124,39 @@ const STOPPED: Record<string, [string, RawReply, string[]?][]> = {
     ["4ty1 di em", to("PriceLowered", "4ty")],
     ["từ nay để 4 tỉ mốt", to("PriceLowered", "4 tỉ")],
     ["để 3 tỷ chín nhé", to("PriceLowered", "3 tỷ")],
+    ["để 4 tỷ  1 nhé", to("PriceLowered", "4 tỷ")],
+    ["4 tỷ,1", to("PriceLowered", "4 tỷ")],
+    ["4ty.1", to("PriceLowered", "4ty")],
+    ["4 tỷ-1", to("PriceLowered", "4 tỷ")],
+    ["4ty1xx", to("PriceLowered", "4ty")],
+    ["4 tỷ, một trăm", to("PriceLowered", "4 tỷ")],
+    ["để 4 rưỡi nhé", to("PriceLowered", "4")],
+    ["4 tỷ 1 rưỡi", to("PriceLowered", "4 tỷ 1")],
+    ["4 phẩy 1", to("PriceLowered", "4")],
+    ["để 3 950 triệu nhé", to("PriceLowered", "950 triệu")],
+    ["để 4 tỷ\n1 nhé", to("PriceLowered", "4 tỷ")],
     ["3.950.000.000 nhé", to("PriceLowered", "3.950")],
   ],
   "two new prices": [
+    ["để 3,9-4 tỷ nhé", to("PriceLowered", "4 tỷ")],
+    ["3,9/4 tỷ", to("PriceLowered", "4 tỷ")],
+    ["để 4 tỷ 1, à ba tỷ chín", to("PriceLowered", "4 tỷ 1")],
     ["để 4 tỷ hay 4 tỷ 1", to("PriceLowered", "4 tỷ")],
     ["giá mới 3t9, 3t8", to("PriceLowered", "3t8")],
     ["đăng 4 tỷ 1", to("PriceLowered", "4 tỷ 1 4 tỷ")],
     ["đăng 4t1 còn 4 tỷ là anh chốt", to("PriceLowered", "4t1")],
   ],
   "a word that makes it a floor or a condition": [
+    ["thấp nhất 4 tỷ em", to("PriceLowered", "4 tỷ")],
+    ["4 tỷ trở xuống", to("PriceLowered", "4 tỷ")],
+    ["4 tỷ gì đó em", to("PriceLowered", "4 tỷ")],
+    ["4 tỷ đổ lại", to("PriceLowered", "4 tỷ")],
+    ["ít  nhất 4 tỷ", to("PriceLowered", "4 tỷ")],
+    ["tối\nthiểu 4 tỷ", to("PriceLowered", "4 tỷ")],
+    ["gần 4 tỷ em", to("PriceLowered", "4 tỷ")],
+    ["trên 4 tỷ nhé", to("PriceLowered", "4 tỷ")],
+    ["cỡ 4 tỷ", to("PriceLowered", "4 tỷ")],
+    ["dưới 4.2 không bán", KEPT],
     ["dưới 4 tỷ anh không bán", to("PriceLowered", "4 tỷ")],
     ["ít nhất 4 tỷ nhé", to("PriceLowered", "4 tỷ")],
     ["toi thieu 4 ty", to("PriceLowered", "4 ty")],
@@ -131,6 +170,12 @@ const STOPPED: Record<string, [string, RawReply, string[]?][]> = {
     ["trên 4 tỷ 2, dưới 4 tỷ 2 không bán", KEPT],
   ],
   "kept, while another price is said": [
+    ["vẫn vậy, 4 tỉ mốt nhé", KEPT],
+    ["giữ như cũ, năm tỷ hai", KEPT],
+    ["để tỷ hai nhé", KEPT],
+    ["để 3 950 000 000", KEPT],
+    ["4 tỷ 2 rưỡi", KEPT],
+    ["giữ giá, 7 nhé", KEPT],
     ["ừ, 4 tỷ nhé", KEPT],
     ["vẫn vậy, bớt 100tr thôi", KEPT],
     ["giữ nhé, 4.1", KEPT],
@@ -139,6 +184,8 @@ const STOPPED: Record<string, [string, RawReply, string[]?][]> = {
     ["ok em", KEPT, ["4 tỷ được không chị?"]],
     ["ừ em", KEPT, ["Khách trả 4 tỷ ạ", "dạ em cảm ơn"]],
     ["đc em", KEPT, ["để 4 tỉ mốt nhé anh"]],
+    ["ok giữ giá đó nhé", KEPT, ["4 tỷ được không chị?"]],
+    ["giữ giá này đi em", KEPT, ["Khách trả bốn tỷ chị ạ"]],
   ],
   "the wrong way": [
     ["hạ xuống 4 tỷ 5", to("PriceLowered", "4 tỷ 5")],
@@ -150,6 +197,13 @@ const STOPPED: Record<string, [string, RawReply, string[]?][]> = {
     ["S2.05-1010 giữ giá", KEPT],
     ["A1205 bán rồi em", to("SoldElsewhere")],
     ["1203 nhận cọc rồi", to("Deposited")],
+    ["S1.02 0905 giữ giá", KEPT],
+    ["tòa S1.02 căn 0905 giữ giá", KEPT],
+    ["0905 toà S1.02 giữ giá", KEPT],
+    ["S1.02 - 0905 giữ giá", KEPT],
+    ["căn B2 0905 giữ giá", KEPT],
+    ["tòa 5 căn 0905 giữ giá", KEPT],
+    ["S1.02 giữ giá nhé", KEPT],
     ["còn em", KEPT, ["Căn S2.05-1010 còn không ạ?"]],
   ],
 };
@@ -174,6 +228,16 @@ describe("what code stops, whatever the machine answers", () => {
       offered(KEPT, burst("còn em"), at(1)),
       "suggested on a listing changed since",
     ).toBeNull();
+  });
+
+  it("takes the owner's own words for the old price, whatever was offered", () => {
+    const asked = ["Khách trả 4 tỷ được không chị?"];
+    for (const said of ["ko em, vẫn giữ giá nhé", "giá cũ thôi em", "4 tỷ 2 nhé em"])
+      expect(offered(KEPT, burst(said, asked)), said).toMatchObject({ outcome: "PriceKept" });
+  });
+
+  it("does not take a sum to take off for a new price", () => {
+    expect(offered(to("PriceLowered", "2 triệu"), burst("giảm 2 triệu nhé"), lease())).toBeNull();
   });
 
   it("offers no price on a unit without one", () => {

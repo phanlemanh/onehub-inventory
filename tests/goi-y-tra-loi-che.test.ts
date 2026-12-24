@@ -36,6 +36,16 @@ const PERSONAL: [kind: string, raw: string, secret: string][] = [
   ["account", "Vietcombank 1.023.400.000", "1.023"],
   ["account", "stk 123456 tr", "123456"],
   ["account", "stk: 1.234.500.000", "1.234"],
+  ["account", "chuyển vào 1.234.567.000 nhé", "1.234"],
+  ["account", "stk vcb 12345678", "12345678"],
+  ["account", "vcb 12345678 nhé", "12345678"],
+  ["account", "số tk ACB: 1.234.500.000", "1.234"],
+  ["identity number", "cmnd 12345678", "12345678"],
+  ["identity number", "cccd của chị 12345678", "12345678"],
+  ["mail", "mau @example.com", "example"],
+  ["mail", "mau@ example.com", "example"],
+  ["link", "http://10.0.0.1/a nhé", "10.0"],
+  ["link", "www.example.test nhé", "example"],
   ["identity number", "cccd 001 234 567 890", "567"],
   ["mail", "mail anh mau@example.com nhé", "mau@example.com"],
   ["link", "xem https://example.com/a?b=1 nhé", "example"],
@@ -98,9 +108,68 @@ describe("what leaves with an owner's reply", () => {
     expect(text("nhà này thử giữ giá, mẫu nhé", names)).toBe("nhà này [Tên] giữ giá, [Tên] nhé");
   });
 
+  // Real given names on purpose, none with a family name: these are the ones an address-book word or a verb looks like.
+  it.each([
+    ["Mẫu Thị Hằng", "hằng đây em", "[Tên] đây em"],
+    ["Mẫu Thị Hằng", "chị hằng đây", "chị [Tên] đây"],
+    ["Mẫu Thị Hằng", "mẫu thị hằng", "[Tên]"],
+    ["Mẫu Phong", "anh phong đây", "anh [Tên] đây"],
+    ["mau phong", "anh phong day", "anh [Tên] day"],
+    ["Mẫu Công", "công đây em", "[Tên] đây em"],
+    ["Mẫu Văn", "văn đây em", "[Tên] đây em"],
+    ["Mẫu Tuấn Anh", "tuấn anh đây", "[Tên] đây"],
+    ["Mẫu Tuấn Anh", "anh giữ giá", "anh giữ giá"],
+    ["Mẫu Hòa", "hoà đây", "[Tên] đây"],
+    ["Mẫu Thuỷ", "chị Thủy nhé", "chị [Tên] nhé"],
+    ["Anh Tuấn S1.01-0905", "tuấn đây", "[Tên] đây"],
+    ["Tuấn A1205", "tuấn đây", "[Tên] đây"],
+    ["Mẫu Dung", "dung roi em", "dung roi em"],
+    ["Mẫu Dung", "dung day em", "[Tên] day em"],
+    ["Mẫu Dung", "Dung giữ giá nhé", "[Tên] giữ giá nhé"],
+    ["Minh", "minh giu gia nhe", "minh giu gia nhe"],
+    ["Mẫu Nam", "nam nay chua ban", "nam nay chua ban"],
+    ["Mẫu Nam", "a nam day", "a [Tên] day"],
+    ["Mẫu Thành", "cọc không thành rồi em", "cọc không thành rồi em"],
+    ["Mẫu Thành", "anh thành đây", "anh [Tên] đây"],
+    ["Mẫu Hạ", "hạ giá còn 4 tỷ", "hạ giá còn 4 tỷ"],
+    ["Mẫu Hạ", "chị hạ đây", "chị [Tên] đây"],
+    ["Mẫu Văn", "van giu gia nhe", "van giu gia nhe"],
+    ["Chị Hoa vợ anh Tuấn", "chị hoa giữ giá", "chị [Tên] giữ giá"],
+    ["Hoa chủ nhà", "nhà này giữ giá", "nhà này giữ giá"],
+    ["Chị Hoa khách hàng", "hoa giữ giá", "[Tên] giữ giá"],
+    ["Bà Ba", "bà ba đây, ba tỷ", "bà [Tên] đây, ba tỷ"],
+  ])("for «%s» lets «%s» leave as «%s»", (name, raw, out) => {
+    for (const names of [
+      { owner: [name], company: [] },
+      { owner: [], company: [name] },
+    ])
+      expect(text(raw, names), "personal data left the company: name").toBe(out);
+  });
+
+  it.each([
+    ["S1.01-0905 4,1 tỷ nhé", null],
+    ["15.5", "giá thuê căn S1.01-0905?"],
+    ["15 triệu nhé", "giá thuê căn S1.01-0905?"],
+  ])("does not take a unit code and a price for one number: «%s»", (raw, asked) => {
+    const out = leave(raw, NAMES, asked);
+    expect(out?.said).toEqual([raw]);
+    expect(out?.asked).toBe(asked);
+  });
+
+  it("does not let a phone hide behind a unit code", () => {
+    expect(text("a1-0900 000012 nhé")).not.toContain("000012");
+    expect(text("S1.01-0905 0900 000 012")).toBe("S1.01-0905 [SĐT]");
+  });
+
   it("leaves nothing of an answer too long to be read whole", () => {
     expect(leave("á".repeat(LEAVING.all))?.said[0]).toHaveLength(LEAVING.all);
     expect(leave("á".repeat(LEAVING.all + 1))).toBeNull();
+  });
+
+  it("cuts the question for the room a long answer leaves", () => {
+    const out = leave("á".repeat(LEAVING.all - 10), NAMES, "x".repeat(50));
+    expect(out?.asked).toHaveLength(10);
+    expect(leave("á".repeat(LEAVING.all), NAMES, "x".repeat(50))?.asked).toBeNull();
   });
 
   it("cuts a long question at its start, never inside a mark", () => {
