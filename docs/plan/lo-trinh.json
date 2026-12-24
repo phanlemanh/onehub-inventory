@@ -2632,7 +2632,7 @@
         "18a"
       ],
       "slug": "hop-thu-giao-va-quyen",
-      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút; Trưởng nhóm tìm trên Zalo và mời kết bạn được với mọi chủ nhà và người chưa là chủ căn nào, trừ khách mua; số người lạ tự khai mà chưa kiểm thì cuộc chưa phải của chủ nhà nào, và bị khoá gửi với mọi vai khi số ấy là của một chủ nhà, đã gắn một người Zalo khác hay nằm ở hai liên hệ; chỉ lần tìm ra đúng người, hoặc Trưởng nhóm gọi số chắc là của chủ nhà rồi xác nhận, mới đổi số tự khai thành đã kiểm; tin của người lạ chưa lưu thành liên hệ bị xoá sau 30 ngày",
+      "bat_khi": "Đầu chủ chỉ có «Của tôi»; Trưởng nhóm và Quản trị sàn có thêm «Chưa giao» và «Tất cả»; Đầu khách không vào Hộp thư; cuộc mới mặc định giao cho người giữ căn của chủ nhà ấy; Trưởng nhóm giao lại được và người nhận đọc được cả lịch sử; số lạ nhắn tới vào «Chưa giao» và lưu được thành liên hệ; bàn giao căn thì cuộc trò chuyện đi theo người nhận căn; hai người cùng mở một cuộc thì mỗi người thấy lời báo; mỗi việc (xem, trả lời, ghi chú, giao lại) có dòng trong bảng quyền và máy chủ chặn đúng theo dòng ấy, không chỉ ẩn nút; Trưởng nhóm tìm trên Zalo và mời kết bạn được với mọi chủ nhà và người chưa là chủ căn nào, trừ khách mua; số người lạ tự khai mà chưa kiểm thì cuộc chưa phải của chủ nhà nào, và bị khoá gửi với mọi vai khi số ấy là của một chủ nhà, đã gắn một người Zalo khác hay nằm ở hai liên hệ; chỉ lần tìm ra đúng người, hoặc Trưởng nhóm gọi số chắc là của chủ nhà rồi xác nhận, mới đổi số tự khai thành đã kiểm; liên hệ của người nhắn, đã kiểm bằng số của chính họ, mà gộp với chủ nhà thì cuộc đọc được nhưng khoá gửi, tới khi mỗi bên đứng tên căn đều có một số của chính bên ấy, có từ trước khi gộp, tìm ra đúng người, hoặc Trưởng nhóm gọi xác nhận; tin của người lạ chưa lưu thành liên hệ bị xoá sau 30 ngày",
       "nhom": "zalo",
       "dot": "zalo-1",
       "phu": [
@@ -2689,7 +2689,14 @@
         "tests/vong-doi-thao-tac.test.ts",
         "tests/zalo-khong-gui.test.ts",
         "wiki/decisions/0103-giao-va-quyen-hop-thu.md",
-        "wiki/entities/conversation.md"
+        "wiki/entities/conversation.md",
+        "design/behaviors.md",
+        "wiki/entities/contact-number.md",
+        "wiki/entities/conversation-viewer.md",
+        "wiki/entities/number-lookup.md",
+        "ontology/glossary/ContactNumber.md",
+        "ontology/glossary/ConversationViewer.md",
+        "ontology/glossary/NumberLookup.md"
       ],
       "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4"
     },
@@ -2768,7 +2775,6 @@
         "src/modules/workspace/ui/use-asks.tsx",
         "tests/db/bang-quyen-api.db.test.ts",
         "tests/db/bang-quyen.db.test.ts",
-        "tests/db/hoi-noi-ham.sql",
         "tests/db/hop-thu-world.ts",
         "tests/db/nhan-chu-nha-cua.db.test.ts",
         "tests/db/nhan-chu-nha.db.test.ts",
