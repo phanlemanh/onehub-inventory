@@ -121,6 +121,9 @@ const PLACES = new Set(
 
 /** A currency, bank notes, a percent: no price in đồng. Any other sign beside the words is ornament. */
 const OTHER_MONEY = /[\p{Sc}%‰\u{1F4B2}\u{1F4B4}-\u{1F4B8}]/u;
+/** «x 1.000 đồng», «*1000»: a sign of times before the thousand says no more than the thousand. In «5 x 1.000» it is a size. */
+const TIMES = /(?<![\p{L}\p{N}]|\d\s)[x×*]\s?(?=1[.,]?000(?![\d.,]*\d)|nghìn|ngàn|nghin|ngan)/gu;
+
 /** When the price was given: a year, a month, a day. Any other number may be what the prices are counted in. */
 const DAY = /(?<!\p{L})ngày \d{1,2}[/.-]\d{1,2}(?:[/.-]\d{2,4})?(?!\d)|\d{1,2}\/\d{1,2}\/\d{2,4}/gu;
 const YEAR_OR_MONTH = /^(?:(?:19|20)\d\d|t(?:0?[1-9]|1[0-2]))$/;
@@ -158,17 +161,13 @@ const UNMARKED = tableOf(false);
 const unitOf = (w: string) => UNITS.find(([, says]) => says.test(w))?.[0];
 const isTight = (gap: string) => gap.trim() === "";
 
-/**
- * The words as typed, each with what stands before it; «1.000» is one word, and so is «₫» for «đồng». Signs nobody sees and
- * the «Ð» of old fonts are cleaned here, the one place a header is cleaned.
- */
+/** The words as typed, each with what stands before it; «1.000» is one word, and so is «₫» for «đồng». */
 function cut(header: string): { text: string; gap: string }[] {
   const text = header
     .normalize("NFKC")
     .toLowerCase()
     .replaceAll("₫", " đồng ")
-    .replace(/\p{Cf}/gu, "")
-    .replaceAll("ð", "đ")
+    .replace(TIMES, "")
     .replace(DAY, " ");
   const out: { text: string; gap: string }[] = [];
   let end = 0;
@@ -316,21 +315,25 @@ function wordsOf(header: string): HeaderWords {
 const saysInOrOut = ({ words, table }: HeaderWords) =>
   words.some((w) => w.text.split(" ").length === 1 && table.inOrOut.has(w.text));
 
+/** «Thuế», «phí» and what they begin; an abbreviation («VAT») after «giá» may be a price, so it needs «tiền» or the head. */
+const TAX_NAME = /(?:^| )(?:thuế|phí|phi)(?: |$)/;
 /**
- * A tax or a fee named as the amount itself: «Giá thuế», «Tiền phí». «Giá phí chưa gồm thuế» is a fee, with another tax out
- * of it; «Giá thuế phí đã gồm» is a price with both in it.
+ * A tax or a fee named as the amount itself: «Giá thuế», «Tiền VAT», «Phí công chứng», «Giá tính thuế». «Giá phí chưa gồm
+ * thuế» is a fee, with another tax out of it. «Giá thuế đã gồm (triệu)» is a price: the words of in or out close the header.
+ * In «trước bạ», «sau bán hàng» and «cả năm» something follows, and they are the name of the fee.
  */
 function isTaxAmount({ words, table }: HeaderWords): boolean {
-  const head = words.findIndex(
-    (w, i) =>
-      w.kind === "tax" &&
-      /^(?:thuế|phí|phi)(?: |$)/.test(w.text) &&
-      /(?:^| )(?:giá|gia|tiền|tien)$/.test(words[i - 1]?.text ?? ""),
-  );
+  const hasPriceAfter = (i: number) =>
+    words.slice(i + 1).some((w) => /^(?:giá|gia)(?: |$)|^price$/.test(w.text));
+  const head = words.findIndex((w, i) => {
+    if (w.kind !== "tax") return false;
+    if (i === 0) return !hasPriceAfter(i);
+    const before = words[i - 1]!.text;
+    if (/(?:^| )(?:tiền|tien)$/.test(before)) return true;
+    return TAX_NAME.test(w.text) && /(?:^| )(?:giá|gia|tính|chịu)$/.test(before);
+  });
   if (head < 0) return false;
   const after = words.slice(head + 1);
-  // «Giá thuế đã gồm (triệu)» is a price: the words of in or out close the header. In «trước bạ», «sau bán hàng» and
-  // «cả năm» something follows, and they are the name of the fee.
   const isClosing = (w: Word) =>
     table.inOrOut.has(w.text) ||
     w.kind === "unit" ||

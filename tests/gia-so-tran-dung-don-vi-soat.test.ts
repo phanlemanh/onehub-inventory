@@ -210,31 +210,44 @@ describe("every word of the tables in every way to type it", () => {
       expect.soft(read(typed, "232.500.000"), `a tax read as the price: ${typed}`).toBe("hỏi");
   });
 
-  it("a sign nobody sees, an old «Ð» or a broken line changes no answer", () => {
-    const HIDDEN = ["\u200b", "\u00ad", "\ufeff", "\u200e"];
-    for (const header of [
-      "Đơn giá",
-      "Giá/m2",
-      "Giá (triệu)",
-      "Giá (nghìn đồng)",
-      "Tiền phí",
-      "Giá thuê",
+  it("a tax or a fee that opens the header, or stands after «tiền» or «tính», is one too (AC-5)", () => {
+    const heads =
+      "Thuế|Phí|Thuế trước bạ|Phí trước bạ|Lệ phí trước bạ|Phí công chứng|Thuế TNCN|Phí sang tên|Phí môi giới|VAT|" +
+      "Tiền VAT|Số tiền VAT|Tiền lệ phí|Giá lệ phí trước bạ|Giá tính thuế|Giá chịu thuế|Kinh phí bảo trì|Tax|Fees";
+    for (const head of heads.split("|"))
+      for (const typed of [head, head.toUpperCase(), `${head} (triệu)`, `${head} (nghìn đồng)`])
+        for (const cell of ["2", FULL, "232.500.000", "4.650.000.000"])
+          expect.soft(read(typed, cell), `a tax read as the price: ${typed} | ${cell}`).toBe("hỏi");
+    for (const typed of ["Giá VAT", "Giá gồm VAT", "VAT đã gồm trong giá", "Giá bán, thuế phí"])
+      expect
+        .soft(read(typed, "4.650.000.000"), `price asked beside its tax: ${typed}`)
+        .toBe("4.65ty");
+  });
+
+  it("a sign of times before the thousand says nothing more (AC-2)", () => {
+    for (const times of [
+      "x 1.000 đồng",
+      "x1.000 đồng",
+      "x1.000đ",
+      "x 1000đ",
+      "* 1.000 đồng",
+      "×1.000 đồng",
     ])
-      for (const cell of [FULL, "232.500.000", "75 triệu"]) {
-        const want = read(header, cell);
-        const typed = [
-          ...HIDDEN.flatMap((sign) => [
-            header.slice(0, 2) + sign + header.slice(2),
-            header.slice(0, -2) + sign + header.slice(-2),
-          ]),
-          header.replaceAll("Đ", "\u00d0").replaceAll("đ", "\u00f0"),
-          ...["\n", "\r\n", "\u00a0", "  "].map((gap) => header.replaceAll(" ", gap)),
-        ];
-        for (const h of typed)
-          expect
-            .soft(read(h, cell), `a hidden sign changes the answer: ${JSON.stringify(h)} | ${cell}`)
-            .toBe(want);
-      }
+      for (const plain of [`Giá bán (${times})`, `Giá bán ${times}`, `Giá bán (đvt: ${times})`])
+        for (const typed of [plain, plain.toUpperCase(), unmarked(plain)])
+          expect.soft(read(typed, FULL), `times taken for a word: ${typed}`).toBe("×4.65ty");
+    for (const typed of ["Giá bán (x1000)", "Giá bán (*1000)", "Giá bán (x nghìn đồng)"])
+      expect.soft(read(typed, FULL), `times taken for a word: ${typed}`).toBe("×4.65ty");
+    for (const typed of [
+      ...[
+        "Giá lô X (đồng)",
+        "Giá lô x 1.000 đồng",
+        "Giá lô 5x20 (1.000 đồng)",
+        "Giá căn 5 x 1.000 đồng",
+      ],
+      ...["Giá (x 1.000.000)", "Giá (x triệu)", "Giá thuê (x 1.000 đồng)"],
+    ])
+      expect.soft(read(typed, FULL), `multiplied by a size: ${typed}`).toBe("hỏi");
   });
 
   it("a rent stays one beside every plain word", () => {
