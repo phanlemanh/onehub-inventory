@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // Two-way measure of thuc-don-cot-dong-han (E1): the repository's own browser case «places and groups», on the lane's
-// Postgres at 1440, with the fade of a closing menu stretched to FADE ms.
+// Postgres at 1440, with the fade of a closing menu stretched to FADE ms and PACE ms between two steps of the browser.
+//
+// Both are needed. The next header's menu enters the page some 20 ms after the press on its header. A fast machine looks
+// for «Ghim bên trái» before that, finds only the fading item, and waits for it to leave: green by luck, however long the
+// fade. A slower one, as CI was, looks later and finds two. PACE makes every run look later.
 //
 //   node hai-chieu.mjs cu    the spec without its wait for the menu: every run must go red at the pinned message
 //   node hai-chieu.mjs moi   the spec as the working tree has it: every run must go green
@@ -22,6 +26,7 @@ const RUN = join(ROOT, ".acceptance-runs", "thuc-don-cot-dong-han");
 const SPEC = "tests/e2e-db/ma-can-khong-co-day.spec.ts";
 const CASE = "places and groups";
 const FADE = 2000;
+const PACE = 200;
 const REPEAT = 3;
 /** The wait this row added, as one whole statement on one line. */
 const WAIT =
@@ -96,6 +101,11 @@ export default {
   testDir: ${s(dir)},
   outputDir: abs("./" + base.outputDir),
   retries: 0,
+  use: { ...base.use, launchOptions: { ...base.use?.launchOptions, slowMo: ${PACE} } },
+  projects: base.projects?.map((p) => ({
+    ...p,
+    use: { ...p.use, launchOptions: { ...base.use?.launchOptions, ...p.use?.launchOptions, slowMo: ${PACE} } },
+  })),
   reporter: [["list"], ["json", { outputFile: ${s(report)} }]],
   globalSetup: abs(base.globalSetup as string),
   globalTeardown: abs(base.globalTeardown as string),

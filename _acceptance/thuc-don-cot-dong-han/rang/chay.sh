@@ -5,7 +5,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 R=_acceptance/thuc-don-cot-dong-han/rang
-export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}" DATABASE_URL= FORCE_COLOR=0
+export DB_LANE="${DB_LANE:-v}" DB_PORT="${DB_PORT:-5593}" DATABASE_URL= NO_COLOR=1
+unset FORCE_COLOR # vitest colours its counts whenever this is set, 0 included
 SPEC=tests/e2e-db/ma-can-khong-co-day.spec.ts
 
 # Runs a command and wants its count: $1 the line of the output that must be there, $2 the name, the rest the command.
@@ -21,15 +22,40 @@ counted() {
   fi
 }
 
+# Runs functions side by side, prints their output in order, and fails when one fails (the first code that is not 0).
+# Each browser run has its own port, database and build folder (playwright.db.config.ts).
+together() {
+  local dir code=0 c i=0 f
+  local -a pids=()
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/thuc-don-cot.XXXXXX") || exit 2
+  for f in "$@"; do
+    ("$f") >"$dir/$i" 2>&1 &
+    pids+=($!)
+    i=$((i + 1))
+  done
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}"
+    c=$?
+    cat "$dir/$i"
+    [ "$code" -ne 0 ] || code=$c
+  done
+  rm -r "$dir"
+  return "$code"
+}
+cu() { node $R/hai-chieu.mjs cu; }
+moi() { node $R/hai-chieu.mjs moi; }
+widths() {
+  counted '^ *8 passed' "E2 four widths" npx playwright test -c playwright.db.config.ts "$SPEC" --retries=0 \
+    --project=360 --project=414 --project=1024 --project=1440
+}
+five() {
+  counted '^ *5 passed' "E2 five times" npx playwright test -c playwright.db.config.ts "$SPEC" --retries=0 \
+    --project=1440 --repeat-each=5 -g "places and groups"
+}
+
 case "${1:-}" in
-  E1) node $R/hai-chieu.mjs cu && node $R/hai-chieu.mjs moi ;;
-  E2)
-    counted '^ *8 passed' "E2 four widths" npx playwright test -c playwright.db.config.ts "$SPEC" --retries=0 \
-      --project=360 --project=414 --project=1024 --project=1440
-    counted '^ *5 passed' "E2 five times" npx playwright test -c playwright.db.config.ts "$SPEC" --retries=0 \
-      --project=1440 --repeat-each=5 -g "places and groups"
-    echo "E2: bài xanh ở bốn khổ và năm lượt liền ở 1440"
-    ;;
+  E1) together cu moi ;;
+  E2) together widths five && echo "E2: bài xanh ở bốn khổ và năm lượt liền ở 1440" ;;
   E3) node $R/vung.mjs --thu && node $R/vung.mjs ;;
   E4)
     counted 'Tests +2 passed' "E4 step list" npx vitest run tests/du-lieu-thu.test.ts -t "guide's writing steps" \

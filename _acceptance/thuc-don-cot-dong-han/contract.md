@@ -28,8 +28,8 @@ Source input: lời giao của giám sát đợt macbook ngày 2026-12-24.
 
 ## Criteria
 
-- AC-1: Given thực đơn cột mất 2 giây mới rời trang, When ca «places and groups» chạy ở khổ 1440, Then bài bỏ lời chờ đỏ 3 trên 3 vì
-  thấy hai mục «Ghim bên trái», còn bài hiện tại xanh 3 trên 3.
+- AC-1: Given thực đơn cột mất 2 giây mới rời trang và các thao tác cách nhau 0,2 giây như ở máy chậm, When ca «places and groups»
+  chạy ở khổ 1440, Then bài bỏ lời chờ đỏ 3 trên 3 vì thấy hai mục «Ghim bên trái», còn bài hiện tại xanh 3 trên 3.
 - AC-2: Given tốc độ thường, When chạy cả tệp kiểm ở bốn khổ và riêng ca ấy năm lượt liền ở 1440, Then mọi lượt xanh, không thử lại.
 - AC-3: Given thay đổi của nhánh, When so với nhánh chính, Then bài kiểm chỉ thêm đúng một lời chờ; không dòng nào bị bỏ, không chỗ
   nào chờ lâu hơn, thử lại hay bỏ qua, và không tệp mã sản phẩm nào đổi.
@@ -55,5 +55,7 @@ bản; tốc độ thường, bản hiện tại → AC-2. Bản cũ ở tốc �
 
 ## Notes
 
-- AC-1 kéo dài nhịp đóng để lỗi hiện chắc chắn. «Năm lượt liền» ở AC-2 chỉ là kiểm khói với một lỗi hiếm; bằng chứng chính là AC-1.
+- AC-1 kéo dài nhịp đóng và giãn các thao tác để lỗi hiện chắc chắn, cho cả hai bản của bài. Chỉ kéo dài nhịp đóng thì chưa đủ: thực
+  đơn mới vào trang sau lần bấm khoảng 20 mili giây, máy nhanh tìm mục trước lúc ấy, chỉ thấy mục cũ, chờ nó đi rồi xanh (chạy thử
+  ngày 2026-12-24: bản bỏ lời chờ xanh 3 trên 3). GitHub tìm sau lúc ấy nên thấy hai mục. «Năm lượt liền» ở AC-2 chỉ là kiểm khói với một lỗi hiếm; bằng chứng chính là AC-1.
 - AC-4 giữ các bước ghi. Những câu mô tả màn khác của trang đã được đọc lại theo mã ngày 2026-12-24, không có phép đo riêng.

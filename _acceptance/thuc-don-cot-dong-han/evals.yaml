@@ -6,7 +6,7 @@ evals:
     executor: test
     cmd: bash _acceptance/thuc-don-cot-dong-han/rang/chay.sh E1
     paths: ["tests/e2e-db/ma-can-khong-co-day.spec.ts", "src/components/ui/dropdown-menu.tsx", "_acceptance/thuc-don-cot-dong-han/rang/**"]
-    expected: "exit 0; 'E1: bỏ lời chờ thì đỏ vì hai thực đơn 3 trên 3' rồi 'E1: bài hiện tại xanh 3 trên 3'. Hai bản chạy cùng một nhịp đóng 2.000 ms, đọc lại từ trang ở mỗi lượt; lượt nào không thấy thực đơn đóng, hay nhịp khác 2 giây, thì exit 2. Lượt đỏ chỉ tính khi thông điệp có đủ «strict mode violation», «Ghim bên trái» và «resolved to 2 elements»; bản bỏ lời chờ mà xanh, hay đỏ vì lý do khác, thì exit 1; không đo được thì exit 2"
+    expected: "exit 0; 'E1: bỏ lời chờ thì đỏ vì hai thực đơn 3 trên 3' rồi 'E1: bài hiện tại xanh 3 trên 3'. Hai bản chạy cùng lúc, cùng một nhịp đóng 2.000 ms, đọc lại từ trang ở mỗi lượt, và cùng nhịp nghỉ 200 ms giữa hai thao tác; lượt nào không thấy thực đơn đóng, hay nhịp khác 2 giây, thì exit 2. Lượt đỏ chỉ tính khi thông điệp có đủ «strict mode violation», «Ghim bên trái» và «resolved to 2 elements»; bản bỏ lời chờ mà xanh, hay đỏ vì lý do khác, thì exit 1; không đo được thì exit 2"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
