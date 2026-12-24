@@ -108,13 +108,13 @@ Tasks 3 to 7 need only ZL-2 and NQ-B to work, but they change files ZL-3's Tasks
 
 Serves E11, E13. Use `/ontology-add`. `independent: false`
 
-**Files:** Modify `contract.md`, `chung-minh-man.md` (adds `inbox`), `ontology/entities/ConversationEntry.yaml`, `ontology/{relations,labels}.yaml`, `architecture/modules.yaml` (`workspace` gains `messaging`), `design/patterns/trang-chu.md`, `design/structure.yaml` · Create `duong-nen.md`, `wiki/decisions/0104-nhan-tu-hom-nay.md`
+**Files:** Modify `contract.md`, `chung-minh-man.md` (adds `inbox`), `ontology/labels.yaml`, `architecture/modules.yaml` (`workspace` gains `messaging`), `design/patterns/trang-chu.md`, `design/structure.yaml` · Create `duong-nen.md`, `wiki/decisions/0104-nhan-tu-hom-nay.md`
 
 - [ ] **Step 1:** Merge `origin/main`. Compare every name this plan takes from 072, `src/modules/messaging/` and Today with `main`; a different name is corrected here, a different meaning goes to the coordinator. `make coverage-matrix` → 0 problems for this record. With a machine turn: the baseline run into `duong-nen.md`.
-- [ ] **Step 2:** `ConversationEntry` gains the unit it asks about, our own concept; relation to `Listing`. No new entity, no new action. Labels «Nhắn», «Mở Hộp thư», «Việc kế», at most 17 characters.
+- [ ] **Step 2:** No new entity, no new action. The unit a message asks about, and its relation to `Listing`, go in with 078 (Task 3), not here: ZL-2's «mo hinh khop bang» compares the ontology with the table. Labels «Nhắn», «Mở Hộp thư», «Việc kế», at most 17 characters.
 - [ ] **Step 3:** The slot `one-button` of `trang-chu.md`: «một nút ghi việc, kèm nhiều nhất một nút nhắn», citing the owner's words at the scope gate (24/12, layout A of Hỏi-1).
 - [ ] **Step 4:** Decision 0104, one page: `workspace` stands on `messaging`; the unit on the message; the mark as a rule; the one point where the first message opens; next tasks behind their own door.
-- [ ] **Step 5:** `make gen && make ontology` → green. **Step 6: Commit** `feat(ontology): let a message say which unit it asks about`
+- [ ] **Step 5:** `make gen && make ontology` → green. **Step 6: Commit** `docs(today): settle where the message button stands and what it rests on`
 
 ### Task 2: The mark, the order, the question
 
@@ -161,7 +161,7 @@ byAsk<T extends { listing: Listing }>(items: readonly T[], marks: Readonly<Recor
 
 Serves E4, E7, E8, E9. Use `/new-migration`. Depends on 1. `independent: false`
 
-**Files:** Create `db/migrations/078_tin_hoi_ve_can.sql`, `tests/db/nhan-chu-nha.db.test.ts` · Modify `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`, `tests/db/{bang-quyen.db.test.ts,hop-thu-world.ts}`
+**Files:** Create `db/migrations/078_tin_hoi_ve_can.sql`, `tests/db/nhan-chu-nha.db.test.ts` · Modify `ontology/entities/ConversationEntry.yaml` (`listingId`, ref `Listing`, may be empty), `ontology/relations.yaml`, then `make gen`; `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`, `tests/db/{bang-quyen.db.test.ts,hop-thu-world.ts}`
 
 **Interfaces — Produces**
 
@@ -178,7 +178,7 @@ app.messaging_may_send(p_conversation uuid, p_listing uuid default null) returns
 - 078 replaces two functions, on the bodies `main` has. `messaging_place_task`: `send-text` also takes `listingId`, or `again` (the id of a message of this conversation whose unit is copied; a message without a unit copies none); refused with `unit-moved`, nothing is written. `messaging_refusal`: at the grant, a message with a unit asks `messaging_ask_refusal` again **[073?: it gets the task as `p_task`; without it the unit is read through `messaging_tasks.entry_id`]**. `NotSentReason` gains `unit-moved`.
 - Who reads the column is who reads the message: no rule of its own. The API role has no right to write it.
 - [ ] **Step 1: Failing tests,** `nhan-chu-nha.db.test.ts`: D sends about C → one message, one task, the unit is C; the same `requestId` twice → one; a unit where A has no live row («unit of another owner accepted»), a unit of a colleague, of another company («unit of another company»), a listing and a conversation that do not fit → refused, 0 rows; D loses C between press and grant while keeping another unit of A → `not-sent`, `unit-moved`, 0 calls; `again` by D, by E after C moved to E, by a lead, by an assignee, with C kept by nobody; `again` of a message in another conversation → refused; everyone who may read the conversation reads the column, nobody else a row; A erased → 0 rows; `messaging_may_send` equals the press in every case of this file and of `hop-thu-api.db.test.ts`.
-- [ ] **Step 2:** With a machine turn: `npx vitest run -c vitest.db.config.ts tests/db/nhan-chu-nha.db.test.ts` → FAIL. **Step 3: Implement. Step 4:** → PASS; `tests/db/hop-thu*.db.test.ts` letter for letter green; the isolation suite with its new case and break; then the whole `tests/db`, three workers, `cach-ly.db.test.ts` apart.
+- [ ] **Step 2:** With a machine turn: `npx vitest run -c vitest.db.config.ts tests/db/nhan-chu-nha.db.test.ts` → FAIL. **Step 3: Implement. Step 4:** → PASS; `tests/db/hop-thu*.db.test.ts` letter for letter green, among them «mo hinh khop bang»; `make gen && make ontology` → green; the isolation suite with its new case and break; then the whole `tests/db`, three workers, `cach-ly.db.test.ts` apart.
 - [ ] **Step 5: Commit** `feat(db): remember which unit a message asks about`
 
 ### Task 4: The doors

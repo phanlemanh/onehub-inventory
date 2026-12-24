@@ -147,10 +147,10 @@ Serves E7, E13. `independent: true`
 
 Serves E2, E11. Use `/ontology-add`. `independent: true`
 
-**Files:** Modify `ontology/entities/{Conversation,ConversationEntry}.yaml`, `ontology/{actions,labels,relations}.yaml`, `architecture/modules.yaml`, `design/structure.yaml` · Create `ontology/entities/{ContactNumber,NumberLookup,ConversationViewer}.yaml` with glossary and wiki pages, `wiki/decisions/0103-giao-va-quyen-hop-thu.md`; generated files through `make gen`
+**Files:** Modify `ontology/{actions,labels,relations}.yaml`, `architecture/modules.yaml`, `design/structure.yaml` · Create `ontology/entities/{ContactNumber,NumberLookup,ConversationViewer}.yaml` with glossary and wiki pages, `wiki/decisions/0103-giao-va-quyen-hop-thu.md`; generated files through `make gen`
 
 - [ ] **Step 0:** Merge `origin/main`, now with ZL-4; the baseline once more. Check each **[073?]** of this plan against the real 073, and each **[NQ-B?]**. A name is corrected here; a meaning goes to the coordinator before any code.
-- [ ] **Step 1:** Our own concepts, none from RESO: `ContactNumber` «Số của liên hệ» (owned by `contacts`: one number, the contact it was typed for, when), `NumberLookup` «Lần tìm theo số» and `ConversationViewer` «Người đang mở» (owned by `messaging`), each with a required `companyId`. `Conversation` gains who it is assigned to and the claimed number; `ConversationEntry` gains the kinds `assign` and `confirm`.
+- [ ] **Step 1:** Our own concepts, none from RESO: `ContactNumber` «Số của liên hệ» (owned by `contacts`: one number, the contact it was typed for, when), `NumberLookup` «Lần tìm theo số» and `ConversationViewer` «Người đang mở» (owned by `messaging`), each with a required `companyId`. What `Conversation` and `ConversationEntry` gain is **not** written here: it goes in with 074 (Task 2), or the ontology and the tables disagree in between.
 - [ ] **Step 2:** Actions `assignConversation` «Giao cuộc», `saveSenderAsContact` «Lưu thành liên hệ», `unlockConversation` «Mở khoá gửi», with the scopes of the table above; the four inbox actions gain `TeamLead: company`, `CompanyAdmin: company`; `findOwnerOnZalo` gains `TeamLead: company`. Labels at most 17 characters; read once by the skill `design:ux-copy`.
 - [ ] **Step 3:** `design/structure.yaml`: where the three new actions are done (head of the conversation; the stranger's conversation; the place of «Gửi»), citing the owner's words at the scope gate («ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào», 24/12) and the lines of `design.md` they approved. No other words are put in the owner's mouth.
 - [ ] **Step 4:** Decision 0103, one page: one function for who is in charge; assigned beside the keeper, not instead; a claim is not proof; locks computed from facts; why nothing is written on a body ZL-4 still changes.
@@ -160,7 +160,7 @@ Serves E2, E11. Use `/ontology-add`. `independent: true`
 
 Serves E1, E2, E3, E4, E5, E6, E10. Use `/new-migration`. Depends on 1. `independent: false`
 
-**Files:** Create `db/migrations/074_giao_va_quyen_hop_thu.sql`, `tests/db/giao-ai-thay.db.test.ts`, `tests/db/giao-nguon-so.db.test.ts`, `tests/db/giao-tin-cu.db.test.ts` · Modify `src/modules/contacts/owners-http.ts` (the number an owner is recorded by), `tests/db/hop-thu-world.ts` (add `assign`, `lock`, `unlockMember`, `removeMember`, `invite`, `stranger`, `inCharge`; `pass` moves the new times)
+**Files:** Create `db/migrations/074_giao_va_quyen_hop_thu.sql`, `tests/db/giao-ai-thay.db.test.ts`, `tests/db/giao-nguon-so.db.test.ts`, `tests/db/giao-tin-cu.db.test.ts` · Modify `ontology/entities/{Conversation,ConversationEntry,ListingOwner,MessagingChannel}.yaml` (below; then `make gen`), `src/modules/contacts/owners-http.ts` (the number an owner is recorded by), `tests/db/hop-thu-world.ts` (add `assign`, `lock`, `unlockMember`, `removeMember`, `invite`, `stranger`, `inCharge`; `pass` moves the new times)
 
 **Interfaces — Consumes** 072. **Produces** for Tasks 3 to 6:
 
@@ -175,6 +175,14 @@ New columns:
 | `conversation_entries` | kinds `assign`, `confirm`; `about_user_id`, `about_name`; `number_id`, `owner_contact_id`, `told_apart` | given to whom (both empty: taken back); which number was called, at which owner, and whether someone else stood there; no text, no `message_ref`: the checks on kind **and** on text are replaced, because `body` is `text` unless said otherwise |
 | `messaging_channels`   | `first_connected_at`, `account_changed_at`                                                              | `infinity`: never changed; empty on a connected channel: read as changed                                                                                                                                                                          |
 | `listing_owners`       | `side`                                                                                                  | whose unit it is, as the contact was before merges; empty: not known, or both sides of a merge owned it, and then every side is asked                                                                                                             |
+
+**The same columns in the ontology, in the same commit.** ZL-2's «mo hinh khop bang» (`tests/db/hop-thu.db.test.ts`, from `3791e28ae`) compares `Conversation`, `ConversationEntry` and `MessagingTask` with their tables: every column a property under its camelCase name, the same say on being empty, the same values. `make check` does not run `tests/db`, so a missed column is green there and red in CI's database job.
+
+- `Conversation`, all may be empty: `assignedTo`, `assignedBy`, `assignedAt`, `assignment`, `assignmentSeenAt`, `savedContact`, `claimedPhone` (`pii`), `claimedResult` (enum `found`, `someone-else`, `nobody`), `stoodBefore`; `leftMergeAt` in the commit of whichever migration adds the column **[073?]**.
+- `ConversationEntry`: `kind` becomes `in, out, note, assign, confirm`; `aboutUserId`, `aboutName` (`pii`), `numberId`, `ownerContactId`, `toldApart`, all may be empty.
+- `MessagingTask`: nothing. No migration of this row adds a column there.
+- `ListingOwner.side` and the two hours of `MessagingChannel` are declared too, as the repository asks of a property; that test does not read those two tables.
+- The list of values of a column stands in **one** check on that column alone. 074 drops the old check on `kind` by its name before adding the new one: with two, the test's query answers two rows and fails; inside a check on several columns it is not seen.
 
 New tables, all with `company_id`, forced RLS, no grant to `quy_hang_app`:
 
@@ -240,7 +248,7 @@ Functions, each with its owner:
 - [ ] **Step 2: Failing tests,** `giao-nguon-so.db.test.ts`: added, edited, removed and typed again, the list rewritten with one number unchanged; merged both ways, twice in a row, both sides with the same number; erased; the backfill, built on a database stopped at 073: edited before and after the conversation began, merged before and untouched, merged before and edited after, merged twice, a unit from each side, a unit both sides owned; channels with generation 0, 1, 2, and 2 with the same account; lookups: attached and never merged → a row and still open, attached and merged → none, `stood_before` written, and locked, number changed before 074 → locked as in ZL-2.
 - [ ] **Step 2b: Failing tests,** `giao-tin-cu.db.test.ts`, a file of its own that names no list of functions, so ZL-7 can run it again after 080 (coordinator, 24/12). A message written 31 days ago reaches a conversation with `saved_contact` → kept, readable, still there after the tidy and 31 days later («old message of a saved stranger dropped»); the same message to a conversation nobody saved → 0 lines, and none after it is saved later; a saved conversation is not deleted by either delete of the tidy. Red with the condition of 072 put back.
 - [ ] **Step 3:** With a machine turn: `npx vitest run -c vitest.db.config.ts tests/db/giao-ai-thay.db.test.ts tests/db/giao-nguon-so.db.test.ts tests/db/giao-tin-cu.db.test.ts` → FAIL. **Step 4: Implement** 074 to here.
-- [ ] **Step 5:** The same → PASS; `tests/db/hop-thu*.db.test.ts` → red only where Task 3 lists it. **No commit yet:** 074 goes in with Task 3, when the isolation suite has passed it.
+- [ ] **Step 5:** The same → PASS; `tests/db/hop-thu*.db.test.ts` → red only where Task 3 lists it, and «mo hinh khop bang» green; `make gen && make ontology` → green. **No commit yet:** 074 goes in with Task 3, when the isolation suite has passed it.
 
 ### Task 3: Isolation and the permission ledgers
 
