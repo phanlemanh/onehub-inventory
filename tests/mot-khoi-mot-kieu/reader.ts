@@ -1,0 +1,982 @@
+// The reader of row NQ-B's checks: it knows TypeScript and JSX and no name of this repository. Every name it looks for
+// is handed in (declared.ts). Names are resolved, not matched as text: a name imported or re-exported under another one
+// is still the same thing.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import ts from "typescript";
+
+export interface Report {
+  counts: Record<string, number>;
+  listed: string[];
+  problems: string[];
+}
+
+export interface Reason {
+  file: string;
+  /** The value, the name or the expression at the place, as the check prints it. */
+  what: string;
+  why: string;
+}
+
+interface QuestionNames {
+  /** Hooks whose first argument says what leaving would drop. */
+  leaveHooks: readonly string[];
+  /** Hooks that give `ask(go, leave)`. */
+  askHooks: readonly string[];
+}
+
+export interface TypedNames extends QuestionNames {
+  /** Tags that take typed text. */
+  fields: readonly string[];
+  /** Tags around a field that hold its `value` for it. */
+  valueRoots: readonly string[];
+  /** Dialogs that ask by themselves, and the property that turns it off. */
+  dialogs: readonly { tag: string; off: string }[];
+  /** The property of the question that says something was typed. */
+  dirty: string;
+  /** Fields whose text lives in `holder`, as `text` there; `body`: the holder hears every key typed inside it. */
+  holders: readonly { file: string; what: string; holder: string; text: string }[];
+  reasons: readonly Reason[];
+}
+
+export interface OpenerNames extends QuestionNames {
+  /** The file that owns the record's address. */
+  home: string;
+  /** Its functions that move the address without asking. */
+  straight: readonly string[];
+  /** Functions that swap what the record shows: every use stands inside the question. */
+  mustAsk: readonly string[];
+  /** The address parameters of the record. */
+  params: readonly string[];
+  reasons: readonly Reason[];
+}
+
+// ---------------------------------------------------------------------------------------------------------------- tree
+
+export interface Tree {
+  files: Map<string, ts.SourceFile>;
+  checker: ts.TypeChecker;
+}
+
+const BASE = "/tree/";
+const OPTIONS: ts.CompilerOptions = {
+  target: ts.ScriptTarget.ES2023,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  jsx: ts.JsxEmit.ReactJSX,
+  noLib: true,
+  types: [],
+  allowImportingTsExtensions: true,
+  noEmit: true,
+  paths: { "@/*": [`${BASE}src/*`] },
+};
+/** Files parsed before, by name and text: a broken copy parses only what its edits changed. */
+const parsed = new Map<string, { text: string; file: ts.SourceFile }>();
+
+/** Reads src/**\/*.{ts,tsx} without tests, minus what `skip` matches. */
+export function readTree(root: string, skip: readonly RegExp[]): Tree {
+  const files = new Map<string, ts.SourceFile>();
+  for (const entry of readdirSync(join(root, "src"), { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name).slice(root.length + 1);
+    if (!/\.tsx?$/.test(path) || /\.(test|d)\.tsx?$/.test(path)) continue;
+    if (skip.some((s) => s.test(path))) continue;
+    const text = readFileSync(join(root, path), "utf8");
+    const known = parsed.get(path);
+    if (known?.text === text) files.set(path, known.file);
+    else {
+      const file = ts.createSourceFile(BASE + path, text, ts.ScriptTarget.ES2023, true);
+      if (!known) parsed.set(path, { text, file });
+      files.set(path, file);
+    }
+  }
+  const at = (name: string) =>
+    name.startsWith(BASE) ? files.get(name.slice(BASE.length)) : undefined;
+  const program = ts.createProgram({
+    rootNames: [...files.keys()].sort().map((f) => BASE + f),
+    options: OPTIONS,
+    host: {
+      getSourceFile: at,
+      fileExists: (name) => at(name) !== undefined,
+      readFile: (name) => at(name)?.text,
+      getDefaultLibFileName: () => "",
+      writeFile: () => undefined,
+      getCurrentDirectory: () => BASE,
+      getCanonicalFileName: (name) => name,
+      useCaseSensitiveFileNames: () => true,
+      getNewLine: () => "\n",
+    },
+  });
+  return { files, checker: program.getTypeChecker() };
+}
+
+const pathOf = (node: ts.Node) => node.getSourceFile().fileName.slice(BASE.length);
+const lineOf = (node: ts.Node) =>
+  node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1;
+/** The source text of a node on one line. */
+const textOf = (node: ts.Node) =>
+  node
+    .getText()
+    .replace(/\s+/g, " ")
+    .replace(/,? ([)\]}])/g, (_, close: string) => (close === "}" ? " }" : close));
+
+function walk(node: ts.Node, see: (n: ts.Node) => void): void {
+  see(node);
+  ts.forEachChild(node, (c) => walk(c, see));
+}
+
+/** The declared thing behind a name, through imports and re-exports as far as the tree goes. */
+function symbolOf(tree: Tree, id: ts.Node): ts.Symbol | undefined {
+  let symbol: ts.Symbol | undefined;
+  if (ts.isPropertyAccessExpression(id)) {
+    // `panel.open` of `import * as panel`.
+    const base = ts.isIdentifier(id.expression) ? symbolOf(tree, id.expression) : undefined;
+    symbol =
+      base && base.flags & ts.SymbolFlags.Module
+        ? base.exports?.get(id.name.escapedText)
+        : undefined;
+    if (!symbol && base && base.flags & ts.SymbolFlags.Module)
+      symbol = tree.checker.getExportsOfModule(base).find((s) => s.name === id.name.text);
+  } else if (ts.isIdentifier(id)) {
+    symbol = ts.isShorthandPropertyAssignment(id.parent)
+      ? tree.checker.getShorthandAssignmentValueSymbol(id.parent)
+      : tree.checker.getSymbolAtLocation(id);
+  }
+  if (!symbol || !(symbol.flags & ts.SymbolFlags.Alias)) return symbol;
+  const target = tree.checker.getAliasedSymbol(symbol);
+  return target.declarations?.length ? target : symbol;
+}
+
+/** The name a thing was declared under; for a thing outside the tree, the name it is imported by. */
+function nameOf(tree: Tree, id: ts.Node): string {
+  const symbol = symbolOf(tree, id);
+  const at = symbol?.declarations?.[0];
+  if (at && ts.isImportSpecifier(at)) return (at.propertyName ?? at.name).text;
+  return symbol?.name ?? textOf(id);
+}
+
+type Tag = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
+const isTag = (n: ts.Node): n is Tag => ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n);
+const tagName = (tree: Tree, tag: Tag) =>
+  ts.isIdentifier(tag.tagName) && /^[a-z]/.test(tag.tagName.text)
+    ? tag.tagName.text
+    : nameOf(tree, tag.tagName);
+
+/** The expression of a tag's property; `true` for one written bare; undefined when it is not there. */
+function attr(tag: Tag, name: string): ts.Expression | true | undefined {
+  for (const a of tag.attributes.properties)
+    if (ts.isJsxAttribute(a) && a.name.getText() === name) {
+      if (!a.initializer) return true;
+      if (ts.isJsxExpression(a.initializer)) return a.initializer.expression;
+      return a.initializer;
+    }
+  return undefined;
+}
+
+const isFunction = (n: ts.Node | undefined): n is ts.FunctionLikeDeclaration & { body: ts.Node } =>
+  n !== undefined &&
+  (ts.isFunctionDeclaration(n) || ts.isArrowFunction(n) || ts.isFunctionExpression(n)) &&
+  n.body !== undefined;
+
+const bare = (e: ts.Expression): ts.Expression =>
+  ts.isParenthesizedExpression(e) ||
+  ts.isAsExpression(e) ||
+  ts.isNonNullExpression(e) ||
+  ts.isSatisfiesExpression(e) ||
+  ts.isAwaitExpression(e)
+    ? bare(e.expression)
+    : e;
+
+/** What a function gives back: the expressions of its own returns. */
+function returnsOf(fn: ts.FunctionLikeDeclaration & { body: ts.Node }): ts.Expression[] {
+  if (!ts.isBlock(fn.body)) return [fn.body as ts.Expression];
+  const out: ts.Expression[] = [];
+  const see = (n: ts.Node) => {
+    if (n !== fn.body && ts.isFunctionLike(n)) return;
+    if (ts.isReturnStatement(n) && n.expression) out.push(n.expression);
+    ts.forEachChild(n, see);
+  };
+  see(fn.body);
+  return out;
+}
+
+/** The function a name stands for, also through `const f = () => …`. */
+function functionOf(tree: Tree, callee: ts.Node) {
+  const at = symbolOf(tree, callee)?.valueDeclaration;
+  if (isFunction(at)) return at;
+  const init = at && ts.isVariableDeclaration(at) && at.initializer && bare(at.initializer);
+  return init && isFunction(init) ? init : undefined;
+}
+
+/** Every place a component is drawn. */
+function sitesIn(tree: Tree): Map<ts.Symbol, Tag[]> {
+  const out = new Map<ts.Symbol, Tag[]>();
+  for (const file of tree.files.values())
+    walk(file, (n) => {
+      if (!isTag(n) || !ts.isIdentifier(n.tagName) || /^[a-z]/.test(n.tagName.text)) return;
+      const symbol = symbolOf(tree, n.tagName);
+      if (symbol) out.set(symbol, [...(out.get(symbol) ?? []), n]);
+    });
+  return out;
+}
+
+// ----------------------------------------------------------------------------------------------- where a text comes from
+
+/** A piece of data: the variable that holds it and the way in, as `draft` + `closePrice`. */
+interface Path {
+  root: ts.Symbol;
+  way: readonly string[];
+  /** The variable is a component's state: what a person types is kept there. */
+  state: boolean;
+  /** Only asked whether it is there (`draft !== null`): says nothing about what is in it. */
+  presence?: boolean;
+}
+
+/** What a function's parameter stands for at the call being followed. */
+type Env = ReadonlyMap<ts.Symbol, { expr: ts.Expression; env: Env }>;
+const EMPTY: Env = new Map();
+/** `text`: only what is shown. `condition`: everything the answer depends on. */
+type Mode = "text" | "condition";
+const ANY = "*";
+const DEEP = 40;
+const LISTS = new Set(["map", "some", "every", "filter", "find", "flatMap", "findIndex"]);
+
+class Tracer {
+  /** Components whose properties were followed out to the places that draw them. */
+  readonly through = new Set<ts.Symbol>();
+  private depth = 0;
+
+  constructor(
+    private readonly tree: Tree,
+    private readonly sites: Map<ts.Symbol, Tag[]>,
+  ) {}
+
+  private guard<T>(run: () => T[]): T[] {
+    if (this.depth > DEEP) return [];
+    this.depth += 1;
+    try {
+      return run();
+    } finally {
+      this.depth -= 1;
+    }
+  }
+
+  private callEnv(fn: ts.FunctionLikeDeclaration, args: readonly ts.Expression[], env: Env): Env {
+    const next = new Map(env);
+    fn.parameters.forEach((p, i) => {
+      const symbol = (p as unknown as { symbol?: ts.Symbol }).symbol;
+      if (symbol && args[i]) next.set(symbol, { expr: args[i], env });
+    });
+    return next;
+  }
+
+  /** The data an expression is made of. */
+  paths(from: ts.Expression, env: Env, mode: Mode): Path[] {
+    return this.guard(() => {
+      const e = bare(from);
+      const both = (...es: ts.Expression[]) => es.flatMap((x) => this.paths(x, env, mode));
+      if (ts.isIdentifier(e)) return this.named(e, env, mode);
+      if (ts.isPropertyAccessExpression(e))
+        return this.member(e.expression, e.name.text, env, mode);
+      if (ts.isElementAccessExpression(e)) {
+        const key = e.argumentExpression;
+        return this.member(e.expression, ts.isStringLiteral(key) ? key.text : ANY, env, mode);
+      }
+      if (ts.isConditionalExpression(e))
+        return mode === "text"
+          ? both(e.whenTrue, e.whenFalse)
+          : [...this.presence(e.condition, env), ...both(e.whenTrue, e.whenFalse)];
+      if (ts.isBinaryExpression(e)) return this.binary(e, env, mode);
+      if (ts.isPrefixUnaryExpression(e))
+        return mode === "text" ? [] : this.presence(e.operand as ts.Expression, env);
+      if (ts.isTemplateExpression(e)) return both(...e.templateSpans.map((s) => s.expression));
+      if (ts.isArrayLiteralExpression(e)) return both(...e.elements);
+      if (ts.isSpreadElement(e)) return both(e.expression);
+      if (ts.isObjectLiteralExpression(e))
+        return e.properties.flatMap((p) =>
+          ts.isPropertyAssignment(p)
+            ? both(p.initializer)
+            : ts.isShorthandPropertyAssignment(p)
+              ? this.named(p.name, env, mode)
+              : ts.isSpreadAssignment(p)
+                ? both(p.expression)
+                : [],
+        );
+      if (ts.isCallExpression(e)) return this.call(e, env, mode);
+      return [];
+    });
+  }
+
+  private binary(e: ts.BinaryExpression, env: Env, mode: Mode): Path[] {
+    const K = ts.SyntaxKind;
+    const [op, l, r] = [e.operatorToken.kind, e.left, e.right];
+    if (op === K.AmpersandAmpersandToken)
+      return mode === "text"
+        ? this.paths(r, env, mode)
+        : [...this.presence(l, env), ...this.paths(r, env, mode)];
+    if (op === K.BarBarToken || op === K.QuestionQuestionToken || op === K.PlusToken)
+      return [...this.paths(l, env, mode), ...this.paths(r, env, mode)];
+    if (mode === "text") return [];
+    const nothing = (x: ts.Expression) =>
+      x.kind === K.NullKeyword || (ts.isIdentifier(x) && x.text === "undefined");
+    if (nothing(r)) return this.presence(l, env);
+    if (nothing(l)) return this.presence(r, env);
+    return [...this.paths(l, env, mode), ...this.paths(r, env, mode)];
+  }
+
+  /** An operand read as yes or no: a bare name there only says that the thing is there. */
+  private presence(from: ts.Expression, env: Env): Path[] {
+    const e = bare(from);
+    const found = this.paths(e, env, "condition");
+    return ts.isIdentifier(e) || ts.isPropertyAccessExpression(e)
+      ? this.objects(e, env).length === 0 && !this.computed(e, env)
+        ? found.map((p) => ({ ...p, presence: true }))
+        : found
+      : found;
+  }
+
+  /** A name for a computed answer (`const dirty = …`), not for the data itself. */
+  private computed(e: ts.Expression, env: Env): boolean {
+    if (ts.isPropertyAccessExpression(e)) return this.objects(e.expression, env).length > 0;
+    const symbol = symbolOf(this.tree, e);
+    const given = symbol && env.get(symbol);
+    if (given) {
+      const x = bare(given.expr);
+      return (
+        !(ts.isIdentifier(x) || ts.isPropertyAccessExpression(x)) || this.computed(x, given.env)
+      );
+    }
+    const at = symbol?.valueDeclaration;
+    if (!at || !ts.isVariableDeclaration(at) || !at.initializer) return false;
+    const init = bare(at.initializer);
+    return (
+      !(ts.isIdentifier(init) || ts.isPropertyAccessExpression(init)) || this.computed(init, env)
+    );
+  }
+
+  private call(e: ts.CallExpression, env: Env, mode: Mode): Path[] {
+    const callee = bare(e.expression);
+    if (ts.isPropertyAccessExpression(callee) && !symbolOf(this.tree, callee)) {
+      const over = callee.expression;
+      const fn = e.arguments[0] && this.inline(e.arguments[0]);
+      if (fn && LISTS.has(callee.name.text) && mode === "condition" && callee.name.text !== "find")
+        return returnsOf(fn).flatMap((r) => this.paths(r, env, mode));
+      return [
+        ...this.paths(over, env, mode),
+        ...(fn ? [] : e.arguments.flatMap((a) => this.paths(a, env, mode))),
+      ];
+    }
+    const fn = functionOf(this.tree, callee);
+    if (!fn) {
+      const first = e.arguments[0] && this.inline(e.arguments[0]);
+      if (first) return returnsOf(first).flatMap((r) => this.paths(r, env, mode));
+      return e.arguments.flatMap((a) => this.paths(a, env, mode));
+    }
+    const inner = this.callEnv(fn, e.arguments, env);
+    return returnsOf(fn).flatMap((r) => this.paths(r, inner, mode));
+  }
+
+  private inline(e: ts.Expression) {
+    const x = bare(e);
+    return isFunction(x) ? x : undefined;
+  }
+
+  private member(base: ts.Expression, name: string, env: Env, mode: Mode): Path[] {
+    const literals = this.objects(base, env);
+    if (literals.length > 0)
+      return literals.flatMap((o) => this.property(o.literal, name, o.env, mode));
+    return this.paths(base, env, mode).map((p) =>
+      name === "length" ? p : { ...p, way: [...p.way, name] },
+    );
+  }
+
+  private property(
+    literal: ts.ObjectLiteralExpression,
+    name: string,
+    env: Env,
+    mode: Mode,
+  ): Path[] {
+    for (const p of literal.properties) {
+      if (ts.isPropertyAssignment(p) && p.name.getText() === name)
+        return this.paths(p.initializer, env, mode);
+      if (ts.isShorthandPropertyAssignment(p) && p.name.text === name)
+        return this.named(p.name, env, mode);
+    }
+    return literal.properties.flatMap((p) =>
+      ts.isSpreadAssignment(p) ? this.member(p.expression, name, env, mode) : [],
+    );
+  }
+
+  private named(id: ts.Identifier, env: Env, mode: Mode): Path[] {
+    if (id.text === "undefined") return [];
+    const symbol = symbolOf(this.tree, id);
+    if (!symbol) return [];
+    const given = env.get(symbol);
+    if (given) return this.paths(given.expr, given.env, mode);
+    const self: Path = { root: symbol, way: [], state: false };
+    const at = symbol.valueDeclaration;
+    if (!at) return [self];
+    if (ts.isBindingElement(at)) return this.binding(at, env, mode, self);
+    if (ts.isParameter(at)) return this.parameter(at, null, env, mode, self);
+    if (!ts.isVariableDeclaration(at) || !at.initializer) return [self];
+    const found = this.paths(at.initializer, env, mode);
+    return found.length > 0 ? found : [self];
+  }
+
+  /** `const [text, setText] = useState("")`: `text` is where the typing is kept. */
+  private isState(at: ts.BindingElement): boolean {
+    const owner = at.parent.parent;
+    if (!ts.isArrayBindingPattern(at.parent) || !ts.isVariableDeclaration(owner)) return false;
+    const init = owner.initializer && bare(owner.initializer);
+    return (
+      at.parent.elements[0] === at &&
+      init !== undefined &&
+      ts.isCallExpression(init) &&
+      /^use(State|Reducer)$/.test(nameOf(this.tree, init.expression))
+    );
+  }
+
+  private binding(at: ts.BindingElement, env: Env, mode: Mode, self: Path): Path[] {
+    if (this.isState(at)) return [{ ...self, state: true }];
+    const name = ts.isArrayBindingPattern(at.parent) ? ANY : (at.propertyName ?? at.name).getText();
+    const owner = at.parent.parent;
+    if (ts.isVariableDeclaration(owner)) {
+      if (!owner.initializer) return [self];
+      const found = this.member(owner.initializer, name, env, mode);
+      return found.length > 0 ? found : [self];
+    }
+    if (ts.isParameter(owner)) return this.parameter(owner, name, env, mode, self);
+    return [self];
+  }
+
+  /** A parameter: what the call gave it, what a list hands its callback, or what the places that draw it pass. */
+  private parameter(
+    at: ts.ParameterDeclaration,
+    name: string | null,
+    env: Env,
+    mode: Mode,
+    self: Path,
+  ): Path[] {
+    const own = (at as unknown as { symbol?: ts.Symbol }).symbol;
+    const given = own && env.get(own);
+    const take = (e: ts.Expression, scope: Env) =>
+      name === null ? this.paths(e, scope, mode) : this.member(e, name, scope, mode);
+    if (given) return take(given.expr, given.env);
+    const fn = at.parent;
+    const first = fn.parameters[0] === at;
+    const list = this.listOf(fn);
+    if (list)
+      return first
+        ? this.member(list, ANY, env, mode).map((p) =>
+            name === null ? p : { ...p, way: [...p.way, name] },
+          )
+        : [];
+    const component = this.symbolOfFunction(fn);
+    if (!component || !first) return [self];
+    const here = (this.sites.get(component) ?? []).filter((t) => pathOf(t) === pathOf(at));
+    if (here.length > 0) this.through.add(component);
+    const found = here.flatMap((tag) => {
+      if (name === null) return [];
+      const value = attr(tag, name);
+      if (value && value !== true) return this.paths(value, EMPTY, mode);
+      return tag.attributes.properties.flatMap((p) =>
+        ts.isJsxSpreadAttribute(p) ? this.member(p.expression, name, EMPTY, mode) : [],
+      );
+    });
+    if (found.length > 0) return found;
+    this.through.add(component);
+    return [name === null ? self : { ...self, root: own ?? self.root, way: [name] }];
+  }
+
+  /** The list whose `map` (or `some`, …) calls this function. */
+  private listOf(fn: ts.Node): ts.Expression | undefined {
+    const call = fn.parent;
+    if (!ts.isCallExpression(call) || !call.arguments.includes(fn as ts.Expression))
+      return undefined;
+    const callee = bare(call.expression);
+    return ts.isPropertyAccessExpression(callee) && LISTS.has(callee.name.text)
+      ? callee.expression
+      : undefined;
+  }
+
+  symbolOfFunction(fn: ts.Node): ts.Symbol | undefined {
+    const at = ts.isFunctionDeclaration(fn)
+      ? fn.name
+      : ts.isVariableDeclaration(fn.parent)
+        ? fn.parent.name
+        : undefined;
+    return at && ts.isIdentifier(at) ? symbolOf(this.tree, at) : undefined;
+  }
+
+  /** The object literals an expression may be, with what their parameters stand for. */
+  objects(from: ts.Expression, env: Env): { literal: ts.ObjectLiteralExpression; env: Env }[] {
+    return this.guard(() => {
+      const e = bare(from);
+      if (ts.isObjectLiteralExpression(e)) return [{ literal: e, env }];
+      if (ts.isConditionalExpression(e))
+        return [...this.objects(e.whenTrue, env), ...this.objects(e.whenFalse, env)];
+      if (ts.isBinaryExpression(e))
+        return [...this.objects(e.left, env), ...this.objects(e.right, env)];
+      if (ts.isCallExpression(e)) {
+        const fn = functionOf(this.tree, bare(e.expression)) ?? this.memo(e);
+        if (!fn) return [];
+        const inner = this.callEnv(fn, e.arguments, env);
+        return returnsOf(fn).flatMap((r) => this.objects(r, inner));
+      }
+      if (ts.isPropertyAccessExpression(e)) {
+        if (e.name.text === "current") return this.kept(e, env);
+        return this.objects(e.expression, env).flatMap((o) =>
+          o.literal.properties.flatMap((p) =>
+            ts.isPropertyAssignment(p) && p.name.getText() === e.name.text
+              ? this.objects(p.initializer, o.env)
+              : [],
+          ),
+        );
+      }
+      if (!ts.isIdentifier(e)) return [];
+      const symbol = symbolOf(this.tree, e);
+      const given = symbol && env.get(symbol);
+      if (given) return this.objects(given.expr, given.env);
+      const at = symbol?.valueDeclaration;
+      if (!at) return [];
+      if (ts.isVariableDeclaration(at))
+        return at.initializer ? this.objects(at.initializer, env) : [];
+      if (ts.isParameter(at)) return this.handed(at, null);
+      if (ts.isBindingElement(at) && ts.isParameter(at.parent.parent))
+        return this.handed(at.parent.parent, (at.propertyName ?? at.name).getText());
+      return [];
+    });
+  }
+
+  private memo(e: ts.CallExpression) {
+    return nameOf(this.tree, e.expression) === "useMemo" && e.arguments[0]
+      ? this.inline(e.arguments[0])
+      : undefined;
+  }
+
+  /** `ref.current`: whatever the file puts in it. */
+  private kept(e: ts.PropertyAccessExpression, env: Env) {
+    const ref = symbolOf(this.tree, e.expression);
+    const out: { literal: ts.ObjectLiteralExpression; env: Env }[] = [];
+    if (!ref) return out;
+    walk(e.getSourceFile(), (n) => {
+      if (
+        ts.isBinaryExpression(n) &&
+        n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(n.left) &&
+        n.left.name.text === "current" &&
+        symbolOf(this.tree, n.left.expression) === ref
+      )
+        out.push(...this.objects(n.right, env));
+    });
+    return out;
+  }
+
+  /** The objects handed to a parameter: a component's property, or the argument of a callback given as a property. */
+  private handed(at: ts.ParameterDeclaration, name: string | null) {
+    const fn = at.parent;
+    const component = this.symbolOfFunction(fn);
+    if (component && name !== null)
+      return (this.sites.get(component) ?? [])
+        .filter((t) => pathOf(t) === pathOf(at))
+        .flatMap((tag) => {
+          const value = attr(tag, name);
+          return value && value !== true ? this.objects(value, EMPTY) : [];
+        });
+    const property = fn.parent.parent;
+    if (name !== null || !ts.isJsxExpression(fn.parent) || !ts.isJsxAttribute(property)) return [];
+    const drawn = functionOf(this.tree, (property.parent.parent as Tag).tagName);
+    const index = fn.parameters.indexOf(at);
+    const out: { literal: ts.ObjectLiteralExpression; env: Env }[] = [];
+    if (!drawn) return out;
+    walk(drawn.body, (n) => {
+      if (!ts.isCallExpression(n) || !ts.isIdentifier(n.expression) || !n.arguments[index]) return;
+      const called = symbolOf(this.tree, n.expression)?.valueDeclaration;
+      if (
+        called &&
+        ts.isBindingElement(called) &&
+        called.parent.parent === drawn.parameters[0] &&
+        (called.propertyName ?? called.name).getText() === property.name.getText()
+      )
+        out.push(...this.objects(n.arguments[index]!, EMPTY));
+    });
+    return out;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------- the question
+
+/** Whether a call puts the question, and which argument says what would be lost. */
+function questionArgument(tree: Tree, call: ts.CallExpression, d: QuestionNames): number | null {
+  const callee = bare(call.expression);
+  if (ts.isIdentifier(callee) && d.leaveHooks.includes(nameOf(tree, callee))) return 0;
+  const fromHook = (e: ts.Expression | undefined) =>
+    e !== undefined &&
+    ts.isCallExpression(bare(e)) &&
+    d.askHooks.includes(nameOf(tree, (bare(e) as ts.CallExpression).expression));
+  if (ts.isPropertyAccessExpression(callee) && callee.name.text === "ask") {
+    const at = symbolOf(tree, callee.expression)?.valueDeclaration;
+    return at && ts.isVariableDeclaration(at) && fromHook(at.initializer) ? 1 : null;
+  }
+  const at = ts.isIdentifier(callee) ? symbolOf(tree, callee)?.valueDeclaration : undefined;
+  return at &&
+    ts.isBindingElement(at) &&
+    (at.propertyName ?? at.name).getText() === "ask" &&
+    ts.isVariableDeclaration(at.parent.parent) &&
+    fromHook(at.parent.parent.initializer)
+    ? 1
+    : null;
+}
+
+/** What each file's questions look at. */
+function askedPaths(tree: Tree, sites: Map<ts.Symbol, Tag[]>, file: ts.SourceFile, d: TypedNames) {
+  const tracer = new Tracer(tree, sites);
+  const paths: Path[] = [];
+  const states = new Set<ts.Symbol>();
+  walk(file, (n) => {
+    if (!ts.isCallExpression(n)) return;
+    const index = questionArgument(tree, n, d);
+    const leave = index === null ? undefined : n.arguments[index];
+    if (!leave) return;
+    for (const { literal, env } of tracer.objects(leave, EMPTY))
+      for (const p of literal.properties) {
+        if (ts.isPropertyAssignment(p) && p.name.getText() === d.dirty) {
+          paths.push(...tracer.paths(p.initializer, env, "condition"));
+          // `typed ? { dirty: true } : null`: the question hangs on the state in front of it.
+          const choice = p.parent.parent;
+          if (
+            p.initializer.kind === ts.SyntaxKind.TrueKeyword &&
+            ts.isConditionalExpression(choice)
+          )
+            for (const q of tracer.paths(choice.condition, env, "condition")) states.add(q.root);
+        }
+        if (ts.isShorthandPropertyAssignment(p) && p.name.text === d.dirty)
+          paths.push(...tracer.paths(p.name, env, "condition"));
+      }
+  });
+  return { paths, states };
+}
+
+/** Whether the question looks at this text: the same variable, and a way in that contains it. */
+const looksAt = (asked: Path, text: Path) =>
+  asked.root === text.root &&
+  asked.way.length <= text.way.length &&
+  asked.way.every((w, i) => w === ANY || w === text.way[i]) &&
+  (!asked.presence || asked.way.length === text.way.length);
+
+// ------------------------------------------------------------------------------------------------------- typed fields
+
+interface Place {
+  file: string;
+  what: string;
+  tag: Tag;
+}
+
+/**
+ * Whether a tag stands in a dialog that asks: directly, through a component that puts its children in one, or because
+ * the component it belongs to is only ever drawn inside one.
+ */
+function inAskingDialog(
+  tree: Tree,
+  sites: Map<ts.Symbol, Tag[]>,
+  tag: Tag,
+  d: TypedNames,
+  deep = 0,
+): boolean {
+  let owner: ts.Node | undefined;
+  for (let n: ts.Node = tag.parent; n; n = n.parent) {
+    if (ts.isJsxElement(n) && n.openingElement !== tag && asks(tree, n.openingElement, d))
+      return true;
+    if (isFunction(n) && ts.isSourceFile(topOf(n).parent)) owner = n;
+  }
+  const component = owner && new Tracer(tree, sites).symbolOfFunction(owner);
+  const drawn = (component && sites.get(component)) ?? [];
+  return (
+    deep < 5 && drawn.length > 0 && drawn.every((s) => inAskingDialog(tree, sites, s, d, deep + 1))
+  );
+}
+
+function asks(tree: Tree, tag: Tag, d: TypedNames, deep = 0): boolean {
+  const dialog = d.dialogs.find((x) => x.tag === tagName(tree, tag));
+  if (dialog) {
+    const off = attr(tag, dialog.off);
+    return !(off && off !== true && off.kind === ts.SyntaxKind.FalseKeyword);
+  }
+  const shell = functionOf(tree, tag.tagName);
+  if (!shell || deep > 5) return false;
+  let found = false;
+  walk(shell.body, (n) => {
+    if (
+      !ts.isJsxExpression(n) ||
+      !n.expression ||
+      !/^(props\.)?children$/.test(textOf(n.expression))
+    )
+      return;
+    for (let up: ts.Node = n.parent; up !== shell.body.parent; up = up.parent)
+      if (ts.isJsxElement(up) && asks(tree, up.openingElement, d, deep + 1)) found = true;
+  });
+  return found;
+}
+
+/** The value a field shows: its own, or that of the tag around it which holds it. */
+function valueOf(tree: Tree, tag: Tag, d: TypedNames): ts.Expression | undefined {
+  const own = attr(tag, "value") ?? attr(tag, "defaultValue");
+  if (own && own !== true) return own;
+  for (let n: ts.Node = tag.parent; n && !ts.isFunctionLike(n); n = n.parent)
+    if (ts.isJsxElement(n) && d.valueRoots.includes(tagName(tree, n.openingElement))) {
+      const held = attr(n.openingElement, "value");
+      return held === true ? undefined : held;
+    }
+  return undefined;
+}
+
+/** Every file reached from the declarations of `from`, by what they use as a value. */
+function drawnFrom(tree: Tree, from: ts.SourceFile): Set<string> {
+  const files = new Set<string>([pathOf(from)]);
+  const seen = new Set<ts.Node>();
+  const visit = (top: ts.Node) => {
+    if (seen.has(top)) return;
+    seen.add(top);
+    files.add(pathOf(top));
+    const see = (n: ts.Node) => {
+      if (ts.isTypeNode(n) || ts.isImportDeclaration(n) || ts.isInterfaceDeclaration(n)) return;
+      if (ts.isIdentifier(n)) {
+        let at: ts.Node | undefined = symbolOf(tree, n)?.valueDeclaration;
+        while (at && at.parent && !ts.isSourceFile(at.parent)) at = at.parent;
+        if (at && !ts.isSourceFile(at)) visit(at);
+      }
+      ts.forEachChild(n, see);
+    };
+    see(top);
+  };
+  from.statements.forEach(visit);
+  return files;
+}
+
+export function checkTyped(tree: Tree, d: TypedNames): Report {
+  const sites = sitesIn(tree);
+  const problems: string[] = [];
+  const listed: string[] = [];
+  const counts = {
+    files: 0,
+    filesWithField: 0,
+    fields: 0,
+    dialog: 0,
+    wired: 0,
+    held: 0,
+    exempt: 0,
+  };
+  const unused = [...d.reasons];
+  const usedHolders = new Set<TypedNames["holders"][number]>();
+  const askedBy = new Map<string, ReturnType<typeof askedPaths>>();
+  const askedIn = (file: string) => {
+    let known = askedBy.get(file);
+    const source = tree.files.get(file);
+    if (!known && source) askedBy.set(file, (known = askedPaths(tree, sites, source, d)));
+    return known ?? { paths: [], states: new Set<ts.Symbol>() };
+  };
+  const drawnBy = new Map<string, Set<string>>();
+  const drawn = (file: string) => {
+    let known = drawnBy.get(file);
+    const source = tree.files.get(file);
+    if (!known) drawnBy.set(file, (known = source ? drawnFrom(tree, source) : new Set()));
+    return known;
+  };
+  const excused = (file: string, what: string) => {
+    const at = unused.findIndex((r) => r.file === file && r.what === what);
+    if (at < 0) return false;
+    const [r] = unused.splice(at, 1);
+    listed.push(`${file} ${what}: ${r!.why}`);
+    return true;
+  };
+  const say = (file: string, what: string) =>
+    problems.push(`typed place without a leave question: ${file} ${what}`);
+
+  const places: Place[] = [];
+  for (const [file, source] of tree.files) {
+    if (!file.endsWith(".tsx")) continue;
+    counts.files += 1;
+    walk(source, (n) => {
+      if (!isTag(n) || !d.fields.includes(tagName(tree, n))) return;
+      const type = attr(n, "type");
+      const readOnly = attr(n, "readOnly");
+      if (type && type !== true && ts.isStringLiteral(type) && type.text === "file") return;
+      if (readOnly === true || (readOnly && readOnly.kind === ts.SyntaxKind.TrueKeyword)) return;
+      const value = valueOf(tree, n, d);
+      places.push({ file, tag: n, what: value ? textOf(value) : tagName(tree, n) });
+    });
+  }
+  counts.fields = places.length;
+  counts.filesWithField = new Set(places.map((p) => p.file)).size;
+
+  for (const { file, what, tag } of places) {
+    if (inAskingDialog(tree, sites, tag, d)) {
+      counts.dialog += 1;
+      continue;
+    }
+    const tracer = new Tracer(tree, sites);
+    const value = valueOf(tree, tag, d);
+    const texts = value ? tracer.paths(value, EMPTY, "text").filter((p) => p.state) : [];
+    const asked = askedIn(file).paths;
+    if (texts.length > 0 && texts.every((t) => asked.some((a) => looksAt(a, t)))) {
+      counts.wired += 1;
+      continue;
+    }
+    if (excused(file, what)) {
+      counts.exempt += 1;
+      continue;
+    }
+    const holders = d.holders.filter((h) => h.file === file && h.what === what);
+    if (holders.length === 0) {
+      say(file, what);
+      continue;
+    }
+    counts.held += 1;
+    holders.forEach((h) => usedHolders.add(h));
+    // The components of this file that hand the text in: each place that draws one, in any file, has to be covered.
+    const wrappers = [...tracer.through].filter((c) => c.valueDeclaration);
+    for (const c of wrappers)
+      for (const site of sites.get(c) ?? []) {
+        const at = pathOf(site);
+        if (at === file || inAskingDialog(tree, sites, site, d)) continue;
+        if (holders.some((h) => drawn(h.holder).has(at))) continue;
+        if (!excused(at, c.name)) say(at, c.name);
+      }
+  }
+
+  for (const h of d.holders) {
+    if (!usedHolders.has(h)) problems.push(`stale holder: ${h.file} ${h.what}`);
+    const asked = askedIn(h.holder);
+    if (!drawn(h.holder).has(h.file)) {
+      problems.push(`holder does not render it: ${h.holder} ${h.file}`);
+      continue;
+    }
+    const [root, ...way] = h.text.split(".");
+    const known =
+      h.text === "body"
+        ? hearsItsBody(tree, tree.files.get(h.holder)!, asked.states)
+        : asked.paths.some(
+            (p) =>
+              p.state && p.root.name === root && !p.presence && way.every((w, i) => p.way[i] === w),
+          );
+    if (!known) problems.push(`holder forgot the value: ${h.holder} ${h.text}`);
+  }
+  for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
+  return { counts, listed, problems };
+}
+
+/** Whether a tag of the file sets, on every key typed inside it, the state its question hangs on. */
+function hearsItsBody(tree: Tree, file: ts.SourceFile, states: Set<ts.Symbol>): boolean {
+  let heard = false;
+  walk(file, (n) => {
+    if (!isTag(n)) return;
+    const on = attr(n, "onInput");
+    if (!on || on === true) return;
+    walk(on, (c) => {
+      if (!ts.isCallExpression(c) || !ts.isIdentifier(c.expression)) return;
+      const at = symbolOf(tree, c.expression)?.valueDeclaration;
+      if (!at || !ts.isBindingElement(at) || !ts.isArrayBindingPattern(at.parent)) return;
+      const state = at.parent.elements[0];
+      if (state && ts.isBindingElement(state) && at.parent.elements[1] === at)
+        for (const s of states) if (s.valueDeclaration === state) heard = true;
+    });
+  });
+  return heard;
+}
+
+// ---------------------------------------------------------------------------------------------- what opens over a record
+
+export function checkOpeners(tree: Tree, d: OpenerNames): Report {
+  const problems: string[] = [];
+  const listed: string[] = [];
+  const counts = { files: tree.files.size, straight: 0, mustAsk: 0, address: 0 };
+  const unused = [...d.reasons];
+  const found = new Set<string>();
+  const judge = (node: ts.Node, what: string) => {
+    const file = pathOf(node);
+    const at = unused.findIndex((r) => r.file === file && r.what === what);
+    if (at < 0) {
+      problems.push(
+        `record replaced without the leave question: ${file}:${lineOf(node)} (${what})`,
+      );
+      return;
+    }
+    const [r] = unused.splice(at, 1);
+    listed.push(`${file} ${what}: ${r!.why}`);
+  };
+  const inQuestion = (node: ts.Node) => {
+    for (let n = node; n.parent; n = n.parent)
+      if (
+        ts.isCallExpression(n.parent) &&
+        n.parent.expression !== n &&
+        questionArgument(tree, n.parent, d) === 1
+      )
+        return true;
+    return false;
+  };
+  const own = tree.files.get(d.home);
+  const declaredIn = (symbol: ts.Symbol | undefined) => symbol?.valueDeclaration?.getSourceFile();
+  const namesParam = (e: ts.Expression): boolean => {
+    let named = false;
+    walk(e, (n) => {
+      if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
+        named ||= d.params.some((p) => new RegExp(`[?&]${p}=`).test(n.text));
+    });
+    return named;
+  };
+  const isParam = (e: ts.Expression | undefined): boolean => {
+    if (!e) return false;
+    if (ts.isStringLiteralLike(e)) return d.params.includes(e.text);
+    const at = symbolOf(tree, e)?.valueDeclaration;
+    return Boolean(at && ts.isVariableDeclaration(at) && isParam(at.initializer));
+  };
+
+  for (const [file, source] of tree.files)
+    walk(source, (n) => {
+      if (ts.isIdentifier(n)) {
+        const parent = n.parent;
+        if (ts.isImportSpecifier(parent) || ts.isExportSpecifier(parent)) return;
+        const member = ts.isPropertyAccessExpression(parent) && parent.name === n;
+        const symbol = symbolOf(tree, member ? parent : n);
+        if (!symbol?.valueDeclaration) return;
+        const isDeclaration = (symbol.valueDeclaration as { name?: ts.Node }).name === n;
+        if (d.straight.includes(symbol.name) && declaredIn(symbol) === own) {
+          if (isDeclaration) found.add(symbol.name);
+          if (isDeclaration || file === d.home) return;
+          counts.straight += 1;
+          judge(n, n.text);
+        } else if (
+          d.mustAsk.includes(symbol.name) &&
+          ts.isSourceFile(topOf(symbol.valueDeclaration).parent)
+        ) {
+          if (isDeclaration) found.add(symbol.name);
+          if (isDeclaration) return;
+          counts.mustAsk += 1;
+          if (!inQuestion(n)) judge(n, n.text);
+        }
+        return;
+      }
+      if (file === d.home || !ts.isCallExpression(n)) return;
+      const callee = bare(n.expression);
+      if (!ts.isPropertyAccessExpression(callee)) return;
+      const [name, on] = [callee.name.text, textOf(callee.expression)];
+      const writes =
+        (/^(push|replace)State$/.test(name) && /(^|\.)history$/.test(on)) ||
+        (/^(push|replace)$/.test(name) && n.arguments[0] && namesParam(n.arguments[0])) ||
+        (/^(set|append|delete)$/.test(name) && isParam(n.arguments[0]));
+      if (!writes) return;
+      counts.address += 1;
+      judge(n, textOf(n));
+    });
+  for (const name of [...d.straight, ...d.mustAsk])
+    if (!found.has(name)) problems.push(`declared name is not there: ${name}`);
+  for (const r of unused) problems.push(`stale exemption: ${r.file} ${r.what}`);
+  return { counts, listed, problems };
+}
+
+function topOf(node: ts.Node): ts.Node {
+  let at = node;
+  while (at.parent && !ts.isSourceFile(at.parent)) at = at.parent;
+  return at;
+}
