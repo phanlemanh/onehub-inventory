@@ -1,0 +1,144 @@
+// The seven doors of a person on the inbox (row ZL-2): what each asks the permission table, and what it refuses before a
+// query. What they do to the rows is measured on a database: tests/db/hop-thu-api.db.test.ts.
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { createInboxHandlers, type InboxHandlers } from "./inbox-http";
+
+const ID = "22222222-2222-4222-8222-222222222222";
+const request = (method: string, body?: unknown) =>
+  new Request("http://localhost/api/v1/messaging/inbox", {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+const MESSAGE = { requestId: ID, text: "Chào anh" };
+const DOORS: [string, string, (h: InboxHandlers) => Promise<Response>][] = [
+  ["list", "viewConversations", (h) => h.list(request("GET"))],
+  ["open", "viewConversations", (h) => h.open(request("GET"), ID)],
+  ["send", "sendMessage", (h) => h.send(request("POST", MESSAGE), ID)],
+  ["note", "addInternalNote", (h) => h.note(request("POST", MESSAGE), ID)],
+  [
+    "mark",
+    "changeConversationStatus",
+    (h) => h.mark(request("PATCH", { status: "done", seenSeq: 1 }), ID),
+  ],
+  [
+    "find",
+    "findOwnerOnZalo",
+    (h) => h.find(request("POST", { requestId: ID, contactId: ID, phone: 0 })),
+  ],
+  ["task", "findOwnerOnZalo", (h) => h.task(request("GET"), ID)],
+];
+function harness(door: unknown, withCompany = vi.fn()) {
+  const asked = vi.fn(async () => door as never);
+  return { h: createInboxHandlers({ door: asked, withCompany }), asked, withCompany };
+}
+const OPEN = { pool: {}, ctx: { userId: "u", companyId: "c" }, scope: "own" };
+
+afterEach(() => vi.restoreAllMocks());
+
+describe.each(DOORS)("%s", (_name, action, call) => {
+  it.each([
+    ["forbidden", 403],
+    ["unauthenticated", 401],
+    ["server-error", 500],
+  ])("a door that answers %s: %i, and no query", async (refusal, status) => {
+    const { h, asked, withCompany } = harness(refusal);
+    const res = await call(h);
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ error: refusal });
+    expect(asked).toHaveBeenCalledExactlyOnceWith(expect.any(Request), action);
+    expect(withCompany).not.toHaveBeenCalled();
+  });
+
+  it("a failure answers 500 and logs its code alone; the answer is never cached", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failing = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error("[Tên] row"), { code: "XX000" }));
+    expect((await call(harness(OPEN, failing).h)).status).toBe(500);
+    expect(JSON.stringify(log.mock.calls)).toContain("XX000");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("[Tên] row");
+    const good = await call(harness(OPEN, vi.fn().mockResolvedValue({ ok: true })).h);
+    expect(good.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+const BAD_TEXT: [string, unknown][] = [
+  ["nothing", undefined],
+  ["no text", { requestId: ID }],
+  ["no request id", { text: "Chào" }],
+  ["an empty text", { requestId: ID, text: "" }],
+  ["spaces and new lines", { requestId: ID, text: " \n\t " }],
+  ["2 001 characters", { requestId: ID, text: "a".repeat(2_001) }],
+  ["a character the database cannot keep", { requestId: ID, text: "a\u0000b" }],
+  ["another receiver", { ...MESSAGE, to: "x" }],
+  ["a list of receivers", { ...MESSAGE, recipients: ["x", "y"] }],
+  ["a group", { ...MESSAGE, groupId: "g" }],
+];
+describe.each(["send", "note"] as const)("%s refuses with 400", (door) => {
+  it.each(BAD_TEXT)("%s", async (_name, body) => {
+    const { h, withCompany } = harness(OPEN);
+    expect((await h[door](request("POST", body), ID)).status).toBe(400);
+    expect(withCompany).not.toHaveBeenCalled();
+  });
+  it("and takes 2 000 characters", async () => {
+    const { h, withCompany } = harness(OPEN, vi.fn().mockResolvedValue({}));
+    const body = { requestId: ID, text: "a".repeat(2_000) };
+    expect((await h[door](request("POST", body), ID)).status).toBe(200);
+    expect(withCompany).toHaveBeenCalledOnce();
+  });
+});
+
+it.each([
+  ["a list of contacts", { requestId: ID, contactId: [ID], phone: 0 }],
+  ["a number instead of its place", { requestId: ID, contactId: ID, phone: "0900000001" }],
+  ["a place before the first", { requestId: ID, contactId: ID, phone: -1 }],
+  ["a card nobody asked for", { requestId: ID, contactId: ID, phone: 0, card: true }],
+])("find with %s: 400", async (_name, body) => {
+  const { h, withCompany } = harness(OPEN);
+  expect((await h.find(request("POST", body))).status).toBe(400);
+  expect(withCompany).not.toHaveBeenCalled();
+});
+
+it.each([
+  {},
+  { status: "closed", seenSeq: 1 },
+  { status: "done" },
+  { status: "done", seenSeq: -1 },
+])("mark with %j: 400", async (body) => {
+  const { h, withCompany } = harness(OPEN);
+  expect((await h.mark(request("PATCH", body), ID)).status).toBe(400);
+  expect(withCompany).not.toHaveBeenCalled();
+});
+
+it("an address that is no id is not found, like any other unknown one", async () => {
+  const { h, withCompany } = harness(OPEN);
+  expect((await h.open(request("GET"), "0900000001")).status).toBe(404);
+  expect((await h.send(request("POST", MESSAGE), "x")).status).toBe(404);
+  expect((await h.note(request("POST", MESSAGE), "x")).status).toBe(404);
+  expect((await h.mark(request("PATCH", { status: "done", seenSeq: 1 }), "x")).status).toBe(404);
+  expect((await h.task(request("GET"), "x")).status).toBe(404);
+  const bad = new Request("http://localhost/x?conversation=1&before=no");
+  expect((await h.open(bad, ID)).status).toBe(400);
+  expect(withCompany).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["conflict", 409],
+  ["not-found", 404],
+  ["forbidden", 403],
+])("a store that answers %s: %i", async (problem, status) => {
+  const { h } = harness(OPEN, vi.fn().mockResolvedValue(problem));
+  const res = await h.send(request("POST", MESSAGE), ID);
+  expect(res.status).toBe(status);
+  expect(await res.json()).toEqual({ error: problem });
+});
+
+it("a message a rule of the conversation refuses: 409, and which rule", async () => {
+  const { h } = harness(OPEN, vi.fn().mockResolvedValue({ refused: "number-changed" }));
+  const res = await h.send(request("POST", MESSAGE), ID);
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "conflict", why: "number-changed" });
+});

@@ -300,7 +300,21 @@ insert into luat_thu_hep values
   ('messaging_channel_codes', 'messaging_channel_codes_insert_by_permission',
    '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) AND ((requested_by)::text = current_setting(''app.user_id''::text, true)))'),
   ('messaging_channel_codes', 'messaging_channel_codes_update_by_permission',
-   '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text))');
+   '((( SELECT app.allowed(''connectMessagingChannel''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''disconnectMessagingChannel''::text) AS allowed) = ''company''::text))'),
+  -- 072_hop_thu_zalo.sql (hàng ZL-2): a conversation is read, and marked done, by who keeps a unit of its owner; its entries
+  -- are read with it; the API role adds a note only, in the own name; a task is read by who placed it.
+  ('conversations', 'conversations_read_by_permission',
+   '((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''own''::text) AND (contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))'),
+  ('conversations', 'conversations_update_by_permission',
+   '((( SELECT app.allowed(''changeConversationStatus''::text) AS allowed) = ''own''::text) AND (contact_id IN ( SELECT app.my_owner_contacts() AS my_owner_contacts)))'),
+  ('conversation_entries', 'conversation_entries_read_by_permission',
+   '((( SELECT app.allowed(''viewConversations''::text) AS allowed) = ''own''::text) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('conversation_entries', 'conversation_entries_insert_by_permission',
+   '((( SELECT app.allowed(''addInternalNote''::text) AS allowed) = ''own''::text) AND (kind = ''note''::text) AND ((author_user_id)::text = current_setting(''app.user_id''::text, true)) AND (conversation_id IN ( SELECT c.id
+   FROM conversations c)))'),
+  ('messaging_tasks', 'messaging_tasks_read_own',
+   '((requested_by)::text = current_setting(''app.user_id''::text, true))');
 
 create function pg_temp.dung_dang(bang name, luat name, lenh text, bieu_thuc text, cot text,
                                   kieu text default 'PERMISSIVE') returns boolean
@@ -765,8 +779,9 @@ end $$;
 --     Gate 1.5, lock and handover) and row 18b (sua-go-xoa-du-lieu#d-20261213T205504Z-37 scope gate,
 --     #d-20261213T220258Z-42 Gate 1.5: erasing a contact's name and number, removing a listing) and row 18c
 --     (go-thanh-vien#d-20261217T115247Z-24, Gate 1.5: removing a member). Row ZL-1 is the second exception, for the messaging
---     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093). A further function needs the owner's
---     word first.
+--     service (noi-zalo-cua-san#d-20261222T034708Z-34, Gate 1.5; decision 0093), and row ZL-2 widens it to the inbox
+--     (hop-thu-doc-va-tra-loi#d-20261224T044759Z-29, Gate 1.5; decision 0101). A further function needs the owner's word
+--     first.
 create temp table ham_cho_phep (lich text not null, chu name not null, duyet text not null);
 insert into ham_cho_phep values
   ('app.login_request_code', 'quy_hang_identity', 'dang-nhap-ma-email#d-20261111T052230Z-14'),
@@ -832,11 +847,20 @@ insert into ham_cho_phep values
   ('app.claim_listing', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
   ('app.change_list_agent', 'quy_hang_identity', 'nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22'),
   -- 064_zalo_cua_san.sql (hàng ZL-1): the messaging service, no person and no company, says how its connections are and asks
-  -- what to do. They run as quy_hang_messaging, which reads and changes the two messaging tables and nothing else; the
+  -- what to do. They run as quy_hang_messaging, which reads and changes the messaging tables and nothing else; the
   -- company comes from the row; a signed-in session is refused (the owner approved the plan that names them at Gate 1.5,
   -- 2026-12-22). Case 52 holds them.
   ('app.messaging_service_report', 'quy_hang_messaging', 'noi-zalo-cua-san#d-20261222T034708Z-34'),
-  ('app.messaging_service_work', 'quy_hang_messaging', 'noi-zalo-cua-san#d-20261222T034708Z-34');
+  ('app.messaging_service_work', 'quy_hang_messaging', 'noi-zalo-cua-san#d-20261222T034708Z-34'),
+  -- 072_hop_thu_zalo.sql (hàng ZL-2): a person of the session places one task for one person, reads how it ended, links what
+  -- was found to a contact, and reads how the connection is; the conversations follow a contact that is merged or erased.
+  -- Company and person from the session (the owner approved the plan that names them at Gate 1.5, 2026-12-24). The case
+  -- hop-thu-theo-san holds them.
+  ('app.messaging_place_task', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
+  ('app.messaging_read_task', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
+  ('app.messaging_state', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
+  ('app.messaging_link_found', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29'),
+  ('app.messaging_follow_contact', 'quy_hang_messaging', 'hop-thu-doc-va-tra-loi#d-20261224T044759Z-29');
 do $$
 declare r record; k int := 0;
 begin
@@ -3459,7 +3483,7 @@ rollback;
 -- 52. The brokerage's messaging channel (row ZL-1, hồ sơ noi-zalo-cua-san, AC-7; migration 064): A's channel and its scan show
 --     to A's admin and to nobody else; B's admin neither adds a channel or a scan in A's name nor changes A's; the API role
 --     deletes neither and writes no connection of its own. The role of the service's two functions touches these two tables
---     only, and both functions refuse a signed-in person.
+--     and the three of the inbox (row ZL-2) only, and both functions refuse a signed-in person.
 begin;
 select pg_temp.dung_hai_san();
 select pg_temp.them_quan_tri_a();
@@ -3541,10 +3565,102 @@ begin
    where n.nspname in ('public', 'app', 'identity') and c.relkind in ('r', 'p', 'v', 'm', 'f')
      and (has_table_privilege('quy_hang_messaging', c.oid, q)
           or (q <> 'DELETE' and has_any_column_privilege('quy_hang_messaging', c.oid, q)));
-  if quyen is distinct from 'messaging_channel_codes SELECT, messaging_channel_codes UPDATE, '
-                            'messaging_channels SELECT, messaging_channels UPDATE' then
+  if quyen is distinct from 'conversation_entries DELETE, conversation_entries INSERT, conversation_entries SELECT, '
+                            'conversation_entries UPDATE, conversations DELETE, conversations INSERT, conversations SELECT, '
+                            'conversations UPDATE, messaging_channel_codes SELECT, messaging_channel_codes UPDATE, '
+                            'messaging_channels SELECT, messaging_channels UPDATE, messaging_tasks DELETE, '
+                            'messaging_tasks INSERT, messaging_tasks SELECT, messaging_tasks UPDATE' then
     raise exception 'HỎNG zalo-theo-san: vai của dịch vụ có quyền %', quyen;
   end if;
-  raise notice 'ok zalo-theo-san — chỉ Quản trị sàn A thấy và ngắt, dịch vụ chỉ chạm hai bảng của nó';
+  raise notice 'ok zalo-theo-san — chỉ Quản trị sàn A thấy và ngắt, dịch vụ chỉ chạm năm bảng của nó';
+end $$;
+rollback;
+
+-- 52b. The inbox (row ZL-2, hồ sơ hop-thu-doc-va-tra-loi, AC-1 to AC-3; migration 072): A's conversation, its entries and its task
+--     show to A's list agent who keeps a unit of the owner and to nobody of B, who keeps a unit of an owner of B; B neither
+--     writes a note in A's conversation nor marks it done, nor places, reads or links a task of A; no task of B points at an
+--     entry of A, whoever writes it. Positive control: A's list agent reads, notes and marks.
+begin;
+select pg_temp.dung_hai_san();
+insert into identity.users (id, email, name) values
+  ('00000000-0000-4000-8000-0000000000a2', 'dau-chu-a@example.test', '[Tên]'), ('00000000-0000-4000-8000-0000000000b2', 'dau-chu-b@example.test', '[Tên]');
+insert into company_members (company_id, user_id, name, roles) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000a2', '[Tên]', '{ListAgent}'), ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b2', '[Tên]', '{ListAgent}');
+insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-00000000000a', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000a2', '[Tên]'),
+  ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-00000000000b', 'Incomplete', 3000000000, '00000000-0000-4000-8000-0000000000b2', '[Tên]');
+insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by) values
+  ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-00000000000b', '[Tên]', '{Seller}', '0900000001', '0900000001', '00000000-0000-4000-8000-0000000000b2');
+insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
+  ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
+  ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000b2');
+insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,
+                                service_seen_at) values
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now(), 'x', 0, now(), '{send-text,find-user}', now()),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b', 'connected', '00000000-0000-4000-8000-0000000000b1', now(), 'x', 0, now(), '{send-text,find-user}', now());
+insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1);
+insert into conversation_entries (id, company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id)
+  values ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'out', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'Chào', 'sending', gen_random_uuid());
+insert into messaging_tasks (id, company_id, channel_id, account, kind, requested_by, request_id, contact_id, phone, zalo_user,
+                             state, ended_at, found) values
+  ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'find-user', '00000000-0000-4000-8000-0000000000a2', gen_random_uuid(), '00000000-0000-4000-8000-0000000000d1', '0900000001', 'u',
+   'done', now(), true);
+-- The keys between the tables carry the company: even the owner of the tables cannot cross them.
+do $$
+begin
+  perform pg_temp.phai_loi('hop-thu-theo-san',
+    'insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, entry_id) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000f2'', ''x'', ''send-text'', ''00000000-0000-4000-8000-0000000000b2'', gen_random_uuid(), ''00000000-0000-4000-8000-0000000000e2'')', 'messaging_tasks_entry');
+  perform pg_temp.phai_loi('hop-thu-theo-san',
+    'insert into conversation_entries (company_id, conversation_id, kind, text, message_ref) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000e1'', ''in'', ''x'', ''x'')', 'conversation_entries_conversation');
+  perform pg_temp.phai_loi('hop-thu-theo-san',
+    'insert into conversations (company_id, channel_id, account, zalo_user) values '
+    '(''00000000-0000-4000-8000-00000000000b'', ''00000000-0000-4000-8000-0000000000f1'', ''x'', ''v'')', 'conversations_channel');
+end $$;
+set local role quy_hang_app;
+do $$
+declare dong int; ra jsonb; lien text;
+begin
+  -- B first, so a table left without its row rule is named here.
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000b2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000b', true);
+  select (select count(*) from conversations) + (select count(*) from conversation_entries) into dong;
+  if dong <> 0 then raise exception 'HỎNG hop-thu-theo-san: sàn B thấy % dòng của A', dong; end if;
+  perform pg_temp.phai_loi('hop-thu-theo-san', 'select 1 from messaging_tasks', 'permission denied');
+  update conversations set status = 'done';
+  get diagnostics dong = row_count;
+  if dong <> 0 then raise exception 'HỎNG hop-thu-theo-san: sàn B đổi % cuộc của A', dong; end if;
+  foreach lien in array array['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b'] loop
+    perform pg_temp.phai_loi('hop-thu-theo-san',
+      format('insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id) values '
+             '(%L, ''00000000-0000-4000-8000-0000000000e1'', ''note'', ''00000000-0000-4000-8000-0000000000b2'', ''[Tên]'', ''x'', gen_random_uuid())', lien), 'row-level security');
+  end loop;
+  ra := app.messaging_place_task('{"kind": "send-text", "conversationId": "00000000-0000-4000-8000-0000000000e1", "text": "x", "author": "[Tên]", "requestId": "00000000-0000-4000-8000-0000000000e9"}');
+  if ra ->> 'why' is distinct from 'not-allowed' then raise exception 'HỎNG hop-thu-theo-san: sàn B gửi vào cuộc của A — %', ra; end if;
+  ra := app.messaging_place_task('{"kind": "find-user", "contactId": "00000000-0000-4000-8000-0000000000d1", "phone": "0900000001", "requestId": "00000000-0000-4000-8000-0000000000e8"}');
+  if ra ->> 'why' is distinct from 'not-allowed' then raise exception 'HỎNG hop-thu-theo-san: sàn B tìm liên hệ của A — %', ra; end if;
+  if app.messaging_read_task('00000000-0000-4000-8000-0000000000e3') is not null then raise exception 'HỎNG hop-thu-theo-san: sàn B đọc việc của A'; end if;
+  if app.messaging_link_found('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000d2') <> 'not-found' then
+    raise exception 'HỎNG hop-thu-theo-san: sàn B gắn việc của A';
+  end if;
+  perform set_config('app.company_id', '', true);
+  select (select count(*) from conversations) + (select count(*) from conversation_entries) into dong;
+  if dong <> 0 then raise exception 'HỎNG hop-thu-theo-san: phiên chưa chọn sàn thấy % dòng', dong; end if;
+  if app.messaging_state() is not null then raise exception 'HỎNG hop-thu-theo-san: phiên chưa chọn sàn đọc được kết nối'; end if;
+
+  perform set_config('app.user_id', '00000000-0000-4000-8000-0000000000a2', true);
+  perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
+  select (select count(*) from conversations) + (select count(*) from conversation_entries) into dong;
+  if dong <> 2 then raise exception 'HỎNG hop-thu-theo-san: đối chứng — Đầu chủ sàn A thấy % dòng', dong; end if;
+  insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+    values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'x', gen_random_uuid());
+  update conversations set status = 'done';
+  get diagnostics dong = row_count;
+  if dong <> 1 then raise exception 'HỎNG hop-thu-theo-san: đối chứng — Đầu chủ sàn A đổi % cuộc', dong; end if;
+  if app.messaging_read_task('00000000-0000-4000-8000-0000000000e3') is null then raise exception 'HỎNG hop-thu-theo-san: đối chứng — không đọc được việc của mình'; end if;
+  raise notice 'ok hop-thu-theo-san — chỉ Đầu chủ giữ căn của sàn A đọc, ghi chú và gửi được';
 end $$;
 rollback;

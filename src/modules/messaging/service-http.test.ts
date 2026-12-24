@@ -93,12 +93,50 @@ describe("the call", () => {
     const { handler, query, contexts } = harness();
     const res = await handler(request(`Bearer ${KEY}`));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ accepted: [], channels: [], attempts: [] });
+    expect(await res.json()).toEqual({
+      accepted: [],
+      channels: [],
+      attempts: [],
+      accepts: "tasks-1",
+    });
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(contexts).toEqual([{ userId: "", companyId: null }]);
     expect(query.mock.calls.map(([, values]) => values)).toEqual([
       [BODY.instance, JSON.stringify({ channels: [], attempts: [] })],
       [BODY.instance, JSON.stringify(BODY.holds)],
+    ]);
+  });
+
+  it("hands tasks and messages on, and answers with all that is over", async () => {
+    const RUN = "22222222-2222-4222-8222-222222222222";
+    const answers = [
+      { accepted: [], settled: ["a"], received: ["m1"] },
+      { channels: [], attempts: [], offers: [], granted: [], settled: ["b"], busy: true },
+    ];
+    const { handler, query } = harness(KEY, () => answers.shift());
+    const said = {
+      run: RUN,
+      accounts: [],
+      can: ["send-text"],
+      claims: [RUN],
+      results: [{ taskId: RUN, outcome: "unclear" }],
+    };
+    const res = await handler(request(`Bearer ${KEY}`, { ...BODY, ...said }));
+    expect(await res.json()).toEqual({
+      accepted: [],
+      channels: [],
+      attempts: [],
+      accepts: "tasks-1",
+      offers: [],
+      granted: [],
+      settled: ["a", "b"],
+      received: ["m1"],
+      busy: true,
+    });
+    const { run, accounts, can, claims, results } = said;
+    expect(query.mock.calls.map(([, values]) => JSON.parse(values![1] as string))).toEqual([
+      { channels: [], attempts: [], run, accounts, can, results },
+      { holds: BODY.holds, run, can, claims },
     ]);
   });
 

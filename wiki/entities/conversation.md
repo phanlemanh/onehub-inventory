@@ -1,0 +1,58 @@
+---
+type: entity
+title: Conversation (Cuộc trò chuyện)
+links:
+  [
+    ontology/entities/Conversation.yaml,
+    ontology/entities/ConversationEntry.yaml,
+    ontology/entities/MessagingTask.yaml,
+    wiki/decisions/0101-hop-thu-zalo.md,
+    wiki/entities/messaging-channel.md,
+  ]
+sources:
+  [
+    "_acceptance/hop-thu-doc-va-tra-loi/contract.md",
+    "_acceptance/hop-thu-doc-va-tra-loi/design.md",
+    "_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md",
+  ]
+summary: tin chủ nhà nhắn tới Zalo của sàn, câu trả lời người của sàn bấm gửi, ghi chú nội bộ, và việc nhờ dịch vụ Zalo làm
+---
+
+# Conversation (Cuộc trò chuyện)
+
+## Definition
+
+Mọi tin một người trên Zalo và số Zalo của sàn nhắn cho nhau từ ngày nối. Ba khái niệm đi cùng nhau:
+
+- **Cuộc trò chuyện** (`Conversation`): một người, trên một tài khoản Zalo của sàn. Gắn với một liên hệ khi đã nhận ra người ấy.
+- **Tin trò chuyện** (`ConversationEntry`): tin tới, tin đi, hay ghi chú nội bộ.
+- **Việc nhắn tin** (`MessagingTask`): gửi một tin, tra một số, đọc hồ sơ một người. Không hiện trên màn.
+
+Cuộc trò chuyện là của sàn, không của người nào. Riêng của ta; RESO không có khái niệm này. Khác `MessagingChannel`, là kết nối
+và không giữ tin.
+
+## Rules
+
+- Đầu chủ thấy cuộc của chủ nhà khi đang giữ ít nhất một căn của người ấy. Bàn giao căn thì cuộc đi theo, cả lịch sử và ghi chú.
+- Mỗi tin đi là một lần bấm của một người, tới một người (SP-3). Bấm một lần mà gọi hai lần vẫn là một tin.
+- Ghi chú không có đường ra ngoài: việc gửi trỏ tới ghi chú thì cơ sở dữ liệu từ chối.
+- «Đã chuyển» là Zalo đã nhận. «Chưa đi» là chắc chắn chưa đi. Còn lại là «Chưa rõ». Không tin nào tự gửi lại.
+- «Chờ trả lời» là cuộc đang mở mà lời cuối đã tới nơi là của chủ nhà. Tin mới tự mở lại cuộc đã xong.
+- Người chưa nhận ra: không ai đọc được tin, Hộp thư chỉ nói là có; quá 30 ngày thì xoá.
+- Gộp liên hệ thì cuộc theo liên hệ được giữ. Xoá dữ liệu cá nhân thì cuộc, tin, ghi chú và việc đang chờ mất cùng lúc.
+- Số điện thoại của một lần tra không ai đọc được sau 15 phút. Không giữ tên hay ảnh Zalo của chủ nhà.
+
+## Where in the code
+
+- Ba bảng, luật theo dòng và các hàm: `db/migrations/072_hop_thu_zalo.sql`.
+- Giao thức với dịch vụ: `src/modules/messaging/service-protocol.ts`; phía dịch vụ: `services/zalo/src/task-table.ts`,
+  `services/zalo/src/message-queue.ts`.
+- Đọc, gửi, ghi chú, «Xong», tìm trên Zalo: `src/modules/messaging/conversation-store.ts`; đặt một việc cho hàng khác dùng:
+  `src/modules/messaging/tasks.ts`. Cửa: `src/app/api/v1/messaging/`.
+- Màn Hộp thư: `src/app/(app)/inbox/`, `src/modules/messaging/ui/inbox/`. Cảnh đi trọn đường với Zalo giả:
+  `tests/e2e-db/hop-thu-canh.ts`.
+- Chạy và xem dịch vụ: `docs/van-hanh/zalo.md`.
+
+## History
+
+- 2026-12-24: khai ở hàng ZL-2 (`hop-thu-doc-va-tra-loi`), quyết định 0101.

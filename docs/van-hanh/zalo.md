@@ -3,7 +3,8 @@
 Dịch vụ giữ kết nối Zalo của từng sàn và báo trạng thái về sản phẩm
 ([quyết định 0093](../../wiki/decisions/0093-zalo-cua-san.md)). Nó chạy trên một máy bật suốt ngày đêm; trong đợt chạy thử
 là Mac mini. Khi mở cho nhiều sàn, máy chạy dịch vụ nằm ở Việt Nam. Dịch vụ chỉ gọi ra ngoài, không mở cổng nào, không có
-chuỗi nối cơ sở dữ liệu và không có lệnh gửi tin.
+chuỗi nối cơ sở dữ liệu. Nó đưa tin chủ nhà nhắn tới vào Hộp thư, và chỉ gửi một tin khi sản phẩm giao đúng một việc do một
+người bấm ([quyết định 0101](../../wiki/decisions/0101-hop-thu-zalo.md)); nó không tự gửi lại lần nào.
 
 Sổ này không ghi giá trị khoá, tên người dùng của máy hay địa chỉ mạng. Hai vai:
 
@@ -108,7 +109,18 @@ Mọi thứ của dịch vụ nằm trong một thư mục ngoài kho làm việ
 | Chạy lại    | `launchctl kickstart -k gui/$(id -u)/center.onehub.inventory.zalo`                                   |
 | Lấy bản mới | `git -C ~/zalo-san/kho pull --ff-only && npm ci --prefix ~/zalo-san/kho/services/zalo`, rồi chạy lại |
 
-Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, không cần quét mã.
+Dừng hay chạy lại không làm mất phiên: dịch vụ tự nối lại, không cần quét mã. Tin đang gửi dở lúc ấy hiện «Chưa rõ tin đã đi
+chưa» trong Hộp thư; người gửi xem Zalo của sàn trên điện thoại rồi tự quyết.
+
+### Bản có Hộp thư: sản phẩm trước, dịch vụ sau
+
+1. Đưa bản sản phẩm mới lên trước, theo cách đưa bản thường lệ. Dịch vụ cũ vẫn chạy được với sản phẩm mới.
+2. Trên máy chạy dịch vụ: **Lấy bản mới**, rồi **Chạy lại** (bảng trên).
+3. **Đạt khi:** nhật ký có `connected` rồi `caught-up`; mở Hộp thư không còn dòng báo mất kết nối.
+
+Giữa bước 1 và bước 2, màn «Zalo của sàn» vẫn ghi «Đã nối» nhưng Hộp thư báo Zalo của sàn mất kết nối và chưa gửi được: sản phẩm
+chưa biết dịch vụ cũ đang giữ số nào. Không mất gì; làm xong bước 2 là hết. Làm ngược thứ tự cũng không hỏng: dịch vụ mới đứng
+yên như bản cũ cho tới khi sản phẩm mới lên.
 
 ## Đổi khoá
 
@@ -161,6 +173,35 @@ kèm `code` khi có số:
 | `closed`  | Kết nối đóng ngay lúc đang mở, `code` là mã đóng                                   |
 | `timeout` | Quá 20 giây không có trả lời                                                       |
 | `other`   | Không thuộc các loại trên                                                          |
+
+Dòng `task-claimed`, `task-started`, `task-ended` là một việc đi từ lúc nhận tới lúc xong. `kind` nói loại: `send-text` là gửi một
+tin, `find-user` là «Tìm trên Zalo», `read-profile` là đọc số của người vừa nhắn. Zalo trả lời bằng một mã số lỗi thì dòng `task-ended`
+kèm `code`. Chỉ `task-started` mới nghĩa là Zalo đã được gọi.
+
+| Thấy gì trong Hộp thư                   | Nghĩa là                                                                      | Làm gì                                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| «Chưa đi: Zalo từ chối tin này.»        | Zalo trả lời không, bằng một mã đã biết chắc là không đi; hiện chưa có mã nào | Đọc `code` của `task-ended`; nhiều tin liền thì ngừng gửi, báo đội                                                   |
+| «Chưa rõ tin đã đi chưa.»               | Đã gọi Zalo mà không có trả lời đọc được, hoặc Zalo trả một mã số lỗi         | Xem Zalo của sàn trên điện thoại trước khi gửi lại; `task-ended` có `code` thì báo đội, nhiều tin liền thì ngừng gửi |
+| «Có tin từ người chưa nhận ra» đứng mãi | Người ấy chưa được nối với chủ nhà nào; giữ 30 ngày rồi xoá                   | Đầu chủ gõ tên chủ nhà rồi bấm «Tìm trên Zalo»                                                                       |
+| Dòng báo mất kết nối, có thể thiếu tin  | Đứt từ 60 giây trở lên trong 24 giờ qua                                       | Xem Zalo trên điện thoại trong khoảng giờ ấy                                                                         |
+
+## Lần thử thật của Hộp thư
+
+Chủ kho làm một lần, khoảng 10 phút, với hai điện thoại: một giữ số Zalo thử của sàn, một giữ số thứ hai đóng vai chủ nhà. Máy
+mở bài thử; chủ kho quét mã, nhắn từ điện thoại thứ hai và bấm «Gửi».
+
+Trình duyệt mở một thẻ hướng dẫn, nói từng việc phải làm. Số điện thoại thứ hai chỉ nằm trong lần thử và bị xoá khi xong. Nhật ký
+thử chỉ có tên bước, giờ, nguồn, thư viện và bản mã.
+
+Năm điều đọc từ mã thư viện, chưa đối chứng với Zalo thật. Thiết kế đã chọn nhánh an toàn cho từng điều:
+
+| Điều chưa biết                                           | Hộp thư đang làm                                                                          | Biết nhờ đâu                                                     | Kết quả |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------- |
+| Zalo có cho biết số của người vừa nhắn không             | Có thì tự nhận ra; không thì Đầu chủ bấm «Tìm trên Zalo»                                  | Lần thử: bước `matched-by-profile` hay `matched-by-search`       | chưa đo |
+| Nhắn người chưa là bạn có tới không                      | Zalo trả mã số thì nói «Chưa rõ», không gửi lại                                           | Lần thử, khi hai số chưa kết bạn                                 | chưa đo |
+| Nối lại thì Zalo có trả tin đã lỡ không                  | Vẫn nói «có thể thiếu tin» trong 24 giờ                                                   | Lần thử: bước `caught-up-yes` hay `caught-up-no`                 | chưa đo |
+| Tìm số không có Zalo hay chặn tìm thì trả gì             | Mọi trả lời không có người đều là «Số này không có Zalo, hoặc người ấy chặn tìm bằng số.» | Dòng `task-ended` loại `find-user` có `code` trong tuần chạy thử | chưa đo |
+| Mã người dùng có đổi khi sàn đổi sang số Zalo khác không | Coi là có đổi: đổi số thì mỗi chủ nhà là một cuộc mới                                     | Cần số Zalo thứ hai của sàn; lần thử này không trả lời được      | chưa đo |
 
 ## Lần thử thật đầu tiên
 

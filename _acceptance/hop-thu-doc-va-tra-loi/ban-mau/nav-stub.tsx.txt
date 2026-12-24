@@ -1,0 +1,11 @@
+import { useSyncExternalStore, type ComponentProps } from "react";
+let at = "/sent?place=cua-toi";
+const subs = new Set<() => void>();
+export const go = (href: string) => { at = href; subs.forEach((f) => f()); };
+const use = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => at);
+export const usePathname = () => new URL(use(), "http://x").pathname;
+export const useSearchParams = () => new URL(use(), "http://x").searchParams;
+export const useRouter = () => ({ push: go, replace: go, refresh() {}, back() {}, prefetch() {} });
+export default function Link({ href, onClick, prefetch: _p, replace: _r, scroll: _s, ...rest }: ComponentProps<"a"> & { prefetch?: unknown; replace?: unknown; scroll?: unknown }) {
+  return <a {...rest} href="#" onClick={(e) => { onClick?.(e); if (!e.defaultPrevented && href && href !== "#") go(String(href)); e.preventDefault(); }} />;
+}
