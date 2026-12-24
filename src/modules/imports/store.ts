@@ -1179,13 +1179,13 @@ async function placeUnits(
         onlyWithout: true,
         ...by,
       });
-      left.push(...now.left);
+      left.push(...(now.left ?? []));
     }
     if (made.length > 0 && "subdivisionKey" in place.project) {
       const key = place.project.subdivisionKey;
       if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));
       if (lowRise.get(key))
-        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);
+        left.push(...((await setUnitProject(c as never, made, place.project, by)).left ?? []));
     }
     const given = new Set([...without, ...made]);
     const standing = await standingIn(c, [...ids, ...made], place.project);
