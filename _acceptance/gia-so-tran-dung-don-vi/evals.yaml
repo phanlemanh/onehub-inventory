@@ -48,6 +48,7 @@ evals:
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E2
+    chay_rieng: true
     paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "tests/nap-tep*", "tests/nhap-tep*", "tests/nhap-excel*", "tests/fixtures/nhap-excel/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; (1) so bằng ảnh chụp: ma trận chạy ở commit gốc nhánh ghi thành tệp một lần, bài đọc lại và đòi mọi ô ngoài danh sách đổi giống hệt, in số ô đổi theo từng AC; (2) trọn bài nạp tệp đang có xanh và git diff không có dòng nào bị bỏ hay sửa trong các tệp bài cũ. Chiều đỏ: hạ hay nâng mốc 100 triệu, 500 triệu → 'cell changed outside the promise'; ghi dữ kiện ở cột không bị ảnh hưởng → bài đã ký của `nhap-tep-gia-tri` đỏ."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -63,6 +64,7 @@ evals:
     executor: test
     layer: backend-effect
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E4
+    chay_rieng: true
     paths: ["src/modules/imports/**", "src/app/api/v1/imports/**", "tests/db/gia-so-tran-dung-don-vi.db.test.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; nạp qua /api/v1/imports hai tệp dài hơn một lượt ghi, giá chào ghi nghìn đồng, giá chốt ghi triệu; đọc lại bằng vai chủ bảng, giá chào ở tin và giá chốt ở import_runs.kept. Tệp A viết nhất quán: 4.650.000 ra đúng 4650000000 ở lượt đầu và lượt cuối. Tệp B có đúng một số trần trên 100 triệu, chỉ ở lượt cuối: mọi ô dưới 1 tỷ ở lượt đầu trống giá. Ngay dưới ngưỡng nhiều lượt: tệp đúng 200 dòng ghi một lượt, không có lượt thứ hai, và tệp 201 dòng có lượt sau đúng một dòng; giá vẫn đúng bằng Xem trước. Chiều đỏ: trên tệp B, tính dữ kiện cột theo từng lượt → 'price differs from preview in batch 1'; trên tệp 200 dòng có ô được nhân, gửi cột đã ghim mà bỏ dữ kiện giá và không tính lại → 'price differs from preview in a one-batch file'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -94,3 +96,11 @@ evals:
     question: "Người nạp có đọc được ngay máy đã nhân 1.000 cho bao nhiêu ô, từ giá nào tới giá nào, và làm gì nếu sai không? Có thấy ô 4.650.000 thành 4,65 tỷ không? Ô đã nhân có khác ô đọc thường không, kể cả khi không phân biệt được màu? Ô «Cần người» có trông khác hai loại ấy không? Ở khổ 768, khổ nhỏ nhất mà màn này mở, chữ nào của ô giá hay dòng tổng bị cắt, hoặc trang có bị đẩy rộng không?"
     expected: "Hai ảnh ở _acceptance/gia-so-tran-dung-don-vi/evidence/; bốn câu đầu trả lời có, câu cuối trả lời không, chỉ được vào ảnh."
     evidence_required: [run_id, verifier, verified_at, screenshot, observed]
+
+  - id: E7
+    criterion: AC-9
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/luong-nhieu-buoc.md", "src/app/(app)/nhap-tep/**/*.tsx", "src/modules/imports/ui/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm luong-nhieu-buoc"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
