@@ -272,10 +272,10 @@ const saysUnits = async (page: Page, name: string, n: number): Promise<void> => 
  * What a row is linked to shows whole; on a phone the whole card does. The company's own name may give way in the grid: no
  * two are alike, and it reads whole on hover.
  */
-const linkedTo = (page: Page, name: string): Locator =>
-  projectRow(page, name).locator(
-    isPhone(page) ? "[data-slot=phone-card]" : "td[data-col-id='custom.catalog']",
-  );
+const linkedTo = (page: Page, name: string): Locator => {
+  const row = projectRow(page, name);
+  return isPhone(page) ? row : row.locator("td[data-col-id='custom.catalog']");
+};
 const linkWhole = async (page: Page, name: string): Promise<void> =>
   expect(await unreadable(linkedTo(page, name)), "what a project is linked to is cut").toEqual([]);
 const press = (page: Page, verb: string, name: string): Locator =>
@@ -456,10 +456,14 @@ async function readApartEverywhere(
   );
   expect(statuses).toEqual(mine.map(() => 200));
   await openPart(page);
+  // At 768 the columns that stand still leave the others 85 px, so a person reads this grid on the whole screen.
+  const sheet = page.locator('[data-slot="full-screen-toggle"]').filter({ visible: true });
+  if (size.width === 768) await sheet.click();
   for (const { own, reads } of mine) {
     await expect(linkedTo(page, own)).toContainText(reads);
     await linkWhole(page, own);
   }
+  if (size.width === 768) await sheet.click();
 
   // Both dialogs, and what a link says once it is saved.
   await press(page, LINK_COPY.link.open, longOwn).click();
@@ -496,8 +500,8 @@ async function readApartEverywhere(
   await startByHand(page, code(3), null);
   const inDraft = draftPanel(page).locator(`[data-field="${PROJECT_FIELD}"]`);
   await pairsReadApart(page, inDraft.getByRole("combobox"), length);
-  // The import screen: the field stands in the block that says what the file is about.
-  await pairsReadApart(page, await importProject(page, code(4)), length);
+  // The import screen: the field stands in the block that says what the file is about. A phone opens no file.
+  if (!isPhone(page)) await pairsReadApart(page, await importProject(page, code(4)), length);
   await context.close();
 }
 

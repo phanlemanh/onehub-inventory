@@ -57,8 +57,8 @@ const ofCompany = (id: string, name = OWN) => ({
 });
 const ofCatalog = { project: { choice: { subdivisionKey: "mau-song" }, name: SONG } };
 
-/** What a person picked on the import screen: the waiting unit a code means, by the folded code. */
-type Picked = { units?: Record<string, { pendingUnitId: string }> };
+/** What a person answered on the import screen: this code is the unit that waits under it, by the folded code. */
+type Picked = { units?: Record<string, { pending: true }> };
 
 /** The import screen of one person: each step answers as the door does, and a refused step fails the case. */
 function importer(w: World, who: Person = "LA", company = w.A) {
@@ -647,15 +647,15 @@ export function importCases(open: () => Promise<World>): void {
         await link(w, own, "mau-song");
         await unlink(w, own);
       }
-      const { rows } = await w.db.owner.query<{ id: string }>(
+      await w.db.owner.query(
         `insert into company_pending_units (company_id, raw_code, subdivision_key, project_source)
-         values ($1, 'LK01-01', 'mau-song', 'File') returning id::text`,
+         values ($1, 'LK01-01', 'mau-song', 'File')`,
         [w.A],
       );
       const run = await importer(w).apply(
         tableOf("LK01-01", "LK01-02"),
         about(2, ofCompany(own, SONG)),
-        { units: { [fold("LK01-01")]: { pendingUnitId: rows[0]!.id } } },
+        { units: { [fold("LK01-01")]: { pending: true } } },
       );
       const said = await w.db.owner.query<{ code: string }>(
         `select distinct u.raw_code as code
