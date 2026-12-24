@@ -48,5 +48,39 @@ riêng. Nền là `f4a51b376`, chưa có hàng này. Hai đường cuối chỉ 
 Gốc chung: căn được khớp trước khi dòng của nó có tin, nên phép kiểm «đang có tin» không thấy dòng ấy. Nay căn đã hứa chỉ được khớp
 sau khi dòng của nó ghi xong, và đọc tệp không lấy căn đã hứa cho dòng khác.
 
+## Năm cửa ngoài lần nạp, đo chen giữa hai lô
+
+Đo ngày 24/12 trên Mini M6-01, tệp 201 dòng có một nhà ghi bằng hai mã. «Khớp»: người dùng làm khớp căn thứ hai sau khi lô đầu đã lấy
+nhà ấy. «Lấy»: người dùng khớp căn thứ hai vào nhà ấy trước khi dòng của mã kia được ghi. Mỗi ô là số tin có trên 201 tin đã hứa.
+
+| Cửa | Cảnh | Nhánh chính `c7b63049f` | Nền `f4a51b376` | Hàng này, `a31396589` |
+| --- | --- | --- | --- | --- |
+| Gán dự án | khớp | 201 | 201 | 201 (Quản trị sàn: **200**) |
+| Hoàn tác lần nạp khác | khớp | 201 | 201 | 201 |
+| Nối dự án (hàng DT-11) | khớp | chưa có cửa này | 201 | 201 |
+| Bấm «Khớp với danh mục» | khớp | **200** | **200** | **200** |
+| Nạp danh mục | khớp | **200** | **200** | **200** |
+| Cả năm cửa | lấy | **200** (nối: chưa có) | **200** | **200** |
+
+Cột nhánh chính và nền đo lúc 12:55, cột hàng này lúc 13:30. Gán dự án và hoàn tác ở cảnh «khớp» từng còn 200 vì chính hàng này
+(`dde84e361` và các bản trước nó). Nay căn mà một lần nạp đang mở còn dòng thì chờ dòng ấy khi nhà đang có tin, còn trống thì khớp
+ngay. Quản trị sàn được gán dự án (046) nhưng không được xem các lần nạp (015), nên máy không biết căn ấy đã được hứa.
+
+## Quét cảnh ngẫu nhiên
+
+1.244 cảnh, cùng hạt giống trên hai cây, 13:35 ngày 24/12: trạng thái hai mã trước khi nạp, cách chia dòng, lúc nhà vào danh mục, việc
+chen giữa hai lô, và hoàn tác ở cuối. Lô rút còn hai dòng để chạy nhanh. Nền là `d2c1fa9f4`.
+
+| Nền | `a31396589` | Số cảnh |
+| --- | --- | --- |
+| đủ | đủ | 852 |
+| thiếu | đủ | 96 |
+| thiếu | thiếu | 296 |
+| đủ | thiếu | 0 |
+
+296 cảnh thiếu ở cả hai cây, tách theo cách dựng cảnh, chưa mở dữ liệu từng cảnh: 234 một tệp khác cũng chào nhà ấy, 34 chính tệp ấy
+chào một nhà hai lần, 16 nhà ấy đã có tin mở từ trước, 12 một tệp khác chào nhà ấy rồi được hoàn tác. Không cảnh nào có đúng một lời
+chào cho nhà ấy. Bộ quét là dụng cụ dò, không phải phép đo của hợp đồng; các cảnh nó tìm ra là ca của E3.
+
 Còn lại, có sẵn trên nhánh chính và không do hàng này: giữa lúc xem trước và lúc ghi, người khác tự đăng tin lên đúng căn ấy, hay bấm nút
 làm căn khác khớp vào nó, thì dòng bị bỏ và màn kết không nói.
