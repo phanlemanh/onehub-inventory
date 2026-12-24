@@ -175,7 +175,7 @@
     },
     {
       "ten": "Các hạng mục còn lại: Zalo, cụm máy, bảng hàng và nền, rồi lên bản thử và cập nhật bản chính thức",
-      "ngay": "2026-12-27",
+      "ngay": "2026-12-31",
       "loai": "phat-hanh",
       "hang": [
         "3i",
@@ -2699,7 +2699,7 @@
         "ontology/glossary/ConversationViewer.md",
         "ontology/glossary/NumberLookup.md"
       ],
-      "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4"
+      "ghi_chu": "Chạm các lớp khó đảo: quyền, migration, và việc xoá tin của người lạ sau 30 ngày. Chủ kho cho viết chồng ngày 24/12/2026: viết mã được trên nhánh của hàng trước trong lúc hàng ấy còn đang chấm; chỉ chấm và đẩy sau khi hàng trước đã vào main. Hàng gộp sau ZL-4"
     },
     {
       "ma": "ZL-4",
@@ -2791,7 +2791,7 @@
         "wiki/decisions/0104-nhan-tu-hom-nay.md",
         "wiki/entities/conversation.md"
       ],
-      "ghi_chu": "Theo kế hoạch chủ kho duyệt ngày 24/12/2026: phần luật có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; phần cơ sở dữ liệu và màn bắt đầu khi ZL-3 đã vào main, và hàng gộp sau ZL-3"
+      "ghi_chu": "Chủ kho cho viết chồng ngày 24/12/2026: viết mã được trên nhánh của hàng trước trong lúc hàng ấy còn đang chấm; chỉ chấm và đẩy sau khi hàng trước đã vào main. Hàng gộp sau ZL-3"
     },
     {
       "ma": "ZL-6",
