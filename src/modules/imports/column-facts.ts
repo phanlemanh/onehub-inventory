@@ -250,7 +250,8 @@ function priceFacts(
   column: ColumnMatch,
   cells: readonly string[],
   answers: readonly string[],
-  file?: FilePriceUnit,
+  file: FilePriceUnit | undefined,
+  isOnlyPrice: boolean,
 ): ColumnFacts {
   const said = unitFor(column, file);
   const { sure, unit } = readPriceHeader(column.header);
@@ -262,7 +263,7 @@ function priceFacts(
   const doubt = priceDoubtOf(column.header, {
     hasFullPrice: cells.some((c) => isPastThousands(bareInFull(c) ?? 0)),
     readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million",
-    isUnsettled: file === undefined,
+    isUnsettled: file === undefined && isOnlyPrice,
     person: said?.guessed === false ? said.unit : undefined,
   });
   const undoubted: PriceReading = {
@@ -365,6 +366,9 @@ export function withFacts(
   },
   isError: (raw: string) => boolean,
 ): ColumnMatch[] {
+  const isPrice = (c: ColumnMatch) =>
+    c.target && c.mark !== "block" && holds(c.target, ctx.layer) === "price";
+  const isOnlyPrice = columns.filter(isPrice).length < 2;
   return columns.map((c) => {
     if (!c.target || c.mark === "block") return c;
     const all = rows.map((r) => {
@@ -378,7 +382,7 @@ export function withFacts(
     const answers = Object.entries(ctx.values)
       .filter(([key]) => key.startsWith(`${c.index}|`))
       .map(([, v]) => v.value ?? "");
-    if (kind === "price") facts = priceFacts(c, cells, answers, ctx.priceAs);
+    if (kind === "price") facts = priceFacts(c, cells, answers, ctx.priceAs, isOnlyPrice);
     else if ("standard" in c.target && ONE_SPELLING_FIELDS.has(c.target.standard)) {
       const spellingOf = spellingsOf(split.reads.filter((raw) => raw.trim() !== ""));
       if (Object.keys(spellingOf).length > 0) facts = { spellingOf };

@@ -440,8 +440,9 @@ export function readPriceHeader(header: string): PriceHeader {
  * What the bare numbers of a price column may not be (laws 0 to 5 of the design of row gia-so-tran-dung-don-vi), the first
  * law that holds. A person's unit for the file stands over the header, but never makes the price of one square metre the
  * price of the home. `hasFullPrice`: a bare number of the column is written in full, so the others are not in thousands.
- * `readsOtherUnit`: the column is read in billions or millions now, whoever said so. `isUnsettled`: nothing of the file's
- * unit was settled, by a person or by the machine; a small number is then asked with the reason it always was.
+ * `readsOtherUnit`: the column is read in billions or millions now, whoever said so. `isUnsettled`: the only price column of
+ * its file, whose unit nothing settled, neither a person nor the machine; a small number is then asked with the reason it
+ * always was.
  */
 export function priceDoubtOf(
   header: string,

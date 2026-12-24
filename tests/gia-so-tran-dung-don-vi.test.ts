@@ -14,6 +14,7 @@ import {
   columnsToRead,
   HEADER_UNIT,
   mark,
+  markFile,
   mayChange,
   mayChangeInColumn,
   read,
@@ -330,6 +331,33 @@ describe("a price per square metre is never the whole price (AC-3)", () => {
         ["7,5 tỷ", "7.5ty"],
       ] satisfies Row[])
         expect.soft(read(header, cell), `whole price asked: ${cell} (${header})`).toBe(want);
+  });
+
+  it("a closing price per square metre says why it asks beside an asking price of no known unit", () => {
+    const asking: [string, string][] = [
+      ["Giá bán", ""],
+      ["Giá bán", "liên hệ"],
+      ["Giá bán", "4650"],
+      ["Giá bán (USD)", "4650"],
+      ["Giá bán gốc CĐT đợt 1", "4650"],
+      ["Giá bán (tỷ)", "4,65"],
+      ["Giá bán", "4.650.000.000"],
+    ];
+    for (const header of ["Giá/m2", "Giá chốt/m2", "Đơn giá"])
+      for (const cell of ["12", "75", "4650", "850000", "4650000", "75 triệu"])
+        for (const [beside, price] of asking) {
+          const prices = [
+            [beside, "Listing.listPrice"],
+            [header, "Listing.closePrice"],
+          ] as const;
+          const close = markFile(prices, [[price, cell]]).cells[0]![2]!;
+          expect
+            .soft(
+              [close.mark, close.why],
+              `reason of a price per m²: ${header} ${cell} beside ${beside} [${price}]`,
+            )
+            .toEqual(["ask", "price-per-sqm"]);
+        }
   });
 });
 
