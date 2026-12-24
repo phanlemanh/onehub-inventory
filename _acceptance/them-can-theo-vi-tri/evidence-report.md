@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 11b40e7c41706090ca30942564bc33fbb5e12f31
+verified_commit: 0c260f3c0f572b7f146272b354bfd6eed5e40321
 human_signoff:
 ---
 
@@ -313,3 +313,7 @@ none — every multi-run eval is uniform
 Round 1: E2 failed — e2e «AC-1 · find a unit by its project and tower» ở 360: danh sách gợi ý không hiện dòng căn nào trong khi bài đòi đúng một. Returned to implementation.
 Round 2: mười chín eval và ba lệnh suite đều đạt; phán quyết chung là PENDING-JUDGMENT, có mục trong hợp đồng chờ người quyết. Returned to implementation.
 Round 3: mười chín eval và ba lệnh suite đều đạt trên 11b40e7c4; không còn mục trong hợp đồng. Các mục ngoài hợp đồng chờ người quyết ở Gate 2 (xem review-findings.md).
+
+### Re-pin lần 1 — 2026-12-24, do ghép main có #418 và #399, dời mốc so bài cũ của E10
+run_id: repin-20261223T232030Z-42218
+sha: 0c260f3c0f572b7f146272b354bfd6eed5e40321 · suites: 3 lệnh exit 0 · evals: 18/18 eval máy đạt kỳ vọng · ngoài làn máy: E12 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E4 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E7 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E8 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E9 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E10 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E11 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E13 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E14 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E15 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E16 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E17 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E18 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh), E19 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/them-can-theo-vi-tri/rang/chay.sh)
