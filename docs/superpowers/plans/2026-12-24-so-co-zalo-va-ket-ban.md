@@ -1,0 +1,337 @@
+# ZL-4 Finding and Inviting Owners on Zalo — Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Wherever a listing agent sees an owner of a unit they keep, they can look that owner up on Zalo and send one friend invitation from the brokerage's Zalo by pressing a button themselves.
+
+**Architecture:** The row adds one kind of task (`ask-friend`) to the service and the task function of ZL-2, and one company table (`messaging_relations`, migration 073) that hangs on ZL-2's conversations. One pure function decides sentence, button and column word for all three places. The contacts module opens typed slots and knows nothing of Zalo; the two pages put the block of `messaging` into them.
+
+**Tech Stack:** TypeScript on Node 24, Next.js 16 route handlers, React 19, Postgres with forced RLS, zod, `zca-js` 2.4.0 (service only), Base UI and ReUI, Vitest, Playwright.
+
+**Spec:** `_acceptance/so-co-zalo-va-ket-ban/design.md` · `contract.md` · `evals.yaml`, same folder · protocol `_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md` (3.2). The executor reads all four. The clickable prototype of the block is `_acceptance/so-co-zalo-va-ket-ban/ban-mau/`: a drawing to match, not code to copy.
+
+## Global Constraints
+
+- Nothing below Task 0 starts before ZL-2, 3i (pull request 427) and DT-11 (pull request 403) are in `main`. Migration is `073_quan_he_zalo.sql`; the decision page is `0102`.
+- **SP-1:** `messaging_relations` has `company_id`, forced RLS, and goes through `withCompany`. **SP-3:** one press, one person: no list, no schedule, no lookup or invitation without a person, no greeting box opened for the next person. **SP-4:** the customer page imports nothing of `messaging` or `contacts`. `PRODUCT-INVARIANTS.md`, `governance/` and `.github/workflows/` are not touched.
+- **Who:** the person has `ListAgent` **and** keeps a unit of that owner, for looking, inviting and reading alike. Held by the row rules, not only by the doors. Who is in charge of the contact does not count.
+- **Values:** 100 lookups and 20 invitations a day for a company, day of Asia/Ho_Chi_Minh; greeting 1 to 150 characters (`.length` in TypeScript); an invitation holds through day 30, day 31 may ask again after a new lookup; a lookup can be tied to a saved contact for 15 minutes; name, picture and greeting live 2 minutes after the task ends.
+- **Greeting, the same in all three places:** «Chào anh chị, em ở sàn [Tên sàn]. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.» A name that already begins with «Sàn» does not repeat the word. Too long: drop « về căn của anh chị»; still too long: drop «em ở sàn …» as well. No unit code, no agent's name.
+- Sentences word for word from the design's tables. The block's words are in one file, `src/modules/messaging/ui/person/copy.ts`; a sentence ZL-2 already has is imported, never typed again. No dimmed button: a line with a lock stands in its place. The two buttons of the box are off only while sending.
+- The browser never holds a Zalo user id, only the id of our conversation. No number, name, greeting or Zalo id in a URL, a log, `localStorage`, `sessionStorage` or IndexedDB.
+- 073 replaces functions of ZL-2 by copying them from `main`, never from the branch being written. Every test of the inbox stays as it is; only names of a new table or function may be added to the lists those tests count.
+- Test data is `[Tên]`, `0900 000 0xx`. Tests move stored times back; none waits out 60 seconds, 15 minutes or 30 days. `make check`, database tests and browser tests need a machine turn from the coordinator.
+- Not in this plan: pressing at Today (ZL-5), buyers (ZL-8), team leads (ZL-3), «Kết bạn» in a conversation that has messages, saved greetings, a log of every approach.
+
+## Review Focus
+
+1. A shaky line makes the browser repeat «Gửi lời mời» after the first call did go through: the owner still gets one invitation, and the screen shows the mark, not «Chưa đi». (Task 6)
+2. An agent opens «Kết bạn», goes to the next owner with «Sau», writes there, and comes back: each owner has their own words, and what is sent goes to the owner on screen. (Task 6)
+3. A colleague merges, erases or removes the contact while the agent is writing the greeting: the press answers with a sentence, and nothing is sent to a person who is no longer theirs. (Tasks 3, 4)
+4. The session ends while a lookup is running: the name and number typed so far stay, and the screen says to sign in instead of «Đang tìm…» for ever. (Task 6)
+5. An owner who is on the grid without any number, or whose only number was just taken off: no «Tìm trên Zalo» that can only fail, and the doors refuse without placing a task. (Tasks 4, 7)
+
+## Decisions made while planning
+
+- **What a lookup taught is written where its presser reads it,** inside `messaging_read_task`. Every door, the inbox's included, then records it without knowing about it, and the service's two privileged functions touch no new table. The price is in the design: whoever closes the page before the answer leaves no relation behind.
+- **The mark is written when the invitation is placed,** in the same transaction as the task, and how it ended is read from the task. So a colleague sees «đang gửi», «đã mời» or «chưa rõ» whether or not the presser stayed.
+- **Two invitations at once are stopped by the lock `messaging_place_task` already takes** on the company's channel. The check for a mark runs under that lock; no second lock is added.
+- **Six refusals are tested in the database, one sentence is chosen in TypeScript.** The door's rule and the screen's rule are two pieces of code, so one test walks every cell of the design's tables and asks both: «Kết bạn» is on screen exactly when the door accepts.
+- **A fourth and a fifth door place no task:** one ties a finished lookup to the contact just saved, one reads what is known of a contact. The design counts three doors that place a task; that stays three.
+- **An invitation that ended «chưa rõ» at one number of an owner does not block their other number.** Only one that went, or is going, does. Otherwise an owner whose second number can no longer be looked up from the record would be locked for good.
+- **Nobody's lookup of a typed number says it is attached elsewhere** until the owner is saved: before that the answer is the same as for a number the brokerage never saw.
+- **Zalo's code 222 counts as friends.** The library says an invitation to someone who already invited us is taken as accepting theirs. Task 10 checks 225 only; 222 stays an assumption named in the runbook.
+
+## Order
+
+| Phase                    | Tasks        | May start                                            |
+| ------------------------ | ------------ | ---------------------------------------------------- |
+| Ground                   | 0            | when ZL-2, 3i and DT-11 are in `main`                |
+| Service and data         | 1, 2 → 3 → 4 | after 0; 1 and 2 side by side                        |
+| Shared table parts       | 5            | after 0, beside 1 to 4                               |
+| The block and its places | 6 → 7, 8     | after 4 and 5; 7 and 8 side by side                  |
+| Proof                    | 9 → 10 → 11  | after 7 and 8; 10 waits for the owner's five minutes |
+
+## Files
+
+| File                                                                                                                | What it is for                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `db/migrations/073_quan_he_zalo.sql`                                                                                | the table, its row rules, one permission, the replaced functions of 072 |
+| `src/modules/messaging/service-protocol.ts`                                                                         | `LIMITS.invitationsPerDay`, `LIMITS.greetingChars`                      |
+| `services/zalo/src/{adapter,zalo-adapter,task-table}.ts`, `zca-js.d.ts`                                             | one more thing the service can do                                       |
+| `src/modules/messaging/tasks.ts`                                                                                    | `ask-friend` in `PlaceTask`, new refusals, `linkFound` answers `missed` |
+| `src/modules/messaging/greeting.ts`                                                                                 | the opening greeting and what is wrong with one                         |
+| `src/modules/messaging/relation.ts`                                                                                 | pure: `RelationView` → sentence, button, column word                    |
+| `src/modules/messaging/relation-store.ts`                                                                           | reads what is known, one query for any number of contacts               |
+| `src/modules/messaging/people-http.ts`                                                                              | the five doors                                                          |
+| `src/app/api/v1/messaging/{lookups/contact,lookups/number,lookups/[task],invitations,relations/[contact]}/route.ts` | their addresses                                                         |
+| `src/modules/listings/kept-units.ts`                                                                                | `keepsListing`: does the person keep this unit                          |
+| `src/modules/contacts/ui/person-slots.tsx`                                                                          | the slots: what another module may place at a person                    |
+| `src/modules/messaging/ui/person/{copy.ts,column.ts,use-people.ts,person.tsx,greeting-box.tsx,people.tsx}`          | the block, its box, its words, its state, the provider the pages use    |
+| `src/components/candidate/{row-actions,data-region}.tsx`                                                            | «mine» for each action; «Sau» after a row leaves by itself              |
+| `src/modules/contacts/ui/{owner-part,contacts-grid}.tsx`, the two pages                                             | the slots drawn, and filled                                             |
+| `src/modules/messaging/ui/inbox/*`, `conversation-store.ts`                                                         | «Kết bạn» in the inbox                                                  |
+| `_acceptance/so-co-zalo-va-ket-ban/rang/*`, `tests/e2e-db/ket-ban-*.spec.ts`                                        | the grading command and the whole-path tests                            |
+
+---
+
+### Task 0: Ground
+
+Serves E6 and the contract's Notes. `independent: false`
+
+**Files:** Modify `_acceptance/so-co-zalo-va-ket-ban/{contract.md,design.md,chung-minh-man.md}` · Create `_acceptance/so-co-zalo-va-ket-ban/rang/goc/*.png`, `duong-nen.md`
+
+- [ ] **Step 1:** `git fetch origin && git log origin/main --oneline | head -40`: the merges of ZL-2, 3i and DT-11 are there. One missing → stop and say which. Then merge `origin/main`.
+- [ ] **Step 2:** Compare what this plan leans on with what `main` now has: the functions named in Task 3, `PlaceTask`, `readTask`, `linkFound`, `readInboxState`, `lookup.tsx`, `write-box.tsx`, `drafts.tsx`, `RecordAction`, `useWalkIds`' place in `data-region.tsx`. A different name is corrected in this plan in one commit. A different **meaning** (the protocol, who reads what, where «Tìm trên Zalo» stands in the inbox) goes back to the owner before any code.
+- [ ] **Step 3:** Add `inbox` to `screens:`, copy the design's «Trong Hộp thư» table into the state table as `ST-inbox-zalo-*`, add its part to `chung-minh-man.md`. `node $AG/scripts/gate-card.js --slug so-co-zalo-va-ket-ban --gate 1 --extract` → 12 criteria.
+- [ ] **Step 4:** With a machine turn: the baseline run into `duong-nen.md`, and the E6 pictures (not connected and disconnected × five places × 360 and 1440, with an old mark in the data where the table does not exist yet: the same people without it) into `rang/goc/`, taken from this merge commit and named after it.
+- [ ] **Step 5: Commit** `chore: start inviting owners on Zalo from the merged inbox`
+
+### Task 1: The service can invite
+
+Serves E3, E5, E9. `independent: true` (service files and one test)
+
+**Files:** Modify `src/modules/messaging/service-protocol.ts`, `services/zalo/src/{adapter,zalo-adapter,task-table}.ts`, `services/zalo/src/zca-js.d.ts`, `services/zalo/test/{fake-adapter,surface}.ts`, `tests/support/fake-zalo-server.ts`, `tests/zalo-khong-gui.test.ts` · Test `services/zalo/test/{zalo-adapter,task-table,service-loop}.test.ts`
+
+**Interfaces — Produces:** `LIMITS.invitationsPerDay = 20`, `LIMITS.greetingChars = 150` · `Connection.askFriend(to: string, greeting: string): Promise<{ now: "asked" | "friend" }>` · the kind `"ask-friend"` in `CAN`. The library's own order is `sendFriendRequest(msg, userId)`.
+
+- [ ] **Step 1: Failing tests.** `zalo-adapter.test.ts`: the library gets `("Chào anh chị\nêm 🙂", "u1")` in that order, once, unchanged; no error → `asked`; codes 225 and 222 → `friend`; 215 and any other code with an answer → `ZaloRefused` with that code; no answer in `LIMITS.zaloCallMs` → rejects with something that is not `ZaloRefused`. `task-table.test.ts`: `ask-friend` calls `askFriend` once and gives `{ outcome: "done", kind: "ask-friend", now }`; refused → `not-done/refused` with the code; no answer → `unclear`; killed after the call and started again → no second call.
+- [ ] **Step 2:** `npx vitest run services/zalo --coverage.enabled=false` → FAIL.
+- [ ] **Step 3: Implement.** One entry in `DO`; one method beside `sendText` in `requests()`.
+- [ ] **Step 4:** `tests/zalo-khong-gui.test.ts`: add `sendFriendRequest` to the closed list with its own rule: one call, in `askFriend` of the adapter; one caller of `askFriend`, the task table; `getMultiUsersByPhones` nowhere. Its breaks are cases of the test: called in another file, called through a name put together from strings, a second caller.
+- [ ] **Step 5:** `npx vitest run services/zalo tests/zalo-khong-gui.test.ts --coverage.enabled=false` → PASS. **Step 6: Commit** `feat(zalo): let the service send one friend invitation for a person`
+
+### Task 2: The concept and its words
+
+Serves E10. Use `/ontology-add`. `independent: true`
+
+**Files:** Create `ontology/entities/messaging-relation.yaml`, `ontology/glossary/MessagingRelation.md`, `wiki/entities/messaging-relation.md`, `wiki/decisions/0102-quan-he-zalo.md` · Modify `ontology/actions.yaml`, `ontology/labels.yaml`, `ontology/relations.yaml`, `architecture/modules.yaml`, generated files through `make gen`
+
+- [ ] **Step 1:** Entity `MessagingRelation`, label «Quan hệ Zalo», our own concept (RESO has none), owned by `messaging`, required `companyId`, one row for one Zalo person of a conversation **or** for one contact whose lookup tied to nobody. Fields as the table of Task 3. No name, picture, greeting or Zalo user id.
+- [ ] **Step 2:** One new action `sendFriendInvitation` «Kết bạn», `ListAgent`, scope `own` = keeps a unit of that owner. `findOwnerOnZalo` stays the only action for looking.
+- [ ] **Step 3:** Decision 0102, one page: the mark hangs on the conversation, not on the contact; what a lookup taught is written where it is read; the two functions of 0101 that change, and the one exception to «a conversation is never pulled from its holder».
+- [ ] **Step 4:** `make gen && make ontology` → green. **Step 5: Commit** `feat(ontology): name what the brokerage knows of a person on Zalo`
+
+### Task 3: Migration 073
+
+Serves E3, E4, E5, E7, E8, E12. Use `/new-migration`. Depends on 2. `independent: false`
+
+**Files:** Create `db/migrations/073_quan_he_zalo.sql`, `tests/db/ket-ban.db.test.ts`, `tests/db/ket-ban-chuyen-cuoc.db.test.ts` · Modify `tests/db/hop-thu-world.ts` (`pass` also moves the new table's times; `invite`, `relationOf`), `tests/db/{bang-quyen,xoa-du-lieu-khong-sot}.db.test.ts` (names added to lists), `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`
+
+**Interfaces — Consumes** 072. **Produces** the table and, for Task 4, these answers.
+
+```sql
+create table messaging_relations (
+  id              uuid primary key default gen_random_uuid(),
+  company_id      uuid not null references companies (id),
+  conversation_id uuid,             -- a person Zalo showed, tied to an owner
+  contact_id      uuid,             -- or: an owner whose lookup tied to nobody
+  account         text,             -- the brokerage's account, for the second kind only
+  result          text check (result in ('not-found', 'attached')),
+  relation        text check (relation in ('friend', 'asked', 'asked-us', 'none', 'unknown')),
+  found_at        timestamptz,      -- when Zalo last said the relation
+  looked_at       timestamptz,      -- when anyone last looked, found or not
+  looked_by       uuid,
+  invited_at      timestamptz,
+  invited_by      uuid,
+  invite_task     uuid references messaging_tasks (id) on delete set null
+);
+```
+
+Constraints: exactly one of `conversation_id`, `contact_id`; `account` and `result` with `contact_id` only; the invited columns with `conversation_id` only, `invited_at` and `invited_by` together. Unique `(conversation_id)` and `(company_id, account, contact_id)`. Foreign key `(company_id, conversation_id)` to `conversations` with `on delete cascade`.
+
+**Rules and grants:** read by company; restrictive read: `(select app.allowed('findOwnerOnZalo')) = 'own' and (contact_id in (select app.my_owner_contacts()) or conversation_id in (select c.id from conversations c))`. `quy_hang_app`: `select` only. `quy_hang_messaging`: all four. `app.permissions` gains `('sendFriendInvitation', 'ListAgent', 'own')`.
+
+**Functions.** New, small: `app.messaging_days_since(timestamptz) returns integer` (calendar days, Asia/Ho_Chi_Minh; also for `quy_hang_app`); `app.messaging_note_lookup(p_task uuid)` (internal). Replaced, each copied from `main` and changed only as said:
+
+| Function                                   | Change                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `messaging_day_limit`                      | `ask-friend` 20, the rest 100                                                                                                                                                                                                                                                                                                                                   |
+| `messaging_task_action`                    | `ask-friend` → `sendFriendInvitation`                                                                                                                                                                                                                                                                                                                           |
+| `messaging_attach`                         | a fifth argument `p_phone text default null` (drop and create, with its owner and grants). A conversation of another contact also moves when `p_phone` is given, it is locked (`phone_changed_at`), and `messaging_contact_for_phone(company, p_phone, <that contact>)` is null. It then unlocks, and the task of its last invitation gets the new `contact_id` |
+| `messaging_take_result`                    | passes `v_task.phone` to `messaging_attach` for `find-user`; `read-profile` passes nothing                                                                                                                                                                                                                                                                      |
+| `messaging_read_task`                      | when the presser reads a finished `find-user`, call `messaging_note_lookup` first; `why = 'attached'` is left out of the answer while the task has no contact                                                                                                                                                                                                   |
+| `messaging_link_found`                     | also takes a lookup that found nobody → notes it, answers `missed`; `attached` sets the task's contact and is noted before it is answered. Conditions stay: this presser, 15 minutes, this number                                                                                                                                                               |
+| `messaging_place_task`                     | the kind `ask-friend`, below; for every kind, a service that cannot do it gives `not-done/unsupported` instead of `offline`                                                                                                                                                                                                                                     |
+| `messaging_follow_contact` and its trigger | also fires on `removed_at`; below                                                                                                                                                                                                                                                                                                                               |
+
+**`messaging_note_lookup`:** skips a task older than what the row already has (`looked_at >= ended_at`). Found and tied: the conversation's row gets `relation`, `found_at`, `looked_at`, `looked_by`. Found but tied to somebody else: the contact's row, `attached`, with `relation`. Not found: if the contact has a conversation on this account that is not locked, only `looked_at` and `looked_by` there; else the contact's row, `not-found`. No contact and nothing tied: nothing. The Zalo user id is already gone: nothing.
+
+**`ask-friend` in `messaging_place_task`,** under the channel lock, after the repeated-request answer and the tidy. Input `{kind, conversationId, greeting, requestId}`; person and contact come from the conversation. In this order: no contact, or `messaging_still_allowed` false → `not-allowed`; locked → `number-changed`; other account → `old-account`; friend by the later of the last lookup and the last invitation → `friend`; an invitation of **any** unlocked conversation of this contact on this account going, or done with `messaging_days_since(invited_at) <= 30` → `asked`; Zalo last said `asked` → `asked`, except when an invitation of ours (unclear, or past day 30) was followed by a lookup that found nobody; this conversation's last invitation `unclear` and `looked_at` not after its end, or past day 30 and `messaging_days_since(invited_at) - messaging_days_since(looked_at) <= 30` → `look-first`; not ready or not able → a `not-done` task and no mark; no room → `day-full`. Otherwise the task with its greeting, and the mark on the conversation's row.
+
+**`messaging_follow_contact`,** in this order: erased → as today, and the contact's own row goes; merged → as today, and the merged contact's own row goes; removed from the brokerage (`removed_at` newly set) or a number taken off → lock the conversations as today, and the contact's own row goes. The early return and the trigger's `when` learn `removed_at`. One statement at the end of 073 locks the conversations of contacts removed before it, neither merged nor erased.
+
+- [ ] **Step 1: Failing tests,** `ket-ban.db.test.ts`, by group:
+  - _moi mot lan_: twenty pairs of agents invite the same owner at once → one task each; the same `requestId` twice → the same task; the 21st invitation of the day → `day-full`, no row; one refused by Zalo counts, one that never left does not; a greeting of 0 and of 151 characters is refused by the table.
+  - _khoa 30 ngay_: days 29 and 30 → `asked`; day 31 → `look-first`; day 31 after a lookup saying `none` → placed; saying `asked` → `asked`; two people behind one owner: Y invited today → X refused; after a merge the kept contact is held by the later of the two.
+  - _chua ro_: 61 seconds after the grant → `look-first`; a colleague looks and Zalo says `none`, or `unknown`, or finds nobody → placed.
+  - _ghi quan he_: only the presser's reading writes; reading twice writes once; an older lookup read late changes nothing; a miss after a find keeps `relation` and moves `looked_at`; a typed number tied to nobody leaves no row, and its answer equals field by field that of a number of somebody else's owner.
+  - _luu sau khi tim_: found, missed and attached at 14 minutes → tied and noted; at 16 → `not-found`, no row.
+  - _quyen_: the eight people of E7 against the table under the API role; a former agent still named on a unit reads 0 rows; no `insert`, `update`, `delete` for the API role; another company 0 rows.
+  - _dich vu ban cu_: `can: ["send-text", "find-user"]` → `unsupported`.
+- [ ] **Step 2: Failing tests,** `ket-ban-chuyen-cuoc.db.test.ts`: the four cases of E5's «đang thuộc liên hệ khác» (never had the number → `attached`, D still reads, E reads 0 entries; removed from the brokerage → moved; took that number off → moved; the same with an invitation three days old → E's door says `asked`, `messaging_read_task` answers E and no longer D); a contact taken off its unit and removed **before** 073 → moved; removing a contact leaves its conversations and entries in place; a contact's own row after merge, after a number is taken off, after erasure → gone; adding a second number changes nothing; the account changes and comes back → the mark is quiet, then holds again. Review Focus 3: merged, erased or removed between the lookup and the press → a refusal or the kept contact, never a task to the old one.
+- [ ] **Step 3:** With a machine turn: `npx vitest run -c vitest.db.config.ts tests/db/ket-ban.db.test.ts tests/db/ket-ban-chuyen-cuoc.db.test.ts` → FAIL. **Step 4: Implement** 073.
+- [ ] **Step 5:** The same files → PASS; then `tests/db/hop-thu*.db.test.ts`, `bang-quyen.db.test.ts`, `xoa-du-lieu-khong-sot.db.test.ts` → PASS; `git diff origin/main -- tests/db/hop-thu.db.test.ts tests/db/hop-thu-viec.db.test.ts` shows added names only. `bash db/scripts/cach-ly.sh` → green, with a case for `messaging_relations` and one break for its company rule.
+- [ ] **Step 6: Commit** `feat(db): keep what is known of an owner on Zalo and who invited them`
+
+### Task 4: Reading, deciding, and the doors
+
+Serves E1 to E7, E9, E12. Depends on 1, 3. `independent: false`
+
+**Files:** Create `src/modules/messaging/{greeting,relation,relation-store,people-http}.ts` and tests beside the first, second and fourth, the five `route.ts`, `tests/db/ket-ban-api.db.test.ts` · Modify `src/modules/messaging/{tasks,server,index}.ts`, `src/modules/listings/{kept-units,server}.ts`, `ontology/actions.yaml` (the doors)
+
+**Interfaces — Produces**
+
+```ts
+// tasks.ts
+type PlaceTask = … | { kind: "ask-friend"; conversationId: string; greeting: string; requestId: string };
+type PlaceRefusal = … | "asked" | "look-first" | "friend";
+linkFound(client, { taskId, contactId }): Promise<"linked" | "missed" | "attached" | "not-found">;
+// greeting.ts
+openingGreeting(company: string): string;
+greetingProblem(text: string): "blank" | "long" | null; // blank after trim; the text itself is never trimmed
+// relation.ts
+type RelationView = {
+  known: "never" | "number-changed" | "not-found" | "attached" | "person";
+  conversationId?: string; // only with "person"
+  relation: Relation; // "unknown" until Zalo said
+  missed: boolean; // the last lookup found nobody, an earlier one did
+  talked: boolean; // the conversation has messages
+  invitation?: { state: "going" | "asked" | "unclear"; at: string; by: string; mine: boolean; held: boolean; lookedSince: boolean };
+};
+type ZaloOffer = { state: "connected" | "lost" | "expired"; admins?: string[]; lookRoom: boolean; inviteRoom: boolean; greeting: string };
+type Says = "none" | "friend" | "asked-us" | "pending" | "unknown" | "asked" | "going" | "unclear" | "still-unclear" | "not-found" | "attached" | "number-changed";
+type ZaloColumn = "not-looked" | "not-friend" | "asked" | "friend" | "not-found" | "unclear";
+standing(view: RelationView): { says: Says | null; offers: "invite" | "look" | null; column: ZaloColumn };
+// relation-store.ts
+readZaloOffer(client): Promise<ZaloOffer | null>; // null: the role may not, or never connected, or disconnected
+readRelations(client, contactIds?: readonly string[]): Promise<Record<string, RelationView>>; // only owners of units the person keeps
+type ZaloPeople = { offer: ZaloOffer; relations: Record<string, RelationView> };
+readZaloPeople(client): Promise<ZaloPeople | null>;
+```
+
+`held` and `lookedSince` come from the query (`messaging_days_since`), so TypeScript never counts days. `by` is the name from `app.contact_members()`. A contact missing from the record is one the person may not look up: the column shows «—».
+
+| Door                      | Body                                    | Answers                                                                                                                                           |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST lookups/contact`    | `{requestId, contactId}`                | `{taskId}`                                                                                                                                        |
+| `POST lookups/number`     | `{requestId, listingId, phone}`         | `{taskId}`                                                                                                                                        |
+| `GET lookups/[task]`      | —                                       | `{state: "going"}`, `{state: "ended", why}`, `{state: "missing"}`, or `{state: "found", relation, name?, avatarUrl?, conversationId?, attached?}` |
+| `POST lookups/[task]`     | `{contactId}`                           | `{linked: "linked" \| "missed" \| "attached"}` or 404                                                                                             |
+| `POST invitations`        | `{requestId, conversationId, greeting}` | `{taskId}`                                                                                                                                        |
+| `GET relations/[contact]` | —                                       | `{offer, relation}`; 403 for anyone the person may not look up                                                                                    |
+
+How an invitation ended is read at the task door of ZL-2.
+
+- [ ] **Step 1: Failing tests, pure.** `relation.test.ts`: the design's 26 cells typed out as data, each with `says`, `offers`, `column`; and the rows without a cell: found earlier with no relation known, `attached` with each relation, `number-changed`, going (the column as if there were no invitation), past day 30 not looked again. `greeting.test.ts`: names of 72, 73, 91, 92 and 120 characters, a name beginning with «Sàn», each opening text written out; none over 150; no «sàn Sàn»; `"   "` blank, 150 fine, 151 long.
+- [ ] **Step 2: Failing tests, doors.** `people-http.test.ts` with a fake client: strict bodies; a list of numbers, of contacts or of conversations, a time to send, a missing `requestId` → 400 and no task; roles → 403; refusals → 409 `{error: "conflict", why}`; not connected, disconnected and expired → 409 and no task; `Cache-Control: no-store`; a log line holds an error code only.
+- [ ] **Step 3:** `npx vitest run src/modules/messaging --coverage.enabled=false` → FAIL. **Step 4: Implement** on ZL-2's `createInboxHandlers` pattern. `readRelations` is one statement: `my_owner_contacts()` left join unlocked conversations of this account, their rows, `app.messaging_read_task(invite_task)`, and the contact's own row. The person spoken of: the one with an invitation in force, else the one looked at last. `keepsListing(client, listingId): Promise<boolean>` asks for the unit itself: a unit without an owner yet is kept too.
+- [ ] **Step 5: Failing test, then PASS, with a machine turn:** `tests/db/ket-ban-api.db.test.ts`: every cell built in the database → `standing(view).offers === "invite"` exactly when the invitation door accepts; the door for a contact always asks Zalo, also when a conversation exists; first number only; an owner without a number (Review Focus 5) and a unit kept by somebody else → 403, no task; `offer` of a brokerage not connected → null, and expired carries the admins and no name of the account; reading 60 contacts is one statement.
+- [ ] **Step 6: Commit** `feat(messaging): look an owner up and invite them, one press at a time`
+
+### Task 5: Two shared parts of the tables
+
+Serves E9, E12. `independent: true`
+
+**Files:** Modify `src/components/candidate/{row-actions,data-region}.tsx` · Test `src/components/candidate/row-actions.test.tsx`, `tests/truoc-sau.test.tsx` (start from `ban-mau/truoc-sau.test.tsx.txt`)
+
+**Interfaces — Produces:** `RecordAction` gains `mine?: boolean`, used instead of the row's own when present · `useWalkIds(ids: string[], openId: string | null, viewKey: unknown): string[]` in `data-region.tsx`, given to both panels.
+
+- [ ] **Step 1: Failing tests.** An action with `mine: true` on a row that is not mine shows for a role with scope `own`, and the row's other actions stay hidden. The nine cases of E12's «Sau», in one table of data: the open row leaves by itself; it leaves with another row; sorted by the changed column → on from its new place; a filter change that hides only the open row, one that hides several, a word typed into a column's filter → both off; already stepped on, then filter, order or grouping changes → off.
+- [ ] **Step 2:** `npx vitest run tests/truoc-sau.test.tsx src/components/candidate --coverage.enabled=false` → FAIL.
+- [ ] **Step 3: Implement.** `viewKey` changes with the filters, the order (field and direction) and the grouping. While it is the same and the open row is gone, the open row keeps its place: after the nearest row that stood before it and is still there.
+- [ ] **Step 4:** PASS, and `tests/behavior.test.tsx`, `tests/ho-so-can.test.tsx` PASS with no changed line. **Step 5: Commit** `feat(ui): walk on from where a row stood when it left the list by itself`
+
+### Task 6: The block «người Zalo»
+
+Serves E1 to E6, E9, E10, E10U. Depends on 4. `independent: false`
+
+**Files:** Create `src/modules/contacts/ui/person-slots.tsx`, `src/modules/messaging/ui/person/{copy.ts,column.ts,use-people.ts,person.tsx,greeting-box.tsx,people.tsx}`, tests beside `use-people` and `person` · Modify `src/modules/contacts/ui/index.ts`, `src/modules/messaging/ui/index.ts`, `src/modules/messaging/ui/inbox/{drafts.tsx,copy.ts}`, `architecture/modules.yaml` only if `main` lacks `contacts` in what `messaging` may use
+
+**Interfaces — Produces**
+
+```tsx
+// contacts/ui/person-slots.tsx: what another module may place at a person. No word of Zalo in contacts.
+type SlotPerson = { contactId: string; name: string; phoneCount: number };
+interface PersonSlots {
+  column?: { column: TypedColumn; valueOf: (contactId: string) => string | null }; // after the number
+  actionsOf: (person: SlotPerson) => RecordAction[]; // after «Sửa»
+  beside: (person: SlotPerson) => ReactNode; // beside the number
+  under: (person: SlotPerson) => ReactNode; // right under it
+  underDraft: (draft: { listingId: string; phone: string; onIncomplete: () => void }) => ReactNode;
+  onSaved: (listingId: string, contactId: string) => void;
+  onList: (beside: unknown) => void; // the list was read again, with what the page read beside it
+}
+PersonSlotsProvider({ slots, children }); usePersonSlots(): PersonSlots | null;
+// messaging/ui
+<ZaloPeople people={ZaloPeople | null}>{page}</ZaloPeople> // null: the children alone, no slot, no space
+<ZaloPerson contactId name photo?: boolean /> // photo false in the inbox
+<GreetingBox conversationId name onDone onCancel />
+```
+
+State of `use-people.ts`, by contact and one for the number being typed: looking (task id), the fresh card (name, picture, in memory), a sentence only the presser sees, the relation. A task is asked for every second, as in the inbox. An answer for a number no longer in the field is dropped. After a lookup or an invitation ends, `GET relations/[contact]` gives the truth. `under` unmounted or another person opened → the card is forgotten.
+
+- [ ] **Step 1: Failing tests,** `use-people.test.tsx`: one `requestId` for one press, used again when the call is repeated without an answer and not after an outcome (Review Focus 1); saved while looking → tied once the task ends, no second lookup; tied as `missed` and `attached`; saved after 15 minutes → nothing tied, nothing asked; an answer for the old number never shows; 401 → `signed-out` and the asking stops (Review Focus 4); nothing asks Zalo when a person, the list or the page opens; no key in browser storage.
+- [ ] **Step 2: Failing tests,** `person.test.tsx`: every `ST-*-zalo-*` row with its exact sentence and button, no dimmed button in any but «đang gửi»; seven reasons × two verbs; the card's person is not the one invited → «Đã mời kết bạn 24/12 · [Tên], ở số khác của chủ nhà này.»; colleagues get no name or picture. The box: opens with the greeting and the cursor in it; Enter breaks the line; Esc and «Thôi» close the box, not the record, and the cursor returns to «Kết bạn»; blank and 151 characters → the sentence, cursor in the box, no call; a double press sends once; not gone → words kept, red edge; the last place of the day taken meanwhile → the locked line in place of «Gửi lời mời», words kept; two people each keep their own words, and the send carries the conversation on screen (Review Focus 2).
+- [ ] **Step 3:** `npx vitest run src/modules/messaging/ui --coverage.enabled=false` → FAIL. **Step 4: Implement,** matching the prototype's layout (`Item`, `Avatar`, `InputGroup`; the picture is decoration, `alt=""`; results in a polite live region; 44 px targets on a phone through `TouchTarget`). `drafts.tsx` learns a third pane, `greeting`. The lookup sentences ZL-2 has stay in `inbox/copy.ts`; it gains «Sàn đã đổi số Zalo.» and «Zalo của sàn chưa làm được việc này.»
+- [ ] **Step 5:** PASS; `python3 tools/boundaries.py` → green: `contacts` imports nothing of `messaging`. **Step 6: Commit** `feat(messaging): one block for an owner on Zalo`
+
+### Task 7: Contacts and the inventory
+
+Serves E1, E2, E4, E6, E7, E10, E12. Depends on 5, 6. `independent: true` beside 8
+
+**Files:** Modify `src/modules/contacts/ui/{owner-part,contacts-grid,contacts-door}.tsx|ts`, `src/modules/contacts/{contacts,contacts-http,server}.ts`, `src/app/api/v1/contacts/route.ts`, `src/app/(app)/contacts/page.tsx`, `src/app/(app)/inventory/page.tsx`, `design/screens/{contacts,inventory}.yaml`, `design/patterns/{luoi,ho-so-can}.md` · Test `src/modules/contacts/ui/{owner-part,person-slots}.test.tsx`
+
+**Interfaces — Produces:** `contactsHandlers().list(req, beside?: (client: DbClient) => Promise<unknown>)` and `myContacts(beside?)`: whatever `beside` gives travels as `beside` in the same answer, read in the same transaction. The route and the page pass `readZaloPeople`.
+
+- [ ] **Step 1: Failing tests** with a plain stand-in for the slots (no Zalo): each slot is drawn where the design puts it: under the number field, not between the field and its error; under the owner's line; in «…» after «Sửa»; beside «Hiện số»; right under that line; the column third, after the number. `onSaved` carries the saved contact's id, also when the number was already a contact's. «Tìm trên Zalo» of a table row opens that record. Without slots the drawn HTML equals today's, byte for byte, for the owner part, the table and the record.
+- [ ] **Step 2:** `npx vitest run src/modules/contacts --coverage.enabled=false` → FAIL. **Step 3: Implement,** then place `<ZaloPeople>` around both pages. The column is `valueColumn` with kind `select`; `column-kind.ts` is not touched.
+- [ ] **Step 4: Failing test, then PASS:** the four «—» kinds of people show the locked line «Chỉ kết bạn được với chủ nhà của căn bạn giữ.» in the record and no action in «…»; an owner without a number has no «Tìm trên Zalo» (Review Focus 5); a role without `findOwnerOnZalo` and a brokerage not connected get no slot at all; expired → one locked line for a record; the list read again brings new words into the column.
+- [ ] **Step 5:** Sample pages show every state for the screen ledger; `make design` and `python3 tools/proof_gate/check.py --root .` → green. **Step 6: Commit** `feat(contacts): show who is on Zalo, and invite from the contact and the unit`
+
+### Task 8: The inbox
+
+Serves E3, E4, E5, E10. Depends on 6. `independent: true` beside 7
+
+**Files:** Modify `src/modules/messaging/{conversation,conversation-store}.ts`, `src/modules/messaging/ui/inbox/{conversation-list,conversation-pane,inbox-screen,copy}.tsx|ts`, `design/screens/inbox.yaml`, `design/patterns/hop-thu.md` · Test the four test files beside them
+
+**Interfaces — Produces:** `InboxView` gains `offer?: ZaloOffer` and `owners[].relation?: RelationView`; `ConversationView` gains `relation?: RelationView`, only while the conversation has no message.
+
+- [ ] **Step 1: Failing tests:** each ZL-4 row of «Trong Hộp thư» with its sentence and button; the relation's sentence replaces «Đã thấy trên Zalo.» and the middle of the frame still says «Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.»; looked up elsewhere and not found, or attached → shown at once, no lookup; initials and the name of the contact book, never a Zalo name or picture; writing → the box of the conversation is the greeting box and the «Enter để gửi…» line is gone; connection lost or expired → «Chưa mời được: …» in place of the button, words kept, and back by itself when connected; unclear or past 30 days → «Tìm trên Zalo» through `lookups/contact`; a conversation with messages has no «Kết bạn»; a message that arrives while the greeting is being written → the conversation shows, and the greeting stays as a draft to copy.
+- [ ] **Step 2:** `npx vitest run src/modules/messaging/ui/inbox --coverage.enabled=false` → FAIL. **Step 3: Implement.** **Step 4:** PASS, every older test of the inbox unchanged. **Step 5: Commit** `feat(messaging): invite an owner from the inbox`
+
+### Task 9: Whole-path tests and the grading command
+
+Serves E1 to E10, E12. Depends on 7, 8. `independent: false`
+
+**Files:** Create `tests/e2e-db/ket-ban-{tim,khong-thay,moi,da-moi,ket-cuc,chua-noi,quyen,du-lieu,mot-lan-bam,lan-luot}.spec.ts`, `tests/e2e-db/ket-ban-san.ts`, `tests/e2e/ket-ban.spec.ts`, `_acceptance/so-co-zalo-va-ket-ban/rang/{chay.sh,pha.mjs,pha.pw.ts,playwright.config.ts}`
+
+- [ ] **Step 1:** One spec for each criterion AC-1 to AC-9 and AC-12, with the fake Zalo, the real service process, Postgres and the browser, covering the cases of its eval as `evals.yaml` words them. The world extends `hop-thu-san.ts`. The fake Zalo gains an answer for each relation, the codes 225, 222 and 215, a late answer, and the three extra fields. E5 reads its 26 + 14 cells from the data of `relation.test.ts`.
+- [ ] **Step 2:** `tests/e2e/ket-ban.spec.ts`: every state at 360, 414, 1024, 1440, light and dark: no sideways scroll, axe 0, 44 px, a 60-character Zalo name, keyboard only; the same state says the same words in all three places, except the one written case.
+- [ ] **Step 3:** `pha.mjs` applies every break named under «Chiều đỏ» to a copy of the tree and asks for its pinned message; a break that stays green fails the command. Breaks of migration functions edit 073 in the copy.
+- [ ] **Step 4:** `chay.sh E1` … `E10`, `E12`, `anh`, `dien-lai`, with its own `DB_LANE=zl4` and port. Independent specs run as separate processes, at most two at a time; E4, E8 and E12 run alone. E5 also runs the inbox's database tests about tying and following a contact.
+- [ ] **Step 5:** With a machine turn: each case → exit 0. **Step 6: Commit** `test(messaging): prove looking up and inviting from press to phone`
+
+### Task 10: The trial with the real Zalo
+
+Serves E11. Depends on 9. `independent: false`
+
+**Files:** Create `_acceptance/so-co-zalo-va-ket-ban/rang/{thu-that,doc-thu-that}.mjs`, `tests/ket-ban-thu-that.test.ts` · Modify `docs/van-hanh/zalo.md`
+
+- [ ] **Step 1:** On ZL-2's pattern: `thu-that.mjs` leads the owner through the five steps of E11, about five minutes, and writes `evidence/thu-that.jsonl` with `step, at, source, adapter, env, commit` only. `doc-thu-that.mjs` checks it; its breaks (a step missing, a file of the flow changed since, the fake Zalo) are cases of its test. Rehearse with `chay.sh dien-lai`.
+- [ ] **Step 2:** The runbook gains: product first, then service, and «Zalo của sàn chưa làm được việc này.» in between; the four unknowns of the design with room for what the trial shows; code 222 as an assumption.
+- [ ] **Step 3: Commit** `docs(ops): add inviting owners to the runbook of the Zalo service`. The owner does the trial, together with ZL-2's when that one is still open, before the evidence gate. The machine looks up no real number.
+
+### Task 11: Finish
+
+- [ ] `make log`, wiki pages, `/verify`; one fresh reviewer reads the whole branch with Review Focus in hand; findings fixed.
+- [ ] With machine turns: `make test`, then `make check`, then `make e2e`; contract to `implemented`, `make check` again.
+- [ ] Measure with the pre-merge check which signed records are stale (174 + 4 expected). Pin them again in **one** run when the coordinator says this row is first in the merge queue, not before.
+
+## How it is carried out
+
+One implementer in this session, task by task. Tasks 3, 4 and 6 lean on one another's exact answers, and a wrong guess between them is an invitation sent to the wrong person. One fresh reviewer reads the whole branch before grading.
+
+## Where each criterion is built
+
+AC-1: 4, 6, 7 · AC-2: 4, 6, 7 · AC-3: 1, 3, 4, 6, 8 · AC-4: 3, 4, 7, 8 · AC-5: 1, 3, 4, 6, 8 · AC-6: 0, 4, 7 · AC-7: 3, 4, 7 · AC-8: 3, 4, 6 · AC-9: 1, 4, 6 · AC-10: 2, 6, 7, 8 · AC-11: 10 · AC-12: 4, 5, 7 · whole path: 9
