@@ -38,8 +38,8 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
   thử mọi vị trí của 14 cụm với 17 ký tự như vậy, và chữ toàn khổ, ký tự Excel ghi thành mã như `_x000D_`, `_x200B_`.
 - **AC-3** — Given mọi tiêu đề mà phép cũ đang giữ, When dùng phép mới, Then vẫn giữ, không sót cái nào, kể cả cột giá có chữ «chủ nhà».
 - **AC-4** — Given 1.317 tiêu đề của bộ soát, 84 tên cột thường có toà, lô hay số («S1 · DT», «Lô số 1 · DT»…) và 151 tên cột thường khác («Chủ
-  nhận», «Ghi chú», «Số chức năng», «Liền hẻm», «Chủ đầu tư»…), viết đúng và viết dính, When dùng phép mới, Then không tên nào trong 84 bị bỏ, và ở
-  phần còn lại chỉ bị giữ thêm «ContactPhones», «SDT», «SDT sàn», «Automobile», «Tên 1», «Tên 2»; các tệp thử có đáp án của bước Ghép cột cho đúng
+  nhận», «Ghi chú», «Số chức năng», «Liền hẻm», «Chủ đầu tư»…), viết đúng và viết dính, When dùng phép mới, Then không tên nào trong 84 bị bỏ, trừ «S DT» viết
+  dính thành «SDT» ở bốn tên «Dãy S DT…», và ở phần còn lại chỉ bị giữ thêm «ContactPhones», «SDT», «SDT sàn», «Automobile», «Tên 1», «Tên 2»; các tệp thử có đáp án của bước Ghép cột cho đúng
   kết quả như trước. Tiêu đề dính liền dài 200 ký tự được xét xong dưới 100 ms, và 500 cột như vậy dưới 2 giây.
 - **AC-5** — Given tiêu đề hai tầng mà tầng trên đúng là «Chủ», «Chủ hộ» hay «Thông tin chủ», viết đúng hay viết dính, When máy ghép cột «Tên», «Họ»,
   «Họ tên», «Số», «ĐT», «Di động» hay «Số máy» ở dưới, Then cột bị bỏ; 16 tầng trên khác có chữ «chủ», «chú», «chu» («Ghi chú», «Chủ quyền», «Chủ
