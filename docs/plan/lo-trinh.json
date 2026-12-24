@@ -2623,8 +2623,8 @@
       "ma": "ZL-3",
       "cau_giao": "Trưởng nhóm thấy cuộc trò chuyện chưa giao, giao cho một người, và mỗi vai chỉ thấy đúng phần của mình trong Hộp thư",
       "vai": "Trưởng nhóm",
-      "tieu_chi": 10,
-      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2",
+      "tieu_chi": 12,
+      "vi_sao": "Chủ kho 2026-12-08: «Tài khoản zalo là tài khoản chung của sàn và phân quyền theo lời khuyên». Bảng quyền khuyến nghị ở docs/zalo-inbox/phan-tich.md mục 4. Quyền là lớp khó đảo nên tách khỏi hàng ZL-2. Chủ kho ngày 2026-12-24, trả lời chung hai thẻ ở phiên soạn phạm vi Zalo: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào»",
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
@@ -2672,8 +2672,8 @@
       "ma": "ZL-5",
       "cau_giao": "Đầu chủ bấm «Nhắn» ở một việc của Hôm nay, sửa câu hỏi điền sẵn rồi tự bấm gửi, và thấy câu trả lời của chủ nhà ngay ở việc ấy",
       "vai": "Đầu chủ",
-      "tieu_chi": 9,
-      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Đề xuất của máy, chủ kho chưa chốt riêng mục này",
+      "tieu_chi": 12,
+      "vi_sao": "Cơ hội Z1, bậc giá trị cao: Đầu chủ hỏi hàng chục chủ nhà mỗi ngày, nhắn thì chủ nhà trả lời lúc rảnh, đỡ cuộc gọi không ai nghe. Chủ kho ngày 2026-12-24, trả lời chung hai thẻ ở phiên soạn phạm vi Zalo: «ZL-3 và ZL-5: có làm, duyệt phạm vi, không đổi câu nào»",
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
