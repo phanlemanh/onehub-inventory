@@ -422,7 +422,9 @@ const DIFFERENCES: Difference[] = [
   },
   {
     kind: "đổi thân hàm",
-    sql: "create or replace function app.current_company_id() returns uuid language sql stable as 'select null::uuid'",
+    // The body alone: the rest is written as migration 039 has it.
+    sql: `create or replace function app.current_company_id() returns uuid language sql stable security definer
+          set search_path = pg_catalog, pg_temp as 'select null::uuid'`,
     names: ["ham app.current_company_id()"],
   },
   {
@@ -471,7 +473,7 @@ const DIFFERENCES: Difference[] = [
     names: ["dong-nap app.permissions"],
   },
 ];
-/** Beyond the 24 of the contract: the kinds those do not reach, and a foreign key that is there but checks nothing. */
+/** Beyond the 24 of the contract: the kinds and properties those do not reach, and a foreign key that checks nothing. */
 const MORE: Difference[] = [
   {
     kind: "thêm kiểu",
@@ -490,6 +492,26 @@ const MORE: Difference[] = [
       "rang-buoc public.agreements.agreements_company_id_fkey",
       "rang-buoc public.agreements.agreements_counterparty_company_id_fkey",
     ],
+  },
+  {
+    kind: "đổi chủ của hàm",
+    sql: "alter function app.allowed(text) owner to quy_hang_identity",
+    names: ["ham app.allowed(text)"],
+  },
+  {
+    kind: "đổi lệnh của chính sách",
+    sql: `do $$ declare dk text := (select pg_get_expr(polqual, polrelid) from pg_policy
+             where polname = 'agreements_read' and polrelid = 'public.agreements'::regclass);
+          begin
+            drop policy agreements_read on public.agreements;
+            execute format('create policy agreements_read on public.agreements for delete using (%s)', dk);
+          end $$`,
+    names: ["chinh-sach public.agreements.agreements_read"],
+  },
+  {
+    kind: "đổi tuỳ chọn của bảng",
+    sql: "alter table public.agreements set (fillfactor = 90)",
+    names: ["bang public.agreements"],
   },
 ];
 
@@ -525,17 +547,21 @@ describe("template differs (E5)", () => {
     CASE_TIMEOUT,
   );
 
-  it("red direction: a comparison that does not read «security definer» calls the changed function the same", async () => {
-    const change = DIFFERENCES.find((d) => d.kind === "hàm thành đặc quyền")!;
+  // Red direction: a comparison that does not read one property calls the database with only that change the same. A
+  // change that touched a second property too would still be named, and this case would say so.
+  it.each([
+    ["hàm thành đặc quyền", "p.prosecdef, "],
+    ["đổi thân hàm", "p.prosrc, "],
+    ["đổi lệnh của chính sách", "p.polcmd, "],
+    ["đổi tuỳ chọn của bảng", "(select array_agg(o order by o) from unnest(r.reloptions) o),"],
+  ])("red direction: «%s» is seen by one property only", async (kind, property) => {
+    const change = [...DIFFERENCES, ...MORE].find((d) => d.kind === kind)!;
     await query(LANE_PG, "postgres", `create database ${db("lech")} template ${db("mau")}`);
     await query(LANE_PG, db("lech"), change.sql);
-    const blind = blindGuard("p.prosecdef, ", "");
-    expect(guard(LANE_PG, "so_mau", db("lech"), db("that"))).toEqual({
-      code: 1,
-      lines: change.names,
-    });
-    expect(blind(LANE_PG, "so_mau", db("lech"), db("that"))).toEqual(same);
-    await query(LANE_PG, "postgres", `drop database ${db("lech")}`);
+    const [lech, that] = [db("lech"), db("that")];
+    expect(guard(LANE_PG, "so_mau", lech, that)).toEqual({ code: 1, lines: change.names });
+    expect(blindGuard(property, "")(LANE_PG, "so_mau", lech, that)).toEqual(same);
+    await query(LANE_PG, "postgres", `drop database ${lech}`);
   });
 
   it("every kind of object the runner lists has at least one difference above", () => {
