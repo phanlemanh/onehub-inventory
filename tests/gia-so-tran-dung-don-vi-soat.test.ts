@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { markFile, read, shown, unmarked } from "./support/doc-gia";
 
 const CASES = "tests/fixtures/nhap-excel/gia-so-tran/ca-soat-tieu-de.tsv";
+const PRIVATE_CASES = "tests/fixtures/nhap-excel/gia-so-tran/ca-soat-rieng.tsv";
 
 describe("the headers of the independent review", () => {
   it("each cell reads as the criterion it follows says", () => {
@@ -24,6 +25,28 @@ describe("the headers of the independent review", () => {
           expect.soft(read(typed, cell), `${criterion} broken: ${header} | ${cell}`).toBe(want);
       }
     expect(compared).toBe(691 * 9);
+  });
+
+  it("the set the review kept to itself until the code was settled", () => {
+    const [, ...rows] = readFileSync(PRIVATE_CASES, "utf8")
+      .split("\n")
+      .filter((l) => l !== "" && !l.startsWith("#"))
+      .map((l) => l.split("\t"));
+    /** The answer as the review writes it: millions of đồng, or why there is none. */
+    const answerOf = (header: string, cell: string) => {
+      const { mark, why, value } = markFile([[header, "Listing.listPrice"]], [[cell]])
+        .cells[0]![1]!;
+      if (mark === "ask") return why === "price-per-sqm" ? "hỏi-m2" : "hỏi";
+      return value === null ? "khoá" : String(Number((Number(value) / 1e6).toPrecision(6)));
+    };
+    for (const [, header, cell, answer] of rows) {
+      const got = answerOf(header!, cell!);
+      const isRight = answer!.split("|").includes(got);
+      expect
+        .soft(isRight, `the review reads ${header} | ${cell} as ${answer}, not ${got}`)
+        .toBe(true);
+    }
+    expect(rows).toHaveLength(1144);
   });
 
   it("a sign for thousands that names a place or a count multiplies nothing", () => {
