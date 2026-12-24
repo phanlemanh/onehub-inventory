@@ -6,8 +6,10 @@
 //   node bao.mjs <run> --doi-chung --nhom <label> --du-an <project> --ten <title start> --can <n>
 //     information only, always exit 0: how many runs went red and how often a notice took the pointer.
 //   node bao.mjs --tu-kiem
-//     the counter's own two sides on real logs in rang/mau/: a red run on Mini M6 at the DT-2 tree must give exit 1
-//     with «bao: cần 5/5 lượt xanh cho RF5 1440»; the green log of the forced-position pair must give exit 0.
+//     the counter's own two sides on real runs in rang/mau/, through both readers. Text: a red run on Mini M6 at the
+//     DT-2 tree must give exit 1 with «bao: cần 5/5 lượt xanh cho RF5 1440»; the green log of the forced-position pair
+//     must give exit 0. JSON, the reader every graded run uses: five green runs give 0; twenty runs, all there, four of
+//     them red give 1; five runs with one green only on its retry give 1; a report that is not there gives 1.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -33,6 +35,30 @@ if (args.includes("--tu-kiem")) {
       args: ["--nhom", "cặp phá A 1440", "--du-an", "1440", "--ten", "K RF5", "--can", "3"],
       code: 0,
       pinned: "bao: cặp phá A 1440: 3/3 xanh",
+    },
+    {
+      file: "mau/json-xanh-360.json",
+      args: ["--nhom", "RF5 360", "--du-an", "360", "--ten", "Review Focus 5", "--can", "5"],
+      code: 0,
+      pinned: "bao: RF5 360: 5/5 xanh",
+    },
+    {
+      file: "mau/json-do-1440.json",
+      args: ["--nhom", "RF5 1440", "--du-an", "1440", "--ten", "Review Focus 5", "--can", "20"],
+      code: 1,
+      pinned: "cho RF5 1440, không thử lại (16 xanh, 4 đỏ, 20 lượt, 0 lượt thử lại)",
+    },
+    {
+      file: "mau/json-thu-lai-360.json",
+      args: ["--nhom", "RF5 360", "--du-an", "360", "--ten", "Review Focus 5", "--can", "5"],
+      code: 1,
+      pinned: "cho RF5 360, không thử lại (4 xanh, 1 đỏ, 5 lượt, 1 lượt thử lại)",
+    },
+    {
+      file: "mau/khong-co.json",
+      args: ["--nhom", "RF5 360", "--du-an", "360", "--ten", "Review Focus 5", "--can", "5"],
+      code: 1,
+      pinned: "bao: không đọc được báo cáo của RF5 360",
     },
   ];
   for (const c of cases) {
@@ -66,7 +92,14 @@ if (!file || !label || !project || !title || !Number.isInteger(need) || need < 1
   console.error("bao: cần <run> --nhom <label> --du-an <project> --ten <title start> --can <n>");
   process.exit(2);
 }
-const text = readFileSync(file, "utf8");
+let text;
+try {
+  text = readFileSync(file, "utf8");
+} catch {
+  // No report means no run: never green. The control stays information only.
+  console.error(`bao: không đọc được báo cáo của ${label} (${file}): không có lượt nào để đếm`);
+  process.exit(args.includes("--doi-chung") ? 0 : 1);
+}
 
 /** Every run of the group: its status, and how many tries it took. */
 function runs() {
@@ -104,6 +137,10 @@ const retried = all.filter((r) => r.tries > 1).length;
 
 if (args.includes("--doi-chung")) {
   const red = all.length - green;
+  if (all.length !== need) {
+    console.log(`bao: ${label}: đối chứng chỉ có ${all.length}/${need} lượt, không kết luận được`);
+    process.exit(0);
+  }
   const covered = (text.match(/intercepts pointer events/g) ?? []).length;
   console.log(
     red > 0

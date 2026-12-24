@@ -1,9 +1,10 @@
-// E3 (AC-3), the red side of kiem-diff.mjs: the matrix written ahead in evals.yaml, ten copies each broken in one way.
+// E3 (AC-3), the red side of kiem-diff.mjs: the matrix written ahead in evals.yaml, ten copies each broken in one way,
+// and six more added after round 1 for the holes that round found.
 // Every copy must make kiem-diff exit 1 with its pinned message; the copy left as it is must keep it at 0. A measure
 // that never went red proves nothing. Copies live under .acceptance-runs/<slug>/two-way/; the tree is not touched.
-// Usage: node two-way.mjs [--base <rev> --at <rev>]   (both passed on to kiem-diff; the copies are then made from <at>)   → exit 0 «two-way: 10/10 chiều đỏ đúng thông điệp», or 1 naming the direction that failed.
+// Usage: node two-way.mjs [--base <rev> --at <rev>]   (both passed on to kiem-diff; the copies are then made from <at>)   → exit 0 «two-way: 10/10 chiều đỏ đúng thông điệp» and «two-way: 6/6 chiều thêm sau vòng 1 đỏ đúng thông điệp», or 1 naming the direction that failed.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +31,14 @@ const dropFirst = (f, needle) => {
   if (i < 0) throw new Error(`two-way: ${f} không còn dòng nào chứa «${needle}» để bỏ`);
   return lines.filter((_, j) => j !== i).join("\n");
 };
+/** The last assertion of Review Focus 5, «ảnh còn 2», which Prettier breaks over many lines. */
+const PHOTOS_LEFT = /\n {2}await expect\n {4}\.poll\([\s\S]*?\n {4}\.toBe\(2\);/;
+const inPhotosLeft = (change) => {
+  const text = read(RF5);
+  const at = text.search(PHOTOS_LEFT);
+  if (at < 0) throw new Error(`two-way: ${RF5} không còn câu «ảnh còn 2» viết xuống dòng`);
+  return text.replace(PHOTOS_LEFT, change);
+};
 const firstTestToOnly = (f) => read(f).replace(/^test\(/m, "test.only(");
 
 const ways = [
@@ -44,6 +53,15 @@ const ways = [
   [WORLD, () => dropFirst(WORLD, "await expect("), `ngoài phép: ${WORLD}: bỏ «await expect(`],
   [CONFIG, () => append(CONFIG, "# một dòng thêm"), `ngoài phép: ${CONFIG}: tệp ngoài danh sách`],
 ];
+const FIRST = ways.length;
+ways.push(
+  [RF5, () => append(RF5, "test.describe.configure({ timeout: 300_000 });"), `ngoài phép: ${RF5}: thêm «test.describe.configure({ timeout: 300_000 });»`],
+  [RF5, () => inPhotosLeft(() => ""), `ngoài phép: ${RF5}: bỏ «await expect»`],
+  [RF5, () => inPhotosLeft((s) => s.replace(".toBe(2);", ".toBeGreaterThan(0);")), `ngoài phép: ${RF5}: bỏ «.toBe(2);»`],
+  [RF5, () => inPhotosLeft((s) => s.replace("    .toBe(2);", "    .not\n    .toBe(2);")), `ngoài phép: ${RF5}: chèn vào giữa câu expect`],
+  [RF5, () => inPhotosLeft((s) => s.replace(" and removed_at is null", "")), `ngoài phép: ${RF5}: bỏ «"select count(*)`],
+  [WORLD, () => null, `ngoài phép: ${WORLD}: tệp bị xoá`],
+);
 
 const run = (file, copy) => {
   try {
@@ -61,7 +79,11 @@ const run = (file, copy) => {
 let ok = 0;
 for (const [n, [file, make, pinned]] of ways.entries()) {
   const copy = join(out, `${n + 1}-${file.replaceAll("/", "_")}`);
-  writeFileSync(copy, make());
+  const text = make();
+  if (text === read(file)) throw new Error(`two-way: chiều ${n + 1} không phá được gì ở ${file}`);
+  // null stands for a file that is gone.
+  if (text === null) rmSync(copy, { force: true });
+  else writeFileSync(copy, text);
   const { code, log } = run(file, copy);
   if (code !== 1 || !log.includes(pinned)) {
     console.error(`two-way: chiều ${n + 1} không đỏ đúng: thoát ${code}, cần 1 với «${pinned}»`);
@@ -81,4 +103,5 @@ if (control.code !== 0) {
   process.exit(1);
 }
 console.log("two-way: đối chứng bản sao y nguyên xanh");
-console.log(`two-way: ${ok}/${ways.length} chiều đỏ đúng thông điệp`);
+console.log(`two-way: ${ok - (ways.length - FIRST)}/${FIRST} chiều đỏ đúng thông điệp`);
+console.log(`two-way: ${ways.length - FIRST}/${ways.length - FIRST} chiều thêm sau vòng 1 đỏ đúng thông điệp`);

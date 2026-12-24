@@ -2,8 +2,9 @@
 // Usage: node kiem-diff.mjs [--base <rev>] [--at <rev>] [--tep <repo path>=<copy>]...
 // Compares every file this branch changes, outside this dossier and wiki/log/, with the merge-base of HEAD and
 // origin/main, line by line (diff -U0). Once the row is on main, chay.sh gives --base and --at: the main it was merged
-// into and the merge itself, so what other rows change later never shows up here. Files: only the three test files of the dossier. No removed line may hold
-// `expect(`; no added line may hold retries, test.slow, describe.configure, setTimeout(, .skip(, .fixme( or .only(.
+// into and the merge itself, so what other rows change later never shows up here. Files: only the three test files of the dossier. No removed or
+// changed line may lie in an `expect` statement of the base, from the word to its closing `;`, so an assertion Prettier
+// breaks over lines (`await expect` / `.poll(…)` / `.toBe(2);`) counts as one; no added line may hold retries, test.slow, describe.configure, setTimeout(, .skip(, .fixme( or .only(.
 // A copy given with --tep stands in for the file, so a red side can be read without touching the tree.
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: …» per line or file out of bounds; 2 when there is nothing of the
 // branch's own to read.
@@ -45,7 +46,26 @@ const FILES = new Set([
 ]);
 const EXEMPT = [`_acceptance/${SLUG}/`, "wiki/log/"];
 const ADDED_BAD = /retries|test\.slow|describe\.configure|setTimeout\(|\.skip\(|\.fixme\(|\.only\(/;
-const REMOVED_BAD = /expect\(/;
+/** The 1-based lines of `text` inside an `expect` statement, from the word to its closing `;`, each with the statement's first line. */
+function expectLines(text) {
+  const inside = new Map();
+  let first = 0;
+  let open = false;
+  let depth = 0;
+  for (const [i, line] of text.split("\n").entries()) {
+    const t = line.trim();
+    if (!open && !/^(\/\/|\/?\*|import\b)/.test(t) && /\bexpect\b/.test(t)) {
+      open = true;
+      depth = 0;
+      first = i + 1;
+    }
+    if (!open) continue;
+    inside.set(i + 1, first);
+    for (const c of t) depth += "([{".includes(c) ? 1 : ")]}".includes(c) ? -1 : 0;
+    if (depth <= 0 && t.endsWith(";")) open = false;
+  }
+  return inside;
+}
 
 const changed = git("diff", "--name-only", base, ...(at ? [at] : []), "--")
   .split("\n")
@@ -99,18 +119,29 @@ for (const f of files) {
     errors.push(`ngoài phép: ${f}: tệp ngoài danh sách`);
     continue;
   }
+  const asserted = expectLines(before);
+  let old = 0;
   // Only the two header lines of `diff -U0` and its hunk lines are not content.
   for (const [i, line] of diff.split("\n").entries()) {
     if (
       (i === 0 && line.startsWith("--- ")) ||
-      (i === 1 && line.startsWith("+++ ")) ||
-      line.startsWith("@@")
+      (i === 1 && line.startsWith("+++ "))
     )
       continue;
+    const hunk = line.match(/^@@ -(\d+)/);
+    if (hunk) {
+      old = Number(hunk[1]);
+      // Lines put in between two lines of one assertion change it just as well (a `.not`, a longer timeout).
+      const split = asserted.get(old) !== undefined && asserted.get(old) === asserted.get(old + 1);
+      if (/^@@ -\d+,0 /.test(line) && split)
+        errors.push(`ngoài phép: ${f}: chèn vào giữa câu expect ở dòng ${asserted.get(old)}`);
+      continue;
+    }
     const t = line.slice(1);
     if (line.startsWith("-")) {
       removed += 1;
-      if (REMOVED_BAD.test(t)) errors.push(`ngoài phép: ${f}: bỏ «${t.trim()}»`);
+      if (asserted.has(old)) errors.push(`ngoài phép: ${f}: bỏ «${t.trim()}»`);
+      old += 1;
     } else if (line.startsWith("+")) {
       added += 1;
       if (ADDED_BAD.test(t)) errors.push(`ngoài phép: ${f}: thêm «${t.trim()}»`);

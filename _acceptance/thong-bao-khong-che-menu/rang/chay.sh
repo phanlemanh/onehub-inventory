@@ -44,15 +44,48 @@ db_len() {
   make db-up >"$OUT/db-up.log" 2>&1 || { echo "chay.sh: không dựng được Postgres của lane $DB_LANE" >&2; exit 2; }
 }
 
-# pw <name> <playwright args...>: one Playwright run, list output to <name>.log and the JSON report to <name>.json.
+# pw <name> <playwright args...>: one Playwright run, list output to <name>.log and the JSON report to <name>.json. The
+# files of an earlier run go first, so a run that dies leaves no report to read. The hydration guard of the
+# configuration is named again here, because --reporter replaces the configured list.
 pw() {
   local name="$1"
   shift
+  rm -f "$OUT/$name.json" "$OUT/$name.log"
   PLAYWRIGHT_JSON_OUTPUT_NAME="$OUT/$name.json" npx playwright test -c playwright.db.config.ts "$@" \
-    --retries=0 --workers=1 --reporter=list,json >"$OUT/$name.log" 2>&1
+    --retries=0 --workers=1 --reporter=list,json,./tests/e2e/gac-hydration.ts >"$OUT/$name.log" 2>&1
   local code=$?
-  grep -E "K-RF5|K-CHE|^\s+[0-9]+ (passed|failed|flaky|skipped)" "$OUT/$name.log"
+  grep -E "K-RF5|K-CHE|gac-hydration:|^\s+[0-9]+ (passed|failed|flaky|skipped)" "$OUT/$name.log"
   return "$code"
+}
+
+# nhom <name> <label> <project> <title> <n> <playwright args...>: one group of E4. Green only when Playwright itself
+# exits 0 and its report holds <n> green runs.
+nhom() {
+  local name="$1" nhan="$2" kho="$3" ten="$4" can="$5" code hong=0
+  shift 5
+  pw "$name" "$@"
+  code=$?
+  [ "$code" = 0 ] || { echo "chay.sh: Playwright thoát $code ở nhóm $nhan" >&2; hong=1; }
+  node "$R/bao.mjs" "$OUT/$name.json" --nhom "$nhan" --du-an "$kho" --ten "$ten" --can "$can" || hong=1
+  return "$hong"
+}
+
+# The red side of nhom, with a stand-in for npx: a green report of an earlier run lies ready, and Playwright dies
+# before it writes one; then Playwright writes a green report and exits 1. Neither may pass. Control: a green report
+# and exit 0 pass.
+nhom_tu_kiem() {
+  local mau="$R/mau/json-xanh-360.json" log
+  cp "$mau" "$OUT/tu-kiem.json"
+  log="$(npx() { return 137; }; nhom tu-kiem "RF5 360" 360 "$RF5_TITLE" 5 2>&1)" && { echo "chay.sh: chiều đỏ không đỏ (báo cáo cũ còn lại)" >&2; return 1; }
+  grep -qF "bao: không đọc được báo cáo của RF5 360" <<<"$log" && grep -qF "Playwright thoát 137 ở nhóm RF5 360" <<<"$log" ||
+    { echo "chay.sh: chiều đỏ sai thông điệp (báo cáo cũ còn lại): $log" >&2; return 1; }
+  log="$(npx() { cp "$mau" "$PLAYWRIGHT_JSON_OUTPUT_NAME"; return 1; }; nhom tu-kiem "RF5 360" 360 "$RF5_TITLE" 5 2>&1)" && { echo "chay.sh: chiều đỏ không đỏ (mã thoát của Playwright)" >&2; return 1; }
+  grep -qF "bao: RF5 360: 5/5 xanh" <<<"$log" && grep -qF "Playwright thoát 1 ở nhóm RF5 360" <<<"$log" ||
+    { echo "chay.sh: chiều đỏ sai thông điệp (mã thoát của Playwright): $log" >&2; return 1; }
+  (npx() { cp "$mau" "$PLAYWRIGHT_JSON_OUTPUT_NAME"; }; nhom tu-kiem "RF5 360" 360 "$RF5_TITLE" 5) >/dev/null 2>&1 ||
+    { echo "chay.sh: đối chứng của nhom không xanh" >&2; return 1; }
+  rm -f "$OUT/tu-kiem.json" "$OUT/tu-kiem.log"
+  echo "chay.sh: nhom đỏ đúng khi Playwright chết mà báo cáo cũ còn, và khi báo cáo xanh mà Playwright thoát 1; đối chứng xanh"
 }
 
 case "${1:-}" in
@@ -68,6 +101,9 @@ case "${1:-}" in
     pw e1 "$RF5" -g "$RF5_TITLE" --project=1440 --project=360
     code=$?
     node "$R/kiem-goi.mjs" --json "$OUT/e1.json" --kho 1440,360 || exit 1
+    sed 's/K-RF5 truoc-menu: thông báo 0/K-RF5 truoc-menu: thông báo 1/' "$OUT/e1.json" >"$OUT/e1.con-thong-bao.json"
+    do_do "3 (log còn thông báo trước menu)" "kiem-goi: thiếu dòng truoc-menu ở 1440" \
+      node "$R/kiem-goi.mjs" --json "$OUT/e1.con-thong-bao.json" --kho 1440,360
     node "$R/bao.mjs" "$OUT/e1.json" --nhom "RF5 1440" --du-an 1440 --ten "$RF5_TITLE" --can 1 || exit 1
     node "$R/bao.mjs" "$OUT/e1.json" --nhom "RF5 360" --du-an 360 --ten "$RF5_TITLE" --can 1 || exit 1
     exit "$code"
@@ -96,14 +132,12 @@ case "${1:-}" in
       exit 2
     }
     node "$R/bao.mjs" --tu-kiem || exit 1
+    nhom_tu_kiem || exit 1
     db_len
-    pw e4-rf5-1440 "$RF5" -g "$RF5_TITLE" --project=1440 --repeat-each=20
-    pw e4-rf5-360 "$RF5" -g "$RF5_TITLE" --project=360 --repeat-each=5
-    pw e4-che-1440 "$CHE" --project=1440 --repeat-each=10
     fail=0
-    node "$R/bao.mjs" "$OUT/e4-rf5-1440.json" --nhom "RF5 1440" --du-an 1440 --ten "$RF5_TITLE" --can 20 || fail=1
-    node "$R/bao.mjs" "$OUT/e4-rf5-360.json" --nhom "RF5 360" --du-an 360 --ten "$RF5_TITLE" --can 5 || fail=1
-    node "$R/bao.mjs" "$OUT/e4-che-1440.json" --nhom "che-menu 1440" --du-an 1440 --ten "$CHE_TITLE" --can 10 || fail=1
+    nhom e4-rf5-1440 "RF5 1440" 1440 "$RF5_TITLE" 20 "$RF5" -g "$RF5_TITLE" --project=1440 --repeat-each=20 || fail=1
+    nhom e4-rf5-360 "RF5 360" 360 "$RF5_TITLE" 5 "$RF5" -g "$RF5_TITLE" --project=360 --repeat-each=5 || fail=1
+    nhom e4-che-1440 "che-menu 1440" 1440 "$CHE_TITLE" 10 "$CHE" --project=1440 --repeat-each=10 || fail=1
     # Control, information only: the old Review Focus 5 (as at $BASE), same tree, same machine. It runs from a
     # copy beside the real file and the copy is always taken away again.
     COPY=tests/e2e-db/rf5-doi-chung-k.spec.ts

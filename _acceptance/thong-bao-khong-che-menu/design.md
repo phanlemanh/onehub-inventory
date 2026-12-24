@@ -128,3 +128,18 @@ mép trên là 755, tâm mục menu là 826; trượt nốt 21 px thì mép dư�
 Sửa: `still()` chờ mọi hiệu ứng chạy xong bằng hàm chung `dungYen` (`tests/e2e/dung-yen.ts`) trước mỗi lần đọc. (Bản sửa
 đầu, `75b6293ac`, tự viết lệnh chờ nên `make check` đỏ ở luật «hand-written animation waits»; E4 của nó xanh.) Sau sửa, che-menu 1440 chạy 30/30
 xanh, cả 30 lượt đo thông báo ở 734. Mọi điều bài kiểm giữ nguyên.
+
+## Vòng 1 (Mini M6, mã `df4c7fbee`, 24/12 09:56–10:43): REJECT, và phần đã sửa
+
+Mọi phép thoát 0; người soát bác vì phép đo có lỗ. Ba chỗ gốc đã sửa, mỗi chỗ có chiều đỏ:
+
+- E4 không đọc mã thoát của Playwright và để lại báo cáo cũ. Nay xoá báo cáo trước mỗi lượt, và Playwright thoát khác 0 thì
+  nhóm ấy đỏ. Vòng 1 không dính lỗ này: thư mục chạy còn trống trước vòng.
+- E3 chỉ thấy `expect(` liền một dòng. Nay soi cả câu, kể cả câu Prettier viết xuống dòng.
+- Chuỗi `describe.configure` không có chiều đỏ riêng. Nay có. Đã thử gỡ lần lượt từng chuỗi trong bảy chuỗi cấm khỏi phép
+  soi: ma trận đỏ cả bảy lần.
+
+Trong tám mục ngoài hợp đồng, năm mục cùng dạng đã sửa luôn: chốt lệch hydration nay bật ở E1, E2, E4; bộ đếm có mẫu JSON
+thật cả xanh lẫn đỏ; đối chứng thiếu lượt thì nói thiếu lượt; phép đọc log của E1 có chiều đỏ. Còn lại ba mục, để người
+quyết: bài mới tự bỏ qua ở ba khổ ngoài 1440 mà vẫn đếm là đạt; phép soi không bắt được mọi cách nới bài; E4 nhận ra cây có
+DT-2 bằng hồ sơ, không bằng mã.
