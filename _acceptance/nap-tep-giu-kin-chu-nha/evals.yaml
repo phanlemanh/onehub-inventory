@@ -44,6 +44,7 @@ evals:
     layer: backend-effect
     executor: test
     cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E6
+    chay_rieng: true
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "src/modules/identity/**", "src/modules/catalog/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/helpers.ts", "vitest.db.config.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
     expected: "exit 0. Qua cửa thật (xem trước, mở, ghi đợt) dưới vai API: sau Áp, đọc mọi cột chữ và JSON của mọi bảng có company_id bằng kết nối chủ bảng, không thấy tên hay số nào của hai cột, kể cả của dòng không nhập được; company_fields không thêm trường nào. Ép cột vào trường chuẩn, trường mới, trường có sẵn: 422 owner-column ở mở và ở ghi đợt, không dòng nào được ghi. Chiều đỏ của phép tìm: cùng giá trị ở cột «Tên khách xem» thì phép tìm thấy chúng và nêu đúng bảng."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
@@ -52,6 +53,7 @@ evals:
     layer: backend-effect
     executor: test
     cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E7
+    chay_rieng: true
     paths: ["src/modules/imports/**", "src/modules/company-config/**", "src/modules/listings/**", "src/modules/identity/**", "src/modules/catalog/**", "db/migrations/**", "tests/db/nap-tep-giu-kin-chu-nha.db.test.ts", "tests/db/helpers.ts", "vitest.db.config.ts", "tests/db/bang-quyen-world.ts", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
     expected: "exit 0. Sàn có sẵn trường «SĐTchủnhà» và mẫu nhập ghép cột vào trường ấy, đúng như bản trước sửa để lại. Nạp lại: xem trước trả block, lý do owner-column; Áp thẳng bị từ chối và không ghi gì; chọn bỏ cột rồi Áp thì tin được tạo. Dán một khối phủ cột ấy bằng đúng kế hoạch của pasteTable: các dòng thêm được, và mọi ô khác của từng dòng đọc lại từ cơ sở dữ liệu đúng như đã dán. Cả hai lối, không giá trị nào của cột nằm trong sàn. Đối chứng: cùng mẫu với cột «Ngân hàng» thì giá trị vào sàn."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
