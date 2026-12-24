@@ -299,7 +299,7 @@ const K_IN_BRACKETS = /[([{]\s*k\s*[)\]}]/u;
 /** One metre, however it is typed: «/m», «/mét», «/mv». A price of a piece of land counted in sào or ha is no whole price either. */
 const PER_METRE =
   /\/\s*(?:1\s*)?(?:m(?:\s+2|v)?|mét|met|sào|sao|ha|héc ?ta|hec ?ta|công|cong)(?![\p{L}\p{N}²])/gu;
-/** «Giá chào/thuê» offers it for sale and for rent; «Giá chào thuê» only for rent. */
+/** «chào/thuê» offers the unit for sale and for rent; «chào thuê» only for rent. */
 const OFFER_OR_RENT = /(chào|chao)\s*[/,&+-]\s*(?=(?:cho )?thu[êe](?!\p{L}))/gu;
 /** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
 const STATED =

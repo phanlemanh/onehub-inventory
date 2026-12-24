@@ -20,11 +20,11 @@ import {
 } from "../../src/modules/imports";
 import { IMPORT_COPY as C } from "../../src/modules/imports/ui/copy";
 
+import { dungYen } from "./dung-yen";
 import { chupAnh } from "./sua-trang";
 
 const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
 const HEADER = "Giá (nghìn đồng)";
-const EVIDENCE = join(process.cwd(), "_acceptance/gia-so-tran-dung-don-vi/evidence");
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** Sixty rows, 57 counted in thousands, ten of them under the fifty drawn; the widest prices are drawn. */
@@ -55,9 +55,6 @@ function mark(b: Body): MarkedTable {
   return markTable(b, { ...base, ...(about ? { about } : {}) }, b.choices);
 }
 
-const settle = (page: Page) =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-
 /** Opens the file, says which column is the asking price, answers one of the two questions, stops on the preview. */
 async function openPreview(page: Page) {
   await page.route("**/api/v1/**", (route) => {
@@ -86,7 +83,7 @@ async function openPreview(page: Page) {
   await answer.blur();
   await next.click();
   await expect(page.locator('[data-state="gia-nhan"]')).toBeVisible({ timeout: 15_000 });
-  await settle(page);
+  await dungYen(page);
 }
 
 /** The price lines whose words do not fit their box, and the sum line when it does not. */
@@ -131,7 +128,7 @@ test.describe("gia-so-tran-dung-don-vi", () => {
     await checkPreview(page);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
-      await settle(page);
+      await dungYen(page);
       const r = await new AxeBuilder({ page })
         .withTags(AXE_TAGS)
         .exclude("nextjs-portal")
@@ -142,21 +139,22 @@ test.describe("gia-so-tran-dung-don-vi", () => {
       ).toEqual([]);
     }
     await page.setViewportSize({ width: 768, height: 1024 });
-    await settle(page);
+    await dungYen(page);
     await checkPreview(page);
   });
 
   test("pictures for E6: the preview at 1440 and 768", async ({ page }, info) => {
-    const isAsked = process.env["GIA_SO_TRAN_ANH"] === "1" && info.project.name === "1440";
-    test.skip(!isAsked, "pictures for a grading round, taken once");
-    mkdirSync(EVIDENCE, { recursive: true });
+    test.skip(process.env["GIA_SO_TRAN_ANH"] !== "1", "pictures for a grading round");
+    test.skip(info.project.name !== "1440", "taken once");
+    const evidence = join(process.cwd(), "_acceptance/gia-so-tran-dung-don-vi/evidence");
+    mkdirSync(evidence, { recursive: true });
     await openPreview(page);
     await checkPreview(page);
-    await chupAnh(page, { path: join(EVIDENCE, "e6-1-xem-truoc-1440.png") });
+    await chupAnh(page, { path: join(evidence, "e6-1-xem-truoc-1440.png") });
     await page.setViewportSize({ width: 768, height: 1024 });
-    await settle(page);
+    await dungYen(page);
     await page.locator("[data-gia-doc]").first().scrollIntoViewIfNeeded();
     await checkPreview(page);
-    await chupAnh(page, { path: join(EVIDENCE, "e6-2-xem-truoc-768.png") });
+    await chupAnh(page, { path: join(evidence, "e6-2-xem-truoc-768.png") });
   });
 });
