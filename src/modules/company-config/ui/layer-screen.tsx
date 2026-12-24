@@ -315,7 +315,7 @@ const EMPTY: CompanyLayer = {
   aliases: [],
   pendingUnits: [],
   templates: [],
-  projects: [],
+  pendingProjects: [],
 };
 
 function rowName(part: GridPart, row: GridRow): string {

@@ -1,0 +1,9 @@
+case: E10-bai-doi-khong-dem
+broken: an older test this row changed is not among those that run
+files: _acceptance/them-can-theo-vi-tri/rang/bai-cu.txt
+measured: c9ca2d3d09da549464cf7c7a923501bea78a344dd43bfc5e900ad6906bc42f72
+command: bash -c python3 _acceptance/them-can-theo-vi-tri/rang/bai-cu.py doi "$(sed -n 's/^BASE=//p' _acceptance/them-can-theo-vi-tri/rang/chay.sh)"
+exit: 1
+pinned: a changed older test is not counted
+said: a changed older test is not counted: src/components/candidate/row-actions.test.tsx
+result: red as pinned

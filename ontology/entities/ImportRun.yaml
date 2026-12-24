@@ -136,13 +136,21 @@ rules:
       and with nothing the redaction rule masks; a spelling the last batch cannot find as written is not remembered,
       never by its folded form.
     implemented_in: src/modules/imports/store.ts
+  - id: import-follows-the-link
+    description: >-
+      An import about a project the company made asks where that project leads each time it writes a batch (row DT-11), so
+      all its units end in one project, and in the same one, whoever links it or takes the link back meanwhile. An import
+      about the catalog project itself is not touched by either.
+    implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
-    description: The person's choices go into the company layer once, after the last batch is written.
+    description: >-
+      The person's choices go into the company layer once, after the last batch is written. An answer for a dealt word
+      takes the place of the company's old «on sale» spelling of it, which no import reads.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
-      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
-      listings it kept.
+      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, puts
+      back the spellings it took the place of, and lists the listings it kept.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column
     description: >-
@@ -186,6 +194,23 @@ rules:
     functions:
       - src/modules/imports/guess.ts#sureMeasure
       - src/modules/imports/guess.ts#measureNamed
+  - id: dealt-word-never-on-sale
+    description: >-
+      A status cell that says the unit is dealt with (a deposit, a deal, a lease or a sale, from a closed list, «Đã cọc»
+      among them) is never read as on sale by the company's dictionary, whoever taught it, and an answer that puts it on
+      sale is good for one file: the dictionary never learns it.
+    implemented_in: src/modules/imports/deal-words.ts
+  - id: one-withdrawn-reason
+    description: >-
+      A withdrawn row has one reason: the one its file gives, else the one a person gave for the row, else the one of
+      the sale proposal a person accepted. With none, the row asks, once for each spelling of its status.
+    implemented_in: src/modules/imports/table.ts
+  - id: status-text-to-history
+    description: >-
+      The status as the file wrote it goes to the listing's history when it differs from the status the listing took and
+      each part of the cell is one whole phrase of a closed list of status words. A cell that says anything else, a name
+      or a number among it, stays out whole.
+    implemented_in: src/modules/imports/status-written.ts
 
 code:
   model: src/modules/imports/
