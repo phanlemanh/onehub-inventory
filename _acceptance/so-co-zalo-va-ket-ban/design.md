@@ -45,7 +45,7 @@ nay, ZL-8 gửi căn cho khách) trỏ vào chính khối này.
 ### Cột «Zalo» ở bảng Liên hệ
 
 Đứng ngay sau cột số, lọc như mọi cột chọn: «Chưa tìm» · «Chưa kết bạn» · «Đã mời» · «Đã là bạn» · «Không thấy Zalo» · «Chưa rõ đã mời». «Chưa kết bạn» gồm cả
-người đã mời sàn trước và người Zalo không nói rõ quan hệ. Người chưa là chủ căn nào, hay chủ nhà mà người xem không được xem số, thì là «—». Tìm hay gửi xong thì ô đổi ngay. Mở bảng, lọc, sắp xếp không hỏi Zalo.
+người đã mời sàn trước và người Zalo không nói rõ quan hệ mà sàn chưa mời lần nào. Người chưa là chủ căn nào, hay chủ nhà mà người xem không được xem số, thì là «—». Tìm hay gửi xong thì ô đổi ngay. Mở bảng, lọc, sắp xếp không hỏi Zalo.
 
 Muốn mời nhiều chủ nhà thì đi lần lượt: lọc «Chưa tìm» hay «Chưa kết bạn», mở người đầu, làm xong bấm «Sau». Mỗi lần tìm và mỗi lời mời vẫn là một
 lần bấm: máy không tự sang người kế, không tìm sẵn, không mở sẵn ô lời chào của người kế.
@@ -152,6 +152,8 @@ Lần tìm cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) là 
 | Đã là bạn | «Đã là bạn với Zalo của sàn.» | như bên trái, thay dấu | như bên trái | như bên trái |
 | Họ đã mời sàn | «Người này đã mời kết bạn với Zalo của sàn.» và «Kết bạn» | như bên trái | như bên trái | như bên trái |
 | Không rõ quan hệ | «Đã thấy trên Zalo, chưa rõ đã kết bạn chưa.» và «Kết bạn» | «Đã mời kết bạn …», khoá | «Zalo không cho biết lời mời trước đã đi chưa.» và «Kết bạn» | «Kết bạn» |
+
+Chữ ở cột theo bảng ấy: khoá vì đã mời hay đang chờ là «Đã mời»; đã là bạn là «Đã là bạn»; lời mời chưa rõ mà Zalo vẫn không nói rõ quan hệ thì giữ «Chưa rõ đã mời»; còn lại là «Chưa kết bạn».
 
 | Lý do không làm được | Khi tìm: «Chưa tìm được:» rồi | Khi mời: «Chưa đi:» rồi |
 | --- | --- | --- |
@@ -276,7 +278,7 @@ giờ có «Kết bạn»; vế «Chủ nhà nhắn tới Zalo của sàn thì t
 - Sửa số đang gõ thì kết quả mất và trả lời tới muộn bị bỏ. «Kết bạn» chỉ có sau khi đã lưu chủ nhà; lưu xong, kết quả đang hiện xuống dòng chủ nhà, không hỏi Zalo lần nữa.
 - Tìm số đã lưu không mở số ra màn, nhưng vẫn ghi vào dấu «ai đã xem số» như một lần mở số.
 - Lời chào có sẵn (Hỏi-3): «Chào anh chị, em ở sàn [Tên sàn]. Em xin kết bạn để tiện trao đổi về căn của anh chị ạ.» Một câu cho cả ba nơi. Không có mã căn: chủ nhà có thể có nhiều căn, Trưởng nhóm không phụ
-  trách căn nào, và số ghi nhầm người thì mã căn tới tay người lạ. Tên sàn đã mở đầu bằng «Sàn» thì không lặp chữ ấy; tên dài làm câu quá 150 ký tự thì bỏ «về căn của anh chị». Con trỏ vào ô khi mở; Enter xuống dòng; Esc hay «Thôi» đóng ô, không đóng hồ sơ, con trỏ về «Kết bạn».
+  trách căn nào, và số ghi nhầm người thì mã căn tới tay người lạ. Tên sàn đã mở đầu bằng «Sàn» thì không lặp chữ ấy; tên dài làm câu quá 150 ký tự thì bỏ «về căn của anh chị», vẫn quá (tên trên 91 ký tự) thì bỏ «em ở sàn …», nên ô không bao giờ mở ra với câu quá dài. Con trỏ vào ô khi mở; Enter xuống dòng; Esc hay «Thôi» đóng ô, không đóng hồ sơ, con trỏ về «Kết bạn».
 - Chữ gõ dở giữ riêng cho từng người trong lúc trang còn mở: sang người khác rồi quay lại vẫn còn. Không ghi xuống máy.
 - Đóng hồ sơ hay sang người khác thì tên và ảnh mất khỏi màn, còn lại một dòng quan hệ. Muốn thấy lại thì tìm lại.
 - Câu báo và kết quả được đọc cho trình đọc màn; ảnh là trang trí, tên bằng chữ; nút của khối cao 44 px ở điện thoại. Gửi xong có một thông báo «Đã gửi lời mời kết bạn tới <tên>.»

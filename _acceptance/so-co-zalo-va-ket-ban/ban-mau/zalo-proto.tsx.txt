@@ -293,7 +293,7 @@ export function zaloCode(s: ZaloState): keyof typeof COLUMN_WORDS {
   if (s.at === "unclear") return "chua-ro";
   if (s.at === "missing") return "khong-thay";
   if (s.at === "found" || s.at === "composing")
-    return s.rel === "friend" ? "la-ban" : "chua-ket-ban";
+    return s.rel === "friend" ? "la-ban" : s.rel === "unsure" ? "chua-ro" : "chua-ket-ban";
   return "chua-tim";
 }
 /** `?loc=chua-tim`: mở bảng Liên hệ đã lọc sẵn cột «Zalo» (chỉ của bản mẫu). */
