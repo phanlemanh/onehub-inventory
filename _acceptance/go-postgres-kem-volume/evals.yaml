@@ -26,14 +26,14 @@ evals:
   - id: E4
     criterion: AC-4
     executor: test
-    cmd: npx vitest run tests/go-postgres-kem-volume.test.ts --coverage.enabled=false --reporter=verbose
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E4
     paths: ["mk/**", "Makefile", "db/**", "tools/**", "tests/**", "src/**", "services/**", ".github/**", "package.json"]
     expected: "exit 0; cây thật, không tệp nào được miễn: 0 chỗ thiếu -v và tập tìm được chứa đủ sáu chỗ của AC-1 theo tên tệp. Mẫu của bài được ghép chữ lúc chạy. Chiều đỏ trong cùng bài, mỗi ca ghim '<tệp>:<dòng> docker rm thiếu -v': từng chỗ trong sáu chỗ bị bỏ -v (sáu ca), 'docker container rm -f', cờ gộp '-f' ở sau tên, lệnh shell xuống dòng bằng dấu chéo ngược, danh sách đối số Node trên nhiều dòng, và một tệp lạ dưới tests/. Mất một trong sáu chỗ thì đỏ và nêu tên chỗ ấy. Chiều xanh: chỗ thứ bảy viết đúng, '-fv', '-vf', '--volumes', '-v -f'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-5
     executor: test
-    cmd: npx vitest run tests/ci-db-chia-phan.test.ts --coverage.enabled=false --reporter=verbose
+    cmd: bash _acceptance/go-postgres-kem-volume/rang/chay.sh E5
     paths: ["db/scripts/ci-db-chia-phan.sh", "tests/ci-db-chia-phan.test.ts", ".github/workflows/ci.yml"]
     expected: "exit 0; mọi ca xanh. Có một ca mới: bản sao của script dùng lại 'docker rm -f' bị checkContainer bắt với '1Z-3 HONG: container left (last docker call: rm -f onehub-inventory-db-t-bai)'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
