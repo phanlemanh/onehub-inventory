@@ -1,0 +1,559 @@
+diff --git a/src/app/(app)/settings/admin-log/page.tsx b/src/app/(app)/settings/admin-log/page.tsx
+index 813c2b899..6b62bdbb9 100644
+--- a/src/app/(app)/settings/admin-log/page.tsx
++++ b/src/app/(app)/settings/admin-log/page.tsx
+@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: Props) {
+   return (
+     <div className="flex flex-col gap-4">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         {first ? (
+           <AdminLogList
+             key={filter}
+diff --git a/src/app/(app)/settings/appearance/page.tsx b/src/app/(app)/settings/appearance/page.tsx
+index a8adf5271..ef2490063 100644
+--- a/src/app/(app)/settings/appearance/page.tsx
++++ b/src/app/(app)/settings/appearance/page.tsx
+@@ -23,7 +23,7 @@ export default async function Page() {
+   return (
+     <div className="flex flex-col gap-4">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         <AppearanceChoice />
+       </div>
+     </div>
+diff --git a/src/app/(app)/settings/companies/page.tsx b/src/app/(app)/settings/companies/page.tsx
+index cc62c362e..81dfc8215 100644
+--- a/src/app/(app)/settings/companies/page.tsx
++++ b/src/app/(app)/settings/companies/page.tsx
+@@ -22,7 +22,7 @@ export default async function Page() {
+   return (
+     <div className="flex flex-col gap-4">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         <MyCompaniesList
+           companies={session.companies}
+           currentId={session.company?.id ?? null}
+diff --git a/src/app/(app)/settings/members/copy.ts b/src/app/(app)/settings/members/copy.ts
+index 957fc223a..fc8b60cd2 100644
+--- a/src/app/(app)/settings/members/copy.ts
++++ b/src/app/(app)/settings/members/copy.ts
+@@ -12,7 +12,7 @@ export const MEMBERS_COPY = {
+   invitedBy: (name: string | null, date: string) => (name ? `${name} · ${date}` : "—"),
+   peopleCount: (n: number) => `${n} người trong sàn`,
+   save: "Lưu",
+-  sending: "Đang gửi",
++  sending: "Đang gửi…",
+   saving: "Đang lưu…",
+   inviteDescription: "Người được mời nhận một thư, rồi đăng nhập bằng chính email này để vào sàn.",
+   rolesDescription: (name: string) => `Chọn các vai của ${name} trong sàn. Cần ít nhất một vai.`,
+diff --git a/src/app/(app)/settings/members/member-dialogs.tsx b/src/app/(app)/settings/members/member-dialogs.tsx
+index 11b2a4c9e..a51d2c7d3 100644
+--- a/src/app/(app)/settings/members/member-dialogs.tsx
++++ b/src/app/(app)/settings/members/member-dialogs.tsx
+@@ -160,7 +160,7 @@ export function InviteDialog({
+   return (
+     <FormDialog
+       slot="invite-dialog"
+-      trigger={{ render: <Button />, label: labels.invite }}
++      trigger={{ render: <Button size="sm" />, label: labels.invite }}
+       badge={
+         <Badge size="sm" variant="warning-light">
+           {labels.company}
+@@ -281,7 +281,7 @@ export function RolesDialog({
+               label: labels.changeRoles,
+             },
+           })}
+-      title={labels.changeRoles}
++      title={`${labels.changeRoles} · ${member.name}`}
+       description={COPY.rolesDescription(member.name)}
+       submitLabel={COPY.save}
+       busyLabel={COPY.saving}
+diff --git a/src/app/(app)/settings/members/members-screen.tsx b/src/app/(app)/settings/members/members-screen.tsx
+index fc6d18ff4..e140d374a 100644
+--- a/src/app/(app)/settings/members/members-screen.tsx
++++ b/src/app/(app)/settings/members/members-screen.tsx
+@@ -6,7 +6,7 @@ import { RowActions, type RecordAction } from "@/components/candidate/row-action
+
+ import { notifyResult } from "@/components/templates/notify";
+ import { PageHeader } from "@/components/templates/page-header";
+-import { PageSkeleton } from "@/components/templates/page-skeleton";
++import { FramedList } from "@/components/candidate/framed-list";
+ import { PageState } from "@/components/templates/page-state";
+ import type { Role } from "@/generated/ontology";
+ import { formatDate } from "@/lib/format";
+@@ -123,7 +123,9 @@ export function MembersScreen({ labels }: { labels: MembersLabels }) {
+     return (
+       <div className="flex flex-col gap-6" data-state="loading">
+         {header}
+-        <PageSkeleton />
++        <div className="onehub-reveal-after-1s" aria-hidden="true">
++          <FramedList title={labels.title} rows={[]} waiting={4} controlBesideName />
++        </div>
+       </div>
+     );
+
+diff --git a/src/app/(app)/settings/profile/page.tsx b/src/app/(app)/settings/profile/page.tsx
+index 02e067ea5..d64be76f7 100644
+--- a/src/app/(app)/settings/profile/page.tsx
++++ b/src/app/(app)/settings/profile/page.tsx
+@@ -23,7 +23,7 @@ export default async function Page() {
+   return (
+     <div className="flex flex-col gap-4">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         <SettingsGroup label={label("Profile")}>
+           <SettingsRow title={COPY.profileName} row="name">
+             <SettingsValue>{session.name}</SettingsValue>
+diff --git a/src/app/(app)/settings/roles/page.tsx b/src/app/(app)/settings/roles/page.tsx
+index e14558c64..4f3a56b45 100644
+--- a/src/app/(app)/settings/roles/page.tsx
++++ b/src/app/(app)/settings/roles/page.tsx
+@@ -26,7 +26,7 @@ export default async function Page() {
+   return (
+     <div className="flex flex-col gap-4" data-state="ready">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         <PermissionTable
+           groups={permissionGroups()}
+           words={{
+diff --git a/src/app/(app)/settings/zalo/page.tsx b/src/app/(app)/settings/zalo/page.tsx
+index 24f9b682c..1e5deb49a 100644
+--- a/src/app/(app)/settings/zalo/page.tsx
++++ b/src/app/(app)/settings/zalo/page.tsx
+@@ -43,7 +43,7 @@ export default async function Page() {
+   return (
+     <div className="flex flex-col gap-4">
+       <PageHeader title={label("Settings")} />
+-      <div className="mx-auto w-full max-w-3xl px-4 pb-6">
++      <div className="pb-6">
+         {view ? (
+           <ChannelSettings
+             initial={view}
+diff --git a/src/app/login/copy.ts b/src/app/login/copy.ts
+index 02b296088..498579122 100644
+--- a/src/app/login/copy.ts
++++ b/src/app/login/copy.ts
+@@ -8,11 +8,11 @@ export const LOGIN_COPY = {
+   emailLabel: "Email",
+   emailHint: "Email bạn dùng ở sàn. Mã sẽ gửi tới hộp thư này.",
+   sendCode: "Gửi mã",
+-  sending: "Đang gửi",
++  sending: "Đang gửi…",
+   codeSent: (email: string) =>
+     `Nếu ${email} có tài khoản, mã đã được gửi tới hộp thư này. Mã dùng được 5 phút.`,
+   codeHint: "Gõ hoặc dán 6 chữ số trong thư.",
+-  signingIn: "Đang vào",
++  signingIn: "Đang vào…",
+   resend: "Gửi mã mới",
+   otherEmail: "Dùng email khác",
+   /** The sign-in button pressed before the code is complete. */
+diff --git a/src/components/candidate/choice-button.tsx b/src/components/candidate/choice-button.tsx
+new file mode 100644
+index 000000000..4ae58f52a
+--- /dev/null
++++ b/src/components/candidate/choice-button.tsx
+@@ -0,0 +1,20 @@
++"use client";
++
++import { CheckIcon } from "lucide-react";
++import type { ComponentProps } from "react";
++
++import { Button } from "@/components/ui/button";
++
++/** Mock-up for the scope gate of NQ-C: one answer of a «choose one» group. */
++export function ChoiceButton({
++  chosen,
++  children,
++  ...props
++}: Omit<ComponentProps<typeof Button>, "variant"> & { chosen: boolean }) {
++  return (
++    <Button type="button" variant={chosen ? "secondary" : "outline"} {...props}>
++      {chosen ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
++      {children}
++    </Button>
++  );
++}
+diff --git a/src/components/candidate/typed-cell.tsx b/src/components/candidate/typed-cell.tsx
+index 3b748cc2e..6ac6931c5 100644
+--- a/src/components/candidate/typed-cell.tsx
++++ b/src/components/candidate/typed-cell.tsx
+@@ -44,6 +44,12 @@ function CellValue({
+     );
+   }
+   if (kind === "boolean") return <>{value ? GRID_COPY.yes : GRID_COPY.no}</>;
++  if (value === "Chờ khớp" || value === "Đã khớp")
++    return (
++      <Badge variant={value === "Đã khớp" ? "success-light" : "warning-light"}>
++        {String(value)}
++      </Badge>
++    );
+   if (TEXT_KINDS.includes(kind)) return <TruncatedText text={String(value)} />;
+   // A number cut without a sign would read as another number, and a date on two lines makes its row taller (row BH-5).
+   return <TruncatedText text={formatByKind(kind, value)} hint={hint} />;
+diff --git a/src/modules/company-config/ui/fee-part.tsx b/src/modules/company-config/ui/fee-part.tsx
+index d69b6bca5..bffd7cd6d 100644
+--- a/src/modules/company-config/ui/fee-part.tsx
++++ b/src/modules/company-config/ui/fee-part.tsx
+@@ -8,7 +8,6 @@ import { rememberFocus, restoreFocus } from "@/components/candidate/focus-after-
+ import { FramedList, ListFace, type FramedListRow } from "@/components/candidate/framed-list";
+ import { notifyResult } from "@/components/templates/notify";
+ import { PageHeader } from "@/components/templates/page-header";
+-import { PageSkeleton } from "@/components/templates/page-skeleton";
+ import { PageState } from "@/components/templates/page-state";
+ import { Button } from "@/components/ui/button";
+ import {
+@@ -191,7 +190,7 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
+       title={screenTitle}
+       action={
+         <PermittedAction action="setFeeSchedule">
+-          <Button onClick={addItem} disabled={load.kind !== "ready"} data-slot="fee-add">
++          <Button size="sm" onClick={addItem} disabled={load.kind !== "ready"} data-slot="fee-add">
+             {label("AddFeeItem")}
+           </Button>
+         </PermittedAction>
+@@ -203,7 +202,9 @@ export function FeePart({ screenTitle }: { screenTitle: string }) {
+     return (
+       <div className="flex flex-col gap-6" data-part="fee-schedule" data-state="loading">
+         {header}
+-        <PageSkeleton />
++        <div className="onehub-reveal-after-1s" aria-hidden="true">
++          <FramedList title={screenTitle} rows={[]} waiting={4} controlWidth="fit" />
++        </div>
+       </div>
+     );
+   if (load.kind === "error")
+diff --git a/src/modules/company-config/ui/layer-screen.tsx b/src/modules/company-config/ui/layer-screen.tsx
+index 7d71bf044..cf3e5eb9b 100644
+--- a/src/modules/company-config/ui/layer-screen.tsx
++++ b/src/modules/company-config/ui/layer-screen.tsx
+@@ -2,6 +2,7 @@
+
+ import { useCallback, useEffect, useState, type ReactNode } from "react";
+
++import { ChevronDownIcon } from "lucide-react";
+ import { customColumn, typedColumn, type TypedColumn } from "@/components/candidate/column-kind";
+ import { DataRegion, type GridRow, type RegionStatus } from "@/components/candidate/data-region";
+ import type { RecordAction } from "@/components/candidate/row-actions";
+@@ -300,6 +301,18 @@ export function CompanyLayerScreen({
+         }}
+         emptyWhy={C.empty[part](permitted("addCompanyLayer") ? addName(part) : null, title)}
+         headAction={head}
++        toolbarFilter={
++          part === "pending-units"
++            ? {
++                node: (
++                  <Button variant="outline" size="sm" className="w-full" data-slot="status-menu">
++                    <span className="min-w-0 truncate">{C.col.state}</span>
++                    <ChevronDownIcon aria-hidden="true" />
++                  </Button>
++                ),
++              }
++            : undefined
++        }
+         rowActions={(row) => ({ actions: rowActions(row), mine: true })}
+         cellEdit={useLayerCellEdit(part, layer, done)}
+         {...(assignPick ? { rowSelection: assignPick } : {})}
+diff --git a/src/modules/listings/ui/listing-cell-edit.tsx b/src/modules/listings/ui/listing-cell-edit.tsx
+index d31bf0626..07c6ed957 100644
+--- a/src/modules/listings/ui/listing-cell-edit.tsx
++++ b/src/modules/listings/ui/listing-cell-edit.tsx
+@@ -4,6 +4,7 @@
+ // chose (Hỏi-4): the input sits in the cell, and one line right under the cell reads the price back, says what was
+ // not understood, or asks again on a big change. A move to Closed or Withdrawn asks what it needs in a dialog.
+ // Every rule is called from ../edit-rules; nothing here compares numbers or lists moves by itself.
++import { ChoiceButton } from "@/components/candidate/choice-button";
+ import { useRef, useState, type KeyboardEvent } from "react";
+
+ import { useSaveOnAway } from "@/components/candidate/cell-editor";
+@@ -711,17 +712,17 @@ function NeedsDialog({
+           <span>{word(labels, "WithdrawnReason")}</span>
+           <div className="flex flex-wrap gap-2">
+             {WITHDRAWN_REASON_ORDER.map((r) => (
+-              <Button
++              <ChoiceButton
+                 key={r}
+                 type="button"
+                 size="sm"
+-                variant={reason === r ? "default" : "outline"}
++                chosen={reason === r}
+                 role="radio"
+                 aria-checked={reason === r}
+                 onClick={() => setReason(r)}
+               >
+                 {COPY.reason(labels, r, tx)}
+-              </Button>
++              </ChoiceButton>
+             ))}
+           </div>
+         </div>
+diff --git a/src/modules/listings/ui/record-parts/call-missing.tsx b/src/modules/listings/ui/record-parts/call-missing.tsx
+index 11b276bd3..37ebb7fd5 100644
+--- a/src/modules/listings/ui/record-parts/call-missing.tsx
++++ b/src/modules/listings/ui/record-parts/call-missing.tsx
+@@ -3,6 +3,7 @@
+ // its name on the left, numbered answers on the right; the two free-text details add «Gõ khác…». Tab and Shift+Tab walk
+ // the lines, a number picks the answer of the line holding the focus (only there), Delete takes it away. With «Không
+ // nghe máy» the block locks: the answers stay on screen and are not sent (call-mode-rules.ts buildCall).
++import { ChoiceButton } from "@/components/candidate/choice-button";
+ import { useState, type KeyboardEvent, type ReactNode } from "react";
+
+ import { Button } from "@/components/ui/button";
+@@ -113,18 +114,18 @@ export function CallMissing({
+             <span className="text-xs text-muted-foreground">{w(NAME[detail])}</span>
+             <div className="flex flex-wrap gap-1.5">
+               {options.map((o, i) => (
+-                <Button
++                <ChoiceButton
+                   key={o.value}
+                   type="button"
+                   size="sm"
+                   tabIndex={-1}
+                   disabled={locked}
+-                  variant={chosen === o.value ? "default" : "outline"}
++                  chosen={chosen === o.value}
+                   aria-pressed={chosen === o.value}
+                   onClick={() => onAnswer(detail, chosen === o.value ? undefined : o.value)}
+                 >
+                   {i + 1}. {o.text}
+-                </Button>
++                </ChoiceButton>
+               ))}
+               {FREE_TEXT.includes(detail) && !typing[detail] && !typed ? (
+                 <Button
+diff --git a/src/modules/listings/ui/record-parts/call-mode.tsx b/src/modules/listings/ui/record-parts/call-mode.tsx
+index c590d1154..4733085d3 100644
+--- a/src/modules/listings/ui/record-parts/call-mode.tsx
++++ b/src/modules/listings/ui/record-parts/call-mode.tsx
+@@ -7,6 +7,7 @@
+ // `call` — one request, one transaction on the server — and only a saved answer says saved. Row DT-2: the results are the
+ // outcomes of the listing's status (callOptions) — an Active listing keeps H G B K and B's 1–3 and adds a second row on
+ // keys 4…, any other status has one row on keys 1…n; a record-only outcome locks the details and the floor.
++import { ChoiceButton } from "@/components/candidate/choice-button";
+ import { PhoneIcon } from "lucide-react";
+ import { useRouter } from "next/navigation";
+ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
+@@ -211,7 +212,6 @@ export function CallMode({
+   );
+   const startPrice = listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "";
+   const dirty =
+-    picked !== null ||
+     draft.note.trim() !== "" ||
+     Object.keys(draft.answers).length > 0 ||
+     draft.floor.trim() !== "" ||
+@@ -425,12 +425,12 @@ export function CallMode({
+             className={columns === 4 ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2"}
+           >
+             {CALL_CHOICES.map((c) => (
+-              <Button
++              <ChoiceButton
+                 key={c}
+                 type="button"
+                 data-call-choice={c}
+                 data-call-outcome={c === "deal" ? undefined : (outcomeOf(c, null) ?? undefined)}
+-                variant={picked === c ? "default" : "outline"}
++                chosen={picked === c}
+                 aria-pressed={picked === c}
+                 aria-keyshortcuts={C.key[c]}
+                 onClick={() => pick(c)}
+@@ -439,7 +439,7 @@ export function CallMode({
+                   <span data-call-name>{C.choice[c]}</span>
+                   <span className="text-xs opacity-70">{C.key[c]}</span>
+                 </span>
+-              </Button>
++              </ChoiceButton>
+             ))}
+           </div>
+         )}
+@@ -479,13 +479,13 @@ export function CallMode({
+         {picked === "deal" ? (
+           <div className="flex flex-col gap-1.5">
+             {DEAL_PATHS.map((p, i) => (
+-              <Button
++              <ChoiceButton
+                 key={p}
+                 type="button"
+                 size="sm"
+                 data-call-deal={p}
+                 data-call-outcome={outcomeOf("deal", p) ?? undefined}
+-                variant={draft.deal === p ? "default" : "outline"}
++                chosen={draft.deal === p}
+                 aria-pressed={draft.deal === p}
+                 onClick={() => change({ deal: p })}
+               >
+@@ -495,7 +495,7 @@ export function CallMode({
+                   </span>
+                   <span className="text-xs opacity-70">{C.dealTo(p, w)}</span>
+                 </span>
+-              </Button>
++              </ChoiceButton>
+             ))}
+           </div>
+         ) : null}
+diff --git a/src/modules/listings/ui/record-parts/call-result.tsx b/src/modules/listings/ui/record-parts/call-result.tsx
+index 502e5c068..3c369b5d2 100644
+--- a/src/modules/listings/ui/record-parts/call-result.tsx
++++ b/src/modules/listings/ui/record-parts/call-result.tsx
+@@ -8,6 +8,7 @@
+ // from 768 a side sheet.
+ // Row DT-2 (Hỏi-3): the record's foot opens it with `writes="call"` — the outcomes of the listing's status (callOptions),
+ // each saved as one call through the call door, «no answer» too; Today keeps `writes="change"` and row 14's four choices.
++import { ChoiceButton } from "@/components/candidate/choice-button";
+ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+
+ import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
+@@ -274,12 +275,12 @@ export function CallResultPanel(props: CallResultPanelProps) {
+       {oneRow ? null : (
+         <div className="grid grid-cols-2 gap-2">
+           {CALL_CHOICES.map((c) => (
+-            <Button
++            <ChoiceButton
+               key={c}
+               type="button"
+               data-call-choice={c}
+               data-call-outcome={choiceOutcome(c) ?? undefined}
+-              variant={choice === c ? "default" : "outline"}
++              chosen={choice === c}
+               aria-pressed={choice === c}
+               aria-keyshortcuts={C.key[c]}
+               onClick={() => pick(c)}
+@@ -289,7 +290,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
+                 <span data-call-name>{C.choice[c]}</span>
+                 <kbd className="text-xs opacity-70">{C.key[c]}</kbd>
+               </span>
+-            </Button>
++            </ChoiceButton>
+           ))}
+         </div>
+       )}
+@@ -330,11 +331,11 @@ export function CallResultPanel(props: CallResultPanelProps) {
+         <fieldset className="flex flex-col gap-2">
+           <legend className="text-sm text-muted-foreground">{C.dealAsk}</legend>
+           {DEAL_PATHS.map((p, i) => (
+-            <Button
++            <ChoiceButton
+               key={p}
+               type="button"
+               data-call-outcome={outcomeOf("deal", p) ?? undefined}
+-              variant={deal === p ? "default" : "outline"}
++              chosen={deal === p}
+               aria-pressed={deal === p}
+               aria-keyshortcuts={String(i + 1)}
+               onClick={() => {
+@@ -349,7 +350,7 @@ export function CallResultPanel(props: CallResultPanelProps) {
+                 </span>
+                 <span className="text-xs opacity-70">{C.dealTo(p, words)}</span>
+               </span>
+-            </Button>
++            </ChoiceButton>
+           ))}
+         </fieldset>
+       ) : null}
+@@ -440,12 +441,12 @@ export function OutcomeRow({
+   return (
+     <div data-slot="call-outcomes" className="grid grid-cols-2 gap-2">
+       {options.map((o) => (
+-        <Button
++        <ChoiceButton
+           key={o.outcome}
+           type="button"
+           size={size}
+           data-call-outcome={o.outcome}
+-          variant={picked === o.outcome ? "default" : "outline"}
++          chosen={picked === o.outcome}
+           aria-pressed={picked === o.outcome}
+           aria-keyshortcuts={o.key}
+           onClick={() => onPick(o.outcome)}
+@@ -455,7 +456,7 @@ export function OutcomeRow({
+             <span data-call-name>{C.outcome(o.outcome, transaction)}</span>
+             <kbd className="text-xs opacity-70">{o.key}</kbd>
+           </span>
+-        </Button>
++        </ChoiceButton>
+       ))}
+     </div>
+   );
+diff --git a/src/modules/listings/ui/saved-view-copy.ts b/src/modules/listings/ui/saved-view-copy.ts
+index 96702bd6e..0c03a141d 100644
+--- a/src/modules/listings/ui/saved-view-copy.ts
++++ b/src/modules/listings/ui/saved-view-copy.ts
+@@ -50,7 +50,7 @@ export function savedViewCopy(l: SavedViewLabels) {
+     saved: (name: string) => `Đã lưu ${view} «${name}».`,
+     changesSaved: (name: string) => `Đã lưu thay đổi của «${name}».`,
+     removeWhat: (name: string) =>
+-      `${l.view} «${name}» sẽ mất khỏi cột thứ hai. Dữ liệu trên ${l.inventory} không đổi.`,
++      `${l.view} «${name}» sẽ mất khỏi danh sách góc nhìn. Dữ liệu trên ${l.inventory} không đổi.`,
+     removed: (name: string) => `Đã xoá ${view} «${name}».`,
+   };
+ }
+diff --git a/src/modules/sharing/ui/sent-grid.tsx b/src/modules/sharing/ui/sent-grid.tsx
+index eec7ba0c7..3a51074ca 100644
+--- a/src/modules/sharing/ui/sent-grid.tsx
++++ b/src/modules/sharing/ui/sent-grid.tsx
+@@ -86,11 +86,17 @@ export function SentGrid({
+       emptyWhy={emptyWhy}
+       headAction={headAction}
+       emptyAction={
+-        // A button that goes to Inventory: the empty state's next step is a button on every grid (design/states.md).
+-        emptyActionLabel && emptyActionHref ? (
+-          <Button variant="outline" nativeButton={false} render={<Link href={emptyActionHref} />}>
+-            {emptyActionLabel}
+-          </Button>
++        emptyActionHref ? (
++          <p data-slot="empty-link" className="text-sm text-muted-foreground">
++            Chọn căn rồi bấm «Gửi cho khách» ở{" "}
++            <Link
++              href={emptyActionHref}
++              className="font-medium text-foreground underline underline-offset-4"
++            >
++              Bảng hàng
++            </Link>
++            .
++          </p>
+         ) : undefined
+       }
+     />
+diff --git a/src/modules/sharing/ui/sent-record.tsx b/src/modules/sharing/ui/sent-record.tsx
+index c46e331f9..7c1c39e3b 100644
+--- a/src/modules/sharing/ui/sent-record.tsx
++++ b/src/modules/sharing/ui/sent-record.tsx
+@@ -1,5 +1,6 @@
+ // One sent link in the record panel beside the Sent grid (decision 0024: the floating panel is how every row opens).
+ import type { GridRow, RegionRecord } from "@/components/candidate/data-region";
++import { RecordField } from "@/components/candidate/record-field";
+ import { EMPTY, formatByKind } from "@/lib/format";
+
+ import { sentColumns, type SentField } from "./sent-rows";
+@@ -21,21 +22,17 @@ export function SentRecordBody({
+ }) {
+   return (
+     <div data-slot="sent-record" data-link-id={row.id} className="flex flex-col gap-4">
+-      <dl data-slot="sent-record-fields" className="grid grid-cols-5 gap-x-4 gap-y-2">
++      <div data-slot="sent-record-fields" className="flex flex-col gap-2">
+         {sentColumns(headers).map((column) => {
+           const value = row[column.field];
++          const none = value === null || value === undefined || value === "";
+           return (
+-            <div key={column.field} data-field={column.field} className="contents">
+-              <dt className="col-span-2 text-muted-foreground">{column.header}</dt>
+-              <dd className="col-span-3 min-w-0 break-words tabular-nums">
+-                {value === null || value === undefined || value === ""
+-                  ? EMPTY
+-                  : formatByKind(column.kind, value)}
+-              </dd>
+-            </div>
++            <RecordField key={column.field} label={column.header} mode="read" field={column.field}>
++              {none ? EMPTY : formatByKind(column.kind, value)}
++            </RecordField>
+           );
+         })}
+-      </dl>
++      </div>
+       <section data-slot="sent-record-units" className="flex flex-col gap-2 border-t pt-4">
+         <h3 className="text-sm font-medium">{unitsHeading}</h3>
+         <ul className="flex flex-col gap-1 text-sm">
