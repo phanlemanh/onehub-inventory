@@ -39,7 +39,7 @@ rules:
       khu and what said each), in the order their first units stand in the file: a unit of an earlier pass goes before
       an older one of a later pass, or one that waits outside the file. The match after a batch leaves alone a catalog
       unit on which a row still to be written makes its listing, of a later batch or of another import of the company
-      opened within the hour: that row was promised it, and the unit left out waits. A row promised a listing on a
+      neither ended nor undone: that row was promised it, and the unit left out waits. A row promised a listing on a
       unit that waited when the file was opened has it all the same where another unit took the catalog unit since:
       its own unit goes on waiting. Units that had their project before are matched as the import reads the file, in
       the order of their codes and not of age. A unit on a project the company made (`pendingSubdivisionId`) is never

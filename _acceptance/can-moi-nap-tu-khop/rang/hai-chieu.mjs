@@ -36,8 +36,8 @@ if (unseen.length > 0) {
 
 const scratch = mkdtempSync(join(tmpdir(), "tu-khop-hai-chieu-"));
 const faults = [];
-const run = (tree, name) => {
-  const r = spawnSync("bash", [`${RANG}/chay.sh`, name], {
+const run = (tree, name, only = []) => {
+  const r = spawnSync("bash", [`${RANG}/chay.sh`, name, ...only], {
     cwd: tree,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
@@ -52,7 +52,8 @@ try {
   const tree = copyTree(join(scratch, "tree"));
   for (const b of breaks) {
     const mend = breakTree(tree, b);
-    const r = run(tree, b.eval);
+    // `case`: words of the one case that must turn red; the whole eval runs on the sound tree at the end.
+    const r = run(tree, b.eval, b.case ? [b.case] : []);
     mend();
     // The lines of code vitest prints round a red assertion hold the sentences of its neighbours: they say nothing.
     const told = r.out.replace(/^\s*\d*\s*\|.*$/gm, "");

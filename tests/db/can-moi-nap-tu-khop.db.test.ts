@@ -762,7 +762,7 @@ describe("E3 · one open listing on a catalog unit", () => {
   }, 120_000);
 
   it.each([0, 1])(
-    "another import of the company before batch %i leaves the unit to the row promised it, for an hour",
+    "another import of the company before batch %i leaves the unit to the row promised it, a day later too",
     async (written) => {
       const { o, upi, of } = await onceMatched(`e3z${written}`);
       const file = sheetOf([...FILL, "LK09-01"].slice(written ? 0 : BATCH_ROWS - 1));
@@ -770,6 +770,10 @@ describe("E3 · one open listing on a catalog unit", () => {
       expect(promised).toBe(file.rows.length);
       const id = await o.open(file);
       if (written) expect((await o.batch(id, file, 0)).status).toBe(200);
+      await o.sql(
+        "update import_runs set created_at = now() - interval '1 day' where id::text = $1",
+        [id],
+      );
       await o.load(sheetOf(["GOC-1"]));
       expect(await of("GOC-1"), HELD).toBeNull();
       await allPromised(o, id, file, promised, upi, written);
@@ -792,15 +796,12 @@ describe("E3 · one open listing on a catalog unit", () => {
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
 
-  it("an import left half way for more than an hour keeps nothing from another import", async () => {
+  it("an import left half way keeps its units from another import until it is undone", async () => {
     const { o, upi, of } = await onceMatched("e3k");
     const file = sheetOf([...FILL, "LK09-01"]);
     const id = await o.open(file);
     expect((await o.batch(id, file, 0)).status).toBe(200);
-    await o.sql(
-      "update import_runs set created_at = now() - interval '61 minutes' where id::text = $1",
-      [id],
-    );
+    await o.undo(id);
     await o.load(sheetOf(["GOC-1"]));
     expect(await of("GOC-1"), KEPT).toBe(upi);
   }, 120_000);

@@ -26,147 +26,168 @@
   "file": "src/modules/imports/store.ts",
   "from": "      hold: \"second-offer\" as const,\n",
   "to": "      hold: \"none\" as const,\n",
-  "says": "two open listings on one unit"
+  "says": "two open listings on one unit",
+  "case": "a unit already on offer keeps"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "order by created_at,${given} id`,",
   "to": "order by created_at, id`,",
-  "says": "units the file makes: the later row of two was matched"
+  "says": "units the file makes: the later row of two was matched",
+  "case": "one file, units the file makes"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "    const without = ids.filter((id) => free.has(id));\n",
   "to": "    const without = [...free];\n",
-  "says": "units an earlier import made at one moment: the later row of two was matched"
+  "says": "units an earlier import made at one moment: the later row of two was matched",
+  "case": "units an earlier import made at one moment"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n",
   "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n",
-  "says": "a new unit before one that waited: the unit the company had later was matched"
+  "says": "a new unit before one that waited: the unit the company had later was matched",
+  "case": "a new unit before one that waited"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "order by created_at,${given} id`,",
   "to": "order by${given} created_at, id`,",
-  "says": "two that waited since two imports, the newer first: the unit the company had later was matched"
+  "says": "two that waited since two imports, the newer first: the unit the company had later was matched",
+  "case": "two that waited since two imports"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "  for (const { place, ids, made } of groups.values()) {\n",
   "to": "  for (const { place, ids, made } of [...groups.values()].reverse()) {\n",
-  "says": "two places or two batches: another order than the rule says"
+  "says": "two places or two batches: another order than the rule says",
+  "case": "the one that comes first goes first"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "          order by w.code`,\n",
   "to": "          order by w.code desc`,\n",
-  "says": "units with a project already: another order than their codes"
+  "says": "units with a project already: another order than their codes",
+  "case": "units that had a project before the file"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "      leaveFree: awaited,\n",
   "to": "",
-  "says": "a row the preview promised has no listing"
+  "says": "a row the preview promised has no listing",
+  "case": "a unit the file makes, and a batch later"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "        held ? \"taken\" : \"peek\",\n",
   "to": "        held ? \"second-offer\" : \"peek\",\n",
-  "says": "a row the preview promised has no listing"
+  "says": "a row the preview promised has no listing",
+  "case": "found by the catalog since, has its listing a batch later"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "mine.flatMap((a) => a.waiting), AWAITED_FOR",
-  "to": "[] as string[], AWAITED_FOR",
-  "says": "a row the preview promised has no listing"
+  "from": "mine.flatMap((a) => a.waiting)]",
+  "to": "[] as string[]]",
+  "says": "a row the preview promised has no listing",
+  "case": "was given one by hand since"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "        where r.status = 'open' and r.id::text <> $1",
   "to": "        where false and r.id::text <> $1",
-  "says": "a match took the unit of a row still to come"
+  "says": "a match took the unit of a row still to come",
+  "case": "another import of the company before batch 1"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "jsonb_array_elements_text(o.units -> 'waiting') w(id)",
   "to": "jsonb_array_elements_text(o.units -> 'none') w(id)",
-  "says": "a match took the unit of a row still to come"
+  "says": "a match took the unit of a row still to come",
+  "case": "another import leaves the unit too"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "      return catalog.length + waiting.length > 0\n",
   "to": "      return b > 0 && catalog.length + waiting.length > 0\n",
-  "says": "a match took the unit of a row still to come"
+  "says": "a match took the unit of a row still to come",
+  "case": "another import of the company before batch 0"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "r.created_at > now() - $4::interval",
-  "to": "$4::interval is not null",
-  "says": "a catalog unit no row waits for was kept free"
+  "from": "        where r.status = 'open' and r.id::text <> $1",
+  "to": "        where r.status <> 'done' and r.id::text <> $1",
+  "says": "a catalog unit no row waits for was kept free",
+  "case": "until it is undone"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "(fate === \"create\" && unit ? [unit] : [])",
   "to": "(fate && unit ? [unit] : [])",
-  "says": "a catalog unit no row waits for was kept free"
+  "says": "a catalog unit no row waits for was kept free",
+  "case": "a row left out, one on offer"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
   "from": "  if (learned.awaited) delete learned.awaited[input.batchNo];\n",
   "to": "",
-  "says": "a catalog unit no row waits for was kept free"
+  "says": "a catalog unit no row waits for was kept free",
+  "case": "a row left out, one on offer"
  },
  {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
   "to": "            unit_key = p.unit_key,\n            matched_at = p.matched_at,\n",
-  "says": "an undone import left its match"
+  "says": "an undone import left its match",
+  "case": "alone: the company stands"
  },
  {
   "eval": "E4",
   "file": "src/modules/imports/store.ts",
   "from": "    const next = holding.find((s) => s.run !== undone && !s.undone);\n",
   "to": "    const next = holding.find((s) => s.run !== undone && s.undone);\n",
-  "says": "an undo took what another import said"
+  "says": "an undo took what another import said",
+  "case": "two imports say its project"
  },
  {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "        held ? \"second-offer\" : \"peek\",\n",
   "to": "        \"peek\",\n",
-  "says": "a preview made no match"
+  "says": "a preview made no match",
+  "case": "a match the preview of the undone file made stays"
  },
  {
   "eval": "E4",
   "file": "src/modules/imports/store.ts",
   "from": "      leaveFree: awaited,\n",
   "to": "",
-  "says": "a match took the unit of a row still to come"
+  "says": "a match took the unit of a row still to come",
+  "case": "an import left half way and"
  },
  {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
   "to": "            unit_key = case when p.project_source = 'Typed' then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' then p.matched_at end,\n",
-  "says": "a match whose project stays was taken back"
+  "says": "a match whose project stays was taken back",
+  "case": "a match the preview of the undone file made stays"
  },
  {
   "eval": "E5",

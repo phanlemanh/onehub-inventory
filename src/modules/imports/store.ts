@@ -532,12 +532,9 @@ function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
 }
 
 /**
- * How long after its opening an import keeps units from the other imports of the company: far longer than writing a file
- * of 5,000 rows takes, and one left half way does not keep them for good.
+ * The catalog units a row still to be written makes its listing on, in this import and the others of the company. One left
+ * half way keeps them until it is written to its end or undone: a unit waits meanwhile, and the button matches it.
  */
-const AWAITED_FOR = "1 hour";
-
-/** The catalog units a row still to be written makes its listing on, in this import and the others of the company. */
 async function awaitedNow(
   c: Queryable,
   runId: string,
@@ -547,7 +544,7 @@ async function awaitedNow(
   const { rows } = await c.query(
     `with others as (
        select b.value as units from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
-        where r.status = 'open' and r.id::text <> $1 and r.created_at > now() - $4::interval)
+        where r.status = 'open' and r.id::text <> $1)
      select unnest($2::text[]) as unit_key
      union select u.key from others o cross join lateral jsonb_array_elements_text(o.units -> 'catalog') u(key)
      union select p.unit_key from company_pending_units p
@@ -555,7 +552,7 @@ async function awaitedNow(
         and (p.id = any($3::uuid[])
              or p.id in (select w.id::uuid from others o
                           cross join lateral jsonb_array_elements_text(o.units -> 'waiting') w(id)))`,
-    [runId, mine.flatMap((a) => a.catalog), mine.flatMap((a) => a.waiting), AWAITED_FOR],
+    [runId, mine.flatMap((a) => a.catalog), mine.flatMap((a) => a.waiting)],
   );
   return new Set((rows as { unit_key: string }[]).map((r) => r.unit_key));
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Commands of the record can-moi-nap-tu-khop, one per eval, run from the repository root.
-# Usage: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh <E1..E8>
+# Usage: bash _acceptance/can-moi-nap-tu-khop/rang/chay.sh <E1..E8> [words of a case]
+#   With words, for hai-chieu.mjs only: runs the cases whose name has them; that is a part, so never exit 0.
 # Exit codes: 1 a measure is red, 2 unknown eval, 3 a pinned case did not run, 4 the test file is missing.
 # Every eval needs the lane first: make db-up DB_LANE=ntg DB_PORT=5640. No command calls the real API.
 set -euo pipefail
@@ -20,13 +21,15 @@ python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
 # cases <eval> <how many must pass>: a name that matches nothing, or fewer cases than pinned, is never a pass.
 cases() {
   local eval=$1 want=$2 out rc=0 ran
-  out=$(npx vitest run -c vitest.db.config.ts "$DBT" -t "$eval ·" --reporter=verbose 2>&1) || rc=$?
+  out=$(npx vitest run -c vitest.db.config.ts "$DBT" -t "$eval ·${ONLY:+.*$ONLY}" --reporter=verbose 2>&1) || rc=$?
   printf '%s\n' "$out"
   [ "$rc" -eq 0 ] || exit 1
+  [ -z "$ONLY" ] || { echo "a part of $eval passed: no verdict" >&2; exit 3; }
   ran=$(printf '%s\n' "$out" | grep -cE "✓.*$eval ·") || true
   [ "$ran" -eq "$want" ] || { echo "$ran cases of $eval passed, $want pinned" >&2; exit 3; }
 }
 
+ONLY=${2:-}
 case "${1:-}" in
   E1) cases E1 2 ;;
   E2) cases E2 1 ;;

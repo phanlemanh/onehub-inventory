@@ -81,9 +81,10 @@ nhiều nhất một căn được khớp, các căn còn lại vẫn chờ:
 - Lần nạp khớp từng lượt 200 dòng, trong lượt thì từng chỗ (dự án, phân khu, và nguồn đã nói từng thứ), theo thứ tự căn đầu tiên
   của mỗi chỗ trong tệp. Căn của lần khớp trước đi trước một căn có từ lâu hơn ở lần khớp sau, hay một căn đang chờ mà tệp không
   nhắc tới.
-- Lần khớp sau mỗi lượt chừa ra căn danh mục mà một dòng ở lượt sau sẽ đăng tin lên. Bản xem trước đã hứa dòng ấy có tin, nên căn
-  bị chừa thì chờ. Nếu rốt cuộc dòng ấy không có tin, bấm «Khớp với danh mục» là căn được khớp (`awaited` ở
-  `src/modules/imports/store.ts`).
+- Lần khớp sau mỗi lượt chừa ra căn danh mục mà một dòng chưa ghi sẽ đăng tin lên: dòng ở lượt sau, hay dòng của một lần nạp
+  khác cùng sàn chưa xong và chưa hoàn tác. Bản xem trước đã hứa dòng ấy có tin, nên căn bị chừa thì chờ. Lần nạp kia bỏ dở, hay
+  rốt cuộc dòng ấy không có tin, thì bấm «Khớp với danh mục» là căn được khớp (`awaited` ở `src/modules/imports/store.ts`).
+- Dòng được hứa tin trên một căn đang chờ lúc mở tệp vẫn có tin khi căn khác đã lấy mất căn danh mục: căn của dòng ấy chờ tiếp.
 - Căn đã có dự án từ trước lần nạp được khớp ngay lúc lần nạp đọc tệp, xếp theo chữ của mã, không theo tuổi.
 - Ngoài lần nạp (bấm «Khớp với danh mục», gán dự án, nạp danh mục) thì các căn sinh cùng lúc không có thứ tự hứa trước.
 - Hoàn tác không chọn lại căn nào giữ lần khớp khi dự án của căn ấy còn.
