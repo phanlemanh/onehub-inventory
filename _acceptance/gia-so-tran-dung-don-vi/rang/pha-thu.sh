@@ -118,7 +118,10 @@ else
     'name read as a unit: Giá mặt đg' "$R"
   red "E1b · «k» at the end is always a thousand" "$HEAD" 'return isBracketed || isLast ? "maybe-thousand" : "strange";' \
     'return isLast ? "thousand" : "strange";' 'AC-2 broken: Giá K | 4.650.000' "$R"
-  red "E1b · «lô K» is no name" "$HEAD" 'if (isName) return "strange";' '' 'name read as a unit: Giá lô K' "$R"
+  red "E1b · «lô K» is no name" "$HEAD" 'if (isName) return "strange";' '' 'AC-7 broken: Giá lô K | 232.500.000' "$R"
+  red "E1e · «trước» of «trước bạ» taken for a tax out of the price" "$HEAD" ' || !after.slice(inOrOut).every(isClosing)' '' \
+    'a tax read as the price: Giá thuế trước bạ | 232.500.000' "$R"
+  red "E1c · a sign nobody sees splits the word" "$HEAD" '.replace(/\p{Cf}/gu, "")' '' 'a hidden sign changes the answer: ' "$R"
   red "E1b · «1.000» before any word is a thousand" "$HEAD" 'return isBracketed || isLast ? "maybe-thousand" : "strange";' \
     'return "thousand";' 'multiplied by a name: Giá (1.000 căn)' "$R"
   red "E1b · «không» read as a word of a tax" "$HEAD" '!isStrange && !isDenied && ' '!isStrange && ' \

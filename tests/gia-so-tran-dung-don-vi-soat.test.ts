@@ -194,6 +194,49 @@ describe("every word of the tables in every way to type it", () => {
             expect.soft(read(header, FULL), `a tax read as a rent: ${header}`).toBe("hỏi");
   });
 
+  it("a tax or a fee by its whole name is asked whatever its size (AC-5)", () => {
+    const names =
+      "thuế trước bạ|phí trước bạ|phí bảo trì|phí cả năm|phí sau bán hàng|phí quản lý|thuế TNCN|thuế đất|phí công chứng";
+    for (const name of names.split("|"))
+      for (const noun of ["Giá", "Tiền", "Số tiền"])
+        for (const unit of ["", " (triệu)", " (nghìn đồng)"])
+          for (const typed of [`${noun} ${name}${unit}`, `${noun} ${name}${unit}`.toUpperCase()])
+            for (const cell of ["2", FULL, "232.500.000", "4.650.000.000"])
+              expect
+                .soft(read(typed, cell), `a tax read as the price: ${typed} | ${cell}`)
+                .toBe("hỏi");
+    // Typed without marks «thue» is a rent; «phi» is still a fee.
+    for (const typed of ["Gia phi bao tri", "Tien phi truoc ba", "Gia phi ca nam"])
+      expect.soft(read(typed, "232.500.000"), `a tax read as the price: ${typed}`).toBe("hỏi");
+  });
+
+  it("a sign nobody sees, an old «Ð» or a broken line changes no answer", () => {
+    const HIDDEN = ["\u200b", "\u00ad", "\ufeff", "\u200e"];
+    for (const header of [
+      "Đơn giá",
+      "Giá/m2",
+      "Giá (triệu)",
+      "Giá (nghìn đồng)",
+      "Tiền phí",
+      "Giá thuê",
+    ])
+      for (const cell of [FULL, "232.500.000", "75 triệu"]) {
+        const want = read(header, cell);
+        const typed = [
+          ...HIDDEN.flatMap((sign) => [
+            header.slice(0, 2) + sign + header.slice(2),
+            header.slice(0, -2) + sign + header.slice(-2),
+          ]),
+          header.replaceAll("Đ", "\u00d0").replaceAll("đ", "\u00f0"),
+          ...["\n", "\r\n", "\u00a0", "  "].map((gap) => header.replaceAll(" ", gap)),
+        ];
+        for (const h of typed)
+          expect
+            .soft(read(h, cell), `a hidden sign changes the answer: ${JSON.stringify(h)} | ${cell}`)
+            .toBe(want);
+      }
+  });
+
   it("a rent stays one beside every plain word", () => {
     for (const word of (
       "căn hộ|nhà|văn phòng|phòng|mặt bằng|đất|1 năm|năm|theo năm|ngày|quý|12 tháng|6 tháng|full nội thất|" +

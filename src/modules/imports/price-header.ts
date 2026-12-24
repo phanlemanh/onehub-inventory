@@ -158,9 +158,18 @@ const UNMARKED = tableOf(false);
 const unitOf = (w: string) => UNITS.find(([, says]) => says.test(w))?.[0];
 const isTight = (gap: string) => gap.trim() === "";
 
-/** The words as typed, each with what stands before it; «1.000» is one word, and so is «₫» for «đồng». */
+/**
+ * The words as typed, each with what stands before it; «1.000» is one word, and so is «₫» for «đồng». Signs nobody sees and
+ * the «Ð» of old fonts are cleaned here, the one place a header is cleaned.
+ */
 function cut(header: string): { text: string; gap: string }[] {
-  const text = header.normalize("NFKC").toLowerCase().replaceAll("₫", " đồng ").replace(DAY, " ");
+  const text = header
+    .normalize("NFKC")
+    .toLowerCase()
+    .replaceAll("₫", " đồng ")
+    .replace(/\p{Cf}/gu, "")
+    .replaceAll("ð", "đ")
+    .replace(DAY, " ");
   const out: { text: string; gap: string }[] = [];
   let end = 0;
   for (const m of text.matchAll(/\d{1,3}(?:[.,]\d{3})+(?![\d.,]*\d)\p{L}*|[\p{L}\p{N}]+/gu)) {
@@ -320,8 +329,15 @@ function isTaxAmount({ words, table }: HeaderWords): boolean {
   );
   if (head < 0) return false;
   const after = words.slice(head + 1);
+  // «Giá thuế đã gồm (triệu)» is a price: the words of in or out close the header. In «trước bạ», «sau bán hàng» and
+  // «cả năm» something follows, and they are the name of the fee.
+  const isClosing = (w: Word) =>
+    table.inOrOut.has(w.text) ||
+    w.kind === "unit" ||
+    w.kind === "thousand" ||
+    w.kind === "maybe-thousand";
   const inOrOut = after.findIndex((w) => table.inOrOut.has(w.text));
-  return inOrOut < 0 || after.slice(inOrOut + 1).some((w) => w.kind === "tax");
+  return inOrOut < 0 || !after.slice(inOrOut).every(isClosing);
 }
 
 /** Whether something in the words may change what the numbers are: a word met for the first time, a tax, two units. */
