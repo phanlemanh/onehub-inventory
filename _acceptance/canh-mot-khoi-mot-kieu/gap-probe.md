@@ -1,8 +1,8 @@
 ---
 slug: canh-mot-khoi-mot-kieu
-at: 2026-12-24T10:06:58Z
+at: 2026-12-24T10:21:50Z
 verdict: findings
-p0: 5
+p0: 6
 p1: 10
 p2: 0
 ---
@@ -26,5 +26,6 @@ p2: 0
 | P1 | design.md, evals E5 | Lượt ba: phép canh dò theo tên gốc của biến và theo lời gọi trực tiếp | Hai ô giá chốt, ngày chốt lọt; hộp thoại đã tắt câu hỏi lọt; lối mở truyền hàm theo tên hay đổi tên khi xuất lại lọt | Đếm đủ 56 ô, chia bốn phần cộng lại phải khớp | fixed: lần theo trọn đường thuộc tính, bốn cách mở, ca đỏ cho từng cách |
 | P1 | evals E7 | Lượt ba: ba màn chỉ mở được khi đã đăng nhập mà bài đo dùng sàn mẫu | Phép đo không tìm thấy nút nào ở ba màn, hoặc bị nới cho xanh | Sáu màn, mỗi màn ít nhất một nút | fixed: đo trong bài có đăng nhập, cần Postgres |
 | P1 | design.md, evals E3 | Lượt ba: bỏ lời nhắn rồi thì lần bấm sau lại hỏi về câu đã bỏ; con trỏ không về được ô lời nhắn ở đáy ngăn | Hỏi hai lần cho một lần bỏ; «Ở lại» xong phải tìm lại ô | Hai ca thêm | fixed: thiết kế điểm 1 và 4, E3 |
+| P0 | contract AC-8, Hỏi-3, trang cổng | Lượt bốn: phép so thiết lập khối chung trùng đặc tả 0038 của design assembly mà chủ kho đã duyệt ngày 20/12, và luật ngoại lệ hai bên khác nhau; phép kê màn cùng khối trùng trang đề nghị gửi kit. Hồ sơ không nhắc cả hai | Chủ kho duyệt cho dựng lần hai việc mình đã giao công cụ chung, với hai luật chọi nhau | Đọc bản chính mới của hai kho công cụ | fixed: chủ kho chọn bỏ phép so khỏi hàng; Hỏi-3 viết lại, NQ-D nhận từ công cụ |
 
 Kèm theo: thêm lối mở căn khác trên lưới cho ngăn gửi khách, đo con trỏ trở về ở E2 và E3, và nói rõ hạn 27/12 của phần tách NQ-D.

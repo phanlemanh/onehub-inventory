@@ -11,9 +11,10 @@ figcaption{font-size:14px;color:var(--p);margin-top:6px}.g4{display:grid;grid-te
 pre{background:var(--h);border:1px solid var(--v);border-radius:8px;padding:12px;white-space:pre-wrap;font-size:14px}.hop{max-width:420px}
 @media(max-width:860px){.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}@media(max-width:420px){.g4,.b{grid-template-columns:1fr}}
 </style></head><body><main>
-<h1>Màn nào làm khác kiểu chung mà không nói lý do thì máy báo</h1>
+<h1>Gõ dở mà lỡ đóng thì được hỏi; màn làm lệch thì máy báo</h1>
 <p class="p">Hàng NQ-B · chờ bạn duyệt phạm vi · đếm ngày 24/12 trên bản chính</p>
-<p>Hôm nay máy chỉ soi một danh sách nút viết tay, nên màn mới làm lệch vẫn qua. Hàng này cho máy soi mọi màn, và sửa luôn bốn chỗ người dùng gõ xong lỡ đóng là mất chữ.</p>
+<p>Hôm nay máy chỉ soi một danh sách nút viết tay, nên màn mới làm lệch vẫn qua. Hàng này cho máy soi mọi màn để bắt bốn loại lệch, và sửa luôn bốn chỗ người dùng gõ xong lỡ đóng là mất chữ.</p>
+<p><b>Khác bản trước:</b> đã bỏ phép so khối chung giữa các màn theo lời bạn, chờ design assembly. Hỏi-3 vì vậy cũng đổi. Hỏi-1, Hỏi-2 và Hỏi-4 giữ nguyên.</p>
 
 <h2>Hỏi-1: mới bấm chọn, chưa gõ chữ, rồi đóng thì có hỏi không?</h2>
 <p>Hai điều đã ký đang khác nhau. Ngăn kết quả cuộc gọi: mới chọn thì đóng ngay (duyệt 19/12). Ghi cuộc gọi ngay trong hồ sơ căn: đã nhập thì hỏi (duyệt 12/12), và mới chọn cũng bị tính là đã nhập. Ví dụ: trong hồ sơ căn, bấm «Giữ giá», chưa gõ gì, rồi bấm «Thôi».</p>
@@ -44,25 +45,27 @@ pre{background:var(--h);border:1px solid var(--v);border-radius:8px;padding:12px
 <tr><td>Ghi cuộc gọi<br><span class="p">Ghi cuộc gọi trong hồ sơ căn</span></td><td>Bấm là vào ngay, không hiện hộp nào</td><td>Đang gõ dở phần Chủ nhà thì hỏi trước; còn lại vào ngay như cũ</td></tr>
 <tr><td>Sửa căn trong hồ sơ<br><span class="p">Khuôn tạo mới và luật trường</span></td><td>Hỏi khi đóng, Esc, sang căn khác hay «Thôi»</td><td>Bấm «Thêm căn» hay «Gửi cho khách» cũng hỏi</td></tr></table></div>
 
-<h2>Máy sẽ báo năm loại lệch</h2>
+<h2>Máy sẽ báo bốn loại lệch</h2>
 <div class="t"><table><tr><th>Máy báo khi</th><th>Đang có trên bản chính</th></tr>
 <tr><td>Chỗ gõ chữ đóng được mà không hỏi, hay việc khác mở đè mà không hỏi</td><td>4 chỗ và lối mở đè ở trên, sửa trong hàng này. 15 ô để nguyên không hỏi (đăng nhập, ô tìm, ô lọc, ô sửa ngay trên bảng, ô của trang Thuế phí và Nạp tệp…), mỗi ô ghi một dòng lý do</td></tr>
 <tr><td>Nút bị mờ vì lý do khác «đang bận» mà không khai</td><td>Không còn nợ. 15 nút mờ vì lý do khác, nút nào cũng có lý do đúng; mỗi nút ghi một dòng</td></tr>
 <tr><td>Nút đầu màn khác cỡ hoặc có biểu tượng</td><td>2 màn còn nợ: Thành viên, Thuế phí</td></tr>
-<tr><td>Một màn dùng khối chung theo kiểu riêng mà không khai lý do</td><td>20 chỗ khác kiểu, mỗi chỗ ghi một dòng lý do</td></tr>
 <tr><td>Ngày viết không theo cách chung</td><td>3 chỗ còn nợ: Nhật ký quản trị, câu báo yêu cầu xoá ở Liên hệ, danh sách lần nạp gần đây ở Nạp tệp (đang hiện «2026-12-24»)</td></tr></table></div>
-<p style="margin-top:14px">Năm chỗ còn nợ do hàng NQ-C trả, có tên từng chỗ. Chỗ nào sửa xong mà còn ghi nợ thì máy cũng báo, nên danh sách chỉ ngắn đi. NQ-C cũng sửa ba chỗ máy không tự canh được:</p>
+<p style="margin-top:14px">Các dòng lý do do máy soạn; ở Cổng Bằng chứng bạn xem được trọn danh sách.</p>
+<p>Năm chỗ còn nợ do hàng NQ-C trả, có tên từng chỗ. Chỗ nào sửa xong mà còn ghi nợ thì máy cũng báo, nên danh sách chỉ ngắn đi. NQ-C cũng sửa ba chỗ máy không tự canh được:</p>
 <ul><li>Ghi cuộc gọi hỏi khi mới chọn kết quả.</li><li>Bản nháp căn: xoá hết chữ vẫn hỏi, còn bấm «Mở hồ sơ» của căn đã có thì lại không hỏi.</li><li>Phần Chủ nhà: thiết kế đã ký cho Enter là «Lưu», Esc là «Thôi», nhưng sản phẩm chưa có.</li></ul>
 
-<h2>Hỏi-3: tách một phần ra hàng riêng</h2>
-<p>Lộ trình còn muốn: khi một hàng sửa khối dùng chung mà không kê các màn cùng khối thì cổng từ chối. Tôi khuyên làm việc ấy ở hàng NQ-D ngay sau hàng này. Nó đổi luật trình cổng của mọi hàng, không giúp gì cho năm loại báo ở trên, và gộp vào thì hàng này quá cỡ.</p>
-<p>Cái giá: tới khi NQ-D xong, việc kê các màn cùng khối vẫn phải nhắc nhau bằng lời. Lộ trình coi đây là phần tối thiểu, hạn 27/12, nên NQ-D chưa xong tới hạn ấy thì mục tiêu của hàng này mới đạt một phần.</p>
+<h2>Hỏi-3: kê các màn cùng khối, chờ công cụ chung hay tự làm?</h2>
+<p>Lộ trình còn muốn: khi một hàng sửa khối dùng chung mà không kê các màn cùng khối thì cổng từ chối. Design assembly đã viết sẵn đề nghị cho kit làm đúng việc này, dùng được cho mọi kho.</p>
+<p><b>Khuyên: chờ công cụ chung.</b> Hàng NQ-D sẽ nhận về cả hai phần: kê màn cùng khối, và so khối chung giữa các màn mà bạn vừa bỏ khỏi đây. Cái giá: kit chưa nhận đề nghị, design assembly chưa có ngày xong. Tới lúc ấy vẫn phải nhắc nhau bằng lời, và hàng này mới đạt một phần mục tiêu lộ trình đặt cho hạn 27/12.</p>
+<p>Lối kia: tự làm phần kê màn ở Inventory ngay sau hàng này. Có sớm hơn, nhưng sau phải thay bằng bản của kit.</p>
 
 <h2>Hỏi-4: sửa lời nhắn, rồi chỉ chép hay gửi riêng từng căn, thì đóng có hỏi không?</h2>
 <p>Khuyên: vẫn hỏi. Lời nhắn chỉ đi kèm «Chép tất cả», nên khách chưa nhận câu bạn vừa sửa. Cái giá: ai cố ý gửi riêng từng căn thì thêm một cú bấm khi đóng. Lối kia là đóng ngay, nhưng quên lời nhắn thì mất mà không hay.</p>
 
 <h2>Không làm ở hàng này</h2>
 <p>Hai lối mất chữ khác cần cách chữa khác: đang gõ trong hồ sơ mà đổi trạng thái lọc của Bảng hàng, hay xoay ngang điện thoại. Hồ sơ vẫn mở nhưng bị dựng lại nên chữ mất. Bạn không định rời, nên phải giữ chữ chứ không phải hỏi. Bạn duyệt trang này thì tôi ghi thêm hàng NQ-E vào lộ trình cho việc ấy; tới khi hàng ấy xong, hai lối này vẫn mất chữ như hôm nay.</p>
+<p>Không so khối chung được dùng khác nhau thế nào giữa các màn. Tới khi design assembly có phần ấy, một màn dùng khối chung theo kiểu riêng vẫn lọt.</p>
 <p>Không dọn các màn đang lệch, đó là NQ-C. Không hỏi khi bạn sang trang khác, tải lại trang hay bấm Lùi lúc đang gõ dở, kể cả ở trang Thuế phí và Nạp tệp. Máy cũng chỉ biết một chỗ gõ đã có câu hỏi hay chưa; câu hỏi hiện đúng lúc hay không vẫn phải bấm thử từng màn.</p>
 
 <h2>Trả lời</h2>

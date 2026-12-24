@@ -34,8 +34,8 @@
    vì hai ô ấy chỉ hiện khi đã chọn kết quả, mà đã chọn thì đang hỏi. Nhận lối khuyên ở Hỏi-1 rồi NQ-C bỏ phần «đã chọn» thì thiếu
    hai ô ấy là mất chữ không hỏi.
 6. **Câu chữ** lấy nguyên từ `FRAME_COPY.discard`; không thêm câu mới.
-7. **Phép canh** nằm trong `tests/mot-khoi-mot-kieu/`: một bộ đọc cây cú pháp (gói `typescript` đã có), năm bài, một tệp dữ
-   liệu khai. Bài trong `tests/` tự chạy theo bộ bài hiện có, không sửa `Makefile` hay CI.
+7. **Phép canh** nằm trong `tests/mot-khoi-mot-kieu/`: một bộ đọc cây cú pháp (gói `typescript` đã có), bốn bài canh, một bài giữ sổ nợ, một tệp dữ
+   liệu khai. Tên khối và tên hàm riêng của kho chỉ nằm ở tệp ấy, không nằm trong bộ đọc. Bài trong `tests/` tự chạy theo bộ bài hiện có, không sửa `Makefile` hay CI.
 
    | Phép canh | Đọc gì | Đỏ khi |
    |---|---|---|
@@ -43,7 +43,6 @@
    | mở đè hồ sơ (cùng bài với ô gõ) | mọi chỗ nhắc tới hàm mở, đóng địa chỉ hồ sơ và hàm vào trạng thái Gọi, kể cả truyền hàm theo tên («Thêm căn khác» trong «…») hay đổi tên lúc xuất lại (`row-pick.tsx`); và chỗ ghi thẳng tham số địa chỉ của hồ sơ | đi vòng qua lời hỏi mà không có dòng lý do |
    | nút khoá | mọi thuộc tính `disabled`, `busy` của `Button` | biểu thức đọc tên ngoài nhóm bận mà không có dòng khai |
    | nút đầu màn | trình duyệt thật ở 1440, đã đăng nhập, chỗ `page-header-action`; và danh sách tệp truyền nút vào đầu màn, trừ trang mẫu `src/app/(app)/proto/**` | cao khác 28, có biểu tượng, hay màn chưa vào phép đo |
-   | thiết lập khối | mọi khối của `src/components/candidate` và `templates` dùng ở từ hai tệp | dùng một mình, thiếu một mình, gộp không đọc được, dòng khai thừa |
    | ngày | `toLocaleDateString`, `Intl.DateTimeFormat`, ghép `getDate`/tháng hay cắt chuỗi ngày rồi nối bằng `/`; trong tệp màn, cắt chuỗi ngày rồi hiện thẳng | ngoài `src/lib/format` mà không có dòng khai |
 
    Phép canh ô gõ xét từng ô: lần chữ trong `value` của ô tới biểu thức `dirty` truyền cho phép hỏi, theo trọn đường thuộc tính
@@ -75,7 +74,7 @@
 | Nút khoá sai luật | 3 | 0: ba nút của bản nháp đều có lý do đúng |
 | Nút đầu màn lệch | 3 cao, 1 dấu cộng | 2 cao; dấu cộng đã hết |
 | Khối dùng từ hai tệp | 18 | 19 |
-| Thiết lập phải khai | 18 | 20: 15 dùng một mình, 5 thiếu một mình |
+| Thiết lập phải khai (đã bỏ khỏi hàng) | 18 | 20: 15 dùng một mình, 5 thiếu một mình |
 | Ngày viết ngoài hàm chung | 1 | 3: Nhật ký quản trị, câu báo yêu cầu xoá ở Liên hệ, danh sách lần nạp gần đây |
 
 Mười lăm nút phải xét, đều có lý do đúng: 2 nút trước/sau của hồ sơ (hết danh sách); 1 nút thêm khoản phí (chờ tải, có lý do); 2 nút
@@ -83,7 +82,7 @@ Mười lăm nút phải xét, đều có lý do đúng: 2 nút trước/sau c�
 đang bận dưới tên khác; 1 nút «Hôm nay» khi mất mạng (chữ nút đổi); «Lưu thay đổi» của góc nhìn (chỉ hiện khi đã đổi); «Chép tất cả»
 (hết căn thì ngăn ghi số căn là 0, quá 30 thì có câu nói mức tối đa); «Gửi cho khách» (quá 30 hay không căn nào gửi được, dải chọn nói rõ). 31 + 15 = 46, không dòng nợ.
 
-Hai mươi thiết lập phải khai: Bảng hàng 11 trên khung lưới (khoá cột đầu, góc nhìn mở đầu, lọc ở dòng công cụ, cột ẩn sẵn, lọc từ
+Phép so thiết lập khối chung đã bỏ khỏi hàng ngày 24/12; số dưới đây giữ lại làm đầu vào cho NQ-D. Hai mươi thiết lập phải khai: Bảng hàng 11 trên khung lưới (khoá cột đầu, góc nhìn mở đầu, lọc ở dòng công cụ, cột ẩn sẵn, lọc từ
 địa chỉ chưa áp, nút góc nhìn, nhóm dòng, tên nhóm trống, dòng thêm, danh sách điện thoại, dấu trong ô); ngăn đáy 2 (mở từ cạnh,
 nơi trả con trỏ); hộp thoại 1 (huy hiệu cạnh tên); danh sách khung 1 (nút cạnh tên). Thiếu một mình: Nạp tệp 4 (đổi bề rộng cột,
 thử lại, lý do trống, việc ở đầu; màn này chỉ dùng khung lưới lúc đang chờ nên không cần); ô theo kiểu 1 (loại giao dịch, ở bản nháp
@@ -111,11 +110,17 @@ Hai dòng cuối để ra hàng riêng, các dòng trên nằm trong hàng này.
 phải giữ chữ khi ruột bị dựng lại. Việc ấy chạm khoá của lưới và cách khung đổi kiểu theo khổ, nên thành hàng riêng NQ-E.
 Bấm tiêu đề cột, bỏ ghim cột và gõ ô lọc thì ruột giữ nguyên.
 
-## Vì sao tách phép canh «Màn cùng khối»
+## Hai phép canh chờ công cụ chung
 
-Nó đổi luật trình cổng của mọi hàng về sau, nằm ở `tools/proof_gate/**`, và không dùng chung mã với năm phép canh kia. Gộp vào thì hợp
-đồng thành 11 tiêu chí, quá mục tiêu 8–10, và luật cổng đổi giữa lúc hàng khác đang chờ cổng. Tách thì phạm vi tối thiểu của
-hàng trong lộ trình thiếu một phần cho tới khi NQ-D xong; vì vậy đây là câu cho chủ kho.
+**So thiết lập khối chung.** Chủ kho bỏ khỏi hàng ngày 24/12. Đặc tả 0038 của design assembly (duyệt 20/12) giữ việc ấy cho mọi kho, và
+đòi lời chủ kho cho từng ngoại lệ, trong khi hàng này định để máy soạn 20 dòng lý do. Dựng cả hai là hai luật cho một việc.
+
+**Kê «Màn cùng khối».** Nó đổi luật trình cổng của mọi hàng về sau, nằm ở `tools/proof_gate/**`, và không dùng chung mã với bốn phép canh
+còn lại. Design assembly đã viết trang đề nghị cho kit làm đúng việc ấy ở Cổng Phạm vi (đề nghị D1); lệnh kể chỗ dùng mà nó cần có từ
+0.144.0, kho này đang ở 0.142.0. Kit chưa nhận. Tự dựng ở đây thì nhanh hơn nhưng là bản thứ hai.
+
+Vì vậy khuyên một hàng NQ-D nhận cả hai phép khi công cụ có, thay vì tự dựng (Hỏi-3). Phạm vi tối thiểu của hàng trong lộ trình thiếu
+hai phần cho tới lúc ấy.
 
 ## Bài cũ đổi theo
 

@@ -46,7 +46,7 @@ evals:
     executor: test
     cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh typed
     paths: ["src/**/*.tsx", "src/**/*.ts", tests/mot-khoi-mot-kieu/**]
-    expected: "exit 0; in số tệp đã đọc, số tệp có ô gõ, số ô (24/12: 174, 28 và 56) và số chỗ mở, đóng hay thay ruột hồ sơ; số nào cũng phải khác 0, và bốn phần của số ô cộng lại phải khớp: trong hộp thoại đang hỏi + đã nối + nơi giữ + miễn. Chiều đỏ trên bản chép, mỗi ca đúng một câu: thêm tệp mới có ô gõ trong ngăn đáy → «typed place without a leave question: <tệp> <ô>»; gỡ chữ của từng nơi trong bốn nơi vừa sửa khỏi điều kiện «đã gõ» (4 ca, ghi và sửa chủ nhà là hai ca riêng trong cùng một tệp) → cùng câu với tên tệp và ô; thêm một ô mới vào tệp đã nối → cùng câu; hộp thoại tắt câu hỏi (askBeforeDiscard là false) → cùng câu cho mọi ô bên trong; dòng «nơi giữ» trỏ tệp không dựng thành phần → «holder does not render it»; chữ ghi ở dòng «nơi giữ» không còn trong điều kiện «đã gõ» → «holder forgot the value»; dòng miễn trỏ tệp hết ô gõ → «stale exemption»; thêm tệp mở đè lên hồ sơ mà không qua lời hỏi, bốn cách (gọi thẳng, truyền hàm theo tên, gọi qua tên khác lúc xuất lại, ghi thẳng địa chỉ) → «record replaced without the leave question: <tệp>:<dòng>». Đối chứng: thêm tệp có ô gõ trong FormDialog thì vẫn xanh"
+    expected: "exit 0; in số tệp đã đọc, số tệp có ô gõ, số ô (24/12: 174, 28 và 56) và số chỗ mở, đóng hay thay ruột hồ sơ; số nào cũng phải khác 0, và bốn phần của số ô cộng lại phải khớp: trong hộp thoại đang hỏi + đã nối + nơi giữ + miễn; in trọn từng dòng miễn kèm lý do. Chiều đỏ trên bản chép, mỗi ca đúng một câu: thêm tệp mới có ô gõ trong ngăn đáy → «typed place without a leave question: <tệp> <ô>»; gỡ chữ của từng nơi trong bốn nơi vừa sửa khỏi điều kiện «đã gõ» (4 ca, ghi và sửa chủ nhà là hai ca riêng trong cùng một tệp) → cùng câu với tên tệp và ô; thêm một ô mới vào tệp đã nối → cùng câu; hộp thoại tắt câu hỏi (askBeforeDiscard là false) → cùng câu cho mọi ô bên trong; dòng «nơi giữ» trỏ tệp không dựng thành phần → «holder does not render it»; chữ ghi ở dòng «nơi giữ» không còn trong điều kiện «đã gõ» → «holder forgot the value»; dòng miễn trỏ tệp hết ô gõ → «stale exemption»; thêm tệp mở đè lên hồ sơ mà không qua lời hỏi, bốn cách (gọi thẳng, truyền hàm theo tên, gọi qua tên khác lúc xuất lại, ghi thẳng địa chỉ) → «record replaced without the leave question: <tệp>:<dòng>». Đối chứng: thêm tệp có ô gõ trong FormDialog thì vẫn xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E6
@@ -54,7 +54,7 @@ evals:
     executor: test
     cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh locked
     paths: ["src/**/*.tsx", tests/mot-khoi-mot-kieu/**, tests/ap-0312/nut-gui.test.tsx]
-    expected: "exit 0; in số nút có điều kiện khoá và ba phần của nó, tổng phải khớp: 31 chỉ vì bận + 15 dòng lý do + 0 dòng nợ = 46 (24/12). Chiều đỏ trên bản chép: thêm nút khoá theo ô trống ở một màn chưa có trong bài cũ → «button locked by something other than busy: <tệp> <biểu thức>»; đổi biểu thức của một nút đã khai → đỏ vì dòng khai không còn khớp; biến bận ghép thêm điều kiện khác ở chỗ khai báo (`const busy = saving || !name`) → đỏ. Bài cũ tám nút vẫn xanh, không bị sửa"
+    expected: "exit 0; in số nút có điều kiện khoá và ba phần của nó, tổng phải khớp: 31 chỉ vì bận + 15 dòng lý do + 0 dòng nợ = 46 (24/12); in trọn từng dòng lý do. Chiều đỏ trên bản chép: thêm nút khoá theo ô trống ở một màn chưa có trong bài cũ → «button locked by something other than busy: <tệp> <biểu thức>»; đổi biểu thức của một nút đã khai → đỏ vì dòng khai không còn khớp; biến bận ghép thêm điều kiện khác ở chỗ khai báo (`const busy = saving || !name`) → đỏ. Bài cũ tám nút vẫn xanh, không bị sửa"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E7
@@ -63,14 +63,6 @@ evals:
     cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh header
     paths: ["src/app/(app)/**/*.tsx", "src/modules/*/ui/**/*.tsx", src/components/templates/page-header.tsx, src/components/ui/button.tsx, tests/e2e-db/mot-khoi-mot-kieu.spec.ts, tests/mot-khoi-mot-kieu/**]
     expected: "exit 0; trình duyệt thật ở 1440, đã đăng nhập, cần Postgres, vai Đầu chủ hay Quản trị sàn tuỳ màn: sáu màn (Tuỳ chỉnh sàn đo ở mọi trang con có nút), mỗi nơi tìm thấy ít nhất một nút đầu màn (0 nút là đỏ), bốn màn đo 28, hai màn nợ đo 32, không nút nào có biểu tượng. Danh sách màn lấy từ phép quét tệp truyền nút vào đầu màn, trừ trang mẫu, và phải bằng danh sách đo. Chiều đỏ: bản chép số đo đổi một màn thành 32 → «<màn>: header button 32, expected 28»; thêm svg → «icon in header button»; thêm tệp có nút đầu màn → «screen not measured»; hai màn nợ đo 28 → «debt already paid»"
-    evidence_required: [run_id, exit_code, verifier, verified_at, output]
-
-  - id: E8
-    criterion: AC-8
-    executor: test
-    cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh props
-    paths: ["src/**/*.tsx", tests/mot-khoi-mot-kieu/**]
-    expected: "exit 0; in số khối dùng từ hai tệp và số dòng khai (24/12: 19 và 20; đếm lại sau PR 427). Chiều đỏ trên bản chép: thêm một thiết lập cho một màn → «only one file sets <khối>.<thiết lập>: <tệp>»; bỏ một thiết lập mà mọi màn khác có → «only one file lacks …»; truyền gộp một biến máy không lần ra → «spread cannot be read»; hai màn cùng dùng một thiết lập đang khai → «stale declaration». Đối chứng: truyền gộp đang có của chọn dòng đọc ra đúng rowSelection"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E9
@@ -86,7 +78,7 @@ evals:
     executor: test
     cmd: bash _acceptance/canh-mot-khoi-mot-kieu/rang/chay.sh debt
     paths: [design/decisions.yaml, design/behaviors.md, docs/plan/lo-trinh.json, tests/mot-khoi-mot-kieu/**]
-    expected: "exit 0; dòng one-block-one-look có trong sổ và mọi bài nó trỏ đều có thật; đúng 5 dòng nợ, mỗi dòng mang NQ-C, hàng ấy có thật và hồ sơ của nó chưa xong (xong = status của contract là signed-off hay machine-cleared); phạm vi và ghi chú của NQ-C nêu đủ 8 chỗ của bảng nợ; lộ trình có đúng một hàng giữ phép canh «Màn cùng khối» và đúng một hàng giữ chữ khi hồ sơ bị dựng lại. Chiều đỏ, mỗi ca một câu: nợ không mã hàng, mã không có trong lộ trình, hồ sơ của hàng ở status signed-off mà còn dòng nợ, dòng nợ thứ 6, dòng nợ hết lệch, sổ mất dòng nguyên tắc. Đối chứng: hồ sơ NQ-C ở status approved (mới duyệt phạm vi) hay chưa có contract thì vẫn xanh"
+    expected: "exit 0; dòng one-block-one-look có trong sổ và mọi bài nó trỏ đều có thật; đúng 5 dòng nợ, mỗi dòng mang NQ-C, hàng ấy có thật và hồ sơ của nó chưa xong (xong = status của contract là signed-off hay machine-cleared); phạm vi và ghi chú của NQ-C nêu đủ 8 chỗ của bảng nợ; dòng ấy nêu tên hai phép canh chưa có máy giữ (so thiết lập khối chung, kê Màn cùng khối); lộ trình có đúng một hàng nhận cả hai phép và đúng một hàng giữ chữ khi hồ sơ bị dựng lại. Chiều đỏ, mỗi ca một câu: nợ không mã hàng, mã không có trong lộ trình, hồ sơ của hàng ở status signed-off mà còn dòng nợ, dòng nợ thứ 6, dòng nợ hết lệch, sổ mất dòng nguyên tắc. Đối chứng: hồ sơ NQ-C ở status approved (mới duyệt phạm vi) hay chưa có contract thì vẫn xanh"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E11

@@ -1,6 +1,6 @@
 ---
 schema_version: 1
-feature: Máy tự báo khi một màn dùng khối chung theo kiểu riêng mà không khai lý do; bốn chỗ gõ chữ rồi đóng là mất nay hỏi trước khi bỏ
+feature: Bốn chỗ gõ chữ rồi đóng là mất nay hỏi trước khi bỏ; máy tự báo chỗ gõ không hỏi, nút mờ không lý do, nút đầu màn và ngày viết khác kiểu chung
 slug: canh-mot-khoi-mot-kieu
 owner: phanlemanh@gmail.com
 risk_tier: T3
@@ -27,6 +27,11 @@ Sửa một lần ở khung hồ sơ dùng chung, nằm trong AC-2 và AC-3.
 Hàng này cũng trả một việc chủ kho đã quyết ngày 16/12 («Ngoài-4: mở hợp đồng mới», sổ của `sua-go-xoa-du-lieu`): đang sửa chủ
 nhà mà rời hồ sơ, hay bấm «Sửa» ở chủ nhà khác, thì mất chữ. `xoa-du-lieu-khong-sot` còn ghi việc ấy là «chưa có hàng»; từ nay
 AC-2 giữ nó.
+
+Ngày 24/12 chủ kho bỏ khỏi hàng này phép so thiết lập của khối chung giữa các màn («Bỏ, chờ công cụ»). Design assembly đã có đặc tả
+0038 cho đúng việc ấy, chủ kho duyệt ngày 20/12: phần kể chỗ dùng có từ bản 0.144.0, phần báo đỏ là lát 2, chưa dựng, chưa có ngày.
+Số tiêu chí AC-8 và phép đo E8 bỏ trống, không đánh số lại, để sổ quyết định và bảng soi vẫn trỏ đúng. Theo đúng chữ, câu giao của
+hàng («khối chung theo kiểu riêng mà không khai lý do») vì vậy chưa được trả hết ở đây; phần còn lại nằm ở hàng NQ-D.
 
 Số trong hợp đồng đếm ngày 24/12/2026 ở `9c899d126`. PR 427 đang sửa vùng dữ liệu chung; sau khi nó vào nhánh chính thì đếm
 lại trước khi viết mã, số đổi thì ghi vào sổ quyết định.
@@ -62,16 +67,13 @@ Source input: `opportunity.md` · hàng NQ-B trong `docs/plan/lo-trinh.json` · 
 - AC-7: Given sáu màn có nút ở đầu màn (Bảng hàng, Liên hệ, Đã gửi, Tuỳ chỉnh sàn, Thành viên, Thuế phí), When đăng nhập và mở ở 1440,
   Then bộ kiểm so chiều cao thật với mức chung 28 và đòi nút chỉ có chữ; nút lệch hay có biểu tượng mà không nằm trong danh
   sách nợ thì đỏ, gọi tên màn; một màn mới có nút đầu màn mà chưa vào phép đo thì cũng đỏ.
-- AC-8: Given một khối chung được từ hai tệp trở lên dùng, When chỉ một tệp dùng một thiết lập, hay chỉ một tệp thiếu thiết
-  lập mà mọi tệp khác có, và không có dòng khai lý do, Then bộ kiểm đỏ, gọi tên khối, thiết lập và tệp; thiết lập truyền gộp
-  mà máy không đọc được thì đỏ; dòng khai không còn khớp mã cũng đỏ.
 - AC-9: Given ngày hiện cho người đọc, When mã tự ghép ngày, tháng, hay cắt chuỗi ngày kiểu máy rồi hiện thẳng, thay vì dùng
   hàm viết ngày chung, và không có dòng khai, Then bộ kiểm đỏ, gọi tên tệp và dòng.
 - AC-10: Given nguyên tắc «một khối, một kiểu», When đọc sổ thiết kế và lộ trình, Then nguyên tắc có một dòng trong sổ, trỏ
   tới các phép canh; mỗi dòng nợ mang mã hàng sẽ trả có thật trong lộ trình; dòng nợ đã hết lệch mà còn nằm đó, trỏ hàng đã
   xong (hồ sơ đã ký ở Cổng Bằng chứng, không phải mới duyệt phạm vi), hay dòng nợ thêm quá số đã duyệt đều làm bộ kiểm đỏ;
-  NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; phép canh «Màn cùng khối» và việc giữ chữ khi hồ sơ bị dựng lại mỗi việc có một hàng
-  riêng trong lộ trình.
+  NQ-C nhận đủ phần nợ ở mục «Nợ giao NQ-C»; lộ trình có một hàng nhận hai phép canh bỏ ra khỏi hàng này (so thiết lập khối chung,
+  kê «Màn cùng khối») và một hàng giữ chữ khi hồ sơ bị dựng lại. Dòng của sổ nói rõ hai phép ấy chưa có máy giữ.
 
 ## Nợ giao NQ-C
 
@@ -135,30 +137,31 @@ Quét theo ma trận kiểm thử, hai không gian:
 - Trục nơi gõ rồi đóng được: ngăn đáy | hồ sơ bên cạnh | hộp thoại | phần trong hồ sơ | ngăn gửi khách — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx] [thước CE: đọc cây mã của 174 tệp giao diện; 56 ô gõ ở 28 tệp, hai cách đếm khớp nhau]
 - Trục lối rời: «Thôi» | Esc | chạm ngoài | × | sang bản ghi khác | việc khác mở đè | hồ sơ bị dựng lại — [SUY-TỪ-REPO: src/components/candidate/record-panel.tsx] [thước CE: mọi lời gọi mở, đóng, thay ruột hồ sơ trong cả kho, mỗi lối bấm thử trên khối thật ngày 24/12]
 - Trục thứ đã nhập: chưa gì | chỉ chọn | đã gõ | gõ rồi trả về | đang lưu | bị từ chối | đã chép — [SUY-TỪ-REPO: _acceptance/ngan-goi-hoi-truoc-khi-bo/contract.md] [thước CE: ma trận đã ký của NQ-A cộng ca chép]
-- Trục loại lệch kiểu: mất chữ | nút mờ | nút đầu màn | thiết lập khối | cách viết ngày — [SUY-TỪ-REPO: docs/plan/lo-trinh.json] [thước CE: báo cáo soát 19/12 và phạm vi tối thiểu của hàng]
+- Trục loại lệch kiểu: mất chữ | nút mờ | nút đầu màn | thiết lập khối (chờ công cụ chung) | cách viết ngày — [SUY-TỪ-REPO: docs/plan/lo-trinh.json] [thước CE: báo cáo soát 19/12 và phạm vi tối thiểu của hàng]
 
-Core: AC-1 tới AC-10. Later: phép canh «Màn cùng khối», giữ chữ khi hồ sơ bị dựng lại, hỏi khi rời trang, chỗ đặt nút ngoài đầu
+Core: AC-1 tới AC-7, AC-9, AC-10. Later: so thiết lập khối chung, phép canh «Màn cùng khối», giữ chữ khi hồ sơ bị dựng lại, hỏi khi rời trang, chỗ đặt nút ngoài đầu
 màn. Never: ô sửa trên lưới, vì luật 03/12 cho bấm ra ngoài là lưu, Esc là bỏ.
 
 ## Đường đo
 
 - Thước: nguyên tắc «một khối, một kiểu» nằm trong sổ thiết kế · số từ: dòng của sổ · bảo đảm bởi: AC-10
-- Thước: cổng minh chứng đỏ khi thiếu «Màn cùng khối» · số từ: hàng riêng NQ-D nếu chủ kho đồng ý tách · bảo đảm bởi: AC-10 (chỉ bảo đảm có hàng, chưa bảo đảm phép canh)
+- Thước: cổng minh chứng đỏ khi thiếu «Màn cùng khối» · số từ: hàng NQ-D (Hỏi-3) · bảo đảm bởi: AC-10 (chỉ bảo đảm có hàng, chưa bảo đảm phép canh)
 - Thước: so nút giữa các màn · số từ: chiều cao đo trên sáu màn · bảo đảm bởi: AC-7
-- Thước: so hai chiều thiết lập khối chung · số từ: số dòng khai, hôm nay 20 · bảo đảm bởi: AC-8
+- Thước: so hai chiều thiết lập khối chung · số từ: hàng NQ-D, khi design assembly có phần báo đỏ · bảo đảm bởi: AC-10 (chỉ bảo đảm có hàng, chưa bảo đảm phép canh)
 - Thước: quét cả kho cho hai luật hỏi trước khi bỏ chữ và nút gửi không mờ · số từ: số tệp và số nút đã xét, bài in ra · bảo đảm bởi: AC-5, AC-6
 - Thước: ngăn sửa nhanh giá thôi mất chữ · số từ: ca bấm thật · bảo đảm bởi: AC-1
 
 ## Out of scope
 
 - Dọn các màn đang lệch kiểu (NQ-C).
-- Phép canh «Màn cùng khối» ở cổng minh chứng: đề nghị hàng riêng NQ-D (Hỏi-3). Ô cơ hội kể phép này là phần tối thiểu, hạn 27/12: tách mà NQ-D chưa xong tới hạn ấy thì theo đúng chữ, ngưỡng của ô chưa đạt.
+- Phép canh «Màn cùng khối» ở cổng minh chứng: hàng NQ-D, chờ công cụ chung (Hỏi-3). Ô cơ hội kể phép này và phép so thiết lập khối chung là phần tối thiểu, hạn 27/12; cả hai chưa có thì theo đúng chữ, ngưỡng của ô chưa đạt.
 - Hỏi khi đi sang nơi khác lúc đang gõ dở: bấm menu, một mục ở cột thứ hai, ô tìm ở thanh trên, tải lại trang, nút Lùi của trình duyệt; kể cả hai trang có ô gõ là Thuế phí và Nạp tệp.
 - Giữ chữ khi hồ sơ đang mở bị dựng lại: hôm nay đổi trạng thái lọc của Bảng hàng, hay xoay ngang điện thoại, thì hồ sơ vẫn mở mà chữ đang gõ mất. Người dùng không định rời nên phải giữ chữ chứ không hỏi. Sau khi duyệt thì ghi thành hàng riêng NQ-E trong lộ trình.
 - Phép canh dòng công cụ và bề rộng cột của lưới (đã có ở BH-5, BH-7).
 - Chỗ đặt và chiều cao của nút ngoài đầu màn.
 - Enter là «Lưu», Esc là «Thôi» ở phần Chủ nhà: lệch có từ trước hàng này, ghi vào NQ-C.
 - Máy tự phán câu hỏi hiện đúng lúc hay không ở nơi mới: máy chỉ biết đã nối hay chưa, còn đúng lúc thì bài bấm thật của màn ấy giữ.
+- So thiết lập của khối chung giữa các màn: chờ lát 2 của đặc tả 0038 ở design assembly, nhận về ở NQ-D. Tới lúc ấy một màn dùng khối chung theo kiểu riêng vẫn lọt. Đặc tả ấy chỉ soi khối mà trang loại màn nêu tên, hẹp hơn 19 khối hàng này từng định soi.
 
 ## Vai × Màn
 
@@ -178,4 +181,7 @@ Không đổi quyền hay đường vào của vai nào.
   `src/modules/contacts/ui/owner-part.tsx` để đặt khối Zalo và ô lời chào.
 - Hai ô gõ mới sẽ vào sau: ô viết của Hộp thư (ZL-2) và ô lời chào (ZL-4). Phép quét AC-5 sẽ đỏ ở hai ô ấy cho tới khi chúng nối
   phép hỏi hay khai lý do. Hàng này không miễn trước cho chúng.
+- Mọi dòng lý do và dòng miễn do máy soạn. Cổng Bằng chứng in trọn danh sách để chủ kho xem, không chỉ in số đếm.
+- Tên khối, tên hàm riêng của kho nằm trong tệp dữ liệu khai, tách khỏi phần đọc mã, để sau này đưa phần đọc mã lên design assembly.
+- NQ-D nêu được cả hai phép: khi công cụ có bản mới thì nâng bản, khai trang loại màn, rồi thử trên kho này.
 - Đường nền đo sau khi duyệt phạm vi, trước khi viết mã.

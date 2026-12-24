@@ -1,5 +1,5 @@
 {
- "feature_plain": "Bốn chỗ gõ chữ rồi lỡ đóng là mất sẽ hỏi trước; bấm một việc khác mở đè lên hồ sơ đang gõ cũng hỏi. Từ nay màn nào dùng kiểu riêng mà không nói lý do thì máy báo trước khi tới tay người dùng.",
+ "feature_plain": "Bốn chỗ gõ chữ rồi lỡ đóng là mất sẽ hỏi trước; bấm một việc khác mở đè lên hồ sơ đang gõ cũng hỏi. Máy tự báo bốn loại lệch: chỗ gõ không hỏi, nút mờ không lý do, nút đầu màn khác kiểu, ngày viết khác kiểu.",
  "will_do": [
   {
    "id": "AC-1",
@@ -30,16 +30,12 @@
    "p": "Sẽ đo nút đầu màn ở sáu màn: cùng chiều cao, chỉ có chữ. Màn mới chưa đo cũng bị báo."
   },
   {
-   "id": "AC-8",
-   "p": "Sẽ báo khi chỉ một màn dùng khối chung theo kiểu riêng, hoặc chỉ một màn thiếu thứ mọi màn khác có."
-  },
-  {
    "id": "AC-9",
    "p": "Sẽ báo khi ngày được viết không theo cách chung. Hôm nay còn ba chỗ như vậy."
   },
   {
    "id": "AC-10",
-   "p": "Sẽ ghi nguyên tắc «một khối, một kiểu» vào sổ thiết kế. Mỗi chỗ còn lệch có tên hàng sẽ sửa; sửa xong mà còn ghi nợ thì máy báo. Hai việc tách ra có hàng riêng trong lộ trình."
+   "p": "Sẽ ghi nguyên tắc «một khối, một kiểu» vào sổ thiết kế, nói rõ phần nào chưa có máy giữ. Mỗi chỗ còn lệch có tên hàng sẽ sửa; sửa xong mà còn ghi nợ thì máy báo. Các việc tách ra có hàng trong lộ trình."
   }
  ],
  "wont_do": [
@@ -49,7 +45,7 @@
   },
   {
    "id": "OOS-2",
-   "p": "KHÔNG làm phần bắt mỗi hàng kê các màn dùng chung khối; đề nghị tách thành NQ-D (Hỏi-3). Lộ trình coi phần này là tối thiểu, hạn 27/12."
+   "p": "KHÔNG làm phần bắt mỗi hàng kê các màn dùng chung khối; đề nghị để NQ-D nhận từ công cụ chung (Hỏi-3). Lộ trình coi phần này là tối thiểu, hạn 27/12."
   },
   {
    "id": "OOS-3",
@@ -74,6 +70,10 @@
   {
    "id": "OOS-8",
    "p": "KHÔNG thêm phím Enter để lưu, Esc để thôi ở phần Chủ nhà; thiết kế cũ có mà sản phẩm chưa có, ghi cho NQ-C."
+  },
+  {
+   "id": "OOS-9",
+   "p": "KHÔNG so khối chung được dùng khác nhau thế nào giữa các màn; bạn đã chọn chờ design assembly. Tới lúc ấy loại lệch này vẫn lọt."
   }
  ],
  "scope_plain": "Chỉ sửa bốn chỗ mất chữ, lối mở đè lên hồ sơ, và dựng phép báo; các chỗ lệch khác ghi tên cho NQ-C.",
@@ -92,7 +92,7 @@
   },
   {
    "i": 3,
-   "p": "Năm loại lệch: mất chữ, nút mờ, nút đầu màn, kiểu riêng của khối, cách viết ngày."
+   "p": "Năm loại lệch: mất chữ, nút mờ, nút đầu màn, cách viết ngày, và khối chung dùng khác nhau (loại cuối chờ công cụ chung)."
   }
  ],
  "gap_probe_plain": [
@@ -155,6 +155,10 @@
   {
    "i": 14,
    "p": "Đã bỏ lời nhắn rồi mà lần sau vẫn bị hỏi lại. Nay bỏ là bỏ hẳn."
+  },
+  {
+   "i": 15,
+   "p": "Một phép canh trùng với việc bạn đã giao design assembly ngày 20/12, và trang không nói. Bạn đã chọn bỏ khỏi hàng này."
   }
  ]
 }
