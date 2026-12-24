@@ -1,12 +1,12 @@
 diff --git a/src/modules/contacts/ui/owner-part.tsx b/src/modules/contacts/ui/owner-part.tsx
-index 8f3e10326..07c07834e 100644
+index 8f3e10326..253a77f09 100644
 --- a/src/modules/contacts/ui/owner-part.tsx
 +++ b/src/modules/contacts/ui/owner-part.tsx
 @@ -34,6 +34,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
  import { CONTACTS_COPY } from "./contacts-copy";
  import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
  import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
-+import { useZaloProto, ZaloResult, ZaloUnderNumber, ZALO_COPY, type ZaloProto } from "./zalo-proto";
++import { useZalo, ZaloPerson, ZaloUnderNumber, ZALO_COPY, type ZaloApi } from "./zalo-proto";
 
  type Read = "loading" | "failed" | OwnersRead;
  type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
@@ -16,7 +16,7 @@ index 8f3e10326..07c07834e 100644
    onRemove,
 +  z,
  }: {
-+  z: ZaloProto;
++  z: ZaloApi;
    owner: OwnerRow;
    words: OwnerWords;
    mine: boolean;
@@ -24,16 +24,16 @@ index 8f3e10326..07c07834e 100644
  }) {
    const actions: RecordAction[] = [];
    if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
-+  if (z.on && owner.phoneTail !== null && z.of(owner.id).at === "idle")
++  if (z.on && owner.phoneTail !== null)
 +    actions.push({
-+      action: "viewOwnerPhone",
++      action: "addListingOwner",
 +      label: ZALO_COPY.look,
-+      onSelect: () => z.look(owner.id),
++      onSelect: () => z.look(owner.contactId),
 +    });
    if (onEdit && w.edit) actions.push({ action: "updateContact", label: w.edit, onSelect: onEdit });
    actions.push({
      action: "removeListingOwner",
-@@ -84,42 +93,41 @@ function OwnerLine({
+@@ -84,41 +93,44 @@ function OwnerLine({
      },
    });
    return (
@@ -104,46 +104,50 @@ index 8f3e10326..07c07834e 100644
 -          title={owner.fullName}
 -          name={C.moreOn(owner.fullName)}
 -        />
--      )}
-+      {owner.erased ? null : <ZaloResult z={z} k={owner.id} owner={owner.fullName} />}
++      {owner.erased || !z.on ? null : (
++        <div className="pb-2 empty:hidden">
++          <ZaloPerson z={z} k={owner.contactId} name={owner.fullName} />
++        </div>
+       )}
      </li>
    );
- }
-@@ -130,7 +138,9 @@ function OwnerForm({
+@@ -130,7 +142,11 @@ function OwnerForm({
    setDraft,
    errors,
    ids,
 +  z,
++  onIncomplete,
  }: {
-+  z: ZaloProto;
++  z: ZaloApi;
++  onIncomplete: () => void;
    words: OwnerWords;
    draft: Draft;
    setDraft: (d: Draft) => void;
-@@ -171,6 +181,7 @@ function OwnerForm({
-           aria-invalid={errors.phone ? true : undefined}
+@@ -172,6 +188,7 @@ function OwnerForm({
            onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
          />
-+        <ZaloUnderNumber z={z} phone={draft.phone} />
        </RecordField>
++      <ZaloUnderNumber z={z} phone={draft.phone} onIncomplete={onIncomplete} />
        <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
          <Select
-@@ -357,6 +368,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+           value={draft.contactType}
+@@ -357,6 +374,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
    const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
    const [editProblem, setEditProblem] = useState<string | null>(null);
    const addButton = useRef<HTMLButtonElement>(null);
-+  const z = useZaloProto(typeof read === "object" ? (read.owners[0]?.id ?? null) : null);
++  const z = useZalo(typeof read === "object" ? (read.owners[0]?.contactId ?? null) : null);
    const base = useId();
    const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
    const editNameId = `${base}-edit-name`;
-@@ -497,6 +509,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -497,6 +515,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
      }
      setDraft(null);
      setErrors({});
-+    z.move("draft", got.owner.id);
++    z.move("draft", got.owner.contactId);
      await load(door);
      const name = got.owner.fullName;
      notifyResult({
-@@ -578,6 +591,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -578,6 +597,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
                <OwnerLine
                  key={o.id}
                  owner={o}
@@ -151,7 +155,7 @@ index 8f3e10326..07c07834e 100644
                  words={words}
                  mine={mine}
                  shown={shown[o.id]}
-@@ -589,7 +603,14 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+@@ -589,7 +609,18 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
            </ul>
          )}
          {draft ? (
@@ -163,6 +167,10 @@ index 8f3e10326..07c07834e 100644
 +            setDraft={setDraft}
 +            errors={errors}
 +            ids={ids}
++            onIncomplete={() => {
++              setErrors({ phone: C.phoneInvalid(words.phone) });
++              document.getElementById(ids.phone)?.focus();
++            }}
 +          />
          ) : null}
          {edit ? (

@@ -1,17 +1,17 @@
 {
- "feature_plain": "Khi ghi số chủ nhà, Đầu chủ bấm «Xem trên Zalo» để đối chiếu tên và ảnh, rồi tự bấm gửi lời mời kết bạn từ Zalo của sàn. Mỗi lần một số, mỗi lời mời một lần bấm.",
+ "feature_plain": "Ở mọi nơi có số của chủ nhà, người của sàn bấm «Tìm trên Zalo» để thấy đúng người, rồi tự bấm gửi một lời mời kết bạn từ Zalo của sàn. Mỗi lần một người.",
  "will_do": [
   {
    "id": "AC-1",
-   "p": "Sẽ cho người đang ghi hay đã ghi số chủ nhà bấm một lần để thấy tên và ảnh trên Zalo ngay tại chỗ, trong 10 giây."
+   "p": "Sẽ cho tìm ở bốn lối: lúc đang ghi chủ nhà, ở chủ nhà đã ghi, ở hồ sơ liên hệ và ở bảng Liên hệ. Tên và ảnh trên Zalo hiện ngay dưới số trong 10 giây."
   },
   {
    "id": "AC-3",
-   "p": "Sẽ cho sửa lời chào rồi bấm gửi; mỗi lần bấm ra đúng một lời mời, tới đúng người của số đang ghi."
+   "p": "Sẽ cho sửa lời chào rồi bấm gửi, ở Liên hệ, Bảng hàng và Hộp thư. Mỗi lần bấm ra đúng một lời mời, tới đúng người."
   },
   {
    "id": "AC-4",
-   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời; đồng nghiệp xem được số ấy đều thấy, và 30 ngày sau mới mời lại được."
+   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời. Đồng nghiệp xem được số ấy đều thấy, và 30 ngày sau mới mời lại được."
   },
   {
    "id": "AC-5",
@@ -19,19 +19,23 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ chỉ cho người được xem số chủ nhà dùng: Đầu chủ ở căn mình giữ, Trưởng nhóm ở mọi căn. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
+   "p": "Sẽ chỉ cho người được xem số chủ nhà dùng: Đầu chủ với chủ nhà của căn mình giữ, Trưởng nhóm với mọi chủ nhà. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
   },
   {
    "id": "AC-9",
-   "p": "Sẽ có phép kiểm chặn mọi lối xem hay mời nhiều số một lần, hẹn giờ, hay máy tự mời."
+   "p": "Sẽ có phép kiểm chặn mọi lối tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời."
   },
   {
    "id": "AC-10",
-   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím, cùng một bộ chữ ở mọi nơi."
   },
   {
    "id": "AC-11",
    "p": "Sẽ thử với hai số Zalo thật của chủ kho trước khi trình kết quả."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ có cột «Zalo» ở bảng Liên hệ cho biết ai chưa tìm, chưa kết bạn, đã mời; lọc rồi đi lần lượt từng người."
   }
  ],
  "wont_do": [
@@ -41,7 +45,7 @@
   },
   {
    "id": "AC-6",
-   "p": "Sẽ KHÔNG hiện gì thêm khi sàn chưa nối Zalo: phần «Chủ nhà» y như hôm nay."
+   "p": "Sẽ KHÔNG hiện gì thêm khi sàn chưa nối Zalo: hai màn y như hôm nay."
   },
   {
    "id": "AC-8",
@@ -49,65 +53,77 @@
   },
   {
    "id": "OOS-1",
-   "p": "Không tự xem khi vừa gõ xong số, không xem hay mời nhiều người một lần."
+   "p": "Không tự tìm khi vừa gõ xong số, không tìm hay mời nhiều người một lần, không tự nhắc."
   },
   {
    "id": "OOS-2",
-   "p": "Chưa nhắn tin cho chủ nhà ở đây; đó là Hộp thư."
+   "p": "Chưa có cho khách mua, người chưa là chủ căn nào, và trong lúc Nạp tệp."
   },
   {
    "id": "OOS-3",
-   "p": "Chưa có ở màn Liên hệ, ở Nạp tệp, và cho khách mua."
+   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Nhắc người chưa trả lời để hàng sau."
   },
   {
    "id": "OOS-4",
-   "p": "Chủ nhà có nhiều số thì chỉ xem số đầu."
+   "p": "Chưa có câu mẫu dùng chung của sàn, chưa có nhật ký từng lần tiếp cận."
   },
   {
    "id": "OOS-5",
-   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
+   "p": "Chủ nhà có nhiều số thì chỉ tìm số đầu."
   },
   {
    "id": "OOS-6",
-   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
   },
   {
    "id": "OOS-7",
+   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+  },
+  {
+   "id": "OOS-8",
    "p": "Chưa rút lại được lời mời, chưa báo khi họ đồng ý."
   }
  ],
- "scope_plain": "Hàng này chỉ làm ở phần «Chủ nhà» của hồ sơ căn, từng số một.",
+ "scope_plain": "Hàng này chạm màn Liên hệ, phần «Chủ nhà» của Bảng hàng và Hộp thư, mỗi lần một người.",
  "coverage_plain": [
   {
    "i": 0,
-   "p": "Số đang gõ, số đã ghi, số vừa sửa: đều có tiêu chí."
+   "p": "Bốn lối tìm và ba nơi mời đều có tiêu chí; Nạp tệp và khách mua nằm ngoài, có ghi rõ."
   },
   {
    "i": 1,
-   "p": "Mọi kết quả xem có câu riêng trên màn."
+   "p": "Số đang gõ, số đã ghi, nhiều số, số vừa sửa: đều có tiêu chí."
   },
   {
    "i": 2,
-   "p": "Mọi kết cục của lời mời có câu riêng trên màn."
+   "p": "Mọi kết quả tìm có câu riêng trên màn."
   },
   {
    "i": 3,
-   "p": "Sáu tình trạng nối Zalo của sàn, kể cả đổi sang số khác."
+   "p": "Mọi kết cục của lời mời có câu riêng trên màn."
   },
   {
    "i": 4,
-   "p": "Bốn vai và người của sàn khác."
+   "p": "Sáu tình trạng nối Zalo của sàn, kể cả đổi sang số khác."
   },
   {
    "i": 5,
-   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra."
+   "p": "Bốn vai, người của sàn khác, và người chưa là chủ căn nào."
   },
   {
    "i": 6,
-   "p": "Ngay sau khi mời, khi đóng trang, ngày 29 và ngày 31."
+   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra."
   },
   {
    "i": 7,
+   "p": "Ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp hay xoá."
+  },
+  {
+   "i": 8,
+   "p": "Mở bảng, lọc, sắp xếp, sang người kế, đổi bộ lọc khi hồ sơ còn mở."
+  },
+  {
+   "i": 9,
    "p": "Bốn khổ màn, sáng và tối. Mã trả lời của Zalo mới lấy từ thư viện; lần thử thật chỉ đối chứng bốn kết quả chính."
   }
  ],

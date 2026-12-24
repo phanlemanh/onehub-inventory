@@ -1,54 +1,65 @@
 "use client";
 // BẢN MẪU cho Cổng Phạm vi của ZL-4: không phải mã sản phẩm, không gọi Zalo. Cất ở _acceptance/…/ban-mau rồi gỡ khỏi src.
-// ?zalo=tat|co|la-ban|khong|loi|mat|cho  ?moi=ok|tu-choi|het-luot|het-luot-gui|chua-ro|treo  ?dau=da-moi|qua-han  ?tu=1 (tự xem)  ?trong=1 (lời chào trống)
-import { useEffect, useId, useRef, useState } from "react";
+// ?zalo=co|la-ban|ho-moi|khac|khong|tu-choi|mat|cho|het-luot|het-phien|treo|tat  kết quả lần tìm (tat: sàn chưa nối)
+// ?moi=ok|tu-choi|mat|chua-ro|het-luot|het-luot-gui|treo  kết quả lần mời    ?dau=da-moi|qua-han  dấu có sẵn của chủ nhà đầu
+// ?tu=1 tự tìm khi đủ số   ?trong=1 lời chào trống   ?canh=<id> mở thẳng một cảnh (zalo-canh.ts)
+import { LockIcon, UserPlusIcon } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { valueColumn, type TypedColumn } from "@/components/candidate/column-kind";
 import { notifyResult } from "@/components/templates/notify";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 
 import { readPhone } from "../phone";
 import { moCanh } from "./zalo-canh";
 
 const MAX = 150;
 const SAN = "[Tên sàn]";
-const NGUOI = "[Tên] Đầu chủ";
+const TOI = "[Tên] Đầu chủ";
+const BAN = "[Tên] Đồng nghiệp 02";
+
+/** Bộ chữ chung với Hộp thư (ghi chú zl4-bang-chu-chung-zalo.md). */
 export const ZALO_COPY = {
-  look: "Xem trên Zalo",
-  looking: "Đang xem trên Zalo…",
-  onZalo: "Tên trên Zalo",
-  none: "Chưa là bạn với Zalo của sàn.",
+  look: "Tìm trên Zalo",
+  looking: "Đang tìm…",
+  none: "Chưa kết bạn với Zalo của sàn.",
   friend: "Đã là bạn với Zalo của sàn.",
-  asked: "Người này đã mời kết bạn với Zalo của sàn.",
-  other: "Người này đang gắn với một liên hệ khác của sàn.",
-  dayFull: "Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.",
-  notFound: "Không tìm thấy Zalo qua số này.",
-  notFoundWhy: "Số này không dùng Zalo, hoặc người này tắt tìm bằng số.",
-  slow: "Zalo chưa trả lời.",
-  lost: "Zalo của sàn đang mất kết nối. Chưa xem được.",
-  retry: "Thử lại",
+  askedUs: "Người này đã mời kết bạn với Zalo của sàn.",
+  other: "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
+  missing: "Số này không có Zalo, hoặc người ấy chặn tìm bằng số.",
+  notFound: (why: string) => `Chưa tìm được: ${why}`,
+  refusedLook: "Zalo từ chối lần tìm này.",
+  lost: "Zalo của sàn đang mất kết nối.",
+  slow: "Zalo không trả lời.",
+  lookFull: "Hôm nay sàn đã hết lượt tìm trên Zalo.",
+  inviteFull: "Hôm nay sàn đã hết lượt mời kết bạn.",
+  expired:
+    "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.",
   invite: "Kết bạn",
+  saveFirst: "Lưu chủ nhà rồi bấm «Kết bạn».",
   greeting: "Lời chào",
-  from: "Zalo của sàn gửi lời mời này.",
+  from: "Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.",
   cancel: "Thôi",
   send: "Gửi lời mời",
   sending: "Đang gửi…",
-  refused: "Zalo không nhận lời mời này. Chưa gửi gì.",
-  unclear: "Chưa rõ lời mời đã đi chưa.",
-  again: "Xem lại trên Zalo",
+  blank: "Viết lời chào trước khi gửi.",
+  long: `Lời chào dài quá ${MAX} ký tự.`,
+  notGone: (why: string) => `Chưa đi: ${why}`,
+  refusedInvite: "Zalo từ chối lời mời này.",
+  unclear: "Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.",
   sent: (day: string, by: string) => `Đã mời kết bạn ${day} · ${by}`,
   toast: (name: string) => `Đã gửi lời mời kết bạn tới ${name}.`,
-  hello: `Chào anh/chị, em bên ${SAN}. Em xin kết bạn để tiện trao đổi về căn của anh/chị.`,
+  notOwner: "Chưa là chủ căn nào nên chưa kết bạn được.",
+  hello: (unit: string) =>
+    `Chào anh chị, em ở sàn ${SAN}, đang phụ trách căn ${unit}. Em xin kết bạn để tiện trao đổi ạ.`,
 } as const;
 const C = ZALO_COPY;
 
@@ -58,234 +69,481 @@ const FACE =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#9db7c9"/><circle cx="40" cy="31" r="14" fill="#f3f6f8"/><path d="M12 80c2-20 14-29 28-29s26 9 28 29z" fill="#f3f6f8"/></svg>',
   );
 
-type Found = "co" | "ho-moi" | "khac" | "la-ban" | "khong" | "loi" | "mat";
+type Rel = "none" | "asked-us" | "friend" | "other";
+/** `fresh`: lượt mở hồ sơ còn giữ tên và ảnh Zalo. Mở lại, hay sang người khác, thì mất. */
+type Fresh = { fresh?: number };
 export type ZaloState =
   | { at: "idle" }
   | { at: "looking" }
-  | { at: "found"; what: Found; full?: boolean }
-  | { at: "composing"; text: string; sending?: boolean; problem?: string }
-  | { at: "sent"; day: string; by: string; old?: boolean }
+  | { at: "missing" }
+  | { at: "blocked"; why: string }
+  | { at: "failed"; why: string }
+  | ({ at: "found"; rel: Rel } & Fresh)
+  | ({
+      at: "composing";
+      rel: Rel;
+      text: string;
+      sending?: boolean;
+      problem?: string;
+      full?: boolean;
+    } & Fresh)
+  | ({ at: "sent"; day: string; by: string; old?: boolean } & Fresh)
   | { at: "unclear" };
 
-const ask = (key: string) =>
-  typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(key);
+type Store = { on: boolean; all: Record<string, ZaloState> };
+const OFF: Store = { on: false, all: {} };
+const IDLE: ZaloState = { at: "idle" };
+let store = OFF;
+let booted = false;
+const subs = new Set<() => void>();
 
-export interface ZaloProto {
+const url = () => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+const ask = (key: string) => url().get(key);
+const contact = (n: number) => `4d415500-0003-4000-8000-${n.toString(16).padStart(12, "0")}`;
+
+/** Mã căn của hồ sơ đang mở (chỉ của bản mẫu: mã thật lấy từ căn mà phần «Chủ nhà» đang đứng). */
+const openUnit = () =>
+  document.querySelector('[data-slot="record-panel"] h2')?.textContent?.split(" · ")[0]?.trim() ??
+  "";
+/** Con trỏ đi theo việc: mở ô thì vào ô, đóng ô thì về «Kết bạn», gửi xong thì về khối. */
+const focusOn = (what: string) =>
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLElement>(`[data-slot="zalo-result"] ${what}`)?.focus(),
+  );
+
+/** Vài liên hệ mẫu đã có dấu sẵn, để cột «Zalo» có gì mà đọc. */
+const SEED: Record<string, ZaloState> = Object.fromEntries(
+  (
+    [
+      [2, { at: "sent", day: "23/12", by: TOI }],
+      [3, { at: "found", rel: "friend" }],
+      [4, { at: "found", rel: "none" }],
+      [6, { at: "sent", day: "22/12", by: BAN }],
+      [7, { at: "missing" }],
+      [9, { at: "found", rel: "friend" }],
+      [12, { at: "sent", day: "20/11", by: TOI, old: true }],
+      [15, { at: "found", rel: "friend" }],
+      [17, { at: "missing" }],
+    ] as [number, ZaloState][]
+  ).map(([n, s]) => [contact(n), s]),
+);
+
+/** Lượt mở hồ sơ hiện tại: đổi người hay đóng mở lại thì tăng. */
+let visit = 1;
+let shownRecord: string | null | undefined;
+function nowVisit() {
+  const here = ask("record");
+  if (shownRecord !== undefined && here !== shownRecord) visit++;
+  shownRecord = here;
+  return visit;
+}
+
+const settled = (s: ZaloState): ZaloState => {
+  if (s.at === "composing") return { at: "found", rel: s.rel };
+  if (s.at === "found") return { at: "found", rel: s.rel };
+  if (s.at === "sent") {
+    const { fresh: _fresh, ...rest } = s;
+    return rest;
+  }
+  return s.at === "missing" || s.at === "unclear" ? s : IDLE;
+};
+function put(next: Store) {
+  store = next;
+  try {
+    const keep = Object.fromEntries(Object.entries(next.all).map(([k, s]) => [k, settled(s)]));
+    sessionStorage.setItem("zl4", JSON.stringify(keep));
+  } catch {
+    // Bộ nhớ của trình duyệt bị khoá: bản mẫu vẫn chạy, chỉ không nhớ giữa hai lần mở.
+  }
+  subs.forEach((f) => f());
+}
+function boot() {
+  if (booted) return;
+  booted = true;
+  const mode = ask("zalo");
+  try {
+    if (mode) sessionStorage.setItem("zl4-mode", mode);
+    if (ask("canh")) sessionStorage.removeItem("zl4");
+  } catch {
+    // Bộ nhớ của trình duyệt bị khoá: bản mẫu vẫn chạy, chỉ không nhớ giữa hai lần mở.
+  }
+  const live = mode ?? sessionStorage.getItem("zl4-mode");
+  let kept: Record<string, ZaloState> = {};
+  try {
+    kept = JSON.parse(sessionStorage.getItem("zl4") ?? "{}") as Record<string, ZaloState>;
+  } catch {
+    // Bộ nhớ của trình duyệt bị khoá: bản mẫu vẫn chạy, chỉ không nhớ giữa hai lần mở.
+  }
+  store = live && live !== "tat" ? { on: true, all: { ...SEED, ...kept } } : OFF;
+}
+const subscribe = (f: () => void) => {
+  boot();
+  subs.add(f);
+  return () => void subs.delete(f);
+};
+const set = (key: string, s: ZaloState) => put({ ...store, all: { ...store.all, [key]: s } });
+let turn = 0;
+
+function look(key: string) {
+  const mine = ++turn;
+  const how = ask("zalo") ?? "co";
+  if (how === "het-luot") return set(key, { at: "blocked", why: C.lookFull });
+  if (how === "het-phien") return set(key, { at: "blocked", why: C.expired });
+  set(key, { at: "looking" });
+  if (how === "treo") return;
+  setTimeout(() => {
+    if (mine !== turn) return;
+    if (how === "khong") return set(key, { at: "missing" });
+    if (how === "tu-choi" || how === "mat" || how === "cho")
+      return set(key, {
+        at: "failed",
+        why: how === "tu-choi" ? C.refusedLook : how === "mat" ? C.lost : C.slow,
+      });
+    const rel: Rel =
+      how === "la-ban"
+        ? "friend"
+        : how === "ho-moi"
+          ? "asked-us"
+          : how === "khac"
+            ? "other"
+            : "none";
+    set(key, { at: "found", rel, fresh: visit });
+  }, 700);
+}
+
+function send(key: string, name: string, s: Extract<ZaloState, { at: "composing" }>) {
+  set(key, { ...s, sending: true, problem: undefined });
+  const how = ask("moi") ?? "ok";
+  if (how === "treo") return;
+  setTimeout(() => {
+    const back = (problem: string, full = false) =>
+      set(key, { ...s, sending: false, problem, ...(full ? { full } : {}) });
+    if (how === "tu-choi") back(C.notGone(C.refusedInvite));
+    else if (how === "mat") back(C.notGone(C.lost));
+    else if (how === "het-luot-gui") back(C.inviteFull, true);
+    else if (how === "chua-ro") set(key, { at: "unclear" });
+    else {
+      set(key, { at: "sent", day: "24/12", by: TOI, fresh: s.fresh });
+      notifyResult({ message: C.toast(name) });
+    }
+  }, 700);
+}
+
+export interface ZaloApi {
   on: boolean;
   of: (key: string) => ZaloState;
-  set: (key: string, s: ZaloState) => void;
   look: (key: string) => void;
+  clear: (key: string) => void;
   move: (from: string, to: string) => void;
-  send: (key: string, name: string, text: string) => void;
 }
 
-export function useZaloProto(first: string | null): ZaloProto {
-  const [all, setAll] = useState<Record<string, ZaloState>>({});
-  const mode = ask("zalo");
-  const mark = ask("dau");
-  const turn = useRef(0);
-  const set = (key: string, s: ZaloState) => setAll((a) => ({ ...a, [key]: s }));
-  const of = (key: string): ZaloState => {
-    if (all[key]) return all[key];
-    if (key === first && mark === "da-moi") return { at: "sent", day: "24/12", by: NGUOI };
-    if (key === first && mark === "qua-han")
-      return { at: "sent", day: "20/11", by: NGUOI, old: true };
-    return { at: "idle" };
-  };
-  const look = (key: string) => {
-    const mine = ++turn.current;
-    set(key, { at: "looking" });
-    if (mode === "cho") return;
-    setTimeout(() => {
-      if (mine === turn.current) set(key, { at: "found", what: (mode as Found) ?? "co" });
-    }, 700);
-  };
+/** `first`: chủ nhà đầu tiên của căn đang mở, để ?dau= và các cảnh trỏ vào. */
+export function useZalo(first?: string | null): ZaloApi {
+  const now = useSyncExternalStore(
+    subscribe,
+    () => store,
+    () => OFF,
+  );
+  const mark = now.on && first ? ask("dau") : null;
   useEffect(() => {
     if (first) void moCanh(() => look(first));
-  });
+    else if (window.location.pathname === "/contacts") void moCanh();
+  }, [first]);
   return {
-    on: mode !== null && mode !== "tat",
-    of,
-    set,
-    look,
-    move(from, to) {
-      turn.current++;
-      setAll((a) => {
-        const { [from]: s, ...rest } = a;
-        return s && s.at === "found" ? { ...rest, [to]: s } : rest;
-      });
+    on: now.on,
+    of(key) {
+      if (key === first && mark === "da-moi") return { at: "sent", day: "24/12", by: TOI };
+      if (key === first && mark === "qua-han")
+        return { at: "sent", day: "20/11", by: TOI, old: true };
+      return now.all[key] ?? IDLE;
     },
-    send(key, name, text) {
-      set(key, { at: "composing", text, sending: true });
-      const how = ask("moi") ?? "ok";
-      if (how === "treo") return;
-      setTimeout(() => {
-        if (how === "tu-choi") set(key, { at: "composing", text, problem: C.refused });
-        else if (how === "het-luot-gui") set(key, { at: "composing", text, problem: C.dayFull });
-        else if (how === "chua-ro") set(key, { at: "unclear" });
-        else {
-          set(key, { at: "sent", day: "24/12", by: NGUOI });
-          notifyResult({ message: C.toast(name) });
-        }
-      }, 700);
+    look,
+    clear: (key) => {
+      turn++;
+      set(key, IDLE);
+    },
+    move(from, to) {
+      turn++;
+      const { [from]: s, ...rest } = store.all;
+      put({ ...store, all: s?.at === "found" ? { ...rest, [to]: s } : rest });
     },
   };
 }
 
-function Line({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+// --- Cột «Zalo» của bảng Liên hệ -------------------------------------------------------------------------------------
+
+const COLUMN_WORDS = {
+  "chua-tim": "Chưa tìm",
+  "chua-ket-ban": "Chưa kết bạn",
+  "da-moi": "Đã mời",
+  "la-ban": "Đã là bạn",
+  "khong-thay": "Không thấy Zalo",
+  "chua-ro": "Chưa rõ đã mời",
+} as const;
+export const ZALO_FIELD = "custom.zalo" as const;
+export const zaloColumn = (): TypedColumn =>
+  valueColumn({ field: ZALO_FIELD, header: "Zalo", kind: "select", valueLabels: COLUMN_WORDS });
+export function zaloCode(s: ZaloState): keyof typeof COLUMN_WORDS {
+  if (s.at === "sent") return "da-moi";
+  if (s.at === "unclear") return "chua-ro";
+  if (s.at === "missing") return "khong-thay";
+  if (s.at === "found" || s.at === "composing")
+    return s.rel === "friend" ? "la-ban" : "chua-ket-ban";
+  return "chua-tim";
+}
+/** `?loc=chua-tim`: mở bảng Liên hệ đã lọc sẵn cột «Zalo» (chỉ của bản mẫu). */
+export const zaloFilter = () => ask("loc");
+
+// --- Khối «người Zalo» -----------------------------------------------------------------------------------------------
+
+/** Việc bị chặn: một dòng chữ có ổ khoá đứng thay nút (design/behaviors.md, chuẩn nút dùng chung câu 2). */
+export function Locked({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground max-md:[&>button]:min-h-11">
+    <p role="status" className="flex items-start gap-1.5 text-sm text-muted-foreground">
+      <LockIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <span>{children}</span>
+    </p>
+  );
+}
+
+function Look({ k }: { k: string }) {
+  return (
+    <Button variant="outline" size="sm" onClick={() => look(k)}>
+      {C.look}
+    </Button>
+  );
+}
+
+/** Dáng một dòng: tên đã có ngay cạnh, nên chỉ còn quan hệ và một nút. */
+function Line({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm max-md:[&_button]:min-h-11">
+      <span className="min-w-40 flex-1 text-muted-foreground">{children}</span>
       {action}
     </div>
   );
 }
 
-/** Kết quả của một số: dùng cho cả ô đang thêm (không có `owner`) và dòng chủ nhà đã lưu. */
-export function ZaloResult({ z, k, owner }: { z: ZaloProto; k: string; owner?: string }) {
-  const s = z.of(k);
-  const id = useId();
-  if (!z.on || s.at === "idle") return null;
-  const again = (label: string) => (
-    <Button variant="link" size="sm" onClick={() => z.look(k)}>
-      {label}
-    </Button>
-  );
-  let body: React.ReactNode;
-  if (s.at === "looking") body = <Line>{C.looking}</Line>;
-  else if (s.at === "sent")
-    body = <Line action={s.old ? again(C.again) : undefined}>{C.sent(s.day, s.by)}</Line>;
-  else if (s.at === "unclear") body = <Line action={again(C.again)}>{C.unclear}</Line>;
-  else if (s.at === "found" && (s.what === "loi" || s.what === "mat"))
-    body = <Line action={again(C.retry)}>{s.what === "loi" ? C.slow : C.lost}</Line>;
-  else if (s.at === "found" && s.what === "khong")
-    body = (
-      <div className="text-sm">
-        <p>{C.notFound}</p>
-        <p className="text-muted-foreground">{C.notFoundWhy}</p>
-      </div>
-    );
-  else {
-    const composing = s.at === "composing" ? s : null;
-    const friend = s.at === "found" && s.what === "la-ban";
-    body = (
-      <Item variant="muted" size="sm" data-slot="zalo-person">
-        <ItemMedia>
-          <Avatar size="lg">
-            <AvatarImage src={FACE} alt="" />
-            <AvatarFallback>Z</AvatarFallback>
-          </Avatar>
-        </ItemMedia>
+/** Dáng thẻ: ngay sau một lần tìm, có ảnh và tên trên Zalo để đối chiếu. */
+function Card({
+  children,
+  action,
+  more,
+}: {
+  children: ReactNode;
+  action?: ReactNode;
+  more?: ReactNode;
+}) {
+  return (
+    <Item variant="muted" size="sm" data-slot="zalo-person">
+      <ItemMedia>
+        <Avatar size="lg">
+          <AvatarImage src={FACE} alt="" />
+          <AvatarFallback>Z</AvatarFallback>
+        </Avatar>
+      </ItemMedia>
+      <div className="flex min-w-32 flex-1">
         <ItemContent>
           <ItemTitle>[Tên trên Zalo]</ItemTitle>
-          <ItemDescription>
-            {friend
-              ? C.friend
-              : s.at === "found" && s.what === "ho-moi"
-                ? C.asked
-                : s.at === "found" && s.what === "khac"
-                  ? C.other
-                  : C.none}
-          </ItemDescription>
+          <p className="text-muted-foreground">{children}</p>
         </ItemContent>
-        {owner && !friend && !composing && !(s.at === "found" && s.what === "khac") ? (
-          <div className="max-md:[&_button]:min-h-11">
-            <ItemActions>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={s.at === "found" && s.full}
-                onClick={() => {
-                  if (ask("moi") === "het-luot")
-                    return z.set(k, { at: "found", what: "co", full: true });
-                  z.set(k, { at: "composing", text: ask("trong") ? "" : C.hello });
-                  requestAnimationFrame(() => document.getElementById(id)?.focus());
-                }}
-              >
-                {C.invite}
-              </Button>
-            </ItemActions>
-          </div>
-        ) : null}
-        {s.at === "found" && s.full ? (
-          <p role="alert" className="basis-full text-sm text-destructive">
-            {C.dayFull}
-          </p>
-        ) : null}
-        {owner && composing ? (
-          <div className="flex basis-full flex-col gap-2">
-            <Label htmlFor={id}>{C.greeting}</Label>
-            <Textarea
-              id={id}
-              value={composing.text}
-              readOnly={composing.sending}
-              onChange={(e) => z.set(k, { at: "composing", text: e.target.value })}
-            />
-            <span className="flex justify-between gap-2 text-xs text-muted-foreground">
-              <span>{C.from}</span>
-              <span className="tabular-nums">
-                {composing.text.length}/{MAX}
-              </span>
-            </span>
+      </div>
+      {action ? (
+        <div className="max-md:[&_button]:min-h-11">
+          <ItemActions>{action}</ItemActions>
+        </div>
+      ) : null}
+      {more ? <div className="basis-full">{more}</div> : null}
+    </Item>
+  );
+}
 
-            {composing.problem ? (
-              <p role="alert" className="text-sm text-destructive">
-                {composing.problem}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap justify-end gap-2 max-md:[&>button]:min-h-11">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={composing.sending}
-                onClick={() => z.set(k, { at: "found", what: "co" })}
-              >
+function Greeting({
+  k,
+  name,
+  s,
+}: {
+  k: string;
+  name: string;
+  s: Extract<ZaloState, { at: "composing" }>;
+}) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [asked, setAsked] = useState(false);
+  const close = () => {
+    set(k, { at: "found", rel: s.rel, ...(s.fresh === undefined ? {} : { fresh: s.fresh }) });
+    focusOn("[data-zalo=invite]");
+  };
+  const wrong = !s.text.trim() ? C.blank : s.text.length > MAX ? C.long : null;
+  const problem = s.full ? null : (s.problem ?? (asked ? wrong : null));
+  return (
+    <div data-slot="zalo-greeting" className="flex flex-col gap-2 max-md:[&_button]:min-h-11">
+      <InputGroup>
+        <InputGroupTextarea
+          ref={box}
+          rows={3}
+          aria-label={C.greeting}
+          aria-invalid={problem ? true : undefined}
+          value={s.text}
+          readOnly={s.sending}
+          onChange={(e) => set(k, { ...s, text: e.target.value, problem: undefined })}
+          onKeyDown={(e) => {
+            // Esc chỉ đóng ô lời chào, không đóng cả hồ sơ.
+            if (e.key !== "Escape" || s.sending) return;
+            e.stopPropagation();
+            close();
+          }}
+        />
+        <InputGroupAddon align="block-end">
+          <div className="flex w-full flex-wrap items-center justify-end gap-2">
+            <span className="mr-auto text-xs font-normal whitespace-nowrap tabular-nums">
+              {s.text.length}/{MAX}
+            </span>
+            <div className="flex items-center gap-2">
+              <InputGroupButton size="sm" variant="ghost" disabled={s.sending} onClick={close}>
                 {C.cancel}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={
-                  composing.sending ||
-                  composing.problem === C.dayFull ||
-                  !composing.text.trim() ||
-                  composing.text.length > MAX
-                }
-                onClick={() => z.send(k, owner, composing.text)}
-              >
-                {composing.sending ? C.sending : C.send}
-              </Button>
+              </InputGroupButton>
+              {s.full ? null : (
+                <InputGroupButton
+                  size="sm"
+                  variant="secondary"
+                  disabled={s.sending}
+                  onClick={() => {
+                    setAsked(true);
+                    if (wrong) box.current?.focus();
+                    else send(k, name, s);
+                  }}
+                >
+                  {s.sending ? C.sending : C.send}
+                </InputGroupButton>
+              )}
             </div>
           </div>
-        ) : null}
-      </Item>
+        </InputGroupAddon>
+      </InputGroup>
+      {s.full ? <Locked>{C.inviteFull}</Locked> : null}
+      {problem ? (
+        <p role="alert" className="text-sm text-destructive">
+          {problem}
+        </p>
+      ) : s.full ? null : (
+        <p className="text-xs text-muted-foreground">{C.from}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Khối «người Zalo» ngay dưới một số: quan hệ với Zalo của sàn và đúng một việc kế. Không có `name` là số đang gõ,
+ * chưa lưu nên chưa mời được.
+ */
+export function ZaloPerson({
+  z,
+  k,
+  name,
+  unit = "",
+}: {
+  z: ZaloApi;
+  k: string;
+  name?: string;
+  unit?: string;
+}) {
+  const s = z.of(k);
+  const seen = nowVisit();
+  if (!z.on || s.at === "idle") return null;
+  const fresh = "fresh" in s && s.fresh === seen;
+  const show = (text: ReactNode, action?: ReactNode, more?: ReactNode) =>
+    fresh ? (
+      <Card action={action} more={more}>
+        {text}
+      </Card>
+    ) : (
+      <div className="flex flex-col gap-2">
+        <Line action={action}>{text}</Line>
+        {more}
+      </div>
     );
+  let body: ReactNode;
+  if (s.at === "looking") body = <Line>{C.looking}</Line>;
+  else if (s.at === "blocked") body = <Locked>{s.why}</Locked>;
+  else if (s.at === "failed") body = <Line action={<Look k={k} />}>{C.notFound(s.why)}</Line>;
+  else if (s.at === "missing") body = <Line>{C.missing}</Line>;
+  else if (s.at === "unclear") body = <Line action={<Look k={k} />}>{C.unclear}</Line>;
+  else if (s.at === "sent") body = show(C.sent(s.day, s.by), s.old ? <Look k={k} /> : undefined);
+  else {
+    const line = { none: C.none, "asked-us": C.askedUs, friend: C.friend, other: C.other }[s.rel];
+    const may = s.rel === "none" || s.rel === "asked-us";
+    if (s.at === "composing")
+      body = show(line, undefined, <Greeting k={k} name={name ?? ""} s={s} />);
+    else if (!may) body = show(line);
+    else if (!name)
+      body = show(line, undefined, <p className="text-xs text-muted-foreground">{C.saveFirst}</p>);
+    else if (ask("moi") === "het-luot")
+      body = show(line, undefined, <Locked>{C.inviteFull}</Locked>);
+    else
+      body = show(
+        line,
+        <Button
+          variant="outline"
+          size="sm"
+          data-zalo="invite"
+          onClick={() => {
+            set(k, {
+              at: "composing",
+              rel: s.rel,
+              text: ask("trong") ? "" : C.hello(unit || openUnit()),
+              ...(s.fresh === undefined ? {} : { fresh: s.fresh }),
+            });
+            focusOn("textarea");
+          }}
+        >
+          <UserPlusIcon aria-hidden />
+          {C.invite}
+        </Button>,
+      );
   }
   return (
-    <div data-slot="zalo-result" aria-live="polite" className={owner ? "pb-3" : "pt-2"}>
+    <div data-slot="zalo-result" aria-live="polite">
       {body}
     </div>
   );
 }
 
-/** Dưới ô số của ô thêm chủ nhà: nút xem, rồi kết quả thay chỗ nút. */
-export function ZaloUnderNumber({ z, phone }: { z: ZaloProto; phone: string }) {
+/** Dưới ô số của ô «Ghi chủ nhà»: nút tìm, rồi khối thay chỗ nút. Số chưa đủ thì nút vẫn bấm được và ô số nói thiếu gì. */
+export function ZaloUnderNumber({
+  z,
+  phone,
+  onIncomplete,
+}: {
+  z: ZaloApi;
+  phone: string;
+  onIncomplete: () => void;
+}) {
   const read = readPhone(phone);
   const digits = read.ok ? read.digits : "";
-  const seen = useRef(digits);
+  const last = useRef(digits);
   const auto = ask("tu") !== null;
   useEffect(() => {
-    if (seen.current === digits) return;
-    seen.current = digits;
+    if (last.current === digits) return;
+    last.current = digits;
     if (auto && digits) z.look("draft");
-    else z.set("draft", { at: "idle" });
+    else z.clear("draft");
   });
   if (!z.on) return null;
-  if (z.of("draft").at !== "idle") return <ZaloResult z={z} k="draft" />;
+  // Đứng sau dòng số, không nằm trong ô: câu báo lỗi của số vẫn sát ngay dưới ô.
+  if (z.of("draft").at !== "idle")
+    return (
+      <div className="md:pl-32">
+        <ZaloPerson z={z} k="draft" />
+      </div>
+    );
   if (auto) return null;
   return (
-    <div className="pt-2 max-md:[&>button]:min-h-11">
-      <Button variant="outline" size="sm" disabled={!digits} onClick={() => z.look("draft")}>
+    <div className="pl-28 max-md:[&>button]:min-h-11 md:pl-32">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => (digits ? z.look("draft") : onIncomplete())}
+      >
         {C.look}
       </Button>
     </div>

@@ -1,37 +1,47 @@
 ---
 slug: so-co-zalo-va-ket-ban
-at: 2026-12-24T02:58:00Z
-route: bản mẫu đã cất ở ban-mau/ (chạy ở /inventory với dữ liệu mẫu ngày 24/12, không nối Zalo)
+at: 2026-12-24T04:50:00Z
+route: bản mẫu đã cất ở ban-mau/ (chạy ở /contacts và /inventory với dữ liệu mẫu ngày 24/12, không nối Zalo)
 material: real-screen-mockups
 context: host-embedded
 context_scenes: []
 reaction: nac-1 (anh-gui-kem-trang)
-options: anh/co-1-1440.jpg · anh/tu-1-1440.jpg · anh/da-moi-1-1440.jpg · anh/qua-han-1-1440.jpg · anh/moi-1-1440.jpg · anh/trong-1-1440.jpg
-divergence: open — chờ chủ kho ở Hỏi-1, Hỏi-2, Hỏi-3
+options: anh/bh-co-1-1440.jpg · anh/bh-tu-1-1440.jpg · anh/bh-da-moi-1-1440.jpg · anh/bh-qua-han-1-1440.jpg · anh/bh-moi-2-1440.jpg · anh/bh-trong-1-1440.jpg · anh/bh-het-luot-1-1440.jpg
+divergence: open — chờ chủ kho ở Hỏi-1, Hỏi-2, Hỏi-3, Hỏi-4
 ds_skill: inventory-ui
-states: [zalo-chua-noi, zalo-san-sang, zalo-dang-xem, zalo-co, zalo-la-ban, zalo-ho-moi, zalo-lien-he-khac, zalo-khong-thay, zalo-loi, zalo-soan-moi, zalo-da-moi, zalo-moi-khong-di, zalo-het-luot, zalo-chua-ro]
+states: [zalo-not-connected, zalo-ready, zalo-short-number, zalo-looking, zalo-found, zalo-found-before, zalo-friend, zalo-asked-us, zalo-other-contact, zalo-not-found, zalo-look-failed, zalo-look-full, zalo-expired, zalo-greeting, zalo-invited, zalo-invited-long-ago, zalo-not-gone, zalo-invite-full, zalo-unclear, zalo-column, zalo-not-owner]
 breakpoints: [mobile-360, mobile-414, tablet-1024, desktop-1440]
 themes: [light, dark]
-patched: 5
-deferred: 2
+patched: 10
+deferred: 3
 ---
 # design-pass — so-co-zalo-va-ket-ban
 
-Bản bấm được nằm trong phần «Chủ nhà» của hồ sơ căn thật: `/inventory?role=ListAgent&record=…&zalo=…`. Tham số ở dòng đầu của
-`ban-mau/zalo-proto.tsx.txt`; phần sửa `owner-part.tsx` ở `ban-mau/owner-part.patch.txt`; lệnh chụp ở `ban-mau/chup.mjs.txt`. Mã bản mẫu
-không nằm trong mã chạy.
+Bản bấm được chạy trên hai màn thật với dữ liệu mẫu: `/contacts?role=ListAgent&zalo=co` và `/inventory?role=ListAgent&record=…&zalo=co`; thêm `&canh=<cảnh>` thì màn tự
+đi tới cảnh ấy, và có bảng chọn 28 cảnh. Mã ở `ban-mau/`: khối (`zalo-proto.tsx.txt`), các cảnh (`zalo-canh.ts.txt`), phần sửa phần «Chủ nhà», bảng Liên hệ và khung hồ sơ
+(`*.patch.txt`), ba lệnh chụp (`chup-bang-hang.mjs.txt`, `chup-lien-he.mjs.txt`, `chup-bang-lien-he.mjs.txt`). Phần Hộp thư vẽ trên bản mẫu ZL-2 đã duyệt (`hop-thu.patch.txt`). Mã bản mẫu không nằm trong mã chạy.
 
 ## Ma trận capture
 
-77 ảnh ở `anh/`: mười tám cảnh ở 1440 và 360; «có Zalo», «mời», «đã mời» thêm nền tối; «mời», «không thấy» thêm 414 và 1024. Không
-trang nào cuộn ngang, không lỗi trên trang. Chưa chụp «Đang gửi…», và chưa chạy bộ quét trợ năng: hai việc ấy thuộc E10.
+127 ảnh ở `anh/`: 84 của Bảng hàng (`bh-`), 31 của Liên hệ (`lh-`), 12 của Hộp thư (`ht-`). Mọi cảnh có ở 1440 và 360; các cảnh chính thêm nền tối (`-toi`), 414 và 1024. Không trang nào cuộn
+ngang, không lỗi trên trang. Chưa chụp «Đang gửi…», «Lời chào dài quá», «Số của chủ nhà đã đổi», và chưa chạy bộ quét trợ năng: các việc ấy thuộc E10.
 
 ## Findings
 
-- Nút «Xem trên Zalo» và khối kết quả dính vào ô số (đã sửa).
-- Dòng chú thích và số đếm dính vào ô lời chào (đã sửa).
+Lượt này, theo lời chủ kho ngày 24/12 và lượt rà cùng Hộp thư:
+
+- Chỉ một trong các nơi có liên hệ mời được; nay cả Liên hệ, Bảng hàng và Hộp thư dùng một khối (đã sửa).
+- Chữ và ô viết khác Hộp thư: «Xem trên Zalo», «Thử lại», «Xem lại trên Zalo» (đã sửa).
+- Nút tắt khi hết lượt hay hết phiên, trái chuẩn nút của kho; nay một dòng có ổ khoá nói lý do (đã sửa).
+- Esc trong ô lời chào đóng luôn hồ sơ; nay chỉ đóng ô (đã sửa).
+- Lọc «Chưa tìm», tìm xong một người thì «Trước», «Sau» tắt; nay đi tiếp, và đổi bộ lọc thì vẫn tắt như đã ký (đã sửa ở khung chung).
+- Nút gửi xanh đậm thành nút chính thứ hai của hồ sơ căn; nay là nút phụ (đã sửa).
+- Ở 360, cột «Zalo» nằm ngoài khung nhìn đầu, phải vuốt ngang; «Tìm trên Zalo» vẫn có trong «…» (để lại).
+- Ở 360, nút «…» của dòng chủ nhà ở Bảng hàng cao 28 px, có từ trước hàng này (để lại, việc riêng).
+
+Lượt đầu:
+
+- Nút tìm, khối kết quả, chú thích và số đếm dính vào ô (đã sửa, hai chỗ).
 - Dòng «Đã mời» nằm gần chủ nhà dưới hơn chủ của nó (đã sửa).
-- Ở 360, nhãn «Lời chào» chiếm một cột nên ô chữ hẹp; nhãn chuyển lên trên ô (đã sửa).
-- Hết lượt mời mà nút vẫn bấm được, và chỉ báo sau khi đã soạn; nay báo lúc bấm «Kết bạn» và tắt nút (đã sửa, theo lời soi của giám sát).
-- Ở 360, thông báo sau khi lưu che nút «Kết bạn» và dòng «Đã mời» vài giây; là cách thông báo hôm nay của cả sản phẩm (để lại).
-- Chữ «Thử lại» và «Xem lại trên Zalo» lùi vào một chút khi xuống dòng ở 360 (để lại, xem lại lúc dựng).
+- Ở 360, nhãn «Lời chào» chiếm một cột nên ô chữ hẹp (đã sửa).
+- Ở 360, thông báo sau khi gửi che khối vài giây; là cách thông báo hôm nay của cả sản phẩm (để lại).
