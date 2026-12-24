@@ -344,12 +344,19 @@ export const SCENES = {
       const theirs = await another(browser, page, w.E.email);
       await openInbox(theirs);
 
-      // A unit someone else keeps leads to nobody, by its code or by a call.
-      await search(page).fill(hers.code);
-      await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
-      await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
-      const call = { requestId: randomUUID(), contactId: hers.contactId, phone: 0 };
-      expect((await door(page, "POST", "/find", call)).status).toBe(403);
+      // A unit someone else keeps leads to nobody, by its code or by a call. A list agent cannot read its owner at all; one
+      // who also leads a team reads every owner of the company, and the inbox still holds only the units they keep.
+      for (const lead of [false, true]) {
+        await w.leads(w.D, lead);
+        await openInbox(page);
+        await search(page).fill(hers.code);
+        await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
+        await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
+        const call = { requestId: randomUUID(), contactId: hers.contactId, phone: 0 };
+        expect((await door(page, "POST", "/find", call)).status).toBe(403);
+      }
+      await w.leads(w.D, false);
+      await openInbox(page);
       expect(w.calls("find-user"), "a lookup for someone else's owner").toHaveLength(0);
 
       await find(page, "SA5 12.08");
@@ -1305,14 +1312,22 @@ export const SCENES = {
       expect(await facts("S2 03.11")).toEqual(
         expect.arrayContaining(["Đang bán", "Chưa có giá", "Chưa xác nhận"]),
       );
-      // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
-      for (const seen of [
-        await page.locator('[data-slot="fill-frame"]').innerHTML(),
-        (await door(page, "GET", "/inbox")).text,
-        (await door(page, "GET", `/inbox/${a.contactId}`)).text,
-      ])
-        for (const code of ["T1 01.01", "T2 02.02"])
-          expect(seen, "unit of another keeper shown").not.toContain(code);
+      // A list agent cannot read the owner's link to a unit of someone else; one who also leads a team can, and the inbox
+      // still shows only the units they keep.
+      for (const lead of [false, true]) {
+        await w.leads(w.D, lead);
+        await openInbox(page, a);
+        // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
+        for (const seen of [
+          (await door(page, "GET", "/inbox")).text,
+          (await door(page, "GET", `/inbox/${a.contactId}`)).text,
+          await page.locator('[data-slot="fill-frame"]').innerHTML(),
+        ])
+          for (const code of ["T1 01.01", "T2 02.02"])
+            expect(seen, "unit of another keeper shown").not.toContain(code);
+        await expect(column.getByRole("listitem")).toHaveCount(2);
+      }
+      await w.leads(w.D, false);
 
       const [{ version }] = (await w.rows<{ version: number }>(
         "select version from listings where id = $1",
