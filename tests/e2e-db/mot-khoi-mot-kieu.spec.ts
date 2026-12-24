@@ -121,6 +121,8 @@ test("E7 · every button at a screen's head is one size, words only", async ({ b
   const page = pages[contacts.role];
   await open(page, contacts);
   await suaTrang(page.locator('[data-slot="create-contact"]').first(), (el) => {
+    // The button moves to its new height over time: without this the old one is read.
+    el.style.transition = "none";
     el.style.height = "32px";
     el.append(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
   });

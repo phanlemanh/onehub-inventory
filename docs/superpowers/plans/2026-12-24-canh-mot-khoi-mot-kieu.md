@@ -287,6 +287,28 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
       repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
       come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
 
+### When `main` with the Zalo inbox (ZL-2) is taken in
+
+Not now: only once ZL-2 is in `main`. Measured by the batch's supervisor on the ZL-4 branch that holds both rows (G-2512-679), Task 5's
+check is red in four places of `src/modules/messaging/ui/inbox/`. Read on that branch at `0ce0fef33`, not run:
+
+| Place                               | What it is                      | What to do                                                   |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------------------ |
+| `conversation-list.tsx`, `query`    | the search field of the list    | a `typed` reason: a search field, it saves nothing           |
+| `write-box.tsx`, `draft`            | the message or the note         | a `typed` reason, after the case below is green              |
+| `inbox-screen.tsx`, `open` (`:265`) | the address of one conversation | an `openers` reason: no record panel here, the draft is kept |
+| `inbox-screen.tsx`, `back` (`:269`) | the address of the list         | the same                                                     |
+
+- [ ] First the proof, then the reasons. The text is held by `InboxDrafts` (`drafts.tsx`), one box per conversation and pane, and
+      `src/app/(app)/layout.tsx` stands it around every screen, so changing the conversation should lose nothing. `drafts.test.tsx` holds this for
+      bare boxes (each conversation has its own; still there after another screen), and `inbox-screen.test.tsx` for leaving the inbox and coming
+      back. No case found on that branch goes from one conversation to another on the screen itself.
+- [ ] Write that case: type in conversation 1, press conversation 2 in the list, its box is empty, go back to 1, the words are all there; the same
+      for the note. Show it red once with the draft held by `WriteBox` itself. Green: add the four reasons, no new question. Red: a place that
+      loses words, so stop there and tell the supervisor.
+- [ ] Read the line numbers and expressions again on the merged code, and count what ZL-4 adds by itself (its greeting is a third box of
+      `InboxDrafts`). Then `make check`.
+
 ## Where each eval is served
 
 | Eval | Task | Eval | Task | Eval     | Task |
