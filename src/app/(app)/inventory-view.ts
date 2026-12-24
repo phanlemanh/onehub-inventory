@@ -11,6 +11,7 @@ import {
   listingsOfUnit,
   type CatalogAttributes,
   type InventoryData,
+  type InventoryUnitRead,
   type OwnAttributes,
 } from "@/modules/listings";
 import { inventoryRows, type BuildingPlace, type ListingRecordData } from "@/modules/listings/ui";
@@ -23,25 +24,65 @@ const buildingKey = (project: string, building: string): string =>
   JSON.stringify([wholeName(project), wholeName(building)]);
 
 /**
+ * The row a unit stands in: its project by key and its building, however the names were typed (row DT-11). Two projects may
+ * have one name and both a «LK01», so the name alone never joins two units; one whose project has a key is never joined
+ * with one that has none.
+ */
+const rowKeyOf = (u: InventoryUnitRead): string | null =>
+  u.subdivisionName && u.buildingName
+    ? JSON.stringify([u.projectKey ?? null, buildingKey(u.subdivisionName, u.buildingName)])
+    : null;
+
+/**
+ * Whether the unit is in a project only the company has (row DT-11): it says nothing of the catalog's complexes. One whose
+ * project leads to the catalog has the key of the catalog's project instead.
+ */
+const inOwnProject = (data: InventoryData, u: InventoryUnitRead): boolean => {
+  const project = data.waiting?.[u.upi]?.project;
+  return (
+    !!project && "pendingSubdivisionId" in project && project.pendingSubdivisionId === u.projectKey
+  );
+};
+
+/**
+ * Where each row stands. The catalog's units say it, also that it stands in no complex; a unit waiting for the catalog
+ * says it only for a row none of them is in.
+ */
+function rowPlacesOf(data: InventoryData): Map<string, BuildingPlace> {
+  const seen = new Map<string, BuildingPlace>();
+  const add = (waiting: boolean) => {
+    const settled = new Set(waiting ? seen.keys() : []);
+    for (const u of data.units) {
+      const row = rowKeyOf(u);
+      if (row === null || isWaiting(data, u.upi) !== waiting) continue;
+      const before = seen.get(row);
+      if (before && (!waiting || settled.has(row) || before.complex || !u.complexName)) continue;
+      seen.set(row, {
+        project: u.subdivisionName!,
+        ...(u.complexName ? { complex: u.complexName } : {}),
+        building: u.buildingName!,
+      });
+    }
+  };
+  add(false);
+  add(true);
+  return seen;
+}
+
+/**
  * The same data, where a unit waiting for the catalog in a building the catalog knows takes that building's complex, over
  * the one a file gave it (row DT-9): the tree has it under that complex, and a complex with units in no row opens by its
  * name. In a building only waiting units name, one that says no complex takes the building's; its own stays.
  */
 function withKnownComplexes(data: InventoryData): InventoryData {
-  const complexOf = new Map(
-    placesOf(data).map((p) => [buildingKey(p.project, p.building), p.complex]),
-  );
-  const inCatalog = new Set(
-    data.units
-      .filter((u) => !isWaiting(data, u.upi))
-      .map((u) => buildingKey(u.subdivisionName ?? "", u.buildingName ?? "")),
-  );
+  const places = rowPlacesOf(data);
+  const inCatalog = new Set(data.units.filter((u) => !isWaiting(data, u.upi)).map(rowKeyOf));
   const given = new Map<string, string>();
   for (const u of data.units) {
-    if (!isWaiting(data, u.upi) || !u.subdivisionName || !u.buildingName) continue;
-    const key = buildingKey(u.subdivisionName, u.buildingName);
-    const complex = complexOf.get(key);
-    if (complex && (!u.complexName || inCatalog.has(key))) given.set(u.upi, complex);
+    const row = rowKeyOf(u);
+    if (row === null || !isWaiting(data, u.upi)) continue;
+    const complex = places.get(row)?.complex;
+    if (complex && (!u.complexName || inCatalog.has(row))) given.set(u.upi, complex);
   }
   if (given.size === 0) return data;
   const upiOf = new Map(data.listingUnits.map((x) => [x.listingId, x.upi]));
@@ -118,27 +159,29 @@ function ownLandOf(l: Parameters<typeof ownLandRoadOf>[0]): {
 /**
  * Where each building of these listings stands: its project and its complex (row 2d's tree). A unit in no row names no
  * building (row DT-9): the tree reads its complex from its row. The catalog's units say where a building stands, also
- * that it stands in no complex; a unit waiting for the catalog says it only for a building none of them is in.
+ * that it stands in no complex; a unit waiting for the catalog says it only for a building none of them is in. The tree
+ * goes by names, so it has one entry for a building of two projects of one name: when two of the catalog stand in
+ * different complexes it names neither, and a project only the company has never takes the catalog's building off its
+ * complex (row DT-11).
  */
 export function placesOf(data: InventoryData): BuildingPlace[] {
-  const seen = new Map<string, BuildingPlace>();
-  const add = (waiting: boolean) => {
-    const settled = new Set(waiting ? seen.keys() : []);
-    for (const u of data.units) {
-      if (isWaiting(data, u.upi) !== waiting || !u.subdivisionName || !u.buildingName) continue;
-      const key = buildingKey(u.subdivisionName, u.buildingName);
-      const before = seen.get(key);
-      if (before && (!waiting || settled.has(key) || before.complex || !u.complexName)) continue;
-      seen.set(key, {
-        project: u.subdivisionName,
-        ...(u.complexName ? { complex: u.complexName } : {}),
-        building: u.buildingName,
-      });
-    }
-  };
-  add(false);
-  add(true);
-  return [...seen.values()];
+  const shown = new Map<string, { place: BuildingPlace; complexes: Set<string | null> }>();
+  const ownRows = new Set(data.units.filter((u) => inOwnProject(data, u)).map(rowKeyOf));
+  const rows = [...rowPlacesOf(data)].map(([row, place]) => ({ ...place, own: ownRows.has(row) }));
+  const inCatalog = new Set(
+    rows.filter((r) => !r.own).map((r) => buildingKey(r.project, r.building)),
+  );
+  for (const { project, building, complex, own } of rows) {
+    const key = buildingKey(project, building);
+    if (own && inCatalog.has(key)) continue;
+    const at = shown.get(key) ?? { place: { project, building }, complexes: new Set() };
+    at.complexes.add(complex ?? null);
+    shown.set(key, at);
+  }
+  return [...shown.values()].map(({ place, complexes }) => {
+    const [complex] = complexes;
+    return complexes.size === 1 && complex ? { ...place, complex } : place;
+  });
 }
 
 /**

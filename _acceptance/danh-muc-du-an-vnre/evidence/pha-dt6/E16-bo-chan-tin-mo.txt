@@ -1,0 +1,9 @@
+case: E16-bo-chan-tin-mo
+broken: the add door does not ask whether the unit has an open listing, nor does the table
+files: src/modules/listings/add-listing.ts, db/migrations/013_bang_can_chao.sql
+measured: 90293820c3968a1c0146b6888390de89e3a2306de8a25fdf12e396da8532ee48
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-7 · an open unit is refused
+exit: 1
+pinned: a second open listing
+said: AssertionError: a second open listing: expected { status: 201, left: { …(3) } } to deeply equal { status: 409, left: { …(3) } }
+result: red as pinned

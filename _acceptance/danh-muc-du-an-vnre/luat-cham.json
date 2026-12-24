@@ -1,0 +1,19 @@
+{
+ "ban": "482f143f4ce073dcffc564ab3715f7208e9f60bd",
+ "base": "04af6aa79d052aded184abd13ead2692e5725b89",
+ "den": "d2c1fa9f4170f059224671b6c53316ac67fbbffd",
+ "sua_tep_luat": {
+  "may": [
+   "360d0ceb2e032ed7fe5ee0edee6a575f00c503ba"
+  ],
+  "nguoi": []
+ },
+ "cham": [
+  {
+   "ma": "SP-1",
+   "tep": "db/scripts/nap-du-an-vnre.ts",
+   "dong": 319,
+   "chu": "    owner = new pg.Client({ connectionString: ownerUrl });"
+  }
+ ]
+}
