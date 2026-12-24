@@ -76,6 +76,9 @@ describe("break: other spellings without the flag are caught", () => {
     ["a -v of the next command", `${RM} -f x; grep -v y`],
     ["a -v after a pipe", `${RM} -f x | grep -v y`],
     ["a -v after a redirect", `${RM} -f x 2>/dev/null && ls -v`],
+    ["a -v in a comment after the command", `${RM} -f x # keep -v out`],
+    ["an arm of a shell case", `  *) ${RM} -f x ;;`],
+    ["an arm of a shell case with a pattern", `  *.sql) ${RM} -f x ;;`],
     ["names that come from xargs", `${D} ps -q | xargs ${RM} -f`],
     ["a command in a string", `execSync("${RM} -f x", { env: "-v" });`],
     ["a call with a list", `spawnSync("${D}", ["rm", "-f", x], { stdio: "ignore" });`],
@@ -109,6 +112,8 @@ describe("green: the flag in any form, and what is no removal", () => {
     ["the flag after the name", `${RM} -f x -v`],
     ["a call with a list", `spawnSync("${D}", ["rm", "-f", "-v", x]);`],
     ["after a backslash", `${RM} -f \\\n  -v x`],
+    ["before a comment", `${RM} -f -v x # gone`],
+    ["a name with a # inside", `${RM} -f x#1 -v`],
   ])("%s", (_name, sample) => {
     const found = findContainerRemovals("a.sh", sample);
     expect(found).toHaveLength(1);
@@ -118,6 +123,8 @@ describe("green: the flag in any form, and what is no removal", () => {
   it.each([
     ["a whole-line comment in shell", `  # ${RM} -f x`],
     ["a whole-line comment in TypeScript", `  // ${RM} -f x`],
+    ["a line of a block comment", `  * ${RM} -f x`],
+    ["the first line of a block comment", `  /** ${RM} -f x */`],
     ["a container that removes itself", `${D} run --rm x`],
     ["a volume or an image", `${D} volume rm x; ${D} image rm y`],
     ["a file removed inside a container", `${D} exec c rm -f /tmp/x`],

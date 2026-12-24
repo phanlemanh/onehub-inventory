@@ -26,7 +26,8 @@ export const KNOWN_SITES: readonly { file: string; count: number }[] = [
 ];
 
 const NOT_CODE = /^(?:_acceptance|docs|wiki)\/|\.md$/;
-const COMMENT_LINE = /^[ \t]*(?:#|\/\/|\/?\*).*$/gm;
+// A line that starts with a star is a comment only when a space, a slash or a star follows: `*)` opens an arm of a shell case.
+const COMMENT_LINE = /^[ \t]*(?:#|\/\/|\/\*|\*(?=[ \t/*]|$)).*$/gm;
 // The program's name in a shell line; make allows @, + and - right before it at the start of a recipe line.
 const SHELL_CALL = /(?:^[ \t]*[@+-]+|(?<![\w.-]))docker(?=[ \t])/gm;
 const LIST_CALL = /(?:["'`]docker["'`]\s*,\s*\[|\bdocker\w*\(\s*\[|\[\s*["'`]docker["'`]\s*,)/g;
@@ -74,6 +75,7 @@ function shellWords(text: string, at: number, quote: string): string[] {
   for (let i = 0; i < rest.length; i++) {
     const c = rest[i]!;
     if (c === " " || c === "\t") push();
+    else if (c === "#" && !word) break;
     else if (c === quote || ";&|)}]`".includes(c)) break;
     else if (c === "<" || c === ">") {
       if (/^\d+$/.test(word)) word = "";
