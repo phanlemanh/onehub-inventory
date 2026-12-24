@@ -31,5 +31,22 @@ căn của tệp ở đó phải chờ người bấm nút.
 Sau khi sửa: dòng đã hứa trên căn đang chờ vẫn được ghi, căn ấy chờ tiếp; các lần nạp cùng sàn chừa căn cho nhau tới khi xong hoặc bị
 hoàn tác.
 
+## Sáu đường nữa ở phép khớp lúc đọc tệp, dãy A soát lần hai và lần ba
+
+Đọc tệp cũng khớp căn: lúc xem trước, lúc mở và ở đầu mỗi lô. Đo ngày 24/12 lúc 12:36 trên Mini M6-01, mỗi cây một tên cơ sở dữ liệu
+riêng. Nền là `f4a51b376`, chưa có hàng này. Hai đường cuối chỉ suy từ mã, chưa đo trên bản cũ.
+
+| Đường | Xem trước hứa | Nền | Hàng này, `e8c057876` |
+| --- | --- | --- | --- |
+| Một mã lặp lại ở lô sau | 201 tin | **200 tin** | **200 tin** |
+| Người khác xem trước một tệp giữa hai lô | 201 tin | **200 tin** | **200 tin** |
+| Cùng lô, một mã đang có tin | 10 tin | **9 tin** | **9 tin** |
+| Người khác xem trước đúng căn đã hứa | 201 tin | 201 tin | **200 tin** |
+| Một căn chờ được hứa ở lần nạp này lấy căn đã hứa cho lần nạp kia | 201 tin | chưa đo | chưa đo |
+| Người khác xem trước làm khớp một căn đã hứa ở lô sau, rồi lô trước lấy mất căn | 201 tin | chưa đo | chưa đo |
+
+Gốc chung: căn được khớp trước khi dòng của nó có tin, nên phép kiểm «đang có tin» không thấy dòng ấy. Nay căn đã hứa chỉ được khớp
+sau khi dòng của nó ghi xong, và đọc tệp không lấy căn đã hứa cho dòng khác.
+
 Còn lại, có sẵn trên nhánh chính và không do hàng này: giữa lúc xem trước và lúc ghi, người khác tự đăng tin lên đúng căn ấy, hay bấm nút
 làm căn khác khớp vào nó, thì dòng bị bỏ và màn kết không nói.

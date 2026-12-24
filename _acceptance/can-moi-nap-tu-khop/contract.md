@@ -91,3 +91,6 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Vòng chấm đầu chạy trên gốc thử chung `81435d3cd` (nhánh chính `d39afba9c`, #418, #399, NT-H, NT-J và DT-6), vì các hàng ấy đứng trước mà chưa
   vào nhánh chính. Gốc này là tạm: khi chúng vào, ghép nhánh chính một lần và chạy lại phần cổng đòi.
 - Hồ sơ `do-hoan-tac-lon-het-may-rui` ghim lại một lần khi #399 đã ở nhánh chính.
+- Ngoại lệ của AC-1, thêm ngày 24/12 và chủ kho chưa được hỏi (sổ, dòng 48): một lần nạp của người khác cùng sàn còn dở thì giữ căn
+  danh mục mà dòng chưa ghi của nó cần, không hạn giờ, tới khi ghi xong hoặc hoàn tác. Mã viết khác cho đúng căn ấy phải chờ, hoặc
+  chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp dở thì căn đã chờ vì nó được khớp luôn (sổ, dòng 47).

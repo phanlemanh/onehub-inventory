@@ -96,8 +96,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "    for (const { unit_key } of matched as { unit_key: string }[]) units.add(unit_key);\n",
-  "to": "    void matched;\n",
+  "from": "      units.add(unit_key);\n",
+  "to": "",
   "says": "a row the preview promised has no listing",
   "case": "was given one by hand since"
  },
@@ -168,10 +168,18 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "  await matchLeft(c);\n",
+  "from": "  await matchLeft(c, runId);\n",
   "to": "",
   "says": "a unit that waited for an undone import still waits",
   "case": "is matched as that import is undone"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "       cross join lateral jsonb_array_elements_text(r.learned -> 'left' -> $1) u(id)\n      where r.status <> 'undone' and r.learned -> 'left' ? $1`",
+  "to": "       cross join lateral jsonb_each(r.learned -> 'left') l\n       cross join lateral jsonb_array_elements_text(l.value) u(id)\n      where r.status <> 'undone' and $1::text is not null`",
+  "says": "an undo changed what it had not made",
+  "case": "undoing an import leaves the unit that waited because of another one"
  },
  {
   "eval": "E3",

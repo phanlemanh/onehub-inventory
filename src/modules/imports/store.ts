@@ -156,7 +156,7 @@ export interface StoredLearned extends LearnedIds {
    * one of the second, or that row would find it on offer and be left out.
    */
   awaited?: Record<string, AwaitedUnits>;
-  /** The units it wrote that wait because another row was still to come on their catalog unit, by that unit's key. */
+  /** The units it wrote that wait because another import had rows to come on their catalog unit, by that import. */
   left?: Record<string, string[]>;
 }
 
@@ -524,14 +524,17 @@ function workAreasOf(
   });
 }
 
-const withLeft = (
-  before: Record<string, string[]> | undefined,
+/** `left` with the units that waited now, each under every other import that has rows to come on its catalog unit. */
+function withLeft(
+  left: Record<string, string[]> = {},
   now: LeftFree,
-): Record<string, string[]> =>
-  now.reduce<Record<string, string[]>>(
-    (all, { id, unitKey }) => ({ ...all, [unitKey]: [...(all[unitKey] ?? []), id] }),
-    { ...before },
-  );
+  by: ReadonlyMap<string, readonly string[]>,
+): Record<string, string[]> {
+  const all = new Map(Object.entries(left));
+  for (const { id, unitKey } of now)
+    for (const run of by.get(unitKey) ?? []) all.set(run, [...(all.get(run) ?? []), id]);
+  return Object.fromEntries(all);
+}
 
 /** What the rows of each batch make a listing on, new units apart (StoredLearned.awaited). */
 function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
@@ -555,25 +558,34 @@ function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
 async function stillToCome(
   c: Queryable,
   run?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined },
-): Promise<StillToCome> {
+): Promise<StillToCome & { by: ReadonlyMap<string, readonly string[]> }> {
   const { rows } = await c.query(
-    `select b.value as units from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
+    `select r.id::text as run, b.value as units
+       from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
       where r.status = 'open' and r.id::text is distinct from $1`,
     [run?.id ?? null],
   );
-  const others = (rows as { units: AwaitedUnits }[]).map((r) => r.units);
-  const all = [...Object.values(run?.awaited ?? {}), ...others];
+  const others = rows as { run: string; units: AwaitedUnits }[];
+  const all = [...Object.values(run?.awaited ?? {}), ...others.map((r) => r.units)];
   const waiting = new Set(all.flatMap((a) => a.waiting));
   const units = new Set(all.flatMap((a) => a.catalog));
+  const keyOf = new Map<string, string>();
   if (waiting.size > 0) {
     const { rows: matched } = await c.query(
-      `select unit_key from company_pending_units
+      `select id::text, unit_key from company_pending_units
         where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
       [[...waiting]],
     );
-    for (const { unit_key } of matched as { unit_key: string }[]) units.add(unit_key);
+    for (const { id, unit_key } of matched as { id: string; unit_key: string }[]) {
+      units.add(unit_key);
+      keyOf.set(id, unit_key);
+    }
   }
-  return { waiting, units };
+  const by = new Map<string, string[]>();
+  for (const { run: other, units: of } of others)
+    for (const key of [...of.catalog, ...of.waiting.flatMap((id) => keyOf.get(id) ?? [])])
+      by.set(key, [...new Set([...(by.get(key) ?? []), other])]);
+  return { waiting, units, by };
 }
 
 /**
@@ -604,15 +616,16 @@ async function matchWritten(
 }
 
 /**
- * Matches the units of other imports that waited because of an import now undone: they stand as if it had never run, and
- * nobody has to press for them. One whose catalog unit is on offer, or that another import still has rows for, waits on.
+ * Matches the units of other imports that waited because of this one, now undone: they stand as if it had never run, and
+ * nobody has to press for them. One whose catalog unit is on offer, or that another import still has rows for, waits on;
+ * so does one that waited for another reason, or because of another import.
  */
-async function matchLeft(c: Queryable): Promise<void> {
+async function matchLeft(c: Queryable, undone: string): Promise<void> {
   const { rows } = await c.query(
     `select distinct u.id from import_runs r
-       cross join lateral jsonb_each(r.learned -> 'left') l
-       cross join lateral jsonb_array_elements_text(l.value) u(id)
-      where r.status <> 'undone'`,
+       cross join lateral jsonb_array_elements_text(r.learned -> 'left' -> $1) u(id)
+      where r.status <> 'undone' and r.learned -> 'left' ? $1`,
+    [undone],
   );
   if (rows.length > 0)
     await matchWritten(
@@ -984,7 +997,7 @@ export async function writeBatch(
   );
   let placedNow: SaidPlace[] = [];
   if (toPlace.length + waited.length > 0) {
-    const { units: leaveFree } = await stillToCome(c, { id: runId, awaited: learned.awaited });
+    const { units: leaveFree, by } = await stillToCome(c, { id: runId, awaited: learned.awaited });
     // Those that had a project go first: the company had them before the units this batch places or makes.
     const written = waited.filter((w) => made.has(w.listing)).map((w) => w.unit);
     const left = [...(await matchWritten(c, written, leaveFree))];
@@ -993,7 +1006,7 @@ export async function writeBatch(
       placedNow = now.said;
       left.push(...now.left);
     }
-    if (left.length > 0) learned.left = withLeft(learned.left, left);
+    if (left.length > 0) learned.left = withLeft(learned.left, left, by);
   }
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
@@ -1589,7 +1602,7 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
   );
-  await matchLeft(c);
+  await matchLeft(c, runId);
   return { ok: true, removed, kept, keptCodes, retired };
 }
 

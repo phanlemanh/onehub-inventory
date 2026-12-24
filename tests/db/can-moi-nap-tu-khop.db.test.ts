@@ -908,6 +908,22 @@ describe("E3 · one open listing on a catalog unit", () => {
     120_000,
   );
 
+  it("undoing an import leaves the unit that waited because of another one, though it had made its own listing on it", async () => {
+    const { o, upi, of } = await onceMatched("e3r_c");
+    const file = sheetOf([...FILL, "LK09-01"]);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    await o.load(sheetOf(["GOC-1"]), "TL");
+    expect((await o.batch(id, file, 1)).status).toBe(200);
+    await o.closeOn(upi);
+    await o.close("GOC-1");
+    const before = await o.units();
+    const third = await o.load(sheetOf(["LK09-01"]), "TL");
+    expect(await of("GOC-1"), HELD).toBeNull();
+    await o.undo(third.id);
+    expect(await o.units(), "an undo changed what it had not made").toEqual(before);
+  }, 120_000);
+
   it("the row makes no listing after all: the unit is named as waiting, and the button matches it", async () => {
     const { o, upi, of } = await onceMatched("e3s");
     const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
