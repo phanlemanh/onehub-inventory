@@ -42,6 +42,9 @@ const GLOBAL_WITH_VALUE = new Set([
 ]);
 const CLOSER: Readonly<Record<string, string>> = { "(": ")", "{": "}" };
 
+// Joined in messages only: this file is scanned like any other, and must not read as a removal itself.
+const PROGRAM = "docker";
+
 const blank = (s: string): string => " ".repeat(s.length);
 
 /** The end of `$(…)` or `${…}` that opens at `at`, or of the quoted text that starts there; -1 when it never closes. */
@@ -140,9 +143,12 @@ export function findContainerRemovals(file: string, text: string): ContainerRemo
   return found.sort((a, b) => a.at - b.at).map(({ at: _at, ...removal }) => removal);
 }
 
-/** Every removal in the code git tracks under `root`: all files but the records, the docs and the wiki. */
-export function scanTrackedFiles(root: string): ContainerRemoval[] {
-  return execFileSync("git", ["ls-files", "-z"], {
+/**
+ * Every removal in the code under `root`: all files but the records, the docs and the wiki. New files git does not track
+ * yet are read too, so a fault shows before the commit that adds them.
+ */
+export function scanCode(root: string): ContainerRemoval[] {
+  return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd: root,
     encoding: "utf8",
     maxBuffer: 1 << 26,
@@ -161,7 +167,7 @@ export function scanTrackedFiles(root: string): ContainerRemoval[] {
 export function withoutVolumes(found: readonly ContainerRemoval[]): string[] {
   return found
     .filter((r) => !r.removesVolumes)
-    .map((r) => `${r.file}:${r.line} ${["docker", "rm"].join(" ")} thiếu -v`);
+    .map((r) => `${r.file}:${r.line} ${PROGRAM} rm thiếu -v`);
 }
 
 /** One line for each known file where the scan finds fewer removals than the record fixed. */

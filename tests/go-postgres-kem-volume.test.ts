@@ -1,6 +1,7 @@
 // Removing a disposable Postgres must also remove its data volume (record go-postgres-kem-volume, AC-4). The scan
 // exempts no file, this one included, so every sample below is joined when the test runs.
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -9,9 +10,10 @@ import {
   findContainerRemovals,
   KNOWN_SITES,
   lostSites,
-  scanTrackedFiles,
+  scanCode,
   withoutVolumes,
 } from "./support/lenh-go-container";
+import { tempDir } from "./support/temp-dir";
 
 const ROOT = resolve(__dirname, "..");
 const D = "docker";
@@ -21,7 +23,7 @@ const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
 const problems = (file: string, text: string) => withoutVolumes(findContainerRemovals(file, text));
 
 describe("the code of the repository", () => {
-  const found = scanTrackedFiles(ROOT);
+  const found = scanCode(ROOT);
 
   it("removes no container without its anonymous volumes", () => {
     expect(withoutVolumes(found)).toEqual([]);
@@ -30,6 +32,15 @@ describe("the code of the repository", () => {
   it("still holds the six known places", () => {
     expect(lostSites(found)).toEqual([]);
     expect(KNOWN_SITES.reduce((n, s) => n + s.count, 0)).toBe(6);
+  });
+
+  it("break: a new file is read before git tracks it, and an ignored one is not", () => {
+    const dir = tempDir("go-vol-");
+    execFileSync("git", ["init", "-q", dir]);
+    writeFileSync(join(dir, ".gitignore"), "bo-qua.sh\n");
+    writeFileSync(join(dir, "moi.sh"), `${RM} -f x\n`);
+    writeFileSync(join(dir, "bo-qua.sh"), `${RM} -f x\n`);
+    expect(withoutVolumes(scanCode(dir))).toEqual([complaint("moi.sh", 1)]);
   });
 
   it.each(KNOWN_SITES.map((s) => s.file))("break: %s gone from the scan is named", (file) => {
@@ -116,7 +127,7 @@ describe("green: the flag in any form, and what is no removal", () => {
 
   it("a seventh place written with the flag passes beside the six", () => {
     const more = findContainerRemovals("tools/moi.sh", `${RM} -f -v "$TEN"`);
-    const all = [...scanTrackedFiles(ROOT), ...more];
+    const all = [...scanCode(ROOT), ...more];
     expect(lostSites(all)).toEqual([]);
     expect(withoutVolumes(all).filter((c) => c.startsWith("tools/moi.sh"))).toEqual([]);
     expect(more[0]!.target).toBe("$TEN");
