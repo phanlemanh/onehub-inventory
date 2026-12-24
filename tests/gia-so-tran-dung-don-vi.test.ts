@@ -1,0 +1,644 @@
+// Row gia-so-tran-dung-don-vi, E1 to E1f and the snapshot half of E2: what a bare number means in a price column whose
+// header, whose person or whose past says a unit other than đồng. Every answer is written by hand before the code, and
+// every case takes the real road: matchColumns, aboutOf, markTable.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { label } from "@/modules/company-config";
+import {
+  aboutOf,
+  factsAt,
+  markTable,
+  matchColumns,
+  NO_CHOICES,
+  valueKey,
+  type Choices,
+  type ImportContext,
+  type LayerView,
+  type MarkedTable,
+  type PriceUnit,
+} from "@/modules/imports";
+
+const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
+const BASE = { layer: LAYER, today: "2026-12-24", units: new Map(), listed: new Set<string>() };
+const HEADER_UNIT = label("Unit");
+
+interface Run {
+  /** What the person said for the whole file. */
+  person?: PriceUnit;
+  /** What an earlier import was read in. */
+  past?: PriceUnit;
+  /** An answer typed for a cell, by the text of the cell. */
+  answers?: Record<string, string>;
+  target?: "Listing.listPrice" | "Listing.closePrice";
+}
+
+/** The whole file marked as the screen and the server mark it, the column confirmed as a price by the person. */
+function mark(header: string, cells: readonly string[], run: Run = {}): MarkedTable {
+  const headers = [HEADER_UNIT, header];
+  const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
+  const choices: Choices = {
+    ...NO_CHOICES,
+    columns: { 1: { target: { standard: run.target ?? "Listing.listPrice" } } },
+    values: Object.fromEntries(
+      Object.entries(run.answers ?? {}).map(([raw, value]) => [
+        valueKey(1, raw),
+        { value, remember: false },
+      ]),
+    ),
+  };
+  const contexts: ImportContext[] | undefined = run.person
+    ? [{ scope: "file", priceUnit: run.person, source: "person" }]
+    : run.past
+      ? [{ scope: "file", priceUnit: run.past, source: "work-area" }]
+      : undefined;
+  const about = aboutOf(
+    { origin: { fileName: "a.xlsx", sheets: [] }, ...(contexts ? { contexts } : {}) },
+    {
+      columns: matchColumns(headers, LAYER, choices, rows),
+      rows,
+      units: new Map(),
+      names: { projects: [], complexes: [], areas: [] },
+    },
+  );
+  return markTable({ headers, rows }, { ...BASE, about }, choices);
+}
+
+const WHY: Record<string, string> = {
+  "price-unread": "hỏi",
+  "price-per-sqm": "m²",
+  "price-far": "xa",
+};
+/** How an answer is written here: «4.65ty», «75tr», «×4.65ty» when multiplied, or why the cell asks. */
+function shown(t: MarkedTable, row = 0): string {
+  const cell = t.cells[row]![1]!;
+  if (cell.mark === "ask") return WHY[cell.why] ?? cell.why;
+  const v = Number(cell.value);
+  const text = v >= 1e9 ? `${v / 1e9}ty` : `${v / 1e6}tr`;
+  return cell.why === "price-thousand" ? `×${text}` : text;
+}
+const read = (header: string, cell: string, run: Run = {}) => shown(mark(header, [cell], run));
+const column = (header: string, cells: readonly string[], run: Run = {}) => {
+  const t = mark(header, cells, run);
+  return cells.map((_, i) => shown(t, i)).join(" ");
+};
+
+type Row = readonly [cell: string, want: string];
+
+const SPELLINGS = ["4650000", "4.650.000", "4,650,000"] as const;
+
+describe("a number in full under another unit is asked (AC-1)", () => {
+  const OTHER = ["Giá (triệu)", "Giá bán (tr)", "Giá (tỷ)", "Giá bán (tỷ đồng)"];
+  const MONEY = ["Giá USD", "Giá ($)", "Giá (đô)"];
+
+  it("in every spelling, both ends in, and just past them as today", () => {
+    for (const header of [...OTHER, ...MONEY])
+      for (const [cell, want] of [
+        ...SPELLINGS.map((c): Row => [c, "hỏi"]),
+        ["1.000.000", "hỏi"],
+        ["100.000.000", "hỏi"],
+        ["100000000", "hỏi"],
+        ["100.000.001", "100.000001tr"],
+        ["850.000.000", "850tr"],
+        ["4.650.000.000", "4.65ty"],
+        ["4,65 tỷ", "4.65ty"],
+        ["75 triệu", "75tr"],
+        ["4.650.000 đ", "4.65tr"],
+      ] satisfies Row[])
+        expect
+          .soft(read(header, cell), `silent price under another unit: ${header} ${cell}`)
+          .toBe(want);
+  });
+
+  it("one number in three spellings is one answer", () => {
+    for (const [header, want] of [
+      ["Giá (triệu)", "hỏi"],
+      ["Giá (nghìn đồng)", "×4.65ty"],
+      ["Giá/m2", "m²"],
+      ["Giá bán", "4.65tr"],
+    ] as const)
+      for (const cell of SPELLINGS)
+        expect.soft(read(header, cell), `spelling read apart: ${cell} (${header})`).toBe(want);
+  });
+
+  it("whoever said the unit: an earlier import, the numbers of the column, a short column", () => {
+    const message = "silent price under another unit";
+    expect
+      .soft(column("Giá chốt", ["4650", "5200", "4.650.000"], { past: "Million" }), message)
+      .toBe("4.65ty 5.2ty hỏi");
+    expect.soft(column("Giá bán", ["4,65", "5,2", "4.650.000"]), message).toBe("4.65ty 5.2ty hỏi");
+    // Another price column of the same file: its own numbers say billions, the file's unit is a guess for the other one.
+    expect
+      .soft(
+        column("Giá chốt", ["4,65", "5,2", "4.650.000"], { target: "Listing.closePrice" }),
+        message,
+      )
+      .toBe("4.65ty 5.2ty hỏi");
+    expect
+      .soft(
+        column("Giá (triệu)", ["4650", "4.650.000.000", "4.650.000", "5200", "4800", "4,650,000"]),
+        message,
+      )
+      .toBe("4.65ty 4.65ty hỏi 5.2ty 4.8ty hỏi");
+  });
+});
+
+describe("a header that counts in thousands (AC-2)", () => {
+  const THOUSANDS = [
+    "Giá (nghìn đồng)",
+    "Giá bán (ngàn đồng)",
+    "Giá (k)",
+    "Giá (1000đ)",
+    "ĐVT: nghìn đồng - Giá",
+    "Giá (1.000 đ)",
+    "GIA BAN (NGHIN DONG)",
+  ];
+
+  it("is multiplied into 1 to 100 billion, and only the cell outside is asked", () => {
+    for (const header of THOUSANDS)
+      for (const [cell, want] of [
+        ["4.650.000", "×4.65ty"],
+        ["1.000.000", "×1ty"],
+        ["100.000.000", "×100ty"],
+        ["999.999", "hỏi"],
+        ["650.000", "hỏi"],
+        ["75", "hỏi"],
+        ["4,65 tỷ", "4.65ty"],
+        ["75 triệu", "75tr"],
+        ["4.650.000 đ", "4.65tr"],
+      ] satisfies Row[])
+        expect.soft(read(header, cell), `thousands not counted: ${header} ${cell}`).toBe(want);
+    expect
+      .soft(
+        column("Giá (nghìn đồng)", ["4.650.000", "850.000"]),
+        "thousands not counted: a cell outside",
+      )
+      .toBe("×4.65ty hỏi");
+  });
+
+  it("asks when the column holds a price written in full", () => {
+    const message = "thousands read in a column written in full";
+    expect
+      .soft(column("Giá (nghìn đồng)", ["4.650.000.000", "15.000.000", "850.000.000"]), message)
+      .toBe("4.65ty hỏi hỏi");
+    expect.soft(column("Giá (nghìn đồng)", ["100.000.001", "4.650.000"]), message).toBe("hỏi hỏi");
+  });
+
+  it("asks under a rent, in every word for one", () => {
+    for (const rent of RENTS)
+      for (const unit of ["nghìn đồng", "ngàn đồng", "nghìn", "1000đ", "k"])
+        for (const cell of ["25.000", "25.000.000"])
+          expect
+            .soft(
+              read(`${rent} (${unit})`, cell),
+              `rent multiplied by a thousand: ${rent} (${unit}) ${cell}`,
+            )
+            .toBe("hỏi");
+  });
+
+  it("asks beside a word it does not know, or a second unit", () => {
+    for (const header of [
+      "Giá (nghìn triệu)",
+      "Giá (nghìn tỷ)",
+      "Giá (nghìn USD)",
+      "Giá lạ (nghìn đồng)",
+      // «k» is «không» here, not a thousand (Review Focus 2).
+      "Giá (k gồm VAT)",
+    ])
+      expect
+        .soft(read(header, "4.650.000"), `thousands read under a strange header: ${header}`)
+        .toBe("hỏi");
+    expect
+      .soft(
+        read("Giá (nghìn USD)", "850.000.000"),
+        "thousands read under a strange header: 850 triệu",
+      )
+      .toBe("hỏi");
+  });
+
+  it("a multiplied price far from its column is still asked", () => {
+    const five = ["4.650.000", "4.700.000", "4.800.000", "4.900.000", "5.000.000"];
+    expect(column("Giá (nghìn đồng)", [...five, "60.000.000"])).toBe(
+      "×4.65ty ×4.7ty ×4.8ty ×4.9ty ×5ty xa",
+    );
+  });
+});
+
+describe("a price per square metre is never the whole price (AC-3)", () => {
+  const PER_SQM = [
+    "Giá/m2",
+    "Giá/m²",
+    "Đơn giá",
+    "Giá (triệu/m2)",
+    "Giá (đồng/m2)",
+    "Giá mỗi m²",
+    "Giá/m2 đất",
+    "Đơn giá đất",
+    "Giá (nghìn đồng/m2)",
+    "Giá USD/m2",
+    "Giá thuê/mét vuông",
+    "Price per sqm",
+  ];
+  it("asks every bare number, and a cell with its own unit up to 500 million", () => {
+    for (const header of PER_SQM)
+      for (const [cell, want] of [
+        ["75", "m²"],
+        ["75000000", "m²"],
+        ["75.000.000", "m²"],
+        ["75,000,000", "m²"],
+        ["4.650.000.000", "m²"],
+        ["75 triệu", "m²"],
+        ["75tr", "m²"],
+        ["499 triệu", "m²"],
+        ["500 triệu", "m²"],
+      ] satisfies Row[])
+        expect
+          .soft(
+            read(header, cell),
+            `price per square metre taken for the whole price: ${cell} (${header})`,
+          )
+          .toBe(want);
+  });
+  it("a cell with its own unit over 500 million is the whole price, as today", () => {
+    for (const header of PER_SQM)
+      for (const [cell, want] of [
+        ["501 triệu", "501tr"],
+        ["980 triệu", "980tr"],
+        ["7,5 tỷ", "7.5ty"],
+      ] satisfies Row[])
+        expect.soft(read(header, cell), `whole price asked: ${cell} (${header})`).toBe(want);
+  });
+});
+
+/** Every word for a rent the design lists, each in a header a person writes. */
+const RENTS = [
+  "Giá thuê",
+  "Giá cho thuê",
+  "Giá mướn",
+  "Tiền thuê",
+  "Giá/tháng",
+  "Giá thuê/tháng",
+  "Giá thuê theo tháng",
+  "Giá thuê hàng tháng",
+  "Giá thuê mỗi tháng",
+  "Giá thuê 1 tháng",
+  "Rent",
+  "Rental price",
+  "Monthly price",
+  "Price per month",
+];
+
+describe("a word the machine does not know, and a rent (AC-4)", () => {
+  it("asks under a strange word", () => {
+    for (const header of ["Giá lạ", "Giá (mil)", "Giá đơn vị", "Giá/đơn vị"])
+      for (const [cell, want] of [
+        ...SPELLINGS.map((c): Row => [c, "hỏi"]),
+        ["1.000.000", "hỏi"],
+        ["100.000.000", "hỏi"],
+        ["100.000.001", "100.000001tr"],
+        ["4.650.000.000", "4.65ty"],
+      ] satisfies Row[])
+        expect
+          .soft(read(header, cell), `silent price under a strange header: ${header} ${cell}`)
+          .toBe(want);
+  });
+
+  it("a header of known words without the word for a price is no strange header", () => {
+    for (const header of ["Chào", "Chốt", "", "Cột 5"])
+      expect.soft(read(header, "4.650.000"), `known words asked: «${header}»`).toBe("4.65tr");
+  });
+
+  it("a rent in full stays đồng, whatever unit its header says", () => {
+    for (const rent of [...RENTS, "GIA THUE"])
+      for (const unit of ["", " (triệu)", " (tỷ)"])
+        expect
+          .soft(read(`${rent}${unit}`, "25.000.000"), `rent in full asked: ${rent}${unit}`)
+          .toBe("25tr");
+  });
+
+  it("a rent in another currency or per square metre is asked", () => {
+    for (const rent of RENTS) {
+      expect
+        .soft(
+          read(`${rent} (USD)`, "25.000.000"),
+          `silent price under a strange header: ${rent} (USD)`,
+        )
+        .toBe("hỏi");
+      expect
+        .soft(
+          read(`${rent}/m2`, "25.000.000"),
+          `price per square metre taken for the whole price: ${rent}/m2`,
+        )
+        .toBe("m²");
+    }
+  });
+});
+
+describe("a stated unit, a tax and a fee (AC-5)", () => {
+  it("«ĐVT» and «đơn vị» right before a unit say nothing of their own", () => {
+    for (const [header, cell, want] of [
+      ["Giá (ĐVT: tỷ)", "4,65", "4.65ty"],
+      ["Giá bán (đơn vị: tỷ)", "4,65", "4.65ty"],
+      ["Giá (đơn vị tính: tỷ đồng)", "4,65", "4.65ty"],
+      ["Giá (ĐVT: triệu)", "4650", "4.65ty"],
+      ["Giá (ĐVT: triệu)", "4.650", "4.65ty"],
+      ["Giá (ĐVT: triệu)", "4.650.000", "hỏi"],
+      ["Giá (ĐVT: đồng)", "4.650.000.000", "4.65ty"],
+      ["Giá (ĐVT: đồng)", "25.000.000", "25tr"],
+      ["Giá (ĐVT: nghìn đồng)", "4.650.000", "×4.65ty"],
+      ["GIA BAN (DVT: TY)", "4,65", "4.65ty"],
+    ] as const)
+      expect.soft(read(header, cell), `stated unit asked: ${header} ${cell}`).toBe(want);
+  });
+
+  it("a price of one unit is no price in billions", () => {
+    for (const header of ["Giá đơn vị", "Giá/đơn vị"])
+      expect.soft(read(header, "75"), `a unit price read in billions: ${header}`).toBe("hỏi");
+  });
+
+  it("a tax or a fee is asked whatever its size", () => {
+    for (const header of [
+      "Giá phí chưa gồm thuế",
+      "Số tiền thuế đã gồm phí",
+      "Giá thuế",
+      "Tiền thuế (nghìn đồng)",
+      "Tiền phí bảo trì",
+    ])
+      for (const cell of ["2", "75", "4.650.000", "232.500.000", "4.650.000.000"])
+        expect.soft(read(header, cell), `a tax read as the price: ${header} ${cell}`).toBe("hỏi");
+    expect.soft(read("Số tiền thuế đã gồm phí", "2 tỷ"), "a cell with its own unit").toBe("2ty");
+    // Signed on 22/12: the person's unit stands over the header.
+    expect
+      .soft(read("Số tiền thuế đã gồm phí", "2", { person: "Billion" }), "the person was not heard")
+      .toBe("2ty");
+  });
+
+  it("a price that says a tax is in it or out of it reads as today", () => {
+    for (const header of [
+      "Giá đã gồm VAT",
+      "Giá gồm thuế phí",
+      "Giá VAT included",
+      "Giá VAT chưa KPBT",
+      "Giá thuế phí đã gồm",
+    ]) {
+      expect.soft(read(header, "2"), `price asked beside its tax: ${header} 2`).toBe("2ty");
+      expect
+        .soft(read(header, "25.000.000"), `price asked beside its tax: ${header} 25.000.000`)
+        .toBe("25tr");
+    }
+  });
+});
+
+const CROSS_HEADERS = [
+  "Giá (nghìn đồng)",
+  "Giá/m2",
+  "Giá (nghìn đồng/m2)",
+  "Giá USD",
+  "Giá thuê",
+  "Giá phí chưa gồm thuế",
+] as const;
+const CROSS_CELLS = ["75", "4.650.000", "75 triệu"] as const;
+/** Who said the unit × the header × the cell: which rule comes first. */
+const CROSS: Record<"chưa ai" | PriceUnit, readonly string[]> = {
+  "chưa ai": [
+    "hỏi ×4.65ty 75tr",
+    "m² m² m²",
+    "m² m² m²",
+    "hỏi hỏi 75tr",
+    "hỏi 4.65tr 75tr",
+    "hỏi hỏi 75tr",
+  ],
+  Dong: [
+    "hỏi 4.65tr 75tr",
+    "hỏi 4.65tr m²",
+    "hỏi 4.65tr m²",
+    "hỏi 4.65tr 75tr",
+    "hỏi 4.65tr 75tr",
+    "hỏi 4.65tr 75tr",
+  ],
+  Million: [
+    "75tr hỏi 75tr",
+    "75tr hỏi m²",
+    "75tr hỏi m²",
+    "75tr hỏi 75tr",
+    "75tr 4.65tr 75tr",
+    "75tr hỏi 75tr",
+  ],
+  Billion: [
+    "75ty hỏi 75tr",
+    "75ty hỏi m²",
+    "75ty hỏi m²",
+    "75ty hỏi 75tr",
+    "75ty 4.65tr 75tr",
+    "75ty hỏi 75tr",
+  ],
+  MillionPerSqm: ["m² m² m²", "m² m² m²", "m² m² m²", "m² m² m²", "m² m² m²", "m² m² m²"],
+};
+
+describe("the person's word (AC-6) and the order of the rules", () => {
+  it.each(Object.entries(CROSS))("the order of the rules, the unit said: %s", (who, answers) => {
+    const run: Run = who === "chưa ai" ? {} : { person: who as PriceUnit };
+    CROSS_HEADERS.forEach((header, h) => {
+      const want = answers[h]!.split(" ");
+      CROSS_CELLS.forEach((cell, c) =>
+        expect.soft(read(header, cell, run), `rule order: ${who} ${header} ${cell}`).toBe(want[c]),
+      );
+    });
+  });
+
+  it("«Đồng» for the file is đồng in every column and every spelling", () => {
+    for (const header of [...CROSS_HEADERS, "Giá (triệu)", "Giá (tỷ)", "Giá lạ"])
+      for (const cell of SPELLINGS)
+        expect
+          .soft(
+            read(header, cell, { person: "Dong" }),
+            `the person was not heard: ${header} ${cell}`,
+          )
+          .toBe("4.65tr");
+  });
+
+  it("an answer with its unit is the price of its cell in any column", () => {
+    for (const header of [...CROSS_HEADERS, "Giá (triệu)", "Giá lạ"])
+      for (const [answer, want] of [
+        ["4,65 tỷ", "4.65ty"],
+        ["25 triệu", "25tr"],
+        ["650 triệu", "650tr"],
+      ] as const)
+        expect
+          .soft(
+            read(header, "liên hệ", { answers: { "liên hệ": answer } }),
+            `the person was not heard: ${header} ← ${answer}`,
+          )
+          .toBe(want);
+    expect
+      .soft(
+        column("Giá/m2", ["75 triệu", "75.000.000"], {
+          answers: { "75 triệu": "7,5 tỷ", "75.000.000": "300 triệu" },
+        }),
+        "the person was not heard: Giá/m2",
+      )
+      .toBe("7.5ty 300tr");
+  });
+
+  it("an answer that is a bare number leaves the question open, never multiplied (Review Focus 1)", () => {
+    const message = "a bare answer was read in silence";
+    const by = (raw: string, answer: string): Run => ({ answers: { [raw]: answer } });
+    expect
+      .soft(
+        column("Giá (nghìn đồng)", ["4.650.000", "650.000"], by("650.000", "4.700.000")),
+        message,
+      )
+      .toBe("×4.65ty hỏi");
+    expect
+      .soft(read("Giá (nghìn đồng)", "liên hệ", by("liên hệ", "4.700.000")), message)
+      .toBe("hỏi");
+    expect.soft(read("Giá (triệu)", "liên hệ", by("liên hệ", "4.650.000")), message).toBe("hỏi");
+  });
+});
+
+describe("what a cell outside the promise reads as (AC-7)", () => {
+  it("a column with no cell the rules touch carries no new fact", () => {
+    for (const [header, cells] of [
+      ["Giá bán", ["4.650.000.000", "4,65 tỷ"]],
+      ["Giá (triệu)", ["4.650.000.000", "4,65 tỷ"]],
+      ["Giá thuê", ["25.000.000"]],
+      ["Giá (nghìn đồng)", ["4,65 tỷ", "liên hệ"]],
+      ["Giá/m2", ["7,5 tỷ", "liên hệ"]],
+    ] as const)
+      expect
+        .soft(
+          Object.keys(mark(header, cells).columns[1]!.facts ?? {}),
+          `a fact without a cell: ${header}`,
+        )
+        .not.toContain("priceDoubt");
+  });
+
+  it("a later batch reads its rows by the whole file", () => {
+    const whole = ["4.650.000", "4.700.000", "4.650.000.000"];
+    const t = mark("Giá (nghìn đồng)", whole);
+    expect(whole.map((_, i) => shown(t, i)).join(" ")).toBe("hỏi hỏi 4.65ty");
+    whole.forEach((cell, i) => {
+      const batch = markTable(
+        { headers: [HEADER_UNIT, "Giá (nghìn đồng)"], rows: [["A1-09", cell]] },
+        { ...BASE, columns: factsAt(t.columns, i, 1) },
+        NO_CHOICES,
+      );
+      expect
+        .soft(batch.cells[0]![1], `batch ${i} apart from the whole file`)
+        .toEqual(t.cells[i]![1]);
+    });
+  });
+});
+
+// ---- E2: every cell outside the promise is as it was ------------------------------------------------------------------
+
+const SNAPSHOT = join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc.json");
+const SNAP_HEADERS: readonly string[] = [
+  ..."Giá (nghìn đồng)|Giá bán (ngàn đồng)|Giá (k)|Giá (1000đ)|ĐVT: nghìn đồng - Giá|Giá (triệu)|Giá bán (tr)".split(
+    "|",
+  ),
+  ..."Giá (triệu đồng)|Giá (ĐVT: triệu)|Giá (tỷ)|Giá bán (tỷ đồng)|Giá (ĐVT: tỷ)|Giá bán (đơn vị: tỷ)|Giá ($)".split(
+    "|",
+  ),
+  ..."Giá USD|Giá (đô)|Giá/m2|Đơn giá|Giá (triệu/m2)|Giá (đồng/m2)|Giá|Giá bán|Giá (đồng)|Giá (VNĐ)|Giá thuê".split(
+    "|",
+  ),
+  ..."Giá thuê/tháng|Giá thuê (triệu)|Giá đơn vị|Giá/đơn vị|Giá mỗi m²|Giá/m2 đất|Giá/m2 thông thủy|Đơn giá đất".split(
+    "|",
+  ),
+  ..."Giá (nghìn đồng/m2)|Giá USD/m2|Giá thuê/m2|Price per sqm|Giá (nghìn triệu)|Giá (nghìn USD)".split(
+    "|",
+  ),
+  ..."Giá lạ (nghìn đồng)|Giá thuê (nghìn đồng)|Giá (mil)|Giá thuê 1 tháng|Giá thuê theo tháng".split(
+    "|",
+  ),
+  ..."Giá thuê hàng tháng|Tiền thuê|Rental price|Rent|Giá VAT chưa KPBT|Giá + VAT, chưa gồm KPBT".split(
+    "|",
+  ),
+  ..."Giá VAT included|Giá gồm thuế phí|Giá đã gồm VAT|Giá thuế phí đã gồm|Giá phí chưa gồm thuế".split(
+    "|",
+  ),
+  ..."Số tiền thuế đã gồm phí|Chào|Chốt|Giá thuế|GIA THUE|Tỷ giá|Giá căn hộ 75m2".split("|"),
+];
+const SNAP_CELLS: readonly string[] =
+  "2|4,65|75|4.650|4650|650.000|999999|1200000|4.650.000|4650000|4,650,000|75.000.000|100.000.000|100.000.001|499.000.000|850.000.000|4.650.000.000|4,65 tỷ|4650 triệu|75 triệu|150 triệu|500 triệu|501 triệu|980 triệu|120.000.000|75tr/m2|4.650.000 đ|4.650.000 nghìn|180.000 USD|liên hệ".split(
+    "|",
+  );
+const SNAP_PEOPLE = ["", "Dong", "Million", "Billion", "MillionPerSqm"] as const;
+
+/** Whether the contract lets this cell change: written from AC-1 to AC-5 alone, never from the code. */
+function mayChange(who: (typeof SNAP_PEOPLE)[number], header: string, cell: string): string | null {
+  const isBare = /^[\d.,]+$/.test(cell);
+  const digits = Number(cell.replace(/[.,]/g, ""));
+  const isFull = isBare && digits >= 1e6 && digits <= 1e8;
+  const isPerSqm = /m2|m²|sqm|đơn giá/i.test(header) || who === "MillionPerSqm";
+  const isRent = /thuê|rent|gia thue/i.test(header);
+  if (isPerSqm && /triệu$|tr$|đ$/.test(cell) && !/501|980|4650 triệu/.test(cell)) return "AC-3";
+  if (who === "Dong") return null;
+  if (isPerSqm && isBare && (who === "" || who === "MillionPerSqm")) return "AC-3";
+  if (who !== "") return isFull && !(isRent && !/nghìn|USD|m2/.test(header)) ? "AC-1" : null;
+  if (/ĐVT|đơn vị:/.test(header) && isBare) return "AC-5";
+  if (/^(Giá phí chưa|Số tiền thuế|Giá thuế$)/.test(header) && isBare) return "AC-5";
+  if (/nghìn|ngàn|\(k\)|1000/.test(header) && isBare && digits < 1e9) return "AC-2";
+  if (isRent) return null;
+  if (/triệu|\(tr\)|tỷ|Tỷ|\$|USD|đô\)/.test(header) && isFull) return "AC-1";
+  return /lạ|mil|đơn vị/.test(header) && isFull ? "AC-4" : null;
+}
+
+/** One line for each person and header: the reading of every cell of SNAP_CELLS, in order. */
+const snapshotNow = (): Record<string, string[]> =>
+  Object.fromEntries(
+    SNAP_PEOPLE.flatMap((who) =>
+      SNAP_HEADERS.map((header) => [
+        `${who}|${header}`,
+        SNAP_CELLS.map((cell) => {
+          const t = mark(header, [cell], who === "" ? {} : { person: who });
+          const { mark: m, value, why } = t.cells[0]![1]!;
+          return `${m} ${String(value)} ${why}`;
+        }),
+      ]),
+    ),
+  );
+
+describe("the matrix before this row (E2)", () => {
+  it.runIf(process.env["GHI_ANH_CHUP"] === "1")(
+    "writes the snapshot, on the base commit only",
+    () => {
+      const read = Object.fromEntries(
+        Object.entries(snapshotNow()).map(([k, line]) => [k, line.join(" | ")]),
+      );
+      writeFileSync(
+        SNAPSHOT,
+        `${JSON.stringify({ cells: SNAP_CELLS.join(" | "), read }, null, 2)}\n`,
+      );
+    },
+  );
+
+  it("every cell outside the promise is the same", () => {
+    expect(existsSync(SNAPSHOT), "no snapshot of the base commit").toBe(true);
+    const before = JSON.parse(readFileSync(SNAPSHOT, "utf8")) as {
+      cells: string;
+      read: Record<string, string>;
+    };
+    const now = snapshotNow();
+    expect(before.cells).toBe(SNAP_CELLS.join(" | "));
+    expect(Object.keys(now)).toEqual(Object.keys(before.read));
+    const changed: Record<string, number> = {};
+    for (const [key, line] of Object.entries(before.read))
+      line.split(" | ").forEach((was, i) => {
+        const [is, cell] = [now[key]![i]!, SNAP_CELLS[i]!];
+        if (is === was) return;
+        const [who, header] = key.split("|") as [(typeof SNAP_PEOPLE)[number], string];
+        const promise = mayChange(who, header, cell);
+        expect
+          .soft(promise, `cell changed outside the promise: ${key} ${cell}: ${was} → ${is}`)
+          .not.toBeNull();
+        if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
+      });
+    // The count of each criterion goes into the record; none of the five may be empty.
+    process.stdout.write(`changed cells by criterion: ${JSON.stringify(changed)}\n`);
+    expect(Object.keys(changed).toSorted()).toEqual(["AC-1", "AC-2", "AC-3", "AC-4", "AC-5"]);
+  });
+});
