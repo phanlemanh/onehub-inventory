@@ -1,0 +1,105 @@
+[WebServer] (node:3802) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3826) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3827) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:3829) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:4168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4175) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4176) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4177) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4178) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4179) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +238 PATCH /api/v1/listings/ba9cde8b-2356-5eb9-8bb4-e4aeeee06d41
+[WebServer] (node:4181) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4182) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +791 GET /api/v1/listings/ba9cde8b-2356-5eb9-8bb4-e4aeeee06d41/events
+[WebServer] (node:4183) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+MOVED {"slot":"record-panel-body","before":744.25,"after":620.25}
+GEO open {"item":null,"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,735,356,73]],"hit":null}
+GEO t150 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,734,356,73]],"hit":"toast"}
+GEO t750 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,734,356,73]],"hit":"toast"}
+REQ +5411 PATCH /api/v1/listing-photos/d3e56440-50a9-44c0-96b9-4a05bf31cda9
+GEO clicked
+  ✓  1 [1440] › tests/e2e-db/k-rf5-cham.spec.ts:20:1 › K RF5 slowed (9.0s)
+(node:4186) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4191) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4194) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4193) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4195) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4197) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +225 PATCH /api/v1/listings/58524990-41b3-533f-a355-51794570a484
+[WebServer] (node:4198) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +384 GET /api/v1/listings/58524990-41b3-533f-a355-51794570a484/events
+MOVED {"slot":"record-panel-body","before":744.25,"after":620.25}
+[WebServer] (node:4199) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+GEO open {"item":null,"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,797,356,73]],"hit":null}
+GEO t150 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,748,356,73]],"hit":"toast"}
+GEO t750 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,734,356,73]],"hit":"toast"}
+REQ +4714 PATCH /api/v1/listing-photos/2cffd716-265d-4226-b169-26a7b0635a48
+GEO clicked
+  ✓  2 [1440] › tests/e2e-db/k-rf5-cham.spec.ts:20:1 › K RF5 slowed (6.4s)
+[WebServer] (node:4206) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:4207) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4215) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4214) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:4216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +248 PATCH /api/v1/listings/f4c4e6da-eaf4-5551-b053-e4a2b801f001
+[WebServer] (node:4217) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+REQ +423 GET /api/v1/listings/f4c4e6da-eaf4-5551-b053-e4a2b801f001/events
+MOVED {"slot":"record-panel-body","before":744.25,"after":620.25}
+GEO open {"item":null,"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,805,356,73]],"hit":null}
+[WebServer] (node:4218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+GEO t150 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,755,356,73]],"hit":"toast"}
+GEO t750 {"item":[1126,741,120,28],"trigger":[1059,620,28,28],"scroll":null,"toasts":[["error","false",1060,734,356,73]],"hit":"toast"}
+REQ +4732 PATCH /api/v1/listing-photos/c93dd3e8-45a4-4eb1-afdc-e10c9790a6da
+GEO clicked
+  ✓  3 [1440] › tests/e2e-db/k-rf5-cham.spec.ts:20:1 › K RF5 slowed (6.4s)
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] [co-so-du-lieu] kết nối rảnh bị đóng: terminating connection due to administrator command
+[WebServer] (node:4221) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+  3 passed (34.3s)
+gac-hydration: 0 canh bao
