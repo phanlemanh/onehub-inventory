@@ -290,10 +290,17 @@ const THOUSAND = new RegExp(
 /** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
 const STATED =
   /(?<= )(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi) (?=(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|ngàn|nghin|ngan|k|1000|đồng|dong|vnđ|vnd|đ)(?:đồng|dong|vnđ|vnd|đ|d)? )/gu;
-/** The words of a rent. Without marks «muon» is also «muốn», so it is not here and the person is asked. */
+/** «Giá/đơn vị» and «Giá đơn vị (tỷ)» name the price of one unit: no «đơn vị: tỷ», so the person is asked. */
+const OF_ONE_UNIT = /(?<=\/\s*)(?:đơn vị|don vi)(?! t[ií]nh)|(?:đơn vị|don vi)(?=\s*[([{/|])/gu;
+/**
+ * The words of a rent. Without marks «muon» is also «muốn», so it is not here and the person is asked; «thue» is «thuế»
+ * beside a word that puts a tax in the price or out of it, or beside a fee.
+ */
 const RENT = phrases(
-  "cho thuê|thuê|cho thue|thue|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
+  "cho thuê|thuê|cho thue|(?<! (?:gom|bao|chua|da|co|khong|truoc|sau|kem|ca|full|net) )thue(?! phi)|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
 );
+/** A price to sell, whatever else the header names: «Giá bán/cho thuê», «Giá bán cập nhật hàng tháng». */
+const TO_SELL = / (?:bán|ban|chuyển nhượng|chuyen nhuong|sale|selling|resale)(?= )/u;
 /** A tax or a fee named as the amount itself: «Giá thuế», «Tiền phí». Without marks «thue» is a rent. */
 const TAX_AS_AMOUNT = / (?:giá|gia|tiền|tien) (?:thuế|phí|phi)(?= )/u;
 
@@ -314,6 +321,7 @@ function headerWords(header: string): HeaderWords {
   const text = header.normalize("NFKC").toLowerCase().replaceAll("₫", " đồng ");
   const words = ` ${text
     .replace(DAY, " ")
+    .replace(OF_ONE_UNIT, " 1đv ")
     .replace(/(?<![\p{N}.,])1[.,]?000(?![.,]?\p{N})/gu, " 1000 ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()} `
@@ -413,7 +421,9 @@ export function priceDoubtOf(
     const isRead = !isRent && !isStrange && !hasOtherUnit && !column.hasFullPrice;
     return { bare: "under-1b", ...(isRead ? { thousand: true as const } : {}) };
   }
-  if (isRent && !isStrange && !isThousand && !perSqm) return null;
+  // A rent in full has one meaning whatever its unit; beside a price to sell it has two.
+  const isOnlyRent = isRent && !TO_SELL.test(said.words);
+  if (isOnlyRent && !isStrange && !isThousand && !perSqm) return null;
   return column.readsOtherUnit || hasOtherUnit || isStrange ? { bare: "to-100m", ...perSqm } : null;
 }
 

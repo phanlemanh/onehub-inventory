@@ -1101,12 +1101,15 @@ function RecentImports() {
   );
 }
 
-/** The price a bare number was read as, under the number: the only place that says it before the import is applied. */
+/**
+ * The price a bare number was read as, under the number: the only place that says it before the import is applied. It
+ * takes a second line rather than being cut, a price cut short being another price.
+ */
 function ReadPrice({ value, isMultiplied }: { value: number; isMultiplied: boolean }) {
   return (
     <span
       data-gia-doc={isMultiplied ? "nhan" : "doc"}
-      className={`block truncate text-xs ${isMultiplied ? "font-medium text-foreground" : "text-muted-foreground"}`}
+      className={`block text-xs whitespace-normal ${isMultiplied ? "font-medium text-foreground" : "text-muted-foreground"}`}
     >
       {isMultiplied ? C.priceMultiplied(value) : C.priceRead(value)}
     </span>

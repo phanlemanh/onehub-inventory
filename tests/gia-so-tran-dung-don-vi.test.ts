@@ -123,6 +123,24 @@ describe("a number in full under another unit is asked (AC-1)", () => {
         expect.soft(read(header, cell), `spelling read apart: ${cell} (${header})`).toBe(want);
   });
 
+  it("a tax typed without its marks is no rent, and a price to sell is no rent either", () => {
+    for (const header of [
+      "Gia chua gom thue (ty)",
+      "Gia da gom thue (trieu)",
+      "Gia ban (ty) chua thue phi",
+      "Gia chua bao gom thue phi (ty)",
+      "Giá chưa gồm thuế (tỷ)",
+      "Giá bán (tỷ) cập nhật hàng tháng",
+      "Giá bán/cho thuê (tỷ)",
+      "GIA BAN/CHO THUE (TRIEU)",
+    ]) {
+      const message = `silent price under another unit: ${header}`;
+      expect.soft(read(header, "4.650.000"), message).toBe("hỏi");
+      expect.soft(read(header, "4.650.000", { person: "Billion" }), message).toBe("hỏi");
+      expect.soft(read(header, "4.650.000", { past: "Billion" }), message).toBe("hỏi");
+    }
+  });
+
   it("whoever said the unit: an earlier import, the numbers of the column, a short column", () => {
     const message = "silent price under another unit";
     expect
@@ -349,6 +367,9 @@ describe("a stated unit, a tax and a fee (AC-5)", () => {
       ["Giá (ĐVT: đồng)", "25.000.000", "25tr"],
       ["Giá (ĐVT: nghìn đồng)", "4.650.000", "×4.65ty"],
       ["GIA BAN (DVT: TY)", "4,65", "4.65ty"],
+      ["Giá - ĐVT (tỷ)", "4,65", "4.65ty"],
+      ["Giá bán, đơn vị tỷ", "4,65", "4.65ty"],
+      ["Giá/đơn vị tính: tỷ", "4,65", "4.65ty"],
     ] as const)
       expect.soft(read(header, cell), `stated unit asked: ${header} ${cell}`).toBe(want);
   });
@@ -356,6 +377,14 @@ describe("a stated unit, a tax and a fee (AC-5)", () => {
   it("a price of one unit is no price in billions", () => {
     for (const header of ["Giá đơn vị", "Giá/đơn vị"])
       expect.soft(read(header, "75"), `a unit price read in billions: ${header}`).toBe("hỏi");
+    // The unit stands beside the name of the column, not after «đơn vị» as what it is counted in.
+    for (const header of [
+      "Giá đơn vị (tỷ)",
+      "Giá/đơn vị (tỷ)",
+      "Giá/đơn vị: tỷ",
+      "Gia/don vi (ty)",
+    ])
+      expect.soft(read(header, "4,65"), `a unit price read in billions: ${header}`).toBe("hỏi");
   });
 
   it("a tax or a fee is asked whatever its size", () => {
@@ -637,8 +666,14 @@ describe("the matrix before this row (E2)", () => {
           .not.toBeNull();
         if (promise) changed[promise] = (changed[promise] ?? 0) + 1;
       });
-    // The count of each criterion goes into the record; none of the five may be empty.
+    // A limit moved down leaves a promised cell as it was, which the loop above cannot see, so the counts are held too.
     process.stdout.write(`changed cells by criterion: ${JSON.stringify(changed)}\n`);
-    expect(Object.keys(changed).toSorted()).toEqual(["AC-1", "AC-2", "AC-3", "AC-4", "AC-5"]);
+    expect(changed, "cell changed outside the promise: how many for each criterion").toEqual({
+      "AC-1": 678,
+      "AC-2": 80,
+      "AC-3": 667,
+      "AC-4": 18,
+      "AC-5": 77,
+    });
   });
 });
