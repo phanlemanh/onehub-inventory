@@ -18,7 +18,7 @@ const EVENTS = [
   "code-created",
   "code-ended",
   "message-unreadable",
-  "message-stored",
+  "message-handed-over",
   "caught-up",
   "task-claimed",
   "task-started",

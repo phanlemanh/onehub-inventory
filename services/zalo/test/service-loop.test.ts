@@ -448,7 +448,7 @@ describe("messages and tasks", () => {
     expect(first).toBeGreaterThan(account);
   });
 
-  it("brings a message at once, in a call of its own, until it is stored", async () => {
+  it("brings a message at once, in a call of its own, until the product has it", async () => {
     answer = product();
     await connected();
     await seconds(1);
@@ -468,7 +468,7 @@ describe("messages and tasks", () => {
     ]);
     await seconds(10);
     expect(since(before).filter((r) => r.messages)).toHaveLength(1);
-    expect(log).toHaveBeenCalledWith("message-stored", { channelId: CHANNEL });
+    expect(log).toHaveBeenCalledWith("message-handed-over", { channelId: CHANNEL });
   });
 
   it("brings many messages in calls right after each other", async () => {

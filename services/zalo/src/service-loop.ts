@@ -125,8 +125,9 @@ export function runService(deps: {
     table.settled(answer.settled ?? []);
     if (answer.offers) table.offered(answer.offers);
     table.granted(answer.granted ?? [], sentAt);
+    // The product has it. Whether it kept it (one written before an erase is let go) is not in the answer, nor in the log.
     for (const { channelId } of queue.received(answer.received ?? []))
-      log("message-stored", { channelId });
+      log("message-handed-over", { channelId });
     const open = answer.channels.filter((c) => c.want === "open");
     queue.keepOnly(new Map(open.map((c) => [c.channelId, c.generation])));
   }

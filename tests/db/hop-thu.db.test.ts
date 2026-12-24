@@ -340,6 +340,58 @@ describe("theo lien he", () => {
     expect((await conversationOf(w, "u1")).contact_id).toBeNull();
   });
 
+  // Known limit, held as it is: the connection remembers the time of its last erase, not whose data it was.
+  it("an erase also lets go what anyone without a conversation wrote before it and brings after, and nothing says so", async () => {
+    const w = await make("xoa_nguoi_khac");
+    const { owner } = await talk(w);
+    await w.db.owner.query(
+      "update messaging_channels set account_since = now() - interval '1 day'",
+    );
+    const words = async (user: string) =>
+      rows(
+        w,
+        `select e.text from conversation_entries e join conversations v on v.id = e.conversation_id
+          where v.zalo_user = $1 order by e.seq`,
+        [user],
+      );
+    // The same late message, before any erase: kept.
+    await bring(w, await message(w, "u-truoc", "tin tới muộn", { agoMs: 60_000 }));
+    expect(await words("u-truoc")).toEqual([{ text: "tin tới muộn" }]);
+
+    await erase(w, owner);
+    const told = () => rows(w, "select gap_from, gap_to from messaging_channels");
+    const before = await told();
+    const late = await message(w, "u-sau", "tin tới muộn", { agoMs: 60_000 });
+    expect((await bring(w, late)).received).toEqual([late.messageRef]);
+    expect(await rows(w, "select 1 from conversations where zalo_user = 'u-sau'")).toEqual([]);
+    expect(await told()).toEqual(before);
+
+    await pass(w, 5);
+    await bring(w, await message(w, "u-sau", "tin mới"));
+    expect(await words("u-sau")).toEqual([{ text: "tin mới" }]);
+  });
+
+  // Known limit, held as it is: nothing ties someone whose number Zalo hides to the contact who asked.
+  it("an erase does not reach what the person wrote under a hidden number: it stays until its 30 days are over", async () => {
+    const w = await make("xoa_giau_so");
+    const owner = await contact(w, [PHONE]);
+    await bring(w, await message(w, "u-giau", "Anh là chủ căn này"));
+    const kept = () =>
+      rows(
+        w,
+        `select e.text from conversation_entries e join conversations v on v.id = e.conversation_id
+          where v.zalo_user = 'u-giau' and v.contact_id is null`,
+      );
+    await erase(w, owner);
+    expect(await kept()).toEqual([{ text: "Anh là chủ căn này" }]);
+    await pass(w, 29 * 86_400);
+    await poll(w);
+    expect(await kept()).toHaveLength(1);
+    await pass(w, 2 * 86_400);
+    await poll(w);
+    expect(await kept()).toEqual([]);
+  });
+
   it("a number taken away locks sending until a lookup finds the same person; one added does not", async () => {
     const w = await make("doi_so");
     const { owner, conversation } = await talk(w);

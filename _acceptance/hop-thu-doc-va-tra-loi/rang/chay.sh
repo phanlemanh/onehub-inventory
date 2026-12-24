@@ -10,26 +10,43 @@ S=services/zalo/test
 V="npx vitest run --coverage.enabled=false"
 VDB="npx vitest run -c vitest.db.config.ts"
 PW="npx playwright test -c playwright.db.config.ts --project=1440"
+# loc "a|b" FILE...: only the cases of these names. A filter that fits no case leaves vitest green, so every name and every
+# file has to show a case that passed.
+loc() {
+  local names=$1 out part missing=0
+  shift
+  out=$(mktemp)
+  NO_COLOR=1 $VDB "$@" -t "$names" --reporter=verbose | tee "$out" || { rm -f "$out"; return 1; }
+  local IFS='|'
+  for part in $names; do
+    grep -F "✓" "$out" | grep -qF "$part" || { echo "no case is named «$part»" >&2; missing=1; }
+  done
+  for part in "$@"; do
+    grep -F "✓" "$out" | grep -qF "$part" || { echo "the filter «$names» runs no case of $part" >&2; missing=1; }
+  done
+  rm -f "$out"
+  return "$missing"
+}
 canh() { $PW "tests/e2e-db/hop-thu-$2.spec.ts" --grep "$1 · " && node "$R/pha.mjs" "$1"; }
 case "${1:-}" in
   E1) $V $S/message-queue.test.ts $S/zalo-adapter.test.ts $S/channel-runner.test.ts $S/product-client.test.ts \
       $M/service-request.test.ts $M/service-http.test.ts \
-      && $VDB tests/db/hop-thu-viec.db.test.ts -t "tin toi|mat ket noi" && canh E1 tin-toi ;;
-  E2) $VDB tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts -t "tin toi|ngay va han|tim chu nha" \
+      && loc "tin toi|mat ket noi" tests/db/hop-thu-viec.db.test.ts && canh E1 tin-toi ;;
+  E2) loc "tin toi|ngay va han|tim chu nha" tests/db/hop-thu-viec.db.test.ts tests/db/hop-thu-api.db.test.ts \
       && canh E2 tim ;;
   E3) $V $M/inbox-http.test.ts src/modules/identity/permissions.test.ts src/modules/identity/permission-table.test.ts \
       && $VDB tests/db/hop-thu.db.test.ts tests/db/hop-thu-api.db.test.ts tests/db/bang-quyen.db.test.ts \
       tests/db/bang-quyen-api.db.test.ts && bash db/scripts/cach-ly.sh && canh E3 quyen ;;
   E4) $V $M/ui/inbox/write-box.test.tsx $M/ui/inbox/use-inbox.test.tsx $M/ui/inbox/inbox-screen.test.tsx && canh E4 gui ;;
   E5) $V $S/task-table.test.ts $S/service-loop.test.ts $S/zalo-adapter.test.ts \
-      && $VDB tests/db/hop-thu-viec.db.test.ts -t "nhieu nhat mot lan|cung luc" && canh E5 khong-di ;;
-  E6) $VDB tests/db/hop-thu-viec.db.test.ts -t "Xong" && canh E6 xong-ghi-chu ;;
-  E7) $VDB tests/db/hop-thu.db.test.ts -t "tin di va ghi chu" && canh E7 xong-ghi-chu ;;
+      && loc "nhieu nhat mot lan|cung luc" tests/db/hop-thu-viec.db.test.ts && canh E5 khong-di ;;
+  E6) loc "Xong" tests/db/hop-thu-viec.db.test.ts && canh E6 xong-ghi-chu ;;
+  E7) loc "tin di va ghi chu" tests/db/hop-thu.db.test.ts && canh E7 xong-ghi-chu ;;
   E8) $VDB tests/db/zalo-cua-san.db.test.ts && canh E8 ket-noi ;;
   # The breaks of «only the task table sends» are cases of that test itself.
   E9) $V tests/zalo-khong-gui.test.ts $S/log.test.ts $S/fault.test.ts \
-      && $VDB tests/db/hop-thu.db.test.ts tests/db/hop-thu-viec.db.test.ts tests/db/xoa-du-lieu-khong-sot.db.test.ts \
-        -t "theo lien he|vai cua dich vu|ngay va han|xoa" && canh E9 du-lieu ;;
+      && loc "theo lien he|vai cua dich vu|ngay va han" tests/db/hop-thu.db.test.ts tests/db/hop-thu-viec.db.test.ts \
+      && $VDB tests/db/xoa-du-lieu-khong-sot.db.test.ts && canh E9 du-lieu ;;
   E10) $V $M/ui $M/conversation.test.ts src/components/templates/fill-frame.test.tsx tests/hop-thu-trang.test.tsx tests/permission-page.test.tsx \
       && npx playwright test tests/e2e/hop-thu.spec.ts \
       && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;

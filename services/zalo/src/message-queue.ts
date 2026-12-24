@@ -7,7 +7,7 @@ const keyOf = (m: InboundMessage) => `${m.channelId} ${m.account} ${m.messageRef
 export class MessageQueue {
   readonly #now: () => number;
   readonly #held = new Map<string, { message: InboundMessage; at: number }>();
-  /** The keys of the last call: only these can have been stored. */
+  /** The keys of the last call: only these can have been received. */
   #given: string[] = [];
 
   constructor(now: () => number) {
@@ -39,13 +39,13 @@ export class MessageQueue {
     return some;
   }
 
-  /** The product stored these messages of the last call. */
+  /** The product has these messages of the last call, those it does not keep among them. */
   received(refs: string[]): InboundMessage[] {
-    const stored = new Set(refs);
+    const theirs = new Set(refs);
     const gone: InboundMessage[] = [];
     for (const key of this.#given) {
       const message = this.#held.get(key)?.message;
-      if (!message || !stored.has(message.messageRef)) continue;
+      if (!message || !theirs.has(message.messageRef)) continue;
       this.#held.delete(key);
       gone.push(message);
     }
