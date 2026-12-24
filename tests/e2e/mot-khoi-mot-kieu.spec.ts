@@ -28,7 +28,8 @@ const ON_OFFER = "4d415500-0001-4000-8000-00000000001a";
 const SENDABLE = "0703";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NAME = "[Tên] vừa gõ";
-const PRICE = "4,65 tỷ";
+// A little over the sample price (3,83 tỷ): a change past 20 % is asked about again before it is saved.
+const PRICE = "3,9 tỷ";
 const MESSAGE = "[Tên] gửi anh chị hai căn vừa xem";
 
 const slot = (page: Page, name: string) => page.locator(`[data-slot="${name}"]`);
