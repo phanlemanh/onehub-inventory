@@ -51,7 +51,7 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   mà không có trả lời thì «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.», không tự gửi lại, và A hay B tìm lại mà Zalo không báo đã mời hay đã là bạn thì mời được; Zalo vẫn không nói rõ thì màn
   ghi «Zalo không cho biết lời mời trước đã đi chưa.» cạnh «Kết bạn». Tìm lại mà không thấy người trước đó đã thấy thì điều đã biết còn nguyên, ở khối cũng như ở cột.
   Đã thấy mà chưa biết quan hệ, kể cả người Hộp thư thấy từ trước hàng này, thì mời được ngay. Người Zalo đang thuộc liên hệ khác thì không mời được, và cuộc trò chuyện không bị kéo đi, cả khi liên hệ kia chưa từng mang số ấy;
-  trừ khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số ấy: khi đó tìm xong thì người ấy, cuộc trò chuyện và dấu mời cũ sang liên hệ đang mang số.
+  trừ khi liên hệ kia đã bị xoá khỏi sàn: khi đó tìm xong thì người ấy, cuộc trò chuyện và dấu mời cũ sang liên hệ đang mang số. Liên hệ kia chỉ bỏ số ấy thì không chuyển, và màn hiện đúng câu «đang gắn với một liên hệ khác».
 - **AC-6 — Chưa nối Zalo thì không hiện gì thừa; hết phiên thì nói nhờ ai.** (cross-layer) Given sàn chưa nối, đã ngắt, hoặc hết phiên · When A mở hồ sơ căn, thêm chủ nhà, mở bảng và
   hồ sơ Liên hệ, mở «…» · Then chưa nối và đã ngắt: không có cột, nút, mục, câu hay khoảng trống nào của Zalo, phần «Chủ nhà» và màn Liên hệ giống từng điểm ảnh với bản trước hàng này, kể cả
   khi có dấu cũ. Hết phiên: cột và dấu cũ vẫn đọc được, chỗ nút là dòng có ổ khoá ghi tên Quản trị sàn. Ở cả ba, gọi thẳng ba cửa thì bị từ chối và không có việc nào. Nối lại cùng số
@@ -142,7 +142,8 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
   Hỏi-4 đổi con số ở AC-3, E3.
 - Màn Hộp thư: khi ZL-2 vào bản chính thì thêm màn ấy vào `screens:` cùng phần chứng minh của nó, và chép bảng «Trong Hộp thư» của thiết kế vào bảng trạng thái, trước khi viết mã. Không tiêu chí nào đổi vì việc
   ấy. ZL-2 đổi chỗ «Tìm trên Zalo» trong Hộp thư so với bản đã duyệt thì trình lại chỗ «Kết bạn» ở đó.
-- Chuyển cuộc khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số (AC-5) do hàng này làm, giám sát giao 24/12: thêm vào hai hàm sẵn có của Hộp thư, không viết hàm thứ hai cho cùng sự kiện. Mọi bài của Hộp thư phải còn xanh, và không đổi
+- AC-5 hẹp lại sau khi duyệt phạm vi: bản duyệt 14:02 ngày 24/12 ghi «đã bị xoá khỏi sàn hay đã bỏ số ấy». Chủ kho trả lời ở phiên giám sát cùng ngày: «Không giữ dấu». Ngày và người duyệt ở đầu tệp là của bản 14:02.
+- Chuyển cuộc khi liên hệ kia đã bị xoá khỏi sàn (AC-5) do hàng này làm, giám sát giao 24/12: thêm vào hai hàm sẵn có của Hộp thư, không viết hàm thứ hai cho cùng sự kiện. Mọi bài của Hộp thư phải còn xanh, và không đổi
   điều bài nào đang hỏi (E5).
 - Hàng 3i và DT-11 đang sửa vùng bảng, kiểu cột và «…» của dòng: hàng này đứng trên cả hai và không sửa kiểu cột chung.
 - AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng. Gom vào đúng một lượt ghim lúc hàng ở đầu lượt gộp, không ghim giữa chừng.
