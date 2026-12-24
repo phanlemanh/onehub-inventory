@@ -3122,7 +3122,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]", "POST /api/v1/messaging/lookups/contact", "POST /api/v1/messaging/lookups/number", "GET /api/v1/messaging/lookups/[task]", "POST /api/v1/messaging/lookups/[task]"],
-      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)"],
+      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)", "function app.messaging_member_names(uuid[])", "table messaging_relations select"],
     },
   },
   {
@@ -3245,6 +3245,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "function app.messaging_service_work(text, jsonb)",
     reason: "Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).",
+    reads: [],
+  },
+  {
+    door: "function app.messaging_days_since(timestamp with time zone)",
+    reason: "Counts the calendar days of Viet Nam since a moment it is given (row ZL-4); reads no table and no session.",
     reads: [],
   },
   {

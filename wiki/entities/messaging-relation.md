@@ -37,8 +37,9 @@ số điện thoại hay mã người dùng Zalo. Riêng của ta; RESO không c
 
 - Câu, nút và chữ của cột «Zalo» ra từ một hàm: `src/modules/messaging/relation.ts`; lời chào có sẵn:
   `src/modules/messaging/greeting.ts`.
-- Bảng `messaging_relations`, luật theo dòng và các hàm: migration 073, dựng sau khi Hộp thư (hàng ZL-2) vào bản chính.
+- Bảng `messaging_relations`, luật theo dòng và các hàm: `db/migrations/073_quan_he_zalo.sql`.
 
 ## History
 
 - 2026-12-24: khai ở hàng ZL-4 (`so-co-zalo-va-ket-ban`), quyết định 0102.
+- 2026-12-25: chủ kho cho dịch vụ Zalo đọc và ghi bảng này, và chốt không ai sửa hay xoá bằng tay («Duyệt cả ba»).

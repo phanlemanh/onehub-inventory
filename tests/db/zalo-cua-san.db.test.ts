@@ -648,7 +648,7 @@ describe("anh ma", () => {
 });
 
 describe("vai cua dich vu", () => {
-  it("the role behind the two functions reaches the two tables of the connection, the three of the inbox (072), and nothing else", async () => {
+  it("the role behind the two functions reaches the two tables of the connection, the three of the inbox (072), what is known of a person (073), and nothing else", async () => {
     const w = await make("vai_dich_vu");
     const { rows } = await w.db.owner.query<{ door: string }>(`
       select c.relname || ' ' || lower(q) as door
@@ -670,6 +670,10 @@ describe("vai cua dich vu", () => {
       "messaging_channel_codes update",
       "messaging_channels select",
       "messaging_channels update",
+      "messaging_relations delete",
+      "messaging_relations insert",
+      "messaging_relations select",
+      "messaging_relations update",
       "messaging_tasks delete",
       "messaging_tasks insert",
       "messaging_tasks select",
@@ -738,6 +742,23 @@ describe("vai cua dich vu", () => {
         "service_seen_at",
         "state",
         "state_at",
+      ],
+      // Row ZL-4: no name, no number, no Zalo id, no greeting.
+      messaging_relations: [
+        "account",
+        "company_id",
+        "confirmed_at",
+        "contact_id",
+        "conversation_id",
+        "found_at",
+        "id",
+        "invite_task",
+        "invited_at",
+        "invited_by",
+        "looked_at",
+        "looked_by",
+        "relation",
+        "result",
       ],
       // No key, no words: a task points at its message, and what it holds of a person is emptied within 15 minutes.
       messaging_tasks: [

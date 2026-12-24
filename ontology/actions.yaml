@@ -1018,6 +1018,8 @@ actions:
           "function app.messaging_place_task(jsonb)",
           "function app.messaging_read_task(uuid)",
           "function app.messaging_link_found(uuid, uuid)",
+          "function app.messaging_member_names(uuid[])",
+          "table messaging_relations select",
         ]
 
   # Row ZL-4 (so-co-zalo-va-ket-ban, decision 0102): one press, one owner. How it ended is read at the door of a lookup.
@@ -1076,6 +1078,8 @@ exempt:
     reason: The messaging service, no person and no company, says how the connections it holds are and brings messages and results; it touches the messaging tables only, asks one yes or no about a number, and refuses a signed-in session (rows ZL-1 and ZL-2, decisions 0093 and 0101).
   - door: function app.messaging_service_work(text, jsonb)
     reason: Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).
+  - door: function app.messaging_days_since(timestamp with time zone)
+    reason: Counts the calendar days of Viet Nam since a moment it is given (row ZL-4); reads no table and no session.
   - door: function app.catalog_units_on_offer(text[])
     reason: Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.
     reads: ["table listing_units select", "table listing_pending_units select"]

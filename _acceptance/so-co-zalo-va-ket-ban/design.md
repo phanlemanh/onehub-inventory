@@ -268,7 +268,7 @@ thêm câu «Số này không có Zalo, …».
 - Đọc và ghi đều theo điều kiện hai vế ở mục «Ai tìm và mời được», ép ở luật theo dòng chứ không chỉ ở cửa: quyền của vai, và `app.my_owner_contacts()` của ZL-2. Hàm ấy tự nó không xét vai, nên thiếu vế đầu thì người đã hết vai vẫn đọc được.
 - Ghi quan hệ ở chỗ `messaging` trả kết quả tìm cho người bấm, nên tìm từ Hộp thư cũng vào đây. Người bấm đóng trang trước khi có kết quả thì quan hệ không được ghi:
   đã thấy thì theo hàng «Không rõ quan hệ», không thấy thì vẫn «Chưa tìm». Cuộc được chuyển sang liên hệ khác thì dòng việc của lời mời gần nhất chuyển theo, để người giữ căn mới đọc được kết cục. Kết cục của lời
-  mời đọc từ dòng việc (`readOutcome`), không chép, nên hàm đặc quyền của dịch vụ không chạm thêm bảng nào vì hàng này.
+  mời đọc từ dòng việc (`readOutcome`), không chép. Hai hàm mà dịch vụ gọi không tự đọc hay ghi dấu, nhưng có gọi hai hàm đọc nó: hỏi lại trước khi cho lời mời đi, và chuyển lời mời gần nhất theo cuộc trò chuyện. Vì vậy vai của dịch vụ cần thêm quyền trên bảng dấu, và chủ kho trả lời riêng điều ấy (quyết định 0102).
 - **Đúng một thao tác mới:** `sendFriendInvitation` «Kết bạn», chỉ Đầu chủ, phạm vi «của mình» là căn mình giữ. «Tìm trên Zalo» dùng lại thao tác `findOwnerOnZalo` của ZL-2, cùng phạm vi.
 - **Dấu của lần tìm:** dòng việc giữ ai tìm, liên hệ nào, lúc nào. Tìm không mở số ra màn nên không ghi vào dấu «ai đã xem số»; ghi vào đó thì thứ tự của Hôm nay đổi mà không ai gọi cho chủ nhà.
 - Trang Liên hệ đọc cột «Zalo» trong cùng lần đọc danh sách, bằng một câu truy vấn cho cả bảng.

@@ -15,6 +15,7 @@ sources:
     "_acceptance/so-co-zalo-va-ket-ban/contract.md",
     "_acceptance/so-co-zalo-va-ket-ban/decisions.jsonl",
     "user, 2026-12-24 («Duyệt bốn lối khuyên»; «Duyệt kế hoạch»; «Không giữ dấu»)",
+    "user, 2026-12-25 («Duyệt cả ba»)",
   ]
 ---
 
@@ -22,8 +23,8 @@ sources:
 
 ## Status
 
-Proposed, 2026-12-24. Chủ kho duyệt phạm vi và kế hoạch của hàng ZL-4 (`so-co-zalo-va-ket-ban`) cùng ngày. Hai điểm ở mục
-«Chờ lời chủ kho» chưa được hỏi riêng; trang này thành Accepted khi có lời ấy.
+Accepted, 2026-12-25. Chủ kho duyệt phạm vi và kế hoạch của hàng ZL-4 (`so-co-zalo-va-ket-ban`) ngày 24/12, rồi trả lời riêng ba điều
+ở mục «Điều chủ kho cho phép riêng» ngày 25/12: «Duyệt cả ba».
 
 ## Context
 
@@ -45,19 +46,25 @@ nó theo sang khi gộp liên hệ, khoá lại khi bỏ số, thuộc về mộ
 - **Hai hàm của 0101 đổi cách chăm cuộc trò chuyện.** `messaging_follow_contact` nghe thêm lúc một liên hệ bị xoá khỏi sàn, và
   khoá cuộc của người ấy. `messaging_attach`, chỉ khi có người bấm tìm, chuyển được cuộc sang liên hệ đang tìm.
 - **Đúng một ngoại lệ của câu «cuộc không bị kéo khỏi liên hệ đang giữ»:** liên hệ ấy đã bị xoá khỏi sàn, và không còn là chủ một
-  căn nào. Khi đó tin, ghi chú, quan hệ và lời mời cùng sang. Không có ngoại lệ này thì chủ nhà mới kẹt ở câu «Nhờ Trưởng nhóm
+  căn nào đang dùng (căn đã xoá không tính, như ở cửa xoá liên hệ). Khi đó tin, ghi chú, quan hệ và lời mời cùng sang. Không có ngoại lệ này thì chủ nhà mới kẹt ở câu «Nhờ Trưởng nhóm
   gộp hai liên hệ» trong khi không còn gì để gộp. Mọi trường hợp khác giữ nguyên, kể cả khi liên hệ kia đã bỏ đúng số đang tìm.
 - **Không giữ dấu của số đã bỏ,** theo lời chủ kho ngày 24/12. Cuộc bị khoá chỉ nói có số bị bỏ, không nói số nào. Muốn biết
   chắc thì phải giữ lại một thứ làm ra từ số ấy, tức là thêm một thứ dữ liệu cá nhân.
 
-### Chờ lời chủ kho
+### Điều chủ kho cho phép riêng
 
 Quyết định 0101 ghi rằng thêm bảng thứ sáu cho vai của dịch vụ Zalo, hay câu hỏi hẹp thứ ba, phải có lời chủ kho. Hàng này cần cả
-hai:
+hai, và một điều về vòng đời:
 
-- Bảng `messaging_relations`, để chính các hàm chăm cuộc trò chuyện chăm luôn dấu. Hai hàm mà dịch vụ gọi không đọc, không ghi bảng này
-  thẳng.
-- Câu hỏi «liên hệ này đã bị xoá khỏi sàn và không còn là chủ căn nào chưa», chỉ trả có hay không, không trả tên hay số.
+- **Bảng `messaging_relations`.** Vai của dịch vụ đọc và ghi bảng này. Hai hàm mà dịch vụ gọi có đi tới nó, qua hai hàm khác: hỏi lại
+  trước khi cho lời mời đi, và chuyển lời mời gần nhất theo cuộc trò chuyện.
+- **Câu hỏi «liên hệ này của sàn này đã bị xoá khỏi sàn và không còn là chủ căn nào đang dùng chưa»,** chỉ trả có hay không, không trả
+  tên hay số. Không có nó thì cuộc trò chuyện của người đã gỡ khỏi sàn không lấy lại được trên màn, kể cả khi lưu lại người ấy.
+- **Không ai sửa hay xoá quan hệ kết bạn bằng tay.** Dòng chỉ đổi khi có người tìm hoặc mời, và khi liên hệ bị gộp, bỏ số hay xoá.
+
+Cửa đọc tên mới cho ứng dụng, đã có tên trong kế hoạch chủ kho duyệt: `app.messaging_member_names`. Nó trả tên thành viên của đúng sàn
+đang mở, kể cả người đã khoá hay đã gỡ, để dấu còn nói được ai tìm và ai mời. Chỉ người có quyền tìm chủ nhà trên Zalo (Đầu chủ) gọi ra
+kết quả; người khác và sàn khác nhận rỗng.
 
 ## Consequences
 
