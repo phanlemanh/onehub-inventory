@@ -3561,10 +3561,10 @@ insert into contacts (id, company_id, full_name, contact_types, phones, phone_ke
 insert into listing_owners (company_id, contact_id, listing_id, contact_type, created_by) values
   ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000c1', 'Seller', '00000000-0000-4000-8000-0000000000a2'),
   ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000c2', 'Seller', '00000000-0000-4000-8000-0000000000b2');
-insert into messaging_channels (id, company_id, state, connected_at, account, account_generation, account_since, can,
+insert into messaging_channels (id, company_id, state, connected_by, connected_at, account, account_generation, account_since, can,
                                 service_seen_at) values
-  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', now(), 'x', 0, now(), '{send-text,find-user}', now()),
-  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b', 'connected', now(), 'x', 0, now(), '{send-text,find-user}', now());
+  ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-00000000000a', 'connected', '00000000-0000-4000-8000-0000000000a1', now(), 'x', 0, now(), '{send-text,find-user}', now()),
+  ('00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-00000000000b', 'connected', '00000000-0000-4000-8000-0000000000b1', now(), 'x', 0, now(), '{send-text,find-user}', now());
 insert into conversations (id, company_id, channel_id, account, zalo_user, contact_id, last_in_seq) values
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000f1', 'x', 'u', '00000000-0000-4000-8000-0000000000d1', 1);
 insert into conversation_entries (id, company_id, conversation_id, kind, author_user_id, author_name, text, delivery, request_id)
@@ -3601,8 +3601,8 @@ begin
   if dong <> 0 then raise exception 'HỎNG hop-thu-theo-san: sàn B đổi % cuộc của A', dong; end if;
   foreach lien in array array['00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-00000000000b'] loop
     perform pg_temp.phai_loi('hop-thu-theo-san',
-      format('insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text) values '
-             '(%L, ''00000000-0000-4000-8000-0000000000e1'', ''note'', ''00000000-0000-4000-8000-0000000000b2'', ''[Tên]'', ''x'')', lien), 'row-level security');
+      format('insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id) values '
+             '(%L, ''00000000-0000-4000-8000-0000000000e1'', ''note'', ''00000000-0000-4000-8000-0000000000b2'', ''[Tên]'', ''x'', gen_random_uuid())', lien), 'row-level security');
   end loop;
   ra := app.messaging_place_task('{"kind": "send-text", "conversationId": "00000000-0000-4000-8000-0000000000e1", "text": "x", "author": "[Tên]", "requestId": "00000000-0000-4000-8000-0000000000e9"}');
   if ra ->> 'why' is distinct from 'not-allowed' then raise exception 'HỎNG hop-thu-theo-san: sàn B gửi vào cuộc của A — %', ra; end if;
@@ -3621,8 +3621,8 @@ begin
   perform set_config('app.company_id', '00000000-0000-4000-8000-00000000000a', true);
   select (select count(*) from conversations) + (select count(*) from conversation_entries) into dong;
   if dong <> 2 then raise exception 'HỎNG hop-thu-theo-san: đối chứng — Đầu chủ sàn A thấy % dòng', dong; end if;
-  insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text)
-    values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'x');
+  insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+    values ('00000000-0000-4000-8000-00000000000a', '00000000-0000-4000-8000-0000000000e1', 'note', '00000000-0000-4000-8000-0000000000a2', '[Tên]', 'x', gen_random_uuid());
   update conversations set status = 'done';
   get diagnostics dong = row_count;
   if dong <> 1 then raise exception 'HỎNG hop-thu-theo-san: đối chứng — Đầu chủ sàn A đổi % cuộc', dong; end if;
