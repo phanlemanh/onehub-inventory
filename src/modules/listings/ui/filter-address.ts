@@ -6,7 +6,7 @@ import type { GridRow } from "@/components/candidate/data-region";
 import {
   STATUS_ORDER,
   filterIsEmpty,
-  filterModeFor,
+  filterModeOf,
   type ColumnFilter,
   type ColumnFilters,
 } from "@/components/candidate/grid-view";
@@ -43,7 +43,7 @@ function entriesOf(column: TypedColumn, filter: ColumnFilter | undefined): reado
   }
   // Row BH-6 (L1): a column shown by its labels, of any kind, writes only codes it has a label for, never a label.
   const labels = column.valueLabels;
-  if (labels !== undefined || filterModeFor(column.kind) === "values")
+  if (labels !== undefined || filterModeOf(column) === "values")
     return valuesOf(filter)
       .filter((value) => value !== "" && (labels === undefined || Object.hasOwn(labels, value)))
       .map((value): Entry => [QUERY_WORD.filter, `${column.field}:${value}`]);
@@ -93,7 +93,7 @@ function readValue(raw: string, columns: ReadonlyMap<string, TypedColumn>): Read
 
 function withValue(filters: ColumnFilters, column: TypedColumn, value: string): ColumnFilters {
   const before = filters[column.field];
-  if (filterModeFor(column.kind) === "values") {
+  if (filterModeOf(column) === "values") {
     const chosen = before === undefined ? [] : valuesOf(before);
     return chosen.includes(value) ? filters : { ...filters, [column.field]: [...chosen, value] };
   }

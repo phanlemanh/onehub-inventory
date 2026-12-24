@@ -26,7 +26,13 @@ export interface PasteChangeLine {
   final?: boolean;
   /** Left unticked when the preview opens: the person ticks it to write it (a price far from the old one, row 5 Hỏi-6). */
   held?: boolean;
+  /** The line this one stands on, by its id: with that line unticked, this one is not written and shows unticked. */
+  needs?: string;
 }
+
+/** Whether a line will be written: ticked, and so is the line it stands on. */
+const stands = (c: PasteChangeLine, picked: ReadonlySet<string>): boolean =>
+  picked.has(c.id) && (c.needs === undefined || picked.has(c.needs));
 
 /** One cell left out, or whose words are not of the column's kind: what was pasted, and why. */
 export interface PasteOutLine {
@@ -125,8 +131,8 @@ export function PastePreviewBody({
                   <Item size="sm">
                     <span className="flex w-full items-center gap-3">
                       <Checkbox
-                        checked={picked.has(c.id)}
-                        disabled={busy}
+                        checked={stands(c, picked)}
+                        disabled={busy || (c.needs !== undefined && !picked.has(c.needs))}
                         aria-label={PASTE_COPY.pick(head)}
                         onCheckedChange={(on) =>
                           setPicked((all) => {
@@ -177,7 +183,7 @@ export function PastePreview({
   const [picked, setPicked] = useState<ReadonlySet<string>>(
     () => new Set(changes.filter((c) => !c.held).map((c) => c.id)),
   );
-  const count = changes.filter((c) => picked.has(c.id)).length;
+  const count = changes.filter((c) => stands(c, picked)).length;
   const description =
     changes.length === 0
       ? PASTE_COPY.nothing
@@ -201,7 +207,7 @@ export function PastePreview({
       missing={() => (count > 0 ? [] : [{ message: PASTE_COPY.nothingPicked }])}
       focusSubmit
       askBeforeDiscard={false}
-      onSubmit={() => onApply(changes.filter((c) => picked.has(c.id)).map((c) => c.id))}
+      onSubmit={() => onApply(changes.filter((c) => stands(c, picked)).map((c) => c.id))}
       slot="paste-preview"
     >
       <PastePreviewBody

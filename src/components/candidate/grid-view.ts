@@ -34,6 +34,18 @@ export function filterModeFor(kind: DisplayKind): FilterMode {
   return "text";
 }
 
+/** How a column is filtered: the way it declares (row 3i), else its kind's. */
+export function filterModeOf(column: TypedColumn): FilterMode {
+  if (column.filterBy) return column.filterBy.as === "choice" ? "values" : "number";
+  return filterModeFor(column.kind);
+}
+
+/** The number a text starts with, as a floor is read: «15A» is 15, «8» is 8; null when it starts with none. */
+export function leadingNumber(value: unknown): number | null {
+  const digits = /^\s*(\d+)/.exec(String(value ?? ""))?.[1];
+  return digits === undefined ? null : Number(digits);
+}
+
 /** A date is filtered by the whole days gone since it («>14» means more than two weeks ago), in Vietnam time. */
 export function daysSince(value: unknown, now: number): number | null {
   if (value === null || value === undefined || value === "") return null;
@@ -217,7 +229,7 @@ export function filterIsEmpty(filter: ColumnFilter | undefined): boolean {
 
 /** A number column's rule that cannot be read: the box says so and filters nothing. */
 export function filterIsInvalid(column: TypedColumn, filter: ColumnFilter | undefined): boolean {
-  if (filterModeFor(column.kind) !== "number" || typeof filter !== "string") return false;
+  if (filterModeOf(column) !== "number" || typeof filter !== "string") return false;
   return filter.trim() !== "" && parseNumberRule(filter) === null;
 }
 
@@ -228,7 +240,7 @@ function columnMatches(
   now: number,
 ): boolean {
   const value = row[column.field];
-  const mode = filterModeFor(column.kind);
+  const mode = filterModeOf(column);
   if (mode === "values") {
     const chosen = typeof filter === "string" ? [filter] : filter;
     return chosen.includes(String(value ?? ""));
@@ -246,6 +258,10 @@ function columnMatches(
     if (column.kind === "date" || column.kind === "datetime") {
       const days = daysSince(value, now);
       return days !== null && test(days);
+    }
+    if (column.filterBy?.as === "leading-number") {
+      const n = leadingNumber(value);
+      return n !== null && test(n);
     }
     if (typeof value !== "number" || Number.isNaN(value)) return false;
     if (column.kind !== "money") return test(value);
@@ -280,7 +296,7 @@ export function clearedFilters(
 ): ColumnFilters {
   return Object.fromEntries(
     columns
-      .filter((column) => filterModeFor(column.kind) === "text")
+      .filter((column) => filterModeOf(column) === "text")
       .flatMap((column) => {
         const filter = filters[column.field];
         return filter !== undefined && typeof filter !== "string" && filter.length > 0

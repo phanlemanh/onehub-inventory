@@ -1,0 +1,12 @@
+E13 chạy lại sau khi lấy bản chính 5e3b64e12 (#403, #429), trên 52d77e3219f5f2e6e95a6d7085a66940d2ac4236, 2026-12-24 21:13.
+Lệnh: bash _acceptance/bang-hang-du-cot/rang/chay.sh E13 → mã 0, đủ 2 ca, 0 cảnh báo hydration.
+Phiên dựng tự mở cả 16 ảnh mới và so từng điểm ảnh với ảnh E13-step1…16 người chấm vòng 3 đã nhìn:
+- 15 ảnh: ngoài thanh đầu trang không điểm ảnh nào lệch quá 8/255; trong thanh đầu trang chỉ khác mốc giờ ở tên công ty thử.
+- Ảnh «ba cột» 1440 sáng: khác thêm một chú thích nổi «Toàn màn hình», vì con trỏ đậu trên nút lúc chụp.
+- Bố cục, ba cột, dấu chấm, câu lý do ô khoá, danh sách lọc và thẻ căn ở 360: như ảnh đã chấm.
+Đây là lời phiên dựng, không phải phán quyết của người chấm; ảnh đã chấm giữ nguyên.
+Khoảng hở đo thêm (Chromium trên Mac; số trong ngoặc là khi phóng cả trang 4% để giả chữ rộng của GitHub):
+- Tấm lọc 360 và 414: mỗi bên 16 px (17), không chữ nào bị cắt.
+- Lưới 1024 và 1440: không tiêu đề hay ô nào của ba cột bị cắt; trang không cuộn ngang.
+- Về tay ở 1440, cột trái mở, dữ liệu mẫu (không có cột «…»): cách mép phải khung 136 px (46).
+- Hộp dán và hộp đổi trạng thái ở 1024 và 1440: nằm trọn trong màn, chữ cách mép 27 px (28), không cuộn ngang.
