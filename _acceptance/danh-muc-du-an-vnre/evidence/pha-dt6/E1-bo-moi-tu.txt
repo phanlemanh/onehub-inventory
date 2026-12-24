@@ -1,0 +1,9 @@
+case: E1-bo-moi-tu
+broken: a unit is found by its tower alone, whatever else was typed
+files: src/modules/listings/unit-place-read.ts
+measured: f75773b597ffdbad1fbcaaeb4d4f2323b4379ebdbf0112e87a083f5c1d9df319
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-1 · search by words
+exit: 1
+pinned: units found differ
+said: AssertionError: units found differ: with its marks: expected { projects: [ '[MAU] Phố Sao' ], …(3) } to deeply equal { projects: [ '[MAU] Phố Sao' ], …(3) }
+result: red as pinned

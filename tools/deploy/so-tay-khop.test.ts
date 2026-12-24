@@ -18,9 +18,10 @@ const AI_VARS = [
   "IMPORT_AI_CALLS_PER_DAY",
   "IMPORT_AI_MAX_COLUMNS",
 ];
+/** Row DT-11: VNRE_API_KEY is read by the du-an-vnre step only, never sent to Vercel. */
 /** Row ZL-1: the key of the Zalo service, passed and skipped the same way. */
 const APP_OPTIONAL = [...AI_VARS, "MESSAGING_SERVICE_KEY"];
-const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", ...APP_OPTIONAL];
+const OPTIONAL = ["VERCEL_AUTOMATION_BYPASS_SECRET", "VNRE_API_KEY", ...APP_OPTIONAL];
 const JOBS = ["staging", "production"] as const;
 const GONE = ["LOGIN_DATABASE_URL", "Environment Variables", "alter role quy_hang_login password"];
 

@@ -116,11 +116,14 @@ insert into luat_thu_hep values
   ('company_pending_units', 'company_pending_units_update_by_permission',
    '((( SELECT app.allowed(''retireCompanyLayer''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''matchPendingUnits''::text) AS allowed) = ''company''::text))'),
   -- 061_du_an_cho_khop.sql (hàng DT-5): the projects a company made are read with readCompanyLayer and added with
-  -- assignPendingUnitProject; the API role never changes one. 063_du_an_cho_hoi_quyen_mot_lan.sql asks each permission once for each statement.
+  -- assignPendingUnitProject. 063_du_an_cho_hoi_quyen_mot_lan.sql asks each permission once for each statement.
+  -- 070_noi_du_an.sql (hàng DT-11): one is joined to the catalog and taken back with the two link permissions.
   ('company_pending_subdivisions', 'company_pending_subdivisions_read_by_permission',
    '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_pending_subdivisions', 'company_pending_subdivisions_insert_by_permission',
    '(( SELECT app.allowed(''assignPendingUnitProject''::text) AS allowed) = ''company''::text)'),
+  ('company_pending_subdivisions', 'company_pending_subdivisions_update_by_permission',
+   '((( SELECT app.allowed(''linkPendingSubdivision''::text) AS allowed) = ''company''::text) OR (( SELECT app.allowed(''unlinkPendingSubdivision''::text) AS allowed) = ''company''::text))'),
   ('company_import_templates', 'company_import_templates_read_by_permission', '(( SELECT app.allowed(''readCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_insert_by_permission', '(( SELECT app.allowed(''addCompanyLayer''::text) AS allowed) = ''company''::text)'),
   ('company_import_templates', 'company_import_templates_update_by_permission',
@@ -686,7 +689,9 @@ begin
     if r.ten <> all (array['app.permissions',
                            -- 007_danh_muc_nhu_invest.sql (hàng 7d): danh mục căn dùng chung.
                            'public.catalog_nodes', 'public.catalog_buildings', 'public.catalog_stacks',
-                           'public.catalog_units', 'public.catalog_aliases']) then
+                           'public.catalog_units', 'public.catalog_aliases',
+                           -- 069_nguon_du_an.sql (hàng DT-11): dự án của danh mục đến từ nguồn nào.
+                           'public.catalog_project_sources']) then
       raise exception 'HỎNG vai-api-chi-cham-bang-co-luat: % — bảng không có company_id mà vai chạm được, không phải danh mục chung đã khai', r.ten;
     end if;
     if has_any_column_privilege('quy_hang_app', r.oid, 'INSERT')
@@ -1007,7 +1012,8 @@ rollback;
 
 -- 21b. The projects a company made (row DT-5, hồ sơ du-an-cho-khop, migration 061): a project of A shows to A's admin and to
 --     nobody else; B's admin neither writes a row in A's name nor links a pending unit to A's project; the API role neither
---     changes nor deletes one. Positive control: A's admin reads it, adds one and links its own pending unit to it.
+--     renames nor deletes one. Positive control: A's admin reads it, adds one and links its own pending unit to it. Row DT-11: the
+--     same for its link to the catalog, and for the unit that remembers it came through that link.
 begin;
 select pg_temp.dung_hai_san();
 select pg_temp.them_quan_tri_a();
@@ -1017,6 +1023,9 @@ insert into company_members (company_id, user_id, name, roles)
   values ('00000000-0000-4000-8000-00000000000b', '00000000-0000-4000-8000-0000000000b1', '[Tên]', '{CompanyAdmin}');
 insert into company_pending_subdivisions (id, company_id, name, name_key)
   values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-00000000000a', '[Dự án A]', '[du an a]');
+-- Row DT-11 (migration 070): A linked its project to the shared catalog.
+insert into catalog_nodes (slug, node_type, name) values ('khu-cach-ly', 'project', '[Khu cách ly]');
+update company_pending_subdivisions set subdivision_key = 'khu-cach-ly', matched_at = now();
 insert into company_pending_units (id, company_id, raw_code) values
   ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-00000000000a', 'A-01'),
   ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-00000000000b', 'B-01');
@@ -1038,6 +1047,15 @@ begin
     'update company_pending_units set pending_subdivision_id = ''00000000-0000-4000-8000-0000000000d1''',
     'foreign key');
   perform pg_temp.phai_loi('du-an-cho-theo-san', 'update company_pending_subdivisions set name = ''X''', 'permission denied');
+  -- Row DT-11: B's admin may link and take back in B, and reaches neither A's link nor A's project from a unit of B.
+  update company_pending_subdivisions set subdivision_key = null, matched_at = null, unlinked_at = now();
+  get diagnostics dong = row_count;
+  if dong <> 0 then
+    raise exception 'HỎNG du-an-cho-theo-san: sàn B gỡ % chỗ nối của A', dong;
+  end if;
+  perform pg_temp.phai_loi('du-an-cho-theo-san',
+    'update company_pending_units set subdivision_key = ''khu-cach-ly'', via_pending_subdivision_id = ''00000000-0000-4000-8000-0000000000d1''',
+    'foreign key');
   perform pg_temp.phai_loi('du-an-cho-theo-san', 'delete from company_pending_subdivisions', 'permission denied');
   perform set_config('app.company_id', '', true);
   select count(*) into dong from company_pending_subdivisions;
@@ -1056,6 +1074,22 @@ begin
   get diagnostics dong = row_count;
   if dong <> 1 then
     raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A nối % căn', dong;
+  end if;
+  select count(*) into dong from company_pending_subdivisions where subdivision_key = 'khu-cach-ly' and unlinked_at is null;
+  if dong <> 1 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — sàn A còn % chỗ nối nguyên', dong;
+  end if;
+  update company_pending_units set pending_subdivision_id = null, subdivision_key = 'khu-cach-ly',
+         via_pending_subdivision_id = '00000000-0000-4000-8000-0000000000d1';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A cho % căn đến qua chỗ nối', dong;
+  end if;
+  update company_pending_subdivisions set subdivision_key = null, matched_at = null, unlinked_at = now()
+   where id = '00000000-0000-4000-8000-0000000000d1';
+  get diagnostics dong = row_count;
+  if dong <> 1 then
+    raise exception 'HỎNG du-an-cho-theo-san: đối chứng — quản trị sàn A gỡ % chỗ nối', dong;
   end if;
   raise notice 'ok du-an-cho-theo-san';
 end $$;

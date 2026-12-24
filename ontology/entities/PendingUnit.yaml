@@ -16,6 +16,7 @@ properties:
   projectSource: { type: enum, values: [Typed, File, Supplemented], display: none }
   complexName: { type: string, max: 200, display: text, reso: ComplexName }
   complexSource: { type: enum, values: [Typed, File, Supplemented], display: none }
+  viaPendingSubdivisionId: { type: ref, target: PendingSubdivision, display: none }
   unitKey: { type: ref, target: Unit, display: none }
   matchedAt: { type: datetime, display: datetime }
   createdAt: { type: datetime, required: true, display: none }
@@ -27,7 +28,8 @@ rules:
       Matching looks the typed code up in the catalog; exactly one unit found sets the unit key, none or several leave
       it pending. The unit key always points to a unit the catalog has. A low-rise code (row-number, no floor) matches
       only inside the pending unit's project (`subdivisionKey`); a pending unit without a project never matches a
-      low-rise unit. A matched unit is never re-pointed. Matching runs when a person presses «Khớp với danh mục», when a
+      low-rise unit. A matched unit is never re-pointed, with one exception: taking back the link it came through
+      (`viaPendingSubdivisionId`) makes it wait again. Matching runs when a person presses «Khớp với danh mục», when a
       project is assigned, when an import makes the unit, gives it its project or brings its code again, and after a
       catalog load. One pass of matching weighs only the units it has in hand. Of those with an open listing of their
       own that find one catalog unit it matches at most one: the one the company had first, and in an import, of units

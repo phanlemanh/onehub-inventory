@@ -19,6 +19,7 @@ describe("doc-phan", () => {
     ["fields", { part: "fields" }, "fields"],
     ["aliases", { part: "aliases" }, "aliases"],
     ["pending-units", { part: "pending-units" }, "pending-units"],
+    ["pending-projects", { part: "pending-projects" }, "pending-projects"],
     ["templates", { part: "templates" }, "templates"],
     ["fee-schedule", { part: "fee-schedule" }, "fee-schedule"],
     ["absent", {}, "labels"],
@@ -28,7 +29,7 @@ describe("doc-phan", () => {
   it.each(CASES)("doc-phan: %s", (name, query, part) => {
     expect(layerPartFrom(query), `doc-phan: ${name}`).toBe(part);
   });
-  it("doc-phan: nine cases", () => expect(CASES).toHaveLength(9));
+  it("doc-phan: ten cases", () => expect(CASES).toHaveLength(10));
   it("doc-phan: a repeated ?part= keeps its first value", () => {
     expect(layerPartFrom({ part: ["templates", "fields"] })).toBe("templates");
   });
@@ -44,6 +45,7 @@ describe("cot-hai", () => {
     ["/settings/fields", "fields"],
     ["/settings/aliases", "aliases"],
     ["/settings/pending-units", "pending-units"],
+    ["/settings/pending-projects", "pending-projects"],
     ["/settings/templates", "templates"],
     ["/settings/fee-schedule", "fee-schedule"],
   ] as const;
@@ -64,9 +66,9 @@ describe("cot-hai", () => {
     );
     expect(parts.map((i) => i.action)).toEqual(WRITTEN.map(() => "readCompanyLayer"));
   });
-  // VP10-4 (AC-2): the import screen sits right above the import templates, gated by its own action; the six parts keep
+  // VP10-4 (AC-2): the import screen sits right above the import templates, gated by its own action; the seven parts keep
   // their order around it.
-  it("cot-hai: six parts, in order, each at its address and titled by the label table, and the import screen above templates", () => {
+  it("cot-hai: seven parts, in order, each at its address and titled by the label table, and the import screen above templates", () => {
     const parts = items.filter(
       (i) =>
         ![
@@ -78,7 +80,7 @@ describe("cot-hai", () => {
           "/settings/zalo",
         ].includes(i.href),
     );
-    expect(parts).toHaveLength(6);
+    expect(parts).toHaveLength(7);
     expect(parts.map((i) => i.href)).toEqual(WRITTEN.map(([href]) => href));
     expect(parts.map((i) => i.title)).toEqual(WRITTEN.map(([, part]) => label(PART_TITLE[part])));
     expect(items.map((i) => i.href)).toEqual([
@@ -91,11 +93,12 @@ describe("cot-hai", () => {
       "/settings/fields",
       "/settings/aliases",
       "/settings/pending-units",
+      "/settings/pending-projects",
       "/nhap-tep",
       "/settings/templates",
       "/settings/fee-schedule",
     ]);
-    expect(items[9]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
+    expect(items[10]).toMatchObject({ title: label("ImportScreen"), action: "importListings" });
   });
   it("cot-hai: the address helper agrees with the written list", () => {
     for (const [href, part] of WRITTEN) expect(settingsPartHref(part)).toBe(href);

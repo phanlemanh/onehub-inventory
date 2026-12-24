@@ -1,0 +1,9 @@
+case: E4-dao-nhan
+broken: the two labels of a place change sides
+files: src/modules/listings/unit-place.ts
+measured: 02cc27ef729f70681ce9cc674162c2049d7d44f3d123bda93507dba3e406f4ac
+command: npx vitest run --coverage.enabled=false tests/them-can-theo-vi-tri.test.tsx -t AC-2 · AC-3 · the place line
+exit: 1
+pinned: wrong place badge
+said: AssertionError: wrong place badge: catalog apartment: expected 'Căn chờ khớp' to be 'Trong danh mục' // Object.is equality
+result: red as pinned

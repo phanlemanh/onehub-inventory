@@ -381,11 +381,21 @@ export function compareColumns(
   ].sort();
 }
 
-const MAP: Array<{ table: string; entities: string[]; system: string[] }> = [
+/** Row DT-11: what the source of a project says of it stands in a table of its own, one row for each source. */
+const OF_SOURCE = ["source_id", "ward", "builder_name", "building_count", "missing_at"];
+
+const MAP: Array<{ table: string; entities: string[]; system: string[]; not?: string[] }> = [
   {
     table: "catalog_nodes",
     entities: ["Subdivision", "Complex"],
     system: ["node_type", "parent_type", "project_slug"],
+    not: OF_SOURCE,
+  },
+  {
+    table: "catalog_project_sources",
+    entities: ["Subdivision"],
+    system: ["source", "subdivision_key", "first_seen_at", "last_seen_at"],
+    not: ["slug"],
   },
   { table: "catalog_buildings", entities: ["Building"], system: ["subdivision_type"] },
   { table: "catalog_stacks", entities: ["Stack"], system: [] },
@@ -410,7 +420,7 @@ describe("E13 cot-khop-ontology", () => {
         ...compareColumns(
           m.table,
           await columnsOf(m.table),
-          m.entities.flatMap((e) => ontologyColumns(e)),
+          m.entities.flatMap((e) => ontologyColumns(e)).filter((p) => !m.not?.includes(p)),
           m.system,
         ),
       );

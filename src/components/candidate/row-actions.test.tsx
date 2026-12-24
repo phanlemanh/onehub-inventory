@@ -16,7 +16,14 @@ import {
   type PermissionAction,
 } from "./action-permission";
 import { typedColumn } from "./column-kind";
-import { DataRegion, type GridRow } from "./data-region";
+import {
+  columnRoomCh,
+  DataRegion,
+  frozenFirstColumnCapCh,
+  minimumGridCh,
+  rowActionsCh,
+  type GridRow,
+} from "./data-region";
 import { RecordActions, RowActions, type RecordAction } from "./row-actions";
 
 afterEach(() => cleanup());
@@ -290,6 +297,63 @@ describe("khe-thao-tac-dong", () => {
     expect(
       document.querySelector('[data-row-actions-for="b"] [data-slot="row-actions"]'),
     ).toBeNull();
+  });
+
+  // Row DT-11, luật «…» 2 of design/behaviors.md: a place with one or two ordinary actions shows them as buttons.
+  it("a grid that names its one or two actions shows each row's as a button, by the same permission", () => {
+    const pressed = vi.fn();
+    render(
+      <ActionPermissionProvider permitted={ownOnly}>
+        <DataRegion
+          title="Vùng"
+          columns={[typedColumn({ field: "Listing.unitNumber", header: "Mã" })]}
+          rows={rows}
+          rowActions={(row) => ({
+            actions: [
+              { action: "updateListing", label: "Nối thử", onSelect: () => pressed(row.id) },
+            ],
+            mine: row.id === "a",
+          })}
+          directActions={["Nối thử", "Gỡ thử"]}
+        />
+      </ActionPermissionProvider>,
+    );
+    const button = document.querySelector<HTMLElement>('[data-row-actions-for="a"] button')!;
+    expect(button.textContent).toBe("Nối thử");
+    expect(button.getAttribute("aria-label")).toBe("Nối thử S1.01-0101");
+    expect(button.getAttribute("aria-haspopup")).toBeNull();
+    fireEvent.click(button);
+    expect(pressed.mock.calls).toEqual([["a"]]);
+    expect(document.querySelector('[data-row-actions-for="b"] button')).toBeNull();
+  });
+
+  it("a named button's column is as wide as the longest words, with room for the padding and no more", () => {
+    expect(rowActionsCh(["Nối thử", "Gỡ"])).toBe(12);
+  });
+
+  it("a grid that names none measures and draws its «…» as before", () => {
+    expect(rowActionsCh()).toBe(6);
+    // The four sums at the numbers of 1440 and 360, worked out by hand with the «…» at 6 ch.
+    expect(columnRoomCh(120, 8, 8, 4, true)).toBe(109);
+    expect(columnRoomCh(120, 8, 8, 4, false)).toBe(115);
+    expect(minimumGridCh(4, 80, true)).toBe(91);
+    expect(frozenFirstColumnCapCh(40, 4, 9)).toBe(18);
+    render(
+      <ActionPermissionProvider permitted={ownOnly}>
+        <DataRegion
+          title="Vùng"
+          columns={[typedColumn({ field: "Listing.unitNumber", header: "Mã" })]}
+          rows={rows}
+          rowActions={(row) => ({
+            actions: [{ action: "updateListing", label: "Nối thử", onSelect: () => {} }],
+            mine: row.id === "a",
+          })}
+        />
+      </ActionPermissionProvider>,
+    );
+    const button = document.querySelector<HTMLElement>('[data-row-actions-for="a"] button')!;
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.textContent).toBe("");
   });
 
   it("without rowActions the grid has no actions column", () => {
