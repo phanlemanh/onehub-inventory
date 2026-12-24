@@ -65,4 +65,6 @@ modules:
     owns: [MessagingChannel]
     # Row ZL-1 (decision 0093): the doors ask identity for the permission door, withCompany and the names of members. The
     # process that holds the Zalo connection lives outside the app, in services/zalo.
-    depends_on: [identity]
+    # Row ZL-6 (decision 0107): a reply of the owner is read for the units of listings, and masked by the one redaction
+    # rule, which imports owns.
+    depends_on: [identity, listings, imports]
