@@ -188,6 +188,7 @@ describe("only the task table sends a Zalo message", () => {
     expect(files.size).toBeGreaterThan(300);
     expect(files.get(ADAPTER)).toContain('from "zca-js"');
     expect(files.get(ADAPTER)!.split(".sendMessage(")).toHaveLength(2);
+    expect(files.get(TASK_TABLE)!.split(".sendText(")).toHaveLength(2);
     expect(breaks(files)).toEqual([]);
     const loadsTheCheck = [...files].filter(([, text]) => /from ["'][^"']*\/surface/.test(text));
     expect(loadsTheCheck).toEqual([]);
@@ -237,8 +238,8 @@ describe("only the task table sends a Zalo message", () => {
     [
       "a second send of the task table",
       TASK_TABLE,
-      'connection.sendText("x", "y"); connection.sendText("x", "y");',
-      `${TASK_TABLE}:${(files.get(TASK_TABLE) ?? "").split("\n").length} sends a message`,
+      'connection.sendText("x", "y");',
+      `${TASK_TABLE}:${files.get(TASK_TABLE)?.split("\n").length} sends a message`,
     ],
     [
       "a picture host in another file",
