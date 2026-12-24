@@ -1,4 +1,4 @@
-# Giao thức chung giữa sản phẩm và dịch vụ Zalo (bản 3.1)
+# Giao thức chung giữa sản phẩm và dịch vụ Zalo (bản 3.2)
 
 Chủ của phần này: hàng ZL-2. Người dùng thứ nhất ngoài ZL-2: hàng ZL-4. Bản này mở rộng quyết định 0093, không thay nó.
 Trạng thái: đã chốt giữa hai hàng để thiết kế; chưa có mã. Quyền mới của hai hàm đặc quyền còn chờ lời chủ kho ở Cổng Phạm vi của ZL-2.
@@ -184,7 +184,9 @@ không treo. Thêm một loại việc về sau không cần đổi `accepts`.
 | Mời kết bạn              | `placeTask({ kind: "ask-friend", contactId, greeting, requestId })`; máy chủ tự lấy mã người dùng từ cuộc đang gắn của tài khoản đang nối. ZL-4 thêm hàm `askFriend` ở `services/zalo/src/zalo-adapter.ts` và một dòng ở bảng việc của dịch vụ; mã 225, 222 đổi thành `now: "friend"` |
 | Kết cục cho người khác đọc | `readOutcome(taskId)`: đang đi, xong, không đi, chưa rõ; giờ; `now`. Không kèm đầu vào, tên, ảnh. Cho người được xem số của liên hệ ấy |
 | Hôm nay còn lượt không   | `dayHasRoom(kind)` ở `messaging/server`, `kind` là `"find-user"` hay `"ask-friend"`: trả còn hay hết, của sàn người gọi. Chỉ đọc: không đặt việc, không trừ lượt, không kèm con số. Đây là lời báo sớm cho màn; `placeTask` vẫn là chỗ chặn cuối |
-| Sàn đã nối Zalo chưa     | `channelState()`: «đang nối», «mất kết nối từ …», «không nối». Không kèm tên tài khoản, người nối, lý do, ảnh mã |
+| Sàn đã nối Zalo chưa     | `channelState()`: «đang nối», «mất kết nối từ …», «hết phiên», «không nối» (chưa nối hay đã ngắt). Hai trạng thái sau kèm tên Quản trị sàn để người dùng biết nhờ ai. Không kèm tên tài khoản, người nối, email, ảnh mã |
+| Mở một cuộc trong Hộp thư | Địa chỉ theo mã liên hệ, không theo số hay tên. Liên hệ có nhiều cuộc thì mở cuộc mới nhất. Người không đọc được thì thấy như không có cuộc nào, không có câu nào nói cuộc ấy tồn tại. Cửa hỏi trước «có đọc được cuộc nào không» là của ZL-5, cùng nút «Mở Hộp thư» ở hồ sơ |
+| Chỗ «Kết bạn» trong Hộp thư | ZL-4 dựng sau khi ZL-2 vào bản chính. Khối «người Zalo» chạy ở dáng không ảnh: chữ đầu tên và tên trong danh bạ |
 | Dấu «đã mời» của sàn     | Bảng riêng của ZL-4 (ai mời, lúc nào, `account`), không nằm ở `messaging_tasks`                    |
 | Cửa, quyền, màn          | Của ZL-4. Quyền xem số chủ nhà vẫn kiểm bằng `app.contact_phones` trước khi đặt việc               |
 
@@ -200,6 +202,10 @@ không treo. Thêm một loại việc về sau không cần đổi `accepts`.
 Đọc từ mã thư viện `zca-js` 2.4.0, chưa đối chứng: mã người dùng có đổi theo tài khoản hay không; `read-profile` trả số trong
 trường hợp nào; `find-user` trả gì khi số không có Zalo hay chặn tìm (mã 216 không bị coi là lỗi); xin lại tin cũ khi nối lại;
 nhắn người chưa là bạn. Thiết kế chọn nhánh an toàn cho từng điều; lần thử với Zalo thật của ZL-2 trả lời cả năm.
+
+## Đổi so với bản 3.1
+
+- Chỉ ở phía sản phẩm, dịch vụ không đổi: `channelState()` tách «hết phiên» và kèm tên Quản trị sàn; địa chỉ mở cuộc theo mã liên hệ; chỗ «Kết bạn» trong Hộp thư (mục 9). ZL-4 xin ngày 24/12.
 
 ## Đổi so với bản 3
 
