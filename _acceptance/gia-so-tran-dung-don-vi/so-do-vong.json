@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "gia-so-tran-dung-don-vi",
-  "ghi_luc": "2026-12-24T16:42:36Z",
-  "vong_cham": 3,
+  "ghi_luc": "2026-12-24T22:28:26Z",
+  "vong_cham": 4,
   "luot": [
     {
       "vong": 1,
@@ -17,6 +17,11 @@
     {
       "vong": 3,
       "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    },
+    {
+      "vong": 4,
+      "verdict": "PASS",
       "tang": []
     }
   ],

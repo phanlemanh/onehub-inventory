@@ -1,21 +1,19 @@
 ---
 schema_version: 2
 feature_slug: gia-so-tran-dung-don-vi
-verdict: PENDING-JUDGMENT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 62611f5aa8af6b460b871a8427aaeba77710d7ac
+verified_commit: e8ce4dd1b31d1d3a970c9f717c58d0fec11604a6
 human_signoff:
 ---
 
 # Evidence Report: gia-so-tran-dung-don-vi
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
-
-còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -36,158 +34,142 @@ còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ## Evidence
 
 - eval: E1
-  run_id: minted-gia-so-tran-dung-don-vi-E1-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E1b
-  run_id: minted-gia-so-tran-dung-don-vi-E1b-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1b-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E1.
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E1c
-  run_id: minted-gia-so-tran-dung-don-vi-E1c-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1c-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E1.
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E1d
-  run_id: minted-gia-so-tran-dung-don-vi-E1d-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1d-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E1.
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E1e
-  run_id: minted-gia-so-tran-dung-don-vi-E1e-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1e-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E1.
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E1f
-  run_id: minted-gia-so-tran-dung-don-vi-E1f-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E1f-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E1.
-    Duration  4.68s (tests 90%, import 6%, transform 4%)
+    Duration  5.36s (tests 88%, transform 7%, import 5%)
     __EXIT=0
 
 - eval: E2
-  run_id: minted-gia-so-tran-dung-don-vi-E2-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E2-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
-    may-phu-xuat-xu: Mini M6 phu
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E3
-  run_id: minted-gia-so-tran-dung-don-vi-E3-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E3-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.script.check
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     make check
-    may-phu-xuat-xu: Mini M6 phu
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E4
-  run_id: minted-gia-so-tran-dung-don-vi-E4-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E4-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
-    may-phu-xuat-xu: Mini M6 phu
+    may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E5
-  run_id: minted-gia-so-tran-dung-don-vi-E5-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E5-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
-    Duration  3.29s (tests 44%, import 28%, transform 14%, environment 14%)
+    Duration  4.20s (tests 33%, import 27%, transform 22%, environment 17%)
     __EXIT=0
 
 - eval: E5b
-  run_id: minted-gia-so-tran-dung-don-vi-E5b-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E5b-r4
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   output: |
     Cùng lần chạy với E5.
-    Duration  3.29s (tests 44%, import 28%, transform 14%, environment 14%)
+    Duration  4.20s (tests 33%, import 27%, transform 22%, environment 17%)
     __EXIT=0
 
 - eval: E6
-  run_id: minted-gia-so-tran-dung-don-vi-E6-r3
+  run_id: minted-gia-so-tran-dung-don-vi-E6-r4
   exit_code: 0
   baseline: n-a
   verifier: config:executors.design.ui_check
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
   screenshot: evidence/E6-step1.png
   observed: |
-    Đã mở bằng Read cả hai ảnh trong evidence/ (e6-1, e6-2) và hai frame chụp lại tại HEAD 62611f5aa.
+    Đã mở bằng Read hai ảnh đã commit (evidence/e6-1-xem-truoc-1440.png, e6-2-xem-truoc-768.png) và hai frame chụp lại tại HEAD e8ce4dd1b. Nhìn bằng mắt, nội dung hai bộ giống nhau.
 
-    E6-step1.png (khổ 1440):
-    - Bước «4 Xem trước», tệp gia-nghin-dong.csv 60 dòng. Các thẻ đếm: Giữ nguyên 60, Máy sửa 59, Cần người 61, Chặn 0.
-    - Trên bảng có đủ một dòng: «Máy đã nhân 1.000 cho 57 ô giá, từ 4,107 tỷ tới 19,999 tỷ. Sai thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số».»
-    - LK1-1 hiện «4.650.000», dưới là «nhân 1.000: 4,65 tỷ», chữ đậm màu.
-    - LK1-3 hiện «650.000», dưới là «đọc là 650 triệu», chữ xám nhạt.
-    - LK1-4 «liên hệ» có nền cam nhạt, không có dòng phụ.
-    - LK1-5 «4,9 tỷ» không có dòng phụ, không nền.
-    - LK1-2 và LK1-6 đến LK1-11 có dòng «nhân 1.000: ...». Dòng LK1-11 nằm ở mép dưới khung nhìn (cuộn dọc).
+    E6-step1.png (khổ 1440): bước «Xem trước», tệp gia-nghin-dong.csv 60 dòng. Bốn ô đếm: Giữ nguyên 60, Máy sửa 59, Cần người 61, Chặn 0. Dòng tổng: «Máy đã nhân 1.000 cho 57 ô giá, từ 4,107 tỷ tới 19,999 tỷ. Sai thì quay lại «Chọn tệp», đổi Đơn vị giá thành «Đồng, viết đủ số».» LK1-1 ghi 4.650.000, dòng dưới «nhân 1.000: 4,65 tỷ» chữ đậm màu sẫm. LK1-3 ghi 650.000, dòng dưới «đọc là 650 triệu» chữ xám nhạt. LK1-5 «4,9 tỷ» không có dòng phụ. LK1-4 «liên hệ» có nền tô màu cam nhạt, không có dòng phụ. Không ô giá nào đã vẽ trọn bị cắt ngang; hàng cuối (LK1-11) bị mép dưới màn hình cắt do phải cuộn dọc.
 
-    E6-step2.png (khổ 768):
-    - Cùng nội dung. Dòng tổng xuống thành hai dòng, đủ chữ.
-    - Bảng gồm Bỏ dòng, Căn, Giá (nghìn đồng), Diện tích, nằm trọn trong thẻ; không thấy trang bị đẩy rộng.
-    - Mọi ô giá và dòng phụ hiện đủ chữ, gồm «nhân 1.000: 12,345 tỷ» và «nhân 1.000: 18,875 tỷ».
-    - LK1-1 đến LK1-5 như ở 1440. Dòng LK1-13 chỉ bị mép dưới khung nhìn chia, không phải ô bị cắt chữ.
+    E6-step2.png (khổ 768): cùng nội dung, dòng tổng xuống hai hàng và đọc đủ. Cột «Giá (nghìn đồng)» và «Diện tích» nằm trọn trong khung. Khung có lề phải, không thấy trang bị đẩy rộng. LK1-1 đến LK1-12 đọc trọn; dòng phụ của LK1-13 bị mép dưới màn hình cắt (cuộn dọc, không phải ô bị cắt bề ngang).
 
-    Trả lời năm câu:
-    1. Có: đọc được số ô (57), khoảng giá (4,107 tỷ tới 19,999 tỷ) và cách sửa.
-    2. Có: 4.650.000 thành 4,65 tỷ.
-    3. Có: ô đã nhân khác ô đọc thường cả khi không phân biệt màu, vì tiền tố «nhân 1.000:» khác «đọc là» và nét đậm hơn.
-    4. Có: ô «Cần người» (liên hệ) có nền tô và không có dòng phụ, khác hai loại kia. Khi bỏ màu, dấu hiệu còn lại là thiếu dòng phụ.
-    5. Không: ở 768 không chữ nào của ô giá hay dòng tổng bị cắt, trang không bị đẩy rộng.
+    Trả lời năm câu: (1) Có: số ô, khoảng giá và cách sửa đều nằm ở dòng tổng. (2) Có: LK1-1. (3) Có: ô đã nhân mang chữ «nhân 1.000:», ô đọc thường ghi «đọc là» hoặc không có dòng phụ, nên phân biệt được không cần màu. (4) Có: ô «liên hệ» có nền tô và không có dòng quy đổi. Nền này cùng màu với ô «Cần người» ở cột Căn. (5) Không: không chữ nào của ô giá hay dòng tổng bị cắt bề ngang, trang không bị đẩy rộng. Khớp Expected.
   network_observed: n-a (driver)
   output: |
-    - E6-step1.png
-    - E6-step2.png
-    - E6-capture.log
+    Frame đã lưu trong .acceptance-runs/gia-so-tran-dung-don-vi/s4-ui/20261224215412/: E6-step1.png, E6-step2.png; log chụp: E6-capture.log.
+    Lần chạy đầu trong bản sao không qua («did not expect test.describe()»): node_modules của worktree chứa link node_modules/node_modules trỏ về chính nó, nên bản sao nạp hai bản Playwright. Người chấm chỉ gỡ link trong bản sao; link ở worktree gốc còn nguyên.
+    Một lệnh xoá của người chấm bị từ chối quyền; phần xoá đó được bỏ, không làm bằng cách khác.
 
 - eval: E7
   run_id: minted-gia-so-tran-dung-don-vi-E7-r1
@@ -201,14 +183,14 @@ còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ### Lệnh suite (hồi quy)
 
 - cmd: npm run build
-  run_id: minted-gia-so-tran-dung-don-vi-SUITE-build-r3
+  run_id: minted-gia-so-tran-dung-don-vi-SUITE-build-r4
   exit_code: 0
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-gia-so-tran-dung-don-vi-SUITE-DATABASE_URL_make_e2e-r3
+  run_id: minted-gia-so-tran-dung-don-vi-SUITE-DATABASE_URL_make_e2e-r4
   exit_code: 0
-  verified_at: 2026-12-24T16:07:16Z
+  verified_at: 2026-12-24T21:54:12Z
 
 ## Known limits
 
@@ -234,4 +216,5 @@ none — every multi-run eval is uniform
 
 Round 1: mọi eval máy đạt; verdict PENDING-JUDGMENT; lượt soát có một phát hiện trong hợp đồng (AC-7) mà các eval không đo tới, và năm phát hiện ngoài hợp đồng.
 Round 2: mọi eval đạt trên ba41e5a59 (E7 mang sang từ vòng 1); verdict PENDING-JUDGMENT; lượt soát còn một phát hiện mức thấp trong hợp đồng (AC-7) và hai phát hiện mới ngoài hợp đồng.
-Round 3: mọi eval đạt trên 62611f5aa (E7 mang sang từ vòng 1); verdict PENDING-JUDGMENT; lượt soát còn một phát hiện mức thấp trong hợp đồng (AC-2, làm tròn trước khi nhân 1.000) và hai phát hiện mới ngoài hợp đồng. Đây là vòng thứ ba, người quyết ở Cổng Bằng chứng; đọc review-findings.md trước khi ký.
+Round 3: mọi eval đạt trên 62611f5aa (E7 mang sang từ vòng 1); verdict PENDING-JUDGMENT; lượt soát còn một phát hiện mức thấp trong hợp đồng (AC-2, làm tròn trước khi nhân 1.000) và hai phát hiện mới ngoài hợp đồng.
+Round 4: chủ sản phẩm chọn «Lối ra»: sửa rồi chấm vòng 4. Mọi eval đạt trên e8ce4dd1b (E7 mang sang từ vòng 1); verdict PASS; lượt soát này không có phát hiện mới. Chín mục ngoài hợp đồng từ các vòng trước vẫn còn mở; đọc review-findings.md trước khi ký.

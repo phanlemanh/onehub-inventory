@@ -1,22 +1,19 @@
-# Review findings: gia-so-tran-dung-don-vi (round 3)
+# Review findings: gia-so-tran-dung-don-vi (round 4)
 
 ## Trong hợp đồng
-
-- **Ô số trần có phần lẻ ở cột nghìn đồng bị làm tròn TRƯỚC khi nhân 1.000, nên giá ghi lệch tới 500 đồng mà không hỏi** — `src/modules/imports/cell-readers.ts:238` · low · AC: AC-2
-  `readDoubted` lấy `full = bareInFull(raw)`, tức `readPrice(raw).value`. `readPrice` (src/modules/listings/edit-rules.ts) đã `Math.round` về đồng nguyên, rồi dòng 238 mới trả `full * 1000`. Phần lẻ của nghìn đồng vì thế mất trước phép nhân.  Đã chạy qua đường thật (matchColumns, aboutOf, markTable) ở HEAD, cột «Giá (nghìn đồng)»: - `4567890,5` và `4567890.5` ra 4567891000, đúng phải là 4567890500. - `1234567,4` ra 1234567000, đúng phải là 1234567400. - `100000000,4` ra 100000000000 (`price-thousand`), dù nhân ra 100.000.000.400, quá trần 100 tỷ của AC-2, nên đúng ra phải hỏi.  Cả ba ô có mark `fixed`, why `price-thousand`, không ô nào bị hỏi. Xem trước hiện ba số lẻ của tỷ nên không lộ phần lệch. Trái AC-2 («số trần nhân 1.000 ra … thì ô đọc thành giá ấy»).  Hậu quả nhẹ: lệch tối đa 500 đồng mỗi giá, và chỉ ở ô có phần lẻ (thường do công thức Excel). Hướng sửa: nhân trên số chưa làm tròn rồi mới `Math.round`, và xét ngưỡng 100 triệu trên số chưa làm tròn.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Luật ontology `price-unit-doubted-asks` nói sai khi người nạp chọn «Triệu đồng mỗi m²», và khi chọn «Đồng» với số dưới một triệu**
+- **Luật ontology `price-unit-doubted-asks` nói sai khi người nạp chọn «Triệu đồng mỗi m²», và khi chọn «Đồng» với số dưới một triệu (r3 · tệp đã đổi)**
   Người dùng thấy gì: Người nạp tệp không gặp gì khác: giá vẫn được đọc hoặc hỏi đúng. Chỉ người sửa phần mềm sau này đọc mô tả quy tắc có thể hiểu sai lúc nào máy còn hỏi một số trần.
   Căn cứ: Không giá nào bị ghi sai hay mất dữ liệu, chỉ là câu mô tả chưa khớp và sửa sau rất rẻ.
   file: `ontology/entities/ImportRun.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 3 (assert có mặt thay cho quan hệ): ma trận cột nguyên của E2 chỉ kiểm ô ĐƯỢC PHÉP đổi và đếm số ô đổi, không so giá mới, nên giá chốt nhân sai hệ số vẫn xanh**
+- **Hình dạng 3 (assert có mặt thay cho quan hệ): ma trận cột nguyên của E2 chỉ kiểm ô ĐƯỢC PHÉP đổi và đếm số ô đổi, không so giá mới, nên giá chốt nhân sai hệ số vẫn xanh (r3)**
   Người dùng thấy gì: Hiện người dùng không gặp lỗi nào. Nhưng nếu sau này phần nhân 1.000 cho cột giá chốt bị sửa sai, bộ kiểm tra tự động có thể không báo và giá chốt sai được lưu mà không ai hay.
   Căn cứ: Đây là lỗ hổng kiểm tra chứ chưa có giá nào sai; nếu về sau sai thì người dùng khó tự phát hiện, nên cần ghi lại để bổ sung, và bổ sung sau thì rẻ.
   file: `tests/support/doc-gia.ts`
@@ -30,7 +27,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): ma trận cột nguyên của E2 chỉ quét cột giá chào, bỏ hẳn cột giá chốt và tệp hai cột giá, nên lỗi của vòng 1 dựng lại ở giá chốt mà mọi bài vẫn xanh (r2 · tệp đã đổi)**
+- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): ma trận cột nguyên của E2 chỉ quét cột giá chào, bỏ hẳn cột giá chốt và tệp hai cột giá, nên lỗi của vòng 1 dựng lại ở giá chốt mà mọi bài vẫn xanh (r2)**
   Người dùng thấy gì: Hiện người nạp chưa gặp gì. Nhưng nếu về sau cột giá chốt bị đổi sai, ví dụ một giá lệch xa được ghi mà không hỏi, thì các bài kiểm tự động sẽ không báo.
   Căn cứ: Đây là lỗ hổng trong việc tự kiểm chứ chưa phải lỗi của sản phẩm, không mất hay lộ dữ liệu; rủi ro chỉ đến ở lần sửa sau, và bổ sung bài kiểm lúc đó không đắt.
   file: `tests/support/doc-gia.ts`
