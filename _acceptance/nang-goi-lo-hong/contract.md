@@ -5,7 +5,7 @@ slug: nang-goi-lo-hong
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [ci]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-24
 ---
