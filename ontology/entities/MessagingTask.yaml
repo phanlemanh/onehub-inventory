@@ -8,8 +8,12 @@ reso: none (our own)
 properties:
   id: { type: uuid, required: true, unique: true, display: none }
   companyId: { type: ref, target: Company, required: true, display: none }
-  channelId: { type: ref, target: MessagingChannel, required: true, display: none }
-  account: { type: string, required: true, display: none }
+  channelId:
+    type: ref
+    target: MessagingChannel
+    display: none
+    description: Empty, like the account, only on a task that ended as it was placed, in a brokerage that never connected.
+  account: { type: string, display: none }
   kind:
     {
       type: enum,
@@ -22,6 +26,12 @@ properties:
   contactId: { type: ref, target: Contact, display: none }
   phone: { type: string, pii: true, display: none }
   zaloUser: { type: string, pii: true, display: none }
+  card:
+    type: boolean
+    default: false
+    display: none
+    description: The lookup asked for the name and the picture as well, to show them once.
+  greeting: { type: string, pii: true, display: none }
   entryId: { type: ref, target: ConversationEntry, display: none }
   state:
     {
@@ -31,9 +41,16 @@ properties:
       display: none,
     }
   why: { type: string, display: none }
+  code: { type: integer, display: none, description: The number Zalo gave with a refusal. }
+  run: { type: uuid, display: none, description: The run of the service the task was granted to. }
   placedAt: { type: datetime, required: true, display: none }
   grantedAt: { type: datetime, display: none }
   endedAt: { type: datetime, display: none }
+  found: { type: boolean, display: none }
+  foundName: { type: string, pii: true, display: none }
+  foundAvatar: { type: string, pii: true, display: none }
+  relation: { type: enum, values: [friend, asked, asked-us, none, unknown], display: none }
+  nowState: { type: enum, values: [asked, friend], display: none }
 
 rules:
   - id: at-most-once
@@ -54,6 +71,11 @@ rules:
     implemented_in: db/migrations/072_hop_thu_zalo.sql
   - id: a-number-does-not-stay
     description: The number of a lookup can be read by no one 15 minutes after the task ended, and is then removed.
+    implemented_in: db/migrations/072_hop_thu_zalo.sql
+  - id: a-found-name-does-not-stay
+    description: >-
+      The name and the picture a lookup found, and the greeting of a friend request, can be read by no one 2 minutes
+      after the task ended, and are then removed.
     implemented_in: db/migrations/072_hop_thu_zalo.sql
 
 code:

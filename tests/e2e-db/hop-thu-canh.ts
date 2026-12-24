@@ -284,7 +284,8 @@ export const SCENES = {
         "held line of another company",
       ).toBe(false);
       for (const p of [page, theirs]) {
-        const { text } = await door(p, "GET", "/inbox");
+        const { status, text } = await door(p, "GET", "/inbox");
+        expect(status).toBe(200);
         const drawn = await p.locator("body").innerText();
         for (const s of [first, second])
           for (const hidden of [s.text, s.user, s.phone]) {
@@ -344,12 +345,19 @@ export const SCENES = {
       const theirs = await another(browser, page, w.E.email);
       await openInbox(theirs);
 
-      // A unit someone else keeps leads to nobody, by its code or by a call.
-      await search(page).fill(hers.code);
-      await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
-      await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
-      const call = { requestId: randomUUID(), contactId: hers.contactId, phone: 0 };
-      expect((await door(page, "POST", "/find", call)).status).toBe(403);
+      // A unit someone else keeps leads to nobody, by its code or by a call. A list agent cannot read its owner at all; one
+      // who also leads a team reads every owner of the company, and the inbox still holds only the units they keep.
+      for (const lead of [false, true]) {
+        await w.leads(w.D, lead);
+        await openInbox(page);
+        await search(page).fill(hers.code);
+        await shows(page, "Không có cuộc nào khớp", "owner of another keeper found");
+        await expect(button(page, "Tìm trên Zalo")).toHaveCount(0);
+        const call = { requestId: randomUUID(), contactId: hers.contactId, phone: 0 };
+        expect((await door(page, "POST", "/find", call)).status).toBe(403);
+      }
+      await w.leads(w.D, false);
+      await openInbox(page);
       expect(w.calls("find-user"), "a lookup for someone else's owner").toHaveLength(0);
 
       await find(page, "SA5 12.08");
@@ -386,7 +394,9 @@ export const SCENES = {
         "Người này đang gắn với một liên hệ khác của sàn. Nhờ Trưởng nhóm gộp hai liên hệ.",
         "attached",
       );
-      expect((await door(page, "GET", "/inbox")).text).not.toContain("chuoi-gui-cho-e");
+      const mine = await door(page, "GET", "/inbox");
+      expect(mine.status).toBe(200);
+      expect(mine.text).not.toContain("chuoi-gui-cho-e");
       expect((await door(theirs, "GET", "/inbox")).text).toContain("chuoi-gui-cho-e");
 
       // Nobody takes the task: the service is not there.
@@ -1027,15 +1037,27 @@ export const SCENES = {
       await settled(w, a, 1);
       await w.asked(2);
       expect(await seenIn(w, marker), "the note is seen in").toEqual(["database"]);
-      expect(w.line.answers.join("\n"), "the note went to the service").not.toContain(marker);
-      expect(JSON.stringify(w.zalo.calls), "the note went to Zalo").not.toContain(marker);
+      const toService = w.line.answers.join("\n");
+      const toZalo = JSON.stringify(w.zalo.calls);
+      for (const said of [toService, toZalo])
+        expect(said, "nothing was read").toContain("Dạ còn ạ");
+      expect(toService, "the note went to the service").not.toContain(marker);
+      expect(toZalo, "the note went to Zalo").not.toContain(marker);
       // What is made for a customer out of the same unit.
       const link = await page.request.post("/api/v1/share-links", {
         data: { listingIds: [a.listing], recipientName: "[Tên]" },
       });
+      expect(link.status(), await link.text()).toBe(201);
       const links = await page.request.get("/api/v1/share-links");
-      for (const answer of [link, links])
+      expect(await links.text(), "the link is not in the list").toContain(a.listing);
+      // The page of the units carries the text a person copies for a customer (row 16a).
+      const units = await page.request.get("/inventory");
+      expect(await units.text(), "no text for a customer").toMatch(/copyText\W+[^"\\]*3,25 tỷ/);
+      for (const answer of [link, links, units])
         expect(await answer.text(), "the note went to a customer").not.toContain(marker);
+      // The customer's own page is row 17. The day it answers, this turns red: look for the unit and the note on it.
+      const { url } = (await link.json()) as { url: string };
+      expect((await page.request.get(url)).status(), "the customer's page is there").toBe(404);
     },
   },
 
@@ -1109,6 +1131,7 @@ export const SCENES = {
       await openInbox(page, a);
       await expect(entryOf(page, "Căn này còn không em")).toBeVisible();
       const { text } = await door(page, "GET", "/inbox");
+      expect(text).toContain(a.contactId);
       for (const hidden of ["[Tên] Số của sàn", "own-1", "@example.test", "image"])
         expect(text, "the state tells too much").not.toContain(hidden);
 
@@ -1201,6 +1224,7 @@ export const SCENES = {
       await shows(page, FOUND_SILENT, "found");
       for (const marker of [said, answer, a.phone, PHONE(2), a.user]) {
         const places = await seenIn(w, marker);
+        expect(places, `${marker} was never here`).toContain("database");
         expect(places, `${marker} seen in`).not.toContain("log");
         expect(places, `${marker} seen in`).not.toContain("files");
       }
@@ -1248,6 +1272,8 @@ export const SCENES = {
       await noteBox(page).fill(note);
       await button(page, "Lưu ghi chú").click();
       await expect(entryOf(page, note)).toBeVisible();
+      for (const marker of [said, note, a.user])
+        expect(await seenIn(w, marker), "nothing to erase").toContain("database");
       const lead = await another(browser, page, w.people.TeamLead.email);
       const [{ version }] = (await w.rows<{ version: number }>(
         "select version from contacts where id = $1",
@@ -1305,14 +1331,22 @@ export const SCENES = {
       expect(await facts("S2 03.11")).toEqual(
         expect.arrayContaining(["Đang bán", "Chưa có giá", "Chưa xác nhận"]),
       );
-      // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
-      for (const seen of [
-        await page.locator('[data-slot="fill-frame"]').innerHTML(),
-        (await door(page, "GET", "/inbox")).text,
-        (await door(page, "GET", `/inbox/${a.contactId}`)).text,
-      ])
-        for (const code of ["T1 01.01", "T2 02.02"])
-          expect(seen, "unit of another keeper shown").not.toContain(code);
+      // A list agent cannot read the owner's link to a unit of someone else; one who also leads a team can, and the inbox
+      // still shows only the units they keep.
+      for (const lead of [false, true]) {
+        await w.leads(w.D, lead);
+        await openInbox(page, a);
+        // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
+        for (const seen of [
+          (await door(page, "GET", "/inbox")).text,
+          (await door(page, "GET", `/inbox/${a.contactId}`)).text,
+          await page.locator('[data-slot="fill-frame"]').innerHTML(),
+        ])
+          for (const code of ["T1 01.01", "T2 02.02"])
+            expect(seen, "unit of another keeper shown").not.toContain(code);
+        await expect(column.getByRole("listitem")).toHaveCount(2);
+      }
+      await w.leads(w.D, false);
 
       const [{ version }] = (await w.rows<{ version: number }>(
         "select version from listings where id = $1",

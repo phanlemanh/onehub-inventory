@@ -129,7 +129,7 @@ test("a phone goes in two steps, and the frame comes back", async ({ page }) => 
   await expect(bar(page)).toBeVisible();
   await row(page, "c4").click();
   await expect(box(page)).toBeVisible();
-  await expect(page).toHaveURL(/\/inbox\/c4$/);
+  await expect(page).toHaveURL(/\/inbox\/c4\?conversation=t4$/);
   await expect(bar(page)).toBeHidden();
   await page.getByRole("button", { name: INBOX_COPY.back }).click();
   await expect(row(page, "c4")).toBeFocused();

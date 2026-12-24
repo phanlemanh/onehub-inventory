@@ -26,6 +26,8 @@ import { chupAnh } from "../../../tests/e2e/sua-trang";
 
 const DIR = process.env["HOP_THU_ANH"]!;
 
+/** The badge of the dev server sits on «Gửi» on a phone; no person using the product sees it. */
+const NO_BADGE = "nextjs-portal { display: none !important; }";
 async function shot(page: Page, name: string, dark = false): Promise<void> {
   for (const [width, height] of [
     [360, 800],
@@ -33,11 +35,11 @@ async function shot(page: Page, name: string, dark = false): Promise<void> {
   ] as const) {
     await page.setViewportSize({ width, height });
     await dungYen(page);
-    await chupAnh(page, { path: `${DIR}/${name}-${width}.png` });
+    await chupAnh(page, { path: `${DIR}/${name}-${width}.png`, style: NO_BADGE });
     if (!dark) continue;
     await page.emulateMedia({ colorScheme: "dark" });
     await dungYen(page);
-    await chupAnh(page, { path: `${DIR}/${name}-${width}-dark.png` });
+    await chupAnh(page, { path: `${DIR}/${name}-${width}-dark.png`, style: NO_BADGE });
     await page.emulateMedia({ colorScheme: "light" });
   }
 }
@@ -112,7 +114,7 @@ test("ảnh mọi trạng thái", async ({ page, baseURL }) => {
     await page.getByRole("button", { name: /^SA5 12\.08/ }).click();
     await expect(page.getByRole("dialog", { name: "Căn của chủ nhà này" })).toBeVisible();
     await dungYen(page);
-    await chupAnh(page, { path: `${DIR}/units-360.png` });
+    await chupAnh(page, { path: `${DIR}/units-360.png`, style: NO_BADGE });
 
     await openInbox(page);
     await search(page).fill("không ai cả");

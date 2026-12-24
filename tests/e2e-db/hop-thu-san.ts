@@ -59,7 +59,7 @@ export async function makeInbox(owner: pg.Client, product: string) {
        values ($1, $2, $3, 'Seller', $4)`,
       [companyId, contactId, listing, admin.id],
     );
-  /** A unit of `keeper`, known by `code`, owned by these contacts. */
+  /** A unit of `keeper`, known by `code`, owned by these contacts; with a price it may go to a customer. */
   async function unit(
     keeper: { id: string; name: string },
     code: string,
@@ -69,8 +69,9 @@ export async function makeInbox(owner: pg.Client, product: string) {
     const { price = 3_250_000_000, confirmedDaysAgo, companyId = w.companyId } = more;
     const listing = await id(
       `insert into listings (id, company_id, standard_status, list_price, list_agent_user_id, list_agent_full_name,
-                             last_confirmed_at)
-       values (gen_random_uuid(), $1, 'Active', $2, $3, $4, now() - make_interval(days => $5)) returning id`,
+                             last_confirmed_at, legal_status, occupant_type)
+       values (gen_random_uuid(), $1, 'Active', $2, $3, $4, now() - make_interval(days => $5), 'Sổ hồng', 'Vacant')
+       returning id`,
       [companyId, price, keeper.id, keeper.name, confirmedDaysAgo ?? null],
     );
     const pending = await id(
@@ -169,6 +170,13 @@ export async function makeInbox(owner: pg.Client, product: string) {
         throw error;
       }
     },
+    /** The person is a team lead beside being a list agent from now on, or no longer. */
+    leads: (who: { id: string }, also: boolean) =>
+      owner.query("update company_members set roles = $3 where company_id = $1 and user_id = $2", [
+        w.companyId,
+        who.id,
+        also ? ["ListAgent", "TeamLead"] : ["ListAgent"],
+      ]),
     disown: (listing: string, contactId: string) =>
       owner.query(
         `update listing_owners set removed_at = now(), removed_by = $3

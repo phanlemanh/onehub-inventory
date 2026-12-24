@@ -706,14 +706,18 @@ export type MessagingTaskKind = "send-text" | "find-user" | "read-profile" | "as
 
 export type MessagingTaskState = "waiting" | "granted" | "done" | "not-done" | "unclear";
 
+export type MessagingTaskRelation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+
+export type MessagingTaskNowState = "asked" | "friend";
+
 /** One thing the messaging service is asked to do at Zalo, for one receiver: send one message, look one number up, read the profile of one person who wrote, or ask one person to be friends. A person placed it, except the reading of a profile. The service does it at most once. Never shown by itself. Our own (rows ZL-2 and ZL-4, decision 0101). */
 export interface MessagingTask {
   id: string;
   /** id of Company */
   companyId: string;
-  /** id of MessagingChannel */
-  channelId: string;
-  account: string;
+  /** Empty, like the account, only on a task that ended as it was placed, in a brokerage that never connected.; id of MessagingChannel */
+  channelId?: string;
+  account?: string;
   kind: MessagingTaskKind;
   /** id of Member */
   requestedBy?: string;
@@ -722,16 +726,28 @@ export interface MessagingTask {
   contactId?: string;
   phone?: string;
   zaloUser?: string;
+  /** The lookup asked for the name and the picture as well, to show them once. */
+  card: boolean;
+  greeting?: string;
   /** id of ConversationEntry */
   entryId?: string;
   state: MessagingTaskState;
   why?: string;
+  /** The number Zalo gave with a refusal. */
+  code?: number;
+  /** The run of the service the task was granted to. */
+  run?: string;
   /** ISO datetime */
   placedAt: string;
   /** ISO datetime */
   grantedAt?: string;
   /** ISO datetime */
   endedAt?: string;
+  found?: boolean;
+  foundName?: string;
+  foundAvatar?: string;
+  relation?: MessagingTaskRelation;
+  nowState?: MessagingTaskNowState;
 }
 
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
@@ -3273,7 +3289,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   Listing: ["listAgentFullName"],
   Member: ["name"],
   MessagingChannel: ["accountName"],
-  MessagingTask: ["phone", "zaloUser"],
+  MessagingTask: ["phone", "zaloUser", "greeting", "foundName", "foundAvatar"],
   OwnerCall: ["note"],
   ShareLink: ["recipientName"],
 };
