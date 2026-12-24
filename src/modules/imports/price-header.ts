@@ -317,30 +317,33 @@ const saysInOrOut = ({ words, table }: HeaderWords) =>
 
 /** «Thuế», «phí» and what they begin; an abbreviation («VAT») after «giá» may be a price, so it needs «tiền» or the head. */
 const TAX_NAME = /(?:^| )(?:thuế|phí|phi)(?: |$)/;
-/** Before a tax or a fee at the head of a column, these only count it: «Tổng phí sang tên», «Transfer tax». */
-const COUNTS_A_FEE = new Set(
-  fold(
-    "tổng cộng mức chi khoản các toàn bộ dự kiến total agency broker brokerage maintenance management service transfer",
-  ).split(" "),
-);
+/** A word that names a price: with none of them before it, a tax or a fee is what the whole header names. */
+const SAYS_PRICE = /(?:^| )(?:giá|gia|tiền|tien|bán|ban|chào|chao|chốt|chot|price|amount)(?: |$)/;
 /**
  * A tax or a fee named as the amount itself: «Giá thuế», «Tiền VAT», «Phí công chứng», «Giá tính thuế». «Giá phí chưa gồm
  * thuế» is a fee, with another tax out of it. «Giá thuế đã gồm (triệu)» is a price: the words of in or out close the header.
  * In «trước bạ», «sau bán hàng» and «cả năm» something follows, and they are the name of the fee.
  */
 function isTaxAmount({ words, table }: HeaderWords): boolean {
-  const hasPriceAfter = (i: number) =>
-    words.slice(i + 1).some((w) => /^(?:giá|gia)(?: |$)|^price$/.test(w.text));
   const head = words.findIndex((w, i) => {
     if (w.kind !== "tax") return false;
-    const isAtHead = words
-      .slice(0, i)
-      .every(
-        (lead, k) =>
-          isTight(words[k + 1]!.gap) &&
-          lead.text.split(" ").every((one) => COUNTS_A_FEE.has(fold(one))),
-      );
-    if (isAtHead) return !hasPriceAfter(i);
+    // «Mức phí quản lý», «Transfer tax»: no price in the header. Typed without its marks, «phi» alone is left as it was.
+    const isAlone =
+      !/(?:^| )phi(?: |$)/.test(w.text) &&
+      words
+        .slice(0, i)
+        .every(
+          ({ text, kind }, k) =>
+            isTight(words[k + 1]!.gap) &&
+            kind !== "rent" &&
+            !SAYS_PRICE.test(text) &&
+            !table.inOrOut.has(text),
+        ) &&
+      !words
+        .slice(i + 1)
+        .some(({ text }) => /^(?:giá|gia|price)(?: |$)/.test(text) || RENT_WORD.test(text));
+    if (isAlone) return true;
+    if (i === 0) return false;
     // «Giá + thuế», «Giá, phí sang tên»: a price, and the tax beside it.
     if (!isTight(w.gap)) return false;
     const before = words[i - 1]!.text;

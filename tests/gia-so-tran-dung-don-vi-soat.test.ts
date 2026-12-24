@@ -215,7 +215,7 @@ describe("every word of the tables in every way to type it", () => {
       "Thuế|Phí|Thuế trước bạ|Phí trước bạ|Lệ phí trước bạ|Phí công chứng|Thuế TNCN|Phí sang tên|Phí môi giới|VAT|" +
       "Tiền VAT|Số tiền VAT|Tiền lệ phí|Giá lệ phí trước bạ|Giá tính thuế|Giá chịu thuế|Kinh phí bảo trì|Tax|Fees|" +
       "Tổng phí sang tên|Tổng thuế phí phải nộp|Mức phí quản lý|Chi phí sang tên|Khoản thuế phí|Toàn bộ thuế phí|" +
-      "Dự kiến thuế phí|Các khoản phí|Maintenance fee|Transfer tax|Agency fee";
+      "Dự kiến thuế phí|Các khoản phí|Maintenance fee|Transfer tax|Agency fee|Tạm tính phí sang tên|Khách trả phí|Phí QL/tháng|Ước thuế TNCN";
     for (const head of heads.split("|"))
       for (const typed of [head, head.toUpperCase(), `${head} (triệu)`, `${head} (nghìn đồng)`])
         for (const cell of ["2", FULL, "232.500.000", "4.650.000.000"])
@@ -228,7 +228,8 @@ describe("every word of the tables in every way to type it", () => {
       "bên mua chịu|, khách chịu|(bên bán chịu|chưa tính|đã tính|không tính|chưa bao gồm|không chịu|chưa cộng|+|,|gồm";
     const others =
       "Giá VAT|VAT đã gồm trong giá|Giá bán chịu thuế GTGT|Giá chưa tính các khoản thuế phí|Tổng (thuế phí bên mua chịu)|" +
-      "Tổng đã gồm VAT|Tổng gồm thuế phí|Total price, transfer tax excluded|Total incl. tax";
+      "Tổng đã gồm VAT|Tổng gồm thuế phí|Total price, transfer tax excluded|Total incl. tax|Tổng tiền gồm phí|Thành tiền (đã thuế)|Chào bán bên mua chịu thuế|Bán, khách chịu phí|" +
+      "Phí thuê nhà|Phi cong chung|Tong phi sang ten";
     const prices = [
       ...nouns.flatMap((noun) =>
         says

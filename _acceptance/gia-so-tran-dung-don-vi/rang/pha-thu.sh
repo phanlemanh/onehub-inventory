@@ -121,7 +121,7 @@ else
   red "E1b · «lô K» is no name" "$HEAD" 'if (isName) return "strange";' '' 'AC-7 broken: Giá lô K | 232.500.000' "$R"
   red "E1e · «trước» of «trước bạ» taken for a tax out of the price" "$HEAD" ' || !after.slice(inOrOut).every(isClosing)' '' \
     'a tax read as the price: Giá thuế trước bạ | 232.500.000' "$R"
-  red "E1e · a fee that opens the header read as the price" "$HEAD" 'if (isAtHead) return !hasPriceAfter(i);' '' \
+  red "E1e · a fee that opens the header read as the price" "$HEAD" 'if (isAlone) return true;' '' \
     'a tax read as the price: Phí công chứng | 232.500.000' "$R"
   red "E1e · «bên mua chịu thuế» taken for a tax" "$HEAD" ' && /^giá$/.test(words[i - 2]?.text ?? "")' '' \
     'price asked beside its tax: Giá bên mua chịu thuế | 232.500.000' "$R"
