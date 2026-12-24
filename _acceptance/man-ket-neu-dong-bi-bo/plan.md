@@ -88,8 +88,10 @@ expect(JSON.stringify(answer)).not.toMatch(/\[Tên\]|canh-tep|canh-ghi-chu|98765
 - [ ] Ca (6), phần đọc hỏng: bọc `c` để lần lượt từng câu đọc thành một câu SQL sai gửi tới Postgres thật, không `throw` trong JS; chờ `200`,
       `leftOut: null`, rồi đếm tin của lô bằng kết nối khác (`w.db.owner`).
 - [ ] Hàm kiểm chung `everyPromisedRowIsToldOnce(env, id, promised, answers)` gọi ở cuối mọi ca.
-- [ ] Ca (7) đếm câu đọc qua `c.query` bị bọc; lệnh mở và quay về điểm lưu đếm riêng và in ra. Chờ: lô không thiếu dòng nào 1 câu; lô có thiếu =
-      số câu của `previewImport` đúng các dòng ấy + tối đa 3.
+- [ ] Ca (7) đếm mọi lệnh qua `c.query` bị bọc và in từng loại. Chờ: lô không thiếu dòng nào = một câu đọc và hai lệnh điểm lưu; lô có thiếu =
+      số câu của `previewImport` đúng các dòng ấy + tối đa ba câu đọc và hai lệnh điểm lưu. Con số này nêu trên thẻ Cổng Bằng chứng, vì AC-8 nói
+      «một câu» và «ba câu».
+- [ ] Ca (6), các con số bù nhau: sau `preview`, mở tin trên căn A1 đã hứa, đóng tin trên căn A2 không hứa, rồi mới mở lần nạp với số cũ.
 - [ ] Chạy, thấy đỏ vì chưa có `leftOut`: `DB_LANE=<lane> DB_PORT=<port> npx vitest run -c vitest.db.config.ts tests/db/man-ket-neu-dong-bi-bo.db.test.ts`.
 - [ ] Viết `left-out.ts`, nối vào cửa `batch` sau `writeBatch` khi `r.ok && b.promised`. Chạy lại: xanh. Chạy `nhap-excel`, `nap-tep-ap-theo-lo`,
       `nap-tep-ap-giong-truoc`: xanh, không sửa bài nào.

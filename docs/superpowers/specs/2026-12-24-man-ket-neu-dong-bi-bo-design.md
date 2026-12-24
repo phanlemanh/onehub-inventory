@@ -7,7 +7,8 @@ lúc 13:57 cho lối mở thêm hàng này. Đọc trên mã `a31396589` (hàng 
 
 Bước Xem trước hứa «12 dòng sẽ thêm». Bấm Áp thì máy đọc lại cả tệp: số dòng sẽ thêm đã đổi thì máy dừng, chưa ghi gì, và cho xem trước lại.
 Qua cửa ấy rồi, tệp được ghi theo từng lô 200 dòng, và mỗi lô lại được đánh dấu theo dữ liệu lúc đó. Dữ liệu đổi trong lúc các lô đang ghi thì
-một dòng đã hứa có thể bị bỏ. Màn kết chỉ nói «Đã thêm 10 dòng»: người nạp phải tự trừ, và không biết hai dòng nào, vì sao.
+một dòng đã hứa có thể bị bỏ. Hiếm hơn: hai thay đổi bù nhau trước khi bấm Áp (một căn vừa có tin, một căn khác vừa đóng tin) giữ nguyên các con số,
+nên máy không dừng. Màn kết chỉ nói «Đã thêm 10 dòng»: người nạp phải tự trừ, và không biết hai dòng nào, vì sao.
 
 | Lý do lúc ghi                                   | Ví dụ                                                                                  |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -77,7 +78,7 @@ cũng không mang các điều ấy, nên không ai đọc được chúng bằn
   giữ, và câu trả lời nói là chưa đọc được danh sách.
 - Lô gửi lại vì mất câu trả lời đi qua cùng đường đọc. Dữ liệu không đổi giữa hai lần thì danh sách như nhau; có đổi thì lý do là lý do ở lần
   trả lời cuối, và không bao giờ nói căn đang có tin khi không còn tin nào mở.
-- Lô không có dòng đã hứa nào bị bỏ chỉ thêm một câu đọc. Có dòng bị bỏ thì thêm nhiều nhất bằng một lần đánh dấu lại đúng các dòng ấy, cộng ba
+- Lô không có dòng đã hứa nào bị bỏ chỉ thêm một câu đọc; mỗi lô còn có hai lệnh điểm lưu. Có dòng bị bỏ thì thêm nhiều nhất bằng một lần đánh dấu lại đúng các dòng ấy, cộng ba
   câu cố định; mỗi mã vẫn tra bằng vài câu như mọi chỗ khác của phần nạp tệp.
 - Hình của gói trả lời khai một chỗ, máy chủ và màn dùng chung.
 - Không sửa `store.ts`, `table.ts`, `mark.ts`.
