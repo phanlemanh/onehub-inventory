@@ -281,11 +281,26 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] `make log`, then `make check`, `npm run build`, and every group of `chay.sh`, in the turn given. Then set the contract to `implemented`
       and run the light checks again: the proof gate asks for more in that state.
 - [ ] Stale-record check over every record the branch carries. Tell the supervisor which ones, and ask for the grading turn.
+- [ ] Run the other component tests of `chay.sh` with frames of 0, 100 and 300 ms, as «A test that opens a menu» below says, so that no other
+      case is green only because the machine is slow (G-2512-694). The browser groups draw their own frames and are left out.
 - [ ] The Evidence gate page prints every reason line and exemption in full, in product words, not only their number.
 - [ ] The same page says two limits (G-1912-653). One: seven more groups of places where a late answer can drop typed words, and a phone
       price whose failed save is told to nobody once the sheet is closed, were there before this row; they are listed for a new row, not
       repaired here. Two: the check of typed fields knows whether a field is wired to the leave question, and nothing about answers that
       come late; only the cases of `owner.test.tsx`, `price.test.tsx` and Task 1 hold that, for the places this row repaired.
+
+### A test that opens a menu
+
+For this row and for the rows that copy its cases (G-2512-693, G-2512-694). Eight runs out of eight on a fast machine were red in
+`owner.test.tsx`, with the product right. A menu that has closed stays on the page until a later animation frame. The test pressed «Sửa» of
+the second owner by taking the first «Sửa» on the page, which was still the one of the first owner's menu.
+
+- Take the item from the menu that the pressed button opened, as `more` in `tests/mot-khoi-mot-kieu/owner.test.tsx` does: the `menu` whose
+  `aria-labelledby` is the id of that button, then the `menuitem` inside it. Never the first item with those words on the page.
+- Do not wait one frame or some milliseconds in its place: how many frames the closing takes is not the test's to know.
+- To see such a fault on any machine, make frames slow: put a `requestAnimationFrame` that answers after 100 or 300 ms on `globalThis` and
+  `window` (with its `cancelAnimationFrame`) before the first case, in a copy of the test. A test that depends on the frame turns red there.
+- `make check` green proves nothing about this: coverage and tests side by side leave the closing menu the time to go.
 
 ### When `main` with the Zalo inbox (ZL-2) is taken in
 
