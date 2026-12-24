@@ -42,7 +42,7 @@ export const DATA = pageData();
 export const [BEFORE, HERE, AFTER] = DATA.current.map((l) => l.id) as [string, string, string];
 export const codeOf = (id: string) => DATA.current.find((l) => l.id === id)!.unitNumber!;
 
-export const [FIRST, SECOND]: OwnerRow[] = ["01", "02"].map((n) => ({
+export const [FIRST, SECOND] = ["01", "02"].map((n): OwnerRow => ({
   id: `owner-${n}`,
   contactId: `contact-${n}`,
   fullName: `[Tên] Chủ ${n}`,
