@@ -95,6 +95,7 @@ CA_SQL=(
   luot-goi-ai-theo-san
   go-thanh-vien-theo-san
   zalo-theo-san
+  hop-thu-theo-san
 )
 CA_LENH=(
   ap-hai-lan
@@ -139,7 +140,7 @@ pha_thu_tep() {
   case "$1" in
     bo-ep-luat) printf '%s\n' bo-ep-luat goc-nhin-bo-ep-luat lop-rieng-khong-ep thue-phi-khong-ep can-chao-khong-ep \
       anh-can-khong-ep muc-thue-phi-bo-ep-rls lich-su-khong-ep-rls gui-link-khong-ep luot-goi-ai-khong-ep du-an-cho-khong-ep \
-      zalo-khong-ep ;;
+      zalo-khong-ep hop-thu-khong-ep ;;
     luat-them-khong-kiem)
       printf '%s\n' luat-them-khong-kiem luat-them-khong-kiem-doi-tac luat-ghi-for-all-doi-tac luat-xoa-doi-tac \
         nhap-excel-xoa-mo nhap-excel-can-cho-cheo-san nhap-excel-moi-noi-mo \
@@ -176,6 +177,7 @@ pha_thu_ghim() {
     luot-goi-ai-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: import_ai_call_days" ;;
     du-an-cho-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: company_pending_subdivisions" ;;
     zalo-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: messaging_channels" ;;
+    hop-thu-khong-ep) printf '%s\n' "HỎNG moi-bang-cong-ty-ep-luat-theo-dong: conversations" ;;
     luat-them-khong-kiem) printf '%s\n' "HỎNG a-khong-them-dong-ten-b" "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-them-khong-kiem-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: agreements" ;;
     luat-ghi-for-all-doi-tac) printf '%s\n' "HỎNG luat-doc-ghi-theo-san: bang_doi_tac_mau" ;;

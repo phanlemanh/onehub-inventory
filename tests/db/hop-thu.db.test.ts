@@ -1,0 +1,443 @@
+// Row ZL-2 (hop-thu-doc-va-tra-loi, evals E1-E5), migration 072 on this lane's Postgres: who reads and writes a conversation
+// with an owner, and where it goes when the unit, the contact or the number changes.
+//   «ai doc duoc» — role × table × command against the table written here; the keeper of the unit of now, and nobody else.
+//   «tin di va ghi chu» — no way to an outgoing message but the one function, and none from a note to Zalo.
+//   «theo lien he» — merge, erase, a number removed; and a company without Zalo does not notice any of it.
+//   «vai cua dich vu» — what the role behind the functions can reach, compared with the catalog.
+import { afterEach, describe, expect, it } from "vitest";
+
+import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import {
+  as,
+  bring,
+  contact,
+  conversationOf,
+  disown,
+  handOver,
+  inbox,
+  message,
+  one,
+  outcome,
+  own,
+  pass,
+  PHONE,
+  poll,
+  recognise,
+  rows,
+  send,
+  talk,
+  unit,
+} from "./hop-thu-world";
+
+const worlds: World[] = [];
+afterEach(async () => {
+  for (const w of worlds.splice(0)) await dropWorld(w);
+});
+async function make(suffix: string): Promise<World> {
+  const w = await inbox(suffix);
+  worlds.push(w);
+  return w;
+}
+
+const note = (w: World, who: Person, conversation: string, author: Person = who) =>
+  as(w, who, (c) =>
+    c.query(
+      `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+       values ($1, $2, 'note', $3, '[Tên] ' || $4, 'Chủ muốn bán nhanh', gen_random_uuid())`,
+      [w.A, conversation, w.id[author], author],
+    ),
+  );
+/** What a person sees: the kind and author of each entry, in order. */
+const seen = async (w: World, who: Person) =>
+  (
+    (await as(w, who, (c) =>
+      c.query("select kind, author_name from conversation_entries order by seq"),
+    )) as { rows: { kind: string; author_name: string | null }[] }
+  ).rows.map((r) => (r.author_name ? `${r.kind} ${r.author_name}` : r.kind));
+
+describe("ai doc duoc", () => {
+  type Command = (w: World, talk: { conversation: string; entry: string }) => [string, unknown[]];
+  const COMMANDS: Record<string, Command> = {
+    "conversations select": () => ["select id from conversations", []],
+    "conversations insert": () => [
+      `insert into conversations (company_id, channel_id, account, zalo_user)
+       select company_id, id, 'x', 'x' from messaging_channels`,
+      [],
+    ],
+    "conversations update": () => ["update conversations set status = 'done'", []],
+    "conversations delete": () => ["delete from conversations", []],
+    "entries select": () => ["select id from conversation_entries", []],
+    "entries insert": (w, { conversation }) => [
+      `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text)
+       values ($1, $2, 'note', current_setting('app.user_id')::uuid, '[Tên]', 'ghi chú')`,
+      [w.A, conversation],
+    ],
+    "entries update": () => ["update conversation_entries set text = 'khác'", []],
+    "entries delete": () => ["delete from conversation_entries", []],
+    "tasks select": () => ["select id from messaging_tasks", []],
+    "tasks insert": (w, { entry }) => [
+      `insert into messaging_tasks (company_id, kind, entry_id) values ($1, 'send-text', $2)`,
+      [w.A, entry],
+    ],
+    "tasks update": () => ["update messaging_tasks set state = 'waiting'", []],
+    "tasks delete": () => ["delete from messaging_tasks", []],
+  };
+  const NO = "42501";
+  // [the agent who keeps the unit, another agent, buyer agent, team lead, company admin, company B's admin]
+  const WANT: Record<string, unknown[]> = {
+    "conversations select": [1, 0, 0, 0, 0, 0],
+    "conversations insert": [NO, NO, NO, NO, NO, NO],
+    "conversations update": [1, 0, 0, 0, 0, 0],
+    "conversations delete": [NO, NO, NO, NO, NO, NO],
+    "entries select": [1, 0, 0, 0, 0, 0],
+    "entries insert": [1, NO, NO, NO, NO, NO],
+    "entries update": [NO, NO, NO, NO, NO, NO],
+    "entries delete": [NO, NO, NO, NO, NO, NO],
+    // How a task ended is read through app.messaging_read_task only.
+    "tasks select": [NO, NO, NO, NO, NO, NO],
+    "tasks insert": [NO, NO, NO, NO, NO, NO],
+    "tasks update": [NO, NO, NO, NO, NO, NO],
+    "tasks delete": [NO, NO, NO, NO, NO, NO],
+  };
+
+  it("each command of each role is what the table says", async () => {
+    const w = await make("quyen");
+    const { conversation } = await talk(w);
+    const { id: entry } = await one<{ id: string }>(w, "select id from conversation_entries");
+    const people: [Person, string][] = [
+      ["LA", w.A],
+      ["X", w.A],
+      ["BA", w.A],
+      ["TL", w.A],
+      ["CA", w.A],
+      ["Y", w.B],
+    ];
+    const got: Record<string, unknown[]> = {};
+    for (const [name, command] of Object.entries(COMMANDS)) {
+      got[name] = [];
+      for (const [who, company] of people) {
+        const [sql, values] = command(w, { conversation, entry });
+        got[name].push(await outcome(asPerson(w, who, company, (c) => c.query(sql, values))));
+      }
+    }
+    expect(got).toEqual(WANT);
+  });
+
+  it("a conversation follows the unit: its new keeper reads every line, names and notes, and the old one none", async () => {
+    const w = await make("doi_nguoi");
+    const { conversation, listing } = await talk(w);
+    await note(w, "LA", conversation);
+    await send(w, "LA", conversation, "Còn anh nhé");
+    const all = ["in", "note [Tên] LA", "out [Tên]"];
+    expect(await seen(w, "LA")).toEqual(all);
+    expect(await seen(w, "X")).toEqual([]);
+    await handOver(w, listing, "X");
+    expect(await seen(w, "X")).toEqual(all);
+    expect(await seen(w, "LA")).toEqual([]);
+  });
+
+  it("two keepers of two units of one owner read the same conversation", async () => {
+    const w = await make("hai_can");
+    const { owner } = await talk(w);
+    await unit(w, "X", owner);
+    expect(await seen(w, "LA")).toEqual(["in"]);
+    expect(await seen(w, "X")).toEqual(["in"]);
+  });
+
+  it("an owner of no unit is read by nobody, and by the keeper again once they own one", async () => {
+    const w = await make("go_chu");
+    const { owner, listing } = await talk(w);
+    await disown(w, owner);
+    for (const who of ["LA", "X", "TL", "CA"] as const) expect(await seen(w, who)).toEqual([]);
+    expect(await rows(w, "select 1 from conversation_entries")).toHaveLength(1);
+    await own(w, owner, listing);
+    expect(await seen(w, "LA")).toEqual(["in"]);
+  });
+
+  it("a removed unit opens nothing, nor does someone who has not been recognised", async () => {
+    const w = await make("can_da_xoa");
+    const { listing } = await talk(w);
+    await bring(w, await message(w, "u-la", "Chào sàn"));
+    expect((await conversationOf(w, "u-la")).contact_id).toBeNull();
+    expect(await seen(w, "LA")).toEqual(["in"]);
+    await w.db.owner.query(
+      "update listings set removed_at = now(), removed_by = $2 where id = $1",
+      [listing, w.id.TL],
+    );
+    expect(await seen(w, "LA")).toEqual([]);
+  });
+
+  it("«Xong» counts only for the last message the person saw", async () => {
+    const w = await make("xong");
+    const { conversation } = await talk(w);
+    const { last_in_seq: saw } = await conversationOf(w, "u1");
+    const done = () =>
+      as(w, "LA", (c) =>
+        c.query(
+          "update conversations set status = 'done' where id = $1 and last_in_seq is not distinct from $2",
+          [conversation, saw],
+        ),
+      );
+    expect((await done()).rowCount).toBe(1);
+    await bring(w, await message(w, "u1", "Alo?"));
+    expect((await conversationOf(w, "u1"))["status"]).toBe("open");
+    expect((await done()).rowCount).toBe(0);
+    expect((await conversationOf(w, "u1"))["status"]).toBe("open");
+  });
+});
+
+describe("tin di va ghi chu", () => {
+  it("the API role writes notes in the person's own name, and nothing else", async () => {
+    const w = await make("ghi_chu");
+    const { conversation } = await talk(w);
+    const insert = (columns: string, values: string) =>
+      outcome(
+        asPerson(w, "LA", w.A, (c) =>
+          c.query(
+            `insert into conversation_entries (company_id, conversation_id, text, ${columns})
+             values ('${w.A}', '${conversation}', 'chữ', ${values})`,
+          ),
+        ),
+      );
+    const me = `'${w.id.LA}', '[Tên]'`;
+    expect(await insert("kind, author_user_id, author_name", `'note', ${me}`)).toBe(1);
+    expect(await insert("kind, author_user_id, author_name", `'out', ${me}`)).toBe("42501");
+    expect(
+      await insert("kind, author_user_id, author_name, delivery", `'out', ${me}, 'sending'`),
+    ).toBe("42501");
+    expect(await insert("kind", "'note'")).toBe("42501");
+    expect(await insert("kind, message_ref", "'in', 'x'")).toBe("42501");
+    expect(await insert("kind, author_user_id, author_name", `'note', '${w.id.X}', '[Tên]'`)).toBe(
+      "42501",
+    );
+  });
+
+  it("no role turns a note into a message, nor gives one to Zalo", async () => {
+    const w = await make("ghi_chu_khong_di");
+    const { conversation } = await talk(w);
+    await note(w, "LA", conversation);
+    const { id } = await one<{ id: string }>(
+      w,
+      "select id from conversation_entries where kind = 'note'",
+    );
+    const turn = "update conversation_entries set kind = 'out', delivery = 'sending' where id = $1";
+    const give = `insert into messaging_tasks (company_id, channel_id, account, kind, requested_by, request_id, zalo_user, entry_id)
+                  select company_id, id, account, 'send-text', $2, gen_random_uuid(), 'u1', $1 from messaging_channels`;
+    for (const [sql, values] of [
+      [turn, [id]],
+      [give, [id, w.id.LA]],
+    ] as const) {
+      expect(await outcome(asPerson(w, "LA", w.A, (c) => c.query(sql, [...values])))).toBe("42501");
+      await w.db.owner.query("begin; set local role quy_hang_messaging");
+      const refused = await outcome(w.db.owner.query(sql, [...values]));
+      await w.db.owner.query("rollback");
+      expect(refused).toBe(sql === turn ? "42501" : "23503");
+    }
+  });
+
+  it("the shape of a row: an author where a person writes, a delivery only on what goes out", async () => {
+    const w = await make("khuon_dong");
+    const { conversation } = await talk(w);
+    const insert = (columns: string, values: string) =>
+      outcome(
+        w.db.owner.query(
+          `insert into conversation_entries (company_id, conversation_id, ${columns})
+           values ('${w.A}', '${conversation}', ${values})`,
+        ),
+      );
+    const me = `'${w.id.LA}', '[Tên]', gen_random_uuid()`;
+    const by = "author_user_id, author_name, request_id";
+    for (const [columns, values] of [
+      ["kind, text, delivery", "'out', 'chữ', 'sending'"],
+      [`kind, text, ${by}`, `'out', 'chữ', ${me}`],
+      [`kind, text, delivery, ${by}`, `'note', 'chữ', 'sending', ${me}`],
+      [`kind, text, delivery, ${by}`, `'out', '  ', 'sending', ${me}`],
+      [`kind, text, delivery, ${by}`, `'out', repeat('a', 2001), 'sending', ${me}`],
+      [`kind, body, delivery, ${by}`, `'out', 'photo', 'sending', ${me}`],
+      ["kind, text", "'in', 'chữ'"],
+    ] as const)
+      expect(await insert(columns, values), `${columns}: ${values.slice(0, 40)}`).toBe("23514");
+    expect(
+      await insert(`kind, text, delivery, ${by}`, `'out', repeat('a', 2000), 'sending', ${me}`),
+    ).toBe(1);
+  });
+});
+
+describe("theo lien he", () => {
+  const merge = (w: World, from: string, into: string) =>
+    as(w, "TL", (c) =>
+      c.query(
+        "update contacts set merged_into = $2, removed_at = now(), removed_by = $3, updated_by = $3, version = version + 1 where id = $1",
+        [from, into, w.id.TL],
+      ),
+    );
+  const erase = async (w: World, id: string) => {
+    const { version } = await one<{ version: number }>(
+      w,
+      "select version from contacts where id = $1",
+      [id],
+    );
+    const done = (await as(w, "TL", (c) =>
+      c.query("select code from app.erase_contact($1, $2, current_date - 1)", [id, version]),
+    )) as { rows: { code: string }[] };
+    expect(done.rows).toEqual([{ code: "ok" }]);
+  };
+  const phones = (w: World, id: string, some: string[]) =>
+    as(w, "TL", (c) =>
+      c.query(
+        "update contacts set phones = $2, phone_key = $3, updated_by = $4, version = version + 1 where id = $1",
+        [id, some.join(", "), some[0], w.id.TL],
+      ),
+    );
+  /** Every row of the three tables that says something of this person. */
+  const left = async (w: World, user: string, phone: string) =>
+    (
+      await rows(
+        w,
+        `select 1 from conversations where zalo_user = $1
+         union all select 1 from messaging_tasks where zalo_user = $1 or phone = $2`,
+        [user, phone],
+      )
+    ).length;
+
+  it("a merge takes the conversation along, and the erase of the one who stays finds it", async () => {
+    const w = await make("gop");
+    const { owner, conversation } = await talk(w);
+    const keep = await contact(w, ["0900000002"]);
+    await unit(w, "X", keep);
+    await merge(w, owner, keep);
+    expect((await conversationOf(w, "u1")).contact_id).toBe(keep);
+    expect(await seen(w, "X")).toEqual(["in"]);
+    await erase(w, keep);
+    expect(await rows(w, "select 1 from conversations where id = $1", [conversation])).toEqual([]);
+    expect(await rows(w, "select 1 from conversation_entries")).toEqual([]);
+    expect(await left(w, "u1", PHONE)).toBe(0);
+  });
+
+  it("an erase leaves no row of the person, and a message from before does not bring them back", async () => {
+    const w = await make("xoa");
+    const { owner, conversation } = await talk(w);
+    await note(w, "LA", conversation);
+    const waiting = await send(w, "LA", conversation, "Còn anh nhé");
+    const other = await talk(w, "u2", "0900000002");
+    await erase(w, owner);
+    expect(await left(w, "u1", PHONE)).toBe(0);
+    expect(await rows(w, "select conversation_id from conversation_entries")).toEqual([
+      { conversation_id: other.conversation },
+    ]);
+    // The service still asks for the task that is gone: it is over, so that it lets go of it.
+    expect((await poll(w, { claims: [waiting.taskId] })).settled).toEqual([waiting.taskId]);
+
+    const old = await message(w, "u1", "tin cũ", { agoMs: 60_000 });
+    await w.db.owner.query(
+      "update messaging_channels set account_since = now() - interval '1 day'",
+    );
+    expect((await bring(w, old)).received).toEqual([old.messageRef]);
+    expect(await left(w, "u1", PHONE)).toBe(0);
+    // Someone we do talk with is caught up all the same.
+    await bring(w, await message(w, "u2", "tin cũ", { agoMs: 60_000 }));
+    expect(await rows(w, "select 1 from conversation_entries")).toHaveLength(2);
+    // Written after the erase: a new person to us.
+    await pass(w, 5);
+    await bring(w, await message(w, "u1", "tin mới"));
+    expect((await conversationOf(w, "u1")).contact_id).toBeNull();
+  });
+
+  it("a number taken away locks sending until a lookup finds the same person; one added does not", async () => {
+    const w = await make("doi_so");
+    const { owner, conversation } = await talk(w);
+    const changed = async () => (await conversationOf(w, "u1"))["phone_changed_at"] !== null;
+    await phones(w, owner, [PHONE, "0900000003"]);
+    expect(await changed()).toBe(false);
+    await phones(w, owner, ["0900000003"]);
+    expect(await changed()).toBe(true);
+    expect(await send(w, "LA", conversation, "Chào anh")).toEqual({ why: "number-changed" });
+    expect(await seen(w, "LA")).toEqual(["in"]);
+    await recognise(w, "LA", owner, "0900000003", "u1");
+    expect(await changed()).toBe(false);
+    expect(await send(w, "LA", conversation, "Chào anh")).toHaveProperty("entryId");
+  });
+
+  it("a company that never connected Zalo gets the same answers and rows with the trigger and without", async () => {
+    const w = await world("hop_thu_khong_zalo");
+    worlds.push(w);
+    const story = async () => {
+      const said: unknown[] = [];
+      const a = await contact(w, ["0900000011"]);
+      const b = await contact(w, ["0900000012", "0900000013"]);
+      const say = async (run: Promise<{ rowCount: number | null }>) =>
+        said.push(await outcome(run));
+      await say(phones(w, b, ["0900000012"]));
+      await say(phones(w, b, ["0900000012", "0900000014"]));
+      await say(phones(w, b, ["0900000011"])); // someone else's number
+      await say(merge(w, a, b));
+      await say(phones(w, b, ["0900000012", "0900000011"]));
+      await erase(w, b);
+      await say(as(w, "TL", (c) => c.query("update contacts set notes = 'x' where id = $1", [b])));
+      said.push(
+        await rows(
+          w,
+          `select phones, merged_into is not null as merged, removed_at is not null as removed,
+                  erased_at is not null as erased, version from contacts order by created_at, id`,
+        ),
+      );
+      await w.db.owner.query("delete from contacts where merged_into is not null");
+      await w.db.owner.query("delete from contacts");
+      return said;
+    };
+    const withIt = await story();
+    await w.db.owner.query("drop trigger messaging_follow_contact on contacts");
+    expect(await story()).toEqual(withIt);
+    expect(withIt).toContain("23505");
+  });
+});
+
+describe("vai cua dich vu", () => {
+  it("reaches the five messaging tables and the functions listed here, nothing else", async () => {
+    const w = await make("vai");
+    const tables = await rows<{ t: string }>(
+      w,
+      `select c.relname || ' ' || string_agg(q, ',' order by q) as t
+         from pg_class c join pg_namespace n on n.oid = c.relnamespace,
+              unnest(array['SELECT','INSERT','UPDATE','DELETE']) q
+        where n.nspname in ('public', 'app', 'identity') and c.relkind in ('r', 'v', 'm', 'p')
+          and (has_table_privilege('quy_hang_messaging', c.oid, q)
+               or (q <> 'DELETE' and has_any_column_privilege('quy_hang_messaging', c.oid, q)))
+        group by c.relname order by 1`,
+    );
+    expect(tables.map((r) => r.t)).toEqual([
+      "conversation_entries DELETE,INSERT,SELECT,UPDATE",
+      "conversations DELETE,INSERT,SELECT,UPDATE",
+      "messaging_channel_codes SELECT,UPDATE",
+      "messaging_channels SELECT,UPDATE",
+      "messaging_tasks DELETE,INSERT,SELECT,UPDATE",
+    ]);
+    const foreign = await rows<{ f: string }>(
+      w,
+      `select p.oid::regprocedure::text as f
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('app', 'identity') and pg_get_userbyid(p.proowner) <> 'quy_hang_messaging'
+          and has_function_privilege('quy_hang_messaging', p.oid, 'execute')
+          and has_schema_privilege('quy_hang_messaging', n.oid, 'usage')
+        order by 1`,
+    );
+    expect(foreign.map((r) => r.f)).toEqual([
+      "app.company_admin_names()",
+      "app.contact_phones(uuid)",
+      "app.current_company_id()",
+      "app.messaging_contact_for_phone(uuid,text,uuid)",
+      "app.messaging_still_allowed(uuid,uuid,uuid,text)",
+      "identity.session_user_id()",
+    ]);
+  });
+
+  it("is refused on contacts, units and members", async () => {
+    const w = await make("vai_bi_chan");
+    for (const table of ["contacts", "listings", "listing_owners", "company_members"]) {
+      await w.db.owner.query("begin; set local role quy_hang_messaging");
+      const got = await outcome(w.db.owner.query(`select 1 from ${table} limit 1`));
+      await w.db.owner.query("rollback");
+      expect(got, table).toBe("42501");
+    }
+  });
+});

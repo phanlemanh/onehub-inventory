@@ -2488,7 +2488,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["GET /api/v1/listings/[id]/owners", "POST /api/v1/listings/[id]/owners/[ownerId]/reveal", "GET /api/v1/listings/[id]/floor-prices"],
-      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select"],
+      db: ["table listing_owners select", "table owner_phone_reveals insert", "table owner_floor_prices select", "function app.messaging_read_task(uuid)"],
     },
   },
   {
@@ -2886,11 +2886,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       ListAgent: "own",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["GET /api/v1/messaging/inbox", "GET /api/v1/messaging/inbox/[contactId]"],
+      db: ["table conversations select", "table conversation_entries select", "function app.messaging_state()"],
     },
   },
   {
@@ -2910,11 +2910,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       ListAgent: "own",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/messaging/conversations/[id]/messages"],
+      db: ["function app.messaging_place_task(jsonb)"],
     },
   },
   {
@@ -2934,11 +2934,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       ListAgent: "own",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/messaging/conversations/[id]/notes"],
+      db: ["table conversation_entries insert (company_id)", "table conversation_entries insert (conversation_id)", "table conversation_entries insert (kind)", "table conversation_entries insert (author_user_id)", "table conversation_entries insert (author_name)", "table conversation_entries insert (text)", "table conversation_entries insert (request_id)"],
     },
   },
   {
@@ -2958,11 +2958,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       ListAgent: "own",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["PATCH /api/v1/messaging/conversations/[id]"],
+      db: ["table conversations update (status)"],
     },
   },
   {
@@ -2982,11 +2982,11 @@ export const ACTIONS: readonly ActionSpec[] = [
     scope: {
       ListAgent: "own",
     },
-    status: "planned",
+    status: "live",
     states: [],
     doors: {
-      api: [],
-      db: [],
+      api: ["POST /api/v1/messaging/find", "GET /api/v1/messaging/tasks/[id]"],
+      db: ["function app.messaging_place_task(jsonb)", "function app.messaging_read_task(uuid)", "function app.messaging_link_found(uuid, uuid)"],
     },
   },
 ];
@@ -3024,7 +3024,7 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   },
   {
     door: "POST /api/v1/messaging/service",
-    reason: "The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the two messaging tables only.",
+    reason: "The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the messaging tables only (rows ZL-1 and ZL-2).",
     reads: [],
   },
   {
@@ -3073,13 +3073,18 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reads: ["table listings select"],
   },
   {
+    door: "function app.my_owner_contacts()",
+    reason: "Reads the contacts who own a unit the person of the session keeps — the one «own» rule of the conversations (row ZL-2), run by their row rules as the caller, so the row rules of listings and owners still apply.",
+    reads: ["table listings select", "table listing_owners select"],
+  },
+  {
     door: "function app.messaging_service_report(text, jsonb)",
-    reason: "The messaging service, no person and no company, says how the connections it holds are; it touches the two messaging tables only and refuses a signed-in session (row ZL-1, decision 0093).",
+    reason: "The messaging service, no person and no company, says how the connections it holds are and brings messages and results; it touches the messaging tables only, asks one yes or no about a number, and refuses a signed-in session (rows ZL-1 and ZL-2, decisions 0093 and 0101).",
     reads: [],
   },
   {
     door: "function app.messaging_service_work(text, jsonb)",
-    reason: "Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).",
+    reason: "Gives the messaging service the channels it holds, the scans to run and the tasks people placed; the same tables and the same refusal (rows ZL-1 and ZL-2, decisions 0093 and 0101).",
     reads: [],
   },
   {

@@ -8,6 +8,7 @@ links:
     wiki/entities/conversation.md,
     ontology/entities/Conversation.yaml,
     services/zalo/README.md,
+    db/migrations/072_hop_thu_zalo.sql,
   ]
 sources:
   [

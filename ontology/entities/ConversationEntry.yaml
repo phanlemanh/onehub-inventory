@@ -55,8 +55,8 @@ rules:
     implemented_in: db/migrations/072_hop_thu_zalo.sql
 
 vong_doi:
-  them: { co: sendMessage, hang: "ZL-2" }
-  xem: { co: viewConversations, hang: "ZL-2" }
+  them: { co: sendMessage }
+  xem: { co: viewConversations }
   sua:
     {
       khong: "Tin đã nhận hay đã gửi và ghi chú là việc đã xảy ra, không sửa.",
@@ -68,7 +68,7 @@ vong_doi:
       duyet: "hop-thu-doc-va-tra-loi#d-20261224T040817Z-25",
     }
   rieng:
-    ghi_chu: { co: addInternalNote, hang: "ZL-2" }
+    ghi_chu: { co: addInternalNote }
 
 code:
   model: src/modules/messaging/
