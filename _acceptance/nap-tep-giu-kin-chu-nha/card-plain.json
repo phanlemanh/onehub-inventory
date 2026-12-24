@@ -15,11 +15,11 @@
   },
   {
    "id": "AC-4",
-   "p": "Sẽ không bỏ oan cột thường: đã thử 84 tên cột có toà hay số lô và 1.317 tên khác. Chỉ thêm hai tên bị bỏ, «ContactPhones» và «SDT»."
+   "p": "Sẽ không bỏ oan cột thường: đã thử 84 tên cột có toà hay số lô và hơn 1.400 tên khác. Chỉ thêm vài tên bị bỏ, như «ContactPhones», «Tên 1». Tên cột dài tới 200 ký tự vẫn xét xong tức thì."
   },
   {
    "id": "AC-5",
-   "p": "Sẽ bỏ cột «Họ tên», «Tên», «Số» khi ô gộp phía trên ghi «Thông tin chủ» hay «Chủ»."
+   "p": "Sẽ bỏ cột «Họ tên», «Tên», «Số», «ĐT», «Di động» khi ô gộp phía trên ghi đúng «Chủ», «Chủ hộ» hay «Thông tin chủ». «Ghi chú», «Chủ quyền» ở trên thì không sao."
   },
   {
    "id": "AC-7",
@@ -45,7 +45,7 @@
   },
   {
    "id": "OOS-3",
-   "p": "Không cho nạp cột giá có chữ «chủ nhà» (Hỏi-2)."
+   "p": "Không cho nạp cột giá có chữ «chủ nhà» (Hỏi-2). Vài cột thường hôm nay đã bị bỏ oan, như «Ghi chú nhà», «Số chủ quyền», cũng giữ nguyên."
   },
   {
    "id": "OOS-4",
@@ -134,6 +134,26 @@
   {
    "i": 11,
    "p": "Phiên soát: «S ĐT», cột chỉ ghi «ĐT» và tên trường đặt lúc nạp vẫn lọt. Ghi thành giới hạn để anh biết."
+  },
+  {
+   "i": 12,
+   "p": "Phiên soát: một tên cột dính liền 119 ký tự làm máy đứng 95 giây. Đã đổi cách tính, nay dưới 3 phần nghìn giây, và có phép đo giữ hạn."
+  },
+  {
+   "i": 13,
+   "p": "Phiên soát: ô gộp «Ghi chú», «Chủ quyền» làm cột bên dưới bị bỏ oan. Đã sửa, còn 0 trên 16."
+  },
+  {
+   "i": 14,
+   "p": "Phiên soát: cột «ĐT», «Di động» dưới ô gộp «Chủ» vẫn lọt. Đã đưa vào."
+  },
+  {
+   "i": 15,
+   "p": "Phiên soát: cột «Liền hẻm» bị bỏ oan. Đã sửa."
+  },
+  {
+   "i": 16,
+   "p": "Phiên soát: «Ghi chú nhà», «Số chủ quyền» hôm nay đã bị bỏ oan. Hàng này giữ nguyên và nói ra để anh biết."
   }
  ]
 }

@@ -35,12 +35,13 @@ hồ sơ chủ nhà», không thành câu hỏi và không chặn Áp.
 - **AC-2** — Given một cụm chỉ chủ nhà viết đúng, When chèn một ký tự không nhìn thấy vào bất kỳ chỗ nào của nó, Then cột vẫn bị bỏ. Phép đo
   thử mọi vị trí của 14 cụm với 17 ký tự như vậy, và chữ toàn khổ, ký tự Excel ghi thành mã như `_x000D_`, `_x200B_`.
 - **AC-3** — Given mọi tiêu đề mà phép cũ đang giữ, When dùng phép mới, Then vẫn giữ, không sót cái nào, kể cả cột giá có chữ «chủ nhà».
-- **AC-4** — Given 1.317 tiêu đề của bộ soát, 84 tên cột thường có toà, lô hay số («S1 · DT», «Lô số 1 · DT»…) và các tiêu đề gần giống («Chủ nhận», «Ghi chú», «Diện tích», «Số chức năng», «Tên chung cư», «Chủ đầu
-  tư», «Hotel»…), viết đúng và viết dính mọi cách, When dùng phép mới, Then không tên nào trong 84 bị bỏ, và ở
-  phần còn lại chỉ «ContactPhones» và «SDT» bị giữ thêm; các tệp thử có đáp án của
-  bước Ghép cột cho đúng kết quả như trước.
-- **AC-5** — Given tiêu đề hai tầng mà tầng trên nêu chủ nhà («Thông tin chủ» trên «Họ tên», «Chủ» trên «Số»), When máy ghép cột, Then cột bị bỏ;
-  «Dự án» hay «Chủ đầu tư» trên «Tên» thì vẫn như hôm nay.
+- **AC-4** — Given 1.317 tiêu đề của bộ soát, 84 tên cột thường có toà, lô hay số («S1 · DT», «Lô số 1 · DT»…) và 151 tên cột thường khác («Chủ
+  nhận», «Ghi chú», «Số chức năng», «Liền hẻm», «Chủ đầu tư»…), viết đúng và viết dính, When dùng phép mới, Then không tên nào trong 84 bị bỏ, và ở
+  phần còn lại chỉ bị giữ thêm «ContactPhones», «SDT», «SDT sàn», «Automobile», «Tên 1», «Tên 2»; các tệp thử có đáp án của bước Ghép cột cho đúng
+  kết quả như trước. Tiêu đề dính liền dài 200 ký tự được xét xong dưới 100 ms, và 500 cột như vậy dưới 2 giây.
+- **AC-5** — Given tiêu đề hai tầng mà tầng trên đúng là «Chủ», «Chủ hộ» hay «Thông tin chủ», viết đúng hay viết dính, When máy ghép cột «Tên», «Họ»,
+  «Họ tên», «Số», «ĐT», «Di động» hay «Số máy» ở dưới, Then cột bị bỏ; 16 tầng trên khác có chữ «chủ», «chú», «chu» («Ghi chú», «Chủ quyền», «Chủ
+  đầu tư», «Chu kỳ»…) thì vẫn như hôm nay.
 - **AC-6** — Given tệp có «Tên chủnhà», «Sốđiện thoại» và một dòng không nhập được, When người Áp qua cửa thật trên Postgres, Then không tên hay số
   nào của hai cột ấy nằm trong bất kỳ bảng nào của sàn, và sàn không có thêm trường riêng nào tên như vậy; lời gửi ép cột ấy vào một trường bị
   máy chủ từ chối ở cả lúc mở lẫn lúc ghi từng đợt. (cross-layer)
@@ -64,11 +65,11 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
 
 ## Out of scope
 
-- OOS-1: tiêu đề viết đúng nhưng không nêu chủ nhà («Chủ», «Người bán», «Hotline», «Di động», «Email», «CCCD»): vẫn thành trường riêng như hôm
-  nay (Hỏi-1).
+- OOS-1: tiêu đề viết đúng nhưng không nêu chủ nhà («Chủ», «Người bán», «Hotline», «Di động», «Email», «CCCD»), hay tầng trên ghi «Bên bán»,
+  «Người bán»: vẫn thành trường riêng như hôm nay (Hỏi-1).
 - OOS-2: nhận cột bằng giá trị trong ô (Hỏi-1). Vì vậy ba đường sau chưa được che: cột không có tên hay tên chỉ là số, thường gặp khi «Chủ nhà»
   viết trên hai cột mà không gộp ô; khối dán vào một cột khác của bảng; tên hay số nằm trong cột khác như «Ghi chú».
-- OOS-3: cho nạp cột giá có chữ «chủ nhà» (Hỏi-2).
+- OOS-3: cho nạp cột giá có chữ «chủ nhà» (Hỏi-2), hay cột thường mà phép cũ đã bỏ oan («Ghi chú nhà», «Số chủ quyền»…).
 - OOS-4: dọn tên và số đã lỡ vào trường riêng từ trước. Giám sát đếm trên bản thử trong việc riêng.
 - OOS-5: kiểm tên trường riêng do người đặt, ở Cài đặt hay ngay lúc nạp, và tên do Claude gợi ý.
 - OOS-6: lần nhập đã mở trước lúc đưa bản sửa lên thì các đợt còn lại ghi theo cột đã ghim. Khoảng ấy ngắn, và chưa sàn nào nạp tệp thật.
@@ -82,6 +83,8 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
     thoại chủ nhà» được.
   - Chữ tắt và lỗi gõ («TênCN», «Đthoại», «SĐTNR», «S0ĐT»), chữ cái của bảng chữ khác trông giống chữ Việt.
 - Cột giá có chữ «chủ nhà» viết dính («Giáchủnhà») hôm nay vào sàn thành trường riêng; sau hàng này nó bị bỏ như «Giá chủ nhà» viết đúng (Hỏi-2).
+- Phép cũ đã bỏ oan vài cột thường và hàng này giữ nguyên: «Ghi chú nhà», «Ghi chú căn», «Hồ sơ ĐT», «Số chủ quyền», «DT CN». Người dùng không chọn
+  lại được trên màn, cùng loại với Hỏi-2. Phép mới giữ thêm ba tên: «Tên 1», «Tên 2» vì là tên người, và «Automobile».
 - Dữ liệu đã lọt thành trường riêng thì lệnh xoá dữ liệu cá nhân không tới được. Đó là lý do chặn ở cửa vào.
 - Tập 1.317 tiêu đề gồm nhãn của kho và tên cột phiên soát viết để thử. Không phải tệp thật của sàn nào.
 - T3, nên có thêm Cổng Kế hoạch. Không đường dẫn nào của hàng khớp nguyên chữ `risk_tiers.t3_paths`, nhưng dòng `src/modules/imports/ai/**` ở đó

@@ -2,15 +2,15 @@
 slug: nap-tep-giu-kin-chu-nha
 at: 2026-12-24T09:54:31Z
 verdict: findings
-p0: 1
-p1: 6
-p2: 5
+p0: 2
+p1: 8
+p2: 7
 ---
 
 # Phản biện context sạch — nap-tep-giu-kin-chu-nha
 
-Tác tử chung, context sạch, đọc design.md, contract.md, evals.yaml, decisions.jsonl, tệp bài học cũ, PRODUCT-INVARIANTS.md và mã của module nạp tệp. Bốn dòng cuối là của
-phiên soát của đợt, đọc cùng ngày. Mọi mục đã xử trước thẻ.
+Tác tử chung, context sạch, đọc design.md, contract.md, evals.yaml, decisions.jsonl, tệp bài học cũ, PRODUCT-INVARIANTS.md và mã của module nạp tệp. Chín dòng cuối là của
+phiên soát của đợt, đọc hai lượt cùng ngày. Mọi mục đã xử trước thẻ.
 
 ## Findings
 
@@ -28,3 +28,8 @@ phiên soát của đợt, đọc cùng ngày. Mọi mục đã xử trước th
 | P1 | OOS-2 | Phiên soát: ba đường chỉ nhận ra bằng giá trị — cột không tên, khối dán vào cột khác, tên hay số trong cột khác. | Chủ kho tưởng hàng này che hết. | Câu ở phần không làm. | human-gate1: nêu ở OOS-2 và trên thẻ |
 | P2 | AC-2, E2 | Phiên soát: mã _xHHHH_ của Excel chỉ xử một mã. | «Chủ_x000A_nhà», «Chủ_x200B_nhà» lọt. | Năm mã trong tiêu đề. | fixed: đổi mọi mã về ký tự nó thay |
 | P2 | Notes, OOS-5 | Phiên soát: «S ĐT», cột chỉ ghi «ĐT», tên trường đặt lúc nạp. | Số điện thoại vẫn vào sàn. | Câu ở Notes. | human-gate1: ghi vào Notes, nêu trên thẻ; Hỏi-1 nói lối (c) bắt được «ĐT» |
+| P0 | design mục 2, AC-4 | Phiên soát: phép tách âm tiết viết bằng biểu thức lặp lồng nhau. | Tiêu đề dính 119 ký tự giữ máy chủ và thẻ trình duyệt 95 giây; cửa nhận tới 200 ký tự. | Hạn thời gian ở 200 ký tự và ở 500 cột. | fixed: tách từng chữ một, chậm nhất 2,2 ms; hạn 100 ms và 2 giây vào AC-4, E4 |
+| P1 | AC-5 | Phiên soát: tầng trên chỉ cần có chữ «chu». | «Ghi chú · Tên», «Chủ quyền · Số» bị bỏ oan, 14 trên 16 ca. | 16 tầng trên thường. | fixed: tầng trên phải đúng là chủ, chủ hộ, thông tin chủ; bỏ oan 0 |
+| P1 | AC-5 | Phiên soát: cột dưới chỉ gồm tên và số. | «Thông tin chủ · ĐT», «Chủ · Di động» lọt. | Bảy tên cột dưới. | fixed: thêm họ, đt, di động, số máy |
+| P2 | AC-4 | Phiên soát: «liên hệ» khớp trong «Liền hẻm». | Bốn tên cột nhà phố bị bỏ oan. | Bốn tên ấy trong tập 151. | fixed: phần dính bên phải theo luật âm tiết |
+| P2 | Notes, OOS-3 | Phiên soát: phép cũ đã bỏ oan «Ghi chú nhà», «Số chủ quyền» mà hồ sơ không nói. | Người dùng mất cột mà chủ kho không biết. | Câu ở Notes. | human-gate1: ghi vào Notes và OOS-3, nêu trên thẻ |
