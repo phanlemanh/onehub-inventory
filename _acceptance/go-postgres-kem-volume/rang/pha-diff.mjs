@@ -14,6 +14,7 @@ for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) process.once(s
 const stop = (text, code = 1) => { console.error(`pha-diff: ${text}`); process.exit(code); };
 
 const K = join(dir, "k");
+const DS = join(dir, "commit-ma.txt"); // beside the clone: inside it, the tracked list would block a change of branch
 const LIST = "_acceptance/go-postgres-kem-volume/rang/commit-ma.txt";
 const text = readFileSync(join(ROOT, LIST), "utf8");
 const listed = text.split("\n").filter((l) => /^[0-9a-f]{40}$/.test(l));
@@ -26,10 +27,10 @@ const FILES = ["mk", "db/scripts", "tools/deploy", "tests/db/rieng-cum.ts", "tes
 git("sparse-checkout", "set", "--no-cone", ...FILES);
 
 const kiem = () => {
-  const r = spawnSync("node", [join(HERE, "kiem-diff.mjs"), "--root", K], { encoding: "utf8" });
+  const r = spawnSync("node", [join(HERE, "kiem-diff.mjs"), "--root", K, "--ds", DS], { encoding: "utf8" });
   return { code: r.status, text: `${r.stdout}${r.stderr}` };
 };
-const setList = (shas) => { mkdirSync(dirname(join(K, LIST)), { recursive: true }); writeFileSync(join(K, LIST), `${shas.join("\n")}\n`); };
+const setList = (shas) => writeFileSync(DS, `${shas.join("\n")}\n`);
 const reset = () => {
   git("checkout", "-q", "-f", "-B", "do", last);
   git("update-ref", "refs/remotes/origin/main", base);

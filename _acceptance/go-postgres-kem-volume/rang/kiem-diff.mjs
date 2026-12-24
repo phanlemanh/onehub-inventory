@@ -1,13 +1,13 @@
 // E6 (AC-5): the code commits of this record only add -v at six places, and weaken nothing.
-// Usage: node kiem-diff.mjs [--root <checkout>]. The commits are listed in rang/commit-ma.txt of that checkout, and each is read
+// Usage: node kiem-diff.mjs [--root <checkout>] [--ds <list>]. The commits are listed in rang/commit-ma.txt, and each is read
 // against its own parent, so a later row that edits the same files never turns this red. Exit 1 with one line per fault.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { KNOWN_SITES } from "../../../tests/support/lenh-go-container.ts";
 
-const at = process.argv.indexOf("--root");
-const cwd = at > 0 ? process.argv[at + 1] : process.cwd();
+const option = (name) => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : undefined; };
+const cwd = option("--root") ?? process.cwd();
 const git = (...a) => execFileSync("git", ["-c", "color.ui=false", "-c", "core.quotepath=false", ...a], { cwd, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "pipe"] });
 const isIn = (sha, tip) => spawnSync("git", ["merge-base", "--is-ancestor", sha, tip], { cwd }).status === 0;
 const lines = (text) => text.split("\n").filter(Boolean);
@@ -19,7 +19,7 @@ const outside = (f) => !f.startsWith("_acceptance/") && !f.startsWith("wiki/");
 const BANNED = /docker volume (rm|prune)/;
 
 const errors = [];
-const list = join(cwd, "_acceptance/go-postgres-kem-volume/rang/commit-ma.txt");
+const list = option("--ds") ?? join(cwd, "_acceptance/go-postgres-kem-volume/rang/commit-ma.txt");
 const listed = (existsSync(list) ? lines(readFileSync(list, "utf8")) : []).filter((l) => /^[0-9a-f]{40}$/.test(l));
 if (!listed.length) errors.push("commit-ma.txt không có commit nào");
 
