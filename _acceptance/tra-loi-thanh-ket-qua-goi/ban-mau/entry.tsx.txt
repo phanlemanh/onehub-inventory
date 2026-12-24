@@ -65,7 +65,7 @@ function Settings() {
       <PageHeader title="Zalo của sàn" />
       <ChannelSettings name="Zalo của sàn" now="2026-12-24T05:20:00Z" initial={{ state: "connected", accountName: "Sàn Mẫu", connectedBy: "[Tên] Q", connectedAt: "2026-12-20T03:00:00Z", lastMessageAt: "2026-12-24T03:12:00Z", notice: null }} />
       <SettingsGroup label="Gợi ý kết quả">
-        <SettingsRow title="Gợi ý kết quả từ tin của chủ nhà" description="Đầu chủ bấm thì mới ghi."><Switch checked={on} onCheckedChange={setOn} aria-label="Gợi ý kết quả từ tin của chủ nhà" /></SettingsRow>
+        <SettingsRow title="Gợi ý kết quả từ tin của chủ nhà" description={q.get("khoa") ? "Chưa bật được: phần hồ sơ gửi dữ liệu ra nước ngoài chưa xem xong." : "Đầu chủ bấm thì mới ghi."}>{q.get("khoa") ? null : <Switch checked={on} onCheckedChange={setOn} aria-label="Gợi ý kết quả từ tin của chủ nhà" />}</SettingsRow>
       </SettingsGroup>
       <div className="-mt-4 flex flex-col gap-1 px-3 text-sm text-muted-foreground">
         <p>Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho Claude, một dịch vụ AI ở nước ngoài, khi Đầu chủ mở cuộc trò chuyện.</p>

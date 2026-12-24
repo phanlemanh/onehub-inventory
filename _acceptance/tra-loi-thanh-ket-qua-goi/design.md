@@ -103,6 +103,8 @@ Không lấy gì từ sổ căn hay sổ liên hệ để gửi. Nhưng chủ nh
 
 **Khoá phát hành.** Máy chủ giữ một dấu «đã đo đạt» gồm tên bản Claude, băm câu lệnh và băm phần đọc tin của lần đo ở AC-10. Phần đọc tin gồm luật che, bộ đọc giá và các phép mã chặn; danh sách tệp nằm cạnh dấu ấy. Chưa có dấu, hay một trong ba thứ khác đi, thì không sàn nào bật được và sàn đang bật cũng ngừng đọc, dù máy chủ có khoá. **Cái giá:** hàng khác sửa luật che hay bộ đọc giá dùng chung thì phải đo lại, khoảng 6 USD, trước khi máy đọc tiếp. Khoá đóng lúc sàn đang bật thì công tắc vẫn hiện để tắt được; đã tắt thì khoá mở lại cũng không gì được gửi.
 
+**Cho dựng không phải là cho bật.** Duyệt lối A hay C ở Hỏi-1 là cho dựng và đo. Cạnh dấu «đã đo đạt», máy chủ đòi thêm dấu thứ hai, «đã xem hồ sơ»: ai đã xem xong phần hồ sơ gửi dữ liệu cá nhân ra nước ngoài, ngày nào, và lời riêng của chủ kho cho bật. Bản dựng xong giao ra **không có** dấu này, nên công tắc bị khoá ở mọi sàn, và không chữ nào của chủ nhà thật được gửi. Dấu chỉ thêm được bằng một thay đổi riêng, sau lời ấy, không nằm trong bản dựng; gỡ dấu thì mọi sàn ngừng đọc ngay. Lần đo ở AC-10 chỉ dùng tin mẫu, chạy ngoài công tắc của sàn, nên không cần dấu này; nó vẫn cần lời cho đo.
+
 **Công tắc.** Mặc định tắt. Quản trị sàn bật ở «Cài đặt › Zalo của sàn». Dưới công tắc luôn có bốn câu, đúng từng chữ:
 
 1. «Bật thì câu trả lời của chủ nhà và câu hỏi ngay trước đó được gửi cho Claude, một dịch vụ AI ở nước ngoài, khi Đầu chủ mở cuộc trò chuyện.»
@@ -200,7 +202,7 @@ Trả lời về muộn, khi người dùng đã sang cuộc khác hay đóng ng
 | ST-company-zalo-reading-off | company-zalo | Công tắc «Gợi ý kết quả từ tin của chủ nhà» tắt, bốn câu ở mục «Chữ ra khỏi sàn» | Bật |
 | ST-company-zalo-reading-on | company-zalo | Công tắc bật, cùng bốn câu ấy, «[Tên] Q bật ngày 24/12/2026.» | Tắt |
 | ST-company-zalo-reading-spent | company-zalo | «Hôm nay sàn đã hết 200 lượt đọc tin. Mai máy đọc tiếp.» | Ghi tay tới hết ngày |
-| ST-company-zalo-reading-unavailable | company-zalo | Thay công tắc: «Chưa bật được: máy chủ chưa nối Claude.» hay «Chưa bật được: phần đọc tin chưa đo đạt mức đúng.» Sàn đang bật thì vẫn còn công tắc, kèm câu ấy | Ghi tay; đang bật thì tắt được |
+| ST-company-zalo-reading-unavailable | company-zalo | Thay công tắc: «Chưa bật được: máy chủ chưa nối Claude.» «Chưa bật được: phần đọc tin chưa đo đạt mức đúng.» hay «Chưa bật được: phần hồ sơ gửi dữ liệu ra nước ngoài chưa xem xong.», chỉ câu đầu tiên còn đúng theo thứ tự ấy. Sàn đang bật thì vẫn còn công tắc, kèm câu ấy | Ghi tay; đang bật thì tắt được |
 <!-- UX-STATE-TABLE>>> -->
 
 ### 4. Hành vi

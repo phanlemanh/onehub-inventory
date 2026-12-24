@@ -45,7 +45,7 @@
   },
   {
    "id": "AC-7",
-   "p": "Sẽ KHÔNG gửi chữ nào cho Claude khi Quản trị sàn chưa bật, hay khi bản đang chạy chưa đo đạt. Khi bật thì chỉ gửi câu trả lời và câu hỏi ngay trước, đã che số và tên biết trước."
+   "p": "Sẽ KHÔNG gửi chữ nào cho Claude khi chủ kho chưa nói riêng là cho bật, khi bản đang chạy chưa đo đạt, hay khi Quản trị sàn chưa bật. Khi bật thì chỉ gửi câu trả lời và câu hỏi ngay trước, đã che số và tên biết trước."
   },
   {
    "id": "OOS-1",
