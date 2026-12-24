@@ -80,6 +80,18 @@ const ownNames = async (tag = ""): Promise<string[]> =>
         : /^[a-z]$/.test(n.charAt(8 + MARK.length)) && n.startsWith(`cach_ly_${MARK}`),
     );
 
+// The migrations make the shared roles when the cluster has none: on a new Postgres two runs at once would both try, and
+// one dies of a duplicate key. One database with the migrations, made first, leaves the roles there for every run below.
+beforeAll(async () => {
+  const db = `cach_ly_${MARK}v_vai`;
+  await query(LANE_PG, "postgres", `create database ${db}`);
+  execFileSync("bash", [join(SCRIPTS, "migrate.sh"), db], {
+    env: { ...process.env, PSQL: LANE_PG.owner, MIGRATIONS_DIR: MIGRATIONS },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  await query(LANE_PG, "postgres", `drop database ${db} with (force)`);
+});
+
 afterAll(async () => {
   for (const db of await ownNames())
     await query(LANE_PG, "postgres", `drop database if exists ${db} with (force)`);

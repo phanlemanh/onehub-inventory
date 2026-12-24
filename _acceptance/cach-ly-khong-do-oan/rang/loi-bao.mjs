@@ -29,10 +29,12 @@ function fakeRunner(lines, code) {
 /** Runs the three cases of one version of the two files with one fake; returns case → { status, message }. */
 function run(label, texts, runner) {
   const tree = join(work, label);
-  for (const d of ["tests/db", "tests/support", "tests/fixtures"]) mkdirSync(join(tree, d), { recursive: true });
+  for (const d of ["tests/db", "tests/support", "tests/fixtures", "tests/e2e-db"]) mkdirSync(join(tree, d), { recursive: true });
   cpSync("tests/support", join(tree, "tests/support"), { recursive: true });
   cpSync("tests/fixtures", join(tree, "tests/fixtures"), { recursive: true });
   for (const f of ["helpers.ts", "rieng-cum.ts"]) cpSync(`tests/db/${f}`, join(tree, "tests/db", f));
+  // The global setup of vitest imports this one from tests/e2e-db.
+  cpSync("tests/e2e-db/don-dung-tam.ts", join(tree, "tests/e2e-db/don-dung-tam.ts"));
   cpSync("db", join(tree, "db"), { recursive: true });
   writeFileSync(join(tree, "db/scripts/cach-ly.sh"), runner);
   for (const d of ["src", "ontology"]) symlinkSync(join(process.cwd(), d), join(tree, d));
@@ -55,6 +57,8 @@ function run(label, texts, runner) {
       } catch {
         return reject(new Error(`${label}: vitest wrote no report\n${err.slice(-2000)}`));
       }
+      // No case at all is a broken copy, not a red run: say what vitest said.
+      if (all.length === 0) return reject(new Error(`${label}: vitest loaded no case\n${err.slice(-2000)}`));
       resolve(new Map(CASES.map((c) => {
         const hit = all.filter((t) => t.title.startsWith(c) && t.status !== "skipped" && t.status !== "pending");
         return [c, { status: hit[0]?.status ?? "không chạy", message: hit.flatMap((t) => t.failureMessages).join("\n") }];

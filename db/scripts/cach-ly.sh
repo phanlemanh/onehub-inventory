@@ -399,7 +399,7 @@ with ns as (
   from typ t left join quyen q on q.loai = 'T' and q.id = t.oid
   union all
   select 'quyen-mac-dinh', pg_get_userbyid(d.defaclrole) || '/'
-      || coalesce((select nspname from pg_namespace where oid = d.defaclnamespace), '*') || '/' || d.defaclobjtype,
+      || coalesce((select nspname from pg_namespace where oid = d.defaclnamespace), '*') || '/' || d.defaclobjtype::text,
     jsonb_build_array(q.ds)
   from pg_default_acl d left join quyen q on q.loai = 'd' and q.id = d.oid
   union all

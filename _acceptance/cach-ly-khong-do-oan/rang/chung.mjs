@@ -41,7 +41,13 @@ export function startPg(label) {
     if (Date.now() > deadline) throw new Error(`${name} is not ready after 60 seconds`);
     spawnSync("sleep", ["0.3"]);
   }
-  return { name, env: { ...process.env, DB_LANE: lane, DB_PORT: port } };
+  const env = { ...process.env, DB_LANE: lane, DB_PORT: port };
+  // The migrations make the shared roles of a new cluster; two runs at once would both try, and one would die. One
+  // database with the migrations, made first and dropped, leaves the roles there, as a lane in use has them.
+  docker("exec", name, "psql", "-U", "postgres", "-qc", "create database vai_dung_chung");
+  execFileSync("bash", ["db/scripts/migrate.sh", "vai_dung_chung"], { env, stdio: ["ignore", "ignore", "pipe"] });
+  docker("exec", name, "psql", "-U", "postgres", "-qc", "drop database vai_dung_chung");
+  return { name, env };
 }
 
 /** Prints every fault as `chay.sh <id>: <fault>` and ends with 1, or says the measure holds and ends with 0. */
