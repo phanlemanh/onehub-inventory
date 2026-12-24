@@ -23,7 +23,7 @@ không việc nào đổi.
   DT-11 vào main.
 - #429: `make db-down` xoá luôn volume của Postgres; lệnh dựng không đổi.
 - Phiên soát của đợt đọc kế hoạch này ở `d75f72220` với mã `ee7e26459` của U: ba mục vừa, bốn mục nhẹ. Sáu mục đã vào kế hoạch; mục về chữ của
-  AC-8 chờ giám sát.
+  AC-8 đã sửa theo lời chủ kho lúc 20:52 ngày 24/12.
 - NQ-B (chưa có mã) sẽ đòi mọi ô gõ nối câu hỏi «Bỏ thay đổi?» hoặc khai lý do. Hộp dán đang đặt `askBeforeDiscard={false}`: lúc bắt đầu Việc 4, nếu
   NQ-B đã vào main thì xem hộp ấy có dòng miễn trong `tests/mot-khoi-mot-kieu/declared.ts` chưa; chưa có thì hỏi giám sát trước khi thêm, vì
   tệp ấy ngoài vùng của hàng.
@@ -110,8 +110,8 @@ expect(JSON.stringify(answer)).not.toMatch(/\[Tên\]|canh-tep|canh-ghi-chu|98765
       `leftOut: null`, rồi đếm tin của lô bằng kết nối khác (`w.db.owner`).
 - [ ] Hàm kiểm chung `everyPromisedRowIsToldOnce(env, id, promised, answers)` gọi ở cuối mọi ca.
 - [ ] Ca (7) đếm mọi lệnh qua `c.query` bị bọc và in từng loại. Chờ: lô không thiếu dòng nào = một câu đọc và hai lệnh điểm lưu; lô có thiếu =
-      số câu của `previewImport` đúng các dòng ấy + tối đa ba câu đọc và hai lệnh điểm lưu. Con số này nêu trên thẻ Cổng Bằng chứng, vì AC-8 nói
-      «một câu» và «ba câu».
+      số câu của `previewImport` đúng các dòng ấy + tối đa ba câu đọc và hai lệnh điểm lưu. Đúng chữ AC-8 sau lời chủ kho ngày
+      24/12; thêm một câu đọc ở lô nào thì ca đỏ.
 - [ ] Ca (8), dự án vừa nối: tệp nói về dự án riêng P chưa nối, tên khác mọi dự án của danh mục; dòng bị bỏ ở lô hai đứng trên căn chờ của P. Sau lô
       một: Quản trị sàn nối P sang dự án D qua cửa thật, căn chờ khớp vào căn K. Lượt một, người khác mở tin trên K → `listed`; lượt hai, tin trên
       K là của dòng 1 trong tệp → `same-file`, `takenBy: 0`. Cảnh nối chép từ bài của DT-11.
@@ -189,7 +189,7 @@ trong `chung-minh-man.md`.
   lần nạp khác lấy hết căn: đủ dòng, không rộng ra, phím End tới dòng cuối. Hai cảnh: Nạp tệp, dán vào Bảng hàng. Mỗi cảnh ở 1440 sáng và 1024 tối: axe không lỗi, màn không cuộn
   ngang, chụp bốn ảnh E4. Thêm: đóng hộp, bấm «Hoàn tác», căn biến khỏi lưới.
 - `chay.sh`: E1, E2, E3, `anh` như `evals.yaml`; E3 so băm `store.ts`, `table.ts`, `mark.ts`, hai bài cũ và bản mẫu với điểm rẽ khỏi main.
-- `pha.json`: mười ba phép phá của E1, sáu của E2, một của E3, đúng như `evals.yaml` liệt kê. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
+- `pha.json`: mười lăm phép phá của E1, sáu của E2, một của E3, đúng như `evals.yaml` liệt kê. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
   đỏ ở đúng ca đã khai, và cây trở lại sạch.
 
 - [ ] Chạy từng lệnh E1–E5 và `anh`; đọc mã thoát từng lệnh và dòng cuối. Xem bốn ảnh.
