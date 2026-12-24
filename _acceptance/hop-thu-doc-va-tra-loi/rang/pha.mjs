@@ -78,7 +78,8 @@ function red(name, want, cmd, args, opts) {
 const MIGRATION = "db/migrations/072_hop_thu_zalo.sql";
 const unit = (...files) => ["vitest", "run", "--coverage.enabled=false", ...files];
 const db = (file, name) => ["vitest", "run", "-c", "vitest.db.config.ts", file, "-t", name];
-const READERS = "contact_id in (select app.my_owner_contacts()));\ncreate policy conversations_update_by";
+const READERS =
+  "contact_id in (select app.my_owner_contacts()));\ncreate policy conversations_update_by";
 
 /** `[eval, name, want, [file, what stands there, what stands there instead] or [file] to take it away, the check]`. */
 const FILES = [
@@ -95,6 +96,57 @@ const FILES = [
     ["X reads it"],
     [MIGRATION, ` and ${READERS}`, `);\ncreate policy conversations_update_by`],
     db("tests/db/hop-thu.db.test.ts", "a conversation follows the unit"),
+  ],
+  [
+    "E3",
+    "the grant no longer asks for an owner still on the unit",
+    ["granted though the owner was taken off the unit"],
+    [
+      MIGRATION,
+      " and o.removed_at is null\n                        and l.removed_at",
+      " \n                        and l.removed_at",
+    ],
+    db("tests/db/hop-thu-viec.db.test.ts", "the owner was taken off the unit"),
+  ],
+  [
+    "E3",
+    "the grant no longer asks for a unit still there",
+    ["granted though the unit was removed"],
+    [
+      MIGRATION,
+      "and l.removed_at is null and l.list_agent_user_id = p_user",
+      "and l.list_agent_user_id = p_user",
+    ],
+    db("tests/db/hop-thu-viec.db.test.ts", "the unit was removed"),
+  ],
+  [
+    "E3",
+    "the grant no longer asks what the role may do",
+    ["granted though the person is no list agent any more"],
+    [MIGRATION, " on p.role = any (m.roles) and p.action = p_action", " on p.role = any (m.roles)"],
+    db("tests/db/hop-thu-viec.db.test.ts", "the person is no list agent any more"),
+  ],
+  [
+    "E3",
+    "the grant no longer asks whether the person is locked",
+    ["granted though the person is locked"],
+    [
+      MIGRATION,
+      "m.user_id = p_user and m.locked_at is null and m.removed_at is null",
+      "m.user_id = p_user and m.removed_at is null",
+    ],
+    db("tests/db/hop-thu-viec.db.test.ts", "a locked person"),
+  ],
+  [
+    "E3",
+    "the grant asks neither for a lock nor for a removal",
+    ["granted though the person is removed"],
+    [
+      MIGRATION,
+      "m.user_id = p_user and m.locked_at is null and m.removed_at is null",
+      "m.user_id = p_user",
+    ],
+    db("tests/db/hop-thu-viec.db.test.ts", "a removed person"),
   ],
   [
     "E6",
