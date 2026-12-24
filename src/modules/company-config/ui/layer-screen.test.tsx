@@ -75,11 +75,7 @@ const LAYER: CompanyLayer = {
     },
   ],
   templates: [{ id: "t1", name: "Sheet tuần", signature: ["ma can", "gia"], columns: [] }],
-  // The catalog's projects the picker offers; «Ngọc Trai» of p3 is not among them on purpose.
-  projects: [
-    { slug: "sao-bien", name: "Sao Biển" },
-    { slug: "hoa-sen", name: "Hoa Sen" },
-  ],
+  pendingProjects: [],
 };
 
 /** What the project field's search finds (row DT-5): the catalog's projects, then the company's own. */

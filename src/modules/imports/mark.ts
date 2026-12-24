@@ -13,6 +13,7 @@ import {
   type FieldKind,
   type FieldProblem,
 } from "@/modules/company-config";
+import type { ListingWithdrawnReason } from "@/generated/ontology";
 
 import type { CellMark } from "./cell-value";
 import type { ColumnFacts } from "./column-facts";
@@ -185,9 +186,14 @@ export interface Choices {
   cells?: Record<string, CellChoice>;
 }
 
+/** Why a listing is withdrawn. */
+export type WithdrawnReason = ListingWithdrawnReason;
+
 /** Row NT-C3 (Q11): the answer to a question one row asks; null keeps the cell as the file wrote it. */
 export interface CellChoice {
   value: string | null;
+  /** Row NT-S: why the row is withdrawn, with that status only; any other status leaves it unread. */
+  reason?: WithdrawnReason;
 }
 
 export const NO_CHOICES: Choices = { columns: {}, values: {}, units: {} };

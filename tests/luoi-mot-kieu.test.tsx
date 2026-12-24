@@ -54,6 +54,8 @@ const GRIDS: Record<string, { names: string[] } | { noRows: string }> = {
   "modules/company-config/ui/layer-screen.tsx": {
     names: GRID_PARTS.map((part) => `layer-${part}`),
   },
+  // Row DT-11: the projects the company made, linked to the catalog.
+  "modules/company-config/ui/link-project.tsx": { names: ["pending-projects"] },
   "modules/imports/ui/import-wizard.tsx": { noRows: "the frame shown while a file is read" },
 };
 
@@ -96,10 +98,10 @@ describe("every grid of the product is declared and can be dragged (AC-8 a, AC-1
   const CONTACTS = "modules/contacts/ui/contacts-grid.tsx";
   const LAYER = "modules/company-config/ui/layer-screen.tsx";
 
-  it("holds in src/: eight tables, each with a name of its own", () => {
+  it("holds in src/: nine tables, each with a name of its own", () => {
     const names = checkGrids(sources());
     console.log(`grid files: ${Object.keys(GRIDS).length}, tables: ${names.join(", ")}`);
-    expect(names).toHaveLength(8);
+    expect(names).toHaveLength(9);
     // The browser tests walk the same list, so a grid declared here is measured there too.
     expect(GRID_LIST.map((g) => g.name).sort()).toEqual([...names].sort());
   });

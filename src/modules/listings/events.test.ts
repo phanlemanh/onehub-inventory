@@ -296,6 +296,16 @@ describe("eventsOf-ma-tran", () => {
       change: { source: "Typed" },
     });
   });
+
+  it("row NT-S: a Created event of a file keeps the status as the file wrote it, only when it is given (0100)", () => {
+    const file = { kind: "File", importRunId: "run-1" } as const;
+    expect(createdEvent({ ...file, statusWritten: "chữ của tệp" }).change).toEqual({
+      source: "File",
+      importRunId: "run-1",
+      statusWritten: "chữ của tệp",
+    });
+    expect("statusWritten" in createdEvent(file).change).toBe(false);
+  });
 });
 
 describe("xep-loai-du-truong", () => {
