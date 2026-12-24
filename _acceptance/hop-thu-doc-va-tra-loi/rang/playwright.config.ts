@@ -8,12 +8,16 @@ import { defineConfig, devices } from "@playwright/test";
 import base from "../../../playwright.db.config";
 
 const root = process.cwd();
+const files = process.env["ZALO_RANG"] ?? "pha.pw.ts";
+// The owner's trial opens a real window: with the browser's own bars it must fit a laptop's screen, or the box to write in
+// lies under its edge.
+const height = files === "thu-that.pw.ts" ? 700 : 900;
 const server = base.webServer as Exclude<typeof base.webServer, unknown[] | undefined>;
 
 export default defineConfig({
   ...base,
   testDir: resolve(root, "_acceptance/hop-thu-doc-va-tra-loi/rang"),
-  testMatch: process.env["ZALO_RANG"] ?? "pha.pw.ts",
+  testMatch: files,
   retries: 0,
   reporter: [["list"]],
   globalSetup: resolve(root, "tests/e2e-db/setup.ts"),
@@ -21,7 +25,7 @@ export default defineConfig({
   projects: [
     {
       name: "1440",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height } },
     },
   ],
   webServer: { ...server, cwd: root },
