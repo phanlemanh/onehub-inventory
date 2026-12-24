@@ -4,9 +4,12 @@
 //   «tin di va ghi chu» — no way to an outgoing message but the one function, and none from a note to Zalo.
 //   «theo lien he» — merge, erase, a number removed; and a company without Zalo does not notice any of it.
 //   «vai cua dich vu» — what the role behind the functions can reach, compared with the catalog.
+//   «mo hinh khop bang» — the three entities of the ontology say what the three tables say.
+import { execFileSync } from "node:child_process";
+
 import { afterEach, describe, expect, it } from "vitest";
 
-import { asPerson, dropWorld, world, type Person, type World } from "./bang-quyen-world";
+import { asPerson, dropWorld, type Person, type World } from "./bang-quyen-world";
 import {
   as,
   bring,
@@ -30,6 +33,7 @@ import {
   send,
   talk,
   unit,
+  inboxWorld,
 } from "./hop-thu-world";
 
 const worlds: World[] = [];
@@ -408,7 +412,7 @@ describe("theo lien he", () => {
   });
 
   it("a company that never connected Zalo gets the same answers and rows with the trigger and without", async () => {
-    const w = await world("hop_thu_khong_zalo");
+    const w = await inboxWorld("khong_zalo");
     worlds.push(w);
     const story = async () => {
       const said: unknown[] = [];
@@ -648,5 +652,52 @@ describe("vai cua dich vu", () => {
       d.replace(/\nbegin\n/i, "\nbegin\n  perform app.contact_phones(p_contact);\n"),
     );
     expect((await reached()).has("app.contact_phones")).toBe(true);
+  });
+});
+
+describe("mo hinh khop bang", () => {
+  type Property = { required?: boolean; default?: unknown; type: string; values?: string[] };
+  const propertiesOf = (entity: string): Record<string, Property> =>
+    JSON.parse(
+      execFileSync(
+        "python3",
+        [
+          "-c",
+          "import json,sys;from pathlib import Path;sys.path.insert(0,'tools');from repo_ontology import load_yaml_file;print(json.dumps(load_yaml_file(Path(sys.argv[1]))['properties']))",
+          `ontology/entities/${entity}.yaml`,
+        ],
+        { encoding: "utf8" },
+      ),
+    );
+
+  it("every column is a property, with the same say on being empty and the same values", async () => {
+    const w = await make("mo_hinh");
+    for (const [table, entity] of [
+      ["conversations", "Conversation"],
+      ["conversation_entries", "ConversationEntry"],
+      ["messaging_tasks", "MessagingTask"],
+    ] as const) {
+      const columns = await rows<{ name: string; filled: boolean; check: string | null }>(
+        w,
+        `select a.attname as name, a.attnotnull as filled,
+                (select pg_get_constraintdef(c.oid) from pg_constraint c
+                  where c.conrelid = a.attrelid and c.contype = 'c' and c.conkey = array[a.attnum]
+                    and pg_get_constraintdef(c.oid) like '%ARRAY[%') as check
+           from pg_attribute a
+          where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped and a.attgenerated = ''`,
+        [table],
+      );
+      const inTable = columns.map(({ name, filled, check }) => [
+        name.replace(/_(\w)/g, (_, c: string) => c.toUpperCase()),
+        filled ? "always there" : "may be empty",
+        [...(check ?? "").matchAll(/'([^']+)'::text/g)].map(([, v]) => v!).sort(),
+      ]);
+      const inModel = Object.entries(propertiesOf(entity)).map(([name, p]) => [
+        name,
+        p.required || p.default !== undefined ? "always there" : "may be empty",
+        [...(p.values ?? [])].sort(),
+      ]);
+      expect(inModel.sort(), entity).toEqual(inTable.sort());
+    }
   });
 });

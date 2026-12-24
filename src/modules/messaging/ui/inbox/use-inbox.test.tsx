@@ -286,6 +286,37 @@ describe("what goes wrong", () => {
     },
   );
 
+  it("the list fails from the start and the conversation answers: the failure stays told until the list answers", async () => {
+    answers["GET /inbox"] = 500;
+    const screen = await open("a");
+    for (const ms of [0, 3_000, 9_000]) {
+      await pass(ms);
+      expect([screen.now.inbox, screen.now.problem]).toEqual([null, "error"]);
+    }
+    answers["GET /inbox"] = LIST;
+    await pass(15_000);
+    expect([screen.now.inbox, screen.now.problem]).toEqual([LIST, null]);
+  });
+
+  it("the conversation fails and the list answers: the failure stays told, until it answers or another place is open", async () => {
+    const screen = await open("a");
+    answers["GET /inbox/a"] = 500;
+    await pass(3_000);
+    expect(screen.now.problem).toBe("error");
+    await act(async () => void (await screen.now.refresh()));
+    expect(screen.now.problem).toBe("error");
+    await screen.move(null);
+    expect(screen.now.problem).toBeNull();
+  });
+
+  it("the two fail in two ways: the one that asks most of the person is told", async () => {
+    const screen = await open("a");
+    answers["GET /inbox"] = 401;
+    answers["GET /inbox/a"] = 500;
+    await pass(15_000);
+    expect(screen.now.problem).toBe("signed-out");
+  });
+
   it("404 clears the name, the entries and the units, and says it was there before", async () => {
     const screen = await open("a");
     expect(screen.now.gone).toBe(false);

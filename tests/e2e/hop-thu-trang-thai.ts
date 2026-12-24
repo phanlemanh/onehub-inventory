@@ -3,6 +3,7 @@
 // written by hand from the table, never read from the code.
 import type { Page } from "@playwright/test";
 
+import type { NotSentReason } from "../../src/modules/messaging/conversation";
 import { ago, LONG, went, type Said } from "./hop-thu-du-lieu";
 
 export type State = {
@@ -23,6 +24,15 @@ const TALK = "/inbox/c0";
 const FIND = "Tìm trên Zalo";
 const FOUND = "Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.";
 const ASK = "Nhờ Quản trị sàn [Tên]";
+/** A reason added to the product and not here does not compile. */
+const NOT_SENT: Record<NotSentReason, string> = {
+  refused: "Chưa đi: Zalo từ chối tin này.",
+  offline: "Chưa đi: Zalo của sàn đang mất kết nối.",
+  waited: "Chưa đi: Các tin trước chưa gửi xong.",
+  "not-allowed": "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
+  "wrong-account": "Chưa đi: Sàn đã đổi số Zalo.",
+  "number-changed": "Chưa đi: Số của chủ nhà đã đổi.",
+};
 const at = String.raw`\d\d:\d\d`;
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 const tab = (page: Page, name: string) => page.getByRole("tab", { name }).click();
@@ -115,18 +125,10 @@ export const STATES: Record<string, State> = {
   "not-sent": {
     path: TALK,
     change: (all) =>
-      void (all.talks["c0"]!.entries = (
-        ["refused", "offline", "waited", "not-allowed", "wrong-account", "number-changed"] as const
-      ).map((why, n) => went(n + 1, `tin ${n}`, 9 - n, { delivery: "not-sent", why }))),
-    says: [
-      "Chưa đi: Zalo từ chối tin này.",
-      "Chưa đi: Zalo của sàn đang mất kết nối.",
-      "Chưa đi: Các tin trước chưa gửi xong.",
-      "Chưa đi: Bạn không còn giữ căn của chủ nhà này.",
-      "Chưa đi: Sàn đã đổi số Zalo.",
-      "Chưa đi: Số của chủ nhà đã đổi.",
-      "Gửi lại",
-    ],
+      void (all.talks["c0"]!.entries = (Object.keys(NOT_SENT) as NotSentReason[]).map((why, n) =>
+        went(n + 1, `tin ${n}`, 9 - n, { delivery: "not-sent", why }),
+      )),
+    says: [...Object.values(NOT_SENT), "Gửi lại"],
   },
   unclear: {
     path: TALK,
