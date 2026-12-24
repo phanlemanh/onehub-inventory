@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: a14888e3545c47c64fb6ac200cbe5b4048268373
+verified_commit: 292c50d7dbc74564677f7b977a27146453b6b8c7
 human_signoff: Manh Phan 2026-12-23
 ---
 
@@ -182,3 +182,7 @@ Lượt 4 (chạy lại theo luật 48 mục 3, không tính là vòng chấm): 
 ### Re-pin lần 1 — 2026-12-23, do ghép main 3806429ea (#424, #426) vào nhánh sau vòng chấm
 run_id: repin-20261223T154343Z-62181
 sha: a14888e3545c47c64fb6ac200cbe5b4048268373 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json)
+
+### Re-pin lần 2 — 2026-12-23, do ghép main d39afba9c có #425 vào nhánh sau chữ ký
+run_id: repin-20261223T213806Z-91909
+sha: 292c50d7dbc74564677f7b977a27146453b6b8c7 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · chạy lại theo phần đổi: E1 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E2 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E3 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E5 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json), E6 (mã trong thư mục hồ sơ đổi so pin cũ: _acceptance/nap-tep-trang-dau-qua-dai/rang/ci-e2e-db.json)

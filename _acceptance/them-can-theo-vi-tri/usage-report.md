@@ -109,3 +109,56 @@ wall: 3177s
 - **claude-haiku-5-5**: 22 agent · 155 calls · out 160,686 · in 310 · cache_read 3,321,963 · cache_create 529,635
 - **claude-sonnet-5-6**: 7 agent · 28 calls · out 40,111 · in 56 · cache_read 904,670 · cache_create 412,812
 
+### S4 round 3 — wf_33bf4be6-487 (30 agent, 244,528 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 17,226 | 30 | 372,419 | 1313 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 16 | 17,028 | 32 | 431,325 | 1414 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 16,981 | 30 | 370,970 | 1314 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 15,847 | 30 | 370,322 | 1337 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 15,792 | 30 | 370,825 | 1297 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 15,499 | 30 | 371,335 | 1280 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 15,385 | 30 | 381,939 | 1307 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 15 | 15,332 | 30 | 370,582 | 1306 |
+| ui:E12 | claude-sonnet-5-6 | 10 | 14,099 | 20 | 652,585 | 128 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 12,835 | 6 | 66,770 | 75 |
+| review:measurement | claude-opus-5-6 | 9 | 12,079 | 18 | 1,043,993 | 116 |
+| synthesize:report | claude-sonnet-5-6 | 4 | 12,059 | 8 | 184,785 | 76 |
+| review:bugs | claude-opus-5-6 | 8 | 11,915 | 16 | 786,461 | 108 |
+| review:conventions | claude-opus-5-6 | 7 | 8,835 | 14 | 555,667 | 75 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 4 | 5,607 | 8 | 60,215 | 175 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 4 | 5,419 | 8 | 60,101 | 182 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 3 | 4,559 | 6 | 34,967 | 24 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 4 | 4,420 | 8 | 60,287 | 139 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 4 | 4,058 | 8 | 60,305 | 158 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 4 | 3,716 | 8 | 60,329 | 119 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 3 | 3,433 | 6 | 38,509 | 51 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 2 | 2,932 | 4 | 16,156 | 14 |
+| triage | claude-sonnet-5-6 | 2 | 2,023 | 4 | 17,175 | 14 |
+| machine:make check | claude-haiku-5-5 | 2 | 1,602 | 4 | 16,106 | 287 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 1,459 | 4 | 11,382 | 7 |
+| machine:bash _acceptance/them-can-theo-vi-tri/ra | claude-haiku-5-5 | 2 | 1,321 | 4 | 16,156 | 8 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 1,074 | 4 | 16,203 | 6 |
+| machine:npm run build | claude-haiku-5-5 | 2 | 1,050 | 4 | 16,110 | 10 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 590 | 4 | 16,198 | 5 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 353 | 4 | 12,427 | 4 |
+
+
+wall: 3258s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| baseline | 1 | 12,835 | 66,770 | 75 | 20:08:43 | 20:09:58 |
+| ui | 1 | 14,099 | 652,585 | 128 | 20:08:43 | 20:10:51 |
+| machine | 21 | 168,871 | 3,511,359 | 3157 | 20:08:43 | 21:01:21 |
+| review | 3 | 32,829 | 2,386,121 | 147 | 20:11:23 | 20:13:50 |
+| chep-anh | 1 | 1,459 | 11,382 | 7 | 21:01:21 | 21:01:27 |
+| triage | 1 | 2,023 | 17,175 | 14 | 21:01:27 | 21:01:41 |
+| capture | 1 | 353 | 12,427 | 4 | 21:01:41 | 21:01:46 |
+| synthesize | 1 | 12,059 | 184,785 | 76 | 21:01:46 | 21:03:02 |
+
+- **claude-haiku-5-5**: 22 agent · 161 calls · out 170,330 · in 322 · cache_read 3,522,741 · cache_create 535,936
+- **claude-sonnet-5-6**: 5 agent · 21 calls · out 41,369 · in 42 · cache_read 933,742 · cache_create 337,383
+- **claude-opus-5-6**: 3 agent · 24 calls · out 32,829 · in 48 · cache_read 2,386,121 · cache_create 542,833
+
