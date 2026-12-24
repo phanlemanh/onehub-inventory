@@ -14,6 +14,10 @@
    "p": "Sẽ ghi nhiều nhất một dòng cho mỗi căn, dù bấm hai lần hay mất mạng rồi bấm lại. Chủ nhà nhắn thêm hay căn vừa đổi thì không ghi, và nói vì sao."
   },
   {
+   "id": "AC-8",
+   "p": "Sẽ chỉ cho người đang giữ căn thấy gợi ý và ghi cho đúng căn ấy; được giao cuộc mà không giữ căn thì không ghi được. Căn chưa ai giữ thì nhận căn rồi mới ghi. Cuộc đang khoá gửi thì không gợi ý. Dòng «Đã ghi» không có ghi chú hay giá đáy."
+  },
+  {
    "id": "AC-9",
    "p": "Sẽ giữ câu của chủ nhà khỏi nhật ký, sổ căn và trang khách; xoá dữ liệu cá nhân của chủ nhà thì gợi ý mất theo."
   },
@@ -42,10 +46,6 @@
   {
    "id": "AC-7",
    "p": "Sẽ KHÔNG gửi chữ nào cho Claude khi Quản trị sàn chưa bật, hay khi bản đang chạy chưa đo đạt. Khi bật thì chỉ gửi câu trả lời và câu hỏi ngay trước, đã che số và tên biết trước."
-  },
-  {
-   "id": "AC-8",
-   "p": "Sẽ KHÔNG cho ai thấy gợi ý hay ghi ở căn mình không giữ, kể cả người được giao cuộc. Căn chưa ai giữ thì nhận căn rồi mới ghi. Cuộc đang khoá gửi thì không gợi ý. Dòng «Đã ghi» không có ghi chú hay giá đáy."
   },
   {
    "id": "OOS-1",
