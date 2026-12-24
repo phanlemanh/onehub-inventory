@@ -1,29 +1,43 @@
-# Review findings: gia-so-tran-dung-don-vi (round 2)
+# Review findings: gia-so-tran-dung-don-vi (round 3)
 
 ## Trong hợp đồng
 
-- **`readsOtherUnit` coi cột đang đọc theo tỷ dù đơn vị nhớ từ lần nạp trước (mỗi m² hoặc đồng) đã đứng trên: đổi lý do hỏi, và hỏi thêm ô trước đây đọc được** — `src/modules/imports/column-facts.ts:265` · low · AC: AC-7
-  `readsOtherUnit: inBillions || said?.unit === "Billion" || said?.unit === "Million"` tính cả `inBillions` khi `said` đã có đơn vị khác. Nhưng `readPriceUnder` chỉ dùng `inBillions` khi KHÔNG có `said`, nên cột ấy thật ra không đọc theo tỷ. Kết quả là `priceDoubtOf` trả `to-100m` cho một cột không đọc theo triệu hay tỷ.  Đã chạy cùng dữ liệu qua đường thật (matchColumns, aboutOf, markTable) trên base 09a07a378 và trên HEAD, cột «Giá chốt» ghép vào Listing.closePrice, không có cột giá chào:  1. Đơn vị nhớ là MillionPerSqm, ô [4,65 ; 4,7 ; 4,8 ; 4.650.000]. Base: cả bốn ô hỏi với lý do `price-per-sqm`. HEAD: ba ô đầu vẫn `price-per-sqm`, riêng 4.650.000 thành `price-unread` («Chưa đọc ra số tiền» thay vì «Giá mỗi m² — gõ giá cả căn»). Hai lý do khác nhau trong cùng một cột, và lý do mới sai.  2. Đơn vị nhớ là Dong, cùng dữ liệu. Base: 4.650.000 đọc là 4,65 triệu. HEAD: ô bị hỏi, dù cột đang đọc theo đồng (ba ô 4,65 ; 4,7 ; 4,8 cũng bị hỏi chứ không đọc theo tỷ).  AC-1 chỉ nói cột đang đọc theo triệu, tỷ hay ngoại tệ, nên hai ca này thuộc AC-7 (giữ như trước). E2 không bắt được: `COLUMN_RUNS` trong tests/support/doc-gia.ts chỉ có đơn vị nhớ Million và Billion, và `mayChangeInColumn` cho mọi cột có `isInBillions` đổi theo AC-1 mà không xét đơn vị nhớ.  Hậu quả nhẹ: không giá nào bị ghi sai lặng, chỉ hỏi thêm hoặc hiện sai lý do. Hướng sửa: chỉ tính `inBillions` khi `said === undefined`, và thêm đơn vị nhớ Dong, MillionPerSqm vào `COLUMN_RUNS`.
+- **Ô số trần có phần lẻ ở cột nghìn đồng bị làm tròn TRƯỚC khi nhân 1.000, nên giá ghi lệch tới 500 đồng mà không hỏi** — `src/modules/imports/cell-readers.ts:238` · low · AC: AC-2
+  `readDoubted` lấy `full = bareInFull(raw)`, tức `readPrice(raw).value`. `readPrice` (src/modules/listings/edit-rules.ts) đã `Math.round` về đồng nguyên, rồi dòng 238 mới trả `full * 1000`. Phần lẻ của nghìn đồng vì thế mất trước phép nhân.  Đã chạy qua đường thật (matchColumns, aboutOf, markTable) ở HEAD, cột «Giá (nghìn đồng)»: - `4567890,5` và `4567890.5` ra 4567891000, đúng phải là 4567890500. - `1234567,4` ra 1234567000, đúng phải là 1234567400. - `100000000,4` ra 100000000000 (`price-thousand`), dù nhân ra 100.000.000.400, quá trần 100 tỷ của AC-2, nên đúng ra phải hỏi.  Cả ba ô có mark `fixed`, why `price-thousand`, không ô nào bị hỏi. Xem trước hiện ba số lẻ của tỷ nên không lộ phần lệch. Trái AC-2 («số trần nhân 1.000 ra … thì ô đọc thành giá ấy»).  Hậu quả nhẹ: lệch tối đa 500 đồng mỗi giá, và chỉ ở ô có phần lẻ (thường do công thức Excel). Hướng sửa: nhân trên số chưa làm tròn rồi mới `Math.round`, và xét ngưỡng 100 triệu trên số chưa làm tròn.
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Câu mới trong luật `doubtful-value-asks` của ontology nói sai: nhân 1.000 không phải cách đọc phỏng đoán duy nhất được ghi mà không hỏi**
+- **Luật ontology `price-unit-doubted-asks` nói sai khi người nạp chọn «Triệu đồng mỗi m²», và khi chọn «Đồng» với số dưới một triệu**
+  Người dùng thấy gì: Người nạp tệp không gặp gì khác: giá vẫn được đọc hoặc hỏi đúng. Chỉ người sửa phần mềm sau này đọc mô tả quy tắc có thể hiểu sai lúc nào máy còn hỏi một số trần.
+  Căn cứ: Không giá nào bị ghi sai hay mất dữ liệu, chỉ là câu mô tả chưa khớp và sửa sau rất rẻ.
+  file: `ontology/entities/ImportRun.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 3 (assert có mặt thay cho quan hệ): ma trận cột nguyên của E2 chỉ kiểm ô ĐƯỢC PHÉP đổi và đếm số ô đổi, không so giá mới, nên giá chốt nhân sai hệ số vẫn xanh**
+  Người dùng thấy gì: Hiện người dùng không gặp lỗi nào. Nhưng nếu sau này phần nhân 1.000 cho cột giá chốt bị sửa sai, bộ kiểm tra tự động có thể không báo và giá chốt sai được lưu mà không ai hay.
+  Căn cứ: Đây là lỗ hổng kiểm tra chứ chưa có giá nào sai; nếu về sau sai thì người dùng khó tự phát hiện, nên cần ghi lại để bổ sung, và bổ sung sau thì rẻ.
+  file: `tests/support/doc-gia.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Câu mới trong luật `doubtful-value-asks` của ontology nói sai: nhân 1.000 không phải cách đọc phỏng đoán duy nhất được ghi mà không hỏi (r2 · tệp đã đổi)**
   Người dùng thấy gì: Người nạp tệp không thấy gì khác. Tài liệu nội bộ nói chỉ có một trường hợp máy ghi giá theo phỏng đoán mà không hỏi, trong khi còn trường hợp khác, nên người làm tiếp có thể hiểu sai.
   Căn cứ: Không ảnh hưởng giá hay dữ liệu của ai, chỉ là một câu mô tả chưa đúng, sửa sau rất rẻ.
   file: `ontology/entities/ImportRun.yaml`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): ma trận cột nguyên của E2 chỉ quét cột giá chào, bỏ hẳn cột giá chốt và tệp hai cột giá, nên lỗi của vòng 1 dựng lại ở giá chốt mà mọi bài vẫn xanh**
+- **Hình dạng 5 (tuyên quét LỚP nhưng chỉ có điểm-case): ma trận cột nguyên của E2 chỉ quét cột giá chào, bỏ hẳn cột giá chốt và tệp hai cột giá, nên lỗi của vòng 1 dựng lại ở giá chốt mà mọi bài vẫn xanh (r2 · tệp đã đổi)**
   Người dùng thấy gì: Hiện người nạp chưa gặp gì. Nhưng nếu về sau cột giá chốt bị đổi sai, ví dụ một giá lệch xa được ghi mà không hỏi, thì các bài kiểm tự động sẽ không báo.
   Căn cứ: Đây là lỗ hổng trong việc tự kiểm chứ chưa phải lỗi của sản phẩm, không mất hay lộ dữ liệu; rủi ro chỉ đến ở lần sửa sau, và bổ sung bài kiểm lúc đó không đắt.
   file: `tests/support/doc-gia.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Luật đọc giá mới có trong mã nhưng không có trong ontology; hai luật cũ của ImportRun không còn mô tả đúng (r1 · tệp đã đổi)**
+- **Luật đọc giá mới có trong mã nhưng không có trong ontology; hai luật cũ của ImportRun không còn mô tả đúng (r1)**
   Người dùng thấy gì: Người dùng không thấy gì khác trên màn. Bản mô tả nghiệp vụ của sản phẩm chưa ghi các luật đọc giá mới và còn một câu không còn đúng, nên người làm sau dễ hiểu sai máy đọc giá thế nào.
   Căn cứ: Không mất hay lộ dữ liệu và không đổi giá nào được ghi; bổ sung bản mô tả sau này rẻ, nhưng người duyệt nên biết quy ước của kho đang chưa được giữ.
   file: `src/modules/imports/price-header.ts`
