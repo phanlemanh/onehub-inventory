@@ -34,12 +34,15 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
   trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
-  nhập (`kept`, lý do `formula-error`); dòng có ô lỗi ở cột mã căn không thành tin, được đếm riêng trên màn và không chặn
-  Áp.
+  nhập (`kept`, lý do `formula-error`), trừ ô nằm trong cột số thứ tự mà máy tự bỏ; dòng có ô lỗi ở cột mã căn không
+  thành tin, được đếm riêng trên màn và không chặn Áp.
 - Lỗi kiểu mới của Excel 365 (`#SPILL!`, `#CALC!`…) và `#ERROR!` của Google Sheets đọc đúng như vậy (hàng NT-H). Excel 365
   ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
-  (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Ô lỗi không góp vào việc đoán cột, và một trong
-  các cột ghép thành mã căn có ô lỗi thì dòng ấy không thành tin.
+  (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Một trong các cột ghép thành
+  mã căn có ô lỗi thì dòng ấy không thành tin.
+- Khi đoán cột, ô lỗi tính như ô trống, trừ một chỗ: cột chạy liền số mà có ô lỗi thì máy xét tên cột. Tên là STT, Số TT,
+  Số thứ tự, Thứ tự, No. hoặc # thì cột tự bỏ, chữ lỗi trong cột ấy không giữ; tên khác thì giữ đủ giá trị và chữ lỗi
+  (chủ kho chốt 23/12, hàng NT-H).
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
