@@ -1,0 +1,5 @@
+// node soi.mjs <repo copy> <page> <out prefix>: opens the gate page and counts the pictures that really loaded.
+import { createRequire } from "node:module"; const [repo, page, out] = process.argv.slice(2); const { chromium } = createRequire(repo + "/package.json")("@playwright/test");
+const b = await chromium.launch();
+for (const w of [1440, 390]) { const p = await b.newPage({ viewport: { width: w, height: 900 } }); await p.goto("file://" + page); console.log(w, await p.evaluate(() => ({ images: document.images.length, loaded: [...document.images].filter((i) => i.complete && i.naturalWidth).length, sideways: document.documentElement.scrollWidth > innerWidth, brokenLinks: [...document.querySelectorAll('a[href^="#"]')].filter((a) => !document.querySelector(a.getAttribute("href"))).length }))); await p.screenshot({ path: `${out}-${w}.jpg`, type: "jpeg", quality: 70, fullPage: true }); await p.close(); }
+await b.close();

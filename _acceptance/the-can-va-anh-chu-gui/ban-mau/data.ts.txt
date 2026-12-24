@@ -3,7 +3,7 @@ export const q = new URLSearchParams(location.hash.slice(1));
 const D = "[Tên] D"; const t = (h: string) => `2026-12-24T${h}:00Z`;
 const units = [
   { listingId: "00000000-0000-4000-8000-000000000001", unitCode: "S1.01-0905", status: "Active", listPrice: 4_200_000_000, lastConfirmedAt: "2026-12-12T03:00:00Z" },
-  ...(q.get("nhieu") ? [{ listingId: "00000000-0000-4000-8000-000000000002", unitCode: "S1.01-1101", status: "Active", listPrice: 5_100_000_000, lastConfirmedAt: "2026-12-23T03:00:00Z" }] : []),
+  ...(q.get("nhieu") ? [{ listingId: "00000000-0000-4000-8000-000000000002", unitCode: "S1.01-1101", status: q.get("khoa") ? "Withdrawn" : "Active", listPrice: 5_100_000_000, lastConfirmedAt: "2026-12-23T03:00:00Z" }] : []),
 ];
 const entries = [
   { id: "a1", seq: 1, kind: "out", text: "Chào anh, em đăng lại căn nhà mình tuần này. Anh cho em xin mấy ảnh mới nhé.", author: D, at: t("01:02"), delivery: "delivered" },

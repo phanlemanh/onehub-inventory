@@ -8,7 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { q } from "./data";
 import { PICS } from "./pics";
 
-export const CARD = "Căn hộ · 2 phòng ngủ · 68 m²\nToà S1.01 · Dự án mẫu\nHướng Đông Nam · Nội thất cơ bản · Tầng thấp\nGiá chào 4,2 tỷ";
+export const CARD = "Căn hộ · 2 phòng ngủ · 68 m²\nToà S1.01 · Dự án mẫu\nHướng Đông Nam · Một phần nội thất · Tầng thấp\nGiá chào 4,2 tỷ";
 const many = q.get("nhieu") === "1"; const n = PICS.length;
 
 export function CardInBubble({ kind }: { kind: string }) {

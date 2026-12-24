@@ -88,6 +88,15 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 - Byte trên bản thật nằm ở kho tệp, không cùng giao dịch với cơ sở dữ liệu. Vì vậy thứ tự là: chặn đọc trước, trong cùng lần xoá; xoá byte sau; xoá hỏng thì lần dọn kế tiếp
   làm nốt, ảnh vẫn không ai đọc được.
 
+### Ảnh sống bao lâu, ai xoá được
+
+| Thứ được lưu | Sống tới khi | Ai xoá |
+| --- | --- | --- |
+| Địa chỉ ảnh ở dòng tin (chưa ai bấm thêm) | cùng tin nhắn của ZL-2; ảnh thật vẫn ở Zalo | mất cùng cuộc khi xoá dữ liệu cá nhân |
+| Ảnh đã vào căn, hai bản, trong kho ảnh của căn | có người gỡ; gỡ rồi thì hoàn tác được trong 30 ngày, sau đó byte bị xoá hẳn: luật ảnh tải tay của hàng 15 | người đang giữ căn, và Trưởng nhóm |
+| Ảnh đã vào căn, khi chủ nhà đòi xoá dữ liệu | theo Hỏi-3; chưa có lời nào của chủ kho trả lời, nên là câu hỏi ở Cổng Phạm vi | Trưởng nhóm, bằng lệnh xoá sẵn có |
+| Dấu «đã đưa» (tin nào, ảnh nào, ai bấm, lúc nào) | cùng tin nhắn | mất cùng cuộc |
+
 ## Mô hình
 
 - `ConversationEntry` thêm: thẻ căn của tin đi (căn nào, nguyên văn phần chữ đã đi); địa chỉ ảnh và lời kèm của tin ảnh.
@@ -96,8 +105,13 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
   hoàn tác lần gỡ khi ảnh đã được thêm lại thì `listings` từ chối: «Ảnh này đã có lại trong căn.»
 - Dòng tin ảnh có thêm giờ đầu tiên Zalo trả là không còn ảnh; mất mạng hay lỗi khác thì không ghi. Đây là nguồn của số đo «Zalo không còn giữ ảnh».
 - Thao tác mới: `addPhotoFromConversation`, chỉ Đầu chủ, «của mình». Gửi thẻ dùng thao tác gửi tin sẵn có.
-- `messaging` phụ thuộc thêm `sharing` (cửa luật che). Một trang quyết định mới ghi việc này và việc giữ địa chỉ ảnh.
-- Một di trú mới; số do giám sát cấp.
+- `messaging` phụ thuộc thêm `sharing` (cửa luật che). Trang quyết định mới ghi việc này và việc giữ địa chỉ ảnh.
+- Một di trú mới, số do giám sát cấp lúc dựng; không phép đo nào trỏ vào số cố định. Nó thêm:
+  - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Vai của dịch vụ Zalo không có quyền nào;
+  - cột ở dòng tin: căn của thẻ, nguyên văn chữ của thẻ, địa chỉ ảnh nhỏ và lớn, giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
+  - cột khoá nguồn ở `listing_photos`, để trống với ảnh tải tay, và ràng buộc mỗi căn một ảnh còn dùng cho một khoá;
+  - phần mở rộng của lệnh xoá dữ liệu cá nhân: đánh dấu ảnh theo Hỏi-3 trước khi cuộc bị xoá.
+- Trang quyết định mới «Thẻ căn và ảnh từ Hộp thư»; số để trống, giám sát cấp lúc dựng.
 - Giao thức với dịch vụ: tin ảnh thêm trường tuỳ chọn, không đổi `accepts`. Sản phẩm lên trước, dịch vụ sau; dịch vụ bản cũ thì ảnh hiện như ZL-2.
 
 ## Luật sản phẩm
@@ -193,6 +207,7 @@ Căn cứ: hàng này thêm hai việc trong cuộc trò chuyện đã có; ch�
 
 ## Rủi ro
 
+- Bản mẫu và mọi ảnh dựng từ mã Hộp thư của ZL-2 ở `fa2b81ded8257e15109cdf8a3ee378d537b29887` (`feat/hop-thu-zalo`, chép 24/12). Nhánh ấy còn đổi; lúc dựng phải đối chiếu lại.
 - Địa chỉ ảnh có thể hết hạn ở Zalo trước khi có người bấm. Đổi lại sàn không giữ ảnh giấy tờ mà không ai quyết. Đo ở AC-10.
 - Miền chứa ảnh của tin nhắn đọc từ mã thư viện, chưa đối chứng.
 - Hàng này dựng sau khi ZL-2 vào bản chính.

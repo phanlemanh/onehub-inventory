@@ -105,6 +105,7 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 ## Notes
 
 - Tiêu chí viết theo lối khuyên. Chọn khác thì máy sửa trước khi dựng: Hỏi-1 lối khác đổi AC-1, AC-2, AC-3 và mở thêm quyền cho dịch vụ; Hỏi-2 lối khác đổi AC-5; Hỏi-3 lối khác đổi AC-8.
+- Ảnh đã vào căn sống và bị xoá thế nào: bảng «Ảnh sống bao lâu, ai xoá được» ở `design.md`; AC-8 đo. Bản mẫu chép mã ZL-2 ở `fa2b81ded`.
 - Dựng mã khi ZL-2 đã vào bản chính. Số di trú và số trang quyết định do giám sát cấp.
 - Giao thức với dịch vụ chỉ thêm trường tuỳ chọn; sản phẩm lên trước, dịch vụ sau. ZL-8 dùng lại việc mở rộng thẻ, không dùng việc lấy ảnh.
 - Việc của chủ kho trước Cổng Bằng chứng: một lần thử thật khoảng 10 phút, và mở lại một ảnh vào hôm sau (AC-10). Gom chung với lần thử của ZL-2 nếu còn kịp.

@@ -1,10 +1,12 @@
 // node chup.mjs <repo copy> <mau.html> <out folder>: one JPEG per frame of the gate page. Needs a machine turn from the supervisor.
 import { createRequire } from "node:module"; import { mkdirSync } from "node:fs";
 const [repo, html, out] = process.argv.slice(2); const { chromium } = createRequire(repo + "/package.json")("@playwright/test");
-const F = { "the-chu-soan": "the=chu", "the-chu-di": "the=chu&sent=1", "the-anh-soan": "the=anh", "the-anh-di": "the=anh&sent=1", "anh-nhom": "", "anh-chon": "anh=chon", "anh-da": "anh=da", "anh-lon": "lon=1", "anh-nhieu-can": "nhieu=1&menu=anh", "anh-loi": "anh=loi", "the-menu": "menu=can", "xoa-A": "xoa=A", "xoa-B": "xoa=B" };
+const F = { "the-chu-soan": "the=chu", "the-chu-di": "the=chu&sent=1", "the-anh-soan": "the=anh", "the-anh-di": "the=anh&sent=1", "anh-nhom": "", "anh-chon": "anh=chon", "anh-da": "anh=da", "anh-lon": "lon=1", "anh-nhieu-can": "nhieu=1&menu=anh", "anh-loi": "anh=loi", "the-menu": "menu=can&nhieu=1&khoa=1", "xoa-A": "xoa=A", "xoa-B": "xoa=B" };
 mkdirSync(out, { recursive: true }); const b = await chromium.launch(); let bad = 0;
-const one = async (name, hash, w, h, scheme) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1.5 }); p.on("pageerror", (e) => { bad++; console.log(name, e.message); }); await p.goto("file://" + html + "#" + hash + (scheme ? "&nen=dark" : "")); await p.waitForTimeout(900); await p.screenshot({ path: `${out}/${name}.jpg`, type: "jpeg", quality: 80 }); await p.close(); };
-for (const [n, h] of Object.entries(F)) await one(n, h, 1280, 800);
+const PANE = { x: 391, y: 55, width: 562, height: 738 };
+const one = async (name, hash, w, h, scheme, part) => { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: part ? 1.35 : 1 }); p.on("pageerror", (e) => { bad++; console.log(name, e.message); }); await p.goto("file://" + html + "#" + hash + (scheme ? "&nen=dark" : "")); await p.waitForTimeout(900); const o = { path: `${out}/${name}.jpg`, type: "jpeg", quality: 74 }; await (typeof part === "string" ? p.locator(part).screenshot(o) : p.screenshot({ ...o, ...(part && { clip: part }) })); await p.close(); };
+for (const [n, h] of Object.entries(F)) await one(n, h, 1280, 800, false, n.startsWith("xoa") || n === "anh-lon" ? "[role=dialog]" : PANE);
+await one("ca-man", "the=chu", 1280, 800);
 for (const n of ["the-chu-soan", "anh-nhom", "anh-chon"]) await one(n + "-360", F[n], 360, 760);
 await one("anh-nhom-toi", "", 1280, 800, true); await one("the-chu-soan-toi", F["the-chu-soan"], 1280, 800, true);
 await b.close(); console.log("errors", bad); process.exit(bad ? 1 : 0);
