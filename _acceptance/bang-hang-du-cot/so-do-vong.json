@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "bang-hang-du-cot",
-  "ghi_luc": "2026-12-24T09:09:19Z",
-  "vong_cham": 2,
+  "ghi_luc": "2026-12-24T11:36:31Z",
+  "vong_cham": 3,
   "luot": [
     {
       "vong": 1,
@@ -16,6 +16,11 @@
         "trang-thai-hanh-vi",
         "bai-kiem-ha-tang"
       ]
+    },
+    {
+      "vong": 3,
+      "verdict": "PASS",
+      "tang": []
     }
   ],
   "lam_lai": [
@@ -44,18 +49,18 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      2585,
-      613
+      3417,
+      644
     ],
     "thuoc": [
-      140,
+      154,
       10
     ],
-    "nhat": 1
+    "nhat": 2
   },
   "gio_may": {
-    "gio_may": 45.11,
-    "gio_cho": 297.08,
-    "phan_tram_tuan": 11.66
+    "gio_may": 50.19,
+    "gio_cho": 297.41,
+    "phan_tram_tuan": 16.43
   }
 }

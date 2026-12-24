@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "den": "0e51f35812df4bcfb8bba6d2bacbb720e9cca408",
-  "base": "c7b63049f429e34afda35fb2631330b813d3117f",
+  "den": "abd58f6701b5055ec85085eafb2a12f75aa2284a",
+  "base": "9c899d1263ad5d13a064cfeeedcb8af567c38803",
   "ghim": {
     "app-frame": "f3c815384e286af0e5ebe4d8e700b3f6e3726c13",
     "dang-nhap": "f38f955e60cb5db33bb5a3ed743f88d5565546d4",
@@ -20,7 +20,7 @@
   "khong_do": [
     "src/app/(app)/inventory/page.tsx — nhập động"
   ],
-  "ngoai_ban_do": 17,
+  "ngoai_ban_do": 20,
   "nhom": [
     "app-frame",
     "dang-nhap",
