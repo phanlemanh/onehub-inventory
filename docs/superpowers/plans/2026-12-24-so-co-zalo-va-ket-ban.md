@@ -131,6 +131,8 @@ Serves E3, E4, E5, E7, E8, E12. Use `/new-migration`. Depends on 2. `independent
 
 **Before the first line:** decision 0101 says a sixth table for the service's role, or a third narrow question, opens SP-1 once more and needs the owner's word. This task needs both: `messaging_relations`, and `messaging_contact_removed`. Approving this plan did not name them. No word → this task does not start.
 
+**Drafted on 24/12, never run:** `_acceptance/so-co-zalo-va-ket-ban/nhap-073.sql` holds what needs neither opening (the day's limits, the permission, the names, the days, `ask-friend` up to the marks), and `tests/db/ket-ban.db.test.ts` its cases. The draft is no migration and may not be applied alone. It goes away in the commit that adds 073.
+
 **Files:** Create `db/migrations/073_quan_he_zalo.sql`, `tests/db/ket-ban.db.test.ts`, `tests/db/ket-ban-chuyen-cuoc.db.test.ts` · Modify `tests/db/hop-thu-world.ts` (`pass` also moves the new table's times; `invite`, `relationOf`), `tests/db/{bang-quyen,dang-nhap,xoa-du-lieu-khong-sot,zalo-cua-san}.db.test.ts` (as listed under Task 4), `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`
 
 **Interfaces — Consumes** 072. **Produces** one table and, for Task 4, these answers.
