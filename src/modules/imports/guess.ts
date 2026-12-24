@@ -4,7 +4,18 @@
 import { fold, groupKey, OPTION_LIMIT, type FieldKind } from "@/modules/company-config";
 import { label } from "@/modules/company-config";
 
-import { fieldReadsOf } from "./split-cell";
+import {
+  bareWord,
+  dealWordsAt,
+  fieldReadsOf,
+  hasAccents,
+  isAndWord,
+  isWord,
+  noDataHeadOf,
+  spellingOf,
+  WORD_CUT,
+  WORDS,
+} from "./split-cell";
 import { STANDARD_TARGETS, VALUE_CONCEPTS, VALUE_DICTIONARY, type StandardTarget } from "./targets";
 
 /** How many non-empty cells of a column the guess reads: enough to be sure, cheap on 5.000 rows. */
@@ -65,6 +76,131 @@ export function readYesNo(raw: string): boolean | null {
   if (YES_WORDS.has(first)) return true;
   if (NO_WORDS.has(first)) return false;
   return null;
+}
+
+/**
+ * One part of a yes-or-no cell: its value, the text the field reads as written, and what goes to the note. A part that
+ * gives no answer has no value and an empty `read`, and its whole text is `rest`.
+ */
+export interface YesNoPart {
+  value: boolean | null;
+  read: string;
+  rest: string;
+}
+
+const firstWordOf = (text: string): string => text.split(WORD_CUT)[0] ?? "";
+/**
+ * Whether a word of a cell is a word of its field's name, as written or with no punctuation, as the name comes from a
+ * heading («Có ảnh?», «Ảnh (thực tế)»). Only the name is cleaned, never the cell: a mark there is the person's own.
+ * Accents count when both the cell and the name are written with them: «bán» is no word of «Ban công».
+ */
+function wordOfName(cell: string, fieldName: string): (word: string) => boolean {
+  const key = hasAccents(cell) && hasAccents(fieldName) ? spellingOf : fold;
+  const words = new Set(
+    [...fieldName.split(WORD_CUT), ...fieldName.split(/[\s\p{P}]+/u)].map((w) => key(w)),
+  );
+  return (word) => words.has(key(word));
+}
+
+/** A word of a cell as written, where it ends, and whether a mark or «và» stands before it. */
+interface CellWord {
+  text: string;
+  end: number;
+  marked: boolean;
+}
+
+function wordsOfCell(text: string): CellWord[] {
+  let end = 0;
+  return [...text.matchAll(WORDS)].flatMap((m) => {
+    // «và» cuts a cell as a comma does, so it is a mark before the next word and no word itself.
+    if (isAndWord(m[0])) return [];
+    const marked = text.slice(end, m.index).trim() !== "";
+    end = m.index + m[0].length;
+    return [{ text: m[0], end, marked }];
+  });
+}
+
+/** The words that say a yes again right after it: «có rồi», «đã có rồi». After a no only «có» does: «chưa có». */
+const YES_AGAIN = ["có", "rồi", "đã"];
+const NO_AGAIN = ["có"];
+
+/** How many words after the first say the same answer again, joined by spaces only; never the «đã» of «đã cọc». */
+function againAfter(words: readonly CellWord[], value: boolean, accented: boolean): number {
+  const again = value ? YES_AGAIN : NO_AGAIN;
+  const ends = words.findIndex((w, i) => {
+    if (i === 0) return false;
+    if (w.marked || !again.some((a) => isWord(w.text, a, accented))) return true;
+    const next = words.slice(i + 1).map((x) => x.text);
+    return isWord(w.text, "đã") && dealWordsAt(next, accented) > 0;
+  });
+  return (ends < 0 ? words.length : ends) - 1;
+}
+
+/**
+ * One part of a cell of a yes-or-no field, read on the raw text so `read` and `rest` keep the cell's own spelling
+ * (nap-tep-co-khong-giu-chu, nap-tep-co-khong-doc-dung-nghia). The first word must be a yes or no word, else null:
+ * - «N/A», and «đã» right before deal words the field's name does not have, give no answer: all of it is `rest`;
+ * - words that say the same again belong to the answer («chưa có», «đã có rồi»), and so do words that all name the field
+ *   («có ảnh» in «Có ảnh» or «Có ảnh?»), unless one of them past a mark is the other answer («Không, có»);
+ * - any other word, or one with a mark the name does not have («có ảnh?» in «Có ảnh»), is for the note: after a yes the
+ *   words that follow it, after a no the WHOLE part, so the note never says the opposite («chưa cọc», never «cọc»).
+ */
+export function readYesNoPart(raw: string, fieldName: string): YesNoPart | null {
+  const text = raw.trim();
+  const noAnswer = { value: null, read: "", rest: text };
+  if (noDataHeadOf(text) !== null) return noAnswer;
+  const word = firstWordOf(text);
+  const accented = hasAccents(text);
+  const words = wordsOfCell(text);
+  const named = wordOfName(text, fieldName);
+  const names = (w: CellWord) => named(w.text);
+  const after = words.slice(1);
+  const deal = isWord(word, "đã")
+    ? dealWordsAt(
+        after.map((w) => w.text),
+        accented,
+      )
+    : 0;
+  const inName = (w: CellWord) => named(bareWord(w.text));
+  if (deal > 0 && !after.slice(0, deal).every(inName)) return noAnswer;
+  const value = readYesNoWord(word, accented);
+  if (value === null) return null;
+  const again = againAfter(words, value, accented);
+  const left = after.slice(again);
+  const denied = left.some((w) => w.marked && readYesNoWord(w.text, accented) === !value);
+  if (left.every(names) && !denied) return { value, read: text, rest: "" };
+  if (!value) return { value, read: word, rest: text };
+  const end = words[again]!.end;
+  return { value, read: text.slice(0, end), rest: text.slice(end).trim() };
+}
+
+/** The answers that are written with an accent; any other accented word is another word, «đá», «cổ», «cô». */
+const ACCENTED_ANSWERS = ["có", "rồi", "đã", "không", "chưa"];
+
+/** One word of a cell as a yes or a no; null for any other word, one that only shares its bare letters included. */
+function readYesNoWord(word: string, accented: boolean): boolean | null {
+  const folded = fold(word);
+  const answer = ACCENTED_ANSWERS.find((a) => fold(a) === folded);
+  if (answer ? !isWord(word, answer, accented) : hasAccents(word)) return null;
+  if (YES_WORDS.has(folded)) return true;
+  return NO_WORDS.has(folded) ? false : null;
+}
+
+/**
+ * Whether the text a yes-or-no field read denies the words right after it: it names nothing, only yes and no words, and
+ * says no or ends in a no word («chưa sold», «chưa có sold»). Text that names the field («chưa có sổ», or
+ * «đã sang tên chưa» in a field of that name) speaks of the field alone.
+ */
+export function deniesNext({ value, read }: Pick<YesNoPart, "value" | "read">): boolean {
+  const words = read.split(WORD_CUT).filter((w) => w !== "");
+  const says = words.map((w) => readYesNoWord(w, hasAccents(read)));
+  return says.every((s) => s !== null) && (!value || says.at(-1) === false);
+}
+
+/** A whole cell of a yes-or-no field: its value only when nothing is left after the yes or no word; else null (ask). */
+export function readYesNoWhole(raw: string, fieldName: string): boolean | null {
+  const part = readYesNoPart(raw, fieldName);
+  return part && part.rest === "" ? part.value : null;
 }
 
 /** The words a closed standard value is written with: its label, and the short spellings of the dictionary. */
@@ -229,6 +365,15 @@ function saysMeasure(target: Measure, header: string): boolean {
   return sureMeasure(header) === target;
 }
 
+/**
+ * The whole names a person gives the running number of the rows, folded as wordsIn folds them. «TT» is not here: the
+ * dictionary of headers reads it as the status before any guess.
+ */
+const ROW_NUMBER_NAMES: ReadonlySet<string> = new Set(["stt", "so tt", "so thu tu", "thu tu"]);
+/** «No.» and «#» are matched as written: folded, «Nợ» would read as «No». */
+const saysRowNumber = (header: string): boolean =>
+  /^(#|no\.?)$/i.test(header.trim()) || ROW_NUMBER_NAMES.has(wordsIn(header).trim());
+
 export interface GuessContext {
   /** The column's header as written; left out, the column is read as one without a name. */
   header?: string;
@@ -236,6 +381,12 @@ export interface GuessContext {
   unitCodes?: readonly string[];
   /** Standard targets another column already holds by its header: a guess never takes them. */
   taken: ReadonlySet<StandardTarget>;
+  /**
+   * The column has cells with a formula's error, given here as empty (row NT-H). A dropped column keeps nothing, so a
+   * column of errors alone is a field of text, not an empty one, and numbers that count up are dropped only when the
+   * column's name says they number the rows: an area can count up too.
+   */
+  hasErrors?: boolean;
 }
 
 /**
@@ -251,12 +402,14 @@ export function guessColumn(cells: readonly string[], ctx: GuessContext): Guess 
       rows.push({ text: text.trim(), code: ctx.unitCodes?.[i]?.trim() ?? "" });
   });
   const sample = rows.map((r) => r.text);
-  if (sample.length === 0) return { kind: "empty" };
+  if (sample.length === 0)
+    return ctx.hasErrors ? { kind: "field", fieldKind: "text", options: [] } : { kind: "empty" };
   // Options are every distinct value of the whole column, not of the sample: a value past the sample must still fit.
   const all = cells.filter((c) => c.trim() !== "");
 
   const numbers = sample.map(numberOf);
   if (
+    (!ctx.hasErrors || saysRowNumber(ctx.header ?? "")) &&
     sample.length >= 3 &&
     numbers.every((n) => n !== null && Number.isInteger(n)) &&
     numbers.filter((n, i) => i === 0 || n === numbers[i - 1]! + 1).length / sample.length >= 0.9

@@ -2,6 +2,40 @@
 
 What changed in this repository's design system, newest first.
 
+## 2026-12-22: rule written: `structure:MessagingChannel/remove`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/remove` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, hợp đồng AC-6: bấm «Ngắt» thì hộp hỏi lại»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/create`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/create` written: surface dialog, mode edit
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: mã hiện trong hộp»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `structure:MessagingChannel/view`
+
+<!-- design-assembly: rule -->
+
+- changed: `structure:MessagingChannel/view` written: surface page, mode read
+- why: «Cổng Đáng: làm · duyệt, nhận cả năm khuyến nghị — Cổng Phạm vi hàng ZL-1, Hỏi-2 lối A: các hàng cài đặt trong trang riêng»
+- screens to bring over: company-zalo
+
+## 2026-12-22: rule written: `decision:group-name-of-an-empty-cell`
+
+<!-- design-assembly: rule -->
+
+- changed: `decision:group-name-of-an-empty-cell` written: while the inventory is grouped by building, a unit in no building stands in the group of its complex, else of its project; the name is in the column after the building's, with the count, and the building cell says «—»
+- why: row DT-9 (ma-can-khong-co-day); low-rise projects without rows put all their units into one group «Chưa ghi»
+- answered by: Manh Phan, at the scope gate of DT-9 on 2026-12-22 (Hỏi-3)
+- screens to bring over: none, only the inventory grid groups by building; the other grids keep «Chưa ghi»
+- files: design/decisions.yaml
+
 ## 2026-12-22: rule written: `decision:grid-toolbar-one-look`
 
 <!-- design-assembly: rule -->

@@ -1,26 +1,25 @@
 // Reading the chosen file in the browser (row 11, nhap-excel; ADR-0011 of Quỹ hàng: the file never reaches the server).
 // Out comes a table of strings — header row and data rows — that the preview sends as JSON. Excel numbers come out as
 // plain digits (4650000000, 75.2), Excel dates as YYYY-MM-DD, so the value rules read one shape whatever wrote the file.
-import {
-  type AsyncFlateStreamHandler,
-  Inflate,
-  strFromU8,
-  Unzip,
-  type UnzipDecoder,
-  unzipSync,
-} from "fflate";
+import { strFromU8, unzipSync } from "fflate";
 import readXlsxFile, { InvalidInputError } from "read-excel-file/universal";
 
 import { readCsv } from "./csv";
+import type { FileOrigin } from "./file-context";
+import { richErrors } from "./rich-errors";
 import {
   defaultShape,
+  longSheets,
+  sheetsInfo,
   tableOfShape,
   valuedRows,
   type BookSheet,
   type Borrowed,
+  type LongSheet,
   type Merge,
   type Shape,
 } from "./shape";
+import { attr, countSheets, sheetsOf, unescapeXml, withoutSheets } from "./sheet-rows";
 
 export const FILE_LIMIT_BYTES = 10 * 1024 * 1024;
 export const ROW_LIMIT = 5000;
@@ -53,8 +52,19 @@ export type ReadTable =
       shape?: Shape;
       /** Row NT-B, GH3: the columns whose broken header took a name from a sheet of the same shape. */
       borrowed?: Borrowed[];
+      /** Row NT-D: where each sheet stands in the table, and the words above its header. */
+      origin?: Omit<FileOrigin, "fileName">;
     }
-  | { ok: false; problem: ReadProblem };
+  | Refused;
+
+/** Why a file is refused; «too-many-rows» of a .xlsx names each sheet over the limit (row NT-I). */
+export type Refused = { ok: false; problem: ReadProblem; long?: LongSheet[] };
+
+/** «Too many rows», with the sheets it is about when they have names (a .csv has none). */
+const tooMany = (long: LongSheet[]): Refused =>
+  long.length > 0
+    ? { ok: false, problem: "too-many-rows", long }
+    : { ok: false, problem: "too-many-rows" };
 
 /** An Excel file saved with a password, and the old .xls, are compound files, not zip: they start with these bytes. */
 const COMPOUND_FILE = [0xd0, 0xcf, 0x11, 0xe0];
@@ -97,93 +107,6 @@ export function tableOf(raw: readonly (readonly string[])[]): {
   };
 }
 
-const XML_ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-};
-const unescapeXml = (v: string) =>
-  v.replace(/&(amp|lt|gt|quot|apos);/g, (whole, e: string) => XML_ENTITIES[e] ?? whole);
-
-/** One attribute of a tag, with or without a namespace prefix (`r:id`, `id`). */
-function attr(tag: string, key: string): string | null {
-  const m = new RegExp(`\\s(?:[\\w.-]+:)?${key}="([^"]*)"`).exec(tag);
-  return m?.[1] ?? null;
-}
-
-/** The sheets of a workbook in workbook order, each with the path of its part; null when the package says otherwise. */
-function sheetsOf(bytes: Uint8Array): { name: string; path: string }[] | null {
-  const parts = unzipSync(bytes, {
-    filter: (f) => f.name === "xl/workbook.xml" || f.name === "xl/_rels/workbook.xml.rels",
-  });
-  const book = parts["xl/workbook.xml"];
-  const rels = parts["xl/_rels/workbook.xml.rels"];
-  if (!book || !rels) return null;
-  const targets = new Map<string, string>();
-  for (const [tag] of strFromU8(rels).matchAll(/<(?:[\w.-]+:)?Relationship\b[^>]*>/g)) {
-    const id = attr(tag, "Id");
-    const target = attr(tag, "Target");
-    if (id && target) targets.set(id, target.startsWith("/") ? target.slice(1) : `xl/${target}`);
-  }
-  const sheets: { name: string; path: string }[] = [];
-  for (const [tag] of strFromU8(book).matchAll(/<(?:[\w.-]+:)?sheet\b[^>]*>/g)) {
-    const name = attr(tag, "name");
-    const id = attr(tag, "id");
-    const path = id ? targets.get(id) : undefined;
-    if (name === null || !path) return null;
-    sheets.push({ name: unescapeXml(name), path });
-  }
-  return sheets.length > 0 ? sheets : null;
-}
-
-/** The tags the count reads: a row, and the value or text of a cell, with or without a namespace prefix. */
-const COUNTED_TAG = /<(\/?)(?:[\w.-]+:)?(row|v|t)\b[^>]*?(\/?)>/g;
-
-/** The rows of one sheet that carry a value, read as its part is decompressed piece by piece. */
-class SheetCount {
-  rows = 0;
-  done = false;
-  over = false;
-  private readonly text = new TextDecoder();
-  private carry = "";
-  private valued = false;
-  private inValue = false;
-
-  constructor(private readonly stopAbove: number) {}
-
-  read(data: Uint8Array, final: boolean) {
-    if (this.over) return;
-    const all = this.carry + this.text.decode(data, { stream: !final });
-    // Only whole tags are read; what follows the last «>» waits for the next piece.
-    const cut = final ? all.length : all.lastIndexOf(">") + 1;
-    const part = all.slice(0, cut);
-    this.carry = all.slice(cut);
-    let from = 0;
-    for (const m of part.matchAll(COUNTED_TAG)) {
-      const [, closing, name, selfClosing] = m;
-      const at = m.index;
-      if (name === "row") {
-        if (closing) {
-          if (this.valued) this.rows += 1;
-          if (this.rows > this.stopAbove) {
-            this.over = true;
-            return;
-          }
-        } else if (!selfClosing) this.valued = false;
-      } else if (closing) {
-        if (this.inValue && at > from) this.valued = true;
-        this.inValue = false;
-      } else if (!selfClosing) {
-        this.inValue = true;
-        from = at + m[0].length;
-      }
-    }
-    if (final) this.done = true;
-  }
-}
-
 /**
  * The rows that carry a value in the data sheet of a .xlsx — the first sheet, in workbook order, with such a row —
  * counted while its part is decompressed, stopping once past `stopAbove` (row 11b). Null when the count cannot tell;
@@ -193,55 +116,12 @@ export function countValueRows(
   bytes: Uint8Array,
   stopAbove: number,
 ): { sheet: string; rows: number; over: boolean } | null {
-  try {
-    const sheets = sheetsOf(bytes);
-    if (!sheets) return null;
-    const wanted = new Set(sheets.map((s) => s.path));
-    const counts = new Map<string, SheetCount>();
-    // fflate's own deflate decoder for zip entries, with one change: a sheet already past the limit is not
-    // decompressed further.
-    class Counted implements UnzipDecoder {
-      static compression = 8;
-      ondata: AsyncFlateStreamHandler = () => {};
-      private readonly inflate = new Inflate((data, final) => this.ondata(null, data, final));
-      constructor(private readonly name: string) {}
-      push(data: Uint8Array, final: boolean) {
-        if (counts.get(this.name)?.over) return;
-        this.inflate.push(data, final);
-      }
-    }
-    const unzip = new Unzip((file) => {
-      if (!wanted.has(file.name)) return;
-      const count = new SheetCount(stopAbove);
-      counts.set(file.name, count);
-      file.ondata = (err, data, final) => {
-        if (err) throw err;
-        count.read(data, final);
-      };
-      file.start();
-    });
-    unzip.register(Counted);
-    // Undefined while it cannot be told yet; null when every sheet is read and none carries a value.
-    const verdict = () => {
-      for (const s of sheets) {
-        const count = counts.get(s.path);
-        if (!count) return undefined;
-        if (count.over) return { sheet: s.name, rows: count.rows, over: true };
-        if (!count.done) return undefined;
-        if (count.rows > 0) return { sheet: s.name, rows: count.rows, over: false };
-      }
-      return null;
-    };
-    const PIECE = 64 * 1024;
-    for (let at = 0; at < bytes.length; at += PIECE) {
-      unzip.push(bytes.subarray(at, at + PIECE), at + PIECE >= bytes.length);
-      const v = verdict();
-      if (v !== undefined) return v;
-    }
-    return verdict() ?? null;
-  } catch {
-    return null;
+  // Each sheet before the first with a value must be told: an untold one could be the data sheet.
+  for (const s of countSheets(bytes, stopAbove) ?? []) {
+    if (s.rows === null) return null;
+    if (s.over || s.rows > 0) return { sheet: s.name, rows: s.rows, over: s.over };
   }
+  return null;
 }
 
 function finish(
@@ -269,14 +149,24 @@ const ERROR_CELL = /<(?:[\w.-]+:)?c\b([^>]*?\bt="e"[^>]*?)(?:\/>|>([\s\S]*?)<\/(
 const VALUE = /<(?:[\w.-]+:)?v\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?v>/;
 const MERGE = /<(?:[\w.-]+:)?mergeCell\b[^>]*>/g;
 
+/** An error cell: its row, its column, its text, and its mark to the real error Excel 365 keeps apart (row NT-H). */
+type ErrorCell = { row: number; col: number; text: string; vm: number | null };
+
 /** What the reader of values does not give for one sheet part: its error cells, by place, and its merged ranges. */
-function partExtras(xml: string): { errors: [number, number, string][]; merges: Merge[] } {
-  const errors: [number, number, string][] = [];
+function partExtras(xml: string): { errors: ErrorCell[]; merges: Merge[] } {
+  const errors: ErrorCell[] = [];
   for (const m of xml.matchAll(ERROR_CELL)) {
     const ref = attr(` ${m[1]}`, "r");
     const at = ref ? cellAt(ref) : null;
     const v = m[2] ? VALUE.exec(m[2])?.[1] : undefined;
-    if (at && v !== undefined) errors.push([at[0], at[1], unescapeXml(v).trim()]);
+    const vm = attr(` ${m[1]}`, "vm");
+    if (at && v !== undefined)
+      errors.push({
+        row: at[0],
+        col: at[1],
+        text: unescapeXml(v).trim(),
+        vm: vm === null ? null : Number(vm),
+      });
   }
   const merges: Merge[] = [];
   for (const [tag] of xml.matchAll(MERGE)) {
@@ -297,7 +187,7 @@ function partExtras(xml: string): { errors: [number, number, string][]; merges: 
 /** The rows with a value a .csv is split into at most: the header and one row past the limit (row 11b). */
 const CSV_CAP = ROW_LIMIT + 2;
 
-export type ReadBook = { ok: true; book: BookSheet[] } | { ok: false; problem: ReadProblem };
+export type ReadBook = { ok: true; book: BookSheet[] } | Refused;
 
 /**
  * Read a chosen file into its sheets, every row at its place with blank rows kept, error cells as the error they
@@ -326,34 +216,47 @@ export async function readBook(file: Blob, name: string): Promise<ReadBook> {
     return { ok: true, book: [{ name: null, rows, merges: [] }] };
   }
   if (COMPOUND_FILE.every((b, i) => bytes[i] === b)) return { ok: false, problem: "locked" };
-  // Counted before it is read through: a sheet of many short rows is refused without the full reader (row 11b).
-  if (countValueRows(bytes, EARLY_ROW_LIMIT)?.over) return { ok: false, problem: "too-many-rows" };
+  // Counted before it is read through (row 11b), each sheet on its own (row NT-I): one far past the limit is swapped
+  // for an empty one, so the full reader never opens it; when no other sheet has a value the file is refused here.
+  const counted = countSheets(bytes, EARLY_ROW_LIMIT) ?? [];
+  const long = counted.filter((s) => s.over);
+  if (long.length > 0 && counted.every((s) => s.over || s.rows === 0))
+    return tooMany(long.map((s) => ({ name: s.name, rows: EARLY_ROW_LIMIT, exact: false })));
   let sheets: { sheet: string; data: unknown[][] }[];
   let parts: { name: string; path: string }[] | null = null;
   let xml: Record<string, Uint8Array> = {};
   try {
-    sheets = (await readXlsxFile(bytes.buffer)) as { sheet: string; data: unknown[][] }[];
-    parts = sheetsOf(bytes);
+    const read = long.length > 0 ? withoutSheets(bytes, new Set(long.map((s) => s.path))) : bytes;
+    sheets = (await readXlsxFile(read.buffer as ArrayBuffer)) as {
+      sheet: string;
+      data: unknown[][];
+    }[];
+    parts = sheetsOf(read);
     if (parts) {
       const wanted = new Set(parts.map((p) => p.path));
-      xml = unzipSync(bytes, { filter: (f) => wanted.has(f.name) });
+      xml = unzipSync(read, { filter: (f) => wanted.has(f.name) });
     }
   } catch (e) {
     if (e instanceof InvalidInputError || e instanceof Error)
       return { ok: false, problem: "broken" };
     throw e;
   }
+  // Opened once, and only for a workbook with a marked cell.
+  let rich: ReturnType<typeof richErrors> | null = null;
+  const realError = (vm: number) => (rich ??= richErrors(bytes))(vm);
   const book = sheets.map((s, i): BookSheet => {
     const rows = s.data.map((r) => r.map(cellText));
     const part = parts?.find((p) => p.name === s.sheet) ?? parts?.[i];
+    if (part && long.some((l) => l.path === part.path))
+      return { name: s.sheet, rows: [], merges: [], tooLong: EARLY_ROW_LIMIT };
     const bytesOf = part ? xml[part.path] : undefined;
     if (!bytesOf) return { name: s.sheet, rows, merges: [] };
     const { errors, merges } = partExtras(strFromU8(bytesOf));
-    for (const [r, c, text] of errors) {
+    for (const { row: r, col: c, text, vm } of errors) {
       while (rows.length <= r) rows.push([]);
       const row = rows[r]!;
       while (row.length <= c) row.push("");
-      if (row[c]!.trim() === "") row[c] = text;
+      if (row[c]!.trim() === "") row[c] = (vm === null ? null : realError(vm)) ?? text;
     }
     return { name: s.sheet, rows, merges };
   });
@@ -367,8 +270,10 @@ const SHEET_LABEL_LIMIT = 200;
 export function readShape(book: readonly BookSheet[], shape: Shape | null): ReadTable {
   if (!shape) {
     // No sheet within the limit has a header: over the limit if one with a header is, else empty.
-    const over = book.some((s) => defaultShape([s], Number.MAX_SAFE_INTEGER) !== null);
-    return { ok: false, problem: over ? "too-many-rows" : "empty" };
+    const info = sheetsInfo(book, ROW_LIMIT);
+    return info.some((s) => s.overLimit)
+      ? tooMany(longSheets(info))
+      : { ok: false, problem: "empty" };
   }
   const t = tableOfShape(book, shape);
   const label =
@@ -381,7 +286,15 @@ export function readShape(book: readonly BookSheet[], shape: Shape | null): Read
     label,
     book.filter((s, i) => !used.has(i) && s.name !== null).map((s) => s.name!),
   );
-  return read.ok && t.borrowed.length > 0 ? { ...read, borrowed: t.borrowed } : read;
+  if (!read.ok)
+    return read.problem === "too-many-rows"
+      ? tooMany(longSheets([sheetsInfo(book, ROW_LIMIT, shape)[shape.sheet]!]))
+      : read;
+  return {
+    ...read,
+    origin: t.origin,
+    ...(t.borrowed.length > 0 ? { borrowed: t.borrowed } : {}),
+  };
 }
 
 /**
@@ -393,5 +306,9 @@ export async function readTable(file: Blob, name: string): Promise<ReadTable> {
   if (!b.ok) return b;
   const shape = defaultShape(b.book, ROW_LIMIT);
   const t = readShape(b.book, shape);
+  if (!t.ok && t.problem === "header-only") {
+    const long = longSheets(sheetsInfo(b.book, ROW_LIMIT));
+    if (long.length > 0) return tooMany(long);
+  }
   return t.ok && shape ? { ...t, book: b.book, shape } : t;
 }

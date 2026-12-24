@@ -4,7 +4,12 @@ import { isFloor } from "@/modules/catalog";
 import { fold } from "@/modules/company-config";
 import { readPrice } from "@/modules/listings";
 
-/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
+import type { PriceUnit } from "./file-context";
+
+/**
+ * The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md): the
+ * seven every Excel has, those Excel 365 added, and Google Sheets' own «#ERROR!» (row NT-H).
+ */
 export const FORMULA_ERRORS = [
   "#REF!",
   "#N/A",
@@ -13,6 +18,18 @@ export const FORMULA_ERRORS = [
   "#NAME?",
   "#NULL!",
   "#NUM!",
+  "#SPILL!",
+  "#CALC!",
+  "#FIELD!",
+  "#BLOCKED!",
+  "#CONNECT!",
+  "#UNKNOWN!",
+  "#BUSY!",
+  "#PYTHON!",
+  "#GETTING_DATA",
+  "#EXTERNAL!",
+  "#TIMEOUT!",
+  "#ERROR!",
 ] as const;
 
 /**
@@ -113,6 +130,7 @@ export function readNumber(raw: string): number | null {
 }
 
 const BILLION = 1_000_000_000;
+const MILLION = 1_000_000;
 /** The bare numbers a column counted in billions may hold: past them the unit is not sure. */
 const inRange = (n: number) => n >= 1 && n <= 100;
 const WITH_BILLION = /^\d+(?:[.,]\d+)? ?(?:ty|t)(?: ?\d{1,3})?$/;
@@ -140,6 +158,32 @@ export function readPriceCell(
   if (!bare) return null;
   const n = bare.kind === "value" ? bare.value : bare.decimal;
   return inRange(n) ? { value: Math.round(n * BILLION), why: "price-billion" } : null;
+}
+
+/**
+ * A price in the unit a person said for the whole file (row NT-D, AC-6). A cell that writes its own unit is read by it. A
+ * bare number under a million is counted in the unit said, from a million on it is written in full; of a price per
+ * square metre no bare number is a price. «4.650» is the one price both units give (readPriceCell).
+ *
+ * A unit the machine guessed (`guessed`) reads a bare number only as a price of 1 to 100 billion, as readPriceCell does:
+ * «450» is not 450 billion until a person says so.
+ */
+export function readPriceIn(
+  raw: string,
+  unit: PriceUnit,
+  guessed = false,
+): { value: number; why: "price-read" | "price-billion" | "price-million" } | null {
+  const bare = numberText(fold(raw));
+  if (bare && unit === "MillionPerSqm") return null;
+  const full = readPrice(raw);
+  if (full.ok) return { value: full.value, why: "price-read" };
+  if (!bare || (unit !== "Billion" && unit !== "Million")) return null;
+  const billions = unit === "Billion";
+  const n = bare.kind === "value" ? bare.value : billions ? bare.decimal : bare.decimal * 1000;
+  // The same limits as a price in full: past the ceiling, or under a million, nobody means it.
+  const read = readPrice(String(Math.round(n * (billions ? BILLION : MILLION))));
+  if (!read.ok || (guessed && !inRange(read.value / BILLION))) return null;
+  return { value: read.value, why: billions ? "price-billion" : "price-million" };
 }
 
 /** A floor written the way sheets write it, read to the catalog's floor text; null when it does not read. */

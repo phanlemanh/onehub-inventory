@@ -2,13 +2,17 @@
 // these directly. Each handler names its action of the permission table and opens the identity module's shared door
 // before touching data (decision 0026). Error bodies are fixed codes; nothing about the file is logged.
 import { z } from "zod";
-import { NAME_LIMIT } from "@/modules/company-config";
+import { isProjectChoice, NAME_LIMIT, type ProjectChoice } from "@/modules/company-config";
+import { MatchesBusyError } from "@/modules/company-config/server";
 
+import type { ListingPropertySubType } from "@/generated/ontology";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import { CallsUsedUpError, takeCall } from "./call-days";
-import { isOwnerHeader, type Choices } from "./mark";
+import type { FileAbout } from "./group-rows";
+import { isOwnerHeader, type Choices, type WithdrawnReason } from "./mark";
+import { REASON_OPTIONS } from "./status-questions";
 import {
   BATCH_ROWS,
   openImport,
@@ -20,7 +24,9 @@ import {
   columnsForSuggest,
 } from "./store";
 import { DEFAULT_CALLS_PER_DAY, suggestFrom, type AskDeps } from "./suggest";
+import type { SuppliedField } from "./supplement";
 import { TargetSchema } from "./target-schema";
+import { VALUE_CONCEPTS } from "./targets";
 
 export interface ImportsDeps {
   door(req: Request, action: ActionName): Promise<OpenedDoor | DoorError>;
@@ -58,9 +64,11 @@ type Code =
   | "bad-agent"
   | "closed"
   | "batches-missing"
+  | "project-refused"
   | "already-undone"
   | "owner-column"
-  | "rate-limited";
+  | "rate-limited"
+  | "matches-busy";
 const STATUS: Record<Code, number> = {
   unauthenticated: 401,
   forbidden: 403,
@@ -73,9 +81,11 @@ const STATUS: Record<Code, number> = {
   "table-changed": 409,
   closed: 409,
   "batches-missing": 409,
+  "project-refused": 409,
   "already-undone": 409,
   "owner-column": 422,
   "rate-limited": 429,
+  "matches-busy": 503,
 };
 const error = (code: Code) => Response.json({ error: code }, { status: STATUS[code] });
 
@@ -84,6 +94,8 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
+/** The reasons a person may give are the buttons of the screen: one list, from the ontology (status-questions.ts). */
+const REASON_VALUES = REASON_OPTIONS.map((o) => o.value) as [WithdrawnReason, ...WithdrawnReason[]];
 const ChoicesSchema = z
   .object({
     columns: z
@@ -121,12 +133,99 @@ const ChoicesSchema = z
     cells: z
       .record(
         z.string().regex(/^\d+:\d+$/),
-        z.object({ value: z.string().max(80).nullable() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            // Row NT-S: why the row is withdrawn, one of the product's reasons.
+            reason: z.enum(REASON_VALUES).optional(),
+          })
+          .strict(),
       )
       .optional(),
   })
   .strict();
-const PREVIEW = z.object({ ...Table, choices: ChoicesSchema }).strict();
+/**
+ * Row NT-D: at most this many contexts: one for each different word of a column of projects and one of phân khu, over the
+ * most rows a file has, one for each sheet, and the file's own four.
+ */
+const CONTEXT_LIMIT = 2 * 5000 + 500 + 4;
+const ProjectSaid = z
+  .object({ choice: z.custom<ProjectChoice>(isProjectChoice), name: z.string().min(1).max(200) })
+  .strict()
+  .nullable();
+const Row = z.number().int().min(0).max(5000);
+const KIND_VALUES = Object.keys(VALUE_CONCEPTS["Unit.propertySubType"]!);
+const ContextSchema = z
+  .object({
+    // A group row is read from the table itself, never sent.
+    scope: z.enum(["file", "sheet", "column"]),
+    from: Row.optional(),
+    to: Row.optional(),
+    column: z.number().int().min(0).max(500).optional(),
+    text: Cell.optional(),
+    project: ProjectSaid.optional(),
+    complexName: z.string().min(1).max(200).optional(),
+    propertySubType: z
+      .string()
+      .refine((v): v is ListingPropertySubType => KIND_VALUES.includes(v))
+      .optional(),
+    priceUnit: z.enum(["Billion", "Million", "Dong", "MillionPerSqm"]).optional(),
+    source: z.enum([
+      "unit-codes",
+      "file-name",
+      "sheet-name",
+      "title-row",
+      "column",
+      "values",
+      "work-area",
+      "person",
+    ]),
+  })
+  .strict()
+  .refine((c) => c.scope !== "sheet" || (c.from ?? 0) < (c.to ?? 0))
+  .refine((c) => c.scope !== "column" || (c.column !== undefined && c.text !== undefined));
+const SUPPLIED = ["project", "complex", "kind", "stories"] as const satisfies SuppliedField[];
+export const AboutSchema = z
+  .object({
+    origin: z
+      .object({
+        fileName: z.string().max(200),
+        sheets: z
+          .array(
+            z
+              .object({
+                name: z.string().max(200).nullable(),
+                from: Row,
+                to: Row,
+                titleRows: z.array(z.string().max(200)).max(10),
+              })
+              .strict(),
+          )
+          .max(500),
+      })
+      .strict(),
+    contexts: z.array(ContextSchema).max(CONTEXT_LIMIT).optional(),
+    project: ProjectSaid.optional(),
+    notes: z.enum(["not-units", "rows"]).optional(),
+    supplement: z
+      .object({
+        blank: z.array(z.enum(SUPPLIED)).max(SUPPLIED.length).optional(),
+        // The kind proposed stands before the cell's word in the key (kindAnswerKey).
+        kinds: z.record(z.string().max(2100), z.enum(["keep", "change"])).optional(),
+        stories: z.enum(["take", "blank"]).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+/** What a file is about as the rules read it; the schema has checked every value. */
+const aboutOfBody = (a: z.infer<typeof AboutSchema> | undefined): { about?: FileAbout } =>
+  a ? { about: a as FileAbout } : {};
+/** The guess of a column's meaning is asked without the contexts: nothing of them reaches the model (AC-9). */
+const SUGGEST = z.object({ ...Table, choices: ChoicesSchema }).strict();
+const PREVIEW = z
+  .object({ ...Table, choices: ChoicesSchema, about: AboutSchema.optional() })
+  .strict();
 const OPEN = z
   .object({
     ...Table,
@@ -134,6 +233,7 @@ const OPEN = z
     fileName: z.string().min(1).max(200),
     sheetName: z.string().max(200).nullable(),
     listAgentUserId: z.string().uuid().optional(),
+    about: AboutSchema.optional(),
     expected: z
       .object({
         keep: z.number(),
@@ -153,6 +253,7 @@ const BATCH = z
     batchNo: z.number().int().min(0),
     rowOffset: z.number().int().min(0),
     last: z.boolean(),
+    about: AboutSchema.optional(),
     allNewFieldCells: z.record(z.string(), Cell).optional(),
   })
   .strict();
@@ -198,6 +299,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       if (typeof door === "string") return error(door);
       return await deps.withCompany(door.pool, door.ctx, (c) => fn(door, c));
     } catch (err) {
+      if (err instanceof MatchesBusyError) return error("matches-busy");
       console.error("[nhap-excel] lỗi máy chủ:", err instanceof Error ? err.name : "không rõ");
       return error("server-error");
     }
@@ -214,14 +316,14 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
       guarded(req, "importListings", async (_d, c) => {
         const b = await body(req, PREVIEW);
         return b
-          ? Response.json(await previewImport(c, b, choicesOf(b.choices)))
+          ? Response.json(await previewImport(c, b, choicesOf(b.choices), aboutOfBody(b.about)))
           : error("bad-request");
       }),
     suggest: async (req) => {
       try {
         const door = await deps.door(req, "importListings");
         if (typeof door === "string") return error(door);
-        const b = await body(req, PREVIEW);
+        const b = await body(req, SUGGEST);
         if (!b) return error("bad-request");
         // The file is read in the company's transaction; the call to Claude waits outside it, holding no connection.
         const read = await deps.withCompany(door.pool, door.ctx, (c) =>
@@ -247,7 +349,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
         if (door.scope === "own" && agent !== door.ctx.userId) return error("forbidden");
         const r = await openImport(
           c,
-          { ...b, choices: choicesOf(b.choices) },
+          { ...b, choices: choicesOf(b.choices), about: aboutOfBody(b.about).about },
           { importedBy: door.ctx.userId, listAgentUserId: agent },
         );
         return r.ok ? Response.json({ id: r.id }, { status: 201 }) : error(r.problem);
@@ -260,6 +362,7 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
         const r = await writeBatch(c, id, {
           ...b,
           choices: choicesOf(b.choices),
+          about: aboutOfBody(b.about).about,
           ...(b.allNewFieldCells ? { allNewFieldCells: b.allNewFieldCells } : {}),
         });
         return r.ok ? Response.json(r) : error(r.problem);

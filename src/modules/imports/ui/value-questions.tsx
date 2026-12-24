@@ -2,15 +2,32 @@
 // The questions of the import's third step (rows 11, NT-C and NT-C3): a value the machine could not place, with the
 // reason it asks, the row to take where one unit stands on several rows, the sale proposal a person answers, and how each
 // group of split cells is cut.
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
+
+import { CheckIcon } from "lucide-react";
 
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { label } from "@/modules/company-config";
 
-import { answerSpelling, ownFieldName, type Choices, type ColumnMatch } from "../mark";
-import { saleSignalOf, splitCell } from "../split-cell";
+import {
+  answerSpelling,
+  cellKey,
+  ownFieldName,
+  valueKey,
+  type CellChoice,
+  type Choices,
+  type ColumnMatch,
+} from "../mark";
+import { saleTextsOf } from "../split-cell";
+import {
+  REASON_OPTIONS,
+  STATUS_OPTIONS,
+  statusGroupsOf,
+  statusTextOf,
+  type StatusGroup,
+} from "../status-questions";
 import {
   depositCount,
   isAskedReason,
@@ -28,6 +45,30 @@ const LEGEND = "px-1 text-sm wrap-break-word";
 /** A unit on more rows than this shows the first ones and the one taken; a word typed in the code column can have 200. */
 const ROWS_SHOWN = 8;
 
+/** One answer of a question: the chosen one carries a mark, so it is told from the others without its colour (E10). */
+function AnswerButton({
+  pressed,
+  onClick,
+  children,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant={pressed ? "secondary" : "outline"}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      {pressed ? <CheckIcon aria-hidden data-icon="inline-start" /> : null}
+      {children}
+    </Button>
+  );
+}
+
 interface ValueQuestionsProps {
   marked: MarkedTable;
   /** The file's rows as read: a split group and a contested row show the cells as written. */
@@ -37,10 +78,30 @@ interface ValueQuestionsProps {
 }
 
 export function ValueQuestions({ marked, rows, choices, choose }: ValueQuestionsProps) {
-  const questions = marked.questions.filter((q) => q.kind !== "column");
+  // Row NT-S: the status column's questions a person answers once for a group of rows; what they cover is not asked again.
+  const groups = statusGroupsOf(marked, rows, choices);
+  const covered = new Set(groups.flatMap((g) => g.keys));
+  const questions = marked.questions.filter(
+    (q) =>
+      q.kind !== "column" &&
+      !(q.kind === "value" && (q.why === "status-needs" || covered.has(q.key))),
+  );
   return (
     <div className="flex flex-col gap-3">
-      {questions.length === 0 ? <p>{C.noQuestion}</p> : null}
+      {questions.length + groups.length === 0 ? <p>{C.noQuestion}</p> : null}
+      {groups.map((g) => {
+        const Box = g.kind === "reason" ? ReasonBox : UnreachableBox;
+        return (
+          <Box
+            key={`${g.kind}|${g.keys[0]}`}
+            group={g}
+            marked={marked}
+            rows={rows}
+            choices={choices}
+            choose={choose}
+          />
+        );
+      })}
       {questions.some((q) => q.kind === "unit-repeated") ? (
         <p className="text-muted-foreground text-sm">{C.rowsCounted}</p>
       ) : null}
@@ -100,15 +161,13 @@ function QuestionBox({
           <legend className={LEGEND}>{C.repeatedUnit(q.code, shown, hidden)}</legend>
           <div className="flex flex-wrap items-center gap-2">
             {shown.map((row) => (
-              <Button
+              <AnswerButton
                 key={row}
-                size="sm"
-                variant={row === q.picked ? "secondary" : "outline"}
-                aria-pressed={row === q.picked}
+                pressed={row === q.picked}
                 onClick={() => answer(q.key, String(row + 1), false)}
               >
                 {C.rowNumber(row)}
-              </Button>
+              </AnswerButton>
             ))}
             {hidden > 0 ? (
               <span className="text-muted-foreground text-sm">{C.moreRows(hidden)}</span>
@@ -191,24 +250,12 @@ function ProposalBox({
         </ul>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={said === true ? "secondary" : "outline"}
-          aria-pressed={said === true}
-          onClick={() => answer(true)}
-        >
+        <AnswerButton pressed={said === true} onClick={() => answer(true)}>
           {C.acceptProposal}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant={said === false ? "secondary" : "outline"}
-          aria-pressed={said === false}
-          onClick={() => answer(false)}
-        >
+        </AnswerButton>
+        <AnswerButton pressed={said === false} onClick={() => answer(false)}>
           {C.refuseProposal}
-        </Button>
+        </AnswerButton>
       </div>
     </fieldset>
   );
@@ -249,9 +296,9 @@ function splitGroupsOf(marked: MarkedTable, rows: readonly (readonly string[])[]
       if (!cell.split) return;
       const raw = rows[r]?.[j] ?? "";
       // The sale words as written join the key: «đã bán T11» is shown going to the proposal, not hidden behind «đã bán».
-      const sale = splitCell(raw)
-        .map((p) => p.text)
-        .filter((t) => saleSignalOf(t) !== null);
+      const sale = saleTextsOf(raw, cell.split);
+      // A cell that holds only «no data» gives nothing to any place: there is no line to show for it.
+      if (cell.split.read === "" && cell.split.note.length === 0 && sale.length === 0) return;
       const key = JSON.stringify([j, cell.split.read, cell.split.note, sale]);
       const known = groups.get(key);
       groups.set(
@@ -310,6 +357,8 @@ function SplitBox({ group: g, column }: { group: SplitGroup; column: ColumnMatch
       <ul className="flex flex-col gap-1 text-sm">
         {g.read ? (
           <li className="wrap-break-word">{C.partTo(g.read, fieldNameOf(column))}</li>
+        ) : g.note.length > 0 ? (
+          <li className="wrap-break-word">{C.fieldBlank(fieldNameOf(column))}</li>
         ) : null}
         {g.note.map((part, i) => (
           <li key={`note-${i}`} className="text-muted-foreground wrap-break-word">
@@ -326,6 +375,107 @@ function SplitBox({ group: g, column }: { group: SplitGroup; column: ColumnMatch
   );
 }
 
+/** The question of one group of the status column, shaped as markTable shapes a group of spellings. */
+function questionOf(g: StatusGroup, rows: ValueQuestionsProps["rows"]): ValueQuestion {
+  return {
+    kind: "value",
+    key: g.keys[0]!,
+    column: g.column,
+    raw: g.spelling,
+    cells: g.rows.length,
+    why: "status-not-reachable",
+    spellings: g.spellings.map((raw) => ({
+      raw,
+      key: valueKey(g.column, raw),
+      cells: g.rows.filter((r) => (rows[r]?.[g.column] ?? "").trim() === raw).length,
+    })),
+    options: [...STATUS_OPTIONS],
+  };
+}
+
+/** Row NT-S (AC-2): a status the file names and an import cannot set, answered with one it can; the box stays. */
+function UnreachableBox({ group: g, ...props }: ValueQuestionsProps & { group: StatusGroup }) {
+  return <ValueBox {...props} question={questionOf(g, props.rows)} />;
+}
+
+/**
+ * Row NT-S (AC-1): why the withdrawn rows of one spelling are withdrawn, asked once for all of them, or another status
+ * for a file whose word means something else. The answer goes to each row (`choices.cells`), so no spelling is learned,
+ * and the box stays to change it. Rows that differ are answered one by one under it.
+ */
+function ReasonBox({
+  group: g,
+  marked,
+  rows,
+  choices,
+  choose,
+}: ValueQuestionsProps & { group: StatusGroup }) {
+  const header = marked.columns[g.column]!.header;
+  const answer = (choice: CellChoice) =>
+    choose({
+      ...choices,
+      cells: { ...choices.cells, ...Object.fromEntries(g.keys.map((k) => [k, choice])) },
+    });
+  const buttons: { name: string; choice: CellChoice }[] = [
+    ...REASON_OPTIONS.map((o) => ({
+      name: o.label,
+      choice: { value: "Withdrawn", reason: o.value },
+    })),
+    ...STATUS_OPTIONS.filter((o) => o.value !== "Withdrawn").map((o) => ({
+      name: o.label,
+      choice: { value: o.value },
+    })),
+  ];
+  return (
+    <fieldset className={BOX} data-slot="ly-do-ngung">
+      <legend className={LEGEND}>{C.inColumn(g.spelling, header, g.rows.length)}</legend>
+      {g.spellings.length > 1 ? (
+        <p className="text-muted-foreground text-sm wrap-break-word">
+          {C.alsoWritten(g.spellings.slice(1, 1 + SPELLINGS_SHOWN))}
+        </p>
+      ) : null}
+      <p className="text-muted-foreground text-sm" data-slot="ly-do">
+        {C.unreadWhy("status-needs")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {buttons.map(({ name, choice }) => {
+          const pressed = g.chosen?.value === choice.value && g.chosen.reason === choice.reason;
+          return (
+            <AnswerButton key={name} pressed={pressed} onClick={() => answer(choice)}>
+              {name}
+            </AnswerButton>
+          );
+        })}
+      </div>
+      <details className="text-sm">
+        <summary className="cursor-pointer">{C.rowByRow}</summary>
+        <div className="flex flex-col gap-3 pt-2">
+          {g.rows.map((row) => (
+            <ValueBox
+              // The box to type is filled once; a new answer for the group draws it again.
+              key={`${row}|${JSON.stringify(choices.cells?.[cellKey(row, g.column)] ?? null)}`}
+              question={{
+                kind: "value",
+                key: cellKey(row, g.column),
+                column: g.column,
+                raw: statusTextOf(marked, rows, row, g.column),
+                cells: 1,
+                why: "status-needs",
+                row,
+              }}
+              says={rowSays({ marked, rows, choices, choose }, row, g.column)}
+              marked={marked}
+              rows={rows}
+              choices={choices}
+              choose={choose}
+            />
+          ))}
+        </div>
+      </details>
+    </fieldset>
+  );
+}
+
 /** How many other spellings of a group the question names; the rest are answered with it all the same. */
 const SPELLINGS_SHOWN = 3;
 
@@ -339,23 +489,52 @@ function legendOf(q: ValueQuestion, marked: MarkedTable): string {
   return q.row === undefined ? said : `${C.rowNumber(q.row)} · ${said}`;
 }
 
-function ValueBox(props: ValueQuestionsProps & { question: ValueQuestion }) {
-  const { question: q, marked } = props;
+/**
+ * What a row under the reason box says (row NT-S): the box stays once answered, so a row that has its answer shows the
+ * reason it took, or nothing, in place of the question. Undefined while the row still needs one.
+ */
+function rowSays(
+  { marked, choices }: ValueQuestionsProps,
+  row: number,
+  column: number,
+): string | null | undefined {
+  const status = marked.cells[row]?.[column]?.value;
+  if (!STATUS_OPTIONS.some((o) => o.value === status)) return undefined;
+  if (status !== "Withdrawn") return null;
+  const reason = choices.cells?.[cellKey(row, column)]?.reason;
+  return REASON_OPTIONS.find((o) => o.value === reason)?.label;
+}
+
+/** `says` takes the place of the reason the question is asked: null draws nothing, undefined keeps the question. */
+function ValueBox(
+  props: ValueQuestionsProps & { question: ValueQuestion; says?: string | null | undefined },
+) {
+  const { question: q, marked, says } = props;
   const column = marked.columns[q.column]!;
   // The answer to a doubt about one cell mends this file; it is no way of writing the company should learn.
   const doubt = isAskedReason(q.why) ? q.why : null;
   const others = (q.spellings ?? []).slice(1, 1 + SPELLINGS_SHOWN).map((s) => s.raw);
+  // A cell that may hold personal data has no buttons: it is typed, so it is told to type (row NT-S).
+  const buttons =
+    !doubt && q.spellings && q.options && q.options.length > 0
+      ? { spellings: q.spellings, options: q.options }
+      : null;
   return (
     <fieldset className={BOX}>
       <legend className={LEGEND}>{legendOf(q, marked)}</legend>
       {others.length > 0 ? (
         <p className="text-muted-foreground text-sm wrap-break-word">{C.alsoWritten(others)}</p>
       ) : null}
-      <p className="text-muted-foreground text-sm" data-slot="ly-do">
-        {doubt ? C.askedWhy(doubt, column.facts?.priceMedian) : C.unreadWhy(q.why)}
-      </p>
-      {!doubt && q.spellings && q.options && q.options.length > 0 ? (
-        <GroupButtons {...props} spellings={q.spellings} options={q.options} />
+      {says === null ? null : (
+        <p className="text-muted-foreground text-sm" data-slot="ly-do">
+          {says ??
+            (doubt
+              ? C.askedWhy(doubt, column.facts?.priceMedian)
+              : C.unreadWhy(q.why, buttons !== null && q.column === statusColumnOf(marked)))}
+        </p>
+      )}
+      {buttons ? (
+        <GroupButtons {...props} {...buttons} />
       ) : (
         <TypedAnswer {...props} remember={doubt === null} />
       )}
@@ -366,6 +545,8 @@ function ValueBox(props: ValueQuestionsProps & { question: ValueQuestion }) {
 /** One button for each value of the column and one to keep the words: a click answers every spelling of the group. */
 function GroupButtons({
   question: q,
+  marked,
+  rows,
   choices,
   choose,
   spellings,
@@ -376,15 +557,26 @@ function GroupButtons({
   options: NonNullable<ValueQuestion["options"]>;
 }) {
   const current = choices.values[q.key];
+  // Row NT-S: an answer to a status word is a new start for its rows: a reason given under the old one goes with it.
+  const keys = new Set(spellings.map((s) => s.key));
+  const cells = Object.entries(choices.cells ?? {}).filter(([key]) => {
+    const [row, column] = key.split(":").map(Number);
+    return (
+      column !== q.column || !keys.has(valueKey(q.column, statusTextOf(marked, rows, row!, column)))
+    );
+  });
+  // A status an import cannot set asks in every file whatever the dictionary says: its answer is not one to remember.
+  const isLearnable = q.why !== "status-not-reachable";
   const answer = (value: string | null) =>
     choose({
       ...choices,
+      ...(choices.cells ? { cells: Object.fromEntries(cells) } : {}),
       values: {
         ...choices.values,
         ...Object.fromEntries(
           spellings.map((s) => [
             s.key,
-            { value, remember: value !== null, ...answerSpelling(s.raw) },
+            { value, remember: isLearnable && value !== null, ...answerSpelling(s.raw) },
           ]),
         ),
       },
@@ -393,26 +585,13 @@ function GroupButtons({
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <Button
-          key={o.value}
-          type="button"
-          size="sm"
-          variant={pressed(o.value) ? "secondary" : "outline"}
-          aria-pressed={pressed(o.value)}
-          onClick={() => answer(o.value)}
-        >
+        <AnswerButton key={o.value} pressed={pressed(o.value)} onClick={() => answer(o.value)}>
           {o.label}
-        </Button>
+        </AnswerButton>
       ))}
-      <Button
-        type="button"
-        size="sm"
-        variant={pressed(null) ? "secondary" : "outline"}
-        aria-pressed={pressed(null)}
-        onClick={() => answer(null)}
-      >
+      <AnswerButton pressed={pressed(null)} onClick={() => answer(null)}>
         {C.keepAsWritten}
-      </Button>
+      </AnswerButton>
     </div>
   );
 }
@@ -456,16 +635,18 @@ function RowAnswer({
   choices,
   choose,
 }: Pick<ValueQuestionsProps, "choices" | "choose"> & { question: ValueQuestion }) {
+  const value = choices.cells?.[q.key]?.value ?? "";
+  const shown = STATUS_OPTIONS.find((o) => o.value === value)?.label ?? value;
   return (
     <Input
       aria-label={q.raw}
-      defaultValue={choices.cells?.[q.key]?.value ?? ""}
-      onBlur={(e) =>
-        choose({
-          ...choices,
-          cells: { ...choices.cells, [q.key]: { value: e.target.value.trim() || null } },
-        })
-      }
+      defaultValue={shown}
+      onBlur={(e) => {
+        const typed = e.target.value.trim();
+        // Row NT-S: passing through a box says nothing; it would drop the reason given for the whole group.
+        if (typed === shown) return;
+        choose({ ...choices, cells: { ...choices.cells, [q.key]: { value: typed || null } } });
+      }}
     />
   );
 }

@@ -13,6 +13,15 @@ import {
   type RepeatedUnit,
 } from "./column-facts";
 import { composedRows } from "./compose";
+import { saysDealt } from "./deal-words";
+import {
+  contextAt,
+  otherProject,
+  type AboutLine,
+  type ImportContext,
+  type RowContext,
+} from "./file-context";
+import type { TableAbout, TextRowsRead } from "./group-rows";
 import {
   FORMULA_ERROR_MARK,
   importableStatus,
@@ -32,6 +41,7 @@ import {
   type LayerView,
   type Mark,
   type UnitFound,
+  type WithdrawnReason,
 } from "./mark";
 import { holdsPersonalData, type SaleSignal } from "./split-cell";
 import {
@@ -42,6 +52,17 @@ import {
   readTextOf,
   type NoteHome,
 } from "./split-write";
+import {
+  fillsOf,
+  finishColumnOf,
+  kindColumnOf,
+  rowCellsOf,
+  supplementRow,
+  kindAsked,
+  type Fill,
+  type Supplied,
+  type SupplementAnswers,
+} from "./supplement";
 import { DESTINATION, VALUE_CONCEPTS } from "./targets";
 
 export {
@@ -97,11 +118,14 @@ export interface ValueQuestion {
 const ROW_BOUND_WHY = new Set(["proposal-against", "status-needs"]);
 
 /**
- * The value a cell writes on Apply: none for a cell that asks, except a contested status cell, which keeps what the file
- * wrote until a person answers for its row (Q11).
+ * The reasons a cell asks while its own word stands: a status contested by its row's sale word (Q11), and a kind of unit
+ * that differs from what the file is about (row NT-D, AC-8).
  */
+const STANDS_WHY = new Set(["proposal-against", "context-differs"]);
+
+/** The value a cell writes on Apply: none for a cell that asks, except one whose own word stands until it is answered. */
 export const writtenValueOf = (cell: CellMark): CellMark["value"] =>
-  cell.mark === "ask" && cell.why !== "proposal-against" ? null : cell.value;
+  cell.mark === "ask" && !STANDS_WHY.has(cell.why) ? null : cell.value;
 
 /**
  * A person's answer for one row's cell (Q11): a value the column may take, given as the value or typed as its label.
@@ -114,12 +138,17 @@ function rowAnswerOf(
   layer: LayerView,
 ): CellChoice | undefined {
   const answer = choices.cells?.[cellKey(r, column.index)];
-  if (!answer || answer.value === null) return answer;
+  if (!answer) return undefined;
+  if (answer.value === null) return { value: null };
   const said = answer.value;
   const option = optionsOf(column.target, layer).find(
     (o) => o.value === said || groupKey(o.label) === groupKey(said),
   );
-  return option ? { value: option.value } : undefined;
+  if (!option) return undefined;
+  // Row NT-S: a reason counts with the status it explains, and with no other.
+  return option.value === "Withdrawn" && answer.reason
+    ? { value: option.value, reason: answer.reason }
+    : { value: option.value };
 }
 
 /** The reasons a closed column asks with: the group is answered by a button for every spelling at once. */
@@ -185,8 +214,14 @@ export interface RowOutcome {
   note?: string;
   /** Row NT-C3: a split cell of the row says the unit is sold; a person still decides (Task 4). */
   proposal?: SaleSignal;
-  /** Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. */
-  statusTaken?: typeof SOLD_ELSEWHERE;
+  /**
+   * Row NT-C3: the person said yes to the row's proposal and its status column does not say otherwise. Row NT-S: or the
+   * person gave the reason of a withdrawal the file gives none for.
+   */
+  statusTaken?: { standardStatus: "Withdrawn"; withdrawnReason: WithdrawnReason };
+  /** Row NT-D: what holds for a row the import creates, and what the row takes of it besides its own cells. */
+  context?: RowContext;
+  settled?: Supplied;
 }
 
 /** The file's status column, where a contested row's own word is read (row NT-C3); -1 when the file has none. */
@@ -208,6 +243,14 @@ export interface MarkedTable {
   notCreatedCount: number;
   canApply: boolean;
   questions: Question[];
+  /** Row NT-D: what the file is about, the rows of words, and what the machine supplies; absent when nothing was sent. */
+  about?: {
+    contexts: readonly ImportContext[];
+    lines: AboutLine[];
+    groupRows: TextRowsRead;
+    noteRows: TextRowsRead;
+    fills: Fill[];
+  };
 }
 
 export interface TableInput {
@@ -227,6 +270,8 @@ export interface TableContext {
    * is a slice of the file, so it reuses them instead of guessing the columns again from its own rows.
    */
   columns?: readonly ColumnMatch[];
+  /** Row NT-D: what the file is about. Absent, every row is marked as before. */
+  about?: TableAbout;
 }
 
 const unitColumn = (columns: readonly ColumnMatch[]) =>
@@ -266,6 +311,18 @@ function readUnit(code: string, ctx: TableContext, choices: Choices): UnitRead {
     : { mark, unit: null, id: null };
 }
 
+/** Whether the unit a code finds stands in another project than its row says; a unit a person chose is not questioned. */
+function standsElsewhere(
+  code: string,
+  ctx: TableContext,
+  choices: Choices,
+  context: RowContext,
+): boolean {
+  const found = ctx.units.get(fold(code));
+  if (!found || found.kind === "none" || choices.units[fold(code)] !== undefined) return false;
+  return !!found.project && !!context.project && otherProject(found.project, context.project);
+}
+
 const asksAs = (why: string, value: CellMark["value"] = null): CellMark => ({
   mark: "ask",
   value,
@@ -303,13 +360,22 @@ function keepNoteWhole(
 /**
  * A cell a row rule replaces keeps the parts its split gave: its note parts, its sale word and its «đã cọc» still reach
  * the row's note, the proposal and the count (AC-2, AC-3). The row's note and signal are read after these rules, so a
- * replacement without the split loses that text (S4 round 3, t3).
+ * replacement without the split loses that text (S4 round 3, t3). Row NT-S: it also keeps the status a taught word
+ * names, or the question of that word would go away once the row is answered.
  */
 const keepingParts = (before: CellMark, after: CellMark): CellMark => ({
   ...after,
   ...(before.split ? { split: before.split } : {}),
   ...(before.deposit ? { deposit: true } : {}),
+  ...(before.names ? { names: before.names } : {}),
 });
+
+/**
+ * A formula's error stays as it was read whatever a rule of its row says (row NT-H, AC-1): it is no word of the file, so
+ * nothing is asked about it, and the import's record keeps it. A rule that writes over a cell already read asks this first,
+ * unless only a cell with a value or a split can reach it.
+ */
+const isErrorCell = (cell: CellMark) => cell.why === FORMULA_ERROR_MARK.why;
 
 /** A row's note and signal, as its outcome carries them. */
 function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "proposal"> {
@@ -318,31 +384,100 @@ function splitOutcome(row: readonly CellMark[]): Pick<RowOutcome, "note" | "prop
   return { ...(note ? { note } : {}), ...(sold ? { proposal: "sold" as const } : {}) };
 }
 
+/**
+ * Row NT-S (AC-4): the company's spellings without those that would put a dealt unit on sale, whoever taught them. The
+ * same layer when there is none: the index of the spellings is built once per list (cell-value.ts).
+ */
+export function withoutDealtOnSale(layer: LayerView): LayerView {
+  const putsOnSale = (a: LayerView["aliases"][number]) =>
+    a.field === "Listing.standardStatus" && a.value === "Active" && saysDealt(a.raw);
+  return layer.aliases.some(putsOnSale)
+    ? { ...layer, aliases: layer.aliases.filter((a) => !putsOnSale(a)) }
+    : layer;
+}
+
+const NO_TEXT_ROWS: TextRowsRead = { count: 0, example: "" };
+
+/** The columns of a whole file with their facts. A row of words alone says nothing of the columns it stands in. */
+function matchedWhole(input: TableInput, ctx: TableContext, choices: Choices): ColumnMatch[] {
+  const textRows = ctx.about?.textRows ?? [];
+  const words = new Set(textRows);
+  const price = ctx.about?.contexts.find((c) => c.scope === "file" && c.priceUnit);
+  const rows =
+    words.size > 0 ? input.rows.map((r, i) => (words.has(i) ? r.map(() => "") : r)) : input.rows;
+  const columns = withFacts(
+    matchColumns(input.headers, ctx.layer, choices, input.rows),
+    rows,
+    {
+      layer: ctx.layer,
+      today: ctx.today,
+      values: choices.values,
+      readsPart: (target, part) => readsAsValue(target, part, ctx),
+      priceAs: price?.priceUnit && {
+        unit: price.priceUnit,
+        guessed:
+          price.source === "person"
+            ? false
+            : price.source === "work-area"
+              ? "from-past"
+              : "from-column",
+      },
+    },
+    isFormulaError,
+  );
+  if (words.size === 0) return columns;
+  const unitAt = unitColumn(columns);
+  return columns.map((c) =>
+    c.index === unitAt ? { ...c, facts: { ...c.facts, textRows: [...textRows] } } : c,
+  );
+}
+
+/** What one row takes of its context, and its cell of kinds after the person's answer or before it (AC-8). */
+function settledRow(
+  context: RowContext,
+  raw: readonly string[],
+  row: readonly CellMark[],
+  at: { kind: number; finish: number },
+  answers: SupplementAnswers,
+  isWaiting: boolean,
+): { settled: Supplied; kind: CellMark | null } {
+  const own = rowCellsOf(raw, row, at.kind, at.finish);
+  const { kind, ...rest } = supplementRow(context, own, answers);
+  if (kind?.source === "Typed")
+    return {
+      settled: { ...rest, kind },
+      kind: { mark: "fixed", value: kind.value, why: "chosen" },
+    };
+  // The catalog has the kind of its own unit, so nothing is supplied over it.
+  return {
+    settled: { ...rest, ...(kind && isWaiting ? { kind } : {}) },
+    kind: kindAsked(context, own, answers),
+  };
+}
+
 /** Mark a whole table. Same input, same output, on the screen and on the server. */
-export function markTable(input: TableInput, ctx: TableContext, choices: Choices): MarkedTable {
+export function markTable(input: TableInput, given: TableContext, choices: Choices): MarkedTable {
+  const ctx = { ...given, layer: withoutDealtOnSale(given.layer) };
+  const { about } = ctx;
   const matched = ctx.columns
     ? ctx.columns.map((c) => ({ ...c }))
-    : withFacts(
-        matchColumns(input.headers, ctx.layer, choices, input.rows),
-        input.rows,
-        {
-          layer: ctx.layer,
-          today: ctx.today,
-          values: choices.values,
-          readsPart: (target, part) => readsAsValue(target, part, ctx),
-        },
-        isFormulaError,
-      );
+    : matchedWhole(input, ctx, choices);
   // Row NT-B, GH5: a composed unit code stands in its stack column for every reader below.
   const table = { headers: input.headers, rows: composedRows(matched, input.rows) };
   const unitAt = unitColumn(matched);
   const skips = new Set(choices.skipRows);
+  // Row NT-D: the rows of words make no unit. A batch reads them from the facts pinned when the import opened.
+  const words = new Set(matched[unitAt]?.facts?.textRows);
+  const contextOf = (r: number) => contextAt(about?.contexts ?? [], r, input.rows[r]!);
   const units = table.rows.map((raw, r): UnitRead | null => {
     const column = matched[unitAt];
     const code = raw[unitAt] ?? "";
-    if (!column || column.mark === "block" || skips.has(r)) return null;
+    if (!column || column.mark === "block" || skips.has(r) || words.has(r)) return null;
     if (isFormulaError(code)) return { mark: { ...FORMULA_ERROR_MARK }, unit: null, id: null };
-    return readUnit(code, ctx, choices);
+    const read = readUnit(code, ctx, choices);
+    return about && standsElsewhere(code, ctx, choices, contextOf(r))
+      ? { mark: asksAs("other-project"), unit: null, id: null }
+      : read;
   });
   // Row NT-C: one unit named on several rows makes one listing. The whole file decides which row, once; a batch reads
   // the rows left out from the facts pinned when the import opened. A unit that has an open listing keeps its own reason.
@@ -369,6 +504,9 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
   const cells: CellMark[][] = [];
   const rows: RowOutcome[] = [];
   const sold = { rows: [] as number[], cells: 0, against: [] as number[] };
+  const suppliedAt = { kind: kindColumnOf(columns), finish: finishColumnOf(columns) };
+  /** The rows as they were read, before an answer about a kind replaced a cell: what the block is counted on. */
+  const asRead: CellMark[][] = [];
   /**
    * The status cell of a row against its own sale word once the proposal is taken (Q11). No answer: it asks, and keeps
    * the status the file wrote — a reading the column's answer to its spelling made is not the file's, as that question
@@ -388,9 +526,30 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       taken: answer.value === SOLD_ELSEWHERE.standardStatus,
     };
   };
+  /** Row NT-S (AC-7): what a row that takes the proposal is written with: the person's reason for it, else the proposal's. */
+  const withdrawnBy = (r: number): Required<Pick<RowOutcome, "statusTaken">> => {
+    const person =
+      statusAt >= 0 ? rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer)?.reason : undefined;
+    return {
+      statusTaken: person ? { ...SOLD_ELSEWHERE, withdrawnReason: person } : SOLD_ELSEWHERE,
+    };
+  };
   table.rows.forEach((raw, r) => {
     if (skips.has(r)) {
       cells.push(columns.map(() => ({ mark: "keep", value: null, why: "row-skipped" })));
+      asRead.push(cells.at(-1)!);
+      rows.push({ fate: "skipped", unit: null });
+      return;
+    }
+    if (words.has(r)) {
+      cells.push(
+        columns.map((c) => ({
+          mark: "keep",
+          value: null,
+          why: (raw[c.index] ?? "").trim() === "" ? "empty" : "context-row",
+        })),
+      );
+      asRead.push(cells.at(-1)!);
       rows.push({ fate: "skipped", unit: null });
       return;
     }
@@ -428,15 +587,20 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         choice: choices.values[valueKey(c.index, text)],
       });
     });
-    // What the file's status column says, before the rules below change the cell.
-    let written = statusAt >= 0 && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
+    // What the file's status column says, before the rules below change the cell. A formula's error says nothing (row
+    // NT-H, AC-1): it is never against the row's sale word, asks nothing and stays on the record as written.
+    const statusSpeaks = statusAt >= 0 && !isErrorCell(row[statusAt]!);
+    let written = statusSpeaks && (raw[statusAt] ?? "").trim() !== "" ? row[statusAt] : undefined;
     // Withdrawn needs a reason (row 4 statusNeeds): without a reason cell the status cell asks, for this row alone (Q11).
     const status = statusAt >= 0 ? row[statusAt] : undefined;
+    // Row NT-S: the reason a person gave for this row, read only where the file gives none (AC-7).
+    let personReason: WithdrawnReason | null = null;
     if (status && status.value === "Withdrawn" && (reasonAt < 0 || row[reasonAt]!.value === null)) {
       const answer = rowAnswerOf(choices, r, columns[statusAt]!, ctx.layer);
+      personReason = answer?.reason ?? null;
       row[statusAt] = keepingParts(
         status,
-        answer?.value && answer.value !== "Withdrawn"
+        answer?.value && (answer.value !== "Withdrawn" || personReason)
           ? { mark: "fixed", value: answer.value, why: "chosen" }
           : asksAs("status-needs"),
       );
@@ -453,7 +617,8 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       } else if (ctx.listed.has(id)) {
         fate = "listed";
         for (let i = 0; i < row.length; i += 1)
-          if (i !== unitAt && (raw[i] ?? "").trim() !== "") row[i] = asksAs("already-listed");
+          if (i !== unitAt && (raw[i] ?? "").trim() !== "" && !isErrorCell(row[i]!))
+            row[i] = asksAs("already-listed");
         row[unitAt] = asksAs("already-listed", mark!.value);
       } else seen.add(id);
     }
@@ -461,11 +626,15 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
     if (fate === "create" && !unit) fate = "blocked";
     // Row NT-C3 (Q10): only a row the import creates carries a note and a proposal.
     const said = fate === "create" ? splitOutcome(row) : {};
-    let taken = {};
+    let taken: Pick<RowOutcome, "statusTaken"> =
+      fate === "create" && personReason
+        ? { statusTaken: { standardStatus: "Withdrawn", withdrawnReason: personReason } }
+        : {};
     if (said.proposal === "sold") {
       // The row says otherwise when its status is not the proposal's, or when its reason column gives another reason: a
       // yes then shows both and takes neither (AC-3), so the file's reason is never overwritten (S4 round 2 review).
-      const reason = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const inFile = reasonAt >= 0 ? row[reasonAt]!.value : null;
+      const reason = inFile ?? personReason;
       const against =
         (written !== undefined && written.value !== SOLD_ELSEWHERE.standardStatus) ||
         (reason !== null && reason !== SOLD_ELSEWHERE.withdrawnReason);
@@ -473,18 +642,38 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
       sold.cells += row.filter((c) => c.split?.signal === "sold").length;
       if (against) sold.against.push(r);
       // A yes sets the proposal; where the status column says otherwise both are shown and neither is chosen (AC-3): the
-      // row's own status cell asks, for that row alone (Q11).
-      if (choices.proposals?.sold === true && against) {
-        if (statusAt >= 0) {
+      // row's own status cell asks, for that row alone (Q11). A formula's error there asks nothing: the proposal, not taken,
+      // still names the row among those against it.
+      const accepted = choices.proposals?.sold === true;
+      if (accepted && against) {
+        if (statusSpeaks) {
           const contested = contestedStatus(r, written ?? row[statusAt]!);
           // The cell the row's own answer replaces keeps its split too: its group and its «đã cọc» stay in the preview.
           row[statusAt] = keepingParts(row[statusAt]!, contested.cell);
-          if (contested.taken) taken = { statusTaken: SOLD_ELSEWHERE };
+          // Row NT-S (AC-7): the file's own reason stands, written by its cell; a yes for the row never takes its place.
+          if (contested.taken) taken = inFile === null ? withdrawnBy(r) : {};
         }
-      } else if (choices.proposals?.sold === true) taken = { statusTaken: SOLD_ELSEWHERE };
+        // Not against the file: its reason, where it gives one, is the proposal's own, and a person's never replaces it.
+      } else if (accepted)
+        taken = inFile === null ? withdrawnBy(r) : { statusTaken: SOLD_ELSEWHERE };
+    }
+    asRead.push([...row]);
+    let supplied = {};
+    if (about && fate === "create") {
+      const context = contextOf(r);
+      const own = settledRow(
+        context,
+        input.rows[r]!,
+        row,
+        suppliedAt,
+        about.supplement ?? {},
+        !!unit && !("unitKey" in unit),
+      );
+      if (own.kind) row[suppliedAt.kind] = keepingParts(row[suppliedAt.kind]!, own.kind);
+      supplied = { context, settled: own.settled };
     }
     cells.push(row);
-    rows.push({ fate, unit, ...said, ...taken });
+    rows.push({ fate, unit, ...said, ...taken, ...supplied });
   });
   const counts: Record<Mark, number> = { keep: 0, fixed: 0, ask: 0, block: 0 };
   for (const r of cells) for (const c of r) counts[c.mark] += 1;
@@ -506,6 +695,22 @@ export function markTable(input: TableInput, ctx: TableContext, choices: Choices
         ? [{ kind: "status-proposal" as const, signal: "sold" as const, ...sold }]
         : []),
     ],
+    ...(about
+      ? {
+          about: {
+            contexts: about.contexts,
+            lines: about.lines ?? [],
+            groupRows: about.groupRows ?? NO_TEXT_ROWS,
+            noteRows: about.noteRows ?? NO_TEXT_ROWS,
+            fills: fillsOf(
+              { columns, cells: asRead, rows },
+              input.rows,
+              about.contexts,
+              about.supplement ?? {},
+            ),
+          },
+        }
+      : {}),
   };
 }
 
@@ -567,10 +772,14 @@ export function keptCellsOf(
       if (col.target && "skip" in col.target) return;
       const cell = cells[j]!;
       const why = (w: string) => out.push({ row: r, col: j, why: w });
-      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7).
-      if (cell.why === "formula-error") return why("formula-error");
+      // A formula's error is kept as written on any row, the unit code cell too (row NT-A, AC-7). The stack cell of a code
+      // refused for an error in its tower or floor column holds no error itself: it is one more cell of a row left out.
+      if (cell.why === "formula-error")
+        return why(isFormulaError(text) ? "formula-error" : "row-not-created");
       // A column past the company's 20 custom fields is kept as written on every row (row NT-B, AC-4).
       if (cell.why === "field-overflow") return why("field-overflow");
+      // A row of words is kept whole (row NT-D): it says what the rows under it are about, and makes no unit.
+      if (cell.why === "context-row") return why("context-row");
       if (left) return why(cell.mark === "ask" ? cell.why : "row-not-created");
       if (j === unitAt) return;
       const t = col.target;
@@ -664,7 +873,8 @@ export function questionsOf(
         }
         return;
       }
-      if (cell.why === "already-listed") return;
+      // Both are asked elsewhere: a unit already listed, and a kind the block of row NT-D asks about by its spelling.
+      if (cell.why === "already-listed" || cell.why === "context-differs") return;
       // A cell that asks because of its own row is its own question, answered for that row alone (Q11).
       if (ROW_BOUND_WHY.has(cell.why)) {
         const key = cellKey(r, j);

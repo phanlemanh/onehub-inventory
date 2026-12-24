@@ -590,6 +590,7 @@ actions:
           "table import_ai_call_days select",
           "table import_ai_call_days insert",
           "table import_ai_call_days update (calls)",
+          "table company_work_areas select",
         ]
 
   - name: viewImports
@@ -610,7 +611,13 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/batches"]
-      db: ["table import_runs update", "table company_pending_units update"]
+      db:
+        [
+          "table import_runs update",
+          "table company_pending_units update",
+          "table company_work_areas insert",
+          "table company_work_areas update",
+        ]
 
   - name: undoImport
     description: >-
@@ -622,7 +629,13 @@ actions:
     scope: { ListAgent: own, TeamLead: company }
     doors:
       api: ["POST /api/v1/imports/[id]/undo"]
-      db: ["table import_runs update", "table listings delete"]
+      db:
+        [
+          "table import_runs update",
+          "table listings delete",
+          "table company_work_areas update",
+          "table company_work_areas delete",
+        ]
 
   - name: viewOwnerPhone
     description: See the owners of a listing and reveal an owner's phone number, each reveal leaving a mark without the number (own scope is the unit one keeps).
@@ -827,8 +840,65 @@ actions:
       api: ["POST /api/v1/web-vitals"]
       db: ["table web_vital_samples insert"]
 
-# Doors that no role decides. Only two kinds may be here: identity doors that run before a company is chosen (the
-# identity exception of SP-1: one person belongs to several companies) and functions that read the session context.
+  # The brokerage's Zalo (row ZL-1, noi-zalo-cua-san, decision 0093): the company admin only, the owner's word at the scope
+  # gate of 2026-12-22. The service that holds the connection is no person: it goes through the machine door in the exempt
+  # list below. A scan nobody watches is ended by whoever comes next, so the cleaning function is a door of all three.
+  - name: viewMessagingChannel
+    description: See whether the brokerage's messaging channel is connected, since when and by whom, and the code while it is scanned.
+    entity: MessagingChannel
+    kind: query
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["GET /api/v1/messaging/channel"]
+      db:
+        [
+          "table messaging_channels select",
+          "table messaging_channel_codes select",
+          "function app.messaging_clean_codes()",
+        ]
+
+  - name: connectMessagingChannel
+    description: Ask for a code and connect the brokerage's messaging channel by scanning it, for the first time or again.
+    entity: MessagingChannel
+    kind: create
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/messaging/channel/code", "POST /api/v1/messaging/channel/code/watch"]
+      db:
+        [
+          "table messaging_channels insert (company_id)",
+          "table messaging_channel_codes insert (company_id)",
+          "table messaging_channel_codes insert (channel_id)",
+          "table messaging_channel_codes insert (requested_by)",
+          "table messaging_channel_codes update",
+          "function app.messaging_clean_codes()",
+        ]
+
+  - name: disconnectMessagingChannel
+    description: Disconnect the brokerage's messaging channel; its session key is deleted and connecting again needs a new scan.
+    entity: MessagingChannel
+    kind: delete
+    status: live
+    scope: { CompanyAdmin: company }
+    doors:
+      api: ["POST /api/v1/messaging/channel/disconnect"]
+      db:
+        [
+          "table messaging_channels update (state)",
+          "table messaging_channels update (state_at)",
+          "table messaging_channels update (expired_reason)",
+          "table messaging_channels update (account_name)",
+          "table messaging_channels update (disconnected_by)",
+          "table messaging_channels update (disconnected_at)",
+          "table messaging_channel_codes update",
+          "function app.messaging_clean_codes()",
+        ]
+
+# Doors that no role decides. Only three kinds may be here: identity doors that run before a company is chosen (the
+# identity exception of SP-1: one person belongs to several companies), functions that read the session context, and the
+# machine door of the messaging service (decision 0093), which a key opens and no person can.
 exempt:
   - door: POST /api/v1/auth/code
     reason: Asks for a sign-in code before the person has a session or a company.
@@ -842,6 +912,8 @@ exempt:
     reason: Chooses the company of the session among the person's own companies.
   - door: GET /api/v1/health
     reason: Read-only health of the running build (row 22) — commit, environment and whether the connection role passes the query door; reads no company data and needs no session.
+  - door: POST /api/v1/messaging/service
+    reason: The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the two messaging tables only.
   - door: function app.current_company_id()
     reason: Reads the company of the session, set by the one query door.
   - door: function app.allowed(text)
@@ -862,3 +934,13 @@ exempt:
   - door: function app.listing_kept_by_me(uuid)
     reason: Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.
     reads: ["table listings select"]
+  - door: function app.messaging_service_report(text, jsonb)
+    reason: The messaging service, no person and no company, says how the connections it holds are; it touches the two messaging tables only and refuses a signed-in session (row ZL-1, decision 0093).
+  - door: function app.messaging_service_work(text, jsonb)
+    reason: Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).
+  - door: function app.catalog_units_on_offer(text[])
+    reason: Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.
+    reads: ["table listing_units select", "table listing_pending_units select"]
+  - door: function app.pending_units_on_offer(uuid[])
+    reason: Reads which of these waiting units the company has on offer, for the same question (row NT-D); runs as the caller as well.
+    reads: ["table listing_pending_units select"]

@@ -6,6 +6,8 @@ links:
     ontology/entities/PendingUnit.yaml,
     wiki/decisions/0029-cau-hinh-san-dua-vao-danh-tinh-va-danh-muc.md,
     wiki/decisions/0091-du-an-cho-khop.md,
+    wiki/decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md,
+    wiki/decisions/0095-mot-vi-tri-mot-can.md,
   ]
 sources:
   [
@@ -14,6 +16,8 @@ sources:
     "_acceptance/thap-tang-danh-muc-bang-hang/contract.md",
     "_acceptance/du-an-cho-khop/contract.md",
     "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
+    "_acceptance/nap-tep-boi-canh-va-bo-sung/contract.md",
+    "_acceptance/them-can-theo-vi-tri/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -33,6 +37,11 @@ nguyên văn (cắt khoảng trắng hai đầu), toà và căn đã gõ, cùng 
 sang căn của danh mục; dòng liên kết căn chờ đóng lại, căn chờ còn nguyên
 ([0069](../decisions/0069-gan-tin-can-cho-sang-can-danh-muc.md)).
 
+Tạo từ vị trí (hàng DT-6, [0095](../decisions/0095-mot-vi-tri-mot-can.md)): bản nháp hỏi dự án, toà hay dãy, số căn; dự án và số
+căn bắt buộc, toà thì không. Cửa thêm tra đúng vị trí ấy trong danh mục và trong căn chờ của sàn trước, nên một vị trí không sinh
+căn chờ thứ hai dù mã gõ khác (`src/modules/listings/unit-place-read.ts`). Đoạn «Thêm căn bằng tay» ở trên còn đúng cho dán nhiều
+dòng và cho lời gọi không kèm dự án.
+
 Ở Bảng hàng, căn chờ hiện bằng mã và chữ toà của sàn. Đã khớp thì nó mượn của căn danh mục năm thuộc tính (hàng 3h), tên
 dự án và tên phân khu, và tên toà khi tệp không ghi toà; mã và chữ toà của sàn vẫn thắng. Căn chưa khớp
 mà đã gán dự án thì hiện tên dự án ấy ở mọi chỗ đọc bảng hàng, gồm cây Dự án và bản chép cho khách (hàng DT-5a); chưa gán thì
@@ -46,6 +55,20 @@ và kể cả khi mã chỉ có ở một dự án. Căn chờ đã có dự án
 nạp danh mục. Căn đã khớp không bị trỏ lại. Lần khớp sau khi nạp danh mục chạy qua vai đăng nhập của ứng dụng, trong `withCompany`, với tư
 cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin thì bỏ qua và được ghi tên.
 
+Căn chờ đang có lần chào mở không khớp vào căn danh mục cũng đang có lần chào mở (hàng NT-D): nó nhận dự án và chờ tiếp, tới
+khi một trong hai lần chào đóng lại. Mọi đường khớp nhiều căn đều hỏi trước (`src/modules/company-config/match-hold.ts`),
+vì luật «một căn một lần chào mở» là hai chỉ mục riêng nên cơ sở dữ liệu không tự thấy ca này. Mỗi sàn chỉ một lượt khớp
+chạy một lúc: một lô nạp tệp giữ các căn chờ tới khi ghi xong lô ấy. Thêm căn, gán dự án, khớp với danh mục, lưu dự án
+trong hồ sơ và «Gắn sang căn khác» thì chờ tới lượt rồi mới báo bận (503 `matches-busy`), không ghi gì khi bị từ chối; sàn khác không bị ảnh hưởng.
+
+Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
+chạy, còn các lần nạp khác và việc người làm vẫn giữ. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
+của lần nạp sớm nhất còn hiệu lực; không ai nói thì căn về chờ khớp, tin giữ nguyên (chủ kho chọn 22/12). Căn do các lần nạp đã
+hoàn tác tạo mà không còn tin nào thì thôi dùng. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
+`src/modules/imports/store.ts` tính, `settleUnitPlaces` ở `src/modules/company-config/store.ts` ghi); bài kiểm sinh các chuỗi
+việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần nạp đã hoàn tác. Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
+(`src/modules/listings/save-door.ts`).
+
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục
 hoặc sàn tự tạo; chọn cái này thì bỏ cái kia. Căn mang dự án sàn tự tạo không bao giờ tự khớp. Bảng hàng đọc tên dự án theo một thứ tự: của căn danh mục đã
@@ -55,6 +78,13 @@ khớp, của danh mục mà căn mang, của sàn tự tạo, rồi trống.
 quyền sửa tin lẫn quyền gán dự án. Dự án là của căn nên mọi lần chào của căn đổi theo. Căn của danh mục và căn đã khớp thì dự
 án khoá lại. Chọn dự án danh mục có đúng mã căn thì căn khớp luôn; căn danh mục ấy đang có tin mở thì cả lần lưu bị từ chối.
 Lịch sử ghi «Dự án» đã đổi, không ghi tên (`src/modules/listings/unit-project.ts`).
+
+Căn do nạp tệp mang lại (hàng NT-D): căn chờ mới nhận dự án và phân khu đã chốt cho tệp, mỗi thứ kèm nguồn (`projectSource`,
+`complexSource`: sàn gõ, nhập từ tệp, máy bổ sung). Căn chờ đã có mà chưa có dự án thì nhận; căn đang ở dự án khác thì giữ
+nguyên và dòng ấy hỏi người. Phân khu chỉ sống cùng dự án: đổi hay bỏ dự án thì phân khu mất theo. Hoàn tác lần nhập trả các
+căn nó đã gán về không có dự án, trừ khi người trong sàn đã đổi. Căn chờ nằm trong toà mà sàn đã có căn khớp thì Bảng hàng và hồ sơ
+căn cùng hiện phân khu của danh mục; tệp ghi khác thì hồ sơ thêm «tệp ghi: …». Chữ của tệp vẫn nằm nguyên ở căn chờ
+(`src/app/(app)/inventory-view.ts`; chủ kho chọn 23/12/2026).
 
 ## Where in the code
 
@@ -81,3 +111,6 @@ Hàng DT-5a (ten-du-an-can-cho-ra-mat), 20/12/2026: căn chưa khớp mà đã g
 dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không đổi. Cùng hàng ấy, migration
 `062_can_cho_hoi_quyen_mot_lan.sql` viết lại luật đọc để hỏi quyền một lần cho cả câu thay vì từng dòng: 5.000 căn chờ đọc từ khoảng
 560 xuống 90 mili giây tại máy làm việc, ai đọc được gì không đổi.
+
+Hàng NT-D (nap-tep-boi-canh-va-bo-sung), 22/12/2026: căn chờ có phân khu và nguồn của dự án, phân khu; migration
+`066_boi_canh_va_vung_lam_viec.sql`, quyết định [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).

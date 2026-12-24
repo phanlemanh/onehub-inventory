@@ -1,0 +1,1 @@
+CI chạy bài cơ sở dữ liệu ở hai phần: tests/db chia đôi theo thứ tự tên, nửa 1 ở bai-db-1, nửa 2 cùng bài cách ly ở cach-ly-bai-db; bước đếm đọc hai báo cáo như một và cảnh báo khi một nửa quá 65 phút. Không bài nào bớt, hạn 90 phút giữ nguyên — _acceptance/ci-bai-db-ba-luong

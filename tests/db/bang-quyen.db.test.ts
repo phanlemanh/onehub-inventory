@@ -74,7 +74,9 @@ type Seen = "company" | "own" | null;
 // table door, − 4 + 12.
 // Row 18d (migration 054): app.claim_listing under claimListing and app.change_list_agent under changeListAgent, 2 doors
 // × 4 roles — 8.
-const DB_CELLS = 580; // row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
+// Row ZL-1 (migration 064): the messaging channel, 3 doors of viewMessagingChannel, 6 of connectMessagingChannel and 8 of
+// disconnectMessagingChannel × 4 roles — 68.
+const DB_CELLS = 668; // row ZL-1: + 68; row NT-D: + 20 (company_work_areas, 5 action doors × 4 roles); row DT-5: + 8, − 4 + 12; row 18d: + 8 (2 functions × 4 roles); row 20a: + 4 (web_vital_samples insert); row 18c: + 4 (app.member_remove); row NT-K: + 12 (the AI call count, 3 doors × 4 roles); row NT-G: + 4 (assignPendingUnitProject updates company_pending_units), + 8 (an import and its batches do too); row 18e: − 4 (045) + 8 (2 functions × 4 roles) + 4 (erase_due_on column); row 18b: + 12; row 18a: + 24; row 9f: + 3 column doors of updateListing × 4 roles; row 12: + 1 (moved_at) × 4 roles; row 15: + 10 photo doors × 4 roles; row 19b: + 8; row 13a: + 100; row 3c: + 12; row 16: + 16; row 19a: + 8 (the admin log read and its names, 2 doors × 4 roles); row 14: + 4
 // Row 15: for each person of A a listing they keep with one Public photo and its full bytes, and the same in B — loaded
 // once per world by the owner. Only Public photos, so the read doors measure what viewListings reads.
 interface PhotoRows {
@@ -134,6 +136,12 @@ const EXEMPT_DB = [
   "function app.session_end(text)",
   // Row 13: the «own» rule of the owner tables, run by their row rules as the caller (reads listings).
   "function app.listing_kept_by_me(uuid)",
+  // Row ZL-1 (migration 064, decision 0093): the two functions of the messaging service, which is no person and no company.
+  "function app.messaging_service_report(text, jsonb)",
+  "function app.messaging_service_work(text, jsonb)",
+  // Row NT-D (migration 067): which units are on offer, asked before a match, as the caller (reads the listing links).
+  "function app.catalog_units_on_offer(text[])",
+  "function app.pending_units_on_offer(uuid[])",
 ];
 
 const code = (err: unknown) => (err as { code?: string }).code;
@@ -573,6 +581,82 @@ const LAYER_ROWS: Record<string, { insert: string; update: string }> = {
     update: "update company_fee_schedule_versions set items = items where id::text = $1",
   },
 };
+// Row ZL-1: a connected channel of A and one of B, each with a scan nobody has watched for 20 seconds, loaded once per
+// world by the owner. The value is A's channel.
+const channelsOf = new WeakMap<World, Promise<string>>();
+function channelFixture(w: World): Promise<string> {
+  let p = channelsOf.get(w);
+  if (!p) {
+    p = (async () => {
+      const add = async (company: string, admin: string) => {
+        const { rows } = await w.db.owner.query<{ id: string }>(
+          `insert into messaging_channels (company_id, state, account_name, connected_by, connected_at)
+           values ($1, 'connected', '[Tên]', $2, now()) returning id`,
+          [company, admin],
+        );
+        await w.db.owner.query(
+          `insert into messaging_channel_codes (company_id, channel_id, requested_by, watched_at)
+           values ($1, $2, $3, now() - interval '20 seconds')`,
+          [company, rows[0]!.id, admin],
+        );
+        return rows[0]!.id;
+      };
+      const ofA = await add(w.A, w.id.CA);
+      await add(w.B, w.id.Y);
+      return ofA;
+    })();
+    channelsOf.set(w, p);
+  }
+  return p;
+}
+
+/** One statement on the messaging channel as one person of A; its columns go together, so one door stands for them all. */
+async function channelDoor(w: World, who: Person, door: string): Promise<Seen> {
+  const channel = await channelFixture(w);
+  const [, table, cmd] = door.split(" ");
+  const statement = door.startsWith("function")
+    ? "clean"
+    : `${table === "messaging_channels" ? "channel" : "code"} ${cmd!}`;
+  const me = w.id[who];
+  const run: Record<string, [string, unknown[]]> = {
+    "channel select": ["select company_id from messaging_channels", []],
+    "code select": ["select company_id from messaging_channel_codes", []],
+    "channel insert": [
+      "insert into messaging_channels (company_id) values ($1) on conflict (company_id) do nothing",
+      [w.A],
+    ],
+    "channel update": [
+      `update messaging_channels set state = 'disconnected', state_at = now(), expired_reason = null,
+              account_name = null, disconnected_by = $1, disconnected_at = now()`,
+      [me],
+    ],
+    "code insert": [
+      `insert into messaging_channel_codes (company_id, channel_id, requested_by) values ($1, $2, $3)
+       on conflict (channel_id) do update set step = 'asking', requested_by = excluded.requested_by`,
+      [w.A, channel, me],
+    ],
+    "code update": ["update messaging_channel_codes set watched_at = now()", []],
+    clean: ["select app.messaging_clean_codes() as n", []],
+  };
+  const [sql, values] = run[statement]!;
+  return asPerson(w, who, w.A, async (c) => {
+    try {
+      const r = await c.query(sql, values);
+      // A second company's row in the count, or in the rows, is a leak.
+      const n =
+        statement === "clean"
+          ? (r.rows[0] as { n: number }).n
+          : statement === "channel insert"
+            ? 1
+            : (r.rowCount ?? 0);
+      return (n === 1 ? "company" : n === 0 ? null : `?${n}`) as Seen;
+    } catch (err) {
+      if (code(err) === "42501") return null;
+      throw err;
+    }
+  });
+}
+
 const layers = new WeakMap<World, Promise<Record<string, string>>>();
 function layerFixture(w: World): Promise<Record<string, string>> {
   let p = layers.get(w);
@@ -631,6 +715,45 @@ function callDaysFixture(w: World): Promise<unknown> {
       [w.A, w.B],
     );
   callDays.set(w, p);
+  return p;
+}
+
+// Row NT-D: one work area of A and one of B, each on a project its company made, loaded once per world by the owner.
+const WORK_AREA_SQL = {
+  select: "select company_id from company_work_areas",
+  insert:
+    "insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name, complex_name, complex_key) values ($1, $2, '[Khu A]', 'Khu 9', 'khu 9')",
+  update: "update company_work_areas set last_used_at = now()",
+  delete: "delete from company_work_areas",
+};
+/** The action whose scope the database answers for each command (migration 066). */
+const WORK_AREA_ACTION = {
+  select: "importListings",
+  insert: "continueImport",
+  update: "continueImport",
+  delete: "undoImport",
+};
+const workAreas = new WeakMap<World, Promise<string>>();
+function workAreaFixture(w: World): Promise<string> {
+  const p =
+    workAreas.get(w) ??
+    (async () => {
+      const project = async (company: string, name: string) =>
+        (
+          await w.db.owner.query<{ id: string }>(
+            "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text",
+            [company, name],
+          )
+        ).rows[0]!.id;
+      const [a, b] = [await project(w.A, "[Khu vùng A]"), await project(w.B, "[Khu vùng B]")];
+      await w.db.owner.query(
+        `insert into company_work_areas (company_id, pending_subdivision_id, subdivision_name)
+         values ($1, $2, '[Khu vùng A]'), ($3, $4, '[Khu vùng B]')`,
+        [w.A, a, w.B, b],
+      );
+      return a;
+    })();
+  workAreas.set(w, p);
   return p;
 }
 
@@ -1202,6 +1325,29 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         }
       });
     }
+    // Row NT-D: a work area belongs to the company, to no one person, so «own» has no row of its own here, like the count
+    // above. The door is measured (A's row and no other), and the scope is the one the database answers for this person.
+    case "table company_work_areas select":
+    case "table company_work_areas insert":
+    case "table company_work_areas update":
+    case "table company_work_areas delete": {
+      const project = await workAreaFixture(w);
+      const cmd = door.split(" ")[2] as keyof typeof WORK_AREA_SQL;
+      return asPerson(w, who, A, async (c) => {
+        try {
+          const r = await c.query(WORK_AREA_SQL[cmd], cmd === "insert" ? [A, project] : []);
+          if (r.rowCount === 0) return null;
+          if (r.rowCount !== 1) return `?${r.rowCount}` as Seen;
+          const { rows } = await c.query("select app.allowed($1) as scope", [
+            WORK_AREA_ACTION[cmd],
+          ]);
+          return (rows[0] as { scope: Seen }).scope;
+        } catch (err) {
+          if (code(err) === "42501") return null;
+          throw err;
+        }
+      });
+    }
     // Row 20a: a speed sample belongs to the company, to no one person, so «own» has no row of its own here. The door
     // is measured (one row for A goes in), and the scope is the one the database answers for this person.
     case "table web_vital_samples insert":
@@ -1638,6 +1784,22 @@ async function observe(w: World, who: Person, door: string): Promise<Seen> {
         return (k === "ok" ? "company" : k === "forbidden" ? null : `?${k}`) as Seen;
       });
     }
+    // Row ZL-1 (migration 064): the brokerage's messaging channel and its scan.
+    case "table messaging_channels select":
+    case "table messaging_channels insert (company_id)":
+    case "table messaging_channels update (state)":
+    case "table messaging_channels update (state_at)":
+    case "table messaging_channels update (expired_reason)":
+    case "table messaging_channels update (account_name)":
+    case "table messaging_channels update (disconnected_by)":
+    case "table messaging_channels update (disconnected_at)":
+    case "table messaging_channel_codes select":
+    case "table messaging_channel_codes insert (company_id)":
+    case "table messaging_channel_codes insert (channel_id)":
+    case "table messaging_channel_codes insert (requested_by)":
+    case "table messaging_channel_codes update":
+    case "function app.messaging_clean_codes()":
+      return channelDoor(w, who, door);
     default:
       throw new Error(`csdl-theo-bang: không biết đo cửa ${door}`);
   }
@@ -1847,7 +2009,7 @@ describe("quyen-csdl-ngoai-bang", () => {
     );
   });
 
-  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts, the call count of importListings and the three a company project is added with", async () => {
+  it("the column privileges of the API role are exactly the four column doors of updateListing, the nineteen of viewContacts, the call count of importListings, the three a company project is added with and the ten of the messaging channel", async () => {
     const w = await make("quyen_cot");
     expect(
       (await apiRolePrivileges(w)).filter((d) => d.endsWith(")") && d.startsWith("table ")),
@@ -1879,6 +2041,16 @@ describe("quyen-csdl-ngoai-bang", () => {
       "table listing_pending_units update (open)",
       "table listing_units update (open)",
       "table listing_units update (upi)",
+      "table messaging_channel_codes insert (channel_id)",
+      "table messaging_channel_codes insert (company_id)",
+      "table messaging_channel_codes insert (requested_by)",
+      "table messaging_channels insert (company_id)",
+      "table messaging_channels update (account_name)",
+      "table messaging_channels update (disconnected_at)",
+      "table messaging_channels update (disconnected_by)",
+      "table messaging_channels update (expired_reason)",
+      "table messaging_channels update (state)",
+      "table messaging_channels update (state_at)",
     ]);
   });
 
@@ -1958,8 +2130,10 @@ describe("quan-tri-nguoi-qua-bang", () => {
     // (privileged, REVIEWED_DEFINERS): twenty-nine; plus row 18c's app.member_remove (privileged, REVIEWED_DEFINERS;
     // migration 050; its guard trigger function is not the API role's): thirty; plus row 18d's app.claim_listing and
     // app.change_list_agent (privileged, REVIEWED_DEFINERS; migration 054; its keeper trigger function runs as the
-    // caller): thirty-two.
-    expect(r.scanned).toBe(32);
+    // caller): thirty-two; plus row ZL-1's app.messaging_service_report and app.messaging_service_work (privileged,
+    // REVIEWED_DEFINERS; migration 064) and app.messaging_clean_codes (the caller's rights): thirty-five; plus row
+    // NT-D's app.catalog_units_on_offer and app.pending_units_on_offer (the caller's rights; migration 067): thirty-seven.
+    expect(r.scanned).toBe(37);
   });
 
   it("the rule of Member points at the permission table", () => {
@@ -2144,6 +2318,11 @@ const REVIEWED_DEFINERS = [
   // Gate 1.5 (_acceptance/nhan-can-va-doi-nguoi-giu/decisions.jsonl nhan-can-va-doi-nguoi-giu#d-20261218T133740Z-22).
   "app.claim_listing",
   "app.change_list_agent",
+  // Row ZL-1 (migration 064): what the messaging service reports and what it is given to do, on the two messaging tables
+  // only — in the plan the owner approved at Gate 1.5 (_acceptance/noi-zalo-cua-san/decisions.jsonl
+  // noi-zalo-cua-san#d-20261222T034708Z-34).
+  "app.messaging_service_report",
+  "app.messaging_service_work",
 ];
 
 async function secDefiners(w: World): Promise<string[]> {

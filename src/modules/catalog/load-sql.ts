@@ -1,7 +1,7 @@
 // Statements that load a catalog (the sample one, row 7d; a catalog file, row NT-G) into the shared catalog tables of
 // migrations 007 and 033; the insert of a unit names the columns of 033 only when the unit has one of them, so an
 // apartment's stays the one of 007. Run by the table owner, never by the API role: the API role only reads the shared
-// catalog. Running them twice adds nothing.
+// catalog. Running them twice adds nothing; an original code already there in another case is the same code (row DT-9).
 import type { SampleCatalog } from "./sample";
 
 export interface Statement {
@@ -53,8 +53,8 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
         u.upi,
         u.subdivisionKey,
         u.complexKey ?? null,
-        u.buildingKey,
-        u.buildingName,
+        u.buildingKey ?? null,
+        u.buildingName ?? null,
         u.stackKey ?? null,
         u.stack ?? null,
         u.unitNumber,
@@ -73,7 +73,7 @@ export function catalogLoadStatements(c: SampleCatalog): Statement[] {
       text:
         "insert into catalog_aliases (object_key, kind, value, source, first_seen) " +
         "select $1, $2, $3, $4, $5 where not exists (select from catalog_aliases " +
-        "where object_key = $1 and kind = $2 and value = $3 and source = $4 and retired_at is null)",
+        "where object_key = $1 and kind = $2 and upper(value) = upper($3) and source = $4 and retired_at is null)",
       values: [a.objectKey, a.kind, a.value, a.source, a.firstSeen],
     });
   return out;

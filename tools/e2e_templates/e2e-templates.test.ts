@@ -385,7 +385,8 @@ describe("sổ giả thêm màn thì có bộ", () => {
        * page inside the App Shell (112 became 128). Row IA-1 adds the look of the app, the settings entry's first place
        * (128 became 144). Row IA-2 adds the person's profile and companies (144 became 176). Row 13a builds the
        * Contacts screen (176 became 192). Row 19a builds the permission table and the admin log (192 became 224).
-       * Row 18a builds the handover of the locked members (224 became 240).
+       * Row 18a builds the handover of the locked members (224 became 240). Row ZL-1 builds the Zalo of the company
+       * (240 became 256).
        */
       const SCREENS = [
         "today",
@@ -403,17 +404,18 @@ describe("sổ giả thêm màn thì có bộ", () => {
         "roles",
         "admin-log",
         "handover",
+        "company-zalo",
       ];
       const expected = SCREENS.flatMap((s) =>
         SIZES.flatMap((z) => FRAME_TESTS.map((t) => `${z} ${s} ${t}`)),
       );
-      expect(expected).toHaveLength(240);
+      expect(expected).toHaveLength(256);
 
       const root = copyRegister();
       const before = list(root);
       expect(before.status).toBe(0);
       expect(frameCases(before.lines, "khung").sort()).toEqual([...expected].sort());
-      expect(frameCases(before.lines, "pha khung")).toHaveLength(240);
+      expect(frameCases(before.lines, "pha khung")).toHaveLength(256);
       // Every built screen has a suite or a named skip line.
       for (const s of bridge(root).screens.filter((x) => x.status === "built")) {
         const has = before.lines.some((l) => l.includes(` › man ${s.id} › `));
@@ -432,11 +434,11 @@ describe("sổ giả thêm màn thì có bộ", () => {
       expect(added.status).toBe(0);
       const ghost = frameCases(added.lines, "khung").filter((c) => c.includes(" ghost-built "));
       expect(ghost).toHaveLength(16);
-      expect(frameCases(added.lines, "khung")).toHaveLength(256);
+      expect(frameCases(added.lines, "khung")).toHaveLength(272);
 
       edit(root, "design/screens.yaml", (t) => t.split("  - id: ghost-built\n")[0]!);
       rmSync(join(root, "src/app/ghost"), { recursive: true });
-      expect(frameCases(list(root).lines, "khung")).toHaveLength(240);
+      expect(frameCases(list(root).lines, "khung")).toHaveLength(256);
     },
     SLOW * 3,
   );
@@ -961,7 +963,11 @@ test("a new banner wait", async ({ page }) => {
   it(
     "every test of CHO_TESTS carries the @cho tag, and removing it from one names that test",
     () => {
-      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(5);
+      // The controls that call the old waits are not in the list: a repeat run would time the old wait, not this one.
+      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]).toHaveLength(15);
+      expect(CHO_TESTS["tests/e2e/settle.spec.ts"]!.filter((t) => t.includes("ham cu"))).toEqual(
+        [],
+      );
       expect(CHO_TESTS["tests/e2e/frame.spec.ts"]).toEqual(
         expect.arrayContaining([
           "losing the network shows a banner that leaves when it is back",
@@ -982,4 +988,261 @@ test("a new banner wait", async ({ page }) => {
     },
     SLOW * 2,
   );
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// AC-7 of cho-ngan-mo-xong-that: every hand-written animation wait of the browser tests is in a table written first, by
+// its file, its line and the statement before it, so a new one (or one that went away) is named. The rule that finds the
+// statement before is the one the table states (_acceptance/cho-ngan-mo-xong-that/evidence/quet-lop.md).
+
+/** The hand-written animation waits of the browser tests (AC-7 of cho-ngan-mo-xong-that, table in evidence/quet-lop.md): file, line, the statement before. */
+const HAND_WAITS: readonly (readonly [string, number, string])[] = [
+  ["tests/e2e-db/ap-0312.spec.ts", 526, "await page.mouse.move(0, 0);"],
+  ["tests/e2e-db/bang-hang-cot-trai-gap.spec.ts", 288, "await page.mouse.move(900, 600);"],
+  ["tests/e2e-db/bang-hang-cot-trai-gap.spec.ts", 299, "await page.waitForTimeout(400);"],
+  [
+    "tests/e2e-db/bang-hang-cot-trai-gap.spec.ts",
+    799,
+    "await page.emulateMedia({ colorScheme: scheme });",
+  ],
+  [
+    "tests/e2e-db/bang-hang-ma-can-tron.spec.ts",
+    514,
+    "async function still(page: Page): Promise<void> {",
+  ],
+  [
+    "tests/e2e-db/bo-truong-theo-loai-hinh.spec.ts",
+    821,
+    "async function still(page: Page): Promise<void> {",
+  ],
+  [
+    "tests/e2e-db/dat-va-duong-thap-tang.spec.ts",
+    383,
+    "async function still(page: Page): Promise<void> {",
+  ],
+  [
+    "tests/e2e-db/dia-ly.spec.ts",
+    616,
+    "async function seriousViolations(page: Page): Promise<string[]> {",
+  ],
+  ["tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts", 230, ");"],
+  ["tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts", 231, ");"],
+  [
+    "tests/e2e-db/ghep-cot-noi-ro-ly-do-chan.spec.ts",
+    587,
+    "await page.evaluate(() => window.scrollTo(0, 0));",
+  ],
+  ["tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts", 149, "await frames();"],
+  [
+    "tests/e2e-db/ho-so-va-cac-san-cua-toi.spec.ts",
+    159,
+    "await expect(page.locator(SHEET).first()).toBeHidden();",
+  ],
+  [
+    "tests/e2e-db/hoi-dau-chu-bao-sai.spec.ts",
+    369,
+    "async function seriousViolations(page: Page): Promise<string[]> {",
+  ],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 387, "}"],
+  ["tests/e2e-db/luoi-mot-kieu.spec.ts", 766, "if (open) await openDisplay(page);"],
+  [
+    "tests/e2e-db/luoi-mot-kieu.spec.ts",
+    1095,
+    'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
+  ],
+  ["tests/e2e-db/mot-cho-cai-dat.spec.ts", 121, "await frames();"],
+  [
+    "tests/e2e-db/mot-cho-cai-dat.spec.ts",
+    131,
+    "await expect(page.locator(SHEET).first()).toBeHidden();",
+  ],
+  [
+    "tests/e2e-db/nap-tep-ai.spec.ts",
+    143,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nap-tep-ai.spec.ts",
+    144,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-excel.spec.ts",
+    134,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-excel.spec.ts",
+    135,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1067, "async function shot(page: Page, name: string) {"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1261, "await page.emulateMedia({ colorScheme: scheme });"],
+  ["tests/e2e-db/nhap-excel.spec.ts", 1388, "await page.emulateMedia({ colorScheme: scheme });"],
+  [
+    "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
+    77,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-tep-gia-tri-nhom.spec.ts",
+    78,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-tep-gia-tri.spec.ts",
+    72,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-tep-gia-tri.spec.ts",
+    73,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-tep-tach-o.spec.ts",
+    99,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e-db/nhap-tep-tach-o.spec.ts",
+    100,
+    "async function seriousAxe(page: Page): Promise<string[]> {",
+  ],
+  ["tests/e2e-db/thap-tang.spec.ts", 70, "async function still(page: Page): Promise<void> {"],
+  ["tests/e2e-db/vp13.spec.ts", 124, "await frames();"],
+  ["tests/e2e/bang-hang-keo-gian-cot.spec.ts", 64, "await regionReady(page);"],
+  ["tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts", 571, ");"],
+  [
+    "tests/e2e/bang-hang-mot-dong-cong-cu.spec.ts",
+    908,
+    "async function still(page: Page): Promise<void> {",
+  ],
+  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 810, "const begun = performance.now();"],
+  ["tests/e2e/chuan-hoa-mo-can.spec.ts", 835, "});"],
+  [
+    "tests/e2e/chuan-hoa-mo-can.spec.ts",
+    841,
+    "const el = document.querySelector<HTMLElement>(sel);",
+  ],
+  ["tests/e2e/dung-yen.ts", 15, "export async function dungYen(page: Page): Promise<void> {"],
+  ["tests/e2e/dung-yen.ts", 17, "export async function dungYen(page: Page): Promise<void> {"],
+  [
+    "tests/e2e/ghim-ngan.spec.ts",
+    576,
+    "async function seriousViolations(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e/ho-so-can.spec.ts",
+    370,
+    "async function seriousViolations(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e/ho-so-du-thong-tin.spec.ts",
+    324,
+    "async function seriousViolations(page: Page): Promise<string[]> {",
+  ],
+  [
+    "tests/e2e/loi-vao-ho-so.spec.ts",
+    533,
+    'expect(width[2], "record head scrolls sideways").toBeLessThanOrEqual(width[1]! + 0.5);',
+  ],
+  [
+    "tests/e2e/luoi-mot-kieu.spec.ts",
+    45,
+    'await expect(page.locator("[data-record-beside]")).toHaveCount(1);',
+  ],
+  ["tests/e2e/nut-cho-do.ts", 212, ".waitForFunction("],
+  ["tests/e2e/nut-cho-do.ts", 215, ".waitForFunction("],
+  // The old waits kept as the control of cho-ngan-mo-xong-that: 48 rows at the base, these two are the only new ones.
+  ["tests/e2e/nap-tep-chon-tep-ro.spec.ts", 46, "}"],
+  ["tests/e2e/settle.spec.ts", 31, "await page.waitForFunction("],
+  ["tests/e2e/settle.spec.ts", 52, ".poll("],
+  ["tests/e2e/settle.spec.ts", 84, "const el = document.querySelector(sheetAt);"],
+  ["tests/e2e/sua-nhanh-tren-dien-thoai.spec.ts", 468, "await openPriceSheet(page);"],
+  ["tests/e2e/sua-thong-tin-can.spec.ts", 106, "await page.emulateMedia({ colorScheme });"],
+];
+
+/** A line that waits on animations by hand: `getAnimations(` with or without arguments, `.playState` or `.finished`. */
+const HAND_WAIT = /getAnimations\(|\.playState|\.finished/;
+/** A line that opens a statement, walking up from the wait. */
+const STATEMENT =
+  /^(await |const |let |return |expect|\(\) =>|async function|export async function|function )/;
+const isCodeLine = (t: string) =>
+  t !== "" && !t.startsWith("//") && !t.startsWith("*") && !t.startsWith("/*");
+
+/** The hand-written waits of one file: its path, the line and the statement before the wait's statement. */
+function handWaitsIn(path: string, text: string): [string, number, string][] {
+  const lines = text.split("\n");
+  return lines.flatMap((line, at): [string, number, string][] => {
+    if (!HAND_WAIT.test(line)) return [];
+    let start = at;
+    while (start > 0 && !STATEMENT.test(lines[start]!.trim())) start -= 1;
+    let before = start - 1;
+    while (before >= 0 && !isCodeLine(lines[before]!.trim())) before -= 1;
+    return [[path, at + 1, before >= 0 ? lines[before]!.trim() : ""]];
+  });
+}
+
+/** Every TypeScript file of the browser tests, helpers included (dung-yen.ts waits too). */
+function browserTestFiles(): SpecFile[] {
+  return ["tests/e2e", "tests/e2e-db"].flatMap((dir) =>
+    (readdirSync(join(REPO_ROOT, dir), { recursive: true }) as string[])
+      .filter((rel) => rel.endsWith(".ts"))
+      .map((rel) => ({
+        path: `${dir}/${rel}`,
+        text: readFileSync(join(REPO_ROOT, dir, rel), "utf8"),
+      })),
+  );
+}
+
+/** What the code and the table disagree on, each named by its file and line. */
+function handWaitDrift(files: readonly SpecFile[], table = HAND_WAITS): string[] {
+  const key = ([path, line, before]: readonly [string, number, string]) =>
+    `${path}:${line}\u0000${before}`;
+  const found = files.flatMap((f) => handWaitsIn(f.path, f.text));
+  const inCode = new Set(found.map(key));
+  const inTable = new Set(table.map(key));
+  return [
+    ...found
+      .filter((w) => !inTable.has(key(w)))
+      .map(([path, line]) => `cho hoat anh tu viet ngoai bang: ${path}:${line}`),
+    ...table
+      .filter((w) => !inCode.has(key(w)))
+      .map(([path, line]) => `bang con cho khong con: ${path}:${line}`),
+  ];
+}
+
+describe("hand-written animation waits (AC-7)", () => {
+  it("every hand-written wait is in the table, and every row of the table is in the code", () => {
+    const files = browserTestFiles();
+    expect(HAND_WAITS).toHaveLength(55);
+    expect(handWaitDrift(files)).toEqual([]);
+  });
+
+  it.each([
+    ["getAnimations()", "await page.evaluate(() => document.getAnimations().length);"],
+    [
+      "getAnimations({ subtree: true })",
+      "await bar.evaluate((el) => el.getAnimations({ subtree: true }).length);",
+    ],
+    [".playState", 'expect(anim.playState).toBe("finished");'],
+    [".finished", "await anim.finished;"],
+  ])("positive control: a %s wait added to a copy of a spec is named", (_, wait) => {
+    const files = browserTestFiles();
+    const frame = files.find((f) => f.path === "tests/e2e/frame.spec.ts")!;
+    const copy = `${frame.text}\nawait page.mouse.move(1, 1);\n${wait}\n`;
+    const line = copy.split("\n").length - 1;
+    const drift = handWaitDrift(files.map((f) => (f === frame ? { ...f, text: copy } : f)));
+    expect(drift).toEqual([`cho hoat anh tu viet ngoai bang: tests/e2e/frame.spec.ts:${line}`]);
+  });
+
+  it("a wait removed from a copy of its file is named as a row the code no longer has", () => {
+    const files = browserTestFiles();
+    const [path, line] = HAND_WAITS.find(([p]) => p === "tests/e2e/sua-thong-tin-can.spec.ts")!;
+    const lines = files.find((f) => f.path === path)!.text.split("\n");
+    const copy = lines.map((l, i) => (i === line - 1 ? "    true," : l)).join("\n");
+    const drift = handWaitDrift(files.map((f) => (f.path === path ? { ...f, text: copy } : f)));
+    expect(drift).toEqual([`bang con cho khong con: ${path}:${line}`]);
+  });
 });

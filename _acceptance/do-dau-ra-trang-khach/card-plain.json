@@ -1,0 +1,28 @@
+{
+ "feature_plain": "Nếu một hàng sau lỡ để số nhà, mã căn hay bất kỳ thông tin nội bộ nào lọt vào phần gửi cho khách, bộ kiểm báo đỏ ngay và nói rõ thông tin nào lọt, lọt ở đâu.",
+ "will_do": [
+  {"id":"AC-1","p":"Sẽ gom về một chỗ: thông tin nào có trong danh sách công khai thì mới ra tới khách. Vẫn đúng chín thông tin đã duyệt, chữ khách đọc không đổi."},
+  {"id":"AC-2","p":"Sẽ thử từng thông tin nội bộ của căn, gồm số nhà, tên đường, mã căn, người giữ, giá chốt và chủ nhà: đổi nó thì phần khách nhận phải giữ nguyên."},
+  {"id":"AC-3","p":"Sẽ thử như vậy trên đúng đường người dùng đi: từ Bảng hàng, vào ngăn «Gửi cho khách», tới chữ được chép, kể cả «Chép tất cả»."},
+  {"id":"AC-4","p":"Sẽ chứng minh bộ kiểm biết đỏ: cố ý cho lọt từng kiểu, bộ kiểm phải gọi đúng tên. Thông tin mới thêm sau này tự được kiểm."}
+ ],
+ "wont_do": [
+  {"id":"OOS-1","p":"Sẽ KHÔNG quyết khách thấy địa chỉ tới mức nào. Tên đường vẫn không ra ngoài, tới khi anh chốt mục DTH1 (mức địa chỉ cho khách xem)."},
+  {"id":"OOS-2","p":"Sẽ KHÔNG bắt được số nhà do người dùng tự gõ vào ô Toà hoặc vào lời nhắn của mình."},
+  {"id":"OOS-3","p":"Sẽ KHÔNG đo lại ảnh gửi kèm, vì hàng 16a (gửi ảnh cho khách) đã đo."},
+  {"id":"OOS-4","p":"Sẽ KHÔNG đo đường Zalo, vì sản phẩm chưa gửi căn qua Zalo. Hàng ZL-8 dựng đường ấy và phải tự thêm phần đo."},
+  {"id":"OOS-5","p":"Sẽ KHÔNG chạm màn Đã gửi, dữ liệu đang lưu hay giao diện."}
+ ],
+ "coverage_plain": [
+  {"i":0,"p":"Thử hết thông tin nội bộ của căn: danh sách lấy thẳng từ mô hình nghiệp vụ (52 mục của tin rao, 24 mục của căn), không chép tay nên không sót."},
+  {"i":1,"p":"Thử trên hai căn: một căn điền đủ, một căn để trống. Căn trống bắt được lỗi «thiếu diện tích thì lấy diện tích đất»."},
+  {"i":2,"p":"Đo ở năm chỗ thông tin đi qua trước khi tới khách, đếm từ mọi nơi trong sản phẩm có dựng phần gửi khách. Ai mở thêm một cửa gửi mới thì bộ kiểm sẵn có chặn lại."}
+ ],
+ "gap_probe_plain": [
+  {"i":0,"p":"Bản đầu chỉ thử căn điền đủ, nên lỗi chỉ xảy ra ở căn để trống sẽ lọt. Đã thêm căn để trống."},
+  {"i":1,"p":"Số tầng thật là nội bộ nhưng bản đầu không thử ở chữ được chép. Đã thêm."},
+  {"i":2,"p":"Bản đầu chưa chứng minh bộ kiểm biết đỏ ở «Chép tất cả». Đã thêm, và viết trước chỗ nào phải đỏ cho từng kiểu lọt."},
+  {"i":3,"p":"Bản đầu bỏ Zalo mà không nói vì sao. Đã kiểm: chưa có đường gửi qua Zalo; phần đo giao cho hàng ZL-8."},
+  {"i":4,"p":"Bản đầu có thể so hai lần trên cùng một dữ liệu cũ của Bảng hàng nên không thấy lọt. Đã buộc dựng lại dữ liệu mỗi lần."}
+ ]
+}

@@ -33,10 +33,13 @@ export function ciParts(workflow: string): Part[] {
   }));
 }
 
-/** The conversion rule of AC-1: the nine browser parts drop chuan-bi (Postgres 1 runs it once), cach-ly-bai-db keeps it. */
+/** The two database parts: they run one after the other on the second Postgres, each with its own chuan-bi. */
+const DB_PARTS = ["cach-ly-bai-db", "bai-db-1"];
+
+/** The conversion rule of AC-1: the nine browser parts drop chuan-bi (Postgres 1 runs it once), the database parts keep it. */
 export function onMachine(parts: Part[]): Part[] {
   return parts.map((p) =>
-    p.phan === "cach-ly-bai-db"
+    DB_PARTS.includes(p.phan)
       ? p
       : {
           ...p,
@@ -86,7 +89,8 @@ const FAKE_CI_DB = `
 now() { perl -MTime::HiRes=time -e 'printf "%d\\n", time*1000'; }
 if [ -n "\${CO_PHIEN_KHO:-}" ]; then ten="co-phien-\${CO_PHIEN_KHO}-\${CO_PHIEN_NUA%%/*}"
 else case " \${BUOC:-} " in
-  *" bai-db "*) ten=cach-ly-bai-db ;;
+  *" bai-db-2 "*) ten=cach-ly-bai-db ;;
+  *" bai-db-1 "*) ten=bai-db-1 ;;
   *" khong-phien "*) ten=khong-phien ;;
   " chuan-bi ") ten=chuan-bi ;;
   " dem ") ten=dem ;;
@@ -98,8 +102,10 @@ echo "phan $ten: dong nhat ky"
 for i in $(seq 1 50); do echo "phan $ten: dong $i"; done
 ngu_bien="SLEEP_$bien"; ngu="\${!ngu_bien:-\${SLEEP:-0.3}}"
 if [ -n "\${PIDS:-}" ] && [ "$ten" != chuan-bi ] && [ "$ten" != dem ]; then
-  echo $$ >> "$PIDS"; sleep 300 & echo $! >> "$PIDS"
+  echo $$ >> "$PIDS"; sleep 300 & dai=$!; echo $dai >> "$PIDS"
   sleep "$ngu" & echo $! >> "$PIDS"; wait $!
+  # A part that ends by itself leaves nothing; only a stop finds the long one alive.
+  kill $dai
 else
   sleep "$ngu"
 fi
@@ -179,7 +185,7 @@ function run(d: string, env: Record<string, string> = {}, args: string[] = [], b
   };
 }
 
-describe("ke hoach muoi phan khop ci.yml (1Z-1)", () => {
+describe("ke hoach muoi mot phan khop ci.yml (1Z-1)", () => {
   const workflow = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
   const ci = ciParts(workflow);
   const plan = () => {
@@ -189,8 +195,9 @@ describe("ke hoach muoi phan khop ci.yml (1Z-1)", () => {
     return { plan: parsePlan(r.text), calls: r.calls, docker: r.docker };
   };
 
-  it("the CI matrix has the ten agreed parts", () => {
+  it("the CI matrix has the eleven agreed parts", () => {
     expect(ci.map((p) => p.phan)).toEqual([
+      "bai-db-1",
       "cach-ly-bai-db",
       "khong-phien",
       ...["360", "414", "1024", "1440"].flatMap((k) => [`co-phien-${k}-1`, `co-phien-${k}-2`]),
@@ -200,7 +207,8 @@ describe("ke hoach muoi phan khop ci.yml (1Z-1)", () => {
   it("--in prints the CI matrix under the conversion rule, and touches nothing", () => {
     const p = plan();
     expect(comparePlan(p.plan, ci)).toBeNull();
-    expect(p.plan.find((x) => x.phan === "cach-ly-bai-db")?.buoc).toBe("chuan-bi cach-ly bai-db");
+    expect(p.plan.find((x) => x.phan === "cach-ly-bai-db")?.buoc).toBe("chuan-bi cach-ly bai-db-2");
+    expect(p.plan.find((x) => x.phan === "bai-db-1")?.buoc).toBe("chuan-bi bai-db-1");
     expect(p.plan.find((x) => x.phan === "co-phien-414-2")).toEqual({
       phan: "co-phien-414-2",
       buoc: "co-phien",
@@ -454,21 +462,21 @@ const PG2 = "onehub-inventory-db-t-bai";
 
 /** AC-3's check: the command leaves no container behind and its last docker call removes the second Postgres. */
 export function checkContainer(d: string, docker: string[]): string | null {
-  if (existsSync(join(d, "log/container")) || docker.at(-1) !== `rm -f ${PG2}`)
+  if (existsSync(join(d, "log/container")) || docker.at(-1) !== `rm -f -v ${PG2}`)
     return `1Z-3 HONG: container left (last docker call: ${docker.at(-1) ?? "none"})`;
   return null;
 }
 
 describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
   const lifecycle = [
-    `rm -f ${PG2}`,
+    `rm -f -v ${PG2}`,
     `run -d --name ${PG2} -e POSTGRES_PASSWORD=local-only -p 127.0.0.1::5432 postgres:16`,
     `port ${PG2} 5432`,
     `exec ${PG2} pg_isready -h 127.0.0.1 -U postgres -q`,
-    `rm -f ${PG2}`,
+    `rm -f -v ${PG2}`,
   ];
 
-  it("green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db on its port while the pool runs, removed", () => {
+  it("green: one postgres:16 on 127.0.0.1 named after the lane, chuan-bi cach-ly bai-db-2 on its port while the pool runs, removed", () => {
     const d = world();
     const r = run(d, { DB_PORT: "5999" });
     expect(r.code).toBe(0);
@@ -477,14 +485,14 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     const cs = calls(r.calls);
     const chain = cs.find((c) => c.ten === "cach-ly-bai-db");
     expect(chain?.env).toMatchObject({
-      BUOC: "chuan-bi cach-ly bai-db",
+      BUOC: "chuan-bi cach-ly bai-db-2",
       DB_PORT: "55432",
       KHO: "",
       NUA: "",
     });
     const lastEnd = Math.max(...cs.filter((c) => BROWSER.includes(c.ten)).map((c) => c.end));
     expect(chain?.start).toBeLessThan(lastEnd);
-    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db"))
+    for (const c of cs.filter((x) => !DB_PARTS.includes(x.ten)))
       expect(c.env["DB_PORT"]).toBe("5999");
     expect(r.text).toMatch(/^ci-db-chia-phan: cach-ly-bai-db đạt \(mã 0, \d+ giây\)$/m);
   });
@@ -509,7 +517,8 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     const d = world();
     const cs = calls(run(d, { CI_DB_CONTAINER: "pg1" }).calls);
     expect(cs.find((c) => c.ten === "cach-ly-bai-db")?.env["CONT"]).toBe(PG2);
-    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db")) expect(c.env["CONT"]).toBe("pg1");
+    expect(cs.find((c) => c.ten === "bai-db-1")?.env["CONT"]).toBe(PG2);
+    for (const c of cs.filter((x) => !DB_PARTS.includes(x.ten))) expect(c.env["CONT"]).toBe("pg1");
   });
 
   // Measured on Mac Studio (2026-12-14): with psql and pg_dump 19 on the machine and no CI_DB_CONTAINER, the backup
@@ -519,7 +528,8 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     const d = world();
     const cs = calls(run(d, { CI_DB_CONTAINER: "" }).calls);
     expect(cs.find((c) => c.ten === "cach-ly-bai-db")?.env["CONT"]).toBe(PG2);
-    for (const c of cs.filter((x) => x.ten !== "cach-ly-bai-db")) expect(c.env["CONT"]).toBe("");
+    expect(cs.find((c) => c.ten === "bai-db-1")?.env["CONT"]).toBe(PG2);
+    for (const c of cs.filter((x) => !DB_PARTS.includes(x.ten))) expect(c.env["CONT"]).toBe("");
   });
 
   it.each([
@@ -539,7 +549,7 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
       "Postgres 2 không có cổng \\(docker port: «»\\)",
     ],
   ])(
-    "%s: cach-ly-bai-db red with the reason, the nine parts still run, exit 1, no hang",
+    "%s: both database parts red with the reason, the nine parts still run, exit 1, no hang",
     (_, env, why) => {
       const d = world();
       const t = Date.now();
@@ -551,7 +561,12 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
         new RegExp(`^ci-db-chia-phan: cach-ly-bai-db HỎNG \\(mã \\d+, \\d+ giây\\) — ${why}$`, "m"),
       );
       const cs = calls(r.calls);
+      expect(r.text).toMatch(
+        new RegExp(`^ci-db-chia-phan: bai-db-1 HỎNG \\(mã \\d+, \\d+ giây\\) — ${why}$`, "m"),
+      );
       expect(cs.map((c) => c.ten)).not.toContain("cach-ly-bai-db");
+      // Neither half may fall back to Postgres 1.
+      expect(cs.map((c) => c.ten)).not.toContain("bai-db-1");
       expect(checkPool(cs, 3)).toBeNull();
       expect(checkContainer(d, r.docker)).toBeNull();
     },
@@ -573,9 +588,19 @@ describe("Postgres thu hai tu dung, tu go (1Z-3)", () => {
     const r = run(d);
     expect(checkContainer(d, r.docker)).toMatch(/^1Z-3 HONG: container left/);
   });
+
+  it("break: a copy that removes the container without its volume is caught", () => {
+    const broken = source().replaceAll("rm -f -v ", "rm -f ");
+    expect(broken).not.toBe(source());
+    const d = world({ script: broken });
+    const r = run(d);
+    expect(checkContainer(d, r.docker)).toBe(
+      `1Z-3 HONG: container left (last docker call: rm -f ${PG2})`,
+    );
+  });
 });
 
-const STEPS = ["chuan-bi", "cach-ly-bai-db", ...BROWSER, "dem"];
+const STEPS = ["chuan-bi", ...DB_PARTS, ...BROWSER, "dem"];
 const envName = (step: string) => step.toUpperCase().replaceAll("-", "_");
 const stepLines = (text: string) =>
   text.split("\n").filter((l) => /^ci-db-chia-phan: \S+ (đạt|HỎNG) \(mã/.test(l));
@@ -593,7 +618,7 @@ export function checkCase(r: Run, red: string | null): string | null {
     )
       return bad(`step lines ${JSON.stringify(lines)}`);
     if (ran.join() !== "chuan-bi") return bad(`ran ${ran.join(",")}`);
-    if (!/^ci-db-chia-phan: 0\/12 bước đạt \(\d+ giây\) — HỎNG: chuan-bi$/.test(r.last))
+    if (!/^ci-db-chia-phan: 0\/13 bước đạt \(\d+ giây\) — HỎNG: chuan-bi$/.test(r.last))
       return bad(`last line ${r.last}`);
     return r.code === 1 ? null : bad(`exit ${r.code}`);
   }
@@ -602,13 +627,13 @@ export function checkCase(r: Run, red: string | null): string | null {
     const want = s === red ? /HỎNG \(mã [1-9]\d*, \d+ giây\)$/ : /đạt \(mã 0, \d+ giây\)$/;
     if (mine.length !== 1 || !want.test(mine[0] ?? "")) return bad(`${s}: ${JSON.stringify(mine)}`);
   }
-  if (lines.length !== 12) return bad(`${lines.length} step lines`);
+  if (lines.length !== 13) return bad(`${lines.length} step lines`);
   if (!lines.at(-1)?.startsWith("ci-db-chia-phan: dem ")) return bad("dem is not the last step");
   const dems = ran.filter((t) => t === "dem").length;
   if (dems !== 1) return bad(`dem ran ${dems} times`);
   const last = red
-    ? new RegExp(`^ci-db-chia-phan: 11/12 bước đạt \\(\\d+ giây\\) — HỎNG: ${red}$`)
-    : /^ci-db-chia-phan: 12\/12 bước đạt \(\d+ giây\)$/;
+    ? new RegExp(`^ci-db-chia-phan: 12/13 bước đạt \\(\\d+ giây\\) — HỎNG: ${red}$`)
+    : /^ci-db-chia-phan: 13\/13 bước đạt \(\d+ giây\)$/;
   if (!last.test(r.last)) return bad(`last line ${r.last}`);
   const tail = r.text.split("\n").filter((l) => l.startsWith("    phan "));
   const wantTail = red
@@ -667,7 +692,7 @@ describe("dong tung buoc, dem, dong ket (1Z-5)", () => {
       },
     });
     expect(`${r.stdout}${r.stderr}`.trim().split("\n").pop()).toMatch(
-      /^ci-db-chia-phan: 12\/12 bước đạt/,
+      /^ci-db-chia-phan: 13\/13 bước đạt/,
     );
   });
 
@@ -723,7 +748,11 @@ const until = async (ok: () => boolean, ms: number): Promise<boolean> => {
 };
 
 /** Starts the command with parts that sleep long and leave a child behind, signals it once four parts run. */
-async function stopWith(sig: "SIGTERM" | "SIGINT", script?: string) {
+async function stopWith(
+  sig: "SIGTERM" | "SIGINT",
+  script?: string,
+  { WAIT_FOR = "", ...extra }: Record<string, string> = {},
+) {
   const d = world(script ? { script } : {});
   const pidFile = join(d, "log/pids");
   const pids = () =>
@@ -746,6 +775,7 @@ async function stopWith(sig: "SIGTERM" | "SIGINT", script?: string) {
       SLEEP: "300",
       SLEEP_CHUAN_BI: "0.1",
       SLEEP_DEM: "0.1",
+      ...extra,
     },
     stdio: "ignore",
   });
@@ -754,6 +784,12 @@ async function stopWith(sig: "SIGTERM" | "SIGINT", script?: string) {
     // Three browser parts and the second Postgres's chain, three processes each: the fake, a child it leaves running
     // in the background and the one it waits for.
     expect(await until(() => pids().length >= 12, 15_000)).toBe(true);
+    const started = () =>
+      readFileSync(join(d, "log/calls.log"), "utf8").includes(`${WAIT_FOR} start`);
+    if (WAIT_FOR) {
+      // The part named, and the three processes it leaves, on top of the four parts that started first.
+      expect(await until(() => started() && pids().length >= 15, 15_000)).toBe(true);
+    }
     const all = pids();
     const sent = Date.now();
     child.kill(sig);
@@ -785,7 +821,7 @@ describe("dung giua chung (1Z-6)", () => {
       const r = await stopWith(sig);
       expect(r.stopped).toBeNull();
       expect(r.code).toBe(code);
-      expect(r.docker.trim().split("\n").at(-1)).toBe(`rm -f ${PG2}`);
+      expect(r.docker.trim().split("\n").at(-1)).toBe(`rm -f -v ${PG2}`);
       expect(existsSync(join(r.d, "log/container"))).toBe(false);
     },
     60_000,
@@ -797,4 +833,110 @@ describe("dung giua chung (1Z-6)", () => {
     const r = await stopWith("SIGTERM", broken);
     expect(r.stopped).toMatch(/^1Z-6 HONG: left running/);
   }, 60_000);
+});
+
+// Row ci-bai-db-ba-luong (_acceptance/ci-bai-db-ba-luong, AC-5): the database tests in two parts, one after the other on
+// the second Postgres.
+describe("hai nua noi duoi tren Postgres thu hai (HP-5)", () => {
+  const at = (cs: Call[], ten: string) => cs.find((c) => c.ten === ten);
+  /** "" when bai-db-1 starts only after cach-ly-bai-db ended, both on the second Postgres, else the pinned message. */
+  const chainProblem = (cs: Call[]): string => {
+    const first = at(cs, "cach-ly-bai-db");
+    const second = at(cs, "bai-db-1");
+    if (!first || !second) return "HP-5 HONG: a half did not run";
+    if (second.start < first.end) return "HP-5 HONG: halves overlap";
+    const ports = [first, second].map((c) => c.env["DB_PORT"]).join();
+    return ports === "55432,55432" ? "" : `HP-5 HONG: ports ${ports}`;
+  };
+  /** "" when a run that lost the result of bai-db-1 is red and says so, else the pinned message. */
+  const lostProblem = (r: Run): string =>
+    r.code === 1 && /^ci-db-chia-phan: bai-db-1 HỎNG \(mã [1-9]\d*, /m.test(r.text)
+      ? ""
+      : "HP-5 HONG: a part without a result is green";
+
+  it("--in prints the eleven parts of ci.yml", () => {
+    const r = run(world(), {}, ["--in"]);
+    const ci = ciParts(readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8"));
+    expect(ci).toHaveLength(11);
+    expect(comparePlan(parsePlan(r.text), ci)).toBeNull();
+  });
+
+  it("one container; the second half after the first, on its port, while browser parts still run; 13 steps", () => {
+    const d = world();
+    // The two halves last less than the pool, so the second half overlaps it.
+    const r = run(d, { SLEEP: "0.8", SLEEP_CACH_LY_BAI_DB: "0.2", SLEEP_BAI_DB_1: "0.2" });
+    const cs = calls(r.calls);
+    expect(r.docker.filter((l) => l.startsWith("run "))).toHaveLength(1);
+    expect(chainProblem(cs)).toBe("");
+    expect(at(cs, "bai-db-1")?.env).toMatchObject({ BUOC: "chuan-bi bai-db-1", CONT: PG2 });
+    const poolEnd = Math.max(...cs.filter((c) => BROWSER.includes(c.ten)).map((c) => c.end));
+    expect(at(cs, "bai-db-1")!.start).toBeLessThan(poolEnd);
+    expect(r.last).toMatch(/^ci-db-chia-phan: 13\/13 bước đạt \(\d+ giây\)$/);
+    expect(r.code).toBe(0);
+  });
+
+  it("each half has its own log, result line and seconds", () => {
+    const d = world();
+    const r = run(d, { SLEEP: "0.1", SLEEP_CACH_LY_BAI_DB: "2.2" });
+    const seconds = (ten: string) =>
+      Number(
+        new RegExp(`^ci-db-chia-phan: ${ten} đạt \\(mã 0, (\\d+) giây\\)$`, "m").exec(r.text)?.[1],
+      );
+    expect(seconds("cach-ly-bai-db")).toBeGreaterThanOrEqual(2);
+    expect(seconds("bai-db-1")).toBeLessThan(2);
+    for (const ten of DB_PARTS)
+      expect(readFileSync(join(d, "out/nhat-ky", `${ten}.log`), "utf8")).toContain(
+        `phan ${ten}: dong nhat ky`,
+      );
+  });
+
+  it("the first half red: the second still runs, only the first is named", () => {
+    const r = run(world(), { SLEEP: "0.1", FAIL_CACH_LY_BAI_DB: "1" });
+    expect(chainProblem(calls(r.calls))).toBe("");
+    expect(r.last).toMatch(/— HỎNG: cach-ly-bai-db$/);
+    expect(r.code).toBe(1);
+  });
+
+  it("stopped while the second half runs: nothing left running, the container removed", async () => {
+    const r = await stopWith("SIGTERM", undefined, {
+      SLEEP_CACH_LY_BAI_DB: "0.1",
+      WAIT_FOR: "bai-db-1",
+    });
+    expect(r.stopped).toBeNull();
+    expect(r.code).toBe(143);
+    expect(existsSync(join(r.d, "log/container"))).toBe(false);
+  }, 60_000);
+
+  it("break: a copy that runs the two halves at once is caught", () => {
+    const copy = source().replace(/^( *)chay_phan_pg2 "\$ten"$/m, '$1chay_phan_pg2 "$ten" &');
+    expect(copy).not.toBe(source());
+    const cs = calls(run(world({ script: copy }), { SLEEP: "0.5" }).calls);
+    expect(chainProblem(cs)).toBe("HP-5 HONG: halves overlap");
+  });
+
+  it("a chain that dies before the second half leaves a red part, never a green run", () => {
+    const copy = source().replace(
+      /^( *)chay_phan_pg2 "\$ten"$/m,
+      '$1[ "$ten" = bai-db-1 ] && return 0\n$1chay_phan_pg2 "$ten"',
+    );
+    expect(copy).not.toBe(source());
+    expect(lostProblem(run(world({ script: copy }), { SLEEP: "0.1" }))).toBe("");
+  });
+
+  it("break: a copy that passes over a part without a result is caught", () => {
+    const copy = source()
+      .replace(
+        /^( *)chay_phan_pg2 "\$ten"$/m,
+        '$1[ "$ten" = bai-db-1 ] && return 0\n$1chay_phan_pg2 "$ten"',
+      )
+      .replace(/^( *)ghi_thieu "\$ma"$/m, "$1:")
+      .replace('[ -z "$hong" ] && [ "$dat" -eq "$TONG" ]', '[ -z "$hong" ]');
+    // Three edits, each of which must bite: the part dropped, the missing result passed over, the count not checked.
+    expect(copy).toContain('[ "$ten" = bai-db-1 ] && return 0');
+    expect(copy).not.toContain('ghi_thieu "$ma"');
+    expect(copy).not.toContain('[ "$dat" -eq "$TONG" ]');
+    expect(lostProblem(run(world({ script: copy }), { SLEEP: "0.1" }))).toBe(
+      "HP-5 HONG: a part without a result is green",
+    );
+  });
 });

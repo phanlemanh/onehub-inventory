@@ -29,11 +29,20 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Tệp nhiều trang: máy chọn sẵn trang có nhiều dòng căn nhất trong giới hạn số dòng (bằng nhau thì trang đứng trước),
   người đổi được trang; trang có cùng dòng tiêu đề được gộp khi người chọn và tổng số dòng còn trong giới hạn (hàng NT-A,
   `src/modules/imports/shape.ts`).
+- Trang quá giới hạn không chặn cả tệp (hàng NT-I): trang dài hơn 50.000 dòng không được mở, các trang khác vẫn đọc;
+  màn nêu tên, số dòng và lý do của trang không chọn được. Tệp chỉ bị từ chối khi không trang nào vừa, câu báo nêu đúng trang.
 - Dòng tiêu đề được tìm trong mười dòng có chữ đầu tiên của trang, không mặc định là dòng một; dòng tên tài liệu hay dòng
   trống phía trên bị bỏ qua, người sửa được dòng máy chọn trên khối «Đọc từ tệp».
 - Ô mang lỗi công thức (`#N/A`, `#REF!`, `#VALUE!`…) được đọc như ô trống có dấu riêng và giữ chữ gốc trong bản ghi lần
-  nhập (`kept`, lý do `formula-error`); dòng có ô lỗi ở cột mã căn không thành tin, được đếm riêng trên màn và không chặn
-  Áp.
+  nhập (`kept`, lý do `formula-error`), trừ ô nằm trong cột số thứ tự mà máy tự bỏ; dòng có ô lỗi ở cột mã căn không
+  thành tin, được đếm riêng trên màn và không chặn Áp.
+- Lỗi kiểu mới của Excel 365 (`#SPILL!`, `#CALC!`…) và `#ERROR!` của Google Sheets đọc đúng như vậy (hàng NT-H). Excel 365
+  ghi `#VALUE!` vào ô rồi để lỗi thật ở phần khác của tệp; máy đọc phần ấy và hiện đúng chữ Excel hiện
+  (`src/modules/imports/rich-errors.ts`), thiếu hay lạ thì giữ `#VALUE!`. Một trong các cột ghép thành
+  mã căn có ô lỗi thì dòng ấy không thành tin.
+- Khi đoán cột, ô lỗi tính như ô trống, trừ một chỗ: cột chạy liền số mà có ô lỗi thì máy xét tên cột. Tên là STT, Số TT,
+  Số thứ tự, Thứ tự, No. hoặc # thì cột tự bỏ, chữ lỗi trong cột ấy không giữ; tên khác thì giữ đủ giá trị và chữ lỗi
+  (chủ kho chốt 23/12, hàng NT-H).
 - Năm chỗ ghép: cột, tên cột, giá trị, căn, dạng tệp; mỗi ô đúng một dấu (giữ nguyên · máy sửa · cần người · chặn) và
   một đích; còn ô chặn thì không áp được.
 - Áp theo gói 200 dòng; gửi lại một gói không ghi trùng; sàn học một lần sau gói cuối.
@@ -90,6 +99,16 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   tin theo thứ tự, chữ báo bán thành đề xuất «Ngừng hẳn · Chủ bán nơi khác» chờ người nhận; không chữ nào mất. Ô có dữ liệu
   người, ô giống ô bị che, ô NT-C đang hỏi không tách. Ghi chú không có trường chứa hay quá dài thì các ô góp vào nó giữ
   nguyên, đọc như trước khi tách (`src/modules/imports/split-cell.ts`, `cell-value.ts`, `split-write.ts`, `table.ts`).
+  Cột có/không (hàng nap-tep-co-khong-giu-chu) đọc từ có/không cùng các chữ của tên trường đứng sau nó: «Có, chủ k nghe
+  máy» ghi có vào trường và «chủ k nghe máy» vào ghi chú; chữ còn lại chỉ nhắc lại tên trường thì không thành ghi chú, kể
+  cả khi tên trường có «/», «,» hay «và». Chữ báo bán đứng ngay sau, kể cả không có dấu tách, thành đề xuất, trừ khi có từ
+  phủ định ngay trước. Ô hỏi người được trả lời bằng cả ô, không bằng một chữ bên trong; không chữ nào mất
+  (`src/modules/imports/guess.ts`, `split-cell.ts`, `column-facts.ts`).
+  Ô có/không đọc theo nghĩa (hàng nap-tep-co-khong-doc-dung-nghia): từ cùng ý đứng liền sau («chưa có», «đã có rồi») là một
+  câu trả lời; ô phủ định giữ cả cụm ở ghi chú («chưa cọc»), nên ghi chú không nói ngược ô; ô mở đầu bằng «đã cọc»,
+  «đã thuê» ở trường không nói chữ ấy thì trường để trống và cả ô vào ghi chú; «N/A», «n.a.», «NA» là ô trống. Chữ có
+  dấu chỉ là chính nó: «đá», «cổ», «bẩn» không phải «đã», «có», «bán», ở câu trả lời, tên trường, chữ giao dịch hay chữ báo
+  bán của mọi cột; chỉ chữ viết không dấu mới đọc theo chữ trần. Gạch dài và «và» nối chữ như dấu phẩy.
 - Trường chọn một tạo từ tệp lấy một lựa chọn cho mỗi nhóm, cách viết nhiều ô nhất đứng đầu; pháp lý và hình thức thanh
   toán (chữ tự do) ghi cách viết nhiều ô nhất của nhóm vào tin.
 - Từ điển của sàn chỉ nhớ cách viết như tệp viết, không dài quá tên trường và không có gì luật che dữ liệu che; cách viết
@@ -107,6 +126,18 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
 - Bối cảnh lần nhập (`ImportContext`, hàng NT-F đặt tên ở từ điển và nhãn): dự án, phân khu, loại hàng, đơn vị giá và
   tầm áp (cả tệp, một trang, một cột); một tệp có thể có nhiều bối cảnh. Danh sách `contexts` của lần nhập đến cùng cột
   của nó ở NT-D (migration riêng của hàng ấy), vì mô hình chỉ nói cái bảng đang giữ. Bối cảnh dùng lại cho nhiều lần nạp là [vùng làm việc](company-work-area.md) của sàn.
+- Chữ báo căn đã giao dịch ở cột trạng thái («Đã cọc», «Đang thuê», «Đã bán»…, một danh sách đóng) không bao giờ thành Đang
+  bán nhờ từ điển của sàn; người bấm Đang bán thì chỉ có giá trị cho tệp ấy (hàng NT-S, `src/modules/imports/deal-words.ts`).
+- Dòng Ngừng hẳn có đúng một lý do: của tệp, rồi của người trả lời cho dòng, rồi của đề xuất bán đã nhận (hàng NT-S,
+  `src/modules/imports/table.ts`).
+- Chữ trạng thái gốc vào lịch sử của căn chỉ khi mỗi phần của ô là đúng một cụm trong danh sách đóng các chữ trạng thái; ô có
+  chữ khác, số hay tên thì không vào (hàng NT-S, quyết định 0100, `src/modules/imports/status-written.ts`).
+- Bối cảnh của tệp (hàng NT-D): người chốt một lần dự án, phân khu, loại hình và đơn vị giá mà máy đã đoán sẵn; danh sách ấy
+  (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
+  Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
+  (`src/modules/imports/file-context.ts`, `group-rows.ts`).
+- Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
+  sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
 
 ## Where in the code
 
@@ -140,3 +171,10 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
 - 2026-12-19 — Hàng NT-K2 (`_acceptance/nap-tep-ai-siet-bai-canh/`): mỗi bài canh chuỗi
   gửi Claude đỏ gọi tên chỗ hỏng khi luật nó canh bị phá (bàn chấm `rang/chay.sh` chạy ca phá trên bản sao cây); «Ghi chú
   / Note» đi ra nguyên chữ ở tên cột; hai luật gửi vào ontology; hoàn tác căn chờ một câu lệnh.
+- 2026-12-22 — Hàng NT-D «Nạp tệp theo bối cảnh và máy bổ sung» (`_acceptance/nap-tep-boi-canh-va-bo-sung/`): hai khối người trả
+  lời một lần, dòng tiêu đề nhóm, nhiều dự án một tệp, đơn vị giá của tệp, nguồn «Máy bổ sung»; quyết định
+  [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
+- 2026-12-22 — Hàng NT-I «Nạp tệp có trang đầu quá dài» (`_acceptance/nap-tep-trang-dau-qua-dai/`): đếm dòng riêng từng
+  trang trước khi mở (`src/modules/imports/sheet-rows.ts`), trang quá dài không chặn trang khác, câu từ chối nêu tên trang.
+- 2026-12-23 — Hàng NT-S (`_acceptance/nap-tep-trang-thai-da-giao-dich/`): câu hỏi lý do ngừng một lần cho mỗi cách viết,
+  chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.

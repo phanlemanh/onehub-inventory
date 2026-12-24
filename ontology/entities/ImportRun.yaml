@@ -51,6 +51,14 @@ properties:
       the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare
       prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are
       refused as a changed table and the person opens the file again.
+  contexts:
+    type: json
+    required: true
+    display: none
+    description: >-
+      What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts
+      (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its
+      rows by them. Empty when nothing was settled.
 
 rules:
   - id: no-cell-lost
@@ -87,7 +95,16 @@ rules:
       A cell of several meanings is cut at a comma, a semicolon, a line break, a slash not between two digits, a dash
       with a space on both sides or the word «và», never at a plus sign or a dash touching a letter. The part its column reads goes to the column's field, the parts
       it does not read go to the listing's note in order, and a sale word becomes a proposal; no character of the cell is
-      lost. A cell with no separator, or of one meaning, reads exactly as before the split.
+      lost. An own yes-or-no field reads the yes-or-no word, with the words of the field's name that follow it
+      (the marks of the name aside); a sale word alone after them is the sale word of the cell, even without a separator,
+      unless a no word right before it denies it; any other text goes to the note, or the cell asks as a whole. Words that
+      say the same answer again right after it («chưa có», «đã có rồi») belong to the answer. A no keeps its whole phrase in
+      the note, so the note never says the opposite of the cell («chưa cọc»). A cell that starts with «đã» and the word of a
+      deal the field's name does not have («đã cọc», «đã thuê») gives no answer: the field stays empty and the cell goes
+      whole to the note. A way of writing «no data» («N/A», «n.a.», «NA») is an empty cell, never a no. A word written with
+      accents is only itself: «đá», «cổ», «bẩn» are never «đã», «có», «bán», in an answer, a field's name, a deal or a sale;
+      a text with no accents at all is read by its bare letters. A cell with no
+      separator, or of one meaning, reads exactly as before the split, except a yes-or-no cell, above.
     implemented_in: src/modules/imports/split-cell.ts
   - id: split-keeps-personal-whole
     description: >-
@@ -120,12 +137,14 @@ rules:
       never by its folded form.
     implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
-    description: The person's choices go into the company layer once, after the last batch is written.
+    description: >-
+      The person's choices go into the company layer once, after the last batch is written. An answer for a dealt word
+      takes the place of the company's old «on sale» spelling of it, which no import reads.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
-      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
-      listings it kept.
+      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, puts
+      back the spellings it took the place of, and lists the listings it kept.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column
     description: >-
@@ -169,9 +188,23 @@ rules:
     functions:
       - src/modules/imports/guess.ts#sureMeasure
       - src/modules/imports/guess.ts#measureNamed
-
-# Row NT-F names the import context (ImportContext, glossary and labels). The list `contexts` of this entity comes with
-# its column of import_runs in row NT-D (its own migration): the model says only what the table holds (row 11, E11).
+  - id: dealt-word-never-on-sale
+    description: >-
+      A status cell that says the unit is dealt with (a deposit, a deal, a lease or a sale, from a closed list, «Đã cọc»
+      among them) is never read as on sale by the company's dictionary, whoever taught it, and an answer that puts it on
+      sale is good for one file: the dictionary never learns it.
+    implemented_in: src/modules/imports/deal-words.ts
+  - id: one-withdrawn-reason
+    description: >-
+      A withdrawn row has one reason: the one its file gives, else the one a person gave for the row, else the one of
+      the sale proposal a person accepted. With none, the row asks, once for each spelling of its status.
+    implemented_in: src/modules/imports/table.ts
+  - id: status-text-to-history
+    description: >-
+      The status as the file wrote it goes to the listing's history when it differs from the status the listing took and
+      each part of the cell is one whole phrase of a closed list of status words. A cell that says anything else, a name
+      or a number among it, stays out whole.
+    implemented_in: src/modules/imports/status-written.ts
 
 code:
   model: src/modules/imports/

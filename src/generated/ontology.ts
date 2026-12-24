@@ -139,20 +139,28 @@ export interface CompanyValueAlias {
   retiredAt?: string;
 }
 
-export type CompanyWorkAreaPropertyType = "Residential" | "Land";
+export type CompanyWorkAreaPropertySubType = "Condominium" | "Townhouse" | "Single Family Residence" | "Unimproved Land";
+
+export type CompanyWorkAreaPriceUnit = "Billion" | "Million" | "Dong" | "MillionPerSqm";
 
 /** A project (dự án, the `Subdivision` of the catalog) a company usually works in — and its phân khu (`Complex`) when known — with the kind of property and the price unit its people use there. The next import guesses its context from these rows instead of asking again. Our own concept; RESO has none. Field names and RESO tags follow `Listing`, `Subdivision` and `Complex`: the project is `subdivisionName`, the phân khu is `complexName`. Not `Workspace`: the module `workspace` is the app's home and navigation. */
 export interface CompanyWorkArea {
   id: string;
   /** id of Company */
   companyId: string;
+  /** id of Subdivision */
+  subdivisionKey?: string;
+  /** id of PendingSubdivision */
+  pendingSubdivisionId?: string;
   subdivisionName: string;
   complexName?: string;
-  propertyType?: CompanyWorkAreaPropertyType;
-  /** How the company's people write prices in this project, as an import met it (for example a whole price or a price per square metre); NT-D reads it to guess the price unit of the next file. */
-  priceUnit?: string;
+  propertySubType?: CompanyWorkAreaPropertySubType;
+  /** How the company's people write a bare price in this project, as the last import settled it: billions, millions or whole đồng of the price, or millions of đồng per square metre. */
+  priceUnit?: CompanyWorkAreaPriceUnit;
   /** ISO datetime */
   createdAt: string;
+  /** ISO datetime */
+  lastUsedAt: string;
 }
 
 /** A subdivision of a project (phân khu), child of exactly one Subdivision; shared catalog, no companyId. Stored in catalog_nodes with node_type complex. */
@@ -298,6 +306,8 @@ export interface ImportRun {
   fileValuesReadAt?: string;
   /** The columns as the whole file was marked when the import was opened: every batch writes by them instead of guessing its columns again from its own 200 rows, so a custom field made at the end has the options and values of the whole file (row NT-B, S4-r1 t1/t3, migration 036). Each column carries its facts too: the unit of its bare prices, its middle price and the rows left out for a repeated unit code (row NT-C). Empty on an import opened before: its batches are refused as a changed table and the person opens the file again. */
   columns?: Record<string, unknown> | unknown[];
+  /** What the file is about, settled when the import was opened (row NT-D, migration 067): a list of import contexts (ImportContext of the glossary), each with how far it reaches, its group rows among them. Every batch reads its rows by them. Empty when nothing was settled. */
+  contexts: Record<string, unknown> | unknown[];
 }
 
 /** The shape of a sheet a company imported — its column names in order — and where each column goes: a standard field, a custom field, or left out on purpose. The next sheet of the same shape needs no matching again. */
@@ -454,7 +464,7 @@ export interface ListingEvent {
   /** Order of writing across the company; breaks ties between events of the same instant. */
   seq: number;
   kind: ListingEventKind;
-  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). */
+  /** What changed, one key per field: old → new for the fields of the allow-list (prices, statuses, chosen values, numbers, dates, the five unit attributes and the eight land and road attributes with their sources, the unit code); `{changed: true}` for every other field, free text included. A Created event carries its source (a file and its import, or typed). When the file wrote the status in other words than the status the listing took, it also carries those words (`statusWritten`): the one free text of the history, left out as the rule status-text-to-history of ImportRun says (decision 0100). */
   change: Record<string, unknown> | unknown[];
   /** id of Member */
   actorUserId: string;
@@ -569,6 +579,35 @@ export interface MemberHandover {
   kept?: number;
 }
 
+export type MessagingChannelKind = "zalo";
+
+export type MessagingChannelState = "new" | "connected" | "dropped" | "expired" | "disconnected";
+
+export type MessagingChannelExpiredReason = "refused" | "kicked" | "opened-elsewhere" | "key-missing";
+
+/** The brokerage's own Zalo number connected to the product: one for each company, connected by a company admin who scans a code, seen connected, lost or expired, and disconnected by a company admin. It records when a message last came, never the message, its sender or the session key. Nothing sends through it by itself. Our own (row ZL-1, decision 0093). */
+export interface MessagingChannel {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  kind: MessagingChannelKind;
+  state: MessagingChannelState;
+  expiredReason?: MessagingChannelExpiredReason;
+  accountName?: string;
+  connectedBy?: string;
+  /** ISO datetime */
+  connectedAt?: string;
+  disconnectedBy?: string;
+  /** ISO datetime */
+  disconnectedAt?: string;
+  /** ISO datetime */
+  stateAt: string;
+  /** ISO datetime */
+  lastMessageAt?: string;
+  /** ISO datetime */
+  serviceSeenAt?: string;
+}
+
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
 
 /** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
@@ -639,6 +678,10 @@ export interface PendingSubdivision {
   retiredAt?: string;
 }
 
+export type PendingUnitProjectSource = "Typed" | "File" | "Supplemented";
+
+export type PendingUnitComplexSource = "Typed" | "File" | "Supplemented";
+
 /** A unit a company has that the shared catalog does not have yet, kept with the code the company typed; usable at once and matched to the catalog's unit when the catalog has it. Belongs to that company only; the catalog never changes. */
 export interface PendingUnit {
   id: string;
@@ -651,6 +694,9 @@ export interface PendingUnit {
   subdivisionKey?: string;
   /** id of PendingSubdivision */
   pendingSubdivisionId?: string;
+  projectSource?: PendingUnitProjectSource;
+  complexName?: string;
+  complexSource?: PendingUnitComplexSource;
   /** id of Unit */
   unitKey?: string;
   /** ISO datetime */
@@ -732,8 +778,8 @@ export interface Unit {
   /** id of Complex */
   complexKey?: string;
   /** id of Building */
-  buildingKey: string;
-  buildingName: string;
+  buildingKey?: string;
+  buildingName?: string;
   /** id of Stack */
   stackKey?: string;
   stack?: string;
@@ -991,6 +1037,15 @@ export interface EraseContactPersonalDataInput {
 export interface RecordWebVitalsInput {
 }
 
+export interface ViewMessagingChannelInput {
+}
+
+export interface ConnectMessagingChannelInput {
+}
+
+export interface DisconnectMessagingChannelInput {
+}
+
 /** Implement these in src/actions/ — one function per ontology action. */
 export interface ActionHandlers {
   /** Read the roles one holds in the company of the session. */
@@ -1109,6 +1164,12 @@ export interface ActionHandlers {
   eraseContactPersonalData(input: EraseContactPersonalDataInput, ctx: ActionContext): Promise<void>;
   /** Record the speed numbers one signed-in page measured (LCP, INP, CLS) for the company of the session. */
   recordWebVitals(input: RecordWebVitalsInput, ctx: ActionContext): Promise<void>;
+  /** See whether the brokerage's messaging channel is connected, since when and by whom, and the code while it is scanned. */
+  viewMessagingChannel(input: ViewMessagingChannelInput, ctx: ActionContext): Promise<void>;
+  /** Ask for a code and connect the brokerage's messaging channel by scanning it, for the first time or again. */
+  connectMessagingChannel(input: ConnectMessagingChannelInput, ctx: ActionContext): Promise<void>;
+  /** Disconnect the brokerage's messaging channel; its session key is deleted and connecting again needs a new scan. */
+  disconnectMessagingChannel(input: DisconnectMessagingChannelInput, ctx: ActionContext): Promise<void>;
 }
 
 export interface ActionSpec {
@@ -2211,7 +2272,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/preview", "POST /api/v1/imports", "GET /api/v1/imports/list-agents", "POST /api/v1/imports/suggest"],
-      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update", "table import_ai_call_days select", "table import_ai_call_days insert", "table import_ai_call_days update (calls)"],
+      db: ["table import_runs insert", "function app.import_list_agents()", "table company_pending_units update", "table import_ai_call_days select", "table import_ai_call_days insert", "table import_ai_call_days update (calls)", "table company_work_areas select"],
     },
   },
   {
@@ -2261,7 +2322,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/batches"],
-      db: ["table import_runs update", "table company_pending_units update"],
+      db: ["table import_runs update", "table company_pending_units update", "table company_work_areas insert", "table company_work_areas update"],
     },
   },
   {
@@ -2286,7 +2347,7 @@ export const ACTIONS: readonly ActionSpec[] = [
     states: [],
     doors: {
       api: ["POST /api/v1/imports/[id]/undo"],
-      db: ["table import_runs update", "table listings delete"],
+      db: ["table import_runs update", "table listings delete", "table company_work_areas update", "table company_work_areas delete"],
     },
   },
   {
@@ -2620,6 +2681,78 @@ export const ACTIONS: readonly ActionSpec[] = [
       db: ["table web_vital_samples insert"],
     },
   },
+  {
+    name: "viewMessagingChannel",
+    description: "See whether the brokerage's messaging channel is connected, since when and by whom, and the code while it is scanned.",
+    entity: "MessagingChannel",
+    kind: "query",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["GET /api/v1/messaging/channel"],
+      db: ["table messaging_channels select", "table messaging_channel_codes select", "function app.messaging_clean_codes()"],
+    },
+  },
+  {
+    name: "connectMessagingChannel",
+    description: "Ask for a code and connect the brokerage's messaging channel by scanning it, for the first time or again.",
+    entity: "MessagingChannel",
+    kind: "create",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/channel/code", "POST /api/v1/messaging/channel/code/watch"],
+      db: ["table messaging_channels insert (company_id)", "table messaging_channel_codes insert (company_id)", "table messaging_channel_codes insert (channel_id)", "table messaging_channel_codes insert (requested_by)", "table messaging_channel_codes update", "function app.messaging_clean_codes()"],
+    },
+  },
+  {
+    name: "disconnectMessagingChannel",
+    description: "Disconnect the brokerage's messaging channel; its session key is deleted and connecting again needs a new scan.",
+    entity: "MessagingChannel",
+    kind: "delete",
+    roles: ["CompanyAdmin"],
+    agent: "forbidden",
+    idempotent: false,
+    output: null,
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    scope: {
+      CompanyAdmin: "company",
+    },
+    status: "live",
+    states: [],
+    doors: {
+      api: ["POST /api/v1/messaging/channel/disconnect"],
+      db: ["table messaging_channels update (state)", "table messaging_channels update (state_at)", "table messaging_channels update (expired_reason)", "table messaging_channels update (account_name)", "table messaging_channels update (disconnected_by)", "table messaging_channels update (disconnected_at)", "table messaging_channel_codes update", "function app.messaging_clean_codes()"],
+    },
+  },
 ];
 
 export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
@@ -2651,6 +2784,11 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
   {
     door: "GET /api/v1/health",
     reason: "Read-only health of the running build (row 22) — commit, environment and whether the connection role passes the query door; reads no company data and needs no session.",
+    reads: [],
+  },
+  {
+    door: "POST /api/v1/messaging/service",
+    reason: "The messaging service reports its connections and asks for work (decision 0093); it is no person, so a key opens the door before the body is read and it reaches the two messaging tables only.",
     reads: [],
   },
   {
@@ -2698,6 +2836,26 @@ export const PERMISSION_EXEMPT: readonly ExemptDoor[] = [
     reason: "Reads whether the person of the session keeps a listing — the one «own» rule of the owner tables (row 13), run by their row rules and by the owners door as the caller, so the row rules of listings still apply.",
     reads: ["table listings select"],
   },
+  {
+    door: "function app.messaging_service_report(text, jsonb)",
+    reason: "The messaging service, no person and no company, says how the connections it holds are; it touches the two messaging tables only and refuses a signed-in session (row ZL-1, decision 0093).",
+    reads: [],
+  },
+  {
+    door: "function app.messaging_service_work(text, jsonb)",
+    reason: "Gives the messaging service the channels it holds and the scans to run; the same two tables and the same refusal (row ZL-1, decision 0093).",
+    reads: [],
+  },
+  {
+    door: "function app.catalog_units_on_offer(text[])",
+    reason: "Reads which of these catalog units the company has on offer, so a waiting unit is not matched into a second open listing (row NT-D); runs as the caller, so the row rules of the listings still apply.",
+    reads: ["table listing_units select", "table listing_pending_units select"],
+  },
+  {
+    door: "function app.pending_units_on_offer(uuid[])",
+    reason: "Reads which of these waiting units the company has on offer, for the same question (row NT-D); runs as the caller as well.",
+    reads: ["table listing_pending_units select"],
+  },
 ];
 
 /** True if `role` (or a role it inherits) may run the action. */
@@ -2722,6 +2880,7 @@ export const PII_FIELDS: Readonly<Record<string, readonly string[]>> = {
   FeeScheduleVersion: ["changedByName"],
   Listing: ["listAgentFullName"],
   Member: ["name"],
+  MessagingChannel: ["accountName"],
   OwnerCall: ["note"],
   ShareLink: ["recipientName"],
 };

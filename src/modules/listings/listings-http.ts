@@ -13,6 +13,7 @@ import { z } from "zod";
 import { FLOOR_PRICE_MAX, FLOOR_PRICE_MIN } from "@/modules/contacts";
 import { isProjectChoice, type ProjectChoice } from "@/modules/company-config";
 import type { ActionName } from "@/modules/identity";
+import { holdMatches, MatchesBusyError, pressAgain } from "@/modules/company-config/server";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import type { CustomFieldKind, Listing } from "../../generated/ontology";
@@ -56,7 +57,8 @@ export type ListingsErrorCode =
   | "invalid"
   | "conflict"
   | "listing-not-ready"
-  | "floor-with-no-answer";
+  | "floor-with-no-answer"
+  | "matches-busy";
 
 const STATUS: Record<ListingsErrorCode, number> = {
   unauthenticated: 401,
@@ -68,6 +70,7 @@ const STATUS: Record<ListingsErrorCode, number> = {
   "listing-not-ready": 400,
   "floor-with-no-answer": 400,
   "server-error": 500,
+  "matches-busy": 503,
 };
 
 function error(code: ListingsErrorCode, extra: Record<string, unknown> = {}): Response {
@@ -119,9 +122,16 @@ const UNIT_ATTRIBUTES = {
   roadFrontageType: z.string().max(32).nullable().optional(),
   roadWidth: z.number().nullable().optional(),
   openSides: z.number().int().nullable().optional(),
-  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23).
+  // Only «Hoàn tác» names a source, to write back a value a file brought (plan decision, ledger d-…-23) or the kind of
+  // unit the machine supplied (row NT-D).
   sources: z
-    .partialRecord(z.enum([...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]), z.literal("File"))
+    .partialRecord(
+      z.enum([...UNIT_ATTRIBUTE_FIELDS, ...LAND_ROAD_FIELDS]),
+      z.enum(["File", "Supplemented"]),
+    )
+    .refine((s) =>
+      Object.entries(s).every(([f, source]) => source === "File" || f === "propertySubType"),
+    )
     .optional(),
 };
 
@@ -138,6 +148,16 @@ const NOTE = z.string().transform((raw, ctx) => {
   return text === "" ? null : text;
 });
 
+const SAID_BY = z.enum(["Typed", "File", "Supplemented"]);
+const PLACE_SAID = z
+  .object({
+    source: SAID_BY,
+    complex: z
+      .object({ name: z.string().trim().min(1).max(200), source: SAID_BY })
+      .strict()
+      .optional(),
+  })
+  .strict();
 const Change = z.discriminatedUnion("field", [
   z.object({ field: z.literal("listPrice"), listPrice: LIST_PRICE }).strict(),
   z
@@ -194,8 +214,11 @@ const Change = z.discriminatedUnion("field", [
       details: z.object(DETAILS).strict().optional(),
       // Row DT-5: the project of the pending unit, or null to take it off; absent, it stays.
       project: z.custom<ProjectChoice>(isProjectChoice).nullable().optional(),
+      // Row NT-D: what an undo gives back with the project; without a project it says nothing.
+      projectSaid: PLACE_SAID.optional(),
     })
     .strict()
+    .refine((c) => c.projectSaid === undefined || Boolean(c.project))
     .refine(({ field: _field, ...parts }) => Object.values(parts).some((p) => p !== undefined)),
 ]);
 const Body = z
@@ -349,12 +372,17 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           const assign = await deps.door(req, "assignPendingUnitProject");
           if (typeof assign === "string") return error(assign);
         }
-        const at = (deps.now?.() ?? new Date()).toISOString();
         const custom =
           change.field === "customField"
             ? ((await options.customCheck?.()) ?? NO_CUSTOM)
             : undefined;
         const save = async (c: DbClient): Promise<Outcome> => {
+          // A project may match the unit, and a move puts an open listing on another one: before the listing, the project
+          // and the unit this writes, as every pass that matches many units takes it, so an open listing one makes at this
+          // moment is seen (row NT-D, match-hold.ts). No other change puts a listing on a unit or opens a closed one.
+          if (project !== undefined || change.field === "unit") await holdMatches(c, "press");
+          // Read once the wait is over: the time of the change, not of the press.
+          const at = (deps.now?.() ?? new Date()).toISOString();
           const { rows } = await c.query(
             `select ${LISTING_COLUMNS} from ${LISTING_FROM}
               where l.id = $1 for update of l`,
@@ -420,6 +448,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
                     unitKey: row.pending_unit_key,
                   },
                   project,
+                  change.field === "record" ? change.projectSaid : undefined,
                 );
           if (given && "refused" in given) return { kind: "invalid", why: given.refused };
           // A record-only outcome (row 14a «no answer», row DT-2): the call only — the listing, its version and its
@@ -493,16 +522,17 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
           return { kind: "saved", listing: l, ...(given?.matched ? { matched: true } : {}) };
         };
         // One rule for every refusal: nothing written before it stays.
-        const outcome = await deps
-          .withCompany(door.pool, door.ctx, async (c) => {
-            const done = await save(c);
-            if (done.kind !== "saved") throw new Refused(done);
-            return done;
-          })
-          .catch((err: unknown) => {
+        const whole = async (c: DbClient) => {
+          const done = await save(c);
+          if (done.kind !== "saved") throw new Refused(done);
+          return done;
+        };
+        const outcome = await pressAgain(() => deps.withCompany(door.pool, door.ctx, whole)).catch(
+          (err: unknown) => {
             if (err instanceof Refused) return err.outcome;
             throw err;
-          });
+          },
+        );
         switch (outcome.kind) {
           case "saved":
             return Response.json({
@@ -520,6 +550,7 @@ export function createListingsHandlers(deps: ListingsDeps): ListingsHandlers {
         }
       } catch (err) {
         if ((err as { code?: string }).code === INSUFFICIENT_PRIVILEGE) return error("forbidden");
+        if (err instanceof MatchesBusyError) return error("matches-busy");
         console.error("[bang-hang] lỗi máy chủ:", err instanceof Error ? err.message : "không rõ");
         return error("server-error");
       }
