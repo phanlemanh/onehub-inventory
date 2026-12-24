@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ed53980d25db8111003b277b7c213c603901a28c
+verified_commit: f4f6bd8d0061fa7b92b88773fb95e29302288e73
 human_signoff: Manh Phan 2026-12-24
 ---
 
@@ -151,3 +151,7 @@ Round 2: sau khi sửa (không luật nào của dòng ghi đè ô lỗi; cột 
 ### Re-pin lần 1 — 2026-12-23, do ghép main 6173efabe có #425, #418, #399 trước chữ ký; bảy tệp bài của #425 làm E5 cũ
 run_id: repin-20261223T231731Z-78035
 sha: ed53980d25db8111003b277b7c213c603901a28c · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 5965be2 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-loi-excel-moi-E1-r2, E2←minted-nap-tep-loi-excel-moi-E2-r2, E3←minted-nap-tep-loi-excel-moi-E3-r2 · chạy lại theo phần đổi: E5 (vùng bị chạm: tests/bai-do.test.ts), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
+
+### Re-pin lần 2 — 2026-12-24, do ghép main 03521dded có DT-6 sau chữ ký
+run_id: repin-20261224T022205Z-50657
+sha: f4f6bd8d0061fa7b92b88773fb95e29302288e73 · suites: 3 lệnh exit 0 · evals: 5/5 eval máy đạt kỳ vọng · ngoài làn máy: E4 · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ ed53980 (paths không giao phần đổi, không chạy lại): E1←minted-nap-tep-loi-excel-moi-E1-r2, E2←minted-nap-tep-loi-excel-moi-E2-r2, E3←minted-nap-tep-loi-excel-moi-E3-r2 · chạy lại theo phần đổi: E5 (vùng bị chạm: tests/db/them-can-theo-vi-tri.db.test.ts), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào)
