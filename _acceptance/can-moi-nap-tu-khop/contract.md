@@ -109,6 +109,10 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   Thêm tin bằng tay và sửa dự án trong hồ sơ tin cũng là cửa của việc thứ hai khi nhà ấy còn trống.
   Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa, nên không phải do
   hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
+- Hạn chế nhận cùng lối ra vòng 5, chủ kho chọn ngày 24/12, nguyên văn: «Lối 1» (sổ, dòng 68): một mã chỉ có một tin mở. Khi một tệp khác
+  cũng chào đúng một mã mà tệp đang nạp còn dòng cho nó, dòng ghi sau không có tin, dù bản xem trước đã hứa. Đo ở
+  `evidence/ban-sua-sau-vong-4.md`: có cảnh bản sửa hứa hơn nhánh chính một tin rồi không ghi được tin ấy; số tin trong sàn không ít hơn
+  nhánh chính.
 - Gán dự án bằng tay có đổi, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 53 và 60): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
   có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng; dòng này đính chính câu ấy.
 - E6 so với bản bỏ bước khớp nhưng còn hai câu đọc của hàng này: đọc các dòng còn chờ của lần nạp đang mở, và đọc lại căn còn chờ khi xong.
