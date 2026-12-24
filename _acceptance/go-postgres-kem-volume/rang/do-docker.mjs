@@ -6,7 +6,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
-import { findContainerRemovals, KNOWN_SITES, scanTrackedFiles } from "../../../tests/support/lenh-go-container.ts";
+import { findContainerRemovals, KNOWN_SITES, scanCode } from "../../../tests/support/lenh-go-container.ts";
 
 const ROOT = process.cwd();
 const MAIN = "6173efabe"; // main as the branch was cut from it, before the fix
@@ -112,7 +112,7 @@ function guardGoesRed() {
 
 function e1() {
   guardGoesRed();
-  const now = scanTrackedFiles(ROOT);
+  const now = scanCode(ROOT);
   for (const { file, count } of KNOWN_SITES) if (now.filter((r) => r.file === file).length < count) fail(`mất chỗ gỡ: ${file}`);
   const left = measure(now, "nay");
   if (left) fail(`${left}/${now.length} chỗ gỡ để lại ổ`);
