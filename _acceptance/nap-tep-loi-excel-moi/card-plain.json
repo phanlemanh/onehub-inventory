@@ -1,0 +1,107 @@
+{
+  "feature_plain": "Đầu chủ nạp một bảng tính viết bằng Excel 365: ô lỗi kiểu mới như #SPILL! hay #CALC! thành ô trống có dấu và lời giải thích, không còn thành câu hỏi hay một căn thừa.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ để trống ô mang lỗi kiểu mới, có dấu «ô lỗi trong tệp», không hỏi và không chặn Áp; bản ghi lần nạp giữ nguyên chữ lỗi."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ hiện đúng tên lỗi như trong Excel với tệp do Excel 365 lưu; không đọc được tên thì giữ #VALUE! như hôm nay."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ nói mỗi lỗi nghĩa là gì bằng lời thường và có bao nhiêu ô, ngay ở bước Chọn tệp."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên ô chỉ giống lỗi, như «#SPILL! xem lại», là chữ; ô lỗi không làm máy đoán sai một cột, và cột chạy liền số có ô lỗi chỉ tự bỏ khi tên cột nói là số thứ tự; tệp khác đọc y như trước."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG tạo căn từ dòng có mã căn lỗi, kể cả khi mã được ghép từ Toà, Tầng, Căn; các dòng khác vẫn nạp được."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không nêu tên lỗi của dịch vụ ngoài như #PYTHON! trong tệp do Excel lưu: tệp không ghi tên ấy, ô giữ #VALUE!."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không đổi ô tiêu đề mang chữ lỗi: nó vẫn thành tên cột như hôm nay."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đổi lời giải thích của bảy lỗi cũ; cách xử lý chúng chỉ đổi ở hai chỗ hở: ghép mã căn và đoán cột."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không đổi chữ đã giữ trong các lần nạp trước."
+    },
+    {
+      "id": "OOS-5",
+      "p": "Không cho sửa ô lỗi ngay trên màn."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Từng chữ lỗi mới đều được thử, cùng bảy chữ cũ để so (AC-1, AC-4)."
+    },
+    {
+      "i": 1,
+      "p": "Bốn đường vào đều được thử: csv, tệp ghi thẳng chữ lỗi, tệp kiểu Excel lưu, và dán vào Bảng hàng (AC-1, AC-3)."
+    },
+    {
+      "i": 2,
+      "p": "Ô lỗi ở mã căn, Toà, Tầng, Căn, giá, điện thoại, diện tích và cột máy chưa biết đều được thử (AC-1, AC-2, AC-5)."
+    },
+    {
+      "i": 3,
+      "p": "Dòng lỗi nằm trong và sau mười dòng đầu đều được thử khi ghép mã (AC-2)."
+    },
+    {
+      "i": 4,
+      "p": "Mười mã lỗi của Microsoft, mã lạ, tệp thiếu phần và tệp hỏng đều được thử (AC-3)."
+    },
+    {
+      "i": 5,
+      "p": "Bốn kiểu chữ chỉ giống lỗi đều được thử (AC-5)."
+    },
+    {
+      "i": 6,
+      "p": "Màn được chụp ở hai khổ máy tính, nền sáng và nền tối (AC-4)."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Tệp có cột Toà, Tầng, Căn vẫn tạo được một căn mang tên lỗi. Đã thành tiêu chí AC-2 và hai ca thử."
+    },
+    {
+      "i": 1,
+      "p": "Bản nháp nói Microsoft chỉ công bố hai mã lỗi; thật ra là mười. Đã đưa cả mười vào phạm vi, mỗi mã một đường dẫn."
+    },
+    {
+      "i": 2,
+      "p": "Ô lỗi có thể thành một lựa chọn của trường mới hoặc làm cột giá không được nhận ra. Đã thành tiêu chí AC-5."
+    },
+    {
+      "i": 3,
+      "p": "Hộp dán từ Excel ở Bảng hàng đổi theo mà hồ sơ không nói. Đã ghi rõ và có ca thử."
+    },
+    {
+      "i": 4,
+      "p": "Năm phép đo viết sai hoặc không bao giờ báo đỏ. Đã sửa từng cái."
+    },
+    {
+      "i": 5,
+      "p": "Phép canh bài kiểm cũ bỏ sót nhiều bài. Đã mở ra toàn bộ và thử cả chiều đỏ lẫn chiều xanh."
+    },
+    {
+      "i": 6,
+      "p": "Vài câu giải thích dễ hiểu lầm. Đã viết lại bốn câu, và người dùng Google Sheets có câu hướng dẫn riêng."
+    }
+  ]
+}
