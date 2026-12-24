@@ -3,17 +3,35 @@
 // browser-safe: the four draft slots, the save, the move dialog and the tests (tests/them-can-kiem.test.ts, E10) all read
 // these, so each rule lives in one place. Every change returns a new state; nothing is changed in place.
 import { formatDate, formatMoney, statusLabel } from "@/lib/format";
-import { NO_PROJECT, sameProjectDraft, type ProjectDraft } from "@/modules/company-config/ui";
+import type { ProjectChoice, ProjectOption } from "@/modules/company-config";
+import {
+  NO_PROJECT,
+  pickOf,
+  projectToSend,
+  sameProjectDraft,
+  type ProjectDraft,
+} from "@/modules/company-config/ui";
 
 import { PRICE_TYPED_LIMIT } from "../../add-listing-body";
 import { readPrice } from "../../edit-rules";
 import type { PreviousListing } from "../../reuse";
 import type { LandRoadField } from "../../land-road";
 import type { UnitAttributeField } from "../../unit-attributes";
-import { SEARCH_CODE_LIMIT, type FoundUnit } from "../../unit-search-types";
+import {
+  codeAtPlace,
+  isWholeCode,
+  placeKey,
+  placeOfTyped,
+  placeParts,
+  savedCode,
+  samePlace,
+  type Place,
+} from "../../unit-place";
+import { SEARCH_CODE_LIMIT, type FoundUnit, type UnitKeeper } from "../../unit-search-types";
 import { CELL_EDIT_COPY, exactNumber } from "../cell-edit-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
+import { PLACE_COPY } from "../place-copy";
 
 /** The longest code, tower or unit a person may type: the limits of a pending unit (migration 010, add-listing.ts). */
 export const DRAFT_TEXT_LIMIT = SEARCH_CODE_LIMIT;
@@ -37,7 +55,10 @@ export interface DraftState {
   code: string;
   /** The unit chosen in the suggestions: a catalog unit or a pending unit of the company. */
   chosen: FoundUnit | null;
-  /** «Tạo căn tay»: the typed code becomes a pending unit of the company, with the tower and unit typed. */
+  /**
+   * The three fields of the place are open (row DT-6): the project, the tower and the number point at a unit, or make a
+   * pending one where there is none. It stays true with a unit chosen in them.
+   */
   manual: boolean;
   /** Row DT-5: the project of a unit the catalog does not have; kept only while the draft's unit can take one. */
   project: ProjectDraft;
@@ -53,6 +74,8 @@ export interface DraftState {
   saving: boolean;
   /** The open listing the server named when it refused the save (someone added the unit meanwhile): «Mở hồ sơ». */
   refusedListingId: string | null;
+  /** Who keeps the open listing of the chosen or refused unit (AC-7); null: nobody; undefined: nothing was said. */
+  heldBy: UnitKeeper | null | undefined;
   errors: Readonly<Partial<Record<DraftField, string>>>;
   submitError: SubmitError | null;
   /**
@@ -75,6 +98,7 @@ export const EMPTY_DRAFT: DraftState = {
   reuse: null,
   saving: false,
   refusedListingId: null,
+  heldBy: undefined,
   errors: {},
   submitError: null,
   unitValues: {},
@@ -91,10 +115,18 @@ export function typeCode(s: DraftState, code: string): DraftState {
     chosen: null,
     reuse: null,
     refusedListingId: null,
-    errors: without(s.errors, "code", "project"),
+    heldBy: undefined,
+    errors: without(s.errors, "code", "project", "unitText"),
     submitError: null,
   };
 }
+
+/**
+ * A text the add row sent into the open draft: it is searched as if typed, and a place pointed at before goes, since the
+ * person now means another unit. What was filled in beside the unit stays (row 12b, AC-4, AC-8).
+ */
+export const searchFor = (s: DraftState, code: string): DraftState =>
+  typeCode({ ...s, manual: false, project: NO_PROJECT, buildingText: "", unitText: "" }, code);
 
 /** The box's state for the chosen unit: the person's choice, else on for a withdrawn listing and off for a sold one. */
 export function reuseOn(s: DraftState): boolean {
@@ -132,14 +164,129 @@ const unitTakesProject = (unit: FoundUnit): boolean => unit.kind === "pending" &
 export const takesProject = (s: Pick<DraftState, "chosen" | "manual">): boolean =>
   s.chosen ? unitTakesProject(s.chosen) : s.manual;
 
-/** Row DT-5: the project field as the person leaves it, or with what the search answered for the same text. */
+/** The project the field stands for: the row chosen, or the one project whose name was typed; null while it is neither. */
+export function projectOf(s: Pick<DraftState, "project">): ProjectChoice | null {
+  const sent = projectToSend(s.project);
+  return sent.ok ? (sent.choice ?? null) : null;
+}
+
+const sameProject = (a: ProjectChoice | null, b: ProjectChoice | null): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Row DT-5: the project field as the person leaves it, or with what the search answered for the same text. In the three
+ * fields another project is another place (row DT-6, AC-4): its tower, its number and the unit chosen go with it. The
+ * first project named takes nothing away: what was typed before it was waiting for one.
+ */
 export function setProject(s: DraftState, project: ProjectDraft): DraftState {
   if (sameProjectDraft(s.project, project)) return { ...s, project };
-  return { ...s, project, errors: without(s.errors, "project"), submitError: null };
+  const next = { ...s, project, errors: without(s.errors, "project"), submitError: null };
+  const before = projectOf(s);
+  if (!s.manual || before === null || sameProject(before, projectOf(next))) return next;
+  return atPlace(next, { code: "", buildingText: "", unitText: "" });
+}
+
+/** The place the three fields point at: what they hold, or what the typed code says while they are both empty. */
+export function placeTyped(s: Pick<DraftState, "code" | "buildingText" | "unitText">): Place {
+  const [building, unit] = [s.buildingText.trim(), s.unitText.trim()];
+  if (building === "" && unit === "") return placeOfTyped(s.code) ?? { unit: "" };
+  return { building: building || null, unit };
+}
+
+/** The number field holds the whole code typed, one no reader splits: the code stays as it was typed. */
+const numberIsCode = (s: Pick<DraftState, "code" | "unitText">): boolean =>
+  isWholeCode(s.code) && s.unitText.trim() === s.code.trim();
+
+/** The code the draft saves its unit with: the person's own while it names the place of the three fields. */
+export const codeToSave = (
+  s: Pick<DraftState, "code" | "manual" | "chosen" | "buildingText" | "unitText">,
+): string => (!s.manual || s.chosen || numberIsCode(s) ? s.code : savedCode(s.code, placeTyped(s)));
+
+/** One of the fields of the place changed: no unit is chosen, and a typed code that no longer names the place goes. */
+function atPlace(
+  s: DraftState,
+  to: Partial<Pick<DraftState, "code" | "buildingText" | "unitText">>,
+): DraftState {
+  const next: DraftState = {
+    ...withReuse(s, false),
+    ...to,
+    chosen: null,
+    reuse: null,
+    refusedListingId: null,
+    heldBy: undefined,
+    errors: without(s.errors, "code", "buildingText", "unitText"),
+    submitError: null,
+  };
+  const named = placeOfTyped(next.code);
+  // Both fields emptied point at no place: the code must not stand in for them, or its search chooses the old unit again.
+  const empty = next.buildingText.trim() === "" && next.unitText.trim() === "";
+  const kept = !empty && (numberIsCode(next) || (named && samePlace(named, placeTyped(next))));
+  return kept ? next : { ...next, code: "" };
+}
+
+/** Where the three fields start: a project, or a tower with its project, picked in the suggestions. */
+export interface PlaceAt {
+  project?: ProjectOption;
+  building?: string;
+}
+
+/**
+ * «Chỉ vị trí», or a project or a tower picked in the list (row DT-6, AC-1): the three fields open with what is known
+ * filled in. A typed text that names a unit by itself fills the tower and the number; words were only for finding.
+ */
+export function openPlace(s: DraftState, at: PlaceAt = {}): DraftState {
+  const named = at.project ? null : placeOfTyped(s.code);
+  const keeps = s.manual && !at.project && !named;
+  const open = startManual(s, named ? s.code.trim() : "");
+  if (keeps) return open;
+  return {
+    ...open,
+    project: at.project
+      ? { typed: at.project.name, pick: pickOf(at.project), exact: [] }
+      : open.project,
+    buildingText: at.building ?? named?.building ?? "",
+    unitText: named?.unit ?? "",
+    errors: without(open.errors, "buildingText", "unitText"),
+  };
+}
+
+/** The tower typed or picked in the three fields: another tower is another place, so its number starts again (AC-4). */
+export function setPlaceBuilding(s: DraftState, text: string): DraftState {
+  if (placeKey(s.buildingText) === placeKey(text)) return { ...s, buildingText: text };
+  // A whole code typed as the number belongs to no tower the person took it from: it stays.
+  return atPlace(s, { buildingText: text, unitText: numberIsCode(s) ? s.unitText : "" });
+}
+
+/** The number typed in the three fields; the unit chosen before no longer stands. */
+export const setPlaceUnit = (s: DraftState, text: string): DraftState =>
+  atPlace(s, { unitText: text });
+
+/**
+ * A unit chosen in the three fields: the same unit the search would choose by its code (AC-4), with the fields left open
+ * so each step can still be changed.
+ */
+export function choosePlaceUnit(
+  s: DraftState,
+  unit: FoundUnit,
+  keeper?: UnitKeeper | null,
+): DraftState {
+  const at = placeParts(unit);
+  return {
+    ...chooseUnit(s, unit, codeAtPlace(unit), keeper),
+    manual: true,
+    project: s.project,
+    buildingText: at.building ?? "",
+    unitText: at.unit ?? "",
+  };
 }
 
 /** Choosing a unit in the suggestions (one exact unit is chosen this way by itself): its code goes in the input. */
-export function chooseUnit(s: DraftState, unit: FoundUnit, code: string): DraftState {
+export function chooseUnit(
+  s: DraftState,
+  unit: FoundUnit,
+  code: string,
+  keeper?: UnitKeeper | null,
+): DraftState {
   const cleared = withReuse(s, false);
   const next: DraftState = {
     ...cleared,
@@ -148,15 +295,19 @@ export function chooseUnit(s: DraftState, unit: FoundUnit, code: string): DraftS
     manual: false,
     // Row DT-5: a unit that has its project takes no other one, so a project chosen before goes.
     project: unitTakesProject(unit) ? s.project : NO_PROJECT,
+    // The three fields close with their place: opened again, they start from what is typed then.
+    buildingText: "",
+    unitText: "",
     reuse: null,
     refusedListingId: null,
+    heldBy: keeper,
     errors: without(s.errors, "code", "project", "buildingText", "unitText"),
     submitError: null,
   };
   return unit.previous?.reuseByDefault ? { ...withReuse(next, true), reuse: null } : next;
 }
 
-/** «Tạo căn tay» / «Không phải — tạo căn tay»: no unit chosen, the typed code made by hand. */
+/** The three fields open and no unit chosen, with this text in the search input. */
 export function startManual(s: DraftState, code: string): DraftState {
   return {
     ...withReuse(s, false),
@@ -165,6 +316,7 @@ export function startManual(s: DraftState, code: string): DraftState {
     manual: true,
     reuse: null,
     refusedListingId: null,
+    heldBy: undefined,
     errors: without(s.errors, "code", "project"),
     submitError: null,
   };
@@ -195,6 +347,8 @@ export function setKeeper(s: DraftState, keeper: string | null): DraftState {
 
 /** Why a value cannot be sent, by its own code, so a test pins the rule and the sentence apart. */
 export type DraftProblem =
+  | "project-missing"
+  | "unit-missing"
   | "code-empty"
   | "code-too-long"
   | "building-too-long"
@@ -218,6 +372,25 @@ export interface DraftTyped {
 
 export type DraftCheck =
   { ok: true; value: DraftTyped } | { ok: false; problems: readonly DraftProblemAt[] };
+
+/**
+ * What the three fields still lack (row DT-6, AC-5, Hỏi-2): a new unit has a project and a number; a tower is not asked
+ * for, since a unit can stand in none.
+ */
+export function checkPlace(s: DraftState): readonly DraftProblemAt[] {
+  if (!s.manual || s.chosen) return [];
+  // The tower and the number wait for the project: while they are off, only what can be filled in now is asked for.
+  if (projectOf(s) === null)
+    return [{ field: "project", problem: "project-missing", message: PLACE_COPY.projectMissing() }];
+  const problems: DraftProblemAt[] = [];
+  if (placeTyped(s).unit.trim() === "")
+    problems.push({
+      field: "unitText",
+      problem: "unit-missing",
+      message: PLACE_COPY.unitMissing(),
+    });
+  return problems;
+}
 
 const tooLong = (text: string): boolean => text.trim().length > DRAFT_TEXT_LIMIT;
 

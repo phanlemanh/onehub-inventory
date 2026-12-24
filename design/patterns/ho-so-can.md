@@ -22,6 +22,18 @@ ngoai_le:
   - tep: "src/modules/listings/ui/record-parts/keeper-change.tsx"
     khoi: RecordPanel
     ly_do: "phần con đặt trong khe của RecordPanel do listing-record.tsx dựng; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 19/12: «18d E17: cho ngoại lệ ba tệp, mở hàng riêng»"
+  - tep: "src/modules/listings/ui/record-parts/draft-place-fields.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: ba ô Dự án, Toà, Căn đặt trong khe draft-unit của RecordPanel, bản nháp «Căn mới»; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 23/12: «Cho qua bốn phần»"
+  - tep: "src/modules/listings/ui/record-parts/draft-place-line.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: dòng Vị trí đặt trong khe draft-unit của RecordPanel và trong hộp «Gắn sang căn khác»; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 23/12: «Cho qua bốn phần»"
+  - tep: "src/modules/listings/ui/record-parts/draft-suggest-list.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: danh sách gợi ý của ô «Căn» đặt trong khe draft-unit của RecordPanel, dùng chung với dòng thêm và hộp «Gắn sang căn khác»; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 23/12: «Cho qua bốn phần»"
+  - tep: "src/modules/listings/ui/record-parts/draft-open-unit.tsx"
+    khoi: RecordPanel
+    ly_do: "phần con: lối đi tiếp của căn đã có tin đặt trong khe draft-unit của RecordPanel, dùng chung với dòng thêm; thu hẹp nhan_dien là hàng riêng (#370); chủ kho 23/12: «Cho qua bốn phần»"
 nhan_viec: Đầu chủ mở một căn cạnh Bảng hàng, đọc đủ thông tin của căn và lần chào, sửa cả hồ sơ một lần, xác nhận và xem lịch sử
 ---
 

@@ -16,11 +16,13 @@ import { label } from "@/modules/company-config";
 
 import { openListingRefusal } from "../../messages";
 import type { Invalid } from "../../save-door";
-import type { FoundUnit } from "../../unit-search-types";
+import type { FoundUnit, UnitKeeper } from "../../unit-search-types";
 import { DetailsEditContext } from "../listing-details-edit";
 import { RECORD_COPY } from "../record-copy";
 
 import { DRAFT_COPY } from "./draft-copy";
+import { keeperSentence } from "../place-copy";
+import { PlaceLine } from "./draft-place-line";
 import { codeOf } from "./draft-rules";
 import { UnitCodeField, type UnitCodeFieldProps } from "./draft-unit-code";
 
@@ -86,10 +88,16 @@ export function moveResult(
  * The refusal shown under the input when the chosen unit already has ANOTHER open listing, or null. A listing on a
  * pending unit matched to the chosen catalog unit shows in the search as that unit's open listing (one place, two kinds
  * of unit), so moving it there must not count it as its own blocker: the server's move excludes the listing itself too.
+ * It says who keeps that listing when the search told (row DT-6, AC-7).
  */
-export function takenBy(chosen: FoundUnit | null, listingId: string): string | null {
+export function takenBy(
+  chosen: FoundUnit | null,
+  listingId: string,
+  keeper?: UnitKeeper | null,
+): string | null {
   if (!chosen || chosen.kind !== "unit" || !chosen.openListingId) return null;
-  return chosen.openListingId === listingId ? null : openListingRefusal(codeOf(chosen));
+  if (chosen.openListingId === listingId) return null;
+  return [openListingRefusal(codeOf(chosen)), keeperSentence(keeper)].filter(Boolean).join(" ");
 }
 
 const MOVE_INPUT_ID = "move-unit-code";
@@ -108,10 +116,11 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [chosen, setChosen] = useState<FoundUnit | null>(null);
+  const [keeper, setKeeper] = useState<UnitKeeper | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [formError, setFormError] = useState<{ message: string; refused: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const taken = takenBy(chosen, at.listingId);
+  const taken = takenBy(chosen, at.listingId, keeper);
   const unitWords = label("Unit");
   const submit = async () => {
     if (chosen?.kind !== "unit") return;
@@ -155,7 +164,7 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
       onSubmit={() => void submit()}
     >
       <MoveCodeField
-        label={RECORD_COPY.unitCode(unitWords)}
+        label={unitWords}
         code={code}
         chosen={chosen !== null}
         disabled={busy}
@@ -166,13 +175,15 @@ function MoveBody({ at, onClose }: { at: MoveTarget; onClose: () => void }) {
           setFieldError(null);
           setFormError(null);
         }}
-        onChoose={(unit, next) => {
+        onChoose={(unit, next, heldBy) => {
           setCode(next);
           setChosen(unit);
+          setKeeper(heldBy);
           setFieldError(null);
           setFormError(null);
         }}
       />
+      <PlaceLine unit={chosen} />
     </FormDialog>
   );
 }

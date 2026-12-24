@@ -196,6 +196,8 @@ describe("may-thay-man-hien", () => {
         "Listing",
         "ListingOwner",
         "ListingPhoto",
+        // Row DT-6 (them-can-theo-vi-tri): a unit made from its place waits for the catalog, and the screen says so.
+        "PendingUnit",
         "SavedView",
         "ShareLink",
         "Unit",
