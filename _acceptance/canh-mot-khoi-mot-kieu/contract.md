@@ -143,3 +143,8 @@ Không đổi quyền hay đường vào của vai nào.
   «chỉ gửi một căn» của E3 chuyển sang không hỏi: 10 ô hỏi, 25 ô đi ngay.
 - Bài cũ phải viết lại theo hành vi mới, không bỏ ca nào: xem mục «Bài cũ đổi theo» của `design.md`.
 - Số hồ sơ phải đo lại chưa biết: lấy từ lưới trước gộp khi có lượt máy. Ước cũ trong lộ trình là khoảng 6.
+- Thứ tự với hàng khác (giám sát xếp 24/12): 3i vào bản chính, rồi NQ-B dựng, rồi phần màn của ZL-4 (PR 431), vì ZL-4 cũng sửa
+  `src/modules/contacts/ui/owner-part.tsx` để đặt khối Zalo và ô lời chào.
+- Hai ô gõ mới sẽ vào sau: ô viết của Hộp thư (ZL-2) và ô lời chào (ZL-4). Phép quét AC-5 sẽ đỏ ở hai ô ấy cho tới khi chúng nối
+  phép hỏi hay khai lý do. Hàng này không miễn trước cho chúng.
+- Đường nền đo sau khi duyệt phạm vi, trước khi viết mã.
