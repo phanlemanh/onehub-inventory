@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: ee92fd0a5bc7a08c73e7adab59f610fa590a80a4
+verified_commit: dd0cd1df6452d9539624b3b4d911a24c4be32397
 human_signoff:
 ---
 
@@ -15,7 +15,7 @@ human_signoff:
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
 
-còn 4 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
+còn 1 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -31,81 +31,81 @@ còn 4 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ## Evidence
 
 - eval: E1
-  run_id: minted-can-moi-nap-tu-khop-E1-r2
+  run_id: minted-can-moi-nap-tu-khop-E1-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E2
-  run_id: minted-can-moi-nap-tu-khop-E2-r2
+  run_id: minted-can-moi-nap-tu-khop-E2-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E3
-  run_id: minted-can-moi-nap-tu-khop-E3-r2
+  run_id: minted-can-moi-nap-tu-khop-E3-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E4
-  run_id: minted-can-moi-nap-tu-khop-E4-r2
+  run_id: minted-can-moi-nap-tu-khop-E4-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E5
-  run_id: minted-can-moi-nap-tu-khop-E5-r2
+  run_id: minted-can-moi-nap-tu-khop-E5-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E6
-  run_id: minted-can-moi-nap-tu-khop-E6-r2
+  run_id: minted-can-moi-nap-tu-khop-E6-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E7
-  run_id: minted-can-moi-nap-tu-khop-E7-r2
+  run_id: minted-can-moi-nap-tu-khop-E7-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
 
 - eval: E8
-  run_id: minted-can-moi-nap-tu-khop-E8-r2
+  run_id: minted-can-moi-nap-tu-khop-E8-r3
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/can-moi-nap-tu-khop/rang/chay.sh
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
   output: |
     may-phu-xuat-xu: Mini M6-01 phu-2
     __EXIT=0
@@ -113,19 +113,19 @@ còn 4 mục trong hợp đồng chưa định đoạt — người quyết ở 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-can-moi-nap-tu-khop-SUITE-make_check-r2
+  run_id: minted-can-moi-nap-tu-khop-SUITE-make_check-r3
   exit_code: 0
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
 
 - cmd: npm run build
-  run_id: minted-can-moi-nap-tu-khop-SUITE-build-r2
+  run_id: minted-can-moi-nap-tu-khop-SUITE-build-r3
   exit_code: 0
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-can-moi-nap-tu-khop-SUITE-DATABASE_URL_make_e2e-r2
+  run_id: minted-can-moi-nap-tu-khop-SUITE-DATABASE_URL_make_e2e-r3
   exit_code: 0
-  verified_at: 2026-12-23T23:36:42Z
+  verified_at: 2026-12-24T01:16:19Z
 
 ## Known limits
 
@@ -154,4 +154,6 @@ none — không eval nào chạy nhiều lần và không eval nào dao động.
 
 Round 1: E1–E8 và ba lệnh suite đều qua trên Mini M6; verdict PENDING-JUDGMENT. Rà soát mã nêu một điểm trong hợp đồng (AC-3, thứ tự khớp giữa hai cách viết trong một tệp) và chín mục ngoài hợp đồng. Sau vòng này đã sửa thứ tự khớp và siết phép đo E3, E4, E5, E8 (decisions.jsonl d-21 đến d-25); hai ngả được để ngoài (d-26, d-27).
 
-Round 2: E1–E8 và ba lệnh suite đều qua trên Mini M6-01; verdict PENDING-JUDGMENT vì rà soát mã còn bốn mục trong hợp đồng, cùng về AC-3: vẫn có ngả khiến dòng đứng sau trong tệp được khớp trước, và E3 không đo tới các ngả ấy. Xem review-findings.md trước khi ký. Chín mục ngoài hợp đồng mang sang từ vòng 1, không chấm lại; một số đã được chạm tới bởi các sửa đổi sau vòng 1 nên người duyệt đối chiếu trước khi quyết. Trần là ba vòng chấm.
+Round 2: E1–E8 và ba lệnh suite đều qua trên Mini M6-01; verdict PENDING-JUDGMENT vì rà soát mã còn bốn mục trong hợp đồng, cùng về AC-3 (thứ tự khớp được hứa rộng hơn điều mã làm, và E3 không đo tới). Sau vòng này câu luật trong ontology, wiki và chú thích được nói hẹp lại và E3 được thêm ca (d-28 đến d-34).
+
+Round 3: E1–E8 và ba lệnh suite đều qua trên Mini M6-01; verdict PENDING-JUDGMENT vì rà soát mã còn một mục trong hợp đồng (AC-3, mức vừa): khớp căn vừa tạo ở một lượt có thể làm lượt sau bỏ dòng mà bước xem trước đã hứa tạo, lần nạp vẫn báo xong. Người rà soát ghi là đã dựng lại được qua cửa thật; E3 không đo tới ngả này. Đọc review-findings.md trước khi ký. Có thêm một mục ngoài hợp đồng mới; chín mục mang sang từ vòng 1 không chấm lại. Đây là vòng thứ ba, đã tới trần: chuyển người quyết.
