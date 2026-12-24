@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
 import type pg from "pg";
 
+import { pageReady } from "../e2e/sua-trang";
 import { signInWithCode } from "./dang-nhap-vai";
 import { makeWorld, until } from "./zalo-san";
 
@@ -149,11 +150,25 @@ export async function makeInbox(owner: pg.Client, product: string) {
         [listing, to.id, to.name],
       ),
     /** The contact has this number from now on, and no other. */
-    renumber: (contactId: string, phone: string) =>
-      owner.query(
-        "update contacts set phones = $2, phone_key = $2, updated_by = $3, version = version + 1 where id = $1",
-        [contactId, phone, admin.id],
-      ),
+    renumber: async (contactId: string, phone: string) => {
+      const lead = w.people.TeamLead;
+      // In the team lead's session: the one role that changes any contact of the company.
+      await owner.query("begin");
+      try {
+        await owner.query(
+          "select set_config('app.user_id', $1, true), set_config('app.company_id', $2, true)",
+          [lead.id, w.companyId],
+        );
+        await owner.query(
+          "update contacts set phones = $2, phone_key = $2, updated_by = $3, version = version + 1 where id = $1",
+          [contactId, phone, lead.id],
+        );
+        await owner.query("commit");
+      } catch (error) {
+        await owner.query("rollback");
+        throw error;
+      }
+    },
     disown: (listing: string, contactId: string) =>
       owner.query(
         `update listing_owners set removed_at = now(), removed_by = $3
@@ -247,8 +262,8 @@ export const unitsOf = (page: Page) =>
 
 /** The screen has read its first answers. */
 export async function inboxReady(page: Page): Promise<void> {
+  await pageReady(page);
   await expect(page.locator('[data-slot="fill-frame"]')).toBeVisible();
-  await expect(page.locator("html[data-hydrated]")).toBeAttached();
   await expect(page.locator('[data-slot="pane-waiting"]')).toHaveCount(0);
 }
 export async function openInbox(page: Page, of?: { contactId: string }): Promise<void> {

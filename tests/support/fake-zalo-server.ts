@@ -64,7 +64,8 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
 
   function answerTo(call: FakeCall): object {
     if (call.kind === "send-text") return { ref: `sent-${calls.length}` };
-    if (call.kind === "find-user") return people.find((p) => p.phone === call.phone) ?? {};
+    // The person added last holds the number: a test gives it to someone else by adding them.
+    if (call.kind === "find-user") return people.findLast((p) => p.phone === call.phone) ?? {};
     return { phone: people.find((p) => p.user === call.user)?.shows };
   }
 

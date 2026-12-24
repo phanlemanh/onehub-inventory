@@ -899,16 +899,27 @@ export const SCENES = {
         );
         return at;
       };
-      /** The most calls that were at Zalo together, by what the product allowed. */
-      let most = 0;
+      /**
+       * The most calls that were at Zalo together, by when the product let each go and heard of its end. Read from the
+       * times, because a quick answer is over before a look at the states sees it. A call that waits for another's end
+       * may carry a time a moment before it: half a second is allowed.
+       */
+      const most = async () => {
+        const [all] = await w.rows<{ calls: number; most: number }>(
+          `select count(*)::int as calls, max(together)::int as most
+             from (select (select count(*) from messaging_tasks o
+                            where o.company_id = t.company_id and o.granted_at <= t.granted_at
+                              and (o.id = t.id or o.ended_at is null
+                                   or o.ended_at > t.granted_at + interval '0.5 seconds')) as together
+                     from messaging_tasks t
+                    where t.company_id = $1 and t.kind = 'send-text' and t.granted_at is not null) x`,
+          [w.companyId],
+        );
+        return all!;
+      };
       const watch = async (n: number) =>
         until(
           async () => {
-            const [now] = await w.rows<{ n: number }>(
-              "select count(*)::int as n from messaging_tasks where company_id = $1 and state = 'granted'",
-              [w.companyId],
-            );
-            most = Math.max(most, now!.n);
             const all = await deliveries(w, a);
             return all.length === n && !all.includes("sending");
           },
@@ -917,12 +928,12 @@ export const SCENES = {
         );
       await five("năm");
       await watch(5);
-      expect(most, "two tasks at once").toBe(1);
+      expect(await most(), "two tasks at once").toEqual({ calls: 5, most: 1 });
       expect(await deliveries(w, a)).toEqual(Array(5).fill("delivered"));
       w.zalo.answerNext("silence");
       await five("treo");
       await watch(10);
-      expect(most, "two tasks at once").toBe(1);
+      expect(await most(), "two tasks at once").toEqual({ calls: 10, most: 1 });
       const after = (await deliveries(w, a)).slice(5);
       expect(
         after.filter((d) => d === "unclear"),
@@ -1091,7 +1102,12 @@ export const SCENES = {
       await enter(page, w.D.email);
       await shows(page, "Sàn chưa nối Zalo", "not connected is not told");
       await shows(page, `Nhờ Quản trị sàn ${who} nối ở Cài đặt › Zalo của sàn.`, "nobody to ask");
-      await talking(page, w, a);
+      w.startService();
+      await w.connect();
+      w.zalo.message({ from: a.user, text: "Căn này còn không em" });
+      await arrived(w, a, 1);
+      await openInbox(page, a);
+      await expect(entryOf(page, "Căn này còn không em")).toBeVisible();
       const { text } = await door(page, "GET", "/inbox");
       for (const hidden of ["[Tên] Số của sàn", "own-1", "@example.test", "image"])
         expect(text, "the state tells too much").not.toContain(hidden);
@@ -1102,6 +1118,7 @@ export const SCENES = {
         await noDimmed(page);
       };
       w.zalo.refuse();
+      await w.reaches("expired", "the session never ended", SEEN_MS);
       await shows(
         page,
         `Zalo của sàn đã hết phiên. Nhờ Quản trị sàn ${who} quét lại mã ở Cài đặt › Zalo của sàn.`,
@@ -1285,8 +1302,9 @@ export const SCENES = {
       expect(await facts("S2 03.11")).toEqual(
         expect.arrayContaining(["Đang bán", "Chưa có giá", "Chưa xác nhận"]),
       );
+      // The screen itself: the search of the top bar carries the codes of the whole company to every page (row 3f).
       for (const seen of [
-        await page.content(),
+        await page.locator('[data-slot="fill-frame"]').innerHTML(),
         (await door(page, "GET", "/inbox")).text,
         (await door(page, "GET", `/inbox/${a.contactId}`)).text,
       ])
@@ -1318,7 +1336,8 @@ export const SCENES = {
         for (const code of ["SA5 12.08", "S2 03.11"]) await expect(strip).toContainText(code);
         await strip.getByRole("button", { name: /SA5 12\.08/ }).click();
         const sheet = small.getByRole("dialog", { name: "Căn của chủ nhà này" });
-        for (const fact of ["SA5 12.08", "Đang bán", "3,4 tỷ", "3 ngày trước"])
+        // An edit of the price counts as confirmed with the owner now (save-door.ts).
+        for (const fact of ["SA5 12.08", "Đang bán", "3,4 tỷ", "hôm nay"])
           await expect(sheet).toContainText(fact);
         await small.context().close();
       }
