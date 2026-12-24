@@ -1,0 +1,9 @@
+case: E18-bo-kiem-du-an
+broken: the draft saves a new unit without its project
+files: src/modules/listings/ui/record-parts/draft-rules.ts
+measured: 3d53f4c94e63db2dd60eb6fb101a442d9240bcd685543711c765e3cd800dcd3b
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-5 · make a unit from its place --project=1440 --reporter=list
+exit: 1
+pinned: saved without a project
+said: Error: saved without a project
+result: red as pinned

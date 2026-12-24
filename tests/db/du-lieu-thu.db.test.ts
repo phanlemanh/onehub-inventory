@@ -59,6 +59,8 @@ const FORCED_NOT_COMPANY: Readonly<Record<string, string>> = {
   catalog_stacks: "shared catalog, no companyId (AGENTS.md)",
   catalog_units: "shared catalog, no companyId (AGENTS.md)",
   catalog_aliases: "shared catalog, no companyId (AGENTS.md)",
+  // Row DT-11: where a catalog project came from (migration 069). No company data in it, and the API role only reads it.
+  catalog_project_sources: "shared catalog, no companyId (AGENTS.md)",
   permissions: "app.permissions, the role permission table: shared, no company_id (migration 006)",
 };
 

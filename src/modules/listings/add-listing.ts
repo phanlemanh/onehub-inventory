@@ -15,6 +15,7 @@ import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 import { resolveUnitCode, type UnitResolution } from "@/modules/catalog";
 import {
+  readCatalogProjectNames,
   readCatalogUnits,
   readCatalogUnitsByKey,
   type CatalogUnitRead,
@@ -25,6 +26,7 @@ import {
   MatchesBusyError,
   pressAgain,
   lookupInCompany,
+  readCompanyProjectNames,
   resolveProject,
   keepUnitProject,
   setUnitProject,
@@ -35,7 +37,7 @@ import {
   type ResolvedProject,
   type RunAs,
 } from "@/modules/company-config/server";
-import { label, projectNameKey } from "@/modules/company-config";
+import { label } from "@/modules/company-config";
 
 import { typedAttributesFit, typedAttributesFor } from "./add-listing-attributes";
 import {
@@ -186,7 +188,6 @@ interface LivePending {
   upi: string | null;
   subdivision_key: string | null;
   pending_subdivision_id: string | null;
-  project_name: string | null;
   building_text: string | null;
   unit_text: string | null;
 }
@@ -199,12 +200,9 @@ async function livePending(
     "id" in by ? ["p.id = $1::uuid", by.id] : ["upper(p.raw_code) = upper(btrim($1))", by.code];
   const { rows } = await c.query(
     `select p.id::text, p.raw_code, u.upi, coalesce(u.subdivision_key, p.subdivision_key) as subdivision_key,
-            p.pending_subdivision_id::text, coalesce(n.name, s.name) as project_name,
-            p.building_text, p.unit_text
+            p.pending_subdivision_id::text, p.building_text, p.unit_text
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
-       left join catalog_nodes n on n.slug = coalesce(u.subdivision_key, p.subdivision_key)
-       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
       where p.retired_at is null and ${where}`,
     [value],
   );
@@ -214,20 +212,27 @@ async function livePending(
 const hasProject = (p: LivePending) =>
   p.subdivision_key !== null || p.pending_subdivision_id !== null;
 
+/** The name of the project a unit is in, from the module that keeps it. */
+async function projectNameOf(c: DbClient, p: LivePending): Promise<string> {
+  if (p.subdivision_key !== null)
+    return (await readCatalogProjectNames(c, [p.subdivision_key])).get(p.subdivision_key) ?? "";
+  if (p.pending_subdivision_id === null) return "";
+  const own = p.pending_subdivision_id;
+  return (await readCompanyProjectNames(c, [own])).get(own) ?? "";
+}
+
 /**
- * Whether the unit is in this project already. A project the company made counts as the catalog's of the same name: the
- * catalog got it later, and the unit stays where it is until somebody assigns it (AC-7).
+ * Whether the unit is in this project already. A project the company made counts as the catalog's one it leads to, and
+ * the unit stays where it is until somebody assigns it (AC-7): the catalog got one of that name later, or the company
+ * linked the two. One whose link was taken back leads to itself, so an equal name is another project (row DT-11).
  */
 async function inProject(c: DbClient, p: LivePending, project: ResolvedProject): Promise<boolean> {
   if (!("subdivisionKey" in project))
     return p.pending_subdivision_id === project.pendingSubdivisionId;
   if (p.subdivision_key === project.subdivisionKey) return true;
   if (p.pending_subdivision_id === null) return false;
-  const { rows } = await c.query("select name from catalog_nodes where slug = $1", [
-    project.subdivisionKey,
-  ]);
-  const name = (rows[0] as { name: string } | undefined)?.name ?? "";
-  return projectNameKey(name) === projectNameKey(p.project_name ?? "");
+  const leads = await resolveProject(c, { pendingSubdivisionId: p.pending_subdivision_id });
+  return "subdivisionKey" in leads && leads.subdivisionKey === project.subdivisionKey;
 }
 
 /** A unit typed by hand: its code, and its place when the person said one. */
@@ -377,7 +382,11 @@ async function onPending(c: DbClient, id: string, project: ResolvedProject): Pro
     return {
       kind: "invalid",
       why: "project-other",
-      message: projectOtherRefusal(unit.raw_code, label("Subdivision"), unit.project_name ?? ""),
+      message: projectOtherRefusal(
+        unit.raw_code,
+        label("Subdivision"),
+        await projectNameOf(c, unit),
+      ),
     };
   await keepUnitProject(c, unit.id);
   return unit.upi

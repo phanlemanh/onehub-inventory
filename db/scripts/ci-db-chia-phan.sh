@@ -136,12 +136,12 @@ PG2="onehub-inventory-db-${DB_LANE:-local}-bai"
 PG2_PHAN=(cach-ly-bai-db bai-db-1)
 PG2_PID="" PG2_BAT=0 PG2_CONG=""
 PG2_LY_DO="$OUT/nhat-ky/postgres-2.ly-do"
-pg2_go() { docker rm -f "$PG2" >/dev/null 2>&1; }
+pg2_go() { docker rm -f -v "$PG2" >/dev/null 2>&1; }
 
 dung_pg2() { # start it and set PG2_CONG, or say why not and return 3
   local loi cong i=0
   rm -f "$PG2_LY_DO"
-  docker rm -f "$PG2" >/dev/null 2>&1
+  docker rm -f -v "$PG2" >/dev/null 2>&1
   if ! loi="$(docker run -d --name "$PG2" -e POSTGRES_PASSWORD=local-only -p 127.0.0.1::5432 postgres:16 2>&1)"; then
     echo "Postgres 2 không dựng được: $(printf '%s\n' "$loi" | tail -n 1)" | tee "$PG2_LY_DO"
     return 3

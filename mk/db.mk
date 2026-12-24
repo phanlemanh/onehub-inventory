@@ -2,7 +2,7 @@
 DB_LANE ?= main
 DB_PORT ?= 5560
 DB_NAME := onehub-inventory-db-$(DB_LANE)
-.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai nap-danh-muc
+.PHONY: db-up db-down db-login db-sample ci-db ci-db-chia-phan bai-do tin-rao-doc-lai nap-danh-muc nap-du-an-vnre
 
 db-up: ## Start this lane's Postgres (DB_LANE, DB_PORT)
 	docker run -d --rm --name $(DB_NAME) -e POSTGRES_PASSWORD=local-only -p 127.0.0.1:$(DB_PORT):5432 postgres:16
@@ -27,8 +27,13 @@ nap-danh-muc: ## Load the public catalog files of db/danh-muc/ as the owner, the
 	@test -n "$(DB)$$MIGRATE_DATABASE_URL" || { echo "cách dùng: make nap-danh-muc DB=<cơ sở dữ liệu>, hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL"; exit 1; }
 	DB=$(DB) DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/nap-danh-muc.ts db/danh-muc
 
+# Row DT-11 (decision 0091): the key VNRE_API_KEY comes from the environment, never from the command line.
+nap-du-an-vnre: ## Load VNRE's project list into the shared catalog as the owner (DB=<database>, or MIGRATE_DATABASE_URL with DATABASE_URL; NHAN_GIAM=1 accepts a much shorter list)
+	@test -n "$(DB)$$MIGRATE_DATABASE_URL" || { echo "cách dùng: make nap-du-an-vnre DB=<cơ sở dữ liệu> [NHAN_GIAM=1], hoặc MIGRATE_DATABASE_URL cùng DATABASE_URL"; exit 1; }
+	DB=$(DB) DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/nap-du-an-vnre.ts $(if $(filter 1,$(NHAN_GIAM)),--nhan-giam)
+
 db-down: ## Stop and remove this lane's Postgres
-	docker rm -f $(DB_NAME)
+	docker rm -f -v $(DB_NAME)
 
 ci-db: ## Everything CI runs on a database, in one command (row 1s): DB_PORT (default 5432), BUOC, CI_DB_CONTAINER
 	bash db/scripts/ci-db.sh $(BUOC)

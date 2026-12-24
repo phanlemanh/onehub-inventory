@@ -6,16 +6,15 @@
 import type { DbClient } from "@/modules/identity/server";
 import {
   readPlaceBuildings,
-  readPlaceProjects,
   readRowlessGroups,
   readRowlessUnits,
   readRowlessUnitsLike,
   readUnitsIn,
   readUnitsLike,
   type PlaceBuildingRow,
-  type PlaceProjectRow,
 } from "@/modules/catalog/server";
-import { fold, projectNameKey, type ProjectOption } from "@/modules/company-config";
+import { fold, type ProjectOption } from "@/modules/company-config";
+import { catalogOptions, linkOf, readOwnProjects } from "@/modules/company-config/server";
 
 import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
 import {
@@ -60,37 +59,34 @@ const refKey = (ref: ProjectRef): string =>
 const optionKey = (o: ProjectOption): string =>
   o.source === "catalog" ? refKey(o) : refKey({ pendingSubdivisionId: o.pendingSubdivisionId });
 
-/** The catalog's projects as options; two of one name each say which is which, as the project field does. */
-function catalogOptions(rows: readonly PlaceProjectRow[]): ProjectOption[] {
-  const times = new Map<string, number>();
-  for (const p of rows)
-    times.set(projectNameKey(p.name), (times.get(projectNameKey(p.name)) ?? 0) + 1);
-  return rows.map((p) => ({
-    source: "catalog",
-    subdivisionKey: p.subdivisionKey,
-    name: p.name,
-    ...(times.get(projectNameKey(p.name))! > 1 ? { hint: p.subdivisionKey } : {}),
-  }));
+/** The project a unit is in by one the company made: the catalog's it leads to, or that one itself. */
+function madeProject(
+  id: string | null,
+  own: Awaited<ReturnType<typeof readOwnProjects>>,
+): ProjectOption | null {
+  const made = id === null ? undefined : own.get(id);
+  if (id === null || made === undefined) return null;
+  return made.leadsTo ?? { source: "company", pendingSubdivisionId: id, name: made.name };
 }
 
 /**
- * Every live waiting unit of the company. A project the company made counts as the catalog's of the same name, as the add
- * door counts it: the catalog got it later, and the person looks for one project, not two.
+ * Every live waiting unit of the company. A project the company made counts as the catalog's it leads to, as the add door
+ * counts it (readOwnProjects): the person looks for one project, not two. One whose link was taken back is itself (row DT-11).
  */
-async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Promise<Waiting[]> {
+async function waitingUnits(
+  c: DbClient,
+  catalog: Awaited<ReturnType<typeof catalogOptions>>,
+): Promise<Waiting[]> {
   const { rows } = await c.query(
     `select p.id::text, p.raw_code, p.building_text, p.unit_text, p.complex_name, p.subdivision_key,
-            u.upi, s.id::text as made_id, s.name as made_name
+            u.upi, p.pending_subdivision_id::text as made_id
        from company_pending_units p
        left join catalog_units u on u.unit_key = p.unit_key
-       left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
       where p.retired_at is null
       order by p.created_at, p.id`,
   );
-  const bySlug = new Map(
-    catalog.flatMap((o) => (o.source === "catalog" ? [[o.subdivisionKey, o] as const] : [])),
-  );
-  const byName = new Map(catalog.map((o) => [projectNameKey(o.name), o]));
+  const bySlug = new Map(catalog.map((o) => [o.subdivisionKey, o]));
+  const own = await readOwnProjects(c, catalog);
   return (
     rows as {
       id: string;
@@ -101,7 +97,6 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
       subdivision_key: string | null;
       upi: string | null;
       made_id: string | null;
-      made_name: string | null;
     }[]
   ).map((r) => ({
     id: r.id,
@@ -115,13 +110,7 @@ async function waitingUnits(c: DbClient, catalog: readonly ProjectOption[]): Pro
     madeId: r.made_id,
     project: r.subdivision_key
       ? (bySlug.get(r.subdivision_key) ?? null)
-      : r.made_id && r.made_name
-        ? (byName.get(projectNameKey(r.made_name)) ?? {
-            source: "company",
-            pendingSubdivisionId: r.made_id,
-            name: r.made_name,
-          })
-        : null,
+      : madeProject(r.made_id, own),
   }));
 }
 
@@ -257,7 +246,7 @@ export async function searchPlaces(
   viewerId: string,
 ): Promise<PlaceSearch> {
   const words = wordsOf(text);
-  const catalog = catalogOptions(await readPlaceProjects(c));
+  const catalog = await catalogOptions(c);
   const waiting = await waitingUnits(c, catalog);
   const made = new Map(
     waiting.flatMap((w) =>
@@ -265,7 +254,8 @@ export async function searchPlaces(
     ),
   );
   const options = [...catalog, ...made.values()];
-  const groups = await readRowlessGroups(c);
+  const offered = new Set(options.map(optionKey));
+  const groups = (await readRowlessGroups(c)).filter((g) => offered.has(refKey(g)));
   const towers = [...towersOf(options, await readPlaceBuildings(c), waiting, groups).values()].sort(
     (a, b) =>
       Number(a.project === null) - Number(b.project === null) ||
@@ -355,13 +345,23 @@ export async function searchPlaces(
   };
 }
 
+/**
+ * The project a question is about: the catalog's when the company joined its own project to it (row DT-11), as the add door
+ * reads the same choice. The field offers such a project by the company's own name of it.
+ */
+async function throughLink(c: DbClient, ref: ProjectRef): Promise<ProjectRef> {
+  if ("subdivisionKey" in ref) return ref;
+  const key = await linkOf(c, ref.pendingSubdivisionId);
+  return key === null ? ref : { subdivisionKey: key };
+}
+
 /** One project's towers and waiting units, with the catalog's units in no row; a project nobody has gives none. */
 async function insideProject(
   c: DbClient,
   ref: ProjectRef,
 ): Promise<{ buildings: PlaceBuildingRow[]; waiting: Waiting[] }> {
   // A project the company made is asked for by its own id too, also once the catalog has one of that name.
-  const waiting = (await waitingUnits(c, catalogOptions(await readPlaceProjects(c)))).filter(
+  const waiting = (await waitingUnits(c, await catalogOptions(c))).filter(
     (w) =>
       (w.project !== null && optionKey(w.project) === refKey(ref)) ||
       ("pendingSubdivisionId" in ref && w.madeId === ref.pendingSubdivisionId),
@@ -371,8 +371,8 @@ async function insideProject(
 }
 
 /** The towers of a project, the catalog's and those only a waiting unit names, each once (AC-4). */
-export async function buildingsOfProject(c: DbClient, ref: ProjectRef): Promise<PlaceBuildings> {
-  const { buildings, waiting } = await insideProject(c, ref);
+export async function buildingsOfProject(c: DbClient, of: ProjectRef): Promise<PlaceBuildings> {
+  const { buildings, waiting } = await insideProject(c, await throughLink(c, of));
   const names = new Map<string, string>();
   for (const name of [
     ...buildings.map((b) => b.buildingName),
@@ -387,10 +387,11 @@ export async function buildingsOfProject(c: DbClient, ref: ProjectRef): Promise<
 /** The units of one tower of a project; with no tower, those of the project that stand in none (AC-4). */
 export async function unitsOfBuilding(
   c: DbClient,
-  ref: ProjectRef,
+  of: ProjectRef,
   building: string | null,
   viewerId: string,
 ): Promise<PlaceUnits> {
+  const ref = await throughLink(c, of);
   const { buildings, waiting } = await insideProject(c, ref);
   const want = placeKey(building);
   const inCatalog = await readUnitsIn(

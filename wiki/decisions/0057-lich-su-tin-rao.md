@@ -10,6 +10,7 @@ links:
     src/modules/listings/events.ts,
     src/modules/listings/record-events.ts,
     src/modules/listings/events-http.ts,
+    wiki/decisions/0100-lich-su-giu-chu-trang-thai-goc.md,
   ]
 sources:
   [
