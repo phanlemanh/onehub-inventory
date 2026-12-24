@@ -250,7 +250,7 @@ thêm câu «Số này không có Zalo, …».
 
 ## Dữ liệu và mô hình
 
-- Một thực thể mới `MessagingRelation` (của mình; RESO không có), nhãn «Quan hệ Zalo», mô-đun `messaging`: điều sàn biết gần nhất về một người Zalo trên số Zalo đang nối.
+- Một thực thể mới `MessagingRelation` (của mình; RESO không có), nhãn «Quan hệ kết bạn», mô-đun `messaging`: điều sàn biết gần nhất về một người Zalo trên số Zalo đang nối.
   Bảng `messaging_relations`, **mỗi người Zalo một dòng**, gắn với cuộc trò chuyện của ZL-2 chứ không gắn thẳng với liên hệ: quan hệ, ai tìm, lúc nào; người mời gần nhất, lúc mời, dòng việc. Lần tìm không gắn được ai
   (không thấy, hay người ấy đang thuộc liên hệ khác) thì ghi một dòng theo liên hệ, luật ở bảng dưới. Không tên, ảnh, lời chào hay mã người dùng Zalo. Một migration mới, số do giám sát cấp (đang giữ 073).
 - **Dòng theo liên hệ chỉ nói hộ khi liên hệ chưa có người Zalo nào dùng được.** Có rồi thì dòng ấy thôi tính. Nó đi theo liên hệ như sau:

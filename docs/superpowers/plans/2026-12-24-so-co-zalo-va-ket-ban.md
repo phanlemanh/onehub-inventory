@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Nothing below Task 0 starts before ZL-2, 3i (pull request 427) and DT-11 (pull request 403) are in `main`, with one exception, «Early» in the order. Nothing is ever built on the branch of ZL-2. Migration is `073_quan_he_zalo.sql`; the decision page is `0102`.
+- Nothing below Task 0 starts before ZL-2 is in `main`, with one exception, «Early» in the order. Tasks 6 and 7 also wait for NQ-B, which edits `owner-part.tsx` and makes the question before typed words are dropped. Nothing is ever built on the branch of ZL-2. Migration is `073_quan_he_zalo.sql`; the decision page is `0102`.
 - **SP-1:** `messaging_relations` has `company_id`, forced RLS, and goes through `withCompany`. **SP-3:** one press, one person: no list, no schedule, no lookup or invitation without a person, no greeting box opened for the next person. **SP-4:** the customer page imports nothing of `messaging` or `contacts`. `PRODUCT-INVARIANTS.md`, `governance/` and `.github/workflows/` are not touched.
 - **Who:** the person has `ListAgent` **and** keeps a unit of that owner, for looking, inviting and reading alike. Held by the row rules, not only by the doors. Who is in charge of the contact does not count.
 - **Values:** 100 lookups and 20 invitations a day for a company, day of Asia/Ho_Chi_Minh; greeting 1 to 150 characters (`.length` in TypeScript); an invitation holds through day 30, day 31 may ask again after a new lookup; a lookup can be tied to a saved contact for 15 minutes; name, picture and greeting live 2 minutes after the task ends.
@@ -48,14 +48,15 @@
 
 ## Order
 
-| Phase                    | Tasks                                                    | May start                                                        |
-| ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------- |
-| Early                    | 5; `greeting.ts` and `relation.ts` of 4 with their tests | when the owner approved this plan and 3i and DT-11 are in `main` |
-| Ground                   | 0                                                        | when ZL-2, 3i and DT-11 are in `main`                            |
-| Service and data         | 1, 2 → 3 → 4                                             | after 0; 1 and 2 side by side                                    |
-| Shared table parts       | 5                                                        | after 0, beside 1 to 4, when not done early                      |
-| The block and its places | 6 → 7, 8                                                 | after 4 and 5; 7 and 8 side by side                              |
-| Proof                    | 9 → 10 → 11                                              | after 7 and 8; 10 waits for the owner's five minutes             |
+| Phase                    | Tasks                                                                                          | May start                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Early                    | 2 without what it leaves to ZL-2; `row-actions.tsx` of 5; `greeting.ts` and `relation.ts` of 4 | done on 24/12, on `main` at `09a07a378` (DT-11 in it)                             |
+| Early, the grid          | `data-region.tsx` of 5                                                                         | when 3i is in `main`, since 3i edits that file                                    |
+| Ground                   | 0                                                                                              | when ZL-2 and 3i are in `main`                                                    |
+| Service and data         | 1, the rest of 2 → 3 → the rest of 4                                                           | after 0; 3 also needs the owner's word on the two openings named in decision 0102 |
+| Shared table parts       | the rest of 5                                                                                  | after 0, beside 1 to 4, when not done early                                       |
+| The block and its places | 6 → 7, 8                                                                                       | after 4 and 5, and when NQ-B is in `main`; 7 and 8 side by side                   |
+| Proof                    | 9 → 10 → 11                                                                                    | after 7 and 8; 10 waits for the owner's five minutes                              |
 
 ## Files
 
@@ -102,7 +103,7 @@ Serves E3, E5, E9. `independent: true` (service files and one test)
 
 - [ ] **Step 1: Failing tests.** `zalo-adapter.test.ts`: the library gets `("Chào anh chị\nêm 🙂", "u1")` in that order, once, unchanged; no error → `asked`; codes 225 and 222 → `friend`; 215 → `ZaloRefused` with that code; any other number → not `ZaloRefused`, the number kept for the log as ZL-2's `ZaloFault` does; no answer in `LIMITS.zaloCallMs` → rejects with something that is not `ZaloRefused`. `task-table.test.ts`: `ask-friend` calls `askFriend` once and gives `{ outcome: "done", kind: "ask-friend", now }`; refused → `not-done/refused` with the code; a number without a source, or no answer → `unclear`, and the log line of the first holds the number; killed after the call and started again → no second call.
 - [ ] **Step 2:** `npx vitest run services/zalo --coverage.enabled=false` → FAIL.
-- [ ] **Step 3: Implement.** One entry in `DO`; one method beside `sendText` in `requests()`.
+- [ ] **Step 3: Implement.** One entry in `DO`; one method beside `sendText` in `requests()`. `relation.ts` then takes `Relation` from `service-protocol.ts`, and `GREETING_CHARS` of `greeting.ts` becomes `LIMITS.greetingChars` there: written early, each had to hold its own.
 - [ ] **Step 4:** `tests/zalo-khong-gui.test.ts`: add `sendFriendRequest` to the closed list with its own rule: one call, in `askFriend` of the adapter; one caller of `askFriend`, the task table; `getMultiUsersByPhones` nowhere. Its breaks are cases of the test: called in another file, called through a name put together from strings, a second caller.
 - [ ] **Step 5:** `npx vitest run services/zalo tests/zalo-khong-gui.test.ts --coverage.enabled=false` → PASS. **Step 6: Commit** `feat(zalo): let the service send one friend invitation for a person`
 
@@ -110,16 +111,22 @@ Serves E3, E5, E9. `independent: true` (service files and one test)
 
 Serves E10. Use `/ontology-add`. `independent: true`
 
-**Files:** Create `ontology/entities/messaging-relation.yaml`, `ontology/glossary/MessagingRelation.md`, `wiki/entities/messaging-relation.md`, `wiki/decisions/0102-quan-he-zalo.md` · Modify `ontology/actions.yaml`, `ontology/labels.yaml`, `ontology/relations.yaml`, `architecture/modules.yaml`, generated files through `make gen`
+**Files:** Create `ontology/entities/MessagingRelation.yaml`, `wiki/entities/messaging-relation.md`, `wiki/decisions/0102-quan-he-zalo.md` · Modify `ontology/glossary.md`, `ontology/actions.yaml`, `ontology/labels.yaml`, `ontology/relations.yaml`, `architecture/modules.yaml`, generated files through `make gen`
 
-- [ ] **Step 1:** Entity `MessagingRelation`, label «Quan hệ Zalo», our own concept (RESO has none), owned by `messaging`, required `companyId`, one row for one Zalo person of a conversation **or** for one contact whose lookup tied to nobody. Fields as the table of Task 3. No name, picture, greeting or Zalo user id.
-- [ ] **Step 2:** One new action `sendFriendInvitation` «Kết bạn», `ListAgent`, scope `own` = keeps a unit of that owner. It is `live` from the start with the database door `function app.messaging_place_task(jsonb)`; Task 4 adds its API door. `findOwnerOnZalo` stays the only action for looking.
-- [ ] **Step 3:** Decision 0102, one page: the mark hangs on the conversation, not on the contact; what a lookup taught is written where it is read; the two functions of 0101 that change, and the one exception to «a conversation is never pulled from its holder»: the holder was removed from the brokerage. It says why no mark of a number taken off is kept, and what that costs.
-- [ ] **Step 4:** `make gen && make ontology` → green. **Step 5: Commit** `feat(ontology): name what the brokerage knows of a person on Zalo`
+- [x] **Step 1:** Entity `MessagingRelation`, label «Quan hệ kết bạn», our own concept (RESO has none), owned by `messaging`, required `companyId`, one row for one Zalo person of a conversation **or** for one contact whose lookup tied to nobody. Fields as the table of Task 3. No name, picture, greeting or Zalo user id.
+- [ ] **Step 2 (when ZL-2 is in `main`):** One new action `sendFriendInvitation` «Kết bạn», `ListAgent`, scope `own` = keeps a unit of that owner. It is `live` from the start with the database door `function app.messaging_place_task(jsonb)`; Task 4 adds its API door. `findOwnerOnZalo` stays the only action for looking. In the same commit, what Step 1 left out because ZL-2 edits the same files or names what it points at:
+  - `architecture/modules.yaml`: `messaging` owns `MessagingRelation`;
+  - `MessagingRelation.yaml`: `conversationId` becomes a `ref` to `Conversation`, `inviteTask` a `ref` to `MessagingTask`, and the block `vong_doi` is added (written and read by a lookup, never edited or removed by hand);
+  - `ontology/relations.yaml`: `Conversation` and `Contact` to `MessagingRelation`, `lifecycle: {via: MessagingRelation}`;
+  - page 0102 and the entity page link to decision 0101 and to 073.
+- [x] **Step 3:** Decision 0102, one page, «Proposed» until the owner has said yes to its two openings: the mark hangs on the conversation, not on the contact; what a lookup taught is written where it is read; the two functions of 0101 that change, and the one exception to «a conversation is never pulled from its holder»: the holder was removed from the brokerage. It says why no mark of a number taken off is kept, and what that costs.
+- [ ] **Step 4:** `make gen && make ontology` → green, after Step 1 and again after Step 2; generated files are drawn again, never merged by hand. **Step 5: Commit** `feat(ontology): name what the brokerage knows of a person on Zalo` (Step 1: `3edcd1c28`)
 
 ### Task 3: Migration 073
 
 Serves E3, E4, E5, E7, E8, E12. Use `/new-migration`. Depends on 2. `independent: false`
+
+**Before the first line:** decision 0101 says a sixth table for the service's role, or a third narrow question, opens SP-1 once more and needs the owner's word. This task needs both: `messaging_relations`, and `messaging_contact_removed`. Approving this plan did not name them. No word → this task does not start.
 
 **Files:** Create `db/migrations/073_quan_he_zalo.sql`, `tests/db/ket-ban.db.test.ts`, `tests/db/ket-ban-chuyen-cuoc.db.test.ts` · Modify `tests/db/hop-thu-world.ts` (`pass` also moves the new table's times; `invite`, `relationOf`), `tests/db/{bang-quyen,dang-nhap,xoa-du-lieu-khong-sot,zalo-cua-san}.db.test.ts` (as listed under Task 4), `db/tests/cach-ly.sql`, `db/scripts/cach-ly.sh`
 
@@ -193,6 +200,8 @@ Constraints: exactly one of `conversation_id`, `contact_id`; `account` and `resu
 ### Task 4: Reading, deciding, and the doors
 
 Serves E1 to E7, E9, E12. Depends on 1, 3. `independent: false`
+
+**Written early, in `3e0af6d00`:** `greeting.ts`, `relation.ts` and their two tests, the 26 cells included. Left here: everything that reads the database or answers a door.
 
 **Files:** Create `src/modules/messaging/{greeting,relation,relation-store,people-http}.ts` and tests beside the first, second and fourth, the five `route.ts`, `tests/db/ket-ban-api.db.test.ts` · Modify `src/modules/messaging/{tasks,server,index}.ts`, `src/modules/listings/{kept-units,server}.ts`, `ontology/actions.yaml` (the doors)
 
@@ -273,6 +282,7 @@ Serves E9, E12. `independent: true`
 
 **Interfaces — Produces:** `RecordAction` gains `mine?: boolean`, used instead of the row's own when present · `useWalkIds(ids: string[], openId: string | null, viewKey: unknown): string[]` in `data-region.tsx`, given to both panels.
 
+- [x] **Step 0: The button half,** alone and first: `RecordAction.mine` with its two tests, `df9154662`. The steps below are what is left, the «Sau» half.
 - [ ] **Step 1: Failing tests.** An action with `mine: true` on a row that is not mine shows for a role with scope `own`, and the row's other actions stay hidden. The nine cases of E12's «Sau», in one table of data: the open row leaves by itself; it leaves with another row; sorted by the changed column → on from its new place; a filter change that hides only the open row, one that hides several, a word typed into a column's filter → both off; already stepped on, then filter, order or grouping changes → off.
 - [ ] **Step 2:** `npx vitest run tests/truoc-sau.test.tsx src/components/candidate --coverage.enabled=false` → FAIL.
 - [ ] **Step 3: Implement.** `viewKey` changes with the filters, the order (field and direction) and the grouping. While it is the same and the open row is gone, the open row keeps its place: after the nearest row that stood before it and is still there.
@@ -280,7 +290,7 @@ Serves E9, E12. `independent: true`
 
 ### Task 6: The block «người Zalo»
 
-Serves E1 to E6, E9, E10, E10U. Depends on 4. `independent: false`
+Serves E1 to E6, E9, E10, E10U. Depends on 4, and on NQ-B in `main`. `independent: false`
 
 **Files:** Create `src/modules/contacts/ui/person-slots.tsx`, `src/modules/messaging/ui/person/{copy.ts,column.ts,use-people.ts,person.tsx,greeting-box.tsx,people.tsx}`, tests beside `use-people` and `person` · Modify `src/modules/contacts/ui/index.ts`, `src/modules/messaging/ui/index.ts`, `src/modules/messaging/ui/inbox/{drafts.tsx,copy.ts}`, `architecture/modules.yaml` only if `main` lacks `contacts` in what `messaging` may use
 
@@ -309,10 +319,12 @@ State of `use-people.ts`, by contact and one for the number being typed: looking
 
 **An open box keeps its person.** «Kết bạn» takes the conversation the block speaks of at that press and keeps it, by contact, until «Thôi», Esc, or an answer to «Gửi lời mời» that says the person was invited or can no longer be. Until then the box, the sentence above it, its draft and the send all use that conversation, whatever is read again: `onList`, `GET relations/[contact]`, a colleague's lookup that found another person behind the same owner. What was read waits and shows when the box closes. A box left open is still open when its owner is on screen again; none is ever opened for anybody else (SP-3).
 
+**Typed words are asked about before they go, with NQ-B's own function.** Only «Thôi» and Esc inside the box drop words. When the box no longer holds the greeting it opened with, both go through `ask(go, leave)` of `useRecordAsk`, with `dirty` read from the box's words and the sentences of `FRAME_COPY.discard`: «Ở lại» or Esc keeps the words and puts the cursor back in the box; «Bỏ thay đổi» closes it, and the next «Kết bạn» opens with the greeting again. Nothing is asked when the words are the opening ones, while sending, or once the answer says the person was invited or can no longer be. Going to another owner, to another conversation or closing the record loses nothing, since each person's words stay while the page is open (design), so those ways out ask nothing and the box does not call `useRecordLeave`. The inbox has no record panel: the same function must ask there too. When NQ-B's function in `main` cannot do that, or its check of typed fields does not count this as wired, this stops and asks the coordinator; no second question is written.
+
 **One press, one `requestId`, as ZL-2 does it.** ZL-2 repeats a call that got no answer, in a `for` of a few tries with the same body, and keeps the id of an unsettled press beside the draft (`press` in `drafts.tsx`, at `6a5dc8043`). The greeting uses that same place and that same repeating function, so there is one way in the product. The id goes when the words change or an outcome is known. Once an answer to it was lost, a later answer without a reason of the rules (401, 403, 404) is no outcome: the id stays, and the person reads that nobody knows. Only a stored invitation or a refusal with a reason ends it, because the server looks for the id before it looks for a reason. One test loses the first answer, gives each of the three, then presses again: the same id, one invitation. Leaving the screen or looking at another draft does not remove it. Taken from `main` at Task 0, whatever its names are then; when `main` does not have it, this stops and asks.
 
 - [ ] **Step 1: Failing tests,** `use-people.test.tsx`: one `requestId` for one press, used again when the call is repeated without an answer, and also when the person leaves the screen, comes back and presses again with the same words; a new one after an outcome or after the words changed (Review Focus 1); a box open for X while the list is read again and says Y for the same owner → the box, the sentence and the send stay with X, and after «Thôi» the block speaks of Y; saved while looking → tied once the task ends, no second lookup; tied as `missed` and `attached`; saved after 15 minutes → nothing tied, nothing asked; an answer for the old number never shows; 401 → `signed-out` and the asking stops (Review Focus 4); nothing asks Zalo when a person, the list or the page opens; no key in browser storage.
-- [ ] **Step 2: Failing tests,** `person.test.tsx`: every `ST-*-zalo-*` row with its exact sentence and button, no dimmed button in any but «đang gửi»; seven reasons × two verbs, and an invitation ended as `number-changed` shows the design's sentence for a changed number; the card's person is not the one invited → «Đã mời kết bạn 24/12 · [Tên], ở số khác của chủ nhà này.»; colleagues get no name or picture. The box: opens with the greeting and the cursor in it; Enter breaks the line; Esc and «Thôi» close the box, not the record, and the cursor returns to «Kết bạn»; blank and 151 characters → the sentence, cursor in the box, no call; a double press sends once; not gone → words kept, red edge; the last place of the day taken meanwhile → the locked line in place of «Gửi lời mời», words kept; two people each keep their own words, and the send carries the conversation on screen (Review Focus 2).
+- [ ] **Step 2: Failing tests,** `person.test.tsx`: every `ST-*-zalo-*` row with its exact sentence and button, no dimmed button in any but «đang gửi»; seven reasons × two verbs, and an invitation ended as `number-changed` shows the design's sentence for a changed number; the card's person is not the one invited → «Đã mời kết bạn 24/12 · [Tên], ở số khác của chủ nhà này.»; colleagues get no name or picture. The box: opens with the greeting and the cursor in it; Enter breaks the line; Esc and «Thôi» close the box, not the record, and the cursor returns to «Kết bạn»; the question, two ways («Thôi», Esc) × words untouched, changed, changed and put back, sending × in the record and in the inbox: only «changed» asks, once, with 0 calls sent, «Ở lại» keeps the words and the cursor, «Bỏ thay đổi» closes and the next opening holds the greeting; with changed words «Sau» and closing the record ask nothing, and the words are there on return; blank and 151 characters → the sentence, cursor in the box, no call; a double press sends once; not gone → words kept, red edge; the last place of the day taken meanwhile → the locked line in place of «Gửi lời mời», words kept; two people each keep their own words, and the send carries the conversation on screen (Review Focus 2).
 - [ ] **Step 3:** `npx vitest run src/modules/messaging/ui --coverage.enabled=false` → FAIL. **Step 4: Implement,** matching the prototype's layout (`Item`, `Avatar`, `InputGroup`; the picture is decoration, `alt=""`; results in a polite live region; 44 px targets on a phone through `TouchTarget`). `drafts.tsx` learns a third pane, `greeting`. The lookup sentences ZL-2 has stay in `inbox/copy.ts`; it gains «Sàn đã đổi số Zalo.» and «Zalo của sàn chưa làm được việc này.»
 - [ ] **Step 5:** PASS; `python3 tools/boundaries.py` → green: `contacts` imports nothing of `messaging`. **Step 6: Commit** `feat(messaging): one block for an owner on Zalo`
 
