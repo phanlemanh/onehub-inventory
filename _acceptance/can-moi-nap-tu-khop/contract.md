@@ -120,3 +120,5 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
 - Một lần nạp có thể còn nhớ một danh sách rỗng (`left`) khi căn chờ chỉ vì dòng của chính tệp ấy. Không căn nào khớp khác đi và không màn
   nào đọc nó.
 - Nền của vòng 4: nhánh DT-11 ở `76135b024`, đã chứa nhánh chính `9c899d126` (NT-J và NT-S) và hàng gỡ Postgres (#429).
+- Nền của vòng 5: nhánh chính `09a07a378` (đã có DT-11) và hàng `bang-hang-du-cot` ở `f5540d765`, vì hàng ấy đứng trước và sửa cùng vùng
+  `company-config`. Hàng này chỉ đẩy lên khi hàng ấy đã vào nhánh chính.
