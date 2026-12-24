@@ -608,6 +608,39 @@ export interface MessagingChannel {
   serviceSeenAt?: string;
 }
 
+export type MessagingRelationResult = "not-found" | "attached";
+
+export type MessagingRelationRelation = "friend" | "asked" | "asked-us" | "none" | "unknown";
+
+/** What the brokerage last knew of one person on Zalo from its own number: whether they are friends, who looked them up, who last invited them and when. One row for each person of a conversation, or for a contact whose lookup tied to nobody. It never holds the name, the picture or the Zalo id of the person, nor the greeting. Our own (row ZL-4, decision 0102). */
+export interface MessagingRelation {
+  id: string;
+  /** id of Company */
+  companyId: string;
+  /** The person Zalo showed. Exactly one of this and the contact is there. */
+  conversationId?: string;
+  /** The owner whose lookup tied to nobody; it speaks only while no usable conversation of the contact exists.; id of Contact */
+  contactId?: string;
+  /** A hash of the brokerage's Zalo account at that lookup; only on the row of a contact. */
+  account?: string;
+  /** Why the lookup tied to nobody: nobody was found, or the person belongs to another contact; only on the row of a contact. */
+  result?: MessagingRelationResult;
+  /** What Zalo last said. Asked: the brokerage invited them and they have not answered. Asked-us: they invited the brokerage. */
+  relation?: MessagingRelationRelation;
+  /** When Zalo last said the relation.; ISO datetime */
+  foundAt?: string;
+  /** When somebody last looked, found or not.; ISO datetime */
+  lookedAt?: string;
+  lookedBy?: string;
+  /** ISO datetime */
+  invitedAt?: string;
+  invitedBy?: string;
+  /** The task of the last invitation; how it ended is read there and never copied. */
+  inviteTask?: string;
+  /** When a later lookup showed that an invitation of unclear ending did go.; ISO datetime */
+  confirmedAt?: string;
+}
+
 export type OwnerCallOutcome = "PriceLowered" | "PriceKept" | "Deposited" | "SoldHere" | "SoldElsewhere" | "NoAnswer" | "Talked" | "OwnerPaused" | "DetailsCompleted" | "DepositFell" | "OwnerResumed" | "StillPaused" | "OwnerChangedMind" | "WantsToRelist";
 
 /** One call the list agent made to the owner of a listing, saved once from the record's call mode (row 14a): its outcome, an optional note, the person and the roles they held, and when it was saved. Written in the same transaction as the listing changes the outcome makes; «No answer» writes only the call. Not a ListingEvent: the history book is append-only and keeps no free text (decision 0057), while a call carries a note that may name the owner's position, so it lives in its own table, readable in the record's history, with the note returned only to those who may see the owner's phone. */
