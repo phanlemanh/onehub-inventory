@@ -6,7 +6,10 @@ import { readPrice } from "@/modules/listings";
 
 import type { PriceUnit } from "./file-context";
 
-/** The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md). */
+/**
+ * The error values a spreadsheet writes in a cell whose formula failed (HD3 of docs/plan/pham-vi-nap-tep-1.md): the
+ * seven every Excel has, those Excel 365 added, and Google Sheets' own «#ERROR!» (row NT-H).
+ */
 export const FORMULA_ERRORS = [
   "#REF!",
   "#N/A",
@@ -15,6 +18,18 @@ export const FORMULA_ERRORS = [
   "#NAME?",
   "#NULL!",
   "#NUM!",
+  "#SPILL!",
+  "#CALC!",
+  "#FIELD!",
+  "#BLOCKED!",
+  "#CONNECT!",
+  "#UNKNOWN!",
+  "#BUSY!",
+  "#PYTHON!",
+  "#GETTING_DATA",
+  "#EXTERNAL!",
+  "#TIMEOUT!",
+  "#ERROR!",
 ] as const;
 
 /**

@@ -53,7 +53,7 @@ describe("columnLetter", () => {
 
 describe("E1 (1)–(7): each spreadsheet error is one group with its count and its own meaning", () => {
   it.each(FORMULA_ERRORS.map((e, i) => [e, i + 1] as const))("%s, %i cells", async (error, n) => {
-    const rows = [HEAD, ...Array.from({ length: 12 }, (_, i) => unit(i + 1))];
+    const rows = [HEAD, ...Array.from({ length: 24 }, (_, i) => unit(i + 1))];
     // n cells of this error in column D, spread over rows inside and past the ten of the preview.
     for (let k = 0; k < n; k += 1) rows[1 + k]![3] = error;
     const book = await one(rows);
