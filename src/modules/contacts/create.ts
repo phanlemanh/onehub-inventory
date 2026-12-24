@@ -27,9 +27,10 @@ export async function createContact(
     if ((rows[0] as { id: string | null } | undefined)?.id) return { taken: true };
   }
   const id = randomUUID();
-  // Two people may save one number at once: the second insert waits for the first, then writes nothing. A unique
-  // violation would break the caller's transaction instead. No conflict target is named: naming one asks for the right
-  // to read the number, which this role does not have.
+  // Two people may save the same first number at once: the second insert waits for the first, then writes nothing. A
+  // unique violation would break the caller's transaction instead. Only the first number is held by a key; two people
+  // who share a later one at the same moment both get a contact, as through the door of Contacts. No conflict target is
+  // named: naming one asks for the right to read the number, which this role does not have.
   const { rowCount } = await client.query(
     `insert into contacts (id, company_id, full_name, contact_types, phones, phone_key, created_by, owner_member,
                            email, lead_source, notes)
