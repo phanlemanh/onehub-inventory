@@ -252,6 +252,11 @@ async function office(suffix: string) {
         own,
       ),
     ));
+  /** «Khớp với danh mục»: the button keeps nothing free for an import half way. */
+  const match = async () =>
+    void (await sound(
+      await layer.match(await post("company-layer/pending-units/match", {}, "CA")),
+    ));
   /** Takes every open listing off the market, as the owner: only what a unit offers matters here, not how it closed. */
   const closeAll = async () => {
     await sql("update listing_units set open = false where open");
@@ -301,6 +306,7 @@ async function office(suffix: string) {
     undo,
     assign,
     link,
+    match,
     closeAll,
     remove,
     waitingId,
@@ -385,24 +391,51 @@ describe("(2) two rows of the file become one unit", () => {
     await o.toldOnce(run, answers);
   });
 
-  it("the unit taken still waits, or waits matched to the catalog: the row is named all the same", async () => {
+  it("the unit taken still waits: the row is named all the same", async () => {
     const o = await begin("c2c");
-    // Both codes are the company's own words of one waiting unit: the second is folded into the first after the opening.
     const run = await o.start(sheet(["CHO-1", ...fill(BATCH_ROWS - 1), "CHO-2"]));
     const first = await o.sent(run, 0);
-    const id = await o.waitingId("CHO-1");
-    // No door gives a waiting unit another code; as the owner, for the reading of a listing on an unmatched unit.
-    await o.sql("update company_pending_units set raw_code = 'CHO-2' where id::text = $1", [id]);
+    // A guard only: no door gives a waiting unit another code, so the owner writes it. It is the one way to a listing
+    // of this file on a unit the catalog does not have.
+    await o.sql("update company_pending_units set raw_code = 'CHO-2' where id::text = $1", [
+      await o.waitingId("CHO-1"),
+    ]);
     const answers = [first, await o.sent(run, 1)];
     expect(leftOf(answers)).toEqual([{ row: BATCH_ROWS, why: "same-file", takenBy: 0 }]);
     await o.toldOnce(run, answers);
+  });
 
-    const { unitKey } = await o.unit(SONG, ["GOC-9"]);
-    await o.sql("update company_pending_units set unit_key = $2 where id::text = $1", [
-      id,
-      unitKey,
+  it("the unit taken was waiting and is matched by the button between two batches", async () => {
+    const o = await begin("c2f");
+    await o.unit(SONG, ["LK09-01", "GOC-1"], "Townhouse");
+    await o.rest(await o.start(sheet(["LK09-01"], IN_SONG)));
+    await o.closeAll();
+    const run = await o.start(sheet(["GOC-1", ...fill(BATCH_ROWS - 1), "LK09-01"], IN_SONG));
+    expect(run.promised).toHaveLength(BATCH_ROWS + 1);
+    const first = await o.sent(run, 0);
+    await o.match();
+    const answers = [first, await o.sent(run, 1)];
+    expect(leftOf(answers)).toEqual([{ row: BATCH_ROWS, why: "same-file", takenBy: 0 }]);
+    await o.toldOnce(run, answers);
+  });
+
+  it("the unit taken is the catalog's own: its listing stands on the unit, not on a waiting one", async () => {
+    const o = await begin("c2g");
+    const { unitKey } = await o.unit(SONG, ["SA1-01.01"]);
+    const run = await o.start(sheet(["SA1-01.01", ...fill(BATCH_ROWS - 1), "CUA-SAN-1"]));
+    const first = await o.sent(run, 0);
+    const on = await o.sql("select 1 from listing_units where listing_id::text = $1 and open", [
+      listingIdOf(run.id, 0),
     ]);
-    expect((await o.sent(run, 1)).answer.leftOut).toEqual(leftOf(answers));
+    expect(on, "the first row's listing does not stand on the catalog unit").toHaveLength(1);
+    // The company's own word for that unit, as an import that remembers a code writes it.
+    await o.sql(
+      "insert into company_catalog_aliases (company_id, unit_key, kind, value) values ($1, $2, 'ma', 'CUA-SAN-1')",
+      [o.w.A, unitKey],
+    );
+    const answers = [first, await o.sent(run, 1)];
+    expect(leftOf(answers)).toEqual([{ row: BATCH_ROWS, why: "same-file", takenBy: 0 }]);
+    await o.toldOnce(run, answers);
   });
 
   /** A file whose first row is withdrawn: its listing stands on the house and is not on offer. */
@@ -606,6 +639,19 @@ describe("(5) a batch sent again", () => {
     await o.toldOnce(run, again);
   });
 
+  it("the import whose listing was in the way is undone: the row is no longer said to be on offer", async () => {
+    const o = await begin("c5d");
+    await o.unit(SONG, [CODE]);
+    const run = await o.start(sheet([CODE, ...fill(2)]));
+    const other = await o.start(sheet([CODE]), "X");
+    expect((await o.send(other, 0, { who: "X" })).status).toBe(200);
+    expect((await o.sent(run, 0)).answer.leftOut).toEqual([{ row: 0, why: "listed" }]);
+    await o.undo(other.id, "X");
+    const again = await o.sent(run, 0);
+    expect(again.answer.leftOut).toEqual([{ row: 0, why: "unknown" }]);
+    await o.toldOnce(run, [again]);
+  });
+
   it("the listing of the first row is gone and somebody else has the unit: already on offer", async () => {
     const o = await begin("c5c");
     const { run } = await twoBatches(o);
@@ -699,7 +745,10 @@ describe("(6) what is written does not change", () => {
     const isFrame = (text: string) => /^(savepoint|rollback|release)\b/i.test(text);
     const start = full.said.findIndex((text) => /^savepoint left_out/i.test(text));
     expect(start, "the reading opens no savepoint before its first statement").toBeGreaterThan(0);
-    const reads = full.said.slice(start).filter((text) => !isFrame(text) && !/^commit/i.test(text));
+    const inside = full.said.slice(start).filter((text) => !/^commit/i.test(text));
+    // A reading before the savepoint would take the batch with it when it breaks, and no case below would break it.
+    expect(inside.length, "a statement of the list stands outside its savepoint").toBe(added);
+    const reads = inside.filter((text) => !isFrame(text));
 
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (let n = 0; n < reads.length; n += 1) {
@@ -709,7 +758,7 @@ describe("(6) what is written does not change", () => {
       const run = await o.start(sheet([taken, ...fill(2, `T${n}X`)]));
       await o.offer(taken);
       const real = pg.Client.prototype.query;
-      let inside = false;
+      let isInside = false;
       let seen = -1;
       const spy = vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
         this: pg.Client,
@@ -717,8 +766,8 @@ describe("(6) what is written does not change", () => {
       ) {
         const first = args[0] as string | { text: string };
         const text = (typeof first === "string" ? first : first.text).trim();
-        const isRead = inside && !isFrame(text) && !/^commit/i.test(text);
-        if (/^savepoint left_out/i.test(text)) inside = true;
+        const isRead = isInside && !isFrame(text) && !/^commit/i.test(text);
+        if (/^savepoint left_out/i.test(text)) isInside = true;
         if (isRead) seen += 1;
         // A statement Postgres itself refuses: the transaction is then broken for real, as a throw here would not do.
         return (real as (...a: unknown[]) => unknown).apply(
@@ -745,20 +794,40 @@ describe("(7) what the list costs", () => {
     const added = full.said.length - bare.said.length;
     return { added: full.said.slice(at, at + added), left: full.out.answer.leftOut ?? [] };
   };
+  /**
+   * The statements the list adds to the batch as it is written: the same scene in two companies, one screen sends its
+   * promised rows and the other sends none. The answer to a batch sent again takes another way out of writeBatch.
+   */
+  const firstCostOf = async (
+    tag: string,
+    scene: (o: Office) => Promise<Awaited<ReturnType<Office["start"]>>>,
+  ) => {
+    const told = await begin(`${tag}_a`);
+    const bare = await begin(`${tag}_b`);
+    const [with_, without] = [await scene(told), await scene(bare)];
+    const full = await statementsOf(() => told.sent(with_, 0));
+    const none = await statementsOf(() => bare.send(without, 0, { promised: "none" }));
+    expect(none.out.status, none.out.text).toBe(200);
+    return full.said.length - none.said.length;
+  };
   const frames = (said: readonly string[]) =>
     said.filter((text) => /^(savepoint|rollback to savepoint) left_out/i.test(text)).length;
 
   it("no promised row left out, 196 rows known to be on offer: one reading and two savepoint commands", async () => {
     const o = await begin("c7a");
-    const codes = fill(196);
-    await o.rest(await o.start(sheet(codes)));
-    const run = await o.start(sheet([...codes, ...fill(4, "YY")]));
+    const scene = async (at: Office) => {
+      const codes = fill(196);
+      await at.rest(await at.start(sheet(codes)));
+      return at.start(sheet([...codes, ...fill(4, "YY")]));
+    };
+    const run = await scene(o);
     expect(run.promised).toEqual([196, 197, 198, 199]);
     await o.rest(run);
     const { added, left } = await costOf(o, run);
     console.info(`[bi-bo] 0 left out: ${added.length} statements\n${added.join("\n")}`);
     expect(left).toEqual([]);
     expect([added.length, frames(added)]).toEqual([3, 2]);
+    expect(await firstCostOf("c7f", scene), "statements added as the batch is written").toBe(3);
   });
 
   it.each([2, 150])(
@@ -766,10 +835,14 @@ describe("(7) what the list costs", () => {
     async (n) => {
       const o = await begin(`c7_${n}`);
       const codes = fill(BATCH_ROWS);
-      for (const code of codes.slice(0, n)) await o.unit(SONG, [code]);
-      const run = await o.start(sheet(codes));
-      const taken = await o.start(sheet(codes.slice(0, n)), "X");
-      expect((await o.send(taken, 0, { who: "X" })).status).toBe(200);
+      const scene = async (at: Office) => {
+        for (const code of codes.slice(0, n)) await at.unit(SONG, [code]);
+        const opened = await at.start(sheet(codes));
+        const taken = await at.start(sheet(codes.slice(0, n)), "X");
+        expect((await at.send(taken, 0, { who: "X" })).status).toBe(200);
+        return opened;
+      };
+      const run = await scene(o);
       const answers = await o.rest(run);
       expect(leftOf(answers)).toEqual(
         Array.from({ length: n }, (_, row) => ({ row, why: "listed" })),
@@ -792,6 +865,11 @@ describe("(7) what the list costs", () => {
       // The words of AC-8: one marking of those rows, then at most three readings and two savepoint commands.
       expect(frames(added), "savepoint commands").toBe(2);
       expect(added.length - 2 - marking.out, "readings beside the marking").toBeLessThanOrEqual(3);
+      const first = await firstCostOf(`c7_${n}`, scene);
+      console.info(`[bi-bo] ${n} left out, as the batch is written: ${first} statements`);
+      expect(first - marking.out, "statements added as the batch is written").toBeLessThanOrEqual(
+        5,
+      );
     },
     240_000,
   );
@@ -808,23 +886,19 @@ describe("(8) the company's own project joined to the catalog between two batche
       )
     )[0]!.id;
     const project = { choice: { pendingSubdivisionId: own }, name };
-    await o.rest(await o.start(sheet(["LK09-01"], { project })));
-    await o.closeAll();
-    await o.unit(SONG, ["LK09-01"], "Townhouse");
     const mine = by === "the first row's";
+    // Both codes wait in the company's own project, then the catalog gets the house. The older one takes it as the
+    // project is joined, and the other waits until its row is read again.
+    await o.rest(await o.start(sheet(mine ? ["GOC-1", "LK09-01"] : ["LK09-01"], { project })));
+    await o.closeAll();
+    await o.unit(SONG, mine ? ["LK09-01", "GOC-1"] : ["LK09-01"], "Townhouse");
     const run = await o.start(
       sheet([mine ? "GOC-1" : "ZZ9-01.01", ...fill(BATCH_ROWS - 1), "LK09-01"], { project }),
     );
     expect(run.promised).toHaveLength(BATCH_ROWS + 1);
     const first = await o.sent(run, 0);
     await o.link(own, SONG);
-    if (mine)
-      // The first row's waiting unit is the same house, by a match the owner writes: which way it came does not matter.
-      await o.sql(
-        `update company_pending_units set unit_key = (select unit_key from company_pending_units
-           where raw_code = 'LK09-01' and retired_at is null) where raw_code = 'GOC-1'`,
-      );
-    else await o.offer("LK09-01", "X", SONG);
+    if (!mine) await o.offer("LK09-01", "X", SONG);
     const answers = [first, await o.sent(run, 1)];
     expect(leftOf(answers)).toEqual([
       mine ? { row: BATCH_ROWS, why: "same-file", takenBy: 0 } : { row: BATCH_ROWS, why: "listed" },

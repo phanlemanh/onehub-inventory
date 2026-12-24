@@ -186,7 +186,7 @@ async function importFile(list: readonly string[]) {
   await waitFor(() => expect(screen.getByRole("button", { name: next })).toBeTruthy());
   for (let i = 0; i < 3; i += 1)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: next })));
-  const create = list.filter((c) => !c.startsWith("CO")).length;
+  const create = list.filter((c) => c !== "" && !c.startsWith("CO")).length;
   await act(async () => fireEvent.click(screen.getByRole("button", { name: C.apply(create, 0) })));
 }
 const finished = (n: number) =>
@@ -203,6 +203,14 @@ describe("(1) the finish screen says each row, its code and its reason", () => {
     expect(list().textContent).toContain(
       "Số dòng đếm từ dòng ngay dưới tiêu đề, không tính dòng trống. Các dòng này không đổi tin nào đang có.",
     );
+  });
+
+  it("an empty row of the file is not counted: the number is that of the rows with something in them", async () => {
+    server(() => wrote(4, [{ row: 3, why: "listed" }]));
+    const [a, b, ...others] = codes(5);
+    await importFile([a!, "", b!, "", ...others]);
+    await finished(4);
+    says(lines()[0]!, 4, "A-4", LISTED);
   });
 
   it("the count and the opening sentence are read out together, the rows are not", async () => {
