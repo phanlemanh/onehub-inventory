@@ -61,7 +61,7 @@ evals:
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/nap-tep-giu-kin-chu-nha/rang/chay.sh E8
-    paths: ["src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha-man.test.tsx", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
+    paths: ["src/components/**", "src/modules/identity/**", "src/modules/imports/**", "src/modules/company-config/**", "tests/nap-tep-giu-kin-chu-nha-man.test.tsx", "_acceptance/nap-tep-giu-kin-chu-nha/rang/**"]
     expected: "exit 0. Vẽ trong jsdom. Bước Ghép cột: cột do máy tự bỏ nằm ở dòng gập cột hồ sơ chủ nhà, số đếm tăng một, không có dòng vàng; cột mà mẫu cũ còn nhớ có một dòng vàng với đúng một nút bỏ cột. Hộp dán: cột ấy có tên trong phần cột bị bỏ, và dòng không bị chặn. Chiều đỏ: cột «Ngân hàng» không nằm ở dòng gập ấy; kế hoạch dán của bản trước sửa làm mọi dòng bị chặn."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E9
