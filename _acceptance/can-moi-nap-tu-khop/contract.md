@@ -102,8 +102,11 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
   bị bỏ cùng lý do. Mất một dòng cho mỗi căn được gán: một lần bấm gán hai căn như vậy thì mất hai dòng, E3 ghim đúng hai. Câu chủ kho đã
   nhận chỉ nói một căn; phần rộng hơn này chủ kho chưa được hỏi, trình ở thẻ sau vòng 5.
+  Cảnh này do chính hàng này gây ra khi mã đầu là mã mới: nhánh chính ghi đủ, vì ở đó căn của tệp chưa khớp giữa chừng
+  (`evidence/mat-dong-lo-sau.md`, bảng năm cửa).
 - Giới hạn của AC-3 ngoài cảnh trên, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 55 và 60): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
-  200 dòng ghi một nhà bằng hai mã ở hai lô thì dòng ở lô sau không có tin, khi giữa hai lô có người làm một trong hai việc:
+  200 dòng thì dòng ở lô sau có thể không có tin, khi sàn có hai mã cho nhà ấy (mã kia ở lô trước của tệp, hay từ một tệp nạp trước) và
+  giữa hai lô có người làm một trong hai việc:
   - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;
   - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
     nối dự án, bấm khớp, nạp danh mục.
