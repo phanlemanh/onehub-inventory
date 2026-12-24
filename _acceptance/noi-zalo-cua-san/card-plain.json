@@ -1,0 +1,229 @@
+{
+ "feature_plain": "Quản trị sàn nối số Zalo của sàn vào sản phẩm bằng cách quét mã, thấy kết nối còn sống hay đã mất, và ngắt được. Chưa có hộp thư: đọc và trả lời tin là các hàng sau.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho Quản trị sàn bấm «Nối Zalo», quét mã bằng điện thoại, rồi thấy «Đã nối» kèm tên trên Zalo, người nối và giờ nối."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ ghi giờ của tin mới nhất tới số này trong vòng một phút, không giữ nội dung hay người gửi."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ tự nối lại sau khi máy đặt dịch vụ tắt hay rớt mạng, không phải quét lại; trong lúc mất thì màn ghi mất từ mấy giờ."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ báo cho Quản trị sàn trong 90 giây khi Zalo kết thúc phiên, kèm lý do và lối quét lại. Mất kết nối quá 10 phút cũng báo."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho ngắt sau một lần hỏi lại, và không tự nối lại sau khi đã ngắt."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chỉ cho Quản trị sàn của chính sàn ấy thấy và dùng; ba vai kia và sàn khác không thấy gì."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có một phép kiểm chặn mọi dòng mã gửi tin qua Zalo."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ thử với một số Zalo thật của chủ kho trước khi trình kết quả."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG đổi gì khi lần quét không thành: mã hết hạn, bị từ chối, đóng hộp giữa chừng hay dịch vụ chưa chạy đều có câu nói rõ và nút thử lại."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG để lộ chìa đăng nhập Zalo: nó được mã hoá trên máy đặt dịch vụ, không nằm trong cơ sở dữ liệu hay nhật ký."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa đọc, lưu hay gửi tin."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Mỗi sàn một số Zalo; chưa có Zalo OA hay Zalo riêng của từng người."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa báo qua thư điện tử hay điện thoại; chỉ báo trong sản phẩm."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa ghi việc nối và ngắt vào Nhật ký quản trị; màn chỉ cho biết người nối và người ngắt gần nhất, nên không tra được các lần trước đó."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa bật cho bản thật; hàng này chỉ tới bản thử."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Ngắt ở sản phẩm không gỡ thiết bị khỏi danh sách trong Zalo; hộp «Ngắt» chỉ cách gỡ trên điện thoại."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Không chặn quét nhầm số; hộp hiện tên vừa quét để người thấy trước khi bấm Đăng nhập."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ sáu trạng thái của một kết nối, mỗi trạng thái có tiêu chí."
+  },
+  {
+   "i": 1,
+   "p": "Đủ tám chuyện có thể xảy ra với một mã quét."
+  },
+  {
+   "i": 2,
+   "p": "Đủ bảy lý do kết nối bị đóng."
+  },
+  {
+   "i": 3,
+   "p": "Đủ sáu chỗ dữ liệu có thể lộ."
+  },
+  {
+   "i": 4,
+   "p": "Đủ bốn vai, ở màn, ở cửa dữ liệu và ở cơ sở dữ liệu, thêm sàn khác."
+  },
+  {
+   "i": 5,
+   "p": "Tin của người được ghi giờ, tin của nhóm bị bỏ qua."
+  },
+  {
+   "i": 6,
+   "p": "Quét lại bằng số cũ và bằng số khác."
+  },
+  {
+   "i": 7,
+   "p": "Bốn ca sản phẩm và dịch vụ lệch nhau, như báo cáo tới muộn sau khi ngắt."
+  },
+  {
+   "i": 8,
+   "p": "Bốn cỡ màn, mọi trạng thái, sáng và tối."
+  },
+  {
+   "i": 9,
+   "p": "Phần lớn đo bằng Zalo giả; lần thử thật đối chứng bốn chuyện chính. Các chuyện khác của Zalo thật chưa được kiểm chứng."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Hàng ký xong vẫn chưa chứng minh chạy trên bản thử; đã thêm một lần quét trên bản thử sau khi gộp, chưa có thì chưa kết luận thành công."
+  },
+  {
+   "i": 1,
+   "p": "Lần thử thật kết luận quá những gì nó ghi lại; nay đọc cả chữ hiện trên màn."
+  },
+  {
+   "i": 2,
+   "p": "Kênh vừa ngắt có thể tự hiện lại «Đã nối», hoặc vẫn nghe tin ngầm; đã thêm luật chặn cả hai."
+  },
+  {
+   "i": 3,
+   "p": "Khởi động lại nhanh có thể không nối lại được; đã sửa và thêm ca đo."
+  },
+  {
+   "i": 4,
+   "p": "Vài tình huống chồng nhau chưa nói kết quả; đã có bảng đủ."
+  },
+  {
+   "i": 5,
+   "p": "Hai người cùng mở một mã, một người đóng thì người kia hỏng; đã sửa."
+  },
+  {
+   "i": 6,
+   "p": "Ảnh mã có thể còn sót khi dịch vụ chết; đã thêm phép đo."
+  },
+  {
+   "i": 7,
+   "p": "Khoá giữa hai bên chưa được kiểm; đã thêm."
+  },
+  {
+   "i": 8,
+   "p": "Lần quét đã bỏ có thể đè mất kết nối đang tốt; đã sửa."
+  },
+  {
+   "i": 9,
+   "p": "Quét nhầm số cá nhân mà không ai biết; hộp nay hiện tên vừa quét."
+  },
+  {
+   "i": 10,
+   "p": "Giới hạn khi mở Zalo trên máy tính là việc của chủ kho; đã thành Hỏi-5."
+  },
+  {
+   "i": 11,
+   "p": "Mất kết nối lâu mà không ai được báo; nay báo sau 10 phút."
+  },
+  {
+   "i": 12,
+   "p": "Tiêu chí viết theo lối khuyên; đã ghi chỗ phải sửa nếu chọn lối khác."
+  },
+  {
+   "i": 13,
+   "p": "Sửa luật quá muộn thì dừng ở cổng cuối; nay khuyên sửa cùng lúc duyệt."
+  },
+  {
+   "i": 14,
+   "p": "Người bấm «Ngắt» có thể tưởng Zalo đã gỡ thiết bị; hộp nay nói rõ."
+  },
+  {
+   "i": 15,
+   "p": "Thiếu câu chữ khi điện thoại từ chối và khi đang tải; đã thêm."
+  },
+  {
+   "i": 16,
+   "p": "Phép soi nền tối không có ảnh tối; đã thêm."
+  },
+  {
+   "i": 17,
+   "p": "Ngưỡng báo mất kết nối quá sát; đổi thành 150 giây."
+  },
+  {
+   "i": 18,
+   "p": "Chưa có hạn kết luận; đề xuất một tuần sau khi gộp."
+  },
+  {
+   "i": 19,
+   "p": "Ngưỡng chờ mã viết lệch nhau; đã thống nhất."
+  },
+  {
+   "i": 20,
+   "p": "Vài phép kiểm chưa chứng minh bắt được lỗi; đã thêm bản phá."
+  },
+  {
+   "i": 21,
+   "p": "Phép đo giờ tin chưa đọc trên màn; đã sửa."
+  },
+  {
+   "i": 22,
+   "p": "Gửi tin bằng đường vòng chưa bị bắt; đã thêm."
+  },
+  {
+   "i": 23,
+   "p": "Tên người giữ số có thể nằm trong nhật ký; đã thêm phép tìm, và xoá tên khi ngắt."
+  },
+  {
+   "i": 24,
+   "p": "Giờ mất kết nối có thể nhảy; đã sửa."
+  },
+  {
+   "i": 25,
+   "p": "Không ghi Nhật ký quản trị là một hạn chế; đã nêu ở mục sẽ không làm."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ dựng kết nối; mọi việc đọc, lưu và gửi tin để hàng sau.",
+ "decisions": []
+}

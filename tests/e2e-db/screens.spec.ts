@@ -17,6 +17,7 @@ const MEASURED = [
   "admin-log",
   "appearance",
   "company-layer",
+  "company-zalo",
   "contacts",
   "handover",
   "inventory",

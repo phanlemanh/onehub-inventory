@@ -4,77 +4,40 @@
 // disagree. Listings adds what only it knows: whether a unit already has an open listing in the company. When nothing
 // matches, the codes one keystroke away (nearInCompany) come back as a warning. One door (readCatalog), one
 // transaction of withCompany (decision 0068): another company's codes and pending units never come.
+// Row DT-6 asks the same door three more ways, one at a time: ?text= by words of the place, ?project= for the towers of a
+// project, ?project=&building= for the units of a tower (unit-place-read.ts).
 import { z } from "zod";
 
+import { resolveUnitCode } from "@/modules/catalog";
+import { readUnitKeysInEveryProject } from "@/modules/catalog/server";
 import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
-import { readCatalogUnitsByKey } from "@/modules/catalog/server";
 import { lookupInCompany, nearInCompany, type RunAs } from "@/modules/company-config/server";
 
-import { guessPendingSubTypes } from "./subtype-guess-read";
-import { latestClosedOnPlace, openListingsOf } from "./unit-search-place";
+import { catalogUnits, keepersOf, pendingItem, pendingUnits, withPrevious } from "./unit-found";
+import { placeParts } from "./unit-place";
+import {
+  buildingsOfProject,
+  byText,
+  foundUnits,
+  searchPlaces,
+  unitsOfBuilding,
+  type ProjectRef,
+} from "./unit-place-read";
+import { openListingsOf } from "./unit-search-place";
 import {
   SEARCH_CODE_LIMIT,
   type FoundUnit,
   type NearUnit,
+  type PlaceBuildings,
+  type PlaceSearch,
+  type PlaceUnits,
   type UnitSearch,
 } from "./unit-search-types";
 
 // The wire shape lives in a pure file the browser reads (unit-search-types.ts); the server's names stay these. A
 // catalog unit (CatalogUnitRead) is spread into FoundUnit below, so a field the wire shape lacks fails the type check.
 export { SEARCH_CODE_LIMIT, type FoundUnit, type NearUnit, type UnitSearch };
-
-interface PendingRow {
-  id: string;
-  raw_code: string;
-  building_text: string | null;
-  unit_text: string | null;
-  catalog_project: string | null;
-  company_project: string | null;
-  subdivision_key: string | null;
-  /** The catalog unit the pending unit was matched to, if any. */
-  unit_key: string | null;
-  /** Row DT-7: the subtype the machine fills for it (Hỏi-4 a), when its project or building tells one. */
-  guess?: string;
-}
-
-/** The catalog units of these keys, in the keys' order, each with the company's open listing on it if any. */
-async function catalogUnits(c: DbClient, keys: readonly string[]) {
-  const read = await readCatalogUnitsByKey(c, keys);
-  // The catalog read also carries the unit's codes for the inventory (row BH-2); the search answers its wire type only
-  // (FoundUnit), so nothing beyond it reaches the person.
-  const byKey = new Map(
-    read.map(({ companyCodes: _company, catalogCodes: _catalog, ...wire }) => [wire.unitKey, wire]),
-  );
-  return keys.flatMap((k) => byKey.get(k) ?? []);
-}
-
-async function pendingUnits(c: DbClient, ids: readonly string[]): Promise<PendingRow[]> {
-  if (ids.length === 0) return [];
-  const { rows } = await c.query(
-    `select id::text, raw_code, building_text, unit_text, subdivision_key, unit_key,
-            (select n.name from catalog_nodes n where n.slug = company_pending_units.subdivision_key) as catalog_project,
-            (select s.name from company_pending_subdivisions s
-              where s.id = company_pending_units.pending_subdivision_id) as company_project
-       from company_pending_units
-      where retired_at is null and id = any($1::uuid[])`,
-    [[...new Set(ids)]],
-  );
-  const read = rows as PendingRow[];
-  const guesses = await guessPendingSubTypes(
-    c,
-    read.map((r) => ({
-      id: r.id,
-      project: r.subdivision_key,
-      building: r.building_text,
-      unitKey: r.unit_key,
-    })),
-  );
-  const byId = new Map(
-    read.map((r) => [r.id, guesses.has(r.id) ? { ...r, guess: guesses.get(r.id)! } : r]),
-  );
-  return ids.flatMap((id) => byId.get(id) ?? []);
-}
 
 /**
  * The company's waiting unit of this code that has a project, beside the catalog units the code found: the catalog can
@@ -90,42 +53,45 @@ async function waitingInProject(c: DbClient, code: string): Promise<string[]> {
   return (rows as { id: string }[]).map((r) => r.id);
 }
 
-function projectOf(p: PendingRow): { name: string; source: "catalog" | "company" } | undefined {
-  if (p.catalog_project) return { name: p.catalog_project, source: "catalog" };
-  if (p.company_project) return { name: p.company_project, source: "company" };
-  return undefined;
-}
-
-const pendingItem = (p: PendingRow, open?: string): FoundUnit => ({
-  kind: "pending",
-  pendingId: p.id,
-  rawCode: p.raw_code,
-  ...(p.building_text ? { buildingText: p.building_text } : {}),
-  ...(p.unit_text ? { unitText: p.unit_text } : {}),
-  ...(projectOf(p) ? { project: projectOf(p)! } : {}),
-  ...(p.guess ? { propertySubType: p.guess } : {}),
-  ...(open ? { openListingId: open } : {}),
-});
-
 /**
- * Each found unit with its latest closed listing in the company: the place's, so a pending unit matched to a catalog
- * unit and that catalog unit give back the same one, the one closed last (unit-search-place.ts).
+ * Row DT-6 (AC-2): every unit a code that needs its project names, of the catalog in each project and of the company's
+ * waiting ones, for the person to choose from. Which code needs one is the catalog's rule (resolve.ts, row DT-9): a
+ * low-rise code, or the code of a unit in no row; the company's own code of a low-rise unit is found here too. Null for
+ * any other code. A waiting unit matched to the catalog is its catalog unit.
  */
-async function withPrevious(c: DbClient, units: FoundUnit[]): Promise<FoundUnit[]> {
-  const out: FoundUnit[] = [];
-  for (const u of units) {
-    const previous = await latestClosedOnPlace(
-      c,
-      u.kind === "unit" ? { upi: u.upi } : { pendingUnitId: u.pendingId },
-    );
-    out.push(previous ? { ...u, previous } : u);
-  }
-  return out;
+async function unitsInEveryProject(c: DbClient, code: string): Promise<FoundUnit[] | null> {
+  const asked = await resolveUnitCode(c, code);
+  if (asked.source) return null;
+  const keys = new Set(await readUnitKeysInEveryProject(c, code));
+  // The company's own code of a low-rise unit may have any form, so nothing in it says that a project is needed.
+  if (!("reason" in asked) && keys.size === 0) return null;
+  const { rows } = await c.query(
+    `select id::text, unit_key from company_pending_units
+      where retired_at is null and upper(raw_code) = upper(btrim($1)) order by created_at, id`,
+    [code],
+  );
+  const waiting = rows as { id: string; unit_key: string | null }[];
+  for (const w of waiting) if (w.unit_key) keys.add(w.unit_key);
+  const units = await foundUnits(c, [
+    ...[...keys].map((unitKey) => ({ unitKey })),
+    ...waiting.flatMap((w) => (w.unit_key ? [] : [{ pendingId: w.id }])),
+  ]);
+  const project = (u: FoundUnit) => placeParts(u).project ?? "";
+  return units.sort((a, b) => byText(project(a), project(b)));
 }
 
 /** The search itself, inside the caller's withCompany transaction. */
 export async function searchUnits(c: DbClient, typed: string): Promise<UnitSearch> {
   const code = typed.trim();
+  const result = await searchByCode(c, code);
+  // A catalog unit found by the code itself: the code did not need its project.
+  if (result.units.some((u) => u.kind === "unit" && !u.pendingId)) return result;
+  const lowRise = await unitsInEveryProject(c, code);
+  // The near codes are for a code no unit has.
+  return lowRise?.length ? { ...result, near: [], lowRise } : result;
+}
+
+async function searchByCode(c: DbClient, code: string): Promise<UnitSearch> {
   const run: RunAs = (fn) => fn(c);
   const found = await lookupInCompany(run, code);
   if (found) {
@@ -231,7 +197,45 @@ const STATUS: Record<UnitSearchErrorCode, number> = {
   "server-error": 500,
 };
 
-const Query = z.string().trim().min(1).max(SEARCH_CODE_LIMIT);
+const typed = z.string().trim().min(1).max(SEARCH_CODE_LIMIT);
+
+/** `catalog:<subdivision key>` or `company:<id>`: a key and an id can look alike, so the question says which it is. */
+const project = z.string().transform((sent, ctx): ProjectRef => {
+  const [, source, id] = /^(catalog|company):(.+)$/.exec(sent) ?? [];
+  if (source === "catalog" && id && id.length <= 200) return { subdivisionKey: id };
+  if (source === "company" && z.uuid().safeParse(id).success) return { pendingSubdivisionId: id! };
+  ctx.addIssue("not a project");
+  return z.NEVER;
+});
+
+/**
+ * One question at a time, in one of four forms. An empty `building` asks for the units of the project without a tower: it
+ * is a step the person left blank, not a missing answer.
+ */
+const Query = z.union([
+  z.strictObject({ code: typed }),
+  z.strictObject({ text: typed }),
+  z.strictObject({ project }),
+  z.strictObject({ project, building: z.string().trim().max(SEARCH_CODE_LIMIT) }),
+]);
+const ASKED = ["code", "text", "project", "building"];
+
+async function answer(
+  c: DbClient,
+  q: z.infer<typeof Query>,
+  viewerId: string,
+): Promise<UnitSearch | PlaceSearch | PlaceBuildings | PlaceUnits> {
+  if ("text" in q) return searchPlaces(c, q.text, viewerId);
+  if ("building" in q) return unitsOfBuilding(c, q.project, q.building || null, viewerId);
+  if ("project" in q) return buildingsOfProject(c, q.project);
+  const result = await searchUnits(c, q.code);
+  const keepers = await keepersOf(
+    c,
+    [...result.units, ...result.near, ...(result.lowRise ?? [])],
+    viewerId,
+  );
+  return Object.keys(keepers).length > 0 ? { ...result, keepers } : result;
+}
 
 /** What the handler needs from the identity module: its shared door and its query door. */
 export interface UnitSearchDeps {
@@ -244,7 +248,7 @@ export interface UnitSearchDeps {
 }
 
 export interface UnitSearchHandlers {
-  /** GET /api/v1/catalog/units?code= */
+  /** GET /api/v1/catalog/units?code= · ?text= · ?project= · ?project=&building= */
   search(req: Request): Promise<Response>;
 }
 
@@ -256,10 +260,13 @@ export function createUnitSearchHandlers(deps: UnitSearchDeps): UnitSearchHandle
       try {
         const door = await deps.door(req, "readCatalog");
         if (typeof door === "string") return error(door);
-        const parsed = Query.safeParse(new URL(req.url).searchParams.get("code") ?? "");
+        const params = new URL(req.url).searchParams;
+        const parsed = Query.safeParse(
+          Object.fromEntries(ASKED.flatMap((k) => (params.has(k) ? [[k, params.get(k)]] : []))),
+        );
         if (!parsed.success) return error("bad-request");
         const result = await deps.withCompany(door.pool, door.ctx, (c) =>
-          searchUnits(c, parsed.data),
+          answer(c, parsed.data, door.ctx.userId),
         );
         return Response.json(result);
       } catch {
