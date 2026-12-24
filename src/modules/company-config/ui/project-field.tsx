@@ -20,11 +20,13 @@ import {
 import { PROJECT_COPY } from "./copy";
 import { useProjectSearch } from "./project-search";
 import {
+  exactIn,
   projectRows,
   projectStatus,
   type ProjectDraft,
   type ProjectRow,
   type ProjectRowGroup,
+  type ProjectScope,
 } from "./project-suggest";
 
 export interface ProjectFieldProps {
@@ -34,6 +36,10 @@ export interface ProjectFieldProps {
   onChange: (draft: ProjectDraft) => void;
   invalid?: boolean;
   disabled?: boolean;
+  /** `catalog`: only projects of the shared catalog, and no way to make one (row DT-11). */
+  scope?: ProjectScope;
+  /** While nothing is typed, the list opens on what this name finds; it fills nothing in and chooses nothing. */
+  suggestFor?: string;
 }
 
 export function ProjectField({
@@ -42,17 +48,19 @@ export function ProjectField({
   onChange,
   invalid = false,
   disabled = false,
+  scope = "all",
+  suggestFor = "",
 }: ProjectFieldProps) {
   const { typed, pick } = draft;
   const [open, setOpen] = useState(false);
   // Text that is not a choice yet is asked about even once the list is closed: the save needs to know whether it is the
   // name of a project that is there.
   const asked = !disabled && (open || (typed.trim() !== "" && pick === null));
-  const { view, retry } = useProjectSearch(typed, asked, (result) => {
-    if (pick === null) onChange({ ...draft, exact: typed.trim() ? result.exact : [] });
+  const { view, retry } = useProjectSearch(typed.trim() || suggestFor, asked, (result) => {
+    if (pick === null) onChange({ ...draft, exact: typed.trim() ? exactIn(result, scope) : [] });
   });
-  const groups = projectRows(view, typed);
-  const status = projectStatus(view, typed);
+  const groups = projectRows(view, typed, scope);
+  const status = projectStatus(view, typed, scope);
   const choose = (row: ProjectRow) => {
     if (row.kind === "retry") retry();
     else onChange({ typed: row.pick.name, pick: row.pick, exact: [] });
