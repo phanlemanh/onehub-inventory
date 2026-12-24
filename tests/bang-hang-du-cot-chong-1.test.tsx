@@ -1,0 +1,11 @@
+// @vitest-environment jsdom
+// Row 3i, AC-10 (E14): an edit over one still on its way.
+// Half of the cells; the other half runs beside it. Cases and expected values: tests/support/bang-hang-du-cot-chong.tsx.
+import { vi } from "vitest";
+
+import { overlapGrid } from "./support/bang-hang-du-cot-chong";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
+
+overlapGrid(["Loại hình", "Tầng", "Hướng"], false);

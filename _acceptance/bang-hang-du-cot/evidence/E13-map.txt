@@ -1,0 +1,16 @@
+E13-step1.png = 1440-light-1-dau-bang
+E13-step2.png = 1440-light-2-ba-cot
+E13-step3.png = 1440-light-4-danh-sach-huong
+E13-step4.png = 1440-light-5-da-loc-dong
+E13-step5.png = 1440-light-3-o-tang-nha-pho
+E13-step6.png = 1440-dark-1-dau-bang
+E13-step7.png = 1440-dark-2-ba-cot
+E13-step8.png = 1440-dark-4-danh-sach-huong
+E13-step9.png = 1440-dark-5-da-loc-dong
+E13-step10.png = 1440-dark-3-o-tang-nha-pho
+E13-step11.png = 360-light-1-dau-bang
+E13-step12.png = 360-light-4-danh-sach-huong
+E13-step13.png = 360-light-5-da-loc-dong
+E13-step14.png = 360-dark-1-dau-bang
+E13-step15.png = 360-dark-4-danh-sach-huong
+E13-step16.png = 360-dark-5-da-loc-dong
