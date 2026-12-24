@@ -10,6 +10,8 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { markConversation } from "@/modules/messaging/conversation-store";
+
 import { dropWorld, type World } from "./bang-quyen-world";
 import {
   accountOf,
@@ -225,9 +227,10 @@ describe("nhieu nhat mot lan", () => {
     const w = await make("bi_khoa");
     const { conversation } = await talk(w);
     const { taskId } = await send(w, "LA", conversation, "Chào anh");
-    await w.db.owner.query("update company_members set locked_at = now() where user_id = $1", [
-      w.id.LA,
-    ]);
+    await w.db.owner.query(
+      "update company_members set locked_at = now(), locked_by = $1 where user_id = $1",
+      [w.id.LA],
+    );
     expect((await poll(w, { claims: [taskId] })).granted).toEqual([]);
     expect(await task(w, taskId)).toMatchObject({ why: "not-allowed" });
   });
@@ -656,14 +659,13 @@ describe("cung luc", () => {
       const next = await message(w, "u1", `tin ${i}`);
       await Promise.all([
         as(w, "LA", (c) =>
-          c.query(
-            "update conversations set status = 'done' where id = $1 and last_in_seq is not distinct from $2",
-            [conversation, saw],
-          ),
+          markConversation(c, conversation, { status: "done", seenSeq: Number(saw) }),
         ),
         bring(w, next),
       ]);
-      expect((await conversationOf(w, "u1"))["status"], `lần ${i}`).toBe("open");
+      expect((await conversationOf(w, "u1"))["status"], `reply hidden in done, time ${i}`).toBe(
+        "open",
+      );
     }
   });
 

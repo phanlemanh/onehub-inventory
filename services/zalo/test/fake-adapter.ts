@@ -44,11 +44,17 @@ async function* lines(response: Response): AsyncGenerator<Event> {
 }
 
 export function createFakeAdapter(url: string): ZaloAdapter {
-  async function call<T>(what: FakeCall): Promise<T> {
-    const response = await fetch(`${url}/call`, { method: "POST", body: JSON.stringify(what) });
+  async function call<T>(authorization: string, what: FakeCall): Promise<T> {
+    const body = JSON.stringify(what);
+    const response = await fetch(`${url}/call`, {
+      method: "POST",
+      body,
+      headers: { authorization },
+    });
     if (response.status === 409)
       throw new ZaloRefused(((await response.json()) as { refuse: number }).refuse);
-    if (!response.ok) throw new Error("no answer");
+    // As a library may: the error repeats what was asked.
+    if (!response.ok) throw new Error(`no answer to ${body}`);
     return (await response.json()) as T;
   }
 
@@ -56,8 +62,9 @@ export function createFakeAdapter(url: string): ZaloAdapter {
     const stop = new AbortController();
     const giveUp = () => stop.abort();
     signal.addEventListener("abort", giveUp);
+    const session = String(key.cookie);
     const response = await fetch(`${url}/listen`, {
-      headers: { authorization: String(key.cookie) },
+      headers: { authorization: session },
       signal: stop.signal,
     });
     if (response.status === 401) throw new SessionRefused();
@@ -92,18 +99,23 @@ export function createFakeAdapter(url: string): ZaloAdapter {
       onMessage: (callback) => void (tell.message = callback),
       catchUp: () =>
         void (async () => {
-          const recent = (await (await fetch(`${url}/recent`)).json()) as Event[];
+          const headers = { authorization: session };
+          const recent = (await (await fetch(`${url}/recent`, { headers })).json()) as Event[];
           for (const event of recent) if (!event.group) tell.message?.(incoming(event));
         })().catch(() => undefined), // the line fell: the next connection asks again
-      sendText: (to, text) => call({ kind: "send-text", to, text }),
+      sendText: (to, text) => call(session, { kind: "send-text", to, text }),
       async findUser(phone, card): Promise<Found> {
-        const person = await call<Partial<FakePerson>>({ kind: "find-user", phone, card });
+        const person = await call<Partial<FakePerson>>(session, {
+          kind: "find-user",
+          phone,
+          card,
+        });
         if (!person.user) return { found: false };
         const { user, name, avatarUrl, relation = "none" } = person;
         if (!card) return { found: true, user, relation: "unknown" };
         return { found: true, user, relation, name, avatarUrl };
       },
-      readProfile: (user) => call({ kind: "read-profile", user }),
+      readProfile: (user) => call(session, { kind: "read-profile", user }),
       onUnreadable: () => undefined, // the stand-in says nothing that cannot be read
       onClose: (callback) => {
         tell.close = callback;

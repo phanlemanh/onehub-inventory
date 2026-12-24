@@ -36,7 +36,16 @@ export const went = (seq: number, text: string, min: number, more: Partial<Out>)
   ...more,
 });
 
-export type Said = { inbox: InboxView; talks: Record<string, ConversationView> };
+/** What a door does instead of answering well: refuse with a status, never answer, or be out of reach. */
+type Fault = number | "never" | "cut";
+export type Said = {
+  inbox: InboxView;
+  talks: Record<string, ConversationView>;
+  /** By the path of the door. */
+  faults: Record<string, Fault>;
+  /** How a lookup stands. */
+  lookup: { state: "going" | "done" | "not-done"; why?: string };
+};
 
 /** Ten conversations, the first with one entry of every kind and three units, and one owner nobody looked up yet. */
 export function said(change: (all: Said) => void = () => {}): Said {
@@ -91,6 +100,8 @@ export function said(change: (all: Said) => void = () => {}): Said {
       ],
     },
     talks,
+    faults: {},
+    lookup: { state: "going" },
   };
   change(all);
   return all;
@@ -103,7 +114,13 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
     const request = route.request();
     const path = new URL(request.url()).pathname.replace("/api/v1/messaging", "");
     if (request.method() !== "GET") got.push({ path, body: request.postDataJSON() as unknown });
+    const fault = all.faults[path];
+    if (fault === "never") return;
+    if (fault === "cut") return route.abort("connectionrefused");
+    if (fault) return route.fulfill({ status: fault, json: { error: "x" } });
     if (path === "/inbox") return route.fulfill({ json: all.inbox });
+    if (path === "/find") return route.fulfill({ json: { taskId: "k" } });
+    if (path === "/tasks/k") return route.fulfill({ json: all.lookup });
     const talk = all.talks[path.replace("/inbox/", "")];
     if (talk) return route.fulfill({ json: talk });
     const to = /^\/conversations\/(t\d+)\/messages$/.exec(path)?.[1];
@@ -113,6 +130,13 @@ export async function doors(page: Page, all: Said): Promise<{ path: string; body
       const entry = went(11, text, 0, { delivery: "sending" });
       owner.entries = [...owner.entries, entry];
       return route.fulfill({ json: entry });
+    }
+    const marked = Object.values(all.talks).find((t) => path === `/conversations/${t.id}`);
+    if (marked) {
+      const { status } = request.postDataJSON() as { status: "open" | "done" };
+      marked.status = status;
+      for (const row of all.inbox.conversations) if (row.id === marked.id) row.status = status;
+      return route.fulfill({ json: { status } });
     }
     return route.fulfill({ status: 404, json: { error: "not-found" } });
   });

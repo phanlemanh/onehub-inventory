@@ -4,13 +4,16 @@
 // regions and how they fold, the App Shell's frame around a screen that fills it (the page never scrolls, the box to write in is
 // always whole), a phone's two steps, the keyboard alone, and axe WCAG 2.2 AA in light and dark. The doors themselves are
 // measured with a database in tests/e2e-db/hop-thu-*.spec.ts.
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { INBOX_COPY } from "../../src/modules/messaging/ui/inbox/copy";
 
 import { dungYen } from "./dung-yen";
-import { ago, doors, said, type Said } from "./hop-thu-du-lieu";
+import { doors, said } from "./hop-thu-du-lieu";
+import { STATES, type State } from "./hop-thu-trang-thai";
 import { chupAnh, pageReady, suaTrang } from "./sua-trang";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -23,13 +26,35 @@ const aside = (page: Page) => page.getByRole("complementary", { name: INBOX_COPY
 const strip = (page: Page) => page.getByRole("button", { name: /^SA5 12\.08/ });
 const bar = (page: Page) => page.locator('[data-slot="app-shell-bottom-bar"]');
 
-async function open(page: Page, path: string, change?: (all: Said) => void) {
-  const got = await doors(page, said(change));
-  await page.goto(`${path}${path.includes("?") ? "&" : "?"}role=ListAgent`);
+async function open(page: Page, path: string, all = said(), bare = false) {
+  const got = await doors(page, all);
+  await page.goto(`${path}?role=ListAgent`);
   await pageReady(page);
+  if (bare) return got;
   await expect(page.locator('[data-slot="fill-frame"]')).toBeVisible();
   await expect(page.locator('[data-slot="pane-waiting"]')).toHaveCount(0);
   return got;
+}
+
+/** Comes to a state of the table and reads its words. */
+async function reach(page: Page, name: string, state: State) {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  const all = said(state.change);
+  await open(page, state.path ?? "/inbox", all, state.bare);
+  await state.then?.(page, all);
+  const words = () => page.evaluate(() => document.body.innerText);
+  for (const said of state.says)
+    await expect
+      .poll(words, `${name}: ${String(said)}`)
+      [typeof said === "string" ? "toContain" : "toMatch"](said as string & RegExp);
+  for (const gone of state.hides ?? [])
+    expect((await words()).split("\n"), `${name} still shows ${gone}`).not.toContain(gone);
+  // No whole telephone number, however it is written.
+  expect((await words()).replace(/[ .]/g, ""), `${name}: a whole number`).not.toMatch(/\d{10}/);
+  await expect(
+    page.locator('[data-slot="fill-frame"]').locator("button:disabled, [aria-disabled=true]"),
+    `${name}: a dimmed button`,
+  ).toHaveCount(0);
 }
 
 /** The page as a frame: it scrolls neither way, and nothing on it reaches past the window. */
@@ -49,52 +74,6 @@ const frame = (page: Page) =>
     };
   });
 const STILL = { sideways: 0, down: 0, wide: [] };
-
-const STATES: {
-  name: string;
-  path: string;
-  change?: (all: Said) => void;
-  then?: (page: Page) => Promise<unknown>;
-}[] = [
-  { name: "list", path: "/inbox" },
-  { name: "conversation", path: "/inbox/c0" },
-  { name: "long-name", path: "/inbox/c9" },
-  {
-    name: "note",
-    path: "/inbox/c0",
-    then: (page) => page.getByRole("tab", { name: /Ghi chú/ }).click(),
-  },
-  {
-    name: "lost",
-    path: "/inbox/c0",
-    change: (all) => {
-      all.inbox.channel = { state: "lost", since: ago(8) };
-      all.talks["c0"]!.block = "lost";
-    },
-  },
-  {
-    name: "number-changed",
-    path: "/inbox/c0",
-    change: (all) => void (all.talks["c0"]!.block = "number-changed"),
-  },
-  {
-    name: "search",
-    path: "/inbox",
-    then: async (page) => {
-      await list(page).fill("van");
-      await expect(page.getByRole("button", { name: INBOX_COPY.find })).toBeVisible();
-    },
-  },
-  {
-    name: "not-connected",
-    path: "/inbox",
-    change: (all) => {
-      all.inbox.channel = { state: "not-connected", admins: ["[Tên]"] };
-      all.inbox.conversations = [];
-    },
-  },
-  { name: "no-such", path: "/inbox/zz" },
-];
 
 test("three regions, folded by the width", async ({ page }) => {
   await open(page, "/inbox/c0");
@@ -117,21 +96,31 @@ test("three regions, folded by the width", async ({ page }) => {
   }
 });
 
-test("the page stands still in every state, and the box is whole", async ({ page }) => {
-  for (const state of STATES) {
-    await test.step(state.name, async () => {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-      await open(page, state.path, state.change);
-      await state.then?.(page);
-      expect(await frame(page)).toEqual(STILL);
-      if (!["conversation", "long-name", "lost", "number-changed"].includes(state.name)) return;
+test("every row of the approved table has its state", () => {
+  const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
+    .split("<!-- <<<UX-STATE-TABLE -->")[1]!
+    .split("<!-- UX-STATE-TABLE>>> -->")[0]!;
+  const rows = [...table.matchAll(/^\| ST-inbox-(\S+) /gm)].map(([, id]) => id!);
+  const here = new Set(Object.entries(STATES).map(([name, { row }]) => row ?? name));
+  expect([...here].sort()).toEqual(rows.sort());
+});
+
+/** The states whose newest message must be read above the box. */
+const READ_LAST = ["ready", "lost", "number-changed", "unclear"];
+test("every state says its words, stands still and keeps the box whole", async ({ page }) => {
+  test.setTimeout(240_000);
+  for (const [name, state] of Object.entries(STATES))
+    await test.step(name, async () => {
+      await reach(page, name, state);
+      expect(await frame(page), name).toEqual(STILL);
+      if ((await box(page).count()) === 0) return;
       const at = await box(page).boundingBox();
-      expect(at!.y + at!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-      // The newest message is in sight above it.
+      if (!at) return; // the list alone, on a phone
+      expect(at.y + at.height, name).toBeLessThanOrEqual(page.viewportSize()!.height);
+      if (!READ_LAST.includes(name)) return;
       const last = await page.getByRole("log").getByText("Ừ em").boundingBox();
-      expect(last!.y + last!.height).toBeLessThanOrEqual(at!.y);
+      expect(last!.y + last!.height, name).toBeLessThanOrEqual(at.y);
     });
-  }
 });
 
 test("break: an element wider than the window is caught", async ({ page }) => {
@@ -163,7 +152,7 @@ test("a phone goes in two steps, and the frame comes back", async ({ page }) => 
   await expect(row(page, "c2")).toBeFocused();
 });
 
-test("the keyboard alone: find an owner, open, write, send", async ({ page }) => {
+test("the keyboard alone: find an owner, open, write, send, «Xong»", async ({ page }) => {
   const got = await open(page, "/inbox");
   await list(page).focus();
   await page.keyboard.type("an");
@@ -191,6 +180,13 @@ test("the keyboard alone: find an owner, open, write, send", async ({ page }) =>
       body: { requestId: expect.stringMatching(/^[0-9a-f-]{36}$/), text: "Dạ em\nchào chị" },
     },
   ]);
+  const done = page.getByRole("button", { name: "Xong", exact: true });
+  for (let i = 0; i < 60 && !(await done.evaluate((el) => el === document.activeElement)); i++)
+    await page.keyboard.press("Shift+Tab");
+  await expect(done).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Mở lại" })).toBeVisible();
+  expect(got.at(-1)).toEqual({ path: "/conversations/t0", body: { status: "done", seenSeq: 11 } });
 });
 
 const axe = async (page: Page) => {
@@ -204,19 +200,19 @@ const axe = async (page: Page) => {
 };
 for (const colorScheme of ["light", "dark"] as const)
   test(`axe, ${colorScheme}`, async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     await page.emulateMedia({ colorScheme });
-    for (const state of STATES) {
-      await page.unrouteAll({ behavior: "ignoreErrors" });
-      await open(page, state.path, state.change);
-      await state.then?.(page);
-      expect(await axe(page), state.name).toEqual([]);
+    for (const [name, state] of Object.entries(STATES)) {
+      if (state.sameLook) continue;
+      await reach(page, name, state);
+      expect(await axe(page), name).toEqual([]);
       const shots = process.env["SHOTS_DIR"];
       if (shots)
-        await chupAnh(page, { path: `${shots}/${state.name}-${width(page)}-${colorScheme}.png` });
+        await chupAnh(page, { path: `${shots}/${name}-${width(page)}-${colorScheme}.png` });
     }
+    await reach(page, "no-match", STATES["no-match"]!);
     // Break: the same reading on a line made too faint.
-    await suaTrang(page.locator('[data-slot="empty-title"]'), (el) => {
+    await suaTrang(page.locator('[data-slot="empty-title"]').first(), (el) => {
       el.style.color = "color-mix(in oklab, var(--background) 80%, var(--foreground))";
     });
     expect((await axe(page)).join()).toContain("color-contrast");

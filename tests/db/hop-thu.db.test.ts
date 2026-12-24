@@ -130,10 +130,10 @@ describe("ai doc duoc", () => {
     await send(w, "LA", conversation, "Còn anh nhé");
     const all = ["in", "note [Tên] LA", "out [Tên]"];
     expect(await seen(w, "LA")).toEqual(all);
-    expect(await seen(w, "X")).toEqual([]);
+    expect(await seen(w, "X"), "X reads it").toEqual([]);
     await handOver(w, listing, "X");
     expect(await seen(w, "X")).toEqual(all);
-    expect(await seen(w, "LA")).toEqual([]);
+    expect(await seen(w, "LA"), "LA still reads it").toEqual([]);
   });
 
   it("two keepers of two units of one owner read the same conversation", async () => {
@@ -159,7 +159,7 @@ describe("ai doc duoc", () => {
     const { listing } = await talk(w);
     await bring(w, await message(w, "u-la", "Chào sàn"));
     expect((await conversationOf(w, "u-la")).contact_id).toBeNull();
-    expect(await seen(w, "LA")).toEqual(["in"]);
+    expect(await seen(w, "LA"), "LA reads a stranger").toEqual(["in"]);
     await w.db.owner.query(
       "update listings set removed_at = now(), removed_by = $2 where id = $1",
       [listing, w.id.TL],
@@ -231,7 +231,7 @@ describe("tin di va ghi chu", () => {
       await w.db.owner.query("begin; set local role quy_hang_messaging");
       const refused = await outcome(w.db.owner.query(sql, [...values]));
       await w.db.owner.query("rollback");
-      expect(refused).toBe(sql === turn ? "42501" : "23503");
+      expect(refused, "note can be sent").toBe(sql === turn ? "42501" : "23503");
     }
   });
 

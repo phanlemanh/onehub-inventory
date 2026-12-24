@@ -2,7 +2,7 @@
 // and still ask how many connections are open. Its client is services/zalo/test/fake-adapter.ts. It is driven by the
 // test that starts it; nothing here talks to the real Zalo.
 import { randomUUID } from "node:crypto";
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
 /** One person on the stand-in. `phone` is the number that finds them, `shows` the one their profile gives away. */
@@ -31,10 +31,12 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   const sessions = new Map<string, string>();
   const people: FakePerson[] = [];
   const calls: FakeCall[] = [];
+  const answered: { own: string; how: FakeAnswer; at: number }[] = [];
   const answers: FakeAnswer[] = [];
-  const recent: object[] = [];
+  const recent: { to?: string }[] = [];
   let asked = 0;
-  const listeners = new Set<ServerResponse>();
+  /** Each open connection, with the account it belongs to. */
+  const listeners = new Map<ServerResponse, string>();
   let code: ServerResponse | null = null;
   let name = "";
   let down = false;
@@ -47,12 +49,14 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
   const say = (response: ServerResponse, event: object) =>
     void response.write(`${JSON.stringify(event)}\n`);
   const endAll = (event?: object) => {
-    for (const response of listeners) {
+    for (const response of listeners.keys()) {
       if (event) response.end(`${JSON.stringify(event)}\n`);
       else response.destroy();
     }
     listeners.clear();
   };
+  const ownOf = (request: IncomingMessage) => sessions.get(request.headers.authorization ?? "");
+  const isFor = (own: string | undefined, { to }: { to?: string }) => !to || !own || to === own;
   const endCode = (event: object) => {
     code?.end(`${JSON.stringify(event)}\n`);
     code = null;
@@ -82,7 +86,7 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     }
     if (url.pathname === "/recent") {
       asked++;
-      return void response.end(JSON.stringify(recent));
+      return void response.end(JSON.stringify(recent.filter((m) => isFor(ownOf(request), m))));
     }
     if (url.pathname === "/call") {
       let body = "";
@@ -90,6 +94,7 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
       const call = JSON.parse(body) as FakeCall;
       calls.push(call);
       const how = answers.shift() ?? "accept";
+      answered.push({ own: ownOf(request) ?? "", how, at: Date.now() });
       if (how === "silence") return;
       if (how === "broken") return void response.writeHead(500).end();
       if (how === "unreadable") return void response.end("<html>");
@@ -98,11 +103,10 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     }
     if (url.pathname === "/listen") {
       tried++;
-      const session = request.headers.authorization ?? "";
-      const own = sessions.get(session);
+      const own = ownOf(request);
       if (own === undefined) return void response.writeHead(401).end();
       if (hanging > 0) return void hanging--; // no answer, not even a refusal
-      listeners.add(response);
+      listeners.set(response, own);
       opened++;
       most = Math.max(most, listeners.size);
       response.on("close", () => listeners.delete(response));
@@ -129,6 +133,8 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     },
     /** Every call to send, look up or read a profile, in order, whatever became of it. */
     calls,
+    /** Beside each call: the account it came from, how it ended and when. */
+    answered,
     /** How many times a service asked for the recent messages. */
     askedForRecent: () => asked,
     addPerson: (person: FakePerson) => void people.push(person),
@@ -143,13 +149,14 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
     },
     decline: () => endCode({ type: "declined" }),
     expireCode: () => endCode({ type: "expired" }),
-    /** Without a `from`, `text` stands for the sender too. While no service listens the message waits in the recent ones. */
+    /** Without a `from`, `text` stands for the sender too; without a `to`, every connected account gets it. While no service listens the message waits in the recent ones. */
     message(
       options: {
         group?: boolean;
         at?: number;
         text?: string;
         from?: string;
+        to?: string;
         kind?: "photo" | "file" | "voice" | "sticker" | "other";
         ref?: string;
       } = {},
@@ -162,9 +169,10 @@ export async function startFakeZalo({ picture = CODE_IMAGE } = {}) {
         text: options.text ?? "",
         from: options.from ?? options.text ?? "person-1",
         kind: options.kind,
+        to: options.to,
       };
       recent.push(event);
-      for (const response of listeners) say(response, event);
+      for (const [response, own] of listeners) if (isFor(own, event)) say(response, event);
       return event.ref;
     },
     /** The line falls and stays down until restore(). */

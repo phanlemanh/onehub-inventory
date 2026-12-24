@@ -39,9 +39,17 @@ export async function until(
   }
 }
 
+/** What happens to an answer on its way back: it is lost, comes this many milliseconds late, or neither. */
+export type Meddle = (
+  answer: ServiceAnswer,
+  request: ServiceRequest,
+) => "lost" | number | void | Promise<"lost" | number | void>;
+
 /** The line between a service and the product. It leads to the service's one door only, wherever a request asks to go. */
 export async function startLine(product: string) {
   const bodies: string[] = [];
+  const answers: string[] = [];
+  let meddle: Meddle | null = null;
   let cut = false;
   const server = createServer(async (request, response) => {
     if (cut) return void request.socket.destroy();
@@ -59,7 +67,12 @@ export async function startLine(product: string) {
         body,
       });
       const text = await answer.text();
-      if (cut) return void request.socket.destroy();
+      answers.push(text);
+      const fate =
+        answer.ok &&
+        (await meddle?.(JSON.parse(text) as ServiceAnswer, JSON.parse(body) as ServiceRequest));
+      if (cut || fate === "lost") return void request.socket.destroy();
+      if (fate) await sleep(fate);
       response.writeHead(answer.status, { "content-type": "application/json" }).end(text);
     } catch {
       request.socket.destroy();
@@ -69,6 +82,15 @@ export async function startLine(product: string) {
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     bodies,
+    /** What the product answered, whether it arrived or not. */
+    answers,
+    /** The product did its part each time; `how` says what becomes of its answer. */
+    meddle: (how: Meddle | null) => void (meddle = how),
+    /** Loses the next answers that `of` names, this many. */
+    lose(times: number, of: (answer: ServiceAnswer) => unknown = () => true) {
+      let left = times;
+      meddle = (answer) => (left > 0 && of(answer) ? ((left -= 1), "lost") : undefined);
+    },
     cut: () => void (cut = true),
     restore: () => void (cut = false),
     last: () => JSON.parse(bodies.at(-1)!) as ServiceRequest,
@@ -222,6 +244,8 @@ export async function makeWorld(
       await line.stop();
       await zalo.stop();
       // Every service asks about every channel: the next test must not meet this one's.
+      await owner.query("delete from messaging_tasks where company_id = $1", [companyId]);
+      await owner.query("delete from conversations where company_id = $1", [companyId]);
       await owner.query("delete from messaging_channel_codes where company_id = $1", [companyId]);
       await owner.query("delete from messaging_channels where company_id = $1", [companyId]);
     },
