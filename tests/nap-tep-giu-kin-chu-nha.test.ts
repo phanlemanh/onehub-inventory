@@ -279,7 +279,12 @@ describe("E5 · a column under a merged heading that names the owner", () => {
 
   it("E5 · an area under «Chính chủ», the kind of source, keeps its place", () => {
     const area = under("Chính chủ", "DT");
-    expect([area, isOwnerHeader(area)]).toEqual(["Chính chủ · DT", false]);
+    expect(area).toBe("Chính chủ · DT");
+    expect(placed(area, ["75", "82,5", "60"]).target).not.toEqual({ skip: true });
+    // The control, on the same column: under «Chủ» it is the owner's phone, and dropped.
+    expect(placed(under("Chủ", "DT"), PHONES)).toEqual(DROPPED);
+    // The known limit of the contract: a name or a phone there is not taken for the owner's.
+    expect(["Tên", "ĐT", "Số"].filter((h) => isOwnerHeader(under("Chính chủ", h)))).toEqual([]);
   });
 
   it("E5 · red: the rule of before makes a field of it, and «chu» anywhere drops «Ghi chú · Tên»", () => {
