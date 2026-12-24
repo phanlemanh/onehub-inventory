@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "slug": "bang-hang-du-cot",
+  "ghi_luc": "2026-12-24T06:13:00Z",
+  "vong_cham": 1,
+  "luot": [
+    {
+      "vong": 1,
+      "verdict": "PENDING-JUDGMENT",
+      "tang": []
+    }
+  ],
+  "lam_lai": [],
+  "theo_tang": {
+    "bai-kiem-ha-tang": 0,
+    "trang-thai-hanh-vi": 0,
+    "du-lieu-api": 0,
+    "nghiep-vu": 0,
+    "thanh-phan": 0,
+    "bo-cuc": 0,
+    "hop-dong-yeu-cau": 0,
+    "link": 0,
+    "chu-dinh-dang": 0,
+    "mau-token": 0,
+    "truy-cap": 0
+  },
+  "chua_phan": [],
+  "thuoc_vat": {
+    "vat": [
+      180,
+      7
+    ],
+    "thuoc": [
+      7,
+      2
+    ],
+    "nhat": 0
+  },
+  "gio_may": {
+    "gio_may": 45.11,
+    "gio_cho": 297.08,
+    "phan_tram_tuan": 11.66
+  }
+}
