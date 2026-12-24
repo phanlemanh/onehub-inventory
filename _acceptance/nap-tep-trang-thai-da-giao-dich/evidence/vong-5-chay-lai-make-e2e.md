@@ -18,7 +18,7 @@ http://127.0.0.1:3818/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_
 
 Thiếu tệp ấy thì trang không gắn được React, nên phép chờ hết 30 giây. Hàng này không sửa trang Liên hệ hay bộ khung trình duyệt.
 
-**Chưa biết.** Thứ gì làm mạng của máy đổi lúc ấy thì chưa tìm ra.
+**Nguồn đổi mạng, rất có thể (tìm ra sau lần chạy lại).** Nhật ký macOS của Studio: Wi-Fi (en1) nhận một địa chỉ IPv6 mới lúc 10:46:39.818, và hệ thống ghi «network changed» lúc 10:46:39.827. Yêu cầu tệp `react-dom` bắt đầu lúc 10:46:39.741 và đứt sau 0,10 giây. Đây là suy từ mốc giờ, chưa tái hiện được; giám sát thử Docker 16 lần thì không gây ra.
 
 **Chạy lại một lần,** cùng máy, cùng commit, không đổi mã, 11:29:23 tới 11:52:35, thoát 0:
 

@@ -1,42 +1,40 @@
 ---
 schema_version: 2
 feature_slug: nap-tep-trang-thai-da-giao-dich
-verdict: REJECT
+verdict: PASS
 failed_evals: []
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 04af6aa79d052aded184abd13ead2692e5725b89
+verified_commit: 80263eb3a443502fc2507aa6d42cc949c41a9e00
 human_signoff:
 ---
 
 # Evidence Report: nap-tep-trang-thai-da-giao-dich
 
-Vòng 5: REJECT. Cả 14 eval đều đạt, `make check` và `npm run build` đạt. Lệnh suite `DATABASE_URL= make e2e` không đạt, và lệnh này không gắn với eval nào nên `failed_evals` để trống.
+Vòng 6: PASS. Ba lệnh suite `make check`, `npm run build` và `DATABASE_URL= make e2e` đều đạt ở vòng này. Cả 14 eval được mang sang từ vòng 5, nơi chúng đều đạt; vòng này không chạy lại eval nào.
 
-Chỗ trượt của `make e2e`: một ca, `[1440] › man contacts › khung axe-sang-toi`, dừng vì trang chưa gắn xong sau 30000ms (còn một vùng chưa đánh dấu). Cùng lượt có 2598 ca đạt và 2925 ca được bỏ qua. Màn `contacts` không nằm trong hai màn của hợp đồng (`nhap-tep`, `inventory`). Nguyên nhân chưa được xác định, và báo cáo này không ghi nhận lượt chạy lại nào.
+Theo sổ quyết định (`d-20261224T045248Z-63`), lượt kit đánh số 6 là lượt chạy lại theo luật 48 mục 3 (đỏ do hạ tầng), không tính là vòng chấm. Vòng 5 bị trả lại chỉ vì một ca của `make e2e` ở trang Liên hệ, và giữa hai lượt không có lần sửa mã nào cho chỗ đỏ ấy.
 
-Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `d-20261224T023447Z-58`, lối 1). Theo quyết định ấy, vòng này không đạt thì dừng và hỏi lại chủ kho; máy không tự mở vòng 6.
-
-`verified_at` trong báo cáo này là mốc đóng dấu chung của vòng 5 (theo mã chạy `20261224032111`), không phải giờ riêng của từng lệnh.
+`verified_at` là mốc đóng dấu chung của lượt chạy, không phải giờ riêng của từng lệnh: eval mang sang giữ mốc của vòng 5 (mã chạy `20261224032111`), ba lệnh suite mang mốc của vòng 6 (mã chạy `20261224045519`).
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
-| E1 | AC-1 | test | PASS |
-| E2 | AC-1 | test | PASS |
-| E3 | AC-2 | test | PASS |
-| E4 | AC-3 | test | PASS |
-| E5 | AC-4 | test | PASS |
-| E6 | AC-5 | test | PASS |
-| E7 | AC-6 | script | PASS |
-| E8 | AC-3 | script | PASS |
-| E9 | AC-1 | script | PASS |
-| E10 | AC-2 | ui-check | PASS |
-| E11 | AC-6 | script | PASS |
-| E12 | AC-6 | script | PASS |
-| E13 | AC-7 | test | PASS |
-| E14 | AC-6 | test | PASS |
+| E1 | AC-1 | test | PASS (mang từ vòng 5) |
+| E2 | AC-1 | test | PASS (mang từ vòng 5) |
+| E3 | AC-2 | test | PASS (mang từ vòng 5) |
+| E4 | AC-3 | test | PASS (mang từ vòng 5) |
+| E5 | AC-4 | test | PASS (mang từ vòng 5) |
+| E6 | AC-5 | test | PASS (mang từ vòng 5) |
+| E7 | AC-6 | script | PASS (mang từ vòng 5) |
+| E8 | AC-3 | script | PASS (mang từ vòng 5) |
+| E9 | AC-1 | script | PASS (mang từ vòng 5) |
+| E10 | AC-2 | ui-check | PASS (mang từ vòng 5) |
+| E11 | AC-6 | script | PASS (mang từ vòng 5) |
+| E12 | AC-6 | script | PASS (mang từ vòng 5) |
+| E13 | AC-7 | test | PASS (mang từ vòng 5) |
+| E14 | AC-6 | test | PASS (mang từ vòng 5) |
 
 ## Evidence
 
@@ -46,9 +44,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  3.56s (import 37%, transform 33%, tests 17%, environment 13%)
-
     __EXIT=0
 
 - eval: E2
@@ -57,9 +56,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  6.51s (tests 87%, import 9%, transform 4%)
-
     __EXIT=0
 
 - eval: E3
@@ -68,9 +68,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  3.21s (import 35%, tests 32%, transform 18%, environment 15%)
-
     __EXIT=0
 
 - eval: E4
@@ -79,9 +80,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  11.55s (tests 94%, import 4%, transform 2%)
-
     __EXIT=0
 
 - eval: E5
@@ -90,9 +92,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  9.90s (tests 91%, import 7%, transform 3%)
-
     __EXIT=0
 
 - eval: E6
@@ -101,9 +104,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  28.97s (tests 98%, import 2%, transform 1%)
-
     __EXIT=0
 
 - eval: E7
@@ -112,9 +116,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
-      49 passed (4.8m)
-
+    carry-forward tu round 5 — delta khong cham paths cua eval
+    49 passed (4.8m)
     __EXIT=0
 
 - eval: E8
@@ -123,9 +128,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
-      1 passed (24.2s)
-
+    carry-forward tu round 5 — delta khong cham paths cua eval
+    1 passed (24.2s)
     __EXIT=0
 
 - eval: E9
@@ -134,9 +140,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     1 off (unknown-value)
-
     __EXIT=0
 
 - eval: E10
@@ -145,6 +152,7 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: config:executors.ui-check
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   screenshot: evidence/E10-step1.png
   observed: |
     Da mo ca 16 frame bang Read.
@@ -160,28 +168,29 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
     Khong frame nao mau thuan Expected.
   network_observed: n-a (driver)
   output: |
-    - git status cua worktree goc sach sau khi chay.
-    FRAMES (thu muc /Users/manh-macmini/dev/worktrees.noindex/nt-s-tren-main/.acceptance-runs/nap-tep-trang-thai-da-giao-dich/s4-ui/20261224032111): E10-step1..4 = nhom-da-ban 1024 sang, 1024 toi, 1440 sang, 1440 toi; step5..8 = ly-do cung thu tu; step9..12 = ly-do-da-chon cung thu tu; step13..16 = lich-su-co-chu 390 sang, 390 toi, 1440 sang, 1440 toi.
-    Ghi chu (khong lam do): step9-10 nut «Đang bán» co nen xam do con tro dang di qua, khong co dau tich; o 1440/1024 khi phan tung dong mo, noi dung duoi mep khung nhin phai cuon (khong phai bi cat). Bo ban sao tam e10-clone, e10-git, e10-stub con trong scratchpad.
+    carry-forward tu round 5 — delta khong cham paths cua eval
 
 - eval: E11
   run_id: minted-nap-tep-trang-thai-da-giao-dich-E11-r5
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.khuon
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     5 tệp giao diện ngoài bản đồ
-
     __EXIT=0
 
 - eval: E12
   run_id: minted-nap-tep-trang-thai-da-giao-dich-E12-r5
   exit_code: 0
-  baseline: green
+  baseline: n-a
   verifier: config:executors.design.floor
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     __EXIT=0
 
 - eval: E13
@@ -190,9 +199,10 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  4.96s (tests 82%, import 12%, transform 5%)
-
     __EXIT=0
 
 - eval: E14
@@ -201,27 +211,36 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
   baseline: n-a
   verifier: _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh
   verified_at: 2026-12-24T03:21:11Z
+  carried_from_round: 5
   output: |
+    carry-forward tu round 5 — delta khong cham paths cua eval
     Duration  13.74s (tests 95%, import 4%, transform 1%)
-
     __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
 - cmd: make check
-  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-make_check-r5
+  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-make_check-r6
   exit_code: 0
-  verified_at: 2026-12-24T03:21:11Z
+  verified_at: 2026-12-24T04:55:19Z
+  output: |
+    make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+    __EXIT=0
 
 - cmd: npm run build
-  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-build-r5
+  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-build-r6
   exit_code: 0
-  verified_at: 2026-12-24T03:21:11Z
+  verified_at: 2026-12-24T04:55:19Z
+  output: |
+    __EXIT=0
 
 - cmd: DATABASE_URL= make e2e
-  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-DATABASE_URL_make_e2e-r5
-  exit_code: 2
-  verified_at: 2026-12-24T03:21:11Z
+  run_id: minted-nap-tep-trang-thai-da-giao-dich-SUITE-DATABASE_URL_make_e2e-r6
+  exit_code: 0
+  verified_at: 2026-12-24T04:55:19Z
+  output: |
+    gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
+    __EXIT=0
 
 ## Known limits
 
@@ -229,28 +248,18 @@ Vòng 5 là vòng chủ kho cho thêm đúng một lần (sổ quyết định `
 
 ## Analyst
 
-Eval không phân biệt (xanh trên cả nhánh lẫn baseline):
+carried tu round 5 — baseline khong do lai round nay
+
+Eval không phân biệt (xanh trên cả nhánh lẫn baseline, đo ở vòng 5):
 
 - E11 — bước chấm khuôn thiết kế; chứng minh không lệch khuôn, không chứng minh tính năng. Giữ làm rào chống hồi quy.
 - E12 — bước chấm sàn thiết kế (hex thô); cùng tính chất.
 
-Baseline khong do:
-
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E1: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E2: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E3: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E4: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E5: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E6: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E7: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E8: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E9: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E13: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh E14: bo qua baseline: tep _acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 1f9fa1e00af229ddb5b29989c46448734ff90882 — eval moi, chay tren code cu khong phan biet gi
+Baseline khong do: mọi khối eval ghi `n-a` vì `evals.yaml` không đổi từ lần đo baseline cuối (vòng 5). Ở vòng 5, E1 tới E9, E13 và E14 không có baseline vì tệp chạy bài chưa có ở merge-base.
 
 ## Variance
 
-none — every multi-run eval is uniform (vòng này không eval nào chạy nhiều lần).
+none — every multi-run eval is uniform (không eval nào chạy nhiều lần).
 
 ## Iterations
 
@@ -258,4 +267,5 @@ Round 1: E10 failed — nút đang chọn chỉ phân biệt với nút chưa ch
 Round 2: không eval nào trượt; E10 thấy nút đang chọn đã có dấu tích. Verdict chờ người quyết, còn một finding trong hợp đồng (AC-3) và các mục ngoài hợp đồng.
 Round 3: E7 failed — ca chụp ảnh ở `tests/e2e-db/nap-tep-boi-canh.spec.ts:310` bị bỏ qua ở mọi khổ và không có tên trong danh sách miễn trừ `PICTURES` của `rang/chay.sh`. Đã hết trần ba vòng: đưa lên người quyết.
 Round 4: không eval nào trượt. Vòng này vượt trần ba vòng theo quyết định của chủ kho ở sổ quyết định (`d-20261223T141218Z-46`, lối 2). Sau vòng, chủ kho chọn dùng bản sửa ghi chú và chấm thêm đúng một vòng (`d-20261224T023447Z-58`, lối 1).
-Round 5: không eval nào trượt; lệnh suite `DATABASE_URL= make e2e` trượt một ca ở màn `contacts` (trang chưa gắn xong trong hạn chờ). Verdict REJECT. Dừng và hỏi lại chủ kho.
+Round 5: không eval nào trượt; lệnh suite `DATABASE_URL= make e2e` trượt một ca ở màn `contacts` (trang chưa gắn xong trong hạn chờ). Verdict REJECT, giữ nguyên trong sổ chạy. Vết của ca đỏ cho thấy trình duyệt mất một tệp vì `ERR_NETWORK_CHANGED`; thứ làm mạng máy đổi thì chưa tìm ra. Một lần chạy lại riêng `make e2e` trên cùng commit, không đổi mã, thì đạt (`evidence/vong-5-chay-lai-make-e2e.md`).
+Round 6: lượt chạy lại qua kit để ghi phán quyết, theo luật 48 mục 3, không tính là vòng chấm (`d-20261224T045248Z-63`). Ba lệnh suite đạt, 14 eval mang sang từ vòng 5. Verdict PASS.

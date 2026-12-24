@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "slug": "nap-tep-trang-thai-da-giao-dich",
-  "ghi_luc": "2026-12-24T04:53:08Z",
-  "vong_cham": 5,
+  "ghi_luc": "2026-12-24T05:30:48Z",
+  "vong_cham": 6,
   "luot": [
     {
       "vong": 1,
@@ -27,6 +27,11 @@
     {
       "vong": 5,
       "verdict": "REJECT",
+      "tang": []
+    },
+    {
+      "vong": 6,
+      "verdict": "PASS",
       "tang": []
     }
   ],
@@ -61,8 +66,8 @@
     "nhat": 21
   },
   "gio_may": {
-    "gio_may": 48.24,
+    "gio_may": 48.87,
     "gio_cho": 0.72,
-    "phan_tram_tuan": 32.21
+    "phan_tram_tuan": 32.76
   }
 }
