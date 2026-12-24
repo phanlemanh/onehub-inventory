@@ -7,7 +7,7 @@ reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 41379b73e07ff2acc70d1982f98f64fb58845191
+verified_commit: 863c04c81cea0c8e72b646e912a7a47466a88400
 human_signoff:
 ---
 
@@ -157,3 +157,7 @@ none — không eval nào chạy nhiều lần cho kết quả lẫn lộn.
 Round 1: không eval nào đỏ, ba lệnh suite xanh; còn một phát hiện trong hợp đồng thuộc AC-1 (chiều đỏ của E1 không tất định trên Linux), kết quả chờ người quyết.
 
 Round 2: chạy lại E1, E2 và ba lệnh suite (xuất xứ lượt suite: Mini M6-01 phu-2), tất cả xanh; E3 đến E10 mang sang từ round 1. Lượt review round này không ghi phát hiện mới. Giờ verified_at của phần chạy lại là mốc cây được checkout tại commit đã ghim (cận dưới, lấy từ reflog), vì kết quả máy không kèm giờ chạy. Phần đuôi đầu ra rất ngắn: không in số ca hay số đếm mà các eval mô tả.
+
+### Re-pin lần 1 — 2026-12-24, do trộn hàng 3i f5540d765 trước chữ ký
+run_id: repin-20261224T145014Z-10031
+sha: 863c04c81cea0c8e72b646e912a7a47466a88400 · suites: 3 lệnh exit 0 · evals: 10/10 eval máy đạt kỳ vọng · suite chạy ở môi trường giống CI (biến rỗng: ONEHUB_BASE_URL, OPS_MEDIA_TOKEN, REUI_LICENSE_KEY, ANTHROPIC_BASE_URL) · giữ theo phần đổi từ 41379b7 (paths không giao phần đổi, không chạy lại): E1←minted-cach-ly-khong-do-oan-E1-r2, E2←minted-cach-ly-khong-do-oan-E2-r2, E3←r1-l3-1-20261224120836, E9←minted-cach-ly-khong-do-oan-E9-r1 · chạy lại theo phần đổi: E4 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E5 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E6 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E7 (lệnh mang biến shell — không biết lệnh đọc tệp nào), E8 (vùng bị chạm: tests/fixtures/nhap-excel/boi-canh/truoc-hang-nay.json), E10 (vùng bị chạm: tests/db/bang-hang-du-cot-cua-ghi.db.test.ts)

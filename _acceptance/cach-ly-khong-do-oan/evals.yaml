@@ -7,15 +7,15 @@ evals:
   - id: E1
     criterion: AC-1
     executor: test
-    cmd: npx vitest run tests/cach-ly-so-ca.test.ts --coverage.enabled=false --reporter=verbose -t "a listed case is never called unlisted"
-    paths: ["db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E1
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
     expected: "exit 0, ba ca. Bài rút đúng hàm chay_bo_kiem của bộ chạy rồi chạy nó với danh sách 61 tên dài hơn ba bộ đệm ống (192 KiB; ca đầu của bài khẳng định cỡ ấy, để trên Linux ống cũng vỡ mọi lần): không dòng HỎNG, mã 0. Chiều đỏ trong cùng tệp: bộ chạy còn ống (tests/fixtures/cach-ly-d85d815.sh) trên cùng đầu vào thoát 1 và có đúng câu 'HỎNG ca-dau: ca không có trong danh sách'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-2
     executor: test
-    cmd: npx vitest run tests/cach-ly-so-ca.test.ts --coverage.enabled=false --reporter=verbose -t "an unlisted case is still named"
-    paths: ["db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E2
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "tests/cach-ly-so-ca.test.ts", "tests/fixtures/cach-ly-d85d815.sh"]
     expected: "exit 0, một ca. In thêm 'ca-la' và 'ca' (chỉ là một phần của 'ca-dau'): đúng hai dòng HỎNG, theo thứ tự ấy, mã 1. Chiều đỏ: bản chép của bộ chạy có phép khớp bỏ dấu xuống dòng hai đầu thì 'ca' được nhận, và bài đỏ vì thiếu 'HỎNG ca: ca không có trong danh sách'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
@@ -29,33 +29,33 @@ evals:
   - id: E4
     criterion: AC-4
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/cach-ly-ban-mau.db.test.ts --reporter=verbose -t "applies each migration twice"
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E4
     long_running: 10
-    paths: ["db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
     expected: "exit 0. PSQL là một lệnh bọc ghi lại từng lần gọi rồi gọi tiếp lệnh thật; bài đếm các lần áp một tệp migration (lời gọi mang -1 -f -), đúng 2 × N với N là số tệp trong thư mục migration. Bộ chạy thêm một tệp phá cho cùng con số. Đếm số lần, không đo giờ. Chiều đỏ: cùng bài với bộ chạy gốc thì đỏ với 'áp migration <số> lần, cần <2 × N>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E5
     criterion: AC-5
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/cach-ly-ban-mau.db.test.ts --reporter=verbose -t "template differs"
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E5
     long_running: 10
-    paths: ["db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
     expected: "exit 0. Phần một: bài rút đúng hàm so của bộ chạy và chạy nó trên hai cơ sở, một cái áp migration bằng migrate.sh, một cái là bản sao. Giống nhau: không dòng nào. Rồi 24 kiểu lệch viết trước trong bài, mỗi kiểu trên một bản sao mới, hàm nêu đúng danh sách tên viết trước: thôi ép luật theo dòng, tắt luật theo dòng, đổi chủ bảng, bớt quyền bảng, thêm quyền bảng, thêm quyền cột, thêm quyền lược đồ, đổi quyền mặc định, bớt chính sách, đổi điều kiện chính sách, chính sách từ chặn thành mở, đổi vai của chính sách, hàm thành đặc quyền, đổi search_path của hàm, đổi thân hàm, thêm quyền chạy hàm, bỏ ràng buộc khoá ngoại, tắt trigger, bỏ chỉ mục, thêm cột, đổi mặc định của cột, thêm dạng xem chạy bằng quyền chủ, bỏ một dòng sổ migration, đổi một ô của app.permissions mà giữ nguyên số dòng. Bảng khẳng định đủ 24 dòng, và mỗi loại vật trong danh sách loại của chính hàm so (đọc từ bộ chạy) có ít nhất một dòng; loại kho không có vật nào thì ghi rõ kèm phép đếm bằng 0. Phần hai: hai bản chép của bộ chạy, một phá mẫu ngay sau khi sao (thôi ép luật theo dòng của agreements), một phá cơ sở áp thật; mỗi lượt thoát khác 0, có dòng HỎNG nêu 'agreements', không có dòng '[pha-thu' nào, không có 'ca đạt, vai'. Chiều đỏ: bản chép bỏ lời gọi hàm so, cùng chỗ phá thôi-ép, chạy qua được tới các bản phá (đầu ra có '[pha-thu'), nên bài phân biệt được có canh với không canh."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E6
     criterion: AC-6
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/cach-ly-ban-mau.db.test.ts --reporter=verbose -t "database level"
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E6
     long_running: 10
-    paths: ["db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
     expected: "exit 0. Ba bản chép thư mục migration (MIGRATIONS_DIR), mỗi bản thêm một tệp cuối: đặt cấu hình cho cơ sở, đặt cấu hình cho một vai trong cơ sở, cấp quyền trên cơ sở (tên cơ sở lấy bằng current_database() trong khối do). Mỗi lượt thoát khác 0, có dòng HỎNG nêu tên cấu hình hay quyền, không có dòng '[pha-thu'. Đối chứng dương: cùng thư mục không thêm tệp thì lượt tới được các bản phá. Vai của cụm: trên một Postgres riêng của bài, bản chép db/tests có một tệp phá của bước sao cho quy_hang_app quyền bypassrls và để lại; lượt thoát khác 0 với dòng HỎNG nêu 'quy_hang_app'; bản chép không sửa thì không có dòng ấy; bài trả vai về như cũ. Chiều đỏ, mỗi chốt một bản chép của bộ chạy bỏ chính chốt ấy: cùng tệp đặt cấu hình thì chạy tới các bản phá, cùng tệp phá đổi vai thì không có dòng nào nêu vai."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E7
     criterion: AC-7
     executor: test
-    cmd: DB_LANE=${DB_LANE:-c} DB_PORT=${DB_PORT:-5581} npx vitest run -c vitest.db.config.ts tests/db/cach-ly-ban-mau.db.test.ts --reporter=verbose -t "a migration that fails"
+    cmd: bash _acceptance/cach-ly-khong-do-oan/bai.sh E7
     long_running: 10
-    paths: ["db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
+    paths: ["_acceptance/cach-ly-khong-do-oan/bai.sh", "db/scripts/cach-ly.sh", "db/scripts/migrate.sh", "db/scripts/psql.sh", "db/migrations/**", "db/tests/**", "tests/db/cach-ly-ban-mau.db.test.ts", "tests/db/rieng-cum.ts", "tests/support/**", "vitest.db.config.ts", "tests/fixtures/cach-ly-83d1764.sh"]
     expected: "exit 0. Bản chép thư mục migration có tệp cuối sai cú pháp: lượt thoát khác 0; có 'HỎNG ap-hai-lan'; mọi ca pha-thu trong CA_LENH đều có dòng HỎNG chứa 'không dựng được bản phá' (danh sách ca đọc từ bộ chạy); không cơ sở nào tên kết thúc bằng _mau từng xuất hiện trong các câu create database mà lệnh bọc PSQL ghi lại; số lần áp migration không quá 3 × N. Chiều đỏ: bản chép của bộ chạy tạo mẫu bất kể migration lỗi thì bài đỏ vì thấy tên _mau trong nhật ký."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E8
