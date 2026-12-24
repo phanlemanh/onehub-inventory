@@ -8,6 +8,7 @@ import {
   HistoryIcon,
   LayoutGridIcon,
   LayoutListIcon,
+  Link2Icon,
   ListPlusIcon,
   MessageCircleIcon,
   PaletteIcon,
@@ -74,6 +75,7 @@ const PART_ICON: Record<(typeof LAYER_PARTS_SHOWN)[number], typeof SendIcon> = {
   fields: ListPlusIcon,
   aliases: BookAIcon,
   "pending-units": PuzzleIcon,
+  "pending-projects": Link2Icon,
   templates: FileSpreadsheetIcon,
   "fee-schedule": PercentIcon,
 };

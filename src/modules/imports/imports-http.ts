@@ -11,7 +11,9 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import { CallsUsedUpError, takeCall } from "./call-days";
 import type { FileAbout } from "./group-rows";
-import { isOwnerHeader, type Choices } from "./mark";
+import { arePromisedOf, leftOutOf, type BatchAnswer } from "./left-out";
+import { isOwnerHeader, type Choices, type WithdrawnReason } from "./mark";
+import { REASON_OPTIONS } from "./status-questions";
 import {
   BATCH_ROWS,
   openImport,
@@ -93,6 +95,8 @@ const Table = {
   headers: z.array(z.string().max(200)).min(1).max(500),
   rows: z.array(z.array(Cell).max(500)).max(5000),
 };
+/** The reasons a person may give are the buttons of the screen: one list, from the ontology (status-questions.ts). */
+const REASON_VALUES = REASON_OPTIONS.map((o) => o.value) as [WithdrawnReason, ...WithdrawnReason[]];
 const ChoicesSchema = z
   .object({
     columns: z
@@ -130,7 +134,13 @@ const ChoicesSchema = z
     cells: z
       .record(
         z.string().regex(/^\d+:\d+$/),
-        z.object({ value: z.string().max(80).nullable() }).strict(),
+        z
+          .object({
+            value: z.string().max(80).nullable(),
+            // Row NT-S: why the row is withdrawn, one of the product's reasons.
+            reason: z.enum(REASON_VALUES).optional(),
+          })
+          .strict(),
       )
       .optional(),
   })
@@ -246,6 +256,8 @@ const BATCH = z
     last: z.boolean(),
     about: AboutSchema.optional(),
     allNewFieldCells: z.record(z.string(), Cell).optional(),
+    // The rows of this batch the preview promised, counted over the whole file: the answer says which got no listing.
+    promised: z.array(z.number().int().min(0)).max(BATCH_ROWS).optional(),
   })
   .strict();
 
@@ -350,13 +362,19 @@ export function createImportsHandlers(deps: ImportsDeps): ImportsHandlers {
         const b = await body(req, BATCH);
         if (!b) return error("bad-request");
         if (sendsOwnerColumn(b.headers, choicesOf(b.choices))) return error("owner-column");
+        // Before the write: withCompany commits a refused request too, and the batch would stand behind the refusal.
+        const { promised, ...sent } = b;
+        if (promised && !arePromisedOf(promised, b)) return error("bad-request");
+        const batch = { ...sent, choices: choicesOf(b.choices), about: aboutOfBody(b.about).about };
         const r = await writeBatch(c, id, {
-          ...b,
-          choices: choicesOf(b.choices),
-          about: aboutOfBody(b.about).about,
+          ...batch,
           ...(b.allNewFieldCells ? { allNewFieldCells: b.allNewFieldCells } : {}),
         });
-        return r.ok ? Response.json(r) : error(r.problem);
+        if (!r.ok) return error(r.problem);
+        const answer: BatchAnswer = promised
+          ? { ...r, leftOut: await leftOutOf(c, id, { ...batch, promised }) }
+          : r;
+        return Response.json(answer);
       }),
     undo: (req, id) =>
       guarded(req, "undoImport", async (door, c) => {

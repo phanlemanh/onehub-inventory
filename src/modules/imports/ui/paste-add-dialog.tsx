@@ -24,7 +24,14 @@ import { PermittedAction } from "@/modules/identity/ui";
 import type { Choices } from "../mark";
 import type { MarkedTable } from "../table";
 import { IMPORT_COPY as C, PASTE_ADD_COPY as P, WHY_WORDS } from "./copy";
-import { answer, ApplyBatches } from "./import-wizard";
+import {
+  answer,
+  ApplyBatches,
+  leftOutSays,
+  LeftOutRows,
+  promisedRows,
+  type Applied,
+} from "./import-wizard";
 import {
   applyChoices,
   pasteTable,
@@ -153,6 +160,17 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
   const [applyPressed, setApplyPressed] = useState(false);
   const list = useListAgents(pickAgent);
   const undoRef = useRef<UndoPaste | null>(null);
+  // What was applied, while the dialog stays to name the rows it could not add; the grid hears of it once it is closed.
+  const [applied, setApplied] = useState<Applied | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The apply button had the focus and is gone. The close button of the form, not the × that stands outside it.
+    if (applied)
+      resultRef.current
+        ?.closest("form")
+        ?.querySelector<HTMLElement>('[data-slot="dialog-close"]')
+        ?.focus();
+  }, [applied]);
 
   // Two reads, both on the server: the block as pasted (each row's verdict), then the choices the apply sends, with the
   // blocked rows left out — the counts the server checks again when the import opens.
@@ -226,6 +244,57 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
   const skipped = read ? skippedColumns(plan, read.applied.columns) : [];
   const skippedAt = new Set(skipped.map((column) => column.index));
 
+  const report = (r: Applied) => {
+    const taken = undoRef.current;
+    notifyResult({
+      message: P.applied(r.created),
+      ...(taken ? { undo: () => void taken(r.id, router.refresh) } : {}),
+    });
+  };
+  const undoOfPaste = (
+    <PermittedAction action="undoImport">
+      <PasteUndo undoRef={undoRef} />
+    </PermittedAction>
+  );
+
+  // Empty from the preview on, and first in the form both times: a region put in together with its words is not read
+  // out, and the focus on «Đóng» says that button alone.
+  const heard = (
+    <p role="status" className="sr-only">
+      {applied ? `${P.applied(applied.created)}. ${leftOutSays(applied, "paste") ?? ""}` : ""}
+    </p>
+  );
+
+  // The same dialog, never a second one: a dialog taken down gives the focus back to the grid.
+  if (applied)
+    return (
+      <FormDialog
+        open
+        onOpenChange={(next) => {
+          if (next) return;
+          // The notice with «Hoàn tác» comes after the list was read: it goes by itself, and would run out behind it.
+          onApplied(applied.id, applied.created);
+          report(applied);
+        }}
+        title={P.applied(applied.created)}
+        description={leftOutSays(applied, "paste") ?? ""}
+        submitLabel=""
+        busyLabel=""
+        busy={false}
+        refused
+        onSubmit={() => undefined}
+        askBeforeDiscard={false}
+        closeLabel={P.close}
+        slot="them-can-xem-truoc-dan"
+      >
+        <div ref={resultRef} className="flex min-w-0 flex-col gap-3">
+          {heard}
+          <LeftOutRows rows={applied.leftOut} unread={applied.leftOutUnread} of="paste" />
+          {undoOfPaste}
+        </div>
+      </FormDialog>
+    );
+
   return (
     <FormDialog
       open
@@ -246,6 +315,7 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
       slot="them-can-xem-truoc-dan"
     >
       <div className="flex min-w-0 flex-col gap-3">
+        {heard}
         {plan.over > 0 ? (
           <p className="text-sm" data-state="vuot-tran">
             {P.over(plan.over)}
@@ -365,25 +435,21 @@ function PasteAddPreview({ columns, block, pickAgent, onApplied, onClose }: Past
                   fileName: P.fileName,
                 }}
                 choices={read.choices}
+                promised={promisedRows(read.applied, plan.rows)}
                 newFieldColumns={[]}
                 open={openImport}
                 onBusy={setWriting}
                 onBanner={setBanner}
                 onDone={(r) => {
-                  const taken = undoRef.current;
-                  notifyResult({
-                    message: P.applied(r.created),
-                    ...(taken ? { undo: () => void taken(r.id, router.refresh) } : {}),
-                  });
+                  if (leftOutSays(r, "paste")) return setApplied(r);
+                  report(r);
                   onApplied(r.id, r.created);
                 }}
               />
             </PermittedAction>
           </div>
         ) : null}
-        <PermittedAction action="undoImport">
-          <PasteUndo undoRef={undoRef} />
-        </PermittedAction>
+        {undoOfPaste}
       </div>
     </FormDialog>
   );

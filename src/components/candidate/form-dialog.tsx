@@ -95,6 +95,7 @@ export function FormDialog({
   focusSubmit = false,
   focusCancel = false,
   askBeforeDiscard = true,
+  closeLabel = FRAME_COPY.confirm.cancel,
   children,
 }: {
   /**
@@ -135,6 +136,8 @@ export function FormDialog({
    * refusal it does not ask: what was typed can no longer be sent, so there is nothing to keep (row 9e).
    */
   askBeforeDiscard?: boolean;
+  /** The words of the button that closes it, where the work is done and «Thôi» would say it was not (a paste's result). */
+  closeLabel?: string;
   children: ReactNode;
 }) {
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -214,17 +217,20 @@ export function FormDialog({
             : {})}
       >
         <form ref={watchForm} onSubmit={submit} noValidate className="flex flex-col gap-4">
-          <DialogHeader>
-            {badge ? (
-              <div className="flex flex-wrap items-center gap-2">
+          {/* The × (CornerClose) stands over this corner: the heading ends before it, however its words break. */}
+          <div className="pe-6">
+            <DialogHeader>
+              {badge ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <DialogTitle>{title}</DialogTitle>
+                  {badge}
+                </div>
+              ) : (
                 <DialogTitle>{title}</DialogTitle>
-                {badge}
-              </div>
-            ) : (
-              <DialogTitle>{title}</DialogTitle>
-            )}
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
+              )}
+              <DialogDescription>{description}</DialogDescription>
+            </DialogHeader>
+          </div>
           <MissingContext.Provider value={shown}>{children}</MissingContext.Provider>
           {shown
             .filter((m) => !m.field)
@@ -245,7 +251,7 @@ export function FormDialog({
           ) : null}
           <DialogFooter>
             <DialogClose ref={cancelRef} render={<Button type="button" variant="outline" />}>
-              {FRAME_COPY.confirm.cancel}
+              {closeLabel}
             </DialogClose>
             {refused ? null : (
               <Button ref={submitRef} type="submit" disabled={busy}>

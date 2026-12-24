@@ -26,7 +26,9 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { Badge } from "@/components/reui/badge";
 import {
@@ -79,7 +81,7 @@ import {
   clearedFilters,
   columnCellText,
   filterIsEmpty,
-  filterModeFor,
+  filterModeOf,
   filterRows,
   groupRows,
   rowNumbers,
@@ -298,6 +300,19 @@ export const ROW_ACTIONS_ID = "row-actions";
 
 /** Width of the row-actions column, in ch: the «…» button and its padding. */
 const ROW_ACTIONS_CH = 6;
+/**
+ * What a button's own padding and border add to its words, in ch, with the cell's padding (`directActions`): 46 px at
+ * most, a little over 4 ch. Words are counted at one ch a letter, wider than they are drawn, so nothing more is kept for
+ * them: at 5 ch three columns scrolled sideways at 1024 where a digit is drawn 9 px wide (Linux, CI).
+ */
+const DIRECT_ACTION_PADDING_CH = 4;
+
+/** Width of the row-actions column in ch: the «…», or the longest of the buttons a row shows instead of it. */
+export function rowActionsCh(direct?: readonly string[]): number {
+  return direct
+    ? Math.max(...direct.map((words) => words.length)) + DIRECT_ACTION_PADDING_CH
+    : ROW_ACTIONS_CH;
+}
 
 /**
  * The width the columns share, in ch of the grid's text: the region's width less the row numbers, the «…» column when
@@ -310,9 +325,10 @@ export function columnRoomCh(
   chPx: number,
   rowNumberCh: number,
   hasRowActions: boolean,
+  actionsCh: number = ROW_ACTIONS_CH,
 ): number | null {
   if (widthCh === null) return null;
-  return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? ROW_ACTIONS_CH : 0) - 1;
+  return (widthCh * baseChPx) / chPx - rowNumberCh - (hasRowActions ? actionsCh : 0) - 1;
 }
 
 /**
@@ -324,8 +340,9 @@ export function minimumGridCh(
   rowNumberCh: number,
   columnsCh: number,
   hasRowActions: boolean,
+  actionsCh: number = ROW_ACTIONS_CH,
 ): number {
-  return rowNumberCh + columnsCh + (hasRowActions ? ROW_ACTIONS_CH + 1 : 0);
+  return rowNumberCh + columnsCh + (hasRowActions ? actionsCh + 1 : 0);
 }
 
 /** The most of the region's width the pinned columns may take before the second frozen column lets go. */
@@ -341,8 +358,9 @@ export function frozenFirstColumnCapCh(
   roomCh: number,
   rowNumberCh: number,
   floorCh: number,
+  actionsCh: number = ROW_ACTIONS_CH,
 ): number {
-  return Math.max(floorCh, roomCh * PINNED_SHARE - rowNumberCh - ROW_ACTIONS_CH);
+  return Math.max(floorCh, roomCh * PINNED_SHARE - rowNumberCh - actionsCh);
 }
 
 /** What one row offers in its «…»: the actions by permission-table name, whether the row is the viewer's own. */
@@ -883,9 +901,12 @@ function useWidthInCh() {
   return { boxRef, chRef, denseChRef, widthCh, chPx, denseChPx, onViewport };
 }
 
-/** The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, others as they come. */
+/**
+ * The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, a column that declares an
+ * order in that one with the values outside it last (row 3i), others as they come.
+ */
 export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
-  if (filterModeFor(column.kind) !== "values") return [];
+  if (filterModeOf(column) !== "values") return [];
   const seen = new Map<string, string>();
   for (const row of rows) {
     const value = row[column.field];
@@ -894,10 +915,16 @@ export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): Fi
     if (!seen.has(key)) seen.set(key, columnCellText(column, value));
   }
   const options = [...seen.entries()].map(([value, label]) => ({ value, label }));
-  if (column.kind === "status") {
+  const order: readonly string[] | undefined =
+    column.filterBy?.as === "choice"
+      ? column.filterBy.order
+      : column.kind === "status"
+        ? STATUS_ORDER
+        : undefined;
+  if (order) {
     const at = (value: string) => {
-      const index = (STATUS_ORDER as readonly string[]).indexOf(value);
-      return index === -1 ? STATUS_ORDER.length : index;
+      const index = order.indexOf(value);
+      return index === -1 ? order.length : index;
     };
     return options.sort((a, b) => at(a.value) - at(b.value));
   }
@@ -908,6 +935,69 @@ function filtersFrom(state: ColumnFiltersState): ColumnFilters {
   const filters: ColumnFilters = {};
   for (const entry of state) filters[entry.id as FieldKey] = entry.value as ColumnFilter;
   return filters;
+}
+
+const LOCKED_IN = '[data-slot="data-region-scroll-content"] td[data-col-id]';
+const LOCK_REASON = '[data-slot="cell-lock-reason"]';
+
+/**
+ * Why a locked cell does not open, shown beside it on a press (row 3i, AC-6): a tablet has no pointer to rest on the
+ * cell, where the same words are the cell's title. One hint serves the whole region. The press goes on to the grid,
+ * which selects the cell; the next press, key or scroll puts the hint away.
+ */
+function LockReasonHint({ region }: { region: RefObject<HTMLElement | null> }) {
+  const [shown, setShown] = useState<{ reason: string; at: DOMRect } | null>(null);
+  const open = shown !== null;
+
+  useEffect(() => {
+    const root = region.current;
+    if (!root) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      // A control inside the cell (the mark of a value that differs) answers its own press.
+      if (!target || target.closest("button, a, input")) return;
+      const cell = target.closest(LOCKED_IN);
+      const reason = cell?.querySelector(LOCK_REASON)?.textContent;
+      if (cell && reason) setShown({ reason, at: cell.getBoundingClientRect() });
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [region]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = () => setShown(null);
+    const on = ["pointerdown", "keydown", "scroll", "resize"] as const;
+    for (const name of on) window.addEventListener(name, away, true);
+    return () => {
+      for (const name of on) window.removeEventListener(name, away, true);
+    };
+  }, [open]);
+
+  if (!shown) return null;
+  const place = {
+    "--cell-left": `${shown.at.left}px`,
+    "--cell-top": `${shown.at.top}px`,
+    "--cell-width": `${shown.at.width}px`,
+    "--cell-height": `${shown.at.height}px`,
+  } as CSSProperties;
+  return createPortal(
+    <Tooltip open>
+      <TooltipTrigger
+        render={
+          <span
+            aria-hidden="true"
+            className="pointer-events-none fixed top-(--cell-top) left-(--cell-left) h-(--cell-height) w-(--cell-width)"
+            style={place}
+          />
+        }
+      />
+      <TooltipContent data-lock-reason="" side="top">
+        {shown.reason}
+      </TooltipContent>
+    </Tooltip>,
+    document.body,
+  );
 }
 
 /**
@@ -930,6 +1020,7 @@ export function DataRegion({
   lead,
   toolbarFilter,
   rowActions,
+  directActions,
   record,
   editable = false,
   cellEdit,
@@ -979,6 +1070,12 @@ export function DataRegion({
   toolbarFilter?: { node: ReactNode; told?: FieldKey };
   /** Each row's actions, shown as one «…» in a column pinned last; a row with nothing permitted shows none. */
   rowActions?: (row: GridRow) => RegionRowActions;
+  /**
+   * The words of every ordinary action a row can have, when there are one or two in all, none removes anything and a row
+   * offers one at a time: each row then shows its action as a button instead of a «…» (design/behaviors.md, luật «…» 2;
+   * row DT-11). The words also size the column.
+   */
+  directActions?: readonly string[];
   /** Rows open in the record panel. */
   record?: RegionRecord;
   /** Cells say where they are edited: in the cell or in the record panel, by kind. */
@@ -1248,8 +1345,7 @@ export function DataRegion({
     (i: number, px: number): number => {
       const column = columns[i];
       if (!column) return 0;
-      const kindFloor =
-        filterModeFor(column.kind) === "number" ? FILTER_MIN_CH : TEXT_FILTER_MIN_CH;
+      const kindFloor = filterModeOf(column) === "number" ? FILTER_MIN_CH : TEXT_FILTER_MIN_CH;
       // The first column's header keeps its whole title and sort button; others may cut their title.
       const headerFloor = i === 0 ? (column.header.length * baseChPx + HEADER_CONTROLS_PX) / px : 0;
       return Math.max(kindFloor, headerFloor);
@@ -1257,10 +1353,12 @@ export function DataRegion({
     [columns, baseChPx],
   );
   const hasRowActions = rowActions !== undefined;
+  const actionsCh = rowActionsCh(directActions);
   const totalMinCh = minimumGridCh(
     rowNumberCh,
     fitted.reduce((sum, w, i) => sum + Math.max(w, floorCh(i, baseChPx)), 0),
     hasRowActions,
+    actionsCh,
   );
   // Full screen is for seeing the most rows, as on a sheet: rows stay dense there whatever the width.
   const density = fullScreen
@@ -1275,7 +1373,7 @@ export function DataRegion({
   // The filter row is always there (row 2e, owner 2026-11-13): every column is at least wide enough to type a short rule.
   const widths = useMemo(() => {
     const floored = fitted.map((w, i) => Math.max(w, floorCh(i, chPx)));
-    const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions);
+    const room = columnRoomCh(widthCh, baseChPx, chPx, rowNumberCh, hasRowActions, actionsCh);
     // When the floors push the columns past the room (dense text still too wide, as on a font a little wider than
     // here), the columns that already cut their text — a long project name — give the difference back first, never
     // below their own floor; columns that show their text whole keep it (row 2e: eight columns at 1440 on CI).
@@ -1317,6 +1415,7 @@ export function DataRegion({
     chPx,
     rowNumberCh,
     hasRowActions,
+    actionsCh,
     floorCh,
     isGrouped,
     columns,
@@ -1326,12 +1425,17 @@ export function DataRegion({
   // On a narrow region with row actions the two pinned sides would cover each other (a phone): only the row numbers and
   // the first column stay frozen there (below), and that first column is held to the rest of the frozen share.
   const pinnedCh =
-    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + ROW_ACTIONS_CH;
+    rowNumberCh + widths.slice(0, FROZEN_COLUMNS).reduce((sum, w) => sum + w, 0) + actionsCh;
   const pinnedTooWide =
     rowActions !== undefined && widthCh !== null && pinnedCh > widthCh * PINNED_SHARE;
   const firstCapCh =
     pinnedTooWide && widthCh !== null
-      ? frozenFirstColumnCapCh((widthCh * baseChPx) / chPx, rowNumberCh, floorCh(0, chPx))
+      ? frozenFirstColumnCapCh(
+          (widthCh * baseChPx) / chPx,
+          rowNumberCh,
+          floorCh(0, chPx),
+          actionsCh,
+        )
       : null;
 
   // Row BH-5: the edges a person drags. The edges read their widths from a context (ColumnResizeProvider), not from here.
@@ -1579,9 +1683,19 @@ export function DataRegion({
         min: Math.floor(floorCh(i, chPx) * chPx),
         resizable: true,
       })),
-      ...(hasRowActions ? [own(ROW_ACTIONS_ID, ROW_ACTIONS_CH)] : []),
+      ...(hasRowActions ? [own(ROW_ACTIONS_ID, actionsCh)] : []),
     ].sort((a, b) => place(a.id) - place(b.id) || rank(a.id) - rank(b.id));
-  }, [columns, widths, firstCapCh, rowNumberCh, chPx, floorCh, hasRowActions, shownPinning]);
+  }, [
+    columns,
+    widths,
+    firstCapCh,
+    rowNumberCh,
+    chPx,
+    floorCh,
+    hasRowActions,
+    actionsCh,
+    shownPinning,
+  ]);
   const roomPx = widthCh === null ? null : Math.round(widthCh * baseChPx);
   const shownColumns = useMemo(
     () => ownColumns.filter((column) => columnVisibility[column.id] !== false),
@@ -1808,6 +1922,7 @@ export function DataRegion({
                       title={title}
                       run={removing.run}
                       inGrid
+                      direct={directActions !== undefined}
                       focusCell={focusGridCell}
                     />
                   </span>
@@ -1825,6 +1940,7 @@ export function DataRegion({
     ],
     [
       rowActions,
+      directActions,
       removing.run,
       focusGridCell,
       firstField,
@@ -2352,6 +2468,7 @@ export function DataRegion({
                     mine={mine}
                     title={list.label(row)}
                     run={removing.run}
+                    direct={directActions !== undefined}
                   />
                 );
               }
@@ -2460,6 +2577,7 @@ export function DataRegion({
         {/* Keyed with the virtual body below: the selection binds its keys to the body's viewport once, so a body
             started again (a density switch) must bind them again. */}
         <DataGridCellSelection key={density} apiRef={selectionApi} />
+        <LockReasonHint region={regionRef} />
         {editing && cellEdit
           ? (() => {
               const row = rows.find((r) => r.id === editing.rowId);

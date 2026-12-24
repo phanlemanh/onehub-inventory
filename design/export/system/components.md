@@ -1,6 +1,6 @@
 # Components
 
-Written from the design ledgers at e97e80ac9051. Do not change it here: change a ledger, then write it again with make design-exports.
+Written from the design ledgers at e264456e05e5. Do not change it here: change a ledger, then write it again with make design-exports.
 
 - **ActionPermissionProvider** (atom), `src/components/candidate/action-permission.tsx`: permitted
 - **BottomSheet** (organism), `src/components/candidate/bottom-sheet.tsx`: open, onClose, title, returnFocus, side
@@ -11,13 +11,13 @@ Written from the design ledgers at e97e80ac9051. Do not change it here: change a
 - **ColumnResizeProvider** (atom), `src/components/candidate/column-resize-handle.tsx`
 - **ColumnResizeHandle** (atom), `src/components/candidate/column-resize-handle.tsx`: columnId, title
 - **CornerClose** (organism), `src/components/candidate/corner-close.tsx`: of
-- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, record, editable, cellEdit, initialFilters, groupBy, emptyGroup, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
+- **DataRegion** (template), `src/components/candidate/data-region.tsx`: title, columns, rows, status, onRetry, onCancel, emptyWhy, emptyAction, action, headAction, lead, toolbarFilter, rowActions, directActions, record, editable, cellEdit, initialFilters, groupBy, emptyGroup, initialView, onViewChange, hiddenAtFirst, phoneList, cellMark, unappliedFromAddress, rowSelection, addRow, lockFirstColumn, resizeName
 - **DisplayMenu** (organism), `src/components/candidate/display-menu.tsx`: table, group, besideViews, resetWidths
 - **FilterStrip** (organism), `src/components/candidate/filter-strip.tsx`: chips, onClearAll, note, onEmptied
 - **FilterMark** (organism), `src/components/candidate/filter-strip.tsx`: column
 - **FieldMissing** (organism), `src/components/candidate/form-dialog.tsx`: field
 - **InDialog** (organism), `src/components/candidate/form-dialog.tsx`: value
-- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard
+- **FormDialog** (organism), `src/components/candidate/form-dialog.tsx`: trigger, title, description, submitLabel, busyLabel, busy, open, onOpenChange, onSubmit, formError, refused, slot, badge, missing, focusSubmit, focusCancel, askBeforeDiscard, closeLabel
 - **ListFace** (organism), `src/components/candidate/framed-list.tsx`: name, sub, avatar
 - **FramedList** (template), `src/components/candidate/framed-list.tsx`: title, count, headAction, rows, footer, slot, controlWidth, controlBesideName, waiting, empty
 - **HistoryTimeline** (molecule), `src/components/candidate/history-timeline.tsx`: items
@@ -39,7 +39,7 @@ Written from the design ledgers at e97e80ac9051. Do not change it here: change a
 - **RegionPartialEmpty** (molecule), `src/components/candidate/region-state.tsx`: onRetry
 - **RegionForbidden** (molecule), `src/components/candidate/region-state.tsx`
 - **RegionPartial** (molecule), `src/components/candidate/region-state.tsx`: onRetry
-- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, name, focusCell
+- **RowActions** (organism), `src/components/candidate/row-actions.tsx`: actions, mine, title, run, inGrid, direct, name, focusCell
 - **RecordActions** (organism), `src/components/candidate/row-actions.tsx`: main, actions, mine, title
 - **RowPickProvider** (organism), `src/components/candidate/row-pick.tsx`: value
 - **SettingsRow** (template), `src/components/candidate/settings-row.tsx`: title, description, row

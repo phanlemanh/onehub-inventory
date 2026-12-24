@@ -6,8 +6,9 @@ export const LAYER_PARTS = ["labels", "fields", "aliases", "pending-units", "tem
 export type LayerPart = (typeof LAYER_PARTS)[number];
 
 /**
- * Concepts a company may give its own words: the headers of the inventory's standard columns (row 2). The customer
- * page never reads these (SP-4).
+ * Concepts a company may give its own words: the headers of the inventory's standard columns (row 2; the property type,
+ * the floor and the direction since row 3i). A company's own field never takes the standard word of one of them, at the
+ * company layer and at an import alike. The customer page never reads these (SP-4).
  */
 export const LABELABLE_CONCEPTS = [
   "Unit",
@@ -17,6 +18,9 @@ export const LABELABLE_CONCEPTS = [
   "ListPrice",
   "LivingArea",
   "BedroomsTotal",
+  "PropertySubType",
+  "UnitFloorLocation",
+  "DirectionFaces",
   "LastConfirmedAt",
 ] as const;
 export type LabelableConcept = (typeof LABELABLE_CONCEPTS)[number];
@@ -51,10 +55,16 @@ export interface LayerPendingUnit {
   /** The name of whichever of the two it carries. */
   subdivisionName: string | null;
 }
-/** A project of the shared catalog a pending unit can be assigned to. */
-export interface LayerProject {
-  slug: string;
+/** A project the company made, as Settings lists it (row DT-11). */
+export interface LayerPendingProject {
+  id: string;
   name: string;
+  /** Live units a link would move, or that taking the link back would return. */
+  units: number;
+  /** The catalog project it is linked to. */
+  linkedTo?: { subdivisionKey: string; name: string; hint?: string };
+  /** The catalog has a project of this name; nothing links the two until a person does. */
+  sameNameInCatalog: boolean;
 }
 /** Where one column of a sheet goes: a standard field, a custom field, or out on purpose. */
 export type TemplateTarget = { standard: string } | { custom: string } | { skip: true };
@@ -70,7 +80,7 @@ export interface CompanyLayer {
   aliases: LayerAlias[];
   pendingUnits: LayerPendingUnit[];
   templates: LayerTemplate[];
-  projects: LayerProject[];
+  pendingProjects: LayerPendingProject[];
 }
 
 export type LayerProblem =

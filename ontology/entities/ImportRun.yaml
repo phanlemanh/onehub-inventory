@@ -136,13 +136,21 @@ rules:
       and with nothing the redaction rule masks; a spelling the last batch cannot find as written is not remembered,
       never by its folded form.
     implemented_in: src/modules/imports/store.ts
+  - id: import-follows-the-link
+    description: >-
+      An import about a project the company made asks where that project leads each time it writes a batch (row DT-11), so
+      all its units end in one project, and in the same one, whoever links it or takes the link back meanwhile. An import
+      about the catalog project itself is not touched by either.
+    implemented_in: src/modules/imports/store.ts
   - id: learn-on-success
-    description: The person's choices go into the company layer once, after the last batch is written.
+    description: >-
+      The person's choices go into the company layer once, after the last batch is written. An answer for a dealt word
+      takes the place of the company's old «on sale» spelling of it, which no import reads.
     implemented_in: src/modules/imports/store.ts
   - id: undo-whole-import
     description: >-
-      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, and lists the
-      listings it kept.
+      Undo removes the import's listings nobody changed since (version 1), retires what this import taught, puts
+      back the spellings it took the place of, and lists the listings it kept.
     implemented_in: src/modules/imports/store.ts
   - id: price-unit-from-column
     description: >-
@@ -150,11 +158,29 @@ rules:
       filled cells are written that way, counted on the whole file and kept with its columns. Any other bare number
       under a million asks a person; the machine never divides a price to make it fit.
     implemented_in: src/modules/imports/column-facts.ts
+  - id: price-unit-doubted-asks
+    description: >-
+      A bare number of 1 to 100 million asks a person where its column is read in millions, billions or another currency,
+      or its header holds a word the machine does not know. Until a person says the unit of the file, every bare number
+      asks under a header that names the amount of a tax or a fee, or a price per square metre. Under a price per square
+      metre a cell with its own unit asks too, up to 500 million, whatever the person said: the price of one metre is
+      never the price of the home. A person who says «Đồng» for the file is obeyed on every bare number. A rent stays đồng
+      unless its header counts in thousands, in another currency or by the metre.
+    implemented_in: src/modules/imports/price-header.ts
+  - id: price-counted-in-thousands
+    description: >-
+      Under a header that counts in thousands of đồng, a bare number that makes 1 to 100 billion when multiplied by a
+      thousand is written as that price without a question. The preview says so at each cell and sums up the column. It is
+      asked instead when the header names a rent or holds a word the machine does not know, when a bare number of the
+      column is past 100 million, or when the result is outside those limits. A column typed in full đồng under such a
+      header is therefore read a thousand times too high, and the preview is where a person sees it.
+    implemented_in: src/modules/imports/price-header.ts
   - id: doubtful-value-asks
     description: >-
       A value the machine can read in more than one way is never written before a person answers: a price more than five
       times over or under the middle price of its column, a cell Excel turned into a date, and a number with one group of
-      three digits after a dot. The cell says which of these it is.
+      three digits after a dot. The cell says which of these it is. A cell asked for its unit still counts when the others
+      are compared. The one price written on a likely reading is that of `price-counted-in-thousands`.
     implemented_in: src/modules/imports/mark.ts
   - id: repeated-code-one-listing
     description: >-
@@ -186,6 +212,23 @@ rules:
     functions:
       - src/modules/imports/guess.ts#sureMeasure
       - src/modules/imports/guess.ts#measureNamed
+  - id: dealt-word-never-on-sale
+    description: >-
+      A status cell that says the unit is dealt with (a deposit, a deal, a lease or a sale, from a closed list, «Đã cọc»
+      among them) is never read as on sale by the company's dictionary, whoever taught it, and an answer that puts it on
+      sale is good for one file: the dictionary never learns it.
+    implemented_in: src/modules/imports/deal-words.ts
+  - id: one-withdrawn-reason
+    description: >-
+      A withdrawn row has one reason: the one its file gives, else the one a person gave for the row, else the one of
+      the sale proposal a person accepted. With none, the row asks, once for each spelling of its status.
+    implemented_in: src/modules/imports/table.ts
+  - id: status-text-to-history
+    description: >-
+      The status as the file wrote it goes to the listing's history when it differs from the status the listing took and
+      each part of the cell is one whole phrase of a closed list of status words. A cell that says anything else, a name
+      or a number among it, stays out whole.
+    implemented_in: src/modules/imports/status-written.ts
 
 code:
   model: src/modules/imports/

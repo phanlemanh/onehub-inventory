@@ -15,7 +15,6 @@ import {
   type LayerLabel,
   type LayerPart,
   type LayerProblem,
-  type LayerProject,
   type LayerTemplate,
   type TemplateTarget,
 } from "./layer-types";
@@ -29,6 +28,7 @@ import {
   type Waits,
 } from "./match-hold";
 import {
+  readPendingProjects,
   resolveProject,
   type ProjectChoice,
   type ProjectRefused,
@@ -59,7 +59,7 @@ export type {
   LayerPart,
   LayerPendingUnit,
   LayerProblem,
-  LayerProject,
+  LayerPendingProject,
   LayerTemplate,
   TemplateTarget,
 } from "./layer-types";
@@ -131,7 +131,7 @@ export async function readLayer(run: RunAs): Promise<CompanyLayer> {
         subdivisionName: r.subdivision_name,
       })),
       templates: templates.rows as LayerTemplate[],
-      projects: await readCatalogProjects(c),
+      pendingProjects: await readPendingProjects(c),
     };
   });
 }
@@ -374,13 +374,17 @@ export interface UnitPlace {
 }
 export type PlaceSource = "Typed" | "File" | "Supplemented";
 const PLACE_COLUMNS =
-  ", subdivision_key, pending_subdivision_id, project_source, complex_name, complex_source";
+  ", subdivision_key, pending_subdivision_id, project_source, complex_name, complex_source, via_pending_subdivision_id";
 
 /** The project's two keys, one of them null. */
 export const projectKeys = (project: ResolvedProject | null): [string | null, string | null] => [
   project && "subdivisionKey" in project ? project.subdivisionKey : null,
   project && "pendingSubdivisionId" in project ? project.pendingSubdivisionId : null,
 ];
+
+/** The company's project whose link led there, for a unit to remember. */
+const viaOf = (project: ResolvedProject | null): string | null =>
+  project && "via" in project ? (project.via ?? null) : null;
 
 function placeParams(place: UnitPlace): unknown[] {
   const complex = complexNameOf(place.complex?.name);
@@ -389,6 +393,7 @@ function placeParams(place: UnitPlace): unknown[] {
     place.projectSource,
     complex,
     complex === null ? null : place.complex!.source,
+    viaOf(place.project),
   ];
 }
 
@@ -404,7 +409,7 @@ export async function addPendingUnit(
     try {
       const { rows } = await c.query(
         `insert into company_pending_units (company_id, raw_code, building_text, unit_text${place ? PLACE_COLUMNS : ""})
-         values (app.current_company_id(), $1, $2, $3${place ? ", $4, $5::uuid, $6, $7, $8" : ""}) returning id::text`,
+         values (app.current_company_id(), $1, $2, $3${place ? ", $4, $5::uuid, $6, $7, $8, $9::uuid" : ""}) returning id::text`,
         [
           code,
           input.buildingText?.trim() || null,
@@ -440,9 +445,50 @@ export async function lookupInCompany(run: RunAs, code: string): Promise<CodeLoo
   });
 }
 
-/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
+/** What the imports of the company still have rows for (row can-moi-nap-tu-khop). */
+export interface StillToCome {
+  /** The waiting units those rows make their listing on. */
+  waiting: ReadonlySet<string>;
+  /** The catalog units they make it on, with those such a waiting unit was matched to since. */
+  units: ReadonlySet<string>;
+}
+
+/**
+ * The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule that finds it. For a
+ * long list `pendingByCodes` says the same in its own words, so a change of one is a change of both.
+ */
 const PENDING_BY_CODE = (code: string, of = "") =>
   `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
+
+/**
+ * The live pending units a list of codes finds by that same rule, and those that take the code of a unit by its id, also
+ * of a retired one; `asked` is the code or the id as given. The codes are read first and the units by the whole list,
+ * which the database hashes: joined, it compared every pair, ten seconds for 5,000 codes among 10,000 units.
+ */
+export async function pendingByCodes(
+  c: Pick<DbClient, "query">,
+  ids: readonly string[],
+  codes: readonly string[],
+): Promise<{ asked: string; id: string; unit_key: string | null }[]> {
+  const { rows: asked } = await c.query(
+    `select id::text as asked, upper(btrim(raw_code)) as code from company_pending_units where id = any($1::uuid[])
+     union all
+     select code, upper(btrim(code)) from unnest($2::text[]) as code`,
+    [ids, codes],
+  );
+  const by = new Map<string, string[]>();
+  for (const a of asked as { asked: string; code: string }[])
+    by.set(a.code, [...(by.get(a.code) ?? []), a.asked]);
+  if (by.size === 0) return [];
+  const { rows } = await c.query(
+    `select id::text, unit_key, upper(raw_code) as code from company_pending_units
+      where retired_at is null and upper(raw_code) = any($1::text[])`,
+    [[...by.keys()]],
+  );
+  return (rows as { id: string; unit_key: string | null; code: string }[]).flatMap((u) =>
+    (by.get(u.code) ?? []).map((a) => ({ asked: a, id: u.id, unit_key: u.unit_key })),
+  );
+}
 
 const pendingFound = (row: unknown): CodeLookupResult => {
   const p = row as { id: string; unit_key: string | null } | undefined;
@@ -459,10 +505,14 @@ const pendingFound = (row: unknown): CodeLookupResult => {
  * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  * While another pass has the units, a preview answers what would match and writes nothing; opening the import asks again.
+ * `awaited` tells what the imports of the company still have rows for, asked only when a waiting unit is looked up. A
+ * unit among it is not matched here: before its row is written nothing shows that it takes its catalog unit. No other
+ * unit is matched to a catalog unit among it.
  */
 export async function lookupManyInCompany(
   run: RunAs,
   codes: readonly string[],
+  awaited?: () => Promise<StillToCome>,
 ): Promise<Map<string, CodeLookupResult>> {
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
@@ -485,7 +535,13 @@ export async function lookupManyInCompany(
           r.id !== null && r.unit_key === null && r.subdivision_key !== null,
       );
       const held = waiting.length === 0 || (await tryHoldMatches(c));
-      const matched = await matchInCatalog(c, waiting, held ? "second-offer" : "peek");
+      const toCome = waiting.length > 0 ? await awaited?.() : undefined;
+      const { matched } = await matchInCatalog(
+        c,
+        waiting.filter((w) => !toCome?.waiting.has(w.id)),
+        held ? "second-offer" : "peek",
+        toCome?.units,
+      );
       for (const r of read)
         if (!out.has(r.code))
           out.set(
@@ -603,15 +659,27 @@ interface WaitingUnit {
  * one, and returns the catalog unit of each row it changed, by id: a unit with no match, with several, or on a row the
  * row rules do not let change is not there. One write for all of them, naming each row by its key: a write a unit, or
  * one that compares id::text, makes the first preview of a large file wait for minutes. A unit whose project somebody
- * changed since it was read is left out: its catalog unit was looked up in the project it had then. So is a unit that
- * would put a second open listing on its catalog unit (heldBack, row NT-D): it keeps its project and waits.
+ * changed since it was read is left out: its catalog unit was looked up in the project it had then. So is a unit held
+ * back because its catalog unit is on offer (heldBack, row NT-D): it keeps its project and waits; `held` counts those.
  */
 async function matchInCatalog(
   c: DbClient,
   units: readonly Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">[],
   hold: Hold,
-): Promise<Map<string, string>> {
-  return writeMatches(c, await findInCatalog(c, units), hold);
+  leaveFree: ReadonlySet<string> = new Set(),
+): Promise<Matches> {
+  const found = await findInCatalog(c, units);
+  return writeMatches(
+    c,
+    found.filter((p) => !leaveFree.has(p.unitKey)),
+    hold,
+  );
+}
+
+/** The catalog unit of each unit that matched, by id, and how many wait because their catalog unit is on offer. */
+interface Matches {
+  matched: Map<string, string>;
+  held: number;
 }
 
 /** A waiting unit, the one catalog unit its code finds and the project it was looked up in. */
@@ -670,11 +738,12 @@ async function writeMatches(
   c: DbClient,
   all: readonly UnitInCatalog[],
   hold: Hold,
-): Promise<Map<string, string>> {
+): Promise<Matches> {
   const held = await heldBack(c, all, hold);
   const free = all.filter((p) => !held.has(p.id));
-  if (!free.length) return new Map();
-  if (hold === "peek") return new Map(free.map((p) => [p.id, p.unitKey]));
+  if (!free.length) return { matched: new Map(), held: held.size };
+  if (hold === "peek")
+    return { matched: new Map(free.map((p) => [p.id, p.unitKey])), held: held.size };
   const { rows } = await c.query(
     `update company_pending_units p set unit_key = m.unit_key, matched_at = now()
        from unnest($1::uuid[], $2::text[], $3::text[]) as m (id, unit_key, subdivision_key)
@@ -683,7 +752,10 @@ async function writeMatches(
       returning p.id::text as id, p.unit_key`,
     [free.map((p) => p.id), free.map((p) => p.unitKey), free.map((p) => p.project)],
   );
-  return new Map((rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key]));
+  const matched = new Map(
+    (rows as { id: string; unit_key: string }[]).map((r) => [r.id, r.unit_key] as const),
+  );
+  return { matched, held: held.size };
 }
 
 /**
@@ -707,25 +779,31 @@ export async function matchPendingUnits(
   const pass = () =>
     run(async (c) => {
       await holdMatches(c, waits);
-      const matched = (await writeMatches(c, await stillFound(c, found), "second-offer")).size;
-      return { matched, waiting: read - matched };
+      const { matched } = await writeMatches(c, await stillFound(c, found), "second-offer");
+      return { matched: matched.size, waiting: read - matched.size };
     });
   return waits === "press" ? pressAgain(pass) : pass();
 }
 
 type StillWaiting = Omit<WaitingUnit, "unit_key"> & { of_company?: boolean };
 
-/** The live units without a match, oldest first. */
+/**
+ * The live units without a match, in the order they are matched: the one the company had first, then the order of `ids`,
+ * then none that means anything. The units of one import batch are written at one moment, and an import gives their `ids`
+ * in the order of the rows.
+ */
 async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<StillWaiting[]> {
   const where = ["retired_at is null", "unit_key is null"];
   const args: unknown[] = [];
+  let given = "";
   if (only?.ids) {
     args.push([...only.ids]);
     where.push(`id::text = any($${args.length}::text[])`);
+    given = ` array_position($${args.length}::text[], id::text),`;
   }
   const { rows } = await c.query(
     `select id::text, raw_code, subdivision_key, pending_subdivision_id is not null as of_company
-       from company_pending_units where ${where.join(" and ")} order by created_at, id`,
+       from company_pending_units where ${where.join(" and ")} order by created_at,${given} id`,
     args,
   );
   return rows as StillWaiting[];
@@ -734,14 +812,71 @@ async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<
 /** The catalog does not have a project the company made, so its units are not looked up. */
 const lookedUp = (units: readonly StillWaiting[]) => units.filter((p) => !p.of_company);
 
-async function matchPendingIn(
+/** Waiting units, each with the catalog unit it was kept from. */
+export type LeftFree = readonly Pick<UnitInCatalog, "id" | "unitKey">[];
+
+/** What was looked up before the company's units were taken: every unit asked about, and those the catalog has. */
+export interface LookedUpBefore {
+  asked: ReadonlySet<string>;
+  found: readonly UnitInCatalog[];
+}
+
+/**
+ * The catalog units the waiting units of a project the company made would find in a catalog project, for a link about to
+ * move them there (row DT-11). Asked before the units are taken, two or three statements each, so nobody waits for that.
+ */
+export async function lookUpForLink(
+  c: DbClient,
+  own: string,
+  subdivisionKey: string,
+): Promise<LookedUpBefore> {
+  const { rows } = await c.query(
+    `select id::text, raw_code from company_pending_units
+      where pending_subdivision_id = $1::uuid and unit_key is null and retired_at is null`,
+    [own],
+  );
+  const units = (rows as Pick<WaitingUnit, "id" | "raw_code">[]).map(({ id, raw_code }) => ({
+    id,
+    raw_code,
+    subdivision_key: subdivisionKey,
+  }));
+  return { asked: new Set(units.map((u) => u.id)), found: await findInCatalog(c, units) };
+}
+
+/**
+ * One pass inside the caller's transaction; `heldBack` counts the units that wait because of an open listing. What was
+ * looked up `before` is not looked up again; a unit that came since is. `left` are the units that wait because their
+ * catalog unit is one to `leaveFree`, by its key.
+ */
+export async function matchPendingIn(
   c: DbClient,
   only: MatchScope | undefined,
   hold: Hold,
-): Promise<{ matched: number; waiting: number }> {
+  before: LookedUpBefore = { asked: new Set(), found: [] },
+  leaveFree: ReadonlySet<string> = new Set(),
+): Promise<{ matched: number; waiting: number; heldBack: number; left: LeftFree }> {
   const waiting = await waitingUnits(c, only);
-  const matched = (await matchInCatalog(c, lookedUp(waiting), hold)).size;
-  return { matched, waiting: waiting.length - matched };
+  const units = lookedUp(waiting);
+  const known = await stillFound(c, before.found);
+  const late = await findInCatalog(
+    c,
+    units.filter((u) => !before.asked.has(u.id)),
+  );
+  const byId = new Map([...known, ...late].map((u) => [u.id, u]));
+  // Oldest first, as every pass writes them: of two spellings of one unit the older one takes it.
+  const found = units.flatMap((u) => byId.get(u.id) ?? []);
+  const left = found.filter((p) => leaveFree.has(p.unitKey));
+  const { matched, held } = await writeMatches(
+    c,
+    found.filter((p) => !leaveFree.has(p.unitKey)),
+    hold,
+  );
+  return {
+    matched: matched.size,
+    waiting: waiting.length - matched.size,
+    heldBack: held,
+    left: left.map(({ id, unitKey }) => ({ id, unitKey })),
+  };
 }
 
 /**
@@ -751,6 +886,8 @@ async function matchPendingIn(
  * whose project is taken off keeps waiting: its code alone does not say which project it is in.
  * `source` is who says it, a person unless an import does (row NT-D), which an undo gives back. The phân khu stays only while the project does.
  * `hold` is for a pass over many units; one unit saved by hand is matched, and its save refuses a second open listing.
+ * `leaveFree` names catalog units nothing is matched to here: an import has a row still to write on each of them.
+ * A unit remembers the company's project whose link led it here, until somebody gives it a project again (row DT-11).
  */
 export async function setUnitProject(
   c: DbClient,
@@ -761,8 +898,11 @@ export async function setUnitProject(
     source?: PlaceSource;
     complex?: UnitPlace["complex"];
     hold?: Hold;
+    leaveFree?: ReadonlySet<string>;
+    /** Units a row of an open import makes a listing on: while their catalog unit is on offer they wait for that row. */
+    promised?: ReadonlySet<string>;
   } = {},
-): Promise<{ changed: number; matched: number; waiting: number }> {
+): Promise<{ changed: number; matched: number; waiting: number; left?: LeftFree }> {
   const [catalog, own] = projectKeys(project);
   if ((only.hold ?? "none") !== "none") await holdMatches(c, "import");
   const complex = project ? complexNameOf(only.complex?.name) : null;
@@ -774,7 +914,8 @@ export async function setUnitProject(
                                  and pending_subdivision_id is not distinct from $3::uuid then complex_name end,
             complex_source = case when $5::text is not null then $6::text
                                   when subdivision_key is not distinct from $2
-                                   and pending_subdivision_id is not distinct from $3::uuid then complex_source end
+                                   and pending_subdivision_id is not distinct from $3::uuid then complex_source end,
+            via_pending_subdivision_id = $7::uuid
       where id::text = any($1::text[]) and unit_key is null and retired_at is null
         ${only.onlyWithout ? "and subdivision_key is null and pending_subdivision_id is null" : ""}`,
     [
@@ -784,15 +925,38 @@ export async function setUnitProject(
       project ? (only.source ?? "Typed") : null,
       complex,
       complex === null ? null : only.complex!.source,
+      viaOf(project),
     ],
   );
   const changed = res.rowCount ?? 0;
-  if (catalog) return { changed, ...(await matchPendingIn(c, { ids }, only.hold ?? "none")) };
+  // `left` is for who asked to leave units free; to any other the answer is the three counts.
+  const answer = (matched: number, waiting: number, left: LeftFree) => ({
+    changed,
+    matched,
+    waiting,
+    ...(only.leaveFree ? { left } : {}),
+  });
+  if (catalog) {
+    const { promised } = only;
+    const match = (some: readonly string[], hold: Hold) =>
+      matchPendingIn(c, { ids: some }, hold, undefined, only.leaveFree);
+    const rest = await match(
+      promised ? ids.filter((id) => !promised.has(id)) : ids,
+      only.hold ?? "none",
+    );
+    const kept = promised ? ids.filter((id) => promised.has(id)) : [];
+    if (kept.length === 0) return answer(rest.matched, rest.waiting, rest.left);
+    const theirs = await match(kept, "taken");
+    return answer(rest.matched + theirs.matched, rest.waiting + theirs.waiting, [
+      ...rest.left,
+      ...theirs.left,
+    ]);
+  }
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
     [[...ids]],
   );
-  return { changed, matched: 0, waiting: left.rowCount ?? 0 };
+  return answer(0, left.rowCount ?? 0, []);
 }
 
 /**
@@ -821,16 +985,20 @@ export interface SettledPlace {
  * Puts units where they stand without an undone import (row NT-D). A project only imports say becomes the place given:
  * another import's, looked up in the catalog again, or none, and then the match goes with it. A project a person said
  * stays with its match, and beside it only a phân khu that is still the one the imports had said follows the place given.
+ * A unit a link moved to the catalog's project is still in the company's one it came through (row DT-11). A unit the
+ * `awaited` rows of other imports make their listing on waits for its row while its catalog unit is on offer.
  */
 export async function settleUnitPlaces(
   c: DbClient,
   settled: readonly SettledPlace[],
+  awaited?: () => Promise<StillToCome>,
 ): Promise<void> {
   if (settled.length === 0) return;
   await c.query(
     `update company_pending_units p
         set subdivision_key = case when p.project_source = 'Typed' then p.subdivision_key else s.catalog end,
             pending_subdivision_id = case when p.project_source = 'Typed' then p.pending_subdivision_id else s.own end,
+            via_pending_subdivision_id = case when p.project_source = 'Typed' then p.via_pending_subdivision_id else s.via end,
             project_source = case when p.project_source = 'Typed' then 'Typed' else s.source end,
             unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,
             matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,
@@ -839,31 +1007,39 @@ export async function settleUnitPlaces(
             complex_source = case when p.project_source <> 'Typed' or p.complex_name is not distinct from s.had
                                   then s.complex_by else p.complex_source end
        from jsonb_to_recordset($1::jsonb)
-            s(unit uuid, keys jsonb, had text, catalog text, own uuid, source text, complex text, complex_by text)
+            s(unit uuid, keys jsonb, had text, catalog text, own uuid, source text, complex text, complex_by text, via uuid)
       where p.id = s.unit and p.retired_at is null and p.project_source is not null
-        and s.keys ? coalesce(p.subdivision_key, p.pending_subdivision_id::text)`,
+        and (s.keys ? coalesce(p.subdivision_key, p.pending_subdivision_id::text)
+             or s.keys ? p.via_pending_subdivision_id::text)`,
     [
       JSON.stringify(
         settled.map(({ unit, keys, had, place }) => {
-          const [catalog, own, source, complex, complex_by] = place ? placeParams(place) : [];
-          return { unit, keys, had: complexNameOf(had), catalog, own, source, complex, complex_by };
+          const [catalog, own, source, complex, complex_by, via] = place ? placeParams(place) : [];
+          const at = { catalog, own, source, complex, complex_by, via };
+          return { unit, keys, had: complexNameOf(had), ...at };
         }),
       ),
     ],
   );
   // Looked up in the catalog again only where the project may be another one now; else the match stands as it did.
   const ids = settled.filter((s) => s.place && s.keys.length > 1).map((s) => s.unit);
-  if (ids.length > 0) await matchPendingIn(c, { ids }, "second-offer");
+  const promised = ids.length > 0 ? await awaited?.() : undefined;
+  const kept = ids.filter((id) => promised?.waiting.has(id) === true);
+  const rest = ids.filter((id) => !kept.includes(id));
+  if (rest.length > 0) await matchPendingIn(c, { ids: rest }, "second-offer");
+  if (kept.length > 0) await matchPendingIn(c, { ids: kept }, "taken");
 }
 
 /**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
  * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
- * name for units that are all gone by now makes no project.
+ * name for units that are all gone by now makes no project. A unit the `awaited` rows of open imports make their listing
+ * on gets the project, and while its catalog unit is on offer waits until its row is written (row can-moi-nap-tu-khop).
  */
 export async function assignPendingUnitProject(
   run: RunAs,
   input: { ids: readonly string[] } & ProjectChoice,
+  awaited?: (c: DbClient) => Promise<StillToCome>,
 ): Promise<{ assigned: number; matched: number; waiting: number } | ProjectRefused> {
   const press = async (c: DbClient) => {
     const { ids, ...choice } = input;
@@ -880,18 +1056,11 @@ export async function assignPendingUnitProject(
     if ("problem" in project) return project;
     const { changed, matched, waiting } = await setUnitProject(c, ids, project, {
       hold: "second-offer",
+      promised: (await awaited?.(c))?.waiting,
     });
     return { assigned: changed, matched, waiting };
   };
   return pressAgain(() => run(press));
-}
-
-/** The projects of the shared catalog, by name. No screen reads them since row DT-5: its field asks the search door. */
-async function readCatalogProjects(c: DbClient): Promise<LayerProject[]> {
-  const { rows } = await c.query(
-    "select slug, name from catalog_nodes where node_type = 'project' order by name, slug",
-  );
-  return rows as LayerProject[];
 }
 
 // ---- import templates ----------------------------------------------------------------------------------------------

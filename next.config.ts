@@ -12,6 +12,7 @@ export const LAYER_PART_ADDRESSES = [
   "fields",
   "aliases",
   "pending-units",
+  "pending-projects",
   "templates",
   "fee-schedule",
 ] as const;
