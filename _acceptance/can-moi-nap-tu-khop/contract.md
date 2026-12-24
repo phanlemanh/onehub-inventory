@@ -98,3 +98,15 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
   bị bỏ cùng lý do.
+- Giới hạn của AC-3 ngoài cảnh trên, chủ kho chưa được hỏi (sổ, dòng 55): ngoài lần nạp, máy không giữ chỗ cho dòng sắp ghi. Tệp trên
+  200 dòng ghi một nhà bằng hai mã ở hai lô thì dòng ở lô sau không có tin, khi giữa hai lô có người làm một trong hai việc:
+  - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;
+  - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
+    nối dự án, bấm khớp, nạp danh mục.
+  Đo ở `evidence/mat-dong-lo-sau.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa nhánh chính có, nên không phải do hàng này. Không ca
+  nào của E3 ghim các cảnh này.
+- Gán dự án bằng tay có đổi, chủ kho chưa được hỏi (sổ, dòng 53): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
+  có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng.
+- E6 so với bản bỏ bước khớp nhưng còn hai câu đọc của hàng này: đọc các dòng còn chờ của lần nạp đang mở, và đọc lại căn còn chờ khi xong.
+  Phần thêm so với nhánh chính nằm ở `evidence/toc-do-tep-lon.md`.
+- Nền của vòng 4: DT-11 ở `d2c1fa9f4` và nhánh chính `9c899d126` (đã có NT-J và NT-S).
