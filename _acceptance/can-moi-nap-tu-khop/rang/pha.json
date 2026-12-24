@@ -48,8 +48,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n",
-  "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);\n    }\n    if (without.length > 0)\n      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });\n",
+  "from": "    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...now.left);\n    }\n    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);\n    }\n",
+  "to": "    if (made.length > 0 && \"subdivisionKey\" in place.project) {\n      const key = place.project.subdivisionKey;\n      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));\n      if (lowRise.get(key))\n        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);\n    }\n    if (without.length > 0) {\n      const now = await setUnitProject(c as never, without, place.project, {\n        onlyWithout: true,\n        ...by,\n      });\n      left.push(...now.left);\n    }\n",
   "says": "a new unit before one that waited: the unit the company had later was matched",
   "case": "a new unit before one that waited"
  },
@@ -88,16 +88,16 @@
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
-  "from": "        held ? \"taken\" : \"peek\",\n",
-  "to": "        held ? \"second-offer\" : \"peek\",\n",
+  "from": "        waiting.filter((w) => !toCome?.waiting.has(w.id)),\n",
+  "to": "        waiting,\n",
   "says": "a row the preview promised has no listing",
   "case": "found by the catalog since, has its listing a batch later"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "        ...(matched as { unit_key: string }[]).map((r) => r.unit_key),\n",
-  "to": "        ...(matched as { unit_key: string }[]).slice(0, 0).map((r) => r.unit_key),\n",
+  "from": "    for (const { unit_key } of matched as { unit_key: string }[]) units.add(unit_key);\n",
+  "to": "    void matched;\n",
   "says": "a row the preview promised has no listing",
   "case": "was given one by hand since"
  },
@@ -112,8 +112,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "        [[...waiting]],\n",
-  "to": "        [Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting)],\n",
+  "from": "  const waiting = new Set(all.flatMap((a) => a.waiting));\n",
+  "to": "  const waiting = new Set(Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting));\n",
   "says": "a match took the unit of a row still to come",
   "case": "another import leaves the unit too"
  },
@@ -128,26 +128,50 @@
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
-  "from": "    found.filter((p) => !leaveFree.has(p.unitKey)),\n    hold,\n",
-  "to": "    found,\n    hold,\n",
+  "from": "        toCome?.units,\n",
+  "to": "",
   "says": "a row the preview promised has no listing",
   "case": "a code repeated in a later batch"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
-  "from": "[...((await toCome?.units()) ?? []), ...first.values()]",
-  "to": "[...first.values()]",
+  "from": "        waiting.filter((w) => !toCome?.waiting.has(w.id)),\n",
+  "to": "        waiting,\n",
   "says": "a row the preview promised has no listing",
-  "case": "a preview of another file between two batches"
+  "case": "a row on offer already, in the same batch"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "    undefined,\n    leaveFree,\n  );\n  return left;\n",
+  "to": "  );\n  return left;\n",
+  "says": "a row the preview promised has no listing",
+  "case": "a promised unit that waits leaves the unit"
  },
  {
   "eval": "E3",
   "file": "src/modules/company-config/store.ts",
-  "from": "[...((await toCome?.units()) ?? []), ...first.values()]",
-  "to": "[...((await awaited?.())?.waiting ?? [])]",
+  "from": "        waiting.filter((w) => !toCome?.waiting.has(w.id)),\n",
+  "to": "        waiting,\n",
   "says": "a row the preview promised has no listing",
-  "case": "a row on offer already, in the same batch"
+  "case": "a promised unit a preview matched since"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "await matchWritten(c, written, leaveFree)",
+  "to": "await matchWritten(c, [], leaveFree)",
+  "says": "a unit the row waited on still waits",
+  "case": "is matched once its row is written"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "  await matchLeft(c);\n",
+  "to": "",
+  "says": "a unit that waited for an undone import still waits",
+  "case": "is matched as that import is undone"
  },
  {
   "eval": "E3",
@@ -253,8 +277,8 @@
  {
   "eval": "E6",
   "file": "src/modules/imports/store.ts",
-  "from": "      if (lowRise.get(key)) await",
-  "to": "      await",
+  "from": "      if (lowRise.get(key))\n",
+  "to": "",
   "says": "a batch takes",
   "with": "statements more: no-low-rise"
  },

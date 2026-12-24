@@ -449,8 +449,8 @@ export async function lookupInCompany(run: RunAs, code: string): Promise<CodeLoo
 export interface StillToCome {
   /** The waiting units those rows make their listing on. */
   waiting: ReadonlySet<string>;
-  /** The catalog units they make it on, with those the waiting units are matched to by now. */
-  units: () => Promise<ReadonlySet<string>>;
+  /** The catalog units they make it on, with those such a waiting unit was matched to since. */
+  units: ReadonlySet<string>;
 }
 
 /** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
@@ -472,9 +472,9 @@ const pendingFound = (row: unknown): CodeLookupResult => {
  * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  * While another pass has the units, a preview answers what would match and writes nothing; opening the import asks again.
- * `awaited` tells what the imports of the company still have rows for. A waiting unit among it goes on waiting when its
- * catalog unit is on offer by now, also without a listing of its own, so its row is written and not left out; no other
- * unit is matched to a catalog unit among it. It is asked only when a waiting unit is looked up.
+ * `awaited` tells what the imports of the company still have rows for, asked only when a waiting unit is looked up. A
+ * unit among it is not matched here: before its row is written nothing shows that it takes its catalog unit. No other
+ * unit is matched to a catalog unit among it.
  */
 export async function lookupManyInCompany(
   run: RunAs,
@@ -503,20 +503,12 @@ export async function lookupManyInCompany(
       );
       const held = waiting.length === 0 || (await tryHoldMatches(c));
       const toCome = waiting.length > 0 ? await awaited?.() : undefined;
-      const { matched: first } = await matchInCatalog(
-        c,
-        waiting.filter((w) => toCome?.waiting.has(w.id)),
-        held ? "taken" : "peek",
-      );
-      // Asked after the pass above, which may have given one of the units still to come its catalog unit.
-      const leaveFree = new Set([...((await toCome?.units()) ?? []), ...first.values()]);
-      const { matched: rest } = await matchInCatalog(
+      const { matched } = await matchInCatalog(
         c,
         waiting.filter((w) => !toCome?.waiting.has(w.id)),
         held ? "second-offer" : "peek",
-        leaveFree,
+        toCome?.units,
       );
-      const matched = new Map([...first, ...rest]);
       for (const r of read)
         if (!out.has(r.code))
           out.set(
@@ -787,6 +779,9 @@ async function waitingUnits(c: DbClient, only: MatchScope | undefined): Promise<
 /** The catalog does not have a project the company made, so its units are not looked up. */
 const lookedUp = (units: readonly StillWaiting[]) => units.filter((p) => !p.of_company);
 
+/** Waiting units, each with the catalog unit it was kept from. */
+export type LeftFree = readonly Pick<UnitInCatalog, "id" | "unitKey">[];
+
 /** What was looked up before the company's units were taken: every unit asked about, and those the catalog has. */
 export interface LookedUpBefore {
   asked: ReadonlySet<string>;
@@ -817,7 +812,8 @@ export async function lookUpForLink(
 
 /**
  * One pass inside the caller's transaction; `heldBack` counts the units that wait because of an open listing. What was
- * looked up `before` is not looked up again; a unit that came since is.
+ * looked up `before` is not looked up again; a unit that came since is. `left` are the units that wait because their
+ * catalog unit is one to `leaveFree`, by its key.
  */
 export async function matchPendingIn(
   c: DbClient,
@@ -825,7 +821,7 @@ export async function matchPendingIn(
   hold: Hold,
   before: LookedUpBefore = { asked: new Set(), found: [] },
   leaveFree: ReadonlySet<string> = new Set(),
-): Promise<{ matched: number; waiting: number; heldBack: number }> {
+): Promise<{ matched: number; waiting: number; heldBack: number; left: LeftFree }> {
   const waiting = await waitingUnits(c, only);
   const units = lookedUp(waiting);
   const known = await stillFound(c, before.found);
@@ -836,9 +832,18 @@ export async function matchPendingIn(
   const byId = new Map([...known, ...late].map((u) => [u.id, u]));
   // Oldest first, as every pass writes them: of two spellings of one unit the older one takes it.
   const found = units.flatMap((u) => byId.get(u.id) ?? []);
-  const free = found.filter((p) => !leaveFree.has(p.unitKey));
-  const { matched, held } = await writeMatches(c, free, hold);
-  return { matched: matched.size, waiting: waiting.length - matched.size, heldBack: held };
+  const left = found.filter((p) => leaveFree.has(p.unitKey));
+  const { matched, held } = await writeMatches(
+    c,
+    found.filter((p) => !leaveFree.has(p.unitKey)),
+    hold,
+  );
+  return {
+    matched: matched.size,
+    waiting: waiting.length - matched.size,
+    heldBack: held,
+    left: left.map(({ id, unitKey }) => ({ id, unitKey })),
+  };
 }
 
 /**
@@ -862,7 +867,7 @@ export async function setUnitProject(
     hold?: Hold;
     leaveFree?: ReadonlySet<string>;
   } = {},
-): Promise<{ changed: number; matched: number; waiting: number }> {
+): Promise<{ changed: number; matched: number; waiting: number; left: LeftFree }> {
   const [catalog, own] = projectKeys(project);
   if ((only.hold ?? "none") !== "none") await holdMatches(c, "import");
   const complex = project ? complexNameOf(only.complex?.name) : null;
@@ -890,20 +895,20 @@ export async function setUnitProject(
   );
   const changed = res.rowCount ?? 0;
   if (catalog) {
-    const { matched, waiting } = await matchPendingIn(
+    const { matched, waiting, left } = await matchPendingIn(
       c,
       { ids },
       only.hold ?? "none",
       undefined,
       only.leaveFree,
     );
-    return { changed, matched, waiting };
+    return { changed, matched, waiting, left };
   }
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
     [[...ids]],
   );
-  return { changed, matched: 0, waiting: left.rowCount ?? 0 };
+  return { changed, matched: 0, waiting: left.rowCount ?? 0, left: [] };
 }
 
 /**

@@ -27,6 +27,7 @@ import {
   holdMatches,
   learnFromImport,
   lookupManyInCompany,
+  matchPendingIn,
   readContextNames,
   readLayer,
   rememberWorkAreas,
@@ -35,6 +36,7 @@ import {
   setUnitProject,
   settleUnitPlaces,
   type LearnedIds,
+  type LeftFree,
   type RunAs,
   type SettledPlace,
   type StillToCome,
@@ -154,6 +156,8 @@ export interface StoredLearned extends LearnedIds {
    * one of the second, or that row would find it on offer and be left out.
    */
   awaited?: Record<string, AwaitedUnits>;
+  /** The units it wrote that wait because another row was still to come on their catalog unit, by that unit's key. */
+  left?: Record<string, string[]>;
 }
 
 /**
@@ -520,6 +524,15 @@ function workAreasOf(
   });
 }
 
+const withLeft = (
+  before: Record<string, string[]> | undefined,
+  now: LeftFree,
+): Record<string, string[]> =>
+  now.reduce<Record<string, string[]>>(
+    (all, { id, unitKey }) => ({ ...all, [unitKey]: [...(all[unitKey] ?? []), id] }),
+    { ...before },
+  );
+
 /** What the rows of each batch make a listing on, new units apart (StoredLearned.awaited). */
 function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
   return Object.fromEntries(
@@ -551,20 +564,62 @@ async function stillToCome(
   const others = (rows as { units: AwaitedUnits }[]).map((r) => r.units);
   const all = [...Object.values(run?.awaited ?? {}), ...others];
   const waiting = new Set(all.flatMap((a) => a.waiting));
-  return {
-    waiting,
-    units: async () => {
-      const { rows: matched } = await c.query(
-        `select unit_key from company_pending_units
-          where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
-        [[...waiting]],
-      );
-      return new Set([
-        ...all.flatMap((a) => a.catalog),
-        ...(matched as { unit_key: string }[]).map((r) => r.unit_key),
-      ]);
-    },
-  };
+  const units = new Set(all.flatMap((a) => a.catalog));
+  if (waiting.size > 0) {
+    const { rows: matched } = await c.query(
+      `select unit_key from company_pending_units
+        where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
+      [[...waiting]],
+    );
+    for (const { unit_key } of matched as { unit_key: string }[]) units.add(unit_key);
+  }
+  return { waiting, units };
+}
+
+/**
+ * Matches the waiting units some rows just made their listing on, with the project they had. Only now: a match before the
+ * row is written shows nobody that the row takes the catalog unit.
+ */
+async function matchWritten(
+  c: Queryable,
+  ids: readonly string[],
+  leaveFree: ReadonlySet<string>,
+): Promise<LeftFree> {
+  if (ids.length === 0) return [];
+  // As a lookup does: one with no project stays as it is.
+  const { rows } = await c.query(
+    `select id::text from company_pending_units
+      where id = any($1::uuid[]) and subdivision_key is not null and unit_key is null and retired_at is null`,
+    [ids],
+  );
+  if (rows.length === 0) return [];
+  const { left } = await matchPendingIn(
+    c as never,
+    { ids: (rows as { id: string }[]).map((r) => r.id) },
+    "second-offer",
+    undefined,
+    leaveFree,
+  );
+  return left;
+}
+
+/**
+ * Matches the units of other imports that waited because of an import now undone: they stand as if it had never run, and
+ * nobody has to press for them. One whose catalog unit is on offer, or that another import still has rows for, waits on.
+ */
+async function matchLeft(c: Queryable): Promise<void> {
+  const { rows } = await c.query(
+    `select distinct u.id from import_runs r
+       cross join lateral jsonb_each(r.learned -> 'left') l
+       cross join lateral jsonb_array_elements_text(l.value) u(id)
+      where r.status <> 'undone'`,
+  );
+  if (rows.length > 0)
+    await matchWritten(
+      c,
+      (rows as { id: string }[]).map((r) => r.id),
+      (await stillToCome(c)).units,
+    );
 }
 
 /** Open an import after checking the whole file once more: no blocked cell, the counts the person saw. */
@@ -757,6 +812,8 @@ export async function writeBatch(
   const items: NewListing[] = [];
   /** The units that were waiting before this row, by the listing that stands on them, with the place the row says. */
   const placed: (PlacedUnit & { listing: string })[] = [];
+  /** The units that waited before this batch, that its rows make their listing on. */
+  const waited: { listing: string; unit: string }[] = [];
   /** The units of the catalog the rows land on: a waiting unit matched to one is said to be in that place as well. */
   const onCatalog: { listing: string; unitKey: string; place: UnitPlace }[] = [];
   const buildingAt = marked.columns.find(
@@ -812,6 +869,10 @@ export async function writeBatch(
         });
     } else if ("pendingUnitId" in outcome.unit) {
       unit = { pendingUnitId: outcome.unit.pendingUnitId };
+      waited.push({
+        listing: listingIdOf(runId, input.rowOffset + r),
+        unit: outcome.unit.pendingUnitId,
+      });
       if (place)
         placed.push({
           listing: listingIdOf(runId, input.rowOffset + r),
@@ -921,14 +982,19 @@ export async function writeBatch(
   const toPlace = [...placed, ...(await matchedTo(c, onCatalog))].filter((p) =>
     made.has(p.listing),
   );
-  const placedNow =
-    toPlace.length > 0
-      ? await placeUnits(
-          c,
-          toPlace,
-          await (await stillToCome(c, { id: runId, awaited: learned.awaited })).units(),
-        )
-      : [];
+  let placedNow: SaidPlace[] = [];
+  if (toPlace.length + waited.length > 0) {
+    const { units: leaveFree } = await stillToCome(c, { id: runId, awaited: learned.awaited });
+    // Those that had a project go first: the company had them before the units this batch places or makes.
+    const written = waited.filter((w) => made.has(w.listing)).map((w) => w.unit);
+    const left = [...(await matchWritten(c, written, leaveFree))];
+    if (toPlace.length > 0) {
+      const now = await placeUnits(c, toPlace, leaveFree);
+      placedNow = now.said;
+      left.push(...now.left);
+    }
+    if (left.length > 0) learned.left = withLeft(learned.left, left);
+  }
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {
@@ -1066,7 +1132,7 @@ async function placeUnits(
   c: Queryable,
   placed: readonly PlacedUnit[],
   awaited: ReadonlySet<string>,
-): Promise<SaidPlace[]> {
+): Promise<{ said: SaidPlace[]; left: LeftFree }> {
   const groups = new Map<string, { place: UnitPlace; ids: string[]; made: string[] }>();
   for (const { unit, place, made } of placed) {
     const key = JSON.stringify(place);
@@ -1075,6 +1141,7 @@ async function placeUnits(
     groups.set(key, group);
   }
   const said: SaidPlace[] = [];
+  const left: LeftFree[number][] = [];
   const lowRise = new Map<string, boolean>();
   for (const { place, ids, made } of groups.values()) {
     const by = {
@@ -1094,12 +1161,18 @@ async function placeUnits(
     // one place the units that waited go before those this batch made: the company had them first.
     const free = new Set((rows as { id: string }[]).map((r) => r.id));
     const without = ids.filter((id) => free.has(id));
-    if (without.length > 0)
-      await setUnitProject(c as never, without, place.project, { onlyWithout: true, ...by });
+    if (without.length > 0) {
+      const now = await setUnitProject(c as never, without, place.project, {
+        onlyWithout: true,
+        ...by,
+      });
+      left.push(...now.left);
+    }
     if (made.length > 0 && "subdivisionKey" in place.project) {
       const key = place.project.subdivisionKey;
       if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));
-      if (lowRise.get(key)) await setUnitProject(c as never, made, place.project, by);
+      if (lowRise.get(key))
+        left.push(...(await setUnitProject(c as never, made, place.project, by)).left);
     }
     const given = new Set([...without, ...made]);
     const standing = await standingIn(c, [...ids, ...made], place.project);
@@ -1113,7 +1186,7 @@ async function placeUnits(
           said.push({ place, key, gave, at, units: units.map((s) => s.id) });
       }
   }
-  return said;
+  return { said, left };
 }
 
 /**
@@ -1516,6 +1589,7 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
   );
+  await matchLeft(c);
   return { ok: true, removed, kept, keptCodes, retired };
 }
 
