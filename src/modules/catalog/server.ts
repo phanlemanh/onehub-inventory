@@ -19,7 +19,6 @@ export { readCatalogProjectNames } from "./project-names";
 // Row DT-6: the catalog read by project, tower and unit, for finding a unit by its place.
 export {
   readPlaceBuildings,
-  readPlaceProjects,
   readRowlessGroups,
   readRowlessUnits,
   readRowlessUnitsLike,
@@ -27,5 +26,4 @@ export {
   readUnitsIn,
   readUnitsLike,
   type PlaceBuildingRow,
-  type PlaceProjectRow,
 } from "./place-read";

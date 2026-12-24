@@ -21,9 +21,11 @@ vao: readCompanyLayer
 # read with readFeeSchedule, the action of FeeItem, so the lifecycle check sees the part through FeeItem.
 # Row NT-G: on «pending-units» a person who may (assignPendingUnitProject) ticks rows and gives them a project from the
 # strip; the same roles as matchPendingUnits.
+# Row DT-11: «pending-projects» (link-project.tsx) lists the projects the company made; each row shows its one press, link
+# to the catalog or take the link back, as a button (luật «…» 2 of design/behaviors.md).
 # One line on purpose: the lifecycle guard's break cases take setFeeSchedule out of this list by its text.
 # prettier-ignore
-nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, assignPendingUnitProject, matchPendingUnits, setFeeSchedule]
+nut: [addCompanyLayer, editCompanyLayer, retireCompanyLayer, assignPendingUnitProject, linkPendingSubdivision, unlinkPendingSubdivision, matchPendingUnits, setFeeSchedule]
 mo_san: [addCompanyLayer]
 nut_chung: [Lọc, Hiển thị, Toàn màn hình]
 hien:
@@ -32,6 +34,7 @@ hien:
   - CompanyValueAlias
   - ImportTemplate
   - PendingUnit
+  - PendingSubdivision
   - FeeItem
   - Listing
   - Unit
