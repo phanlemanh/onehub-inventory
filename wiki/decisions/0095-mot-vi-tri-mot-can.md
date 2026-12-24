@@ -20,6 +20,7 @@ sources:
 ## Status
 
 Proposed, 2026-12-22, trong hàng DT-6 (`them-can-theo-vi-tri`). Có hiệu lực khi hàng ấy vào nhánh chính.
+Hai câu về mã trùng được sửa ngày 24/12 theo lời chủ kho ở Cổng Bằng chứng của hàng này.
 
 ## Context
 
@@ -38,11 +39,14 @@ danh mục của chính nó.
   `src/modules/listings/add-listing.ts`. Vị trí lấy ở ba ô; ba ô trống mà mã đọc ra được vị trí thì vị trí ấy là vị trí đã nói,
   như màn đang hiện. Mã không đọc ra vị trí nào («Căn góc») thì chỉ là mã.
 - Cửa thêm tra vị trí trong danh mục, kể cả căn không có toà, và trong căn chờ của sàn trước khi tạo căn. Ra một căn thì lần chào vào căn ấy, bất kể
-  mã đã gõ. Ra từ hai căn thì không ghi, người chọn. Không ra căn nào mới tạo căn chờ.
+  mã đã gõ, trừ khi căn chờ mang đúng mã đã gõ đang có tin mở, và dự án, vị trí của nó không nói khác: khi ấy từ chối. Ra từ hai
+  căn thì không ghi, người chọn. Không ra căn nào mới tạo căn chờ.
 - Căn chờ chưa có dự án chưa đứng ở vị trí nào. Khi người chọn nó và nêu dự án mà chỗ ấy đã có căn khác, cửa thêm
   từ chối và nêu tên căn đang đứng đó: đổi căn là việc của người, máy không tự chuyển. Danh mục có đúng mã của nó thì nó khớp
   vào căn ấy như trước.
-- Một mã đang thuộc căn đứng ở chỗ khác thì bị từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn: lần chào không bao giờ rơi vào căn khác với vị trí trên màn.
+- Một mã đang thuộc căn đứng ở chỗ khác trong cùng dự án thì bị từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn: lần
+  chào không bao giờ rơi vào căn khác với vị trí trên màn. Căn danh mục ở dự án khác mang cùng mã thì không chặn. Căn chờ ở dự án
+  khác mang cùng mã thì vẫn từ chối, và nói căn ấy ở dự án nào.
 - Căn mới ở bản nháp phải có dự án và số căn. Dán nhiều dòng và nạp tệp vẫn nhận căn chưa có dự án.
 - Mã của căn mới là chữ người gõ khi bộ đọc mã hiểu chữ ấy đúng là vị trí này; còn lại máy ghép «toà-số căn» và nói ra mã sẽ lưu.
 - Mã thấp tầng không kèm dự án liệt mọi căn mang mã ấy và không tự chọn, kể cả khi chỉ có một.
