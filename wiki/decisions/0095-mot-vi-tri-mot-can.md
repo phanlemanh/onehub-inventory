@@ -44,9 +44,10 @@ danh mục của chính nó.
 - Căn chờ chưa có dự án chưa đứng ở vị trí nào. Khi người chọn nó và nêu dự án mà chỗ ấy đã có căn khác, cửa thêm
   từ chối và nêu tên căn đang đứng đó: đổi căn là việc của người, máy không tự chuyển. Danh mục có đúng mã của nó thì nó khớp
   vào căn ấy như trước.
-- Một mã đang thuộc căn đứng ở chỗ khác trong cùng dự án thì bị từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn: lần
-  chào không bao giờ rơi vào căn khác với vị trí trên màn. Căn danh mục ở dự án khác mang cùng mã thì không chặn. Căn chờ ở dự án
-  khác mang cùng mã thì vẫn từ chối, và nói căn ấy ở dự án nào.
+- Khi chỗ đã nêu chưa có căn nào mà mã đã gõ đang thuộc một căn khác: căn ấy đứng ở chỗ khác trong cùng dự án, hoặc là căn chờ
+  chưa có dự án mà nói một chỗ khác, thì từ chối, dù là mã của căn chờ, mã gốc hay mã riêng của sàn. Căn ấy là căn danh mục ở dự
+  án khác thì không chặn. Căn ấy là căn chờ ở dự án khác thì từ chối, và nói căn ấy ở dự án nào. Lần chào không bao giờ rơi vào
+  căn khác với vị trí trên màn.
 - Căn mới ở bản nháp phải có dự án và số căn. Dán nhiều dòng và nạp tệp vẫn nhận căn chưa có dự án.
 - Mã của căn mới là chữ người gõ khi bộ đọc mã hiểu chữ ấy đúng là vị trí này; còn lại máy ghép «toà-số căn» và nói ra mã sẽ lưu.
 - Mã thấp tầng không kèm dự án liệt mọi căn mang mã ấy và không tự chọn, kể cả khi chỉ có một.
