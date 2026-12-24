@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui, api, db]
 screens: [inbox]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-24
 design_doc: _acceptance/hop-thu-doc-va-tra-loi/design.md
