@@ -59,7 +59,7 @@ cleanup() {
   if [ "$DB_MADE" = 1 ]; then
     docker exec "$CONTAINER" psql -U postgres -qAtc "drop database if exists $DB_NAME with (force)" >/dev/null 2>&1
   fi
-  [ "$STARTED_DB" = 1 ] && docker rm -f "$CONTAINER" >/dev/null 2>&1
+  [ "$STARTED_DB" = 1 ] && docker rm -f -v "$CONTAINER" >/dev/null 2>&1
   if [ -n "$NEXT_ENV_BACKUP" ] && [ -f "$NEXT_ENV_BACKUP" ]; then cp "$NEXT_ENV_BACKUP" next-env.d.ts; fi
   rm -rf "$WORK" "$TMP"
   rmdir "$(dirname "$WORK")" 2>/dev/null

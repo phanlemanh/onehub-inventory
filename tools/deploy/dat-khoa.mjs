@@ -12,6 +12,8 @@
 //                                        0084: without it the import answers without the column guess),
 //                                        MESSAGING_SERVICE_KEY (optional, the same key the Zalo service holds; row
 //                                        ZL-1, decision 0093: without it the door of that service stays shut)
+//   pasted, asked once for all targets, last: VNRE_API_KEY (optional; row DT-11, decision 0091: without it a deploy
+//                                        skips the load of VNRE's projects)
 //   generated when absent, or with --xoay: AUTH_SECRET (48 random bytes, base64url), LOGIN_DB_PASSWORD (40 letters
 //                                        and digits)
 //
@@ -34,6 +36,7 @@ export const OPTIONAL = [
   "VERCEL_AUTOMATION_BYPASS_SECRET",
   "ANTHROPIC_API_KEY",
   "MESSAGING_SERVICE_KEY",
+  "VNRE_API_KEY",
 ];
 export const GENERATED = ["AUTH_SECRET", "LOGIN_DB_PASSWORD"];
 const PLACEHOLDER = "[YOUR-PASSWORD]";
@@ -67,6 +70,7 @@ export function problem(name, value) {
     if (/\s/.test(value)) return "MESSAGING_SERVICE_KEY: có khoảng trắng";
     return value.length < 32 ? "MESSAGING_SERVICE_KEY: ngắn hơn 32 ký tự" : null;
   }
+  if (name === "VNRE_API_KEY") return /\s/.test(value) ? "VNRE_API_KEY: có khoảng trắng" : null;
   if (name === "PHOTO_STORE_KEY") {
     // One rule with the deploy check (kiem-nhanh.mjs), written in this file's `NAME: reason` style.
     return photoStoreKeyProblem(value)?.replace(/^PHOTO_STORE_KEY /, "PHOTO_STORE_KEY: ") ?? null;
@@ -242,6 +246,10 @@ export async function datKhoa(
         false,
       );
     }
+    const vnre = await ask(
+      "VNRE_API_KEY (tuỳ chọn, khoá đọc danh sách dự án của VNRE; để trống thì bỏ qua): ",
+    );
+    for (const env of envs) take(env, "VNRE_API_KEY", vnre, false);
     if (errors.length) {
       for (const e of [...new Set(errors)]) say(e);
       throw new Red("chưa đặt khoá nào");

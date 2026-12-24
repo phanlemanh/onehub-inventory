@@ -81,7 +81,7 @@ sha=$(git -C "$root" rev-parse HEAD)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/ci-thu.XXXXXX")
 ten="onehub-inventory-db-ci-thu-$$"
 don() {
-  docker rm -f "$ten" >/dev/null 2>&1 || true
+  docker rm -f -v "$ten" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap don EXIT

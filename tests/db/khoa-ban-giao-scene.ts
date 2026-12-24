@@ -129,6 +129,10 @@ export async function scene(suffix: string, breakFile?: string): Promise<Scene> 
     [w.A],
   );
   await o.query(
+    "insert into company_pending_subdivisions (company_id, name, name_key) values ($1, '[MAU] Khu Khoá', 'mau khu khoa')",
+    [w.A],
+  );
+  await o.query(
     `insert into company_import_templates (company_id, name, signature, columns) values ($1, '[Khuôn]', '{ma can}', '["ma can"]')`,
     [w.A],
   );
@@ -288,6 +292,17 @@ export const DOORS: Record<string, Door> = {
   // Row NT-G (migration 046): the column that says which project a pending unit belongs to.
   assignPendingUnitProject: {
     sql: "update company_pending_units set subdivision_key = subdivision_key",
+    params: () => [],
+    seeded: true,
+  },
+  // Row DT-11 (migration 070): the columns that say which catalog project a project of the company is joined to.
+  linkPendingSubdivision: {
+    sql: "update company_pending_subdivisions set subdivision_key = subdivision_key",
+    params: () => [],
+    seeded: true,
+  },
+  unlinkPendingSubdivision: {
+    sql: "update company_pending_subdivisions set unlinked_at = unlinked_at",
     params: () => [],
     seeded: true,
   },
