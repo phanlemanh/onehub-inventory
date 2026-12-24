@@ -5,7 +5,7 @@ slug: thong-bao-khong-che-menu
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [tests]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-21
 design_doc: _acceptance/thong-bao-khong-che-menu/design.md
@@ -97,4 +97,16 @@ Bài toán một chiều: một bài chập chờn, nguyên nhân đã đo (K-21
 - Known limits — đề xuất ở Cổng Phạm vi 2026-12-21, chủ kho duyệt cùng hồ sơ (Hỏi-2: có); chốt ở Cổng Bằng chứng:
   - SP-che: ở khổ 1440, thông báo lỗi ở góc dưới phải có thể che một mục menu vừa mở trong hồ sơ căn. Bấm vào chỗ ấy
     là bấm vào thông báo: menu đóng, việc không làm. Khi con trỏ nằm trên thông báo, nó không tự tắt; người dùng dời
-    chuột chừng 4 giây thì thông báo biến mất.
+    chuột chừng 4 giây thì thông báo biến mất. Khi sản phẩm sửa lỗi ấy, phép đo E2 sẽ đỏ và phải viết lại, vì nó đang
+    dựng đúng lỗi ấy.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - AC-2 (mục trong hợp đồng, mức thấp): khi mục menu không còn bị che, bài che menu vẫn đỏ nhưng báo «hết giờ», không báo câu đã hẹn «điều kiện chưa đạt: mục menu không nằm dưới thông báo». Người gặp phải đọc nhật ký mới biết nguyên nhân.
+  - Nguyên nhân bài cũ chập chờn: thông báo che menu là một nguyên nhân có thật, chưa chắc là duy nhất. Bài cũ đỏ 16/60 lượt trên Mini M6; nhật ký của 4 lượt ghi rõ thông báo chặn cú bấm, 12 lượt kia chỉ ghi hết giờ.
+  - Ngoài-1: Sửa một tệp hỗ trợ bài kiểm có thể không làm hồ sơ này bị coi là cũ, nên kết quả đạt cũ vẫn được tin dù chưa chạy lại.
+  - Ngoài-2, Ngoài-9: Số «lần intercepts» trong báo cáo đối chứng là số dòng chữ, không phải số cú bấm bị chặn.
+  - Ngoài-3, Ngoài-8, Ngoài-10, Ngoài-18: Phép soi thay đổi không bắt hết mọi cách làm một câu kiểm cũ mất tác dụng. Người duyệt vẫn phải tự đọc thay đổi.
+  - Ngoài-4, Ngoài-11: Phép đo ca che menu (E2) không tự thử trên một bản bị phá. Bằng chứng nó biết báo đỏ chỉ có trong chính bài và một lần thử tay.
+  - Ngoài-5, Ngoài-12: Phép soi nhanh không xét toạ độ và thứ tự dời chuột. Lúc bài chạy thật, bước chờ thông báo tắt vẫn chặn được ca sai.
+  - Ngoài-7: Hai câu kiểm phụ «không có gì bị ghi» và «ảnh còn hai» có thể vẫn đạt khi cú bấm lọt tới mục. Phép đếm cú bấm vẫn bắt được ca ấy.
+  - Ngoài-14: Bài che menu báo đạt ở khổ 360, 414 và 1024 mà không kiểm gì ở đó. Chỉ khổ 1440 được kiểm thật.
+- Đã sửa sau vòng 1, không còn là giới hạn: Ngoài-13, Ngoài-15, Ngoài-16, Ngoài-17, Ngoài-19. Kit chép lại các mục này từ vòng 1 mà không chấm lại chúng.
