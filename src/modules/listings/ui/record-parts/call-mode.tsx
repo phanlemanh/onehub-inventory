@@ -168,12 +168,13 @@ export function CallMode({
   };
   const [read, retry] = useHistory(listing.id, api?.tick, readsHistory);
   const load: Load = readsHistory ? read : NO_HISTORY;
+  const [startDate] = useState(() => vnDay(now()));
   const [draft, setDraft] = useState<CallDraft>(() => ({
     outcome: null,
     deal: null,
     price: listing.listPrice ? formatMoneyPrecise(listing.listPrice) : "",
     closePrice: "",
-    closeDate: vnDay(now()),
+    closeDate: startDate,
     answers: {},
     note: "",
     floor: "",
@@ -215,7 +216,9 @@ export function CallMode({
     draft.note.trim() !== "" ||
     Object.keys(draft.answers).length > 0 ||
     draft.floor.trim() !== "" ||
-    draft.price !== startPrice;
+    draft.price !== startPrice ||
+    draft.closePrice.trim() !== "" ||
+    draft.closeDate !== startDate;
 
   const back = () => {
     leaveCallMode();

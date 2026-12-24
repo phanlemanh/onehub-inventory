@@ -26,7 +26,9 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { Badge } from "@/components/reui/badge";
 import {
@@ -79,7 +81,7 @@ import {
   clearedFilters,
   columnCellText,
   filterIsEmpty,
-  filterModeFor,
+  filterModeOf,
   filterRows,
   groupRows,
   rowNumbers,
@@ -899,9 +901,12 @@ function useWidthInCh() {
   return { boxRef, chRef, denseChRef, widthCh, chPx, denseChPx, onViewport };
 }
 
-/** The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, others as they come. */
+/**
+ * The values a value column holds, in the order a reader expects: statuses in STATUS_ORDER, a column that declares an
+ * order in that one with the values outside it last (row 3i), others as they come.
+ */
 export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): FilterOption[] {
-  if (filterModeFor(column.kind) !== "values") return [];
+  if (filterModeOf(column) !== "values") return [];
   const seen = new Map<string, string>();
   for (const row of rows) {
     const value = row[column.field];
@@ -910,10 +915,16 @@ export function filterOptions(column: TypedColumn, rows: readonly GridRow[]): Fi
     if (!seen.has(key)) seen.set(key, columnCellText(column, value));
   }
   const options = [...seen.entries()].map(([value, label]) => ({ value, label }));
-  if (column.kind === "status") {
+  const order: readonly string[] | undefined =
+    column.filterBy?.as === "choice"
+      ? column.filterBy.order
+      : column.kind === "status"
+        ? STATUS_ORDER
+        : undefined;
+  if (order) {
     const at = (value: string) => {
-      const index = (STATUS_ORDER as readonly string[]).indexOf(value);
-      return index === -1 ? STATUS_ORDER.length : index;
+      const index = order.indexOf(value);
+      return index === -1 ? order.length : index;
     };
     return options.sort((a, b) => at(a.value) - at(b.value));
   }
@@ -924,6 +935,69 @@ function filtersFrom(state: ColumnFiltersState): ColumnFilters {
   const filters: ColumnFilters = {};
   for (const entry of state) filters[entry.id as FieldKey] = entry.value as ColumnFilter;
   return filters;
+}
+
+const LOCKED_IN = '[data-slot="data-region-scroll-content"] td[data-col-id]';
+const LOCK_REASON = '[data-slot="cell-lock-reason"]';
+
+/**
+ * Why a locked cell does not open, shown beside it on a press (row 3i, AC-6): a tablet has no pointer to rest on the
+ * cell, where the same words are the cell's title. One hint serves the whole region. The press goes on to the grid,
+ * which selects the cell; the next press, key or scroll puts the hint away.
+ */
+function LockReasonHint({ region }: { region: RefObject<HTMLElement | null> }) {
+  const [shown, setShown] = useState<{ reason: string; at: DOMRect } | null>(null);
+  const open = shown !== null;
+
+  useEffect(() => {
+    const root = region.current;
+    if (!root) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      // A control inside the cell (the mark of a value that differs) answers its own press.
+      if (!target || target.closest("button, a, input")) return;
+      const cell = target.closest(LOCKED_IN);
+      const reason = cell?.querySelector(LOCK_REASON)?.textContent;
+      if (cell && reason) setShown({ reason, at: cell.getBoundingClientRect() });
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [region]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = () => setShown(null);
+    const on = ["pointerdown", "keydown", "scroll", "resize"] as const;
+    for (const name of on) window.addEventListener(name, away, true);
+    return () => {
+      for (const name of on) window.removeEventListener(name, away, true);
+    };
+  }, [open]);
+
+  if (!shown) return null;
+  const place = {
+    "--cell-left": `${shown.at.left}px`,
+    "--cell-top": `${shown.at.top}px`,
+    "--cell-width": `${shown.at.width}px`,
+    "--cell-height": `${shown.at.height}px`,
+  } as CSSProperties;
+  return createPortal(
+    <Tooltip open>
+      <TooltipTrigger
+        render={
+          <span
+            aria-hidden="true"
+            className="pointer-events-none fixed top-(--cell-top) left-(--cell-left) h-(--cell-height) w-(--cell-width)"
+            style={place}
+          />
+        }
+      />
+      <TooltipContent data-lock-reason="" side="top">
+        {shown.reason}
+      </TooltipContent>
+    </Tooltip>,
+    document.body,
+  );
 }
 
 /**
@@ -1271,8 +1345,7 @@ export function DataRegion({
     (i: number, px: number): number => {
       const column = columns[i];
       if (!column) return 0;
-      const kindFloor =
-        filterModeFor(column.kind) === "number" ? FILTER_MIN_CH : TEXT_FILTER_MIN_CH;
+      const kindFloor = filterModeOf(column) === "number" ? FILTER_MIN_CH : TEXT_FILTER_MIN_CH;
       // The first column's header keeps its whole title and sort button; others may cut their title.
       const headerFloor = i === 0 ? (column.header.length * baseChPx + HEADER_CONTROLS_PX) / px : 0;
       return Math.max(kindFloor, headerFloor);
@@ -2504,6 +2577,7 @@ export function DataRegion({
         {/* Keyed with the virtual body below: the selection binds its keys to the body's viewport once, so a body
             started again (a density switch) must bind them again. */}
         <DataGridCellSelection key={density} apiRef={selectionApi} />
+        <LockReasonHint region={regionRef} />
         {editing && cellEdit
           ? (() => {
               const row = rows.find((r) => r.id === editing.rowId);
@@ -2767,7 +2841,9 @@ export {
   draftHref,
   closeRecordAddress,
   openDraftAddress,
+  leaveOpenRecord,
   openRecordAddress,
+  openSavedRecordAddress,
   openSeededDraftAddress,
   seededDraftHref,
   useDraftSeed,
