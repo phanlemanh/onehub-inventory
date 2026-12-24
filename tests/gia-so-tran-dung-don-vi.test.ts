@@ -713,8 +713,8 @@ const snapshotNow = (): Record<string, string[]> =>
 
 const COLUMN_SNAPSHOT = join(__dirname, "fixtures/nhap-excel/gia-so-tran/truoc-cot.json");
 /** The mark and the reading of each cell of each column. */
-const columnsNow = () =>
-  columnsToRead().map(({ header, run, cells }) => {
+const columnsNow = (columns = columnsToRead()) =>
+  columns.map(({ header, run, cells }) => {
     const t = mark(header, cells, run);
     return cells.map((_, i) => `${t.cells[i]![1]!.mark}:${shown(t, i)}`).join(" ");
   });
@@ -790,6 +790,15 @@ describe("the matrix before this row (E2)", () => {
       "AC-4": 179,
       "AC-5": 830,
     });
+  });
+
+  it("a whole column with «ĐVT: tỷ» in its header reads as one with «tỷ» alone (AC-5)", () => {
+    const said = columnsToRead().filter((c) => c.header === "Giá (ĐVT: tỷ)");
+    expect(said.length).toBeGreaterThan(100);
+    const plain = columnsNow(said.map((c) => ({ ...c, header: "Giá (tỷ)" })));
+    columnsNow(said).forEach((line, k) =>
+      expect.soft(line, `ĐVT read otherwise: [${said[k]!.cells.join(" ; ")}]`).toBe(plain[k]),
+    );
   });
 
   it.runIf(process.env["GHI_ANH_CHUP"] === "1")(

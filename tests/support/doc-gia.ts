@@ -181,7 +181,9 @@ export function mayChangeInColumn(
   const saysBillions = (c: string) => /^\d{1,2}(?:,\d+)?(?: tỷ)?$/.test(c);
   const isInBillions = cells.filter(saysBillions).length * 2 > cells.length;
   const isFull = /^[\d.,]+$/.test(cell) && Number(cell.replace(/[.,]/g, "")) >= 1e6;
-  if (isFull && !run.person && !/thuê/.test(header) && (run.past || isInBillions)) return "AC-1";
+  const isReadOtherwise = run.past !== undefined || isInBillions;
+  if (isFull && !run.person && !/thuê/.test(header) && isReadOtherwise)
+    return is.startsWith("ask:") ? "AC-1" : null;
   // Beside a multiplied price, or one whose header now says its unit, a cell is compared with what those now are.
   const isOnlyFar = was === "ask:xa" || is === "ask:xa";
   if (!isOnlyFar || run.person) return null;

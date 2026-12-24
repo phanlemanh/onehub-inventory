@@ -150,6 +150,8 @@ else
     'pair read apart: Giá chốt | ' "$R"
   red "E1b · one price in full does not count" "$HEAD" ' && !column.hasFullPrice;' ';' \
     'thousands read in a column written in full' "$U"
+  red "E1c · the old reason beside another price" "$FACT" 'file === undefined && isOnlyPrice,' 'file === undefined,' \
+    'reason of a price per m²: ' "$U"
   red "E1c · only bare numbers looked at" "$READ" 'const own = doubt.perSqm ? readPrice(raw) : null;' \
     'const own = doubt.perSqm && raw === "" ? readPrice(raw) : null;' \
     'price per square metre taken for the whole price: 75 triệu' "$U"
