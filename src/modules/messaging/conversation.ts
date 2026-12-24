@@ -65,6 +65,8 @@ export type ConversationView = Omit<ConversationRow, "last" | "lastAt"> & {
   block: SendBlock;
   /** Stays when the owner was found again in another conversation, where `block` is `never-wrote`. */
   closed?: Closed;
+  /** With `closed`: they have written in that other conversation, so nothing more is awaited here. */
+  wroteElsewhere?: true;
   /** The oldest first. */
   entries: EntryView[];
   more: boolean;

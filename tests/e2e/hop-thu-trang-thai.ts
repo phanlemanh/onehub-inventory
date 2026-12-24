@@ -39,8 +39,10 @@ const block =
     all.talks["c0"]!.block = why;
   };
 /** The owner was found again, in another conversation than the one on the screen. */
-const found = (closed: "old-account" | "number-changed") => (all: Said) =>
-  void Object.assign(all.talks["c0"]!, { block: "never-wrote", closed });
+const found =
+  (closed: "old-account" | "number-changed", more: { wroteElsewhere?: true } = {}) =>
+  (all: Said) =>
+    void Object.assign(all.talks["c0"]!, { block: "never-wrote", closed, ...more });
 const lost = () => ({ state: "lost", since: ago(8) }) as const;
 const expired = () => ({ state: "expired" as const, since: ago(8), admins: ["[Tên]"] });
 const none = { state: "not-connected" as const, admins: ["[Tên]"] };
@@ -169,6 +171,13 @@ export const STATES: Record<string, State> = {
     says: [`Cuộc này thuộc số Zalo trước của sàn. ${FOUND}`, "Ừ em"],
     hides: [FIND],
   },
+  "old-account-wrote-elsewhere": {
+    row: "old-account-found",
+    path: TALK,
+    change: found("old-account", { wroteElsewhere: true }),
+    says: [/^Cuộc này thuộc số Zalo trước của sàn\.$/m, "Ừ em"],
+    hides: [FIND],
+  },
   search: {
     row: "finding",
     then: (page) => search(page, "van"),
@@ -224,6 +233,13 @@ export const STATES: Record<string, State> = {
     path: TALK,
     change: found("number-changed"),
     says: [`Số của chủ nhà đã đổi. ${FOUND}`, "Ừ em"],
+    hides: [FIND],
+  },
+  "number-changed-wrote-elsewhere": {
+    row: "number-changed-found",
+    path: TALK,
+    change: found("number-changed", { wroteElsewhere: true }),
+    says: [/^Số của chủ nhà đã đổi\.$/m, "Ừ em"],
     hides: [FIND],
   },
   "no-longer-mine": {

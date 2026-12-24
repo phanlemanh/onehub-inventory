@@ -362,8 +362,15 @@ describe("tim chu nha", () => {
     });
     expect((await la.send(conversation, "a")).body.why).toBe("number-changed");
     // Their first message opens the new conversation.
+    expect((await la.open(owner)).body).not.toHaveProperty("wroteElsewhere");
     await bring(w, await message(w, "u-moi", "Chào em"));
     expect((await la.open(owner)).body).toMatchObject({ block: null });
+    expect((await la.open(owner, `?conversation=${conversation}`)).body).toMatchObject({
+      id: conversation,
+      block: "never-wrote",
+      closed: "number-changed",
+      wroteElsewhere: true,
+    });
   });
 
   it("after the brokerage changed its number, the old conversation is closed and a lookup starts a new one", async () => {
@@ -385,6 +392,13 @@ describe("tim chu nha", () => {
     const { body } = await la.open(owner);
     expect(body.id).not.toBe(conversation);
     expect(body.block).toBeNull();
+    expect(body).not.toHaveProperty("wroteElsewhere");
+    expect((await la.open(owner, `?conversation=${conversation}`)).body).toMatchObject({
+      id: conversation,
+      block: "never-wrote",
+      closed: "old-account",
+      wroteElsewhere: true,
+    });
     expect((await la.send(body.id, "a")).status).toBe(200);
   });
 

@@ -165,6 +165,7 @@ export async function readConversation(
   );
   const where = { numberChanged: talk.numberChanged, sameAccount: talk.account === state.account };
   const closed = closedFor(where);
+  const usable = talks.filter((t) => t.account === state.account && !t.numberChanged);
   return {
     id: talk.id,
     contactId,
@@ -176,9 +177,10 @@ export async function readConversation(
       channel: state.channel.state,
       wrote: talk.lastInSeq !== null,
       ...where,
-      foundOnAccount: talks.some((t) => t.account === state.account && !t.numberChanged),
+      foundOnAccount: usable.length > 0,
     }),
     ...(closed && { closed }),
+    ...(closed && usable.some((t) => t.lastInSeq !== null) && { wroteElsewhere: true }),
     entries: entries.slice(0, PAGE).reverse().map(entryView),
     more: entries.length > PAGE,
     keptUnits,

@@ -7,6 +7,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import type {
   ChannelState,
   Closed,
+  ConversationView,
   EntryView,
   InboxView,
   NotSentReason,
@@ -183,12 +184,15 @@ const CLOSED: Record<Closed, string> = {
   "number-changed": "Số của chủ nhà đã đổi.",
   "old-account": `Cuộc này thuộc số ${ZALO} trước của sàn.`,
 };
-/** Why nothing can be sent in a conversation, and first why that one is `closed` when its owner was found in another. */
+/**
+ * Why nothing can be sent in a conversation. One that is `closed` though its owner was found in another says why first, and
+ * nothing else once they have written there.
+ */
 export function blockSentence(
   block: SendBlock,
   channel: ChannelState,
   now: Date,
-  closed?: Closed,
+  { closed, wroteElsewhere }: Pick<ConversationView, "closed" | "wroteElsewhere"> = {},
 ): string | null {
   switch (block) {
     case null:
@@ -204,7 +208,8 @@ export function blockSentence(
     case "old-account":
       return CLOSED[block];
     case "never-wrote":
-      return closed ? `${CLOSED[closed]} ${FOUND_SILENT}` : FOUND_SILENT;
+      if (!closed) return FOUND_SILENT;
+      return wroteElsewhere ? CLOSED[closed] : `${CLOSED[closed]} ${FOUND_SILENT}`;
   }
 }
 

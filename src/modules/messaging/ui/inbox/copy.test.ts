@@ -106,9 +106,12 @@ describe("the sentences of the state table, word for word", () => {
       ["old-account", `Cuộc này thuộc số ${ZALO} trước của sàn.`],
       ["number-changed", "Số của chủ nhà đã đổi."],
     ] as const) {
-      const sentence = blockSentence("never-wrote", { state: "connected" }, NOW, closed)!;
+      const sentence = blockSentence("never-wrote", { state: "connected" }, NOW, { closed })!;
       expect(sentence).toBe(`${why} ${INBOX_COPY.foundSilent}`);
       inTable(`«${sentence}»`);
+      const moved = { closed, wroteElsewhere: true } as const;
+      expect(blockSentence("never-wrote", { state: "connected" }, NOW, moved)).toBe(why);
+      inTable(`thì chỉ còn «${why}»`);
     }
     inTable(notConnectedSentence(NONE));
     inTable(`Cuộc này thuộc số ${ZALO} trước của sàn.`);

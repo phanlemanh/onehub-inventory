@@ -259,7 +259,7 @@ function Foot({
 }) {
   const { scrollToEnd } = useMessageScroller();
   const channel = inbox?.channel ?? { state: "connected" as const };
-  const stop = blockSentence(view.block, channel, now, view.closed);
+  const stop = blockSentence(view.block, channel, now, view);
   // A new lookup is what opens these two again.
   const findable = view.block === "number-changed" || view.block === "old-account";
   const phones = inbox?.owners.find((o) => o.contactId === view.contactId)?.phones ?? 0;

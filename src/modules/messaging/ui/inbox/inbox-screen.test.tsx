@@ -184,9 +184,13 @@ const find = async (end: object) => {
 };
 
 /** An old conversation whose owner was found again, in another one: why this one is closed is said first, and nothing is left to look up. */
-const foundElsewhere = async (closed: "old-account" | "number-changed") => {
+const foundElsewhere = async (closed: "old-account" | "number-changed", wroteElsewhere = false) => {
   answers["GET /inbox"] = list({ owners: [owner("a", { found: true })] });
-  answers["GET /inbox/a"] = talk("a", { block: "never-wrote", closed });
+  answers["GET /inbox/a"] = talk("a", {
+    block: "never-wrote",
+    closed,
+    ...(wroteElsewhere && { wroteElsewhere }),
+  });
   await open("/inbox/a");
   expect(screen.queryByRole("button", { name: INBOX_COPY.find })).toBeNull();
   expect(screen.queryByRole("button", { name: INBOX_COPY.send })).toBeNull();
@@ -194,7 +198,9 @@ const foundElsewhere = async (closed: "old-account" | "number-changed") => {
     "old-account": `Cuộc này thuộc số ${LABELS.LeadSourceSocialZalo.pref} trước của sàn.`,
     "number-changed": "Số của chủ nhà đã đổi.",
   }[closed];
-  return [`${why} ${INBOX_COPY.foundSilent}`, "tin 1"];
+  if (!wroteElsewhere) return [`${why} ${INBOX_COPY.foundSilent}`, "tin 1"];
+  expect(text()).not.toContain(INBOX_COPY.foundSilent);
+  return [why, "tin 1"];
 };
 
 /** One row of the table: how to come to the state, and what must be read there. */
@@ -605,3 +611,10 @@ describe("what a person hears and is told", () => {
     expect(screen.queryByRole("button", { name: INBOX_COPY.older })).toBeNull();
   });
 });
+
+it.each(["old-account", "number-changed"] as const)(
+  "%s, and the owner has written in the new conversation: the old one says only why it is closed",
+  async (closed) => {
+    for (const said of await foundElsewhere(closed, true)) expect(text()).toContain(said);
+  },
+);
