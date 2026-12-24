@@ -8,18 +8,19 @@
 
 **Tech Stack:** TypeScript on Node 24, Next.js 16 route handlers, React 19, Postgres with forced RLS, zod, `zca-js` 2.4.0 (service only), Base UI and ReUI, Vitest, Playwright.
 
-**Spec:** `_acceptance/the-can-va-anh-chu-gui/` · `design.md` · `contract.md` · `evals.yaml` (scope approved by the owner 24/12). Also read: the plans of ZL-3 and ZL-5 as they stand in `main` when part two starts, and `_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md`. The prototype in `ban-mau/` is a drawing to match, not code to copy.
+**Spec:** `_acceptance/the-can-va-anh-chu-gui/` · `design.md` · `contract.md` · `evals.yaml` (scope approved by the owner 24/12). Also read: the plans of ZL-3 and ZL-5 as they stand at the commit part two starts from, and `_acceptance/hop-thu-doc-va-tra-loi/giao-thuc-dich-vu.md`. The prototype in `ban-mau/` is a drawing to match, not code to copy.
 
 ## Global Constraints
 
-- **Two parts.** Part one (Tasks 1 to 4) touches no file under `src/modules/messaging/**`, `services/zalo/**`, `src/app/(app)/inbox/**` or `src/app/api/v1/messaging/**`, and starts when the owner has approved this plan. Part two (Tasks 5 to 14) starts when ZL-3 and ZL-5 are in `main`, in that order, and is written from `main`, never from their branches. One pull request (434) carries both; it stays a draft until part two is done.
+- **Two parts.** Part one (Tasks 1 to 4) touches no file under `src/modules/messaging/**`, `services/zalo/**`, `src/app/(app)/inbox/**` or `src/app/api/v1/messaging/**`, and starts when the owner has approved this plan. Part two (Tasks 5 to 14) is written on the final branch of ZL-5, which stands on ZL-3, from the moment ZL-5 goes to grading; the coordinator gives the commit (G-1912-668). It is pushed and graded only after ZL-3 and ZL-5 are in `main`, and every function is compared with `main` again at that moment (Task 13b). One pull request (434) carries both parts; it stays a draft until part two is done.
+- **Part two lives on a branch of its own until then,** `claude/zl-7-phan-hai`, in this worktree and never pushed. The branch of 434 holds part one alone, so a fix for its CI can be pushed without carrying ZL-5 along. The repository merges with merge commits, so the commits of ZL-5 are the same ones once they are in `main`.
 - **SP-1:** the new table has `company_id` and forced RLS and goes through `withCompany`; the Zalo service's role (`quy_hang_messaging`) gets no right on a unit, a photo or a new table. A step that seems to need one stops and goes to the coordinator: that is the owner's question (0101). **SP-3:** one press, one message, one owner; no photo is stored without a press. **SP-4:** one redaction rule; no filter in the UI. `PRODUCT-INVARIANTS.md`, `governance/` and `.github/workflows/` are not touched.
 - **Attaching a card and adding a photo need the person to keep that very unit of this owner.** Reading the conversation is not enough (ZL-3 lets team leads, company admins and an assignee read, and some of them send).
 - **Values:** words and card together at most 2,000 characters (`LIMITS.sendChars`), joined by one blank line; one card per message; a picture is read from `https` at `.zadn.vn` or `.zdn.vn` only, no redirect, at most 20 MB, 10 seconds of silence; a group is consecutive photos less than 5 minutes apart with no other entry between; the grid shows at most 9 cells; Private tab at most 20 photos.
 - The browser never holds an address of a photo, only the id of the message. No address, caption, card text or digest in a URL or a log. An address leaves the server in no answer.
 - Sentences word for word from the state table of `design.md`; a sentence another row already has is imported from its `copy.ts`. No dimmed button: a line with a lock, or nothing.
-- A committed migration is never edited. File names end in `_the_can_va_anh_chu_gui.sql`, so the globs of `evals.yaml` find both. **080** is held for this row; this plan needs **two** numbers, the second (081 here) is the coordinator's to give. The number of the decision page too.
-- A replaced database function starts from the body `main` has at that moment, never from 072; a dropped line of the old body fails `tests/ham-thay-khong-mat-dong.test.ts` (ZL-3).
+- A committed migration is never edited. File names end in `_the_can_va_anh_chu_gui.sql`, so the globs of `evals.yaml` find both. **080** and **081** belong to this row (G-1912-668). The number of the decision page is the coordinator's to give. A hook refuses edits to a committed migration, and 081 may still change when it is compared with `main`: it stays an uncommitted draft, with a copy in the notes folder after each change, and is committed in Task 13b.
+- A replaced database function starts from its last body on the final branch of ZL-5, never from 072, and is compared with `main` in Task 13b; a dropped line of the old body fails `tests/ham-thay-khong-mat-dong.test.ts` (ZL-3).
 - Test data is `[Tên]`, `0900 000 0xx`, generated pictures. Tests move stored times back or use a fake clock; none waits. `make check`, `make test`, database tests, browser tests and the baseline need a machine turn from the coordinator.
 - Not in this plan: sending pictures to Zalo, cards for buyers or of several units (ZL-8), «Kèm căn» on Today, files and videos, finding hand-uploaded photos of a person.
 
@@ -51,7 +52,7 @@
 
 ## Functions that run above the caller's rights
 
-The isolation suite lists every such function with the owner's approval, and a new one «needs the owner's word first» (`db/tests/cach-ly.sql`, case 19). This plan has three. They are asked together with the plan, and the ledger line of that approval is the reference the suite cites. All three belong to `quy_hang_identity`; none answers a name, a number or a price.
+The isolation suite lists every such function with the owner's approval, and a new one «needs the owner's word first» (`db/tests/cach-ly.sql`, case 19). This plan has three. They are a numbered question of their own, first in the message that presents the plan. «The plan is approved» without an answer to that question does not cover them. The ledger line of the answer is the reference the suite cites. They have nothing to do with the third question of the Zalo service (Task 8b), which the Mac Studio asks. All three belong to `quy_hang_identity`; none answers a name, a number or a price.
 
 | Function                     | Why the person's own rights are not enough                                                                    | Who can cause it to run                         |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -59,22 +60,24 @@ The isolation suite lists every such function with the owner's approval, and a n
 | `app.erase_photos_by_source` | takes an owner's photos out of units other people keep                                                        | no role; only the trigger below                 |
 | `app.contact_photos_erased`  | the trigger on `contacts` that finds the photos of the person being erased                                    | who may erase a contact's personal data already |
 
+**With a no:** `app.photos_by_source` goes, and a photo used in a colleague's unit shows no mark. The two erase functions go together: the owner's Private photos then disappear only from units the person who erases keeps, AC-8 promises more than that, and the contract goes back to the owner before Task 1 writes the migration.
+
 Task 8b, with a yes, adds a fourth. The comparison at the press is **not** one of them: it runs with the person's own rights.
 
 ## Order
 
-| Phase                  | Tasks         | May start                                                         |
-| ---------------------- | ------------- | ----------------------------------------------------------------- |
-| **Part one**           | 1, 2, 3, 4    | the owner approved this plan; 4 also needs the coordinator's word |
-| **Part two** · Ground  | 5             | ZL-3 and ZL-5 are in `main`                                       |
-| Concept, service, data | 6, 7 → 8 → 8b | after 5; 6 and 7 side by side; 8b waits for the owner's word      |
-| Doors                  | 9             | after 8                                                           |
-| Screens                | 10, 11, 12    | after 9; 10 then 11 (same files), 12 beside them                  |
-| Proof                  | 13 → 14       | after 12; 14 waits for the owner's trial                          |
+| Phase                  | Tasks         | May start                                                                                                   |
+| ---------------------- | ------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Part one**           | 1, 2, 3 → 4   | the owner approved this plan and answered on the three functions; 4 when NQ-B is in `main` (expected 26/12) |
+| **Part two** · Ground  | 5             | ZL-5 is in grading and the coordinator gave the commit                                                      |
+| Concept, service, data | 6, 7 → 8 → 8b | after 5; 6 and 7 side by side; 8b waits for the owner's word                                                |
+| Doors                  | 9             | after 8                                                                                                     |
+| Screens                | 10, 11, 12    | after 9; 10 then 11 (same files), 12 beside them                                                            |
+| Proof                  | 13 → 13b → 14 | after 12; 13b when ZL-3 and ZL-5 are in `main`; 14 waits for the owner's trial                              |
 
 ## Functions of other rows that part two writes again
 
-Each from its last body in `main`. The middle column is who writes it last by today's plans; Task 5 checks it.
+Each from its last body on the final branch of ZL-5, compared with `main` in Task 13b. The middle column is who writes it last by today's plans; Task 5 checks it.
 
 | Function or constraint                     | Last written by              | What this row adds                                                                                                                                                                                                                                                                       |
 | ------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -207,7 +210,7 @@ export function readPicture(
 
 ### Task 4: The erase box can show photos
 
-Serves E8, E9. `independent: true`. Files of `src/modules/contacts/` are asked of the coordinator first; without a yes this task moves behind Task 5.
+Serves E8, E9. `independent: true`. The coordinator allows `erase-dialog.tsx` and `contacts-copy.ts` (G-1912-668). `form-dialog.tsx` is being changed by NQ-B and by a row of the Mac Studio, so this task **starts after NQ-B is in `main`** (expected 26/12): merge `main` first, and read `form-dialog.tsx` again before the first test. When it is late, part two does not wait: only Task 12 needs this one.
 
 **Files:** Create `src/modules/contacts/ui/erase-photos.tsx`, `src/modules/listings/photo-path.ts` · Modify `src/modules/contacts/ui/{erase-dialog.tsx,contacts-copy.ts,erase-dialog.test.tsx}`, `src/components/candidate/form-dialog.tsx`, `src/modules/listings/ui/{query-words.ts,photos/photo-part.tsx}`, `tests/anh-can-giao-dien.test.tsx`
 
@@ -239,12 +242,12 @@ Serves the contract's Notes. `independent: false`
 
 **Files:** Modify `_acceptance/the-can-va-anh-chu-gui/{contract.md,design.md,evals.yaml,chung-minh-man.md}`, this plan · Create `duong-nen.md`, `rang/goc/*.png`
 
-- [ ] **Step 1:** ZL-3 and ZL-5 are in `origin/main`; one missing → stop and say which. Merge `origin/main`.
-- [ ] **Step 2:** Walk the table «Functions of other rows» and the names under it against `main`. Another name → corrected here in one commit. Another **meaning** (who reads a conversation, what `again` does, when a conversation goes) → tell the coordinator before the contract changes.
+- [ ] **Step 1:** The coordinator gave the final commit of ZL-5, and that commit contains the final one of ZL-3; if not → stop and say so. From the branch of 434, cut `claude/zl-7-phan-hai`, merge that commit, push nothing. ZL-5 changes after its grading → merge its new commit here before the next task.
+- [ ] **Step 2:** Walk the table «Functions of other rows» and the names under it against that commit. Another name → corrected here in one commit. Another **meaning** (who reads a conversation, what `again` does, when a conversation goes) → tell the coordinator before the contract changes.
 - [ ] **Step 3:** Add `inbox` to `screens:` and its row to «Vai × Màn», in the words the contract already has. Add `src/lib/pictures/**` to the paths of E4 and E7, `src/app/api/v1/contacts/**` to E8, `src/modules/listings/**` to E2: more is measured, nothing less; one line in `decisions.jsonl`.
 - [ ] **Step 3b:** In `design.md`, «Dữ liệu»: the unit, text and mark of a card move from columns of the message to `conversation_cards`. Read the owner's answer on Task 8b, as the coordinator passed it on word for word.
 - [ ] **Step 4:** Read the result of the trial with the real Zalo (`zl7-thu-anh/ket-qua.jsonl` in the notes folder). Hosts, names of the address and caption fields, how many messages three photos make, the picture's type, opened without signing in or not. **Stop and tell the coordinator** when a photo needs a sign-in, comes from another host, or comes as a type outside JPEG, PNG and WebP: the scope then changes.
-- [ ] **Step 5:** With a machine turn: the baseline into `duong-nen.md`; pictures of a conversation without photos and of the erase box, from the merged commit of `main`. **Step 6: Commit** `chore: start the card and the photos from the merged inbox`
+- [ ] **Step 5:** With a machine turn: the baseline into `duong-nen.md`; pictures of a conversation without photos and of the erase box, from that commit, before any change of part two. **Step 6: Commit** `chore: start the card and the photos from the merged inbox`
 
 ### Task 6: The concept and its words
 
@@ -310,7 +313,7 @@ The mark covers the listing's row, its pending unit, its catalog unit and the na
 
 - [ ] **Step 1: Failing tests, `the-can-anh-tin`:** the five events before the press, by the table of E3, each with its reason; nothing happened → null; a price only confirmed again (`last_confirmed_at`, `updated_at`, `version`) → the same mark; every column of the listing changed one at a time: wherever the card's text or `notSendableWhy` changes the mark changes, and the number of columns tried is the number in the catalog of the database; `unit_card_refusal` says `unit-not-ready` exactly where `readyToList` says so, over the 16 combinations; a unit of another company, of a colleague, and none at all → `unit-not-kept`; `conversation_cards`: a second unit for a message, a card on a note, on a message of someone else, on a message of an earlier transaction, without a mark → refused; the app role of another company and `quy_hang_messaging` → 0 rows read, 42501 on writing, and no grant of the service's role on it in the catalog of the database; its own case in `cach-ly.sql`; ZL-5's `listing_id` stays empty; the answer to the service holds no value of the unit. Every case of ZL-2 to ZL-5 stays green unchanged.
 - [ ] **Step 2: Failing tests, `the-can-anh-anh` and `-xoa`:** two addresses → a key; none → none, old lines none; `picture_gone_at` written twice → the first time stays; by a stranger to the conversation, on a text line, back to null, or any other column by the app role → no write; `conversation_photos` by the app role of another company and by the service's role → 0 rows read and written. Erase A: 0 lines, 0 cards, 0 addresses, 0 marks, the four photos of E8's table; A merged into B, then B erased → the same; the ZL-3 branch (no contact, `saved_contact` is A) → the same; a conversation that stays with another contact → its photos stay; another owner's photo in the same unit → stays. Adding and erasing at once, 50 rounds → never a photo in use without a line.
-- [ ] **Step 3:** Run them (machine turn) → FAIL. **Step 4: Implement.** **Step 5:** → PASS, with `tests/db/{hop-thu,ket-ban}*`, ZL-3's case «a conversation saved as a contact keeps a message older than 30 days» run again after this migration and added to `rang/chay.sh E8`, the tests of ZL-3 and ZL-5, `bang-quyen`, `xoa-du-lieu-khong-sot` and `db/scripts/cach-ly.sh`. **Step 6: Commit** `feat(db): keep the card and the photos of a conversation`
+- [ ] **Step 3:** Run them (machine turn) → FAIL. **Step 4: Implement.** **Step 5:** → PASS, with `tests/db/{hop-thu,ket-ban}*`, ZL-3's case «a conversation saved as a contact keeps a message older than 30 days» run again after this migration and added to `rang/chay.sh E8`, the tests of ZL-3 and ZL-5, `bang-quyen`, `xoa-du-lieu-khong-sot` and `db/scripts/cach-ly.sh`. **Step 6: Commit** the tests and the rest, `test(db): prove the card and the photos of a conversation`; 081 stays a draft until Task 13b, its copy in the notes folder brought up to date.
 
 ### Task 8b: Asking about the unit once more when the message is let go
 
@@ -322,7 +325,7 @@ What it is for: a message with a card waits at most 60 seconds after the press (
 - **With a no:** the unit is asked about at the press alone, and this task is dropped. **What it costs:** a price or a holder that changes within the at most 60 seconds between the press and Zalo no longer stops that message; the owner reads the card exactly as the person saw it when pressing. What ZL-2 asks at the grant stays: someone who no longer keeps any unit of this owner sends nothing. No code of Tasks 8, 9 or 10 changes. But AC-3 and five cells of E3 promise the second check, so the contract then changes, and that needs the owner's approval first.
 - **Not chosen as the way without it:** a trigger on the unit that takes back waiting messages. It asks the service nothing new, but every change of a unit, its building or its project would then reach into the inbox, for the same minute.
 
-- [ ] **Step 1:** Write the owner's answer, word for word, into `decisions.jsonl` and the decision page. **Step 2:** Yes → failing tests, the function, `messaging_refusal` from its last body; in 081 when that is not committed yet, else in a migration of its own. No → tell the coordinator the contract has to change, and change it only after the owner approved. **Step 3: Commit** `feat(db): stop a message whose unit changed after the press`
+- [ ] **Step 1:** Write the owner's answer, word for word, into `decisions.jsonl` and the decision page. **Step 2:** Yes → failing tests, the function, `messaging_refusal` from its last body; in 081 while that is still a draft, else in a migration of its own with a number from the coordinator. No → tell the coordinator the contract has to change, and change it only after the owner approved. **Step 3: Commit** `feat(db): stop a message whose unit changed after the press`
 
 ### Task 9: The doors
 
@@ -411,16 +414,27 @@ Serves E1 to E9, E9U. Depends on 10, 11, 12. `independent: false`
 - [ ] **Step 4:** `chay.sh E1` … `E9`, `anh`, each file whole, own `DB_LANE=zl7` and port; it stops when a `the-can-anh*` file is in no list or when a command narrows a file. Independent specs run as separate processes, at most two at a time.
 - [ ] **Step 5:** With a machine turn: each case → exit 0. **Step 6: Commit** `test(messaging): prove the card and the photos from press to phone`
 
+### Task 13b: Compare with `main`, then push
+
+Serves the contract's Notes. Depends on 13. **Starts when ZL-3 and ZL-5 are both in `main`.** `independent: false`
+
+**Files:** Commit `db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql` · Modify what the comparison finds
+
+- [ ] **Step 1:** Merge `origin/main` into `claude/zl-7-phan-hai`. For every row of «Functions of other rows», the constraint and the TypeScript names too: the last body in `main` against the body part two started from. The same → one line that says so in `decisions.jsonl`. Different → the draft of 081 is written again from the body in `main`, and the tests of Task 8 run again.
+- [ ] **Step 2:** With a machine turn, on a database built from 001 to 081: the tests of Task 8, `tests/ham-thay-khong-mat-dong.test.ts`, the isolation suite, and ZL-3's cases for a conversation saved as a contact, a message older than 30 days and a message that has to stay. → PASS.
+- [ ] **Step 3: Commit** 081, `feat(db): keep unit cards and photo addresses in the inbox`. Bring the branch of 434 forward to this branch and push. No force push.
+
 ### Task 14: The real Zalo, and the finish
 
 Serves E10. Depends on 13. `independent: false`
 
 **Files:** Create `rang/{thu-that,doc-thu-that}.mjs`, `tests/the-can-anh-thu-that.test.ts` · Modify `docs/van-hanh/zalo.md`
 
-- [ ] **Step 1:** On ZL-2's pattern: `thu-that.mjs` leads the owner through the steps of E10, about ten minutes and one look the next day; `doc-thu-that.mjs` checks the log; its breaks are cases of its test. How this branch reaches staging before the merge, which the 5 MB photo needs, is asked of the coordinator.
+- [ ] **Step 1:** On ZL-2's pattern: `thu-that.mjs` leads the owner through the steps of E10, about ten minutes and one look the next day; `doc-thu-that.mjs` checks the log; its breaks are cases of its test. The trial runs against the product on this machine, as ZL-2's does; the branch does not go to staging before the merge (G-1912-668).
+- [ ] **Step 1b: The photo above 5 MB, on staging after the merge.** Only the host cuts an answer above 4.5 MB, so this machine cannot prove it. AC-10 and E10 as approved ask for it on staging **before** the evidence gate: the owner is asked with this plan. Yes → AC-10 and the two steps `large-photo-shown` and `large-photo-added` of E10 move to a check right after the merge, with its own line in the evidence card; until that check the card says «not measured». No answer or a no → the contract stays, and the coordinator says how the branch reaches staging. The contract is not touched before the owner's word.
 - [ ] **Step 2:** The runbook: product first, then service; what a photo from an old service looks like; where to read that Zalo no longer has a photo. `make log`, wiki pages, `/verify`; one fresh reviewer reads the whole branch with Review Focus in hand.
 - [ ] **Step 3:** With machine turns: `make test`, `make check`, `make e2e`; contract to `implemented`, `make check` again. **Step 4: Commit** `docs(ops): add the card and the photos to the runbook of the Zalo service`
-- [ ] **Step 5:** The evidence card says in plain words: a photo a person already made shareable stays after an erase; hand-uploaded photos are not found by it; and what the trial showed about how long Zalo keeps a photo.
+- [ ] **Step 5:** The evidence card says in plain words: a photo a person already made shareable stays after an erase; hand-uploaded photos are not found by it; what the trial showed about how long Zalo keeps a photo; and that a photo above 5 MB has not been tried on the real host yet, if Step 1b moved it.
 
 ## How it is carried out
 
@@ -428,4 +442,4 @@ One implementer in this session, task by task; Tasks 8, 9 and 11 lean on one ano
 
 ## Where each criterion is built
 
-AC-1: 2, 9 · AC-2: 2, 9, 10 · AC-3: 2, 8, 8b, 9, 10 · AC-4: 3, 7, 8, 9, 11 · AC-5: 1, 8, 9, 11 · AC-6: 1, 9 · AC-7: 1, 3, 7, 9, 11 · AC-8: 1, 4, 7, 8, 9, 12 · AC-9: 4, 6, 10, 11, 12 · AC-10: 5, 14 · whole path: 13
+AC-1: 2, 9 · AC-2: 2, 9, 10 · AC-3: 2, 8, 8b, 9, 10 · AC-4: 3, 7, 8, 9, 11 · AC-5: 1, 8, 9, 11 · AC-6: 1, 9 · AC-7: 1, 3, 7, 9, 11 · AC-8: 1, 4, 7, 8, 9, 12 · AC-9: 4, 6, 10, 11, 12 · AC-10: 5, 14 (the photo above 5 MB: Step 1b) · whole path: 13, 13b
