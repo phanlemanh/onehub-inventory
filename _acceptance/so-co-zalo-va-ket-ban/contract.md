@@ -28,7 +28,7 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
 
 - **AC-1 — Tìm một số ở mọi nơi có số.** (cross-layer) Given sàn đã nối Zalo, một chủ nhà của A · When A bấm «Tìm trên Zalo» ở từng lối: dưới ô số khi đang ghi chủ nhà; «…» của dòng chủ nhà ở hồ
   sơ căn; cạnh số ở hồ sơ liên hệ; «…» của dòng ở bảng Liên hệ · Then trong 10 giây, kể cả khi dịch vụ đang rảnh, ngay dưới số ấy hiện tên, ảnh trên Zalo và quan hệ với Zalo của sàn; dịch vụ nhận
-  đúng một việc với đúng số ấy; gõ đủ số mà không bấm thì không có việc nào; lối thứ tư mở luôn hồ sơ của người ấy. Lưu chủ nhà, kể cả lúc còn «Đang tìm…», thì kết quả xuống dòng của người ấy, không hỏi
+  đúng một việc với đúng số ấy; gõ đủ số mà không bấm thì không có việc nào; lối thứ tư mở luôn hồ sơ của người ấy. Lưu chủ nhà, kể cả lúc còn «Đang tìm…» hay khi Zalo báo không thấy, thì kết quả xuống dòng của người ấy, không hỏi
   Zalo lần hai. Đóng rồi mở lại hồ sơ thì còn một dòng quan hệ, không tên, không ảnh, và «Kết bạn» bấm được ngay mà không phải tìm lại. Tìm số đã ghi không làm số hiện ra, không tính là một lần xem số và không
   đổi thứ tự của Hôm nay; dòng việc giữ ai tìm, liên hệ nào, lúc nào.
 - **AC-2 — Không thấy, lỗi, chậm, hết lượt.** (cross-layer) Given như AC-1 · When Zalo không có người ấy; Zalo từ chối; Zalo mất kết nối hay dịch vụ im quá 90 giây; dịch vụ dừng ngay trước, và ngay sau, khi
@@ -45,24 +45,26 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
   và Hộp thư; hai người cùng bấm «Gửi lời mời» một lúc, mỗi người một màn; gọi thẳng cửa mời; tới ngày 29 và ngày 31 · Then cả hai, ở mọi nơi, thấy «Đã mời kết bạn 24/12 · [Tên]» mà không ai phải hỏi Zalo; Zalo
   giả nhận đúng một lời mời; cửa từ chối tới hết ngày 30; ngày 31 thì tìm rồi mời lại được, trừ khi Zalo báo lời mời cũ còn chờ. A đóng trang trước khi có kết quả thì dấu B thấy vẫn đúng, ở cả ba kết cục: nhận, từ
   chối, chưa rõ. Bỏ số cũ của chủ nhà, kể cả số ghi sai đã lỡ tìm, hay sàn đổi số Zalo, thì cột về «Chưa tìm», dấu cũ thôi khoá, và lời mời mới không đi tới người của số cũ; tìm lại mà ra đúng người cũ thì dấu trở
-  lại. Gộp hai liên hệ thì dấu theo sang người được giữ.
-- **AC-5 — Các kết cục khác nói đúng sự thật.** (cross-layer) Given các bảng ở mục «Lời mời: các trạng thái» của thiết kế · When Zalo giả đưa ra từng ô: sáu điều Zalo báo × bốn dấu, bảy lý do × (tìm, mời), và
-  người Zalo đang thuộc liên hệ khác · Then mỗi ô hiện đúng câu, đúng nút, đúng chữ ở cột «Zalo», và B thấy đúng câu và nút ấy mà không có tên hay ảnh Zalo; bị từ chối thì lời chào còn nguyên và bấm lại được; mời
+  lại. Gộp hai liên hệ thì dấu theo sang người được giữ, và màn thôi đòi gộp. Lời mời trong hạn mà ở số kia của chủ nhà thì màn nói rõ như vậy.
+- **AC-5 — Các kết cục khác nói đúng sự thật.** (cross-layer) Given các bảng ở mục «Lời mời: các trạng thái» của thiết kế · When Zalo giả đưa ra từng ô: từng điều Zalo báo trên từng dấu, bảy lý do × (tìm, mời);
+  người đã thấy mà chưa biết quan hệ; và người Zalo đang thuộc liên hệ khác · Then mỗi ô hiện đúng câu, đúng nút, đúng chữ ở cột «Zalo», và B thấy đúng câu và nút ấy mà không có tên hay ảnh Zalo; bị từ chối thì lời chào còn nguyên và bấm lại được; mời
   mà không có trả lời thì «Chưa rõ lời mời đã đi chưa. Tìm trên Zalo để biết trước khi mời lại.», không tự gửi lại, và A hay B tìm lại mà Zalo không báo đã mời hay đã là bạn thì mời được; Zalo vẫn không nói rõ thì màn
-  ghi «Zalo không cho biết lời mời trước đã đi chưa.» cạnh «Kết bạn». Người Zalo đang thuộc liên hệ khác thì không mời được, trừ khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số ấy: khi đó tìm xong là mời được.
+  ghi «Zalo không cho biết lời mời trước đã đi chưa.» cạnh «Kết bạn». Tìm lại mà không thấy người trước đó đã thấy thì điều đã biết còn nguyên, ở khối cũng như ở cột.
+  Đã thấy mà chưa biết quan hệ, kể cả người Hộp thư thấy từ trước hàng này, thì mời được ngay. Người Zalo đang thuộc liên hệ khác thì không mời được, và cuộc trò chuyện không bị kéo đi, cả khi liên hệ kia chưa từng mang số ấy;
+  trừ khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số ấy: khi đó tìm xong thì người ấy, cuộc trò chuyện và dấu mời cũ sang liên hệ đang mang số.
 - **AC-6 — Chưa nối Zalo thì không hiện gì thừa; hết phiên thì nói nhờ ai.** (cross-layer) Given sàn chưa nối, đã ngắt, hoặc hết phiên · When A mở hồ sơ căn, thêm chủ nhà, mở bảng và
   hồ sơ Liên hệ, mở «…» · Then chưa nối và đã ngắt: không có cột, nút, mục, câu hay khoảng trống nào của Zalo, phần «Chủ nhà» và màn Liên hệ giống từng điểm ảnh với bản trước hàng này, kể cả
   khi có dấu cũ. Hết phiên: cột và dấu cũ vẫn đọc được, chỗ nút là dòng có ổ khoá ghi tên Quản trị sàn. Ở cả ba, gọi thẳng ba cửa thì bị từ chối và không có việc nào. Nối lại cùng số
   Zalo thì mọi thứ trở lại.
-- **AC-7 — Đúng người, đúng sàn (SP-1).** (cross-layer) Given bốn vai của sàn S và một Đầu chủ của sàn khác · When từng người tìm, mời, đọc dấu, đọc cột, đọc kết quả của người khác, qua hai màn, qua cửa và dưới
-  vai API; căn chuyển từ A sang B · Then chỉ Đầu chủ đang giữ căn của chủ nhà ấy làm được và đọc được, dù liên hệ do đồng nghiệp phụ trách; chuyển căn xong thì B thấy dấu và A hết thấy; Trưởng nhóm, Đầu khách và
+- **AC-7 — Đúng người, đúng sàn (SP-1).** (cross-layer) Given bốn vai của sàn S, một người kiêm Trưởng nhóm và Đầu chủ, một người đã hết vai Đầu chủ mà còn đứng tên căn, và một Đầu chủ của sàn khác · When từng người tìm, mời, đọc dấu, đọc cột, đọc kết quả của người khác, qua hai màn, qua cửa và dưới
+  vai API; căn chuyển từ A sang B · Then chỉ Đầu chủ đang giữ căn của chủ nhà ấy làm được và đọc được, dù liên hệ do đồng nghiệp phụ trách; người kiêm vai cũng vậy với căn mình giữ, người đã hết vai thì không; chuyển căn xong thì B thấy dấu và A hết thấy; Trưởng nhóm, Đầu khách và
   Quản trị sàn không thấy gì của Zalo; mọi lời gọi khác trả 403, và người sàn khác đọc ra 0 dòng. Với khách mua, người chưa là chủ căn nào, chủ nhà cũ và chủ nhà của căn người khác giữ, A thấy «—» ở cột, một dòng ổ
   khoá ở hồ sơ, không có «Tìm trên Zalo», và không biết người ấy có Zalo hay không. Tìm theo số đang gõ chỉ được ở căn mình giữ; số ấy vốn đã có trong sàn thì A chỉ thấy điều Zalo trả. Hai sàn cùng ghi một số và
   cùng nối Zalo: sàn S tìm và mời xong thì ở sàn kia không có kết quả, không có dấu, và vẫn mời được. Ai được tìm thì biết sàn có nối Zalo hay không, và không biết thêm tên Zalo của sàn.
 - **AC-8 — Dữ liệu cá nhân không nằm lại.** (cross-layer) Given một lần tìm và một lần mời mang chuỗi đánh dấu ở số, tên, địa chỉ ảnh và lời chào · When qua 2 phút, qua 15 phút, lúc dịch vụ đang chạy và lúc dịch vụ
   đã dừng, đọc qua mọi lối và tìm chuỗi trong bản đổ cơ sở dữ liệu, nhật ký hai phía, tệp dịch vụ, bộ nhớ của trang và trang khách; rồi, với một người đã được mời và đã nhắn tới sàn, xoá liên hệ theo yêu cầu · Then
   quá 2 phút thì không lối nào đọc được tên, ảnh, lời chào, kể cả khi dịch vụ đã dừng, và ở lần gọi kế tiếp chúng không còn ở đâu; quá 15 phút thì số chỉ còn ở liên hệ, và tìm một số chưa có trong sàn mà không lưu thì
-  mã người dùng cũng không còn ở đâu; dịch vụ bỏ giới tính, ngày sinh, ảnh bìa trước khi trả lời; sau khi xoá liên hệ thì, trong cùng một lần xoá, mã Zalo và quan hệ Zalo của người ấy không còn ở bảng nào, kể cả bảng của Hộp thư. Bộ nhớ đệm ảnh của trình
+  mã người dùng cũng không còn ở đâu; dịch vụ bỏ giới tính, ngày sinh, ảnh bìa trước khi trả lời; sau khi xoá liên hệ thì, trong cùng một lần xoá, mã Zalo và quan hệ Zalo của người ấy không còn ở bảng nào, kể cả bảng của Hộp thư, và kể cả khi người ấy chỉ từng được tìm mà không thấy. Bộ nhớ đệm ảnh của trình
   duyệt nằm ngoài lời hứa này.
 - **AC-9 — Người luôn bấm gửi: không hàng loạt, không tự gửi (SP-3).** (cross-layer) Given `src/**` và `services/zalo/**` · When quét mã, gọi ba cửa, và mở bảng, lọc, sắp xếp, đi «Sau» ở Liên hệ ·
   Then hàm mời của thư viện chỉ được gọi ở tệp nối thư viện, và chỉ bảng việc gọi tới tệp ấy; không vòng lặp nào đặt việc tìm hay mời; hàm tra nhiều số của thư viện không có ở đâu; cửa từ chối danh
@@ -84,15 +86,15 @@ nói lý do, đứng thay nút; hàng này không có nút mờ nào ngoài lúc
 
 Quét bằng morphological-scan (preset entity-feature cho lời mời, test-matrix cho kết quả và quyền); quét lại phần «nơi mời» và «bảng» sau lời chủ kho 24/12.
 
-- Trục nơi có liên hệ: ô «Ghi chủ nhà» | chủ nhà ở hồ sơ căn | hồ sơ liên hệ | dòng ở bảng Liên hệ | Hộp thư | Nạp tệp, khách mua → AC-1 ×4, AC-3 | AC-3, AC-4, AC-10 | ngoài phạm vi, có tên ở dưới.
+- Trục nơi có liên hệ: ô «Ghi chủ nhà» | chủ nhà ở hồ sơ căn | hồ sơ liên hệ | dòng ở bảng Liên hệ | Hộp thư | Hôm nay, Nạp tệp, khách mua → AC-1 ×4, AC-3 | AC-3, AC-4, AC-10 | ngoài phạm vi, có tên ở dưới.
 - Trục nguồn số: đang gõ | đang gõ mà vốn đã có trong sàn | đã ghi | nhiều số | số đã sửa | số ghi sai → AC-1 | AC-7 | AC-1 | AC-1 (số đầu), AC-3 | AC-4 ×2.
 - Trục kết quả tìm: có, chưa là bạn | đã là bạn | đã mời | họ mời trước | không rõ quan hệ | không thấy | đang thuộc liên hệ khác | từ chối | mất kết nối | chậm | hết lượt → AC-1 |
-  AC-5 ×4 | AC-2, AC-5 | AC-5 | AC-2 ×4. Sáu điều Zalo báo × bốn dấu: viết đủ ở thiết kế, đo ở AC-5.
+  AC-5 ×4 | AC-2, AC-5 | AC-5 | AC-2 ×4. Từng điều Zalo báo trên từng dấu, và tìm lại mà không thấy: viết đủ ở thiết kế, đo ở AC-5.
 - Trục kết quả mời: nhận | đã là bạn | từ chối | chưa đi | chưa rõ | trùng → AC-3 | AC-5 ×4 | AC-3, AC-4.
 - Trục trạng thái kênh: đã nối | mất kết nối | hết phiên | đã ngắt | chưa nối | đổi số → AC-1 | AC-2, AC-5 | AC-6 ×3 | AC-4.
-- Trục vai × lớp: 4 vai × (hai màn, cửa, dữ liệu), sàn khác → AC-7. Trục người được mời: chủ nhà căn mình giữ | căn người khác giữ | chủ nhà cũ | chưa là chủ căn nào | khách mua | căn vừa chuyển người → AC-7.
+- Trục vai × lớp: (4 vai, người kiêm vai, người đã hết vai) × (hai màn, cửa, dữ liệu), sàn khác → AC-7. Trục người được mời: chủ nhà căn mình giữ | căn người khác giữ | chủ nhà cũ | chưa là chủ căn nào | khách mua | căn vừa chuyển người → AC-7.
 - Trục chỗ dữ liệu có thể lộ: cơ sở dữ liệu | nhật ký | tệp | trình duyệt | trang khách; lúc dịch vụ chạy | đã dừng → AC-8.
-- Trục thời gian: lưu lúc đang tìm | ngay sau | đóng trang | ngày 29 | ngày 31 → AC-1 | AC-4 ×4. Trục đời liên hệ: bỏ số | gộp | liên hệ kia bị xoá khỏi sàn | xoá theo yêu cầu → AC-4 ×2 | AC-5 | AC-8.
+- Trục thời gian: lưu lúc đang tìm | ngay sau | đóng trang | ngày 29 | ngày 31 → AC-1 | AC-4 ×4. Trục đời liên hệ: bỏ số | gộp | liên hệ kia bị xoá khỏi sàn | liên hệ kia bỏ số | liên hệ kia chưa từng mang số | xoá theo yêu cầu → AC-4 ×2 | AC-5 ×3 | AC-8.
 - Trục đi trong bảng: mở | lọc | sắp xếp | «Sau» khi dòng rời bộ lọc | hai dòng cùng rời | đổi bộ lọc khi hồ sơ mở | bộ lọc chỉ ẩn dòng đang mở → AC-9, AC-12.
 - Trục khổ × trạng thái × sáng tối → AC-10. Trục Zalo: giả | thật → AC-1–AC-6 | AC-11. [CE chưa kiểm chứng: mã trả lời của Zalo giả lấy từ mã
   nguồn thư viện; AC-11 đối chứng bốn kết quả chính]
@@ -116,14 +118,14 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 | inventory | được — tìm và mời ở căn mình giữ (AC-1, AC-3) | chặn — không thấy phần «Chủ nhà» (AC-7) | chặn — phần «Chủ nhà» như hôm nay, không có gì của Zalo; mở ở ZL-3 (AC-7) | chặn — không thấy phần «Chủ nhà» (AC-7) |
 | contacts | được — cột «Zalo», tìm và mời chủ nhà của căn mình giữ (AC-1, AC-12) | chặn — vào màn như hôm nay, không có cột hay nút nào của Zalo (AC-7) | chặn — vào màn như hôm nay, không có cột hay nút nào của Zalo; mở ở ZL-3 (AC-7) | chặn — không vào màn Liên hệ (AC-7) |
 
-Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng như phạm vi ZL-2 đã duyệt (AC-3, AC-7).
+Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng như phạm vi ZL-2 đã duyệt (AC-3, AC-7). Người kiêm vai tính theo vai Đầu chủ, với căn mình giữ (AC-7).
 
 ## Out of scope
 
 - Tự tìm khi vừa gõ xong số (Hỏi-1), tìm hay mời nhiều người một lần, hẹn giờ, tự nhắc.
 - Trưởng nhóm tìm và mời: ZL-3, cùng lúc họ đọc được Hộp thư. Khách mua: ZL-8. Người chưa là chủ căn nào: ZL-3. Nạp tệp: số vừa nạp thì tìm ở Liên hệ.
 - «Kết bạn» ở cuộc đã có tin trong Hộp thư: mời ở hồ sơ căn hay hồ sơ liên hệ.
-- Nhắn tin cho chủ nhà: ZL-2. «Mở Hộp thư» từ hồ sơ, nhắc người chưa trả lời: ZL-5. Nhận hay từ chối lời mời người khác gửi tới Zalo của sàn.
+- Nhắn tin cho chủ nhà: ZL-2. Mời hay nhắn từ màn Hôm nay, «Mở Hộp thư» từ hồ sơ, nhắc người chưa trả lời: ZL-5. Nhận hay từ chối lời mời người khác gửi tới Zalo của sàn.
 - Câu mẫu lời chào dùng chung của sàn (mã Z6); nhật ký từng lần tiếp cận một người.
 - Chọn số thứ hai trở đi của một chủ nhà có nhiều số.
 - Lấy tên trên Zalo điền vào tên chủ nhà: tên ấy chỉ để đối chiếu.
@@ -142,5 +144,5 @@ Hộp thư: chỉ Đầu chủ, với chủ nhà của căn mình giữ, đúng 
   ấy. ZL-2 đổi chỗ «Tìm trên Zalo» trong Hộp thư so với bản đã duyệt thì trình lại chỗ «Kết bạn» ở đó.
 - Một điều đã đề nghị với ZL-2 ngày 24/12, chưa có trả lời: chuyển cuộc khi liên hệ kia đã bị xoá khỏi sàn hay đã bỏ số (AC-5). ZL-2 không làm thì hàng này làm; tiêu chí giữ nguyên.
 - Hàng 3i và DT-11 đang sửa vùng bảng, kiểu cột và «…» của dòng: hàng này đứng trên cả hai và không sửa kiểu cột chung.
-- AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng.
-- Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp.
+- AC-12 sửa vùng bảng dùng chung. Hồ sơ đã ký phải ghim lại sau khi gộp: 174 vì các tệp màn chắc chắn chạm, thêm 4 vì vùng bảng. Gom vào đúng một lượt ghim lúc hàng ở đầu lượt gộp, không ghim giữa chừng.
+- Không dựng trước khi ZL-2 gộp. Một migration mới, số do giám sát cấp (đang giữ 073); đổi số thì đổi `paths` của các phép đo cùng lúc.

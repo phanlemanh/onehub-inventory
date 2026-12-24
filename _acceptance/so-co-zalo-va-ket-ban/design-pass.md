@@ -1,6 +1,6 @@
 ---
 slug: so-co-zalo-va-ket-ban
-at: 2026-12-24T05:45:00Z
+at: 2026-12-24T06:25:00Z
 route: bản mẫu đã cất ở ban-mau/ (chạy ở /contacts và /inventory với dữ liệu mẫu ngày 24/12, không nối Zalo)
 material: real-screen-mockups
 context: host-embedded
@@ -12,7 +12,7 @@ ds_skill: inventory-ui
 states: [zalo-not-connected, zalo-ready, zalo-short-number, zalo-looking, zalo-found, zalo-found-before, zalo-friend, zalo-asked-us, zalo-other-contact, zalo-not-found, zalo-look-failed, zalo-look-full, zalo-expired, zalo-greeting, zalo-invited, zalo-invited-long-ago, zalo-not-gone, zalo-invite-full, zalo-unclear, zalo-still-unclear, zalo-column, zalo-not-owner]
 breakpoints: [mobile-360, mobile-414, tablet-1024, desktop-1440]
 themes: [light, dark]
-patched: 15
+patched: 17
 deferred: 3
 ---
 # design-pass — so-co-zalo-va-ket-ban
@@ -41,6 +41,8 @@ Lượt này, theo lời chủ kho ngày 24/12 và lượt rà cùng Hộp thư:
 - Lời chào có sẵn mang mã căn: sai với chủ nhà nhiều căn và với số ghi nhầm người; nay một câu chung (đã sửa, theo lời soi của giám sát).
 - Lời mời chưa rõ, tìm lại mà Zalo vẫn không cho biết thì hết đường; nay màn nói thế và vẫn mời được (đã sửa, theo lời soi của ZL-2).
 - Nút gửi xanh đậm thành nút chính thứ hai của hồ sơ căn; nay là nút phụ (đã sửa).
+- Bản mẫu cho mời cả chủ nhà do đồng nghiệp phụ trách mà người xem không giữ căn, trái luật vừa đổi; nay những người ấy là «—», và mọi ảnh màn Liên hệ đã chụp lại (đã sửa, theo lời soi của giám sát).
+- Trên điện thoại, hai ảnh bảng Liên hệ ở trang cổng bị thu nhỏ tới mức không đọc được; nay vuốt ngang và mở sẵn ở cột «Zalo» (đã sửa).
 - Ở 360, cột «Zalo» nằm ngoài khung nhìn đầu, phải vuốt ngang; «Tìm trên Zalo» vẫn có trong «…» (để lại).
 - Ở 360, nút «…» của dòng chủ nhà ở Bảng hàng cao 28 px, có từ trước hàng này (để lại, việc riêng).
 

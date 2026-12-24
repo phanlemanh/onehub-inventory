@@ -1,5 +1,5 @@
 diff --git a/src/modules/contacts/ui/contacts-grid.tsx b/src/modules/contacts/ui/contacts-grid.tsx
-index eb12b7d6c..b2021c554 100644
+index eb12b7d6c..e9d2e283f 100644
 --- a/src/modules/contacts/ui/contacts-grid.tsx
 +++ b/src/modules/contacts/ui/contacts-grid.tsx
 @@ -114,6 +114,20 @@ import {
@@ -18,8 +18,8 @@ index eb12b7d6c..b2021c554 100644
 +  type ZaloApi,
 +} from "./zalo-proto";
 +
-+/** BẢN MẪU: tìm và mời được người đang là chủ nhà của một căn, khi người xem được xem số ấy. */
-+const zaloMay = (c: ContactRow) => c.canReveal && c.ownerOf.length > 0;
++/** BẢN MẪU: chỉ chủ nhà của căn mình giữ. Dữ liệu mẫu không ghi ai giữ căn, nên lấy theo người phụ trách. */
++const zaloMay = (c: ContactRow) => c.mine && c.ownerOf.length > 0;
 
  /** The screen's words from the label table, given by the page (the module does not read company-config). */
  export interface ContactsWords {
@@ -72,7 +72,7 @@ index eb12b7d6c..b2021c554 100644
 +          </div>
 +        </RecordField>
 +        {/* Ngay dưới số: điện thoại rộng trọn hồ sơ, từ 768 px thẳng cột giá trị (nhãn 112 + khe 16). */}
-+        {z.on && row.canReveal ? (
++        {z.on ? (
 +          <div className="empty:hidden md:pl-32">
 +            {zaloMay(row) ? (
 +              <ZaloPerson z={z} k={row.id} name={row.fullName} unit={row.ownerOf[0]} />

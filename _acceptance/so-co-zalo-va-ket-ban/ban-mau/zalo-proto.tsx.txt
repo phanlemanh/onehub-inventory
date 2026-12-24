@@ -118,15 +118,14 @@ const focusOn = (what: string) =>
 const SEED: Record<string, ZaloState> = Object.fromEntries(
   (
     [
-      [2, { at: "sent", day: "23/12", by: TOI }],
       [3, { at: "found", rel: "friend" }],
-      [4, { at: "found", rel: "none" }],
       [6, { at: "sent", day: "22/12", by: BAN }],
       [7, { at: "missing" }],
-      [9, { at: "found", rel: "friend" }],
+      [10, { at: "found", rel: "none" }],
       [12, { at: "sent", day: "20/11", by: TOI, old: true }],
       [15, { at: "found", rel: "friend" }],
-      [17, { at: "missing" }],
+      [16, { at: "sent", day: "23/12", by: TOI }],
+      [22, { at: "missing" }],
     ] as [number, ZaloState][]
   ).map(([n, s]) => [contact(n), s]),
 );

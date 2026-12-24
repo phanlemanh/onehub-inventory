@@ -45,11 +45,11 @@
   },
   {
    "id": "AC-8",
-   "p": "Sẽ KHÔNG lưu tên, ảnh trên Zalo hay lời chào. Có lưu mã người dùng Zalo của chủ nhà, xoá cùng liên hệ."
+   "p": "Sẽ KHÔNG lưu tên, ảnh trên Zalo hay lời chào. Có lưu mã người dùng Zalo của chủ nhà và điều biết gần nhất về họ; họ yêu cầu xoá thì mất cùng lúc."
   },
   {
    "id": "AC-9",
-   "p": "Sẽ KHÔNG có lối nào tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời; thêm một lối như vậy thì phép kiểm đỏ."
+   "p": "Sẽ KHÔNG có lối nào tìm hay mời nhiều người một lần, hẹn giờ, hay máy tự mời; thêm một lối như vậy thì máy báo lỗi."
   },
   {
    "id": "OOS-1",
@@ -65,7 +65,7 @@
   },
   {
    "id": "OOS-4",
-   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Nhắc người chưa trả lời để hàng sau."
+   "p": "Chưa nhắn tin ở đây: đó là Hộp thư. Mời hay nhắn từ màn Hôm nay, nhắc người chưa trả lời: để hàng sau."
   },
   {
    "id": "OOS-5",
@@ -92,7 +92,7 @@
  "coverage_plain": [
   {
    "i": 0,
-   "p": "Bốn lối tìm và ba nơi mời đều có tiêu chí; Nạp tệp và khách mua nằm ngoài, có ghi rõ."
+   "p": "Bốn lối tìm và ba nơi mời đều có tiêu chí; Hôm nay, Nạp tệp và khách mua nằm ngoài, có ghi rõ."
   },
   {
    "i": 1,
@@ -112,7 +112,7 @@
   },
   {
    "i": 5,
-   "p": "Bốn vai, người của sàn khác, và bốn loại người không mời được."
+   "p": "Bốn vai, người kiêm hai vai, người đã hết vai, người của sàn khác, và bốn loại người không mời được."
   },
   {
    "i": 6,
@@ -120,7 +120,7 @@
   },
   {
    "i": 7,
-   "p": "Lưu lúc đang tìm, ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp hay xoá."
+   "p": "Lưu lúc đang tìm, ngay sau khi mời, khi đóng trang, ngày 29, ngày 31; và khi liên hệ được sửa số, gộp, xoá hay ghi lại ở chỗ khác."
   },
   {
    "i": 8,
@@ -134,51 +134,43 @@
  "gap_probe_plain": [
   {
    "i": 0,
-   "p": "Trưởng nhóm mời được mà không đọc được câu trả lời; nay chỉ Đầu chủ đang giữ căn."
+   "p": "Người đã thấy trên Zalo từ trước mà không có nút mời; nay mời được ngay."
   },
   {
    "i": 1,
-   "p": "Câu «nhờ gộp» có lúc dẫn tới gộp nhầm hai chủ nhà; nay máy tự chuyển ở hai trường hợp ấy."
+   "p": "Máy có thể kéo nhầm cuộc trò chuyện của đồng nghiệp; nay chỉ chuyển khi liên hệ cũ đã bị xoá hay đã bỏ số ấy."
   },
   {
    "i": 2,
-   "p": "Chủ nhà có hai số thì lời mời có thể tới nhầm người; nay nhắm đúng người trên màn."
+   "p": "Gộp hai liên hệ rồi mà màn vẫn đòi gộp; nay hết."
   },
   {
    "i": 3,
-   "p": "Mũi tên sang người kế nhận nhầm lúc đổi bộ lọc; đã sửa và thử lại trên bản mẫu."
+   "p": "Trang chưa nói máy tự chuyển cả cuộc trò chuyện; nay có một dòng riêng."
   },
   {
    "i": 4,
-   "p": "Tìm trên Zalo làm căn ấy tụt xuống cuối Hôm nay; nay không tính là đã xem số."
+   "p": "Người kiêm hai vai, và người đã hết vai mà còn đứng tên căn, thì chưa có luật; nay có."
   },
   {
    "i": 5,
-   "p": "Số đang gõ mà sàn đã có thì chưa có luật; nay có, kể cả khi lưu lúc đang tìm."
+   "p": "Tìm lại mà không thấy thì hồ sơ và cột nói hai điều; nay nói một điều."
   },
   {
    "i": 6,
-   "p": "Phần Hộp thư chưa đủ câu cho mọi tình huống; đã viết đủ."
+   "p": "Chuyển người Zalo thì mất dấu «Đã mời»; nay dấu đi theo."
   },
   {
    "i": 7,
-   "p": "Bảng trạng thái còn ô trống; đã điền hết."
+   "p": "Phép kiểm chủ nhà có hai số không chạy được đúng như viết; đã sửa."
   },
   {
    "i": 8,
-   "p": "Mời được chủ nhà của căn chưa ai giữ; nay không được."
+   "p": "Bốn chỗ nhỏ trong phép kiểm; đã sửa."
   },
   {
    "i": 9,
-   "p": "Người không còn liên quan vẫn đọc được dấu Zalo; nay cùng một luật với quyền mời."
-  },
-  {
-   "i": 10,
-   "p": "Lời hứa xoá trong 2 phút mạnh hơn cách máy làm; đã nói đúng."
-  },
-  {
-   "i": 11,
-   "p": "Ba phép kiểm không chạy được đúng như viết; đã sửa."
+   "p": "Vài câu trên trang chưa đủ hoặc khó đọc; đã viết lại."
   }
  ],
  "decisions": []

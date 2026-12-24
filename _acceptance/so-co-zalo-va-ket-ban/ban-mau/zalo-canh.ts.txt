@@ -53,7 +53,7 @@ const CANH: Canh[] = [
     "Mời ở Liên hệ",
     "Mở lại người đã tìm hôm trước",
     "Tên và ảnh Zalo không lưu lại, nhưng «Kết bạn» vẫn bấm được ngay, khỏi tìm lần nữa.",
-    LH("zalo=co", 4),
+    LH("zalo=co", 10),
     [],
   ],
   [
