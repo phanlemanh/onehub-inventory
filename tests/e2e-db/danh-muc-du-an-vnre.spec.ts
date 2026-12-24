@@ -32,10 +32,10 @@ import { chupAnh, pageReady } from "../e2e/sua-trang";
 import { fakeVnre, type FakeProject } from "../fixtures/vnre/server";
 import {
   TWINS,
+  allRead,
   importProject,
   openAssign,
   readApart,
-  unreadable,
   type NameLength,
 } from "./danh-muc-du-an-vnre-chu";
 import {
@@ -276,8 +276,8 @@ const linkedTo = (page: Page, name: string): Locator => {
   const row = projectRow(page, name);
   return isPhone(page) ? row : row.locator("td[data-col-id='custom.catalog']");
 };
-const linkWhole = async (page: Page, name: string): Promise<void> =>
-  expect(await unreadable(linkedTo(page, name)), "what a project is linked to is cut").toEqual([]);
+const linkWhole = (page: Page, name: string): Promise<void> =>
+  allRead(linkedTo(page, name), "what a project is linked to is cut");
 const press = (page: Page, verb: string, name: string): Locator =>
   part(page).getByRole("button", { name: `${verb} ${name}`, exact: true });
 const linkDialog = (page: Page) => page.locator('[data-slot="link-dialog"]');
@@ -458,10 +458,7 @@ async function readApartEverywhere(
   await openPart(page);
   // At 768 this list is measured in full screen: beside the settings menu the columns that stand still leave 85 px.
   const sheet = page.locator('[data-slot="full-screen-toggle"]').filter({ visible: true });
-  if (size.width === 768) {
-    await sheet.click();
-    await expect(() => linkWhole(page, mine[0]!.own)).toPass({ timeout: 5_000 }); // the page lays itself out again
-  }
+  if (size.width === 768) await sheet.click();
   for (const { own, reads } of mine) {
     await expect(linkedTo(page, own)).toContainText(reads);
     await linkWhole(page, own);
@@ -479,11 +476,11 @@ async function readApartEverywhere(
   const notice = page.locator("[data-sonner-toast]").filter({ hasText: last.two[1]!.tell });
   await expect(notice).toBeVisible();
   await dungYen(page);
-  expect(await unreadable(notice), "the words that tell two projects apart are cut").toEqual([]);
+  await allRead(notice, "the words that tell two projects apart are cut");
   await press(page, LINK_COPY.unlink.open, longOwn).click();
   await expect(unlinkDialog(page)).toBeVisible();
   await dungYen(page);
-  expect(await unreadable(unlinkDialog(page)), "the dialog cuts its words").toEqual([]);
+  await allRead(unlinkDialog(page), "the dialog cuts its words");
 
   // The project field of the record, of «Gán dự án» and of the draft, and the draft's search by place.
   await openRecord(page, listings[0]!);
@@ -635,7 +632,7 @@ test("AC-9 · keyboard, axe and widths", async ({ browser }, info) => {
   await expect(part(page)).toHaveAttribute("data-state", "ready");
   await lookedAt(page, "the list");
 
-  await buttonsWhole(page);
+  await expect(() => buttonsWhole(page)).toPass({ timeout: 5_000 });
   await pressByKeys(page, LINK_COPY.link.open, own);
   await expect(linkDialog(page)).toBeVisible();
   await lookedAt(page, "the link dialog");
@@ -656,7 +653,7 @@ test("AC-9 · keyboard, axe and widths", async ({ browser }, info) => {
   expect(await whereAre(listings)).toEqual([{ slug: GARDEN.key, own: null }]);
 
   await expect(press(page, LINK_COPY.unlink.open, own)).toBeVisible();
-  await buttonsWhole(page);
+  await expect(() => buttonsWhole(page)).toPass({ timeout: 5_000 });
   await pressByKeys(page, LINK_COPY.unlink.open, own);
   await expect(unlinkDialog(page)).toBeVisible();
   await lookedAt(page, "the take-back dialog");

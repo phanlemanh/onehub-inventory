@@ -81,7 +81,7 @@ export const TWINS: Record<NameLength, Twins[]> = (() => {
  * The words inside `root` a person cannot read, each with why: wider than their own box, outside a box around them that
  * hides what leaves it, outside the window, or under something else (a pinned column). Empty when all of them show.
  */
-export async function unreadable(root: Locator): Promise<string[]> {
+async function unreadable(root: Locator): Promise<string[]> {
   return root.evaluate((top) => {
     top.scrollIntoView({ block: "center", inline: "nearest" });
     const bad: string[] = [];
@@ -127,16 +127,25 @@ export async function unreadable(root: Locator): Promise<string[]> {
   });
 }
 
+/**
+ * Every word inside `root` shows. A press that lays the page out again (full screen, a dialog, a saved link) needs a few
+ * frames, so it is read until it holds over two reads a frame apart, and it is red when it has not after five seconds.
+ */
+export async function allRead(root: Locator, cut: string): Promise<void> {
+  await expect(async () => {
+    expect(await unreadable(root), cut).toEqual([]);
+    await root.evaluate(() => new Promise((next) => requestAnimationFrame(() => next(null))));
+    expect(await unreadable(root), cut).toEqual([]);
+  }).toPass({ timeout: 5_000 });
+}
+
 /** The two rows of one name, as a person sees them: they read apart, and nothing of either is hidden. */
 export async function readApart(both: Locator, name: string): Promise<void> {
   await expect(both, `the two projects named ${name}`).toHaveCount(2);
   const said = await both.allInnerTexts();
   expect(new Set(said).size, `two rows read the same: ${said.join(" | ")}`).toBe(2);
   for (const nth of [0, 1])
-    expect(
-      await unreadable(both.nth(nth)),
-      "the words that tell two projects apart are cut",
-    ).toEqual([]);
+    await allRead(both.nth(nth), "the words that tell two projects apart are cut");
 }
 
 /** Opens a file of one unit that names no project, and hands back the project field of the import screen. */
