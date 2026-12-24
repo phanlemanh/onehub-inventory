@@ -1,0 +1,169 @@
+diff --git a/src/modules/contacts/ui/owner-part.tsx b/src/modules/contacts/ui/owner-part.tsx
+index 8f3e10326..07c07834e 100644
+--- a/src/modules/contacts/ui/owner-part.tsx
++++ b/src/modules/contacts/ui/owner-part.tsx
+@@ -34,6 +34,7 @@ import { callHref, maskedPhone, readPhone, showPhone } from "../phone";
+ import { CONTACTS_COPY } from "./contacts-copy";
+ import { OWNER_COPY as C, type OwnerWords } from "./owner-copy";
+ import { useOwnerDoor, useOwnerWords, type OwnerDoor } from "./owner-door";
++import { useZaloProto, ZaloResult, ZaloUnderNumber, ZALO_COPY, type ZaloProto } from "./zalo-proto";
+
+ type Read = "loading" | "failed" | OwnersRead;
+ type Draft = { fullName: string; phone: string; contactType: OwnerInput["contactType"] };
+@@ -60,7 +61,9 @@ function OwnerLine({
+   onReveal,
+   onEdit,
+   onRemove,
++  z,
+ }: {
++  z: ZaloProto;
+   owner: OwnerRow;
+   words: OwnerWords;
+   mine: boolean;
+@@ -72,6 +75,12 @@ function OwnerLine({
+ }) {
+   const actions: RecordAction[] = [];
+   if (!shown) actions.push({ action: "viewOwnerPhone", label: w.reveal, onSelect: onReveal });
++  if (z.on && owner.phoneTail !== null && z.of(owner.id).at === "idle")
++    actions.push({
++      action: "viewOwnerPhone",
++      label: ZALO_COPY.look,
++      onSelect: () => z.look(owner.id),
++    });
+   if (onEdit && w.edit) actions.push({ action: "updateContact", label: w.edit, onSelect: onEdit });
+   actions.push({
+     action: "removeListingOwner",
+@@ -84,42 +93,41 @@ function OwnerLine({
+     },
+   });
+   return (
+-    <li
+-      data-slot="owner-line"
+-      data-owner={owner.id}
+-      className="flex min-h-11 items-center gap-2 md:min-h-9"
+-    >
+-      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
+-        <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
+-        <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
+-        {owner.phoneTail === null ? null : shown ? (
+-          <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">
+-            {shown.map((digits) => (
+-              <a
+-                key={digits}
+-                href={callHref(digits)}
+-                className="text-primary tabular-nums underline underline-offset-4"
+-              >
+-                {showPhone(digits)}
+-              </a>
+-            ))}
+-          </span>
+-        ) : (
+-          <span data-slot="owner-phone" className="text-muted-foreground tabular-nums">
+-            <span className="sr-only">{w.phone}: </span>
+-            {maskedPhone(owner.phoneTail)}
+-          </span>
++    <li data-slot="owner-line" data-owner={owner.id}>
++      <div className="flex min-h-11 items-center gap-2 md:min-h-9">
++        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
++          <span className="truncate font-medium">{owner.erased ? w.erased : owner.fullName}</span>
++          <span className="text-muted-foreground">{roleWord(w, owner.contactType)}</span>
++          {owner.phoneTail === null ? null : shown ? (
++            <span data-slot="owner-phone" data-shown="" className="flex flex-wrap gap-x-2">
++              {shown.map((digits) => (
++                <a
++                  key={digits}
++                  href={callHref(digits)}
++                  className="text-primary tabular-nums underline underline-offset-4"
++                >
++                  {showPhone(digits)}
++                </a>
++              ))}
++            </span>
++          ) : (
++            <span data-slot="owner-phone" className="text-muted-foreground tabular-nums">
++              <span className="sr-only">{w.phone}: </span>
++              {maskedPhone(owner.phoneTail)}
++            </span>
++          )}
++        </div>
++        {/* Row 18b: an erased owner keeps its line and its history; nothing is left to show or do on it here. */}
++        {owner.erased ? null : (
++          <RowActions
++            actions={actions}
++            mine={mine}
++            title={owner.fullName}
++            name={C.moreOn(owner.fullName)}
++          />
+         )}
+       </div>
+-      {/* Row 18b: an erased owner keeps its line and its history; nothing is left to show or do on it here. */}
+-      {owner.erased ? null : (
+-        <RowActions
+-          actions={actions}
+-          mine={mine}
+-          title={owner.fullName}
+-          name={C.moreOn(owner.fullName)}
+-        />
+-      )}
++      {owner.erased ? null : <ZaloResult z={z} k={owner.id} owner={owner.fullName} />}
+     </li>
+   );
+ }
+@@ -130,7 +138,9 @@ function OwnerForm({
+   setDraft,
+   errors,
+   ids,
++  z,
+ }: {
++  z: ZaloProto;
+   words: OwnerWords;
+   draft: Draft;
+   setDraft: (d: Draft) => void;
+@@ -171,6 +181,7 @@ function OwnerForm({
+           aria-invalid={errors.phone ? true : undefined}
+           onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+         />
++        <ZaloUnderNumber z={z} phone={draft.phone} />
+       </RecordField>
+       <RecordField label={C.role} mode="draft" field="contactType" htmlFor={ids.role}>
+         <Select
+@@ -357,6 +368,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+   const [conflict, setConflict] = useState<{ by: string; version: number } | null>(null);
+   const [editProblem, setEditProblem] = useState<string | null>(null);
+   const addButton = useRef<HTMLButtonElement>(null);
++  const z = useZaloProto(typeof read === "object" ? (read.owners[0]?.id ?? null) : null);
+   const base = useId();
+   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
+   const editNameId = `${base}-edit-name`;
+@@ -497,6 +509,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+     }
+     setDraft(null);
+     setErrors({});
++    z.move("draft", got.owner.id);
+     await load(door);
+     const name = got.owner.fullName;
+     notifyResult({
+@@ -578,6 +591,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+               <OwnerLine
+                 key={o.id}
+                 owner={o}
++                z={z}
+                 words={words}
+                 mine={mine}
+                 shown={shown[o.id]}
+@@ -589,7 +603,14 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart |
+           </ul>
+         )}
+         {draft ? (
+-          <OwnerForm words={words} draft={draft} setDraft={setDraft} errors={errors} ids={ids} />
++          <OwnerForm
++            z={z}
++            words={words}
++            draft={draft}
++            setDraft={setDraft}
++            errors={errors}
++            ids={ids}
++          />
+         ) : null}
+         {edit ? (
+           <OwnerEditForm

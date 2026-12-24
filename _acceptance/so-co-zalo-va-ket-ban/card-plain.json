@@ -1,0 +1,149 @@
+{
+ "feature_plain": "Khi ghi số chủ nhà, Đầu chủ bấm «Xem trên Zalo» để đối chiếu tên và ảnh, rồi tự bấm gửi lời mời kết bạn từ Zalo của sàn. Mỗi lần một số, mỗi lời mời một lần bấm.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ cho người đang ghi hay đã ghi số chủ nhà bấm một lần để thấy tên và ảnh trên Zalo ngay tại chỗ, trong 10 giây."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ cho sửa lời chào rồi bấm gửi; mỗi lần bấm ra đúng một lời mời, tới đúng người của số đang ghi."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ ghi «Đã mời kết bạn», ngày và người mời; đồng nghiệp xem được số ấy đều thấy, và 30 ngày sau mới mời lại được."
+  },
+  {
+   "id": "AC-5",
+   "p": "Sẽ nói đúng sự thật ở mọi kết cục: đã là bạn, họ đã mời trước, Zalo từ chối, mất kết nối, chưa rõ đã đi chưa."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ chỉ cho người được xem số chủ nhà dùng: Đầu chủ ở căn mình giữ, Trưởng nhóm ở mọi căn. Sàn khác không thấy gì, kể cả khi ghi cùng một số."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ có phép kiểm chặn mọi lối xem hay mời nhiều số một lần, hẹn giờ, hay máy tự mời."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ thử với hai số Zalo thật của chủ kho trước khi trình kết quả."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-2",
+   "p": "Sẽ KHÔNG làm mất chữ đang gõ khi Zalo không thấy, từ chối, chậm hay mất kết nối; vẫn lưu được chủ nhà như thường."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ KHÔNG hiện gì thêm khi sàn chưa nối Zalo: phần «Chủ nhà» y như hôm nay."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ KHÔNG lưu tên, ảnh trên Zalo hay lời chào. Có lưu mã người dùng Zalo của chủ nhà, xoá cùng liên hệ."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Không tự xem khi vừa gõ xong số, không xem hay mời nhiều người một lần."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa nhắn tin cho chủ nhà ở đây; đó là Hộp thư."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa có ở màn Liên hệ, ở Nạp tệp, và cho khách mua."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chủ nhà có nhiều số thì chỉ xem số đầu."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Không lấy tên trên Zalo điền vào tên chủ nhà."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Chưa cho từng sàn tự đổi trần mỗi ngày."
+  },
+  {
+   "id": "OOS-7",
+   "p": "Chưa rút lại được lời mời, chưa báo khi họ đồng ý."
+  }
+ ],
+ "scope_plain": "Hàng này chỉ làm ở phần «Chủ nhà» của hồ sơ căn, từng số một.",
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Số đang gõ, số đã ghi, số vừa sửa: đều có tiêu chí."
+  },
+  {
+   "i": 1,
+   "p": "Mọi kết quả xem có câu riêng trên màn."
+  },
+  {
+   "i": 2,
+   "p": "Mọi kết cục của lời mời có câu riêng trên màn."
+  },
+  {
+   "i": 3,
+   "p": "Sáu tình trạng nối Zalo của sàn, kể cả đổi sang số khác."
+  },
+  {
+   "i": 4,
+   "p": "Bốn vai và người của sàn khác."
+  },
+  {
+   "i": 5,
+   "p": "Năm chỗ dữ liệu cá nhân có thể lọt ra."
+  },
+  {
+   "i": 6,
+   "p": "Ngay sau khi mời, khi đóng trang, ngày 29 và ngày 31."
+  },
+  {
+   "i": 7,
+   "p": "Bốn khổ màn, sáng và tối. Mã trả lời của Zalo mới lấy từ thư viện; lần thử thật chỉ đối chứng bốn kết quả chính."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Xem số trước khi lưu thì mời không có người nhận; nay lưu xong là gắn đúng người. ZL-2 đã nhận làm phần này."
+  },
+  {
+   "i": 1,
+   "p": "Người mời đóng trang thì đồng nghiệp thấy sai; nay ai được xem số đều thấy đúng. ZL-2 đã nhận làm phần này."
+  },
+  {
+   "i": 2,
+   "p": "Màn thiếu câu cho vài tình huống; đã viết đủ."
+  },
+  {
+   "i": 3,
+   "p": "Lần thử Zalo thật chỉ làm được một lần; nay có cách làm lại."
+  },
+  {
+   "i": 4,
+   "p": "Mốc 5 giây quá sát khi dịch vụ đang rảnh; đổi thành 10 giây."
+  },
+  {
+   "i": 5,
+   "p": "Lời hứa xoá dữ liệu rộng hơn phép kiểm; đã nói rõ phần nào nằm ngoài."
+  },
+  {
+   "i": 6,
+   "p": "Ba phép kiểm chưa bắt được lỗi cần bắt; đã sửa."
+  },
+  {
+   "i": 7,
+   "p": "Mời dồn có thể làm Zalo hạn chế số của sàn; đã thành Hỏi-4."
+  }
+ ],
+ "decisions": []
+}

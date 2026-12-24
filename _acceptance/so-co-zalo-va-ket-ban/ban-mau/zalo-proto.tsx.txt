@@ -1,0 +1,277 @@
+"use client";
+// BẢN MẪU cho Cổng Phạm vi của ZL-4: không phải mã sản phẩm, không gọi Zalo. Cất ở _acceptance/…/ban-mau rồi gỡ khỏi src.
+// ?zalo=tat|co|la-ban|khong|loi|mat|cho  ?moi=ok|tu-choi|chua-ro|treo  ?dau=da-moi|qua-han  ?tu=1 (tự xem)  ?trong=1 (lời chào trống)
+import { useEffect, useId, useRef, useState } from "react";
+
+import { notifyResult } from "@/components/templates/notify";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+import { readPhone } from "../phone";
+
+const MAX = 150;
+const SAN = "[Tên sàn]";
+const NGUOI = "[Tên] Đầu chủ";
+export const ZALO_COPY = {
+  look: "Xem trên Zalo",
+  looking: "Đang xem trên Zalo…",
+  onZalo: "Tên trên Zalo",
+  none: "Chưa là bạn với Zalo của sàn.",
+  friend: "Đã là bạn với Zalo của sàn.",
+  asked: "Người này đã mời kết bạn với Zalo của sàn.",
+  other: "Người này đang gắn với một liên hệ khác của sàn.",
+  dayFull: "Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.",
+  notFound: "Không tìm thấy Zalo qua số này.",
+  notFoundWhy: "Số này không dùng Zalo, hoặc người này tắt tìm bằng số.",
+  slow: "Zalo chưa trả lời.",
+  lost: "Zalo của sàn đang mất kết nối. Chưa xem được.",
+  retry: "Thử lại",
+  invite: "Kết bạn",
+  greeting: "Lời chào",
+  from: "Zalo của sàn gửi lời mời này.",
+  cancel: "Thôi",
+  send: "Gửi lời mời",
+  sending: "Đang gửi…",
+  refused: "Zalo không nhận lời mời này. Chưa gửi gì.",
+  unclear: "Chưa rõ lời mời đã đi chưa.",
+  again: "Xem lại trên Zalo",
+  sent: (day: string, by: string) => `Đã mời kết bạn ${day} · ${by}`,
+  toast: (name: string) => `Đã gửi lời mời kết bạn tới ${name}.`,
+  hello: `Chào anh/chị, em bên ${SAN}. Em xin kết bạn để tiện trao đổi về căn của anh/chị.`,
+} as const;
+const C = ZALO_COPY;
+
+const FACE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#9db7c9"/><circle cx="40" cy="31" r="14" fill="#f3f6f8"/><path d="M12 80c2-20 14-29 28-29s26 9 28 29z" fill="#f3f6f8"/></svg>',
+  );
+
+type Found = "co" | "ho-moi" | "khac" | "la-ban" | "khong" | "loi" | "mat";
+export type ZaloState =
+  | { at: "idle" }
+  | { at: "looking" }
+  | { at: "found"; what: Found }
+  | { at: "composing"; text: string; sending?: boolean; problem?: string }
+  | { at: "sent"; day: string; by: string; old?: boolean }
+  | { at: "unclear" };
+
+const ask = (key: string) =>
+  typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(key);
+
+export interface ZaloProto {
+  on: boolean;
+  of: (key: string) => ZaloState;
+  set: (key: string, s: ZaloState) => void;
+  look: (key: string) => void;
+  move: (from: string, to: string) => void;
+  send: (key: string, name: string, text: string) => void;
+}
+
+export function useZaloProto(first: string | null): ZaloProto {
+  const [all, setAll] = useState<Record<string, ZaloState>>({});
+  const mode = ask("zalo");
+  const mark = ask("dau");
+  const turn = useRef(0);
+  const set = (key: string, s: ZaloState) => setAll((a) => ({ ...a, [key]: s }));
+  const of = (key: string): ZaloState => {
+    if (all[key]) return all[key];
+    if (key === first && mark === "da-moi") return { at: "sent", day: "24/12", by: NGUOI };
+    if (key === first && mark === "qua-han")
+      return { at: "sent", day: "20/11", by: NGUOI, old: true };
+    return { at: "idle" };
+  };
+  return {
+    on: mode !== null && mode !== "tat",
+    of,
+    set,
+    look(key) {
+      const mine = ++turn.current;
+      set(key, { at: "looking" });
+      if (mode === "cho") return;
+      setTimeout(() => {
+        if (mine === turn.current) set(key, { at: "found", what: (mode as Found) ?? "co" });
+      }, 700);
+    },
+    move(from, to) {
+      turn.current++;
+      setAll((a) => {
+        const { [from]: s, ...rest } = a;
+        return s && s.at === "found" ? { ...rest, [to]: s } : rest;
+      });
+    },
+    send(key, name, text) {
+      set(key, { at: "composing", text, sending: true });
+      const how = ask("moi") ?? "ok";
+      if (how === "treo") return;
+      setTimeout(() => {
+        if (how === "tu-choi") set(key, { at: "composing", text, problem: C.refused });
+        else if (how === "het-luot") set(key, { at: "composing", text, problem: C.dayFull });
+        else if (how === "chua-ro") set(key, { at: "unclear" });
+        else {
+          set(key, { at: "sent", day: "24/12", by: NGUOI });
+          notifyResult({ message: C.toast(name) });
+        }
+      }, 700);
+    },
+  };
+}
+
+function Line({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground max-md:[&>button]:min-h-11">
+      <span>{children}</span>
+      {action}
+    </div>
+  );
+}
+
+/** Kết quả của một số: dùng cho cả ô đang thêm (không có `owner`) và dòng chủ nhà đã lưu. */
+export function ZaloResult({ z, k, owner }: { z: ZaloProto; k: string; owner?: string }) {
+  const s = z.of(k);
+  const id = useId();
+  if (!z.on || s.at === "idle") return null;
+  const again = (label: string) => (
+    <Button variant="link" size="sm" onClick={() => z.look(k)}>
+      {label}
+    </Button>
+  );
+  let body: React.ReactNode;
+  if (s.at === "looking") body = <Line>{C.looking}</Line>;
+  else if (s.at === "sent")
+    body = <Line action={s.old ? again(C.again) : undefined}>{C.sent(s.day, s.by)}</Line>;
+  else if (s.at === "unclear") body = <Line action={again(C.again)}>{C.unclear}</Line>;
+  else if (s.at === "found" && (s.what === "loi" || s.what === "mat"))
+    body = <Line action={again(C.retry)}>{s.what === "loi" ? C.slow : C.lost}</Line>;
+  else if (s.at === "found" && s.what === "khong")
+    body = (
+      <div className="text-sm">
+        <p>{C.notFound}</p>
+        <p className="text-muted-foreground">{C.notFoundWhy}</p>
+      </div>
+    );
+  else {
+    const composing = s.at === "composing" ? s : null;
+    const friend = s.at === "found" && s.what === "la-ban";
+    body = (
+      <Item variant="muted" size="sm" data-slot="zalo-person">
+        <ItemMedia>
+          <Avatar size="lg">
+            <AvatarImage src={FACE} alt="" />
+            <AvatarFallback>Z</AvatarFallback>
+          </Avatar>
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>[Tên trên Zalo]</ItemTitle>
+          <ItemDescription>
+            {friend
+              ? C.friend
+              : s.at === "found" && s.what === "ho-moi"
+                ? C.asked
+                : s.at === "found" && s.what === "khac"
+                  ? C.other
+                  : C.none}
+          </ItemDescription>
+        </ItemContent>
+        {owner && !friend && !composing && !(s.at === "found" && s.what === "khac") ? (
+          <div className="max-md:[&_button]:min-h-11">
+            <ItemActions>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  z.set(k, { at: "composing", text: ask("trong") ? "" : C.hello });
+                  requestAnimationFrame(() => document.getElementById(id)?.focus());
+                }}
+              >
+                {C.invite}
+              </Button>
+            </ItemActions>
+          </div>
+        ) : null}
+        {owner && composing ? (
+          <div className="flex basis-full flex-col gap-2">
+            <Label htmlFor={id}>{C.greeting}</Label>
+            <Textarea
+              id={id}
+              value={composing.text}
+              readOnly={composing.sending}
+              onChange={(e) => z.set(k, { at: "composing", text: e.target.value })}
+            />
+            <span className="flex justify-between gap-2 text-xs text-muted-foreground">
+              <span>{C.from}</span>
+              <span className="tabular-nums">
+                {composing.text.length}/{MAX}
+              </span>
+            </span>
+
+            {composing.problem ? (
+              <p role="alert" className="text-sm text-destructive">
+                {composing.problem}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2 max-md:[&>button]:min-h-11">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={composing.sending}
+                onClick={() => z.set(k, { at: "found", what: "co" })}
+              >
+                {C.cancel}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  composing.sending || !composing.text.trim() || composing.text.length > MAX
+                }
+                onClick={() => z.send(k, owner, composing.text)}
+              >
+                {composing.sending ? C.sending : C.send}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Item>
+    );
+  }
+  return (
+    <div data-slot="zalo-result" aria-live="polite" className={owner ? "pb-3" : "pt-2"}>
+      {body}
+    </div>
+  );
+}
+
+/** Dưới ô số của ô thêm chủ nhà: nút xem, rồi kết quả thay chỗ nút. */
+export function ZaloUnderNumber({ z, phone }: { z: ZaloProto; phone: string }) {
+  const read = readPhone(phone);
+  const digits = read.ok ? read.digits : "";
+  const seen = useRef(digits);
+  const auto = ask("tu") !== null;
+  useEffect(() => {
+    if (seen.current === digits) return;
+    seen.current = digits;
+    if (auto && digits) z.look("draft");
+    else z.set("draft", { at: "idle" });
+  });
+  if (!z.on) return null;
+  if (z.of("draft").at !== "idle") return <ZaloResult z={z} k="draft" />;
+  if (auto) return null;
+  return (
+    <div className="pt-2 max-md:[&>button]:min-h-11">
+      <Button variant="outline" size="sm" disabled={!digits} onClick={() => z.look("draft")}>
+        {C.look}
+      </Button>
+    </div>
+  );
+}

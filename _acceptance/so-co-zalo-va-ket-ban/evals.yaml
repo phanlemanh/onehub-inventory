@@ -1,0 +1,130 @@
+schema_version: 1
+feature_slug: so-co-zalo-va-ket-ban
+evals:
+
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E1
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; trình duyệt đăng nhập Đầu chủ, Postgres và dịch vụ thật chạy với Zalo giả: gõ 0900000012 đủ số và chờ 3 giây thì sổ gọi của Zalo giả có 0 lần tra; bấm thì đúng 1 lần, đúng số, tên và ảnh hiện ≤10 giây, đo cả khi dịch vụ rảnh đã 90 giây và khi 5 người bấm cùng lúc (người cuối ≤15 giây); bấm «Lưu» thì kết quả nằm trong dòng của người vừa lưu và sổ gọi vẫn 1; «Xem trên Zalo» trong «…» của chủ nhà hai số: đúng số đầu, màn không có số đủ, bảng dấu xem số tăng đúng 1 dòng mang tên A. Chiều đỏ: đặt việc ngay khi số đủ thì đỏ «looked up without a press»; bỏ dấu xem số thì đỏ «no reveal mark»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E2
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; tám ca viết trước, mỗi ca khớp nguyên câu của bảng trạng thái: không thấy, từ chối, Zalo rớt mạng (≤5 giây), dịch vụ tắt đã 100 giây (≤5 giây), dịch vụ vừa tắt (câu báo trong giây 15–18; chạy lại rồi «Thử lại» ra kết quả, Zalo giả nhận không quá 2 lần tra), sửa số trong lúc chờ (Zalo giả trả lời muộn cho số cũ: 0 lần tên cũ hiện trên màn), lần thứ 31 trong một phút (0 việc mới trong bảng), lần thứ 101 trong ngày của sàn do người khác bấm, 100 lần trước có cả lần tra từ Hộp thư (0 việc mới); ở cả tám ca chữ ở ô tên và số không đổi và «Lưu» ra 201. Chiều đỏ: nhận trả lời của số cũ thì đỏ «stale result shown»; bỏ giới hạn thì đỏ «31st lookup placed»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E3
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; ca trọn đường: số chưa có trong sàn, xem, lưu, chờ 130 giây ở ô lời chào, gửi: 1 lời mời đúng người, cả đường đúng 1 lần tra; xem rồi để đồng hồ qua 14 phút mới lưu: mời được; qua 16 phút mới lưu: dòng chủ nhà không có «Kết bạn», 0 lần tra thêm, bấm «Xem trên Zalo» lại rồi mời được. Sổ gọi của Zalo giả: bấm một lần 1 lời mời, đúng người nhận, chữ bằng từng ký tự với ô trên màn (ca có dấu tiếng Việt, xuống dòng, biểu tượng); bấm đúp 1; gọi lại cùng requestId 1; SIGKILL dịch vụ sau khi gửi rồi chạy lại 1; mở ô rồi «Thôi» 0; lời chào trống, 151 ký tự qua màn và qua cửa 0; lời mời thứ 21 trong ngày của sàn 0 kèm câu hết lượt; chủ nhà chưa lưu: không có nút «Kết bạn». Chiều đỏ: bỏ khoá theo requestId thì đỏ «two invitations»; cắt chữ ở máy chủ thì đỏ «greeting changed»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E4
+    criterion: AC-4
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E4
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; sau một lời mời: A tải lại, Trưởng nhóm, Đầu chủ B ở căn khác của cùng chủ nhà đều đọc được câu «Đã mời kết bạn» kèm ngày và tên A, sổ gọi không thêm lần tra nào; hai phiên bấm cùng lúc 20 lượt: mỗi lượt đúng 1 lời mời; gọi thẳng cửa ở ngày 29, 30 bị từ chối, ngày 31 được (đồng hồ cơ sở dữ liệu giả), ngày 31 mà Zalo báo còn chờ thì không; A đóng trang trước khi có kết quả rồi Trưởng nhóm mở, ba kết cục: nhận ra «Đã mời», từ chối ra không có dấu, chưa rõ ra «Chưa rõ»; đổi số của liên hệ: dấu cũ thôi khoá, lời mời mới tới người của số mới; đổi số Zalo của sàn: dấu cũ thôi khoá. Chiều đỏ: bỏ ràng buộc ở cơ sở dữ liệu thì đỏ «two invitations»; giữ mã cũ khi đổi số thì đỏ «sent to the old number»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E5
+    criterion: AC-5
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E5
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; hai bảng chép từ thiết kế thành dữ liệu của bài: 5 quan hệ × 4 dấu = 20 ô và 7 lý do × 2 việc = 13 ô (trừ một ô không xảy ra), và ca người Zalo đã gắn với liên hệ khác (có tên, không có «Kết bạn», cửa mời từ chối), mỗi ô ba phép so (câu, nút, dấu người khác thấy); mã 225 và 222 của Zalo giả ra «Đã là bạn»; ca không có trả lời: sau 3 phút sổ gọi vẫn 1 lời mời, cửa mời từ chối, Trưởng nhóm (không phải người mời) xem lại ra «chưa mời» rồi mời được; ca từ chối: lời chào còn nguyên. Chiều đỏ: đổi «chưa rõ» thành «chưa gửi» thì đỏ «unclear reported as not sent»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E6
+    criterion: AC-6
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E6
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; ba trạng thái (chưa nối, hết phiên, đã ngắt) × ba chỗ (phần Chủ nhà có dấu mời cũ, ô thêm, «…» mở) × hai khổ 360 và 1440: ảnh phần «Chủ nhà» khác 0 điểm ảnh so với ảnh cùng dữ liệu chụp từ commit gốc của hàng, trước khi có khe; 0 chữ «Zalo» trong phần ấy; hai cửa trả từ chối, 0 dòng việc mới; đối chứng dương: «Đã nối» thì có «Xem trên Zalo» ở cả hai chỗ, và nối lại cùng số thì dấu «Đã mời» trở lại. Chiều đỏ: khe để thêm 8 px trống thì đỏ «owner part moved»; vẽ nút mờ thay vì bỏ thì đỏ «zalo shown while not connected»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E7
+    criterion: AC-7
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E7
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", db/tests/**, ontology/actions.yaml]
+    expected: "exit 0; ma trận viết trước 6 người (Đầu chủ giữ căn, Đầu chủ khác, Trưởng nhóm, Đầu khách, Quản trị sàn, Đầu chủ sàn khác) × 5 việc (xem, đọc kết quả của mình, đọc kết quả người khác, mời, đọc dấu) × 3 lớp (màn, cửa, bảng dưới vai API): 90 ô, kết quả mong đợi viết trước trong bài thành bảng được hay không, mỗi ô một phép so; đối chứng dương là ô của Đầu chủ giữ căn và Trưởng nhóm; ca hai sàn cùng ghi một số, cùng nối Zalo giả: sau khi sàn S xem và mời, sàn kia đọc 0 kết quả, 0 dấu, và mời được lời của mình; bộ kiểm cách ly có thêm ca friend_requests; lời đáp «sàn có nối Zalo» chỉ có đúng một trường có hay không. Chiều đỏ: bỏ điều kiện sàn của luật đọc thì ca của sàn khác đỏ; bỏ kiểm căn mình giữ thì ô Đầu chủ khác đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E8
+    criterion: AC-8
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E8
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; bốn chuỗi đánh dấu (tên, địa chỉ ảnh, lời chào, số) và ba trường thừa của Zalo giả (giới tính, ngày sinh, ảnh bìa); 130 giây sau khi xong việc: tên, ảnh, lời chào 0 chỗ; 16 phút sau: xem mà không lưu thì mã người dùng 0 chỗ, số chỉ ở bảng số của liên hệ, tìm trong bản đổ cơ sở dữ liệu, nhật ký hai phía, thư mục dịch vụ, localStorage, sessionStorage, IndexedDB và HTML của trang khách; địa chỉ ảnh không có trong bảng nào; ba trường thừa 0 chỗ kể cả trong lời gọi; đối chứng dương: trước mốc 2 phút thì dòng việc có tên; một người đã được mời và đã có tin tới: trước khi xoá, mã Zalo của họ thấy ở ít nhất một dòng; xoá liên hệ theo yêu cầu xong thì 0 dòng trên mọi bảng, gồm bảng việc và bảng của Hộp thư. Chiều đỏ: thôi dọn dòng việc thì đỏ kèm tên bảng còn chuỗi"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E9
+    criterion: AC-9
+    executor: test
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E9
+    layer: backend-effect
+    paths: [src/**, services/zalo/**, tests/zalo-khong-gui.test.ts]
+    expected: "exit 0; quét src và services/zalo: sendFriendRequest đúng 1 chỗ gọi, trong askFriend của tệp nối thư viện, và askFriend đúng 1 chỗ gọi, ở bảng việc; hàm đặt việc xem và mời không nằm trong vòng lặp hay map nào; getMultiUsersByPhones 0 chỗ; cửa xem và cửa mời trả 400 với danh sách số, danh sách chủ nhà, trường giờ hẹn, và không đặt được việc mời khi thiếu người bấm; các màn có chọn nhiều dòng không có thao tác xem hay mời. Chiều đỏ, mỗi điều một bản phá: gọi hàm mời ở tệp khác, gọi bằng tên ghép chuỗi, nhận danh sách số, vòng lặp đặt việc xem cho từng số, thêm thao tác vào thanh chọn nhiều dòng; mỗi bản đỏ đúng tên điều bị phá"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10
+    criterion: AC-10
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E10
+    layer: ui-render
+    paths: [src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**", design/screens/**, ontology/**, tests/e2e/**]
+    expected: "exit 0; mọi trạng thái zalo-* của sổ màn × 360, 414, 1024, 1440 × sáng, tối: câu khớp bảng, bề rộng trang không vượt khổ, axe 0 vi phạm, tên Zalo 60 ký tự không làm tràn; đi trọn luồng xem rồi mời bằng bàn phím; make ontology xanh, FriendRequest và hai thao tác có đủ cửa và phạm vi. Chiều đỏ: bỏ một trạng thái khỏi trang mẫu thì đỏ tên trạng thái; bỏ cắt chữ thì đỏ «overflow»"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E10U
+    criterion: AC-10
+    executor: ui-check
+    layer: ui-observed
+    paths: [src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    steps:
+      - "Run bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh anh: the real inventory page signed in as a made-up list agent, with the fake Zalo service; it saves <state>-<360|1440>.png for every zalo-* state, and co-<360|1440>-dark.png and da-moi-<360|1440>-dark.png, in .acceptance-runs/so-co-zalo-va-ket-ban/e10u/."
+      - "Open each frame beside the frame of the same state in _acceptance/so-co-zalo-va-ket-ban/evidence/ that the owner approved at the scope gate, and answer every point with yes or no, naming the frame."
+    question: "Trên ảnh 360 và 1440: kết quả Zalo nằm ngay dưới số hay dòng chủ nhà mà nó nói tới; tên trên Zalo phân biệt được với tên đã ghi; «không thấy» khác hẳn «lỗi»; lời mời chỉ có một nút gửi; «đã mời» có ngày và tên người mời, không có nút mời; chưa nối thì không có gì của Zalo; không số điện thoại đủ nào hiện ở dòng đã lưu; chữ đọc được ở chế độ tối; dáng giống ảnh đã duyệt?"
+    expected: "Mỗi điều trả lời có/không kèm tên ảnh, tất cả là có"
+    evidence_required: [screenshot, observed]
+
+  - id: E11
+    criterion: AC-11
+    executor: script
+    cmd: bash _acceptance/so-co-zalo-va-ket-ban/rang/chay.sh E11
+    layer: backend-effect
+    paths: [src/modules/messaging/**, services/zalo/**, src/modules/contacts/**, "src/app/api/v1/**/owners/**", "db/migrations/*friend_request*", "_acceptance/so-co-zalo-va-ket-ban/rang/**", src/modules/messaging/ui/**, src/modules/contacts/ui/**, src/modules/listings/ui/record-parts/owner.tsx, "src/app/(app)/inventory/**"]
+    expected: "exit 0; đọc nhật ký lần thử thật của chủ kho: đủ năm bước (xem ra đúng người, điện thoại nhận một lời mời đúng chữ, dấu «đã mời», xem lại thành đã là bạn, số không có Zalo ra không thấy), mỗi bước có giờ, kết quả, trường adapter là thật; băm các tệp của luồng Zalo ở commit đã thử bằng băm ở bản đang chấm; nhật ký 0 chuỗi giống số điện thoại, 0 tên. Chiều đỏ: nhật ký thiếu bước, một tệp của luồng Zalo đổi sau lần thử, hay chạy bằng Zalo giả thì đỏ đúng lý do"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E12
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/ho-so-can.md", "src/modules/listings/ui/listing-record.tsx", "src/modules/listings/ui/listing-record-full.tsx", "src/modules/listings/ui/record-parts/**/*.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm ho-so-can"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/modules/messaging/ui/**", "src/modules/contacts/ui/**"]
+    expected: "exit 0; không màu hex thô nào trên tệp giao diện hàng này chạm"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
