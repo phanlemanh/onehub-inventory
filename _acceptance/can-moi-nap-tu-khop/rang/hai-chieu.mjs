@@ -1,7 +1,9 @@
 // The two-way measure: every red sentence evals.yaml pins is seen once. In a copy of the tree it makes one break of
 // pha.json at a time, runs that eval, wants exit 1 with the pinned sentence, puts the file back, and at the end wants
 // every eval it broke green again. The cases share the lane, so the breaks run one after another.
-// Usage: node _acceptance/can-moi-nap-tu-khop/rang/hai-chieu.mjs [E1 E5 …]   (no name: every eval of pha.json)
+// Usage: node _acceptance/can-moi-nap-tu-khop/rang/hai-chieu.mjs [2/3] [E1 E5 …]   (no name: every eval of pha.json)
+//   2/3 takes every third break, from the second: parts run side by side, each on a lane of its own (DB_LANE, DB_PORT),
+//   and all of them together are the measure.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,8 +11,16 @@ import { join } from "node:path";
 
 import { BREAKS, RANG, ROOT, breakTree, copyTree } from "./ban-chep.mjs";
 
-const asked = process.argv.slice(2);
-const breaks = BREAKS.filter((b) => asked.length === 0 || asked.includes(b.eval));
+const PART = /^([1-9])\/([1-9])$/;
+const [, part, parts] = (process.argv.slice(2).find((a) => PART.test(a)) ?? "1/1").match(PART).map(Number);
+const asked = process.argv.slice(2).filter((a) => !PART.test(a));
+if (part > parts) {
+  console.error(`no part ${part} of ${parts}`);
+  process.exit(2);
+}
+const breaks = BREAKS.filter((b) => asked.length === 0 || asked.includes(b.eval)).filter(
+  (_, i) => i % parts === part - 1,
+);
 if (breaks.length === 0) {
   console.error(`no break for ${asked.join(" ") || "any eval"}`);
   process.exit(2);
