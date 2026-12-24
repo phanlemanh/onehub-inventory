@@ -28,7 +28,7 @@ nap-danh-muc: ## Load the public catalog files of db/danh-muc/ as the owner, the
 	DB=$(DB) DB_PORT=$(DB_PORT) npx tsx --conditions=react-server db/scripts/nap-danh-muc.ts db/danh-muc
 
 db-down: ## Stop and remove this lane's Postgres
-	docker rm -f $(DB_NAME)
+	docker rm -f -v $(DB_NAME)
 
 ci-db: ## Everything CI runs on a database, in one command (row 1s): DB_PORT (default 5432), BUOC, CI_DB_CONTAINER
 	bash db/scripts/ci-db.sh $(BUOC)
