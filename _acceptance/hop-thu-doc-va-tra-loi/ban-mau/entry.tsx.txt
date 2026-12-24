@@ -84,7 +84,7 @@ function App() {
   const [role, setRole] = useState<Role>(q.get("vai") === "tn" ? "truong-nhom" : "dau-chu");
   const [start, setStart] = useState<Start>({
     ...(q.get("mo") ? { open: q.get("mo")! } : {}), ...(q.get("ghi") ? { mode: "note" as const } : {}), ...(q.get("so") ? { draft: q.get("so")! } : {}),
-    card: q.get("the") === "1", unclear: q.get("loi") === "1", ...(q.get("tt") ? { state: q.get("tt") as NonNullable<Start["state"]> } : {}), panel: q.get("can") === "1", ...(q.get("tim") ? { query: q.get("tim")! } : {}),
+    card: q.get("the") === "1", unclear: q.get("loi") === "1", held: q.get("giu") === "1", ...(q.get("tt") ? { state: q.get("tt") as NonNullable<Start["state"]> } : {}), panel: q.get("can") === "1", ...(q.get("tim") ? { query: q.get("tim")! } : {}),
   });
   const [turn, setTurn] = useState(0);
   const { setTheme } = useTheme();

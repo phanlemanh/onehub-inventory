@@ -7,7 +7,7 @@
   },
   {
    "id": "AC-2",
-   "p": "Sẽ giữ lại tin khi Zalo giấu số người nhắn, và cho Đầu chủ tìm ra người ấy bằng một lần bấm."
+   "p": "Sẽ giữ lại tin khi Zalo giấu số người nhắn, nói ở Hộp thư rằng có tin từ người chưa nhận ra, và cho Đầu chủ tìm ra người ấy bằng một lần bấm."
   },
   {
    "id": "AC-3",
@@ -69,7 +69,7 @@
   },
   {
    "id": "OOS-5",
-   "p": "Chưa báo cho ai khi có tin mà chưa ai thấy được, như tin của người lạ hay chủ nhà không còn căn nào."
+   "p": "Chưa báo tin của người đã nhận ra mà chưa ai thấy được, như chủ nhà không còn căn nào."
   },
   {
    "id": "OOS-6",
@@ -127,10 +127,14 @@
   },
   {
    "i": 12,
-   "p": "Đủ tám kết cục của lần tìm."
+   "p": "Đủ sáu ca của dòng báo có tin từ người chưa nhận ra."
   },
   {
    "i": 13,
+   "p": "Đủ tám kết cục của lần tìm."
+  },
+  {
+   "i": 14,
    "p": "Zalo giả cho mọi bài tự động; Zalo thật chỉ một lần thử tay."
   }
  ],

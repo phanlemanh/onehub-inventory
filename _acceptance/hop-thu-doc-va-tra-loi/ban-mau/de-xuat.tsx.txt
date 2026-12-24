@@ -16,6 +16,7 @@ import {
   SendHorizontalIcon,
   StickyNoteIcon,
   UnplugIcon,
+  UserSearchIcon,
   UserPlusIcon,
   UserRoundIcon,
   XIcon,
@@ -607,6 +608,8 @@ export type Start = {
   query?: string;
   panel?: boolean;
   state?: Case;
+  /** A message is held from somebody nobody has recognised yet: the inbox says so, and says nothing else. */
+  held?: boolean;
 };
 
 export function InboxProposal({
@@ -877,6 +880,15 @@ export function InboxProposal({
             >
               <UnplugIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               Zalo của sàn mất kết nối từ 08:12 tới 08:40, có thể thiếu tin.
+            </p>
+          ) : null}
+          {start.held ? (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+            >
+              <UserSearchIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».
             </p>
           ) : null}
           <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>

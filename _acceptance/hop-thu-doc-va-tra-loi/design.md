@@ -20,7 +20,7 @@ Tin Zalo không kèm số điện thoại, chỉ kèm mã người dùng. Hai l�
 
 1. **Tự nhận ra.** Người lạ nhắn tới thì dịch vụ đọc hồ sơ Zalo của đúng người ấy, một lần. Zalo cho thấy số và số ấy là của một liên
    hệ đang dùng thì cuộc gắn vào liên hệ ấy.
-2. **Đầu chủ tìm.** Zalo giấu số thì tin được giữ, không hiện cho ai. Đầu chủ gõ tên hay mã căn ở ô tìm của Hộp thư, chọn một chủ nhà của căn mình giữ rồi bấm «Tìm trên Zalo»;
+2. **Đầu chủ tìm.** Zalo giấu số thì tin được giữ, không hiện cho ai. Hộp thư của mọi Đầu chủ trong sàn chỉ nói một câu: «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».» Đầu chủ gõ tên hay mã căn ở ô tìm của Hộp thư, chọn một chủ nhà của căn mình giữ rồi bấm «Tìm trên Zalo»;
    dịch vụ tra đúng số ấy trên Zalo. Khớp thì cuộc hiện ra kèm mọi tin đã giữ. Mỗi lần bấm tra một số.
 
 Người Zalo đã gắn với một liên hệ thì lần tìm khác không kéo cuộc đi: màn nói «Người này đang ở cuộc trò chuyện của một liên hệ khác. Nhờ Trưởng nhóm gộp
@@ -28,6 +28,11 @@ hai liên hệ.» Một số nằm ở hai liên hệ thì máy không tự gắ
 
 Tin chưa nhận ra ai được giữ 30 ngày rồi xoá (Hỏi-2). Cuộc của người chưa từng là chủ nhà trong sàn cũng theo hạn ấy. Chủ nhà không còn căn nào thì cuộc ở lại sàn,
 chưa ai thấy cho tới ZL-3; gắn lại vào căn thì hiện lại. Kho không có lịch chạy nền: quá hạn là không lối nào đọc được, và xoá hẳn ở lần dịch vụ hay người dùng gọi kế tiếp. ZL-3 sẽ cho Trưởng nhóm thấy chúng ở «Chưa giao».
+
+**Dòng báo không mở thêm quyền nào.** Hàm nhận báo cáo của dịch vụ vốn ghi cả dòng kênh lẫn cuộc trò chuyện. Trong cùng lần ghi ấy nó đặt một mốc ở dòng kênh: giờ hết hạn của tin
+giữ muộn nhất thuộc tài khoản đang nối, trống khi không còn cuộc nào chưa nhận ra; gắn cuộc hay đổi tài khoản thì tính lại. Cửa hẹp trả trạng thái kết nối (mục Mô hình) trả thêm
+một giá trị có hay không. Không ai đọc được cuộc đang giữ. Khách hay người lạ nhắn tới cũng làm dòng ấy hiện, tới 30 ngày. Lúc «Tìm trên Zalo» đang tắt vì chưa nối, mất kết nối
+hay hết phiên thì dòng ẩn, nối lại thì hiện lại.
 Chưa kiểm với Zalo thật: Zalo cho thấy số trong trường hợp nào. AC-11 trả lời; lối 2 chạy được trong cả hai trường hợp.
 
 ## Trạng thái của tin đi
@@ -57,7 +62,7 @@ trùng, nên trường hợp thứ tư là có thật và màn nói thẳng thay
 - `messaging_tasks`: việc cho dịch vụ, theo giao thức.
 - Cả ba có `company_id`, luật theo dòng ép buộc, luật thu hẹp theo bảng quyền và theo người giữ căn.
 - Hộp thư không hỏi, không lưu tên hay ảnh Zalo của chủ nhà. Số điện thoại chỉ nằm trong việc tra, hết hạn 15 phút sau khi việc kết thúc.
-- Bảng kênh thêm dấu băm tài khoản đang nối, hai giờ của lần đứt gần nhất, và giờ xoá dữ liệu cá nhân gần nhất.
+- Bảng kênh thêm dấu băm tài khoản đang nối, hai giờ của lần đứt gần nhất, giờ xoá dữ liệu cá nhân gần nhất, và mốc còn tin đang giữ.
 - **Gộp liên hệ:** cuộc trò chuyện chuyển sang liên hệ được giữ lại. **Xoá dữ liệu cá nhân theo yêu cầu:** cuộc trò chuyện, tin và ghi chú
   của người ấy, cùng việc đang chờ dịch vụ, bị xoá trong một lần.
 
@@ -81,7 +86,7 @@ của kênh hay của việc, không từ lời dịch vụ. Một trang quyết
   `MessagingTask` (không hiện). Nhãn thêm: `Inbox` «Hộp thư», `InternalNote` «Ghi chú nội bộ».
 - Năm thao tác mới, chỉ Đầu chủ, phạm vi «của mình»: xem cuộc, gửi tin, ghi chú, đổi Xong/Đang mở, tìm chủ nhà trên Zalo. «Của mình» là
   căn mình giữ, như quyền xem số chủ nhà hôm nay. Đầu chủ ghi một người làm chủ căn của mình thì thấy luôn lịch sử cũ với người ấy: Hỏi-3.
-- Trạng thái kết nối cho người không phải Quản trị sàn là một cửa hẹp: đang nối, mất kết nối từ mấy giờ, không nối, và tên Quản trị sàn. Không ảnh mã, tên tài khoản, email.
+- Trạng thái kết nối cho người không phải Quản trị sàn là một cửa hẹp: đang nối, mất kết nối từ mấy giờ, không nối, tên Quản trị sàn, và sàn có tin đang giữ hay không. Không ảnh mã, tên tài khoản, email.
 - `messaging` phụ thuộc thêm `contacts` (tên, số) và `listings` (căn, trạng thái, giá chào, lần xác nhận gần nhất).
 - Luật `no-key-no-message` của `MessagingChannel` giữ nghĩa «kênh không giữ chìa, không giữ tin»; tin nằm ở thực thể mới.
 
@@ -92,9 +97,10 @@ của kênh hay của việc, không từ lời dịch vụ. Một trang quyết
   của thư viện: Hỏi-6.
 - **SP-4:** không chạm trang khách. Ghi chú nội bộ không có đường ra ngoài.
 
-Lời đề nghị cho SP-3 (chỉ chủ kho sửa tệp luật), thêm một câu vào cuối dòng «Vì sao»:
+Lời đề nghị cho SP-3, một câu chung cho ZL-2 và ZL-4 để tệp luật chỉ sửa một lần. Có lời chủ kho trên đúng câu chữ này thì máy mới soạn lần gộp riêng, và chủ kho là người gộp.
+Thêm vào cuối dòng «Vì sao»:
 
-> Mỗi lần bấm gửi tới đúng một người; sản phẩm không gửi hàng loạt.
+> Mỗi lần bấm gửi một tin hay một lời mời kết bạn tới đúng một người; sản phẩm không gửi hàng loạt.
 
 và thêm vào cuối dòng «Dấu hiệu»: `|\.(sendMessage|sendFriendRequest|forwardMessage)\(`. Dấu hiệu mới cố ý bắt đúng dòng gửi của ZL-2, để
 mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
@@ -136,6 +142,7 @@ mỗi vòng chạm nó đều có người duyệt ở Cổng Bằng chứng.
 | ST-inbox-lost | inbox | Câu báo trên ô viết: mất kết nối từ mấy giờ, đang tự nối lại | Viết tiếp, gửi sau |
 | ST-inbox-expired | inbox | Câu báo trên ô viết: hết phiên, nhờ Quản trị sàn [Tên] quét lại mã | Nhờ người ấy |
 | ST-inbox-gap | inbox | Một câu trên danh sách, trong 24 giờ sau lần đứt từ 60 giây: «Zalo của sàn mất kết nối từ … tới …, có thể thiếu tin.» | Xem Zalo của sàn trên điện thoại |
+| ST-inbox-held | inbox | Một dòng trên danh sách, kể cả khi danh sách trống: «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».» | Gõ tên hay mã căn, «Tìm trên Zalo» |
 | ST-inbox-old-account | inbox | «Cuộc này thuộc số Zalo trước của sàn.» Đọc được, không gửi được | «Tìm trên Zalo» bằng số mới |
 | ST-inbox-finding | inbox | Dưới ô tìm: «Chủ nhà chưa có cuộc trò chuyện», người khớp là chủ nhà của căn mình giữ; bấm thì «Đang tìm…» | Chờ |
 | ST-inbox-found-silent | inbox | «Đã thấy trên Zalo. Chủ nhà nhắn tới Zalo của sàn thì tin hiện ở đây.» Người ấy còn trong kết quả tìm, không còn nút tìm | Gọi điện, hoặc nhắn từ điện thoại của sàn |

@@ -37,7 +37,7 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   sàn và tin có trước lần nối đầu tiên không có ở đâu. Sau lần tắt, tin Zalo trả lại vào đủ, và Hộp thư nói khoảng có thể thiếu tin; đứt vài giây thì không nói.
 - **AC-2 — Zalo giấu số thì tin được giữ, và tìm ra bằng một lần bấm.** (cross-layer) Given một người nhắn tới mà Zalo không cho biết số ·
   When D mở Hộp thư; gõ tên A hay mã căn của A ở ô tìm rồi bấm «Tìm trên Zalo»; tìm một số không có Zalo; tìm một chủ nhà có Zalo mà chưa nhắn bao giờ; việc tìm bị từ chối, không ai nhận, hay không rõ kết quả; gõ mã một căn E giữ; số ấy nằm ở hai liên hệ; người Zalo ấy đã gắn với B; số của A
-  bị sửa sau khi đã gắn · Then trước khi tìm không ai trong sàn thấy tin ấy; tìm đúng thì cuộc của A hiện ra kèm mọi tin đã giữ, tin sau tự vào; không có Zalo
+  bị sửa sau khi đã gắn · Then trước khi tìm không ai trong sàn thấy tin ấy, nhưng Hộp thư của mọi Đầu chủ trong sàn có một dòng «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».», không kèm số đếm, tên, số hay nội dung; dòng tắt khi sàn không còn tin nào đang giữ, và tin giữ ở sàn khác không làm nó hiện; tìm đúng thì cuộc của A hiện ra kèm mọi tin đã giữ, tin sau tự vào; không có Zalo
   thì màn nói rõ; hai liên hệ một số thì không tự gắn; đã gắn với B thì cuộc không bị kéo sang A và màn nói rõ; số bị sửa thì cuộc đọc được mà khoá gửi tới khi tìm
   lại. Ô tìm chỉ khớp tên và mã căn của căn mình giữ: gõ mã căn E giữ ra 0 cuộc và 0 chủ nhà. Mỗi lần bấm tra đúng một số, mỗi kết cục của lần tìm có một câu; chủ nhà có Zalo mà chưa nhắn thì màn nói đã thấy, và hàng này chưa cho nhắn trước. Cả sàn có 100 lượt tìm một ngày khi chưa ai đặt số khác; hết lượt thì mọi nút «Tìm trên Zalo», kể cả nút trong cuộc đang khoá gửi, tắt kèm câu lý do và không có lần tra nào. Tin chưa nhận ra ai quá 30 ngày không ai đọc được nữa.
 - **AC-3 — Chỉ thấy cuộc của chủ nhà có căn mình giữ; tin của sàn này không tới sàn khác (SP-1).** (cross-layer) Given bốn vai của S, D giữ căn của A, và Đầu
@@ -102,6 +102,7 @@ Quét bằng morphological-scan (entity-feature cho cuộc trò chuyện, test-m
 - Trục khổ × trạng thái × sáng tối → AC-10.
 - Trục căn hiện cạnh cuộc: mình giữ | người khác giữ | vừa đổi giá | vừa bị gỡ | cột, dải → AC-12.
 - Trục phím gửi: nút | Enter | Shift+Enter | đang ghép dấu | phím điện thoại | ngăn ghi chú | nút đang tắt → AC-4.
+- Trục dòng báo tin đang giữ: chưa có | có | tìm ra một, còn một | tìm ra hết | quá 30 ngày | của sàn khác → AC-2.
 - Trục kết cục của lần tìm: thấy, có tin | thấy, chưa nhắn | không có Zalo | đã gắn người khác | bị từ chối | không ai nhận | không rõ | hết lượt → AC-2.
 - Trục Zalo: giả | thật → AC-1–AC-9 | AC-11. [CE chưa kiểm chứng: hành vi của Zalo giả lấy từ mã nguồn thư viện; AC-11 đối chứng các điều chính]
 
@@ -130,14 +131,14 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 - Đưa tin gửi từ điện thoại giữ số của sàn vào Hộp thư (Hỏi-1), và tin có trước khi nối Zalo. Màn nói rõ điều thứ nhất ở mọi cuộc đang «Chờ trả lời».
 - Gửi ảnh, tệp, thoại; thu hồi, sửa, thả cảm xúc; dấu «đã xem».
 - Báo có tin mới ở màn khác hay trên điện thoại; dấu đã đọc của từng người; ô tìm trong tin.
-- Báo cho ai khi có tin mà chưa ai thấy (người lạ, chủ nhà không còn căn nào): ZL-3.
+- Báo tin của người đã nhận ra mà chưa ai thấy, như chủ nhà không còn căn nào: ZL-3. Tin của người chưa nhận ra thì có dòng báo ở AC-2.
 - Câu mẫu, hẹn giờ, trả lời tự động, gửi nhiều người (SP-3).
 
 > Out of scope = scope-truth (Gate 1 duyệt mục này). Rationale/trade-off từng mục → 1 entry `descope` trong `decisions.jsonl`.
 
 ## Notes
 
-- Việc của chủ kho trước Cổng Bằng chứng: sửa SP-3 theo Hỏi-6 (nên cùng lúc duyệt); một lần thử thật khoảng 10 phút (AC-11), cần một số Zalo thứ hai.
+- Việc của chủ kho trước Cổng Bằng chứng: cho lời về câu SP-3 ở Hỏi-6, một câu chung cho ZL-2 và ZL-4; có lời trên đúng câu chữ thì máy mới soạn, chủ kho gộp (nên cùng lúc duyệt); một lần thử thật khoảng 10 phút (AC-11), cần một số Zalo thứ hai.
 - Tiêu chí viết theo lối khuyên. Chọn khác thì máy sửa trước khi dựng: Hỏi-2 lối khác đổi AC-2.
 - Số 100 lượt tìm một ngày theo lời khuyên ở câu hỏi về số lượt của ZL-4; chủ kho chọn số khác ở cổng ấy thì hàng này theo.
 - Migration 072, số giám sát giữ. `nav.ts` sửa sau khi DT-11 vào nhánh chính.
