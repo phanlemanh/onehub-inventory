@@ -7,8 +7,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { useActionPermission } from "@/components/candidate/action-permission";
+import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
+import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { notifyResult } from "@/components/templates/notify";
 import { PageSkeleton } from "@/components/templates/page-skeleton";
 import { Button } from "@/components/ui/button";
@@ -40,7 +42,14 @@ type Draft = { fullName: string; phone: string; contactType: OwnerInput["contact
 const EMPTY_DRAFT: Draft = { fullName: "", phone: "", contactType: "Seller" };
 
 /** An owner being edited (row 18b, AC-6): the contact, the version the edit started from, and what is typed. */
-type Edit = { owner: OwnerRow; version: number; fullName: string; phones: string[] };
+type Edit = {
+  owner: OwnerRow;
+  version: number;
+  fullName: string;
+  phones: string[];
+  /** What the fields held when the edit opened: leaving asks only when something differs (row NQ-B). */
+  opened: { fullName: string; phones: readonly string[] };
+};
 type EditErrors = { fullName?: string; phones: Record<number, string> };
 
 /** What the record's slot draws: the part's title, the buttons of its head, and its body. */
@@ -326,6 +335,21 @@ function editErrors(edit: Edit, w: OwnerWords): EditErrors {
   return out;
 }
 
+/** Something typed in the edit: the name or a number differs; a blank row added since is nothing typed. */
+const editTyped = ({ fullName, phones, opened }: Edit): boolean =>
+  fullName.trim() !== opened.fullName.trim() ||
+  phones.some((p, i) => p.trim() !== (opened.phones[i] ?? "").trim());
+
+/** The app's own question before typed words are dropped (decision:leave-unsaved-asks). */
+const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
+  dirty,
+  question: FRAME_COPY.discard.title,
+  why: FRAME_COPY.discard.why,
+  confirm: FRAME_COPY.discard.discard,
+  stay: FRAME_COPY.discard.stay,
+  onLeave,
+});
+
 const fieldErrors = (draft: Draft, w: OwnerWords) => {
   const out: { fullName?: string; phone?: string } = {};
   for (const p of ownerInputProblems(draft)) {
@@ -350,7 +374,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<{ fullName?: string; phone?: string }>({});
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Which of the two jobs is being saved: the other one, open beside it, still has words to lose.
+  const [saving, setSaving] = useState<"draft" | "edit" | null>(null);
+  const busy = saving !== null;
+  // The job the server refused by rights: nothing typed there can be kept, so leaving it asks nothing.
+  const [barred, setBarred] = useState<{ draft?: boolean; edit?: boolean }>({});
   const [edit, setEdit] = useState<Edit | null>(null);
   const [editErrs, setEditErrs] = useState<EditErrors>({ phones: {} });
   // The version saved meanwhile waits here: the edit takes it only when «Giữ bản của tôi» is chosen (S4-r8 t1).
@@ -360,6 +388,43 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
   const base = useId();
   const ids = { name: `${base}-name`, phone: `${base}-phone`, role: `${base}-role` };
   const editNameId = `${base}-edit-name`;
+  // The edit open now, for an answer that comes after the person opened another one.
+  const editNow = useRef<Edit | null>(null);
+  useEffect(() => {
+    editNow.current = edit;
+  });
+
+  const closeDraft = () => {
+    setDraft(null);
+    setErrors({});
+    setProblem(null);
+    setBarred((b) => ({ ...b, draft: false }));
+  };
+  const closeEdit = () => {
+    setEdit(null);
+    setEditErrs({ phones: {} });
+    setConflict(null);
+    setEditProblem(null);
+    setBarred((b) => ({ ...b, edit: false }));
+  };
+  // One question for each job, so «Thôi» of one never drops the other; the record is told of both as one.
+  const draftLeave = leaveWords(
+    draft !== null &&
+      (draft.fullName.trim() !== "" || draft.phone.trim() !== "") &&
+      saving !== "draft" &&
+      !barred.draft,
+    closeDraft,
+  );
+  const editLeave = leaveWords(
+    edit !== null && editTyped(edit) && saving !== "edit" && !barred.edit,
+    closeEdit,
+  );
+  const bothLeave = leaveWords(draftLeave.dirty || editLeave.dirty, () => {
+    closeDraft();
+    closeEdit();
+  });
+  useRecordLeave(draft || edit ? bothLeave : null);
+  const { ask, dialog } = useRecordAsk();
 
   // A reload (after a save, a removal or «Thử lại») keeps what is drawn until the answer comes: going back to "loading"
   // would unmount the whole part for a role with own scope, losing focus and the confirm dialog of a removal.
@@ -403,7 +468,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     if (now === null || now === "forbidden") return false;
     if (!now.owners.find((o) => o.id === owner.id)?.erased) return false;
     setShown({});
-    closeEdit();
+    // Only the edit of that same person closes: words typed about someone else stay.
+    if (editNow.current?.owner.contactId === owner.contactId) closeEdit();
     notifyResult({ message: CONTACTS_COPY.erase.already() });
     return true;
   };
@@ -422,13 +488,6 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     owner.contactVersion !== undefined &&
     permitted("updateContact", owner.inCharge ?? false);
 
-  const closeEdit = () => {
-    setEdit(null);
-    setEditErrs({ phones: {} });
-    setConflict(null);
-    setEditProblem(null);
-  };
-
   const beginEdit = async (owner: OwnerRow) => {
     // The numbers are edited as they are: the edit reveals them first, with the contact's reveal mark (row 13a).
     const got = await door.contactPhones!(owner.contactId);
@@ -439,12 +498,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     }
     setDraft(null);
     closeEdit();
-    setEdit({
-      owner,
-      version: owner.contactVersion!,
+    const opened = {
       fullName: owner.fullName,
       phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
-    });
+    };
+    setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
     requestAnimationFrame(() => document.getElementById(editNameId)?.focus());
   };
 
@@ -454,12 +512,12 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setEditErrs(found);
     setEditProblem(null);
     if (found.fullName || Object.keys(found.phones).length > 0) return;
-    setBusy(true);
+    setSaving("edit");
     const got = await door.edit!(edit.owner.contactId, edit.version, {
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
     });
-    setBusy(false);
+    setSaving(null);
     if (got.kind === "saved") {
       closeEdit();
       // The numbers drawn before the save may be the ones just replaced: every line is masked again (S4-r6 t1).
@@ -473,6 +531,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       return;
     }
     if (await wasErased(edit.owner, got.why)) return;
+    if (got.why === "forbidden") setBarred((b) => ({ ...b, edit: true }));
     setEditProblem(got.why === "number-taken" ? C.numberTaken : C.refused(got.why, words.unit));
   };
 
@@ -488,11 +547,12 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setErrors(found);
     setProblem(null);
     if (Object.keys(found).length > 0) return;
-    setBusy(true);
+    setSaving("draft");
     const got = await door.add(listingId, draft);
-    setBusy(false);
+    setSaving(null);
     if (got.kind !== "saved") {
       setProblem(C.refused(got.why, words.unit));
+      if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
     setDraft(null);
@@ -515,12 +575,11 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
         size="sm"
         data-action="cancelListingOwner"
         disabled={busy}
-        onClick={() => {
-          setDraft(null);
-          setErrors({});
-          setProblem(null);
-          requestAnimationFrame(() => addButton.current?.focus());
-        }}
+        onClick={() =>
+          ask(() => {
+            requestAnimationFrame(() => addButton.current?.focus());
+          }, draftLeave)
+        }
       >
         {C.cancel}
       </Button>
@@ -582,7 +641,8 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
                 mine={mine}
                 shown={shown[o.id]}
                 onReveal={() => void reveal(o)}
-                onEdit={mayEdit(o) ? () => void beginEdit(o) : null}
+                // Asked before the numbers are revealed; it takes the place of whatever is typed in either box.
+                onEdit={mayEdit(o) ? () => ask(() => void beginEdit(o), bothLeave) : null}
                 onRemove={remove(o)}
               />
             ))}
@@ -611,7 +671,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
               setShown({});
               void load(door);
             }}
-            onCancel={closeEdit}
+            onCancel={() => ask(() => {}, editLeave)}
             onSave={() => void saveEdit()}
           />
         ) : null}
@@ -620,6 +680,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             {problem}
           </p>
         ) : null}
+        {dialog}
       </>
     );
 
