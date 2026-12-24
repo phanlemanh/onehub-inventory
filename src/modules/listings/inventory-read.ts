@@ -21,7 +21,7 @@ import {
   readCatalogUnits,
   readCatalogUnitsByKey,
 } from "../catalog/server";
-import { readCompanyProjectNames } from "../company-config/server";
+import { catalogOptions, readOwnProjects } from "../company-config/server";
 import type { DbClient } from "../identity/server";
 import { guessPendingSubTypes } from "./subtype-guess-read";
 
@@ -279,12 +279,10 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
     ),
   );
   // Row DT-5: or the project the company made, by the name the company typed. A unit has one or the other, never both.
-  const companyNames = await readCompanyProjectNames(
-    client,
-    listingRows.flatMap((r) =>
-      !r.pending_unit_key && r.pending_subdivision_id ? [r.pending_subdivision_id] : [],
-    ),
-  );
+  // Row DT-11: it stands where that project leads, so its row of the tree is the catalog's row of the same building.
+  const companyProjects = listingRows.some((r) => !r.pending_unit_key && r.pending_subdivision_id)
+    ? await readOwnProjects(client, await catalogOptions(client))
+    : undefined;
   const waiting: Record<string, WaitingUnitRead> = {};
   // Row DT-7 (Hỏi-4 a): a pending unit that waits takes the subtype its building, else its project, shares.
   const guesses = await guessPendingSubTypes(
@@ -322,10 +320,13 @@ export async function readInventory(client: DbClient, viewerId: string): Promise
       const project = m
         ? m.subdivisionName
         : (projectNames.get(r.pending_subdivision_key ?? "") ??
-          companyNames.get(r.pending_subdivision_id ?? ""));
+          companyProjects?.get(r.pending_subdivision_id ?? "")?.name);
       const projectKey = m
         ? m.subdivisionKey
-        : (r.pending_subdivision_key ?? r.pending_subdivision_id ?? undefined);
+        : (r.pending_subdivision_key ??
+          companyProjects?.get(r.pending_subdivision_id ?? "")?.leadsTo?.subdivisionKey ??
+          r.pending_subdivision_id ??
+          undefined);
       const complex = m ? m.complexName : r.pending_complex;
       if (!r.pending_unit_key)
         waiting[r.upi] = {

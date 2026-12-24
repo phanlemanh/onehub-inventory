@@ -4,7 +4,11 @@
 // measures ask for.
 import { describe, expect, it } from "vitest";
 
+import { placesOf, rowsOf } from "@/app/(app)/inventory-view";
+import type { GridRow } from "@/components/candidate/data-region";
 import type { ProjectOption } from "@/modules/company-config";
+import { readInventory } from "@/modules/listings/inventory-read";
+import { geoTree, type GeoNode } from "@/modules/listings/ui";
 import {
   buildingsOfProject,
   searchPlaces,
@@ -21,7 +25,7 @@ import {
   link,
   unlink,
 } from "./danh-muc-du-an-vnre-link";
-import type { World } from "./danh-muc-du-an-vnre-world";
+import { doors, type World } from "./danh-muc-du-an-vnre-world";
 
 const NAME = "[MAU] Sông Xanh";
 const SLUG = "mau-song-xanh";
@@ -83,6 +87,67 @@ export function placeCases(open: () => Promise<World>): void {
       const why = "a project whose link was taken back was read as the catalog's again";
       expect(back, why).toMatchObject({ units: 1, tower: [own] });
       expect(back.has, why).toEqual({ catalog: [[], 0], own: [["T9"], 1] });
+    });
+
+    it("the tree keeps a row under its complex: never linked, linked, taken back, and beside a project of another name", async () => {
+      const w = await open();
+      await catalogProject(w, SLUG, NAME);
+      await catalogUnits(w, SLUG, ["T9-0101"]);
+      const COMPLEX = "[MAU] Khu Phía Đông";
+      await w.db.owner.query(
+        "insert into catalog_nodes (slug, node_type, name, subdivision_slug) values ('mau-phia-dong', 'complex', $1, $2)",
+        [COMPLEX, SLUG],
+      );
+      // The building first: its name goes on to its units, whose complex has to be the building's.
+      await w.db.owner.query(
+        "update catalog_buildings set complex_key = 'mau-phia-dong', building_name = 'T9'",
+      );
+      await w.db.owner.query("update catalog_units set complex_key = 'mau-phia-dong'");
+      const own = await companyProject(w, w.A, NAME);
+      const a = doors(w, "LA", w.A);
+      const add = async (code: string, project: unknown) => {
+        const r = await a.add({ code, project });
+        expect(r.status, JSON.stringify(r.body)).toBe(201);
+      };
+      await add("T9-0101", { subdivisionKey: SLUG });
+      await add("T9-0901", { newSubdivisionName: NAME });
+      // As a unit stands that was added while the catalog had no project of this name yet.
+      await w.db.owner.query(
+        `update company_pending_units set building_text = 'T9', subdivision_key = null, pending_subdivision_id = $1`,
+        [own],
+      );
+      // A project of another name with a building of the same name: a place of its own, whatever happens to the first.
+      const OTHER = "[MAU] Khu Hoa Nắng";
+      await add("T9-0902", { newSubdivisionName: OTHER });
+      await w.db.owner.query(
+        "update company_pending_units set building_text = 'T9' where raw_code = 'T9-0902'",
+      );
+      const read = async () => {
+        const data = await as(w, "LA", w.A)((c) => readInventory(c, w.id.LA));
+        const flat = (nodes: readonly GeoNode[]): [string, string, number][] =>
+          nodes.flatMap((n) => [[n.kind, n.name, n.count], ...flat(n.children)]);
+        return flat(geoTree(rowsOf(data) as GridRow[], placesOf(data)));
+      };
+      const together = [
+        ["project", NAME, 2],
+        ["complex", COMPLEX, 2],
+        ["building", "T9", 2],
+      ];
+      const beside = [
+        ["project", OTHER, 1],
+        ["building", "T9", 1],
+      ];
+      const why = "a waiting unit took the catalog's row off its complex";
+      const same = async (step: string) => {
+        const tree = await read();
+        expect(tree, `${why}: ${step}`).toHaveLength(together.length + beside.length);
+        expect(tree, `${why}: ${step}`).toEqual(expect.arrayContaining([...together, ...beside]));
+      };
+      await same("never linked");
+      expect(await link(w, own, SLUG)).toMatchObject({ moved: 1 });
+      await same("linked");
+      expect(await unlink(w, own)).toMatchObject({ returned: 1 });
+      await same("taken back");
     });
 
     it("two catalog projects of one name: the company's own of that name stays its own", async () => {

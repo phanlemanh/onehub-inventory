@@ -34,6 +34,17 @@ const rowKeyOf = (u: InventoryUnitRead): string | null =>
     : null;
 
 /**
+ * Whether the unit is in a project only the company has (row DT-11): it says nothing of the catalog's complexes. One whose
+ * project leads to the catalog has the key of the catalog's project instead.
+ */
+const inOwnProject = (data: InventoryData, u: InventoryUnitRead): boolean => {
+  const project = data.waiting?.[u.upi]?.project;
+  return (
+    !!project && "pendingSubdivisionId" in project && project.pendingSubdivisionId === u.projectKey
+  );
+};
+
+/**
  * Where each row stands. The catalog's units say it, also that it stands in no complex; a unit waiting for the catalog
  * says it only for a row none of them is in.
  */
@@ -149,13 +160,20 @@ function ownLandOf(l: Parameters<typeof ownLandRoadOf>[0]): {
  * Where each building of these listings stands: its project and its complex (row 2d's tree). A unit in no row names no
  * building (row DT-9): the tree reads its complex from its row. The catalog's units say where a building stands, also
  * that it stands in no complex; a unit waiting for the catalog says it only for a building none of them is in. The tree
- * goes by names, so it has one entry for a building of two projects of one name: when they stand in different complexes it
- * names neither (row DT-11).
+ * goes by names, so it has one entry for a building of two projects of one name: when two of the catalog stand in
+ * different complexes it names neither, and a project only the company has never takes the catalog's building off its
+ * complex (row DT-11).
  */
 export function placesOf(data: InventoryData): BuildingPlace[] {
   const shown = new Map<string, { place: BuildingPlace; complexes: Set<string | null> }>();
-  for (const { project, building, complex } of rowPlacesOf(data).values()) {
+  const ownRows = new Set(data.units.filter((u) => inOwnProject(data, u)).map(rowKeyOf));
+  const rows = [...rowPlacesOf(data)].map(([row, place]) => ({ ...place, own: ownRows.has(row) }));
+  const inCatalog = new Set(
+    rows.filter((r) => !r.own).map((r) => buildingKey(r.project, r.building)),
+  );
+  for (const { project, building, complex, own } of rows) {
     const key = buildingKey(project, building);
+    if (own && inCatalog.has(key)) continue;
     const at = shown.get(key) ?? { place: { project, building }, complexes: new Set() };
     at.complexes.add(complex ?? null);
     shown.set(key, at);

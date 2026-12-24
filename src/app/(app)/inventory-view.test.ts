@@ -12,10 +12,14 @@ const COMPLEX = "[MAU] Khu Phía Đông";
 const HERE = "mau-khu-mot";
 const THERE = "mau-khu-hai";
 
+const OWN = "00000000-0000-4000-8000-0000000000d1";
+
 interface Said {
   id: string;
   projectKey?: string;
   complexName?: string;
+  /** The project the company made that a waiting unit is in. */
+  own?: string;
 }
 
 /** An inventory with one listing for each unit, every unit in a project of the same name; «wait» waits for the catalog. */
@@ -30,14 +34,18 @@ function inventory(units: readonly Said[]): InventoryData {
     })),
     earlier: [],
     listingUnits: units.map(({ id }) => ({ listingId: `l-${id}`, upi: id })),
-    units: units.map(({ id, ...unit }) => ({
+    units: units.map(({ id, own: _own, ...unit }) => ({
       upi: id,
       unitNumber: id,
       subdivisionName: NAME,
       buildingName: "LK01",
       ...unit,
     })),
-    waiting: Object.fromEntries(units.filter(({ id }) => id === "wait").map(({ id }) => [id, {}])),
+    waiting: Object.fromEntries(
+      units
+        .filter(({ id }) => id === "wait")
+        .map(({ id, own }) => [id, own ? { project: { pendingSubdivisionId: own } } : {}]),
+    ),
   } as unknown as InventoryData;
 }
 
@@ -79,6 +87,31 @@ describe("two projects of one name, each with a row LK01", () => {
       ["project", NAME, 2],
       ["complex", COMPLEX, 2],
       ["building", "LK01", 2],
+    ]);
+  });
+
+  it("the company's own project of that name never takes a building of the catalog off its complex", () => {
+    const own: Said = { id: "wait", projectKey: OWN, own: OWN };
+    const together = [
+      ["project", NAME, 2],
+      ["complex", COMPLEX, 2],
+      ["building", "LK01", 2],
+    ];
+    const why = "a waiting unit took the catalog's row off its complex";
+    for (const its of [own, { ...own, complexName: "[MAU] Khu Phía Tây" }])
+      for (const units of [
+        [theirs, its],
+        [its, theirs],
+      ]) {
+        expect(treeOf(inventory(units)), why).toEqual(together);
+        // The unit itself still says only what it was given: the complex is the other project's.
+        expect(complexesOf(inventory(units))["l-wait"]).toBe(its.complexName ?? null);
+      }
+    // Alone, it stands where the company said.
+    expect(treeOf(inventory([{ ...own, complexName: COMPLEX }]))).toEqual([
+      ["project", NAME, 1],
+      ["complex", COMPLEX, 1],
+      ["building", "LK01", 1],
     ]);
   });
 
