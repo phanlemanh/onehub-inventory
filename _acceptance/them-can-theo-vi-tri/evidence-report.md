@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 0c260f3c0f572b7f146272b354bfd6eed5e40321
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-24
 ---
 
 # Evidence Report: them-can-theo-vi-tri
