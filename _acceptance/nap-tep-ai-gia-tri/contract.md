@@ -5,7 +5,7 @@ slug: nap-tep-ai-gia-tri
 owner: phanlemanh@gmail.com
 risk_tier: T2
 surfaces: [api]
-status: verified
+status: signed-off
 design_doc: _acceptance/nap-tep-ai-gia-tri/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -70,6 +70,15 @@ Hợp đồng này viết theo khuyến nghị: chỉ làm phần từ điển [
   - Hướng viết tắt đứng cạnh số phòng ngủ viết tắt («ĐN, 2N») vẫn hỏi, như hôm nay.
   - «Đầy đủ, nội thất» đọc đúng như trước, chỉ có thêm chữ «nội thất» ở ghi chú.
   - Chữ cái lạ mà bảng quy đổi Unicode không biết («🅽», chữ Hy Lạp hay Nga trông giống chữ Latinh) vẫn có thể che một chữ để ngoài bảng.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Người dùng không thấy gì khác khi nạp tệp. Người sửa phần đọc tệp sau này sẽ không tìm thấy luật đọc mới trong tài liệu nghiệp vụ, nên dễ làm sai lại chỗ chữ phải hỏi.
+  - Ngoài-2: Người dùng chưa gặp gì ngay. Nhưng nếu sau này phần chuẩn hoá chữ dùng chung bị sửa, kết quả kiểm cũ có thể vẫn được coi là đạt mà không chạy lại, và một chữ để ngoài bảng có thể bị đọc sai mà không ai biết.
+  - Ngoài-3: Người dùng chưa gặp lỗi nào. Bài kiểm chỉ thử một phần các cách viết chữ để ngoài bảng so với lời đã hứa, nên một lần sửa sau có thể khiến máy tự đọc một ô đáng lẽ phải hỏi mà bài kiểm không bắt được.
+  - Ngoài-4: Người dùng chưa gặp gì. Rủi ro là về sau, nếu chỉ thước đo hay mốc so bài cũ bị sửa, kết quả đạt cũ có thể được dùng lại mà không đo lại.
+  - Ngoài-5: Ô ghi cùng một nghĩa bằng hai thứ tiếng, ví dụ «Căn hộ / Apartment», trước đây máy tự điền thì nay hỏi lại người nạp tệp.
+  - Ngoài-6: Người dùng chưa gặp gì. Nếu sau này chỉ cách so bài cũ bị đổi, kết quả đạt cũ có thể được giữ nguyên mà không kiểm lại.
+  - Ngoài-7: Với tệp chỉ có một loại nhà ghi bằng từ mới như «Villa» hay «Townhouse», từng ô vẫn được đọc đúng nhưng phần tóm tắt chung của tệp có thể không ghi được loại nhà.
+  - Ngoài-8: Hôm nay người dùng không gặp gì; nhưng nếu sau này máy thôi nhận ra một loại ô lỗi công thức thì bài kiểm tra có thể không phát hiện, và người nạp tệp sẽ bị hỏi thêm về ô lỗi đó.
 - Số ở AC-3 và `do/bam-goc.json` đo trên `aa56d4bde`. Lúc viết mã thì đo lại trên main mới nhất, trước khi thêm từ; ngưỡng không được nới.
 - Chọn «chỉ từ điển» ở Hỏi-1 thì giám sát sửa lời hàng NT-J trên lộ trình và mở hàng mới cho phần AI, để hàng này không bị coi là đã giao phần AI.
 
