@@ -140,6 +140,11 @@ nhiêu căn, sàn học được gì từ lựa chọn của người, ô nào g
   (`contexts`) ghim lúc mở, mọi gói đọc cùng một bản (migration 067). Điều đoán chưa chắc mà chưa ai trả lời thì không ghi.
   Dòng chỉ có chữ giữa bảng là bối cảnh của các dòng dưới, không thành căn (`kept`, lý do `context-row`)
   (`src/modules/imports/file-context.ts`, `group-rows.ts`).
+- Bảng từ chung (hàng NT-J, `src/modules/imports/shared-words.ts`): ở ba cột nội thất, loại hình và hướng, một từ mọi sàn
+  hiểu như nhau («full», «villa», «south») được đọc sau cách viết riêng của sàn và trước khi hỏi người. Có từ cố ý để
+  ngoài bảng vì hiểu được hai cách, như «N» (Nam hay North), «cơ bản», «LK». Ô chứa một từ ấy, dù đứng cạnh từ khác, dấu
+  hay số, thì không đọc bằng bảng: «Đ/N» được hỏi, không thành Đông. Sàn đã dạy từ ấy thì phần đó đọc theo lời sàn
+  (`src/modules/imports/cell-value.ts`). Thêm một từ vào bảng thì xem trước nó có nằm trong danh sách để ngoài không.
 - Máy bổ sung (hàng NT-D): chỉ điền ô trống từ bối cảnh đã chốt; ô sàn đã ghi khác thì đề xuất, chưa trả lời thì giữ chữ của
   sàn; số tầng đọc trong cột hoàn thiện chỉ ghi khi người bấm «Lấy» (`src/modules/imports/supplement.ts`).
 
@@ -184,3 +189,5 @@ qua cửa server của `src/modules/listings/`; phần học qua `src/modules/co
   chữ đã giao dịch không lên Đang bán nhờ từ điển, chữ trạng thái gốc vào lịch sử của căn.
 - 2026-12-24 — Hàng `gia-so-tran-dung-don-vi` (`_acceptance/gia-so-tran-dung-don-vi/`): số trần ở cột giá đọc theo đơn vị ghi ở tiêu
   đề, nhân 1.000 dưới «nghìn đồng», hoặc hỏi; Xem trước hiện giá đã đọc và dòng tổng của ô đã nhân.
+- 2026-12-24 — Hàng NT-J (`_acceptance/nap-tep-ai-gia-tri/`): bảng từ chung cho nội thất, loại hình và hướng, cùng danh sách
+  từ để ngoài bảng.

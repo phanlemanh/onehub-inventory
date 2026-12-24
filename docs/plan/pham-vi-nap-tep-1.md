@@ -65,3 +65,5 @@ Mỗi dòng một lần đổi phạm vi sau khi bản này chốt; không sửa
 - 2026-12-17 — không đổi phạm vi, chỉ đổi chỗ đứng của mã: chủ kho nhận bảng cắt lại mốc «Ra mắt 21/12» («Đồng ý cách
   cắt»). `GT4`–`GT7` ở hàng NT-C, `GT1` và `GT2` ở hàng mới NT-C2, `GT3` ở hàng mới NT-C3. `AI2` chỉ còn ở hàng NT-E: hàng
   NT-K nay mang mã riêng `GA1`–`GA4` của đợt `phat-sinh-1612` (`docs/plan/pham-vi-phat-sinh-1612.md`).
+- 2026-12-22 — `AI1` rời hàng NT-J sang mục chờ NTH9: chủ kho ở Cổng Phạm vi của NT-J chọn «Hỏi-1: chỉ từ điển», nên NT-J
+  chỉ làm từ điển 46 từ ở ba cột. Phần AI mở lại khi có ít nhất ba tệp thật của ba sàn, sau mốc 25/12.
