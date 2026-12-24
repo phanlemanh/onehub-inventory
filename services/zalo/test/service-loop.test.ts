@@ -7,7 +7,7 @@ import type {
   ServiceRequest,
 } from "../../../src/modules/messaging/service-protocol.ts";
 import { readServiceRequest } from "../../../src/modules/messaging/service-request.ts";
-import type { CloseCause, CodeEvents, Connection, ZaloAdapter } from "../src/adapter.ts";
+import type { CloseCause, CodeEvents, Connection, Incoming, ZaloAdapter } from "../src/adapter.ts";
 import { writeKey } from "../src/key-file.ts";
 import { log } from "../src/log.ts";
 import { DoorRefused, ProductFault } from "../src/product-client.ts";
@@ -59,7 +59,7 @@ let answer: () => Promise<ServiceAnswer>;
 let live: number;
 let opened: number;
 let drop: (cause: CloseCause) => void;
-let message: (at: Date) => void;
+let message: (message: Incoming) => void;
 let code: CodeEvents;
 let exit: ReturnType<typeof vi.fn<(code: number) => void>>;
 let service: { stop(): Promise<void> };
@@ -75,7 +75,12 @@ const adapter: ZaloAdapter = {
       tell(cause, 1006);
     };
     return {
+      ownId: "own-1",
       onMessage: (callback) => void (message = callback),
+      catchUp: () => undefined,
+      sendText: async () => ({ ref: "sent-1" }),
+      findUser: async () => ({ found: false }),
+      readProfile: async () => ({}),
       onUnreadable: () => undefined,
       onClose: (callback) => void (tell = callback),
       close: () => void live--,
@@ -167,7 +172,12 @@ describe("asking the product", () => {
     await seconds(1);
     vi.setSystemTime(Date.now() + 20_000);
     await seconds(1);
-    message(new Date(Date.now() - 3_000));
+    message({
+      ref: "m1",
+      from: "u1",
+      at: new Date(Date.now() - 3_000),
+      body: { kind: "text", text: "marker" },
+    });
     const before = calls.length;
     await seconds(5);
     const ages = calls.slice(before).flatMap((call) => call.request.channels);

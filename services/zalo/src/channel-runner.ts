@@ -245,7 +245,7 @@ export class ChannelRunner {
     this.#refusedAt = null;
     this.#show("open");
     log("connected", { channelId: this.#channelId });
-    connection.onMessage((at) => {
+    connection.onMessage(({ at }) => {
       if (this.#connection !== connection) return;
       // The message carries the time on the wall, and this service's own clock may be ahead of it: only the age is theirs
       // to share.

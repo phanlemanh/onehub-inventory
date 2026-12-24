@@ -11,6 +11,7 @@ import {
   type CloseCause,
   type CodeEvents,
   type Connection,
+  type Incoming,
   type Login,
   type ZaloAdapter,
 } from "../src/adapter.ts";
@@ -29,15 +30,20 @@ const KEY: SessionKey = { cookie: [{ value: "old" }], imei: "device-1", userAgen
 const NEW_KEY: SessionKey = { cookie: [{ value: "new" }], imei: "device-2", userAgent: "agent" };
 
 class FakeConnection implements Connection {
+  readonly ownId: string = "own-1";
   closedByUs = 0;
+  catchUp = vi.fn();
+  sendText = vi.fn(async () => ({ ref: "sent-1" }));
+  findUser = vi.fn(async () => ({ found: false }) as const);
+  readProfile = vi.fn(async () => ({}));
   #gone: [CloseCause, number] | null = null;
   #tellClose: (cause: CloseCause, code: number) => void = () => undefined;
-  #tellMessage: (at: Date) => void = () => undefined;
+  #tellMessage: (message: Incoming) => void = () => undefined;
   unreadable: (why: Why) => void = () => undefined;
   onUnreadable(callback: (why: Why) => void) {
     this.unreadable = callback;
   }
-  onMessage(callback: (at: Date) => void) {
+  onMessage(callback: (message: Incoming) => void) {
     this.#tellMessage = callback;
   }
   onClose(callback: (cause: CloseCause, code: number) => void) {
@@ -52,8 +58,14 @@ class FakeConnection implements Connection {
     this.#tellClose(cause, 1006);
   }
   /** A message Zalo stamped at `at` of the runner's clock, which is not the clock on the wall. */
-  message(at: number) {
-    this.#tellMessage(new Date(Date.now() - (clock - at)));
+  message(at: number, more: Partial<Incoming> = {}) {
+    this.#tellMessage({
+      ref: "m1",
+      from: "u1",
+      at: new Date(Date.now() - (clock - at)),
+      body: { kind: "text", text: "marker" },
+      ...more,
+    });
   }
 }
 
