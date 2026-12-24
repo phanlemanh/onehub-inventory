@@ -1,0 +1,4 @@
+# Code commits of go-postgres-kem-volume, oldest first; E6 reads each against its parent. «goc» is the main they were cut from.
+goc 6173efabea5ba32278a43110a880085ba74fef93
+defda25db62663be895928344680d4e7848a1c86
+28ff941b3f68d2e8c92eb63d93aa1f0c9bb6052a
