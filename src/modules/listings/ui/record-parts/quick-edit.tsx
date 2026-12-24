@@ -14,6 +14,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent, type React
 
 import { BottomSheet, BottomSheetFoot } from "@/components/candidate/bottom-sheet";
 import { useLeaveAsk, type GridRow, type RecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { usePhoneLayout } from "@/components/candidate/use-phone-layout";
 import { runDoorChange, type WriteOutcome } from "@/components/candidate/use-change";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -94,8 +95,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
   // A typed price is asked about before it is dropped (row NQ-B); `nested`: the question stands above this sheet.
   const { ask: askLeave, noteField, dialog: leaveDialog } = useLeaveAsk(true);
   const priceLeave = useRef<RecordLeave | null>(null);
-  // Counts the openings: a save answered after its sheet was left must not close the one opened since.
-  const opening = useRef(0);
+  const openings = useOpenings();
   const labels = api?.editLabels;
   if (!api || !labels || !isNewest || !permitted("updateListing"))
     return { price: AS_IS, status: AS_IS, layer: null };
@@ -154,7 +154,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       : COPY.saveFailed(what(concept, now).toLocaleLowerCase("vi"), why);
 
   const savePrice = async (value: number): Promise<PriceFailure | null> => {
-    const from = opening.current;
+    const still = openings.sent();
     const why = await save(
       { field: "listPrice", listPrice: value },
       priceUndoable(price) ? { field: "listPrice", listPrice: price } : null,
@@ -167,12 +167,12 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
         text: failedSentence(why, formatMoney(value), "ListPrice"),
         refused: why === "refused",
       };
-    if (from === opening.current) close();
+    if (still()) close();
     return null;
   };
 
   const moveTo = async (to: ListingStandardStatus, edit?: ListingEdit): Promise<string | null> => {
-    const from = opening.current;
+    const still = openings.sent();
     const change: PriceOrStatusChange = {
       field: "standardStatus",
       standardStatus: to,
@@ -195,7 +195,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
       edit !== undefined,
     );
     if (why) return failedSentence(why, statusLabel(to, tx), "StandardStatus");
-    if (from === opening.current) close();
+    if (still()) close();
     return null;
   };
 
@@ -233,7 +233,7 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
         aria-expanded={open === kind}
         onClick={() => {
           toDialog.current = false;
-          opening.current += 1;
+          openings.turn();
           setSheetKind(kind);
           setOpen(kind);
         }}
@@ -310,7 +310,8 @@ export function useQuickEdit({ data, listing, isNewest, keeper }: RecordPartProp
         <StatusNeedsDialog
           ask={ask}
           labels={labels}
-          onClose={() => setAsk(null)}
+          // A move answered late closes the dialog it was sent from, not one opened since.
+          onClose={() => setAsk((now) => (now === ask ? null : now))}
           onSave={async (_row, edit) => {
             if (edit.field !== "Listing.standardStatus") return "refused";
             // The sheet already said why a move did not go through; the dialog only needs to know it stays open.

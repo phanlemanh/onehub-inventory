@@ -247,6 +247,11 @@ export function brokenCopy(edits: Record<string, (text: string) => string>): str
 - [ ] Add the row `one-block-one-look` to `design/decisions.yaml` (`layer: patterns`, `kind: closed`), its `check` naming the five test files, its
       note naming the two checks no machine holds yet and row NQ-D. Add the scan to `leave-unsaved-asks` and `submit-not-disabled`. Put a short
       section in `design/behaviors.md`. Run `make design-exports` if the gate asks for it.
+- [ ] In that same section of `design/behaviors.md`, the rule for answers that come late (added 2026-12-24, asked by the batch's supervisor;
+      no new criterion): an answer closes, clears or writes its error only in the box that sent it, a box opened since keeps its words and the
+      focus, and the result is told anyway. It names `src/components/candidate/late-answer.ts` and the tests of `owner.test.tsx` and
+      `price.test.tsx`. The evidence card (Task 9) says it too: three places found while building, and the rest of the same kind in the three
+      blocks, all repaired.
 - [ ] Only if the owner's sign-off of row 3i (`_acceptance/bang-hang-du-cot/`) accepts its item «Ngoài-1»: write that exception in
       `design/behaviors.md` in the same commit as our section, from the signed words: a cell that is open with nothing typed closes on a click
       outside and writes nothing; Enter and Tab stay as they are. No such words in that record: skip this step. One commit, because about 40

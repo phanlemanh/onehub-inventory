@@ -4,6 +4,7 @@
 // part, another listing of the unit, a call, a draft opened over it) need the panel to remember several parts at once:
 // they come with that change, in this same file.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { toast } from "sonner";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { typedColumn } from "@/components/candidate/column-kind";
@@ -379,6 +380,143 @@ describe("owner · the two jobs side by side", () => {
       window.history.replaceState(null, "", "/inventory?record=b");
     }
   });
+});
+
+/** Answers that come when the test says so, in the order of the calls. */
+function held<T>() {
+  const calls: ((value: T) => void)[] = [];
+  return {
+    ask: () => new Promise<T>((ok) => calls.push(ok)),
+    answer: async (n: number, value: T) => {
+      await act(async () => calls[n]!(value));
+      await settle();
+      await frame();
+    },
+  };
+}
+type Of<K extends "add" | "edit" | "contactPhones"> = Awaited<
+  ReturnType<NonNullable<OwnerDoor[K]>>
+>;
+const ANSWERS = {
+  saved: {
+    add: { kind: "saved", owner: owner("03"), linkedExisting: false } as Of<"add">,
+    edit: { kind: "saved", fullName: "[Tên] Chủ 01", version: 4 } as Of<"edit">,
+  },
+  refused: {
+    add: { kind: "refused", why: "forbidden" } as Of<"add">,
+    edit: { kind: "refused", why: "forbidden" } as Of<"edit">,
+  },
+  conflict: {
+    edit: { kind: "refused", why: "conflict", by: "[Tên] Đồng nghiệp", version: 5 } as Of<"edit">,
+  },
+};
+const NUMBERS: Of<"contactPhones"> = { kind: "shown", phones: ["0900000012"] };
+const send = async (job: Job) => {
+  await type(nameOf(job), "[Tên] đã gửi");
+  await type(phoneOf(job), "0900 000 014");
+  await press(JOBS[job].save());
+};
+/** The words typed since are all there, nothing was said in their box, and leaving still asks. */
+async function untouched(job: Job, lost: string) {
+  expect(box(JOBS[job].slot), lost).not.toBeNull();
+  expect(nameOf(job).value, lost).toBe(TYPED);
+  expect(within(box(JOBS[job].slot)!).queryByRole("alert"), "another box's answer").toBeNull();
+  await WAYS["×"]!.go(job);
+  expect(asks(), "typed owner lost on × without asking").not.toBeNull();
+}
+
+describe("owner · an answer that comes late touches only the box that sent it", () => {
+  for (const how of ["saved", "refused", "conflict"] as const)
+    it(`an edit answered «${how}» after another owner's edit began leaves that one alone`, async () => {
+      const edit = held<Of<"edit">>();
+      await open(fakeDoor({ edit: edit.ask }).door);
+      await JOBS["sửa"].start();
+      await send("sửa");
+      await more(SECOND.fullName, WORDS.edit!);
+      await type(nameOf("sửa"), TYPED);
+      vi.mocked(toast).mockClear();
+      await edit.answer(0, ANSWERS[how].edit);
+      expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
+      expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+      await untouched("sửa", "typed owner lost when an earlier save was answered");
+    });
+
+  for (const how of ["saved", "refused"] as const)
+    it(`an owner added, answered «${how}» after a new one was begun, leaves the new one alone`, async () => {
+      const add = held<Of<"add">>();
+      await open(fakeDoor({ add: add.ask }).door);
+      await JOBS["ghi mới"].start();
+      await send("ghi mới");
+      await more(FIRST.fullName, WORDS.edit!);
+      await JOBS["ghi mới"].start();
+      await type(nameOf("ghi mới"), TYPED);
+      vi.mocked(toast).mockClear();
+      await add.answer(0, ANSWERS[how].add);
+      expect(
+        box("owner-form"),
+        "typed owner lost when an earlier save was answered",
+      ).not.toBeNull();
+      expect(document.activeElement, "the person keeps typing").toBe(nameOf("ghi mới"));
+      expect(vi.mocked(toast), "the answer is still told").toHaveBeenCalled();
+      await untouched("ghi mới", "typed owner lost when an earlier save was answered");
+    });
+
+  it("leaving asks about the edit typed now while an earlier edit is still being saved", async () => {
+    await open(fakeDoor({ edit: held<Of<"edit">>().ask }).door);
+    await JOBS["sửa"].start();
+    await send("sửa");
+    await more(SECOND.fullName, WORDS.edit!);
+    await type(nameOf("sửa"), TYPED);
+    await untouched("sửa", "typed owner lost while an earlier edit was being saved");
+  });
+
+  it("numbers that come after «Ghi chủ nhà» was typed in open the edit beside it", async () => {
+    const phones = held<Of<"contactPhones">>();
+    await open(fakeDoor({ contactPhones: phones.ask }).door);
+    await JOBS["sửa"].start();
+    await JOBS["ghi mới"].start();
+    await type(nameOf("ghi mới"), TYPED);
+    await phones.answer(0, NUMBERS);
+    expect(box("owner-edit")?.getAttribute("data-owner")).toBe(FIRST.id);
+    expect(nameOf("sửa").value).toBe(FIRST.fullName);
+    expect(box("owner-form"), "typed owner lost when the numbers came").not.toBeNull();
+    expect(document.activeElement, "the person keeps typing").toBe(nameOf("ghi mới"));
+    await untouched("ghi mới", "typed owner lost when the numbers came");
+  });
+
+  it("numbers of the first «Sửa» that come after the second one's open nothing", async () => {
+    const phones = held<Of<"contactPhones">>();
+    const asked: string[] = [];
+    const contactPhones = (id: string) => {
+      asked.push(id);
+      return phones.ask();
+    };
+    await open(fakeDoor({ contactPhones }).door);
+    await more(FIRST.fullName, WORDS.edit!);
+    await frame();
+    await more(SECOND.fullName, WORDS.edit!);
+    expect(asked).toEqual([FIRST.contactId, SECOND.contactId]);
+    await phones.answer(1, NUMBERS);
+    await type(nameOf("sửa"), TYPED);
+    await phones.answer(0, NUMBERS);
+    expect(box("owner-edit")?.getAttribute("data-owner")).toBe(SECOND.id);
+    await untouched("sửa", "typed owner lost when the numbers of an earlier «Sửa» came");
+  });
+
+  for (const job of JOB_NAMES)
+    it(`${job}: no word can be typed into a box being saved, nor into the closed one`, async () => {
+      const [add, edit] = [held<Of<"add">>(), held<Of<"edit">>()];
+      await open(fakeDoor({ add: add.ask, edit: edit.ask }).door);
+      await JOBS[job].start();
+      expect(nameOf(job).readOnly).toBe(false);
+      await send(job);
+      for (const field of [nameOf(job), phoneOf(job)])
+        expect(field.readOnly, "typed after «Lưu», lost when it was answered").toBe(true);
+      if (job === "sửa") await edit.answer(0, ANSWERS.refused.edit);
+      else await add.answer(0, ANSWERS.refused.add);
+      expect(nameOf(job).readOnly, "a refused save gives the box back").toBe(false);
+      expect(nameOf(job).value).toBe("[Tên] đã gửi");
+    });
 });
 
 describe("owner · someone was erased elsewhere", () => {

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 
 import { useActionPermission } from "@/components/candidate/action-permission";
 import { useRecordAsk, useRecordLeave, type RecordLeave } from "@/components/candidate/data-region";
+import { useOpenings } from "@/components/candidate/late-answer";
 import { RecordField } from "@/components/candidate/record-field";
 import { RowActions, type RecordAction } from "@/components/candidate/row-actions";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
@@ -28,6 +29,7 @@ import {
   OWNER_CONTACT_TYPES,
   ownerInputProblems,
   type OwnerInput,
+  type OwnerRefusal,
   type OwnerRow,
   type OwnersRead,
 } from "../owners";
@@ -138,12 +140,15 @@ function OwnerForm({
   draft,
   setDraft,
   errors,
+  saving,
   ids,
 }: {
   words: OwnerWords;
   draft: Draft;
   setDraft: (d: Draft) => void;
   errors: { fullName?: string; phone?: string };
+  /** Being saved: read only, so no word is typed that the answer would drop with the box. */
+  saving: boolean;
   ids: { name: string; phone: string; role: string };
 }) {
   const roles = OWNER_CONTACT_TYPES.map((t) => ({ value: t, label: roleWord(w, t) }));
@@ -159,6 +164,7 @@ function OwnerForm({
         <Input
           id={ids.name}
           value={draft.fullName}
+          readOnly={saving}
           maxLength={NAME_MAX + 20}
           autoComplete="off"
           aria-invalid={errors.fullName ? true : undefined}
@@ -175,6 +181,7 @@ function OwnerForm({
         <Input
           id={ids.phone}
           value={draft.phone}
+          readOnly={saving}
           inputMode="tel"
           autoComplete="off"
           aria-invalid={errors.phone ? true : undefined}
@@ -215,6 +222,7 @@ function OwnerEditForm({
   conflict,
   problem,
   busy,
+  saving,
   nameId,
   onKeepMine,
   onUseTheirs,
@@ -228,6 +236,8 @@ function OwnerEditForm({
   conflict: string | null;
   problem: string | null;
   busy: boolean;
+  /** This very edit is being saved: read only, as the box that adds an owner. */
+  saving: boolean;
   nameId: string;
   onKeepMine: () => void;
   onUseTheirs: () => void;
@@ -260,6 +270,7 @@ function OwnerEditForm({
         <Input
           id={nameId}
           value={edit.fullName}
+          readOnly={saving}
           maxLength={NAME_MAX + 20}
           autoComplete="off"
           aria-invalid={errors.fullName ? true : undefined}
@@ -278,6 +289,7 @@ function OwnerEditForm({
           <Input
             id={`${base}-phone-${index}`}
             value={phone}
+            readOnly={saving}
             inputMode="tel"
             autoComplete="off"
             placeholder={CONTACTS_COPY.phonePlaceholder}
@@ -340,6 +352,9 @@ const editTyped = ({ fullName, phones, opened }: Edit): boolean =>
   fullName.trim() !== opened.fullName.trim() ||
   phones.some((p, i) => p.trim() !== (opened.phones[i] ?? "").trim());
 
+/** Whether the person is typing somewhere: an answer that comes late never takes the focus out of a field. */
+const typing = () => document.activeElement?.matches("input, textarea") ?? false;
+
 /** The app's own question before typed words are dropped (decision:leave-unsaved-asks). */
 const leaveWords = (dirty: boolean, onLeave: () => void): RecordLeave => ({
   dirty,
@@ -394,13 +409,20 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     editNow.current = edit;
   });
 
+  // An answer that comes late touches only the box that sent it: each box counts its openings.
+  const draftOpenings = useOpenings();
+  const editOpenings = useOpenings();
   const closeDraft = () => {
+    draftOpenings.turn();
+    setSaving((job) => (job === "draft" ? null : job));
     setDraft(null);
     setErrors({});
     setProblem(null);
     setBarred((b) => ({ ...b, draft: false }));
   };
   const closeEdit = () => {
+    editOpenings.turn();
+    setSaving((job) => (job === "edit" ? null : job));
     setEdit(null);
     setEditErrs({ phones: {} });
     setConflict(null);
@@ -489,22 +511,38 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     permitted("updateContact", owner.inCharge ?? false);
 
   const beginEdit = async (owner: OwnerRow) => {
-    // The numbers are edited as they are: the edit reveals them first, with the contact's reveal mark (row 13a).
+    // The numbers are edited as they are: the edit reveals them first, with the contact's reveal mark (row 13a). The
+    // question before this closed both boxes; what was opened while the numbers were on the way stays.
+    editOpenings.turn();
+    const still = editOpenings.sent();
     const got = await door.contactPhones!(owner.contactId);
     if (got.kind !== "shown") {
       if (!(await wasErased(owner, got.why)))
         notifyResult({ message: C.refused(got.why, words.unit) });
       return;
     }
-    setDraft(null);
-    closeEdit();
+    if (!still()) return;
     const opened = {
       fullName: owner.fullName,
       phones: got.phones.length > 0 ? got.phones.map(showPhone) : [""],
     };
     setEdit({ owner, version: owner.contactVersion!, ...opened, opened });
-    requestAnimationFrame(() => document.getElementById(editNameId)?.focus());
+    requestAnimationFrame(() => {
+      if (!typing()) document.getElementById(editNameId)?.focus();
+    });
   };
+
+  /**
+   * A save refused after its box was left is told as a result, not as an error of the box open now. «Session ended» says
+   * that what was typed is still there, which is no longer true: the plain sentence stands in for it.
+   */
+  const tellRefused = (why: OwnerRefusal | "number-taken") =>
+    notifyResult({
+      message:
+        why === "number-taken"
+          ? C.numberTaken
+          : C.refused(why === "expired" ? "fault" : why, words.unit),
+    });
 
   const saveEdit = async () => {
     if (!edit) return;
@@ -513,17 +551,23 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setEditProblem(null);
     if (found.fullName || Object.keys(found.phones).length > 0) return;
     setSaving("edit");
+    const still = editOpenings.sent();
     const got = await door.edit!(edit.owner.contactId, edit.version, {
       fullName: edit.fullName,
       phones: edit.phones.filter((p, i) => i === 0 || p.trim() !== ""),
     });
-    setSaving(null);
+    if (still()) setSaving(null);
     if (got.kind === "saved") {
-      closeEdit();
+      if (still()) closeEdit();
       // The numbers drawn before the save may be the ones just replaced: every line is masked again (S4-r6 t1).
       setShown({});
       await load(door);
       notifyResult({ message: CONTACTS_COPY.saved(got.fullName) });
+      return;
+    }
+    if (!still()) {
+      if (got.why === "conflict") notifyResult({ message: CONTACTS_COPY.conflict.why(got.by) });
+      else if (!(await wasErased(edit.owner, got.why))) tellRefused(got.why);
       return;
     }
     if (got.why === "conflict") {
@@ -548,15 +592,16 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
     setProblem(null);
     if (Object.keys(found).length > 0) return;
     setSaving("draft");
+    const still = draftOpenings.sent();
     const got = await door.add(listingId, draft);
-    setSaving(null);
+    if (still()) setSaving(null);
     if (got.kind !== "saved") {
+      if (!still()) return tellRefused(got.why);
       setProblem(C.refused(got.why, words.unit));
       if (got.why === "forbidden") setBarred((b) => ({ ...b, draft: true }));
       return;
     }
-    setDraft(null);
-    setErrors({});
+    if (still()) closeDraft();
     await load(door);
     const name = got.owner.fullName;
     notifyResult({
@@ -565,7 +610,9 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
         : C.added(name),
       undo: () => void door.remove(listingId, got.owner.id).then(() => load(door)),
     });
-    requestAnimationFrame(() => addButton.current?.focus());
+    requestAnimationFrame(() => {
+      if (!typing()) addButton.current?.focus();
+    });
   };
 
   const head = !canAdd ? null : draft ? (
@@ -600,6 +647,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
       size="sm"
       data-action="addListingOwner"
       onClick={() => {
+        draftOpenings.turn();
         setDraft(EMPTY_DRAFT);
         requestAnimationFrame(() => document.getElementById(ids.name)?.focus());
       }}
@@ -649,7 +697,14 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
           </ul>
         )}
         {draft ? (
-          <OwnerForm words={words} draft={draft} setDraft={setDraft} errors={errors} ids={ids} />
+          <OwnerForm
+            words={words}
+            draft={draft}
+            setDraft={setDraft}
+            errors={errors}
+            saving={saving === "draft"}
+            ids={ids}
+          />
         ) : null}
         {edit ? (
           <OwnerEditForm
@@ -660,6 +715,7 @@ export function useOwnerPart({ listingId }: { listingId: string }): OwnerPart | 
             conflict={conflict ? CONTACTS_COPY.conflict.why(conflict.by) : null}
             problem={editProblem}
             busy={busy}
+            saving={saving === "edit"}
             nameId={editNameId}
             // «Giữ bản của tôi»: the next «Lưu» starts from the version saved meanwhile, as on the Contacts screen.
             onKeepMine={() => {

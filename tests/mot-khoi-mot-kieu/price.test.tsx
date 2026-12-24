@@ -277,6 +277,31 @@ describe("price · what closes the sheet by itself", () => {
     expect(writes).toHaveLength(1);
   });
 
+  it("a move answered after its dialog was left closes no dialog opened since", async () => {
+    const { api, writes, answer } = door("saved", true);
+    render(tree(api));
+    const dialog = () => slot("status-dialog");
+    const openDialog = async () => {
+      await click(slot("quick-edit-status-tap"));
+      await click(document.querySelector('[data-status-option="Closed"]'));
+      expect(dialog()).not.toBeNull();
+    };
+    const closePrice = () => dialog()!.querySelector("input")!;
+    await openDialog();
+    await click(dialog()!.querySelector('button[type="submit"]'));
+    expect(writes).toHaveLength(1);
+    await press("Escape");
+    expect(dialog()).toBeNull();
+    await openDialog();
+    await act(async () => {
+      fireEvent.change(closePrice(), { target: { value: "3,1 tỷ" } });
+    });
+    await answer("saved");
+    expect(dialog(), "typed close price lost when an earlier move was answered").not.toBeNull();
+    expect(closePrice().value).toBe("3,1 tỷ");
+    expect(writes).toHaveLength(1);
+  });
+
   it("a save that ends while the question is up writes once, and both answers still hold", async () => {
     const { api, writes, answer } = door("saved", true);
     render(tree(api));
