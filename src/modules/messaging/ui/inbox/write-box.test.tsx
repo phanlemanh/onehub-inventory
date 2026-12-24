@@ -13,6 +13,7 @@ import { WriteBox } from "./write-box";
 const NOTE = LABELS.InternalNote.pref;
 const onSend = vi.fn<(text: string) => Promise<Done>>();
 const onNote = vi.fn<(text: string) => Promise<Done>>();
+const onTyping = vi.fn();
 let touch = false;
 beforeEach(() => {
   touch = false;
@@ -35,6 +36,7 @@ const show = (blocked = false, id = "x") =>
         blocked={blocked}
         onSend={onSend}
         onNote={onNote}
+        onTyping={onTyping}
       />
     </InboxDrafts>,
   );
@@ -52,6 +54,14 @@ const press = async (name: string) => {
   await settle();
 };
 const toNote = () => fireEvent.click(screen.getByRole("tab", { name: NOTE }));
+
+it("each change of the words is told, a press is not", async () => {
+  onTyping.mockReset();
+  show();
+  write("Dạ");
+  await enter();
+  expect(onTyping).toHaveBeenCalledOnce();
+});
 
 describe("Enter", () => {
   it("sends once, also while it is held down, and empties the box", async () => {
@@ -185,6 +195,7 @@ it("a message stored after the person moved on empties the box it was written in
         blocked={false}
         onSend={onSend}
         onNote={onNote}
+        onTyping={onTyping}
       />
     </InboxDrafts>
   );

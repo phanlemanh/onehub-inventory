@@ -179,6 +179,15 @@ export async function contact(
   ).id;
 }
 
+/** The team lead changes the numbers of a contact. */
+export const phones = (w: World, id: string, some: string[]) =>
+  as(w, "TL", (c) =>
+    c.query(
+      "update contacts set phones = $2, phone_key = $3, updated_by = $4, version = version + 1 where id = $1",
+      [id, some.join(", "), some[0], w.id.TL],
+    ),
+  );
+
 /** A unit `keeper` keeps, owned by `owner`. */
 export async function unit(
   w: World,

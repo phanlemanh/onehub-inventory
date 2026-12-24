@@ -20,6 +20,7 @@ import {
   outcome,
   own,
   pass,
+  phones,
   PHONE,
   poll,
   recognise,
@@ -68,8 +69,8 @@ describe("ai doc duoc", () => {
     "conversations delete": () => ["delete from conversations", []],
     "entries select": () => ["select id from conversation_entries", []],
     "entries insert": (w, { conversation }) => [
-      `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text)
-       values ($1, $2, 'note', current_setting('app.user_id')::uuid, '[Tên]', 'ghi chú')`,
+      `insert into conversation_entries (company_id, conversation_id, kind, author_user_id, author_name, text, request_id)
+       values ($1, $2, 'note', current_setting('app.user_id')::uuid, '[Tên]', 'ghi chú', gen_random_uuid())`,
       [w.A, conversation],
     ],
     "entries update": () => ["update conversation_entries set text = 'khác'", []],
@@ -160,10 +161,13 @@ describe("ai doc duoc", () => {
     await bring(w, await message(w, "u-la", "Chào sàn"));
     expect((await conversationOf(w, "u-la")).contact_id).toBeNull();
     expect(await seen(w, "LA"), "LA reads a stranger").toEqual(["in"]);
-    await w.db.owner.query(
-      "update listings set removed_at = now(), removed_by = $2 where id = $1",
-      [listing, w.id.TL],
+    const removed = await as(w, "TL", (c) =>
+      c.query(
+        "select code from app.remove_listing($1, (select version from listings where id = $1))",
+        [listing],
+      ),
     );
+    expect(removed.rows).toEqual([{ code: "ok" }]);
     expect(await seen(w, "LA")).toEqual([]);
   });
 
@@ -200,7 +204,12 @@ describe("tin di va ghi chu", () => {
         ),
       );
     const me = `'${w.id.LA}', '[Tên]'`;
-    expect(await insert("kind, author_user_id, author_name", `'note', ${me}`)).toBe(1);
+    expect(
+      await insert(
+        "kind, author_user_id, author_name, request_id",
+        `'note', ${me}, gen_random_uuid()`,
+      ),
+    ).toBe(1);
     expect(await insert("kind, author_user_id, author_name", `'out', ${me}`)).toBe("42501");
     expect(
       await insert("kind, author_user_id, author_name, delivery", `'out', ${me}, 'sending'`),
@@ -282,13 +291,6 @@ describe("theo lien he", () => {
     )) as { rows: { code: string }[] };
     expect(done.rows).toEqual([{ code: "ok" }]);
   };
-  const phones = (w: World, id: string, some: string[]) =>
-    as(w, "TL", (c) =>
-      c.query(
-        "update contacts set phones = $2, phone_key = $3, updated_by = $4, version = version + 1 where id = $1",
-        [id, some.join(", "), some[0], w.id.TL],
-      ),
-    );
   /** Every row of the three tables that says something of this person. */
   const left = async (w: World, user: string, phone: string) =>
     (
@@ -425,6 +427,8 @@ describe("vai cua dich vu", () => {
       "app.company_admin_names()",
       "app.contact_phones(uuid)",
       "app.current_company_id()",
+      // Of migration 064: it touches the codes of the service's own table.
+      "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
       "app.messaging_still_allowed(uuid,uuid,uuid,text)",
       "identity.session_user_id()",

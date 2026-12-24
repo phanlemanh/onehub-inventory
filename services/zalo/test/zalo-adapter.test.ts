@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIMITS } from "../../../src/modules/messaging/service-protocol.ts";
 import {
@@ -374,6 +374,50 @@ describe("messages", () => {
     const { got } = await listening();
     listener.emit("message", message({ ts: "marker" }));
     expect(Math.abs(got[0]!.at.getTime() - Date.now())).toBeLessThan(5_000);
+  });
+});
+
+describe("a call Zalo never answers", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const stalled = () =>
+    vi.fn(
+      (_: unknown, init?: RequestInit) =>
+        new Promise<Response>((_done, fail) =>
+          init?.signal?.addEventListener("abort", () => fail(init.signal!.reason)),
+        ),
+    );
+  const ask = () =>
+    (lib.options[0]!.polyfill as typeof fetch)("https://zalo.example.test/send", {
+      method: "POST",
+    });
+
+  it("is stopped when the task gives it up, so that it cannot arrive later", async () => {
+    vi.stubGlobal("fetch", stalled());
+    const given = new AbortController();
+    const limit = vi.spyOn(AbortSignal, "timeout").mockReturnValue(given.signal);
+    await opened();
+    const call = ask();
+    given.abort(new Error("given up"));
+    await expect(call).rejects.toThrow("given up");
+    expect(limit).toHaveBeenCalledExactlyOnceWith(LIMITS.zaloCallMs);
+  });
+
+  it("is not timed while a person still scans the code", async () => {
+    const fetched = stalled();
+    vi.stubGlobal("fetch", fetched);
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    lib.loginQR.mockImplementation(async () => void ask());
+    void createZaloAdapter()
+      .requestCode(
+        { onCode: vi.fn(), onScanned: vi.fn(), onExpired: vi.fn(), onDeclined: vi.fn() },
+        never,
+      )
+      .catch(() => undefined);
+    expect(fetched).toHaveBeenCalledOnce();
+    expect(limit).not.toHaveBeenCalled();
   });
 });
 

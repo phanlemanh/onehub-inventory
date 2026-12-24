@@ -31,6 +31,7 @@ export function WriteBox({
   blocked,
   onSend,
   onNote,
+  onTyping,
 }: {
   conversationId: string;
   /** Who reads the message. */
@@ -39,6 +40,8 @@ export function WriteBox({
   blocked: boolean;
   onSend: (text: string) => Promise<Done>;
   onNote: (text: string) => Promise<Done>;
+  /** The words in the box are no longer the ones of the last press. */
+  onTyping: () => void;
 }) {
   const [pane, setPane] = useState<Pane>("reply");
   const [draft, setDraft] = useDraft(conversationId, pane);
@@ -103,6 +106,7 @@ export function WriteBox({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              onTyping();
               setProblem(null);
             }}
             onKeyDown={onKeyDown}

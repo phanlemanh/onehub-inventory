@@ -8,11 +8,13 @@
 //   «cung luc» — the same moments on two connections.
 import { randomUUID } from "node:crypto";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 import { markConversation } from "@/modules/messaging/conversation-store";
 
-import { dropWorld, type World } from "./bang-quyen-world";
+import { dropWorld, world, type World } from "./bang-quyen-world";
 import {
   accountOf,
   as,
@@ -124,6 +126,14 @@ describe("nhieu nhat mot lan", () => {
       }
     },
   );
+
+  it("on the very first connection, before the service names the account, a lookup ends as offline", async () => {
+    const w = await world("hop_thu_lan_dau");
+    worlds.push(w);
+    await connect(w, HASH, "A", { confirm: false });
+    const { taskId } = await lookUp(w, "LA", PHONE);
+    expect(await task(w, taskId)).toMatchObject({ state: "not-done", why: "offline" });
+  });
 
   it.each([
     ["offline", [61]],
@@ -589,6 +599,17 @@ describe("ngay va han", () => {
     expect(await rows(w, "select text from conversation_entries")).toEqual([
       { text: "Căn này còn không?" },
     ]);
+  });
+
+  it("what a stranger wrote more than 30 days ago does not come back with a catch-up", async () => {
+    const w = await make("khong_ve_lai");
+    await talk(w);
+    const old = await message(w, "u-la", "tin cũ", { agoMs: 31 * 86_400_000 });
+    await pass(w, 40 * 86_400);
+    expect((await bring(w, old)).received).toEqual([old.messageRef]);
+    expect(await rows(w, "select 1 from conversations where zalo_user = 'u-la'")).toEqual([]);
+    await bring(w, await message(w, "u1", "tin cũ", { agoMs: 31 * 86_400_000 }));
+    expect(await rows(w, "select 1 from conversation_entries")).toHaveLength(2);
   });
 
   it("nothing a service without the channel or a person of another company does touches a row", async () => {

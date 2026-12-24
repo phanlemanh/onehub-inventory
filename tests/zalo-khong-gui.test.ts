@@ -24,6 +24,8 @@ const LANGUAGE = [
   ...["now", "then", "race", "cause", "code", "zalo", "seen", "name", "test", "find", "some"],
   ...["get", "set", "replace", "replaceAll", "slice", "splice", "length", "forEach", "push"],
   ...["entries", "canParse", "protocol", "hostname", "href", "endsWith"],
+  // A call that stalled is stopped, so that it cannot arrive after the person was told it may not have.
+  ...["signal", "timeout", "any", "inUse", "zaloCallMs"],
 ];
 /** What the adapter reads from what Zalo gave, and the limit of a text. */
 const READS = [

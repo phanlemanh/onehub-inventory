@@ -158,6 +158,14 @@ describe("«Tìm trên …»", () => {
     expect(text()).toContain("sẽ tìm bằng số thứ 1.");
     expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("van");
   });
+  it("a number of someone linked to another contact leaves the turn to the next number", async () => {
+    find.mockResolvedValue("attached");
+    show(phones(2));
+    search("van");
+    await press(INBOX_COPY.find);
+    await press(INBOX_COPY.find);
+    expect(find.mock.calls.map(([, phone]) => phone)).toEqual([0, 1]);
+  });
   it("a lookup that failed stays on its number", async () => {
     find.mockResolvedValue("waited");
     show(phones(3));

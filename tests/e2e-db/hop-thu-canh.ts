@@ -625,8 +625,14 @@ export const SCENES = {
           if (keyCode) Object.defineProperty(event, "keyCode", { value: keyCode });
           el.dispatchEvent(event);
         }, more);
+      // Counted in the browser: a slow first call must not hide behind a table that is still empty.
+      let posts = 0;
+      page.on("request", (r) => {
+        if (r.method() === "POST" && r.url().endsWith("/messages")) posts += 1;
+      });
       const none = async (why: string) => {
         await page.waitForTimeout(300);
+        expect(posts, why).toBe(0);
         expect(await deliveries(w, a), why).toEqual([]);
       };
       await box(page).fill("đang gõ");

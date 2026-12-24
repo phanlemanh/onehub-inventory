@@ -39,7 +39,7 @@ Quyết định [0096](0096-loi-luat-zalo-cua-san.md) để ngỏ hai điểm ch
   (`app.messaging_contact_for_phone`, trả mã của đúng một người là hay từng là chủ nhà, hoặc không gì) và «người bấm còn được làm việc
   này với chủ nhà này không» (`app.messaging_still_allowed`, trả có hay không). Không câu nào trả tên hay số.
 - **Vai ấy được gọi** `app.current_company_id`, `identity.session_user_id`, `app.contact_phones`, `app.messaging_contact_for_phone`,
-  `app.messaging_still_allowed` và `app.company_admin_names`, ngoài ra không hàm nào. `app.contact_phones` chỉ trả lời trong phiên của
+  `app.messaging_still_allowed` và `app.company_admin_names`, cạnh `app.messaging_clean_codes` đã có từ 0093, ngoài ra không hàm nào. `app.contact_phones` chỉ trả lời trong phiên của
   một người, mà hai hàm của dịch vụ từ chối phiên ấy, nên dịch vụ không đọc được số nào qua đó.
 - **Sàn lấy từ dòng của kênh hay của việc,** không từ lời dịch vụ, như ở 0093.
 - **Mỗi việc làm nhiều nhất một lần.** Sản phẩm mời, dịch vụ nhận, sản phẩm cho làm trong 20 giây. Hết hạn mà không có kết quả thì là

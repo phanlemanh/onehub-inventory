@@ -37,6 +37,8 @@ import { WriteBox } from "./write-box";
 
 export type TalkActions = {
   send: (text: string) => Promise<Done>;
+  resend: (entryId: string, text: string) => Promise<Done>;
+  typing: () => void;
   saveNote: (text: string) => Promise<Done>;
   finish: () => Promise<Done>;
   reopen: () => Promise<Done>;
@@ -175,7 +177,7 @@ function Said({
   onResent: (id: string) => void;
 }) {
   const resend = async (entry: EntryView, text: string) => {
-    const end = await actions.send(text);
+    const end = await actions.resend(entry.id, text);
     if (end.ok) onResent(entry.id);
     else notifyResult({ message: INBOX_COPY.notResent });
   };
@@ -307,6 +309,7 @@ function Foot({
         blocked={view.block !== null}
         onSend={thenShow(actions.send)}
         onNote={thenShow(actions.saveNote)}
+        onTyping={actions.typing}
       />
     </div>
   );

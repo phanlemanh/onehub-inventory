@@ -197,11 +197,11 @@ class InboxFeed {
     if (key === this.key) this.show({ conversation: view });
   }
 
-  private async write(door: "messages" | "notes", text: string): Promise<Done> {
+  private async write(door: "messages" | "notes", text: string, instead = ""): Promise<Done> {
     const { key } = this;
     const talk = this.shown.conversation;
     if (!talk) return { ok: false, why: "not-found" };
-    const fate = JSON.stringify([talk.id, door, text]);
+    const fate = JSON.stringify([talk.id, door, instead, text]);
     const requestId = this.unsettled.get(fate) ?? crypto.randomUUID();
     this.unsettled.set(fate, requestId);
     const path = `/conversations/${talk.id}/${door}`;
@@ -229,6 +229,14 @@ class InboxFeed {
     return { ok: true };
   }
   send = (text: string) => this.write("messages", text);
+  /** A new message with the words of `entryId`; only a press for that same entry can repeat it. */
+  resend = (entryId: string, text: string) => this.write("messages", text, entryId);
+  /** The person wrote on: what is in the box from now on is another message, even with the same words. */
+  typing = () => {
+    const box = JSON.stringify([this.shown.conversation?.id]).slice(0, -1);
+    for (const fate of this.unsettled.keys())
+      if (fate.startsWith(box) && JSON.parse(fate)[2] === "") this.unsettled.delete(fate);
+  };
   saveNote = (text: string) => this.write("notes", text);
 
   private async mark(status: "open" | "done"): Promise<Done> {
@@ -291,6 +299,8 @@ export function useInbox(contactId: string | null, conversationId: string | null
     refresh: feed.refresh,
     older: feed.older,
     send: feed.send,
+    resend: feed.resend,
+    typing: feed.typing,
     saveNote: feed.saveNote,
     finish: feed.finish,
     reopen: feed.reopen,

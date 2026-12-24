@@ -27,6 +27,7 @@ import {
   one,
   own,
   pass,
+  phones,
   PHONE,
   poll,
   recognise,
@@ -141,7 +142,15 @@ describe("doc hop thu", () => {
     for (const answer of answers)
       expect(answer).toEqual({ status: 404, body: { error: "not-found" } });
     expect((await x.list()).conversations).toEqual([]);
-    expect((await doors(w, "Y", "B").open(owner)).status).toBe(404);
+    // A list agent of another company, who may read conversations there.
+    await w.db.owner.query(
+      "update company_members set roles = '{ListAgent}' where company_id = $1",
+      [w.B],
+    );
+    expect(await doors(w, "Y", "B").open(owner)).toEqual({
+      status: 404,
+      body: { error: "not-found" },
+    });
   });
 
   it("gives fifty entries, the oldest first, and the ones before them when asked", async () => {
@@ -329,10 +338,7 @@ describe("tim chu nha", () => {
   it("after a corrected number, a new lookup opens sending again", async () => {
     const w = await make("doi_so");
     const { owner, conversation } = await talk(w);
-    await w.db.owner.query(
-      "update contacts set phones = '0900000009', phone_key = '0900000009' where id = $1",
-      [owner],
-    );
+    await phones(w, owner, ["0900000009"]);
     const la = doors(w, "LA");
     expect((await la.open(owner)).body.block).toBe("number-changed");
     expect((await la.send(conversation, "a")).body.why).toBe("number-changed");
@@ -340,6 +346,19 @@ describe("tim chu nha", () => {
     await carryOut(w, taskId, { ...FOUND, user: "u1" });
     expect((await la.open(owner)).body.block).toBeNull();
     expect((await la.send(conversation, "a")).status).toBe(200);
+  });
+
+  it("a corrected number that is someone else on Zalo: found, and the screen stops asking for a lookup", async () => {
+    const w = await make("doi_nguoi");
+    const { owner, conversation } = await talk(w);
+    await phones(w, owner, ["0900000009"]);
+    const la = doors(w, "LA");
+    await carryOut(w, (await la.find(owner)).body.taskId, { ...FOUND, user: "u-moi" });
+    expect((await la.open(owner)).body).toMatchObject({ id: conversation, block: "never-wrote" });
+    expect((await la.send(conversation, "a")).body.why).toBe("number-changed");
+    // Their first message opens the new conversation.
+    await bring(w, await message(w, "u-moi", "Chào em"));
+    expect((await la.open(owner)).body).toMatchObject({ block: null });
   });
 
   it("after the brokerage changed its number, the old conversation is closed and a lookup starts a new one", async () => {

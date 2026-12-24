@@ -662,7 +662,7 @@ async function channelDoor(w: World, who: Person, door: string): Promise<Seen> {
 }
 
 // Row ZL-2: the owner each person of A keeps a unit of has written once, and one lookup of their number has ended: placed by
-// that list agent, or by LA for the owners of people who place none. Loaded once per world by the owner of the tables.
+// that list agent, or, for the owners of people who place none, by Y, who is nobody in A. Loaded once per world by the owner of the tables.
 interface InboxRows {
   contact: Record<string, string>;
   conversation: Record<string, string>;
@@ -700,7 +700,7 @@ function inboxFixture(w: World): Promise<InboxRows> {
                                         phone, zalo_user, state, ended_at, found, relation, run, granted_at)
            select $1, $2, 'x', 'find-user', $3, gen_random_uuid(), c.id, c.phones, $4, 'done', now(), true, 'none',
                   gen_random_uuid(), now() from contacts c where c.id = $5 returning id`,
-          [w.A, channel, who === "X" ? w.id.X : w.id.LA, `u-${who}`, id],
+          [w.A, channel, who === "LA" || who === "X" ? w.id[who] : w.id.Y, `u-${who}`, id],
         );
       }
       return rows;

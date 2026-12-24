@@ -258,9 +258,12 @@ function untilGivenUp<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return result.promise;
 }
 
-/** One login, one library object: its `status` is that of the last answer Zalo gave to it. */
-function library(): { zalo: Zalo; seen: { status: number } } {
-  const seen = { status: 0 };
+/**
+ * One login, one library object: its `status` is that of the last answer Zalo gave to it. Once `inUse`, a call is stopped when
+ * the task that made it is given up: a send that stalled must not arrive after the person was told it may not have.
+ */
+function library(): { zalo: Zalo; seen: { status: number; inUse: boolean } } {
+  const seen = { status: 0, inUse: false };
   const zalo = new Zalo({
     logging: false,
     checkUpdate: false,
@@ -268,7 +271,9 @@ function library(): { zalo: Zalo; seen: { status: number } } {
     // The library keeps no status in its errors, and a refusal must be told apart from a fault.
     polyfill: async (input, init) => {
       seen.status = 0; // a call that gets no answer is not refused by the one before it
-      const response = await fetch(input, init);
+      const signals = seen.inUse ? [AbortSignal.timeout(LIMITS.zaloCallMs)] : [];
+      if (init?.signal) signals.push(init.signal);
+      const response = await fetch(input, { ...init, signal: AbortSignal.any(signals) });
       seen.status = response.status;
       return response;
     },
@@ -293,6 +298,7 @@ export function createZaloAdapter(): ZaloAdapter {
           throw new SessionRefused("Zalo refused the key");
         throw withStatus(error, seen.status);
       }
+      seen.inUse = true;
       return listen(session, signal);
     },
 
@@ -333,6 +339,7 @@ export function createZaloAdapter(): ZaloAdapter {
         throw withStatus(error, seen.status);
       }
       if (!key) throw new Error("no key after the login");
+      seen.inUse = true;
       return { key, name, open: () => listen(session, signal) };
     },
   };

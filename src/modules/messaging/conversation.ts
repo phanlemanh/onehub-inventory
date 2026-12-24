@@ -93,6 +93,6 @@ export function sendBlock(of: {
 }): SendBlock {
   if (of.channel !== "connected") return of.channel;
   if (!of.sameAccount) return of.foundOnAccount ? "never-wrote" : "old-account";
-  if (of.numberChanged) return "number-changed";
+  if (of.numberChanged) return of.foundOnAccount ? "never-wrote" : "number-changed";
   return of.wrote ? null : "never-wrote";
 }

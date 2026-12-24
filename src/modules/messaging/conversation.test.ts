@@ -33,7 +33,9 @@ describe("sendBlock", () => {
     [{ channel: "lost" }, "lost"],
     [{ channel: "expired" }, "expired"],
     [{ channel: "not-connected" }, "not-connected"],
-    [{ numberChanged: true }, "number-changed"],
+    [{ numberChanged: true, foundOnAccount: false }, "number-changed"],
+    // The new number is someone else on the chat app, found in a conversation of its own that has no message yet.
+    [{ numberChanged: true, foundOnAccount: true }, "never-wrote"],
     [{ sameAccount: false, foundOnAccount: false }, "old-account"],
     // Found again with the new number of the brokerage: looking them up once more would find nothing new.
     [{ sameAccount: false, foundOnAccount: true }, "never-wrote"],

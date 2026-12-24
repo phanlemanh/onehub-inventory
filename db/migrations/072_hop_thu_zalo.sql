@@ -140,7 +140,8 @@ insert into app.permissions (action, role, scope) values
   ('findOwnerOnZalo', 'ListAgent', 'own');
 
 -- 6. Các liên hệ đang là chủ nhà của ít nhất một căn người của phiên giữ. Chạy bằng quyền người gọi: luật của căn và của chủ
---    nhà vẫn áp, nên căn đã xoá hay của sàn khác không tính.
+--    nhà vẫn áp, nên căn đã xoá hay của sàn khác không tính. Vai API không vào được schema identity, nên đọc người của phiên như
+--    mọi luật theo dòng khác.
 create function app.my_owner_contacts() returns setof uuid
   language sql stable
   set search_path = pg_catalog, pg_temp
@@ -149,7 +150,7 @@ as $$
     from public.listings l
     join public.listing_owners o on o.listing_id = l.id and o.company_id = l.company_id and o.removed_at is null
    where l.company_id = app.current_company_id()
-     and l.list_agent_user_id = identity.session_user_id();
+     and l.list_agent_user_id::text = current_setting('app.user_id', true);
 $$;
 
 -- 7. Luật theo dòng. Mỗi luật thu hẹp hỏi quyền một lần cho cả câu.
@@ -276,8 +277,8 @@ $f$;
 create function app.messaging_ready(p_channel public.messaging_channels) returns boolean language sql stable
   set search_path = pg_catalog, pg_temp
 as $f$
-  select p_channel.state = 'connected' and p_channel.account_generation = p_channel.generation
-     and coalesce(p_channel.service_seen_at, p_channel.state_at) > now() - interval '90 seconds';
+  select coalesce(p_channel.state = 'connected' and p_channel.account_generation = p_channel.generation
+                  and coalesce(p_channel.service_seen_at, p_channel.state_at) > now() - interval '90 seconds', false);
 $f$;
 
 --    Tin của người chưa nhận ra, trên tài khoản đang nối, còn giữ tới lúc nào.
@@ -435,6 +436,10 @@ begin
   end if;
   select v.id, v.contact_id into v_id, v_contact from public.conversations v
    where v.channel_id = v_channel.id and v.account = v_channel.account and v.zalo_user = v_from for update;
+  -- Tin của người chưa nhận ra chỉ giữ 30 ngày: lần nối lại sau không đưa tin đã hết hạn về lần nữa.
+  if v_contact is null and v_wrote <= now() - interval '30 days' then
+    return true;
+  end if;
   if v_id is null then
     if v_body = 'unreadable' or v_wrote < v_channel.erased_at then
       return true;

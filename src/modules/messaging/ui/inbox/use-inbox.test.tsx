@@ -314,6 +314,30 @@ describe("sending", () => {
     },
   );
 
+  it("the box changed since: the same words are a new message", async () => {
+    answers[`POST ${SEND}`] = "broken";
+    const screen = await open("a");
+    const first = screen.now.send("Dạ");
+    await pass(5_000);
+    expect(await first).toEqual({ ok: false, why: "offline" });
+    const before = new Set(ids());
+    answers[`POST ${SEND}`] = OUT;
+    act(() => screen.now.typing());
+    await act(async () => void (await screen.now.send("Dạ")));
+    expect(before.has(ids().at(-1))).toBe(false);
+  });
+
+  it("«Gửi lại» never takes the id of the message it stands for, and keeps its own while nobody knows", async () => {
+    answers[`POST ${SEND}`] = 500;
+    const screen = await open("a");
+    await act(async () => void (await screen.now.send("Dạ")));
+    await act(async () => void (await screen.now.resend("e7", "Dạ")));
+    await act(async () => void (await screen.now.resend("e7", "Dạ")));
+    const [sent, again, retried] = ids();
+    expect(again).not.toBe(sent);
+    expect(retried).toBe(again);
+  });
+
   it("a refusal says why and is not repeated", async () => {
     answers[`POST ${SEND}`] = { status: 409, why: "number-changed" };
     const screen = await open("a");

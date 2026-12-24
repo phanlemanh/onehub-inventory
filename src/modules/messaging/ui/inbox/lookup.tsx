@@ -24,8 +24,9 @@ export function useLookups(find: (contactId: string, phone: number) => Promise<L
     const put = (search: Search) => setSearches((all) => ({ ...all, [contactId]: search }));
     put({ phone, busy: true });
     const end = await find(contactId, phone);
-    // Nobody behind this number: the next press tries the next one.
-    put({ phone: end === "not-found" ? (phone + 1) % phones : phone, busy: false, end });
+    // This number leads nowhere: the next press tries the next one.
+    const next = end === "not-found" || end === "attached";
+    put({ phone: next ? (phone + 1) % phones : phone, busy: false, end });
   };
   return { of, lookUp };
 }
