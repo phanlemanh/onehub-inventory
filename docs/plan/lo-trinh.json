@@ -2668,6 +2668,7 @@
         "src/modules/contacts/create.ts",
         "src/modules/contacts/owners-http.ts",
         "src/modules/contacts/server.ts",
+        "src/modules/contacts/ui/contacts-copy.ts",
         "src/modules/identity/permission-table.test.ts",
         "src/modules/identity/permissions.test.ts",
         "src/modules/identity/permitted-action.test.tsx",
@@ -2676,13 +2677,13 @@
         "tests/db/bang-quyen-api.db.test.ts",
         "tests/db/bang-quyen.db.test.ts",
         "tests/db/dang-nhap.db.test.ts",
-        "tests/db/giao-noi-ham.sql",
         "tests/db/hop-thu-world.ts",
         "tests/db/hop-thu.db.test.ts",
         "tests/db/xoa-du-lieu-khong-sot.db.test.ts",
         "tests/db/zalo-cua-san.db.test.ts",
         "tests/e2e-db/giao-san.ts",
         "tests/e2e/giao.spec.ts",
+        "tests/giao-luat-khoa.test.ts",
         "tests/ham-thay-khong-mat-dong.test.ts",
         "tests/mot-khoi-mot-kieu/declared.ts",
         "tests/vai-man-so-man.test.ts",
@@ -2731,6 +2732,7 @@
       "hang": "T3",
       "dung_tren": [
         "ZL-2",
+        "ZL-3",
         "ZL-4",
         "14"
       ],
@@ -2789,7 +2791,7 @@
         "wiki/decisions/0104-nhan-tu-hom-nay.md",
         "wiki/entities/conversation.md"
       ],
-      "ghi_chu": "Phần chỉ cần ZL-2 có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; hàng chỉ gộp sau ZL-4. Làm sau ZL-3 là đề nghị của hai giám sát, chủ kho đổi được"
+      "ghi_chu": "Theo kế hoạch chủ kho duyệt ngày 24/12/2026: phần luật có thể viết mã trước khi ZL-4 vào main, nếu giám sát cho; phần cơ sở dữ liệu và màn bắt đầu khi ZL-3 đã vào main, và hàng gộp sau ZL-3"
     },
     {
       "ma": "ZL-6",
