@@ -170,8 +170,8 @@ case "${1:-}" in
     echo "chi-ban-thu: another project refused before connecting"
     ;;
 
-  # AC-10: fifteen feature sections, each with role, screen, what to try and what to expect; the three waiting parts name
-  # their pull request; the sign-in section is the owner's choice.
+  # AC-10: fifteen feature sections, each with role, screen, what to try and what to expect; no part waits for a pull
+  # request any more; the sign-in section is the owner's choice.
   huong-dan)
     report="$(awk '
       /^### [0-9]+\. /{ if (s != "") print s "\t" v "\t" m "\t" t "\t" k; s = $0; v = m = t = k = 0; next }
@@ -182,20 +182,34 @@ case "${1:-}" in
     missing="$(printf '%s\n' "$report" | awk -F'\t' '$2 < 1 || $3 < 1 || $4 < 1 || $5 < 1 { print $1 }')"
     [ -z "$missing" ] || do_ "huong-dan: a section lacks role, screen, try or expect: $missing"
     sec() { awk -v h="$1" 'index($0, h) == 1 { on = 1; print; next } /^##/ { on = 0 } on' "$GUIDE"; }
-    # 14b (#306) and 18a (#315) are on main; only 18b (#316) still waits. The whole page is read, not two sections
-    # (round 4: a stale «Khi 18a gộp» sat in the sign-in part): every line that waits on a merge must name 18b or #316.
-    waiting="$(grep -nE '[Cc]hờ PR #[0-9]+|([Kk]hi|[Cc]hưa|[Ss]ẽ|[Đđ]ợi|[Cc]hờ)[^.]*gộp' "$GUIDE" | grep -vE '#316|18b' || true)"
+    # 14b (#306), 18a (#315) and 18b (#316) are all on main, so no line may wait on a merge (sua-sau-ky.md, 2026-12-24).
+    # The whole page is read, not three sections (round 4: a stale «Khi 18a gộp» sat in the sign-in part).
+    waiting="$(grep -nE '[Cc]hờ PR #[0-9]+|([Kk]hi|[Cc]hưa|[Ss]ẽ|[Đđ]ợi|[Cc]hờ)[^.]*gộp' "$GUIDE" || true)"
     [ -z "$waiting" ] || do_ "huong-dan: the guide still waits for a merged row: $waiting"
     sec '### 7. ' | grep -q '«So giá»' || do_ "huong-dan: 14b does not name the So giá tab"
     sec '### 13. ' | grep -q 'Trưởng nhóm bàn giao' || do_ "huong-dan: 18a does not give the handover to the team lead"
     sec '### 13. ' | grep -q 'mở khoá «\[Tên\] Đầu chủ thử»' || do_ "huong-dan: 18a does not unlock before a load again"
-    sec '### 14. ' | grep -q 'chờ PR #316' || do_ "huong-dan: 18b does not name #316"
+    # 18b on its real screens, in the product's own words: the labels are read from the ontology, not copied here.
+    word() {
+      awk -v k="  $1:" '$0 == k { on = 1; next } on && /^  [^ ]/ { exit } on && sub(/^    pref: /, "") { print; exit }' ontology/labels.yaml
+    }
+    for c in TeamLead RemoveListing EraseContactPersonalData; do
+      [ -n "$(word "$c")" ] || do_ "huong-dan: the ontology has no label for $c"
+    done
+    s14="$(sec '### 14. ')"
+    printf '%s\n' "$s14" | grep -qF -- "- **Vai:** $(word TeamLead)." || do_ "huong-dan: 18b does not give the work to the team lead"
+    # The last step of every line under «Màn», whole: a label cut short or a third way in is as wrong as a missing one.
+    ways="$(printf '%s\n' "$s14" | awk '/^- \*\*/ { on = /^- \*\*Màn/ } on && /^  - / { sub(/.* › /, ""); sub(/[;.]$/, ""); print }')"
+    want="$(word RemoveListing; word EraseContactPersonalData)"
+    [ "$ways" = "$want" ] || do_ "huong-dan: 18b opens [$(echo $ways)], the product has [$(echo $want)]"
+    printf '%s\n' "$s14" | grep -q 'không lấy lại được' || do_ "huong-dan: 18b does not say the removal is final"
+    printf '%s\n' "$s14" | grep -q 'Đừng xoá căn mẫu' || do_ "huong-dan: 18b does not say to leave the sample units alone"
     login="$(sec '## Đăng nhập từng vai')"
     printf '%s' "$login" | grep -q 'Quản trị sàn' || do_ "huong-dan: the sign-in section has no company admin"
     printf '%s' "$login" | grep -q 'Thành viên' || do_ "huong-dan: the sign-in section does not invite through Thành viên"
     printf '%s' "$login" | grep -q 'ten+dau-chu@' || do_ "huong-dan: the sign-in section has no + address"
     if grep -qi 'LOGIN_CODE_OUTBOX\|chọn vai\|mã cố định' "$GUIDE"; then do_ "huong-dan: a sign-in bypass is described"; fi
-    echo "huong-dan: fifteen sections whole, 14b and 18a on their real screens, 18b waits for #316, sign-in as chosen"
+    echo "huong-dan: fifteen sections whole, 14b, 18a and 18b on their real screens, nothing waits for a merge, sign-in as chosen"
     ;;
 
   # AC-11: every link code of the trial company is random, never worked out from an id (rule code-is-random), and the

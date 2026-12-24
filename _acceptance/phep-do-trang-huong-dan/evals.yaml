@@ -1,0 +1,38 @@
+schema_version: 1
+feature_slug: phep-do-trang-huong-dan
+evals:
+  - id: E1
+    criterion: AC-1
+    executor: script
+    cmd: node _acceptance/phep-do-trang-huong-dan/rang/do.mjs chieu-do
+    paths: ["docs/van-hanh/du-lieu-thu.md", "ontology/labels.yaml", "_acceptance/du-lieu-thu/rang/chay.sh", "_acceptance/phep-do-trang-huong-dan/rang/**"]
+    expected: "exit 0; mười hai dòng «đỏ đúng · …», mỗi dòng kèm lời nêu lỗi của phép đo, rồi 'E1: trang hôm nay đạt, 12 trang sai đều bị gọi tên'. Trang sai nào mà phép đo vẫn xanh, hay đỏ vì lời khác, thì exit 1; không dựng được trang sai thì exit 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E2
+    criterion: AC-2
+    executor: script
+    cmd: node _acceptance/phep-do-trang-huong-dan/rang/do.mjs vung
+    paths: ["_acceptance/du-lieu-thu/rang/chay.sh", "_acceptance/du-lieu-thu/evals.yaml", "_acceptance/phep-do-trang-huong-dan/rang/**"]
+    expected: "exit 0; 'E2: 9 thay đổi sai đều bị gọi tên' rồi 'E2: chỉ phép đo của mục 14 và lời mô tả của nó đổi, không dòng đo nào khác bị bỏ'. Thay đổi sai nào lọt, hay nhánh đổi thêm tệp hoặc dòng đo khác, thì exit 1 và nêu tên. Sau khi gộp, dòng cuối là 'E2: hàng đã vào nhánh chính …, các dòng đo của mục 14 còn đủ'"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E3
+    criterion: AC-3
+    executor: script
+    cmd: node _acceptance/phep-do-trang-huong-dan/rang/do.mjs ghim
+    paths: ["_acceptance/du-lieu-thu/**", "_acceptance/phep-do-trang-huong-dan/rang/**"]
+    expected: "exit 0; 'E3: 6 lần ghim sai đều bị gọi tên' rồi 'E3: hồ sơ du-lieu-thu ghim lại trên đúng phép đo mới, mọi phép đo máy đạt'. Commit mà dòng ghim cuối trỏ tới phải mang đúng tệp đo và tệp tiêu chí của hôm nay, E11 thoát 0 và không phép nào khác 0; thiếu một điều thì exit 1; không đọc được commit ấy thì exit 2"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+  - id: E4
+    criterion: AC-4
+    executor: judgment
+    inputs: ["docs/van-hanh/du-lieu-thu.md", "ontology/labels.yaml", "_acceptance/du-lieu-thu/design.md", "_acceptance/du-lieu-thu/contract.md", "_acceptance/du-lieu-thu/sua-sau-ky.md"]
+    question: >-
+      Trang docs/van-hanh/du-lieu-thu.md có dùng đúng nhãn của ontology/labels.yaml cho vai (Đầu chủ, Đầu khách, Trưởng nhóm,
+      Quản trị sàn), trạng thái hàng và kết quả cuộc gọi không; điều «Kỳ vọng» của từng mục có khớp bảng «Dữ liệu ra» của
+      design.md và các số người mới được mời đọc được ở AC-5 của contract.md không; và trang có chứa tên, số điện thoại hay
+      e-mail trông như của người thật không (chỉ `[Tên]`, `0900 000 0xx`, `@example.test` và địa chỉ dạng `ten+…@…` là được)?
+      Vế «mục 18b ghi rõ PR nó chờ (#316)» của AC-10 đã hết hiệu lực, xem sua-sau-ky.md; không tính nó là chỗ lệch.
+      Trả PASS khi cả ba vế đạt, nêu từng chỗ lệch kèm câu trích.
+    expected: "Cả ba vế đạt; mọi chỗ lệch được trích nguyên văn kèm mục của trang."
+    paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/design.md"]
+    evidence_required: [run_id, verdict, reasoning]

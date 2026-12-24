@@ -1,0 +1,17 @@
+{
+  "feature_plain": "Sửa một phép đo cũ của hồ sơ dữ liệu thử đã ký, để nó thôi đòi một câu đã lỗi thời. Người dùng sản phẩm không thấy gì khác.",
+  "will_do": [
+    {"id": "AC-1", "p": "Sẽ đòi mục xoá dữ liệu nói đúng vai, đúng hai nút, hậu quả và lời dặn; mười hai trang cố ý viết sai đều phải bị bắt."},
+    {"id": "AC-2", "p": "Sẽ chỉ đổi phép đo của mục ấy; mọi phép đo khác của hồ sơ đã ký giữ nguyên."},
+    {"id": "AC-3", "p": "Sẽ chạy lại trọn hồ sơ dữ liệu thử trên phép đo mới và ghim kết quả."},
+    {"id": "AC-4", "p": "Sẽ nhờ hội đồng đọc lại cả trang hướng dẫn, vì trang đã viết lại sau ngày ký."}
+  ],
+  "wont_do": [
+    {"id": "OOS-1", "p": "Không sửa trang hướng dẫn; thấy chỗ sai thì báo."},
+    {"id": "OOS-2", "p": "Không sửa lệnh nạp dữ liệu thử; việc ấy đã ở danh sách chờ."},
+    {"id": "OOS-3", "p": "Không soát các hồ sơ đã ký khác xem có phép đo lỗi thời như vậy không."}
+  ],
+  "coverage_plain": [
+    {"i": 0, "p": "Đã kê từng điều phép đo cũ đòi và điều mục xoá dữ liệu nay phải nói; mỗi điều có ít nhất một trang sai để thử."}
+  ]
+}

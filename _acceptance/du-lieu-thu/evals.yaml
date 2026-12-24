@@ -99,9 +99,9 @@ evals:
     executor: script
     cmd: bash _acceptance/du-lieu-thu/rang/chay.sh huong-dan
     layer: backend-effect
-    paths: ["docs/van-hanh/du-lieu-thu.md", "_acceptance/du-lieu-thu/rang/chay.sh"]
+    paths: ["docs/van-hanh/du-lieu-thu.md", "ontology/labels.yaml", "_acceptance/du-lieu-thu/rang/chay.sh"]
     expected: >-
-      exit 0; mười lăm dòng «### n. …» mỗi dòng bốn số ≥ 1, rồi «huong-dan: fifteen sections whole, 14b and 18a on their real screens, 18b waits for #316, sign-in as chosen». Phép kiểm đọc TOÀN trang: mọi dòng chờ một lần gộp («chờ PR #n», «khi/chưa/sẽ/đợi/chờ … gộp») phải nêu 18b hoặc #316. Chiều đỏ đã chạy (vòng 4): trang của vòng 4, dòng 73 còn «Khi 18a gộp» ở phần Đăng nhập → «DO huong-dan: the guide still waits for a merged row: 73:Vì vậy Đầu chủ do chủ kho mời lúc đầu chưa giữ hàng nào. Khi 18a gộp, …». Vòng 3: trang của vòng 2 → «DO huong-dan: 14b still waits for a PR that is merged».
+      exit 0; mười lăm dòng «### n. …» mỗi dòng bốn số ≥ 1, rồi «huong-dan: fifteen sections whole, 14b, 18a and 18b on their real screens, nothing waits for a merge, sign-in as chosen». Phép kiểm đọc TOÀN trang: không dòng nào được chờ một lần gộp («chờ PR #n», «khi/chưa/sẽ/đợi/chờ … gộp»), kể cả mục 14. Mục 14 phải giao việc cho Trưởng nhóm, mở đúng hai lối «Xoá căn» và «Xoá tên và số» (nhãn đọc từ ontology/labels.yaml), nói rõ xoá không lấy lại được và dặn chừa căn mẫu. Chiều đỏ: mười hai trang sai ở _acceptance/phep-do-trang-huong-dan/rang/do.mjs, ví dụ mục 14 còn «chờ PR #316» → «DO huong-dan: the guide still waits for a merged row: …». Bản trước ngày 2026-12-24 đòi mục 14 nêu #316; xem sua-sau-ky.md.
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E12
     criterion: AC-10

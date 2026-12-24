@@ -1,0 +1,21 @@
+  # AC-10: fifteen feature sections, each with role, screen, what to try and what to expect; no part waits for a pull
+  # request any more; the sign-in section is the owner's choice.
+    # 14b (#306), 18a (#315) and 18b (#316) are all on main, so no line may wait on a merge (sua-sau-ky.md, 2026-12-24).
+    # The whole page is read, not three sections (round 4: a stale «Khi 18a gộp» sat in the sign-in part).
+    waiting="$(grep -nE '[Cc]hờ PR #[0-9]+|([Kk]hi|[Cc]hưa|[Ss]ẽ|[Đđ]ợi|[Cc]hờ)[^.]*gộp' "$GUIDE" || true)"
+    # 18b on its real screens, in the product's own words: the labels are read from the ontology, not copied here.
+    word() {
+      awk -v k="  $1:" '$0 == k { on = 1; next } on && /^  [^ ]/ { exit } on && sub(/^    pref: /, "") { print; exit }' ontology/labels.yaml
+    }
+    for c in TeamLead RemoveListing EraseContactPersonalData; do
+      [ -n "$(word "$c")" ] || do_ "huong-dan: the ontology has no label for $c"
+    done
+    s14="$(sec '### 14. ')"
+    printf '%s\n' "$s14" | grep -qF -- "- **Vai:** $(word TeamLead)." || do_ "huong-dan: 18b does not give the work to the team lead"
+    # The last step of every line under «Màn», whole: a label cut short or a third way in is as wrong as a missing one.
+    ways="$(printf '%s\n' "$s14" | awk '/^- \*\*/ { on = /^- \*\*Màn/ } on && /^  - / { sub(/.* › /, ""); sub(/[;.]$/, ""); print }')"
+    want="$(word RemoveListing; word EraseContactPersonalData)"
+    [ "$ways" = "$want" ] || do_ "huong-dan: 18b opens [$(echo $ways)], the product has [$(echo $want)]"
+    printf '%s\n' "$s14" | grep -q 'không lấy lại được' || do_ "huong-dan: 18b does not say the removal is final"
+    printf '%s\n' "$s14" | grep -q 'Đừng xoá căn mẫu' || do_ "huong-dan: 18b does not say to leave the sample units alone"
+    echo "huong-dan: fifteen sections whole, 14b, 18a and 18b on their real screens, nothing waits for a merge, sign-in as chosen"
