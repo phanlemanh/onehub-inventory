@@ -111,8 +111,8 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
     nối dự án, bấm khớp, nạp danh mục.
   Thêm tin bằng tay và sửa dự án trong hồ sơ tin cũng là cửa của việc thứ hai khi nhà ấy còn trống.
-  Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa, nên không phải do
-  hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
+  Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa của hai việc vừa
+  kể, nên hai việc này không phải do hàng này; cảnh Quản trị sàn ở gạch trên thì do hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
   Các số ấy là của cảnh có một nhà. Một lần bấm khớp hay nạp danh mục xét mọi căn đang chờ, nên tệp có nhiều nhà như vậy có thể mất một
   dòng cho mỗi nhà: suy từ mã, chưa đo. Phần rộng hơn này chủ kho chưa được hỏi, trình cùng câu Quản trị sàn ở thẻ sau vòng 5.
 - Hạn chế nhận cùng lối ra vòng 5, chủ kho chọn ngày 24/12, nguyên văn: «Lối 1» (sổ, dòng 68): một mã chỉ có một tin mở. Khi một tệp khác

@@ -63,7 +63,7 @@ trên cả ba cây (nhánh chính 520, đã chấm 491, bản sửa 485).
 
 Bộ quét có thấy lỗi không: gỡ lần lượt tám phần của bản sửa, chạy lại cùng chuỗi cảnh. Phần nào gỡ ra cũng làm mất thêm dòng: hoàn tác 3
 cảnh, ghi lô 4, đặt chỗ 28, mã mới 12, tra mã 51, chừa nhà 35, căn bị rút 20, gán tay 2. Cửa «hoàn tác trả căn về dự án cũ» không có trong
-bộ quét, chỉ có ca riêng giữ.
+bộ quét, chỉ có ca riêng giữ. Người gán dự án trong bộ quét luôn là Đầu chủ: hạn chế Quản trị sàn không nằm trong 485 cảnh này.
 
 ## Ca của hợp đồng và bài cũ, trên bản sửa
 
