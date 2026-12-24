@@ -233,7 +233,9 @@ function readDoubted(raw: string, doubt: PriceDoubt): PriceCell | null {
   }
   const full = bareInFull(raw);
   const isDoubted = full !== null && full <= DOUBTED_TO;
-  if (doubt.thousand && isDoubted) return { value: full * 1000, why: "price-thousand" };
+  // «4.650,000» is 4650 to one person and 4650000 to another: nothing is multiplied by a guess.
+  const isOneWay = !(raw.includes(".") && raw.includes(","));
+  if (doubt.thousand && isDoubted && isOneWay) return { value: full * 1000, why: "price-thousand" };
   if (doubt.bare === "all" || (doubt.bare === "in-full" && full !== null))
     return { value: null, why: doubt.perSqm ? "price-per-sqm" : "price-unread" };
   const isAsked =

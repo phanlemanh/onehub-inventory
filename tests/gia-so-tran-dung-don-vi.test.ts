@@ -6,84 +6,9 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { label } from "@/modules/company-config";
-import {
-  aboutOf,
-  factsAt,
-  markTable,
-  matchColumns,
-  NO_CHOICES,
-  valueKey,
-  type Choices,
-  type ImportContext,
-  type LayerView,
-  type MarkedTable,
-  type PriceUnit,
-} from "@/modules/imports";
+import { factsAt, markTable, NO_CHOICES, type PriceUnit } from "@/modules/imports";
 
-const LAYER: LayerView = { labels: [], fields: [], aliases: [], templates: [] };
-const BASE = { layer: LAYER, today: "2026-12-24", units: new Map(), listed: new Set<string>() };
-const HEADER_UNIT = label("Unit");
-
-interface Run {
-  /** What the person said for the whole file. */
-  person?: PriceUnit;
-  /** What an earlier import was read in. */
-  past?: PriceUnit;
-  /** An answer typed for a cell, by the text of the cell. */
-  answers?: Record<string, string>;
-  target?: "Listing.listPrice" | "Listing.closePrice";
-}
-
-/** The whole file marked as the screen and the server mark it, the column confirmed as a price by the person. */
-function mark(header: string, cells: readonly string[], run: Run = {}): MarkedTable {
-  const headers = [HEADER_UNIT, header];
-  const rows = cells.map((c, i) => [`A1-${String(i + 1).padStart(2, "0")}`, c]);
-  const choices: Choices = {
-    ...NO_CHOICES,
-    columns: { 1: { target: { standard: run.target ?? "Listing.listPrice" } } },
-    values: Object.fromEntries(
-      Object.entries(run.answers ?? {}).map(([raw, value]) => [
-        valueKey(1, raw),
-        { value, remember: false },
-      ]),
-    ),
-  };
-  const contexts: ImportContext[] | undefined = run.person
-    ? [{ scope: "file", priceUnit: run.person, source: "person" }]
-    : run.past
-      ? [{ scope: "file", priceUnit: run.past, source: "work-area" }]
-      : undefined;
-  const about = aboutOf(
-    { origin: { fileName: "a.xlsx", sheets: [] }, ...(contexts ? { contexts } : {}) },
-    {
-      columns: matchColumns(headers, LAYER, choices, rows),
-      rows,
-      units: new Map(),
-      names: { projects: [], complexes: [], areas: [] },
-    },
-  );
-  return markTable({ headers, rows }, { ...BASE, about }, choices);
-}
-
-const WHY: Record<string, string> = {
-  "price-unread": "hỏi",
-  "price-per-sqm": "m²",
-  "price-far": "xa",
-};
-/** How an answer is written here: «4.65ty», «75tr», «×4.65ty» when multiplied, or why the cell asks. */
-function shown(t: MarkedTable, row = 0): string {
-  const cell = t.cells[row]![1]!;
-  if (cell.mark === "ask") return WHY[cell.why] ?? cell.why;
-  const v = Number(cell.value);
-  const text = v >= 1e9 ? `${v / 1e9}ty` : `${v / 1e6}tr`;
-  return cell.why === "price-thousand" ? `×${text}` : text;
-}
-const read = (header: string, cell: string, run: Run = {}) => shown(mark(header, [cell], run));
-const column = (header: string, cells: readonly string[], run: Run = {}) => {
-  const t = mark(header, cells, run);
-  return cells.map((_, i) => shown(t, i)).join(" ");
-};
+import { BASE, column, HEADER_UNIT, mark, read, shown, type Run } from "./support/doc-gia";
 
 type Row = readonly [cell: string, want: string];
 
@@ -319,17 +244,8 @@ describe("a price per square metre is never the whole price (AC-3)", () => {
           )
           .toBe(want);
   });
-  it("a metre typed another way, and a piece of land in sào or ha, is no whole price", () => {
-    for (const header of [
-      "Giá/m 2",
-      "Giá/mv",
-      "Giá/m",
-      "Giá/mét",
-      "Giá (tr/m)",
-      "GIA/MET",
-      "Giá/sào",
-      "Giá (triệu/ha)",
-    ])
+  it("a metre typed another way is no whole price", () => {
+    for (const header of ["Giá/m 2", "Giá/mv", "Giá/m", "Giá/mét", "Giá (tr/m)", "GIA/MET"])
       for (const cell of ["4.650.000", "232.500.000", "4.650.000.000", "75 triệu"])
         expect
           .soft(read(header, cell), `price of a piece taken for the whole price: ${header} ${cell}`)
@@ -369,14 +285,25 @@ describe("a price per square metre is never the whole price (AC-3)", () => {
         "psm price",
         "Price/sqft",
         "Price per square meter",
+        "Đơn gía",
+        "ĐG",
+        "Đ.giá",
       ],
-      ...["Giá/sào", "Giá theo sào", "Giá mỗi ha", "Giá (triệu/công)"],
     ];
     for (const header of [...headers, ...headers.map((h) => h.toUpperCase())])
       for (const cell of ["4.650.000", "232.500.000", "75 triệu"])
         expect
           .soft(read(header, cell), `price of a piece taken for the whole price: ${header} ${cell}`)
           .toBe("m²");
+  });
+
+  it("land counted in sào or ha is outside the promise: a full number and a unit read as before (AC-7)", () => {
+    for (const header of ["Giá/sào", "Giá theo sào", "Giá (triệu/ha)"]) {
+      const cells = ["4.650.000", "232.500.000", "75 triệu"];
+      expect
+        .soft(cells.map((c) => read(header, c)).join(" "), `asked beyond the promise: ${header}`)
+        .toBe("hỏi 232.5tr 75tr");
+    }
   });
 
   it("a word that only starts like a metre, or a million written M, is not one", () => {

@@ -21,8 +21,9 @@ vì `numberText` chỉ biết dấu chấm nhóm nghìn.
 Chữ của giá thuê bỏ đi trước khi xét chữ lạ: thuê, cho thuê, mướn, tiền thuê, tháng, theo tháng, hàng tháng, mỗi tháng, 1 tháng, rent, rental, monthly,
 per month. Chữ lạ thì hỏi: thiếu một chữ chỉ tốn một câu hỏi.
 Tiêu đề chỉ là giá thuê khi mọi chữ còn lại nằm trong danh sách ngắn (giá, tiền, căn hộ, nhà, năm, nội thất…) và không vế nào khác nói một giá:
-«Giá chốt/thuê», «Giá có khách thuê», «Giá cập nhật hàng tháng» thì hỏi. Mỗi m² nhận mọi cách viết mét (mét², m2TT, m vuông, sqft); giá theo sào,
-ha hỏi cùng lý do. Hai câu này thêm ngày 24/12 sau lượt soát trước vòng chấm.
+«Giá chốt/thuê», «Giá có khách thuê», «Giá cập nhật hàng tháng» thì hỏi. Mỗi m² nhận mọi cách viết mét (mét², m2TT, m vuông, sqft, PSM, ĐG); giá theo sào,
+ha ở ngoài lời hứa, đọc như trước. Nhân 1.000 khi có chữ nghìn, hay k và 1.000 đứng cạnh đồng, sau «ĐVT» hoặc đóng ngoặc cuối tiêu đề; «lô K»,
+«(1.000 căn)», «không (nghìn đồng)» và ô lẫn hai loại dấu như «4.650,000» thì hỏi. Các câu này thêm ngày 24/12 sau lượt soát trước vòng chấm.
 
 «ĐVT», «đơn vị» chỉ bỏ khi ngay sau là một đơn vị. Tiền thuế, phí: chữ thuế hay phí đứng NGAY SAU «giá» hoặc «tiền», và sau chữ «gồm, chưa, đã…» còn một
 thứ thuế, phí khác. Dữ kiện chỉ ghi vào cột khi có ô bị ảnh hưởng, vì bài đã ký đòi cột bình thường không mang dữ kiện.

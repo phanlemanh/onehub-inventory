@@ -25,13 +25,14 @@ need() {
 export DB_LANE="${DB_LANE:-a}" DB_PORT="${DB_PORT:-5583}" DATABASE_URL= ANTHROPIC_API_KEY= NO_COLOR=1
 RANG=_acceptance/gia-so-tran-dung-don-vi/rang
 UNIT=tests/gia-so-tran-dung-don-vi.test.ts
+REVIEW=tests/gia-so-tran-dung-don-vi-soat.test.ts
 SCREEN=tests/gia-so-tran-dung-don-vi-man.test.tsx
 DB=tests/db/gia-so-tran-dung-don-vi.db.test.ts
 SPEC=tests/e2e/gia-so-tran-dung-don-vi.spec.ts
 vt() { passed npx vitest run "$@" --coverage.enabled=false; }
 
 case "${1:-}" in
-  E1) need "$UNIT"; vt "$UNIT" --reporter=verbose ;;
+  E1) need "$UNIT" "$REVIEW"; vt "$UNIT" "$REVIEW" --reporter=verbose ;;
   # (1) the matrix against the snapshot of the base commit; (2) every import test that stood on the base commit is
   # there word for word (a line added is fine, one taken away or changed is not), and all of them are green.
   E2)

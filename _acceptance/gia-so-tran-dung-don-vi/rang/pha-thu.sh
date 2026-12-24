@@ -22,6 +22,7 @@ WIZARD=src/modules/imports/ui/import-wizard.tsx
 COPYTEXT=src/modules/imports/ui/copy.ts
 STORE=src/modules/imports/store.ts
 UNIT=tests/gia-so-tran-dung-don-vi.test.ts
+REVIEW=tests/gia-so-tran-dung-don-vi-soat.test.ts
 SCREEN=tests/gia-so-tran-dung-don-vi-man.test.tsx
 SIGNED=tests/nhap-tep-gia-tri.test.ts
 DB=tests/db/gia-so-tran-dung-don-vi.db.test.ts
@@ -59,6 +60,7 @@ red() {
 }
 
 U="npx vitest run $UNIT --coverage.enabled=false"
+R="npx vitest run $REVIEW --coverage.enabled=false"
 V="npx vitest run $SCREEN --coverage.enabled=false"
 S="npx vitest run $SIGNED --coverage.enabled=false"
 D="npx vitest run -c vitest.db.config.ts $DB"
@@ -81,7 +83,7 @@ if [ "${1:-nhanh}" = db ]; then
     'const columns = factsAt(run.columns, input.rowOffset, input.rows.length).map((x) => ({ ...x, facts: { ...x.facts, priceDoubt: undefined } })) as never as typeof run.columns;' \
     'price differs from preview in a one-batch file' "$D"
 else
-  for t in "$U" "$V" "$S"; do green "$t"; done
+  for t in "$U" "$R" "$V" "$S"; do green "$t"; done
   echo "ban sao xanh truoc khi pha"
   red "E1 · the word «đồng» of the person after the price per m²" "$FACT" \
     'if (person === "Dong") return perSqm;' 'if (person === "Dong" && !perSqm) return null;' \
@@ -103,14 +105,22 @@ else
     'a fee multiplied: Kinh phi bao tri (nghin)' "$U"
   red "E1c · «mét²» taken for a word" "$FACT" '.replace(PER_SQM, (typed) => (/^\d+m2$/.test(typed) ? typed : "m2"))' '' \
     'price of a piece taken for the whole price: Giá/mét² 232.500.000' "$U"
-  red "E1c · «theo sào» taken for a word" "$FACT" '.replace(PER_PIECE, " m2 ")' '' \
-    'price of a piece taken for the whole price: Giá theo sào 75 triệu' "$U"
+  red "E1c · «/m» taken for a word" "$FACT" '.replace(PER_METRE, " m2 ")' '' 'AC-3 broken: Price/m | 75 triệu' "$R"
+  red "E1c · «ĐG» taken for a word" "$FACT" 'square \\p{L}+|đg)' 'square \\p{L}+)' 'AC-3 broken: ĐG | 232.500.000' "$R"
+  red "E1b · «k» at the end is always a thousand" "$FACT" '|(?:1000|k) ?(?:${DONG}))(?= )`' \
+    '|(?:1000|k)(?: ?(?:${DONG}))?)(?= )`' 'multiplied by a name: Giá lô K' "$R"
+  red "E1b · «không» read as a word of a tax" "$FACT" '!isStrange && !isDenied && ' '!isStrange && ' \
+    'multiplied by a name: Giá không (nghìn đồng)' "$R"
+  red "E1b · a number with two signs multiplied" "$READ" 'doubt.thousand && isDoubted && isOneWay' \
+    'doubt.thousand && isDoubted' 'multiplied by a guess: 4.650,000' "$R"
   red "E1b · a rent counted in thousands" "$FACT" 'const isRead = !isRent && ' 'const isRead = ' \
     'rent multiplied by a thousand: ' "$U"
   red "E1b · thousands never counted" "$FACT" '...(isRead ? { thousand: true as const } : {})' '' \
     'thousands not counted: ' "$U"
   red "E1b · thousands beside a strange word" "$FACT" '!isRent && !isStrange && ' '!isRent && ' \
     'thousands read under a strange header: ' "$U"
+  red "E1d · a strange word let through between two known ones" "$FACT" '!known.words.has(w) && !YEAR' \
+    '!known.words.has(w) && w !== "xyz" && !YEAR' 'a strange word let through: Giá xyz bán' "$R"
   red "E1b · one price in full does not count" "$FACT" ' && !column.hasFullPrice;' ';' \
     'thousands read in a column written in full' "$U"
   red "E1c · only bare numbers looked at" "$READ" 'const own = doubt.perSqm ? readPrice(raw) : null;' \
@@ -125,6 +135,8 @@ else
     'const plain = phrased;' 'rent in full asked: ' "$U"
   red "E1d · a strange word read as đồng" "$FACT" 'hasOtherUnit || isStrange ? { bare' 'hasOtherUnit ? { bare' \
     'silent price under a strange header: Giá lạ' "$U"
+  red "E2 · asked past 100 million under a strange word" "$FACT" 'hasOtherUnit || isStrange ? { bare: "to-100m"' \
+    'hasOtherUnit || isStrange ? { bare: "under-1b"' 'asked beyond the promise: ' "$R"
   red "E1e · «ĐVT» a strange word" "$FACT" '    .replace(STATED, "");' '    .trimStart().padStart(1).replace(/^(?! )/, " ");' \
     'stated unit asked: ' "$U"
   red "E1e · «đơn vị» dropped everywhere" "$FACT" '    .replace(STATED, "");' \

@@ -282,32 +282,38 @@ const UNMARKED = {
 };
 
 const DONG = "đồng|dong|vnđ|vnd|đ|d";
-/** A column counted in thousands of đồng. «k» is one only at the end or before đồng: «k gồm VAT» says «không». */
+/** A column counted in thousands of đồng, said once in the word or in a sign that stands beside «đồng». */
 const THOUSAND = new RegExp(
-  `(?<= )(?:(?:nghìn|ngàn|nghin|ngan|1000)(?: ?(?:${DONG}))?|k(?: ?(?:${DONG})|(?= $)))(?= )`,
+  `(?<= )(?:(?<! (?:nghìn|ngàn|nghin|ngan) )(?:nghìn|ngàn|nghin|ngan)(?! (?:nghìn|ngàn|nghin|ngan) )(?: ?(?:${DONG}))?|(?:1000|k) ?(?:${DONG}))(?= )`,
   "gu",
 );
+/** «(k)» and «(1000)» closing the header, or after «ĐVT», are the word: anywhere else the sign may be a name or a count. */
+const THOUSAND_SIGN =
+  /[([{]\s*(?:k|1[.,]?000)\s*[)\]}](?=\s*$)|(?<=(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi)[\s:]*)(?:k|1[.,]?000)(?![\p{L}\p{N}.,])/gu;
 /**
- * Thousands in a shorter spelling: «'000», «ngđ», «(k) Giá». Nothing is multiplied by them, for each may be another word;
- * a number under a billion is asked.
+ * Thousands perhaps: «'000», «ngđ», «Giá K». Nothing is multiplied by them, for each may be another word; a number under a
+ * billion is asked. «Lô K» and «(1.000 căn)» name a place and a count: they are words like any other.
  */
 const MAYBE_THOUSAND = new RegExp(
-  `(?<= )(?:000(?: ?(?:${DONG}))?|(?:ng|n) ?(?:${DONG})|thousands?|kvnd)(?= )`,
+  `(?<= )(?:(?<! 000 )000(?! 000)(?: ?(?:${DONG}))?|(?:ng|n) ?(?:${DONG})|thousands?|kvnd|(?:k|1000)(?= $))(?= )`,
   "u",
 );
+/** «Lô K», read without marks: the sign is the name of a place. */
+const NAMED = / (?:lo|can|toa|khu|block|day|tang|so|thap) (?:k|1000)$/;
 const K_IN_BRACKETS = /[([{]\s*k\s*[)\]}]/u;
+/** «Giá không (nghìn đồng)»: with no tax or fee to put out of the price, the word may deny the unit. */
+const DENIED = / (?:không|khong|chưa|chua|có)(?= )/u;
 /**
  * The price of one square metre or one square foot, however it is typed and whatever word is glued to it: «mét²», «m2TT»,
- * «m vuông», «psm». A lone «m» or a piece of land counted in sào or ha is one only after «/», «mỗi», «theo»: «(M)» alone is a
- * million in some files.
+ * «m vuông», «PSM», «ĐG». A lone «m» is one only after «/», «mỗi», «theo»: «(M)» alone is a million in some files.
  */
 const PER_SQM = new RegExp(
   "(?<= )(?:\\d*(?:m|mét|met|meter|metre) ?2\\p{L}*|(?:m|mét|met) ?(?:vuông|vuong)\\p{L}*|mv|" +
-    "mét|met|meters?|metres?|psm|psf|sq ?(?:m|f|ft|feet|foot|meters?|metres?)|sqmt?|(?:ft|foot|feet) ?2|square \\p{L}+)(?= )",
+    "mét|met|meters?|metres?|psm|psf|sq ?(?:m|f|ft|feet|foot|meters?|metres?)|sqmt?|(?:ft|foot|feet) ?2|square \\p{L}+|đg)(?= )",
   "gu",
 );
-const PER_PIECE =
-  /(?:\/\s*|(?<!\p{L})(?:mỗi|moi|theo|trên|tren|từng|tung|một|mot|per|1)\s+)(?:1\s*)?(?:m|sào|sao|ha|héc ?ta|hec ?ta|mẫu|công(?!\s*(?:ty|bố|chứng|trình|suất))|cong(?!\s*(?:ty|bo|chung|trinh|suat)))(?![\p{L}\p{N}²])/gu;
+const PER_METRE =
+  /(?:\/\s*|(?<!\p{L})(?:mỗi|moi|theo|trên|tren|từng|tung|một|mot|per|1)\s+)(?:1\s*)?m(?![\p{L}\p{N}²])/gu;
 /** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
 const STATED =
   /(?<= )(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi) (?=(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|ngàn|nghin|ngan|k|1000|đồng|dong|vnđ|vnd|đ)(?:đồng|dong|vnđ|vnd|đ|d)? )/gu;
@@ -382,16 +388,21 @@ const unitOf = (w: string) => PRICE_UNITS.find(([, says]) => says.test(w))?.[0];
 
 function headerWords(header: string): HeaderWords {
   // One form for every way to type a letter, and «m²», «㎡» and «₫» as words.
-  const text = header.normalize("NFKC").toLowerCase().replaceAll("₫", " đồng ");
+  const text = header
+    .normalize("NFKC")
+    .toLowerCase()
+    .replaceAll("₫", " đồng ")
+    .replace(/(?<!\p{L})đ\s*\.\s*gi[áa](?!\p{L})/gu, " đơn giá ");
   const words = ` ${text
     .replace(DAY, " ")
     .replace(OF_ONE_UNIT, " 1đv ")
-    .replace(PER_PIECE, " m2 ")
+    .replace(PER_METRE, " m2 ")
+    .replace(THOUSAND_SIGN, " nghìn ")
     .replace(/(?<![\p{N}.,])1[.,]?000(?![.,]?\p{N})/gu, " 1000 ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()} `
     .replace(PER_SQM, (typed) => (/^\d+m2$/.test(typed) ? typed : "m2"))
-    .replace(/ (?:đơn giá|don gia)(?= )/g, " giá m2")
+    .replace(/ (?:đơn giá|đơn gía|don gia)(?= )/g, " giá m2")
     .replace(STATED, "");
   // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
   const rest = words
@@ -411,7 +422,8 @@ function headerWords(header: string): HeaderWords {
         .flatMap((w) => unitOf(w) ?? []),
     ),
     isOtherMoney: OTHER_MONEY.test(text) || RATE.test(text),
-    isMaybeThousand: MAYBE_THOUSAND.test(words) || K_IN_BRACKETS.test(text),
+    isMaybeThousand:
+      (MAYBE_THOUSAND.test(words) && !NAMED.test(fold(words))) || K_IN_BRACKETS.test(text),
     isTaxAmount: saysTaxAmount(words, known),
   };
 }
@@ -487,7 +499,8 @@ export function priceDoubtOf(
   const isRent = plain !== phrased;
   const hasOtherUnit = said.units.has("Million") || said.units.has("Billion");
   if (isThousand && !person) {
-    const isRead = !isRent && !isStrange && !hasOtherUnit && !column.hasFullPrice;
+    const isDenied = DENIED.test(plain) && plain.replace(said.known.tax, "") === plain;
+    const isRead = !isRent && !isStrange && !isDenied && !hasOtherUnit && !column.hasFullPrice;
     return { bare: "under-1b", ...(isRead ? { thousand: true as const } : {}) };
   }
   if (said.isMaybeThousand && !person) return { bare: "under-1b" };

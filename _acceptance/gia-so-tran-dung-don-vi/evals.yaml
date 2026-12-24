@@ -6,49 +6,49 @@ evals:
     criterion: AC-1
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; ma trận đáp án viết tay, đi đúng đường thật (matchColumns → aboutOf → markTable, không gọi markTable với bối cảnh rỗng): đơn vị × độ lớn × cách viết, gồm hai biên 1.000.000 và 100.000.000 và số ngay ngoài biên, đơn vị do lần nạp trước nhớ và do máy đoán từ số, cột trộn và cột dưới 5 giá; thêm bảng chéo thứ tự: người chọn (chưa, đồng, triệu, tỷ, mỗi m²) × tiêu đề (nghìn, m², nghìn/m², ngoại tệ, thuê, thuế) × ô 75, 4.650.000, «75 triệu», đáp án viết trước khi có mã. Chiều đỏ: đảo thứ tự hai luật → 'rule order: <người chọn> <tiêu đề> <ô>'; bỏ luật 4 → 'silent price under another unit: <tiêu đề> <ô>'; bỏ cách viết phẩy nghìn → 'spelling read apart: <ô>'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1b
     criterion: AC-2
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; cùng lần chạy E1, nhìn từ AC-2: năm cách viết «nghìn» × số trong và ngoài 1–100 tỷ; cột lẫn 4.650.000.000 và 15.000.000 thì ô sau hỏi, không thành 15 tỷ; «Giá (nghìn triệu)», «Giá (nghìn USD)» và tiêu đề có chữ lạ thì hỏi; mọi chữ thuê × năm cách viết «nghìn» × ô 25.000 và 25.000.000 đều hỏi; cột 4.650.000 lẫn 850.000 thì chỉ ô sau hỏi. Chiều đỏ: bỏ ngoại lệ thuê → 'rent multiplied by a thousand: <tiêu đề> <ô>'; không nhân → 'thousands not counted'; bỏ điều kiện mọi chữ đều biết → 'thousands read under a strange header'; bỏ điều kiện cả cột → 'thousands read in a column written in full'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1c
     criterion: AC-3
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; cùng lần chạy E1, nhìn từ AC-3: đơn vị mỗi m² từ người chọn và từ mười hai tiêu đề, gồm «Giá/m2 đất», «Giá (nghìn đồng/m2)», «Giá USD/m2», «Price per sqm» × mọi cách viết số × ô tự ghi đơn vị ở hai phía mốc: «499 triệu» và «500 triệu» hỏi với lý do price-per-sqm; «501 triệu», «980 triệu», «7,5 tỷ» không bị hỏi, vẫn là giá cả căn. Chiều đỏ: chỉ xét số trần → 'price per square metre taken for the whole price: 75 triệu'; chỉ nhận tiêu đề toàn chữ biết → cùng thông điệp, gọi «Giá/m2 đất»; hỏi cả ô trên mốc → 'whole price asked: 501 triệu'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1d
     criterion: AC-4
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; cùng lần chạy E1, nhìn từ AC-4: tiêu đề có chữ lạ thì hỏi; mọi chữ thuê của bản thiết kế × không đơn vị, triệu, tỷ: 25.000.000 ra 25 triệu; × ngoại tệ, mỗi m²: hỏi. Chiều đỏ: bỏ bước bỏ chữ thuê → 'rent in full asked'; coi chữ lạ là đồng → 'silent price under a strange header'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1e
     criterion: AC-5
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; cùng lần chạy E1, nhìn từ AC-5: ĐVT và đơn vị × tỷ, triệu, nghìn ra giá; «Giá đơn vị» và «Giá/đơn vị» ô 75 thì hỏi, không thành 75 tỷ; tiền thuế, phí hỏi mọi số trần, gồm 232.500.000, khi chưa ai chọn đơn vị; người chọn «Tỷ» thì ô 2 ở cột ấy ra 2 tỷ như câu đã ký; «Giá đã gồm VAT», «Giá gồm thuế phí», «Giá VAT included», «Giá VAT chưa KPBT» vẫn đọc. Chiều đỏ: bỏ chữ ĐVT → 'stated unit asked'; bỏ «đơn vị» ở mọi chỗ → 'a unit price read in billions'; bỏ luật thuế → 'a tax read as the price'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E1f
     criterion: AC-6
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E1
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; cùng lần chạy E1, nhìn từ AC-6: chọn «Đồng» thì mọi tiêu đề đọc như đồng; câu trả lời «4,65 tỷ» và «25 triệu» cho ô bị hỏi, kể cả ở cột mỗi m², ra đúng giá; chọn «Đồng» × «Giá/m2» × «75 triệu» vẫn hỏi, × «75.000.000» ra 75 triệu. Chiều đỏ: tiêu đề thắng người → 'the person was not heard'."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E2
     criterion: AC-7
     executor: test
     cmd: bash _acceptance/gia-so-tran-dung-don-vi/rang/chay.sh E2
-    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/nap-tep*", "tests/nhap-tep*", "tests/nhap-excel*", "tests/fixtures/nhap-excel/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
+    paths: ["src/modules/imports/**", "src/modules/listings/edit-rules.ts", "tests/gia-so-tran-dung-don-vi.test.ts", "tests/gia-so-tran-dung-don-vi-soat.test.ts", "tests/support/doc-gia.ts", "tests/fixtures/nhap-excel/gia-so-tran/**", "tests/nap-tep*", "tests/nhap-tep*", "tests/nhap-excel*", "tests/fixtures/nhap-excel/**", "_acceptance/gia-so-tran-dung-don-vi/rang/**"]
     expected: "exit 0; (1) so bằng ảnh chụp: ma trận chạy ở commit gốc nhánh ghi thành tệp một lần, bài đọc lại và đòi mọi ô ngoài danh sách đổi giống hệt, in số ô đổi theo từng AC; (2) trọn bài nạp tệp đang có xanh và git diff không có dòng nào bị bỏ hay sửa trong các tệp bài cũ. Chiều đỏ: hạ hay nâng mốc 100 triệu, 500 triệu → 'cell changed outside the promise'; ghi dữ kiện ở cột không bị ảnh hưởng → bài đã ký của `nhap-tep-gia-tri` đỏ."
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
   - id: E3
