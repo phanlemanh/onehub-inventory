@@ -158,6 +158,7 @@ Quét hình thái trên năm trục.
   - Dự án đã nối mà tên trong danh mục dài 22–32 ký tự thì ở khung 1024 danh sách cuộn ngang bên trong, kể cả trên máy Mac (658–747 px trong chỗ 653). Cột nút ghim ở cuối nên vẫn thấy; bản trước còn rộng hơn 9 px.
   - Trên máy vẽ chữ rộng như CI, từ 10 dự án trở lên danh sách ở khung 1024 lại rộng 655 px và cuộn ngang bên trong; máy Mac vẫn vừa.
   - E17 chỉ đo cuộn ngang của cả trang, không đo cuộn ngang bên trong danh sách.
+  - Màn Liên hệ ở khung 1440 (không thuộc hàng này): nới giả 0,2 px mỗi chữ thì vùng dòng còn 653 px trong chỗ 665, ở cả bản trước và sau hai bản sửa. Đúng bề rộng chữ số của CI thì đủ 665. Không sửa ở hàng này.
 
 ### Nếu chọn khác khuyến nghị
 
