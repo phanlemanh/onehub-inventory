@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: d2c1fa9f4170f059224671b6c53316ac67fbbffd
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-24
 ---
 
 # Evidence Report: danh-muc-du-an-vnre

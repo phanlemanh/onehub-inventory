@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api, ui, cli]
 screens: [company-layer, inventory]
-status: verified
+status: signed-off
 design_doc: _acceptance/danh-muc-du-an-vnre/design.md
 approved_by: Phan Le Manh
 approved_at: 2026-12-22
@@ -134,6 +134,19 @@ Quét hình thái trên năm trục.
   việc do migration 066 của NT-D tạo. NT-D ghim dự án lúc mở lần nhập; hàng này giữ bản ghim nhưng cho nó đi qua chỗ nối ở mỗi lượt ghi.
 - Chưa biết VNRE ghi tên ba dự án Vinhomes Ocean Park ra sao. Khác chữ thì danh mục có hai dự án cho một nơi. Dòng liệt cuối AC-1 làm ca ấy
   lộ ra ở lần nạp đầu trên bản thử; cách ghép trình ở Cổng Kế hoạch.
+
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Sửa màn nạp tệp thì phép đo chữ bị cắt (E7) không tự chạy lại, vì phần khai tệp của nó thiếu màn ấy; E9 và E17 cũng thiếu tệp dùng chung của bài đo.
+  - Ngoài-2: Việc xuống dòng ở danh sách đã nối dựa vào cách lưới dùng chung dựng ô; lưới đổi thì tên dự án dài có thể bị cắt trở lại.
+  - Ngoài-3: Danh sách đã nối có vài chục dự án thì khi cuộn các dòng có thể xê dịch và thanh cuộn sai độ dài; suy từ mã, chưa chạy thử.
+  - Ngoài-4: Ở khổ 768, khi cột Cài đặt đang mở, cột giữa chỉ còn 85 px; phải cuộn ngang hoặc bấm «Toàn màn hình» mới phân biệt được hai dự án trùng tên. Bài đo ở 768 đo khi đã mở toàn màn hình.
+  - Ngoài-7: Phần nạp tệp đọc thẳng dấu gỡ nối của phần cấu hình sàn; đổi cách ghi dấu ấy thì phải sửa cả hai nơi.
+  - Ngoài-10: Phần cấu hình sàn đọc thẳng bảng nguồn VNRE của danh mục; đổi bảng ấy thì phải sửa cả hai nơi.
+  - SP-1: Lệnh nạp dự án VNRE mở kết nối quyền chủ bảng, chỉ để ghi danh mục dùng chung; chủ kho chấp nhận có tên.
+  - Thẻ, dòng 1: Sau khi chọn, ô Dự án chỉ còn tên, nên không soát lại được đã chọn dự án nào trong hai dự án trùng tên; hộp gỡ nối cũng chỉ nêu tên dự án của sàn.
+  - Thẻ, dòng 4: Hai dự án trùng tên dùng chung một mục ở cây vị trí, bộ lọc và nhóm; cây bỏ trống phân khu khi hai dự án danh mục trùng tên đứng ở hai phân khu khác nhau. Bộ lọc đã lưu theo tên dự án sẽ rỗng sau khi nối hoặc gỡ.
+  - Thẻ, dòng 5: VNRE đổi tên dự án thì tên trên trang khách của mọi sàn đổi ở lần đưa bản kế tiếp, không có bước người xem lại.
+  - Thẻ, dòng 6: Phép đo E10 của DT-6 đỏ nếu chạy lại sau khi hàng này vào nhánh chính, vì chứng cũ của nó hết hạn.
 
 ### Nếu chọn khác khuyến nghị
 
