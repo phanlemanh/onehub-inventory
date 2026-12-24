@@ -4055,16 +4055,16 @@
     },
     {
       "ma": "NQ-C",
-      "cau_giao": "Người dùng gặp cùng một việc ở màn nào cũng thấy cùng một kiểu nút, cùng chỗ lưu và cùng cách trình bày",
+      "cau_giao": "Người dùng gặp cùng một việc ở màn nào cũng thấy cùng một kiểu nút và cùng cách trình bày",
       "vai": "Đầu chủ",
-      "tieu_chi": 9,
+      "tieu_chi": 11,
       "vi_sao": "Soát nhất quán giao diện 19/12/2026. Chủ kho trả lời báo cáo: «Nhận cả ba», trong đó nhận các kiểu ở dòng «Khuyên» làm chuẩn cho hàng này",
-      "hang": "T2",
+      "hang": "T3",
       "dung_tren": [
         "NQ-B"
       ],
       "slug": "don-mot-khoi-mot-kieu",
-      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Theo báo cáo: một khối «chọn một» chung, mục đang chọn tô nhạt (chỗ 3); nút đầu màn cùng cỡ, không dấu cộng (4); đáy bản nháp tạo mới của Liên hệ một nút trọn bề ngang, lúc sửa vẫn giữ «Thôi» và «Lưu» (5); chỗ lưu chủ nhà ở đầu phần bên phải (6); trang Cài đặt rộng hết (7); số điện thoại bấm được thì xanh, gạch chân (9); dòng nhãn và giá trị của Đã gửi theo khối của hồ sơ (10); màn trống một kiểu (11); sáu chỗ nhỏ còn lại của báo cáo. Ba chỗ hàng BH-7 để lại: Căn chờ khớp có tình trạng (chờ khớp, đã khớp) mà chưa có nút lọc nhanh «Trạng thái» như Bảng hàng; nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) theo cùng cỡ, chỉ có chữ; nút ở màn trống của Đã gửi. Thêm một chỗ tìm ra ở NQ-A: trạng thái Gọi của hồ sơ căn (call-mode.tsx) hỏi «Bỏ thay đổi?» khi mới chỉ chọn kết quả, chưa gõ chữ nào; luật leave-unsaved-asks chỉ hỏi khi có chữ đã gõ",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Theo báo cáo: một khối «chọn một» chung, mục đang chọn tô nhạt (chỗ 3); nút đầu màn cùng cỡ, không dấu cộng (4); trang Cài đặt rộng hết (7); dòng nhãn và giá trị của Đã gửi theo khối của hồ sơ (10); màn trống một kiểu (11); sáu chỗ nhỏ còn lại của báo cáo. Ba chỗ hàng BH-7 để lại: Căn chờ khớp có tình trạng (chờ khớp, đã khớp) mà chưa có nút lọc nhanh «Trạng thái» như Bảng hàng; nút đầu màn ở màn không phải bảng (Thành viên, Thuế phí) theo cùng cỡ, chỉ có chữ; nút ở màn trống của Đã gửi. Thêm một chỗ tìm ra ở NQ-A: trạng thái Gọi của hồ sơ căn (call-mode.tsx) hỏi «Bỏ thay đổi?» khi mới chỉ chọn kết quả, chưa gõ chữ nào; luật leave-unsaved-asks chỉ hỏi khi có chữ đã gõ",
       "nhom": "bang-hang",
       "dot": "phat-sinh-1612",
       "vung": [
@@ -4072,7 +4072,7 @@
         "src/components/candidate/**",
         "src/app/(app)/**"
       ],
-      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại. Nợ NQ-B giao thêm ngày 24/12/2026, ngoài nút đầu màn Thành viên, nút đầu màn Thuế phí và trạng thái Gọi đã có ở phạm vi: ngày trong Nhật ký quản trị tự ghép; ngày trong câu báo đã có yêu cầu xoá của Liên hệ tự ghép, thiếu năm; ngày trong danh sách lần nạp gần đây của Nạp tệp hiện kiểu máy, lấy theo giờ máy chủ; bản nháp căn mới gõ rồi xoá hết vẫn hỏi, còn «Mở hồ sơ» của căn đã có thì không hỏi dù đã gõ; bàn phím ở phần Chủ nhà thiếu Enter là «Lưu», Esc là «Thôi». Trả xong dòng nào thì gỡ dòng ấy khỏi danh sách nợ của NQ-B, bộ kiểm đỏ khi còn sót"
+      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại. Nợ NQ-B giao thêm ngày 24/12/2026, ngoài nút đầu màn Thành viên, nút đầu màn Thuế phí và trạng thái Gọi đã có ở phạm vi: ngày trong Nhật ký quản trị tự ghép; ngày trong câu báo đã có yêu cầu xoá của Liên hệ tự ghép, thiếu năm; ngày trong danh sách lần nạp gần đây của Nạp tệp hiện kiểu máy, lấy theo giờ máy chủ; bản nháp căn mới gõ rồi xoá hết vẫn hỏi, còn «Mở hồ sơ» của căn đã có thì không hỏi dù đã gõ; bàn phím ở phần Chủ nhà thiếu Enter là «Lưu», Esc là «Thôi» (chuyển sang NQ-F). Phạm vi duyệt 24/12/2026: bốn chỗ ở Liên hệ và phần Chủ nhà (chỗ 5, 6, 9 của báo cáo và bàn phím Chủ nhà) chuyển sang NQ-F, làm sau ZL-4; tình trạng ở Căn chờ khớp có nhãn màu. Trả xong dòng nào thì gỡ dòng ấy khỏi danh sách nợ của NQ-B, bộ kiểm đỏ khi còn sót"
     },
     {
       "ma": "NQ-D",
@@ -4116,6 +4116,26 @@
         "src/modules/listings/ui/inventory-grid.tsx"
       ],
       "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
+    },
+    {
+      "ma": "NQ-F",
+      "cau_giao": "Đầu chủ ghi chủ nhà và liên hệ thì lưu ở cùng một chỗ, bằng cùng phím như mọi phần khác của hồ sơ",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "Tách từ NQ-C ở Cổng Phạm vi, chủ kho duyệt 24/12/2026: bốn chỗ này nằm ở hai tệp ZL-4 đang sửa, và ZL-4 so ảnh từng điểm với bản trước nó",
+      "hang": "T2",
+      "dung_tren": [
+        "ZL-4"
+      ],
+      "slug": "mot-cho-luu-lien-he-va-chu-nha",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Theo báo cáo 19/12: đáy bản nháp tạo mới của Liên hệ một nút trọn bề ngang, lúc sửa vẫn giữ «Thôi» và «Lưu» (chỗ 5); chỗ lưu chủ nhà ở đầu phần bên phải (6); số điện thoại bấm được thì xanh, gạch chân (9). Thêm nợ NQ-B: ở phần Chủ nhà, Enter là «Lưu», Esc là «Thôi»",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/modules/contacts/ui/owner-part.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Phím ở phần Chủ nhà đã ký ở so-chu-nha, đổi thì nêu ở Cổng Phạm vi"
     }
   ],
   "chan_troi": [
