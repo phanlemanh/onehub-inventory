@@ -62,12 +62,15 @@ button,select,textarea{font:inherit;color:inherit}
 <script>
 // Sample data only: [Tên], 0900 000 0xx. Nothing here talks to a server.
 const q=new URLSearchParams(location.search);
-const S={loi:q.get('loi')||'A',kho:q.get('kho')||'1440',man:q.get('man')||'hom-nay',tt:q.get('tt')||'danh-sach',toi:q.get('toi')||'0',lk:q.get('lk')||'nut'};
 if(q.get('an'))document.body.classList.add('an');
 const O={loi:{A:'A · hai nút cạnh nhau',B:'B · một nút, hai thẻ trong ngăn',C:'C · nút hình cạnh nút chữ'},kho:{1440:'1440',360:'360'},man:{'hom-nay':'Hôm nay','hop-thu':'Hộp thư · việc kế'},
 tt:{'danh-sach':'Danh sách','soan':'Đang soạn','da-gui':'Vừa gửi','tra-loi':'Chủ nhà đã trả lời','chua-tim':'Chưa tìm trên Zalo','chua-ban':'Chưa kết bạn','da-moi':'Đã mời kết bạn','het-luot-tim':'Hết lượt tìm trong ngày','het-luot-moi':'Hết lượt mời trong ngày','het-phien':'Zalo hết phiên','chua-di':'Tin chưa đi','mat-noi':'Mất kết nối'},toi:{0:'Sáng',1:'Tối'},lk:{nut:'Nút «Lọc»',hang:'Hàng ba nút chọn'}};
 const CAU={gia:'Chào anh chị, em ở sàn [Tên sàn]. Căn S1.01-0905 mình còn bán giá 5,71 tỷ không ạ? Có đổi gì anh chị nhắn em với ạ.'};
-let nhap=CAU.gia, tab='nhan', loc=q.get('loc')||'Tất cả', lm=!!q.get('lm');
+// The address may only name a choice the page knows, and what a person types is written out as text.
+const chon=(k,d)=>Object.keys(O[k]).find(x=>x===q.get(k))||d;
+const S={loi:chon('loi','A'),kho:chon('kho','1440'),man:chon('man','hom-nay'),tt:chon('tt','danh-sach'),toi:chon('toi','0'),lk:chon('lk','nut')};
+const chu=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+let nhap=CAU.gia, tab='nhan', loc=['Tất cả','Gọi chỉnh giá','Hỏi lại hàng chờ'].find(x=>x===q.get('loc'))||'Tất cả', lm=!!q.get('lm');
 const R=[
  {k:'a',t:'S1.01 · S1.01-0905',p:'5,71 tỷ · Bao phí',h:'Giá giữ 31 ngày'},
  {k:'b',t:'S1.03 · S1.03-0902',p:'3,56 tỷ · Không bao phí',h:'Giá giữ 18 ngày'},
@@ -96,12 +99,12 @@ function than(){
  const CAUSAN={'da-moi':'Đã mời kết bạn 24/12 · [Tên] D<br>Họ đồng ý rồi thì tìm lại để nhắn.','het-luot-tim':'Hôm nay sàn đã hết lượt tìm trên Zalo.','het-luot-moi':'Chưa kết bạn với Zalo của sàn.<br>Hôm nay sàn đã hết lượt mời kết bạn.'};
  if(CAUSAN[S.tt])return {th:`<div class="hop"><b>[Tên] A</b><span class="c">${CAUSAN[S.tt]}</span>${S.tt==='da-moi'?'<button class="btn">Tìm trên Zalo</button>':''}</div><button class="btn" style="align-self:flex-start">${dt()?'Gọi':'Ghi cuộc gọi'}</button>`,so:''};
  let th=cu;
- if(S.tt==='da-gui'||S.tt==='tra-loi')th+=`<div class="b m">${CAU.gia}</div><span class="c r">[Tên] D · 09:30 · Đã chuyển</span>`;
+ if(S.tt==='da-gui'||S.tt==='tra-loi')th+=`<div class="b m">${chu(CAU.gia)}</div><span class="c r">[Tên] D · 09:30 · Đã chuyển</span>`;
  if(S.tt==='tra-loi')th+='<div class="b">Vẫn giá cũ em nhé.</div><span class="c">10:12</span>';
- if(S.tt==='chua-di')th+=`<div class="b m">${CAU.gia}</div><span class="c r" style="color:var(--bad)">Chưa đi: Zalo của sàn đang mất kết nối.</span>`;
+ if(S.tt==='chua-di')th+=`<div class="b m">${chu(CAU.gia)}</div><span class="c r" style="color:var(--bad)">Chưa đi: Zalo của sàn đang mất kết nối.</span>`;
  const v=(S.tt==='da-gui'||S.tt==='tra-loi')?'':nhap;
  const gui=S.tt==='mat-noi'?'<span>Zalo của sàn mất kết nối từ 09:12, đang tự nối lại.</span>':S.tt==='het-phien'?'<span>Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] quét lại mã ở Cài đặt › Zalo của sàn.</span>':`<span id="dem">${v.length}/2000</span><button class="btn p" id="gui">Gửi</button>`;
- return {th,so:`<div class="so"><div class="o"><textarea aria-label="Tin nhắn cho chủ nhà" id="ta">${v}</textarea><div>${gui}</div></div><p class="c">Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.</p>${S.tt==='tra-loi'?'<button class="btn">Ghi cuộc gọi</button>':''}</div>`};}
+ return {th,so:`<div class="so"><div class="o"><textarea aria-label="Tin nhắn cho chủ nhà" id="ta">${chu(v)}</textarea><div>${gui}</div></div><p class="c">Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.</p>${S.tt==='tra-loi'?'<button class="btn">Ghi cuộc gọi</button>':''}</div>`};}
 function ngan(){if(S.tt==='danh-sach')return '';const t=than();
  const tabs=S.loi==='B'?`<div class="tab"><span data-tab="nhan" class="${tab==='nhan'?'on':''}">Nhắn</span><span data-tab="goi" class="${tab==='goi'?'on':''}">Gọi</span></div>`:'';
  const goi=S.loi==='B'&&tab==='goi';
