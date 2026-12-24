@@ -79,14 +79,16 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
 ## Notes
 
 - Giới hạn đã biết, chủ kho đọc trên thẻ:
-  - «S ĐT» (có khoảng trắng) vẫn lọt, vì viết không dấu nó trùng với «S DT», cách ghi diện tích.
+  - «S ĐT» (có khoảng trắng) vẫn lọt, vì viết không dấu nó trùng với «S DT», cách ghi diện tích. Ngược lại, «S DT» viết dính thành «SDT» thì trùng chữ
+    với «SĐT» không dấu nên bị bỏ, kể cả trong tên cột có toà («Dãy SDT»); 84 tên cột ấy viết dính mọi cách chỉ mất đúng kiểu này.
   - Cột chỉ ghi «ĐT» bị đọc thành Diện tích. Ô viết liền «0900000011» thành một diện tích, và số ấy vẫn nằm trong bản ghi lần nạp tệp. Hôm nay đã vậy.
   - Tên trường mới đặt ngay lúc nạp, do người gõ hay do Claude gợi ý, chưa ai kiểm: cột không tên chứa số điện thoại vẫn thành trường «Số điện
     thoại chủ nhà» được.
   - Ô gộp phía trên có thêm chữ ngoài tên chủ, như «Chủ đất (cũ)»: cột «Tên», «ĐT» ở dưới vẫn thành trường riêng. Cột «SĐT» ở dưới thì được giữ.
+  - «Thông tin chủ» trên «Email», «CCCD», «Địa chỉ»: các cột ấy vẫn thành trường riêng.
   - Chữ tắt và lỗi gõ («TênCN», «Đthoại», «SĐTNR», «S0ĐT»), chữ cái của bảng chữ khác trông giống chữ Việt.
 - Cột giá có chữ «chủ nhà» viết dính («Giáchủnhà») hôm nay vào sàn thành trường riêng; sau hàng này nó bị bỏ như «Giá chủ nhà» viết đúng (Hỏi-2).
-- Phép cũ đã bỏ oan vài cột thường và hàng này giữ nguyên: «Ghi chú nhà», «Ghi chú căn», «Hồ sơ ĐT», «Số chủ quyền», «DT CN». Người dùng không chọn
+- Phép cũ đã bỏ oan vài cột thường và hàng này giữ nguyên: «Ghi chú nhà», «Ghi chú căn», «Hồ sơ ĐT», «Số chủ quyền», «DT CN», «Tên chủ đầu tư». Người dùng không chọn
   lại được trên màn, cùng loại với Hỏi-2. Phép mới giữ thêm ba tên: «Tên 1», «Tên 2» vì là tên người, và «Automobile».
 - Dữ liệu đã lọt thành trường riêng thì lệnh xoá dữ liệu cá nhân không tới được. Đó là lý do chặn ở cửa vào.
 - Tập 1.317 tiêu đề gồm nhãn của kho và tên cột phiên soát viết để thử. Không phải tệp thật của sàn nào.

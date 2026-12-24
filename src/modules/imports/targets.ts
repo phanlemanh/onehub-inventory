@@ -190,19 +190,22 @@ const lettersOf = (words: string) => words.replace(/[ #]/g, "");
 const ANYWHERE = /dien ?thoai|chu ?so ?huu|phone|mobile|zalo/;
 // Phrases an ordinary header may hold by chance once its spaces are gone («Chủ nhận», «HSDT», «Liền hẻm»): each counts
 // only where the letters glued to it are whole pieces of their own.
-const BOUNDED = [
+const bounded = (phrases: readonly string[]) =>
+  phrases.map((phrase) => ({
+    find: new RegExp(`(?=(${phrase.replaceAll(" ", " ?")}))`, "g"),
+    // «Emailliên hệ»: what stands before these two is often no Vietnamese word.
+    anyLeft: phrase.startsWith("lien "),
+  }));
+const BOUNDED = bounded([
   ...["chu nha", "ten chu", "so chu", "dt chu", "chu can", "so dt", "dt cn", "sdt"],
   ...["lien he", "lien lac"],
-].map((phrase) => ({
-  find: new RegExp(`(?=(${phrase.replaceAll(" ", " ?")}))`, "g"),
-  // «Emailliên hệ»: what stands before these two is often no Vietnamese word.
-  anyLeft: phrase.startsWith("lien "),
-}));
+]);
+const NAME = bounded(["ten"]);
 // The same phrases typed letter by letter: «S.Đ.T», «C h ủ n h à».
 const SPELLED =
   /(?:^| )(?:s d t|c h u n h a|d i e n t h o a i|t e n c h u|s o c h u|c h u c a n|l i e n h e)(?: |$)/;
-// «Tel» on its own, after «số» or before «chủ»; never inside «Hotel».
-const TEL = /(?:^| |(?:^| )so)tel(?= |$|ch)/;
+// «Tel» on its own, after «số» or before «chủ»; never inside «Hotel». Read before folding: «Giá thực tếL1» holds «tếL».
+const TEL = /(?:^|[^\p{L}]|(?:^|[^\p{L}])[sS][oOốỐ])(?:tel|Tel|TEL)(?=$|[^\p{L}]|[cC][hH])/u;
 
 const SYLLABLE =
   "(?:ngh|ng|nh|gh|gi|kh|ph|qu|th|tr|ch|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ch|ng|nh|[cmnpt])?";
@@ -239,7 +242,7 @@ function cutsOf(word: string) {
 }
 
 /** Whether one of the bounded phrases stands in the words, each glued side of it made of whole pieces. */
-function hasBoundedPhrase(words: string): boolean {
+function hasBoundedPhrase(words: string, phrases = BOUNDED): boolean {
   const list = words.split(" ");
   // For every place of the text: the word it is in, and where that word starts.
   const wordAt: number[] = [];
@@ -256,7 +259,7 @@ function hasBoundedPhrase(words: string): boolean {
     cuts.set(k, known);
     return known;
   };
-  return BOUNDED.some(({ find, anyLeft }) => {
+  return phrases.some(({ find, anyLeft }) => {
     for (const match of words.matchAll(find)) {
       const [from, to] = [match.index, match.index + match[1]!.length];
       const [first, last] = [wordAt[from]!, wordAt[to]!];
@@ -268,11 +271,16 @@ function hasBoundedPhrase(words: string): boolean {
   });
 }
 
+/** Whether a header holds the word «tên», on its own or glued to whole pieces («Tênsale», «Xoátên»), never «Tenant». */
+export function holdsNameWord(header: string): boolean {
+  return hasBoundedPhrase(wordsOf(cleanHeader(header)), NAME);
+}
+
 const OWNER_WHOLE_GLUED = new Set([...OWNER_WHOLE].map(lettersOf));
 
 // A merged heading that names the owner, matched whole: «Chủ đầu tư» (the developer) and «Ghi chú» also hold «chu».
 const OWNER_HEADING =
-  /^(?:(?:thong ?tin|tt) ?(?:cua ?|ve ?)?)?chu(?: ?(?:ho|dat|cu|moi|dai ?dien))?$/;
+  /^(?:(?:(?:thong ?tin|tt) ?(?:cua ?|ve ?)?)?chu(?: ?(?:ho|dat|cu|moi|dai ?dien))?|(?:chinh|cua|ben) ?chu)$/;
 /** Columns that name a person only under such a heading: «Số» or «ĐT» on its own is a number or an area. */
 const UNDER_OWNER_HEADING = new Set([
   ...OWNER_WHOLE_GLUED,
@@ -302,7 +310,7 @@ export function isOwnerHeader(header: string): boolean {
     OWNER_WHOLE_GLUED.has(lettersOf(words)) ||
     ANYWHERE.test(words) ||
     SPELLED.test(words) ||
-    TEL.test(words) ||
+    TEL.test(clean) ||
     hasBoundedPhrase(words) ||
     isUnderOwnerHeading(clean)
   );

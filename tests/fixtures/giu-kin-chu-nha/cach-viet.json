@@ -110,7 +110,11 @@
     "Thông tin chủ đất",
     "Thông tin của chủ",
     "Thông tin về chủ",
-    "Chủ/Đại diện"
+    "Chủ/Đại diện",
+    "Chính chủ",
+    "Chínhchủ",
+    "Của chủ",
+    "Bên chủ"
   ],
   "cotDuoiChu": [
     "Tên",
@@ -133,6 +137,14 @@
     "Tênkháchhàng",
     "SốTK",
     "T\u00adên khách",
-    "Tài\u200bkhoản"
+    "Tài\u200bkhoản",
+    "Tênsale",
+    "Tênmôigiới",
+    "Tênnhânviên",
+    "TênMG",
+    "TênCTV",
+    "Họtênvợ",
+    "Họvàtênvợ",
+    "Mailsale"
   ]
 }

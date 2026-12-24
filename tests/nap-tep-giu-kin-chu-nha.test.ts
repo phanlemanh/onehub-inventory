@@ -179,9 +179,14 @@ describe("E4 · an ordinary header is not taken for the owner's", () => {
   const long = (unit: string, tail: string, length: number) =>
     unit.repeat(Math.ceil(length / unit.length)).slice(0, length - tail.length) + tail;
 
-  it("E4 · 84 headers with a tower or a number: none is held", () => {
+  it("E4 · 84 headers with a tower or a number, typed and glued: none is held but «S DT» run into «SDT»", () => {
     expect(PLAIN.toaHaySo).toHaveLength(84);
     expect(heldBy(isOwnerHeader, PLAIN.toaHaySo)).toEqual([]);
+    const glued = PLAIN.toaHaySo.flatMap((h) => spaceDrops(h, 7));
+    expect(glued).toContain("Giá thực tếL1");
+    // Without its space «S DT» (an area) is letter for letter the unaccented «SĐT»: no rule on the header can tell.
+    expect(heldBy(isOwnerHeader, glued)).toEqual(glued.filter((h) => /SDT/.test(h)));
+    expect(PLAIN.toaHaySo.filter((h) => /S DT/.test(h))).toHaveLength(4);
   });
 
   it("E4 · 1,317 headers and 151 ordinary ones, typed and glued: what is held more is written here", () => {
@@ -257,9 +262,9 @@ describe("E5 · a column under a merged heading that names the owner", () => {
   const pairs = (uppers: readonly string[], lowers: readonly string[]) =>
     uppers.flatMap((u) => lowers.map((l) => under(u, l)));
 
-  it("E5 · 15 headings of the owner over 12 columns: every column is dropped", () => {
+  it("E5 · 19 headings of the owner over 12 columns: every column is dropped", () => {
     const headers = pairs(WRITTEN.tangTrenChu, WRITTEN.cotDuoiChu);
-    expect([headers.length, headers[0]]).toEqual([180, "Chủ · Tên"]);
+    expect([headers.length, headers[0]]).toEqual([228, "Chủ · Tên"]);
     expect(missedBy(isOwnerHeader, headers)).toEqual([]);
     expect(placed("Thông tin chủ · Họ tên", NAMES)).toEqual(DROPPED);
   });
@@ -298,10 +303,15 @@ describe("E9 · what Claude is asked about a column of a person", () => {
     expect(got).toEqual(WRITTEN.nguoiKhac.map(() => [[]]));
   });
 
-  it("E9 · a header that sent no value before still sends none, and the kit's own headers change nothing", () => {
+  it("E9 · a header that sent no value before still sends none, and one of the kit's own sends none more", () => {
     const all = [...HEADERS, ...PLAIN.thuong, ...REVIEWED];
     expect(all.filter((h) => oldPersonRule(h) && !isPersonHeader(h))).toEqual([]);
-    expect(HEADERS.filter((h) => isPersonHeader(h) && !oldPersonRule(h))).toEqual([]);
+    expect(HEADERS.filter((h) => isPersonHeader(h) && !oldPersonRule(h))).toEqual(["LotEndUnit"]);
+    // Glued every way, a header that sent no value still sends none; «Tenant» and «Tennis» are no name.
+    const glued = all.filter(oldPersonRule).flatMap((h) => spaceDrops(h, 7));
+    expect(glued.length).toBeGreaterThan(2000);
+    expect(missedBy(isPersonHeader, glued)).toEqual([]);
+    expect(["Tenant occupied", "Sân tennis", "Content"].filter(isPersonHeader)).toEqual([]);
   });
 
   it("E9 · red: under the rule of before, «Tênkhách» would send its values", () => {
