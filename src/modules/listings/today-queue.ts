@@ -175,6 +175,15 @@ function latestMark(listing: Listing): string | null {
   return marks.reduce((a, b) => (Date.parse(a) >= Date.parse(b) ? a : b));
 }
 
+/**
+ * Row ZL-5: when the present round of asking the owner about a unit began — the latest of the four moments that decide
+ * whether the unit is on Today: price set, owner confirmed, status entered, call answered. Null when none is recorded.
+ */
+export function roundStart(listing: Listing, marks: ReminderMarks = {}): string | null {
+  const stated = later(marks.statusSince, marks.answeredAt);
+  return later(latestMark(listing) ?? undefined, stated) ?? null;
+}
+
 function itemOf(
   listing: Listing,
   today: string,
