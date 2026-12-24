@@ -1,19 +1,36 @@
 {
   "schema": 1,
   "slug": "bang-hang-du-cot",
-  "ghi_luc": "2026-12-24T06:13:00Z",
-  "vong_cham": 1,
+  "ghi_luc": "2026-12-24T09:09:19Z",
+  "vong_cham": 2,
   "luot": [
     {
       "vong": 1,
       "verdict": "PENDING-JUDGMENT",
       "tang": []
+    },
+    {
+      "vong": 2,
+      "verdict": "REJECT",
+      "tang": [
+        "trang-thai-hanh-vi",
+        "bai-kiem-ha-tang"
+      ]
     }
   ],
-  "lam_lai": [],
+  "lam_lai": [
+    {
+      "nguon": "r2",
+      "tang": "trang-thai-hanh-vi"
+    },
+    {
+      "nguon": "r2",
+      "tang": "bai-kiem-ha-tang"
+    }
+  ],
   "theo_tang": {
-    "bai-kiem-ha-tang": 0,
-    "trang-thai-hanh-vi": 0,
+    "bai-kiem-ha-tang": 1,
+    "trang-thai-hanh-vi": 1,
     "du-lieu-api": 0,
     "nghiep-vu": 0,
     "thanh-phan": 0,
@@ -27,14 +44,14 @@
   "chua_phan": [],
   "thuoc_vat": {
     "vat": [
-      180,
-      7
+      2585,
+      613
     ],
     "thuoc": [
-      7,
-      2
+      140,
+      10
     ],
-    "nhat": 0
+    "nhat": 1
   },
   "gio_may": {
     "gio_may": 45.11,

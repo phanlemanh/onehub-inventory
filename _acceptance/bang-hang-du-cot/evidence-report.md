@@ -1,21 +1,19 @@
 ---
 schema_version: 2
 feature_slug: bang-hang-du-cot
-verdict: PENDING-JUDGMENT
-failed_evals: []
+verdict: REJECT
+failed_evals: ["E10"]
 reason:
 verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
-verified_commit: 0e51f35812df4bcfb8bba6d2bacbb720e9cca408
+verified_commit: 34eb7c08f5478760ba3027e0898affa6cec043ce
 human_signoff:
 ---
 
 # Evidence Report: bang-hang-du-cot
 
 lệnh eval chạy với môi trường của phiên chấm — kho chưa khai feature_loop.eval_blank_env
-
-còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở Cổng Bằng chứng
 
 | Eval | Criterion | Executor | Verdict |
 |---|---|---|---|
@@ -28,187 +26,201 @@ còn 2 mục trong hợp đồng chưa định đoạt — người quyết ở 
 | E7 | AC-7 | script | PASS |
 | E8 | AC-8 | script | PASS |
 | E9 | AC-9 | script | PASS |
-| E10 | AC-9 | script | PASS |
+| E10 | AC-9 | script | FAIL |
 | E11 | AC-9 | script | PASS |
 | E12 | AC-1 | script | PASS |
 | E13 | AC-8 | ui-check | PASS |
+| E14 | AC-10 | script | PASS |
+| E15 | AC-11 | script | PASS |
 
 ## Evidence
 
 - eval: E1
-  run_id: minted-bang-hang-du-cot-E1-r1
+  run_id: minted-bang-hang-du-cot-E1-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 3 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E2
-  run_id: minted-bang-hang-du-cot-E2-r1
+  run_id: minted-bang-hang-du-cot-E2-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 2 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E3
-  run_id: minted-bang-hang-du-cot-E3-r1
+  run_id: minted-bang-hang-du-cot-E3-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 1 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E4
-  run_id: minted-bang-hang-du-cot-E4-r1
+  run_id: minted-bang-hang-du-cot-E4-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 3 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E5
-  run_id: minted-bang-hang-du-cot-E5-r1
+  run_id: minted-bang-hang-du-cot-E5-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 4 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E6
-  run_id: minted-bang-hang-du-cot-E6-r1
+  run_id: minted-bang-hang-du-cot-E6-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 2 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E7
-  run_id: minted-bang-hang-du-cot-E7-r1
+  run_id: minted-bang-hang-du-cot-E7-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ 3 ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E8
-  run_id: minted-bang-hang-du-cot-E8-r1
+  run_id: minted-bang-hang-du-cot-E8-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ mọi ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E9
-  run_id: minted-bang-hang-du-cot-E9-r1
+  run_id: minted-bang-hang-du-cot-E9-r2
   exit_code: 0
   baseline: red
   verifier: config:executors.script.e2e
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     gac-bien-dich: 0 dong bien dich, 0 dong tai lai trong pha bai
 
     __EXIT=0
 
 - eval: E10
-  run_id: minted-bang-hang-du-cot-E10-r1
-  exit_code: 0
+  run_id: minted-bang-hang-du-cot-E10-r2
+  exit_code: 1
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
-    lượt thật từ c7b63049f, 8 tệp cũ đổi: xanh
+    make check passed: upgrade lint typecheck test ontology boundaries coverage-matrix derived-untracked ledgers-check design-assembly design governance
+    đối chứng (dòng nào thuộc ca nào): đúng
+    lượt thật từ 9c899d126, 11 tệp cũ đổi: 2 ca đỏ
+    chi-mot-ky-vong: src/modules/company-config/company-layer-http.test.ts › than-yeu-cau › adds go to the store of their part and answer 201 with the id đổi ngoài hợp đồng
+    chi-mot-ky-vong: src/modules/company-config/company-layer-http.test.ts › (ngoài ca) đổi ngoài hợp đồng
 
-    __EXIT=0
+    __EXIT=1
 
 - eval: E11
-  run_id: minted-bang-hang-du-cot-E11-r1
+  run_id: minted-bang-hang-du-cot-E11-r2
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
     dem-ca: đủ mọi ca, không ca nào bỏ qua
 
     __EXIT=0
 
 - eval: E12
-  run_id: minted-bang-hang-du-cot-E12-r1
+  run_id: minted-bang-hang-du-cot-E12-r2
   exit_code: 0
   baseline: green
   verifier: config:executors.design.khuon
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   output: |
-    17 tệp giao diện ngoài bản đồ
+    19 tệp giao diện ngoài bản đồ
 
     __EXIT=0
 
 - eval: E13
-  run_id: 20261224053233
+  run_id: 20261224083303
   exit_code: 0
   baseline: n-a
   verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
-  verified_at: 2026-12-24T05:32:33Z
+  verified_at: 2026-12-24T08:33:03Z
   screenshot: evidence/E13-step1.png
   observed: |
     Đã mở cả 16 ảnh bằng Read.
-    step1 (1440 sáng, đầu bảng): 5 căn S1.01-0501..0601, các cột Căn, Toà, Dự án, Phân khu, Trạng thái, Giá chào, Về tay, Đầu chủ, Diện tích bị cắt ở mép; ba cột mới chưa vào tầm nhìn; chân bảng «5 dòng».
-    step2 (sáng, sau khi đi ngang): Đầu chủ, Diện tích, Phòng ngủ, Loại hình, Tầng, Hướng đọc rõ. Loại hình: Căn hộ, Nhà phố, Biệt thự, Căn hộ, Căn hộ. Tầng: 15A, —, —, 5, 6. Hướng: Đông, Đông Bắc, Đông, Tây Nam, Đông Nam. Chấm xám nhỏ lệch trên bên phải chữ ở 15A, Nhà phố, Biệt thự, Đông; không dính chữ.
-    step3 (sáng): ô Tầng của S1.01-0502 (Nhà phố) được viền, bong bóng đen ngay trên ô: «Ô đang khoá: Nhà phố không có Tầng.»; che tạm ô hàng trên nhưng không che ô đang hỏi.
-    step4 (sáng): danh sách lọc Hướng mở dưới đầu cột, có ô «Chọn» và Đông 2, Đông Bắc 1, Đông Nam 1, Tây Nam 1; hiện trọn, nằm trên bảng.
-    step5 (sáng, đã lọc): thẻ «Đang lọc: Hướng: Đông», «Xoá tất cả»; còn 0501 và 0503, đều «Đông»; chân «2 / 5 dòng».
-    step6 (1440 tối, đầu bảng): cùng bố cục step1, chữ sáng trên nền tối đọc rõ.
-    step7 (tối): ba cột cùng thứ tự và giá trị như step2; chấm sáng thấy rõ, tách khỏi chữ.
-    step8 (tối): bong bóng nền trắng chữ đen cùng câu, nằm ngay trên ô Tầng của nhà phố.
-    step9 (tối): danh sách Hướng đủ 4 mục kèm số đếm, không bị che.
-    step10 (tối): thẻ lọc «Hướng: Đông», 2 dòng 0501 và 0503, «2 / 5 dòng».
-    step11 (360 sáng): thẻ căn gồm mã, Trạng thái, dự án, diện tích và phòng ngủ, Đầu chủ, giá; không có Loại hình, Tầng, Hướng; «5 dòng».
-    step12 (360 sáng): tấm «Lọc» mở, danh sách Đông, Đông Bắc, Đông Nam, Tây Nam hiện trọn phía trên nút «Chọn»; danh sách che nhãn của chính mục đó trong tấm, bản thân danh sách không bị che.
-    step13 (360 sáng, đã lọc): «Lọc (1)», «Đang lọc: Hướng: Đông», còn thẻ 0501 và 0503, «2 / 5 dòng»; nhãn nổi «Lọc (1)» trên nút.
-    step14 (360 tối): 5 thẻ như step11, đọc rõ.
-    step15 (360 tối): danh sách Hướng đủ 4 mục, không bị che.
-    step16 (360 tối): 2 thẻ đã lọc, thẻ lọc và «2 / 5 dòng» đọc rõ.
+    step1 (1440 sáng, đầu bảng): cột thứ hai mở, không có số đếm. Căn, Toà, Dự án, Phân khu, Trạng thái, Giá chào, Về tay nằm trọn trong màn đầu; sau đó là Đầu chủ, còn Diện tích bị mép phải che dở (chưa cuộn). 5 dòng.
+    step2 (1440 sáng, đã cuộn ngang): thứ tự Đầu chủ, Diện tích, Phòng ngủ, Loại hình, Tầng, Hướng, đúng lối B của Hỏi-1. Đọc được: Căn hộ, Nhà phố, Biệt thự; 15A, —, —, 5, 6; Đông, Đông Bắc, Đông, Tây Nam, Đông Nam. Chấm xám nhỏ nằm góc trên bên phải chữ ở các ô giá trị riêng, không đè chữ; ô — không có chấm. Ô Hướng của dòng 1 đang được chọn.
+    step3 (danh sách lọc Hướng): hộp "Chọn" với Đông 2, Đông Bắc 1, Đông Nam 1, Tây Nam 1, hiện trọn, không bị che hay cắt; hộp phủ lên các ô Tầng, Hướng bên dưới. Cột Hướng nằm sát mép phải, nút "Chọn" của nó bị mép cắt nhẹ.
+    step4 (đã lọc): dải "Đang lọc: Hướng: Đông", "Xoá tất cả"; còn S1.01-0501 và 0503, cả hai là Đông; chân "2 / 5 dòng". Cột Hướng sát mép phải nên chấm của hai ô Đông nằm ngoài khung cuộn ở ảnh này.
+    step5 (ô Tầng nhà phố): bóng chú thích "Ô đang khoá: Nhà phố không có Tầng." nằm ngay trên ô — của dòng 0502 (Nhà phố), dễ hiểu; nó che một phần ô Hướng/Tầng của dòng 1.
+    step6 đến step10 (1440 tối): nội dung và bố cục như step1 đến step5; chữ, chấm sáng trên nền tối đều đọc được; danh sách lọc trọn vẹn; chú thích ô khoá nền trắng chữ đen nằm trên ô.
+    step11 (360 sáng): thẻ căn gồm mã, trạng thái, giá, dự án, diện tích và số phòng ngủ, Đầu chủ; không có thêm Loại hình, Tầng, Hướng.
+    step12: ngăn "Lọc" với danh sách Hướng (Đông 2, Đông Bắc 1, Đông Nam 1, Tây Nam 1) hiện trọn, không bị ngăn cắt; hộp mở ngược lên, che các ô lọc phía trên nút.
+    step13: "Lọc (1)", dải "Hướng: Đông", "2 / 5 dòng", còn hai thẻ 0501 và 0503; có bóng chú thích "Lọc (1)" do tiêu điểm trả về nút.
+    step14 đến step16 (360 tối): như step11 đến step13, đọc được.
+    Đối chiếu Expected: khớp. Phạm vi ảnh E13 chỉ có cột thứ hai đang mở ở 1440; khổ 414, 1024 và cột thứ hai gập không nằm trong các bước của E13.
   network_observed: n-a (driver)
   output: |
-    step6-10 = 1440-dark cùng thứ tự; step11 360-light-1-dau-bang, step12 360-light-4-danh-sach-huong, step13 360-light-5-da-loc-dong; step14-16 = 360-dark cùng thứ tự (tên E13-step<N>.png).
-    Kèm E13-run.log và 2 tệp E13-1440-*-3-cau-ly-do.txt. Không ghi gì vào _acceptance/ (máy tự chép sang evidence/). Không bật dev server 3470: bộ chạy bài tự dựng cổng riêng.
-    Ghi chú không chặn: ở step4/5/9/10 cột Hướng bị cắt một phần ở mép phải khung bảng (nút «Chọn» ở đầu cột hụt; chấm của ô Hướng nằm ngoài vùng nhìn).
+    Assertion do ca máy kiểm: thứ tự dòng A,B,E,G,N; đi bằng bàn phím tới bảng và tới ô; có đủ ba cột; câu lý do ô Tầng của nhà phố = "Nhà phố không có Tầng."; Enter trên ô khoá mở hồ sơ, không mở ô sửa; Enter mở danh sách lọc Hướng; chọn "Đông" còn A, B và chân bảng "2 / 5".
+    Frame đã lưu (cùng thư mục s4-ui/20261224083303): E13-step1..5 = 1440 sáng; step6..10 = 1440 tối; step11..13 = 360 sáng; step14..16 = 360 tối.
+
+- eval: E14
+  run_id: minted-bang-hang-du-cot-E14-r2
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
+  verified_at: 2026-12-24T08:33:03Z
+  output: |
+    dem-ca: đủ 1 ca, không ca nào bỏ qua
+
+    __EXIT=0
+
+- eval: E15
+  run_id: r2-l14-1-20261224083303
+  exit_code: 0
+  baseline: n-a
+  verifier: _acceptance/bang-hang-du-cot/rang/chay.sh
+  verified_at: 2026-12-24T08:33:03Z
+  output: |
+    dem-ca: đủ 1 ca, không ca nào bỏ qua
+
+    __EXIT=0
 
 ### Lệnh suite (hồi quy)
 
-- cmd: make check
-  run_id: minted-bang-hang-du-cot-SUITE-make_check-r1
-  exit_code: 0
-  verified_at: 2026-12-24T05:32:33Z
-
-- cmd: npm run build
-  run_id: minted-bang-hang-du-cot-SUITE-build-r1
-  exit_code: 0
-  verified_at: 2026-12-24T05:32:33Z
+bộ test không chạy: eval đỏ E10 (hai lệnh suite `make check` và `npm run build` không chạy thành lệnh riêng ở vòng này).
 
 ## Known limits
 
@@ -222,16 +234,18 @@ Eval không phân biệt (xanh trên cả nhánh lẫn baseline):
 
 ### Baseline khong do
 
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E1: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E2: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E3: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E4: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E5: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E6: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E7: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E8: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E10: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
-- bash _acceptance/bang-hang-du-cot/rang/chay.sh E11: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base c7b63049f429e34afda35fb2631330b813d3117f — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E1: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E2: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E3: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E4: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E5: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E6: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E7: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E8: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E10: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E11: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E14: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
+- bash _acceptance/bang-hang-du-cot/rang/chay.sh E15: bo qua baseline: tep _acceptance/bang-hang-du-cot/rang/chay.sh co o cay dang kiem nhung chua co o merge-base 9c899d1263ad5d13a064cfeeedcb8af567c38803 — eval moi, chay tren code cu khong phan biet gi
 
 ## Variance
 
@@ -239,4 +253,6 @@ none — every multi-run eval is uniform
 
 ## Iterations
 
-Round 1: mọi eval máy đạt, không eval nào hỏng; phần rà soát mã ghi riêng ở review-findings.md, đọc trước khi ký (có lỗi nằm trong hợp đồng). Mốc verified_at lấy theo mốc trong run_id của E13.
+Round 1: mọi eval máy đạt; rà soát mã nêu lỗi nằm trong hợp đồng, chủ kho trả hồ sơ lại («Trả lại, sửa theo khuyến nghị»), hợp đồng thêm AC-10 và AC-11.
+
+Round 2: E10 hỏng — bước soát kỳ vọng cũ báo company-layer-http.test.ts đổi ngoài danh sách. Đọc hai tệp thấy dòng miễn ở rang/mien-ky-vong.json còn ghi ba tên viết thẳng, còn bài kiểm nay lấy tên qua `label()` và nhập thêm hàm ấy (suy từ đọc tệp, không chạy lại). Trả về bước dựng; phần rà soát mã ghi ở review-findings.md, có một lỗi thuộc AC-10. Mốc verified_at lấy theo mốc trong run_id của E13.

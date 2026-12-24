@@ -49,3 +49,50 @@ wall: 2284s
 - **claude-opus-5-6**: 3 agent · 36 calls · out 52,363 · in 72 · cache_read 4,465,189 · cache_create 599,034
 - **claude-haiku-5-5**: 15 agent · 55 calls · out 49,470 · in 110 · cache_read 1,311,564 · cache_create 456,812
 - **claude-sonnet-5-6**: 8 agent · 37 calls · out 43,661 · in 74 · cache_read 1,734,502 · cache_create 444,579
+### S4 round 2 — wf_298295e6-007 (24 agent, 141,782 out-tok)
+
+| label | model | calls | out | in | cache_read | s |
+|---|---|--:|--:|--:|--:|--:|
+| review:bugs | claude-opus-5-6 | 14 | 19,718 | 28 | 1,852,189 | 190 |
+| machine:DATABASE_URL= make e2e | claude-haiku-5-5 | 17 | 18,755 | 34 | 646,932 | 1493 |
+| synthesize:report | claude-sonnet-5-6 | 8 | 15,412 | 18 | 596,764 | 88 |
+| review:conventions | claude-opus-5-6 | 9 | 11,638 | 18 | 797,202 | 145 |
+| baseline:diffBase | claude-sonnet-5-6 | 3 | 10,683 | 6 | 80,734 | 207 |
+| review:measurement | claude-opus-5-6 | 7 | 9,168 | 14 | 716,411 | 77 |
+| ui:E13 | claude-sonnet-5-6 | 10 | 9,008 | 20 | 1,030,482 | 134 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 7 | 7,285 | 14 | 194,978 | 467 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 4 | 4,869 | 8 | 91,412 | 175 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 4 | 4,794 | 8 | 92,320 | 142 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 4 | 4,647 | 8 | 91,380 | 140 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 4 | 4,421 | 8 | 91,389 | 175 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 3 | 3,841 | 6 | 59,067 | 88 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 3 | 3,771 | 6 | 58,960 | 80 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 3 | 3,705 | 6 | 58,954 | 94 |
+| refute:use-listing-cell-edit.tsx | claude-sonnet-5-6 | 4 | 2,688 | 8 | 99,871 | 22 |
+| triage | claude-sonnet-5-6 | 2 | 2,391 | 4 | 28,234 | 14 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 2 | 1,127 | 4 | 25,969 | 12 |
+| chep-anh:ui | claude-haiku-5-5 | 2 | 883 | 4 | 21,210 | 5 |
+| machine:R="${CLAUDE_PLUGIN_ROOT:-$(node tools/ki | claude-haiku-5-5 | 2 | 724 | 4 | 26,018 | 5 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 2 | 684 | 4 | 25,969 | 9 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 2 | 564 | 4 | 22,433 | 7 |
+| capture:provenance | claude-sonnet-5-6 | 2 | 505 | 4 | 21,696 | 4 |
+| machine:bash _acceptance/bang-hang-du-cot/rang/c | claude-haiku-5-5 | 2 | 501 | 4 | 25,969 | 12 |
+
+
+wall: 2096s
+
+| vai tro | agents | out | cache_read | wall s | bat dau | ket thuc |
+|---|--:|--:|--:|--:|---|---|
+| machine | 14 | 59,688 | 1,511,750 | 1962 | 08:33:10 | 09:05:52 |
+| baseline | 1 | 10,683 | 80,734 | 207 | 08:33:10 | 08:36:37 |
+| ui | 1 | 9,008 | 1,030,482 | 134 | 08:33:10 | 08:35:24 |
+| review | 3 | 40,524 | 3,365,802 | 191 | 08:33:24 | 08:36:35 |
+| chep-anh | 1 | 883 | 21,210 | 5 | 09:05:52 | 09:05:57 |
+| triage | 1 | 2,391 | 28,234 | 14 | 09:05:57 | 09:06:12 |
+| refute | 1 | 2,688 | 99,871 | 22 | 09:06:12 | 09:06:33 |
+| capture | 1 | 505 | 21,696 | 4 | 09:06:33 | 09:06:38 |
+| synthesize | 1 | 15,412 | 596,764 | 88 | 09:06:38 | 09:08:06 |
+
+- **claude-opus-5-6**: 3 agent · 30 calls · out 40,524 · in 60 · cache_read 3,365,802 · cache_create 575,999
+- **claude-haiku-5-5**: 15 agent · 61 calls · out 60,571 · in 122 · cache_read 1,532,960 · cache_create 472,685
+- **claude-sonnet-5-6**: 6 agent · 29 calls · out 40,687 · in 60 · cache_read 1,857,781 · cache_create 413,769
