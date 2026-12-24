@@ -19,12 +19,13 @@ const nav = [["/", "Hôm nay", CalendarCheckIcon], ["/inbox", "Hộp thư", Mess
 /** The dialog of row 18b with the lines each way would add. */
 function Erase({ way }: { way: string }) {
   return (
-    <FormDialog title="Xoá dữ liệu cá nhân" description="Xoá tên và số của [Tên] A, •••• 001. Không hoàn tác được." submitLabel="Xoá dữ liệu cá nhân" busyLabel="Đang xoá…" busy={false} open onOpenChange={() => {}} onSubmit={() => {}} slot="contact-erase" focusCancel missing={() => []}>
+    <FormDialog title="Xoá tên và số theo yêu cầu?" description="Liên hệ [Tên] A (•••• 001). Các việc đã làm vẫn giữ trong lịch sử. Việc này không hoàn tác được." submitLabel="Xoá tên và số" busyLabel="Đang xoá…" busy={false} open onOpenChange={() => {}} onSubmit={() => {}} slot="contact-erase" focusCancel missing={() => []}>
       <div className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
         <p className="font-medium">Ảnh người này gửi qua Zalo</p>
         <p>{way === "A" ? "2 ảnh Nội bộ: xoá hẳn." : "2 ảnh Nội bộ và 1 ảnh Gửi được: xoá hẳn."}</p>
         {way === "A" ? <div className="flex items-center gap-3"><img src={PICS[0]} alt="Ảnh Gửi được sẽ ở lại" className="size-14 rounded-md object-cover" /><p>1 ảnh Gửi được: giữ lại, vì căn đang dùng. <a href="#" className="font-medium underline underline-offset-2">Mở ảnh ở căn S1.01-0905</a></p></div> : <p>Căn S1.01-0905 đang chào sẽ mất 1 ảnh.</p>}
       </div>
+      <p className="text-sm text-muted-foreground">Ghi chú cuộc gọi không sửa hay xoá được, nên có thể còn tên hay số của người này.</p>
       <RecordField label="Ngày nhận yêu cầu" mode="edit" field="Contact.eraseRequestedOn" htmlFor="d"><Input id="d" type="date" defaultValue="2026-12-24" /></RecordField>
     </FormDialog>
   );

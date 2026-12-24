@@ -12,14 +12,14 @@ ds_skill: inventory-ui
 states: [the-soan, the-da-di, kem-can-menu, nhom-anh, danh-dau, nhieu-can, anh-lon, da-them, mot-phan-loi, xoa]
 breakpoints: [mobile-360, desktop-1280]
 themes: [light, dark]
-patched: 3
-deferred: 14
+patched: 4
+deferred: 18
 ---
 # design-pass — the-can-va-anh-chu-gui
 
 Khung là màn Hộp thư thật; thẻ, nhóm ảnh và phần ảnh của hộp xoá là phần vẽ thêm bằng khối có sẵn trong kho. Ảnh trong tin là tranh vẽ.
 
-Đã sửa sau khi tự xem: chữ nội thất theo bộ chữ của sản phẩm; menu «Kèm căn» khớp cột căn; ảnh cắt sát vùng cần so để đọc được chữ.
+Đã sửa sau khi tự xem: tên và câu của hộp xoá theo đúng hộp thật ở màn Liên hệ; chữ nội thất theo bộ chữ của sản phẩm; menu «Kèm căn» khớp cột căn; ảnh cắt sát vùng cần so để đọc được chữ.
 
-Chưa vẽ: 414 và 1024, 14 trạng thái còn lại của bảng trong `design.md` (chủ yếu là câu báo). Làm khi dựng, E9 đo đủ 24.
+Chưa vẽ: 414 và 1024, 18 trạng thái còn lại của bảng trong `design.md` (chủ yếu là câu báo). Làm khi dựng, E9 đo đủ 28.
 Hộp xoá được chụp trên nền Hộp thư rồi cắt riêng hộp; lệnh thật nằm ở màn Liên hệ.

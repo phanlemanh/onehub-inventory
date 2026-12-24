@@ -26,7 +26,7 @@ chủ nhà này mà chưa gửi được vẫn hiện trong menu với lý do, k
 đổi) hay căn thôi gửi được thì không đi, và màn đưa thẻ mới để xem lại. Trình duyệt không gửi chữ của thẻ lên; nó gửi mã căn và dấu
 băm của phần chữ đã xem. Tin lưu lại nguyên văn phần chữ đã đi, nên giá đổi về sau không làm tin cũ đổi theo.
 
-Sau lúc bấm, ở chỗ ZL-2 xét lại quyền trước khi cho tin đi, máy chủ so thẻ thêm một lần: căn đã khác hay thôi gửi được thì tin thành «Chưa đi» kèm lý do. Một luật cho cả
+Sau lúc bấm, ở chỗ ZL-2 xét lại quyền trước khi cho tin đi, cơ sở dữ liệu so căn thêm một lần: căn đã khác hay thôi gửi được thì tin thành «Chưa đi» kèm lý do. Chỗ ấy không có phiên của người và không dựng được chữ thẻ, nên không so chữ mà so dấu của căn: lúc bấm, một hàm trong cơ sở dữ liệu tính dấu từ các cột mà chữ thẻ và điều kiện gửi dựa vào, cùng người giữ và chủ nhà của căn, rồi lưu ở dòng tin; lúc cho đi, chính hàm ấy tính lại và so. Hàm không quyết trường nào được gửi, luật che vẫn chỉ có một. E3 đổi từng cột một để chứng hai bên không lệch: chữ thẻ đổi thì dấu phải đổi. Đây là câu hỏi hẹp thứ ba sau hai câu chủ kho đã duyệt ở Hỏi-4 của ZL-2: «căn này còn như lúc bấm không», chỉ trả có hay không và lý do. Trang cổng nói ra câu ấy. Một luật cho cả
 hai lúc: căn khác thứ đã xem thì không đi. «Gửi lại» một tin có thẻ: căn còn y như thế thì đi đúng tin ấy; đã khác thì không đi, dưới tin ấy hiện câu mời kèm lại căn. Ô viết và thẻ đang
 chọn không bị đụng tới.
 
@@ -36,7 +36,7 @@ chọn ở ngăn «Trả lời» đứng yên ở đó.
 ## Ảnh đi vào
 
 **Tin ảnh mang thêm gì.** Dịch vụ đưa về hai địa chỉ ảnh (nhỏ, lớn) và lời kèm nếu có, trong đúng lời gọi đang đưa tin về. Sản phẩm giữ địa chỉ ở dòng tin, sau
-cùng luật «ai đọc được cuộc»: mọi Đầu chủ đang giữ một căn của chủ nhà này, như ZL-2, nên hai người cùng có căn của một chủ thì cùng xem được ảnh ấy. Địa chỉ không ra trình duyệt, không vào nhật ký. Sản phẩm không tự chép ảnh về: ảnh chỉ vào kho của sàn khi một người bấm.
+cùng luật «ai đọc được cuộc»: mọi Đầu chủ đang giữ một căn của chủ nhà này, như ZL-2, nên hai người cùng có căn của một chủ thì cùng xem được ảnh ấy. Địa chỉ không ra trình duyệt, không vào nhật ký. Máy chủ đọc ảnh mà không đăng nhập Zalo; cách ấy chạy được thì ai có địa chỉ cũng mở được ảnh. Chưa biết, AC-10 đo. Nếu Zalo đòi đăng nhập thì phần xem ảnh phải thiết kế lại, qua dịch vụ. Sản phẩm không tự chép ảnh về: ảnh chỉ vào kho của sàn khi một người bấm.
 
 **Xem ảnh.** Trình duyệt hỏi cửa của sản phẩm theo mã tin; sản phẩm xét quyền rồi đọc ảnh ở Zalo và trả về. Chỉ đọc địa chỉ `https` thuộc hai miền ảnh
 của Zalo (`.zadn.vn`, `.zdn.vn`), không theo chuyển hướng, tối đa 20 MB, tối đa 10 giây, và chỉ trả ra thứ là ảnh theo byte đầu. Ảnh trả theo dòng chảy, không gom trọn trong bộ nhớ: nền chạy chặn câu trả lời gom trọn quá 4,5 MB, Quỹ hàng đã vướng. Hai bản gửi lên thì mỗi bản tối đa 4 MB, theo hàng 15. Miền ảnh của tin
@@ -51,7 +51,7 @@ là căn người bấm giữ của chủ nhà này, ngăn Nội bộ còn chỗ
 đưa» ghi trong một lần. Cửa không nhận tên ngăn.
 
 **Dấu và chống trùng.** Mỗi ảnh nhớ nó đã vào căn nào; góc ảnh có dấu ✓, dưới nhóm một dòng cho mỗi căn: «Đã vào ảnh của căn S1.01-0905», hay «2/3 ảnh đã vào căn S1.01-0905». Dấu không nói ngăn, vì ảnh có thể đã sang «Gửi được»;
-câu báo lúc vừa thêm xong mới nói «Nội bộ». Bấm hai lần, hai người bấm cùng lúc, hay hai thẻ trình duyệt
+câu báo lúc vừa thêm xong mới nói «Nội bộ». Người đọc được cuộc mà không giữ căn ấy thì chỉ thấy «Đã vào ảnh của một căn khác»: cửa không trả mã căn hay mã nội bộ của căn, vì ZL-2 (AC-12) không để căn người khác giữ có mặt ở Hộp thư. Bấm hai lần, hai người bấm cùng lúc, hay hai thẻ trình duyệt
 thì vẫn một ảnh. Vào được 2 trên 3 ảnh thì nói rõ ảnh nào chưa và vì sao, «Thử lại» chỉ thử ảnh vừa lỗi.
 
 Nút của cả nhóm chỉ có khi chưa ảnh nào trong nhóm vào căn nào. Đã có ảnh vào rồi thì thêm tiếp từ ảnh lớn, từng ảnh: người trước có thể đã cố ý bỏ lại ảnh giấy tờ, nên màn không mời lấy nốt. Đưa sang căn khác
@@ -92,8 +92,8 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 
 | Thứ được lưu | Sống tới khi | Ai xoá |
 | --- | --- | --- |
-| Địa chỉ ảnh ở dòng tin (chưa ai bấm thêm) | cùng tin nhắn của ZL-2; ảnh thật vẫn ở Zalo | mất cùng cuộc khi xoá dữ liệu cá nhân |
-| Ảnh đã vào căn, hai bản, trong kho ảnh của căn | có người gỡ; gỡ rồi thì hoàn tác được trong 30 ngày, sau đó byte bị xoá hẳn: luật ảnh tải tay của hàng 15 | người đang giữ căn, và Trưởng nhóm |
+| Địa chỉ ảnh và lời kèm ở dòng tin, kể cả khi chưa ai bấm thêm | cùng tin nhắn, theo luật ZL-2 chủ kho đã xác nhận 24/12 («Đúng như vậy»): tới khi xoá dữ liệu cá nhân của chủ nhà; người chưa nhận ra thì 30 ngày. Ảnh thật vẫn ở Zalo | không ai xoá lẻ; mất cùng cuộc khi Trưởng nhóm xoá dữ liệu cá nhân |
+| Ảnh đã vào căn, hai bản, trong kho ảnh của căn | có người gỡ; «Hoàn tác» có ngay lúc gỡ, màn không có chỗ nào khác để lấy lại; ảnh đã gỡ giữ 30 ngày, rồi byte bị xoá hẳn khi sàn ghi ảnh lần kế hay khi chạy lệnh dọn: luật ảnh tải tay của hàng 15, quyết định 0064 | người đang giữ căn, và Trưởng nhóm |
 | Ảnh đã vào căn, khi chủ nhà đòi xoá dữ liệu | theo Hỏi-3; chưa có lời nào của chủ kho trả lời, nên là câu hỏi ở Cổng Phạm vi | Trưởng nhóm, bằng lệnh xoá sẵn có |
 | Dấu «đã đưa» (tin nào, ảnh nào, ai bấm, lúc nào) | cùng tin nhắn | mất cùng cuộc |
 
@@ -107,8 +107,9 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 - Thao tác mới: `addPhotoFromConversation`, chỉ Đầu chủ, «của mình». Gửi thẻ dùng thao tác gửi tin sẵn có.
 - `messaging` phụ thuộc thêm `sharing` (cửa luật che). Trang quyết định mới ghi việc này và việc giữ địa chỉ ảnh.
 - Một di trú mới, số do giám sát cấp lúc dựng; không phép đo nào trỏ vào số cố định. Nó thêm:
-  - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Vai của dịch vụ Zalo không có quyền nào;
-  - cột ở dòng tin: căn của thẻ, nguyên văn chữ của thẻ, địa chỉ ảnh nhỏ và lớn, giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
+  - bảng `conversation_photos`: sàn, dòng tin, căn, ảnh, người bấm, giờ; luật theo dòng ép buộc. Vai ứng dụng đọc được khi đọc được cuộc, thêm được khi giữ căn ấy; không sửa. Trưởng nhóm không đọc được cuộc, nên hộp xoá đọc qua một hàm hẹp: chỉ người được xoá dữ liệu của liên hệ ấy gọi được, chỉ trả số ảnh Nội bộ, và ảnh «Gửi được» kèm mã căn. Vai của dịch vụ Zalo không có quyền nào;
+  - cột ở dòng tin: căn của thẻ, nguyên văn chữ của thẻ, dấu của căn lúc bấm, địa chỉ ảnh nhỏ và lớn, lời kèm của ảnh (cột riêng, vì ZL-2 cấm tin không phải chữ có cột chữ), giờ Zalo trả là không còn ảnh. Địa chỉ chỉ mã máy chủ đọc, không cửa nào trả ra;
+  - hàm tính và so dấu của căn, chỉ trả có hay không và lý do; lời gọi của dịch vụ đi qua hàm ấy, không đọc được bảng căn;
   - cột khoá nguồn ở `listing_photos`, để trống với ảnh tải tay, và ràng buộc mỗi căn một ảnh còn dùng cho một khoá;
   - phần mở rộng của lệnh xoá dữ liệu cá nhân: đánh dấu ảnh theo Hỏi-3 trước khi cuộc bị xoá.
 - Trang quyết định mới «Thẻ căn và ảnh từ Hộp thư»; số để trống, giám sát cấp lúc dựng.
@@ -116,9 +117,9 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 
 ## Luật sản phẩm
 
-- **SP-1:** bảng mới có luật theo dòng ép buộc, đi qua `withCompany`. Dịch vụ không được đọc thêm gì.
+- **SP-1:** bảng mới có luật theo dòng ép buộc, đi qua `withCompany`. Dịch vụ không được đọc thêm dữ liệu nào; hàm cho tin đi hỏi thêm đúng một câu có hay không về căn của thẻ.
 - **SP-3:** mỗi tin một lần bấm, một người, kể cả tin có thẻ.
-- **SP-4:** thẻ dựng từ luật che, không lọc ở giao diện. Ảnh vào thẳng ngăn Nội bộ, trang khách và «Gửi cho khách» không đọc ngăn ấy.
+- **SP-4:** thẻ dựng từ luật che, không lọc ở giao diện. Ảnh vào thẳng ngăn Nội bộ, «Gửi cho khách» không đọc ngăn ấy.
 
 <!-- <<<UX-SPEC-TEMPLATE -->
 ## Đặc tả UX
@@ -135,6 +136,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | Màn | MỘT việc của màn | Vào từ / ra tới |
 |---|---|---|
 | inbox | Đọc và trả lời chủ nhà của căn mình giữ | Dải biểu tượng / hồ sơ căn |
+| contacts | Hộp «Xoá tên và số» sẵn có, thêm phần ảnh; Trưởng nhóm biết ảnh nào mất, ảnh nào ở lại trước khi bấm | Hồ sơ liên hệ / ảnh ở hồ sơ căn |
 
 ### 3. Bảng trạng thái
 
@@ -142,11 +144,11 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | Trạng thái | Màn | Hiển thị gì | Người làm gì tiếp |
 |---|---|---|---|
 | ST-inbox-card-menu | inbox | Menu «Kèm căn»: các căn mình giữ của chủ nhà này, mã và giá; căn chưa gửi được có ổ khoá và lý do | Chọn căn |
-| ST-inbox-card-menu-locked | inbox | «Không còn đang chào» · «Chưa đủ điều kiện gửi» dưới mã căn | Mở hồ sơ căn |
+| ST-inbox-card-menu-locked | inbox | «Không còn đang chào» · «Chưa đủ điều kiện gửi» dưới mã căn, dòng này không bấm được | Chọn căn khác |
 | ST-inbox-card-ready | inbox | Thẻ trên ô viết: mã căn kèm «Mã căn không gửi đi», nguyên văn phần chữ, nút «Bỏ thẻ» | Viết, «Gửi», hoặc «Bỏ thẻ» |
 | ST-inbox-card-changed | inbox | «Căn vừa đổi nên tin chưa đi. Xem lại thẻ rồi bấm «Gửi».», thẻ mới, chữ đang viết còn nguyên | Xem lại, «Gửi» |
-| ST-inbox-card-gone | inbox | «Căn này không gửi được nữa nên tin chưa đi.» kèm lý do; thẻ bị bỏ, chữ còn nguyên | Chọn căn khác, hoặc gửi chữ |
-| ST-inbox-card-stopped | inbox | Dưới tin đã bấm: «Chưa đi: căn vừa đổi.» hay «Chưa đi: căn không gửi được nữa.» | Kèm lại căn, hoặc gửi chữ |
+| ST-inbox-card-gone | inbox | «Căn này không gửi được nữa nên tin chưa đi.» kèm một lý do: «Không còn đang chào» · «Chưa đủ điều kiện gửi» · «Bạn không còn giữ căn này» · «Căn không còn là của chủ nhà này»; thẻ bị bỏ, chữ còn nguyên | Chọn căn khác, hoặc gửi chữ |
+| ST-inbox-card-stopped | inbox | Dưới tin đã bấm: «Chưa đi: căn vừa đổi.» hay «Chưa đi: căn không gửi được nữa.» kèm một trong bốn lý do như trên | Kèm lại căn, hoặc gửi chữ |
 | ST-inbox-card-resend | inbox | Bấm «Gửi lại» mà căn đã khác: «Căn đã khác lúc soạn tin này. Kèm lại căn rồi gửi.» dưới tin ấy; ô viết còn nguyên | Kèm lại căn |
 | ST-inbox-card-too-long | inbox | «Chữ và thẻ dài quá 2.000 ký tự. Rút bớt chữ.» | Rút bớt |
 | ST-inbox-card-sent | inbox | Một tin: lời viết, rồi phần chữ của thẻ; tên người bấm, giờ, trạng thái như mọi tin | |
@@ -157,6 +159,7 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | ST-inbox-photos-adding | inbox | «Đang thêm 2/3…» thay nút | Chờ |
 | ST-inbox-photos-added | inbox | Dấu ✓ ở góc ảnh, «Đã vào ảnh của căn S1.01-0905» dưới nhóm, bấm mở hồ sơ căn; vừa thêm xong thì có thêm câu báo «Đã thêm 3 ảnh vào ảnh Nội bộ của căn S1.01-0905.» | Mở hồ sơ căn |
 | ST-inbox-photos-some | inbox | Dấu ✓ chỉ ở ảnh đã vào, mỗi căn một dòng: «2/3 ảnh đã vào căn S1.01-0905»; không có nút của cả nhóm | Bấm ảnh chưa vào để thêm riêng |
+| ST-inbox-photos-other-unit | inbox | Ảnh đã vào căn người khác giữ: dấu ✓, «Đã vào ảnh của một căn khác», không mã căn, không lối mở; không có nút của cả nhóm | Bấm ảnh để thêm riêng vào căn mình |
 | ST-inbox-photos-not-mine | inbox | «Bạn không còn giữ căn này nên ảnh chưa vào.» | Chọn căn khác, hoặc thôi |
 | ST-inbox-photos-partly | inbox | «Đã vào 2/3 ảnh.», lý do ở đúng ảnh chưa vào, nút «Thử lại» | Thử lại |
 | ST-inbox-photo-gone | inbox | «Zalo không còn giữ ảnh này. Nhờ chủ nhà gửi lại.» ở chỗ của ảnh | Nhắn chủ nhà |
@@ -165,6 +168,9 @@ Hết hạn ở Zalo là điều chưa biết: địa chỉ ảnh sống bao lâ
 | ST-inbox-photo-too-large | inbox | «Ảnh lớn hơn 20 MB. Nhờ chủ nhà gửi bản nhỏ hơn.» | Nhắn chủ nhà |
 | ST-inbox-photos-full | inbox | «Ảnh Nội bộ của căn này đã đủ 20. Gỡ bớt ở hồ sơ căn rồi thêm lại.» | Mở hồ sơ căn |
 | ST-inbox-photo-old | inbox | Câu của ZL-2: mở Zalo của sàn trên điện thoại để xem | Xem trên điện thoại |
+| ST-contacts-erase-photos | contacts | Trong hộp xoá: «Ảnh người này gửi qua Zalo», «2 ảnh Nội bộ: xoá hẳn.», từng ảnh «Gửi được» thu nhỏ, «1 ảnh Gửi được: giữ lại, vì căn đang dùng.», «Mở ảnh ở căn S1.01-0905» | Mở ảnh để gỡ trước, hoặc xoá |
+| ST-contacts-erase-no-photos | contacts | Người này không có ảnh nào từ Zalo: hộp y như hôm nay, không có phần ảnh | Xoá, hoặc thôi |
+| ST-contacts-erase-photos-failed | contacts | «Chưa đọc được ảnh người này gửi.», «Thử lại»; chưa có nút xoá tới khi đọc được | «Thử lại» |
 <!-- UX-STATE-TABLE>>> -->
 
 Các trạng thái khác của Hộp thư giữ nguyên theo hồ sơ ZL-2.
@@ -210,4 +216,5 @@ Căn cứ: hàng này thêm hai việc trong cuộc trò chuyện đã có; ch�
 - Bản mẫu và mọi ảnh dựng từ mã Hộp thư của ZL-2 ở `fa2b81ded8257e15109cdf8a3ee378d537b29887` (`feat/hop-thu-zalo`, chép 24/12). Nhánh ấy còn đổi; lúc dựng phải đối chiếu lại.
 - Địa chỉ ảnh có thể hết hạn ở Zalo trước khi có người bấm. Đổi lại sàn không giữ ảnh giấy tờ mà không ai quyết. Đo ở AC-10.
 - Miền chứa ảnh của tin nhắn đọc từ mã thư viện, chưa đối chứng.
-- Hàng này dựng sau khi ZL-2 vào bản chính.
+- Hàng này dựng sau khi ZL-2 vào bản chính. Cùng một ngày chờ ở AC-10, nhiều khả năng xong sau 27/12; `du-bao.json` dự báo cả mốc 31/12.
+- Trần 4,5 MB chỉ có ở nền chạy thật, nên Zalo giả tại máy không chứng được ảnh lớn. AC-10 đòi mở và thêm một ảnh trên 5 MB trên bản thử. Đưa bản này lên bản thử trước lúc gộp bằng cách nào thì hỏi giám sát lúc dựng.

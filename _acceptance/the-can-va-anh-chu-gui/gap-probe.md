@@ -1,15 +1,15 @@
 ---
 slug: the-can-va-anh-chu-gui
-at: 2026-12-24T14:02:50Z
+at: 2026-12-24T14:18:30Z
 verdict: findings
 p0: 1
-p1: 6
-p2: 1
+p1: 13
+p2: 5
 ---
 
 ## Findings
 
-Một người soát đọc hồ sơ với mắt mới, chỉ đọc, không chạy lệnh. Mọi dòng đã sửa trong hồ sơ trước khi trình; chưa dòng nào được chạy thử vì chưa có mã. Bản đã sửa chưa được soát lần hai.
+Một người soát đọc hồ sơ với mắt mới, chỉ đọc, không chạy lệnh. Mọi dòng đã sửa trong hồ sơ trước khi trình; chưa dòng nào được chạy thử vì chưa có mã. Tám dòng đầu là lần một; mười một dòng sau là lần hai, do một người soát khác đọc bản đã sửa. Bản sửa sau lần hai chưa ai khác soát lại.
 
 | Sev | Artifact | Thiếu gì | Kịch bản fail | Thước đo | Xử lý |
 |---|---|---|---|---|---|
@@ -21,3 +21,14 @@ Một người soát đọc hồ sơ với mắt mới, chỉ đọc, không ch�
 | P1 | decisions | «Không tự chép ảnh» có giá là mất ảnh mà chủ kho chưa được nghe | Sáng hôm sau mọi ảnh đều «không còn» mà nghiệm thu vẫn xanh | E10: ảnh mất trước 24 giờ là đỏ | Nêu thẳng trên trang cổng; mất trước 24 giờ thì chủ kho quyết lại |
 | P1 | design | Ảnh lớn trên bản thật | Ảnh trên 4,5 MB bị nền chạy chặn, như Quỹ hàng từng gặp | E4, E7: ảnh 19 MB; E10: ảnh trên 5 MB | Trả ảnh theo dòng chảy |
 | P2 | contract | Số đo một tuần lẫn với mốc 27/12; nguồn của số «Zalo không còn giữ ảnh» | Không kết luận được | E7: dấu giờ đúng một lần | Tách hai mốc; khai dấu giờ ở mô hình |
+| P1 | contract | Hỏi-3: lý do bác lối B nói khách đang xem mất ảnh, mà trang khách đã bỏ | Chủ kho chọn dựa trên câu sai | soát lại trang | Nói đúng giá của cả hai lối |
+| P1 | design | «Hoàn tác được trong 30 ngày» sai: màn chỉ cho hoàn tác ngay lúc gỡ | Chủ kho tưởng lấy lại được ảnh cả tháng | soát lại trang | Sửa câu ở trang, thiết kế, hợp đồng |
+| P1 | contract | Khả năng lỡ mốc 27/12 không được nói ra | Chủ kho duyệt mà tưởng kịp mốc | soát lại trang | Nói thẳng ở Hỏi-1 và Rủi ro |
+| P1 | contract | Dấu của ảnh lộ mã căn người khác giữ, trái AC-12 của ZL-2 | E đọc được mã căn D giữ | E5: 0 lần thấy ở E | Người không giữ căn chỉ thấy «một căn khác» |
+| P1 | design | So thẻ sau lúc bấm chưa có đường làm: chỗ ấy không có phiên người | Tin chờ gửi vẫn đi với giá cũ | E3: đổi từng cột của căn | So dấu của căn trong cơ sở dữ liệu; nói câu hỏi hẹp trên trang |
+| P1 | contract | Hộp xoá ở màn Liên hệ không khai màn, trạng thái, quyền đọc | Trưởng nhóm thấy hộp trống mà vẫn bấm xoá | E8, E9: phiên T | Thêm màn, ba trạng thái, hàm đọc hẹp |
+| P1 | evals | Trần ảnh lớn chỉ có ở nền chạy thật, bài đo chạy tại máy | Xanh hết mà ảnh lớn không mở được | E10: hai bước ảnh lớn trên bản thử | AC-10 đòi thử trên bản thử |
+| P2 | design | Hai lý do chặn thiếu câu: đổi người giữ, gỡ chủ nhà | Bài đo đòi câu không có | E3 | Viết đủ bốn lý do |
+| P2 | design | Căn khoá trong menu vừa không bấm được vừa ghi mở hồ sơ | Người dựng làm sai một bên | E9 | Dòng không bấm được |
+| P2 | design | Di trú thiếu chỗ cho lời kèm ảnh | Tin ảnh có lời bị cơ sở dữ liệu từ chối | E4: lời kèm | Cột riêng cho lời kèm |
+| P2 | evals | Không bài đo nào đọc thẳng bảng ảnh từ sàn khác hay vai dịch vụ | Lộ dữ liệu giữa hai sàn mà vẫn xanh | E5: 0 dòng | Thêm vào E5 |
