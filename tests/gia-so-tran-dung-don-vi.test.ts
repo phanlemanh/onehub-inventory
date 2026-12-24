@@ -133,6 +133,11 @@ describe("a number in full under another unit is asked (AC-1)", () => {
       "Giá bán (tỷ) cập nhật hàng tháng",
       "Giá bán/cho thuê (tỷ)",
       "GIA BAN/CHO THUE (TRIEU)",
+      "Giá mua/thuê (triệu)",
+      "Giá gốc/thuê (tỷ)",
+      "Giá sang nhượng, cho thuê (tỷ)",
+      "Giá chào/thuê (triệu)",
+      "GIA CHAO/CHO THUE (TY)",
     ]) {
       const message = `silent price under another unit: ${header}`;
       expect.soft(read(header, "4.650.000"), message).toBe("hỏi");
@@ -216,6 +221,35 @@ describe("a header that counts in thousands (AC-2)", () => {
             .toBe("hỏi");
   });
 
+  it("asks under a shorter spelling of thousands, and multiplies nothing by it", () => {
+    for (const header of [
+      "Giá ('000)",
+      "Giá (000đ)",
+      "Giá VND '000",
+      "Giá (ngđ)",
+      "Giá (nđ)",
+      "Giá (ng.đ)",
+      "(k) Giá",
+      "Giá (k) chưa VAT",
+      "Price (thousand)",
+      "Giá thuê (ngđ)",
+    ])
+      for (const [cell, want] of [
+        ["4.650.000", "hỏi"],
+        ["232.500.000", "hỏi"],
+        ["999.999.999", "hỏi"],
+        ["4.650.000.000", "4.65ty"],
+      ] satisfies Row[])
+        expect
+          .soft(read(header, cell), `short thousands read as đồng: ${header} ${cell}`)
+          .toBe(want);
+  });
+
+  it("a fee typed without its marks is never multiplied", () => {
+    for (const header of ["Kinh phi bao tri (nghin)", "KINH PHI BAO TRI (NGHIN DONG)"])
+      expect.soft(read(header, "4.650.000"), `a fee multiplied: ${header}`).toBe("hỏi");
+  });
+
   it("asks beside a word it does not know, or a second unit", () => {
     for (const header of [
       "Giá (nghìn triệu)",
@@ -279,6 +313,23 @@ describe("a price per square metre is never the whole price (AC-3)", () => {
           )
           .toBe(want);
   });
+  it("a metre typed another way, and a piece of land in sào or ha, is no whole price", () => {
+    for (const header of [
+      "Giá/m 2",
+      "Giá/mv",
+      "Giá/m",
+      "Giá/mét",
+      "Giá (tr/m)",
+      "GIA/MET",
+      "Giá/sào",
+      "Giá (triệu/ha)",
+    ])
+      for (const cell of ["4.650.000", "232.500.000", "4.650.000.000", "75 triệu"])
+        expect
+          .soft(read(header, cell), `price of a piece taken for the whole price: ${header} ${cell}`)
+          .toBe("m²");
+  });
+
   it("a cell with its own unit over 500 million is the whole price, as today", () => {
     for (const header of PER_SQM)
       for (const [cell, want] of [

@@ -287,6 +287,20 @@ const THOUSAND = new RegExp(
   `(?<= )(?:(?:nghìn|ngàn|nghin|ngan|1000)(?: ?(?:${DONG}))?|k(?: ?(?:${DONG})|(?= $)))(?= )`,
   "gu",
 );
+/**
+ * Thousands in a shorter spelling: «'000», «ngđ», «(k) Giá». Nothing is multiplied by them, for each may be another word;
+ * a number under a billion is asked.
+ */
+const MAYBE_THOUSAND = new RegExp(
+  `(?<= )(?:000(?: ?(?:${DONG}))?|(?:ng|n) ?(?:${DONG})|thousands?|kvnd)(?= )`,
+  "u",
+);
+const K_IN_BRACKETS = /[([{]\s*k\s*[)\]}]/u;
+/** One metre, however it is typed: «/m», «/mét», «/mv». A price of a piece of land counted in sào or ha is no whole price either. */
+const PER_METRE =
+  /\/\s*(?:1\s*)?(?:m(?:\s+2|v)?|mét|met|sào|sao|ha|héc ?ta|hec ?ta|công|cong)(?![\p{L}\p{N}²])/gu;
+/** «Giá chào/thuê» offers it for sale and for rent; «Giá chào thuê» only for rent. */
+const OFFER_OR_RENT = /(chào|chao)\s*[/,&+-]\s*(?=(?:cho )?thu[êe](?!\p{L}))/gu;
 /** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
 const STATED =
   /(?<= )(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi) (?=(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|ngàn|nghin|ngan|k|1000|đồng|dong|vnđ|vnd|đ)(?:đồng|dong|vnđ|vnd|đ|d)? )/gu;
@@ -299,8 +313,9 @@ const OF_ONE_UNIT = /(?<=\/\s*)(?:đơn vị|don vi)(?! t[ií]nh)|(?:đơn vị|
 const RENT = phrases(
   "cho thuê|thuê|cho thue|(?<! (?:gom|bao|chua|da|co|khong|truoc|sau|kem|ca|full|net) )thue(?! phi)|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
 );
-/** A price to sell, whatever else the header names: «Giá bán/cho thuê», «Giá bán cập nhật hàng tháng». */
-const TO_SELL = / (?:bán|ban|chuyển nhượng|chuyen nhuong|sale|selling|resale)(?= )/u;
+/** A price to sell, whatever else the header names: «Giá bán/cho thuê», «Giá mua/thuê», «Giá bán cập nhật hàng tháng». */
+const TO_SELL =
+  / (?:bán|ban|mua|gốc|goc|chuyển nhượng|chuyen nhuong|sang nhượng|sang nhuong|sale|selling|resale)(?= )/u;
 /** A tax or a fee named as the amount itself: «Giá thuế», «Tiền phí». Without marks «thue» is a rent. */
 const TAX_AS_AMOUNT = / (?:giá|gia|tiền|tien) (?:thuế|phí|phi)(?= )/u;
 
@@ -311,6 +326,7 @@ interface HeaderWords {
   units: ReadonlySet<PriceUnit>;
   /** Another currency or a rate of exchange. */
   isOtherMoney: boolean;
+  isMaybeThousand: boolean;
   isTaxAmount: boolean;
 }
 
@@ -322,10 +338,12 @@ function headerWords(header: string): HeaderWords {
   const words = ` ${text
     .replace(DAY, " ")
     .replace(OF_ONE_UNIT, " 1đv ")
+    .replace(PER_METRE, " m2 ")
+    .replace(OFFER_OR_RENT, "$1 sale ")
     .replace(/(?<![\p{N}.,])1[.,]?000(?![.,]?\p{N})/gu, " 1000 ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()} `
-    .replace(/ (?:mét vuông|met vuong)(?= )/g, " m2")
+    .replace(/ (?:mét vuông|met vuong|m 2|mv)(?= )/g, " m2")
     .replace(/ (?:đơn giá|don gia)(?= )/g, " giá m2")
     .replace(STATED, "");
   // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
@@ -345,6 +363,7 @@ function headerWords(header: string): HeaderWords {
         .flatMap((w) => unitOf(w) ?? []),
     ),
     isOtherMoney: OTHER_MONEY.test(text) || RATE.test(text),
+    isMaybeThousand: MAYBE_THOUSAND.test(words) || K_IN_BRACKETS.test(text),
     isTaxAmount: saysTaxAmount(words, known),
   };
 }
@@ -365,7 +384,9 @@ function hasStrangeWord({ words, known, units }: HeaderWords): boolean {
   if (units.has("Million") && units.has("Billion")) return true;
   const said = words.replace(known.phrases, "");
   const taxed = said.replace(known.tax, "");
-  if (taxed !== said && !words.split(" ").some((w) => known.inOrOut.has(w))) return true;
+  // «bao» of «phí bảo trì», typed without its marks, puts no tax in the price.
+  const besideTax = words.replace(known.tax, "").split(" ");
+  if (taxed !== said && !besideTax.some((w) => known.inOrOut.has(w))) return true;
   return taxed
     .split(" ")
     .some((w) => w !== "" && !unitOf(w) && !known.words.has(w) && !YEAR_OR_MONTH.test(w));
@@ -421,6 +442,7 @@ export function priceDoubtOf(
     const isRead = !isRent && !isStrange && !hasOtherUnit && !column.hasFullPrice;
     return { bare: "under-1b", ...(isRead ? { thousand: true as const } : {}) };
   }
+  if (said.isMaybeThousand && !person) return { bare: "under-1b" };
   // A rent in full has one meaning whatever its unit; beside a price to sell it has two.
   const isOnlyRent = isRent && !TO_SELL.test(said.words);
   if (isOnlyRent && !isStrange && !isThousand && !perSqm) return null;
