@@ -20,22 +20,36 @@ import { GreetingBox } from "./greeting-box";
 import { Locked } from "./locked";
 import { usePeople, viewOf, type Card } from "./use-people";
 
-/** The sentence of how things stand and its button, alone or beside who was just found. */
+/**
+ * The sentence of how things stand and its button, alone or beside who was just found. `more` is what comes next about the
+ * same person: inside the card when there is one.
+ */
 function Shown({
   card,
   action,
+  more,
   children,
 }: {
   card?: Card | undefined;
   action?: ReactNode;
+  more?: ReactNode;
   children: ReactNode;
 }) {
+  // The block around it is read out when it changes; what is typed here is not. A lock or a problem says so by itself.
+  const next = more ? (
+    <div aria-live="off" className="flex basis-full flex-col gap-2">
+      {more}
+    </div>
+  ) : null;
   if (!card?.name && !card?.avatarUrl)
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="min-w-40 flex-1 text-muted-foreground">{children}</span>
-        {action}
-      </div>
+      <>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="min-w-40 flex-1 text-muted-foreground">{children}</span>
+          {action}
+        </div>
+        {next}
+      </>
     );
   const letter = card.name?.trim().split(/\s+/).at(-1)?.charAt(0);
   return (
@@ -54,6 +68,7 @@ function Shown({
         </ItemContent>
       </div>
       {action ? <ItemActions>{action}</ItemActions> : null}
+      {next}
     </Item>
   );
 }
@@ -165,24 +180,14 @@ export function ZaloPerson({
     ) : offers === "look" && canLook ? (
       <LookButton onClick={() => void people.look(contactId)} />
     ) : null;
-    const told = !box && spot?.said !== sentence ? spot?.said : undefined;
-    body = (told || sentence) && (
-      <>
-        {told ? <Shown>{told}</Shown> : null}
-        {sentence ? (
-          <Shown card={card} action={button}>
-            {sentence}
-          </Shown>
-        ) : null}
-      </>
-    );
+    let next: ReactNode = null;
     if (box) {
       const locked = expired
         ? C.expired(offer.admins)
         : offer.inviteRoom
           ? undefined
           : C.inviteFull;
-      under = (
+      next = (
         <GreetingBox
           key={box.conversationId}
           conversationId={box.conversationId}
@@ -209,8 +214,24 @@ export function ZaloPerson({
             hasPhone && !offer.lookRoom && !later && C.lookFull,
           ];
       const said = lines.filter((line) => typeof line === "string");
-      if (said.length > 0) under = said.map((line) => <Locked key={line}>{line}</Locked>);
+      if (said.length > 0) next = said.map((line) => <Locked key={line}>{line}</Locked>);
     }
+    const told = !box && spot?.said !== sentence ? spot?.said : undefined;
+    // One button to look again: the sentence below may have it already.
+    const again = spot?.failed && canLook && offers !== "look" && (
+      <LookButton onClick={() => void people.look(contactId)} />
+    );
+    body = (told || sentence) && (
+      <>
+        {told ? <Shown action={again}>{told}</Shown> : null}
+        {sentence ? (
+          <Shown card={card} action={button} more={next}>
+            {sentence}
+          </Shown>
+        ) : null}
+      </>
+    );
+    if (!sentence) under = next;
   }
   return (
     <div
@@ -254,6 +275,12 @@ export function TypedNumber({
   const canLook = !typed?.looking && !found && !missed;
   const locked =
     offer.state === "expired" ? C.expired(offer.admins) : offer.lookRoom ? undefined : C.lookFull;
+  const next =
+    now?.offers !== "invite" || offer.state === "expired" ? null : offer.inviteRoom ? (
+      <p className="text-xs text-muted-foreground">{C.saveFirst}</p>
+    ) : (
+      <Locked>{C.inviteFull}</Locked>
+    );
   return (
     <div data-slot="zalo-typed" className="flex flex-col gap-2 empty:hidden">
       <div aria-live="polite" className="flex flex-col gap-2 empty:hidden">
@@ -263,17 +290,12 @@ export function TypedNumber({
           </Shown>
         ) : null}
         {found && now?.says ? (
-          <Shown card={found}>{relationSentence(now.says, viewOf(found), new Date())}</Shown>
+          <Shown card={found} more={next}>
+            {relationSentence(now.says, viewOf(found), new Date())}
+          </Shown>
         ) : null}
         {said ? <Shown>{said}</Shown> : null}
       </div>
-      {now?.offers === "invite" && offer.state !== "expired" ? (
-        offer.inviteRoom ? (
-          <p className="text-xs text-muted-foreground">{C.saveFirst}</p>
-        ) : (
-          <Locked>{C.inviteFull}</Locked>
-        )
-      ) : null}
       {!canLook ? null : locked ? (
         <Locked>{locked}</Locked>
       ) : (

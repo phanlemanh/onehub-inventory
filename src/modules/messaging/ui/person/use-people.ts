@@ -22,6 +22,8 @@ type Spot = {
   card?: Card;
   /** A sentence only the one who pressed reads. */
   said?: string;
+  /** The lookup came to nothing: looking again is the next step. */
+  failed?: true;
 };
 /** An open greeting keeps the person it was opened for, whatever is read again meanwhile. */
 export type Box = {
@@ -159,7 +161,7 @@ export class People {
     const seen = this.blocks.get(contactId) !== 0;
     this.spot(contactId, {
       ...(seen && end.found && { card: cardOf(end.found) }),
-      ...(seen && end.said && { said: end.said }),
+      ...(seen && end.said && { said: end.said, ...(!end.missed && { failed: true }) }),
     });
   }
 

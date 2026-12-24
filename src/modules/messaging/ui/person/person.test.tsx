@@ -279,6 +279,46 @@ describe("looking up", () => {
     );
   });
 
+  it("failed: the button to look again stands beside the reason, and nowhere else", async () => {
+    show(view());
+    answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
+    await press(LOOK);
+    expect(screen.getByTestId("beside").textContent).toBe("");
+    expect(block()!.textContent).toBe(
+      `Chưa tìm được: ${OURS} đang mất kết nối.${LOOK}Chưa kết bạn với ${OURS}.${INVITE}`,
+    );
+    await press(LOOK);
+    expect(door.to("POST /lookups/contact")).toHaveLength(2);
+  });
+  it("failed where looking again is the next step already: still one button", async () => {
+    show(invited({ state: "unclear" }));
+    answers["GET /relations/a"] = { offer: OFFER, relation: invited({ state: "unclear" }) };
+    answers["GET /lookups/t1"] = { state: "ended", why: "offline" };
+    await press(LOOK);
+    expect(block()!.textContent).toContain("Chưa tìm được:");
+    expect(buttons()).toEqual([LOOK]);
+  });
+  it("failed on the last lookup of the day: the locked line, no button", async () => {
+    show(view());
+    answers["GET /relations/a"] = { offer: { ...OFFER, lookRoom: false }, relation: view() };
+    answers["GET /lookups/t1"] = { state: "ended", why: "refused" };
+    await press(LOOK);
+    expect(block()!.textContent).toContain("Chưa tìm được:");
+    expect(buttons()).toEqual([INVITE]);
+  });
+
+  it("the greeting opens inside the card of who was just found, and is not read out letter by letter", async () => {
+    show(view());
+    await press(LOOK);
+    await press(INVITE);
+    const card = document.querySelector('[data-slot="zalo-person"]')!;
+    expect(card.contains(box())).toBe(true);
+    expect(box()!.closest("[aria-live]")!.getAttribute("aria-live")).toBe("off");
+    write("Chào anh chị");
+    expect(card.contains(box())).toBe(true);
+    expect(box()!.value).toBe("Chào anh chị");
+  });
+
   it("where the place has its own face, there is no second one", async () => {
     show(
       view(),

@@ -483,7 +483,7 @@ describe("vai cua dich vu", () => {
       // Of migration 064: it touches the codes of the service's own table.
       "app.messaging_clean_codes()",
       "app.messaging_contact_for_phone(uuid,text,uuid)",
-      // Row ZL-4 (migration 073): waits for the owner's word (decision 0102).
+      // Row ZL-4 (migration 073): the owner said yes on 25/12 (decision 0102).
       "app.messaging_contact_removed(uuid,uuid)",
       "app.messaging_still_allowed(uuid,uuid,uuid,text)",
       "identity.session_user_id()",

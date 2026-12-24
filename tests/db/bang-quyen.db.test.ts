@@ -2519,7 +2519,7 @@ const REVIEWED_DEFINERS = [
   "app.messaging_still_allowed",
   "app.company_admin_names",
   // Row ZL-4 (migration 073): the names of who looked an owner up or invited them, and whether a contact was removed from
-  // the brokerage — the second waits for the owner's word (decision 0102).
+  // the brokerage — the owner said yes to the second on 25/12 (decision 0102).
   "app.messaging_member_names",
   "app.messaging_contact_removed",
 ];
