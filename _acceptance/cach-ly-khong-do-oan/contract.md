@@ -5,7 +5,7 @@ slug: cach-ly-khong-do-oan
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/cach-ly-khong-do-oan/design.md
@@ -87,3 +87,14 @@ Không quét bằng skill (sổ: «bỏ coverage-scan»); không gian kê thẳn
 - Số đo của dãy U trên M6-01, main `3806429ea`: một lượt 202 giây còn 43, hai lượt cùng lúc 211 còn 45, 80 ca, 3.367 dòng đầu ra không khác
   dòng nào. Bản thử ấy chưa có các bước canh ở AC-5, AC-6 và chưa dời chỗ dựng cơ sở phiên đăng nhập. Số trên CI và trên Studio chưa đo.
 - AC-10 không đạt thì báo số và hỏi chủ kho, không nới hạn.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-25:
+  - Ngoài-1: Tệp lệnh của sáu phép đo (E1, E2, E4 tới E7) không đếm ca đã chạy; sau này đổi tên ca mà quên tệp lệnh thì phép đo vẫn báo đạt. Ở vòng 3 đủ ca đã chạy.
+  - Ngoài-2: Cùng chỗ hở với Ngoài-1: bộ lọc tên không khớp ca nào thì vẫn thoát 0.
+  - Ngoài-3: Cùng chỗ hở với Ngoài-1: phép đo chỉ biết không có ca đỏ, không biết ca nào đã chạy.
+  - Ngoài-4: Ghi chú đầu tệp phép đo từng nói mỗi phép có cơ sở dữ liệu riêng; thật ra E4 tới E7 dùng chung một cái.
+  - Ngoài-5: Phép đo dưới tải (E10) có thể báo đạt dù một bài gặp lỗi lúc dọn dẹp hay bị bỏ qua; lượt đã ghi có 27 trên 27 ca đạt.
+  - Ngoài-6: Phép canh việc nới giờ (E9) không nhận ra hạn viết bằng phép tính; hôm nay không hạn nào bị nới.
+  - Ngoài-7: Phép canh việc tắt bài (E9) không nhận ra bài bị tắt có điều kiện; ở vòng 3 các bài kiểu ấy đều đã chạy.
+  - Ngoài-8: Khi bước dựng cơ sở để so bị lỗi, lượt vẫn đỏ nhưng lời báo chỉ sang chỗ khác, không nêu nguyên nhân thật.
+  - Ngoài-9: Thêm một loại vật vào phép so bản sao mà quên khai trong danh sách thì bài kiểm không báo; hôm nay mọi loại đều đã thử.
+  - Ngoài-10: Phép đo dưới tải (E10) không đòi hai bài chính phải thật sự chạy và đạt; lượt đã ghi có đủ cả hai.
