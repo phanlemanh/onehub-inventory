@@ -15,6 +15,7 @@ import {
   disown,
   handOver,
   inbox,
+  lookUp,
   message,
   one,
   outcome,
@@ -443,5 +444,163 @@ describe("vai cua dich vu", () => {
       await w.db.owner.query("rollback");
       expect(got, table).toBe("42501");
     }
+  });
+
+  // app.contact_phones is on the list above for the functions a person calls. The three cases below hold that the service,
+  // which has no person's session, gets no number through it; each measure is also run against a broken copy.
+  const NUMBERS = "select app.contact_phones($1) as p";
+  /** What the function answers in every session that is not one person's, in the service's own role and the API role. */
+  async function numbersWithoutAPerson(w: World, owner: string): Promise<string[][]> {
+    const got: string[][] = [];
+    for (const session of [
+      { userId: "", companyId: null },
+      { userId: "", companyId: w.A },
+      { userId: w.id.LA, companyId: null },
+    ])
+      for (const role of ["quy_hang_messaging", "quy_hang_app"]) {
+        await w.db.owner.query("begin");
+        await w.db.owner.query(
+          "select set_config('app.user_id', $1, true), set_config('app.company_id', $2, true)",
+          [session.userId, session.companyId ?? ""],
+        );
+        await w.db.owner.query(`set local role ${role}`);
+        got.push((await w.db.owner.query(NUMBERS, [owner])).rows[0].p);
+        await w.db.owner.query("rollback");
+      }
+    return got;
+  }
+  /** Rewrites a function in this world's own database; the edit must change it. */
+  async function rewrite(w: World, name: string, edit: (body: string) => string) {
+    const { d } = await one<{ d: string }>(w, "select pg_get_functiondef($1::regproc) as d", [
+      name,
+    ]);
+    const after = edit(d);
+    expect(after, name).not.toBe(d);
+    await w.db.owner.query(after);
+  }
+
+  it("gets no number without a person's session, and the person who keeps the unit gets it", async () => {
+    const w = await make("so_khong_phien");
+    const { owner } = await talk(w);
+    expect(await numbersWithoutAPerson(w, owner)).toEqual(Array(6).fill([]));
+    const mine = await as(w, "LA", (c) => c.query(NUMBERS, [owner]));
+    expect(mine.rows).toEqual([{ p: [PHONE] }]);
+    // The measure sees it: a copy that answers before it asks for a person.
+    await rewrite(w, "app.contact_phones", (d) =>
+      d.replace(
+        "return '{}'",
+        "return (select string_to_array(x.phones, ', ') from public.contacts x where x.id = contact)",
+      ),
+    );
+    expect(await numbersWithoutAPerson(w, owner)).toEqual(Array(6).fill([PHONE]));
+  });
+
+  it("is never asked by the service while it works, and the service hears only the number being looked up", async () => {
+    const w = await make("so_dich_vu");
+    await w.db.owner.query(
+      "create table public.numbers_asked (who text); grant insert on public.numbers_asked to quy_hang_identity",
+    );
+    await rewrite(w, "app.contact_phones", (d) =>
+      d
+        .replace(/ STABLE /, " ")
+        .replace(
+          /\nbegin\n/i,
+          "\nbegin\n  insert into public.numbers_asked values (current_setting('app.user_id', true));\n",
+        ),
+    );
+    const asked = async () =>
+      (
+        await rows<{ who: string; n: number }>(
+          w,
+          "select coalesce(who, '') as who, count(*)::int as n from public.numbers_asked group by 1",
+        )
+      ).map((r) => r.who);
+
+    const other = "0900000002";
+    const owner = await contact(w, [PHONE, other]);
+    await unit(w, "LA", owner);
+    const { taskId } = await lookUp(w, "LA", PHONE, { contactId: owner });
+    const heard = [await poll(w), await poll(w, { claims: [taskId] })];
+    heard.push(
+      await poll(w, {
+        results: [
+          { taskId, outcome: "done", kind: "find-user", found: true, user: "u1", relation: "none" },
+        ],
+      }),
+    );
+    await bring(w, await message(w, "u1", "Căn này còn không?"), await message(w, "u-la", "Chào"));
+    const conversation = (await conversationOf(w, "u1")).id;
+    const sent = await send(w, "LA", conversation, "Còn anh ạ");
+    heard.push(await poll(w), await poll(w, { claims: [sent.taskId] }), await poll(w));
+
+    const words = JSON.stringify(heard);
+    expect(words).toContain(PHONE);
+    expect(words).not.toContain(other);
+    // The person who pressed asked for the numbers; nobody else did.
+    expect(await asked()).toEqual([w.id.LA]);
+
+    // The measure sees it: a copy of the service's function that asks.
+    await rewrite(w, "app.messaging_service_work", (d) =>
+      d.replace(/\nbegin\n/i, `\nbegin\n  perform app.contact_phones('${owner}');\n`),
+    );
+    await poll(w);
+    expect((await asked()).sort()).toEqual(["", w.id.LA].sort());
+  });
+
+  it("no branch of the service's two functions names it, nor puts a person in the session", async () => {
+    const w = await make("so_moi_nhanh");
+    /** The two functions, the triggers of the messaging tables, and every function of ours any of them names. */
+    async function reached(): Promise<Map<string, string>> {
+      const all = new Map(
+        (
+          await rows<{ f: string; src: string }>(
+            w,
+            `select n.nspname || '.' || p.proname as f, string_agg(p.prosrc, ' ') as src
+               from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname in ('app', 'identity') group by 1`,
+          )
+        ).map((r) => [r.f, r.src]),
+      );
+      const queue = [
+        "app.messaging_service_report",
+        "app.messaging_service_work",
+        ...(
+          await rows<{ f: string }>(
+            w,
+            `select distinct n.nspname || '.' || p.proname as f
+               from pg_trigger t join pg_proc p on p.oid = t.tgfoid join pg_namespace n on n.oid = p.pronamespace
+              where not t.tgisinternal and t.tgrelid in ('conversations'::regclass, 'conversation_entries'::regclass,
+                    'messaging_tasks'::regclass, 'messaging_channels'::regclass, 'messaging_channel_codes'::regclass)`,
+          )
+        ).map((r) => r.f),
+      ];
+      const found = new Map<string, string>();
+      for (let f = queue.pop(); f; f = queue.pop()) {
+        if (found.has(f) || !all.has(f)) continue;
+        found.set(f, all.get(f)!);
+        queue.push(...(all.get(f)!.match(/\b(app|identity)\.\w+/g) ?? []));
+      }
+      return found;
+    }
+    const before = await reached();
+    expect([...before.keys()]).toEqual(
+      expect.arrayContaining([
+        "app.messaging_attach",
+        "app.messaging_store_message",
+        "app.messaging_take_result",
+        "app.messaging_tidy",
+        "app.messaging_contact_for_phone",
+        "app.messaging_still_allowed",
+      ]),
+    );
+    expect(before.has("app.contact_phones")).toBe(false);
+    expect(
+      [...before].filter(([, src]) => /set_config|\bset\s+(local|session)\b/i.test(src)),
+    ).toEqual([]);
+    // The measure sees it, three calls down.
+    await rewrite(w, "app.messaging_attach", (d) =>
+      d.replace(/\nbegin\n/i, "\nbegin\n  perform app.contact_phones(p_contact);\n"),
+    );
+    expect((await reached()).has("app.contact_phones")).toBe(true);
   });
 });
