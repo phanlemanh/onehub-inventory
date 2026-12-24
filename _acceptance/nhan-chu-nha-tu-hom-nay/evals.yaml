@@ -23,9 +23,9 @@ evals:
 
   - id: E3
     criterion: AC-3
-    executor: test
-    cmd: npx vitest run tests/nhan-chu-nha-cau-san.test.ts tests/nhan-chu-nha-ngan.test.tsx
-    paths: [src/modules/workspace/**, ontology/labels.yaml, tests/nhan-chu-nha-*]
+    executor: script
+    cmd: bash _acceptance/nhan-chu-nha-tu-hom-nay/rang/chay.sh E3
+    paths: [src/modules/workspace/**, ontology/labels.yaml, tests/nhan-chu-nha-*, "_acceptance/nhan-chu-nha-tu-hom-nay/rang/**"]
     expected: "exit 0; bốn việc × (bán, thuê) × (có giá, chưa có giá) so từng chữ với bảng câu chủ kho chọn; căn mẫu mang chuỗi đánh dấu ở giá chốt, giá sàn, ghi chú, tên người giữ căn, tên chủ nhà và số ngày: câu có 0 chuỗi; chữ rỗng thì 0 lời gửi và một câu báo; đóng ngăn khi đã sửa ra câu hỏi, chưa sửa thì không. Chiều đỏ: thêm tên người bấm vào câu thì đỏ kèm chuỗi thấy; dùng câu bán cho căn thuê thì đỏ kèm tên ca"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
