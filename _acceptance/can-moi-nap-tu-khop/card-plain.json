@@ -1,0 +1,99 @@
+{
+  "feature_plain": "Nạp xong một tệp, căn thấp tầng có sẵn trong danh mục tự khớp luôn, không ai phải bấm nút khớp.",
+  "will_do": [
+    {
+      "id": "AC-1",
+      "p": "Sẽ khớp căn thấp tầng ngay khi nạp xong, nếu danh mục có đúng một căn cùng mã trong dự án người nạp đã chốt; kết quả giống hệt khi bấm nút. Màn nạp xong chỉ kể những căn còn chờ."
+    },
+    {
+      "id": "AC-4",
+      "p": "Sẽ để hoàn tác hoạt động như hôm nay: gỡ cả lần khớp do lần nạp ấy tạo ra. Tin và giá người đã sửa thì ở lại, nhưng căn của tin ấy về chờ và mất dự án mà chỉ tệp đã nói."
+    },
+    {
+      "id": "AC-5",
+      "p": "Sẽ giữ nguyên giá, loại hình và dự án người đã sửa trước lúc căn được khớp, dù tệp sau hay danh mục ghi khác."
+    },
+    {
+      "id": "AC-7",
+      "p": "Sẽ chạy đúng khi hai người cùng nạp hai tệp có chung mã: cả hai xong, mỗi căn có đúng một lần chào mở."
+    }
+  ],
+  "wont_do": [
+    {
+      "id": "AC-2",
+      "p": "Sẽ KHÔNG đoán: mã không có, trùng hai căn, ở dự án khác, thuộc dự án sàn tự thêm, hoặc tệp không nói dự án thì căn vẫn chờ như hôm nay."
+    },
+    {
+      "id": "AC-3",
+      "p": "Sẽ KHÔNG tạo hai lần chào mở cho một căn; căn đến sau vẫn chờ."
+    },
+    {
+      "id": "AC-6",
+      "p": "Sẽ KHÔNG làm chậm lần nạp khi dự án chưa có căn thấp tầng trong danh mục, tức là mọi dự án hôm nay. Khi đã có, mỗi lượt 200 dòng nặng thêm khoảng 22% tới 33%; tệp 5.000 dòng ước tính lâu thêm 10 giây."
+    },
+    {
+      "id": "AC-8",
+      "p": "Sẽ KHÔNG chạm dòng nào của sàn khác."
+    },
+    {
+      "id": "OOS-1",
+      "p": "Không sửa câu ở bước «Giá trị và mã»: trước khi nạp, câu ấy vẫn nói mã mới sẽ thành căn chờ khớp."
+    },
+    {
+      "id": "OOS-2",
+      "p": "Không sửa hai giới hạn hoàn tác vừa tìm ra ở NT-D: căn chưa khớp bị rút cùng lần nạp đã tạo ra nó, và căn mang tên gọi riêng."
+    },
+    {
+      "id": "OOS-3",
+      "p": "Không đổi việc phân khu của danh mục chỉ hiện khi sàn đã có căn khớp trong toà."
+    },
+    {
+      "id": "OOS-4",
+      "p": "Không viết cách tra mã nhanh hơn; mở lại nếu bản thử thấy chậm."
+    }
+  ],
+  "coverage_plain": [
+    {
+      "i": 0,
+      "p": "Đủ các loại căn: danh mục có đúng một, không có, có hai, ở dự án khác, và căn đã có lần chào mở."
+    },
+    {
+      "i": 1,
+      "p": "Đủ các nguồn dự án: của danh mục, sàn tự thêm, tệp không nói, và người đổi sau khi nạp."
+    },
+    {
+      "i": 2,
+      "p": "Đủ ba tình trạng danh mục của dự án: chưa có căn thấp tầng, có nhưng thiếu mã, có đủ."
+    },
+    {
+      "i": 3,
+      "p": "Đủ các thời điểm: trong lần nạp, lúc hoàn tác, ở lần nạp sau, và hai người cùng lúc."
+    },
+    {
+      "i": 4,
+      "p": "Có kiểm sàn khác không đổi."
+    }
+  ],
+  "gap_probe_plain": [
+    {
+      "i": 0,
+      "p": "Phép đo độ chậm so sai mốc nên không thấy phần chậm thật. Đã sửa: so với bản không tự khớp. Đo lại còn thấy mã không có trong danh mục tốn nhiều hơn, nên máy sẽ hỏi trước xem dự án có căn thấp tầng không."
+    },
+    {
+      "i": 1,
+      "p": "Lời hứa về hoàn tác nói quá ở ca tin đã có người sửa. Đã sửa: ghi rõ kết quả từng ca, và đo cả khi hoàn tác lần tạo ra căn lẫn lần sau."
+    },
+    {
+      "i": 2,
+      "p": "Bài đo hai người cùng nạp có thể xanh dù không căn nào khớp. Đã sửa: đòi cả 40 căn chung đều khớp."
+    },
+    {
+      "i": 3,
+      "p": "Bài đo «giữ giá người sửa» có thể xanh dù máy ghi đè. Đã sửa: các giá khác nhau và có bản phá thử."
+    },
+    {
+      "i": 4,
+      "p": "Danh sách cuối màn nạp chỉ được đo trên tệp ngắn. Đã sửa: đo cả tệp 450 dòng."
+    }
+  ]
+}

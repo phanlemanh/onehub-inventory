@@ -29,6 +29,7 @@
           "/settings/fields",
           "/settings/aliases",
           "/settings/pending-units",
+          "/settings/pending-projects",
           "/nhap-tep",
           "/settings/templates",
           "/settings/fee-schedule"
@@ -66,6 +67,7 @@
           "/settings/fields",
           "/settings/aliases",
           "/settings/pending-units",
+          "/settings/pending-projects",
           "/settings/templates",
           "/settings/fee-schedule"
         ]
@@ -103,6 +105,7 @@
           "/settings/fields",
           "/settings/aliases",
           "/settings/pending-units",
+          "/settings/pending-projects",
           "/nhap-tep",
           "/settings/templates",
           "/settings/fee-schedule"
@@ -132,6 +135,7 @@
           "/settings/fields",
           "/settings/aliases",
           "/settings/pending-units",
+          "/settings/pending-projects",
           "/settings/templates",
           "/settings/fee-schedule"
         ]

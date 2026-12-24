@@ -18,6 +18,7 @@ sources:
     "_acceptance/ten-du-an-can-cho-ra-mat/contract.md",
     "_acceptance/nap-tep-boi-canh-va-bo-sung/contract.md",
     "_acceptance/them-can-theo-vi-tri/contract.md",
+    "_acceptance/can-moi-nap-tu-khop/contract.md",
   ]
 summary: căn chờ khớp với danh mục
 ---
@@ -51,7 +52,7 @@ cột Dự án trống (`src/modules/listings/inventory-read.ts`). Căn có dự
 Căn thấp tầng (hàng NT-G): mã dãy-số như `LK05-12` lặp lại giữa các dự án, nên căn chờ thấp tầng chỉ khớp trong dự án
 của nó (`subdivisionKey`). Căn chờ chưa có dự án không bao giờ khớp vào căn thấp tầng, kể cả qua nút «Khớp với danh mục»
 và kể cả khi mã chỉ có ở một dự án. Căn chờ đã có dự án, kể cả căn hộ, không bao giờ khớp sang căn của dự án khác. Người có quyền khớp chọn nhiều căn chờ rồi «Gán dự án»
-(`assignPendingUnitProject`); máy tự khớp ở bốn lúc: bấm nút, gán dự án, một lần nhập sau mang lại mã ấy, và sau mỗi lần
+(`assignPendingUnitProject`); máy tự khớp ở bốn lúc: bấm nút, gán dự án, một lần nạp tệp mang mã ấy, và sau mỗi lần
 nạp danh mục. Căn đã khớp không bị trỏ lại. Lần khớp sau khi nạp danh mục chạy qua vai đăng nhập của ứng dụng, trong `withCompany`, với tư
 cách CompanyAdmin sớm nhất của từng sàn; sàn chưa có CompanyAdmin thì bỏ qua và được ghi tên.
 
@@ -62,12 +63,37 @@ chạy một lúc: một lô nạp tệp giữ các căn chờ tới khi ghi xon
 trong hồ sơ và «Gắn sang căn khác» thì chờ tới lượt rồi mới báo bận (503 `matches-busy`), không ghi gì khi bị từ chối; sàn khác không bị ảnh hưởng.
 
 Hoàn tác một lần nạp (hàng NT-D) thì dự án, phân khu, nguồn và lần khớp của căn bằng đúng trạng thái nếu lần nạp ấy chưa từng
-chạy, còn các lần nạp khác và việc người làm vẫn giữ. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
+chạy, còn các lần nạp khác và việc người làm vẫn giữ. Trừ một điều: dự án của căn còn thì lần khớp ở lại, không gỡ và không chọn lại. Dự án do người gán ở lại cùng lần khớp; không người nào gán thì lấy lời
 của lần nạp sớm nhất còn hiệu lực; không ai nói thì căn về chờ khớp, tin giữ nguyên (chủ kho chọn 22/12). Căn do các lần nạp đã
-hoàn tác tạo mà không còn tin nào thì thôi dùng. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
+hoàn tác tạo mà không còn tin nào thì thôi dùng, trừ căn đã khớp mà dự án trống hoặc do người gán. Mỗi lần nạp ghi lời của nó cho từng căn (`placesAfter` ở
 `src/modules/imports/store.ts` tính, `settleUnitPlaces` ở `src/modules/company-config/store.ts` ghi); bài kiểm sinh các chuỗi
 việc ngẫu nhiên và so với việc chạy lại chuỗi ấy bỏ lần nạp đã hoàn tác. Hoàn tác một lần đổi dự án ở hồ sơ căn trả lại cả phân khu và nguồn của từng phần
 (`src/modules/listings/save-door.ts`).
+
+Căn thấp tầng mới do chính lần nạp tệp tạo ra cũng khớp ngay trong lần ấy (hàng can-moi-nap-tu-khop), không chỉ căn đã chờ từ
+trước: danh mục phải có đúng một căn cùng mã trong dự án đã chốt cho tệp, và căn ấy chưa có lần chào mở. Không đủ thì căn chờ và
+giữ dự án.
+
+Nhiều căn cùng chỉ một căn danh mục: mỗi lần khớp chỉ xét những căn nó đang cầm. Trong các căn ấy, căn nào đang có lần chào mở thì
+nhiều nhất một căn được khớp, các căn còn lại vẫn chờ:
+
+- Căn sàn có trước đi trước. Trong lần nạp tệp, các căn sinh cùng lúc thì căn ở dòng trước đi trước.
+- Lần nạp khớp từng lượt 200 dòng, trong lượt thì từng chỗ (dự án, phân khu, và nguồn đã nói từng thứ), theo thứ tự căn đầu tiên
+  của mỗi chỗ trong tệp. Căn của lần khớp trước đi trước một căn có từ lâu hơn ở lần khớp sau, hay một căn đang chờ mà tệp không
+  nhắc tới.
+- Lần khớp sau mỗi lượt chừa ra căn danh mục mà một dòng chưa ghi sẽ đăng tin lên: dòng ở lượt sau, hay dòng của một lần nạp
+  khác cùng sàn chưa xong và chưa hoàn tác. Bản xem trước đã hứa dòng ấy có tin, nên căn bị chừa thì chờ. Lần nạp kia bỏ dở, hay
+  rốt cuộc dòng ấy không có tin, thì bấm «Khớp với danh mục» là căn được khớp (`awaited` ở `src/modules/imports/store.ts`). Đọc
+  tệp, kể cả chỉ xem trước, cũng chừa như vậy.
+- Hoàn tác một lần nạp thì các căn đã chờ đúng vì lần nạp ấy được khớp luôn (`left` ở cùng tệp); căn chờ vì lý do khác giữ nguyên.
+- Dòng được hứa tin trên một căn đang chờ lúc mở tệp vẫn có tin khi căn khác đã lấy mất căn danh mục. Căn của dòng ấy chỉ được
+  khớp sau khi dòng ghi xong, không khớp được thì chờ tiếp. Gán dự án cho căn ấy ở danh sách căn chờ, hay hoàn tác trả nó về dự án của lần nạp khác, thì nó chỉ chờ dòng của mình khi căn danh mục đang có tin; còn trống thì khớp ngay.
+- Các căn khác đã có dự án từ trước lần nạp được khớp ngay lúc lần nạp đọc tệp, xếp theo chữ của mã, không theo tuổi.
+- Ngoài lần nạp (bấm «Khớp với danh mục», gán dự án, nạp danh mục) thì các căn sinh cùng lúc không có thứ tự hứa trước.
+- Hoàn tác không chọn lại căn nào giữ lần khớp khi dự án của căn ấy còn.
+
+Dự án chưa có căn thấp tầng nào trong danh mục thì lần nạp không tra từng căn. «Vừa học cho lần sau» chỉ kể những căn
+còn chờ của cả tệp (`placeUnits` và `learnAtEnd` ở `src/modules/imports/store.ts`).
 
 Dự án sàn tự tạo (hàng DT-5): danh mục chưa có dự án thì căn chờ trỏ tới một dự án chờ của sàn (`pendingSubdivisionId`,
 [PendingSubdivision](pending-subdivision.md)). Luật `pending-unit-one-project`: một căn mang tối đa một dự án, của danh mục
@@ -114,3 +140,6 @@ dự án (`db/danh-muc/`), tên và mã đã nạp thì lần nạp sau không �
 
 Hàng NT-D (nap-tep-boi-canh-va-bo-sung), 22/12/2026: căn chờ có phân khu và nguồn của dự án, phân khu; migration
 `066_boi_canh_va_vung_lam_viec.sql`, quyết định [0092](../decisions/0092-boi-canh-lan-nhap-va-may-bo-sung.md).
+
+Hàng can-moi-nap-tu-khop, 24/12/2026: căn thấp tầng do lần nạp tệp tạo ra khớp danh mục ngay trong lần nạp ấy; làm nốt lúc «áp
+nhập» của lời chủ kho duyệt 14/12 (`_acceptance/can-moi-nap-tu-khop/contract.md`).

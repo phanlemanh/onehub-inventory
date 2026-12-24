@@ -14,7 +14,7 @@ import { PROJECT_COPY } from "./copy";
 
 /** What a person chose in the list; a new name stays only a name until the save. */
 export type ProjectPick =
-  | { kind: "catalog"; subdivisionKey: string; name: string }
+  | { kind: "catalog"; subdivisionKey: string; name: string; hint?: string }
   | { kind: "company"; pendingSubdivisionId: string; name: string }
   | { kind: "new"; name: string };
 
@@ -48,27 +48,56 @@ const SOURCE = { catalog: "InCatalog", company: "CompanyMadeProject" } as const;
 
 export const pickOf = (p: ProjectOption): ProjectPick =>
   p.source === "catalog"
-    ? { kind: "catalog", subdivisionKey: p.subdivisionKey, name: p.name }
+    ? {
+        kind: "catalog",
+        subdivisionKey: p.subdivisionKey,
+        name: p.name,
+        ...(p.hint ? { hint: p.hint } : {}),
+      }
     : { kind: "company", pendingSubdivisionId: p.pendingSubdivisionId, name: p.name };
 
-/** «Tên · its source», and what tells it from another of the same name. */
-function optionRow(p: ProjectOption): ProjectRow {
+/** Which projects a field offers: all of them, or the shared catalog's alone (row DT-11), where nothing can be made. */
+export type ProjectScope = "all" | "catalog";
+const inScope = (list: readonly ProjectOption[], scope: ProjectScope): ProjectOption[] =>
+  list.filter((p) => scope === "all" || p.source === "catalog");
+/** The projects whose name is the typed text, of those the field offers. */
+export const exactIn = (result: ProjectSearch, scope: ProjectScope): ProjectOption[] =>
+  inScope(result.exact, scope);
+
+/**
+ * «Tên · its source», and what tells it from another of the same name. A project the company made and linked is in the
+ * catalog under another name, so its row says both; what is sent stays the company's, and the unit remembers it.
+ */
+function optionRow(p: ProjectOption, scope: ProjectScope = "all"): ProjectRow {
   const id = p.source === "catalog" ? p.subdivisionKey : p.pendingSubdivisionId;
   const hint = p.source === "catalog" ? p.hint : undefined;
+  const source =
+    p.source === "company" && p.linkedTo
+      ? PROJECT_COPY.inCatalogAs(p.linkedTo.name)
+      : label(SOURCE[p.source]);
   return {
     key: `${p.source}:${id}`,
     kind: "pick",
     pick: pickOf(p),
-    text: [p.name, label(SOURCE[p.source]), hint].filter(Boolean).join(" · "),
+    text: [p.name, scope === "all" && source, hint].filter(Boolean).join(" · "),
   };
 }
 
 /** The groups of the list for one typed text. */
-export function projectRows(view: ProjectView, typed: string): readonly ProjectRowGroup[] {
+export function projectRows(
+  view: ProjectView,
+  typed: string,
+  scope: ProjectScope = "all",
+): readonly ProjectRowGroup[] {
   if (view.status === "failed")
     return [{ key: "retry", label: null, items: [{ key: "retry", kind: "retry" }] }];
   if (view.status !== "done") return [];
   const { found, near, canCreate } = view.result;
+  if (scope === "catalog") {
+    // One source, so the group says it once and each row is the name and what tells it apart.
+    const items = inScope([...found, ...near], scope).map((p) => optionRow(p, scope));
+    return items.length ? [{ key: "catalog", label: label("InCatalog"), items }] : [];
+  }
   const name = canCreate ? projectName(typed) : null;
   const create: ProjectRow[] = name
     ? [
@@ -81,24 +110,29 @@ export function projectRows(view: ProjectView, typed: string): readonly ProjectR
       ]
     : [];
   return [
-    { key: "found", label: null, items: found.map(optionRow) },
+    { key: "found", label: null, items: found.map((p) => optionRow(p)) },
     {
       key: "near",
       label: near.length ? PROJECT_COPY.isItThis : null,
-      items: [...near.map(optionRow), ...create],
+      items: [...near.map((p) => optionRow(p)), ...create],
     },
   ].filter((g) => g.items.length > 0);
 }
 
 /** The line at the top of the list, or null. */
-export function projectStatus(view: ProjectView, typed: string): string | null {
+export function projectStatus(
+  view: ProjectView,
+  typed: string,
+  scope: ProjectScope = "all",
+): string | null {
   if (typed.trim().length > PROJECT_NAME_LIMIT) return PROJECT_COPY.tooLong(PROJECT_NAME_LIMIT);
   if (view.status === "slow") return PROJECT_COPY.searching;
   if (view.status === "failed") return PROJECT_COPY.searchFailed;
   if (view.status !== "done") return null;
   const { found, near, more } = view.result;
   if (more) return PROJECT_COPY.more;
-  if (found.length || near.length) return null;
+  if (inScope([...found, ...near], scope).length) return null;
+  if (scope === "catalog" && !typed.trim()) return PROJECT_COPY.typeToFind;
   return typed.trim() ? PROJECT_COPY.none(typed.trim()) : PROJECT_COPY.noneYet;
 }
 

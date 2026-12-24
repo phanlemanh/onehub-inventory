@@ -1,0 +1,9 @@
+case: E6-ma-du-an-khac
+broken: a new unit of a project asks the whole catalog for its code, as one typed without a project does
+files: src/modules/listings/add-listing.ts
+measured: e6373a4c73870a1c37774be40fafba96d5ea7ed67ad90fbf9af217b2b342d733
+command: npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/them-can-theo-vi-tri.db.test.ts -t AC-5 · a unit made from its place
+exit: 1
+pinned: a code of another project refuses the place
+said: AssertionError: a code of another project refuses the place: expected { status: 400, answer: { …(2) } } to match object { status: 201 }
+result: red as pinned

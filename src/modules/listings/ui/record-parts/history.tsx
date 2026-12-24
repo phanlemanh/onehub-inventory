@@ -118,7 +118,10 @@ const status = (v: unknown) =>
 
 /** What changed, in the record's words: old → new for the price and the status, the field names for details. */
 const DETAIL: Record<ListingEventKind, (e: EventView, w: Word) => string | undefined> = {
-  Created: () => undefined,
+  Created: (e, w) =>
+    typeof e.change.statusWritten === "string"
+      ? C.statusWritten(e.change.statusWritten, w)
+      : undefined,
   OwnerConfirmed: () => undefined,
   // Row 18d (Hỏi-3): no names, the keeper now is read at the foot of the record.
   KeeperChanged: () => undefined,

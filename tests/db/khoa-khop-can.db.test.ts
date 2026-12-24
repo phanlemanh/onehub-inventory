@@ -422,8 +422,14 @@ describe("khoa khop · one company waiting never stops another", () => {
       await waiting("LA", o.w.A, "BL01-03"),
       await waiting("LA", o.w.A, "BL01-02"),
     ];
-    const done = await o.apply("LA", { headers: HEADERS, rows: [["BL02-01", "5,2 tỷ"]] });
-    const [listing] = await o.sql<{ id: string }>(
+    // Saving the record and moving a listing to another unit each have a listing of their own: on one, the door that got
+    // in second had an old version and was refused for that (409).
+    const rows = [
+      ["BL02-01", "5,2 tỷ"],
+      ["BL02-02", "5,2 tỷ"],
+    ];
+    const done = await o.apply("LA", { headers: HEADERS, rows });
+    const [listing, moved] = await o.sql<{ id: string }>(
       "select id::text from listings where import_run_id::text = $1",
       [done.id],
     );
@@ -443,7 +449,7 @@ describe("khoa khop · one company waiting never stops another", () => {
           project: { subdivisionKey: "mau-doi" },
         }),
         // Refused by its own rule once it gets in: the catalog has no such unit.
-        move: o.asked("LA", listing!.id, { field: "unit", upi: "urn:onehub:upi:thu:khong-co" }),
+        move: o.asked("LA", moved!.id, { field: "unit", upi: "urn:onehub:upi:thu:khong-co" }),
       };
       await new Promise((r) => setTimeout(r, 500));
       await free();

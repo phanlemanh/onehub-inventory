@@ -32,6 +32,8 @@ export const HISTORY_COPY = {
   me: "Bạn",
   listingNumber: (n: number) => `Lần chào ${n}`,
   changedFields: (names: readonly string[]) => `Đã đổi: ${names.join(", ")}`,
+  /** Row NT-S (AC-3): the status as the file wrote it, word for word, on the line of the creation. */
+  statusWritten: (text: string, w: Word) => `${w("StandardStatus")} gốc: «${text}»`,
   arrow: (from: string, to: string) => `${from} → ${to}`,
   none: "Chưa có",
   showAll: (n: number) => `Xem cả ${n} việc`,

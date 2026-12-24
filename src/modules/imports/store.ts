@@ -5,6 +5,7 @@ import "server-only";
 // again here so the numbers written are the numbers shown. A batch carries 200 rows at most and is written once.
 import { createHash } from "node:crypto";
 
+import { LOW_RISE_SUB_TYPES } from "@/modules/catalog";
 import {
   addCompanyUnitCode,
   readCatalogUnitsByKey,
@@ -21,10 +22,12 @@ import {
   type WorkArea,
 } from "@/modules/company-config";
 import {
+  followLinks,
   forgetWorkAreas,
   holdMatches,
   learnFromImport,
   lookupManyInCompany,
+  matchPendingIn,
   readContextNames,
   readLayer,
   rememberWorkAreas,
@@ -33,8 +36,10 @@ import {
   setUnitProject,
   settleUnitPlaces,
   type LearnedIds,
+  type LeftFree,
   type RunAs,
   type SettledPlace,
+  type StillToCome,
   type TemplateTarget,
   type UnitPlace,
 } from "@/modules/company-config/server";
@@ -47,7 +52,16 @@ import {
 
 import { markCatalogDiffers } from "./catalog-differs";
 import { composedRows } from "./compose";
-import { contextsAt, wordsAt, type ContextProject, type ImportContext } from "./file-context";
+import { saysDealt } from "./deal-words";
+import {
+  contextsAt,
+  leadingTo,
+  standingApart,
+  withLeads,
+  wordsAt,
+  type ContextProject,
+  type ImportContext,
+} from "./file-context";
 import { aboutOf, type FileAbout, type TableAbout } from "./group-rows";
 import type { LearnedConcept, LearnedItem } from "./learned";
 import type { Supplied } from "./supplement";
@@ -73,10 +87,13 @@ import {
   withFileNote,
   type NoteHome,
 } from "./split-write";
+import { saysOnlyStatus } from "./status-written";
 import {
   factsAt,
   keptCellsOf,
   markTable,
+  statusColumnOf,
+  withoutDealtOnSale,
   writtenValueOf,
   type MarkedTable,
   type RowOutcome,
@@ -86,6 +103,7 @@ import {
   DESTINATION,
   STANDARD_HEADER_CONCEPTS,
   TEMPLATE_FIELD,
+  VALUE_CONCEPTS,
   type ListingColumn,
   type StandardTarget,
   type Target,
@@ -119,6 +137,11 @@ function keptCell(row: number, header: string, raw: string, why: string, cell: C
     : { row, header, raw, why, value: cell.value };
 }
 
+interface AwaitedUnits {
+  catalog: string[];
+  waiting: string[];
+}
+
 export interface StoredLearned extends LearnedIds {
   unitCodeIds: string[];
   /** What the last batch said was learned, kept so a retry of that batch answers the same (S4-r3 t8). */
@@ -127,6 +150,14 @@ export interface StoredLearned extends LearnedIds {
   workAreas?: (Omit<WorkArea, "lastUsedAt"> & { lastUsedAt?: string })[];
   /** Row NT-D: what this import said of the waiting units, for an undo of it or of another (placesAfter). */
   places?: SaidPlace[];
+  /**
+   * What the rows of the batches still to come make a listing on, by batch: catalog units and waiting units. Until its
+   * batch is written no other unit an import of the company writes is matched to one of the first, nor to the match of
+   * one of the second, or that row would find it on offer and be left out.
+   */
+  awaited?: Record<string, AwaitedUnits>;
+  /** The units it wrote that wait because another import had rows to come on their catalog unit, by that import. */
+  left?: Record<string, string[]>;
 }
 
 /**
@@ -161,15 +192,23 @@ const unitAt = (t: MarkedTable) =>
   t.columns.find((c) => c.target && "standard" in c.target && c.target.standard === "unitCode")
     ?.index ?? -1;
 
+/**
+ * The company's layer as every step of an import reads it (row NT-S): the save must cut a cell by the same spellings as
+ * the preview, or a note the preview promised is lost. The only reading of the layer in this file.
+ */
+async function importLayer(run: RunAs) {
+  return withoutDealtOnSale(await readLayer(run));
+}
+
 /** What the server knows for the marks: the layer, every unit code looked up, the units already listed. */
 async function context(
   c: Queryable,
   table: ImportTable,
   choices: Choices,
-  { columns, about, pinned }: MarkedBy = {},
+  { columns, about, pinned, batchOf }: MarkedBy = {},
 ) {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const probe = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set(), columns },
@@ -183,7 +222,9 @@ async function context(
   if (at >= 0)
     for (const raw of new Set(codeRows.map((r) => wordsAt(r, at)).filter(Boolean)))
       if (!firstRaw.has(fold(raw))) firstRaw.set(fold(raw), raw);
-  const looked = await lookupManyInCompany(run, [...firstRaw.values()]);
+  const looked = await lookupManyInCompany(run, [...firstRaw.values()], () =>
+    stillToCome(c, batchOf),
+  );
   for (const [f, raw] of firstRaw) {
     const found = looked.get(raw) ?? null;
     units.set(
@@ -214,15 +255,17 @@ async function context(
   if (!about && !pinned) return known;
   const placed = await withProjects(c, units);
   if (pinned) return { ...known, units: placed, about: pinned };
+  const names = await readContextNames(run);
+  const read = aboutOf(about!, {
+    columns: probe.columns,
+    rows: table.rows,
+    units: placed,
+    names,
+  });
   return {
     ...known,
     units: placed,
-    about: aboutOf(about!, {
-      columns: probe.columns,
-      rows: table.rows,
-      units: placed,
-      names: await readContextNames(run),
-    }),
+    about: { ...read, contexts: withLeads(read.contexts, names) },
   };
 }
 
@@ -231,6 +274,8 @@ interface MarkedBy {
   columns?: readonly ColumnMatch[] | undefined;
   about?: FileAbout | undefined;
   pinned?: TableAbout | undefined;
+  /** The import a batch is read for, with what its rows not written yet were promised. */
+  batchOf?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined };
 }
 
 /** Row NT-D: the project each unit found stands in: the catalog's for its units, the one said for a waiting unit. */
@@ -244,11 +289,12 @@ async function withProjects(
   );
   const waiting = all.flatMap((u) => (u.kind === "pending" ? [u.pendingUnitId] : []));
   const { rows } = await c.query(
-    `select u.unit_key as id, u.subdivision_key as slug, null as own, n.name
+    `select u.unit_key as id, u.subdivision_key as slug, null as own, n.name, false as apart
        from catalog_units u join catalog_nodes n on n.slug = u.subdivision_key and n.node_type = 'project'
       where u.unit_key = any($1::text[])
      union all
-     select p.id::text, p.subdivision_key, p.pending_subdivision_id::text, coalesce(n.name, s.name)
+     select p.id::text, p.subdivision_key, p.pending_subdivision_id::text, coalesce(n.name, s.name),
+            s.unlinked_at is not null
        from company_pending_units p
        left join catalog_nodes n on n.slug = p.subdivision_key and n.node_type = 'project'
        left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
@@ -256,15 +302,20 @@ async function withProjects(
     [keys, waiting],
   );
   const projects = new Map(
-    (rows as { id: string; slug: string | null; own: string | null; name: string }[]).map(
-      (r): [string, ContextProject] => [
-        r.id,
-        {
-          choice: r.slug ? { subdivisionKey: r.slug } : { pendingSubdivisionId: r.own! },
-          name: r.name,
-        },
-      ],
-    ),
+    (
+      rows as {
+        id: string;
+        slug: string | null;
+        own: string | null;
+        name: string;
+        apart: boolean;
+      }[]
+    ).map((r): [string, ContextProject] => [
+      r.id,
+      r.slug
+        ? { choice: { subdivisionKey: r.slug }, name: r.name }
+        : standingApart({ choice: { pendingSubdivisionId: r.own! }, name: r.name }, r.apart),
+    ]),
   );
   return new Map(
     [...units].map(([code, u]): [string, UnitFound] => {
@@ -322,7 +373,7 @@ export async function columnsForSuggest(
   choices: Choices,
 ): Promise<{ columns: ColumnMatch[]; layer: LayerView }> {
   const run: RunAs = (fn) => fn(c as never);
-  const layer = await readLayer(run);
+  const layer = await importLayer(run);
   const marked = markTable(
     table,
     { layer, today: today(), units: new Map(), listed: new Set() },
@@ -378,21 +429,54 @@ const choiceKey = (p: ContextProject) => JSON.stringify(p.choice);
 
 /**
  * The contexts an import is opened with, every project in them that a row writes settled once: a new name becomes the one
- * project it names here, so no batch makes a second. Null when a project is refused: gone since, or two of one name.
+ * project it names here, so no batch makes a second. A project the company made that is linked to the catalog is pinned as
+ * the company's own with where it leads now, so each batch asks where it leads by then and still knows the units of the
+ * catalog the file was opened with (row DT-11). Null when a project is refused: gone since, or two of one name.
  */
 async function settledContexts(c: Queryable, marked: MarkedTable): Promise<ImportContext[] | null> {
   const settled = new Map<string, ContextProject>();
   for (const row of marked.rows) {
     const project = projectWritten(row);
     if (!project || settled.has(choiceKey(project))) continue;
-    const choice = await resolveProject(c as never, project.choice);
-    if ("problem" in choice) return null;
-    settled.set(choiceKey(project), { choice, name: project.name.trim() });
+    const found = await resolveProject(c as never, project.choice);
+    if ("problem" in found) return null;
+    const own = "via" in found && found.via ? { pendingSubdivisionId: found.via } : null;
+    const said = { choice: own ?? found, name: project.name.trim() };
+    settled.set(
+      choiceKey(project),
+      own && "subdivisionKey" in found ? leadingTo(said, found.subdivisionKey) : said,
+    );
   }
   return (marked.about?.contexts ?? []).map((x) =>
     x.project ? { ...x, project: settled.get(choiceKey(x.project)) ?? x.project } : x,
   );
 }
+
+/** Where the company's own projects of these contexts lead now, and the contexts under the names they go by there. */
+async function followed(
+  c: Queryable,
+  contexts: readonly ImportContext[],
+): Promise<{ contexts: ImportContext[]; led: Led }> {
+  const ownOf = (x: ImportContext) =>
+    x.project && "pendingSubdivisionId" in x.project.choice
+      ? x.project.choice.pendingSubdivisionId
+      : null;
+  const led = await followLinks(
+    c as never,
+    contexts.flatMap((x) => ownOf(x) ?? []),
+  );
+  return {
+    led,
+    contexts: contexts.map((x) => {
+      const now = led.get(ownOf(x) ?? "");
+      if (!now || !x.project) return x;
+      const key = "subdivisionKey" in now.project ? now.project.subdivisionKey : undefined;
+      const project = leadingTo({ ...x.project, name: now.name }, key);
+      return { ...x, project: standingApart(project, now.apart === true) };
+    }),
+  };
+}
+type Led = Awaited<ReturnType<typeof followLinks>>;
 
 /** What the rows an import creates are about: one area for each project and phân khu, with what all its rows agree on. */
 function workAreasOf(
@@ -440,6 +524,117 @@ function workAreasOf(
   });
 }
 
+/** `left` with the units that waited now, each under every other import that has rows to come on its catalog unit. */
+function withLeft(
+  left: Record<string, string[]> = {},
+  now: LeftFree,
+  by: ReadonlyMap<string, readonly string[]>,
+): Record<string, string[]> {
+  const all = new Map(Object.entries(left));
+  for (const { id, unitKey } of now)
+    for (const run of by.get(unitKey) ?? []) all.set(run, [...(all.get(run) ?? []), id]);
+  return Object.fromEntries(all);
+}
+
+/** What the rows of each batch make a listing on, new units apart (StoredLearned.awaited). */
+function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
+  return Object.fromEntries(
+    slices(rows).flatMap((batch, b) => {
+      const units = batch.flatMap(({ fate, unit }) => (fate === "create" && unit ? [unit] : []));
+      const catalog = units.flatMap((u) => ("unitKey" in u ? [u.unitKey] : []));
+      const waiting = units.flatMap((u) => ("pendingUnitId" in u ? [u.pendingUnitId] : []));
+      return catalog.length + waiting.length > 0
+        ? [[String(b), { catalog, waiting }] as const]
+        : [];
+    }),
+  );
+}
+
+/**
+ * What the imports of the company still have rows for: `run` with the batches of its own not written yet, and every other
+ * one that is open. One left half way keeps it until it is written to its end or undone: a unit waits meanwhile, and the
+ * button matches it.
+ */
+export async function stillToCome(
+  c: Queryable,
+  run?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined },
+): Promise<StillToCome & { by: ReadonlyMap<string, readonly string[]> }> {
+  const { rows } = await c.query(
+    `select r.id::text as run, b.value as units
+       from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
+      where r.status = 'open' and r.id::text is distinct from $1`,
+    [run?.id ?? null],
+  );
+  const others = rows as { run: string; units: AwaitedUnits }[];
+  const all = [...Object.values(run?.awaited ?? {}), ...others.map((r) => r.units)];
+  const waiting = new Set(all.flatMap((a) => a.waiting));
+  const units = new Set(all.flatMap((a) => a.catalog));
+  const keyOf = new Map<string, string>();
+  if (waiting.size > 0) {
+    const { rows: matched } = await c.query(
+      `select id::text, unit_key from company_pending_units
+        where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
+      [[...waiting]],
+    );
+    for (const { id, unit_key } of matched as { id: string; unit_key: string }[]) {
+      units.add(unit_key);
+      keyOf.set(id, unit_key);
+    }
+  }
+  const by = new Map<string, string[]>();
+  for (const { run: other, units: of } of others)
+    for (const key of [...of.catalog, ...of.waiting.flatMap((id) => keyOf.get(id) ?? [])])
+      by.set(key, [...new Set([...(by.get(key) ?? []), other])]);
+  return { waiting, units, by };
+}
+
+/**
+ * Matches the waiting units some rows just made their listing on, with the project they had. Only now: a match before the
+ * row is written shows nobody that the row takes the catalog unit.
+ */
+async function matchWritten(
+  c: Queryable,
+  ids: readonly string[],
+  leaveFree: ReadonlySet<string>,
+): Promise<LeftFree> {
+  if (ids.length === 0) return [];
+  // As a lookup does: one with no project stays as it is.
+  const { rows } = await c.query(
+    `select id::text from company_pending_units
+      where id = any($1::uuid[]) and subdivision_key is not null and unit_key is null and retired_at is null`,
+    [ids],
+  );
+  if (rows.length === 0) return [];
+  const { left } = await matchPendingIn(
+    c as never,
+    { ids: (rows as { id: string }[]).map((r) => r.id) },
+    "second-offer",
+    undefined,
+    leaveFree,
+  );
+  return left;
+}
+
+/**
+ * Matches the units of other imports that waited because of this one, being undone: they stand as if it had never run, and
+ * nobody has to press for them. One whose catalog unit is on offer, or that another import still has rows for, waits on;
+ * so does one that waited for another reason, or because of another import.
+ */
+async function matchLeft(c: Queryable, undone: string): Promise<void> {
+  const { rows } = await c.query(
+    `select distinct u.id from import_runs r
+       cross join lateral jsonb_array_elements_text(r.learned -> 'left' -> $1) u(id)
+      where r.status <> 'undone' and r.learned -> 'left' ? $1`,
+    [undone],
+  );
+  if (rows.length > 0)
+    await matchWritten(
+      c,
+      (rows as { id: string }[]).map((r) => r.id),
+      (await stillToCome(c, { id: undone })).units,
+    );
+}
+
 /** Open an import after checking the whole file once more: no blocked cell, the counts the person saw. */
 export async function openImport(
   c: Queryable,
@@ -464,6 +659,7 @@ export async function openImport(
   const contexts = await settledContexts(c, marked);
   if (!contexts) return { ok: false, problem: "project-refused" };
   const workAreas = workAreasOf(marked, contexts);
+  const awaited = awaitedOf(marked.rows);
   const id = createHash("sha256").update(`${Date.now()}:${Math.random()}`).digest("hex");
   const runId = `${id.slice(0, 8)}-${id.slice(8, 12)}-4${id.slice(13, 16)}-8${id.slice(17, 20)}-${id.slice(20, 32)}`;
   await c.query(
@@ -486,6 +682,7 @@ export async function openImport(
         pendingUnits: [],
         unitCodeIds: [],
         ...(workAreas.length > 0 ? { workAreas } : {}),
+        ...(Object.keys(awaited).length > 0 ? { awaited } : {}),
       }),
       tableHash(input.headers, input.choices, input.about),
       slices(input.rows).map(batchHash),
@@ -603,8 +800,10 @@ export async function writeBatch(
     .map((r) => r - input.rowOffset);
   // What the whole file said of its columns was pinned when the import opened, the rows left out among it (row NT-C).
   const columns = factsAt(run.columns, input.rowOffset, input.rows.length);
+  // Asked before any unit is touched, and held to the end of the batch: a link pressed now moves these units after it.
+  const { contexts, led } = await followed(c, run.contexts);
   const pinned: TableAbout | undefined = input.about && {
-    contexts: contextsAt(run.contexts, input.rowOffset, input.rows.length),
+    contexts: contextsAt(contexts, input.rowOffset, input.rows.length),
     ...(input.about.supplement ? { supplement: input.about.supplement } : {}),
   };
   // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
@@ -613,24 +812,27 @@ export async function writeBatch(
     c,
     input,
     { ...input.choices, skipRows, cells },
-    { columns, pinned },
+    { columns, pinned, batchOf: { id: runId, awaited: run.learned.awaited } },
   );
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
   if (!agentFullName) return { ok: false, problem: "not-found" };
   // Row NT-C3: where the rows' notes go, by the layer the batch was marked with, before the last batch learns anything.
-  const batchLayer = await readLayer(runAs);
+  const batchLayer = await importLayer(runAs);
   const home = noteHomeOf(batchLayer, marked.columns);
   const learned = run.learned;
   const kept: Kept[] = [];
   const items: NewListing[] = [];
   /** The units that were waiting before this row, by the listing that stands on them, with the place the row says. */
   const placed: (PlacedUnit & { listing: string })[] = [];
+  /** The units that waited before this batch, that its rows make their listing on. */
+  const waited: { listing: string; unit: string }[] = [];
   /** The units of the catalog the rows land on: a waiting unit matched to one is said to be in that place as well. */
   const onCatalog: { listing: string; unitKey: string; place: UnitPlace }[] = [];
   const buildingAt = marked.columns.find(
     (x) => x.target && "standard" in x.target && x.target.standard === "Unit.buildingName",
   )?.index;
+  const statusAt = statusColumnOf(marked);
   // What the record keeps as written: the same rule the preview counted (table.ts keptCellsOf, G-2811-84).
   const keptHere = keptCellsOf(marked, input.rows);
   for (const k of keptHere)
@@ -666,7 +868,7 @@ export async function writeBatch(
     };
     if (outcome.fate !== "create" || !outcome.unit) continue;
     let unit: NewListing["unit"];
-    const place = placeOf(outcome);
+    const place = placeOf(outcome, led);
     if ("unitKey" in outcome.unit) {
       const u = (
         await c.query(`select upi from catalog_units where unit_key = $1`, [outcome.unit.unitKey])
@@ -680,6 +882,10 @@ export async function writeBatch(
         });
     } else if ("pendingUnitId" in outcome.unit) {
       unit = { pendingUnitId: outcome.unit.pendingUnitId };
+      waited.push({
+        listing: listingIdOf(runId, input.rowOffset + r),
+        unit: outcome.unit.pendingUnitId,
+      });
       if (place)
         placed.push({
           listing: listingIdOf(runId, input.rowOffset + r),
@@ -776,6 +982,8 @@ export async function writeBatch(
       l.standardStatus = outcome.statusTaken.standardStatus;
       l.withdrawnReason = outcome.statusTaken.withdrawnReason;
     }
+    if (statusAt >= 0)
+      l.statusWritten = statusForHistory(input.rows[r]![statusAt] ?? "", l.standardStatus);
     items.push(l);
   }
   const company = (
@@ -783,10 +991,27 @@ export async function writeBatch(
   ).id;
   const done = await createListings(c, company, runId, items);
   const made = new Set(done.created);
-  const placedNow = await placeUnits(
-    c,
-    [...placed, ...(await matchedTo(c, onCatalog))].filter((p) => made.has(p.listing)),
+  if (learned.awaited) {
+    delete learned.awaited[input.batchNo];
+    // Nothing still to come leaves nothing behind: a finished import remembers what it always did.
+    if (Object.keys(learned.awaited).length === 0) delete learned.awaited;
+  }
+  const toPlace = [...placed, ...(await matchedTo(c, onCatalog))].filter((p) =>
+    made.has(p.listing),
   );
+  let placedNow: SaidPlace[] = [];
+  if (toPlace.length + waited.length > 0) {
+    const { units: leaveFree, by } = await stillToCome(c, { id: runId, awaited: learned.awaited });
+    // Those that had a project go first: the company had them before the units this batch places or makes.
+    const written = waited.filter((w) => made.has(w.listing)).map((w) => w.unit);
+    const left = [...(await matchWritten(c, written, leaveFree))];
+    if (toPlace.length > 0) {
+      const now = await placeUnits(c, toPlace, leaveFree);
+      placedNow = now.said;
+      left.push(...now.left);
+    }
+    if (left.length > 0) learned.left = withLeft(learned.left, left, by);
+  }
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {
@@ -825,13 +1050,27 @@ export async function writeBatch(
   };
 }
 
+/**
+ * Row NT-S (AC-3): the status as the file wrote it, for the listing's history; null when the cell says the status the
+ * listing took, or says anything the closed list of status phrases does not hold (status-written.ts).
+ */
+function statusForHistory(raw: string, status: NewListing["standardStatus"]): string | null {
+  const text = raw.trim();
+  const concept = VALUE_CONCEPTS["Listing.standardStatus"]?.[status];
+  if (concept && groupKey(text) === groupKey(label(concept))) return null;
+  return saysOnlyStatus(text) ? text : null;
+}
+
 /** The place a row says its waiting unit is in (row NT-D): a name in the row's own cell is the file's word. */
-function placeOf({ settled, context }: RowOutcome): UnitPlace | null {
+function placeOf({ settled, context }: RowOutcome, led: Led): UnitPlace | null {
   const project = settled?.project;
   if (!project || "newSubdivisionName" in project.choice) return null;
   const from = (source: string | undefined) => (source === "column" ? "File" : "Supplemented");
   return {
-    project: project.choice,
+    project:
+      ("pendingSubdivisionId" in project.choice &&
+        led.get(project.choice.pendingSubdivisionId)?.project) ||
+      project.choice,
     projectSource: from(context?.projectSource),
     ...(settled.complex
       ? { complex: { name: settled.complex, source: from(context?.complexSource) } }
@@ -848,6 +1087,10 @@ const settledValues = ({ kind, stories }: Supplied): NonNullable<NewListing["set
 /** The key of a project, the catalog's or the company's own. */
 const projectKeyOf = (project: UnitPlace["project"]): string =>
   "subdivisionKey" in project ? project.subdivisionKey : project.pendingSubdivisionId;
+
+/** The company's own project a place names or came through (row DT-11). */
+const ownProjectOf = (project: UnitPlace["project"]): string | null =>
+  "subdivisionKey" in project ? (project.via ?? null) : project.pendingSubdivisionId;
 
 /** One place an import said of some waiting units that stand in its project, by an import's word and not a person's. */
 interface SaidPlace {
@@ -886,8 +1129,27 @@ async function matchedTo(
   });
 }
 
-/** Give the units that still have no project the place their rows say; what the import has said of all of them by then. */
-async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<SaidPlace[]> {
+/** Whether the catalog has a low-rise unit of this project: where it has none, no code of a file is worth looking up. */
+async function hasLowRise(c: Queryable, project: string): Promise<boolean> {
+  const { rows } = await c.query(
+    `select exists (select from catalog_units
+                     where subdivision_key = $1 and property_sub_type = any($2::text[])) as has`,
+    [project, LOW_RISE_SUB_TYPES],
+  );
+  return (rows[0] as { has: boolean }).has;
+}
+
+/**
+ * Give the units that still have no project the place their rows say; what the import has said of all of them by then. The
+ * units the import made have their place already: they are matched in it here, as the button would (row
+ * can-moi-nap-tu-khop), so nobody has to press after an import. A catalog unit of `awaited` is matched to none of them: a
+ * row of a batch still to come makes its listing on it.
+ */
+async function placeUnits(
+  c: Queryable,
+  placed: readonly PlacedUnit[],
+  awaited: ReadonlySet<string>,
+): Promise<{ said: SaidPlace[]; left: LeftFree }> {
   const groups = new Map<string, { place: UnitPlace; ids: string[]; made: string[] }>();
   for (const { unit, place, made } of placed) {
     const key = JSON.stringify(place);
@@ -896,7 +1158,15 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
     groups.set(key, group);
   }
   const said: SaidPlace[] = [];
+  const left: LeftFree[number][] = [];
+  const lowRise = new Map<string, boolean>();
   for (const { place, ids, made } of groups.values()) {
+    const by = {
+      source: place.projectSource,
+      hold: "second-offer" as const,
+      leaveFree: awaited,
+      ...(place.complex ? { complex: place.complex } : {}),
+    };
     const { rows } = await c.query(
       `select id::text from company_pending_units
         where id = any($1::uuid[]) and unit_key is null and retired_at is null
@@ -904,14 +1174,23 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
         order by id for update`,
       [ids],
     );
-    const without = (rows as { id: string }[]).map((r) => r.id);
-    if (without.length > 0)
-      await setUnitProject(c as never, without, place.project, {
+    // Taken in the order of their ids, so two imports never wait for each other; handed on in the order of the rows. Of
+    // one place the units that waited go before those this batch made: the company had them first.
+    const free = new Set((rows as { id: string }[]).map((r) => r.id));
+    const without = ids.filter((id) => free.has(id));
+    if (without.length > 0) {
+      const now = await setUnitProject(c as never, without, place.project, {
         onlyWithout: true,
-        source: place.projectSource,
-        hold: "second-offer",
-        ...(place.complex ? { complex: place.complex } : {}),
+        ...by,
       });
+      left.push(...(now.left ?? []));
+    }
+    if (made.length > 0 && "subdivisionKey" in place.project) {
+      const key = place.project.subdivisionKey;
+      if (!lowRise.has(key)) lowRise.set(key, await hasLowRise(c, key));
+      if (lowRise.get(key))
+        left.push(...((await setUnitProject(c as never, made, place.project, by)).left ?? []));
+    }
     const given = new Set([...without, ...made]);
     const standing = await standingIn(c, [...ids, ...made], place.project);
     for (const { key, at } of standing)
@@ -924,12 +1203,13 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
           said.push({ place, key, gave, at, units: units.map((s) => s.id) });
       }
   }
-  return said;
+  return { said, left };
 }
 
 /**
  * Which of the units stand in a project by an import's word, each with the key it has there. A project the company made
- * counts as the catalog's of the same name, as the preview and an add by hand take it (row DT-5, AC-7).
+ * counts as the catalog's of the same name, as the preview and an add by hand take it (row DT-5, AC-7), until somebody
+ * takes its link back: then the two are two projects (row DT-11).
  */
 async function standingIn(
   c: Queryable,
@@ -941,6 +1221,9 @@ async function standingIn(
     `select p.id::text, coalesce(p.subdivision_key, s.id::text) as key, coalesce(n.name, s.name) as name,
             coalesce((select name from catalog_nodes where slug = $2),
                      (select name from company_pending_subdivisions where id::text = $2)) as said,
+            s.unlinked_at is not null
+              or exists (select 1 from company_pending_subdivisions
+                          where id::text = $2 and unlinked_at is not null) as apart,
             extract(epoch from now_.at)::float8 as at
        from (select clock_timestamp() as at) now_, company_pending_units p
        left join catalog_nodes n on n.slug = p.subdivision_key
@@ -949,10 +1232,18 @@ async function standingIn(
         and (p.subdivision_key is not null or s.id is not null)`,
     [ids, wanted],
   );
-  type Row = { id: string; key: string; name: string | null; said: string | null; at: number };
+  type Row = {
+    id: string;
+    key: string;
+    name: string | null;
+    said: string | null;
+    apart: boolean;
+    at: number;
+  };
   return (rows as Row[]).filter(
     (r) =>
-      r.key === wanted || (r.name && r.said && projectNameKey(r.name) === projectNameKey(r.said)),
+      r.key === wanted ||
+      (!r.apart && r.name && r.said && projectNameKey(r.name) === projectNameKey(r.said)),
   );
 }
 
@@ -1006,7 +1297,7 @@ async function learnAtEnd(
       concept: conceptOf((col.target as { standard: StandardTarget }).standard),
       label: col.header.trim().slice(0, 40),
     }));
-  const aliases: { field: string; raw: string; value: string }[] = [];
+  const aliases: { field: string; raw: string; value: string; insteadOf?: string }[] = [];
   // The cells of each new field's column by folded spelling, built once for the two loops that read them (S4-r2 t3).
   const newFieldCells = new Map<string, string[]>();
   for (const [cellKey, raw] of Object.entries(input.allNewFieldCells ?? {})) {
@@ -1029,7 +1320,18 @@ async function learnAtEnd(
     // Every one of them that folds to the key must pass the rule, so a spelling sent in lower case cannot slip a name
     // of the file past it.
     const raw = writtenSpelling(rest.join("|"), [...input.rows.map((r) => r[Number(col)]), v.raw]);
-    if (field && raw !== null) aliases.push({ field, raw: raw.trim(), value: v.value });
+    // Row NT-S (AC-5): a word that says the unit is dealt with is never learned as on sale; the next file asks again.
+    const dealt = field === "Listing.standardStatus" && raw !== null && saysDealt(raw);
+    if (dealt && v.value === "Active") continue;
+    // The company may hold «on sale» for the word from before; no import reads it (withoutDealtOnSale), so the answer
+    // takes its place, or it would be refused as taken and every file would ask again.
+    if (field && raw !== null)
+      aliases.push({
+        field,
+        raw: raw.trim(),
+        value: v.value,
+        ...(dealt ? { insteadOf: "Active" } : {}),
+      });
   }
   // One item a call, in the order fields, labels, spellings: an item the company already has is not learned, and the
   // name of each one learned is the one the person gave it.
@@ -1050,6 +1352,8 @@ async function learnAtEnd(
   )) {
     const ids = await learnFromImport(run, { ...none, aliases: [a] }, standardHeaders);
     learned.aliasIds.push(...ids.aliasIds);
+    if (ids.replacedAliasIds)
+      learned.replacedAliasIds = [...(learned.replacedAliasIds ?? []), ...ids.replacedAliasIds];
     if (ids.aliasIds.length) items.CompanyValueAlias.push(`«${a.raw}»`);
   }
   // Aliases of single choice fields this import created, now that their codes exist.
@@ -1100,7 +1404,7 @@ async function learnAtEnd(
   // (row NT-B, E7 on the real-shaped file).
   // The values are written in one statement, each listing's new fields merged at once: one update a cell made the last
   // batch of a 1,515-row file with five new fields thousands of round trips long.
-  const cellLayer = await readLayer(run);
+  const cellLayer = await importLayer(run);
   const newValues = new Map<string, Record<string, unknown>>();
   // A cell the preview read whole because its row's note has no home is read whole here too, by the same key (S4-r2 t1).
   // The rule reads the layer the preview read (`file.layer`, as writeFileNotes does): the layer read after this import
@@ -1184,7 +1488,16 @@ async function learnAtEnd(
       }
     }
   }
-  items.PendingUnit.push(...learned.pendingUnits.map((p) => p.rawCode));
+  // A unit matched as the import wrote it waits no more, so it is not named; `learned` keeps it, for an undo.
+  const waiting = await c.query(
+    `select id::text from company_pending_units
+      where id = any($1::uuid[]) and unit_key is null and retired_at is null`,
+    [learned.pendingUnits.map((p) => p.id)],
+  );
+  const waits = new Set((waiting.rows as { id: string }[]).map((r) => r.id));
+  items.PendingUnit.push(
+    ...learned.pendingUnits.filter((p) => waits.has(p.id)).map((p) => p.rawCode),
+  );
   return (Object.keys(items) as LearnedConcept[]).flatMap((concept) =>
     items[concept].map((name) => ({ concept, name })),
   );
@@ -1289,6 +1602,7 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   );
   retired += r.rowCount ?? 0;
   await forgetPlaces(c, runAs, run);
+  await matchLeft(c, runId);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
@@ -1327,7 +1641,13 @@ export function placesAfter(undone: string, all: readonly SaidOfUnits[]): Settle
     // An import of a version that kept no word of its own gave the project: nobody can tell what stands without this one.
     if (!holding[0]!.said.gave || !holding.some((s) => s.run === undone)) return [];
     const next = holding.find((s) => s.run !== undone && !s.undone);
-    const keys = holding.flatMap((s) => [s.said.key, projectKeyOf(s.said.place.project)]);
+    const keys = holding
+      .flatMap((s) => [
+        s.said.key,
+        projectKeyOf(s.said.place.project),
+        ownProjectOf(s.said.place.project),
+      ])
+      .filter((key) => key !== null);
     const had = holding.find((s) => !s.undone)?.said.place.complex?.name;
     return [{ unit, keys: [...new Set(keys)], had, place: next?.said.place ?? null }];
   });
@@ -1349,7 +1669,20 @@ async function forgetPlaces(c: Queryable, runAs: RunAs, run: RunRow): Promise<vo
         where r.learned ? 'places'`,
       [units],
     );
-    await settleUnitPlaces(c as never, placesAfter(run.id, rows as SaidOfUnits[]));
+    const settled = placesAfter(run.id, rows as SaidOfUnits[]);
+    // What another import said of a project of the company leads where that project leads now (row DT-11).
+    const led = await followLinks(
+      c as never,
+      settled.flatMap((s) => (s.place && ownProjectOf(s.place.project)) ?? []),
+    );
+    await settleUnitPlaces(
+      c as never,
+      settled.map((s) => {
+        const now = s.place && led.get(ownProjectOf(s.place.project) ?? "");
+        return s.place && now ? { ...s, place: { ...s.place, project: now.project } } : s;
+      }),
+      () => stillToCome(c, { id: run.id }),
+    );
   }
   // An import left half way never remembered anything, so there is nothing of it to forget.
   const areas = run.status === "done" ? (workAreas as WorkArea[] | undefined) : undefined;

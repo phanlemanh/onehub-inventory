@@ -9,6 +9,7 @@ import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity
 
 import { label } from "./index";
 import { isProjectChoice, type ProjectChoice } from "./project-names";
+import { linkProject, unlinkProject, type LinkRefused, type UnlinkRefused } from "./project-link";
 import type { ProjectProblem } from "./projects";
 import { ASSIGN_AT_ONCE, FIELD_KINDS, type FieldKind } from "./rules";
 import {
@@ -29,12 +30,19 @@ import {
   type LayerPart,
   type LayerProblem,
   type RunAs,
+  type StillToCome,
   type Write,
 } from "./store";
 import { MatchesBusyError } from "./match-hold";
 
 export type CompanyLayerErrorCode =
-  DoorError | LayerProblem | "bad-request" | ProjectProblem | "matches-busy";
+  | DoorError
+  | LayerProblem
+  | "bad-request"
+  | ProjectProblem
+  | "matches-busy"
+  | LinkRefused["problem"]
+  | UnlinkRefused["problem"];
 
 /** A project choice nobody can keep: the body is well formed, the project is not one. */
 const PROJECT_PROBLEMS: ReadonlySet<string> = new Set<ProjectProblem>([
@@ -54,9 +62,11 @@ const status = (code: CompanyLayerErrorCode): number =>
           ? 500
           : code === "matches-busy"
             ? 503
-            : PROJECT_PROBLEMS.has(code)
-              ? 422
-              : 400;
+            : code === "linked" || code === "not-linked"
+              ? 409
+              : PROJECT_PROBLEMS.has(code)
+                ? 422
+                : 400;
 
 function error(code: CompanyLayerErrorCode, extra: Record<string, unknown> = {}): Response {
   return Response.json({ error: code, ...extra }, { status: status(code) });
@@ -139,6 +149,10 @@ const ASSIGN = z
   .transform(({ ids, ...project }) => ({ ids, project }))
   .refine((b): b is { ids: string[]; project: ProjectChoice } => isProjectChoice(b.project));
 
+/** linkPendingSubdivision (row DT-11): the catalog project the company's own is joined to. */
+const LINK = z.object({ subdivisionKey: z.string().min(1).max(200) }).strict();
+const ID = z.uuid();
+
 const isPart = (p: string): p is LayerPart => (LAYER_PARTS as readonly string[]).includes(p);
 
 function written(r: Write, created = false): Response {
@@ -162,7 +176,10 @@ export interface CompanyLayerHandlers {
   edit(req: Request, part: string, id: string): Promise<Response>;
   retire(req: Request, part: string, id: string): Promise<Response>;
   match(req: Request): Promise<Response>;
-  assign(req: Request): Promise<Response>;
+  /** `awaited` reads what the open imports still have rows for: the route gives it, as this module knows no import. */
+  assign(req: Request, awaited?: (c: DbClient) => Promise<StillToCome>): Promise<Response>;
+  link(req: Request, id: string): Promise<Response>;
+  unlink(req: Request, id: string): Promise<Response>;
 }
 
 export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayerHandlers {
@@ -276,13 +293,30 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
         Response.json(await matchPendingUnits(run, undefined, "press")),
       ),
 
-    assign: (req) =>
+    assign: (req, awaited) =>
       guarded(req, "assignPendingUnitProject", async (run) => {
         const b = await body(req, ASSIGN);
         if (!b) return error("bad-request");
-        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project });
+        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project }, awaited);
         if (!("problem" in r)) return Response.json(r);
         return error(r.problem, r.options ? { options: r.options } : {});
+      }),
+
+    link: (req, id) =>
+      guarded(req, "linkPendingSubdivision", async (run) => {
+        if (!ID.safeParse(id).success) return error("not-found");
+        const b = await body(req, LINK);
+        if (!b) return error("bad-request");
+        const r = await linkProject(run, id, b.subdivisionKey);
+        if (!("problem" in r)) return Response.json(r);
+        return error(r.problem, r.problem === "linked" ? { to: r.to } : {});
+      }),
+
+    unlink: (req, id) =>
+      guarded(req, "unlinkPendingSubdivision", async (run) => {
+        if (!ID.safeParse(id).success) return error("not-found");
+        const r = await unlinkProject(run, id);
+        return "problem" in r ? error(r.problem) : Response.json(r);
       }),
   };
 }
