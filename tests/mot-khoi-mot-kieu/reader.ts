@@ -1305,3 +1305,17 @@ export function checkDates(tree: Tree, d: DateNames): Report {
   problems.push(...excuses.left());
   return { counts, listed: excuses.listed, problems };
 }
+
+// --------------------------------------------------------------------------------------------- buttons at a screen's head
+
+/** Every file that hands the head of a screen something to do: the tag, imported under any name, with this property. */
+export function filesWithHeadButton(tree: Tree, head: { tag: string; prop: string }): string[] {
+  const files = new Set<string>();
+  for (const source of tree.files.values())
+    walk(source, (n) => {
+      if (!isTag(n) || tagName(tree, n) !== head.tag) return;
+      const given = attr(n, head.prop);
+      if (given && !(given !== true && textOf(given) === "undefined")) files.add(pathOf(n));
+    });
+  return [...files].sort();
+}

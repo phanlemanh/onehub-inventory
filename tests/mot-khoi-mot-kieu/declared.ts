@@ -269,7 +269,27 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
   },
 ];
 
-export const DEBTS: readonly { check: CheckName; file: string; what: string; row: "NQ-C" }[] = [
+export interface Debt {
+  check: CheckName;
+  file: string;
+  what: string;
+  /** The row of the roadmap that repays it. */
+  row: string;
+}
+
+export const DEBTS: readonly Debt[] = [
+  {
+    check: "head",
+    file: "src/app/(app)/settings/members/members-screen.tsx",
+    what: "32",
+    row: "NQ-C",
+  },
+  {
+    check: "head",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: "32",
+    row: "NQ-C",
+  },
   {
     check: "dates",
     file: "src/modules/identity/admin-log.ts",
@@ -290,8 +310,8 @@ export const DEBTS: readonly { check: CheckName; file: string; what: string; row
   },
 ];
 
-/** Task 7 of the plan adds the two buttons at a screen's head, which makes the five of the contract. */
-export const DEBT_COUNT = 3;
+/** The five the owner approved at the scope gate (24/12/2026). */
+export const DEBT_COUNT = 5;
 
 export const reasonsOf = (check: CheckName) => REASONS.filter((r) => r.check === check);
 export const debtsOf = (check: CheckName) => DEBTS.filter((r) => r.check === check);
@@ -383,3 +403,6 @@ export const DATES: DateNames = {
   reasons: reasonsOf("dates"),
   debts: debtsOf("dates"),
 };
+
+/** The head of a screen, and the property its button comes through. */
+export const HEAD = { tag: "PageHeader", prop: "action" };

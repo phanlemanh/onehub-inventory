@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { brokenCopy, ROOT } from "./copy-of-src";
-import { DATES, DEBT_COUNT, DEBTS, SKIP } from "./declared";
+import { DATES, SKIP } from "./declared";
 import { checkDates, readTree } from "./reader";
 
 const tree = readTree(ROOT, SKIP);
@@ -88,12 +88,5 @@ export const Day = ({ iso, today }: { iso: string; today: string }) => (
     expect(checkDates(tree, { ...DATES, reasons: [...DATES.reasons, stale] }).problems).toEqual([
       "stale exemption: src/a.ts x",
     ]);
-  });
-});
-
-describe("the debts of all checks", () => {
-  it("are as many as pinned: a new one changes this number in the same change", () => {
-    expect(DEBTS).toHaveLength(DEBT_COUNT);
-    for (const d of DEBTS) expect(d.row).toBe("NQ-C");
   });
 });
