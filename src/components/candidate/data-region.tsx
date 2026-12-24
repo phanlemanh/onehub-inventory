@@ -26,7 +26,9 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { Badge } from "@/components/reui/badge";
 import {
@@ -917,6 +919,69 @@ function filtersFrom(state: ColumnFiltersState): ColumnFilters {
   const filters: ColumnFilters = {};
   for (const entry of state) filters[entry.id as FieldKey] = entry.value as ColumnFilter;
   return filters;
+}
+
+const LOCKED_IN = '[data-slot="data-region-scroll-content"] td[data-col-id]';
+const LOCK_REASON = '[data-slot="cell-lock-reason"]';
+
+/**
+ * Why a locked cell does not open, shown beside it on a press (row 3i, AC-6): a tablet has no pointer to rest on the
+ * cell, where the same words are the cell's title. One hint serves the whole region. The press goes on to the grid,
+ * which selects the cell; the next press, key or scroll puts the hint away.
+ */
+function LockReasonHint({ region }: { region: RefObject<HTMLElement | null> }) {
+  const [shown, setShown] = useState<{ reason: string; at: DOMRect } | null>(null);
+  const open = shown !== null;
+
+  useEffect(() => {
+    const root = region.current;
+    if (!root) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      // A control inside the cell (the mark of a value that differs) answers its own press.
+      if (!target || target.closest("button, a, input")) return;
+      const cell = target.closest(LOCKED_IN);
+      const reason = cell?.querySelector(LOCK_REASON)?.textContent;
+      if (cell && reason) setShown({ reason, at: cell.getBoundingClientRect() });
+    };
+    root.addEventListener("click", onClick);
+    return () => root.removeEventListener("click", onClick);
+  }, [region]);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = () => setShown(null);
+    const on = ["pointerdown", "keydown", "scroll", "resize"] as const;
+    for (const name of on) window.addEventListener(name, away, true);
+    return () => {
+      for (const name of on) window.removeEventListener(name, away, true);
+    };
+  }, [open]);
+
+  if (!shown) return null;
+  const place = {
+    "--cell-left": `${shown.at.left}px`,
+    "--cell-top": `${shown.at.top}px`,
+    "--cell-width": `${shown.at.width}px`,
+    "--cell-height": `${shown.at.height}px`,
+  } as CSSProperties;
+  return createPortal(
+    <Tooltip open>
+      <TooltipTrigger
+        render={
+          <span
+            aria-hidden="true"
+            className="pointer-events-none fixed top-(--cell-top) left-(--cell-left) h-(--cell-height) w-(--cell-width)"
+            style={place}
+          />
+        }
+      />
+      <TooltipContent data-lock-reason="" side="top">
+        {shown.reason}
+      </TooltipContent>
+    </Tooltip>,
+    document.body,
+  );
 }
 
 /**
@@ -2468,6 +2533,7 @@ export function DataRegion({
         {/* Keyed with the virtual body below: the selection binds its keys to the body's viewport once, so a body
             started again (a density switch) must bind them again. */}
         <DataGridCellSelection key={density} apiRef={selectionApi} />
+        <LockReasonHint region={regionRef} />
         {editing && cellEdit
           ? (() => {
               const row = rows.find((r) => r.id === editing.rowId);

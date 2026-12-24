@@ -749,6 +749,30 @@ test("doi-loai-giu-tang: a type without a floor empties the cell at once and kee
   await expect(checkKept()).rejects.toThrow("doi-loai-giu-tang: mất tầng 12");
 });
 
+/** After a press: the reason shows whole on the screen and next to the cell, which is selected; none where it opens. */
+async function checkSaid(
+  page: Page,
+  cell: Locator,
+  why: string | null,
+  what: string,
+): Promise<void> {
+  await expect(cell, `${what}: ô không được chọn`).toHaveAttribute("data-cell-focused", /.*/);
+  const hint = page.locator("[data-lock-reason]");
+  if (why === null) return void (await expect(hint, `${what} nói thừa`).toHaveCount(0));
+  await expect(hint, `o-tang-khoa-theo-loai: ${what} không nói lý do`).toBeVisible({
+    timeout: 5_000,
+  });
+  await expect(hint).toHaveText(`${GRID_COPY.lockedPrefix}: ${why}`);
+  await dungYen(page);
+  const [at, of] = [(await hint.boundingBox())!, (await cell.boundingBox())!];
+  const gap = Math.max(of.y - (at.y + at.height), at.y - (of.y + of.height));
+  const size = page.viewportSize()!;
+  expect(gap, `${what}: câu cách ô`).toBeLessThanOrEqual(12);
+  expect(at.x >= 0 && at.x + at.width <= size.width && at.y >= 0, `${what}: câu ra ngoài`).toBe(
+    true,
+  );
+}
+
 test("o-tang-khoa-theo-loai: the floor of a town house, a villa, a plot and a unit of no known type does not open and says why; the apartment's beside them opens", async ({
   page,
   browser,
@@ -788,6 +812,35 @@ test("o-tang-khoa-theo-loai: the floor of a town house, a villa, a plot and a un
         throw new Error(`o-tang-khoa-theo-loai: căn ${key} ${JSON.stringify(seen[key])}`);
   };
   check(got);
+  // A press, and a tap on a tablet that cannot rest a pointer on the cell, both show the reason beside the cell; the
+  // cell is still the selected one, and an apartment's floor has nothing to say.
+  const tablet = await browser.newContext({
+    baseURL: info.project.use.baseURL!,
+    viewport: { width: 1024, height: 768 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const touch = await tablet.newPage();
+  await signInWithCode(touch, w.people.P.email);
+  await openInventory(touch);
+  for (const [view, press] of [
+    [page, "click"],
+    [touch, "tap"],
+  ] as const)
+    for (const [key, why] of Object.entries(WHY)) {
+      const cell = cellOf(view, w.id[key]!, FLOOR);
+      // In the middle: a touch near the edge is moved by the browser to the control of the cell beside it.
+      await cell[press]();
+      await checkSaid(view, cell, why, `${press} căn ${key}`);
+    }
+  // The break: the hint taken off the page is told.
+  const town = cellOf(touch, w.id["N"]!, FLOOR);
+  await town.tap();
+  await themKieu(touch, { content: "[data-lock-reason] { display: none !important; }" });
+  await expect(checkSaid(touch, town, WHY["N"]!, "tap căn N")).rejects.toThrow(
+    "o-tang-khoa-theo-loai: tap căn N không nói lý do",
+  );
+  await tablet.close();
   // The unit of no known type opens the cell it is told to fill first.
   expect(await opens(page, w.code["C"]!, TYPE)).toBe(true);
   expect(() => check({ ...got, N: { opens: true, why: null } })).toThrow(
@@ -1144,8 +1197,9 @@ test("di-bang-ban-phim: with the keyboard alone, the three columns, the directio
       await arrowTo(w.id["N"]!, FLOOR);
       const why = await lockOf(page, w.id["N"]!, FLOOR);
       expect(why).toBe(noFloor(TOWN));
-      // The reason shows on hover and is read out, so no picture holds it: its words are kept beside them.
-      await cellOf(page, w.id["N"]!, FLOOR).hover();
+      // A press shows the reason beside the cell, so the picture holds it.
+      await cellOf(page, w.id["N"]!, FLOOR).click({ position: { x: 3, y: 3 } });
+      await checkSaid(page, cellOf(page, w.id["N"]!, FLOOR), why, "E13 căn N");
       await shot("3-o-tang-nha-pho");
       if (PICTURES)
         writeFileSync(

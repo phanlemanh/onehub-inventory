@@ -513,8 +513,9 @@ function CustomChoiceEditor({
           size="sm"
           role="option"
           aria-selected={
-            field.attribute && o.value === null
-              ? !attribute?.hasOwn
+            // A cell that follows the catalog shows the catalog's value, and its one choice is the catalog's.
+            field.attribute && !attribute?.hasOwn
+              ? o.value === null
               : sameCustomValue(o.value, stored)
           }
           autoFocus={index === 0}

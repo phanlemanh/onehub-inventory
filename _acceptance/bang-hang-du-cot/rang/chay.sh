@@ -52,7 +52,10 @@ case "${1:-}" in
     pwdem 4 "sua-tren-o|o-khoa" "${DB[@]}" --project=1024 --project=1440
     pwdem 4 "ho-so-khop-bang" "${DB[@]}"
     ;;
-  E6) pwdem 2 "doi-loai-giu-tang|o-tang-khoa-theo-loai" "${DB[@]}" --project=1440 ;;
+  E6)
+    dem 2 "bam-o-khoa|dang-chon-mot" "${UNIT[@]}"
+    pwdem 2 "doi-loai-giu-tang|o-tang-khoa-theo-loai" "${DB[@]}" --project=1440
+    ;;
   E7)
     dem 2 "doc-o-dan|dan-loai-va-tang" "${UNIT[@]}"
     pwdem 3 "dan-mot-lan|dan-khoi-cu|dan-dong-them-can" "${DB[@]}" --project=1440

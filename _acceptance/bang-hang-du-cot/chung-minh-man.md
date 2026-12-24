@@ -50,3 +50,4 @@ Không chọn lại khối của màn: ba ứng viên và lựa chọn là của
 | --- | --- | --- | --- | --- | --- |
 | DataRegion | trong-kho | | | | thêm ba cột sửa được; hai khai báo tuỳ chọn trên cột |
 | FilterStrip | trong-kho | | | | dải «Đang lọc» nói chữ loại hình, không nói mã |
+| Tooltip | trong-kho | | | | câu lý do của ô khoá hiện cạnh ô khi bấm hay chạm |

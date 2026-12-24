@@ -82,8 +82,10 @@ evals:
   paths:
   - src/modules/listings/**
   - src/app/(app)/inventory/**
+  - src/components/candidate/**
+  - tests/bang-hang-du-cot.test.tsx
   - tests/e2e-db/bang-hang-du-cot.spec.ts
-  expected: 'exit 0; ca ''doi-loai-giu-tang'' ở 1440: căn A có Tầng 12 sàn gõ; đổi Loại hình sang Nhà phố trên ô thì ô Tầng trống ngay, cơ sở dữ liệu vẫn giữ 12; tải lại vẫn trống; đổi về Căn hộ thì hiện lại 12. Ca ''o-tang-khoa-theo-loai'': bấm ô Tầng của nhà phố, đất và căn chưa rõ loại thì không mở, mỗi ô nói đúng câu viết trước; ô Tầng của căn hộ bên cạnh mở được. Chiều đỏ: đổi loại mà xoá giá trị tầng thì ca in ''doi-loai-giu-tang: mất tầng 12'''
+  expected: 'exit 0; ca ''doi-loai-giu-tang'' ở 1440: căn A có Tầng 12 sàn gõ; đổi Loại hình sang Nhà phố trên ô thì ô Tầng trống ngay, cơ sở dữ liệu vẫn giữ 12; tải lại vẫn trống; đổi về Căn hộ thì hiện lại 12. Ca ''o-tang-khoa-theo-loai'': bấm ô Tầng của nhà phố, đất và căn chưa rõ loại thì không mở, mỗi ô nói đúng câu viết trước; ô Tầng của căn hộ bên cạnh mở được; bấm chuột ở 1440 và chạm trên máy tính bảng 1024 đều hiện câu ấy cạnh ô, ô vẫn được chọn, căn hộ không hiện câu nào. Ca ''bam-o-khoa'' (bấm hiện câu, bấm chỗ khác hay gõ phím thì tắt) và ''dang-chon-mot'' (danh sách chọn chỉ đánh dấu một mục đang chọn) đạt. Chiều đỏ: ẩn câu lý do thì ca in ''tap căn N không nói lý do''; đổi loại mà xoá giá trị tầng thì ca in ''doi-loai-giu-tang: mất tầng 12'''
   evidence_required: [run_id, exit_code, verifier, verified_at, output]
 - id: E7
   criterion: AC-7

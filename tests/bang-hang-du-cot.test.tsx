@@ -709,6 +709,58 @@ describe("editing on the cell (E5, E6)", () => {
     catalog: flat({ floor: "10", directionFaces: "Đông" }),
   };
 
+  it("bam-o-khoa: a press on a locked cell shows why beside it, and the next press or key puts it away", async () => {
+    const cases: Case[] = [A, { code: "N", catalog: { propertySubType: TOWNHOUSE, floor: "10" } }];
+    const { container } = render(gridOf(cases, { door: keepingDoor(cases).door }));
+    const hint = () =>
+      document.querySelector('[data-slot="tooltip-content"]')?.textContent?.trim() ?? null;
+    const press = (code: string, field: string) =>
+      act(async () => {
+        const cell = cellOf(container, code, field);
+        fireEvent.pointerDown(cell);
+        fireEvent.mouseDown(cell);
+        fireEvent.mouseUp(cell);
+        fireEvent.click(cell);
+      });
+    expect(hint()).toBeNull();
+    await press("N", FLOOR_FIELD);
+    expect(hint()).toBe(`${GRID_COPY.lockedPrefix}: Nhà phố không có Tầng.`);
+    // The press still selects the cell, and a cell that opens has nothing to say.
+    expect(cellOf(container, "N", FLOOR_FIELD).hasAttribute("data-cell-focused")).toBe(true);
+    await press("A", FLOOR_FIELD);
+    await vi.waitFor(() => expect(hint()).toBeNull());
+    await press("N", FLOOR_FIELD);
+    expect(hint()).not.toBeNull();
+    await act(
+      async () => void fireEvent.keyDown(cellOf(container, "N", FLOOR_FIELD), { key: "ArrowLeft" }),
+    );
+    await vi.waitFor(() => expect(hint()).toBeNull());
+  });
+
+  it("dang-chon-mot: the list marks one choice as chosen, the catalog's or the cell's own", async () => {
+    const cases: Case[] = [
+      { code: "theo-danh-muc", catalog: flat({ directionFaces: "Đông" }) },
+      {
+        code: "rieng",
+        own: own("directionFaces", "Bắc", "Typed"),
+        catalog: flat({ directionFaces: "Đông" }),
+      },
+    ];
+    const { container } = render(gridOf(cases, { door: keepingDoor(cases).door }));
+    const chosen = async (code: string) => {
+      await openCell(container, code, DIRECTION_FIELD);
+      const all = [...document.querySelectorAll('[data-slot="cell-editor"] [role="option"]')];
+      const words = all.filter((o) => o.getAttribute("aria-selected") === "true");
+      await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+      return { at: words.map((o) => all.indexOf(o)), of: all.length, says: words[0]?.textContent };
+    };
+    const catalog = await chosen("theo-danh-muc");
+    expect(catalog.at).toEqual([catalog.of - 1]);
+    const mine = await chosen("rieng");
+    expect(mine.at).toHaveLength(1);
+    expect(mine.says).toBe("Bắc");
+  });
+
   it("khoa-tang-nha-pho: the floor opens on an apartment only, and says why elsewhere", async () => {
     const cases: Case[] = [
       ...KINDS.map(({ code, type }) => ({ code, catalog: { propertySubType: type, floor: "10" } })),
