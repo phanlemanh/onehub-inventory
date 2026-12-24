@@ -80,7 +80,7 @@ Không gửi `promised` thì câu trả lời y như trước, không có khoá 
 
 **Thuật toán của `leftOutOf`** (chữ ký và bài không tự quyết được):
 
-1. Mở điểm lưu `left_out` trước mọi câu đọc. Câu SQL nào hỏng cũng phải `rollback to savepoint` rồi mới trả `null`: `withCompany` gọi `commit` mà
+1. Mở điểm lưu `left_out` trước mọi câu đọc; ghi một câu chú thích cạnh tên ấy, vì ca (6) nhận ra phần đọc bằng tên này. Câu SQL nào hỏng cũng phải `rollback to savepoint` rồi mới trả `null`: `withCompany` gọi `commit` mà
    không xem kết quả, nên giao dịch hỏng mà quên quay về thì Postgres lặng lẽ bỏ cả lô trong khi cửa vẫn trả 200. Chính lệnh quay về hỏng thì
    ném lỗi ra ngoài. Ghi `console.error` tên lỗi như `guarded` làm, không ghi nội dung.
 2. Câu đọc 1: trong các `listingIdOf(runId, row)` của `promised`, cái nào không có trong `listings` của lần nạp này. Không thiếu cái nào → `[]`.
@@ -189,7 +189,7 @@ trong `chung-minh-man.md`.
   lần nạp khác lấy hết căn: đủ dòng, không rộng ra, phím End tới dòng cuối. Hai cảnh: Nạp tệp, dán vào Bảng hàng. Mỗi cảnh ở 1440 sáng và 1024 tối: axe không lỗi, màn không cuộn
   ngang, chụp bốn ảnh E4. Thêm: đóng hộp, bấm «Hoàn tác», căn biến khỏi lưới.
 - `chay.sh`: E1, E2, E3, `anh` như `evals.yaml`; E3 so băm `store.ts`, `table.ts`, `mark.ts`, hai bài cũ và bản mẫu với điểm rẽ khỏi main.
-- `pha.json`: mười lăm phép phá của E1, sáu của E2, một của E3, đúng như `evals.yaml` liệt kê. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
+- `pha.json`: mười bảy phép phá của E1, sáu của E2, một của E3, đúng như `evals.yaml` liệt kê. `hai-chieu.mjs` chép cách làm của `_acceptance/nap-tep-loi-excel-moi/rang/`; mỗi phép phá phải
   đỏ ở đúng ca đã khai, và cây trở lại sạch.
 
 - [ ] Chạy từng lệnh E1–E5 và `anh`; đọc mã thoát từng lệnh và dòng cuối. Xem bốn ảnh.
