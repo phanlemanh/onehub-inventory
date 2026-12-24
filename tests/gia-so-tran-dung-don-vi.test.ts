@@ -611,6 +611,23 @@ describe("what a cell outside the promise reads as (AC-7)", () => {
         .not.toContain("priceDoubt");
   });
 
+  it("a cell far from the others is still asked when the question about another cell leaves under five prices", () => {
+    for (const [header, cells, now] of [
+      ["Giá (triệu)", ["4650", "4700", "4800", "46500", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      ["Giá (tỷ)", ["4,65", "4,7", "4,8", "46,5", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      ["Giá", ["4,65 tỷ", "4,7 tỷ", "4,8 tỷ", "46,5 tỷ", "4.650.000"], "4.65ty 4.7ty 4.8ty xa hỏi"],
+      // Four prices in all were never enough to compare.
+      ["Giá (triệu)", ["4650", "4700", "46500", "4.650.000"], "4.65ty 4.7ty 46.5ty hỏi"],
+      // The asked cells are most of the column: the one left is compared as before this row, never written in silence.
+      [
+        "Giá (triệu)",
+        ["46500", "4.650.000", "4.700.000", "4.800.000", "4.900.000"],
+        "xa hỏi hỏi hỏi hỏi",
+      ],
+    ] as const)
+      expect.soft(column(header, cells), `far price written in silence: ${header}`).toBe(now);
+  });
+
   it("a later batch reads its rows by the whole file", () => {
     const whole = ["4.650.000", "4.700.000", "4.650.000.000"];
     const t = mark("Giá (nghìn đồng)", whole);

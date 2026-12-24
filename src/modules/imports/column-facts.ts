@@ -278,11 +278,16 @@ function priceFacts(
   // An answer with its own unit is read with no doubt (cell-value.ts), so only a bare one needs the fact.
   const isNeeded =
     doubt !== null && [...cells, ...answers.filter(isBareNumber)].some(readsOtherwise);
-  const prices = cells.flatMap((c) => {
-    const read = readPriceUnder(c, reading);
-    return read.value === null ? [] : [read];
-  });
-  const median = prices.length >= ENOUGH_PRICES ? medianOf(prices.map((p) => p.value)) : undefined;
+  const pricesOf = (by: PriceReading) =>
+    cells.flatMap((c) => {
+      const read = readPriceUnder(c, by);
+      return read.value === null ? [] : [read];
+    });
+  const prices = pricesOf(reading);
+  // Only a multiplied price moves the middle of its column. A doubt that only asks leaves every other cell compared as
+  // before it, or asking about one cell would let a far one pass.
+  const around = doubt?.thousand ? prices : pricesOf(undoubted);
+  const median = around.length >= ENOUGH_PRICES ? medianOf(around.map((p) => p.value)) : undefined;
   return {
     ...(said
       ? { priceAs: said.unit, ...(said.guessed ? { priceGuessed: true as const } : {}) }
@@ -290,7 +295,7 @@ function priceFacts(
         ? { priceUnit: "billion" as const }
         : {}),
     ...(isNeeded ? { priceDoubt: doubt } : {}),
-    ...(median !== undefined && prices.some((p) => isFarPrice(p.value, median))
+    ...(median !== undefined && around.some((p) => isFarPrice(p.value, median))
       ? { priceMedian: median }
       : {}),
   };

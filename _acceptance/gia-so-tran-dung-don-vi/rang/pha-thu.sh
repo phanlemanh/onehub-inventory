@@ -192,6 +192,9 @@ else
     'read price shown on an asked cell' "$V"
   red "E5 · the price rounded to two decimals" "$COPYTEXT" 'nhân 1.000: ${formatMoneyPrecise(v)}' \
     'nhân 1.000: ${formatMoney(v)}' 'shown price is not the written price' "$V"
+  red "E2 · an asked cell no longer counted among the prices of its column" "$FACT" \
+    'const around = doubt?.thousand ? prices : pricesOf(undoubted);' 'const around = prices;' \
+    'far price written in silence: Giá (triệu)' "$U"
   red "E5b · the first fifty rows counted" "$WIZARD" 'const prices = marked.cells.flatMap(' \
     'const prices = marked.cells.slice(0, 50).flatMap(' 'multiplied cells counted on the drawn rows only' "$V"
   red "E5b · the range of the first rows" "$WIZARD" 'const [low, high] = prices.reduce(' \
