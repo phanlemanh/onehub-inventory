@@ -728,6 +728,50 @@ describe("E3 · one open listing on a catalog unit", () => {
     expect(await o.offers(upi), "two open listings on one unit").toBe(1);
   };
 
+  // Reading a file matches as well: these four rows were lost to a lookup, not to the pass after a batch.
+  it("a code repeated in a later batch leaves the unit to the row after it", async () => {
+    const { o, upi } = await onceMatched("e3p1");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "GOC-1", "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length - 1);
+    await allPromised(o, await o.open(file), file, promised, upi);
+  }, 120_000);
+
+  it("a preview of another file between two batches leaves the unit to the row promised it", async () => {
+    const { o, upi } = await onceMatched("e3p2");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    await o.preview(sheetOf(["GOC-1"]), "TL");
+    await allPromised(o, id, file, promised, upi, 1);
+  }, 120_000);
+
+  it("a row on offer already, in the same batch, leaves the unit to the row promised one that waited", async () => {
+    const o = await start("e3p3");
+    await o.load(sheetOf(["LK09-01", "GOC-1"]));
+    await o.close("LK09-01");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1, 10), "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length - 1);
+    const id = await o.open(file);
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    await allPromised(o, id, file, promised, upi);
+  }, 120_000);
+
+  it("a preview that names the promised unit itself does not match it to a unit taken since", async () => {
+    const o = await start("e3p4");
+    await o.load(sheetOf(["LK09-01"]));
+    await o.close("LK09-01");
+    const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    const id = await o.open(file);
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    await o.preview(sheetOf(["LK09-01"]), "TL");
+    await allPromised(o, id, file, promised, upi, 1);
+  }, 120_000);
+
   it.each(["a batch later", "in the same batch"])(
     "a unit that waited when the file was opened, found by the catalog since, has its listing %s",
     async (at) => {
@@ -774,7 +818,7 @@ describe("E3 · one open listing on a catalog unit", () => {
         "update import_runs set created_at = now() - interval '1 day' where id::text = $1",
         [id],
       );
-      await o.load(sheetOf(["GOC-1"]));
+      await o.load(sheetOf(["GOC-1"]), "TL");
       expect(await of("GOC-1"), HELD).toBeNull();
       await allPromised(o, id, file, promised, upi, written);
     },

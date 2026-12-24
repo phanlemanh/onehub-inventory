@@ -36,6 +36,7 @@ export {
   setUnitProject,
   settleUnitPlaces,
   type SettledPlace,
+  type StillToCome,
   type CodeLookupResult,
   type CompanyLayer,
   type LabelableConcept,

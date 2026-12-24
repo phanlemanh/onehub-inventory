@@ -445,6 +445,14 @@ export async function lookupInCompany(run: RunAs, code: string): Promise<CodeLoo
   });
 }
 
+/** What the imports of the company still have rows for (row can-moi-nap-tu-khop). */
+export interface StillToCome {
+  /** The waiting units those rows make their listing on. */
+  waiting: ReadonlySet<string>;
+  /** The catalog units they make it on, with those the waiting units are matched to by now. */
+  units: () => Promise<ReadonlySet<string>>;
+}
+
 /** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
 const PENDING_BY_CODE = (code: string, of = "") =>
   `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
@@ -464,13 +472,14 @@ const pendingFound = (row: unknown): CodeLookupResult => {
  * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  * While another pass has the units, a preview answers what would match and writes nothing; opening the import asks again.
- * `promised` names waiting units an import promised a listing on: one whose catalog unit was put on offer since goes on
- * waiting, also without a listing of its own, so its row is written and not left out.
+ * `awaited` tells what the imports of the company still have rows for. A waiting unit among it goes on waiting when its
+ * catalog unit is on offer by now, also without a listing of its own, so its row is written and not left out; no other
+ * unit is matched to a catalog unit among it. It is asked only when a waiting unit is looked up.
  */
 export async function lookupManyInCompany(
   run: RunAs,
   codes: readonly string[],
-  promised: ReadonlySet<string> = new Set(),
+  awaited?: () => Promise<StillToCome>,
 ): Promise<Map<string, CodeLookupResult>> {
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
@@ -493,15 +502,19 @@ export async function lookupManyInCompany(
           r.id !== null && r.unit_key === null && r.subdivision_key !== null,
       );
       const held = waiting.length === 0 || (await tryHoldMatches(c));
+      const toCome = waiting.length > 0 ? await awaited?.() : undefined;
       const { matched: first } = await matchInCatalog(
         c,
-        waiting.filter((w) => promised.has(w.id)),
+        waiting.filter((w) => toCome?.waiting.has(w.id)),
         held ? "taken" : "peek",
       );
+      // Asked after the pass above, which may have given one of the units still to come its catalog unit.
+      const leaveFree = new Set([...((await toCome?.units()) ?? []), ...first.values()]);
       const { matched: rest } = await matchInCatalog(
         c,
-        waiting.filter((w) => !promised.has(w.id)),
+        waiting.filter((w) => !toCome?.waiting.has(w.id)),
         held ? "second-offer" : "peek",
+        leaveFree,
       );
       const matched = new Map([...first, ...rest]);
       for (const r of read)
@@ -628,8 +641,14 @@ async function matchInCatalog(
   c: DbClient,
   units: readonly Pick<WaitingUnit, "id" | "raw_code" | "subdivision_key">[],
   hold: Hold,
+  leaveFree: ReadonlySet<string> = new Set(),
 ): Promise<Matches> {
-  return writeMatches(c, await findInCatalog(c, units), hold);
+  const found = await findInCatalog(c, units);
+  return writeMatches(
+    c,
+    found.filter((p) => !leaveFree.has(p.unitKey)),
+    hold,
+  );
 }
 
 /** The catalog unit of each unit that matched, by id, and how many wait because their catalog unit is on offer. */

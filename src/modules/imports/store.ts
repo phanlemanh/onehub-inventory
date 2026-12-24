@@ -37,6 +37,7 @@ import {
   type LearnedIds,
   type RunAs,
   type SettledPlace,
+  type StillToCome,
   type TemplateTarget,
   type UnitPlace,
 } from "@/modules/company-config/server";
@@ -200,7 +201,7 @@ async function context(
   c: Queryable,
   table: ImportTable,
   choices: Choices,
-  { columns, about, pinned, promised }: MarkedBy = {},
+  { columns, about, pinned, batchOf }: MarkedBy = {},
 ) {
   const run: RunAs = (fn) => fn(c as never);
   const layer = await importLayer(run);
@@ -217,7 +218,9 @@ async function context(
   if (at >= 0)
     for (const raw of new Set(codeRows.map((r) => wordsAt(r, at)).filter(Boolean)))
       if (!firstRaw.has(fold(raw))) firstRaw.set(fold(raw), raw);
-  const looked = await lookupManyInCompany(run, [...firstRaw.values()], promised);
+  const looked = await lookupManyInCompany(run, [...firstRaw.values()], () =>
+    stillToCome(c, batchOf),
+  );
   for (const [f, raw] of firstRaw) {
     const found = looked.get(raw) ?? null;
     units.set(
@@ -267,8 +270,8 @@ interface MarkedBy {
   columns?: readonly ColumnMatch[] | undefined;
   about?: FileAbout | undefined;
   pinned?: TableAbout | undefined;
-  /** The waiting units the preview promised the batch's rows a listing on: one whose catalog unit is taken goes on waiting. */
-  promised?: ReadonlySet<string>;
+  /** The import a batch is read for, with what its rows not written yet were promised. */
+  batchOf?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined };
 }
 
 /** Row NT-D: the project each unit found stands in: the catalog's for its units, the one said for a waiting unit. */
@@ -532,29 +535,36 @@ function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
 }
 
 /**
- * The catalog units a row still to be written makes its listing on, in this import and the others of the company. One left
- * half way keeps them until it is written to its end or undone: a unit waits meanwhile, and the button matches it.
+ * What the imports of the company still have rows for: `run` with the batches of its own not written yet, and every other
+ * one that is open. One left half way keeps it until it is written to its end or undone: a unit waits meanwhile, and the
+ * button matches it.
  */
-async function awaitedNow(
+async function stillToCome(
   c: Queryable,
-  runId: string,
-  own: Record<string, AwaitedUnits> = {},
-): Promise<ReadonlySet<string>> {
-  const mine = Object.values(own);
+  run?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined },
+): Promise<StillToCome> {
   const { rows } = await c.query(
-    `with others as (
-       select b.value as units from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
-        where r.status = 'open' and r.id::text <> $1)
-     select unnest($2::text[]) as unit_key
-     union select u.key from others o cross join lateral jsonb_array_elements_text(o.units -> 'catalog') u(key)
-     union select p.unit_key from company_pending_units p
-      where p.unit_key is not null and p.retired_at is null
-        and (p.id = any($3::uuid[])
-             or p.id in (select w.id::uuid from others o
-                          cross join lateral jsonb_array_elements_text(o.units -> 'waiting') w(id)))`,
-    [runId, mine.flatMap((a) => a.catalog), mine.flatMap((a) => a.waiting)],
+    `select b.value as units from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
+      where r.status = 'open' and r.id::text is distinct from $1`,
+    [run?.id ?? null],
   );
-  return new Set((rows as { unit_key: string }[]).map((r) => r.unit_key));
+  const others = (rows as { units: AwaitedUnits }[]).map((r) => r.units);
+  const all = [...Object.values(run?.awaited ?? {}), ...others];
+  const waiting = new Set(all.flatMap((a) => a.waiting));
+  return {
+    waiting,
+    units: async () => {
+      const { rows: matched } = await c.query(
+        `select unit_key from company_pending_units
+          where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
+        [[...waiting]],
+      );
+      return new Set([
+        ...all.flatMap((a) => a.catalog),
+        ...(matched as { unit_key: string }[]).map((r) => r.unit_key),
+      ]);
+    },
+  };
 }
 
 /** Open an import after checking the whole file once more: no blocked cell, the counts the person saw. */
@@ -730,12 +740,11 @@ export async function writeBatch(
   };
   // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
   const cells = cellsAt(input.choices.cells, input.rowOffset, input.rows.length);
-  const promised = new Set(run.learned.awaited?.[input.batchNo]?.waiting);
   const marked = await previewImport(
     c,
     input,
     { ...input.choices, skipRows, cells },
-    { columns, pinned, promised },
+    { columns, pinned, batchOf: { id: runId, awaited: run.learned.awaited } },
   );
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
@@ -914,7 +923,11 @@ export async function writeBatch(
   );
   const placedNow =
     toPlace.length > 0
-      ? await placeUnits(c, toPlace, await awaitedNow(c, runId, learned.awaited))
+      ? await placeUnits(
+          c,
+          toPlace,
+          await (await stillToCome(c, { id: runId, awaited: learned.awaited })).units(),
+        )
       : [];
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;

@@ -96,24 +96,24 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "mine.flatMap((a) => a.waiting)]",
-  "to": "[] as string[]]",
+  "from": "        ...(matched as { unit_key: string }[]).map((r) => r.unit_key),\n",
+  "to": "        ...(matched as { unit_key: string }[]).slice(0, 0).map((r) => r.unit_key),\n",
   "says": "a row the preview promised has no listing",
   "case": "was given one by hand since"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "        where r.status = 'open' and r.id::text <> $1",
-  "to": "        where false and r.id::text <> $1",
+  "from": "      where r.status = 'open' and r.id::text is distinct from $1",
+  "to": "      where false and r.id::text is distinct from $1",
   "says": "a match took the unit of a row still to come",
   "case": "another import of the company before batch 1"
  },
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "jsonb_array_elements_text(o.units -> 'waiting') w(id)",
-  "to": "jsonb_array_elements_text(o.units -> 'none') w(id)",
+  "from": "        [[...waiting]],\n",
+  "to": "        [Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting)],\n",
   "says": "a match took the unit of a row still to come",
   "case": "another import leaves the unit too"
  },
@@ -127,9 +127,41 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "    found.filter((p) => !leaveFree.has(p.unitKey)),\n    hold,\n",
+  "to": "    found,\n    hold,\n",
+  "says": "a row the preview promised has no listing",
+  "case": "a code repeated in a later batch"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "[...((await toCome?.units()) ?? []), ...first.values()]",
+  "to": "[...first.values()]",
+  "says": "a row the preview promised has no listing",
+  "case": "a preview of another file between two batches"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "[...((await toCome?.units()) ?? []), ...first.values()]",
+  "to": "[...((await awaited?.())?.waiting ?? [])]",
+  "says": "a row the preview promised has no listing",
+  "case": "a row on offer already, in the same batch"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "        where r.status = 'open' and r.id::text <> $1",
-  "to": "        where r.status <> 'done' and r.id::text <> $1",
+  "from": "  const waiting = new Set(all.flatMap((a) => a.waiting));\n",
+  "to": "  const waiting = new Set(Object.values(run?.awaited ?? {}).flatMap((a) => a.waiting));\n",
+  "says": "a row the preview promised has no listing",
+  "case": "a preview that names the promised unit itself"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      where r.status = 'open' and r.id::text is distinct from $1",
+  "to": "      where r.status <> 'done' and r.id::text is distinct from $1",
   "says": "a catalog unit no row waits for was kept free",
   "case": "until it is undone"
  },
