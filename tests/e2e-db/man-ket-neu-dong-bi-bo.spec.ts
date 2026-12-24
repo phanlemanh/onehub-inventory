@@ -33,6 +33,11 @@ import {
 } from "./them-can-san";
 import { pasteDialog, pasteText, reachAddRow, toast, tsv } from "./them-can-tren-luoi-san";
 
+/** The catalog is every company's: a unit made here must not be one another test picks as a unit of the sample. */
+const madeUnits: string[] = [];
+test.afterEach(async () => {
+  await rows("delete from catalog_aliases where object_key = any($1)", [madeUnits.splice(0)]);
+});
 test.afterAll(closeOwner);
 
 const PRICE = "5,2 tỷ";
@@ -71,9 +76,10 @@ async function scene(browser: Browser, info: TestInfo, tag: string): Promise<Sce
     .slice(-8)
     .toUpperCase();
   const slug = `mau-${mark.toLowerCase()}`;
-  // The keys of the catalog have no I, L, O or U.
-  const own = mark.replaceAll(/[ILOU]/g, (c) => String("ILOU".indexOf(c))).padStart(26, "0");
+  // The keys of the catalog have no I, L, O or U. A leading 7 puts them after the sample's, which start with 0.
+  const own = mark.replaceAll(/[ILOU]/g, (c) => String("ILOU".indexOf(c))).padStart(26, "7");
   const [building, unit] = ["bld", "unt"].map((kind) => `${kind}_${own}`);
+  madeUnits.push(unit!);
   await rows("insert into catalog_nodes (slug, name, node_type) values ($1, $2, 'project')", [
     slug,
     `[MAU] Khu ${mark}`,
