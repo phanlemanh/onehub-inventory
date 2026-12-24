@@ -837,6 +837,9 @@ describe("row 4 rules", () => {
     expect(slot("quick-edit-cancel")?.textContent).toBe(COPY.cancel);
     await type("3,3 tỷ");
     await click(slot("quick-edit-cancel"));
+    // Row NQ-B: a typed price is asked about first (decision:leave-unsaved-asks).
+    expect(slot("quick-edit-price"), "the sheet waits for the answer").not.toBeNull();
+    await click(screen.getByRole("button", { name: FRAME_COPY.discard.discard }));
     expect(slot("quick-edit-price")).toBeNull();
     expect(writes).toEqual([]);
   });

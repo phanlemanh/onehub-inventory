@@ -429,7 +429,8 @@ export function useRecordEdit({
     stop();
     focusNext.current = "edit";
   };
-  const leave = (go: () => void) => (editing ? ask(go, leaveWords) : go());
+  // Turning to another listing takes every part of the record with it, so every part is asked about.
+  const leave = (go: () => void) => ask(go);
 
   const save = async () => {
     if (!api || busy) return;

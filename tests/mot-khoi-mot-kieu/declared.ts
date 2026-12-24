@@ -1,0 +1,408 @@
+// Every name and every exception of this repository that the checks of row NQ-B read (decision:one-block-one-look). The
+// reader (reader.ts) knows TypeScript and JSX and no name from here, so it can move to design-assembly later.
+//
+// Two kinds of exception, kept apart: a REASON stays, a DEBT is repaid by the row it names. The number of debts is
+// pinned: a new one shows in the change that adds it. Every line was written by the machine; the owner reads them all at
+// the evidence gate.
+import type { DateNames, LockedNames, OpenerNames, TypedNames } from "./reader";
+
+export type CheckName = "typed" | "openers" | "locked" | "dates" | "head";
+
+/** What no check reads: the sample screens and the supplier's components. Tests are never read. */
+export const SKIP: readonly RegExp[] = [
+  /^src\/app\/\(app\)\/proto\//,
+  /^src\/components\/(ui|reui)\//,
+];
+
+const LOGIN = "src/app/login/login-form.tsx";
+const GRID_CELL = "a cell edited on the grid: a press outside saves it, Esc drops it (03/12)";
+const WHOLE_PAGE = "a whole page with no way to close it; leaving by the menu is out of scope";
+
+export const REASONS: readonly { check: CheckName; file: string; what: string; why: string }[] = [
+  { check: "typed", file: LOGIN, what: "code", why: "sign-in: a one-time code" },
+  { check: "typed", file: LOGIN, what: "email", why: "sign-in: nothing to close" },
+  {
+    check: "typed",
+    file: "src/components/candidate/column-filter-cell.tsx",
+    what: "shown",
+    why: "a filter: it applies as it is typed",
+  },
+  {
+    check: "typed",
+    file: "src/modules/listings/ui/unit-jump.tsx",
+    what: "text",
+    why: "a search field: it saves nothing",
+  },
+  {
+    check: "typed",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "CommandInput",
+    why: "the search field of the merge dialog: it saves nothing",
+  },
+  {
+    check: "typed",
+    file: "src/modules/company-config/ui/layer-cell-edit.tsx",
+    what: "text",
+    why: GRID_CELL,
+  },
+  {
+    check: "typed",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "text",
+    why: GRID_CELL,
+  },
+  {
+    check: "typed",
+    file: "src/modules/listings/ui/listing-cell-edit.tsx",
+    what: "text",
+    why: GRID_CELL,
+  },
+  {
+    check: "typed",
+    file: "src/modules/listings/ui/listing-cell-edit.tsx",
+    what: "text",
+    why: `${GRID_CELL}; a company's own field`,
+  },
+  {
+    check: "typed",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: "d.rate",
+    why: WHOLE_PAGE,
+  },
+  {
+    check: "typed",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: "d.name",
+    why: WHOLE_PAGE,
+  },
+  {
+    check: "typed",
+    file: "src/modules/imports/ui/value-questions.tsx",
+    what: 'choices.values[q.key]?.value ?? ""',
+    why: WHOLE_PAGE,
+  },
+  {
+    check: "typed",
+    file: "src/modules/imports/ui/value-questions.tsx",
+    what: "shown",
+    why: WHOLE_PAGE,
+  },
+  {
+    check: "typed",
+    file: "src/modules/imports/ui/file-context.tsx",
+    what: "ProjectField",
+    why: WHOLE_PAGE,
+  },
+  {
+    check: "typed",
+    file: "src/modules/listings/ui/add-row.tsx",
+    what: "typed",
+    why: "the unit code of the add row: the text stays in its field",
+  },
+  {
+    check: "typed",
+    file: "src/modules/listings/ui/record-parts/call-calc.tsx",
+    what: "calc.broker",
+    why: "a trial number of the calculator, saved nowhere",
+  },
+  {
+    check: "openers",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: 'window.history.replaceState(null, "", `?record=${row.id}`)',
+    why: "the contact was just saved: its draft turns into its record, nothing is left to lose",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/use-filter-address.ts",
+    what: 'window.history.replaceState(null, "", url)',
+    why: "writes the filters only; the open record stays",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/record-parts/more.tsx",
+    what: "closeRecordAddress",
+    why: "the listing was just removed: there is no record left to keep",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/record-parts/draft-state.ts",
+    what: "openSavedRecordAddress",
+    why: "the draft was just saved: it turns into the record of its listing",
+  },
+  {
+    check: "openers",
+    file: "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
+    what: "openSavedRecordAddress",
+    why: "the draft itself says the unit already has a record; the way there drops the draft, as before",
+  },
+  {
+    check: "openers",
+    file: "src/modules/sharing/ui/inventory-send.tsx",
+    what: "closePickAddress",
+    why: "the address opened the send panel with no unit ticked: it closes before anything could be typed",
+  },
+  {
+    check: "locked",
+    file: "src/components/candidate/record-panel.tsx",
+    what: "previous === undefined",
+    why: "the first record of the list: there is none before it",
+  },
+  {
+    check: "locked",
+    file: "src/components/candidate/record-panel.tsx",
+    what: "next === undefined",
+    why: "the last record of the list: there is none after it",
+  },
+  {
+    check: "locked",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: 'load.kind !== "ready"',
+    why: "the fees are still loading, or did not load; the part says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/contacts/ui/contacts-grid.tsx",
+    what: "revealing",
+    why: "busy under another name: the numbers are being fetched",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "agentsLoading",
+    why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/paste-add-dialog.tsx",
+    what: "list.loading",
+    why: "busy under another name: the list is being read again",
+  },
+  {
+    check: "locked",
+    file: "src/modules/imports/ui/read-from-file.tsx",
+    what: "s.overLimit",
+    why: "a sheet over the row limit cannot be read; the line under it says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/save-view-buttons.tsx",
+    what: "busy || !view",
+    why: "drawn only once the open view was changed; without a view there is nothing to save",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/copy-panel.tsx",
+    what: "units.length === 0 || over > 0",
+    why: "no unit left, or over the limit: the panel shows the number and says the limit",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/copy-panel.tsx",
+    what: "got === undefined",
+    why: "the photos are being prepared; the button says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/sharing/ui/send-strip.tsx",
+    what: "!pick.canSend",
+    why: "over the limit, or no ticked unit can be sent; the strip says which",
+  },
+  {
+    check: "locked",
+    file: "src/modules/workspace/ui/today-screen.tsx",
+    what: "!online || calling !== null",
+    why: "no network, or a call is open; the button's words change",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/call-missing.tsx",
+    what: "locked",
+    why: "the outcome chosen only records the call; a sentence above says so",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/call-missing.tsx",
+    what: "locked",
+    why: "the same, for «type another»",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/claim.tsx",
+    what: "sending",
+    why: "busy under another name: the claim is being sent",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/record-parts/keeper-change.tsx",
+    what: 'busy={busy || choices === "loading"}',
+    why: "a dialog's button: the people to choose from are still loading",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/report-unit-error.tsx",
+    what: "busy={sending}",
+    why: "a dialog's button, busy under another name",
+  },
+  {
+    check: "locked",
+    file: "src/modules/listings/ui/use-listing-cell-edit.tsx",
+    what: "busy={applying}",
+    why: "a dialog's button, busy under another name",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/read-file.ts",
+    what: "`${value.getUTCFullYear()}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}`",
+    why: "reads a date cell of a file into the form the rules take; not shown",
+  },
+  {
+    check: "dates",
+    file: "src/modules/listings/ui/cell-edit-copy.ts",
+    what: "`${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`",
+    why: "the value a field starts from, in the form a person types it",
+  },
+  {
+    check: "dates",
+    file: "src/modules/listings/ui/listing-cell-edit.tsx",
+    what: "Intl.DateTimeFormat",
+    why: "works out today's day in Vietnam; not shown",
+  },
+];
+
+export interface Debt {
+  check: CheckName;
+  file: string;
+  what: string;
+  /** The row of the roadmap that repays it. */
+  row: string;
+}
+
+export const DEBTS: readonly Debt[] = [
+  {
+    check: "head",
+    file: "src/app/(app)/settings/members/members-screen.tsx",
+    what: "32",
+    row: "NQ-C",
+  },
+  {
+    check: "head",
+    file: "src/modules/company-config/ui/fee-part.tsx",
+    what: "32",
+    row: "NQ-C",
+  },
+  {
+    check: "dates",
+    file: "src/modules/identity/admin-log.ts",
+    what: 'iso.slice(0, 10).split("-").reverse().join("/")',
+    row: "NQ-C",
+  },
+  {
+    check: "dates",
+    file: "src/modules/contacts/ui/contacts-copy.ts",
+    what: "` với yêu cầu xoá ngày ${since.slice(8, 10)}/${since.slice(5, 7)}`",
+    row: "NQ-C",
+  },
+  {
+    check: "dates",
+    file: "src/modules/imports/ui/import-wizard.tsx",
+    what: "r.createdAt.slice(0, 10)",
+    row: "NQ-C",
+  },
+];
+
+/** The five the owner approved at the scope gate (24/12/2026). */
+export const DEBT_COUNT = 5;
+
+export const reasonsOf = (check: CheckName) => REASONS.filter((r) => r.check === check);
+export const debtsOf = (check: CheckName) => DEBTS.filter((r) => r.check === check);
+
+const RECORD_PARTS = "src/modules/listings/ui/record-parts";
+const CALL = `${RECORD_PARTS}/call-mode.tsx`;
+const DRAFT = "src/modules/listings/ui/listing-record-draft.tsx";
+const EDIT = "src/modules/listings/ui/listing-record-edit.tsx";
+const PROJECT = "src/modules/company-config/ui/project-field.tsx";
+
+export const TYPED: TypedNames = {
+  fields: [
+    "Input",
+    "Textarea",
+    "input",
+    "textarea",
+    "InputGroupInput",
+    "InputGroupTextarea",
+    "ComboboxInput",
+    "ComboboxChipsInput",
+    "AutocompleteInput",
+    "CommandInput",
+  ],
+  valueRoots: ["Autocomplete", "Combobox"],
+  dialogs: [{ tag: "FormDialog", off: "askBeforeDiscard" }],
+  leaveHooks: ["useRecordLeave"],
+  askHooks: ["useRecordAsk", "useLeaveAsk"],
+  ask: "ask",
+  dirty: "dirty",
+  // Fields whose text lives in another file: which file holds it, and as what. The unit draft catches every key typed in
+  // its body, so its lines name no text.
+  holders: [
+    { file: `${RECORD_PARTS}/call-calc.tsx`, what: "price", holder: CALL, text: "draft.price" },
+    {
+      file: `${RECORD_PARTS}/call-calc.tsx`,
+      what: 'calc.from === "net" ? calc.net : net === null ? "" : formatMoneyPrecise(net)',
+      holder: CALL,
+      text: "draft.price",
+    },
+    {
+      file: `${RECORD_PARTS}/call-missing.tsx`,
+      what: 'chosen ?? ""',
+      holder: CALL,
+      text: "draft.answers",
+    },
+    {
+      file: `${RECORD_PARTS}/floor-field.tsx`,
+      what: 'locked ? "" : draft',
+      holder: CALL,
+      text: "draft.floor",
+    },
+    { file: PROJECT, what: "typed", holder: EDIT, text: "project" },
+    { file: PROJECT, what: "typed", holder: DRAFT, text: "body" },
+    {
+      file: "src/modules/listings/ui/draft-unit-fields.tsx",
+      what: 'draft.unitValues[field] ?? ""',
+      holder: DRAFT,
+      text: "body",
+    },
+    { file: `${RECORD_PARTS}/draft-offer.tsx`, what: "draft.price", holder: DRAFT, text: "body" },
+    { file: `${RECORD_PARTS}/draft-place-fields.tsx`, what: "value", holder: DRAFT, text: "body" },
+    { file: `${RECORD_PARTS}/draft-unit-code.tsx`, what: "code", holder: DRAFT, text: "body" },
+  ],
+  reasons: reasonsOf("typed"),
+};
+
+export const OPENERS: OpenerNames = {
+  home: "src/components/candidate/record-panel.tsx",
+  // These go straight. The other openers of the panel ask by themselves (frame.test.tsx), so they may be called anywhere.
+  straight: ["openSavedRecordAddress", "closeRecordAddress", "closeSendAddress"],
+  asksAll: ["leaveOpenRecord"],
+  mustAsk: ["enterCallMode"],
+  params: ["record", "them", "gui"],
+  leaveHooks: TYPED.leaveHooks,
+  askHooks: TYPED.askHooks,
+  ask: TYPED.ask,
+  reasons: reasonsOf("openers"),
+};
+
+export const LOCKED: LockedNames = {
+  buttons: ["Button", "button", "AlertDialogAction", "AlertDialogCancel"],
+  busy: ["busy", "saving", "writing", "switching"],
+  reasons: reasonsOf("locked"),
+  debts: debtsOf("locked"),
+};
+
+export const DATES: DateNames = {
+  home: "src/lib/format/",
+  reasons: reasonsOf("dates"),
+  debts: debtsOf("dates"),
+};
+
+/** The head of a screen, and the property its button comes through. */
+export const HEAD = { tag: "PageHeader", prop: "action" };

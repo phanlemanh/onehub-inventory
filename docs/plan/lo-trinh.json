@@ -4035,9 +4035,23 @@
         "tools/proof_gate/**",
         "design/**",
         "tests/**",
-        "src/modules/listings/ui/record-parts/quick-edit.tsx"
+        "src/modules/listings/ui/record-parts/quick-edit.tsx",
+        "src/components/candidate/record-panel.tsx",
+        "src/components/candidate/row-pick.tsx",
+        "src/modules/contacts/ui/owner-part.tsx",
+        "src/modules/contacts/ui/contacts-grid.tsx",
+        "src/modules/sharing/ui/copy-panel.tsx",
+        "src/modules/sharing/ui/inventory-send.tsx",
+        "src/modules/listings/ui/listing-record-edit.tsx",
+        "src/modules/listings/ui/add-row.tsx",
+        "src/modules/listings/ui/inventory-head-action.tsx",
+        "src/modules/listings/ui/record-parts/call-footer.tsx",
+        "src/modules/listings/ui/record-parts/call-mode.tsx",
+        "src/modules/listings/ui/record-parts/draft-open-unit.tsx",
+        "src/modules/listings/ui/record-parts/draft-state.ts",
+        "src/modules/listings/ui/record-parts/more.tsx"
       ],
-      "ghi_chu": "Ngay sau ra mắt. Phép canh dòng công cụ của lưới thuộc BH-7, không làm ở đây. Ước khoảng 6 hồ sơ phải đo lại"
+      "ghi_chu": "Ngay sau ra mắt. Phép canh dòng công cụ của lưới thuộc BH-7, không làm ở đây. Ước khoảng 6 hồ sơ phải đo lại. Phạm vi duyệt 24/12/2026: bốn chỗ gõ rồi đóng là mất chữ cùng hỏi trước, bốn phép canh (ô gõ, nút khoá, nút đầu màn, cách viết ngày) quét cả kho; phép so thiết lập khối chung và phép kê «Màn cùng khối» chuyển sang NQ-D, giữ chữ khi hồ sơ bị dựng lại chuyển sang NQ-E. Thứ tự: sau 3i, trước phần màn của ZL-4"
     },
     {
       "ma": "NQ-C",
@@ -4058,7 +4072,50 @@
         "src/components/candidate/**",
         "src/app/(app)/**"
       ],
-      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại"
+      "ghi_chu": "Sau NQ-B. Chỗ 8 (gọi tên căn) không ở đây, thuộc hàng «thông báo gọi căn bằng mã trọn». Ước khoảng 10 hồ sơ phải đo lại. Nợ NQ-B giao thêm ngày 24/12/2026, ngoài nút đầu màn Thành viên, nút đầu màn Thuế phí và trạng thái Gọi đã có ở phạm vi: ngày trong Nhật ký quản trị tự ghép; ngày trong câu báo đã có yêu cầu xoá của Liên hệ tự ghép, thiếu năm; ngày trong danh sách lần nạp gần đây của Nạp tệp hiện kiểu máy, lấy theo giờ máy chủ; bản nháp căn mới gõ rồi xoá hết vẫn hỏi, còn «Mở hồ sơ» của căn đã có thì không hỏi dù đã gõ; bàn phím ở phần Chủ nhà thiếu Enter là «Lưu», Esc là «Thôi». Trả xong dòng nào thì gỡ dòng ấy khỏi danh sách nợ của NQ-B, bộ kiểm đỏ khi còn sót"
+    },
+    {
+      "ma": "NQ-D",
+      "cau_giao": "Máy tự báo khi một màn đặt khối chung khác các màn còn lại, và khi một hàng sửa khối chung mà không kê các màn dùng cùng khối, để người dùng không gặp hai kiểu cho một việc",
+      "vai": "nen",
+      "tieu_chi": 6,
+      "vi_sao": "Phạm vi NQ-B duyệt 24/12/2026: chủ kho «Bỏ, chờ công cụ», không tự dựng ở kho này hai phép canh mà công cụ chung đã nhận làm cho mọi kho",
+      "hang": "T3",
+      "dung_tren": [
+        "NQ-B"
+      ],
+      "slug": "nhan-hai-phep-canh-khoi-chung",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: nhận phép so thiết lập khối chung giữa các màn khi design assembly có phần báo đỏ của đặc tả 0038, và phép kê «Màn cùng khối» ở Cổng Phạm vi khi kit nhận đề nghị D1; nâng bản hai công cụ, khai trang loại màn, thử trên kho này: làm lệch một thiết lập thì đỏ, bỏ mục «Màn cùng khối» thì đỏ; dòng one-block-one-look của sổ thiết kế thôi ghi hai phép này là chưa có máy giữ",
+      "nhom": "nen",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "tools/design-assembly/**",
+        "tools/proof_gate/**",
+        "design/**",
+        "tests/mot-khoi-mot-kieu/**"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chờ hai công cụ chung ra bản có hai phép này, ngày 24/12/2026 cả hai chưa có ngày. Đầu vào: hai mươi thiết lập lệch đếm ngày 24/12, ở design.md của canh-mot-khoi-mot-kieu"
+    },
+    {
+      "ma": "NQ-E",
+      "cau_giao": "Đầu chủ đang gõ dở trong hồ sơ mà đổi trạng thái lọc của Bảng hàng hay xoay điện thoại thì chữ còn nguyên",
+      "vai": "Đầu chủ",
+      "tieu_chi": 5,
+      "vi_sao": "NQ-B bấm thử ngày 24/12/2026: hồ sơ vẫn mở mà chữ đang gõ mất, vì ruột hồ sơ bị dựng lại. Người dùng không định rời nên phải giữ chữ chứ không hỏi",
+      "hang": "T2",
+      "dung_tren": [
+        "NQ-B"
+      ],
+      "slug": "giu-chu-khi-ho-so-dung-lai",
+      "bat_khi": "Phạm vi chi tiết do Cổng Phạm vi của hàng này định. Tối thiểu: đang sửa căn, ghi chủ nhà, ghi cuộc gọi hay soạn bản nháp mà đổi trạng thái lọc của Bảng hàng, hay xoay điện thoại từ dọc sang ngang, thì hồ sơ vẫn mở, chữ và con trỏ còn nguyên, không câu hỏi nào hiện",
+      "nhom": "bang-hang",
+      "dot": "phat-sinh-1612",
+      "vung": [
+        "src/components/candidate/record-panel.tsx",
+        "src/components/candidate/data-region.tsx",
+        "src/modules/listings/ui/inventory-grid.tsx"
+      ],
+      "ghi_chu": "Chưa gắn mốc: chủ kho xếp khi cắt mốc kế. Sau NQ-B vì cùng sửa khung hồ sơ"
     }
   ],
   "chan_troi": [

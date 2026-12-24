@@ -167,6 +167,25 @@ T8, T9. Mỗi luật có một ca đo trên màn đã vẽ — bản nháp ở t
 - **T10 — Số.** Số viết theo vi-VN, phẩy thập phân, ở cả chữ đọc lẫn giá trị trong ô: «110,4 m²», «4,65 tỷ». Ca đo:
   «T10 · số theo vi-VN»
 
+## Một khối, một kiểu
+
+Khối dùng chung trông và chạy như nhau ở mọi màn (hàng NQ-B, `one-block-one-look` trong `decisions.yaml`). Màn cần khác thì
+khai một dòng kèm lý do; chỗ lệch chưa sửa là một dòng nợ mang mã hàng sẽ trả. Cả hai nằm ở
+`tests/mot-khoi-mot-kieu/declared.ts`; lệch mà không khai thì bộ kiểm đỏ, gọi tên tệp.
+
+- **Đã gõ thì hỏi trước khi bỏ:** đóng, quay lại hay mở thứ khác đè lên một ô đã gõ thì hỏi «Bỏ thay đổi?»; bản nháp căn hỏi
+  «Bỏ bản nháp này?». Mới bấm chọn, chưa gõ chữ thì đóng luôn. Lời nhắn cho khách đã sửa mà mới chép hay gửi riêng từng căn
+  thì đóng vẫn hỏi.
+- **Nút chỉ khoá khi đang bận:** thiếu dữ liệu thì nút vẫn bấm được và nói thiếu gì; khoá vì lý do khác phải khai.
+- **Ngày:** ngày cho người đọc viết bằng hàm chung `formatDate`, màn không tự ghép ngày, tháng.
+- **Nút đầu màn:** cao 28 px, chỉ có chữ, không biểu tượng.
+- **Lời đáp về muộn:** một lần lưu trả lời sau khi người dùng đã rời chỗ ấy thì chỉ đóng, xoá hay ghi lỗi trong ô đã gửi
+  nó; ô mở sau giữ nguyên chữ và con trỏ, kết quả vẫn báo bằng toast. Dựng ở `src/components/candidate/late-answer.ts`; bài
+  giữ là `owner.test.tsx`, `price.test.tsx` và `page.test.tsx` trong `tests/mot-khoi-mot-kieu/`. Phép quét ô gõ chữ không
+  thấy loại lỗi này: ô mới có lưu qua mạng phải có bài riêng.
+
+Chưa có máy giữ: so mọi thiết lập của khối chung giữa các màn, và kê «Màn cùng khối» khi một hàng chạm khối chung (hàng NQ-D).
+
 ## Dựng ở đâu
 
 Mỗi hành vi trên chỉ có một chỗ dựng; màn chỉ khai mình cần gì. Tệp màn (`src/app/**`, `src/modules/*/ui/**`) không nhập thẳng khung hồ sơ, hộp thoại, khung chờ, khối trạng thái, vòng xoay hay toast — `tests/behavior-guard.test.ts` đỏ nếu có.
