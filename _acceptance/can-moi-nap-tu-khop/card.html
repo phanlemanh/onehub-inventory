@@ -7,7 +7,7 @@
 .dt .nhan{border-left:4px solid #b45309;padding:6px 12px;background:#fff7ed}
 </style><section class="dt">
 <h1>Nạp tệp xong, căn thấp tầng tự khớp danh mục</h1>
-<p>Vòng chấm 5 đạt: tám bài đo và ba bộ kiểm chung đều xanh, trên bản <code>b68677103</code>. Không mục nào còn mở làm mất dữ liệu, chạm quyền hay lộ dữ liệu cá nhân.</p>
+<p>Vòng chấm 5 đạt: tám bài đo và ba bộ kiểm chung đều xanh, trên bản <code>b68677103</code>. Ngoài hai hạn chế mất dòng ở dưới, không mục nào còn mở làm mất dữ liệu, chạm quyền hay lộ dữ liệu cá nhân.</p>
 <p class="nhan"><b>Ký hôm nay chưa phải là gộp hôm nay.</b> Hàng này dựng trên hàng 3i (Bảng hàng đủ cột), nên chỉ đẩy lên và gộp được sau khi 3i vào nhánh chính. Hàng này không phải chờ ZL-2. Nếu việc ghép làm đổi hành vi so với bản anh ký, máy quay lại hỏi anh, không dùng chữ ký cũ.</p>
 
 <h2>Một câu cần anh quyết: hai hạn chế mất dòng rộng hơn lời anh đã nhận</h2>
@@ -15,7 +15,8 @@
 <p class="nhan"><b>Thẻ này thay thẻ gửi lúc 02:01, vì thẻ ấy có một lý do sai.</b> Thẻ ấy nói bản đang chạy cũng mất dòng ở cả hai cảnh. Câu ấy sai với cảnh Quản trị sàn: phần mất dòng đó <b>do chính hàng này gây ra</b>. Thẻ ấy cũng kể cảnh thứ hai hẹp hơn thực tế.</p>
 <p>Cả hai chỉ xảy ra khi tệp trên 200 dòng đang ghi dở, và sàn có hai mã cho cùng một nhà.</p>
 <div class="cuon"><table><thead><tr><th></th><th>Quản trị sàn gán dự án cho căn đang chờ</th><th>Có người bấm «Khớp với danh mục» hoặc nạp danh mục</th></tr></thead><tbody><tr><td>Khi nào</td><td>Người gán chỉ có vai Quản trị sàn. Cả hai mã nằm trong tệp, ở hai lô khác nhau</td><td>Ai bấm cũng vậy. Mã kia nằm trong tệp, hoặc đến từ một tệp nạp trước</td></tr><tr><td>Câu anh đã nhận</td><td>Mất một dòng</td><td>Mất một dòng (đo 200 trên 201)</td></tr><tr><td>Thật ra</td><td>Mất một dòng cho mỗi căn được gán. <b>Đã đo:</b> gán hai căn một lượt thì mất đúng hai dòng</td><td>Có thể mất một dòng cho mỗi nhà như vậy. <b>Suy từ mã, chưa đo</b> với nhiều nhà</td></tr><tr><td>Bản đang chạy hôm nay</td><td><b>Ghi đủ 201 trên 201</b> khi mã đầu là mã mới; hàng này 200. Khi mã đầu đã khớp từ trước thì bản đang chạy cũng mất dòng</td><td>Cũng 200 trên 201, có sẵn từ trước hàng này</td></tr></tbody></table></div>
-<p><b>Máy vẫn khuyên nhận,</b> vì tính chung hàng này làm mất ít dòng hơn bản đang chạy. Trong 485 cảnh khó dựng ngẫu nhiên, bản đang chạy mất 195 dòng, hàng này mất 109, và không cảnh nào ghi ít tin hơn bản đang chạy. Tỷ lệ này không phải tần suất ngoài đời. Bộ cảnh ấy cũng <b>không có</b> cảnh Quản trị sàn gán dự án, là cảnh duy nhất đã biết mà hàng này ghi ít tin hơn; ở đó Đầu chủ hay Trưởng nhóm gán thì không mất dòng.</p>
+<p>Cột cuối cũng đúng khi có người, vai nào cũng vậy, gán hay nối dự án, hoặc hoàn tác một lần nạp, mà làm <b>một căn khác</b> khớp vào đúng nhà ấy. Bản đang chạy cũng mất dòng ở đó, và điều này nằm trong câu «Nhận cả ba» của anh.</p>
+<p><b>Máy vẫn khuyên nhận,</b> vì tính chung hàng này làm mất ít dòng hơn bản đang chạy. Trong 485 cảnh khó dựng ngẫu nhiên, bản đang chạy mất 195 dòng, hàng này mất 109, và không cảnh nào ghi ít tin hơn bản đang chạy. Tỷ lệ này không phải tần suất ngoài đời. Bộ cảnh ấy cũng <b>không có</b> cảnh Quản trị sàn gán dự án, là cảnh duy nhất đã biết mà hàng này ghi ít tin hơn; ở đúng cảnh ấy, Đầu chủ hay Trưởng nhóm gán thì không mất dòng.</p>
 <p><b>Người dùng thấy gì:</b> nhà ấy vẫn có một tin đang mở, nhưng có thể là tin của tệp trước, nên giá mới của dòng bị bỏ không vào. Số tin màn kết báo vẫn đúng, nhưng màn chưa nêu dòng nào bị bỏ; một hàng riêng của dãy K đang làm việc đó.</p>
 <p><b>Nếu không nhận:</b> vai Quản trị sàn cần một hàm đặc quyền mới ở cơ sở dữ liệu, là một hàng riêng. Hàng này phải chờ hàng ấy rồi chấm lại, và căn thấp tầng chưa nạp vào danh mục được.</p>
 
