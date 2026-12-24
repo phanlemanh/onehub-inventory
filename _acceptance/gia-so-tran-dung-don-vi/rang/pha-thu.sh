@@ -91,21 +91,20 @@ else
     'return null;' 'silent price under another unit: Giá (triệu) 4.650.000' "$U"
   red "E1 · a comma between thousands not read" "$READ" '/^\d+(?:[.,]\d+)*$/' '/^\d+(?:[.]\d+)*$/' \
     'spelling read apart: 4,650,000' "$U"
-  red "E1 · «thue» always a rent" "$FACT" \
-    '(?<! (?:gom|bao|chua|da|co|khong|truoc|sau|kem|ca|full|net) )thue(?! phi)' 'thue' \
+  red "E1 · any word beside a rent leaves it a rent" "$FACT" '        BESIDE_RENT.has(fold(w)) ||' '        true ||' \
     'silent price under another unit: Gia chua gom thue (ty)' "$U"
-  red "E1 · a price to sell taken for a rent" "$FACT" 'isRent && !TO_SELL.test(said.words);' 'isRent;' \
-    'silent price under another unit: Giá bán/cho thuê (tỷ)' "$U"
-  red "E1 · an offer beside a rent taken for a rent" "$FACT" '    .replace(OFFER_OR_RENT, "$1 sale ")' '' \
-    'silent price under another unit: Giá chào/thuê (triệu)' "$U"
+  red "E1 · a price beside a rent taken for a rent" "$FACT" 'if (namesPriceAndRent(text)) return false;' '' \
+    'silent price under another unit: Price/Rent (triệu)' "$U"
   red "E1b · «ngđ» taken for a word" "$FACT" \
     'if (said.isMaybeThousand && !person) return { bare: "under-1b" };' '' \
     'short thousands read as đồng: Giá (ngđ) 232.500.000' "$U"
   red "E1b · «bao trì» taken for «bao thuế»" "$FACT" \
     'const besideTax = words.replace(known.tax, "").split(" ");' 'const besideTax = words.split(" ");' \
     'a fee multiplied: Kinh phi bao tri (nghin)' "$U"
-  red "E1c · a metre typed another way" "$FACT" '    .replace(PER_METRE, " m2 ")' '' \
-    'price of a piece taken for the whole price: Giá/mét 232.500.000' "$U"
+  red "E1c · «mét²» taken for a word" "$FACT" '.replace(PER_SQM, (typed) => (/^\d+m2$/.test(typed) ? typed : "m2"))' '' \
+    'price of a piece taken for the whole price: Giá/mét² 232.500.000' "$U"
+  red "E1c · «theo sào» taken for a word" "$FACT" '.replace(PER_PIECE, " m2 ")' '' \
+    'price of a piece taken for the whole price: Giá theo sào 75 triệu' "$U"
   red "E1b · a rent counted in thousands" "$FACT" 'const isRead = !isRent && ' 'const isRead = ' \
     'rent multiplied by a thousand: ' "$U"
   red "E1b · thousands never counted" "$FACT" '...(isRead ? { thousand: true as const } : {})' '' \

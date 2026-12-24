@@ -296,31 +296,79 @@ const MAYBE_THOUSAND = new RegExp(
   "u",
 );
 const K_IN_BRACKETS = /[([{]\s*k\s*[)\]}]/u;
-/** One metre, however it is typed: «/m», «/mét», «/mv». A price of a piece of land counted in sào or ha is no whole price either. */
-const PER_METRE =
-  /\/\s*(?:1\s*)?(?:m(?:\s+2|v)?|mét|met|sào|sao|ha|héc ?ta|hec ?ta|công|cong)(?![\p{L}\p{N}²])/gu;
-/** «chào/thuê» offers the unit for sale and for rent; «chào thuê» only for rent. */
-const OFFER_OR_RENT = /(chào|chao)\s*[/,&+-]\s*(?=(?:cho )?thu[êe](?!\p{L}))/gu;
+/**
+ * The price of one square metre or one square foot, however it is typed and whatever word is glued to it: «mét²», «m2TT»,
+ * «m vuông», «psm». A lone «m» or a piece of land counted in sào or ha is one only after «/», «mỗi», «theo»: «(M)» alone is a
+ * million in some files.
+ */
+const PER_SQM = new RegExp(
+  "(?<= )(?:\\d*(?:m|mét|met|meter|metre) ?2\\p{L}*|(?:m|mét|met) ?(?:vuông|vuong)\\p{L}*|mv|" +
+    "mét|met|meters?|metres?|psm|psf|sq ?(?:m|f|ft|feet|foot|meters?|metres?)|sqmt?|(?:ft|foot|feet) ?2|square \\p{L}+)(?= )",
+  "gu",
+);
+const PER_PIECE =
+  /(?:\/\s*|(?<!\p{L})(?:mỗi|moi|theo|trên|tren|từng|tung|một|mot|per|1)\s+)(?:1\s*)?(?:m|sào|sao|ha|héc ?ta|hec ?ta|mẫu|công(?!\s*(?:ty|bố|chứng|trình|suất))|cong(?!\s*(?:ty|bo|chung|trinh|suat)))(?![\p{L}\p{N}²])/gu;
 /** «ĐVT» says nothing of its own right before a unit; «Giá/đơn vị» is the price of one unit. */
 const STATED =
   /(?<= )(?:đvt|dvt|đơn vị tính|don vi tinh|đơn vị|don vi) (?=(?:tỷ|tỉ|ty|ti|triệu|trieu|tr|nghìn|ngàn|nghin|ngan|k|1000|đồng|dong|vnđ|vnd|đ)(?:đồng|dong|vnđ|vnd|đ|d)? )/gu;
 /** «Giá/đơn vị» and «Giá đơn vị (tỷ)» name the price of one unit: no «đơn vị: tỷ», so the person is asked. */
 const OF_ONE_UNIT = /(?<=\/\s*)(?:đơn vị|don vi)(?! t[ií]nh)|(?:đơn vị|don vi)(?=\s*[([{/|])/gu;
 /**
- * The words of a rent. Without marks «muon» is also «muốn», so it is not here and the person is asked; «thue» is «thuế»
- * beside a word that puts a tax in the price or out of it, or beside a fee.
+ * The words of a rent. Without marks «muon» is also «muốn», so it is not here and the person is asked; «thue» is also
+ * «thuế»: beside «chua gom» it is left to the words a rent may stand beside.
  */
 const RENT = phrases(
-  "cho thuê|thuê|cho thue|(?<! (?:gom|bao|chua|da|co|khong|truoc|sau|kem|ca|full|net) )thue(?! phi)|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
+  "cho thuê|thuê|cho thue|thue(?! phi)|mướn|(?:theo|hàng|mỗi|1|hang|moi) (?:tháng|thang)|tháng|thang|rental|rent|monthly|per month",
 );
-/** A price to sell, whatever else the header names: «Giá bán/cho thuê», «Giá mua/thuê», «Giá bán cập nhật hàng tháng». */
-const TO_SELL =
-  / (?:bán|ban|mua|gốc|goc|chuyển nhượng|chuyen nhuong|sang nhượng|sang nhuong|sale|selling|resale)(?= )/u;
+/**
+ * The words that may stand beside a rent and leave it one. Any other word may name a price to sell, or a home sold with
+ * its tenant («Giá có khách thuê»), so the person is asked: a word missing here costs a question, never a wrong price.
+ */
+const BESIDE_RENT = wordSet(
+  fold(
+    "giá tiền đơn mức số tổng chào price amount asking căn hộ nhà phòng mặt bằng văn đất của 1 một mỗi theo per for " +
+      "năm quý ngày year day full đủ nội thất",
+  ),
+);
+const RENT_WORD = /(?<!\p{L})(?:thuê|thue|mướn|rent|rental|lease)(?!\p{L})/u;
+const PRICE_NOUN = /(?<!\p{L})(?:giá|gia|tiền|tien|price)(?!\p{L})/u;
+const PARTS = /[/,;|&+–—-]|(?<!\p{L})(?:và|va|and|hoặc|hoac|hay|or)(?!\p{L})/gu;
+
+/** «Price/Rent»: one part names a price, another a rent. «Giá/tháng» names one amount. */
+function namesPriceAndRent(text: string): boolean {
+  const parts = text.split(PARTS);
+  return (
+    parts.some((p) => RENT_WORD.test(p)) &&
+    parts.some((p) => PRICE_NOUN.test(p) && !RENT_WORD.test(p))
+  );
+}
+
+/** Whether the header names a rent and nothing that may be another amount. */
+function isOnlyRent({ text, words, known }: HeaderWords): boolean {
+  if (namesPriceAndRent(text)) return false;
+  const left = words.replace(RENT, "");
+  if (left === words) return false;
+  const untaxed = left.replace(known.tax, "");
+  // Typed without marks, «gom phi, thue» names two taxes: only a header with its marks may say one beside its rent.
+  const isTaxed = untaxed !== left && known === MARKED;
+  return untaxed
+    .split(" ")
+    .every(
+      (w) =>
+        w === "" ||
+        unitOf(w) !== undefined ||
+        BESIDE_RENT.has(fold(w)) ||
+        YEAR_OR_MONTH.test(w) ||
+        (isTaxed && known.inOrOut.has(w)),
+    );
+}
+
 /** A tax or a fee named as the amount itself: «Giá thuế», «Tiền phí». Without marks «thue» is a rent. */
 const TAX_AS_AMOUNT = / (?:giá|gia|tiền|tien) (?:thuế|phí|phi)(?= )/u;
 
 /** What the words of a price header say, the part both readings of it share. */
 interface HeaderWords {
+  text: string;
   words: string;
   known: typeof MARKED;
   units: ReadonlySet<PriceUnit>;
@@ -338,12 +386,11 @@ function headerWords(header: string): HeaderWords {
   const words = ` ${text
     .replace(DAY, " ")
     .replace(OF_ONE_UNIT, " 1đv ")
-    .replace(PER_METRE, " m2 ")
-    .replace(OFFER_OR_RENT, "$1 sale ")
+    .replace(PER_PIECE, " m2 ")
     .replace(/(?<![\p{N}.,])1[.,]?000(?![.,]?\p{N})/gu, " 1000 ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()} `
-    .replace(/ (?:mét vuông|met vuong|m 2|mv)(?= )/g, " m2")
+    .replace(PER_SQM, (typed) => (/^\d+m2$/.test(typed) ? typed : "m2"))
     .replace(/ (?:đơn giá|don gia)(?= )/g, " giá m2")
     .replace(STATED, "");
   // Marks in the unit alone («GIA BAN (TỶ)») do not make the rest a header with marks.
@@ -353,6 +400,7 @@ function headerWords(header: string): HeaderWords {
     .filter((w) => !unitOf(w));
   const known = rest.some((w) => fold(w) !== w) ? MARKED : UNMARKED;
   return {
+    text,
     words,
     known,
     // «hợp đồng» and «công ty» are phrases before «đồng» and «ty» are units.
@@ -443,9 +491,8 @@ export function priceDoubtOf(
     return { bare: "under-1b", ...(isRead ? { thousand: true as const } : {}) };
   }
   if (said.isMaybeThousand && !person) return { bare: "under-1b" };
-  // A rent in full has one meaning whatever its unit; beside a price to sell it has two.
-  const isOnlyRent = isRent && !TO_SELL.test(said.words);
-  if (isOnlyRent && !isStrange && !isThousand && !perSqm) return null;
+  // A rent in full has one meaning whatever its unit; beside another price it has two.
+  if (isRent && isOnlyRent(said) && !isStrange && !isThousand && !perSqm) return null;
   return column.readsOtherUnit || hasOtherUnit || isStrange ? { bare: "to-100m", ...perSqm } : null;
 }
 

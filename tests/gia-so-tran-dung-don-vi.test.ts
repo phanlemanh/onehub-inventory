@@ -87,6 +87,10 @@ const column = (header: string, cells: readonly string[], run: Run = {}) => {
 
 type Row = readonly [cell: string, want: string];
 
+/** The header typed without its marks. */
+const unmarked = (s: string) =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").replaceAll("Đ", "D");
+
 const SPELLINGS = ["4650000", "4.650.000", "4,650,000"] as const;
 
 describe("a number in full under another unit is asked (AC-1)", () => {
@@ -129,6 +133,8 @@ describe("a number in full under another unit is asked (AC-1)", () => {
       "Gia da gom thue (trieu)",
       "Gia ban (ty) chua thue phi",
       "Gia chua bao gom thue phi (ty)",
+      "Gia chua gom phi, thue (ty)",
+      "Gia gom VAT, thue TNCN (trieu)",
       "Giá chưa gồm thuế (tỷ)",
       "Giá bán (tỷ) cập nhật hàng tháng",
       "Giá bán/cho thuê (tỷ)",
@@ -330,6 +336,56 @@ describe("a price per square metre is never the whole price (AC-3)", () => {
           .toBe("m²");
   });
 
+  it("one metre in every spelling, beside every word that says «each», is no whole price", () => {
+    const metres = ["m", "mét", "met"].flatMap((m) =>
+      ["2", "²", "^2", " vuông", " vuong"].map((x) => m + x),
+    );
+    const pieces = [
+      ...metres,
+      "mét",
+      "met",
+      "mv",
+      "mvuông",
+      "m2TT",
+      "m²TT",
+      "m2đất",
+      "m2 tim tường",
+      "sqm",
+      "sqft",
+    ];
+    const headers = [
+      ...pieces.flatMap((m) => [
+        `Giá/${m}`,
+        `Giá / ${m}`,
+        `Giá (triệu/${m})`,
+        ...["mỗi", "theo", "một", "1", "trên", "từng"].map((each) => `Giá ${each} ${m}`),
+        `Giá ${m}`,
+      ]),
+      ...[
+        "Giá mỗi m",
+        "Giá theo m",
+        "Giá (tr/m)",
+        "Gia moi met",
+        "psm price",
+        "Price/sqft",
+        "Price per square meter",
+      ],
+      ...["Giá/sào", "Giá theo sào", "Giá mỗi ha", "Giá (triệu/công)"],
+    ];
+    for (const header of [...headers, ...headers.map((h) => h.toUpperCase())])
+      for (const cell of ["4.650.000", "232.500.000", "75 triệu"])
+        expect
+          .soft(read(header, cell), `price of a piece taken for the whole price: ${header} ${cell}`)
+          .toBe("m²");
+  });
+
+  it("a word that only starts like a metre, or a million written M, is not one", () => {
+    for (const header of ["Giá theo công bố", "Giá mua mới", "Giá (M)", "Giá mặt tiền 5m"])
+      expect
+        .soft(read(header, "4.650.000.000"), `a whole price asked as per metre: ${header}`)
+        .toBe("4.65ty");
+  });
+
   it("a cell with its own unit over 500 million is the whole price, as today", () => {
     for (const header of PER_SQM)
       for (const [cell, want] of [
@@ -385,6 +441,34 @@ describe("a word the machine does not know, and a rent (AC-4)", () => {
         expect
           .soft(read(`${rent}${unit}`, "25.000.000"), `rent in full asked: ${rent}${unit}`)
           .toBe("25tr");
+  });
+
+  it("a rent beside any other price, or a home sold with its tenant, is asked", () => {
+    const others = [
+      "chốt",
+      "chủ gửi",
+      "niêm yết",
+      "đề xuất",
+      "gốc",
+      "mong muốn",
+      "thực tế",
+      "công ty",
+    ];
+    const headers = [
+      ...others.flatMap((w) => [`Giá ${w}/thuê`, `Giá ${w}, giá thuê`, `Giá ${w} và cho thuê`]),
+      ...["Giá cập nhật hàng tháng", "Giá mới nhất tháng", "Giá báo khách hàng tháng"],
+      ...["Asking price / rent", "Price/Rent", "Price and rent", "Rent/Price"],
+      ...["Giá kèm HĐ thuê", "Giá có khách thuê", "Giá đã có hợp đồng thuê", "Giá đang cho thuê"],
+      ...["Giá/thuê", "Giá chào/thuê"],
+    ];
+    for (const header of [...headers, ...headers.map(unmarked)])
+      for (const unit of ["(triệu)", "(tỷ)"])
+        expect
+          .soft(
+            read(`${header} ${unit}`, "4.650.000"),
+            `silent price under another unit: ${header} ${unit}`,
+          )
+          .toBe("hỏi");
   });
 
   it("a rent in another currency or per square metre is asked", () => {
