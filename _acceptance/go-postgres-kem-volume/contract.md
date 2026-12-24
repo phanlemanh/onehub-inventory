@@ -5,7 +5,7 @@ slug: go-postgres-kem-volume
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [cli, ci]
-status: verified
+status: signed-off
 approved_by: Phan Le Manh
 approved_at: 2026-12-24
 design_doc: _acceptance/go-postgres-kem-volume/design.md
@@ -88,3 +88,7 @@ Bỏ quét hình thái: dòng sổ `bỏ coverage-scan`. Không gian là danh s�
 - Container bị gỡ bằng tay với `docker rm -f` không có `-v` vẫn để lại ổ; bài kiểm chỉ đọc mã trong kho.
 - `thu-ban-dung.sh` và `ci-thu.sh` không được chạy trọn trong lượt chấm vì mỗi lượt dựng cả bản sản phẩm; AC-1 chạy đúng lệnh gỡ của
   chúng trên container thật.
+- Known limits — chọn ở Cổng Bằng chứng 2026-12-24:
+  - Ngoài-1: Sau này nếu bộ đọc lệnh gỡ được sửa, vài phép đo có thể vẫn báo đạt bằng kết quả cũ mà không chạy lại.
+  - Ngoài-2: Nếu một trong hai lệnh gỡ ở cùng một kịch bản kiểm tự động bị mất, chưa có ca thử nào bảo đảm việc đó sẽ được báo.
+  - Ngoài-3: Một lệnh gỡ mới viết theo kiểu khác thường mà quên gỡ ổ dữ liệu có thể không bị bài kiểm phát hiện; hiện chưa có chỗ nào viết như vậy.

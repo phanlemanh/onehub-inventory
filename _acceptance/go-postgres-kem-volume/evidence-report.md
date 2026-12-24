@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 130e22b8e84979518c85472350a5ced66b16cead
-human_signoff:
+human_signoff: Phan Le Manh 2026-12-24
 ---
 
 # Evidence Report: go-postgres-kem-volume
