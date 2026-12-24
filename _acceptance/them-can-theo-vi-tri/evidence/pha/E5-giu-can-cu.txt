@@ -1,0 +1,9 @@
+case: E5-giu-can-cu
+broken: another project keeps the tower and the number of the one before
+files: src/modules/listings/ui/record-parts/draft-rules.ts
+measured: dae65b6bfc4c1c2cc9b103ac83b42bf80be5b81f501e8fa62fcb42ac732cd21f
+command: npx playwright test -c playwright.db.config.ts tests/e2e-db/them-can-theo-vi-tri.spec.ts -g AC-4 · point at the place step by step --project=1440 --reporter=list
+exit: 1
+pinned: the old unit is still chosen
+said: Error: the old unit is still chosen
+result: red as pinned

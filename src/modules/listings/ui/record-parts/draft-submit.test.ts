@@ -5,6 +5,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_COPY } from "@/components/templates/frame-copy";
+import { label, type ProjectOption } from "@/modules/company-config";
+import { pickOf } from "@/modules/company-config/ui";
 
 import { openListingRefusal } from "../../messages";
 import type { FoundUnit } from "../../unit-search-types";
@@ -14,11 +16,18 @@ import { DRAFT_COPY } from "./draft-copy";
 import {
   chooseUnit,
   EMPTY_DRAFT,
+  choosePlaceUnit,
   offlineRefusal,
+  openPlace,
   setKeeper,
+  setPlaceBuilding,
+  setPlaceUnit,
+  setProject,
   setText,
   startManual,
+  type DraftState,
 } from "./draft-rules";
+import { PLACE_COPY } from "../place-copy";
 import { readDraft, resetDraft, updateDraft } from "./draft-state";
 import { outcomeOf, requestOf, submitDraft, type SubmitDeps } from "./draft-submit";
 
@@ -34,6 +43,11 @@ const unit: FoundUnit = {
   subdivisionName: "P1",
   propertySubType: "Condominium",
 };
+
+const P1: ProjectOption = { source: "catalog", subdivisionKey: "p1", name: "P1" };
+/** A place typed in the three fields, in project P1. */
+const byPlace = (building: string, unitText: string): DraftState =>
+  setPlaceUnit(openPlace(EMPTY_DRAFT, { project: P1, building }), unitText);
 
 afterEach(resetDraft);
 
@@ -110,7 +124,13 @@ describe("where each answer lands", () => {
         s,
         "1260",
       ),
-    ).toEqual({ kind: "field", field: "code", message: "1260 đã có tin đang mở.", listingId: "l" });
+    ).toEqual({
+      kind: "field",
+      field: "code",
+      message: "1260 đã có tin đang mở.",
+      listingId: "l",
+      heldBy: null,
+    });
   });
 
   it("400 price is row 4's sentence under the price; 403 the frame's refusal, no retry; 500 one line with retry", () => {
@@ -148,11 +168,11 @@ describe("where each answer lands", () => {
       message: DRAFT_COPY.saveFailed("expired"),
       retry: true,
     });
-    updateDraft(() => setText(startManual(EMPTY_DRAFT, "ZZ-1"), "buildingText", "Z"));
+    updateDraft(() => byPlace("Z", "1"));
     await submitDraft(deps({ fetch: answer(401, { error: "unauthenticated" }) }));
     expect(readDraft()).toMatchObject({
-      code: "ZZ-1",
       buildingText: "Z",
+      unitText: "1",
       manual: true,
       submitError: { message: DRAFT_COPY.saveFailed("expired"), retry: true },
     });
@@ -212,11 +232,11 @@ describe("submitDraft", () => {
   });
 
   it("a failure keeps every typed value and offers «Thử lại»; a dropped connection reads as offline", async () => {
-    updateDraft(() => setText(startManual(EMPTY_DRAFT, "ZZ-1"), "buildingText", "Z"));
+    updateDraft(() => byPlace("Z", "1"));
     await submitDraft(deps({ fetch: answer(500, { error: "server-error" }) }));
     expect(readDraft()).toMatchObject({
-      code: "ZZ-1",
       buildingText: "Z",
+      unitText: "1",
       manual: true,
       submitError: { message: DRAFT_COPY.saveFailed("fault"), retry: true },
     });
@@ -237,5 +257,122 @@ describe("submitDraft", () => {
       deps({ fetch: answer(409, { error: "conflict", message, listingId: "l-7" }) }),
     );
     expect(readDraft()).toMatchObject({ errors: { code: message }, refusedListingId: "l-7" });
+  });
+});
+
+describe("a unit pointed at by its place (DT-6)", () => {
+  const sent = async (s: DraftState) => {
+    updateDraft(() => s);
+    const d = deps();
+    await submitDraft(d);
+    const calls = vi.mocked(d.fetch).mock.calls;
+    return calls.length === 0 ? null : JSON.parse(String(calls[0]![1]?.body)).unit;
+  };
+
+  it("a unit chosen step by step is sent as the same unit chosen by its code; a waiting one with the project said", () => {
+    const apartment: FoundUnit = { ...unit, unitNumber: "1260", buildingName: "S1.05" };
+    const waiting: FoundUnit = {
+      kind: "pending",
+      pendingId: "p1",
+      rawCode: "LK01-05",
+      project: { name: "P1", source: "catalog" },
+    };
+    for (const [u, code] of [
+      [apartment, "S1.05-1260"],
+      [waiting, "LK01-05"],
+    ] as const) {
+      const steps = choosePlaceUnit(openPlace(EMPTY_DRAFT, { project: P1 }), u);
+      expect(steps.manual).toBe(true);
+      const byCode = requestOf(chooseUnit(EMPTY_DRAFT, u, code), { code });
+      const said = u === waiting ? { project: { subdivisionKey: "p1" } } : {};
+      expect(
+        requestOf(steps, { code: steps.code }),
+        "the project the person chose is not sent",
+      ).toEqual(byCode.ok && { ...byCode, body: { unit: { ...byCode.body.unit, ...said } } });
+      expect(byCode.ok && byCode.body.unit).not.toHaveProperty("project");
+    }
+  });
+
+  it("a new unit goes with its project, tower, number and the code of that place", async () => {
+    expect(await sent(byPlace("LK09", "12"))).toEqual({
+      code: "LK09-12",
+      buildingText: "LK09",
+      unitText: "12",
+      project: { subdivisionKey: "p1" },
+    });
+  });
+
+  it("no tower is a place too: it is sent without one", async () => {
+    expect(await sent(byPlace("", "1260"))).toEqual({
+      code: "1260",
+      unitText: "1260",
+      project: { subdivisionKey: "p1" },
+    });
+  });
+
+  it("a whole code no reader splits goes with its code alone, and with the tower once one is named", async () => {
+    const own = openPlace({ ...EMPTY_DRAFT, code: "ZZ-MA-1" }, {});
+    const at = setProject(own, { typed: P1.name, pick: pickOf(P1), exact: [] });
+    const project = { subdivisionKey: "p1" };
+    expect(await sent(at)).toEqual({ code: "ZZ-MA-1", project });
+    expect(await sent(setPlaceBuilding(at, `${label("Building")} A`))).toEqual({
+      code: "ZZ-MA-1",
+      buildingText: `${label("Building")} A`,
+      unitText: "ZZ-MA-1",
+      project,
+    });
+  });
+
+  it("without a project, or without a number, nothing is sent and the empty field says so", async () => {
+    const noProject = setPlaceUnit(openPlace({ ...EMPTY_DRAFT, code: "LK09-12" }), "12");
+    expect(await sent(noProject), "saved without a project").toBeNull();
+    expect(readDraft().errors).toEqual({ project: PLACE_COPY.projectMissing() });
+    expect(PLACE_COPY.projectMissing()).toBe("Chọn dự án của căn này.");
+
+    expect(await sent(byPlace("LK09", " ")), "saved without a number").toBeNull();
+    expect(readDraft().errors).toEqual({ unitText: PLACE_COPY.unitMissing() });
+    expect(PLACE_COPY.unitMissing()).toBe("Gõ số căn.");
+  });
+
+  it("a waiting unit found by its code, without a project, is saved as before", async () => {
+    const waiting: FoundUnit = { kind: "pending", pendingId: "p1", rawCode: "ZZ-1" };
+    expect(await sent(chooseUnit(EMPTY_DRAFT, waiting, "ZZ-1"))).toEqual({ pendingUnitId: "p1" });
+  });
+
+  it("what the door says about the place stands under the number; about the project, under the project", () => {
+    const s = byPlace("LK09", "12");
+    const no = (status: number) => ({ ok: false, status });
+    expect(outcomeOf(no(400), { error: "invalid", why: "place-several" }, s, "LK09-12")).toEqual({
+      kind: "field",
+      field: "unitText",
+      message: PLACE_COPY.several(),
+    });
+    const open = { error: "conflict", message: "LK09-12 đã có tin đang mở.", listingId: "l" };
+    expect(
+      outcomeOf(no(409), { ...open, keeper: { name: "[Tên] A", self: false } }, s, "LK09-12"),
+    ).toEqual({
+      kind: "field",
+      field: "unitText",
+      message: open.message,
+      listingId: "l",
+      heldBy: { name: "[Tên] A", self: false },
+    });
+    // A listing named without a keeper is one nobody keeps; a refusal that names no listing claims nothing.
+    expect(outcomeOf(no(409), open, s, "LK09-12")).toMatchObject({ heldBy: null });
+    const race = { error: "conflict", message: open.message };
+    expect(outcomeOf(no(409), race, s, "LK09-12")).not.toHaveProperty("heldBy");
+    expect(outcomeOf(no(400), { error: "invalid", why: "taken" }, s, "LK09-12")).toEqual({
+      kind: "field",
+      field: "unitText",
+      message: PLACE_COPY.codeElsewhere(),
+    });
+    expect(
+      outcomeOf(
+        no(400),
+        { error: "invalid", why: "project-other", message: "LK09-12 đang ở dự án P2." },
+        s,
+        "LK09-12",
+      ),
+    ).toMatchObject({ field: "project", message: "LK09-12 đang ở dự án P2." });
   });
 });
