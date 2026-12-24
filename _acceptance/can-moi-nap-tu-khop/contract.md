@@ -95,6 +95,8 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   danh mục mà dòng chưa ghi của nó cần, không hạn giờ, tới khi ghi xong hoặc hoàn tác. Mã viết khác cho đúng căn ấy phải chờ, hoặc
   chờ người bấm «Khớp với danh mục». Hoàn tác lần nạp ấy thì căn đã chờ vì chỗ được giữ thì được khớp luôn (sổ, dòng 47). Căn đã chờ vì
   nhà đang có tin của lần nạp ấy thì vẫn chờ sau hoàn tác, như trước hàng này (sổ, dòng 33): người bấm khớp.
+  Từ bản sửa sau vòng 4, chỗ được giữ gồm cả mã mà sàn chưa có căn lúc mở tệp; phần nhớ ấy cũng ở lại không hạn. Căn mà lần nạp bỏ dở còn
+  dòng cho nó, nay được một tệp khác ghi là ngừng chào, thì chờ khi nhà đang có tin; hoàn tác xong người bấm khớp.
 - Ngoại lệ của AC-3, chủ kho nhận ngày 24/12, nguyên văn: «Nhận hạn chế». Một dòng đã hứa không có tin khi đủ cả bốn điều: tệp trên
   200 dòng; tệp ghi một nhà bằng hai mã ở hai lô; lô đầu đã lấy nhà ấy; và giữa hai lô một người chỉ có vai Quản trị sàn gán dự án cho
   căn thứ hai, vốn đang chờ. Số tin màn kết báo vẫn đúng nhưng màn không nêu dòng bị bỏ. Đi kèm là một hàng riêng để màn kết nêu dòng
@@ -104,8 +106,9 @@ Hàng này không có màn mới, không đổi vai nào vào màn nào. Căn kh
   - bấm «Khớp với danh mục», hoặc nạp danh mục, sau khi lô đầu đã lấy nhà ấy;
   - làm khớp một căn khác vào nhà ấy trước khi dòng cần nó được ghi, qua bất kỳ cửa nào trong năm cửa: gán dự án, hoàn tác lần nạp khác,
     nối dự án, bấm khớp, nạp danh mục.
-  Đo ở `evidence/mat-dong-lo-sau.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa nhánh chính có, nên không phải do hàng này. Không ca
-  nào của E3 ghim các cảnh này.
+  Thêm tin bằng tay và sửa dự án trong hồ sơ tin cũng là cửa của việc thứ hai khi nhà ấy còn trống.
+  Đo ở `evidence/mat-dong-lo-sau.md` và `evidence/ban-sua-sau-vong-4.md`: 200 trên 201 tin, bằng nhánh chính ở mọi cửa, nên không phải do
+  hàng này. E3 ghim đúng một dòng mất ở năm cửa trên; mất dòng thứ hai là đỏ.
 - Gán dự án bằng tay có đổi, chủ kho nhận ngày 24/12, nguyên văn: «Nhận cả ba» (sổ, dòng 53 và 60): căn mà một lần nạp đang mở còn dòng thì gán xong vẫn chờ khi nhà đang
   có tin. Thẻ «Lối ra» trước vòng 4 nói việc gán bằng tay không bị ảnh hưởng; dòng này đính chính câu ấy.
 - E6 so với bản bỏ bước khớp nhưng còn hai câu đọc của hàng này: đọc các dòng còn chờ của lần nạp đang mở, và đọc lại căn còn chờ khi xong.

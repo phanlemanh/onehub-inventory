@@ -453,8 +453,8 @@ export interface StillToCome {
   units: ReadonlySet<string>;
 }
 
-/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule of both lookups. */
-const PENDING_BY_CODE = (code: string, of = "") =>
+/** The company's live pending unit whose code is the typed code, upper case and trimmed: the one rule that finds it. */
+export const PENDING_BY_CODE = (code: string, of = "") =>
   `${of}retired_at is null and upper(${of}raw_code) = upper(btrim(${code}))`;
 
 const pendingFound = (row: unknown): CodeLookupResult => {

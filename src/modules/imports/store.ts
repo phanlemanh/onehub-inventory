@@ -28,6 +28,7 @@ import {
   learnFromImport,
   lookupManyInCompany,
   matchPendingIn,
+  PENDING_BY_CODE,
   readContextNames,
   readLayer,
   rememberWorkAreas,
@@ -140,6 +141,8 @@ function keptCell(row: number, header: string, raw: string, why: string, cell: C
 interface AwaitedUnits {
   catalog: string[];
   waiting: string[];
+  /** The codes the company had no unit for: another import may make the unit before the row does. */
+  codes: string[];
 }
 
 export interface StoredLearned extends LearnedIds {
@@ -151,9 +154,9 @@ export interface StoredLearned extends LearnedIds {
   /** Row NT-D: what this import said of the waiting units, for an undo of it or of another (placesAfter). */
   places?: SaidPlace[];
   /**
-   * What the rows of the batches still to come make a listing on, by batch: catalog units and waiting units. Until its
-   * batch is written no other unit an import of the company writes is matched to one of the first, nor to the match of
-   * one of the second, or that row would find it on offer and be left out.
+   * What the rows of the batches still to come make a listing on, by batch: catalog units, waiting units, and codes the
+   * company had no unit for yet. Until its batch is written no other unit an import of the company writes is matched to
+   * one of the first, nor to the match of one of the others, or that row would find it on offer and be left out.
    */
   awaited?: Record<string, AwaitedUnits>;
   /** The units it wrote that wait because another import had rows to come on their catalog unit, by that import. */
@@ -536,16 +539,15 @@ function withLeft(
   return Object.fromEntries(all);
 }
 
-/** What the rows of each batch make a listing on, new units apart (StoredLearned.awaited). */
+/** What the rows of each batch make a listing on (StoredLearned.awaited). */
 function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
   return Object.fromEntries(
     slices(rows).flatMap((batch, b) => {
       const units = batch.flatMap(({ fate, unit }) => (fate === "create" && unit ? [unit] : []));
       const catalog = units.flatMap((u) => ("unitKey" in u ? [u.unitKey] : []));
       const waiting = units.flatMap((u) => ("pendingUnitId" in u ? [u.pendingUnitId] : []));
-      return catalog.length + waiting.length > 0
-        ? [[String(b), { catalog, waiting }] as const]
-        : [];
+      const codes = units.flatMap((u) => ("newPending" in u ? [u.newPending] : []));
+      return units.length > 0 ? [[String(b), { catalog, waiting, codes }] as const] : [];
     }),
   );
 }
@@ -569,33 +571,47 @@ export async function stillToCome(
   const all = [...Object.values(run?.awaited ?? {}), ...others.map((r) => r.units)];
   const waiting = new Set(all.flatMap((a) => a.waiting));
   const units = new Set(all.flatMap((a) => a.catalog));
+  const codes = [...new Set(all.flatMap((a) => a.codes))];
+  /** The catalog unit a waiting unit, or a code, is matched to now. */
   const keyOf = new Map<string, string>();
-  if (waiting.size > 0) {
-    const { rows: matched } = await c.query(
-      `select id::text, unit_key from company_pending_units
-        where id = any($1::uuid[]) and unit_key is not null and retired_at is null`,
-      [[...waiting]],
+  if (waiting.size + codes.length > 0) {
+    // A row finds its unit by the code, so the code tells which one it makes its listing on now: another import may have
+    // made the unit since the file was opened, or made it again after an undo retired the one that waited then.
+    const { rows: now } = await c.query(
+      `select w.asked, p.id::text, p.unit_key
+         from (select code as asked, code from unnest($2::text[]) as code
+               union all
+               select id::text, raw_code from company_pending_units where id = any($1::uuid[])) w
+         join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}`,
+      [[...waiting], codes],
     );
-    for (const { id, unit_key } of matched as { id: string; unit_key: string }[]) {
-      units.add(unit_key);
-      keyOf.set(id, unit_key);
+    for (const u of now as { asked: string; id: string; unit_key: string | null }[]) {
+      waiting.add(u.id);
+      if (u.unit_key === null) continue;
+      units.add(u.unit_key);
+      keyOf.set(u.asked, u.unit_key);
     }
   }
   const by = new Map<string, string[]>();
   for (const { run: other, units: of } of others)
-    for (const key of [...of.catalog, ...of.waiting.flatMap((id) => keyOf.get(id) ?? [])])
+    for (const key of [
+      ...of.catalog,
+      ...[...of.waiting, ...of.codes].flatMap((x) => keyOf.get(x) ?? []),
+    ])
       by.set(key, [...new Set([...(by.get(key) ?? []), other])]);
   return { waiting, units, by };
 }
 
 /**
  * Matches the waiting units some rows just made their listing on, with the project they had. Only now: a match before the
- * row is written shows nobody that the row takes the catalog unit.
+ * row is written shows nobody that the row takes the catalog unit. A unit another row still to come makes its listing on
+ * waits for that row while its catalog unit is on offer, also where the row just written took it off the market: matched,
+ * the later row would find it on offer and be dropped (S4 round 4, t3).
  */
 async function matchWritten(
   c: Queryable,
   ids: readonly string[],
-  leaveFree: ReadonlySet<string>,
+  awaited: StillToCome,
 ): Promise<LeftFree> {
   if (ids.length === 0) return [];
   // As a lookup does: one with no project stays as it is.
@@ -605,13 +621,15 @@ async function matchWritten(
     [ids],
   );
   if (rows.length === 0) return [];
-  const { left } = await matchPendingIn(
-    c as never,
-    { ids: (rows as { id: string }[]).map((r) => r.id) },
-    "second-offer",
-    undefined,
-    leaveFree,
-  );
+  const units = (rows as { id: string }[]).map((r) => r.id);
+  const left: LeftFree[number][] = [];
+  for (const promised of [false, true]) {
+    const some = units.filter((id) => awaited.waiting.has(id) === promised);
+    if (some.length === 0) continue;
+    const hold = promised ? "taken" : "second-offer";
+    const now = await matchPendingIn(c as never, { ids: some }, hold, undefined, awaited.units);
+    left.push(...now.left);
+  }
   return left;
 }
 
@@ -631,7 +649,7 @@ async function matchLeft(c: Queryable, undone: string): Promise<void> {
     await matchWritten(
       c,
       (rows as { id: string }[]).map((r) => r.id),
-      (await stillToCome(c, { id: undone })).units,
+      await stillToCome(c, { id: undone }),
     );
 }
 
@@ -1001,16 +1019,16 @@ export async function writeBatch(
   );
   let placedNow: SaidPlace[] = [];
   if (toPlace.length + waited.length > 0) {
-    const { units: leaveFree, by } = await stillToCome(c, { id: runId, awaited: learned.awaited });
+    const awaited = await stillToCome(c, { id: runId, awaited: learned.awaited });
     // Those that had a project go first: the company had them before the units this batch places or makes.
     const written = waited.filter((w) => made.has(w.listing)).map((w) => w.unit);
-    const left = [...(await matchWritten(c, written, leaveFree))];
+    const left = [...(await matchWritten(c, written, awaited))];
     if (toPlace.length > 0) {
-      const now = await placeUnits(c, toPlace, leaveFree);
+      const now = await placeUnits(c, toPlace, awaited);
       placedNow = now.said;
       left.push(...now.left);
     }
-    if (left.length > 0) learned.left = withLeft(learned.left, left, by);
+    if (left.length > 0) learned.left = withLeft(learned.left, left, awaited.by);
   }
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
@@ -1148,7 +1166,7 @@ async function hasLowRise(c: Queryable, project: string): Promise<boolean> {
 async function placeUnits(
   c: Queryable,
   placed: readonly PlacedUnit[],
-  awaited: ReadonlySet<string>,
+  awaited: StillToCome,
 ): Promise<{ said: SaidPlace[]; left: LeftFree }> {
   const groups = new Map<string, { place: UnitPlace; ids: string[]; made: string[] }>();
   for (const { unit, place, made } of placed) {
@@ -1164,7 +1182,8 @@ async function placeUnits(
     const by = {
       source: place.projectSource,
       hold: "second-offer" as const,
-      leaveFree: awaited,
+      leaveFree: awaited.units,
+      promised: awaited.waiting,
       ...(place.complex ? { complex: place.complex } : {}),
     };
     const { rows } = await c.query(

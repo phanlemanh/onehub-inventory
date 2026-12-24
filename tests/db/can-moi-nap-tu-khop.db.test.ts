@@ -19,7 +19,7 @@ import { POST as assignRoute } from "@/app/api/v1/company-layer/pending-units/as
 import { label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
 import { holdMatches } from "@/modules/company-config/server";
-import type { RunAs } from "@/modules/company-config/store";
+import { matchPendingUnits, type RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
 import { createAuthHandlers, tokenFrom } from "@/modules/identity/http";
 import type { LoginDeps } from "@/modules/identity/login";
@@ -29,6 +29,7 @@ import { withCompany } from "@/modules/identity/with-company";
 import { NO_CHOICES } from "@/modules/imports";
 import { createImportsHandlers } from "@/modules/imports/imports-http";
 import type { LearnedItem } from "@/modules/imports/learned";
+import { cellKey } from "@/modules/imports/mark";
 import { BATCH_ROWS } from "@/modules/imports/server";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { readInventory } from "@/modules/listings/inventory-read";
@@ -48,6 +49,8 @@ type Project = {
 /** Rows of a file, each with the project its group says; null for a row nothing says a project of. */
 interface Sheet {
   rows: [code: string, price: string][];
+  /** Every row says the house is off the market, so its listing is not an open one. */
+  withdrawn?: true;
   projects: (Project | null)[];
   /** The kind of unit the file is said to be about; the rows themselves name none. */
   kind?: string;
@@ -152,8 +155,25 @@ async function office(suffix: string) {
       else spans.push({ from: r, to: r + 1, project });
     }
     return {
-      headers: [label("Unit"), label("ListPrice")],
-      choices: { ...NO_CHOICES, ...(t.skip ? { skipRows: t.skip } : {}) },
+      headers: [
+        label("Unit"),
+        label("ListPrice"),
+        ...(t.withdrawn ? [label("StandardStatus")] : []),
+      ],
+      choices: {
+        ...NO_CHOICES,
+        ...(t.skip ? { skipRows: t.skip } : {}),
+        ...(t.withdrawn
+          ? {
+              cells: Object.fromEntries(
+                t.rows.map((_, r) => [
+                  cellKey(r, 2),
+                  { value: "Withdrawn", reason: "sold_elsewhere" },
+                ]),
+              ),
+            }
+          : {}),
+      },
       about: {
         origin: {
           fileName: "bang.xlsx",
@@ -182,16 +202,17 @@ async function office(suffix: string) {
       },
     };
   };
+  const cellsOf = (t: Sheet) => (t.withdrawn ? t.rows.map((r) => [...r, "Ngừng hẳn"]) : t.rows);
   const preview = async (t: Sheet, who: Person = "LA") =>
     (await sound(
-      await h.preview(await post("imports/preview", { ...told(t), rows: t.rows }, who)),
+      await h.preview(await post("imports/preview", { ...told(t), rows: cellsOf(t) }, who)),
     )) as unknown as { counts: Record<string, number>; createCount: number };
   /** The people of the other company who import there keep what they import; at home the list agent does. */
   const open = async (t: Sheet, who: Person = "LA") => {
     const m = await preview(t, who);
     const body = {
       ...told(t),
-      rows: t.rows,
+      rows: cellsOf(t),
       fileName: "bang.xlsx",
       sheetName: "Trang tính1",
       listAgentUserId: who === "Y" ? w.id.Y : w.id.LA,
@@ -203,7 +224,7 @@ async function office(suffix: string) {
     const from = b * BATCH_ROWS;
     const body = {
       ...told(t),
-      rows: t.rows.slice(from, from + BATCH_ROWS),
+      rows: cellsOf(t).slice(from, from + BATCH_ROWS),
       batchNo: b,
       rowOffset: from,
       last: from + BATCH_ROWS >= t.rows.length,
@@ -1025,6 +1046,221 @@ describe("E3 · one open listing on a catalog unit", () => {
     await o.undo(third.id);
     expect(await o.units(), "an undo changed what it had not made").toEqual(before);
   }, 120_000);
+
+  /**
+   * Every door that matches waiting units, used between the two batches of a file that writes one house under two codes.
+   * Each gets GOC-1 listed and waiting for its own reason, and answers with what somebody then does. Every door is tried on
+   * both things a row still to come needs: its own unit, and the house (S4 round 4, t3).
+   */
+  const ownProject = async (o: Office, name: string) => {
+    const [own] = await o.sql<{ id: string }>(
+      `insert into company_pending_subdivisions (company_id, name, name_key) values ($1, $2, lower($2)) returning id::text`,
+      [o.w.A, name],
+    );
+    return { id: own!.id, project: { name, choice: { pendingSubdivisionId: own!.id } } };
+  };
+  /** The catalog says GOC-1 only from now on: until then nothing finds the house by that code. */
+  const saidSince = async (o: Office) => {
+    const [gone] = await o.sql<{ object_key: string; source: string }>(
+      "delete from catalog_aliases where value = 'mau-song/GOC-1' returning object_key, source",
+    );
+    return () =>
+      o.sql(
+        "insert into catalog_aliases (object_key, kind, value, source) values ($1, 'ma_goc', 'mau-song/GOC-1', $2)",
+        [gone!.object_key, gone!.source],
+      );
+  };
+  const DOORS: Record<string, (o: Office) => Promise<() => Promise<unknown>>> = {
+    "a project given by hand": async (o) => {
+      await o.load(sheetOf(["GOC-1"], null));
+      return () => o.assign(["GOC-1"], "mau-song");
+    },
+    "a link of its project": async (o) => {
+      const { id, project } = await ownProject(o, "Khu Bến Mẫu");
+      await o.load(sheetOf(["GOC-1"], project));
+      return async () => {
+        const body = { subdivisionKey: "mau-song" };
+        const res = await o.layer.link(await o.post("company-layer/link", body), id);
+        expect(res.status, await res.clone().text()).toBe(200);
+      };
+    },
+    "an undo of an import it waited for": async (o) => {
+      const half = await o.open(sheetOf([...FILL, "LK09-01"]));
+      await o.load(sheetOf(["GOC-1"]), "TL");
+      return () => o.undo(half);
+    },
+    "an undo that puts it in the project again": async (o) => {
+      const { project } = await ownProject(o, SONG.name);
+      const first = await o.load(sheetOf(["GOC-1"], project));
+      await o.close("GOC-1");
+      await o.load(sheetOf(["GOC-1"]));
+      return () => o.undo(first.id);
+    },
+    "the button": async (o) => {
+      const say = await saidSince(o);
+      await o.load(sheetOf(["GOC-1"]));
+      return async () => {
+        await say();
+        await o.press();
+      };
+    },
+    "a load of the catalog": async (o) => {
+      const say = await saidSince(o);
+      await o.load(sheetOf(["GOC-1"]));
+      return async () => {
+        await say();
+        await matchPendingUnits(o.runIn(o.w.A, "LA"));
+      };
+    },
+  };
+  // What the owner took on 2026-12-24 («Nhận cả ba»), as main does: the button and a load of the catalog keep nothing, and
+  // no door but an import and its undo keeps the catalog unit of a row still to come. One row is lost there, and no other.
+  const KEEPS_THE_HOUSE = ["an undo of an import it waited for"];
+
+  /** The very unit has more ways: a row that lists it off the market, and a unit there only since the file was opened. */
+  const out = (o: Office) => o.load({ ...sheetOf(["GOC-1"]), withdrawn: true }, "TL");
+  const WAYS: Record<string, { ready: (typeof DOORS)[string]; unmade?: true }> = {
+    ...Object.fromEntries(Object.entries(DOORS).map(([door, ready]) => [door, { ready }])),
+    "a file that takes it off the market": {
+      ready: async (o) => {
+        const say = await saidSince(o);
+        await o.load(sheetOf(["GOC-1"]));
+        return async () => {
+          await say();
+          await out(o);
+        };
+      },
+    },
+    "a file that says its project and takes it off the market": {
+      ready: async (o) => {
+        await o.load(sheetOf(["GOC-1"], null));
+        return () => out(o);
+      },
+    },
+    "a file that makes it off the market": { ready: async (o) => () => out(o), unmade: true },
+  };
+  const LIMITS = ["the button", "a load of the catalog"];
+
+  // «Since»: the company had no such unit when the file was opened, so all the import knows of the row is its code.
+  // A unit in a project of the company's own is no unit of a file that says the catalog's: that row promises none.
+  const CELLS = Object.entries(WAYS).flatMap(([way, { unmade }]) =>
+    (unmade || way === "a link of its project" ? [true] : [false, true]).map(
+      (since) => [way, since ? "since" : "before", since] as const,
+    ),
+  );
+  it.each(CELLS.map((c, n) => [...c, n] as const))(
+    "between two batches, %s matches the very unit a later row lists, there %s the file was opened",
+    async (way, _, since, n) => {
+      const { o, upi, of } = await onceMatched(`e3o${n}`);
+      const { ready, unmade } = WAYS[way]!;
+      const begin = async () => {
+        const act = await ready(o);
+        if (!unmade) await o.close("GOC-1");
+        return act;
+      };
+      const early = since ? null : await begin();
+      const file = sheetOf(["LK09-01", ...FILL.slice(1), "GOC-1"]);
+      const promised = (await o.preview(file)).createCount;
+      expect(promised).toBe(file.rows.length);
+      const id = await o.open(file);
+      const act = early ?? (await begin());
+      expect((await o.batch(id, file, 0)).status).toBe(200);
+      expect(await o.offers(upi), "the first row did not take the house").toBe(1);
+      expect((await of("GOC-1")) ?? null, HELD).toBeNull();
+      await act();
+      if (!LIMITS.includes(way)) return allPromised(o, id, file, promised, upi, 1);
+      expect((await o.batch(id, file, 1)).status).toBe(200);
+      expect(await o.made(id), "a limit the owner took is another one now").toEqual({
+        status: "done",
+        counted: promised - 1,
+        listings: promised - 1,
+      });
+      expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    },
+    120_000,
+  );
+
+  it("a unit an undo retires and another file makes again since is still the one a later row lists", async () => {
+    const o = await start("e3y1");
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    const first = await o.load({ ...sheetOf(["GOC-1"], null), withdrawn: true });
+    const file = sheetOf(["LK09-01", ...FILL.slice(1), "GOC-1"]);
+    const promised = (await o.preview(file)).createCount;
+    expect(promised).toBe(file.rows.length);
+    const id = await o.open(file);
+    expect((await o.batch(id, file, 0)).status).toBe(200);
+    expect(await o.offers(upi), "the first row did not take the house").toBe(1);
+    await o.undo(first.id);
+    expect((await o.units()).has("GOC-1"), "the undo retired no unit").toBe(false);
+    await out(o);
+    await allPromised(o, id, file, promised, upi, 1);
+  }, 120_000);
+
+  it("a unit that waited because of a code an import had yet to make is matched as that import is undone", async () => {
+    const o = await start("e3y2");
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    const of = async (code: string) => (await o.units()).get(code)?.upi;
+    const half = await o.open(sheetOf([...FILL, "GOC-1"]));
+    await o.load(sheetOf(["GOC-1"]), "TL");
+    expect(await of("GOC-1"), "the unit the import made still waits").toBe(upi);
+    await o.close("GOC-1");
+    await o.load(sheetOf(["LK09-01"]), "TL");
+    expect(await of("LK09-01"), HELD).toBeNull();
+    await o.undo(half);
+    expect(await of("LK09-01"), "a unit that waited for an undone import still waits").toBe(upi);
+  }, 120_000);
+
+  // Both codes new to the company, so nothing but the file says that a later row needs the house (the sweep of 2026-12-24).
+  it.each([
+    ["before its first batch, and its listing closed", 0],
+    ["before its first batch, off the market", 1],
+    ["between its batches, off the market", 2],
+  ] as const)(
+    "a unit another file makes since, %s, leaves both rows of one house their listing",
+    async (_, n) => {
+      const o = await start(`e3z${n}`);
+      const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+      const file = sheetOf(["LK09-01", ...FILL.slice(1), "GOC-1"]);
+      const promised = (await o.preview(file)).createCount;
+      expect(promised).toBe(file.rows.length);
+      const id = await o.open(file);
+      if (n === 2) expect((await o.batch(id, file, 0)).status).toBe(200);
+      if (n === 0) {
+        await o.load(sheetOf(["GOC-1"]), "TL");
+        await o.close("GOC-1");
+      } else await out(o);
+      await allPromised(o, id, file, promised, upi, n === 2 ? 1 : 0);
+    },
+    120_000,
+  );
+
+  it.each(Object.keys(DOORS).map((door, n) => [door, n] as const))(
+    "between two batches, %s matches another unit into the house a later row needs",
+    async (door, n) => {
+      const { o, upi, of } = await onceMatched(`e3h${n}`);
+      const act = await DOORS[door]!(o);
+      const file = sheetOf([...FILL, "LK09-01"]);
+      const promised = (await o.preview(file)).createCount;
+      expect(promised).toBe(file.rows.length);
+      const id = await o.open(file);
+      expect((await o.batch(id, file, 0)).status).toBe(200);
+      expect(await of("GOC-1"), HELD).toBeNull();
+      await act();
+      if (KEEPS_THE_HOUSE.includes(door)) {
+        expect(await of("GOC-1"), HELD).toBeNull();
+        return allPromised(o, id, file, promised, upi, 1);
+      }
+      expect(await of("GOC-1"), "the door matched nothing").toBe(upi);
+      expect((await o.batch(id, file, 1)).status).toBe(200);
+      expect(await o.made(id), "a limit the owner took is another one now").toEqual({
+        status: "done",
+        counted: promised - 1,
+        listings: promised - 1,
+      });
+      expect(await o.offers(upi), "two open listings on one unit").toBe(1);
+    },
+    120_000,
+  );
 
   it("the row makes no listing after all: the unit is named as waiting, and the button matches it", async () => {
     const { o, upi, of } = await onceMatched("e3s");

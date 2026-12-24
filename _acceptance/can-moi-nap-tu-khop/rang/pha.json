@@ -88,7 +88,7 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "      leaveFree: awaited,\n",
+  "from": "      leaveFree: awaited.units,\n",
   "to": "",
   "says": "a row the preview promised has no listing",
   "case": "a unit the file makes, and a batch later"
@@ -104,7 +104,7 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "      units.add(unit_key);\n",
+  "from": "      units.add(u.unit_key);\n",
   "to": "",
   "says": "a row the preview promised has no listing",
   "case": "was given one by hand since"
@@ -128,8 +128,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "      return catalog.length + waiting.length > 0\n",
-  "to": "      return b > 0 && catalog.length + waiting.length > 0\n",
+  "from": "      return units.length > 0 ?",
+  "to": "      return b > 0 && units.length > 0 ?",
   "says": "a match took the unit of a row still to come",
   "case": "another import of the company before batch 0"
  },
@@ -152,8 +152,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "    undefined,\n    leaveFree,\n  );\n  return left;\n",
-  "to": "  );\n  return left;\n",
+  "from": "matchPendingIn(c as never, { ids: some }, hold, undefined, awaited.units)",
+  "to": "matchPendingIn(c as never, { ids: some }, hold)",
   "says": "a row the preview promised has no listing",
   "case": "a promised unit that waits leaves the unit"
  },
@@ -175,8 +175,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "await matchWritten(c, written, leaveFree)",
-  "to": "await matchWritten(c, [], leaveFree)",
+  "from": "await matchWritten(c, written, awaited)",
+  "to": "await matchWritten(c, [], awaited)",
   "says": "a unit the row waited on still waits",
   "case": "is matched once its row is written"
  },
@@ -191,8 +191,8 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "      (await stillToCome(c, { id: undone })).units,\n",
-  "to": "      (await stillToCome(c)).units,\n",
+  "from": "      await stillToCome(c, { id: undone }),\n",
+  "to": "      await stillToCome(c),\n",
   "says": "a unit that waited for an undone import still waits",
   "case": "because of an import half way"
  },
@@ -223,7 +223,7 @@
  {
   "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "      leaveFree: awaited,\n",
+  "from": "      leaveFree: awaited.units,\n",
   "to": "",
   "says": "the known limit of CompanyAdmin is another one now",
   "case": "known limit"
@@ -269,6 +269,86 @@
   "case": "a row left out, one on offer"
  },
  {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "const hold = promised ? \"taken\" : \"second-offer\";",
+  "to": "const hold = \"second-offer\" as const;",
+  "says": "a row the preview promised has no listing",
+  "case": "an undo of an import it waited for matches the very unit a later row lists, there before"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "const hold = promised ? \"taken\" : \"second-offer\";",
+  "to": "const hold = \"second-offer\" as const;",
+  "says": "a row the preview promised has no listing",
+  "case": "a file that takes it off the market matches the very unit a later row lists, there before"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      promised: awaited.waiting,\n",
+  "to": "",
+  "says": "a row the preview promised has no listing",
+  "case": "says its project and takes it off the market matches the very unit a later row lists, there before"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      await stillToCome(c, { id: undone }),\n",
+  "to": "      { ...(await stillToCome(c, { id: undone })), units: new Set<string>() },\n",
+  "says": "a match took the unit of a row still to come",
+  "case": "an undo of an import it waited for matches another unit"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/project-link.ts",
+  "from": "{ ids }, \"taken\", before)",
+  "to": "{ ids }, \"second-offer\", before)",
+  "says": "a row the preview promised has no listing",
+  "case": "a link of its project matches the very unit a later row lists, there since"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "const codes = [...new Set(all.flatMap((a) => a.codes))];",
+  "to": "const codes: string[] = [];",
+  "says": "a row the preview promised has no listing",
+  "case": "leaves both rows of one house their listing"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "const codes = [...new Set(all.flatMap((a) => a.codes))];",
+  "to": "const codes: string[] = [];",
+  "says": "a row the preview promised has no listing",
+  "case": "a project given by hand matches the very unit a later row lists, there since"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "waiting.filter((w) => !toCome?.waiting.has(w.id)),",
+  "to": "waiting,",
+  "says": "a row the preview promised has no listing",
+  "case": "between its batches, off the market"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "...[...of.waiting, ...of.codes].flatMap(",
+  "to": "...of.waiting.flatMap(",
+  "says": "a unit that waited for an undone import still waits",
+  "case": "because of a code an import had yet to make"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "select id::text, raw_code from company_pending_units where id = any($1::uuid[])) w",
+  "to": "select id::text, raw_code from company_pending_units where id = any($1::uuid[]) and retired_at is null) w",
+  "says": "a row the preview promised has no listing",
+  "case": "a unit an undo retires and another file makes again"
+ },
+ {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
@@ -295,7 +375,7 @@
  {
   "eval": "E4",
   "file": "src/modules/imports/store.ts",
-  "from": "      leaveFree: awaited,\n",
+  "from": "      leaveFree: awaited.units,\n",
   "to": "",
   "says": "a match took the unit of a row still to come",
   "case": "an import left half way and"
