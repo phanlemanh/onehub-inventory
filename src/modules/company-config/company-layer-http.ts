@@ -8,6 +8,7 @@ import type { ActionName } from "@/modules/identity";
 import type { DbClient, DbPool, DoorError, OpenedDoor } from "@/modules/identity/server";
 
 import { label } from "./index";
+import { LABELABLE_CONCEPTS } from "./layer-types";
 import { isProjectChoice, type ProjectChoice } from "./project-names";
 import type { ProjectProblem } from "./projects";
 import { ASSIGN_AT_ONCE, FIELD_KINDS, type FieldKind } from "./rules";
@@ -63,19 +64,7 @@ function error(code: CompanyLayerErrorCode, extra: Record<string, unknown> = {})
 }
 
 /** The inventory's standard headers: a custom field never takes one of these names. */
-const STANDARD_HEADERS = () =>
-  (
-    [
-      "Unit",
-      "Building",
-      "Subdivision",
-      "StandardStatus",
-      "ListPrice",
-      "LivingArea",
-      "BedroomsTotal",
-      "LastConfirmedAt",
-    ] as const
-  ).map((c) => label(c));
+const STANDARD_HEADERS = () => LABELABLE_CONCEPTS.map((c) => label(c));
 
 const Kind = z.enum(FIELD_KINDS as [FieldKind, ...FieldKind[]]);
 const Target = z.union([

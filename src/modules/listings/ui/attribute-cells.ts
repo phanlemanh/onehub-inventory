@@ -134,20 +134,6 @@ export function attributeCells(
   } as Partial<GridRow>;
 }
 
-/** The five cells of a listing once `changes` are taken; null follows the catalog again. A new type moves the floor too. */
-export function cellsAfter(
-  own: OwnAttributes,
-  catalog: CatalogAttributes | null | undefined,
-  changes: Partial<Record<UnitAttributeField, string | number | boolean | null>>,
-): Partial<GridRow> {
-  const next: Record<string, unknown> = { ...own };
-  for (const [field, value] of Object.entries(changes)) {
-    next[field] = value ?? undefined;
-    next[ownSourceOf(field as UnitAttributeField)] = value === null ? undefined : "Typed";
-  }
-  return attributeCells(next as OwnAttributes, catalog);
-}
-
 /**
  * The change one cell sends; null takes the catalog's value again. The value goes as it is: a sub type code the model
  * does not have is refused by the save door, never turned into «the catalog's again».

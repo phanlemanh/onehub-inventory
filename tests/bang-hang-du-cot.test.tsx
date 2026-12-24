@@ -15,43 +15,61 @@ import {
   clearedFilters,
   filterIsInvalid,
   filterRows,
+  groupRows,
   leadingNumber,
   sortRows,
   type ColumnFilter,
   type ColumnFilters,
   type GridView,
 } from "@/components/candidate/grid-view";
-import type { Listing } from "@/generated/ontology";
 import { EMPTY } from "@/lib/format";
 import { DIRECTION_VALUES } from "@/modules/catalog";
 import { label } from "@/modules/company-config";
-import { SessionRoles } from "@/modules/identity/ui";
 import { SavedViewState, type SavedView } from "@/modules/listings/saved-view";
+import { type ListingSaveDoor } from "@/modules/listings";
 import {
-  applyChange,
-  type CatalogAttributes,
-  type ListingChange,
-  type ListingSaveDoor,
-  type UnitAttributeField,
-} from "@/modules/listings";
-import {
-  COMPLEX_FIELD,
-  InventoryGrid,
   ListingRecordFull,
-  cellEditLabels,
+  inventoryColumns,
   inventoryRows,
-  keeperLabels,
   listingView,
-  type InventoryHeaders,
   type RecordLabels,
 } from "@/modules/listings/ui";
 import { storedView } from "@/modules/listings/ui/saved-view-api";
 
-import { feeHeaders } from "../src/app/(app)/inventory-fees";
 import { attributeHeaders } from "../src/app/(app)/inventory/attribute-headers";
 import { savedViewLabels } from "../src/app/(app)/saved-view-labels";
 import { ATTRIBUTE_WORDS } from "../src/app/(app)/unit-attribute-words";
-import { tallGridViewport } from "./virtual-viewport";
+import {
+  desktopBrowser,
+  TYPE,
+  FLOOR_FIELD,
+  DIRECTION_FIELD,
+  HEADERS,
+  DETAIL_WORDS,
+  type Case,
+  listingOf,
+  type GridProps,
+  gridOf,
+  cellOf,
+  hasMark,
+  valueText,
+  APARTMENT,
+  TOWNHOUSE,
+  VILLA,
+  LAND,
+  TYPE_WORD,
+  own,
+  flat,
+  shownIn,
+  keepingDoor,
+  editorOpen,
+  openCell,
+  choose,
+  lockOf,
+  undoLast,
+  pasteOn,
+  applyButton,
+} from "./support/bang-hang-du-cot";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {}, push: () => {} }),
@@ -59,126 +77,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 vi.setConfig({ testTimeout: 30_000 });
 
-beforeAll(() => {
-  tallGridViewport();
-  // A desktop: the grid draws its table and its cells open for editing; the phone query does not match.
-  window.matchMedia = ((query: string) => ({
-    matches: /min-width/.test(query),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    onchange: null,
-    dispatchEvent: () => false,
-  })) as unknown as typeof window.matchMedia;
-  globalThis.ResizeObserver ??= class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-  Element.prototype.getAnimations ??= () => [];
-  Element.prototype.scrollIntoView ??= () => {};
-});
+beforeAll(desktopBrowser);
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
-
-// ---- The real grid, with every column the inventory page gives it -----------------------------------------------------
-
-const KEEPER = "00000000-0000-4000-8000-0000000000b1";
-const TYPE = "Unit.propertySubType";
-const FLOOR_FIELD = "Unit.floor";
-const DIRECTION_FIELD = "Unit.directionFaces";
-
-const HEADERS: InventoryHeaders = {
-  "Listing.unitNumber": label("Unit"),
-  "Listing.buildingName": label("Building"),
-  "Listing.subdivisionName": label("Subdivision"),
-  [COMPLEX_FIELD]: label("Complex"),
-  "Listing.standardStatus": label("StandardStatus"),
-  "Listing.listPrice": label("ListPrice"),
-  "Unit.livingArea": label("LivingArea"),
-  "Unit.bedroomsTotal": label("BedroomsTotal"),
-  "Listing.lastConfirmedAt": label("LastConfirmedAt"),
-};
-const DETAIL_WORDS = {
-  furnished: label("Furnished"),
-  legalStatus: label("LegalStatus"),
-  financing: label("Financing"),
-  occupantType: label("OccupantType"),
-  furnishedValues: {
-    Furnished: label("FurnishedFull"),
-    Partially: label("FurnishedPartial"),
-    Unfurnished: label("FurnishedNone"),
-  },
-  occupantValues: {
-    Owner: label("OccupantOwner"),
-    Tenant: label("OccupantTenant"),
-    Vacant: label("OccupantVacant"),
-  },
-};
-const EDIT_LABELS = cellEditLabels((concept, transaction) => label(concept, { transaction }));
-
-/** One unit: what the listing holds itself, and what the shared catalog says (none: a unit the catalog lacks). */
-interface Case {
-  code: string;
-  own?: Partial<Listing>;
-  catalog?: CatalogAttributes;
-}
-const listingOf = ({ code, own }: Case): Listing => ({
-  id: `id-${code}`,
-  companyId: "c",
-  buildingName: "[MAU] A",
-  unitNumber: code,
-  standardStatus: "Active",
-  listPrice: 3_000_000_000,
-  version: 1,
-  listAgentKey: KEEPER,
-  listAgentFullName: "[Tên] P",
-  ...own,
-});
-
-type GridProps = Parameters<typeof InventoryGrid>[0];
-function gridOf(cases: readonly Case[], more: Partial<GridProps> = {}) {
-  const listings = cases.map(listingOf);
-  return (
-    <SessionRoles roles={["ListAgent"]}>
-      <InventoryGrid
-        title="Bảng hàng"
-        headers={HEADERS}
-        feeHeaders={feeHeaders()}
-        detailWords={DETAIL_WORDS}
-        keeperColumn={{
-          header: label("ListAgent"),
-          valueLabels: keeperLabels(listings, label("NoListAgent")),
-        }}
-        rows={inventoryRows({
-          listings,
-          listingUnits: cases.flatMap((c) =>
-            c.catalog ? [{ listingId: `id-${c.code}`, upi: `upi-${c.code}` }] : [],
-          ),
-          units: cases.flatMap((c) => (c.catalog ? [{ upi: `upi-${c.code}`, ...c.catalog }] : [])),
-        })}
-        listings={listings}
-        editLabels={EDIT_LABELS}
-        state="ready"
-        emptyWhy="x"
-        reloadLabel="Tải lại"
-        unitAttributes={{
-          words: ATTRIBUTE_WORDS,
-          headers: attributeHeaders({}),
-          catalog: Object.fromEntries(
-            cases.flatMap((c) => (c.catalog ? [[`id-${c.code}`, c.catalog]] : [])),
-          ),
-        }}
-        {...more}
-      />
-    </SessionRoles>
-  );
-}
 
 /** The columns drawn, in order: each one's field and its title. */
 function columnsDrawn(container: HTMLElement): { field: string; title: string }[] {
@@ -191,19 +95,6 @@ function columnsDrawn(container: HTMLElement): { field: string; title: string }[
   }
   // The row number is no column of the data.
   return [...seen].flatMap(([field, title]) => (title === "#" ? [] : [{ field, title }]));
-}
-const cellOf = (container: HTMLElement, code: string, field: string) =>
-  container.querySelector<HTMLElement>(`tr[data-row-id="id-${code}"] td[data-col-id="${field}"]`)!;
-const MARK = '[data-slot="attribute-differs"]';
-const hasMark = (el: Element) => el.querySelector(MARK) !== null;
-/** The value words alone: the mark, its kept room, the source and the reason of a lock are not the value. */
-function valueText(el: Element): string {
-  const copy = el.cloneNode(true) as Element;
-  for (const extra of copy.querySelectorAll(
-    `${MARK}, [data-slot="attribute-differs-room"], [data-slot="attribute-source"], [data-slot="cell-lock-reason"]`,
-  ))
-    extra.remove();
-  return copy.textContent?.trim() ?? "";
 }
 const codesShown = (container: HTMLElement) =>
   [...container.querySelectorAll("tbody tr[data-row-id]")].map((tr) =>
@@ -223,12 +114,6 @@ const viewProps = (view: SavedView): Partial<GridProps> => ({
   openView: view,
   viewLabels: savedViewLabels(),
 });
-
-const APARTMENT = "Condominium";
-const TOWNHOUSE = "Townhouse";
-const VILLA = "Single Family Residence";
-const LAND = "Unimproved Land";
-const TYPE_WORD = ATTRIBUTE_WORDS.subTypes;
 
 // ---- E1: the three columns stand where the owner chose, under the company's own words ----------------------------------
 
@@ -396,15 +281,6 @@ function recordSays(c: Case, field: string): { text: string; mark: boolean } {
 
 type Source = "Typed" | "File" | "Catalog" | "Supplemented" | "none";
 type Cell = (Case & { text: string; mark: boolean }) | { cannot: string };
-const own = (field: UnitAttributeField, value: string, source: string): Partial<Listing> => ({
-  [field]: value,
-  [`${field}Source`]: source,
-});
-const flat = (rest: CatalogAttributes = {}): CatalogAttributes => ({
-  propertySubType: APARTMENT,
-  ...rest,
-});
-
 /** Three columns × five sources, written down before the grid was: what each cell shows, or why there is none. */
 const MATRIX: Record<string, Record<Source, Cell>> = {
   [TYPE]: {
@@ -485,10 +361,6 @@ const KINDS: readonly { code: string; type: string | null; name: string; floor: 
   { code: "k4", type: LAND, name: TYPE_WORD[LAND], floor: false },
   { code: "k5", type: null, name: "Chưa rõ loại", floor: false },
 ];
-const shownIn = (container: HTMLElement, code: string, field: string) => {
-  const text = valueText(cellOf(container, code, field));
-  return text === EMPTY ? "" : text;
-};
 
 describe("the values of the cells (E2)", () => {
   it("gia-tri-o: every source shows the value the record shows, marked when it differs from the catalog", () => {
@@ -602,6 +474,27 @@ async function pickValue(container: HTMLElement, field: string, words: readonly 
   }
 }
 const address = () => new URLSearchParams(window.location.search).getAll("filter");
+/** The words of the open filter list, without their counts. */
+const optionWords = () =>
+  [...document.querySelectorAll('[role="button"][aria-pressed]')].map((el) =>
+    (el.textContent ?? "").replace(/\d+$/, "").trim(),
+  );
+/** What the grid hands Excel when one cell is copied. */
+async function copyOf(container: HTMLElement, code: string, field: string): Promise<string> {
+  const cell = cellOf(container, code, field);
+  await act(async () => {
+    fireEvent.mouseDown(cell);
+    fireEvent.mouseUp(cell);
+    fireEvent.click(cell);
+  });
+  const kept: Record<string, string> = {};
+  const event = new Event("copy", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: { setData: (type: string, text: string) => void (kept[type] = text) },
+  });
+  await act(async () => void cell.dispatchEvent(event));
+  return kept["text/plain"] ?? "";
+}
 
 describe("a filter kept by its code (E3)", () => {
   it("doi-chu-giu-loc: a renamed type opens the same units, and every word on the screen is the new one", async () => {
@@ -624,6 +517,41 @@ describe("a filter kept by its code (E3)", () => {
     expect(stripText(reopened.container)).toContain("Nhà vườn");
     for (const code of VILLAS) expect(shownIn(reopened.container, code, TYPE)).toBe("Nhà vườn");
     cleanup();
+    window.history.replaceState(null, "", "/inventory");
+
+    // Every other place that writes the type's word: the filter's list, the groups, what a copy carries. Its broken twin
+    // is the same place on a grid whose words did not change.
+    const places = async (props: Partial<GridProps>, words: typeof ATTRIBUTE_WORDS) => {
+      const { container } = render(gridOf(FIVE, props));
+      const copied = await copyOf(container, "biet-thu-1", TYPE);
+      await pickValue(container, TYPE, []);
+      const list = optionWords();
+      cleanup();
+      const column = inventoryColumns(HEADERS, [], undefined, undefined, {
+        ...attributeHeaders({}),
+        subTypes: words.subTypes,
+      }).find((c) => c.field === TYPE)!;
+      const rows = FIVE.map(
+        (c) => ({ id: c.code, [TYPE]: c.code.startsWith("biet-thu") ? VILLA : null }) as GridRow,
+      );
+      const groups = groupRows(rows, column).map((g) => g.label);
+      const read: [string, readonly string[]][] = [
+        ["danh sách lọc", list],
+        ["nhóm", groups],
+        ["bản chép", [copied]],
+      ];
+      return read.flatMap(([place, got]) =>
+        got.includes("Nhà vườn") && !got.includes(TYPE_WORD[VILLA])
+          ? []
+          : [`doi-chu-giu-loc: ${place} đọc ${got.filter(Boolean).join(", ")}`],
+      );
+    };
+    expect(await places(renamed, RENAMED)).toEqual([]);
+    expect(await places({}, ATTRIBUTE_WORDS)).toEqual([
+      `doi-chu-giu-loc: danh sách lọc đọc ${[APARTMENT, TOWNHOUSE, VILLA].map((t) => TYPE_WORD[t]).join(", ")}`,
+      `doi-chu-giu-loc: nhóm đọc ${TYPE_WORD[VILLA]}`,
+      `doi-chu-giu-loc: bản chép đọc ${TYPE_WORD[VILLA]}`,
+    ]);
     window.history.replaceState(null, "", "/inventory");
 
     // The same through a saved view: the view holds the code.
@@ -653,54 +581,6 @@ describe("a filter kept by its code (E3)", () => {
 });
 
 // ---- E5, E6: editing on the cell, and the floor by the property type. The database cases stand in tests/e2e-db ---------
-
-/** A door that keeps what it is sent as the real one does; `answers` first, then every rule-abiding change is saved. */
-function keepingDoor(cases: readonly Case[], answers: ("fault" | "offline")[] = []) {
-  const kept = new Map(cases.map((c) => [`id-${c.code}`, listingOf(c)]));
-  const sent: ListingChange[] = [];
-  const door: ListingSaveDoor = {
-    save: async ({ id, change, at }) => {
-      sent.push(change);
-      const failed = answers.shift();
-      if (failed) return { kind: failed };
-      const next = applyChange(kept.get(id)!, change, at);
-      if (!next.ok) return { kind: "invalid", why: next.why };
-      kept.set(id, next.listing);
-      return { kind: "saved", listing: next.listing };
-    },
-  };
-  return { door, sent, kept };
-}
-
-const editorOpen = () => document.querySelector('[data-slot="cell-editor"]') !== null;
-async function openCell(container: HTMLElement, code: string, field: string) {
-  const cell = cellOf(container, code, field);
-  await act(async () => {
-    fireEvent.mouseDown(cell);
-    fireEvent.mouseUp(cell);
-    fireEvent.click(cell);
-  });
-  await act(async () => void fireEvent.keyDown(cell, { key: "Enter" }));
-}
-async function choose(container: HTMLElement, code: string, field: string, word: string) {
-  await openCell(container, code, field);
-  const option = [
-    ...document.querySelectorAll<HTMLElement>('[data-slot="cell-editor"] [role="option"]'),
-  ].find((o) => o.textContent?.trim() === word);
-  if (!option) throw new Error(`ô ${field} không có lựa chọn ${word}`);
-  await act(async () => void fireEvent.click(option));
-}
-const lockOf = (container: HTMLElement, code: string, field: string) =>
-  cellOf(container, code, field)
-    .querySelector('[data-slot="cell-lock-reason"]')
-    ?.textContent?.replace(`${GRID_COPY.lockedPrefix}: `, "") ?? null;
-/** Presses «Hoàn tác» of the last notice. */
-async function undoLast() {
-  const options = vi.mocked(toast).mock.lastCall?.[1] as
-    { action?: { onClick: () => void } } | undefined;
-  if (!options?.action) throw new Error("không có Hoàn tác");
-  await act(async () => options.action!.onClick());
-}
 
 describe("editing on the cell (E5, E6)", () => {
   const A: Case = {
@@ -971,27 +851,8 @@ describe("editing on the cell (E5, E6)", () => {
 
 // ---- E7: applying a pasted block on the grid; what each cell reads is held in the test beside this one ----------------
 
-/** Pastes text on a cell, as Excel hands it over; the grid opens its preview. */
-async function pasteOn(container: HTMLElement, code: string, field: string, text: string) {
-  const cell = cellOf(container, code, field);
-  await act(async () => {
-    fireEvent.mouseDown(cell);
-    fireEvent.mouseUp(cell);
-    fireEvent.click(cell);
-  });
-  const event = new Event("paste", { bubbles: true, cancelable: true });
-  Object.defineProperty(event, "clipboardData", {
-    value: { getData: (type: string) => (type === "text/plain" ? text : "") },
-  });
-  await act(async () => void cell.dispatchEvent(event));
-}
 const tickOf = (field: string) =>
   document.querySelector<HTMLElement>(`[data-paste-line="id-N|${field}"] [data-slot="checkbox"]`)!;
-const applyButton = () =>
-  screen
-    .getAllByRole("button")
-    .find((b) => /^Áp \d+ ô$/.test(b.textContent?.trim() ?? "")) as HTMLButtonElement;
-
 describe("applying a pasted block (E7)", () => {
   const N: Case = {
     code: "N",
@@ -1197,10 +1058,6 @@ describe("filtering and sorting (E4)", () => {
       { code: "dong", catalog: { directionFaces: "Đông", propertySubType: TOWNHOUSE } },
       { code: "dong-bac", catalog: flat({ directionFaces: "Đông Bắc" }) },
     ];
-    const optionWords = () =>
-      [...document.querySelectorAll('[role="button"][aria-pressed]')].map((el) =>
-        (el.textContent ?? "").replace(/\d+$/, "").trim(),
-      );
     const grid = render(gridOf(cases));
     await pickValue(grid.container, DIRECTION_FIELD, []);
     expect(optionWords()).toEqual(["Đông", "Đông Bắc", "Đông Nam", "Tây Bắc"]);
@@ -1221,14 +1078,14 @@ describe("filtering and sorting (E4)", () => {
       cleanup();
     }
 
-    // Broken twin: the direction read as words, where «Đông» also takes the two others.
+    // Broken twin: the direction read as words, where «Đông» also takes every value that starts with it.
     const { filterBy: _asWords, ...plain } = DIRECTION;
-    expect(picked(plain, "Đông")).not.toEqual(["h2", "h5"]);
+    expect(picked(plain, "Đông")).toEqual(["h1", "h2", "h4", "h5", "h6"]);
   });
 
-  it("sap-tang: floors sort as numbers with their letter, empty cells last both ways", () => {
-    const sorted = (direction: "asc" | "desc") =>
-      floorsOf(sortRows(floorRows, [FLOOR], { field: "Unit.floor", direction }));
+  it("sap-tang: floors sort as numbers with their letter, empty cells last both ways", async () => {
+    const sorted = (direction: "asc" | "desc", by = sortRows) =>
+      floorsOf(by(floorRows, [FLOOR], { field: "Unit.floor", direction }));
     const up = ["2", "8", "8A", "9", "10", "12A", "15A", "20", "21"];
     expect(sorted("asc")).toEqual([...up, null]);
     expect(sorted("desc")).toEqual([...up.toReversed(), null]);
@@ -1249,7 +1106,17 @@ describe("filtering and sorting (E4)", () => {
       ]);
       cleanup();
     }
-    // Broken twin: plain text order puts 10 before 2.
-    expect(up.toSorted()).not.toEqual(up);
+    // Broken twin: the same sort, its comparison without numbers, puts 10 before 2.
+    const { Collator } = Intl;
+    vi.resetModules();
+    vi.spyOn(Intl, "Collator").mockImplementation(function (locale, options) {
+      return new Collator(locale, { ...options, numeric: false });
+    } as typeof Intl.Collator);
+    const broken = await import("@/components/candidate/grid-view");
+    vi.restoreAllMocks();
+    expect(sorted("asc", broken.sortRows)).toEqual([
+      ...["10", "12A", "15A", "2", "20", "21", "8", "8A", "9"],
+      null,
+    ]);
   });
 });

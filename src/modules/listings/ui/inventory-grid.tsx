@@ -456,7 +456,7 @@ export function InventoryGrid({
       )
     : undefined;
   // The record edits the open listing's details through the same door (row 3g); a save re-renders the record.
-  const { writeListing, savedListing, refusalOf, revertAttribute } = edit;
+  const { writeListing, savedListing, shownListing, refusalOf, revertAttribute } = edit;
   // Row 3h: the mark on a cell whose own value differs from the catalog's, with «Lấy lại» for a person who may edit.
   const listingOf = useMemo(() => new Map((listings ?? []).map((l) => [l.id, l])), [listings]);
   /** What a differing attribute cell's mark says (row 3h), or null when the row's value does not differ. */
@@ -464,7 +464,8 @@ export function InventoryGrid({
     (row: GridRow, field: FieldKey) => {
       const attribute = attributeOfColumn(field);
       if (!attribute || !unitAttributes) return null;
-      const l = savedListing(row.id) ?? listingOf.get(row.id);
+      // As the row shows it, its edits on their way included, so the mark and the value never disagree (row 3i).
+      const l = shownListing(row.id) ?? listingOf.get(row.id);
       if (!l) return null;
       const all = effectiveAttributes(l, unitAttributes.catalog[row.id]);
       // A unit that has no floor shows none, so there is nothing to compare (row 3i).
@@ -476,8 +477,8 @@ export function InventoryGrid({
         sourceWord: unitAttributes.words.sources[e.source],
       };
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick moves on with every saved write, so the marks read the listing as last saved
-    [unitAttributes, savedListing, listingOf, detailsTick],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick moves on with every saved write, so the marks are drawn again when a save changes no value the row shows
+    [unitAttributes, shownListing, listingOf, detailsTick],
   );
   const cellMark = useCallback(
     (row: GridRow, field: FieldKey) => {

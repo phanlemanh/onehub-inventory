@@ -30,12 +30,7 @@ import {
   type SaveRequest,
 } from "../save-door";
 
-import { detailUndoable, priceUndoable } from "../edit-rules";
-import {
-  effectiveAttributes,
-  type CatalogAttributes,
-  type OwnAttributes,
-} from "../unit-attributes";
+import { effectiveAttributes, type CatalogAttributes } from "../unit-attributes";
 
 import { CELL_EDIT_COPY as COPY, type CellEditLabels } from "./cell-edit-copy";
 import {
@@ -49,13 +44,8 @@ import { FEE_INCLUSION_FIELD, NET_TO_SELLER_FIELD, type InventoryField } from ".
 import { planPaste, type PastePlan } from "./listing-paste";
 import { pasteWords } from "./listing-paste-copy";
 import { word } from "./cell-edit-copy";
-import {
-  attributeCells,
-  attributeChange,
-  attributeUndo,
-  cellsAfter,
-  floorFits,
-} from "./attribute-cells";
+import { attributeCells, attributeChange } from "./attribute-cells";
+import { stillStands, undoOf, withWaiting, type WaitingEdit } from "./row-edits";
 import { UNIT_ATTRIBUTE_COPY, attributeText, type UnitAttributeWords } from "./unit-attribute-copy";
 import {
   ListingCellEdit,
@@ -109,7 +99,7 @@ const feeWord = (
 ) =>
   !labels || !value ? null : word(labels, value === "Included" ? "FeeIncluded" : "FeeExcluded", tx);
 
-/** What a listing as the server keeps it shows in the row's edited cells (row 10: a conflict shows the latest). */
+/** What a listing shows in the price, status, confirmed time and fee cells. */
 const cellsOf = (
   l: Listing,
   labels: CellEditLabels | undefined,
@@ -118,7 +108,7 @@ const cellsOf = (
   [PRICE]: l.listPrice ?? null,
   [STATUS]: l.standardStatus,
   [CONFIRMED]: l.lastConfirmedAt ?? null,
-  [FEE]: feeWord(labels, l.feeInclusion, tx),
+  ...(labels ? { [FEE]: feeWord(labels, l.feeInclusion, tx) } : {}),
 });
 
 /** The unit attribute cells of the grid (row 3h): which are edited, their words, and each row's catalog values. */
@@ -127,9 +117,6 @@ export interface AttributeCellEdit {
   words: UnitAttributeWords;
   catalogOf: (id: string) => CatalogAttributes | undefined;
 }
-
-/** Attribute values an edit brings, before the listing holds them. */
-type AttributeChanges = Parameters<typeof cellsAfter>[2];
 
 /**
  * The cell edit of the inventory grid over `rows`. `listings` are the listings the rows show (the sample door holds
@@ -195,6 +182,8 @@ export function useListingCellEdit({
   ) => Promise<WriteOutcome>;
   /** The listing as the door last saved it, when it did (row 3g: the record shows it). */
   savedListing: (id: string) => Listing | undefined;
+  /** The listing as its row shows it, the edits on their way included; undefined while the grid has not touched it. */
+  shownListing: (id: string) => Listing | undefined;
   /** Why the door refused the last write of a listing as breaking a rule; null after any other answer (VP10-4). */
   refusalOf: (id: string) => Invalid | null;
   /** Whether the last write of a listing saved and matched its unit to the catalog (row DT-5). */
@@ -263,17 +252,40 @@ export function useListingCellEdit({
     },
     [saved, read, versionOf],
   );
-  /** The listing as the door last saved it, else as the page read it: its own attribute values (row 3h). */
-  const currentOf = useCallback(
-    (id: string): OwnAttributes => savedListing(id) ?? read.get(id) ?? {},
-    [savedListing, read],
+  // What the page read last, for the writes: an edit made before the page is read again is answered after it.
+  const readNow = useRef(read);
+  useEffect(() => {
+    readNow.current = read;
+  }, [read]);
+  /** What the listing holds: as the door last saved it, unless the page has read it newer since. */
+  const heldOf = useCallback(
+    (id: string): Listing | undefined => {
+      const kept = saved.get(id);
+      const page = readNow.current.get(id);
+      return kept && kept.version >= (page?.version ?? 0) ? kept : page;
+    },
+    [saved],
   );
-  /** What the attribute cells of a listing show (row 3h). */
-  const attributeCellsOf = useCallback(
-    (l: Listing): Partial<GridRow> =>
-      attributes ? attributeCells(l, attributes.catalogOf(l.id)) : {},
-    [attributes],
+  /** What every edited cell of a listing shows. */
+  const cellsFor = useCallback(
+    (l: Listing, tx?: GridRow["transaction"]) =>
+      ({
+        ...cellsOf(l, labels, tx),
+        ...(detailWords ? detailCells(l, detailWords) : {}),
+        ...(attributes ? attributeCells(l, attributes.catalogOf(l.id)) : {}),
+        ...Object.fromEntries(
+          customKeys
+            .filter((k) => k.startsWith("custom."))
+            .map((k) => [
+              k,
+              (l.customFields as Record<string, unknown> | undefined)?.[k.slice(7)] ?? null,
+            ]),
+        ),
+      }) as Partial<GridRow>,
+    [labels, detailWords, attributes, customKeys],
   );
+  /** The edits of each listing not answered yet, oldest first (row 3i). */
+  const waiting = useRef(new Map<string, WaitingEdit[]>());
   /** The door's last answer: the record's dialog tells «the server would not take it» from «not allowed» (row 3g). */
   const lastKind = useRef<string>("");
   /** The rule each listing's last write broke, by listing (VP10-4: the record's edit names the part it was in). */
@@ -295,16 +307,40 @@ export function useListingCellEdit({
   const [data, setData] = useState<readonly GridRow[]>(() =>
     rows.map((row) => ({ ...row, locked: lock(row) })),
   );
+  /** The listing as its row shows it, when the grid has touched it: what it holds with its waiting edits over it. */
+  const shownOf = useCallback(
+    (id: string): Listing | undefined => {
+      const edits = waiting.current.get(id) ?? [];
+      const held = heldOf(id);
+      return held && (edits.length > 0 || saved.get(id) === held)
+        ? withWaiting(held, edits)
+        : undefined;
+    },
+    [heldOf, saved],
+  );
+  const drawn = useCallback(
+    (row: GridRow, shown: Listing | undefined): GridRow => {
+      const next = shown ? ({ ...row, ...cellsFor(shown, row.transaction) } as GridRow) : row;
+      return { ...next, locked: lock(next) };
+    },
+    [cellsFor, lock],
+  );
+  // The latest way to draw a row, for the same answers: the page read again may bring another catalog value too.
+  const drawnNow = useRef(drawn);
+  useEffect(() => {
+    drawnNow.current = drawn;
+  }, [drawn]);
   // The page reads the rows again after a change the server works out (the net to seller of a fee change, row 10): the
   // new rows and versions replace the ones held here. Only for rows the server hands in (stable between renders).
   const seen = useRef({ rows, listings });
   useEffect(() => {
     if (!onServerWork || (seen.current.rows === rows && seen.current.listings === listings)) return;
     seen.current = { rows, listings };
-    setData(rows.map((row) => ({ ...row, locked: lock(row) })));
+    // An edit still on its way stays over what the page read (row 3i).
+    setData(rows.map((row) => drawn(row, shownOf(row.id))));
     for (const l of listings ?? [])
       versions.set(l.id, Math.max(versions.get(l.id) ?? 0, l.version));
-  }, [onServerWork, rows, listings, versions, lock]);
+  }, [onServerWork, rows, listings, versions, drawn, shownOf]);
   const [ask, setAsk] = useState<StatusAsk | null>(null);
   const wide = useSyncExternalStore(
     subscribeWide,
@@ -312,17 +348,18 @@ export function useListingCellEdit({
     () => false,
   );
 
-  const patch = useCallback(
-    (id: string, fields: Partial<GridRow>) => {
-      setData((all) =>
-        all.map((row) => {
-          if (row.id !== id) return row;
-          const next = { ...row, ...fields } as GridRow;
-          return { ...next, locked: lock(next) };
-        }),
-      );
+  /**
+   * Draws a row again: the one way a cell of the grid changes, whoever changed it (row 3i, AC-10). Every edit is drawn when
+   * it is made and when its answer comes, from what the listing holds then and the edits still waiting.
+   */
+  const draw = useCallback(
+    (id: string) => {
+      const held = heldOf(id);
+      const shown = held && withWaiting(held, waiting.current.get(id) ?? []);
+      const paint = drawnNow.current;
+      setData((all) => all.map((row) => (row.id === id ? paint(row, shown) : row)));
     },
-    [lock],
+    [heldOf],
   );
 
   /** One write through the door; the row's version moves on when it saves. */
@@ -355,70 +392,50 @@ export function useListingCellEdit({
       }
       if (outcome.kind === "conflict" && outcome.current) {
         // Someone changed the listing since: the row shows it as the server keeps it now, never the edit over it.
-        const current = outcome.current;
-        versions.set(id, current.version);
-        saved.set(id, current);
-        setData((all) =>
-          all.map((row) => {
-            if (row.id !== id) return row;
-            const next = {
-              ...row,
-              ...cellsOf(current, labels, row.transaction),
-              ...(detailWords ? detailCells(current, detailWords) : {}),
-              ...attributeCellsOf(current),
-              // The company's own values as the server keeps them now (row 3g, finding of round 1).
-              ...Object.fromEntries(
-                customKeys
-                  .filter((k) => k.startsWith("custom."))
-                  .map((k) => [
-                    k,
-                    (current.customFields as Record<string, unknown> | undefined)?.[k.slice(7)] ??
-                      null,
-                  ]),
-              ),
-            } as GridRow;
-            return { ...next, locked: lock(next) };
-          }),
-        );
+        versions.set(id, outcome.current.version);
+        saved.set(id, outcome.current);
         return "conflict";
       }
       // The cell never sends a change the rules refuse; if one slips through, the door refused it (row 4).
       return outcome.kind === "invalid" ? "refused" : outcome.kind;
     },
-    [
-      door,
-      versions,
-      versionOf,
-      labels,
-      saved,
-      lock,
-      onSaved,
-      onServerWork,
-      detailWords,
-      customKeys,
-      attributeCellsOf,
-    ],
+    [door, versions, versionOf, saved, onSaved, onServerWork],
   );
+  /** An edit waits no more: the server answered it, or it is not sent. */
+  const answered = useCallback((id: string, edit: WaitingEdit) => {
+    const left = (waiting.current.get(id) ?? []).filter((e) => e !== edit);
+    if (left.length > 0) waiting.current.set(id, left);
+    else waiting.current.delete(id);
+  }, []);
   /** The last write of each listing still on its way. */
   const onWay = useRef(new Map<string, Promise<WriteOutcome>>());
   /**
    * The writes of one listing go one after the other (row 3i): an edit made before the one ahead is saved takes the
    * version that one leaves, instead of meeting it as someone else's change. One made before a real conflict was seen
-   * is not sent: the row has just been drawn again as the server keeps it. `ready` runs when the write's turn comes and
-   * may stop it with an outcome.
+   * is not sent: the row shows the listing as the server keeps it. `ready` runs when the write's turn comes and may stop
+   * it with an outcome; `edit` is the waiting edit this write carries, which waits no more once it is answered.
    */
   const write = useCallback(
     (
       id: string,
       change: ListingChange,
       at: string,
-      via?: "record-ready",
-      ready?: () => WriteOutcome | undefined,
+      {
+        via,
+        ready,
+        edit,
+      }: { via?: "record-ready"; ready?: () => WriteOutcome | undefined; edit?: WaitingEdit } = {},
     ): Promise<WriteOutcome> => {
       const ahead = onWay.current.get(id);
       const turn = async (): Promise<WriteOutcome> => {
-        if (ahead && (await ahead.catch(() => "fault" as const)) === "conflict") return "conflict";
-        return ready?.() ?? (await send(id, change, at, via));
+        try {
+          if (ahead && (await ahead.catch(() => "fault" as const)) === "conflict")
+            return "conflict";
+          return ready?.() ?? (await send(id, change, at, via));
+        } finally {
+          if (edit) answered(id, edit);
+          draw(id);
+        }
       };
       const mine = turn();
       onWay.current.set(id, mine);
@@ -428,7 +445,38 @@ export function useListingCellEdit({
       mine.then(leave, leave);
       return mine;
     },
-    [send],
+    [send, answered, draw],
+  );
+  /**
+   * One edit of a listing from the moment it is made: its row shows it at once, `write` sends it in its turn, and `held` and
+   * `back` say what the listing held when that turn came and the change that puts it back.
+   */
+  const begin = useCallback(
+    (id: string, change: ListingChange, at: string) => {
+      const edit: WaitingEdit = { change, at };
+      waiting.current.set(id, [...(waiting.current.get(id) ?? []), edit]);
+      draw(id);
+      let held = heldOf(id);
+      const ready = (): WriteOutcome | undefined => {
+        held = heldOf(id);
+        return held && !stillStands(held, attributes?.catalogOf(id), change) ? "fault" : undefined;
+      };
+      return {
+        held: () => held,
+        back: () => held && undoOf(held, change),
+        write: () => write(id, change, at, { ready, edit }),
+        /** Takes the edit off the row unsent. */
+        drop: () => {
+          answered(id, edit);
+          draw(id);
+        },
+      };
+    },
+    [attributes, heldOf, answered, draw, write],
+  );
+  const undoWrite = useCallback(
+    (id: string, back: ListingChange) => write(id, back, new Date().toISOString()),
+    [write],
   );
 
   const save = useCallback(
@@ -443,55 +491,38 @@ export function useListingCellEdit({
             : statusLabel(value as ListingStandardStatus, tx);
       const what = (field: EditedField, value: unknown) =>
         `${field === FEE ? (labels ? word(labels, "FeeInclusion", tx) : "") : headers[field]} ${headers["Listing.unitNumber"].toLocaleLowerCase("vi")} ${unit}: ${shown(field, value)}`;
-      // Only the edited cell and the confirmed time: undoing it never puts another cell back (row 10, AC-6).
-      const before: Partial<GridRow> = {
-        [edit.field]: row[edit.field],
-        [CONFIRMED]: row[CONFIRMED],
+      const one = begin(row.id, toChange(edit), new Date().toISOString());
+      const was = () => {
+        const held = one.held();
+        if (!held) return null;
+        return edit.field === FEE ? held.feeInclusion : cellsFor(held, tx)[edit.field];
       };
-      const at = new Date().toISOString();
-      const change = toChange(edit);
-      const wasFee = listings?.find((l) => l.id === row.id)?.feeInclusion;
-      const undoable =
-        edit.field === PRICE
-          ? priceUndoable(row[PRICE] as number | null)
-          : edit.field === FEE
-            ? wasFee !== undefined
-            : edit.undoable;
-      const back: ListingChange =
-        edit.field === PRICE
-          ? { field: "listPrice", listPrice: row[PRICE] as number }
-          : edit.field === FEE
-            ? { field: "feeInclusion", feeInclusion: wasFee ?? "Included" }
-            : { field: "standardStatus", standardStatus: row[STATUS] as ListingStandardStatus };
-      const shownNow =
-        edit.field === FEE ? feeWord(labels, edit.value, row.transaction) : edit.value;
-      // The cell shows the new value at once; a save that does not go through puts the old one back.
-      patch(row.id, { [edit.field]: shownNow, [CONFIRMED]: at });
       const outcome = await runDoorChange({
-        done: COPY.done(what(edit.field, edit.value), undoable),
-        undone: COPY.undone(
-          edit.field === FEE ? what(FEE, wasFee) : what(edit.field, before[edit.field]),
-        ),
-        write: () => write(row.id, change, at),
-        undo: undoable
-          ? async () => {
-              const result = await write(row.id, back, new Date().toISOString());
-              if (result === "saved") {
-                patch(row.id, before);
-                if (edit.field === FEE) onServerWork?.();
+        // Read once the write is answered: what the listing held then is what «Hoàn tác» goes back to.
+        get done() {
+          return COPY.done(what(edit.field, edit.value), one.back() !== undefined);
+        },
+        get undone() {
+          return COPY.undone(what(edit.field, was()));
+        },
+        write: one.write,
+        get undo() {
+          const back = one.back();
+          return back
+            ? async () => {
+                const result = await undoWrite(row.id, back);
+                if (result === "saved" && edit.field === FEE) onServerWork?.();
+                return result;
               }
-              return result;
-            }
-          : undefined,
+            : undefined;
+        },
         failed: (why) => COPY.saveFailed(what(edit.field, edit.value).toLocaleLowerCase("vi"), why),
         undoFailed: (why) => COPY.undoFailed(labels!, unit, shown(edit.field, edit.value), why),
       });
       if (outcome === "saved" && edit.field === FEE) onServerWork?.();
-      // A conflict already shows the listing as the server keeps it.
-      if (outcome !== "saved" && outcome !== "conflict") patch(row.id, before);
       return outcome;
     },
-    [headers, labels, listings, patch, write, onServerWork],
+    [headers, labels, begin, cellsFor, undoWrite, onServerWork],
   );
 
   /** One value of a company's own field (row 3g): the cell shows it at once, the door saves it, «Hoàn tác» puts it back. */
@@ -510,37 +541,30 @@ export function useListingCellEdit({
             : COPY.customShown(field.kind, v);
       const what = (v: unknown) =>
         `${field.header} ${headers["Listing.unitNumber"].toLocaleLowerCase("vi")} ${unit}: ${shown(v)}`;
-      const key = edit.field as FieldKey;
-      const was = (row[key] ?? null) as CustomEdit["value"];
-      const before: Partial<GridRow> = {
-        [key]: row[key],
-        [CONFIRMED]: row[CONFIRMED],
+      const one = begin(row.id, changeFor(field, edit.value), new Date().toISOString());
+      const was = () => {
+        const held = one.held();
+        return held ? cellsFor(held)[edit.field as FieldKey] : null;
       };
-      const at = new Date().toISOString();
-      // Words longer than the limit, kept from an imported sheet, cannot be written back: no undo then.
-      const undoable = !isDetailColumn(key) || detailUndoable(was);
-      patch(row.id, { [key]: edit.value, [CONFIRMED]: at });
-      const outcome = await runDoorChange({
-        done: COPY.done(what(edit.value), undoable),
-        undone: COPY.undone(what(was)),
-        write: () => write(row.id, changeFor(field, edit.value), at),
-        undo: undoable
-          ? async () => {
-              const result = await write(row.id, changeFor(field, was), new Date().toISOString());
-              if (result === "saved") patch(row.id, before);
-              return result;
-            }
-          : undefined,
+      await runDoorChange({
+        get done() {
+          return COPY.done(what(edit.value), one.back() !== undefined);
+        },
+        get undone() {
+          return COPY.undone(what(was()));
+        },
+        write: one.write,
+        get undo() {
+          const back = one.back();
+          return back ? () => undoWrite(row.id, back) : undefined;
+        },
         failed: (why) => COPY.saveFailed(what(edit.value).toLocaleLowerCase("vi"), why),
         undoFailed: (why) => COPY.undoFailed(labels, unit, shown(edit.value), why),
       });
-      if (outcome !== "saved" && outcome !== "conflict") patch(row.id, before);
     },
-    [customs, labels, headers, patch, write, changeFor],
+    [customs, labels, headers, begin, cellsFor, undoWrite, changeFor],
   );
 
-  /** The attribute edits of each row not answered yet, oldest first (row 3i). */
-  const comingOf = useRef(new Map<string, AttributeChanges[]>());
   /**
    * One unit attribute of a listing (row 3h): the cell shows it at once, the door saves it as typed by the company;
    * null takes the catalog's value again. «Hoàn tác» writes back the own value and source the listing held before.
@@ -559,65 +583,32 @@ export function useListingCellEdit({
           ? UNIT_ATTRIBUTE_COPY.backToCatalog(words, attributeText(words, attribute, catalogValue))
           : text(edit.value);
       const what = UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, now);
-      const change = attributeChange(attribute, edit.value);
-      // The cells the edit moves, from what the listing holds: a new type takes the floor with it, both ways (row 3i).
-      const moved: readonly FieldKey[] = attribute === "propertySubType" ? [key, FLOOR] : [key];
-      // The edits of this row still on their way count as made: a floor typed right after a new type stands on it.
-      const mine = { [attribute]: edit.value } as AttributeChanges;
-      const coming = comingOf.current;
-      const cellsNow = (): Partial<GridRow> => {
-        const changes = Object.assign({}, ...(coming.get(row.id) ?? [])) as AttributeChanges;
-        const cells = cellsAfter(currentOf(row.id), attributes.catalogOf(row.id), changes);
-        return Object.fromEntries(moved.map((k) => [k, cells[k]])) as Partial<GridRow>;
-      };
-      const arrived = () => {
-        const left = (coming.get(row.id) ?? []).filter((c) => c !== mine);
-        if (left.length > 0) coming.set(row.id, left);
-        else coming.delete(row.id);
-      };
-      const putBack = () => patch(row.id, { ...cellsNow(), [CONFIRMED]: row[CONFIRMED] });
-      // What undo writes back: what the listing holds when this write's turn comes, after the edits ahead of it.
-      let back = attributeUndo(currentOf(row.id), [attribute]);
-      const ready = (): WriteOutcome | undefined => {
-        const held = currentOf(row.id);
-        back = attributeUndo(held, [attribute]);
-        const type = effectiveAttributes(held, attributes.catalogOf(row.id)).propertySubType.value;
-        // The type this floor was typed for did not go through: the floor fails with it.
-        return attribute === "floor" && edit.value !== null && !floorFits(type as string | null)
-          ? "fault"
-          : undefined;
-      };
-      const at = new Date().toISOString();
-      coming.set(row.id, [...(coming.get(row.id) ?? []), mine]);
-      patch(row.id, { ...cellsNow(), [CONFIRMED]: at });
-      const outcome = await runDoorChange({
+      const one = begin(row.id, attributeChange(attribute, edit.value), new Date().toISOString());
+      await runDoorChange({
         done: COPY.done(what, true),
-        undone: COPY.undone(UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, text(row[key]))),
-        write: async () => {
-          const result = await write(row.id, change, at, undefined, ready);
-          arrived();
-          return result;
+        get undone() {
+          const was = cellsFor(one.held()!)[key];
+          return COPY.undone(UNIT_ATTRIBUTE_COPY.what(words, attribute, unit, text(was)));
         },
-        undo: async () => {
-          const result = await write(row.id, back, new Date().toISOString());
-          if (result === "saved") putBack();
-          return result;
+        write: one.write,
+        get undo() {
+          const back = one.back();
+          return back ? () => undoWrite(row.id, back) : undefined;
         },
         failed: (why) => COPY.saveFailed(what.toLocaleLowerCase("vi"), why),
         undoFailed: (why) => COPY.undoFailed(labels, unit, now, why),
       });
-      if (outcome !== "saved" && outcome !== "conflict") putBack();
     },
-    [attrFields, attributes, labels, currentOf, patch, write],
+    [attrFields, attributes, labels, begin, cellsFor, undoWrite],
   );
   /** What an attribute cell's editor says of the catalog for this row (row 3h). */
   const noteOf = useCallback(
     (row: GridRow, field: CustomCellField): AttributeCellNote | undefined => {
       if (!field.attribute || !attributes) return undefined;
       const words = attributes.words;
-      const e = effectiveAttributes(currentOf(row.id), attributes.catalogOf(row.id))[
-        field.attribute
-      ];
+      // With the edits on their way (row 3i): what the cell shows decides what a choice of the catalog's value undoes.
+      const held = shownOf(row.id) ?? read.get(row.id) ?? {};
+      const e = effectiveAttributes(held, attributes.catalogOf(row.id))[field.attribute];
       const hasOwn = e.source === "Typed" || e.source === "File";
       return {
         hasOwn,
@@ -633,7 +624,7 @@ export function useListingCellEdit({
         noneText: words.sources.Catalog,
       };
     },
-    [attributes, currentOf],
+    [attributes, shownOf, read],
   );
   const dataRef = useRef(data);
   // The latest save, for a command that keeps one identity: the grid's marks call it, and a new function on every render
@@ -679,91 +670,34 @@ export function useListingCellEdit({
       const picked = [...plan.writes].flatMap(([id, w]) =>
         ticked.has(id) && (w.needs === undefined || ticked.has(w.needs)) ? [{ id, ...w }] : [],
       );
-      // The five attribute cells of a row, from what the listing holds and the changes still on their way (row 3i): a new
-      // type moves the floor too, on the way in, on a failed write and on undo.
-      const attributesOf = (rowId: string, changes: AttributeChanges = {}) =>
-        attributes ? cellsAfter(currentOf(rowId), attributes.catalogOf(rowId), changes) : {};
-      const at = new Date().toISOString();
-      // Each row's values before the paste, to put back on a failed write and on undo.
-      const before = new Map<string, Partial<GridRow>>();
-      for (const { row } of picked)
-        before.set(row.id, {
-          ...before.get(row.id),
-          [PRICE]: row[PRICE],
-          [STATUS]: row[STATUS],
-          [CONFIRMED]: row[CONFIRMED],
-        });
-      for (const { row, field } of picked)
-        // Every typed cell (a custom value or one of the four details, row 3g) keeps its value for undo and failure; a
-        // unit attribute is drawn again from the listing.
-        if (customs.has(field)) before.set(row.id, { ...before.get(row.id), [field]: row[field] });
-      // Row 3h: what each listing held of its own attributes before the paste, so undo puts back value and source.
-      const ownBefore = new Map(picked.map(({ row }) => [row.id, { ...currentOf(row.id) }]));
-      // How many pasted cells of each row hold a saved value, to know when the row's confirmed time goes back.
-      const holding = new Map<string, number>();
       setApplying(true);
-      const coming = new Map<string, AttributeChanges>();
-      for (const { row, field, cell } of picked) {
-        const attribute = attrFields.get(field)?.attribute;
-        if (attribute)
-          coming.set(row.id, { ...coming.get(row.id), [attribute]: cell as string | number });
-      }
-      for (const [rowId, changes] of coming)
-        patch(rowId, { ...attributesOf(rowId, changes), [CONFIRMED]: at });
-      for (const { row, field, change, cell } of picked)
-        if (!attrFields.has(field))
-          patch(row.id, {
-            ...(change.field === "listPrice"
-              ? { [PRICE]: change.listPrice }
-              : change.field === "standardStatus"
-                ? { [STATUS]: change.standardStatus }
-                : { [field]: cell ?? null }),
-            [CONFIRMED]: at,
-          });
+      const at = new Date().toISOString();
+      const edits = picked.map((p) => ({ ...p, one: begin(p.row.id, p.change, at) }));
       const lines = new Map(plan.changes.map((c) => [c.id, c]));
       const wentAs = new Map<string, WriteOutcome>();
-      const outcomes = await runDoorBatch({
-        writes: picked.map(({ id, row, field, change, undoable, needs }) => ({
+      // Someone changed these units since: the cells of the block still to come were chosen before that was seen, so
+      // they are not written over it (row 3i), as two edits by hand would not be.
+      const changedByOthers = new Set<string>();
+      await runDoorBatch({
+        writes: edits.map(({ id, row, needs, one }) => ({
           what: `${lines.get(id)?.where ?? ""} · ${lines.get(id)?.field ?? ""}`,
           write: async () => {
             // The write this one stands on did not go through: it fails with it, for the same reason.
-            const before = needs === undefined ? "saved" : (wentAs.get(needs) ?? "fault");
-            const outcome = before === "saved" ? await write(row.id, change, at) : before;
+            const before = changedByOthers.has(row.id)
+              ? "conflict"
+              : needs === undefined
+                ? "saved"
+                : (wentAs.get(needs) ?? "fault");
+            if (before !== "saved") one.drop();
+            const outcome = before === "saved" ? await one.write() : before;
             wentAs.set(id, outcome);
+            if (outcome === "conflict") changedByOthers.add(row.id);
             return outcome;
           },
-          undo: undoable
-            ? async () => {
-                const was = before.get(row.id) ?? {};
-                const back: ListingChange =
-                  field === PRICE
-                    ? { field: "listPrice", listPrice: was[PRICE] as number }
-                    : field === STATUS
-                      ? {
-                          field: "standardStatus",
-                          standardStatus: was[STATUS] as ListingStandardStatus,
-                        }
-                      : attrFields.has(field as FieldKey)
-                        ? attributeUndo(ownBefore.get(row.id) ?? {}, [
-                            attrFields.get(field as FieldKey)!.attribute!,
-                          ])
-                        : changeFor(
-                            customs.get(field as FieldKey)!,
-                            (was[field as FieldKey] ?? null) as CustomEdit["value"],
-                          );
-                const result = await write(row.id, back, new Date().toISOString());
-                if (result === "saved") {
-                  // The confirmed time goes back only with the row's last cell that still held a pasted value.
-                  const left = (holding.get(row.id) ?? 1) - 1;
-                  holding.set(row.id, left);
-                  patch(row.id, {
-                    ...(attrFields.has(field) ? attributesOf(row.id) : { [field]: was[field] }),
-                    ...(left === 0 ? { [CONFIRMED]: was[CONFIRMED] } : {}),
-                  });
-                }
-                return result;
-              }
-            : undefined,
+          get undo() {
+            const back = one.back();
+            return back ? () => undoWrite(row.id, back) : undefined;
+          },
         })),
         done: (saved) =>
           PASTE_COPY.done(saved, say.records(new Set(picked.map((p) => p.row.id)).size)),
@@ -773,24 +707,10 @@ export function useListingCellEdit({
           kept > 0 ? PASTE_COPY.undoneExcept(count, kept) : PASTE_COPY.undone(count),
         undoFailed: (still, why) => PASTE_COPY.undoFailed(still.join(", "), PASTE_COPY.why[why]),
       });
-      // A write that did not go through puts its cell back; the confirmed time too, unless another cell of the row saved.
-      picked.forEach(({ row }, i) => {
-        if (outcomes[i] === "saved") holding.set(row.id, (holding.get(row.id) ?? 0) + 1);
-      });
-      picked.forEach(({ row, field }, i) => {
-        if (outcomes[i] !== "saved") {
-          const was = before.get(row.id) ?? {};
-          const kept = (holding.get(row.id) ?? 0) > 0;
-          patch(row.id, {
-            ...(attrFields.has(field) ? attributesOf(row.id) : { [field]: was[field] }),
-            ...(kept ? {} : { [CONFIRMED]: was[CONFIRMED] }),
-          });
-        }
-      });
       setApplying(false);
       setPlan(null);
     },
-    [plan, labels, patch, write, changeFor, customs, attrFields, attributes, currentOf],
+    [plan, labels, begin, undoWrite],
   );
 
   const blocked = useMemo(() => new Set(noActivate ?? []), [noActivate]);
@@ -871,29 +791,11 @@ export function useListingCellEdit({
   // The record's details (row 3g) are no column of the grid; their save moves the row's confirmed time like any edit.
   const writeListing = useCallback(
     async (id: string, change: ListingChange, at: string, via?: "record-ready") => {
-      const written = await write(id, change, at, via);
+      const written = await write(id, change, at, via ? { via } : {});
       // The cell keeps row 4's reading of a 400; the record's dialog says the server would not take it, not «not allowed».
-      const outcome = written === "refused" && lastKind.current === "invalid" ? "fault" : written;
-      const now = saved.get(id);
-      if (outcome === "saved")
-        patch(id, {
-          [CONFIRMED]: now?.lastConfirmedAt ?? at,
-          // The record's dialog saved details: their columns show them too (row 3g).
-          ...(now && detailWords ? detailCells(now, detailWords) : {}),
-          // And its unit attributes (row 3h).
-          ...(now ? attributeCellsOf(now) : {}),
-          // And the asking price the record's one «Lưu» (VP10-4) or its quick edit on a phone (row 3d) changed.
-          ...(now &&
-          (change.field === "listPrice" ||
-            (change.field === "record" && change.listPrice !== undefined))
-            ? { [PRICE]: now.listPrice ?? null }
-            : {}),
-          // And the status the record's move-to-Active button (row 15) or its quick edit (row 3d) changed.
-          ...(now && change.field === "standardStatus" ? { [STATUS]: now.standardStatus } : {}),
-        });
-      return outcome;
+      return written === "refused" && lastKind.current === "invalid" ? "fault" : written;
     },
-    [write, patch, saved, detailWords, attributeCellsOf],
+    [write],
   );
   const refusalOf = useCallback((id: string) => refusals.current.get(id) ?? null, []);
   const matchedBy = useCallback((id: string) => matches.current.has(id), []);
@@ -903,6 +805,7 @@ export function useListingCellEdit({
     dialogs,
     writeListing,
     savedListing,
+    shownListing: shownOf,
     refusalOf,
     matchedBy,
     revertAttribute,

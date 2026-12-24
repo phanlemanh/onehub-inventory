@@ -1,6 +1,6 @@
 // decision:test-screen-sizes
 // Row 3i (bang-hang-du-cot), the browser half of its evals on this lane's Postgres
-// (_acceptance/bang-hang-du-cot/evals.yaml E3, E5, E6, E7, E13; each case's name is the grep of rang/chay.sh).
+// (_acceptance/bang-hang-du-cot/evals.yaml E3, E5, E6, E7, E13, E14, E15; each case's name is the grep of rang/chay.sh).
 //   goc-nhin-luu-that (E3) — a saved view filtered to one property type, with the direction column hidden, opens again
 //     with the same units; the stored view holds the type's code, never its word.
 //   sua-tren-o, o-khoa, ho-so-khop-bang (E5) — the three cells save, undo and follow the catalog again; who may open them
@@ -8,6 +8,8 @@
 //   doi-loai-giu-tang, o-tang-khoa-theo-loai (E6) — a floor is kept while the unit's type has none; why a floor is locked.
 //   dan-mot-lan, dan-khoi-cu, dan-dong-them-can (E7) — a block over the three columns, a block laid out for the older
 //     columns, and a row pasted to add a unit.
+//   chong-tren-may-chu (E14) — edits that overlap on one unit, the server slow or failing, end at what the database holds.
+//   doi-chu-tren-man (E15) — the admin names the floor on the settings screen; every place of the grid says that name.
 //   di-bang-ban-phim (E13) — the walk with the keyboard, 1440 and 360, light and dark, with its pictures.
 // The people come through the invite door and the units through the add and edit doors (/api/v1); the owner connection
 // writes only what no door writes: the company and its first admin. Test data only: «[Tên]» and …@example.test.
@@ -31,7 +33,7 @@ import { label } from "../../src/modules/company-config";
 import { IMPORT_COPY, PASTE_ADD_COPY } from "../../src/modules/imports/ui/copy";
 import { expect, test } from "../../tools/e2e_templates/fixture";
 import { chooseInCell as choose, editCell, openCell } from "../e2e/bang-hang-du-cot-buoc";
-import { tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
+import { openDisplay, tickDisplay } from "../e2e/bang-hang-mot-dong-cong-cu-buoc";
 import { dungYen } from "../e2e/dung-yen";
 import {
   isPhone,
@@ -659,7 +661,8 @@ test("ho-so-khop-bang: the three values changed in the record are what the grid,
     const trigger = record.locator(`[data-edit-field="${field}"]`);
     await trigger.click();
     await page.getByRole("option", { name: words, exact: true }).click();
-    await expect(trigger).toContainText(words);
+    // Whole words: «Đông» is not «Đông Nam», which the field held before.
+    await expect(trigger.locator('[data-slot="select-value"]')).toHaveText(words);
   };
   await openRecord();
   await record.locator('[data-slot="record-edit"]').click();
@@ -675,6 +678,13 @@ test("ho-so-khop-bang: the three values changed in the record are what the grid,
   const WANT: Readonly<Record<Column, string>> = { [TYPE]: FLAT, [FLOOR]: "15A", [FACES]: "Đông" };
   const inRecord = (field: Column) =>
     record.locator(`[data-slot="listing-unit"] [data-field="${field}"] dd`).first();
+  /** The value a field of the record reads, without who wrote it. */
+  const saidInRecord = (field: Column) =>
+    inRecord(field).evaluate((dd) => {
+      const said = dd.cloneNode(true) as Element;
+      for (const el of said.querySelectorAll('[data-slot="attribute-source"]')) el.remove();
+      return (said.textContent ?? "").trim();
+    });
   const checkMatch = (when: string, got: Record<string, string>) => {
     for (const field of THREE)
       if (got[field] !== WANT[field])
@@ -685,7 +695,8 @@ test("ho-so-khop-bang: the three values changed in the record are what the grid,
     await expect(record).toBeHidden();
   };
   const readAll = async (when: string) => {
-    for (const field of THREE) await expect(inRecord(field)).toContainText(WANT[field]);
+    for (const field of THREE)
+      await expect.poll(() => saidInRecord(field), { message: HEADER[field]! }).toBe(WANT[field]);
     await shut();
     if (isPhone(page)) {
       // A card shows none of the three (AC-8): its line stays as it was, and its record says them.
@@ -1118,6 +1129,168 @@ test("dan-dong-them-can: a row pasted to add a unit leaves the three columns out
     )
   ).rows[0]!;
   expect(await own(id)).toEqual({ [TYPE]: NONE, [FLOOR]: NONE, [FACES]: NONE });
+});
+
+// ---- E14 · chong-tren-may-chu ----------------------------------------------------------------------------------------------
+
+test("chong-tren-may-chu: edits that overlap on one unit end at what the database holds, and undo goes back to a saved price", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "1440", "E14 measures 1440");
+  test.setTimeout(240_000);
+  const PRICE = "Listing.listPrice";
+  const BEDS = "Unit.bedroomsTotal";
+  const CONFIRMED = "Listing.lastConfirmedAt";
+  const w = await world(browser, info, "chong", { A: {} });
+  const [id, code] = [w.id["A"]!, w.code["A"]!];
+  await signInWithCode(page, w.people.P.email);
+  await openInventory(page);
+  // Every save waits here until it is let go, then goes to the server or fails on the way.
+  const held: ((how: "đi" | "lỗi") => void)[] = [];
+  await page.route("**/api/v1/listings/*", async (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    const how = await new Promise<"đi" | "lỗi">((go) => held.push(go));
+    return how === "đi" ? route.continue() : route.fulfill({ status: 500, body: "" });
+  });
+  const answer = async (...how: ("đi" | "lỗi")[]) => {
+    for (const one of how) {
+      await expect.poll(() => held.length, { message: "không có lần lưu nào chờ" }).toBe(1);
+      held.shift()!(one);
+    }
+  };
+  const inDatabase = async () =>
+    (
+      await owner.query<{ price: string; beds: string | null; faces: string | null }>(
+        "select list_price::text as price, bedrooms_total::text as beds, direction_faces as faces from listings where id = $1",
+        [id],
+      )
+    ).rows[0]!;
+  const priceOnCell = async (text: string) => {
+    const editor = await editCell(page, code, PRICE);
+    await editor.locator("input").fill(text);
+    await editor.locator("input").press("Enter");
+    await reads(page, id, PRICE, text, "giá vừa gõ");
+  };
+
+  // A block over a cell whose edit is still on its way: both values stand while it waits, and once both are saved.
+  await choose(page, code, FACES, "Bắc");
+  await selectCell(page, id, BEDS);
+  await pasteText(page, "4");
+  await preview(page).getByRole("button", { name: /1 ô/ }).click();
+  await reads(page, id, BEDS, "4", "đang chờ");
+  await reads(page, id, FACES, "Bắc", "chong-tren-may-chu: Hướng quay về giá trị cũ khi dán");
+  await answer("đi", "đi");
+  await expect(preview(page)).toBeHidden();
+  await expect.poll(inDatabase).toMatchObject({ beds: "4", faces: "Bắc" });
+  await reads(page, id, FACES, "Bắc", "sau khi lưu");
+
+  // Two prices in a row, the first not saved: the cell keeps the second, and undo goes back to the saved one.
+  await priceOnCell("4,1 tỷ");
+  await priceOnCell("4,2 tỷ");
+  await answer("lỗi", "đi");
+  await expect.poll(async () => (await inDatabase()).price).toBe("4200000000");
+  await reads(page, id, PRICE, "4,2 tỷ", "chong-tren-may-chu: giá quay về ảnh chụp cũ");
+  await undo(page, "4,2 tỷ");
+  await answer("đi");
+  await expect.poll(async () => (await inDatabase()).price).toBe("4000000000");
+  await reads(page, id, PRICE, "4 tỷ", "chong-tren-may-chu: Hoàn tác về giá chưa từng lưu");
+
+  // What the row says now, the confirmed time included, is what the page reads again.
+  const row = async () =>
+    Object.fromEntries(
+      await Promise.all(
+        [PRICE, BEDS, TYPE, FLOOR, FACES, CONFIRMED].map(async (f) => [
+          f,
+          await wordsOf(cellOf(page, id, f)),
+        ]),
+      ),
+    );
+  const before = await row();
+  await reload(page);
+  await expect.poll(row, { message: "sau khi tải lại" }).toEqual(before);
+});
+
+// ---- E15 · doi-chu-tren-man ------------------------------------------------------------------------------------------------
+
+test("doi-chu-tren-man: the admin gives the floor the company's own word on the settings screen, and the list agent reads it everywhere the column is named", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "1440", "E15 measures 1440");
+  test.setTimeout(240_000);
+  const OWN = "Lầu";
+  const w = await world(browser, info, "doi-chu", {
+    A: { own: { floor: "8" } },
+    N: { own: { propertySubType: "Townhouse" } },
+  });
+  /** Every place that names the column, and the name it says there. */
+  const named = async (): Promise<Record<string, string>> => {
+    await openInventory(page);
+    const said: Record<string, string> = {};
+    said["tiêu đề"] = await page
+      .locator(`${BODY} thead tr:first-child th[data-col-id="${FLOOR}"]`)
+      .first()
+      .evaluate((th) => {
+        const title = th.cloneNode(true) as Element;
+        title.querySelector('[data-slot="column-filter"]')?.remove();
+        return (title.textContent ?? "").trim();
+      });
+    said["câu khoá"] = (await lockOf(page, w.id["N"]!, FLOOR)) ?? "";
+    await openDisplay(page);
+    said["Hiển thị"] = (
+      await page
+        .getByRole("menuitemcheckbox")
+        .filter({ hasText: new RegExp(`^(${HEADER[FLOOR]}|${OWN})$`) })
+        .allInnerTexts()
+    ).join(", ");
+    await page.keyboard.press("Escape");
+    await selectCell(page, w.id["A"]!, FLOOR);
+    await pasteText(page, "9");
+    await expect(preview(page)).toBeVisible();
+    said["hộp xem trước"] = (await preview(page).innerText()).includes(OWN) ? OWN : HEADER[FLOOR]!;
+    await page.keyboard.press("Escape");
+    await expect(preview(page)).toBeHidden();
+    await page
+      .locator(`${BODY} th[data-col-id="${FLOOR}"] [data-slot="column-filter"] input`)
+      .first()
+      .fill("8");
+    const strip = page.locator('[data-slot="filter-strip"]');
+    await expect(strip).toBeVisible();
+    said["dải lọc"] = (await strip.innerText()).includes(`${OWN}:`) ? OWN : HEADER[FLOOR]!;
+    return said;
+  };
+  const words = (name: string) => ({
+    "tiêu đề": name,
+    "câu khoá": `${TOWN} không có ${name}.`,
+    "Hiển thị": name,
+    "hộp xem trước": name,
+    "dải lọc": name,
+  });
+  await signInWithCode(page, w.people.P.email);
+  // The red twin is the same reading before the word is set: every place still says the standard one.
+  expect(await named(), "trước khi đổi").toEqual(words(HEADER[FLOOR]!));
+
+  const admin = await personPage(browser, info, w.people.S.email);
+  await admin.goto("/settings/labels");
+  await expect(admin.locator('[data-part="labels"][data-state="ready"]')).toBeVisible();
+  await admin
+    .getByRole("button", { name: label("AddCompanyLabel") })
+    .first()
+    .click();
+  const form = admin.locator('[data-slot="label-dialog"]');
+  await form.getByLabel("Khái niệm chuẩn", { exact: true }).click();
+  for (const field of THREE)
+    await expect(
+      admin.getByRole("option", { name: HEADER[field]!, exact: true }),
+      `doi-chu-tren-man: không chọn được ${HEADER[field]}`,
+    ).toBeVisible();
+  await admin.getByRole("option", { name: HEADER[FLOOR]!, exact: true }).click();
+  await form.getByLabel("Chữ của sàn").fill(OWN);
+  await form.getByRole("button", { name: label("SaveCompanyLabel"), exact: true }).click();
+  await expect(form).toBeHidden();
+  await admin.context().close();
+  expect(await named(), "sau khi đổi").toEqual(words(OWN));
 });
 
 // ---- E13 · di-bang-ban-phim ------------------------------------------------------------------------------------------------

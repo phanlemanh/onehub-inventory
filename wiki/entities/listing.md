@@ -171,3 +171,6 @@ sơ căn (giá trị riêng, rồi danh mục), có dấu khi khác danh mục. 
 nhìn đã lưu không hỏng khi sàn đổi chữ. Tầng chỉ thuộc căn hộ: đổi sang loại không có tầng thì ô trống và khoá kèm lý do, còn
 giá trị cũ vẫn giữ trong tin rao và hiện lại khi về căn hộ. Dán một khối thì Loại hình ghi trước Tầng
 (`_acceptance/bang-hang-du-cot/`).
+
+Từ cùng hàng ấy, mỗi dòng của Bảng hàng vẽ từ giá trị căn đang giữ cộng các lần sửa chưa có trả lời (`src/modules/listings/ui/row-edits.ts`);
+«Hoàn tác» về giá trị căn đang giữ khi tới lượt lần sửa ấy được gửi, và «Xác nhận lúc» là giờ của máy chủ, kể cả sau Hoàn tác.

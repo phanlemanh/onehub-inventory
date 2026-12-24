@@ -6,8 +6,9 @@ export const LAYER_PARTS = ["labels", "fields", "aliases", "pending-units", "tem
 export type LayerPart = (typeof LAYER_PARTS)[number];
 
 /**
- * Concepts a company may give its own words: the headers of the inventory's standard columns (row 2). The customer
- * page never reads these (SP-4).
+ * Concepts a company may give its own words: the headers of the inventory's standard columns (row 2; the property type,
+ * the floor and the direction since row 3i). A company's own field never takes the standard word of one of them, at the
+ * company layer and at an import alike. The customer page never reads these (SP-4).
  */
 export const LABELABLE_CONCEPTS = [
   "Unit",
@@ -17,6 +18,9 @@ export const LABELABLE_CONCEPTS = [
   "ListPrice",
   "LivingArea",
   "BedroomsTotal",
+  "PropertySubType",
+  "UnitFloorLocation",
+  "DirectionFaces",
   "LastConfirmedAt",
 ] as const;
 export type LabelableConcept = (typeof LABELABLE_CONCEPTS)[number];
