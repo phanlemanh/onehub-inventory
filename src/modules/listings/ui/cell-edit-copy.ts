@@ -127,4 +127,7 @@ export const CELL_EDIT_COPY = {
             : "Gõ Có hoặc Không.",
   lockedClosed: (status: string) => `${status} — giữ nguyên như lúc bán`,
   lockedFinal: (status: string) => `${status} là nấc cuối`,
+  /** Row 3i: a floor on a unit whose property type has none, or whose type is not known; the concepts by their words. */
+  lockedNoFloor: (subType: string, floor: string) => `${subType} không có ${floor}.`,
+  lockedNoType: (typeHeader: string) => `Chọn ${typeHeader} trước.`,
 } as const;

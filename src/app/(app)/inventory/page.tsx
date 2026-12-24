@@ -47,6 +47,8 @@ import {
 
 import { ATTRIBUTE_WORDS } from "../unit-attribute-words";
 
+import { attributeHeaders } from "./attribute-headers";
+
 export const metadata: Metadata = { title: label("Inventory") };
 
 /** The import screen (row 11), reached from the page head and from the empty state. */
@@ -349,11 +351,9 @@ export default async function Page({ searchParams }: Props) {
         staleLinkNote={stale ? ENTRY_COPY.staleLink(label("Unit"), label("Inventory")) : undefined}
         unitAttributes={{
           words: ATTRIBUTE_WORDS,
+          headers: attributeHeaders(overrides),
           catalog: data ? catalogAttributesOf(data) : {},
           look: markLookFrom(first(query[QUERY_WORD.mark]), process.env.NODE_ENV),
-          // Variant B of row 3h, for comparison at the scope gate: outside production only, like `?state=`.
-          more:
-            process.env.NODE_ENV !== "production" && first(query[QUERY_WORD.columns]) === "five",
         }}
         fullRecord={{
           records: data ? recordsOf(data, new Date()) : {},

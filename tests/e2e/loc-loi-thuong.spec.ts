@@ -900,6 +900,8 @@ test.describe("AC-7 · filters in the address", () => {
 const UNAPPLIED = GRID_COPY.strip.unapplied(1);
 const STRANGE = "Khong.co:x";
 const FLOOR = "Unit.floor";
+/** A column of another company's own (row 7e): the product draws such columns, this viewer's grid has none of it. */
+const NOT_MINE = "custom.cot_cua_san_khac";
 
 /** E8: a dropped filter is told in the strip; throws the pinned message when the note is missing. */
 async function checkTold(page: Page): Promise<void> {
@@ -913,11 +915,11 @@ function checkNotNarrowed(rows: string, unfiltered: string): void {
     throw new Error("a filter on a column this viewer does not have narrowed the grid");
 }
 
-/** A floor value the grid of `?columns=five` shows: the first non-empty floor cell. */
+/** A floor value the grid shows: the first non-empty floor cell. */
 async function aFloor(page: Page): Promise<string> {
   const cells = await region(page).locator(`tbody tr td[data-col-id="${FLOOR}"]`).allInnerTexts();
   const floor = cells.map((c) => c.trim()).find((c) => c !== "");
-  if (floor === undefined) throw new Error("no floor value on the grid of columns=five");
+  if (floor === undefined) throw new Error("no floor value on the grid");
   return floor;
 }
 
@@ -940,17 +942,19 @@ test.describe("AC-8 · a filter that cannot apply", () => {
   test("AC-8 · a filter that cannot apply: a column this viewer does not have", async ({
     page,
   }) => {
-    await openAt(page, "?columns=five");
+    // Row 3i drew the floor for everyone, so the column a viewer lacks is one of another company's own; the same column
+    // with and without it is held in tests/loc-loi-thuong.test.ts.
+    await openAt(page, "");
     const floor = await aFloor(page);
     const all = await footer(page).innerText();
-    const asked = `filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`;
-    // With the column (columns=five): the filter applies, the rows narrow, no note.
-    await openAt(page, `?columns=five&${asked}`);
+    const asked = (field: string) => `?filter=${encodeURIComponent(`${field}:${floor}`)}`;
+    // A column this viewer has: the filter applies, the rows narrow, no note.
+    await openAt(page, asked(FLOOR));
     const narrowed = await footer(page).innerText();
     expect(narrowed).not.toBe(all);
     expect(await chipsShown(page)).not.toContain(UNAPPLIED);
-    // Without it: the note, and every row.
-    await openAt(page, `?${asked}`);
+    // One it has not: the note, and every row.
+    await openAt(page, asked(NOT_MINE));
     await checkTold(page);
     checkNotNarrowed(await footer(page).innerText(), TOTAL);
   });
@@ -967,10 +971,10 @@ test.describe("AC-8 · a filter that cannot apply", () => {
   });
 
   test("AC-8 · red: the reader takes the product's columns", async ({ page }) => {
-    // The break: a reader that knows the floor column although this viewer's grid has it — what columns=five shows.
-    await openAt(page, "?columns=five");
+    // The break: a reader that knows the floor column although this viewer's grid has it — what the grid with it shows.
+    await openAt(page, "");
     const floor = await aFloor(page);
-    await openAt(page, `?columns=five&filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`);
+    await openAt(page, `?filter=${encodeURIComponent(`${FLOOR}:${floor}`)}`);
     const rows = await footer(page).innerText();
     expect(() => checkNotNarrowed(rows, TOTAL)).toThrow(
       "a filter on a column this viewer does not have narrowed the grid",

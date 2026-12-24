@@ -51,8 +51,8 @@ function CellValue({
 
 /**
  * One cell, shown by its display kind. A cell the viewer may not edit looks like plain text; a cell that is locked for
- * now draws no padlock — every lock on the grid comes from the row's status, which the row already shows (VP11, owner
- * 2026-11-27) — and says why on hover and to screen readers (design/behaviors.md, read-only cell).
+ * now draws no padlock (VP11, owner 2026-11-27) and says why on hover, to screen readers, and on a press
+ * (LockReasonHint of data-region.tsx, row 3i; design/behaviors.md, read-only cell).
  */
 export function TypedCell({
   kind,
