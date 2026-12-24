@@ -92,6 +92,7 @@ case "${1:-}" in
     dem 16 "luoi-chong|luoi-hoan-tac" "tests/$T-chong-1.test.tsx" "tests/$T-chong-2.test.tsx" \
       "tests/$T-hoan-tac-1.test.tsx" "tests/$T-hoan-tac-2.test.tsx"
     dem 15 "rieng-" "tests/$T-rieng.test.tsx"
+    dem 74 "khac-" "tests/$T-nguoi-khac.test.tsx"
     dem 4 "pha-cho|pha-gio|pha-chup|pha-cua" "tests/$T-chong-pha.test.tsx"
     dem 1 "cua-tra-gia-tri-vua-ghi" -c vitest.db.config.ts "tests/db/$T-cua-ghi.db.test.ts"
     pwdem 1 "chong-tren-may-chu" "${DB[@]}" --project=1440

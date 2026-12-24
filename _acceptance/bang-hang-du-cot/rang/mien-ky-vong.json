@@ -186,8 +186,20 @@
       "them": [
         "    expect(store.addField.mock.calls[0]![2]).toHaveLength(11);",
         "    expect(store.addField.mock.calls[0]![2]).toEqual(",
-        "      expect.arrayContaining([\"Loại hình\", \"Tầng\", \"Hướng\"]),",
+        "      expect.arrayContaining([",
+        "        label(\"PropertySubType\"),",
+        "        label(\"UnitFloorLocation\"),",
+        "        label(\"DirectionFaces\"),",
+        "      ]),",
         "    );"
+      ]
+    },
+    {
+      "file": "src/modules/company-config/company-layer-http.test.ts",
+      "ca": "(ngoài ca)",
+      "bo": [],
+      "them": [
+        "import { label } from \"./index\";"
       ]
     },
     {
