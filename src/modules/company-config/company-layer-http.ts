@@ -30,6 +30,7 @@ import {
   type LayerPart,
   type LayerProblem,
   type RunAs,
+  type StillToCome,
   type Write,
 } from "./store";
 import { MatchesBusyError } from "./match-hold";
@@ -175,7 +176,8 @@ export interface CompanyLayerHandlers {
   edit(req: Request, part: string, id: string): Promise<Response>;
   retire(req: Request, part: string, id: string): Promise<Response>;
   match(req: Request): Promise<Response>;
-  assign(req: Request): Promise<Response>;
+  /** `awaited` reads what the open imports still have rows for: the route gives it, as this module knows no import. */
+  assign(req: Request, awaited?: (c: DbClient) => Promise<StillToCome>): Promise<Response>;
   link(req: Request, id: string): Promise<Response>;
   unlink(req: Request, id: string): Promise<Response>;
 }
@@ -291,11 +293,11 @@ export function createCompanyLayerHandlers(deps: CompanyLayerDeps): CompanyLayer
         Response.json(await matchPendingUnits(run, undefined, "press")),
       ),
 
-    assign: (req) =>
+    assign: (req, awaited) =>
       guarded(req, "assignPendingUnitProject", async (run) => {
         const b = await body(req, ASSIGN);
         if (!b) return error("bad-request");
-        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project });
+        const r = await assignPendingUnitProject(run, { ids: b.ids, ...b.project }, awaited);
         if (!("problem" in r)) return Response.json(r);
         return error(r.problem, r.options ? { options: r.options } : {});
       }),

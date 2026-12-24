@@ -10,6 +10,7 @@ vi.mock("server-only", () => ({}));
 import { recordsOf, rowsOf as gridOf } from "@/app/(app)/inventory-view";
 import { label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
+import { stillToCome } from "@/modules/imports/store";
 import { holdMatches } from "@/modules/company-config/server";
 import type { RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
@@ -215,17 +216,20 @@ async function office(suffix: string) {
   const press = async () =>
     void (await sound(await layer.match(await post("company-layer/pending-units/match", {}))));
   /** Gives waiting units a project in «Lớp riêng của sàn», whether or not a listing stands on them. */
-  const assign = async (codes: readonly string[], project: string) => {
+  const assign = async (codes: readonly string[], project: string, who: Person = "LA") => {
     const ids = await sql<{ id: string }>(
       "select id::text from company_pending_units where raw_code = any($1::text[]) and company_id = $2 and retired_at is null",
       [[...codes], w.A],
     );
     await sound(
       await layer.assign(
-        await post("company-layer/pending-units/assign", {
-          ids: ids.map((r) => r.id),
-          subdivisionKey: project,
-        }),
+        await post(
+          "company-layer/pending-units/assign",
+          { ids: ids.map((r) => r.id), subdivisionKey: project },
+          who,
+        ),
+        // What the route of this door gives it.
+        (c) => stillToCome(c as never),
       ),
     );
   };
@@ -843,6 +847,26 @@ describe("E3 · one open listing on a catalog unit", () => {
     expect((await o.units()).get("LK09-01")?.upi).toBe(upi);
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
+
+  // Every role that may assign (bang-quyen): each reads what the open imports still have rows for as itself.
+  it.each(["LA", "TL", "CA"] as const)(
+    "a promised unit %s gives its project by hand has its listing all the same",
+    async (who) => {
+      const o = await start(`e3a_${who.toLowerCase()}`);
+      await o.load(sheetOf(["LK09-01"], null));
+      await o.close("LK09-01");
+      const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+      const file = sheetOf(["GOC-1", ...FILL.slice(1), "LK09-01"]);
+      const promised = (await o.preview(file)).createCount;
+      expect(promised).toBe(file.rows.length);
+      const id = await o.open(file);
+      expect((await o.batch(id, file, 0)).status).toBe(200);
+      expect((await o.units()).get("GOC-1")?.upi, "a unit the import made still waits").toBe(upi);
+      await o.assign(["LK09-01"], "mau-song", who);
+      await allPromised(o, id, file, promised, upi, 1);
+    },
+    120_000,
+  );
 
   it("a unit an undo of another import puts in the project again has its listing all the same", async () => {
     const o = await start("e3h_undo");

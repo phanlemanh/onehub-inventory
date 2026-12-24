@@ -155,7 +155,14 @@
   "from": "        waiting.filter((w) => !toCome?.waiting.has(w.id)),\n",
   "to": "        waiting,\n",
   "says": "a row the preview promised has no listing",
-  "case": "a promised unit a preview matched since"
+  "case": "a promised unit a preview matched since",
+  "also": [
+   {
+    "file": "src/modules/company-config/store.ts",
+    "from": "        toCome?.units,\n",
+    "to": ""
+   }
+  ]
  },
  {
   "eval": "E3",
@@ -180,6 +187,14 @@
   "to": "       cross join lateral jsonb_each(r.learned -> 'left') l\n       cross join lateral jsonb_array_elements_text(l.value) u(id)\n      where r.status <> 'undone' and $1::text is not null`",
   "says": "an undo changed what it had not made",
   "case": "undoing an import leaves the unit that waited because of another one"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "      later: (await awaited?.(c))?.waiting,\n",
+  "to": "",
+  "says": "a row the preview promised has no listing",
+  "case": "gives its project by hand"
  },
  {
   "eval": "E3",
@@ -227,7 +242,7 @@
   "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
   "to": "            unit_key = p.unit_key,\n            matched_at = p.matched_at,\n",
   "says": "an undone import left its match",
-  "case": "alone: the company stands"
+  "case": "a listing whose price a person changed"
  },
  {
   "eval": "E4",

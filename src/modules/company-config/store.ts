@@ -866,6 +866,8 @@ export async function setUnitProject(
     complex?: UnitPlace["complex"];
     hold?: Hold;
     leaveFree?: ReadonlySet<string>;
+    /** Units given the project, and matched later: once the row of an open import that makes their listing is written. */
+    later?: ReadonlySet<string>;
   } = {},
 ): Promise<{ changed: number; matched: number; waiting: number; left: LeftFree }> {
   const [catalog, own] = projectKeys(project);
@@ -882,7 +884,8 @@ export async function setUnitProject(
                                    and pending_subdivision_id is not distinct from $3::uuid then complex_source end,
             via_pending_subdivision_id = $7::uuid
       where id::text = any($1::text[]) and unit_key is null and retired_at is null
-        ${only.onlyWithout ? "and subdivision_key is null and pending_subdivision_id is null" : ""}`,
+        ${only.onlyWithout ? "and subdivision_key is null and pending_subdivision_id is null" : ""}
+      returning id::text as id`,
     [
       [...ids],
       catalog,
@@ -897,12 +900,13 @@ export async function setUnitProject(
   if (catalog) {
     const { matched, waiting, left } = await matchPendingIn(
       c,
-      { ids },
+      { ids: ids.filter((id) => !only.later?.has(id)) },
       only.hold ?? "none",
       undefined,
       only.leaveFree,
     );
-    return { changed, matched, waiting, left };
+    const later = (res.rows as { id: string }[]).filter(({ id }) => only.later?.has(id)).length;
+    return { changed, matched, waiting: waiting + later, left };
   }
   const left = await c.query(
     "select 1 from company_pending_units where id::text = any($1::text[]) and unit_key is null and retired_at is null",
@@ -983,11 +987,13 @@ export async function settleUnitPlaces(
 /**
  * Says which project some pending units belong to, then matches them inside it (row NT-G, AC-6; row DT-5): a project of
  * the catalog, one the company made, or a new name that becomes one here. A refused choice changes no unit, and a new
- * name for units that are all gone by now makes no project.
+ * name for units that are all gone by now makes no project. A unit the `awaited` rows of open imports make their listing
+ * on gets the project, and is matched once its row is written (row can-moi-nap-tu-khop).
  */
 export async function assignPendingUnitProject(
   run: RunAs,
   input: { ids: readonly string[] } & ProjectChoice,
+  awaited?: (c: DbClient) => Promise<StillToCome>,
 ): Promise<{ assigned: number; matched: number; waiting: number } | ProjectRefused> {
   const press = async (c: DbClient) => {
     const { ids, ...choice } = input;
@@ -1004,6 +1010,7 @@ export async function assignPendingUnitProject(
     if ("problem" in project) return project;
     const { changed, matched, waiting } = await setUnitProject(c, ids, project, {
       hold: "second-offer",
+      later: (await awaited?.(c))?.waiting,
     });
     return { assigned: changed, matched, waiting };
   };

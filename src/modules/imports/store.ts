@@ -555,7 +555,7 @@ function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
  * one that is open. One left half way keeps it until it is written to its end or undone: a unit waits meanwhile, and the
  * button matches it.
  */
-async function stillToCome(
+export async function stillToCome(
   c: Queryable,
   run?: { id: string; awaited?: Record<string, AwaitedUnits> | undefined },
 ): Promise<StillToCome & { by: ReadonlyMap<string, readonly string[]> }> {
