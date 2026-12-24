@@ -1,0 +1,113 @@
+import "./shim";
+import { BuildingIcon, CalendarCheckIcon, ContactIcon, InboxIcon, LayoutGridIcon, MessageCircleIcon, SettingsIcon, SlidersHorizontalIcon, UserIcon, UserXIcon, UsersIcon } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { AppShell, type NavItem } from "@/components/templates/app-shell";
+import { PageHeader } from "@/components/templates/page-header";
+import { ThemeProvider } from "@/components/templates/theme";
+import { Badge } from "@/components/reui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { InboxProposal, type Place, type Start } from "@/app/(app)/proto/hop-thu-doc-va-tra-loi/de-xuat";
+import { THREADS, type Role, type Stage } from "@/app/(app)/proto/hop-thu-doc-va-tra-loi/de-xuat-data";
+import { InboxProto } from "@/app/(app)/proto/hop-thu-doc-va-tra-loi/showcase";
+import { go, usePathname, useSearchParams } from "./nav-stub";
+
+const q = new URLSearchParams(location.hash.slice(1));
+const INBOX = "/sent"; // the shell's bottom bar knows three addresses; the prototype borrows the third
+const icon = (I: typeof InboxIcon) => <I aria-hidden />;
+const nav = (role: Role, stage: Stage): NavItem[] => [
+  { href: "/", title: "Hôm nay", icon: icon(CalendarCheckIcon) },
+  { href: INBOX, title: "Hộp thư", icon: icon(MessageCircleIcon),
+    ...(stage === "du" && role === "truong-nhom" ? { sections: [{ items: [
+      { href: `${INBOX}?place=cua-toi`, title: "Của tôi", icon: icon(UserIcon) },
+      { href: `${INBOX}?place=chua-giao`, title: "Chưa giao", icon: icon(UserXIcon) },
+      { href: `${INBOX}?place=tat-ca`, title: "Tất cả", icon: icon(UsersIcon) },
+    ] }] } : {}) },
+  { href: "/inventory", title: "Bảng hàng", icon: icon(LayoutGridIcon) },
+  { href: "/contacts", title: "Liên hệ", icon: icon(ContactIcon) },
+  { href: "/settings", title: "Cài đặt", icon: icon(SettingsIcon) },
+];
+
+function Controls({ stage, setStage, role, setRole }: { stage: Stage; setStage: (s: Stage) => void; role: Role; setRole: (r: Role) => void }) {
+  const { theme, setTheme } = useTheme();
+  if (q.get("sach") === "1") return <span className="truncate px-2 text-sm font-medium">Sàn mẫu</span>;
+  return (
+    <div className="flex min-w-0 items-center gap-2 px-1">
+      <span className="hidden sm:block"><Badge variant="outline">Bản mẫu</Badge></span>
+      <span className="hidden items-center gap-2 lg:flex">
+        <Tabs value={stage} onValueChange={(v) => setStage(v as Stage)}><TabsList><TabsTrigger value="nay">Hàng này</TabsTrigger><TabsTrigger value="du">Đủ đợt</TabsTrigger></TabsList></Tabs>
+        <Tabs value={role} onValueChange={(v) => setRole(v as Role)}><TabsList><TabsTrigger value="dau-chu">Đầu chủ</TabsTrigger><TabsTrigger value="truong-nhom">Trưởng nhóm</TabsTrigger></TabsList></Tabs>
+      </span>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm"><SlidersHorizontalIcon aria-hidden /><span className="lg:hidden">Bản mẫu: {stage === "nay" ? "Hàng này" : "Đủ đợt"}</span><span className="max-lg:hidden">Sáng, tối</span></Button>} />
+        <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuGroup><DropdownMenuLabel>Xem bản nào</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={stage} onValueChange={(v) => setStage(v as Stage)}><DropdownMenuRadioItem value="nay">Hàng này</DropdownMenuRadioItem><DropdownMenuRadioItem value="du">Đủ đợt Zalo</DropdownMenuRadioItem></DropdownMenuRadioGroup></DropdownMenuGroup>
+          <DropdownMenuGroup><DropdownMenuLabel>Vai</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={role} onValueChange={(v) => setRole(v as Role)}><DropdownMenuRadioItem value="dau-chu">Đầu chủ</DropdownMenuRadioItem><DropdownMenuRadioItem value="truong-nhom">Trưởng nhóm</DropdownMenuRadioItem></DropdownMenuRadioGroup></DropdownMenuGroup>
+          <DropdownMenuGroup><DropdownMenuLabel>Nền</DropdownMenuLabel>
+            <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(String(v))}><DropdownMenuRadioItem value="light">Sáng</DropdownMenuRadioItem><DropdownMenuRadioItem value="dark">Tối</DropdownMenuRadioItem></DropdownMenuRadioGroup></DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+function Today({ stage, onMessage }: { stage: Stage; onMessage: (id: string, draft: string) => void }) {
+  const due = THREADS.flatMap((t) => t.units.filter((u) => u.work === "Gọi chỉnh giá").map((u) => ({ t, u }))).filter(({ t }) => !t.stranger);
+  return (
+    <>
+      <PageHeader title="Hôm nay" />
+      <section className="flex max-w-3xl flex-col rounded-lg border">
+        <h2 className="border-b px-4 py-3 text-sm font-medium">Gọi chỉnh giá</h2>
+        {due.map(({ t, u }) => (
+          <div key={u.code} className="flex items-center gap-3 px-4 py-3 text-sm">
+            <span className="flex min-w-0 flex-1 flex-col"><span className="font-medium tabular-nums">{u.code}</span><span className="text-xs text-muted-foreground">{t.name} · {u.price} · Giá giữ {u.confirmed} ngày</span></span>
+            {stage === "du" ? <Button size="sm" variant="outline" onClick={() => onMessage(t.id, `Chào anh chị, căn ${u.code} đang chào ${u.price}. Tuần này mình còn giữ giá ấy không ạ?`)}><MessageCircleIcon aria-hidden />Nhắn</Button> : null}
+
+          </div>
+        ))}
+      </section>
+      <p className="max-w-3xl text-xs text-muted-foreground">Màn này đã có trong sản phẩm. Ở đây chỉ vẽ lại phần nối sang Hộp thư.</p>
+    </>
+  );
+}
+
+function App() {
+  const [stage, setStage] = useState<Stage>(q.get("b") === "du" ? "du" : "nay");
+  const [role, setRole] = useState<Role>(q.get("vai") === "tn" ? "truong-nhom" : "dau-chu");
+  const [start, setStart] = useState<Start>({
+    ...(q.get("mo") ? { open: q.get("mo")! } : {}), ...(q.get("ghi") ? { mode: "note" as const } : {}), ...(q.get("so") ? { draft: q.get("so")! } : {}),
+    card: q.get("the") === "1", unclear: q.get("loi") === "1", ...(q.get("tt") ? { state: q.get("tt") as NonNullable<Start["state"]> } : {}), panel: q.get("can") === "1", ...(q.get("tim") ? { query: q.get("tim")! } : {}),
+  });
+  const [turn, setTurn] = useState(0);
+  const { setTheme } = useTheme();
+  useEffect(() => { if (q.get("nen")) setTheme(q.get("nen")!); }, [setTheme]);
+  const path = usePathname();
+  const place = (useSearchParams().get("place") ?? "cua-toi") as Place;
+  const old = q.get("cu");
+  return (
+    <AppShell nav={nav(role, stage)} roles={[]} company={<Controls stage={stage} role={role}
+        setStage={(s) => { setStage(s); setStart({}); if (s === "nay") setRole("dau-chu"); }}
+        setRole={(r) => { setRole(r); setStart({}); if (r === "truong-nhom") { setStage("du"); go(`${INBOX}?place=tat-ca`); } else go(INBOX); }} />}
+      account={<Avatar><AvatarFallback>{role === "dau-chu" ? "D" : "T"}</AvatarFallback></Avatar>}>
+      {path === INBOX ? (
+        old ? <div style={{ height: "calc(100svh - 7rem)" }} className="flex flex-col gap-4"><PageHeader title="Hộp thư" /><InboxProto loi={old as "A"} state="soan" opened /></div> :
+        <div className="inbox-fill"><InboxProposal key={`${stage}${role}${place}${turn}`} stage={stage} role={role} place={place} start={start} /></div>
+      ) : path === "/" ? (
+        <Today stage={stage} onMessage={(id, draft) => { setStart({ open: id, draft }); setTurn(turn + 1); go(INBOX); }} />
+      ) : (
+        <><PageHeader title={{ "/inventory": "Bảng hàng", "/contacts": "Liên hệ" }[path] ?? "Cài đặt"} /><p className="flex items-center gap-2 text-sm text-muted-foreground"><BuildingIcon className="size-4" aria-hidden />Màn này đã có trong sản phẩm, bản mẫu không vẽ lại.</p></>
+      )}
+    </AppShell>
+  );
+}
+if (q.get("cho")) go(`${INBOX}?place=${q.get("cho")}`);
+if (q.get("man") === "hom-nay") go("/");
+createRoot(document.getElementById("root")!).render(<ThemeProvider><TooltipProvider><App /></TooltipProvider><Toaster /></ThemeProvider>);

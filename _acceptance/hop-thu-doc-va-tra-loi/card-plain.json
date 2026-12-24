@@ -1,0 +1,251 @@
+{
+ "feature_plain": "Đầu chủ mở Hộp thư, đọc tin chủ nhà của căn mình giữ nhắn tới Zalo của sàn, và tự bấm gửi câu trả lời.",
+ "will_do": [
+  {
+   "id": "AC-1",
+   "p": "Sẽ hiện tin chủ nhà nhắn tới Zalo của sàn trong cuộc trò chuyện của đúng người ấy, trong vòng 30 giây, không phải tải lại trang."
+  },
+  {
+   "id": "AC-2",
+   "p": "Sẽ giữ lại tin khi Zalo giấu số người nhắn, và cho Đầu chủ tìm ra người ấy bằng một lần bấm."
+  },
+  {
+   "id": "AC-3",
+   "p": "Sẽ chỉ cho Đầu chủ thấy cuộc của chủ nhà có căn mình giữ. Căn chuyển người thì cuộc đi theo; người nghỉ việc thì cuộc ở lại sàn. Tin của sàn này không bao giờ tới sàn khác."
+  },
+  {
+   "id": "AC-4",
+   "p": "Sẽ chỉ gửi khi một người bấm «Gửi»: một lần bấm, một tin, một người nhận. Trên máy tính Enter cũng là bấm gửi, Shift+Enter là xuống dòng. Tên người bấm nằm trong sổ của sàn, chủ nhà không thấy."
+  },
+  {
+   "id": "AC-6",
+   "p": "Sẽ cho đánh dấu Xong mà không gửi gì; chủ nhà nhắn lại thì cuộc tự mở lại."
+  },
+  {
+   "id": "AC-8",
+   "p": "Sẽ nói rõ khi sàn chưa nối Zalo, mất kết nối, hết phiên hay đổi số, và chỉ tới người xử lý được. Chữ đang viết không mất."
+  },
+  {
+   "id": "AC-9",
+   "p": "Sẽ xoá cả tin nhắn khi sàn xoá dữ liệu cá nhân của một người theo yêu cầu, và không để nội dung tin vào nhật ký."
+  },
+  {
+   "id": "AC-10",
+   "p": "Sẽ dùng được trên điện thoại và máy tính, nền sáng và tối, bằng cả bàn phím."
+  },
+  {
+   "id": "AC-11",
+   "p": "Sẽ thử với Zalo thật một lần, khoảng 10 phút của chủ kho, trước khi trình kết quả."
+  },
+  {
+   "id": "AC-12",
+   "p": "Sẽ cho thấy căn của chủ nhà ngay cạnh cuộc trò chuyện: mã, trạng thái, giá chào, lần xác nhận gần nhất. Chỉ hiện căn mình giữ."
+  }
+ ],
+ "wont_do": [
+  {
+   "id": "AC-5",
+   "p": "Sẽ KHÔNG tự gửi lại. Tin không đi thì màn nói «Chưa đi» kèm lý do; Zalo không trả lời thì màn nói «Chưa rõ tin đã đi chưa»."
+  },
+  {
+   "id": "AC-7",
+   "p": "Sẽ KHÔNG có đường nào đưa ghi chú nội bộ ra ngoài sàn."
+  },
+  {
+   "id": "OOS-1",
+   "p": "Chưa giao cuộc cho người khác, chưa có danh sách cho Trưởng nhóm, chưa mời kết bạn, chưa nhắn từ Hôm nay, chưa hiện việc kế trên từng dòng, chưa kèm thẻ căn hay lấy ảnh chủ gửi, chưa nhắn khách: mỗi việc một hàng sau."
+  },
+  {
+   "id": "OOS-2",
+   "p": "Chưa thấy tin mà người giữ điện thoại của sàn tự trả lời; màn nói rõ điều ấy. Chưa thấy tin có trước khi nối Zalo."
+  },
+  {
+   "id": "OOS-3",
+   "p": "Chưa gửi ảnh, tệp, tin thoại; chưa thu hồi hay sửa tin; chưa biết chủ nhà đã xem hay chưa."
+  },
+  {
+   "id": "OOS-4",
+   "p": "Chưa báo tin mới ở màn khác hay trên điện thoại; phải mở Hộp thư mới biết."
+  },
+  {
+   "id": "OOS-5",
+   "p": "Chưa báo cho ai khi có tin mà chưa ai thấy được, như tin của người lạ hay chủ nhà không còn căn nào."
+  },
+  {
+   "id": "OOS-6",
+   "p": "Không câu mẫu, không hẹn giờ, không trả lời tự động, không gửi nhiều người."
+  }
+ ],
+ "coverage_plain": [
+  {
+   "i": 0,
+   "p": "Đủ ba loại dòng trong một cuộc: tin đến, tin đi, ghi chú."
+  },
+  {
+   "i": 1,
+   "p": "Đủ các loại tin đến: chữ, ảnh và tệp, tin nhóm, tin lặp, tin lúc mất kết nối."
+  },
+  {
+   "i": 2,
+   "p": "Đủ tám chuyện khi nhận ra người nhắn."
+  },
+  {
+   "i": 3,
+   "p": "Đủ mười chỗ một lần gửi có thể đứt."
+  },
+  {
+   "i": 4,
+   "p": "Đủ vòng đời của một cuộc, kể cả hai việc xảy ra cùng lúc."
+  },
+  {
+   "i": 5,
+   "p": "Đủ tám ca về người giữ căn."
+  },
+  {
+   "i": 6,
+   "p": "Đủ bốn vai, cộng phần dịch vụ Zalo."
+  },
+  {
+   "i": 7,
+   "p": "Đủ sáu trạng thái kết nối."
+  },
+  {
+   "i": 8,
+   "p": "Đủ sáu chỗ dữ liệu có thể lộ."
+  },
+  {
+   "i": 9,
+   "p": "Đủ bốn khổ màn, sáng và tối."
+  },
+  {
+   "i": 10,
+   "p": "Đủ năm ca của căn hiện cạnh cuộc."
+  },
+  {
+   "i": 11,
+   "p": "Đủ bảy cách bấm phím ở ô viết."
+  },
+  {
+   "i": 12,
+   "p": "Đủ tám kết cục của lần tìm."
+  },
+  {
+   "i": 13,
+   "p": "Zalo giả cho mọi bài tự động; Zalo thật chỉ một lần thử tay."
+  }
+ ],
+ "gap_probe_plain": [
+  {
+   "i": 0,
+   "p": "Căn đổi người giữa lúc bấm và lúc tin đi thì tin vẫn đi. Đã thêm bước xét lại quyền ngay trước khi gửi."
+  },
+  {
+   "i": 1,
+   "p": "Tin có thể đi sau khi màn đã nói «Chưa rõ». Đã đặt hạn để sau câu ấy không còn tin nào đi."
+  },
+  {
+   "i": 2,
+   "p": "Một tin hỏng có thể làm mọi sàn mất Zalo. Đã cho xét từng tin riêng."
+  },
+  {
+   "i": 3,
+   "p": "Đổi số Zalo xong mà cuộc cũ vẫn gửi được. Đã khoá ngay khi nối xong."
+  },
+  {
+   "i": 4,
+   "p": "Câu báo mất kết nối không có giờ đúng. Đã lấy từ giờ sản phẩm giữ sẵn, và chỉ báo khi đứt từ một phút."
+  },
+  {
+   "i": 5,
+   "p": "Đầu chủ không đọc được trạng thái kết nối. Đã thêm một lối hẹp, không kèm tên tài khoản."
+  },
+  {
+   "i": 6,
+   "p": "Cuộc của người này có thể bị kéo sang người khác. Đã cấm tự chuyển."
+  },
+  {
+   "i": 7,
+   "p": "Tự ghi chủ nhà là thấy hết lịch sử của đồng nghiệp. Đưa thành Hỏi-3."
+  },
+  {
+   "i": 8,
+   "p": "Có cuộc không ai thấy khi chủ nhà bị gỡ khỏi căn. Cuộc ở lại sàn; báo cho ai là việc của hàng sau."
+  },
+  {
+   "i": 9,
+   "p": "Gộp liên hệ có thể làm mất cuộc. Đã cho cuộc đi theo."
+  },
+  {
+   "i": 10,
+   "p": "Tin cũ quay lại sau khi đã xoá theo yêu cầu. Đã chặn."
+  },
+  {
+   "i": 11,
+   "p": "Dịch vụ dừng hẳn thì dữ liệu quá hạn nằm lại. Quá hạn là không ai đọc được, và xoá ở lần gọi kế tiếp."
+  },
+  {
+   "i": 12,
+   "p": "Hai chỗ nói ngược nhau về tên trên Zalo. Hộp thư nay không hỏi tên ấy."
+  },
+  {
+   "i": 13,
+   "p": "Câu «Chưa đi» có hai nghĩa. Đã tách lỗi rõ ràng khỏi lỗi không rõ."
+  },
+  {
+   "i": 14,
+   "p": "Tin tới muộn có thể nằm khuất ở «Đã xong». Nay cuộc luôn tự mở lại."
+  },
+  {
+   "i": 15,
+   "p": "Lần thử thật không đếm được số tin gửi. Đã thêm bước đếm và bước xác nhận không thấy tên."
+  },
+  {
+   "i": 16,
+   "p": "Câu hỏi về dáng màn còn trống. Đã điền."
+  },
+  {
+   "i": 17,
+   "p": "Sửa số của chủ nhà mà cuộc cũ vẫn gửi được. Đã khoá tới khi tìm lại."
+  },
+  {
+   "i": 18,
+   "p": "Lý do «chưa đi» quá chung. Nay có năm câu riêng."
+  },
+  {
+   "i": 19,
+   "p": "Tin của chính số sàn có thể hiện như của chủ nhà. Đã lọc."
+  },
+  {
+   "i": 20,
+   "p": "Bấm Enter ở ô ghi chú có thể gửi ghi chú tới chủ nhà. Đã buộc Enter làm đúng việc của nút đang hiện, và có phép đo riêng."
+  },
+  {
+   "i": 21,
+   "p": "Tin chưa đi làm cuộc rời «Chờ trả lời». Nay cuộc vẫn ở đó."
+  },
+  {
+   "i": 22,
+   "p": "Bản nháp nói sai rằng «Đã gửi» còn trong danh mục. Đã sửa."
+  },
+  {
+   "i": 23,
+   "p": "Gõ mã căn của đồng nghiệp ở ô tìm có thể lộ chủ căn ấy. Đã chỉ cho dò căn mình giữ."
+  },
+  {
+   "i": 24,
+   "p": "Tìm xong mà chủ nhà chưa nhắn bao giờ thì màn im lặng. Đã thêm câu cho mỗi kết cục."
+  },
+  {
+   "i": 25,
+   "p": "Safari báo phím khác khi đang gõ dấu, tin viết dở có thể bị gửi. Đã thêm phép đo."
+  },
+  {
+   "i": 26,
+   "p": "Chữ đang viết có thể nằm lại trên máy dùng chung. Đã cấm ghi xuống máy."
+  },
+  {
+   "i": 27,
+   "p": "Chưa có số lượt tìm mỗi ngày. Mặc định 100 cho cả sàn."
+  }
+ ]
+}

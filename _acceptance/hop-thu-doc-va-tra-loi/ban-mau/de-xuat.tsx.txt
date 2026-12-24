@@ -1,0 +1,1147 @@
+"use client";
+import {
+  ArrowLeftIcon,
+  Building2Icon,
+  CheckIcon,
+  CircleAlertIcon,
+  ExternalLinkIcon,
+  ImageIcon,
+  ImagePlusIcon,
+  ListFilterIcon,
+  MessageSquareTextIcon,
+  PanelRightIcon,
+  PaperclipIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SendHorizontalIcon,
+  StickyNoteIcon,
+  UnplugIcon,
+  UserPlusIcon,
+  UserRoundIcon,
+  XIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/reui/badge";
+import { PageHeader } from "@/components/templates/page-header";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "cn";
+
+import {
+  OWNERS,
+  TEMPLATES,
+  THREADS,
+  WORKS,
+  type Entry,
+  type Role,
+  type Stage,
+  type Thread,
+  type Unit,
+  type Work,
+} from "./de-xuat-data";
+
+export type Place = "cua-toi" | "chua-giao" | "tat-ca";
+const ME: Record<Role, string> = { "dau-chu": "[Tên] D", "truong-nhom": "[Tên] T" };
+/** The states of row ZL-2 the prototype can be opened in; each sentence is the one the state table holds. */
+export type Case =
+  | "chua-noi"
+  | "trong"
+  | "mat"
+  | "het-phien"
+  | "het-giu"
+  | "doi-so"
+  | "chua-di"
+  | "thieu-tin"
+  | "het-luot"
+  | "khong-zalo";
+const STOP: Partial<Record<Case, string>> = {
+  mat: "Zalo của sàn mất kết nối từ 08:12, đang tự nối lại. Chữ bạn viết còn nguyên, nối xong thì gửi được.",
+  "het-phien":
+    "Zalo của sàn đã hết phiên. Nhờ Quản trị sàn [Tên] Q quét lại mã ở Cài đặt › Zalo của sàn.",
+  "doi-so": "Số của chủ nhà đã đổi. Tìm lại trên Zalo trước khi nhắn.",
+};
+/** A button whose screen this prototype does not draw says so instead of doing nothing. */
+const notDrawn = (what: string) => () => toast(`${what}: bản mẫu không vẽ bước này.`);
+
+const spoken = (t: Thread) => t.entries.filter((e) => e.kind !== "note" && e.kind !== "event");
+/** Waiting for an answer: the last thing that surely arrived is the owner's. No mark per reader. */
+const waits = (t: Thread) => {
+  const last = spoken(t)
+    .filter((e) => e.state !== "not-sent" && e.state !== "unclear")
+    .at(-1);
+  return !t.done && (last?.kind === "in" || last?.kind === "photos");
+};
+const works = (t: Thread) => t.units.flatMap((u) => (u.work ? [u.work] : []));
+const since = (d: number) => (d === 0 ? "hôm nay" : d === 1 ? "hôm qua" : `${d} ngày trước`);
+
+function Face({ t }: { t: Thread }) {
+  return (
+    <Avatar>
+      <AvatarFallback>
+        {t.unknown ? <UserRoundIcon className="size-4" aria-hidden /> : t.name.trim().slice(-1)}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
+/** The unit with work first, then how many more: two codes never fit beside the work. */
+const codes = (t: Thread) => {
+  const first = t.units.find((u) => u.work) ?? t.units[0];
+  if (!first) return "Chưa gắn căn nào";
+  return t.units.length > 1 ? `${first.code} +${t.units.length - 1} căn` : first.code;
+};
+
+function Row({
+  t,
+  active,
+  keeper,
+  onOpen,
+}: {
+  t: Thread;
+  active: boolean;
+  keeper: boolean;
+  onOpen: () => void;
+}) {
+  const last = spoken(t).at(-1);
+  const wait = waits(t);
+  return (
+    <li>
+      <Link
+        href="#"
+        onClick={(e) => {
+          e.preventDefault();
+          onOpen();
+        }}
+        aria-current={active || undefined}
+        className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:aria-[current=true]:bg-accent"
+      >
+        <Face t={t} />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <span className={cn("min-w-0 flex-1 truncate", wait ? "font-semibold" : "font-medium")}>
+              {t.name}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{t.at}</span>
+          </span>
+          <span className="flex items-center gap-2">
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate",
+                wait ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {last
+                ? `${last.kind === "out" ? "Sàn: " : ""}${last.text}`
+                : t.stranger
+                  ? "Chưa kết bạn trên Zalo"
+                  : "Chưa có tin nào"}
+            </span>
+            {wait ? (
+              <span className="flex shrink-0 items-center">
+                <span className="size-2 rounded-full bg-primary" aria-hidden />
+                <span className="sr-only">Chờ trả lời</span>
+              </span>
+            ) : null}
+          </span>
+          <span className="mt-0.5 flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground tabular-nums">
+              {keeper ? `${t.keeper ?? "Chưa giao"} · ` : null}
+              {codes(t)}
+            </span>
+            {works(t)[0] ? <Badge variant="outline">{works(t)[0]}</Badge> : null}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function UnitCard({
+  u,
+  stage,
+  onAsk,
+  onRecord,
+}: {
+  u: Unit;
+  stage: Stage;
+  onAsk?: () => void;
+  onRecord: (words: string, price?: string) => void;
+}) {
+  const stale = u.confirmed >= 10;
+  return (
+    <section aria-label={u.code} className="flex flex-col gap-2 rounded-lg border p-3 text-sm">
+      <div className="flex items-center gap-2">
+        <h3 className="min-w-0 flex-1 truncate font-medium tabular-nums">{u.code}</h3>
+        <Badge variant={u.tone}>{u.status}</Badge>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={`Mở hồ sơ ${u.code}`}
+          onClick={notDrawn(`Mở hồ sơ ${u.code}`)}
+        >
+          <ExternalLinkIcon />
+        </Button>
+      </div>
+      <dl className="flex flex-col gap-1">
+        <div className="flex justify-between gap-2">
+          <dt className="text-muted-foreground">Giá chào</dt>
+          <dd className="font-medium tabular-nums">{u.price}</dd>
+        </div>
+        <div className="flex justify-between gap-2">
+          <dt className="text-muted-foreground">Xác nhận lúc</dt>
+          <dd className={cn("tabular-nums", stale && "text-warning-foreground")}>
+            {since(u.confirmed)}
+          </dd>
+        </div>
+      </dl>
+      {u.work ? (
+        <div className="flex flex-col gap-2 border-t pt-2">
+          <p className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Việc kế</span>
+            <span className="font-medium">{u.work}</span>
+          </p>
+          {stage === "du" ? (
+            <div className="flex flex-wrap gap-2">
+              {onAsk ? (
+                <Button size="sm" variant="outline" onClick={onAsk}>
+                  <MessageSquareTextIcon aria-hidden />
+                  Soạn câu hỏi
+                </Button>
+              ) : null}
+              {u.work === "Thiếu ảnh" ? null : (
+                <Button size="sm" variant="outline" onClick={() => onRecord("Giữ giá")}>
+                  <CheckIcon aria-hidden />
+                  Giữ giá
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Strip({ t, onOpen }: { t: Thread; onOpen: () => void }) {
+  return (
+    <div className="flex gap-2 overflow-x-auto border-b bg-background px-3 py-2">
+      {t.units.map((u) => (
+        <span key={u.code} className="shrink-0 tabular-nums">
+          <Button variant="outline" size="xs" onClick={onOpen}>
+            {u.code}
+            <span className="font-normal text-muted-foreground">
+              {u.price} · {u.work ?? u.status}
+            </span>
+          </Button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function MiniCard({ u }: { u: Unit }) {
+  return (
+    <span className="flex items-center gap-3 rounded-lg border bg-background p-2 text-sm">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted">
+        <Building2Icon className="size-4 text-muted-foreground" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-medium tabular-nums">{u.code}</span>
+        <span className="truncate text-xs text-muted-foreground tabular-nums">
+          Giá chào {u.price}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function Said({
+  e,
+  stage,
+  units,
+  recorded,
+  onRecord,
+  onResend,
+}: {
+  e: Entry;
+  stage: Stage;
+  units: Unit[];
+  recorded: boolean;
+  onRecord: (code: string, words: string, price?: string) => void;
+  onResend: () => void;
+}) {
+  const [skipped, setSkipped] = useState(false);
+  const [kept, setKept] = useState(false);
+  if (e.kind === "event")
+    return (
+      <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+        <CheckIcon className="size-3.5" aria-hidden />
+        {e.text}
+      </p>
+    );
+  const ours = e.kind === "out" || e.kind === "note";
+  return (
+    <div className={cn("flex flex-col gap-1", ours ? "items-end" : "items-start")}>
+      <div
+        className={cn(
+          "flex max-w-5/6 flex-col gap-1 rounded-xl border px-3 py-2 text-sm lg:max-w-3/4",
+          e.kind === "out" && "border-primary/15 bg-primary/10",
+          e.kind === "note" && "border-dashed border-warning/50 bg-background",
+          !ours && "bg-background",
+        )}
+      >
+        {ours ? (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            {e.kind === "note" ? <StickyNoteIcon className="size-3.5" aria-hidden /> : null}
+            {e.kind === "note" ? `Ghi chú nội bộ · ${e.by}` : e.by}
+          </span>
+        ) : null}
+        {e.kind === "photos" ? (
+          stage === "du" ? (
+            <span className="flex flex-wrap gap-1.5">
+              {["p1", "p2", "p3"].map((p) => (
+                <span
+                  key={p}
+                  className="flex size-20 items-center justify-center rounded-md bg-muted"
+                >
+                  <ImageIcon className="size-5 text-muted-foreground" aria-hidden />
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="flex items-center gap-2 text-muted-foreground">
+              <ImageIcon className="size-4 shrink-0" aria-hidden />
+              Đã gửi ba ảnh. Mở Zalo của sàn trên điện thoại để xem.
+            </span>
+          )
+        ) : (
+          <span className="whitespace-pre-line">{e.text}</span>
+        )}
+        {e.card ? <MiniCard u={e.card} /> : null}
+        <span className="flex items-center gap-1 self-end text-xs text-muted-foreground tabular-nums">
+          {e.state === "sending" ? <Spinner /> : null}
+          {e.at}
+          {e.state === "sending" ? " · Đang gửi…" : e.state === "delivered" ? " · Đã chuyển" : null}
+        </span>
+      </div>
+      {e.state === "unclear" || e.state === "not-sent" ? (
+        <span className="flex max-w-5/6 flex-wrap items-center justify-end gap-2 text-xs">
+          <span className="flex items-center gap-1 text-destructive">
+            <CircleAlertIcon className="size-3.5 shrink-0" aria-hidden />
+            {e.state === "unclear"
+              ? "Chưa rõ tin đã đi chưa. Xem Zalo của sàn trên điện thoại trước khi gửi lại."
+              : "Chưa đi: Zalo từ chối tin này."}
+          </span>
+          <Button size="xs" variant="outline" onClick={onResend}>
+            <RotateCcwIcon aria-hidden />
+            Gửi lại
+          </Button>
+        </span>
+      ) : null}
+      {stage === "du" && e.kind === "photos" ? (
+        <Button size="xs" variant="outline" disabled={kept} onClick={() => setKept(true)}>
+          {kept ? <CheckIcon aria-hidden /> : <ImagePlusIcon aria-hidden />}
+          {kept ? `Đã vào ảnh Nội bộ của ${units[0]?.code}` : `Thêm vào ảnh của ${units[0]?.code}`}
+        </Button>
+      ) : null}
+      {stage === "du" && e.suggest && !skipped && !recorded ? (
+        <div className="flex max-w-5/6 flex-col gap-2 rounded-lg border bg-background px-3 py-2 text-sm sm:flex-row sm:items-center lg:max-w-3/4">
+          <span className="min-w-0 flex-1">
+            <span className="text-muted-foreground">Ghi cho {e.suggest.code}: </span>
+            <span className="font-medium tabular-nums">{e.suggest.words}</span>
+          </span>
+          <span className="flex gap-1">
+            <Button
+              size="xs"
+              onClick={() =>
+                e.suggest && onRecord(e.suggest.code, e.suggest.words, e.suggest.price)
+              }
+            >
+              Ghi
+            </Button>
+            <Button size="xs" variant="outline" onClick={notDrawn("Sửa trước khi ghi")}>
+              Sửa
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setSkipped(true)}>
+              Bỏ qua
+            </Button>
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Composer({
+  t,
+  stage,
+  draft,
+  setDraft,
+  card,
+  setCard,
+  mode,
+  setMode,
+  onSend,
+  stop,
+  find,
+}: {
+  t: Thread;
+  stage: Stage;
+  draft: string;
+  setDraft: (s: string) => void;
+  card?: Unit;
+  setCard: (u?: Unit) => void;
+  mode: "reply" | "note";
+  setMode: (m: "reply" | "note") => void;
+  onSend: () => void;
+  stop?: string;
+  find: boolean;
+}) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const note = mode === "note";
+  const empty = (!draft.trim() && !(card && !note)) || (stop !== undefined && !note);
+  const unit = t.units.find((u) => u.work) ?? t.units[0];
+  if (t.stranger)
+    return (
+      <div className="flex flex-col gap-2 border-t bg-background p-3 text-sm">
+        <p>
+          Chủ nhà chưa là bạn của Zalo sàn. Gửi lời mời kèm lời chào, chủ nhà đồng ý thì nhắn được.
+        </p>
+        <InputGroup>
+          <InputGroupTextarea
+            rows={2}
+            aria-label="Lời chào"
+            defaultValue={`Chào anh chị, em ở sàn đang phụ trách căn ${unit?.code}.`}
+          />
+          <InputGroupAddon align="block-end">
+            <span className="flex-1" />
+            <InputGroupButton size="sm" variant="default" onClick={notDrawn("Kết bạn")}>
+              <UserPlusIcon aria-hidden />
+              Kết bạn
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    );
+  return (
+    <div className="flex flex-col gap-2 border-t bg-background p-3">
+      {stop ? (
+        <div role="status" className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
+          <UnplugIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">{stop}</span>
+          {find ? (
+            <Button size="xs" variant="outline" onClick={notDrawn("Tìm trên Zalo")}>
+              Tìm trên Zalo
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex items-center gap-1">
+        <Tabs value={mode} onValueChange={(v) => setMode(v === "note" ? "note" : "reply")}>
+          <TabsList variant="line">
+            <TabsTrigger value="reply">Trả lời</TabsTrigger>
+            <TabsTrigger value="note">
+              <StickyNoteIcon aria-hidden />
+              Ghi chú nội bộ
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <span className="flex-1" />
+        {stage === "du" && !note && unit ? (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="sm" aria-label="Câu mẫu">
+                    <MessageSquareTextIcon aria-hidden />
+                    <span className="max-sm:sr-only">Câu mẫu</span>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Điền vào ô soạn, bạn sửa rồi mới gửi</DropdownMenuLabel>
+                  {TEMPLATES.map((m) => (
+                    <DropdownMenuItem
+                      key={m.title}
+                      onClick={() => {
+                        setDraft(m.text(unit.code, unit.price));
+                        setTimeout(() => box.current?.focus(), 50);
+                      }}
+                    >
+                      <span className="flex flex-col gap-0.5">
+                        <span className="font-medium">{m.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {m.text(unit.code, unit.price)}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="sm" aria-label="Kèm căn">
+                    <PaperclipIcon aria-hidden />
+                    <span className="max-sm:sr-only">Kèm căn</span>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Chỉ kèm phần gửi được</DropdownMenuLabel>
+                  {t.units.map((u) => (
+                    <DropdownMenuItem key={u.code} onClick={() => setCard(u)}>
+                      <Building2Icon aria-hidden />
+                      {u.code} · {u.price}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        ) : null}
+      </div>
+      {card && !note ? (
+        <div className="flex items-center gap-2">
+          <MiniCard u={card} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Bỏ thẻ căn"
+            onClick={() => setCard(undefined)}
+          >
+            <XIcon />
+          </Button>
+        </div>
+      ) : null}
+      <div>
+        <InputGroup>
+          <InputGroupTextarea
+            ref={box}
+            rows={2}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends as in Zalo; a word still being composed (Telex, VNI) keeps its Enter.
+              // Safari ends the composition first and marks that Enter with key code 229.
+              if (e.key !== "Enter" || e.shiftKey) return;
+              if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+              if (window.matchMedia("(pointer: coarse)").matches) return;
+              e.preventDefault();
+              onSend();
+            }}
+            aria-label={note ? "Ghi chú nội bộ" : "Tin nhắn"}
+            placeholder={note ? "Ghi cho người trong sàn…" : `Nhắn cho ${t.name}…`}
+          />
+          <InputGroupAddon align="block-end">
+            <span className="min-w-0 flex-1 text-xs font-normal text-muted-foreground">
+              {note ? (
+                "Chỉ người trong sàn đọc được."
+              ) : (
+                <>
+                  Gửi từ Zalo của sàn, chủ nhà không thấy tên bạn.
+                  <span className="max-lg:hidden"> Enter để gửi, Shift+Enter xuống dòng.</span>
+                </>
+              )}
+            </span>
+            <InputGroupButton
+              size="sm"
+              variant={note || empty ? "secondary" : "default"}
+              aria-disabled={empty || undefined}
+              onClick={onSend}
+            >
+              {note ? <StickyNoteIcon aria-hidden /> : <SendHorizontalIcon aria-hidden />}
+              {note ? "Lưu ghi chú" : "Gửi"}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    </div>
+  );
+}
+
+export type Start = {
+  open?: string;
+  mode?: "reply" | "note";
+  draft?: string;
+  card?: boolean;
+  unclear?: boolean;
+  query?: string;
+  panel?: boolean;
+  state?: Case;
+};
+
+export function InboxProposal({
+  stage,
+  role,
+  place = "cua-toi",
+  start = {},
+}: {
+  stage: Stage;
+  role: Role;
+  place?: Place;
+  start?: Start;
+}) {
+  const [all, setAll] = useState<Thread[]>(() =>
+    (start.state === "trong" ? [] : THREADS).map((t) => ({
+      ...t,
+      // The next work of a unit comes with row ZL-5.
+      units: t.units.map((u) => {
+        if (stage === "du") return u;
+        const { work: _later, ...rest } = u;
+        return rest;
+      }),
+      entries:
+        (start.unclear || start.state === "chua-di") && t.id === "a"
+          ? [
+              ...t.entries,
+              {
+                id: "z",
+                day: "Hôm nay",
+                at: "08:20",
+                kind: "out" as const,
+                by: ME[role],
+                state: start.unclear ? ("unclear" as const) : ("not-sent" as const),
+                text: "Dạ vâng, em xếp khách xem 15:30 chiều thứ Sáu ạ.",
+              },
+            ]
+          : t.entries,
+    })),
+  );
+  const [tab, setTab] = useState("open");
+  const [query, setQuery] = useState(start.query ?? "");
+  const [filter, setFilter] = useState<Work[]>([]);
+  const [chosen, setChosen] = useState<string | undefined>(start.open);
+  const [inside, setInside] = useState(start.open !== undefined);
+  const [panel, setPanel] = useState(true);
+  const [sheet, setSheet] = useState(start.panel ?? false);
+  const [drafts, setDrafts] = useState<Record<string, string>>(
+    start.draft ? { [start.open ?? "a"]: start.draft } : {},
+  );
+  const [cards, setCards] = useState<Record<string, Unit | undefined>>(
+    start.card ? { a: THREADS[0]?.units[0] } : {},
+  );
+  const [mode, setMode] = useState<"reply" | "note">(start.mode ?? "reply");
+  const [recorded, setRecorded] = useState<string[]>([]);
+  const seq = useRef(0);
+  const state = start.state;
+  const stop = state ? STOP[state] : undefined;
+
+  const q = query.trim().toLocaleLowerCase("vi");
+  const seen = all
+    .filter((t) => stage === "du" || !t.later)
+    .filter((t) =>
+      role === "dau-chu"
+        ? t.keeper === ME[role]
+        : place === "chua-giao"
+          ? !t.keeper
+          : place === "cua-toi"
+            ? t.keeper === ME[role]
+            : true,
+    );
+  const threads = seen
+    .filter((t) => !(start.state === "het-giu" && t.id === "a"))
+    .filter((t) => (tab === "done" ? t.done : !t.done))
+    .filter((t) => tab !== "wait" || waits(t))
+    .filter((t) => filter.length === 0 || works(t).some((w) => filter.includes(w)))
+    .filter(
+      (t) =>
+        !q ||
+        `${t.name} ${t.units.map((u) => u.code).join(" ")}`.toLocaleLowerCase("vi").includes(q),
+    );
+  const owners = q
+    ? OWNERS.filter((o) => `${o.name} ${o.units}`.toLocaleLowerCase("vi").includes(q))
+    : [];
+  const t = threads.find((x) => x.id === chosen) ?? seen.find((x) => x.id === chosen) ?? threads[0];
+  const change = (id: string, f: (t: Thread) => Thread) =>
+    setAll((list) => list.map((x) => (x.id === id ? f(x) : x)));
+
+  const foot = useRef<HTMLDivElement>(null);
+  const length = t?.entries.length;
+  useEffect(() => {
+    const down = () => foot.current?.scrollTo(0, foot.current.scrollHeight);
+    down();
+    void document.fonts.ready.then(down);
+  }, [t?.id, length, inside]);
+
+  const mark = (thread: string, id: string, state: "sending" | "delivered") =>
+    change(thread, (x) => ({
+      ...x,
+      entries: x.entries.map((e) => (e.id === id ? { ...e, state } : e)),
+    }));
+  const deliver = (thread: string, id: string) => {
+    mark(thread, id, "sending");
+    setTimeout(() => mark(thread, id, "delivered"), 1200);
+  };
+  const send = () => {
+    if (!t) return;
+    const text = (drafts[t.id] ?? "").trim();
+    const card = mode === "reply" ? cards[t.id] : undefined;
+    if ((!text && !card) || (stop && mode === "reply")) return;
+    const id = `n${++seq.current}`;
+    change(t.id, (x) => ({
+      ...x,
+      at: "Vừa xong",
+      entries: [
+        ...x.entries,
+        {
+          id,
+          day: "Hôm nay",
+          at: "vừa xong",
+          kind: mode === "note" ? "note" : "out",
+          by: ME[role],
+          text,
+          ...(card ? { card } : {}),
+          ...(mode === "note" ? {} : { state: "sending" as const }),
+        },
+      ],
+    }));
+    setDrafts({ ...drafts, [t.id]: "" });
+    setCards({ ...cards, [t.id]: undefined });
+    if (mode === "reply") deliver(t.id, id);
+  };
+  const record = (code: string, words: string, price?: string) => {
+    if (!t) return;
+    setRecorded([...recorded, code]);
+    change(t.id, (x) => ({
+      ...x,
+      units: x.units.map((u) => {
+        if (u.code !== code) return u;
+        const { work: _done, ...rest } = u;
+        return { ...rest, confirmed: 0, ...(price ? { price } : {}) };
+      }),
+      entries: [
+        ...x.entries,
+        {
+          id: `r${++seq.current}`,
+          day: "Hôm nay",
+          at: "vừa xong",
+          kind: "event",
+          text: `${ME[role]} đã ghi cho ${code}: ${words.toLocaleLowerCase("vi")}`,
+        },
+      ],
+    }));
+  };
+  const ask = (u: Unit) => {
+    if (!t) return;
+    const m = TEMPLATES[u.work === "Thiếu ảnh" ? 2 : 0];
+    if (m) setDrafts({ ...drafts, [t.id]: m.text(u.code, u.price) });
+    setMode("reply");
+    setSheet(false);
+  };
+
+  const units: ReactNode = t ? (
+    t.units.length > 0 ? (
+      t.units.map((u) => (
+        <UnitCard
+          key={u.code}
+          u={u}
+          stage={stage}
+          {...(t.stranger ? {} : { onAsk: () => ask(u) })}
+          onRecord={(words, price) => record(u.code, words, price)}
+        />
+      ))
+    ) : (
+      <div className="flex flex-col gap-3 text-sm">
+        <p className="text-muted-foreground">
+          Số này chưa có trong Liên hệ. Lưu thành liên hệ rồi gắn căn thì đồng nghiệp giữ căn thấy
+          được cuộc này.
+        </p>
+        <Button variant="outline" size="sm" onClick={notDrawn("Lưu thành liên hệ")}>
+          <UserPlusIcon aria-hidden />
+          Lưu thành liên hệ
+        </Button>
+      </div>
+    )
+  ) : null;
+
+  const days = [...new Set(t?.entries.map((e) => e.day) ?? [])];
+  const canAssign = stage === "du" && role === "truong-nhom";
+
+  if (state === "chua-noi")
+    return (
+      <div className="flex h-full min-h-0 flex-col bg-background">
+        <div className="px-3 pt-3">
+          <PageHeader title="Hộp thư" />
+        </div>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UnplugIcon />
+            </EmptyMedia>
+            <EmptyTitle>Sàn chưa nối Zalo</EmptyTitle>
+            <EmptyDescription>
+              Nhờ Quản trị sàn [Tên] Q nối ở Cài đặt › Zalo của sàn. Nối xong, tin chủ nhà nhắn tới
+              sẽ hiện ở đây.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    );
+
+  return (
+    <div className="flex h-full min-h-0 bg-background">
+      <aside
+        className={cn(
+          "flex w-full min-w-0 flex-col md:w-80 md:shrink-0 md:border-e",
+          inside && "max-md:hidden",
+        )}
+      >
+        <div className="flex flex-col gap-3 px-3 pt-3">
+          <PageHeader
+            title="Hộp thư"
+            action={
+              stage === "nay" ? undefined : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button variant="ghost" size="sm">
+                        <ListFilterIcon aria-hidden />
+                        {filter.length > 0 ? `Lọc · ${filter.length}` : "Lọc"}
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>Việc kế</DropdownMenuLabel>
+                      {WORKS.map((w) => (
+                        <DropdownMenuCheckboxItem
+                          key={w}
+                          checked={filter.includes(w)}
+                          onCheckedChange={(on) =>
+                            setFilter(on ? [...filter, w] : filter.filter((x) => x !== w))
+                          }
+                        >
+                          {w}
+                        </DropdownMenuCheckboxItem>
+                      ))}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )
+            }
+          />
+          <InputGroup>
+            <InputGroupAddon>
+              <SearchIcon aria-hidden />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Tìm chủ nhà hay mã căn"
+              placeholder="Tìm chủ nhà hay mã căn"
+            />
+          </InputGroup>
+          {state === "thieu-tin" ? (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+            >
+              <UnplugIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Zalo của sàn mất kết nối từ 08:12 tới 08:40, có thể thiếu tin.
+            </p>
+          ) : null}
+          <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
+            <TabsList variant="line">
+              <TabsTrigger value="open">Đang mở</TabsTrigger>
+              <TabsTrigger value="wait">Chờ trả lời</TabsTrigger>
+              <TabsTrigger value="done">Đã xong</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto border-t p-2">
+          <ul className="flex flex-col gap-0.5">
+            {threads.map((x) => (
+              <Row
+                key={x.id}
+                t={x}
+                active={x.id === t?.id}
+                keeper={place === "tat-ca" && role === "truong-nhom"}
+                onOpen={() => {
+                  setChosen(x.id);
+                  setInside(true);
+                }}
+              />
+            ))}
+          </ul>
+          {threads.length === 0 && owners.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <CheckIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {q || filter.length
+                    ? "Không có cuộc nào khớp"
+                    : all.length === 0
+                      ? "Chưa có cuộc trò chuyện nào"
+                      : "Không còn cuộc nào ở đây"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {q || filter.length
+                    ? `Thử tên khác hoặc mã căn khác${filter.length ? ", hoặc bỏ lọc" : ""}.`
+                    : all.length === 0
+                      ? "Chủ nhà của căn bạn giữ nhắn tới Zalo của sàn thì tin hiện ở đây. Chủ nhà đã nhắn mà chưa thấy thì tìm tên họ ở ô trên."
+                      : "Chủ nhà nhắn tới thì cuộc trò chuyện sẽ hiện."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : null}
+          {owners.length > 0 ? (
+            <section className="flex flex-col gap-1">
+              <h2 className="px-3 text-xs font-medium text-muted-foreground">
+                Chủ nhà chưa có cuộc trò chuyện
+              </h2>
+              {state === "het-luot" || state === "khong-zalo" ? (
+                <p role="status" className="mx-3 rounded-lg bg-muted px-3 py-2 text-sm">
+                  {state === "het-luot"
+                    ? "Hôm nay sàn đã hết lượt tìm trên Zalo."
+                    : "Số này không có Zalo, hoặc người ấy chặn tìm bằng số."}
+                </p>
+              ) : null}
+              {owners.map((o) => (
+                <div key={o.tail} className="flex items-center gap-3 px-3 py-2 text-sm">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-medium">{o.name}</span>
+                    <span className="truncate text-xs text-muted-foreground tabular-nums">
+                      {o.units} · số đuôi {o.tail}
+                    </span>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={state === "het-luot"}
+                    onClick={notDrawn("Tìm trên Zalo")}
+                  >
+                    Tìm trên Zalo
+                  </Button>
+                </div>
+              ))}
+            </section>
+          ) : null}
+        </div>
+      </aside>
+
+      {t && state === "het-giu" ? (
+        <section
+          aria-label="Cuộc trò chuyện đã rời"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 bg-background p-4 max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-40"
+        >
+          <div role="status" className="flex max-w-md flex-col gap-1 text-center text-sm">
+            <p className="font-medium">Bạn không còn giữ căn của chủ nhà này</p>
+            <p className="text-muted-foreground">
+              Bạn không đọc tiếp được cuộc trò chuyện này. Chữ bạn viết dở chưa gửi, còn ở đây để
+              chép.
+            </p>
+          </div>
+          <div className="w-full max-w-md">
+            <InputGroup>
+              <InputGroupTextarea
+                readOnly
+                rows={3}
+                aria-label="Chữ viết dở"
+                value={drafts[t.id] ?? ""}
+              />
+            </InputGroup>
+          </div>
+          <span className="md:hidden">
+            <Button variant="outline" size="sm" onClick={notDrawn("Về danh sách")}>
+              Về danh sách
+            </Button>
+          </span>
+        </section>
+      ) : t ? (
+        <section
+          aria-label={`Cuộc trò chuyện với ${t.name}`}
+          className={cn(
+            "flex min-w-0 flex-1 flex-col bg-background",
+            inside
+              ? "max-md:fixed max-md:inset-x-0 max-md:top-12 max-md:bottom-0 max-md:z-40"
+              : "max-md:hidden",
+          )}
+        >
+          <header className="flex items-center gap-2 border-b px-3 py-2">
+            <span className="md:hidden">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Quay lại"
+                onClick={() => setInside(false)}
+              >
+                <ArrowLeftIcon />
+              </Button>
+            </span>
+            <Face t={t} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h2 className="truncate text-sm font-medium">{t.name}</h2>
+              <p className="truncate text-xs text-muted-foreground tabular-nums">
+                {t.unknown ? t.kind : `${t.kind} · số đuôi ${t.tail}`}
+              </p>
+            </div>
+            {canAssign ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button variant="outline" size="sm">
+                      <UserRoundIcon aria-hidden />
+                      {t.keeper ?? "Giao cho…"}
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel>Giao cuộc này cho</DropdownMenuLabel>
+                    {["[Tên] D", "[Tên] E", "[Tên] T"].map((n) => (
+                      <DropdownMenuItem
+                        key={n}
+                        onClick={() => change(t.id, (x) => ({ ...x, keeper: n }))}
+                      >
+                        {n}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => change(t.id, (x) => ({ ...x, done: !x.done }))}
+            >
+              {t.done ? <RotateCcwIcon aria-hidden /> : <CheckIcon aria-hidden />}
+              {t.done ? "Mở lại" : "Xong"}
+            </Button>
+            <span className="hidden xl:block">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={panel ? "Đóng cột căn" : "Mở cột căn"}
+                aria-pressed={panel}
+                onClick={() => setPanel(!panel)}
+              >
+                <PanelRightIcon />
+              </Button>
+            </span>
+          </header>
+          {t.units.length > 0 ? (
+            <div className={panel ? "xl:hidden" : undefined}>
+              <Strip
+                t={t}
+                onOpen={() =>
+                  window.matchMedia("(min-width: 80rem)").matches ? setPanel(true) : setSheet(true)
+                }
+              />
+            </div>
+          ) : null}
+          <div
+            ref={foot}
+            className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-muted px-3 py-4 [&>:first-child]:mt-auto"
+          >
+            {days.length === 0 ? (
+              <p className="text-center text-sm text-muted-foreground">Chưa có tin nào.</p>
+            ) : null}
+            {days.map((d) => (
+              <div key={d} className="flex flex-col gap-3">
+                <p className="self-center rounded-full bg-background px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {d}
+                </p>
+                {t.entries
+                  .filter((e) => e.day === d)
+                  .map((e) => (
+                    <Said
+                      key={e.id}
+                      e={e}
+                      stage={stage}
+                      units={t.units}
+                      recorded={e.suggest ? recorded.includes(e.suggest.code) : false}
+                      onRecord={record}
+                      onResend={() => deliver(t.id, e.id)}
+                    />
+                  ))}
+              </div>
+            ))}
+            {waits(t) && !t.unknown ? (
+              <p className="text-center text-xs text-muted-foreground">
+                Đã trả lời trên điện thoại của sàn thì bấm «Xong»: tin ấy không hiện ở đây.
+              </p>
+            ) : null}
+          </div>
+          <Composer
+            key={t.id}
+            t={t}
+            stage={stage}
+            draft={drafts[t.id] ?? ""}
+            setDraft={(s) => setDrafts({ ...drafts, [t.id]: s })}
+            {...(cards[t.id] ? { card: cards[t.id] as Unit } : {})}
+            setCard={(u) => setCards({ ...cards, [t.id]: u })}
+            mode={mode}
+            setMode={setMode}
+            onSend={send}
+            {...(stop ? { stop } : {})}
+            find={state === "doi-so"}
+          />
+        </section>
+      ) : (
+        <section className="hidden flex-1 items-center justify-center bg-muted md:flex">
+          {all.length > 0 ? (
+            <p className="text-sm text-muted-foreground">Chọn một cuộc trò chuyện để đọc.</p>
+          ) : null}
+        </section>
+      )}
+
+      {t && panel && state !== "het-giu" ? (
+        <aside className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s p-3 xl:flex">
+          <h2 className="text-sm font-medium">Căn của chủ nhà này</h2>
+          {units}
+        </aside>
+      ) : null}
+      <Sheet open={sheet} onOpenChange={setSheet}>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Căn của chủ nhà này</SheetTitle>
+            <SheetDescription>{t?.name}</SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-4">{units}</div>
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
