@@ -11,7 +11,7 @@
 | Thấy đã mời | Không làm gì | Dòng chủ nhà ghi «Đã mời kết bạn 24/12 · [Tên]»; ai của sàn xem được số chủ nhà ấy đều thấy |
 
 - **Hai việc của dịch vụ:** `find-user` (ZL-2 dựng) và `ask-friend` (hàng này thêm vào bảng việc của dịch vụ). Hình dạng lời gọi theo
-  «Giao thức chung bản 3» của ZL-2; hàng này không có giao thức riêng và chỉ dựng sau khi ZL-2 đã gộp.
+  «Giao thức chung bản 3.1» của ZL-2; hàng này không có giao thức riêng và chỉ dựng sau khi ZL-2 đã gộp.
 - **Chỗ đặt mã:** phần «Chủ nhà» thuộc mô-đun liên hệ và không biết gì về Zalo. Nó chừa một khe; trang Bảng hàng đặt vào khe ấy
   khối Zalo của mô-đun `messaging`. Không thêm phụ thuộc từ liên hệ sang nhắn tin.
 - **Trình duyệt không cầm mã người dùng Zalo.** Lúc mời nó chỉ đưa mã chủ nhà; máy chủ tự lấy người nhận.
@@ -70,7 +70,9 @@ Lần xem cho biết quan hệ. Quan hệ ấy (không tên, không ảnh) đư�
 | Hết lượt trong ngày | «Hôm nay sàn đã xem đủ 100 số. Mai xem tiếp.» | «Hôm nay sàn đã mời đủ 20 người. Mai mời tiếp.» |
 
 - Hết lượt mời thì báo ngay lúc bấm «Kết bạn», trước khi soạn: câu hết lượt hiện dưới tên, không mở ô lời chào, nút tắt. Lượt cuối bị người khác
-  dùng trong lúc đang soạn thì câu ấy hiện khi bấm «Gửi lời mời», nút tắt, chữ còn nguyên. Số lượt còn lại hỏi ở chỗ ZL-2 đếm.
+  dùng trong lúc đang soạn thì câu ấy hiện khi bấm «Gửi lời mời», nút tắt, chữ còn nguyên. Báo sớm bằng `dayHasRoom("ask-friend")`,
+  chỉ đọc nên có thể cũ vài giây; chỗ chặn thật là `placeTask` trả `day-full`, không có dòng việc nào. Lần xem cũng vậy với `"find-user"`; lúc bấm
+  «Kết bạn» chỉ hỏi lượt mời, vì bước mời không tra số lần nữa. Lời mời bị Zalo từ chối vẫn tính một lượt; chưa đi vì mất kết nối thì không tính.
 - Người Zalo này đã gắn với liên hệ khác của sàn: vẫn hiện tên, ảnh, kèm «Người này đang gắn với một liên hệ khác của sàn.», không có «Kết bạn».
 - «Đang gửi» mà đồng nghiệp mở hồ sơ thì họ thấy «[Tên] đang gửi lời mời…», không có nút. Quá 2 phút không có kết cục thì thành «Chưa rõ».
 - Hai người cùng mời một chủ nhà: cơ sở dữ liệu chỉ nhận một, người sau thấy «Đã mời» của người trước.
