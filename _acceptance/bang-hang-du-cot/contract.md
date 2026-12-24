@@ -6,7 +6,7 @@ owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [ui]
 screens: [inventory]
-status: approved
+status: implemented
 approved_by: Manh Phan
 approved_at: 2026-12-23
 design_doc: _acceptance/bang-hang-du-cot/design.md
@@ -93,7 +93,7 @@ Ngoài vùng quét, có tên: nhóm theo ba cột (lối nhóm chung của lư�
 
 | Màn | Đầu chủ | Đầu khách | Trưởng nhóm | Quản trị sàn |
 | --- | --- | --- | --- | --- |
-| inventory | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) | được — xem và lọc; ô không mở sửa (AC-5) | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) |
+| inventory | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) | được — xem, lọc, và sửa theo quyền sửa tin hôm nay (AC-5) | được — xem và lọc; ô không mở sửa (AC-5) |
 
 ## Đường đo
 

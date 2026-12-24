@@ -90,6 +90,13 @@ describe("the shared grid", () => {
       "luoi-khac-giu-nguyen: inventory › Unit.floor đổi full",
     ]);
 
+    // One of the three whose cells say other words is named by its cells.
+    const otherWords = (column: TypedColumn): TypedColumn =>
+      column.field === "Unit.directionFaces" ? { ...column, valueLabels: {} } : column;
+    expect(changedSince(BEFORE, observeGrids(otherWords))).toContain(
+      "luoi-khac-giu-nguyen: inventory › Unit.directionFaces đổi cells",
+    );
+
     // Broken twin: room for a mark on every column. Each of the thirty-three is named.
     const roomy = (column: TypedColumn): TypedColumn => ({ ...column, markRoomCh: 3.5 });
     const red = changedOldColumns(observeGrids(roomy));

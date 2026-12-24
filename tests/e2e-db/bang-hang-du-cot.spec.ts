@@ -621,6 +621,14 @@ test("o-khoa: who opens the three cells, and on which units, is the table writte
     `o-khoa: T · X · ${HEADER[FLOOR]} khác bảng viết trước`,
     `o-khoa: T · X · ${HEADER[FLOOR]} khác ô ${HEADER[AREA]} cùng dòng`,
   ]);
+  // The breaks of the two roles, both ways: the buyer agent shut out, the company admin let in.
+  for (const [who, state] of [
+    ["K", { opens: false, why: null }],
+    ["S", { opens: true, why: null }],
+  ] as const)
+    expect(lockDiffers({ ...got, [`${who} · A · ${HEADER[TYPE]}`]: state }, want, area)).toContain(
+      `o-khoa: ${who} · A · ${HEADER[TYPE]} khác bảng viết trước`,
+    );
 });
 
 // ---- E5 · ho-so-khop-bang -----------------------------------------------------------------------------------------------
