@@ -67,5 +67,5 @@
     }
   ],
   "scope_plain": "Vòng này chỉ sửa bài kiểm. Người dùng thật vẫn có thể gặp thông báo che menu ở màn rộng; việc ấy đã ghi vào giới hạn.",
-  "analyst_plain": "Bốn phép đo của vòng này đều mới, nên không chạy được trên mã cũ để so. Phần so gần nhất là chạy lại bài cũ 20 lượt: đỏ 4 lượt, còn bài mới xanh cả 20."
+  "analyst_plain": "Bốn phép đo của vòng này đều mới, nên không chạy được trên mã cũ để so. Phần so gần nhất là chạy lại bài cũ 20 lượt: đỏ 4 lượt, cả bốn vì hết giờ 90 giây, không lượt nào ghi thông báo chặn cú bấm. Lượt này chỉ cho thấy bài mới xanh đủ, không chứng minh các lượt đỏ cũ là do thông báo."
 }
