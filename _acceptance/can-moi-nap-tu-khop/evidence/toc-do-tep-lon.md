@@ -22,7 +22,8 @@ Chèn 2 ms trễ mỗi câu (không đo bản vòng 3):
 Nạp lại tệp ấy, mọi dòng rơi vào căn đã khớp, nên cột `learned` giữ chỗ cho mọi lô sau: 25 lô 26,3 giây ở main, 26,3 ở
 vòng 3, 26,6 ở bản sửa; cột `learned` lúc mở lớn từ 264 byte lên 22 KB.
 
-- Tự khớp thêm 408 câu mỗi lô so với main, dưới trần 450 của AC-6. Ghi cả tệp lâu hơn 12 %; có trễ thì lô chậm nhất lâu
-  hơn 20 %. Tệp không có gì mới để khớp thì không chậm thêm.
-- Giữ chỗ cho lô sau không thêm câu nào ở tệp mới, và lệch bản vòng 3 không quá 2 %.
+- Tự khớp thêm 408 câu mỗi lô so với main, dưới trần 450 của AC-6. Không trễ: ghi cả tệp lâu hơn 12 %, lô chậm nhất
+  lâu hơn 10 %. Mỗi câu trễ 2 ms: lô chậm nhất lâu hơn 20 %. Tệp không có gì mới để khớp thì không chậm thêm.
+- Không trễ, giữ chỗ cho lô sau lệch bản vòng 3 không quá 2 % và không thêm câu nào ở tệp mới. Có trễ thì chưa tách
+  được phần của giữ chỗ, vì bản vòng 3 không đo ở ca ấy; số câu hai bản bằng nhau ở ca không trễ.
 - Lúc mở tệp chậm sẵn trên main: khoảng 10.000 câu mỗi lần gọi, vì từng mã căn được tra riêng.
