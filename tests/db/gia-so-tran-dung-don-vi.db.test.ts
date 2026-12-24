@@ -79,6 +79,8 @@ async function applyFile(e: Env, rows: string[][]) {
   const p = await e.h.preview(req(`${URL_}/preview`, "POST", { ...file, rows, about }, e.cookie));
   const m = (await p.json()) as MarkedTable;
   expect(p.status, JSON.stringify(m).slice(0, 300)).toBe(200);
+  // What the file is about goes with the opening and with every batch, the same: the server ties them together.
+  const said = { ...about, contexts: m.about?.contexts ?? [] };
   const opened = await e.h.open(
     req(
       URL_,
@@ -86,7 +88,7 @@ async function applyFile(e: Env, rows: string[][]) {
       {
         ...file,
         rows,
-        about: { ...about, contexts: m.about?.contexts ?? [] },
+        about: said,
         fileName: "gia-so-tran.xlsx",
         sheetName: "Bảng hàng",
         expected: { ...m.counts, createCount: m.createCount },
@@ -106,6 +108,7 @@ async function applyFile(e: Env, rows: string[][]) {
         {
           ...file,
           rows: rows.slice(batches * BATCH_ROWS, (batches + 1) * BATCH_ROWS),
+          about: said,
           batchNo: batches,
           rowOffset: batches * BATCH_ROWS,
           last,
@@ -168,12 +171,15 @@ async function checkFile(
   return batches;
 }
 
-/** Asking prices around 4.65 billion counted in thousands, closing prices in millions. */
+/**
+ * Asking prices around 4.65 billion counted in thousands. The closing prices stand under «triệu»: one written in full
+ * reads as đồng, and 4.500.000, a number the first column would multiply, is asked.
+ */
 const rowsOf = (n: number, last?: string) =>
   Array.from({ length: n }, (_, r) => [
     codeOf(r),
     r === n - 1 && last ? last : r % 2 === 0 ? "4.650.000" : "4.700.000",
-    r % 2 === 0 ? "4600" : "4.500.000",
+    r % 2 === 0 ? "4.600.000.000" : "4.500.000",
   ]);
 const inBatch = (n: number) => `price differs from preview in batch ${n}`;
 
@@ -184,7 +190,7 @@ describe("the price written is the price previewed (E4)", () => {
       rowsOf(BATCH_ROWS + 1),
       {
         asking: { 0: 4_650_000_000, 1: 4_700_000_000, [BATCH_ROWS]: 4_650_000_000 },
-        // Each column by its own header: 4600 is millions, a number in full under «triệu» is asked.
+        // Each column by its own header, its own numbers in full too: they take nothing from the asking prices.
         closing: { 0: 4_600_000_000, 1: null, [BATCH_ROWS]: 4_600_000_000 },
       },
       inBatch,
