@@ -30,8 +30,16 @@ import {
   type Recipe,
 } from "./recipes";
 import * as registerModule from "./register";
-import { REPO_ROOT, SIGNED_OUT_SCREENS, signedOutProblems } from "./register";
+import {
+  addressOf,
+  loadRegister,
+  REPO_ROOT,
+  SIGNED_OUT_SCREENS,
+  signedOutProblems,
+  skipReason,
+} from "./register";
 import { ownNotFound, withQuery } from "./runner";
+import { pairs } from "../../tests/e2e-db/vai-man";
 import { sampleUnits, subdivisionNameOf } from "../../src/modules/catalog";
 import { SAMPLE_COMPANY, buildSampleListings } from "../../src/modules/listings";
 import { inventoryRows } from "../../src/modules/listings/ui/inventory-rows";
@@ -737,6 +745,23 @@ describe("lối vào của bộ vùng (vao_vung, hàng 7e)", () => {
     expect(withQuery("/settings/company-layer?part=pending-units", undefined)).toBe(
       "/settings/company-layer?part=pending-units",
     );
+  });
+
+  it("a screen is opened at an address a person can be at, never at the pattern of its route (row ZL-2)", () => {
+    expect(addressOf("/inbox/[[...contact]]")).toBe("/inbox");
+    expect(addressOf("/[[...all]]")).toBe("/");
+    expect(addressOf("/inventory")).toBe("/inventory");
+    expect(addressOf("/proto/[slug]")).toBe("/proto/[slug]");
+    const screens = loadRegister().screens;
+    expect(screens.find((s) => s.id === "inbox")?.route).toBe("/inbox");
+    expect(
+      screens.filter((s) => skipReason(s) === null && s.route.includes("[")).map((s) => s.id),
+    ).toEqual([]);
+    const walked = pairs().pairs;
+    expect(walked.filter((p) => p.screen === "inbox").map((p) => p.route)).toEqual(
+      Array(4).fill("/inbox"),
+    );
+    expect(walked.filter((p) => p.route.includes("["))).toEqual([]);
   });
 
   it("only the address's own 404 is not a browser error; a 404 of what the page loads still is (row VP13)", () => {

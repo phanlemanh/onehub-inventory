@@ -43,6 +43,10 @@ Quyết định [0096](0096-loi-luat-zalo-cua-san.md) để ngỏ hai điểm ch
 - **Vai ấy được gọi** `app.current_company_id`, `identity.session_user_id`, `app.contact_phones`, `app.messaging_contact_for_phone`,
   `app.messaging_still_allowed` và `app.company_admin_names`, cạnh `app.messaging_clean_codes` đã có từ 0093, ngoài ra không hàm nào. `app.contact_phones` chỉ trả lời trong phiên của
   một người, mà hai hàm của dịch vụ từ chối phiên ấy, nên dịch vụ không đọc được số nào qua đó.
+- **Năm hàm chạy bằng quyền của chính vai ấy,** ngoài hai hàm của dịch vụ đã có từ 0093: `app.messaging_place_task`,
+  `app.messaging_read_task`, `app.messaging_state` và `app.messaging_link_found` do người trong sàn gọi; `app.messaging_follow_contact`
+  chỉ chạy khi một liên hệ đổi. Cùng ba hàm hẹp ở trên, đó là tám hàm đặc quyền chủ kho duyệt trong kế hoạch, Gate 1.5, dòng
+  d-20261224T044759Z-29.
 - **Sàn lấy từ dòng của kênh hay của việc,** không từ lời dịch vụ, như ở 0093.
 - **Mỗi việc làm nhiều nhất một lần.** Sản phẩm mời, dịch vụ nhận, sản phẩm cho làm trong 20 giây. Hết hạn mà không có kết quả thì là
   «chưa rõ», không ai làm lại. Người muốn gửi lại thì bấm, và đó là một tin mới.
