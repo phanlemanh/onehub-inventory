@@ -3,14 +3,14 @@ slug: nap-tep-giu-kin-chu-nha
 at: 2026-12-24T09:54:31Z
 verdict: findings
 p0: 1
-p1: 4
-p2: 3
+p1: 6
+p2: 5
 ---
 
 # Phản biện context sạch — nap-tep-giu-kin-chu-nha
 
-Tác tử chung, context sạch, đọc design.md, contract.md, evals.yaml, decisions.jsonl, tệp bài học cũ, PRODUCT-INVARIANTS.md và mã của module nạp tệp. Mọi mục đã
-xử trước thẻ.
+Tác tử chung, context sạch, đọc design.md, contract.md, evals.yaml, decisions.jsonl, tệp bài học cũ, PRODUCT-INVARIANTS.md và mã của module nạp tệp. Bốn dòng cuối là của
+phiên soát của đợt, đọc cùng ngày. Mọi mục đã xử trước thẻ.
 
 ## Findings
 
@@ -24,12 +24,7 @@ xử trước thẻ.
 | P2 | Notes, Hỏi-2 | «Giáchủnhà» viết dính nay bị bỏ mà không nói; danh sách chặn oan thiếu. | Chủ kho duyệt mà không biết cột giá viết dính mất giá. | Câu ở Notes và Hỏi-2. | fixed: thêm hai câu; «HSDT», «CSĐT», «Chủnhận» hết bị chặn oan |
 | P2 | Hỏi-1 | Gộp hai lối có giá khác nhau; số 2 trong 28 không có nguồn. | Chủ kho không thấy lối rẻ ở giữa. | Ba lối, nguồn số ở thiết kế mục 3. | fixed: tách a, b, c |
 | P2 | AC-8, thiết kế mục 2 | Danh sách của phép che cho Claude không viết ra và chưa thử. | Bước làm phải tự đoán. | Danh sách và số thử. | fixed: ghi danh sách; thử trên tập, không cột nào thêm |
-
-## Phiên soát của đợt, cùng ngày
-
-| Sev | Thiếu gì | Kịch bản fail | Xử lý |
-|---|---|---|---|
-| P1 | Chữ số bị coi như khoảng trắng. | «Lô số 1 · DT», «S1 · DT» là diện tích mà bị bỏ; 44 trên 84 tên cột. | fixed: dãy số là vách ngăn; 84 tên vào AC-4 và E4, bỏ oan 0 |
-| P2 | Mã `_xHHHH_` của Excel chỉ xử một mã. | «Chủ_x000A_nhà», «Chủ_x200B_nhà» lọt. | fixed: đổi mọi mã về ký tự nó thay; E2 |
-| P1 | Ba đường chỉ nhận ra bằng giá trị: cột không tên, khối dán vào cột khác, tên hay số trong cột khác. | Chủ kho tưởng hàng này che hết. | human-gate1: nêu ở OOS-2 và trên thẻ |
-| P2 | «S ĐT», cột chỉ ghi «ĐT», tên trường đặt lúc nạp. | Số điện thoại vẫn vào sàn. | human-gate1: ghi vào Notes, nêu trên thẻ; Hỏi-1 nói lối (c) bắt được «ĐT» |
+| P1 | AC-4, design mục 2 | Phiên soát: chữ số bị coi như khoảng trắng. | «Lô số 1 · DT», «S1 · DT» là diện tích mà bị bỏ; 44 trên 84 tên cột. | 84 tên cột có toà, lô hay số. | fixed: dãy số là vách ngăn; 84 tên vào AC-4 và E4, bỏ oan 0 |
+| P1 | OOS-2 | Phiên soát: ba đường chỉ nhận ra bằng giá trị — cột không tên, khối dán vào cột khác, tên hay số trong cột khác. | Chủ kho tưởng hàng này che hết. | Câu ở phần không làm. | human-gate1: nêu ở OOS-2 và trên thẻ |
+| P2 | AC-2, E2 | Phiên soát: mã _xHHHH_ của Excel chỉ xử một mã. | «Chủ_x000A_nhà», «Chủ_x200B_nhà» lọt. | Năm mã trong tiêu đề. | fixed: đổi mọi mã về ký tự nó thay |
+| P2 | Notes, OOS-5 | Phiên soát: «S ĐT», cột chỉ ghi «ĐT», tên trường đặt lúc nạp. | Số điện thoại vẫn vào sàn. | Câu ở Notes. | human-gate1: ghi vào Notes, nêu trên thẻ; Hỏi-1 nói lối (c) bắt được «ĐT» |
