@@ -1,92 +1,89 @@
-# Review findings: nap-tep-trang-thai-da-giao-dich (round 4)
+# Review findings: nap-tep-trang-thai-da-giao-dich (round 5)
 
-## Chi tiết kỹ thuật của các mục mới ở vòng 4
+Lệnh suite `DATABASE_URL= make e2e` không đạt ở vòng này (ca `[1440] › man contacts › khung axe-sang-toi`, trang chưa gắn xong sau 30000ms). Lệnh này không gắn eval nào và không phải finding của người soát; chi tiết ở `evidence-report.md`.
 
-### 1. Lượt ghi cuối đọc ghi chú bằng từ điển chưa lọc, lệch với bản xem trước: ghi chú đã hứa bị mất, ghi chú khác tự thêm vào
+## Chi tiết kỹ thuật của các mục mới ở vòng 5
 
-`src/modules/imports/store.ts:810` · high · source: conventions
+### 1. E14 khai thiếu vùng mã nó đo (`src/modules/listings/**`) và gắn sai tiêu chí so với chính bài của nó
 
-Luật mới `dealt-word-never-on-sale` chỉ được áp bên trong `markTable` (`withoutDealtOnSale(given.layer)`, table.ts:460). `writeBatch` lại đọc `batchLayer = await readLayer(runAs)` (store.ts:626) và đưa bản CHƯA lọc ấy vào `learnAtEnd` dưới tên `file.layer` (store.ts:810). `writeFileNotes` (1238) và `fileNoteRulesOf` (1141) dùng bản này để cắt ô lần nữa. Bất biến ghi ngay trong mã («The rule reads the layer the preview read», «by the layer the batch was marked with») vì thế không còn đúng. Luật `cell-split` của ImportRun («no character of the cell is lost») cũng vỡ.
+`_acceptance/nap-tep-trang-thai-da-giao-dich/evals.yaml:156` · low · source: conventions
 
-Điều kiện gặp lỗi: sàn đã có câu «Đã cọc» → Active trong từ điển (đúng tình huống của AC-4), và tệp có cột «Ghi chú» trở thành trường riêng mới.
+E14 là phép đo mới của vòng này. Bài db của nó đọc lại `listings.custom_fields` do lượt ghi tạo ra (tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts:843-852). Lượt ghi ấy đi qua `createListings` ở `src/modules/listings/create.ts`, cũng là tệp mà hàng này sửa.
 
-Đã chạy thử hàm thuần của HEAD (`markTable`, `noteHomeOf`, `fileNotesOf`) với đúng điều kiện ấy:
-- Ô «Đang bán, Đã cọc»: bản xem trước hứa ghi chú «Đã cọc», lượt ghi cuối không trả ghi chú nào cho dòng này, nên chữ bị mất lặng lẽ.
-- Ô «Đã cọc, view sông»: bản xem trước giữ nguyên cả ô để hỏi và không có ghi chú, lượt ghi cuối lại trả thêm ghi chú «view sông».
-- Đối chứng với từ điển trống: hai bên khớp nhau.
+1. `paths` của E14 chỉ có `src/modules/imports/**`, `src/modules/company-config/**`, hai tệp bài và `chay.sh`. Nó không có `src/modules/listings/**`, cũng không có `db/migrations/**`. Các phép đo db cùng kiểu trong tệp này là E2, E4 và E13 đều khai cả hai; E5 khai `src/modules/listings/**`. Vì vậy, khi một thay đổi ở module listings làm mất ghi chú lúc ghi, kết quả E14 cũ vẫn được coi là còn hiệu lực, trong khi đây là phép đo duy nhất của hồ sơ so ghi chú đã hứa với ghi chú đã lưu.
 
-Chưa chạy qua cửa HTTP với Postgres. Hướng sửa: lọc ở một chỗ mà cả `markTable` và lượt ghi cuối cùng dùng, và thêm ca kiểm so ghi chú xem trước với ghi chú đã ghi khi từ điển có câu cũ.
+2. E14 ghi `criterion: AC-6` và không có `covers`. Cả hai nhóm bài nó gọi đều mang tên AC-4 (`chay.sh` E14: «AC-4 · the dictionary never puts a dealt word on sale» và «AC-4 · the notes written are the notes of the preview»). Các phép đo db khác (E2, E4, E5, E6, E13) đều gắn đúng tiêu chí ghi trong tên bài. Người đọc bảng bằng chứng theo tiêu chí sẽ thấy E14 dưới AC-6 (bài cũ không đổi), không thấy dưới AC-4.
 
-### 2. Hành vi mới «thay câu cũ, hoàn tác thì trả lại» của từ điển không có trong trang wiki của thực thể
+Hướng sửa: thêm `src/modules/listings/**` và `db/migrations/**` vào `paths`, và khai `covers` có AC-4. Đây là đọc mã, chưa chạy công cụ mang kết quả sang vòng sau.
 
-`src/modules/company-config/import-learn.ts:87` · low · source: conventions
+### 2. Dòng `console.log` gỡ lỗi còn sót trong bài E14
 
-AGENTS.md («After you finish a task») yêu cầu: hành vi của một thực thể đổi thì cập nhật `wiki/entities/<entity>.md`. `setAside` và `putBack` cho một lần nhập ngừng dùng câu của sàn mà nó không tạo ra, rồi bật lại khi hoàn tác. Đây là chỗ đầu tiên trong `src` đặt `retired_at = null`.
+`tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts:842` · low · source: conventions
 
-Bản mô hình đã ghi việc này (`ImportRun.yaml`, luật `learn-on-success` và `undo-whole-import`), nhưng wiki thì chưa:
-- `wiki/entities/company-value-alias.md` không đổi dòng nào trong diff. Trang không nói một câu «Đang bán» cho chữ đã giao dịch không có tác dụng khi nạp tệp, bị lần nhập thay, hay được bật lại.
-- `wiki/entities/import-run.md` vẫn chỉ nói hoàn tác «ngừng dùng những gì chính lần nhập dạy», không nhắc việc trả lại câu cũ.
+`console.log(JSON.stringify([file, m.columns[2]!.target, m.canApply, m.keptCount]));` được thêm ở commit 5bf812b07, cùng bản sửa ghi chú. Nó in một mảng không nhãn, không có lời khẳng định nào dùng tới các giá trị ấy, và chạy bốn lần mỗi lượt (hai sàn, hai tệp).
 
-Cũng nên ghi rõ: trigger nhật ký quản trị (`app.admin_event_record`, migration 050) xếp lần bật lại này thành `edit`, nên trang nhật ký hiện là «sửa» cách viết riêng.
+Quy ước chung của người dùng (`common/code-review.md`) ghi «No console.log or debug statements». Kho có dùng `console.log` ở các bài db khác, nhưng phần lớn là số đo có nhãn, ví dụ `gia: … căn, … ms` hay `vai-8-o-api: … ô`. Dòng này không theo kiểu ấy.
 
-### 3. Lượt ghi cuối đọc từ điển chưa lọc: ghi chú tách từ ô trạng thái bị mất, hoặc bị thêm khác bản xem trước, khi sàn đã có câu «Đã cọc → Đang bán»
+Hướng sửa: bỏ dòng này. Nếu cần chứng minh tệp đầu tạo cột ghi chú mới còn tệp sau dùng cột đã có, hãy đổi nó thành `expect` trên `m.columns[2]!.target`: hiện bài chỉ in điều đó ra chứ không kiểm, dù `expected` của E14 có nói tới.
 
-`src/modules/imports/store.ts:1237` · medium · source: bugs
+### 3. Hình dạng 3 (assert chuỗi có mặt trong khi lời hứa là quan hệ): E14 hứa «tệp sau ghi vào cột đã có» nhưng chỉ in đích ra console.log rồi vứt khoá trường
 
-NT-S lọc câu «Đang bán» của chữ đã giao dịch chỉ bên trong markTable (table.ts:460, withoutDealtOnSale). Ở lượt ghi cuối, writeFileNotes (store.ts:1237) và fileNoteRulesOf (store.ts:1140) vẫn dùng `file.layer` = batchLayer, tức kết quả readLayer thô ở store.ts:626. Chú thích ở store.ts:1137 nói luật ấy phải đọc đúng lớp mà bản xem trước đọc; trước NT-S điều đó đúng, nay hai nơi tách ô khác nhau.
+`tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts:847` · medium · source: measurement
 
-Đã chạy markTable rồi fileNotesOf với cùng columns (kèm facts). Từ điển có «Đã cọc» → Active, tệp có cột «Ghi chú» thành trường mới (home.kind = "column"):
-- Ô «Đang bán, đã cọc, view sông»: bản xem trước tách ra, note = «đã cọc, view sông», keptCount = 0. Lượt cuối thấy hai phần đọc được nên không tách, fileNotesOf trả []. Chữ «view sông» không vào ghi chú, không nằm trong `kept` (ô không hỏi), và saysOnlyStatus loại cả ô khỏi lịch sử. Chữ mất hẳn mà không báo lỗi.
-- Ô «Đã cọc, đang sửa nhà» (trong cột có tách): bản xem trước giữ nguyên ô và hỏi, không có ghi chú. Lượt cuối lại ghi thêm «đang sửa nhà» vào ghi chú của căn.
+Tên ca (dòng 816) là «into a new note column, then into the company's own field»; evals.yaml E14 ghi «tệp đầu tạo cột «Ghi chú», tệp sau ghi vào cột đã có». Đây là quan hệ: ghi chú của tệp hai phải nằm ở đúng trường mà tệp một đã tạo.
 
-Đối chứng: từ điển rỗng thì với ô «Đang bán, đã cọc» và «Đã cọc, đang sửa nhà», bản xem trước và lượt cuối ra cùng ghi chú.
+Không lời khẳng định nào kiểm quan hệ ấy:
+- Dòng 842 chỉ `console.log(JSON.stringify([file, m.columns[2]!.target, m.canApply, m.keptCount]))`. Đích của cột ghi chú, thứ phân biệt hai nhánh newField và custom, được in ra cho người đọc bằng mắt, không có expect.
+- Dòng 847 đọc bản lưu bằng `Object.values(l.custom_fields).join("|")`, bỏ hẳn khoá trường. Bài chỉ biết chuỗi ghi chú có mặt ở một trường nào đó của căn.
 
-Chỉ xảy ra khi ghi chú đi vào cột «Ghi chú» của chính tệp (sàn chưa có trường ấy); khi sàn đã có trường thì outcome.note của markTable được dùng và đúng. Đây lại là loại sàn hợp đồng nhắm tới: đã từng bấm «Đang bán» cho «Đã cọc». Cách sửa: đưa cùng lớp đã lọc vào learnAtEnd, ví dụ export withoutDealtOnSale và áp cho batchLayer. Đã chạy bằng hàm thuần, chưa chạy trên cơ sở dữ liệu.
+Nếu tệp hai ghi vào một trường khác, hay tạo thêm một trường mới, thì cả hai phép so toEqual vẫn xanh. Tôi đã chạy markTable thuần trên đúng bảng 209 dòng của ca: hôm nay đích là newField khi sàn chưa có trường và custom khi đã có, nên hai nhánh đang chạy thật. Nhưng bài không giữ điều đó. Cần khẳng định columns[2].target của từng tệp, và khoá của custom_fields ở tệp hai trùng mã trường tệp một đã tạo.
 
-### 4. Dòng «Đang bán» vừa trả lời câu đối chiếu với đề xuất bán lại hiện thành hộp «Cần lý do ngừng»
+### 4. Hình dạng 1 (đo chữ của mã nguồn thay vì đầu ra): vế «mọi bước đọc từ điển qua một cửa» của E14 là phép grep dòng mã, và chiều đỏ thứ hai chỉ chứng minh phép grep ấy
 
-`src/modules/imports/status-questions.ts:121` · low · source: bugs
+`tests/nap-tep-trang-thai-da-giao-dich.test.tsx:960` · low · source: measurement
 
-Nhóm «reason» nhận mọi ô có why = "chosen" và có câu trả lời trong choices.cells, không kiểm dòng ấy từng là Ngừng hẳn thiếu lý do. Nhưng câu «proposal-against» của NT-C3 cũng được trả lời qua choices.cells và cũng cho why = "chosen" (contestedStatus, table.ts:525).
+Dòng 960-971 đọc các tệp .ts ở ngay src/modules/imports, lọc dòng khớp `/\breadLayer\(/` rồi so toEqual với hai dòng mã chép nguyên văn. Bài không chạy bước nạp nào.
 
-Đã chạy: tệp có cột [Mã căn, Trạng thái, Giá bán, Nội thất], dòng đầu là «Đang bán» với Nội thất «Đầy đủ, đã bán», người nhận đề xuất bán (proposals.sold = true).
-- Chưa trả lời: có đúng một câu proposal-against, statusGroupsOf trả [].
-- Trả lời dòng ấy là «Active» hoặc «Hold»: ô đã xong (fixed/chosen, không còn câu hỏi ở cột trạng thái), nhưng statusGroupsOf trả {kind: "reason", spelling: "Đang bán", rows: [0], chosen: {value: "Active"}}.
+Chiều phá «một bước đọc từ điển ở chỗ khác» trong hai-chieu.mjs đổi `const cellLayer = await importLayer(run);` thành readLayer. chay.sh E14 chạy bài đơn vị này trước, dưới `set -e`, nên lệnh dừng ngay ở phép grep và phần database không chạy. Vì vậy chưa có bằng chứng rằng một đầu ra nào (ghi chú, ô, trạng thái đã lưu) đổi khi lượt đọc `cellLayer` trong learnAtEnd dùng bản chưa lọc.
 
-Hậu quả: vừa trả lời xong, màn vẽ thêm một ReasonBox «Đang bán» với ba nút lý do và câu «Cần lý do ngừng. Chưa chọn thì căn ở «Chưa đủ để rao»». Câu ấy sai: tệp ghi Đang bán, dòng chưa bao giờ Ngừng hẳn, và căn sẽ được ghi Đang bán hoặc Tạm ngừng. AC-1 chỉ cho hộp này với dòng Ngừng hẳn không có lý do. Cần phân biệt dòng đã trả lời câu status-needs với dòng đã trả lời câu proposal-against.
+Phép đo cũng đỏ oan khi chỉ đổi tên biến hay xuống dòng ở hai dòng được chép, và không thấy lượt đọc đi qua tên khác hay nằm trong thư mục con. Chiều phá thứ nhất (importLayer trả bản chưa lọc) thì có đo đầu ra qua database, vì nó tắt bài grep này.
 
-### 5. Hình dạng 5 (tuyên quét lớp nhưng danh sách thiếu phần tử): E7 tuyên «chạy trọn các bài cũ của nạp tệp và lịch sử căn» nhưng lọc theo tiền tố tên tệp nên bỏ sót nhiều bài cũ của đúng lớp ấy
-
-`_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh:103` · medium · source: measurement
-
-evals.yaml E7 hứa «chạy trọn các bài cũ của nạp tệp và lịch sử căn», và chay.sh dòng 35 ghi «AC-6: no old case is left out». Các lệnh ở dòng 103-107 chỉ chọn theo tiền tố gõ tay: tests/nhap-, tests/nap-tep-, tests/them-can-tren-luoi, tests/db/nhap-, tests/db/nap-tep-, tests/db/lich-su-, tests/e2e-db/nhap-, nap-tep-, dan-. Không có phép đếm nào so tập đã chạy với tập bài có nhập modules/imports hay đọc lịch sử.
-
-Các bài cũ thuộc lớp này nhưng không được chạy:
-- tests/db/hoan-tac-lan-nhap-lon.db.test.ts: hoàn tác lần nhập qua cửa thật. Diff này sửa đúng retireLearned (thêm putBack) mà undoImport gọi.
-- tests/db/them-can-tren-luoi.db.test.ts: có nhóm ca «xem truoc dan» đi qua markTable. E7 chỉ chạy bản đơn vị cùng tên.
-- tests/e2e-db/lich-su-cua-can.spec.ts và lich-su-muc-thue-phi.spec.ts: màn lịch sử, trong khi diff sửa history.tsx. Phần database có chạy lich-su-, phần trình duyệt thì không.
-- src/modules/listings/ui/history-copy.test.ts, trong khi history-copy.ts bị sửa.
-- tests/ghep-cot-*.test.ts(x), tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts, tests/db/khoa-khop-can.db.test.ts và vài bài khác có nhập modules/imports.
-
-Hậu quả: một hồi quy ở hoàn tác, hộp dán hay màn lịch sử vẫn để E7 xanh. Vòng 1 đã báo cùng dạng này cho nhóm tests/db/nap-tep-*; bản sửa chỉ thêm đúng nhóm ấy, không quét cả lớp.
-
-### 6. Hình dạng 4 (thông điệp ghim không thuộc về lời khẳng định cần chứng minh): câu đỏ «a row lost its reason» của E2 nằm trên mã HTTP của hàm preview dùng chung
+### 5. Hình dạng 4 (thông điệp ghim không thuộc lời khẳng định cần chứng minh): câu đỏ «a row lost its reason» của E2 vẫn nằm trên mã HTTP của hàm preview dùng chung
 
 `tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts:133` · medium · source: measurement
 
-Hàm preview() dùng chung cho E2, E4, E5, E6 và E13 ghim `expect(res.status, "a row lost its reason").toBe(200)`. Chiều đỏ của E2 trong hai-chieu.mjs bỏ dòng `reason: z.enum(REASON_VALUES).optional()` khỏi khuôn cửa. Khuôn ấy là `.strict()` (imports-http.ts dòng 142), nên cửa trả 400 ngay ở preview và bài dừng tại dòng 133.
+Đã báo ở vòng trước (mục 6, đề xuất known-limits); mã ở HEAD vẫn còn nguyên và nay có thêm E14 dùng chung hàm.
 
-Vì vậy chiều đỏ không bao giờ tới lời khẳng định thật ở dòng 253, nơi so 201 dòng đã ghi với lý do đã chọn. hai-chieu.mjs vẫn báo «đỏ đúng câu» vì chuỗi trùng. Mọi lỗi 4xx hay 5xx khác của preview, ở bất kỳ eval nào dùng hàm này, cũng in câu «a row lost its reason». Chưa có bằng chứng rằng phép so dữ liệu của E2 đỏ khi một dòng thật sự mất lý do ở lượt ghi thứ hai.
+preview() ghim `expect(res.status, "a row lost its reason").toBe(200)`. Chiều đỏ của E2 trong hai-chieu.mjs bỏ dòng `reason: z.enum(REASON_VALUES).optional()` khỏi khuôn cửa. Khuôn của `cells` là `.strict()` (imports-http.ts), nên thân có `reason` bị trả 400 ngay ở preview và bài dừng tại dòng 133.
 
-Vòng 3 đã báo điểm này. Tệp có đổi từ đó nhưng dòng ấy vẫn còn.
+Chiều đỏ vì thế không tới lời khẳng định thật ở dòng 253, nơi so 201 dòng đã ghi với lý do đã chọn qua hai lượt ghi. hai-chieu.mjs vẫn báo «đỏ đúng câu» vì hai chỗ dùng cùng một chuỗi. Mọi lỗi khác 200 của preview ở E4, E5, E6, E13, E14 cũng in câu này.
 
-### 7. Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «a line of words in the status column asks nothing» tự gõ `about` thay vì lấy từ aboutOf
+### 6. Hình dạng 5 (tuyên quét lớp nhưng danh sách thiếu phần tử): E7 tuyên «chạy trọn các bài cũ của nạp tệp và lịch sử căn» nhưng chọn bài theo tiền tố gõ tay
+
+`_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh:103` · medium · source: measurement
+
+Đã báo ở vòng trước (mục 5, đề xuất known-limits); danh sách ở HEAD vẫn như cũ.
+
+evals.yaml E7 hứa «chạy trọn các bài cũ của nạp tệp và lịch sử căn», chay.sh dòng 35 ghi «AC-6: no old case is left out». Dòng 103-106 chỉ chọn theo tiền tố nhap-, nap-tep-, them-can-tren-luoi (bản đơn vị), lich-su- (bản database), dan- (trình duyệt), cộng vài tệp trong src. Không có phép đếm nào so tập đã chạy với tập bài có dùng modules/imports hay đọc lịch sử.
+
+Các bài cũ cùng lớp có trong kho mà E7 không chạy:
+- tests/db/hoan-tac-lan-nhap-lon.db.test.ts: hoàn tác lần nhập, trong khi diff sửa phần hoàn tác từ điển ở import-learn.ts.
+- tests/db/them-can-tren-luoi.db.test.ts, tests/db/ghep-cot-noi-ro-ly-do-chan.db.test.ts, tests/db/khoa-khop-can.db.test.ts.
+- tests/ghep-cot-*.test.ts(x).
+- tests/e2e-db/lich-su-cua-can.spec.ts và lich-su-muc-thue-phi.spec.ts, trong khi diff sửa history.tsx.
+- src/modules/listings/ui/history-copy.test.ts, trong khi history-copy.ts bị sửa.
+
+Một hồi quy ở các chỗ ấy vẫn để E7 xanh. Kiểm «bài cũ không bị sửa» thì phủ toàn bộ tests, chỉ phần chạy là thiếu.
+
+### 7. Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «a line of words in the status column asks nothing» tự gõ `about` thay vì rút từ aboutOf
 
 `tests/nap-tep-trang-thai-da-giao-dich.test.tsx:275` · low · source: measurement
 
-Ca này canh lỗi trong hợp đồng của vòng 3 (dòng tiêu đề nhóm sinh hộp hỏi). Nó đưa thẳng `about: { textRows: [0], contexts: [] } as never` vào markTable. `textRows` là đầu ra của aboutOf → readTextRows (group-rows.ts), tức bên quyết định dòng nào là dòng chữ. Bài gõ sẵn kết quả ấy và dùng `as never` để tắt kiểm kiểu, không rút từ bên viết rồi đọc bằng bên đọc.
+Đã báo ở vòng trước (mục 7); mã ở HEAD vẫn còn nguyên.
 
-Tôi đã chạy aboutOf trên bốn bảng của ca này: hôm nay nó trả đúng [0] ở cả bốn, nên fixture đang khớp. Nhưng nếu readTextRows sau này thôi coi «ĐÃ BÁN» hay «Đang giao dịch» đứng một mình ở cột trạng thái là dòng chữ, màn thật sẽ lại hỏi về dòng tiêu đề mà ca này của E3 vẫn xanh. Các bài khác trong tệp này và bài database của hàng không có ca nào đưa dòng tiêu đề ở cột trạng thái qua aboutOf thật.
+Ca này canh vế E3 «dòng tiêu đề nhóm nằm ở cột trạng thái không sinh hộp». Nó đưa thẳng `about: { textRows: [0], contexts: [] } as never` vào markTable. `textRows` là kết quả của bên quyết định dòng nào là dòng chữ (aboutOf trong group-rows.ts). Bài gõ sẵn kết quả ấy và dùng `as never` để tắt kiểm kiểu, nên không có vòng rút từ bên viết rồi đọc bằng bên đọc.
+
+Nếu aboutOf thôi coi «ĐÃ BÁN» đứng một mình ở cột trạng thái là dòng chữ, màn thật sẽ hỏi về dòng tiêu đề mà ca này vẫn xanh. Nếu khuôn của `about` đổi, kiểu cũng không báo.
 
 ## Trong hợp đồng
 
@@ -96,49 +93,98 @@ Không có finding nào trong hợp đồng ở vòng này.
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Lượt ghi cuối đọc ghi chú bằng từ điển chưa lọc, lệch với bản xem trước: ghi chú đã hứa bị mất, ghi chú khác tự thêm vào**
+- **E14 khai thiếu vùng mã nó đo (`src/modules/listings/**`) và gắn sai tiêu chí so với chính bài của nó**
+  Người dùng thấy gì: Người dùng không thấy gì khác hôm nay. Nhưng nếu sau này phần lưu căn làm mất ghi chú lúc nạp, kết quả kiểm cũ vẫn có thể được coi là còn đúng.
+  Căn cứ: Không lộ hay mất dữ liệu ở bản hiện tại, chỉ làm lưới kiểm về sau yếu hơn và sửa sau rẻ.
+  file: `_acceptance/nap-tep-trang-thai-da-giao-dich/evals.yaml`
+  severity: low
+  Đề xuất: known-limits
+
+- **Dòng `console.log` gỡ lỗi còn sót trong bài E14**
+  Người dùng thấy gì: Người dùng không gặp gì; chỉ là một dòng thừa hiện trong kết quả khi đội chạy kiểm.
+  Căn cứ: Không đụng tới sản phẩm hay dữ liệu thật, nên không đáng mở thêm một việc riêng.
+  file: `tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts`
+  severity: low
+  Đề xuất: wont-fix
+
+- **Hình dạng 3 (assert chuỗi có mặt trong khi lời hứa là quan hệ): E14 hứa «tệp sau ghi vào cột đã có» nhưng chỉ in đích ra console.log rồi vứt khoá trường**
+  Người dùng thấy gì: Nếu sau này tệp nạp tiếp theo ghi chú sang một cột khác hay tạo thêm cột trùng, bộ kiểm sẽ không báo và người dùng có thể thấy ghi chú bị chia ra nhiều chỗ.
+  Căn cứ: Chưa thấy sai ở bản hiện tại và không mất chữ ghi chú, rủi ro chỉ là không phát hiện kịp nếu về sau hỏng; bổ sung kiểm sau cũng rẻ.
+  file: `tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 1 (đo chữ của mã nguồn thay vì đầu ra): vế «mọi bước đọc từ điển qua một cửa» của E14 là phép grep dòng mã, và chiều đỏ thứ hai chỉ chứng minh phép grep ấy**
+  Người dùng thấy gì: Người dùng chưa gặp gì. Nếu sau này một bước nạp đọc từ điển của sàn theo đường khác, bộ kiểm có thể không thấy hậu quả thật, hoặc báo lỗi oan khi chỉ đổi cách viết.
+  Căn cứ: Vế chính về việc không đưa căn đã giao dịch lên rao vẫn có phép kiểm đo kết quả thật, phần yếu chỉ là lưới phòng hồi quy.
+  file: `tests/nap-tep-trang-thai-da-giao-dich.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (thông điệp ghim không thuộc lời khẳng định cần chứng minh): câu đỏ «a row lost its reason» của E2 vẫn nằm trên mã HTTP của hàm preview dùng chung**
+  Người dùng thấy gì: Người dùng không thấy gì khác. Bộ kiểm chưa tự chứng minh được rằng nó sẽ bắt được trường hợp một dòng ghi xong bị mất lý do ngừng bán.
+  Căn cứ: Lời kiểm so lý do sau khi ghi vẫn còn trong bài, nên hậu quả chỉ là bằng chứng yếu hơn; đã từng được đề xuất ghi thành hạn chế đã biết.
+  file: `tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét lớp nhưng danh sách thiếu phần tử): E7 tuyên «chạy trọn các bài cũ của nạp tệp và lịch sử căn» nhưng chọn bài theo tiền tố gõ tay**
+  Người dùng thấy gì: Một lỗi mới ở hoàn tác lần nhập hay ở màn lịch sử căn có thể lọt qua lần nghiệm thu này mà không ai thấy.
+  Căn cứ: Chưa có lỗi nào được chỉ ra, các bài còn thiếu có thể chạy bổ sung sau với chi phí thấp; người ký nên biết phạm vi kiểm hẹp hơn lời tuyên.
+  file: `_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «a line of words in the status column asks nothing» tự gõ `about` thay vì rút từ aboutOf**
+  Người dùng thấy gì: Nếu sau này máy không còn nhận ra dòng tiêu đề nhóm, người nạp tệp có thể bị hỏi thừa về dòng đó mà bộ kiểm không báo.
+  Căn cứ: Hậu quả nhẹ, chỉ là một câu hỏi thừa người dùng nhìn thấy ngay, không mất hay lộ dữ liệu.
+  file: `tests/nap-tep-trang-thai-da-giao-dich.test.tsx`
+  severity: low
+  Đề xuất: known-limits
+
+- **Lượt ghi cuối đọc ghi chú bằng từ điển chưa lọc, lệch với bản xem trước: ghi chú đã hứa bị mất, ghi chú khác tự thêm vào (r4 · tệp đã đổi)**
   Người dùng thấy gì: Ở sàn từng dạy máy rằng «Đã cọc» là Đang bán, ghi chú của căn sau khi nạp có thể khác bản xem trước: phần chữ đã hứa giữ lại bị mất mà không báo, hoặc có thêm ghi chú người dùng không thấy trước.
   Căn cứ: Hậu quả nặng vì có thể mất chữ trong tệp của người dùng mà họ không biết để nạp lại, nên đáng làm thành một việc riêng có tiêu chí cho ghi chú; người ký nên cân nhắc việc này trước khi cho ra.
   file: `src/modules/imports/store.ts`
   severity: high
   Đề xuất: new-contract
 
-- **Hành vi mới «thay câu cũ, hoàn tác thì trả lại» của từ điển không có trong trang wiki của thực thể**
+- **Hành vi mới «thay câu cũ, hoàn tác thì trả lại» của từ điển không có trong trang wiki của thực thể (r4)**
   Người dùng thấy gì: Người dùng không thấy gì khác; chỉ tài liệu nội bộ chưa kể rằng một lần nhập có thể tạm thay cách viết riêng của sàn và hoàn tác thì trả lại.
   Căn cứ: Không ảnh hưởng dữ liệu hay màn hình của người dùng, bổ sung sau rất rẻ.
   file: `src/modules/company-config/import-learn.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Lượt ghi cuối đọc từ điển chưa lọc: ghi chú tách từ ô trạng thái bị mất, hoặc bị thêm khác bản xem trước, khi sàn đã có câu «Đã cọc → Đang bán»**
+- **Lượt ghi cuối đọc từ điển chưa lọc: ghi chú tách từ ô trạng thái bị mất, hoặc bị thêm khác bản xem trước, khi sàn đã có câu «Đã cọc → Đang bán» (r4 · tệp đã đổi)**
   Người dùng thấy gì: Khi sàn chưa có trường ghi chú riêng và từng nhớ «Đã cọc» là Đang bán, những chữ như «view sông» trong ô trạng thái có thể biến mất sau khi nạp, hoặc căn nhận ghi chú khác với bản xem trước.
   Căn cứ: Mất chữ lặng lẽ là hậu quả nặng và người dùng khó tự phát hiện; phạm vi hẹp theo điều kiện của sàn, nên xử lý thành việc riêng cùng với mục ghi chú tương tự.
   file: `src/modules/imports/store.ts`
   severity: medium
   Đề xuất: new-contract
 
-- **Dòng «Đang bán» vừa trả lời câu đối chiếu với đề xuất bán lại hiện thành hộp «Cần lý do ngừng»**
+- **Dòng «Đang bán» vừa trả lời câu đối chiếu với đề xuất bán lại hiện thành hộp «Cần lý do ngừng» (r4)**
   Người dùng thấy gì: Sau khi trả lời câu đối chiếu về một căn có dấu hiệu đã bán, màn có thể hiện thêm hộp «Cần lý do ngừng» với câu cảnh báo sai, dù căn không hề ngừng hẳn.
   Căn cứ: Chỉ xảy ra ở trường hợp hẹp và gây bối rối trên màn, theo mô tả thì căn vẫn được ghi đúng trạng thái đã chọn và không lộ dữ liệu; sửa sau được.
   file: `src/modules/imports/status-questions.ts`
   severity: low
   Đề xuất: known-limits
 
-- **Hình dạng 5 (tuyên quét lớp nhưng danh sách thiếu phần tử): E7 tuyên «chạy trọn các bài cũ của nạp tệp và lịch sử căn» nhưng lọc theo tiền tố tên tệp nên bỏ sót nhiều bài cũ của đúng lớp ấy**
+- **Hình dạng 5 (tuyên quét lớp nhưng danh sách thiếu phần tử): E7 tuyên «chạy trọn các bài cũ của nạp tệp và lịch sử căn» nhưng lọc theo tiền tố tên tệp nên bỏ sót nhiều bài cũ của đúng lớp ấy (r4 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng chưa gặp lỗi nào; nhưng lần kiểm này không chạy hết các bài cũ, nên một chỗ hỏng ở hoàn tác, hộp dán hay màn lịch sử có thể không bị bắt ở đây.
   Căn cứ: Là khoảng trống trong việc kiểm chứ chưa phải lỗi đã thấy, không chạm dữ liệu người dùng; người ký nên biết phần nào chưa được chạy lại.
   file: `_acceptance/nap-tep-trang-thai-da-giao-dich/rang/chay.sh`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 4 (thông điệp ghim không thuộc về lời khẳng định cần chứng minh): câu đỏ «a row lost its reason» của E2 nằm trên mã HTTP của hàm preview dùng chung**
+- **Hình dạng 4 (thông điệp ghim không thuộc về lời khẳng định cần chứng minh): câu đỏ «a row lost its reason» của E2 nằm trên mã HTTP của hàm preview dùng chung (r4 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng chưa gặp lỗi nào; chỉ là bài kiểm chưa chứng minh được rằng nó sẽ báo động khi một dòng thật sự mất lý do ngừng ở lượt ghi thứ hai.
   Căn cứ: Không ảnh hưởng sản phẩm đang chạy, chỉ giảm độ tin của một bài kiểm và sửa sau rẻ.
   file: `tests/db/nap-tep-trang-thai-da-giao-dich.db.test.ts`
   severity: medium
   Đề xuất: known-limits
 
-- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «a line of words in the status column asks nothing» tự gõ `about` thay vì lấy từ aboutOf**
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc): ca «a line of words in the status column asks nothing» tự gõ `about` thay vì lấy từ aboutOf (r4 · tệp đã đổi)**
   Người dùng thấy gì: Hôm nay người dùng không gặp gì; chỉ khi cách nhận ra dòng tiêu đề đổi về sau thì bài kiểm này có thể không báo việc máy hỏi thừa về dòng tiêu đề.
   Căn cứ: Theo mô tả dữ liệu thử đang khớp thực tế, hậu quả nếu lệch chỉ là một câu hỏi thừa, không mất hay lộ dữ liệu.
   file: `tests/nap-tep-trang-thai-da-giao-dich.test.tsx`
@@ -222,7 +268,7 @@ Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm v
   severity: low
   Đề xuất: known-limits
 
-- **Câu «Chọn một trạng thái» hiện trên ô gõ không có nút (r1 · tệp đã đổi)**
+- **Câu «Chọn một trạng thái» hiện trên ô gõ không có nút (r1)**
   Người dùng thấy gì: Với ô trạng thái có tên hay số điện thoại, người nạp được bảo chọn một trạng thái nhưng bên dưới chỉ có ô để gõ, không có nút nào.
   Căn cứ: Gây bối rối nhưng không mất hay lộ dữ liệu, người dùng vẫn gõ được trạng thái, và sửa lời nhắc sau này rẻ.
   file: `src/modules/imports/ui/copy.ts`
