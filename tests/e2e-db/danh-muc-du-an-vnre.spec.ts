@@ -456,9 +456,12 @@ async function readApartEverywhere(
   );
   expect(statuses).toEqual(mine.map(() => 200));
   await openPart(page);
-  // At 768 the columns that stand still leave the others 85 px, so a person reads this grid on the whole screen.
+  // At 768 this list is measured in full screen: beside the settings menu the columns that stand still leave 85 px.
   const sheet = page.locator('[data-slot="full-screen-toggle"]').filter({ visible: true });
-  if (size.width === 768) await sheet.click();
+  if (size.width === 768) {
+    await sheet.click();
+    await expect(() => linkWhole(page, mine[0]!.own)).toPass({ timeout: 5_000 }); // the page lays itself out again
+  }
   for (const { own, reads } of mine) {
     await expect(linkedTo(page, own)).toContainText(reads);
     await linkWhole(page, own);
