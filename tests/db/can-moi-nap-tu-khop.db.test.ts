@@ -1,6 +1,7 @@
 // Record can-moi-nap-tu-khop: a low-rise unit an import makes is matched to the catalog as the import ends, with no press.
 // On this lane's Postgres, through the real doors: preview, open, batch, undo. No case writes a matched unit by hand: a
 // match is always the product's own. One describe per eval; the red sentences of evals.yaml are the messages here.
+import { randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import pg from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,7 @@ import { createImportsHandlers } from "@/modules/imports/imports-http";
 import type { LearnedItem } from "@/modules/imports/learned";
 import { cellKey } from "@/modules/imports/mark";
 import { BATCH_ROWS } from "@/modules/imports/server";
+import { stillToCome } from "@/modules/imports/store";
 import { createAddListingHandlers } from "@/modules/listings/add-listing";
 import { readInventory } from "@/modules/listings/inventory-read";
 import { createListingsHandlers } from "@/modules/listings/listings-http";
@@ -1570,6 +1572,30 @@ describe("E6 · what a batch costs", () => {
     },
     240_000,
   );
+});
+
+// Not an eval of the contract, which judges statements and not time: a guard of one read, far from its limit.
+describe("the look for the rows still to come", () => {
+  it("5,000 rows of a file left open among 10,000 waiting units take under 2 seconds, not one look for each pair", async () => {
+    const o = await start("nhin");
+    const theirs = await o.sql<{ id: string }>(
+      `insert into company_pending_units (company_id, raw_code)
+       select $1, 'X' || n || '-01' from generate_series(1, 5000) as n returning id::text`,
+      [o.w.A],
+    );
+    await o.sql(
+      `insert into company_pending_units (company_id, raw_code)
+       select $1, 'N' || n || '-01' from generate_series(1, 5000) as n`,
+      [o.w.A],
+    );
+    const waiting = theirs.map((r) => r.id);
+    const run = { id: randomUUID(), awaited: { "0": { catalog: [], waiting, codes: [] } } };
+    const from = performance.now();
+    const found = await o.runIn(o.w.A, "LA")((c) => stillToCome(c, run));
+    const took = Math.round(performance.now() - from);
+    expect(found.waiting.size).toBe(5000);
+    expect(took, "the look for the rows still to come compares every pair").toBeLessThan(2000);
+  }, 120_000);
 });
 
 describe("E7 · two people import at once", () => {

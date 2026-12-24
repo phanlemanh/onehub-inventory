@@ -28,7 +28,7 @@ import {
   learnFromImport,
   lookupManyInCompany,
   matchPendingIn,
-  PENDING_BY_CODE,
+  pendingByCodes,
   readContextNames,
   readLayer,
   rememberWorkAreas,
@@ -577,15 +577,7 @@ export async function stillToCome(
   if (waiting.size + codes.length > 0) {
     // A row finds its unit by the code, so the code tells which one it makes its listing on now: another import may have
     // made the unit since the file was opened, or made it again after an undo retired the one that waited then.
-    const { rows: now } = await c.query(
-      `select w.asked, p.id::text, p.unit_key
-         from (select code as asked, code from unnest($2::text[]) as code
-               union all
-               select id::text, raw_code from company_pending_units where id = any($1::uuid[])) w
-         join company_pending_units p on ${PENDING_BY_CODE("w.code", "p.")}`,
-      [[...waiting], codes],
-    );
-    for (const u of now as { asked: string; id: string; unit_key: string | null }[]) {
+    for (const u of await pendingByCodes(c, [...waiting], codes)) {
       waiting.add(u.id);
       if (u.unit_key === null) continue;
       units.add(u.unit_key);

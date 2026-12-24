@@ -26,7 +26,7 @@ export {
   lookupInCompany,
   lookupManyInCompany,
   matchPendingIn,
-  PENDING_BY_CODE,
+  pendingByCodes,
   matchPendingUnits,
   nearInCompany,
   readLayer,

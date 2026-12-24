@@ -342,9 +342,9 @@
  },
  {
   "eval": "E3",
-  "file": "src/modules/imports/store.ts",
-  "from": "select id::text, raw_code from company_pending_units where id = any($1::uuid[])) w",
-  "to": "select id::text, raw_code from company_pending_units where id = any($1::uuid[]) and retired_at is null) w",
+  "file": "src/modules/company-config/store.ts",
+  "from": "from company_pending_units where id = any($1::uuid[])\n     union all",
+  "to": "from company_pending_units where id = any($1::uuid[]) and retired_at is null\n     union all",
   "says": "a row the preview promised has no listing",
   "case": "a unit an undo retires and another file makes again"
  },
