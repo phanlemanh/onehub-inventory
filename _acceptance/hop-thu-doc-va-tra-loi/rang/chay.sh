@@ -48,6 +48,7 @@ case "${1:-}" in
       && loc "theo lien he|vai cua dich vu|ngay va han" tests/db/hop-thu.db.test.ts tests/db/hop-thu-viec.db.test.ts \
       && $VDB tests/db/xoa-du-lieu-khong-sot.db.test.ts && canh E9 du-lieu ;;
   E10) $V $M/ui $M/conversation.test.ts src/components/templates/fill-frame.test.tsx tests/hop-thu-trang.test.tsx tests/permission-page.test.tsx \
+      && loc "no number of an owner is in what goes to the screen" tests/db/hop-thu-api.db.test.ts \
       && npx playwright test tests/e2e/hop-thu.spec.ts \
       && python3 tools/proof_gate/check.py --root . && make ontology && node "$R/pha.mjs" E10 ;;
   E11) $V tests/hop-thu-thu-that.test.ts && node "$R/doc-thu-that.mjs" ;;

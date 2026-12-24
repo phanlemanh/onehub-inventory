@@ -34,7 +34,7 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
   liền; Zalo giả phát lại một tin cũ; A gửi một ảnh, một tin rất dài, một tin sai khuôn; một nhóm có số của sàn có tin; dịch vụ bị tắt 5 phút rồi
   chạy lại · Then trong 30 giây, không tải lại trang, D thấy tin ở cuộc của đúng A, theo thứ tự tin vào sản phẩm, mỗi tin một lần, cuộc lên đầu với
   «Chờ trả lời»; ảnh hiện thành một câu báo; tin rất dài bị cắt có dấu; tin sai khuôn không làm mất tin khác hay kết nối của sàn nào; tin nhóm, tin của chính số
-  sàn và tin có trước lần nối đầu tiên không có ở đâu. Sau lần tắt, tin Zalo trả lại vào đủ, và Hộp thư nói khoảng có thể thiếu tin; đứt vài giây thì không nói.
+  sàn và tin có trước lần nối đầu tiên không có ở đâu. Sau lần tắt, tin Zalo trả lại vào đủ (trừ giới hạn đã biết 1 ở Notes), và Hộp thư nói khoảng có thể thiếu tin; đứt vài giây thì không nói.
 - **AC-2 — Zalo giấu số thì tin được giữ, và tìm ra bằng một lần bấm.** (cross-layer) Given một người nhắn tới mà Zalo không cho biết số ·
   When D mở Hộp thư; gõ tên A hay mã căn của A ở ô tìm rồi bấm «Tìm trên Zalo»; tìm một số không có Zalo; tìm một chủ nhà có Zalo mà chưa nhắn bao giờ; việc tìm bị từ chối, không ai nhận, hay không rõ kết quả; gõ mã một căn E giữ; số ấy nằm ở hai liên hệ; người Zalo ấy đã gắn với B; số của A
   bị sửa sau khi đã gắn · Then trước khi tìm không ai trong sàn thấy tin ấy, nhưng Hộp thư của mọi Đầu chủ trong sàn có một dòng «Có tin từ người chưa nhận ra. Gõ tên chủ nhà rồi bấm «Tìm trên Zalo».», không kèm số đếm, tên, số hay nội dung; dòng tắt khi sàn không còn tin nào đang giữ, và tin giữ ở sàn khác không làm nó hiện; tìm đúng thì cuộc của A hiện ra kèm mọi tin đã giữ, tin sau tự vào; không có Zalo
@@ -70,12 +70,12 @@ là hai Đầu chủ của sàn S; A là chủ nhà của căn D giữ; mọi t�
 - **AC-9 — Dữ liệu cá nhân và phần dịch vụ chạm tới.** (cross-layer) Given chuỗi đánh dấu trong tin, số và tên trên Zalo · When chạy trọn vòng, kể cả nhánh
   lỗi; Trưởng nhóm gộp A vào một liên hệ khác; Trưởng nhóm xoá dữ liệu cá nhân của A, rồi dịch vụ nối lại và Zalo giả trả tin cũ của A; dịch vụ chết ngay sau khi D đặt một việc tra ·
   Then nhật ký và tệp của dịch vụ và sản phẩm có 0 lần thấy chuỗi; tên trên Zalo không lúc nào có trong cơ sở dữ liệu do Hộp thư; số trong việc tra quá 15 phút thì không lối nào đọc
-  được, và mất hẳn ở lần gọi kế tiếp; gộp thì D mở được đủ cuộc ở liên hệ được giữ; xoá thì tin, ghi chú, việc đang chờ, mã người dùng của A mất hết trong cùng lần xoá và không quay lại. Vai của
+  được, và mất hẳn ở lần gọi kế tiếp; gộp thì D mở được đủ cuộc ở liên hệ được giữ; xoá thì tin, ghi chú, việc đang chờ, mã người dùng của A mất hết trong cùng lần xoá và không quay lại (giới hạn đã biết 2 ở Notes: người chưa gắn với liên hệ nào). Vai của
   dịch vụ chạm đúng danh sách duyệt ở Hỏi-4, đọc liên hệ, căn, thành viên đều bị từ chối; dịch vụ ghi mã sàn khác thì không dòng nào của sàn khác đổi. Trong mã, chỉ bảng việc của dịch vụ
   được gọi lệnh gửi.
 - **AC-10 — Bốn khổ, trạng thái, sáng tối, mô hình.** Given màn trên dữ liệu mẫu · When mở ở 360, 414, 1024, 1440, sáng và tối · Then mỗi trạng thái của
   bảng trạng thái hiện đúng câu viết trước, không cuộn ngang, không vi phạm axe; dáng giống ảnh lối đã chọn; thẻ «Chờ trả lời» có đúng các cuộc đang mở mà lời cuối đã tới nơi là của chủ nhà (bỏ qua ghi chú, tin «Chưa đi» và tin «Chưa rõ»); đọc, viết, gửi, Xong làm được trọn bằng bàn
-  phím; số chủ nhà chỉ hiện ba số cuối; mục «Hộp thư» chỉ hiện với Đầu chủ, ngay dưới «Hôm nay» trên dải và sau «Bảng hàng» ở thanh đáy điện thoại; ba vai kia giữ dải và thanh đáy như cũ, «Đã gửi» vẫn ẩn tới ZL-8. Thực thể, thao tác, nhãn, mô-đun, sổ màn, họ màn và trang quyết
+  phím; không số điện thoại nào của chủ nhà hiện trên màn hay có trong dữ liệu gửi về màn; mục «Hộp thư» chỉ hiện với Đầu chủ, ngay dưới «Hôm nay» trên dải và sau «Bảng hàng» ở thanh đáy điện thoại; ba vai kia giữ dải và thanh đáy như cũ, «Đã gửi» vẫn ẩn tới ZL-8. Thực thể, thao tác, nhãn, mô-đun, sổ màn, họ màn và trang quyết
   định khai đủ; `make ontology` xanh.
 - **AC-11 — Zalo thật.** (cross-layer) Given số Zalo thử của sàn và một số thứ hai đóng vai chủ nhà, dịch vụ và sản phẩm chạy tại máy từ bản đang chấm · When
   số thứ hai nhắn tới; chủ kho đọc, bấm «Gửi»; bấm «Xong»; số thứ hai nhắn lại; dịch vụ dừng, số thứ hai nhắn, dịch vụ chạy lại · Then tin tới hiện ở đúng
@@ -143,5 +143,9 @@ Ngưỡng SỐNG của ô cơ hội, mỗi vế một nguồn số:
 - Số 100 lượt tìm một ngày theo lời khuyên ở câu hỏi về số lượt của ZL-4; chủ kho chọn số khác ở cổng ấy thì hàng này theo.
 - Hộp thư có địa chỉ mở thẳng một cuộc theo mã liên hệ, đo cùng AC-12; người không đọc được thì thấy như không có cuộc nào. Giao thức 3.2 tách «hết phiên» khỏi «không nối» (AC-8).
   Cửa hỏi «có đọc được cuộc nào không» và chỗ mời trong Hộp thư không thuộc hàng này.
+- Giới hạn đã biết, chủ kho nhận tối 24/12 («Chốt cả ba»):
+  1. Tin đầu tiên của người chưa từng nhắn, gửi lúc Zalo của sàn mất kết nối, bị bỏ mà không ai được báo, nếu sàn xoá dữ liệu cá nhân của ai đó trước khi nối lại.
+     Giữ luật này vì bỏ nó thì dữ liệu đã xoá có thể quay lại.
+  2. Tin của người giấu số và chưa gắn với liên hệ nào không xoá theo yêu cầu được. Tin tự hết sau 30 ngày; trong lúc đó không ai ở sàn đọc được.
 - Migration 072, số giám sát giữ. `nav.ts` sửa sau khi DT-11 vào nhánh chính.
 - Thứ tự đưa lên bản chạy: sản phẩm trước, dịch vụ sau (giao thức, mục 6). Dịch vụ bản cũ chạy với sản phẩm bản mới thì Hộp thư đọc được, gửi ra «Chưa đi».

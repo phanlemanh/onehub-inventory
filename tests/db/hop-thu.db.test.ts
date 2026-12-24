@@ -340,7 +340,7 @@ describe("theo lien he", () => {
     expect((await conversationOf(w, "u1")).contact_id).toBeNull();
   });
 
-  // Known limit, held as it is: the connection remembers the time of its last erase, not whose data it was.
+  // Known limit 1 of the contract, held as it is: the connection remembers the time of its last erase, not whose data it was.
   it("an erase also lets go what anyone without a conversation wrote before it and brings after, and nothing says so", async () => {
     const w = await make("xoa_nguoi_khac");
     const { owner } = await talk(w);
@@ -371,7 +371,7 @@ describe("theo lien he", () => {
     expect(await words("u-sau")).toEqual([{ text: "tin mới" }]);
   });
 
-  // Known limit, held as it is: nothing ties someone whose number Zalo hides to the contact who asked.
+  // Known limit 2 of the contract, held as it is: nothing ties someone whose number Zalo hides to the contact who asked.
   it("an erase does not reach what the person wrote under a hidden number: it stays until its 30 days are over", async () => {
     const w = await make("xoa_giau_so");
     const owner = await contact(w, [PHONE]);

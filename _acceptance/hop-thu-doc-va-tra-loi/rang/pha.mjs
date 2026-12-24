@@ -128,6 +128,21 @@ const FILES = [
   ],
   [
     "E10",
+    "the list carries the numbers of the owners",
+    ["a number in the data of the screen"],
+    [
+      "src/modules/messaging/conversation-store.ts",
+      "    channel: state.channel,\n",
+      `    channel: state.channel,
+    ...(await client.query(
+      "select string_agg(array_to_string(app.contact_phones(x), ' '), ' ') as numbers from unnest($1::uuid[]) x",
+      [[...units.keys()]],
+    )).rows[0],\n`,
+    ],
+    db("tests/db/hop-thu-api.db.test.ts", "no number of an owner is in what goes to the screen"),
+  ],
+  [
+    "E10",
     "the inbox is not in the register of screens",
     ["inbox"],
     ["design/screens/inbox.yaml"],

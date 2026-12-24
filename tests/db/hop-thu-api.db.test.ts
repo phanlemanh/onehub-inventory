@@ -314,6 +314,22 @@ describe("gui va ghi chu", () => {
 });
 
 describe("tim chu nha", () => {
+  it("no number of an owner is in what goes to the screen: the list, a conversation, the end of a lookup", async () => {
+    const w = await make("khong_so");
+    const { owner, conversation } = await talk(w);
+    const silent = await contact(w, ["0900000002", "0900000003"]);
+    await unit(w, "LA", silent);
+    const la = doors(w, "LA");
+    expect((await la.send(conversation, "Dạ còn ạ")).status).toBe(200);
+    const { body } = await la.find(silent, 1);
+    await carryOut(w, body.taskId, { ...FOUND, user: "u2" });
+    await la.task(body.taskId);
+    expect((await la.list()).owners).toHaveLength(2);
+    expect((await la.open(owner)).body.entries).toHaveLength(2);
+    for (const number of [PHONE, "0900000002", "0900000003"])
+      expect(la.said(), "a number in the data of the screen").not.toContain(number);
+  });
+
   it("the number goes from the contact into the task by its place, and is in no answer", async () => {
     const w = await make("so");
     const numbers = [PHONE, "0900000002", "0900000003"];

@@ -1205,6 +1205,9 @@ export const SCENES = {
         expect(places, `${marker} seen in`).not.toContain("files");
       }
       expect(await seenIn(w, "chuoi-ten-tren-zalo"), "the name on Zalo seen in").toEqual([]);
+      const screen = await page.locator('[data-slot="fill-frame"]').innerHTML();
+      for (const number of [a.phone, PHONE(2)])
+        expect(screen.replace(/[ .]/g, ""), "a number on the screen").not.toContain(number);
     },
   },
 
