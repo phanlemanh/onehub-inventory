@@ -8,7 +8,7 @@ verified_by: fresh-context verification subagent
 enforcement_mode: strict
 bypass_used: false
 verified_commit: 52d77e3219f5f2e6e95a6d7085a66940d2ac4236
-human_signoff:
+human_signoff: Manh Phan 2026-12-25
 ---
 
 # Evidence Report: bang-hang-du-cot
