@@ -21,6 +21,7 @@ const STORE = "src/modules/messaging/conversation-store.ts";
 const UNITS = "src/modules/listings/kept-units.ts";
 const BOX = "src/modules/messaging/ui/inbox/write-box.tsx";
 const DRAFTS = "src/modules/messaging/ui/inbox/drafts.tsx";
+const LINKS = "src/modules/sharing/list-share-links.ts";
 const WORK = "messaging_service_work";
 const PLACE = "messaging_place_task";
 const REFUSAL = "messaging_refusal";
@@ -263,6 +264,17 @@ const BREAKS: Record<string, Break> = {
     scene: "ghi chú không ra ngoài",
     want: ["note text in reply box"],
     files: [[DRAFTS, "=> `${pane} ${conversationId}`;", "=> conversationId;"]],
+  },
+  "E7 để ghi chú theo link ra ngoài": {
+    scene: "ghi chú không ra ngoài",
+    want: ["the note went to a customer"],
+    files: [
+      [
+        LINKS,
+        "select l.id, l.company_id, l.sender_id, l.code, l.recipient_name,",
+        "select l.id, l.company_id, l.sender_id, l.code, (select string_agg(e.text, ' ') from conversation_entries e where e.kind = 'note') as recipient_name,",
+      ],
+    ],
   },
   "E8 bỏ phép so tài khoản": {
     scene: "nối số khác",

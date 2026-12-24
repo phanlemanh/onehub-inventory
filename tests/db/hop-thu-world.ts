@@ -349,8 +349,11 @@ export type Conversation = Record<string, unknown> & { id: string; contact_id: s
 export const conversationOf = (w: World, user: string) =>
   one<Conversation>(w, "select * from conversations where zalo_user = $1", [user]);
 
+/** Its database carries the process: two measures of the record run the same file at the same time, on one server. */
+export const inboxWorld = (suffix: string): Promise<World> =>
+  world(`hop_thu_${suffix}_${process.pid}`);
 export async function inbox(suffix: string): Promise<World> {
-  const w = await world(`hop_thu_${suffix}`);
+  const w = await inboxWorld(suffix);
   await connect(w);
   return w;
 }

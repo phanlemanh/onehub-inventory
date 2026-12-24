@@ -14,7 +14,7 @@ vi.mock("server-only", () => ({}));
 
 import { markConversation } from "@/modules/messaging/conversation-store";
 
-import { dropWorld, world, type World } from "./bang-quyen-world";
+import { dropWorld, type World } from "./bang-quyen-world";
 import {
   accountOf,
   as,
@@ -51,6 +51,7 @@ import {
   talk,
   task,
   unit,
+  inboxWorld,
 } from "./hop-thu-world";
 
 const worlds: World[] = [];
@@ -132,7 +133,7 @@ describe("nhieu nhat mot lan", () => {
   );
 
   it("on the very first connection, before the service names the account, a lookup ends as offline", async () => {
-    const w = await world("hop_thu_lan_dau");
+    const w = await inboxWorld("lan_dau");
     worlds.push(w);
     await connect(w, HASH, "A", { confirm: false });
     const { taskId } = await lookUp(w, "LA", PHONE);

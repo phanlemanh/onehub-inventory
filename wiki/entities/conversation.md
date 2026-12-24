@@ -26,7 +26,7 @@ Mọi tin một người trên Zalo và số Zalo của sàn nhắn cho nhau t�
 
 - **Cuộc trò chuyện** (`Conversation`): một người, trên một tài khoản Zalo của sàn. Gắn với một liên hệ khi đã nhận ra người ấy.
 - **Tin trò chuyện** (`ConversationEntry`): tin tới, tin đi, hay ghi chú nội bộ.
-- **Việc nhắn tin** (`MessagingTask`): gửi một tin, tra một số, đọc hồ sơ một người. Không hiện trên màn.
+- **Việc nhắn tin** (`MessagingTask`): gửi một tin, tra một số, đọc hồ sơ một người, mời một người kết bạn. Không hiện trên màn.
 
 Cuộc trò chuyện là của sàn, không của người nào. Riêng của ta; RESO không có khái niệm này. Khác `MessagingChannel`, là kết nối
 và không giữ tin.
@@ -40,7 +40,9 @@ và không giữ tin.
 - «Chờ trả lời» là cuộc đang mở mà lời cuối đã tới nơi là của chủ nhà. Tin mới tự mở lại cuộc đã xong.
 - Người chưa nhận ra: không ai đọc được tin, Hộp thư chỉ nói là có; quá 30 ngày thì xoá.
 - Gộp liên hệ thì cuộc theo liên hệ được giữ. Xoá dữ liệu cá nhân thì cuộc, tin, ghi chú và việc đang chờ mất cùng lúc.
-- Số điện thoại của một lần tra không ai đọc được sau 15 phút. Không giữ tên hay ảnh Zalo của chủ nhà.
+- Số điện thoại của một lần tra không ai đọc được sau 15 phút.
+- Tên và ảnh Zalo của người được tìm chỉ có khi lần tra ấy xin (Hộp thư thì không xin), chỉ người bấm đọc được, trong 2 phút,
+  rồi xoá. Lời chào của một lời mời kết bạn cũng vậy.
 
 ## Where in the code
 
