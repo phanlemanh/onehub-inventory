@@ -464,10 +464,13 @@ const pendingFound = (row: unknown): CodeLookupResult => {
  * and a unit in no row has a code of any form (row DT-9). Without the permission the row rules change no row and
  * nothing is refused. A waiting unit with no project stays as it is: only matchPendingUnits matches an apartment.
  * While another pass has the units, a preview answers what would match and writes nothing; opening the import asks again.
+ * `promised` names waiting units an import promised a listing on: one whose catalog unit was put on offer since goes on
+ * waiting, also without a listing of its own, so its row is written and not left out.
  */
 export async function lookupManyInCompany(
   run: RunAs,
   codes: readonly string[],
+  promised: ReadonlySet<string> = new Set(),
 ): Promise<Map<string, CodeLookupResult>> {
   return run(async (c) => {
     const out = new Map<string, CodeLookupResult>();
@@ -490,7 +493,17 @@ export async function lookupManyInCompany(
           r.id !== null && r.unit_key === null && r.subdivision_key !== null,
       );
       const held = waiting.length === 0 || (await tryHoldMatches(c));
-      const { matched } = await matchInCatalog(c, waiting, held ? "second-offer" : "peek");
+      const { matched: first } = await matchInCatalog(
+        c,
+        waiting.filter((w) => promised.has(w.id)),
+        held ? "taken" : "peek",
+      );
+      const { matched: rest } = await matchInCatalog(
+        c,
+        waiting.filter((w) => !promised.has(w.id)),
+        held ? "second-offer" : "peek",
+      );
+      const matched = new Map([...first, ...rest]);
       for (const r of read)
         if (!out.has(r.code))
           out.set(

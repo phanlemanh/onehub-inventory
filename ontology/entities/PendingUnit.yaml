@@ -38,15 +38,17 @@ rules:
       earlier row. The passes of an import are its batches of 200 rows, and inside a batch its places (project, phân
       khu and what said each), in the order their first units stand in the file: a unit of an earlier pass goes before
       an older one of a later pass, or one that waits outside the file. The match after a batch leaves alone a catalog
-      unit on which a row of a batch still to come makes its listing: that row was promised it, and the unit left out
-      waits. Units that had their project before are matched as the import reads the file, in the order of their codes
-      and not of age. A unit on a project the company made (`pendingSubdivisionId`) is never matched by any of them. A
-      unit with an open listing of its own is not matched to a catalog unit that is on offer already (rule
-      one-open-listing-per-unit of Listing): it keeps its project and goes on waiting. After an import is undone, the
-      unit's project, its source and its match are what they would be had the import never run, whatever listings
-      still stand on the unit: the first import not undone that says a project gives it, a project a person gave stays
-      with its match, and with neither the unit waits without one; only a match whose project stays is neither taken
-      back nor decided again.
+      unit on which a row still to be written makes its listing, of a later batch or of another import of the company
+      opened within the hour: that row was promised it, and the unit left out waits. A row promised a listing on a
+      unit that waited when the file was opened has it all the same where another unit took the catalog unit since:
+      its own unit goes on waiting. Units that had their project before are matched as the import reads the file, in
+      the order of their codes and not of age. A unit on a project the company made (`pendingSubdivisionId`) is never
+      matched by any of them. A unit with an open listing of its own is not matched to a catalog unit that is on offer
+      already (rule one-open-listing-per-unit of Listing): it keeps its project and goes on waiting. After an import
+      is undone, the unit's project, its source and its match are what they would be had the import never run,
+      whatever listings still stand on the unit: the first import not undone that says a project gives it, a project a
+      person gave stays with its match, and with neither the unit waits without one; only a match whose project stays
+      is neither taken back nor decided again.
     implemented_in: src/modules/company-config/store.ts
   - id: pending-unit-one-project
     description: >-

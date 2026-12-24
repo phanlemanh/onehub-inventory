@@ -79,9 +79,51 @@
  },
  {
   "eval": "E3",
+  "file": "src/modules/company-config/store.ts",
+  "from": "        held ? \"taken\" : \"peek\",\n",
+  "to": "        held ? \"second-offer\" : \"peek\",\n",
+  "says": "a row the preview promised has no listing"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/imports/store.ts",
-  "from": "        fate === \"create\" && unit && \"unitKey\" in unit ? [unit.unitKey] : [],\n",
-  "to": "        fate && unit && \"unitKey\" in unit ? [unit.unitKey] : [],\n",
+  "from": "mine.flatMap((a) => a.waiting), AWAITED_FOR",
+  "to": "[] as string[], AWAITED_FOR",
+  "says": "a row the preview promised has no listing"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "        where r.status = 'open' and r.id::text <> $1",
+  "to": "        where false and r.id::text <> $1",
+  "says": "a match took the unit of a row still to come"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "jsonb_array_elements_text(o.units -> 'waiting') w(id)",
+  "to": "jsonb_array_elements_text(o.units -> 'none') w(id)",
+  "says": "a match took the unit of a row still to come"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "      return catalog.length + waiting.length > 0\n",
+  "to": "      return b > 0 && catalog.length + waiting.length > 0\n",
+  "says": "a match took the unit of a row still to come"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "r.created_at > now() - $4::interval",
+  "to": "$4::interval is not null",
+  "says": "a catalog unit no row waits for was kept free"
+ },
+ {
+  "eval": "E3",
+  "file": "src/modules/imports/store.ts",
+  "from": "(fate === \"create\" && unit ? [unit] : [])",
+  "to": "(fate && unit ? [unit] : [])",
   "says": "a catalog unit no row waits for was kept free"
  },
  {
@@ -108,8 +150,8 @@
  {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
-  "from": "await matchInCatalog(c, waiting, held ? \"second-offer\" : \"peek\")",
-  "to": "await matchInCatalog(c, waiting, \"peek\")",
+  "from": "        held ? \"second-offer\" : \"peek\",\n",
+  "to": "        \"peek\",\n",
   "says": "a preview made no match"
  },
  {
@@ -122,8 +164,8 @@
  {
   "eval": "E4",
   "file": "src/modules/company-config/store.ts",
-  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n",
-  "to": "            unit_key = case when p.project_source = 'Typed' then p.unit_key end,\n",
+  "from": "            unit_key = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' or p.subdivision_key = s.catalog then p.matched_at end,\n",
+  "to": "            unit_key = case when p.project_source = 'Typed' then p.unit_key end,\n            matched_at = case when p.project_source = 'Typed' then p.matched_at end,\n",
   "says": "a match whose project stays was taken back"
  },
  {
@@ -190,5 +232,12 @@
    }
   ],
   "says": "a row of another company changed"
+ },
+ {
+  "eval": "E7",
+  "file": "src/modules/imports/store.ts",
+  "from": "    items.push(l);\n",
+  "to": "    if (\"pendingUnitId\" in unit) {\n      const { rows: gone } = await c.query(\n        `select 1 from company_pending_units p\n           join catalog_aliases a on a.kind = 'ma_goc' and a.value = p.subdivision_key || '/' || p.raw_code\n           join company_pending_units q on q.unit_key = a.object_key and q.id <> p.id\n           join listing_pending_units x on x.pending_unit_id = q.id and x.open\n          where p.id::text = $1`,\n        [unit.pendingUnitId],\n      );\n      if (gone.length > 0) continue;\n    }\n    items.push(l);\n",
+  "says": "one of two imports left out a row it promised"
  }
 ]

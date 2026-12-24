@@ -134,6 +134,11 @@ function keptCell(row: number, header: string, raw: string, why: string, cell: C
     : { row, header, raw, why, value: cell.value };
 }
 
+interface AwaitedUnits {
+  catalog: string[];
+  waiting: string[];
+}
+
 export interface StoredLearned extends LearnedIds {
   unitCodeIds: string[];
   /** What the last batch said was learned, kept so a retry of that batch answers the same (S4-r3 t8). */
@@ -143,10 +148,11 @@ export interface StoredLearned extends LearnedIds {
   /** Row NT-D: what this import said of the waiting units, for an undo of it or of another (placesAfter). */
   places?: SaidPlace[];
   /**
-   * The catalog units the rows of the batches still to come make a listing on, by batch: until its batch is written no
-   * other unit of the import is matched to one of them, or that row would find it on offer and be left out.
+   * What the rows of the batches still to come make a listing on, by batch: catalog units and waiting units. Until its
+   * batch is written no other unit an import of the company writes is matched to one of the first, nor to the match of
+   * one of the second, or that row would find it on offer and be left out.
    */
-  awaited?: Record<string, string[]>;
+  awaited?: Record<string, AwaitedUnits>;
 }
 
 /**
@@ -194,7 +200,7 @@ async function context(
   c: Queryable,
   table: ImportTable,
   choices: Choices,
-  { columns, about, pinned }: MarkedBy = {},
+  { columns, about, pinned, promised }: MarkedBy = {},
 ) {
   const run: RunAs = (fn) => fn(c as never);
   const layer = await importLayer(run);
@@ -211,7 +217,7 @@ async function context(
   if (at >= 0)
     for (const raw of new Set(codeRows.map((r) => wordsAt(r, at)).filter(Boolean)))
       if (!firstRaw.has(fold(raw))) firstRaw.set(fold(raw), raw);
-  const looked = await lookupManyInCompany(run, [...firstRaw.values()]);
+  const looked = await lookupManyInCompany(run, [...firstRaw.values()], promised);
   for (const [f, raw] of firstRaw) {
     const found = looked.get(raw) ?? null;
     units.set(
@@ -261,6 +267,8 @@ interface MarkedBy {
   columns?: readonly ColumnMatch[] | undefined;
   about?: FileAbout | undefined;
   pinned?: TableAbout | undefined;
+  /** The waiting units the preview promised the batch's rows a listing on: one whose catalog unit is taken goes on waiting. */
+  promised?: ReadonlySet<string>;
 }
 
 /** Row NT-D: the project each unit found stands in: the catalog's for its units, the one said for a waiting unit. */
@@ -509,16 +517,47 @@ function workAreasOf(
   });
 }
 
-/** The catalog units the rows of each batch after the first make a listing on (StoredLearned.awaited). */
-function awaitedOf(rows: readonly RowOutcome[]): Record<string, string[]> {
+/** What the rows of each batch make a listing on, new units apart (StoredLearned.awaited). */
+function awaitedOf(rows: readonly RowOutcome[]): Record<string, AwaitedUnits> {
   return Object.fromEntries(
     slices(rows).flatMap((batch, b) => {
-      const units = batch.flatMap(({ fate, unit }) =>
-        fate === "create" && unit && "unitKey" in unit ? [unit.unitKey] : [],
-      );
-      return b > 0 && units.length > 0 ? [[String(b), units] as const] : [];
+      const units = batch.flatMap(({ fate, unit }) => (fate === "create" && unit ? [unit] : []));
+      const catalog = units.flatMap((u) => ("unitKey" in u ? [u.unitKey] : []));
+      const waiting = units.flatMap((u) => ("pendingUnitId" in u ? [u.pendingUnitId] : []));
+      return catalog.length + waiting.length > 0
+        ? [[String(b), { catalog, waiting }] as const]
+        : [];
     }),
   );
+}
+
+/**
+ * How long after its opening an import keeps units from the other imports of the company: far longer than writing a file
+ * of 5,000 rows takes, and one left half way does not keep them for good.
+ */
+const AWAITED_FOR = "1 hour";
+
+/** The catalog units a row still to be written makes its listing on, in this import and the others of the company. */
+async function awaitedNow(
+  c: Queryable,
+  runId: string,
+  own: Record<string, AwaitedUnits> = {},
+): Promise<ReadonlySet<string>> {
+  const mine = Object.values(own);
+  const { rows } = await c.query(
+    `with others as (
+       select b.value as units from import_runs r cross join lateral jsonb_each(r.learned -> 'awaited') b
+        where r.status = 'open' and r.id::text <> $1 and r.created_at > now() - $4::interval)
+     select unnest($2::text[]) as unit_key
+     union select u.key from others o cross join lateral jsonb_array_elements_text(o.units -> 'catalog') u(key)
+     union select p.unit_key from company_pending_units p
+      where p.unit_key is not null and p.retired_at is null
+        and (p.id = any($3::uuid[])
+             or p.id in (select w.id::uuid from others o
+                          cross join lateral jsonb_array_elements_text(o.units -> 'waiting') w(id)))`,
+    [runId, mine.flatMap((a) => a.catalog), mine.flatMap((a) => a.waiting), AWAITED_FOR],
+  );
+  return new Set((rows as { unit_key: string }[]).map((r) => r.unit_key));
 }
 
 /** Open an import after checking the whole file once more: no blocked cell, the counts the person saw. */
@@ -694,11 +733,12 @@ export async function writeBatch(
   };
   // A row's own answers likewise (Q11): this batch reads the answers of its rows only.
   const cells = cellsAt(input.choices.cells, input.rowOffset, input.rows.length);
+  const promised = new Set(run.learned.awaited?.[input.batchNo]?.waiting);
   const marked = await previewImport(
     c,
     input,
     { ...input.choices, skipRows, cells },
-    { columns, pinned },
+    { columns, pinned, promised },
   );
   if (marked.counts.block > 0) return { ok: false, problem: "blocked-cells" };
   const agentFullName = await agentName(c, null, run.list_agent_user_id);
@@ -872,11 +912,13 @@ export async function writeBatch(
   const done = await createListings(c, company, runId, items);
   const made = new Set(done.created);
   if (learned.awaited) delete learned.awaited[input.batchNo];
-  const placedNow = await placeUnits(
-    c,
-    [...placed, ...(await matchedTo(c, onCatalog))].filter((p) => made.has(p.listing)),
-    new Set(Object.values(learned.awaited ?? {}).flat()),
+  const toPlace = [...placed, ...(await matchedTo(c, onCatalog))].filter((p) =>
+    made.has(p.listing),
   );
+  const placedNow =
+    toPlace.length > 0
+      ? await placeUnits(c, toPlace, await awaitedNow(c, runId, learned.awaited))
+      : [];
   if (placedNow.length > 0) learned.places = [...(learned.places ?? []), ...placedNow];
   let learnedWords: LearnedItem[] | undefined;
   if (input.last) {

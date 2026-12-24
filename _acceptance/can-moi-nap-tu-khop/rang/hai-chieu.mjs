@@ -54,7 +54,9 @@ try {
     const mend = breakTree(tree, b);
     const r = run(tree, b.eval);
     mend();
-    const said = r.out.includes(b.says) && (!b.with || r.out.includes(b.with));
+    // The lines of code vitest prints round a red assertion hold the sentences of its neighbours: they say nothing.
+    const told = r.out.replace(/^\s*\d*\s*\|.*$/gm, "");
+    const said = told.includes(b.says) && (!b.with || told.includes(b.with));
     judge(r.code === 1 && said, `red ${b.eval} · ${b.says}${b.with ? ` … ${b.with}` : ""}`, r);
   }
   for (const name of new Set(breaks.map((b) => b.eval))) {

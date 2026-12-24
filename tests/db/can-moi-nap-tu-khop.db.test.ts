@@ -214,6 +214,21 @@ async function office(suffix: string) {
     void (await sound(await h.undo(await post(`imports/${id}/undo`, {}), id)));
   const press = async () =>
     void (await sound(await layer.match(await post("company-layer/pending-units/match", {}))));
+  /** Gives waiting units a project in «Lớp riêng của sàn», whether or not a listing stands on them. */
+  const assign = async (codes: readonly string[], project: string) => {
+    const ids = await sql<{ id: string }>(
+      "select id::text from company_pending_units where raw_code = any($1::text[]) and company_id = $2 and retired_at is null",
+      [[...codes], w.A],
+    );
+    await sound(
+      await layer.assign(
+        await post("company-layer/pending-units/assign", {
+          ids: ids.map((r) => r.id),
+          subdivisionKey: project,
+        }),
+      ),
+    );
+  };
   const add = async (unit: unknown) =>
     void (await sound(await adding.add(await post("listings", { unit })), 201));
 
@@ -331,6 +346,7 @@ async function office(suffix: string) {
     load,
     undo,
     press,
+    assign,
     add,
     change,
     close,
@@ -740,7 +756,7 @@ describe("E3 · one open listing on a catalog unit", () => {
     const promised = (await o.preview(file)).createCount;
     expect(promised).toBe(file.rows.length);
     const id = await o.open(file);
-    await o.change("LK09-01", { field: "record", project: { subdivisionKey: "mau-song" } });
+    await o.assign(["LK09-01"], "mau-song");
     expect((await o.units()).get("LK09-01")?.upi).toBe(upi);
     await allPromised(o, id, file, promised, upi);
   }, 120_000);
@@ -760,6 +776,21 @@ describe("E3 · one open listing on a catalog unit", () => {
     },
     120_000,
   );
+
+  it("another import leaves the unit too when the row promised it waited at the opening and is matched since", async () => {
+    const o = await start("e3w2");
+    await o.load(sheetOf(["LK09-01"]));
+    await o.close("LK09-01");
+    const file = sheetOf([...FILL, "LK09-01"]);
+    const promised = (await o.preview(file)).createCount;
+    const id = await o.open(file);
+    const [{ upi }] = (await pairsOf(o, 1)) as [Pair];
+    await o.press();
+    expect((await o.units()).get("LK09-01")?.upi).toBe(upi);
+    await o.load(sheetOf(["GOC-1"]));
+    expect((await o.units()).get("GOC-1")?.upi, HELD).toBeNull();
+    await allPromised(o, id, file, promised, upi);
+  }, 120_000);
 
   it("an import left half way for more than an hour keeps nothing from another import", async () => {
     const { o, upi, of } = await onceMatched("e3k");
@@ -914,7 +945,7 @@ describe("E4 · undoing the import takes its match back", () => {
           "the undone import said nothing of the unit",
         ).not.toEqual([]);
       // The code finds two houses by now, so a match taken back would not come again.
-      await o.house("mau-song", CODE);
+      await o.house("mau-song", CODE, "Townhouse", "-b");
       await o.undo(id);
       expect((await o.units()).has("LK88-01"), "the import was not undone").toBe(false);
       await matched(o, upi, "a match whose project stays was taken back");
@@ -1158,6 +1189,13 @@ describe("E7 · two people import at once", () => {
         [[...ids]],
       );
       expect(runs.map((r) => r.status)).toEqual(["done", "done"]);
+      // Whoever wrote first listed forty; the other the twenty codes that are not in the first file.
+      const wrote = [await o.made(ids[0]), await o.made(ids[1])];
+      expect(
+        wrote.map((m) => m.listings).sort((a, b) => a - b),
+        "one of two imports left out a row it promised",
+      ).toEqual([20, 40]);
+      expect(wrote.map((m) => m.counted).sort((a, b) => a - b)).toEqual([20, 40]);
       const now = [...(await o.units()).values()].map((u) => u.upi);
       const onOffer: number[] = [];
       for (const upi of upis) onOffer.push(await o.offers(upi));
