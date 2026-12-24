@@ -138,21 +138,23 @@ Ghép với các nguồn khác:
 
   Cửa tìm của Hộp thư trả ngay «đã thấy» khi đã có cuộc trò chuyện. Hai cửa tìm ở đây luôn hỏi Zalo, vì tìm lại là cách duy nhất để biết họ đã đồng ý chưa.
 - **Lời mời tới đúng người trên màn.** Trình duyệt không cầm mã người dùng Zalo, chỉ cầm mã cuộc trò chuyện của sàn, và lời mời nhắm đúng cuộc ấy. Vì vậy chủ nhà có hai số, hay
-  đồng nghiệp vừa tìm số khác của họ, thì lời mời vẫn tới người mà màn đang nói tới. Người đã tìm từ hôm trước thì mời được ngay, không phải tìm lại.
+  đồng nghiệp vừa tìm số khác của họ, thì lời mời vẫn tới người mà màn đang nói tới. Ô lời chào mở rồi thì giữ người ấy tới khi gửi hay thôi, dù máy đọc lại dữ liệu giữa chừng. Người đã tìm từ hôm trước thì mời được ngay, không phải tìm lại.
 - **Tìm trước khi lưu:** số đang gõ chưa thuộc liên hệ nào, nên kết quả chỉ người bấm thấy. Bấm «Lưu» thì máy chủ gắn kết quả vào liên hệ vừa ghi, nếu lần tìm ấy chưa quá 15 phút và đúng người
   bấm, đúng số (`linkFound` của ZL-2). Lưu lúc còn «Đang tìm…» thì dòng chủ nhà hiện tiếp «Đang tìm…» và nhận kết quả khi nó tới. Quá hạn mới lưu thì không gắn và không tự tìm lại.
 - **Số đang gõ vốn đã có trong sàn:** người bấm chỉ thấy điều Zalo trả. Màn không nói số ấy đã có trong danh bạ hay ai phụ trách, cho tới khi lưu như hôm nay. Số ấy đang là của một chủ nhà trong sàn thì người Zalo được
   gắn vào đúng chủ nhà đó, như khi tìm ở hồ sơ của họ.
 - **Người Zalo đã gắn với liên hệ khác thì không tự chuyển**, như Hộp thư. Có hai trường hợp phải chuyển, vì không thì chủ nhà mới kẹt mãi ở câu «Nhờ Trưởng nhóm gộp» mà không có gì để gộp: liên hệ kia đã bị
-  xoá khỏi sàn; hoặc cuộc trò chuyện đang khoá vì liên hệ kia vừa bỏ số, và liên hệ kia không còn mang số đang tìm. Khi đó lần tìm chuyển cả cuộc sang liên hệ đang mang số: tin, ghi chú nội bộ, quan hệ và lời mời đã gửi.
+  xoá khỏi sàn; hoặc liên hệ kia đã bỏ đúng số đang tìm. Khi đó lần tìm chuyển cả cuộc sang liên hệ đang mang số: tin, ghi chú nội bộ, quan hệ và lời mời đã gửi.
   Người giữ căn mới đọc được, người giữ căn cũ hết thấy, như khi căn chuyển người ở Hộp thư. Đây là ngoại lệ của câu đã duyệt ở Hộp thư «đã gắn với B thì cuộc không bị kéo sang A», nên trang cổng nói thẳng.
-- **Liên hệ kia chưa từng mang số ấy thì không chuyển.** Người ấy đổi Zalo sang số mới, đồng nghiệp ghi số mới thành liên hệ mới: cuộc không khoá, nên vẫn là câu «Nhờ Trưởng nhóm gộp». Còn một ca hiếm chấp nhận: liên hệ kia có hai
-  số, vừa bỏ một số, rồi chính người ấy hiện ra dưới số thứ ba ở liên hệ khác thì cuộc cũng chuyển; hai liên hệ ấy là một người.
+- **Liên hệ kia chưa từng mang số ấy thì không chuyển.** Người ấy đổi Zalo sang số mới, đồng nghiệp ghi số mới thành liên hệ mới: vẫn là câu «Nhờ Trưởng nhóm gộp». Cả khi cuộc
+  đang khoá vì liên hệ kia vừa bỏ một số khác: khoá chỉ nói có số bị bỏ, không nói số nào. Không biết chắc thì không chuyển; hai liên hệ ấy còn gộp được.
+- **Biết chắc bằng cách ghi lại lúc bỏ số.** Hộp thư chưa ghi số nào đã bị bỏ, nên migration 073 ghi một dấu băm của số ấy cạnh cuộc trò chuyện. Không vai nào của sản phẩm đọc được dấu, nhưng ai cầm cả bản đổ cơ sở dữ liệu thì dò ra số được, nên vẫn coi là dữ liệu cá nhân; dấu mất khi
+  tìm lại ra đúng người, khi cuộc chuyển đi, và khi người mang số ấy yêu cầu xoá dữ liệu. Số bị bỏ từ trước 073 thì không có dấu, nên không chuyển.
 - **Hàng này làm việc chuyển, trong migration 073** (giám sát giao 24/12). Hộp thư đã có một hàm chăm cuộc trò chuyện khi liên hệ đổi (`messaging_follow_contact`): gộp thì chuyển, bỏ số thì khoá, xoá theo yêu cầu thì mất.
   Không viết hàm thứ hai cho cùng sự kiện, chỉ thêm vào hai hàm sẵn có:
   - `messaging_follow_contact` nghe thêm lúc một liên hệ bị xoá khỏi sàn, và khoá cuộc của người ấy như khi bỏ số. Không ai mất gì: liên hệ còn là chủ một căn thì sản phẩm không cho xoá, nên lúc ấy không còn ai đọc cuộc đó.
     Dòng theo liên hệ của hàng này cũng do chính hàm ấy chăm.
-  - `messaging_attach` nhận thêm số đang tìm. Cuộc đang khoá mà liên hệ kia không còn mang số ấy thì chuyển sang liên hệ đang tìm, mở khoá, và chuyển theo dòng việc của lời mời gần nhất. Mọi trường hợp khác vẫn trả lời như hôm nay.
+  - `messaging_attach` nhận thêm số đang tìm. Liên hệ kia đã bị xoá khỏi sàn, hay có dấu đã bỏ đúng số ấy và nay không mang lại, thì chuyển sang liên hệ đang tìm, mở khoá, và chuyển theo dòng việc của lời mời gần nhất. Mọi trường hợp khác vẫn trả lời như hôm nay.
 - **Hai trần mỗi ngày của cả sàn:** 100 lần tìm, gồm cả Hộp thư, đã nằm trong phạm vi ZL-2 chủ kho duyệt 24/12; và 20 lời mời (Hỏi-4). ZL-2 đếm ở một chỗ cho cả hai hàng.
   Không có thêm giới hạn theo phút: Hộp thư không có, và trần 100 đã chặn việc tra dồn.
 
@@ -161,6 +163,7 @@ Ghép với các nguồn khác:
 | Dữ liệu | Đi tới Zalo | Ở lại sàn |
 | --- | --- | --- |
 | Số điện thoại của chủ nhà | Có, khi người bấm «Tìm trên Zalo» | Có, như hôm nay, trong liên hệ. Tìm một số chưa có trong sàn mà không lưu thì số và mã người dùng ở bản tạm hết hạn sau 15 phút |
+| Dấu băm của số đã bỏ khỏi một liên hệ có cuộc trò chuyện | Không | Có, để biết cuộc nào được chuyển; mất khi tìm lại ra đúng người, khi cuộc chuyển đi, hay khi xoá dữ liệu của người mang số ấy |
 | Lời chào | Có, khi người bấm «Gửi lời mời» | Không; bản tạm hết hạn 2 phút sau khi việc xong |
 | Tên sàn | Có, trong câu chào có sẵn; người gửi xoá được | Có, như hôm nay |
 | Tên và ảnh trên Zalo | Zalo đưa về | Không; bản tạm hết hạn 2 phút sau khi việc xong, chỉ người bấm đọc được. Ảnh do trình duyệt tải thẳng từ Zalo, nên bộ nhớ đệm của trình duyệt có thể còn giữ một lúc |
