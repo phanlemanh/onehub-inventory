@@ -5,7 +5,9 @@ slug: nap-tep-giu-kin-chu-nha
 owner: phanlemanh@gmail.com
 risk_tier: T3
 surfaces: [api]
-status: draft
+status: approved
+approved_by: Phan Le Manh
+approved_at: 2026-12-24
 design_doc: _acceptance/nap-tep-giu-kin-chu-nha/design.md
 ---
 
