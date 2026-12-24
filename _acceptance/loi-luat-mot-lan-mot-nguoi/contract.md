@@ -25,7 +25,7 @@ Source input: Hỏi-6 của hồ sơ `hop-thu-doc-va-tra-loi` (nhánh ZL-2); ti�
 ## Criteria
 
 - AC-1: Given nhánh ở HEAD, When so `PRODUCT-INVARIANTS.md` với bản trước vòng, Then chỉ dòng «Dấu hiệu» và dòng «Vì sao» của SP-3
-  khác, và câu cùng dấu hiệu thêm vào đúng từng chữ trang chủ kho đã duyệt.
+  khác; câu thêm vào đúng từng chữ trang chủ kho đã duyệt, và dấu hiệu thêm đúng ba lệnh chủ kho đã nhận («Nhận cả ba», 24/12/2026).
 - AC-2: Given ba lệnh gửi của thư viện Zalo (gửi tin, mời kết bạn, chuyển tiếp tin) mà dấu hiệu cũ bỏ lọt, When dò bằng dấu hiệu mới,
   Then cả ba bị bắt; và không dòng nào trong phạm vi của luật trên bản chính trước vòng bị bắt oan.
 - AC-3: Given lịch sử của nhánh, When tìm commit mang bản luật đã duyệt vào, Then commit ấy không đổi tệp nào khác và lời commit trích
