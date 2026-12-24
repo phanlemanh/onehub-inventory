@@ -7,10 +7,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The assign door is called through its route, which says what the open imports still write: only the pool is the test's.
+const served = vi.hoisted(() => ({ layer: undefined as unknown }));
+vi.mock("@/modules/company-config/server", async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  companyLayerHandlers: () => served.layer,
+}));
+
 import { recordsOf, rowsOf as gridOf } from "@/app/(app)/inventory-view";
+import { POST as assignRoute } from "@/app/api/v1/company-layer/pending-units/assign/route";
 import { label } from "@/modules/company-config";
 import { createCompanyLayerHandlers } from "@/modules/company-config/company-layer-http";
-import { stillToCome } from "@/modules/imports/store";
 import { holdMatches } from "@/modules/company-config/server";
 import type { RunAs } from "@/modules/company-config/store";
 import { openDoor } from "@/modules/identity/action-door";
@@ -221,15 +228,14 @@ async function office(suffix: string) {
       "select id::text from company_pending_units where raw_code = any($1::text[]) and company_id = $2 and retired_at is null",
       [[...codes], w.A],
     );
+    served.layer = layer;
     await sound(
-      await layer.assign(
+      await assignRoute(
         await post(
           "company-layer/pending-units/assign",
           { ids: ids.map((r) => r.id), subdivisionKey: project },
           who,
         ),
-        // What the route of this door gives it.
-        (c) => stillToCome(c as never),
       ),
     );
   };

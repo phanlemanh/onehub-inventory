@@ -198,6 +198,14 @@
  },
  {
   "eval": "E3",
+  "file": "src/app/api/v1/company-layer/pending-units/assign/route.ts",
+  "from": "assign(req, (c) => stillToCome(c))",
+  "to": "assign(req)",
+  "says": "a row the preview promised has no listing",
+  "case": "gives its project by hand"
+ },
+ {
+  "eval": "E3",
   "file": "src/modules/company-config/store.ts",
   "from": "  const free = ids.filter((id) => !promised?.waiting.has(id));\n",
   "to": "  const free = ids;\n  void promised;\n",
