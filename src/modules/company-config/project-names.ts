@@ -155,18 +155,22 @@ const TELLS: readonly ((p: CatalogProject) => string | undefined)[] = [
   (p) => p.subdivisionKey,
 ];
 
-/**
- * The words after a catalog project's name, by its key: its ward whenever it is known, then only as much more as two
- * projects of one name still need to read differently. A project with nothing to say is absent.
- */
-export function projectHints(all: readonly CatalogProject[]): Map<string, string> {
+/** What is said after the name of each catalog project, word by word ({@link projectHints}). */
+interface ToldProject {
+  project: CatalogProject;
+  /** Its name as names are compared. */
+  name: string;
+  words: string[];
+}
+
+function toldApart(all: readonly CatalogProject[]): ToldProject[] {
   const rows = all.map((project) => ({
     project,
     name: projectNameKey(project.name),
     words: project.ward ? [project.ward] : [],
   }));
-  const reads = (r: (typeof rows)[number]) => `${r.name}\n${projectNameKey(r.words.join(" · "))}`;
-  const told = TELLS.reduce((now, tell) => {
+  const reads = (r: ToldProject) => `${r.name}\n${projectNameKey(r.words.join(" · "))}`;
+  return TELLS.reduce<ToldProject[]>((now, tell) => {
     const times = new Map<string, number>();
     for (const r of now) times.set(reads(r), (times.get(reads(r)) ?? 0) + 1);
     return now.map((r) => {
@@ -174,9 +178,38 @@ export function projectHints(all: readonly CatalogProject[]): Map<string, string
       return more ? { ...r, words: [...r.words, more] } : r;
     });
   }, rows);
-  return new Map(
+}
+const said = (told: readonly ToldProject[]): Map<string, string> =>
+  new Map(
     told
       .filter((r) => r.words.length > 0)
       .map((r) => [r.project.subdivisionKey, r.words.join(" · ")]),
+  );
+
+/**
+ * The words after a catalog project's name, by its key: its ward whenever it is known, then only as much more as two
+ * projects of one name still need to read differently. A project with nothing to say is absent.
+ */
+export const projectHints = (all: readonly CatalogProject[]): Map<string, string> =>
+  said(toldApart(all));
+
+/**
+ * The same words for a place with little room, as the list of linked projects: what every project of one name shares is
+ * left out, since it tells none of them from another. A name with one project keeps its words, and so do all of a name
+ * when one of them would be left with none.
+ */
+export function projectTells(all: readonly CatalogProject[]): Map<string, string> {
+  const told = toldApart(all);
+  const byName = new Map<string, ToldProject[]>();
+  for (const r of told) byName.set(r.name, [...(byName.get(r.name) ?? []), r]);
+  return said(
+    told.map((r) => {
+      const same = byName.get(r.name)!;
+      const own = (x: ToldProject) =>
+        x.words.filter((w) => !same.every((other) => other.words.includes(w)));
+      return same.length === 1 || same.some((x) => own(x).length === 0)
+        ? r
+        : { ...r, words: own(r) };
+    }),
   );
 }

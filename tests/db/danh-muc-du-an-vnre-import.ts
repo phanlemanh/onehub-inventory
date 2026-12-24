@@ -2,7 +2,7 @@
 // import under way follows both. Registered by danh-muc-du-an-vnre.db.test.ts, like the cases about the link itself.
 import { describe, expect, it } from "vitest";
 
-import { label } from "@/modules/company-config";
+import { fold, label } from "@/modules/company-config";
 import { holdMatches } from "@/modules/company-config/match-hold";
 import { resolveProject } from "@/modules/company-config/projects";
 import { matchPendingUnits } from "@/modules/company-config/store";
@@ -569,6 +569,67 @@ export function importCases(open: () => Promise<World>): void {
         ...every(stay, ["mau-song", null, null]),
         ...every(none, [null, null, null]),
       });
+    });
+  });
+
+  describe("AC-7 · take a link back", () => {
+    it("a file asks about a unit of the catalog project of that name, and about its own under the catalog's", async () => {
+      const w = await open();
+      await catalogProject(w, "mau-song", SONG);
+      await catalogUnits(w, "mau-song", ["M-0001"]);
+      const own = await companyProject(w, w.A, SONG);
+      await w.db.owner.query(
+        "insert into company_pending_units (company_id, raw_code, pending_subdivision_id) values ($1, 'T-0001', $2)",
+        [w.A, own],
+      );
+      const t = tableOf("M-0001", "T-0001");
+      const [asOwn, asCatalog] = [about(2, ofCompany(own, SONG)), about(2, ofCatalog)];
+      const mine = importer(w);
+      const asked = async (said: FileAbout) =>
+        (await mine.preview(t, said)).cells.map((c) => c[0]!.why === "other-project");
+      // Never linked: the two of one name are read as one project, as before the row (AC-7 of du-an-cho-khop).
+      expect(await asked(asOwn)).toEqual([false, false]);
+      expect(await asked(asCatalog)).toEqual([false, false]);
+
+      await link(w, own, "mau-song");
+      expect(await unlink(w, own)).toEqual({ returned: 1, stayed: 0 });
+      const why = "a unit of the other project was taken without a question";
+      expect(await asked(asOwn), why).toEqual([true, false]);
+      expect(await asked(asCatalog), why).toEqual([false, true]);
+
+      // A file that names the project in a column asks the same.
+      const inColumn = {
+        headers: [...HEADERS, label("Subdivision")],
+        rows: t.rows.map((r) => [...r, SONG]),
+      };
+      const column = about(2, {
+        ...ofCompany(own, SONG),
+        scope: "column",
+        column: 3,
+        text: fold(SONG),
+      });
+      expect(
+        (await mine.preview(inColumn, column)).cells.map((c) => c[0]!.why === "other-project"),
+        why,
+      ).toEqual([true, false]);
+    });
+
+    it("an import writes the units of its own project and never says where the catalog's of that name stand", async () => {
+      const w = await open();
+      await catalogProject(w, "mau-song", SONG);
+      const own = await companyProject(w, w.A, SONG);
+      await link(w, own, "mau-song");
+      await unlink(w, own);
+      const mine = importer(w);
+      // A waiting unit a file put into the catalog's project, then the same code in a file about the company's own.
+      await mine.apply(tableOf("LK01-01"), about(1, ofCatalog));
+      const m = await mine.preview(tableOf("LK01-01", "LK01-02"), about(2, ofCompany(own, SONG)));
+      expect(m.cells[0]![0]).toMatchObject({ mark: "ask", why: "other-project" });
+      await mine.apply(tableOf("LK01-02"), about(1, ofCompany(own, SONG)));
+      expect(await units(w, w.A)).toMatchObject([
+        { code: "LK01-01", slug: "mau-song", own: null },
+        { code: "LK01-02", slug: null, own },
+      ]);
     });
   });
 

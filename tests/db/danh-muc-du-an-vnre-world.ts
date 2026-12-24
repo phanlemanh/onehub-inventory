@@ -213,6 +213,13 @@ export function doors(w: World, who: Person, company: string) {
       if (!r.ok) throw new Error(`the project search answered ${r.status}`);
       return (await r.json()) as ProjectSearch;
     },
+    /** The whole answer of Settings, as its screen reads it. */
+    settings: async () =>
+      answer(
+        await createCompanyLayerHandlers(deps).read(
+          req("/api/v1/company-layer", "GET", undefined, await session()),
+        ),
+      ),
     add: async (unit: unknown) =>
       answer(
         await createAddListingHandlers(deps).add(

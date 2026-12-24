@@ -10,6 +10,7 @@ import {
   projectHints,
   projectName,
   projectNameKey,
+  projectTells,
   searchProjectNames,
   type CatalogProject,
   type ProjectChoice,
@@ -97,7 +98,8 @@ export async function isOffered(c: DbClient, subdivisionKey: string): Promise<bo
 
 /**
  * Every project the company made and still keeps, by name, with its live units and what it is linked to (row DT-11). A
- * linked catalog project says what tells it from another of its name, as the field that chose it did.
+ * linked catalog project says what tells it from another of its name, without what the two share: the list has less room
+ * than the field that chose it.
  */
 export async function readPendingProjects(c: DbClient): Promise<LayerPendingProject[]> {
   const { rows } = await c.query(
@@ -112,9 +114,9 @@ export async function readPendingProjects(c: DbClient): Promise<LayerPendingProj
       order by s.name, s.id`,
   );
   if (rows.length === 0) return [];
-  const catalog = await catalogOptions(c);
+  const catalog = await catalogProjects(c);
   const known = new Set(catalog.map((p) => projectNameKey(p.name)));
-  const hintOf = new Map(catalog.map((p) => [p.subdivisionKey, p.hint]));
+  const hintOf = projectTells(catalog);
   return (
     rows as { id: string; name: string; key: string | null; linked: string | null; units: number }[]
   ).map(({ id, name, key, linked, units }) => {
@@ -302,20 +304,21 @@ function decided(own: OwnProject): ResolvedProject | null {
 
 /**
  * Where these projects of the company lead at this moment, each with the name it goes by there: the catalog project it is
- * linked to, or itself. An import asks it for every batch, so its units end in one project whoever links it or takes the
- * link back meanwhile (AC-10). A name the catalog got since decides nothing here. The rows are held as in ownProject.
+ * linked to, or itself, `apart` when somebody took its link back. An import asks it for every batch, so its units end in
+ * one project whoever links it or takes the link back meanwhile (AC-10). A name the catalog got since decides nothing
+ * here. The rows are held as in ownProject.
  */
 export async function followLinks(
   c: DbClient,
   ids: readonly string[],
-): Promise<Map<string, { project: ResolvedProject; name: string }>> {
+): Promise<Map<string, { project: ResolvedProject; name: string; apart?: true }>> {
   if (ids.length === 0) return new Map();
   const { rows } = await c.query(
-    `select id::text, name, subdivision_key from company_pending_subdivisions
+    `select id::text, name, subdivision_key, unlinked_at is not null as unlinked from company_pending_subdivisions
       where id = any($1::uuid[]) order by id for share`,
     [[...new Set(ids)]],
   );
-  const own = rows as { id: string; name: string; subdivision_key: string | null }[];
+  const own = rows as Omit<CompanyProjectRow, "linked_name">[];
   // Read after the rows are held: a link that this waited for has its catalog project by now.
   const names = await readCatalogProjectNames(
     c,
@@ -325,7 +328,11 @@ export async function followLinks(
     own.map((p) => [
       p.id,
       p.subdivision_key === null
-        ? { project: { pendingSubdivisionId: p.id }, name: p.name }
+        ? {
+            project: { pendingSubdivisionId: p.id },
+            name: p.name,
+            ...(p.unlinked ? { apart: true as const } : {}),
+          }
         : {
             project: { subdivisionKey: p.subdivision_key, via: p.id },
             name: names.get(p.subdivision_key) ?? p.name,

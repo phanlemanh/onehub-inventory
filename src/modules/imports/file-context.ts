@@ -40,6 +40,8 @@ export interface ContextProject {
    * DT-11). Said by the server when rows are marked, never by the browser.
    */
   leadsTo?: readonly string[];
+  /** The company's own, its link taken back: it is no project of the catalog, not even one of its name. Server only too. */
+  apart?: true;
 }
 
 /** One context and how far it reaches. Rows are counted in the table that was read: from ≤ row < to. */
@@ -199,19 +201,25 @@ export const leadingTo = (p: ContextProject, key: string | undefined): ContextPr
   key === undefined || p.leadsTo?.includes(key)
     ? p
     : { ...p, leadsTo: [...(p.leadsTo ?? []), key] };
-/** The contexts as rows are marked by them: each project of the company with where it leads. */
+/** This project, marked as no project of the catalog when its link was taken back, and only then. */
+export const standingApart = (p: ContextProject, apart: boolean): ContextProject => {
+  const { apart: _before, ...rest } = p;
+  return apart ? { ...rest, apart: true } : rest;
+};
+/** The contexts as rows are marked by them: each project of the company with where it leads, or that it stands apart. */
 export const withLeads = (
   contexts: readonly ImportContext[],
   names: ContextNames,
 ): ImportContext[] =>
-  contexts.map((x) =>
-    x.project && "pendingSubdivisionId" in x.project.choice
-      ? {
-          ...x,
-          project: leadingTo(x.project, catalogKeyOf(x.project.choice, names) ?? undefined),
-        }
-      : x,
-  );
+  contexts.map((x) => {
+    if (!x.project || !("pendingSubdivisionId" in x.project.choice)) return x;
+    const { choice } = x.project;
+    const led = leadingTo(x.project, catalogKeyOf(choice, names) ?? undefined);
+    return {
+      ...x,
+      project: standingApart(led, !!names.apart?.includes(choice.pendingSubdivisionId)),
+    };
+  });
 /** Whether two choices are one place once links are followed. */
 function samePlace(a: ProjectChoice, b: ProjectChoice, names: ContextNames): boolean {
   const key = catalogKeyOf(a, names);
@@ -773,13 +781,15 @@ const catalogKeysOf = (p: ContextProject): readonly string[] =>
   "subdivisionKey" in p.choice ? [p.choice.subdivisionKey] : (p.leadsTo ?? []);
 /**
  * Whether two places are different projects. By their keys when both stand for one of the catalog: two there may have one
- * name, and a project of the company goes by its own name again once its link is taken back (row DT-11). Any other by
- * name, because a project the company made and a name typed for this file may be the same one.
+ * name, and a project of the company goes by its own name again once its link is taken back (row DT-11). One taken back
+ * that led nowhere when the file was opened is none of the catalog's, whatever their names. Any other by name, because a
+ * project the company made and a name typed for this file may be the same one.
  */
 export function otherProject(a: ContextProject, b: ContextProject): boolean {
   if (sameProject(a.choice, b.choice)) return false;
   const [ofA, ofB] = [catalogKeysOf(a), catalogKeysOf(b)];
   if (ofA.length > 0 && ofB.length > 0) return !ofA.some((key) => ofB.includes(key));
+  if ((a.apart && ofB.length > 0) || (b.apart && ofA.length > 0)) return true;
   return projectNameKey(a.name) !== projectNameKey(b.name);
 }
 

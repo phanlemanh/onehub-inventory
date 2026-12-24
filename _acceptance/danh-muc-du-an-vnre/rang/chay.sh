@@ -71,6 +71,7 @@ case "${1:-}" in
   E14)
     need "$CU"
     lane node "$CU"
+    group "AC-9 · the answer of Settings" vdb "$DBT"
     ;;
   E15) group "AC-9 · a thousand projects" vdb "$DBT" ;;
   E17) browser 4 "AC-9 · keyboard, axe and widths" 360 414 1024 1440 ;;

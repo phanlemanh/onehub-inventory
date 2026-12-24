@@ -123,6 +123,31 @@ describe("the projects the company made", () => {
     );
   });
 
+  it("a long catalog name gives way, never the words that tell it from another of its name", async () => {
+    const long = { subdivisionKey: "vnre-4", name: "[MAU] Khu Đô Thị Mới Ven Sông Phía Nam" };
+    const short = { subdivisionKey: "vnre-5", name: "[MAU] Hồ Đôi", hint: "[MAU] Chủ Hai" };
+    vi.stubGlobal("fetch", async () =>
+      Response.json({
+        pendingProjects: [
+          { ...LISTED[2]!, id: "own-4", linkedTo: { ...long, hint: "[MAU] Chủ Bốn" } },
+          { ...LISTED[2]!, id: "own-5", linkedTo: short },
+          { ...LISTED[2]!, id: "own-6", linkedTo: long },
+        ],
+      }),
+    );
+    await open();
+    const tells = [...document.querySelectorAll('[data-slot="linked-tell"]')];
+    expect(
+      tells.map((x) => x.textContent),
+      "the words that tell two projects apart are cut",
+    ).toEqual(["· [MAU] Chủ Bốn"]);
+    expect(tells[0]!.closest("tr")!.dataset["rowId"]).toBe("own-4");
+    // The name alone is what may be cut, and it reads whole on hover.
+    expect(tells[0]!.closest("td")!.querySelector(`[title="${long.name}"]`)).not.toBeNull();
+    expect(cells("own-5")).toContain("[MAU] Hồ Đôi · [MAU] Chủ Hai");
+    expect(cells("own-6")).toContain(long.name);
+  });
+
   it("a role without the right reads the list and has no button", async () => {
     await open("BuyerAgent");
     expect(cells("own-1")).toContain("[MAU] Song Xanh");

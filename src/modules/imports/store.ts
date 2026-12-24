@@ -51,6 +51,7 @@ import { composedRows } from "./compose";
 import {
   contextsAt,
   leadingTo,
+  standingApart,
   withLeads,
   wordsAt,
   type ContextProject,
@@ -254,11 +255,12 @@ async function withProjects(
   );
   const waiting = all.flatMap((u) => (u.kind === "pending" ? [u.pendingUnitId] : []));
   const { rows } = await c.query(
-    `select u.unit_key as id, u.subdivision_key as slug, null as own, n.name
+    `select u.unit_key as id, u.subdivision_key as slug, null as own, n.name, false as apart
        from catalog_units u join catalog_nodes n on n.slug = u.subdivision_key and n.node_type = 'project'
       where u.unit_key = any($1::text[])
      union all
-     select p.id::text, p.subdivision_key, p.pending_subdivision_id::text, coalesce(n.name, s.name)
+     select p.id::text, p.subdivision_key, p.pending_subdivision_id::text, coalesce(n.name, s.name),
+            s.unlinked_at is not null
        from company_pending_units p
        left join catalog_nodes n on n.slug = p.subdivision_key and n.node_type = 'project'
        left join company_pending_subdivisions s on s.id = p.pending_subdivision_id
@@ -266,15 +268,20 @@ async function withProjects(
     [keys, waiting],
   );
   const projects = new Map(
-    (rows as { id: string; slug: string | null; own: string | null; name: string }[]).map(
-      (r): [string, ContextProject] => [
-        r.id,
-        {
-          choice: r.slug ? { subdivisionKey: r.slug } : { pendingSubdivisionId: r.own! },
-          name: r.name,
-        },
-      ],
-    ),
+    (
+      rows as {
+        id: string;
+        slug: string | null;
+        own: string | null;
+        name: string;
+        apart: boolean;
+      }[]
+    ).map((r): [string, ContextProject] => [
+      r.id,
+      r.slug
+        ? { choice: { subdivisionKey: r.slug }, name: r.name }
+        : standingApart({ choice: { pendingSubdivisionId: r.own! }, name: r.name }, r.apart),
+    ]),
   );
   return new Map(
     [...units].map(([code, u]): [string, UnitFound] => {
@@ -430,7 +437,8 @@ async function followed(
       const now = led.get(ownOf(x) ?? "");
       if (!now || !x.project) return x;
       const key = "subdivisionKey" in now.project ? now.project.subdivisionKey : undefined;
-      return { ...x, project: leadingTo({ ...x.project, name: now.name }, key) };
+      const project = leadingTo({ ...x.project, name: now.name }, key);
+      return { ...x, project: standingApart(project, now.apart === true) };
     }),
   };
 }
@@ -980,7 +988,8 @@ async function placeUnits(c: Queryable, placed: readonly PlacedUnit[]): Promise<
 
 /**
  * Which of the units stand in a project by an import's word, each with the key it has there. A project the company made
- * counts as the catalog's of the same name, as the preview and an add by hand take it (row DT-5, AC-7).
+ * counts as the catalog's of the same name, as the preview and an add by hand take it (row DT-5, AC-7), until somebody
+ * takes its link back: then the two are two projects (row DT-11).
  */
 async function standingIn(
   c: Queryable,
@@ -992,6 +1001,9 @@ async function standingIn(
     `select p.id::text, coalesce(p.subdivision_key, s.id::text) as key, coalesce(n.name, s.name) as name,
             coalesce((select name from catalog_nodes where slug = $2),
                      (select name from company_pending_subdivisions where id::text = $2)) as said,
+            s.unlinked_at is not null
+              or exists (select 1 from company_pending_subdivisions
+                          where id::text = $2 and unlinked_at is not null) as apart,
             extract(epoch from now_.at)::float8 as at
        from (select clock_timestamp() as at) now_, company_pending_units p
        left join catalog_nodes n on n.slug = p.subdivision_key
@@ -1000,10 +1012,18 @@ async function standingIn(
         and (p.subdivision_key is not null or s.id is not null)`,
     [ids, wanted],
   );
-  type Row = { id: string; key: string; name: string | null; said: string | null; at: number };
+  type Row = {
+    id: string;
+    key: string;
+    name: string | null;
+    said: string | null;
+    apart: boolean;
+    at: number;
+  };
   return (rows as Row[]).filter(
     (r) =>
-      r.key === wanted || (r.name && r.said && projectNameKey(r.name) === projectNameKey(r.said)),
+      r.key === wanted ||
+      (!r.apart && r.name && r.said && projectNameKey(r.name) === projectNameKey(r.said)),
   );
 }
 

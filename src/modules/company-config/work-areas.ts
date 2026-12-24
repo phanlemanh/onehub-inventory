@@ -97,6 +97,7 @@ export async function readContextNames(run: RunAs): Promise<ContextNames> {
         const node = leadsTo(p);
         return node ? [{ pendingSubdivisionId: p.id, subdivisionKey: node.subdivisionKey }] : [];
       }),
+      apart: own.flatMap((p) => (p.unlinked ? [p.id] : [])),
       complexes,
       areas,
     };

@@ -13,6 +13,7 @@ import {
   projectHints,
   projectName,
   projectNameKey,
+  projectTells,
   type CatalogProject,
 } from "@/modules/company-config/project-names";
 import { guessContexts, type ContextNames } from "@/modules/imports";
@@ -310,6 +311,40 @@ describe("tell two projects apart", () => {
   });
 });
 
+describe("tell two projects apart where there is little room", () => {
+  const NAME = "[MAU] Hồ Đôi";
+  const [ward, other] = ["[MAU] Phường Hồ", "[MAU] Phường Núi"];
+  const p = (subdivisionKey: string, rest: Partial<CatalogProject> = {}): CatalogProject => ({
+    subdivisionKey,
+    name: NAME,
+    ...rest,
+  });
+  const tells = (...all: CatalogProject[]) =>
+    all.map((x) => projectTells(all).get(x.subdivisionKey));
+
+  it("drops only what every project of the name shares", () => {
+    const one = { ward, builderName: "[MAU] Chủ Một" };
+    const two = { ward, builderName: "[MAU] Chủ Hai" };
+    expect(tells(p("a", one), p("b", two)), "the shared ward took the room").toEqual([
+      "[MAU] Chủ Một",
+      "[MAU] Chủ Hai",
+    ]);
+    expect(tells(p("a", one), p("b", two), p("c", { ward: other }))).toEqual([
+      `${ward} · [MAU] Chủ Một`,
+      `${ward} · [MAU] Chủ Hai`,
+      other,
+    ]);
+  });
+
+  it("keeps the ward of a project alone in its name, and all of it when one would be left with nothing", () => {
+    expect(tells(p("a", { ward }))).toEqual([ward]);
+    expect(tells(p("a", { ward }), p("b", { ward, builderName: "[MAU] Chủ" }))).toEqual([
+      ward,
+      `${ward} · [MAU] Chủ`,
+    ]);
+  });
+});
+
 describe("AC-10 · the guess reads two names of one project", () => {
   const OWN = "00000000-0000-4000-8000-00000000000a";
   const SONG = "[MAU] Sông Xanh";
@@ -464,6 +499,24 @@ describe("AC-10 · an import knows a unit of the linked project by its key", () 
     expect(leadingTo(own, undefined)).toEqual(own);
     expect(otherProject(inCatalog("mau-song", own.name), own)).toBe(false);
     expect(otherProject(inCatalog("mau-song"), own)).toBe(true);
+  });
+
+  it("once its link was taken back, a catalog project of its name is another project", () => {
+    const back = { ...own, apart: true as const };
+    const same = inCatalog("mau-song", own.name);
+    const wrong = "a project whose link was taken back was read as the catalog's again";
+    expect(otherProject(same, back), wrong).toBe(true);
+    expect(otherProject(back, same), wrong).toBe(true);
+    const joined = {
+      ...leadingTo({ ...own, choice: { pendingSubdivisionId: "b" } }, "mau-song"),
+      name: own.name,
+    };
+    expect(otherProject(joined, back), wrong).toBe(true);
+    // Positive controls: itself, and the same name typed for this file, which the save reads as the company's own.
+    expect(otherProject(back, own)).toBe(false);
+    expect(otherProject(back, { choice: { newSubdivisionName: own.name }, name: own.name })).toBe(
+      false,
+    );
   });
 
   it("linked while the file was being written: it leads where it led and where it leads now", () => {

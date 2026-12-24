@@ -5,11 +5,13 @@ import { spawn } from "node:child_process";
 
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { PUBLIC_UNIT_WORDS } from "@/app/(app)/public-unit-words";
+import { inventorySendInput } from "@/app/(app)/inventory-send-input";
+import { catalogAttributesOf, rowsOf } from "@/app/(app)/inventory-view";
+import type { GridRow } from "@/components/candidate/data-region";
 import { readCatalogProjectNames } from "@/modules/catalog/server";
 import { withCompany } from "@/modules/identity/with-company";
 import { readInventory } from "@/modules/listings/inventory-read";
-import { customerCopies, publicUnit } from "@/modules/sharing";
+import { publicUnit } from "@/modules/sharing";
 
 import { runLoad } from "../../db/scripts/nap-du-an-vnre";
 import { laneVar } from "../support/lane";
@@ -648,6 +650,33 @@ describe("AC-9 · a thousand projects", () => {
   });
 });
 
+describe("AC-9 · the answer of Settings", () => {
+  it("carries the company's own projects and no list of the catalog's, under any name", async () => {
+    const s = await scene(fakeProjects(1000));
+    expect((await load(s)).code).toBe(0);
+    const { w } = s;
+    await w.db.owner.query(
+      `insert into company_pending_subdivisions (company_id, name, name_key, subdivision_key, matched_at)
+       select $1, '[MAU] Tên Riêng', '[mau] ten rieng', slug, now() from catalog_nodes where slug = 'vnre-500'`,
+      [w.A],
+    );
+    const { status, body } = await doors(w, "LA", w.A).settings();
+    expect(status, JSON.stringify(body).slice(0, 300)).toBe(200);
+    const text = JSON.stringify(body);
+    expect(text, "positive control: the linked project is there").toContain("[MAU] Tên Riêng");
+    const named = [...new Set(text.match(/vnre-\d+/g))];
+    expect(named, "the answer of Settings carries a list of projects").toEqual(["vnre-500"]);
+    expect(Object.keys(body).sort()).toEqual([
+      "aliases",
+      "fields",
+      "labels",
+      "pendingProjects",
+      "pendingUnits",
+      "templates",
+    ]);
+  });
+});
+
 describe("AC-8 · the customer never sees it", () => {
   it("six inner facts of a project, none in the public part nor in the copied text", async () => {
     const s = await scene([
@@ -683,11 +712,16 @@ describe("AC-8 · the customer never sees it", () => {
     const data = await withCompany(w.pool, { userId: w.id.LA, companyId: w.A }, (c) =>
       readInventory(c, w.id.LA),
     );
+    // Both parts as the product builds them: with what the catalog says of the unit. The page's own input is built whole.
+    const catalog = catalogAttributesOf(data);
+    const page = inventorySendInput(data.current, rowsOf(data) as GridRow[], catalog);
     const outputs = [added, byName].flatMap(({ body }) => {
       const listing = data.current.find((l) => l.id === body["id"])!;
+      const known = catalog[listing.id];
+      expect(known, "the catalog's side of the unit was not handed over").toBeDefined();
       return [
-        ["customer page", JSON.stringify(publicUnit(listing))],
-        ["copied text", customerCopies([listing], PUBLIC_UNIT_WORDS)[0]!.copyText],
+        ["customer page", JSON.stringify(publicUnit(listing, known))],
+        ["copied text", page.units[listing.id]!.copyText!],
       ] as const;
     });
     const SECRETS = {

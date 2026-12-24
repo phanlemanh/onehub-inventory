@@ -43,10 +43,16 @@ const UNIT = label("Unit").toLocaleLowerCase("vi");
 
 /** One list for every width: two runs side by side load the same projects. */
 const TWIN = { subdivisionName: "[MAU] Hồ Đôi", city: "[MAU] Phường Hồ" };
+const LONG_TWIN = {
+  subdivisionName: "[MAU] Khu Đô Thị Mới Ven Sông Phía Nam",
+  city: "[MAU] Phường Nam",
+};
 const LIST: FakeProject[] = [
   { projectId: 9501, subdivisionName: "[MAU] Vườn Sen", city: "[MAU] Phường Sen" },
   { projectId: 9502, ...TWIN, builderName: "[MAU] Chủ Một" },
   { projectId: 9503, ...TWIN, builderName: "[MAU] Chủ Hai" },
+  { projectId: 9504, ...LONG_TWIN, builderName: "[MAU] Chủ Ba" },
+  { projectId: 9505, ...LONG_TWIN, builderName: "[MAU] Chủ Bốn" },
 ];
 const GARDEN = { key: "vnre-9501", name: "[MAU] Vườn Sen" };
 const SECOND = {
@@ -246,6 +252,36 @@ const saysUnits = async (page: Page, name: string, n: number): Promise<void> => 
   const row = projectRow(page, name);
   if (isPhone(page)) await expect(row).toContainText(`${name}${n} ${UNIT}`);
   else await expect(row.locator('td[data-col-id="custom.units"]')).toHaveText(String(n));
+};
+/**
+ * What a row is linked to shows whole; on a phone the whole card does. The company's own name may give way in the grid: no
+ * two are alike, and it reads whole on hover.
+ */
+const linkWhole = async (page: Page, name: string): Promise<void> => {
+  const cut = await projectRow(page, name).evaluate((row) =>
+    [
+      ...row.querySelectorAll<HTMLElement>(
+        "td[data-col-id='custom.catalog'] *, [data-slot=phone-card] *",
+      ),
+    ].flatMap((el) =>
+      el.childElementCount === 0 && el.scrollWidth > el.clientWidth && el.clientWidth > 0
+        ? [`«${el.textContent}» needs ${el.scrollWidth} px, shows ${el.clientWidth} px`]
+        : [],
+    ),
+  );
+  expect(cut, "what a project is linked to is cut").toEqual([]);
+};
+/** The words that tell the linked catalog project from another of its name show whole, inside their cell. */
+const tellWhole = async (page: Page, name: string): Promise<void> => {
+  const tell = projectRow(page, name).locator('[data-slot="linked-tell"]');
+  await expect(tell).toBeVisible();
+  const cut = await tell.evaluate((el) => {
+    const [box, cell] = [el.getBoundingClientRect(), el.closest("td")!.getBoundingClientRect()];
+    return el.scrollWidth <= el.clientWidth && box.right <= cell.right && box.left >= cell.left
+      ? null
+      : `«${el.textContent}» from ${box.left} to ${box.right} px, its cell from ${cell.left} to ${cell.right} px`;
+  });
+  expect(cut, "the words that tell two projects apart are cut").toBeNull();
 };
 const press = (page: Page, verb: string, name: string): Locator =>
   part(page).getByRole("button", { name: `${verb} ${name}`, exact: true });
@@ -596,6 +632,19 @@ test("anh · the pictures", async ({ browser }, info) => {
   await inDialog(linkDialog(page), LAYER_COPY.save).click();
   await expect(linkDialog(page)).toHaveCount(0);
   await expect(press(page, LINK_COPY.unlink.open, own)).toBeVisible();
+  await expect(projectRow(page, own)).toContainText(`${SECOND.name} · [MAU] Chủ Hai`);
+  await linkWhole(page, own);
+  // A long name in the catalog, twice: the name may give way, the words that tell the two apart never do.
+  const flowers = "[MAU] Khu Hoa Nắng";
+  await press(page, LINK_COPY.link.open, flowers).click();
+  await typeProject(page, linkDialog(page).getByRole("combobox"), "ven song phia nam");
+  await options(page).filter({ hasText: "[MAU] Chủ Bốn" }).click();
+  await inDialog(linkDialog(page), LAYER_COPY.save).click();
+  await expect(linkDialog(page)).toHaveCount(0);
+  await expect(press(page, LINK_COPY.unlink.open, flowers)).toBeVisible();
+  await expect(projectRow(page, flowers)).toContainText("[MAU] Chủ Bốn");
+  if (isPhone(page)) await linkWhole(page, flowers);
+  else await tellWhole(page, flowers);
   await picture(page, "da-noi");
   await press(page, LINK_COPY.unlink.open, own).click();
   await expect(unlinkDialog(page)).toBeVisible();

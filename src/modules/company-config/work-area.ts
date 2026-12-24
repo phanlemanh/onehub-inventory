@@ -30,6 +30,8 @@ export interface ContextNames {
   projects: readonly ProjectOption[];
   /** The company's own projects that lead to one of the catalog, by their link or by one name (row DT-11). */
   links?: readonly { pendingSubdivisionId: string; subdivisionKey: string }[];
+  /** The company's own projects whose link was taken back: none of the catalog is one of them, whatever its name. */
+  apart?: readonly string[];
   /** The phân khu of the catalog's projects. */
   complexes: readonly { subdivisionKey: string; name: string }[];
   areas: readonly WorkArea[];

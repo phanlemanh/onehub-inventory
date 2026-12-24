@@ -121,8 +121,8 @@ evals:
     cmd: bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh E11
     chay_rieng: true
     long_running: 30
-    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/app/api/v1/**", "db/migrations/**", "tests/db/danh-muc-du-an-vnre*"]
-    expected: "exit 0; db «AC-7 · take a link back» trên bảy loại viết trước (chờ · khớp nhờ chỗ nối · thêm sau bằng tên cũ · người đã đổi dự án sau khi nối · lần chào đã chuyển sang căn danh mục · căn danh mục khác cùng dự án, không đến qua tên ấy · lần chào thêm bằng tên cũ vào thẳng căn danh mục): gỡ → ba loại đầu về dự án của sàn và không còn khớp, bốn loại sau không đổi dòng nào, hai số trả về bằng đáp án; băm giá, trạng thái, người giữ của mọi lần chào trước và sau bằng nhau; gỡ rồi nối sang dự án khác được; gỡ dự án chưa nối → từ chối. Chiều đỏ: trả về mọi căn của dự án danh mục → đỏ với 'a unit that never came through the link moved'; giữ căn đã khớp → đỏ với 'a unit stayed matched after the link was taken back'"
+    paths: ["src/modules/company-config/**", "src/modules/listings/**", "src/app/api/v1/**", "src/app/(app)/inventory-view.ts", "db/migrations/**", "tests/db/danh-muc-du-an-vnre*"]
+    expected: "exit 0; db «AC-7 · take a link back» trên bảy loại viết trước (chờ · khớp nhờ chỗ nối · thêm sau bằng tên cũ · người đã đổi dự án sau khi nối · lần chào đã chuyển sang căn danh mục · căn danh mục khác cùng dự án, không đến qua tên ấy · lần chào thêm bằng tên cũ vào thẳng căn danh mục): gỡ → ba loại đầu về dự án của sàn và không còn khớp, bốn loại sau không đổi dòng nào, hai số trả về bằng đáp án; băm giá, trạng thái, người giữ của mọi lần chào trước và sau bằng nhau; gỡ rồi nối sang dự án khác được; gỡ dự án chưa nối → từ chối. Danh mục có dự án trùng tên dự án vừa gỡ thì nạp tệp hỏi về căn đang ở dự án kia, cả hai chiều và cả khi tên nằm ở cột. Cây vị trí giữ toà của danh mục ở đúng phân khu khi chưa nối, đã nối, đã gỡ, và bên cạnh dự án khác tên. Chiều đỏ: căn của dự án sàn làm toà mất phân khu → đỏ với 'a waiting unit took the catalog's row off its complex'; so hai dự án bằng tên sau khi gỡ → đỏ với 'a unit of the other project was taken without a question'; trả về mọi căn của dự án danh mục → đỏ với 'a unit that never came through the link moved'; giữ căn đã khớp → đỏ với 'a unit stayed matched after the link was taken back'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E12
@@ -146,7 +146,7 @@ evals:
     chay_rieng: true
     long_running: 30
     paths: ["src/modules/sharing/**", "src/modules/listings/**", "src/modules/company-config/**", "tests/db/danh-muc-du-an-vnre*", "src/app/(app)/**", "tests/danh-muc-du-an-vnre.test.ts", "tests/support/customer-output.ts"]
-    expected: "exit 0; db «AC-8 · the customer never sees it»: căn ở dự án VNRE có đủ phường, chủ đầu tư, số toà, và căn đến qua tên gọi riêng → dựng phần trang khách và bản chép thật rồi đọc đầu ra: có tên dự án danh mục (đối chứng dương), không có giá trị nào của sáu trường viết trước. Bài khẳng định đủ sáu trường × hai đầu ra. Chiều đỏ: đưa phường vào phần trang khách → đỏ với 'the customer page carries <trường>'"
+    expected: "exit 0; db «AC-8 · the customer never sees it»: căn ở dự án VNRE có đủ phường, chủ đầu tư, số toà, và căn đến qua tên gọi riêng → dựng phần trang khách và bản chép thật, có cả phần danh mục nói về căn như trang Bảng hàng đưa vào, rồi đọc đầu ra: có tên dự án danh mục (đối chứng dương), không có giá trị nào của sáu trường viết trước. Bài khẳng định đủ sáu trường × hai đầu ra. Chiều đỏ: đưa phường vào phần trang khách → đỏ với 'the customer page carries <trường>'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E14
@@ -157,7 +157,7 @@ evals:
     chay_rieng: true
     long_running: 30
     paths: ["src/modules/company-config/**", "src/modules/catalog/**", "src/modules/listings/**", "tests/**", "db/migrations/**"]
-    expected: "exit 0; các bài cũ về dự án, thêm căn, gán, Cài đặt và nạp danh mục từ tệp xanh, số bài không giảm so với commit gốc, tệp bài cũ bị đổi đều nằm trong bảng «Bài cũ đổi»; quét nguồn: `src/modules/listings` không còn câu đọc bảng dự án danh mục hay bảng dự án sàn tự tạo; câu trả lời của Cài đặt không còn danh sách dự án danh mục. Chiều đỏ: thêm lại một câu đọc thẳng → đỏ với 'listings reads a project table'; sửa một bài ngoài bảng → đỏ với 'old test changed outside the list'"
+    expected: "exit 0; các bài cũ về dự án, thêm căn, gán, Cài đặt và nạp danh mục từ tệp xanh, số bài không giảm so với commit gốc, tệp bài cũ bị đổi đều nằm trong bảng «Bài cũ đổi»; quét nguồn: `src/modules/listings` không còn câu đọc bảng dự án danh mục hay bảng dự án sàn tự tạo; câu trả lời của Cài đặt không còn danh sách dự án danh mục, đo trên kiểu và trên câu trả lời thật khi danh mục có 1.000 dự án. Chiều đỏ: trả thêm danh sách dưới tên bất kỳ → đỏ với 'the answer of Settings carries a list of projects'; thêm lại một câu đọc thẳng → đỏ với 'listings reads a project table'; sửa một bài ngoài bảng → đỏ với 'old test changed outside the list'"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
 
   - id: E15
@@ -183,7 +183,7 @@ evals:
       - "Ảnh do `bash _acceptance/danh-muc-du-an-vnre/rang/chay.sh anh` chụp ở đúng commit được chấm, trên bản dựng thật đã đăng nhập, dữ liệu [MAU]."
       - "Mở từng ảnh trong evidence/ và so với ảnh lối đã chọn trong phac/."
     paths: ["src/modules/company-config/ui/**", "src/modules/listings/ui/**"]
-    expected: "Đủ 24 ảnh (danh sách, hộp nối, đã nối, hỏi gỡ, phần trống, ô Dự án có hai dự án trùng tên × 360 và 1440 × sáng và tối); lệnh chụp đỏ khi thiếu ảnh nào. Bố cục đúng ảnh lối chủ kho chọn ở Cổng Phạm vi; đọc được ngay dự án nào đã nối, nối với đâu; hai dự án trùng tên phân biệt được bằng chữ; tên dài và phường không đè nhau; phần mới cùng kiểu với «Căn chờ khớp»"
+    expected: "Đủ 24 ảnh (danh sách, hộp nối, đã nối, hỏi gỡ, phần trống, ô Dự án có hai dự án trùng tên × 360 và 1440 × sáng và tối); lệnh chụp đỏ khi thiếu ảnh nào, và khi ở danh sách phần chữ phân biệt hai dự án trùng tên bị cắt, kể cả tên dài. Bố cục đúng ảnh lối chủ kho chọn ở Cổng Phạm vi; đọc được ngay dự án nào đã nối, nối với đâu; hai dự án trùng tên phân biệt được bằng chữ; tên dài và phường không đè nhau; phần mới cùng kiểu với «Căn chờ khớp»"
     evidence_required: [run_id, exit_code, verifier, verified_at, screenshot]
 
   - id: E17
