@@ -20,6 +20,7 @@ import {
   rowTime,
   unitsLine,
 } from "./copy";
+import type { Lookup } from "./use-inbox";
 
 const table = readFileSync("_acceptance/hop-thu-doc-va-tra-loi/design.md", "utf8")
   .split("<!-- <<<UX-STATE-TABLE -->")[1]!
@@ -65,14 +66,16 @@ describe("the sentences of the state table, word for word", () => {
       inTable(sentence);
   });
 
-  it.each([
-    "refused",
-    "offline",
-    "waited",
-    "not-allowed",
-    "wrong-account",
-    "number-changed",
-  ] as NotSentReason[])("not sent: %s", (why) => {
+  // A reason added to the type and not here does not compile.
+  const NOT_SENT: Record<NotSentReason, true> = {
+    refused: true,
+    offline: true,
+    waited: true,
+    "not-allowed": true,
+    "wrong-account": true,
+    "number-changed": true,
+  };
+  it.each(Object.keys(NOT_SENT) as NotSentReason[])("not sent: %s", (why) => {
     const [head, reason] = notSentSentence(why).split(": ");
     inTable(`«${head}:»`);
     inTable(`«${reason}»`);
@@ -140,15 +143,37 @@ describe("the sentences of the state table, word for word", () => {
   });
 
   it("how a lookup ended", () => {
-    for (const end of ["refused", "offline", "waited", "unclear"] as const) {
-      const [head, reason] = lookupSentence(end)!.split(": ");
-      inTable(`«${head}:»`);
-      inTable(`«${reason}»`);
+    // An end added to the type and not here does not compile. Two that are not in the table say that the call itself
+    // failed: they are the store's own words for it, or as short as «try again». `unsupported` came with row ZL-4.
+    const ENDS: Record<Lookup, "why" | "whole" | "nothing" | "not in the table"> = {
+      refused: "why",
+      offline: "why",
+      waited: "why",
+      unclear: "why",
+      "not-allowed": "why",
+      "wrong-account": "why",
+      "not-found": "whole",
+      attached: "whole",
+      "day-full": "whole",
+      forbidden: "whole",
+      found: "nothing",
+      error: "not in the table",
+      "signed-out": "not in the table",
+      unsupported: "not in the table",
+    };
+    for (const [end, how] of Object.entries(ENDS) as [Lookup, string][]) {
+      const sentence = lookupSentence(end);
+      if (how === "nothing") expect(sentence, end).toBeNull();
+      else if (how === "whole") inTable(sentence!);
+      else if (how === "why") {
+        const [head, reason] = sentence!.split(": ");
+        inTable(`«${head}:»`);
+        inTable(`«${reason}»`);
+      } else {
+        expect(sentence, end).toBeTruthy();
+        expect(table, end).not.toContain(sentence);
+      }
     }
-    for (const end of ["not-found", "attached", "day-full"] as const) inTable(lookupSentence(end)!);
-    expect(lookupSentence("found")).toBeNull();
-    for (const end of ["error", "forbidden", "signed-out"] as const)
-      expect(lookupSentence(end)).toBeTruthy();
   });
 
   it("the gap names both ends, with the day when it was not today", () => {

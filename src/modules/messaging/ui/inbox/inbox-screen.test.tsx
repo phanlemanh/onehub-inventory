@@ -693,6 +693,45 @@ describe("what a person hears and is told", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("a list that never came is told and can be asked again, though the conversation beside it answers", async () => {
+    answers["GET /inbox"] = 500;
+    await open("/inbox/a");
+    await pass(9_000);
+    expect(text()).toContain(FRAME_COPY.error.title);
+    answers["GET /inbox"] = list();
+    await press(FRAME_COPY.retry);
+    expect(text()).toContain("tin 1");
+  });
+
+  it("a list that stops coming is told until it comes, though the conversation beside it answers", async () => {
+    await open("/inbox/a");
+    answers["GET /inbox"] = 500;
+    await pass(15_000);
+    await pass(9_000);
+    expect(screen.getByRole("alert").textContent).toContain(INBOX_COPY.notFresh.title);
+  });
+
+  it("a number of the owner is gone between two lookups: the next press asks for one that is there", async () => {
+    answers["GET /inbox"] = list({ owners: [owner("v", { phones: 2 })] });
+    answers["POST /find"] = { taskId: "t1" };
+    answers["GET /tasks/t1"] = { state: "done", why: "not-found" };
+    await open();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "S2 03.11" } });
+    await pass();
+    await press(INBOX_COPY.find);
+    expect(text()).toContain("sẽ tìm bằng số thứ 2.");
+    answers["GET /inbox"] = list({ owners: [owner("v", { phones: 1 })] });
+    await pass(15_000);
+    await press(INBOX_COPY.find);
+    expect(asked("POST", "/find").map((c) => c.body?.["phone"])).toEqual([0, 0]);
+  });
+
+  it("a link cut short in the conversation is an old link: said, not waited for", async () => {
+    answers["GET /inbox/a?conversation=0000"] = 404;
+    await open("/inbox/a?conversation=0000");
+    expect(text()).toContain(INBOX_COPY.noSuch);
+  });
+
   it("«Xong» on a conversation the owner has just written in is not done, and says so", async () => {
     answers["PATCH /conversations/t-a"] = 409;
     await open("/inbox/a");
