@@ -97,12 +97,18 @@ case "${1:-}" in
     awk '/export async function thongBaoTat/{f=1} f && /toHaveCount\(0\)/ {f=0; next} 1' "$WORLD" >"$OUT/world.khong-cho.ts"
     do_do "2 (thongBaoTat không chờ)" "kiem-goi: thongBaoTat không chờ thông báo biến mất" \
       node "$R/kiem-goi.mjs" --tep "$WORLD=$OUT/world.khong-cho.ts"
+    sed 's|^  await thongBaoTat(page);$|  /* await thongBaoTat(page); */|' "$RF5" >"$OUT/rf5.trong-chu-thich.ts"
+    do_do "3 (lời chờ nằm trong chú thích)" "kiem-goi: Review Focus 5 mở menu ảnh khi chưa chờ thông báo tắt" \
+      node "$R/kiem-goi.mjs" --tep "$RF5=$OUT/rf5.trong-chu-thich.ts"
+    awk '/export async function thongBaoTat/{f=1} f && /toHaveCount\(0\)/ {sub(/await expect/,"expect"); sub(/toHaveCount\(0\);/,"toHaveCount(0).catch(() => {});"); f=0} 1' "$WORLD" >"$OUT/world.nuot-loi.ts"
+    do_do "4 (thongBaoTat nuốt lỗi)" "kiem-goi: thongBaoTat không chờ thông báo biến mất" \
+      node "$R/kiem-goi.mjs" --tep "$WORLD=$OUT/world.nuot-loi.ts"
     db_len
     pw e1 "$RF5" -g "$RF5_TITLE" --project=1440 --project=360
     code=$?
     node "$R/kiem-goi.mjs" --json "$OUT/e1.json" --kho 1440,360 || exit 1
     sed 's/K-RF5 truoc-menu: thông báo 0/K-RF5 truoc-menu: thông báo 1/' "$OUT/e1.json" >"$OUT/e1.con-thong-bao.json"
-    do_do "3 (log còn thông báo trước menu)" "kiem-goi: thiếu dòng truoc-menu ở 1440" \
+    do_do "5 (log còn thông báo trước menu)" "kiem-goi: thiếu dòng truoc-menu ở 1440" \
       node "$R/kiem-goi.mjs" --json "$OUT/e1.con-thong-bao.json" --kho 1440,360
     node "$R/bao.mjs" "$OUT/e1.json" --nhom "RF5 1440" --du-an 1440 --ten "$RF5_TITLE" --can 1 || exit 1
     node "$R/bao.mjs" "$OUT/e1.json" --nhom "RF5 360" --du-an 360 --ten "$RF5_TITLE" --can 1 || exit 1
@@ -131,6 +137,13 @@ case "${1:-}" in
       echo "chay.sh: cây chấm chưa có chân DT-2 (không có _acceptance/ghi-cuoc-goi-moi-trang-thai/ ở HEAD)" >&2
       exit 2
     }
+    # The contract grades this measure on Mini M6, the machine that went red. Elsewhere it is a trial, and says so.
+    may=$(hostname -s)
+    if [ "$may" = mini-m6-02 ]; then
+      echo "chay.sh: máy chấm: Mini M6 ($may)"
+    else
+      echo "chay.sh: LƯỢT THỬ: máy này là $may, không phải Mini M6 (mini-m6-02); không dùng làm bằng chứng của AC-4"
+    fi
     node "$R/bao.mjs" --tu-kiem || exit 1
     nhom_tu_kiem || exit 1
     db_len

@@ -5,12 +5,18 @@
 // into and the merge itself, so what other rows change later never shows up here. Files: only the three test files of the dossier. No removed or
 // changed line may lie in an `expect` statement of the base, from the word to its closing `;`, so an assertion Prettier
 // breaks over lines (`await expect` / `.poll(…)` / `.toBe(2);`) counts as one; no added line may hold retries, test.slow, describe.configure, setTimeout(, .skip(, .fixme( or .only(.
+// The line reading is not enough by itself: an assertion can be put in a comment, wrapped in an «if» or left behind an
+// early return with no line of it removed. So both old files are also read as syntax trees: every `expect` statement of
+// the base must still stand, word for word, in the same test or function and under the same blocks, and no old test or
+// function may gain a `return`. A renamed file counts as one deleted and one added.
 // A copy given with --tep stands in for the file, so a red side can be read without touching the tree.
 // Exit 0 in bounds; 1 with «ngoài phép: <file>: …» per line or file out of bounds; 2 when there is nothing of the
 // branch's own to read.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+import ts from "typescript";
 
 const SLUG = "thong-bao-khong-che-menu";
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
@@ -67,17 +73,60 @@ function expectLines(text) {
   return inside;
 }
 
-const changed = git("diff", "--name-only", base, ...(at ? [at] : []), "--")
-  .split("\n")
+const changed = git("diff", "--name-only", "--no-renames", "-z", base, ...(at ? [at] : []), "--")
+  .split("\0")
   .filter((f) => f && !EXEMPT.some((p) => f.startsWith(p)));
 const files = [...new Set([...changed, ...Object.keys(copies)])];
+/**
+ * What an old file asserts: each `expect` chain as «<test or function> › <the blocks around it> › <its text>», and how
+ * many returns each test or function holds. Two copies of one statement count as two.
+ */
+function asserts(text) {
+  const src = ts.createSourceFile("x.ts", text, ts.ScriptTarget.Latest, true);
+  const flat = (node) => node.getText(src).replace(/\s+/g, " ");
+  const statements = [];
+  const returns = new Map();
+  const visit = (node, home, blocks) => {
+    let here = home;
+    let around = blocks;
+    if (ts.isFunctionDeclaration(node) && node.name) here = node.name.text;
+    else if (ts.isCallExpression(node) && /^test\b/.test(flat(node.expression)) && node.arguments[0])
+      here = `${flat(node.expression)}(${flat(node.arguments[0])})`;
+    if (here !== home) returns.set(here, 0);
+    if (ts.isReturnStatement(node)) returns.set(here, (returns.get(here) ?? 0) + 1);
+    if (ts.isIfStatement(node)) around = `${blocks}if(${flat(node.expression)}) `;
+    else if (ts.isTryStatement(node)) around = `${blocks}try `;
+    else if (ts.isIterationStatement(node, false)) around = `${blocks}loop `;
+    // The whole chain once, with its `await`: a chain that loses it no longer holds the test up.
+    const whole = !ts.isPropertyAccessExpression(node.parent ?? node);
+    if (ts.isCallExpression(node) && whole && rootOf(node) === "expect")
+      statements.push(
+        `${here} › ${around}› ${flat(ts.isAwaitExpression(node.parent) ? node.parent : node)}`,
+      );
+    ts.forEachChild(node, (c) => visit(c, here, around));
+  };
+  /** The first name of a call chain: `expect` for `expect(x).not.toBe(1)` and `expect.poll(f).toBe(2)`. */
+  function rootOf(node) {
+    let n = node;
+    while (ts.isCallExpression(n) || ts.isPropertyAccessExpression(n)) n = n.expression;
+    return ts.isIdentifier(n) ? n.text : "";
+  }
+  visit(src, "", "");
+  return { statements, returns };
+}
 const out = join(root, ".acceptance-runs", SLUG);
 mkdirSync(out, { recursive: true });
 const errors = [];
 let added = 0;
 let removed = 0;
 let seen = 0;
+let kept = 0;
 for (const f of files) {
+  if (!FILES.has(f)) {
+    // Before its content is read: an empty file or a mode change is out of the list as well.
+    errors.push(`ngoài phép: ${f}: tệp ngoài danh sách`);
+    continue;
+  }
   const a = join(out, "kiem-diff.a");
   // A file the base does not have is read against an empty file, so every line it brings is checked as added.
   let before;
@@ -115,10 +164,19 @@ for (const f of files) {
   }
   if (diff === "") continue;
   seen += 1;
-  if (!FILES.has(f)) {
-    errors.push(`ngoài phép: ${f}: tệp ngoài danh sách`);
-    continue;
+  const was = asserts(before);
+  const now = asserts(readFileSync(b, "utf8"));
+  const left = [...now.statements];
+  for (const s of was.statements) {
+    const i = left.indexOf(s);
+    if (i < 0) errors.push(`ngoài phép: ${f}: không còn câu khẳng định «${s}»`);
+    else {
+      left.splice(i, 1);
+      kept += 1;
+    }
   }
+  for (const [name, n] of was.returns)
+    if ((now.returns.get(name) ?? 0) > n) errors.push(`ngoài phép: ${f}: thêm return trong «${name}»`);
   const asserted = expectLines(before);
   let old = 0;
   // Only the two header lines of `diff -U0` and its hunk lines are not content.
@@ -157,5 +215,5 @@ if (added + removed === 0) {
   process.exit(2);
 }
 console.log(
-  `kiem-diff: ${seen} tệp, ${added} dòng thêm, ${removed} dòng bỏ, đều trong phép; không dòng expect nào bị bỏ`,
+  `kiem-diff: ${seen} tệp, ${added} dòng thêm, ${removed} dòng bỏ, đều trong phép; không dòng expect nào bị bỏ; ${kept} câu khẳng định cũ còn nguyên chỗ`,
 );

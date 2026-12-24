@@ -34,6 +34,7 @@ const read = (f) => {
 // Code lines only: a comment that names the call is not the call.
 const code = (text) =>
   text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
     .split("\n")
     .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
     .join("\n");
@@ -87,7 +88,7 @@ if (/\.(click|press|fill|tap|check)\(|page\.request\./.test(between))
 const world = code(read("tests/e2e-db/anh-can-the-gioi.ts"));
 const fn = world.match(/export async function thongBaoTat\(page: Page\)[^{]*\{([\s\S]*?)\n\}/);
 if (!fn) fail("không thấy hàm thongBaoTat trong anh-can-the-gioi.ts");
-if (!/expect\(page\.locator\("\[data-sonner-toast\]"\)\)\.toHaveCount\(0\)/.test(fn[1]))
+if (!/await expect\(page\.locator\("\[data-sonner-toast\]"\)\)\.toHaveCount\(0\);/.test(fn[1]))
   fail("thongBaoTat không chờ thông báo biến mất");
 if (!/page\.mouse\.move\(/.test(fn[1])) fail("thongBaoTat không dời con trỏ khỏi thông báo");
 

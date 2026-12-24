@@ -139,7 +139,16 @@ Mọi phép thoát 0; người soát bác vì phép đo có lỗ. Ba chỗ gốc
 - Chuỗi `describe.configure` không có chiều đỏ riêng. Nay có. Đã thử gỡ lần lượt từng chuỗi trong bảy chuỗi cấm khỏi phép
   soi: ma trận đỏ cả bảy lần.
 
+Trước vòng 2, một người soát chưa biết kết luận vòng 1 thử phá bốn phép đo trên bản sao và tìm thêm sáu chỗ, đã sửa cả sáu:
+đổi tên bài kiểm cũ sang `wiki/log/` thì E3 vẫn xanh (nặng nhất); khẳng định bị đưa vào chú thích, bị bọc trong `if` hay
+đứng sau `return` thêm vào; tệp rỗng hay đổi quyền ngoài danh sách; tên tệp có dấu bị đỏ oan; lớp đọc mã của E1 nhận cả
+lời gọi trong chú thích và lời chờ nuốt lỗi; E4 không ghi tên máy chấm. E3 nay đọc hai tệp cũ thành cây cú pháp.
+
+Đối chứng ở vòng 1: bài cũ đỏ 6/20. Một lượt có log ghi thẳng thẻ thông báo lỗi chặn cú bấm «Xoá ảnh», thử lại 168 lần tới
+hết 90 giây: đó là bằng chứng trực tiếp của nguyên nhân. Năm lượt kia chỉ ghi hết giờ, không đọc là bằng chứng.
+
 Trong tám mục ngoài hợp đồng, năm mục cùng dạng đã sửa luôn: chốt lệch hydration nay bật ở E1, E2, E4; bộ đếm có mẫu JSON
 thật cả xanh lẫn đỏ; đối chứng thiếu lượt thì nói thiếu lượt; phép đọc log của E1 có chiều đỏ. Còn lại ba mục, để người
-quyết: bài mới tự bỏ qua ở ba khổ ngoài 1440 mà vẫn đếm là đạt; phép soi không bắt được mọi cách nới bài; E4 nhận ra cây có
+quyết: bài mới tự bỏ qua ở ba khổ ngoài 1440 mà vẫn đếm là đạt; phép soi không bắt được mọi cách nới bài (vd kéo dài `timeout` ở
+cấu hình, đổi giá trị so sánh khai ngoài câu khẳng định); E4 nhận ra cây có
 DT-2 bằng hồ sơ, không bằng mã.
