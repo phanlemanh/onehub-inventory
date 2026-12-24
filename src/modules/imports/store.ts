@@ -616,7 +616,7 @@ async function matchWritten(
 }
 
 /**
- * Matches the units of other imports that waited because of this one, now undone: they stand as if it had never run, and
+ * Matches the units of other imports that waited because of this one, being undone: they stand as if it had never run, and
  * nobody has to press for them. One whose catalog unit is on offer, or that another import still has rows for, waits on;
  * so does one that waited for another reason, or because of another import.
  */
@@ -631,7 +631,7 @@ async function matchLeft(c: Queryable, undone: string): Promise<void> {
     await matchWritten(
       c,
       (rows as { id: string }[]).map((r) => r.id),
-      (await stillToCome(c)).units,
+      (await stillToCome(c, { id: undone })).units,
     );
 }
 
@@ -1602,11 +1602,11 @@ export async function undoImport(c: Queryable, runId: string, by: string): Promi
   );
   retired += r.rowCount ?? 0;
   await forgetPlaces(c, runAs, run);
+  await matchLeft(c, runId);
   await c.query(
     `update import_runs set status = 'undone', undone_at = now(), undone_by = $2 where id::text = $1`,
     [runId, by],
   );
-  await matchLeft(c, runId);
   return { ok: true, removed, kept, keptCodes, retired };
 }
 
