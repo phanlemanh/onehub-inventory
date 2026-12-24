@@ -241,24 +241,14 @@ export const Other = (p: Parameters<typeof FloorField>[0]) => <FloorField {...p}
   });
 });
 
-/** The places that go round the question today: each is repaid by Task 1, or by the second half of Task 4. */
-const OPENERS_WAIT = [
-  ["src/modules/sharing/ui/inventory-send.tsx", "closePickAddress"],
-  ["src/modules/sharing/ui/inventory-send.tsx", "closePickAddress"],
-];
-
 const openersNow = checkOpeners(tree, OPENERS);
 const openersAfter = (edits: Parameters<typeof brokenCopy>[0]) =>
   added(checkOpeners(readTree(brokenCopy(edits), SKIP), OPENERS), openersNow);
 
 describe("what opens over a record", () => {
-  it("every place is known, and those that go round the question are written down", () => {
+  it("every place asks, or has a reason that is written down", () => {
     say(openersNow);
-    expect(openersNow.problems.map((p) => p.replace(/:\d+ /, " ")).sort()).toEqual(
-      OPENERS_WAIT.map(
-        ([file, name]) => `record replaced without the leave question: ${file} (${name})`,
-      ),
-    );
+    expect(openersNow.problems).toEqual([]);
     for (const n of Object.values(openersNow.counts)) expect(n).toBeGreaterThan(0);
   });
 

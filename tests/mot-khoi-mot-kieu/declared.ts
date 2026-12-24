@@ -136,6 +136,12 @@ export const REASONS: readonly { check: CheckName; file: string; what: string; w
     why: "the draft itself says the unit already has a record; the way there drops the draft, as before",
   },
   {
+    check: "openers",
+    file: "src/modules/sharing/ui/inventory-send.tsx",
+    what: "closePickAddress",
+    why: "the address opened the send panel with no unit ticked: it closes before anything could be typed",
+  },
+  {
     check: "locked",
     file: "src/components/candidate/record-panel.tsx",
     what: "previous === undefined",

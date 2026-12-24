@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 // Record canh-mot-khoi-mot-kieu (row NQ-B), E2: the owner part inside the app's real record panel asks «Bỏ thay đổi?»
 // before it drops an owner being added or edited. The cells inside the whole unit record (its own edit beside this
-// part, another listing of the unit, a call, a draft opened over it) need the panel to remember several parts at once:
-// they come with that change, in this same file.
+// part, another listing of the unit, a call, a draft opened over it) are in page.test.tsx, on the inventory page itself.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

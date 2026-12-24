@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 // Record canh-mot-khoi-mot-kieu (row NQ-B), E3: the «Gửi cho khách» panel, in the app's real record panel, asks
-// «Bỏ thay đổi?» before it drops an edited message that «Chép tất cả» has not taken. The ways out that open something
-// over the panel (a new unit, «Gửi cho khách» again, «Bỏ chọn») come with the change that makes them ask, in this file.
+// «Bỏ thay đổi?» before it drops an edited message that «Chép tất cả» has not taken. The buttons that open a new unit
+// are stand-ins here that call the same openers; the real buttons are pressed in page.test.tsx.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { typedColumn } from "@/components/candidate/column-kind";
-import { DataRegion, type GridRow } from "@/components/candidate/data-region";
+import {
+  DataRegion,
+  openDraftAddress,
+  openSeededDraftAddress,
+  type GridRow,
+} from "@/components/candidate/data-region";
 import { useRowPick } from "@/components/candidate/row-pick";
 import { FRAME_COPY } from "@/components/templates/frame-copy";
 import { SessionRoles } from "@/modules/identity/ui";
@@ -95,6 +100,8 @@ function Grid() {
     <>
       <button onClick={() => pick.toggle("a")}>tick</button>
       <button onClick={() => pick.toggle("b")}>tick another</button>
+      <button onClick={() => openDraftAddress()}>add</button>
+      <button onClick={() => openSeededDraftAddress("ZZ-9")}>add from the row</button>
       {pick.strip}
       <DataRegion
         title="Vùng"
@@ -146,6 +153,10 @@ async function open() {
   await press(screen.getByText("tick"));
   await reopen();
 }
+/** «Bỏ chọn» takes the tick away with the panel. */
+const tickAgain = async () => {
+  if (!document.querySelector('[data-place="strip"]')) await press(screen.getByText("tick"));
+};
 /** Opens the panel; this device shares files, so the message is folded until asked for. */
 async function reopen() {
   await send();
@@ -155,6 +166,13 @@ async function reopen() {
 
 const DEFAULT = defaultCopyMessage(1, u);
 const TYPED = "Chào anh/chị [Tên], em gửi căn hôm trước:";
+
+const inDraft = (code: string | null = null) => {
+  const at = new URLSearchParams(window.location.search);
+  return !inAddress() && at.get("them") === "1" && at.get("code") === code;
+};
+/** The message as the panel shows it while its field is folded: only one that was edited is shown. */
+const shownMessage = () => screen.queryByText(TYPED);
 
 const WAYS: Record<string, { go: () => Promise<void>; then: () => boolean }> = {
   "×": {
@@ -174,6 +192,22 @@ const WAYS: Record<string, { go: () => Promise<void>; then: () => boolean }> = {
   "mở hồ sơ căn khác": {
     go: () => press(document.querySelector('[data-record-open="b"]')),
     then: () => screen.queryByTestId("record")?.textContent === "b",
+  },
+  "Thêm căn": {
+    go: () => press(screen.getByText("add")),
+    then: () => inDraft(),
+  },
+  "dòng thêm ở cuối lưới": {
+    go: () => press(screen.getByText("add from the row")),
+    then: () => inDraft("ZZ-9"),
+  },
+  "Bỏ chọn": {
+    go: () => press(strip().getByRole("button", { name: SEND_COPY.clear })),
+    then: () => !inAddress() && document.querySelector('[data-place="strip"]') === null,
+  },
+  "Gửi cho khách lần nữa": {
+    go: () => send(),
+    then: () => panelOpen() && !box() && shownMessage() === null,
   },
 };
 
@@ -235,6 +269,7 @@ describe("message · every way out of the send panel", () => {
         await drop();
         expect(then(), `«Bỏ thay đổi» goes on with ${way}`).toBe(true);
 
+        await tickAgain();
         await reopen();
         expect(box().value, "the dropped message is back to the default").toBe(DEFAULT);
         await go();

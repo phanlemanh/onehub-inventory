@@ -158,6 +158,17 @@ describe("owner · what opens over the whole record", () => {
       expect(OVER[way]!.then()).toBe(true);
     });
 
+  it("«Bỏ chọn» while the unit record is the one open replaces nothing: nothing is asked, the words stay", async () => {
+    await open();
+    await P.tick(P.HERE);
+    await JOBS["ghi mới"].start();
+    await P.typeIn(nameOf("ghi mới"), TYPED);
+    await P.press(P.slot("send-strip-clear", P.strip()));
+    expect(P.questions()).toHaveLength(0);
+    expect(P.strip(), "the units are let go").toBeNull();
+    expect(nameOf("ghi mới").value).toBe(TYPED);
+  });
+
   it("Ghi cuộc gọi on a narrow page opens its own sheet: nothing is asked, the words stay", async () => {
     await open();
     await JOBS["ghi mới"].start();
