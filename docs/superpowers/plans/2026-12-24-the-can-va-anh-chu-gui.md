@@ -19,7 +19,7 @@
 - **Values:** words and card together at most 2,000 characters (`LIMITS.sendChars`), joined by one blank line; one card per message; a picture is read from `https` at `.zadn.vn` or `.zdn.vn` only, no redirect, at most 20 MB, 10 seconds of silence; a group is consecutive photos less than 5 minutes apart with no other entry between; the grid shows at most 9 cells; Private tab at most 20 photos.
 - The browser never holds an address of a photo, only the id of the message. No address, caption, card text or digest in a URL or a log. An address leaves the server in no answer.
 - Sentences word for word from the state table of `design.md`; a sentence another row already has is imported from its `copy.ts`. No dimmed button: a line with a lock, or nothing.
-- A committed migration is never edited. File names end in `_the_can_va_anh_chu_gui.sql`, so the globs of `evals.yaml` find both. **080** and **081** belong to this row (G-1912-668). The number of the decision page is the coordinator's to give. A hook refuses edits to a committed migration, and 081 may still change when it is compared with `main`: it stays an uncommitted draft, with a copy in the notes folder after each change, and is committed in Task 13b.
+- A committed migration is never edited. File names end in `_the_can_va_anh_chu_gui.sql`, so the globs of `evals.yaml` find both. **080** and **081** belong to this row (G-1912-668). The decision page is **0106**. A hook refuses edits to a committed migration, and 081 may still change when it is compared with `main`: it stays an uncommitted draft, with a copy in the notes folder after each change, and is committed in Task 13b.
 - A replaced database function starts from its last body on the final branch of ZL-5, never from 072, and is compared with `main` in Task 13b; a dropped line of the old body fails `tests/ham-thay-khong-mat-dong.test.ts` (ZL-3).
 - Test data is `[Tên]`, `0900 000 0xx`, generated pictures. Tests move stored times back or use a fake clock; none waits. `make check`, `make test`, database tests, browser tests and the baseline need a machine turn from the coordinator.
 - Not in this plan: sending pictures to Zalo, cards for buyers or of several units (ZL-8), «Kèm căn» on Today, files and videos, finding hand-uploaded photos of a person.
@@ -28,7 +28,7 @@
 
 1. The owner's data is erased while a colleague is adding their photo: the photo is either refused or erased with the rest, never left behind with nothing pointing at it. (Task 8)
 2. The agent undoes a removal or moves a photo to «Gửi được» at the moment of the erase: the photo ends either readable and kept, or erased; never marked erased and still shown. (Task 1)
-3. The team lead opens the erase box, goes to the unit to take a photo down or make one shareable, and comes back: the box shows the list as it is now, and the list is read once more right before the erase, and a changed list stops that press. (A change in the instant between that read and the erase is not caught.) (Task 4)
+3. The team lead opens the erase box, goes to the unit to take a photo down or make one shareable, and comes back: the box shows the list as it is now, and the list is read once more right before the erase, and a changed list stops that press. (A change in the instant between that read and the erase is not caught.) (Task 5b)
 4. A draft with a card stays open over lunch and the price changes: pressing «Gửi» sends nothing, the new card stands in the old one's place, and the words typed are still there. (Tasks 9, 10)
 5. Zalo answers with a sign-in page, an endless body or a picture type we do not store: the person reads the right sentence, and the server neither loads the whole body nor passes it on. (Task 3)
 
@@ -66,14 +66,14 @@ Task 8b, with a yes, adds a fourth. The comparison at the press is **not** one o
 
 ## Order
 
-| Phase                  | Tasks         | May start                                                                                                   |
-| ---------------------- | ------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Part one**           | 1, 2, 3 → 4   | the owner approved this plan and answered on the three functions; 4 when NQ-B is in `main` (expected 26/12) |
-| **Part two** · Ground  | 5             | ZL-5 is in grading and the coordinator gave the commit                                                      |
-| Concept, service, data | 6, 7 → 8 → 8b | after 5; 6 and 7 side by side; 8b waits for the owner's word                                                |
-| Doors                  | 9             | after 8                                                                                                     |
-| Screens                | 10, 11, 12    | after 9; 10 then 11 (same files), 12 beside them                                                            |
-| Proof                  | 13 → 13b → 14 | after 12; 13b when ZL-3 and ZL-5 are in `main`; 14 waits for the owner's trial                              |
+| Phase                  | Tasks          | May start                                                                                                   |
+| ---------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Part one**           | 1, 2, 3 → 4    | the owner approved this plan and answered on the three functions; 4 when NQ-B is in `main` (expected 26/12) |
+| **Part two** · Ground  | 5              | ZL-5 is in grading and the coordinator gave the commit                                                      |
+| Concept, service, data | 6, 7 → 8 → 8b  | after 5; 6 and 7 side by side; 8b waits for the owner's word                                                |
+| Doors                  | 9              | after 8                                                                                                     |
+| Screens                | 5b, 10, 11, 12 | 5b after 4 and 5; 10 after 9, then 11 (same files); 12 after 5b and 9, beside them                          |
+| Proof                  | 13 → 13b → 14  | after 12; 13b when ZL-3 and ZL-5 are in `main`; 14 waits for the owner's trial                              |
 
 ## Functions of other rows that part two writes again
 
@@ -98,7 +98,8 @@ In TypeScript the same holds for `placeTask`, `sendMessage`, `readConversation`,
 | `src/modules/listings/as-shown.ts`, `inventory-read.ts`                                                                                     | one listing read exactly as the inventory shows it                                       | 1    |
 | `src/modules/sharing/{unit-card,with-card}.ts`                                                                                              | the card's text and digest; words and card in one message                                | 1    |
 | `src/lib/pictures/read.ts`                                                                                                                  | a picture read from a short list of hosts, as a stream                                   | 1    |
-| `src/modules/contacts/ui/{erase-dialog,erase-photos}.tsx`, `contacts-copy.ts`, `src/components/candidate/form-dialog.tsx`                   | the photo part of the erase box                                                          | 1    |
+| `src/modules/contacts/ui/erase-photos.tsx`, `contacts-copy.ts`                                                                              | the list of photos inside the erase box                                                  | 1    |
+| `src/modules/contacts/ui/erase-dialog.tsx`, `src/components/candidate/form-dialog.tsx` (only when Enter still sends)                        | the erase box waits for that list                                                        | 2    |
 | `src/modules/listings/photo-path.ts`, `ui/query-words.ts`, `ui/photos/photo-part.tsx`                                                       | a link that opens one photo of a unit                                                    | 1    |
 | `db/migrations/081_hop_thu_the_can_va_anh_chu_gui.sql`                                                                                      | `conversation_cards`, `conversation_photos`, the photo on a line, the replaced functions | 2    |
 | `src/modules/messaging/service-protocol.ts`, `service-request.ts`, `services/zalo/src/zalo-adapter.ts`                                      | a photo message carries addresses and caption                                            | 2    |
@@ -208,11 +209,11 @@ export function readPicture(
 
 `maxBytes + 1`: once the answer has begun, its status can no longer change. The browser counts, and more than 20 MB means «too large».
 
-### Task 4: The erase box can show photos
+### Task 4: The list of photos for the erase box, and a link to one photo
 
-Serves E8, E9. `independent: true`. The coordinator allows `erase-dialog.tsx` and `contacts-copy.ts` (G-1912-668). `form-dialog.tsx` is being changed by NQ-B and by a row of the Mac Studio, so this task **starts after NQ-B is in `main`** (expected 26/12): merge `main` first, and read `form-dialog.tsx` again before the first test. When it is late, part two does not wait: only Task 12 needs this one.
+Serves E8, E9. `independent: true`. The coordinator allows `contacts-copy.ts` (G-1912-668). **Starts after NQ-B is in `main`** (expected 26/12): merge `main` first. When it is late, part two does not wait: only Tasks 5b and 12 need this one. The box itself is Task 5b, since it needs an option of `form-dialog.tsx` that ZL-3 writes.
 
-**Files:** Create `src/modules/contacts/ui/erase-photos.tsx`, `src/modules/listings/photo-path.ts` · Modify `src/modules/contacts/ui/{erase-dialog.tsx,contacts-copy.ts,erase-dialog.test.tsx}`, `src/components/candidate/form-dialog.tsx`, `src/modules/listings/ui/{query-words.ts,photos/photo-part.tsx}`, `tests/anh-can-giao-dien.test.tsx`
+**Files:** Create `src/modules/contacts/ui/erase-photos.tsx` with its test, `src/modules/listings/photo-path.ts` · Modify `src/modules/contacts/ui/contacts-copy.ts`, `src/modules/listings/ui/{query-words.ts,photos/photo-part.tsx}`, `tests/anh-can-giao-dien.test.tsx`
 
 **Interfaces — Produces**
 
@@ -223,14 +224,13 @@ export type SentPhotos = {
 };
 /** null: could not be read. */
 export type ReadSentPhotos = (contactId: string) => Promise<SentPhotos | null>;
-EraseDialog({ …, sentPhotos?: ReadSentPhotos }) // absent: the box of today, to the letter
-FormDialog({ …, holdSubmit?: boolean }) // no submit button, and submit() returns at once: Enter in the date field sends nothing
+ErasePhotos({ photos: SentPhotos | null | "reading", onRetry(): void }) // draws only; reads nothing by itself
 photoPath(listingId: string, photoId: string): string // /inventory?record=…&photo=…, both words from QUERY_WORD; exported by listings/index.ts
 ```
 
-- [ ] **Step 1: Failing tests.** No `sentPhotos` → the DOM snapshot of today. Reading → a waiting line, no erase button. `null` → «Chưa đọc được ảnh người này gửi.», «Thử lại», no erase button; read again → the button is there. Enter in the date field while reading and after a failed read → 0 erases, 0 lookups. Two quick presses → one read, one erase: `busy` is set before the read. 0 and 0 → no photo part at all. 2 and 1 → «Ảnh người này gửi qua Zalo», «2 ảnh Nội bộ: xoá hẳn.», «1 ảnh Gửi được: giữ lại, vì căn đang dùng.», one thumbnail, «Mở ảnh ở căn S1.01-0905» in a new tab. Coming back to the tab reads again. A press reads once more first: the same list → one erase; a different one → no erase, the new list, focus on it, and a second press goes (Review Focus 3). Focus still starts on «Thôi».
+- [ ] **Step 1: Failing tests** of `ErasePhotos`: reading → a waiting line; `null` → «Chưa đọc được ảnh người này gửi.», «Thử lại» calls `onRetry` once; 0 and 0 → nothing at all; 2 and 1 → «Ảnh người này gửi qua Zalo», «2 ảnh Nội bộ: xoá hẳn.», «1 ảnh Gửi được: giữ lại, vì căn đang dùng.», one thumbnail, «Mở ảnh ở căn S1.01-0905» in a new tab.
 - [ ] **Step 2: Failing tests** of the photo part: `?photo=<id>` opens the tab that photo is in, scrolls to it and puts the focus on it; a photo no longer in use → the record as usual; closing the record drops `photo` from the address.
-- [ ] **Step 3:** `npx vitest run src/modules/contacts/ui tests/anh-can-giao-dien.test.tsx --coverage.enabled=false` → FAIL. **Step 4: Implement.** Words through the skill `design:ux-copy`. **Step 5:** → PASS, `dong-hop-xoa`, `erase-item`, `erase-paths` unchanged. **Step 6: Commit** `feat(contacts): let the erase box say which photos go and which stay`
+- [ ] **Step 3:** `npx vitest run src/modules/contacts/ui tests/anh-can-giao-dien.test.tsx --coverage.enabled=false` → FAIL. **Step 4: Implement.** Words through the skill `design:ux-copy`. **Step 5:** → PASS. **Step 6: Commit** `feat(contacts): draw the photos an erase takes and the ones it leaves`
 
 ---
 
@@ -250,11 +250,27 @@ Serves the contract's Notes. `independent: false`
 - [ ] **Step 4:** Read the result of the trial with the real Zalo (`zl7-thu-anh/ket-qua.jsonl` in the notes folder). Hosts, names of the address and caption fields, how many messages three photos make, the picture's type, opened without signing in or not. **Stop and tell the coordinator** when a photo needs a sign-in, comes from another host, or comes as a type outside JPEG, PNG and WebP: the scope then changes.
 - [ ] **Step 5:** With a machine turn: the baseline into `duong-nen.md`; pictures of a conversation without photos and of the erase box, from that commit, before any change of part two. **Step 6: Commit** `chore: start the card and the photos from the merged inbox`
 
+### Task 5b: The erase box waits for the list
+
+Serves E8, E9. Depends on 4, 5. `independent: true`. The coordinator allows `erase-dialog.tsx` (G-1912-668). ZL-3 gives `FormDialog` an option that hides its main button and one for the words of the cancel button, and it is in the commit this part starts from. **This row uses ZL-3's option and adds none of its own that does the same.**
+
+**Files:** Modify `src/modules/contacts/ui/{erase-dialog.tsx,erase-dialog.test.tsx}` · `src/components/candidate/form-dialog.tsx` with its test **only** when Enter still sends while ZL-3's option hides the button
+
+**Interfaces — Produces**
+
+```ts
+EraseDialog({ …, sentPhotos?: ReadSentPhotos }) // absent: the box of today, to the letter
+```
+
+- [ ] **Step 1:** Task 4 was finished after `claude/zl-7-phan-hai` was cut → merge the branch of 434 into it first. Read ZL-3's option in `form-dialog.tsx`: its name, and what Enter in a field does while the button is hidden. Write the case first: button hidden, Enter in the date field → 0 submits. Green → `form-dialog.tsx` is not touched. Red → `submit()` returns at once while that option is on, nothing else in the file changes, and ZL-3's own cases stay green unchanged.
+- [ ] **Step 2: Failing tests** of the box. No `sentPhotos` → the DOM snapshot of today. Reading and `null` → no erase button; read again → the button is there. Enter in the date field while reading and after a failed read → 0 erases, 0 lookups. Two quick presses → one read, one erase: `busy` is set before the read. 0 and 0 → no photo part. Coming back to the tab reads again. A press reads once more first: the same list → one erase; a different one → no erase, the new list, focus on it, and a second press goes (Review Focus 3). Focus still starts on «Thôi».
+- [ ] **Step 3:** → FAIL. **Step 4: Implement.** **Step 5:** `npx vitest run src/modules/contacts/ui src/components/candidate --coverage.enabled=false` → PASS, `dong-hop-xoa`, `erase-item`, `erase-paths` unchanged. **Step 6: Commit** `feat(contacts): let the erase box say which photos go and which stay`
+
 ### Task 6: The concept and its words
 
 Serves E9. Use `/ontology-add`. `independent: true`
 
-**Files:** Create `ontology/entities/{ConversationCard,ConversationPhoto}.yaml`, their glossary and wiki pages, `wiki/decisions/NNNN-the-can-va-anh-tu-hop-thu.md` · Modify `ontology/{actions,relations,labels}.yaml`, `ontology/entities/ConversationEntry.yaml`, `architecture/modules.yaml` (`messaging` owns both, depends on `sharing`), generated files
+**Files:** Create `ontology/entities/{ConversationCard,ConversationPhoto}.yaml`, their glossary and wiki pages, `wiki/decisions/0106-the-can-va-anh-tu-hop-thu.md` · Modify `ontology/{actions,relations,labels}.yaml`, `ontology/entities/ConversationEntry.yaml`, `architecture/modules.yaml` (`messaging` owns both, depends on `sharing`), generated files
 
 - [ ] **Step 1:** `ConversationPhoto` «Ảnh từ cuộc trò chuyện», our own concept: message, photo, who pressed, when. `ConversationCard` «Thẻ căn trong tin», our own concept: message, position, unit, the text that was sent. `ConversationEntry`: the caption, when Zalo no longer had the photo; the addresses and the mark are named as never shown.
 - [ ] **Step 2:** Action `addPhotoFromConversation`, `ListAgent`, own. Its surface and mode go through `structure-facts.mjs --actions addPhotoFromConversation`; a pair not decided is written with the owner's words of the scope gate («Có, vào ảnh Nội bộ» and the approval of 24/12), never with invented ones.
@@ -399,7 +415,7 @@ useAddPhotos(): { add(lines, unit): Promise<void>; progress?: { done: number; of
 
 ### Task 12: The erase box in the contact book
 
-Serves E8, E9. Depends on 4, 9. `independent: true`
+Serves E8, E9. Depends on 5b, 9. `independent: true`
 
 **Files:** Modify `src/modules/contacts/ui/contacts-grid.tsx` (a slot passed through), `src/app/(app)/contacts/*`, `src/modules/messaging/ui/index.ts` (`readSentPhotos`) and tests
 
@@ -446,4 +462,4 @@ One implementer in this session, task by task; Tasks 8, 9 and 11 lean on one ano
 
 ## Where each criterion is built
 
-AC-1: 2, 9 · AC-2: 2, 9, 10 · AC-3: 2, 8, 8b, 9, 10 · AC-4: 3, 7, 8, 9, 11 · AC-5: 1, 8, 9, 11 · AC-6: 1, 9 · AC-7: 1, 3, 7, 9, 11 · AC-8: 1, 4, 7, 8, 9, 12 · AC-9: 4, 6, 10, 11, 12 · AC-10: 5, 14 (the photo above 5 MB: Step 1b) · whole path: 13, 13b
+AC-1: 2, 9 · AC-2: 2, 9, 10 · AC-3: 2, 8, 8b, 9, 10 · AC-4: 3, 7, 8, 9, 11 · AC-5: 1, 8, 9, 11 · AC-6: 1, 9 · AC-7: 1, 3, 7, 9, 11 · AC-8: 1, 4, 5b, 7, 8, 9, 12 · AC-9: 4, 5b, 6, 10, 11, 12 · AC-10: 5, 14 (the photo above 5 MB: Step 1b) · whole path: 13, 13b
