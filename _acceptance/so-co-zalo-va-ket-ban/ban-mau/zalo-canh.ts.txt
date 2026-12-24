@@ -1,0 +1,233 @@
+// BẢN MẪU (ZL-4): bảng chọn cảnh cho chủ kho bấm thử. Không phải mã sản phẩm.
+const REC = "4d415500-0001-4000-8000-000000000015";
+type Step = "form" | "xem" | "dong" | "ketban" | "gui";
+const CANH: [id: string, nhom: string, ten: string, nhin: string, q: string, steps: Step[]][] = [
+  [
+    "tu-dau",
+    "Tự bấm",
+    "Từ đầu, tự bấm hết",
+    "Bấm «Ghi chủ nhà», gõ tên và số 0900 000 099. Hoặc bấm «…» ở dòng chủ nhà đầu tiên.",
+    "zalo=co",
+    [],
+  ],
+  [
+    "so-moi",
+    "Số có Zalo",
+    "Đang ghi số mới",
+    "Tên và ảnh hiện dưới ô số. Bấm «Lưu» thì có «Kết bạn».",
+    "zalo=co",
+    ["form", "xem"],
+  ],
+  [
+    "da-luu",
+    "Số có Zalo",
+    "Chủ nhà đã ghi",
+    "Khối tên, ảnh nằm dưới dòng chủ nhà, có nút «Kết bạn».",
+    "zalo=co",
+    ["dong"],
+  ],
+  [
+    "loi-chao",
+    "Số có Zalo",
+    "Soạn lời chào",
+    "Ô lời chào có sẵn một câu, sửa được. Bấm «Gửi lời mời» mới gửi.",
+    "zalo=co",
+    ["dong", "ketban"],
+  ],
+  [
+    "da-moi",
+    "Đã mời",
+    "Đã mời, trong 30 ngày",
+    "Dòng xám «Đã mời kết bạn 24/12», không có nút.",
+    "zalo=co&dau=da-moi",
+    [],
+  ],
+  [
+    "qua-han",
+    "Đã mời",
+    "Đã mời, quá 30 ngày",
+    "Có thêm «Xem lại trên Zalo».",
+    "zalo=co&dau=qua-han",
+    [],
+  ],
+  [
+    "khong",
+    "Không được",
+    "Không có Zalo",
+    "Câu «Không tìm thấy Zalo qua số này.»",
+    "zalo=khong",
+    ["dong"],
+  ],
+  ["loi", "Không được", "Zalo chưa trả lời", "Câu báo và «Thử lại».", "zalo=loi", ["dong"]],
+  [
+    "mat",
+    "Không được",
+    "Zalo của sàn mất kết nối",
+    "Câu báo khác, vẫn có «Thử lại».",
+    "zalo=mat",
+    ["dong"],
+  ],
+  [
+    "tu-choi",
+    "Không được",
+    "Zalo từ chối lời mời",
+    "Câu đỏ, lời chào còn nguyên.",
+    "zalo=co&moi=tu-choi",
+    ["dong", "ketban", "gui"],
+  ],
+  [
+    "chua-ro",
+    "Không được",
+    "Chưa rõ lời mời đã đi chưa",
+    "Không có nút mời, chỉ có «Xem lại trên Zalo».",
+    "zalo=co&moi=chua-ro",
+    ["dong", "ketban", "gui"],
+  ],
+  [
+    "het-luot",
+    "Không được",
+    "Hết lượt mời trong ngày",
+    "Câu đỏ và nút «Kết bạn» mờ đi.",
+    "zalo=co&moi=het-luot",
+    ["dong", "ketban"],
+  ],
+  [
+    "la-ban",
+    "Quan hệ khác",
+    "Đã là bạn",
+    "«Đã là bạn với Zalo của sàn.», không có nút.",
+    "zalo=la-ban",
+    ["dong"],
+  ],
+  [
+    "ho-moi",
+    "Quan hệ khác",
+    "Họ đã mời sàn trước",
+    "«Người này đã mời kết bạn…», vẫn có «Kết bạn».",
+    "zalo=ho-moi",
+    ["dong"],
+  ],
+  [
+    "khac",
+    "Quan hệ khác",
+    "Thuộc liên hệ khác của sàn",
+    "Có tên, ảnh, không có nút.",
+    "zalo=khac",
+    ["dong"],
+  ],
+  [
+    "tat",
+    "Quan hệ khác",
+    "Sàn chưa nối Zalo",
+    "Dưới ô số không có gì của Zalo: y như hôm nay.",
+    "zalo=tat",
+    ["form"],
+  ],
+  [
+    "hoi1a",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-1, khuyên: bấm mới xem",
+    "Số đã đủ, máy chưa hỏi Zalo. Bấm «Xem trên Zalo» mới hỏi.",
+    "zalo=co",
+    ["form"],
+  ],
+  [
+    "hoi1b",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-1, lối khác: tự xem",
+    "Số đang thiếu một chữ số. Gõ nốt số 9: tên, ảnh tự hiện, không có nút để bấm.",
+    "zalo=co&tu=1",
+    ["form"],
+  ],
+  [
+    "hoi3b",
+    "So lối ở Cổng Phạm vi",
+    "Hỏi-3, lối khác: lời chào trống",
+    "Ô lời chào trống, nút gửi mờ tới khi gõ.",
+    "zalo=co&trong=1",
+    ["dong", "ketban"],
+  ],
+];
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const part = () => document.querySelector<HTMLElement>('[data-slot="record-owner"]');
+async function button(name: string) {
+  for (let i = 0; i < 60; i++) {
+    const b = [...(part()?.querySelectorAll("button") ?? [])].find(
+      (x) => x.textContent?.trim() === name,
+    );
+    if (b && !b.disabled) return b;
+    await wait(100);
+  }
+  return null;
+}
+function type(input: HTMLInputElement | null | undefined, text: string) {
+  if (!input) return;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, text);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+let started = false;
+/** Chạy đúng một lần, khi danh sách chủ nhà đã có. `lookLine` xem số của dòng đầu. */
+export async function moCanh(lookLine: () => void) {
+  if (started) return;
+  started = true;
+  const here = new URLSearchParams(window.location.search).get("canh");
+  if (!here) return;
+  const now = CANH.find((c) => c[0] === here) ?? CANH[0]!;
+  bar(now[0]);
+  for (const s of now[5]) {
+    if (s === "form") {
+      (await button("Ghi chủ nhà"))?.click();
+      await wait(250);
+      const tel = part()?.querySelector<HTMLInputElement>("input[inputmode=tel]");
+      type(part()?.querySelector<HTMLInputElement>("input"), "[Tên] Chủ 03");
+      await wait(50);
+      type(tel, now[0] === "hoi1b" ? "0900 000 09" : "0900 000 099");
+    } else if (s === "dong") lookLine();
+    else
+      (
+        await button(s === "xem" ? "Xem trên Zalo" : s === "ketban" ? "Kết bạn" : "Gửi lời mời")
+      )?.click();
+    await wait(150);
+  }
+  for (let i = 0; i < 8; i++) {
+    part()?.scrollIntoView({ block: "center" });
+    await wait(200);
+  }
+}
+
+function bar(id: string) {
+  document.getElementById("zl4-canh")?.remove();
+  const box = document.createElement("details");
+  box.id = "zl4-canh";
+  box.open = window.innerWidth >= 900;
+  box.style.cssText =
+    "position:fixed;left:12px;bottom:12px;z-index:2147483000;width:290px;max-height:calc(100vh - 90px);overflow:auto;background:#fff;color:#1f1f1d;border:1px solid #b9b6ad;border-radius:10px;box-shadow:0 8px 30px #0004;font:14px/1.4 -apple-system,sans-serif;pointer-events:auto";
+  const cur = CANH.find((c) => c[0] === id)!;
+  const head = document.createElement("summary");
+  head.style.cssText =
+    "padding:10px 12px;font-weight:600;cursor:pointer;position:sticky;top:0;background:#fff";
+  head.textContent = `Cảnh: ${cur[2]}`;
+  const note = document.createElement("p");
+  note.style.cssText = "margin:0;padding:8px 12px;background:#e1f5ee";
+  note.textContent = cur[3];
+  box.append(head, note);
+  let group = "";
+  for (const [cid, nhom, ten, , q] of CANH) {
+    if (nhom !== group) {
+      group = nhom;
+      const t = document.createElement("div");
+      t.style.cssText = "padding:8px 12px 2px;font-size:12px;color:#5d5b54";
+      t.textContent = nhom;
+      box.append(t);
+    }
+    const a = document.createElement("a");
+    a.href = `/inventory?role=ListAgent&record=${REC}&${q}&canh=${cid}`;
+    a.textContent = ten;
+    a.style.cssText = `display:block;padding:5px 12px;color:inherit;text-decoration:none;${cid === id ? "background:#0b5fff;color:#fff" : ""}`;
+    box.append(a);
+  }
+  document.body.append(box);
+  box.querySelector<HTMLElement>("a[style*='0b5fff']")?.scrollIntoView({ block: "nearest" });
+}

@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import { readPhone } from "../phone";
+import { moCanh } from "./zalo-canh";
 
 const MAX = 150;
 const SAN = "[Tên sàn]";
@@ -91,18 +92,22 @@ export function useZaloProto(first: string | null): ZaloProto {
       return { at: "sent", day: "20/11", by: NGUOI, old: true };
     return { at: "idle" };
   };
+  const look = (key: string) => {
+    const mine = ++turn.current;
+    set(key, { at: "looking" });
+    if (mode === "cho") return;
+    setTimeout(() => {
+      if (mine === turn.current) set(key, { at: "found", what: (mode as Found) ?? "co" });
+    }, 700);
+  };
+  useEffect(() => {
+    if (first) void moCanh(() => look(first));
+  });
   return {
     on: mode !== null && mode !== "tat",
     of,
     set,
-    look(key) {
-      const mine = ++turn.current;
-      set(key, { at: "looking" });
-      if (mode === "cho") return;
-      setTimeout(() => {
-        if (mine === turn.current) set(key, { at: "found", what: (mode as Found) ?? "co" });
-      }, 700);
-    },
+    look,
     move(from, to) {
       turn.current++;
       setAll((a) => {
