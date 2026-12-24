@@ -126,3 +126,19 @@ evals:
     paths: ["src/app/(app)/inbox/**", "src/modules/messaging/**", "src/modules/listings/**", "src/app/api/v1/messaging/**", "_acceptance/hop-thu-doc-va-tra-loi/rang/**", "tests/e2e-db/hop-thu-*", "tests/support/fake-zalo-server.ts", "src/modules/contacts/**", "tests/e2e-db/zalo-san.ts", "tests/e2e-db/dang-nhap-vai.ts", "playwright.db.config.ts"]
     expected: "exit 0; phiên của D mở cuộc của A: đúng hai căn, từng trường (mã, trạng thái, giá chào, lần xác nhận) bằng giá trị đọc thẳng từ cơ sở dữ liệu; mã căn E giữ: 0 lần thấy ở trang Hộp thư, câu trả lời của cửa và dữ liệu gửi kèm trang, cả khi D kiêm Trưởng nhóm; đổi giá chào qua đúng cửa rồi mở lại: giá mới; gỡ A khỏi một căn: còn một căn; 1440: cột phải thấy được, đóng rồi mở lại được; 1024 và 360: không có cột, dải có đủ hai mã, bấm mở ra đủ bốn trường; bấm mở căn: tới đúng hồ sơ ấy, quay lại thì chữ đang viết còn nguyên từng ký tự, địa chỉ theo mã liên hệ của A mở thẳng cuộc của A; mã của chủ nhà căn E giữ và mã bịa: cùng một màn không có cuộc nào; chữ ở ngăn ghi chú vẫn ở ngăn ghi chú; chuỗi đánh dấu trong chữ đang viết: 0 lần thấy ở localStorage, sessionStorage, IndexedDB và địa chỉ trang; đăng xuất rồi vào bằng E: ô trống; căn không giá, chưa xác nhận: đúng câu viết trước. Chiều đỏ: ghi nháp xuống máy thì đỏ «draft kept on device»; bỏ phép lọc theo người giữ thì đỏ «unit of another keeper shown»; lấy giá từ bản chép trong cuộc thì đỏ «stale asking price»"
     evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E13
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.khuon
+    paths: ["design/patterns/hop-thu.md", "design/patterns/app-frame.md", "src/app/(app)/inbox/**", "src/modules/messaging/ui/**", "src/components/templates/app-shell.tsx", "src/app/(app)/layout.tsx"]
+    expected: "exit 0; bước chấm khuôn không in dòng «lệch:» nào cho tệp thuộc nhóm hop-thu và app-frame. Chiều đỏ: tệp trang nhập bảng lưới thì in «lệch: … DataGrid · nhóm hop-thu» và thoát 1; tệp trang không dựng khuôn thì tests/hop-thu-trang.test.tsx của E10 đỏ"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
+
+  - id: E14
+    criterion: AC-10
+    executor: script
+    cmd: config:executors.design.floor
+    paths: ["src/app/(app)/inbox/**", "src/modules/messaging/ui/**", "src/components/templates/**"]
+    expected: "exit 0; không tệp giao diện nào vòng này chạm dùng mã màu thô thay token"
+    evidence_required: [run_id, exit_code, verifier, verified_at, output]
