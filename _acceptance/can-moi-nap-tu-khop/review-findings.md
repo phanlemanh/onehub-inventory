@@ -1,15 +1,57 @@
-# Review findings: can-moi-nap-tu-khop (round 3)
+# Review findings: can-moi-nap-tu-khop (round 4)
 
 ## Trong hợp đồng
 
-- **Matching a made unit in one batch makes a later batch drop a row the preview promised to create** — `src/modules/imports/store.ts:937` · medium · AC: AC-3
-  placeUnits now matches the units a batch made (`setUnitProject(c, made, ...)`), so their catalog unit goes on offer before the next batch of 200 rows is written. Each batch marks its rows again through previewImport. If a later row names a waiting unit that was ALREADY matched to that same catalog unit and whose old listing is closed, that row resolved to `unitKey` and `create` at preview. Now `ctx.listed` holds the unit, so its fate becomes `listed` (src/modules/imports/table.ts:581). writeBatch then skips it with `if (outcome.fate !== "create" ...) continue`. No listing is created, and the batch still answers 200 / done.  Reproduced through the real doors on a throwaway copy of HEAD with its own Postgres (since removed): 1. The catalog has LK09-01, with a second original code GOC-1. 2. Import [LK09-01]: it is matched. Close its listing. 3. Import a 201-row file for the same project: [GOC-1, 199 filler codes, LK09-01].  Result on HEAD: the preview promises createCount 201. The batches answer 200 with created 200, then 200 with created 0. The run is `done` with created_count 200. LK09-01 gets no listing; only its price cell is kept, with why `already-listed`. GOC-1, the newer unit, takes the catalog unit.  Control: the same tree with only the new match of made units switched off (the `no-match` break of pha.json) creates all 201. LK09-01 gets its listing on the catalog unit and GOC-1 waits. So this is a regression of this change, not older behaviour.  It also departs from what AC-3 and the updated ontology and wiki say: the losing unit should keep waiting with its project and its own listing. Here the row is left out of the import, and the unit the company had first loses. Within one batch it does not happen, because all listings are written before placeUnits runs. E3's two-batch cases miss it because their later unit is always unmatched (waiting) when the file is opened, so its row still gets a listing. Decision d-29 covers which unit wins across batches, not a promised row that is not created.  Possible fixes: match made units only after the last batch, or do not match a made unit to a catalog unit that a later row of the open import already resolves to.
+- **Undoing an import matches a promised waiting unit to a catalog unit already on offer, so the next batch silently drops its row** — `src/modules/imports/store.ts:619` · medium · AC: AC-3
+  matchLeft (new in this diff) passes only `stillToCome(...).units` to matchWritten and ignores `.waiting`. matchWritten then matches with hold "second-offer", which counts only units that have an open listing of their own. So a unit that waited because of the undone import, whose own listing is now closed, and which a still-open import has a row for, is matched to a catalog unit that is already on offer. The two sibling doors guard this exact case: settleUnitPlaces and setUnitProject match units in `awaited.waiting` with hold "taken". matchLeft does not.  Reproduced through the real doors on a throwaway copy of HEAD with its own database: 1. LK09-01 and GOC-1 are two codes of one catalog unit. LK09-01 is matched and its listing is closed. 2. Import A (200 filler rows + LK09-01) is opened and left unwritten. 3. Import B loads GOC-1. It waits and is recorded in B's `learned.left[A]`. Its listing is then closed. 4. Import D is opened with [LK09-01, 199 filler rows, GOC-1]. The preview promises 201 listings. Batch 0 is written, so the catalog unit is on offer. 5. A is undone. matchLeft matches GOC-1 to the unit on offer. 6. Batch 1 of D re-marks GOC-1 as already listed and skips it.  Result: status done, counted 200, listings 200, although 201 were promised. Control: the same steps without undoing A give 201 of 201.  This breaks AC-3's promised-row behaviour and the new text in ontology/entities/PendingUnit.yaml, which says that by the undo of another import a promised unit waits for its row while its catalog unit is on offer. The limit recorded in the contract covers undo matching a different unit into the house, not the promised unit itself.  Likely fix: in matchLeft, leave out the ids in `stillToCome().waiting`, or match them with "taken".
 
 ## Ngoài hợp đồng — người quyết ở Gate 2
 
 Các lỗi dưới đây nằm ngoài phạm vi đã duyệt ở Cổng Phạm vi và CHƯA qua bác bỏ đối kháng — người quyết, máy không sửa và không chấm thứ máy không được sửa.
 
-- **Hình dạng 4 (âm tính một mình, không đối chứng dương): ca E4 «a match the preview of the undone file made stays» chạy một lần hoàn tác không hề cầm căn đang xét**
+- **imports adds four new raw SQL reads on tables owned by catalog and company-config instead of going through their public doors**
+  Người dùng thấy gì: Người dùng không thấy gì khác hôm nay. Về sau, đổi cách hiểu «căn còn chờ» ở một nơi mà quên nơi kia thì màn nạp và kho căn có thể nói khác nhau.
+  Căn cứ: Không có hành vi sai, không lộ hay mất dữ liệu, và việc dọn loại nợ này đã được ghi để làm ở một hàng riêng.
+  file: `src/modules/imports/store.ts`
+  severity: medium
+  Đề xuất: known-limits
+
+- **The Hold doc, the one place that defines 'taken' and 'second-offer', is now untrue for assignments and undo**
+  Người dùng thấy gì: Người dùng không thấy gì. Người sửa máy sau này có thể hiểu sai khi nào một căn phải tiếp tục chờ và sửa nhầm.
+  Căn cứ: Không đổi hành vi, không đụng dữ liệu, và sửa sau rất rẻ.
+  file: `src/modules/company-config/match-hold.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **A unit kept waiting by a second open import when the first is undone is not recorded, so undoing the second never matches it**
+  Người dùng thấy gì: Khi hai lần nạp còn dở lần lượt giữ cùng một căn rồi cả hai được hoàn tác, căn đang chờ không tự khớp. Người dùng phải tự bấm «Khớp với danh mục».
+  Căn cứ: Cảnh hiếm, không mất hay lộ dữ liệu, và người dùng tự gỡ được bằng một lần bấm.
+  file: `src/modules/imports/store.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 5 (tuyên quét LỚP nhưng sót phần tử): lưới «mọi câu đỏ của evals.yaml đều có phép phá» lặng lẽ bỏ qua 15 trên 27 câu**
+  Người dùng thấy gì: Người dùng không thấy gì hôm nay. Nếu sau này ai gỡ một phép thử đối chứng, bộ kiểm có thể vẫn báo xanh và một lỗi nạp tệp dễ lọt hơn.
+  Căn cứ: Không đụng tới sản phẩm hay dữ liệu, các phép đối chứng hiện vẫn có đủ, chỉ lưới canh chúng còn hở.
+  file: `_acceptance/can-moi-nap-tu-khop/rang/hai-chieu.mjs`
+  severity: medium
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình, không đối chứng dương): ca E3 «undoing an import leaves the unit that waited because of another one, though it had made its own listing on it» không kiểm rằng lần nạp thứ ba đã đăng tin**
+  Người dùng thấy gì: Người dùng không thấy gì. Một ca kiểm về hoàn tác có thể vẫn đạt dù tình huống nó hứa kiểm không hề xảy ra.
+  Căn cứ: Không có lỗi sản phẩm nào được chỉ ra, không đụng dữ liệu, và bổ sung sau rất rẻ.
+  file: `tests/db/can-moi-nap-tu-khop.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 2 (fixture viết tay đúng khuôn bên đọc, không rút từ bên viết): cảnh «sources of the project» của E3 dùng ngữ cảnh mà màn nạp không bao giờ gửi**
+  Người dùng thấy gì: Trường hợp tệp có cột riêng ghi dự án, cùng một nguồn dự án khác, chưa được kiểm đúng như màn nạp gửi đi. Nếu đường này có lỗi thì người nạp có thể gặp trước khi bộ kiểm phát hiện.
+  Căn cứ: Chưa thấy lỗi nào ở sản phẩm, đây chỉ là chỗ chưa đo, và bổ sung ca kiểm sau không tốn nhiều.
+  file: `tests/db/can-moi-nap-tu-khop.db.test.ts`
+  severity: low
+  Đề xuất: known-limits
+
+- **Hình dạng 4 (âm tính một mình, không đối chứng dương): ca E4 «a match the preview of the undone file made stays» chạy một lần hoàn tác không hề cầm căn đang xét (r3 · tệp đã đổi)**
   Người dùng thấy gì: Người dùng hiện không gặp gì khác: căn đã khớp lúc xem trước vẫn giữ khớp sau khi hoàn tác tệp sau. Có điều bài kiểm tra chưa thật sự thử tình huống này, nên nếu sau này hành vi ấy hỏng thì có thể không ai được báo.
   Căn cứ: Hiện không sai hành vi, không mất hay lộ dữ liệu; chỉ là lưới kiểm tra còn hở một ô, bổ sung sau tốn ít công.
   file: `tests/db/can-moi-nap-tu-khop.db.test.ts`
